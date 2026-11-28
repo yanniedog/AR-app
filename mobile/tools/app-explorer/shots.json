@@ -8,6 +8,7 @@
   {
     "name": "watchlist",
     "open": "/watchlist",
+    "seedSavedPair": true,
     "taps": ["Compare"],
     "visibleAction": "Done",
     "scroll": 0,

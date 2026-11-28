@@ -1,6 +1,6 @@
 import { isProductSubscribed, makeProductSubscription, productSubscriptionId } from '../src/data/subscriptions';
 import React from 'react';
-import { catalogue, product, reference } from '../testUtils/publicRateJourney';
+import { catalogue, product, programme, reference } from '../testUtils/publicRateJourney';
 import * as pricing from '../src/data/publicRateIntegration';
 import type { PublicCatalogueView } from '../src/data/publicRateIntegration';
 import TestRenderer, { act, type ReactTestRenderer } from 'react-test-renderer';
@@ -164,6 +164,41 @@ test('a temporarily absent saved rate does not silently return to the active sel
     act(() => { surface().actions!['saved.compare.open'](); });
     expect(openCompare).not.toHaveBeenCalled();
     expect(tree.root.findAllByType('Button').some(node => node.props.title === 'Compare 2')).toBe(false);
+  } finally { act(() => tree.unmount()); }
+});
+
+test('balance-resolved catalogue-only saved offers remain available for comparison', () => {
+  const products = [0, 1].map(index => ({ ...product,
+    productId: `saved-product-${index}`, productKey: `SAVED|${index}`, name: `Saved product ${index}`,
+    section: 'Savings' as const, programmeIds: [`saved-programme-${index}`],
+  }));
+  const now = new Date().toISOString();
+  const programmes = products.map((value, index) => {
+    const offerId = `saved-offer-${index}`;
+    return programme({
+      productId: value.productId, programmeId: `saved-programme-${index}`, offerId, section: 'Savings', sourceBindings: [],
+      freshness: { state: 'current', checkedAt: now, lastSuccessAt: now, reasonCodes: [] },
+      conditions: [{ conditionId: `balance-${index}`, field: 'balance', operator: 'bounds', minimum: '1000', maximum: '10000', evidenceIds: [] }],
+      components: programme().components.map(component => ({ ...component, scopeId: offerId })),
+    });
+  });
+  mockCatalogueOverride = catalogue(programmes, products, []);
+  const resolved = pricing.publicCatalogueOfferRows(mockCatalogueOverride, 'Savings', { balance: '5000' }, () => now);
+  const refs = resolved.map(row => makeSavedRateRef(row));
+  mockState.savedRates = refs;
+  mockState.trackedRates = refs.map(ref => makeTrackedRate(ref));
+  mockScenario = normalizeUserRateScenario({ savings: { balance: '5000', currentRate: '3' } });
+  const tree = mount(<MyRates />);
+  try {
+    const heading = tree.root.findAllByType('SectionHeading').find(node => node.props.title === 'Saved rates')!;
+    expect(heading.props.action.props.title).toBe('Compare');
+    act(() => heading.props.action.props.onPress());
+    const cards = tree.root.findAllByType('SwipeableRow').flatMap(cardsIn);
+    expect(cards.map(card => card.props.row.public_offer_id)).toEqual(['saved-offer-0', 'saved-offer-1']);
+    act(() => cards[0].props.onPress());
+    act(() => cards[1].props.onPress());
+    act(() => button(tree, 'Compare 2').props.onPress());
+    expect(openCompare).toHaveBeenCalledTimes(1);
   } finally { act(() => tree.unmount()); }
 });
 

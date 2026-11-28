@@ -17,6 +17,7 @@ import { yieldToUi } from '../lib/yieldToUi';
 // Preserve occurrence identity only through transformations authored here.
 // The strict source-condition gate still requires that root object in current core.
 const publicRowSources = new WeakMap<RateRow, RateRow>();
+const scenarioResolvedPublicRows = new WeakSet<RateRow>();
 export function sourceRowForPublicRow(row: RateRow): RateRow {
   const source = publicRowSources.get(row);
   return source && source.product_key === row.product_key && source.rate_index === row.rate_index
@@ -24,7 +25,13 @@ export function sourceRowForPublicRow(row: RateRow): RateRow {
 }
 function publicRowDerivedFrom(row: RateRow, derived: RateRow): RateRow {
   publicRowSources.set(derived, sourceRowForPublicRow(row));
+  if (scenarioResolvedPublicRows.has(row)) scenarioResolvedPublicRows.add(derived);
   return derived;
+}
+
+/** Runtime provenance for catalogue rows already priced exactly for the supplied scenario. */
+export function isScenarioResolvedPublicRow(row: RateRow): boolean {
+  return scenarioResolvedPublicRows.has(row);
 }
 
 /** Read-only view: the catalogue and private scenario never become source evidence. */
@@ -149,7 +156,7 @@ function appendCatalogueOfferRow(
   const repayment = String(condition('repayment') ?? selectedScenario.repayment ?? '');
   const profilePurpose = typeof scenario.profileLoanPurpose === 'string' ? scenario.profileLoanPurpose : undefined;
   const profileRepayment = typeof scenario.profileRepayment === 'string' ? scenario.profileRepayment : undefined;
-  rows.push(programmePublicRow({
+  const row = programmePublicRow({
     provider: product.providerName, product_key: product.productKey, product_name: product.name, rate: resolution.payableRate,
     category: section === 'Mortgage' ? 'RESIDENTIAL_MORTGAGES' : section === 'TD' ? 'TERM_DEPOSITS' : 'TRANS_AND_SAVINGS_ACCOUNTS',
     taxonomy_path: section === 'Mortgage' ? 'HOME_LOAN' : section === 'TD' ? 'TERM_DEPOSIT' : 'SAVINGS',
@@ -162,7 +169,9 @@ function appendCatalogueOfferRow(
       : upper ? { lvr_tier: 'lvr_' + (upperInclusive ? '=' : '<') + percent(upper) + '%' } : {}),
     ...(resolution.comparisonRate ? { comparison_rate: resolution.comparisonRate } : {}),
     exact_alert_eligible: true,
-  }, programme));
+  }, programme);
+  scenarioResolvedPublicRows.add(row);
+  rows.push(row);
 }
 
 /** Stable offer identity without JSON.stringify on the hot catalogue path. */

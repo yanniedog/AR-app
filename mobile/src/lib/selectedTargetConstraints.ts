@@ -2,7 +2,7 @@ import { calculatorAmount, computeLvr, MAX_CALCULATOR_DEPOSIT_AMOUNT } from '../
 import { lvrRangeContains, parseLvrRange } from '../data/lvrRange';
 import { scopedRateConditions, type RateConditionContext } from '../data/rateConditions';
 import { scopedFinancialConditionFacts, type NumericConditionBoundary } from '../data/scopedFinancialConditionFacts';
-import { sourceRowForPublicRow } from '../data/publicRateIntegration';
+import { isScenarioResolvedPublicRow, sourceRowForPublicRow } from '../data/publicRateIntegration';
 import type { UserRateScenario } from '../data/userRateScenario';
 import type { RateRow, SectionKey } from '../types';
 import type { UiLabel } from './uiCopy';
@@ -41,6 +41,10 @@ export function depositBalanceFitsListedTier(
   section: 'Savings' | 'TD',
   context?: RateConditionContext,
 ): boolean {
+  // Catalogue-only rows are emitted only after the public resolver has applied
+  // this scenario's balance and produced a verified exact payable rate. Keep
+  // that runtime provenance distinct from arbitrary rows that merely carry ids.
+  if (isScenarioResolvedPublicRow(row)) return true;
   const source = scopedFinancialConditionFacts(scopedRateConditions(sourceRowForPublicRow(row), section, context));
   const publishedBounds = source.facts.filter(fact => fact.kind === 'published-balance-range'
     && (fact.subject === 'balance' || fact.subject === 'deposit-balance'));

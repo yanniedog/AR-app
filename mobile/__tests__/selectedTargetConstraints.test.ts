@@ -8,6 +8,8 @@ import { scopedRateConditions } from '../src/data/rateConditions';
 import type { RateRow } from '../src/types';
 import { selectedConstraintFixture } from '../testUtils/selectedTargetConstraints';
 import nabCapture from './fixtures/nab_lvr_app_contract_2026-10-14.json';
+import { publicCatalogueOfferRows } from '../src/data/publicRateIntegration';
+import { AS_OF, catalogue, product, programme } from '../testUtils/publicRateJourney';
 
 const loan: RateRow = { provider: 'Bank', product_key: 'loan', product_name: 'Selected loan', rate_index: 4,
   rate: '0.0579', lvr_tier: 'lvr_=60%', account_class: 'standard' };
@@ -134,6 +136,24 @@ test('deposit tier matching uses admitted source balance limits and never treats
   expect(depositBalanceFitsListedTier(f.rows[0], 5_000, 'Savings', f)).toBe(true);
   expect(depositBalanceFitsListedTier(f.rows[0], 50_000, 'Savings', f)).toBe(false);
   expect(depositBalanceFitsListedTier({ ...deposit, balance_min: undefined, balance_max: undefined }, 5_000, 'Savings')).toBe(false);
+});
+
+test('catalogue-only deposit rows retain the balance resolution that produced their exact rate', () => {
+  const savingsProduct = { ...product, section: 'Savings' as const };
+  const savingsProgramme = programme({ section: 'Savings', sourceBindings: [], conditions: [{
+    conditionId: 'balance', field: 'balance', operator: 'bounds', minimum: '1000', maximum: '10000', evidenceIds: [],
+  }] });
+  const [resolved] = publicCatalogueOfferRows(
+    catalogue([savingsProgramme], [savingsProduct], []),
+    'Savings',
+    { balance: '5000' },
+    () => AS_OF,
+  );
+  expect(resolved).toMatchObject({ public_offer_id: 'unit-offer' });
+  expect(resolved).not.toHaveProperty('balance_min');
+  expect(resolved).not.toHaveProperty('balance_max');
+  expect(depositBalanceFitsListedTier(resolved, 5_000, 'Savings')).toBe(true);
+  expect(depositBalanceFitsListedTier({ ...resolved }, 5_000, 'Savings')).toBe(false);
 });
 
 test('unknown or malformed bounds never become a guessed eligibility verdict', () => {
