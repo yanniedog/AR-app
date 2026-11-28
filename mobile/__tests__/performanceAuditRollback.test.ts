@@ -424,7 +424,7 @@ describe('performance audit rollback journal', () => {
 
     await expect(
       retryPerformanceAuditRollback(attempt, 3, beforeRetry),
-    ).resolves.toEqual({ restored: true, attempts: 3 });
+    ).resolves.toEqual({ restored: true, attempts: 3, recoveredErrors: 'first\nRetry: second' });
     expect(attempt).toHaveBeenCalledTimes(3);
     expect(beforeRetry.mock.calls.map(([attemptNumber]) => attemptNumber)).toEqual([2, 3]);
   });
@@ -438,20 +438,21 @@ describe('performance audit rollback journal', () => {
     await expect(retryPerformanceAuditRollback(attempt, 3)).resolves.toEqual({
       restored: true,
       attempts: 3,
+      recoveredErrors: 'native storage unavailable\nRetry: verification failed',
     });
     expect(attempt).toHaveBeenCalledTimes(3);
   });
 
   it('retains all failure evidence when the bounded restoration attempts are exhausted', async () => {
-    const attempt = jest.fn(async (attemptNumber: number) => ({
-      restored: false,
-      error: `failure-${attemptNumber}`,
-    }));
+    const attempt = jest.fn(async (attemptNumber: number) => {
+      if (attemptNumber === 2) throw new Error('native storage unavailable');
+      return { restored: false, error: `failure-${attemptNumber}` };
+    });
 
     await expect(retryPerformanceAuditRollback(attempt, 3)).resolves.toMatchObject({
       restored: false,
       attempts: 3,
-      error: 'failure-1\nRetry: failure-2\nRetry: failure-3',
+      error: 'failure-1\nRetry: native storage unavailable\nRetry: failure-3',
     });
     expect(attempt).toHaveBeenCalledTimes(3);
   });
