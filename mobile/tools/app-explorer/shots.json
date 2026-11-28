@@ -12,10 +12,14 @@
     "why": "saved items; stacked rows sit 8 dp apart"
   },
   {
-    "name": "market",
-    "open": "/market",
-    "scroll": 0,
-    "why": "market tab"
+    "name": "research-policy-path",
+    "open": "/research",
+    "taps": [
+      "Show Economy",
+      "Previous date"
+    ],
+    "visibleAction": "Previous date",
+    "why": "Expanded Policy path chart: the actual cash-rate step reaches the latest qualifying hold marker after the last rate change."
   },
   {
     "name": "tools",
