@@ -317,6 +317,11 @@ test('cross-representation merging preserves different values for the same sourc
   ]);
 });
 
+test('missing legacy and normalized facts preserve the category loading state', () => {
+  expect(mergeLegacyDetailItems(undefined, [], 'Features')).toBeUndefined();
+  expect(mergeLegacyDetailItems([], [], 'Eligibility')).toBeUndefined();
+});
+
 test('identical normalized facts are one fact', () => {
   const fact = { id: 'x', kind: 'feature', canonicalKey: 'feature.offset' };
   expect(dedupeFacts([fact, { ...fact }])).toHaveLength(1);

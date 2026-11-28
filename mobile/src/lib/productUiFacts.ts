@@ -35,13 +35,7 @@ export function dedupeFacts<T extends object>(facts: readonly T[]): T[] {
 }
 
 function presentationIdentity(fact: ProductPresentationFact): string {
-  return JSON.stringify([
-    fact.label,
-    fact.value,
-    fact.conditions,
-    fact.conditionsUnverified,
-    fact.scope,
-  ]);
+  return JSON.stringify([fact.label, uiProductFactValue(fact), fact.scope]);
 }
 
 /** Keep every distinct legacy entry while removing exact normalized render duplicates. */
@@ -49,15 +43,17 @@ export function mergeLegacyDetailItems(
   published: readonly DetailItem[] | undefined,
   normalized: readonly NormalizedProductFact[],
   group: 'Eligibility' | 'Features' | 'Constraints',
-): DetailItem[] {
-  const normalizedIdentities = new Set(
-    dedupeFacts(normalized).map((fact) => presentationIdentity(uiNormalizedProductFact(fact))),
-  );
-  return dedupeDetailItems(published).filter(
-    (item, index) => !normalizedIdentities.has(
-      presentationIdentity(uiDetailItem(item, index, group)),
-    ),
-  );
+): DetailItem[] | undefined {
+  if (!published?.length && !normalized.length) return undefined;
+  const seen = new Set(normalized.map(fact => presentationIdentity(uiNormalizedProductFact(fact))));
+  const retained: DetailItem[] = [];
+  for (const item of published ?? []) {
+    const identity = presentationIdentity(uiDetailItem(item, retained.length, group));
+    if (seen.has(identity)) continue;
+    seen.add(identity);
+    retained.push(item);
+  }
+  return retained;
 }
 /** Annual and upfront charges are recognised by published category or name, never by guesswork. */
 export function isAnnualFee(fee: DetailItem): boolean {

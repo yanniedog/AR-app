@@ -199,7 +199,7 @@ export default function ProductDetail() {
   const detail = detailsPayload?.products[productKey] ?? null;
   const productCriteria = useProductCriteria(manifest, detailsPayload?.products, true, [productKey]);
   const descriptiveDetail = productCriteria.lookup?.[productKey] ?? detail;
-  const normalizedFacts = useMemo(() => normalizedProductFacts(detail), [detail]);
+  const normalizedFacts = useMemo(() => normalizedProductFacts(descriptiveDetail), [descriptiveDetail]);
   const legacyDetailItems = useMemo(() => ({
     features: mergeLegacyDetailItems(
       detail?.features,
@@ -1005,9 +1005,9 @@ export default function ProductDetail() {
         <MemoSelectedRateConditions row={row} section={section} />
         {section === 'TD' ? <MemoFixedDepositCalculation row={row} /> : null}
         <MemoEligibilityAssessment productKey={productKey} row={row} section={section} /><MemoSavingsPeriodCalculation productKey={row.product_key} row={row} section={section} /><MemoActivityPeriodCalculation productKey={row.product_key} row={row} section={section} /><MemoMortgagePeriodCalculation productKey={row.product_key} row={row} section={section} />
-        <DetailGroup title="Features" icon="checkmark-circle-outline" items={legacyDetailItems.features} loading={detailsLoading && normalizedFacts.length === 0} />
-        <DetailGroup title="Eligibility" icon="person-outline" items={legacyDetailItems.eligibility} loading={detailsLoading && normalizedFacts.length === 0} />
-        <DetailGroup title="Constraints" icon="lock-closed-outline" items={legacyDetailItems.constraints} loading={detailsLoading && normalizedFacts.length === 0} />
+        <DetailGroup title="Features" icon="checkmark-circle-outline" items={legacyDetailItems.features} loading={detailsLoading && !legacyDetailItems.features} />
+        <DetailGroup title="Eligibility" icon="person-outline" items={legacyDetailItems.eligibility} loading={detailsLoading && !legacyDetailItems.eligibility} />
+        <DetailGroup title="Constraints" icon="lock-closed-outline" items={legacyDetailItems.constraints} loading={detailsLoading && !legacyDetailItems.constraints} />
         <ProductTermsDisclosure productKey={productKey} />
         <ProductEvidenceDisclosure productKey={productKey} />
 
