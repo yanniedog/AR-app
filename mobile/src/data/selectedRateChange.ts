@@ -1,7 +1,7 @@
 import { sha256 } from '@noble/hashes/sha256';
 import { bytesToHex, utf8ToBytes } from '@noble/hashes/utils';
 
-import type { RateRow, SectionKey } from '../types';
+import type { NormalizedProductFact, RateRow, SectionKey } from '../types';
 import { SECTION_KEYS } from '../types';
 import { rateTierSignature } from './bankRateOverview';
 import { scopedRateConditions, type RateConditionContext } from './rateConditions';
@@ -31,6 +31,42 @@ const hash = (value: unknown) => bytesToHex(sha256(utf8ToBytes(JSON.stringify(va
 const offerKey = (section: SectionKey, row: RateRow) =>
   JSON.stringify([section, row.product_key, rateTierSignature(row)]);
 
+type SelectedRateValueRow = {
+  rate?: string | number | null;
+  comparison_rate?: string | number | null;
+  ongoing_rate?: string | number | null;
+};
+
+export function selectedRateMetricForRankedValue(
+  row: SelectedRateValueRow,
+  preferredMetric: SelectedRateMetric,
+  rankedValue: string | number | null | undefined,
+): SelectedRateMetric {
+  if (preferredMetric === 'rate') return 'rate';
+  const preferred = toFraction(row[preferredMetric]);
+  const ranked = toFraction(rankedValue);
+  return preferred !== null && ranked !== null && preferred === ranked ? preferredMetric : 'rate';
+}
+
+function rateFactTerms(fact: NormalizedProductFact): unknown {
+  if (fact.kind !== 'rate') return fact;
+  // The numeric observation may change while the offer remains continuous, but
+  // its audience, cadence and qualifying wording are part of the offer terms.
+  return {
+    id: fact.id,
+    groupId: fact.groupId,
+    parentId: fact.parentId,
+    kind: fact.kind,
+    canonicalKey: fact.canonicalKey,
+    label: fact.label,
+    sourceType: fact.sourceType,
+    cadence: fact.cadence,
+    appliesTo: fact.appliesTo,
+    condition: fact.condition,
+    criteriaVersion: fact.criteriaVersion,
+  };
+}
+
 function detailHash(context: RateConditionContext, row: RateRow, memo: Map<string, string>): string | null {
   const cached = memo.get(row.product_key);
   if (cached) return cached;
@@ -42,7 +78,7 @@ function detailHash(context: RateConditionContext, row: RateRow, memo: Map<strin
     detail.eligibility,
     detail.constraints,
     detail.features,
-    detail.facts?.filter(fact => fact.kind !== 'rate'),
+    detail.facts?.map(rateFactTerms),
   ]);
   memo.set(row.product_key, value);
   return value;
