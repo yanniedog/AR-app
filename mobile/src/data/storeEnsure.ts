@@ -47,10 +47,6 @@ import {
   integrateRbaCalendarIntoCore,
   refreshRbaCalendarFromOfficial,
 } from './rbaOfficialLive';
-import {
-  claimRbaDecisionNotificationReceipts,
-  rbaDecisionNotificationIdentity,
-} from './rbaDecisionNotificationReceipt';
 import { replaceAssetData } from './assetState';
 import { rebindCoreIntegrity } from './sectionIntegrity';
 import { samePayloadIdentity } from './payloadRevision';
@@ -864,12 +860,9 @@ export function createEnsureActions(set: StoreSet, get: StoreGet) {
           calendar = downloaded;
         }
         const reconciled = await refreshRbaCalendarFromOfficial(calendar);
-        const existingDecisionIds = new Set(calendar.decisions.map(rbaDecisionNotificationIdentity));
-        const newlyReconciledDecisionIds = reconciled.decisions
-          .map(rbaDecisionNotificationIdentity)
-          .filter((id) => !existingDecisionIds.has(id));
         const live = get();
         if (
+          live.rbaCalendar !== rbaCalendar ||
           live.manifest?.files.rba_calendar?.sha256 !== asset.sha256 ||
           live.manifest?.files.core.sha256 !== manifest.files.core.sha256
         ) return;
@@ -879,7 +872,11 @@ export function createEnsureActions(set: StoreSet, get: StoreGet) {
           : live.coreIntegrity;
         if (nextCore === live.core && nextIntegrity === live.coreIntegrity &&
             reconciled === live.rbaCalendar && live.rbaCalendarSha === asset.sha256 &&
-            live.rbaCalendarError === null) return;
+            live.rbaCalendarError === null) {
+          if (live.prefs.notificationsEnabled) await notify([], undefined, () => get().prefs.notificationsEnabled && get().manifest === manifest)
+            .catch(error => debugLog.warn('notify', String(error)));
+          return;
+        }
         set({
           core: nextCore,
           coreIntegrity: nextIntegrity,
@@ -907,12 +904,12 @@ export function createEnsureActions(set: StoreSet, get: StoreGet) {
             live.prefs.mortgageRateMetric,
           );
           const rbaMessages = messages.filter((message) => message.title.startsWith('RBA'));
-          if (rbaMessages.length && newlyReconciledDecisionIds.length) {
-            const claimed = await claimRbaDecisionNotificationReceipts(newlyReconciledDecisionIds);
-            if (claimed.length) await notify(rbaMessages);
-          }
+          await notify(rbaMessages, undefined,
+            () => get().prefs.notificationsEnabled && get().manifest === manifest)
+            .catch(error => debugLog.warn('notify', String(error)));
         }
       } catch (err) {
+        if (get().rbaCalendar !== rbaCalendar || get().manifest !== manifest) return;
         recoverMissingPublication(err, manifest, () => get().ensureRbaCalendar());
         const msg = String((err as Error)?.message ?? err);
         debugLog.warn('store', `ensureRbaCalendar failed: ${msg}`);

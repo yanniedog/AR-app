@@ -32,7 +32,7 @@ export function RbaCountdownCard({ expandable = true }: { expandable?: boolean }
     const delay = Math.min(2_147_483_647, Math.max(0, announcementAt - Date.now() + 100));
     const timer = setTimeout(() => setNow(Date.now()), delay);
     return () => clearTimeout(timer);
-  }, [nextAnnouncement, unresolved]);
+  }, [nextAnnouncement, unresolved, now]);
   useEffect(() => {
     if (!unresolved) return;
     void ensureRbaCalendar();

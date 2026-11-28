@@ -12,11 +12,13 @@ export async function fetchRbaOfficial(
   url: string,
   accept: string,
   timeoutMs = RBA_OFFICIAL_FETCH_TIMEOUT_MS,
-): Promise<Response> {
+): Promise<{ ok: boolean; status: number; text: string }> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
-    return await fetch(url, { headers: { Accept: accept }, signal: controller.signal });
+    const response = await fetch(url, { headers: { Accept: accept }, signal: controller.signal });
+    const text = response.ok ? await response.text() : '';
+    return { ok: response.ok, status: response.status, text };
   } finally {
     clearTimeout(timer);
   }
@@ -161,7 +163,7 @@ export async function refreshRbaCalendarFromOfficial(
       'application/rss+xml, application/xml, text/xml',
     );
     if (feedResponse.ok) {
-      const feed = parseRbaMediaReleaseFeedDecisions(await feedResponse.text());
+      const feed = parseRbaMediaReleaseFeedDecisions(feedResponse.text);
       const reconciled = reconcileRbaFeedDecisions(calendar, feed, now);
       if (reconciled) {
         calendar = reconciled;
@@ -174,7 +176,7 @@ export async function refreshRbaCalendarFromOfficial(
   try {
     const response = await fetchRbaOfficial(RBA_OVERVIEW_URL, 'text/html');
     if (!response.ok) throw new Error(`official RBA overview returned HTTP ${response.status}`);
-    const overview = parseRbaOfficialOverview(await response.text());
+    const overview = parseRbaOfficialOverview(response.text);
     if (!overview) throw new Error('official RBA overview could not be verified');
     return reconcileRbaOfficialOverview(calendar, overview, now) ?? calendar;
   } catch (error) {
