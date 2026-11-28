@@ -213,6 +213,29 @@ describe('app explorer UX review', () => {
     expect(r.summaryLines.join('\n')).toMatch(/Frustration and abandonment risk/);
   });
 
+  it('requires recovery actions to be visible and associated with the empty chart', () => {
+    const offscreen = review({ market: [
+      { text: 'Data unavailable', bounds: [100, 600, 620, 660] },
+      { text: 'Retry', clickable: true, bounds: [100, 1700, 620, 1760] },
+    ] });
+    expect(checks(offscreen)).toContain('dead-end-state');
+
+    const unrelated = review({ market: [
+      { cls: 'ViewGroup', bounds: [0, 280, 720, 680] },
+      { text: 'No observations', bounds: [120, 420, 600, 470] },
+      { cls: 'ViewGroup', bounds: [0, 760, 720, 1000] },
+      { text: 'Show 30-day movers', clickable: true, bounds: [80, 820, 640, 900] },
+    ] });
+    expect(checks(unrelated)).toContain('dead-end-state');
+
+    const related = review({ market: [
+      { cls: 'ViewGroup', bounds: [0, 280, 720, 680] },
+      { text: 'No observations', bounds: [120, 400, 600, 450] },
+      { text: 'Show 30-day movers', clickable: true, bounds: [80, 500, 640, 580] },
+    ] });
+    expect(checks(related)).not.toContain('dead-end-state');
+  });
+
   it('does not read the "No listed rate" label as an empty state', () => {
     const r = review({ catalogue: [{ text: 'No listed rate', bounds: [100, 150, 620, 200] }] });
     expect(checks(r)).not.toContain('dead-end-state');

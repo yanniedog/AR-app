@@ -281,7 +281,7 @@ export function createRefreshActions(set: StoreSet, get: StoreGet) {
                 live.details?.products ?? null, live.prefs.depositRankMetric, live.prefs.mortgageRateMetric);
               return get().manifest === state.manifest && get().prefs.notificationsEnabled
                 && current.some(candidate => JSON.stringify(candidate) === JSON.stringify(message));
-            });
+            }, () => get().manifest === state.manifest && get().prefs.notificationsEnabled);
             debugLog.info('store', `notified ${messages.length} rate-change message(s)`);
           }
         } catch (err) {
