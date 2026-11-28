@@ -380,6 +380,7 @@ export class PerformanceAuditRollbackOutcome {
 export interface PerformanceAuditRollbackAttemptsResult
   extends PerformanceAuditRollbackRestoreResult {
   attempts: number;
+  recoveredErrors?: string;
 }
 
 /** Retry soft restoration failures while retaining every failure for the report. */
@@ -387,6 +388,7 @@ export async function retryPerformanceAuditRollback(
   attempt: (attemptNumber: number) => Promise<PerformanceAuditRollbackRestoreResult>,
   maxAttempts = 3,
   beforeRetry?: (attemptNumber: number) => void | Promise<void>,
+  rethrowTerminalFailure?: (cause: unknown) => void,
 ): Promise<PerformanceAuditRollbackAttemptsResult> {
   const normalizedMaxAttempts = Number.isFinite(maxAttempts) ? maxAttempts : 3;
   const limit = Math.max(1, Math.floor(normalizedMaxAttempts));
@@ -394,9 +396,21 @@ export async function retryPerformanceAuditRollback(
   let latest: PerformanceAuditRollbackRestoreResult = { restored: false };
   for (let attemptNumber = 1; attemptNumber <= limit; attemptNumber += 1) {
     if (attemptNumber > 1) await beforeRetry?.(attemptNumber);
-    latest = await attempt(attemptNumber);
+    try {
+      latest = await attempt(attemptNumber);
+    } catch (cause) {
+      latest = {
+        restored: false,
+        error: cause instanceof Error ? cause.message : String(cause),
+        cause,
+      };
+    }
+    if (latest.restored) {
+      return { ...latest, attempts: attemptNumber,
+        ...(errors.length ? { recoveredErrors: errors.join('\nRetry: ') } : {}) };
+    }
+    rethrowTerminalFailure?.(latest.cause);
     if (latest.error) errors.push(latest.error);
-    if (latest.restored) return { ...latest, attempts: attemptNumber };
   }
   return {
     ...latest,
