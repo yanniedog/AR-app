@@ -1,3 +1,4 @@
+import { canonicalRepayment } from './mortgageFacets';
 import type { ProductDetail, RateRow, SectionKey } from '../types';
 import { advertisedTermMonths, calculatorAmount, computeLvr, MAX_CALCULATOR_MORTGAGE_AMOUNT, MAX_CALCULATOR_DEPOSIT_AMOUNT } from './calc';
 import { productHasAllFeatures } from './features';
@@ -75,8 +76,8 @@ export function scenarioPublicCost({ section, scenario, row, programme, rateScen
       return { reasonCodes: ['scenario_inputs_missing'], assumptions };
     }
     if (principal == null || principal <= 0) return { reasonCodes: ['loan_amount_unknown'], assumptions };
-    const repayment = (rateScenario.repayment ?? row.repayment_type ?? row.ribbon_repayment_type)?.toUpperCase();
-    if (repayment !== 'PRINCIPAL_AND_INTEREST' && repayment !== 'P&I' && repayment !== 'PI' && repayment !== 'INTEREST_ONLY' && repayment !== 'IO') {
+    const repayment = canonicalRepayment(rateScenario.repayment ?? row.repayment_type ?? row.ribbon_repayment_type);
+    if (repayment !== 'PRINCIPAL_AND_INTEREST' && repayment !== 'INTEREST_ONLY') {
       return { reasonCodes: ['repayment_basis_unknown'], assumptions };
     }
     if (operation === 'new') {
@@ -104,7 +105,7 @@ export function scenarioPublicCost({ section, scenario, row, programme, rateScen
         targetDetail ? { [row.product_key]: targetDetail } : null, row, 'Mortgage');
     return { scenario: { ...base, fees, section: 'Mortgage', principal: String(principal),
       remainingTermMonths: Math.round(Number(scenario.mortgage.years) * 12),
-      repayment: repayment === 'INTEREST_ONLY' || repayment === 'IO' ? 'interest_only' : 'principal_and_interest',
+      repayment: repayment === 'INTEREST_ONLY' ? 'interest_only' : 'principal_and_interest',
       offsetBalance: offset, offsetSupported,
       extraMonthlyRepayment,
     }, reasonCodes: feeContext.reasonCodes, assumptions };
