@@ -1,3 +1,4 @@
+import { isLenderHost } from './registeredLenderHosts';
 import { StandardUrl } from './standardUrl';
 
 export type TrustedExternalUrlPurpose =
@@ -28,32 +29,7 @@ export type TrustedExternalUrlResult =
     };
 
 const MAX_EXTERNAL_URL_LENGTH = 2_048;
-// Verified brand and official source domains from the AR-local public CDR register.
-const REGISTERED_LENDER_HOSTS = [
-  'anz.com.au',
-  'arabbank.com.au',
-  'bankaust.com.au',
-  'bankofmelbourne.com.au',
-  'commbank.com.au',
-  'ing.com.au',
-  'nab.com.au',
-  'up.com.au',
-  'westpac.com.au',
-] as const;
-const APPROVED_GLOBAL_LENDER_HOSTS = [
-  'anz.com',
-  'bankofchina.com',
-  'paypal.com',
-  'qantasmoney.com',
-  'racq.com',
-  'revolut.com',
-  'tyro.com',
-  'unloan.com',
-  'unbankcompany.com',
-  'wise.com',
-] as const;
-// Tenant paths from the published CDR source-document inventory. Shared CDN
-// domains are not lender domains: never approve an entire multi-tenant host.
+// Scope shared document tenants and supplementary sources to published paths.
 const LENDER_DOCUMENT_PATHS: Readonly<Record<string, RegExp>> = {
   // Aussie Select's published Contentful space and RedZed's published document endpoints.
   'assets.ctfassets.net': /^\/nbklqgdg5mdx\/[A-Za-z0-9]+\/[a-f0-9]{32}\/[^/]+\.pdf$/i,
@@ -66,6 +42,12 @@ const LENDER_DOCUMENT_PATHS: Readonly<Record<string, RegExp>> = {
   'cdn.gsb1.prod.cxnpl.io': /^\/files\/(?:products\/|app\/Terms%20and%20Conditions\.pdf$)/,
   'cdn.moby-prod.prod.cxnpl.io': /^\/files\/products\//,
   'cdn.troy-prod.troy-prod.cxnpl.io': /^\/files\/products\//,
+  'brokenhill.apply-online.com.au': /^\/$/,
+  'nationalseniors.com.au': /^\/(?:moneymanager|services\/financial\/termdeposit)\/?$/,
+  'nt.gov.au': /^\/property\/home-owner-assistance\/low-deposit-home-loans\/?$/,
+  'www.agriculture.gov.au': /^\/ag-farm-food\/drought\/assistance\/fmd\/?$/,
+  'www.apra.gov.au': /^\/financial-claims-scheme(?:-0)?\/?$/,
+  'www.housingaustralia.gov.au': /^\/support-buy-home\/eligibility-tool\/?$/,
 };
 const CREDENTIAL_QUERY_KEYS = new Set([
   'accesstoken',
@@ -124,14 +106,7 @@ function purposeAllowsUrl(parsed: InstanceType<typeof StandardUrl>, purpose: Tru
       && /^\/markets\/trade-our-derivatives-market\/futures-market\/rba-rate-tracker\/?$/.test(parsed.pathname)
       && !parsed.search;
   }
-  // Lender links come only from the CDR additionalInformation contract. Keep
-  // that purpose separate and constrain it to Australian financial domains or
-  // the small explicit set of global CDR providers used by the catalogue.
-  return (
-    REGISTERED_LENDER_HOSTS.some((approved) => isHostOrSubdomain(host, approved)) ||
-    APPROVED_GLOBAL_LENDER_HOSTS.some((approved) => isHostOrSubdomain(host, approved)) ||
-    LENDER_DOCUMENT_PATHS[host]?.test(parsed.pathname) === true
-  );
+  return isLenderHost(host) || LENDER_DOCUMENT_PATHS[host]?.test(parsed.pathname) === true;
 }
 
 function hasCredentialLikeQuery(parsed: InstanceType<typeof StandardUrl>): boolean {

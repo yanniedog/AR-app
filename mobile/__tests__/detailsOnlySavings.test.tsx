@@ -45,8 +45,8 @@ const buttons = (tree: any) => tree.root.findAllByType('Button').map((button: an
 
 test('a public-only product with no lender links offers its source page, not a provider claim', async () => {
   mockCatalogue = { details: { products: { product: {} } }, manifest: { run_date: '2026-09-15' }, loading: false };
-  mockPublicProduct = { name: 'Portfolio Loan', status: 'current', programmeIds: [],
-    sourceEvidence: { evidenceId: 'e1', url: 'https://www.mortgagemart.example.au/portfolio-loan', sha256: 'a', locator: 'rates' } };
+  mockPublicProduct = { name: 'Portfolio Code', status: 'current', programmeIds: [],
+    sourceEvidence: { evidenceId: 'e1', url: 'https://www.mortgage-mart.com.au/portfolio-plus/', sha256: 'a', locator: 'rates' } };
   let tree: any;
   try {
     await act(async () => { tree = TestRenderer.create(<DetailsOnlyProduct productKey="product" />); });
@@ -59,9 +59,9 @@ test('a public-only product with no lender links offers its source page, not a p
 });
 
 test('a lender landing page still beats the public source page and keeps the provider label', async () => {
-  mockCatalogue = { details: { products: { product: { links: { overview: 'https://www.lender.example.au/' } } } }, manifest: { run_date: '2026-09-15' }, loading: false };
-  mockPublicProduct = { name: 'Portfolio Loan', status: 'current', programmeIds: [],
-    sourceEvidence: { evidenceId: 'e1', url: 'https://www.other.example.au/portfolio-loan', sha256: 'a', locator: 'rates' } };
+  mockCatalogue = { details: { products: { product: { links: { overview: 'https://www.mortgage-mart.com.au/' } } } }, manifest: { run_date: '2026-09-15' }, loading: false };
+  mockPublicProduct = { name: 'Portfolio Code', status: 'current', programmeIds: [],
+    sourceEvidence: { evidenceId: 'e1', url: 'https://www.mortgage-mart.com.au/portfolio-plus/', sha256: 'a', locator: 'rates' } };
   let tree: any;
   try {
     await act(async () => { tree = TestRenderer.create(<DetailsOnlyProduct productKey="product" />); });
