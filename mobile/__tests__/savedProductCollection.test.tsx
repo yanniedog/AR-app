@@ -1,6 +1,6 @@
 import { isProductSubscribed, makeProductSubscription, productSubscriptionId } from '../src/data/subscriptions';
 import React from 'react';
-import { catalogue, product, reference } from '../testUtils/publicRateJourney';
+import { catalogue, product, programme, reference } from '../testUtils/publicRateJourney';
 import * as pricing from '../src/data/publicRateIntegration';
 import type { PublicCatalogueView } from '../src/data/publicRateIntegration';
 import TestRenderer, { act, type ReactTestRenderer } from 'react-test-renderer';
@@ -24,6 +24,9 @@ import { usePerformanceAuditSurface } from '../src/hooks/usePerformanceAuditRead
 import { openProduct, openCompare } from '../src/lib/nav';
 import { useMortgageComparison, clearMortgageComparison } from '../src/data/mortgageComparison';
 import { rateConditionFixture } from '../testUtils/rateConditions';
+import retainedBankRates from './fixtures/public_rates/history-rich-producer-6d33142.json';
+import type { HistoricalBankRateCatalogue } from '../src/data/historicalBankRateCatalogueWire';
+import type { RateRow } from '../src/types';
 
 type Node = { type: unknown; props: Record<string, any>; parent: Node | null; children: unknown[];
   findAllByType(type: unknown): Node[]; findByType(type: unknown): Node; findAllByProps(props: Record<string, unknown>): Node[] };
@@ -89,6 +92,180 @@ function cardsIn(node: Node): Node[] {
 function buttons(tree: Tree) { return tree.root.findAllByType('Button'); }
 function button(tree: Tree, title: string) { return buttons(tree).find(node => node.props.title === title)!; }
 function copy(tree: Tree) { return tree.root.findAllByType('AppText').map(node => String(node.props.children)).join('\n'); }
+
+function retainedDepositRow(section: 'Savings' | 'TD', productName: string) {
+  const tiers = (retainedBankRates as unknown as HistoricalBankRateCatalogue).sections[section];
+  const tier = tiers.find(item => item.row.product_name === productName)!;
+  return { ...tier.row, rate: String(tier.spans[0][2][0] / 100) };
+}
+
+test.each([
+  { section: 'Savings', scenarioKey: 'savings', product: 'AMP Bank GO Save', outside: '50000.01', boundary: '50000', rate: '5.25%' },
+  { section: 'TD', scenarioKey: 'termDeposit', product: 'AMP Bank Term Deposit', outside: '24999.99', boundary: '25000', rate: '0.100%' },
+] as const)('Saved $section match respects the entered balance at its published boundary', ({ section, scenarioKey, product, outside, boundary, rate }) => {
+  mockState.core.sections[section].rates = [retainedDepositRow(section, product)];
+  mockState.savedRates = [];
+  mockState.trackedRates = [];
+  mockScenario = normalizeUserRateScenario({ [scenarioKey]: { balance: outside, currentRate: '0.05' } });
+  const tree = mount(<MyRates />);
+  try {
+    expect(copy(tree)).toContain('Matched rate unavailable');
+    expect(copy(tree)).not.toContain(rate);
+    mockScenario = normalizeUserRateScenario({ [scenarioKey]: { balance: boundary, currentRate: '0.05' } });
+    act(() => tree.update(<WordBubbleProvider><MyRates /></WordBubbleProvider>));
+    expect(copy(tree)).toContain('Matched observed rate');
+    expect(copy(tree)).toContain(rate);
+  } finally { act(() => tree.unmount()); }
+});
+
+test('Saved rejects malformed balances instead of presenting an unrestricted match', () => {
+  mockState.core.sections.Savings.rates = [retainedDepositRow('Savings', 'AMP Bank GO Save')];
+  mockState.savedRates = [];
+  mockState.trackedRates = [];
+  mockScenario = normalizeUserRateScenario({ savings: { balance: 'not-a-balance', currentRate: '0.05' } });
+  const tree = mount(<MyRates />);
+  try {
+    expect(copy(tree)).toContain('Matched rate unavailable');
+    expect(copy(tree)).not.toContain('Matched observed rate');
+  } finally { act(() => tree.unmount()); }
+});
+
+test('Saved comparison selection excludes exact deposit rates outside the entered balance tier', () => {
+  const original = mockState.core.sections.TD.rates;
+  mockState.core.sections.TD.rates = original.map((row: RateRow, index: number) => ({ ...row,
+    balance_min: index === 0 ? '0' : '1001', balance_max: index === 0 ? '1000' : '10000' }));
+  mockScenario = normalizeUserRateScenario({ termDeposit: { balance: '5000', currentRate: '3' } });
+  const tree = mount(<MyRates />);
+  try {
+    const heading = tree.root.findAllByType('SectionHeading').find(node => node.props.title === 'Saved rates')!;
+    act(() => heading.props.action.props.onPress());
+    const cards = tree.root.findAllByType('SwipeableRow').flatMap(cardsIn);
+    expect(cards.map(card => card.props.row.rate_index)).toEqual([2, 3]);
+    act(() => cards[0].props.onPress());
+    act(() => cards[1].props.onPress());
+    act(() => button(tree, 'Compare 2').props.onPress());
+    expect(openCompare).toHaveBeenCalledWith(mockState.savedRates.slice(1).map((ref: any) => `${ref.rateIndex}#${ref.productKey}`));
+  } finally { act(() => tree.unmount()); }
+});
+
+test('a temporarily absent saved rate does not silently return to the active selection', () => {
+  const originalRefs = [...mockState.savedRates];
+  const tree = mount(<MyRates />);
+  const surface = () => jest.mocked(usePerformanceAuditSurface).mock.calls.map(call => call[0]).filter(value => value.id === 'saved.list').at(-1)!;
+  const tokens = originalRefs.slice(0, 2).map((ref: any) => `${ref.rateIndex}#${ref.productKey}`);
+  try {
+    act(() => { surface().actions!['saved.compare.mode'](); });
+    act(() => { surface().actions!['saved.compare.select.0']({ selectionToken: tokens[0] }); });
+    act(() => { surface().actions!['saved.compare.select.1']({ selectionToken: tokens[1] }); });
+    mockState.savedRates = originalRefs.filter((ref: any) => ref.id !== originalRefs[1].id);
+    act(() => tree.update(<WordBubbleProvider><MyRates /></WordBubbleProvider>));
+    mockState.savedRates = originalRefs;
+    act(() => tree.update(<WordBubbleProvider><MyRates /></WordBubbleProvider>));
+    act(() => { surface().actions!['saved.compare.open'](); });
+    expect(openCompare).not.toHaveBeenCalled();
+    expect(tree.root.findAllByType('Button').some(node => node.props.title === 'Compare 2')).toBe(false);
+  } finally { act(() => tree.unmount()); }
+});
+
+test('balance-resolved catalogue-only saved offers remain available for comparison', () => {
+  const products = [0, 1].map(index => ({ ...product,
+    productId: `saved-product-${index}`, productKey: `SAVED|${index}`, name: `Saved product ${index}`,
+    section: 'Savings' as const, programmeIds: [`saved-programme-${index}`],
+  }));
+  const now = new Date().toISOString();
+  const programmes = products.map((value, index) => {
+    const offerId = `saved-offer-${index}`;
+    return programme({
+      productId: value.productId, programmeId: `saved-programme-${index}`, offerId, section: 'Savings', sourceBindings: [],
+      freshness: { state: 'current', checkedAt: now, lastSuccessAt: now, reasonCodes: [] },
+      conditions: [{ conditionId: `balance-${index}`, field: 'balance', operator: 'bounds', minimum: '1000', maximum: '10000', evidenceIds: [] }],
+      components: programme().components.map(component => ({ ...component, scopeId: offerId })),
+    });
+  });
+  mockCatalogueOverride = catalogue(programmes, products, []);
+  const resolved = pricing.publicCatalogueOfferRows(mockCatalogueOverride, 'Savings', { balance: '5000' }, () => now);
+  const refs = resolved.map(row => makeSavedRateRef(row));
+  mockState.savedRates = refs;
+  mockState.trackedRates = refs.map(ref => makeTrackedRate(ref));
+  mockScenario = normalizeUserRateScenario({ savings: { balance: '5000', currentRate: '3' } });
+  const tree = mount(<MyRates />);
+  try {
+    const heading = tree.root.findAllByType('SectionHeading').find(node => node.props.title === 'Saved rates')!;
+    expect(heading.props.action.props.title).toBe('Compare');
+    act(() => heading.props.action.props.onPress());
+    const cards = tree.root.findAllByType('SwipeableRow').flatMap(cardsIn);
+    expect(cards.map(card => card.props.row.public_offer_id)).toEqual(['saved-offer-0', 'saved-offer-1']);
+    act(() => cards[0].props.onPress());
+    act(() => cards[1].props.onPress());
+    act(() => button(tree, 'Compare 2').props.onPress());
+    expect(openCompare).toHaveBeenCalledTimes(1);
+  } finally { act(() => tree.unmount()); }
+});
+
+test('balance-resolved source-bound saved offers remain available for comparison', () => {
+  const products = [0, 1].map(index => ({ ...product,
+    productId: `bound-product-${index}`, productKey: `BOUND|${index}`, name: `Bound product ${index}`,
+    section: 'Savings' as const, programmeIds: [`bound-programme-${index}`],
+  }));
+  const rows = products.map((value, index) => ({
+    provider: value.providerName, product_key: value.productKey, product_name: value.name,
+    category: 'TRANS_AND_SAVINGS_ACCOUNTS', taxonomy_path: 'SAVINGS', rate: '0.04', rate_index: 0,
+  }));
+  const now = new Date().toISOString();
+  const programmes = products.map((value, index) => {
+    const offerId = `bound-offer-${index}`;
+    return programme({
+      productId: value.productId, programmeId: `bound-programme-${index}`, offerId, section: 'Savings',
+      sourceBindings: [{ rateIndex: 0, pointer: `/depositRates/${index}` }],
+      freshness: { state: 'current', checkedAt: now, lastSuccessAt: now, reasonCodes: [] },
+      conditions: [{ conditionId: `bound-balance-${index}`, field: 'balance', operator: 'bounds', minimum: '1000', maximum: '10000', evidenceIds: [] }],
+      components: programme().components.map(component => ({ ...component, scopeId: offerId })),
+    });
+  });
+  mockCatalogueOverride = catalogue(programmes, products, []);
+  mockState.core.sections.Savings.rates = rows;
+  const refs = rows.map(row => makeSavedRateRef(pricing.bindCurrentPublicRow(row, mockCatalogueOverride!)));
+  mockState.savedRates = refs;
+  mockState.trackedRates = refs.map(ref => makeTrackedRate(ref));
+  mockScenario = normalizeUserRateScenario({ savings: { balance: '5000', currentRate: '3' } });
+  const tree = mount(<MyRates />);
+  try {
+    const heading = tree.root.findAllByType('SectionHeading').find(node => node.props.title === 'Saved rates')!;
+    expect(heading.props.action.props.title).toBe('Compare');
+    act(() => heading.props.action.props.onPress());
+    const cards = tree.root.findAllByType('SwipeableRow').flatMap(cardsIn);
+    expect(cards.map(card => card.props.row.public_offer_id)).toEqual(['bound-offer-0', 'bound-offer-1']);
+    act(() => cards[0].props.onPress());
+    act(() => cards[1].props.onPress());
+    act(() => button(tree, 'Compare 2').props.onPress());
+    expect(openCompare).toHaveBeenCalledTimes(1);
+  } finally { act(() => tree.unmount()); }
+});
+
+test('a product-wide saved deposit opens its product and contributes no representative comparison tier', () => {
+  const productRow = retainedDepositRow('TD', 'AMP Bank Term Deposit');
+  const productRef = makeSavedRateRef(productRow, 'product');
+  const exactRefs = mockState.savedRates.slice(0, 2);
+  mockState.core.sections.TD.rates = [...mockState.core.sections.TD.rates, productRow];
+  mockState.savedRates = [productRef, exactRefs[0]];
+  const tree = mount(<MyRates />);
+  const heading = () => tree.root.findAllByType('SectionHeading').find(node => node.props.title === 'Saved rates')!;
+  const cards = () => tree.root.findAllByType('SwipeableRow').flatMap(cardsIn);
+  try {
+    expect(heading().props.action).toBeUndefined();
+    act(() => cards().find(card => card.props.row.product_key === productRow.product_key)!.props.onPress());
+    expect(openProduct).toHaveBeenCalledWith(productRow.product_key);
+    mockState.savedRates = [productRef, ...exactRefs];
+    act(() => tree.update(<WordBubbleProvider><MyRates /></WordBubbleProvider>));
+    act(() => heading().props.action.props.onPress());
+    expect(cards().map(card => card.props.row.rate_index)).toEqual(exactRefs.map((ref: { rateIndex: number }) => ref.rateIndex));
+    const [first, second] = cards();
+    act(() => first.props.onPress());
+    act(() => second.props.onPress());
+    act(() => button(tree, 'Compare 2').props.onPress());
+    expect(openCompare).toHaveBeenCalledWith(exactRefs.map((ref: { rateIndex: number; productKey: string }) => `${ref.rateIndex}#${ref.productKey}`));
+  } finally { act(() => tree.unmount()); }
+});
 
 test('Saved collection contains only adjacent real shared56dp rows with exact Open/selection and financial facts', () => {
   const tree = mount(<MyRates />);
