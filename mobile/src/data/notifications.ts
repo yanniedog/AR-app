@@ -1,3 +1,4 @@
+import { deliverRbaAlerts, type RbaAlert } from './rbaDecisionNotificationReceipt';
 import { hasMandatoryRequirements, getMandatoryEligibilityRevision } from './eligibilityGate';
 import * as BackgroundTask from 'expo-background-task';
 import * as Notifications from 'expo-notifications';
@@ -52,6 +53,7 @@ export interface NotifyMessage {
   body: UiCopy;
   /** Public candidate identity for delivery revalidation; not a route payload field. */
   referenceId?: string;
+  rbaAlert?: RbaAlert;
   productKey?: string;
   rateIndex?: number | null;
   search?: NotifySearchRoute;
@@ -341,6 +343,15 @@ function dedupeNotifyMessages(messages: NotifyMessage[]): NotifyMessage[] {
   });
 }
 
+function rbaNotification(alert: RbaAlert): NotifyMessage {
+  if (alert.previousRate === undefined) {
+    return { title: 'RBA cash rate held', body: uiJoin('Held', ': ', uiRate(alert.rate / 100)),
+      href: `${DEEP_LINK_SCHEME}://rba`, rbaAlert: alert };
+  }
+  return { title: 'RBA cash rate changed', body: uiJoin(uiRate(alert.previousRate / 100), ' → ', uiRate(alert.rate / 100)),
+    href: `${DEEP_LINK_SCHEME}://rba-response?date=${encodeURIComponent(alert.date)}`, rbaAlert: alert };
+}
+
 export function computeChanges(
   oldCore: CorePayload | null,
   newCore: CorePayload,
@@ -392,11 +403,7 @@ export function computeChanges(
   const oldRba = oldCore.rba.at(-1);
   const newRba = newCore.rba.at(-1);
   if (oldRba && newRba && newRba.date !== oldRba.date && newRba.rate !== oldRba.rate) {
-    messages.push({
-      title: 'RBA cash rate changed',
-      body: uiJoin(uiRate(oldRba.rate / 100), ' → ', uiRate(newRba.rate / 100)),
-      href: `${DEEP_LINK_SCHEME}://rba-response?date=${encodeURIComponent(newRba.date)}`,
-    });
+    messages.push(rbaNotification({ date: newRba.date, rate: newRba.rate, previousRate: oldRba.rate }));
   }
   const oldHolds = new Set(oldCore.rba_holds ?? []);
   const newHold = (newCore.rba_holds ?? [])
@@ -407,11 +414,7 @@ export function computeChanges(
     ? newCore.rba.filter((entry) => entry.date <= newHold).at(-1)?.rate
     : null;
   if (newHold && heldRate != null) {
-    messages.push({
-      title: 'RBA cash rate held',
-      body: uiJoin('Held', ': ', uiRate(heldRate / 100)),
-      href: `${DEEP_LINK_SCHEME}://rba`,
-    });
+    messages.push(rbaNotification({ date: newHold, rate: heldRate }));
   }
 
   // Watchlisted products — compare row-for-row by rate_index and report the largest
@@ -477,17 +480,36 @@ export async function ensurePermissions(): Promise<boolean> {
   }
 }
 
-export async function notify(messages: NotifyMessage[], canDeliver: (message: NotifyMessage) => boolean | Promise<boolean> = () => true): Promise<void> {
-  if (!messages.length) return;
+export async function notify(messages: NotifyMessage[],
+  canDeliver: (message: NotifyMessage) => boolean | Promise<boolean> = () => true,
+  allowRba?: () => boolean,
+): Promise<void> {
+  if (!messages.length && !allowRba) return;
   const eligibilityRevision = getMandatoryEligibilityRevision();
   debugLog.debug('notify', `scheduling ${messages.length} notification(s)`);
-  if (!(await ensurePermissions())) {
+  let permission: Promise<boolean> | undefined;
+  const permitted = () => permission ??= ensurePermissions();
+  let scheduled = 0;
+  if (allowRba && allowRba()) {
+    scheduled = await deliverRbaAlerts(messages.flatMap(msg => msg.rbaAlert ? [msg.rbaAlert] : []), async (alert, id) => {
+      if (!await permitted() || !allowRba()) return false;
+      const msg = rbaNotification(alert);
+      await Notifications.scheduleNotificationAsync({
+        identifier: `rba-decision:${id}`,
+        content: { title: msg.title, body: msg.body, data: notificationDataFromMessage(msg) as Record<string, unknown> },
+        trigger: null,
+      });
+      return true;
+    });
+  }
+  if (!messages.some(msg => !allowRba || !msg.rbaAlert)) return;
+  if (!(await permitted())) {
     debugLog.warn('notify', 'permissions denied — skipped');
     return;
   }
   // Collapse a flurry into at most a few notifications.
-  let scheduled = 0;
   for (const msg of messages) {
+    if (allowRba && msg.rbaAlert) continue;
     if (scheduled >= 3) break;
     if (!(await canDeliver(msg))) continue;
     if (eligibilityRevision !== getMandatoryEligibilityRevision()) return;
