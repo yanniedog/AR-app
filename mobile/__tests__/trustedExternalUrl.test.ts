@@ -22,7 +22,8 @@ describe('trustedExternalUrl', () => {
     'https://d9a7lp1kie9ya.cloudfront.net/2025/12/EXISTING-Fees-Charges-111225.pdf',
     'https://cdn.gsb1.prod.cxnpl.io/files/products/product/v1/terms.pdf',
   ])('accepts published lender/document destination %s', (url) => {
-    expect(trustedExternalUrl({ url, purpose: 'lender_source', label: 'Published source' }).ok).toBe(true);
+    expect(trustedExternalUrl({ url, purpose: 'lender_source', label: 'Published source' }))
+      .toMatchObject({ ok: true, url });
   });
 
   it.each([
@@ -39,6 +40,8 @@ describe('trustedExternalUrl', () => {
     'https://other.cloudfront.net/2025/12/terms.pdf',
     'https://cdn.gsb1.prod.cxnpl.io/other/file.pdf',
     'https://anz.com.attacker.com/terms',
+    'https://login.anz.com/terms',
+    'https://offers.www.anz.com/terms',
     'https://www.powershop.com.au/',
     'https://www.first.bank/',
     'https://www.housingaustralia.gov.au/',

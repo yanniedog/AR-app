@@ -22,8 +22,8 @@ test('a product page beats a landing-page overview; the landing page is the last
 test('a public-only product with no lender links uses the page its rate was read from, never a document or feed', () => {
   expect(productSourceUrl('https://www.mortgage-mart.com.au/portfolio-plus/')).toBe('https://www.mortgage-mart.com.au/portfolio-plus/');
   expect(productSourceUrl('https://www.mortgage-mart.com.au/')).toBe('https://www.mortgage-mart.com.au/');
-  for (const url of ['https://www.example.au/rates.pdf', 'https://www.example.au/rates.csv', 'https://www.example.au/news.rss',
-    'https://www.example.au/blog/feed', 'https://www.example.au/atom/', 'https://api.example.au/loans']) expect(productSourceUrl(url)).toBeNull();
+  for (const url of ['https://www.commbank.com.au/rates.pdf', 'https://www.commbank.com.au/rates.csv', 'https://www.commbank.com.au/news.rss',
+    'https://www.commbank.com.au/blog/feed', 'https://www.commbank.com.au/atom/', 'https://www.commbank.com.au/api/loans']) expect(productSourceUrl(url)).toBeNull();
   expect(productSourceUrl(null)).toBeNull();
-  expect(productWebUrl({ overview: 'https://www.example.au/rates.csv', fees: 'https://www.example.au/news.xml' } as never, null)).toBeNull();
+  expect(productWebUrl({ overview: 'https://www.commbank.com.au/rates.csv', fees: 'https://www.commbank.com.au/news.xml' } as never, null)).toBeNull();
 });

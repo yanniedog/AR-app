@@ -3,10 +3,11 @@ import TestRenderer, { act } from 'react-test-renderer';
 import { DetailsOnlyProduct } from '../src/components/product/DetailsOnlyProduct';
 let mockCatalogue: any;
 let mockPublicProduct: any;
+const mockRequestExternalUrl = jest.fn();
 jest.mock('../src/data/publicRateCatalogue', () => ({ usePublicRateCatalogue: () => ({ getProduct: () => mockPublicProduct }) }));
 jest.mock('../src/hooks/useDetailsCatalogue', () => ({ useDetailsCatalogue: () => mockCatalogue }));
 jest.mock('expo-router', () => ({ Stack: { Screen: 'StackScreen' } }));
-jest.mock('../src/components/ExternalLinkConfirmation', () => ({ useTrustedExternalUrl: () => ({ requestExternalUrl: jest.fn() }) }));
+jest.mock('../src/components/ExternalLinkConfirmation', () => ({ useTrustedExternalUrl: () => ({ requestExternalUrl: mockRequestExternalUrl }) }));
 jest.mock('../src/components/Screen', () => ({ ScreenScrollView: 'ScreenScrollView' }));
 jest.mock('../src/components/ui', () => ({ AppText: 'AppText', Button: 'Button', Row: 'Row', Disclosure: 'Disclosure' }));
 jest.mock('../src/components/product/ProductDetailParts', () => ({ DetailGroup: 'DetailGroup', OfficialLinks: 'OfficialLinks', ProductFacts: 'ProductFacts' }));
@@ -42,6 +43,9 @@ test('discovery-only legacy details preserve application availability and actual
 });
 
 const buttons = (tree: any) => tree.root.findAllByType('Button').map((button: any) => button.props.title);
+const button = (tree: any, title: string) => tree.root.findAllByType('Button').find((entry: any) => entry.props.title === title);
+
+beforeEach(() => mockRequestExternalUrl.mockReset());
 
 test('a public-only product with no lender links offers its source page, not a provider claim', async () => {
   mockCatalogue = { details: { products: { product: {} } }, manifest: { run_date: '2026-09-15' }, loading: false };
@@ -52,6 +56,12 @@ test('a public-only product with no lender links offers its source page, not a p
     await act(async () => { tree = TestRenderer.create(<DetailsOnlyProduct productKey="product" />); });
     expect(buttons(tree)).toContain('Source page');
     expect(buttons(tree)).not.toContain('Provider website');
+    act(() => button(tree, 'Source page').props.onPress());
+    expect(mockRequestExternalUrl).toHaveBeenCalledWith({
+      url: 'https://www.mortgage-mart.com.au/portfolio-plus/',
+      purpose: 'lender_source',
+      label: 'Product',
+    });
   } finally {
     mockPublicProduct = undefined;
     if (tree) act(() => tree.unmount());
@@ -67,6 +77,12 @@ test('a lender landing page still beats the public source page and keeps the pro
     await act(async () => { tree = TestRenderer.create(<DetailsOnlyProduct productKey="product" />); });
     expect(buttons(tree)).toContain('Provider website');
     expect(buttons(tree)).not.toContain('Source page');
+    act(() => button(tree, 'Provider website').props.onPress());
+    expect(mockRequestExternalUrl).toHaveBeenCalledWith({
+      url: 'https://www.mortgage-mart.com.au/',
+      purpose: 'lender_source',
+      label: 'Product',
+    });
   } finally {
     mockPublicProduct = undefined;
     if (tree) act(() => tree.unmount());
