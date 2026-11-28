@@ -45,7 +45,7 @@ import { bootMark } from '../lib/bootTrace';
 import { afterFirstValue } from '../lib/firstValue';
 import { verifiedDetailsSha } from './detailsIdentity';
 import { classifyLoadFailure, failureMeansOffline } from './loadFailure';
-import { buildSelectedRateEdition, previousRateEditionForRefresh } from './selectedRateChange';
+import { buildSelectedRateEditionCooperatively, previousRateEditionForRefresh } from './selectedRateChange';
 import { historicalSourceIdentity } from './historyIdentity';
 
 type NotifyContext = {
@@ -598,13 +598,17 @@ export function createRefreshActions(set: StoreSet, get: StoreGet) {
         const adjacentRateEdition = previousSource === 'remote' && previousCore &&
           matchesPreviousDetails(previousDetails) && installedPredecessorIsSelected &&
           selectedPredecessorIdentity
-          ? buildSelectedRateEdition({
+          ? (await buildSelectedRateEditionCooperatively({
               core: previousCore,
               details: previousDetails,
               manifest: adoptionOwner,
               coreIntegrity: get().coreIntegrity,
-            }, selectedPredecessorIdentity) ?? undefined
+            }, selectedPredecessorIdentity, {
+              shouldContinue: canAdopt,
+              yieldControl: () => yieldToUi(0),
+            })) ?? undefined
           : undefined;
+        if (!canAdopt()) return false;
         // A corrected publication for the current date must keep the adjacent
         // earlier-dated observations. Replacing them with same-date values would
         // make every comparison inadmissible and persist that loss across restart.
