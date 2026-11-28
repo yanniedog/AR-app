@@ -764,6 +764,8 @@ describe('scenario re-entry gate', () => {
     expect(gate.takeRestore(skippedEntry, true)).toBe(false);
     expect(gate.takeRestore(lender, false)).toBe(true);
     expect(gate.takeRestore(entry, true)).toBe(false);
+    expect(gate.takeRestore(lender, false)).toBe(true);
+    gate.markRouteMounted();
     expect(gate.takeRestore(lender, false)).toBe(false);
   });
 
