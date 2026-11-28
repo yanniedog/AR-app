@@ -862,6 +862,7 @@ export function createEnsureActions(set: StoreSet, get: StoreGet) {
         const reconciled = await refreshRbaCalendarFromOfficial(calendar);
         const live = get();
         if (
+          live.rbaCalendar !== rbaCalendar ||
           live.manifest?.files.rba_calendar?.sha256 !== asset.sha256 ||
           live.manifest?.files.core.sha256 !== manifest.files.core.sha256
         ) return;
@@ -871,7 +872,11 @@ export function createEnsureActions(set: StoreSet, get: StoreGet) {
           : live.coreIntegrity;
         if (nextCore === live.core && nextIntegrity === live.coreIntegrity &&
             reconciled === live.rbaCalendar && live.rbaCalendarSha === asset.sha256 &&
-            live.rbaCalendarError === null) return;
+            live.rbaCalendarError === null) {
+          if (live.prefs.notificationsEnabled) await notify([], undefined, () => get().prefs.notificationsEnabled && get().manifest === manifest)
+            .catch(error => debugLog.warn('notify', String(error)));
+          return;
+        }
         set({
           core: nextCore,
           coreIntegrity: nextIntegrity,
@@ -898,9 +903,13 @@ export function createEnsureActions(set: StoreSet, get: StoreGet) {
             live.prefs.depositRankMetric,
             live.prefs.mortgageRateMetric,
           );
-          await notify(messages.filter((message) => message.title.startsWith('RBA')));
+          const rbaMessages = messages.filter((message) => message.title.startsWith('RBA'));
+          await notify(rbaMessages, undefined,
+            () => get().prefs.notificationsEnabled && get().manifest === manifest)
+            .catch(error => debugLog.warn('notify', String(error)));
         }
       } catch (err) {
+        if (get().rbaCalendar !== rbaCalendar || get().manifest !== manifest) return;
         recoverMissingPublication(err, manifest, () => get().ensureRbaCalendar());
         const msg = String((err as Error)?.message ?? err);
         debugLog.warn('store', `ensureRbaCalendar failed: ${msg}`);
