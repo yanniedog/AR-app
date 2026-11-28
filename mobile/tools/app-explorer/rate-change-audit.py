@@ -3,6 +3,7 @@ import base64
 import gzip
 import hashlib
 import json
+import math
 import re
 import subprocess
 from datetime import date
@@ -50,7 +51,13 @@ def archive_moves(core, catalogue):
                         move = (days[start - 1], last, days[start], value)
                     last = value
             key = (section, row["product_key"], row.get("rate_index"))
-            current = float(row["rate"])
+            try:
+                current = float(row.get("rate"))
+            except (TypeError, ValueError):
+                current = None
+            if current is None or isinstance(row.get("rate"), bool) or not math.isfinite(current):
+                result[key] = None
+                continue
             if current <= 1:
                 current *= 100
             valid = move and days[next_position - 1] == core["run_date"] and abs(last - current) < 1e-7
@@ -160,7 +167,9 @@ def audit(directory):
                 expected = f"Advertised rate {movement} · {when}"
                 if hero or " → " in banner:
                     expected += f" · {percent(before)} → {percent(after)}"
-                if expected != banner.replace("Sept ", "Sep "):
+                # Android ICU versions use both shortened and full spellings for these months.
+                canonical = banner.replace("June ", "Jun ").replace("July ", "Jul ").replace("Sept ", "Sep ")
+                if expected != canonical:
                     raise ValueError(f"{key}: {banner}; archive {move}")
                 if hero and section == "TD" and product.split("|")[1:2] == ["3b2158a8-34ee-4cb2-870d-1b741ad6e77e"]:
                     selected = [r for r in core["sections"][section]["rates"] if r.get("product_key") == product
