@@ -12,10 +12,14 @@
     "why": "saved items; stacked rows sit 8 dp apart"
   },
   {
-    "name": "market",
-    "open": "/market",
-    "scroll": 0,
-    "why": "market tab"
+    "name": "research-policy-path",
+    "open": "/research",
+    "taps": [
+      "Show Economy",
+      "Previous date"
+    ],
+    "visibleAction": "Previous date",
+    "why": "Expanded Policy path chart: the actual cash-rate step reaches the latest qualifying hold marker after the last rate change."
   },
   {
     "name": "tools",
@@ -60,14 +64,13 @@
     "why": "Mortgage projection inputs: balance and Years remaining finish above the Variable rate and Fixed rate strip, with 48 dp controls"
   },
   {
-    "name": "research-policy-path",
-    "open": "/research",
+    "name": "product-facts",
+    "open": "/product/Virgin%20Money%7Cd52579cd-508e-ee11-be36-000d3a79efd0%7CRESIDENTIAL_MORTGAGES%7CVirgin%20Money%20Loaded%20Home%20Loan",
     "taps": [
-      "Show Economy",
-      "Previous date"
+      "Product facts"
     ],
-    "visibleAction": "Previous date",
-    "why": "Expanded Policy path chart: the actual cash-rate step reaches the latest qualifying hold marker after the last rate change."
+    "scroll": 1,
+    "why": "Expanded mortgage facts: check grouped generic rows, their occurrence counts, and linked source rows"
   },
   {
     "name": "rba",
