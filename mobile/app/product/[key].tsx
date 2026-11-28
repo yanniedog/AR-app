@@ -745,9 +745,9 @@ export default function ProductDetail() {
     : displayedAdvertisedRate;
   const priceEvidenceId = matchesPublishedRate(core, section, sourceRowForPublicRow(boundRow ?? row), displayedAdvertisedRate)
     ? rateEvidenceId('rate-evidence', manifest, section, row) : undefined;
-  const selectedOfferRateId = exactRateRequested && rateIndex === row.rate_index
-    ? 'selected-offer-rate'
-    : priceEvidenceId;
+  const selectedOfferRateId = priceEvidenceId ?? (
+    exactRateRequested && rateIndex === row.rate_index ? 'selected-offer-rate' : undefined
+  );
 
   const observedProductPoints = countFiniteSeriesPoints(seededProductValues);
   const selectedHistoryContext = !plotSelectedOnly && currentBest !== null && toFraction(row.rate) !== currentBest
