@@ -388,8 +388,9 @@ export function UpdateChangelogList({
             })}
             accessibilityRole="link"
             accessibilityLabel={uiJoin('Changelog', ' ', uiIdentifier(entry.version))}
+            style={{ minHeight: 48, justifyContent: 'center' }}
           >
-            <AppText variant="tiny" color="primary" style={{ marginTop: 4 }}>{uiLabel("Full changelog")}</AppText>
+            <AppText variant="tiny" color="primary">{uiLabel("Full changelog")}</AppText>
           </Pressable>
         </View>
       ))}
