@@ -3887,6 +3887,14 @@ export function PerformanceAuditRunner() {
             await waitWhilePaused(watchdog);
             await yieldToUi();
           },
+          (cause) => {
+            rethrowAuditControl(cause);
+            // A deadline can reject before its native storage writes settle.
+            // The outer recovery path drains the barrier before restoring again.
+            if (mountedMutationBarrier.hasPending) {
+              throw cause ?? new PerformanceAuditPendingMutationError('Audit state restoration');
+            }
+          },
         );
         rollbackAttempts = rollbackResult.attempts;
         // The outcome is reported either way — the state either was restored or
@@ -3901,6 +3909,7 @@ export function PerformanceAuditRunner() {
           durationMs: restoreInterrupted ? null : roundMetric(now() - restoreStarted),
           metrics: {
             restored: rollbackResult.restored,
+            ...(rollbackResult.recoveredErrors ? { recoveredErrors: rollbackResult.recoveredErrors } : {}),
             ratesSessionRestored,
             attempts: rollbackAttempts,
             ...(restoreInterrupted
