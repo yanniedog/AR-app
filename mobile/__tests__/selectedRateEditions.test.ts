@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto';
 import type { CorePayload, DetailsPayload, Manifest } from '../src/types';
 import { normalizeCoreWithIntegrity } from '../src/data/sectionIntegrity';
 import { bindVerifiedDetails } from '../src/data/detailsIdentity';
-import { buildSelectedRateEdition, previousRateEditionForRefresh, selectedRateChange, validSelectedRateEdition } from '../src/data/selectedRateChange';
+import { buildSelectedRateEdition, previousRateEditionForRefresh, selectedRateChange, selectedRateMetricForRankedValue, validSelectedRateEdition } from '../src/data/selectedRateChange';
 import { ProductRateChangeLine, productRateChangeText } from '../src/components/product/ProductRateChangeLine';
 import { useStore } from '../src/data/store';
 
@@ -94,7 +94,7 @@ it('treats normalized rate facts as observations rather than changed offer terms
     const detail = raw.details.products[productKey];
     detail.facts = [...(detail.facts ?? []), {
       id: 'published-interest-rate', kind: 'rate', canonicalKey: 'INTEREST_RATE',
-      value, unit: 'fraction',
+      value, unit: 'fraction', condition: 'New customers only', appliesTo: ['retail'],
     }];
   }
   const before = edition(rawBefore);
@@ -105,4 +105,29 @@ it('treats normalized rate facts as observations rather than changed offer terms
   const bcu = after.core.sections.TD.rates.find(row => row.provider === 'BCU Bank')!;
   expect(selectedRateChange(previous, after, bcu, 'TD', 'rate', bcu.rate))
     .toMatchObject({ kind: 'changed', fromRate: 0.053, toRate: 0.0545, bps: 15 });
+
+  const changedTermsRawAfter = JSON.parse(JSON.stringify(rawAfter));
+  const changedFact = changedTermsRawAfter.details.products[productKey].facts.find(
+    (fact: { id: string }) => fact.id === 'published-interest-rate',
+  );
+  changedFact.condition = 'All customers';
+  const changedTerms = edition(changedTermsRawAfter);
+  const changedTermsRow = changedTerms.core.sections.TD.rates.find(row => row.provider === 'BCU Bank')!;
+  expect(selectedRateChange(previous, changedTerms, changedTermsRow, 'TD', 'rate', changedTermsRow.rate))
+    .toBeNull();
+});
+
+it('selects the actual ranking metric after preferred-metric fallbacks', () => {
+  expect(selectedRateMetricForRankedValue({ rate: '0.054' }, 'comparison_rate', 0.054)).toBe('rate');
+  expect(selectedRateMetricForRankedValue(
+    { rate: '0.054', comparison_rate: '0.058' },
+    'comparison_rate',
+    0.058,
+  )).toBe('comparison_rate');
+  expect(selectedRateMetricForRankedValue({ rate: '0.047' }, 'ongoing_rate', 0.047)).toBe('rate');
+  expect(selectedRateMetricForRankedValue(
+    { rate: '0.052', ongoing_rate: '0.047' },
+    'ongoing_rate',
+    0.047,
+  )).toBe('ongoing_rate');
 });
