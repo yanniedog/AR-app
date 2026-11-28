@@ -218,6 +218,7 @@ export const AUDIT_PRODUCER_METRIC_FIELDS = new Set<string>([
   "readinessRequiredProbeCount",
   "readinessSurfaces",
   "reason",
+  "recoveredErrors",
   "recoveryRequired",
   "refreshing",
   "remoteBuild",
