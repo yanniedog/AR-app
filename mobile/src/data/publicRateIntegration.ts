@@ -496,8 +496,10 @@ export function payableRateForRow(row: RateRow, resolution?: RateResolution): nu
 export function rowWithPublicResolution(row: RateRow, resolution?: RateResolution): RateRow {
   if (!resolution) return row;
   const payable = payableRateForRow(row, resolution);
-  return publicRowDerivedFrom(row, { ...row, rate: payable == null ? '' : String(payable),
+  const derived = publicRowDerivedFrom(row, { ...row, rate: payable == null ? '' : String(payable),
     comparison_rate: payable == null ? undefined : resolution.comparisonRate });
+  if (payable !== null) scenarioResolvedPublicRows.add(derived);
+  return derived;
 }
 
 export function resolvedPublicRankingRows(

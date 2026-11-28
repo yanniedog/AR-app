@@ -202,6 +202,46 @@ test('balance-resolved catalogue-only saved offers remain available for comparis
   } finally { act(() => tree.unmount()); }
 });
 
+test('balance-resolved source-bound saved offers remain available for comparison', () => {
+  const products = [0, 1].map(index => ({ ...product,
+    productId: `bound-product-${index}`, productKey: `BOUND|${index}`, name: `Bound product ${index}`,
+    section: 'Savings' as const, programmeIds: [`bound-programme-${index}`],
+  }));
+  const rows = products.map((value, index) => ({
+    provider: value.providerName, product_key: value.productKey, product_name: value.name,
+    category: 'TRANS_AND_SAVINGS_ACCOUNTS', taxonomy_path: 'SAVINGS', rate: '0.04', rate_index: 0,
+  }));
+  const now = new Date().toISOString();
+  const programmes = products.map((value, index) => {
+    const offerId = `bound-offer-${index}`;
+    return programme({
+      productId: value.productId, programmeId: `bound-programme-${index}`, offerId, section: 'Savings',
+      sourceBindings: [{ rateIndex: 0, pointer: `/depositRates/${index}` }],
+      freshness: { state: 'current', checkedAt: now, lastSuccessAt: now, reasonCodes: [] },
+      conditions: [{ conditionId: `bound-balance-${index}`, field: 'balance', operator: 'bounds', minimum: '1000', maximum: '10000', evidenceIds: [] }],
+      components: programme().components.map(component => ({ ...component, scopeId: offerId })),
+    });
+  });
+  mockCatalogueOverride = catalogue(programmes, products, []);
+  mockState.core.sections.Savings.rates = rows;
+  const refs = rows.map(row => makeSavedRateRef(pricing.bindCurrentPublicRow(row, mockCatalogueOverride!)));
+  mockState.savedRates = refs;
+  mockState.trackedRates = refs.map(ref => makeTrackedRate(ref));
+  mockScenario = normalizeUserRateScenario({ savings: { balance: '5000', currentRate: '3' } });
+  const tree = mount(<MyRates />);
+  try {
+    const heading = tree.root.findAllByType('SectionHeading').find(node => node.props.title === 'Saved rates')!;
+    expect(heading.props.action.props.title).toBe('Compare');
+    act(() => heading.props.action.props.onPress());
+    const cards = tree.root.findAllByType('SwipeableRow').flatMap(cardsIn);
+    expect(cards.map(card => card.props.row.public_offer_id)).toEqual(['bound-offer-0', 'bound-offer-1']);
+    act(() => cards[0].props.onPress());
+    act(() => cards[1].props.onPress());
+    act(() => button(tree, 'Compare 2').props.onPress());
+    expect(openCompare).toHaveBeenCalledTimes(1);
+  } finally { act(() => tree.unmount()); }
+});
+
 test('a product-wide saved deposit opens its product and contributes no representative comparison tier', () => {
   const productRow = retainedDepositRow('TD', 'AMP Bank Term Deposit');
   const productRef = makeSavedRateRef(productRow, 'product');
