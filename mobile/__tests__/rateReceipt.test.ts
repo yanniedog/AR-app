@@ -1,4 +1,6 @@
 import placeholders from './fixtures/published-descriptive-placeholders-20260915.json';
+import retainedBankRates from './fixtures/public_rates/history-rich-producer-6d33142.json';
+import type { HistoricalBankRateCatalogue } from '../src/data/historicalBankRateCatalogueWire';
 import {
   buildNegotiationBrief,
   buildNegotiationBriefCooperatively,
@@ -189,6 +191,22 @@ describe('local negotiation brief', () => {
       periodLabel: 'per year',
     });
     expect(brief.illustration?.monthlyDifference).toBeCloseTo(208.33, 1);
+  });
+
+  test('bounds a published fixed mortgage illustration at the entered remaining term', () => {
+    const catalogue = retainedBankRates as unknown as HistoricalBankRateCatalogue;
+    const tier = catalogue.sections.Mortgage.find(({ row }) => row.provider === 'Bank of Melbourne' && row.rate_type === 'FIXED')!;
+    const [start, , [publishedRate]] = tier.spans[0];
+    const selected = { ...tier.row, rate: String(publishedRate / 100) };
+    const receipt = buildRateReceipt({ row: selected, section: 'Mortgage', evidenceDate: catalogue.run_dates[start] });
+    const mortgage = { mode: 'refi' as const, loanBalance: '500000', currentRate: '8.00' };
+    const shorter = buildNegotiationBrief({ receipt, sectionRows: [selected], scenario: normalizeUserRateScenario({ mortgage: { ...mortgage, years: '0.5' } }) });
+    const longer = buildNegotiationBrief({ receipt, sectionRows: [selected], scenario: normalizeUserRateScenario({ mortgage: { ...mortgage, years: '2' } }) });
+    expect(receipt.ratePeriodMonths).toBe(12);
+    expect(shorter.illustration).toMatchObject({ periodDifference: 2_650, periodLabel: '6 months · Remaining term', monthlyDifference: null });
+    expect(longer.illustration).toMatchObject({ periodDifference: 5_300, periodLabel: '12 months · Published period', monthlyDifference: null });
+    const invalid = buildNegotiationBrief({ receipt, sectionRows: [selected], scenario: normalizeUserRateScenario({ mortgage: { ...mortgage, years: '0' } }) });
+    expect(invalid.illustration).toBeNull();
   });
 
   test('models a deposit improvement and avoids inventing a monthly TD return', () => {

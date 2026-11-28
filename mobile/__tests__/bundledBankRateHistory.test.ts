@@ -62,3 +62,13 @@ test('the pre-migration November publication has separate six- and twelve-month 
   expect(rateMovesForCore(core, null)).toBeUndefined();
   expect(rateMovesForCore(core, { core: { ...core }, coreSha256: sha })).toBeUndefined();
 });
+
+test('the final pre-migration publication retains the exact twelve-month Income Plus movement', () => {
+  const sha = 'c7adbbc6c461c0a5cc066059cd4b0eb902f3d00760c8d12ea33b15b38d8db470';
+  const product = 'Australian Military Bank|3b2158a8-34ee-4cb2-870d-1b741ad6e77e|TERM_DEPOSITS|Income Plus';
+  const core = { ...catalogue(), run_date: '2026-11-29' };
+  const moves = rateMovesForCore(core, { core, coreSha256: sha })!.TD![product];
+  expect(moves[10]).toEqual(['2026-11-23', 0.053, '2026-11-24', 0.055]);
+  expect(moves[9][3]).toBeCloseTo(0.056, 12);
+  expect(rateMovesForCore(core, { core, coreSha256: 'different-same-day-revision' })).toBeUndefined();
+});

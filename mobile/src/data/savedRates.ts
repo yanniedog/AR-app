@@ -2,7 +2,8 @@ import type { LegacyProductAliasMap } from '../contracts/v3/canonicalCoreAdapter
 import type { CorePayload, RateRow, SectionKey } from '../types';
 import { toFraction } from './format';
 import { rowsForProductKey } from './rateRowIndex';
-import { bindCurrentPublicRow, publicRecommendationRowsForProduct, type PublicCatalogueView } from './publicRateIntegration';
+import { bindCurrentPublicRow, payableRateForRow, publicRecommendationRowsForProduct, resolveRowPublicRate,
+  rowWithPublicResolution, type PublicCatalogueView } from './publicRateIntegration';
 import type { RateScenario } from './publicRateModel';
 import { publicOfferRefId } from './publicOfferIdentity';
 
@@ -190,17 +191,21 @@ export function resolveSavedRates(core: CorePayload, refs: readonly SavedRateRef
   for (const ref of refs) {
     let fallback: ResolvedSavedRate | null = null;
     for (const [section, data] of sections) {
+      const sectionScenario = scenarioFor(section);
       let sectionCandidates = candidates.get(section);
       if (!sectionCandidates) { sectionCandidates = new Map(); candidates.set(section, sectionCandidates); }
       let rows = sectionCandidates.get(ref.productKey);
       if (!rows) {
         rows = catalogue && catalogue.status !== 'unavailable'
-          ? publicRecommendationRowsForProduct(data?.rates ?? [], catalogue, section, scenarioFor(section), ref.productKey, true)
+          ? publicRecommendationRowsForProduct(data?.rates ?? [], catalogue, section, sectionScenario, ref.productKey, true)
           : rowsForProductKey(data?.rates ?? [], ref.productKey);
         sectionCandidates.set(ref.productKey, rows);
       }
       for (const original of rows) {
-        const row = catalogue ? bindCurrentPublicRow(original, catalogue) : original;
+        const bound = catalogue ? bindCurrentPublicRow(original, catalogue) : original;
+        const resolution = catalogue ? resolveRowPublicRate(bound, catalogue, sectionScenario) : undefined;
+        const row = resolution && payableRateForRow(bound, resolution) !== null
+          ? rowWithPublicResolution(bound, resolution) : bound;
         const candidate = { ref, row, section };
         if (
           ref.scope === 'rate' &&
