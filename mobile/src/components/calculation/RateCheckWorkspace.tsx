@@ -46,7 +46,7 @@ import {
 import { formatRate, visibleAccountRows } from '../../data/format';
 import type { CurrentProductReference, MortgageSwitchInputs } from '../../data/userRateScenario';
 import { rateEvidenceId } from '../../data/exactRateMove';
-import { selectedRateChange } from '../../data/selectedRateChange';
+import { selectedRateChange, selectedRateMetricForRankedValue } from '../../data/selectedRateChange';
 import {
   lvrTierForValue,
   parseLvrTier,
@@ -958,10 +958,15 @@ export function RateCheckWorkspace() {
           c.row.provider,
         );
         const ongoing = section === 'Savings' && depositRankMetric === 'base';
-        const rateChangeMetric = section === 'Mortgage' && mortgageRateMetric === 'comparison'
+        const preferredRateChangeMetric = section === 'Mortgage' && mortgageRateMetric === 'comparison'
           ? 'comparison_rate'
           : ongoing ? 'ongoing_rate' : 'rate';
         const sourceRow = sourceRowForPublicRow(c.row);
+        const rateChangeMetric = selectedRateMetricForRankedValue(
+          sourceRow,
+          preferredRateChangeMetric,
+          c.rate,
+        );
         const rateChangeDisplayed = rateChangeMetric === 'comparison_rate'
           ? c.rate
           : c.projectionRate;
