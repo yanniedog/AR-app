@@ -4,9 +4,18 @@ set -euo pipefail
 adb wait-for-device
 adb shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 1; done'
 sleep 20
-adb shell wm size 720x1600
-adb shell wm density 320
-adb install -r -g app.apk
+adb shell wm size 1080x2560
+adb shell wm density 240
+mkdir -p explorer-out
+curl --fail --location --retry 3 https://github.com/yanniedog/AR-app/releases/download/app-v1.0.407/app-preview.apk -o nab-v407.apk
+echo '0dc93adf1cd54496c8328ebc4e7e56e3986a15d1c683095a7ac4d5280a0b4027  nab-v407.apk' | sha256sum --check | tee explorer-out/nab-apk-verification.txt
+adb install -r -g nab-v407.apk
+adb shell dumpsys package com.eyex.australianrates | grep -E 'versionCode=|versionName=' >> explorer-out/nab-apk-verification.txt
+MODE=script
+SCRIPT_JSON=$(cat <<'NAB_STEPS'
+[{"name":"Open NAB Base Variable rows","open":"/browse?section=Mortgage&query=NAB%20Base%20Variable%20Rate%20Home%20Loan","then":{"label":"Edit","clickable":true},"thenTimeoutMs":90000},{"name":"Edit","tap":{"label":"Edit","clickable":true}},{"name":"Funds available","tap":{"label":"Funds available","clickable":true}},{"name":"Offset account","tap":{"label":"Offset account","clickable":true}},{"name":"Enter Loan amount","type":"650","into":{"label":"Loan amount, thousands of dollars","cls":"EditText"},"clear":true,"submit":true},{"name":"Read Loan amount","expect":{"label":"Loan amount, thousands of dollars","cls":"EditText","text":"650"}},{"name":"Enter Offset balance","type":"0","into":{"label":"Offset balance, thousands of dollars","cls":"EditText"},"clear":true,"submit":true},{"name":"Read Offset balance","expect":{"label":"Offset balance, thousands of dollars","cls":"EditText","text":"0"}},{"name":"Enter Property value","type":"700","into":{"label":"Property value, thousands of dollars","cls":"EditText"},"clear":true,"submit":true},{"name":"Read Property value","expect":{"label":"Property value, thousands of dollars","cls":"EditText","text":"700"}},{"name":"Confirm interest-bearing balance","waitFor":{"contains":"Loan less offset · $650k"},"timeout":18000},{"name":"Return to scenario header","scroll":"up","times":4},{"name":"Hide","tap":{"label":"Hide","clickable":true}},{"name":"Read NAB Base Variable P&I row","tap":{"contains":"NAB Base Variable Rate Home Loan","containsAny":["6.94%, Monthly repayment $4,298/month · P&I · 30 yr"],"clickable":true},"scroll":"down","timeout":25000,"thenTimeoutMs":15000},{"name":"Open NAB Tailored rows","open":"/browse?section=Mortgage&query=NAB%20Tailored%20Home%20Loan","then":{"label":"Edit","clickable":true},"thenTimeoutMs":90000},{"name":"Edit","tap":{"label":"Edit","clickable":true}},{"name":"Select interest only","tap":{"label":"Interest only","clickable":true},"scroll":"down"},{"name":"Return to scenario header","scroll":"up","times":4},{"name":"Hide","tap":{"label":"Hide","clickable":true}},{"name":"Read NAB Tailored interest-only row","tap":{"contains":"NAB Tailored Home Loan","containsAny":["6.94%, Monthly repayment $3,759/month · Interest only"],"clickable":true},"scroll":"down","timeout":25000,"thenTimeoutMs":15000}]
+NAB_STEPS
+)
 args=(--mode "${MODE:-crawl}" --out explorer-out)
 if [ "${FRESH:-true}" = true ]; then args+=(--fresh); fi
 if [ -f baseline.json ]; then args+=(--baseline baseline.json); fi
