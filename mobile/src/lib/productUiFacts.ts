@@ -48,9 +48,11 @@ export function mergeLegacyDetailItems(
   const seen = new Set(normalized.map(fact => presentationIdentity(uiNormalizedProductFact(fact))));
   const retained: DetailItem[] = [];
   for (const item of published ?? []) {
-    const identity = presentationIdentity(uiDetailItem(item, retained.length, group));
+    const fact = uiDetailItem(item, retained.length, group);
+    const identity = presentationIdentity(fact);
     if (seen.has(identity)) continue;
-    seen.add(identity);
+    // Generic rows are counted by uiLegacyDetailFacts before display.
+    if (!isGenericProductFact(fact)) seen.add(identity);
     retained.push(item);
   }
   return retained;
@@ -72,6 +74,45 @@ export function uiProductFactValue(fact: ProductPresentationFact): UiText {
   if (fact.sourceFact?.evidenceState === 'conditional') return uiJoin(fact.value, ' · ', 'Conditional');
   return uiJoin(fact.value, fact.conditionsUnverified ? uiJoin(' · ', 'Conditions', ': ', 'Unverified') : null);
 }
+
+function isGenericProductFact(fact: ProductPresentationFact): boolean {
+  return fact.label === 'Other feature' || fact.label === 'Other criterion';
+}
+
+/** Combine rows with the same generic wording and tier while retaining their
+ * occurrence count. A source link makes a row individually useful. */
+export function groupUnlinkedGenericFacts(facts: readonly ProductPresentationFact[],
+  hasSourceLink: (fact: NormalizedProductFact) => boolean): ProductPresentationFact[] {
+  const groups = new Map<string, { fact: ProductPresentationFact; count: number }>();
+  const rows: { fact: ProductPresentationFact; count: number }[] = [];
+  for (const fact of facts) {
+    if (!isGenericProductFact(fact) || (fact.sourceFact && hasSourceLink(fact.sourceFact))) {
+      rows.push({ fact, count: 1 });
+      continue;
+    }
+    const key = JSON.stringify([fact.label, uiProductFactValue(fact), fact.scope,
+      fact.sourceFact?.appliesTo ?? [], fact.sourceFact?.groupId, fact.sourceFact?.parentId]);
+    const group = groups.get(key);
+    if (group) {
+      group.count++;
+    } else {
+      const row = { fact, count: 1 };
+      groups.set(key, row);
+      rows.push(row);
+    }
+  }
+  return rows.map(({ fact, count }) => count === 1 ? fact : { ...fact, label: uiJoin(fact.label, ' · ', uiCount(count)) });
+}
+
+export function uiLegacyDetailFacts(items: readonly DetailItem[] | undefined, group: 'Eligibility' | 'Features' | 'Constraints') {
+  const distinctItems = new Set(dedupeDetailItems(items));
+  const facts = (items ?? []).flatMap((item, index) => {
+    const fact = uiDetailItem(item, index, group);
+    return isGenericProductFact(fact) || distinctItems.delete(item) ? [fact] : [];
+  });
+  return groupUnlinkedGenericFacts(facts, () => false);
+}
+
 const CASHBACK_VALUE_MAX_LENGTH = 80;
 function number(value: unknown): number | null {
   if (typeof value !== 'number' && (typeof value !== 'string' || !/^\s*\$?\s*[+-]?(?:\d+|[1-9]\d{0,2}(?:,\d{3})+)(?:\.\d+)?\s*$/.test(value))) return null;
