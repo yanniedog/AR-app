@@ -60,6 +60,7 @@ const SYSTEMUI = /^com\.android\.systemui$/;
 // "No listed rate" is the product-availability label and screen title, not an empty state.
 const ERROR_TEXT = /^(no (?!listed rate$)|nothing|error|failed|couldn.t|unable|something went wrong|data unavailable|offline)/i;
 const ACTION_TEXT = /\b(retry|try again|refresh|reload|clear|reset|back|add|open|browse|start|run|begin|navigate up)\b/i;
+const MOVERS_WINDOW_ACTION = /^show \d+-day movers$/i;
 
 export function appNodes(nodes, pkg) {
   return nodes.filter(n => (!pkg || n.pkg === pkg) && area(n.bounds) > 0);
@@ -248,9 +249,8 @@ function collisions({ screen, nodes, app, size }) {
 }
 
 /** Empty, error and loading states that leave the user nowhere to go. */
-function states({ screen, app, settleTimedOut }) {
+function states({ screen, app, settleTimedOut, size }) {
   const out = [];
-  const texts = app.map(n => n.text || n.desc).filter(Boolean);
   const loading = app.find(n => n.cls === 'ProgressBar');
   if (loading || settleTimedOut) {
     out.push({
@@ -259,12 +259,31 @@ function states({ screen, app, settleTimedOut }) {
       detail: settleTimedOut ? 'screen kept changing until the settle timeout' : 'progress indicator still showing',
     });
   }
-  const err = texts.find(t => ERROR_TEXT.test(t.trim()) && t.length < 80);
-  if (err) {
-    const way = app.some(n => n.clickable && ACTION_TEXT.test(n.text || n.desc || ''));
-    if (!way) {
-      out.push({ check: 'dead-end-state', severity: 'major', screen, text: err.slice(0, 80), at: [0, 0], detail: 'empty or error state with no action' });
-    }
+  const [W, H] = size;
+  const reachable = [0, 0, W, Math.min(H, bottomBarTop(app, size))];
+  const actions = app.filter(n => n.clickable && n.enabled && area(n.bounds) > 0
+    && contains(reachable, n.bounds, 0));
+  const errors = app.filter(n => {
+    const text = (n.text || n.desc || '').trim();
+    return text.length < 80 && ERROR_TEXT.test(text);
+  });
+  const relatedMoversWindow = empty => actions.some(action => {
+    const title = (action.text || action.desc || '').trim();
+    if (!MOVERS_WINDOW_ACTION.test(title)) return false;
+    // Accessibility nodes do not retain parent IDs. A bounded common container
+    // is the retained hierarchy evidence that the disclosure and empty state
+    // belong to the same chart, rather than adjacent Market sections.
+    return app.some(container => container !== action && container !== empty && !container.clickable
+      && contains(container.bounds, action.bounds, 0) && contains(container.bounds, empty.bounds, 0)
+      && area(container.bounds) > Math.max(area(action.bounds), area(empty.bounds))
+      && area(container.bounds) <= W * H * 0.6);
+  });
+  const err = errors.find(n => {
+    const text = (n.text || n.desc || '').trim();
+    return !(/^no observations$/i.test(text) && relatedMoversWindow(n));
+  });
+  if (err && !actions.some(n => ACTION_TEXT.test(n.text || n.desc || ''))) {
+    out.push({ check: 'dead-end-state', severity: 'major', screen, text: label(err), at: centre(err.bounds), detail: 'empty or error state with no action' });
   }
   return out;
 }
