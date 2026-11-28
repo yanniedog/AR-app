@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto';
 import type { CorePayload, DetailsPayload, Manifest } from '../src/types';
 import { normalizeCoreWithIntegrity } from '../src/data/sectionIntegrity';
 import { bindVerifiedDetails } from '../src/data/detailsIdentity';
-import { buildSelectedRateEdition, previousRateEditionForRefresh, selectedRateChange, selectedRateMetricForRankedValue, validSelectedRateEdition } from '../src/data/selectedRateChange';
+import { buildSelectedRateEdition, buildSelectedRateEditionCooperatively, previousRateEditionForRefresh, selectedRateChange, selectedRateMetricForRankedValue, validSelectedRateEdition } from '../src/data/selectedRateChange';
 import { ProductRateChangeLine, productRateChangeText } from '../src/components/product/ProductRateChangeLine';
 import { useStore } from '../src/data/store';
 
@@ -82,6 +82,27 @@ it('withholds the ANZ cross-tier badge and retains the BCU six-month monthly inc
   } finally {
     act(() => tree?.unmount());
   }
+});
+
+it('builds selected-rate editions in cancellable UI-safe slices', async () => {
+  const before = edition(require('../test-support/selected-rate/27.json'));
+  const identity = sourceIdentity(before);
+  const yieldControl = jest.fn(async () => {});
+  const built = await buildSelectedRateEditionCooperatively(before, identity, {
+    shouldContinue: () => true,
+    yieldControl,
+    chunkSize: 1,
+  });
+  expect(built).toEqual(buildSelectedRateEdition(before, identity));
+  expect(yieldControl).toHaveBeenCalled();
+
+  let active = true;
+  const cancelled = await buildSelectedRateEditionCooperatively(before, identity, {
+    shouldContinue: () => active,
+    yieldControl: async () => { active = false; },
+    chunkSize: 1,
+  });
+  expect(cancelled).toBeNull();
 });
 
 it('treats normalized rate facts as observations rather than changed offer terms', () => {
