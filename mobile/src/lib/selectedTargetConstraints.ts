@@ -2,6 +2,7 @@ import { calculatorAmount, computeLvr, MAX_CALCULATOR_DEPOSIT_AMOUNT } from '../
 import { lvrRangeContains, parseLvrRange } from '../data/lvrRange';
 import { scopedRateConditions, type RateConditionContext } from '../data/rateConditions';
 import { scopedFinancialConditionFacts, type NumericConditionBoundary } from '../data/scopedFinancialConditionFacts';
+import { isScenarioResolvedPublicRow, sourceRowForPublicRow } from '../data/publicRateIntegration';
 import type { UserRateScenario } from '../data/userRateScenario';
 import type { RateRow, SectionKey } from '../types';
 import type { UiLabel } from './uiCopy';
@@ -24,6 +25,37 @@ function listedAmount(value: RateRow['balance_min']): number | null {
   if (!/^(?:\d+(?:\.\d+)?|\.\d+)$/.test(raw)) return null;
   const amount = Number(raw);
   return Number.isFinite(amount) && amount >= 0 ? amount : null;
+}
+
+function listedDepositBounds(row: RateRow): { minimum: number | null; maximum: number | null } | null {
+  const minimum = listedAmount(row.balance_min), maximum = listedAmount(row.balance_max);
+  const specified = (value: RateRow['balance_min']) => value !== undefined && String(value).trim() !== '';
+  if ((specified(row.balance_min) && minimum === null) || (specified(row.balance_max) && maximum === null)
+    || (minimum !== null && maximum !== null && minimum > maximum)) return null;
+  return { minimum, maximum };
+}
+
+export function depositBalanceFitsListedTier(
+  row: RateRow,
+  balance: number,
+  section: 'Savings' | 'TD',
+  context?: RateConditionContext,
+): boolean {
+  // Catalogue-only rows are emitted only after the public resolver has applied
+  // this scenario's balance and produced a verified exact payable rate. Keep
+  // that runtime provenance distinct from arbitrary rows that merely carry ids.
+  if (isScenarioResolvedPublicRow(row)) return true;
+  const source = scopedFinancialConditionFacts(scopedRateConditions(sourceRowForPublicRow(row), section, context));
+  const publishedBounds = source.facts.filter(fact => fact.kind === 'published-balance-range'
+    && (fact.subject === 'balance' || fact.subject === 'deposit-balance'));
+  if (publishedBounds.length) return publishedBounds.some(fact => within(balance, fact.lower, fact.upper));
+  const bounds = listedDepositBounds(row);
+  return bounds !== null && (bounds.minimum !== null || bounds.maximum !== null)
+    && withinListedDepositBounds(bounds, balance);
+}
+
+function withinListedDepositBounds({ minimum, maximum }: NonNullable<ReturnType<typeof listedDepositBounds>>, balance: number): boolean {
+  return (minimum === null || balance >= minimum) && (maximum === null || balance <= maximum);
 }
 
 /** Keeps exact target identity; this admission only gates monetary illustrations. */
@@ -59,11 +91,9 @@ export function selectedTargetConstraint(
     if (!tier) return result('unverified', 'unknown');
     return result(lvrRangeContains(tier, actual) ? 'not-contradicted' : 'outside-lvr', 'listed-tier');
   }
-  const minimum = listedAmount(row.balance_min), maximum = listedAmount(row.balance_max);
-  const specified = (value: RateRow['balance_min']) => value !== undefined && String(value).trim() !== '';
-  if ((specified(row.balance_min) && minimum === null) || (specified(row.balance_max) && maximum === null)
-    || (minimum !== null && maximum !== null && minimum > maximum) || (minimum === null && maximum === null)) return result('unverified', 'unknown');
-  return result((minimum !== null && actual < minimum) || (maximum !== null && actual > maximum) ? 'outside-balance' : 'not-contradicted', 'listed-tier');
+  const bounds = listedDepositBounds(row);
+  if (!bounds || (bounds.minimum === null && bounds.maximum === null)) return result('unverified', 'unknown');
+  return result(withinListedDepositBounds(bounds, actual) ? 'not-contradicted' : 'outside-balance', 'listed-tier');
 }
 
 export function targetConstraintContradicted(model: SelectedTargetConstraint | undefined): boolean {

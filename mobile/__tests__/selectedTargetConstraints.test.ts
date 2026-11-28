@@ -2,12 +2,14 @@ import { normalizeUserRateScenario } from '../src/data/userRateScenario';
 import { installMandatoryEligibility } from '../src/data/eligibilityGate';
 import { selectMandatoryEligibility } from '../src/data/mandatoryEligibility';
 import { EMPTY_PROFILE } from '../src/data/profile';
-import { selectedTargetConstraint, targetConstraintContradicted } from '../src/lib/selectedTargetConstraints';
+import { depositBalanceFitsListedTier, selectedTargetConstraint, targetConstraintContradicted } from '../src/lib/selectedTargetConstraints';
 import { resolveCalculationTarget, selectedDepositCalculation } from '../src/lib/calculationTarget';
 import { scopedRateConditions } from '../src/data/rateConditions';
 import type { RateRow } from '../src/types';
 import { selectedConstraintFixture } from '../testUtils/selectedTargetConstraints';
 import nabCapture from './fixtures/nab_lvr_app_contract_2026-10-14.json';
+import { publicCatalogueOfferRows } from '../src/data/publicRateIntegration';
+import { AS_OF, catalogue, product, programme } from '../testUtils/publicRateJourney';
 
 const loan: RateRow = { provider: 'Bank', product_key: 'loan', product_name: 'Selected loan', rate_index: 4,
   rate: '0.0579', lvr_tier: 'lvr_=60%', account_class: 'standard' };
@@ -126,6 +128,32 @@ test('admitted source balance limits override conflicting normalized deposit bou
   expect(selectedDepositCalculation(f.rows[0], 'Savings', depositScenario('50000'), f)).toMatchObject({
     status: 'rate-only', difference: null, constraint: { status: 'outside-balance', basis: 'source-condition' },
   });
+});
+
+test('deposit tier matching uses admitted source balance limits and never treats absent bounds as unrestricted', () => {
+  const f = selectedConstraintFixture('Savings', [{ ...deposit, balance_min: undefined, balance_max: undefined }],
+    [{ rateIndex: 7, text: 'Deposit balance from $1000 to $10000.' }]);
+  expect(depositBalanceFitsListedTier(f.rows[0], 5_000, 'Savings', f)).toBe(true);
+  expect(depositBalanceFitsListedTier(f.rows[0], 50_000, 'Savings', f)).toBe(false);
+  expect(depositBalanceFitsListedTier({ ...deposit, balance_min: undefined, balance_max: undefined }, 5_000, 'Savings')).toBe(false);
+});
+
+test('catalogue-only deposit rows retain the balance resolution that produced their exact rate', () => {
+  const savingsProduct = { ...product, section: 'Savings' as const };
+  const savingsProgramme = programme({ section: 'Savings', sourceBindings: [], conditions: [{
+    conditionId: 'balance', field: 'balance', operator: 'bounds', minimum: '1000', maximum: '10000', evidenceIds: [],
+  }] });
+  const [resolved] = publicCatalogueOfferRows(
+    catalogue([savingsProgramme], [savingsProduct], []),
+    'Savings',
+    { balance: '5000' },
+    () => AS_OF,
+  );
+  expect(resolved).toMatchObject({ public_offer_id: 'unit-offer' });
+  expect(resolved).not.toHaveProperty('balance_min');
+  expect(resolved).not.toHaveProperty('balance_max');
+  expect(depositBalanceFitsListedTier(resolved, 5_000, 'Savings')).toBe(true);
+  expect(depositBalanceFitsListedTier({ ...resolved }, 5_000, 'Savings')).toBe(false);
 });
 
 test('unknown or malformed bounds never become a guessed eligibility verdict', () => {

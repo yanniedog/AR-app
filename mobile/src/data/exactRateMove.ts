@@ -11,22 +11,30 @@ export type ExactRateMove = [priorDay: string, priorRate: number, firstSeen: str
 type RateMoves = Partial<Record<SectionKey, Record<string, Record<number, ExactRateMove>>>>;
 type BoundCore = Pick<CoreIntegrityContext, 'core' | 'coreSha256'>;
 type MovementCore = CorePayload & { exact_rate_moves?: RateMoves };
-let legacyMoves: RateMoves | undefined;
+type LegacySnapshot = { core_sha256: string; run_date: string; gzip_hex: string; sha256: string };
+const legacyMoves = new Map<string, RateMoves>();
+
+function legacySnapshot(runDate: string): LegacySnapshot | undefined {
+  // Keep the large archived observations out of startup for producer-backed publications.
+  if (runDate === '2026-11-28') return require('./legacyExactMoves.snapshot.json') as LegacySnapshot;
+  if (runDate === '2026-11-29') return require('./legacyExactMoves-2026-11-29.snapshot.json') as LegacySnapshot;
+  return undefined;
+}
 
 export function rateMovesForCore(core: MovementCore | null, integrity?: BoundCore | null): RateMoves | undefined {
   if (!core || core.exact_rate_moves) return core?.exact_rate_moves;
-  if (core.run_date !== '2026-11-28' || integrity?.core !== core) return undefined;
-  // Load the archived observations only for the matching verified edition.
-  const snapshot = require('./legacyExactMoves.snapshot.json') as {
-    core_sha256: string; run_date: string; gzip_hex: string; sha256: string
-  };
-  if (integrity.coreSha256 !== snapshot.core_sha256 || core.run_date !== snapshot.run_date) return undefined;
-  if (!legacyMoves) {
+  if (integrity?.core !== core) return undefined;
+  // Load archived observations only for an explicitly pinned, verified pre-migration edition.
+  const snapshot = legacySnapshot(core.run_date);
+  if (!snapshot || snapshot.core_sha256 !== integrity.coreSha256) return undefined;
+  let moves = legacyMoves.get(snapshot.sha256);
+  if (!moves) {
     const bytes = gunzipSync(hexToBytes(snapshot.gzip_hex));
     if (bytesToHex(sha256(bytes)) !== snapshot.sha256) return undefined;
-    legacyMoves = JSON.parse(strFromU8(bytes));
+    moves = JSON.parse(strFromU8(bytes)) as RateMoves;
+    legacyMoves.set(snapshot.sha256, moves);
   }
-  return legacyMoves;
+  return moves;
 }
 
 export function rateEvidenceId(kind: 'rate-move' | 'rate-evidence', manifest: Manifest | null | undefined,

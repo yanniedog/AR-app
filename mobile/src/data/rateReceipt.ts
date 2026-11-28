@@ -365,12 +365,15 @@ function briefFromCohort(input: BriefInput, sorted: CohortRate[]): NegotiationBr
     : (sorted[middle - 1].rate + sorted[middle].rate) / 2;
   const comparables = buildComparables(sorted, receipt.section, receipt);
   const selectedRate = receipt.advertisedRateFraction;
+  const invalidRemainingTerm = receipt.section === 'Mortgage'
+    && scenario.mortgage.years.trim() !== '' && calculatorYears(scenario.mortgage.years) === null;
   let illustration: NegotiationIllustration | null = null;
   if (
     scenarioData.balance > 0 &&
     scenarioData.currentRateFraction != null &&
     selectedRate != null &&
-    (receipt.section !== 'TD' || receipt.ratePeriodMonths != null)
+    (receipt.section !== 'TD' || receipt.ratePeriodMonths != null) &&
+    !(invalidRemainingTerm && receipt.ratePeriodMonths != null)
   ) {
     const direction = receipt.section === 'Mortgage' ? 'lower-cost' : 'higher-return';
     const delta = receipt.section === 'Mortgage'
@@ -378,11 +381,15 @@ function briefFromCohort(input: BriefInput, sorted: CohortRate[]): NegotiationBr
       : selectedRate - scenarioData.currentRateFraction;
     if (delta > 0) {
       const annualDifference = Math.round(scenarioData.balance * delta * 100) / 100;
-      const periodDifference = receipt.ratePeriodMonths == null
+      const years = receipt.section === 'Mortgage' && scenario.mortgage.years.trim()
+        ? calculatorYears(scenario.mortgage.years) : null;
+      const months = years != null && receipt.ratePeriodMonths != null
+        ? Math.min(receipt.ratePeriodMonths, years * 12) : receipt.ratePeriodMonths;
+      const periodDifference = months == null
         ? annualDifference
-        : Math.round((annualDifference * receipt.ratePeriodMonths / 12) * 100) / 100;
-      const periodLabel = receipt.ratePeriodMonths == null ? uiLabel('per year')
-        : uiJoin(uiDuration(receipt.ratePeriodMonths, 'months'), ' · ', receipt.section === 'TD' ? 'at maturity' : 'Published period');
+        : Math.round((annualDifference * months / 12) * 100) / 100;
+      const periodLabel = months == null ? uiLabel('per year')
+        : uiJoin(uiDuration(months, 'months'), ' · ', receipt.section === 'TD' ? 'at maturity' : months !== receipt.ratePeriodMonths ? 'Remaining term' : 'Published period');
 
       illustration = {
         balance: scenarioData.balance,

@@ -5,7 +5,7 @@ import { sanitizeNativeIntentPath } from '../app/+native-intent';
 const { isShotRoute } = require('../tools/app-explorer/shot-route.cjs') as { isShotRoute: (route: string) => boolean };
 
 const manifest = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'tools', 'app-explorer', 'shots.json'), 'utf8')) as {
-  name: string; open: string; scroll?: number; why: string;
+  name: string; open: string; scroll?: number; why: string; seedSavedPair?: true; taps?: string[]; visibleAction?: string;
 }[];
 
 const historyRouteFiles = new Map([['bank', 'bank/[provider]'], ['product', 'product/[key]']]);
@@ -33,5 +33,11 @@ describe('app explorer shots manifest', () => {
         || fs.readdirSync(path.join(appDir, '(tabs)')).some(f => f.replace(/\.tsx$/, '') === route);
       expect({ route: shot.open, exists }).toEqual({ route: shot.open, exists: true });
     }
+  });
+
+  it('seeds comparable exact saves before capturing Saved selection mode', () => {
+    const saved = manifest.find(shot => shot.open === '/watchlist');
+    expect(saved).toMatchObject({ seedSavedPair: true, taps: ['Compare'], visibleAction: 'Done' });
+    expect(manifest.filter(shot => shot.seedSavedPair)).toHaveLength(1);
   });
 });
