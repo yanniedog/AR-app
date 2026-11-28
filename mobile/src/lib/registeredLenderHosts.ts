@@ -313,10 +313,14 @@ const LENDER_HOSTS = new Set([
   'wawcu.com.au',
   'wise.com',
   // Exact published www hosts retained in current and archived product links.
+  'www.cwcu.com.au',
   'www.mortgage-mart.com.au',
+  'www.nab.com.au',
   'www.orde.com.au',
+  'www.qbank.com.au',
   'www.racq.com',
   'www.summerland.com.au',
+  'www.themaccu.com.au',
 ]);
 
 export function isLenderHost(host: string): boolean {
