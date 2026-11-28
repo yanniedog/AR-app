@@ -177,7 +177,7 @@ const LENDER_HOSTS = new Set([
   'yourmanager.com.au',
   'zankfinancial.com.au',
 
-+  'www.abacushomeloans.com.au',
+  'www.abacushomeloans.com.au',
   'www.afghomeloans.com.au',
   'www.alex.bank',
   'www.amp.com.au',
