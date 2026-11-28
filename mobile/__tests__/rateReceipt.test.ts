@@ -205,6 +205,8 @@ describe('local negotiation brief', () => {
     expect(receipt.ratePeriodMonths).toBe(12);
     expect(shorter.illustration).toMatchObject({ periodDifference: 2_650, periodLabel: '6 months · Remaining term', monthlyDifference: null });
     expect(longer.illustration).toMatchObject({ periodDifference: 5_300, periodLabel: '12 months · Published period', monthlyDifference: null });
+    const invalid = buildNegotiationBrief({ receipt, sectionRows: [selected], scenario: normalizeUserRateScenario({ mortgage: { ...mortgage, years: '0' } }) });
+    expect(invalid.illustration).toBeNull();
   });
 
   test('models a deposit improvement and avoids inventing a monthly TD return', () => {

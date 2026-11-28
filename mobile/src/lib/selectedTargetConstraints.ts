@@ -2,6 +2,7 @@ import { calculatorAmount, computeLvr, MAX_CALCULATOR_DEPOSIT_AMOUNT } from '../
 import { lvrRangeContains, parseLvrRange } from '../data/lvrRange';
 import { scopedRateConditions, type RateConditionContext } from '../data/rateConditions';
 import { scopedFinancialConditionFacts, type NumericConditionBoundary } from '../data/scopedFinancialConditionFacts';
+import { sourceRowForPublicRow } from '../data/publicRateIntegration';
 import type { UserRateScenario } from '../data/userRateScenario';
 import type { RateRow, SectionKey } from '../types';
 import type { UiLabel } from './uiCopy';
@@ -34,9 +35,19 @@ function listedDepositBounds(row: RateRow): { minimum: number | null; maximum: n
   return { minimum, maximum };
 }
 
-export function depositBalanceFitsListedTier(row: RateRow, balance: number): boolean {
+export function depositBalanceFitsListedTier(
+  row: RateRow,
+  balance: number,
+  section: 'Savings' | 'TD',
+  context?: RateConditionContext,
+): boolean {
+  const source = scopedFinancialConditionFacts(scopedRateConditions(sourceRowForPublicRow(row), section, context));
+  const publishedBounds = source.facts.filter(fact => fact.kind === 'published-balance-range'
+    && (fact.subject === 'balance' || fact.subject === 'deposit-balance'));
+  if (publishedBounds.length) return publishedBounds.some(fact => within(balance, fact.lower, fact.upper));
   const bounds = listedDepositBounds(row);
-  return bounds !== null && withinListedDepositBounds(bounds, balance);
+  return bounds !== null && (bounds.minimum !== null || bounds.maximum !== null)
+    && withinListedDepositBounds(bounds, balance);
 }
 
 function withinListedDepositBounds({ minimum, maximum }: NonNullable<ReturnType<typeof listedDepositBounds>>, balance: number): boolean {

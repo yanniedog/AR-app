@@ -2,7 +2,7 @@ import { normalizeUserRateScenario } from '../src/data/userRateScenario';
 import { installMandatoryEligibility } from '../src/data/eligibilityGate';
 import { selectMandatoryEligibility } from '../src/data/mandatoryEligibility';
 import { EMPTY_PROFILE } from '../src/data/profile';
-import { selectedTargetConstraint, targetConstraintContradicted } from '../src/lib/selectedTargetConstraints';
+import { depositBalanceFitsListedTier, selectedTargetConstraint, targetConstraintContradicted } from '../src/lib/selectedTargetConstraints';
 import { resolveCalculationTarget, selectedDepositCalculation } from '../src/lib/calculationTarget';
 import { scopedRateConditions } from '../src/data/rateConditions';
 import type { RateRow } from '../src/types';
@@ -126,6 +126,14 @@ test('admitted source balance limits override conflicting normalized deposit bou
   expect(selectedDepositCalculation(f.rows[0], 'Savings', depositScenario('50000'), f)).toMatchObject({
     status: 'rate-only', difference: null, constraint: { status: 'outside-balance', basis: 'source-condition' },
   });
+});
+
+test('deposit tier matching uses admitted source balance limits and never treats absent bounds as unrestricted', () => {
+  const f = selectedConstraintFixture('Savings', [{ ...deposit, balance_min: undefined, balance_max: undefined }],
+    [{ rateIndex: 7, text: 'Deposit balance from $1000 to $10000.' }]);
+  expect(depositBalanceFitsListedTier(f.rows[0], 5_000, 'Savings', f)).toBe(true);
+  expect(depositBalanceFitsListedTier(f.rows[0], 50_000, 'Savings', f)).toBe(false);
+  expect(depositBalanceFitsListedTier({ ...deposit, balance_min: undefined, balance_max: undefined }, 5_000, 'Savings')).toBe(false);
 });
 
 test('unknown or malformed bounds never become a guessed eligibility verdict', () => {

@@ -134,6 +134,8 @@ export default function MyRates() {
   const ensureDetails = useStore((s) => s.ensureDetails);
   const detailsLoading = useStore((s) => s.detailsLoading);
   const detailsProducts = useStore((s) => s.details?.products ?? null);
+  const details = useStore((s) => s.details);
+  const coreIntegrity = useStore((s) => s.coreIntegrity);
   const includeNonStandard = useStore((s) => s.prefs.includeNonStandard);
   const depositRankMetric = useStore((s) => s.prefs.depositRankMetric);
   const mortgageRateMetric = useStore((s) => s.prefs.mortgageRateMetric);
@@ -156,8 +158,30 @@ export default function MyRates() {
     () => unresolvedSavedRateRefs(savedRates, items),
     [items, savedRates],
   );
-  const comparisonTokens = useMemo(() => new Set(items.map(savedComparisonToken).filter(token => token !== null)), [items]);
+  const savingsBalance = calculatorAmount(scenario.savings.balance, MAX_CALCULATOR_DEPOSIT_AMOUNT);
+  const termDepositBalance = calculatorAmount(scenario.termDeposit.balance, MAX_CALCULATOR_DEPOSIT_AMOUNT);
+  const depositInputValid = useMemo(() => ({
+    Savings: !scenario.savings.balance.trim() || savingsBalance !== null,
+    TD: !scenario.termDeposit.balance.trim() || termDepositBalance !== null,
+  }), [savingsBalance, scenario.savings.balance, scenario.termDeposit.balance, termDepositBalance]);
+  const rateConditionContext = useMemo(
+    () => ({ core, details, manifest, coreIntegrity }),
+    [core, coreIntegrity, details, manifest],
+  );
+  const comparisonTokens = useMemo(() => new Set(items.flatMap(item => {
+    const token = savedComparisonToken(item);
+    if (!token) return [];
+    if (item.section === 'Mortgage') return [token];
+    const balance = item.section === 'TD' ? termDepositBalance : savingsBalance;
+    if (!depositInputValid[item.section]) return [];
+    return balance === null || depositBalanceFitsListedTier(item.row, balance, item.section, rateConditionContext)
+      ? [token] : [];
+  })), [depositInputValid, items, rateConditionContext, savingsBalance, termDepositBalance]);
   const activeSelection = useMemo(() => selected.filter(token => comparisonTokens.has(token)), [comparisonTokens, selected]);
+  useEffect(() => {
+    setSelected(current => current.every(token => comparisonTokens.has(token))
+      ? current : current.filter(token => comparisonTokens.has(token)));
+  }, [comparisonTokens]);
   const trackedById = useMemo(
     () => new Map(trackedRates.map((tracked) => [tracked.id, tracked])),
     [trackedRates],
@@ -203,8 +227,6 @@ export default function MyRates() {
   const positionsReady = !shouldDeferPositions || deferredPositionsReady;
   const positionsFocused = focused && contentReady && positionsReady && scenarioStatus === 'ready';
   const mortgageLvr = computeLvr(scenario.mortgage).lvr;
-  const savingsBalance = calculatorAmount(scenario.savings.balance, MAX_CALCULATOR_DEPOSIT_AMOUNT);
-  const termDepositBalance = calculatorAmount(scenario.termDeposit.balance, MAX_CALCULATOR_DEPOSIT_AMOUNT);
   const mortgageSectionScenario = useMemo(
     () => publicRateScenario('Mortgage', scenario, profileFilters),
     [scenario, profileFilters],
@@ -299,8 +321,10 @@ export default function MyRates() {
         detailsProducts,
       );
       const balance = section === 'TD' ? termDepositBalance : section === 'Savings' ? savingsBalance : null;
+      const invalidDepositBalance = section !== 'Mortgage' && !depositInputValid[section];
       const match = bestRow(
-        balance === null ? ranked : ranked.filter(row => depositBalanceFitsListedTier(row, balance)),
+        invalidDepositBalance ? [] : balance === null ? ranked
+          : ranked.filter(row => depositBalanceFitsListedTier(row, balance, section as 'Savings' | 'TD', rateConditionContext)),
         section,
         includeNonStandard,
         depositRankMetric,
@@ -326,12 +350,14 @@ export default function MyRates() {
     contentReady,
     core,
     depositRankMetric,
+    depositInputValid,
     detailsProducts,
     includeNonStandard,
     mortgageLvr,
     mortgageRateMetric,
     profileFilters,
     publicCatalogue,
+    rateConditionContext,
     scenarioStatus,
     localCurrentRates,
     positionsReady,
@@ -662,7 +688,10 @@ export default function MyRates() {
           </Card>
         ) : null}
         {SECTION_ORDER.map((groupSection) => {
-          const sectionItems = items.filter(item => item.section === groupSection && (!selectMode || savedComparisonToken(item) !== null));
+          const sectionItems = items.filter(item => {
+            const token = savedComparisonToken(item);
+            return item.section === groupSection && (!selectMode || token !== null && comparisonTokens.has(token));
+          });
           if (!sectionItems.length) return null;
           return (
             <View key={groupSection} style={{ gap: 8 }}>

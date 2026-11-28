@@ -26,6 +26,7 @@ import { useMortgageComparison, clearMortgageComparison } from '../src/data/mort
 import { rateConditionFixture } from '../testUtils/rateConditions';
 import retainedBankRates from './fixtures/public_rates/history-rich-producer-6d33142.json';
 import type { HistoricalBankRateCatalogue } from '../src/data/historicalBankRateCatalogueWire';
+import type { RateRow } from '../src/types';
 
 type Node = { type: unknown; props: Record<string, any>; parent: Node | null; children: unknown[];
   findAllByType(type: unknown): Node[]; findByType(type: unknown): Node; findAllByProps(props: Record<string, unknown>): Node[] };
@@ -114,6 +115,55 @@ test.each([
     act(() => tree.update(<WordBubbleProvider><MyRates /></WordBubbleProvider>));
     expect(copy(tree)).toContain('Matched observed rate');
     expect(copy(tree)).toContain(rate);
+  } finally { act(() => tree.unmount()); }
+});
+
+test('Saved rejects malformed balances instead of presenting an unrestricted match', () => {
+  mockState.core.sections.Savings.rates = [retainedDepositRow('Savings', 'AMP Bank GO Save')];
+  mockState.savedRates = [];
+  mockState.trackedRates = [];
+  mockScenario = normalizeUserRateScenario({ savings: { balance: 'not-a-balance', currentRate: '0.05' } });
+  const tree = mount(<MyRates />);
+  try {
+    expect(copy(tree)).toContain('Matched rate unavailable');
+    expect(copy(tree)).not.toContain('Matched observed rate');
+  } finally { act(() => tree.unmount()); }
+});
+
+test('Saved comparison selection excludes exact deposit rates outside the entered balance tier', () => {
+  const original = mockState.core.sections.TD.rates;
+  mockState.core.sections.TD.rates = original.map((row: RateRow, index: number) => ({ ...row,
+    balance_min: index === 0 ? '0' : '1001', balance_max: index === 0 ? '1000' : '10000' }));
+  mockScenario = normalizeUserRateScenario({ termDeposit: { balance: '5000', currentRate: '3' } });
+  const tree = mount(<MyRates />);
+  try {
+    const heading = tree.root.findAllByType('SectionHeading').find(node => node.props.title === 'Saved rates')!;
+    act(() => heading.props.action.props.onPress());
+    const cards = tree.root.findAllByType('SwipeableRow').flatMap(cardsIn);
+    expect(cards.map(card => card.props.row.rate_index)).toEqual([2, 3]);
+    act(() => cards[0].props.onPress());
+    act(() => cards[1].props.onPress());
+    act(() => button(tree, 'Compare 2').props.onPress());
+    expect(openCompare).toHaveBeenCalledWith(mockState.savedRates.slice(1).map((ref: any) => `${ref.rateIndex}#${ref.productKey}`));
+  } finally { act(() => tree.unmount()); }
+});
+
+test('a temporarily absent saved rate does not silently return to the active selection', () => {
+  const originalRefs = [...mockState.savedRates];
+  const tree = mount(<MyRates />);
+  const surface = () => jest.mocked(usePerformanceAuditSurface).mock.calls.map(call => call[0]).filter(value => value.id === 'saved.list').at(-1)!;
+  const tokens = originalRefs.slice(0, 2).map((ref: any) => `${ref.rateIndex}#${ref.productKey}`);
+  try {
+    act(() => { surface().actions!['saved.compare.mode'](); });
+    act(() => { surface().actions!['saved.compare.select.0']({ selectionToken: tokens[0] }); });
+    act(() => { surface().actions!['saved.compare.select.1']({ selectionToken: tokens[1] }); });
+    mockState.savedRates = originalRefs.filter((ref: any) => ref.id !== originalRefs[1].id);
+    act(() => tree.update(<WordBubbleProvider><MyRates /></WordBubbleProvider>));
+    mockState.savedRates = originalRefs;
+    act(() => tree.update(<WordBubbleProvider><MyRates /></WordBubbleProvider>));
+    act(() => { surface().actions!['saved.compare.open'](); });
+    expect(openCompare).not.toHaveBeenCalled();
+    expect(tree.root.findAllByType('Button').some(node => node.props.title === 'Compare 2')).toBe(false);
   } finally { act(() => tree.unmount()); }
 });
 

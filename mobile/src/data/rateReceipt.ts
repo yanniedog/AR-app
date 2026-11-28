@@ -365,12 +365,15 @@ function briefFromCohort(input: BriefInput, sorted: CohortRate[]): NegotiationBr
     : (sorted[middle - 1].rate + sorted[middle].rate) / 2;
   const comparables = buildComparables(sorted, receipt.section, receipt);
   const selectedRate = receipt.advertisedRateFraction;
+  const invalidRemainingTerm = receipt.section === 'Mortgage'
+    && scenario.mortgage.years.trim() !== '' && calculatorYears(scenario.mortgage.years) === null;
   let illustration: NegotiationIllustration | null = null;
   if (
     scenarioData.balance > 0 &&
     scenarioData.currentRateFraction != null &&
     selectedRate != null &&
-    (receipt.section !== 'TD' || receipt.ratePeriodMonths != null)
+    (receipt.section !== 'TD' || receipt.ratePeriodMonths != null) &&
+    !(invalidRemainingTerm && receipt.ratePeriodMonths != null)
   ) {
     const direction = receipt.section === 'Mortgage' ? 'lower-cost' : 'higher-return';
     const delta = receipt.section === 'Mortgage'
