@@ -25,10 +25,14 @@
     "why": "Expanded Policy path chart: the actual cash-rate step reaches the latest qualifying hold marker after the last rate change."
   },
   {
-    "name": "tools",
-    "open": "/tools",
-    "scroll": 0,
-    "why": "tools tab"
+    "name": "product-disclosures",
+    "open": "/product/360%20MMS%7CEasy_Refinance_Plus%7CRESIDENTIAL_MORTGAGES%7CEasy_Refinance_Plus",
+    "taps": [
+      "Features",
+      "Eligibility",
+      "Constraints"
+    ],
+    "why": "Check distinct legacy features, eligibility and constraints alongside normalised facts on the published Easy Refinance Plus product."
   },
   {
     "name": "trends",
