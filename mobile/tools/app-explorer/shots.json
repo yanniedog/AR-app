@@ -60,10 +60,14 @@
     "why": "Mortgage projection inputs: balance and Years remaining finish above the Variable rate and Fixed rate strip, with 48 dp controls"
   },
   {
-    "name": "research",
+    "name": "research-policy-path",
     "open": "/research",
-    "scroll": 0,
-    "why": "research"
+    "taps": [
+      "Show Economy",
+      "Previous date"
+    ],
+    "visibleAction": "Previous date",
+    "why": "Expanded Policy path chart: the actual cash-rate step reaches the latest qualifying hold marker after the last rate change."
   },
   {
     "name": "rba",
