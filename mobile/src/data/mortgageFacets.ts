@@ -17,7 +17,7 @@ export function matchesMortgageFacet(value: string | undefined, selected: readon
 }
 
 /** Keep equivalent ribbon keys for saved filters, but never override the source meaning. */
-export function rowRepaymentType(row: { repayment_type?: string; ribbon_repayment_type?: string }): string | undefined {
-  const source = row.repayment_type, ribbon = row.ribbon_repayment_type;
+export function rowRepaymentType(row: { repayment_type?: string | null; ribbon_repayment_type?: string | null }): string | undefined {
+  const source = row.repayment_type ?? undefined, ribbon = row.ribbon_repayment_type ?? undefined;
   return source === undefined || canonicalRepayment(source) === canonicalRepayment(ribbon) ? ribbon : source;
 }

@@ -201,6 +201,7 @@ export default function RatesWorkspace() {
   // Amount/LVR typing is debounced inside MortgageComparisonControls before the
   // store updates. Audit/programmatic applies write the store immediately so
   // readiness waits on cooperative pricing rather than a second 200ms delay.
+  const [mortgageDraftPending, setMortgageDraftPending] = useState(false);
   const mortgageInputs = useMortgageComparison();
   const mortgageTask = session.sections.Mortgage;
   const mortgageIncludesNonStandard = mortgageTask.includeNonStandardOverride ?? prefs.includeNonStandard;
@@ -1178,7 +1179,7 @@ export default function RatesWorkspace() {
   const { refFor: physicalCellRef, measure: measurePhysicalCells } = physicalVisibility;
   const { amount: enteredLoanAmount, invalid: repaymentInputsInvalid, incompleteFunds } = mortgageComparisonValues(mortgageInputs);
   const repaymentAmount = section === 'Mortgage' && availability === 'listed' && !repaymentInputsInvalid
-    && !incompleteFunds && enteredLoanAmount !== null && enteredLoanAmount > 0 ? displayedProvisional ? 'pending' : enteredLoanAmount : null;
+    && !incompleteFunds && enteredLoanAmount !== null && enteredLoanAmount > 0 ? displayedProvisional || mortgageDraftPending ? 'pending' : enteredLoanAmount : null;
   const renderProduct = useCallback(({ item, target }: { item: ResultRow; target?: string }) => <View collapsable={false}
     ref={target === 'Cell' && !displayedProvisional ? physicalCellRef(item) : undefined}
     onLayout={target === 'Cell' && !displayedProvisional ? measurePhysicalCells : undefined}>{'product_key' in item ? (
@@ -1344,7 +1345,7 @@ export default function RatesWorkspace() {
               visibleRates={section === 'Savings' && !searchPending && !preparedResults.error && !publicPricing.error && !task.intentError ? rows.length : undefined}
               onShowMatches={effectiveFilters.includeLowSavingsRates ? undefined : showSavedSavingsMatches}
               onResetView={section === 'Savings' && effectiveFilters.includeLowSavingsRates ? resetRatesView : undefined} />
-            {section === 'Mortgage' ? <MortgageComparisonControls collapsible open={scenarioOpen} onOpenChange={setScenarioOpen}
+            {section === 'Mortgage' ? <MortgageComparisonControls onPendingChange={setMortgageDraftPending} collapsible open={scenarioOpen} onOpenChange={setScenarioOpen}
               catalogue={catalogue} rows={core.sections.Mortgage.rates} filters={effectiveFilters}
               unverified={mortgageCriteriaReady || isDefaultMortgageBrowse ? unverifiedResultCount : 0} invalid={mortgageScope.invalid} /> : null}
             {mortgageSearchActive && catalogue.status !== 'unavailable' ? <><PublicPricingCoverage section={section} rows={pricingCandidates} scenario={scenario} scenarioForRow={rowScenario} compact

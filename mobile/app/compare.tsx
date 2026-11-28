@@ -1,3 +1,4 @@
+import { rowRepaymentType } from '../src/data/mortgageFacets';
 import { publicScenarioForRow } from '../src/data/publicRateIntegration';
 import { useRatesSession } from '../src/data/ratesSession';
 import { ratesComparisonScenario } from '../src/data/mortgageComparisonScenario';
@@ -286,7 +287,7 @@ export default function Compare() {
     { label: uiLabel("Term"), get: (e) => formatTerm(e.row) || 'Unknown' },
     {
       label: uiLabel("Repayment"),
-      get: (e) => humanizeEnum(e.row.ribbon_repayment_type ?? e.row.repayment_type) || 'Unknown',
+      get: (e) => humanizeEnum(rowRepaymentType(e.row)) || 'Unknown',
     },
     { label: uiLabel("Listed LVR"), get: (e) => uiListedLvrRange(e.row) },
     { label: uiLabel("Balance"), get: (e) => formatBalanceRange(e.row.balance_min, e.row.balance_max) || 'Unknown' },

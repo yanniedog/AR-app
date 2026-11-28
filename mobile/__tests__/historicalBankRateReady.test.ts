@@ -82,3 +82,8 @@ test.each(['pin', 'revision', 'negative', 'unterminated', 'duplicate', 'missing-
     if (defect === 'product-range') value.products.Mortgage[0][1][0][1] = 5001;
     expect(validateHistoricalBankRateReady(value, compiler.sha256)).toBe(false);
   });
+
+test('source repayment terms override a conflicting ribbon and absent terms use the ribbon', () => {
+  expect(rowRepaymentType({ repayment_type: 'UNCONSTRAINED', ribbon_repayment_type: 'principal_and_interest' })).toBe('UNCONSTRAINED');
+  expect(rowRepaymentType({ repayment_type: null, ribbon_repayment_type: 'interest_only' })).toBe('interest_only');
+});
