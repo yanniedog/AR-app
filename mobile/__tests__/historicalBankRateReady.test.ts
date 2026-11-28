@@ -1,3 +1,4 @@
+import { rowRepaymentType } from '../src/data/mortgageFacets';
 import { gunzipSync } from 'node:zlib';
 import snapshot from '../src/data/historicalBankRateCatalogue.snapshot.json';
 import compiler from '../contracts/history-ready/compiler-manifest.json';
@@ -35,7 +36,7 @@ test('every curated feature and observed structural dimension retain exact raw p
   const dimensions: [keyof ProfileFilters, string[]][] = [
     ['loanPurposes', raw.sections.Mortgage.map(tier => tier.row.loan_purpose ?? tier.row.security_purpose ?? '')],
     ['rateTypes', raw.sections.Mortgage.map(tier => tier.row.rate_type ?? '')],
-    ['repaymentTypes', raw.sections.Mortgage.map(tier => tier.row.ribbon_repayment_type ?? tier.row.repayment_type ?? '')],
+    ['repaymentTypes', raw.sections.Mortgage.map(tier => rowRepaymentType(tier.row) ?? '')],
     ['lvrTiers', raw.sections.Mortgage.map(tier => tier.row.lvr_tier ?? '')],
     ['depositKinds', raw.sections.Savings.map(tier => tier.row.ribbon_deposit_kind ?? '')],
     ['interestPayments', raw.sections.TD.map(tier => tier.row.interest_payment ?? '')],
@@ -81,3 +82,8 @@ test.each(['pin', 'revision', 'negative', 'unterminated', 'duplicate', 'missing-
     if (defect === 'product-range') value.products.Mortgage[0][1][0][1] = 5001;
     expect(validateHistoricalBankRateReady(value, compiler.sha256)).toBe(false);
   });
+
+test('source repayment terms override a conflicting ribbon and absent terms use the ribbon', () => {
+  expect(rowRepaymentType({ repayment_type: 'UNCONSTRAINED', ribbon_repayment_type: 'principal_and_interest' })).toBe('UNCONSTRAINED');
+  expect(rowRepaymentType({ repayment_type: null, ribbon_repayment_type: 'interest_only' })).toBe('interest_only');
+});
