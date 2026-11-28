@@ -141,6 +141,50 @@ export function buildSelectedRateEdition(
   return { schemaVersion: 3, runDate: context.core.run_date, sourceIdentity, successorRunDate: null, offers };
 }
 
+export async function buildSelectedRateEditionCooperatively(
+  context: RateConditionContext,
+  sourceIdentity: string,
+  options: {
+    shouldContinue: () => boolean;
+    yieldControl: () => Promise<void>;
+    chunkSize?: number;
+  },
+): Promise<SelectedRateEdition | null> {
+  if (!context.core || !context.details || !context.manifest || !context.coreIntegrity) return null;
+  if (!/^revision:[1-9]\d*:[a-f0-9]{64}:[a-f0-9]{64}$/.test(sourceIdentity)) return null;
+  if (!options.shouldContinue()) return null;
+  const chunkSize = Math.max(1, Math.floor(options.chunkSize ?? 256));
+  let processed = 0;
+  const checkpoint = async () => {
+    processed++;
+    if (processed % chunkSize !== 0) return options.shouldContinue();
+    await options.yieldControl();
+    return options.shouldContinue();
+  };
+  const counts = new Map<string, number>();
+  for (const section of SECTION_KEYS) {
+    for (const row of context.core.sections[section].rates) {
+      const key = offerKey(section, row);
+      counts.set(key, (counts.get(key) ?? 0) + 1);
+      if (!(await checkpoint())) return null;
+    }
+  }
+  const offers: Record<string, SelectedRateObservation> = {};
+  const memo = new Map<string, string>();
+  for (const section of SECTION_KEYS) {
+    for (const row of context.core.sections[section].rates) {
+      const key = offerKey(section, row);
+      if (counts.get(key) === 1) {
+        const value = observation(context, row, section, memo);
+        if (value) offers[key] = value;
+      }
+      if (!(await checkpoint())) return null;
+    }
+  }
+  if (!options.shouldContinue()) return null;
+  return { schemaVersion: 3, runDate: context.core.run_date, sourceIdentity, successorRunDate: null, offers };
+}
+
 export function previousRateEditionForRefresh(
   retained: SelectedRateEdition | undefined,
   previousRunDate: string | undefined,
