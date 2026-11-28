@@ -1,6 +1,6 @@
 import { useProductCriteria } from '../../src/hooks/useProductCriteria';
 import { ProductDocuments } from '../../src/components/product/ProductDocuments';
-import { ProductPageLinks } from '../../src/components/product/ProductPageLink';
+import { ProductPageLinks, ProductWebLink } from '../../src/components/product/ProductPageLink';
 import type { RateRow, SectionKey } from '../../src/types';
 import { useRatesSession } from '../../src/data/ratesSession';
 import { useMortgageComparison } from '../../src/data/mortgageComparison';
@@ -58,11 +58,12 @@ import { isMandatoryEligibilityReady, mandatoryProductAllowed } from '../../src/
 import { findEligibleByKey } from '../../src/data/selectors';
 import { rowsForProductKey } from '../../src/data/rateRowIndex';
 import { selectBankHistoryChartModel, selectBankHistoryChartModelCooperatively } from '../../src/data/historySelectors';
-import { mortgageHistoryLvr, mortgageHistoryLvrLabel } from '../../src/data/mortgageHistoryLvr';
+import { mortgageHistoryLvr, mortgageHistoryLvrLabel, profileLvrPercent, userLvrPercent } from '../../src/data/mortgageHistoryLvr';
 import { mergeProductHistoryTimeline, rateHistoryChartModel } from '../../src/data/rateHistoryCharts';
 import {
   countFiniteSeriesPoints,
   productSeriesRecordForChart,
+  bestRateForProduct,
   productSeriesRecordWithCurrent,
 } from '../../src/data/productHistory';
 import { useStore } from '../../src/data/store';
@@ -93,7 +94,8 @@ import {
 } from '../../src/lib/performanceAuditActionParams';
 import { ratePresentation } from '../../src/data/ratePresentation';
 import { usePublicRateCatalogue } from '../../src/data/publicRateCatalogue';
-import { bindCurrentPublicRow, publicOfferDedupKey, publicProductOfferRows, publicRateScenario, publicScenarioForRow, resolveLocalCurrentRate, resolveRowPublicRate, scenarioWithLocalCurrentRate } from '../../src/data/publicRateIntegration';
+import { matchesPublishedRate, rateEvidenceId } from '../../src/data/exactRateMove';
+import { sourceRowForPublicRow, bindCurrentPublicRow, publicOfferDedupKey, publicProductOfferRows, publicRateScenario, publicScenarioForRow, resolveLocalCurrentRate, resolveRowPublicRate, scenarioWithLocalCurrentRate } from '../../src/data/publicRateIntegration';
 import { publicRateOriginLabel, publicRateText } from '../../src/data/publicRatePresentation';
 import { PublicRateEvidence } from '../../src/components/scenario/PublicRateEvidence';
 import { PublicCostComparison } from '../../src/components/scenario/PublicCostComparison';
@@ -308,22 +310,24 @@ export default function ProductDetail() {
     [boundRow, found, publicCatalogue, scenarioFor]);
   const row = useMemo(() => boundRow && publicResolution ? { ...boundRow, rate: publicResolution.status === 'exact' && publicResolution.verifiedCurrent ? publicResolution.payableRate ?? '' : '' } : boundRow,
     [boundRow, publicResolution]);
-  const mortgageLvr = found?.section === 'Mortgage' ? mortgageHistoryLvr(row?.lvr_tier) : undefined;
+  // The saved scenario sets the benchmark LVR whether or not the public catalogue lists this product.
+  const benchmarkScenarioLvr = useMemo(() => {
+    if (found?.section !== 'Mortgage') return undefined;
+    const saved = publicRateScenario('Mortgage', scenario, profile, row ?? undefined);
+    return (fromRatesComparison ? ratesComparisonScenario('Mortgage', saved, comparisonInputs, mortgageFilters) : saved).lvr;
+  }, [found?.section, scenario, profile, row, fromRatesComparison, comparisonInputs, mortgageFilters]);
+  const userLvr = found?.section === 'Mortgage'
+    ? userLvrPercent(benchmarkScenarioLvr) ?? profileLvrPercent(profile?.lvrTiers) : null;
+  const mortgageLvr = found?.section === 'Mortgage' ? mortgageHistoryLvr(userLvr) : undefined;
   const rateHistory = useBankRateHistory(historyEnabled && !!found && historySurfaceReady, mortgageLvr);
   const calculationScenario = useMemo(() => found ? scenarioWithLocalCurrentRate(found.section, scenario,
     resolveLocalCurrentRate(found.section, scenario, publicCatalogue.references, undefined, publicCatalogue, profile)) : scenario,
   [found, scenario, publicCatalogue, profile]);
-  // Product history is explicitly product-wide: preserve the section-best
-  // headline across every eligible sibling, independently of the selected tier.
-  const currentBest = useMemo(() => {
-    let best: number | null = null;
-    for (const sibling of found?.siblings ?? []) {
-      const rate = toFraction(sibling.rate);
-      if (rate == null || rate <= 0) continue;
-      best = best == null ? rate : found?.section === 'Mortgage' ? Math.min(best, rate) : Math.max(best, rate);
-    }
-    return best;
-  }, [found]);
+  // The all-tier chart uses the same unfiltered catalogue as its historical series.
+  const currentBest = useMemo(() => bestRateForProduct(core, productKey), [core, productKey]);
+  const selectedRate = row ? toFraction(row.rate) : null;
+  const plotSelectedOnly = found?.section === 'Mortgage' && selectedRate != null
+    && currentBest != null && selectedRate !== currentBest;
   const auditProductError = core && isMandatoryEligibilityReady() && !row
     ? !mandatoryProductAllowed(productKey)
       ? 'The selected product does not meet the current mandatory profile requirements'
@@ -486,12 +490,14 @@ export default function ProductDetail() {
       : productSeriesRecordWithCurrent(productHistory, productKey, core?.run_date, currentBest)
   ), [historySurfaceReady, productHistory, productKey, core?.run_date, currentBest]);
   const productSeries = useMemo(() => ({
-    values: productSeriesRecordForChart(productHistory, productKey,
-      historyModel?.allDates ?? historyModel?.dates ?? [], core?.run_date, currentBest),
+    values: plotSelectedOnly
+      ? productSeriesRecordForChart(null, productKey, historyModel?.allDates ?? historyModel?.dates ?? [], core?.run_date, selectedRate)
+      : productSeriesRecordForChart(productHistory, productKey,
+        historyModel?.allDates ?? historyModel?.dates ?? [], core?.run_date, currentBest),
     label: row ? uiProductName(row) : uiLabel('Product'),
-    valueScope: uiJoin('Leading advertised', ' · ', 'All tiers'),
+    valueScope: plotSelectedOnly ? uiLabel('Selected rate') : uiJoin('Leading advertised', ' · ', 'All tiers'),
     color: theme.ledger.info,
-  }), [productHistory, productKey, historyModel, core?.run_date, currentBest, row, theme.ledger.info]);
+  }), [plotSelectedOnly, selectedRate, productHistory, productKey, historyModel, core?.run_date, currentBest, row, theme.ledger.info]);
 
   // Single-day fallback is a misleading solid RBA block; wait for multi-day context
   // when Standard-only mode is relying on bank insights that have not arrived yet.
@@ -716,9 +722,12 @@ export default function ProductDetail() {
   );
   const qualifier = rateQualifier(row, section);
   const presentation = ratePresentation(row, section, mortgageRateMetric);
+  const displayedAdvertisedRate = publicResolution ? row.rate : presentation.primaryLabel === 'Comparison rate' ? null : presentation.primary;
+  const priceEvidenceId = matchesPublishedRate(core, section, sourceRowForPublicRow(boundRow ?? row), displayedAdvertisedRate)
+    ? rateEvidenceId('rate-evidence', manifest, section, row) : undefined;
 
   const observedProductPoints = countFiniteSeriesPoints(seededProductValues);
-  const selectedHistoryContext = currentBest !== null && toFraction(row.rate) !== currentBest
+  const selectedHistoryContext = !plotSelectedOnly && currentBest !== null && toFraction(row.rate) !== currentBest
     ? uiJoin('Selected rate', ' ', formatRate(row.rate), ' · ', 'Leading advertised', ' ', formatRate(currentBest), ' · ', 'All tiers')
     : null;
 
@@ -770,7 +779,7 @@ export default function ProductDetail() {
           ),
         }}
       />
-      <ProductPageLinks overview={detail?.links?.overview} productDetails={descriptiveDetail}><ScreenScrollView
+      <ProductPageLinks overview={detail?.links?.overview} productDetails={descriptiveDetail} fallbackUrl={publicProduct?.sourceEvidence?.url}><ScreenScrollView
         onLayout={() => setLayoutReady(true)}
         contentContainerStyle={{ padding: 16, paddingBottom: 40 }}
       >
@@ -787,12 +796,13 @@ export default function ProductDetail() {
             <AppText variant="small" color="textMuted">{uiSectionName(section)}</AppText>
           </View>
         </Row>
+        <ProductWebLink />
 
         <View style={{ marginBottom: 16, gap: 4 }}>
           <AppText variant="small" color="textMuted">
             {publicResolution ? publicRateOriginLabel(publicResolution) : presentation.primaryLabel}
           </AppText>
-          <AppText variant="rateHero" weight="700" style={{ color: theme.colors.text }}>
+          <AppText testID={priceEvidenceId} variant="rateHero" weight="700" style={{ color: theme.colors.text }}>
             {publicResolution ? publicRateText(publicResolution) : formatRate(presentation.primary)}
           </AppText>
           {presentation.secondary !== null && presentation.secondaryLabel ? (
@@ -801,9 +811,9 @@ export default function ProductDetail() {
             </AppText>
           ) : null}
           <ProductRateChangeLine
-            productKey={productKey}
+            row={boundRow ?? row}
             section={section}
-            current={{ date: core?.run_date, rate: currentBest }}
+            displayed={displayedAdvertisedRate}
           />
           <AppText variant="tiny" color="textFaint" style={{ marginTop: 6 }}>
             {row.last_updated ? uiJoin('Bank updated', ' ', uiDate(row.last_updated), ' · ', 'Checked', ' ', uiDate(core?.run_date)) : uiJoin('Checked', ' ', uiDate(core?.run_date))}
@@ -952,7 +962,7 @@ export default function ProductDetail() {
                       onPress={() => void ensureProductHistory({ force: true })}
                     />
                   </Row>
-                ) : observedProductPoints < 2 ? (
+                ) : observedProductPoints < 2 && !plotSelectedOnly ? (
                   <AppText variant="tiny" color="textFaint" style={{ marginTop: 6 }}>
                     {uiJoin('Leading advertised', ' ', formatRate(currentBest), ' · ', 'All tiers')}
                   </AppText>

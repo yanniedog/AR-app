@@ -1,4 +1,4 @@
-import { matchesMortgageFacet } from './mortgageFacets';
+import { rowRepaymentType, matchesMortgageFacet } from './mortgageFacets';
 import { SECTIONS } from '../constants';
 import { getMandatoryEligibilityRevision, mandatoryEligibleRows } from './eligibilityGate';
 import { getSuitabilityRevision } from './suitabilityGate';
@@ -55,6 +55,7 @@ export interface Filters {
   factCriteria: FactCriterion[];
   factMatchMode?: 'matching' | 'unknown';
   includeNonStandard: boolean;
+  includeLowSavingsRates?: boolean;
 }
 
 export const EMPTY_FILTERS: Filters = {
@@ -132,10 +133,10 @@ export { MIN_MEANINGFUL_DEPOSIT_RATE_FRACTION, isMeaningfulDepositRate };
  *  Published zero/negative headlines are tokens (`toFraction` maps them to null);
  *  genuinely missing/unparseable headlines are kept (e.g. incomplete bonus rows).
  */
-function passesDepositTokenFloor(row: RateRow, section: SectionKey): boolean {
+function passesDepositTokenFloor(row: RateRow, section: SectionKey, includeLowSavingsRates = false): boolean {
   if (section === 'Mortgage') return true;
   const v = effectiveFraction(row);
-  if (v !== null) return isMeaningfulDepositRate(v, section);
+  if (v !== null) return section === 'Savings' && includeLowSavingsRates ? v > 0 : isMeaningfulDepositRate(v, section);
   const raw = row.rate;
   if (raw === null || raw === undefined || raw === '') return true;
   const n = typeof raw === 'number' ? raw : Number(raw);
@@ -572,12 +573,12 @@ export function prepareRowFilter(
 ): (row: RateRow) => boolean {
   return (row) => {
     if (!row) return false;
-    if (section && !passesDepositTokenFloor(row, section)) return false;
+    if (section && !passesDepositTokenFloor(row, section, filters.includeLowSavingsRates)) return false;
     if (!matchesSearch(row)) return false;
     if (!inList(row.provider, filters.providers)) return false;
     if (!inList(row.rate_type, filters.rateTypes)) return false;
     if (!matchesLvrTier(row.lvr_tier, filters.lvrTiers)) return false;
-    if (!matchesMortgageFacet(row.ribbon_repayment_type ?? row.repayment_type, filters.repaymentTypes, 'repayment')) return false;
+    if (!matchesMortgageFacet(rowRepaymentType(row), filters.repaymentTypes, 'repayment')) return false;
     if (!matchesMortgageFacet(row.loan_purpose ?? row.security_purpose, filters.loanPurposes, 'purpose')) return false;
     if (!inList(row.ribbon_deposit_kind, filters.depositKinds)) return false;
     if (!inList(row.interest_payment, filters.interestPayments)) return false;

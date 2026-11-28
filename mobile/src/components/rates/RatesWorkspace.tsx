@@ -136,7 +136,7 @@ const rowToken = (r: RateRow) => r.public_offer_id ? publicOfferSelectionToken(r
 
 const SearchProductRow = React.memo(function SearchProductRow({ row, section, selectMode, selected, selectionToken, onToggleSelect,
   onLogoRenderStateChange, comparisonUnverified, rateScenario, quoteOwner, auditCell, auditRevision, onAuditCellCommit, repaymentAmount }: {
-  row: RateRow; section: SectionKey; selectMode: boolean; selected: boolean; selectionToken: string; repaymentAmount: number | null;
+  row: RateRow; section: SectionKey; selectMode: boolean; selected: boolean; selectionToken: string; repaymentAmount: number | 'pending' | null;
   onToggleSelect: (token: string) => void;
   onLogoRenderStateChange?: (id: string, state: LogoRenderState) => void;
   comparisonUnverified: boolean; rateScenario: RateScenario; quoteOwner?: object | null;
@@ -201,6 +201,7 @@ export default function RatesWorkspace() {
   // Amount/LVR typing is debounced inside MortgageComparisonControls before the
   // store updates. Audit/programmatic applies write the store immediately so
   // readiness waits on cooperative pricing rather than a second 200ms delay.
+  const [mortgageDraftPending, setMortgageDraftPending] = useState(false);
   const mortgageInputs = useMortgageComparison();
   const mortgageTask = session.sections.Mortgage;
   const mortgageIncludesNonStandard = mortgageTask.includeNonStandardOverride ?? prefs.includeNonStandard;
@@ -567,7 +568,7 @@ export default function RatesWorkspace() {
       const priced = resolvedPublicRankingRows([entry.row], catalogue,
         row => scenarioFor(entry.section, row)).rows;
       return entry.section === 'Mortgage'
-        ? mortgageComparisonRows(priced, mortgageInputs, { core, details, manifest, coreIntegrity }).rows.length > 0
+        ? mortgageComparisonRows(priced, mortgageInputs, { core, details, manifest, coreIntegrity }, { upperBounds: false }).rows.length > 0
         : priced.length > 0;
     });
     if (applicable.length !== selected.length || applicable.some((token, index) => token !== selected[index])) setSelected(applicable);
@@ -768,6 +769,7 @@ export default function RatesWorkspace() {
         factCriteria: effectiveFilters.factCriteria,
         ...(effectiveFilters.factMatchMode === 'unknown' ? { factMatchMode: 'unknown' as const } : {}),
         includeNonStandard: effectiveFilters.includeNonStandard,
+        ...(effectiveFilters.includeLowSavingsRates ? { includeLowSavingsRates: true } : {}),
       },
     }),
     [section, path, hierarchyScoped, query, sortKey, effectiveFilters],
@@ -851,6 +853,10 @@ export default function RatesWorkspace() {
       filters: { ...EMPTY_FILTERS, includeNonStandard }, includeNonStandardOverride: null }, true);
     if (section === 'Mortgage') restoreSavedMortgageComparison();
   }, [includeNonStandard, section]);
+  const showSavedSavingsMatches = useCallback(() => {
+    updateRatesSection('Savings', { query: '', path: [], hierarchyScoped: false, intentError: null,
+      filters: { ...EMPTY_FILTERS, includeLowSavingsRates: true }, includeNonStandardOverride: true }, true);
+  }, []);
   const intentPending = Boolean(intentKey && consumedIntent.current !== intentKey) || !session.initialized;
   const searchPending = intentPending || (!task.intentError && (availability === 'unlisted' ? !catalogueDetails
     : section === 'Mortgage' && !mortgageCriteriaReady && !isDefaultMortgageBrowse ? false
@@ -1173,7 +1179,7 @@ export default function RatesWorkspace() {
   const { refFor: physicalCellRef, measure: measurePhysicalCells } = physicalVisibility;
   const { amount: enteredLoanAmount, invalid: repaymentInputsInvalid, incompleteFunds } = mortgageComparisonValues(mortgageInputs);
   const repaymentAmount = section === 'Mortgage' && availability === 'listed' && !repaymentInputsInvalid
-    && !incompleteFunds && enteredLoanAmount !== null && enteredLoanAmount > 0 ? enteredLoanAmount : null;
+    && !incompleteFunds && enteredLoanAmount !== null && enteredLoanAmount > 0 ? displayedProvisional || mortgageDraftPending ? 'pending' : enteredLoanAmount : null;
   const renderProduct = useCallback(({ item, target }: { item: ResultRow; target?: string }) => <View collapsable={false}
     ref={target === 'Cell' && !displayedProvisional ? physicalCellRef(item) : undefined}
     onLayout={target === 'Cell' && !displayedProvisional ? measurePhysicalCells : undefined}>{'product_key' in item ? (
@@ -1335,8 +1341,11 @@ export default function RatesWorkspace() {
           keyboardDismissMode="on-drag"
           data={displayedPageRows}
           ListHeaderComponent={availability === 'listed' ? <View style={{ gap: 8 }}>
-            <SavedRequirementsSummary section={section} catalogueRows={summaryCatalogueRows} />
-            {section === 'Mortgage' ? <MortgageComparisonControls collapsible open={scenarioOpen} onOpenChange={setScenarioOpen}
+            <SavedRequirementsSummary section={section} catalogueRows={summaryCatalogueRows}
+              visibleRates={section === 'Savings' && !searchPending && !preparedResults.error && !publicPricing.error && !task.intentError ? rows.length : undefined}
+              onShowMatches={effectiveFilters.includeLowSavingsRates ? undefined : showSavedSavingsMatches}
+              onResetView={section === 'Savings' && effectiveFilters.includeLowSavingsRates ? resetRatesView : undefined} />
+            {section === 'Mortgage' ? <MortgageComparisonControls onPendingChange={setMortgageDraftPending} collapsible open={scenarioOpen} onOpenChange={setScenarioOpen}
               catalogue={catalogue} rows={core.sections.Mortgage.rates} filters={effectiveFilters}
               unverified={mortgageCriteriaReady || isDefaultMortgageBrowse ? unverifiedResultCount : 0} invalid={mortgageScope.invalid} /> : null}
             {mortgageSearchActive && catalogue.status !== 'unavailable' ? <><PublicPricingCoverage section={section} rows={pricingCandidates} scenario={scenario} scenarioForRow={rowScenario} compact
