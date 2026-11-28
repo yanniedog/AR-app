@@ -37,7 +37,7 @@ if (!process.argv.includes('--analyze-only')) {
     }
     script.push({ open: s.open, name: `${s.name}-open` });
     for (const [i, tap] of (s.taps || []).entries()) {
-      script.push({ tap: { text: tap }, scroll: true, name: `${s.name}-tap-${i + 1}` });
+      script.push({ tap: { label: tap }, scroll: true, name: `${s.name}-tap-${i + 1}` });
     }
     if (s.scroll) script.push({ scroll: 'down', times: s.scroll, name: s.visibleAction ? `${s.name}-scroll` : s.name });
     if (s.visibleAction) script.push({ waitFor: { label: s.visibleAction, clickable: true, enabled: true }, timeout: 8000, name: s.name });

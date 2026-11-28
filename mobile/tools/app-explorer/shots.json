@@ -15,10 +15,14 @@
     "why": "Saved comparison selection: only exact rates that match the entered balance remain selectable, Compare changes to Done, and selected rows remain stable"
   },
   {
-    "name": "market",
-    "open": "/market",
-    "scroll": 0,
-    "why": "market tab"
+    "name": "research-policy-path",
+    "open": "/research",
+    "taps": [
+      "Show Economy",
+      "Previous date"
+    ],
+    "visibleAction": "Previous date",
+    "why": "Expanded Policy path chart: the actual cash-rate step reaches the latest qualifying hold marker after the last rate change."
   },
   {
     "name": "tools",
