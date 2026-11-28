@@ -143,10 +143,11 @@ function mergeFacetOptions(
 }
 
 export function MortgageComparisonControls({ rows, catalogue, filters, unverified, invalid, collapsible = false, profile = false,
-  open, onOpenChange }: {
+  open, onOpenChange, onPendingChange }: {
   rows: RateRow[]; catalogue?: PublicCatalogueView; filters: Filters; unverified: number; invalid: boolean;
   collapsible?: boolean; profile?: boolean;
   /** Controlled expansion for collapsible controls (e.g. opened from an empty state). */
+  onPendingChange?: (pending: boolean) => void;
   open?: boolean; onOpenChange?: (open: boolean) => void;
 }) {
   const liveValue = useMortgageComparison();
@@ -282,6 +283,8 @@ export function MortgageComparisonControls({ rows, catalogue, filters, unverifie
   const fundsType = resolvedFundsType(draft);
   const values = mortgageComparisonValues(withResolvedMode(draft));
   const pending = !sameInputs(draft, storeValue);
+  React.useLayoutEffect(() => { onPendingChange?.(pending); }, [onPendingChange, pending]);
+  useEffect(() => () => onPendingChange?.(false), [onPendingChange]);
   const changeMode = (nextMode: 'lvr' | 'funds') => {
     if (nextMode === mode) return;
     const current = draftRef.current;
