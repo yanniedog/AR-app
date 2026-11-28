@@ -18,8 +18,9 @@ import { SegmentedControl } from '../../src/components/controls';
 import { IconAction } from '../../src/components/IconAction';
 import { useRateAlertToggle } from '../../src/hooks/useRateAlertToggle';
 import { SECTION_ORDER, SECTIONS } from '../../src/constants';
-import { computeLvr } from '../../src/data/calc';
+import { calculatorAmount, computeLvr, MAX_CALCULATOR_DEPOSIT_AMOUNT } from '../../src/data/calc';
 import { savedPositionEstimate, type RatePosition } from '../../src/lib/savedPositionEstimate';
+import { depositBalanceFitsListedTier } from '../../src/lib/selectedTargetConstraints';
 import { toggleCompareSelection, resolveCompareSelections } from '../../src/data/compareSelection';
 import { formatRate, toFraction } from '../../src/data/format';
 import {
@@ -30,6 +31,7 @@ import {
   makeSavedRateRef,
   resolveSavedRates,
   unresolvedSavedRateRefs,
+  type ResolvedSavedRate,
   type SavedRateRef,
 } from '../../src/data/savedRates';
 import { bestRow } from '../../src/data/selectors';
@@ -57,8 +59,10 @@ import { useTheme } from '../../src/theme/ThemeProvider';
 import type { RateRow, SectionKey } from '../../src/types';
 import { savedEmptyState } from '../../src/lib/savedEmptyState';
 
-function compareToken(productKey: string, rateIndex: number | null, offerId?: string): string {
-  return offerId ? publicOfferSelectionToken(productKey, offerId) : rateIndex == null ? productKey : `${rateIndex}#${productKey}`;
+function savedComparisonToken({ ref, row }: ResolvedSavedRate): string | null {
+  if (ref.scope !== 'rate') return null;
+  if (row.public_offer_id) return publicOfferSelectionToken(row.product_key, row.public_offer_id);
+  return row.rate_index == null ? null : `${row.rate_index}#${row.product_key}`;
 }
 
 
@@ -152,6 +156,8 @@ export default function MyRates() {
     () => unresolvedSavedRateRefs(savedRates, items),
     [items, savedRates],
   );
+  const comparisonTokens = useMemo(() => new Set(items.map(savedComparisonToken).filter(token => token !== null)), [items]);
+  const activeSelection = useMemo(() => selected.filter(token => comparisonTokens.has(token)), [comparisonTokens, selected]);
   const trackedById = useMemo(
     () => new Map(trackedRates.map((tracked) => [tracked.id, tracked])),
     [trackedRates],
@@ -197,6 +203,8 @@ export default function MyRates() {
   const positionsReady = !shouldDeferPositions || deferredPositionsReady;
   const positionsFocused = focused && contentReady && positionsReady && scenarioStatus === 'ready';
   const mortgageLvr = computeLvr(scenario.mortgage).lvr;
+  const savingsBalance = calculatorAmount(scenario.savings.balance, MAX_CALCULATOR_DEPOSIT_AMOUNT);
+  const termDepositBalance = calculatorAmount(scenario.termDeposit.balance, MAX_CALCULATOR_DEPOSIT_AMOUNT);
   const mortgageSectionScenario = useMemo(
     () => publicRateScenario('Mortgage', scenario, profileFilters),
     [scenario, profileFilters],
@@ -290,8 +298,9 @@ export default function MyRates() {
         section === 'Mortgage' ? mortgageLvr : null,
         detailsProducts,
       );
+      const balance = section === 'TD' ? termDepositBalance : section === 'Savings' ? savingsBalance : null;
       const match = bestRow(
-        ranked,
+        balance === null ? ranked : ranked.filter(row => depositBalanceFitsListedTier(row, balance)),
         section,
         includeNonStandard,
         depositRankMetric,
@@ -326,8 +335,10 @@ export default function MyRates() {
     scenarioStatus,
     localCurrentRates,
     positionsReady,
+    savingsBalance,
     sectionPricing,
     suitabilityRevision,
+    termDepositBalance,
   ]);
 
   const openRateEditor = useCallback((section: SectionKey) => {
@@ -340,9 +351,9 @@ export default function MyRates() {
     setSelected([]);
   }, []);
   const toggleSelection = useCallback((token: string) => {
-    if (!core) return;
+    if (!core || !comparisonTokens.has(token)) return;
     const update = toggleCompareSelection(publicComparisonCore(core, publicCatalogue,
-      section => publicRateScenario(section, scenario, profileFilters)), selected, token);
+      section => publicRateScenario(section, scenario, profileFilters)), activeSelection, token);
     if (update.rejection === 'limit_reached') {
       Alert.alert('Maximum 4 rates');
       return;
@@ -356,7 +367,7 @@ export default function MyRates() {
       return;
     }
     setSelected(update.tokens);
-  }, [core, selected, publicCatalogue, scenario, profileFilters]);
+  }, [activeSelection, comparisonTokens, core, publicCatalogue, scenario, profileFilters]);
   const findExactRow = useCallback((token: string): RateRow | null => {
     if (!core) return null;
     const effectiveCore = publicComparisonCore(core, publicCatalogue,
@@ -411,19 +422,20 @@ export default function MyRates() {
     if (token) toggleSelection(token);
   }, [toggleSelection]);
   const openSelectedCompare = useCallback(() => {
-    if (selected.length < 2) return undefined;
-    openCompare(selected);
+    if (activeSelection.length < 2) return undefined;
+    openCompare(activeSelection);
     return { expectedPath: '/compare' };
-  }, [selected]);
+  }, [activeSelection]);
   const coreRevision = core ? `${core.run_date}:${coreSha}` : null;
-  const savedRenderRevision = `${coreRevision ?? 'none'}:${positions.length}:${items.length}:${unavailableRefs.length}:${subscriptions.length}:${selectMode ? 'select' : 'view'}:${selected.join(',')}`;
+  const savedRenderRevision = `${coreRevision ?? 'none'}:${positions.length}:${items.length}:${unavailableRefs.length}:${subscriptions.length}:${selectMode ? 'select' : 'view'}:${activeSelection.join(',')}`;
   const savedLogoIds = useMemo(
     () => selectMode ? [] : items.map(({ ref }) => `saved:${ref.id}`),
     [items, selectMode],
   );
   const savedLogos = useLogoReadiness(savedRenderRevision, savedLogoIds);
-  const openSavedProduct = useCallback((row: RateRow) => {
-    if (row.public_programme_id) openProduct(row.product_key, row.rate_index, row.public_programme_id);
+  const openSavedProduct = useCallback(({ ref, row }: ResolvedSavedRate) => {
+    if (ref.scope === 'product') openProduct(row.product_key);
+    else if (row.public_programme_id) openProduct(row.product_key, row.rate_index, row.public_programme_id);
     else openProduct(row.product_key, row.rate_index);
     return { expectedPath: `/product/${encodeURIComponent(row.product_key)}` };
   }, []);
@@ -432,7 +444,7 @@ export default function MyRates() {
     const id = auditActionString(args, 'savedId');
     const item = id ? items.find(value => value.ref.id === id) : items[0];
     if (!item) return { unavailableReason: 'Selected saved rate is unavailable' };
-    return openSavedProduct(item.row);
+    return openSavedProduct(item);
   }, [items, openSavedProduct, selectMode]);
   const auditActions = useMemo(() => ({
     'saved.open': () => undefined,
@@ -490,8 +502,7 @@ export default function MyRates() {
     const tracked = trackedById.get(id);
     if (!item) return;
     removeSavedRate(id);
-    setSelected((prev) => prev.filter((token) =>
-      token !== compareToken(item.row.product_key, item.row.rate_index ?? null, item.row.public_offer_id)));
+    setSelected((prev) => prev.filter(token => token !== savedComparisonToken(item)));
     showUndo('Removed', () => {
       restoreSavedRate(item.ref, tracked);
     });
@@ -619,7 +630,7 @@ export default function MyRates() {
 
         <SectionHeading
           title="Saved rates"
-          action={items.length >= 2 ? (
+          action={selectMode || comparisonTokens.size >= 2 ? (
             <Button
               title={uiLabel(selectMode ? 'Done' : 'Compare')}
               variant="secondary"
@@ -641,8 +652,8 @@ export default function MyRates() {
             />
           </View>
         ) : null}
-        {selectMode && selected.length >= 2 ? (
-          <Button title={uiJoin('Compare',' ',uiCount(selected.length))} icon="git-compare" onPress={openSelectedCompare} />
+        {selectMode && activeSelection.length >= 2 ? (
+          <Button title={uiJoin('Compare',' ',uiCount(activeSelection.length))} icon="git-compare" onPress={openSelectedCompare} />
         ) : null}
         {!items.length ? (
           <Card variant="outlined" style={{ gap: theme.spacing(3) }}>
@@ -651,7 +662,7 @@ export default function MyRates() {
           </Card>
         ) : null}
         {SECTION_ORDER.map((groupSection) => {
-          const sectionItems = items.filter((item) => item.section === groupSection);
+          const sectionItems = items.filter(item => item.section === groupSection && (!selectMode || savedComparisonToken(item) !== null));
           if (!sectionItems.length) return null;
           return (
             <View key={groupSection} style={{ gap: 8 }}>
@@ -659,14 +670,15 @@ export default function MyRates() {
                 {uiSectionName(groupSection)}
               </AppText>
               <View testID="saved-product-rows">
-              {sectionItems.map(({ ref, row, section }) => {
-                const token = compareToken(row.product_key, row.rate_index ?? null, row.public_offer_id);
+              {sectionItems.map((item) => {
+                const { ref, row, section } = item;
+                const token = savedComparisonToken(item);
                 return <SwipeableRow key={ref.id} onDelete={() => remove(ref.id)} deleteLabel="Remove">
                   <Row style={{ alignItems: 'center' }}>
                     <View style={{ flex: 1 }}>
-                      <ProductCard row={row} section={section} selectMode={selectMode} selected={selected.includes(token)}
+                      <ProductCard row={row} section={section} selectMode={selectMode} selected={token !== null && activeSelection.includes(token)}
                         logoRenderStateId={`saved:${ref.id}`} onLogoRenderStateChange={savedLogos.onLogoRenderStateChange}
-                        onPress={() => { if (selectMode) toggleSelection(token); else openSavedProduct(row); }} />
+                        onPress={() => { if (selectMode && token !== null) toggleSelection(token); else openSavedProduct(item); }} />
                     </View>
                     {selectMode ? null : <SavedAlertAction row={row} scope={ref.scope} />}
                   </Row>

@@ -26,6 +26,23 @@ function listedAmount(value: RateRow['balance_min']): number | null {
   return Number.isFinite(amount) && amount >= 0 ? amount : null;
 }
 
+function listedDepositBounds(row: RateRow): { minimum: number | null; maximum: number | null } | null {
+  const minimum = listedAmount(row.balance_min), maximum = listedAmount(row.balance_max);
+  const specified = (value: RateRow['balance_min']) => value !== undefined && String(value).trim() !== '';
+  if ((specified(row.balance_min) && minimum === null) || (specified(row.balance_max) && maximum === null)
+    || (minimum !== null && maximum !== null && minimum > maximum)) return null;
+  return { minimum, maximum };
+}
+
+export function depositBalanceFitsListedTier(row: RateRow, balance: number): boolean {
+  const bounds = listedDepositBounds(row);
+  return bounds !== null && withinListedDepositBounds(bounds, balance);
+}
+
+function withinListedDepositBounds({ minimum, maximum }: NonNullable<ReturnType<typeof listedDepositBounds>>, balance: number): boolean {
+  return (minimum === null || balance >= minimum) && (maximum === null || balance <= maximum);
+}
+
 /** Keeps exact target identity; this admission only gates monetary illustrations. */
 export function selectedTargetConstraint(
   row: RateRow,
@@ -59,11 +76,9 @@ export function selectedTargetConstraint(
     if (!tier) return result('unverified', 'unknown');
     return result(lvrRangeContains(tier, actual) ? 'not-contradicted' : 'outside-lvr', 'listed-tier');
   }
-  const minimum = listedAmount(row.balance_min), maximum = listedAmount(row.balance_max);
-  const specified = (value: RateRow['balance_min']) => value !== undefined && String(value).trim() !== '';
-  if ((specified(row.balance_min) && minimum === null) || (specified(row.balance_max) && maximum === null)
-    || (minimum !== null && maximum !== null && minimum > maximum) || (minimum === null && maximum === null)) return result('unverified', 'unknown');
-  return result((minimum !== null && actual < minimum) || (maximum !== null && actual > maximum) ? 'outside-balance' : 'not-contradicted', 'listed-tier');
+  const bounds = listedDepositBounds(row);
+  if (!bounds || (bounds.minimum === null && bounds.maximum === null)) return result('unverified', 'unknown');
+  return result(withinListedDepositBounds(bounds, actual) ? 'not-contradicted' : 'outside-balance', 'listed-tier');
 }
 
 export function targetConstraintContradicted(model: SelectedTargetConstraint | undefined): boolean {

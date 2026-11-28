@@ -24,6 +24,8 @@ import { usePerformanceAuditSurface } from '../src/hooks/usePerformanceAuditRead
 import { openProduct, openCompare } from '../src/lib/nav';
 import { useMortgageComparison, clearMortgageComparison } from '../src/data/mortgageComparison';
 import { rateConditionFixture } from '../testUtils/rateConditions';
+import retainedBankRates from './fixtures/public_rates/history-rich-producer-6d33142.json';
+import type { HistoricalBankRateCatalogue } from '../src/data/historicalBankRateCatalogueWire';
 
 type Node = { type: unknown; props: Record<string, any>; parent: Node | null; children: unknown[];
   findAllByType(type: unknown): Node[]; findByType(type: unknown): Node; findAllByProps(props: Record<string, unknown>): Node[] };
@@ -89,6 +91,56 @@ function cardsIn(node: Node): Node[] {
 function buttons(tree: Tree) { return tree.root.findAllByType('Button'); }
 function button(tree: Tree, title: string) { return buttons(tree).find(node => node.props.title === title)!; }
 function copy(tree: Tree) { return tree.root.findAllByType('AppText').map(node => String(node.props.children)).join('\n'); }
+
+function retainedDepositRow(section: 'Savings' | 'TD', productName: string) {
+  const tiers = (retainedBankRates as unknown as HistoricalBankRateCatalogue).sections[section];
+  const tier = tiers.find(item => item.row.product_name === productName)!;
+  return { ...tier.row, rate: String(tier.spans[0][2][0] / 100) };
+}
+
+test.each([
+  { section: 'Savings', scenarioKey: 'savings', product: 'AMP Bank GO Save', outside: '50000.01', boundary: '50000', rate: '5.25%' },
+  { section: 'TD', scenarioKey: 'termDeposit', product: 'AMP Bank Term Deposit', outside: '24999.99', boundary: '25000', rate: '0.100%' },
+] as const)('Saved $section match respects the entered balance at its published boundary', ({ section, scenarioKey, product, outside, boundary, rate }) => {
+  mockState.core.sections[section].rates = [retainedDepositRow(section, product)];
+  mockState.savedRates = [];
+  mockState.trackedRates = [];
+  mockScenario = normalizeUserRateScenario({ [scenarioKey]: { balance: outside, currentRate: '0.05' } });
+  const tree = mount(<MyRates />);
+  try {
+    expect(copy(tree)).toContain('Matched rate unavailable');
+    expect(copy(tree)).not.toContain(rate);
+    mockScenario = normalizeUserRateScenario({ [scenarioKey]: { balance: boundary, currentRate: '0.05' } });
+    act(() => tree.update(<WordBubbleProvider><MyRates /></WordBubbleProvider>));
+    expect(copy(tree)).toContain('Matched observed rate');
+    expect(copy(tree)).toContain(rate);
+  } finally { act(() => tree.unmount()); }
+});
+
+test('a product-wide saved deposit opens its product and contributes no representative comparison tier', () => {
+  const productRow = retainedDepositRow('TD', 'AMP Bank Term Deposit');
+  const productRef = makeSavedRateRef(productRow, 'product');
+  const exactRefs = mockState.savedRates.slice(0, 2);
+  mockState.core.sections.TD.rates = [...mockState.core.sections.TD.rates, productRow];
+  mockState.savedRates = [productRef, exactRefs[0]];
+  const tree = mount(<MyRates />);
+  const heading = () => tree.root.findAllByType('SectionHeading').find(node => node.props.title === 'Saved rates')!;
+  const cards = () => tree.root.findAllByType('SwipeableRow').flatMap(cardsIn);
+  try {
+    expect(heading().props.action).toBeUndefined();
+    act(() => cards().find(card => card.props.row.product_key === productRow.product_key)!.props.onPress());
+    expect(openProduct).toHaveBeenCalledWith(productRow.product_key);
+    mockState.savedRates = [productRef, ...exactRefs];
+    act(() => tree.update(<WordBubbleProvider><MyRates /></WordBubbleProvider>));
+    act(() => heading().props.action.props.onPress());
+    expect(cards().map(card => card.props.row.rate_index)).toEqual(exactRefs.map((ref: { rateIndex: number }) => ref.rateIndex));
+    const [first, second] = cards();
+    act(() => first.props.onPress());
+    act(() => second.props.onPress());
+    act(() => button(tree, 'Compare 2').props.onPress());
+    expect(openCompare).toHaveBeenCalledWith(exactRefs.map((ref: { rateIndex: number; productKey: string }) => `${ref.rateIndex}#${ref.productKey}`));
+  } finally { act(() => tree.unmount()); }
+});
 
 test('Saved collection contains only adjacent real shared56dp rows with exact Open/selection and financial facts', () => {
   const tree = mount(<MyRates />);
