@@ -124,10 +124,10 @@
   },
   {
     "name": "bank-history",
-    "open": "/bank/Bank%20of%20Sydney",
+    "open": "/bank/ANZ?date=2026-11-28&section=TD",
     "scroll": 0,
-    "visibleAction": "1 year",
-    "why": "Bank of Sydney lender history: verify the timeframe strip fits the chart viewport and retains 48 dp controls"
+    "visibleText": "Move detail",
+    "why": "Dated ANZ term-deposit lender history and move detail: verify the timeframe strip and aggregate event remain visible when exact selected-offer attribution is unavailable, without presenting the aggregate movement as an individual offer change"
   },
   {
     "name": "mortgage-history",

@@ -19,6 +19,8 @@ for (const s of manifest) {
   if (s.scroll !== undefined && !(Number.isInteger(s.scroll) && s.scroll >= 0 && s.scroll <= 10)) throw new Error(`bad shot scroll: ${s.scroll}`);
   if (s.taps !== undefined && (!Array.isArray(s.taps) || s.taps.length > 3 || !s.taps.every(validLabel))) throw new Error(`bad shot taps: ${s.name}`);
   if (s.visibleAction !== undefined && !validLabel(s.visibleAction)) throw new Error(`bad shot action: ${s.name}`);
+  if (s.visibleText !== undefined && !validLabel(s.visibleText)) throw new Error(`bad shot text: ${s.name}`);
+  if (s.visibleAction !== undefined && s.visibleText !== undefined) throw new Error(`shot cannot require both action and text: ${s.name}`);
   if (s.seedSavedPair !== undefined && s.seedSavedPair !== true) throw new Error(`bad saved fixture: ${s.name}`);
 }
 const PKG = 'com.eyex.australianrates';
@@ -39,8 +41,9 @@ if (!process.argv.includes('--analyze-only')) {
     for (const [i, tap] of (s.taps || []).entries()) {
       script.push({ tap: { label: tap }, scroll: true, name: `${s.name}-tap-${i + 1}` });
     }
-    if (s.scroll) script.push({ scroll: 'down', times: s.scroll, name: s.visibleAction ? `${s.name}-scroll` : s.name });
+    if (s.scroll) script.push({ scroll: 'down', times: s.scroll, name: s.visibleAction || s.visibleText ? `${s.name}-scroll` : s.name });
     if (s.visibleAction) script.push({ waitFor: { label: s.visibleAction, clickable: true, enabled: true }, timeout: 8000, name: s.name });
+    else if (s.visibleText) script.push({ waitFor: { label: s.visibleText }, timeout: 8000, name: s.name });
     else if (!s.scroll) script.push({ wait: 600, name: s.name });
   }
   fs.mkdirSync(out, { recursive: true });
