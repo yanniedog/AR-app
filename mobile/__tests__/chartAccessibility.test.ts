@@ -38,7 +38,7 @@ describe('chart accessibility contracts', () => {
   it('keeps policy holds inside the chart domain, including holds after the last change', () => {
     expect(holdDatesWithinSeriesWindow(
       [{ date: '2025-08-01', value: 4.1 }, { date: '2026-05-06', value: 3.85 }],
-      ['2024-06-01', '2025-10-15', '2026-06-16', '2027-02-01'],
+      ['2026-06-16', '2027-02-01', '2024-06-01', '2025-10-15'],
       '2026-12-01',
     )).toEqual(['2025-10-15', '2026-06-16']);
   });

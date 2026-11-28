@@ -70,7 +70,8 @@ export function holdDatesWithinSeriesWindow(
     .filter((date) => {
       const time = parseYmd(date);
       return time != null && time >= first && time <= last;
-    });
+    })
+    .sort();
 }
 
 export function extendSteppedSeriesThroughDate(
