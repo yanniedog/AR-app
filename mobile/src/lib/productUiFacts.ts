@@ -33,6 +33,30 @@ export function dedupeFacts<T extends object>(facts: readonly T[]): T[] {
     return true;
   });
 }
+
+function presentationIdentity(fact: ProductPresentationFact): string {
+  return JSON.stringify([fact.label, uiProductFactValue(fact), fact.scope]);
+}
+
+/** Keep every distinct legacy entry while removing exact normalized render duplicates. */
+export function mergeLegacyDetailItems(
+  published: readonly DetailItem[] | undefined,
+  normalized: readonly NormalizedProductFact[],
+  group: 'Eligibility' | 'Features' | 'Constraints',
+): DetailItem[] | undefined {
+  if (!published?.length && !normalized.length) return undefined;
+  const seen = new Set(normalized.map(fact => presentationIdentity(uiNormalizedProductFact(fact))));
+  const retained: DetailItem[] = [];
+  for (const item of published ?? []) {
+    const fact = uiDetailItem(item, retained.length, group);
+    const identity = presentationIdentity(fact);
+    if (seen.has(identity)) continue;
+    // Generic rows are counted by uiLegacyDetailFacts before display.
+    if (!isGenericProductFact(fact)) seen.add(identity);
+    retained.push(item);
+  }
+  return retained;
+}
 /** Annual and upfront charges are recognised by published category or name, never by guesswork. */
 export function isAnnualFee(fee: DetailItem): boolean {
   const label = (fee.label ?? '').toUpperCase();
