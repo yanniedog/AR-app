@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import ts from 'typescript';
+import { gunzipSync } from 'node:zlib';
 
 import {
   DEEP_AUDIT_EXCLUDED_ACTION_IDS,
@@ -742,29 +743,28 @@ describe('scenario re-entry gate', () => {
       expect.arrayContaining(['search.filter.provider.first', 'search.filters.apply']),
     );
     for (const step of dependents) {
-      expect(gate.takeRestore(step, routeEntry(step))).toBe(true);
+      expect(gate.takeRestore(step, routeEntry(step))).toBe(!step.skipReason);
     }
   });
 
   test('keeps recovery armed across scenario changes until a route-entry step', () => {
-    const steps = searchSteps();
-    const filtersOpen = steps.findIndex(
-      (step) => step.semanticActionId === 'search.filters.open',
-    );
-    const dependent = steps.slice(filtersOpen + 1).find((step) => !routeEntry(step));
-    expect(dependent).toBeDefined();
+    const published = JSON.parse(gunzipSync(fs.readFileSync(
+      path.join(__dirname, '../__fixtures__/public-2026-09-11/core.json.gz'),
+    )).toString('utf8')) as CorePayload;
+    const steps = allSteps(published);
+    const receipt = steps.find((step) => step.semanticActionId === 'receipt.back-to-product')!;
+    const lender = steps.find((step) => step.semanticActionId === 'product.lender.open')!;
+    const entry = steps.find((step) => step.semanticActionId === 'search.open')!;
+    const skippedEntry = allSteps(null).find((step) => step.semanticActionId === 'product.open')!;
+    expect(receipt.scenarioId).toBe('route.receipt');
+    expect(lender.scenarioId).toBe('route.lender');
+    expect(skippedEntry.skipReason).toBeTruthy();
     const gate = new ScenarioReentryGate();
-    gate.markRecovered(steps[filtersOpen]);
-
-    const differentScenarioControl = {
-      ...dependent!,
-      scenarioId: 'route.synthetic-mounted-control',
-    };
-    expect(gate.takeRestore(differentScenarioControl, false)).toBe(false);
-    expect(gate.takeRestore(dependent!, false)).toBe(true);
-
-    expect(gate.takeRestore({ ...dependent!, scenarioId: 'route.entry' }, true)).toBe(false);
-    expect(gate.takeRestore(dependent!, false)).toBe(false);
+    gate.markRecovered(receipt);
+    expect(gate.takeRestore(skippedEntry, true)).toBe(false);
+    expect(gate.takeRestore(lender, false)).toBe(true);
+    expect(gate.takeRestore(entry, true)).toBe(false);
+    expect(gate.takeRestore(lender, false)).toBe(false);
   });
 
   test('a step that navigates to its own route clears the gate', () => {

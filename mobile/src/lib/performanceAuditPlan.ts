@@ -1312,11 +1312,11 @@ export function buildDeepPerformanceAuditPlanFromInputs(inputs: DeepAuditDerived
  * Only declared terminal skips (`skipReason` / optional availability) may omit work.
  */
 export class ScenarioReentryGate {
-  private awaitingScenarioId: string | null = null;
+  private awaitingRouteEntry = false;
 
   /** Record that recovery ran after this step. */
-  markRecovered(step: DeepAuditStep): void {
-    this.awaitingScenarioId = step.scenarioId;
+  markRecovered(_step: DeepAuditStep): void {
+    this.awaitingRouteEntry = true;
   }
 
   /**
@@ -1328,12 +1328,11 @@ export class ScenarioReentryGate {
    * Never requests a silent skip — dependents remount and execute.
    */
   takeRestore(step: DeepAuditStep, entersRouteDirectly: boolean): boolean {
-    if (this.awaitingScenarioId == null) return false;
+    if (!this.awaitingRouteEntry || step.skipReason) return false;
     if (entersRouteDirectly) {
-      this.awaitingScenarioId = null;
+      this.awaitingRouteEntry = false;
       return false;
     }
-    if (step.scenarioId !== this.awaitingScenarioId) return false;
     return true;
   }
 
