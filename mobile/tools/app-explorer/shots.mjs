@@ -19,6 +19,7 @@ for (const s of manifest) {
   if (s.scroll !== undefined && !(Number.isInteger(s.scroll) && s.scroll >= 0 && s.scroll <= 10)) throw new Error(`bad shot scroll: ${s.scroll}`);
   if (s.taps !== undefined && (!Array.isArray(s.taps) || s.taps.length > 3 || !s.taps.every(validLabel))) throw new Error(`bad shot taps: ${s.name}`);
   if (s.visibleAction !== undefined && !validLabel(s.visibleAction)) throw new Error(`bad shot action: ${s.name}`);
+  if (s.seedSavedPair !== undefined && s.seedSavedPair !== true) throw new Error(`bad saved fixture: ${s.name}`);
 }
 const PKG = 'com.eyex.australianrates';
 const DIAGNOSTIC_FIELD = 'Device / network / rate / product / receipt / error';
@@ -28,6 +29,12 @@ const FLAG_TEXT = /unavailable|went wrong|something|error|failed|retry|no data|c
 if (!process.argv.includes('--analyze-only')) {
   const script = [{ launch: true, name: 'cold start' }];
   for (const s of manifest) {
+    if (s.seedSavedPair) {
+      script.push({ open: '/browse', name: `${s.name}-seed-open` });
+      for (let i = 0; i < 2; i += 1) {
+        script.push({ tap: { contains: 'Save,', clickable: true, enabled: true }, scroll: true, name: `${s.name}-seed-${i + 1}` });
+      }
+    }
     script.push({ open: s.open, name: `${s.name}-open` });
     for (const [i, tap] of (s.taps || []).entries()) {
       script.push({ tap: { label: tap }, scroll: true, name: `${s.name}-tap-${i + 1}` });
@@ -66,6 +73,12 @@ for (const s of manifest) {
     if (nav.settleTimedOut) r.flags.push('open never settled');
     if (nav.anr) r.flags.push('ANR opening route');
     if (nav.log?.errors?.length) r.flags.push(`${nav.log.errors.length} log errors opening`);
+  }
+  if (s.seedSavedPair) {
+    for (let i = 0; i < 2; i += 1) {
+      const seed = report.steps.find(st => st.name === `${s.name}-seed-${i + 1}`);
+      if (!seed || !seed.alive || seed.error) r.flags.push(`could not seed saved rate ${i + 1}`);
+    }
   }
   for (const [i, tap] of (s.taps || []).entries()) {
     const navigation = report.steps.find(st => st.name === `${s.name}-tap-${i + 1}`);

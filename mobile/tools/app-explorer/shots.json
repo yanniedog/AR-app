@@ -8,8 +8,11 @@
   {
     "name": "watchlist",
     "open": "/watchlist",
+    "seedSavedPair": true,
+    "taps": ["Compare"],
+    "visibleAction": "Done",
     "scroll": 0,
-    "why": "saved items; stacked rows sit 8 dp apart"
+    "why": "Saved comparison selection: only exact rates that match the entered balance remain selectable, Compare changes to Done, and selected rows remain stable"
   },
   {
     "name": "research-policy-path",
