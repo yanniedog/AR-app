@@ -5,6 +5,7 @@ import { FLASH_LIST_DRAW_DISTANCE } from '../../src/lib/flashListDefaults';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { InteractionManager, ScrollView, useWindowDimensions, View } from 'react-native';
+import { ChipStrip } from '../../src/components/selectors';
 
 import { BankHistoryStatistics } from '../../src/components/BankHistoryStatistics';
 import { ProviderRateFilters } from '../../src/components/ProviderRateFilters';
@@ -46,6 +47,7 @@ import { useStore } from '../../src/data/store';
 import { usePerformanceAuditSurface } from '../../src/hooks/usePerformanceAuditReadiness';
 import { useLogoReadiness } from '../../src/hooks/useLogoReadiness';
 import { useVirtualizedListReadiness } from '../../src/hooks/useVirtualizedListReadiness';
+import { nextListIdentityVersion, type ListIdentityVersion } from '../../src/lib/virtualizedListReadiness';
 import { openProduct } from '../../src/lib/nav';
 import {
   auditActionInteger,
@@ -530,11 +532,13 @@ export default function BankDetail() {
   } : null, [core, activeProduct]);
   const mortgageFilterRows = useMemo(() => core ? stableRowsForProvider(core.sections.Mortgage.rates, provider) : [], [core, provider]);
   const productCount = productItems.length;
-  const productListRevision = useRef({ items: productItems, version: 0 });
-  if (productListRevision.current.items !== productItems) {
-    productListRevision.current = { items: productItems, version: productListRevision.current.version + 1 };
-  }
-  const listRevision = `${provider}:${coreSha ?? core?.run_date ?? ''}:${productListRevision.current.version}`;
+  const productListRevision = useRef<ListIdentityVersion | null>(null);
+  productListRevision.current = nextListIdentityVersion(productListRevision.current, productItems.map(item => item.id));
+  const listVersion = productListRevision.current.version;
+  const seenListVersion = useRef(listVersion);
+  // A different set of rows is a new list, so it starts at the top, not at the old scroll offset.
+  if (seenListVersion.current !== listVersion) { seenListVersion.current = listVersion; listOffset.current = 0; const session = providerSessions.get(provider); if (session) session.offset = 0; }
+  const listRevision = `${provider}:${coreSha ?? core?.run_date ?? ''}:${listVersion}`;
   const listReadiness = useVirtualizedListReadiness(listRevision, productCount);
 
   const handleMoveSelect = useCallback(
@@ -735,7 +739,7 @@ export default function BankDetail() {
             <AppText variant="small" color="textMuted" style={{ marginBottom: 8 }}>
               {uiJoin(direction(focusEvent.dir),' · ',uiSectionName(focusSection),' · ',uiDate(focusEvent.date),focusRateCtx?uiJoin(' · ','Median',': ',formatRate(focusRateCtx.before),' → ',formatRate(focusRateCtx.after)):null)}
             </AppText>
-            <Row gap={8} style={{ marginBottom: 8, flexWrap: 'wrap' }}>
+            <ChipStrip style={{ marginBottom: 8 }}>
               <Chip
                 label={uiJoin(uiCount(focusEvent.moved),' / ',uiCount(focusEvent.total),' ','Products')}
                 selected={false}
@@ -744,7 +748,7 @@ export default function BankDetail() {
                 label={uiJoin('Average',': ',bpsLabel(focusEvent.avg_bps))}
                 selected
               />
-            </Row>
+            </ChipStrip>
             {!focusedMoves.length ? <AppText variant="small" color="textMuted">
               {uiLabel(productHistory ? 'No exact matches' : productHistoryError ? 'History unavailable' : 'Loading')}
             </AppText> : null}
@@ -851,7 +855,7 @@ export default function BankDetail() {
         {moveDetailShown ? <ScrollView testID="provider-move-detail" nestedScrollEnabled style={{ flexGrow: 0, flexShrink: 0, maxHeight: 180 }}
           contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 4 }} onLayout={event => setMoveDetailHeight(Math.min(180, event.nativeEvent.layout.height))}>{moveDetail}</ScrollView> : null}
         <FlashList
-          key={`${productView}:${provider}`}
+          key={`${productView}:${listRevision}`}
           horizontal={productView === 'carousel'}
           snapToInterval={productView === 'carousel' ? cardWidth : undefined}
           decelerationRate={productView === 'carousel' ? 'fast' : 'normal'}

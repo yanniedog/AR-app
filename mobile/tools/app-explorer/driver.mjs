@@ -6,7 +6,10 @@
 import { execFileSync, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
+import { computeVerdict, renderOutcome, renderSessionCoverage } from './session-verdict.mjs';
+import { auditCompletion, auditCoverageLine, auditOutcomeLine, decodeAuditExport, sourceDuplicateCount, MAX_ENVELOPE_BYTES } from './audit-export.mjs';
 import { createHash } from 'node:crypto';
+import { fileURLToPath } from 'node:url';
 
 const PKG = 'com.eyex.australianrates';
 const SCHEME = 'arrates';
@@ -31,8 +34,10 @@ function parseArgs(argv) {
     else if (key === '--baseline') args.baseline = next();
     else if (key === '--routes') args.routes = next().split(',').map(s => s.trim()).filter(Boolean);
     else if (key === '--fresh') args.fresh = true;
+    else if (key === '--session-baseline') args.sessionBaseline = next();
+    else if (key === '--no-session') args.noSession = true;
+    else if (key === '--session-script') args.sessionScript = next();
     else if (key === '--audit') args.audit = next();
-    else if (key === '--private-audit') args.privateAudit = true;
     else if (key === '--audit-timeout-min') args.auditTimeoutMin = Number(next());
     else throw new Error(`Unknown argument ${key}`);
   }
@@ -41,21 +46,57 @@ function parseArgs(argv) {
 
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 
-/** Fetch an uploaded log, following paste.rs share pointers whose body is only the canonical URL. */
-async function fetchUploadedLog(url) {
+const MAX_HOSTED_DEBUG_LOG_BYTES = 32 * 1024 * 1024;
+const SHARE_POINTER_LIMIT = 300;
+
+function createSharePointerReader() {
+  const decoder = new TextDecoder();
+  let pointer = '';
+  let trailingWhitespace = false;
+  const append = text => {
+    const token = pointer ? text.trimEnd() : text.trim();
+    if ((trailingWhitespace && token) || /\s/.test(token) || pointer.length + token.length >= SHARE_POINTER_LIMIT) {
+      pointer = null;
+      return;
+    }
+    pointer += token;
+    if (pointer && /\s$/.test(text)) trailingWhitespace = true;
+  };
+  return {
+    write(chunk) {
+      if (pointer !== null) append(decoder.decode(chunk, { stream: true }));
+    },
+    finish() {
+      if (pointer !== null) append(decoder.decode());
+      return pointer ?? '';
+    },
+  };
+}
+
+/** Follow the share pointer and read the host. Debug checks count bytes without retaining the body. */
+export async function fetchUploadedLog(url, { debugLog = false } = {}) {
+  const maxBytes = debugLog ? MAX_HOSTED_DEBUG_LOG_BYTES : MAX_ENVELOPE_BYTES;
   let current = url;
-  const hops = [];
   for (let i = 0; i < 3; i += 1) {
     const res = await fetch(current, { signal: AbortSignal.timeout(60000) });
     if (!res.ok) throw Object.assign(new Error(`HTTP ${res.status}`), { status: res.status });
-    const body = await res.text();
-    const pointer = body.trim();
-    if (/^https:\/\/\S+$/.test(pointer) && pointer.length < 300) {
-      hops.push(current);
+    const chunks = [];
+    const pointerReader = debugLog ? createSharePointerReader() : null;
+    let bytes = 0;
+    for await (const chunk of res.body ?? []) {
+      bytes += chunk.byteLength;
+      if (bytes > maxBytes) throw new Error('Hosted log exceeds the download byte limit');
+      if (pointerReader) pointerReader.write(chunk);
+      else chunks.push(chunk);
+    }
+    const body = debugLog ? null : Buffer.concat(chunks, bytes).toString('utf8');
+    const pointer = pointerReader?.finish() ?? body?.trim() ?? '';
+    if (pointer.length < SHARE_POINTER_LIMIT && /^https:\/\/paste\.(?:rs|c-net\.org)\/[A-Za-z0-9._~-]+$/.test(pointer)) {
       current = pointer;
       continue;
     }
-    return { body, status: res.status, contentUrl: current, hops };
+    if (!bytes) throw new Error('Hosted log is empty');
+    return { body, bytes, status: res.status, contentUrl: current };
   }
   throw new Error('too many share-link hops');
 }
@@ -102,21 +143,25 @@ export function parseHierarchy(xml) {
   return nodes;
 }
 
-async function dumpUi() {
-  for (let attempt = 0; attempt < 4; attempt += 1) {
-    const out = sh('uiautomator dump --compressed /sdcard/ui.xml 2>&1', { allowFail: true, timeout: 30000 }) || '';
+async function dumpUi(deadline = Infinity) {
+  for (let attempt = 0; attempt < 4 && Date.now() < deadline; attempt += 1) {
+    const timeout = Math.min(30000, Math.max(1, deadline - Date.now()));
+    const out = sh('uiautomator dump --compressed /sdcard/ui.xml 2>&1', { allowFail: true, timeout }) || '';
+    const remaining = deadline - Date.now();
+    if (remaining <= 0) break;
     if (/dumped to/i.test(out)) {
-      const xml = sh('cat /sdcard/ui.xml', { allowFail: true }) || '';
+      const xml = sh('cat /sdcard/ui.xml', { allowFail: true, timeout: Math.min(60000, remaining) }) || '';
       if (xml.includes('<hierarchy')) return { xml, nodes: parseHierarchy(xml) };
     }
-    await sleep(400);
+    const retryDelay = Math.min(400, deadline - Date.now());
+    if (retryDelay > 0) await sleep(retryDelay);
   }
   return { xml: '', nodes: [] };
 }
 
 function fingerprint(nodes) {
   return createHash('sha1')
-    .update(nodes.map(n => `${n.text}|${n.desc}|${n.bounds.join(',')}`).join('\n'))
+    .update(nodes.map(n => `${n.text}|${n.desc}|${n.selected}|${n.checked}|${n.enabled}|${n.bounds.join(',')}`).join('\n'))
     .digest('hex');
 }
 
@@ -138,15 +183,89 @@ function dismissSystemDialog(nodes) {
   return true;
 }
 
-async function settle(timeoutMs, since = Date.now()) {
+/** Body of the screen: below the header and above the tab bar, own package only. */
+function bodyOf(nodes) {
+  const own = nodes.filter(n => !n.pkg || n.pkg === PKG);
+  const height = Math.max(0, ...own.map(n => n.bounds[3]));
+  return own.filter(n => {
+    const y = (n.bounds[1] + n.bounds[3]) / 2;
+    return y > height * 0.12 && y < height * 0.88 && n.bounds[2] > n.bounds[0] && n.bounds[3] > n.bounds[1];
+  });
+}
+const bodyLabelled = nodes => bodyOf(nodes).filter(n => n.text || n.desc).length;
+/** Real content, not chrome: several labelled items, or many nodes when it is mostly graphic. */
+const contentful = nodes => { const body = bodyOf(nodes); return !errorStateOf(nodes) && (body.filter(n => n.text || n.desc).length >= 6 || body.length >= 14); };
+const isBlank = nodes => nodes.length > 0 && bodyLabelled(nodes) < 2 && bodyOf(nodes).length < 5;
+
+const ERROR_TEXT = /\b(failed|couldn.t|could not|unable to|something went wrong|unavailable|no results|nothing (saved|here|to show)|no saved|no data|error)\b/i;
+const ERROR_ACTION = /retry|try again|refresh|reload|clear|reset|edit|change|add /i;
+/** A visible error or empty state, and whether the screen offers a way to act on it. */
+export function errorStateOf(nodes) {
+  const body = bodyOf(nodes);
+  const hit = body.find(n => n.text && n.text.length < 120 && ERROR_TEXT.test(n.text));
+  if (!hit) return null;
+  const action = body.some(n => n.clickable && ERROR_ACTION.test(`${n.text} ${n.desc}`));
+  return { text: hit.text.slice(0, 80), action };
+}
+
+/** Count labelled items that stayed on screen but moved vertically between two dumps. */
+function shiftedBetween(prevNodes, nodes) {
+  const prevY = new Map();
+  const dup = new Set();
+  for (const n of bodyOf(prevNodes)) {
+    const k = n.text || n.desc;
+    if (!k) continue;
+    if (prevY.has(k)) dup.add(k); else prevY.set(k, n.bounds[1]);
+  }
+  let moved = 0;
+  const seen = new Set();
+  for (const n of bodyOf(nodes)) {
+    const k = n.text || n.desc;
+    if (!k || dup.has(k) || seen.has(k)) continue;
+    seen.add(k);
+    if (prevY.has(k) && Math.abs(prevY.get(k) - n.bounds[1]) >= 24) moved += 1;
+  }
+  return moved;
+}
+
+/**
+ * Wait for the screen to stop changing. Besides the settle time it samples what a person would
+ * notice: time to first reaction to the input, time to first real content, the longest spinner,
+ * layout jumps after content showed, and whether the screen ended blank or in an error state.
+ * Samples are one UI dump apart (dumpMs). Scroll steps skip the layout jump count.
+ */
+async function settle(timeoutMs, since = Date.now(), before = null, { scrolling = false, until } = {}) {
   const start = since;
   let prev = null;
   let last = { nodes: [] };
   let stableSince = null;
   let firstSeen = start;
+  let responseMs = null;
+  let firstContentMs = null;
+  let loadStart = null;
+  let maxLoadingMs = 0;
+  let shifts = 0;
+  let dumps = 0;
+  let dumpTotal = 0;
+  const metrics = () => {
+    if (loadStart != null) maxLoadingMs = Math.max(maxLoadingMs, Date.now() - loadStart);
+    return {
+      responseMs,
+      firstContentMs,
+      maxLoadingMs,
+      shifts,
+      blank: isBlank(last.nodes),
+      errorState: errorStateOf(last.nodes),
+      waitedMs: Date.now() - start,
+      dumpMs: dumps ? Math.round(dumpTotal / dumps) : 0,
+    };
+  };
   while (Date.now() - start < timeoutMs) {
     const dumpStarted = Date.now();
-    last = await dumpUi();
+    const prevNodes = last.nodes;
+    last = await dumpUi(until ? start + timeoutMs : undefined);
+    dumps += 1;
+    dumpTotal += Date.now() - dumpStarted;
     if (dismissSystemDialog(last.nodes)) {
       prev = null;
       await sleep(800);
@@ -154,11 +273,20 @@ async function settle(timeoutMs, since = Date.now()) {
     }
     const fp = fingerprint(last.nodes);
     const loading = looksLoading(last.nodes);
+    const changed = before == null || fp !== before;
+    if (changed && responseMs == null) responseMs = Date.now() - start;
+    if (changed && firstContentMs == null && contentful(last.nodes)) firstContentMs = Date.now() - start;
+    else if (!scrolling && firstContentMs != null && prevNodes.length && fp !== prev && shiftedBetween(prevNodes, last.nodes) > 0) shifts += 1;
+    if (loading) loadStart ??= Date.now();
+    else if (loadStart != null) {
+      maxLoadingMs = Math.max(maxLoadingMs, Date.now() - loadStart);
+      loadStart = null;
+    }
     if (fp !== prev) firstSeen = dumpStarted;
     if (fp === prev && !loading && last.nodes.length > 0) {
       stableSince ??= Date.now();
-      if (Date.now() - stableSince >= 600) {
-        return { ...last, settleMs: Math.max(0, firstSeen - start), timedOut: false };
+      if (Date.now() - stableSince >= 600 && (!until || until(last.nodes))) {
+        return { ...last, settleMs: Math.max(0, firstSeen - start), timedOut: false, ...metrics() };
       }
     } else {
       stableSince = null;
@@ -166,7 +294,7 @@ async function settle(timeoutMs, since = Date.now()) {
     prev = fp;
     await sleep(150);
   }
-  return { ...last, settleMs: Date.now() - start, timedOut: true };
+  return { ...last, settleMs: Date.now() - start, timedOut: true, ...metrics() };
 }
 
 // ---------- selectors ----------
@@ -174,17 +302,35 @@ async function settle(timeoutMs, since = Date.now()) {
 function matches(node, sel) {
   const norm = s => s.toLowerCase().replace(/\s+/g, ' ').trim();
   if (sel.id && node.id !== sel.id) return false;
+  if (sel.cls && node.cls !== sel.cls) return false;
+  for (const property of ['clickable', 'selected', 'checked', 'enabled']) {
+    if (sel[property] !== undefined && node[property] !== sel[property]) return false;
+  }
   if (sel.text && norm(node.text) !== norm(sel.text)) return false;
   if (sel.desc && norm(node.desc) !== norm(sel.desc)) return false;
-  if (sel.contains) {
-    const needle = norm(sel.contains);
-    if (!norm(node.text).includes(needle) && !norm(node.desc).includes(needle)) return false;
-  }
+  const contains = value => norm(node.text).includes(norm(value)) || norm(node.desc).includes(norm(value));
+  if (sel.contains && !contains(sel.contains)) return false;
+  if (sel.containsAny && !sel.containsAny.some(contains)) return false;
   if (sel.label) {
     const want = norm(sel.label);
     if (norm(node.text) !== want && norm(node.desc) !== want) return false;
   }
   return true;
+}
+
+function uiConditions(nodes, required, forbidden) {
+  const app = nodes.filter(node => node.pkg === PKG);
+  const missing = required.filter(sel => !findNode(app, sel));
+  const present = forbidden.filter(sel => findNode(app, sel));
+  return { available: app.length > 0, matched: app.length > 0 && !missing.length && !present.length, missing, present };
+}
+
+export function backDestination(step, before) {
+  const required = [step.then ?? []].flat();
+  const forbidden = [step.gone ?? []].flat();
+  if (!required.length && !forbidden.length) return undefined;
+  const source = uiConditions(before, required, forbidden);
+  return nodes => source.available && !source.matched && uiConditions(nodes, required, forbidden).matched;
 }
 
 function normalizeSelector(sel) {
@@ -194,8 +340,7 @@ function normalizeSelector(sel) {
 function findNode(nodes, rawSel) {
   const sel = normalizeSelector(rawSel);
   const hits = nodes.filter(n => matches(n, sel) && n.bounds[2] > n.bounds[0] && n.bounds[3] > n.bounds[1]);
-  if (!hits.length) return null;
-  return hits[Math.min(sel.index ?? 0, hits.length - 1)];
+  return hits[sel.index ?? 0] ?? null;
 }
 
 const centre = n => [Math.round((n.bounds[0] + n.bounds[2]) / 2), Math.round((n.bounds[1] + n.bounds[3]) / 2)];
@@ -218,12 +363,38 @@ export function summarize(nodes) {
   return items;
 }
 
+/** Raw nodes for the UX review. Editable fields are blanked: the results branch is public. */
+function rawNodes(nodes, size) {
+  return { size, nodes: nodes.map(n => (n.cls === 'EditText' ? { ...n, text: '', desc: '', redacted: true } : n)) };
+}
+
 // ---------- device state ----------
 
 function screenSize() {
   const out = sh('wm size');
   const m = /Override size: (\d+)x(\d+)/.exec(out) || /Physical size: (\d+)x(\d+)/.exec(out);
   return m ? [Number(m[1]), Number(m[2])] : [720, 1600];
+}
+
+function visibleKeyboardBounds([width, height]) {
+  // UiAutomator may return only the app window even when the screenshot shows the IME.
+  let displays;
+  try {
+    displays = sh('dumpsys -t 2 window displays', { timeout: 2500 });
+  } catch {
+    return undefined;
+  }
+  const lines = displays.split('\n').filter(line => /\bInsetsSource id=\S+ type=ime /.test(line));
+  if (!lines.length) return undefined;
+  const visible = lines.find(line => /\bvisible=true\b/.test(line));
+  if (!visible) return lines.every(line => /\bvisible=false\b/.test(line)) ? null : undefined;
+  const frame = /\bvisibleFrame=(\[.*?\]\[.*?\])/.exec(visible)?.[1]
+    ?? /\bframe=(\[.*?\]\[.*?\])/.exec(visible)?.[1];
+  const match = /^\[(-?\d+),(-?\d+)\]\[(-?\d+),(-?\d+)\]$/.exec(frame || '');
+  if (!match) return undefined;
+  const [left, top, right, bottom] = match.slice(1).map(Number);
+  const bounds = [Math.max(0, left), Math.max(0, top), Math.min(width, right), Math.min(height, bottom)];
+  return bounds[2] > bounds[0] && bounds[3] > bounds[1] ? bounds : undefined;
 }
 
 function appPid() {
@@ -260,6 +431,18 @@ function drainLogcat() {
   return [...lines].sort().join('\n');
 }
 
+/** The app's one-line launch timeline (bootTrace.ts): ms since JS start per stage. */
+export function bootMarksOf(text) {
+  const m = /\[AR warn\] boot: launch ms ([^\n]*)/.exec(text);
+  if (!m) return null;
+  const out = {};
+  for (const pair of m[1].trim().split(/\s+/)) {
+    const [k, v] = pair.split('=');
+    if (k && /^[a-z][a-z-]{1,23}$/.test(k) && Number.isFinite(Number(v))) out[k] = Number(v);
+  }
+  return Object.keys(out).length ? out : null;
+}
+
 function classifyLog(text) {
   const lines = text.split('\n').filter(Boolean);
   return {
@@ -282,17 +465,31 @@ class Explorer {
     this.current = { nodes: [] };
   }
 
-  async record(name, extra = {}, settleTimeout = this.args.settleTimeoutMs, since = Date.now()) {
+  captureScreen(slug) {
+    const before = visibleKeyboardBounds(this.size);
+    const png = adb(['exec-out', 'screencap', '-p'], { encoding: 'buffer', allowFail: true });
+    const after = visibleKeyboardBounds(this.size);
+    const file = path.join(this.out, 'screens', `${slug}.png`);
+    if (png?.length) fs.writeFileSync(file, png);
+    else fs.rmSync(file, { force: true });
+    if (before === undefined || after === undefined) return { keyboardMeasurement: 'unavailable' };
+    if (JSON.stringify(before) !== JSON.stringify(after)) return { keyboardMeasurement: 'unstable' };
+    return { keyboardBounds: after, keyboardMeasurement: 'measured' };
+  }
+
+  async record(name, extra = {}, settleTimeout = this.args.settleTimeoutMs, since = Date.now(), until) {
     const index = String(this.steps.length + 1).padStart(3, '0');
     const slug = `${index}-${String(name).replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '').slice(0, 50).toLowerCase()}`;
     const anrBefore = systemDialogs.filter(d => d.ours).length;
-    const settled = await settle(settleTimeout, since);
+    const before = this.current.nodes.length ? fingerprint(this.current.nodes) : null;
+    const captureDay = this.sessionFlag ? sh('date +%F', { allowFail: true })?.trim() : undefined;
+    const settled = await settle(settleTimeout, since, before, { scrolling: Boolean(this.scrollStep), until });
     const appAnr = systemDialogs.filter(d => d.ours).length > anrBefore;
     this.current = settled;
-    const png = adb(['exec-out', 'screencap', '-p'], { encoding: 'buffer', allowFail: true });
-    if (png && png.length) fs.writeFileSync(path.join(this.out, 'screens', `${slug}.png`), png);
+    const keyboard = this.captureScreen(slug);
     const screen = summarize(settled.nodes);
     fs.writeFileSync(path.join(this.out, 'ui', `${slug}.json`), JSON.stringify(screen, null, 1));
+    fs.writeFileSync(path.join(this.out, 'ui', `${slug}.nodes.json`), JSON.stringify(rawNodes(settled.nodes, this.size)));
     const log = drainLogcat();
     this.logAll += `\n===== ${slug} =====\n${log}`;
     const pid = appPid();
@@ -303,9 +500,21 @@ class Explorer {
       name,
       slug,
       settleMs: settled.settleMs,
+      ...keyboard,
       settleTimedOut: settled.timedOut,
+      responseMs: settled.responseMs ?? undefined,
+      firstContentMs: settled.firstContentMs ?? undefined,
+      maxLoadingMs: settled.maxLoadingMs || undefined,
+      blank: settled.blank || undefined,
+      waitedMs: settled.waitedMs,
+      shifts: settled.shifts || undefined,
+      errorState: this.sessionFlag && settled.errorState ? settled.errorState : undefined,
+      deviceDay: captureDay && captureDay === sh('date +%F', { allowFail: true })?.trim() ? captureDay : undefined,
+      dumpMs: settled.dumpMs,
+      session: this.sessionFlag || undefined,
       alive: Boolean(pid),
       anr: appAnr || undefined,
+      boot: bootMarksOf(log) || undefined,
       frames,
       memKb: memoryKb(),
       log: classifyLog(log),
@@ -363,19 +572,22 @@ class Explorer {
 
   async find(sel, timeoutMs = 8000) {
     const start = Date.now();
-    let nodes = this.current.nodes;
+    const initialNodes = this.current.nodes;
+    let nodes = initialNodes;
     while (true) {
       const hit = findNode(nodes, sel);
       if (hit) return hit;
       if (Date.now() - start > timeoutMs) return null;
       await sleep(300);
       nodes = (await dumpUi()).nodes;
+      this.current = { nodes };
     }
   }
 
   async scrollUntil(sel, maxSwipes = 8) {
     for (let i = 0; i <= maxSwipes; i += 1) {
       const nodes = (await dumpUi()).nodes;
+      this.current = { nodes };
       const hit = findNode(nodes, sel);
       if (hit) return hit;
       this.swipe('down');
@@ -405,13 +617,13 @@ class Explorer {
     const slug = `${index}-${String(name).replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '').slice(0, 50).toLowerCase()}`;
     const { nodes } = await dumpUi();
     dismissSystemDialog(nodes);
-    const png = adb(['exec-out', 'screencap', '-p'], { encoding: 'buffer', allowFail: true });
-    if (png && png.length) fs.writeFileSync(path.join(this.out, 'screens', `${slug}.png`), png);
+    const keyboard = this.captureScreen(slug);
     const screen = summarize(nodes);
     fs.writeFileSync(path.join(this.out, 'ui', `${slug}.json`), JSON.stringify(screen, null, 1));
+    fs.writeFileSync(path.join(this.out, 'ui', `${slug}.nodes.json`), JSON.stringify(rawNodes(nodes, this.size)));
     const log = drainLogcat();
     this.logAll += `\n===== ${slug} =====\n${log}`;
-    const step = { n: this.steps.length + 1, name, slug, settleMs: 0, alive: Boolean(appPid()), frames: frameStats(), memKb: memoryKb(), log: classifyLog(log), visible: screen.slice(0, 40).map(i => i.label).filter(Boolean), ...extra };
+    const step = { n: this.steps.length + 1, name, slug, settleMs: 0, ...keyboard, alive: Boolean(appPid()), frames: frameStats(), memKb: memoryKb(), log: classifyLog(log), visible: screen.slice(0, 40).map(i => i.label).filter(Boolean), ...extra };
     sh(`dumpsys gfxinfo ${PKG} reset`, { allowFail: true });
     this.steps.push(step);
     console.log(`[${slug}] snapshot${step.alive ? '' : ' CRASHED'}`);
@@ -448,7 +660,7 @@ class Explorer {
     await sleep(10000);
   }
 
-  /** About > Debug log > Upload and copy link, then fetch the uploaded text into debug-log.txt. */
+  /** About > Debug log > Upload and copy link, then check the hosted text. */
   async uploadDebugLog() {
     if (!appPid()) { await this.relaunch(); await sleep(10000); }
     await this.open('/about', 'about for debug log');
@@ -484,12 +696,12 @@ class Explorer {
     const result = { url, uploadMs: Date.now() - t0 };
     if (url) {
       try {
-        const { body, status, contentUrl } = await fetchUploadedLog(url);
+        const { bytes, status, contentUrl } = await fetchUploadedLog(url, { debugLog: true });
         result.status = status;
         result.contentUrl = contentUrl;
-        fs.writeFileSync(path.join(this.out, 'debug-log.txt'), body);
-        result.bytes = Buffer.byteLength(body);
+        result.bytes = bytes;
       } catch (error) {
+        if (Number.isInteger(error?.status)) result.status = error.status;
         result.error = String(error.message || error);
       }
     }
@@ -502,25 +714,10 @@ class Explorer {
     sh('settings put system screen_off_timeout 2147483647', { allowFail: true });
     const entry = await this.openAudit();
     if (entry.error) return;
-    const privateAudit = this.args.privateAudit;
-    if (privateAudit) {
-      // Validate the exact PR build without using either public log destination.
-      if (!await this.find('No audit history', 5000)) throw new Error('Private audit requires a fresh install with no audit history');
-      const { nodes } = await dumpUi();
-      const destination = { id: 'audit-local-destination' };
-      if (!findNode(nodes, destination)) {
-        const upload = findNode(nodes, 'Public upload');
-        if (!upload || !upload.enabled) throw new Error('Cannot disable public upload');
-        sh(`input tap ${centre(upload).join(' ')}`);
-        const local = await this.find(destination, 5000);
-        if (!local) throw new Error('Local audit-log destination not confirmed');
-      }
-    } else {
-      const upload = findNode(this.current.nodes, 'Public upload');
-      if (upload && !upload.checked) {
-        const sw = this.current.nodes.find(n => /Switch/.test(n.cls) && Math.abs(centre(n)[1] - centre(upload)[1]) < 60);
-        if (sw && !sw.checked) { sh(`input tap ${centre(sw).join(' ')}`); await sleep(500); }
-      }
+    const upload = findNode(this.current.nodes, 'Public upload');
+    if (upload && !upload.checked) {
+      const sw = this.current.nodes.find(n => /Switch/.test(n.cls) && Math.abs(centre(n)[1] - centre(upload)[1]) < 60);
+      if (sw && !sw.checked) { sh(`input tap ${centre(sw).join(' ')}`); await sleep(500); }
     }
     const startSel = kind === 'local' ? [{ id: 'audit-start-local' }, 'Local audit'] : [{ id: 'audit-start-live' }, 'Live audit'];
     let start = null;
@@ -528,15 +725,12 @@ class Explorer {
     if (!start) return this.record('audit start', { error: `${kind} audit button not found` });
     const priorUrls = new Set(this.current.nodes.map(n => `${n.text} ${n.desc}`).join('\n').match(/https:\/\/paste\.(?:rs|c-net\.org)\/[A-Za-z0-9._~-]+/g) || []);
     const t0 = Date.now();
-    const startPid = appPid();
-    if (privateAudit && !startPid) throw new Error('Audit process was not running before start');
     sh(`input tap ${centre(start).join(' ')}`);
     console.log(`Audit (${kind}) started`);
     const deadline = t0 + timeoutMin * 60000;
     let lastShot = 0;
     let url = null;
     let outcome = null;
-    let rbaNavigationProven = false;
     let idleAtHome = 0;
     let lastCounter = null;
     let lastProgressAt = Date.now();
@@ -545,19 +739,16 @@ class Explorer {
       await sleep(5000);
       const { nodes } = await dumpUi();
       if (dismissSystemDialog(nodes)) continue;
-      const pid = appPid();
-      if (!pid || (privateAudit && pid !== startPid)) {
+      if (!appPid()) {
         outcome = 'app crashed';
         await this.snapshot('audit crashed', { error: 'app process died during audit', auditElapsedMs: Date.now() - t0 });
-        if (!privateAudit) {
-          await this.relaunch();
-          await this.record('relaunch after audit crash', {}, 60000);
-          await this.openAudit();
-        }
+        await this.relaunch();
+        await this.record('relaunch after audit crash', {}, 60000);
+        await this.openAudit();
         break;
       }
       const texts = nodes.map(n => `${n.text} ${n.desc}`);
-      const found = !privateAudit && (texts.join('\n').match(/https:\/\/paste\.(?:rs|c-net\.org)\/[A-Za-z0-9._~-]+/g) || []).find(u => !priorUrls.has(u));
+      const found = (texts.join('\n').match(/https:\/\/paste\.(?:rs|c-net\.org)\/[A-Za-z0-9._~-]+/g) || []).find(u => !priorUrls.has(u));
       if (found) url = found;
       if (texts.some(t => /Audit runner failed/.test(t))) outcome = 'runner failed';
       if (texts.some(t => /Audit cancelled/.test(t))) outcome = 'cancelled';
@@ -580,17 +771,6 @@ class Explorer {
       // Completed on the audit screen without a visible URL: look for it lower down.
       const onAuditHome = texts.some(t => /App health audit/.test(t)) && texts.some(t => /Last audit/.test(t));
       const runningNow = nodes.some(n => n.id === 'audit-start-live' && !n.enabled) || texts.some(t => /^(Loading|Running)/.test(t.trim()));
-      if (privateAudit) {
-        const completed = nodes.some(n => /^(Successful|Needs review|Failed|Incomplete)\s*·\s*\S/.test(n.text));
-        if (onAuditHome && completed && nodes.some(n => n.id === 'audit-start-live' && n.enabled)) {
-          const rbaReady = nodes.some(n => n.id === 'audit-rba-round-trips-complete');
-          rbaNavigationProven = rbaReady || nodes.some(n => n.id === 'audit-rba-navigation-only');
-          outcome = rbaReady ? 'completed' : rbaNavigationProven
-            ? 'RBA navigation completed; readiness failed' : 'missing cold or warm RBA round trip';
-          break;
-        }
-        continue;
-      }
       if (onAuditHome && !runningNow && Date.now() - t0 > 30000) {
         idleAtHome += 1;
         const hit = await this.scrollUntil({ contains: 'paste.' }, 10);
@@ -602,55 +782,75 @@ class Explorer {
       }
     }
     const elapsedMs = Date.now() - t0;
-    if (privateAudit && appPid() !== startPid) {
-      outcome = 'app crashed';
-      rbaNavigationProven = false;
-    }
-    if (privateAudit && !outcome) outcome = 'timed out';
-    const final = await this.snapshot('audit finished', { auditElapsedMs: elapsedMs, auditUrl: url, auditOutcome: outcome, error: privateAudit
-      ? (outcome === 'completed' ? undefined : outcome)
-      : (url ? undefined : `no uploaded log URL (${outcome || 'timeout or upload failure'})`) });
+    const final = await this.snapshot('audit finished', { auditElapsedMs: elapsedMs, auditUrl: url, auditOutcome: outcome, error: url ? undefined : `no uploaded log URL (${outcome || 'timeout or upload failure'})` });
     // Capture the result screen top to bottom.
-    if (!privateAudit) {
-      this.swipe('up', 0.9); this.swipe('up', 0.9);
-      for (let i = 0; i < 12; i += 1) {
-        await this.snapshot(`audit result ${i + 1}`);
-        this.swipe('down', 0.7);
-        await sleep(400);
-      }
+    this.swipe('up', 0.9); this.swipe('up', 0.9);
+    for (let i = 0; i < 12; i += 1) {
+      await this.snapshot(`audit result ${i + 1}`);
+      this.swipe('down', 0.7);
+      await sleep(400);
     }
-    const audit = { kind, url, outcome, elapsedMs, ...(privateAudit ? { rbaNavigationProven } : {}), visibleOutcome: final.step.visible.slice(0, 20) };
-    if (url && !privateAudit) {
+    const audit = { kind, url, outcome, elapsedMs, visibleOutcome: final.step.visible.slice(0, 20) };
+    if (url) {
       try {
         const { body, status, contentUrl } = await fetchUploadedLog(url);
         audit.logStatus = status;
         audit.logContentUrl = contentUrl;
         fs.writeFileSync(path.join(this.out, 'audit-log.txt'), body);
         audit.logBytes = Buffer.byteLength(body);
+        const exported = decodeAuditExport(body);
+        audit.sourceDuplicateItemsRemoved = sourceDuplicateCount(exported);
+        const completion = auditCompletion(exported);
+        if (completion) audit.completion = completion;
+        else audit.logError = 'Audit export did not include a recognised completion outcome';
       } catch (error) {
         audit.logError = String(error.message || error);
       }
     }
-    if (!privateAudit) audit.debugLog = await this.uploadDebugLog();
+    try {
+      audit.debugLog = await this.uploadDebugLog();
+    } catch (error) {
+      audit.debugLog = { error: String(error.message || error) };
+    }
     this.audit = audit;
     fs.writeFileSync(path.join(this.out, 'audit.json'), JSON.stringify(audit, null, 2));
     console.log(`Audit ${kind}: ${url ? `log ${audit.logBytes ?? '?'} bytes from ${url}` : 'no log URL'} after ${Math.round(elapsedMs / 1000)} s`);
   }
 
   async run(step) {
+    this.sessionFlag = Boolean(step.session);
+    this.scrollStep = Boolean(step.session && step.scroll && !step.tap && !step.longPress);
+    if (step.think) await sleep(step.think);
+    if (step.animations !== undefined) {
+      for (const key of ['window_animation_scale', 'transition_animation_scale', 'animator_duration_scale']) sh(`settings put global ${key} ${step.animations}`, { allowFail: true });
+      return null;
+    }
     if (step.audit) return this.runAudit(step.audit === true ? 'live' : step.audit, step.timeoutMin ?? 90);
     const label = step.name || Object.entries(step).map(([k, v]) => `${k} ${typeof v === 'object' ? JSON.stringify(v) : v}`).join(' ');
-    if (step.launch !== undefined) return this.launch(label, { warm: step.launch === 'warm' });
-    if (step.open) return this.open(step.open, label);
+    if (step.launch !== undefined || step.open) {
+      const rec = step.open ? await this.open(step.open, label) : await this.launch(label, { warm: step.launch === 'warm' });
+      await this.postconditions(step, rec);
+      return rec;
+    }
     if (step.tap || step.longPress) {
       const sel = step.tap || step.longPress;
       const node = (step.scroll ? await this.scrollUntil(sel) : null) || await this.find(sel, step.timeout ?? 8000);
-      if (!node) return this.record(label, { error: `not found: ${JSON.stringify(sel)}` });
+      // An optional step covers UI that only some products render, such as legacy disclosure groups.
+      if (!node) return this.record(label, step.optional ? { skipped: `absent: ${JSON.stringify(sel)}` } : { error: `not found: ${JSON.stringify(sel)}` });
       const [x, y] = centre(node);
       const t0 = Date.now();
       if (step.longPress) sh(`input swipe ${x} ${y} ${x} ${y} 900`);
       else sh(`input tap ${x} ${y}`);
-      return this.record(label, { tapped: node.text || node.desc || node.id, at: [x, y] }, undefined, t0);
+      let rec = await this.record(label, { tapped: node.text || node.desc || node.id, at: [x, y] }, undefined, t0);
+      if (step.session && !step.then && !step.gone && rec.responseMs == null && rec.alive) {
+        // A person whose tap did nothing taps again; record that as friction.
+        const t1 = Date.now();
+        sh(`input tap ${x} ${y}`);
+        rec = await this.record(`${label} again`, { tapped: rec.tapped, retapped: true, at: [x, y] }, undefined, t1);
+        if (rec.responseMs == null) rec.error = `no reaction to tap on ${JSON.stringify(sel)}`;
+      }
+      await this.postconditions(step, rec);
+      return rec;
     }
     if (step.tapXY) {
       sh(`input tap ${step.tapXY[0]} ${step.tapXY[1]}`);
@@ -664,22 +864,35 @@ class Explorer {
         sh(`input tap ${x} ${y}`);
         await sleep(300);
       }
+      const t0 = Date.now();
       if (step.clear) sh('input keycombination 113 29 && input keyevent 67', { allowFail: true });
       const quoted = `'${String(step.type).replace(/ /g, '%s').replace(/'/g, `'\\''`)}'`;
       sh(`input text ${quoted}`);
       if (step.submit) sh('input keyevent 66');
-      return this.record(label);
+      const rec = await this.record(label, {}, undefined, t0);
+      await this.postconditions(step, rec);
+      return rec;
     }
     if (step.scroll) {
+      const t0 = Date.now();
       for (let i = 0; i < (step.times ?? 1); i += 1) {
         this.swipe(step.scroll);
         await sleep(350);
       }
-      return this.record(label);
+      const rec = await this.record(label, {}, undefined, t0);
+      await this.postconditions(step, rec);
+      return rec;
     }
     if (step.back !== undefined) {
+      const until = backDestination(step, this.current.nodes);
+      const t0 = Date.now();
       for (let i = 0; i < (step.times ?? 1); i += 1) sh('input keyevent 4');
-      return this.record(label);
+      const rec = await this.record(label, {}, undefined, t0, until);
+      if (rec.alive && until && !until(this.current.nodes)) {
+        rec.error = 'Back destination was not observed';
+      }
+      if (step.session && rec.responseMs == null && rec.alive) rec.deadEnd = true;
+      return rec;
     }
     if (step.key) {
       sh(`input keyevent ${step.key}`);
@@ -705,14 +918,63 @@ class Explorer {
       this.size = screenSize();
       return this.record(label);
     }
-    if (step.shot) return this.record(step.shot);
+    if (step.shot) {
+      const rec = await this.record(step.shot);
+      await this.postconditions(step, rec);
+      return rec;
+    }
     throw new Error(`Unknown step ${JSON.stringify(step)}`);
+  }
+
+  /** Observe all conditions in the same hierarchy, including recovery from asynchronous updates. */
+  async postconditions(step, rec) {
+    if ((!step.then && !step.gone) || rec.error || !rec.alive) return;
+    const required = [step.then ?? []].flat();
+    const forbidden = [step.gone ?? []].flat();
+    const deadline = Date.now() + (step.thenTimeoutMs ?? 8000);
+    const initialNodes = this.current.nodes;
+    let nodes = initialNodes;
+    while (true) {
+      const { available, matched, missing, present } = uiConditions(nodes, required, forbidden);
+      if (matched) {
+        // Retain the exact hierarchy that satisfied a delayed assertion.
+        if (nodes !== initialNodes) {
+          if (rec.deviceDay !== sh('date +%F', { allowFail: true })?.trim()) delete rec.deviceDay;
+          delete rec.keyboardBounds;
+          Object.assign(rec, this.captureScreen(rec.slug));
+          const screen = summarize(nodes);
+          fs.writeFileSync(path.join(this.out, 'ui', `${rec.slug}.json`), JSON.stringify(screen, null, 1));
+          fs.writeFileSync(path.join(this.out, 'ui', `${rec.slug}.nodes.json`), JSON.stringify(rawNodes(nodes, this.size)));
+          rec.visible = screen.slice(0, 40).map(item => item.label).filter(Boolean);
+        }
+        return;
+      }
+      const remaining = deadline - Date.now();
+      if (remaining <= 0) {
+        rec.error = available
+          ? `UI assertion failed: missing ${JSON.stringify(missing)}, still visible ${JSON.stringify(present)}`
+          : 'UI assertion failed: app hierarchy unavailable';
+        return;
+      }
+      await sleep(Math.min(300, remaining));
+      if (Date.now() >= deadline) continue;
+      nodes = (await dumpUi(deadline)).nodes;
+      this.current = { nodes };
+    }
   }
 
   finish(meta) {
     fs.writeFileSync(path.join(this.out, 'logcat.txt'), this.logAll);
     const baseline = loadBaseline(this.args.baseline);
     const report = { schemaVersion: 1, ...meta, audit: this.audit, systemDialogs, finishedAt: new Date().toISOString(), steps: this.steps };
+    // The app logs the run date it is showing; it must match the newest published payload.
+    const shownDates = [...this.logAll.matchAll(/payload-run-date: shown=(\d{4}-\d{2}-\d{2})/g)].map(m => m[1]);
+    report.freshness = { shown: shownDates.at(-1) ?? null, latest: meta.network?.latestRunDate || null };
+    if (this.steps.some(st => st.session)) {
+      // Only an earlier real-use session is a fair baseline for the session verdict.
+      const sessionBase = loadBaseline(this.args.sessionBaseline)?.raw;
+      report.session = computeVerdict(report, sessionBase);
+    }
     fs.writeFileSync(path.join(this.out, 'report.json'), JSON.stringify(report, null, 2));
     fs.writeFileSync(path.join(this.out, 'report.md'), renderMarkdown(report, baseline));
     return report;
@@ -723,13 +985,18 @@ function loadBaseline(file) {
   if (!file || !fs.existsSync(file)) return null;
   try {
     const data = JSON.parse(fs.readFileSync(file, 'utf8'));
-    return { version: data.app?.versionName, byName: new Map(data.steps.map(s => [s.name, s])) };
+    return { version: data.app?.versionName, byName: new Map(data.steps.map(s => [s.name, s])), raw: data };
   } catch {
     return null;
   }
 }
 
 function renderMarkdown(report, baseline) {
+  const debugLog = report.audit?.debugLog;
+  const debugLogSummary = debugLog?.url && debugLog.bytes
+    ? `${debugLog.bytes} bytes read from host ${debugLog.contentUrl ?? debugLog.url}`
+    : debugLog?.url ? `fetch failed (${debugLog.error ?? debugLog.status}) ${debugLog.url}`
+    : debugLog?.error ?? 'none';
   const crashed = report.steps.filter(s => !s.alive);
   const failed = report.steps.filter(s => s.error);
   const slow = report.steps.filter(s => s.settleTimedOut);
@@ -738,13 +1005,16 @@ function renderMarkdown(report, baseline) {
   const lines = [
     `# App explorer: ${report.app?.versionName ?? '?'} (${report.app?.versionCode ?? '?'})`,
     '',
+    ...(report.session ? renderOutcome(report.session) : []),
+    ...renderSessionCoverage(report),
     unavailable.length ? `**Data unavailable on ${unavailable.length} of ${report.steps.length} steps**` : '',
-    report.network ? `Runner payload check: manifest HTTP ${report.network.manifestStatus}, ${report.network.manifestBytes} bytes, run_date ${report.network.runDate ?? '?'}` : '',
+    report.network ? `Runner payload check: manifest HTTP ${report.network.manifestStatus}, ${report.network.manifestBytes} bytes, latest published run date ${report.network.latestRunDate ?? '?'}` : '',
     '',
     `Mode ${report.mode} | ${report.steps.length} steps | crashes ${crashed.length} | step failures ${failed.length} | settle timeouts ${slow.length} | steps with JS/native errors ${withErrors.length}`,
     baseline ? `Baseline ${baseline.version}` : '',
-    report.audit ? `**Audit ${report.audit.kind}: outcome ${report.audit.outcome ?? 'completed'} | ${Math.round(report.audit.elapsedMs / 1000)} s | audit log ${report.audit.url ? (report.audit.logBytes ? `${report.audit.logBytes} bytes (audit-log.txt) ${report.audit.logContentUrl || report.audit.url}` : `fetch failed (${report.audit.logError ?? report.audit.logStatus}) ${report.audit.url}`) : 'not uploaded'} | debug log ${report.audit.debugLog?.url ? (report.audit.debugLog.bytes ? `${report.audit.debugLog.bytes} bytes (debug-log.txt) ${report.audit.debugLog.url}` : `fetch failed (${report.audit.debugLog.error ?? report.audit.debugLog.status}) ${report.audit.debugLog.url}`) : report.audit.debugLog?.error ?? 'none'}**` : '',
+    report.audit ? `**${auditOutcomeLine(report.audit)} | audit log ${report.audit.url ? (report.audit.logError ? `unverified (${report.audit.logError}) ${report.audit.url}` : `${report.audit.logBytes ?? '?'} bytes (audit-log.txt) ${report.audit.logContentUrl || report.audit.url}`) : 'not uploaded'} | debug log ${debugLogSummary}**` : '',
     '',
+    ...(report.audit?.completion ? [auditCoverageLine(report.audit.completion), ''] : []),
     '| # | step | settle ms | Δ vs base | jank | p90 ms | mem MB | notes |',
     '|---|---|---:|---:|---:|---:|---:|---|',
   ];
@@ -758,6 +1028,7 @@ function renderMarkdown(report, baseline) {
       s.error,
       s.log.errors.length && `${s.log.errors.length} errors`,
       s.activityStartMs && `start ${s.activityStartMs}ms`,
+      s.boot && `boot ${Object.entries(s.boot).map(([k, v]) => `${k} ${v}`).join(', ')}`,
     ].filter(Boolean).join('; ');
     lines.push(`| ${s.n} | ${s.name} | ${s.settleMs} | ${delta == null ? '' : (delta > 0 ? '+' : '') + delta} | ${s.frames.frames ? `${s.frames.janky}/${s.frames.frames}` : ''} | ${s.frames.frames ? s.frames.p90 : ''} | ${s.memKb ? Math.round(s.memKb / 1024) : ''} | ${notes} |`);
   }
@@ -778,17 +1049,23 @@ function appVersion() {
   };
 }
 
+/** The real-use session: one launch, then taps and scrolls at human pace with real animations. */
+function sessionScript(args) {
+  const file = args.sessionScript || path.join(path.dirname(fileURLToPath(import.meta.url)), 'scripts', 'session.json');
+  const steps = JSON.parse(fs.readFileSync(file, 'utf8'));
+  const journeys = args.sessionScript ? [] : JSON.parse(fs.readFileSync(
+    path.join(path.dirname(fileURLToPath(import.meta.url)), 'scripts', 'journeys.json'), 'utf8'));
+  return [{ animations: 1 }, ...[...steps, ...journeys.filter(step => args.fresh || !step.freshOnly)].map(st => ({ ...st, session: true })), { animations: 0 }];
+}
+
 async function main() {
   const args = parseArgs(process.argv.slice(2));
-  if (args.privateAudit && (!args.fresh || args.mode !== 'audit')) {
-    throw new Error('Private validation requires --mode audit and --fresh');
-  }
   adb(['wait-for-device'], { timeout: 180000 });
   for (const key of ['window_animation_scale', 'transition_animation_scale', 'animator_duration_scale']) {
     sh(`settings put global ${key} 0`, { allowFail: true });
   }
   sh(`pm grant ${PKG} android.permission.POST_NOTIFICATIONS`, { allowFail: true });
-  if (args.fresh) sh(`pm clear ${PKG}`, { allowFail: !args.privateAudit });
+  if (args.fresh) sh(`pm clear ${PKG}`, { allowFail: true });
   sh('input keyevent 3', { allowFail: true });
   for (let i = 0; i < 10; i += 1) {
     if (!dismissSystemDialog((await dumpUi()).nodes)) break;
@@ -804,29 +1081,47 @@ async function main() {
     script = JSON.parse(raw);
     if (!Array.isArray(script)) throw new Error('Script must be a JSON array of steps');
     if (!script.some(s => s.launch !== undefined)) script.unshift({ launch: true, name: 'cold start' });
+  } else if (args.mode === 'session') {
+    script = sessionScript(args);
   } else if (args.mode === 'audit') {
-    script = [{ launch: true, name: 'cold start' }, { audit: args.audit || 'live', timeoutMin: args.auditTimeoutMin || 90 }];
+    script = [...(args.noSession ? [] : sessionScript(args)), { launch: true, name: 'cold start' }, { audit: args.audit || 'live', timeoutMin: args.auditTimeoutMin || 90 }];
   } else if (args.mode === 'full') {
-    script = [{ launch: true, name: 'cold start' }, ...(args.routes || CRAWL_ROUTES).map(r => ({ open: r, name: r })),
+    script = [...(args.noSession ? [] : sessionScript(args)), { launch: true, name: 'cold start' }, ...(args.routes || CRAWL_ROUTES).map(r => ({ open: r, name: r })),
       { launch: 'warm', name: 'warm resume' }, { launch: true, name: 'cold relaunch' },
       { audit: args.audit || 'live', timeoutMin: args.auditTimeoutMin || 90 }];
   } else {
     script = [{ launch: true, name: 'cold start' }, ...(args.routes || CRAWL_ROUTES).map(r => ({ open: r, name: r }))];
     script.push({ launch: 'warm', name: 'warm resume' }, { launch: true, name: 'cold relaunch' });
   }
+  const blockedJourneys = new Set();
+  const journeyCoverage = {};
+  let driverErrors = 0;
   for (const step of script) {
+    const coverage = step.journey
+      ? (journeyCoverage[step.journey] ??= { passed: 0, failed: 0, blocked: 0 }) : null;
+    if (coverage && blockedJourneys.has(step.journey)) {
+      coverage.blocked += 1;
+      continue;
+    }
+    let result;
     try {
-      await ex.run(step);
+      result = await ex.run(step);
     } catch (error) {
-      ex.steps.push({ n: ex.steps.length + 1, name: step.name || JSON.stringify(step), error: String(error.message || error), alive: Boolean(appPid()), settleMs: 0, frames: {}, log: { errors: [], warnings: 0 }, visible: [] });
+      driverErrors += 1;
+      result = { n: ex.steps.length + 1, name: step.name || JSON.stringify(step), error: String(error.message || error), alive: Boolean(appPid()), settleMs: 0, frames: {}, log: { errors: [], warnings: 0 }, visible: [], session: step.session || undefined };
+      ex.steps.push(result);
+    }
+    if (coverage) {
+      if (result?.error || !result?.alive || result?.anr || result?.deadEnd || result?.settleTimedOut) {
+        coverage.failed += 1;
+        blockedJourneys.add(step.journey);
+      } else coverage.passed += 1;
     }
   }
-  const report = ex.finish(meta);
+  const report = ex.finish({ ...meta, journeyCoverage, driverErrors });
   const bad = report.steps.filter(s => !s.alive).length;
+  if (driverErrors) process.exitCode = 1;
   console.log(`Done: ${report.steps.length} steps, ${bad} crashes. Report at ${path.join(ex.out, 'report.md')}`);
-  if (args.privateAudit && (bad || report.audit?.outcome !== 'completed')) {
-    throw new Error(`Android audit validation did not complete without a crash: ${report.audit?.outcome ?? 'no audit report'}`);
-  }
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {

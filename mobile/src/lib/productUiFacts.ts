@@ -1,7 +1,7 @@
 import type { DetailItem, FeeDiscount, NormalizedProductFact } from '../types';
 import { humanizeEnum, toFraction } from '../data/format';
 import { descriptiveValue } from '../data/descriptiveValue';
-import { uiCount, uiDuration, uiExactFactDecimal, uiIdentifier, uiJoin, uiLabel, uiMoney, uiNumber, uiPublishedFeeName, uiRate, type UiCopy, type UiLabel, type UiText } from './uiCopy';
+import { uiCount, uiDuration, uiExactFactDecimal, uiFeeTypeLabel, uiIdentifier, uiJoin, uiLabel, uiMoney, uiNumber, uiPublishedFeeName, uiRate, type UiCopy, type UiLabel, type UiText } from './uiCopy';
 
 export interface ProductPresentationFact {
   sourceFact?: NormalizedProductFact;
@@ -12,6 +12,37 @@ export interface ProductPresentationFact {
   conditionsUnverified: boolean;
   scope: readonly UiText[];
 }
+
+/** Repeated source entries (same label, name, value and wording) are one fact. */
+export function dedupeDetailItems(items: readonly DetailItem[] | undefined): DetailItem[] {
+  const seen = new Set<string>();
+  return (items ?? []).filter(item => {
+    const key = JSON.stringify(item);
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+/** Identical normalized facts (same id, kind, values and wording) are one fact. */
+export function dedupeFacts<T extends object>(facts: readonly T[]): T[] {
+  const seen = new Set<string>();
+  return facts.filter(fact => {
+    const key = JSON.stringify(fact);
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+/** Annual and upfront charges are recognised by published category or name, never by guesswork. */
+export function isAnnualFee(fee: DetailItem): boolean {
+  const label = (fee.label ?? '').toUpperCase();
+  return label === 'ANNUAL' || label === 'ANNUAL_FEE' || /\bannual\b/i.test(fee.name ?? '')
+    || label === 'PERIODIC' && String(fee.additionalValue ?? fee.accrualFrequency ?? '') === 'P1Y';
+}
+export function isUpfrontFee(fee: DetailItem): boolean { return (fee.label ?? '').toUpperCase() === 'UPFRONT'; }
+// A negative or boolean value never establishes a feature or criterion.
+const NON_ESTABLISHING_VALUE = /^(?:true|false|yes|no|n\/?a|nil|not (?:offered|available|applicable|included|required))\.?$/i;
+const PRESENCE_ONLY_CODES = new Set(['NATURAL_PERSON', 'BUSINESS', 'STAFF', 'STUDENT', 'PENSION_RECIPIENT', 'FIRST_HOME_BUYER', 'MIN_RESIDENCY']);
 
 export function uiProductFactValue(fact: ProductPresentationFact): UiText {
   if (fact.sourceFact?.evidenceState === 'unknown') return uiLabel('Unknown');
@@ -86,16 +117,32 @@ export function uiFeeDiscount(discount: FeeDiscount): UiText {
     discount.additionalInfo?.trim() || discount.description?.trim() || discount.eligibility?.length
       ? uiJoin(' · ', 'Conditions', ': ', 'Unverified') : null);
 }
+/**
+ * ISO 8601 durations such as P1Y, P30Y or PT12H read as "1 year", "30 years" or "12 hours". Week form stands alone, only the last
+ * component may be fractional, and anything else is not a duration, so the published text is left as it is.
+ */
+function isoDurationText(value: string): UiText | null {
+  const n = '(\\d+(?:[.,]\\d+)?)';
+  const parts = new RegExp(`^P(?:${n}Y)?(?:${n}M)?(?:${n}W)?(?:${n}D)?(?:T(?:${n}H)?(?:${n}M)?(?:${n}S)?)?$`).exec(value.trim());
+  if (!parts || /T$/.test(value.trim())) return null;
+  const present = parts.slice(1).flatMap((raw, index) => raw ? [{ raw, index }] : []);
+  if (!present.length || parts[3] && present.length > 1) return null;
+  if (present.slice(0, -1).some(({ raw }) => /[.,]/.test(raw))) return null;
+  const units: readonly (readonly [UiLabel, UiLabel])[] = [['year', 'years'], ['month', 'months'], ['week', 'weeks'], ['day', 'days'], ['hour', 'hours'], ['minute', 'minutes'], ['second', 'seconds']];
+  const values = present.map(({ raw, index }) => {
+    const amount = Number(raw.replace(',', '.'));
+    return uiJoin(/[.,]/.test(raw) ? uiNumber(amount, raw.split(/[.,]/)[1].length) : uiCount(amount), ' ', units[index][amount === 1 ? 0 : 1]);
+  });
+  return uiJoin(...values.flatMap((part, i) => i ? [uiLabel(', '), part] : [part]));
+}
 function factValue(value: unknown, unit?: string): UiText {
   if (unit === 'boolean' || typeof value === 'boolean') return value === true ? uiLabel('Yes') : value === false ? uiLabel('No') : uiLabel('Unknown');
   if (unit === 'enum' && typeof value === 'string') return humanizeEnum(value);
-  if (unit === 'duration' && typeof value === 'string') {
-    const parts = /^P(?:(\d+)Y)?(?:(\d+)M)?(?:(\d+)W)?(?:(\d+)D)?$/.exec(value);
-    if (!parts || !parts.slice(1).some(Boolean)) return uiLabel('Unknown');
-    const units: readonly (readonly [UiLabel, UiLabel])[] = [['year', 'years'], ['month', 'months'], ['week', 'weeks'], ['day', 'days']];
-    const values = parts.slice(1).flatMap((raw, index) => raw ? [uiJoin(uiCount(Number(raw)), ' ', units[index][Number(raw) === 1 ? 0 : 1])] : []);
-    return uiJoin(...values.flatMap((part, i) => i ? [uiLabel(', '), part] : [part]));
+  if ((unit === 'text' || !unit) && typeof value === 'string' && number(value) === null) {
+    // Only a recognised controlled value is shown; other source wording stays Unknown.
+    return humanizeEnum(value);
   }
+  if (unit === 'duration' && typeof value === 'string') return isoDurationText(value) ?? uiLabel('Unknown');
   const n = number(value); if (n === null) return uiLabel('Unknown');
   if (unit === 'fraction') return uiRate(toFraction(n));
   if (unit === 'AUD' || unit && /^[A-Z]{3}$/.test(unit)) return money(n, unit);
@@ -104,15 +151,32 @@ function factValue(value: unknown, unit?: string): UiText {
 }
 export function uiNormalizedProductFact(fact: NormalizedProductFact): ProductPresentationFact {
   const lower = fact.minValue, upper = fact.maxValue;
-  const conditionsUnverified = Boolean(fact.condition?.trim() || fact.evidenceState && fact.evidenceState !== 'observed');
-  const render = (field: 'value' | 'minValue' | 'maxValue') => fact.valueType === 'decimal'
-    ? uiExactFactDecimal(fact, field) : factValue(fact[field], fact.unit);
+  const declaredWithoutValue = (fact.kind === 'feature' || fact.kind === 'bundle') && fact.value === undefined && lower === undefined
+    && upper === undefined && !fact.cadence && fact.evidenceState !== 'unknown' && fact.evidenceState !== 'conflicting';
+  const render = (field: 'value' | 'minValue' | 'maxValue') => {
+    const raw = fact[field];
+    if (fact.valueType === 'decimal') return uiExactFactDecimal(fact, field);
+    return (fact.kind === 'feature' && typeof raw === 'string' ? reviewedFeatureValues(raw) : null) ?? factValue(raw, fact.unit);
+  };
   const value = fact.evidenceState === 'unknown' ? uiLabel('Unknown') : fact.evidenceState === 'conflicting' ? uiLabel('Conflicting')
+    : declaredWithoutValue ? uiLabel(fact.condition?.trim() ? 'Conditions apply' : 'Included')
     : lower !== undefined && upper !== undefined ? uiJoin(render('minValue'), '–', render('maxValue'))
       : lower !== undefined ? uiJoin('≥', render('minValue')) : upper !== undefined ? uiJoin('≤', render('maxValue')) : render('value');
-  return { sourceFact: fact, label: humanizeEnum(fact.sourceType?.toUpperCase() !== 'OTHER' ? fact.sourceType ?? fact.canonicalKey.split(/[.:/]/).at(-1) : fact.canonicalKey.split(/[.:/]/).at(-1)),
-    value: uiJoin(value, fact.cadence ? uiJoin(' · ', uiCadence(fact.cadence)) : null), reference: uiIdentifier(fact.id),
-    conditions: conditionsUnverified ? 'source-review-required' : 'none', conditionsUnverified, scope: fact.appliesTo?.map(humanizeEnum) ?? [] };
+  // Same rule as uiDetailItem: an unreviewed text value is never shown; the code still establishes the feature or criterion.
+  const code = (fact.sourceType ?? fact.canonicalKey.split(/[.:/]/).at(-1) ?? '').toUpperCase();
+  const unreviewedValue = value === 'Unknown' && fact.evidenceState !== 'unknown' && lower === undefined && upper === undefined
+    && typeof fact.value === 'string' && fact.value.trim() !== '' && !NON_ESTABLISHING_VALUE.test(fact.value.trim());
+  const shownValue = unreviewedValue && fact.kind === 'feature' && code !== 'CASHBACK_OFFER' ? uiLabel('Conditions apply')
+    : unreviewedValue && fact.kind === 'eligibility' && PRESENCE_ONLY_CODES.has(code) ? uiLabel('Required') : value;
+  const conditionsUnverified = Boolean(fact.condition?.trim() || fact.evidenceState && fact.evidenceState !== 'observed') || shownValue !== value;
+  const generic = humanizeEnum(fact.sourceType?.toUpperCase() !== 'OTHER' ? fact.sourceType ?? fact.canonicalKey.split(/[.:/]/).at(-1) : fact.canonicalKey.split(/[.:/]/).at(-1));
+  const other = generic === 'Unknown' || fact.canonicalKey.split(/[.:/]/).at(-1)?.toLowerCase() === 'other';
+  const label = fact.kind === 'fee' ? uiFeeTypeLabel(fact.sourceType) ?? uiFeeTypeLabel(fact.canonicalKey.split(/[.:/]/).at(-1)?.toUpperCase()) ?? uiLabel('Other fee')
+    : other ? uiLabel(fact.kind === 'feature' ? 'Other feature' : 'Other criterion') : generic;
+  return { sourceFact: fact, label,
+    value: uiJoin(shownValue, fact.cadence ? uiJoin(' · ', uiCadence(fact.cadence)) : null), reference: uiIdentifier(fact.id),
+    conditions: conditionsUnverified || declaredWithoutValue && fact.condition?.trim() ? 'source-review-required' : 'none', conditionsUnverified,
+    scope: fact.appliesTo?.map(humanizeEnum) ?? [] };
 }
 function residencyValue(item: DetailItem): UiText | null {
   if (item.label !== 'RESIDENCY_STATUS') return null;
@@ -130,7 +194,9 @@ function residencyValue(item: DetailItem): UiText | null {
     case 'australian residents only.': return uiLabel('Australian resident');
     case 'permanent resident': return uiLabel('Permanent resident');
     case 'permanent australian resident':
-    case 'australian permanent resident': return uiLabel('Australian permanent resident');
+    case 'australian permanent resident':
+    case 'must be a permanent resident of australia':
+    case 'must be a permanent resident of australia.': return uiLabel('Australian permanent resident');
     case 'australian citizen or australian permanent resident':
       return uiJoin('Australian citizen', ' ', 'or', ' ', 'Australian permanent resident');
     case 'an australian citizen or permanent resident':
@@ -151,11 +217,14 @@ function residencyValue(item: DetailItem): UiText | null {
 export function uiDetailItem(item: DetailItem, index: number, group: 'Fees' | 'Eligibility' | 'Features' | 'Constraints'): ProductPresentationFact {
   const codes: Readonly<Record<string, UiLabel>> = { MIN_AGE: 'Minimum age', MAX_AGE: 'Maximum age', MIN_LIMIT: 'Minimum limit', MAX_LIMIT: 'Maximum limit', MIN_BALANCE: 'Minimum balance', MAX_BALANCE: 'Maximum balance', OTHER: 'Other' };
   const names: Readonly<Record<string, UiLabel>> = { 'minimum age': 'Minimum age', 'maximum age': 'Maximum age', 'annual fee': 'Annual fee', 'monthly fee': 'Monthly fee' };
-  const controlled = codes[item.label ?? ''] ?? names[(item.name ?? '').toLowerCase()];
-  const category = controlled ? uiLabel(controlled) : humanizeEnum(item.label);
+  const isOther = (item.label ?? '').toUpperCase() === 'OTHER';
+  const controlled = isOther ? undefined : codes[item.label ?? ''] ?? names[(item.name ?? '').toLowerCase()];
+  const category = group === 'Fees' ? uiFeeTypeLabel(item.label) ?? (item.label ? uiLabel('Other fee') : uiLabel('Unknown'))
+    : isOther ? uiLabel(group === 'Features' ? 'Other feature' : 'Other criterion')
+      : controlled ? uiLabel(controlled) : humanizeEnum(item.label);
   const feeName = group === 'Fees' ? uiPublishedFeeName(item) : null;
   const label = feeName && feeName !== 'Unknown' ? uiJoin(feeName,
-    category && feeName.trim().toLowerCase() !== category.trim().toLowerCase() ? uiJoin(' · ', category) : null) : category;
+    category && category !== 'Unknown' && feeName.trim().toLowerCase() !== category.trim().toLowerCase() ? uiJoin(' · ', category) : null) : category;
   const info = /^(?:Australian resident|Permanent resident)\.?$/i.exec(item.info?.trim() ?? '');
   const knownInfo = info ? uiLabel(/^Australian/i.test(info[0]) ? 'Australian resident' : 'Permanent resident') : null;
   const rejectedCashback = group === 'Features' && item.label === 'CASHBACK_OFFER'
@@ -164,6 +233,16 @@ export function uiDetailItem(item: DetailItem, index: number, group: 'Fees' | 'E
   const numeric = number(scalar);
   const residencyField = group === 'Eligibility' && item.label === 'RESIDENCY_STATUS';
   const residency = residencyField ? residencyValue(item) : null;
+  const textLike = group === 'Eligibility' || group === 'Constraints';
+  // The criterion code itself establishes the restriction. Wording beside it may narrow it, so it reads
+  // Required with conditions unverified, never an unconditional Required.
+  const scalarText = scalar ? isoDurationText(scalar) ?? (group === 'Features' ? reviewedFeatureValues(scalar) : null) ?? uiTextValue(scalar) : null;
+  // A published value no reviewed rule can present. It is never shown, and never dropped silently either.
+  const unreviewedValue = scalarText === 'Unknown' && numeric === null && !NON_ESTABLISHING_VALUE.test((scalar ?? '').trim());
+  const presenceOnly = textLike && PRESENCE_ONLY_CODES.has((item.label ?? '').toUpperCase()) && (!detailValuePresent(item.value) || unreviewedValue);
+  // The feature code itself says the feature is offered; an unreviewed value describes it, so it reads Conditions apply.
+  // A monetary feature (cashback) never reads as an offer without a parsed amount.
+  const featureWithUnreviewedValue = group === 'Features' && unreviewedValue && item.label !== 'CASHBACK_OFFER';
   const cashback = group === 'Features' ? cashbackRange(item) : null;
   // These published CDR constraint codes establish the unit. Older payloads
   // contain both ratios (0.8) and percentage numbers (98), like the rate DTO.
@@ -174,18 +253,55 @@ export function uiDetailItem(item: DetailItem, index: number, group: 'Fees' | 'E
     ? uiRate(toFraction(numeric), Math.max(2, Math.min(6, lvrDecimals - (numeric <= 1 ? 2 : 0)))) : uiLabel('Unknown');
   const value = group === 'Fees' ? uiFeeValue(item) : residencyField ? residency ?? uiLabel('Unknown') : lvr ? lvrValue : numeric !== null ? uiJoin(group === 'Constraints' && /^(?:MIN|MAX)_(?:LIMIT|BALANCE|AMOUNT)$/.test(item.label ?? '') ? uiMoney(numeric, Math.min(2, precision(numeric))) : uiNumber(numeric, precision(numeric)),
     ['Minimum age', 'Maximum age'].includes(controlled ?? '') ? uiJoin(' ', 'years') : null)
-    : residency ?? cashback ?? (scalar?.toLowerCase() === 'false' || scalar?.toLowerCase() === 'true' ? uiLabel(scalar.toLowerCase() === 'true' ? 'Yes' : 'No') : group === 'Features' && item.value == null && !item.info ? uiLabel('Included') : scalar ? humanizeEnum(scalar) : uiLabel('Unknown'));
+    : residency ?? cashback ?? (scalar?.toLowerCase() === 'false' || scalar?.toLowerCase() === 'true' ? uiLabel(scalar.toLowerCase() === 'true' ? 'Yes' : 'No') : group === 'Features' && item.value == null ? uiLabel(item.info?.trim() ? 'Conditions apply' : 'Included') : presenceOnly ? uiLabel('Required') : featureWithUnreviewedValue ? uiLabel('Conditions apply') : scalarText ?? uiLabel('Unknown'));
   const unresolvedInfo = Boolean(item.info?.trim() && !knownInfo);
   // Unclassified eligibility prose can describe the criterion itself, rather
   // than an extra condition on a published amount or limit.
   const conditionsUnverified = unresolvedInfo && (
-    group === 'Fees' || (group === 'Features' && item.label === 'CASHBACK_OFFER' && (cashback !== null || numeric !== null))
-    || (lvr && lvrValue !== 'Unknown')
-  );
+    // A feature value never stands as unconditional while its published wording is unreviewed.
+    group === 'Fees' || group === 'Features'
+    || (lvr && lvrValue !== 'Unknown') || presenceOnly
+  ) || unreviewedValue && (presenceOnly || featureWithUnreviewedValue);
   return { label: label || uiJoin(group, ' ', uiCount(index + 1)), value: uiJoin(value || uiLabel('Unknown'), knownInfo && knownInfo !== residency ? uiJoin(' · ', knownInfo) : null),
     reference: uiCount(index + 1),
     conditions: unresolvedInfo || feeName === 'Unknown' && !!item.name?.trim()
       || group === 'Eligibility' && item.label === 'RESIDENCY_STATUS' && !!scalar && !residency
       || numeric === null && group !== 'Fees' && !item.label ? 'source-review-required' : 'none',
     conditionsUnverified, scope: [] };
+}
+/** Reviewed names for common published feature values: wallets, payment networks, cards and alert channels. */
+const REVIEWED_FEATURE_VALUES: Readonly<Record<string, UiLabel>> = {
+  'apple pay': 'Apple Pay', 'google pay': 'Google Pay', 'samsung pay': 'Samsung Pay', 'garmin pay': 'Garmin Pay', 'fitbit pay': 'Fitbit Pay',
+  'bpay': 'BPAY', 'payto': 'PayTo', 'osko': 'Osko', 'payid': 'PayID',
+  'visa debit card': 'Visa Debit card', 'visa debit': 'Visa Debit card', 'mastercard debit card': 'Mastercard Debit card',
+  'debit mastercard': 'Mastercard Debit card', 'debit card': 'Debit card', 'credit card': 'Credit card',
+  'sms': 'SMS', 'email': 'Email', 'push notifications': 'Push notifications', 'alerts': 'Alerts',
+};
+/**
+ * A list of reviewed values reads as that list; one unreviewed token leaves the whole value unknown.
+ * Values joined by "or" are alternatives and keep "or"; a value mixing "and" with "or" stays unknown.
+ */
+function reviewedFeatureValues(scalar: string): UiText | null {
+  if (scalar.length > 120 || /[\u0000-\u001f\u007f-\u009f\u2028\u2029]/.test(scalar)) return null;
+  const text = scalar.trim().replace(/\.$/, '');
+  const alternatives = /\bor\b/i.test(text);
+  if (alternatives && /\band\b|&/i.test(text)) return null;
+  const tokens = text.split(/\s*(?:,|&|\/|\band\b|\bor\b)\s*/i).map(token => token.trim().toLowerCase()).filter(Boolean);
+  const labels = tokens.map(token => Object.prototype.hasOwnProperty.call(REVIEWED_FEATURE_VALUES, token) ? REVIEWED_FEATURE_VALUES[token] : undefined);
+  if (!labels.length || labels.some(label => !label)) return null;
+  const distinct = [...new Set(labels as UiLabel[])];
+  return uiJoin(...distinct.flatMap((label, i) => !i ? [uiLabel(label)]
+    : [alternatives && i === distinct.length - 1 ? uiJoin(' ', 'or', ' ') : uiLabel(', '), uiLabel(label)]));
+}
+/** A published detail value is present unless it is empty or a "null"/"none" placeholder. */
+export function detailValuePresent(value: unknown): boolean {
+  if (value == null) return false;
+  const text = String(value).trim().toLowerCase();
+  return text !== '' && text !== 'null' && text !== 'none';
+}
+function uiTextValue(scalar: string): UiText {
+  const label = humanizeEnum(scalar);
+  // A code-like value with no reviewed label would otherwise render as the raw source token.
+  const unreviewedCode = label === scalar.trim() && /^[A-Z][A-Z0-9_]*$/.test(label);
+  return label !== 'Unknown' && label !== '' && !unreviewedCode ? label : uiLabel('Unknown');
 }

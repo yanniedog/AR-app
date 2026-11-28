@@ -834,9 +834,11 @@ function hasOfficialLink(detail: ProductDetail): boolean {
 const LVR_CONSTRAINT_CODES = new Set(['MIN_LVR', 'MAX_LVR']);
 const BALANCE_CONSTRAINT_CODES = new Set(['MIN_BALANCE', 'MAX_BALANCE']);
 
+import { auditRenderedProductDetails } from './renderedGaps';
+
 export function auditProductDetailGaps(snapshot: AppHealthDataSnapshot): {
   hasGaps: boolean;
-  metrics: Record<string, number | boolean | null>;
+  metrics: Record<string, number | string | boolean | null>;
 } | null {
   const products = snapshot.details?.products;
   if (!products) return null;
@@ -897,7 +899,13 @@ export function auditProductDetailGaps(snapshot: AppHealthDataSnapshot): {
     if (!(typeof detail.last_updated === 'string' && detail.last_updated.trim().length > 0)) missingLastUpdated += 1;
   }
 
+  // Fee-list coverage, unverified conditions, absent companion channels, and
+  // source duplicates filtered out by the app are reported as counts only.
+  const rendered = auditRenderedProductDetails(products, snapshot.manifest);
   const hasGaps = missingDescription > 0
+    || rendered.renderedUnknownValues > 0 || rendered.renderedRawCodeLabels > 0
+    || rendered.renderedUnknownFactValues > 0 || rendered.renderedOtherLabels > 0 || rendered.featureFactsWithoutFeatureItems > 0
+    || rendered.renderedGenericLabels > 0 || rendered.renderedSuppressedFeeNames > 0
     || missingFees > 0
     || unpublishedFeeCount > 0
     || missingFeatures > 0
@@ -944,6 +952,8 @@ export function auditProductDetailGaps(snapshot: AppHealthDataSnapshot): {
       sourceDocumentsCoveragePercent: coveragePct(total - missingSourceDocuments, total),
       missingLastUpdatedProducts: missingLastUpdated,
       lastUpdatedCoveragePercent: coveragePct(total - missingLastUpdated, total),
+      renderedGapsAudited: true,
+      ...rendered,
     },
   };
 }

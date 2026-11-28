@@ -5,6 +5,7 @@ import { useScrollToTop } from '@react-navigation/native';
 import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, ScrollView, useWindowDimensions, View } from 'react-native';
+import { ChipStrip } from '../src/components/selectors';
 
 import { SegmentedControl } from '../src/components/controls';
 import { Screen, ScreenScrollView } from '../src/components/Screen';
@@ -241,8 +242,6 @@ export default function Settings() {
     prefs.includeNonStandard,
     prefs.enableDeepSearch,
     prefs.showHistoryRibbon,
-    prefs.wifiOnly,
-    prefs.apkUpdatesWifiOnly,
     prefs.rateMoveThresholdBps,
     prefs.notificationsEnabled,
     prefs.crashReportsEnabled,
@@ -286,9 +285,6 @@ export default function Settings() {
       toggleAuditPreference('enableDeepSearch', !prefs.enableDeepSearch),
     'settings.history-explorer.toggle': () =>
       toggleAuditPreference('showHistoryRibbon', !prefs.showHistoryRibbon),
-    'settings.wifi-only.toggle': () => toggleAuditPreference('wifiOnly', !prefs.wifiOnly),
-    'settings.apk-wifi-only.toggle': () =>
-      toggleAuditPreference('apkUpdatesWifiOnly', !prefs.apkUpdatesWifiOnly),
     'settings.alert-threshold.next': () => {
       const index = Math.max(0, THRESHOLDS.indexOf(prefs.rateMoveThresholdBps));
       toggleAuditPreference(
@@ -456,7 +452,7 @@ export default function Settings() {
             <>
               <SettingsGap size={8} />
               <Label text="Add section" />
-              <Row gap={8} style={{ flexWrap: 'wrap' }}>
+              <ChipStrip>
                 {hiddenSections.map((key) => (
                   <Chip
                     key={key}
@@ -465,13 +461,13 @@ export default function Settings() {
                     onPress={() => setPref('interests', toggleInterest(prefs.interests, key))}
                   />
                 ))}
-              </Row>
+              </ChipStrip>
             </>
           ) : null}
         </DisclosureGroup>
         <SettingsGap size={12} />
         <Label text="Default type" />
-        <Row gap={8} style={{ flexWrap: 'wrap' }}>
+        <ChipStrip>
           {orderedInterests.map((key) => (
             <Chip
               key={key}
@@ -480,7 +476,7 @@ export default function Settings() {
               onPress={() => setPref('defaultSection', key)}
             />
           ))}
-        </Row>
+        </ChipStrip>
       </Section>
 
       <Section title="Features">
@@ -511,7 +507,7 @@ export default function Settings() {
           <>
             <SettingsGap size={12} />
             <Label text="Alert threshold" />
-            <Row gap={8} style={{ flexWrap: 'wrap' }}>
+            <ChipStrip>
               {THRESHOLDS.map((bps) => (
                 <Chip
                   key={bps}
@@ -520,7 +516,7 @@ export default function Settings() {
                   onPress={() => setPref('rateMoveThresholdBps', bps)}
                 />
               ))}
-            </Row>
+            </ChipStrip>
             <SettingsGap size={12} />
             <Label text={uiJoin('Subscriptions', ' ', '(', uiCount(subscriptions.length), ')')} />
             {subscriptions.length ? (
@@ -541,13 +537,6 @@ export default function Settings() {
       </Section>
 
       <Section title="Data">
-        <ToggleRow
-          icon="wifi-outline"
-          label="Refresh on Wi-Fi only"
-          value={prefs.wifiOnly}
-          onChange={(v) => setPref('wifiOnly', v)}
-        />
-        <SettingsGap size={10} />
         <Row gap={12} style={{ flexDirection: stackDataActions ? 'column' : 'row', alignItems: 'stretch' }}>
           <Button
             title="Refresh now"

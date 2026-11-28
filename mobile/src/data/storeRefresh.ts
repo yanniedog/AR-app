@@ -25,7 +25,6 @@ import { logStoreRefreshSkipped } from '../lib/degradationLog';
 import { hapticRefreshComplete } from '../lib/haptics';
 import { parseJsonHeavy, yieldToUi } from '../lib/yieldToUi';
 import type { AppState, StoreGet, StoreSet } from './storeTypes';
-import { onWifi } from './storeHelpers';
 import {
   closeSuitabilityGateUntilRebuild,
   getSuitabilityIndex,
@@ -42,6 +41,8 @@ import {
 } from './assetState';
 import { assertNoRevisionRollback, samePayloadIdentity } from './payloadRevision';
 import { bindStagedSpread, normalizeStagedOptionalAsset, type StagedOptionalAssets } from './stagedOptionalAssets';
+import { bootMark } from '../lib/bootTrace';
+import { afterFirstValue } from '../lib/firstValue';
 import { verifiedDetailsSha } from './detailsIdentity';
 import { classifyLoadFailure, failureMeansOffline } from './loadFailure';
 
@@ -84,6 +85,9 @@ function optionalRefreshWork(
     ),
   };
 }
+
+/** Active post-refresh warming jobs per store, so overlapping refreshes cannot clear each other's flag. */
+const warmingJobs = new WeakMap<StoreGet, number>();
 
 export function createRefreshActions(set: StoreSet, get: StoreGet) {
   return {
@@ -180,6 +184,10 @@ export function createRefreshActions(set: StoreSet, get: StoreGet) {
             );
           }
           if (!background) {
+            bootMark('post-refresh-wait');
+            // Optional history ledgers are not needed for the first Rates paint.
+            // Parsing them now competed with row preparation on a cold install.
+            await afterFirstValue();
             await yieldToUi();
             // Serialize optional history assets — parallel Promise.all previously
             // competed with details on the same Hermes thread after every refresh.
@@ -293,13 +301,6 @@ export function createRefreshActions(set: StoreSet, get: StoreGet) {
         logStoreRefreshSkipped('already_refreshing');
         return false;
       }
-      const prefs = get().prefs;
-      if (prefs.wifiOnly && !manual && !(await onWifi())) {
-        logStoreRefreshSkipped('wifi_only');
-        debugLog.debug('store', 'refresh skipped (wifi-only, not on Wi-Fi)');
-        set({ lastCheckedAt: new Date().toISOString(), refreshOutcome: 'wifi-skip' });
-        return false;
-      }
       debugLog.info(
         'store',
         `refresh start manual=${manual} repairCache=${repairCache} background=${background}`,
@@ -322,6 +323,7 @@ export function createRefreshActions(set: StoreSet, get: StoreGet) {
       };
       try {
         const rolling = await fetchManifest(undefined, onProgress);
+        bootMark('manifest');
         set({ offline: false, lastCheckedAt: new Date().toISOString() });
 
         const finalizeStarted = Date.now();
@@ -337,6 +339,7 @@ export function createRefreshActions(set: StoreSet, get: StoreGet) {
         const resolution = await resolveFinalizedManifest(rolling, {
           verifiedDated: get().manifest,
         });
+        bootMark('resolved');
         onProgress({
           phase: 'finalize',
           fileName: 'dates-index.json',
@@ -576,6 +579,7 @@ export function createRefreshActions(set: StoreSet, get: StoreGet) {
             onProgress,
           },
         );
+        bootMark('core-fetched');
         if (core.run_date !== remote.run_date) throw new Error('Core publication date mismatch');
         // Verify the entire immutable edition before advertising it. Staging
         // details by content hash keeps the installed offline edition usable if
@@ -636,6 +640,7 @@ export function createRefreshActions(set: StoreSet, get: StoreGet) {
           },
           text,
         );
+        bootMark('core-saved');
         if (!canAdopt()) return false;
         // Publish the exact asset bindings after the core commits, but before
         // exposing its values: an on-screen ensure must not race a missing sidecar.
@@ -741,9 +746,10 @@ export function createRefreshActions(set: StoreSet, get: StoreGet) {
       } finally {
         // Clear refreshing before post-warm so the UI is interactive even while
         // awaiters (background fetch) still wait for warm/notify to finish.
+        if (deferWarm) warmingJobs.set(get, (warmingJobs.get(get) ?? 0) + 1);
         set({
           refreshing: false,
-          postRefreshWarming: deferWarm,
+          ...(deferWarm ? { postRefreshWarming: true } : {}),
           payloadProgress: null,
         });
         if (manual) hapticRefreshComplete();
@@ -756,7 +762,12 @@ export function createRefreshActions(set: StoreSet, get: StoreGet) {
           work.stage('Waiting for bank rate history preparation');
           await historyWork;
           work.finish(workOutcome);
-          if (deferWarm) set({ postRefreshWarming: false });
+          if (deferWarm) {
+            // Another refresh may still be warming; only the last one clears the flag.
+            const left = (warmingJobs.get(get) ?? 1) - 1;
+            warmingJobs.set(get, left);
+            if (left <= 0) set({ postRefreshWarming: false });
+          }
         }
       }
     },

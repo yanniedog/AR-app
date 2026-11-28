@@ -5,6 +5,7 @@ import { SECTION_KEYS } from '../types';
 import { StandardUrl } from './standardUrl';
 import type { EligibilityScenario, ScenarioRole } from '../data/eligibilityContracts/facts';
 import { brandKeyForProvider, resolveBrandShort } from '../data/bankBrand';
+import { displayProviderName } from '../data/providerDisplayName';
 import type { RatesSectionState } from '../data/ratesSession';
 import type { MortgageInputs } from '../data/mortgageContracts/types';
 import type { RateRow, SectionKey } from '../types';
@@ -22,6 +23,7 @@ import type { CurrentProductOption } from '../data/scenarioCatalog';
 /** Reviewed actions, field names, statuses and fact units. Never explanatory prose. */
 export const UI_LABELS = [
   'Reference product', 'Exact scope',
+  'Any', 'Timeframe', 'Scenarios', '3M', '1Y', '5Y', '10Y', '20Y', '30Y', '40Y', '50Y',
   'Source criteria', 'Selected products only', 'Search selected products', 'Matching records', 'Typed records', 'Source-only records',
   'Record', 'First record', 'Previous record', 'Next record', 'Last record',
   'Conditional', 'Conflicting', 'Attributes', 'Bundles', 'Tiers', 'All', 'Coverage unverified',
@@ -46,14 +48,14 @@ export const UI_LABELS = [
   'Unverified details', 'Quarantined tiers', 'History days', 'Daily gaps', 'Rendered coverage', 'Chart gaps', 'Processing gaps', 'Source unavailable',
   '', '—', '·', ':', '/', '→', '↑', '↓', '%', '$', '#', '(', ')', '+', '−', '–', ' ', ' · ', ', ', ' — ', ' / ', ': ', '<', '>', '≤', '≥',
   'Rates', 'Saved', 'Market', 'Account', 'Profile', 'Settings', 'About',
-  'Saved requirements', 'Temporary filters', 'After saved requirements', 'All screens', 'Catalogue',
+  'Show saved matches', 'Visible rates', 'Include low savings rates', 'Saved requirements', 'Temporary filters', 'After saved requirements', 'All screens', 'Catalogue',
   'Edit saved requirements', 'Clear Home loans requirements', 'Clear all saved requirements',
   'Reset temporary filters', 'Reset Rates view', 'Other saved selections',
   'Updating', 'Previous results',
   'Rates per page', 'Products per page', 'Page', 'First', 'Previous', 'Next', 'Last',
   'Source evidence', 'Original response', 'Ambiguous', 'Index only',
   'Exact product', 'Product variant', 'Product family', 'Shared provider terms', 'Background',
-  'Supplementary', 'Superseded', 'Document type', 'Open document', 'Provider website', 'Documents',
+  'Supplementary', 'Superseded', 'Document type', 'Open document', 'Provider website', 'Source page', 'Documents',
   'Specificity unknown',
   'Equal to', 'At least', 'At most', 'Filter value', 'Invalid value',
   'Search criteria', 'Show more',
@@ -86,7 +88,7 @@ export const UI_LABELS = [
   'Online', 'Live', 'Local', 'Partial', 'Complete', 'Coverage', 'Core', 'Details', 'History', 'Data',
   'LVR', 'Balance', 'Minimum', 'Maximum', 'Term', 'Months', 'Years', 'months', 'years',
   'month', 'year', 'mo', 'yr', 'days', 'bps', 'AUD', 'per month', 'per year', 'at maturity',
-  'Variable', 'Fixed', 'Principal & interest', 'Interest only', 'Owner occupied', 'Investor',
+  'Variable', 'Fixed', 'P&I', 'Principal & interest', 'Interest only', 'Owner occupied', 'Investor',
   'Buying', 'Refinancing', 'Loan needed', 'Property price ($)', 'Property value ($)',
   'Your savings ($)', 'Upfront costs ($)', 'Loan balance ($)', 'Years left', 'Deposit amount ($)',
   'Current balance ($)', 'Current mortgage bank', 'Select bank', 'Current product',
@@ -183,7 +185,7 @@ export const UI_LABELS = [
   'Early / extra repayments', 'Redraw facility', 'Guarantor option', 'Cashback offer',
   'PayID', 'Unlimited transactions', 'Free transactions', 'Bill payment', 'Card access', 'Digital banking',
   'Status', 'App update', 'Managed by Google Play', 'Automatic app updates',
-  'Download APKs on Wi-Fi only', 'Waiting for Wi-Fi', 'Cancelled', 'Downloading',
+  'Waiting for network', 'Cancelled', 'Downloading',
   'Incompatible device', 'Checking', 'Check failed', 'Download update', 'Verified APK', 'APK',
   'GitHub', 'Wi-Fi only', 'Current network', 'Android installation permission', 'Update failed',
   'Install when ready', 'Resume update', 'Install update', 'Download & install', 'Latest',
@@ -219,7 +221,7 @@ export const UI_LABELS = [
   'Missing observations', 'Bank margin', 'Established', 'Developing', 'Limited',
   'Complete windows', 'Median response', 'With RBA', 'Opposite', 'Unchanged',
   'Tracked from', 'Tracked to', 'First move', 'After', 'Decision', 'Bank A–Z',
-  'Alphabetical', 'Observations', 'Monthly observations', 'Search alert', 'Best rate',
+  'Alphabetical', 'Observations', 'Monthly observations', 'Search alert', 'Best rate', 'Best advertised',
   'Improved', 'Rate changed', 'RBA cash rate changed', 'RBA cash rate held',
   'Criteria', 'AND', 'OR', 'NOT', '=', '≠', 'Meets', 'Does not meet', 'Needs information',
   'Not assessed', 'Overlapping groups', 'End excluded', 'Matched', 'Not listed', 'No exact match',
@@ -269,7 +271,7 @@ export const UI_LABELS = [
   'Automatic', 'YYYY-MM-DD', 'Amount', 'Whole months', 'Whole numbers', 'Past date',
   'Conditional rate', 'Rate scenarios', 'Offset scenarios', 'Outside tracked LVR bands',
   'Deposit to LVR', 'Initial repayment', 'Initial monthly repayment', 'Simple annual interest',
-  'Maturity unpublished', 'Eligibility / rate conditions unverified', 'Verify access',
+  'Maturity unpublished', 'Maturity estimate unavailable', 'Eligibility / rate conditions unverified', 'Verify access',
   'Staff', 'Occupation', 'Membership', 'Business / SMSF', 'Students', 'First-home buyers',
   'Youth', 'Pensioners', 'Region', 'Package / existing customers', 'Application channel',
   'Recorded result', 'Recorded criteria', 'Available', 'Not calculated', 'Clipboard unavailable',
@@ -325,7 +327,7 @@ export const UI_LABELS = [
   'Debt', 'Fee', 'Security', 'Common period', 'Common amount', 'Common funding date',
   'Ranking', 'Transfers', 'Linked accounts', 'Owner-occupied', 'Variable rate', 'Fixed rate',
   'Savings account', 'At-call', 'Base rate', 'Flat rate', 'Tiered balance', 'Term deposit',
-  'Paid at maturity', 'Paid monthly', 'Paid quarterly', 'Paid semi-annually', 'Paid annually',
+  'Paid at maturity', 'Paid monthly', 'Paid fortnightly', 'Paid every 4 weeks', 'Fortnightly or monthly', 'Paid quarterly', 'Paid semi-annually', 'Paid annually',
   'Paid weekly', 'Paid daily', 'Other', 'Categories', 'Parent sections', 'Show parent sections',
   'Close parent sections', 'Dismiss parent sections', 'Subscription', 'Filters', 'Search lenders',
   'Account features', 'Published details', 'Options', 'Lowest', 'Highest', 'Incomplete',
@@ -447,7 +449,13 @@ export const UI_LABELS = [
   'K', 'M', 'Amount unit', 'millions of dollars', 'dollars',
   'Carousel', 'List', 'Clear filters',
   'Keep current', 'Use saved', 'Choose saved value',
-  'All product variants', 'Upfront fee', 'Best gap', 'Browse rates', 'Trends', 'Decreases', 'Big four', 'All banks', 'Search banks', 'Full', 'Show fewer',
+  'All product variants', 'Upfront fee', 'Best gap',
+  'Variation fee', 'Exit fee', 'Ongoing fee', 'Event fee', 'Transaction fee', 'Withdrawal fee', 'Deposit fee', 'Payment fee', 'Purchase fee', 'Variable fee', 'Other fee', 'Cash advance fee', 'Dishonour fee', 'Late payment fee', 'Enquiry fee', 'Replacement fee', 'Upfront per plan fee',
+  'NPP payments', 'Notifications', 'Digital wallet', 'Fraud protection', 'Relationship management', 'Complementary product discounts', 'Additional cards', 'Loyalty program', 'Bonus rewards', 'Funds availability', 'Interest free', 'Interest free transfers', 'Balance transfers', 'Insurance', 'Instalment plan', 'Donate interest', 'Free transactions allowance', 'Opening balance', 'Staff applicants', 'Minimum turnover',
+  'hour', 'hours', 'minute', 'minutes', 'second',
+  'Apple Pay', 'Google Pay', 'Samsung Pay', 'Garmin Pay', 'Fitbit Pay', 'BPAY', 'PayTo', 'Osko', 'Visa Debit card', 'Mastercard Debit card', 'Debit card', 'Credit card', 'SMS', 'Push notifications',
+  'Other criterion', 'Other feature', 'None published', 'Bank updated', 'No published restriction', 'Not extracted', 'Overview', 'Fee schedule', 'Eligibility page', 'Official page',
+  'Detail gaps', 'Rendered gaps', 'Raw codes', 'Duplicates', 'Suppressed names', 'Companion channels', 'Channel published', 'Channel absent', 'Browse rates', 'Trends', 'Decreases', 'Big four', 'All banks', 'Search banks', 'Full', 'Show fewer',
 ] as const;
 
 export type UiLabel = typeof UI_LABELS[number];
@@ -696,6 +704,36 @@ export function uiBackgroundWorkStage(job: BackgroundWorkSnapshot, index?: numbe
 function identity(value: string | null | undefined): UiText {
   return known(value?.replace(/[\r\n\t]/g, ' ').trim() || 'Unknown');
 }
+const PUBLISHED_TEXT_CONTROL = /[\u0000-\u001f\u007f-\u009f\u2028\u2029]/;
+const PUBLISHED_TEXT_URL = /(?:https?:\/\/|www\.|:\/\/)/i;
+/** Bank-published text admitted as a fact value: bounded, single line, no links. Never a label for prose. */
+export function uiPublishedText(value: unknown, max = 160): UiText | null {
+  if (typeof value !== 'string') return null;
+  // Control characters (including newlines and tabs) are rejected before whitespace is normalised.
+  if (PUBLISHED_TEXT_CONTROL.test(value)) return null;
+  const text = value.replace(/\s+/g, ' ').trim();
+  if (!text || text.length > max || PUBLISHED_TEXT_URL.test(text)) return null;
+  return known(text);
+}
+/** A concise charge, feature or criterion name; sentences and marketing paragraphs never qualify. */
+export function uiPublishedConciseName(value: unknown): UiText | null {
+  const text = uiPublishedText(value, 80);
+  if (!text) return null;
+  if (text.split(' ').length > 9 || /[.!?;]\s|[.!?]$/.test(text)) return null;
+  return text;
+}
+const FEE_TYPE_LABELS: Readonly<Record<string, UiLabel>> = {
+  PERIODIC: 'Ongoing fee', VARIATION: 'Variation fee', EXIT: 'Exit fee', UPFRONT: 'Upfront fee', EVENT: 'Event fee',
+  TRANSACTION: 'Transaction fee', WITHDRAWAL: 'Withdrawal fee', DEPOSIT: 'Deposit fee', PAYMENT: 'Payment fee', PURCHASE: 'Purchase fee',
+  VARIABLE: 'Variable fee', OTHER: 'Other fee', ANNUAL: 'Annual fee', ANNUAL_FEE: 'Annual fee',
+  CASH_ADVANCE: 'Cash advance fee', DISHONOUR: 'Dishonour fee', LATE_PAYMENT: 'Late payment fee', ENQUIRY: 'Enquiry fee', REPLACEMENT: 'Replacement fee',
+  UPFRONT_PER_PLAN: 'Upfront per plan fee',
+};
+/** Closed CDR fee-type codes only; anything else stays an Unknown identity. */
+export function uiFeeTypeLabel(code: string | undefined): UiText | null {
+  const label = FEE_TYPE_LABELS[(code ?? '').trim().toUpperCase()];
+  return label ? known(label) : null;
+}
 // Explicit fee identities reviewed against the retained Bankwest and
 // Dnister/BCU source fixtures, plus the bundled primary-source details sample.
 // New publisher wording requires identity review; source presence alone never
@@ -715,6 +753,17 @@ const REVIEWED_PUBLISHED_FEE_NAMES = new Set([
   'Online Redraw Fee', 'Manual Redraw Fee', 'Break Cost Fee', 'Default Fee',
   'Duplicate Fee', 'Establishment Fee', 'Monthly Admin Fee',
   'Security Processing Fee', 'Variation Fee',
+  // Concise fee identities from retained real CDR captures; names carrying conditions are excluded.
+  'Direct Debit Dishonour Fee', 'Settlement Fee', 'Default Notice Fee', 'Arrears Letter Fee',
+  'Discharge of Mortgage Fee', 'Monthly Service Fee', 'Dormant Account Fee', 'Periodical Payment Dishonour Fee',
+  'Periodical Payment Fee', 'Telegraphic transfer fee within Australia', 'Replacement Visa Debit Card',
+  'Excess coin fee', 'Currency Conversion Fee', 'Special Clearance Cheque', 'Copy of a Cheque',
+  'Domestic ATM Transaction', 'EFTPOS Transaction', 'Over the Counter Fee', 'Trace to Other Bank',
+  'Bank Audit Certificate', 'Security Postage', 'Cash Passport Commission', 'VISA Chargeback Request',
+  'Replacement of Lost VISA Debit Card', 'Monthly VISA Debit Card Fee', 'Duplicate Deposit Book',
+  'Issue Corporate Cheque', 'Cheque Collection', 'Branch Cheque Withdrawal', 'Branch Cheque Deposit',
+  'Quick Debit Dishonour Fee', 'Returned EFT Payment Fee', 'Member Cheque Dishonour Fee', 'Agency withdrawal',
+  'Account Information Fee',
 ].map(name => name.toLowerCase()));
 /** Reviewed published charge identity only; descriptions and conditions are never labels. */
 export function uiPublishedFeeName(item: DetailItem): UiText {
@@ -725,6 +774,16 @@ export function uiPublishedFeeName(item: DetailItem): UiText {
     ? known(name.trim()) : uiLabel('Unknown');
 }
 export function uiProductName(row: Pick<RateRow, 'product_name'>): UiText { return identity(row.product_name); }
+/** Lender and product name from a canonical product key; the raw key is an identifier, not a label. */
+export function uiProductKeyLabel(productKey: string): UiText {
+  const segments = productKey.split('|');
+  // Canonical UIDs and other opaque keys carry no lender or product name.
+  if (segments.length < 4) return uiIdentifier(productKey);
+  const [provider, , , ...nameParts] = segments;
+  const name = nameParts.join('|');
+  const providerText = uiPublishedConciseName(displayProviderName(provider)), nameText = uiPublishedText(name, 160);
+  return providerText && nameText ? known(`${providerText} · ${nameText}`) : nameText ?? providerText ?? uiLabel('Unknown');
+}
 export function uiProductReference(row: RateRow): UiText {
   const expected = [row.provider, row.product_id ?? '', row.category ?? '', row.product_name].join('|');
   return row.product_key === expected ? identity(row.product_key) : uiIdentifier(row.product_key);
@@ -747,15 +806,15 @@ export function uiDetailsProductReference(details: DetailsPayload | null | undef
     || bound.productCategory !== undefined && bound.productCategory !== category)) return uiLabel('Unverified');
   return identity(productKey);
 }
-export function uiProviderName(row: Pick<RateRow, 'provider'>): UiText { return identity(row.provider); }
+export function uiProviderName(row: Pick<RateRow, 'provider'>): UiText { return identity(displayProviderName(row.provider ?? '')); }
 /** Known brands use their reviewed short name; other lenders keep their full name. */
 export function uiProviderShort(row: Pick<RateRow, 'provider'>): UiText {
-  return identity(brandKeyForProvider(row.provider) ? resolveBrandShort(row.provider) : row.provider);
+  return identity(brandKeyForProvider(row.provider) ? resolveBrandShort(row.provider) : displayProviderName(row.provider ?? ''));
 }
 export function uiPublicProductName(product: PublicProduct | CurrentProductOption): UiText { return identity(product.name); }
 export function uiPublicAliasName(alias: PublicProduct['aliases'][number]): UiText { return identity(alias.name); }
 export function uiPublicReferenceName(reference: PublicReferenceRate): UiText { return identity(reference.name); }
-export function uiPublicProviderName(item: PublicProduct | PublicCoverage): UiText { return identity(item.providerName); }
+export function uiPublicProviderName(item: PublicProduct | PublicCoverage): UiText { return identity(displayProviderName(item.providerName ?? '')); }
 export function uiPublicEvidenceLocator(evidence: PublicEvidence): UiText { return uiIdentifier(evidence.locator); }
 /** Rebind navigator titles to reviewed labels or current catalogue identities. */
 let navigationTitleIndex: {

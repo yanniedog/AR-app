@@ -47,7 +47,7 @@ function render(exact: RateRow = row, props: Partial<React.ComponentProps<typeof
   return tree;
 }
 function mainTarget(tree: Tree) {
-  return tree.root.findAllByType('PressFeedback').find(node => !node.props.testID && !String(node.props.accessibilityLabel).startsWith('View '))!;
+  return tree.root.findAllByType('PressFeedback').find(node => (node.props.testID?.startsWith('rate-card-') || !node.props.testID) && !String(node.props.accessibilityLabel).startsWith('View '))!;
 }
 
 beforeEach(() => { mockDimensions = { width: 360, height: 800, scale: 3, fontScale: 1 }; jest.clearAllMocks(); });
@@ -232,7 +232,7 @@ test.each([false, true])('loading rows keep the listing baseline and noninteract
     expect(rows).toHaveLength(3);
     for (const row of rows) {
       expect(row.props.style).toMatchObject({ flexDirection: 'row', alignItems: 'center', gap: COMPACT_ROW.gap,
-        paddingVertical: COMPACT_ROW.inset, paddingHorizontal: 0, minHeight: COMPACT_ROW.minHeight });
+        paddingVertical: COMPACT_ROW.rowInset, paddingHorizontal: 0, minHeight: COMPACT_ROW.minHeight });
       expect(row.props.style.minHeight).toBe(COMPACT_ROW.minHeight);
       expect(row.props.style.borderBottomWidth).toBe(StyleSheet.hairlineWidth);
       expect(row.props).toMatchObject({ accessible: false, accessibilityElementsHidden: true,
@@ -423,5 +423,25 @@ test('holds measured icons in the fixed-row coordinate space and ignores stale g
     act(() => oldLayout({ nativeEvent: { layout: { x: 0, y: 0, width: 60, height: 20 } } }));
     act(() => mainTarget(tree).props.onLongPress({ nativeEvent: { locationX: 140, locationY: 38 } }));
     expect(mockShow).toHaveBeenLastCalledWith('Details');
+  } finally { act(() => tree.unmount()); }
+});
+
+test.each([
+  ['NAB Base Variable Rate Home Loan', 'PRINCIPAL_AND_INTEREST', '0.0694', '$4,298/month · P&I · 30 yr'],
+  ['NAB Tailored Home Loan', 'INTEREST_ONLY', '0.0774', '$3,759/month · Interest only'],
+])('shows the monthly amount and basis together for %s', (product_name, repayment_type, comparison_rate, expected) => {
+  const tree = render({ product_name, product_key: product_name, provider: 'NATIONAL AUSTRALIA BANK',
+    rate: '0.0694', comparison_rate, repayment_type }, { repaymentAmount: 650000 });
+  try {
+    expect(tree.root.findByProps({ testID: 'compact-repayment' }).props.children).toBe(expected);
+    expect(mainTarget(tree).props.accessibilityLabel).toContain(expected);
+  } finally { act(() => tree.unmount()); }
+});
+
+test('provisional mortgage rows retain their repayment line without showing a stale amount', () => {
+  const tree = render({ ...row, repayment_type: 'INTEREST_ONLY' }, { repaymentAmount: 'pending' });
+  try {
+    expect(tree.root.findByProps({ testID: 'compact-repayment' }).props.children).toBe('Updating');
+    expect(tree.root.findByProps({ testID: 'compact-product-row' }).props.style.height).toBeUndefined();
   } finally { act(() => tree.unmount()); }
 });

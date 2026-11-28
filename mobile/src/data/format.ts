@@ -1,5 +1,6 @@
 import type { ProductDetail, RateRow } from '../types';
-import { toFraction, isoDurationMonths } from './rateNumbers';
+import { toFraction } from './rateNumbers';
+import { advertisedTermMonths } from './calc';
 import { isBroadlyAvailable, isConditionalDepositRate, isNonStandard } from './rateClassification';
 import { getSuitabilityAllowed } from './suitabilityGate';
 import { mandatoryEligibleRows } from './eligibilityGate';
@@ -49,6 +50,26 @@ const ENUM_LABEL_OVERRIDES: Readonly<Record<string, UiLabel>> = {
   PENSION_RECIPIENT: 'Pension recipients',
   RESIDENCY_STATUS: 'Residency status',
   STUDENT: 'Students',
+  NPP_ENABLED: 'NPP payments',
+  NOTIFICATIONS: 'Notifications',
+  DIGITAL_WALLET: 'Digital wallet',
+  FRAUD_PROTECTION: 'Fraud protection',
+  RELATIONSHIP_MANAGEMENT: 'Relationship management',
+  COMPLEMENTARY_PRODUCT_DISCOUNTS: 'Complementary product discounts',
+  ADDITIONAL_CARDS: 'Additional cards',
+  LOYALTY_PROGRAM: 'Loyalty program',
+  BONUS_REWARDS: 'Bonus rewards',
+  FUNDS_AVAILABLE_AFTER: 'Funds availability',
+  INTEREST_FREE: 'Interest free',
+  INTEREST_FREE_TRANSFERS: 'Interest free transfers',
+  BALANCE_TRANSFERS: 'Balance transfers',
+  INSURANCE: 'Insurance',
+  INSTALMENT_PLAN: 'Instalment plan',
+  DONATE_INTEREST: 'Donate interest',
+  FREE_TXNS_ALLOWANCE: 'Free transactions allowance',
+  OPENING_BALANCE: 'Opening balance',
+  STAFF: 'Staff applicants',
+  MIN_TURNOVER: 'Minimum turnover',
   // This code occurs in both loan-purpose and repayment fields. It does not
   // establish customer eligibility or a particular purpose/repayment method.
   UNCONSTRAINED: 'Unspecified',
@@ -58,6 +79,8 @@ const ENUM_LABEL_OVERRIDES: Readonly<Record<string, UiLabel>> = {
   INVESTOR: 'Investor', INVESTMENT: 'Investor', INV: 'Investor',
   VARIABLE: 'Variable', FIXED: 'Fixed', BASE: 'Ongoing', BONUS: 'Bonus rate', INTRO: 'Introductory', INTRODUCTORY: 'Introductory',
   BUNDLE_DISCOUNT_FIXED: 'Fixed · bundle', BUNDLE_DISCOUNT_VARIABLE: 'Variable · bundle',
+  QUARTERLY: 'Paid quarterly', SEMI_ANNUALLY: 'Paid semi-annually',
+  FORTNIGHTLY: 'Paid fortnightly', FOUR_WEEKLY: 'Paid every 4 weeks', FORTNIGHTLY_OR_MONTHLY: 'Fortnightly or monthly',
   ONLINE: 'Online', MONTHLY: 'Monthly', AT_MATURITY: 'at maturity', LVR: 'LVR', TD: 'TD',
   SAVINGS: 'Savings', STANDARD: 'Standard', ANNUALLY: 'Annually', BASIC: 'Basic',
   MIN_AGE: 'Minimum age', MAX_AGE: 'Maximum age', MIN_BALANCE: 'Minimum balance', MAX_BALANCE: 'Maximum balance',
@@ -105,6 +128,10 @@ export function formatMoneyShort(value: string | number | null | undefined): UiT
   const amount = Math.abs(cents - nearestThousand * 100) <= 100
     && (nearestThousand !== 0 || Math.abs(cents) <= 1) ? nearestThousand
     : Math.abs(cents - nearestDollar * 100) <= 1 ? nearestDollar : n;
+  if (Math.abs(amount) >= 1_000_000 && Number.isInteger(amount / 1_000)) {
+    const millions = Number((amount / 1_000_000).toFixed(3));
+    return uiJoin('$', uiNumber(millions, (String(millions).split('.')[1] ?? '').length), 'm');
+  }
   if (Math.abs(amount) >= 1_000) {
     const thousands = Number((amount / 1_000).toFixed(5));
     return uiJoin('$', uiNumber(thousands, (String(thousands).split('.')[1] ?? '').length), 'k');
@@ -125,13 +152,12 @@ export function formatBalanceRange(
 }
 
 export function formatTerm(row: RateRow): UiText {
-  // term_months is authoritative; otherwise parse the ISO `term` (e.g. "P36M" = 3 yrs).
-  // NB: ribbon_fixed_term only mirrors the *number* in `term` (P3Y→3, P36M→36), so its
-  // unit is ambiguous on its own — only fall back to it (as years) when nothing else.
-  let months = toNumber(row.term_months);
-  if (months === null || months <= 0) {
-    months = isoDurationMonths(typeof row.term === 'string' ? row.term : undefined);
+  const dayTerm = /^P(\d+)D$/.exec(row.term ?? '');
+  if (dayTerm && Number.isSafeInteger(Number(dayTerm[1])) && Number(dayTerm[1]) > 0) {
+    const days = Number(dayTerm[1]);
+    return uiJoin(uiNumber(days), ' ', days === 1 ? 'day' : 'days');
   }
+  const months = advertisedTermMonths(row);
   if (months !== null && months > 0) {
     if (months % 12 === 0) {
       const years = months / 12;
@@ -139,8 +165,6 @@ export function formatTerm(row: RateRow): UiText {
     }
     return uiJoin(uiNumber(months, Math.min(6, (String(months).split('.')[1] ?? '').length)), ' ', 'mo');
   }
-  const fixed = toNumber(row.ribbon_fixed_term);
-  if (fixed !== null && fixed > 0) return uiJoin(uiNumber(fixed, Math.min(6, (String(fixed).split('.')[1] ?? '').length)), ' ', fixed > 1 ? 'yrs' : 'yr', ' ', 'fixed');
   return uiLabel('');
 }
 

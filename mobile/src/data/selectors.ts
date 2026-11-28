@@ -1,4 +1,4 @@
-import { matchesMortgageFacet } from './mortgageFacets';
+import { rowRepaymentType, matchesMortgageFacet } from './mortgageFacets';
 import { SECTIONS } from '../constants';
 import { getMandatoryEligibilityRevision, mandatoryEligibleRows } from './eligibilityGate';
 import { getSuitabilityRevision } from './suitabilityGate';
@@ -14,6 +14,8 @@ import {
 } from './detailSearch';
 import { productHasAllEligibilityCriteria } from './eligibility';
 import { productHasAllFeatures } from './featuresCore';
+import { cooperativeSliceMs } from '../lib/firstValue';
+import { bootCount } from '../lib/bootCounters';
 import {
   effectiveFraction,
   sortByDisplayLabel,
@@ -53,6 +55,7 @@ export interface Filters {
   factCriteria: FactCriterion[];
   factMatchMode?: 'matching' | 'unknown';
   includeNonStandard: boolean;
+  includeLowSavingsRates?: boolean;
 }
 
 export const EMPTY_FILTERS: Filters = {
@@ -130,10 +133,10 @@ export { MIN_MEANINGFUL_DEPOSIT_RATE_FRACTION, isMeaningfulDepositRate };
  *  Published zero/negative headlines are tokens (`toFraction` maps them to null);
  *  genuinely missing/unparseable headlines are kept (e.g. incomplete bonus rows).
  */
-function passesDepositTokenFloor(row: RateRow, section: SectionKey): boolean {
+function passesDepositTokenFloor(row: RateRow, section: SectionKey, includeLowSavingsRates = false): boolean {
   if (section === 'Mortgage') return true;
   const v = effectiveFraction(row);
-  if (v !== null) return isMeaningfulDepositRate(v, section);
+  if (v !== null) return section === 'Savings' && includeLowSavingsRates ? v > 0 : isMeaningfulDepositRate(v, section);
   const raw = row.rate;
   if (raw === null || raw === undefined || raw === '') return true;
   const n = typeof raw === 'number' ? raw : Number(raw);
@@ -352,6 +355,52 @@ export function sortRows(
     .map(({ row }) => row);
 }
 
+/** The `limit` leading rows of `sortRows(rows, ...)`, returned in input order.
+ * Bounded selection with the exact comparator and tie order of the full sort,
+ * so large books can name their first page without sorting every row. */
+export function leadingSortedRowsInInputOrder(
+  rows: readonly RateRow[],
+  limit: number,
+  sortKey: SortKey,
+  section: SectionKey,
+  metric: RankMetric = 'base',
+  mortgageMetric: MortgageRateMetric = 'comparison',
+): RateRow[] {
+  const eligible = mandatoryEligibleRows(rows as RateRow[]);
+  if (limit <= 0) return [];
+  if (eligible.length <= limit) return [...eligible];
+  const lowerIsBetter = SECTIONS[section].lowerIsBetter;
+  const worse = (a: PreparedSortRow, b: PreparedSortRow) =>
+    comparePreparedRows(a, b, sortKey, section, lowerIsBetter, mortgageMetric) > 0;
+  // Max-heap on "worse": the root is the weakest of the current leaders.
+  const heap: PreparedSortRow[] = [];
+  const up = (from: number) => {
+    let at = from;
+    while (at > 0) {
+      const parent = (at - 1) >> 1;
+      if (!worse(heap[at], heap[parent])) break;
+      [heap[at], heap[parent]] = [heap[parent], heap[at]]; at = parent;
+    }
+  };
+  const down = (from: number) => {
+    let at = from;
+    for (;;) {
+      const left = at * 2 + 1, right = left + 1;
+      let top = at;
+      if (left < heap.length && worse(heap[left], heap[top])) top = left;
+      if (right < heap.length && worse(heap[right], heap[top])) top = right;
+      if (top === at) break;
+      [heap[at], heap[top]] = [heap[top], heap[at]]; at = top;
+    }
+  };
+  for (let index = 0; index < eligible.length; index++) {
+    const item = prepareSortRow(eligible[index], index, sortKey, section, metric, mortgageMetric);
+    if (heap.length < limit) { heap.push(item); up(heap.length - 1); }
+    else if (worse(heap[0], item)) { heap[0] = item; down(0); }
+  }
+  return heap.sort((a, b) => a.originalIndex - b.originalIndex).map(({ row }) => row);
+}
+
 const lenderProductCache = new WeakMap<RateRow[], WeakMap<object, Map<string, RateRow[]>>>();
 const NO_LENDER_DETAILS = {};
 
@@ -397,7 +446,34 @@ export function lenderProductRows(
 }
 
 /** Same ranking as sortRows, with bounded preparation and merge slices. */
-export async function sortRowsCooperatively(
+type CooperativeControl = { cancelled?: () => boolean; yieldControl?: () => Promise<void>; now?: () => number };
+
+/** Launch diagnostics: runs, cancels, yields, rows and wall time for one cooperative pass. */
+async function countedPass<T>(name: 'sort' | 'filter', rowCount: number, control: CooperativeControl,
+  run: (control: CooperativeControl) => Promise<T | null>): Promise<T | null> {
+  const now = control.now ?? (() => performance.now());
+  const baseYield = control.yieldControl ?? (() => yieldToUi(0));
+  bootCount(`${name}-runs`);
+  bootCount(`${name}-rows`, rowCount);
+  const started = now();
+  try {
+    const result = await run({ ...control, yieldControl: () => { bootCount(`${name}-yields`); return baseYield(); } });
+    if (result === null) bootCount(`${name}-cancels`);
+    return result;
+  } finally {
+    bootCount(`${name}-ms`, now() - started);
+  }
+}
+
+export function sortRowsCooperatively(
+  rows: RateRow[], sortKey: SortKey, section: SectionKey,
+  metric: RankMetric = 'base', mortgageMetric: MortgageRateMetric = 'comparison',
+  control: CooperativeControl = {},
+): Promise<RateRow[] | null> {
+  return countedPass('sort', rows.length, control, counted => sortRowsCooperativelyUncounted(rows, sortKey, section, metric, mortgageMetric, counted));
+}
+
+async function sortRowsCooperativelyUncounted(
   rows: RateRow[],
   sortKey: SortKey,
   section: SectionKey,
@@ -415,7 +491,7 @@ export async function sortRowsCooperatively(
   // section's merge performs thousands of checkpoints: stay synchronous until
   // the CPU slice actually expires, then yield to the host rather than merely
   // cycling through promise continuations.
-  const sliceExpired = () => now() - sliceStarted >= 6;
+  const sliceExpired = () => now() - sliceStarted >= cooperativeSliceMs();
   const pause = async () => {
     await yieldControl();
     sliceStarted = now();
@@ -497,12 +573,12 @@ export function prepareRowFilter(
 ): (row: RateRow) => boolean {
   return (row) => {
     if (!row) return false;
-    if (section && !passesDepositTokenFloor(row, section)) return false;
+    if (section && !passesDepositTokenFloor(row, section, filters.includeLowSavingsRates)) return false;
     if (!matchesSearch(row)) return false;
     if (!inList(row.provider, filters.providers)) return false;
     if (!inList(row.rate_type, filters.rateTypes)) return false;
     if (!matchesLvrTier(row.lvr_tier, filters.lvrTiers)) return false;
-    if (!matchesMortgageFacet(row.ribbon_repayment_type ?? row.repayment_type, filters.repaymentTypes, 'repayment')) return false;
+    if (!matchesMortgageFacet(rowRepaymentType(row), filters.repaymentTypes, 'repayment')) return false;
     if (!matchesMortgageFacet(row.loan_purpose ?? row.security_purpose, filters.loanPurposes, 'purpose')) return false;
     if (!inList(row.ribbon_deposit_kind, filters.depositKinds)) return false;
     if (!inList(row.interest_payment, filters.interestPayments)) return false;
@@ -541,7 +617,15 @@ export async function prepareSearchRows(
 }
 
 /** Share search membership with live filter counts without a render-time catalogue scan. */
-export async function filterRowsCooperatively(
+export function filterRowsCooperatively(
+  rows: RateRow[], filters: Filters, detailsProducts?: Record<string, ProductDetail> | null,
+  searchIndex?: SearchIndexPayload | null, section?: SectionKey | null,
+  control: CooperativeControl = {},
+): Promise<RateRow[] | null> {
+  return countedPass('filter', rows.length, control, counted => filterRowsCooperativelyUncounted(rows, filters, detailsProducts, searchIndex, section, counted));
+}
+
+async function filterRowsCooperativelyUncounted(
   rows: RateRow[], filters: Filters, detailsProducts?: Record<string, ProductDetail> | null,
   searchIndex?: SearchIndexPayload | null, section?: SectionKey | null,
   control: { cancelled?: () => boolean; yieldControl?: () => Promise<void>; now?: () => number } = {},
@@ -562,7 +646,7 @@ export async function filterRowsCooperatively(
   for (let offset = 0; offset < rows.length; offset += 32) {
     const batch = visibleAccountRows(rows.slice(offset, offset + 32), filters.includeNonStandard, detailsProducts);
     for (const row of batch) if (predicate(row)) filtered.push(row);
-    if (now() - sliceStarted >= 6) {
+    if (now() - sliceStarted >= cooperativeSliceMs()) {
       await yieldControl();
       sliceStarted = now();
     }

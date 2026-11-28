@@ -435,9 +435,9 @@ describe('app-health data quality', () => {
     const baseDetail = {
       description: 'Complete product description',
       last_updated: '2026-09-01T00:00:00Z',
-      fees: [{ name: 'Account fee', amountStatus: 'fixed' as const, amount: '0' }],
-      features: [{ label: 'OFFSET', value: 'Yes' }],
-      eligibility: [{ label: 'RESIDENCY', value: 'Australian resident' }],
+      fees: [{ name: 'Annual fee', label: 'PERIODIC', amountStatus: 'fixed' as const, amount: '0' }],
+      features: [{ label: 'OFFSET' }],
+      eligibility: [{ label: 'RESIDENCY_STATUS', value: 'Australian resident' }],
       links: { overview: 'https://example.com/overview' },
       sourceDocuments: [{ url: 'https://example.com/doc', sourcePath: 'doc.json', relation: 'overview' }],
       rateConditions: {
@@ -464,6 +464,8 @@ describe('app-health data quality', () => {
       },
     };
 
+    snapshot.manifest = { ...snapshot.manifest!, product_evidence_v1: { schema: 'ar-product-evidence-reference-v1' }, product_response_evidence_v1: { schema: 'ar-product-response-evidence-reference-v1' },
+      files: { ...snapshot.manifest!.files, terms_index: { sha256: 'a'.repeat(64) } } } as never;
     const detailsCheck = byCode(
       evaluateAppHealthDataQuality(snapshot, contract, FIXTURE_NOW_MS),
       APP_HEALTH_CHECK_CODES.DETAILS_COMPLETENESS,
@@ -492,6 +494,83 @@ describe('app-health data quality', () => {
       missingSourceDocumentsProducts: 0,
       missingLastUpdatedProducts: 0,
     });
+  });
+
+  it('a removed source duplicate alone does not change the details completeness status', () => {
+    const statusWith = (eligibility: object[]) => {
+      const { snapshot, contract } = makeHealthyDataFixture();
+      const key = snapshot.core!.sections.Mortgage.rates[0].product_key;
+      snapshot.details!.products = {
+        [key]: { description: 'Loan', last_updated: '2026-01-01', links: { overview: 'https://example.com/o' },
+          fees: [{ label: 'UPFRONT', name: 'Establishment Fee', value: '100' }], eligibility,
+          features: [{ label: 'OFFSET' }], constraints: [{ label: 'MAX_LVR', value: '80' }],
+          facts: [{ id: 'f-1', kind: 'feature', canonicalKey: 'feature.offset', sourceType: 'OFFSET' }],
+          rateConditions: { entries: [{}] }, sourceDocuments: [{ url: 'https://example.com/d' }] },
+      } as never;
+      return byCode(evaluateAppHealthDataQuality(snapshot, contract, FIXTURE_NOW_MS), APP_HEALTH_CHECK_CODES.DETAILS_COMPLETENESS);
+    };
+    const entry = { label: 'NATURAL_PERSON' };
+    const without = statusWith([entry]), withDuplicate = statusWith([entry, { ...entry }]);
+    expect(withDuplicate.metrics.sourceDuplicateItemsRemoved).toBe(1);
+    expect(without.metrics.sourceDuplicateItemsRemoved).toBe(0);
+    expect(without.status).toBe('pass');
+    expect(withDuplicate.status).toBe(without.status);
+  });
+
+  it('records rendered gaps and counts removed source duplicates separately', () => {
+    const { snapshot, contract } = makeHealthyDataFixture();
+    const key = snapshot.core!.sections.Mortgage.rates[0].product_key;
+    snapshot.details!.products = {
+      [key]: {
+        description: 'Loan', last_updated: '2026-01-01', links: { overview: 'https://example.com/o' },
+        fees: [{ label: 'EVENT', name: 'Service fee', value: '40' }, { label: 'EVENT', name: 'Service fee', value: '40' }],
+        eligibility: [{ label: 'RESIDENCY_STATUS', value: 'Martian' }, { label: 'NATURAL_PERSON' }],
+        features: [{ label: 'OFFSET' }], constraints: [{ label: 'MAX_LVR', value: '80' }],
+        facts: [{ id: 'f-1', kind: 'feature', canonicalKey: 'OFFSET', sourceType: 'OFFSET' }],
+      },
+    } as never;
+    const metrics = byCode(evaluateAppHealthDataQuality(snapshot, contract, FIXTURE_NOW_MS),
+      APP_HEALTH_CHECK_CODES.DETAILS_COMPLETENESS).metrics;
+    expect(metrics).toMatchObject({
+      renderedGapsAudited: true, sourceDuplicateItemsRemoved: 1, renderedUnknownEligibilityValues: 1,
+      renderedUnknownFeeValues: 0, renderedRawCodeLabels: 0, companionChannelsExpected: 3, companionChannelsAbsent: 3,
+    });
+    expect(metrics.renderedSuppressedFeeNames).toBe(1);
+    expect(metrics.feeListsWithoutUpfrontFee).toBe(1);
+  });
+
+  it('breaks unknown values down by CDR code without publishing bank wording', () => {
+    const { snapshot, contract } = makeHealthyDataFixture();
+    const key = snapshot.core!.sections.Mortgage.rates[0].product_key;
+    snapshot.details!.products = {
+      [key]: {
+        description: 'Loan', last_updated: '2026-01-01', links: { overview: 'https://example.com/o' },
+        fees: [{ label: 'EVENT', name: 'Unreviewed courier charge' }, { label: 'EVENT', name: 'Another unreviewed charge' }],
+        eligibility: [{ label: 'OTHER', info: 'Members of the Example Club only' }, { label: 'OTHER' }, { label: 'free text code', value: 'x' }, { label: 'BANK_SPECIAL_OFFER', value: 'y' }],
+        facts: [{ id: 'n-1', kind: 'eligibility', canonicalKey: 'eligibility.other', sourceType: 'OTHER', evidenceState: 'unknown' }],
+      },
+    } as never;
+    const metrics = byCode(evaluateAppHealthDataQuality(snapshot, contract, FIXTURE_NOW_MS),
+      APP_HEALTH_CHECK_CODES.DETAILS_COMPLETENESS).metrics;
+    expect(metrics.renderedUnknownSourceAbsent).toBe(1);
+    expect(metrics.renderedSuppressedFeeNamesDistinct).toBe(2);
+    const breakdown = JSON.parse(String(metrics.renderedUnknownByCode)) as [string, number, number, number][];
+    expect(breakdown).toEqual(expect.arrayContaining([['Eligibility:OTHER', 2, 0, 1], ['Eligibility:NONSTANDARD', 2, 2, 0], ['Fees:EVENT', 2, 0, 0], ['Facts:OTHER', 1, 0, 0]]));
+    expect(String(metrics.renderedUnknownByCode)).not.toMatch(/Example Club|courier|free text|BANK_SPECIAL_OFFER/);
+  });
+
+  it('counts unverified conditions that appear only in normalized facts', () => {
+    const { snapshot, contract } = makeHealthyDataFixture();
+    const key = snapshot.core!.sections.Mortgage.rates[0].product_key;
+    snapshot.details!.products = {
+      [key]: {
+        description: 'Loan', last_updated: '2026-01-01', links: { overview: 'https://example.com/o' },
+        facts: [{ id: 'f-2', kind: 'feature', canonicalKey: 'feature.offset', sourceType: 'OFFSET', condition: 'Subject to approval' }],
+      },
+    } as never;
+    const metrics = byCode(evaluateAppHealthDataQuality(snapshot, contract, FIXTURE_NOW_MS),
+      APP_HEALTH_CHECK_CODES.DETAILS_COMPLETENESS).metrics;
+    expect(metrics.renderedUnverifiedConditions).toBeGreaterThanOrEqual(1);
   });
 
   it('warns and records internal product detail gaps and unpublished fees', () => {

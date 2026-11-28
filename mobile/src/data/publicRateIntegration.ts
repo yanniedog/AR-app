@@ -1,7 +1,7 @@
 import { scenarioForPublicProgramme } from './publicRateAlternatives';
 import { canonicalPurpose, canonicalRepayment } from './mortgageFacets';
 import type { CorePayload, RateRow, SectionKey } from '../types';
-import { calculatorAmount, computeLvr, MAX_CALCULATOR_MORTGAGE_AMOUNT } from './calc';
+import { advertisedTermMonths, calculatorAmount, computeLvr, MAX_CALCULATOR_MORTGAGE_AMOUNT } from './calc';
 import type { ProfileFilters } from './profile';
 import type { PublicProduct, PublicProgramme, PublicReferenceRate, RateResolution, RateScenario } from './publicRateModel';
 import { resolvePublicRate } from './publicRateResolver';
@@ -10,6 +10,7 @@ import { Decimal, decimalText, rateDecimal } from './publicRateDecimal';
 import type { UserRateScenario } from './userRateScenario';
 import { rowsForProductKey } from './rateRowIndex';
 import { parsePublicOfferSelectionToken } from './publicOfferIdentity';
+import { cooperativeSliceMs } from '../lib/firstValue';
 import { yieldToUi } from '../lib/yieldToUi';
 
 
@@ -222,7 +223,7 @@ export async function publicCatalogueOfferRowsCooperatively(
         appendCatalogueOfferRow(rows, product, programme, section, scenario, asOfForProgramme, resolve);
       // A single product can contain hundreds of programmes. Check the time
       // budget here so a large lender cannot monopolise the JS thread.
-      if (now() - sliceStarted >= 6) {
+      if (now() - sliceStarted >= cooperativeSliceMs()) {
         await yieldControl();
         sliceStarted = now();
         if (cancelled()) return null;
@@ -290,7 +291,7 @@ export async function publicRecommendationRowsCooperatively(
     if (includeExistingLegacy || catalogue.getProduct(row.product_key)?.status !== 'legacy') {
       current.push(bindCurrentPublicRow(row, catalogue));
     }
-    if (now() - sliceStarted >= 6) {
+    if (now() - sliceStarted >= cooperativeSliceMs()) {
       await yieldControl();
       sliceStarted = now();
       if (cancelled()) return null;
@@ -416,8 +417,11 @@ export function publicRateScenario(
   }
   if (section === 'Mortgage' && input?.mortgageRateStructure === 'fixed' && input.fixedPeriodMonths?.trim()) result.termMonths = input.fixedPeriodMonths;
   else if (input?.termMonths?.trim()) result.termMonths = input.termMonths;
-  else if (row?.term_months != null) result.termMonths = String(row.term_months);
-  if (row?.term && /^P\d+D$/.test(row.term)) result.termDays = row.term.slice(1, -1);
+  else if (row?.term && /^P\d+D$/.test(row.term)) result.termDays = row.term.slice(1, -1);
+  else if (row) {
+    const months = advertisedTermMonths(row);
+    if (months != null) result.termMonths = String(months);
+  }
   if (input?.bonusQualification === 'met') result.qualification = true;
   if (input?.bonusQualification === 'unmet') result.qualification = false;
   for (const key of ['monthlyDeposit', 'withdrawals', 'balanceGrowth', 'cardTransactions'] as const) {
@@ -529,7 +533,7 @@ export async function resolvedPublicRankingRowsCooperatively(
     const payable = payableRateForRow(row, result);
     if (payable == null) unresolved += 1;
     else resolved.push(rowWithPublicResolution(bindCurrentPublicRow(row, catalogue), result));
-    if (now() - sliceStarted >= 6) {
+    if (now() - sliceStarted >= cooperativeSliceMs()) {
       await yieldControl();
       sliceStarted = now();
       if (cancelled()) return null;

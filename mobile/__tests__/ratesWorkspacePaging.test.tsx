@@ -6,10 +6,13 @@ import TestRenderer, { act } from 'react-test-renderer';
 import { DEFAULT_PREFS } from '../src/data/storeTypes';
 import { EMPTY_FILTERS } from '../src/data/selectors';
 import { captureRatesSession, restoreRatesSession, initializeRatesSession, updateRatesSection, recordRatesScroll, useRatesSession } from '../src/data/ratesSession';
+import * as mortgageComparisonModule from '../src/data/mortgageComparison';
 import { clearMortgageComparison, setMortgageComparisonInputs, useMortgageComparison } from '../src/data/mortgageComparison';
 
 import { selectMandatoryEligibility } from '../src/data/mandatoryEligibility';
 import { installMandatoryEligibility } from '../src/data/eligibilityGate';
+import { setSuitabilityAllowed } from '../src/data/suitabilityGate';
+import * as mortgageIndexes from '../src/hooks/useMortgageResultsIndex';
 import { buildDeepPerformanceAuditPlan } from '../src/lib/performanceAuditPlan';
 import { usePerformanceAuditSurface } from '../src/hooks/usePerformanceAuditReadiness';
 import { openCompare, openProduct } from '../src/lib/nav';
@@ -869,12 +872,26 @@ test('entered comparison inputs select public pricing before ranking, cards and 
     prefs: { ...state.prefs, profileFilters: { ...state.prefs.profileFilters, rateTypes: ['VARIABLE'] } } }));
   useMortgageComparison.setState({ loanAmount: '600000', lvr: '75' });
   install();
+  const mortgageIndex = jest.spyOn(mortgageIndexes, 'useMortgageResultsIndex');
   const tree = mount(), list = () => tree.root.findByType('FlashList').props;
   try {
     expect(list().data.map((row: any) => [row.public_offer_id, row.rate])).toEqual([['high-lvr', '0.06']]);
     const savedFacts = () => tree.root.findAllByType('AppText').map((node: any) => node.props.children);
     expect(savedFacts()).toContain('Catalogue: 0 products · 0 banks · 0 rates');
     expect(savedFacts()).toContain('After saved requirements: 0 products · 0 banks · 0 rates');
+    try {
+      act(() => {
+        setSuitabilityAllowed(new Set(), { rebuildClosed: true });
+        updateRatesSection('Mortgage', { includeNonStandardOverride: false });
+      });
+      expect(savedFacts()).toContain('After saved requirements: Pending');
+      expect(mortgageIndex.mock.lastCall?.[5]).toBe(false);
+    } finally {
+      act(() => {
+        setSuitabilityAllowed(null);
+        updateRatesSection('Mortgage', { includeNonStandardOverride: null });
+      });
+    }
     expect(tree.root.findByType('ProductCard').props.rateScenario).toMatchObject({ amount: '600000', lvr: '0.75' });
     act(() => updateRatesSection('Mortgage', { selectMode: true }));
     act(() => tree.root.findByType('ProductCard').props.onPress());
@@ -1034,7 +1051,7 @@ test.each([false, true])('public-only facet chips reveal an offer with saved leg
   } finally { act(() => tree.unmount()); }
 });
 
-test('multiple mortgage chips retain both public-only offers with exact row pricing scope', () => {
+test('saved multi-value mortgage facets retain both public-only offers with exact row pricing scope', () => {
   const options = [['owner-pi', 'OWNER_OCCUPIED', 'PRINCIPAL_AND_INTEREST', '0.05'], ['investor-io', 'INVESTMENT', 'INTEREST_ONLY', '0.06']];
   const programmes = options.map(([id, purpose, repayment, value]) => {
     const p = publicProgramme({ programmeId: id, offerId: id, sourceBindings: [], conditions: [
@@ -1055,10 +1072,9 @@ test('multiple mortgage chips retain both public-only offers with exact row pric
   try {
     act(() => tree.root.findByProps({ accessibilityLabel: 'Edit' }).props.onPress());
     const chips = () => tree.root.findByProps({ testID: 'mortgage-comparison-controls' }).findAllByType('Chip');
-    // The first explicit choice replaces each shown default; the next one adds.
-    for (const label of ['Investor', 'Owner occupied', 'Interest only', 'Principal & interest']) {
-      act(() => chips().find((chip: any) => chip.props.label === label)!.props.onPress());
-    }
+    // Facets saved before purpose and repayment became single-choice still price every saved combination.
+    act(() => updateRatesSection('Mortgage', current => ({ filters: { ...current.filters,
+      loanPurposes: ['INVESTMENT', 'OWNER_OCCUPIED'], repaymentTypes: ['INTEREST_ONLY', 'PRINCIPAL_AND_INTEREST'] } })));
     expect(tree.root.findByType('FlashList').props.data.map((row: any) => [row.public_offer_id, row.rate]))
       .toEqual([['owner-pi', '0.05'], ['investor-io', '0.06']]);
     expect(tree.root.findAllByType('ProductCard').map((card: any) => [card.props.rateScenario.purpose, card.props.rateScenario.repayment]))
@@ -1124,6 +1140,83 @@ test('loaded legacy mortgage edits settle in the same render without reloading d
     expect(list().data.length).toBeGreaterThan(0);
     expect(list().data.every((row: any) => row.rate === '0.03')).toBe(true); expect(updating()).toBe(false);
   } finally { act(() => tree.unmount()); jest.useRealTimers(); }
+});
+
+test('a large cold mortgage book paints a verified first page before the full scope, then settles on the same rows', async () => {
+  jest.useFakeTimers();
+  const loaded = Array.from({ length: 900 }, (_, i) => ({ ...rows[i % rows.length], product_key: `book-${i}`, product_name: `Loan ${i}`,
+    rate: String(0.04 + ((i * 7919) % 900) / 10000), comparison_rate: String(0.05 + ((i * 7919) % 900) / 10000),
+    rate_index: i + 1, lvr_tier: 'lvr_=80%', balance_min: 100000, balance_max: 900000 }));
+  const fixture = selectedConstraintFixture('Mortgage', loaded, []);
+  mockStore.setState((state: any) => ({ source: 'cache', core: fixture.core, manifest: fixture.manifest, details: fixture.details,
+    coreIntegrity: fixture.coreIntegrity, prefs: { ...state.prefs, ratesPageSize: 10, mortgageRateMetric: 'headline' } }));
+  useMortgageComparison.setState({ loanAmount: '650000', lvr: '72' });
+  install();
+  // The first scope call is the leading prefix; hold the full pass open.
+  const real = mortgageComparisonModule.mortgageComparisonRowsCooperatively;
+  let calls = 0, release: (() => void) | null = null;
+  jest.spyOn(mortgageComparisonModule, 'mortgageComparisonRowsCooperatively').mockImplementation(async (...args) => {
+    if (++calls > 1 && !release) await new Promise<void>(resolve => { release = resolve; });
+    return real(...args);
+  });
+  act(() => updateRatesSection('Mortgage', { selectMode: true }));
+  const tree = mount(), list = () => tree.root.findByType('FlashList').props;
+  const updating = () => tree.root.findAllByType('AppText').some((node: any) => String(node.props.children).includes('Updating'));
+  try {
+    expect(list().data).toEqual([]);
+    for (let step = 0; step < 300 && !release; step++) await act(async () => { await jest.advanceTimersByTimeAsync(10); });
+    expect(release).not.toBeNull();
+    // Full pass still running: page one is already on screen, flagged as updating, with no page count.
+    const early = list().data;
+    expect(early).toHaveLength(10);
+    expect(updating()).toBe(true);
+    expect(list().ListFooterComponent).toBeNull();
+    // Early rows are not in the compare lookup yet: selection is withheld rather than failing with 'Rate unavailable'.
+    expect(tree.root.findAllByType('ProductCard').length).toBeGreaterThan(0);
+    expect(tree.root.findAllByType('ProductCard').every((card: any) => card.props.selectMode === false)).toBe(true);
+    const rates = early.map((row: any) => Number(row.rate));
+    expect(rates).toEqual([...rates].sort((a, b) => a - b));
+    act(() => release?.());
+    for (let step = 0; step < 300 && updating(); step++) await act(async () => { await jest.advanceTimersByTimeAsync(10); });
+    expect(updating()).toBe(false);
+    // Settling keeps the same rows in the same order: no reorder, no layout jump.
+    expect(list().data).toEqual(early);
+    expect(list().data.every((row: any, i: number) => row === early[i])).toBe(true);
+    expect(list().ListFooterComponent).not.toBeNull();
+    expect(tree.root.findAllByType('ProductCard').every((card: any) => card.props.selectMode === true)).toBe(true);
+    act(() => tree.root.findAllByType('ProductCard')[0].props.onPress());
+    expect(useRatesSession.getState().sections.Mortgage.selected).toHaveLength(1);
+  } finally { act(() => tree.unmount()); jest.restoreAllMocks(); jest.useRealTimers(); }
+});
+
+test('a non-default sort or a typed query never shows an unverified leading page', async () => {
+  jest.useFakeTimers();
+  const loaded = Array.from({ length: 900 }, (_, i) => ({ ...rows[i % rows.length], product_key: `book-${i}`, product_name: `Loan ${i}`,
+    rate: String(0.04 + ((i * 7919) % 900) / 10000), rate_index: i + 1, lvr_tier: 'lvr_=80%', balance_min: 100000, balance_max: 900000 }));
+  const fixture = selectedConstraintFixture('Mortgage', loaded, []);
+  mockStore.setState((state: any) => ({ source: 'cache', core: fixture.core, manifest: fixture.manifest, details: fixture.details,
+    coreIntegrity: fixture.coreIntegrity, prefs: { ...state.prefs, ratesPageSize: 10 } }));
+  useMortgageComparison.setState({ loanAmount: '650000', lvr: '72' });
+  install();
+  const real = mortgageComparisonModule.mortgageComparisonRowsCooperatively;
+  let release: (() => void) | null = null, calls = 0;
+  jest.spyOn(mortgageComparisonModule, 'mortgageComparisonRowsCooperatively').mockImplementation(async (...args) => {
+    calls++;
+    if (!release) await new Promise<void>(resolve => { release = resolve; });
+    return real(...args);
+  });
+  for (const patch of [{ sort: 'bank' as const }, { query: 'Loan 1' }]) {
+    calls = 0; release = null;
+    act(() => updateRatesSection('Mortgage', { sort: 'rate', query: '', ...patch }));
+    const tree = mount(), list = () => tree.root.findByType('FlashList').props;
+    try {
+      for (let step = 0; step < 300 && !release; step++) await act(async () => { await jest.advanceTimersByTimeAsync(10); });
+      // The only scope call is the full pass; nothing ranked is shown before it ends.
+      expect(calls).toBe(1);
+      expect(list().data).toEqual([]);
+    } finally { act(() => { release?.(); tree.unmount(); }); }
+  }
+  jest.restoreAllMocks(); jest.useRealTimers();
 });
 
 test('cold-launch Mortgage browses standard OO+PI <=80% LVR rates, omits pagination when empty, and renders clean Sort/Search sheets', () => {

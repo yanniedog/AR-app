@@ -2,8 +2,8 @@ import fixture from './fixtures/bankwest-easy-saver-eligibility-20260913.json';
 import siblings from './fixtures/suitability-conditional-siblings-20260913.json';
 import sample from '../assets/sample/details.json';
 import type { ProductDetail } from '../src/types';
-import { uiDetailItem } from '../src/lib/productUiFacts';
-import { uiPublishedFeeName } from '../src/lib/uiCopy';
+import { dedupeDetailItems, dedupeFacts, isAnnualFee, uiDetailItem, uiNormalizedProductFact } from '../src/lib/productUiFacts';
+import { uiPublishedFeeName, uiProductKeyLabel, uiPublishedText } from '../src/lib/uiCopy';
 
 const detail = fixture.detail as ProductDetail;
 
@@ -32,15 +32,16 @@ test('cashback range admission is bounded numeric syntax in the exact feature fi
     '2500-3000 cashback', '2500-3000\n', 'up to 3000', '2500 - ', '1'.repeat(100)]) {
     expect(uiDetailItem({ label: 'CASHBACK_OFFER', value, info: 'Unreviewed source condition.' }, 0, 'Features')).toMatchObject({ value: 'Unknown', conditions: 'source-review-required' });
   }
-  expect(uiDetailItem({ label: 'OTHER', value: '2500-3000' }, 0, 'Features').value).toBe('Unknown');
+  // An unreviewed value on an OTHER feature is never shown as an amount; the feature reads Conditions apply.
+  expect(uiDetailItem({ label: 'OTHER', value: '2500-3000' }, 0, 'Features')).toMatchObject({ value: 'Conditions apply', conditionsUnverified: true });
   expect(uiDetailItem({ label: 'CASHBACK_OFFER', value: '2500-3000' }, 0, 'Eligibility').value).toBe('Unknown');
 });
 
 test('the published Bankwest charge names, categories, amounts and conditions survive', () => {
   const facts = detail.fees!.map((item, index) => uiDetailItem(item, index, 'Fees'));
   expect(facts.map(fact => [fact.label, fact.value, fact.reference])).toEqual([
-    ['Maintenance Fee · PERIODIC', '$0 · per month', '1'],
-    ['Search Handling Fee · EVENT', '$40', '2'],
+    ['Maintenance Fee · Ongoing fee', '$0 · per month', '1'],
+    ['Search Handling Fee · Event fee', '$40', '2'],
   ]);
   expect(facts.every(fact => fact.conditions === 'source-review-required')).toBe(true);
   expect(JSON.stringify(facts)).not.toContain('No monthly maintenance fees');
@@ -50,14 +51,14 @@ test('the published Bankwest charge names, categories, amounts and conditions su
 test('same-name charges remain distinct by category, amount and condition reference', () => {
   const periodic = uiDetailItem({ name: 'Redraw Fee', label: 'PERIODIC', amount: '0', additionalValue: 'P1M' }, 0, 'Fees');
   const event = uiDetailItem({ name: 'Redraw Fee', label: 'EVENT', amount: '20', info: 'Only charged for an additional request.' }, 1, 'Fees');
-  expect(periodic).toMatchObject({ label: 'Redraw Fee · PERIODIC', value: '$0 · per month', reference: '1', conditions: 'none' });
-  expect(event).toMatchObject({ label: 'Redraw Fee · EVENT', value: '$20', reference: '2', conditions: 'source-review-required' });
+  expect(periodic).toMatchObject({ label: 'Redraw Fee · Ongoing fee', value: '$0 · per month', reference: '1', conditions: 'none' });
+  expect(event).toMatchObject({ label: 'Redraw Fee · Event fee', value: '$20', reference: '2', conditions: 'source-review-required' });
 });
 
 test('reviewed source identities retain publisher case and do not duplicate identical categories', () => {
   expect(uiPublishedFeeName({ name: ' AnNuAl FeE ' })).toBe('AnNuAl FeE');
   expect(uiDetailItem({ name: 'Annual fee', amount: '0' }, 0, 'Fees')).toMatchObject({ label: 'Annual fee', value: '$0', reference: '1', conditions: 'none' });
-  expect(uiDetailItem({ name: 'MONTHLY FEE', amount: '10', label: 'PERIODIC' }, 1, 'Fees')).toMatchObject({ label: 'MONTHLY FEE', value: '$10', reference: '2', conditions: 'none' });
+  expect(uiDetailItem({ name: 'MONTHLY FEE', amount: '10', label: 'PERIODIC' }, 1, 'Fees')).toMatchObject({ label: 'MONTHLY FEE · Ongoing fee', value: '$10', reference: '2', conditions: 'none' });
 });
 
 test('reviewed identities are bound to retained source fee names rather than descriptions', () => {
@@ -78,14 +79,14 @@ test('reviewed identities are bound to retained source fee names rather than des
 
 test.each(['Arbitrary promotional fee label.', 'Maintenance Fee. Conditions apply.', 'Annual fee | Great benefits', 'Service fee'])('unreviewed source fee name %j cannot become consumer or report copy', name => {
   expect(uiPublishedFeeName({ name, label: 'EVENT', info: 'Maintenance Fee' })).toBe('Unknown');
-  expect(uiDetailItem({ name, label: 'EVENT', amount: '40' }, 2, 'Fees')).toMatchObject({ label: 'EVENT', value: '$40', reference: '3', conditions: 'source-review-required' });
+  expect(uiDetailItem({ name, label: 'EVENT', amount: '40' }, 2, 'Fees')).toMatchObject({ label: 'Event fee', value: '$40', reference: '3', conditions: 'source-review-required' });
   expect(JSON.stringify(uiDetailItem({ name, amount: '0' }, 0, 'Fees'))).not.toContain(name);
 });
 
 test.each(['Fee\nDescription', 'Fee\tDescription', 'Fee\u0000Description', 'Fee\u2028Description', 'x'.repeat(161)])('invalid fee identity %j cannot admit a description', name => {
   expect(uiPublishedFeeName({ name, label: 'EVENT' })).toBe('Unknown');
   expect(uiDetailItem({ name, label: 'EVENT', amount: '40' }, 0, 'Fees')).toMatchObject({
-    label: 'EVENT', value: '$40', conditions: 'source-review-required',
+    label: 'Event fee', value: '$40', conditions: 'source-review-required',
   });
 });
 
@@ -155,11 +156,11 @@ test('all bundled AFG family fee identities retain amounts, cadence, unknowns an
   const basic = family.find(([key]) => key.startsWith('AFG Home Loans Alpha|') && key.endsWith('|AFG Alpha Basic Home Loan'))![1];
   const facts = basic.fees!.map((item, index) => uiDetailItem(item, index, 'Fees'));
   expect(facts.map(fact => [fact.label, fact.value, fact.reference])).toEqual([
-    ['Online Redraw Fee · EVENT', '$0', '1'], ['Manual Redraw Fee · EVENT', '$0', '2'],
-    ['Break Cost Fee · Variable', 'Unknown', '3'], ['Discharge Administration Fee · EXIT', '$350', '4'],
-    ['Security Processing Fee · UPFRONT', '$199', '5'], ['Variation Fee · EVENT', '$250', '6'],
-    ['Default Fee · EVENT', '$35', '7'], ['Duplicate Fee · EVENT', '$16.5', '8'],
-    ['Bank Cheque Fee · EVENT', '$10', '9'], ['Monthly Admin Fee · PERIODIC', 'Unknown · per month', '10'],
+    ['Online Redraw Fee · Event fee', '$0', '1'], ['Manual Redraw Fee · Event fee', '$0', '2'],
+    ['Break Cost Fee · Variable fee', 'Unknown', '3'], ['Discharge Administration Fee · Exit fee', '$350', '4'],
+    ['Security Processing Fee · Upfront fee', '$199', '5'], ['Variation Fee · Event fee', '$250', '6'],
+    ['Default Fee · Event fee', '$35', '7'], ['Duplicate Fee · Event fee', '$16.5', '8'],
+    ['Bank Cheque Fee · Event fee', '$10', '9'], ['Monthly Admin Fee · Ongoing fee', 'Unknown · per month', '10'],
   ]);
   expect(facts[0].conditions).toBe('source-review-required');
   expect(facts[1].conditions).toBe('source-review-required');
@@ -176,7 +177,7 @@ test('reviewed AFG names cannot admit source condition prose or malformed publis
     'Break Cost Fee is payable when breaking a fixed loan.', 'Monthly Admin Fee\n', 'Variation Fee\u0000']) {
     expect(uiPublishedFeeName({ name })).toBe('Unknown');
     expect(uiDetailItem({ name, label: 'EVENT', value: '0' }, 2, 'Fees')).toMatchObject({
-      label: 'EVENT', value: '$0', reference: '3', conditions: 'source-review-required',
+      label: 'Event fee', value: '$0', reference: '3', conditions: 'source-review-required',
     });
   }
 });
@@ -235,4 +236,150 @@ test('actual AMP country-unspecified alternatives preserve OR without inventing 
     expect(uiDetailItem({ label: 'RESIDENCY_STATUS', value }, 0, 'Eligibility')).toMatchObject({ value: 'Unknown', conditions: 'source-review-required' });
   }
   expect(uiDetailItem({ label: 'OTHER', value: 'Citizen or Permanent Resident' }, 0, 'Eligibility').value).toBe('Unknown');
+});
+
+test('repeated source entries are one fact and presence-only criteria read as required', () => {
+  const entry = { label: 'NATURAL_PERSON' };
+  expect(dedupeDetailItems([entry, { ...entry }, { label: 'STAFF' }])).toHaveLength(2);
+  expect(uiDetailItem(entry, 0, 'Eligibility')).toMatchObject({ label: 'Individual applicants', value: 'Required' });
+  expect(uiDetailItem({ label: 'OFFSET' }, 0, 'Features')).toMatchObject({ value: 'Included' });
+  // Wording beside a presence-only criterion may narrow it, so it reads Required with conditions unverified.
+  expect(uiDetailItem({ label: 'BUSINESS', info: 'Primary producers only' }, 0, 'Eligibility'))
+    .toMatchObject({ value: 'Required', conditions: 'source-review-required', conditionsUnverified: true });
+  expect(uiDetailItem(entry, 0, 'Eligibility').conditionsUnverified).toBe(false);
+});
+
+test('OTHER entries use the controlled generic label and never the source name', () => {
+  expect(uiDetailItem({ label: 'OTHER', name: 'Arbitrary promotional wording.' }, 0, 'Eligibility')).toMatchObject({ label: 'Other criterion', value: 'Unknown' });
+  const feature = uiDetailItem({ label: 'OTHER', name: 'Arbitrary promotional wording.' }, 0, 'Features');
+  expect(feature.label).toBe('Other feature');
+  expect(JSON.stringify(feature)).not.toContain('promotional');
+});
+
+test('fee categories read as labels, not source codes', () => {
+  expect(uiDetailItem({ label: 'EXIT', amount: '350' }, 0, 'Fees')).toMatchObject({ label: 'Exit fee', value: '$350' });
+});
+
+test('free-text fact values stay Unknown and valueless facts keep the unverified flag', () => {
+  const prose = uiNormalizedProductFact({ id: 'p', kind: 'attribute', canonicalKey: 'attribute.note', sourceType: 'NOTE', unit: 'text', value: 'Enjoy great benefits when you choose this account.' } as never);
+  expect(prose.value).toBe('Unknown');
+  const declared = uiNormalizedProductFact({ id: 'f', kind: 'feature', canonicalKey: 'feature.offset', sourceType: 'OFFSET', condition: 'Subject to approval' } as never);
+  expect(declared).toMatchObject({ value: 'Conditions apply', conditionsUnverified: true, conditions: 'source-review-required' });
+});
+
+test('valueless declared features read Included unless a condition is published', () => {
+  expect(uiNormalizedProductFact({ id: 'a', kind: 'feature', canonicalKey: 'feature.offset', sourceType: 'OFFSET' } as never).value).toBe('Included');
+  expect(uiDetailItem({ label: 'OFFSET', info: 'Subject to approval' }, 0, 'Features')).toMatchObject({ value: 'Conditions apply', conditionsUnverified: true });
+});
+
+test('annual fees and fee categories use controlled labels, never raw codes', () => {
+  expect(isAnnualFee({ label: 'ANNUAL_FEE' })).toBe(true);
+  expect(isAnnualFee({ label: 'PERIODIC', additionalValue: 'P1Y' })).toBe(true);
+  expect(uiDetailItem({ label: 'ANNUAL_FEE', amount: '395' }, 0, 'Fees').label).toBe('Annual fee');
+  expect(uiDetailItem({ label: 'SURCHARGE_FEE', amount: '5' }, 0, 'Fees').label).toBe('Other fee');
+  for (const [code, label] of [['CASH_ADVANCE', 'Cash advance fee'], ['DISHONOUR', 'Dishonour fee'], ['LATE_PAYMENT', 'Late payment fee'], ['ENQUIRY', 'Enquiry fee'], ['REPLACEMENT', 'Replacement fee'], ['UPFRONT_PER_PLAN', 'Upfront per plan fee']]) {
+    expect(uiDetailItem({ label: code, amount: '46' }, 0, 'Fees').label).toBe(label);
+  }
+  expect(uiNormalizedProductFact({ id: 'f', kind: 'fee', canonicalKey: 'fee.annual_fee', value: 395 } as never).label).toBe('Annual fee');
+});
+
+test('identical normalized facts are one fact', () => {
+  const fact = { id: 'x', kind: 'feature', canonicalKey: 'feature.offset' };
+  expect(dedupeFacts([fact, { ...fact }])).toHaveLength(1);
+});
+
+test('published text rejects control characters before whitespace is normalised', () => {
+  expect(uiPublishedText('Line one\nLine two')).toBeNull();
+  expect(uiPublishedText('Tab\tseparated')).toBeNull();
+  expect(uiPublishedText('Plain name')).toBe('Plain name');
+});
+
+test('opaque product keys are identifiers, not names', () => {
+  expect(uiProductKeyLabel('Bankwest|123|Savings|Easy Saver')).toBe('Bankwest · Easy Saver');
+  expect(uiProductKeyLabel('prod_8f3a2c')).toBe(uiProductKeyLabel('prod_8f3a2c'));
+  expect(uiProductKeyLabel('prod_8f3a2c')).not.toContain('·');
+});
+
+test('ISO duration values on published criteria read as plain durations', () => {
+  const read = (value: string) => uiDetailItem({ label: 'OTHER', value }, 0, 'Constraints').value;
+  expect(read('P1Y')).toBe('1 year');
+  expect(read('P30Y')).toBe('30 years');
+  expect(read('P6M')).toBe('6 months');
+  expect(read('P1Y6M')).toBe('1 year, 6 months');
+  expect(read('P')).not.toMatch(/year|month|day|week/);
+  expect(read('P1.5Y')).toBe('1.5 years');
+  expect(read('PT12H')).toBe('12 hours');
+  expect(read('P1DT2H')).toBe('1 day, 2 hours');
+  expect(read('PT1M')).toBe('1 minute');
+  expect(read('P2W')).toBe('2 weeks');
+  expect(read('P1W2D')).toBe('Unknown');
+  expect(read('P1.5Y2M')).not.toMatch(/year|month/);
+  expect(read('P1YT')).not.toMatch(/year/);
+});
+
+test('reviewed feature values read as plain lists; an unreviewed value reads Conditions apply and is never shown', () => {
+  const read = (value: string) => uiDetailItem({ label: 'DIGITAL_WALLET', value }, 0, 'Features').value;
+  expect(read('Apple Pay')).toBe('Apple Pay');
+  expect(read('Apple Pay and Google Pay')).toBe('Apple Pay, Google Pay');
+  expect(read('Apple Pay, Samsung Pay or Google Pay')).toBe('Apple Pay, Samsung Pay or Google Pay');
+  expect(uiDetailItem({ label: 'BILL_PAYMENT', value: 'BPAY' }, 0, 'Features').value).toBe('BPAY');
+  expect(uiDetailItem({ label: 'CARD_ACCESS', value: 'Visa Debit Card' }, 0, 'Features').value).toBe('Visa Debit card');
+  expect(read('Apple Pay and free coffee')).toBe('Conditions apply');
+  // A code-like value outside the reviewed list never renders as the raw token.
+  expect(read('UNREVIEWED_BANK_LABEL')).toBe('Conditions apply');
+  expect(uiDetailItem({ label: 'NOTIFICATIONS', value: 'SMS or Email' }, 0, 'Features').value).toBe('SMS or Email');
+  expect(read('Apple Pay, Samsung Pay and Google Pay or Garmin Pay')).toBe('Conditions apply');
+  // Inherited object keys are not reviewed values.
+  expect(read('constructor')).toBe('Conditions apply');
+  expect(read('Apple Pay and __proto__')).toBe('Conditions apply');
+  // Unreviewed wording beside a reviewed value keeps the conditions unverified.
+  expect(uiDetailItem({ label: 'DIGITAL_WALLET', value: 'Apple Pay', info: 'Eligible cards only' }, 0, 'Features').conditionsUnverified).toBe(true);
+  // A placeholder value is no value.
+  expect(uiDetailItem({ label: 'NATURAL_PERSON', value: 'null' }, 0, 'Eligibility').value).toBe('Required');
+  // The vocabulary applies to features only.
+  expect(uiDetailItem({ label: 'OTHER', value: 'Apple Pay' }, 0, 'Eligibility').value).toBe('Unknown');
+});
+
+test('normalized feature facts read reviewed values too', () => {
+  const fact = { id: 'f', kind: 'feature', canonicalKey: 'feature.digital_wallet', sourceType: 'DIGITAL_WALLET', value: 'Apple Pay', unit: 'text' } as never;
+  expect(uiNormalizedProductFact(fact).value).toBe('Apple Pay');
+  expect(uiNormalizedProductFact({ ...(fact as object), value: 'Free coffee' } as never)).toMatchObject({ value: 'Conditions apply', conditionsUnverified: true });
+});
+
+test('reviewed fee names from real captures are shown and conditional names stay hidden', () => {
+  expect(uiDetailItem({ label: 'EVENT', name: 'Settlement Fee', value: '300' }, 0, 'Fees').label).toMatch(/^Settlement Fee/);
+  expect(uiDetailItem({ label: 'EVENT', name: 'direct debit dishonour fee', value: '10' }, 0, 'Fees').label).toMatch(/^direct debit dishonour fee/);
+  expect(uiDetailItem({ label: 'EVENT', name: 'Dormancy Fee (after 2 years of inactivity)', value: '10' }, 0, 'Fees').label).not.toMatch(/Dormancy/);
+  expect(uiDetailItem({ label: 'RESIDENCY_STATUS', value: 'Must be a permanent resident of Australia.' }, 0, 'Eligibility').value).toBe('Australian permanent resident');
+});
+
+test('an unreviewed value never reaches the screen and always marks the conditions unverified', () => {
+  const wallet = uiDetailItem({ label: 'DIGITAL_WALLET', value: 'Apple Pay and free coffee' }, 0, 'Features');
+  expect(wallet).toMatchObject({ value: 'Conditions apply', conditionsUnverified: true });
+  expect(JSON.stringify(wallet)).not.toMatch(/coffee/i);
+  const person = uiDetailItem({ label: 'NATURAL_PERSON', value: 'Individuals over 18 only' }, 0, 'Eligibility');
+  expect(person).toMatchObject({ value: 'Required', conditionsUnverified: true });
+  expect(JSON.stringify(person)).not.toMatch(/over 18/i);
+  // A reviewed value and a cashback offer keep their own rules.
+  expect(uiDetailItem({ label: 'DIGITAL_WALLET', value: 'Apple Pay' }, 0, 'Features')).toMatchObject({ value: 'Apple Pay', conditionsUnverified: false });
+  expect(uiDetailItem({ label: 'CASHBACK_OFFER', value: 'up to 3000' }, 0, 'Features').value).toBe('Unknown');
+  // A negative value never reads as an offer or a requirement.
+  for (const negative of ['No', 'no.', 'N/A', 'Not offered', 'Not available']) {
+    expect(uiDetailItem({ label: 'CARD_ACCESS', value: negative, info: 'No' }, 0, 'Features').value).toBe('Unknown');
+    expect(uiDetailItem({ label: 'NATURAL_PERSON', value: negative }, 0, 'Eligibility').value).not.toBe('Required');
+  }
+  // A value on a criterion that is not presence-only stays Unknown.
+  expect(uiDetailItem({ label: 'EMPLOYMENT_STATUS', value: 'Full-time with probation complete' }, 0, 'Eligibility').value).toBe('Unknown');
+});
+
+test('normalized facts follow the same unreviewed-value rule', () => {
+  const fact = (kind: string, sourceType: string, value: string) => uiNormalizedProductFact({ id: 'n', kind, canonicalKey: `${kind}.${sourceType.toLowerCase()}`, sourceType, unit: 'text', value, evidenceState: 'observed' } as never);
+  const wallet = fact('feature', 'DIGITAL_WALLET', 'Apple Pay and free coffee');
+  expect(wallet).toMatchObject({ value: 'Conditions apply', conditionsUnverified: true });
+  expect(JSON.stringify({ value: wallet.value, label: wallet.label })).not.toMatch(/coffee/i);
+  expect(fact('eligibility', 'NATURAL_PERSON', 'Individuals over 18 only')).toMatchObject({ value: 'Required', conditionsUnverified: true });
+  expect(fact('feature', 'DIGITAL_WALLET', 'Apple Pay')).toMatchObject({ value: 'Apple Pay', conditionsUnverified: false });
+  expect(fact('feature', 'CARD_ACCESS', 'No').value).toBe('Unknown');
+  expect(fact('feature', 'CASHBACK_OFFER', 'up to 3000').value).not.toBe('Conditions apply');
+  expect(fact('eligibility', 'EMPLOYMENT_STATUS', 'Full-time').value).not.toBe('Required');
 });

@@ -23,7 +23,7 @@ import { SECTION_ORDER } from '../constants';
 import { normalizeSavedRates } from './savedRates';
 import { normalizeProductSubscriptionIds, refreshProductSubscriptionLabels } from './subscriptions';
 import { loadTrackedRatesSecureResult, normalizeTrackedRates } from './trackedRates';
-import { debugLog } from '../lib/debugLog';
+import { debugLog, PAYLOAD_RUN_DATE_TAG } from '../lib/debugLog';
 import { setCrashReportsEnabled } from '../lib/observability';
 import { recoverInterruptedPerformanceAudit } from '../lib/performanceAuditRollback';
 import { verifiedCatalogueDetails } from './detailsCatalogue';
@@ -78,7 +78,12 @@ export const useStore = create<AppState>()(
         const p = persisted as Partial<AppState> | undefined;
         const persistedPrefs = p?.prefs ? { ...p.prefs } as Partial<AppState['prefs']> : undefined;
         // Retire completion without changing any explicit preference or privacy choice.
-        if (persistedPrefs) delete (persistedPrefs as Record<string, unknown>).onboarded;
+        if (persistedPrefs) {
+          // Retired settings: rates and APK updates always use any available connection.
+          for (const key of ['onboarded', 'wifiOnly', 'apkUpdatesWifiOnly', 'apkUpdatesAutoDownload']) {
+            delete (persistedPrefs as Record<string, unknown>)[key];
+          }
+        }
         const hasCurrentPrivacyChoice =
           persistedPrefs?.privacyChoiceVersion === CURRENT_PRIVACY_CHOICE_VERSION;
         const hasPreviousPrivacyChoice =
@@ -110,13 +115,9 @@ export const useStore = create<AppState>()(
             ? CURRENT_PRIVACY_CHOICE_VERSION
             : 0,
           diagnosticsEnabled: false,
-          apkUpdatesWifiOnly: typeof persistedPrefs?.apkUpdatesWifiOnly === 'boolean'
-            ? persistedPrefs.apkUpdatesWifiOnly : DEFAULT_PREFS.apkUpdatesWifiOnly,
-          apkUpdatesAutoDownload: typeof persistedPrefs?.apkUpdatesAutoDownload === 'boolean'
-            ? persistedPrefs.apkUpdatesAutoDownload : DEFAULT_PREFS.apkUpdatesAutoDownload,
           ...migratedMortgageRatePreference(persistedPrefs),
           interests: normalizeInterests(persistedPrefs?.interests ?? DEFAULT_INTERESTS),
-          profileFilters: normalizeProfileFilters(persistedPrefs?.profileFilters),
+          profileFilters: { ...normalizeProfileFilters(persistedPrefs?.profileFilters), lvrTiers: [] },
           ratesPageSize: normalizeRatesPageSize(persistedPrefs?.ratesPageSize),
           calc: normalizeCalcInputs(persistedPrefs?.calc),
         };
@@ -131,7 +132,7 @@ export const useStore = create<AppState>()(
           ...current,
           ...p,
           ...(Array.isArray(p?.subscriptions)
-            ? { subscriptions: refreshProductSubscriptionLabels(normalizeProductSubscriptionIds(p.subscriptions)) }
+            ? { subscriptions: refreshProductSubscriptionLabels(normalizeProductSubscriptionIds(p.subscriptions)).map(sub => ('filters' in sub && sub.filters?.lvrTiers?.length ? { ...sub, filters: { ...sub.filters, lvrTiers: [] } } : sub)) }
             : {}),
           prefs,
           savedRates,
@@ -245,3 +246,14 @@ export async function runScheduledBackgroundRefresh(): Promise<BackgroundTask.Ba
     return BackgroundTask.BackgroundTaskResult.Failed;
   }
 }
+
+let lastShownEdition: string | null = null;
+useStore.subscribe((state) => {
+  const core = state.core;
+  const integrity = state.coreIntegrity;
+  const digest = core && integrity?.core === core ? integrity.coreSha256 : null;
+  const marker = core ? `shown=${core.run_date} core=${digest ?? 'unknown'}` : null;
+  if (marker === lastShownEdition) return;
+  lastShownEdition = marker;
+  debugLog.info(PAYLOAD_RUN_DATE_TAG, marker ?? 'cleared');
+});
