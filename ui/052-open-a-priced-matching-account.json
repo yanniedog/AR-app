@@ -1,0 +1,226 @@
+[
+ {
+  "label": "Verified · 1.0.402",
+  "at": [
+   384,
+   117
+  ]
+ },
+ {
+  "label": "Install verified update",
+  "flags": "tap",
+  "at": [
+   304,
+   201
+  ]
+ },
+ {
+  "label": "Install",
+  "at": [
+   304,
+   201
+  ]
+ },
+ {
+  "label": "Dismiss update banner",
+  "flags": "tap",
+  "at": [
+   644,
+   201
+  ]
+ },
+ {
+  "label": "Back",
+  "flags": "tap",
+  "at": [
+   70,
+   331
+  ]
+ },
+ {
+  "label": "bankWAW",
+  "at": [
+   248,
+   331
+  ]
+ },
+ {
+  "label": "Share",
+  "flags": "tap",
+  "at": [
+   572,
+   331
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   672,
+   331
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   894
+  ]
+ },
+ {
+  "label": "Club and Community Transact",
+  "at": [
+   414,
+   467
+  ]
+ },
+ {
+  "label": "bankWAW",
+  "at": [
+   72,
+   535
+  ]
+ },
+ {
+  "label": "bankWAW",
+  "flags": "tap",
+  "at": [
+   204,
+   539
+  ]
+ },
+ {
+  "label": "bankWAW",
+  "at": [
+   204,
+   511
+  ]
+ },
+ {
+  "label": "Savings accounts",
+  "at": [
+   414,
+   607
+  ]
+ },
+ {
+  "label": "Rate",
+  "at": [
+   360,
+   727
+  ]
+ },
+ {
+  "label": "0.0100%",
+  "at": [
+   360,
+   795
+  ]
+ },
+ {
+  "label": "Bank updated 30 Apr 2026 · Checked 29 Nov 2026",
+  "at": [
+   360,
+   875
+  ]
+ },
+ {
+  "label": "Non-standard",
+  "at": [
+   360,
+   947
+  ]
+ },
+ {
+  "label": "Save",
+  "flags": "tap",
+  "at": [
+   190,
+   1105
+  ]
+ },
+ {
+  "label": "Save",
+  "at": [
+   217,
+   1106
+  ]
+ },
+ {
+  "label": "Calculate",
+  "flags": "tap",
+  "at": [
+   530,
+   1105
+  ]
+ },
+ {
+  "label": "Calculate",
+  "at": [
+   531,
+   1105
+  ]
+ },
+ {
+  "label": "Hide Rate details",
+  "flags": "tap",
+  "at": [
+   360,
+   1330
+  ]
+ },
+ {
+  "label": "Rate details",
+  "at": [
+   328,
+   1331
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap,sel",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "sel",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]
