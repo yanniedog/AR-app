@@ -35,7 +35,21 @@ test('configured browser codec retains stream verification through the applicati
   const compiled = ts.transpileModule(source, {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
   }).outputText;
-  new Function('exports', 'require', 'module', compiled)(module.exports, createRequire(import.meta.url), module);
+  const requireFromTest = createRequire(import.meta.url);
+  const payloadUtf8Module = { exports: {} };
+  const payloadUtf8Source = readFileSync(new URL('../src/data/payloadUtf8.ts', import.meta.url), 'utf8');
+  const payloadUtf8Compiled = ts.transpileModule(payloadUtf8Source, {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+  }).outputText;
+  new Function('exports', 'require', 'module', payloadUtf8Compiled)(
+    payloadUtf8Module.exports,
+    requireFromTest,
+    payloadUtf8Module,
+  );
+  const requireCompiled = specifier => specifier === './payloadUtf8'
+    ? payloadUtf8Module.exports
+    : requireFromTest(specifier);
+  new Function('exports', 'require', 'module', compiled)(module.exports, requireCompiled, module);
   let calls = 0;
   const configured = { ...codec, async decompressChunksAsync(...args) {
     calls++;
