@@ -8,7 +8,7 @@ import { toFraction } from './rateNumbers';
 import type { ProductBestRateSummary } from './productHistoryModel';
 
 export type ExactRateMove = [priorDay: string, priorRate: number, firstSeen: string, rate: number];
-type RateMoves = Partial<Record<SectionKey, Record<string, Record<number, ExactRateMove>>>>;
+export type RateMoves = Partial<Record<SectionKey, Record<string, Record<number, ExactRateMove>>>>;
 type BoundCore = Pick<CoreIntegrityContext, 'core' | 'coreSha256'>;
 type MovementCore = CorePayload & { exact_rate_moves?: RateMoves };
 type LegacySnapshot = { core_sha256: string; run_date: string; gzip_hex: string; sha256: string };
@@ -22,8 +22,8 @@ function legacySnapshot(runDate: string): LegacySnapshot | undefined {
 }
 
 export function rateMovesForCore(core: MovementCore | null, integrity?: BoundCore | null): RateMoves | undefined {
-  if (!core || core.exact_rate_moves) return core?.exact_rate_moves;
-  if (integrity?.core !== core) return undefined;
+  if (!core || integrity?.core !== core) return undefined;
+  if (core.exact_rate_moves) return core.exact_rate_moves;
   // Load archived observations only for an explicitly pinned, verified pre-migration edition.
   const snapshot = legacySnapshot(core.run_date);
   if (!snapshot || snapshot.core_sha256 !== integrity.coreSha256) return undefined;
