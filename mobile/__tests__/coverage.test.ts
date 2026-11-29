@@ -3,6 +3,7 @@ import {
   coverageFailureProvenanceReported,
   coverageObservedAt,
   coverageProvidersAttempted,
+  coverageProvidersFailed,
   coverageProvidersSucceeded,
 } from '../src/data/coverage';
 
@@ -26,6 +27,9 @@ describe('coverage compatibility', () => {
       counts: { brands_observed: 60 },
     };
     expect(coverageProvidersAttempted(coverage)).toBe(63);
+    expect(coverageProvidersFailed(coverage)).toBe(3);
+    expect(coverageProvidersFailed({ failures: [{ provider: 'Old alias' }] })).toBe(1);
+    expect(coverageProvidersFailed({})).toBeNull();
   });
 
   it('keeps older payload aliases readable', () => {
