@@ -35,7 +35,25 @@ if (fs.existsSync(path.join(dir, 'audit-log.txt'))) {
 const completion = auditCompletion(decoded);
 out.push(audit.kind ? `**${auditOutcomeLine({ ...audit, completion })}**` : auditLine, '');
 if (completion) out.push(auditCoverageLine(completion), '');
-if (audit.kind && !completion) {
+
+function reportAuditStop(completed, planned, error) {
+  const timeout = typeof error?.message === 'string'
+    ? error.message.match(/^[A-Za-z][A-Za-z -]{0,79} timed out after \d{1,8}ms\b/)?.[0] : undefined;
+  const reason = timeout || (error?.type === 'PerformanceAuditPendingMutationError'
+    ? 'An audit action did not settle before its deadline' : '');
+  out.push(`App audit stopped after ${completed} of ${planned} checks.${reason ? ` ${reason}.` : ''}`, '');
+}
+
+if (audit.kind && completion?.collectionComplete === false) {
+  // A partial export includes the terminal check. Its metrics retain the
+  // original plan, even when the shortened export has its own smaller tally.
+  const failed = decoded.checks.findLast(check => check?.status === 'fail' && /^fatal-\d+$/.test(check.id));
+  const { completedBeforeFailure, plannedChecks } = failed?.metrics ?? {};
+  if (Number.isSafeInteger(completedBeforeFailure) && Number.isSafeInteger(plannedChecks)
+    && completedBeforeFailure >= 0 && plannedChecks >= completedBeforeFailure) {
+    reportAuditStop(completedBeforeFailure, plannedChecks, failed.error);
+  }
+} else if (audit.kind && !completion) {
   // Use the final audit start marker to bind any terminal failure to this run.
   // Match the structured payload rather than a logcat prefix so brief and -v time formats both work.
   const currentSession = Array.from(logcat.matchAll(
@@ -47,8 +65,7 @@ if (audit.kind && !completion) {
       )).filter(match => match[1] === currentSession).at(-1)
     : null;
   if (stop) {
-    const timeout = stop[4].match(/^[A-Za-z][A-Za-z -]{0,79} timed out after \d{1,8}ms\b/)?.[0];
-    out.push(`App audit stopped after ${stop[2]} of ${stop[3]} checks.${timeout ? ` ${timeout}.` : ''}`, '');
+    reportAuditStop(stop[2], stop[3], { message: stop[4] });
   }
 }
 const network = decoded?.appHealth?.checks?.find(check => check.code === 'network-policy')?.metrics;
