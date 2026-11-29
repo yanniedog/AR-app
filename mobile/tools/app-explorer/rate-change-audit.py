@@ -123,6 +123,7 @@ def audit(directory):
         nodes = json.loads(file.read_text())["nodes"]
         heroes = {}
         observed = {}
+        selected_heroes = []
         # Each deposit card keeps its stable button ID. Its native parent carries the
         # exact offer identity and spans that button, including in a clipped list.
         card_offers = [n for n in nodes if n.get("id", "").startswith('["rate-move",')
@@ -134,6 +135,8 @@ def audit(directory):
             if marker.startswith('["rate-evidence",'):
                 _, tag, digest, section, product, index = json.loads(marker)
                 heroes[tag, digest, section, product, index] = node
+            elif marker == "selected-offer-rate":
+                selected_heroes.append(node)
             if match:
                 if marker in ("rate-card-Savings", "rate-card-TD") and node.get("bounds"):
                     left, top, right, bottom = node["bounds"]
@@ -146,6 +149,15 @@ def audit(directory):
                     raise ValueError(f"{file.name}: movement without offer identity: {label}")
                 key = tuple(json.loads(marker)[1:])
                 observed.setdefault(key, set()).add(label[match.start():].split(", ", 1)[0])
+        if len(selected_heroes) > 1:
+            raise ValueError(f"{file.name}: multiple selected-offer heroes")
+        # Exact-rate routes use a stable short selector that survives Android's
+        # resource-id normalisation. Bind it to the unique structured movement
+        # on the same screen before reconciling the archived offer identity.
+        if selected_heroes and len(observed) == 1:
+            heroes.setdefault(next(iter(observed)), selected_heroes[0])
+        elif selected_heroes and len(observed) > 1:
+            raise ValueError(f"{file.name}: selected-offer hero has ambiguous movement identity")
         for identity in heroes.keys() | observed.keys():
             tag, digest, section, product, index = identity
             moves, core = publication(tag, digest)
