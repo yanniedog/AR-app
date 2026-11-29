@@ -16,6 +16,8 @@ const SEMANTIC = {
     rateLoan: DARK.rateLoan,
     rateDeposit: DARK.rateDeposit,
     favorite: DARK.favorite,
+    repaymentPI: DARK.repaymentPI,
+    repaymentIO: DARK.repaymentIO,
   },
   light: {
     success: LIGHT.success,
@@ -26,6 +28,8 @@ const SEMANTIC = {
     rateLoan: LIGHT.rateLoan,
     rateDeposit: LIGHT.rateDeposit,
     favorite: LIGHT.favorite,
+    repaymentPI: LIGHT.repaymentPI,
+    repaymentIO: LIGHT.repaymentIO,
   },
 } as const;
 
@@ -66,5 +70,7 @@ export function paletteFromM3Scheme(scheme: Material3Scheme, dark: boolean): Pal
     rateLoan: semantic.rateLoan,
     rateDeposit: semantic.rateDeposit,
     favorite: semantic.favorite,
+    repaymentPI: ensureTextContrast(semantic.repaymentPI, [...appSurfaces, scheme.primaryContainer], dark),
+    repaymentIO: ensureTextContrast(semantic.repaymentIO, [...appSurfaces, scheme.primaryContainer], dark),
   };
 }
