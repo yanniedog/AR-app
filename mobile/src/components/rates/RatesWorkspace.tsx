@@ -611,14 +611,11 @@ export default function RatesWorkspace() {
   }, [section, baseRows, publicPricing.mortgageScope, resolvedCatalogueRows, mortgagePricingReady, mortgageInputsInvalid, indexedPricing, path.length, hierarchyScoped]);
 
   const savedSavingsScope = section === 'Savings' && profileSectionCount(prefs.profileFilters, section) > 0;
-  const effectiveFilters = useMemo(
-    () => ({
-      ...filters,
-      ...(savedSavingsScope ? { includeLowSavingsRates: true } : {}),
-      includeNonStandard: effectiveIncludeNonStandard,
-    }),
-    [filters, effectiveIncludeNonStandard, savedSavingsScope],
-  );
+  const temporaryFilters = useMemo(() => ({ ...filters, includeNonStandard: effectiveIncludeNonStandard }),
+    [filters, effectiveIncludeNonStandard]);
+  const effectiveFilters = useMemo(() => savedSavingsScope
+    ? { ...temporaryFilters, includeLowSavingsRates: true } : temporaryFilters,
+    [temporaryFilters, savedSavingsScope]);
 
   const resultFilters = useMemo(() => ({ ...effectiveFilters, query: debouncedQuery,
     ...(preparingMortgageDefaults ? { loanPurposes: pricingMortgageFilters.loanPurposes, repaymentTypes: pricingMortgageFilters.repaymentTypes } : {}) }),
@@ -1467,7 +1464,7 @@ export default function RatesWorkspace() {
         optionsPending={draftAvailability === 'listed' && (!filterOptions.ready && !filterOptions.error || productCriteria.status === 'loading' || productCriteria.status === 'idle')}
         optionsError={productCriteria.status === 'failed' ? uiJoin('Source', ' · ', 'Unavailable') : filterOptions.error}
         onRetryOptions={() => { filterOptions.retry(); productCriteria.retry(); }}
-        filters={filters}
+        filters={temporaryFilters}
         controlledDraft={effectiveDraftFilters}
         onDraftChange={setDraftFilters}
         onApply={draft => applyFilters(draft, true)}
