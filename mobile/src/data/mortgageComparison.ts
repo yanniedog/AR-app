@@ -6,6 +6,7 @@ import { lvrRangeContains, parseLvrRange } from './lvrRange';
 import { scopedRateConditions, scopedRateConditionsForRows, scopedRateConditionsForRowsCooperatively, type RateConditionContext } from './rateConditions';
 import { scopedFinancialConditionFacts, type PublishedNumericConditionFact, type NumericConditionBoundary } from './scopedFinancialConditionFacts';
 import { cooperativeSliceMs } from '../lib/firstValue';
+import { bootCount } from '../lib/bootCounters';
 import { yieldToUi } from '../lib/yieldToUi';
 import { Decimal, decimalText } from './publicRateDecimal';
 
@@ -170,12 +171,11 @@ function fallbackAccumulator(parsed: ReturnType<typeof inputs>) {
       }
       groups.set(key, group);
     },
-    /** Only rows in `scope` are offered; grouping always sees every tier. */
-    result(scope?: ReadonlySet<RateRow>) {
+    result() {
       const out = new Map<RateRow, number>();
       for (const group of groups.values()) {
         if (group.contains) continue;
-        for (const row of group.rows) if (!scope || scope.has(row)) out.set(row, group.point);
+        for (const row of group.rows) out.set(row, group.point);
       }
       return out;
     },
@@ -350,12 +350,18 @@ export function indexedMortgageComparisonRows(rows: RateRow[], value: MortgageCo
 
 export type MortgageComparisonScope = ReturnType<typeof mortgageComparisonRows>;
 
+/** Created by one pricing pass for its leading page and full result. */
+export interface MortgageTierFallbackCache {
+  entry?: { rows: readonly RateRow[]; value: MortgageComparisonInputs; fallbacks: ReadonlyMap<RateRow, number> };
+}
+
 /** Amount/LVR matching against published conditions stays off the render path. */
 export async function mortgageComparisonRowsCooperatively(
   rows: RateRow[], value: MortgageComparisonInputs, context?: RateConditionContext,
   control: { cancelled?: () => boolean; yieldControl?: () => Promise<void>; now?: () => number;
     /** Every tier of the catalogue when `rows` is a ranked prefix, so fallbacks match the full pass. */
-    tierRows?: readonly RateRow[] } = {},
+    tierRows?: readonly RateRow[];
+    tierFallbackCache?: MortgageTierFallbackCache } = {},
 ): Promise<MortgageComparisonScope | null> {
   const yieldControl = control.yieldControl ?? (() => yieldToUi(0));
   const now = control.now ?? (() => performance.now());
@@ -372,20 +378,31 @@ export async function mortgageComparisonRowsCooperatively(
   // Source wording can narrow an LVR tier, and every admitted row must still
   // clear its listed tier. Reject impossible rows before reading that wording.
   let candidates: RateRow[] = parsed.lvr === null ? rows : [];
-  let fallbacks = new Map<RateRow, number>();
+  let fallbacks: ReadonlyMap<RateRow, number> = new Map();
   let sliceStarted = now();
   if (parsed.lvr !== null) {
     const matchingTiers = new Map<RateRow['lvr_tier'], boolean>();
     const contained = new Set<RateRow>();
-    const accumulator = fallbackAccumulator(parsed);
     const tierRows = control.tierRows ?? rows;
-    for (let offset = 0; offset < tierRows.length; offset += 1) {
-      accumulator.add(tierRows[offset]);
-      if ((offset + 1) % 16 === 0 && now() - sliceStarted >= cooperativeSliceMs()) {
-        await yieldControl();
-        sliceStarted = now();
-        if (cancelled()) return null;
+    const cache = control.tierFallbackCache;
+    const cached = cache?.entry;
+    if (cached?.rows === tierRows && cached.value === value) {
+      fallbacks = cached.fallbacks;
+      bootCount('pricing-tier-scan-reused');
+    } else {
+      if (cache) bootCount('pricing-tier-scan');
+      const accumulator = fallbackAccumulator(parsed);
+      for (let offset = 0; offset < tierRows.length; offset += 1) {
+        accumulator.add(tierRows[offset]);
+        if ((offset + 1) % 16 === 0 && now() - sliceStarted >= cooperativeSliceMs()) {
+          await yieldControl();
+          sliceStarted = now();
+          if (cancelled()) return null;
+        }
       }
+      fallbacks = accumulator.result();
+      if (cancelled()) return null;
+      if (cache) cache.entry = { rows: tierRows, value, fallbacks };
     }
     for (let offset = 0; offset < rows.length; offset += 1) {
       const row = rows[offset];
@@ -402,7 +419,6 @@ export async function mortgageComparisonRowsCooperatively(
         if (cancelled()) return null;
       }
     }
-    fallbacks = accumulator.result(new Set(rows));
     // Keep the caller's ranked order for contained and fallback rows alike.
     candidates = rows.filter(row => contained.has(row) || fallbacks.has(row));
   }

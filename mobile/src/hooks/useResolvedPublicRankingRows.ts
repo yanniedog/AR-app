@@ -4,7 +4,7 @@ import type { AuditWorkDiagnostic } from '../lib/performanceAuditWorkDiagnostic'
 import { createPricingWorkTiming } from '../lib/pricingWorkTiming';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
-import type { MortgageComparisonInputs } from '../data/mortgageComparison';
+import type { MortgageComparisonInputs, MortgageTierFallbackCache } from '../data/mortgageComparison';
 import { mortgageComparisonRows, mortgageComparisonRowsCooperatively } from '../data/mortgageComparison';
 import type { RateConditionContext } from '../data/rateConditions';
 import {
@@ -305,14 +305,17 @@ export function useResolvedPublicRankingRows(options: {
           if (requestRef.current !== req) { restart(); continue; }
           if (!resolution) return;
           const leading = leadingRef.current;
+          let tierFallbackCache: MortgageTierFallbackCache | undefined;
           if (leading && req.applyMortgageScope && req.mortgageInputs && resolution.rows.length > leading.limit) {
             // Scope only the rows that can lead the ranked list. Row matching is
             // independent per row, so the first admitted rows here are exactly
             // the first admitted rows of the full pass.
             const prefix = leadingSortedRowsInInputOrder(resolution.rows, leading.limit, leading.sortKey, req.section,
               leading.metric, leading.mortgageMetric);
+            tierFallbackCache = {};
             const early = await timing.measure('mortgageScopeMs', () =>
-              mortgageComparisonRowsCooperatively(prefix, req.mortgageInputs!, req.mortgageContext, { ...control, tierRows: resolution.rows }));
+              mortgageComparisonRowsCooperatively(prefix, req.mortgageInputs!, req.mortgageContext,
+                { ...control, tierRows: resolution.rows, tierFallbackCache }));
             if (cancelled || flightRef.current !== flight) return;
             if (requestRef.current !== req) { restart(); continue; }
             if (Date.now() >= validity.until()) { restart(); setLeadingSnapshot(null); continue; }
@@ -325,7 +328,7 @@ export function useResolvedPublicRankingRows(options: {
           setProgress({ request: req, attempt, stage: 'scope' });
           const mortgage = await timing.measure('mortgageScopeMs', async () => req.applyMortgageScope && req.mortgageInputs
             ? await mortgageComparisonRowsCooperatively(
-              resolution.rows, req.mortgageInputs, req.mortgageContext, control)
+              resolution.rows, req.mortgageInputs, req.mortgageContext, { ...control, tierFallbackCache })
             : { rows: resolution.rows, unverified: 0, unverifiedRows: new WeakSet<RateRow>(), invalid: false });
           if (cancelled || flightRef.current !== flight) return;
           if (requestRef.current !== req) { restart(); continue; }
