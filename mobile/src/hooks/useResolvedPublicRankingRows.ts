@@ -4,7 +4,7 @@ import type { AuditWorkDiagnostic } from '../lib/performanceAuditWorkDiagnostic'
 import { createPricingWorkTiming } from '../lib/pricingWorkTiming';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
-import type { MortgageComparisonInputs, MortgageTierFallbackCache } from '../data/mortgageComparison';
+import type { MortgageComparisonInputs, MortgageComparisonScope } from '../data/mortgageComparison';
 import { mortgageComparisonRows, mortgageComparisonRowsCooperatively } from '../data/mortgageComparison';
 import type { RateConditionContext } from '../data/rateConditions';
 import {
@@ -305,35 +305,30 @@ export function useResolvedPublicRankingRows(options: {
           if (requestRef.current !== req) { restart(); continue; }
           if (!resolution) return;
           const leading = leadingRef.current;
-          let tierFallbackCache: MortgageTierFallbackCache | undefined;
-          if (leading && req.applyMortgageScope && req.mortgageInputs && resolution.rows.length > leading.limit) {
-            // Scope only the rows that can lead the ranked list. Row matching is
-            // independent per row, so the first admitted rows here are exactly
-            // the first admitted rows of the full pass.
-            const prefix = leadingSortedRowsInInputOrder(resolution.rows, leading.limit, leading.sortKey, req.section,
-              leading.metric, leading.mortgageMetric);
-            tierFallbackCache = {};
-            const early = await timing.measure('mortgageScopeMs', () =>
-              mortgageComparisonRowsCooperatively(prefix, req.mortgageInputs!, req.mortgageContext,
-                { ...control, tierRows: resolution.rows, tierFallbackCache }));
-            if (cancelled || flightRef.current !== flight) return;
-            if (requestRef.current !== req) { restart(); continue; }
-            if (Date.now() >= validity.until()) { restart(); setLeadingSnapshot(null); continue; }
-            if (early && !control.cancelled() && !early.invalid) {
-              // Arm the wake-up now so an expiring prefix withdraws on time, not when the full pass ends.
-              clock.current.until = Math.min(clock.current.until, validity.until());
-              setLeadingSnapshot({ request: req, attempt, key: leadingScopeKey(leading), until: validity.until(), scope: early });
+          // Choose the leading rows from the same published snapshot as the full scope.
+          const leadingWork = leading && req.applyMortgageScope && req.mortgageInputs && resolution.rows.length > leading.limit
+            ? {
+              rows: leadingSortedRowsInInputOrder(resolution.rows, leading.limit, leading.sortKey, req.section,
+                leading.metric, leading.mortgageMetric),
+              onReady: (scope: MortgageComparisonScope) => {
+                const until = validity.until();
+                if (control.cancelled() || Date.now() >= until) return false;
+                // Arm expiry while the full scope is still being prepared.
+                clock.current.until = Math.min(clock.current.until, until);
+                setLeadingSnapshot({ request: req, attempt, key: leadingScopeKey(leading), until, scope });
+                return true;
+              },
             }
-          }
+            : undefined;
           setProgress({ request: req, attempt, stage: 'scope' });
           const mortgage = await timing.measure('mortgageScopeMs', async () => req.applyMortgageScope && req.mortgageInputs
             ? await mortgageComparisonRowsCooperatively(
-              resolution.rows, req.mortgageInputs, req.mortgageContext, { ...control, tierFallbackCache })
+              resolution.rows, req.mortgageInputs, req.mortgageContext, { ...control, leading: leadingWork })
             : { rows: resolution.rows, unverified: 0, unverifiedRows: new WeakSet<RateRow>(), invalid: false });
           if (cancelled || flightRef.current !== flight) return;
           if (requestRef.current !== req) { restart(); continue; }
-          if (!mortgage || control.cancelled()) return;
           if (Date.now() >= validity.until()) { restart(); setLeadingSnapshot(null); continue; }
+          if (!mortgage || control.cancelled()) return;
           clock.current.until = validity.until();
           finished = true;
           const value = { request: req, attempt, candidates, resolution, mortgage, error: null };

@@ -2,7 +2,8 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { gunzipSync } from 'node:zlib';
 import { higherLvrTierFallbacks, mortgageComparisonRows, mortgageComparisonRowsCooperatively, mortgageComparisonValues,
-  type MortgageTierFallbackCache } from '../src/data/mortgageComparison';
+  type MortgageComparisonScope } from '../src/data/mortgageComparison';
+import { freezeBootCounts, resetBootCountsForTests } from '../src/lib/bootCounters';
 import type { RateRow } from '../src/types';
 
 const row = (product_key: string, lvr_tier: string, rate: string, extra: Partial<RateRow> = {}) => ({
@@ -46,24 +47,30 @@ test('the leading page and full scope share one tier scan of the published mortg
   const value = at('80');
   const expected = mortgageComparisonRows(rows, value);
   const prefix = rows.slice(0, 120);
-  const tierFallbackCache: MortgageTierFallbackCache = {};
-  const control = { yieldControl: async () => undefined, tierFallbackCache };
+  const captured: MortgageComparisonScope[] = [];
+  resetBootCountsForTests();
+  try {
+    const full = await mortgageComparisonRowsCooperatively(rows, value, undefined, {
+      yieldControl: async () => undefined,
+      leading: { rows: prefix, onReady: scope => { captured.push(scope); return true; } },
+    });
+    expect(Object.fromEntries(freezeBootCounts())).toMatchObject({
+      'pricing-tier-scan': 1,
+      'pricing-tier-scan-reused': 1,
+    });
+    expect(full?.rows).toEqual(expected.rows);
+    expect(full?.unverified).toBe(expected.unverified);
+    expect(captured).toHaveLength(1);
+    const prefixRows = new Set(prefix);
+    expect(captured[0].rows).toEqual(expected.rows.filter(rate => prefixRows.has(rate)));
+    expect(captured[0].unverified).toBe(captured[0].rows.filter(rate => expected.unverifiedRows.has(rate)).length);
 
-  const leading = await mortgageComparisonRowsCooperatively(prefix, value, undefined, { ...control, tierRows: rows });
-  const entry = tierFallbackCache.entry;
-  expect(entry?.fallbacks.size).toBeGreaterThan(0);
-  const full = await mortgageComparisonRowsCooperatively(rows, value, undefined, control);
-  expect(tierFallbackCache.entry).toBe(entry);
-  expect(full?.rows).toEqual(expected.rows);
-  expect(full?.unverified).toBe(expected.unverified);
-  const prefixRows = new Set(prefix);
-  expect(leading?.rows).toEqual(expected.rows.filter(rate => prefixRows.has(rate)));
-  expect(leading?.unverified).toBe(leading?.rows.filter(rate => expected.unverifiedRows.has(rate)).length);
-
-  const next = at('90');
-  const rescoped = await mortgageComparisonRowsCooperatively(rows, next, undefined, control);
-  expect(tierFallbackCache.entry).not.toBe(entry);
-  expect(rescoped?.rows).toEqual(mortgageComparisonRows(rows, next).rows);
+    value.lvr = '90';
+    const rescoped = await mortgageComparisonRowsCooperatively(rows, value, undefined, { yieldControl: async () => undefined });
+    expect(rescoped?.rows).toEqual(mortgageComparisonRows(rows, value).rows);
+  } finally {
+    resetBootCountsForTests();
+  }
 });
 
 test('a loan already chosen for comparison needs a tier containing the LVR', () => {

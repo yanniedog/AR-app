@@ -350,18 +350,15 @@ export function indexedMortgageComparisonRows(rows: RateRow[], value: MortgageCo
 
 export type MortgageComparisonScope = ReturnType<typeof mortgageComparisonRows>;
 
-/** Created by one pricing pass for its leading page and full result. */
-export interface MortgageTierFallbackCache {
-  entry?: { rows: readonly RateRow[]; value: MortgageComparisonInputs; fallbacks: ReadonlyMap<RateRow, number> };
-}
-
-/** Amount/LVR matching against published conditions stays off the render path. */
+/** Scope a single published row snapshot. An optional leading page uses the same
+ * parsed inputs and fallback map as the full result within this invocation. */
 export async function mortgageComparisonRowsCooperatively(
   rows: RateRow[], value: MortgageComparisonInputs, context?: RateConditionContext,
   control: { cancelled?: () => boolean; yieldControl?: () => Promise<void>; now?: () => number;
-    /** Every tier of the catalogue when `rows` is a ranked prefix, so fallbacks match the full pass. */
+    /** Every tier of the catalogue when `rows` is a ranked prefix. */
     tierRows?: readonly RateRow[];
-    tierFallbackCache?: MortgageTierFallbackCache } = {},
+    leading?: { rows: RateRow[]; onReady: (scope: MortgageComparisonScope) => boolean };
+  } = {},
 ): Promise<MortgageComparisonScope | null> {
   const yieldControl = control.yieldControl ?? (() => yieldToUi(0));
   const now = control.now ?? (() => performance.now());
@@ -370,76 +367,82 @@ export async function mortgageComparisonRowsCooperatively(
   if (cancelled()) return null;
   const parsed = inputs(value);
   if (parsed.invalid) return { rows: [], unverified: 0, unverifiedRows: new WeakSet<RateRow>(), invalid: true };
-  if (parsed.incompleteFunds) return { rows: [], unverified: 0, unverifiedRows: new WeakSet<RateRow>(), invalid: false };
-  // Empty scope is a cheap identity pass; keep it synchronous after the yield.
-  if (parsed.amount === null && parsed.lvr === null) {
-    return { rows: [...rows], unverified: 0, unverifiedRows: new WeakSet<RateRow>(), invalid: false };
+  if (parsed.incompleteFunds || (parsed.amount === null && parsed.lvr === null)) {
+    const scope = (source: RateRow[]) => ({
+      rows: parsed.incompleteFunds ? [] : [...source], unverified: 0,
+      unverifiedRows: new WeakSet<RateRow>(), invalid: false,
+    });
+    if (control.leading && !control.leading.onReady(scope(control.leading.rows))) return null;
+    return scope(rows);
   }
-  // Source wording can narrow an LVR tier, and every admitted row must still
-  // clear its listed tier. Reject impossible rows before reading that wording.
-  let candidates: RateRow[] = parsed.lvr === null ? rows : [];
   let fallbacks: ReadonlyMap<RateRow, number> = new Map();
-  let sliceStarted = now();
   if (parsed.lvr !== null) {
-    const matchingTiers = new Map<RateRow['lvr_tier'], boolean>();
-    const contained = new Set<RateRow>();
+    if (control.leading) bootCount('pricing-tier-scan');
+    const accumulator = fallbackAccumulator(parsed);
     const tierRows = control.tierRows ?? rows;
-    const cache = control.tierFallbackCache;
-    const cached = cache?.entry;
-    if (cached?.rows === tierRows && cached.value === value) {
-      fallbacks = cached.fallbacks;
-      bootCount('pricing-tier-scan-reused');
-    } else {
-      if (cache) bootCount('pricing-tier-scan');
-      const accumulator = fallbackAccumulator(parsed);
-      for (let offset = 0; offset < tierRows.length; offset += 1) {
-        accumulator.add(tierRows[offset]);
-        if ((offset + 1) % 16 === 0 && now() - sliceStarted >= cooperativeSliceMs()) {
-          await yieldControl();
-          sliceStarted = now();
-          if (cancelled()) return null;
-        }
-      }
-      fallbacks = accumulator.result();
-      if (cancelled()) return null;
-      if (cache) cache.entry = { rows: tierRows, value, fallbacks };
-    }
-    for (let offset = 0; offset < rows.length; offset += 1) {
-      const row = rows[offset];
-      let matches = matchingTiers.get(row.lvr_tier);
-      if (matches === undefined) {
-        const range = parseLvrRange(row.lvr_tier);
-        matches = range !== null && containsLvr(range, parsed);
-        matchingTiers.set(row.lvr_tier, matches);
-      }
-      if (matches) contained.add(row);
+    let sliceStarted = now();
+    for (let offset = 0; offset < tierRows.length; offset += 1) {
+      accumulator.add(tierRows[offset]);
       if ((offset + 1) % 16 === 0 && now() - sliceStarted >= cooperativeSliceMs()) {
         await yieldControl();
         sliceStarted = now();
         if (cancelled()) return null;
       }
     }
-    // Keep the caller's ranked order for contained and fallback rows alike.
-    candidates = rows.filter(row => contained.has(row) || fallbacks.has(row));
+    fallbacks = accumulator.result();
   }
-  const prepared = await prepareMortgageComparisonRowsCooperatively(candidates, context, control);
-  if (!prepared || cancelled()) return null;
-  let unverified = 0;
-  const unverifiedRows = new WeakSet<RateRow>();
-  const selected: RateRow[] = [];
-  sliceStarted = now();
-  for (let offset = 0; offset < candidates.length; offset += 1) {
-    const row = candidates[offset];
-    const point = fallbacks.get(row);
-    const state = point === undefined ? match(row, parsed, context, prepared.get(row))
-      : asUpperBound(match(row, atLvr(parsed, point), context, prepared.get(row)));
-    if (state === 'unverified') { unverified += 1; unverifiedRows.add(row); }
-    if (state === 'listed' || state === 'unverified') selected.push(row);
-    if ((offset + 1) % 16 === 0 && now() - sliceStarted >= cooperativeSliceMs()) {
-      await yieldControl();
-      sliceStarted = now();
-      if (cancelled()) return null;
+  if (cancelled()) return null;
+
+  // Source wording can narrow an LVR tier. Reject impossible rows before
+  // reading that wording, and retain the caller's order.
+  const matchingTiers = new Map<RateRow['lvr_tier'], boolean>();
+  const select = async (rows: RateRow[]): Promise<MortgageComparisonScope | null> => {
+    let candidates = rows;
+    let sliceStarted = now();
+    if (parsed.lvr !== null) {
+      candidates = [];
+      for (let offset = 0; offset < rows.length; offset += 1) {
+        const row = rows[offset];
+        let matches = matchingTiers.get(row.lvr_tier);
+        if (matches === undefined) {
+          const range = parseLvrRange(row.lvr_tier);
+          matches = range !== null && containsLvr(range, parsed);
+          matchingTiers.set(row.lvr_tier, matches);
+        }
+        if (matches || fallbacks.has(row)) candidates.push(row);
+        if ((offset + 1) % 16 === 0 && now() - sliceStarted >= cooperativeSliceMs()) {
+          await yieldControl();
+          sliceStarted = now();
+          if (cancelled()) return null;
+        }
+      }
     }
+    const prepared = await prepareMortgageComparisonRowsCooperatively(candidates, context, control);
+    if (!prepared || cancelled()) return null;
+    let unverified = 0;
+    const unverifiedRows = new WeakSet<RateRow>();
+    const selected: RateRow[] = [];
+    sliceStarted = now();
+    for (let offset = 0; offset < candidates.length; offset += 1) {
+      const row = candidates[offset];
+      const point = fallbacks.get(row);
+      const state = point === undefined ? match(row, parsed, context, prepared.get(row))
+        : asUpperBound(match(row, atLvr(parsed, point), context, prepared.get(row)));
+      if (state === 'unverified') { unverified += 1; unverifiedRows.add(row); }
+      if (state === 'listed' || state === 'unverified') selected.push(row);
+      if ((offset + 1) % 16 === 0 && now() - sliceStarted >= cooperativeSliceMs()) {
+        await yieldControl();
+        sliceStarted = now();
+        if (cancelled()) return null;
+      }
+    }
+    return cancelled() ? null : { rows: selected, unverified, unverifiedRows, invalid: parsed.invalid };
+  };
+
+  if (control.leading) {
+    const leading = await select(control.leading.rows);
+    if (!leading || cancelled() || !control.leading.onReady(leading)) return null;
+    if (parsed.lvr !== null) bootCount('pricing-tier-scan-reused');
   }
-  return cancelled() ? null : { rows: selected, unverified, unverifiedRows, invalid: parsed.invalid };
+  return select(rows);
 }
