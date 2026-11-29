@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { decideExploreDispatch, decidePullRequest, isBaseSyncCommit, decideReleaseCatchUp, isReleasePath, needsBranchUpdate, RELEASE_SETTLE_MS } from './pr-auto-merge-policy.mjs';
+import { blockingHeadChecks, decideExploreDispatch, decidePullRequest, isBaseSyncCommit, decideReleaseCatchUp, isReleasePath, needsBranchUpdate, RELEASE_SETTLE_MS } from './pr-auto-merge-policy.mjs';
 
 const ctx = (commitAuthors = ['yanniedog', 'claude']) => ({ owner: 'yanniedog', repo: 'yanniedog/AR-app',
   trustedAuthors: ['yanniedog', 'claude'], commitAuthors });
@@ -68,4 +68,19 @@ test('the explorer audit starts once per untested published release', () => {
   assert.equal(decideExploreDispatch({ ...base, tested: true }).dispatch, false);
   assert.equal(decideExploreDispatch({ ...base, inFlight: true }).dispatch, false);
   assert.equal(decideExploreDispatch({ ...base, cooling: true }).dispatch, false);
+});
+
+test('exact-head checks reject audit failures and pending native builds, not superseded attempts', () => {
+  const sha = 'head';
+  const check = (name, conclusion, id, head_sha = sha) => ({
+    name, conclusion, id, head_sha, app: { id: 1 }, status: conclusion ? 'completed' : 'in_progress'
+  });
+  const green = [check('mobile-ci', 'success', 1), check('bot-feedback-gate', 'success', 2)];
+  assert.deepEqual(blockingHeadChecks(green, sha), []);
+  assert.ok(blockingHeadChecks([...green, check('rate-evidence', 'failure', 3)], sha).length);
+  assert.ok(blockingHeadChecks([...green, check('nativeRelease x86_64 (artifact only)', null, 3)], sha).length);
+  assert.ok(blockingHeadChecks([...green, check('bot-feedback-gate', 'failure', 3)], sha).length);
+  assert.ok(blockingHeadChecks([green[0], check('bot-feedback-gate', 'success', 2, 'old')], sha).length);
+  assert.deepEqual(blockingHeadChecks([...green, check('rate-evidence', 'failure', 3),
+    check('rate-evidence', 'success', 4), check('Reconcile auto-merge', null, 5)], sha), []);
 });
