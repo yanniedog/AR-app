@@ -29,5 +29,9 @@ export function coverageProvidersAttempted(
   if (coverage?.providers_attempted != null) return coverage.providers_attempted;
   const succeeded = coverageProvidersSucceeded(coverage);
   if (succeeded == null) return null;
-  return succeeded + (coverage?.counts?.providers_failed ?? 0);
+  const failed = coverage?.counts?.providers_failed ??
+    (Array.isArray(coverage?.provider_failures)
+      ? coverage.provider_failures.reduce((sum, failure) => sum + (failure.count ?? 1), 0)
+      : 0);
+  return succeeded + failed;
 }

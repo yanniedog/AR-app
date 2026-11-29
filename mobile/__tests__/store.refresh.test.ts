@@ -1051,6 +1051,38 @@ describe('store refresh lifecycle', () => {
     expect(mockEnsureBankInsights).toHaveBeenCalled();
   });
 
+  it('drops revision-bound optional state whose hashes changed on up-to-date adoption', async () => {
+    const bankHistory = { name: 'bank-history.json.gz', bytes: 100, sha256: 'new-bank-history-sha', url: 'https://example.com/bank-history.json.gz' };
+    const coreSha = 'same-core-sha';
+    const rollingManifest: Manifest = {
+      ...remoteManifest,
+      run_date: '2026-07-28',
+      files: { ...remoteManifest.files, core: { ...remoteManifest.files.core, sha256: coreSha }, bank_history: bankHistory },
+    };
+    const previous: Manifest = {
+      ...rollingManifest,
+      files: { ...rollingManifest.files, bank_history: { ...bankHistory, sha256: 'old-bank-history-sha' } },
+    };
+    useStore.setState({
+      source: 'remote',
+      core: { ...remoteCore, run_date: '2026-07-28' } as CorePayload,
+      manifest: previous,
+      pendingIngestRunDate: null,
+      bankInsights: { stale: true } as never,
+      ensureBankInsights: mockEnsureBankInsights,
+    });
+    mockFetchManifest.mockResolvedValueOnce(rollingManifest);
+    mockFetchDatesIndexJson.mockResolvedValue({
+      schema_version: 1, dates: ['2026-07-28'], count: 1, min_date: '2026-07-28', latest_date: '2026-07-28',
+    });
+    mockReadMeta.mockResolvedValue({ manifest: rollingManifest, source: 'remote', savedAt: '2026-07-28T00:00:00Z', coreSha, detailsSha: null });
+
+    await useStore.getState().refresh({});
+
+    expect(useStore.getState().manifest?.files.bank_history).toEqual(bankHistory);
+    expect(useStore.getState().bankInsights).toBeNull();
+  });
+
   it('holds cached day when dates-index is unavailable and rolling is newer', async () => {
     const rollingManifest: Manifest = {
       ...remoteManifest,

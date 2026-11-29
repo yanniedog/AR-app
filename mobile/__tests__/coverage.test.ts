@@ -20,6 +20,14 @@ describe('coverage compatibility', () => {
     expect(coverageProvidersAttempted(coverage)).toBe(62);
   });
 
+  it('derives failed providers from canonical failures when the count is omitted', () => {
+    const coverage = {
+      provider_failures: [{ provider: 'Group A', count: 2 }, { provider: 'Bank B' }],
+      counts: { brands_observed: 60 },
+    };
+    expect(coverageProvidersAttempted(coverage)).toBe(63);
+  });
+
   it('keeps older payload aliases readable', () => {
     const coverage = {
       observed_at: '2026-08-04T01:00:00Z',

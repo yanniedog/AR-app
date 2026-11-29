@@ -38,6 +38,8 @@ export function AppLockGate({ children }: { children: UiChild }) {
   );
   const machineRef = useRef(machine);
   const activeTransitionTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // An `active` lifecycle that arrived while a credential prompt was in flight.
+  const pendingActiveRef = useRef(false);
 
   const transition = useCallback((event: AppLockEvent) => {
     const previous = machineRef.current;
@@ -55,6 +57,12 @@ export function AppLockGate({ children }: { children: UiChild }) {
     const attemptId = next.promptAttempt.id;
     void authenticateBiometric('Unlock Australian Rates').then((success) => {
       transition({ type: 'prompt_resolved', attemptId, success });
+      // The prompt result is the completion signal for a resume that arrived
+      // while it was in flight, however many bridge turns it took.
+      if (pendingActiveRef.current) {
+        pendingActiveRef.current = false;
+        transition({ type: 'app_state_changed', lifecycle: 'active' });
+      }
     });
   }, [transition]);
 
@@ -68,6 +76,11 @@ export function AppLockGate({ children }: { children: UiChild }) {
       if (activeTransitionTimerRef.current !== null) {
         clearTimeout(activeTransitionTimerRef.current);
         activeTransitionTimerRef.current = null;
+      }
+      pendingActiveRef.current = false;
+      if (lifecycle === 'active' && machineRef.current.promptAttempt) {
+        pendingActiveRef.current = true;
+        return;
       }
       if (lifecycle === 'active') {
         // Android may resume the host Activity just before delivering the

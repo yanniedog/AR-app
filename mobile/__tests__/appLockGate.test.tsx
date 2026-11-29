@@ -129,6 +129,35 @@ describe('AppLockGate', () => {
     expect(unmounts).toBe(1);
   }, 15_000);
 
+  it('accepts a credential result that arrives turns after the Activity resumes', async () => {
+    let resolvePrompt!: (success: boolean) => void;
+    jest.mocked(authenticateBiometric).mockClear();
+    jest.mocked(authenticateBiometric).mockImplementation(() => new Promise<boolean>((resolve) => { resolvePrompt = resolve; }));
+    let tree!: InspectableRenderer;
+    await act(async () => {
+      tree = TestRenderer.create(<AppLockGate><React.Fragment /></AppLockGate>) as InspectableRenderer;
+      await Promise.resolve();
+    });
+    expect(authenticateBiometric).toHaveBeenCalledTimes(1);
+    await act(async () => {
+      lifecycleListener?.('background');
+      await Promise.resolve();
+    });
+    await act(async () => {
+      lifecycleListener?.('active');
+      for (let i = 0; i < 3; i += 1) await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    expect(authenticateBiometric).toHaveBeenCalledTimes(1);
+    await act(async () => {
+      resolvePrompt(true);
+      await Promise.resolve();
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    expect(authenticateBiometric).toHaveBeenCalledTimes(1);
+    expect(tree.root.findByProps({ testID: 'app-lock-modal' }).props.visible).toBe(false);
+    act(() => tree.unmount());
+  }, 15_000);
+
   it('uses the iOS full-window overlay while locked', async () => {
     Object.defineProperty(Platform, 'OS', {
       configurable: true,
