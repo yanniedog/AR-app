@@ -211,8 +211,8 @@ export const DARK: Palette = {
   rateLoan: LEDGER_DARK.clay,
   rateDeposit: LEDGER_DARK.success,
   favorite: LEDGER_DARK.wattle,
-  repaymentPI: '#C4A5F4',
-  repaymentIO: '#80D8E9',
+  repaymentPI: '#80D8E9',
+  repaymentIO: '#C4A5F4',
 };
 
 /** Compatibility map for screens migrating incrementally to Rate Ledger. */
@@ -241,6 +241,6 @@ export const LIGHT: Palette = {
   rateLoan: LEDGER_LIGHT.clay,
   rateDeposit: LEDGER_LIGHT.success,
   favorite: LEDGER_LIGHT.wattle,
-  repaymentPI: '#7044A3',
-  repaymentIO: '#006579',
+  repaymentPI: '#006579',
+  repaymentIO: '#7044A3',
 };
