@@ -185,8 +185,8 @@ test('a closed suitability gate defers pricing and row preparation and offers re
     expect(mockEnsureDetails).toHaveBeenCalledWith({ force: true, abandonInFlight: true });
     act(() => setSuitabilityAllowed(new Set([mockState.productKey])));
     expect(pricingHook.mock.calls.some(([request]) => request.focused && !!request.sourceRows?.length && request.candidates === null)).toBe(true);
-    expect(preparer.mock.lastCall?.[0].length).toBeGreaterThan(0);
-    expect(preparer.mock.lastCall?.[9]).toBe(true);
+    expect(preparer.mock.calls.some(args => args[9] && args[0].length > 0)).toBe(true);
+    expect(preparer.mock.calls.filter(args => !args[9]).every(args => args[0].length === 0)).toBe(true);
     expect(tree.root.findByType('FlashList' as any).props.data.length).toBeGreaterThan(0);
     expect(tree.root.findAllByType('EmptyState' as any)).toHaveLength(0);
   } finally { act(() => tree.unmount()); }
