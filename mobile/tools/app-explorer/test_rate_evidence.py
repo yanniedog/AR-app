@@ -6,7 +6,8 @@ from copy import deepcopy
 
 from cdr_rate_terms import published_term
 from rate_evidence import checkpoint, normal
-from rate_sources import financial_brands, matching_rates, number, registered_product_index
+from cdr_rate_terms import payment_agrees
+from rate_sources import bank_receipt, financial_brands, matching_rates, number, registered_product_index
 from retail_rates import AMB, AMB_INCOME, compare_page
 
 # Exact native nodes, publication row and retail table cells from 28 November.
@@ -51,6 +52,34 @@ class RegisteredProducts(unittest.TestCase):
         rates = matching_rates('TD', annual, data['oneYearBankRates'])
         self.assertIn(number(annual['rate']), [number(entry['rate']) for entry in data['oneYearBankRates']])
         self.assertEqual(rates, [])
+        # The value is published, on a different cadence: a label finding, not an absent rate.
+        self.assertEqual(len(matching_rates('TD', annual, data['oneYearBankRates'], payment=False)), 2)
+
+    def test_interest_cadence_equivalence(self):
+        annual = {'applicationType': 'PERIODIC', 'applicationFrequency': 'P12M', 'additionalValue': 'P12M'}
+        self.assertIs(payment_agrees(annual, 'at_maturity', 'P12M'), True)
+        self.assertIs(payment_agrees(annual, 'at_maturity', 'P365D'), True)
+        self.assertIs(payment_agrees(annual, 'at_maturity', 'P2Y'), False)
+        self.assertIs(payment_agrees({'applicationType': 'MATURITY'}, 'annually', 'P1Y'), True)
+        self.assertIs(payment_agrees({'applicationType': 'MATURITY'}, 'monthly', 'P1Y'), False)
+        self.assertIsNone(payment_agrees({'additionalValue': 'P1Y'}, 'at_maturity', 'P1Y'))
+        self.assertIsNone(payment_agrees(annual, 'unknown', 'P12M'))
+
+    def test_bank_receipt_separates_cadence_from_absent_value(self):
+        data = json.loads((Path(__file__).parent / 'testdata' / 'newcastle-fixed-term-excerpt-20261129.json').read_text())
+        import rate_sources
+        annual = {**data['unmatchedAnnualRow'], 'provider': 'Newcastle Permanent', 'product_key': 'k', 'product_id': 'p',
+                  'category': 'TERM_DEPOSITS'}
+        absent = {**annual, 'rate': '0.0499'}
+        product = {'productId': 'p', 'productCategory': 'TERM_DEPOSITS', 'depositRates': data['oneYearBankRates']}
+        original = rate_sources.fetch
+        rate_sources.fetch = lambda *args, **kwargs: json.dumps({'data': product}).encode()
+        try:
+            receipt = bank_receipt(('TD', [annual, absent]), {'newcastle permanent': [{'productBaseUri': 'https://bank.example'}]})
+        finally:
+            rate_sources.fetch = original
+        self.assertEqual(receipt['counts'], {'payment_frequency_differs': 1, 'value_absent': 1})
+        self.assertEqual(receipt['differences'][0]['bankValues'][0][3], 'semi_annually')
 
 
 class ReleasedTermDeposit(unittest.TestCase):

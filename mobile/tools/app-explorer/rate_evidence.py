@@ -359,7 +359,7 @@ def run(directory, result):
     for page in result['retail']:
         retail.update(page.get('counts', {}))
     result['retailStates'] = dict(retail)
-    if retail['retail_rate_differs'] or retail['payment_frequency_differs'] or any(c['errors'] for c in result['checkpoints']) or (bound and states['movement_differs']) or bank_counts['value_absent'] or any(
+    if retail['retail_rate_differs'] or retail['payment_frequency_differs'] or any(c['errors'] for c in result['checkpoints']) or (bound and states['movement_differs']) or bank_counts['value_absent'] or bank_counts['payment_frequency_differs'] or any(
             q['state'] == 'detail_differs' for q in result['quotes']):
         result['outcome'] = 'findings'
     elif (not bound or not result['banks'] or retail['unverified'] or any(p.get('error') or p.get('missingProducts') for p in result['retail']) or

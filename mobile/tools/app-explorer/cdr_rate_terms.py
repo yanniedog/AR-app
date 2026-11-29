@@ -1,4 +1,6 @@
 """Comparable CDR term and structured payment fields for independent rate audits."""
+import re
+
 FREQUENCIES = {"P14D": "fortnightly", "P2W": "fortnightly", "P28D": "four_weekly", "P4W": "four_weekly",
                "P1M": "monthly", "P3M": "quarterly", "P6M": "semi_annually",
                "P12M": "annually", "P1Y": "annually"}
@@ -14,3 +16,37 @@ def structured_payment(source):
     if source.get("applicationType") == "PERIODIC":
         return FREQUENCIES.get(source.get("applicationFrequency"))
     return None
+
+
+PERIOD_MONTHS = {"fortnightly": 14 / 30, "four_weekly": 28 / 30, "monthly": 1, "quarterly": 3,
+                 "semi_annually": 6, "annually": 12}
+_DURATION = re.compile(r"P(\d+(?:\.\d+)?)([DWMY])", re.IGNORECASE)
+_UNIT_MONTHS = {"D": 1 / 30, "W": 7 / 30, "M": 1, "Y": 12}
+
+
+def duration_months(value):
+    """Longest ISO duration in a CDR term or frequency, in months (ranges use their upper bound)."""
+    if not isinstance(value, str):
+        return None
+    spans = [float(n) * _UNIT_MONTHS[unit.upper()] for n, unit in _DURATION.findall(value)]
+    return max(spans) if spans else None
+
+
+def _lump_sum(payment, term_months):
+    # One payment at or after the end of the term is interest at maturity.
+    if payment == "at_maturity":
+        return True
+    period = PERIOD_MONTHS.get(payment)
+    return period is not None and term_months is not None and period >= term_months - 0.5
+
+
+def payment_agrees(source, payment, term):
+    """True when a CDR rate pays interest on the published cadence, False when it contradicts it,
+    None when either side states no comparable cadence."""
+    bank = structured_payment(source)
+    if bank is None or payment in (None, "", "unknown"):
+        return None
+    if bank == payment:
+        return True
+    months = duration_months(term) or duration_months(source.get("additionalValue"))
+    return _lump_sum(bank, months) and _lump_sum(payment, months)

@@ -282,6 +282,13 @@ jobs:
       - name: Check rate findings and evidence coverage
         run: |
           jq '{outcome, error, rowStates, movementStates, bankProductStates, bankRowStates}' explorer-out/rate-evidence.json
+          # Name each provider behind a non-matching bank state so a failure is actionable from this log.
+          jq -r '[.banks[]? | select(.state != "read" or ((.counts // {}) | keys - ["value_present"] | length > 0))
+            | {section, provider, state, counts: ((.counts // {}) | del(.value_present))}]
+            | group_by(.section, .provider) | map({section: .[0].section, provider: .[0].provider,
+              states: (map(if .state == "read" then .counts else {(.state): 1} end) | reduce .[] as $c ({}; . as $a | reduce ($c | keys[]) as $k ($a; .[$k] += $c[$k])))})
+            | sort_by(-(.states | add)) | .[:40][] | "\(.section)\t\(.provider)\t\(.states | tojson)"' explorer-out/rate-evidence.json
+          jq -c '[.banks[]?.differences[]? | {state, published, payment, term, bankValues}] | .[:20][]' explorer-out/rate-evidence.json
           jq -e '.outcome == "sample_matched"' explorer-out/rate-evidence.json
 
   # Publishes results as data only: no repository code is checked out or run here.

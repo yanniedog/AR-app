@@ -11,7 +11,7 @@ from collections import defaultdict
 from decimal import Decimal
 from urllib.parse import quote, urlsplit
 
-from cdr_rate_terms import published_term, structured_payment
+from cdr_rate_terms import payment_agrees, published_term, structured_payment
 
 DELIVERY = 'https://ar-app-data.jkokavec.workers.dev/v1/release/'
 REGISTER = 'https://api.cdr.gov.au/cdr-register/v1/all/data-holders/brands/summary'
@@ -105,7 +105,9 @@ def financial_brands(records):
     return groups
 
 
-def matching_rates(section, item, entries):
+def matching_rates(section, item, entries, payment=True):
+    """Bank rates in the published row's rate family and term. With payment, a term deposit
+    rate must also not contradict the published interest cadence."""
     candidates = []
     term = published_term(item.get('term'))
     if section == 'TD' and not term:
@@ -118,8 +120,7 @@ def matching_rates(section, item, entries):
             continue
         if term and published_term(entry.get('additionalValue')) != term:
             continue
-        payment = item.get('interest_payment')
-        if section == 'TD' and payment and payment != 'unknown' and structured_payment(entry) != payment:
+        if payment and section == 'TD' and payment_agrees(entry, item.get('interest_payment'), item.get('term')) is False:
             continue
         candidates.append((index, entry))
     return candidates
@@ -174,21 +175,27 @@ def bank_receipt(job, brands):
         for item in rows:
             # Compare values in the same rate family and CDR fixed term. Position alone
             # cannot identify a tier across editions. A match proves value presence only.
-            candidates = matching_rates(section, item, entries)
+            # The cadence is checked separately so a rate paid on another cadence is not reported as absent.
+            scope = matching_rates(section, item, entries, payment=False)
+            candidates = matching_rates(section, item, entries) if section == 'TD' else scope
             published = number(item['rate'])
-            if candidates and any(number(x.get('rate')) is not None and number(x['rate']) > 1 for _, x in candidates):
+
+            def present(rates):
+                return any(number(x.get('rate')) == published and (not item.get('comparison_rate') or
+                           number(x.get('comparisonRate')) == number(item['comparison_rate'])) for _, x in rates)
+            if scope and any(number(x.get('rate')) is not None and number(x['rate']) > 1 for _, x in scope):
                 state = 'source_unit_unverified'
-            elif published is None or not candidates:
+            elif published is None or not scope:
                 state = 'unmatched_scope'
-            elif any(number(x.get('rate')) == published and (not item.get('comparison_rate') or
-                     number(x.get('comparisonRate')) == number(item['comparison_rate'])) for _, x in candidates):
+            elif present(candidates):
                 state = 'value_present'
             else:
-                state = 'value_absent'
-                differences.append({'tier': item.get('rate_index'), 'published': item['rate'],
+                state = 'payment_frequency_differs' if present(scope) else 'value_absent'
+                differences.append({'state': state, 'tier': item.get('rate_index'), 'published': item['rate'],
                                     'comparison': item.get('comparison_rate'), 'term': item.get('term'),
-                                    'coreUpdated': item.get('last_updated'),
-                                    'bankValues': [[i, x.get('rate'), x.get('comparisonRate')] for i, x in candidates]})
+                                    'payment': item.get('interest_payment'), 'coreUpdated': item.get('last_updated'),
+                                    'bankValues': [[i, x.get('rate'), x.get('comparisonRate'), structured_payment(x)]
+                                                   for i, x in scope]})
             counts[state] = counts.get(state, 0) + 1
         return {**receipt, 'state': 'read', 'counts': counts, 'differences': differences}
     except (ValueError, KeyError, TypeError, OSError, subprocess.TimeoutExpired) as error:
