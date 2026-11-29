@@ -20,22 +20,22 @@ const details = (urls: readonly string[]): DetailsPayload => ({
 afterEach(() => jest.restoreAllMocks());
 
 it('keeps public iterator entries independent for passive consumers that retain requests', () => {
-  const source = details(['https://bank.com.au/first', 'https://bank.com.au/second']);
-  source.products['product-1'].sourceDocuments = [{ url: 'https://bank.com.au/terms', sourcePath: 'terms', relation: 'terms', label: 'Terms' }];
+  const source = details(['https://www.westpac.com.au/first', 'https://www.westpac.com.au/second']);
+  source.products['product-1'].sourceDocuments = [{ url: 'https://www.westpac.com.au/terms', sourcePath: 'terms', relation: 'terms', label: 'Terms' }];
   const iterator = iterateExternalAuditLinks({ details: source });
   const retained: policy.TrustedExternalUrlRequest[] = [];
   for (const value of iterator) retained.push(value);
   const catalogue = retained.slice(FIXED_EXTERNAL_AUDIT_LINKS.length);
   expect(catalogue.map(entry => entry.url)).toEqual([
-    'https://bank.com.au/first', 'https://bank.com.au/second', 'https://bank.com.au/terms',
+    'https://www.westpac.com.au/first', 'https://www.westpac.com.au/second', 'https://www.westpac.com.au/terms',
   ]);
   expect(new Set(catalogue).size).toBe(3);
 });
 
 it('preserves purpose separation and the full source order while reusing private request storage', async () => {
-  const source = details(['https://bank.com.au/product']);
-  const observed = [request('https://bank.com.au/product', 'Mounted lender'),
-    { ...request('https://bank.com.au/product', 'Rejected app source'), purpose: 'app_release' as const }];
+  const source = details(['https://www.westpac.com.au/product']);
+  const observed = [request('https://www.westpac.com.au/product', 'Mounted lender'),
+    { ...request('https://www.westpac.com.au/product', 'Rejected app source'), purpose: 'app_release' as const }];
   const input = { details: source, observed,
     economicOutlook: { indicators: [{ sourceUrl: 'https://www.abs.gov.au/statistics/', label: 'Inflation' }] } as NonNullable<Parameters<typeof collectExternalAuditLinks>[0]>['economicOutlook'],
     releaseNotes: [{ version: '1.0.227', releaseUrl: 'https://github.com/yanniedog/AR-app/releases/tag/v1.0.227' }] };
@@ -47,8 +47,8 @@ it('preserves purpose separation and the full source order while reusing private
 });
 
 it('validates repeated raw destinations once while preserving canonical first-label and rejected-source semantics', () => {
-  const first = request('http://bank.com.au./product#first', 'First source');
-  const canonical = request('https://bank.com.au/product#second', 'Later source');
+  const first = request('http://www.westpac.com.au./product#first', 'First source');
+  const canonical = request('https://www.westpac.com.au/product#second', 'Later source');
   const rejected = request('http://unapproved.test/product', 'Rejected source');
   const differentPurpose = { ...first, purpose: 'app_release' as const };
   const validate = jest.spyOn(policy, 'trustedExternalUrl');
@@ -61,12 +61,12 @@ it('validates repeated raw destinations once while preserving canonical first-la
 });
 
 it('matches the complete inventory and reuses policy work without retaining removed sources or old labels', async () => {
-  const retained = 'https://bank.com.au/retained';
-  const removed = 'https://bank.com.au/removed';
+  const retained = 'https://www.westpac.com.au/retained';
+  const removed = 'https://www.westpac.com.au/removed';
   const rejected = 'http://unapproved.test/product';
   const initial = details([retained, removed, rejected, retained]);
-  const changed = details([retained, rejected, 'https://bank.com.au/added']);
-  const observed = [request(retained, 'Mounted source takes precedence'), request('https://bank.com.au/mounted')];
+  const changed = details([retained, rejected, 'https://www.westpac.com.au/added']);
+  const observed = [request(retained, 'Mounted source takes precedence'), request('https://www.westpac.com.au/mounted')];
   const expectedInitial = collectExternalAuditLinks({ details: initial });
   const expectedChanged = collectExternalAuditLinks({ details: changed, observed });
   const validate = jest.spyOn(policy, 'trustedExternalUrl');
@@ -91,7 +91,7 @@ it('yields before parsing and bounds new policy validations and duplicate scans 
   let slices = 0;
   let scanned = 0;
   const source = details(Array.from({ length: 10_000 }, (_, index) =>
-    `https://bank.com.au/product/${Math.floor(index / 5_000)}`));
+    `https://www.westpac.com.au/product/${Math.floor(index / 5_000)}`));
   const result = await collect({ details: source }, async (_count, progress) => {
     expect(validate.mock.calls.length - previous).toBeLessThanOrEqual(16);
     expect(progress.scannedCandidates - scanned).toBeLessThanOrEqual(4_096);
@@ -108,7 +108,7 @@ it('yields before parsing and bounds new policy validations and duplicate scans 
 
 it('finishes a cached large-catalogue pass within 10 seconds despite native yield overhead', async () => {
   const source = details(Array.from({ length: 53_771 }, (_, index) =>
-    `https://bank.com.au/product/${index % 2_348}`));
+    `https://www.westpac.com.au/product/${index % 2_348}`));
   const collect = createExternalAuditLinkCollector();
   const initial = await collect({ details: source }, async () => {}, () => 0);
   const validate = jest.spyOn(policy, 'trustedExternalUrl');
@@ -131,19 +131,19 @@ it('finishes a cached large-catalogue pass within 10 seconds despite native yiel
 });
 
 it('observes additions, removals, URL changes and labels mutated inside the same details object', async () => {
-  const source = details(['https://bank.com.au/old', 'https://bank.com.au/removed']);
-  source.products['product-0'].sourceDocuments = [{ url: 'https://bank.com.au/document', sourcePath: 'documents.0', relation: 'terms', label: 'Old label' }];
+  const source = details(['https://www.westpac.com.au/old', 'https://www.westpac.com.au/removed']);
+  source.products['product-0'].sourceDocuments = [{ url: 'https://www.westpac.com.au/document', sourcePath: 'documents.0', relation: 'terms', label: 'Old label' }];
   const collect = createExternalAuditLinkCollector();
   await collect({ details: source, observed: [
-    request('https://bank.com.au/old', 'Old mounted label'),
-    request('https://bank.com.au/previously-mounted', 'Unmounted source'),
+    request('https://www.westpac.com.au/old', 'Old mounted label'),
+    request('https://www.westpac.com.au/previously-mounted', 'Unmounted source'),
   ] }, async () => {});
-  source.products['product-0'].links!.overview = 'https://bank.com.au/new';
+  source.products['product-0'].links!.overview = 'https://www.westpac.com.au/new';
   source.products['product-0'].sourceDocuments![0].label = 'Updated label';
   source.products['product-0'].sourceDocuments!.push({ url: 'http://unapproved.test/rejected', sourcePath: 'documents.1', relation: 'terms', label: 'New rejected document' });
   delete source.products['product-1'];
-  const observed = [request('https://bank.com.au/new', 'Mounted label'),
-    request('https://bank.com.au/newly-mounted', 'New mounted source')];
+  const observed = [request('https://www.westpac.com.au/new', 'Mounted label'),
+    request('https://www.westpac.com.au/newly-mounted', 'New mounted source')];
   const expected = collectExternalAuditLinks({ details: source, observed });
   const actual = await collect({ details: source, observed }, async () => {});
   expect(actual).toEqual(expected);
@@ -157,7 +157,7 @@ it('observes additions, removals, URL changes and labels mutated inside the same
 
 it('amortizes native clock calls for cached references while still bounding their CPU slices', async () => {
   const source = details(Array.from({ length: 12_000 }, (_, index) =>
-    `https://bank.com.au/product/${index % 20}`));
+    `https://www.westpac.com.au/product/${index % 20}`));
   const collect = createExternalAuditLinkCollector();
   const expected = await collect({ details: source }, async () => {}, () => 0);
   let clockCalls = 0;
@@ -180,7 +180,7 @@ it('checks its time budget between requests even when the count bound has not be
   const validate = jest.spyOn(policy, 'trustedExternalUrl');
   let clock = 0;
   let previous = 0;
-  await collect({ details: details(['https://bank.com.au/product']) }, async () => {
+  await collect({ details: details(['https://www.westpac.com.au/product']) }, async () => {
     expect(validate.mock.calls.length - previous).toBeLessThanOrEqual(1);
     previous = validate.mock.calls.length;
   }, () => { clock += 4; return clock; });
@@ -191,7 +191,7 @@ it('stops immediately when a checkpoint rejects, with no late inventory work', a
   const validate = jest.spyOn(policy, 'trustedExternalUrl');
   let checkpoints = 0;
   const failure = new Error('Audit cancelled or preparation deadline exceeded');
-  await expect(collect({ details: details(Array.from({ length: 100 }, (_, i) => `https://bank.com.au/${i}`)) },
+  await expect(collect({ details: details(Array.from({ length: 100 }, (_, i) => `https://www.westpac.com.au/${i}`)) },
     async () => { if (++checkpoints === 2) throw failure; }, () => 0)).rejects.toBe(failure);
   expect(validate).toHaveBeenCalledTimes(16);
   await Promise.resolve();

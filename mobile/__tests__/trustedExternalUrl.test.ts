@@ -6,6 +6,15 @@ describe('trustedExternalUrl', () => {
     'https://www.bankofchina.com/au/en/pbservice/',
     'https://www.qantasmoney.com/terms-and-forms/tmd',
     'https://www.racq.com/downloads',
+    'https://www.mortgage-mart.com.au/portfolio-plus/',
+    'https://www.themaccu.com.au/home-loans/all-home-loans/',
+    'https://www.nab.com.au/content/dam/nabrwd/documents/rates-and-fees/loans/indicator-rates-for-home-lending.pdf',
+    'https://www.cwcu.com.au/savings/fixed-term-deposits',
+    'https://www.qbank.com.au/media/logo/qbank-logo.svg',
+    'https://www.orde.com.au/cdr-product-eligibility',
+    'https://brokenhill.apply-online.com.au/',
+    'https://www.apra.gov.au/financial-claims-scheme',
+    'https://www.housingaustralia.gov.au/support-buy-home/eligibility-tool',
     'https://assets.ctfassets.net/nbklqgdg5mdx/5p4vmWK5I87rxrERhixDYQ/b2ae8adeead679a4cbcf6649ec5f62ec/RMG_Terms_and_Conditions_Booklet_-_June_2026.pdf',
     'https://assets.redzed.com/download/d2d89728851911efaaa8368884597301',
     'https://iezukf.files.cmp.optimizely.com/download/f35d9a70851911efaaa8368884597301',
@@ -17,7 +26,8 @@ describe('trustedExternalUrl', () => {
     'https://d9a7lp1kie9ya.cloudfront.net/2025/12/EXISTING-Fees-Charges-111225.pdf',
     'https://cdn.gsb1.prod.cxnpl.io/files/products/product/v1/terms.pdf',
   ])('accepts published lender/document destination %s', (url) => {
-    expect(trustedExternalUrl({ url, purpose: 'lender_source', label: 'Published source' }).ok).toBe(true);
+    expect(trustedExternalUrl({ url, purpose: 'lender_source', label: 'Published source' }))
+      .toMatchObject({ ok: true, url });
   });
 
   it.each([
@@ -34,6 +44,11 @@ describe('trustedExternalUrl', () => {
     'https://other.cloudfront.net/2025/12/terms.pdf',
     'https://cdn.gsb1.prod.cxnpl.io/other/file.pdf',
     'https://anz.com.attacker.com/terms',
+    'https://login.anz.com/terms',
+    'https://offers.www.anz.com/terms',
+    'https://www.powershop.com.au/',
+    'https://www.first.bank/',
+    'https://www.housingaustralia.gov.au/',
     'http://localhost/terms',
     'http://www.anz.com:8080/terms',
     'http://user:secret@www.anz.com/terms',
