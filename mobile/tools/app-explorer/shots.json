@@ -3,7 +3,7 @@
     "name": "browse",
     "open": "/browse",
     "scroll": 0,
-    "why": "home rates list, incl. early first page after eligibility is ready, then the settled page (rows must not shift); stacked product rows sit 8 dp apart; mortgage estimates show the repayment basis and P&I term beside the amount, with P&I and Interest only in distinct label colours (check both appear and the amount and term stay neutral); TD term and payment frequency are checked in the real-use session"
+    "why": "home rates list, incl. early first page after eligibility is ready, then the settled page (rows must not shift); stacked product rows sit 8 dp apart; mortgage estimates show the repayment basis and P&I term beside the amount, with P&I and Interest only in distinct label colours (check both appear and the amount and term stay neutral); TD terms and recovery of saved Savings matches after resetting an empty search are checked in the real-use session"
   },
   {
     "name": "watchlist",
