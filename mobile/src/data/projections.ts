@@ -544,7 +544,10 @@ export function buildLifecycleProjection(
       const historicalLast = history.at(-1)!;
       historySeed.cumulativeInterest = historicalLast.cumulativeInterest;
       historySeed.cumulativePrincipal = historicalLast.cumulativePrincipal;
-      forwardOpeningOffset = historicalLast.offsetBalance;
+      // Blank historical offset inputs are unknown, not a zero balance, so keep today's entered offset
+      // unless a starting offset or offset contributions were supplied to simulate the handoff.
+      const historicalOffsetKnown = Boolean(inputs.startOffsetBalance.trim() || inputs.offsetContributionAmount.trim());
+      if (historicalOffsetKnown) forwardOpeningOffset = historicalLast.offsetBalance;
       const mismatch = Math.abs(historicalLast.balance - balance);
       const offsetMismatch = Math.abs(forwardOpeningOffset - offsetBalance);
       historySnapshot = { anchorDay: isoDate(anchor.date), anchorBalance: anchor.balance, anchorRateFraction: anchor.rate,
@@ -641,6 +644,9 @@ export function buildLifecycleProjection(
   }
   if (section === 'TD' && (!Number.isInteger(enteredRollovers) || enteredRollovers < 0 || enteredRollovers > 10)) {
     missing.push('whole-number rollovers from 0 to 10');
+  }
+  if (section === 'TD' && enteredTermMonths * (enteredRollovers + 1) > MAX_MONTHS) {
+    missing.push(`term and rollovers covering no more than ${MAX_PROJECTION_YEARS} years`);
   }
   if (section === 'TD' && enteredRollovers > 0 && (inputs.renewalRate.trim() ? renewalRate == null : !inputs.holdVariableRate)) {
     missing.push('an explicit local renewal rate or assumption to reuse the quoted rate');

@@ -133,4 +133,30 @@ describe('UserRateScenario', () => {
       ([key, chunk]) => key.startsWith('ar.customer-profile.v1.chunk.') && chunk.includes('750000'),
     )).toBe(true);
   });
+
+  it('migrates legacy savings and term-deposit inputs into the deposit sections', async () => {
+    Object.defineProperty(Platform, 'OS', { configurable: true, value: 'android' });
+    jest.mocked(SecureStore.getItemAsync).mockResolvedValueOnce(null);
+    await migrateLegacyCalculatorInputs({ savingsBalance: '25000', currentRate: '4.9' });
+    jest.mocked(SecureStore.getItemAsync).mockImplementation(async (key) => {
+      const calls = jest.mocked(SecureStore.setItemAsync).mock.calls;
+      return calls.filter(([k]) => k === key).at(-1)?.[1] ?? null;
+    });
+    const migrated = await loadUserRateScenario();
+    expect(migrated.savings).toEqual({ balance: '25000', currentRate: '4.9' });
+    expect(migrated.termDeposit).toEqual({ balance: '25000', currentRate: '4.9' });
+  });
+
+  it('does not copy a legacy mortgage rate into the deposit sections', async () => {
+    Object.defineProperty(Platform, 'OS', { configurable: true, value: 'android' });
+    jest.mocked(SecureStore.getItemAsync).mockResolvedValueOnce(null);
+    await migrateLegacyCalculatorInputs({ loanBalance: '400000', currentRate: '6.2', savingsBalance: '10000' });
+    jest.mocked(SecureStore.getItemAsync).mockImplementation(async (key) => {
+      const calls = jest.mocked(SecureStore.setItemAsync).mock.calls;
+      return calls.filter(([k]) => k === key).at(-1)?.[1] ?? null;
+    });
+    const migrated = await loadUserRateScenario();
+    expect(migrated.mortgage.currentRate).toBe('6.2');
+    expect(migrated.savings).toEqual({ balance: '10000', currentRate: '' });
+  });
 });
