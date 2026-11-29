@@ -9,14 +9,14 @@
  * Never checks out or executes PR code. Required gates stay with branch protection.
  */
 import { execFileSync, spawnSync } from 'node:child_process';
-import { EXPLORE_AUTO_RUN_NAMES, EXPLORE_RETRY_COOLDOWN_MS, decideExploreDispatch, decidePullRequest, decideReleaseCatchUp, isBaseSyncCommit, isReleasePath, needsBranchUpdate } from './lib/pr-auto-merge-policy.mjs';
+import { EXPLORE_AUTO_RUN_NAMES, EXPLORE_RETRY_COOLDOWN_MS, blockingHeadChecks, decideExploreDispatch, decidePullRequest, decideReleaseCatchUp, isBaseSyncCommit, isReleasePath, needsBranchUpdate } from './lib/pr-auto-merge-policy.mjs';
 
 const REPO = process.env.GITHUB_REPOSITORY || 'yanniedog/AR-app';
 const OWNER = process.env.GITHUB_REPOSITORY_OWNER || REPO.split('/')[0];
 // Agent commits are attributed to these accounts; anything else needs a human.
 
-// clean: all checks green. unstable: required gates green, an advisory check failed.
-// Branch protection still enforces the required gates on the merge call itself.
+// GitHub's unstable state is insufficient: independently inspect exact-head checks.
+// Branch protection still enforces required gates on the merge call itself.
 const MERGEABLE_STATES = new Set(['clean', 'unstable']);
 const TRUSTED_AUTHORS = [OWNER, 'claude', ...(process.env.AUTO_MERGE_TRUSTED_AUTHORS || '').split(',').filter(Boolean)];
 
@@ -98,6 +98,13 @@ function reconcilePull(number) {
     console.log(`#${number}: waiting for a ten-minute review window on the current head`);
     return;
   }
+  // Inspect actual check runs, not just GitHub's two required contexts.
+  // A stale passing attempt cannot excuse a newer failure or unfinished job.
+  const checks = gh(['api', '--paginate', '--slurp',
+    `repos/${REPO}/commits/${pr.head.sha}/check-runs?filter=latest&per_page=100`])
+    .flatMap(page => page.check_runs);
+  const blockers = blockingHeadChecks(checks, pr.head.sha);
+  if (blockers.length) { console.log(`#${number}: blocked by exact-head checks: ${blockers.join('; ')}`); return; }
   // Re-read just before merging so a hold, draft or new push since the decision wins.
   const fresh = api(`repos/${REPO}/pulls/${number}`);
   if (fresh.updated_at !== pr.updated_at || fresh.head.sha !== pr.head.sha || decidePullRequest(fresh, { owner: OWNER, repo: REPO, trustedAuthors: TRUSTED_AUTHORS,
@@ -105,6 +112,15 @@ function reconcilePull(number) {
     console.log(`#${number}: changed since evaluation; retrying on the next run`);
     return;
   }
+  // Recompute live thread closure rather than trusting a historical green gate.
+  const feedback = spawnSync(process.execPath, ['scripts/pr-bot-feedback-check.mjs', '--pr', String(number), '--skip-bot-presence'], { encoding: 'utf8', timeout: 120_000 });
+  if (feedback.status !== 0) { console.log(`#${number}: fresh feedback check blocked merge: ${feedback.stderr || feedback.stdout || feedback.error?.message}`); return; }
+  const finalChecks = gh(['api', '--paginate', '--slurp',
+    `repos/${REPO}/commits/${pr.head.sha}/check-runs?filter=latest&per_page=100`]).flatMap(page => page.check_runs);
+  const finalBlockers = blockingHeadChecks(finalChecks, pr.head.sha);
+  if (finalBlockers.length) { console.log(`#${number}: checks changed: ${finalBlockers.join('; ')}`); return; }
+  const finalPr = api(`repos/${REPO}/pulls/${number}`);
+  if (finalPr.updated_at !== fresh.updated_at || finalPr.head.sha !== pr.head.sha || finalPr.draft || finalPr.labels?.some(label => label.name === 'hold') || !MERGEABLE_STATES.has(finalPr.mergeable_state)) return;
   const merged = gh(['api', '-X', 'PUT', `repos/${REPO}/pulls/${number}/merge`, '-f', 'merge_method=squash',
     '-f', `sha=${pr.head.sha}`], { allowFail: true });
   if (!merged?.merged) { console.log(`#${number}: merge refused (head moved or gates changed); retrying on the next run`); return; }
