@@ -7,6 +7,7 @@ import type {
   RateMetricV3,
 } from './types';
 import { stableLegacyRateIndex } from './canonicalCoreFields';
+import type { RateMoves } from '../../data/exactRateMove';
 
 export interface LegacyProductMigrationTarget {
   productKey: string;
@@ -14,7 +15,9 @@ export interface LegacyProductMigrationTarget {
 
 export type LegacyProductAliasMap = ReadonlyMap<string, LegacyProductMigrationTarget>;
 
-export type TrustedLegacyLedger = Pick<CorePayload, 'run_date' | 'rba' | 'rba_holds'>;
+export type TrustedLegacyLedger = Pick<CorePayload, 'run_date' | 'rba' | 'rba_holds'> & {
+  exact_rate_moves?: RateMoves;
+};
 
 function durationMonths(value: string | null): number | undefined {
   if (value === null) return undefined;
@@ -189,7 +192,7 @@ export function adaptCoreV3ToLegacy(core: CorePayloadV3, trustedLegacy: TrustedL
       brands[name] = { short: short || '-', color: '#64748b' };
     }
   }
-  return {
+  const adapted: CorePayload = {
     schema_version: 1,
     run_date: core.observation_date,
     sections: Object.fromEntries(SECTION_KEYS.map((section) => [
@@ -200,4 +203,8 @@ export function adaptCoreV3ToLegacy(core: CorePayloadV3, trustedLegacy: TrustedL
     rba: trustedLegacy.rba.map((entry) => ({ ...entry })),
     ...(trustedLegacy.rba_holds ? { rba_holds: [...trustedLegacy.rba_holds] } : {}),
   };
+  if (trustedLegacy.exact_rate_moves) {
+    (adapted as CorePayload & { exact_rate_moves?: RateMoves }).exact_rate_moves = trustedLegacy.exact_rate_moves;
+  }
+  return adapted;
 }
