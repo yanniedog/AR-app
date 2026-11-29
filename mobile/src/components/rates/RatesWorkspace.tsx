@@ -610,12 +610,14 @@ export default function RatesWorkspace() {
     return { rows, unverified, unverifiedRows, invalid: publicPricing.mortgageScope.invalid };
   }, [section, baseRows, publicPricing.mortgageScope, resolvedCatalogueRows, mortgagePricingReady, mortgageInputsInvalid, indexedPricing, path.length, hierarchyScoped]);
 
+  const savedSavingsScope = section === 'Savings' && profileSectionCount(prefs.profileFilters, section) > 0;
   const effectiveFilters = useMemo(
     () => ({
       ...filters,
+      ...(savedSavingsScope ? { includeLowSavingsRates: true } : {}),
       includeNonStandard: effectiveIncludeNonStandard,
     }),
-    [filters, effectiveIncludeNonStandard],
+    [filters, effectiveIncludeNonStandard, savedSavingsScope],
   );
 
   const resultFilters = useMemo(() => ({ ...effectiveFilters, query: debouncedQuery,
@@ -703,9 +705,9 @@ export default function RatesWorkspace() {
     })) }, [section, effectiveFilters.includeNonStandard, filterOptions.options]);
   const activeFilterOptions = draftAvailability === 'unlisted' ? catalogueOptions : scopedFilterOptions;
   const effectiveDraftFilters = useMemo(() => {
-    const draft = { ...draftFilters, includeNonStandard: effectiveFilters.includeNonStandard };
+    const draft = { ...draftFilters, ...(savedSavingsScope ? { includeLowSavingsRates: true } : {}), includeNonStandard: effectiveFilters.includeNonStandard };
     return section === 'Mortgage' ? scopeMortgageFacets(draft, draft.includeNonStandard) : draft;
-  }, [draftFilters, effectiveFilters.includeNonStandard, section]);
+  }, [draftFilters, effectiveFilters.includeNonStandard, section, savedSavingsScope]);
   useEffect(() => {
     if (section !== 'Mortgage') return;
     setDraftFilters(current => {
@@ -854,7 +856,7 @@ export default function RatesWorkspace() {
     if (section === 'Mortgage') restoreSavedMortgageComparison();
   }, [includeNonStandard, section]);
   const showSavedSavingsMatches = useCallback(() => {
-    updateRatesSection('Savings', { query: '', path: [], hierarchyScoped: false, intentError: null,
+    updateRatesSection('Savings', { availability: 'listed', query: '', path: [], hierarchyScoped: false, intentError: null,
       filters: { ...EMPTY_FILTERS, includeLowSavingsRates: true }, includeNonStandardOverride: true }, true);
   }, []);
   const intentPending = Boolean(intentKey && consumedIntent.current !== intentKey) || !session.initialized;
@@ -1343,8 +1345,8 @@ export default function RatesWorkspace() {
           ListHeaderComponent={availability === 'listed' ? <View style={{ gap: 8 }}>
             <SavedRequirementsSummary section={section} catalogueRows={summaryCatalogueRows}
               visibleRates={section === 'Savings' && !searchPending && !preparedResults.error && !publicPricing.error && !task.intentError ? rows.length : undefined}
-              onShowMatches={effectiveFilters.includeLowSavingsRates ? undefined : showSavedSavingsMatches}
-              onResetView={section === 'Savings' && effectiveFilters.includeLowSavingsRates ? resetRatesView : undefined} />
+              onShowMatches={savedSavingsScope ? showSavedSavingsMatches : undefined}
+              onResetView={section === 'Savings' && task.includeNonStandardOverride === true ? resetRatesView : undefined} />
             {section === 'Mortgage' ? <MortgageComparisonControls onPendingChange={setMortgageDraftPending} collapsible open={scenarioOpen} onOpenChange={setScenarioOpen}
               catalogue={catalogue} rows={core.sections.Mortgage.rates} filters={effectiveFilters}
               unverified={mortgageCriteriaReady || isDefaultMortgageBrowse ? unverifiedResultCount : 0} invalid={mortgageScope.invalid} /> : null}
@@ -1440,7 +1442,7 @@ export default function RatesWorkspace() {
                 <Button
                   title="Reset Rates view"
                   variant="secondary"
-                  onPress={resetRatesView}
+                  onPress={savedSavingsScope ? showSavedSavingsMatches : resetRatesView}
                 />
                 <Button title="Edit saved requirements" variant="ghost" onPress={() => router.push('/profile')} />
               </View>
