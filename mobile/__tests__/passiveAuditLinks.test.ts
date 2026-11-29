@@ -11,9 +11,9 @@ jest.mock('@react-native-async-storage/async-storage', () => ({
 }));
 const details: DetailsPayload = { schema_version: 1, run_date: '2026-10-12', products:
   Object.fromEntries(Array.from({ length: 20 }, (_, i) => [`product-${i}`, {
-    links: { overview: `https://bank.com.au/product/${i}` },
+    links: { overview: `https://www.westpac.com.au/product/${i}` },
   }])) };
-const request = { url: 'https://bank.com.au/product/0', purpose: 'lender_source' as const, label: 'Product overview' };
+const request = { url: 'https://www.westpac.com.au/product/0', purpose: 'lender_source' as const, label: 'Product overview' };
 const inputs = { details, appBuild: 'test:123', revision: 'publication-a', platform: 'android', stopped: () => false };
 
 describe('passive external link preloading', () => {
@@ -50,7 +50,7 @@ describe('passive external link preloading', () => {
     await cold.preloadPassiveLinks({ ...inputs, details: null, revision: null, platform: 'web' });
     expect(cold.passiveLinkProgress().completed).toBe(24);
     expect(cold.preloadedPassiveLink(request, inputs.appBuild, inputs.revision)?.result.handler.status).toBe('pass');
-    const laterRequest = { ...request, url: 'https://bank.com.au/product/18' };
+    const laterRequest = { ...request, url: 'https://www.westpac.com.au/product/18' };
     expect(cold.preloadedPassiveLink(laterRequest, inputs.appBuild, inputs.revision)).not.toBeNull();
     await cold.preloadPassiveLinks({ ...inputs, platform: 'web' });
     expect(cold.passiveLinkProgress().preparing).toBe(true);
@@ -74,7 +74,7 @@ describe('passive external link preloading', () => {
     mockStorage.clear();
     const now = jest.spyOn(Date, 'now').mockReturnValue(100_000);
     const largeDetails: DetailsPayload = { ...details, products: Object.fromEntries(Array.from({ length: 1_000 }, (_, i) => [
-      `large-${i}`, { sourceDocuments: [{ url: `https://bank.com.au/${i}/${'x'.repeat(1_400)}`,
+      `large-${i}`, { sourceDocuments: [{ url: `https://www.westpac.com.au/${i}/${'x'.repeat(1_400)}`,
         label: '銀行'.repeat(30), sourcePath: 'source', relation: 'overview' }] },
     ])) };
     const module = jest.requireActual<typeof import('../src/lib/passiveAuditLinks')>('../src/lib/passiveAuditLinks');
@@ -145,7 +145,7 @@ describe('passive external link preloading', () => {
       expect(cold.passiveLinkProgress().completed).toBe(16);
       await cold.preloadPassiveLinks({ ...inputs, platform: 'web' });
       expect(cold.passiveLinkProgress()).toEqual({ completed: 16, total: 25, preparing: false, capped: false });
-      const changed = { ...details, products: { other: { links: { overview: 'https://bank.com.au/replacement' } } } };
+      const changed = { ...details, products: { other: { links: { overview: 'https://www.westpac.com.au/replacement' } } } };
       await cold.preloadPassiveLinks({ ...inputs, details: changed, revision: 'publication-b', platform: 'web' });
       expect(cold.passiveLinkProgress()).toEqual({ completed: 6, total: 6, preparing: false, capped: false });
       expect(cold.preloadedPassiveLink(request, inputs.appBuild, inputs.revision)).toBeNull();
