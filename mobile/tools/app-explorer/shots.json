@@ -9,7 +9,9 @@
     "name": "watchlist",
     "open": "/watchlist",
     "seedSavedPair": true,
-    "taps": ["Compare"],
+    "taps": [
+      "Compare"
+    ],
     "visibleAction": "Done",
     "scroll": 0,
     "why": "Saved comparison selection: only exact rates that match the entered balance remain selectable, Compare changes to Done, and selected rows remain stable"
@@ -118,7 +120,11 @@
     "open": "/profile",
     "tapId": "profile:Savings:accountFeatures:open",
     "visibleAction": "PayID",
-    "why": "Savings Features sheet: verify full-width option rows show the label and checkbox together, including Card access and PayID."
+    "why": "Open Loan purpose selector: verify every selection row fills the sheet width with a stable label, current choice and control, while the underlying profile fields remain reachable.",
+    "taps": [
+      "Loan purpose: Any"
+    ],
+    "visibleText": "Any"
   },
   {
     "name": "product-history",
