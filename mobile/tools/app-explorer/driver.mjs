@@ -976,6 +976,22 @@ class Explorer {
         if (rec.responseMs == null) rec.error = `no reaction to tap on ${JSON.stringify(sel)}`;
       }
       await this.postconditions(step, rec);
+      // A fresh observation of the original unchecked control makes one retry
+      // possible without blindly toggling a selection that already succeeded.
+      if (step.session && step.tap?.checked === false && step.then?.checked === true &&
+          step.tap.label && step.tap.label === step.then.label && rec.error?.startsWith('UI assertion failed:')) {
+        const fresh = await dumpUi(Date.now() + 5000);
+        const original = findNode(fresh.nodes.filter(n => n.pkg === PKG && n.enabled && n.clickable), step.tap);
+        if (original) {
+          this.current = fresh;
+          const next = centre(original);
+          const t1 = Date.now();
+          sh(`input tap ${next.join(' ')}`);
+          const retry = await this.record(`${label} again`, { tapped: rec.tapped, retapped: true, at: next }, undefined, t1);
+          await this.postconditions(step, retry);
+          return retry;
+        }
+      }
       return rec;
     }
     if (step.tapXY) {
@@ -1070,8 +1086,10 @@ class Explorer {
     const deadline = Date.now() + (step.thenTimeoutMs ?? 8000);
     const initialNodes = this.current.nodes;
     let nodes = initialNodes;
+    let lastAvailable;
     while (true) {
       const { available, matched, missing, present } = uiConditions(nodes, required, forbidden);
+      if (available) lastAvailable = { missing, present };
       if (matched) {
         // Retain the exact hierarchy that satisfied a delayed assertion.
         if (nodes !== initialNodes) {
@@ -1087,8 +1105,8 @@ class Explorer {
       }
       const remaining = deadline - Date.now();
       if (remaining <= 0) {
-        rec.error = available
-          ? `UI assertion failed: missing ${JSON.stringify(missing)}, still visible ${JSON.stringify(present)}`
+        rec.error = lastAvailable
+          ? `UI assertion failed: missing ${JSON.stringify(lastAvailable.missing)}, still visible ${JSON.stringify(lastAvailable.present)}`
           : 'UI assertion failed: app hierarchy unavailable';
         return;
       }
