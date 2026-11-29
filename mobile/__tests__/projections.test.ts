@@ -362,6 +362,40 @@ describe('lifecycle projections', () => {
     expect(result.facts).toContainEqual(expect.objectContaining({ kind: 'history-offset-mismatch', simulatedEndAmount: historicalLastOffset, forwardSource: 'simulated-history' }));
   });
 
+  it('keeps the entered offset when history has no starting offset or offset contributions', () => {
+    const scenario = constantRateScenario({
+      mortgage: { mode: 'refi', loanBalance: '460000', currentRate: '6.2', years: '22' },
+      projections: {
+        mortgage: {
+          startDate: '2021-08-04',
+          startBalance: '600000',
+          startRate: '2.8',
+          offsetBalance: '50000',
+          periodicAmount: '2800',
+          periodicFrequency: 'monthly',
+        },
+      },
+    });
+    const result = buildLifecycleProjection('Mortgage', scenario, NOW);
+    expect(result.history.length).toBeGreaterThan(0);
+    expect(result.rateSeries[1].points[0].offsetBalance).toBe(50000);
+    expect(result.facts.some((fact) => fact.kind === 'history-offset-mismatch')).toBe(false);
+    expect(JSON.stringify(result.facts)).not.toContain('simulated-history');
+    scenario.projections.mortgage.offsetContributionAmount = '0';
+    const zeroContribution = buildLifecycleProjection('Mortgage', scenario, NOW);
+    expect(zeroContribution.rateSeries[1].points[0].offsetBalance).toBe(50000);
+  });
+
+  it('rejects term-deposit rollovers that run past the projection cap instead of truncating mid-term', () => {
+    const scenario = constantRateScenario({
+      termDeposit: { balance: '50000', currentRate: '4.8' },
+      projections: { termDeposit: { termMonths: '60', rollovers: '10', reinvestInterest: true, renewalRate: '4.8' } },
+    });
+    const result = buildLifecycleProjection('TD', scenario, NOW);
+    expect(result.ready).toBe(false);
+    expect(result.missing).toContain(`term and rollovers covering no more than ${MAX_PROJECTION_YEARS} years`);
+  });
+
   it('labels conditional savings ongoing rate distinctly during the bonus period', () => {
     const scenario = constantRateScenario({
       savings: { balance: '5000', currentRate: '5' },
