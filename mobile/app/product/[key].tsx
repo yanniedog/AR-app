@@ -825,9 +825,11 @@ export default function ProductDetail() {
           <AppText variant="small" color="textMuted">
             {publicResolution ? publicRateOriginLabel(publicResolution) : presentation.primaryLabel}
           </AppText>
-          <AppText testID={selectedOfferRateId} variant="rateHero" weight="700" style={{ color: theme.colors.text }}>
-            {publicResolution ? publicRateText(publicResolution) : formatRate(presentation.primary)}
-          </AppText>
+          <View testID={exactRateRequested ? priceEvidenceId : undefined} collapsable={false}>
+            <AppText testID={selectedOfferRateId} variant="rateHero" weight="700" style={{ color: theme.colors.text }}>
+              {publicResolution ? publicRateText(publicResolution) : formatRate(presentation.primary)}
+            </AppText>
+          </View>
           {presentation.secondary !== null && presentation.secondaryLabel ? (
             <AppText variant="small" color="textFaint">
               {uiJoin(formatRate(presentation.secondary), ' ', presentation.secondaryLabel)}
