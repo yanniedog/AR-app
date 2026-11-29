@@ -120,11 +120,7 @@
     "open": "/profile",
     "tapId": "profile:Savings:accountFeatures:open",
     "visibleAction": "PayID",
-    "why": "Open Loan purpose selector: verify every selection row fills the sheet width with a stable label, current choice and control, while the underlying profile fields remain reachable.",
-    "taps": [
-      "Loan purpose: Any"
-    ],
-    "visibleText": "Any"
+    "why": "Open the Savings Features selector and verify each option row fills the sheet width with a stable label and checkbox; PayID must remain visible and enabled."
   },
   {
     "name": "product-history",
