@@ -657,6 +657,15 @@ export default function RatesWorkspace() {
     void suitabilityRevision;
     return unlistedNeeded && core && catalogueDetails && !task.intentError ? detailsOnlyCatalogue(core, catalogueDetails) : [];
   }, [catalogueDetails, core, suitabilityRevision, task.intentError, unlistedNeeded]);
+  // Keep restricted accounts outside the standard result count. On a clean, empty
+  // saved Savings view, show a bounded preview of the accounts excluded by suitability.
+  const excludedSavings = useMemo(() => {
+    if (!savedSavingsScope || effectiveIncludeNonStandard || availability !== 'listed' ||
+        !publicPricing.ready || !preparedResults.ready || preparedResults.error || rows.length ||
+        query.trim() || debouncedQuery.trim() || path.length || hierarchyScoped || activeFilterCount(resultFilters)) return EMPTY_RATE_ROWS;
+    return filterRows(baseRows, { ...resultFilters, includeNonStandard: true }, filterDetails, null, 'Savings');
+  }, [savedSavingsScope, effectiveIncludeNonStandard, availability, publicPricing.ready, preparedResults.ready,
+    preparedResults.error, rows, query, debouncedQuery, path.length, hierarchyScoped, resultFilters, baseRows, filterDetails, suitabilityRevision]);
   const unlistedRows = useMemo(() => {
     const term = debouncedQuery.trim().toLocaleLowerCase();
     return unlistedEntries.filter(item => (!term || [item.key, item.name, item.provider, item.productCategory, item.description]
@@ -1341,7 +1350,7 @@ export default function RatesWorkspace() {
           data={displayedPageRows}
           ListHeaderComponent={availability === 'listed' ? <View style={{ gap: 8 }}>
             <SavedRequirementsSummary section={section} catalogueRows={summaryCatalogueRows}
-              visibleRates={section === 'Savings' && !searchPending && !preparedResults.error && !publicPricing.error && !task.intentError ? rows.length : undefined}
+              visibleRates={section === 'Savings' && !excludedSavings.length && !searchPending && !preparedResults.error && !publicPricing.error && !task.intentError ? rows.length : undefined}
               onShowMatches={savedSavingsScope ? showSavedSavingsMatches : undefined}
               onResetView={section === 'Savings' && (filters.includeLowSavingsRates || task.includeNonStandardOverride === true) ? resetRatesView : undefined} />
             {section === 'Mortgage' ? <MortgageComparisonControls onPendingChange={setMortgageDraftPending} collapsible open={scenarioOpen} onOpenChange={setScenarioOpen}
@@ -1431,6 +1440,14 @@ export default function RatesWorkspace() {
               </View>
             ) : searchPending ? (
               <LoadingRows />
+            ) : excludedSavings.length ? (
+              <View style={{ gap: 8 }}>
+                <AppText weight="700">{uiJoin('Outside standard view', ' · ', uiCount(excludedSavings.length))}</AppText>
+                {excludedSavings.slice(0, 4).map((row, index) =>
+                  <PreparedProductCard key={ratesResultRowKey(row, index)} row={row} section="Savings"
+                    rateScenario={rowScenario(row)} onPress={() => openProduct(row.product_key, row.rate_index, row.public_programme_id, 'rates-comparison')} />)}
+                {excludedSavings.length > 4 ? <Button title="Show saved matches" onPress={showSavedSavingsMatches} /> : null}
+              </View>
             ) : (
               <View style={{ gap: theme.spacing(3), paddingTop: theme.spacing(4) }}>
                 <EmptyState

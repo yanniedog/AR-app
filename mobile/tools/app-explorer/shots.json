@@ -44,7 +44,7 @@
     "name": "search",
     "open": "/search?section=Savings",
     "scroll": 0,
-    "why": "Savings list, saved requirement and visible counts, recovery action when all matches are hidden"
+    "why": "Check that saved Savings accounts excluded from the standard view are labelled and can open their exact rate. Savings list, saved requirement and visible counts, recovery action when all matches are hidden"
   },
   {
     "name": "bank-rates",
