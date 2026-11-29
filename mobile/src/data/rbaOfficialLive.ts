@@ -97,10 +97,21 @@ export function reconcileRbaOfficialOverview(
   now: number = Date.now(),
 ): RbaCalendar | null {
   const unresolved = rbaCalendarCoverage(calendar, now).unresolvedMeeting;
-  if (!unresolved || addUtcDays(unresolved.date, 1) !== overview.effectiveDate) return null;
+  if (!unresolved) return null;
   const previous = calendar.decisions.at(-1);
-  if (!previous) return null;
+  if (!previous || previous.date >= unresolved.date) return null;
   const deltaBps = Math.round((overview.rate - previous.rate) * 100);
+  const newEffectiveDate = addUtcDays(unresolved.date, 1);
+  if (overview.effectiveDate !== newEffectiveDate) {
+    // A retained effective date identifies the last change, not the unresolved
+    // meeting. Both recorded history and the next announcement must match.
+    if (deltaBps !== 0 || overview.effectiveDate >= unresolved.date) return null;
+    const lastChange = [...calendar.decisions].reverse().find(decision => decision.outcome !== 'hold');
+    if (lastChange?.effective !== overview.effectiveDate || lastChange.rate !== previous.rate) return null;
+    const following = calendar.schedule.find(meeting => meeting.date > unresolved.date);
+    if (!following || overview.nextUpdateDate !== following.date ||
+        !(Date.parse(following.announce_utc) > now)) return null;
+  }
   const decision: RbaDecisionEntry = {
     date: unresolved.date,
     effective: deltaBps === 0 ? null : overview.effectiveDate,
