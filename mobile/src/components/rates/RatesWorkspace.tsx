@@ -705,9 +705,9 @@ export default function RatesWorkspace() {
     })) }, [section, effectiveFilters.includeNonStandard, filterOptions.options]);
   const activeFilterOptions = draftAvailability === 'unlisted' ? catalogueOptions : scopedFilterOptions;
   const effectiveDraftFilters = useMemo(() => {
-    const draft = { ...draftFilters, ...(savedSavingsScope ? { includeLowSavingsRates: true } : {}), includeNonStandard: effectiveFilters.includeNonStandard };
+    const draft = { ...draftFilters, includeNonStandard: effectiveFilters.includeNonStandard };
     return section === 'Mortgage' ? scopeMortgageFacets(draft, draft.includeNonStandard) : draft;
-  }, [draftFilters, effectiveFilters.includeNonStandard, section, savedSavingsScope]);
+  }, [draftFilters, effectiveFilters.includeNonStandard, section]);
   useEffect(() => {
     if (section !== 'Mortgage') return;
     setDraftFilters(current => {
@@ -733,14 +733,14 @@ export default function RatesWorkspace() {
       }
       return (await filterRowsCooperatively(
         mortgageScope.rows,
-        { ...draft, query: debouncedQuery },
+        { ...draft, ...(savedSavingsScope ? { includeLowSavingsRates: true } : {}), query: debouncedQuery },
         filterDetails ?? null,
         resultSearchIndex,
         section,
         { cancelled },
       ))?.length ?? null;
     },
-    [indexedPricing, path.length, hierarchyScoped, effectiveFilters.includeNonStandard, sortKey, mortgageRateMetric, mortgageScope.rows, debouncedQuery, filterDetails, resultSearchIndex, section, suitabilityRevision, productCriteria.status],
+    [indexedPricing, path.length, hierarchyScoped, effectiveFilters.includeNonStandard, sortKey, mortgageRateMetric, mortgageScope.rows, debouncedQuery, filterDetails, resultSearchIndex, section, suitabilityRevision, productCriteria.status, savedSavingsScope],
   );
   const unlistedResultCount = useCallback((draft: Filters, cancelled?: () => boolean) => {
     void suitabilityRevision;
@@ -851,13 +851,13 @@ export default function RatesWorkspace() {
       includeNonStandardOverride: null }, true);
   }, [includeNonStandard, section]);
   const resetRatesView = useCallback(() => {
-    updateRatesSection(section, { query: '', path: [], hierarchyScoped: false, intentError: null,
+    updateRatesSection(section, { ...(section === 'Savings' ? { availability: 'listed' as const } : {}), query: '', path: [], hierarchyScoped: false, intentError: null,
       filters: { ...EMPTY_FILTERS, includeNonStandard }, includeNonStandardOverride: null }, true);
     if (section === 'Mortgage') restoreSavedMortgageComparison();
   }, [includeNonStandard, section]);
   const showSavedSavingsMatches = useCallback(() => {
     updateRatesSection('Savings', { availability: 'listed', query: '', path: [], hierarchyScoped: false, intentError: null,
-      filters: { ...EMPTY_FILTERS, includeLowSavingsRates: true }, includeNonStandardOverride: true }, true);
+      filters: { ...EMPTY_FILTERS }, includeNonStandardOverride: true }, true);
   }, []);
   const intentPending = Boolean(intentKey && consumedIntent.current !== intentKey) || !session.initialized;
   const searchPending = intentPending || (!task.intentError && (availability === 'unlisted' ? !catalogueDetails
@@ -1346,7 +1346,7 @@ export default function RatesWorkspace() {
             <SavedRequirementsSummary section={section} catalogueRows={summaryCatalogueRows}
               visibleRates={section === 'Savings' && !searchPending && !preparedResults.error && !publicPricing.error && !task.intentError ? rows.length : undefined}
               onShowMatches={savedSavingsScope ? showSavedSavingsMatches : undefined}
-              onResetView={section === 'Savings' && task.includeNonStandardOverride === true ? resetRatesView : undefined} />
+              onResetView={section === 'Savings' && (filters.includeLowSavingsRates || task.includeNonStandardOverride === true) ? resetRatesView : undefined} />
             {section === 'Mortgage' ? <MortgageComparisonControls onPendingChange={setMortgageDraftPending} collapsible open={scenarioOpen} onOpenChange={setScenarioOpen}
               catalogue={catalogue} rows={core.sections.Mortgage.rates} filters={effectiveFilters}
               unverified={mortgageCriteriaReady || isDefaultMortgageBrowse ? unverifiedResultCount : 0} invalid={mortgageScope.invalid} /> : null}
@@ -1442,7 +1442,7 @@ export default function RatesWorkspace() {
                 <Button
                   title="Reset Rates view"
                   variant="secondary"
-                  onPress={savedSavingsScope ? showSavedSavingsMatches : resetRatesView}
+                  onPress={resetRatesView}
                 />
                 <Button title="Edit saved requirements" variant="ghost" onPress={() => router.push('/profile')} />
               </View>
@@ -1467,7 +1467,7 @@ export default function RatesWorkspace() {
         optionsPending={draftAvailability === 'listed' && (!filterOptions.ready && !filterOptions.error || productCriteria.status === 'loading' || productCriteria.status === 'idle')}
         optionsError={productCriteria.status === 'failed' ? uiJoin('Source', ' · ', 'Unavailable') : filterOptions.error}
         onRetryOptions={() => { filterOptions.retry(); productCriteria.retry(); }}
-        filters={effectiveFilters}
+        filters={filters}
         controlledDraft={effectiveDraftFilters}
         onDraftChange={setDraftFilters}
         onApply={draft => applyFilters(draft, true)}
