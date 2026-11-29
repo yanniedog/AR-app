@@ -122,9 +122,9 @@
   {
     "name": "product-history",
     "open": "/product/Australian%20Military%20Bank%7C3b2158a8-34ee-4cb2-870d-1b741ad6e77e%7CTERM_DEPOSITS%7CIncome%20Plus?ri=10",
-    "scroll": 1,
-    "visibleAction": "1 year",
-    "why": "Income Plus selected-term history and timeframe strip"
+    "scroll": 0,
+    "visibleContains": "5.30% → 5.50%",
+    "why": "Fresh-install Income Plus 12-month monthly-interest detail: visibly verify the selected 5.50% offer and its advertised-rate movement from 5.30% to 5.50%, up 20 bps"
   },
   {
     "name": "bank-history",
