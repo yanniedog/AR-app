@@ -55,6 +55,7 @@ jest.mock('../src/data/payload', () => ({ ...jest.requireActual('../src/data/pay
 
 jest.mock('../src/data/cache', () => ({ cache: {
   readBundle: jest.fn(), readDetails: jest.fn(async () => null), readMeta: jest.fn(async () => null),
+  readPreviousRateEdition: jest.fn(async () => null),
   readDetachedBankRateHistoryAsset: jest.fn(async () => null), writeDetachedBankRateHistoryAsset: jest.fn(async () => {}),
 } }));
 jest.mock('../src/data/historicalBankRateReadySync', () => ({ prepareReadyBankRateHistory: jest.fn(async () => true), selectedPreparedHistoryHeads: jest.fn() }));
