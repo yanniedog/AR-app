@@ -67,4 +67,8 @@ case "${MODE:-crawl}" in
     node mobile/tools/app-explorer/rate-summary.mjs explorer-out >> explorer-out/report.md
     ;;
 esac
+if [[ "${AUDIT:-live}" == live && ( "${MODE:-crawl}" == full || "${MODE:-crawl}" == audit ) ]]; then
+  CHECK_LIVE_ANZ_DISCLOSURE=1 REQUIRE_LIVE_ANZ_DISCLOSURE=1 \
+    node mobile/tools/app-explorer/selected-rate-audit.mjs || status=1
+fi
 exit "$status"

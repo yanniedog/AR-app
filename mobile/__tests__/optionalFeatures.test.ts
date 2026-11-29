@@ -44,6 +44,7 @@ jest.mock('expo-network', () => ({
 jest.mock('../src/data/cache', () => ({
   cache: {
     readBundle: (...args: unknown[]) => mockReadBundle(...args),
+    readPreviousRateEdition: jest.fn(async () => null),
     readMeta: (...args: unknown[]) => mockReadMeta(...args),
     // Optional-asset hashes live in a sidecar now; the test metas already carry
     // coreSha + the per-asset shas, so delegate to the same mock.

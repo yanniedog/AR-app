@@ -738,8 +738,16 @@ export default function ProductDetail() {
   const qualifier = rateQualifier(row, section);
   const presentation = ratePresentation(row, section, mortgageRateMetric);
   const displayedAdvertisedRate = publicResolution ? row.rate : presentation.primaryLabel === 'Comparison rate' ? null : presentation.primary;
+  const displayedRateMetric = !publicResolution && presentation.primaryLabel === 'Comparison rate'
+    ? 'comparison_rate'
+    : 'rate';
+  const displayedRateForChange = displayedRateMetric === 'comparison_rate' ? presentation.primary
+    : displayedAdvertisedRate;
   const priceEvidenceId = matchesPublishedRate(core, section, sourceRowForPublicRow(boundRow ?? row), displayedAdvertisedRate)
     ? rateEvidenceId('rate-evidence', manifest, section, row) : undefined;
+  const selectedOfferRateId = exactRateRequested && rateIndex === row.rate_index
+    ? 'selected-offer-rate'
+    : priceEvidenceId;
 
   const observedProductPoints = countFiniteSeriesPoints(seededProductValues);
   const selectedHistoryContext = !plotSelectedOnly && currentBest !== null && toFraction(row.rate) !== currentBest
@@ -817,9 +825,11 @@ export default function ProductDetail() {
           <AppText variant="small" color="textMuted">
             {publicResolution ? publicRateOriginLabel(publicResolution) : presentation.primaryLabel}
           </AppText>
-          <AppText testID={priceEvidenceId} variant="rateHero" weight="700" style={{ color: theme.colors.text }}>
-            {publicResolution ? publicRateText(publicResolution) : formatRate(presentation.primary)}
-          </AppText>
+          <View testID={exactRateRequested ? priceEvidenceId : undefined} collapsable={false}>
+            <AppText testID={selectedOfferRateId} variant="rateHero" weight="700" style={{ color: theme.colors.text }}>
+              {publicResolution ? publicRateText(publicResolution) : formatRate(presentation.primary)}
+            </AppText>
+          </View>
           {presentation.secondary !== null && presentation.secondaryLabel ? (
             <AppText variant="small" color="textFaint">
               {uiJoin(formatRate(presentation.secondary), ' ', presentation.secondaryLabel)}
@@ -828,7 +838,8 @@ export default function ProductDetail() {
           <ProductRateChangeLine
             row={boundRow ?? row}
             section={section}
-            displayed={displayedAdvertisedRate}
+            displayed={displayedRateForChange}
+            metric={displayedRateMetric}
           />
           <AppText variant="tiny" color="textFaint" style={{ marginTop: 6 }}>
             {row.last_updated ? uiJoin('Bank updated', ' ', uiDate(row.last_updated), ' · ', 'Checked', ' ', uiDate(core?.run_date)) : uiJoin('Checked', ' ', uiDate(core?.run_date))}

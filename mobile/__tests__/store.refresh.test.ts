@@ -19,6 +19,8 @@ const mockUpdateMeta = jest.fn(async (_meta?: unknown) => {});
 const mockFetchManifest = jest.fn();
 const mockDownloadCore = jest.fn();
 const mockReadDetails = jest.fn();
+const mockReadPreviousRateEdition = jest.fn();
+const mockWritePreviousRateEdition = jest.fn();
 const mockFetchDatesIndexJson = jest.fn();
 const mockEnsureHistoryBanks = jest.fn(async () => {});
 const mockEnsureBankInsights = jest.fn(async () => {});
@@ -49,6 +51,8 @@ jest.mock('../src/data/cache', () => ({
     readMeta: (...args: unknown[]) => mockReadMeta(...args),
     writeBundle: (...args: unknown[]) => mockWriteBundle(...args),
     readDetails: (...args: unknown[]) => mockReadDetails(...args),
+    readPreviousRateEdition: (...args: unknown[]) => mockReadPreviousRateEdition(...args),
+    writePreviousRateEdition: (...args: unknown[]) => mockWritePreviousRateEdition(...args),
     writeDetails: jest.fn(async () => {}),
     updateMeta: (meta: unknown) => mockUpdateMeta(meta),
     readSuitabilityIndex: jest.fn(async () => null),
@@ -144,6 +148,8 @@ describe('store refresh lifecycle', () => {
     mockFetchManifest.mockResolvedValue(remoteManifest);
     mockWriteBundle.mockResolvedValue(undefined);
     mockReadDetails.mockResolvedValue(null);
+    mockReadPreviousRateEdition.mockResolvedValue(null);
+    mockWritePreviousRateEdition.mockResolvedValue(undefined);
     mockFetchDatesIndexJson.mockResolvedValue({
       schema_version: 1,
       dates: [remoteManifest.run_date],
@@ -1179,6 +1185,23 @@ describe('store refresh lifecycle', () => {
     expect(useStore.getState().refreshing).toBe(false);
     expect(useStore.getState().payloadProgress).toBeNull();
     expect(useStore.getState().refreshOutcome).toBe('success');
+    expect(mockWriteBundle.mock.invocationCallOrder[0])
+      .toBeLessThan(mockWritePreviousRateEdition.mock.invocationCallOrder[0]);
+  });
+
+  it('keeps a committed refresh when the optional selected-rate sidecar fails', async () => {
+    mockReadMeta.mockResolvedValue({
+      manifest: remoteManifest,
+      source: 'sample',
+      savedAt: '2026-06-08T00:00:00Z',
+      coreSha: 'old-hash',
+      detailsSha: null,
+    });
+    mockDownloadCore.mockResolvedValue({ text: JSON.stringify(remoteCore), core: remoteCore });
+    mockWritePreviousRateEdition.mockRejectedValueOnce(new Error('sidecar unavailable'));
+
+    await expect(useStore.getState().refresh({})).resolves.toBe(true);
+    expect(useStore.getState()).toMatchObject({ source: 'remote', refreshing: false, error: null });
   });
 
   it('clears refreshing and flags offline on fetch failure', async () => {
