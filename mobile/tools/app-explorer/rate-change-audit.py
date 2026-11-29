@@ -11,6 +11,7 @@ from decimal import Decimal, ROUND_HALF_UP
 import sys
 from functools import lru_cache
 from pathlib import Path
+from urllib.parse import parse_qs, unquote, urlsplit
 
 BASE = "https://ar-app-data.jkokavec.workers.dev/v1/release/"
 OBSERVATIONS = {"rate", "comparison_rate", "ongoing_rate", "last_updated", "rate_index",
@@ -115,14 +116,79 @@ def publication(tag, digest):
 
 
 def audit(directory):
-    device_day = date.fromisoformat(subprocess.check_output(
-        ["adb", "shell", "date", "+%Y-%m-%d"], text=True, timeout=10).strip())
+    capture_days = {}
+    reports = []
+    for report_file in Path(directory).rglob("report.json"):
+        report = json.loads(report_file.read_text())
+        parent = report_file.parent.resolve()
+        reports.append((parent, report))
+        for step in report.get("steps", []):
+            captured = step.get("deviceDay")
+            if step.get("slug") and isinstance(captured, str) and re.fullmatch(r"\d{4}-\d{2}-\d{2}", captured):
+                capture_days[parent, step["slug"]] = date.fromisoformat(captured)
     covered = set()
     verified_income_plus = set()
+    evidence_identities = {}
+    identities_by_label = {}
+    detail_identities = {}
+    sources = {}
+    for evidence_file in Path(directory).rglob("rate-evidence.json"):
+        evidence = json.loads(evidence_file.read_text())
+        source = evidence.get("source", {})
+        tag, digest = source.get("tag"), source.get("sha256")
+        parent = evidence_file.parent.resolve()
+        if evidence.get("captureBinding") != "core_sha256" or not tag or not digest:
+            continue
+        sources[parent] = (tag, digest)
+        for checkpoint in evidence.get("checkpoints", []):
+            section, capture = checkpoint.get("section"), checkpoint.get("capture")
+            for row in checkpoint.get("rows", []):
+                index = row.get("tier")
+                if (section in {"Mortgage", "Savings", "TD"} and capture and row.get("label")
+                        and row.get("product") and type(index) is int and tag and digest):
+                    identity = (tag, digest, section, row["product"], index)
+                    evidence_identities.setdefault((parent, capture, row["label"]), set()).add(identity)
+                    identities_by_label.setdefault((parent, row["label"]), set()).add(identity)
+    category_sections = {
+        "RESIDENTIAL_MORTGAGES": "Mortgage",
+        "TRANS_AND_SAVINGS_ACCOUNTS": "Savings",
+        "TERM_DEPOSITS": "TD",
+    }
+    for report_parent, report in reports:
+        tag, digest = sources.get(report_parent, (None, None))
+        if not tag or not digest:
+            continue
+        active_detail = set()
+        for step in report.get("steps", []):
+            capture = step.get("slug")
+            route = step.get("route") or ""
+            if step.get("activityStartMs") is not None:
+                active_detail = set()
+            if route:
+                active_detail = set()
+            if route.startswith("/product/"):
+                parsed = urlsplit(route)
+                product = unquote(parsed.path.removeprefix("/product/"))
+                indices = parse_qs(parsed.query).get("ri", [])
+                section = category_sections.get(product.split("|")[2] if product.count("|") >= 2 else "")
+                if section and len(indices) == 1 and indices[0].isdigit():
+                    active_detail = {(tag, digest, section, product, int(indices[0]))}
+            tapped = step.get("tapped")
+            tapped_identity = identities_by_label.get((report_parent, tapped), set()) if tapped else set()
+            if len(tapped_identity) == 1:
+                active_detail = tapped_identity
+            if capture and active_detail:
+                detail_identities.setdefault((report_parent, capture), set()).update(active_detail)
     for file in Path(directory).rglob("*.nodes.json"):
+        report_parent = next((parent.resolve() for parent in file.parents
+                              if any(saved == parent.resolve() for saved, _ in reports)), None)
+        capture = file.name.removesuffix(".nodes.json")
+        shown_day = capture_days.get((report_parent, capture))
+        tag, digest = sources.get(report_parent, (None, None))
         nodes = json.loads(file.read_text())["nodes"]
         heroes = {}
         observed = {}
+        unidentified = []
         selected_heroes = []
         selected_identities = set()
         # Each deposit card keeps its stable button ID. Its native parent carries the
@@ -146,10 +212,16 @@ def audit(directory):
                                and n["bounds"][3] >= bottom}
                     if len(parents) == 1:
                         marker = parents.pop()
-                if not marker.startswith('["rate-move",'):
-                    raise ValueError(f"{file.name}: movement without offer identity: {label}")
-                key = tuple(json.loads(marker)[1:])
-                observed.setdefault(key, set()).add(label[match.start():].split(", ", 1)[0])
+                if marker.startswith('["rate-move",'):
+                    key = tuple(json.loads(marker)[1:])
+                else:
+                    candidates = evidence_identities.get((report_parent, capture, label), set())
+                    if len(candidates) == 1:
+                        key = next(iter(candidates))
+                    else:
+                        unidentified.append((label, match.start(), marker))
+                        continue
+                observed.setdefault(key, set()).add((label[match.start():].split(", ", 1)[0], shown_day))
         if len(selected_heroes) > 1:
             raise ValueError(f"{file.name}: multiple selected-offer heroes")
         # Exact-rate routes use a stable short selector that survives Android's
@@ -173,6 +245,10 @@ def audit(directory):
                 selected_identities.add(identity)
             elif len(structured) > 1:
                 raise ValueError(f"{file.name}: selected-offer hero has ambiguous structured identity")
+            elif len(detail_identities.get((report_parent, capture), set())) == 1:
+                identity = next(iter(detail_identities[report_parent, capture]))
+                heroes[identity] = selected
+                selected_identities.add(identity)
             elif len(observed) == 1:
                 identity = next(iter(observed))
                 heroes.setdefault(identity, selected)
@@ -181,6 +257,55 @@ def audit(directory):
                 raise ValueError(f"{file.name}: selected-offer hero has ambiguous movement identity")
             else:
                 raise ValueError(f"{file.name}: selected-offer hero lacks structured offer identity")
+        detail_candidates = detail_identities.get((report_parent, capture), set())
+        has_rate_cards = any(re.fullmatch(r"rate-card-(Mortgage|Savings|TD)", node.get("id", ""))
+                             for node in nodes)
+        if (not heroes and not has_rate_cards and len(detail_candidates) == 1
+                and next(iter(detail_candidates))[2] in {"Savings", "TD"}):
+            key = next(iter(detail_candidates))
+            moves, core = publication(key[0], key[1])
+            move = moves.get((key[2], key[3], key[4]))
+            selected = [row for row in core["sections"][key[2]]["rates"]
+                        if row.get("product_key") == key[3] and row.get("rate_index") == key[4]]
+            labels = {node.get("text") or node.get("desc") or "" for node in nodes}
+            has_context = len(selected) == 1 and all(
+                any(value in label for label in labels)
+                for value in (selected[0].get("product_name"), selected[0].get("provider")) if value)
+            if move and has_context:
+                rate_labels = [node for node in nodes
+                               if (node.get("text") or node.get("desc") or "") == "Rate" and node.get("bounds")]
+                percentages = [node for node in nodes
+                               if re.fullmatch(r"\d+(?:\.\d+)?%", node.get("text") or node.get("desc") or "")
+                               and node.get("bounds")]
+                matching = []
+                for label_node in rate_labels:
+                    left, _, right, bottom = label_node["bounds"]
+                    below = [node for node in percentages if node["bounds"][1] >= bottom
+                             and node["bounds"][0] < right and node["bounds"][2] > left]
+                    if below:
+                        nearest = min(node["bounds"][1] - bottom for node in below)
+                        matching.extend(node for node in below if node["bounds"][1] - bottom == nearest)
+                if len({tuple(node["bounds"]) for node in matching}) == 1:
+                    heroes[key] = matching[0]
+                else:
+                    raise ValueError(f"{file.name}: legacy detail hero is missing or ambiguous")
+        for label, start, marker in unidentified:
+            card = re.fullmatch(r"rate-card-(Mortgage|Savings|TD)", marker)
+            context = set() if card else (detail_identities.get((report_parent, capture), set()) or set(heroes))
+            candidates = (context if len(context) == 1 else
+                          identities_by_label.get((report_parent, label), set()))
+            tier = re.search(r", Tier #(\d+)(?:,|$)", label)
+            if not candidates and card and tier and tag and digest:
+                section, index = card.group(1), int(tier.group(1))
+                _, core = publication(tag, digest)
+                candidates = {(tag, digest, section, row["product_key"], index)
+                              for row in core["sections"][section]["rates"]
+                              if row.get("rate_index") == index and label.startswith(
+                                  f"{row.get('product_name')}, {row.get('provider')},")}
+            if len(candidates) != 1:
+                raise ValueError(f"{file.name}: movement without offer identity: {label}")
+            key = next(iter(candidates))
+            observed.setdefault(key, set()).add((label[start:].split(", ", 1)[0], shown_day))
         for identity in heroes.keys() | observed.keys():
             tag, digest, section, product, index = identity
             moves, core = publication(tag, digest)
@@ -189,14 +314,16 @@ def audit(directory):
             move = moves.get(key)
             banners = observed.get(identity, set())
             hero = heroes.get(identity, {})
-            for banner in banners:
+            for banner, shown_day in banners:
                 if not move:
                     raise ValueError(f"{key}: no matching archived change for {banner}")
+                if shown_day is None:
+                    raise ValueError(f"{file.name}: movement date lacks a capture-bound device day")
                 _, before, day, after = move
                 bps = round((after - before) * 100, 1)
                 movement = f"{'↑' if bps > 0 else '↓'} {abs(bps):g} bps"
                 seen = date.fromisoformat(day)
-                age = (device_day - seen).days
+                age = (shown_day - seen).days
                 when = ("today" if age <= 0 else "yesterday" if age == 1 else
                         f"{age} days ago" if age < 7 else f"{seen.day} {seen:%b %Y}")
                 expected = f"Advertised rate {movement} · {when}"
@@ -210,12 +337,16 @@ def audit(directory):
                     selected = [r for r in core["sections"][section]["rates"] if r.get("product_key") == product
                                 and r.get("rate_index") == index and r.get("term") == "P12M"
                                 and r.get("interest_payment") == "monthly"]
-                    if len(selected) == 1 and hero.get("text") == percent(after):
-                        if core["run_date"] == "2026-11-28" and move != ("2026-11-23", 5.3, "2026-11-24", 5.5):
+                    if len(selected) == 1:
+                        if hero.get("text") != percent(after):
+                            raise ValueError(f"{key}: selected Income Plus hero does not match the archive")
+                        if core["run_date"] in {"2026-11-28", "2026-11-29"} and move != ("2026-11-23", 5.3, "2026-11-24", 5.5):
                             raise ValueError(f"Unexpected November Income Plus archive endpoints: {move}")
                         verified_income_plus.add((tag, banner))
             if (identity in selected_identities and hero and not banners and section == "TD"
                     and product.split("|")[1:2] == ["3b2158a8-34ee-4cb2-870d-1b741ad6e77e"]):
+                if move:
+                    raise ValueError(f"{key}: missing advertised change {move}")
                 selected = [r for r in core["sections"][section]["rates"] if r.get("product_key") == product
                             and r.get("rate_index") == index and r.get("term") == "P12M"
                             and r.get("interest_payment") == "monthly"]

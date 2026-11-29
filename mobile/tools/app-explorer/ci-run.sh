@@ -24,6 +24,11 @@ fi
 if [ "${MODE:-crawl}" = audit ] || [ "${MODE:-crawl}" = full ]; then
   # Targeted screenshots first so a later audit crash cannot lose them.
   node mobile/tools/app-explorer/shots.mjs explorer-out/shots || { mkdir -p explorer-out/shots; echo failed > explorer-out/shots/shots-failed; }
+  # Bind this separate driver invocation to the exact publication it displayed.
+  # The later session ledger cannot vouch for an earlier screenshot process.
+  if [ -f explorer-out/shots/report.json ]; then
+    python3 mobile/tools/app-explorer/rate_evidence.py explorer-out/shots --binding-only
+  fi
 fi
 # Can the runner itself reach the official data sources? Separates a blocked network from an app defect.
 mkdir -p explorer-out
@@ -58,12 +63,18 @@ if [ "$ux_status" -ne 0 ]; then
   echo "$ux_status" > explorer-out/ux-review-failed
 fi
 if [[ ( "${MODE:-crawl}" == session && "${AUDIT:-live}" == rate-changes ) || ( "${AUDIT:-live}" == live && ( "${MODE:-crawl}" == full || "${MODE:-crawl}" == audit ) ) ]]; then
+  # The banner audit uses this checksum-bound ledger to recover identities when
+  # Android omits a card's native test ID. Produce it before it is consumed.
+  PYTHONDONTWRITEBYTECODE=1 python3 mobile/tools/app-explorer/test_rate_evidence.py
+  python3 mobile/tools/app-explorer/rate_evidence.py explorer-out
   python3 mobile/tools/app-explorer/rate-change-audit.py explorer-out 2>&1 | tee explorer-out/rate-change-audit.txt || status=1
 fi
 case "${MODE:-crawl}" in
   session|full|audit)
-    PYTHONDONTWRITEBYTECODE=1 python3 mobile/tools/app-explorer/test_rate_evidence.py
-    python3 mobile/tools/app-explorer/rate_evidence.py explorer-out
+    if [ ! -f explorer-out/rate-evidence.json ]; then
+      PYTHONDONTWRITEBYTECODE=1 python3 mobile/tools/app-explorer/test_rate_evidence.py
+      python3 mobile/tools/app-explorer/rate_evidence.py explorer-out
+    fi
     node mobile/tools/app-explorer/rate-summary.mjs explorer-out >> explorer-out/report.md
     ;;
 esac
