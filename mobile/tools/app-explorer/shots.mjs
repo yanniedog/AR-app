@@ -12,7 +12,7 @@ const out = process.argv[2] || 'explorer-out/shots';
 const here = path.dirname(new URL(import.meta.url).pathname);
 const manifest = JSON.parse(fs.readFileSync(path.join(here, 'shots.json'), 'utf8')).slice(0, 20);
 // Manifest values reach adb and the issue body, so only plain, bounded values are accepted.
-const validLabel = label => typeof label === 'string' && /^[a-z0-9 &-]{1,60}$/i.test(label);
+const validLabel = label => typeof label === 'string' && /^[a-z0-9 &:-]{1,60}$/i.test(label);
 const validVisibleNeedle = needle => typeof needle === 'string' && /^[a-z0-9 .%→↑↓&+-]{1,60}$/i.test(needle);
 for (const s of manifest) {
   if (!/^[a-z0-9-]{1,40}$/.test(s.name)) throw new Error(`bad shot name: ${s.name}`);
