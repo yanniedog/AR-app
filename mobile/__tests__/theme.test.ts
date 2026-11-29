@@ -167,6 +167,13 @@ describe('theme palettes', () => {
     }
   });
 
+  it('uses cyan for principal and interest and lavender for interest only in both appearance modes', () => {
+    expect(darkTheme.colors.repaymentPI).toBe('#80D8E9');
+    expect(darkTheme.colors.repaymentIO).toBe('#C4A5F4');
+    expect(lightTheme.colors.repaymentPI).toBe('#006579');
+    expect(lightTheme.colors.repaymentIO).toBe('#7044A3');
+  });
+
   it('keeps repayment labels distinct from status and action roles and readable on list surfaces', () => {
     for (const palette of [
       lightTheme.colors, darkTheme.colors,
