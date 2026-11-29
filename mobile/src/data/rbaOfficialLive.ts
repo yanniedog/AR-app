@@ -97,10 +97,27 @@ export function reconcileRbaOfficialOverview(
   now: number = Date.now(),
 ): RbaCalendar | null {
   const unresolved = rbaCalendarCoverage(calendar, now).unresolvedMeeting;
-  if (!unresolved || addUtcDays(unresolved.date, 1) !== overview.effectiveDate) return null;
+  if (!unresolved) return null;
   const previous = calendar.decisions.at(-1);
-  if (!previous) return null;
+  if (!previous || previous.date >= unresolved.date) return null;
   const deltaBps = Math.round((overview.rate - previous.rate) * 100);
+  const newEffectiveDate = addUtcDays(unresolved.date, 1);
+  if (deltaBps !== 0) {
+    if (overview.effectiveDate !== newEffectiveDate) return null;
+  } else {
+    // A hold normally retains the prior effective date. Require the overview
+    // to identify the immediately following meeting, not a later meeting that
+    // could conceal an intervening change. Never infer a hold from stale data.
+    const following = calendar.schedule
+      .filter(meeting => meeting.date > unresolved.date)
+      .sort((a, b) => a.date.localeCompare(b.date))[0];
+    if (!following || overview.nextUpdateDate !== following.date ||
+        !(Date.parse(following.announce_utc) > now)) return null;
+    const priorEffective = [...calendar.decisions].reverse().find(decision => decision.effective !== null)?.effective;
+    if (overview.effectiveDate !== newEffectiveDate &&
+        (overview.effectiveDate > previous.date ||
+         (priorEffective && overview.effectiveDate !== priorEffective))) return null;
+  }
   const decision: RbaDecisionEntry = {
     date: unresolved.date,
     effective: deltaBps === 0 ? null : overview.effectiveDate,

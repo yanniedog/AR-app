@@ -294,3 +294,13 @@ test('preserves a partial feed reconciliation if the overview fallback fails', a
     fetchMock.mockRestore();
   }
 });
+
+test('recognises a hold retaining the prior effective date only after the overview advances', () => {
+  const now = Date.parse('2026-08-11T05:00:00Z');
+  const overview = { rate: 4.35, effectiveDate: '2026-05-06', nextUpdateDate: '2026-09-29' };
+  expect(reconcileRbaOfficialOverview(calendar, overview, now)?.decisions.at(-1))
+    .toMatchObject({ date: '2026-08-11', effective: null, outcome: 'hold' });
+  expect(reconcileRbaOfficialOverview(calendar, { ...overview, nextUpdateDate: '2026-08-11' }, now)).toBeNull();
+  expect(reconcileRbaOfficialOverview(calendar, overview, Date.parse('2026-09-29T05:00:00Z'))).toBeNull();
+  expect(reconcileRbaOfficialOverview(calendar, { ...overview, rate: 4.10 }, now)).toBeNull();
+});
