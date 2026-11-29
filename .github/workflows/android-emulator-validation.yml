@@ -189,7 +189,7 @@ jobs:
             node mobile/tools/app-explorer/selected-rate-audit.mjs
             jq '[.[] | select(.name == "open savings profile" or .name == "open savings features" or .name == "require Card access" or .name == "require PayID")] | if length == 4 then . else error("Missing Savings selector journey") end' mobile/tools/app-explorer/scripts/journeys.json > /tmp/savings-selector.json
             node mobile/tools/app-explorer/driver.mjs --mode script --script /tmp/savings-selector.json --out explorer-out/savings-selector --fresh
-            test -s explorer-out/savings-selector/screens/005-require-payid.png
+            test -s explorer-out/savings-selector/screens/*-require-payid.png
             jq -e '.journeyCoverage["Saved Savings matches"] == {"passed":4,"failed":0,"blocked":0} and .driverErrors == 0' explorer-out/savings-selector/report.json
       - name: Save selected-offer Android evidence
         if: always()
