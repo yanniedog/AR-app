@@ -657,16 +657,15 @@ export default function RatesWorkspace() {
     void suitabilityRevision;
     return unlistedNeeded && core && catalogueDetails && !task.intentError ? detailsOnlyCatalogue(core, catalogueDetails) : [];
   }, [catalogueDetails, core, suitabilityRevision, task.intentError, unlistedNeeded]);
-  // Keep restricted accounts outside the standard result count. On a clean, empty
-  // saved Savings view, show a bounded preview of the accounts excluded by suitability.
-  const excludedSavings = useMemo(() => {
-    if (!savedSavingsScope || effectiveIncludeNonStandard || availability !== 'listed' ||
-        !publicPricing.ready || !preparedResults.ready || preparedResults.error || rows.length ||
-        query.trim() || debouncedQuery.trim() || path.length || hierarchyScoped || activeFilterCount(resultFilters)) return EMPTY_RATE_ROWS;
-    const matches = filterRows(baseRows, { ...resultFilters, includeNonStandard: true }, filterDetails, null, 'Savings');
-    return sortRows(matches, sortKey, 'Savings', depositRankMetric, mortgageRateMetric);
-  }, [savedSavingsScope, effectiveIncludeNonStandard, availability, publicPricing.ready, preparedResults.ready,
-    preparedResults.error, rows, query, debouncedQuery, path.length, hierarchyScoped, resultFilters, baseRows, filterDetails, suitabilityRevision, sortKey, depositRankMetric, mortgageRateMetric]);
+  const prepareExcludedSavings = savedSavingsScope && !effectiveIncludeNonStandard && availability === 'listed'
+    && publicPricing.ready && preparedResults.ready && !preparedResults.error && !rows.length
+    && !query.trim() && !debouncedQuery.trim() && !path.length && !hierarchyScoped && !activeFilterCount(resultFilters);
+  // baseRows is already profile-scoped. The common search path checks mandatory eligibility again,
+  // even with non-standard accounts included, and yields during large scans.
+  const excludedResults = usePreparedSearchRows(prepareExcludedSavings ? baseRows : EMPTY_RATE_ROWS,
+    { ...resultFilters, includeNonStandard: true }, sortKey, section, filterDetails, resultSearchIndex,
+    depositRankMetric, mortgageRateMetric, suitabilityRevision, isFocused && prepareExcludedSavings);
+  const excludedSavings = prepareExcludedSavings ? excludedResults.rows : EMPTY_RATE_ROWS;
   const unlistedRows = useMemo(() => {
     const term = debouncedQuery.trim().toLocaleLowerCase();
     return unlistedEntries.filter(item => (!term || [item.key, item.name, item.provider, item.productCategory, item.description]
@@ -869,7 +868,7 @@ export default function RatesWorkspace() {
   const intentPending = Boolean(intentKey && consumedIntent.current !== intentKey) || !session.initialized;
   const searchPending = intentPending || (!task.intentError && (availability === 'unlisted' ? !catalogueDetails
     : section === 'Mortgage' && !mortgageCriteriaReady && !isDefaultMortgageBrowse ? false
-    : detailFiltersPending || searchIndexLoading || !publicPricing.ready || !preparedResults.ready));
+    : detailFiltersPending || searchIndexLoading || !publicPricing.ready || !preparedResults.ready || (prepareExcludedSavings && !excludedResults.ready && !excludedResults.error)));
   useEffect(() => { if (core != null && preparedResults.ready) bootMark('rows-prepared'); }, [core, preparedResults.ready]);
   useEffect(() => { if (core != null && publicPricing.ready) bootMark('pricing-ready'); }, [core, publicPricing.ready]);
   useEffect(() => { if (core != null && !searchIndexLoading) bootMark('search-index-idle'); }, [core, searchIndexLoading]);
@@ -1427,10 +1426,10 @@ export default function RatesWorkspace() {
                   </View>
                 )}
               </View>
-            ) : preparedResults.error || publicPricing.error ? (
+            ) : preparedResults.error || publicPricing.error || (prepareExcludedSavings && excludedResults.error) ? (
               <View style={{ gap: theme.spacing(3), paddingTop: theme.spacing(4) }}>
                 <EmptyState title="Products unavailable"  />
-                <Button title="Retry" variant="secondary" onPress={publicPricing.error ? publicPricing.retry : preparedResults.retry} />
+                <Button title="Retry" variant="secondary" onPress={publicPricing.error ? publicPricing.retry : preparedResults.error ? preparedResults.retry : excludedResults.retry} />
               </View>
             ) : section === 'Mortgage' && availability === 'listed' && !mortgageCriteriaReady && !isDefaultMortgageBrowse ? (
               <View style={{ gap: theme.spacing(3), paddingTop: theme.spacing(4) }}>
