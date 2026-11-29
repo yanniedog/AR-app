@@ -3712,7 +3712,11 @@ export function PerformanceAuditRunner() {
                 datasetRevision,
               ),
             );
-            if (recovered) reentryGate.markRecovered(step);
+            if (recovered) {
+              reentryGate.markRecovered(step);
+            } else if (entersRouteDirectly && !step.skipReason && pathMatches(pathnameRef.current, step.expectedPath)) {
+              reentryGate.markRouteMounted();
+            }
           }
           await recoverToAudit();
         }
