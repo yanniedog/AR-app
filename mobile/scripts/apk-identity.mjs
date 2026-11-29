@@ -63,6 +63,26 @@ export function assertExpectedAbis(actual, expected) {
   }
 }
 
+/** Newest build-tools first, comparing dotted versions numerically (35.0.0 before 9.0.0). */
+export function sortBuildToolsVersions(versions) {
+  const parts = (v) => String(v).split(/[.-]/).map((p) => (/^\d+$/.test(p) ? Number(p) : p));
+  const cmp = (a, b) => {
+    const pa = parts(a), pb = parts(b);
+    for (let i = 0; i < Math.max(pa.length, pb.length); i += 1) {
+      const x = pa[i], y = pb[i];
+      if (x === undefined) return typeof y === 'number' ? -1 : 1; // 35.0.0 > 35.0.0-rc1, 35.0.1 > 35.0
+      if (y === undefined) return typeof x === 'number' ? 1 : -1;
+      if (x === y) continue;
+      if (typeof x === 'number' && typeof y === 'number') return x - y;
+      if (typeof x === 'number') return 1;
+      if (typeof y === 'number') return -1;
+      return x < y ? -1 : 1;
+    }
+    return 0;
+  };
+  return [...versions].sort((a, b) => cmp(b, a));
+}
+
 function androidTool(name) {
   const override = process.env[`ANDROID_${name.toUpperCase()}`]?.trim();
   if (override) return override;
@@ -70,7 +90,7 @@ function androidTool(name) {
   if (root) {
     const buildTools = join(root, 'build-tools');
     if (existsSync(buildTools)) {
-      for (const version of readdirSync(buildTools).sort().reverse()) {
+      for (const version of sortBuildToolsVersions(readdirSync(buildTools))) {
         const candidates = process.platform === 'win32'
           ? (name === 'apksigner' ? ['apksigner.bat', `${name}.exe`] : [`${name}.exe`])
           : [name];

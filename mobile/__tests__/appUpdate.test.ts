@@ -223,6 +223,20 @@ describe('appUpdateLogic', () => {
     expect(global.fetch).toHaveBeenCalledTimes(2);
   });
 
+  it('reports a failed universal fallback instead of a stale ARM current result', async () => {
+    (global.fetch as jest.Mock)
+      .mockResolvedValueOnce({ ok: true, json: async () => ({ ...baseManifest, build_number: installed.buildNumber, version: installed.version }) })
+      .mockResolvedValueOnce({ ok: false, status: 503 });
+
+    await expect(
+      checkForAppUpdateAcrossChannels(
+        ['https://example.test/arm.json', manifestUrl],
+        installed,
+        ['arm64-v8a'],
+      ),
+    ).resolves.toMatchObject({ status: 'error' });
+  });
+
   it('prefers a newer universal update when the ARM channel is stale', async () => {
     (global.fetch as jest.Mock)
       .mockResolvedValueOnce({
