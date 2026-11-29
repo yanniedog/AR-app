@@ -256,7 +256,18 @@ def displayed_edition(directory, report, day, sha):
     # identities make this run date-only, including pre-digest APKs.
     log = (directory / 'logcat.txt').read_text(errors='replace')
     chunks = {slug: body for slug, body in re.findall(r'^===== ([^\n]+) =====\n(.*?)(?=^===== |\Z)', log, re.M | re.S)}
-    sessions = [s for s in report['steps'] if s.get('session')]
+    steps = report['steps']
+    sessions = [s for s in steps if s.get('session')]
+    if not sessions:
+        # Targeted screenshots run in their own script driver. Its independently
+        # logged cold launch can bind that report without borrowing a later run.
+        # Inspect every later chunk as well so a cleared or replaced core makes
+        # the whole screenshot report unbound.
+        if not any(s.get('activityStartMs') is not None for s in steps):
+            return 'date_only'
+    # The binding certifies the complete report, so inspect later non-session
+    # captures too. A cleared or mixed core anywhere makes every capture unbound.
+    sessions = steps
     markers = []
     launches = 0
     active = False
@@ -264,7 +275,8 @@ def displayed_edition(directory, report, day, sha):
         body = chunks.get(step.get('slug'))
         if body is None:
             return 'date_only'
-        if step.get('activityStartMs') is not None:
+        if (step.get('activityStartMs') is not None and
+                step.get('launchKind', 'warm' if step.get('name') == 'warm resume' else 'cold') == 'cold'):
             active = False
             launches += 1
         for match in re.finditer(r'payload-run-date: (shown=\d{4}-\d{2}-\d{2}(?: core=(?:[0-9a-f]{64}|unknown))?|cleared)\b', body):
@@ -275,16 +287,22 @@ def displayed_edition(directory, report, day, sha):
     return 'core_sha256' if launches and set(markers) == {f'shown={day} core={sha}'} else 'date_only'
 
 
-def run(directory, result):
+def bind(directory, result):
     report = json.loads((directory / 'report.json').read_text())
     day = report['freshness']['shown']
     index = json.loads(fetch(DELIVERY + 'app-payload-latest/dates-index.json'))
     core, source = edition(index, day)
     binding = displayed_edition(directory, report, day, source['sha256'])
+    result.update(source=source, shownDate=day, captureBinding=binding)
+    return report, index, core, source, binding
+
+
+def run(directory, result):
+    report, index, core, source, binding = bind(directory, result)
     bound = binding == 'core_sha256'
-    result['captureBinding'] = binding
     by_label, products = catalog(core)
-    result.update(source=source, shownDate=day, checkpoints=[], sectionCoverage={})
+    day = result['shownDate']
+    result.update(checkpoints=[], sectionCoverage={})
     steps = {s['name']: s for s in report['steps'] if s.get('session')}
     observed = set()
     checkpoints = dict(CHECKPOINTS)
@@ -351,7 +369,11 @@ if __name__ == '__main__':
     directory = Path(sys.argv[1])
     result = {'schema': 1, 'outcome': 'incomplete'}
     try:
-        run(directory, result)
+        if '--binding-only' in sys.argv[2:]:
+            bind(directory, result)
+            result['outcome'] = 'binding_verified' if result['captureBinding'] == 'core_sha256' else 'incomplete'
+        else:
+            run(directory, result)
     except Exception as error:
         result['error'] = str(error)
     (directory / 'rate-evidence.json').write_text(json.dumps(result, ensure_ascii=False, indent=1) + '\n')

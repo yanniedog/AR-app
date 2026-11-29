@@ -527,7 +527,9 @@ class Explorer {
     const slug = `${index}-${String(name).replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '').slice(0, 50).toLowerCase()}`;
     const anrBefore = systemDialogs.filter(d => d.ours).length;
     const before = this.current.nodes.length ? fingerprint(this.current.nodes) : null;
-    const captureDay = this.sessionFlag ? sh('date +%F', { allowFail: true })?.trim() : undefined;
+    // Bind relative-date assertions to the emulator's own day on both sides of
+    // every capture, including the non-session screenshots audit.
+    const captureDay = sh('date +%F', { allowFail: true })?.trim();
     const settled = await settle(settleTimeout, since, before, { scrolling: Boolean(this.scrollStep), until });
     const appAnr = systemDialogs.filter(d => d.ours).length > anrBefore;
     this.current = settled.latestDumpUsable ? settled : { nodes: [] };
@@ -597,7 +599,7 @@ class Explorer {
     const component = (sh(`cmd package resolve-activity --brief ${PKG} | tail -n 1`, { allowFail: true }) || '').trim();
     const out = sh(`am start -W -n ${component.includes('/') ? component : `${PKG}/.MainActivity`}`, { allowFail: true }) || '';
     const total = Number((/TotalTime: (\d+)/.exec(out) || [])[1] || 0);
-    const step = await this.record(name, { activityStartMs: total }, this.args.coldTimeoutMs, t0);
+    const step = await this.record(name, { activityStartMs: total, launchKind: warm ? 'warm' : 'cold' }, this.args.coldTimeoutMs, t0);
     await this.recoverData();
     return step;
   }
