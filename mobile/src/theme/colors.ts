@@ -24,6 +24,9 @@ export interface Palette {
   rateLoan: string;
   rateDeposit: string;
   favorite: string;
+  /** Repayment categories, not financial status or action roles. */
+  repaymentPI: string;
+  repaymentIO: string;
 }
 
 /**
@@ -208,6 +211,8 @@ export const DARK: Palette = {
   rateLoan: LEDGER_DARK.clay,
   rateDeposit: LEDGER_DARK.success,
   favorite: LEDGER_DARK.wattle,
+  repaymentPI: '#C4A5F4',
+  repaymentIO: '#80D8E9',
 };
 
 /** Compatibility map for screens migrating incrementally to Rate Ledger. */
@@ -236,4 +241,6 @@ export const LIGHT: Palette = {
   rateLoan: LEDGER_LIGHT.clay,
   rateDeposit: LEDGER_LIGHT.success,
   favorite: LEDGER_LIGHT.wattle,
+  repaymentPI: '#7044A3',
+  repaymentIO: '#006579',
 };
