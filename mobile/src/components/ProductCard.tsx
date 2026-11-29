@@ -192,10 +192,14 @@ function ProductCardView({
     && productHasAllFeatures(row.product_key, ['OFFSET'], details?.products, boundRow, section) ? enteredOffset : 0;
   const monthlyRepayment = section === 'Mortgage' && typeof repaymentAmount === 'number'
     ? mortgageMonthlyRepayment(row, repaymentAmount, payableFraction, applicableOffset) : null;
-  const pendingRepayment = repaymentAmount === 'pending' && section === 'Mortgage' && mortgageRepaymentBasis(row) !== null;
-  const repaymentText = pendingRepayment ? uiLabel('Updating') : monthlyRepayment === null ? null : uiJoin(
-    uiMoney(monthlyRepayment), '/', 'month', ' · ', mortgageRepaymentBasis(row) === 'INTEREST_ONLY'
-      ? 'Interest only' : uiJoin('P&I', ' · ', uiCount(LIST_REPAYMENT_TERM_YEARS), ' ', 'yr'));
+  const repaymentBasis = mortgageRepaymentBasis(row);
+  const pendingRepayment = repaymentAmount === 'pending' && section === 'Mortgage' && repaymentBasis !== null;
+  const repaymentPrefix = monthlyRepayment === null ? null : uiJoin(uiMoney(monthlyRepayment), '/', 'month', ' · ');
+  const repaymentLabel = repaymentBasis === 'INTEREST_ONLY' ? uiLabel('Interest only') : uiLabel('P&I');
+  const repaymentSuffix = repaymentBasis === 'PRINCIPAL_AND_INTEREST'
+    ? uiJoin(' · ', uiCount(LIST_REPAYMENT_TERM_YEARS), ' ', 'yr') : null;
+  const repaymentText = pendingRepayment ? uiLabel('Updating') : repaymentPrefix === null ? null
+    : uiJoin(repaymentPrefix, repaymentLabel, repaymentSuffix);
   const metadata = [
     ...(secondaryLabel
       ? [uiJoin(secondaryLabel, ' ', secondaryRate === null ? uiLabel('Unknown') : formatRate(secondaryRate))]
@@ -434,7 +438,10 @@ function ProductCardView({
             </ProductFactViewport>
           </View>
           {repaymentText ? <AppText testID="compact-repayment" variant="small" weight="600"
-            style={{ fontVariant: ['tabular-nums'] }}>{repaymentText}</AppText> : null}
+            style={{ fontVariant: ['tabular-nums'] }}>{pendingRepayment ? repaymentText : <>
+              {repaymentPrefix}<AppText testID="compact-repayment-basis" variant="small" weight="600"
+                color={repaymentBasis === 'INTEREST_ONLY' ? 'warning' : 'primary'}>{repaymentLabel}</AppText>{repaymentSuffix}
+            </>}</AppText> : null}
         </PressFeedback>
       </View>
       <View style={{ width: COMPACT_ROW.action }}>

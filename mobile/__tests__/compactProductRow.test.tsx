@@ -433,7 +433,15 @@ test.each([
   const tree = render({ product_name, product_key: product_name, provider: 'NATIONAL AUSTRALIA BANK',
     rate: '0.0694', comparison_rate, repayment_type }, { repaymentAmount: 650000 });
   try {
-    expect(tree.root.findByProps({ testID: 'compact-repayment' }).props.children).toBe(expected);
+    const line = tree.root.findByProps({ testID: 'compact-repayment' });
+    const basis = line.findByProps({ testID: 'compact-repayment-basis' });
+    const interestOnly = repayment_type === 'INTEREST_ONLY';
+    const visibleText = (node: any): string => typeof node === 'string' ? node : (node.children ?? []).map(visibleText).join('');
+    expect(visibleText(line)).toBe(expected);
+    expect(basis.props.children).toBe(interestOnly ? 'Interest only' : 'P&I');
+    expect(basis.props.color).toBe(interestOnly ? 'warning' : 'primary');
+    expect(line.props.color).toBeUndefined();
+    expect(JSON.stringify(line.props.style)).not.toMatch(/"color"/);
     expect(mainTarget(tree).props.accessibilityLabel).toContain(expected);
   } finally { act(() => tree.unmount()); }
 });
@@ -442,6 +450,7 @@ test('provisional mortgage rows retain their repayment line without showing a st
   const tree = render({ ...row, repayment_type: 'INTEREST_ONLY' }, { repaymentAmount: 'pending' });
   try {
     expect(tree.root.findByProps({ testID: 'compact-repayment' }).props.children).toBe('Updating');
+    expect(tree.root.findAllByProps({ testID: 'compact-repayment-basis' })).toHaveLength(0);
     expect(tree.root.findByProps({ testID: 'compact-product-row' }).props.style.height).toBeUndefined();
   } finally { act(() => tree.unmount()); }
 });
