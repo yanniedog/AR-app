@@ -528,6 +528,7 @@ export function buildLifecycleProjection(
     const offsetBoost = monthlyAmount(inputs.offsetBoostAmount, inputs.offsetContributionFrequency);
     const anchor = historyAnchor(inputs, today);
     let forwardOpeningOffset = offsetBalance;
+    let historicalOffsetKnown = false;
     if (anchor) {
       const historicalPayment = enteredRepayment || repaymentFor(anchor.balance, anchor.rate, Math.max(anchor.months, months + anchor.months));
       history = simulateMortgage({
@@ -546,7 +547,8 @@ export function buildLifecycleProjection(
       historySeed.cumulativePrincipal = historicalLast.cumulativePrincipal;
       // Blank historical offset inputs are unknown, not a zero balance, so keep today's entered offset
       // unless a starting offset or offset contributions were supplied to simulate the handoff.
-      const historicalOffsetKnown = Boolean(inputs.startOffsetBalance.trim() || inputs.offsetContributionAmount.trim());
+      // A zero contribution with no starting offset still says nothing about the historical balance.
+      historicalOffsetKnown = Boolean(inputs.startOffsetBalance.trim()) || cleanAmount(inputs.offsetContributionAmount) > 0;
       if (historicalOffsetKnown) forwardOpeningOffset = historicalLast.offsetBalance;
       const mismatch = Math.abs(historicalLast.balance - balance);
       const offsetMismatch = Math.abs(forwardOpeningOffset - offsetBalance);
@@ -605,7 +607,7 @@ export function buildLifecycleProjection(
         rateRange: [lowerRate, baseRate, higherRate], history: historySnapshot,
         repayment: { ...cashflowInput(inputs.periodicAmount, inputs.periodicFrequency, repayment), source: enteredRepayment ? 'entered' : 'illustrative' },
         extraRepayment: cashflowInput(inputs.extraRepaymentAmount, inputs.extraRepaymentFrequency, extraRepayment),
-        offset: { openingAmount: forwardOpeningOffset, openingSource: anchor ? 'simulated-history' : 'entered',
+        offset: { openingAmount: forwardOpeningOffset, openingSource: anchor && historicalOffsetKnown ? 'simulated-history' : 'entered',
           growthMonthlyAmount: offsetGrowth, boostMonthlyAmount: offsetBoost, enteredBoostAmount: cleanAmount(inputs.offsetBoostAmount),
           ...cashflowInput(inputs.offsetContributionAmount, inputs.offsetContributionFrequency, offsetGrowth) }, outcomes }),
       defaultMetric: 'balance',

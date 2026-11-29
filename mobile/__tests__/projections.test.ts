@@ -380,6 +380,10 @@ describe('lifecycle projections', () => {
     expect(result.history.length).toBeGreaterThan(0);
     expect(result.rateSeries[1].points[0].offsetBalance).toBe(50000);
     expect(result.facts.some((fact) => fact.kind === 'history-offset-mismatch')).toBe(false);
+    expect(JSON.stringify(result.facts)).not.toContain('simulated-history');
+    scenario.projections.mortgage.offsetContributionAmount = '0';
+    const zeroContribution = buildLifecycleProjection('Mortgage', scenario, NOW);
+    expect(zeroContribution.rateSeries[1].points[0].offsetBalance).toBe(50000);
   });
 
   it('rejects term-deposit rollovers that run past the projection cap instead of truncating mid-term', () => {

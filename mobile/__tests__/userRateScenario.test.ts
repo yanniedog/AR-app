@@ -150,7 +150,7 @@ describe('UserRateScenario', () => {
   it('does not copy a legacy mortgage rate into the deposit sections', async () => {
     Object.defineProperty(Platform, 'OS', { configurable: true, value: 'android' });
     jest.mocked(SecureStore.getItemAsync).mockResolvedValueOnce(null);
-    await migrateLegacyCalculatorInputs({ loanBalance: '400000', currentRate: '6.2', savingsBalance: '10000' });
+    await migrateLegacyCalculatorInputs({ years: '25', currentRate: '6.2', savingsBalance: '10000' });
     jest.mocked(SecureStore.getItemAsync).mockImplementation(async (key) => {
       const calls = jest.mocked(SecureStore.setItemAsync).mock.calls;
       return calls.filter(([k]) => k === key).at(-1)?.[1] ?? null;

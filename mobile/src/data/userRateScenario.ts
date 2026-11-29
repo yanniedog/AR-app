@@ -61,7 +61,7 @@ export async function migrateLegacyCalculatorInputs(legacy: Partial<CalcInputs> 
   const depositIsEmpty = (section: UserRateScenario['savings']) => !section.balance.trim() && !section.currentRate.trim();
   // The legacy savings and term-deposit calculators shared savingsBalance and currentRate. The rate only
   // belongs to the deposit sections when no mortgage figures were entered alongside it.
-  const legacyMortgageOnlyFields = [normalized.propertyValue, normalized.deposit, normalized.costs, normalized.loanBalance];
+  const legacyMortgageOnlyFields = [normalized.propertyValue, normalized.deposit, normalized.costs, normalized.loanBalance, normalized.years];
   const legacyDeposit = {
     balance: normalized.savingsBalance.trim(),
     currentRate: legacyMortgageOnlyFields.some((value) => value.trim()) ? '' : normalized.currentRate.trim(),
@@ -74,5 +74,6 @@ export async function migrateLegacyCalculatorInputs(legacy: Partial<CalcInputs> 
     termDeposit: hasLegacyDeposit && depositIsEmpty(current.termDeposit) ? { ...current.termDeposit, ...legacyDeposit } : current.termDeposit,
   };
   if (next.mortgage === current.mortgage && next.savings === current.savings && next.termDeposit === current.termDeposit) return;
-  await saveUserRateScenario(next);
+  // Merge only the migrated sections, so an edit saved since the read is kept.
+  await saveUserRateScenario(next, current);
 }
