@@ -80,3 +80,32 @@ export function decideExploreDispatch({ tag, tested, inFlight, cooling = false }
   if (cooling) return { dispatch: false, reason: `${tag} audit retried too recently` };
   return { dispatch: true, reason: `${tag} not audited yet` };
 }
+
+// These checks are bookkeeping or advisory vendor availability, not product CI.
+// Never exempt a product job by a prefix such as "audit" or "CI".
+const NON_PRODUCT_CHECKS = new Set([
+  'Reconcile auto-merge', 'Dispatch APK release for unreleased main',
+  'resolve', 'Sourcery review', 'bot-presence-gate'
+]);
+const REQUIRED_CHECKS = ['mobile-ci', 'bot-feedback-gate'];
+
+/** Reject pending/failing exact-head checks; superseded attempts do not count. */
+export function blockingHeadChecks(checks, headSha) {
+  const latest = new Map();
+  for (const check of checks) {
+    if (check.head_sha !== headSha) continue;
+    const key = `${check.app?.id ?? 'unknown'}:${check.name}`;
+    if (!latest.has(key) || check.id > latest.get(key).id) latest.set(key, check);
+  }
+  const current = [...latest.values()];
+  const blockers = REQUIRED_CHECKS.filter(name => !current.some(check =>
+    check.name === name && check.status === 'completed' && check.conclusion === 'success'))
+    .map(name => `${name}: missing or not successful`);
+  for (const check of current) {
+    if (NON_PRODUCT_CHECKS.has(check.name)) continue;
+    if (check.status !== 'completed' || !['success', 'skipped', 'neutral'].includes(check.conclusion)) {
+      blockers.push(`${check.name}: ${check.conclusion || check.status}`);
+    }
+  }
+  return blockers;
+}
