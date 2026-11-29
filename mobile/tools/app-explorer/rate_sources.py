@@ -91,7 +91,13 @@ def financial_brands(records):
         if len(holders) < 2:
             continue
         for brand in holders:
-            host = urlsplit(brand.get('productBaseUri') or brand.get('publicBaseUri') or '').hostname
+            uri = brand.get('productBaseUri') or brand.get('publicBaseUri')
+            if not isinstance(uri, str):
+                continue
+            try:
+                host = urlsplit(uri).hostname
+            except (TypeError, ValueError):
+                continue
             if host:
                 aliases[directory + '_' + host.replace('.', '_')].append(brand)
     for alias, holders in aliases.items():
@@ -101,13 +107,16 @@ def financial_brands(records):
 
 def matching_rates(section, item, entries):
     candidates = []
+    term = published_term(item.get('term'))
+    if section == 'TD' and not term:
+        return []
     for index, entry in enumerate(entries):
         if entry.get('lendingRateType', entry.get('depositRateType')) != item.get('rate_type'):
             continue
         if any(item.get(key) and item[key] != entry.get(field)
                for key, field in [('loan_purpose', 'loanPurpose'), ('repayment_type', 'repaymentType')]):
             continue
-        if item.get('term') and published_term(entry.get('additionalValue')) != published_term(item['term']):
+        if term and published_term(entry.get('additionalValue')) != term:
             continue
         payment = item.get('interest_payment')
         if section == 'TD' and payment and payment != 'unknown' and structured_payment(entry) != payment:
@@ -116,26 +125,38 @@ def matching_rates(section, item, entries):
     return candidates
 
 
-def bank_receipt(job, brands):
-    section, rows = job
-    row = rows[0]
-    receipt = dict(section=section, provider=row['provider'], product=row['product_key'])
-    matches = brands.get(normal(row['provider']), [])
+def registered_product_index(brands, provider):
+    matches = brands.get(normal(provider), [])
     if len(matches) != 1:
-        return {**receipt, 'state': 'register_brand_unresolved'}
+        return None, 'register_brand_unresolved'
     endpoint = matches[0].get('productBaseUri')
     if not endpoint:
-        return {**receipt, 'state': 'register_product_endpoint_unavailable'}
-    base = urlsplit(endpoint)
+        return None, 'register_product_endpoint_unavailable'
+    if not isinstance(endpoint, str):
+        return None, 'invalid_register_endpoint'
+    try:
+        base = urlsplit(endpoint)
+    except ValueError:
+        return None, 'invalid_register_endpoint'
     if (base.scheme != 'https' or not base.hostname or not re.fullmatch(r'[a-z0-9.-]+', base.hostname) or
             base.netloc.lower() not in (base.hostname, base.hostname + ':443') or base.query or base.fragment or
             'identity' in base.path.lower().split('/')):
-        return {**receipt, 'state': 'invalid_register_endpoint'}
+        return None, 'invalid_register_endpoint'
     root = base.geturl().rstrip('/')
     if not root.endswith('/cds-au/v1/banking/products'):
         if not root.endswith('/cds-au/v1'):
             root += '/cds-au/v1'
         root += '/banking/products'
+    return root, None
+
+
+def bank_receipt(job, brands):
+    section, rows = job
+    row = rows[0]
+    receipt = dict(section=section, provider=row['provider'], product=row['product_key'])
+    root, error = registered_product_index(brands, row['provider'])
+    if error:
+        return {**receipt, 'state': error}
     url = root + '/' + quote(row['product_id'], safe='')
     receipt['url'] = url
     try:

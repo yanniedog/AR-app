@@ -1,3 +1,4 @@
+import importlib
 import json
 from pathlib import Path
 import unittest
@@ -5,7 +6,7 @@ from copy import deepcopy
 
 from cdr_rate_terms import published_term
 from rate_evidence import checkpoint, normal
-from rate_sources import bank_receipt, financial_brands, matching_rates, number
+from rate_sources import financial_brands, matching_rates, number, registered_product_index
 from retail_rates import AMB, AMB_INCOME, compare_page
 
 # Exact native nodes, publication row and retail table cells from 28 November.
@@ -25,8 +26,9 @@ class RegisteredProducts(unittest.TestCase):
                          ['https://public.cdr.mezy.mamoney.com.au'])
         for name, state in [('Mortgage Ezy', 'register_brand_unresolved'),
                             ('AAA Mortgage Finance', 'register_product_endpoint_unavailable')]:
-            receipt = bank_receipt(('Mortgage', [{'provider': name, 'product_key': None}]), brands)
-            self.assertEqual(receipt['state'], state)
+            self.assertEqual(registered_product_index(brands, name), (None, state))
+            catalogue = importlib.import_module('deposit-catalogue')
+            self.assertIsNone(catalogue.product_url(brands, name, ''))
 
     def test_provider_condition_whitespace(self):
         data = json.loads((Path(__file__).parent / 'testdata' / 'cdr-condition-spacing-20261129.json').read_text())
@@ -40,6 +42,11 @@ class RegisteredProducts(unittest.TestCase):
             with self.subTest(payment=row['interest_payment']):
                 rates = matching_rates('TD', row, data['bankRates'])
                 self.assertEqual([number(entry['rate']) for _, entry in rates], [number(row['rate'])])
+                catalogue = importlib.import_module('deposit-catalogue')
+                source = rates[0][1]
+                self.assertEqual(catalogue.displayed_offer_key(source, 'TD', source=True),
+                                 catalogue.displayed_offer_key(row, 'TD', source=False))
+        self.assertIsNone(published_term(data['bankRates'][1]['additionalValue'][-1:]))
         annual = data['unmatchedAnnualRow']
         rates = matching_rates('TD', annual, data['oneYearBankRates'])
         self.assertIn(number(annual['rate']), [number(entry['rate']) for entry in data['oneYearBankRates']])

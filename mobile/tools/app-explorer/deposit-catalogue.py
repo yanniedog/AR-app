@@ -11,25 +11,15 @@ import threading
 from urllib.parse import quote, urlsplit
 
 from cdr_rate_terms import published_term, structured_payment
+from rate_sources import REGISTER, financial_brands, registered_product_index
 
 transport = importlib.import_module("deposit-offers")
-REGISTER = "https://api.cdr.gov.au/cdr-register/v1/all/data-holders/brands/summary"
+DURATION = r"P(?=\d)(?:\d+Y)?(?:\d+M)?(?:\d+W)?(?:\d+D)?"
 
 
 def product_url(register, brand, product):
-    holder = register.get(brand)
-    if not holder:
-        return None
-    base = (holder.get("productBaseUri") or holder.get("publicBaseUri") or "").split("?")[0].rstrip("/")
-    parts = urlsplit(base)
-    if parts.scheme != "https" or not parts.hostname or parts.username or parts.password:
-        return None
-    # An identity-service URI is not a public bank product disclosure endpoint.
-    if "identity" in parts.path.lower().split("/"):
-        return None
-    if not base.endswith("/cds-au/v1/banking/products"):
-        base += "/cds-au/v1/banking/products"
-    return base + "/" + quote(product, safe="")
+    base, error = registered_product_index(register, brand)
+    return None if error else base + "/" + quote(product, safe="")
 
 
 def numeric(value):
@@ -58,9 +48,10 @@ def displayed_offer_key(row, section, *, source):
         if not kind:
             return None
         if section == "TD":
+            term = published_term(term)
             if kind != "FIXED" or not term or not payment:
                 return None
-            return kind, published_term(term), payment, bounds
+            return kind, term, payment, bounds
         return kind, bounds
     except InvalidOperation:
         return None
@@ -108,9 +99,10 @@ def compare(row, product, section):
     if section == "TD":
         payment = structured_payment(source)
         result.update(cdrPayment=payment, payment="matches" if payment and payment == row.get("interest_payment") else "differs" if payment else "unverified")
-        term = source.get("additionalValue")
-        if source.get("depositRateType") == "FIXED" and isinstance(term, str) and re.fullmatch(r"P(?=\d)(?:\d+Y)?(?:\d+M)?(?:\d+W)?(?:\d+D)?", term):
-            result.update(cdrTerm=term, term="matches" if row.get("term") == term else "differs")
+        term = published_term(source.get("additionalValue"))
+        app_term = published_term(row.get("term"))
+        if source.get("depositRateType") == "FIXED" and term and app_term and re.fullmatch(rf"{DURATION}(?:\s*-\s*{DURATION})?", term):
+            result.update(cdrTerm=term, term="matches" if app_term == term else "differs")
         else:
             result["term"] = "unverified"
     tiers = [t for t in source.get("tiers") or [] if t.get("unitOfMeasure") == "DOLLAR"]
@@ -129,7 +121,7 @@ def compare(row, product, section):
 
 
 def collect(core, registry, read):
-    register = {b["brandName"].replace("/", "_"): b for b in registry if set(b.get("industries", [])) & {"banking", "non-bank-lending"}}
+    register = financial_brands(registry)
     products = defaultdict(list)
     for section in ("TD", "Savings"):
         for row in core["sections"][section]["rates"]:
