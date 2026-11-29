@@ -21,6 +21,7 @@ jest.mock('expo-network', () => ({
 jest.mock('../src/data/cache', () => ({
   cache: {
     readBundle: (...args: unknown[]) => mockReadBundle(...args),
+    readPreviousRateEdition: jest.fn(async () => null),
     readMeta: jest.fn(async () => null),
     writeBundle: (...args: unknown[]) => mockWriteBundle(...args),
     readDetails: jest.fn(async () => null),

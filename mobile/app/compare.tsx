@@ -412,7 +412,9 @@ export default function Compare() {
                     {productHistoryAvailable ? (
                       <ProductRateChangeLine
                         row={entry.row}
-                        displayed={rankedRateLabel === 'Advertised rate' ? fraction : null}
+                        displayed={fraction}
+                        metric={rankedRateLabel === 'Comparison rate' ? 'comparison_rate'
+                          : rankedRateLabel === 'Ongoing rate' ? 'ongoing_rate' : 'rate'}
                         section={entry.section}
                         compact
                       />
@@ -547,7 +549,9 @@ export default function Compare() {
                             CHANGE_ROW_H,
                             <ProductRateChangeLine
                               row={e.row}
-                              displayed={rankedMetricLabels[idx] === 'Advertised rate' ? f : null}
+                              displayed={f}
+                              metric={rankedMetricLabels[idx] === 'Comparison rate' ? 'comparison_rate'
+                                : rankedMetricLabels[idx] === 'Ongoing rate' ? 'ongoing_rate' : 'rate'}
                               section={e.section}
                               compact
                             />,
