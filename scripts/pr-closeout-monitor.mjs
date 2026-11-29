@@ -30,7 +30,7 @@ const ISSUE_TITLE = 'PR closeout monitor: red merges and late reviews';
 const STATE_RE = /<!-- closeout-state:v3:([A-Za-z0-9+/=]*) -->/;
 const GEMINI_MARKER = '<!-- gemini-code-review -->';
 // Review bodies that only summarise their inline threads.
-const SUMMARY_RE = /found \d+ issues?|automated review suggestions|reviewed your changes|actionable comments posted|prompt for ai agents|reviewer'?s guide|codex-review-receipt/i;
+const SUMMARY_RE = /\bsummary:|\bi (?:also )?found (?:one|two|three|several|multiple|\d+)\b|found \d+ issues?|automated review suggestions|reviewed your changes|actionable comments posted|prompt for ai agents|reviewer'?s guide|codex-review-receipt/i;
 const OK_CONCLUSIONS = new Set(['SUCCESS', 'NEUTRAL', 'SKIPPED']);
 const TRUSTED_ASSOCIATIONS = new Set(['OWNER', 'MEMBER', 'COLLABORATOR']);
 // A trusted reply that opens with a disposition verb and carries a reason or reference.
@@ -38,6 +38,14 @@ const DISPOSITION_RE = /^\s*(?:\*\*)?(implemented|fixed|addressed|resolved|decli
 // Bot service notices and acknowledgements; only applied to short bot comments.
 const NOISE_RE = /rate.?limit|quota|usage limit|review (?:was )?skipped|reviews? paused|out of credits|actionable comments posted: 0|no actionable comments|didn'?t find any (?:major )?issues|no issues found|looks? great|lgtm|useful\? react|^(?:thanks|thank you|ok|okay|done|noted|great|nice)\b|^[\p{Extended_Pictographic}\s!.]+$/iu;
 const NOISE_MAX = 400;
+// Whole-body bot verdicts with nothing to act on: approvals and confirmations of an earlier fix.
+const BOT_CLEAR_RE = /^\W*(?:#+\s*)?(?:staff review\W+)?verdict:?\W*(?:approve|pass)\b|^\W*hey - i'?ve reviewed your changes and they look great|^\W*#*\s*sourcery assessment\W+approved|^\W*(?:`?@[\w-]+`?,?\s*)(?:thank you|thanks|confirmed|understood)\b|^\W*>?\s*skipped: comment is from another github bot/i;
+// Contrastive or defect phrasing after a clearing prefix keeps the comment tracked.
+const ACTIONABLE_RE = /\b(?:however|separately|unresolved|nevertheless|that said|(?<!no )request(?:ed)? changes|one (?:remaining )?(?:issue|concern|problem))\b|\bbut (?:the |this |it )?(?:still|remains|does not|doesn'?t|is not|isn'?t)\b|\bstill (?:deletes|fails|breaks|drops|ignores|accepts|allows|loses|misses|returns|throws|crashes)\b|\bP[0-3]\b|[\u{1F534}\u{1F7E0}\u{1F7E1}]/iu;
+// A body that is only a verdict line, used to skip review summaries that sit above inline threads.
+const VERDICT_ONLY_RE = /^\W*(?:#+\s*)?(?:staff review\W+)?verdict:?\s*(?:approved?|pass(?:ed)?|fail(?:ed)?|request(?:ed)? changes|changes requested|comment(?:ed)?|needs? (?:changes|work))(?:\s*\/\s*follow-up required)?[.!]?\s*$/i;
+// Review bots that GitHub can report as unsuffixed User logins.
+const KNOWN_BOTS = new Set(['cursor', 'coderabbitai', 'sourcery-ai', 'gemini-code-assist', 'chatgpt-codex-connector', 'copilot', 'copilot-pull-request-reviewer', 'qodo-merge-pro', 'greptile-apps']);
 // Acknowledgement-only replies from anyone, humans included.
 const ACK_RE = /^(?:thanks|thank you|thx|ty|lgtm|looks good(?: to me)?|nice|great|cool|ok|okay|done|noted|merged|\+1|[\p{Extended_Pictographic}])(?:[\s!.,]|[\p{Extended_Pictographic}])*$/iu;
 const BUILTIN_IGNORED = ['pr-closeout-monitor'];
@@ -66,7 +74,7 @@ export function config(env = process.env) {
 }
 
 const login = (a) => String(a?.login || '').toLowerCase();
-const isBot = (a) => a?.__typename === 'Bot' || /\[bot\]$/.test(login(a));
+const isBot = (a) => a?.__typename === 'Bot' || /\[bot\]$/.test(login(a)) || KNOWN_BOTS.has(login(a));
 const plain = (s) => String(s || '').replace(/<!--[\s\S]*?-->/g, ' ').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
 const isTrusted = (node, cfg) => cfg.trusted.has(login(node.author)) || TRUSTED_ASSOCIATIONS.has(node.authorAssociation);
 const isAutomation = (node) => ['github-actions', 'github-actions[bot]', 'github-advanced-security', 'github-advanced-security[bot]'].includes(login(node.author))
@@ -78,11 +86,20 @@ const isFinding = (node, cfg) => !cfg.trusted.has(login(node.author)) && !isAuto
 const isAutomationGemini = (node) => String(node.body || '').trimStart().startsWith(GEMINI_MARKER);
 const isDisposition = (node, cfg) => isTrusted(node, cfg) && DISPOSITION_RE.test(node.body || '');
 
+// The verdict line itself ("request changes") is not an independent finding.
+const withoutVerdict = (body) => plain(String(body || '').replace(/^\W*(?:#+\s*)?(?:staff review\W+)?verdict:?\s*(?:approved?|pass(?:ed)?|fail(?:ed)?|request(?:ed)? changes|changes requested|comment(?:ed)?|needs? (?:changes|work))(?:\s*\/\s*follow-up required)?\b[.!]?/i, ' '));
+
 /** Short bot service notice or acknowledgement; never a human or substantive comment. */
 export function isNoise(node) {
   const text = plain(node.body);
   if (!text) return true;
   if (text.length <= 60 && ACK_RE.test(text)) return true;
+  if (isBot(node.author)) {
+    const clear = BOT_CLEAR_RE.exec(text);
+    // Sourcery's fixed assessment section is a revert-risk note, not a finding.
+    const rest = text.slice(clear?.index + clear?.[0].length).replace(/sourcery assessment\W+(?:approved|needs a human reviewer)\W*(?:[^*]*\*\*\*)?/i, ' ');
+    if (clear && !ACTIONABLE_RE.test(rest)) return true;
+  }
   return isBot(node.author) && text.length <= NOISE_MAX && NOISE_RE.test(text);
 }
 
@@ -161,7 +178,9 @@ export function evaluatePr(pr, cfg, checks = null) {
   const refs = followUps(pr);
   const followUpFor = (needles, after) => {
     const hits = refs.filter((s) => needles.some((n) => mentions(`${s.title || ''}\n${s.body || ''}`, n)));
-    const merged = hits.find((s) => s.merged && s.mergedAt > after);
+    // A repair counts only once it reaches the audited PR's base or the default branch.
+    const lands = (s) => !s.baseRefName || [pr.baseRefName, s.repository?.defaultBranchRef?.name].includes(s.baseRefName);
+    const merged = hits.find((s) => s.merged && s.mergedAt > after && lands(s));
     if (merged) return { state: 'addressed', by: merged.number };
     const open = hits.find((s) => s.state === 'OPEN');
     return open ? { state: 'in-progress', by: open.number } : null;
@@ -184,8 +203,11 @@ export function evaluatePr(pr, cfg, checks = null) {
   }
 
   const reviewsWithThreads = new Set();
+  // A drafted review comment becomes visible when its review is submitted, not when it was typed.
+  const shownAt = (c) => (c.pullRequestReview?.submittedAt > c.createdAt ? c.pullRequestReview.submittedAt : c.createdAt);
   for (const thread of pr.reviewThreads?.nodes || []) {
-    const comments = [...(thread.comments?.nodes || [])].sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+    const comments = [...(thread.comments?.nodes || [])].map((c) => ({ ...c, createdAt: shownAt(c) }))
+      .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
     for (const c of comments) if (c.pullRequestReview?.databaseId) reviewsWithThreads.add(c.pullRequestReview.databaseId);
     const lastDisposition = comments.filter((c) => isDisposition(c, cfg)).at(-1);
     const late = comments.filter((c) => c.createdAt > closedAt && isFinding(c, cfg));
@@ -214,7 +236,8 @@ export function evaluatePr(pr, cfg, checks = null) {
     if (!(r.submittedAt > closedAt) || !['COMMENTED', 'CHANGES_REQUESTED', 'APPROVED'].includes(r.state)) continue;
     if (!isFinding(r, cfg)) continue;
     // A body that only summarises its inline threads is covered by those threads.
-    if (reviewsWithThreads.has(r.databaseId) && (SUMMARY_RE.test(r.body || '') || plain(r.body).length < 40)) continue;
+    if (reviewsWithThreads.has(r.databaseId) && (VERDICT_ONLY_RE.test(plain(r.body)) || plain(r.body).length < 40
+      || (isBot(r.author) && SUMMARY_RE.test(r.body || '') && !ACTIONABLE_RE.test(withoutVerdict(r.body))))) continue;
     const link = `pullrequestreview-${r.databaseId}`;
     const disposed = prComments.some((c) => c.createdAt > r.submittedAt && isDisposition(c, cfg) && mentions(c.body, link));
     if (disposed) continue;
@@ -336,19 +359,19 @@ async function graphql(query, variables) {
 
 const PR_QUERY = `query($owner:String!,$name:String!,$n:Int!,$after:String){rateLimit{remaining}
  repository(owner:$owner,name:$name){pullRequest(number:$n){
- number title body url state merged mergedAt closedAt headRefOid mergeCommit{oid}
+ number title body url state merged mergedAt closedAt headRefOid baseRefName mergeCommit{oid}
  reviewThreads(first:100,after:$after){pageInfo{hasNextPage endCursor} nodes{isResolved comments(first:100){pageInfo{hasNextPage}
-  nodes{databaseId author{__typename login} authorAssociation body createdAt url pullRequestReview{databaseId}}}}}
+  nodes{databaseId author{__typename login} authorAssociation body createdAt url pullRequestReview{databaseId submittedAt}}}}}
  reviews(last:100){pageInfo{hasPreviousPage startCursor} nodes{databaseId author{__typename login} authorAssociation state body submittedAt url}}
  comments(last:100){pageInfo{hasPreviousPage startCursor} nodes{databaseId url author{__typename login} authorAssociation body createdAt}}
  timelineItems(itemTypes:[CROSS_REFERENCED_EVENT],last:100){pageInfo{hasPreviousPage startCursor} nodes{... on CrossReferencedEvent{source{
-  ... on PullRequest{number url title state merged mergedAt body repository{nameWithOwner}}}}}}}}}`;
+  ... on PullRequest{number url title state merged mergedAt body baseRefName repository{nameWithOwner defaultBranchRef{name}}}}}}}}}}`;
 
 // Older pages of the PR-level connections (each fetched only when a PR has over 100 entries).
 const PAGE_FIELDS = {
   reviews: 'databaseId author{__typename login} authorAssociation state body submittedAt url',
   comments: 'databaseId url author{__typename login} authorAssociation body createdAt',
-  timelineItems: '... on CrossReferencedEvent{source{... on PullRequest{number url title state merged mergedAt body repository{nameWithOwner}}}}',
+  timelineItems: '... on CrossReferencedEvent{source{... on PullRequest{number url title state merged mergedAt body baseRefName repository{nameWithOwner defaultBranchRef{name}}}}}',
 };
 const pageQuery = (conn) => `query($owner:String!,$name:String!,$n:Int!,$before:String){rateLimit{remaining}
  repository(owner:$owner,name:$name){pullRequest(number:$n){${conn}(last:100,before:$before${conn === 'timelineItems' ? ',itemTypes:[CROSS_REFERENCED_EVENT]' : ''}){
@@ -461,7 +484,9 @@ async function main() {
         for (const ref of referencedPrs(`${pr.title}\n${pr.body || ''}`)) if (!seen.has(ref)) { seen.add(ref); queue.push(ref); }
       }
       const priorRed = prior.some((i) => i.pr === n && i.kind === 'red');
-      const wantChecks = pr.merged && (pr.mergedAt >= checkSince || priorRed || cfg.refreshCarried || n === cfg.prNumber);
+      // A PR carried over from an interrupted run keeps the full check audit it was queued for.
+      const wantChecks = pr.merged && (pr.mergedAt >= checkSince || priorRed || cfg.refreshCarried
+        || n === cfg.prNumber || priorPending.includes(n));
       const checks = wantChecks ? await fetchChecks(cfg, pr) : null;
       const items = evaluatePr(pr, cfg, checks);
       // Without a check fetch, a carried red item for this PR stays as it was.
