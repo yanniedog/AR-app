@@ -7,11 +7,14 @@ import socket
 import json
 import re
 import subprocess
+from collections import defaultdict
 from decimal import Decimal
 from urllib.parse import quote, urlsplit
 
+from cdr_rate_terms import published_term, structured_payment
+
 DELIVERY = 'https://ar-app-data.jkokavec.workers.dev/v1/release/'
-REGISTER = 'https://api.cdr.gov.au/cdr-register/v1/banking/data-holders/brands/summary'
+REGISTER = 'https://api.cdr.gov.au/cdr-register/v1/all/data-holders/brands/summary'
 MAX_BYTES = 8 * 1024 * 1024
 
 
@@ -73,6 +76,46 @@ def number(value):
     return Decimal(str(value))
 
 
+def financial_brands(records):
+    """Index the published provider directory without inferring an ambiguous holder."""
+    groups = defaultdict(list)
+    for brand in records:
+        if not set(brand['industries']).intersection({'banking', 'non-bank-lending'}):
+            continue
+        # AR-local sanitizes reserved filename characters when allocating provider directories.
+        directory = re.sub(r'[<>:"/\\|?*\x00-\x1f]', '_', brand['brandName'].strip()).strip(' .')
+        if directory:
+            groups[normal(directory)].append(brand)
+    aliases = defaultdict(list)
+    for directory, holders in groups.items():
+        if len(holders) < 2:
+            continue
+        for brand in holders:
+            host = urlsplit(brand.get('productBaseUri') or brand.get('publicBaseUri') or '').hostname
+            if host:
+                aliases[directory + '_' + host.replace('.', '_')].append(brand)
+    for alias, holders in aliases.items():
+        groups[alias].extend(holders)
+    return groups
+
+
+def matching_rates(section, item, entries):
+    candidates = []
+    for index, entry in enumerate(entries):
+        if entry.get('lendingRateType', entry.get('depositRateType')) != item.get('rate_type'):
+            continue
+        if any(item.get(key) and item[key] != entry.get(field)
+               for key, field in [('loan_purpose', 'loanPurpose'), ('repayment_type', 'repaymentType')]):
+            continue
+        if item.get('term') and published_term(entry.get('additionalValue')) != published_term(item['term']):
+            continue
+        payment = item.get('interest_payment')
+        if section == 'TD' and payment and payment != 'unknown' and structured_payment(entry) != payment:
+            continue
+        candidates.append((index, entry))
+    return candidates
+
+
 def bank_receipt(job, brands):
     section, rows = job
     row = rows[0]
@@ -80,14 +123,20 @@ def bank_receipt(job, brands):
     matches = brands.get(normal(row['provider']), [])
     if len(matches) != 1:
         return {**receipt, 'state': 'register_brand_unresolved'}
-    base = urlsplit(matches[0]['publicBaseUri'])
+    endpoint = matches[0].get('productBaseUri')
+    if not endpoint:
+        return {**receipt, 'state': 'register_product_endpoint_unavailable'}
+    base = urlsplit(endpoint)
     if (base.scheme != 'https' or not base.hostname or not re.fullmatch(r'[a-z0-9.-]+', base.hostname) or
-            base.netloc.lower() not in (base.hostname, base.hostname + ':443') or base.query or base.fragment):
+            base.netloc.lower() not in (base.hostname, base.hostname + ':443') or base.query or base.fragment or
+            'identity' in base.path.lower().split('/')):
         return {**receipt, 'state': 'invalid_register_endpoint'}
     root = base.geturl().rstrip('/')
-    if not root.endswith('/cds-au/v1'):
-        root += '/cds-au/v1'
-    url = root + '/banking/products/' + quote(row['product_id'], safe='')
+    if not root.endswith('/cds-au/v1/banking/products'):
+        if not root.endswith('/cds-au/v1'):
+            root += '/cds-au/v1'
+        root += '/banking/products'
+    url = root + '/' + quote(row['product_id'], safe='')
     receipt['url'] = url
     try:
         product = json.loads(fetch(url, 'x-v: 7', 'x-min-v: 3', 'Accept: application/json', public_bank=True))['data']
@@ -104,11 +153,7 @@ def bank_receipt(job, brands):
         for item in rows:
             # Compare values in the same rate family and CDR fixed term. Position alone
             # cannot identify a tier across editions. A match proves value presence only.
-            candidates = [(i, x) for i, x in enumerate(entries) if
-                          x.get('lendingRateType', x.get('depositRateType')) == item.get('rate_type') and
-                          all(not item.get(key) or item[key] == x.get(source_key)
-                              for key, source_key in [('loan_purpose', 'loanPurpose'), ('repayment_type', 'repaymentType')]) and
-                          (not item.get('term') or x.get('additionalValue') == item['term'])]
+            candidates = matching_rates(section, item, entries)
             published = number(item['rate'])
             if candidates and any(number(x.get('rate')) is not None and number(x['rate']) > 1 for _, x in candidates):
                 state = 'source_unit_unverified'

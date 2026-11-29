@@ -12,7 +12,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from rate_movement_claims import CHANGE, verify_advertised_metric
 
 from retail_rates import retail_checks
-from rate_sources import DELIVERY, REGISTER, bank_receipt, edition, fetch, normal, number
+from rate_sources import DELIVERY, REGISTER, bank_receipt, edition, fetch, financial_brands, normal, number
 
 CHECKPOINTS = {
     'switch to savings': ('Savings', 'Savings'), 'open savings search': ('Savings', 'Savings'),
@@ -243,9 +243,8 @@ def movement_receipts(checks, index, device_days, products):
 
 
 def bank_checks(products, observed, day):
-    brands = defaultdict(list)
-    for b in json.loads(fetch(REGISTER, 'x-v: 1'))['data']:
-        brands[normal(b['brandName'])].append(b)
+    register = json.loads(fetch(REGISTER, 'x-v: 2', 'x-min-v: 2'))
+    brands = financial_brands(register['data'])
     groups = defaultdict(list)
     for key, rows in products.items():
         groups[rows[0]['provider'], key[0]].append(key)

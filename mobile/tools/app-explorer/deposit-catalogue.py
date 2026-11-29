@@ -10,11 +10,10 @@ import sys
 import threading
 from urllib.parse import quote, urlsplit
 
+from cdr_rate_terms import published_term, structured_payment
+
 transport = importlib.import_module("deposit-offers")
 REGISTER = "https://api.cdr.gov.au/cdr-register/v1/all/data-holders/brands/summary"
-FREQUENCIES = {"P14D": "fortnightly", "P2W": "fortnightly", "P28D": "four_weekly", "P4W": "four_weekly",
-               "P1M": "monthly", "P3M": "quarterly", "P6M": "semi_annually",
-               "P12M": "annually", "P1Y": "annually"}
 
 
 def product_url(register, brand, product):
@@ -42,14 +41,6 @@ def numeric(value):
     return number
 
 
-def structured_payment(source):
-    if source.get("applicationType") == "MATURITY":
-        return "at_maturity"
-    if source.get("applicationType") == "PERIODIC":
-        return FREQUENCIES.get(source.get("applicationFrequency"))
-    return None
-
-
 def displayed_offer_key(row, section, *, source):
     # Only the displayed dimensions identify a candidate. Other eligibility,
     # access and pricing conditions remain outside this public CDR comparison.
@@ -69,7 +60,7 @@ def displayed_offer_key(row, section, *, source):
         if section == "TD":
             if kind != "FIXED" or not term or not payment:
                 return None
-            return kind, term, payment, bounds
+            return kind, published_term(term), payment, bounds
         return kind, bounds
     except InvalidOperation:
         return None

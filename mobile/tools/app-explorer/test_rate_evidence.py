@@ -4,11 +4,39 @@ import unittest
 from copy import deepcopy
 
 from rate_evidence import checkpoint, normal
+from rate_sources import bank_receipt, financial_brands, matching_rates, number
 from retail_rates import AMB, AMB_INCOME, compare_page
 
 # Exact native nodes, publication row and retail table cells from 28 November.
 DATA = json.loads((Path(__file__).parent / 'testdata' / 'amb-income-plus-20261128.json').read_text())
 ROW = DATA['sourceRow']
+
+
+class RegisteredProducts(unittest.TestCase):
+    def test_financial_register_identities(self):
+        records = json.loads((Path(__file__).parent / 'testdata' / 'cdr-register-financial-excerpt-20261129.json').read_text())
+        brands = financial_brands(records)
+        self.assertEqual(len(brands['360 mms']), 1)
+        self.assertEqual(len(brands['bnk bank (goldfields money_bchl)']), 1)
+        self.assertNotIn('alinta energy', brands)
+        self.assertEqual(len(brands['mortgage ezy']), 3)
+        self.assertEqual([r['productBaseUri'] for r in brands['mortgage ezy_public_cdr_mezy_mamoney_com_au']],
+                         ['https://public.cdr.mezy.mamoney.com.au'])
+        for name, state in [('Mortgage Ezy', 'register_brand_unresolved'),
+                            ('AAA Mortgage Finance', 'register_product_endpoint_unavailable')]:
+            receipt = bank_receipt(('Mortgage', [{'provider': name, 'product_key': None}]), brands)
+            self.assertEqual(receipt['state'], state)
+
+    def test_newcastle_term_range_and_payment_scope(self):
+        data = json.loads((Path(__file__).parent / 'testdata' / 'newcastle-fixed-term-excerpt-20261129.json').read_text())
+        for row in data['publishedRows']:
+            with self.subTest(payment=row['interest_payment']):
+                rates = matching_rates('TD', row, data['bankRates'])
+                self.assertEqual([number(entry['rate']) for _, entry in rates], [number(row['rate'])])
+        annual = data['unmatchedAnnualRow']
+        rates = matching_rates('TD', annual, data['oneYearBankRates'])
+        self.assertIn(number(annual['rate']), [number(entry['rate']) for entry in data['oneYearBankRates']])
+        self.assertEqual(rates, [])
 
 
 class ReleasedTermDeposit(unittest.TestCase):
