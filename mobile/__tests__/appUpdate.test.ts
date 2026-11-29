@@ -224,17 +224,39 @@ describe('appUpdateLogic', () => {
   });
 
   it('reports a failed universal fallback instead of a stale ARM current result', async () => {
+    const armManifestUrl =
+      'https://github.com/yanniedog/AR-app/releases/download/app-apk-arm-latest/app-apk-latest.json';
+    const currentArm: ApkManifest = {
+      ...baseManifest,
+      build_number: installed.buildNumber,
+      supported_abis: ['armeabi-v7a', 'arm64-v8a'],
+      version_tag: 'app-arm-v1.0.0',
+      download_url: 'https://github.com/yanniedog/AR-app/releases/download/app-arm-v1.0.0/app-preview.apk',
+    };
     (global.fetch as jest.Mock)
-      .mockResolvedValueOnce({ ok: true, json: async () => ({ ...baseManifest, build_number: installed.buildNumber, version: installed.version }) })
+      .mockResolvedValueOnce({ ok: true, json: async () => currentArm })
       .mockResolvedValueOnce({ ok: false, status: 503 });
+    const result = await checkForAppUpdateAcrossChannels([armManifestUrl, manifestUrl], installed, ['arm64-v8a']);
+    expect(global.fetch).toHaveBeenCalledTimes(2);
+    expect(result).toMatchObject({ status: 'error' });
+    expect(JSON.stringify(result)).toContain('503');
+  });
 
-    await expect(
-      checkForAppUpdateAcrossChannels(
-        ['https://example.test/arm.json', manifestUrl],
-        installed,
-        ['arm64-v8a'],
-      ),
-    ).resolves.toMatchObject({ status: 'error' });
+  it('keeps the trusted ARM current result when the universal fallback also reports current', async () => {
+    const armManifestUrl =
+      'https://github.com/yanniedog/AR-app/releases/download/app-apk-arm-latest/app-apk-latest.json';
+    const currentArm: ApkManifest = {
+      ...baseManifest,
+      build_number: installed.buildNumber,
+      supported_abis: ['armeabi-v7a', 'arm64-v8a'],
+      version_tag: 'app-arm-v1.0.0',
+      download_url: 'https://github.com/yanniedog/AR-app/releases/download/app-arm-v1.0.0/app-preview.apk',
+    };
+    (global.fetch as jest.Mock)
+      .mockResolvedValueOnce({ ok: true, json: async () => currentArm })
+      .mockResolvedValueOnce({ ok: true, json: async () => ({ ...baseManifest, build_number: installed.buildNumber }) });
+    await expect(checkForAppUpdateAcrossChannels([armManifestUrl, manifestUrl], installed, ['arm64-v8a']))
+      .resolves.not.toMatchObject({ status: 'error' });
   });
 
   it('prefers a newer universal update when the ARM channel is stale', async () => {

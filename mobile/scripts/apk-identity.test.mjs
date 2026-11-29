@@ -295,6 +295,7 @@ test('requires the pinned release signing certificate', () => {
 test('build-tools are ordered newest first numerically', () => {
   assert.deepEqual(sortBuildToolsVersions(['9.0.0', '35.0.0', '34.0.0', '35.0.0-rc1', '35.0.1']),
     ['35.0.1', '35.0.0', '35.0.0-rc1', '34.0.0', '9.0.0']);
+  assert.deepEqual(sortBuildToolsVersions(['35.0.0-rc2', '35.0.0-rc10', '35.0.0-rc9']), ['35.0.0-rc10', '35.0.0-rc9', '35.0.0-rc2']);
 });
 
 test('publish-apk-manifest rejects --rolling-tag without a value', () => {

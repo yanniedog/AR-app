@@ -76,7 +76,7 @@ export function sortBuildToolsVersions(versions) {
       if (typeof x === 'number' && typeof y === 'number') return x - y;
       if (typeof x === 'number') return 1;
       if (typeof y === 'number') return -1;
-      return x < y ? -1 : 1;
+      return String(x).localeCompare(String(y), 'en', { numeric: true }); // rc10 > rc2
     }
     return 0;
   };
