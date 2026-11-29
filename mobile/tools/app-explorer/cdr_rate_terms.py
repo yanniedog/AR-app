@@ -20,15 +20,18 @@ def structured_payment(source):
 
 PERIOD_MONTHS = {"fortnightly": 14 / 30, "four_weekly": 28 / 30, "monthly": 1, "quarterly": 3,
                  "semi_annually": 6, "annually": 12}
-_DURATION = re.compile(r"P(\d+(?:\.\d+)?)([DWMY])", re.IGNORECASE)
+_DURATION = re.compile(r"P(?:\d+(?:\.\d+)?[YMWD])+", re.IGNORECASE)
+_PART = re.compile(r"(\d+(?:\.\d+)?)([YMWD])", re.IGNORECASE)
 _UNIT_MONTHS = {"D": 1 / 30, "W": 7 / 30, "M": 1, "Y": 12}
 
 
 def duration_months(value):
-    """Longest ISO duration in a CDR term or frequency, in months (ranges use their upper bound)."""
+    """Longest ISO duration in a CDR term or frequency, in months. Each duration sums its
+    components (P1Y6M is 18); a range uses its upper bound."""
     if not isinstance(value, str):
         return None
-    spans = [float(n) * _UNIT_MONTHS[unit.upper()] for n, unit in _DURATION.findall(value)]
+    spans = [sum(float(n) * _UNIT_MONTHS[unit.upper()] for n, unit in _PART.findall(token))
+             for token in _DURATION.findall(value)]
     return max(spans) if spans else None
 
 

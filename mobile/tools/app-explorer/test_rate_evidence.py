@@ -6,7 +6,7 @@ from copy import deepcopy
 
 from cdr_rate_terms import published_term
 from rate_evidence import checkpoint, normal
-from cdr_rate_terms import payment_agrees
+from cdr_rate_terms import duration_months, payment_agrees
 from rate_sources import bank_receipt, financial_brands, matching_rates, number, registered_product_index
 from retail_rates import AMB, AMB_INCOME, compare_page
 
@@ -64,6 +64,9 @@ class RegisteredProducts(unittest.TestCase):
         self.assertIs(payment_agrees({'applicationType': 'MATURITY'}, 'monthly', 'P1Y'), False)
         self.assertIsNone(payment_agrees({'additionalValue': 'P1Y'}, 'at_maturity', 'P1Y'))
         self.assertIsNone(payment_agrees(annual, 'unknown', 'P12M'))
+        self.assertEqual(duration_months('P1Y6M'), 18)
+        self.assertEqual(duration_months('P136D - P165D'), 5.5)
+        self.assertIs(payment_agrees({'applicationType': 'MATURITY'}, 'annually', 'P1Y6M'), False)
 
     def test_bank_receipt_separates_cadence_from_absent_value(self):
         data = json.loads((Path(__file__).parent / 'testdata' / 'newcastle-fixed-term-excerpt-20261129.json').read_text())
