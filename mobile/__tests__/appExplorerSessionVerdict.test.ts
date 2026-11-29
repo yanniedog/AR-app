@@ -12,6 +12,42 @@ console.log(JSON.stringify({ ...v, line: outcomeLine(v) }));`;
   return JSON.parse(execFileSync(process.execPath, ['--input-type=module', '-e', code, JSON.stringify([report, baseline])], { encoding: 'utf8' }));
 }
 
+function errorState(nodes: unknown[]) {
+  const code = `import { errorStateOf } from ${JSON.stringify(path.join(dir, 'driver.mjs'))};
+console.log(JSON.stringify(errorStateOf(JSON.parse(process.argv[1]))));`;
+  return JSON.parse(execFileSync(process.execPath, ['--input-type=module', '-e', code, JSON.stringify(nodes)], { encoding: 'utf8' }));
+}
+
+function nonScrollableContent(nodes: unknown[]) {
+  const code = `import { nonScrollableContent } from ${JSON.stringify(path.join(dir, 'driver.mjs'))};
+console.log(JSON.stringify(nonScrollableContent(JSON.parse(process.argv[1]))));`;
+  return JSON.parse(execFileSync(process.execPath, ['--input-type=module', '-e', code, JSON.stringify(nodes)], { encoding: 'utf8' }));
+}
+
+function processSurvivedBoundaryProbe(beforePid: string, afterPid: string) {
+  const code = `import { processSurvivedBoundaryProbe } from ${JSON.stringify(path.join(dir, 'driver.mjs'))};
+console.log(JSON.stringify(processSurvivedBoundaryProbe(process.argv[1], process.argv[2])));`;
+  return JSON.parse(execFileSync(process.execPath, ['--input-type=module', '-e', code, beforePid, afterPid], { encoding: 'utf8' }));
+}
+
+function boundaryProbeEvidence(record: unknown, probe: unknown, beforePid: string, afterPid: string) {
+  const code = `import { applyBoundaryProbeEvidence } from ${JSON.stringify(path.join(dir, 'driver.mjs'))};
+console.log(JSON.stringify(applyBoundaryProbeEvidence(...JSON.parse(process.argv[1]))));`;
+  return JSON.parse(execFileSync(process.execPath, ['--input-type=module', '-e', code, JSON.stringify([record, probe, beforePid, afterPid])], { encoding: 'utf8' }));
+}
+
+function boundaryProbeTimeout(configuredMs: number) {
+  const code = `import { boundaryProbeTimeoutMs } from ${JSON.stringify(path.join(dir, 'driver.mjs'))};
+console.log(JSON.stringify(boundaryProbeTimeoutMs(Number(process.argv[1]))));`;
+  return JSON.parse(execFileSync(process.execPath, ['--input-type=module', '-e', code, String(configuredMs)], { encoding: 'utf8' }));
+}
+
+function combineBoundaryProbeResults(...probes: unknown[]) {
+  const code = `import { combineBoundaryProbeResults } from ${JSON.stringify(path.join(dir, 'driver.mjs'))};
+console.log(JSON.stringify(combineBoundaryProbeResults(...JSON.parse(process.argv[1]))));`;
+  return JSON.parse(execFileSync(process.execPath, ['--input-type=module', '-e', code, JSON.stringify(probes)], { encoding: 'utf8' }));
+}
+
 const step = (n: number, name: string, extra: Record<string, unknown> = {}) => ({
   n, name, session: true, alive: true, settleMs: 1200, firstContentMs: 900, responseMs: 300,
   frames: { frames: 100, janky: 10 }, visible: ['Rates'], ...extra,
@@ -68,14 +104,61 @@ describe('real-use session verdict', () => {
 
   it('flags what frustrates people as friction, not a crash', () => {
     const v = verdict(report([
-      step(1, 'slow tap', { responseMs: 3500 }),
+      step(1, 'slow tap', { responseMs: 3500, responseLowerBoundMs: 2500 }),
       step(2, 'empty wait', { responseMs: 400, firstContentMs: 6400 }),
       step(3, 'second tap', { retapped: true }),
       step(4, 'jumpy', { shifts: 3 }),
       step(5, 'error with action', { errorState: { text: 'Refresh failed', action: true } }),
     ]), null);
     expect(v.outcome).toBe('attention');
-    expect(v.findings.map((f: { kind: string }) => f.kind).sort()).toEqual(['empty-wait', 'error-shown', 'layout-jump', 'repeated-tap', 'unresponsive']);
+    expect(v.findings.map((f: { kind: string }) => f.kind).sort()).toEqual(['empty-wait', 'error-shown', 'layout-jump', 'repeated-tap']);
+  });
+
+  it('trusts explicit boundary evidence independently of a journey step name', () => {
+    const current = report([
+      step(1, 'verify term deposit rates', { responseMs: null, responseLowerBoundMs: 4300, scrollEndVerified: true }),
+    ]);
+    const baseline = report([
+      step(1, 'verify term deposit rates', { responseMs: 2000, responseLowerBoundMs: null }),
+    ], '1.0.0');
+    for (const v of [verdict(current, null), verdict(current, baseline)]) {
+      expect(v.outcome).toBe('pass');
+      expect(v.findings).toEqual([]);
+    }
+  });
+
+  it('flags an ignored scroll unless the driver proves the surface boundary', () => {
+    const current = report([
+      step(1, 'scroll rates', { responseMs: null, responseLowerBoundMs: 4300 }),
+    ]);
+    expect(verdict(current, null).findings).toEqual([
+      expect.objectContaining({ kind: 'unresponsive', name: 'scroll rates' }),
+    ]);
+  });
+
+  it('does not attribute response findings to a skipped optional control', () => {
+    const current = report([
+      step(1, 'show fees', { skipped: 'absent: "Show fees"', responseMs: null, responseLowerBoundMs: 4300 }),
+    ]);
+    const baseline = report([
+      step(1, 'show fees', { responseMs: 500, responseLowerBoundMs: 500 }),
+    ], '1.0.0');
+    for (const v of [verdict(current, null), verdict(current, baseline)]) {
+      expect(v.outcome).toBe('pass');
+      expect(v.findings).toEqual([]);
+    }
+  });
+
+  it('uses the measured launch response for baseline regressions', () => {
+    const current = report([
+      step(1, 'open app', { activityStartMs: 120, responseMs: 3500, responseLowerBoundMs: 0 }),
+    ]);
+    const baseline = report([
+      step(1, 'open app', { activityStartMs: 100, responseMs: 500, responseLowerBoundMs: 0 }),
+    ], '1.0.0');
+    expect(verdict(current, baseline).findings).toEqual([
+      expect.objectContaining({ kind: 'slower-response', name: 'open app' }),
+    ]);
   });
 
   it('fails an error or empty state that offers no action, and nothing to read for 15 s', () => {
@@ -124,6 +207,96 @@ describe('real-use session verdict', () => {
     expect(verdict(report([step(1, 'scroll', { frames: { frames: 5, janky: 5 } })]), null).outcome).toBe('pass');
     // A short burst of dropped frames on a near-instant step is not sustained jank.
     expect(verdict(report([step(1, 'discard draft', { frames: { frames: 21, janky: 20 } })]), null).outcome).toBe('pass');
+  });
+});
+
+describe('session empty states', () => {
+  const node = (text: string) => ({
+    text, desc: '', id: '', cls: 'TextView', clickable: false, scrollable: false,
+    selected: false, checked: false, enabled: true, pkg: 'com.eyex.australianrates',
+    bounds: [10, 300, 900, 380],
+  });
+  const screen = {
+    text: '', desc: '', id: '', cls: 'FrameLayout', clickable: false, scrollable: false,
+    selected: false, checked: false, enabled: true, pkg: 'com.eyex.australianrates',
+    bounds: [0, 0, 1080, 2400],
+  };
+
+  it.each(['No saved rates', 'No saved tiers'])('accepts %s as a healthy Saved state', text => {
+    expect(errorState([screen, node(text), node('Saved'), node('Rates'), node('Market')])).toBeNull();
+  });
+
+  it('recognises a contentful surface with no accessibility scroll action', () => {
+    const nodes = [screen, ...['Market', 'No movements', 'RBA', 'Bank rates', 'Updated today', 'Rates'].map(node)];
+    expect(nonScrollableContent(nodes)).toBe(true);
+    expect(nonScrollableContent([...nodes, { ...node('Movements'), scrollable: true }])).toBe(false);
+  });
+
+  it('still detects a genuine visible error in the app body', () => {
+    expect(errorState([screen, node('Something went wrong'), node('Rates'), node('Market')])).toEqual({
+      text: 'Something went wrong',
+      action: false,
+    });
+  });
+});
+
+describe('scroll-boundary probe liveness', () => {
+  it('attributes a dead or restarted process to the scroll step', () => {
+    expect(processSurvivedBoundaryProbe('1234', '1234')).toBe(true);
+    expect(processSurvivedBoundaryProbe('1234', '')).toBe(false);
+    expect(processSurvivedBoundaryProbe('1234', '5678')).toBe(false);
+  });
+
+  it('attributes a blank diagnostic result to the scroll step', () => {
+    expect(boundaryProbeEvidence({ alive: true }, { blank: true }, '1234', '1234')).toEqual({ alive: true, blank: true });
+  });
+
+  it('preserves terminal spinner and error evidence from the boundary probe', () => {
+    expect(boundaryProbeEvidence(
+      { alive: true, maxLoadingMs: 400, loadingUnverifiedMs: 200 },
+      {
+        timedOut: true,
+        maxLoadingMs: 16000,
+        loadingUnverifiedMs: 15000,
+        errorState: { text: 'Data unavailable', action: false },
+      },
+      '1234',
+      '1234',
+    )).toEqual({
+      alive: true,
+      settleTimedOut: true,
+      maxLoadingMs: 16000,
+      loadingUnverifiedMs: 15000,
+      errorState: { text: 'Data unavailable', action: false },
+    });
+  });
+
+  it('allows slow diagnostic captures enough time to establish a boundary', () => {
+    expect(boundaryProbeTimeout(5000)).toBe(20000);
+    expect(boundaryProbeTimeout(20000)).toBe(20000);
+    expect(boundaryProbeTimeout(30000)).toBe(30000);
+  });
+
+  it('retains reverse-phase spinner evidence after a healthy restore', () => {
+    expect(combineBoundaryProbeResults(
+      {
+        nodes: [{ text: 'scrolled content' }],
+        responseMs: 300,
+        maxLoadingMs: 16000,
+        loadingUnverifiedMs: 15000,
+      },
+      {
+        nodes: [{ text: 'restored boundary' }],
+        responseMs: 250,
+        maxLoadingMs: 200,
+        loadingUnverifiedMs: 0,
+      },
+    )).toEqual({
+      nodes: [{ text: 'restored boundary' }],
+      responseMs: 250,
+      maxLoadingMs: 16000,
+      loadingUnverifiedMs: 15000,
+    });
   });
 });
 

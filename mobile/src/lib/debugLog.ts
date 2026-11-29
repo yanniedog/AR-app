@@ -571,7 +571,11 @@ let consoleMirroredLines = 0;
 export const PAYLOAD_RUN_DATE_TAG = 'payload-run-date';
 
 function mirrorToConsole(level: LogLevel, tag: string, messageRedacted: string): void {
-  if (level !== 'warn' && level !== 'error' && tag !== PAYLOAD_RUN_DATE_TAG) return;
+  const auditStart = level === 'info'
+    && tag === 'perf-audit'
+    && messageRedacted.includes('"kind":"start"')
+    && messageRedacted.includes('"sessionId":');
+  if (level !== 'warn' && level !== 'error' && tag !== PAYLOAD_RUN_DATE_TAG && !auditStart) return;
   if (typeof __DEV__ === 'undefined' || __DEV__) return;
   if (consoleMirroredLines >= CONSOLE_MIRROR_MAX_LINES) return;
   consoleMirroredLines += 1;

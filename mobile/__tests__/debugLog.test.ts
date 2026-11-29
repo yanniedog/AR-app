@@ -34,6 +34,7 @@ import {
   loadDebugLogUploadReceipt,
   parseLogLine,
   redactSecrets,
+  resetConsoleMirrorForTests,
   resetGlobalErrorHandlersForTests,
   saveDebugLogUploadReceipt,
   uploadDebugLog,
@@ -1569,6 +1570,27 @@ describe('debugLog integration', () => {
     expect(debugLog.getText()).toContain('"kind":"report"');
     expect(crashlyticsApi.log).not.toHaveBeenCalled();
     expect(crashlyticsApi.recordError).not.toHaveBeenCalled();
+  });
+
+  it('mirrors only the performance audit start identity to release logcat', () => {
+    const devDescriptor = Object.getOwnPropertyDescriptor(globalThis, '__DEV__');
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+    Object.defineProperty(globalThis, '__DEV__', { configurable: true, value: false });
+    resetConsoleMirrorForTests();
+    try {
+      debugLog.info('perf-audit', '{"kind":"start","sessionId":"pa-current"}');
+      debugLog.info('perf-audit', '{"kind":"check","sessionId":"pa-current"}');
+
+      expect(warn).toHaveBeenCalledTimes(1);
+      expect(warn).toHaveBeenCalledWith(
+        expect.stringContaining('[AR info] perf-audit: {"kind":"start","sessionId":"pa-current"}'),
+      );
+    } finally {
+      warn.mockRestore();
+      resetConsoleMirrorForTests();
+      if (devDescriptor) Object.defineProperty(globalThis, '__DEV__', devDescriptor);
+      else delete (globalThis as typeof globalThis & { __DEV__?: boolean }).__DEV__;
+    }
   });
 
   it('collapses multi-line audit failures into one parseable logfile row', async () => {

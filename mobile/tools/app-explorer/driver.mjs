@@ -162,7 +162,7 @@ async function dumpUi(deadline = Infinity) {
 
 function fingerprint(nodes) {
   return createHash('sha1')
-    .update(nodes.map(n => `${n.text}|${n.desc}|${n.selected}|${n.checked}|${n.enabled}|${n.bounds.join(',')}`).join('\n'))
+    .update(nodes.map(n => `${n.text}|${n.desc}|${n.id}|${n.cls}|${n.clickable}|${n.scrollable}|${n.selected}|${n.checked}|${n.enabled}|${n.pkg}|${n.bounds.join(',')}`).join('\n'))
     .digest('hex');
 }
 
@@ -196,13 +196,15 @@ const bodyLabelled = nodes => bodyOf(nodes).filter(n => n.text || n.desc).length
 /** Real content, not chrome: several labelled items, or many nodes when it is mostly graphic. */
 const contentful = nodes => { const body = bodyOf(nodes); return !errorStateOf(nodes) && (body.filter(n => n.text || n.desc).length >= 6 || body.length >= 14); };
 const isBlank = nodes => nodes.length > 0 && bodyLabelled(nodes) < 2 && bodyOf(nodes).length < 5;
+/** A healthy body that exposes no accessibility scroll action cannot react to a swipe. */
+export const nonScrollableContent = nodes => contentful(nodes) && !bodyOf(nodes).some(n => n.scrollable);
 
 const ERROR_TEXT = /\b(failed|couldn.t|could not|unable to|something went wrong|unavailable|no results|nothing (saved|here|to show)|no saved|no data|error)\b/i;
 const ERROR_ACTION = /retry|try again|refresh|reload|clear|reset|edit|change|add /i;
 /** A visible error or empty state, and whether the screen offers a way to act on it. */
 export function errorStateOf(nodes) {
   const body = bodyOf(nodes);
-  const hit = body.find(n => n.text && n.text.length < 120 && ERROR_TEXT.test(n.text));
+  const hit = body.find(n => n.text && n.text.length < 120 && !/^No saved (?:rates|tiers)(?: yet)?$/i.test(n.text.trim()) && ERROR_TEXT.test(n.text));
   if (!hit) return null;
   const action = body.some(n => n.clickable && ERROR_ACTION.test(`${n.text} ${n.desc}`));
   return { text: hit.text.slice(0, 80), action };
@@ -244,6 +246,7 @@ async function settle(timeoutMs, since = Date.now(), before = null, { scrolling 
   let stableSince = null;
   let firstSeen = start;
   let responseMs = null;
+  let responseLowerBoundMs = 0;
   let firstContentMs = null;
   let loadStart = null;
   let lastObservedLoadingAt = null;
@@ -260,6 +263,7 @@ async function settle(timeoutMs, since = Date.now(), before = null, { scrolling 
     if (loadStart != null) maxLoadingMs = Math.max(maxLoadingMs, lastObservedLoadingAt - loadStart);
     return {
       responseMs,
+      responseLowerBoundMs,
       firstContentMs,
       maxLoadingMs,
       loadingUnverifiedMs: unverifiedLoadStart == null ? loadingUnverifiedMs
@@ -307,7 +311,12 @@ async function settle(timeoutMs, since = Date.now(), before = null, { scrolling 
     const fp = fingerprint(last.nodes);
     const loading = looksLoading(last.nodes);
     const changed = before == null || fp !== before;
-    if (changed && responseMs == null) responseMs = Date.now() - start;
+    // A hierarchy reflects an unknown instant inside its acquisition interval. Only
+    // an unchanged hierarchy can prove the screen had not yet reacted.
+    if (responseMs == null && last.nodes.length) {
+      if (changed) responseMs = Date.now() - start;
+      else responseLowerBoundMs = Math.max(0, dumpStarted - start);
+    }
     if (changed && firstContentMs == null && contentful(last.nodes)) firstContentMs = Date.now() - start;
     else if (!scrolling && firstContentMs != null && prevNodes.length && fp !== prev && shiftedBetween(prevNodes, last.nodes) > 0) shifts += 1;
     if (loading) {
@@ -446,6 +455,38 @@ function appPid() {
   return (sh(`pidof ${PKG}`, { allowFail: true }) || '').trim();
 }
 
+export function processSurvivedBoundaryProbe(beforePid, afterPid) {
+  return Boolean(beforePid && afterPid && beforePid === afterPid);
+}
+
+export function boundaryProbeTimeoutMs(settleTimeoutMs) {
+  return Math.max(20000, Number(settleTimeoutMs) || 0);
+}
+
+export function combineBoundaryProbeResults(...probes) {
+  const final = { ...(probes.at(-1) || {}) };
+  for (const probe of probes) {
+    if (probe?.blank) final.blank = true;
+    if (probe?.timedOut) final.timedOut = true;
+    for (const key of ['maxLoadingMs', 'loadingUnverifiedMs']) {
+      if (Number.isFinite(probe?.[key]) && probe[key] > (final[key] || 0)) final[key] = probe[key];
+    }
+    if (probe?.errorState && !final.errorState) final.errorState = probe.errorState;
+  }
+  return final;
+}
+
+export function applyBoundaryProbeEvidence(record, probe, beforePid, afterPid) {
+  record.alive = processSurvivedBoundaryProbe(beforePid, afterPid);
+  if (probe?.blank) record.blank = true;
+  if (probe?.timedOut) record.settleTimedOut = true;
+  for (const key of ['maxLoadingMs', 'loadingUnverifiedMs']) {
+    if (Number.isFinite(probe?.[key]) && probe[key] > (record[key] || 0)) record[key] = probe[key];
+  }
+  if (probe?.errorState) record.errorState = probe.errorState;
+  return record;
+}
+
 function frameStats() {
   const out = sh(`dumpsys gfxinfo ${PKG}`, { allowFail: true }) || '';
   const num = re => Number((re.exec(out) || [])[1] || 0);
@@ -527,7 +568,9 @@ class Explorer {
     const slug = `${index}-${String(name).replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '').slice(0, 50).toLowerCase()}`;
     const anrBefore = systemDialogs.filter(d => d.ours).length;
     const before = this.current.nodes.length ? fingerprint(this.current.nodes) : null;
-    const captureDay = this.sessionFlag ? sh('date +%F', { allowFail: true })?.trim() : undefined;
+    // Bind relative-date assertions to the emulator's own day on both sides of
+    // every capture, including the non-session screenshots audit.
+    const captureDay = sh('date +%F', { allowFail: true })?.trim();
     const settled = await settle(settleTimeout, since, before, { scrolling: Boolean(this.scrollStep), until });
     const appAnr = systemDialogs.filter(d => d.ours).length > anrBefore;
     this.current = settled.latestDumpUsable ? settled : { nodes: [] };
@@ -548,6 +591,7 @@ class Explorer {
       ...keyboard,
       settleTimedOut: settled.timedOut,
       responseMs: settled.responseMs ?? undefined,
+      responseLowerBoundMs: settled.responseLowerBoundMs ?? undefined,
       firstContentMs: settled.firstContentMs ?? undefined,
       maxLoadingMs: settled.maxLoadingMs || undefined,
       loadingUnverifiedMs: settled.loadingUnverifiedMs || undefined,
@@ -597,7 +641,7 @@ class Explorer {
     const component = (sh(`cmd package resolve-activity --brief ${PKG} | tail -n 1`, { allowFail: true }) || '').trim();
     const out = sh(`am start -W -n ${component.includes('/') ? component : `${PKG}/.MainActivity`}`, { allowFail: true }) || '';
     const total = Number((/TotalTime: (\d+)/.exec(out) || [])[1] || 0);
-    const step = await this.record(name, { activityStartMs: total }, this.args.coldTimeoutMs, t0);
+    const step = await this.record(name, { activityStartMs: total, launchKind: warm ? 'warm' : 'cold' }, this.args.coldTimeoutMs, t0);
     await this.recoverData();
     return step;
   }
@@ -665,6 +709,32 @@ class Explorer {
       return;
     }
     sh(`input swipe ${x} ${y1} ${x} ${y2} 300`);
+  }
+
+  /** Prove an unchanged scroll was a boundary, then restore the captured position. */
+  async verifyScrollEnd(direction) {
+    try {
+      if (nonScrollableContent(this.current.nodes)) return true;
+      const boundary = fingerprint(this.current.nodes);
+      const reverse = direction === 'down' ? 'up' : direction === 'up' ? 'down'
+        : direction === 'left' ? 'right' : 'left';
+      const probeTimeoutMs = boundaryProbeTimeoutMs(this.args.settleTimeoutMs);
+      const probeStart = Date.now();
+      this.swipe(reverse);
+      const probe = await settle(probeTimeoutMs, probeStart, boundary, { scrolling: true });
+      if (!Number.isFinite(probe.responseMs)) {
+        this.current = probe;
+        return false;
+      }
+      const restoreStart = Date.now();
+      this.swipe(direction);
+      const restore = await settle(probeTimeoutMs, restoreStart, fingerprint(probe.nodes), { scrolling: true });
+      this.current = combineBoundaryProbeResults(probe, restore);
+      return fingerprint(restore.nodes) === boundary;
+    } finally {
+      // Boundary probes are diagnostic gestures, not part of the following scripted action.
+      sh(`dumpsys gfxinfo ${PKG} reset`, { allowFail: true });
+    }
   }
 
   /** One immediate capture with no settle wait, for screens that never stop changing. */
@@ -936,6 +1006,15 @@ class Explorer {
         await sleep(350);
       }
       const rec = await this.record(label, {}, undefined, t0);
+      if (step.session && rec.responseMs == null && rec.alive) {
+        const boundaryPidBefore = appPid();
+        const boundaryAnrBefore = systemDialogs.filter((dialog) => dialog.ours).length;
+        rec.scrollEndVerified = await this.verifyScrollEnd(step.scroll);
+        applyBoundaryProbeEvidence(rec, this.current, boundaryPidBefore, appPid());
+        if (systemDialogs.filter((dialog) => dialog.ours).length > boundaryAnrBefore) {
+          rec.anr = true;
+        }
+      }
       await this.postconditions(step, rec);
       return rec;
     }
