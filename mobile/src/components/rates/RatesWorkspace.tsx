@@ -610,13 +610,12 @@ export default function RatesWorkspace() {
     return { rows, unverified, unverifiedRows, invalid: publicPricing.mortgageScope.invalid };
   }, [section, baseRows, publicPricing.mortgageScope, resolvedCatalogueRows, mortgagePricingReady, mortgageInputsInvalid, indexedPricing, path.length, hierarchyScoped]);
 
-  const effectiveFilters = useMemo(
-    () => ({
-      ...filters,
-      includeNonStandard: effectiveIncludeNonStandard,
-    }),
-    [filters, effectiveIncludeNonStandard],
-  );
+  const savedSavingsScope = section === 'Savings' && profileSectionCount(prefs.profileFilters, section) > 0;
+  const temporaryFilters = useMemo(() => ({ ...filters, includeNonStandard: effectiveIncludeNonStandard }),
+    [filters, effectiveIncludeNonStandard]);
+  const effectiveFilters = useMemo(() => savedSavingsScope
+    ? { ...temporaryFilters, includeLowSavingsRates: true } : temporaryFilters,
+    [temporaryFilters, savedSavingsScope]);
 
   const resultFilters = useMemo(() => ({ ...effectiveFilters, query: debouncedQuery,
     ...(preparingMortgageDefaults ? { loanPurposes: pricingMortgageFilters.loanPurposes, repaymentTypes: pricingMortgageFilters.repaymentTypes } : {}) }),
@@ -725,8 +724,9 @@ export default function RatesWorkspace() {
         const draftPricing = effectiveMortgageBrowseAssumptions(section, mortgageInputs, draft).pricingFacets;
         if (JSON.stringify(draftPricing) !== JSON.stringify(pricingMortgageFilters)) return null;
       }
-      if ((draft.accountFeatures.length || draft.eligibilityCriteria.length || draft.factCriteria.length) && !filterDetails) return null;
-      if (draft.factCriteria.length && (productCriteria.status === 'loading' || productCriteria.status === 'idle')) return null;
+      if (queryNeedsSearchIndex && !resultSearchIndex) return null;
+      const needsDetails = draft.accountFeatures.length || draft.eligibilityCriteria.length || draft.factCriteria.length;
+      if (needsDetails && (!filterDetails || (productCriteria.status !== 'ready' && productCriteria.status !== 'unavailable'))) return null;
       // Suitability rebuilds can keep the same row array; count against the gate the list uses.
       void suitabilityRevision;
       if (indexedPricing && !path.length && !hierarchyScoped) {
@@ -739,14 +739,14 @@ export default function RatesWorkspace() {
       }
       return (await filterRowsCooperatively(
         mortgageScope.rows,
-        { ...draft, query: debouncedQuery },
+        { ...draft, ...(savedSavingsScope ? { includeLowSavingsRates: true } : {}), query: debouncedQuery },
         filterDetails ?? null,
         resultSearchIndex,
         section,
         { cancelled },
       ))?.length ?? null;
     },
-    [indexedPricing, path.length, hierarchyScoped, effectiveFilters.includeNonStandard, sortKey, mortgageRateMetric, mortgageScope.rows, debouncedQuery, filterDetails, resultSearchIndex, section, suitabilityRevision, productCriteria.status, publicPricing.ready, suitabilityReady, query, mortgageInputs, pricingMortgageFilters],
+    [indexedPricing, path.length, hierarchyScoped, effectiveFilters.includeNonStandard, sortKey, mortgageRateMetric, mortgageScope.rows, debouncedQuery, filterDetails, resultSearchIndex, section, suitabilityRevision, productCriteria.status, publicPricing.ready, suitabilityReady, query, mortgageInputs, pricingMortgageFilters, savedSavingsScope, queryNeedsSearchIndex],
   );
   const unlistedResultCount = useCallback((draft: Filters, cancelled?: () => boolean) => {
     void suitabilityRevision;
@@ -857,13 +857,13 @@ export default function RatesWorkspace() {
       includeNonStandardOverride: null }, true);
   }, [includeNonStandard, section]);
   const resetRatesView = useCallback(() => {
-    updateRatesSection(section, { query: '', path: [], hierarchyScoped: false, intentError: null,
+    updateRatesSection(section, { ...(section === 'Savings' ? { availability: 'listed' as const } : {}), query: '', path: [], hierarchyScoped: false, intentError: null,
       filters: { ...EMPTY_FILTERS, includeNonStandard }, includeNonStandardOverride: null }, true);
     if (section === 'Mortgage') restoreSavedMortgageComparison();
   }, [includeNonStandard, section]);
   const showSavedSavingsMatches = useCallback(() => {
-    updateRatesSection('Savings', { query: '', path: [], hierarchyScoped: false, intentError: null,
-      filters: { ...EMPTY_FILTERS, includeLowSavingsRates: true }, includeNonStandardOverride: true }, true);
+    updateRatesSection('Savings', { availability: 'listed', query: '', path: [], hierarchyScoped: false, intentError: null,
+      filters: { ...EMPTY_FILTERS }, includeNonStandardOverride: true }, true);
   }, []);
   const intentPending = Boolean(intentKey && consumedIntent.current !== intentKey) || !session.initialized;
   const searchPending = intentPending || (!task.intentError && (availability === 'unlisted' ? !catalogueDetails
@@ -886,31 +886,14 @@ export default function RatesWorkspace() {
     .filter(Boolean).join(',');
   useEffect(() => { if (core != null && blockers && !blockers.includes(',')) bootMark(`last-${blockers}`); }, [core, blockers]);
   useEffect(() => { if (ratesSettled) { bootMark('rates-ready'); markFirstValue(); } }, [ratesSettled]);
-  // A previous page is only a valid placeholder for the very same request.
-  // In particular a newly selected facet must never show the old membership.
-  const presentationKey = JSON.stringify([resultFilters, query, path, hierarchyScoped,
-    sortKey, mortgageRateMetric, depositRankMetric, task.page, pageSize,
-    indexedScenarioKey, indexedInputsKey, deepSearchActive]);
-  const presented = useRef<{ rows: typeof pageRows; section: SectionKey; availability: RateAvailability; key: string;
-    core: typeof core; catalogue: typeof catalogue; revision: number; scenarioFor: typeof rowScenario;
-    unverified: WeakSet<RateRow> } | null>(null);
-  useLayoutEffect(() => {
-    if (!searchPending && !task.intentError && !publicPricing.error && !preparedResults.error) {
-      presented.current = { rows: pageRows, section, availability, key: presentationKey, core, catalogue, revision: suitabilityRevision,
-        scenarioFor: rowScenario, unverified: mortgageScope.unverifiedRows };
-    }
-  }, [searchPending, task.intentError, publicPricing.error, preparedResults.error, pageRows, section, availability,
-    core, catalogue, suitabilityRevision, rowScenario, mortgageScope.unverifiedRows, presentationKey]);
-  const previous = presented.current;
-  const retainingPrevious = section === 'Mortgage' && searchPending && !intentPending && suitabilityReady && (mortgageCriteriaReady || isDefaultMortgageBrowse) && previous != null && previous.rows.length > 0 &&
-    previous.section === section && previous.availability === availability && previous.key === presentationKey && previous.core === core &&
-    previous.catalogue === catalogue && previous.revision === suitabilityRevision;
-  const showingLeadingPage = !retainingPrevious && searchPending && !intentPending && leadingPage != null;
+  // During preparation only the pricing hook's verified prefix can be displayed.
+  // It is bound to the current request and expires at the pricing boundary.
+  const showingLeadingPage = searchPending && !intentPending && !detailFiltersPending && !searchIndexLoading && leadingPage != null;
   useEffect(() => { if (core != null && showingLeadingPage) bootMark('leading-page'); }, [core, showingLeadingPage]);
-  const displayedPageRows = retainingPrevious ? previous.rows : showingLeadingPage ? leadingPage.rows : pageRows;
-  const displayedScenario = retainingPrevious ? previous.scenarioFor : rowScenario;
-  const displayedUnverified = retainingPrevious ? previous.unverified : showingLeadingPage ? leadingPage.unverified : mortgageScope.unverifiedRows;
-  const displayedProvisional = retainingPrevious || showingLeadingPage;
+  const displayedPageRows = showingLeadingPage ? leadingPage.rows : searchPending ? EMPTY_RATE_ROWS : pageRows;
+  const displayedScenario = rowScenario;
+  const displayedUnverified = showingLeadingPage ? leadingPage.unverified : mortgageScope.unverifiedRows;
+  const displayedProvisional = showingLeadingPage;
   useEffect(() => {
     if (!searchPending && task.page !== pagination.page) updateRatesSection(section, { page: pagination.page }, true);
   }, [pagination.page, searchPending, section, task.page]);
@@ -1331,7 +1314,7 @@ export default function RatesWorkspace() {
             </Row>
             {searchPending || availability !== 'listed' || searchSub ? (
               <AppText variant="tiny" color="textMuted">{uiJoin(
-                searchPending ? uiJoin('Updating', retainingPrevious ? uiJoin(' · ', 'Previous results') : null)
+                searchPending ? 'Updating'
                   : availability !== 'listed' ? uiJoin(uiCount(resultRows.length), ' ', 'products') : null,
                 searchSub ? uiJoin(searchPending || availability !== 'listed' ? ' · ' : null, 'Alert on') : null,
               )}</AppText>
@@ -1356,8 +1339,8 @@ export default function RatesWorkspace() {
           ListHeaderComponent={availability === 'listed' ? <View style={{ gap: 8 }}>
             <SavedRequirementsSummary section={section} catalogueRows={summaryCatalogueRows}
               visibleRates={section === 'Savings' && !searchPending && !preparedResults.error && !publicPricing.error && !task.intentError ? rows.length : undefined}
-              onShowMatches={effectiveFilters.includeLowSavingsRates ? undefined : showSavedSavingsMatches}
-              onResetView={section === 'Savings' && effectiveFilters.includeLowSavingsRates ? resetRatesView : undefined} />
+              onShowMatches={savedSavingsScope ? showSavedSavingsMatches : undefined}
+              onResetView={section === 'Savings' && (filters.includeLowSavingsRates || task.includeNonStandardOverride === true) ? resetRatesView : undefined} />
             {section === 'Mortgage' ? <MortgageComparisonControls onPendingChange={setMortgageDraftPending} collapsible open={scenarioOpen} onOpenChange={setScenarioOpen}
               catalogue={catalogue} rows={core.sections.Mortgage.rates} filters={effectiveFilters}
               unverified={mortgageCriteriaReady || isDefaultMortgageBrowse ? unverifiedResultCount : 0} invalid={mortgageScope.invalid} /> : null}
@@ -1478,7 +1461,7 @@ export default function RatesWorkspace() {
         optionsPending={draftAvailability === 'listed' && (!filterOptions.ready && !filterOptions.error || productCriteria.status === 'loading' || productCriteria.status === 'idle')}
         optionsError={productCriteria.status === 'failed' ? uiJoin('Source', ' · ', 'Unavailable') : filterOptions.error}
         onRetryOptions={() => { filterOptions.retry(); productCriteria.retry(); }}
-        filters={effectiveFilters}
+        filters={temporaryFilters}
         controlledDraft={effectiveDraftFilters}
         onDraftChange={setDraftFilters}
         onApply={draft => applyFilters(draft, true)}

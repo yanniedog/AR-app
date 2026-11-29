@@ -79,6 +79,29 @@ it('withholds the ANZ cross-tier badge and retains the BCU six-month monthly inc
     expect(JSON.stringify(tree!.toJSON())).toContain('5.30% → 5.45%');
     act(() => tree!.update(line(anz)));
     expect(tree!.toJSON()).toBeNull();
+
+    const exactRaw = JSON.parse(JSON.stringify(require('../test-support/selected-rate/28.json')));
+    const exactRawBcu = exactRaw.core.sections.TD.rates.find(
+      (row: { provider: string }) => row.provider === 'BCU Bank',
+    );
+    exactRaw.core.exact_rate_moves = { TD: {
+      [exactRawBcu.product_key]: {
+        [exactRawBcu.rate_index]: ['2026-11-27', 0.053, '2026-11-28', 0.0545],
+      },
+    } };
+    const exact = edition(exactRaw);
+    const exactBcu = exact.core.sections.TD.rates.find(row => row.provider === 'BCU Bank')!;
+    act(() => {
+      useStore.setState({
+        previousRateEdition: undefined,
+        core: exact.core,
+        coreIntegrity: exact.coreIntegrity,
+        manifest: exact.manifest,
+        details: exact.details,
+      });
+      tree!.update(line(exactBcu));
+    });
+    expect(JSON.stringify(tree!.toJSON())).toContain('5.30% → 5.45%');
   } finally {
     act(() => tree?.unmount());
   }

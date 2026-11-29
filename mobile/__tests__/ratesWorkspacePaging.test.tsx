@@ -302,8 +302,10 @@ test('a pending change to repayment, provider or rate type never displays the pr
   const prepared = jest.requireMock('../src/hooks/usePreparedSearchRows');
   const originalPrepare = prepared.usePreparedSearchRows;
   let pending = false;
-  const spy = jest.spyOn(prepared, 'usePreparedSearchRows').mockImplementation((...args: any[]) =>
-    pending ? { rows: [], ready: false, error: null, retry: jest.fn() } : originalPrepare(...args));
+  const spy = jest.spyOn(prepared, 'usePreparedSearchRows').mockImplementation((...args: any[]) => {
+    const result = originalPrepare(...args);
+    return pending ? { ...result, rows: [], ready: false } : result;
+  });
   const tree = mount(), list = () => tree.root.findByType('FlashList').props;
   try {
     expect(list().data.length).toBeGreaterThan(0);
@@ -1172,12 +1174,13 @@ test('a large cold mortgage book paints a verified first page before the full sc
     coreIntegrity: fixture.coreIntegrity, prefs: { ...state.prefs, ratesPageSize: 10, mortgageRateMetric: 'headline' } }));
   useMortgageComparison.setState({ loanAmount: '650000', lvr: '72' });
   install();
-  // The first scope call is the leading prefix; hold the full pass open.
+  // One scope call publishes the leading prefix, then holds the full pass open.
   const real = mortgageComparisonModule.mortgageComparisonRowsCooperatively;
   let calls = 0, release: (() => void) | null = null;
   jest.spyOn(mortgageComparisonModule, 'mortgageComparisonRowsCooperatively').mockImplementation(async (...args) => {
-    if (++calls > 1 && !release) await new Promise<void>(resolve => { release = resolve; });
-    return real(...args);
+    const scope = await real(...args);
+    if (++calls === 1 && !release) await new Promise<void>(resolve => { release = resolve; });
+    return scope;
   });
   act(() => updateRatesSection('Mortgage', { selectMode: true }));
   const tree = mount(), list = () => tree.root.findByType('FlashList').props;
