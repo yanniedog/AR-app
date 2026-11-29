@@ -101,8 +101,9 @@ export default function RateReceiptScreen() {
   const detailsProducts = useStore((state) => state.details?.products ?? null);
   const detail = detailsProducts?.[productKey] ?? null;
   const ensureDetails = useStore((state) => state.ensureDetails);
-  const { scenario, storageStatus } = useUserRateScenario();
+  const { scenario, storageStatus, retryLoad } = useUserRateScenario();
   const scenarioLoaded = storageStatus === 'ready';
+  const scenarioFailed = storageStatus === 'error';
   const scenarioFor = useCallback((section: SectionKey, row?: RateRow) => {
     const saved = publicRateScenario(section, scenario, profile, row);
     return publicScenarioForRow(row, publicCatalogue, fromRatesComparison
@@ -294,7 +295,7 @@ export default function RateReceiptScreen() {
       {
         id: 'receipt.scenario-storage',
         kind: 'data',
-        status: scenarioLoaded ? 'ready' : 'pending',
+        status: scenarioLoaded ? 'ready' : scenarioFailed ? 'error' : 'pending',
         expectedCount: 1,
         actualCount: scenarioLoaded ? 1 : 0,
       },
@@ -389,7 +390,7 @@ export default function RateReceiptScreen() {
       </Card>
       <Row gap={8}><Button title="Copy" disabled={!comparisonsAvailable} variant="secondary" icon="copy-outline" style={{ flex: 1 }} onPress={() => void Clipboard.setStringAsync(shareText)} /><Button title="Share" disabled={!comparisonsAvailable} icon="share-outline" style={{ flex: 1 }} onPress={() => void Share.share({ title: 'Negotiation summary', message: shareText })} /></Row>
       <Disclosure title="Your entered scenario" open={scenarioOpen} onToggle={() => setScenarioOpen(!scenarioOpen)}><Card>
-        {!scenarioLoaded ? <AppText>{uiLabel('Loading')}</AppText> : brief.scenario.length ? <Facts items={brief.scenario} /> : <Button title="Add scenario" variant="secondary" onPress={() => router.push('/calculator')} />}
+        {scenarioFailed ? <Row gap={8}><AppText style={{ flex: 1 }}>{uiLabel('Unavailable')}</AppText><Button title="Retry" variant="secondary" icon="refresh" onPress={() => void retryLoad()} /></Row> : !scenarioLoaded ? <AppText>{uiLabel('Loading')}</AppText> : brief.scenario.length ? <Facts items={brief.scenario} /> : <Button title="Add scenario" variant="secondary" onPress={() => router.push('/calculator')} />}
       </Card></Disclosure>
       <ProductPageLinks overview={detail?.links?.overview}>
         <Disclosure title="Published evidence" open={evidenceOpen} onToggle={() => setEvidenceOpen(!evidenceOpen)}>

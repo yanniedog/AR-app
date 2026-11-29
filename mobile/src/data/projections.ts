@@ -528,6 +528,7 @@ export function buildLifecycleProjection(
     const offsetBoost = monthlyAmount(inputs.offsetBoostAmount, inputs.offsetContributionFrequency);
     const anchor = historyAnchor(inputs, today);
     let forwardOpeningOffset = offsetBalance;
+    let historicalOffsetKnown = false;
     if (anchor) {
       const historicalPayment = enteredRepayment || repaymentFor(anchor.balance, anchor.rate, Math.max(anchor.months, months + anchor.months));
       history = simulateMortgage({
@@ -544,7 +545,11 @@ export function buildLifecycleProjection(
       const historicalLast = history.at(-1)!;
       historySeed.cumulativeInterest = historicalLast.cumulativeInterest;
       historySeed.cumulativePrincipal = historicalLast.cumulativePrincipal;
-      forwardOpeningOffset = historicalLast.offsetBalance;
+      // Blank historical offset inputs are unknown, not a zero balance, so keep today's entered offset
+      // unless a starting offset or offset contributions were supplied to simulate the handoff.
+      // A zero contribution with no starting offset still says nothing about the historical balance.
+      historicalOffsetKnown = Boolean(inputs.startOffsetBalance.trim()) || cleanAmount(inputs.offsetContributionAmount) > 0;
+      if (historicalOffsetKnown) forwardOpeningOffset = historicalLast.offsetBalance;
       const mismatch = Math.abs(historicalLast.balance - balance);
       const offsetMismatch = Math.abs(forwardOpeningOffset - offsetBalance);
       historySnapshot = { anchorDay: isoDate(anchor.date), anchorBalance: anchor.balance, anchorRateFraction: anchor.rate,
@@ -602,7 +607,7 @@ export function buildLifecycleProjection(
         rateRange: [lowerRate, baseRate, higherRate], history: historySnapshot,
         repayment: { ...cashflowInput(inputs.periodicAmount, inputs.periodicFrequency, repayment), source: enteredRepayment ? 'entered' : 'illustrative' },
         extraRepayment: cashflowInput(inputs.extraRepaymentAmount, inputs.extraRepaymentFrequency, extraRepayment),
-        offset: { openingAmount: forwardOpeningOffset, openingSource: anchor ? 'simulated-history' : 'entered',
+        offset: { openingAmount: forwardOpeningOffset, openingSource: anchor && historicalOffsetKnown ? 'simulated-history' : 'entered',
           growthMonthlyAmount: offsetGrowth, boostMonthlyAmount: offsetBoost, enteredBoostAmount: cleanAmount(inputs.offsetBoostAmount),
           ...cashflowInput(inputs.offsetContributionAmount, inputs.offsetContributionFrequency, offsetGrowth) }, outcomes }),
       defaultMetric: 'balance',
@@ -641,6 +646,9 @@ export function buildLifecycleProjection(
   }
   if (section === 'TD' && (!Number.isInteger(enteredRollovers) || enteredRollovers < 0 || enteredRollovers > 10)) {
     missing.push('whole-number rollovers from 0 to 10');
+  }
+  if (section === 'TD' && enteredTermMonths * (enteredRollovers + 1) > MAX_MONTHS) {
+    missing.push(`term and rollovers covering no more than ${MAX_PROJECTION_YEARS} years`);
   }
   if (section === 'TD' && enteredRollovers > 0 && (inputs.renewalRate.trim() ? renewalRate == null : !inputs.holdVariableRate)) {
     missing.push('an explicit local renewal rate or assumption to reuse the quoted rate');
