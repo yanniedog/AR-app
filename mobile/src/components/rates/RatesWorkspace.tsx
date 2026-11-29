@@ -663,9 +663,10 @@ export default function RatesWorkspace() {
     if (!savedSavingsScope || effectiveIncludeNonStandard || availability !== 'listed' ||
         !publicPricing.ready || !preparedResults.ready || preparedResults.error || rows.length ||
         query.trim() || debouncedQuery.trim() || path.length || hierarchyScoped || activeFilterCount(resultFilters)) return EMPTY_RATE_ROWS;
-    return filterRows(baseRows, { ...resultFilters, includeNonStandard: true }, filterDetails, null, 'Savings');
+    const matches = filterRows(baseRows, { ...resultFilters, includeNonStandard: true }, filterDetails, null, 'Savings');
+    return sortRows(matches, sortKey, 'Savings', depositRankMetric, mortgageRateMetric);
   }, [savedSavingsScope, effectiveIncludeNonStandard, availability, publicPricing.ready, preparedResults.ready,
-    preparedResults.error, rows, query, debouncedQuery, path.length, hierarchyScoped, resultFilters, baseRows, filterDetails, suitabilityRevision]);
+    preparedResults.error, rows, query, debouncedQuery, path.length, hierarchyScoped, resultFilters, baseRows, filterDetails, suitabilityRevision, sortKey, depositRankMetric, mortgageRateMetric]);
   const unlistedRows = useMemo(() => {
     const term = debouncedQuery.trim().toLocaleLowerCase();
     return unlistedEntries.filter(item => (!term || [item.key, item.name, item.provider, item.productCategory, item.description]
@@ -1444,8 +1445,7 @@ export default function RatesWorkspace() {
               <View style={{ gap: 8 }}>
                 <AppText weight="700">{uiJoin('Outside standard view', ' · ', uiCount(excludedSavings.length))}</AppText>
                 {excludedSavings.slice(0, 4).map((row, index) =>
-                  <PreparedProductCard key={ratesResultRowKey(row, index)} row={row} section="Savings"
-                    rateScenario={rowScenario(row)} onPress={() => openProduct(row.product_key, row.rate_index, row.public_programme_id, 'rates-comparison')} />)}
+                  <React.Fragment key={ratesResultRowKey(row, index)}>{renderProduct({ item: row })}</React.Fragment>)}
                 {excludedSavings.length > 4 ? <Button title="Show saved matches" onPress={showSavedSavingsMatches} /> : null}
               </View>
             ) : (
