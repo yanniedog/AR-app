@@ -64,6 +64,8 @@ class RegisteredProducts(unittest.TestCase):
         self.assertIs(payment_agrees({'applicationType': 'MATURITY'}, 'monthly', 'P1Y'), False)
         self.assertIsNone(payment_agrees({'additionalValue': 'P1Y'}, 'at_maturity', 'P1Y'))
         self.assertIsNone(payment_agrees(annual, 'unknown', 'P12M'))
+        self.assertIs(payment_agrees({'applicationType': 'MATURITY'}, 'fortnightly', 'P28D'), False)
+        self.assertIs(payment_agrees({'applicationType': 'MATURITY'}, 'annually', 'P13M'), False)
         self.assertEqual(duration_months('P1Y6M'), 18)
         self.assertEqual(duration_months('P136D - P165D'), 5.5)
         self.assertIs(payment_agrees({'applicationType': 'MATURITY'}, 'annually', 'P1Y6M'), False)

@@ -36,11 +36,12 @@ def duration_months(value):
 
 
 def _lump_sum(payment, term_months):
-    # One payment at or after the end of the term is interest at maturity.
+    # One payment at or after the end of the term is interest at maturity. The 5% allowance only
+    # absorbs calendar conversion (P12M against P365D); it never spans a second payment period.
     if payment == "at_maturity":
         return True
     period = PERIOD_MONTHS.get(payment)
-    return period is not None and term_months is not None and period >= term_months - 0.5
+    return period is not None and term_months is not None and period >= term_months * 0.95
 
 
 def payment_agrees(source, payment, term):
