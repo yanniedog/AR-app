@@ -3,6 +3,7 @@ from pathlib import Path
 import unittest
 from copy import deepcopy
 
+from cdr_rate_terms import published_term
 from rate_evidence import checkpoint, normal
 from rate_sources import bank_receipt, financial_brands, matching_rates, number
 from retail_rates import AMB, AMB_INCOME, compare_page
@@ -26,6 +27,12 @@ class RegisteredProducts(unittest.TestCase):
                             ('AAA Mortgage Finance', 'register_product_endpoint_unavailable')]:
             receipt = bank_receipt(('Mortgage', [{'provider': name, 'product_key': None}]), brands)
             self.assertEqual(receipt['state'], state)
+
+    def test_provider_condition_whitespace(self):
+        data = json.loads((Path(__file__).parent / 'testdata' / 'cdr-condition-spacing-20261129.json').read_text())
+        for condition in data:
+            self.assertNotEqual(condition['sourceAdditionalValue'], condition['publishedTerm'])
+            self.assertEqual(published_term(condition['sourceAdditionalValue']), condition['publishedTerm'])
 
     def test_newcastle_term_range_and_payment_scope(self):
         data = json.loads((Path(__file__).parent / 'testdata' / 'newcastle-fixed-term-excerpt-20261129.json').read_text())

@@ -5,7 +5,7 @@ FREQUENCIES = {"P14D": "fortnightly", "P2W": "fortnightly", "P28D": "four_weekly
 
 
 def published_term(value):
-    return value.strip() if isinstance(value, str) else None
+    return ' '.join(value.split()) if isinstance(value, str) else None
 
 
 def structured_payment(source):

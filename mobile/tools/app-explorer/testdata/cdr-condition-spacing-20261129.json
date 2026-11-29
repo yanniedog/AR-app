@@ -1,0 +1,14 @@
+[
+  {
+    "provider": "Bank of Queensland Limited",
+    "productId": "b5176288-5c03-ee11-8f6e-00224814dce7",
+    "sourceAdditionalValue": "Total interest rate will be 1.25% p.a. (1.20% p.a. Bonus Interest + 0.05% p.a. Variable base rate) if no more than one (1) withdrawal is made during a calendar month.\u00a0Calculated daily and paid monthly.",
+    "publishedTerm": "Total interest rate will be 1.25% p.a. (1.20% p.a. Bonus Interest + 0.05% p.a. Variable base rate) if no more than one (1) withdrawal is made during a calendar month. Calculated daily and paid monthly."
+  },
+  {
+    "provider": "Bank of China",
+    "productId": "10391364",
+    "sourceAdditionalValue": "Minimum Loan Amount: $250,000,  with LVR <= 80%.",
+    "publishedTerm": "Minimum Loan Amount: $250,000, with LVR <= 80%."
+  }
+]
