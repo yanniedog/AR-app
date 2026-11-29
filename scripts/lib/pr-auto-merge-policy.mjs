@@ -3,6 +3,9 @@
  * Everything that talks to GitHub lives in scripts/pr-auto-merge-reconcile.mjs.
  */
 
+import { BOT_ALIASES } from './bot-wait-config.mjs';
+import { DEFAULT_REQUIRED_CHECKS } from './required-ci-checks.mjs';
+
 export const HOLD_LABEL = 'hold';
 export const PROTECTED_BASE = 'main';
 /** Release runs pushed by a merge appear within a few minutes; wait past that. */
@@ -79,4 +82,62 @@ export function decideExploreDispatch({ tag, tested, inFlight, cooling = false }
   if (inFlight) return { dispatch: false, reason: `audit for ${tag} already running` };
   if (cooling) return { dispatch: false, reason: `${tag} audit retried too recently` };
   return { dispatch: true, reason: `${tag} not audited yet` };
+}
+
+// Match known advisory app identities, not substrings of job names. GitHub
+// Actions bookkeeping is exempt only for exact names under its own identity.
+const ADVISORY_APPS = new Set(Object.entries(BOT_ALIASES)
+  .filter(([key]) => key !== 'qwen')
+  .flatMap(([, aliases]) => aliases.map(login => login.toLowerCase().replace(/\[bot\]$/, ''))));
+const ACTIONS_BOOKKEEPING = new Set([
+  'Reconcile auto-merge', 'Dispatch APK release for unreleased main', 'resolve',
+  'bot-presence-gate', 'qwen-review-runner', 'qwen-code-review'
+]);
+
+export function expectedProductChecks(files) {
+  const names = [...DEFAULT_REQUIRED_CHECKS,
+    'Analyze (actions)', 'Analyze (javascript-typescript)', 'Analyze (java-kotlin)'];
+  if (files.some(file => file.startsWith('mobile/') || file === '.github/workflows/android-emulator-validation.yml')) {
+    names.push('nativeRelease x86_64 (artifact only)');
+  }
+  if (files.some(file => file.startsWith('mobile/tools/app-explorer/') || file === '.github/workflows/app-explorer.yml')) {
+    names.push('explore', 'rate-evidence', 'publish');
+  }
+  return names;
+}
+
+/** Reject pending/failing exact-head checks; superseded attempts do not count. */
+export function blockingHeadChecks(checks, headSha, required = DEFAULT_REQUIRED_CHECKS) {
+  const latest = new Map();
+  for (const check of checks) {
+    if (check.head_sha !== headSha) continue;
+    const key = `${check.app?.id ?? 'unknown'}:${check.name}`;
+    if (!latest.has(key) || check.id > latest.get(key).id) latest.set(key, check);
+  }
+  const current = [...latest.values()];
+  const blockers = required.filter(name => !current.some(check =>
+    check.name === name && check.app?.slug === 'github-actions' &&
+    check.status === 'completed' && check.conclusion === 'success'))
+    .map(name => `${name}: missing or not successful`);
+  for (const check of current) {
+    const slug = check.app?.slug;
+    if (!required.includes(check.name) && (ADVISORY_APPS.has(slug) ||
+        (slug === 'github-actions' && ACTIONS_BOOKKEEPING.has(check.name)))) continue;
+    if (check.status !== 'completed' || !['success', 'skipped', 'neutral'].includes(check.conclusion)) {
+      blockers.push(`${check.name}: ${check.conclusion || check.status}`);
+    }
+  }
+  return blockers;
+}
+
+/** Commit statuses also carry check results. Ignore only known vendor identities. */
+export function blockingCommitStatuses(statuses) {
+  const latest = new Map();
+  for (const status of statuses) {
+    const key = status.context;
+    if (!latest.has(key) || status.id > latest.get(key).id) latest.set(key, status);
+  }
+  return [...latest.values()].filter(status =>
+    !ADVISORY_APPS.has(String(status.creator?.login || '').toLowerCase().replace(/\[bot\]$/, '')) &&
+    status.state !== 'success').map(status => `${status.context}: ${status.state}`);
 }

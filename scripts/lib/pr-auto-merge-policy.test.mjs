@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { decideExploreDispatch, decidePullRequest, isBaseSyncCommit, decideReleaseCatchUp, isReleasePath, needsBranchUpdate, RELEASE_SETTLE_MS } from './pr-auto-merge-policy.mjs';
+import { blockingHeadChecks, blockingCommitStatuses, expectedProductChecks, decideExploreDispatch, decidePullRequest, isBaseSyncCommit, decideReleaseCatchUp, isReleasePath, needsBranchUpdate, RELEASE_SETTLE_MS } from './pr-auto-merge-policy.mjs';
 
 const ctx = (commitAuthors = ['yanniedog', 'claude']) => ({ owner: 'yanniedog', repo: 'yanniedog/AR-app',
   trustedAuthors: ['yanniedog', 'claude'], commitAuthors });
@@ -68,4 +68,34 @@ test('the explorer audit starts once per untested published release', () => {
   assert.equal(decideExploreDispatch({ ...base, tested: true }).dispatch, false);
   assert.equal(decideExploreDispatch({ ...base, inFlight: true }).dispatch, false);
   assert.equal(decideExploreDispatch({ ...base, cooling: true }).dispatch, false);
+});
+
+test('exact-head checks reject audit failures and pending native builds, not superseded attempts', () => {
+  const sha = 'head';
+  const check = (name, conclusion, id, head_sha = sha) => ({
+    name, conclusion, id, head_sha, app: { id: 1, slug: 'github-actions' }, status: conclusion ? 'completed' : 'in_progress'
+  });
+  const green = [check('mobile-ci', 'success', 1), check('bot-feedback-gate', 'success', 2)];
+  assert.deepEqual(blockingHeadChecks(green, sha), []);
+  assert.ok(blockingHeadChecks([...green, check('rate-evidence', 'failure', 3)], sha).length);
+  assert.ok(blockingHeadChecks([...green, check('nativeRelease x86_64 (artifact only)', null, 3)], sha).length);
+  assert.ok(blockingHeadChecks([...green, check('bot-feedback-gate', 'failure', 3)], sha).length);
+  assert.ok(blockingHeadChecks([green[0], check('bot-feedback-gate', 'success', 2, 'old')], sha).length);
+  assert.deepEqual(blockingHeadChecks([...green, check('rate-evidence', 'failure', 3),
+    check('rate-evidence', 'success', 4), check('Reconcile auto-merge', null, 5)], sha), []);
+});
+
+test('advisory vendor availability cannot block CI and a CI name cannot spoof a vendor', () => {
+  const sha = 'head';
+  const row = (name, slug, conclusion, id) => ({ name, app: { id, slug }, conclusion,
+    head_sha: sha, id, status: conclusion ? 'completed' : 'in_progress' });
+  const green = [row('mobile-ci', 'github-actions', 'success', 1), row('bot-feedback-gate', 'github-actions', 'success', 2)];
+  assert.deepEqual(blockingHeadChecks([...green, row('CodeRabbit', 'coderabbitai', null, 3)], sha), []);
+  assert.ok(blockingHeadChecks([...green, row('CodeRabbit', 'github-actions', 'failure', 3)], sha).length);
+  assert.ok(blockingHeadChecks([green[0], row('bot-feedback-gate', 'coderabbitai', 'success', 2)], sha).length);
+  assert.ok(blockingHeadChecks(green, sha, expectedProductChecks(['mobile/src/x.ts'])).some(v => v.includes('nativeRelease')));
+  assert.ok(expectedProductChecks(['mobile/tools/app-explorer/x.mjs']).includes('rate-evidence'));
+  assert.deepEqual(blockingCommitStatuses([{context:'CodeRabbit', creator:{login:'coderabbitai[bot]'}, id:1, state:'pending'}]), []);
+  assert.deepEqual(blockingCommitStatuses([{context:'deploy', id:1, state:'failure'},{context:'deploy', id:2, state:'success'}]), []);
+  assert.ok(blockingCommitStatuses([{context:'deploy', id:1, state:'failure'}]).length);
 });
