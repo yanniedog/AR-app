@@ -30,6 +30,7 @@ import {
   validateGenerationPointerV3,
 } from '../src/contracts/v3/validators';
 import { assetStateForV3Coverage } from '../src/data/assetState';
+import type { RateMoves } from '../src/data/exactRateMove';
 import { sampleCore } from '../src/data/sample';
 import { isConditionalDepositRate } from '../src/data/format';
 import { createV3GenerationCache, type GenerationCacheStorage } from '../src/data/v3GenerationCache';
@@ -548,15 +549,20 @@ describe('canonical core validation and legacy adaptation', () => {
 
   test('preserves the trusted legacy RBA ledger and fails closed when it is absent', () => {
     const generation = buildGeneration();
+    const exactMoves: RateMoves = {
+      TD: { product: { 0: ['2026-08-11', 0.04, '2026-08-12', 0.041] } },
+    };
     const trusted = {
       run_date: generation.core.observation_date,
       rba: [{ date: '2026-08-12', rate: 3.85 }],
       rba_holds: ['2026-07-08'],
+      exact_rate_moves: exactMoves,
     };
     const legacy = adaptCoreV3ToLegacy(generation.core, trusted);
     expect(legacy.rba).toEqual(trusted.rba);
     expect(legacy.rba_holds).toEqual(trusted.rba_holds);
     expect(legacy.rba).not.toBe(trusted.rba);
+    expect((legacy as typeof legacy & { exact_rate_moves?: unknown }).exact_rate_moves).toBe(exactMoves);
     expect(() => adaptCoreV3ToLegacy(generation.core, { ...trusted, rba: [] }))
       .toThrow(/trusted legacy RBA ledger/);
     expect(() => adaptCoreV3ToLegacy(generation.core, { ...trusted, run_date: '2026-08-13' }))
