@@ -167,6 +167,20 @@ describe('theme palettes', () => {
     }
   });
 
+  it('keeps repayment labels distinct from status and action roles and readable on list surfaces', () => {
+    for (const palette of [
+      lightTheme.colors, darkTheme.colors,
+      paletteFromM3Scheme(mockLightScheme, false), paletteFromM3Scheme(mockDarkScheme, true),
+    ]) {
+      expect(new Set([palette.repaymentPI, palette.repaymentIO, palette.primary,
+        palette.success, palette.warning, palette.danger]).size).toBe(6);
+      for (const background of [palette.bg, palette.surface, palette.surfaceAlt, palette.card, palette.primaryMuted]) {
+        expect(contrastRatio(palette.repaymentPI, background)).toBeGreaterThanOrEqual(4.5);
+        expect(contrastRatio(palette.repaymentIO, background)).toBeGreaterThanOrEqual(4.5);
+      }
+    }
+  });
+
   it('includes rate typography tokens and line heights', () => {
     expect(lightTheme.font.rate).toBe(24);
     expect(lightTheme.font.rateHero).toBe(32);
