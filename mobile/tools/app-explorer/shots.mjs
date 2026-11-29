@@ -13,6 +13,7 @@ const here = path.dirname(new URL(import.meta.url).pathname);
 const manifest = JSON.parse(fs.readFileSync(path.join(here, 'shots.json'), 'utf8')).slice(0, 20);
 // Manifest values reach adb and the issue body, so only plain, bounded values are accepted.
 const validLabel = label => typeof label === 'string' && /^[a-z0-9 &-]{1,60}$/i.test(label);
+const validVisibleNeedle = needle => typeof needle === 'string' && /^[a-z0-9 .%→↑↓&+-]{1,60}$/i.test(needle);
 for (const s of manifest) {
   if (!/^[a-z0-9-]{1,40}$/.test(s.name)) throw new Error(`bad shot name: ${s.name}`);
   if (!isShotRoute(s.open)) throw new Error(`bad shot route: ${s.open}`);
@@ -20,7 +21,10 @@ for (const s of manifest) {
   if (s.taps !== undefined && (!Array.isArray(s.taps) || s.taps.length > 3 || !s.taps.every(validLabel))) throw new Error(`bad shot taps: ${s.name}`);
   if (s.visibleAction !== undefined && !validLabel(s.visibleAction)) throw new Error(`bad shot action: ${s.name}`);
   if (s.visibleText !== undefined && !validLabel(s.visibleText)) throw new Error(`bad shot text: ${s.name}`);
-  if (s.visibleAction !== undefined && s.visibleText !== undefined) throw new Error(`shot cannot require both action and text: ${s.name}`);
+  if (s.visibleContains !== undefined && !validVisibleNeedle(s.visibleContains)) throw new Error(`bad shot text fragment: ${s.name}`);
+  if ([s.visibleAction, s.visibleText, s.visibleContains].filter(value => value !== undefined).length > 1) {
+    throw new Error(`shot cannot require multiple visibility selectors: ${s.name}`);
+  }
   if (s.seedSavedPair !== undefined && s.seedSavedPair !== true) throw new Error(`bad saved fixture: ${s.name}`);
 }
 const PKG = 'com.eyex.australianrates';
@@ -41,9 +45,10 @@ if (!process.argv.includes('--analyze-only')) {
     for (const [i, tap] of (s.taps || []).entries()) {
       script.push({ tap: { label: tap }, scroll: true, name: `${s.name}-tap-${i + 1}` });
     }
-    if (s.scroll) script.push({ scroll: 'down', times: s.scroll, name: s.visibleAction || s.visibleText ? `${s.name}-scroll` : s.name });
+    if (s.scroll) script.push({ scroll: 'down', times: s.scroll, name: s.visibleAction || s.visibleText || s.visibleContains ? `${s.name}-scroll` : s.name });
     if (s.visibleAction) script.push({ waitFor: { label: s.visibleAction, clickable: true, enabled: true }, timeout: 8000, name: s.name });
     else if (s.visibleText) script.push({ waitFor: { label: s.visibleText }, timeout: 8000, name: s.name });
+    else if (s.visibleContains) script.push({ waitFor: { contains: s.visibleContains }, timeout: 8000, name: s.name });
     else if (!s.scroll) script.push({ wait: 600, name: s.name });
   }
   fs.mkdirSync(out, { recursive: true });

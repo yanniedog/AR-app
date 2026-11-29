@@ -31,6 +31,17 @@ test('recovery includes low positive published rates within the saved Savings re
   expect(buildSearchLabel('Savings', [], '', filters)).toContain('Includes low rates');
 });
 
+test('a low positive Everyday Transact rate can be shown without including restricted accounts', async () => {
+  installMandatoryEligibility(selectMandatoryEligibility(core, profile, null));
+  const rows = core.sections.Savings.rates;
+  const run = (includeLowSavingsRates: boolean) => prepareSearchRows(rows, { ...EMPTY_FILTERS, includeLowSavingsRates },
+    'rate', 'Savings', null, null, 'base', 'comparison', { yieldControl: async () => {} });
+  const account = rows.find(row => row.provider === 'bankWAW' && row.product_name === 'Everyday Transact');
+  expect(account).toBeDefined();
+  expect(await run(false)).not.toContain(account);
+  expect(await run(true)).toContain(account);
+});
+
 test('a producer-classified Savings section accepts the original Rabobank notice account identities', () => {
   const noticeRows = core.sections.TD.rates.filter(row => row.provider === 'Rabobank' && /Notice Saver/i.test(row.product_name));
   expect(noticeRows).toHaveLength(60);

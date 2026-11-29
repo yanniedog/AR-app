@@ -77,6 +77,13 @@ function parseHexColor(hex: string): Rgb | null {
   ];
 }
 
+/** A near match in every sRGB channel can obscure a label's semantic role. */
+export function similarInk(first: string, second: string): boolean {
+  const a = parseHexColor(first);
+  const b = parseHexColor(second);
+  return !!a && !!b && a.every((channel, index) => Math.abs(channel - b[index]) <= 32);
+}
+
 function channelLuminance(channel: number): number {
   const normalized = channel / 255;
   return normalized <= 0.04045

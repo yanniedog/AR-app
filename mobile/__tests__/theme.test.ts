@@ -188,6 +188,20 @@ describe('theme palettes', () => {
     }
   });
 
+  it('preserves repayment label contrast when the dynamic primary matches either label', () => {
+    for (const [scheme, dark] of [[mockDarkScheme, true], [mockLightScheme, false]] as const) {
+      const initial = paletteFromM3Scheme(scheme, dark);
+      for (const role of ['repaymentPI', 'repaymentIO'] as const) {
+        const primary = initial[role].toLowerCase();
+        const palette = paletteFromM3Scheme({ ...scheme, primary }, dark);
+        expect(palette[role].toLowerCase()).not.toBe(primary);
+        for (const surface of [palette.bg, palette.surface, palette.surfaceAlt, palette.card, palette.primaryMuted]) {
+          expect(contrastRatio(palette[role], surface)).toBeGreaterThanOrEqual(4.5);
+        }
+      }
+    }
+  });
+
   it('includes rate typography tokens and line heights', () => {
     expect(lightTheme.font.rate).toBe(24);
     expect(lightTheme.font.rateHero).toBe(32);

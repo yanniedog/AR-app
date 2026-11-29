@@ -1,6 +1,6 @@
 import type { Material3Scheme } from '@pchmn/expo-material3-theme';
 
-import { DARK, ensureTextContrast, LIGHT, type Palette } from './colors';
+import { DARK, ensureTextContrast, LIGHT, similarInk, type Palette } from './colors';
 
 /** Brand seed when Material You / dynamic color is unavailable (iOS, older Android, Expo Go). */
 export const BRAND_SOURCE_COLOR = '#2563eb';
@@ -45,6 +45,13 @@ export function paletteFromM3Scheme(scheme: Material3Scheme, dark: boolean): Pal
     scheme.surfaceContainerLow,
     scheme.surfaceContainerHigh,
   ];
+  const labelSurfaces = [...appSurfaces, scheme.primaryContainer];
+  function repaymentInk(preferred: string, alternate: string): string {
+    const ink = ensureTextContrast(preferred, labelSurfaces, dark);
+    return similarInk(ink, scheme.primary)
+      ? ensureTextContrast(alternate, labelSurfaces, dark)
+      : ink;
+  }
   return {
     bg: scheme.background,
     surface: scheme.surface,
@@ -70,7 +77,7 @@ export function paletteFromM3Scheme(scheme: Material3Scheme, dark: boolean): Pal
     rateLoan: semantic.rateLoan,
     rateDeposit: semantic.rateDeposit,
     favorite: semantic.favorite,
-    repaymentPI: ensureTextContrast(semantic.repaymentPI, [...appSurfaces, scheme.primaryContainer], dark),
-    repaymentIO: ensureTextContrast(semantic.repaymentIO, [...appSurfaces, scheme.primaryContainer], dark),
+    repaymentPI: repaymentInk(semantic.repaymentPI, dark ? '#C4FAFF' : '#003B49'),
+    repaymentIO: repaymentInk(semantic.repaymentIO, dark ? '#F0DDFF' : '#49216D'),
   };
 }
