@@ -37,17 +37,19 @@ out.push(audit.kind ? `**${auditOutcomeLine({ ...audit, completion })}**` : audi
 if (completion) out.push(auditCoverageLine(completion), '');
 
 function reportAuditStop(completed, planned, error) {
-  const timeout = typeof error?.message === 'string'
-    ? error.message.match(/^[A-Za-z][A-Za-z -]{0,79} timed out after \d{1,8}ms\b/)?.[0] : undefined;
-  const reason = timeout || (error?.type === 'PerformanceAuditPendingMutationError'
-    ? 'An audit action did not settle before its deadline' : '');
+  const text = typeof error === 'string' ? error : typeof error?.message === 'string' ? error.message : '';
+  const timeout = text.match(/^[A-Za-z][A-Za-z -]{0,79} timed out after \d{1,8}ms\b/)?.[0];
+  const pending = error?.type === 'PerformanceAuditPendingMutationError' || /\bdid not settle before its deadline\b/.test(text);
+  const reason = timeout || (pending ? 'An audit action did not settle before its deadline' : '');
   out.push(`App audit stopped after ${completed} of ${planned} checks.${reason ? ` ${reason}.` : ''}`, '');
 }
 
 if (audit.kind && completion?.collectionComplete === false) {
   // A partial export includes the terminal check. Its metrics retain the
   // original plan, even when the shortened export has its own smaller tally.
-  const failed = decoded.checks.findLast(check => check?.status === 'fail' && /^fatal-\d+$/.test(check.id));
+  // Setup-stage failures keep their stage id, so pick the last failed check that carries the stop tally.
+  const failed = decoded.checks.findLast(check => check?.status === 'fail'
+    && Number.isSafeInteger(check.metrics?.completedBeforeFailure) && Number.isSafeInteger(check.metrics?.plannedChecks));
   const { completedBeforeFailure, plannedChecks } = failed?.metrics ?? {};
   if (Number.isSafeInteger(completedBeforeFailure) && Number.isSafeInteger(plannedChecks)
     && completedBeforeFailure >= 0 && plannedChecks >= completedBeforeFailure) {
