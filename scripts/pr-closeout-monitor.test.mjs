@@ -153,6 +153,10 @@ test('late PR conversation comments: humans and Gemini workflow reviews are find
   assert.equal(evaluatePr(pr([pc(2, bot('github-actions'), '<!-- gemini-code-review -->\nThe cache key ignores the locale')]), cfg)[0].key, 'comment:7:2');
   assert.deepEqual(evaluatePr(pr([pc(3, bot('github-actions'), 'Deploy preview ready')]), cfg), []);
   assert.deepEqual(evaluatePr(pr([pc(4, bot('coderabbitai'), 'Walkthrough of the changes in this PR and a long summary')]), cfg), [], 'bot summaries are not findings');
+  assert.deepEqual(evaluatePr(pr([pc(6, user('alice'), 'Thanks!')]), cfg), [], 'human acknowledgements are not findings');
+  assert.deepEqual(evaluatePr(pr([pc(7, user('alice'), '👍')]), cfg), [], 'human reaction-only comments are not findings');
+  assert.equal(evaluatePr(pr([pc(8, user('alice'), 'Thanks, but the Windows build is still broken')]), cfg)[0].key, 'comment:7:8',
+    'an acknowledgement prefix does not hide a substantive human finding');
   const disposed = [pc(1, user('alice'), 'This breaks the Windows build path handling'),
     { ...pc(5, user('owner'), 'Declined — issuecomment-1 Windows is unsupported', 'OWNER'), createdAt: '2026-11-29T04:00:00Z' }];
   assert.deepEqual(evaluatePr(pr(disposed), cfg), []);

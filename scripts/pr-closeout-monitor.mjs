@@ -37,6 +37,9 @@ const TRUSTED_ASSOCIATIONS = new Set(['OWNER', 'MEMBER', 'COLLABORATOR']);
 const DISPOSITION_RE = /^\s*(?:\*\*)?(implemented|fixed|addressed|resolved|declined|deferred|superseded|not applicable|won'?t fix|wontfix|duplicate|already (?:fixed|handled|addressed))\b[\s\S]{8,}/i;
 // Bot service notices and acknowledgements; only applied to short bot comments.
 const NOISE_RE = /rate.?limit|quota|usage limit|review (?:was )?skipped|reviews? paused|out of credits|actionable comments posted: 0|no actionable comments|didn'?t find any (?:major )?issues|no issues found|looks? great|lgtm|useful\? react|^(?:thanks|thank you|ok|okay|done|noted|great|nice)\b|^[\p{Extended_Pictographic}\s!.]+$/iu;
+// Acknowledgement-only comments are non-actionable, including when written by a human.
+// Keep this anchored so `Thanks, but the retry is still broken` remains a finding.
+const ACK_RE = /^(?:(?:thanks|thank you|ok|okay|done|noted|great|nice)\b[\p{Extended_Pictographic}\s!.]*|[\p{Extended_Pictographic}\s!.]+)$/iu;
 const NOISE_MAX = 400;
 const BUILTIN_IGNORED = ['pr-closeout-monitor'];
 const BUDGET_FLOOR = 150;
@@ -71,7 +74,7 @@ const isAutomation = (node) => ['github-actions', 'github-actions[bot]', 'github
   && !String(node.body || '').trimStart().startsWith(GEMINI_MARKER);
 // Findings come from anyone except the configured trusted logins (owner, claude, ...) and automation.
 // Collaborators' findings are tracked; their disposition replies still count.
-const isFinding = (node, cfg) => !cfg.trusted.has(login(node.author)) && !isAutomation(node) && !isNoise(node)
+const isFinding = (node, cfg) => !cfg.trusted.has(login(node.author)) && !isAutomation(node) && !isNoise(node) && !isAcknowledgement(node)
   && !(TRUSTED_ASSOCIATIONS.has(node.authorAssociation) && DISPOSITION_RE.test(node.body || ''));
 const isAutomationGemini = (node) => String(node.body || '').trimStart().startsWith(GEMINI_MARKER);
 const isDisposition = (node, cfg) => isTrusted(node, cfg) && DISPOSITION_RE.test(node.body || '');
@@ -81,6 +84,12 @@ export function isNoise(node) {
   const text = plain(node.body);
   if (!text) return true;
   return isBot(node.author) && text.length <= NOISE_MAX && NOISE_RE.test(text);
+}
+
+/** Short acknowledgement with no substantive remainder, from a human or bot. */
+function isAcknowledgement(node) {
+  const text = plain(node.body);
+  return text.length <= NOISE_MAX && ACK_RE.test(text);
 }
 
 /** Whole-token mention: `#7` or `.../pull/7` must not match `#70`, `discussion_r1` not `discussion_r12`. */
