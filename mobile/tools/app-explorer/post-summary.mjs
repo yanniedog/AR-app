@@ -15,6 +15,7 @@ const json = f => { try { return JSON.parse(read(f)); } catch { return {}; } };
 const run = json('run.json');
 const audit = json('audit.json');
 const report = read('report.md');
+const logcat = read('logcat.txt');
 const out = [];
 const reportData = json('report.json');
 const sessionVerdict = reportData.session;
@@ -34,6 +35,22 @@ if (fs.existsSync(path.join(dir, 'audit-log.txt'))) {
 const completion = auditCompletion(decoded);
 out.push(audit.kind ? `**${auditOutcomeLine({ ...audit, completion })}**` : auditLine, '');
 if (completion) out.push(auditCoverageLine(completion), '');
+if (audit.kind && !completion) {
+  // Use the final audit start marker to bind any terminal failure to this run.
+  // Match the structured payload rather than a logcat prefix so brief and -v time formats both work.
+  const currentSession = Array.from(logcat.matchAll(
+    /\[AR info\] perf-audit: \{[^\r\n]*"kind":"start"[^\r\n]*"sessionId":"([^"]+)"/g,
+  )).at(-1)?.[1];
+  const stop = currentSession
+    ? Array.from(logcat.matchAll(
+        /\[AR error\] perf-audit: PERFORMANCE_AUDIT_FAILURE session=(\S+) completed=(\d+) planned=(\d+) path=\S+ error=(?:Error: )?([^\\\r\n]*)/g,
+      )).filter(match => match[1] === currentSession).at(-1)
+    : null;
+  if (stop) {
+    const timeout = stop[4].match(/^[A-Za-z][A-Za-z -]{0,79} timed out after \d{1,8}ms\b/)?.[0];
+    out.push(`App audit stopped after ${stop[2]} of ${stop[3]} checks.${timeout ? ` ${timeout}.` : ''}`, '');
+  }
+}
 const network = decoded?.appHealth?.checks?.find(check => check.code === 'network-policy')?.metrics;
 if (network?.policyViolations > 0) {
   const counts = [network.unattributedTransportViolations, network.untrustedExternalLinkResponses, network.untrustedNonLinkResponses];
@@ -99,7 +116,6 @@ if (decoded) {
   if (ordered.length > 60) out.push(`| ... ${ordered.length - 60} more in the results branch | | | |`);
 }
 
-const logcat = read('logcat.txt');
 const crash = logcat.split('\n').filter(l => /AndroidRuntime.*(FATAL EXCEPTION|addViewAt|Caused by|Exception)/.test(l)).slice(0, 12);
 if (crash.length) {
   out.push('', 'Crash:', '```', ...crash.map(l => l.slice(0, 220)), '```');
