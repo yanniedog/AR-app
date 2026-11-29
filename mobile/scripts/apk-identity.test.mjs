@@ -14,6 +14,7 @@ import {
   parseAaptBadging,
   parseApksignerCertificateSha256,
   resolveToolInvocation,
+  sortBuildToolsVersions,
   toolSpawnPlan,
 } from './apk-identity.mjs';
 import {
@@ -289,4 +290,19 @@ test('requires the pinned release signing certificate', () => {
     () => assertExpectedSigningCertificate('a'.repeat(64), trusted),
     /signing certificate mismatch/i,
   );
+});
+
+test('build-tools are ordered newest first numerically', () => {
+  assert.deepEqual(sortBuildToolsVersions(['9.0.0', '35.0.0', '34.0.0', '35.0.0-rc1', '35.0.1']),
+    ['35.0.1', '35.0.0', '35.0.0-rc1', '34.0.0', '9.0.0']);
+  assert.deepEqual(sortBuildToolsVersions(['35.0.0-rc2', '35.0.0-rc10', '35.0.0-rc9']), ['35.0.0-rc10', '35.0.0-rc9', '35.0.0-rc2']);
+});
+
+test('publish-apk-manifest rejects --rolling-tag without a value', () => {
+  const script = fileURLToPath(new URL('./publish-apk-manifest.mjs', import.meta.url));
+  for (const args of [['--rolling-tag'], ['--rolling-tag', '--dry-run-qr']]) {
+    const run = spawnSync(process.execPath, [script, ...args], { encoding: 'utf8', env: { ...process.env, GITHUB_REPOSITORY: 'yanniedog/AR-app' } });
+    assert.notEqual(run.status, 0);
+    assert.match(run.stderr, /Missing value for --rolling-tag/);
+  }
 });
