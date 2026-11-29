@@ -112,7 +112,7 @@ it.each([false, true])('keeps compact native work independent of a refresh start
   mockStorage.set('ar-passive-audit-v1', serialized);
   mockStorage.set('ar-passive-links-v1', JSON.stringify({ schema: 1, appBuild, revision: 'verified-prior-publication',
     createdAt: FIXTURE_NOW_MS, cursor: 0, entries: [], inventoryComplete: true,
-    pending: [{ url: 'https://bank.com.au/product/0', purpose: 'lender_source', label: 'Product overview' }] }));
+    pending: [{ url: 'https://www.westpac.com.au/product/0', purpose: 'lender_source', label: 'Product overview' }] }));
   let releaseRead!: (value: string) => void;
   storage.getItem.mockImplementationOnce(() => new Promise<string>(resolve => { releaseRead = resolve; }));
   try {

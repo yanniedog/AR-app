@@ -45,7 +45,8 @@ import {
 } from '../../data/calc';
 import { formatRate, visibleAccountRows } from '../../data/format';
 import type { CurrentProductReference, MortgageSwitchInputs } from '../../data/userRateScenario';
-import { exactRateMove, rateEvidenceId } from '../../data/exactRateMove';
+import { rateEvidenceId } from '../../data/exactRateMove';
+import { selectedRateChange, selectedRateMetricForRankedValue } from '../../data/selectedRateChange';
 import {
   lvrTierForValue,
   parseLvrTier,
@@ -113,6 +114,7 @@ export function RateCheckWorkspace() {
   const storeError = useStore((s) => s.error);
   const coreSha = useStore((s) => s.manifest?.files.core.sha256 ?? '');
   const coreIntegrity = useStore((s) => s.coreIntegrity);
+  const previousRateEdition = useStore((s) => s.previousRateEdition);
   const details = useStore((s) => s.details);
   const detailsLoading = useStore((s) => s.detailsLoading);
   const ensureDetails = useStore((s) => s.ensureDetails);
@@ -955,11 +957,30 @@ export function RateCheckWorkspace() {
           details?.products?.[c.row.product_key] ?? null,
           c.row.provider,
         );
-        const rateChange = exactRateMove(core, section, sourceRowForPublicRow(c.row),
-          section === 'Savings' && depositRankMetric === 'base' ? null : c.projectionRate, coreIntegrity);
+        const ongoing = section === 'Savings' && depositRankMetric === 'base';
+        const preferredRateChangeMetric = section === 'Mortgage' && mortgageRateMetric === 'comparison'
+          ? 'comparison_rate'
+          : ongoing ? 'ongoing_rate' : 'rate';
+        const sourceRow = sourceRowForPublicRow(c.row);
+        const rateChangeMetric = selectedRateMetricForRankedValue(
+          sourceRow,
+          preferredRateChangeMetric,
+          c.rate,
+        );
+        const rateChangeDisplayed = rateChangeMetric === 'comparison_rate'
+          ? c.rate
+          : c.projectionRate;
+        const rateChange = selectedRateChange(
+          previousRateEdition,
+          { core, details, manifest, coreIntegrity },
+          sourceRow,
+          section,
+          rateChangeMetric,
+          rateChangeDisplayed,
+        );
         const rateDescriptor = section === 'Mortgage'
           ? uiJoin(formatRate(c.projectionRate),' ','Advertised',c.rate !== c.projectionRate ? uiJoin(' · ',formatRate(c.rate),' ','Comparison'):null)
-          : uiJoin(formatRate(c.projectionRate),' ',depositRankMetric === 'base' ? 'Ongoing':'Headline');
+          : uiJoin(formatRate(c.projectionRate),' ',ongoing ? 'Ongoing':'Headline');
         return (
           <Pressable
             key={`${c.row.product_key}:${c.row.public_offer_id ?? c.row.rate_index ?? ''}`}
@@ -988,6 +1009,7 @@ export function RateCheckWorkspace() {
                      evidenceId={rateChange ? rateEvidenceId('rate-move', manifest, section, c.row) : undefined}
                      model={rateChange}
                      section={section}
+                     metric={rateChangeMetric}
                      compact
                    />
                   {access.badge ? (

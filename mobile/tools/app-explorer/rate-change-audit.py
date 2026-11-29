@@ -123,6 +123,8 @@ def audit(directory):
         nodes = json.loads(file.read_text())["nodes"]
         heroes = {}
         observed = {}
+        selected_heroes = []
+        selected_identities = set()
         # Each deposit card keeps its stable button ID. Its native parent carries the
         # exact offer identity and spans that button, including in a clipped list.
         card_offers = [n for n in nodes if n.get("id", "").startswith('["rate-move",')
@@ -134,6 +136,8 @@ def audit(directory):
             if marker.startswith('["rate-evidence",'):
                 _, tag, digest, section, product, index = json.loads(marker)
                 heroes[tag, digest, section, product, index] = node
+            elif marker == "selected-offer-rate":
+                selected_heroes.append(node)
             if match:
                 if marker in ("rate-card-Savings", "rate-card-TD") and node.get("bounds"):
                     left, top, right, bottom = node["bounds"]
@@ -146,6 +150,37 @@ def audit(directory):
                     raise ValueError(f"{file.name}: movement without offer identity: {label}")
                 key = tuple(json.loads(marker)[1:])
                 observed.setdefault(key, set()).add(label[match.start():].split(", ", 1)[0])
+        if len(selected_heroes) > 1:
+            raise ValueError(f"{file.name}: multiple selected-offer heroes")
+        # Exact-rate routes use a stable short selector that survives Android's
+        # resource-id normalisation. Bind it to the unique structured movement
+        # on the same screen before reconciling the archived offer identity.
+        if selected_heroes:
+            selected = selected_heroes[0]
+            selected_bounds = selected.get("bounds")
+            structured = []
+            if selected_bounds:
+                left, top, right, bottom = selected_bounds
+                structured = [
+                    identity for identity, node in heroes.items()
+                    if node.get("bounds")
+                    and node["bounds"][0] <= left and node["bounds"][1] <= top
+                    and node["bounds"][2] >= right and node["bounds"][3] >= bottom
+                ]
+            if len(structured) == 1:
+                identity = structured[0]
+                heroes[identity] = selected
+                selected_identities.add(identity)
+            elif len(structured) > 1:
+                raise ValueError(f"{file.name}: selected-offer hero has ambiguous structured identity")
+            elif len(observed) == 1:
+                identity = next(iter(observed))
+                heroes.setdefault(identity, selected)
+                selected_identities.add(identity)
+            elif len(observed) > 1:
+                raise ValueError(f"{file.name}: selected-offer hero has ambiguous movement identity")
+            else:
+                raise ValueError(f"{file.name}: selected-offer hero lacks structured offer identity")
         for identity in heroes.keys() | observed.keys():
             tag, digest, section, product, index = identity
             moves, core = publication(tag, digest)
@@ -179,7 +214,27 @@ def audit(directory):
                         if core["run_date"] == "2026-11-28" and move != ("2026-11-23", 5.3, "2026-11-24", 5.5):
                             raise ValueError(f"Unexpected November Income Plus archive endpoints: {move}")
                         verified_income_plus.add((tag, banner))
-            if hero and move and hero.get("text") == percent(move[3]) and not banners:
+            if (identity in selected_identities and hero and not banners and section == "TD"
+                    and product.split("|")[1:2] == ["3b2158a8-34ee-4cb2-870d-1b741ad6e77e"]):
+                selected = [r for r in core["sections"][section]["rates"] if r.get("product_key") == product
+                            and r.get("rate_index") == index and r.get("term") == "P12M"
+                            and r.get("interest_payment") == "monthly"]
+                if len(selected) != 1:
+                    raise ValueError(f"{key}: selected Income Plus offer is not unique")
+                current = selected[0].get("rate")
+                try:
+                    current = float(current)
+                except (TypeError, ValueError):
+                    current = None
+                if current is None or isinstance(selected[0].get("rate"), bool) or not math.isfinite(current):
+                    raise ValueError(f"{key}: selected Income Plus rate is invalid")
+                if current <= 1:
+                    current *= 100
+                if hero.get("text") != percent(current):
+                    raise ValueError(f"{key}: selected Income Plus hero does not match the verified offer")
+                verified_income_plus.add((tag, "no movement badge"))
+            if (hero and move and hero.get("text") == percent(move[3]) and not banners
+                    and identity not in selected_identities):
                 raise ValueError(f"{key}: missing advertised change {move}")
     if not verified_income_plus:
         raise ValueError("Income Plus regression screen was not verified")

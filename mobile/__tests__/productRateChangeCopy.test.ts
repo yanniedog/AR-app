@@ -26,6 +26,22 @@ describe('product rate-change copy', () => {
     }, true)).toBe('Advertised rate ↓ 5 bps · 1 Aug 2026');
   });
 
+  it('labels the exact structured metric being compared', () => {
+    const change = {
+      kind: 'changed' as const,
+      trackedSince: '2026-07-01',
+      observations: 4,
+      observedOn: '2026-08-01',
+      fromRate: 0.061,
+      toRate: 0.062,
+      bps: 10,
+    };
+    expect(productRateChangeText(change, true, 'comparison_rate'))
+      .toBe('Comparison rate ↑ 10 bps · 1 Aug 2026');
+    expect(productRateChangeText(change, true, 'ongoing_rate'))
+      .toBe('Ongoing rate ↑ 10 bps · 1 Aug 2026');
+  });
+
   it('keeps the full product-page line with the best advertised rate endpoints', () => {
     expect(productRateChangeText({
       kind: 'changed',

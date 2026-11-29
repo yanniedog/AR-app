@@ -4,7 +4,7 @@ import explorerCapture from './fixtures/app-explorer-45897919403.json';
 import retainedEvidence from './fixtures/product-evidence-criteria-retained.json';
 import sample from '../assets/sample/details.json';
 import type { ProductDetail } from '../src/types';
-import { dedupeDetailItems, dedupeFacts, groupUnlinkedGenericFacts, isAnnualFee, uiDetailItem, uiLegacyDetailFacts, uiNormalizedProductFact, uiProductFactValue } from '../src/lib/productUiFacts';
+import { dedupeDetailItems, dedupeFacts, groupUnlinkedGenericFacts, isAnnualFee, mergeLegacyDetailItems, uiDetailItem, uiLegacyDetailFacts, uiNormalizedProductFact, uiProductFactValue } from '../src/lib/productUiFacts';
 import { uiCount, uiJoin, uiLabel, uiPublishedFeeName, uiProductKeyLabel, uiPublishedText } from '../src/lib/uiCopy';
 
 test('groups the indistinguishable feature rows captured on the Virgin Money product', () => {
@@ -41,7 +41,7 @@ test('counts each published generic Police Bank feature, including identical sou
   const features = (sample.products[key] as ProductDetail).features!;
   expect(features.filter(item => item.label === 'OTHER')).toHaveLength(16);
   expect(dedupeDetailItems(features).filter(item => item.label === 'OTHER')).toHaveLength(13);
-  const facts = uiLegacyDetailFacts(features, 'Features');
+  const facts = uiLegacyDetailFacts(mergeLegacyDetailItems(features, [], 'Features'), 'Features');
   expect(facts.filter(fact => fact.label.startsWith('Other feature'))).toEqual([
     expect.objectContaining({ label: 'Other feature · 16', value: 'Conditions apply' }),
   ]);
@@ -323,6 +323,45 @@ test('annual fees and fee categories use controlled labels, never raw codes', ()
     expect(uiDetailItem({ label: code, amount: '46' }, 0, 'Fees').label).toBe(label);
   }
   expect(uiNormalizedProductFact({ id: 'f', kind: 'fee', canonicalKey: 'fee.annual_fee', value: 395 } as never).label).toBe('Annual fee');
+});
+
+test('a normalized fact does not hide distinct legacy entries in the same category', () => {
+  const normalized = [{
+    id: 'offset',
+    kind: 'feature',
+    canonicalKey: 'feature.offset',
+    sourceType: 'OFFSET',
+  }] as never;
+  const legacy = [
+    { label: 'OFFSET' },
+    { label: 'DIGITAL_WALLET', value: 'Apple Pay' },
+  ];
+  expect(mergeLegacyDetailItems(legacy, normalized, 'Features')).toEqual([
+    { label: 'DIGITAL_WALLET', value: 'Apple Pay' },
+  ]);
+});
+
+test('cross-representation merging preserves different values for the same source type', () => {
+  const normalized = [{
+    id: 'wallet',
+    kind: 'feature',
+    canonicalKey: 'feature.digital_wallet',
+    sourceType: 'DIGITAL_WALLET',
+    unit: 'text',
+    value: 'Apple Pay',
+  }] as never;
+  const legacy = [
+    { label: 'DIGITAL_WALLET', value: 'Apple Pay' },
+    { label: 'DIGITAL_WALLET', value: 'Google Pay' },
+  ];
+  expect(mergeLegacyDetailItems(legacy, normalized, 'Features')).toEqual([
+    { label: 'DIGITAL_WALLET', value: 'Google Pay' },
+  ]);
+});
+
+test('missing legacy and normalized facts preserve the category loading state', () => {
+  expect(mergeLegacyDetailItems(undefined, [], 'Features')).toBeUndefined();
+  expect(mergeLegacyDetailItems([], [], 'Eligibility')).toBeUndefined();
 });
 
 test('identical normalized facts are one fact', () => {

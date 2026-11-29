@@ -109,6 +109,7 @@ function adb(args, { allowFail = false, timeout = 60000, encoding = 'utf8' } = {
   return res.stdout;
 }
 const sh = (cmd, opts) => adb(['shell', cmd], opts);
+export const shellQuote = value => `'${String(value).replaceAll("'", "'\\''")}'`;
 
 // ---------- UI hierarchy ----------
 
@@ -567,6 +568,15 @@ class Explorer {
       visible: screen.slice(0, 40).map(i => i.label).filter(Boolean),
       ...extra,
     };
+    const appNodes = settled.nodes.filter(node => node.pkg === PKG);
+    const hero = appNodes.find(node => node.id === 'selected-offer-rate' || node.id?.startsWith('["rate-evidence",'));
+    for (const node of appNodes) {
+      const label = node.text || node.desc || '';
+      if (/Best advertised [↑↓]/i.test(label) ||
+          (hero && /[↑↓].*bps.*→/.test(label) && !label.endsWith('→ ' + hero.text))) {
+        step.error ??= 'Rate change does not match the selected offer: ' + label;
+      }
+    }
     this.steps.push(step);
     const flag = step.alive ? '' : ' CRASHED';
     console.log(`[${slug}] settle ${step.settleMs}ms${settled.timedOut ? ' (timeout)' : ''} jank ${frames.janky}/${frames.frames}${flag}`);
@@ -612,7 +622,7 @@ class Explorer {
   async open(route, name) {
     const uri = `${SCHEME}://${route.replace(/^\//, '')}`;
     const t0 = Date.now();
-    sh(`am start -W -a android.intent.action.VIEW -d '${uri}' ${PKG}`, { allowFail: true });
+    sh(`am start -W -a android.intent.action.VIEW -d ${shellQuote(uri)} ${shellQuote(PKG)}`, { allowFail: true });
     return this.record(name || `open ${route}`, { route, intentMs: Date.now() - t0 }, undefined, t0);
   }
 
@@ -922,7 +932,7 @@ class Explorer {
     if (step.scroll) {
       const t0 = Date.now();
       for (let i = 0; i < (step.times ?? 1); i += 1) {
-        this.swipe(step.scroll);
+        this.swipe(step.scroll, step.scrollFraction);
         await sleep(350);
       }
       const rec = await this.record(label, {}, undefined, t0);
