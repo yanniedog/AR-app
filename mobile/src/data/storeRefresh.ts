@@ -45,6 +45,8 @@ import { bootMark } from '../lib/bootTrace';
 import { afterFirstValue } from '../lib/firstValue';
 import { verifiedDetailsSha } from './detailsIdentity';
 import { classifyLoadFailure, failureMeansOffline } from './loadFailure';
+import { buildSelectedRateEditionCooperatively, previousRateEditionForRefresh } from './selectedRateChange';
+import { historicalSourceIdentity } from './historyIdentity';
 
 type NotifyContext = {
   previousCore: CorePayload | null;
@@ -486,6 +488,9 @@ export function createRefreshActions(set: StoreSet, get: StoreGet) {
             if (!background) await yieldToUi();
           }
           const bundle = liveMatches ? null : await cache.readBundle();
+          const cachedPreviousRateEdition = bundle
+            ? await cache.readPreviousRateEdition()
+            : live.previousRateEdition;
           if (liveMatches || bundle) {
             const adoptingRevision = !!remote.payload_revision && !samePayloadIdentity(live.manifest, remote);
             if (adoptingRevision) closeSuitabilityGateUntilRebuild();
@@ -521,6 +526,7 @@ export function createRefreshActions(set: StoreSet, get: StoreGet) {
                 bankSpreadHistoryError: null,
               } : {}),
               ...(bundle ? {
+                previousRateEdition: cachedPreviousRateEdition ?? undefined,
                 core: bundle.core,
                 coreIntegrity: bundle.integrity,
                 coreAssetState: cachedAssetStateForProviderCoverage(
@@ -555,19 +561,65 @@ export function createRefreshActions(set: StoreSet, get: StoreGet) {
         const matchesPreviousDetails = (details: DetailsPayload | null): details is DetailsPayload =>
           !!details && details.run_date === previousCore?.run_date &&
           (!previousDetailsSha || verifiedDetailsSha(details) === previousDetailsSha);
-        const previousDetails = get().details;
+        let previousDetails = get().details;
         let previousDetailsProducts = matchesPreviousDetails(previousDetails) ? previousDetails.products ?? null : null;
-        const needPreviousDetails = needsDetailsForNotifications(
-          get().prefs,
-          get().subscriptions,
-        );
-        if (!previousDetailsProducts && previousCore && needPreviousDetails) {
+        // Adjacent-offer comparisons are a product guarantee, not a notification
+        // preference. Recover the verified cached details even when alerts are off.
+        if (!previousDetailsProducts && previousCore && previousSource === 'remote') {
           const cachedDetails = await cache.readDetails();
           if (matchesPreviousDetails(cachedDetails)) {
+            previousDetails = cachedDetails;
             previousDetailsProducts = cachedDetails.products ?? null;
             if (canAdopt() && !get().details) set({ details: cachedDetails });
           }
         }
+        const incomingIndex = historyDatesIndex?.dates.indexOf(remote.run_date) ?? -1;
+        const predecessorRunDate = incomingIndex > 0 ? historyDatesIndex?.dates[incomingIndex - 1] : undefined;
+        const predecessorHead = predecessorRunDate
+          ? historyDatesIndex?.revision_heads?.[predecessorRunDate]
+          : undefined;
+        const selectedPredecessorIdentity = predecessorRunDate && predecessorHead && historyDatesIndex
+          ? historicalSourceIdentity(historyDatesIndex, predecessorRunDate)
+          : undefined;
+        const installedHistoryDatesIndex = meta && adoptionOwner &&
+          samePayloadIdentity(meta.manifest, adoptionOwner)
+          ? parseHistoryDatesIndex(meta.historyDatesIndex, meta.manifest)
+          : null;
+        const installedPredecessorIdentity = predecessorRunDate && installedHistoryDatesIndex?.revision_heads?.[predecessorRunDate]
+          ? historicalSourceIdentity(installedHistoryDatesIndex, predecessorRunDate)
+          : undefined;
+        const previousRevision = adoptionOwner?.payload_revision;
+        const installedPredecessorIsSelected = previousCore?.run_date === predecessorRunDate &&
+          !!previousRevision && !!predecessorHead &&
+          previousRevision.revision === predecessorHead.revision &&
+          previousRevision.generation_id === predecessorHead.generation_id &&
+          previousRevision.bundle_sha256 === predecessorHead.bundle_sha256 &&
+          installedPredecessorIdentity === selectedPredecessorIdentity;
+        const adjacentRateEdition = previousSource === 'remote' && previousCore &&
+          matchesPreviousDetails(previousDetails) && installedPredecessorIsSelected &&
+          selectedPredecessorIdentity
+          ? (await buildSelectedRateEditionCooperatively({
+              core: previousCore,
+              details: previousDetails,
+              manifest: adoptionOwner,
+              coreIntegrity: get().coreIntegrity,
+            }, selectedPredecessorIdentity, {
+              shouldContinue: canAdopt,
+              yieldControl: () => yieldToUi(0),
+            })) ?? undefined
+          : undefined;
+        if (!canAdopt()) return false;
+        // A corrected publication for the current date must keep the adjacent
+        // earlier-dated observations. Replacing them with same-date values would
+        // make every comparison inadmissible and persist that loss across restart.
+        const previousRateEdition = previousRateEditionForRefresh(
+          get().previousRateEdition,
+          previousCore?.run_date,
+          remote.run_date,
+          adjacentRateEdition,
+          incomingIndex > 0 && predecessorRunDate === previousCore?.run_date,
+          selectedPredecessorIdentity,
+        );
         const { text, core, integrity } = await downloadCore(
           remote.files.core.url,
           remote.files.core.sha256,
@@ -641,6 +693,14 @@ export function createRefreshActions(set: StoreSet, get: StoreGet) {
           text,
         );
         bootMark('core-saved');
+        // This sidecar is optional display evidence. Commit it only after the
+        // new core succeeds and never turn a valid catalogue refresh into a
+        // failure if local persistence is unavailable.
+        try {
+          await cache.writePreviousRateEdition(previousRateEdition ?? null, canAdopt);
+        } catch (caught) {
+          debugLog.warn('store', `selected-rate edition cache unavailable: ${String((caught as Error)?.message ?? caught)}`);
+        }
         if (!canAdopt()) return false;
         // Publish the exact asset bindings after the core commits, but before
         // exposing its values: an on-screen ensure must not race a missing sidecar.
@@ -680,6 +740,7 @@ export function createRefreshActions(set: StoreSet, get: StoreGet) {
           closeSuitabilityGateUntilRebuild();
         }
         set({
+          previousRateEdition,
           core,
           coreIntegrity: integrity,
           coreAssetState: liveAssetStateForProviderCoverage(integrity, core.coverage),

@@ -205,9 +205,14 @@ function ProductCardView({
   const advertisedValue = !hasDisplayedRateOverride && resolution
     ? resolution.status === 'exact' && resolution.verifiedCurrent ? resolution.payableRate : null
     : rateValue;
-  const rateChange = useProductRateChangeSummary(row, section,
-    showingComparisonRate || rateLabel === 'Ongoing rate' ? null : advertisedValue);
-  const rateChangeText = productRateChangeText(rateChange, true);
+  const rateChangeMetric = showingComparisonRate ? 'comparison_rate'
+    : rateLabel === 'Ongoing rate' ? 'ongoing_rate'
+      : 'rate';
+  const rateChangeDisplayed = rateChangeMetric === 'rate' ? advertisedValue : rateValue;
+  const rateChange = useProductRateChangeSummary(
+    row, section, rateChangeDisplayed, rateChangeMetric,
+  );
+  const rateChangeText = productRateChangeText(rateChange, true, rateChangeMetric);
   const cardId = section === 'Mortgage' ? undefined : `rate-card-${section}`;
   const movementId = rateChangeText ? rateEvidenceId('rate-move', manifest, section, row) : undefined;
   const receipt = rowVerificationReceipt(row);

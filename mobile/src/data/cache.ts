@@ -24,6 +24,7 @@ import type { DatesIndex } from './datesIndex';
 import { assertHistoryDatesIndexAdvances, parseHistoryDatesIndex } from './historyDatesIndex';
 import { historicalSourceIdentity } from './historyIdentity';
 import { DETACHED_HISTORY_MAX_ENCODED } from './detachedHistoricalBankRateCatalogueWire';
+import { validSelectedRateEdition, type SelectedRateEdition } from './selectedRateChange';
 
 const IS_WEB = Platform.OS === 'web';
 const DIR = IS_WEB ? 'ar-rates:payload/' : `${FileSystem.documentDirectory}payload/`;
@@ -57,6 +58,8 @@ const CORE_HISTORY_RECOVERY = `${DIR}core-history-recovery.json`;
 // rewrites the multi-MB core bundle. Keyed by coreSha so a new core run
 // automatically invalidates stale optional hashes.
 const OPTIONAL_META = `${DIR}optional-meta.json`;
+const PREVIOUS_RATE_EDITION = `${DIR}previous-rate-edition.json`;
+const PREVIOUS_RATE_EDITION_TMP = `${PREVIOUS_RATE_EDITION}.tmp`;
 
 function versionedAsset(path: string, sha?: string): string {
   if (!sha) return path;
@@ -170,14 +173,19 @@ async function webGet(path: string): Promise<string | null> {
 }
 
 async function webSet(path: string, value: string): Promise<void> {
-  webMemory.set(path, value);
   const db = await webDb();
-  if (!db) return;
-  await new Promise<void>((resolve) => {
-    const request = db.transaction('files', 'readwrite').objectStore('files').put(value, path);
-    request.onsuccess = () => resolve();
-    request.onerror = () => resolve();
+  if (!db) {
+    webMemory.set(path, value);
+    return;
+  }
+  await new Promise<void>((resolve, reject) => {
+    const transaction = db.transaction('files', 'readwrite');
+    transaction.objectStore('files').put(value, path);
+    transaction.oncomplete = () => resolve();
+    transaction.onerror = () => reject(transaction.error ?? new Error('IndexedDB cache write failed'));
+    transaction.onabort = () => reject(transaction.error ?? new Error('IndexedDB cache write aborted'));
   });
+  webMemory.set(path, value);
 }
 
 async function webDelete(path: string): Promise<void> {
@@ -581,6 +589,36 @@ export const cache = {
     await ensureDir();
     await writeVersionedAsset(DETAILS, json, sha);
     if (verifiedAssetSha) await writeText(`${versionedAsset(DETAILS, sha)}.verified`, JSON.stringify(await detailsCacheIdentity(json, verifiedAssetSha)));
+  },
+
+  async readPreviousRateEdition(): Promise<SelectedRateEdition | null> {
+    const primary = await readJson<SelectedRateEdition>(PREVIOUS_RATE_EDITION);
+    if (validSelectedRateEdition(primary)) return primary;
+    const temporary = await readJson<SelectedRateEdition>(PREVIOUS_RATE_EDITION_TMP);
+    return validSelectedRateEdition(temporary) ? temporary : null;
+  },
+
+  async writePreviousRateEdition(
+    edition: SelectedRateEdition | null,
+    isCurrent: () => boolean = () => true,
+  ): Promise<void> {
+    return serialize(async () => {
+      await ensureDir();
+      if (!isCurrent()) return;
+      if (!edition) {
+        await deletePath(PREVIOUS_RATE_EDITION);
+        await deletePath(PREVIOUS_RATE_EDITION_TMP);
+        return;
+      }
+      if (!validSelectedRateEdition(edition)) throw new Error('Invalid previous selected-rate edition');
+      await writeText(PREVIOUS_RATE_EDITION_TMP, JSON.stringify(edition));
+      if (!isCurrent()) {
+        await deletePath(PREVIOUS_RATE_EDITION_TMP);
+        return;
+      }
+      await deletePath(PREVIOUS_RATE_EDITION);
+      await movePath(PREVIOUS_RATE_EDITION_TMP, PREVIOUS_RATE_EDITION);
+    });
   },
 
   async readSearchIndex(): Promise<SearchIndexPayload | null> {

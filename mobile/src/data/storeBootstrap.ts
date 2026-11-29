@@ -64,7 +64,7 @@ export function createBootstrapActions(
         bootMark('cache-read');
         // Retain old sample bytes on disk, but require a verified downloaded dataset.
         const bundle = cachedBundle?.meta.source === 'sample' ? null : cachedBundle;
-        const [rawCachedSearch, cachedOptionalMeta, cachedHistory, cachedProductHistory] = await Promise.all([
+        const [rawCachedSearch, cachedOptionalMeta, cachedHistory, cachedProductHistory, cachedPreviousRateEdition] = await Promise.all([
           effectiveDeepSearch(prefs) ? cache.readSearchIndex() : Promise.resolve(null),
           effectiveDeepSearch(prefs) ? cache.readOptionalMeta() : Promise.resolve(null),
           effectiveHistoryRibbon(prefs) ? readValidatedHistoryBanks() : Promise.resolve(null),
@@ -82,6 +82,7 @@ export function createBootstrapActions(
                 return runOk && shaOk ? normalized : null;
               })
             : Promise.resolve(null),
+          cache.readPreviousRateEdition(),
         ]);
         const searchAsset = bundle?.meta.manifest.files.search_index;
         const cachedSearch =
@@ -119,6 +120,9 @@ export function createBootstrapActions(
               : { status: 'cached', data: bundle.integrity },
             manifest: bundle.meta.manifest,
             productEvidenceHead: selectedProductEvidenceHead(bundle.meta.historyDatesIndex, bundle.meta.manifest),
+            previousRateEdition: cachedPreviousRateEdition && cachedPreviousRateEdition.runDate < bundle.core.run_date
+              ? cachedPreviousRateEdition
+              : undefined,
             source: bundle.meta.source,
             status: 'ready',
             error: null,
@@ -223,9 +227,15 @@ export function createBootstrapActions(
 
     async ensureCoreLoaded() {
       if (get().core) return;
-      const bundle = await cache.readBundle();
+      const [bundle, cachedPreviousRateEdition] = await Promise.all([
+        cache.readBundle(),
+        cache.readPreviousRateEdition(),
+      ]);
       if (bundle && bundle.meta.source !== 'sample') {
         set({
+          previousRateEdition: cachedPreviousRateEdition && cachedPreviousRateEdition.runDate < bundle.core.run_date
+            ? cachedPreviousRateEdition
+            : undefined,
           core: bundle.core,
           coreIntegrity: bundle.integrity,
           coreAssetState: { status: 'cached', data: bundle.integrity },
@@ -249,6 +259,7 @@ export const bootstrapInitialState = {
   source: 'sample' as const,
   manifest: null,
   productEvidenceHead: null,
+  previousRateEdition: undefined,
   core: null,
   coreIntegrity: null,
   coreAssetState: {
