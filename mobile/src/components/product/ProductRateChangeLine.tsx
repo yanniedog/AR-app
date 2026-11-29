@@ -2,7 +2,7 @@ import React, { useMemo } from 'react';
 
 import { formatRate, formatRateChangeDate } from '../../data/format';
 import type { ProductBestRateSummary } from '../../data/productHistoryModel';
-import { rateEvidenceId } from '../../data/exactRateMove';
+import { exactRateMove, rateEvidenceId } from '../../data/exactRateMove';
 import { selectedRateChange, type SelectedRateMetric } from '../../data/selectedRateChange';
 import { sourceRowForPublicRow } from '../../data/publicRateIntegration';
 import { useStore } from '../../data/store';
@@ -49,14 +49,20 @@ export function useProductRateChangeSummary(
   const manifest = useStore(state => state.manifest);
   const integrity = useStore(state => state.coreIntegrity);
   const previous = useStore(state => state.previousRateEdition);
-  return useMemo(() => selectedRateChange(
-    previous,
-    { core, details, manifest, coreIntegrity: integrity },
-    sourceRowForPublicRow(row),
-    section,
-    metric,
-    displayed,
-  ), [previous, core, details, manifest, integrity, row, section, metric, displayed]);
+  return useMemo(() => {
+    const source = sourceRowForPublicRow(row);
+    const retained = selectedRateChange(
+      previous,
+      { core, details, manifest, coreIntegrity: integrity },
+      source,
+      section,
+      metric,
+      displayed,
+    );
+    return retained ?? (!previous && metric === 'rate'
+      ? exactRateMove(core, section, source, displayed, integrity)
+      : null);
+  }, [previous, core, details, manifest, integrity, row, section, metric, displayed]);
 }
 
 export function ProductRateChangeSummaryLine({

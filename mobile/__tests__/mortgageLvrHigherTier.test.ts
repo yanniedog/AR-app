@@ -1,4 +1,9 @@
-import { higherLvrTierFallbacks, mortgageComparisonRows, mortgageComparisonRowsCooperatively, mortgageComparisonValues } from '../src/data/mortgageComparison';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { gunzipSync } from 'node:zlib';
+import { higherLvrTierFallbacks, mortgageComparisonRows, mortgageComparisonRowsCooperatively, mortgageComparisonValues,
+  type MortgageComparisonScope } from '../src/data/mortgageComparison';
+import { freezeBootCounts, resetBootCountsForTests } from '../src/lib/bootCounters';
 import type { RateRow } from '../src/types';
 
 const row = (product_key: string, lvr_tier: string, rate: string, extra: Partial<RateRow> = {}) => ({
@@ -34,6 +39,38 @@ test('a ranked prefix only offers a fallback the full catalogue would also offer
   expect(prefix!.rows).toEqual([other]);
   const full = await mortgageComparisonRowsCooperatively([other, above, contained], at('70'), undefined, control);
   expect(full!.rows).toEqual([other, contained]);
+});
+
+test('the leading page and full scope share one tier scan of the published mortgage book', async () => {
+  const path = join(__dirname, '../__fixtures__/public-2026-09-11/core.json.gz');
+  const rows: RateRow[] = JSON.parse(gunzipSync(readFileSync(path)).toString()).sections.Mortgage.rates;
+  const value = at('80');
+  const expected = mortgageComparisonRows(rows, value);
+  const prefix = rows.slice(0, 120);
+  const captured: MortgageComparisonScope[] = [];
+  resetBootCountsForTests();
+  try {
+    const full = await mortgageComparisonRowsCooperatively(rows, value, undefined, {
+      yieldControl: async () => undefined,
+      leading: { rows: prefix, onReady: scope => { captured.push(scope); return true; } },
+    });
+    expect(Object.fromEntries(freezeBootCounts())).toMatchObject({
+      'pricing-tier-scan': 1,
+      'pricing-tier-scan-reused': 1,
+    });
+    expect(full?.rows).toEqual(expected.rows);
+    expect(full?.unverified).toBe(expected.unverified);
+    expect(captured).toHaveLength(1);
+    const prefixRows = new Set(prefix);
+    expect(captured[0].rows).toEqual(expected.rows.filter(rate => prefixRows.has(rate)));
+    expect(captured[0].unverified).toBe(captured[0].rows.filter(rate => expected.unverifiedRows.has(rate)).length);
+
+    value.lvr = '90';
+    const rescoped = await mortgageComparisonRowsCooperatively(rows, value, undefined, { yieldControl: async () => undefined });
+    expect(rescoped?.rows).toEqual(mortgageComparisonRows(rows, value).rows);
+  } finally {
+    resetBootCountsForTests();
+  }
 });
 
 test('a loan already chosen for comparison needs a tier containing the LVR', () => {
