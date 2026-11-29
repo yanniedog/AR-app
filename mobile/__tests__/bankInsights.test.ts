@@ -206,6 +206,35 @@ describe('filterBankInsightsForSuitability', () => {
     expect(marketActivityModel(filtered, 'Mortgage', 'All')).not.toBeNull();
   });
 
+  test('rebuilds lender history when a hidden bonus row shares a visible base product key', () => {
+    const withBonus: CorePayload = {
+      ...filterCore,
+      sections: {
+        ...filterCore.sections,
+        Savings: {
+          ...emptySection(),
+          rates: [
+            ...filterCore.sections.Savings.rates,
+            {
+              provider: 'GammaBank',
+              product_key: 'gamma-standard',
+              product_name: 'Gamma Saver',
+              rate: '0.061',
+              account_class: 'standard',
+              ribbon_deposit_kind: 'bonus',
+            },
+          ],
+        },
+      },
+    };
+    const filtered = filterBankInsightsForSuitability(payload, withBonus, false);
+    expect(filtered!.banks.GammaBank.Savings).toEqual({
+      median: [null, null, 0.052],
+      best: [null, null, 0.052],
+      count: [null, null, 1],
+    });
+  });
+
   test('returns the complete feed when non-standard products are enabled', () => {
     expect(filterBankInsightsForSuitability(payload, filterCore, true)).toBe(payload);
   });

@@ -513,6 +513,12 @@ export function createRefreshActions(set: StoreSet, get: StoreGet) {
               offline: false,
               pendingIngestRunDate,
               ...(adoptingRevision ? { details: null } : {}),
+              // Revision-bound optional assets must not stay attached to a
+              // manifest whose hashes changed; background refresh may not re-ensure them.
+              ...(optionalWork.historyBanks ? { historyBanks: null, historyBanksError: null } : {}),
+              ...(optionalWork.bankInsights ? { bankInsights: null, bankInsightsError: null } : {}),
+              ...(live.manifest?.files.rba_calendar?.sha256 !== remote.files.rba_calendar?.sha256
+                ? { rbaCalendar: null, rbaCalendarSha: null, rbaCalendarError: null } : {}),
               ...(searchIndexChanged ? {
                 // A corrected optional index can arrive without a core SHA
                 // change. Never let Search keep filtering with the previous

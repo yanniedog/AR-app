@@ -1295,6 +1295,25 @@ describe('optional feature prefs', () => {
     expect(store.getState().bankInsightsError).toBeNull();
   });
 
+  it('ensureBankInsights drops a download whose bank-history edition was replaced mid-flight', async () => {
+    store.setState({ prefs: proPrefs, source: 'remote', manifest: remoteManifest, core: remoteCore, bankInsights: null });
+    mockReadMeta.mockResolvedValue({
+      manifest: remoteManifest, source: 'remote', savedAt: '2026-06-09T00:00:00Z',
+      coreSha: remoteManifest.files.core.sha256, detailsSha: null, bankInsightsSha: null,
+    });
+    const insights = { schema_version: 1, run_date: remoteCore.run_date, run_dates: [remoteCore.run_date], banks: {}, events: [] };
+    mockDownloadBankInsights.mockImplementation(async () => {
+      const asset = remoteManifest.files.bank_history!;
+      store.setState({ manifest: { ...remoteManifest, files: { ...remoteManifest.files, bank_history: { ...asset, sha256: 'next-edition' } } } });
+      return { text: JSON.stringify(insights), bankInsights: insights };
+    });
+
+    await store.getState().ensureBankInsights();
+
+    expect(mockDownloadBankInsights).toHaveBeenCalledTimes(1);
+    expect(store.getState().bankInsights).toBeNull();
+  });
+
   it('ensureBankInsights surfaces an error and keeps state null when download fails', async () => {
     store.setState({
       prefs: proPrefs,
