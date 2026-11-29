@@ -557,15 +557,17 @@ describe('leading scope', () => {
   const settle = async (until: () => boolean) => {
     for (let step = 0; step < 300 && !until(); step++) await act(async () => { await jest.advanceTimersByTimeAsync(10); });
   };
-  // Hold every full-book scope call (more rows than the prefix limit) until released.
+  // Hold the result of every full-book scope call (more rows than the prefix limit) until released.
   let gates: (() => void)[] = [];
   const releaseAll = () => { const open = gates; gates = []; open.forEach(resolve => resolve()); };
   beforeEach(() => {
     renders.length = 0; gates = [];
     const real = mortgageComparison.mortgageComparisonRowsCooperatively;
     jest.spyOn(mortgageComparison, 'mortgageComparisonRowsCooperatively').mockImplementation(async (...args) => {
+      // One call prepares the prefix and the full book: let it publish the prefix, then hold the full selection.
+      const scope = await real(...args);
       if (args[0].length > lead.limit) await new Promise<void>(resolve => { gates.push(resolve); });
-      return real(...args);
+      return scope;
     });
   });
   afterEach(() => { jest.restoreAllMocks(); });
