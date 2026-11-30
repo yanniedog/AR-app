@@ -164,8 +164,10 @@ test('clearing Rates scope retains a newer pending loan edit instead of replayin
 
 test('starting fresh drops edits queued while unavailable and makes the record available again', async () => {
   mockValues.set(SECURE_STORE_KEYS.mortgageComparisonProfile, '{malformed');
-  const { profile, storage } = boot();
+  const { profile, storage, session, defaults } = boot();
+  session.initializeRatesSession(defaults.DEFAULT_PREFS, 'Mortgage');
   profile.saveMortgageComparisonInputs(comparison);
+  profile.saveMortgageComparisonFacets(facets);
   await profile.openMortgageComparisonProfile();
   expect(profile.useMortgageComparisonProfile.getState().status).toBe('unavailable');
 
@@ -173,4 +175,5 @@ test('starting fresh drops edits queued while unavailable and makes the record a
   expect(profile.useMortgageComparisonProfile.getState().status).toBe('saved');
   expect(profile.useMortgageComparisonProfile.getState().profile.inputs).toEqual({ loanAmount: '', lvr: '' });
   expect(mockValues.get(SECURE_STORE_KEYS.mortgageComparisonProfile)).toBe('{malformed');
+  expect(session.useRatesSession.getState().sections.Mortgage.filters).toMatchObject({ loanPurposes: [], repaymentTypes: [] });
 });

@@ -73,7 +73,9 @@ subscribeCustomerProfile((profile, event) => {
   const previousFacets = committed?.facets;
   committed = { inputs: comparisonInputs(profile.inputState), facets: profile.inputState.comparison.facets };
   if (!pending.inputs) setMortgageComparisonInputs(committed.inputs);
-  if (!pending.facets && previousFacets && JSON.stringify(previousFacets) !== JSON.stringify(committed.facets)) applyFacets(committed.facets);
+  // On a reset, chips chosen while storage was unavailable were already applied to
+  // Rates; apply the fresh facets even when nothing was committed before.
+  if (!pending.facets && (event.reset || (previousFacets && JSON.stringify(previousFacets) !== JSON.stringify(committed.facets)))) applyFacets(committed.facets);
   publishProfile();
 });
 
