@@ -153,7 +153,6 @@ def audit(directory):
     evidence_identities = {}
     identities_by_label = {}
     detail_identities = {}
-    unresolved_saved = set()
     sources = {}
     for evidence_file in Path(directory).rglob("rate-evidence.json"):
         evidence = json.loads(evidence_file.read_text())
@@ -202,10 +201,10 @@ def audit(directory):
                 active_detail = tapped_identity
             elif step.get("name") == "open product from saved rates" and not route:
                 # A Saved reopen never inherits the previous offer: it binds only to a
-                # uniquely resolved tapped offer and otherwise fails the capture.
+                # uniquely resolved tapped offer even if Android saved no hero or hierarchy.
                 active_detail = saved_offer_identities(step, tag, digest)
-                if capture and not active_detail:
-                    unresolved_saved.add((report_parent, capture))
+                if not active_detail and not step.get("skipped"):
+                    raise ValueError(f"{capture or step['name']}: Saved tap does not resolve to one published offer")
             if capture and active_detail:
                 detail_identities.setdefault((report_parent, capture), set()).update(active_detail)
     for file in Path(directory).rglob("*.nodes.json"):
@@ -256,8 +255,6 @@ def audit(directory):
         # Exact-rate routes use a stable short selector that survives Android's
         # resource-id normalisation. Bind it to the unique structured movement
         # on the same screen before reconciling the archived offer identity.
-        if selected_heroes and (report_parent, capture) in unresolved_saved:
-            raise ValueError(f"{file.name}: Saved tap does not resolve to one published offer")
         if selected_heroes:
             selected = selected_heroes[0]
             selected_bounds = selected.get("bounds")
