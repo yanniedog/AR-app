@@ -155,5 +155,23 @@ export function renderSessionCoverage(report) {
     }
     lines.push('');
   }
+  // The scripted verdict only covers tagged steps. Keep long loading on full
+  // crawl steps visible without folding crawler timing into that verdict.
+  if (steps.some(step => step.session)) {
+    const loading = steps.filter(step => !step.session && step.maxLoadingMs >= THRESHOLDS.stuckSpinnerMs);
+    const gaps = steps.filter(step => !step.session && (step.maxLoadingMs ?? 0) < THRESHOLDS.stuckSpinnerMs &&
+      step.loadingUnverifiedMs >= THRESHOLDS.stuckSpinnerMs);
+    if (loading.length || gaps.length) {
+      lines.push(`**Loading outside the scripted session:** ${loading.length} observed for at least 15 s, ${gaps.length} with incomplete hierarchy evidence`, '');
+      for (const step of [...loading.sort((a, b) => b.maxLoadingMs - a.maxLoadingMs),
+        ...gaps.sort((a, b) => b.loadingUnverifiedMs - a.loadingUnverifiedMs)].slice(0, 8)) {
+        const observed = step.maxLoadingMs >= THRESHOLDS.stuckSpinnerMs;
+        lines.push(`- #${step.n} ${step.name}: ${observed ? `${ms(step.maxLoadingMs)} observed loading` :
+          `${ms(step.loadingUnverifiedMs)} without confirming that loading cleared`}`);
+      }
+      if (loading.length + gaps.length > 8) lines.push('- Further observations are in report.json.');
+      lines.push('');
+    }
+  }
   return lines;
 }
