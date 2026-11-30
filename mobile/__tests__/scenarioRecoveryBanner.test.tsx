@@ -1,7 +1,7 @@
 import * as SecureStore from 'expo-secure-store';
 import React from 'react';
 import TestRenderer, { act, type ReactTestRenderer } from 'react-test-renderer';
-import { Platform } from 'react-native';
+import { Alert, Platform } from 'react-native';
 
 import { ScenarioRecoveryBanner } from '../src/components/ScenarioRecoveryBanner';
 import {
@@ -54,6 +54,32 @@ describe('ScenarioRecoveryBanner', () => {
     });
     expect(SecureStore.deleteItemAsync).not.toHaveBeenCalled();
     expect(() => tree.root.findByProps({ accessibilityRole: 'alert' })).toThrow();
+    act(() => tree.unmount());
+  });
+
+  it('starts fresh only after confirmation and keeps the unreadable copy aside', async () => {
+    const values = new Map<string, string>([['ar.customer-profile.v1', '{corrupt']]);
+    jest.mocked(SecureStore.getItemAsync).mockImplementation(async key => values.get(key) ?? null);
+    jest.mocked(SecureStore.setItemAsync).mockImplementation(async (key, value) => { values.set(key, value); });
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+    let tree!: InspectableRenderer;
+    await act(async () => {
+      tree = TestRenderer.create(<ScenarioRecoveryBanner />) as InspectableRenderer;
+      await ensureUserRateScenarioLoaded();
+    });
+    const startFresh = tree.root.findByProps({ accessibilityLabel: 'Start fresh' });
+    act(() => (startFresh.props.onPress as () => void)());
+    expect(values.get('ar.customer-profile.v1')).toBe('{corrupt');
+    const buttons = alert.mock.calls[0][2] as { text: string; onPress?: () => void }[];
+    await act(async () => {
+      buttons.find(button => button.text === 'Start fresh')!.onPress!();
+      await new Promise(resolve => setTimeout(resolve, 0));
+      await ensureUserRateScenarioLoaded();
+    });
+    expect(SecureStore.deleteItemAsync).not.toHaveBeenCalled();
+    expect(values.has('ar.customer-profile.set-aside.v1')).toBe(true);
+    expect(() => tree.root.findByProps({ accessibilityRole: 'alert' })).toThrow();
+    alert.mockRestore();
     act(() => tree.unmount());
   });
 });

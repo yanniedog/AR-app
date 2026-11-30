@@ -1,7 +1,7 @@
 import { Platform } from 'react-native';
 import { SECURE_STORE_KEYS } from '../src/lib/secureStoreKey';
 import { readSecureStoreValue, writeSecureStoreValue } from '../src/lib/secureStoreValue';
-import { loadCustomerProfile, updateCustomerProfile } from '../src/data/customerProfileStorage';
+import { loadCustomerProfile, startFreshCustomerProfile, updateCustomerProfile } from '../src/data/customerProfileStorage';
 jest.mock('../src/lib/secureStoreValue', () => ({ readSecureStoreValue: jest.fn(), writeSecureStoreValue: jest.fn() }));
 const values = new Map<string, string>();
 const originalOS = Platform.OS;
@@ -64,4 +64,32 @@ test('web never reads or writes customer data', async () => {
   Object.defineProperty(Platform, 'OS', { configurable: true, value: 'web' });
   await expect(loadCustomerProfile()).rejects.toThrow('installed app');
   expect(readSecureStoreValue).not.toHaveBeenCalled(); expect(writeSecureStoreValue).not.toHaveBeenCalled();
+});
+
+test('start fresh sets an unreadable profile aside before writing an empty one', async () => {
+  values.set(SECURE_STORE_KEYS.customerProfile, '{corrupt');
+  const fresh = await startFreshCustomerProfile(() => new Date('2026-11-30T02:00:00Z'));
+  expect(JSON.parse(values.get(SECURE_STORE_KEYS.customerProfileSetAside)!)).toEqual([{ setAsideAt: '2026-11-30T02:00:00.000Z', value: '{corrupt' }]);
+  expect(fresh.inputState).toBeDefined();
+  expect(await loadCustomerProfile()).toEqual(fresh);
+  values.set(SECURE_STORE_KEYS.customerProfile, '{again');
+  await startFreshCustomerProfile(() => new Date('2026-11-30T03:00:00Z'));
+  expect(JSON.parse(values.get(SECURE_STORE_KEYS.customerProfileSetAside)!).map((c: { value: string }) => c.value)).toEqual(['{corrupt', '{again']);
+});
+test('start fresh keeps a readable profile and leaves an unreadable legacy scenario in place', async () => {
+  values.set(SECURE_STORE_KEYS.userRateScenario, '{corrupt');
+  await expect(loadCustomerProfile()).rejects.toThrow();
+  const fresh = await startFreshCustomerProfile();
+  expect(values.get(SECURE_STORE_KEYS.userRateScenario)).toBe('{corrupt');
+  expect(values.has(SECURE_STORE_KEYS.customerProfileSetAside)).toBe(false);
+  expect(await loadCustomerProfile()).toEqual(fresh);
+});
+test('start fresh changes nothing when the stored copy cannot be read or set aside', async () => {
+  jest.mocked(readSecureStoreValue).mockRejectedValueOnce(new Error('locked'));
+  await expect(startFreshCustomerProfile()).rejects.toThrow('locked');
+  expect(writeSecureStoreValue).not.toHaveBeenCalled();
+  values.set(SECURE_STORE_KEYS.customerProfile, '{corrupt');
+  jest.mocked(writeSecureStoreValue).mockRejectedValueOnce(new Error('full'));
+  await expect(startFreshCustomerProfile()).rejects.toThrow('full');
+  expect(values.get(SECURE_STORE_KEYS.customerProfile)).toBe('{corrupt');
 });

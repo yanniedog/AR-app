@@ -47,3 +47,41 @@ export function updateCustomerProfile(change: (current: CustomerProfile) => Cust
     return publish(next);
   });
 }
+
+const MAX_SET_ASIDE_COPIES = 3;
+
+/**
+ * The user's explicit "Start fresh" after an unreadable saved profile. The unreadable
+ * copy is set aside under its own key, never deleted, before an empty profile is
+ * written. A read that fails outright (keystore unavailable) refuses, because the
+ * stored bytes cannot be preserved first.
+ */
+export function startFreshCustomerProfile(now: () => Date = () => new Date()): Promise<CustomerProfile> {
+  return serial(async () => {
+    nativeOnly();
+    const stored = await readSecureStoreValue(SECURE_STORE_KEYS.customerProfile, { preserveIncomplete: true });
+    let readable: CustomerProfile | null = null;
+    try { readable = stored === null ? null : validateProfile(JSON.parse(stored)); } catch { readable = null; }
+    // A readable profile is kept (only its inputs start fresh); an unreadable legacy
+    // scenario stays where it is, because a profile with inputs never reads it again.
+    const unreadable = readable === null ? stored : null;
+    if (unreadable !== null) {
+      const previous = await readSecureStoreValue(SECURE_STORE_KEYS.customerProfileSetAside, { preserveIncomplete: true });
+      let copies: unknown[] = [];
+      try { copies = previous === null ? [] : JSON.parse(previous); } catch { copies = [{ setAsideAt: null, value: previous }]; }
+      if (!Array.isArray(copies)) copies = [copies];
+      const kept = [...copies, { setAsideAt: now().toISOString(), value: unreadable }].slice(-MAX_SET_ASIDE_COPIES);
+      const setAside = JSON.stringify(kept);
+      await writeSecureStoreValue(SECURE_STORE_KEYS.customerProfileSetAside, setAside);
+      if (await readSecureStoreValue(SECURE_STORE_KEYS.customerProfileSetAside, { preserveIncomplete: true }) !== setAside) {
+        throw new Error('The unreadable saved inputs could not be set aside, so nothing was changed.');
+      }
+    }
+    const base = readable ?? migrateCustomerProfile(null);
+    const fresh = validateProfile({ ...base, inputState: migrateInputState(base, null, null) });
+    const encoded = JSON.stringify(fresh);
+    await writeSecureStoreValue(SECURE_STORE_KEYS.customerProfile, encoded);
+    if (await readSecureStoreValue(SECURE_STORE_KEYS.customerProfile, { preserveIncomplete: true }) !== encoded) throw new Error('Customer profile write could not be verified.');
+    return publish(fresh);
+  });
+}
