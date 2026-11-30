@@ -116,7 +116,10 @@ def publication(tag, digest):
 
 
 def saved_offer_identities(step, tag, digest):
-    """Resolve a Saved card tap that has no Rates checkpoint or native offer marker."""
+    """Resolve a Saved card tap that has no Rates checkpoint or native offer marker.
+
+    The app shows the lender through displayProviderName, which only changes letter
+    case, so the label is matched to the published row case-insensitively."""
     label = step.get("tapped") or ""
     tier = re.search(r", Tier #(\d+)(?:,|$)", label)
     if not tier:
@@ -129,7 +132,7 @@ def saved_offer_identities(step, tag, digest):
         for row in core["sections"][section]["rates"]
         if type(row.get("rate_index")) is int and row["rate_index"] == index
         and row.get("product_name") and row.get("provider")
-        and label.startswith(f"{row['product_name']}, {row['provider']},")
+        and label.casefold().startswith(f"{row['product_name']}, {row['provider']},".casefold())
     ]
     return set(matches) if len(matches) == 1 else set()
 
@@ -150,6 +153,7 @@ def audit(directory):
     evidence_identities = {}
     identities_by_label = {}
     detail_identities = {}
+    unresolved_saved = set()
     sources = {}
     for evidence_file in Path(directory).rglob("rate-evidence.json"):
         evidence = json.loads(evidence_file.read_text())
@@ -196,8 +200,12 @@ def audit(directory):
             tapped_identity = identities_by_label.get((report_parent, tapped), set()) if tapped else set()
             if len(tapped_identity) == 1:
                 active_detail = tapped_identity
-            elif step.get("name") == "open product from saved rates" and not route and not tapped_identity:
+            elif step.get("name") == "open product from saved rates" and not route:
+                # A Saved reopen never inherits the previous offer: it binds only to a
+                # uniquely resolved tapped offer and otherwise fails the capture.
                 active_detail = saved_offer_identities(step, tag, digest)
+                if capture and not active_detail:
+                    unresolved_saved.add((report_parent, capture))
             if capture and active_detail:
                 detail_identities.setdefault((report_parent, capture), set()).update(active_detail)
     for file in Path(directory).rglob("*.nodes.json"):
@@ -248,6 +256,8 @@ def audit(directory):
         # Exact-rate routes use a stable short selector that survives Android's
         # resource-id normalisation. Bind it to the unique structured movement
         # on the same screen before reconciling the archived offer identity.
+        if selected_heroes and (report_parent, capture) in unresolved_saved:
+            raise ValueError(f"{file.name}: Saved tap does not resolve to one published offer")
         if selected_heroes:
             selected = selected_heroes[0]
             selected_bounds = selected.get("bounds")
