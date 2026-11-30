@@ -56,6 +56,8 @@ export interface Filters {
   factMatchMode?: 'matching' | 'unknown';
   includeNonStandard: boolean;
   includeLowSavingsRates?: boolean;
+  /** Rates normally list only products with an external page showing the rate. */
+  includeUnlinkedProducts?: boolean;
 }
 
 export const EMPTY_FILTERS: Filters = {

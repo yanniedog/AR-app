@@ -59,7 +59,10 @@ jest.mock('../src/components/ProductCard', () => ({ ProductCard: 'ProductCard' }
 jest.mock('../src/components/SearchReportExport', () => ({ SearchReportExport: 'SearchReportExport' }));
 jest.mock('../src/components/TouchTarget', () => ({ TouchTarget: 'TouchTarget' }));
 jest.mock('../src/components/IconAction', () => ({ IconAction: 'IconAction' }));
-jest.mock('../src/components/controls', () => ({ SearchBar: 'SearchBar', SegmentedControl: 'SegmentedControl' }));
+const mockRatePage = { linked: (_links?: { overview?: string }) => true };
+jest.mock('../src/lib/productPageUrl', () => ({ ...jest.requireActual('../src/lib/productPageUrl'),
+  productRatePageUrl: (links?: { overview?: string }) => mockRatePage.linked(links) ? 'https://lender.example/rate' : null }));
+jest.mock('../src/components/controls', () => ({ SearchBar: 'SearchBar', SegmentedControl: 'SegmentedControl', CompactToggle: 'CompactToggle' }));
 jest.mock('../src/components/icons/AppIcon', () => ({ __esModule: true, default: 'Icon' }));
 jest.mock('../src/components/feedback', () => ({ EmptyState: 'EmptyState', LoadingRows: 'LoadingRows', ScreenSkeleton: 'ScreenSkeleton', IndeterminateProgressBar: 'Progress' }));
 jest.mock('../src/components/ui', () => ({ AppText: 'AppText', Row: 'Row', Button: 'Button', Chip: 'Chip', Card: 'Card', Disclosure: 'Disclosure' }));
@@ -332,6 +335,21 @@ test('a pending change to repayment, provider or rate type never displays the pr
       expect(list().data.length).toBeGreaterThan(0);
     }
   } finally { act(() => tree.unmount()); spy.mockRestore(); }
+});
+
+test('products without an external rate page are hidden by default and return when opted in', () => {
+  const linkedKey = rows.find(row => row.rate_type === 'VARIABLE')!.product_key;
+  mockStore.setState({ details: { products: Object.fromEntries(rows.map(row => [row.product_key,
+    { links: row.product_key === linkedKey ? { overview: 'https://lender.example/rate' } : {} }])) } });
+  mockRatePage.linked = links => Boolean(links?.overview);
+  const tree = mount(), list = () => tree.root.findByType('FlashList').props;
+  try {
+    act(() => updateRatesSection('Mortgage', { filters: { ...MORTGAGE_CRITERIA_FILTERS, includeNonStandard: true } }));
+    expect(list().data.length).toBeGreaterThan(0);
+    expect(list().data.every((row: any) => row.product_key === linkedKey)).toBe(true);
+    act(() => updateRatesSection('Mortgage', { filters: { ...MORTGAGE_CRITERIA_FILTERS, includeNonStandard: true, includeUnlinkedProducts: true } }));
+    expect(list().data.some((row: any) => row.product_key !== linkedKey)).toBe(true);
+  } finally { mockRatePage.linked = () => true; act(() => tree.unmount()); }
 });
 
 test('comparison uncertainty counts the complete filtered result set, not the pre-filter catalogue or current page', () => {

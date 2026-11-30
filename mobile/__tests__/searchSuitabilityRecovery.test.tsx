@@ -116,9 +116,11 @@ jest.mock('../src/components/FilterSheet', () => ({ FilterSheet: 'FilterSheet' }
 jest.mock('../src/components/ProductCard', () => ({ ProductCard: 'ProductCard' }));
 jest.mock('../src/components/Screen', () => ({ Screen: 'Screen', screenEdgeStyle: () => ({}), screenScrollContentStyle: () => ({}) }));
 jest.mock('../src/components/IconAction', () => ({ IconAction: 'IconAction' }));
+// Fixture products carry no lender links; rate-page gating is covered in ratesWorkspacePaging.
+jest.mock('../src/lib/productPageUrl', () => ({ ...jest.requireActual('../src/lib/productPageUrl'), productRatePageUrl: () => 'https://lender.example/rate' }));
 jest.mock('../src/components/controls', () => {
   const React = jest.requireActual('react');
-  return { SegmentedControl: 'SegmentedControl', SearchBar: (props: any) => {
+  return { SegmentedControl: 'SegmentedControl', CompactToggle: 'CompactToggle', SearchBar: (props: any) => {
     const [focused, setFocused] = React.useState(false);
     React.useEffect(() => { mockSearchMount(); return () => mockSearchUnmount(); }, []);
     return React.createElement('SearchBar', { ...props, focused, onFocus: () => setFocused(true), onBlur: () => setFocused(false) });

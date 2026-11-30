@@ -77,6 +77,8 @@ test('empty catalogue still exposes hidden saved values, unrecognised features a
     expect(onChange.mock.calls[0][0].accountFeatures).toEqual(['OFFSET', 'CARD_ACCESS']);
     act(() => tree.root.findAllByType('Button').find((n: any) => n.props.title === 'Clear Home loans requirements').props.onPress());
     expect(onChange.mock.calls[1][0]).toMatchObject({ rateTypes: [], lvrTiers: [], depositKinds: ['BONUS'], accountFeatures: ['CARD_ACCESS', 'LEGACY_FEATURE'] });
+    act(() => tree.root.findAllByType('Button').find((n: any) => n.props.title === 'Clear Savings requirements').props.onPress());
+    expect(onChange.mock.calls[2][0]).toMatchObject({ rateTypes: ['OLD_TYPE'], depositKinds: [], accountFeatures: ['OFFSET', 'LEGACY_FEATURE'] });
   } finally { act(() => tree.unmount()); }
 });
 

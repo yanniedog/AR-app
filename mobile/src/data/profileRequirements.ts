@@ -29,6 +29,13 @@ export function clearHomeLoanRequirements(profile: ProfileFilters): ProfileFilte
     accountFeatures: profile.accountFeatures.filter(feature => !mortgageFeatures.has(feature) || otherFeatures.has(feature)) };
 }
 
+/** Clear every saved requirement that narrows Savings or Term deposits, including shared features. */
+export function clearDepositRequirements(profile: ProfileFilters, section: Exclude<SectionKey, 'Mortgage'>): ProfileFilters {
+  const features = new Set(PROFILE_FEATURE_OPTIONS[section]);
+  return { ...profile, ...(section === 'Savings' ? { depositKinds: [] } : { interestPayments: [] }),
+    accountFeatures: profile.accountFeatures.filter(feature => !features.has(feature)) };
+}
+
 /** Legacy/unrecognised feature selections remain removable without assigning a new meaning. */
 export function otherProfileFeatures(profile: ProfileFilters): string[] {
   const known = new Set(Object.values(PROFILE_FEATURE_OPTIONS).flat());

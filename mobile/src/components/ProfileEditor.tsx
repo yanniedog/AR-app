@@ -8,7 +8,7 @@ import {
   PROFILE_GROUPS,
   type ProfileFilters,
 } from '../data/profile';
-import { clearHomeLoanRequirements, otherProfileFeatures, profileAttributeOptions, sharedProfileFeatures } from '../data/profileRequirements';
+import { clearDepositRequirements, clearHomeLoanRequirements, otherProfileFeatures, profileAttributeOptions, sharedProfileFeatures } from '../data/profileRequirements';
 import { profileSectionCount } from '../data/profile';
 import { useStore } from '../data/store';
 import type { SectionKey } from '../types';
@@ -77,9 +77,10 @@ export function ProfileEditor({
       {sections.map(section => <View key={section} style={{ gap: 12 }}>
         <AppText variant="small" weight="700">{uiJoin(section === 'Mortgage' ? 'Home loans' : section === 'Savings' ? 'Savings' : 'Term deposits',
           ' · ', 'Saved requirements', ' ', uiCount(profileSectionCount(value, section)))}</AppText>
-        {section === 'Mortgage' && profileSectionCount(value, section) > 0 ? <Button
-          title="Clear Home loans requirements" variant="ghost"
-          onPress={() => onChange(clearHomeLoanRequirements(value))} /> : null}
+        {profileSectionCount(value, section) > 0 ? <Button
+          title={section === 'Mortgage' ? 'Clear Home loans requirements' : section === 'Savings' ? 'Clear Savings requirements' : 'Clear Term deposits requirements'}
+          variant="ghost"
+          onPress={() => onChange(section === 'Mortgage' ? clearHomeLoanRequirements(value) : clearDepositRequirements(value, section))} /> : null}
         <View>
           {groups.filter(group => group.section === section).map((g, index, sectionGroups) => {
             // Saved values remain removable even if absent from this catalogue.

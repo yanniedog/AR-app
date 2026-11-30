@@ -1,0 +1,30 @@
+import { StandardUrl } from './standardUrl';
+import { trustedExternalUrl } from './trustedExternalUrl';
+import type { ProductDetail } from '../types';
+
+export const PRODUCT_WEB_KINDS = ['overview', 'fees', 'eligibility', 'terms', 'bundle'] as const;
+const NON_PAGE_URL = /\.(?:pdf|json|xml|ya?ml|csv|rss|atom|txt)\/?$|(?:^|\/)(?:feed|rss|atom)(?:\/|$)/i;
+const LANDING_PATH = /^\/(?:index\.(?:html?|php)\/?|home\/?|(?:en|en-au)\/?)?$/i;
+
+/** A web page the app may open: not a document, feed or API host, and a landing page only when allowed. */
+export function productPageUrl(url: string, allowLanding: boolean): string | null {
+  const result = trustedExternalUrl({ url, purpose: 'lender_source', label: 'Product' });
+  if (!result.ok) return null;
+  let hostname: string, pathname: string;
+  try { ({ hostname, pathname } = new StandardUrl(result.url)); pathname = decodeURIComponent(pathname); } catch { return null; }
+  if (NON_PAGE_URL.test(pathname) || /^(?:apis?|cdr|cds|open-?banking)[.-]/i.test(hostname)
+    || /(?:^|\/)(?:apis?|cds-au|open-?banking)(?:\/|$)/i.test(pathname)) return null;
+  if (!allowLanding && LANDING_PATH.test(pathname)) return null;
+  return result.url;
+}
+
+/**
+ * An approved external page that shows this product's rate: the lender's own
+ * product overview page (never a homepage, document, feed or API host), or the
+ * page the public rate was read from.
+ */
+export function productRatePageUrl(links: ProductDetail['links'] | undefined, sourceUrl?: string | null): string | null {
+  const overview = links?.overview ? productPageUrl(links.overview, false) : null;
+  if (overview) return overview;
+  return sourceUrl ? productPageUrl(sourceUrl, true) : null;
+}

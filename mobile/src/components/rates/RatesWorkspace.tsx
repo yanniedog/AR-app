@@ -29,7 +29,8 @@ import { SheetSurface, type SheetAuditState } from '../SheetSurface';
 import { TouchTarget } from '../TouchTarget';
 import { BankAvatar } from '../BankAvatar';
 import { COMPACT_ROW } from '../product/compactProductRow';
-import { SegmentedControl } from '../controls';
+import { CompactToggle, SegmentedControl } from '../controls';
+import { productRatePageUrl } from '../../lib/productPageUrl';
 import { sectionSegmentOptions } from '../../data/interests';
 import { verifiedCatalogueDetails, detailsOnlyCatalogue } from '../../data/detailsCatalogue';
 import { EMPTY_SEARCH_FILTER_OPTIONS } from '../../data/searchFilterOptions';
@@ -617,6 +618,21 @@ export default function RatesWorkspace() {
     ? { ...temporaryFilters, includeLowSavingsRates: true } : temporaryFilters,
     [temporaryFilters, savedSavingsScope]);
 
+  // Products without an approved external page showing the rate are hidden unless opted in.
+  const ratePageRow = useMemo(() => {
+    const products = details?.products;
+    if (!products) return null;
+    const known = new Map<string, boolean>();
+    return (row: RateRow) => {
+      let linked = known.get(row.product_key);
+      if (linked === undefined) {
+        linked = productRatePageUrl(products[row.product_key]?.links, catalogue.getProduct(row.product_key)?.sourceEvidence?.url) !== null;
+        known.set(row.product_key, linked);
+      }
+      return linked;
+    };
+  }, [details?.products, catalogue]);
+  const ratePageFilter = effectiveFilters.includeUnlinkedProducts ? null : ratePageRow;
   const resultFilters = useMemo(() => ({ ...effectiveFilters, query: debouncedQuery,
     ...(preparingMortgageDefaults ? { loanPurposes: pricingMortgageFilters.loanPurposes, repaymentTypes: pricingMortgageFilters.repaymentTypes } : {}) }),
     [effectiveFilters, debouncedQuery, preparingMortgageDefaults, pricingMortgageFilters.loanPurposes, pricingMortgageFilters.repaymentTypes]);
@@ -634,7 +650,8 @@ export default function RatesWorkspace() {
     suitabilityRevision, isFocused && !indexedRows && !resultPreparationBlocked);
   const preparedResults = resultPreparationBlocked ? { ...cooperativeResults, rows: EMPTY_RATE_ROWS, ready: false, error: null }
     : indexedRows ? { ...cooperativeResults, rows: indexedRows, ready: true, error: null } : cooperativeResults;
-  const rows = preparedResults.rows;
+  const rows = useMemo(() => ratePageFilter ? preparedResults.rows.filter(ratePageFilter) : preparedResults.rows,
+    [preparedResults.rows, ratePageFilter]);
   // Ancillary facet inventories must not compete with the matching-result
   // pipeline while the current pricing/filter request is still unresolved, and on a first
   // install they wait for the suitability gate so they run once, over the final details.
@@ -686,13 +703,14 @@ export default function RatesWorkspace() {
     if (resultPreparationBlocked || !scope || !leadingScope || indexedPricing || section !== 'Mortgage' || availability !== 'listed' || task.intentError
       || query.trim() || debouncedQuery.trim() || resultFilters.factCriteria.length || task.page !== 1 || !(mortgageCriteriaReady || isDefaultMortgageBrowse)
       || hasMandatoryRequirements()) { leadingWhy.current = scope ? { gated: true, ranked: 0, scoped: scope.rows.length } : null; return null; }
-    const ranked = filterRows(sortRows(scope.rows, 'rate', section, depositRankMetric, mortgageRateMetric), resultFilters, filterDetails, null, section);
+    const filtered = filterRows(sortRows(scope.rows, 'rate', section, depositRankMetric, mortgageRateMetric), resultFilters, filterDetails, null, section);
+    const ranked = ratePageFilter ? filtered.filter(ratePageFilter) : filtered;
     leadingWhy.current = ranked.length < pageSize ? { gated: false, ranked: ranked.length, scoped: scope.rows.length,
       visible: visibleAccountRows(scope.rows, false, filterDetails).length, nonStandard: scope.rows.filter(isNonStandard).length } : null;
     return ranked.length >= pageSize ? { rows: ranked.slice(0, pageSize), unverified: scope.unverifiedRows } : null;
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [resultPreparationBlocked, cooperativePricing.leadingScope, leadingScope, indexedPricing, section, availability, task.intentError, query, debouncedQuery,
-    resultFilters, task.page, mortgageCriteriaReady, isDefaultMortgageBrowse, depositRankMetric, mortgageRateMetric, filterDetails, pageSize, suitabilityRevision]);
+    resultFilters, task.page, mortgageCriteriaReady, isDefaultMortgageBrowse, depositRankMetric, mortgageRateMetric, filterDetails, pageSize, suitabilityRevision, ratePageFilter]);
   useEffect(() => {
     const why = leadingWhy.current;
     if (!why || leadingPage) return;
@@ -726,7 +744,7 @@ export default function RatesWorkspace() {
 
   const draftResultCount = useCallback(
     async (draft: Filters, cancelled?: () => boolean) => {
-      // The priced scope depends on purpose and repayment. Counting a changed
+// The priced scope depends on purpose and repayment. Counting a changed
       // draft against the old scope is not a prediction of the applied results.
       if (!publicPricing.ready || !suitabilityReady || query !== debouncedQuery) return null;
       if (section === 'Mortgage') {
@@ -736,6 +754,7 @@ export default function RatesWorkspace() {
       if (queryNeedsSearchIndex && !resultSearchIndex) return null;
       const needsDetails = draft.accountFeatures.length || draft.eligibilityCriteria.length || draft.factCriteria.length;
       if (needsDetails && (!filterDetails || (productCriteria.status !== 'ready' && productCriteria.status !== 'unavailable'))) return null;
+      const draftRatePage = draft.includeUnlinkedProducts ? null : ratePageRow;
       // Suitability rebuilds can keep the same row array; count against the gate the list uses.
       void suitabilityRevision;
       if (indexedPricing && !path.length && !hierarchyScoped) {
@@ -744,18 +763,19 @@ export default function RatesWorkspace() {
           sortKey,
           mortgageRateMetric,
         );
-        if (fast) return fast.length;
+        if (fast) return draftRatePage ? fast.filter(draftRatePage).length : fast.length;
       }
-      return (await filterRowsCooperatively(
+      const matched = await filterRowsCooperatively(
         mortgageScope.rows,
         { ...draft, ...(savedSavingsScope ? { includeLowSavingsRates: true } : {}), query: debouncedQuery },
         filterDetails ?? null,
         resultSearchIndex,
         section,
         { cancelled },
-      ))?.length ?? null;
+      );
+      return matched ? (draftRatePage ? matched.filter(draftRatePage).length : matched.length) : null;
     },
-    [indexedPricing, path.length, hierarchyScoped, effectiveFilters.includeNonStandard, sortKey, mortgageRateMetric, mortgageScope.rows, debouncedQuery, filterDetails, resultSearchIndex, section, suitabilityRevision, productCriteria.status, publicPricing.ready, suitabilityReady, query, mortgageInputs, pricingMortgageFilters, savedSavingsScope, queryNeedsSearchIndex],
+[ratePageRow, indexedPricing, path.length, hierarchyScoped, effectiveFilters.includeNonStandard, sortKey, mortgageRateMetric, mortgageScope.rows, debouncedQuery, filterDetails, resultSearchIndex, section, suitabilityRevision, productCriteria.status, publicPricing.ready, suitabilityReady, query, mortgageInputs, pricingMortgageFilters, savedSavingsScope, queryNeedsSearchIndex],
   );
   const unlistedResultCount = useCallback((draft: Filters, cancelled?: () => boolean) => {
     void suitabilityRevision;
@@ -1506,6 +1526,8 @@ export default function RatesWorkspace() {
           onEdit={() => { setFilterOpen(false); router.push('/profile'); }} /> : null}
         <View style={{ gap: 8 }}><AppText variant="small" weight="700">{uiLabel("Availability")}</AppText>
           <SegmentedControl value={draftAvailability} options={[{ value: 'listed', label: uiLabel("Listed rate") }, { value: 'unlisted', label: uiLabel("No listed rate") }]} onChange={setDraftAvailability} />
+          {draftAvailability === 'listed' ? <CompactToggle label={uiLabel('Only rates on lender website')} value={!draftFilters.includeUnlinkedProducts}
+            onChange={only => setDraftFilters(current => ({ ...current, includeUnlinkedProducts: only ? undefined : true }))} /> : null}
         </View>
       </FilterSheet>
       <SheetSurface onAuditStateChange={physicalVisibility.active ? sortEvidence : undefined} visible={sortOpen} title="Sort" onClose={() => setSortOpen(false)}>
