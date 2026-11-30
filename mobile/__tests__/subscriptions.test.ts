@@ -177,6 +177,7 @@ test('does not apply the installed edition to old search eligibility', () => {
     expect(rowsForSearchSubscription(core(rows), sub(snapshot), details).map(row => row.product_key)).toEqual(['A|1']);
     expect(rowsForSearchSubscription(core(rows), sub({ ...snapshot, includeUnlinkedProducts: true }), details)).toHaveLength(2);
     expect(rowsForSearchSubscription(core(rows), sub(snapshot), null)).toHaveLength(2);
+    expect(rowsForSearchSubscription(core(rows), sub(snapshot), details, null, key => key === 'B|1' ? 'https://www.anz.com.au/rates/' : undefined)).toHaveLength(2);
     expect(normalizeFilterSnapshot({ ...snapshot, includeUnlinkedProducts: true }).includeUnlinkedProducts).toBe(true);
   });
 

@@ -290,6 +290,8 @@ export function rowsForSearchSubscription(
   sub: SearchSubscription,
   detailsProducts?: Record<string, ProductDetail> | null,
   suitabilityAllowed: ReadonlySet<string> | null = null,
+  /** Page a public rate was read from, as Rates uses for its lender-page check. */
+  sourceUrl?: (productKey: string) => string | null | undefined,
 ): RateRow[] {
   const all = core.sections[sub.section]?.rates ?? [];
   const scoped = rowsForSearchScope(all, sub.section, sub.path, sub.hierarchyScoped);
@@ -302,7 +304,7 @@ export function rowsForSearchSubscription(
     sub.section,
     suitabilityAllowed,
   );
-  const ratePage = filters.includeUnlinkedProducts ? null : ratePageRowFilter(detailsProducts);
+  const ratePage = filters.includeUnlinkedProducts ? null : ratePageRowFilter(detailsProducts, sourceUrl);
   return ratePage ? rows.filter(ratePage) : rows;
 }
 

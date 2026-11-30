@@ -621,8 +621,8 @@ export default function RatesWorkspace() {
   // Products without an approved external page showing the rate are hidden unless opted in.
   // Links come only from details verified against the current publication.
   const ratePageProducts = verifiedCatalogueDetails(core, coreIntegrity, manifest, details)?.products ?? null;
-  const ratePageRow = useMemo(() => ratePageRowFilter(ratePageProducts,
-    productKey => catalogue.getProduct(productKey)?.sourceEvidence?.url), [ratePageProducts, catalogue]);
+  const ratePageSourceUrl = useCallback((productKey: string) => catalogue.getProduct(productKey)?.sourceEvidence?.url, [catalogue]);
+  const ratePageRow = useMemo(() => ratePageRowFilter(ratePageProducts, ratePageSourceUrl), [ratePageProducts, ratePageSourceUrl]);
   const ratePageFilter = effectiveFilters.includeUnlinkedProducts ? null : ratePageRow;
   const resultFilters = useMemo(() => ({ ...effectiveFilters, query: debouncedQuery,
     ...(preparingMortgageDefaults ? { loanPurposes: pricingMortgageFilters.loanPurposes, repaymentTypes: pricingMortgageFilters.repaymentTypes } : {}) }),
@@ -1594,7 +1594,7 @@ export default function RatesWorkspace() {
             variant="ghost"
             onPress={() => void onToggleSearchAlert()}
           />
-          <SearchReportExport disabled={Boolean(task.intentError) || availability === 'unlisted' || searchPending || query !== debouncedQuery} request={{ section, path, hierarchyScoped, query: debouncedQuery, filters: effectiveFilters, sort: sortKey, depositMetric: depositRankMetric, mortgageMetric: mortgageRateMetric, deepSearch: deepSearchActive }} />
+          <SearchReportExport disabled={Boolean(task.intentError) || availability === 'unlisted' || searchPending || query !== debouncedQuery} request={{ section, path, hierarchyScoped, query: debouncedQuery, filters: effectiveFilters, sort: sortKey, depositMetric: depositRankMetric, mortgageMetric: mortgageRateMetric, deepSearch: deepSearchActive }} sourceUrl={ratePageSourceUrl} />
         </ScrollView>}
       </SheetSurface>
     </Screen>
