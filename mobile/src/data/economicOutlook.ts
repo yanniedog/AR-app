@@ -463,6 +463,9 @@ export async function loadEconomicOutlook(force = false): Promise<EconomicOutloo
         checkedAt,
         refreshStatus: 'offline' as const,
         refreshErrors: errors,
+        // The indicators are offline, but a forecast request that succeeded without a
+        // forecast still withdraws the cached one.
+        cashRateForecast: forecastEntry.error ? cached.cashRateForecast : forecastEntry.forecast,
       }, false, auditGeneration, cached);
     }
 
