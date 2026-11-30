@@ -11,6 +11,10 @@ import { searchReportHtml } from '../src/lib/searchReportPdf';
 import { uiLabel, type UiText } from '../src/lib/uiCopy';
 import { selectedConstraintFixture } from '../testUtils/selectedTargetConstraints';
 
+// Fixture products carry no lender links; only the dedicated test below withholds rate pages.
+const mockRatePage = { linked: () => true };
+jest.mock('../src/lib/productPageUrl', () => ({ ...jest.requireActual('../src/lib/productPageUrl'),
+  ratePageRowFilter: (products: unknown) => products ? () => mockRatePage.linked() : null }));
 const request: SearchReportRequest = { section: 'Mortgage', path: [], hierarchyScoped: false, query: '', filters: { ...EMPTY_FILTERS, includeNonStandard: true }, sort: 'rate', mortgageMetric: 'headline', depositMetric: 'base', deepSearch: false };
 const rows: RateRow[] = Array.from({ length: 61 }, (_, index) => ({ product_key: `product-${index}`, product_name: `Loan ${index}`, provider: 'Bank', rate_index: 0, rate: '0.05000000000000000001' }));
 const core = { run_date: '2026-09-15', sections: { Mortgage: { rates: rows }, Savings: { rates: [] }, TD: { rates: [] } } } as unknown as CorePayload;
@@ -122,4 +126,15 @@ test('PDF and workbook reject marketing, source labels, error-like prose and pri
   expect(exported).toContain('Ongoing rate: 0%'); expect(exported).toContain('6 months'); expect(exported).toContain('Introductory');
   expect(exported).toContain('Unverified'); expect(exported).not.toContain('/data/depositRates/0/additionalInfo');
   expect(exported).toContain('No'); expect(exported).toContain('Bank|id-1|TRANS_AND_SAVINGS_ACCOUNTS|Deposit');
+});
+
+test('exports omit products without a lender rate page unless the search opted in', () => {
+  const full = capture().rows.length;
+  mockRatePage.linked = () => false;
+  try {
+    expect(capture().rows).toHaveLength(0);
+    installMandatoryEligibility(selectMandatoryEligibility(core, profile, details.products));
+    expect(captureFilteredSearchSnapshot({ core, manifest, details, profile, now: new Date('2026-09-16T02:00:00Z'),
+      request: { ...request, filters: { ...request.filters, includeUnlinkedProducts: true } } }).rows).toHaveLength(full);
+  } finally { mockRatePage.linked = () => true; }
 });

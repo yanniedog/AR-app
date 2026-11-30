@@ -43,7 +43,7 @@ jest.mock('../src/lib/yieldToUi', () => ({
   scheduleAfterNavigation: (work: () => void) => { work(); return () => undefined; },
 }));
 // Fixture products carry no lender links; rate-page gating is covered in ratesWorkspacePaging.
-jest.mock('../src/lib/productPageUrl', () => ({ ...jest.requireActual('../src/lib/productPageUrl'), productRatePageUrl: () => 'https://lender.example/rate' }));
+jest.mock('../src/lib/productPageUrl', () => ({ ...jest.requireActual('../src/lib/productPageUrl'), ratePageRowFilter: () => null }));
 jest.mock('../src/hooks/usePerformanceAuditReadiness', () => ({ usePerformanceAuditSurface: () => undefined }));
 jest.mock('../src/hooks/useLogoReadiness', () => ({ useLogoReadiness: () => ({ ready: true }) }));
 jest.mock('../src/hooks/useSearchFilterOptions', () => ({ useSearchFilterOptions: () => ({ ready: true, options: jest.requireActual('../src/data/searchFilterOptions').EMPTY_SEARCH_FILTER_OPTIONS }) }));

@@ -117,7 +117,7 @@ jest.mock('../src/components/ProductCard', () => ({ ProductCard: 'ProductCard' }
 jest.mock('../src/components/Screen', () => ({ Screen: 'Screen', screenEdgeStyle: () => ({}), screenScrollContentStyle: () => ({}) }));
 jest.mock('../src/components/IconAction', () => ({ IconAction: 'IconAction' }));
 // Fixture products carry no lender links; rate-page gating is covered in ratesWorkspacePaging.
-jest.mock('../src/lib/productPageUrl', () => ({ ...jest.requireActual('../src/lib/productPageUrl'), productRatePageUrl: () => 'https://lender.example/rate' }));
+jest.mock('../src/lib/productPageUrl', () => ({ ...jest.requireActual('../src/lib/productPageUrl'), ratePageRowFilter: () => null }));
 jest.mock('../src/components/controls', () => {
   const React = jest.requireActual('react');
   return { SegmentedControl: 'SegmentedControl', CompactToggle: 'CompactToggle', SearchBar: (props: any) => {

@@ -7,6 +7,7 @@ import { getMandatoryEligibilityRevision, isMandatoryEligibilityReady, mandatory
 import type { SearchIndexPayload } from './detailSearch';
 import type { CoreIntegrityContext } from './sectionIntegrity';
 import { scopedRateConditions, type ScopedRateConditions } from './rateConditions';
+import { ratePageRowFilter } from '../lib/productPageUrl';
 
 export type SearchCoverageFact =
   | { kind: 'matching-set'; state: 'complete'; variants: 'matching'; ranking: 'selected' }
@@ -53,7 +54,9 @@ export function captureFilteredSearchSnapshot(input: {
   if (request.deepSearch && manifest.files.search_index && input.searchIndex?.run_date !== core.run_date) throw Error('The search index is not ready for this publication.');
   const scoped = rowsForSearchScope(core.sections[request.section].rates, request.section, request.path, request.hierarchyScoped);
   const ordered = sortRows(scoped, request.sort, request.section, request.depositMetric, request.mortgageMetric);
-  const rows = filterRows(ordered, { ...request.filters, query: request.query }, details.products, request.deepSearch ? input.searchIndex : null, request.section);
+  const matched = filterRows(ordered, { ...request.filters, query: request.query }, details.products, request.deepSearch ? input.searchIndex : null, request.section);
+  const ratePage = request.filters.includeUnlinkedProducts ? null : ratePageRowFilter(details.products);
+  const rows = ratePage ? matched.filter(ratePage) : matched;
   if (mandatoryEligibleRows(rows).length !== rows.length) throw Error('Requirements changed. Retry export.');
   const keys = [...new Set(rows.map(row => row.product_key))];
   const now = input.now ?? new Date();

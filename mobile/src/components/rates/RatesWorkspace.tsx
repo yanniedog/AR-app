@@ -30,7 +30,7 @@ import { TouchTarget } from '../TouchTarget';
 import { BankAvatar } from '../BankAvatar';
 import { COMPACT_ROW } from '../product/compactProductRow';
 import { CompactToggle, SegmentedControl } from '../controls';
-import { productRatePageUrl } from '../../lib/productPageUrl';
+import { ratePageRowFilter } from '../../lib/productPageUrl';
 import { sectionSegmentOptions } from '../../data/interests';
 import { verifiedCatalogueDetails, detailsOnlyCatalogue } from '../../data/detailsCatalogue';
 import { EMPTY_SEARCH_FILTER_OPTIONS } from '../../data/searchFilterOptions';
@@ -619,19 +619,10 @@ export default function RatesWorkspace() {
     [temporaryFilters, savedSavingsScope]);
 
   // Products without an approved external page showing the rate are hidden unless opted in.
-  const ratePageRow = useMemo(() => {
-    const products = details?.products;
-    if (!products) return null;
-    const known = new Map<string, boolean>();
-    return (row: RateRow) => {
-      let linked = known.get(row.product_key);
-      if (linked === undefined) {
-        linked = productRatePageUrl(products[row.product_key]?.links, catalogue.getProduct(row.product_key)?.sourceEvidence?.url) !== null;
-        known.set(row.product_key, linked);
-      }
-      return linked;
-    };
-  }, [details?.products, catalogue]);
+  // Links come only from details verified against the current publication.
+  const ratePageProducts = verifiedCatalogueDetails(core, coreIntegrity, manifest, details)?.products ?? null;
+  const ratePageRow = useMemo(() => ratePageRowFilter(ratePageProducts,
+    productKey => catalogue.getProduct(productKey)?.sourceEvidence?.url), [ratePageProducts, catalogue]);
   const ratePageFilter = effectiveFilters.includeUnlinkedProducts ? null : ratePageRow;
   const resultFilters = useMemo(() => ({ ...effectiveFilters, query: debouncedQuery,
     ...(preparingMortgageDefaults ? { loanPurposes: pricingMortgageFilters.loanPurposes, repaymentTypes: pricingMortgageFilters.repaymentTypes } : {}) }),
@@ -807,6 +798,7 @@ export default function RatesWorkspace() {
         ...(effectiveFilters.factMatchMode === 'unknown' ? { factMatchMode: 'unknown' as const } : {}),
         includeNonStandard: effectiveFilters.includeNonStandard,
         ...(effectiveFilters.includeLowSavingsRates ? { includeLowSavingsRates: true } : {}),
+        ...(effectiveFilters.includeUnlinkedProducts ? { includeUnlinkedProducts: true } : {}),
       },
     }),
     [section, path, hierarchyScoped, query, sortKey, effectiveFilters],

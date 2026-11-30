@@ -28,3 +28,21 @@ export function productRatePageUrl(links: ProductDetail['links'] | undefined, so
   if (overview) return overview;
   return sourceUrl ? productPageUrl(sourceUrl, true) : null;
 }
+
+/**
+ * Row predicate for "Only rates on lender website". Null (no restriction)
+ * until product details are available, so missing details never empty a list.
+ */
+export function ratePageRowFilter(products: Record<string, ProductDetail> | null | undefined,
+  sourceUrl?: (productKey: string) => string | null | undefined): ((row: { product_key: string }) => boolean) | null {
+  if (!products) return null;
+  const known = new Map<string, boolean>();
+  return row => {
+    let linked = known.get(row.product_key);
+    if (linked === undefined) {
+      linked = productRatePageUrl(products[row.product_key]?.links, sourceUrl?.(row.product_key)) !== null;
+      known.set(row.product_key, linked);
+    }
+    return linked;
+  };
+}

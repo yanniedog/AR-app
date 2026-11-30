@@ -61,7 +61,8 @@ jest.mock('../src/components/TouchTarget', () => ({ TouchTarget: 'TouchTarget' }
 jest.mock('../src/components/IconAction', () => ({ IconAction: 'IconAction' }));
 const mockRatePage = { linked: (_links?: { overview?: string }) => true };
 jest.mock('../src/lib/productPageUrl', () => ({ ...jest.requireActual('../src/lib/productPageUrl'),
-  productRatePageUrl: (links?: { overview?: string }) => mockRatePage.linked(links) ? 'https://lender.example/rate' : null }));
+  ratePageRowFilter: (products?: Record<string, { links?: { overview?: string } }> | null) => products
+    ? (row: { product_key: string }) => mockRatePage.linked(products[row.product_key]?.links) : null }));
 jest.mock('../src/components/controls', () => ({ SearchBar: 'SearchBar', SegmentedControl: 'SegmentedControl', CompactToggle: 'CompactToggle' }));
 jest.mock('../src/components/icons/AppIcon', () => ({ __esModule: true, default: 'Icon' }));
 jest.mock('../src/components/feedback', () => ({ EmptyState: 'EmptyState', LoadingRows: 'LoadingRows', ScreenSkeleton: 'ScreenSkeleton', IndeterminateProgressBar: 'Progress' }));
@@ -131,6 +132,7 @@ jest.mock('@shopify/flash-list', () => ({ FlashList: jest.requireActual('react')
 }) }));
 // eslint-disable-next-line import/first -- route uses the controlled native/store harness above
 import RatesWorkspace from '../src/components/rates/RatesWorkspace';
+import * as detailsCatalogue from '../src/data/detailsCatalogue';
 const mockStore = jest.requireMock('../src/data/store').useStore;
 const original = captureRatesSession();
 const rows = Array.from({ length: 45 }, (_, i) => ({ product_key: `p-${i}`, product_name: `Loan ${i}`, provider: i % 2 ? 'B' : 'A',
@@ -342,6 +344,7 @@ test('products without an external rate page are hidden by default and return wh
   mockStore.setState({ details: { products: Object.fromEntries(rows.map(row => [row.product_key,
     { links: row.product_key === linkedKey ? { overview: 'https://lender.example/rate' } : {} }])) } });
   mockRatePage.linked = links => Boolean(links?.overview);
+  jest.spyOn(detailsCatalogue, 'verifiedCatalogueDetails').mockImplementation((_core, _integrity, _manifest, details) => details);
   const tree = mount(), list = () => tree.root.findByType('FlashList').props;
   try {
     act(() => updateRatesSection('Mortgage', { filters: { ...MORTGAGE_CRITERIA_FILTERS, includeNonStandard: true } }));
