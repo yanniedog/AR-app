@@ -183,7 +183,8 @@ def bank_receipt(job, brands):
             def present(rates):
                 return any(number(x.get('rate')) == published and (not item.get('comparison_rate') or
                            number(x.get('comparisonRate')) == number(item['comparison_rate'])) for _, x in rates)
-            if scope and any(number(x.get('rate')) is not None and number(x['rate']) > 1 for _, x in scope):
+            # A rate or comparison rate above 1 is published in percent, not as a fraction.
+            if scope and any((number(x.get(f)) or 0) > 1 for _, x in scope for f in ('rate', 'comparisonRate')):
                 state = 'source_unit_unverified'
             elif published is None or not scope:
                 state = 'unmatched_scope'

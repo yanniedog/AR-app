@@ -86,6 +86,20 @@ class RegisteredProducts(unittest.TestCase):
         self.assertEqual(receipt['counts'], {'payment_frequency_differs': 1, 'value_absent': 1})
         self.assertEqual(receipt['differences'][0]['bankValues'][0][3], 'semi_annually')
 
+    def test_percent_comparison_rate_is_unit_unverified(self):
+        import rate_sources
+        row = {'provider': 'Zeus', 'product_key': 'k', 'product_id': 'p', 'category': 'RESIDENTIAL_MORTGAGES',
+               'rate_type': 'FIXED', 'term': 'P5Y', 'rate': '0.0788', 'comparison_rate': '0.0752'}
+        product = {'productId': 'p', 'productCategory': 'RESIDENTIAL_MORTGAGES', 'lendingRates': [
+            {'lendingRateType': 'FIXED', 'additionalValue': 'P5Y', 'rate': '0.0788', 'comparisonRate': '7.52'}]}
+        original = rate_sources.fetch
+        rate_sources.fetch = lambda *args, **kwargs: json.dumps({'data': product}).encode()
+        try:
+            receipt = bank_receipt(('Mortgage', [row]), {'zeus': [{'productBaseUri': 'https://bank.example'}]})
+        finally:
+            rate_sources.fetch = original
+        self.assertEqual(receipt['counts'], {'source_unit_unverified': 1})
+
 
 class ReleasedTermDeposit(unittest.TestCase):
     def test_native_row_and_offscreen_node(self):
