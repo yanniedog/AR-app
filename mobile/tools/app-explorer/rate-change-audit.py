@@ -115,6 +115,25 @@ def publication(tag, digest):
     return moves, core
 
 
+def saved_offer_identities(step, tag, digest):
+    """Resolve a Saved card tap that has no Rates checkpoint or native offer marker."""
+    label = step.get("tapped") or ""
+    tier = re.search(r", Tier #(\d+)(?:,|$)", label)
+    if not tier:
+        return set()
+    index = int(tier.group(1))
+    _, core = publication(tag, digest)
+    matches = [
+        (tag, digest, section, row["product_key"], index)
+        for section in ("Mortgage", "Savings", "TD")
+        for row in core["sections"][section]["rates"]
+        if type(row.get("rate_index")) is int and row["rate_index"] == index
+        and row.get("product_name") and row.get("provider")
+        and label.startswith(f"{row['product_name']}, {row['provider']},")
+    ]
+    return set(matches) if len(matches) == 1 else set()
+
+
 def audit(directory):
     capture_days = {}
     reports = []
@@ -177,6 +196,8 @@ def audit(directory):
             tapped_identity = identities_by_label.get((report_parent, tapped), set()) if tapped else set()
             if len(tapped_identity) == 1:
                 active_detail = tapped_identity
+            elif step.get("name") == "open product from saved rates" and not route and not tapped_identity:
+                active_detail = saved_offer_identities(step, tag, digest)
             if capture and active_detail:
                 detail_identities.setdefault((report_parent, capture), set()).update(active_detail)
     for file in Path(directory).rglob("*.nodes.json"):
