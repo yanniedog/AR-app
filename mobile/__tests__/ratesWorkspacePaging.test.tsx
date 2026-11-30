@@ -354,6 +354,19 @@ test('products without an external rate page are hidden by default and return wh
     expect(list().data.some((row: any) => row.product_key !== linkedKey)).toBe(true);
   } finally { mockRatePage.linked = () => true; act(() => tree.unmount()); }
 });
+test('Clear all filters removes temporary filters, search, scope and saved requirements in one tap', () => {
+  mockStore.getState().setPref('profileFilters', { ...DEFAULT_PREFS.profileFilters, rateTypes: ['VARIABLE'] });
+  const tree = mount(), clearAll = () => tree.root.findAllByType('Button').filter((node: any) => node.props.title === 'Clear all filters');
+  try {
+    act(() => updateRatesSection('Mortgage', { query: 'Loan', filters: { ...MORTGAGE_CRITERIA_FILTERS, includeNonStandard: true, providers: ['B'] } }));
+    expect(clearAll().length).toBeGreaterThan(0);
+    act(() => clearAll()[0].props.onPress());
+    const task = useRatesSession.getState().sections.Mortgage;
+    expect(task.query).toBe(''); expect(task.filters.providers).toEqual([]);
+    expect(mockStore.getState().prefs.profileFilters.rateTypes).toEqual([]);
+    expect(clearAll()).toHaveLength(0);
+  } finally { act(() => tree.unmount()); }
+});
 
 test('comparison uncertainty counts the complete filtered result set, not the pre-filter catalogue or current page', () => {
   const tree = mount();

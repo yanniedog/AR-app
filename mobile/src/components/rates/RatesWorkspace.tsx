@@ -5,6 +5,7 @@ import { useFocusMeasurement } from '../../hooks/useFocusMeasurement';
 import { isWidelyAvailableMortgageFacet, scopeMortgageFacets } from '../../data/mortgageFacetScope';
 import { useMortgageResultsIndex } from '../../hooks/useMortgageResultsIndex';
 import { profileSectionCount } from '../../data/profile';
+import { clearDepositRequirements, clearHomeLoanRequirements } from '../../data/profileRequirements';
 import { bootMark } from '../../lib/bootTrace';
 import { bootCount } from '../../lib/bootCounters';
 import { markFirstValue } from '../../lib/firstValue';
@@ -892,7 +893,17 @@ export default function RatesWorkspace() {
     updateRatesSection(section, { ...(section === 'Savings' ? { availability: 'listed' as const } : {}), query: '', path: [], hierarchyScoped: false, intentError: null,
       filters: { ...EMPTY_FILTERS, includeNonStandard }, includeNonStandardOverride: resetIncludeNonStandard }, true);
     if (section === 'Mortgage') restoreSavedMortgageComparison();
-  }, [filterDetails, includeNonStandard, resolvedCatalogueRows, savedSavingsScope, section]);
+}, [filterDetails, includeNonStandard, resolvedCatalogueRows, savedSavingsScope, section]);
+  /** One tap: temporary filters, search, scope and this section's saved requirements. */
+  const clearAllFilters = useCallback(() => {
+    updateRatesSection(section, { availability: 'listed', query: '', path: [], hierarchyScoped: false, intentError: null,
+      filters: { ...EMPTY_FILTERS, includeNonStandard }, includeNonStandardOverride: null }, true);
+    const state = useStore.getState();
+    state.setPref('profileFilters', section === 'Mortgage' ? clearHomeLoanRequirements(state.prefs.profileFilters)
+      : clearDepositRequirements(state.prefs.profileFilters, section));
+    if (section === 'Mortgage') restoreSavedMortgageComparison();
+  }, [includeNonStandard, section]);
+
   const showSavedSavingsMatches = useCallback(() => {
     updateRatesSection('Savings', { availability: 'listed', query: '', path: [], hierarchyScoped: false, intentError: null,
       filters: { ...EMPTY_FILTERS }, includeNonStandardOverride: true }, true);
@@ -1312,6 +1323,12 @@ export default function RatesWorkspace() {
   const invalidMortgageField = section === 'Mortgage' ? invalidMortgageComparisonField(mortgageInputs) : null;
   if (!core || intentPending) return <ScreenSkeleton />;
   const filterCount = availability === 'unlisted' ? filters.providers.length : activeFilterCount(effectiveFilters);
+  // Home-loan purpose and repayment are comparison criteria, restored by Clear all, so they never count here.
+  const clearableCount = section === 'Mortgage' && availability === 'listed'
+    ? activeFilterCount({ ...effectiveFilters, loanPurposes: [], repaymentTypes: [] }) : filterCount;
+  const anyFilterActive = clearableCount > 0 || task.query.trim().length > 0 || path.length > 0 || availability !== 'listed'
+    || profileSectionCount(prefs.profileFilters, section) > 0 || task.includeNonStandardOverride != null
+    || !!filters.includeLowSavingsRates || !!filters.includeUnlinkedProducts;
   const sortLabel = availability === 'unlisted' ? 'All product types · No listed rate' : sortOptions.find(option => option.key === sortKey)?.label ?? 'Rate';
   const compactSortLabel = sortLabel === 'Comparison rate' ? uiLabel('Comparison')
     : sortLabel === 'Advertised rate' ? uiLabel('Advertised')
@@ -1352,7 +1369,7 @@ export default function RatesWorkspace() {
                 searchSub ? uiJoin(searchPending || availability !== 'listed' ? ' · ' : null, 'Alert on') : null,
               )}</AppText>
             ) : null}
-            {path.length ? <Button title="Clear scope" variant="ghost" onPress={() => updateRatesSection(section, { path: [], hierarchyScoped: false }, true)} /> : null}
+            {anyFilterActive ? <Button title="Clear all filters" variant="secondary" icon="close-circle-outline" onPress={clearAllFilters} /> : null}
             {searchIndexUnavailable ? <Row><AppText variant="tiny" color="textMuted">{uiLabel("Name search")}</AppText>
               {searchIndexStatus === 'error' ? <Button title="Retry search" variant="ghost" onPress={() => void ensureSearchIndex()} /> : null}</Row> : null}
           </View>
@@ -1473,12 +1490,8 @@ export default function RatesWorkspace() {
                 <EmptyState
                   title="No matching products"
                 />
-                <Button
-                  title="Reset Rates view"
-                  variant="secondary"
-                  android_ripple={null}
-                  onPress={resetRatesView}
-                />
+<Button title="Clear all filters" variant="secondary" onPress={clearAllFilters} />
+
                 <Button title="Edit saved requirements" variant="ghost" onPress={() => router.push('/profile')} />
               </View>
             )
