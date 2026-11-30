@@ -500,7 +500,9 @@ export async function loadEconomicOutlook(force = false): Promise<EconomicOutloo
       refreshStatus,
       refreshErrors: errors.length ? errors : undefined,
       indicators,
-      cashRateForecast: forecastEntry.forecast ?? cached?.cashRateForecast ?? null,
+      // Reuse the cached forecast only when the request failed; a successful response
+      // that no longer carries a forecast must not keep showing the old one as current.
+      cashRateForecast: forecastEntry.error ? cached?.cashRateForecast ?? null : forecastEntry.forecast,
       cashRateHistory,
     };
     return commitEconomicResult(sequence, fresh, true, auditGeneration, cached);

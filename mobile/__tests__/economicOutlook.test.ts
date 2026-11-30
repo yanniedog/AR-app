@@ -647,6 +647,20 @@ describe('economic outlook', () => {
     );
   });
 
+  it('drops a cached forecast when the official forecast table no longer supplies one', async () => {
+    const cached = fullOutlookCsv('2026-07-16T00:00:00.000Z');
+    expect(cached.cashRateForecast).not.toBeNull();
+    jest.spyOn(cache, 'readEconomicOutlook').mockResolvedValue(cached);
+    jest.spyOn(cache, 'writeEconomicOutlook').mockResolvedValue();
+    jest.spyOn(global, 'fetch').mockImplementation(async (input) => mockCsvResponse(String(input), {
+      cashForecast: 'Title,Unrelated series\nSeries ID,OTHER\n',
+    }));
+
+    const outlook = await loadEconomicOutlook(true);
+
+    expect(outlook.cashRateForecast).toBeNull();
+  });
+
   it('updates healthy official series when one required table fails', async () => {
     jest.spyOn(Date, 'now').mockReturnValue(Date.parse('2026-07-15T00:00:00.000Z'));
     const aged = buildEconomicOutlookFromCsv({
