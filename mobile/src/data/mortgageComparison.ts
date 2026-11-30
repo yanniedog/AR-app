@@ -155,19 +155,31 @@ const variantKey = (row: RateRow) => JSON.stringify(VARIANT_FIELDS.map(field => 
  * whose tiers all end below the borrower's LVR are not available to them. */
 function fallbackAccumulator(parsed: ReturnType<typeof inputs>) {
   const groups = new Map<string, { contains: boolean; rows: RateRow[]; lo: number; point: number }>();
+  const tiers = new Map<RateRow['lvr_tier'], { lo: number; point: number } | 'contains' | null>();
+  const lvr = parsed.lvr;
   return {
     add(row: RateRow) {
-      if (parsed.lvr === null) return;
-      const range = parseLvrRange(row.lvr_tier);
-      if (!range) return;
+      if (lvr === null) return;
+      let scope = tiers.get(row.lvr_tier);
+      if (scope === undefined) {
+        const range = parseLvrRange(row.lvr_tier);
+        scope = null;
+        if (range && containsLvr(range, parsed)) scope = 'contains';
+        else if (range && (range.lo > lvr || range.lo === lvr && !range.inclusive)) {
+          scope = { lo: range.lo, point: range.inclusive ? range.lo : Math.min(range.lo + 0.01, (range.lo + range.hi) / 2) };
+        }
+        tiers.set(row.lvr_tier, scope);
+      }
+      // Excluded tiers cannot affect a variant's fallback choice.
+      if (scope === null) return;
       const key = variantKey(row);
       const group = groups.get(key) ?? { contains: false, rows: [], lo: Infinity, point: 0 };
-      if (containsLvr(range, parsed)) group.contains = true;
-      else if (range.lo > parsed.lvr || range.lo === parsed.lvr && !range.inclusive) {
-        const point = range.inclusive ? range.lo : Math.min(range.lo + 0.01, (range.lo + range.hi) / 2);
+      if (scope === 'contains') group.contains = true;
+      else if (!group.contains) {
+        const { lo, point } = scope;
         // Every offer in the lowest band above the LVR stays; none is dropped for source order.
-        if (range.lo < group.lo) { group.rows = [row]; group.lo = range.lo; group.point = point; }
-        else if (range.lo === group.lo) { group.rows.push(row); group.point = Math.min(group.point, point); }
+        if (lo < group.lo) { group.rows = [row]; group.lo = lo; group.point = point; }
+        else if (lo === group.lo) { group.rows.push(row); group.point = Math.min(group.point, point); }
       }
       groups.set(key, group);
     },
