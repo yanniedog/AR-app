@@ -76,20 +76,42 @@ test('start fresh sets an unreadable profile aside before writing an empty one',
   await startFreshCustomerProfile(() => new Date('2026-11-30T03:00:00Z'));
   expect(JSON.parse(values.get(SECURE_STORE_KEYS.customerProfileSetAside)!).map((c: { value: string }) => c.value)).toEqual(['{corrupt', '{again']);
 });
-test('start fresh keeps a readable profile and leaves an unreadable legacy scenario in place', async () => {
+test('start fresh sets a readable profile aside too, so no saved value carries over', async () => {
+  values.set(SECURE_STORE_KEYS.userRateScenario, '{"version":3,"savings":{"balance":"12"}}');
+  const readable = await loadCustomerProfile();
+  expect(readable.answers['legacy.savings.balance']).toBeDefined();
   values.set(SECURE_STORE_KEYS.userRateScenario, '{corrupt');
-  await expect(loadCustomerProfile()).rejects.toThrow();
   const fresh = await startFreshCustomerProfile();
+  expect(fresh.answers['legacy.savings.balance']).toBeUndefined();
+  expect(JSON.parse(values.get(SECURE_STORE_KEYS.customerProfileSetAside)!)[0].value).toBe(JSON.stringify(readable));
   expect(values.get(SECURE_STORE_KEYS.userRateScenario)).toBe('{corrupt');
-  expect(values.has(SECURE_STORE_KEYS.customerProfileSetAside)).toBe(false);
   expect(await loadCustomerProfile()).toEqual(fresh);
+});
+test('a retry does not set the same unreadable copy aside twice', async () => {
+  values.set(SECURE_STORE_KEYS.customerProfileSetAside, JSON.stringify([{ setAsideAt: null, value: 'a' }, { setAsideAt: null, value: 'b' }, { setAsideAt: null, value: '{corrupt' }]));
+  values.set(SECURE_STORE_KEYS.customerProfile, '{corrupt');
+  await startFreshCustomerProfile();
+  expect(JSON.parse(values.get(SECURE_STORE_KEYS.customerProfileSetAside)!).map((c: { value: string }) => c.value)).toEqual(['a', 'b', '{corrupt']);
 });
 test('start fresh changes nothing when the stored copy cannot be read or set aside', async () => {
   jest.mocked(readSecureStoreValue).mockRejectedValueOnce(new Error('locked'));
   await expect(startFreshCustomerProfile()).rejects.toThrow('locked');
   expect(writeSecureStoreValue).not.toHaveBeenCalled();
+  const archive = JSON.stringify([{ setAsideAt: null, value: 'older' }]);
+  values.set(SECURE_STORE_KEYS.customerProfileSetAside, archive);
   values.set(SECURE_STORE_KEYS.customerProfile, '{corrupt');
-  jest.mocked(writeSecureStoreValue).mockRejectedValueOnce(new Error('full'));
+  jest.mocked(writeSecureStoreValue).mockImplementation(async (key, value) => {
+    if (key === SECURE_STORE_KEYS.customerProfileSetAside && value !== archive) { values.set(key, 'torn'); throw new Error('full'); }
+    values.set(key, value);
+  });
   await expect(startFreshCustomerProfile()).rejects.toThrow('full');
+  expect(jest.mocked(writeSecureStoreValue).mock.calls.map(([key]) => key)).toEqual([SECURE_STORE_KEYS.customerProfileSetAside, SECURE_STORE_KEYS.customerProfileSetAside]);
+  expect(values.get(SECURE_STORE_KEYS.customerProfileSetAside)).toBe(archive);
+  expect(values.get(SECURE_STORE_KEYS.customerProfile)).toBe('{corrupt');
+  jest.mocked(writeSecureStoreValue).mockImplementation(async (key, value) => {
+    values.set(key, key === SECURE_STORE_KEYS.customerProfileSetAside && value !== archive ? 'unverifiable' : value);
+  });
+  await expect(startFreshCustomerProfile()).rejects.toThrow('could not be set aside');
+  expect(values.get(SECURE_STORE_KEYS.customerProfileSetAside)).toBe(archive);
   expect(values.get(SECURE_STORE_KEYS.customerProfile)).toBe('{corrupt');
 });

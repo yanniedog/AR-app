@@ -68,8 +68,12 @@ describe('ScenarioRecoveryBanner', () => {
       await ensureUserRateScenarioLoaded();
     });
     const startFresh = tree.root.findByProps({ accessibilityLabel: 'Start fresh' });
-    act(() => (startFresh.props.onPress as () => void)());
+    await act(async () => {
+      (startFresh.props.onPress as () => void)();
+      await new Promise(resolve => setTimeout(resolve, 0));
+    });
     expect(values.get('ar.customer-profile.v1')).toBe('{corrupt');
+    expect(values.has('ar.customer-profile.set-aside.v1')).toBe(false);
     const buttons = alert.mock.calls[0][2] as { text: string; onPress?: () => void }[];
     await act(async () => {
       buttons.find(button => button.text === 'Start fresh')!.onPress!();

@@ -21,6 +21,7 @@ function boot() {
     comparison: typeof import('../src/data/mortgageComparison');
     session: typeof import('../src/data/ratesSession');
     defaults: typeof import('../src/data/storeTypes');
+    storage: typeof import('../src/data/customerProfileStorage');
   };
   jest.isolateModules(() => {
     /* eslint-disable @typescript-eslint/no-require-imports */
@@ -29,6 +30,7 @@ function boot() {
       comparison: require('../src/data/mortgageComparison'),
       session: require('../src/data/ratesSession'),
       defaults: require('../src/data/storeTypes'),
+      storage: require('../src/data/customerProfileStorage'),
     };
     /* eslint-enable @typescript-eslint/no-require-imports */
   });
@@ -158,4 +160,17 @@ test('clearing Rates scope retains a newer pending loan edit instead of replayin
   const restarted = boot();
   await restarted.profile.openMortgageComparisonProfile();
   expect(restarted.profile.useMortgageComparisonProfile.getState().profile.inputs).toEqual({ ...comparison, loanAmount: '700000', lvr: '' });
+});
+
+test('starting fresh drops edits queued while unavailable and makes the record available again', async () => {
+  mockValues.set(SECURE_STORE_KEYS.mortgageComparisonProfile, '{malformed');
+  const { profile, storage } = boot();
+  profile.saveMortgageComparisonInputs(comparison);
+  await profile.openMortgageComparisonProfile();
+  expect(profile.useMortgageComparisonProfile.getState().status).toBe('unavailable');
+
+  await storage.startFreshCustomerProfile();
+  expect(profile.useMortgageComparisonProfile.getState().status).toBe('saved');
+  expect(profile.useMortgageComparisonProfile.getState().profile.inputs).toEqual({ loanAmount: '', lvr: '' });
+  expect(mockValues.get(SECURE_STORE_KEYS.mortgageComparisonProfile)).toBe('{malformed');
 });

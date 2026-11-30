@@ -292,7 +292,7 @@ export const UI_LABELS = [
   'Prior activity', 'Complete period', 'Deposit', 'Settled', 'Previous activity page', 'Next activity page',
   'Updated', 'Refresh failed', 'ETA', 'Preparing rates', 'Rates from', 'Rates up to',
   'Remove subscription?', 'Remove subscription',
-  'Start fresh', 'Start fresh?', 'Your unreadable saved inputs are kept aside on this device, and you start again from empty inputs.',
+  'Start fresh', 'Start fresh?', 'Set aside',
   'Local loan account reference', 'Local offer reference', 'Offer version reference',
   'Opening statement reference', 'Opening total debt (AUD)', 'Confirmed monthly amount due (AUD)',
   'Original monthly due date', 'Cleared payment', 'External fee account reference',

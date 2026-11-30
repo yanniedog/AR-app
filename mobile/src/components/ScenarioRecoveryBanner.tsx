@@ -4,7 +4,7 @@ import { Alert, Pressable, View } from 'react-native';
 import { useUserRateScenario } from '../hooks/useUserRateScenario';
 import { useTheme } from '../theme/ThemeProvider';
 import { AppText, androidRipple } from './ui';
-import { uiLabel } from '../lib/uiCopy';
+import { uiJoin, uiLabel } from '../lib/uiCopy';
 
 /**
  * A failed encrypted read is retained and retryable. Starting fresh is the user's
@@ -18,7 +18,8 @@ export function ScenarioRecoveryBanner() {
   if (!warning && !failed) return null;
 
   const confirmStartFresh = () => {
-    Alert.alert(uiLabel('Start fresh?'), uiLabel('Your unreadable saved inputs are kept aside on this device, and you start again from empty inputs.'), [
+    // Consequences as factual rows, not prose (docs/UI_COPY_CONTRACT.md).
+    Alert.alert(uiLabel('Start fresh?'), uiJoin(uiLabel('Saved inputs'), ': ', uiLabel('Set aside'), ' / ', uiLabel('This device'), ' · ', uiLabel('Inputs'), ': ', uiLabel('Empty')), [
       { text: 'Cancel', style: 'cancel' },
       { text: 'Start fresh', style: 'destructive', onPress: () => void startFresh() },
     ]);
