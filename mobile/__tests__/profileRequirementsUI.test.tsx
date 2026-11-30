@@ -106,13 +106,13 @@ test.each([10, 20] as const)('pager %i exposes range, numbered selection and all
   } finally { act(() => tree.unmount()); }
 });
 
-test('shared features are edited once with both affected categories visible', () => {
+test('a stale Digital banking selection is removable and no longer offered as a shared requirement', () => {
   mockCore = core([]); let tree: any;
   act(() => { tree = TestRenderer.create(<ProfileEditor sections={['Mortgage', 'Savings', 'TD']}
     value={{ ...EMPTY_PROFILE, accountFeatures: ['DIGITAL_BANKING'] }} onChange={jest.fn()} />); });
   try {
     expect(chips(tree.root).filter((node: any) => node.props.label === 'Digital banking')).toHaveLength(1);
-    expect(tree.root.findAllByType('AppText').some((node: any) => String(node.props.children).includes('Savings accounts / Term deposits'))).toBe(true);
+    expect(tree.root.findAllByType('AppText').some((node: any) => String(node.props.children).includes('Savings accounts / Term deposits'))).toBe(false);
   } finally { act(() => tree.unmount()); }
 });
 

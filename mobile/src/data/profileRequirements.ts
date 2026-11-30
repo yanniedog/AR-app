@@ -29,6 +29,19 @@ export function clearHomeLoanRequirements(profile: ProfileFilters): ProfileFilte
     accountFeatures: profile.accountFeatures.filter(feature => !mortgageFeatures.has(feature) || otherFeatures.has(feature)) };
 }
 
+/**
+ * Near-universal features that lenders rarely tag in CDR data. Requiring the tag hid
+ * most lenders (emulator, 30 Nov 2026: Savings 100 → 20 banks, Term deposits 87 → 8),
+ * so they are neither offered nor kept as saved requirements.
+ */
+export const RETIRED_PROFILE_FEATURES: ReadonlySet<string> = new Set(['DIGITAL_BANKING', 'NOTIFICATIONS']);
+export const offeredProfileFeatures = (section: SectionKey) =>
+  (PROFILE_FEATURE_OPTIONS[section] ?? []).filter(feature => !RETIRED_PROFILE_FEATURES.has(feature));
+export function withoutRetiredProfileFeatures(profile: ProfileFilters): ProfileFilters {
+  return profile.accountFeatures.some(feature => RETIRED_PROFILE_FEATURES.has(feature))
+    ? { ...profile, accountFeatures: profile.accountFeatures.filter(feature => !RETIRED_PROFILE_FEATURES.has(feature)) } : profile;
+}
+
 /** Clear every saved requirement that narrows Savings or Term deposits, including shared features. */
 export function clearDepositRequirements(profile: ProfileFilters, section: Exclude<SectionKey, 'Mortgage'>): ProfileFilters {
   const features = new Set(PROFILE_FEATURE_OPTIONS[section]);
@@ -38,14 +51,14 @@ export function clearDepositRequirements(profile: ProfileFilters, section: Exclu
 
 /** Legacy/unrecognised feature selections remain removable without assigning a new meaning. */
 export function otherProfileFeatures(profile: ProfileFilters): string[] {
-  const known = new Set(Object.values(PROFILE_FEATURE_OPTIONS).flat());
+  const known = new Set((Object.keys(PROFILE_FEATURE_OPTIONS) as SectionKey[]).flatMap(offeredProfileFeatures));
   return [...new Set(profile.accountFeatures.filter(feature => !known.has(feature)))];
 }
 /** A shared stored feature is edited once with all of its affected categories visible. */
 export function sharedProfileFeatures(sections: readonly SectionKey[]) {
-  const features = [...new Set(Object.values(PROFILE_FEATURE_OPTIONS).flat())];
-  return features.map(feature => ({ feature, sections: (Object.keys(PROFILE_FEATURE_OPTIONS) as SectionKey[])
-    .filter(section => PROFILE_FEATURE_OPTIONS[section].includes(feature)) }))
+  const all = Object.keys(PROFILE_FEATURE_OPTIONS) as SectionKey[];
+  const features = [...new Set(all.flatMap(offeredProfileFeatures))];
+  return features.map(feature => ({ feature, sections: all.filter(section => offeredProfileFeatures(section).includes(feature)) }))
     .filter(item => item.sections.length > 1 && item.sections.some(section => sections.includes(section)));
 }
 
