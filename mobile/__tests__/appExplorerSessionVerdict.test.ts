@@ -234,6 +234,37 @@ console.log(JSON.stringify(first));`;
   });
 });
 
+describe('crawl loading summary', () => {
+  it('reports loading in descending duration with or without a scripted session', () => {
+    // Project the launch step and five long loading observations from the published
+    // app-v1.0.435 full/live report on explorer/run-46440499962.
+    const crawlSteps = [
+      { n: 73, name: 'cold start', maxLoadingMs: 232376 },
+      { n: 74, name: '/browse', maxLoadingMs: 17900 },
+      { n: 75, name: '/watchlist', maxLoadingMs: 15261 },
+      { n: 102, name: 'cold relaunch', maxLoadingMs: 233961 },
+      { n: 103, name: 'about', maxLoadingMs: 17781 },
+    ];
+    const code = `import { renderSessionCoverage } from ${JSON.stringify(path.join(dir, 'session-verdict.mjs'))};
+const lines = renderSessionCoverage(JSON.parse(process.argv[1]));
+console.log(JSON.stringify(lines.slice(lines.findIndex(line => line.startsWith('**Loading outside')))));`;
+    const expected = [
+      '**Loading outside the scripted session:** 5 observed for at least 15 s, 0 with incomplete hierarchy evidence',
+      '',
+      '- #102 cold relaunch: 234.0 s observed loading',
+      '- #73 cold start: 232.4 s observed loading',
+      '- #74 /browse: 17.9 s observed loading',
+      '- #103 about: 17.8 s observed loading',
+      '- #75 /watchlist: 15.3 s observed loading',
+      '',
+    ];
+    for (const steps of [crawlSteps, [{ n: 1, name: 'open app', session: true }, ...crawlSteps]]) {
+      const output = execFileSync(process.execPath, ['--input-type=module', '-e', code, JSON.stringify({ steps })], { encoding: 'utf8' });
+      expect(JSON.parse(output)).toEqual(expected);
+    }
+  });
+});
+
 describe('session empty states', () => {
   const node = (text: string) => ({
     text, desc: '', id: '', cls: 'TextView', clickable: false, scrollable: false,
