@@ -305,7 +305,6 @@ jobs:
           AUTO_ACTOR: ${{ github.actor }}
           AUTO_MODE: ${{ inputs.mode }}
           AUTO_KIND: ${{ inputs.audit }}
-          EXPLORE_RESULT: ${{ needs.explore.result }}
         run: |
           set -euo pipefail
           remote="https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
@@ -326,10 +325,21 @@ jobs:
           # The marker records verified collection for this APK. Check failures are findings
           # to investigate; only a collection failure should trigger a scheduled retry.
           # Recognise the dispatcher by the bot actor plus full/live mode, never by nonce alone.
-          finished=$(node -e 'try{const a=require("./audit.json");console.log(a.url&&!a.outcome&&!a.logError&&a.completion?.collectionComplete===true?"yes":"no")}catch{console.log("no")}')
+          finished=$(node -e '
+            try {
+              const audit = require("./audit.json");
+              const run = require("./run.json");
+              const report = require("./report.json");
+              console.log(run.mode === "full" && /^app-v\d+\.\d+\.\d+$/.test(run.tag)
+                && report.app?.versionName === run.tag.slice(5) && audit.kind === "live"
+                && audit.url && !audit.outcome && !audit.logError
+                && audit.completion?.collectionComplete === true && audit.logBytes > 0
+                && require("node:fs").statSync("audit-log.txt").size === audit.logBytes ? "yes" : "no");
+            } catch { console.log("no"); }
+          ')
           auto=no
           if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ] && [ "$AUTO_NONCE" = auto ] && [ "$AUTO_ACTOR" = 'github-actions[bot]' ] && [ "$AUTO_MODE" = full ] && [ "$AUTO_KIND" = live ]; then auto=yes; fi
-          if { [ "$GITHUB_EVENT_NAME" = schedule ] || [ "$GITHUB_EVENT_NAME" = workflow_run ] || [ "$auto" = yes ]; } && [ "$EXPLORE_RESULT" = success ] && [ "$finished" = yes ] && [ -n "$tag" ]; then
+          if { [ "$GITHUB_EVENT_NAME" = schedule ] || [ "$GITHUB_EVENT_NAME" = workflow_run ] || [ "$auto" = yes ]; } && [ "$finished" = yes ]; then
             marker="refs/heads/explorer/tested/$tag"
             if ! git push -q "$remote" "HEAD:$marker"; then
               # A concurrent audit can publish the marker first. Keep its marker and post this report.
