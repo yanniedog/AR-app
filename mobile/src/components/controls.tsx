@@ -216,13 +216,13 @@ export function CompactToggle({
         justifyContent: 'space-between',
         gap: 10,
         minHeight: 48,
-        paddingVertical: 8,
       }}
     >
       <AppText variant="small" weight="600" color="textMuted" style={{ flex: 1 }}>
         {label}
       </AppText>
       <Switch
+        style={{ minWidth: 48, minHeight: 48 }}
         value={value}
         onValueChange={onChange}
         trackColor={{ true: theme.colors.primary, false: theme.colors.border }}

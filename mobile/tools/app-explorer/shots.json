@@ -68,7 +68,7 @@
     "name": "projections",
     "open": "/projections",
     "scroll": 0,
-    "why": "Mortgage projection inputs: balance and Years remaining finish above the Variable rate and Fixed rate strip, with 48 dp controls"
+    "why": "Mortgage projection inputs with 48 dp controls, including the Variable rate held switch"
   },
   {
     "name": "product-facts",
@@ -117,7 +117,7 @@
     "name": "profile",
     "open": "/profile",
     "scroll": 0,
-    "why": "profile requirements as collapsed rows (label, current choice, chevron) and the mortgage comparison fields in fixed rows that no longer overlap; purpose, repayment and rate type take one choice"
+    "why": "Collapsed profile requirements, single-choice mortgage fields, and a 48 dp Digital banking switch when shared requirements are shown"
   },
   {
     "name": "product-history",
