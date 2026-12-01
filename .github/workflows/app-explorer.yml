@@ -54,8 +54,14 @@ permissions:
   contents: read
 
 concurrency:
-  group: app-explorer-${{ github.event.pull_request.number || ((github.event_name == 'schedule' || github.event_name == 'workflow_run') && 'scheduled') || github.run_id }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  # Hold the queue through publication of the tested marker. Later runs can
+  # then recheck the marker before starting another emulator for the same APK.
+  group: >-
+    app-explorer-${{ (github.event_name == 'schedule' || github.event_name == 'workflow_run'
+      || (github.event_name == 'workflow_dispatch' && github.actor == 'github-actions[bot]'
+        && inputs.nonce == 'auto' && inputs.mode == 'full' && inputs.audit == 'live'))
+      && 'automatic' || github.run_id }}
+  queue: max
 
 jobs:
   archive-old-reports:
@@ -84,23 +90,36 @@ jobs:
             node mobile/tools/app-explorer/hide-outdated.mjs "$GITHUB_REPOSITORY" "$issue" "$PUBLISHED_TAG"
           fi
 
-  # Scheduled and post-release runs only proceed when the newest release has no tested marker yet.
+  # Automatic runs use the exact requested APK, or look up the newest release.
   pending:
-    if: github.event_name == 'schedule' || (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success')
+    if: >-
+      github.event_name == 'schedule' || (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success')
+      || (github.event_name == 'workflow_dispatch' && github.actor == 'github-actions[bot]'
+        && inputs.nonce == 'auto' && inputs.mode == 'full' && inputs.audit == 'live')
     runs-on: ubuntu-latest
     timeout-minutes: 3
     outputs:
       tag: ${{ steps.check.outputs.tag }}
     env:
       GH_TOKEN: ${{ github.token }}
+      REQUESTED_TAG: ${{ inputs.tag }}
     steps:
       - id: check
         run: |
           set -euo pipefail
-          tag=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=30" \
-            -q '[.[] | select(.draft|not) | select(.tag_name|startswith("app-v")) | select(any(.assets[]; .name=="app-preview.apk"))][0].tag_name')
-          if [ -z "$tag" ] || git ls-remote --exit-code "https://github.com/$GITHUB_REPOSITORY" "refs/heads/explorer/tested/$tag" >/dev/null 2>&1; then
+          tag=$REQUESTED_TAG
+          if [[ -z "$tag" || "$tag" == latest ]]; then
+            tag=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=30" \
+              -q '[.[] | select(.draft|not) | select(.tag_name|startswith("app-v")) | select(any(.assets[]; .name=="app-preview.apk"))][0].tag_name')
+          fi
+          if [ -z "$tag" ]; then
             echo "Nothing new"; exit 0
+          fi
+          if git ls-remote --exit-code "https://github.com/$GITHUB_REPOSITORY" "refs/heads/explorer/tested/$tag" >/dev/null; then
+            echo "$tag already audited"; exit 0
+          else
+            status=$?
+            [ "$status" -eq 2 ] || exit "$status"
           fi
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
 
@@ -109,8 +128,11 @@ jobs:
     if: >-
       always() && (
       ((github.event_name == 'schedule' || github.event_name == 'workflow_run') && needs.pending.outputs.tag != '') ||
-      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'workflow_dispatch' && (needs.pending.result == 'skipped' || needs.pending.outputs.tag != '')) ||
       (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository))
+    concurrency:
+      group: app-explorer-emulator-${{ github.event.pull_request.number || github.run_id }}
+      cancel-in-progress: ${{ github.event_name == 'pull_request' }}
     runs-on: ubuntu-latest
     timeout-minutes: 150
     env:
