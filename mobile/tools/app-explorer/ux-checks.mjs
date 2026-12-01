@@ -61,6 +61,7 @@ const SYSTEMUI = /^com\.android\.systemui$/;
 const ERROR_TEXT = /^(no (?!listed rate$)|nothing|error|failed|couldn.t|unable|something went wrong|data unavailable|offline)/i;
 const ACTION_TEXT = /\b(retry|try again|refresh|reload|clear|reset|back|add|open|browse|start|run|begin|navigate up|show saved matches|edit saved requirements)\b/i;
 const MOVERS_WINDOW_ACTION = /^show \d+-day movers$/i;
+const SAVED_REQUIREMENTS_ACTION = /^(show saved matches|edit saved requirements)$/i;
 
 export function appNodes(nodes, pkg) {
   return nodes.filter(n => (!pkg || n.pkg === pkg) && area(n.bounds) > 0);
@@ -280,7 +281,10 @@ function states({ screen, app, settleTimedOut, size }) {
   });
   const err = errors.find(n => {
     const text = (n.text || n.desc || '').trim();
-    return !(/^no observations$/i.test(text) && relatedMoversWindow(n));
+    if (/^no observations$/i.test(text) && relatedMoversWindow(n)) return false;
+    if (/^no matching products$/i.test(text) &&
+      actions.some(action => SAVED_REQUIREMENTS_ACTION.test((action.text || action.desc || '').trim()))) return false;
+    return true;
   });
   if (err && !actions.some(n => ACTION_TEXT.test(n.text || n.desc || ''))) {
     out.push({ check: 'dead-end-state', severity: 'major', screen, text: label(err), at: centre(err.bounds), detail: 'empty or error state with no action' });

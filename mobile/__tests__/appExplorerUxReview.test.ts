@@ -236,6 +236,17 @@ describe('app explorer UX review', () => {
     expect(checks(related)).not.toContain('dead-end-state');
   });
 
+  it('recognises the enabled Savings recovery actions in the recorded empty view', () => {
+    // Three nodes from full/live run 46553616201, step 48 on APK v1.0.435.
+    const empty = { text: 'No matching products', bounds: [180, 1361, 540, 1392] };
+    const actions = [
+      { desc: 'Show saved matches', clickable: true, bounds: [32, 901, 408, 997] },
+      { desc: 'Edit saved requirements', clickable: true, bounds: [32, 1013, 448, 1109] },
+    ];
+    expect(checks(review({ rates: [empty, ...actions] }))).not.toContain('dead-end-state');
+    expect(checks(review({ rates: [empty] }))).toContain('dead-end-state');
+  });
+
   it('does not read the "No listed rate" label as an empty state', () => {
     const r = review({ catalogue: [{ text: 'No listed rate', bounds: [100, 150, 620, 200] }] });
     expect(checks(r)).not.toContain('dead-end-state');
