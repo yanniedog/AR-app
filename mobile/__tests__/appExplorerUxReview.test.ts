@@ -243,7 +243,9 @@ describe('app explorer UX review', () => {
       { desc: 'Show saved matches', clickable: true, bounds: [32, 901, 408, 997] },
       { desc: 'Edit saved requirements', clickable: true, bounds: [32, 1013, 448, 1109] },
     ];
-    expect(checks(review({ rates: [empty, ...actions] }))).not.toContain('dead-end-state');
+    for (const action of actions) {
+      expect(checks(review({ rates: [empty, action] }))).not.toContain('dead-end-state');
+    }
     expect(checks(review({ rates: [empty] }))).toContain('dead-end-state');
   });
 
