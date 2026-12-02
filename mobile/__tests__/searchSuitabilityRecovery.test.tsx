@@ -9,6 +9,7 @@ import Search from '../src/components/rates/RatesWorkspace';
 import { captureRatesSession, restoreRatesSession, initializeRatesSession, updateRatesSection, recordRatesScroll, useRatesSession } from '../src/data/ratesSession';
 import { DEFAULT_PREFS } from '../src/data/storeTypes';
 import { setSuitabilityAllowed } from '../src/data/suitabilityGate';
+import { selectMandatoryEligibility } from '../src/data/mandatoryEligibility';
 import { installMandatoryEligibility } from '../src/data/eligibilityGate';
 import { rateConditionFixture } from '../testUtils/rateConditions';
 import { router } from 'expo-router';
@@ -189,6 +190,45 @@ test('a closed suitability gate defers pricing and row preparation and offers re
     expect(preparer.mock.calls.filter(args => !args[9]).every(args => args[0].length === 0)).toBe(true);
     expect(tree.root.findByType('FlashList' as any).props.data.length).toBeGreaterThan(0);
     expect(tree.root.findAllByType('EmptyState' as any)).toHaveLength(0);
+  } finally { act(() => tree.unmount()); }
+});
+
+test.each([4, 5])('an empty standard Savings view previews only the first four of %i restricted profile matches', count => {
+  mockParams = { section: 'Savings' };
+  const profile = { ...DEFAULT_PREFS.profileFilters, depositKinds: ['base'] };
+  mockState.prefs.profileFilters = profile;
+  const matches: RateRow[] = Array.from({ length: count }, (_, index) => ({
+    provider: 'Fixture Bank', product_key: `savings-${index}`, product_name: `Restricted ${index}`,
+    rate_type: 'VARIABLE', rate: '0.0001', rate_index: index + 1, ribbon_deposit_kind: 'base',
+    public_programme_id: index ? `programme-${index}` : undefined, public_offer_id: index ? `offer-${index}` : undefined,
+  }));
+  // A higher-rate bonus offer would take a preview slot if recovery lost the saved profile.
+  mockState.core.sections.Savings.rates = [
+    { ...matches[0], product_key: 'bonus', ribbon_deposit_kind: 'bonus', rate: '0.09' }, ...matches,
+  ];
+  installMandatoryEligibility(selectMandatoryEligibility(mockState.core, profile, null));
+  setSuitabilityAllowed(new Set());
+  let tree: any;
+  act(() => { tree = TestRenderer.create(<Search />); });
+  try {
+    const list = tree.root.findByType('FlashList' as any);
+    expect(list.props.data).toHaveLength(0);
+    const cards = tree.root.findAllByType('ProductCard' as any);
+    expect(cards.map((card: any) => card.props.row.product_key)).toEqual(matches.slice(0, 4).map(row => row.product_key));
+    act(() => cards[0].props.onPress());
+    expect(router.push).toHaveBeenLastCalledWith({ pathname: '/product/[key]', params: {
+      key: matches[0].product_key, ri: String(matches[0].rate_index), origin: 'rates-comparison',
+    } });
+    act(() => cards[2].props.onPress());
+    expect(router.push).toHaveBeenLastCalledWith({ pathname: '/product/[key]', params: {
+      key: matches[2].product_key, programme: matches[2].public_programme_id, origin: 'rates-comparison',
+    } });
+    const fullList = tree.root.findAllByProps({ title: 'Show saved matches' });
+    expect(fullList).toHaveLength(count > 4 ? 1 : 0);
+    if (count > 4) {
+      act(() => fullList[0].props.onPress());
+      expect(list.props.data.map((row: RateRow) => row.product_key)).toEqual(matches.map(row => row.product_key));
+    }
   } finally { act(() => tree.unmount()); }
 });
 
