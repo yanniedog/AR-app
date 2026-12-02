@@ -38,7 +38,9 @@ import { bestRow } from '../../src/data/selectors';
 import { useStore } from '../../src/data/store';
 import { isSuitabilityFilterReady } from '../../src/data/suitabilityGate';
 import {
+  getTrackedRatesWriteRevision,
   normalizeTrackedRates,
+  queueTrackedRatesSecureSave,
   type TrackedRate,
 } from '../../src/data/trackedRates';
 import { useLogoReadiness } from '../../src/hooks/useLogoReadiness';
@@ -107,6 +109,7 @@ let auditSavedFixtureSnapshot: {
   savedRates: SavedRateRef[];
   trackedRates: TrackedRate[];
   favorites: string[];
+  writeRevision: number;
 } | null = null;
 
 const EMPTY_POSITION_ROWS: RateRow[] = [];
@@ -401,15 +404,16 @@ export default function MyRates() {
   }, [core, publicCatalogue, scenario, profileFilters]);
   const ensureExactPair = useCallback((...args: unknown[]) => {
     const tokens = auditActionStrings(args, 'selectionTokens');
-    auditSavedFixtureSnapshot ??= {
-      savedRates: JSON.parse(JSON.stringify(useStore.getState().savedRates)) as SavedRateRef[],
-      trackedRates: JSON.parse(JSON.stringify(useStore.getState().trackedRates)) as TrackedRate[],
-      favorites: [...useStore.getState().favorites],
-    };
     const rows = mandatoryEligibleRows(tokens.map(findExactRow).filter((row): row is RateRow => row != null));
     if (rows.length < 2 || rows.length !== tokens.length) {
       return { unavailableReason: 'The selected exact comparison pair is absent from the eligible current catalogue' };
     }
+    auditSavedFixtureSnapshot ??= {
+      savedRates: JSON.parse(JSON.stringify(useStore.getState().savedRates)) as SavedRateRef[],
+      trackedRates: JSON.parse(JSON.stringify(useStore.getState().trackedRates)) as TrackedRate[],
+      favorites: [...useStore.getState().favorites],
+      writeRevision: getTrackedRatesWriteRevision(),
+    };
     useStore.setState((state) => {
       const fixtureKeys = new Set(rows.map((row) => row.product_key));
       const retained = state.savedRates.filter((ref) => !fixtureKeys.has(ref.productKey));
@@ -440,6 +444,11 @@ export default function MyRates() {
     auditSavedFixtureSnapshot = null;
     setSelectMode(false);
     setSelected([]);
+    // A Saved edit may have queued a write while the fixture was active.
+    // Restore after that write using the same queue so the edit cannot win.
+    if (getTrackedRatesWriteRevision() !== snapshot.writeRevision) {
+      return queueTrackedRatesSecureSave(snapshot.trackedRates);
+    }
   }, []);
   const selectAuditToken = useCallback((...args: unknown[]) => {
     const token = auditActionString(args, 'selectionToken');
