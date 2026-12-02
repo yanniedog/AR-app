@@ -108,6 +108,17 @@ export default function Profile() {
       <Card>
         <AppText variant="h2">{uiLabel('Saved requirements')}</AppText>
         <AppText variant="small" color="textMuted">{uiJoin('Scope', ' · ', 'All screens')}</AppText>
+        {count > 0 ? (
+          <Button
+            title={uiJoin('Clear all saved requirements',' (',uiCount(count),')')}
+            variant="ghost"
+            onPress={() => {
+              const previous = profileFilters;
+              setPref('profileFilters', { ...EMPTY_PROFILE });
+              showUndo('Removed', () => setPref('profileFilters', previous));
+            }}
+          />
+        ) : null}
         {contentReady ? (
           <ProfileEditor
             sections={SECTION_ORDER}
@@ -118,19 +129,6 @@ export default function Profile() {
           <AppText variant="small">{uiLabel('Loading')}</AppText>
         )}
       </Card>
-      {count > 0 ? (
-        <View style={{ marginTop: theme.spacing(4) }}>
-          <Button
-            title={uiJoin('Clear all saved requirements',' (',uiCount(count),')')}
-            variant="ghost"
-            onPress={() => {
-              const previous = profileFilters;
-              setPref('profileFilters', { ...EMPTY_PROFILE });
-              showUndo('Removed', () => setPref('profileFilters', previous));
-            }}
-          />
-        </View>
-      ) : null}
       {contentReady ? <>
         <Disclosure title="Mortgage comparison" open={comparisonOpen} onToggle={() => setComparisonOpen(open => !open)}>
           <MortgageComparisonControls profile rows={mortgageRows ?? []} filters={comparisonFilters} unverified={0} invalid={false} />

@@ -5,6 +5,7 @@
 // <out>/logcat.txt. No dependencies beyond Node and adb.
 import { execFileSync, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
+import { pathToFileURL } from 'node:url';
 import path from 'node:path';
 import { computeVerdict, renderOutcome, renderSessionCoverage } from './session-verdict.mjs';
 import { auditCompletion, auditCoverageLine, auditOutcomeLine, decodeAuditExport, sourceDuplicateCount, MAX_ENVELOPE_BYTES } from './audit-export.mjs';
@@ -670,17 +671,18 @@ class Explorer {
     return this.record(name || `open ${route}`, { route, intentMs: Date.now() - t0 }, undefined, t0);
   }
 
-  async find(sel, timeoutMs = 8000) {
-    const start = Date.now();
-    const initialNodes = this.current.nodes;
-    let nodes = initialNodes;
+  async find(sel, timeoutMs = 8000, fresh = false) {
+    const deadline = Date.now() + timeoutMs;
+    // A session pauses between steps. A banner, scroll or route transition
+    // can move a control since the previous screenshot was recorded.
+    let nodes = fresh ? (await dumpUi(deadline)).nodes : this.current.nodes;
     while (true) {
+      this.current = { nodes };
       const hit = findNode(nodes, sel);
       if (hit) return hit;
-      if (Date.now() - start > timeoutMs) return null;
-      await sleep(300);
-      nodes = (await dumpUi()).nodes;
-      this.current = { nodes };
+      if (Date.now() >= deadline) return null;
+      await sleep(Math.min(300, deadline - Date.now()));
+      nodes = (await dumpUi(deadline)).nodes;
     }
   }
 
@@ -960,7 +962,7 @@ class Explorer {
     }
     if (step.tap || step.longPress) {
       const sel = step.tap || step.longPress;
-      const node = (step.scroll ? await this.scrollUntil(sel) : null) || await this.find(sel, step.timeout ?? 8000);
+      const node = (step.scroll ? await this.scrollUntil(sel) : null) || await this.find(sel, step.timeout ?? 8000, Boolean(step.session && !step.optional));
       // An optional step covers UI that only some products render, such as legacy disclosure groups.
       if (!node) return this.record(label, step.optional ? { skipped: `absent: ${JSON.stringify(sel)}` } : { error: `not found: ${JSON.stringify(sel)}` });
       const [x, y] = centre(node);
@@ -976,6 +978,11 @@ class Explorer {
         if (rec.responseMs == null) rec.error = `no reaction to tap on ${JSON.stringify(sel)}`;
       }
       await this.postconditions(step, rec);
+      if (rec.error) {
+        const after = findNode(this.current.nodes, sel);
+        rec.tapTarget = { before: node.bounds, after: after?.bounds ?? null, selectedBefore: node.selected,
+          selectedAfter: after?.selected ?? null, disabledAfter: after ? !after.enabled : null };
+      }
       return rec;
     }
     if (step.tapXY) {
@@ -1267,7 +1274,7 @@ async function main() {
   console.log(`Done: ${report.steps.length} steps, ${bad} crashes. Report at ${path.join(ex.out, 'report.md')}`);
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   main().catch(error => {
     console.error(error);
     process.exit(1);

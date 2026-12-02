@@ -117,7 +117,7 @@
     "name": "profile",
     "open": "/profile",
     "scroll": 0,
-    "why": "profile requirements as collapsed rows (label, current choice, chevron) and the mortgage comparison fields in fixed rows that no longer overlap; purpose, repayment and rate type take one choice"
+    "why": "Verify that saved requirements and their clear action are reachable above the product filters."
   },
   {
     "name": "product-history",

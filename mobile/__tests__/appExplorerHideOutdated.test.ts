@@ -1,10 +1,11 @@
+import { pathToFileURL } from 'node:url';
 import { execFileSync } from 'child_process';
 import path from 'path';
 
 const file = path.join(__dirname, '..', 'tools', 'app-explorer', 'hide-outdated.mjs');
 
 function run<T>(expression: string): T {
-  const code = `import * as m from ${JSON.stringify(file)};
+  const code = `import * as m from ${JSON.stringify(pathToFileURL(file).href)};
 const bot = 'github-actions[bot]';
 const comment = (id, tag, extra = {}) => ({ id: 'n' + id, databaseId: id, author: bot, isMinimized: false,
   body: 'explorer run ' + id + ' on ' + tag + ' (audit)\\n\\nbody', ...extra });
