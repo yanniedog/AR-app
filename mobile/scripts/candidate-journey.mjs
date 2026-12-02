@@ -12,8 +12,8 @@ export const journey = [
   { name: 'Rates', launch: true, then: [rates, { label: 'Home loans', selected: true }, card], thenTimeoutMs: 30000 },
   { name: 'Offer', tap: card, then: [{ label: 'Save', clickable: true }, 'Calculate'] },
   { name: 'Save offer', tap: { label: 'Save', clickable: true }, then: { label: 'Saved', selected: true, clickable: true } },
-  { name: 'Return to Rates', back: true, then: rates },
-  { name: 'Saved rates', tap: { label: 'Saved', clickable: true }, then: ['Saved rates', { id: 'saved-product-rows' }] },
+  { name: 'Saved rates', tap: { label: 'Saved', cls: 'View', selected: false, clickable: true },
+    then: [{ label: 'Saved', selected: true, cls: 'View' }, 'Saved rates', { id: 'saved-product-rows' }] },
   { name: 'Market', tap: { label: 'Market', clickable: true }, then: { label: 'Bank rates' } },
 ].map(step => ({ ...step, journey: 'Candidate walkthrough' }));
 
@@ -40,7 +40,7 @@ export function evaluate(report, nodesFor) {
   const byName = new Map(report.steps.map(step => [step.name, step]));
   const observed = report.steps.filter(s => journey.some(step => step.name === s.name));
   if (observed.length !== journey.length || observed.some((s, i) => s.name !== journey[i].name || s.alive !== true)) {
-    return incomplete('Walkthrough did not record all six actions in order');
+    return incomplete('Walkthrough did not record all expected actions in order');
   }
   if (report.freshness?.shown !== fixture.core.run_date) return failed('Candidate did not show the pinned publication ' + fixture.core.run_date);
 

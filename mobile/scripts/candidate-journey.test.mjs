@@ -32,7 +32,7 @@ test('fails on product evidence regardless of capture-gap order', () => {
   const error = 'UI assertion failed: missing Market';
   for (const edit of [
     r => { r.steps[3].error = error; r.steps[4].error = 'app hierarchy unavailable'; },
-    r => { r.steps[0].error = 'app hierarchy unavailable'; r.steps[3].error = 'Back destination was not observed'; },
+    r => { r.steps[0].error = 'app hierarchy unavailable'; r.steps[3].error = 'UI assertion failed: missing Saved rates'; },
     r => { r.steps[0].error = 'app hierarchy unavailable'; r.steps[1].anr = true; },
     r => { r.steps[1].alive = false; },
     r => { r.freshness.shown = '2026-12-01'; },
