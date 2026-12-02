@@ -1109,9 +1109,13 @@ class Explorer {
     const initialNodes = this.current.nodes;
     let nodes = initialNodes;
     let lastAvailable;
+    let verifiedAfterInitialCapture = false;
     while (true) {
       const { available, matched, missing, present } = uiConditions(nodes, required, forbidden);
-      if (available) lastAvailable = { missing, present };
+      if (available) {
+        lastAvailable = { missing, present };
+        if (nodes !== initialNodes) verifiedAfterInitialCapture = true;
+      }
       if (matched) {
         // Retain the exact hierarchy that satisfied a delayed assertion.
         if (nodes !== initialNodes) {
@@ -1127,9 +1131,11 @@ class Explorer {
       }
       const remaining = deadline - Date.now();
       if (remaining <= 0) {
-        rec.error = lastAvailable
-          ? `UI assertion failed: missing ${JSON.stringify(lastAvailable.missing)}, still visible ${JSON.stringify(lastAvailable.present)}`
-          : 'UI assertion failed: app hierarchy unavailable';
+        const details = lastAvailable
+          && `missing ${JSON.stringify(lastAvailable.missing)}, still visible ${JSON.stringify(lastAvailable.present)}`;
+        rec.error = available || verifiedAfterInitialCapture
+          ? `UI assertion failed: ${details}`
+          : `UI assertion failed: app hierarchy unavailable${details ? `; initial capture: ${details}` : ''}`;
         return;
       }
       await sleep(Math.min(300, remaining));
