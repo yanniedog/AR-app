@@ -29,6 +29,11 @@ jobs:
     if: >-
       (github.event_name != 'issue_comment' || github.event.issue.pull_request && github.event.issue.state == 'open')
       && (github.event_name != 'check_run' || github.event.check_run.app.slug != 'github-actions')
+    # All selectors in a group discover the same PRs. Keep the newest queued
+    # notification while the running one finishes, including on a busy runner pool.
+    concurrency:
+      group: review-status-select-${{ github.event_name }}-${{ github.event.pull_request.number || github.event.issue.number || inputs.pr_number || github.event.workflow_run.id || github.event.check_run.head_sha || github.event.sha || 'all' }}
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     permissions:
       pull-requests: read
