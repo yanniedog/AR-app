@@ -132,13 +132,20 @@ function reconcilePull(number) {
   const changed = paginate(`repos/${REPO}/pulls/${number}/files?per_page=100`);
   if (changed.length !== pr.changed_files) { console.log(`#${number}: incomplete changed-file list`); return; }
   const expected = expectedProductChecks(changed.flatMap(file => [file.filename, file.previous_filename].filter(Boolean)));
+  const publisherSuites = new Map();
+  const isPublisherSuite = id => {
+    if (!publisherSuites.has(id)) {
+      const result = api(`repos/${REPO}/actions/workflows/pr-review-settled.yml/runs?check_suite_id=${id}&per_page=1`);
+      publisherSuites.set(id, result.workflow_runs.some(run => run.check_suite_id === id &&
+        (['pull_request_target', 'check_run', 'status', 'issue_comment', 'workflow_run', 'schedule'].includes(run.event) ||
+          (run.event === 'workflow_dispatch' && run.head_branch === pr.base.ref && run.head_repository?.full_name === REPO))));
+    }
+    return publisherSuites.get(id);
+  };
   const readBlockers = runs => {
     const required = fetchRequiredCheckState({ prNumber: number, repo: REPO, headSha: pr.head.sha, baseRefName: pr.base.ref });
     const statuses = paginate(`repos/${REPO}/commits/${pr.head.sha}/statuses?per_page=100`);
-    const publisherSuites = new Set(gh(['api', '--paginate', '--slurp',
-      `repos/${REPO}/actions/workflows/pr-review-settled.yml/runs?event=pull_request_target&head_sha=${pr.head.sha}&per_page=100`])
-      .flatMap(page => page.workflow_runs).map(run => run.check_suite_id));
-    const productRuns = productCheckRuns(runs, pr.head.sha, number, publisherSuites);
+    const productRuns = productCheckRuns(runs, pr.head.sha, number, isPublisherSuite);
     return [...blockingHeadChecks(productRuns, pr.head.sha, expected), ...blockingCommitStatuses(statuses), ...pendingReviewerChecks(runs, statuses, pr.head.sha),
       ...(required.error ? [required.error] : []), ...required.failedNames, ...required.pendingNames];
   };

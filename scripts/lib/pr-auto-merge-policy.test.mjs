@@ -97,7 +97,7 @@ test('a successful review receipt supersedes only cancelled jobs from its publis
     { ...refresh, status: 'in_progress', conclusion: null },
     { ...refresh, name: 'refresh (714)' },
   ];
-  const productRuns = runs => productCheckRuns(runs, 'head', 713, new Set([33]));
+  const productRuns = runs => productCheckRuns(runs, 'head', 713, suiteId => suiteId === 33);
   assert.deepEqual(productRuns([receipt, refresh, { ...refresh, name: 'select' }, ...keep]), [receipt, ...keep]);
   for (const other of [{ external_id: 'review-settled-pr-714' }, { head_sha: 'old' }, { app: { slug: 'unrelated' } }]) {
     assert.ok(productRuns([{ ...receipt, ...other }, refresh]).includes(refresh));
