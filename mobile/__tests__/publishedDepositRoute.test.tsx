@@ -10,7 +10,7 @@ const publicProduct = { productKey: 'public-key', name: 'Account', section: 'Sav
 const mockCatalogue = { status: 'ready', products: [publicProduct], allLoaded: true, getProduct: () => publicProduct };
 jest.mock('expo-router', () => ({ router: { push: jest.fn() }, Stack: { Screen: 'StackScreen' }, useLocalSearchParams: () => mockParams }));
 jest.mock('../src/data/store', () => ({ useStore: (select: (state: unknown) => unknown) =>
-  select({ core: { run_date: '2026-12-02', sections: { Savings: { rates: mockRows } } }, prefs: { profileFilters: require('../src/data/profile').EMPTY_PROFILE } }) }));
+  select({ core: { run_date: '2026-12-02', sections: { [mockParams.section]: { rates: mockRows } } }, prefs: { profileFilters: require('../src/data/profile').EMPTY_PROFILE } }) }));
 jest.mock('../src/data/publicRateCatalogue', () => ({ usePublicRateCatalogue: () => mockCatalogue }));
 jest.mock('../src/hooks/useUserRateScenario', () => ({ useUserRateScenario: () => ({ scenario: undefined, storageStatus: 'ready' }) }));
 jest.mock('../src/hooks/useSuitabilityRevision', () => ({ useSuitabilityRevision: () => 0 }));
@@ -24,6 +24,7 @@ jest.mock('../src/components/ui', () => ({ Button: 'Button', AppText: 'AppText' 
 jest.mock('../src/components/controls', () => ({ SearchBar: 'SearchBar' }));
 
 beforeEach(() => {
+  mockParams.section = 'Savings';
   mockParams.view = 'public-only';
   mockParams.productKey = undefined;
   mockRows.length = 0;
@@ -53,6 +54,20 @@ test('inspect an excluded promotional tier with its full duration and zero ongoi
   const content = JSON.stringify(tree.toJSON());
   expect(content).toContain('Introductory period: 6 months');
   expect(content).toContain('Ongoing rate: 0%');
+  expect(content).toContain('Outside saved requirements');
+  await act(async () => tree.unmount());
+});
+
+test('a conditional TD outside the saved requirements still discloses its bonus and unknown ongoing rate', async () => {
+  mockParams.view = 'published';
+  mockParams.section = 'TD';
+  mockParams.productKey = 'bonus-td';
+  mockRows.push({ product_key: 'bonus-td', provider: 'Bank', product_name: 'Bonus TD', rate: '0.05',
+    rate_index: 1, ribbon_rate_structure: 'bonus', term: 'P6M', interest_payment: 'monthly' });
+  let tree: any;
+  await act(async () => { tree = TestRenderer.create(<Catalogue />); });
+  const content = JSON.stringify(tree.toJSON());
+  expect(content).toContain('Bonus rate · Conditions required · Ongoing rate: Unknown');
   expect(content).toContain('Outside saved requirements');
   await act(async () => tree.unmount());
 });
