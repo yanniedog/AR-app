@@ -111,12 +111,16 @@ export function expectedProductChecks(files) {
   return names;
 }
 
+export function currentReviewReceipt(latestRuns, sha, number) {
+  return latestRuns.filter(run => run.head_sha === sha && run.app?.slug === 'github-actions' &&
+    run.name === 'review-settled' && run.external_id === `review-settled-pr-${number}`)
+    .sort((a, b) => b.id - a.id)[0];
+}
+
 // A PR event can attach the publisher workflow to the PR head. GitHub cancels
 // an older waiting job when another refresh for that PR takes its place.
 export function productCheckRuns(runs, sha, number, isPublisherSuite) {
-  const receipt = runs.filter(run => run.head_sha === sha && run.app?.slug === 'github-actions' &&
-    run.name === 'review-settled' && run.external_id === `review-settled-pr-${number}`)
-    .sort((a, b) => b.id - a.id)[0];
+  const receipt = currentReviewReceipt(runs, sha, number);
   if (receipt?.status !== 'completed' || receipt.conclusion !== 'success') return runs;
   return runs.filter(run => !(run.head_sha === sha && run.app?.slug === 'github-actions' &&
     run.status === 'completed' && run.conclusion === 'cancelled' &&

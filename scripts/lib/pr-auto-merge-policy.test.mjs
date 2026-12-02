@@ -1,7 +1,7 @@
 import { reviewBlockers } from './premerge-review.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { pendingReviewerChecks, productCheckRuns, blockingHeadChecks, blockingCommitStatuses, expectedProductChecks, decideExploreDispatch, decidePullRequest, isBaseSyncCommit, decideReleaseCatchUp, isReleasePath, needsBranchUpdate, RELEASE_SETTLE_MS } from './pr-auto-merge-policy.mjs';
+import { pendingReviewerChecks, currentReviewReceipt, productCheckRuns, blockingHeadChecks, blockingCommitStatuses, expectedProductChecks, decideExploreDispatch, decidePullRequest, isBaseSyncCommit, decideReleaseCatchUp, isReleasePath, needsBranchUpdate, RELEASE_SETTLE_MS } from './pr-auto-merge-policy.mjs';
 
 const ctx = (commitAuthors = ['yanniedog', 'claude']) => ({ owner: 'yanniedog', repo: 'yanniedog/AR-app',
   trustedAuthors: ['yanniedog', 'claude'], commitAuthors });
@@ -98,6 +98,9 @@ test('a successful review receipt supersedes only cancelled jobs from its publis
     { ...refresh, name: 'refresh (714)' },
   ];
   const productRuns = runs => productCheckRuns(runs, 'head', 713, suiteId => suiteId === 33);
+  // A retried suite may expose only its refresh job in GitHub's latest rollup.
+  assert.equal(currentReviewReceipt([refresh], 'head', 713), undefined);
+  assert.equal(currentReviewReceipt([refresh, receipt], 'head', 713), receipt);
   assert.deepEqual(productRuns([receipt, refresh, { ...refresh, name: 'select' }, ...keep]), [receipt, ...keep]);
   for (const other of [{ external_id: 'review-settled-pr-714' }, { head_sha: 'old' }, { app: { slug: 'unrelated' } }]) {
     assert.ok(productRuns([{ ...receipt, ...other }, refresh]).includes(refresh));
