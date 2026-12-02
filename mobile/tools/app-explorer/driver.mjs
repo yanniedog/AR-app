@@ -1019,6 +1019,20 @@ class Explorer {
       const quoted = `'${String(step.type).replace(/ /g, '%s').replace(/'/g, `'\\''`)}'`;
       sh(`input text ${quoted}`);
       if (step.submit) sh('input keyevent 66');
+      if (step.dismissKeyboard) {
+        const deadline = Date.now() + 5000;
+        let sentBack = false;
+        let bounds = visibleKeyboardBounds(this.size);
+        while (bounds !== null && Date.now() < deadline) {
+          if (bounds && !sentBack) {
+            sh('input keyevent KEYCODE_BACK');
+            sentBack = true;
+          }
+          await sleep(150);
+          bounds = visibleKeyboardBounds(this.size);
+        }
+        if (bounds !== null) return this.record(label, { error: 'Could not verify keyboard dismissal' });
+      }
       const rec = await this.record(label, {}, undefined, t0);
       await this.postconditions(step, rec);
       return rec;
