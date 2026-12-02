@@ -27,6 +27,7 @@ export function reviewBlockers(pr, timeline, headSince, now, requestedSince = Da
   let lastActivity = headSince;
   const requests = new Map();
   const finished = new Map();
+  const unavailable = [];
   const finish = (key, time) => { if (key) finished.set(key, Math.max(finished.get(key) || 0, time)); };
   for (const event of timeline) {
     const created = Date.parse(event.created_at);
@@ -44,6 +45,10 @@ export function reviewBlockers(pr, timeline, headSince, now, requestedSince = Da
     const body = event.body || '';
     const key = actors.get(event.user?.login?.toLowerCase());
     const updated = Date.parse(event.updated_at || event.created_at);
+    if (key && isQuotaBotMessage(body)) {
+      unavailable.push({key, at:created});
+      continue;
+    }
     if (key) lastActivity = Math.max(lastActivity, updated);
     // Only actual commands from trusted participants (including the retry workflow).
     if (['OWNER', 'MEMBER', 'COLLABORATOR'].includes(event.author_association) ||
@@ -61,7 +66,15 @@ export function reviewBlockers(pr, timeline, headSince, now, requestedSince = Da
       if (!state) {
         const legacyComplete = !body.includes('<!-- codex-review-state:') &&
           /<summary>\s*<strong>Codex Review Summary<\/strong>:\s*(?:✅\s*)?Completed\s*<\/summary>/i.test(body);
-        if (!legacyComplete) blockers.push('unreadable Codex review state');
+        if (legacyComplete) {
+          // A newly posted receipt can answer a request. For an edited sticky
+          // receipt, require the displayed commit and its own completion time.
+          finish('codex', created);
+          const row = body.split('\n').find(line => line.startsWith('|') && line.includes('**Code Review**'));
+          const hash = row?.match(/`([0-9a-f]{7,40})`/i)?.[1];
+          const at = Date.parse(row?.match(/datetime="([^"]+)"/)?.[1]);
+          if (hash && pr.head.sha.startsWith(hash) && Number.isFinite(at)) finish('codex', at);
+        } else blockers.push('unreadable Codex review state');
         continue;
       }
       for (const [kind, lane] of [['code_review','codex'], ['security_review','codex-security']]) {
@@ -78,13 +91,17 @@ export function reviewBlockers(pr, timeline, headSince, now, requestedSince = Da
         if (!TERMINAL.has(run.status)) blockers.push(`${lane} review: ${run.status || 'pending'}`);
       }
       lastActivity = Math.max(lastActivity, updated);
-    } else if (key && isQuotaBotMessage(body)) {
-      finish(key, created);
-      if (key === 'codex') finish('codex-security', created);
     }
   }
   for (const [key, when] of requests) {
-    if (!(finished.get(key) >= when)) blockers.push(`awaiting response to @${key} review`);
+    if (finished.get(key) >= when) continue;
+    const replies = unavailable.filter(reply => reply.at >= when &&
+      (reply.key === key || (key === 'codex-security' && reply.key === 'codex')));
+    if (replies.length) {
+      lastActivity = Math.max(lastActivity, Math.min(...replies.map(reply => reply.at)));
+      continue;
+    }
+    blockers.push(`awaiting response to @${key} review`);
   }
   if (!(now - lastActivity >= REVIEW_WINDOW)) blockers.push('waiting for ten quiet minutes after review activity');
   return blockers;

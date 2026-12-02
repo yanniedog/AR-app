@@ -166,3 +166,15 @@ test('command edits and vendor replies advance the review window and completed l
   assert.match(reviewBlockers(pr,[comment('cursor[bot]','One finding',now-100)],start,now).join(),/quiet/);
 });
 
+
+test('a new legacy completion settles a request and repeated quota noise cannot postpone merging', () => {
+  const start = Date.UTC(2026,11,2), now = start+3600000, iso = ms => new Date(ms).toISOString();
+  const pr = {head:{sha:'head'},created_at:iso(start),requested_reviewers:[],requested_teams:[]};
+  const e = (login,body,at) => ({event:'commented',user:{login},body,created_at:iso(at),author_association:'OWNER'});
+  const request = e('owner','@codex review',start+1000);
+  const legacy = e('chatgpt-codex-connector[bot]','<!-- codex-pull-request-review-summary -->\n<summary><strong>Codex Review Summary</strong>: ✅ Completed</summary>',start+5000);
+  assert.deepEqual(reviewBlockers(pr,[request,legacy],start,now),[]);
+  const quota = at => e('chatgpt-codex-connector[bot]','Review limit reached.',at);
+  assert.deepEqual(reviewBlockers(pr,[request,quota(start+1500),quota(now-1000)],start,now),[]);
+  assert.match(reviewBlockers(pr,[request,quota(now-1000)],start,now).join(),/quiet/);
+});
