@@ -4,7 +4,7 @@ import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { collectDiff } from './qwen-pr-review.mjs';
+import { collectDiff, normalizeFindings } from './qwen-pr-review.mjs';
 
 export function verifyQwenDiff() {
   const initialDirectory = process.cwd();
@@ -26,6 +26,8 @@ export function verifyQwenDiff() {
     git(source, 'commit', '-m', 'base');
     const base = git(source, 'rev-parse', 'HEAD');
     writeFileSync(join(source, 'code.js'), 'export const value = 2;\n');
+    writeFileSync(join(source, 'café.js'), 'export const size = 1;\n');
+    git(source, 'add', 'café.js');
     git(source, 'commit', '-am', 'PR change');
     const head = git(source, 'rev-parse', 'HEAD');
     git(source, 'checkout', '-B', 'main', base);
@@ -48,8 +50,15 @@ export function verifyQwenDiff() {
     assert.equal(git(reviewer, 'rev-parse', '--is-shallow-repository'), 'true');
     process.chdir(reviewer);
     const diff = collectDiff('release>hotfix', head, 60_000, '0012');
-    assert.deepEqual(diff.reviewedFiles, ['code.js']);
-    assert.match(diff.sections[0].text, /\+export const value = 2;/);
+    assert.deepEqual(diff.reviewedFiles.sort(), ['café.js', 'code.js']);
+    const unicode = diff.sections.find(section => section.path === 'café.js');
+    const path = JSON.parse(unicode.text.split('\n')[0].slice('Path (JSON): '.length));
+    assert.equal(path, 'café.js');
+    assert.match(unicode.text, /\+\+\+ b\/café\.js/);
+    assert.equal(normalizeFindings([{ path, line: 1, severity: 'medium',
+      issue: 'The exported size disagrees with the fixture contract.',
+      suggested_fix: 'Use the correct fixture size.' }], diff)[0]?.path, path);
+    assert.match(diff.sections.find(section => section.path === 'code.js').text, /\+export const value = 2;/);
     assert.equal(git(reviewer, 'rev-parse', 'HEAD'), advancedBase);
     assert.equal(git(reviewer, 'status', '--porcelain'), '');
     assert.equal(readFileSync(join(reviewer, 'code.js'), 'utf8').trim(), 'export const value = 1;');
