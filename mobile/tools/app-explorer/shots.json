@@ -42,9 +42,9 @@
   },
   {
     "name": "published-savings",
-    "open": "/catalogue?view=published&section=Savings",
+    "open": "/catalogue?view=tiers&section=Savings",
     "scroll": 0,
-    "why": "Verify published Savings product and tier totals and visible product choices."
+    "why": "Verify the all-rates view shows Savings product names, banks, advertised rates and tier conditions."
   },
   {
     "name": "bank-rates",

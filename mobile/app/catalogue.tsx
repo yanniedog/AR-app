@@ -34,7 +34,20 @@ function PublishedPublicDeposit({ product, catalogue }: { product: PublicProduct
   return <DetailsOnlyProduct productKey={product.productKey} rateScenario={rateScenario} savedMatch={match} />;
 }
 
-function PublishedDeposits({ section, productKey, publicOnly }: { section: 'Savings' | 'TD'; productKey?: string; publicOnly: boolean }) {
+function PublishedTier({ item, section, showProduct = false }: { item: RateRow; section: 'Savings' | 'TD'; showProduct?: boolean }) {
+  return <View style={{ paddingVertical: 8, gap: 4 }}>
+    <AppText weight="700" testID={JSON.stringify(['published-deposit-tier', item.product_key, item.rate_index ?? null])}>{uiJoin(showProduct ? uiJoin(uiProductName(item), ' · ', uiProviderName(item), ' · ') : null, 'Advertised rate', ' · ', toFraction(item.rate) === null ? 'Unknown' : formatRate(item.rate))}</AppText>
+    <AppText variant="small">{uiJoin(rateQualifier(item, section).label || humanizeEnum(item.ribbon_deposit_kind), ' · ', formatBalanceRange(item.balance_min, item.balance_max) || 'Balance unverified')}</AppText>
+    {section === 'TD' ? <AppText variant="small">{uiJoin(formatTerm(item) || 'Term unverified', ' · ', humanizeEnum(item.interest_payment) || 'Payment frequency unverified')}</AppText> : null}
+    {hasMandatoryRequirements() ? <AppText variant="small">{uiLabel(!isMandatoryEligibilityReady() ? 'Saved match unverified'
+      : mandatoryEligibleRows([item]).length ? 'Matches saved requirements' : 'Outside saved requirements')}</AppText> : null}
+    <SelectedRateConditions row={item} section={section} />
+    {mandatoryEligibleRows([item]).length && item.rate_index != null ? <Button title="Product details" variant="ghost"
+      onPress={() => openProduct(item.product_key, item.rate_index)} /> : null}
+  </View>;
+}
+
+function PublishedDeposits({ section, productKey, publicOnly, allRates }: { section: 'Savings' | 'TD'; productKey?: string; publicOnly: boolean; allRates: boolean }) {
   const core = useStore(state => state.core);
   const manifest = useStore(state => state.manifest);
   const catalogue = usePublicRateCatalogue(manifest);
@@ -50,8 +63,9 @@ function PublishedDeposits({ section, productKey, publicOnly }: { section: 'Savi
     const term = query.trim().toLowerCase();
     return term ? products.filter(([row]) => [row.provider, row.product_name].some(value => value.toLowerCase().includes(term))) : products;
   }, [products, query]);
+  const tiers = useMemo(() => allRates ? results.flat() : noRows, [allRates, results]);
   const selected = productKey ? products.find(([row]) => row.product_key === productKey) : undefined;
-  const digest = useMemo(() => publicOnly || productKey || query.trim() ? null : depositMembershipDigest(results), [publicOnly, productKey, query, results]);
+  const digest = useMemo(() => allRates || publicOnly || productKey || query.trim() ? null : depositMembershipDigest(results), [allRates, publicOnly, productKey, query, results]);
   if (publicOnly && productKey) {
     const product = inventory.publicOnly.find(entry => entry.productKey === productKey);
     if (product) return <PublishedPublicDeposit product={product} catalogue={catalogue} />;
@@ -60,7 +74,7 @@ function PublishedDeposits({ section, productKey, publicOnly }: { section: 'Savi
   return <Screen>
     <Stack.Screen options={{ title: uiSectionName(section) }} />
     <View style={{ flex: 1, gap: 8, paddingHorizontal: 16 }}>
-      <AppText variant="h3">{selected ? uiProductName(selected[0]) : uiLabel(publicOnly ? 'Public products' : 'All published products')}</AppText>
+      <AppText variant="h3">{selected ? uiProductName(selected[0]) : uiLabel(allRates ? 'All published rates' : publicOnly ? 'Public products' : 'All published products')}</AppText>
       {core ? <AppText variant="small">{uiJoin('Observed', ' · ', uiDate(core.run_date))}</AppText> : null}
       {publicOnly ? <>
         <SearchBar value={uiRatesQuery({ query })} onChangeText={setQuery} placeholder="Search" accessibilityLabel="Search rates or banks" />
@@ -71,26 +85,21 @@ function PublishedDeposits({ section, productKey, publicOnly }: { section: 'Savi
         <AppText variant="small">{uiProviderName(selected[0])}</AppText>
         <Button title="All published products" variant="secondary" onPress={() => router.back()} />
         <FlatList data={selected} key={productKey} keyExtractor={(row, index) => String(row.rate_index) + '-' + index}
-          renderItem={({ item }) => <View style={{ paddingVertical: 8, gap: 4 }}>
-            <AppText weight="700">{uiJoin('Advertised rate', ' · ', toFraction(item.rate) === null ? 'Unknown' : formatRate(item.rate))}</AppText>
-            <AppText variant="small">{uiJoin(rateQualifier(item, section).label || humanizeEnum(item.ribbon_deposit_kind), ' · ', formatBalanceRange(item.balance_min, item.balance_max) || 'Balance unverified')}</AppText>
-            {section === 'TD' ? <AppText variant="small">{uiJoin(formatTerm(item) || 'Term unverified', ' · ', humanizeEnum(item.interest_payment) || 'Payment frequency unverified')}</AppText> : null}
-            {hasMandatoryRequirements() ? <AppText variant="small">{uiLabel(!isMandatoryEligibilityReady() ? 'Saved match unverified'
-              : mandatoryEligibleRows([item]).length ? 'Matches saved requirements' : 'Outside saved requirements')}</AppText> : null}
-            <SelectedRateConditions row={item} section={section} />
-            {mandatoryEligibleRows([item]).length && item.rate_index != null ? <Button title="Product details" variant="ghost"
-              onPress={() => openProduct(item.product_key, item.rate_index)} /> : null}
-          </View>} />
+          renderItem={({ item }) => <PublishedTier item={item} section={section} />} />
       </> : productKey ? <AppText>{uiLabel('Rates unavailable')}</AppText> : <>
         <SearchBar value={uiRatesQuery({ query })} onChangeText={setQuery} placeholder="Search" accessibilityLabel="Search rates or banks" />
-        {inventory.publicOnly.length > 0 ? <Button variant="secondary" title={uiJoin('Public products', ' · ', uiCount(inventory.publicOnly.length))}
+        {!allRates ? <Button variant="secondary" testID="open-published-deposit-tiers" title={uiJoin('All published rates', ' · ', uiCount(rows.length))}
+          onPress={() => router.push({ pathname: '/catalogue', params: { view: 'tiers', section } })} /> : null}
+        {!allRates && inventory.publicOnly.length > 0 ? <Button variant="secondary" title={uiJoin('Public products', ' · ', uiCount(inventory.publicOnly.length))}
           onPress={() => router.push({ pathname: '/catalogue', params: { view: 'public-only', section } })} /> : null}
         <AppText variant="small" testID="published-deposit-count">{core
-          ? uiJoin(uiCount(results.length), ' / ', uiCount(products.length), ' ', 'products', ' · ', uiCount(rows.length), ' ', 'rates')
+          ? uiJoin(uiCount(results.length), ' / ', uiCount(products.length), ' ', 'products', ' · ', uiCount(allRates ? tiers.length : rows.length), ' ', 'rates')
           : uiLabel('Rates unavailable')}</AppText>
-        <FlatList testID={digest ? 'published-deposit-data-' + digest : undefined} data={results} key={section} keyExtractor={([row]) => row.product_key}
+        {allRates ? <FlatList testID={'published-deposit-tiers-' + (manifest?.files.core.sha256 ?? 'unverified')} data={tiers}
+          keyExtractor={(row, index) => JSON.stringify([row.product_key, row.rate_index, index])}
+          renderItem={({ item }) => <PublishedTier item={item} section={section} showProduct />} /> : <FlatList testID={digest ? 'published-deposit-data-' + digest : undefined} data={results} key={section} keyExtractor={([row]) => row.product_key}
           renderItem={({ item }) => <Button variant="ghost" testID="published-deposit-product" title={uiJoin(uiProductName(item[0]), ' · ', uiProviderName(item[0]), ' · ', uiCount(item.length), ' ', 'rates')}
-            onPress={() => router.push({ pathname: '/catalogue', params: { view: 'published', section, productKey: item[0].product_key } })} />} />
+            onPress={() => router.push({ pathname: '/catalogue', params: { view: 'published', section, productKey: item[0].product_key } })} />} />}
       </>}
     </View>
   </Screen>;
@@ -98,7 +107,7 @@ function PublishedDeposits({ section, productKey, publicOnly }: { section: 'Savi
 
 export default function Catalogue() {
   const { section, view, productKey } = useLocalSearchParams();
-  return (view === 'published' || view === 'public-only') && (section === 'Savings' || section === 'TD')
-    ? <PublishedDeposits key={section} section={section} publicOnly={view === 'public-only'} productKey={typeof productKey === 'string' ? productKey : undefined} />
+  return (view === 'published' || view === 'public-only' || view === 'tiers') && (section === 'Savings' || section === 'TD')
+    ? <PublishedDeposits key={section + view} allRates={view === 'tiers'} section={section} publicOnly={view === 'public-only'} productKey={typeof productKey === 'string' ? productKey : undefined} />
     : <LegacyRatesRoute defaults={{ availability: 'unlisted', query: '', path: '', scope: '' }} />;
 }
