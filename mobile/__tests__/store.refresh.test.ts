@@ -305,6 +305,8 @@ describe('store refresh lifecycle', () => {
 
   it('syncs source to remote on up-to-date refresh and clears refreshing', async () => {
     const prepareHistory = jest.spyOn(bankRateHistorySync, 'prepareReadyBankRateHistory');
+    useStore.setState({ productHistory: { schema_version: 1, run_date: remoteCore.run_date,
+      run_dates: [remoteCore.run_date], products: {} } });
     mockReadMeta.mockResolvedValue({
       manifest: remoteManifest,
       source: 'remote',
@@ -331,6 +333,7 @@ describe('store refresh lifecycle', () => {
     expect(mockReadBundle).not.toHaveBeenCalled();
     const state = useStore.getState();
     expect(state.source).toBe('remote');
+    expect(state.productHistory).toBeNull();
     expect(state.refreshing).toBe(false);
     expect(state.payloadProgress).toBeNull();
     expect(state.offline).toBe(false);

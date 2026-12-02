@@ -68,8 +68,8 @@ function notificationAllowed(core: CorePayload | null, manifest: Manifest | null
   return hasDetails ? null : noVerifiedProducts;
 }
 
-function productHistoryForCore(history: AppState['productHistory'], core: CorePayload, sha: string) {
-  return history?.core_sha === sha && history.run_date === core.run_date
+function productHistoryForCore(history: AppState['productHistory'], runDate: string, sha: string) {
+  return history?.core_sha === sha && history.run_date === runDate
     ? {} : { productHistory: null, productHistoryError: null };
 }
 
@@ -532,6 +532,7 @@ export function createRefreshActions(set: StoreSet, get: StoreGet) {
             }
             set({
               manifest: remote,
+              ...productHistoryForCore(get().productHistory, remote.run_date, remote.files.core.sha256),
               productEvidenceHead: selectedProductEvidenceHead(resolution.datesIndex, remote),
               status: 'ready',
               bankRateHistoryLoading: true,
@@ -560,7 +561,6 @@ export function createRefreshActions(set: StoreSet, get: StoreGet) {
               ...(bundle ? {
                 previousRateEdition: cachedPreviousRateEdition ?? undefined,
                 core: bundle.core,
-                ...productHistoryForCore(live.productHistory, bundle.core, remote.files.core.sha256),
                 coreIntegrity: bundle.integrity,
                 coreAssetState: cachedAssetStateForProviderCoverage(
                   bundle.integrity,
@@ -776,7 +776,7 @@ export function createRefreshActions(set: StoreSet, get: StoreGet) {
         set({
           previousRateEdition,
           core,
-          ...productHistoryForCore(get().productHistory, core, remote.files.core.sha256),
+          ...productHistoryForCore(get().productHistory, core.run_date, remote.files.core.sha256),
           coreIntegrity: integrity,
           coreAssetState: liveAssetStateForProviderCoverage(integrity, core.coverage),
           manifest: remote,
