@@ -4,7 +4,8 @@ export function isRateString(value: unknown): value is string {
 
 /** Parse a rate that may be a normalized fraction ("0.0634") or a raw percent ("6.34"). */
 export function toFraction(rate: string | number | null | undefined): number | null {
-  if (typeof rate !== 'number' && !isRateString(rate)) return null;
+  // Internal calculations can serialize more decimal places than the source wire format.
+  if (typeof rate !== 'number' && (typeof rate !== 'string' || !/^-?\d+(?:\.\d+)?$/.test(rate))) return null;
   const n = typeof rate === 'number' ? rate : Number(rate);
   if (!Number.isFinite(n)) return null;
   return n > 1 ? n / 100 : n;

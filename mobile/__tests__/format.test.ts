@@ -26,6 +26,7 @@ describe('format', () => {
     expect(toFraction('  ')).toBeNull();
     expect(toFraction('-0.01')).toBe(-0.01);
     expect(toFraction('-1.234567')).toBe(-1.234567);
+    expect(toFraction(String(0.04 + 3 / 1000))).toBe(0.04 + 3 / 1000);
     expect(toFraction('0.05\n')).toBeNull();
     expect(formatRate('-0.01')).toBe('-1.00%');
     expect(toFraction('1e308')).toBeNull();
