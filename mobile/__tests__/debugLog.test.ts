@@ -994,7 +994,7 @@ describe('persistent log file', () => {
     expect(JSON.parse(complete.split(`${marker}\n`).at(-1)!).blob).toBe(report.blob);
   });
 
-  it('appends ordinary flushes instead of rewriting the whole log', async () => {
+  it('appends ordinary flushes without rechecking the directory or rewriting the log', async () => {
     const files = installPathAwareFiles();
     // eslint-disable-next-line @typescript-eslint/no-require-imports -- toggle the native append
     const fileAccess = require('react-native-file-access') as {
@@ -1005,12 +1005,15 @@ describe('persistent log file', () => {
     });
     fileAccess.FileSystem.appendFile = appendFile;
     const rewrites = FileSystem.writeAsStringAsync as jest.Mock;
+    const directoryReads = (FileSystem.getInfoAsync as jest.Mock).mock.calls;
 
     try {
       debugLog.info('append', 'first line');
       await debugLog.flushToFile();
+      const readsAfterFirstFlush = directoryReads.length;
       debugLog.info('append', 'second line');
       await debugLog.flushToFile();
+      expect(directoryReads).toHaveLength(readsAfterFirstFlush);
 
       // The audit forces a physical flush after every one of ~260 checks. Each
       // rewrite would concat and TextEncoder-scan the whole file on the JS

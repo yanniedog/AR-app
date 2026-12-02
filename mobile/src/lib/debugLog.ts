@@ -318,13 +318,18 @@ async function rewriteLogFile(appendText: string, epoch: number, maxBytes = MAX_
 }
 
 async function syncLogFile(appendText: string, epoch: number): Promise<void> {
-  setLogFileStage('directory');
   if (!FileSystem.documentDirectory) {
     throw new Error('documentDirectory unavailable');
   }
-  await ensureLogDir();
-  await finishPendingLogRotation();
   const append = nativeAppendFile();
+  // The current file size is only known after opening the log directory.
+  // Normal native appends don't need a separate directory round trip.
+  if (!append || pendingLogRotation || fileByteLength == null) {
+    setLogFileStage('directory');
+    await ensureLogDir();
+    await finishPendingLogRotation();
+  }
+  if (epoch !== fileWriteEpoch) return;
   if (!append) {
     await rewriteLogFile(appendText, epoch);
     return;
@@ -345,6 +350,8 @@ async function syncLogFile(appendText: string, epoch: number): Promise<void> {
     // again on the next flush. Keep the newest complete batch when it fits.
     const retentionBytes = Math.min(MAX_LOG_FILE_BYTES,
       Math.max(LOG_FILE_ROLLOVER_TARGET_BYTES, appendBytes));
+    setLogFileStage('directory');
+    await ensureLogDir();
     await rewriteLogFile(appendText, epoch, retentionBytes);
     return;
   }
@@ -356,6 +363,9 @@ async function syncLogFile(appendText: string, epoch: number): Promise<void> {
   } catch {
     // A missing/rotated file or an unavailable native module must still land
     // this batch; the rewrite path creates the file from scratch.
+    if (epoch !== fileWriteEpoch) return;
+    setLogFileStage('directory');
+    await ensureLogDir();
     await rewriteLogFile(appendText, epoch);
     return;
   }
