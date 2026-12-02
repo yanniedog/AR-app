@@ -272,16 +272,16 @@ export function markOverdue(items, cfg, now = new Date()) {
 
 const FIELDS = ['key', 'kind', 'pr', 'at', 'author', 'url', 'detail', 'count', 'fu', 'overdue'];
 
-export function encodeState(items, pending = []) {
+export function encodeState(items, pending = [], optional = []) {
   const rows = items.map((i) => [i.key, i.kind, i.pr, i.at, i.author || '', i.url || '', (i.detail || '').slice(0, 120),
     i.count || 0, i.followUp ? `${i.followUp.state}:${i.followUp.by}` : '', i.overdue ? 1 : 0]);
-  return deflateRawSync(Buffer.from(JSON.stringify({ i: rows, p: pending }))).toString('base64');
+  return deflateRawSync(Buffer.from(JSON.stringify({ i: rows, p: pending, r: optional }))).toString('base64');
 }
 
 /** Tracked items plus PR numbers a budget-limited run left unaudited. */
 export function decodeState(body) {
   const m = String(body || '').match(STATE_RE);
-  if (!m) return { items: [], pending: [] };
+  if (!m) return { items: [], pending: [], optional: [] };
   const data = JSON.parse(inflateRawSync(Buffer.from(m[1], 'base64')).toString());
   const items = (data.i || []).map((row) => {
     const o = Object.fromEntries(FIELDS.map((f, k) => [f, row[k]]));
@@ -289,10 +289,10 @@ export function decodeState(body) {
     return { key: o.key, kind: o.kind, pr: o.pr, at: o.at, author: o.author, url: o.url, detail: o.detail, count: o.count,
       followUp: state ? { state, by: Number(by) } : null, overdue: Boolean(o.overdue) };
   });
-  return { items, pending: (data.p || []).map(Number) };
+  return { items, pending: (data.p || []).map(Number), optional: (data.r || []).map(Number) };
 }
 
-export function renderIssue(items, cfg, notes = [], pending = []) {
+export function renderIssue(items, cfg, notes = [], pending = [], optional = []) {
   const esc = (t, n = 90) => String(t || '').slice(0, n).replace(/\\/g, '\\\\').replace(/\|/g, '\\|').replace(/[\r\n]+/g, ' ');
   const prUrl = (n) => `https://github.com/${cfg.owner}/${cfg.repo}/pull/${n}`;
   const groups = new Map();
@@ -320,7 +320,7 @@ export function renderIssue(items, cfg, notes = [], pending = []) {
     if (rows.length > 250) lines.push('', `…and ${rows.length - 250} more PRs (see the run summary).`);
   }
   if (pending.length) lines.push('', `${pending.length} PR(s) queued for the next run (API budget).`);
-  lines.push('', `<!-- closeout-state:v3:${encodeState(items, pending)} -->`);
+  lines.push('', `<!-- closeout-state:v3:${encodeState(items, pending, optional)} -->`);
   return lines.join('\n');
 }
 
@@ -330,22 +330,28 @@ export function mergeState(prior, fresh, checkedPrs) {
   return [...keep, ...fresh].sort((a, b) => b.pr - a.pr || String(a.at).localeCompare(String(b.at)));
 }
 
-export function referencedPrs(text, repository) {
+export function referencedPrs(text, repository, foreign = new Set()) {
   const out = new Set();
-  // Consume entire URLs and qualified references before considering a bare #N.
-  // Dependency release notes routinely contain links into upstream PR queues.
   const target = repository.toLowerCase();
-  const rest = String(text || '').replace(/(?:\[[^\]\n]*\]\((https?:\/\/[^\s<>()]+)\))|(https?:\/\/[^\s<>()\x5b\x5d]+)/gi, (_, linked, bare) => {
+  function recordUrl(value) {
     try {
-      const url = new URL(linked || bare.replace(/[.,;:!?]+$/, ''));
-      const pr = url.pathname.match(/^\/([^/]+\/[^/]+)\/pull\/(\d+)(?:\/|$)/i);
-      if (url.hostname.toLowerCase() === 'github.com' && pr?.[1].toLowerCase() === target) out.add(Number(pr[2]));
+      const url = new URL(value, 'https://github.com');
+      if (!['https:', 'http:'].includes(url.protocol) ||
+          !['github.com', 'redirect.github.com'].includes(url.hostname.toLowerCase())) return ' ';
+      const link = url.pathname.match(/^\/([^/]+\/[^/]+)\/(?:pull|issues)\/(\d+)(?:\/|$)/i);
+      if (link) (link[1].toLowerCase() === target ? out : foreign).add(Number(link[2]));
     } catch { /* not a PR reference */ }
     return ' ';
-  }).replace(/([\w.-]+\/[\w.-]+)#(\d+)\b/g, (_, repo, number) => {
-    if (repo.toLowerCase() === target) out.add(Number(number));
-    return ' ';
-  });
+  }
+  // Consume anchor labels with their destination, including Dependabot HTML.
+  const rest = String(text || '')
+    .replace(/<a\b[^>]*?\bhref\s*=\s*(["'])(.*?)\1[^>]*>[\s\S]*?<\/a>/gi, (_, quote, href) => recordUrl(href))
+    .replace(/\[[^\]\n]*\]\(\s*<?(https?:\/\/[^\s<>()]+)>?(?:\s+(?:"[^"]*"|'[^']*'|\([^)]*\)))?\s*\)/gi, (_, href) => recordUrl(href))
+    .replace(/https?:\/\/[^\s<>()"\x5b\x5d]+/gi, url => recordUrl(url.replace(/[.,;:!?]+$/, '')))
+    .replace(/([\w.-]+\/[\w.-]+)#(\d+)\b/g, (_, repo, number) => {
+      (repo.toLowerCase() === target ? out : foreign).add(Number(number));
+      return ' ';
+    });
   for (const match of rest.matchAll(/(?:^|\s)\/pull\/(\d+)\b/g)) out.add(Number(match[1]));
   for (const match of rest.matchAll(/(?:^|[^\w/&])#(\d+)\b/g)) out.add(Number(match[1]));
   return out;
@@ -476,19 +482,31 @@ async function main() {
   const problems = [];
   const warn = (m) => { problems.push(m); console.log(`::warning::${m}`); };
   const issue = await findIssue(cfg);
-  const { items: prior, pending: priorPending } = decodeState(issue?.body);
+  const { items: prior, pending: priorPending, optional: priorOptional } = decodeState(issue?.body);
+  const references = new Set(priorOptional);
+  const repository = `${cfg.owner}/${cfg.repo}`;
 
   let queue;
   if (cfg.prNumber) queue = [cfg.prNumber];
   else {
     const since = new Date(Date.now() - cfg.lookbackHours * 3600e3).toISOString();
-    const set = new Set((await closedPrsSince(cfg, since)).map((p) => p.number));
+    const recent = await closedPrsSince(cfg, since);
+    const set = new Set(recent.map(p => p.number));
+    if (priorPending.length) {
+      // Old v3 queues had no reference provenance. Recover only entries
+      // actually linked into other repositories by a recent follow-up.
+      const foreign = new Set();
+      for (const pr of recent) referencedPrs(pr.body, repository, foreign);
+      for (const n of priorPending) if (foreign.has(n)) references.add(n);
+    }
+    for (const n of set) references.delete(n);
     if (cfg.refreshCarried) for (const i of prior) set.add(i.pr);
     // Resume PRs a budget-limited run left unaudited before new work.
     queue = [...new Set([...priorPending, ...set])];
   }
   const seen = new Set(queue);
-  const references = new Set(priorPending.filter(n => n !== cfg.prNumber && !prior.some(item => item.pr === n)));
+  for (const item of prior) references.delete(item.pr);
+  references.delete(cfg.prNumber);
   const checkSince = new Date(Date.now() - Math.max(cfg.lookbackHours, 48) * 3600e3).toISOString();
   console.log(`Auditing ${queue.length} closed PR(s); ${prior.length} carried item(s).`);
 
@@ -504,6 +522,7 @@ async function main() {
     }
     try {
       const pr = await fetchPr(cfg, n, warn, references.has(n));
+      if (pr) references.delete(n);
       if (!pr || pr.state === 'OPEN') { checked.add(n); continue; }
       // A single closed PR also re-checks the PRs it references (it may be their follow-up).
       if (n === cfg.prNumber) {
@@ -535,7 +554,7 @@ async function main() {
   const items = markOverdue(mergeState(prior, fresh, checked), cfg);
   const newlyOverdue = items.filter((i) => i.overdue && !priorOverdue.has(i.key));
   const notes = problems.length ? [`Last run could not read everything (${problems.length} problem(s)); unread PRs keep their previous items.`] : [];
-  const body = renderIssue(items, cfg, notes, pending);
+  const body = renderIssue(items, cfg, notes, pending, pending.filter(n => references.has(n)));
 
   for (const i of items) console.log(`${i.overdue ? '::error::' : ''}#${i.pr} ${i.kind}: ${i.detail} ${i.url || ''} follow-up=${i.followUp ? `#${i.followUp.by} ${i.followUp.state}` : 'none'}`);
   if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${body.replace(STATE_RE, '')}\n`);

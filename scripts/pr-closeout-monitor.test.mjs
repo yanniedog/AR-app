@@ -235,7 +235,7 @@ test('state round-trips through the issue body for any PR number and escapes cel
   assert.match(body, /a\\\|b\\\\c/);
   const back = decodeState(body).items;
   assert.deepEqual(back.map((i) => [i.key, i.pr, i.overdue, i.followUp?.by ?? null]), [['red:1234', 1234, true, null], ['late:88:5', 88, false, 90]]);
-  assert.deepEqual(decodeState('no state'), { items: [], pending: [] });
+  assert.deepEqual(decodeState('no state'), { items: [], pending: [], optional: [] });
   assert.deepEqual(decodeState(renderIssue([], cfg, [], [41, 40])).pending, [41, 40], 'budget-limited runs persist their unaudited PRs');
   assert.match(renderIssue([], cfg), /All merged and closed PRs in scope are clear/);
   assert.equal(renderIssue(items, cfg), body, 'rendering is deterministic, so unchanged runs do not edit the issue');
@@ -274,4 +274,15 @@ test('foreign dependency release notes cannot expand the local review queue', ()
   assert.equal(missingReferencedPr([error],123),false);
   assert.equal(missingReferencedPr([{...error,type:'FORBIDDEN'}],2329),false);
   assert.equal(missingReferencedPr([error,error],2329),false);
+});
+
+test('distinguishes optional pending references and parses actual Dependabot anchors', () => {
+  const foreign = new Set();
+  const input = '(#12) <a href="https://redirect.github.com/websockets/ws/issues/2329">#2329</a> ' +
+    '[#13](https://github.com/other/project/pull/13 "release notes") and [#14](https://github.com/o/r/pull/14)';
+  assert.deepEqual([...referencedPrs(input,'o/r',foreign)].sort((a,b)=>a-b),[12,14]);
+  assert.deepEqual([...foreign].sort((a,b)=>a-b),[13,2329]);
+  const state = decodeState(renderIssue([],cfg,[],[42,2329],[2329]));
+  assert.deepEqual(state.pending,[42,2329]);
+  assert.deepEqual(state.optional,[2329]);
 });
