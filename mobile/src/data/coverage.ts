@@ -20,7 +20,7 @@ export function coverageObservedAt(coverage: PayloadCoverage | null | undefined)
 export function coverageProvidersSucceeded(
   coverage: PayloadCoverage | null | undefined,
 ): number | null {
-  return coverage?.providers_succeeded ?? coverage?.counts?.brands_observed ?? null;
+  return coverage?.providers_succeeded ?? null;
 }
 
 /** Failed providers: the producer count, else canonical failure groups (`count`, else 1), else legacy failure rows. */

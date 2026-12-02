@@ -7,7 +7,7 @@ import { publicComparisonCore, publicRateScenario, resolveRowPublicRate } from '
 import { Decimal } from './publicRateDecimal';
 import { resolvePublicRate } from './publicRateResolver';
 import type { SavedRateRef } from './savedRates';
-import { largestRateChange, rowsForSearchSubscription, trackedRateValue, type Subscription, type TrackedRateValue } from './subscriptions';
+import { largestRateChange, rowsForSearchSubscription, trackedRateValue, type Subscription, type NotificationSuitability, type TrackedRateValue } from './subscriptions';
 import { profileFilterRows } from './profile';
 import { formatRate } from './format';
 import type { MortgageRateMetric, RankMetric } from './selectors';
@@ -15,11 +15,11 @@ import type { NotifyMessage } from './notifications';
 
 /** Stable programmes and matched assumptions replace source-array-index comparisons. */
 export function resolvedRateNotificationChanges({ previous, current, oldCore, newCore, saved, subscriptions, scenario, profile, thresholdBps,
-  oldDetailsProducts, newDetailsProducts, depositRankMetric = 'base', mortgageRateMetric = 'comparison',
+  oldDetailsProducts, newDetailsProducts, suitability, depositRankMetric = 'base', mortgageRateMetric = 'comparison',
   asOf = new Date().toISOString() }: {
   previous: PublicCatalogueView; current: PublicCatalogueView; oldCore: CorePayload | null; newCore: CorePayload;
   saved: readonly SavedRateRef[]; subscriptions: readonly Subscription[]; scenario: UserRateScenario; profile: ProfileFilters;
-  thresholdBps: number; asOf?: string;
+  thresholdBps: number; asOf?: string; suitability?: NotificationSuitability;
   oldDetailsProducts?: Record<string, ProductDetail> | null; newDetailsProducts?: Record<string, ProductDetail> | null;
   depositRankMetric?: RankMetric; mortgageRateMetric?: MortgageRateMetric;
 }): NotifyMessage[] {
@@ -76,13 +76,13 @@ export function resolvedRateNotificationChanges({ previous, current, oldCore, ne
     };
     const oldRates = rateCore(oldCore, previous, true), newRates = rateCore(newCore, current, false);
     for (const subscription of subscriptions) if (subscription.kind === 'search') {
-      const map = (source: CorePayload, details?: Record<string, ProductDetail> | null): Map<string, TrackedRateValue> => {
+      const map = (source: CorePayload, details?: Record<string, ProductDetail> | null, allowed?: ReadonlySet<string> | null): Map<string, TrackedRateValue> => {
         const selected = { ...source, sections: { ...source.sections, [subscription.section]: { ...source.sections[subscription.section],
           rates: profileFilterRows(source.sections[subscription.section].rates, profile, subscription.section, details) } } };
-        return new Map(rowsForSearchSubscription(selected, subscription, details).filter(row => row.public_offer_id)
+        return new Map(rowsForSearchSubscription(selected, subscription, details, allowed).filter(row => row.public_offer_id)
           .map(row => [`${row.product_key}:${row.public_offer_id}:${row.public_programme_id}`, trackedRateValue(row, subscription.section, depositRankMetric, mortgageRateMetric)]));
       };
-      const hit = largestRateChange(map(oldRates, oldDetailsProducts), map(newRates, newDetailsProducts),
+      const hit = largestRateChange(map(oldRates, oldDetailsProducts, suitability?.previous), map(newRates, newDetailsProducts, suitability?.current),
         Number.isFinite(thresholdBps) && thresholdBps >= 0 ? thresholdBps : 1);
       if (!hit) continue;
       const metric = trackedRateValue(hit.row, subscription.section, depositRankMetric, mortgageRateMetric).metric;

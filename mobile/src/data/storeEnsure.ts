@@ -1001,7 +1001,8 @@ export function createEnsureActions(set: StoreSet, get: StoreGet) {
         // An unchanged date axis/current core does not prove historical assets
         // are unchanged. The sync checks the small index before reusing slices.
         const requestId = ++productHistorySyncState.request;
-        let lastPublished = cached ?? null;
+        let lastPublished = cached && coreSha && cached.core_sha === coreSha && cached.run_date === core.run_date
+          ? cached : null;
         const revisionIsCurrent = () => {
           const current = get();
           return (
