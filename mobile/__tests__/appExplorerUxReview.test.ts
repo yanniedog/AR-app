@@ -249,6 +249,17 @@ describe('app explorer UX review', () => {
     expect(checks(review({ rates: [empty] }))).toContain('dead-end-state');
   });
 
+  it('recognises the reachable movers disclosure in the flattened Market capture', () => {
+    // App Explorer run 46772297337, step 98 on APK v1.0.436.
+    const summary = { text: 'Last 7 days · 0 banks · ↑ 0 · ↓ 0', bounds: [32, 923, 688, 963] };
+    const empty = { text: 'No observations', bounds: [32, 987, 688, 1027] };
+    const action = { desc: 'Show 30-day movers', clickable: true, bounds: [32, 1108, 688, 1236] };
+    // The filename slug cannot contain a slash. The report's step name can.
+    const market = [{ name: '/passthrough' }];
+    expect(checks(review({ market: [summary, empty, action] }, market))).not.toContain('dead-end-state');
+    expect(checks(review({ market: [empty, action] }, market))).toContain('dead-end-state');
+  });
+
   it('does not read the "No listed rate" label as an empty state', () => {
     const r = review({ catalogue: [{ text: 'No listed rate', bounds: [100, 150, 620, 200] }] });
     expect(checks(r)).not.toContain('dead-end-state');

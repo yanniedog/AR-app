@@ -274,10 +274,19 @@ function states({ screen, app, settleTimedOut, size }) {
     // Accessibility nodes do not retain parent IDs. A bounded common container
     // is the retained hierarchy evidence that the disclosure and empty state
     // belong to the same chart, rather than adjacent Market sections.
-    return app.some(container => container !== action && container !== empty && !container.clickable
+    const grouped = app.some(container => container !== action && container !== empty && !container.clickable
       && contains(container.bounds, action.bounds, 0) && contains(container.bounds, empty.bounds, 0)
       && area(container.bounds) > Math.max(area(action.bounds), area(empty.bounds))
       && area(container.bounds) <= W * H * 0.6);
+    if (grouped || screen !== '/passthrough') return grouped;
+    // Android can flatten the Market card into its scroll view. The rendered
+    // seven-day summary, empty text and disclosure still align in that card.
+    const [left, top, right, bottom] = empty.bounds;
+    if (action.bounds[0] !== left || action.bounds[2] !== right ||
+      action.bounds[1] < bottom || action.bounds[1] - bottom > (bottom - top) * 3) return false;
+    return app.some(n => /^last 7 days\s*·/i.test((n.text || n.desc || '').trim())
+      && n.bounds[0] === left && n.bounds[2] === right
+      && n.bounds[3] <= top && top - n.bounds[3] <= bottom - top);
   });
   const err = errors.find(n => {
     const text = (n.text || n.desc || '').trim();
