@@ -289,7 +289,12 @@ export function preferNewerSeries(
   const latest = primaryLatest >= fallbackLatest ? primary : fallback;
   const byDate = new Map<string, EconomicPoint>();
   for (const point of fallback.points) byDate.set(point.date, { ...point, cpiSource: 'rba-quarterly' });
-  for (const point of primary.points) byDate.set(point.date, { ...point, cpiSource: 'abs-monthly' });
+  for (const point of primary.points) {
+    const quarterly = byDate.get(point.date);
+    byDate.set(point.date, { ...point, cpiSource: 'abs-monthly',
+      ...(quarterly ? { quarterlyCpiValue: quarterly.value } : {}),
+    });
+  }
   return { ...latest, points: [...byDate.values()].sort((a, b) => compareIsoDate(a.date, b.date)) };
 }
 

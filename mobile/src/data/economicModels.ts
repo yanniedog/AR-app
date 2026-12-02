@@ -175,6 +175,18 @@ function indicatorById(
   return payload.indicators.find((indicator) => indicator.id === id) ?? null;
 }
 
+function observationsFromLatestSource(points: EconomicPoint[]): EconomicPoint[] {
+  const source = points.at(-1)?.cpiSource;
+  if (!source) return points;
+  return points.flatMap(point => {
+    if (point.cpiSource === source) return [point];
+    if (source === 'rba-quarterly' && point.quarterlyCpiValue != null) {
+      return [{ ...point, value: point.quarterlyCpiValue, cpiSource: source }];
+    }
+    return [];
+  });
+}
+
 function changeAcross(points: EconomicPoint[], periods: number): number | null {
   if (points.length <= periods) return null;
   return round2(points.at(-1)!.value - points[points.length - 1 - periods].value);
@@ -194,9 +206,7 @@ export function indicatorHistoryModel(
   const points = economicPointsInWindow(indicator.points, window);
   const latest = points.at(-1);
   if (!latest) return null;
-  const change = points.length > 1
-    ? round2(latest.value - points[points.length - 2].value)
-    : null;
+  const change = changeAcross(observationsFromLatestSource(points), 1);
   const changeText = change == null
     ? 'no prior observation in this view'
     : `${signed(change)} percentage points from the prior observation`;
@@ -248,7 +258,7 @@ export function economicMomentumModel(
   payload: EconomicOutlookPayload,
 ): EconomicMomentumModel | null {
   const rows = payload.indicators.flatMap((indicator): EconomicMomentumRow[] => {
-    const points = normalizeEconomicPoints(indicator.points);
+    const points = observationsFromLatestSource(normalizeEconomicPoints(indicator.points));
     const periods = MOMENTUM_PERIODS[indicator.id];
     const change = changeAcross(points, periods);
     if (change == null) return [];
@@ -350,7 +360,7 @@ function leanLabel(lean: MeetingLean): string {
 export function meetingLeanForIndicator(
   indicator: EconomicIndicator,
 ): { lean: MeetingLean; explanation: string } {
-  const points = normalizeEconomicPoints(indicator.points);
+  const points = observationsFromLatestSource(normalizeEconomicPoints(indicator.points));
   const latest = points.at(-1);
   const prior = points.length > 1 ? points[points.length - 2] : null;
   const delta = latest && prior ? round2(latest.value - prior.value) : null;
@@ -409,7 +419,7 @@ export function meetingLeanForIndicator(
 }
 
 export function economicReleaseRow(indicator: EconomicIndicator): EconomicReleaseRow | null {
-  const points = normalizeEconomicPoints(indicator.points);
+  const points = observationsFromLatestSource(normalizeEconomicPoints(indicator.points));
   const latestPoint = points.at(-1);
   if (!latestPoint) return null;
   const priorPoint = points.length > 1 ? points[points.length - 2] : null;

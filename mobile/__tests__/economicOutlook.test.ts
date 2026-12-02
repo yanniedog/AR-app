@@ -263,7 +263,7 @@ describe('economic outlook', () => {
     expect(preferNewerSeries(
       parseAbsCpiCsv(absHeadlineCsv([['2026-06', 3.8]]), '2026-07-29'),
       parseRbaSeriesCsv(seriesCsv('GCPIAGYP', [['31/03/2026', 4.1], ['30/06/2026', 4.5]]), 'GCPIAGYP'),
-    ).points).toEqual([{ date: '2026-03-31', value: 4.1, cpiSource: 'rba-quarterly' }, { date: '2026-06-30', value: 3.8, cpiSource: 'abs-monthly' }]);
+    ).points).toEqual([{ date: '2026-03-31', value: 4.1, cpiSource: 'rba-quarterly' }, { date: '2026-06-30', value: 3.8, cpiSource: 'abs-monthly', quarterlyCpiValue: 4.5 }]);
   });
 
   it('retains and attributes monthly observations when quarterly G1 is later', () => {
@@ -362,7 +362,7 @@ describe('economic outlook', () => {
     }, '2026-07-20T00:00:00.000Z');
     const cachedHeadline = cached.indicators.find((item) => item.id === 'headline_inflation');
     expect(cachedHeadline?.sourceAgency).toBe('abs');
-    expect(cachedHeadline?.points.at(-1)).toEqual({ date: '2026-06-30', value: 3.8, cpiSource: 'abs-monthly' });
+    expect(cachedHeadline?.points.at(-1)).toEqual({ date: '2026-06-30', value: 3.8, cpiSource: 'abs-monthly', quarterlyCpiValue: 3.8 });
 
     jest.spyOn(cache, 'readEconomicOutlook').mockResolvedValue(cached);
     jest.spyOn(cache, 'writeEconomicOutlook').mockResolvedValue();
@@ -383,7 +383,7 @@ describe('economic outlook', () => {
     const outlook = await loadEconomicOutlook(true);
     const headline = outlook.indicators.find((item) => item.id === 'headline_inflation');
     expect(headline?.sourceAgency).toBe('abs');
-    expect(headline?.points.at(-1)).toEqual({ date: '2026-06-30', value: 3.8, cpiSource: 'abs-monthly' });
+    expect(headline?.points.at(-1)).toEqual({ date: '2026-06-30', value: 3.8, cpiSource: 'abs-monthly', quarterlyCpiValue: 3.8 });
     expect(headline?.publicationDate).toBe('2026-07-20');
     expect(outlook.refreshErrors).toEqual(
       expect.arrayContaining([expect.stringContaining('ABS headline CPI')]),
