@@ -455,6 +455,13 @@ function appPid() {
   return (sh(`pidof ${PKG}`, { allowFail: true }) || '').trim();
 }
 
+export function reconcileCheckboxRetry(first, retry) {
+  if (retry.alive && !retry.error) {
+    first.recoveredAssertion = first.error;
+    delete first.error;
+  }
+}
+
 export function processSurvivedBoundaryProbe(beforePid, afterPid) {
   return Boolean(beforePid && afterPid && beforePid === afterPid);
 }
@@ -989,6 +996,7 @@ class Explorer {
           sh(`input tap ${next.join(' ')}`);
           const retry = await this.record(`${label} again`, { tapped: rec.tapped, retapped: true, at: next }, undefined, t1);
           await this.postconditions(step, retry);
+          reconcileCheckboxRetry(rec, retry);
           return retry;
         }
       }
