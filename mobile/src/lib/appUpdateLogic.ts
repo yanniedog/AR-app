@@ -5,6 +5,10 @@ import {
 } from './changelog';
 import releaseIdentity from '../../release-identity.json';
 
+/** Native verification is occupied; the file itself has not been rejected. */
+export class ApkVerificationBusyError extends Error {}
+export class ApkFileReplacedError extends ApkVerificationBusyError {}
+
 export interface ApkManifest {
   schema_version: number;
   version: string;
@@ -342,6 +346,7 @@ export async function checkForAppUpdateAcrossChannels(
   let bestAvailable: Extract<UpdateCheckResult, { status: 'available' }> | null = null;
   let current: Extract<UpdateCheckResult, { status: 'current' }> | null = null;
   let incompatible: Extract<UpdateCheckResult, { status: 'incompatible' }> | null = null;
+  let finalResult: UpdateCheckResult | null = null;
   for (const manifestUrl of manifestUrls) {
     if (options.signal?.aborted) throw new Error('APK manifest request cancelled');
     const remaining = options.remainingMs?.() ?? perChannelTimeoutMs;
@@ -355,6 +360,7 @@ export async function checkForAppUpdateAcrossChannels(
     );
     if (options.signal?.aborted) throw new Error('APK manifest request cancelled');
     if ((options.remainingMs?.() ?? 1) <= 0) throw new Error('APK manifest deadline exceeded');
+    finalResult = result;
     if (result.status === 'available') {
       if (
         !bestAvailable ||
@@ -376,6 +382,10 @@ export async function checkForAppUpdateAcrossChannels(
       lastError = result;
     }
   }
+  // The last channel is the final fallback. If it failed and nothing newer was
+  // found, an earlier "current" may be stale, so report the failure instead of
+  // caching a false up-to-date result.
+  if (!bestAvailable && finalResult?.status === 'error') return finalResult;
   return bestAvailable ?? current ?? incompatible ?? lastError;
 }
 

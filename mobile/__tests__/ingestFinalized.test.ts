@@ -98,13 +98,16 @@ describe('ingestFinalized', () => {
   it('reuses a verified immutable dated manifest for the same rolling core revision', async () => {
     const verified: Manifest = {
       ...rolling,
+      files: { ...rolling.files, bank_history: optionalAsset('bank-history', 'old') },
       tag: 'app-payload-2026-07-28',
     };
     const fetchDated = jest.fn(async () => {
       throw new Error('should reuse verified dated manifest');
     });
 
-    const resolution = await resolveFinalizedManifest(rolling, {
+    const resolution = await resolveFinalizedManifest({ ...rolling,
+      files: { ...rolling.files, bank_history: optionalAsset('bank-history', 'new') },
+    }, {
       fetchIndex: async () => indexThrough27,
       fetchDated,
       verifiedDated: verified,
@@ -113,6 +116,7 @@ describe('ingestFinalized', () => {
     expect(resolution.status).toBe('finalized');
     expect(resolution.manifest?.tag).toBe('app-payload-2026-07-28');
     expect(fetchDated).not.toHaveBeenCalled();
+    expect(resolution.manifest?.files.bank_history?.sha256).toBe('new');
   });
 
   it('does not reuse a dated manifest from another core revision', async () => {

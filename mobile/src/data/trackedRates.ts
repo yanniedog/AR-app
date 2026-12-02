@@ -18,6 +18,7 @@ const MAX_SECURE_CHUNK_BYTES = 1_800;
 const webMemory = new Map<string, TrackedRate[]>();
 let secureWriteGeneration = 0;
 let trackedRatesPersistQueue: Promise<void> = Promise.resolve();
+let trackedRatesWriteRevision = 0;
 
 export type TrackedRateDateKind = 'fixed-rate-end' | 'term-maturity';
 
@@ -442,9 +443,14 @@ export function saveTrackedRatesSecure(value: readonly TrackedRate[]): Promise<v
   return saveTrackedRatesToStorage(value, TRACKED_RATE_SECURE_STORAGE_KEY);
 }
 
+export function getTrackedRatesWriteRevision(): number {
+  return trackedRatesWriteRevision;
+}
+
 /** Serialize every live-key write so stale native promises cannot win a race. */
 export function queueTrackedRatesSecureSave(value: readonly TrackedRate[]): Promise<void> {
   const snapshot = value.map((item) => ({ ...item }));
+  trackedRatesWriteRevision += 1;
   const pending = trackedRatesPersistQueue
     .catch(() => undefined)
     .then(() => saveTrackedRatesSecure(snapshot));

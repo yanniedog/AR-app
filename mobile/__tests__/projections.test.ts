@@ -82,6 +82,18 @@ describe('lifecycle projections', () => {
     expect(impact.feeCoverage).toBe('unverified');
   });
 
+  it('labels the offset comparison window by the longer series when the offset plan pays off early', () => {
+    const result = buildLifecycleProjection('Mortgage', constantRateScenario({
+      mortgage: { mode: 'refi', loanBalance: '500000', currentRate: '6', years: '25' },
+      projections: { mortgage: { offsetBalance: '50000' } },
+    }), NOW);
+    const plan = result.offsetSeries.find(item => item.id === 'offset-plan')!;
+    const none = result.offsetSeries.find(item => item.id === 'offset-none')!;
+    const truncated = { ...result, offsetSeries: result.offsetSeries.map(item => item.id === 'offset-plan'
+      ? { ...plan, points: plan.points.slice(0, 160) } : item) };
+    expect(mortgageOffsetImpact(truncated)!.comparisonMonths).toBe(none.points.length - 1);
+  });
+
   it('preserves the constant-balance offset calculation from AR-local PR #427', () => {
     const scenario = constantRateScenario({
       mortgage: {
@@ -144,6 +156,17 @@ describe('lifecycle projections', () => {
     expect(metricValue(result.rateSeries[1].points.at(-1)!, 'cumulativeInterest')).toBeGreaterThan(0);
   });
 
+  it('rejects a historical starting balance above the section limit', () => {
+    const history = (startBalance: string) => constantRateScenario({
+      savings: { balance: '20000', currentRate: '4.5' },
+      projections: { savings: { horizonYears: '10', startDate: '2021-08-04', startBalance, startRate: '2.8' } },
+    });
+    expect(buildLifecycleProjection('Savings', history('19000000'), NOW).ready).toBe(true);
+    const capped = buildLifecycleProjection('Savings', history('25000000'), NOW);
+    expect(capped.ready).toBe(false);
+    expect(capped.missing).toContain('historical starting balance from $0 to $20 million');
+  });
+
   it('ends a term-deposit projection at maturity or the requested rollovers', () => {
     const scenario = constantRateScenario({
       termDeposit: { balance: '50000', currentRate: '4.8' },
@@ -197,6 +220,27 @@ describe('lifecycle projections', () => {
     expect(firstMaturities[0]).toBeCloseTo(firstMaturities[1], 6);
     expect(firstMaturities[1]).toBeCloseTo(firstMaturities[2], 6);
     expect(result.rateSeries[0].totalValue).toBeLessThan(result.rateSeries[2].totalValue);
+  });
+
+  it.each([['unmet', '3'], ['met', '0']])('uses the ongoing savings rate with %s qualification and %s bonus months', (qualification, months) => {
+    const scenario = constantRateScenario({
+      savings: { balance: '5000', currentRate: '' },
+      projections: { savings: { horizonYears: '1', savingsRateStructure: 'conditional-bonus',
+        ongoingRate: '2', bonusMonthsRemaining: months, bonusQualification: qualification } },
+    });
+    const result = buildLifecycleProjection('Savings', scenario, NOW);
+    expect(result.ready).toBe(true);
+    expect(result.rateSeries[1].points[1].periodInterest).toBeCloseTo(5000 * 0.02 / 12, 6);
+    expect(result.facts).toContainEqual(expect.objectContaining({ kind: 'savings-bonus-model', conditionalRateFraction: null }));
+  });
+
+  it('reports a missing ongoing rate when both conditional savings rates are blank', () => {
+    const scenario = constantRateScenario({ savings: { balance: '5000', currentRate: '' },
+      projections: { savings: { horizonYears: '1', savingsRateStructure: 'conditional-bonus',
+        ongoingRate: '', bonusMonthsRemaining: '0', bonusQualification: 'unmet' } } });
+    const result = buildLifecycleProjection('Savings', scenario, NOW);
+    expect(result.ready).toBe(false);
+    expect(result.missing).toContain('ongoing savings rate from 0% to 100%');
   });
 
   it('steps a conditional savings rate down only after its entered bonus period', () => {
@@ -360,6 +404,40 @@ describe('lifecycle projections', () => {
     expect(historicalLastOffset).toBeGreaterThan(10000);
     expect(result.rateSeries[1].points[0].offsetBalance).toBe(historicalLastOffset);
     expect(result.facts).toContainEqual(expect.objectContaining({ kind: 'history-offset-mismatch', simulatedEndAmount: historicalLastOffset, forwardSource: 'simulated-history' }));
+  });
+
+  it('keeps the entered offset when history has no starting offset or offset contributions', () => {
+    const scenario = constantRateScenario({
+      mortgage: { mode: 'refi', loanBalance: '460000', currentRate: '6.2', years: '22' },
+      projections: {
+        mortgage: {
+          startDate: '2021-08-04',
+          startBalance: '600000',
+          startRate: '2.8',
+          offsetBalance: '50000',
+          periodicAmount: '2800',
+          periodicFrequency: 'monthly',
+        },
+      },
+    });
+    const result = buildLifecycleProjection('Mortgage', scenario, NOW);
+    expect(result.history.length).toBeGreaterThan(0);
+    expect(result.rateSeries[1].points[0].offsetBalance).toBe(50000);
+    expect(result.facts.some((fact) => fact.kind === 'history-offset-mismatch')).toBe(false);
+    expect(JSON.stringify(result.facts)).not.toContain('simulated-history');
+    scenario.projections.mortgage.offsetContributionAmount = '0';
+    const zeroContribution = buildLifecycleProjection('Mortgage', scenario, NOW);
+    expect(zeroContribution.rateSeries[1].points[0].offsetBalance).toBe(50000);
+  });
+
+  it('rejects term-deposit rollovers that run past the projection cap instead of truncating mid-term', () => {
+    const scenario = constantRateScenario({
+      termDeposit: { balance: '50000', currentRate: '4.8' },
+      projections: { termDeposit: { termMonths: '60', rollovers: '10', reinvestInterest: true, renewalRate: '4.8' } },
+    });
+    const result = buildLifecycleProjection('TD', scenario, NOW);
+    expect(result.ready).toBe(false);
+    expect(result.missing).toContain(`term and rollovers covering no more than ${MAX_PROJECTION_YEARS} years`);
   });
 
   it('labels conditional savings ongoing rate distinctly during the bonus period', () => {

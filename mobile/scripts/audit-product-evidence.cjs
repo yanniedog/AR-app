@@ -33,6 +33,9 @@ async function auditProductEvidence({ manifest, manifestSha, head, directory, fi
     const accepted = directory ? validateEvidenceCandidate(manifest) : validateEvidencePublication(manifest, head);
     if (manifest.payload_revision && (manifest.payload_revision.bundle_sha256 !== payloadBundleIdentity(manifest)
         || manifest.payload_revision.generation_id !== 'sha256-' + payloadBundleIdentity(manifest))) throw new Error('Evidence bundle identity mismatch');
+    if (['core','details'].some(key => financialAssets[key]?.status === 'BLOCKED')) {
+      const error = new Error('Financial asset acquisition unavailable'); error.code = 'acquisition_unavailable'; throw error;
+    }
     if (['core','details'].some(key => financialAssets[key]?.status !== 'PASS')) throw new Error('Evidence requires verified financial asset bytes');
     receipt.selected_head_verified = !directory;
     for (const lane of lanes) {
@@ -69,7 +72,7 @@ async function auditProductEvidence({ manifest, manifestSha, head, directory, fi
     receipt.status = 'PASS'; receipt.namespace_validation_complete = true;
     // The read callback must enforce the authenticated service route in public mode.
     receipt.public_transport_verified = !directory;
-  } catch (error) { receipt.status = error.code === 'unsupported' ? 'UNSUPPORTED' : 'FAIL'; receipt.error = error.message; }
+  } catch (error) { receipt.status = error.code === 'unsupported' ? 'UNSUPPORTED' : error.code === 'acquisition_unavailable' ? 'BLOCKED' : 'FAIL'; receipt.error = error.message; }
   return { assets, receipt, summary };
 }
 

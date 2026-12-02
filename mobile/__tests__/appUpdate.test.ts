@@ -223,6 +223,42 @@ describe('appUpdateLogic', () => {
     expect(global.fetch).toHaveBeenCalledTimes(2);
   });
 
+  it('reports a failed universal fallback instead of a stale ARM current result', async () => {
+    const armManifestUrl =
+      'https://github.com/yanniedog/AR-app/releases/download/app-apk-arm-latest/app-apk-latest.json';
+    const currentArm: ApkManifest = {
+      ...baseManifest,
+      build_number: installed.buildNumber,
+      supported_abis: ['armeabi-v7a', 'arm64-v8a'],
+      version_tag: 'app-arm-v1.0.0',
+      download_url: 'https://github.com/yanniedog/AR-app/releases/download/app-arm-v1.0.0/app-preview.apk',
+    };
+    (global.fetch as jest.Mock)
+      .mockResolvedValueOnce({ ok: true, json: async () => currentArm })
+      .mockResolvedValueOnce({ ok: false, status: 503 });
+    const result = await checkForAppUpdateAcrossChannels([armManifestUrl, manifestUrl], installed, ['arm64-v8a']);
+    expect(global.fetch).toHaveBeenCalledTimes(2);
+    expect(result).toMatchObject({ status: 'error' });
+    expect(JSON.stringify(result)).toContain('503');
+  });
+
+  it('keeps the trusted ARM current result when the universal fallback also reports current', async () => {
+    const armManifestUrl =
+      'https://github.com/yanniedog/AR-app/releases/download/app-apk-arm-latest/app-apk-latest.json';
+    const currentArm: ApkManifest = {
+      ...baseManifest,
+      build_number: installed.buildNumber,
+      supported_abis: ['armeabi-v7a', 'arm64-v8a'],
+      version_tag: 'app-arm-v1.0.0',
+      download_url: 'https://github.com/yanniedog/AR-app/releases/download/app-arm-v1.0.0/app-preview.apk',
+    };
+    (global.fetch as jest.Mock)
+      .mockResolvedValueOnce({ ok: true, json: async () => currentArm })
+      .mockResolvedValueOnce({ ok: true, json: async () => ({ ...baseManifest, build_number: installed.buildNumber }) });
+    await expect(checkForAppUpdateAcrossChannels([armManifestUrl, manifestUrl], installed, ['arm64-v8a']))
+      .resolves.not.toMatchObject({ status: 'error' });
+  });
+
   it('prefers a newer universal update when the ARM channel is stale', async () => {
     (global.fetch as jest.Mock)
       .mockResolvedValueOnce({
@@ -541,7 +577,7 @@ describe('APK download integrity', () => {
     }
   });
 
-  it('surfaces native sha256 timeouts without starting duplicate native work', async () => {
+  it('allows a replacement hash after timeout and bounds native I/O on repeated storage hangs', async () => {
     jest.useFakeTimers();
     try {
       jest.mocked(NativeFileSystem.hash).mockClear();
@@ -552,9 +588,9 @@ describe('APK download integrity', () => {
         size: baseManifest.bytes!,
         modificationTime: 0,
       });
-      jest.mocked(NativeFileSystem.hash).mockImplementationOnce(
-        () => new Promise<string>(() => undefined),
-      );
+      const finish: Array<(value: string) => void> = [];
+      const delayed = () => new Promise<string>(resolve => { finish.push(resolve); });
+      jest.mocked(NativeFileSystem.hash).mockImplementationOnce(delayed).mockImplementationOnce(delayed);
 
       const verification = expect(
         verifyDownloadedApk('file:///docs/app-update-42.apk', baseManifest),
@@ -571,7 +607,9 @@ describe('APK download integrity', () => {
       ).rejects.toThrow(/verification timed out after 120000ms/i);
       await jest.advanceTimersByTimeAsync(120_000);
       await retry;
-      expect(NativeFileSystem.hash).toHaveBeenCalledTimes(1);
+      await expect(verifyDownloadedApk('file:///docs/app-update-42.apk', baseManifest)).rejects.toThrow(/waiting for storage/i);
+      expect(NativeFileSystem.hash).toHaveBeenCalledTimes(2);
+      finish.forEach(resolve => resolve('expired'));
     } finally {
       jest.useRealTimers();
     }

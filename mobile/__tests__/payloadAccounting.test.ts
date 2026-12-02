@@ -67,6 +67,14 @@ it('does not excuse unexplained losses or malformed accounting', () => {
   expect(checks(snapshot).find((c) => c.code === 'details-completeness')?.status).toBe('warn');
 });
 
+it('rejects incorrect section counts even when their global totals agree', () => {
+  const { snapshot, accounting } = fixture();
+  const sections = accounting.sections as Record<string, { published_providers: number }>;
+  sections.Mortgage.published_providers -= 1;
+  sections.Savings.published_providers += 1;
+  expect(validatePayloadAccounting(snapshot).valid).toBe(false);
+});
+
 it('keeps legacy missing-source reconciliation visible when no explanation was published', () => {
   const { snapshot } = fixture();
   delete snapshot.core!.coverage!.payload_accounting;

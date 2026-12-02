@@ -239,7 +239,7 @@ test('unmount aborts its native request and releases the single-flight controlle
   stop();
 });
 
-test('the driver waits for native layout of the committed result, rejecting initial and Checking callbacks', async () => {
+test.each([['a', 'error', 'warn'], ['a', 'cancelled', 'warn'], ['b', 'error', 'pass']])('the driver verifies the result layout and classifies digest %s in phase %s as %s', async (digest, phase, status) => {
   jest.useFakeTimers(); start(); const { guard, spy } = guardedFetch(); await mount();
   const initialView = tree!.root.findAll(node => typeof node.props.onLayout === 'function')[0];
   const initialCallback = initialView.props.onLayout;
@@ -247,12 +247,14 @@ test('the driver waits for native layout of the committed result, rejecting init
   spy.mockImplementation(url => new Promise(resolve => { respond = () => resolve({ ok: true, url: String(url), json: async () => remote }); }));
   const watchdog = new PerformanceAuditStepWatchdog('update');
   let result: Awaited<ReturnType<typeof runLiveUpdateReadiness>> | undefined;
+  let downloadPhase = 'idle';
   const pending = runLiveUpdateReadiness({ app: { appVersion: '1.0.0', buildVersion: '40' },
-    download: { phase: 'idle' } as any, watchdog, transport: guard,
+    getDownload: () => ({ phase: downloadPhase, buildNumber: remote.build_number, sha256: digest.repeat(64) } as any), watchdog, transport: guard,
     openSettings: async () => {}, assertActive: () => watchdog.assertWithinBudget() });
   const outcome = pending.then(value => { result = value; });
   await act(async () => { await jest.advanceTimersByTimeAsync(700); });
   expect(spy).toHaveBeenCalledTimes(1);
+  downloadPhase = phase;
   const checkingCallback = tree!.root.findAll(node => typeof node.props.onLayout === 'function')[0].props.onLayout;
   const layout = { nativeEvent: { layout: { width: 380, height: 320 } } };
   act(() => checkingCallback(layout));
@@ -278,7 +280,7 @@ test('the driver waits for native layout of the committed result, rejecting init
   await act(async () => { await jest.advanceTimersByTimeAsync(700); await outcome; });
   const [owner] = dedicatedPerformanceAuditChecks('android');
   expect(owner).toBe(ANDROID_UPDATE_READINESS_AUDIT);
-  expect(result).toMatchObject({ id: owner.checkId, status: 'pass', metrics: {
+  expect(result).toMatchObject({ id: owner.checkId, status, metrics: {
     ownerCheckId: owner.checkId, semanticActionId: owner.semanticActionId,
     expectedSurface: owner.expectedSurface, expectedPath: owner.expectedPath,
     executionPhase: owner.phase, transportScope: owner.transportScope,
@@ -296,7 +298,7 @@ test('one budget bounds route setup, network and rendering; timeout revokes acce
   }));
   const watchdog = new PerformanceAuditStepWatchdog('update');
   const pending = runLiveUpdateReadiness({ app: { appVersion: '1.0.0', buildVersion: '40' },
-    download: { phase: 'idle' } as any, watchdog, transport: guard,
+    getDownload: () => ({ phase: 'idle' } as any), watchdog, transport: guard,
     openSettings: async () => { await new Promise(resolve => setTimeout(resolve, 6000)); },
     assertActive: () => watchdog.assertWithinBudget() });
   const outcome = pending.then(() => 'passed', () => 'failed');
@@ -310,7 +312,7 @@ test('an unmeasured update surface cannot pass or execute the metadata request',
   jest.useFakeTimers(); start(); const { guard, spy } = guardedFetch(); await mount(false);
   const watchdog = new PerformanceAuditStepWatchdog('update');
   const pending = runLiveUpdateReadiness({ app: { appVersion: '1.0.0', buildVersion: '40' },
-    download: { phase: 'idle' } as any, watchdog, transport: guard, openSettings: async () => {},
+    getDownload: () => ({ phase: 'idle' } as any), watchdog, transport: guard, openSettings: async () => {},
     assertActive: () => watchdog.assertWithinBudget() });
   const outcome = pending.then(() => 'passed', () => 'failed');
   await act(async () => { await jest.advanceTimersByTimeAsync(10_050); });

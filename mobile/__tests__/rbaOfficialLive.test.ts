@@ -10,6 +10,7 @@ import {
   refreshRbaCalendarFromOfficial,
 } from '../src/data/rbaOfficialLive';
 import { normalizeRbaCalendar } from '../src/data/rbaCalendar';
+import recordedCalendar from '../scripts/fixtures/bank-response-20261113/rba-calendar.json';
 import type { CorePayload } from '../src/types';
 
 const HTML = `
@@ -293,4 +294,38 @@ test('preserves a partial feed reconciliation if the overview fallback fails', a
   } finally {
     fetchMock.mockRestore();
   }
+});
+
+test('recognises a hold retaining the prior effective date only after the overview advances', () => {
+  const now = Date.parse('2026-08-11T05:00:00Z');
+  const overview = { rate: 4.35, effectiveDate: '2026-05-06', nextUpdateDate: '2026-09-29' };
+  const history = normalizeRbaCalendar({
+    ...calendar,
+    decisions: recordedCalendar.decisions.filter(decision => decision.date < '2026-08-11'),
+  })!;
+  expect(reconcileRbaOfficialOverview(calendar, overview, now)).toBeNull();
+  expect(reconcileRbaOfficialOverview(history, { ...overview, effectiveDate: '2026-03-18' }, now)).toBeNull();
+  expect(reconcileRbaOfficialOverview(history, overview, now)?.decisions.at(-1))
+    .toMatchObject({ date: '2026-08-11', effective: null, outcome: 'hold' });
+  expect(reconcileRbaOfficialOverview(history, { ...overview, nextUpdateDate: '2026-08-11' }, now)).toBeNull();
+  expect(reconcileRbaOfficialOverview(history, overview, Date.parse('2026-09-29T05:00:00Z'))).toBeNull();
+  expect(reconcileRbaOfficialOverview(history, { ...overview, rate: 4.10 }, now)).toBeNull();
+});
+
+test('accepts a retained date one day after the most recent change announcement', () => {
+  const beforeJune = normalizeRbaCalendar({
+    ...calendar,
+    decisions: recordedCalendar.decisions.filter(decision => decision.date < '2026-06-16'),
+    schedule: [{ date: '2026-06-16', announce_utc: '2026-06-16T04:30:00Z' }, ...calendar.schedule],
+  })!;
+  const overview = { rate: 4.35, effectiveDate: '2026-05-06', nextUpdateDate: '2026-08-11' };
+  expect(reconcileRbaOfficialOverview(beforeJune, overview, Date.parse('2026-06-16T05:00:00Z'))?.decisions.at(-1))
+    .toMatchObject({ date: '2026-06-16', outcome: 'hold' });
+});
+
+test('a directly dated decision can resolve the final meeting in the loaded schedule', () => {
+  const lastMeeting = { ...calendar, schedule: calendar.schedule.slice(0, 1) };
+  const overview = parseRbaOfficialOverview(HTML)!;
+  expect(reconcileRbaOfficialOverview(lastMeeting, overview, Date.parse('2026-08-11T05:00:00Z'))?.decisions.at(-1))
+    .toMatchObject({ date: '2026-08-11', outcome: 'hold' });
 });

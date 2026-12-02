@@ -23,10 +23,12 @@ for (const revision of [false,true]) test(`complete private evidence audit, revi
     new Set([...Object.values(p.manifest.files).map(item=>item.sha256),...Object.values(p.assets).map(hash)]));
 });
 
-for (const kind of ['capability','index','shard']) test(`missing ${kind} cannot disappear from successful audit`, async t => {
+for (const kind of ['capability','index','shard']) test(`missing private ${kind} blocks verification of the declared evidence`, async t => {
   const p=candidate(t); fs.unlinkSync(path.join(p.directory,Object.keys(p.assets).find(name=>name.startsWith(`product-response-${kind}-`))));
   const report=await audit(p.options);
-  assert.equal(report.status,'FAIL'); assert.equal(report.optional_product_evidence.status,'FAIL');
+  assert.equal(report.status,'BLOCKED'); assert.equal(report.optional_product_evidence.status,'BLOCKED');
+  assert.equal(report.publication_verified,false);
+  assert.equal(report.checks.find(check=>check.code==='optional-product-evidence').status,'unavailable');
   assert.equal(report.optional_product_evidence.namespace_validation_complete,false);
 });
 

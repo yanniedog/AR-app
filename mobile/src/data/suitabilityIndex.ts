@@ -20,9 +20,8 @@ export type SuitabilityIndex = {
   allowed: Set<string>;
 };
 
-// Rebuild stale staff-only exclusions caused by ordinary PAYG employment text,
-// including on cached starts whose payload hashes have not changed.
-export const SUITABILITY_INDEX_SCHEMA_VERSION = 6 as const;
+// Reclassify employer-sponsored visa eligibility on cached starts with unchanged payload hashes.
+export const SUITABILITY_INDEX_SCHEMA_VERSION = 7 as const;
 
 export type PersistedSuitabilityIndex = {
   schemaVersion: typeof SUITABILITY_INDEX_SCHEMA_VERSION;

@@ -77,7 +77,10 @@ export function displayEvidenceFacts(input: EvidenceInput): EvidencePresentation
   const reportedFailed = safeCount(coverage?.counts?.providers_failed);
   const failures = coverage?.provider_failures ?? coverage?.failures ?? [];
   const failureProvenance = Array.isArray(coverage?.provider_failures) || Array.isArray(coverage?.failures);
-  const failed = reportedFailed ?? (failureProvenance ? failures.length : null);
+  // Same fallback as coverageProvidersFailed: canonical groups carry their own count.
+  const failed = reportedFailed ?? (Array.isArray(coverage?.provider_failures)
+    ? coverage.provider_failures.reduce((sum, failure) => sum + (safeCount(failure.count) ?? 1), 0)
+    : failureProvenance ? failures.length : null);
   const partialState = (partial ?? 0) > 0 || (failed ?? 0) > 0
     || (attempted !== null && succeeded !== null && succeeded < attempted);
   const complete = !partialState && attempted !== null && attempted > 0
