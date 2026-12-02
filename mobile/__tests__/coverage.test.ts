@@ -3,6 +3,7 @@ import {
   coverageFailureProvenanceReported,
   coverageObservedAt,
   coverageProvidersAttempted,
+  coverageProvidersFailed,
   coverageProvidersSucceeded,
 } from '../src/data/coverage';
 
@@ -16,8 +17,20 @@ describe('coverage compatibility', () => {
     };
     expect(coverageObservedAt(coverage)).toBe('2026-08-04');
     expect(coverageFailures(coverage)).toEqual(coverage.provider_failures);
-    expect(coverageProvidersSucceeded(coverage)).toBe(60);
-    expect(coverageProvidersAttempted(coverage)).toBe(62);
+    expect(coverageProvidersSucceeded(coverage)).toBeNull();
+    expect(coverageProvidersAttempted(coverage)).toBeNull();
+  });
+
+  it('derives failed providers from canonical failures when the count is omitted', () => {
+    const coverage = {
+      provider_failures: [{ provider: 'Group A', count: 2 }, { provider: 'Bank B' }],
+      counts: { brands_observed: 60 },
+    };
+    expect(coverageProvidersAttempted(coverage)).toBeNull();
+    expect(coverageProvidersAttempted({ ...coverage, providers_succeeded: 60 })).toBe(63);
+    expect(coverageProvidersFailed(coverage)).toBe(3);
+    expect(coverageProvidersFailed({ failures: [{ provider: 'Old alias' }] })).toBe(1);
+    expect(coverageProvidersFailed({})).toBeNull();
   });
 
   it('keeps older payload aliases readable', () => {

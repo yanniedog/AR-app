@@ -242,7 +242,8 @@ function collectSectionPairs(
   rows: CorePayload['sections'][SectionKey]['rates'],
   visibleRows: CorePayload['sections'][SectionKey]['rates'],
 ): void {
-  const visibleKeys = new Set(visibleRows.map((row) => row.product_key));
+  // Row-level: a hidden conditional or non-standard row can share its product key with a visible base row.
+  const visibleSet = new Set(visibleRows);
   const byProvider = new Map<string, typeof rows>();
   const visibleByProvider = new Map<string, typeof rows>();
   for (const row of rows) {
@@ -261,7 +262,7 @@ function collectSectionPairs(
     if (visibleProviderRows.length) index.visibleByPair.set(key, visibleProviderRows);
     if (
       !hasMandatoryRequirements() && providerRows.length > 0 &&
-      providerRows.every((row) => visibleKeys.has(row.product_key))
+      providerRows.every((row) => visibleSet.has(row))
     ) {
       index.historicalPairs.add(key);
     }

@@ -411,6 +411,11 @@ function optionalInputErrors(
     [inputs.offsetBoostAmount, 'offset boost', MAX_PERIODIC_AMOUNT, '$1 million per selected period'],
     [inputs.extraRepaymentAmount, 'extra repayment', MAX_PERIODIC_AMOUNT, '$1 million per selected period'],
   ];
+  // The form caps the historical starting balance by section; enforce the same limit
+  // here so an out-of-range history cannot still produce a ready projection.
+  amountFields.push(mortgageBalance === undefined
+    ? [inputs.startBalance, 'historical starting balance', MAX_DEPOSIT_BALANCE, '$20 million']
+    : [inputs.startBalance, 'historical starting balance', MAX_MORTGAGE_BALANCE, '$100 million']);
   amountFields.forEach(([value, label, maximum, maximumLabel]) => {
     const parsed = calculatorAmount(value, Number.MAX_SAFE_INTEGER);
     if (value.trim() && (parsed == null || parsed < 0 || parsed > maximum)) {
@@ -469,7 +474,9 @@ export function mortgageOffsetImpact(result: LifecycleProjection): MortgageOffse
     && offsetPlanPayoff != null
     ? Math.max(0, withoutOffsetPayoff - offsetPlanPayoff)
     : null;
-  const projectedMonths = Math.max(0, offsetPlan.points.length - 1);
+  // An early offset payoff truncates its series, but the interest difference still runs
+  // to the end of the no-offset comparison, so label the longer of the two windows.
+  const projectedMonths = Math.max(0, Math.max(offsetPlan.points.length, withoutOffset.points.length) - 1);
   return {
     effectiveInterestBearingBalance: Math.max(0, opening.balance - opening.offsetBalance),
     interestDifference,
@@ -528,6 +535,7 @@ export function buildLifecycleProjection(
     const offsetBoost = monthlyAmount(inputs.offsetBoostAmount, inputs.offsetContributionFrequency);
     const anchor = historyAnchor(inputs, today);
     let forwardOpeningOffset = offsetBalance;
+    let historicalOffsetKnown = false;
     if (anchor) {
       const historicalPayment = enteredRepayment || repaymentFor(anchor.balance, anchor.rate, Math.max(anchor.months, months + anchor.months));
       history = simulateMortgage({
@@ -544,7 +552,11 @@ export function buildLifecycleProjection(
       const historicalLast = history.at(-1)!;
       historySeed.cumulativeInterest = historicalLast.cumulativeInterest;
       historySeed.cumulativePrincipal = historicalLast.cumulativePrincipal;
-      forwardOpeningOffset = historicalLast.offsetBalance;
+      // Blank historical offset inputs are unknown, not a zero balance, so keep today's entered offset
+      // unless a starting offset or offset contributions were supplied to simulate the handoff.
+      // A zero contribution with no starting offset still says nothing about the historical balance.
+      historicalOffsetKnown = Boolean(inputs.startOffsetBalance.trim()) || cleanAmount(inputs.offsetContributionAmount) > 0;
+      if (historicalOffsetKnown) forwardOpeningOffset = historicalLast.offsetBalance;
       const mismatch = Math.abs(historicalLast.balance - balance);
       const offsetMismatch = Math.abs(forwardOpeningOffset - offsetBalance);
       historySnapshot = { anchorDay: isoDate(anchor.date), anchorBalance: anchor.balance, anchorRateFraction: anchor.rate,
@@ -602,7 +614,7 @@ export function buildLifecycleProjection(
         rateRange: [lowerRate, baseRate, higherRate], history: historySnapshot,
         repayment: { ...cashflowInput(inputs.periodicAmount, inputs.periodicFrequency, repayment), source: enteredRepayment ? 'entered' : 'illustrative' },
         extraRepayment: cashflowInput(inputs.extraRepaymentAmount, inputs.extraRepaymentFrequency, extraRepayment),
-        offset: { openingAmount: forwardOpeningOffset, openingSource: anchor ? 'simulated-history' : 'entered',
+        offset: { openingAmount: forwardOpeningOffset, openingSource: anchor && historicalOffsetKnown ? 'simulated-history' : 'entered',
           growthMonthlyAmount: offsetGrowth, boostMonthlyAmount: offsetBoost, enteredBoostAmount: cleanAmount(inputs.offsetBoostAmount),
           ...cashflowInput(inputs.offsetContributionAmount, inputs.offsetContributionFrequency, offsetGrowth) }, outcomes }),
       defaultMetric: 'balance',
@@ -625,7 +637,6 @@ export function buildLifecycleProjection(
   const annualRate = percentageFraction(deposit.currentRate);
   const missing = [
     ...(balance > 0 && balance <= MAX_DEPOSIT_BALANCE ? [] : [section === 'TD' ? 'deposit amount up to $20 million' : 'current balance up to $20 million']),
-    ...(annualRate != null ? [] : ['current interest rate from 0% to 100%']),
   ];
   const enteredTermMonths = cleanNumber(inputs.termMonths);
   const enteredRollovers = cleanNumber(inputs.rollovers);
@@ -636,11 +647,18 @@ export function buildLifecycleProjection(
   const renewalRate = section === 'TD' && inputs.renewalRate.trim() ? percentageFraction(inputs.renewalRate) : null;
   const ongoingRate = bonusSavings ? percentageFraction(inputs.ongoingRate) : section === 'TD' && enteredRollovers > 0 && renewalRate != null ? renewalRate : annualRate;
   const bonusMonths = cleanNumber(inputs.bonusMonthsRemaining);
+  const usesBonusRate = bonusSavings && inputs.bonusQualification === 'met' && bonusMonths > 0;
+  if (annualRate == null && (!bonusSavings || usesBonusRate || deposit.currentRate.trim())) {
+    missing.push('current interest rate from 0% to 100%');
+  }
   if (section === 'TD' && (!Number.isInteger(enteredTermMonths) || enteredTermMonths < 1 || enteredTermMonths > 120)) {
     missing.push('whole-number term from 1 to 120 months');
   }
   if (section === 'TD' && (!Number.isInteger(enteredRollovers) || enteredRollovers < 0 || enteredRollovers > 10)) {
     missing.push('whole-number rollovers from 0 to 10');
+  }
+  if (section === 'TD' && enteredTermMonths * (enteredRollovers + 1) > MAX_MONTHS) {
+    missing.push(`term and rollovers covering no more than ${MAX_PROJECTION_YEARS} years`);
   }
   if (section === 'TD' && enteredRollovers > 0 && (inputs.renewalRate.trim() ? renewalRate == null : !inputs.holdVariableRate)) {
     missing.push('an explicit local renewal rate or assumption to reuse the quoted rate');
@@ -727,7 +745,7 @@ export function buildLifecycleProjection(
       simulateSavings({
         date: today,
         balance,
-        annualRate: bonusSavings && bonusConditionsMet ? annualRate! : rate,
+        annualRate: usesBonusRate ? annualRate! : rate,
         annualRateAfter: rate,
         rateChangesAfterMonths: bonusSavings && bonusConditionsMet ? bonusMonths : 0,
         months,
@@ -754,7 +772,7 @@ export function buildLifecycleProjection(
         contribution: cashflowInput(inputs.periodicAmount, inputs.periodicFrequency, contribution),
         withdrawal: cashflowInput(inputs.withdrawalAmount, inputs.withdrawalFrequency, withdrawal),
         bonus: bonusSavings ? { conditionsMet: inputs.bonusQualification === 'met', months: bonusMonths,
-          conditionalRateFraction: annualRate!, ongoingRateFraction: ongoingRate! } : null }),
+          conditionalRateFraction: annualRate, ongoingRateFraction: ongoingRate! } : null }),
     defaultMetric: 'balance',
     availableMetrics: section === 'TD'
       ? ['balance', 'periodInterest', 'cumulativeInterest']

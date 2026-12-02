@@ -376,6 +376,9 @@ export function ProjectionWorkspace() {
   const inputsEditable = storageStatus === 'ready';
   const tdTermMonths = Number(projectionInputs.termMonths);
   const tdRollovers = Number(projectionInputs.rollovers || '0');
+  // Rollovers are capped at 10 and by the projection horizon for the entered term.
+  const maxTdRollovers = Number.isInteger(tdTermMonths) && tdTermMonths >= 1 && tdTermMonths <= 120
+    ? Math.max(0, Math.min(10, Math.floor((MAX_PROJECTION_YEARS * 12) / tdTermMonths) - 1)) : 10;
   const timeframeOptions = useMemo(() => PROJECTION_HORIZONS.map(option => {
     if (section !== 'TD') return { label: uiLabel(option.label), value: option.value };
     const rollovers = termDepositRolloversFor(option.months, tdTermMonths);
@@ -464,8 +467,8 @@ export function ProjectionWorkspace() {
     rollovers: section === 'TD'
       && (!Number.isInteger(enteredNumber(projectionInputs.rollovers))
         || enteredNumber(projectionInputs.rollovers)! < 0
-        || enteredNumber(projectionInputs.rollovers)! > 10)
-      ? uiJoin('Rollovers',': ',0,'–',10,' · ','Whole numbers')
+        || enteredNumber(projectionInputs.rollovers)! > maxTdRollovers)
+      ? uiJoin('Rollovers',': ',0,'–',maxTdRollovers,' · ','Whole numbers')
       : undefined,
     startDate: hasHistoryInput && !startDateValid ? uiJoin('Past date',': ','YYYY-MM-DD') : undefined,
     startBalance: hasHistoryInput
