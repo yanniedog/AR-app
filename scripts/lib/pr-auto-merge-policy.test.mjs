@@ -1,3 +1,4 @@
+import { reviewBlockers } from './premerge-review.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { blockingHeadChecks, blockingCommitStatuses, expectedProductChecks, decideExploreDispatch, decidePullRequest, isBaseSyncCommit, decideReleaseCatchUp, isReleasePath, needsBranchUpdate, RELEASE_SETTLE_MS } from './pr-auto-merge-policy.mjs';
@@ -90,12 +91,43 @@ test('advisory vendor availability cannot block CI and a CI name cannot spoof a 
   const row = (name, slug, conclusion, id) => ({ name, app: { id, slug }, conclusion,
     head_sha: sha, id, status: conclusion ? 'completed' : 'in_progress' });
   const green = [row('mobile-ci', 'github-actions', 'success', 1), row('bot-feedback-gate', 'github-actions', 'success', 2)];
-  assert.deepEqual(blockingHeadChecks([...green, row('CodeRabbit', 'coderabbitai', null, 3)], sha), []);
+  assert.ok(blockingHeadChecks([...green, row('CodeRabbit', 'coderabbitai', null, 3)], sha).length);
+  assert.deepEqual(blockingHeadChecks([...green, row('CodeRabbit', 'coderabbitai', 'failure', 3)], sha), []);
   assert.ok(blockingHeadChecks([...green, row('CodeRabbit', 'github-actions', 'failure', 3)], sha).length);
   assert.ok(blockingHeadChecks([green[0], row('bot-feedback-gate', 'coderabbitai', 'success', 2)], sha).length);
   assert.ok(blockingHeadChecks(green, sha, expectedProductChecks(['mobile/src/x.ts'])).some(v => v.includes('nativeRelease')));
   assert.ok(expectedProductChecks(['mobile/tools/app-explorer/x.mjs']).includes('rate-evidence'));
-  assert.deepEqual(blockingCommitStatuses([{context:'CodeRabbit', creator:{login:'coderabbitai[bot]'}, id:1, state:'pending'}]), []);
+  assert.ok(blockingCommitStatuses([{context:'CodeRabbit', creator:{login:'coderabbitai[bot]'}, id:1, state:'pending'}]).length);
+  assert.deepEqual(blockingCommitStatuses([{context:'CodeRabbit', creator:{login:'coderabbitai[bot]'}, id:1, state:'error'}]), []);
   assert.deepEqual(blockingCommitStatuses([{context:'deploy', id:1, state:'failure'},{context:'deploy', id:2, state:'success'}]), []);
   assert.ok(blockingCommitStatuses([{context:'deploy', id:1, state:'failure'}]).length);
+});
+test('requested reviewers and work that is still running block the merge', () => {
+  const now = Date.UTC(2026, 11, 2, 8), start = now - 3600000;
+  const pr = {head:{sha:'head'}, requested_reviewers:[{login:'Copilot'}], requested_teams:[{slug:'mobile'}]};
+  const time = ms => new Date(ms).toISOString();
+  const comment = (body, login, at, extra = {}) => ({
+    event:'commented', body, user:{login}, created_at:time(at), updated_at:time(at), ...extra,
+  });
+  const codex = (status, at, sha = 'head') => comment(
+    '<!-- codex-pull-request-review-summary -->\n<!-- codex-review-state:v1 ' +
+    JSON.stringify({code_review:{commit_sha:sha,status},security_review:{commit_sha:null,status:null}}) +
+    ' -->\n| 📝 **Code Review** | Completed <relative-time datetime="' + time(at) + '">',
+    'chatgpt-codex-connector[bot]', at);
+  assert.equal(reviewBlockers(pr, [], start, now).length, 2);
+  const open = {...pr,requested_reviewers:[],requested_teams:[]};
+  assert.deepEqual(reviewBlockers(open, [], start, now), []);
+  assert.match(reviewBlockers(open, [codex('running', start, 'old')], start, now).join(), /running/);
+  assert.deepEqual(reviewBlockers(open, [codex('completed', start)], start, now), []);
+  const late = {event:'reviewed', submitted_at:time(now-1000), commit_id:'head',user:{login:'Copilot'}};
+  assert.match(reviewBlockers(open, [late], start, now).join(), /quiet/);
+  const ask = comment('@codex review','owner',start + 10000,{author_association:'OWNER'});
+  const spoof = {...codex('completed', start+20000),user:{login:'stranger'}};
+  assert.match(reviewBlockers(open, [ask,spoof,codex('completed',start)], start, now).join(), /awaiting/);
+  assert.deepEqual(reviewBlockers(open, [ask,codex('completed', start+20000)], start, now), []);
+  assert.match(reviewBlockers(open, [{...ask,body:'@codex security review'},codex('completed',start+20000)], start, now).join(), /awaiting/);
+  const retry = {...ask, body:'<!-- ar-app-coderabbit-rate-limit-retry -->\n@coderabbitai review'};
+  const quota = comment('Review limit reached.','coderabbitai[bot]',start+20000);
+  assert.deepEqual(reviewBlockers(open,[retry,quota],start,now),[]);
+  assert.match(reviewBlockers(open,[retry,{...late,commit_id:'old',user:{login:'coderabbitai[bot]'}}],start,now).join(),/awaiting/);
 });

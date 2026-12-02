@@ -89,6 +89,10 @@ export function decideExploreDispatch({ tag, tested, inFlight, cooling = false }
 const ADVISORY_APPS = new Set(Object.entries(BOT_ALIASES)
   .filter(([key]) => key !== 'qwen')
   .flatMap(([, aliases]) => aliases.map(login => login.toLowerCase().replace(/\[bot\]$/, ''))));
+function isReviewRun(check) {
+  return ADVISORY_APPS.has(check.app?.slug) ||
+    (check.app?.slug === 'github-actions' && check.name === 'copilot-pull-request-reviewer');
+}
 const ACTIONS_BOOKKEEPING = new Set([
   'Reconcile auto-merge', 'Dispatch APK release for unreleased main', 'resolve',
   'bot-presence-gate', 'qwen-review-runner', 'qwen-code-review'
@@ -121,7 +125,7 @@ export function blockingHeadChecks(checks, headSha, required = DEFAULT_REQUIRED_
     .map(name => `${name}: missing or not successful`);
   for (const check of current) {
     const slug = check.app?.slug;
-    if (!required.includes(check.name) && (ADVISORY_APPS.has(slug) ||
+    if (!required.includes(check.name) && ((isReviewRun(check) && check.status === 'completed') ||
         (slug === 'github-actions' && ACTIONS_BOOKKEEPING.has(check.name)))) continue;
     if (check.status !== 'completed' || !['success', 'skipped', 'neutral'].includes(check.conclusion)) {
       blockers.push(`${check.name}: ${check.conclusion || check.status}`);
@@ -138,6 +142,14 @@ export function blockingCommitStatuses(statuses) {
     if (!latest.has(key) || status.id > latest.get(key).id) latest.set(key, status);
   }
   return [...latest.values()].filter(status =>
-    !ADVISORY_APPS.has(String(status.creator?.login || '').toLowerCase().replace(/\[bot\]$/, '')) &&
+    (status.state === 'pending' || !ADVISORY_APPS.has(String(status.creator?.login || '').toLowerCase().replace(/\[bot\]$/, ''))) &&
     status.state !== 'success').map(status => `${status.context}: ${status.state}`);
+}
+
+/** The protected review check considers only started reviewer work. */
+export function pendingReviewerChecks(runs, statuses, sha) {
+  const reviewRuns = runs.filter(isReviewRun);
+  const reviewStatuses = statuses.filter(s => ADVISORY_APPS.has(String(s.creator?.login || '').toLowerCase().replace(/\[bot\]$/, '')));
+  return [...blockingHeadChecks(reviewRuns, sha, []),
+    ...blockingCommitStatuses(reviewStatuses)];
 }
