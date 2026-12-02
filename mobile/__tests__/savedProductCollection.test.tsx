@@ -1,5 +1,6 @@
 import { isProductSubscribed, makeProductSubscription, productSubscriptionId } from '../src/data/subscriptions';
 import React from 'react';
+import * as SecureStore from 'expo-secure-store';
 import { catalogue, product, programme, reference } from '../testUtils/publicRateJourney';
 import * as pricing from '../src/data/publicRateIntegration';
 import type { PublicCatalogueView } from '../src/data/publicRateIntegration';
@@ -14,7 +15,7 @@ import { COMPACT_ROW } from '../src/components/product/compactProductRow';
 import { WordBubbleProvider } from '../src/components/WordBubble';
 import { makeSavedRateRef } from '../src/data/savedRates';
 import { formatRate } from '../src/data/format';
-import { makeTrackedRate } from '../src/data/trackedRates';
+import { loadTrackedRatesSecure, makeTrackedRate, queueTrackedRatesSecureSave } from '../src/data/trackedRates';
 import { normalizeUserRateScenario } from '../src/data/userRateScenario';
 import { EMPTY_PROFILE } from '../src/data/profile';
 import { installMandatoryEligibility } from '../src/data/eligibilityGate';
@@ -35,7 +36,9 @@ let mockCatalogueOverride: PublicCatalogueView | undefined;
 let mockState: Record<string, any>;
 let mockScenario = normalizeUserRateScenario(undefined);
 jest.mock('../src/data/store', () => ({ useStore: Object.assign((selector: (state: typeof mockState) => unknown) => selector(mockState),
-  { getState: () => mockState }) }));
+  { getState: () => mockState, setState: (next: typeof mockState | ((state: typeof mockState) => typeof mockState)) => {
+    mockState = { ...mockState, ...(typeof next === 'function' ? next(mockState) : next) };
+  } }) }));
 jest.mock('../src/data/publicRateCatalogue', () => {
   const unavailable = { status: 'unavailable', allLoaded: true, products: [], references: [], getProduct: () => undefined, getProgrammes: () => [], loadAll: async () => {} };
   return { usePublicRateCatalogue: () => mockCatalogueOverride ?? unavailable };
@@ -98,6 +101,38 @@ function retainedDepositRow(section: 'Savings' | 'TD', productName: string) {
   const tier = tiers.find(item => item.row.product_name === productName)!;
   return { ...tier.row, rate: String(tier.spans[0][2][0] / 100) };
 }
+
+test.each([false, true])('Saved audit fixture restores date storage when an edit was queued (%s)', async (editWhileMounted) => {
+  const original = retainedDepositRow('TD', 'AMP Bank Term Deposit');
+  const offer = retainedDepositRow('TD', 'AMP Bank GO 12 Month Term Deposit');
+  mockState.core.sections.TD.rates = [original, offer];
+  const ref = makeSavedRateRef(original, 'product');
+  const date = retainedBankRates.run_dates.at(-1)!;
+  mockState.savedRates = [ref];
+  mockState.favorites = [ref.productKey];
+  mockState.trackedRates = [makeTrackedRate(ref, { relevantDate: date, relevantDateKind: 'term-maturity' })];
+  await queueTrackedRatesSecureSave(mockState.trackedRates);
+  const writes = jest.mocked(SecureStore.setItemAsync);
+  const tree = mount(<MyRates />);
+  const actions = jest.mocked(usePerformanceAuditSurface).mock.calls.at(-1)![0].actions!;
+  try {
+    const beforeInstall = writes.mock.calls.length;
+    act(() => { actions['saved.fixture.ensure-exact-pair']({ selectionTokens: [original.product_key, offer.product_key] }); });
+    expect(mockState.savedRates.map((saved: { productKey: string }) => saved.productKey)).toEqual([original.product_key, offer.product_key]);
+    expect(writes.mock.calls).toHaveLength(beforeInstall);
+    if (editWhileMounted) await queueTrackedRatesSecureSave([]);
+    const beforeRestore = writes.mock.calls.length;
+    await act(async () => { await actions['saved.fixture.restore'](); });
+    expect(mockState.savedRates).toEqual([ref]);
+    expect(mockState.trackedRates[0].relevantDate).toBe(date);
+    if (editWhileMounted) expect(writes.mock.calls.length).toBeGreaterThan(beforeRestore);
+    else expect(writes.mock.calls).toHaveLength(beforeRestore);
+    expect((await loadTrackedRatesSecure([ref]))[0].relevantDate).toBe(date);
+  } finally {
+    act(() => tree.unmount());
+    await queueTrackedRatesSecureSave([]);
+  }
+});
 
 test.each([
   { section: 'Savings', scenarioKey: 'savings', product: 'AMP Bank GO Save', outside: '50000.01', boundary: '50000', rate: '5.25%' },
