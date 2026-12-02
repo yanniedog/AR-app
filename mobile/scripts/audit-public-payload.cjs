@@ -455,7 +455,8 @@ async function audit(opts) {
     }
   }
   const failed = Object.values(evidence).some(asset => asset.status === 'FAIL') || checks.some(check => check.status === 'fail');
-  const status = failed ? 'FAIL' : acquisitionBlocked ? 'BLOCKED' : checks.some(check => check.status !== 'pass') ? 'WARN' : 'PASS';  return { schema_version: 1, audited_at: new Date().toISOString(), status,
+  const status = failed ? 'FAIL' : acquisitionBlocked ? 'BLOCKED' : checks.some(check => check.status !== 'pass') ? 'WARN' : 'PASS';
+  return { schema_version: 1, audited_at: new Date().toISOString(), status,
     acquisition: directory ? 'private_candidate' : 'public_http', publication_verified: !directory && !acquisitionBlocked && !failed,
     ...(!directory ? { public_transport: transports } : {}),
     historical_coverage_verified: historySelection?.selected_heads_checked ? !acquisitionBlocked && !failed && historySelection.status === 'PASS' : null,
@@ -475,7 +476,8 @@ async function main() {
     const unavailable = error.code === 'acquisition_unavailable' || unavailableFile(error);
     report = { schema_version: 1, audited_at: new Date().toISOString(), status: unavailable ? 'BLOCKED' : 'FAIL',
       acquisition: opts.directory ? 'private_candidate' : 'public_http', publication_verified: false, error: error.message };
-  }  const json = JSON.stringify(report, null, 2) + '\n';
+  }
+  const json = JSON.stringify(report, null, 2) + '\n';
   if (opts.output) {
     const target = path.resolve(opts.output);
     fs.mkdirSync(path.dirname(target), { recursive: true });

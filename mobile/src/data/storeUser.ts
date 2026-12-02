@@ -91,8 +91,9 @@ function setPreferences(
   }
   set(partial);
 
+  if (!warmAssets) return;
   if (changed.has('enableDeepSearch') && prefs.enableDeepSearch) {
-    if (warmAssets) void get().ensureSearchIndex();
+    void get().ensureSearchIndex();
     void get().ensureDetails();
   }
   if (
@@ -101,7 +102,7 @@ function setPreferences(
   ) {
     void get().ensureDetails();
   }
-  if (warmAssets && changed.has('showHistoryRibbon') && prefs.showHistoryRibbon) {
+  if (changed.has('showHistoryRibbon') && prefs.showHistoryRibbon) {
     // Trends + product history screens expect assets immediately after the
     // toggle; do not wait for the next manual refresh.
     void get().ensureHistoryBanks();

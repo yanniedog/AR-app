@@ -74,6 +74,7 @@ describe('performance audit preference restoration', () => {
     const pending: (() => void)[] = [];
     const wait = () => new Promise<void>((resolve) => pending.push(resolve));
     const setPrefs = jest.fn();
+    const ensureDetails = jest.fn(wait);
     const ensureSearchIndex = jest.fn(wait);
     const ensureHistoryBanks = jest.fn(wait);
     const ensureBankInsights = jest.fn(wait);
@@ -83,14 +84,16 @@ describe('performance audit preference restoration', () => {
         enableDeepSearch: true,
         showHistoryRibbon: true,
       },
-      { setPrefs, ensureSearchIndex, ensureHistoryBanks, ensureBankInsights },
+      { setPrefs, ensureDetails, ensureSearchIndex, ensureHistoryBanks, ensureBankInsights },
     );
 
+    expect(setPrefs).toHaveBeenCalledTimes(1);
+    expect(ensureDetails).toHaveBeenCalledTimes(1);
     expect(setPrefs).toHaveBeenCalledWith(expect.objectContaining({ enableDeepSearch: true }), { warmAssets: false });
     expect(ensureSearchIndex).toHaveBeenCalledTimes(1);
     expect(ensureHistoryBanks).toHaveBeenCalledTimes(1);
     expect(ensureBankInsights).toHaveBeenCalledTimes(1);
-    expect(pending).toHaveLength(3);
+    expect(pending).toHaveLength(4);
     let settled = false;
     void restoration.then(() => { settled = true; });
     await Promise.resolve();
