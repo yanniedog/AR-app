@@ -415,6 +415,21 @@ function findNode(nodes, rawSel) {
 
 const centre = n => [Math.round((n.bounds[0] + n.bounds[2]) / 2), Math.round((n.bounds[1] + n.bounds[3]) / 2)];
 
+/** Keep locator drags inside the native list, including when a tall header clips most of the screen. */
+export function locatorDrag(nodes, selector) {
+  const lists = nodes.filter(n => n.scrollable && !/Horizontal|Pager/.test(n.cls) &&
+    n.bounds[2] > n.bounds[0] && n.bounds[3] > n.bounds[1]);
+  const area = n => (n.bounds[2] - n.bounds[0]) * (n.bounds[3] - n.bounds[1]);
+  const list = lists.sort((a, b) => area(b) - area(a))[0];
+  if (!list) return null;
+  const [left, top, right, bottom] = list.bounds;
+  const above = nodes.some(n => matches(n, normalizeSelector(selector)) && n.bounds[3] <= top);
+  const x = Math.round((left + right) / 2);
+  const lower = Math.round(top + (bottom - top) * 0.78);
+  const upper = Math.round(top + (bottom - top) * 0.22);
+  return above ? [x, upper, x, lower] : [x, lower, x, upper];
+}
+
 /** Visible, de-duplicated screen summary an agent can read without the PNG. */
 export function summarize(nodes) {
   const items = [];
@@ -716,7 +731,10 @@ class Explorer {
       this.current = { nodes };
       const hit = findNode(nodes, sel);
       if (hit) return hit;
-      this.swipe('down');
+      if (i === maxSwipes) break;
+      const drag = locatorDrag(nodes, sel);
+      if (drag) sh(`input swipe ${drag.join(' ')} 480`);
+      else this.swipe('down');
       await sleep(500);
     }
     return null;
@@ -1289,13 +1307,17 @@ async function main() {
       if (result?.error || !result?.alive || result?.anr || result?.deadEnd || result?.settleTimedOut) {
         coverage.failed += 1;
         blockedJourneys.add(step.journey);
+        const reason = result?.error || (!result?.alive ? 'process exited' : result.anr ? 'ANR' : result.deadEnd ? 'dead end' : 'settle timed out');
+        console.error(`[${step.journey}] Failed ${step.name}: ${reason}`);
       } else coverage.passed += 1;
     }
   }
   const report = ex.finish({ ...meta, journeyCoverage, driverErrors });
   const bad = report.steps.filter(s => !s.alive).length;
-  if (driverErrors) process.exitCode = 1;
-  console.log(`Done: ${report.steps.length} steps, ${bad} crashes. Report at ${path.join(ex.out, 'report.md')}`);
+  const failed = Object.values(journeyCoverage).reduce((sum, counts) => sum + counts.failed, 0);
+  const blocked = Object.values(journeyCoverage).reduce((sum, counts) => sum + counts.blocked, 0);
+  if (driverErrors || (args.mode === 'script' && (failed || bad))) process.exitCode = 1;
+  console.log(`Done: ${report.steps.length} steps, ${bad} crashes, ${failed} journey steps failed, ${blocked} blocked. Report at ${path.join(ex.out, 'report.md')}`);
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

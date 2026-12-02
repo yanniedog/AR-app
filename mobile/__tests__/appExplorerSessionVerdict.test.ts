@@ -28,6 +28,19 @@ test('a background APK transfer does not make settled Rates content a spinner', 
   expect(JSON.parse(execFileSync(process.execPath, ['--input-type=module', '-e', code], { encoding: 'utf8' }))).toEqual([false, true, true]);
 });
 
+test('search drags within the actual list and reverses for a row clipped above it', () => {
+  const code = `import { locatorDrag } from ${JSON.stringify(pathToFileURL(path.join(dir, 'driver.mjs')).href)};
+    const list = {scrollable:true, cls:'ScrollView', bounds:[0,845,720,1344]};
+    const row = {id:'rate-card-Savings', text:'', desc:'Rate 0.01%', bounds:[184,845,584,372]};
+    const target = {id:row.id, contains:'%'};
+    console.log(JSON.stringify([locatorDrag([list],target),locatorDrag([list,row],target)]));`;
+  const [forward, backward]: number[][] = JSON.parse(execFileSync(process.execPath, ['--input-type=module', '-e', code], { encoding: 'utf8' }));
+  expect(forward[1]).toBeLessThan(1344);
+  expect(forward[3]).toBeGreaterThan(845);
+  expect(forward[1]).toBeGreaterThan(forward[3]);
+  expect(backward).toEqual([forward[0], forward[3], forward[2], forward[1]]);
+});
+
 function verdict(report: unknown, baseline: unknown) {
   const code = `import { computeVerdict, outcomeLine } from ${JSON.stringify(pathToFileURL(path.join(dir, 'session-verdict.mjs')).href)};
 const [report, baseline] = JSON.parse(process.argv[1]);
