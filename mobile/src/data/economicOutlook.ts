@@ -466,7 +466,7 @@ export async function loadEconomicOutlook(force = false): Promise<EconomicOutloo
         // The indicators are offline, but a forecast request that succeeded without a
         // forecast still withdraws the cached one.
         cashRateForecast: forecastEntry.error ? cached.cashRateForecast : forecastEntry.forecast,
-      }, false, auditGeneration, cached);
+      }, !forecastEntry.error, auditGeneration, cached);
     }
 
     const cachedById = new Map(cached?.indicators.map((indicator) => [indicator.id, indicator]));
@@ -492,7 +492,7 @@ export async function loadEconomicOutlook(force = false): Promise<EconomicOutloo
       ? cashRateEntry.history
       : cached?.cashRateHistory;
     const refreshStatus = acceptedCount === INDICATOR_DEFINITIONS.length
-      && !forecastEntry.error
+      && forecastEntry.forecast !== null && !forecastEntry.error
       && !cashRateEntry.error
       ? 'current'
       : 'partial';

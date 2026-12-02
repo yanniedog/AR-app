@@ -4,6 +4,7 @@ import {
   cashRateTargetSteps,
   economicSignal,
   EconomicOutlookUnavailableError,
+  type EconomicOutlookPayload,
   loadEconomicOutlook,
   parseAbsCpiCsv,
   parseCashForecastCsv,
@@ -659,13 +660,15 @@ describe('economic outlook', () => {
     const outlook = await loadEconomicOutlook(true);
 
     expect(outlook.cashRateForecast).toBeNull();
+    expect(outlook.refreshStatus).toBe('partial');
   });
 
-  it('drops a withdrawn forecast even when every indicator refresh fails', async () => {
+  it('persists a withdrawn forecast even when every indicator refresh fails', async () => {
     const cached = fullOutlookCsv('2026-07-16T00:00:00.000Z');
-    jest.spyOn(cache, 'readEconomicOutlook').mockResolvedValue(cached);
-    jest.spyOn(cache, 'writeEconomicOutlook').mockResolvedValue();
-    jest.spyOn(global, 'fetch').mockImplementation(async (input) => {
+    let disk: EconomicOutlookPayload = cached;
+    jest.spyOn(cache, 'readEconomicOutlook').mockImplementation(async () => disk);
+    jest.spyOn(cache, 'writeEconomicOutlook').mockImplementation(async payload => { disk = payload; });
+    const fetch = jest.spyOn(global, 'fetch').mockImplementation(async (input) => {
       const url = String(input);
       if (url.includes('j1-cash-rate')) return mockCsvResponse(url, { cashForecast: 'Title,Unrelated series\nSeries ID,OTHER\n' });
       throw new Error('offline');
@@ -675,6 +678,9 @@ describe('economic outlook', () => {
 
     expect(outlook.refreshStatus).toBe('offline');
     expect(outlook.cashRateForecast).toBeNull();
+    resetEconomicOutlookRuntimeCacheForTests();
+    fetch.mockRejectedValue(new Error('offline'));
+    expect((await loadEconomicOutlook(false)).cashRateForecast).toBeNull();
   });
 
   it('updates healthy official series when one required table fails', async () => {
