@@ -1,0 +1,54 @@
+name: App Explorer candidate APK
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  candidate-apk:
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      # A PR can change both a screen and its Explorer postcondition. Running
+      # the new journey against the previous release cannot verify that change.
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Build the candidate APK against the live publication
+        working-directory: mobile
+        env:
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$HEAD_SHA"
+          npm ci --omit=optional --no-audit --no-fund
+          node scripts/ensure-firebase-config.mjs
+          npx --no-install expo prebuild --platform android --no-install
+          cd android
+          chmod +x gradlew
+          NODE_ENV=production ./gradlew :app:assembleRelease -PreactNativeArchitectures=x86_64 --no-daemon --max-workers=2
+          cd "$GITHUB_WORKSPACE"
+          mkdir candidate
+          cp mobile/android/app/build/outputs/apk/release/app-release.apk candidate/app.apk
+          cd candidate
+          sha256sum app.apk > apk.sha256
+          git rev-parse HEAD > source-sha.txt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: explorer-apk-${{ github.event.pull_request.head.sha }}
+          path: candidate/
+          retention-days: 1
+          if-no-files-found: error
