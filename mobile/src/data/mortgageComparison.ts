@@ -155,19 +155,31 @@ const variantKey = (row: RateRow) => JSON.stringify(VARIANT_FIELDS.map(field => 
  * whose tiers all end below the borrower's LVR are not available to them. */
 function fallbackAccumulator(parsed: ReturnType<typeof inputs>) {
   const groups = new Map<string, { contains: boolean; rows: RateRow[]; lo: number; point: number }>();
+  const tiers = new Map<RateRow['lvr_tier'], { lo: number; point: number } | 'contains' | null>();
+  const lvr = parsed.lvr;
   return {
     add(row: RateRow) {
-      if (parsed.lvr === null) return;
-      const range = parseLvrRange(row.lvr_tier);
-      if (!range) return;
+      if (lvr === null) return;
+      let scope = tiers.get(row.lvr_tier);
+      if (scope === undefined) {
+        const range = parseLvrRange(row.lvr_tier);
+        scope = null;
+        if (range && containsLvr(range, parsed)) scope = 'contains';
+        else if (range && (range.lo > lvr || range.lo === lvr && !range.inclusive)) {
+          scope = { lo: range.lo, point: range.inclusive ? range.lo : Math.min(range.lo + 0.01, (range.lo + range.hi) / 2) };
+        }
+        tiers.set(row.lvr_tier, scope);
+      }
+      // Excluded tiers cannot affect a variant's fallback choice.
+      if (scope === null) return;
       const key = variantKey(row);
       const group = groups.get(key) ?? { contains: false, rows: [], lo: Infinity, point: 0 };
-      if (containsLvr(range, parsed)) group.contains = true;
-      else if (range.lo > parsed.lvr || range.lo === parsed.lvr && !range.inclusive) {
-        const point = range.inclusive ? range.lo : Math.min(range.lo + 0.01, (range.lo + range.hi) / 2);
+      if (scope === 'contains') group.contains = true;
+      else if (!group.contains) {
+        const { lo, point } = scope;
         // Every offer in the lowest band above the LVR stays; none is dropped for source order.
-        if (range.lo < group.lo) { group.rows = [row]; group.lo = range.lo; group.point = point; }
-        else if (range.lo === group.lo) { group.rows.push(row); group.point = Math.min(group.point, point); }
+        if (lo < group.lo) { group.rows = [row]; group.lo = lo; group.point = point; }
+        else if (lo === group.lo) { group.rows.push(row); group.point = Math.min(group.point, point); }
       }
       groups.set(key, group);
     },
@@ -396,7 +408,10 @@ export async function mortgageComparisonRowsCooperatively(
   // Source wording can narrow an LVR tier. Reject impossible rows before
   // reading that wording, and retain the caller's order.
   const matchingTiers = new Map<RateRow['lvr_tier'], boolean>();
-  const select = async (rows: RateRow[]): Promise<MortgageComparisonScope | null> => {
+  // Both passes share the publication, comparison inputs and fallback map.
+  // Keep the leading decisions by exact row identity for this request only.
+  const leadingMatches = control.leading ? new WeakMap<RateRow, MortgageComparisonMatch>() : null;
+  const select = async (rows: RateRow[], captureLeading = false): Promise<MortgageComparisonScope | null> => {
     let candidates = rows;
     let sliceStarted = now();
     if (parsed.lvr !== null) {
@@ -417,8 +432,21 @@ export async function mortgageComparisonRowsCooperatively(
         }
       }
     }
-    const prepared = await prepareMortgageComparisonRowsCooperatively(candidates, context, control);
-    if (!prepared || cancelled()) return null;
+    let fresh = candidates;
+    if (leadingMatches && !captureLeading) {
+      fresh = [];
+      for (let offset = 0; offset < candidates.length; offset += 1) {
+        const row = candidates[offset];
+        if (!leadingMatches.has(row)) fresh.push(row);
+        if ((offset + 1) % 16 === 0 && now() - sliceStarted >= cooperativeSliceMs()) {
+          await yieldControl();
+          if (cancelled()) return null;
+          sliceStarted = now();
+        }
+      }
+    }
+    const prepared = fresh.length ? await prepareMortgageComparisonRowsCooperatively(fresh, context, control) : null;
+    if ((fresh.length > 0 && !prepared) || cancelled()) return null;
     let unverified = 0;
     const unverifiedRows = new WeakSet<RateRow>();
     const selected: RateRow[] = [];
@@ -426,8 +454,10 @@ export async function mortgageComparisonRowsCooperatively(
     for (let offset = 0; offset < candidates.length; offset += 1) {
       const row = candidates[offset];
       const point = fallbacks.get(row);
-      const state = point === undefined ? match(row, parsed, context, prepared.get(row))
-        : asUpperBound(match(row, atLvr(parsed, point), context, prepared.get(row)));
+      const metadata = prepared?.get(row);
+      const state = leadingMatches?.get(row) ?? (point === undefined ? match(row, parsed, context, metadata)
+        : asUpperBound(match(row, atLvr(parsed, point), context, metadata)));
+      if (captureLeading) leadingMatches?.set(row, state);
       if (state === 'unverified') { unverified += 1; unverifiedRows.add(row); }
       if (state === 'listed' || state === 'unverified') selected.push(row);
       if ((offset + 1) % 16 === 0 && now() - sliceStarted >= cooperativeSliceMs()) {
@@ -440,7 +470,7 @@ export async function mortgageComparisonRowsCooperatively(
   };
 
   if (control.leading) {
-    const leading = await select(control.leading.rows);
+    const leading = await select(control.leading.rows, true);
     if (!leading || cancelled() || !control.leading.onReady(leading)) return null;
     if (parsed.lvr !== null) bootCount('pricing-tier-scan-reused');
   }

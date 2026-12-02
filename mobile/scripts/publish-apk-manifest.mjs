@@ -62,9 +62,13 @@ const repo =
   'yanniedog/AR-app';
 
 const rollingTagArgIdx = process.argv.indexOf('--rolling-tag');
-const rollingTag = resolveApkRollingTag(
-  rollingTagArgIdx >= 0 ? process.argv[rollingTagArgIdx + 1] : DEFAULT_ROLLING_TAG,
-);
+const rollingTagValue =
+  rollingTagArgIdx >= 0 ? process.argv[rollingTagArgIdx + 1]?.trim() : DEFAULT_ROLLING_TAG;
+// An explicit flag with no value must not silently fall back to the universal channel.
+if (rollingTagArgIdx >= 0 && (!rollingTagValue || rollingTagValue.startsWith('--'))) {
+  throw new Error('Missing value for --rolling-tag');
+}
+const rollingTag = resolveApkRollingTag(rollingTagValue);
 
 const qrOnly = process.argv.includes('--qr-only');
 const dryRunQr = process.argv.includes('--dry-run-qr');

@@ -679,6 +679,7 @@ export function createEnsureActions(set: StoreSet, get: StoreGet) {
       const cached = force && !cacheOnly ? null : normalizeBankInsightsPayload(await cache.readBankInsights(), { fromCache: true });
       if (cacheOnly && !cacheEditionStillCurrent()) return;
       if ((!force || cacheOnly) && fresh(cached)) {
+        if (!cacheEditionStillCurrent()) return;
         set({ bankInsights: cached, bankInsightsError: null });
         return;
       }
@@ -691,6 +692,8 @@ export function createEnsureActions(set: StoreSet, get: StoreGet) {
       }
       try {
         const { bankInsights: downloaded } = await downloadBankInsights(asset.url, asset.sha256);
+        // A refresh can adopt another bank-history edition while this download runs.
+        if (!cacheEditionStillCurrent()) return;
         await cache.writeBankInsights(JSON.stringify(downloaded), manifest.payload_revision ? asset.sha256 : undefined);
         await cache.writeOptionalMeta({ coreSha, bankInsightsSha: asset.sha256 });
         set({ bankInsights: downloaded, bankInsightsError: null });
@@ -998,7 +1001,8 @@ export function createEnsureActions(set: StoreSet, get: StoreGet) {
         // An unchanged date axis/current core does not prove historical assets
         // are unchanged. The sync checks the small index before reusing slices.
         const requestId = ++productHistorySyncState.request;
-        let lastPublished = cached ?? null;
+        let lastPublished = cached && coreSha && cached.core_sha === coreSha && cached.run_date === core.run_date
+          ? cached : null;
         const revisionIsCurrent = () => {
           const current = get();
           return (
