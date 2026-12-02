@@ -4,7 +4,6 @@ import { yieldToUi } from '../lib/yieldToUi';
 import { logOfficialDataFailure, parseOfficialData } from './officialDataFailure';
 import { getLocalAppHealthAuditGeneration, isLocalAppHealthAudit } from '../lib/appHealthTransportGuard';
 import {
-  ABS_CPI_RELEASE_URL,
   ABS_HEADLINE_CPI_URL,
   ECONOMIC_RECHECK_MS,
   ECONOMIC_SOURCE_KEYS,
@@ -24,12 +23,11 @@ import {
   parseCashRateTargetCsv,
   RbaCsvLineCache,
   parseRbaSeriesCsv,
-  preferNewerSeries,
 } from './economicOutlookParse';
 import {
   INDICATOR_DEFINITIONS,
   URLS,
-  buildIndicator,
+  indicatorFromSources,
   indicatorIsStale,
 } from './economicOutlookSignal';
 
@@ -136,16 +134,30 @@ function normalizeCachedOutlook(
 function newestIndicator(
   fresh: EconomicIndicator,
   cached: EconomicIndicator | undefined,
+  missingQuarterlyHistory: boolean,
 ): EconomicIndicator {
   if (!cached) return fresh;
   const freshDate = fresh.points.at(-1)?.date ?? '';
   const cachedDate = cached.points.at(-1)?.date ?? '';
-  if (freshDate > cachedDate) return fresh;
   if (freshDate < cachedDate) return cached;
+  // A temporary G1 failure can shorten the incoming ABS series at its old end.
+  if (missingQuarterlyHistory && fresh.points.length && cached.points[0]?.date < fresh.points[0].date) {
+    const earlier = cached.points.filter(point => point.date < fresh.points[0].date);
+    fresh = { ...fresh, points: [...earlier, ...fresh.points] };
+  }
+  if (freshDate > cachedDate) return fresh;
   // Same observation: never demote a cached ABS read to an RBA fallback (e.g. ABS
   // refresh failed). Prefer fresh ABS over cached RBA; otherwise keep the newer publication.
   if (cached.sourceAgency === 'abs' && fresh.sourceAgency !== 'abs') {
     return cached;
+  }
+  if (fresh.sourceAgency === 'abs' && cached.sourceAgency === 'abs' && !fresh.publicationDate) {
+    if (fresh.points.at(-1)?.value !== cached.points.at(-1)?.value) return fresh;
+    return {
+      ...fresh,
+      publicationDate: cached.publicationDate,
+      status: indicatorIsStale(cached.publicationDate, fresh.frequency) ? 'stale' : 'current',
+    };
   }
   if (
     (fresh.sourceAgency === 'abs' && cached.sourceAgency !== 'abs')
@@ -358,8 +370,7 @@ export async function loadEconomicOutlook(force = false): Promise<EconomicOutloo
       (async () => {
         try {
           const fetched = await observeFetch(fetchCsv(ABS_HEADLINE_CPI_URL));
-          const publicationDate = httpDateToIso(fetched.lastModified)
-            || checkedAt.slice(0, 10);
+          const publicationDate = httpDateToIso(fetched.lastModified);
           return {
             series: timedParse(ABS_HEADLINE_CPI_URL, () => parseOfficialData(ABS_HEADLINE_CPI_URL, () => parseAbsCpiCsv(fetched.text, publicationDate))),
             error: null as string | null,
@@ -401,44 +412,20 @@ export async function loadEconomicOutlook(force = false): Promise<EconomicOutloo
           return localEconomicOutlook(latestSuccessful?.payload ?? cached);
         }
       }
-      indicatorEntries.push((() => {
-      if (!text) {
-        return {
-          definition,
-          indicator: null as EconomicIndicator | null,
-          error: `${definition.label}: ${sourceErrorByKey.get(definition.source) ?? 'unavailable'}`,
-        };
-      }
       try {
-        let parsed = timedParse(URLS[definition.source], () => parseOfficialData(URLS[definition.source], () => parseRbaSeriesCsv(text, definition.seriesId, tableCache)));
-        let sourceUrl: string = URLS[definition.source];
-        let frequency = definition.frequency;
-        let shortLabel = definition.shortLabel;
-        if (definition.id === 'headline_inflation' && absHeadlineSettled.series) {
-          parsed = preferNewerSeries(absHeadlineSettled.series, parsed);
-          if (parsed.sourceAgency === 'abs') {
-            sourceUrl = ABS_CPI_RELEASE_URL;
-            frequency = 'monthly';
-            shortLabel = 'All groups · year-ended · monthly';
-          }
-        }
-        return {
-          definition,
-          indicator: buildIndicator(definition, parsed, checkedAt, {
-            sourceUrl,
-            frequency,
-            shortLabel,
-          }),
-          error: null as string | null,
-        };
+        const indicator = indicatorFromSources(definition, absHeadlineSettled.series, checkedAt, () => {
+          if (!text) throw new Error(sourceErrorByKey.get(definition.source) ?? 'unavailable');
+          return timedParse(URLS[definition.source], () => parseOfficialData(URLS[definition.source],
+            () => parseRbaSeriesCsv(text, definition.seriesId, tableCache)));
+        });
+        indicatorEntries.push({ definition, indicator, error: null });
       } catch (error) {
-        return {
+        indicatorEntries.push({
           definition,
           indicator: null,
           error: `${definition.label}: ${String((error as Error)?.message ?? error)}`,
-        };
+        });
       }
-      })());
     }
 
     const fetchMs = Math.max(0, Math.round(fetchElapsedMs));
@@ -485,7 +472,8 @@ export async function loadEconomicOutlook(force = false): Promise<EconomicOutloo
       const previous = cachedById.get(entry.definition.id);
       if (!entry.indicator) return previous ? [previous] : [];
       if (regressedIds.has(entry.definition.id) && previous) return [previous];
-      return [newestIndicator(entry.indicator, previous)];
+      const missingQuarterlyHistory = entry.indicator.points === absHeadlineSettled.series?.points;
+      return [newestIndicator(entry.indicator, previous, missingQuarterlyHistory)];
     });
     const acceptedCount = refreshedCount - regressedIds.size;
     const cashRateHistory = cashRateEntry.history?.length
@@ -493,7 +481,7 @@ export async function loadEconomicOutlook(force = false): Promise<EconomicOutloo
       : cached?.cashRateHistory;
     const refreshStatus = acceptedCount === INDICATOR_DEFINITIONS.length
       && forecastEntry.forecast !== null && !forecastEntry.error
-      && !cashRateEntry.error
+      && !cashRateEntry.error && !absHeadlineSettled.error
       ? 'current'
       : 'partial';
     const fresh: EconomicOutlookPayload = {

@@ -6,6 +6,7 @@ import {
   searchDeepLink,
 } from '../src/data/notifications';
 import type { CorePayload, RateRow } from '../src/types';
+import { setSuitabilityAllowed } from '../src/data/suitabilityGate';
 import { makeSavedRateRef } from '../src/data/savedRates';
 
 const mk = (over: Partial<RateRow>): RateRow => ({
@@ -50,6 +51,19 @@ describe('computeChanges', () => {
     const msgs = computeChanges(core('0.0579'), core('0.0574'), [], 5);
     expect(msgs.length).toBeGreaterThanOrEqual(1);
     expect(msgs[0].title).toContain('Home loans');
+  });
+
+  test('compares previous best rates using the suitability of that edition', () => {
+    const previous = core('0.05');
+    previous.sections.Mortgage.rates.push(mk({ product_key: 'removed', rate: '0.04' }));
+    setSuitabilityAllowed(new Set(['A|1']));
+    try {
+      expect(computeChanges(previous, core('0.05'), [], 5)).toContainEqual(expect.objectContaining({
+        body: expect.stringContaining('4.00% → 5.00%'),
+      }));
+    } finally {
+      setSuitabilityAllowed(null);
+    }
   });
 
   test('move below threshold is ignored', () => {

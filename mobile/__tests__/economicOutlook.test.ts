@@ -257,12 +257,13 @@ describe('economic outlook', () => {
     const headline = model.indicators.find((item) => item.id === 'headline_inflation');
     expect(headline?.sourceAgency).toBe('abs');
     expect(headline?.frequency).toBe('monthly');
+    expect(headline?.points[0]).toEqual({ date: '2026-03-31', value: 3.5 });
     expect(headline?.points.at(-1)).toEqual({ date: '2026-06-30', value: 3.8 });
     expect(headline?.publicationDate).toBe('2026-07-29');
     expect(preferNewerSeries(
       parseAbsCpiCsv(absHeadlineCsv([['2026-06', 3.8]]), '2026-07-29'),
-      parseRbaSeriesCsv(seriesCsv('GCPIAGYP', [['31/03/2026', 4.1]]), 'GCPIAGYP'),
-    ).points.at(-1)?.date).toBe('2026-06-30');
+      parseRbaSeriesCsv(seriesCsv('GCPIAGYP', [['31/03/2026', 4.1], ['30/06/2026', 4.5]]), 'GCPIAGYP'),
+    ).points).toEqual([{ date: '2026-03-31', value: 4.1 }, { date: '2026-06-30', value: 3.8 }]);
   });
 
   it('falls back to RBA headline when ABS CPI is unavailable', async () => {
@@ -280,9 +281,39 @@ describe('economic outlook', () => {
     const headline = outlook.indicators.find((item) => item.id === 'headline_inflation');
     expect(headline?.sourceAgency).toBe('rba');
     expect(headline?.points.at(-1)?.date).toBe('2026-03-31');
+    expect(outlook.refreshStatus).toBe('partial');
     expect(outlook.refreshErrors).toEqual(
       expect.arrayContaining([expect.stringContaining('ABS headline CPI')]),
     );
+  });
+
+  it.each(['unavailable', 'malformed'])('keeps monthly CPI when the quarterly table is %s', async mode => {
+    jest.spyOn(cache, 'readEconomicOutlook').mockResolvedValue(null);
+    jest.spyOn(cache, 'writeEconomicOutlook').mockResolvedValue();
+    jest.spyOn(global, 'fetch').mockImplementation(async input => {
+      const url = String(input);
+      if (url.includes('g1-data') && mode === 'unavailable') throw Error('G1 unavailable');
+      return mockCsvResponse(url, { inflation: 'invalid' });
+    });
+    const outlook = await loadEconomicOutlook(true);
+    expect(outlook.indicators.find(item => item.id === 'headline_inflation')).toMatchObject({
+      sourceAgency: 'abs', observationDate: '2026-06-30', publicationDate: '', status: 'stale',
+    });
+    expect(outlook.refreshStatus).toBe('partial');
+  });
+
+  it('preserves the verified publication date across unchanged ABS responses without headers', async () => {
+    const previous = fullOutlookCsv();
+    const headline = previous.indicators.find(item => item.id === 'headline_inflation')!;
+    Object.assign(headline, { sourceAgency: 'abs', publicationDate: '2026-07-22', frequency: 'monthly',
+      points: [{ date: '2013-03-31', value: 2.6 }, { date: '2026-06-30', value: 3.8 }] });
+    jest.spyOn(cache, 'readEconomicOutlook').mockResolvedValue(previous);
+    jest.spyOn(cache, 'writeEconomicOutlook').mockResolvedValue();
+    jest.spyOn(global, 'fetch').mockImplementation(async input => mockCsvResponse(String(input), { inflation: 'unavailable' }));
+    const outlook = await loadEconomicOutlook(true);
+    const updated = outlook.indicators.find(item => item.id === 'headline_inflation');
+    expect(updated?.publicationDate).toBe('2026-07-22');
+    expect(updated?.points[0]).toEqual({ date: '2013-03-31', value: 2.6 });
   });
 
   it('reuses a recent current model in memory on rapid screen refocus', async () => {

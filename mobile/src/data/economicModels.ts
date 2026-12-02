@@ -356,16 +356,17 @@ export function meetingLeanForIndicator(
   const latest = points.at(-1);
   const prior = points.length > 1 ? points[points.length - 2] : null;
   const delta = latest && prior ? round2(latest.value - prior.value) : null;
-  const falling = delta != null && delta <= -VS_PRIOR_EPSILON;
-  const rising = delta != null && delta >= VS_PRIOR_EPSILON;
+  const pressureDelta = delta != null && LOWER_WHEN_RISING.has(indicator.id) ? -delta : delta;
+  const easing = pressureDelta != null && pressureDelta <= -VS_PRIOR_EPSILON;
+  const tightening = pressureDelta != null && pressureDelta >= VS_PRIOR_EPSILON;
   const direction = indicator.signal.direction;
 
   if (direction === 'higher') {
-    if (falling) {
+    if (easing) {
       return {
         lean: 'hold',
         explanation:
-          `${indicator.signal.explanation} The latest reading is still elevated, but it eased versus the prior observation, which softens the case for a hike at the next meeting.`,
+          `${indicator.signal.explanation} The latest change reduces the pressure for a hike at the next meeting.`,
       };
     }
     return {
@@ -375,11 +376,11 @@ export function meetingLeanForIndicator(
     };
   }
   if (direction === 'lower') {
-    if (rising) {
+    if (tightening) {
       return {
         lean: 'hold',
         explanation:
-          `${indicator.signal.explanation} The easing signal is tempered because the latest observation moved higher versus the prior reading.`,
+          `${indicator.signal.explanation} The easing signal is tempered because the latest change adds to rate pressure.`,
       };
     }
     return {
@@ -388,14 +389,14 @@ export function meetingLeanForIndicator(
         `${indicator.signal.explanation} Softer pressure here adds to the case for easier policy at the next meeting if the broader suite agrees.`,
     };
   }
-  if (falling) {
+  if (easing) {
     return {
       lean: 'cut',
       explanation:
         `${indicator.signal.explanation} Direction of travel is softer versus the prior observation, which modestly supports a cut lean.`,
     };
   }
-  if (rising) {
+  if (tightening) {
     return {
       lean: 'raise',
       explanation:
@@ -489,7 +490,8 @@ export function meetingBiasModel(
   }
   const average = weightSum > 0 ? weighted / weightSum : 0;
   const lean: MeetingLean = average >= 0.25 ? 'raise' : average <= -0.25 ? 'cut' : 'hold';
-  const magnitude = Math.abs(average);
+  const expectedWeight = Object.values(MEETING_WEIGHTS).reduce((sum, weight) => sum + weight, 0);
+  const magnitude = Math.abs(weighted) / expectedWeight;
   const signalBalance: MeetingBiasModel['signalBalance'] =
     magnitude >= 0.55 ? 'strong' : magnitude >= 0.3 ? 'moderate' : 'mixed';
 

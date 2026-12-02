@@ -1,6 +1,6 @@
 import { uiCount, uiDate, uiJoin, uiLabel, uiPercentage } from "../../lib/uiCopy";
 import { useIsFocused } from '@react-navigation/native';
-import { currentCashRate, nextMeeting, rbaCalendarCoverage, sydneyYmd } from '../../data/rbaCalendar';
+import { latestCashRateObservation, nextMeeting, rbaCalendarCoverage } from '../../data/rbaCalendar';
 import { OpaquePerformanceAuditRenderRevision } from '../../lib/performanceAuditReadiness';
 import { router, useLocalSearchParams } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -232,12 +232,9 @@ export default function MarketOverview() {
     'market.rba.open': openRba,
     'market.response.open': openResponse,
   }), [changeSection, openHistory, openRba, openResponse, openTrends, toggleMovers]);
-  const asOfDate = sydneyYmd(now);
-  const history = core?.rba.filter(point => point.date <= asOfDate) ?? [];
-  const verifiedCalendarRate = currentCashRate(calendar, now);
-  const cashRate = verifiedCalendarRate ?? history.at(-1)?.rate ?? null;
-  const confirmedDecision = calendar?.decisions.filter(decision => (decision.effective ?? decision.date) <= asOfDate).at(-1);
-  const cashRateDate = verifiedCalendarRate != null ? confirmedDecision?.effective ?? confirmedDecision?.date : history.at(-1)?.date;
+  const observation = latestCashRateObservation(calendar, core?.rba ?? [], now);
+  const cashRate = observation?.rate ?? null;
+  const cashRateDate = observation?.date;
   const coverage = rbaCalendarCoverage(calendar, now);
   const meeting = coverage.unresolvedMeeting ?? nextMeeting(calendar, now);
   const factsRevision = [coreSha, calendarSha, cashRate, cashRateDate, source, offline, meeting?.date, coverage.status].join(':');
@@ -299,7 +296,7 @@ export default function MarketOverview() {
       }} style={{ gap: 16 }}>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 16, alignItems: 'flex-end' }}>
           <View style={{ flexGrow: 1, gap: 2 }}>
-            <AppText variant="small" color="textMuted">{uiLabel(verifiedCalendarRate == null || coverage.unresolvedMeeting ? 'Last confirmed cash rate' : 'Cash rate')}</AppText>
+            <AppText variant="small" color="textMuted">{uiLabel(observation?.source !== 'decision' || coverage.unresolvedMeeting ? 'Last confirmed cash rate' : 'Cash rate')}</AppText>
             <AppText variant="h1">{cashRate == null ? uiLabel("Unavailable") : uiPercentage(cashRate)}</AppText>
             {cashRate != null ? <AppText variant="tiny" color="textMuted">
               {uiJoin(uiDate(cashRateDate),source==='cache'||offline?uiJoin(' · ','Cached'):null,coverage.unresolvedMeeting?uiJoin(' · ','Awaiting decision'):null)}

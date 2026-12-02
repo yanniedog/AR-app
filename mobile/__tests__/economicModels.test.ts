@@ -91,6 +91,16 @@ function payload(): EconomicOutlookPayload {
 }
 
 describe('economic graph models', () => {
+  it('uses the inverse unemployment direction and weights the available share of evidence', () => {
+    const data = payload();
+    const jobs = data.indicators.find(item => item.id === 'unemployment')!;
+    jobs.points = [{ date: '2026-01-31', value: 4.0 }, { date: '2026-02-28', value: 4.4 }];
+    expect(meetingLeanForIndicator(jobs).lean).toBe('cut');
+    expect(meetingBiasModel({ ...data, indicators: [jobs] })).toMatchObject({ lean: 'cut', signalBalance: 'mixed' });
+    jobs.points[1].value = 3.6;
+    expect(meetingLeanForIndicator(jobs).lean).toBe('hold');
+  });
+
   it('sorts, validates and lets the final duplicate observation win', () => {
     expect(normalizeEconomicPoints([
       { date: 'bad', value: 2 },

@@ -483,7 +483,7 @@ export function createRefreshActions(set: StoreSet, get: StoreGet) {
               bytesReceived: 0,
               totalBytes: null,
               startedAt: Date.now(),
-              phaseComplete: false,
+              phaseComplete: true,
             });
             if (!background) await yieldToUi();
           }
@@ -534,6 +534,7 @@ export function createRefreshActions(set: StoreSet, get: StoreGet) {
               ...(bundle ? {
                 previousRateEdition: cachedPreviousRateEdition ?? undefined,
                 core: bundle.core,
+                productHistory: null, productHistoryError: null,
                 coreIntegrity: bundle.integrity,
                 coreAssetState: cachedAssetStateForProviderCoverage(
                   bundle.integrity,
@@ -748,6 +749,8 @@ export function createRefreshActions(set: StoreSet, get: StoreGet) {
         set({
           previousRateEdition,
           core,
+          ...(get().productHistory?.core_sha === remote.files.core.sha256 && get().productHistory?.run_date === core.run_date
+            ? {} : { productHistory: null, productHistoryError: null }),
           coreIntegrity: integrity,
           coreAssetState: liveAssetStateForProviderCoverage(integrity, core.coverage),
           manifest: remote,

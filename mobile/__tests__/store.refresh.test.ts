@@ -627,7 +627,10 @@ describe('store refresh lifecycle', () => {
       coreSha: remoteManifest.files.core.sha256,
       detailsSha: null,
     });
-    mockReadBundle.mockResolvedValue(null);
+    mockReadBundle.mockImplementationOnce(async () => {
+      expect(useStore.getState().payloadProgress).toMatchObject({ phase: 'finalize', phaseComplete: true });
+      return null;
+    });
     mockDownloadCore.mockResolvedValue({ text: JSON.stringify(remoteCore), core: remoteCore });
 
     const changed = await useStore.getState().refresh({ manual: true });
@@ -646,7 +649,10 @@ describe('store refresh lifecycle', () => {
         core: { ...remoteManifest.files.core, sha256: 'previous-core-sha' },
       },
     };
-    useStore.setState({ source: 'remote', manifest: previousManifest });
+    useStore.setState({ source: 'remote', manifest: previousManifest, productHistory: {
+      schema_version: 1, core_sha: 'previous-core-sha', run_date: remoteCore.run_date,
+      run_dates: [remoteCore.run_date], products: {},
+    } });
     installSuitabilityIndex({
       runDate: remoteCore.run_date,
       coreSha: 'previous-core-sha',
@@ -667,6 +673,7 @@ describe('store refresh lifecycle', () => {
     // Refresh closes the stale allowlist before publish, then post-warm rebuilds
     // a fresh gate. The previous payload's product must not remain allowed.
     expect(getSuitabilityAllowed()?.has('previously-allowed-product')).toBe(false);
+    expect(useStore.getState().productHistory?.core_sha).not.toBe('previous-core-sha');
   });
 
   it('atomically clears same-day spread state when installing a replacement core', async () => {

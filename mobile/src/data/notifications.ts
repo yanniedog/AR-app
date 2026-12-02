@@ -158,9 +158,10 @@ function bestTrackedRate(
   section: SectionKey,
   metric: RankMetric = 'base',
   mortgageMetric: MortgageRateMetric = 'comparison',
+  details?: Record<string, ProductDetail> | null,
 ): TrackedRateValue | null {
   const rows = core.sections[section]?.rates ?? [];
-  const best = bestRow(rows, section, false, metric, null, mortgageMetric);
+  const best = bestRow(rows, section, false, metric, details, mortgageMetric, null);
   return best ? trackedRateValue(best, section, metric, mortgageMetric) : null;
 }
 
@@ -252,7 +253,7 @@ function subscriptionWouldNotify(
     );
   }
   const oldDetails = oldDetailsProducts;
-  const newDetails = newDetailsProducts ?? oldDetailsProducts;
+  const newDetails = newDetailsProducts;
   return (
     largestRateChange(
       ratesMap(
@@ -378,8 +379,8 @@ export function computeChanges(
 
   // Per-category best-rate moves.
   for (const section of hasMandatoryRequirements() ? [] : SECTION_ORDER) {
-    const before = bestTrackedRate(oldCore, section, depositRankMetric, mortgageRateMetric);
-    const after = bestTrackedRate(newCore, section, depositRankMetric, mortgageRateMetric);
+    const before = bestTrackedRate(oldCore, section, depositRankMetric, mortgageRateMetric, oldDetailsProducts);
+    const after = bestTrackedRate(newCore, section, depositRankMetric, mortgageRateMetric, newDetailsProducts);
     if (!before || !after || before.fraction === null || after.fraction === null) continue;
     if (before.metric && after.metric && before.metric !== after.metric) continue;
     const bps = Math.abs(bpsBetween(after.fraction, before.fraction) ?? 0);

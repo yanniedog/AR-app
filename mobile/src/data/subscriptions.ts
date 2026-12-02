@@ -292,6 +292,7 @@ export function rowsForSearchSubscription(
     detailsProducts,
     null,
     sub.section,
+    null, // Compare each edition against its own details, independent of the installed index.
   );
 }
 
@@ -419,7 +420,7 @@ export function computeSubscriptionChanges(
   if (!oldCore || !subscriptions.length || hasMandatoryRequirements()) return [];
   const messages: NotifyMessage[] = [];
   const oldDetails = oldDetailsProducts;
-  const newDetails = newDetailsProducts ?? oldDetailsProducts;
+  const newDetails = newDetailsProducts;
 
   for (const sub of subscriptions) {
     if (sub.kind === 'product') {

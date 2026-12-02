@@ -199,15 +199,24 @@ export function currentCashRate(
   calendar: RbaCalendar | null | undefined,
   now: number = Date.now(),
 ): number | null {
-  const decisions = calendar?.decisions;
-  if (!decisions?.length) return null;
-  const asof = sydneyYmd(now);
-  let rate: number | null = null;
-  for (const decision of decisions) {
-    const effective = decision.effective ?? decision.date;
-    if (effective <= asof) rate = decision.rate;
+  return latestCashRateObservation(calendar, [], now)?.rate ?? null;
+}
+
+export function latestCashRateObservation(
+  calendar: RbaCalendar | null | undefined,
+  history: readonly { date: string; rate: number }[],
+  now: number,
+): { date: string; rate: number; source: 'decision' | 'history' } | null {
+  const today = sydneyYmd(now);
+  let latest: { date: string; rate: number; source: 'decision' | 'history' } | null = null;
+  for (const point of history) {
+    if (point.date <= today && (!latest || point.date > latest.date)) latest = { ...point, source: 'history' };
   }
-  return rate;
+  for (const decision of calendar?.decisions ?? []) {
+    const date = decision.effective ?? decision.date;
+    if (date <= today && (!latest || date >= latest.date)) latest = { date, rate: decision.rate, source: 'decision' };
+  }
+  return latest;
 }
 
 /** The most recent recorded decisions, newest first — for the countdown card's
