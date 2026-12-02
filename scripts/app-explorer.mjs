@@ -108,7 +108,7 @@ function reportWindow() {
       ...(before ? ['-f', 'before=' + before] : [])]));
     const page = data.data.repository.issues.nodes[0]?.comments;
     if (!page) break;
-    selected.push(...page.nodes.reverse().filter(comment => comment.author?.login === 'github-actions').slice(0, 2 - selected.length));
+    selected.push(...page.nodes.reverse().filter(comment => /^github-actions(?:\[bot\])?$/.test(comment.author?.login ?? '')).slice(0, 2 - selected.length));
     before = page.pageInfo.hasPreviousPage ? page.pageInfo.startCursor : undefined;
   } while (selected.length < 2 && before);
   return selected.map(comment => {

@@ -8,8 +8,8 @@ import { SearchBar } from '../src/components/controls';
 import { useStore } from '../src/data/store';
 import { usePublicRateCatalogue } from '../src/data/publicRateCatalogue';
 import { depositMembershipDigest, depositProducts, publishedDepositInventory } from '../src/data/depositCatalogue';
-import { formatBalanceRange, formatRate, formatTerm, humanizeEnum, toFraction } from '../src/data/format';
-import { uiCount, uiDate, uiJoin, uiLabel, uiProductName, uiProviderName, uiRatesQuery, uiSectionName } from '../src/lib/uiCopy';
+import { formatBalanceRange, formatTerm, humanizeEnum } from '../src/data/format';
+import { uiCount, uiDate, uiJoin, uiLabel, uiProductName, uiProviderName, uiPublishedDepositRate, uiRatesQuery, uiSectionName } from '../src/lib/uiCopy';
 import { rateQualifier } from '../src/lib/rateQualifier';
 import { openProduct } from '../src/lib/nav';
 import { DetailsOnlyProduct } from '../src/components/product/DetailsOnlyProduct';
@@ -36,7 +36,10 @@ function PublishedPublicDeposit({ product, catalogue }: { product: PublicProduct
 
 function PublishedTier({ item, section, showProduct = false }: { item: RateRow; section: 'Savings' | 'TD'; showProduct?: boolean }) {
   return <View style={{ paddingVertical: 8, gap: 4 }}>
-    <AppText weight="700" testID={JSON.stringify(['published-deposit-tier', item.product_key, item.rate_index ?? null])}>{uiJoin(showProduct ? uiJoin(uiProductName(item), ' · ', uiProviderName(item), ' · ') : null, 'Advertised rate', ' · ', toFraction(item.rate) === null ? 'Unknown' : formatRate(item.rate))}</AppText>
+    <AppText weight="700" testID={JSON.stringify(['published-deposit-tier', item.product_key, item.rate_index ?? null])}>
+      {uiJoin(showProduct ? uiJoin(uiProductName(item), ' · ', uiProviderName(item), ' · ') : null,
+        'Advertised rate', ' · ', uiPublishedDepositRate(item))}
+    </AppText>
     <AppText variant="small">{uiJoin(rateQualifier(item, section).label || humanizeEnum(item.ribbon_deposit_kind), ' · ', formatBalanceRange(item.balance_min, item.balance_max) || 'Balance unverified')}</AppText>
     {section === 'TD' ? <AppText variant="small">{uiJoin(formatTerm(item) || 'Term unverified', ' · ', humanizeEnum(item.interest_payment) || 'Payment frequency unverified')}</AppText> : null}
     {hasMandatoryRequirements() ? <AppText variant="small">{uiLabel(!isMandatoryEligibilityReady() ? 'Saved match unverified'
@@ -95,7 +98,7 @@ function PublishedDeposits({ section, productKey, publicOnly, allRates }: { sect
         <AppText variant="small" testID="published-deposit-count">{core
           ? uiJoin(uiCount(results.length), ' / ', uiCount(products.length), ' ', 'products', ' · ', uiCount(allRates ? tiers.length : rows.length), ' ', 'rates')
           : uiLabel('Rates unavailable')}</AppText>
-        {allRates ? <FlatList testID={'published-deposit-tiers-' + (manifest?.files.core.sha256 ?? 'unverified')} data={tiers}
+        {allRates ? <FlatList testID={'published-deposit-tiers-' + section + '-' + (manifest?.files.core.sha256 ?? 'unverified')} data={tiers}
           keyExtractor={(row, index) => JSON.stringify([row.product_key, row.rate_index, index])}
           renderItem={({ item }) => <PublishedTier item={item} section={section} showProduct />} /> : <FlatList testID={digest ? 'published-deposit-data-' + digest : undefined} data={results} key={section} keyExtractor={([row]) => row.product_key}
           renderItem={({ item }) => <Button variant="ghost" testID="published-deposit-product" title={uiJoin(uiProductName(item[0]), ' · ', uiProviderName(item[0]), ' · ', uiCount(item.length), ' ', 'rates')}

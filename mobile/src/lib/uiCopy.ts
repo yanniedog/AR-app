@@ -13,6 +13,7 @@ import { validFact, validDefinition, validProvenance, safeId, type CustomerAnswe
 import { THIRD_PARTY_NOTICES } from '../content/thirdPartyNotices';
 import { LENDER_ARTWORK_TERMS, OPTIONAL_DIAGNOSTICS_TERMS } from './privacyPolicy';
 import { Decimal } from './productTermsEngine/decimal';
+import { decimalText, publicDecimal, PUBLIC_ONE, PUBLIC_ZERO } from '../data/publicRateDecimal';
 import type { CustomerQuestionBinding } from './customerQuestionBinding';
 import type { BackgroundWorkSnapshot } from './backgroundPayloadWork';
 import { mortgageMoneyDigits } from '../data/mortgageMoneyInput';
@@ -556,6 +557,15 @@ export function uiPercentageDigits(value: number | null | undefined): UiText {
 /** Fractions use one app-wide display precision; the legacy argument is retained for callers. */
 export function uiRate(value: number | null | undefined, _digits = 2): UiText {
   return finite(value) ? uiPercentage(value * 100) : uiLabel('Unknown');
+}
+/** Preserve the advertised deposit tier's exact decimal in the published catalogue. */
+export function uiPublishedDepositRate(row: Pick<RateRow, 'rate'>): UiText {
+  try {
+    const value = publicDecimal(String(row.rate).trim());
+    if (value.compare(PUBLIC_ZERO) < 0) return uiLabel('Unknown');
+    const percent = value.compare(PUBLIC_ONE) > 0 ? value : value.mul(publicDecimal('100'));
+    return known(decimalText(percent) + '%');
+  } catch { return uiLabel('Unknown'); }
 }
 const NUMBER_FORMATTERS = new Map<number, Intl.NumberFormat>();
 export function uiNumber(value: number | null | undefined, digits = 0): UiText {

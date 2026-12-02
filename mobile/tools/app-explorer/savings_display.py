@@ -6,7 +6,7 @@ import re
 import subprocess
 import time
 import xml.etree.ElementTree as ET
-from decimal import Decimal, ROUND_HALF_UP
+from decimal import Decimal
 from pathlib import Path
 from zipfile import ZipFile, ZIP_DEFLATED
 
@@ -55,48 +55,67 @@ def tap_when(label, matches, archive):
     raise RuntimeError('Could not tap ' + label)
 
 
-def display_value(rate):
+def exact_percent(rate):
     if rate is None or rate == '':
-        return 'Unknown'
+        return None
     number = Decimal(str(rate))
-    if number < 0 or not number.is_finite():
-        return 'Unknown'
-    percent = number if number > 1 else number * 100
-    if not percent:
-        return '0%'
-    precision = Decimal(1).scaleb(percent.adjusted() - 2)
-    return format(percent.quantize(precision, rounding=ROUND_HALF_UP), 'f') + '%'
+    if not number.is_finite() or number < 0:
+        return None
+    return number if number > 1 else number * 100
+
+
+def matches_text(text, row):
+    label, separator, amount = text.rpartition(' · Advertised rate · ')
+    if not separator or label.casefold() != (row['product_name'] + ' · ' + row['provider']).casefold():
+        return False
+    expected = exact_percent(row.get('rate'))
+    if expected is None:
+        return amount == 'Unknown'
+    return bool(re.fullmatch(r'[0-9]+(?:\.[0-9]+)?%', amount)) and Decimal(amount[:-1]) == expected
 
 
 def verify(args):
     index = json.loads(fetch(DELIVERY + 'app-payload-latest/dates-index.json'))
     core, source = edition(index, args.day or index['latest_date'])
-    rows = core['sections']['Savings']['rates']
+    term = args.query.casefold()
+    rows = [row for row in core['sections'][args.section]['rates'] if
+            term in row['provider'].casefold() or term in row['product_name'].casefold()]
     expected = {(row['product_key'], row.get('rate_index')): row for row in rows}
-    if len(expected) != len(rows) or not rows:
-        raise ValueError('The edition has missing or ambiguous Savings tier identities')
+    if len(expected) != len(rows) or (not rows and not term):
+        raise ValueError('The edition has missing or ambiguous deposit tier identities')
     installed = adb('shell', 'pm', 'path', PACKAGE).decode().strip().removeprefix('package:')
     digest = hashlib.sha256(adb('exec-out', 'cat', installed)).hexdigest()
     if digest != hashlib.sha256(args.apk.read_bytes()).hexdigest():
         raise ValueError('The installed APK differs from the supplied APK')
     out = args.out
     out.mkdir(parents=True, exist_ok=True)
-    receipt = {'edition': source, 'apkSha256': digest, 'sourceSha': args.source_sha,
+    receipt = {'section': args.section, 'query': args.query, 'edition': source, 'apkSha256': digest, 'sourceSha': args.source_sha,
                'expectedProducts': len({key for key, _ in expected}), 'expectedTiers': len(rows)}
     seen, errors = {}, {}
+    if not rows:
+        receipt.update(status='no published tiers for this query', observedTiers=0, observedProducts=0)
+        (out / 'summary.json').write_text(json.dumps(receipt, indent=2), encoding='utf-8')
+        return
     try:
         with ZipFile(out / 'native-hierarchies.zip', 'w', ZIP_DEFLATED) as archive:
             adb('shell', 'am', 'start', '-W', '-a', 'android.intent.action.VIEW', '-d', 'arrates://browse', PACKAGE)
-            tap_when('savings', lambda n: n['content-desc'] == 'Savings' or n['text'] == 'Savings', archive)
+            tab = 'Savings' if args.section == 'Savings' else 'Term deposits'
+            tap_when('section', lambda n: n['content-desc'] == tab or n['text'] == tab, archive)
             tap_when('all-products', lambda n: resource(n) == 'open-deposit-catalogue', archive)
             tap_when('all-rates', lambda n: resource(n) == 'open-published-deposit-tiers', archive)
+            if args.query:
+                if not re.fullmatch(r'[A-Za-z0-9 ]+', args.query):
+                    raise ValueError('Android search input requires letters, digits and spaces')
+                tap_when('search', lambda n: n['class'] == 'android.widget.EditText', archive)
+                adb('shell', 'input', 'text', args.query.replace(' ', '%s'))
+                adb('shell', 'input', 'keyevent', 'KEYCODE_ENTER')
             previous, same = None, 0
             for page in range(1, 2 * len(expected) + 1):
                 xml, nodes = hierarchy()
                 archive.writestr(f'viewport-{page:04}.xml', xml)
-                lists = [n for n in nodes if resource(n) == 'published-deposit-tiers-' + source['sha256']]
+                lists = [n for n in nodes if resource(n) == f"published-deposit-tiers-{args.section}-{source['sha256']}"]
                 if len(lists) != 1:
-                    raise ValueError('Visible Savings list is missing or bound to a different core')
+                    raise ValueError('Visible tier list is missing or bound to a different section or core')
                 left, top, right, bottom = rect(lists[0])
                 current = []
                 for node in nodes:
@@ -111,13 +130,12 @@ def verify(args):
                     # Read visible TextView characters, never a hidden accessibility label.
                     text = node['text']
                     row = expected.get(tier)
-                    if row:
-                        want = ' · '.join([row['product_name'], row['provider'], 'Advertised rate', display_value(row.get('rate'))])
-                    if not row or node['class'] != 'android.widget.TextView' or text.casefold() != want.casefold():
-                        errors[tier] = {'key': tier, 'viewport': page, 'displayed': text, 'expected': want if row else None}
+                    if not row or node['class'] != 'android.widget.TextView' or not matches_text(text, row):
+                        errors[tier] = {'key': tier, 'viewport': page, 'displayed': text,
+                                        'publishedRow': row}
                     seen.setdefault(tier, {'productKey': key, 'rateIndex': index, 'text': text, 'viewport': page, 'bounds': [x, y, r, b]})
                 if not current:
-                    raise ValueError('Viewport contained no complete native Savings rate text')
+                    raise ValueError('Viewport contained no complete native rate text')
                 if page == 1:
                     (out / 'first.png').write_bytes(adb('exec-out', 'screencap', '-p'))
                 if page == 1 or page % 20 == 0:
@@ -132,7 +150,7 @@ def verify(args):
                 adb('shell', 'input', 'swipe', str(x), str(top + height * 4 // 5),
                     str(x), str(top + height // 4), '1000')
             else:
-                raise ValueError('Did not reach the end of the Savings list')
+                raise ValueError('Did not reach the end of the tier list')
     finally:
         receipt.update(observedProducts=len({key for key, _ in seen}), observedTiers=len(seen),
                        missing=[list(k) for k in expected if k not in seen], differences=list(errors.values()))
@@ -149,4 +167,6 @@ if __name__ == '__main__':
     parser.add_argument('--out', type=Path, required=True)
     parser.add_argument('--source-sha', required=True)
     parser.add_argument('--day')
+    parser.add_argument('--section', choices=['Savings', 'TD'], default='Savings')
+    parser.add_argument('--query', default='')
     verify(parser.parse_args())

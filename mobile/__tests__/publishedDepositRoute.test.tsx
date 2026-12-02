@@ -32,12 +32,12 @@ beforeEach(() => {
 
 test('the all-rates view renders each Savings tier with its own identity and visible value', async () => {
   mockParams.view = 'tiers';
-  mockRows.push(...['0', '0.0525', ''].map((rate, i) => ({
+  mockRows.push(...['0', '0.0525', '', '0.02225', '0.03225', '0.04225', '2.225'].map((rate, i) => ({
     provider: 'Bank', product_key: 'account', product_name: 'Account', rate_index: i + 1, rate,
   })));
   let tree: any;
   await act(async () => { tree = TestRenderer.create(<Catalogue />); });
-  for (const [index, value] of ['0%', '5.25%', 'Unknown'].entries()) {
+  for (const [index, value] of ['0%', '5.25%', 'Unknown', '2.225%', '3.225%', '4.225%', '2.225%'].entries()) {
     const node = tree.root.findByProps({ testID: JSON.stringify(['published-deposit-tier', 'account', index + 1]) });
     expect(node.props.children).toBe('Account · Bank · Advertised rate · ' + value);
   }

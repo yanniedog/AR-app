@@ -200,7 +200,8 @@ jobs:
             adb shell wm size 1080x2400
             adb shell wm density 240
             adb install -r -g candidate/app.apk
-            python3 mobile/tools/app-explorer/savings_display.py --apk candidate/app.apk --source-sha "$(cat candidate/source-sha.txt)" --out savings-display
+            python3 mobile/tools/app-explorer/savings_display.py --apk candidate/app.apk --source-sha "$(cat candidate/source-sha.txt)" --out savings-display/Savings
+            python3 mobile/tools/app-explorer/savings_display.py --apk candidate/app.apk --source-sha "$(cat candidate/source-sha.txt)" --section TD --query 'Notice Saver' --out savings-display/TD-notice-savers
       - name: Save on-screen evidence
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
