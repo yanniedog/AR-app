@@ -23,6 +23,9 @@ mobile/GoogleService-Info.plist
 tmp/
 *.tmp
 .ar-bot-wait/
+.codex-attachments/
+__pycache__/
+*.py[cod]
 
 # Local agent memory (machine-specific issue/event log; not product code)
 .projectmem/
