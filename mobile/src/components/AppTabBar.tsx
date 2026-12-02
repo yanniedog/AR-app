@@ -29,7 +29,7 @@ function TabItem({ route, focused, onPress, labelLines, fontScale }: {
   return <TouchTarget auditControlId={`primary-tab:${route}`} accessibilityRole="tab" accessibilityState={{ selected: focused }} aria-selected={focused}
     accessibilityLabel={primaryTabLabel(route)} onPress={onPress} hitSlop={0}
     style={{ flex: 1, minHeight: 48, alignItems: 'center', justifyContent: 'center' }}>
-    <View style={{ alignItems: 'center', width: '100%', gap: 2 }}>
+    <View pointerEvents="none" style={{ alignItems: 'center', width: '100%', gap: 2 }}>
       <View style={{ position: 'relative', width: 60, height: 30, alignItems: 'center', justifyContent: 'center' }}>
         <Animated.View pointerEvents="none" style={{ ...StyleSheet.absoluteFillObject, zIndex: 0, opacity,
           borderRadius: theme.radius.pill, backgroundColor: theme.colors.primaryMuted }} />
