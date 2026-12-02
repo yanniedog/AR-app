@@ -11,12 +11,27 @@ import { depositMembershipDigest, depositProducts, publishedDepositInventory } f
 import { formatBalanceRange, formatRate, formatTerm, humanizeEnum, toFraction } from '../src/data/format';
 import { uiCount, uiDate, uiJoin, uiLabel, uiProductName, uiProviderName, uiRatesQuery, uiSectionName } from '../src/lib/uiCopy';
 import { openProduct } from '../src/lib/nav';
+import { DetailsOnlyProduct } from '../src/components/product/DetailsOnlyProduct';
+import { isPublicProductEligible } from '../src/data/publicProductEligibility';
+import { publicRateScenario, type PublicCatalogueView } from '../src/data/publicRateIntegration';
+import type { PublicProduct } from '../src/data/publicRateModel';
+import { useUserRateScenario } from '../src/hooks/useUserRateScenario';
 import { SelectedRateConditions } from '../src/components/product/RateConditionsDisclosure';
 import { hasMandatoryRequirements, isMandatoryEligibilityReady, mandatoryEligibleRows } from '../src/data/eligibilityGate';
 import { useSuitabilityRevision } from '../src/hooks/useSuitabilityRevision';
 import type { RateRow } from '../src/types';
 
 const noRows: RateRow[] = [];
+
+function PublishedPublicDeposit({ product, catalogue }: { product: PublicProduct; catalogue: PublicCatalogueView }) {
+  const { scenario, storageStatus } = useUserRateScenario();
+  const profile = useStore(state => state.prefs.profileFilters);
+  useSuitabilityRevision();
+  const rateScenario = publicRateScenario(product.section, scenario, profile);
+  const match = !hasMandatoryRequirements() ? undefined : !isMandatoryEligibilityReady() || !catalogue.allLoaded || storageStatus !== 'ready'
+    ? 'Saved match unverified' : isPublicProductEligible(catalogue, product, rateScenario) ? 'Matches saved requirements' : 'Outside saved requirements';
+  return <DetailsOnlyProduct productKey={product.productKey} rateScenario={rateScenario} savedMatch={match} />;
+}
 
 function PublishedDeposits({ section, productKey, publicOnly }: { section: 'Savings' | 'TD'; productKey?: string; publicOnly: boolean }) {
   const core = useStore(state => state.core);
@@ -36,6 +51,11 @@ function PublishedDeposits({ section, productKey, publicOnly }: { section: 'Savi
   }, [products, query]);
   const selected = productKey ? products.find(([row]) => row.product_key === productKey) : undefined;
   const digest = useMemo(() => publicOnly || productKey || query.trim() ? null : depositMembershipDigest(results), [publicOnly, productKey, query, results]);
+  if (publicOnly && productKey) {
+    const product = inventory.publicOnly.find(entry => entry.productKey === productKey);
+    if (product) return <PublishedPublicDeposit product={product} catalogue={catalogue} />;
+    return <Screen><AppText>{uiLabel(catalogue.status === 'loading' ? 'Loading' : 'Rates unavailable')}</AppText></Screen>;
+  }
   return <Screen>
     <Stack.Screen options={{ title: uiSectionName(section) }} />
     <View style={{ flex: 1, gap: 8, paddingHorizontal: 16 }}>
@@ -45,7 +65,7 @@ function PublishedDeposits({ section, productKey, publicOnly }: { section: 'Savi
         <SearchBar value={uiRatesQuery({ query })} onChangeText={setQuery} placeholder="Search" accessibilityLabel="Search rates or banks" />
         <FlatList data={publicResults} keyExtractor={product => product.productKey}
           renderItem={({ item }) => <Button title={uiJoin(uiProductName({ product_name: item.name }), ' · ',
-            uiProviderName({ provider: item.providerName }))} variant="ghost" onPress={() => openProduct(item.productKey)} />} />
+            uiProviderName({ provider: item.providerName }))} variant="ghost" onPress={() => router.push({ pathname: '/catalogue', params: { view: 'public-only', section, productKey: item.productKey } })} />} />
       </> : selected ? <>
         <AppText variant="small">{uiProviderName(selected[0])}</AppText>
         <Button title="All published products" variant="secondary" onPress={() => router.back()} />
