@@ -26,6 +26,9 @@ export function rateSummary(dir) {
     `CDR values within rate type and published term: ${counts(r.bankRowStates)}`,
     `Retail website tables (Judo Bank personal TD and Australian Military Bank Income Plus / Investment Plus): ${counts(r.retailStates)}`, '');
   for (const bank of r.banks ?? []) {
+    for (const finding of bank.disclosureFindings ?? []) {
+      lines.push(`- ${bank.provider} · ${bank.product.split('|').at(-1)} · ${finding.state.replaceAll('_', ' ')} · ${finding.publishedTiers.length} published tiers · lender: ${finding.bankEvidence}`);
+    }
     if (['bank_responses_disagree', 'bank_updated_during_check'].includes(bank.state)) {
       const cause = bank.state === 'bank_updated_during_check' ? 'lender updated the product between reads' : 'lender responses disagree';
       lines.push(`- ${bank.provider} · ${bank.product.split('|').at(-1)} · ${cause}. First read ${bank.bankRateEntries} rates (${counts(bank.counts)}), second read ${bank.recheck.bankRateEntries} rates (${counts(bank.recheck.counts)}). Bank timestamps ${bank.bankUpdated ?? '?'} / ${bank.recheck.bankUpdated ?? '?'}.`);

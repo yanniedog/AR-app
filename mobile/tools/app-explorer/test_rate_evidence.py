@@ -43,6 +43,21 @@ class ReleasedTermDeposit(unittest.TestCase):
 
 
 class BankTermScopeTest(unittest.TestCase):
+    def test_disclosures_are_checked_against_the_payable_tier_and_section(self):
+        from rate_sources import deposit_disclosure_findings
+        rows = [{'rate_index': 1, 'rate_type': 'FIXED', 'rate': '0'}]
+        tcu = {'brand': 'TCU', 'productId': 'TCU0030'}
+        penalty = {'depositRateType': 'FIXED', 'rate': '0', 'additionalInfo':
+                   'Early withdrawal of a Term Deposit may incur an interest rate penalty. Daily market interest rate.'}
+        self.assertEqual(deposit_disclosure_findings('TD', rows, tcu, [penalty])[0]['publishedTiers'], [1])
+        self.assertEqual(deposit_disclosure_findings('TD', rows, tcu, [{'rate': '0'}, penalty]), [])
+        variable = {'depositRateType': 'VARIABLE', 'applicationType': 'PERIODIC', 'additionalInfo': '90 days notice period'}
+        product = {'name': '90 day Notice Saver (Trust)'}
+        self.assertEqual(deposit_disclosure_findings('TD', rows, product, [variable])[0]['state'],
+                         'withdrawal_notice_listed_as_term')
+        self.assertEqual(deposit_disclosure_findings('Savings', rows, product, [variable]), [])
+        self.assertEqual(deposit_disclosure_findings('TD', rows, product, [variable, {'depositRateType': 'FIXED'}]), [])
+
     def test_newcastle_term_whitespace_preserves_the_distinct_longer_term(self):
         from unittest.mock import patch
         from rate_sources import bank_receipt

@@ -80,6 +80,33 @@ def published_term(value):
     return (' '.join(value.split()) or None) if isinstance(value, str) else None
 
 
+def deposit_disclosure_findings(section, rows, product, entries):
+    if section != 'TD':
+        return []
+    notices = {published_term(entry.get('additionalInfo')) for entry in entries}
+    if ('notice saver' in normal(product.get('name') or '') and len(notices) == 1 and
+            re.fullmatch(r'[1-9][0-9]* days notice period', next(iter(notices)) or '', re.I) and
+            all(entry.get('depositRateType') == 'VARIABLE' and entry.get('applicationType') == 'PERIODIC'
+                and not entry.get('additionalValue') for entry in entries)):
+        return [dict(state='withdrawal_notice_listed_as_term', bankEvidence=next(iter(notices)),
+                     publishedTiers=[row.get('rate_index') for row in rows])]
+    findings = []
+    for index, entry in enumerate(entries):
+        disclosure = entry.get('additionalInfo') or ''
+        if (product.get('brand') != 'TCU' or product.get('productId') != 'TCU0030' or
+                entry.get('depositRateType') != 'FIXED' or number(entry.get('rate')) != 0 or
+                disclosure != 'Early withdrawal of a Term Deposit may incur an interest rate penalty. Daily market interest rate.' or
+                entry.get('tiers') or entry.keys() - {'depositRateType', 'rate', 'additionalInfo', 'tiers'}):
+            continue
+        # A separate genuine zero-rate tier may share that numeric value. The
+        # published source index is one-based and must bind this disclosure.
+        affected = [row['rate_index'] for row in rows if row.get('rate_index') == index + 1
+                    and row.get('rate_type') == 'FIXED' and number(row.get('rate')) == 0]
+        if affected:
+            findings.append(dict(state='withdrawal_penalty_listed_as_rate', bankEvidence=disclosure, publishedTiers=affected))
+    return findings
+
+
 def bank_receipt(job, brands):
     section, rows = job
     row = rows[0]
@@ -105,7 +132,8 @@ def bank_receipt(job, brands):
     first['recheck'] = {k: v for k, v in second.items() if k not in receipt}
     if second['state'] != 'read':
         first['state'] = 'bank_recheck_unavailable'
-    elif first['counts'] != second['counts'] or absent_values(first) != absent_values(second):
+    elif (first['counts'] != second['counts'] or absent_values(first) != absent_values(second)
+          or first['disclosureFindings'] != second['disclosureFindings']):
         if first.get('bankUpdated') and second.get('bankUpdated') and first['bankUpdated'] != second['bankUpdated']:
             first['state'] = 'bank_updated_during_check'
         else:
@@ -159,6 +187,7 @@ def read_bank_product(section, rows, receipt, *headers):
                                     'publishedBalance': [item.get('balance_min'), item.get('balance_max')],
                                     'bankValues': [[i, x.get('rate'), x.get('comparisonRate')] for i, x in candidates]})
             counts[state] = counts.get(state, 0) + 1
-        return {**receipt, 'state': 'read', 'counts': counts, 'differences': differences}
+        return {**receipt, 'state': 'read', 'counts': counts, 'differences': differences,
+                'disclosureFindings': deposit_disclosure_findings(section, rows, product, entries)}
     except (ValueError, KeyError, TypeError, OSError, subprocess.TimeoutExpired) as error:
         return {**receipt, 'state': 'bank_response_unavailable', 'error': str(error)[:220]}

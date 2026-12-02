@@ -279,6 +279,11 @@ def bank_checks(products, observed, day):
     for key, rows in products.items():
         groups[rows[0]['provider'], key[0]].append(key)
     keys = set(observed)
+    for key, rows in products.items():
+        first = rows[0]
+        if key[0] == 'TD' and ('notice saver' in normal(first['product_name']) or
+                               (first['provider'] == 'Traditional Credit Union' and first['product_id'] == 'TCU0030')):
+            keys.add(key)
     for candidates in groups.values():
         keys.add(sorted(candidates)[date.fromisoformat(day).toordinal() % len(candidates)])
     jobs = [(s, products[s, k]) for s, k in sorted(keys)]
@@ -397,7 +402,7 @@ def run(directory, result):
         retail.update(page.get('counts', {}))
     result['retailStates'] = dict(retail)
     populations = {entry['state'] for entry in result['depositPopulation'].values()}
-    if result['bankProductStates'].get('bank_responses_disagree') or 'differs' in populations or retail['retail_rate_differs'] or retail['payment_frequency_differs'] or any(c['errors'] for c in result['checkpoints']) or (bound and states['movement_differs']) or bank_counts['value_absent'] or any(
+    if any(b.get('disclosureFindings') for b in result['banks']) or result['bankProductStates'].get('bank_responses_disagree') or 'differs' in populations or retail['retail_rate_differs'] or retail['payment_frequency_differs'] or any(c['errors'] for c in result['checkpoints']) or (bound and states['movement_differs']) or bank_counts['value_absent'] or any(
             q['state'] == 'detail_differs' for q in result['quotes']):
         result['outcome'] = 'findings'
     elif (source['observationState'] != 'complete' or counts.get('providers_failed') != 0 or counts.get('providers_partial') != 0 or
