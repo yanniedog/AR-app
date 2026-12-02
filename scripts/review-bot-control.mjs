@@ -135,30 +135,20 @@ function setWorkflowState(repo, workflow, enabled) {
 }
 
 function cancelActiveRuns(repo, workflow) {
-  const rows =
-    ghJson(
-      [
-        "run",
-        "list",
-        "--repo",
-        repo,
-        "--workflow",
-        workflow,
-        "--limit",
-        "100",
-        "--json",
-        "databaseId,status",
-      ],
-      { allowFailure: true },
-    ) || [];
+  const runIds = new Set();
+  for (const status of ACTIVE_RUN_STATES) {
+    const endpoint = `repos/${repo}/actions/workflows/${workflow}/runs?status=${status}&per_page=100`;
+    const { stdout } = runGh(["api", "--paginate", endpoint, "--jq", ".workflow_runs[].id"]);
+    for (const id of stdout.split(/\s+/).filter(Boolean)) runIds.add(id);
+  }
   let cancelled = 0;
-  for (const row of rows) {
-    if (!ACTIVE_RUN_STATES.has(row.status)) continue;
-    const result = runGh(
-      ["run", "cancel", String(row.databaseId), "--repo", repo],
-      { allowFailure: true },
-    );
+  for (const id of runIds) {
+    const result = runGh(["run", "cancel", id, "--repo", repo], { allowFailure: true });
     if (result.ok) cancelled += 1;
+    else {
+      const run = ghJson(["run", "view", id, "--repo", repo, "--json", "status"]);
+      if (ACTIVE_RUN_STATES.has(run.status)) throw new Error(`Could not cancel active run ${id}: ${result.stderr}`);
+    }
   }
   return cancelled;
 }
@@ -348,7 +338,12 @@ async function main() {
       CODERABBIT_RETRY_WORKFLOW,
       args.coderabbitRetry === "enabled",
     );
-    changes.push(`CodeRabbit retry helper ${args.coderabbitRetry}`);
+    if (args.coderabbitRetry === "disabled") {
+      const cancelled = cancelActiveRuns(repo, CODERABBIT_RETRY_WORKFLOW);
+      changes.push(`CodeRabbit retry helper disabled; ${cancelled} active run(s) cancelled`);
+    } else {
+      changes.push("CodeRabbit retry helper enabled");
+    }
   }
 
   const checkState = requiredChecks(repo);
