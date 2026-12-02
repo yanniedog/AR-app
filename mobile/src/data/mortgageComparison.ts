@@ -432,7 +432,19 @@ export async function mortgageComparisonRowsCooperatively(
         }
       }
     }
-    const fresh = leadingMatches && !captureLeading ? candidates.filter(row => !leadingMatches.has(row)) : candidates;
+    let fresh = candidates;
+    if (leadingMatches && !captureLeading) {
+      fresh = [];
+      for (let offset = 0; offset < candidates.length; offset += 1) {
+        const row = candidates[offset];
+        if (!leadingMatches.has(row)) fresh.push(row);
+        if ((offset + 1) % 16 === 0 && now() - sliceStarted >= cooperativeSliceMs()) {
+          await yieldControl();
+          if (cancelled()) return null;
+          sliceStarted = now();
+        }
+      }
+    }
     const prepared = fresh.length ? await prepareMortgageComparisonRowsCooperatively(fresh, context, control) : null;
     if ((fresh.length > 0 && !prepared) || cancelled()) return null;
     let unverified = 0;

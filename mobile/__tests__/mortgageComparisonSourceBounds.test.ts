@@ -35,6 +35,24 @@ test('full mortgage pricing reuses the leading decisions without changing publis
   expect(readBalance).toHaveBeenCalledTimes(singlePassReads);
 });
 
+test('full amount-only pricing can cancel before scanning every candidate after the leading page', async () => {
+  const rows = Array<RateRow>(128).fill(row);
+  const readLast = jest.fn(() => row);
+  Object.defineProperty(rows, rows.length - 1, { get: readLast });
+  let fullPass = false;
+  let cancelled = false;
+  let clock = 0;
+  const result = await mortgageComparisonRowsCooperatively(rows, { loanAmount: '500000', lvr: '' }, undefined, {
+    leading: { rows: [row], onReady: () => { fullPass = true; return true; } },
+    now: () => (clock += 20),
+    yieldControl: async () => { if (fullPass) cancelled = true; },
+    cancelled: () => cancelled,
+  });
+  expect(fullPass).toBe(true);
+  expect(result).toBeNull();
+  expect(readLast).not.toHaveBeenCalled();
+});
+
 test('cooperative pricing skips condition parsing for rows outside the listed LVR', async () => {
   const fixture = selectedConstraintFixture('Mortgage', [row], [{ rateIndex: 4, text: 'LVR up to 90%.' }]);
   const rateConditions = fixture.details.products[row.product_key].rateConditions!;
