@@ -14,6 +14,8 @@ export function depositPopulationAudit(id: string, diagnostic?: AuditCheckDiagno
   }
   const { publishedProducts, pricedProducts, scopedProducts, matchingProducts, matchingRateRows,
     savedRequirementCount, temporaryFilterCount, searchApplied, hierarchyApplied, includeRestricted } = work;
+  const sourceObservation = work.sourceObservation ?? 'unverified';
+  const sourceGap = sourceObservation !== 'complete' || (work.sourceProvidersFailed ?? 0) > 0 || (work.sourceProvidersPartial ?? 0) > 0;
   const sparse = publishedProducts > 0 && matchingProducts * 10 < publishedProducts;
   const unexplainedPricingLoss = pricedProducts < publishedProducts;
   const unexplainedScopeLoss = scopedProducts < pricedProducts && savedRequirementCount === 0 && hierarchyApplied === false;
@@ -24,7 +26,8 @@ export function depositPopulationAudit(id: string, diagnostic?: AuditCheckDiagno
     { stage: 'saved-requirements-and-hierarchy', productsRemoved: pricedProducts - scopedProducts },
     { stage: 'suitability-and-result-filters', productsRemoved: scopedProducts - matchingProducts },
   ].sort((a, b) => b.productsRemoved - a.productsRemoved)[0];
-  return { section, state, largestDrop: largestDrop.productsRemoved > 0 ? largestDrop : null, status: invalid ? 'fail' as const : state !== 'measured' ? 'warn' as const : 'pass' as const,
+  return { section, state, largestDrop: largestDrop.productsRemoved > 0 ? largestDrop : null, status: invalid ? 'fail' as const : (state !== 'measured' || sourceGap) ? 'warn' as const : 'pass' as const,
+    sourceObservation, sourceProvidersFailed: work.sourceProvidersFailed ?? null, sourceProvidersPartial: work.sourceProvidersPartial ?? null,
     publishedProducts, coreProducts: work.coreProducts ?? null, additionalPublicProducts: work.additionalPublicProducts ?? null,
     pricedProducts, scopedProducts, matchingProducts, matchingRateRows, savedRequirementCount,
     temporaryFilterCount, searchApplied, hierarchyApplied, includeRestricted, pageRows: list?.expected ?? null,

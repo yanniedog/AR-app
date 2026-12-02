@@ -60,7 +60,10 @@ def edition(index, day):
     core = json.loads(data)
     if core['run_date'] != day:
         raise ValueError('Wrong core observation date')
-    return core, {'tag': tag, 'sha256': asset['sha256'], 'url': asset['url']}
+    observation = manifest.get('source_observation')
+    state = observation.get('observation_state') if isinstance(observation, dict) and observation.get('observation_date') == day else None
+    return core, {'tag': tag, 'sha256': asset['sha256'], 'url': asset['url'],
+                  'observationState': state if state in ('complete', 'partial') else 'unverified'}
 
 
 def normal(value):

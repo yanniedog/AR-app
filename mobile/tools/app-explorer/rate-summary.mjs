@@ -7,6 +7,8 @@ export function rateSummary(dir) {
   if (!fs.existsSync(file)) return ['**Rate evidence incomplete** · No verification receipt', ''];
   const r = JSON.parse(fs.readFileSync(file, 'utf8'));
   const lines = [`**Rate evidence: ${r.outcome}** · Published edition ${r.source?.tag ?? 'unavailable'} · APK binding ${r.captureBinding ?? 'unverified'}`, ''];
+  const upstream = r.upstreamCoverage;
+  lines.push(`Upstream observation · ${upstream?.observation ?? 'unverified'} · failed providers ${upstream?.providersFailed ?? '?'} · partial providers ${upstream?.providersPartial ?? '?'}`, '');
   if (r.error) lines.push(`Collection error: ${r.error}`, '');
   lines.push('| Category | Sampled banks / published | Sampled products / published |', '| --- | ---: | ---: |');
   for (const [name, c] of Object.entries(r.sectionCoverage ?? {})) {

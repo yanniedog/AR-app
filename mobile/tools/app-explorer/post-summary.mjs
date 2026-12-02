@@ -21,6 +21,7 @@ const reportData = json('report.json');
 const sessionVerdict = reportData.session;
 const auditLine = (report.match(/^\*\*Audit.*$/m) || report.match(/^Mode .*$/m) || ['no run summary'])[0];
 out.push(`explorer run ${runId} on ${run.tag || '?'} (${run.mode || '?'})`, '');
+if (/^[a-f0-9]{64}$/.test(run.apkSha256 ?? '')) out.push(`APK SHA-256 · ${run.apkSha256}`, '');
 if (sessionVerdict) out.push(...renderOutcome(sessionVerdict));
 if (['session', 'full', 'audit'].includes(run.mode)) out.push(...rateSummary(dir));
 out.push(...renderSessionCoverage(reportData));

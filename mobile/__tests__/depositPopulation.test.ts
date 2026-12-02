@@ -22,7 +22,7 @@ test('count core and ready public products once across both publication sources'
 });
 
 const diagnostic = (matching: number, scoped: number, count: number, section = 'Savings') => ({
-  readiness: { surfaces: [{ id: 'rates.results', work: { depositSection: section, publishedProducts: 729,
+  readiness: { surfaces: [{ id: 'rates.results', work: { depositSection: section, sourceObservation: 'complete', publishedProducts: 729,
     pricedProducts: 729, scopedProducts: scoped, matchingProducts: matching, matchingRateRows: count },
     probes: [{ id: 'search.list', expected: Math.min(count, 20), actual: Math.min(count, 20), visible: 4 }] }] },
 }) as unknown as AuditCheckDiagnostic;
@@ -42,4 +42,12 @@ test('a missing or wrong-section observation stays unverified and impossible cou
     surfaces: [{ ...observation.readiness!.surfaces[0], work: { ...work, pricedProducts: 730 } }] } })?.state).toBe('inconsistent');
   expect(depositPopulationAudit('rates-savings', { ...observation, readiness: { ...observation.readiness!,
     surfaces: [{ ...observation.readiness!.surfaces[0], work: { ...work, pricedProducts: 201 } }] } })?.state).toBe('unexplained-loss');
+});
+
+test('a complete list in a partial upstream edition retains its measured count and warns', () => {
+  const sample = diagnostic(729, 729, 729);
+  const surface = sample.readiness!.surfaces[0];
+  expect(depositPopulationAudit('rates-savings', { ...sample, readiness: { ...sample.readiness!,
+    surfaces: [{ ...surface, work: { ...surface.work, sourceObservation: 'partial', sourceProvidersFailed: 2 } }] } }))
+    .toMatchObject({ state: 'measured', status: 'warn', sourceObservation: 'partial', sourceProvidersFailed: 2 });
 });

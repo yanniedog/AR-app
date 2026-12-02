@@ -337,7 +337,11 @@ def run(directory, result):
     bound = binding == 'core_sha256'
     by_label, products = catalog(core)
     day = result['shownDate']
-    result.update(checkpoints=[], sectionCoverage={})
+    coverage = core.get('coverage') or {}
+    counts = coverage.get('counts') or {}
+    result.update(checkpoints=[], sectionCoverage={}, upstreamCoverage={
+        'observation': source['observationState'], 'providersFailed': counts.get('providers_failed'),
+        'providersPartial': counts.get('providers_partial'), 'providerFailures': coverage.get('provider_failures')})
     steps = {s['name']: s for s in report['steps'] if s.get('session')}
     observed = set()
     checkpoints = dict(CHECKPOINTS)

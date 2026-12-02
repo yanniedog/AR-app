@@ -200,7 +200,7 @@ export function buildPerformanceAuditCompletion(report: PerformanceAuditReport,
   const populationGaps = new Set(report.checks.filter(check => {
     const journey = /^journey-(rates-(?:savings|td))-(?:cold|warm)$/.exec(check.id);
     if (!journey || check.status === 'skipped') return false;
-    return depositPopulationAudit(journey[1], check.diagnostic)?.state !== 'measured';
+    return depositPopulationAudit(journey[1], check.diagnostic)?.status !== 'pass';
   }));
   const gaps = {
     depositPopulationGaps: populationGaps.size,
