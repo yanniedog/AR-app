@@ -233,7 +233,10 @@ export function createEnsureActions(set: StoreSet, get: StoreGet) {
               manifest.files.details.url,
               manifest.files.details.sha256,
               { expectedBytes: manifest.files.details.bytes, requireExactBytes: !!manifest.payload_revision,
-                onProgress: progress => { if (progress.phaseComplete) bootMark('details-' + progress.phase); },
+                onProgress: progress => {
+                  if (progress.phase === 'verify' && !progress.phaseComplete) bootMark('details-received');
+                  else if (progress.phaseComplete) bootMark('details-' + progress.phase);
+                },
                 maxCompressedBytes: 64 * 1024 * 1024, maxInflatedBytes: 192 * 1024 * 1024 },
             );
             bootMark('details-fetched');

@@ -167,6 +167,7 @@ describe('store refresh lifecycle', () => {
     await useStore.getState().ensureDetails({ force: true });
     expect(payload.downloadDetails).toHaveBeenCalledWith(manifest.files.details.url, manifest.files.details.sha256,
       { expectedBytes: 5102102, requireExactBytes: !!manifest.payload_revision,
+        onProgress: expect.any(Function),
         maxCompressedBytes: 64 * 1024 * 1024, maxInflatedBytes: 192 * 1024 * 1024 });
   });
 
