@@ -278,10 +278,16 @@ export function findSearchSubscription(
   return hit?.kind === 'search' ? hit : undefined;
 }
 
+export interface NotificationSuitability {
+  previous: ReadonlySet<string> | null;
+  current: ReadonlySet<string> | null;
+}
+
 export function rowsForSearchSubscription(
   core: CorePayload,
   sub: SearchSubscription,
   detailsProducts?: Record<string, ProductDetail> | null,
+  suitabilityAllowed: ReadonlySet<string> | null = null,
 ): RateRow[] {
   const all = core.sections[sub.section]?.rates ?? [];
   const scoped = rowsForSearchScope(all, sub.section, sub.path, sub.hierarchyScoped);
@@ -292,6 +298,7 @@ export function rowsForSearchSubscription(
     detailsProducts,
     null,
     sub.section,
+    suitabilityAllowed,
   );
 }
 
@@ -414,12 +421,13 @@ export function computeSubscriptionChanges(
   newDetailsProducts?: Record<string, ProductDetail> | null,
   depositRankMetric: RankMetric = 'base',
   mortgageRateMetric: MortgageRateMetric = 'comparison',
+  suitability?: NotificationSuitability,
 ): NotifyMessage[] {
   // Historical product eligibility needs independently verified dated details.
   if (!oldCore || !subscriptions.length || hasMandatoryRequirements()) return [];
   const messages: NotifyMessage[] = [];
   const oldDetails = oldDetailsProducts;
-  const newDetails = newDetailsProducts ?? oldDetailsProducts;
+  const newDetails = newDetailsProducts;
 
   for (const sub of subscriptions) {
     if (sub.kind === 'product') {
@@ -439,8 +447,8 @@ export function computeSubscriptionChanges(
     }
 
     const hit = largestRateChange(
-      ratesMap(rowsForSearchSubscription(oldCore, sub, oldDetails), sub.section, depositRankMetric, mortgageRateMetric),
-      ratesMap(rowsForSearchSubscription(newCore, sub, newDetails), sub.section, depositRankMetric, mortgageRateMetric),
+      ratesMap(rowsForSearchSubscription(oldCore, sub, oldDetails, suitability?.previous), sub.section, depositRankMetric, mortgageRateMetric),
+      ratesMap(rowsForSearchSubscription(newCore, sub, newDetails, suitability?.current), sub.section, depositRankMetric, mortgageRateMetric),
       thresholdBps,
     );
     if (hit) {

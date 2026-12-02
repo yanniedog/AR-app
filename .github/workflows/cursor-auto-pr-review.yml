@@ -137,6 +137,7 @@ jobs:
           exit 0
 
       - name: Publish direct inline findings and revisions
+        id: publish_review
         if: steps.qwen.outputs.status == '0'
         env:
           GH_TOKEN: ${{ github.token }}
@@ -189,6 +190,7 @@ jobs:
           Set-Content $file $payload -Encoding utf8
           gh api --method POST "repos/$env:GITHUB_REPOSITORY/pulls/$env:PR_NUMBER/reviews" `
             --input $file | Out-Null
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           @(
             "### Qwen review coverage"
             "- Reviewed: $(@($review.reviewed_files).Count) high-signal file(s)"
@@ -228,6 +230,7 @@ jobs:
           EXEMPT: ${{ steps.exempt.outputs.value }}
           EXISTING: ${{ steps.existing.outputs.value }}
           STATUS: ${{ steps.qwen.outputs.status }}
+          PUBLICATION: ${{ steps.publish_review.outcome }}
         run: |
           $conclusion = 'success'
           $summary = 'Qwen review completed for this head commit.'
@@ -235,7 +238,7 @@ jobs:
             $summary = 'Skipped for bot-authored pull request.'
           } elseif ($env:EXISTING -eq 'true') {
             $summary = 'A successful Qwen review already exists for this head commit.'
-          } elseif ($env:STATUS -ne '0') {
+          } elseif ($env:STATUS -ne '0' -or $env:PUBLICATION -ne 'success') {
             $conclusion = 'failure'
             $summary = 'Qwen review failed. See the workflow log and PR notice.'
           }

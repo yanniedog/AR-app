@@ -44,7 +44,7 @@ export type ProjectionFactSnapshot =
     section: 'Savings'; horizonYears: number;
     contribution: ProjectionCashflowSnapshot;
     withdrawal: ProjectionCashflowSnapshot;
-    bonus: { conditionsMet: boolean; months: number; conditionalRateFraction: number; ongoingRateFraction: number } | null;
+    bonus: { conditionsMet: boolean; months: number; conditionalRateFraction: number | null; ongoingRateFraction: number } | null;
   })
   | (ProjectionSnapshotBase & {
     section: 'TD'; termMonths: number; rollovers: number; reinvestInterest: boolean;
@@ -76,7 +76,7 @@ export type ProjectionFact =
   | { readonly kind: 'deposit-term'; readonly months: number; readonly currentRateFraction: number }
   | { readonly kind: 'deposit-rollovers'; readonly count: number; readonly rateBasis: 'scenario'; readonly futureRenewalRate: 'unknown' }
   | { readonly kind: 'savings-interest-model'; readonly compounding: 'monthly'; readonly providerTiming: 'unverified'; readonly bonusApplicability: 'unverified' }
-  | { readonly kind: 'savings-bonus-model'; readonly conditions: 'entered-met' | 'entered-unmet'; readonly periodMonths: number; readonly conditionalRateFraction: number; readonly ongoingRateFraction: number; readonly startingRate: 'conditional' | 'ongoing' }
+  | { readonly kind: 'savings-bonus-model'; readonly conditions: 'entered-met' | 'entered-unmet'; readonly periodMonths: number; readonly conditionalRateFraction: number | null; readonly ongoingRateFraction: number; readonly startingRate: 'conditional' | 'ongoing' }
   | { readonly kind: 'projection-exclusions'; readonly tax: 'excluded'; readonly actualFutureRateChanges: 'unknown' };
 
 function money(value: number): void {
@@ -181,7 +181,11 @@ export function projectionFacts(snapshot: ProjectionFactSnapshot): readonly Proj
         ...withdrawalInput },
       { kind: 'savings-interest-model', compounding: 'monthly', providerTiming: 'unverified', bonusApplicability: 'unverified' });
     if (snapshot.bonus) {
-      months(snapshot.bonus.months, true); rate(snapshot.bonus.conditionalRateFraction); rate(snapshot.bonus.ongoingRateFraction);
+      months(snapshot.bonus.months, true);
+      if (snapshot.bonus.conditionalRateFraction != null || (snapshot.bonus.conditionsMet && snapshot.bonus.months > 0)) {
+        rate(snapshot.bonus.conditionalRateFraction ?? Number.NaN);
+      }
+      rate(snapshot.bonus.ongoingRateFraction);
       facts.push({ kind: 'savings-bonus-model', conditions: snapshot.bonus.conditionsMet ? 'entered-met' : 'entered-unmet',
         periodMonths: snapshot.bonus.months, conditionalRateFraction: snapshot.bonus.conditionalRateFraction,
         ongoingRateFraction: snapshot.bonus.ongoingRateFraction,

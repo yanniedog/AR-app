@@ -14,6 +14,7 @@ import {
   parseAaptBadging,
   parseApksignerCertificateSha256,
   resolveToolInvocation,
+  sortBuildToolsVersions,
   toolSpawnPlan,
 } from './apk-identity.mjs';
 import {
@@ -159,6 +160,11 @@ test('bounds each release-floor manifest request independently', async () => {
     /manifest request timed out/i,
   );
 
+  for (const build_number of ['156-old', '156\n', '156\r', '156\u2028', '156.5', -1, 0, '9007199254740992', [156]]) {
+    await assert.rejects(fetchRemoteManifest('owner/repo', 'app-apk-latest', 1000,
+      async () => ({ ok: true, json: async () => ({ version: '1.0.84', build_number }) })),
+    /build_number/);
+  }
   const universal = await fetchRemoteManifest(
     'owner/repo',
     'app-apk-latest',
@@ -289,4 +295,19 @@ test('requires the pinned release signing certificate', () => {
     () => assertExpectedSigningCertificate('a'.repeat(64), trusted),
     /signing certificate mismatch/i,
   );
+});
+
+test('build-tools are ordered newest first numerically', () => {
+  assert.deepEqual(sortBuildToolsVersions(['9.0.0', '35.0.0', '34.0.0', '35.0.0-rc1', '35.0.1']),
+    ['35.0.1', '35.0.0', '35.0.0-rc1', '34.0.0', '9.0.0']);
+  assert.deepEqual(sortBuildToolsVersions(['35.0.0-rc2', '35.0.0-rc10', '35.0.0-rc9']), ['35.0.0-rc10', '35.0.0-rc9', '35.0.0-rc2']);
+});
+
+test('publish-apk-manifest rejects --rolling-tag without a value', () => {
+  const script = fileURLToPath(new URL('./publish-apk-manifest.mjs', import.meta.url));
+  for (const args of [['--rolling-tag'], ['--rolling-tag', '--dry-run-qr']]) {
+    const run = spawnSync(process.execPath, [script, ...args], { encoding: 'utf8', env: { ...process.env, GITHUB_REPOSITORY: 'yanniedog/AR-app' } });
+    assert.notEqual(run.status, 0);
+    assert.match(run.stderr, /Missing value for --rolling-tag/);
+  }
 });

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  commitRuns, config, decodeState, evaluatePr, isNoise, markOverdue, mentions, mergeState, redChecks, referencedPrs, renderIssue,
+  commitRuns, config, decodeState, evaluatePr, isNoise, markOverdue, mentions, missingReferencedPr, mergeState, redChecks, referencedPrs, renderIssue,
 } from './pr-closeout-monitor.mjs';
 
 const cfg = config({ GITHUB_REPOSITORY: 'owner/repo', GRACE_HOURS: '1', IGNORE_CHECKS: 'gemini-review,bookkeeping-job' });
@@ -24,9 +24,9 @@ const basePr = (over = {}) => ({
 });
 const thread = (...comments) => ({ reviewThreads: { nodes: [{ isResolved: true, comments: { nodes: comments } }] } });
 const openThread = (...comments) => ({ reviewThreads: { nodes: [{ isResolved: false, comments: { nodes: comments } }] } });
-const followUp = (number, body, { merged = false, mergedAt = '2026-11-29T06:00:00Z', title = '', repo = 'owner/repo' } = {}) =>
+const followUp = (number, body, { merged = false, mergedAt = '2026-11-29T06:00:00Z', title = '', repo = 'owner/repo', base = 'main' } = {}) =>
   ({ source: { number, url: `https://github.com/${repo}/pull/${number}`, title, state: merged ? 'MERGED' : 'OPEN', merged,
-    mergedAt: merged ? mergedAt : null, body, repository: { nameWithOwner: repo } } });
+    mergedAt: merged ? mergedAt : null, body, baseRefName: base, repository: { nameWithOwner: repo, defaultBranchRef: { name: 'main' } } } });
 const greenChecks = { head: commit('h', suite('app-ci', [run('mobile-ci', 'SUCCESS')])), merge: commit('m', suite('app-ci', [run('mobile-ci', 'SUCCESS')], { event: 'push' })) };
 
 test('config validates manual inputs', () => {
@@ -132,6 +132,8 @@ test('late review: merged follow-up must link the comment and merge after it', (
   const fork = basePr({ ...thread(late), timelineItems: { nodes: [followUp(99, 'Fixes https://github.com/owner/repo/pull/7#discussion_r100', { merged: true, repo: 'someone/fork' })] } });
   const [forkItem] = evaluatePr(fork, cfg);
   assert.equal(forkItem.followUp, null, 'a PR merged in another repository or fork never addresses an item');
+  const topic = basePr({ ...thread(late), timelineItems: { nodes: [followUp(9, 'Fixes #discussion_r99', { merged: true, base: 'experiment' })] } });
+  assert.equal(evaluatePr(topic, cfg)[0].followUp, null, 'a follow-up merged into another branch does not address an item');
 });
 
 test('noise filtering is limited to short bot notices and acknowledgements', () => {
@@ -140,6 +142,23 @@ test('noise filtering is limited to short bot notices and acknowledgements', () 
   assert.equal(isNoise(comment(1, 'chatgpt-codex-connector', 'x', "Codex Review: Didn't find any major issues. 🚀")), true);
   assert.equal(isNoise(comment(1, 'coderabbitai', 'x', '👍')), true);
   assert.equal(isNoise(comment(1, user('alice'), 'x', 'The rate limit check fails open when Firestore cannot be read')), false, 'humans are never noise');
+  for (const body of ["Hey - I've reviewed your changes and they look great!\n\n### Sourcery assessment\nApproved. " + 'x'.repeat(500),
+    '## Staff review\n\nVerdict: approve\n\nNo blocking or actionable findings. ' + 'y'.repeat(500),
+    '`@yanniedog`, thank you. This addresses the sidecar durability concern. ' + 'z'.repeat(500),
+    '> Skipped: comment is from another GitHub bot.']) {
+    assert.equal(isNoise(comment(1, 'sourcery-ai', 'x', body)), true, body.slice(0, 40));
+  }
+  assert.equal(isNoise(comment(1, 'cursor', 'x', 'Verdict: request changes. The projection drops the offset balance.')), false,
+    'a request-changes verdict is a finding');
+  assert.equal(isNoise(comment(1, user('alice'), 'x', 'Verdict: approve')), false, 'only bot verdicts are cleared');
+  assert.equal(isNoise(comment(1, 'cursor', 'x', 'Verdict: PASS')), true, 'a Cursor pass verdict is clear');
+  assert.equal(isNoise(comment(1, user('cursor'), 'x', 'Verdict: PASS')), true, 'unsuffixed review-bot logins are bots');
+  assert.equal(isNoise(comment(1, 'coderabbitai', 'x', '@owner, thank you for the update. However, the retry path still deletes the live database before copying it.')), false,
+    'a defect after an acknowledgement prefix stays tracked');
+  assert.equal(isNoise(comment(1, 'cursor', 'x', 'Verdict: approve. Separately, the cache key ignores the locale.')), false,
+    'an approval followed by an independent finding stays tracked');
+  assert.equal(isNoise(comment(1, 'sourcery-ai', 'x', '@owner, confirmed.\n\n### Sourcery assessment\nNeeds a human reviewer\n\nHowever, the retry path still deletes the live database before copying it.')), false,
+    'an assessment without its closing rule does not swallow a later finding');
   assert.equal(isNoise(comment(1, 'chatgpt-codex-connector', 'x', `Retries ignore rate-limit responses. ${'Details. '.repeat(60)}`)), false,
     'long substantive bot findings are never noise');
 });
@@ -159,6 +178,23 @@ test('late reviews: body-only reviews are tracked; reviews with inline threads d
   assert.deepEqual(evaluatePr(inline("Hey - I've found 3 issues, and left some high level feedback"), cfg), [], 'summary bodies are covered by their threads');
   assert.equal(evaluatePr(inline('Separately, the auth middleware accepts expired tokens when the clock skews.'), cfg)[0].key, 'review:7:56',
     'an independent finding in a review body stays tracked');
+  assert.deepEqual(evaluatePr(inline('Verdict: request changes'), cfg), [], 'a bare verdict is covered by its disposed threads');
+  assert.equal(evaluatePr(inline('Verdict: request changes. Separately, the auth middleware accepts expired tokens when the clock skews.'), cfg)[0].key, 'review:7:56',
+    'a verdict does not hide an independent finding in the body');
+  assert.equal(evaluatePr(inline('Summary: The inline issue is fixed. Separately, the auth middleware accepts expired tokens when the clock skews.'), cfg)[0].key,
+    'review:7:56', 'a summary marker does not hide an independent finding');
+  assert.deepEqual(evaluatePr(inline('Verdict: request changes I found one blocking finding. Summary: see the inline thread.'), cfg), [],
+    'a verdict-led summary of inline threads is covered by them');
+  assert.equal(evaluatePr(inline('Verdict: request changes\n\nSummary: inline finding reviewed\n\nSeparately, the cache ignores the locale.'), cfg)[0].key,
+    'review:7:56', 'only the verdict line is stripped before the finding check');
+  assert.equal(evaluatePr(inline('Verdict: request changes - P1: auth accepts expired tokens\n\nSummary: see the inline thread.'), cfg)[0].key,
+    'review:7:56', 'a finding attached to the verdict line stays tracked');
+  assert.equal(evaluatePr(inline('Verdict: FAIL - auth accepts expired tokens'), cfg)[0].key, 'review:7:56',
+    'a verdict carrying its own finding is not verdict-only');
+  const humanInline = basePr({ ...thread(comment(100, 'sourcery-ai', '2026-11-29T03:00:00Z', 'x'.repeat(30), { pullRequestReview: { databaseId: 59 } }),
+    owner(101, '2026-11-29T04:00:00Z', 'Declined - intended behaviour')), reviews: { nodes: [{ ...review(59, 'CHANGES_REQUESTED',
+    'I found one additional bug: the auth middleware accepts expired tokens when the clock skews.'), author: user('alice') }] } });
+  assert.equal(evaluatePr(humanInline, cfg)[0].key, 'review:7:59', 'summary markers only skip bot review bodies');
 });
 
 test('late PR conversation comments: humans and Gemini workflow reviews are findings', () => {
@@ -199,7 +235,7 @@ test('state round-trips through the issue body for any PR number and escapes cel
   assert.match(body, /a\\\|b\\\\c/);
   const back = decodeState(body).items;
   assert.deepEqual(back.map((i) => [i.key, i.pr, i.overdue, i.followUp?.by ?? null]), [['red:1234', 1234, true, null], ['late:88:5', 88, false, 90]]);
-  assert.deepEqual(decodeState('no state'), { items: [], pending: [] });
+  assert.deepEqual(decodeState('no state'), { items: [], pending: [], optional: [] });
   assert.deepEqual(decodeState(renderIssue([], cfg, [], [41, 40])).pending, [41, 40], 'budget-limited runs persist their unaudited PRs');
   assert.match(renderIssue([], cfg), /All merged and closed PRs in scope are clear/);
   assert.equal(renderIssue(items, cfg), body, 'rendering is deterministic, so unchanged runs do not edit the issue');
@@ -212,7 +248,7 @@ test('mergeState keeps items for PRs that were not re-checked', () => {
 });
 
 test('referencedPrs finds #N and pull URLs, not anchors', () => {
-  assert.deepEqual([...referencedPrs('Fixes #12 and https://github.com/o/r/pull/34#discussion_r5; see x#9 and &#39;')].sort(), [12, 34]);
+  assert.deepEqual([...referencedPrs('Fixes #12 and https://github.com/o/r/pull/34#discussion_r5; see x#9 and &#39;', 'o/r')].sort(), [12, 34]);
 });
 
 test('mentions matches whole tokens only', () => {
@@ -220,4 +256,37 @@ test('mentions matches whole tokens only', () => {
   assert.equal(mentions('see #70', '#7'), false);
   assert.equal(mentions('x/pull/7#discussion_r12', 'discussion_r1'), false);
   assert.equal(mentions('x/pull/7#discussion_r12', 'discussion_r12'), true);
+});
+
+test('draft review comments are late when their review is submitted after close', () => {
+  const drafted = comment(300, user('alice'), '2026-11-29T01:00:00Z', 'The retry path deletes the live database before copying it.',
+    { pullRequestReview: { databaseId: 77, submittedAt: '2026-11-29T05:00:00Z' } });
+  const [item] = evaluatePr(basePr({ reviewThreads: { nodes: [{ isResolved: false, comments: { nodes: [drafted] } }] } }), cfg);
+  assert.equal(item.key, 'late:7:300');
+  assert.equal(item.at, '2026-11-29T05:00:00Z', 'grace runs from publication');
+});
+
+test('foreign dependency release notes cannot expand the local review queue', () => {
+  const text = 'Local #12, o/r#123, [#2329](https://github.com/websockets/ws/pull/2329) and upstream/core#81';
+  assert.deepEqual([...referencedPrs(text, 'O/R')].sort((a,b)=>a-b), [12,123]);
+  const error = {type:'NOT_FOUND',path:['repository','pullRequest'],message:'Could not resolve to a PullRequest with the number of 2329.'};
+  assert.equal(missingReferencedPr([error],2329),true);
+  assert.equal(missingReferencedPr([error],123),false);
+  assert.equal(missingReferencedPr([{...error,type:'FORBIDDEN'}],2329),false);
+  assert.equal(missingReferencedPr([error,error],2329),false);
+});
+
+test('distinguishes optional pending references and parses actual Dependabot anchors', () => {
+  const foreign = new Set();
+  const input = '(#12) <a href="https://redirect.github.com/websockets/ws/issues/2329">#2329</a> ' +
+    '[#13](https://github.com/other/project/pull/13 "release notes") and [#14](https://github.com/o/r/pull/14)';
+  assert.deepEqual([...referencedPrs(input,'o/r',foreign)].sort((a,b)=>a-b),[12,14]);
+  assert.deepEqual([...foreign].sort((a,b)=>a-b),[13,2329]);
+  const state = decodeState(renderIssue([],cfg,[],[42,2329],[2329]));
+  assert.deepEqual(state.pending,[42,2329]);
+  assert.deepEqual(state.optional,[2329]);
+});
+
+test('relative Markdown destinations use the repository of the actual link', () => {
+  assert.deepEqual([...referencedPrs('[local](/o/r/pull/12) and [peer](pull/14) [#91](/o/other/pull/91)', 'o/r')],[12,14]);
 });

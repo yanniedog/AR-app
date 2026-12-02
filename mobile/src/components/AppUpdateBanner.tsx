@@ -10,6 +10,7 @@ import {
   checkForAppUpdate,
   ensureApkBackgroundDownload,
   getApkDownloadPercent,
+  getApkDownloadSnapshot,
   subscribeApkDownload,
   upgradeFromBackgroundDownload,
   type ApkDownloadSnapshot,
@@ -93,7 +94,11 @@ export function useAppUpdateBanner(enabled = true): AppUpdateBannerState {
         .catch(() => {});
     const reconcileActiveDownload = () => {
       if (!availableManifest || AppState.currentState !== 'active') return;
-      void ensureApkBackgroundDownload(availableManifest).catch(() => {
+      // A terminal error for this build waits for Retry or the next foreground
+      // check; the periodic timer must not restart full downloads every 30 s.
+      const current = getApkDownloadSnapshot();
+      if (current.phase === 'error' && String(current.buildNumber) === String(availableManifest.build_number)) return;
+      void ensureApkBackgroundDownload(availableManifest, { activeOnly: true }).catch(() => {
         // Reconciliation persists an actionable error state for Retry.
       });
     };

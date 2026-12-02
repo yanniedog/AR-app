@@ -60,6 +60,7 @@ describe('assessAccess', () => {
 
   it.each([
     'Applicants must be a PAYG employee.',
+    'Temporary residents may be eligible on an employer supported visa.',
     'Must be a salaried employee or self-employed.',
     'You must be a full-time employee or a part-time employee.',
     'Applicants must be employed or self-employed.',

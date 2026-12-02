@@ -79,12 +79,21 @@ GHSA-xjj6-f33q-929c, and GHSA-4qv8-2p9j-2685 once Dependabot re-scans
 
 ## Forge in release tooling
 
-The mobile and isolated EAS lockfiles resolve `node-forge@1.4.3`. Both
-resolutions are outside the affected range (`<=1.4.0`) in
-[GHSA-86w9-cpqp-85rv](https://github.com/advisories/GHSA-86w9-cpqp-85rv).
+The mobile and isolated EAS lockfiles resolve `node-forge@1.4.4`, the
+patched version for [GHSA-w73w-hhm4-q25p](https://github.com/advisories/GHSA-w73w-hhm4-q25p).
+The EAS CLI pins 1.4.3 directly, so its isolated manifest overrides that dependency.
+Both lockfiles also carry the fix for [GHSA-86w9-cpqp-85rv](https://github.com/advisories/GHSA-86w9-cpqp-85rv).
 Dependabot alert state follows its scan of `main`.
 
 Expo signing helpers parse credentials and verify signatures through Forge.
 Keep signing input and release credentials restricted to approved workflows on
 protected source. The lockfile check covers the dependency version. Shipped
 bundle inspection and APK runtime acceptance require their own evidence.
+
+## WebSockets in development and release tools
+
+The app lockfile keeps React Native on `ws@6.2.7`, Metro and React DevTools
+on `7.5.14`, and Expo CLI and jsdom on `8.23.1`. These versions include the
+fix for [GHSA-37g9-w4hg-h9qr](https://github.com/advisories/GHSA-37g9-w4hg-h9qr).
+EAS CLI 27.11.0 pins `8.21.1` directly. Remove its scoped override when the
+release toolchain adopts a patched version.
