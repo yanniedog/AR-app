@@ -22,7 +22,7 @@ jest.mock('../src/components/ui', () => ({ Button: 'Button', AppText: 'AppText' 
 jest.mock('../src/components/controls', () => ({ SearchBar: 'SearchBar' }));
 
 test('a public-only deposit outside saved matches opens inspectable published evidence', async () => {
-  let tree!: TestRenderer.ReactTestRenderer;
+  let tree: any;
   await act(async () => { tree = TestRenderer.create(<Catalogue />); });
   const button = tree.root.findByProps({ title: 'Account · Bank' });
   await act(async () => { button.props.onPress(); });
