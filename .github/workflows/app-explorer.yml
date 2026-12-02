@@ -48,7 +48,6 @@ on:
   pull_request:
     paths:
       - '.github/workflows/app-explorer.yml'
-      - '.github/workflows/app-explorer-candidate-apk.yml'
       - 'mobile/tools/app-explorer/**'
 
 permissions:
@@ -105,18 +104,71 @@ jobs:
           fi
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
 
+  candidate-apk:
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 2
+          persist-credentials: false
+      # A PR can change both a screen and its Explorer postcondition. Running
+      # the new journey against the previous release cannot verify that change.
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Build the candidate APK against the live publication
+        working-directory: mobile
+        env:
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          # GitHub selects this test merge. Prove its source tree is exactly
+          # the PR head before executing any candidate build code.
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^2)" = "$HEAD_SHA"
+          if [ "$(git rev-parse 'HEAD^{tree}')" != "$(git rev-parse 'HEAD^2^{tree}')" ]; then
+            echo '::error::Update the PR with the base branch before testing its exact source tree'
+            exit 1
+          fi
+          npm ci --omit=optional --no-audit --no-fund
+          node scripts/ensure-firebase-config.mjs
+          npx --no-install expo prebuild --platform android --no-install
+          cd android
+          chmod +x gradlew
+          NODE_ENV=production ./gradlew :app:assembleRelease -PreactNativeArchitectures=x86_64 --no-daemon --max-workers=2
+          cd "$GITHUB_WORKSPACE"
+          mkdir candidate
+          cp mobile/android/app/build/outputs/apk/release/app-release.apk candidate/app.apk
+          cd candidate
+          sha256sum app.apk > apk.sha256
+          printf '%s\n' "$HEAD_SHA" > source-sha.txt
+          git rev-parse HEAD > build-sha.txt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: explorer-apk-${{ github.event.pull_request.head.sha }}
+          path: candidate/
+          retention-days: 1
+          if-no-files-found: error
+
   explore:
-    needs: pending
+    needs: [pending, candidate-apk]
     if: >-
       always() && (
       ((github.event_name == 'schedule' || github.event_name == 'workflow_run') && needs.pending.outputs.tag != '') ||
       github.event_name == 'workflow_dispatch' ||
-      (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository))
+      (github.event_name == 'pull_request' && needs.candidate-apk.result == 'success'))
     runs-on: ubuntu-latest
     timeout-minutes: 150
-    permissions:
-      contents: read
-      actions: read
     env:
       GH_TOKEN: ${{ github.token }}
       TAG: ${{ needs.pending.outputs.tag || inputs.tag || 'latest' }}
@@ -127,48 +179,15 @@ jobs:
       AUDIT: ${{ inputs.audit || 'live' }}
       FRESH: ${{ github.event_name != 'workflow_dispatch' || inputs.fresh }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        if: github.event_name != 'pull_request'
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        if: github.event_name == 'pull_request'
-        with:
-          ref: ${{ github.event.pull_request.head.sha }}
-          persist-credentials: false
-      - name: Find the successful pull request build for this head
-        if: github.event_name == 'pull_request'
-        id: candidate
-        timeout-minutes: 65
-        env:
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-          PR_NUMBER: ${{ github.event.pull_request.number }}
-        run: |
-          set -euo pipefail
-          while true; do
-            run=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs?event=pull_request&head_sha=$HEAD_SHA&per_page=100" |
-              jq -c --arg sha "$HEAD_SHA" --arg repo "$GITHUB_REPOSITORY" --argjson pr "$PR_NUMBER" '
-                [.workflow_runs[] | select(.path == ".github/workflows/app-explorer-candidate-apk.yml"
-                  and .head_sha == $sha and .head_repository.full_name == $repo
-                  and any(.pull_requests[]?; .number == $pr))] | max_by(.id) // empty')
-            if [ -n "$run" ] && [ "$(jq -r .status <<< "$run")" = completed ]; then
-              if [ "$(jq -r .conclusion <<< "$run")" != success ]; then
-                echo "::error::Candidate build failed: $(jq -r .html_url <<< "$run")"
-                exit 1
-              fi
-              echo "id=$(jq -r .id <<< "$run")" >> "$GITHUB_OUTPUT"
-              break
-            fi
-            sleep 20
-          done
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         if: github.event_name == 'pull_request'
         with:
           name: explorer-apk-${{ github.event.pull_request.head.sha }}
           path: candidate
-          run-id: ${{ steps.candidate.outputs.id }}
-          github-token: ${{ github.token }}
       - name: Identify the APK under test
         id: apk
         env:
@@ -177,6 +196,7 @@ jobs:
           set -euo pipefail
           if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
             test "$(cat candidate/source-sha.txt)" = "$HEAD_SHA"
+            test "$(cat candidate/build-sha.txt)" = "$GITHUB_SHA"
             (cd candidate && sha256sum -c apk.sha256)
             mv candidate/app.apk app.apk
             test -s app.apk
