@@ -11,6 +11,7 @@ import { spawnSync } from 'node:child_process';
 const REQUIRED_CHECKS = [
   'mobile-ci',
   'bot-feedback-gate',
+  'review-settled',
 ];
 const RETIRED_CHECKS = new Set(['qwen-code-review', 'bot-presence-gate']);
 
@@ -53,7 +54,10 @@ function buildProtectionPayload(existing, mergedContexts) {
     typeof existing?.enforce_admins?.enabled === 'boolean' ? existing.enforce_admins.enabled : true;
 
   const payload = {
-    required_status_checks: { strict, contexts: mergedContexts },
+    required_status_checks: { strict, checks: mergedContexts.map(context => ({
+      context, app_id: context === 'review-settled' ? 15368 :
+        existing?.required_status_checks?.checks?.find(check => check.context === context)?.app_id ?? -1,
+    })) },
     enforce_admins: enforceAdmins,
     required_pull_request_reviews: null,
     restrictions: null,
@@ -126,7 +130,8 @@ function main() {
     process.exit(1);
   }
 
-  const existingContexts = existing?.required_status_checks?.contexts || [];
+  const existingContexts = [...new Set([...(existing?.required_status_checks?.contexts || []),
+    ...(existing?.required_status_checks?.checks || []).map(check => check.context)])];
   const mergedContexts = mergeCheckContexts(existingContexts, REQUIRED_CHECKS);
   const payload = buildProtectionPayload(existing, mergedContexts);
 
