@@ -9,7 +9,7 @@
  * Never checks out or executes PR code. Required gates stay with branch protection.
  */
 import { execFileSync, spawnSync } from 'node:child_process';
-import { EXPLORE_AUTO_RUN_NAMES, EXPLORE_RETRY_COOLDOWN_MS, pendingReviewerChecks, blockingHeadChecks, blockingCommitStatuses, expectedProductChecks, decideExploreDispatch, decidePullRequest, decideReleaseCatchUp, isBaseSyncCommit, isReleasePath, needsBranchUpdate } from './lib/pr-auto-merge-policy.mjs';
+import { EXPLORE_AUTO_RUN_NAMES, EXPLORE_RETRY_COOLDOWN_MS, pendingReviewerChecks, productCheckRuns, blockingHeadChecks, blockingCommitStatuses, expectedProductChecks, decideExploreDispatch, decidePullRequest, decideReleaseCatchUp, isBaseSyncCommit, isReleasePath, needsBranchUpdate } from './lib/pr-auto-merge-policy.mjs';
 
 import { reviewBlockers } from './lib/premerge-review.mjs';
 import { fetchRequiredCheckState } from './lib/required-ci-checks.mjs';
@@ -135,7 +135,11 @@ function reconcilePull(number) {
   const readBlockers = runs => {
     const required = fetchRequiredCheckState({ prNumber: number, repo: REPO, headSha: pr.head.sha, baseRefName: pr.base.ref });
     const statuses = paginate(`repos/${REPO}/commits/${pr.head.sha}/statuses?per_page=100`);
-    return [...blockingHeadChecks(runs, pr.head.sha, expected), ...blockingCommitStatuses(statuses), ...pendingReviewerChecks(runs, statuses, pr.head.sha),
+    const publisherSuites = new Set(gh(['api', '--paginate', '--slurp',
+      `repos/${REPO}/actions/workflows/pr-review-settled.yml/runs?event=pull_request_target&head_sha=${pr.head.sha}&per_page=100`])
+      .flatMap(page => page.workflow_runs).map(run => run.check_suite_id));
+    const productRuns = productCheckRuns(runs, pr.head.sha, number, publisherSuites);
+    return [...blockingHeadChecks(productRuns, pr.head.sha, expected), ...blockingCommitStatuses(statuses), ...pendingReviewerChecks(runs, statuses, pr.head.sha),
       ...(required.error ? [required.error] : []), ...required.failedNames, ...required.pendingNames];
   };
   const blockers = readBlockers(checks);

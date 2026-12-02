@@ -1,7 +1,7 @@
 import { reviewBlockers } from './premerge-review.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { pendingReviewerChecks, blockingHeadChecks, blockingCommitStatuses, expectedProductChecks, decideExploreDispatch, decidePullRequest, isBaseSyncCommit, decideReleaseCatchUp, isReleasePath, needsBranchUpdate, RELEASE_SETTLE_MS } from './pr-auto-merge-policy.mjs';
+import { pendingReviewerChecks, productCheckRuns, blockingHeadChecks, blockingCommitStatuses, expectedProductChecks, decideExploreDispatch, decidePullRequest, isBaseSyncCommit, decideReleaseCatchUp, isReleasePath, needsBranchUpdate, RELEASE_SETTLE_MS } from './pr-auto-merge-policy.mjs';
 
 const ctx = (commitAuthors = ['yanniedog', 'claude']) => ({ owner: 'yanniedog', repo: 'yanniedog/AR-app',
   trustedAuthors: ['yanniedog', 'claude'], commitAuthors });
@@ -84,6 +84,27 @@ test('exact-head checks reject audit failures and pending native builds, not sup
   assert.ok(blockingHeadChecks([green[0], check('bot-feedback-gate', 'success', 2, 'old')], sha).length);
   assert.deepEqual(blockingHeadChecks([...green, check('rate-evidence', 'failure', 3),
     check('rate-evidence', 'success', 4), check('Reconcile auto-merge', null, 5)], sha), []);
+});
+
+test('a successful review receipt supersedes only cancelled jobs from its publisher workflow', () => {
+  const check = { id: 1, head_sha: 'head', app: { slug: 'github-actions' }, status: 'completed' };
+  const receipt = { ...check, name: 'review-settled', conclusion: 'success', external_id: 'review-settled-pr-713' };
+  const refresh = { ...check, name: 'refresh (713)', check_suite: { id: 33 }, conclusion: 'cancelled' };
+  const keep = [
+    { ...refresh, name: 'mobile-ci' },
+    { ...refresh, check_suite: { id: 44 } },
+    { ...refresh, conclusion: 'failure' },
+    { ...refresh, status: 'in_progress', conclusion: null },
+    { ...refresh, name: 'refresh (714)' },
+  ];
+  const productRuns = runs => productCheckRuns(runs, 'head', 713, new Set([33]));
+  assert.deepEqual(productRuns([receipt, refresh, { ...refresh, name: 'select' }, ...keep]), [receipt, ...keep]);
+  for (const other of [{ external_id: 'review-settled-pr-714' }, { head_sha: 'old' }, { app: { slug: 'unrelated' } }]) {
+    assert.ok(productRuns([{ ...receipt, ...other }, refresh]).includes(refresh));
+  }
+  const pending = { ...receipt, id: 2, status: 'in_progress', conclusion: null };
+  assert.ok(productRuns([receipt, refresh, pending]).includes(refresh));
+  assert.ok(productRuns([refresh]).includes(refresh));
 });
 
 test('advisory vendor availability cannot block CI and a CI name cannot spoof a vendor', () => {

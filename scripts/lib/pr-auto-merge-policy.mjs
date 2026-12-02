@@ -111,6 +111,18 @@ export function expectedProductChecks(files) {
   return names;
 }
 
+// A PR event can attach the publisher workflow to the PR head. GitHub cancels
+// an older waiting job when another refresh for that PR takes its place.
+export function productCheckRuns(runs, sha, number, publisherSuites) {
+  const receipt = runs.filter(run => run.head_sha === sha && run.app?.slug === 'github-actions' &&
+    run.name === 'review-settled' && run.external_id === `review-settled-pr-${number}`)
+    .sort((a, b) => b.id - a.id)[0];
+  if (receipt?.status !== 'completed' || receipt.conclusion !== 'success') return runs;
+  return runs.filter(run => !(run.head_sha === sha && run.app?.slug === 'github-actions' &&
+    publisherSuites.has(run.check_suite?.id) && run.status === 'completed' && run.conclusion === 'cancelled' &&
+    (run.name === 'select' || run.name === `refresh (${number})`)));
+}
+
 /** Reject pending/failing exact-head checks; superseded attempts do not count. */
 export function blockingHeadChecks(checks, headSha, required = DEFAULT_REQUIRED_CHECKS) {
   const latest = new Map();
