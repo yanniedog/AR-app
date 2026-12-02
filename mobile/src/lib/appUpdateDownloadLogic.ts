@@ -106,19 +106,6 @@ export function isApkDownloadForManifest(snapshot: ApkDownloadSnapshot, manifest
     Boolean(manifest.sha256) && snapshot.sha256?.toLowerCase() === manifest.sha256?.toLowerCase();
 }
 
-export function isCachedApkReady(
-  snapshot: ApkDownloadSnapshot,
-  manifest: ApkArtifact,
-  fileExists: boolean,
-): boolean {
-  return (
-    isApkDownloadForManifest(snapshot, manifest) &&
-    snapshot.phase === 'ready' &&
-    Boolean(snapshot.localUri) &&
-    fileExists
-  );
-}
-
 /**
  * A ready APK may skip a second full-file hash only when its persisted receipt,
  * manifest identity, private path, and current byte length still agree.

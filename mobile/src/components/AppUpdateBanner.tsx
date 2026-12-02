@@ -98,7 +98,7 @@ export function useAppUpdateBanner(enabled = true): AppUpdateBannerState {
       // check; the periodic timer must not restart full downloads every 30 s.
       const current = getApkDownloadSnapshot();
       if (current.phase === 'error' && String(current.buildNumber) === String(availableManifest.build_number)) return;
-      void ensureApkBackgroundDownload(availableManifest).catch(() => {
+      void ensureApkBackgroundDownload(availableManifest, { activeOnly: true }).catch(() => {
         // Reconciliation persists an actionable error state for Retry.
       });
     };
