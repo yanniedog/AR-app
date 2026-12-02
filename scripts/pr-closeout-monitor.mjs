@@ -24,6 +24,7 @@
  */
 import { deflateRawSync, inflateRawSync } from 'node:zlib';
 import { appendFileSync } from 'node:fs';
+import { pathToFileURL } from 'node:url';
 
 const LABEL = 'pr-closeout-monitor';
 const ISSUE_TITLE = 'PR closeout monitor: red merges and late reviews';
@@ -329,10 +330,33 @@ export function mergeState(prior, fresh, checkedPrs) {
   return [...keep, ...fresh].sort((a, b) => b.pr - a.pr || String(a.at).localeCompare(String(b.at)));
 }
 
-export function referencedPrs(text) {
+export function referencedPrs(text, repository) {
   const out = new Set();
-  for (const m of String(text || '').matchAll(/(?:^|[^\w/&])#(\d+)\b|\/pull\/(\d+)\b/g)) out.add(Number(m[1] || m[2]));
+  // Consume entire URLs and qualified references before considering a bare #N.
+  // Dependency release notes routinely contain links into upstream PR queues.
+  const target = repository.toLowerCase();
+  const rest = String(text || '').replace(/(?:\[[^\]\n]*\]\((https?:\/\/[^\s<>()]+)\))|(https?:\/\/[^\s<>()\x5b\x5d]+)/gi, (_, linked, bare) => {
+    try {
+      const url = new URL(linked || bare.replace(/[.,;:!?]+$/, ''));
+      const pr = url.pathname.match(/^\/([^/]+\/[^/]+)\/pull\/(\d+)(?:\/|$)/i);
+      if (url.hostname.toLowerCase() === 'github.com' && pr?.[1].toLowerCase() === target) out.add(Number(pr[2]));
+    } catch { /* not a PR reference */ }
+    return ' ';
+  }).replace(/([\w.-]+\/[\w.-]+)#(\d+)\b/g, (_, repo, number) => {
+    if (repo.toLowerCase() === target) out.add(Number(number));
+    return ' ';
+  });
+  for (const match of rest.matchAll(/(?:^|\s)\/pull\/(\d+)\b/g)) out.add(Number(match[1]));
+  for (const match of rest.matchAll(/(?:^|[^\w/&])#(\d+)\b/g)) out.add(Number(match[1]));
   return out;
+}
+
+// A local issue number or an upstream reference from an older saved queue may
+// have no PR. A permission, repository, or pagination error must stay retryable.
+export function missingReferencedPr(errors, number) {
+  return Array.isArray(errors) && errors.length === 1 && errors[0].type === 'NOT_FOUND' &&
+    JSON.stringify(errors[0].path) === '["repository","pullRequest"]' &&
+    errors[0].message === 'Could not resolve to a PullRequest with the number of ' + number + '.';
 }
 
 // ---------- GitHub I/O ----------
@@ -350,10 +374,11 @@ async function api(path, { method = 'GET', body } = {}) {
   return res.status === 204 ? null : res.json();
 }
 
-async function graphql(query, variables) {
+async function graphql(query, variables, { optionalPr } = {}) {
   const res = await api('/graphql', { method: 'POST', body: { query, variables } });
-  if (res.errors) throw new Error(JSON.stringify(res.errors).slice(0, 300));
   if (res.data?.rateLimit) budget = res.data.rateLimit.remaining;
+  if (optionalPr && missingReferencedPr(res.errors, optionalPr)) return {repository: {pullRequest: null}};
+  if (res.errors) throw new Error(JSON.stringify(res.errors).slice(0, 300));
   return res.data;
 }
 
@@ -382,10 +407,10 @@ const COMMIT_QUERY = `query($owner:String!,$name:String!,$oid:GitObjectID!,$afte
  checkSuites(first:50,after:$after){pageInfo{hasNextPage endCursor} nodes{app{slug} workflowRun{event workflow{name}}
   checkRuns(first:50,filterBy:{checkType:ALL}){pageInfo{hasNextPage} nodes{databaseId name status conclusion startedAt detailsUrl}}}}}}}}`;
 
-async function fetchPr(cfg, n, warn) {
+async function fetchPr(cfg, n, warn, optional) {
   let pr = null, after = null;
   do {
-    const data = await graphql(PR_QUERY, { owner: cfg.owner, name: cfg.repo, n, after });
+    const data = await graphql(PR_QUERY, { owner: cfg.owner, name: cfg.repo, n, after }, {optionalPr: optional && !after ? n : undefined});
     const page = data.repository.pullRequest;
     if (!page) return null;
     if (!pr) pr = page;
@@ -463,6 +488,7 @@ async function main() {
     queue = [...new Set([...priorPending, ...set])];
   }
   const seen = new Set(queue);
+  const references = new Set(priorPending.filter(n => n !== cfg.prNumber && !prior.some(item => item.pr === n)));
   const checkSince = new Date(Date.now() - Math.max(cfg.lookbackHours, 48) * 3600e3).toISOString();
   console.log(`Auditing ${queue.length} closed PR(s); ${prior.length} carried item(s).`);
 
@@ -477,11 +503,15 @@ async function main() {
       break;
     }
     try {
-      const pr = await fetchPr(cfg, n, warn);
+      const pr = await fetchPr(cfg, n, warn, references.has(n));
       if (!pr || pr.state === 'OPEN') { checked.add(n); continue; }
       // A single closed PR also re-checks the PRs it references (it may be their follow-up).
       if (n === cfg.prNumber) {
-        for (const ref of referencedPrs(`${pr.title}\n${pr.body || ''}`)) if (!seen.has(ref)) { seen.add(ref); queue.push(ref); }
+        for (const ref of referencedPrs(`${pr.title}\n${pr.body || ''}`, `${cfg.owner}/${cfg.repo}`)) if (!seen.has(ref)) {
+          seen.add(ref);
+          if (!prior.some(item => item.pr === ref)) references.add(ref);
+          queue.push(ref);
+        }
       }
       const priorRed = prior.some((i) => i.pr === n && i.kind === 'red');
       // A PR carried over from an interrupted run keeps the full check audit it was queued for.
@@ -527,6 +557,6 @@ async function main() {
   if (!cfg.dryRun && (newlyOverdue.length || problems.length)) process.exitCode = 1;
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   main().catch((err) => { console.error(err); process.exitCode = 1; });
 }

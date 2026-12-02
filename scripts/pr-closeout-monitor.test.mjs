@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  commitRuns, config, decodeState, evaluatePr, isNoise, markOverdue, mentions, mergeState, redChecks, referencedPrs, renderIssue,
+  commitRuns, config, decodeState, evaluatePr, isNoise, markOverdue, mentions, missingReferencedPr, mergeState, redChecks, referencedPrs, renderIssue,
 } from './pr-closeout-monitor.mjs';
 
 const cfg = config({ GITHUB_REPOSITORY: 'owner/repo', GRACE_HOURS: '1', IGNORE_CHECKS: 'gemini-review,bookkeeping-job' });
@@ -248,7 +248,7 @@ test('mergeState keeps items for PRs that were not re-checked', () => {
 });
 
 test('referencedPrs finds #N and pull URLs, not anchors', () => {
-  assert.deepEqual([...referencedPrs('Fixes #12 and https://github.com/o/r/pull/34#discussion_r5; see x#9 and &#39;')].sort(), [12, 34]);
+  assert.deepEqual([...referencedPrs('Fixes #12 and https://github.com/o/r/pull/34#discussion_r5; see x#9 and &#39;', 'o/r')].sort(), [12, 34]);
 });
 
 test('mentions matches whole tokens only', () => {
@@ -264,4 +264,14 @@ test('draft review comments are late when their review is submitted after close'
   const [item] = evaluatePr(basePr({ reviewThreads: { nodes: [{ isResolved: false, comments: { nodes: [drafted] } }] } }), cfg);
   assert.equal(item.key, 'late:7:300');
   assert.equal(item.at, '2026-11-29T05:00:00Z', 'grace runs from publication');
+});
+
+test('foreign dependency release notes cannot expand the local review queue', () => {
+  const text = 'Local #12, o/r#123, [#2329](https://github.com/websockets/ws/pull/2329) and upstream/core#81';
+  assert.deepEqual([...referencedPrs(text, 'O/R')].sort((a,b)=>a-b), [12,123]);
+  const error = {type:'NOT_FOUND',path:['repository','pullRequest'],message:'Could not resolve to a PullRequest with the number of 2329.'};
+  assert.equal(missingReferencedPr([error],2329),true);
+  assert.equal(missingReferencedPr([error],123),false);
+  assert.equal(missingReferencedPr([{...error,type:'FORBIDDEN'}],2329),false);
+  assert.equal(missingReferencedPr([error,error],2329),false);
 });
