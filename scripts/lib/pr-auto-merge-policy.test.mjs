@@ -174,6 +174,12 @@ test('a new legacy completion settles a request and repeated quota noise cannot 
   const request = e('owner','@codex review',start+1000);
   const legacy = e('chatgpt-codex-connector[bot]','<!-- codex-pull-request-review-summary -->\n<summary><strong>Codex Review Summary</strong>: ✅ Completed</summary>',start+5000);
   assert.deepEqual(reviewBlockers(pr,[request,legacy],start,now),[]);
+  const receipt = e('chatgpt-codex-connector[bot]', "Codex Review: Didn't find any major issues. 🚀", start+5000);
+  assert.deepEqual(reviewBlockers(pr,[request,receipt],start,now),[]);
+  assert.match(reviewBlockers(pr,[request,{...receipt,user:{login:'other'}}],start,now).join(),/awaiting/);
+  assert.match(reviewBlockers(pr,[{...request,body:'@codex security review'},receipt],start,now).join(),/awaiting/);
+  const later = e('owner','@codex review',start+9000);
+  assert.match(reviewBlockers(pr,[receipt,later],start,now).join(),/awaiting/);
   const quota = at => e('chatgpt-codex-connector[bot]','Review limit reached.',at);
   assert.deepEqual(reviewBlockers(pr,[request,quota(start+1500),quota(now-1000)],start,now),[]);
   assert.match(reviewBlockers(pr,[request,quota(now-1000)],start,now).join(),/quiet/);

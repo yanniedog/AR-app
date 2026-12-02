@@ -61,6 +61,10 @@ export function reviewBlockers(pr, timeline, headSince, now, requestedSince = Da
         lastActivity = Math.max(lastActivity, updated);
       }
     }
+    if (key === 'codex' && /^Codex Review: Didn['’]t find any major issues\.(?:\s*🚀)?$/i.test(body.trim())) {
+      // A later edit to an old reply cannot acknowledge a fresh review command.
+      finish('codex', created);
+    }
     if (key === 'codex' && body.includes('<!-- codex-pull-request-review-summary -->')) {
       const state = codexState(body);
       if (!state) {
