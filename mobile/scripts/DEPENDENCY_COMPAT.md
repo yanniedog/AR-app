@@ -89,3 +89,11 @@ Expo signing helpers parse credentials and verify signatures through Forge.
 Keep signing input and release credentials restricted to approved workflows on
 protected source. The lockfile check covers the dependency version. Shipped
 bundle inspection and APK runtime acceptance require their own evidence.
+
+## WebSockets in development and release tools
+
+The app lockfile keeps React Native on `ws@6.2.7`, Metro and React DevTools
+on `7.5.14`, and Expo CLI and jsdom on `8.23.1`. These versions include the
+fix for [GHSA-37g9-w4hg-h9qr](https://github.com/advisories/GHSA-37g9-w4hg-h9qr).
+EAS CLI 27.11.0 pins `8.21.1` directly. Remove its scoped override when the
+release toolchain adopts a patched version.
