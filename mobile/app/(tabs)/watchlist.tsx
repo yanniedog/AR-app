@@ -39,7 +39,6 @@ import { useStore } from '../../src/data/store';
 import { isSuitabilityFilterReady } from '../../src/data/suitabilityGate';
 import {
   normalizeTrackedRates,
-  queueTrackedRatesSecureSave,
   type TrackedRate,
 } from '../../src/data/trackedRates';
 import { useLogoReadiness } from '../../src/hooks/useLogoReadiness';
@@ -425,10 +424,10 @@ export default function MyRates() {
         favorites: [...new Set(next.map((ref) => ref.productKey))],
       };
     });
-    return queueTrackedRatesSecureSave(useStore.getState().trackedRates).then(() => ({
-      fixtureReady: true,
-      selectionTokens: tokens,
-    }));
+    // The comparison fixture needs only public catalogue rows and temporary
+    // store state. User-entered dates stay in SecureStore; the run's durable
+    // rollback journal restores the real Saved state even after interruption.
+    return { fixtureReady: true, selectionTokens: tokens };
   }, [findExactRow]);
   const restoreSavedFixture = useCallback(() => {
     const snapshot = auditSavedFixtureSnapshot;
@@ -441,7 +440,6 @@ export default function MyRates() {
     auditSavedFixtureSnapshot = null;
     setSelectMode(false);
     setSelected([]);
-    return queueTrackedRatesSecureSave(useStore.getState().trackedRates);
   }, []);
   const selectAuditToken = useCallback((...args: unknown[]) => {
     const token = auditActionString(args, 'selectionToken');
