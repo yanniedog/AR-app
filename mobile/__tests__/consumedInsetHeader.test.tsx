@@ -12,9 +12,11 @@ test('a consumed top inset retains route share action and actual provider title'
   const headerRight = () => <button onClick={share}>Share</button>;
   let tree: any;
   act(() => { tree = TestRenderer.create(<ConsumedInsetHeader core={makeHealthyCore()} fallbackTitle={uiLabel('Product')}
-    navigationOptions={{ title: 'Provider 1', headerRight }} back={{ title: 'Legacy title', href: '/rates' }} />); });
+    navigationOptions={{ title: 'Provider 1', headerRight, headerTitleAlign: 'left' }} back={{ title: 'Legacy title', href: '/rates' }} />); });
   const header = tree.root.findByType('Header');
   expect(header.props.title).toBe('Provider 1');
+  expect(header.props.headerRightContainerStyle).toMatchObject({ flexBasis: 'auto', flexShrink: 0 });
+  expect(header.props.headerTitleContainerStyle).toMatchObject({ flexShrink: 1 });
   header.props.headerRight().props.onClick();
   expect(share).toHaveBeenCalledTimes(1);
   expect(header.props.back).toEqual({ title: 'Back', href: '/rates' });

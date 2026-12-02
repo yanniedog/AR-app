@@ -13,6 +13,7 @@ import {
   type ApkManifest,
 } from '../src/lib/appUpdate';
 import { IDLE_APK_DOWNLOAD } from '../src/lib/appUpdateDownloadLogic';
+import { expectFirstValue, markFirstValue, resetFirstValueForTests } from '../src/lib/firstValue';
 import {
   requestPerformanceAudit,
   resetPerformanceAuditForTests,
@@ -137,6 +138,21 @@ describe('AppUpdateBanner download consent', () => {
     expect(checkForAppUpdate).toHaveBeenCalledTimes(2);
     expect(ensureApkBackgroundDownload).toHaveBeenCalledTimes(2);
     act(() => tree.unmount());
+  });
+
+  it('offers a known update immediately while the first Rates load owns bandwidth', async () => {
+    expectFirstValue();
+    let tree!: InspectableRenderer;
+    try {
+      await act(async () => { tree = TestRenderer.create(<HookProbe />) as InspectableRenderer; });
+      expect(tree.root.findByProps({ visible: true })).toBeTruthy();
+      expect(ensureApkBackgroundDownload).not.toHaveBeenCalled();
+      await act(async () => { markFirstValue(); });
+      expect(ensureApkBackgroundDownload).toHaveBeenCalledWith(remote);
+    } finally {
+      act(() => tree?.unmount());
+      resetFirstValueForTests();
+    }
   });
 
   it('suppresses automatic update traffic while the app audit owns the network boundary', async () => {

@@ -5,6 +5,14 @@ import { pathToFileURL } from 'url';
 
 const dir = path.join(__dirname, '..', 'tools', 'app-explorer');
 
+test('a background APK transfer does not make settled Rates content a spinner', () => {
+  const code = `import { looksLoading } from ${JSON.stringify(pathToFileURL(path.join(dir, 'driver.mjs')).href)};
+    const node = (text,y) => ({pkg:'com.eyex.australianrates', text, desc:'', bounds:[0,y,100,y+20]});
+    const page = [node('Downloading · 1.0.450 · 60.0%', 20), {...node('',50), desc:'Dismiss update banner'}, node('Rates',90)];
+    console.log(JSON.stringify([looksLoading(page), looksLoading([...page,node('Preparing rates',120)]), looksLoading([page[0]])]));`;
+  expect(JSON.parse(execFileSync(process.execPath, ['--input-type=module', '-e', code], { encoding: 'utf8' }))).toEqual([false, true, true]);
+});
+
 function verdict(report: unknown, baseline: unknown) {
   const code = `import { computeVerdict, outcomeLine } from ${JSON.stringify(pathToFileURL(path.join(dir, 'session-verdict.mjs')).href)};
 const [report, baseline] = JSON.parse(process.argv[1]);

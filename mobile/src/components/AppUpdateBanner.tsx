@@ -17,8 +17,10 @@ import {
   type ApkManifest,
   type UpdateCheckResult,
 } from '../lib/appUpdate';
-import { IDLE_APK_DOWNLOAD, updateBannerCopy } from '../lib/appUpdateDownloadLogic';
-import { getPerformanceAuditState, isPerformanceAuditActive, subscribePerformanceAudit } from '../lib/performanceAudit';
+import { updateBannerCopy } from '../lib/appUpdateDownloadLogic';
+import { afterFirstValue, isFirstValuePending } from '../lib/firstValue';
+import { bootMark } from '../lib/bootTrace';
+import { isPerformanceAuditActive, subscribePerformanceAudit } from '../lib/performanceAudit';
 import { shouldShowUpdateBanner } from '../lib/updateBanner';
 import { useTheme } from '../theme/ThemeProvider';
 import { AppText, Row } from './ui';
@@ -26,7 +28,6 @@ import { AppText, Row } from './ui';
 export interface AppUpdateBannerState {
   visible: boolean;
   remote: ApkManifest | null;
-  download: ApkDownloadSnapshot;
   dismiss: () => void;
 }
 
@@ -64,34 +65,38 @@ export function useAppUpdateBanner(enabled = true): AppUpdateBannerState {
     isPerformanceAuditActive,
   );
   const [result, setResult] = useState<UpdateCheckResult | null>(null);
-  const [download, setDownload] = useState<ApkDownloadSnapshot>(() => ({
-    ...IDLE_APK_DOWNLOAD,
-  }));
-
-  useEffect(() => subscribeApkDownload(setDownload), []);
+  // Byte updates should repaint the banner alone, not the root navigator.
+  const [readyBuild, setReadyBuild] = useState<string | null>(null);
+  useEffect(() => subscribeApkDownload(download =>
+    setReadyBuild(download.phase === 'ready' ? String(download.buildNumber) : null)), []);
 
   useEffect(() => {
     if (!enabled || auditOwnsNetwork || Platform.OS !== 'android') return;
     let cancelled = false;
     let availableManifest: ApkManifest | null = null;
-    const checkAndDownload = () =>
-      checkForAppUpdate()
-        .then((r) => {
-          const currentAudit = getPerformanceAuditState();
-          if (
-            cancelled ||
-            currentAudit.status === 'queued' ||
-            currentAudit.status === 'running'
-          ) return;
+    let generation = 0;
+    const checkAndDownload = () => {
+      const current = ++generation;
+      return checkForAppUpdate()
+        .then(async (r) => {
+          if (cancelled || generation !== current || isPerformanceAuditActive()) return;
           setResult(r);
-          availableManifest = r.status === 'available' ? r.remote : null;
+          availableManifest = null;
           if (r.status === 'available') {
+            // A first install downloads the rate book and its eligibility evidence.
+            // Keep automatic APK traffic off that critical path. Manual Upgrade
+            // stays available and a non-Rates launch still starts the download.
+            if (isFirstValuePending()) await afterFirstValue(60_000);
+            if (cancelled || generation !== current || isPerformanceAuditActive()) return;
+            availableManifest = r.remote;
+            bootMark('update-auto-start');
             void ensureApkBackgroundDownload(r.remote).catch(() => {
               // ensureApkBackgroundDownload persists phase=error for Retry.
             });
           }
         })
         .catch(() => {});
+    };
     const reconcileActiveDownload = () => {
       if (!availableManifest || AppState.currentState !== 'active') return;
       // A terminal error for this build waits for Retry or the next foreground
@@ -116,8 +121,7 @@ export function useAppUpdateBanner(enabled = true): AppUpdateBannerState {
   }, [auditOwnsNetwork, enabled]);
 
   const available = result?.status === 'available' ? result : null;
-  const readyManifest = download.phase === 'ready' && available &&
-    String(download.buildNumber) === String(available.remote.build_number) ? available.remote : null;
+  const readyManifest = available && readyBuild === String(available.remote.build_number) ? available.remote : null;
   useEffect(() => {
     if (!enabled || auditOwnsNetwork || !readyManifest || Platform.OS !== 'android') return;
     let cancelled = false;
@@ -130,7 +134,6 @@ export function useAppUpdateBanner(enabled = true): AppUpdateBannerState {
   return {
     visible: !auditOwnsNetwork && shouldShowUpdateBanner(result, dismissedBuild),
     remote: available?.remote ?? null,
-    download,
     dismiss: () => {
       if (available) setPref('dismissedUpdateBuild', available.remote.build_number);
     },
@@ -138,6 +141,11 @@ export function useAppUpdateBanner(enabled = true): AppUpdateBannerState {
 }
 
 /** Dismissible top-of-app banner shown when a newer APK is published. */
+export function LiveAppUpdateBanner(props: { remote: ApkManifest; onDismiss: () => void }) {
+  const download = useSyncExternalStore(subscribeApkDownload, getApkDownloadSnapshot, getApkDownloadSnapshot);
+  return <AppUpdateBanner {...props} download={download} />;
+}
+
 export function AppUpdateBanner({
   remote,
   download,
@@ -176,6 +184,7 @@ export function AppUpdateBanner({
 
   return (
     <Row
+      testID="app-update-banner"
       gap={8}
       style={{
         backgroundColor: theme.colors.surfaceAlt,

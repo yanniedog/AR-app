@@ -19,6 +19,10 @@ export function ConsumedInsetHeader({ navigationOptions: options, back, core, fa
     headerStyle={options.headerStyle}
     headerTitleStyle={options.headerTitleStyle}
     headerTitleAlign={options.headerTitleAlign}
+    // The default JS header budgets one trailing icon. Give a left-aligned
+    // title the remaining space after measuring all the actual action buttons.
+    headerTitleContainerStyle={options.headerTitleAlign === 'left' ? { flexShrink: 1, minWidth: 0 } : undefined}
+    headerRightContainerStyle={options.headerTitleAlign === 'left' ? { flexBasis: 'auto', flexShrink: 0 } : undefined}
     headerTintColor={options.headerTintColor}
     headerShadowVisible={options.headerShadowVisible}
     headerLeft={options.headerLeft ?? (back && options.headerBackVisible !== false ? (props) => <HeaderBackButton onPress={props.onPress} href={props.href} tintColor={props.tintColor} pressColor={props.pressColor} pressOpacity={props.pressOpacity} displayMode="minimal" accessibilityLabel={uiLabel('Back')} style={BACK_TARGET} /> : undefined)}

@@ -5,6 +5,9 @@ import { setSuitabilityAllowed } from './suitabilityGate';
 import { yieldToUi } from '../lib/yieldToUi';
 import { debugLog } from '../lib/debugLog';
 import { cache } from './cache';
+import { cooperativeSliceMs } from '../lib/firstValue';
+import { bootMark } from '../lib/bootTrace';
+import { bootCount } from '../lib/bootCounters';
 
 /**
  * One-shot suitability gate for the current core+details pair.
@@ -149,7 +152,7 @@ export async function buildSuitabilityIndex(
   // the existing chunkSize=0 opt-out for synchronous tooling/parity comparisons.
   const clockInterval = chunkSize > 0 ? Math.max(1, Math.min(32, Math.floor(chunkSize))) : 0;
   const sliceExpired = () => clockInterval > 0 &&
-    ++processed % clockInterval === 0 && Date.now() - sliceStarted >= 8;
+    ++processed % clockInterval === 0 && Date.now() - sliceStarted >= cooperativeSliceMs(8);
 
   for (const row of rows) {
     // The index is an existential product-key gate: once any identity passes,
@@ -166,8 +169,10 @@ export async function buildSuitabilityIndex(
       }
     }
     if (sliceExpired()) {
+      const waitStart = Date.now();
       await yieldToUi(0);
       sliceStarted = Date.now();
+      bootCount('suitability-wait-ms', Math.max(0, sliceStarted - waitStart));
     }
   }
 
@@ -217,9 +222,11 @@ export async function rebuildAndInstallSuitabilityIndex(
   const promise = (async () => {
     const index = await buildSuitabilityIndex(core, details, detailsSha, coreSha);
     if (!isCurrent()) return null;
+    bootMark('suitability-computed');
     // Same tick as the install, so one render sees the open gate and the new details together.
     for (const publish of callbacks) publish();
     installSuitabilityIndex(index);
+    bootMark('suitability-open');
     try {
       await cache.writeSuitabilityIndex({
         schemaVersion: SUITABILITY_INDEX_SCHEMA_VERSION,

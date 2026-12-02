@@ -168,8 +168,23 @@ function fingerprint(nodes) {
 }
 
 const LOADING = /^(loading|preparing|downloading|verifying|checking)\b|…$/i;
-function looksLoading(nodes) {
-  return nodes.some(n => n.cls === 'ProgressBar' || LOADING.test(n.text) || LOADING.test(n.desc));
+function updateBannerBottom(nodes) {
+  const banner = nodes.find(n => n.pkg === PKG && n.id === 'app-update-banner');
+  // Older APKs identify the trailing action, on the last line of the banner.
+  return (banner ?? nodes.find(n => n.pkg === PKG && n.desc === 'Dismiss update banner'))?.bounds[3] ?? -1;
+}
+export function looksLoading(nodes) {
+  const bottom = updateBannerBottom(nodes);
+  return nodes.some(n => !(n.pkg === PKG && n.bounds[3] <= bottom)
+    && (n.cls === 'ProgressBar' || LOADING.test(n.text) || LOADING.test(n.desc)));
+}
+function pageFingerprint(nodes) {
+  const bottom = updateBannerBottom(nodes);
+  if (bottom < 0) return fingerprint(nodes);
+  // Byte progress alone is neither a response to input nor a route transition.
+  const stripPercent = value => value.replace(/^(Downloading · [^·]+) · [\d.,]+%$/, '$1');
+  return fingerprint(nodes.map(n => n.pkg === PKG && n.bounds[3] <= bottom
+    ? { ...n, text: stripPercent(n.text), desc: stripPercent(n.desc) } : n));
 }
 
 const systemDialogs = [];
@@ -309,7 +324,7 @@ async function settle(timeoutMs, since = Date.now(), before = null, { scrolling 
       await sleep(800);
       continue;
     }
-    const fp = fingerprint(last.nodes);
+    const fp = pageFingerprint(last.nodes);
     const loading = looksLoading(last.nodes);
     const changed = before == null || fp !== before;
     // A hierarchy reflects an unknown instant inside its acquisition interval. Only
@@ -552,37 +567,46 @@ class Explorer {
     this.current = { nodes: [] };
   }
 
-  captureScreen(slug) {
+  async captureScreen(slug, nodes) {
     const before = visibleKeyboardBounds(this.size);
     const png = adb(['exec-out', 'screencap', '-p'], { encoding: 'buffer', allowFail: true });
     const after = visibleKeyboardBounds(this.size);
     const file = path.join(this.out, 'screens', `${slug}.png`);
     if (png?.length) fs.writeFileSync(file, png);
     else fs.rmSync(file, { force: true });
-    if (before === undefined || after === undefined) return { keyboardMeasurement: 'unavailable' };
-    if (JSON.stringify(before) !== JSON.stringify(after)) return { keyboardMeasurement: 'unstable' };
-    return { keyboardBounds: after, keyboardMeasurement: 'measured' };
+    const ime = before === undefined || after === undefined ? { keyboardMeasurement: 'unavailable' }
+      : JSON.stringify(before) !== JSON.stringify(after) ? { keyboardMeasurement: 'unstable' }
+        : { keyboardBounds: after, keyboardMeasurement: 'measured' };
+    if (/^\d+-audit-(?:\d|finished|result)/.test(slug)) return ime;
+    const previous = nodes.filter(n => n.pkg === PKG);
+    if (!png?.length || !previous.length || ime.keyboardMeasurement !== 'measured') return { ...ime, screenshotHierarchy: 'unavailable' };
+    // A loading label can disappear or move between the accessibility dump and
+    // the screenshot. Its old bounds cannot identify text pixels in that image.
+    const following = (await dumpUi(Date.now() + 6000)).nodes.filter(n => n.pkg === PKG);
+    const screenshotHierarchy = !following.length ? 'unavailable'
+      : fingerprint(previous) === fingerprint(following) ? 'matched' : 'changed';
+    return { ...ime, screenshotHierarchy };
   }
 
   async record(name, extra = {}, settleTimeout = this.args.settleTimeoutMs, since = Date.now(), until) {
     const index = String(this.steps.length + 1).padStart(3, '0');
     const slug = `${index}-${String(name).replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '').slice(0, 50).toLowerCase()}`;
     const anrBefore = systemDialogs.filter(d => d.ours).length;
-    const before = this.current.nodes.length ? fingerprint(this.current.nodes) : null;
+    const before = this.current.nodes.length ? pageFingerprint(this.current.nodes) : null;
     // Bind relative-date assertions to the emulator's own day on both sides of
     // every capture, including the non-session screenshots audit.
     const captureDay = sh('date +%F', { allowFail: true })?.trim();
     const settled = await settle(settleTimeout, since, before, { scrolling: Boolean(this.scrollStep), until });
     const appAnr = systemDialogs.filter(d => d.ours).length > anrBefore;
     this.current = settled.latestDumpUsable ? settled : { nodes: [] };
-    const keyboard = this.captureScreen(slug);
+    const frames = frameStats();
+    const keyboard = await this.captureScreen(slug, this.current.nodes);
     const screen = summarize(this.current.nodes);
     fs.writeFileSync(path.join(this.out, 'ui', `${slug}.json`), JSON.stringify(screen, null, 1));
     fs.writeFileSync(path.join(this.out, 'ui', `${slug}.nodes.json`), JSON.stringify(rawNodes(this.current.nodes, this.size)));
     const log = drainLogcat();
     this.logAll += `\n===== ${slug} =====\n${log}`;
     const pid = appPid();
-    const frames = frameStats();
     sh(`dumpsys gfxinfo ${PKG} reset`, { allowFail: true });
     const step = {
       n: this.steps.length + 1,
@@ -717,7 +741,7 @@ class Explorer {
   async verifyScrollEnd(direction) {
     try {
       if (nonScrollableContent(this.current.nodes)) return true;
-      const boundary = fingerprint(this.current.nodes);
+      const boundary = pageFingerprint(this.current.nodes);
       const reverse = direction === 'down' ? 'up' : direction === 'up' ? 'down'
         : direction === 'left' ? 'right' : 'left';
       const probeTimeoutMs = boundaryProbeTimeoutMs(this.args.settleTimeoutMs);
@@ -730,9 +754,9 @@ class Explorer {
       }
       const restoreStart = Date.now();
       this.swipe(direction);
-      const restore = await settle(probeTimeoutMs, restoreStart, fingerprint(probe.nodes), { scrolling: true });
+      const restore = await settle(probeTimeoutMs, restoreStart, pageFingerprint(probe.nodes), { scrolling: true });
       this.current = combineBoundaryProbeResults(probe, restore);
-      return fingerprint(restore.nodes) === boundary;
+      return pageFingerprint(restore.nodes) === boundary;
     } finally {
       // Boundary probes are diagnostic gestures, not part of the following scripted action.
       sh(`dumpsys gfxinfo ${PKG} reset`, { allowFail: true });
@@ -745,7 +769,7 @@ class Explorer {
     const slug = `${index}-${String(name).replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '').slice(0, 50).toLowerCase()}`;
     const { nodes } = await dumpUi();
     dismissSystemDialog(nodes);
-    const keyboard = this.captureScreen(slug);
+    const keyboard = await this.captureScreen(slug, nodes);
     const screen = summarize(nodes);
     fs.writeFileSync(path.join(this.out, 'ui', `${slug}.json`), JSON.stringify(screen, null, 1));
     fs.writeFileSync(path.join(this.out, 'ui', `${slug}.nodes.json`), JSON.stringify(rawNodes(nodes, this.size)));
@@ -1088,7 +1112,7 @@ class Explorer {
         if (nodes !== initialNodes) {
           if (rec.deviceDay !== sh('date +%F', { allowFail: true })?.trim()) delete rec.deviceDay;
           delete rec.keyboardBounds;
-          Object.assign(rec, this.captureScreen(rec.slug));
+          Object.assign(rec, await this.captureScreen(rec.slug, nodes));
           const screen = summarize(nodes);
           fs.writeFileSync(path.join(this.out, 'ui', `${rec.slug}.json`), JSON.stringify(screen, null, 1));
           fs.writeFileSync(path.join(this.out, 'ui', `${rec.slug}.nodes.json`), JSON.stringify(rawNodes(nodes, this.size)));
