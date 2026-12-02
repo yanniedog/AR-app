@@ -22,6 +22,7 @@ jest.mock('expo-network', () => ({
 }));
 
 jest.mock('../src/lib/appUpdateInstall', () => ({
+  ...jest.requireActual('../src/lib/appUpdateInstall'),
   installDownloadedApk: jest.fn(async () => {}),
   verifyDownloadedApk: jest.fn(),
 }));
@@ -278,7 +279,7 @@ describe('APK update state hydration', () => {
     expect(createDownloadTask).not.toHaveBeenCalled();
   });
 
-  it('rechecks restored ready files, reuses unchanged verification and replaces a modified file', async () => {
+  it('rechecks restored ready files, coalesces checks and replaces corruption with unchanged size and timestamps', async () => {
     const cacheFile = { exists: true, isDirectory: false, uri: destination, size: remote.bytes, modificationTime: 20 };
     await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify({
       ...IDLE_APK_DOWNLOAD, phase: 'ready', buildNumber: remote.build_number, version: remote.version,
@@ -286,12 +287,13 @@ describe('APK update state hydration', () => {
     }));
     jest.mocked(FileSystem.getInfoAsync).mockImplementation(async () => ({ ...cacheFile } as never));
     jest.mocked(verifyDownloadedApk).mockResolvedValueOnce({ size: remote.bytes, verifiedSha256: true });
-    await expect(ensureApkBackgroundDownload(remote)).resolves.toMatchObject({ phase: 'ready' });
-    await expect(ensureApkBackgroundDownload(remote)).resolves.toMatchObject({ phase: 'ready' });
+    const checks = [ensureApkBackgroundDownload(remote), ensureApkBackgroundDownload(remote)];
+    await expect(Promise.all(checks)).resolves.toEqual([expect.objectContaining({ phase: 'ready' }), expect.objectContaining({ phase: 'ready' })]);
+    await expect(ensureApkBackgroundDownload(remote, { activeOnly: true })).resolves.toMatchObject({ phase: 'ready' });
     expect(verifyDownloadedApk).toHaveBeenCalledTimes(1);
-    cacheFile.modificationTime += 5;
     jest.mocked(verifyDownloadedApk).mockRejectedValueOnce(new Error('APK hash mismatch'));
-    await expect(ensureApkBackgroundDownload(remote)).resolves.toMatchObject({ phase: 'downloading' });
+    await expect(Promise.all([ensureApkBackgroundDownload(remote), ensureApkBackgroundDownload(remote)]))
+      .resolves.toEqual([expect.objectContaining({ phase: 'downloading' }), expect.objectContaining({ phase: 'downloading' })]);
     expect(FileSystem.deleteAsync).toHaveBeenCalledWith(destination, { idempotent: true });
     expect(createDownloadTask).toHaveBeenCalledTimes(1);
   });
@@ -302,6 +304,7 @@ describe('APK update state hydration', () => {
       localUri: destination, sha256: remote.sha256, bytesWritten: remote.bytes,
     }));
     jest.mocked(FileSystem.getInfoAsync).mockResolvedValue({ exists: true, size: 12, uri: destination } as never);
+    jest.mocked(verifyDownloadedApk).mockRejectedValueOnce(new Error('APK size mismatch'));
     await expect(installReadyApkUpdate(remote)).rejects.toThrow();
     expect(getApkDownloadSnapshot()).toMatchObject({ phase: 'error', localUri: null, verifiedSha256: null });
     expect(installDownloadedApk).not.toHaveBeenCalled();
@@ -318,6 +321,29 @@ describe('APK update state hydration', () => {
     } as never));
     await expect(ensureApkBackgroundDownload(corrected)).resolves.toMatchObject({ phase: 'downloading', sha256: corrected.sha256 });
     expect(createDownloadTask).toHaveBeenCalledTimes(1);
+  });
+
+  it('verifies the corrected manifest destination and abandons a superseded install', async () => {
+    await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify({ ...IDLE_APK_DOWNLOAD, phase: 'ready',
+      buildNumber: remote.build_number, version: remote.version, localUri: destination, sha256: remote.sha256 }));
+    const corrected = { ...remote, sha256: 'b'.repeat(64) };
+    const correctedUri = apkDestinationPath('file:///docs/', corrected.build_number, corrected.sha256);
+    let finish!: () => void;
+    let started!: () => void;
+    const checking = new Promise<void>(resolve => { started = resolve; });
+    jest.mocked(verifyDownloadedApk).mockImplementationOnce(async () => {
+      started();
+      await new Promise<void>(resolve => { finish = resolve; });
+      return { size: remote.bytes, verifiedSha256: true };
+    });
+    const installing = installReadyApkUpdate(corrected);
+    await checking;
+    expect(verifyDownloadedApk).toHaveBeenCalledWith(correctedUri, corrected);
+    await ensureApkBackgroundDownload(corrected, { force: true });
+    finish();
+    await expect(installing).rejects.toThrow('changed during verification');
+    expect(getApkDownloadSnapshot()).toMatchObject({ phase: 'downloading', sha256: corrected.sha256 });
+    expect(installDownloadedApk).not.toHaveBeenCalled();
   });
 
   it('replaces an invalid orphaned APK when no native task owns it', async () => {

@@ -33,12 +33,11 @@ import {
 } from './appUpdateDownloadLogic';
 import {
   assertApkCompatibleWithDevice,
-  assertDownloadedApkMatchesManifest,
   assertTrustedApkManifest,
   preferImmutableApkDownloadUrl,
   type ApkManifest,
 } from './appUpdateLogic';
-import { installDownloadedApk, verifyDownloadedApk } from './appUpdateInstall';
+import { getApkFileInfo, installDownloadedApk, verifyDownloadedApk } from './appUpdateInstall';
 import { isPerformanceAuditActive } from './performanceAudit';
 
 const STORAGE_KEY = 'app-update-download-v1';
@@ -50,8 +49,7 @@ let hydratePromise: Promise<void> | null = null;
 let activeTask: DownloadTask | null = null;
 let activeTaskGeneration = 0;
 let currentProcessVerificationTaskId: string | null = null;
-let ensureInFlight: Promise<void> | null = null;
-let ensureKey: string | null = null;
+let ensureOperation: { key: string; promise: Promise<ApkDownloadSnapshot> } | null = null;
 let configReady = false;
 let automaticInstallInFlight = false;
 const automaticInstallBuilds = new Set<string>();
@@ -141,31 +139,11 @@ async function hydrate(): Promise<void> {
 async function fileExists(uri: string | null | undefined): Promise<boolean> {
   if (!uri) return false;
   try {
-    const info = await FileSystem.getInfoAsync(toFileUri(uri));
+    const info = await getApkFileInfo(toFileUri(uri));
     return Boolean(info.exists);
   } catch {
     return false;
   }
-}
-
-// Require a real verification on each process start; reuse it only while the
-// private file, manifest and observed modification time still match.
-let verifiedFileStamp: string | null = null;
-function apkFileStamp(localUri: string, manifest: ApkManifest, info: FileSystem.FileInfo): string | null {
-  if (!info.exists || info.isDirectory || !Number.isFinite(info.modificationTime)) return null;
-  return JSON.stringify([localUri, manifest.build_number, manifest.version, manifest.sha256, info.size, info.modificationTime]);
-}
-
-async function verifyAndRememberApk(localUri: string, manifest: ApkManifest) {
-  const stamp = apkFileStamp(localUri, manifest, await FileSystem.getInfoAsync(localUri));
-  const verified = await verifyDownloadedApk(localUri, manifest);
-  verifiedFileStamp = stamp;
-  return verified;
-}
-
-function canReuseReadyFile(localUri: string, manifest: ApkManifest, info: FileSystem.FileInfo): boolean {
-  return verifiedFileStamp !== null && verifiedFileStamp === apkFileStamp(localUri, manifest, info)
-    && info.exists && hasTrustedReadyApkReceipt(snapshot, manifest, localUri, info.size, FileSystem.documentDirectory);
 }
 
 function isInstalledBuild(build: string | null): boolean {
@@ -333,7 +311,7 @@ function attachHandlers(task: DownloadTask, manifest: ApkManifest): void {
           await completeHandler(task.id);
           if (!isCurrent()) return;
           const localUri = toFileUri(location);
-          const verification = await verifyAndRememberApk(localUri, manifest);
+          const verification = await verifyDownloadedApk(localUri, manifest);
           if (!isCurrent()) return;
           await persist({
             phase: 'ready',
@@ -472,7 +450,7 @@ async function reattachExisting(manifest: ApkManifest): Promise<boolean> {
           nativeState: state,
           error: null,
         });
-        const verification = await verifyAndRememberApk(localUri, manifest);
+        const verification = await verifyDownloadedApk(localUri, manifest);
         await persist({
           phase: 'ready',
           buildNumber: manifest.build_number,
@@ -633,8 +611,32 @@ async function startNewDownload(
  */
 export async function ensureApkBackgroundDownload(
   manifest: ApkManifest,
-  options?: { force?: boolean },
+  options?: { force?: boolean; activeOnly?: boolean },
 ): Promise<ApkDownloadSnapshot> {
+  const key = JSON.stringify([manifest.build_number, manifest.version, manifest.sha256, manifest.bytes, !!options?.force]);
+  const expectedUri = toFileUri(apkDestinationPath(directories.documents, manifest.build_number, manifest.sha256));
+  // Only the active-transfer timer skips a terminal receipt. A foreground
+  // reconciliation and every installer handoff verify the current bytes.
+  if (options?.activeOnly && !options.force && hasTrustedReadyApkReceipt(
+    snapshot, manifest, expectedUri, snapshot.verifiedBytes ?? 0, FileSystem.documentDirectory,
+  )) return snapshot;
+  const prior = ensureOperation;
+  if (prior?.key === key) {
+    if (snapshot.phase === 'verifying' && currentProcessVerificationTaskId === apkDownloadTaskId(manifest.build_number, manifest.sha256)) return snapshot;
+    return prior.promise;
+  }
+  const start = () => ensureDownload(manifest, Boolean(options?.force));
+  const promise = prior ? prior.promise.then(start, start) : start();
+  const operation = { key, promise };
+  ensureOperation = operation;
+  try {
+    return await promise;
+  } finally {
+    if (ensureOperation === operation) ensureOperation = null;
+  }
+}
+
+async function ensureDownload(manifest: ApkManifest, force: boolean): Promise<ApkDownloadSnapshot> {
   if (Platform.OS !== 'android') return getApkDownloadSnapshot();
   assertUpdateDownloadAllowed();
   assertTrustedApkManifest(manifest);
@@ -644,7 +646,6 @@ export async function ensureApkBackgroundDownload(
   // again before any cached-file, native-task, or network work begins.
   assertUpdateDownloadAllowed();
 
-  let force = Boolean(options?.force);
   let autoRetry = false;
   try {
     ensureConfig();
@@ -663,14 +664,6 @@ export async function ensureApkBackgroundDownload(
       error: message,
     });
     throw err;
-  }
-
-  if (!force && snapshot.phase === 'ready' && snapshot.localUri) {
-    const expectedUri = toFileUri(apkDestinationPath(directories.documents, manifest.build_number, manifest.sha256));
-    if (snapshot.localUri === expectedUri && canReuseReadyFile(expectedUri, manifest, await FileSystem.getInfoAsync(expectedUri))) {
-      return snapshot;
-    }
-    // Reconcile the native writer before verifying or replacing a cached file.
   }
 
   if (!force && !shouldEnsureBackgroundDownload(snapshot, manifest.build_number)) {
@@ -740,7 +733,7 @@ export async function ensureApkBackgroundDownload(
           totalBytes: snapshot.totalBytes ?? manifest.bytes ?? null,
           error: null,
         });
-        const verification = await verifyAndRememberApk(localUri, manifest);
+        const verification = await verifyDownloadedApk(localUri, manifest);
         await persist({
           ...snapshot,
           phase: 'ready',
@@ -784,51 +777,36 @@ export async function ensureApkBackgroundDownload(
     }
   }
 
-  const manifestKey = apkDownloadTaskId(manifest.build_number, manifest.sha256);
-  if (ensureInFlight) {
-    const inFlightKey = ensureKey;
-    await ensureInFlight;
-    if (!force && inFlightKey === manifestKey) return snapshot;
-  }
-
-  ensureKey = manifestKey;
-  ensureInFlight = (async () => {
-    try {
-      assertUpdateDownloadAllowed();
-      if (force) {
-        await stopMatchingTask(manifest);
-      } else {
-        const reattached = await reattachExisting(manifest);
-        if (reattached) return;
-      }
-      assertUpdateDownloadAllowed();
-      await startNewDownload(
-        manifest,
-        autoRetry ? snapshot.retryCount : 0,
-      );
-    } catch (err) {
-      const message = err instanceof Error ? err.message : String(err);
-      debugLog.error('app-update', `background download start failed: ${message}`);
-      await persist({
-        ...snapshot,
-        phase: 'error',
-        buildNumber: manifest.build_number,
-        version: manifest.version,
-        downloadUrl: manifest.download_url,
-        sha256: manifest.sha256 ?? null,
-        localUri: null,
-        bytesWritten: snapshot.bytesWritten,
-        totalBytes: snapshot.totalBytes ?? manifest.bytes ?? null,
-        error: message,
-      });
-      throw err;
+  try {
+    assertUpdateDownloadAllowed();
+    if (force) {
+      await stopMatchingTask(manifest);
+    } else {
+      const reattached = await reattachExisting(manifest);
+      if (reattached) return snapshot;
     }
-  })().finally(() => {
-    ensureInFlight = null;
-    ensureKey = null;
-  });
-
-  await ensureInFlight;
+    assertUpdateDownloadAllowed();
+    await startNewDownload(
+      manifest,
+      autoRetry ? snapshot.retryCount : 0,
+    );
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    debugLog.error('app-update', `background download start failed: ${message}`);
+    await persist({
+      ...snapshot,
+      phase: 'error',
+      buildNumber: manifest.build_number,
+      version: manifest.version,
+      downloadUrl: manifest.download_url,
+      sha256: manifest.sha256 ?? null,
+      localUri: null,
+      bytesWritten: snapshot.bytesWritten,
+      totalBytes: snapshot.totalBytes ?? manifest.bytes ?? null,
+      error: message,
+    });
+    throw err;
+  }
   return snapshot;
 }
 
@@ -915,53 +893,20 @@ export function getApkDownloadPercent(s: ApkDownloadSnapshot = snapshot): number
 /** Install the background-downloaded APK for this manifest, if ready. */
 export async function installReadyApkUpdate(manifest: ApkManifest, canAutoInstall?: () => boolean): Promise<void> {
   await hydrate();
-  const readyUri =
-    snapshot.phase === 'ready' &&
-    String(snapshot.buildNumber) === String(manifest.build_number) &&
-    snapshot.localUri
-      ? snapshot.localUri
-      : null;
-  const fallback = apkDestinationPath(directories.documents, manifest.build_number, manifest.sha256);
-  const localUri = readyUri ?? ((await fileExists(fallback)) ? toFileUri(fallback) : null);
-  if (!localUri) {
-    throw new Error('Update download is not ready yet');
-  }
   assertTrustedApkManifest(manifest);
-  const info = await FileSystem.getInfoAsync(localUri);
   const candidate = snapshot;
-  const currentBytes = info.exists && 'size' in info ? Number(info.size ?? 0) : 0;
+  const localUri = toFileUri(apkDestinationPath(directories.documents, manifest.build_number, manifest.sha256));
   try {
-    assertDownloadedApkMatchesManifest(currentBytes, manifest);
-    if (!canReuseReadyFile(localUri, manifest, info)) {
-      const verification = await verifyAndRememberApk(localUri, manifest);
-      if (snapshot !== candidate) throw new Error('Update download changed during verification');
-      await persist({
-        ...snapshot,
-        phase: 'ready',
-        buildNumber: manifest.build_number,
-        version: manifest.version,
-        downloadUrl: manifest.download_url,
-        sha256: manifest.sha256 ?? null,
-        localUri,
-        bytesWritten: verification.size,
-        totalBytes: manifest.bytes ?? verification.size,
-        lastProgressAt: new Date().toISOString(),
-        error: null,
-        verifiedSha256: manifest.sha256?.toLowerCase() ?? null,
-        verifiedBytes: verification.size,
-        verifiedAt: new Date().toISOString(),
-        verifiedReceiptVersion: APK_READY_RECEIPT_VERSION,
-      });
-    }
+    await verifyDownloadedApk(localUri, manifest);
   } catch (error) {
-    if (snapshot === candidate && candidate.phase === 'ready') {
+    if (snapshot === candidate && candidate.phase === 'ready' && candidate.localUri === localUri) {
       await persist(invalidCachedApkRecoverySnapshot(candidate, manifest));
     }
     throw error;
   }
+  if (snapshot !== candidate) throw new Error('Update download changed during verification');
   debugLog.info('app-update', `install requested build=${manifest.build_number}`);
-  if (canAutoInstall) await installDownloadedApk(localUri, canAutoInstall);
-  else await installDownloadedApk(localUri);
+  await installDownloadedApk(localUri, canAutoInstall, () => snapshot === candidate);
 }
 
 /**
@@ -1075,10 +1020,8 @@ export async function resetApkDownloadStateForTests(): Promise<void> {
   hydratePromise = null;
   activeTask = null;
   activeTaskGeneration = 0;
-  verifiedFileStamp = null;
   currentProcessVerificationTaskId = null;
-  ensureInFlight = null;
-  ensureKey = null;
+  ensureOperation = null;
   configReady = false;
   listeners.clear();
   automaticInstallInFlight = false;
