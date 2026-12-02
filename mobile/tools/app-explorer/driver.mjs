@@ -11,6 +11,19 @@ import { auditCompletion, auditCoverageLine, auditOutcomeLine, decodeAuditExport
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 
+/** The finished report also displays ratios, such as rendered route coverage. */
+export function auditScreenState(labels) {
+  const counter = labels.map(label =>
+    label.match(/^Checks ([\d,]+ \/ [\d,]+)$/)?.[1] ?? label.match(/^([\d,]+ \/ [\d,]+) Checks$/)?.[1]).find(Boolean);
+  const results = !counter && labels.includes('App health audit') &&
+    labels.some(label => ['Audit details', 'Route coverage', 'Executed'].includes(label));
+  return { counter, results };
+}
+
+function auditLabels(nodes) {
+  return nodes.filter(node => node.pkg === PKG).flatMap(node => [node.text.trim(), node.desc.trim()]);
+}
+
 const PKG = 'com.eyex.australianrates';
 const SCHEME = 'arrates';
 
@@ -778,8 +791,8 @@ class Explorer {
     const t0 = Date.now();
     while (Date.now() - t0 < 60000) {
       await sleep(2000);
-      const text = (await dumpUi()).nodes.map(n => n.text).join(' ');
-      if (!/[\d,]+ \/ [\d,]+/.test(text)) return;
+      const { nodes } = await dumpUi();
+      if (nodes.length && !auditScreenState(auditLabels(nodes)).counter) return;
     }
     sh(`am force-stop ${PKG}`, { allowFail: true });
     await this.relaunch();
@@ -858,6 +871,7 @@ class Explorer {
     let url = null;
     let outcome = null;
     let idleAtHome = 0;
+    let resultSwipes = null;
     let lastCounter = null;
     let lastProgressAt = Date.now();
     const stallMs = 12 * 60000;
@@ -873,28 +887,46 @@ class Explorer {
         await this.openAudit();
         break;
       }
-      const texts = nodes.map(n => `${n.text} ${n.desc}`);
+      const texts = auditLabels(nodes);
       const found = (texts.join('\n').match(/https:\/\/paste\.(?:rs|c-net\.org)\/[A-Za-z0-9._~-]+/g) || []).find(u => !priorUrls.has(u));
       if (found) url = found;
-      if (texts.some(t => /Audit runner failed/.test(t))) outcome = 'runner failed';
-      if (texts.some(t => /Audit cancelled/.test(t))) outcome = 'cancelled';
-      const counter = texts.join(' ').match(/([\d,]+) \/ ([\d,]+)/);
-      if (counter && counter[0] !== lastCounter) { lastCounter = counter[0]; lastProgressAt = Date.now(); }
-      if (Date.now() - lastProgressAt > stallMs) {
-        outcome = `stalled at ${lastCounter ?? 'start'}`;
-        await this.snapshot('audit stalled', { error: outcome, auditElapsedMs: Date.now() - t0 });
-        await this.cancelAudit();
-        break;
-      }
-      const uploading = texts.some(t => /^(Preparing|Uploading|Verifying) ?$/.test(t.trim()));
+      if (texts.includes('Audit runner failed')) outcome = 'runner failed';
+      if (texts.includes('Audit cancelled')) outcome = 'cancelled';
+      const uploading = texts.some(t => /^(Preparing|Uploading|Verifying)$/.test(t));
       const failedUpload = texts.some(t => /Upload failed|Upload uncertain/.test(t));
+      const { counter, results } = auditScreenState(texts);
+      if (counter && counter !== lastCounter) { lastCounter = counter; lastProgressAt = Date.now(); }
+      if (results && lastCounter && resultSwipes === null) {
+        resultSwipes = 0;
+        lastProgressAt = Date.now();
+      }
       if (Date.now() - lastShot > 60000) {
         lastShot = Date.now();
         await this.snapshot(`audit ${Math.round((Date.now() - t0) / 60000)} min`, { auditElapsedMs: Date.now() - t0 });
       }
       if (url && !uploading) break;
       if (outcome) break;
-      // Completed on the audit screen without a visible URL: look for it lower down.
+      if (resultSwipes !== null) {
+        if (failedUpload || resultSwipes >= 14 || Date.now() - lastProgressAt > stallMs) {
+          outcome = failedUpload ? 'result upload failed' : 'result export not found';
+          break;
+        }
+        // Result coverage can be below the upload card. Search towards the top
+        // first, then down from the controls to find the verified link.
+        if (!uploading && texts.includes('App health audit')) {
+          if (texts.includes('Last audit')) resultSwipes = Math.max(resultSwipes, 5);
+          this.swipe(resultSwipes < 5 ? 'up' : 'down', 0.7);
+          resultSwipes += 1;
+        }
+        continue;
+      }
+      if (Date.now() - lastProgressAt > stallMs) {
+        outcome = `stalled at ${lastCounter ?? 'start'}`;
+        await this.snapshot('audit stalled', { error: outcome, auditElapsedMs: Date.now() - t0 });
+        await this.cancelAudit();
+        break;
+      }
+      // A fast audit can complete before the first running counter is sampled.
       const onAuditHome = texts.some(t => /App health audit/.test(t)) && texts.some(t => /Last audit/.test(t));
       const runningNow = nodes.some(n => n.id === 'audit-start-live' && !n.enabled) || texts.some(t => /^(Loading|Running)/.test(t.trim()));
       if (onAuditHome && !runningNow && Date.now() - t0 > 30000) {
