@@ -3,9 +3,37 @@ import { catalogue, product, programme } from '../testUtils/publicRateJourney';
 import { publicRecommendationRows, resolvedPublicRankingRows, sourceRowForPublicRow } from '../src/data/publicRateIntegration';
 import { scopedRateConditions, scopedRateConditionsForRows, scopedRateConditionsForRowsCooperatively } from '../src/data/rateConditions';
 import { selectedConstraintFixture } from '../testUtils/selectedTargetConstraints';
+import type { HistoricalBankRateCatalogue } from '../src/data/historicalBankRateCatalogueWire';
 import type { RateRow } from '../src/types';
+import retainedBankRates from './fixtures/public_rates/history-rich-producer-6d33142.json';
 const row: RateRow = { product_key: 'loan', provider: 'Bank', product_name: 'Loan', rate_index: 4,
   rate: '0.05', lvr_tier: 'lvr_=80%', balance_min: 100000, balance_max: 900000 };
+
+test('full mortgage pricing reuses the leading decisions without changing published row order', async () => {
+  const book = retainedBankRates as unknown as HistoricalBankRateCatalogue;
+  const rows: RateRow[] = book.sections.Mortgage.map(tier => ({
+    ...tier.row, rate: String(tier.spans[0][2][0] / 100),
+  }));
+  const observed = rows[0];
+  const balance = observed.balance_min;
+  const readBalance = jest.fn(() => balance);
+  Object.defineProperty(observed, 'balance_min', { get: readBalance });
+  const inputs = { loanAmount: '', lvr: '60' };
+  const yieldControl = async () => {};
+  const full = await mortgageComparisonRowsCooperatively(rows, inputs, undefined, { yieldControl });
+  const singlePassReads = readBalance.mock.calls.length;
+  expect(full?.rows).toContain(observed);
+  expect(singlePassReads).toBeGreaterThan(0);
+  readBalance.mockClear();
+  const onReady = jest.fn(() => true);
+  const combined = await mortgageComparisonRowsCooperatively(rows, inputs, undefined, {
+    yieldControl, leading: { rows: rows.slice(0, 2), onReady },
+  });
+  expect(onReady).toHaveBeenCalledWith(expect.objectContaining({ rows: expect.arrayContaining([observed]) }));
+  expect(combined?.rows).toEqual(full?.rows);
+  expect(combined?.unverified).toBe(full?.unverified);
+  expect(readBalance).toHaveBeenCalledTimes(singlePassReads);
+});
 
 test('cooperative pricing skips condition parsing for rows outside the listed LVR', async () => {
   const fixture = selectedConstraintFixture('Mortgage', [row], [{ rateIndex: 4, text: 'LVR up to 90%.' }]);

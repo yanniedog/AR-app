@@ -408,7 +408,10 @@ export async function mortgageComparisonRowsCooperatively(
   // Source wording can narrow an LVR tier. Reject impossible rows before
   // reading that wording, and retain the caller's order.
   const matchingTiers = new Map<RateRow['lvr_tier'], boolean>();
-  const select = async (rows: RateRow[]): Promise<MortgageComparisonScope | null> => {
+  // Both passes share the publication, comparison inputs and fallback map.
+  // Keep the leading decisions by exact row identity for this request only.
+  const leadingMatches = control.leading ? new WeakMap<RateRow, MortgageComparisonMatch>() : null;
+  const select = async (rows: RateRow[], captureLeading = false): Promise<MortgageComparisonScope | null> => {
     let candidates = rows;
     let sliceStarted = now();
     if (parsed.lvr !== null) {
@@ -429,8 +432,9 @@ export async function mortgageComparisonRowsCooperatively(
         }
       }
     }
-    const prepared = await prepareMortgageComparisonRowsCooperatively(candidates, context, control);
-    if (!prepared || cancelled()) return null;
+    const fresh = leadingMatches && !captureLeading ? candidates.filter(row => !leadingMatches.has(row)) : candidates;
+    const prepared = fresh.length ? await prepareMortgageComparisonRowsCooperatively(fresh, context, control) : null;
+    if ((fresh.length > 0 && !prepared) || cancelled()) return null;
     let unverified = 0;
     const unverifiedRows = new WeakSet<RateRow>();
     const selected: RateRow[] = [];
@@ -438,8 +442,10 @@ export async function mortgageComparisonRowsCooperatively(
     for (let offset = 0; offset < candidates.length; offset += 1) {
       const row = candidates[offset];
       const point = fallbacks.get(row);
-      const state = point === undefined ? match(row, parsed, context, prepared.get(row))
-        : asUpperBound(match(row, atLvr(parsed, point), context, prepared.get(row)));
+      const metadata = prepared?.get(row);
+      const state = leadingMatches?.get(row) ?? (point === undefined ? match(row, parsed, context, metadata)
+        : asUpperBound(match(row, atLvr(parsed, point), context, metadata)));
+      if (captureLeading) leadingMatches?.set(row, state);
       if (state === 'unverified') { unverified += 1; unverifiedRows.add(row); }
       if (state === 'listed' || state === 'unverified') selected.push(row);
       if ((offset + 1) % 16 === 0 && now() - sliceStarted >= cooperativeSliceMs()) {
@@ -452,7 +458,7 @@ export async function mortgageComparisonRowsCooperatively(
   };
 
   if (control.leading) {
-    const leading = await select(control.leading.rows);
+    const leading = await select(control.leading.rows, true);
     if (!leading || cancelled() || !control.leading.onReady(leading)) return null;
     if (parsed.lvr !== null) bootCount('pricing-tier-scan-reused');
   }
