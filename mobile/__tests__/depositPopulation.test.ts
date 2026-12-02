@@ -23,7 +23,7 @@ test('count core and ready public products once across both publication sources'
 
 const diagnostic = (matching: number, scoped: number, count: number, section = 'Savings') => ({
   readiness: { surfaces: [{ id: 'rates.results', work: { depositSection: section, sourceObservation: 'complete', publishedProducts: 729,
-    pricedProducts: 729, scopedProducts: scoped, matchingProducts: matching, matchingRateRows: count },
+    sourceProvidersFailed: 0, sourceProvidersPartial: 0, pricedProducts: 729, scopedProducts: scoped, matchingProducts: matching, matchingRateRows: count },
     probes: [{ id: 'search.list', expected: Math.min(count, 20), actual: Math.min(count, 20), visible: 4 }] }] },
 }) as unknown as AuditCheckDiagnostic;
 test('a full four-row page cannot pass as catalogue coverage', () => {
@@ -50,4 +50,14 @@ test('a complete list in a partial upstream edition retains its measured count a
   expect(depositPopulationAudit('rates-savings', { ...sample, readiness: { ...sample.readiness!,
     surfaces: [{ ...surface, work: { ...surface.work, sourceObservation: 'partial', sourceProvidersFailed: 2 } }] } }))
     .toMatchObject({ state: 'measured', status: 'warn', sourceObservation: 'partial', sourceProvidersFailed: 2 });
+});
+
+test('coverage requires observed provider counts and a physically visible list', () => {
+  const sample = diagnostic(729, 729, 729);
+  const readiness = sample.readiness!;
+  const surface = readiness.surfaces[0];
+  for (const incomplete of [{ ...surface, work: { ...surface.work, sourceProvidersFailed: undefined } },
+    { ...surface, probes: [] }, { ...surface, probes: surface.probes.map(probe => ({ ...probe, visible: 0 })) }]) {
+    expect(depositPopulationAudit('rates-savings', { ...sample, readiness: { ...readiness, surfaces: [incomplete] } })?.status).toBe('warn');
+  }
 });
