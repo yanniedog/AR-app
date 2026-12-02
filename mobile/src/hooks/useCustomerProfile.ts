@@ -6,7 +6,9 @@ type Snapshot = { profile: CustomerProfile | null; busy: boolean; error: string 
 let snapshot: Snapshot = { profile: null, busy: false, error: null };
 const listeners = new Set<() => void>();
 function emit(value: Snapshot): void { snapshot = value; listeners.forEach(fn => fn()); }
-subscribeCustomerProfile(profile => emit({ ...snapshot, profile }));
+subscribeCustomerProfile((profile, event) => emit(event.reset
+  ? { profile, busy: false, error: null }
+  : { ...snapshot, profile }));
 async function load(): Promise<void> {
   if (snapshot.busy) return;
   emit({ ...snapshot, busy: true, error: null });

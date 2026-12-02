@@ -62,12 +62,20 @@ function normalizeFacets(value: Partial<MortgageComparisonFacets>): MortgageComp
 function applyFacets(facets: MortgageComparisonFacets) {
   updateRatesSection('Mortgage', current => ({ filters: { ...current.filters, ...facets } }), true);
 }
-subscribeCustomerProfile(profile => {
+subscribeCustomerProfile((profile, event) => {
   if (!profile.inputState) return;
+  if (event.reset) {
+    // The user started fresh: edits held while storage was unavailable belong to the
+    // set-aside inputs, and storage is readable again.
+    pending = {};
+    if (useMortgageComparisonProfile.getState().status === 'unavailable') useMortgageComparisonProfile.setState({ status: 'saved' });
+  }
   const previousFacets = committed?.facets;
   committed = { inputs: comparisonInputs(profile.inputState), facets: profile.inputState.comparison.facets };
   if (!pending.inputs) setMortgageComparisonInputs(committed.inputs);
-  if (!pending.facets && previousFacets && JSON.stringify(previousFacets) !== JSON.stringify(committed.facets)) applyFacets(committed.facets);
+  // On a reset, chips chosen while storage was unavailable were already applied to
+  // Rates; apply the fresh facets even when nothing was committed before.
+  if (!pending.facets && (event.reset || (previousFacets && JSON.stringify(previousFacets) !== JSON.stringify(committed.facets)))) applyFacets(committed.facets);
   publishProfile();
 });
 

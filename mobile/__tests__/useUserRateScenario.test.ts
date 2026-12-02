@@ -5,6 +5,7 @@ import { loadCustomerProfile } from '../src/data/customerProfileStorage';
 
 import {
   ensureUserRateScenarioLoaded,
+  startFreshUserRateScenario,
   flushUserRateScenario,
   getUserRateScenarioSnapshotForTests,
   resetUserRateScenarioStoreForTests,
@@ -40,6 +41,21 @@ describe('shared user rate scenario store', () => {
 
     await ensureUserRateScenarioLoaded();
     expect(getUserRateScenarioSnapshotForTests().storageStatus).toBe('ready');
+  });
+
+  it('starts fresh only on request, setting the unreadable copy aside', async () => {
+    values.set('ar.customer-profile.v1', '{corrupt');
+    await ensureUserRateScenarioLoaded();
+    await ensureUserRateScenarioLoaded();
+    expect(getUserRateScenarioSnapshotForTests().storageStatus).toBe('error');
+    expect(values.get('ar.customer-profile.v1')).toBe('{corrupt');
+
+    expect(await startFreshUserRateScenario()).toBe(true);
+    expect(getUserRateScenarioSnapshotForTests().storageStatus).toBe('ready');
+    const { readSecureStoreValue } = jest.requireActual('../src/lib/secureStoreValue');
+    expect(JSON.parse(await readSecureStoreValue('ar.customer-profile.set-aside.v1'))[0].value).toBe('{corrupt');
+    expect(updateUserRateScenario(value => value)).toBe(true);
+    expect(await startFreshUserRateScenario()).toBe(false);
   });
 
   it('retains an incomplete encrypted generation and blocks edits until recovery', async () => {

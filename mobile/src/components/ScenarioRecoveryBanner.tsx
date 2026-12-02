@@ -1,20 +1,38 @@
 import React from 'react';
-import { Pressable, View } from 'react-native';
+import { Alert, Pressable, View } from 'react-native';
 
 import { useUserRateScenario } from '../hooks/useUserRateScenario';
 import { useTheme } from '../theme/ThemeProvider';
 import { AppText, androidRipple } from './ui';
-import { uiLabel } from '../lib/uiCopy';
+import { uiJoin, uiLabel } from '../lib/uiCopy';
 
 /**
- * A failed encrypted read is retained and retryable, never reset to blank inputs.
+ * A failed encrypted read is retained and retryable. Starting fresh is the user's
+ * explicit, confirmed choice, and sets the unreadable copy aside rather than deleting it.
  */
 export function ScenarioRecoveryBanner() {
   const theme = useTheme();
-  const { warning, dismissWarning, storageStatus, retryLoad } = useUserRateScenario();
+  const { warning, dismissWarning, storageStatus, retryLoad, startFresh } = useUserRateScenario();
   const failed = storageStatus === 'error';
 
   if (!warning && !failed) return null;
+
+  const confirmStartFresh = () => {
+    // Consequences as factual rows, not prose (docs/UI_COPY_CONTRACT.md).
+    Alert.alert(uiLabel('Start fresh?'), uiJoin(uiLabel('Saved inputs'), ': ', uiLabel('Set aside'), ' / ', uiLabel('This device'), ' · ', uiLabel('Inputs'), ': ', uiLabel('Empty')), [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Start fresh', style: 'destructive', onPress: () => void startFresh() },
+    ]);
+  };
+  const actionStyle = ({ pressed }: { pressed: boolean }) => ({
+    minWidth: 56,
+    minHeight: 48,
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
+    borderRadius: theme.radius.sm,
+    opacity: pressed ? 0.72 : 1,
+    overflow: 'hidden' as const,
+  });
 
   return (
     <View
@@ -47,20 +65,26 @@ export function ScenarioRecoveryBanner() {
         onPress={failed ? () => void retryLoad() : dismissWarning}
         hitSlop={4}
         android_ripple={androidRipple(theme.colors.primaryMuted, true)}
-        style={({ pressed }) => ({
-          minWidth: 56,
-          minHeight: 48,
-          alignItems: 'center',
-          justifyContent: 'center',
-          borderRadius: theme.radius.sm,
-          opacity: pressed ? 0.72 : 1,
-          overflow: 'hidden',
-        })}
+        style={actionStyle}
       >
         <AppText variant="small" weight="700" color="primary">
           {uiLabel(failed ? 'Retry' : 'Done')}
         </AppText>
       </Pressable>
+      {failed ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={uiLabel('Start fresh')}
+          onPress={confirmStartFresh}
+          hitSlop={4}
+          android_ripple={androidRipple(theme.colors.primaryMuted, true)}
+          style={actionStyle}
+        >
+          <AppText variant="small" weight="700" color="primary">
+            {uiLabel('Start fresh')}
+          </AppText>
+        </Pressable>
+      ) : null}
     </View>
   );
 }
