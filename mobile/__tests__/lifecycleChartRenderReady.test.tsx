@@ -241,4 +241,26 @@ describe('LifecycleChart render evidence', () => {
       .toMatchObject({ min: 1, max: 1, now: 1 });
     act(() => tree.unmount());
   });
+
+  it('keeps four offset scenarios distinct and emphasises the offset plan', () => {
+    const ids = ['offset-none', 'offset-steady', 'offset-plan', 'offset-boost'] as const;
+    const offsets = ids.map((id, index) => ({
+      ...series, id,
+      points: [point, { ...point, date: '2026-10-03', balance: 499_000 - index * 1_000 }],
+    }));
+    let tree!: InspectableRenderer;
+    act(() => { tree = TestRenderer.create(<LifecycleChart section="Mortgage" history={[]}
+      series={offsets} metric="balance" asAt={point.date} renderRevision="offsets" />) as InspectableRenderer; });
+    act(() => (tree.root.findByProps({ accessibilityRole: 'adjustable' }).props.onLayout as (event: unknown) => void)({
+      nativeEvent: { layout: { width: 320 } },
+    }));
+    measuredSvg(tree);
+    const root = tree.root as unknown as { findAll: (match: (node: TestNode) => boolean) => TestNode[] };
+    const lines = root.findAll(node => node.props.fill === 'none' && node.props.strokeLinejoin === 'round'
+      && typeof node.props.d === 'string');
+    expect(lines).toHaveLength(4);
+    expect(new Set(lines.map(node => `${String(node.props.stroke)}|${String(node.props.strokeDasharray)}`)).size).toBe(4);
+    expect(lines.map(node => node.props.strokeWidth)).toEqual([2.1, 2.1, 2.8, 2.1]);
+    act(() => tree.unmount());
+  });
 });

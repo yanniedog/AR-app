@@ -234,7 +234,7 @@ export const UI_LABELS = [
   'Lower rate', 'Higher rate', 'No offset', 'Offset stays level', 'Your offset plan',
   'Interest / month', 'Principal / month', 'Total principal', 'Interest ÷ principal',
   'Total interest ÷ principal', 'Net deposits / month', 'Total net deposits', 'Next month',
-  'Previous month', '×', 'Solid', 'Long-dashed', 'Dotted', 'Open source',
+  'Previous month', '×', 'Solid', 'Long-dashed', 'Dotted', 'Dash-dotted', 'Open source',
   'Timed', 'Good', 'Needs review', 'Not run', 'Healthy', 'Failures found', 'Diagnosis',
   'Routes verified', 'Semantic actions verified', 'Route coverage',
   'Results', 'Checks', 'Executed', 'Declared unavailable', 'Unexpected', 'Not measured',
