@@ -1,13 +1,14 @@
 import { Platform } from 'react-native';
 import { SECURE_STORE_KEYS } from '../src/lib/secureStoreKey';
-import { readSecureStoreValue, writeSecureStoreValue } from '../src/lib/secureStoreValue';
+import { deleteSecureStoreValue, readSecureStoreValue, writeSecureStoreValue } from '../src/lib/secureStoreValue';
 import { loadCustomerProfile, startFreshCustomerProfile, updateCustomerProfile } from '../src/data/customerProfileStorage';
-jest.mock('../src/lib/secureStoreValue', () => ({ readSecureStoreValue: jest.fn(), writeSecureStoreValue: jest.fn() }));
+jest.mock('../src/lib/secureStoreValue', () => ({ deleteSecureStoreValue: jest.fn(), readSecureStoreValue: jest.fn(), writeSecureStoreValue: jest.fn() }));
 const values = new Map<string, string>();
 const originalOS = Platform.OS;
 beforeEach(() => {
   values.clear(); jest.clearAllMocks(); Object.defineProperty(Platform, 'OS', { configurable: true, value: 'android' });
   jest.mocked(readSecureStoreValue).mockImplementation(async key => values.get(key) ?? null);
+  jest.mocked(deleteSecureStoreValue).mockImplementation(async key => { values.delete(key); });
   jest.mocked(writeSecureStoreValue).mockImplementation(async (key, value) => { values.set(key, value); });
 });
 afterAll(() => Object.defineProperty(Platform, 'OS', { configurable: true, value: originalOS }));
@@ -76,16 +77,27 @@ test('start fresh sets an unreadable profile aside before writing an empty one',
   await startFreshCustomerProfile(() => new Date('2026-11-30T03:00:00Z'));
   expect(JSON.parse(values.get(SECURE_STORE_KEYS.customerProfileSetAside)!).map((c: { value: string }) => c.value)).toEqual(['{corrupt', '{again']);
 });
-test('start fresh sets a readable profile aside too, so no saved value carries over', async () => {
+test('start fresh retains readable answers and starts the scenario empty after migration fails', async () => {
   values.set(SECURE_STORE_KEYS.userRateScenario, '{"version":3,"savings":{"balance":"12"}}');
   const readable = await loadCustomerProfile();
   expect(readable.answers['legacy.savings.balance']).toBeDefined();
+  const stored = JSON.stringify({ ...readable, inputState: undefined });
+  values.set(SECURE_STORE_KEYS.customerProfile, stored);
   values.set(SECURE_STORE_KEYS.userRateScenario, '{corrupt');
+  await expect(loadCustomerProfile()).rejects.toThrow();
   const fresh = await startFreshCustomerProfile();
-  expect(fresh.answers['legacy.savings.balance']).toBeUndefined();
-  expect(JSON.parse(values.get(SECURE_STORE_KEYS.customerProfileSetAside)!)[0].value).toBe(JSON.stringify(readable));
+  expect(fresh.answers).toEqual(readable.answers);
+  expect(fresh.inputState?.scenario.savings.balance).toBe('');
+  expect(JSON.parse(values.get(SECURE_STORE_KEYS.customerProfileSetAside)!)[0].value).toBe(stored);
   expect(values.get(SECURE_STORE_KEYS.userRateScenario)).toBe('{corrupt');
   expect(await loadCustomerProfile()).toEqual(fresh);
+});
+test('a failed first archive verification restores the missing key', async () => {
+  values.set(SECURE_STORE_KEYS.customerProfile, '{corrupt');
+  jest.mocked(writeSecureStoreValue).mockImplementation(async key => { values.set(key, 'torn'); });
+  await expect(startFreshCustomerProfile()).rejects.toThrow('could not be set aside');
+  expect(values.has(SECURE_STORE_KEYS.customerProfileSetAside)).toBe(false);
+  expect(values.get(SECURE_STORE_KEYS.customerProfile)).toBe('{corrupt');
 });
 test('a retry does not set the same unreadable copy aside twice', async () => {
   values.set(SECURE_STORE_KEYS.customerProfileSetAside, JSON.stringify([{ setAsideAt: null, value: 'a' }, { setAsideAt: null, value: 'b' }, { setAsideAt: null, value: '{corrupt' }]));

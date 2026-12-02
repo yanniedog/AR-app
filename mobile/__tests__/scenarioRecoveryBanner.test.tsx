@@ -1,9 +1,10 @@
 import * as SecureStore from 'expo-secure-store';
 import React from 'react';
 import TestRenderer, { act, type ReactTestRenderer } from 'react-test-renderer';
-import { Alert, Platform } from 'react-native';
+import { Alert, Platform, Text } from 'react-native';
 
 import { ScenarioRecoveryBanner } from '../src/components/ScenarioRecoveryBanner';
+import { useCustomerProfile } from '../src/hooks/useCustomerProfile';
 import {
   ensureUserRateScenarioLoaded,
   resetUserRateScenarioStoreForTests,
@@ -58,15 +59,23 @@ describe('ScenarioRecoveryBanner', () => {
   });
 
   it('starts fresh only after confirmation and keeps the unreadable copy aside', async () => {
+    let retryProfile!: () => Promise<void>;
+    function ProfileStatus() {
+      const { profile, error, retry } = useCustomerProfile();
+      retryProfile = retry;
+      return <Text accessibilityLabel={error ? 'Profile error' : profile ? 'Profile ready' : 'Loading profile'} />;
+    }
     const values = new Map<string, string>([['ar.customer-profile.v1', '{corrupt']]);
     jest.mocked(SecureStore.getItemAsync).mockImplementation(async key => values.get(key) ?? null);
     jest.mocked(SecureStore.setItemAsync).mockImplementation(async (key, value) => { values.set(key, value); });
     const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
     let tree!: InspectableRenderer;
     await act(async () => {
-      tree = TestRenderer.create(<ScenarioRecoveryBanner />) as InspectableRenderer;
+      tree = TestRenderer.create(<><ScenarioRecoveryBanner /><ProfileStatus /></>) as InspectableRenderer;
       await ensureUserRateScenarioLoaded();
     });
+    await act(async () => { await retryProfile(); });
+    expect(tree.root.findByProps({ accessibilityLabel: 'Profile error' })).toBeTruthy();
     const startFresh = tree.root.findByProps({ accessibilityLabel: 'Start fresh' });
     await act(async () => {
       (startFresh.props.onPress as () => void)();
@@ -82,6 +91,7 @@ describe('ScenarioRecoveryBanner', () => {
     });
     expect(SecureStore.deleteItemAsync).not.toHaveBeenCalled();
     expect(values.has('ar.customer-profile.set-aside.v1')).toBe(true);
+    expect(tree.root.findByProps({ accessibilityLabel: 'Profile ready' })).toBeTruthy();
     expect(() => tree.root.findByProps({ accessibilityRole: 'alert' })).toThrow();
     alert.mockRestore();
     act(() => tree.unmount());

@@ -1,6 +1,6 @@
 import { Platform } from 'react-native';
 import { SECURE_STORE_KEYS } from '../lib/secureStoreKey';
-import { readSecureStoreValue, writeSecureStoreValue } from '../lib/secureStoreValue';
+import { deleteSecureStoreValue, readSecureStoreValue, writeSecureStoreValue } from '../lib/secureStoreValue';
 import { type CustomerProfile, validateProfile } from './customerProfile';
 import { migrateCustomerProfile } from './customerProfileMigration';
 import { migrateInputState, reconcileProfileAnswers } from './customerInputState';
@@ -55,8 +55,8 @@ type SetAsideCopy = { setAsideAt: string | null; value: string };
 
 /**
  * The user's explicit "Start fresh" after unreadable saved inputs. Whatever profile is
- * stored is set aside under its own key (never deleted) before a wholly empty profile
- * is written, so no earlier value carries into the fresh inputs. A read that fails
+ * stored is set aside under its own key before writing empty scenario inputs.
+ * Validated answers and negotiated terms stay available. A read that fails
  * outright (keystore unavailable) refuses, because the stored bytes cannot be
  * preserved first; a set-aside that cannot be verified restores the previous archive.
  */
@@ -80,15 +80,25 @@ export function startFreshCustomerProfile(now: () => Date = () => new Date()): P
           verified = await readSecureStoreValue(SECURE_STORE_KEYS.customerProfileSetAside, { preserveIncomplete: true }) === setAside;
         } finally {
           // Keep the earlier archive intact whenever the replacement is not verified.
-          if (!verified && previous !== null) {
-            await writeSecureStoreValue(SECURE_STORE_KEYS.customerProfileSetAside, previous).catch(() => undefined);
+          if (!verified) {
+            if (previous === null) await deleteSecureStoreValue(SECURE_STORE_KEYS.customerProfileSetAside);
+            else await writeSecureStoreValue(SECURE_STORE_KEYS.customerProfileSetAside, previous);
           }
         }
         if (!verified) throw new Error('The unreadable saved inputs could not be set aside, so nothing was changed.');
       }
     }
     const base = migrateCustomerProfile(null);
-    const fresh = validateProfile({ ...base, inputState: migrateInputState(base, null, null) });
+    const inputState = migrateInputState(base, null, null);
+    let retained: CustomerProfile | null = null;
+    if (stored !== null) {
+      try {
+        retained = validateProfile({ ...JSON.parse(stored), inputState });
+      } catch { /* The verified set-aside retains the original unreadable profile. */ }
+    }
+    const fresh = validateProfile(retained
+      ? { ...retained, revision: retained.revision + 1 }
+      : { ...base, inputState });
     const encoded = JSON.stringify(fresh);
     await writeSecureStoreValue(SECURE_STORE_KEYS.customerProfile, encoded);
     if (await readSecureStoreValue(SECURE_STORE_KEYS.customerProfile, { preserveIncomplete: true }) !== encoded) throw new Error('Customer profile write could not be verified.');
