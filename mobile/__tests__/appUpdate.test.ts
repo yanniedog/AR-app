@@ -577,7 +577,7 @@ describe('APK download integrity', () => {
     }
   });
 
-  it('surfaces native sha256 timeouts without starting duplicate native work', async () => {
+  it('allows a replacement hash after timeout and bounds native I/O on repeated storage hangs', async () => {
     jest.useFakeTimers();
     try {
       jest.mocked(NativeFileSystem.hash).mockClear();
@@ -588,9 +588,9 @@ describe('APK download integrity', () => {
         size: baseManifest.bytes!,
         modificationTime: 0,
       });
-      jest.mocked(NativeFileSystem.hash).mockImplementationOnce(
-        () => new Promise<string>(() => undefined),
-      );
+      const finish: Array<(value: string) => void> = [];
+      const delayed = () => new Promise<string>(resolve => { finish.push(resolve); });
+      jest.mocked(NativeFileSystem.hash).mockImplementationOnce(delayed).mockImplementationOnce(delayed);
 
       const verification = expect(
         verifyDownloadedApk('file:///docs/app-update-42.apk', baseManifest),
@@ -607,7 +607,9 @@ describe('APK download integrity', () => {
       ).rejects.toThrow(/verification timed out after 120000ms/i);
       await jest.advanceTimersByTimeAsync(120_000);
       await retry;
-      expect(NativeFileSystem.hash).toHaveBeenCalledTimes(1);
+      await expect(verifyDownloadedApk('file:///docs/app-update-42.apk', baseManifest)).rejects.toThrow(/waiting for storage/i);
+      expect(NativeFileSystem.hash).toHaveBeenCalledTimes(2);
+      finish.forEach(resolve => resolve('expired'));
     } finally {
       jest.useRealTimers();
     }

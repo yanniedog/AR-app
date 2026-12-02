@@ -14,7 +14,6 @@ import {
   MAX_LOG_FILE_BYTES,
   MAX_LOG_LINES,
   LOG_FILE_ROLLOVER_TARGET_BYTES,
-  PASTE_RS_ATTEMPT_TIMEOUT_MS,
   PASTE_RS_MAX_FULL_UPLOAD_BYTES,
   PASTE_RS_TAIL_MAX_BYTES,
   PASTE_CNET_URL,
@@ -603,7 +602,6 @@ describe('uploadLogsToPasteRs', () => {
     expect(result.attempts).toBe(1);
     expect(result.originalBytes).toBe(5);
     expect(result.uploadedBytes).toBe(5);
-    expect(PASTE_RS_ATTEMPT_TIMEOUT_MS).toBe(20_000);
     expect(mockFetch).toHaveBeenCalledWith(
       'https://paste.rs/',
       expect.objectContaining({
@@ -612,6 +610,12 @@ describe('uploadLogsToPasteRs', () => {
         signal: expect.any(AbortSignal),
       }),
     );
+  });
+
+  it.each(['http://paste.rs/link', 'https://example.com/link'])('rejects an invalid success URL %s without retry', async url => {
+    const send = jest.fn(async () => ({ status: 201, text: async () => url })) as unknown as typeof fetch;
+    await expect(uploadLogsToPasteRs('hello', send)).rejects.toThrow('invalid upload link');
+    expect(send).toHaveBeenCalledTimes(1);
   });
 
   it('marks truncated on 206', async () => {
@@ -1531,6 +1535,15 @@ describe('debugLog integration', () => {
 
   afterEach(() => {
     setObservabilityDepsForTests(null);
+  });
+
+  it('redacts a legacy storage tail before displaying it in memory', async () => {
+    await AsyncStorage.setItem('ar-debug-log-tail', JSON.stringify([{
+      ts: '2026-01-01T00:00:00.000Z', level: 'info', tag: 'auth', message: 'token=private-value',
+    }]));
+    await debugLog.restoreFromStorage();
+    expect(debugLog.getText()).toContain('token=[REDACTED]');
+    expect(debugLog.getEntries()[0].message).not.toContain('private-value');
   });
 
   it('stores redacted lines and restores tail snapshot', async () => {

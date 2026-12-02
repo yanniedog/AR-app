@@ -247,7 +247,7 @@ describe('performance audit journeys', () => {
     expect(journeys.find(item => item.id === 'rates')).toMatchObject({ expectedPath: '/browse', expectedSurface: 'rates.results' });
     expect(journeys.find(item => item.id === 'market')).toMatchObject({ expectedPath: '/market', expectedSurface: 'market.overview' });
     expect(journeys.find(item => item.id === 'rates-mortgage')).toMatchObject({ href: { pathname: '/browse' }, expectedSection: 'Mortgage', expectedSurface: 'rates.results' });
-    expect(journeys.find(item => item.id === 'projections')).toMatchObject({ href: { pathname: '/calculator', params: { mode: 'project' } }, expectedPath: '/calculator', expectedSurface: 'projections.lifecycle-chart' });
+    expect(journeys.find(item => item.id === 'projections')).toMatchObject({ href: { pathname: '/calculator', params: { section: 'Mortgage', mode: 'project' } }, expectedPath: '/calculator', expectedSurface: 'projections.lifecycle-chart', navigationKind: 'stack' });
     expect(journeys.some(item => ['home.hub', 'rates.hub', 'market.hub', 'tools.hub', 'browse.hierarchy', 'lenders.list', 'today.hero'].includes(item.expectedSurface))).toBe(false);
   });
 

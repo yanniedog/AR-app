@@ -1,6 +1,7 @@
 import * as SecureStore from 'expo-secure-store';
 import { Platform } from 'react-native';
 import { loadUserRateScenario } from '../src/data/userRateScenario';
+import { SECURE_STORE_KEYS } from '../src/lib/secureStoreKey';
 import { loadCustomerProfile } from '../src/data/customerProfileStorage';
 
 import {
@@ -90,6 +91,7 @@ describe('shared user rate scenario store', () => {
       updateUserRateScenario(value => ({ ...value, savings: { ...value.savings, balance: '125' } }));
       expect(SecureStore.setItemAsync).not.toHaveBeenCalled();
       await expect(flushUserRateScenario()).resolves.toBe(true);
+      expect(jest.mocked(SecureStore.setItemAsync).mock.calls.filter(([key]) => key === SECURE_STORE_KEYS.customerProfile)).toHaveLength(1);
       expect((await loadCustomerProfile()).revision).toBe(initialRevision + 1);
       expect((await loadUserRateScenario()).savings.balance).toBe('125');
       expect(jest.getTimerCount()).toBe(0);
