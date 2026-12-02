@@ -4121,7 +4121,7 @@ export function PerformanceAuditRunner() {
             complete:
               checks.length === total &&
               checks.every((check) => check.status !== 'skipped') &&
-              checks.every((check) => check.metrics.availabilityFailure !== true) &&
+              checks.every((check) => check.metrics.availabilityFailure !== true && check.metrics.executionAttempted !== false) &&
               journeyChecks.every((check) =>
                 check.metrics.executionAttempted === true &&
                 check.metrics.actionInvoked === true &&

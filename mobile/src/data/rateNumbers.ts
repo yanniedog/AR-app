@@ -1,8 +1,12 @@
+export function isRateString(value: unknown): value is string {
+  return typeof value === 'string' && /^-?\d{1,16}(?:\.\d{1,16})?$/.test(value);
+}
+
 /** Parse a rate that may be a normalized fraction ("0.0634") or a raw percent ("6.34"). */
 export function toFraction(rate: string | number | null | undefined): number | null {
-  if (rate === null || rate === undefined || (typeof rate === 'string' && !rate.trim())) return null;
+  if (typeof rate !== 'number' && !isRateString(rate)) return null;
   const n = typeof rate === 'number' ? rate : Number(rate);
-  if (!isFinite(n) || n < 0) return null;
+  if (!Number.isFinite(n)) return null;
   return n > 1 ? n / 100 : n;
 }
 

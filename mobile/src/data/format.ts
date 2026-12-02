@@ -21,7 +21,7 @@ export function formatRate(rate: string | number | null | undefined, digits = 2)
  * must render as "0.00%" rather than the missing-rate em dash.
  */
 export function formatRankedFraction(fraction: number | null | undefined, digits = 2): UiText {
-  return fraction === null || fraction === undefined || !isFinite(fraction) || fraction < 0 ? uiLabel('—') : uiRate(fraction, digits);
+  return fraction === null || fraction === undefined || !isFinite(fraction) ? uiLabel('—') : uiRate(fraction, digits);
 }
 
 /** Percent digits only (no suffix) — chart axis labels. */

@@ -250,7 +250,7 @@ export interface AppState {
     filters: FilterSnapshot;
   }) => Subscription | undefined;
   setPref: <K extends keyof Prefs>(key: K, value: Prefs[K]) => void;
-  setPrefs: (values: Partial<Prefs>) => void;
+  setPrefs: (values: Partial<Prefs>, options?: { warmAssets?: boolean }) => void;
   setActiveSection: (section: SectionKey) => void;
   clearCache: () => Promise<void>;
   clearRefreshOutcome: () => void;

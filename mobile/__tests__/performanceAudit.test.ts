@@ -86,7 +86,7 @@ describe('performance audit preference restoration', () => {
       { setPrefs, ensureSearchIndex, ensureHistoryBanks, ensureBankInsights },
     );
 
-    expect(setPrefs).toHaveBeenCalledTimes(1);
+    expect(setPrefs).toHaveBeenCalledWith(expect.objectContaining({ enableDeepSearch: true }), { warmAssets: false });
     expect(ensureSearchIndex).toHaveBeenCalledTimes(1);
     expect(ensureHistoryBanks).toHaveBeenCalledTimes(1);
     expect(ensureBankInsights).toHaveBeenCalledTimes(1);

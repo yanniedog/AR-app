@@ -240,7 +240,7 @@ export function auditOptionalAssetAvailability(
 }
 
 export interface PerformanceAuditPreferenceRestoration {
-  setPrefs: (prefs: Partial<Prefs>) => void;
+  setPrefs: (prefs: Partial<Prefs>, options?: { warmAssets?: boolean }) => void;
   ensureSearchIndex: () => Promise<unknown>;
   ensureHistoryBanks: () => Promise<unknown>;
   ensureBankInsights: () => Promise<unknown>;
@@ -251,7 +251,7 @@ export async function restorePerformanceAuditPreferences(
   snapshot: Prefs,
   restoration: PerformanceAuditPreferenceRestoration,
 ): Promise<void> {
-  restoration.setPrefs(snapshot);
+  restoration.setPrefs(snapshot, { warmAssets: false });
   await Promise.all([
     snapshot.enableDeepSearch ? restoration.ensureSearchIndex() : Promise.resolve(),
     snapshot.showHistoryRibbon ? restoration.ensureHistoryBanks() : Promise.resolve(),

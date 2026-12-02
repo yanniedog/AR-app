@@ -115,7 +115,7 @@ describe('paletteFromM3Scheme', () => {
       paletteFromM3Scheme(mockLightScheme, false),
       paletteFromM3Scheme(mockDarkScheme, true),
     ]) {
-      for (const background of [palette.bg, palette.surface, palette.surfaceAlt, palette.card]) {
+      for (const background of [palette.bg, palette.surface, palette.surfaceAlt, palette.card, palette.primaryMuted]) {
         expect(contrastRatio(palette.textFaint, background)).toBeGreaterThanOrEqual(4.5);
       }
     }
