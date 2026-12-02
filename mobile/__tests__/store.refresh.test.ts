@@ -303,6 +303,20 @@ describe('store refresh lifecycle', () => {
     prepare.mockRestore();
   });
 
+  it.each([false, true])('discards a stale calendar when the selected legacy edition has no calendar (same core=%s)', async sameCore => {
+    const previous: Manifest = { ...remoteManifest, files: { core: remoteManifest.files.core, details: remoteManifest.files.details } };
+    const next = sameCore ? previous : { ...previous, files: { ...previous.files,
+      core: { ...previous.files.core, sha256: 'c'.repeat(64) } } };
+    useStore.setState({ source: 'remote', manifest: previous, core: remoteCore,
+      rbaCalendar: { timezone: 'Australia/Sydney', decisions: [], schedule: [] }, rbaCalendarSha: 'e'.repeat(64) });
+    mockReadMeta.mockResolvedValue({ manifest: previous, source: 'remote', coreSha: previous.files.core.sha256, detailsSha: null });
+    mockFetchManifest.mockResolvedValue(next);
+    mockDownloadCore.mockResolvedValue({ core: remoteCore, text: JSON.stringify(remoteCore), integrity: sampleCoreIntegrity });
+    expect(await useStore.getState().refresh({})).toBe(!sameCore);
+    expect(useStore.getState().rbaCalendar).toBeNull();
+    expect(useStore.getState().rbaCalendarSha).toBeNull();
+  });
+
   it('syncs source to remote on up-to-date refresh and clears refreshing', async () => {
     const prepareHistory = jest.spyOn(bankRateHistorySync, 'prepareReadyBankRateHistory');
     useStore.setState({ productHistory: { schema_version: 1, run_date: remoteCore.run_date,

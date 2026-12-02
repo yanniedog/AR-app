@@ -96,6 +96,10 @@ function acquisitionError(message, cause) {
   return error;
 }
 
+function unavailableFile(error) {
+  return ['ENOENT', 'ENOTDIR', 'EACCES', 'EPERM', 'EIO'].includes(error.code);
+}
+
 async function fetchBytes(source, maxBytes, repo = 'yanniedog/AR-local', transports = [], timeoutMs = 60000) {
   const url = publicationSource(source, repo);
   if (!Number.isSafeInteger(maxBytes) || maxBytes <= 0 || maxBytes > MAX_COMPRESSED) throw new Error('Invalid publication byte limit');
@@ -162,13 +166,18 @@ function options(args) {
 function privateFile(directory, name, maxBytes) {
   if (typeof name !== 'string' || !/^[A-Za-z0-9_.-]+$/.test(name)) throw new Error('Unsafe candidate filename');
   const filename = path.join(directory, name);
-  const stat = fs.lstatSync(filename);
-  if (!stat.isFile() || stat.nlink !== 1 || fs.realpathSync(filename) !== filename || stat.size > maxBytes) {
-    throw new Error('Candidate file must be a bounded, unique regular file');
+  try {
+    const stat = fs.lstatSync(filename);
+    if (!stat.isFile() || stat.nlink !== 1 || fs.realpathSync(filename) !== filename || stat.size > maxBytes) {
+      throw new Error('Candidate file must be a bounded, unique regular file');
+    }
+    const bytes = fs.readFileSync(filename);
+    if (bytes.length > maxBytes) throw new Error('Candidate file exceeds byte limit');
+    return bytes;
+  } catch (error) {
+    if (unavailableFile(error)) throw acquisitionError(error.message, error);
+    throw error;
   }
-  const bytes = fs.readFileSync(filename);
-  if (bytes.length > maxBytes) throw new Error('Candidate file exceeds byte limit');
-  return bytes;
 }
 
 function historySourceSelection(catalogue, manifest, index) {
@@ -210,7 +219,7 @@ async function audit(opts) {
   const index = indexBytes ? parseDatesIndex(JSON.parse(indexBytes.toString('utf8')), opts.repo) : null;
   if (!directory && !index) throw new Error('Invalid dates index');
   const selectedDate = opts.date ?? index?.latest_date;
-  if (index && !index.dates.includes(selectedDate)) throw acquisitionError('Requested date is not published');
+  if (index && !index.dates.includes(selectedDate)) throw new Error('Requested date is not published');
   const head = index?.revision_heads?.[selectedDate];
   const manifestUrl = directory ? null : head?.manifest_url ?? (opts.date ? `${base}app-payload-${selectedDate}/manifest.json` : contract.manifestUrl);
   const manifestBytes = directory ? privateFile(directory, 'manifest.json', 4 * 1024 * 1024) : await publicBytes(manifestUrl, 4 * 1024 * 1024);
@@ -360,21 +369,25 @@ async function audit(opts) {
     financialAssets: evidence, publicTransportVerified, read: readOptional });
   const optionalCriteria = await auditProductCriteria({ manifest, read: readOptional, publicTransportVerified: !directory && publicTransportVerified });
   if (optionalEvidence) Object.assign(evidence, optionalEvidence.assets);
-  if (!directory && (optionalEvidence?.receipt.status === 'PASS' || optionalCriteria.status === 'PASS')) {
+  if (!directory) {
     let finalIndex;
     try { finalIndex = await publicBytes(`${contract.datesIndexUrl}?_=${Date.now()}`, 4 * 1024 * 1024); }
     catch (error) {
       if (error.code !== 'acquisition_unavailable') throw error;
+      evidence.dates_index = { status: 'BLOCKED', error: error.message };
       if (optionalEvidence?.receipt.status === 'PASS') Object.assign(optionalEvidence.receipt, { status: 'BLOCKED', selected_head_verified: false, error: error.message });
       if (optionalCriteria.status === 'PASS') Object.assign(optionalCriteria, { status: 'BLOCKED', source_current: false, error: error.message });
     }
     if (finalIndex && hash(finalIndex) !== hash(indexBytes)) {
-      if (optionalEvidence) Object.assign(optionalEvidence.receipt, { status: 'FAIL', selected_head_verified: false,
+      evidence.dates_index = { status: 'FAIL', error: 'Publication index changed during audit' };
+      if (optionalEvidence?.receipt.status === 'PASS') Object.assign(optionalEvidence.receipt, { status: 'FAIL', selected_head_verified: false,
         error: 'Selected publication index changed during complete evidence audit' });
-      Object.assign(optionalCriteria, { status: 'FAIL', source_current: false,
+      if (optionalCriteria.status === 'PASS') Object.assign(optionalCriteria, { status: 'FAIL', source_current: false,
         error: 'Selected publication index changed during complete criteria audit' });
     }
   }
+  acquisitionBlocked ||= Object.values(evidence).some(asset => asset.status === 'BLOCKED') ||
+    optionalEvidence?.receipt.status === 'BLOCKED' || optionalCriteria.status === 'BLOCKED';
   const normalized = decoded.core ? normalizeCoreWithIntegrity(decoded.core, { coreSha256: manifest.files.core.sha256 }) : null;
   const coreKeys = new Set(Object.values(normalized?.core.sections ?? {}).flatMap((section) => section.rates).map((row) => row.product_key));
   const detailKeys = Object.keys(decoded.details?.products ?? {});
@@ -461,8 +474,7 @@ async function main() {
   let report;
   try { report = await audit(opts); }
   catch (error) {
-    const unavailable = error.code === 'acquisition_unavailable' ||
-      ['ENOENT', 'ENOTDIR', 'EACCES', 'EPERM', 'EIO'].includes(error.code);
+    const unavailable = error.code === 'acquisition_unavailable' || unavailableFile(error);
     report = { schema_version: 1, audited_at: new Date().toISOString(), status: unavailable ? 'BLOCKED' : 'FAIL',
       acquisition: opts.directory ? 'private_candidate' : 'public_http', publication_verified: false, error: error.message };
   }
