@@ -62,7 +62,7 @@
     "name": "calculator",
     "open": "/calculator",
     "scroll": 0,
-    "why": "calculator"
+    "why": "Check the touch target of the Variable rate held switch on the calculator."
   },
   {
     "name": "projections",
@@ -104,20 +104,17 @@
     "why": "Settings Data and App update status. When an update is available and What's new is open, verify the Full changelog link has a 48 dp touch target."
   },
   {
-    "name": "debug-log",
-    "open": "/about",
-    "taps": [
-      "Diagnostics",
-      "Debug log"
-    ],
-    "visibleAction": "Upload and copy link",
-    "why": "Debug log controls remain visible on the emulator viewport"
+    "name": "market-movements",
+    "open": "/market",
+    "scroll": 1,
+    "visibleAction": "Show 30-day movers",
+    "why": "Check that the longer window is reachable beside the seven-day movement feed."
   },
   {
     "name": "profile",
     "open": "/profile",
     "scroll": 0,
-    "why": "Verify that saved requirements and their clear action are reachable above the product filters."
+    "why": "Check access to saved requirements and the available space above the tab bar for Undo after a clear."
   },
   {
     "name": "product-history",

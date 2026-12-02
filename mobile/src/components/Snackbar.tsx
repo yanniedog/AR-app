@@ -20,11 +20,9 @@ export function UndoSnackbar({
     <View
       pointerEvents="box-none"
       style={{
-        position: 'absolute',
-        left: 16,
-        right: 16,
-        bottom: 16,
-        zIndex: 100,
+        flexShrink: 0,
+        marginHorizontal: 16,
+        marginVertical: 8,
       }}
     >
       <View
@@ -33,7 +31,7 @@ export function UndoSnackbar({
           alignItems: 'center',
           gap: 12,
           paddingHorizontal: 16,
-          paddingVertical: 14,
+          paddingVertical: 2,
           borderRadius: theme.radius.md,
           backgroundColor: theme.colors.card,
           borderWidth: 1,
@@ -50,10 +48,12 @@ export function UndoSnackbar({
         </AppText>
         <Pressable
           onPress={onUndo}
-          hitSlop={8}
           accessibilityRole="button"
           accessibilityLabel="Undo"
-          style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}
+          style={({ pressed }) => ({
+            minWidth: 48, minHeight: 48, alignItems: 'center', justifyContent: 'center',
+            opacity: pressed ? 0.7 : 1,
+          })}
         >
           <AppText variant="small" weight="700" style={{ color: theme.colors.primary }}>{uiLabel("Undo")}</AppText>
         </Pressable>

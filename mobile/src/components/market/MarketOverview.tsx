@@ -322,7 +322,7 @@ export default function MarketOverview() {
         </View>
       </View>
       <SegmentedControl options={sectionOptions} value={activeSection} onChange={setActiveSection} />
-      <View style={{ gap: 12 }}>
+      <View testID="market-recent-movements" collapsable={false} style={{ gap: 12 }}>
         <SectionHeading title="Recent movements" action={<AppText variant="small" color="textMuted">{payload ? uiDate(payload.run_date) : uiLabel("Unavailable")}</AppText>} />
         {pulse ? <AppText variant="small" color="textMuted" testID="market-pulse">
           {uiJoin('Last 7 days', ' · ', uiCount(pulse.banksMoved), ' ', 'banks', ' · ', '↑', ' ', uiCount(pulse.banksUp), ' · ', '↓', ' ', uiCount(pulse.banksDown), pulse.banksMixed ? uiJoin(' · ', 'Mixed', ' ', uiCount(pulse.banksMixed)) : null)}
@@ -340,10 +340,10 @@ export default function MarketOverview() {
         {payload && feedHasMore ? <Button title={feedLimit > FEED_PREVIEW ? 'Show fewer' : 'Show more'} variant="ghost"
           onPress={() => setFeedLimit(limit => limit > FEED_PREVIEW ? FEED_PREVIEW : FEED_FULL)} /> : null}
         {payload && error ? <AppText variant="small" color="textMuted">{uiLabel("Cached observations")}</AppText> : null}
+        {payload ? <Disclosure title="30-day movers" open={moversOpen} onToggle={toggleMovers}>
+          <MoversLeaderboard payload={payload} section={activeSection} />
+        </Disclosure> : null}
       </View>
-      {payload ? <Disclosure title="30-day movers" open={moversOpen} onToggle={toggleMovers}>
-        <MoversLeaderboard payload={payload} section={activeSection} />
-      </Disclosure> : null}
     </ScreenScrollView>
   );
 }

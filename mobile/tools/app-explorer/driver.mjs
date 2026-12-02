@@ -1008,10 +1008,15 @@ class Explorer {
       // An optional step covers UI that only some products render, such as legacy disclosure groups.
       if (!node) return this.record(label, step.optional ? { skipped: `absent: ${JSON.stringify(sel)}` } : { error: `not found: ${JSON.stringify(sel)}` });
       const [x, y] = centre(node);
+      // A checkbox reaching the requested opposite state proves this input
+      // completed. An unrelated animation must not require three more dumps.
+      const checkedTransition = typeof sel === 'object' && typeof sel.label === 'string' && typeof sel.checked === 'boolean' &&
+        step.then?.label === sel.label && step.then.checked === !sel.checked;
+      const until = checkedTransition ? backDestination(step, this.current.nodes) : undefined;
       const t0 = Date.now();
       if (step.longPress) sh(`input swipe ${x} ${y} ${x} ${y} 900`);
       else sh(`input tap ${x} ${y}`);
-      let rec = await this.record(label, { tapped: node.text || node.desc || node.id, at: [x, y] }, undefined, t0);
+      let rec = await this.record(label, { tapped: node.text || node.desc || node.id, at: [x, y] }, undefined, t0, until);
       if (step.session && !step.then && !step.gone && rec.responseMs == null && rec.alive) {
         // A person whose tap did nothing taps again; record that as friction.
         const t1 = Date.now();
