@@ -171,6 +171,26 @@ describe('selected immutable payload refresh', () => {
     expect(useStore.getState().productEvidenceHead).toEqual(revisionHead(next));
   });
 
+  it('clears the cached RBA calendar when a replacement core omits the calendar asset', async () => {
+    const calendarFile = { name: 'rba-calendar.json.gz', bytes: 100, sha256: 'd'.repeat(64), url: '' };
+    const prior = revisionManifest(1, { files: { ...installed.files, rba_calendar: calendarFile } });
+    const replacement = revisionManifest(2, { files: {
+      core: { ...next.files.core, sha256: 'b'.repeat(64) }, details: next.files.details,
+    } });
+    useStore.setState({ manifest: prior, rbaCalendarSha: calendarFile.sha256,
+      rbaCalendar: { timezone: 'Australia/Sydney', decisions: [], schedule: [] } });
+    mockReadMeta.mockResolvedValue({ manifest: prior, source: 'remote',
+      coreSha: prior.files.core.sha256, detailsSha: prior.files.details.sha256 });
+    mockFetchManifest.mockResolvedValue(replacement);
+    mockFetchDatesIndexJson.mockResolvedValue({ dates: [replacement.run_date], latest_date: replacement.run_date,
+      revision_protocol: 1, revision_heads: { [replacement.run_date]: revisionHead(replacement) } });
+
+    expect(await useStore.getState().refresh({ manual: true })).toBe(true);
+    expect(mockDownloadCore).toHaveBeenCalled();
+    expect(useStore.getState().rbaCalendar).toBeNull();
+    expect(useStore.getState().rbaCalendarSha).toBeNull();
+  });
+
   it('drops old live details when another refresh already committed the newer cache edition', async () => {
     useStore.setState({ details: { schema_version: 1, run_date: installed.run_date, products: {} } });
     mockReadMeta.mockResolvedValue({ manifest: next, source: 'remote', coreSha: next.files.core.sha256,

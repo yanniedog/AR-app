@@ -39,9 +39,9 @@ function compressedFixture() {
   const read = async (onProgress?: (stage: string) => void) => {
     const originalFetch = globalThis.fetch;
     globalThis.fetch = jest.fn()
-      .mockResolvedValueOnce(response(contract.manifestUrl, manifest))
       .mockResolvedValueOnce(response(contract.datesIndexUrl, { schema_version: 1, dates: [core.run_date],
         count: 1, min_date: core.run_date, latest_date: core.run_date }))
+      .mockResolvedValueOnce(response(contract.manifestUrl, manifest))
       .mockResolvedValueOnce(response(assetUrl('core.json.gz'), null, coreBytes))
       .mockResolvedValueOnce(response(assetUrl('details.json.gz'), null, detailsBytes));
     const digest = jest.spyOn(Crypto, 'digest').mockImplementation(async (_algorithm, data) =>
@@ -61,12 +61,13 @@ describe('live app-health source validation', () => {
   it('rejects a malformed HTTP-success manifest instead of auditing cached state', async () => {
     const originalFetch = globalThis.fetch;
     const contract = createV1AppHealthSourceContract();
-    const fetchSpy = jest.fn(async () => ({
+    const fetchSpy = jest.fn(async (url: string) => ({
       ok: true,
       status: 200,
       redirected: false,
-      url: automaticDataUrl(contract.manifestUrl),
-      json: async () => ({ schema_version: 1, files: {} }),
+      url: String(url),
+      json: async () => String(url).includes('dates-index') ? { schema_version: 1, dates: [core.run_date],
+        count: 1, min_date: core.run_date, latest_date: core.run_date } : { schema_version: 1, files: {} },
     })) as unknown as typeof fetch;
     globalThis.fetch = fetchSpy;
     const guard = installAppHealthTransportGuard({
@@ -80,7 +81,7 @@ describe('live app-health source validation', () => {
         contract,
         appVersion: '1.0.0',
       })).rejects.toThrow('Core asset is not a JSON object');
-      expect(fetchSpy).toHaveBeenCalledTimes(1);
+      expect(fetchSpy).toHaveBeenCalledTimes(2);
     } finally {
       guard.restore();
       globalThis.fetch = originalFetch;
@@ -121,7 +122,6 @@ describe('live app-health source validation', () => {
       ) as ArrayBuffer,
     });
     const fetchSpy = jest.fn()
-      .mockResolvedValueOnce(response(contract.manifestUrl, manifest))
       .mockResolvedValueOnce(response(contract.datesIndexUrl, {
         schema_version: 1,
         dates: [core.run_date],
@@ -129,6 +129,7 @@ describe('live app-health source validation', () => {
         min_date: core.run_date,
         latest_date: core.run_date,
       }))
+      .mockResolvedValueOnce(response(contract.manifestUrl, manifest))
       .mockResolvedValueOnce(response(assetUrl('core.json'), null, coreBytes))
       .mockResolvedValueOnce(response(assetUrl('details.json'), null, detailsBytes));
     globalThis.fetch = fetchSpy as unknown as typeof fetch;
@@ -155,8 +156,8 @@ describe('live app-health source validation', () => {
       expect(fetchSpy).toHaveBeenCalledTimes(4);
       expect(fetchSpy.mock.calls.every(([, init]) => init?.signal === controller.signal)).toBe(true);
       expect(progress.mock.calls.map(([stage]) => stage)).toEqual([
-        'manifest:fetched',
         'dates-index:fetched',
+        'manifest:fetched',
         'Core asset:downloaded',
         'Core asset:hash-verified',
         'Core asset:inflated',

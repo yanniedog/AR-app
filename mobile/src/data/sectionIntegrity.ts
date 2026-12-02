@@ -98,6 +98,7 @@ export interface CoreIntegrityContext {
     rowsByReason: Readonly<Record<string, number>>;
     /** Exact changes to manifest summary dimensions caused by normalization. */
     countImpacts: Readonly<{
+      bySection?: Partial<Record<SectionKey, { rates: number; products: number; providers: number }>>;
       rates: number;
       products: number;
       providers: number;
@@ -255,6 +256,11 @@ export function normalizeCoreWithIntegrity(
         explicit_term_deposit_in_savings: contaminated.length,
       }),
       countImpacts: Object.freeze({
+        ...(contaminated.length && rates ? { bySection: { Savings: {
+          rates: contaminated.length,
+          products: uniqueCount(savings.rates, 'product_key') - uniqueCount(rates, 'product_key'),
+          providers: uniqueCount(savings.rates, 'provider') - uniqueCount(rates, 'provider'),
+        } } } : {}),
         rates: rawRows.length - normalizedRows.length,
         products: uniqueCount(rawRows, 'product_key') - uniqueCount(normalizedRows, 'product_key'),
         providers: uniqueCount(rawRows, 'provider') - uniqueCount(normalizedRows, 'provider'),
