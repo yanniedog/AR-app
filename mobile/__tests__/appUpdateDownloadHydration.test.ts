@@ -298,6 +298,19 @@ describe('APK update state hydration', () => {
     expect(createDownloadTask).toHaveBeenCalledTimes(1);
   });
 
+  it('keeps a pending installer handoff valid across fresh verification of the same APK', async () => {
+    await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify({ ...IDLE_APK_DOWNLOAD, phase: 'ready',
+      buildNumber: remote.build_number, version: remote.version, localUri: destination, sha256: remote.sha256 }));
+    jest.mocked(FileSystem.getInfoAsync).mockResolvedValue({ exists: true, uri: destination, size: remote.bytes } as never);
+    jest.mocked(verifyDownloadedApk).mockResolvedValue({ size: remote.bytes, verifiedSha256: true });
+    await installReadyApkUpdate(remote);
+    const isCurrent = jest.mocked(installDownloadedApk).mock.calls[0][2]!;
+    await expect(ensureApkBackgroundDownload(remote)).resolves.toMatchObject({ phase: 'ready' });
+    expect(isCurrent()).toBe(true);
+    await ensureApkBackgroundDownload(remote, { force: true });
+    expect(isCurrent()).toBe(false);
+  });
+
   it('clears a truncated ready receipt when installation checks the file', async () => {
     await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify({
       ...IDLE_APK_DOWNLOAD, phase: 'ready', buildNumber: remote.build_number, version: remote.version,

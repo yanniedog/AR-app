@@ -44,6 +44,7 @@ const STORAGE_KEY = 'app-update-download-v1';
 const EXPLICIT_WAIT_STALL_MS = 3 * 60 * 1000;
 
 let snapshot: ApkDownloadSnapshot = { ...IDLE_APK_DOWNLOAD };
+let installGeneration = 0;
 let hydrated = false;
 let hydratePromise: Promise<void> | null = null;
 let activeTask: DownloadTask | null = null;
@@ -65,6 +66,11 @@ function assertUpdateDownloadAllowed(): void {
 }
 
 function emit(next: ApkDownloadSnapshot): void {
+  const sameFileCheck = (next.phase === 'verifying' || next.phase === 'ready')
+    && (snapshot.phase === 'verifying' || snapshot.phase === 'ready')
+    && next.buildNumber === snapshot.buildNumber && next.sha256 === snapshot.sha256
+    && next.localUri === snapshot.localUri;
+  if (!sameFileCheck) installGeneration += 1;
   snapshot = next;
   for (const listener of listeners) listener(snapshot);
 }
@@ -543,6 +549,7 @@ async function startNewDownload(
   retryCount = 0,
 ): Promise<void> {
   const destination = apkDestinationPath(directories.documents, manifest.build_number, manifest.sha256);
+  installGeneration += 1;
   const keepFilename = destination.split('/').pop() ?? null;
   await clearStaleFiles(keepFilename);
   try {
@@ -758,6 +765,7 @@ async function ensureDownload(manifest: ApkManifest, force: boolean): Promise<Ap
           'app-update',
           `cached APK invalid, re-downloading: ${message}`,
         );
+        installGeneration += 1;
         await stopMatchingTask(manifest);
         try {
           await FileSystem.deleteAsync(toFileUri(dest), { idempotent: true });
@@ -894,19 +902,20 @@ export function getApkDownloadPercent(s: ApkDownloadSnapshot = snapshot): number
 export async function installReadyApkUpdate(manifest: ApkManifest, canAutoInstall?: () => boolean): Promise<void> {
   await hydrate();
   assertTrustedApkManifest(manifest);
-  const candidate = snapshot;
+  const generation = installGeneration;
+  const isCurrent = () => generation === installGeneration;
   const localUri = toFileUri(apkDestinationPath(directories.documents, manifest.build_number, manifest.sha256));
   try {
     await verifyDownloadedApk(localUri, manifest);
   } catch (error) {
-    if (snapshot === candidate && candidate.phase === 'ready' && candidate.localUri === localUri) {
-      await persist(invalidCachedApkRecoverySnapshot(candidate, manifest));
+    if (isCurrent() && snapshot.phase === 'ready' && snapshot.localUri === localUri) {
+      await persist(invalidCachedApkRecoverySnapshot(snapshot, manifest));
     }
     throw error;
   }
-  if (snapshot !== candidate) throw new Error('Update download changed during verification');
+  if (!isCurrent()) throw new Error('Update download changed during verification');
   debugLog.info('app-update', `install requested build=${manifest.build_number}`);
-  await installDownloadedApk(localUri, canAutoInstall, () => snapshot === candidate);
+  await installDownloadedApk(localUri, canAutoInstall, isCurrent);
 }
 
 /**
@@ -1020,6 +1029,7 @@ export async function resetApkDownloadStateForTests(): Promise<void> {
   hydratePromise = null;
   activeTask = null;
   activeTaskGeneration = 0;
+  installGeneration = 0;
   currentProcessVerificationTaskId = null;
   ensureOperation = null;
   configReady = false;
