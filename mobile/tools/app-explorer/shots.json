@@ -12,7 +12,7 @@
     "taps": ["Compare"],
     "visibleAction": "Done",
     "scroll": 0,
-    "why": "Saved comparison selection: only exact rates that match the entered balance remain selectable, Compare changes to Done, and selected rows remain stable"
+    "why": "Saved tab is selected and its exact saved offers are visible; only rates that match the entered balance remain selectable for comparison, Compare changes to Done, and selected rows remain stable"
   },
   {
     "name": "research-policy-path",
