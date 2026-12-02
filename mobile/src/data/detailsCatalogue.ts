@@ -1,5 +1,5 @@
 import { mandatoryProductAllowed } from './eligibilityGate';
-import { SECTION_KEYS, type CorePayload, type DetailsPayload, type Manifest, type ProductDetail } from '../types';
+import { SECTION_KEYS, type CorePayload, type DetailsPayload, type Manifest, type ProductDetail, type SectionKey } from '../types';
 import type { CoreIntegrityContext } from './sectionIntegrity';
 import { verifiedDetailsSha } from './detailsIdentity';
 export function verifiedCatalogueDetails(core: CorePayload | null, integrity: CoreIntegrityContext | null, manifest: Manifest | null, details: DetailsPayload | null): DetailsPayload | null {
@@ -13,7 +13,17 @@ export function detailsDisplayIdentity(detail: ProductDetail | null): NonNullabl
   for (const [key, text] of Object.entries(value)) if (typeof text !== 'string' || !text.trim() || [...text].length > (key === 'productCategory' ? 80 : 256)) return {};
   return value;
 }
-export function detailsOnlyCatalogue(core: CorePayload, details: DetailsPayload) {
+const publishedCategories: Record<SectionKey, string> = {
+  Mortgage: 'RESIDENTIAL_MORTGAGES', Savings: 'TRANS_AND_SAVINGS_ACCOUNTS', TD: 'TERM_DEPOSITS',
+};
+export function detailsOnlyCatalogue(core: CorePayload, details: DetailsPayload, section?: SectionKey) {
   const rated = new Set(SECTION_KEYS.flatMap(section => core.sections[section].rates.map(row => row.product_key)));
-  return Object.entries(details.products).filter(([key]) => !rated.has(key) && mandatoryProductAllowed(key)).map(([key, detail]) => ({ key, description: typeof detail.description === 'string' ? detail.description : '', ...detailsDisplayIdentity(detail) })).sort((a, b) => (a.name ?? a.key).localeCompare(b.name ?? b.key));
+  const entries = [];
+  for (const [key, detail] of Object.entries(details.products)) {
+    if (rated.has(key) || !mandatoryProductAllowed(key)) continue;
+    const identity = detailsDisplayIdentity(detail);
+    if (section && identity.productCategory !== publishedCategories[section]) continue;
+    entries.push({ key, description: typeof detail.description === 'string' ? detail.description : '', ...identity });
+  }
+  return entries.sort((a, b) => (a.name ?? a.key).localeCompare(b.name ?? b.key));
 }

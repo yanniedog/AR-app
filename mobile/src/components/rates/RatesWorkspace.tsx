@@ -660,8 +660,8 @@ export default function RatesWorkspace() {
   const unlistedNeeded = availability === 'unlisted' || draftAvailability === 'unlisted';
   const unlistedEntries = useMemo(() => {
     void suitabilityRevision;
-    return unlistedNeeded && core && catalogueDetails && !task.intentError ? detailsOnlyCatalogue(core, catalogueDetails) : [];
-  }, [catalogueDetails, core, suitabilityRevision, task.intentError, unlistedNeeded]);
+    return unlistedNeeded && core && catalogueDetails && !task.intentError ? detailsOnlyCatalogue(core, catalogueDetails, section) : [];
+  }, [catalogueDetails, core, section, suitabilityRevision, task.intentError, unlistedNeeded]);
   const unlistedRows = useMemo(() => {
     const term = debouncedQuery.trim().toLocaleLowerCase();
     return unlistedEntries.filter(item => (!term || [item.key, item.name, item.provider, item.productCategory, item.description]
@@ -1194,6 +1194,7 @@ export default function RatesWorkspace() {
       auditCell={target === 'Cell' && !displayedProvisional} auditRevision={listRevision} onAuditCellCommit={auditTarget.onCellCommit}
       selectMode={selectMode && !displayedProvisional} selectionToken={selectionTokenFor(item)} selected={selected.includes(selectionTokenFor(item))} onToggleSelect={toggleSelect} />
   ) : <TouchTarget fill onPress={() => openProduct(item.key)} accessibilityRole="button"
+      testID={'product-unlisted:' + encodeURIComponent(item.key)}
       accessibilityLabel={uiJoin(uiProductName({ product_name: item.name ?? '' }),
         item.provider ? uiJoin(', ', uiProviderName({ provider: item.provider })) : null,
         item.productCategory ? uiJoin(', ', humanizeEnum(item.productCategory)) : null, ', ', 'No listed rate')}
