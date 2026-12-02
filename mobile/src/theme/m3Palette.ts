@@ -46,11 +46,12 @@ export function paletteFromM3Scheme(scheme: Material3Scheme, dark: boolean): Pal
     scheme.surfaceContainerHigh,
   ];
   const labelSurfaces = [...appSurfaces, scheme.primaryContainer];
-  function repaymentInk(preferred: string, alternate: string): string {
-    const ink = ensureTextContrast(preferred, labelSurfaces, dark);
-    return similarInk(ink, scheme.primary)
-      ? ensureTextContrast(alternate, labelSurfaces, dark)
-      : ink;
+  function repaymentInk(preferred: string, alternate: string, accent: string): string {
+    for (const shade of [preferred, alternate]) {
+      const ink = ensureTextContrast(shade, labelSurfaces, dark);
+      if (!similarInk(ink, scheme.primary)) return ink;
+    }
+    return ensureTextContrast(accent, labelSurfaces, dark);
   }
   return {
     bg: scheme.background,
@@ -77,7 +78,7 @@ export function paletteFromM3Scheme(scheme: Material3Scheme, dark: boolean): Pal
     rateLoan: semantic.rateLoan,
     rateDeposit: semantic.rateDeposit,
     favorite: semantic.favorite,
-    repaymentPI: repaymentInk(semantic.repaymentPI, dark ? '#C4FAFF' : '#003B49'),
-    repaymentIO: repaymentInk(semantic.repaymentIO, dark ? '#F0DDFF' : '#49216D'),
+    repaymentPI: repaymentInk(semantic.repaymentPI, dark ? '#C4FAFF' : '#003B49', dark ? '#4EE1FA' : '#001B24'),
+    repaymentIO: repaymentInk(semantic.repaymentIO, dark ? '#F0DDFF' : '#49216D', dark ? '#D77BFF' : '#30104F'),
   };
 }

@@ -1,4 +1,4 @@
-import { contrastRatio, ensureTextContrast, withAlpha } from '../src/theme/colors';
+import { contrastRatio, ensureTextContrast, similarInk, withAlpha } from '../src/theme/colors';
 import { BRAND_SOURCE_COLOR, paletteFromM3Scheme } from '../src/theme/m3Palette';
 import { darkTheme, lightTheme, resolveM3Theme, resolveTheme } from '../src/theme/theme';
 import type { Material3Scheme, Material3Theme } from '@pchmn/expo-material3-theme';
@@ -199,6 +199,17 @@ describe('theme palettes', () => {
           expect(contrastRatio(palette[role], surface)).toBeGreaterThanOrEqual(4.5);
         }
       }
+    }
+  });
+
+  it.each([
+    [mockLightScheme, false, 'repaymentPI', '#005061'],
+    [mockDarkScheme, true, 'repaymentIO', '#DAC1FA'],
+  ] as const)('keeps overlapping preferred and alternate shades distinct from primary', (scheme, dark, role, primary) => {
+    const palette = paletteFromM3Scheme({ ...scheme, primary }, dark);
+    expect(similarInk(palette[role], primary)).toBe(false);
+    for (const surface of [palette.bg, palette.surface, palette.surfaceAlt, palette.card, palette.primaryMuted]) {
+      expect(contrastRatio(palette[role], surface)).toBeGreaterThanOrEqual(4.5);
     }
   });
 
