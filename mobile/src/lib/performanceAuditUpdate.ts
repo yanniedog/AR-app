@@ -5,7 +5,7 @@ import {
   getPerformanceAuditState, roundMetric, subscribePerformanceAudit,
   type AuditCheck, type AuditAppIdentity, type PerformanceAuditInactivityWatchdog,
 } from './performanceAudit';
-import type { ApkDownloadSnapshot } from './appUpdateDownloadLogic';
+import { isApkDownloadForManifest, type ApkDownloadSnapshot } from './appUpdateDownloadLogic';
 import type { AppHealthTransportGuard } from './appHealthTransportGuard';
 import { ANDROID_UPDATE_READINESS_AUDIT } from './performanceAuditCheckInventory';
 
@@ -15,13 +15,13 @@ export const APP_UPDATE_AUDIT_ACTION = ANDROID_UPDATE_READINESS_AUDIT.semanticAc
 /** Measure the real Settings controller and its committed, natively laid-out result. */
 export async function runLiveUpdateReadiness(options: {
   app: AuditAppIdentity;
-  download: ApkDownloadSnapshot;
+  getDownload: () => ApkDownloadSnapshot;
   watchdog: PerformanceAuditInactivityWatchdog;
   transport: AppHealthTransportGuard;
   openSettings: () => Promise<void>;
   assertActive: () => void;
 }): Promise<AuditCheck> {
-  const { app, download, watchdog, transport, assertActive } = options;
+  const { app, watchdog, transport, assertActive } = options;
   const started = globalThis.performance.now();
   const controller = new AbortController();
   const sessionId = getPerformanceAuditState().sessionId;
@@ -64,9 +64,11 @@ export async function runLiveUpdateReadiness(options: {
         throw new Error('Fresh update execution was not proven');
       }
       assertActive();
+      const download = options.getDownload();
+      const matchesManifest = isApkDownloadForManifest(download, result.remote);
       return {
         id: ANDROID_UPDATE_READINESS_AUDIT.checkId, label: 'Android update manifest and rendered readiness', kind: ANDROID_UPDATE_READINESS_AUDIT.kind,
-        status: result.status === 'incompatible' ? 'warn' : 'pass',
+        status: result.status === 'incompatible' || (matchesManifest && (download.phase === 'error' || download.phase === 'cancelled')) ? 'warn' : 'pass',
         durationMs: roundMetric(globalThis.performance.now() - started),
         metrics: {
           executionAttempted: true, actionInvoked: true, actionCompleted: true,
@@ -87,7 +89,7 @@ export async function runLiveUpdateReadiness(options: {
           remoteVersion: result.remote.version, remoteBuild: result.remote.build_number,
           checkStatus: result.status, manifestBytes: result.remote.bytes ?? null, manifestHasSha256: Boolean(result.remote.sha256),
           downloadPhase: download.phase, downloadedBytes: download.bytesWritten, downloadTotalBytes: download.totalBytes,
-          cachedBuild: download.buildNumber, cachedReady: download.phase === 'ready' && Boolean(download.localUri),
+          cachedBuild: download.buildNumber, cachedReady: matchesManifest && download.phase === 'ready' && Boolean(download.localUri),
         },
       };
     }, { assertActive, label: 'Live update readiness', timeoutMs: watchdog.remainingMs() });

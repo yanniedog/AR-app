@@ -14,6 +14,7 @@ import {
 import { installDownloadedApk, verifyDownloadedApk } from './appUpdateInstall';
 import {
   apkManifestUrlsForDevice,
+  ApkVerificationBusyError,
   assertApkCompatibleWithDevice,
   assertTrustedApkManifest,
   checkForAppUpdateAcrossChannels,
@@ -57,6 +58,8 @@ export {
   subscribeApkDownload,
   upgradeFromBackgroundDownload,
 } from './appUpdateDownload';
+import { invalidateFileHash } from './nativeFileHash';
+import { isApkDownloadForManifest } from './appUpdateDownloadLogic';
 export type { ApkDownloadSnapshot } from './appUpdateDownloadLogic';
 
 const APK_CACHE = `${FileSystem.cacheDirectory ?? ''}app-update.apk`;
@@ -154,7 +157,7 @@ async function waitForBackgroundApkReady(
   const current = getApkDownloadSnapshot();
   if (
     current.phase === 'ready' &&
-    String(current.buildNumber) === String(manifest.build_number) &&
+    isApkDownloadForManifest(current, manifest) &&
     current.localUri
   ) {
     onProgress?.({ bytesWritten: current.bytesWritten, totalBytes: current.totalBytes });
@@ -172,18 +175,18 @@ async function waitForBackgroundApkReady(
     }, 30 * 60 * 1000);
     unsub = subscribeApkDownload((s) => {
       if (settled) return;
-      if (String(s.buildNumber) !== String(manifest.build_number)) return;
+      if (!isApkDownloadForManifest(s, manifest)) return;
       onProgress?.({ bytesWritten: s.bytesWritten, totalBytes: s.totalBytes });
       if (s.phase === 'ready' && s.localUri) {
         settled = true;
         clearTimeout(timeout);
         unsub?.();
         resolve(s.localUri);
-      } else if (s.phase === 'error') {
+      } else if (s.phase === 'error' || s.phase === 'cancelled') {
         settled = true;
         clearTimeout(timeout);
         unsub?.();
-        reject(new Error(s.error ?? 'Update download failed'));
+        reject(new Error(s.error ?? (s.phase === 'cancelled' ? 'Update download cancelled' : 'Update download failed')));
       }
     });
     if (settled) unsub();
@@ -240,6 +243,7 @@ async function downloadOnce(
   manifest: ApkManifest,
   onProgress?: (progress: DownloadProgress) => void,
 ): Promise<string> {
+  invalidateFileHash(APK_CACHE);
   await FileSystem.deleteAsync(APK_CACHE, { idempotent: true });
   onProgress?.({ bytesWritten: 0, totalBytes: manifest.bytes ?? null });
 
@@ -293,7 +297,7 @@ export async function downloadApkUpdate(
     backgroundStarted = true;
     return await waitForBackgroundApkReady(manifest, onProgress);
   } catch (err) {
-    if (backgroundStarted) {
+    if (backgroundStarted || err instanceof ApkVerificationBusyError) {
       throw err instanceof Error ? err : new Error(String(err));
     }
     debugLog.warn(
@@ -334,11 +338,13 @@ async function downloadApkUpdateForeground(
       );
       return uri;
     } catch (err) {
+      if (err instanceof ApkVerificationBusyError) throw err;
       lastError = err instanceof Error ? err : new Error(String(err));
       debugLog.warn(
         'app-update',
         `download attempt ${i + 1}/${attempts.length} mode=${mode} failed: ${lastError.message}`,
       );
+      invalidateFileHash(APK_CACHE);
       await FileSystem.deleteAsync(APK_CACHE, { idempotent: true }).catch(() => undefined);
     }
   }
@@ -355,7 +361,7 @@ export async function downloadAndInstallUpdate(
   const snap = getApkDownloadSnapshot();
   if (
     snap.phase === 'ready' &&
-    String(snap.buildNumber) === String(manifest.build_number) &&
+    isApkDownloadForManifest(snap, manifest) &&
     snap.localUri
   ) {
     onProgress?.({ bytesWritten: snap.bytesWritten, totalBytes: snap.totalBytes });

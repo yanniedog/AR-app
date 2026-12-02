@@ -41,10 +41,21 @@ describe('appUpdateDownloadLogic', () => {
     expect(apkDownloadTaskId('42')).toBe('apk-update-42');
     expect(apkDestinationPath('file:///docs/', '42')).toBe('file:///docs/app-update-42.apk');
     expect(apkDestinationPath('file:///docs', '42')).toBe('file:///docs/app-update-42.apk');
-    expect(apkDownloadTaskId('42', 'ABCDEF1234567890')).toBe('apk-update-42-abcdef123456');
+    expect(apkDownloadTaskId('42', 'ABCDEF1234567890')).toBe('apk-update-42-abcdef1234567890');
     expect(apkDestinationPath('file:///docs', '42', 'ABCDEF1234567890')).toBe(
-      'file:///docs/app-update-42-abcdef123456.apk',
+      'file:///docs/app-update-42-abcdef1234567890.apk',
     );
+  });
+
+  it('keeps same-build artifacts distinct even when their digest prefixes match', () => {
+    const previous = 'a'.repeat(64);
+    const replacement = 'a'.repeat(12) + 'b'.repeat(52);
+    expect(apkDownloadTaskId('42', previous)).not.toBe(apkDownloadTaskId('42', replacement));
+    expect(apkDestinationPath('/docs', '42', previous)).not.toBe(apkDestinationPath('/docs', '42', replacement));
+    for (const phase of ['ready', 'downloading', 'cancelled'] as const) {
+      expect(shouldEnsureBackgroundDownload({ ...IDLE_APK_DOWNLOAD, phase, buildNumber: '42', sha256: previous },
+        { build_number: '42', sha256: replacement })).toBe(true);
+    }
   });
 
   it('normalizes native downloader paths for Expo FileSystem', () => {
@@ -59,35 +70,37 @@ describe('appUpdateDownloadLogic', () => {
     );
   });
 
+  const artifact = { build_number: '42', sha256: 'a'.repeat(64) };
+
   it('skips starting when already downloading or ready for the same build', () => {
     expect(
       shouldEnsureBackgroundDownload(
-        { ...IDLE_APK_DOWNLOAD, phase: 'downloading', buildNumber: '42' },
-        '42',
+        { ...IDLE_APK_DOWNLOAD, phase: 'downloading', buildNumber: '42', sha256: artifact.sha256 },
+        artifact,
       ),
     ).toBe(false);
     expect(
       shouldEnsureBackgroundDownload(
-        { ...IDLE_APK_DOWNLOAD, phase: 'ready', buildNumber: '42' },
-        '42',
+        { ...IDLE_APK_DOWNLOAD, phase: 'ready', buildNumber: '42', sha256: artifact.sha256 },
+        artifact,
       ),
     ).toBe(false);
     expect(
       shouldEnsureBackgroundDownload(
-        { ...IDLE_APK_DOWNLOAD, phase: 'error', buildNumber: '42' },
-        '42',
+        { ...IDLE_APK_DOWNLOAD, phase: 'error', buildNumber: '42', sha256: artifact.sha256 },
+        artifact,
       ),
     ).toBe(true);
     expect(
       shouldEnsureBackgroundDownload(
-        { ...IDLE_APK_DOWNLOAD, phase: 'cancelled', buildNumber: '42' },
-        '42',
+        { ...IDLE_APK_DOWNLOAD, phase: 'cancelled', buildNumber: '42', sha256: artifact.sha256 },
+        artifact,
       ),
     ).toBe(false);
     expect(
       shouldEnsureBackgroundDownload(
-        { ...IDLE_APK_DOWNLOAD, phase: 'ready', buildNumber: '41' },
-        '42',
+        { ...IDLE_APK_DOWNLOAD, phase: 'ready', buildNumber: '41', sha256: artifact.sha256 },
+        artifact,
       ),
     ).toBe(true);
   });
@@ -130,7 +143,7 @@ describe('appUpdateDownloadLogic', () => {
       verifiedAt: null,
       verifiedReceiptVersion: null,
     });
-    expect(shouldEnsureBackgroundDownload(rejected, '42')).toBe(true);
+    expect(shouldEnsureBackgroundDownload(rejected, artifact)).toBe(true);
   });
 
   it('formats banner copy for download phases', () => {

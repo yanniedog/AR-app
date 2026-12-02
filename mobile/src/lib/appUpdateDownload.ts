@@ -24,6 +24,7 @@ import {
   downloadPercent,
   hasTrustedReadyApkReceipt,
   invalidCachedApkRecoverySnapshot,
+  isApkDownloadForManifest,
   isApkDownloadStalled,
   isUserCancelledDownload,
   shouldEnsureBackgroundDownload,
@@ -32,11 +33,14 @@ import {
   type ApkDownloadSnapshot,
 } from './appUpdateDownloadLogic';
 import {
+  ApkFileReplacedError,
+  ApkVerificationBusyError,
   assertApkCompatibleWithDevice,
   assertTrustedApkManifest,
   preferImmutableApkDownloadUrl,
   type ApkManifest,
 } from './appUpdateLogic';
+import { invalidateFileHash } from './nativeFileHash';
 import { getApkFileInfo, installDownloadedApk, verifyDownloadedApk } from './appUpdateInstall';
 import { isPerformanceAuditActive } from './performanceAudit';
 
@@ -171,7 +175,7 @@ async function clearInstalledApkFiles(): Promise<void> {
     const protectedBuilds = new Set<string>();
     const tasks = await getExistingDownloadTasks();
     for (const task of tasks) {
-      const match = /^apk-update-(\d+)(?:-[a-f0-9]{12})?$/.exec(task.id);
+      const match = /^apk-update-(\d+)(?:-[a-f0-9]{12}(?:[a-f0-9]{52})?)?$/.exec(task.id);
       if (!match || !isInstalledBuild(match[1])) continue;
       try {
         await task.stop();
@@ -181,7 +185,7 @@ async function clearInstalledApkFiles(): Promise<void> {
     }
     const entries = await FileSystem.readDirectoryAsync(docs);
     const candidates = entries.filter((name) => {
-      const match = /^app-update-(\d+)(?:-[a-f0-9]{12})?\.apk$/.exec(name);
+      const match = /^app-update-(\d+)(?:-[a-f0-9]{12}(?:[a-f0-9]{52})?)?\.apk$/.exec(name);
       return match != null && isInstalledBuild(match[1]);
     });
     for (const name of candidates) {
@@ -191,7 +195,7 @@ async function clearInstalledApkFiles(): Promise<void> {
         const uri = `${docs}${name}`;
         const info = await FileSystem.getInfoAsync(uri);
         if (info.exists && !info.isDirectory) {
-          await FileSystem.deleteAsync(uri, { idempotent: true });
+          await removeApkFile(uri);
         }
       } catch {
         // Retry on the next process start; one locked file must not keep the others.
@@ -200,6 +204,11 @@ async function clearInstalledApkFiles(): Promise<void> {
   } catch (error) {
     debugLog.warn('app-update', `installed APK cleanup deferred: ${String(error)}`);
   }
+}
+
+function removeApkFile(uri: string): Promise<void> {
+  invalidateFileHash(uri);
+  return FileSystem.deleteAsync(uri, { idempotent: true });
 }
 
 async function clearStaleFiles(keepFilename: string | null): Promise<void> {
@@ -211,7 +220,7 @@ async function clearStaleFiles(keepFilename: string | null): Promise<void> {
       entries
         .filter((name) => name.startsWith('app-update-') && name.endsWith('.apk'))
         .filter((name) => (keepFilename ? name !== keepFilename : true))
-        .map((name) => FileSystem.deleteAsync(`${docs}${name}`, { idempotent: true })),
+        .map((name) => removeApkFile(`${docs}${name}`)),
     );
   } catch {
     // Best-effort cleanup only.
@@ -553,7 +562,7 @@ async function startNewDownload(
   const keepFilename = destination.split('/').pop() ?? null;
   await clearStaleFiles(keepFilename);
   try {
-    await FileSystem.deleteAsync(toFileUri(destination), { idempotent: true });
+    await removeApkFile(toFileUri(destination));
   } catch {
     // ignore
   }
@@ -673,7 +682,7 @@ async function ensureDownload(manifest: ApkManifest, force: boolean): Promise<Ap
     throw err;
   }
 
-  if (!force && !shouldEnsureBackgroundDownload(snapshot, manifest.build_number)) {
+  if (!force && !shouldEnsureBackgroundDownload(snapshot, manifest)) {
     // A notification action is an explicit user cancellation. Do not turn the
     // app's periodic reconciliation into an automatic restart; only Retry
     // calls this function with force=true.
@@ -761,6 +770,11 @@ async function ensureDownload(manifest: ApkManifest, force: boolean): Promise<Ap
         return snapshot;
       } catch (err) {
         const message = String((err as Error)?.message ?? err);
+        if (err instanceof ApkFileReplacedError) return snapshot;
+        if (err instanceof ApkVerificationBusyError) {
+          await persist({ ...snapshot, phase: 'error', error: message });
+          throw err;
+        }
         debugLog.warn(
           'app-update',
           `cached APK invalid, re-downloading: ${message}`,
@@ -768,7 +782,7 @@ async function ensureDownload(manifest: ApkManifest, force: boolean): Promise<Ap
         installGeneration += 1;
         await stopMatchingTask(manifest);
         try {
-          await FileSystem.deleteAsync(toFileUri(dest), { idempotent: true });
+          await removeApkFile(toFileUri(dest));
         } catch (deleteErr) {
           debugLog.warn(
             'app-update',
@@ -908,6 +922,7 @@ export async function installReadyApkUpdate(manifest: ApkManifest, canAutoInstal
   try {
     await verifyDownloadedApk(localUri, manifest);
   } catch (error) {
+    if (error instanceof ApkVerificationBusyError) throw error;
     if (isCurrent() && snapshot.phase === 'ready' && snapshot.localUri === localUri) {
       await persist(invalidCachedApkRecoverySnapshot(snapshot, manifest));
     }
@@ -925,12 +940,12 @@ export async function installReadyApkUpdate(manifest: ApkManifest, canAutoInstal
 export async function upgradeFromBackgroundDownload(
   manifest: ApkManifest,
 ): Promise<void> {
-  const buildNumber = String(manifest.build_number);
-  explicitUpgradeWaiters.set(buildNumber, (explicitUpgradeWaiters.get(buildNumber) ?? 0) + 1);
+  const artifactId = apkDownloadTaskId(manifest.build_number, manifest.sha256);
+  explicitUpgradeWaiters.set(artifactId, (explicitUpgradeWaiters.get(artifactId) ?? 0) + 1);
   try {
     await ensureApkBackgroundDownload(manifest);
     if (
-      String(snapshot.buildNumber) === buildNumber &&
+      isApkDownloadForManifest(snapshot, manifest) &&
       snapshot.phase === 'waiting'
     ) {
       debugLog.info(
@@ -939,7 +954,7 @@ export async function upgradeFromBackgroundDownload(
       );
       return;
     }
-    if (snapshot.phase === 'ready' && String(snapshot.buildNumber) === buildNumber) {
+    if (snapshot.phase === 'ready' && isApkDownloadForManifest(snapshot, manifest)) {
       await installReadyApkUpdate(manifest);
       return;
     }
@@ -951,39 +966,33 @@ export async function upgradeFromBackgroundDownload(
       let settled = false;
       let unsub: (() => void) | null = null;
       let lastBytes = snapshot.bytesWritten;
-      let timeout: ReturnType<typeof setTimeout>;
-      const armInactivityTimeout = () => {
-        clearTimeout(timeout);
-        timeout = setTimeout(() => {
-          if (settled) return;
-          settled = true;
-          unsub?.();
-          reject(new Error('Update download stopped making progress. Tap Retry to try again.'));
-        }, EXPLICIT_WAIT_STALL_MS);
-      };
-      timeout = setTimeout(() => {
+      let attemptStartedAt = snapshot.startedAt;
+      const onStall = () => {
         if (settled) return;
         settled = true;
         unsub?.();
         reject(new Error('Update download stopped making progress. Tap Retry to try again.'));
-      }, EXPLICIT_WAIT_STALL_MS);
+      };
+      let timeout = setTimeout(onStall, EXPLICIT_WAIT_STALL_MS);
       unsub = subscribeApkDownload((s) => {
         if (settled) return;
-        if (String(s.buildNumber) !== buildNumber) return;
-        if (s.bytesWritten > lastBytes) {
+        if (!isApkDownloadForManifest(s, manifest)) return;
+        if (s.startedAt !== attemptStartedAt || s.bytesWritten > lastBytes) {
+          attemptStartedAt = s.startedAt;
           lastBytes = s.bytesWritten;
-          armInactivityTimeout();
+          clearTimeout(timeout);
+          timeout = setTimeout(onStall, EXPLICIT_WAIT_STALL_MS);
         }
         if (s.phase === 'ready') {
           settled = true;
           clearTimeout(timeout);
           unsub?.();
           resolve();
-        } else if (s.phase === 'error') {
+        } else if (s.phase === 'error' || s.phase === 'cancelled') {
           settled = true;
           clearTimeout(timeout);
           unsub?.();
-          reject(new Error(s.error ?? 'Update download failed'));
+          reject(new Error(s.error ?? (s.phase === 'cancelled' ? 'Update download cancelled' : 'Update download failed')));
         }
       });
       if (settled) unsub();
@@ -991,21 +1000,21 @@ export async function upgradeFromBackgroundDownload(
 
     await installReadyApkUpdate(manifest);
   } finally {
-    const remaining = (explicitUpgradeWaiters.get(buildNumber) ?? 1) - 1;
+    const remaining = (explicitUpgradeWaiters.get(artifactId) ?? 1) - 1;
     if (remaining > 0) {
-      explicitUpgradeWaiters.set(buildNumber, remaining);
+      explicitUpgradeWaiters.set(artifactId, remaining);
     } else {
-      explicitUpgradeWaiters.delete(buildNumber);
+      explicitUpgradeWaiters.delete(artifactId);
     }
   }
 }
 
 /** Start Android's normal installer at most once per build in this process. */
 export async function autoInstallReadyApkUpdate(manifest: ApkManifest, shouldInstall: () => boolean): Promise<void> {
-  const build = String(manifest.build_number);
+  const build = apkDownloadTaskId(manifest.build_number, manifest.sha256);
   const canInstall = () => Platform.OS === 'android' && AppState.currentState === 'active' &&
     !isPerformanceAuditActive() && shouldInstall() && !explicitUpgradeWaiters.has(build) &&
-    snapshot.phase === 'ready' && String(snapshot.buildNumber) === build &&
+    snapshot.phase === 'ready' && isApkDownloadForManifest(snapshot, manifest) &&
     !automaticInstallBuilds.has(build);
   if (automaticInstallInFlight || !canInstall()) return;
   automaticInstallInFlight = true;

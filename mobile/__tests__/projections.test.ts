@@ -222,6 +222,27 @@ describe('lifecycle projections', () => {
     expect(result.rateSeries[0].totalValue).toBeLessThan(result.rateSeries[2].totalValue);
   });
 
+  it.each([['unmet', '3'], ['met', '0']])('uses the ongoing savings rate with %s qualification and %s bonus months', (qualification, months) => {
+    const scenario = constantRateScenario({
+      savings: { balance: '5000', currentRate: '' },
+      projections: { savings: { horizonYears: '1', savingsRateStructure: 'conditional-bonus',
+        ongoingRate: '2', bonusMonthsRemaining: months, bonusQualification: qualification } },
+    });
+    const result = buildLifecycleProjection('Savings', scenario, NOW);
+    expect(result.ready).toBe(true);
+    expect(result.rateSeries[1].points[1].periodInterest).toBeCloseTo(5000 * 0.02 / 12, 6);
+    expect(result.facts).toContainEqual(expect.objectContaining({ kind: 'savings-bonus-model', conditionalRateFraction: null }));
+  });
+
+  it('reports a missing ongoing rate when both conditional savings rates are blank', () => {
+    const scenario = constantRateScenario({ savings: { balance: '5000', currentRate: '' },
+      projections: { savings: { horizonYears: '1', savingsRateStructure: 'conditional-bonus',
+        ongoingRate: '', bonusMonthsRemaining: '0', bonusQualification: 'unmet' } } });
+    const result = buildLifecycleProjection('Savings', scenario, NOW);
+    expect(result.ready).toBe(false);
+    expect(result.missing).toContain('ongoing savings rate from 0% to 100%');
+  });
+
   it('steps a conditional savings rate down only after its entered bonus period', () => {
     const met = constantRateScenario({
       savings: { balance: '5000', currentRate: '5' },

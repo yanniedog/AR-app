@@ -60,6 +60,15 @@ describe('installed APK storage cleanup', () => {
     expect(FileSystem.deleteAsync).toHaveBeenCalledTimes(2);
   });
 
+  it('reclaims installers named with the full digest as well as the legacy short digest', async () => {
+    const full = 'app-update-260-' + 'a'.repeat(64) + '.apk';
+    jest.mocked(FileSystem.readDirectoryAsync).mockResolvedValue([full, installedApk]);
+    await getHydratedApkDownloadSnapshot();
+    for (const name of [full, installedApk]) {
+      expect(FileSystem.deleteAsync).toHaveBeenCalledWith('file:///docs/' + name, { idempotent: true });
+    }
+  });
+
   it('preserves a newer ready update, unrelated files, malformed names, and directories', async () => {
     const ready = {
       ...IDLE_APK_DOWNLOAD, phase: 'ready', buildNumber: '261', localUri: `file:///docs/${futureApk}`,
