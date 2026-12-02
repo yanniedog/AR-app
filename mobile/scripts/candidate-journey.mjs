@@ -15,7 +15,7 @@ export const journey = [
   { name: 'Return to Rates', back: true, then: rates },
   { name: 'Saved rates', tap: { label: 'Saved', clickable: true }, then: ['Saved rates', { id: 'saved-product-rows' }] },
   { name: 'Market', tap: { label: 'Market', clickable: true }, then: { label: 'Bank rates' } },
-];
+].map(step => ({ ...step, journey: 'Candidate walkthrough' }));
 
 const incomplete = reason => ({ status: 'verification incomplete', reason });
 const failed = reason => ({ status: 'failed', reason });
@@ -26,13 +26,17 @@ export function evaluate(report, nodesFor) {
   const crash = report.steps.find(s => s.alive === false || s.anr);
   if (crash || report.systemDialogs?.some(d => d.ours)) return failed('App crash or ANR at ' + (crash?.name ?? 'system dialog'));
 
+  let captureGap;
   for (const s of report.steps) {
-    if (s.error?.includes('hierarchy unavailable')) return incomplete(s.name + ': ' + s.error);
-    if (s.error) {
-      if (s.error.startsWith('not found:') && !nodesFor(s).some(visible)) return incomplete(s.name + ': no app hierarchy');
-      return failed(s.name + ': ' + s.error);
+    if (!s.error) continue;
+    const reason = s.name + ': ' + s.error;
+    if (s.error.includes('hierarchy unavailable') || (s.error.startsWith('not found:') && !nodesFor(s).some(visible))) {
+      captureGap ??= reason;
+    } else {
+      return failed(reason);
     }
   }
+  if (captureGap) return incomplete(captureGap);
   const byName = new Map(report.steps.map(step => [step.name, step]));
   const observed = report.steps.filter(s => journey.some(step => step.name === s.name));
   if (observed.length !== journey.length || observed.some((s, i) => s.name !== journey[i].name || s.alive !== true)) {
@@ -44,7 +48,7 @@ export function evaluate(report, nodesFor) {
   // resource ID includes the complete product key and the exact tier index.
   const offer = byName.get('Offer');
   const source = nodesFor(byName.get('Rates')).filter(visible);
-  const row = source.find(n => n.desc === offer.tapped && offer.at &&
+  const row = source.find(n => (n.text || n.desc || n.id) === offer.tapped && offer.at &&
     offer.at[0] >= n.bounds[0] && offer.at[0] < n.bounds[2] && offer.at[1] >= n.bounds[1] && offer.at[1] < n.bounds[3]);
   if (!row) return incomplete('Could not bind the tapped offer to the Rates capture');
   const identities = source.filter(n => /^rate-save:.+:\d+$/.test(n.id) && n.selected === false &&

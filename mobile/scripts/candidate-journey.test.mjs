@@ -20,6 +20,7 @@ function replay({ source = [row, star], saved = [savedRows, savedStar], edit = (
 test('binds the tap to the saved product and tier, with overlapping visible row bounds', () => {
   const other = { ...star, id: 'rate-save:other:4', bounds: [91, 50, 100, 85] };
   assert.deepEqual(replay({ source: [row, other, star] }), { status: 'passed', offerId });
+  assert.deepEqual(replay({ source: [{ ...row, text: row.desc, desc: 'Alternative description' }, star] }), { status: 'passed', offerId });
   for (const different of ['rate-save:product%7Ckey:5', 'rate-save:other:4']) {
     assert.equal(replay({ saved: [savedRows, { ...savedStar, id: different }] }).status, 'failed');
   }
@@ -27,10 +28,11 @@ test('binds the tap to the saved product and tier, with overlapping visible row 
   assert.equal(replay({ saved: [savedRows, { ...savedStar, bounds: [91, 102, 100, 140] }] }).status, 'failed');
 });
 
-test('fails on product evidence, even if a later capture is unavailable', () => {
+test('fails on product evidence regardless of capture-gap order', () => {
   const error = 'UI assertion failed: missing Market';
   for (const edit of [
     r => { r.steps[3].error = error; r.steps[4].error = 'app hierarchy unavailable'; },
+    r => { r.steps[0].error = 'app hierarchy unavailable'; r.steps[3].error = 'Back destination was not observed'; },
     r => { r.steps[0].error = 'app hierarchy unavailable'; r.steps[1].anr = true; },
     r => { r.steps[1].alive = false; },
     r => { r.freshness.shown = '2026-12-01'; },
@@ -40,6 +42,7 @@ test('fails on product evidence, even if a later capture is unavailable', () => 
 test('retries a capture gap exactly once and preserves the second outcome', () => {
   const gap = replay({ saved: [] });
   assert.equal(gap.status, 'verification incomplete');
+  assert.equal(replay({ edit: r => { r.steps.length = 1; r.steps[0].error = 'app hierarchy unavailable'; } }).status, gap.status);
   for (const final of [gap, replay(), replay({ saved: [savedRows] })]) {
     const attempts = [];
     assert.deepEqual(runWalkthrough(n => { attempts.push(n); return n === 1 ? gap : final; }), final);
