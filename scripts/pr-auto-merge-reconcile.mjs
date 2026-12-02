@@ -9,7 +9,7 @@
  * Never checks out or executes PR code. Required gates stay with branch protection.
  */
 import { execFileSync, spawnSync } from 'node:child_process';
-import { EXPLORE_AUTO_RUN_NAMES, EXPLORE_RETRY_COOLDOWN_MS, pendingReviewerChecks, blockingHeadChecks, blockingCommitStatuses, expectedProductChecks, decideExploreDispatch, decidePullRequest, decideReleaseCatchUp, isBaseSyncCommit, isReleasePath, needsBranchUpdate } from './lib/pr-auto-merge-policy.mjs';
+import { EXPLORE_AUTO_RUN_NAMES, EXPLORE_RETRY_COOLDOWN_MS, pendingReviewerChecks, currentReviewReceipt, productCheckRuns, blockingHeadChecks, blockingCommitStatuses, expectedProductChecks, decideExploreDispatch, decidePullRequest, decideReleaseCatchUp, isBaseSyncCommit, isReleasePath, needsBranchUpdate } from './lib/pr-auto-merge-policy.mjs';
 
 import { reviewBlockers } from './lib/premerge-review.mjs';
 import { fetchRequiredCheckState } from './lib/required-ci-checks.mjs';
@@ -132,10 +132,21 @@ function reconcilePull(number) {
   const changed = paginate(`repos/${REPO}/pulls/${number}/files?per_page=100`);
   if (changed.length !== pr.changed_files) { console.log(`#${number}: incomplete changed-file list`); return; }
   const expected = expectedProductChecks(changed.flatMap(file => [file.filename, file.previous_filename].filter(Boolean)));
+  const publisherSuites = new Map();
+  const isPublisherSuite = id => {
+    if (!publisherSuites.has(id)) {
+      const result = api(`repos/${REPO}/actions/workflows/pr-review-settled.yml/runs?check_suite_id=${id}&per_page=1`);
+      publisherSuites.set(id, result.workflow_runs.some(run => run.check_suite_id === id &&
+        (['pull_request_target', 'check_run', 'status', 'issue_comment', 'workflow_run', 'schedule'].includes(run.event) ||
+          (run.event === 'workflow_dispatch' && run.head_branch === pr.base.ref && run.head_repository?.full_name === REPO))));
+    }
+    return publisherSuites.get(id);
+  };
   const readBlockers = runs => {
     const required = fetchRequiredCheckState({ prNumber: number, repo: REPO, headSha: pr.head.sha, baseRefName: pr.base.ref });
     const statuses = paginate(`repos/${REPO}/commits/${pr.head.sha}/statuses?per_page=100`);
-    return [...blockingHeadChecks(runs, pr.head.sha, expected), ...blockingCommitStatuses(statuses), ...pendingReviewerChecks(runs, statuses, pr.head.sha),
+    const productRuns = productCheckRuns(runs, pr.head.sha, number, isPublisherSuite);
+    return [...blockingHeadChecks(productRuns, pr.head.sha, expected), ...blockingCommitStatuses(statuses), ...pendingReviewerChecks(runs, statuses, pr.head.sha),
       ...(required.error ? [required.error] : []), ...required.failedNames, ...required.pendingNames];
   };
   const blockers = readBlockers(checks);
@@ -256,12 +267,13 @@ function publishReviewCheck(number) {
     const pr = api(`repos/${REPO}/pulls/${number}`);
     if (pr.state !== 'open' || pr.base.ref !== 'main') return;
     sha = pr.head.sha;
-    const allRuns = () => gh(['api', '--paginate', '--slurp',
-      `repos/${REPO}/commits/${sha}/check-runs?filter=all&per_page=100`]).flatMap(page => page.check_runs);
+    const headRuns = filter => gh(['api', '--paginate', '--slurp',
+      `repos/${REPO}/commits/${sha}/check-runs?filter=${filter}&per_page=100`]).flatMap(page => page.check_runs);
     const statuses = () => paginate(`repos/${REPO}/commits/${sha}/statuses?per_page=100`);
-    const runs = allRuns();
-    own = runs.filter(run => run.name === name && run.external_id === externalId &&
-      run.app?.slug === 'github-actions').sort((a,b) => b.id - a.id)[0];
+    const runs = headRuns('all');
+    // A suite rerun can leave our old receipt in history while removing it
+    // from the current rollup. Only reuse a receipt branch protection can see.
+    own = currentReviewReceipt(headRuns('latest'), sha, number);
     const timeline = reviewTimeline(number);
     const anchor = reviewStart(pr, timeline);
     const since = commandStart(pr, timeline);
@@ -271,7 +283,7 @@ function publishReviewCheck(number) {
       const fresh = api(`repos/${REPO}/pulls/${number}`);
       if (fresh.head.sha !== sha || fresh.state !== 'open' || fresh.base.ref !== 'main') return;
       if (fresh.updated_at !== pr.updated_at) blockers.push('Review activity changed during verification');
-      blockers.push(...reviewBlockers(fresh, finalTimeline, anchor, Date.now(), since), ...pendingReviewerChecks(allRuns(), statuses(), sha));
+      blockers.push(...reviewBlockers(fresh, finalTimeline, anchor, Date.now(), since), ...pendingReviewerChecks(headRuns('all'), statuses(), sha));
     }
   } catch (error) {
     blockers = ['GitHub review data unavailable'];
