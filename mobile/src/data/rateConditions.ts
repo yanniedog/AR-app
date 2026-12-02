@@ -1,6 +1,6 @@
 import { rowWork, type RowWorkControl } from './cooperativeRows';
-import { sha256 } from '@noble/hashes/sha256';
-import { bytesToHex, utf8ToBytes } from '@noble/hashes/utils';
+import { jsonContentHash } from '../lib/jsonContentHash';
+import { utf8ToBytes } from '@noble/hashes/utils';
 import type { CorePayload, DetailsPayload, Manifest, RateConditionEntry, RateConditions, RateRow, SectionKey } from '../types';
 import type { CoreIntegrityContext } from './sectionIntegrity';
 import { verifiedDetailsSha } from './detailsIdentity';
@@ -31,24 +31,29 @@ export function rateConditionId(sourceSha: string, sourcePointer: string): strin
     conditionIds.set(key, cached);
     return cached;
   }
-  const id = bytesToHex(sha256(utf8ToBytes(key)));
+  const id = jsonContentHash([sourceSha, sourcePointer]);
   if (key.length <= 1_024) {
     if (conditionIds.size >= 2_048) conditionIds.delete(conditionIds.keys().next().value!);
     conditionIds.set(key, id);
   }
   return id;
 }
+// UTF-8 takes one to three bytes per UTF-16 code unit. Only the middle
+// range needs an allocation to decide the exact published byte ceiling.
+function exceedsUtf8Limit(text: string, limit: number): boolean {
+  return text.length > limit || (text.length * 3 > limit && utf8ToBytes(text).length > limit);
+}
 export function validRateConditions(value: unknown): value is RateConditions {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
   const e = value as RateConditions;
   if (!keys(e, ['schemaVersion', 'sourceSha256', 'entries']) || e.schemaVersion !== 1 || !hex(e.sourceSha256) || !Array.isArray(e.entries) || !e.entries.length || e.entries.length > 1024) return false;
-  try { if (utf8ToBytes(JSON.stringify(e)).length > 1048576) return false; } catch { return false; }
+  try { if (exceedsUtf8Limit(JSON.stringify(e), 1048576)) return false; } catch { return false; }
   const ids = new Set<string>();
   const ordinalPointers = new Map<string, string>(), pointerOrdinals = new Map<string, number>();
   let sourceRoot: string | undefined;
   for (const row of e.entries) {
     if (!row || !keys(row, ['id', 'rateFamily', 'rateIndex', 'rateSourcePointer', 'tierSourcePointer', 'sourcePointer', 'text']) || !hex(row.id) || ids.has(row.id) || !['deposit', 'lending'].includes(row.rateFamily) || !Number.isSafeInteger(row.rateIndex) || row.rateIndex < 1 ||
-        !pointer(row.rateSourcePointer) || !pointer(row.sourcePointer) || typeof row.text !== 'string' || !row.text.trim() || utf8ToBytes(row.text).length > 16384) return false;
+        !pointer(row.rateSourcePointer) || !pointer(row.sourcePointer) || typeof row.text !== 'string' || !row.text.trim() || exceedsUtf8Limit(row.text, 16384)) return false;
     const match = row.rateSourcePointer.match(ratePointerPattern[row.rateFamily]);
     if (!match) return false;
     const root = match[1] ?? '';

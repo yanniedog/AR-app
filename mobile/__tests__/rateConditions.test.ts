@@ -78,3 +78,15 @@ test('cached valid JSON needs a matching stored content digest, not just adjacen
   const old = JSON.parse(text); await bindCachedDetails(old, text, null, f.manifest.files.details.sha256);
   expect(verifiedDetailsSha(old)).toBeNull(); expect(Crypto.digestStringAsync).toHaveBeenCalled();
 });
+
+test('condition text limits count UTF-8 bytes at ASCII and multibyte boundaries', () => {
+  const { details, productKey } = rateConditionFixture();
+  const envelope = details.products[productKey].rateConditions!;
+  const entry = envelope.entries[0];
+  for (const [text, accepted] of [
+    ['a'.repeat(16_384), true], ['a'.repeat(16_385), false],
+    ['🏦'.repeat(4_096), true], ['🏦'.repeat(4_096) + 'a', false],
+  ] as const) {
+    expect(validRateConditions({ ...envelope, entries: [{ ...entry, text }] })).toBe(accepted);
+  }
+});
