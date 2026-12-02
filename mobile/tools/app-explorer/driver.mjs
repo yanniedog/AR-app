@@ -416,14 +416,16 @@ function findNode(nodes, rawSel) {
 const centre = n => [Math.round((n.bounds[0] + n.bounds[2]) / 2), Math.round((n.bounds[1] + n.bounds[3]) / 2)];
 
 /** Keep locator drags inside the native list, including when a tall header clips most of the screen. */
-export function locatorDrag(nodes, selector) {
+export function locatorDrag(nodes, selector, direction = 'down') {
   const lists = nodes.filter(n => n.scrollable && !/Horizontal|Pager/.test(n.cls) &&
     n.bounds[2] > n.bounds[0] && n.bounds[3] > n.bounds[1]);
   const area = n => (n.bounds[2] - n.bounds[0]) * (n.bounds[3] - n.bounds[1]);
   const list = lists.sort((a, b) => area(b) - area(a))[0];
   if (!list) return null;
   const [left, top, right, bottom] = list.bounds;
-  const above = nodes.some(n => matches(n, normalizeSelector(selector)) && n.bounds[3] <= top);
+  const targets = nodes.filter(n => matches(n, normalizeSelector(selector)));
+  const above = targets.some(n => n.bounds[3] <= top) ||
+    (direction === 'up' && !targets.some(n => n.bounds[1] >= bottom));
   const x = Math.round((left + right) / 2);
   const lower = Math.round(top + (bottom - top) * 0.78);
   const upper = Math.round(top + (bottom - top) * 0.22);
@@ -712,8 +714,8 @@ class Explorer {
 
   async find(sel, timeoutMs = 8000, fresh = false) {
     const deadline = Date.now() + timeoutMs;
-    // A session pauses between steps. A banner, scroll or route transition
-    // can move a control since the previous screenshot was recorded.
+    // A banner, scroll or route transition can move a control between the
+    // previous screenshot and the next action, including in scripted checks.
     let nodes = fresh ? (await dumpUi(deadline)).nodes : this.current.nodes;
     while (true) {
       this.current = { nodes };
@@ -725,16 +727,16 @@ class Explorer {
     }
   }
 
-  async scrollUntil(sel, maxSwipes = 8) {
+  async scrollUntil(sel, maxSwipes = 8, direction = 'down') {
     for (let i = 0; i <= maxSwipes; i += 1) {
       const nodes = (await dumpUi()).nodes;
       this.current = { nodes };
       const hit = findNode(nodes, sel);
       if (hit) return hit;
       if (i === maxSwipes) break;
-      const drag = locatorDrag(nodes, sel);
+      const drag = locatorDrag(nodes, sel, direction);
       if (drag) sh(`input swipe ${drag.join(' ')} 480`);
-      else this.swipe('down');
+      else this.swipe(direction);
       await sleep(500);
     }
     return null;
@@ -1004,7 +1006,7 @@ class Explorer {
     }
     if (step.tap || step.longPress) {
       const sel = step.tap || step.longPress;
-      const node = (step.scroll ? await this.scrollUntil(sel) : null) || await this.find(sel, step.timeout ?? 8000, Boolean(step.session && !step.optional));
+      const node = (step.scroll ? await this.scrollUntil(sel, 8, step.scroll === 'up' ? 'up' : 'down') : null) || await this.find(sel, step.timeout ?? 8000, true);
       // An optional step covers UI that only some products render, such as legacy disclosure groups.
       if (!node) return this.record(label, step.optional ? { skipped: `absent: ${JSON.stringify(sel)}` } : { error: `not found: ${JSON.stringify(sel)}` });
       const [x, y] = centre(node);
@@ -1038,7 +1040,7 @@ class Explorer {
     }
     if (step.type !== undefined) {
       if (step.into) {
-        const node = await this.find(step.into);
+        const node = await this.find(step.into, step.timeout ?? 8000, true);
         if (!node) return this.record(label, { error: `not found: ${JSON.stringify(step.into)}` });
         const [x, y] = centre(node);
         sh(`input tap ${x} ${y}`);
@@ -1133,6 +1135,7 @@ class Explorer {
       if (matched) {
         // Retain the exact hierarchy that satisfied a delayed assertion.
         if (nodes !== initialNodes) {
+          this.current = { nodes };
           if (rec.deviceDay !== sh('date +%F', { allowFail: true })?.trim()) delete rec.deviceDay;
           delete rec.keyboardBounds;
           Object.assign(rec, await this.captureScreen(rec.slug, nodes));

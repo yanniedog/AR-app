@@ -50,8 +50,8 @@
   {"journey": "Saved Savings matches", "name": "reset empty savings view", "shot": "Savings after reset", "freshOnly": true, "tap": "Reset Rates view", "scroll": true, "then": "Saved requirements · 5", "gone": "Clear search", "thenTimeoutMs": 15000},
   {"journey": "Saved Savings matches", "name": "include restricted saved matches when needed", "freshOnly": true, "tap": "Show saved matches", "optional": true, "then": "Saved requirements · 5", "gone": "Show saved matches", "thenTimeoutMs": 15000},
   {"journey": "Saved Savings matches", "name": "open a priced matching account", "freshOnly": true, "tap": {"id": "rate-card-Savings", "contains": "%"}, "scroll": true, "then": [{"label": "Rate"}, {"label": "Calculate", "clickable": true}, {"label": "Share", "clickable": true}], "gone": {"id": "rate-card-Savings"}, "thenTimeoutMs": 15000},
-  {"journey": "Restore Savings profile", "name": "restore audit profile", "freshOnly": true, "open": "/profile"},
-  {"journey": "Restore Savings profile", "name": "clear audit requirements", "freshOnly": true, "tap": {"contains": "Clear all saved requirements"}, "scroll": true, "gone": {"contains": "Clear all saved requirements"}},
+  {"journey": "Restore Savings profile", "name": "restore audit profile", "freshOnly": true, "open": "/profile", "then": {"label": "Profile"}, "thenTimeoutMs": 15000},
+  {"journey": "Restore Savings profile", "name": "clear audit requirements", "freshOnly": true, "tap": {"contains": "Clear all saved requirements"}, "scroll": "up", "then": "Savings · Saved requirements 0", "gone": {"contains": "Clear all saved requirements"}},
   {"journey": "Restore Savings profile", "name": "leave savings profile", "freshOnly": true, "tap": {"label": "Rates", "clickable": true}, "then": {"label": "Home loans", "clickable": true}, "thenTimeoutMs": 15000},
   {"journey": "Restore Savings profile", "name": "restore primary rates category", "freshOnly": true, "tap": {"label": "Home loans", "clickable": true}, "then": {"label": "Home loans", "selected": true}, "thenTimeoutMs": 15000}
 ]
