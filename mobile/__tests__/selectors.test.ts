@@ -1124,3 +1124,8 @@ describe('leadingSortedRowsInInputOrder', () => {
     expect(leadingSortedRowsInInputOrder(book, 0, 'rate', 'Mortgage')).toEqual([]);
   });
 });
+
+test('the lender-page opt-out counts as an active filter', () => {
+  expect(activeFilterCount({ ...EMPTY_FILTERS, includeUnlinkedProducts: true })).toBe(1);
+  expect(activeFilterCount(EMPTY_FILTERS)).toBe(0);
+});

@@ -86,7 +86,8 @@ export function activeFilterCount(f: Filters): number {
     f.interestPayments.length +
     f.accountFeatures.length +
     f.eligibilityCriteria.length +
-    (f.factCriteria?.length ?? 0)
+    (f.factCriteria?.length ?? 0) +
+    (f.includeUnlinkedProducts ? 1 : 0)
   );
 }
 
