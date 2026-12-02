@@ -137,16 +137,17 @@ export function collectDiff(baseRef, headSha, maxChars, prNumber) {
   const sections = [];
   let remaining = maxChars;
   for (const filePath of candidates) {
-    const diff = runGit(['diff', '--no-ext-diff', '--unified=8', range, '--', filePath]);
+    const diff = runGit(['-c', 'core.quotePath=false', '--literal-pathspecs', 'diff', '--no-ext-diff', '--unified=8', range, '--', filePath]);
     if (!diff.trim()) continue;
-    if (diff.length > remaining) {
+    const text = `Path (JSON): ${JSON.stringify(filePath)}\n${diff}`;
+    if (text.length > remaining) {
       omittedFiles.push(filePath);
       continue;
     }
     reviewedFiles.push(filePath);
     validLines.set(filePath, changedLinesFromDiff(diff));
-    sections.push({ path: filePath, text: diff });
-    remaining -= diff.length;
+    sections.push({ path: filePath, text });
+    remaining -= text.length;
   }
   return {
     reviewedFiles,
@@ -169,7 +170,7 @@ function parseModelJson(raw) {
   }
 }
 
-function normalizeFindings(rawFindings, diff) {
+export function normalizeFindings(rawFindings, diff) {
   const findings = [];
   for (const raw of rawFindings) {
     const path = String(raw?.path || '');
