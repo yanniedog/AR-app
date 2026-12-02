@@ -82,6 +82,18 @@ describe('lifecycle projections', () => {
     expect(impact.feeCoverage).toBe('unverified');
   });
 
+  it('labels the offset comparison window by the longer series when the offset plan pays off early', () => {
+    const result = buildLifecycleProjection('Mortgage', constantRateScenario({
+      mortgage: { mode: 'refi', loanBalance: '500000', currentRate: '6', years: '25' },
+      projections: { mortgage: { offsetBalance: '50000' } },
+    }), NOW);
+    const plan = result.offsetSeries.find(item => item.id === 'offset-plan')!;
+    const none = result.offsetSeries.find(item => item.id === 'offset-none')!;
+    const truncated = { ...result, offsetSeries: result.offsetSeries.map(item => item.id === 'offset-plan'
+      ? { ...plan, points: plan.points.slice(0, 160) } : item) };
+    expect(mortgageOffsetImpact(truncated)!.comparisonMonths).toBe(none.points.length - 1);
+  });
+
   it('preserves the constant-balance offset calculation from AR-local PR #427', () => {
     const scenario = constantRateScenario({
       mortgage: {
@@ -142,6 +154,17 @@ describe('lifecycle projections', () => {
     expect(result.rateSeries[1].points).toHaveLength(121);
     expect(result.rateSeries[1].totalPrincipal).toBeGreaterThan(0);
     expect(metricValue(result.rateSeries[1].points.at(-1)!, 'cumulativeInterest')).toBeGreaterThan(0);
+  });
+
+  it('rejects a historical starting balance above the section limit', () => {
+    const history = (startBalance: string) => constantRateScenario({
+      savings: { balance: '20000', currentRate: '4.5' },
+      projections: { savings: { horizonYears: '10', startDate: '2021-08-04', startBalance, startRate: '2.8' } },
+    });
+    expect(buildLifecycleProjection('Savings', history('19000000'), NOW).ready).toBe(true);
+    const capped = buildLifecycleProjection('Savings', history('25000000'), NOW);
+    expect(capped.ready).toBe(false);
+    expect(capped.missing).toContain('historical starting balance from $0 to $20 million');
   });
 
   it('ends a term-deposit projection at maturity or the requested rollovers', () => {

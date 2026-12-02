@@ -25,7 +25,10 @@ const SERIES_STYLES = [
   { color: 'primary', dash: undefined, description: 'Solid' },
   { color: 'success', dash: '8 4', description: 'Long-dashed' },
   { color: 'warning', dash: '2 4', description: 'Dotted' },
+  { color: 'danger', dash: '10 3 2 3', description: 'Dash-dotted' },
 ] as const;
+/** The baseline each chart emphasises: the current rate, or the user's offset plan. */
+const EMPHASISED_SERIES = new Set(['rate-base', 'offset-plan']);
 
 function dateMs(date: string): number {
   return new Date(`${date}T00:00:00Z`).getTime();
@@ -300,7 +303,7 @@ export function LifecycleChart({
                   d={paths.series[index]?.path ?? ''}
                   fill="none"
                   stroke={color}
-                  strokeWidth={index === 1 ? 2.8 : 2.1}
+                  strokeWidth={EMPHASISED_SERIES.has(item.id) ? 2.8 : 2.1}
                   strokeDasharray={seriesStyle.dash}
                   strokeLinecap="round"
                   strokeLinejoin="round"

@@ -34,6 +34,13 @@ export function RbaCountdownCard({ expandable = true }: { expandable?: boolean }
     return () => clearTimeout(timer);
   }, [nextAnnouncement, unresolved, now]);
   useEffect(() => {
+    // The day label ("Tomorrow" -> "Today") turns over at Sydney midnight. Sydney's
+    // offset is a whole number of hours, so re-render on each hour boundary.
+    const hour = 3_600_000;
+    const timer = setTimeout(() => setNow(Date.now()), hour - (Date.now() % hour) + 1_000);
+    return () => clearTimeout(timer);
+  }, [now]);
+  useEffect(() => {
     if (!unresolved) return;
     void ensureRbaCalendar();
     const timer = setInterval(() => {
