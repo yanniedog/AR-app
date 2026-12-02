@@ -348,7 +348,12 @@ async function main() {
       CODERABBIT_RETRY_WORKFLOW,
       args.coderabbitRetry === "enabled",
     );
-    changes.push(`CodeRabbit retry helper ${args.coderabbitRetry}`);
+    if (args.coderabbitRetry === "disabled") {
+      const cancelled = cancelActiveRuns(repo, CODERABBIT_RETRY_WORKFLOW);
+      changes.push(`CodeRabbit retry helper disabled; ${cancelled} active run(s) cancelled`);
+    } else {
+      changes.push("CodeRabbit retry helper enabled");
+    }
   }
 
   const checkState = requiredChecks(repo);

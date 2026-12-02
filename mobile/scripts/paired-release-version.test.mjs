@@ -44,7 +44,12 @@ test('both APKs share one allocation and publication restores that exact identit
   assert.match(restore.run, /--release-version "\$RELEASE_VERSION" --release-version-code "\$RELEASE_CODE"/);
   assert.match(step.run, /--fallback-repo yanniedog\/AR-local/);
   const eas = yaml.load(readFileSync(new URL('../../.github/workflows/mobile-eas-build.yml', import.meta.url), 'utf8'));
-  assert.equal(workflow.concurrency.group, eas.concurrency.group);
+  assert.equal(workflow.concurrency.group, 'mobile-apk-release');
+  assert.equal(eas.concurrency.group, 'mobile-eas-build');
+  const apkLock = eas.jobs['eas-build'].concurrency;
+  assert.match(apkLock.group, /inputs\.profile == 'preview' && \(inputs\.platform == 'android' \|\| inputs\.platform == 'all'\) && 'mobile-apk-release'/);
+  assert.equal(apkLock['cancel-in-progress'], false);
+  assert.equal(apkLock.queue, 'max');
   assert.equal(workflow.concurrency['cancel-in-progress'], false);
   assert.equal(eas.concurrency['cancel-in-progress'], false);
   assert.equal(workflow.concurrency.queue, 'max');

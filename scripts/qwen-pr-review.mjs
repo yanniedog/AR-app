@@ -67,6 +67,7 @@ export function changedLinesFromDiff(diffText) {
       newLine = Number(hunk[2]);
       continue;
     }
+    if (text.startsWith('\\ No newline at end of file')) continue;
     if (oldLine == null || newLine == null || text.startsWith('---') || text.startsWith('+++')) {
       continue;
     }
@@ -123,9 +124,8 @@ export function collectDiff(baseRef, headSha, maxChars, prNumber) {
     fail(`PR ref SHA mismatch: expected ${expectedHead}, got ${resolvedHead}`);
   }
   const range = `${baseRemote}...${resolvedHead}`;
-  const changedFiles = runGit(['diff', '--name-only', '--diff-filter=ACDMRTUXB', range])
-    .split(/\r?\n/)
-    .map((value) => value.trim())
+  const changedFiles = runGit(['diff', '--name-only', '-z', '--diff-filter=ACDMRTUXB', range])
+    .split('\0')
     .filter(Boolean);
   const candidates = changedFiles
     .filter(isReviewablePath)
@@ -172,7 +172,7 @@ function parseModelJson(raw) {
 function normalizeFindings(rawFindings, diff) {
   const findings = [];
   for (const raw of rawFindings) {
-    const path = String(raw?.path || '').replace(/\\/g, '/').trim();
+    const path = String(raw?.path || '');
     const line = Number(raw?.line);
     const side = String(raw?.side || 'RIGHT').trim().toUpperCase();
     const severity = String(raw?.severity || '').trim();

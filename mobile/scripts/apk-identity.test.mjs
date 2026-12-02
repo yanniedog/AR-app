@@ -160,6 +160,11 @@ test('bounds each release-floor manifest request independently', async () => {
     /manifest request timed out/i,
   );
 
+  for (const build_number of ['156-old', '156.5', -1, 0, '9007199254740992', [156]]) {
+    await assert.rejects(fetchRemoteManifest('owner/repo', 'app-apk-latest', 1000,
+      async () => ({ ok: true, json: async () => ({ version: '1.0.84', build_number }) })),
+    /build_number/);
+  }
   const universal = await fetchRemoteManifest(
     'owner/repo',
     'app-apk-latest',
