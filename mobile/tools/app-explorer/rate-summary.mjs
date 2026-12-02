@@ -9,6 +9,11 @@ export function rateSummary(dir) {
   const lines = [`**Rate evidence: ${r.outcome}** · Published edition ${r.source?.tag ?? 'unavailable'} · APK binding ${r.captureBinding ?? 'unverified'}`, ''];
   const upstream = r.upstreamCoverage;
   lines.push(`Upstream observation · ${upstream?.observation ?? 'unverified'} · failed providers ${upstream?.providersFailed ?? '?'} · partial providers ${upstream?.providersPartial ?? '?'}`, '');
+  lines.push(`Generation ${r.source?.observationGeneration ?? 'unverified'} · capture commit ${r.source?.captureCommit ?? 'unreported'} · publisher commit ${r.source?.publisherCommit ?? 'unreported'}`);
+  for (const failure of Array.isArray(upstream?.providerFailures) ? upstream.providerFailures : []) {
+    if (failure?.provider) lines.push(`- ${failure.provider} · ${failure.phase ?? 'phase unknown'} · ${failure.status ?? 'status unknown'} · count ${failure.count ?? '?'}`);
+  }
+  lines.push('');
   if (r.error) lines.push(`Collection error: ${r.error}`, '');
   lines.push('| Category | Sampled banks / published | Sampled products / published |', '| --- | ---: | ---: |');
   for (const [name, c] of Object.entries(r.sectionCoverage ?? {})) {

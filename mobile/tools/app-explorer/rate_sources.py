@@ -61,8 +61,15 @@ def edition(index, day):
     if core['run_date'] != day:
         raise ValueError('Wrong core observation date')
     observation = manifest.get('source_observation')
-    state = observation.get('observation_state') if isinstance(observation, dict) and observation.get('observation_date') == day else None
+    if not isinstance(observation, dict) or observation.get('observation_date') != day:
+        observation = {}
+    state = observation.get('observation_state')
+    producer_commit = manifest.get('producer_commit')
+    capture_commit = observation.get('producer_commit')
     return core, {'tag': tag, 'sha256': asset['sha256'], 'url': asset['url'],
+                  'manifestSha256': head['manifest_sha256'], 'observationGeneration': observation.get('generation_id'),
+                  'publisherCommit': producer_commit if isinstance(producer_commit, str) and re.fullmatch(r'[0-9a-f]{40}', producer_commit) else None,
+                  'captureCommit': capture_commit if isinstance(capture_commit, str) and re.fullmatch(r'[0-9a-f]{40}', capture_commit) else None,
                   'observationState': state if state in ('complete', 'partial') else 'unverified'}
 
 
