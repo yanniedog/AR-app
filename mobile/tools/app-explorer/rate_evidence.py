@@ -397,10 +397,11 @@ def run(directory, result):
         retail.update(page.get('counts', {}))
     result['retailStates'] = dict(retail)
     populations = {entry['state'] for entry in result['depositPopulation'].values()}
-    if 'differs' in populations or retail['retail_rate_differs'] or retail['payment_frequency_differs'] or any(c['errors'] for c in result['checkpoints']) or (bound and states['movement_differs']) or bank_counts['value_absent'] or any(
+    if result['bankProductStates'].get('bank_responses_disagree') or 'differs' in populations or retail['retail_rate_differs'] or retail['payment_frequency_differs'] or any(c['errors'] for c in result['checkpoints']) or (bound and states['movement_differs']) or bank_counts['value_absent'] or any(
             q['state'] == 'detail_differs' for q in result['quotes']):
         result['outcome'] = 'findings'
-    elif ('unverified' in populations or not bound or not result['banks'] or retail['unverified'] or any(p.get('error') or p.get('missingProducts') for p in result['retail']) or
+    elif (source['observationState'] != 'complete' or counts.get('providers_failed') != 0 or counts.get('providers_partial') != 0 or
+          'unverified' in populations or not bound or not result['banks'] or retail['unverified'] or any(p.get('error') or p.get('missingProducts') for p in result['retail']) or
           any(q['state'] != 'matched' for q in result['quotes']) or any(r['state'] != 'matched' for r in rows) or any(b['state'] != 'read' for b in result['banks']) or
           bank_counts['unmatched_scope'] or bank_counts['source_unit_unverified'] or states['history_unavailable'] or states['best_tier_conditions_changed']):
         result['outcome'] = 'incomplete'

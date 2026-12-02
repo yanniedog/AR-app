@@ -96,8 +96,33 @@ def bank_receipt(job, brands):
         root += '/cds-au/v1'
     url = root + '/banking/products/' + quote(row['product_id'], safe='')
     receipt['url'] = url
+    first = read_bank_product(section, rows, receipt.copy())
+    if first['state'] != 'read' or (section == 'Mortgage' and not first['differences']):
+        return first
+    # Some registered endpoints serve different rate books even for the same
+    # lastUpdated value. Preserve both observations, including failed rereads.
+    second = read_bank_product(section, rows, receipt.copy(), 'Cache-Control: no-cache')
+    first['recheck'] = {k: v for k, v in second.items() if k not in receipt}
+    if second['state'] != 'read':
+        first['state'] = 'bank_recheck_unavailable'
+    elif first['counts'] != second['counts'] or absent_values(first) != absent_values(second):
+        if first.get('bankUpdated') and second.get('bankUpdated') and first['bankUpdated'] != second['bankUpdated']:
+            first['state'] = 'bank_updated_during_check'
+        else:
+            first['state'] = 'bank_responses_disagree'
+    return first
+
+
+def absent_values(receipt):
+    # Preserve tier identity and numeric evidence when a lender reorders rows.
+    return {r['tier']: {(number(rate), number(comparison)) for _, rate, comparison in r['bankValues']}
+            for r in receipt['differences']}
+
+
+def read_bank_product(section, rows, receipt, *headers):
+    row = rows[0]
     try:
-        body = fetch(url, 'x-v: 7', 'x-min-v: 3', 'Accept: application/json', public_bank=True)
+        body = fetch(receipt['url'], 'x-v: 7', 'x-min-v: 3', 'Accept: application/json', *headers, public_bank=True)
         receipt['responseSha256'] = hashlib.sha256(body).hexdigest()
         product = json.loads(body)['data']
         if product['productId'] != row['product_id'] or product.get('productCategory') != row['category']:
@@ -107,7 +132,7 @@ def bank_receipt(job, brands):
         if not entries:
             return {**receipt, 'state': 'no_bank_rates'}
         updated = product.get('lastUpdated')
-        receipt.update(bankUpdated=updated, sourceField=field)
+        receipt.update(bankUpdated=updated, sourceField=field, bankRateEntries=len(entries))
         counts = {}
         differences = []
         for item in rows:

@@ -61,5 +61,25 @@ class BankTermScopeTest(unittest.TestCase):
         self.assertEqual(len(receipt['responseSha256']), 64)
 
 
+    def test_different_bank_books_with_one_timestamp_retain_both_receipts_in_either_order(self):
+        from unittest.mock import patch
+        from rate_sources import bank_receipt
+        row = {'provider': 'Bank', 'product_key': 'Bank|p', 'product_id': 'p', 'category': 'TRANS_AND_SAVINGS_ACCOUNTS',
+               'rate_type': 'VARIABLE', 'rate_index': 2, 'rate': '0.056'}
+        def response(rate, updated='same'):
+            return json.dumps({'data': {'productId': 'p', 'productCategory': row['category'], 'lastUpdated': updated,
+                'depositRates': [{'depositRateType': 'VARIABLE', 'rate': rate}]}}).encode()
+        for rates in [('0.056', '0.038'), ('0.038', '0.056')]:
+            with patch('rate_sources.fetch', side_effect=[response(rate) for rate in rates]):
+                evidence = bank_receipt(('Savings', [row]), {'bank': [{'publicBaseUri': 'https://bank.example'}]})
+            self.assertEqual(evidence['state'], 'bank_responses_disagree')
+            self.assertEqual(evidence['recheck']['state'], 'read')
+            self.assertNotEqual(evidence['counts'], evidence['recheck']['counts'])
+            self.assertNotEqual(evidence['responseSha256'], evidence['recheck']['responseSha256'])
+        with patch('rate_sources.fetch', side_effect=[response('0.056', 'first'), response('0.038', 'next')]):
+            changed = bank_receipt(('Savings', [row]), {'bank': [{'publicBaseUri': 'https://bank.example'}]})
+        self.assertEqual(changed['state'], 'bank_updated_during_check')
+
+
 if __name__ == '__main__':
     unittest.main()

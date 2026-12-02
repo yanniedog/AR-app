@@ -25,6 +25,14 @@ export function rateSummary(dir) {
     `Direct bank CDR product checks: ${counts(r.bankProductStates)}`,
     `CDR values within rate type and published term: ${counts(r.bankRowStates)}`,
     `Retail website tables (Judo Bank personal TD and Australian Military Bank Income Plus / Investment Plus): ${counts(r.retailStates)}`, '');
+  for (const bank of r.banks ?? []) {
+    if (['bank_responses_disagree', 'bank_updated_during_check'].includes(bank.state)) {
+      const cause = bank.state === 'bank_updated_during_check' ? 'lender updated the product between reads' : 'lender responses disagree';
+      lines.push(`- ${bank.provider} · ${bank.product.split('|').at(-1)} · ${cause}. First read ${bank.bankRateEntries} rates (${counts(bank.counts)}), second read ${bank.recheck.bankRateEntries} rates (${counts(bank.recheck.counts)}). Bank timestamps ${bank.bankUpdated ?? '?'} / ${bank.recheck.bankUpdated ?? '?'}.`);
+    } else if (bank.differences?.length) {
+      lines.push(`- ${bank.provider} · ${bank.product.split('|').at(-1)} · ${bank.differences.length} published tiers absent from the lender response.`);
+    }
+  }
   for (const page of r.retail ?? []) {
     if (page.error) lines.push(`- Retail page unavailable: ${page.url} (${page.error})`);
     const diff = page.rows?.find(row => ['payment_frequency_differs', 'retail_rate_differs'].includes(row.state));
