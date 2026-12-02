@@ -286,3 +286,7 @@ test('distinguishes optional pending references and parses actual Dependabot anc
   assert.deepEqual(state.pending,[42,2329]);
   assert.deepEqual(state.optional,[2329]);
 });
+
+test('relative Markdown destinations use the repository of the actual link', () => {
+  assert.deepEqual([...referencedPrs('[local](/o/r/pull/12) and [peer](pull/14) [#91](/o/other/pull/91)', 'o/r')],[12,14]);
+});

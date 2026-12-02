@@ -335,7 +335,7 @@ export function referencedPrs(text, repository, foreign = new Set()) {
   const target = repository.toLowerCase();
   function recordUrl(value) {
     try {
-      const url = new URL(value, 'https://github.com');
+      const url = new URL(value, `https://github.com/${repository}/`);
       if (!['https:', 'http:'].includes(url.protocol) ||
           !['github.com', 'redirect.github.com'].includes(url.hostname.toLowerCase())) return ' ';
       const link = url.pathname.match(/^\/([^/]+\/[^/]+)\/(?:pull|issues)\/(\d+)(?:\/|$)/i);
@@ -346,7 +346,7 @@ export function referencedPrs(text, repository, foreign = new Set()) {
   // Consume anchor labels with their destination, including Dependabot HTML.
   const rest = String(text || '')
     .replace(/<a\b[^>]*?\bhref\s*=\s*(["'])(.*?)\1[^>]*>[\s\S]*?<\/a>/gi, (_, quote, href) => recordUrl(href))
-    .replace(/\[[^\]\n]*\]\(\s*<?(https?:\/\/[^\s<>()]+)>?(?:\s+(?:"[^"]*"|'[^']*'|\([^)]*\)))?\s*\)/gi, (_, href) => recordUrl(href))
+    .replace(/\[[^\]\n]*\]\(\s*<?([^\s<>()]+)>?(?:\s+(?:"[^"]*"|'[^']*'|\([^)]*\)))?\s*\)/gi, (_, href) => recordUrl(href))
     .replace(/https?:\/\/[^\s<>()"\x5b\x5d]+/gi, url => recordUrl(url.replace(/[.,;:!?]+$/, '')))
     .replace(/([\w.-]+\/[\w.-]+)#(\d+)\b/g, (_, repo, number) => {
       (repo.toLowerCase() === target ? out : foreign).add(Number(number));
