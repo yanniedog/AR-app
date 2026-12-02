@@ -49,8 +49,8 @@ permissions:
   pull-requests: read
 
 concurrency:
-  # Shared with mobile-android-apk so preview APK publication is globally serial.
-  group: mobile-apk-release
+  # EAS builds share project environment variables and Android credentials.
+  group: mobile-eas-build
   cancel-in-progress: false
   queue: max
 
@@ -58,6 +58,10 @@ jobs:
   eas-build:
     name: eas build (${{ inputs.profile }} - ${{ inputs.platform }})
     if: github.ref == 'refs/heads/main'
+    concurrency:
+      group: ${{ inputs.profile == 'preview' && (inputs.platform == 'android' || inputs.platform == 'all') && 'mobile-apk-release' || format('mobile-eas-build-{0}', github.run_id) }}
+      cancel-in-progress: false
+      queue: max
     runs-on: ubuntu-latest
     timeout-minutes: 90
     environment: mobile-release

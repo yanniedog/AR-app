@@ -502,7 +502,7 @@ assert.equal(isReviewablePath("scripts/wait-for-bots.mjs"), true);
 assert.equal(isReviewablePath("mobile/package-lock.json"), false);
 assert.equal(isReviewablePath("README.md"), false);
 const changedLines = changedLinesFromDiff(
-  "@@ -10,2 +10,2 @@\n-old\n+new\n context",
+  "@@ -10,2 +10,2 @@\n-old\n\\ No newline at end of file\n+new\n context",
 );
 assert.deepEqual([...changedLines.left], [10]);
 assert.deepEqual([...changedLines.right], [10]);
