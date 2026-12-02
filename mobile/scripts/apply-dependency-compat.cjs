@@ -75,7 +75,17 @@ function patchAndroidScreenHeader(projectDir = path.resolve(__dirname, '..')) {
   if (patched !== source) fs.writeFileSync(file, patched);
 }
 
+function patchExpoTarInput() {
+  patchExport({
+    file: require.resolve('@expo/cli/build/src/utils/npm'),
+    label: 'Expo npm template archive stream',
+    original: 'await pipeline(stream, transformStream, (0, _tar().extract)({',
+    replacement: 'await pipeline(stream, transformStream, async input => (0, _tar().extract)({ input,',
+  });
+}
+
 if (require.main === module) {
+  patchExpoTarInput();
   patchQueryString();
   patchAndroidScreenHeader();
   require('./patch-legacy-yaml-cli.cjs').patchLegacyYamlCli();

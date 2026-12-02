@@ -16,3 +16,58 @@ patchExport({
   replacement: 'const ts_deepmerge_1 = { default: require("ts-deepmerge").merge };',
   label: 'EAS project generator merge export',
 });
+
+patchExport({
+  file: resolveFrom.resolve('eas-cli/build/commandUtils/new/commands'),
+  label: 'EAS template stream',
+  original: "await (0, promises_1.pipeline)(tarballResponse.body, (0, tar_1.extract)({ cwd: targetProjectDir, strip: 1 }));",
+  replacement: "await (0, tar_1.extract)({ input: tarballResponse.body, cwd: targetProjectDir, strip: 1 });",
+});
+
+patchExport({
+  file: resolveFrom.resolve('eas-cli/build/build/utils/repository'),
+  label: 'EAS archive directory permissions',
+  original: `if (entry.type === 'Directory' && entry.stat) {
+                    entry.stat.mode |= 0o200;`,
+  replacement: `if (entry.type === 'Directory' && entry.mode != null) {
+                    entry.mode |= 0o200;`,
+});
+
+patchExport({
+  file: resolveFrom.resolve('eas-cli/build/commands/upload'),
+  label: 'EAS archive fingerprintHashPromise',
+  original: `fingerprintHashPromise = new Promise(async (resolve, reject) => {
+                            try {
+                                let content = '';
+                                for await (const chunk of entry) {
+                                    content += chunk.toString('utf8');
+                                }
+                                resolve(content);
+                            }
+                            catch (error) {
+                                reject(error);
+                            }
+                        });`,
+  replacement: `fingerprintHashPromise = entry.text();
+                        return fingerprintHashPromise;`,
+});
+
+patchExport({
+  file: resolveFrom.resolve('eas-cli/build/commands/upload'),
+  label: 'EAS archive infoPlistPromise',
+  original: `infoPlistPromise = new Promise(async (resolve, reject) => {
+                            try {
+                                const chunks = [];
+                                for await (const chunk of entry) {
+                                    chunks.push(chunk);
+                                }
+                                const content = Buffer.concat(chunks);
+                                resolve(content);
+                            }
+                            catch (error) {
+                                reject(error);
+                            }
+                        });`,
+  replacement: `infoPlistPromise = entry.bytes().then(bytes => Buffer.from(bytes));
+                        return infoPlistPromise;`,
+});
