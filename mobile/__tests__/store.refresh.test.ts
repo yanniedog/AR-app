@@ -339,6 +339,9 @@ describe('store refresh lifecycle', () => {
   });
 
   it('confirms an unchanged edition only to an explicit refresh', async () => {
+    const history = { schema_version: 1, core_sha: remoteManifest.files.core.sha256,
+      run_date: remoteCore.run_date, run_dates: [remoteCore.run_date], products: {} };
+    useStore.setState({ core: null, productHistory: history });
     mockReadMeta.mockResolvedValue({
       manifest: remoteManifest,
       source: 'remote',
@@ -357,6 +360,8 @@ describe('store refresh lifecycle', () => {
       core: remoteCore,
     });
     await useStore.getState().refresh({ manual: true });
+    expect(mockReadBundle).toHaveBeenCalled();
+    expect(useStore.getState().productHistory).toBe(history);
     expect(useStore.getState().refreshOutcome).toBe('success');
     useStore.setState({ refreshOutcome: null });
     await useStore.getState().refresh({ background: true });

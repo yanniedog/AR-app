@@ -131,15 +131,13 @@ function validDate(value: string): boolean {
 
 /** Sort, validate and deduplicate a sparse official series. Last duplicate wins. */
 export function normalizeEconomicPoints(points: EconomicPoint[]): EconomicPoint[] {
-  const byDate = new Map<string, number>();
+  const byDate = new Map<string, EconomicPoint>();
   for (const point of points) {
     if (validDate(point.date) && Number.isFinite(point.value)) {
-      byDate.set(point.date, point.value);
+      byDate.set(point.date, point);
     }
   }
-  return [...byDate.entries()]
-    .sort(([left], [right]) => compareIsoDate(left, right))
-    .map(([date, value]) => ({ date, value }));
+  return [...byDate.values()].sort((left, right) => compareIsoDate(left.date, right.date));
 }
 
 export function economicPointAtOrBefore(

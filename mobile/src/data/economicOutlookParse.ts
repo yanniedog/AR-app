@@ -286,10 +286,11 @@ export function preferNewerSeries(
   if (!primary?.points.length) return fallback;
   const primaryLatest = primary.points.at(-1)?.date ?? '';
   const fallbackLatest = fallback.points.at(-1)?.date ?? '';
-  if (primaryLatest < fallbackLatest) return fallback;
-  const byDate = new Map(fallback.points.map(point => [point.date, point]));
-  for (const point of primary.points) byDate.set(point.date, point);
-  return { ...primary, points: [...byDate.values()].sort((a, b) => compareIsoDate(a.date, b.date)) };
+  const latest = primaryLatest >= fallbackLatest ? primary : fallback;
+  const byDate = new Map<string, EconomicPoint>();
+  for (const point of fallback.points) byDate.set(point.date, { ...point, cpiSource: 'rba-quarterly' });
+  for (const point of primary.points) byDate.set(point.date, { ...point, cpiSource: 'abs-monthly' });
+  return { ...latest, points: [...byDate.values()].sort((a, b) => compareIsoDate(a.date, b.date)) };
 }
 
 export function parseCashForecastCsv(text: string): CashRateForecast | null {

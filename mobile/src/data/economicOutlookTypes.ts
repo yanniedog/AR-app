@@ -3,6 +3,8 @@ export type EconomicPressure = 'higher' | 'lower' | 'balanced';
 export interface EconomicPoint {
   date: string;
   value: number;
+  /** Origin of a point in the combined monthly ABS and quarterly RBA headline CPI history. */
+  cpiSource?: 'abs-monthly' | 'rba-quarterly';
 }
 
 export interface EconomicSignal {

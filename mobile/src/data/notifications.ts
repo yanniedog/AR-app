@@ -22,6 +22,7 @@ import {
   rowsForSearchSubscription,
   trackedRateValue,
   type Subscription,
+  type NotificationSuitability,
   type TrackedRateValue,
 } from './subscriptions';
 
@@ -159,9 +160,10 @@ function bestTrackedRate(
   metric: RankMetric = 'base',
   mortgageMetric: MortgageRateMetric = 'comparison',
   details?: Record<string, ProductDetail> | null,
+  suitabilityAllowed: ReadonlySet<string> | null = null,
 ): TrackedRateValue | null {
   const rows = core.sections[section]?.rates ?? [];
-  const best = bestRow(rows, section, false, metric, details, mortgageMetric, null);
+  const best = bestRow(rows, section, false, metric, details, mortgageMetric, suitabilityAllowed);
   return best ? trackedRateValue(best, section, metric, mortgageMetric) : null;
 }
 
@@ -242,6 +244,7 @@ function subscriptionWouldNotify(
   newDetailsProducts?: Record<string, ProductDetail> | null,
   depositRankMetric: RankMetric = 'base',
   mortgageRateMetric: MortgageRateMetric = 'comparison',
+  suitability?: NotificationSuitability,
 ): boolean {
   if (sub.kind === 'product') {
     return (
@@ -257,13 +260,13 @@ function subscriptionWouldNotify(
   return (
     largestRateChange(
       ratesMap(
-        rowsForSearchSubscription(oldCore, sub, oldDetails),
+        rowsForSearchSubscription(oldCore, sub, oldDetails, suitability?.previous),
         sub.section,
         depositRankMetric,
         mortgageRateMetric,
       ),
       ratesMap(
-        rowsForSearchSubscription(newCore, sub, newDetails),
+        rowsForSearchSubscription(newCore, sub, newDetails, suitability?.current),
         sub.section,
         depositRankMetric,
         mortgageRateMetric,
@@ -283,6 +286,7 @@ function enrichSubscriptionRouting(
   newDetailsProducts?: Record<string, ProductDetail> | null,
   depositRankMetric: RankMetric = 'base',
   mortgageRateMetric: MortgageRateMetric = 'comparison',
+  suitability?: NotificationSuitability,
 ): NotifyMessage[] {
   const enriched: NotifyMessage[] = [];
   let rawIdx = 0;
@@ -298,6 +302,7 @@ function enrichSubscriptionRouting(
         newDetailsProducts,
         depositRankMetric,
         mortgageRateMetric,
+        suitability,
       )
     ) {
       continue;
@@ -363,6 +368,7 @@ export function computeChanges(
   newDetailsProducts?: Record<string, ProductDetail> | null,
   depositRankMetric: RankMetric = 'base',
   mortgageRateMetric: MortgageRateMetric = 'comparison',
+  suitability?: NotificationSuitability,
 ): NotifyMessage[] {
   if (!oldCore) return [];
   const subscriptionMessages = hasMandatoryRequirements() ? [] : computeSubscriptionChanges(
@@ -374,13 +380,14 @@ export function computeChanges(
     newDetailsProducts,
     depositRankMetric,
     mortgageRateMetric,
+    suitability,
   );
   const messages: NotifyMessage[] = [];
 
   // Per-category best-rate moves.
   for (const section of hasMandatoryRequirements() ? [] : SECTION_ORDER) {
-    const before = bestTrackedRate(oldCore, section, depositRankMetric, mortgageRateMetric, oldDetailsProducts);
-    const after = bestTrackedRate(newCore, section, depositRankMetric, mortgageRateMetric, newDetailsProducts);
+    const before = bestTrackedRate(oldCore, section, depositRankMetric, mortgageRateMetric, oldDetailsProducts, suitability?.previous);
+    const after = bestTrackedRate(newCore, section, depositRankMetric, mortgageRateMetric, newDetailsProducts, suitability?.current);
     if (!before || !after || before.fraction === null || after.fraction === null) continue;
     if (before.metric && after.metric && before.metric !== after.metric) continue;
     const bps = Math.abs(bpsBetween(after.fraction, before.fraction) ?? 0);
@@ -466,6 +473,7 @@ export function computeChanges(
     newDetailsProducts,
     depositRankMetric,
     mortgageRateMetric,
+    suitability,
   );
   return dedupeNotifyMessages(enriched);
 }

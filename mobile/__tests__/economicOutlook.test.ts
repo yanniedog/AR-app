@@ -257,13 +257,23 @@ describe('economic outlook', () => {
     const headline = model.indicators.find((item) => item.id === 'headline_inflation');
     expect(headline?.sourceAgency).toBe('abs');
     expect(headline?.frequency).toBe('monthly');
-    expect(headline?.points[0]).toEqual({ date: '2026-03-31', value: 3.5 });
-    expect(headline?.points.at(-1)).toEqual({ date: '2026-06-30', value: 3.8 });
+    expect(headline?.points[0]).toEqual({ date: '2026-03-31', value: 3.5, cpiSource: 'rba-quarterly' });
+    expect(headline?.points.at(-1)).toEqual({ date: '2026-06-30', value: 3.8, cpiSource: 'abs-monthly' });
     expect(headline?.publicationDate).toBe('2026-07-29');
     expect(preferNewerSeries(
       parseAbsCpiCsv(absHeadlineCsv([['2026-06', 3.8]]), '2026-07-29'),
       parseRbaSeriesCsv(seriesCsv('GCPIAGYP', [['31/03/2026', 4.1], ['30/06/2026', 4.5]]), 'GCPIAGYP'),
-    ).points).toEqual([{ date: '2026-03-31', value: 4.1 }, { date: '2026-06-30', value: 3.8 }]);
+    ).points).toEqual([{ date: '2026-03-31', value: 4.1, cpiSource: 'rba-quarterly' }, { date: '2026-06-30', value: 3.8, cpiSource: 'abs-monthly' }]);
+  });
+
+  it('retains and attributes monthly observations when quarterly G1 is later', () => {
+    const selected = preferNewerSeries(parseAbsCpiCsv(absHeadlineCsv([['2026-02', 4.0]])),
+      parseRbaSeriesCsv(seriesCsv('GCPIAGYP', [['31/03/2026', 4.1]]), 'GCPIAGYP'));
+    expect(selected.sourceAgency).toBe('rba');
+    expect(selected.points).toEqual([
+      { date: '2026-02-28', value: 4.0, cpiSource: 'abs-monthly' },
+      { date: '2026-03-31', value: 4.1, cpiSource: 'rba-quarterly' },
+    ]);
   });
 
   it('falls back to RBA headline when ABS CPI is unavailable', async () => {
@@ -313,7 +323,7 @@ describe('economic outlook', () => {
     const outlook = await loadEconomicOutlook(true);
     const updated = outlook.indicators.find(item => item.id === 'headline_inflation');
     expect(updated?.publicationDate).toBe('2026-07-22');
-    expect(updated?.points[0]).toEqual({ date: '2013-03-31', value: 2.6 });
+    expect(updated?.points[0]).toMatchObject({ date: '2013-03-31', value: 2.6 });
   });
 
   it('reuses a recent current model in memory on rapid screen refocus', async () => {
@@ -352,7 +362,7 @@ describe('economic outlook', () => {
     }, '2026-07-20T00:00:00.000Z');
     const cachedHeadline = cached.indicators.find((item) => item.id === 'headline_inflation');
     expect(cachedHeadline?.sourceAgency).toBe('abs');
-    expect(cachedHeadline?.points.at(-1)).toEqual({ date: '2026-06-30', value: 3.8 });
+    expect(cachedHeadline?.points.at(-1)).toEqual({ date: '2026-06-30', value: 3.8, cpiSource: 'abs-monthly' });
 
     jest.spyOn(cache, 'readEconomicOutlook').mockResolvedValue(cached);
     jest.spyOn(cache, 'writeEconomicOutlook').mockResolvedValue();
@@ -373,7 +383,7 @@ describe('economic outlook', () => {
     const outlook = await loadEconomicOutlook(true);
     const headline = outlook.indicators.find((item) => item.id === 'headline_inflation');
     expect(headline?.sourceAgency).toBe('abs');
-    expect(headline?.points.at(-1)).toEqual({ date: '2026-06-30', value: 3.8 });
+    expect(headline?.points.at(-1)).toEqual({ date: '2026-06-30', value: 3.8, cpiSource: 'abs-monthly' });
     expect(headline?.publicationDate).toBe('2026-07-20');
     expect(outlook.refreshErrors).toEqual(
       expect.arrayContaining([expect.stringContaining('ABS headline CPI')]),

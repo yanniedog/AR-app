@@ -66,6 +66,15 @@ describe('computeChanges', () => {
     }
   });
 
+  test('standard-only comparisons respect edition-specific allowlists when details are absent', () => {
+    const previous = core('0.05');
+    const current = core('0.04');
+    expect(computeChanges(previous, current, [], 5, [], null, null, 'base', 'comparison',
+      { previous: new Set(['A|1']), current: new Set() })).toEqual([]);
+    expect(computeChanges(previous, current, [], 5, [], null, null, 'base', 'comparison',
+      { previous: new Set(['A|1']), current: new Set(['A|1']) })).toHaveLength(1);
+  });
+
   test('move below threshold is ignored', () => {
     expect(computeChanges(core('0.0576'), core('0.0574'), [], 5)).toEqual([]);
   });

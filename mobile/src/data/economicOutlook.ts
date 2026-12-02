@@ -142,8 +142,11 @@ function newestIndicator(
   if (freshDate < cachedDate) return cached;
   // A temporary G1 failure can shorten the incoming ABS series at its old end.
   if (missingQuarterlyHistory && fresh.points.length && cached.points[0]?.date < fresh.points[0].date) {
-    const earlier = cached.points.filter(point => point.date < fresh.points[0].date);
-    fresh = { ...fresh, points: [...earlier, ...fresh.points] };
+    const cachedSource: EconomicPoint['cpiSource'] = cached.sourceAgency === 'abs' ? 'abs-monthly' : 'rba-quarterly';
+    const earlier = cached.points.filter(point => point.date < fresh.points[0].date)
+      .map(point => ({ ...point, cpiSource: point.cpiSource ?? cachedSource }));
+    const monthly = fresh.points.map(point => ({ ...point, cpiSource: 'abs-monthly' as const }));
+    fresh = { ...fresh, points: [...earlier, ...monthly] };
   }
   if (freshDate > cachedDate) return fresh;
   // Same observation: never demote a cached ABS read to an RBA fallback (e.g. ABS
