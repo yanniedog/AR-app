@@ -761,8 +761,8 @@ export function createRefreshActions(set: StoreSet, get: StoreGet) {
           ...(remote.payload_revision ? {
             historyBanks: optionalWork.historyBanks ? null : get().historyBanks, historyBanksError: null,
             bankInsights: optionalWork.bankInsights ? null : get().bankInsights, bankInsightsError: null,
-            rbaCalendar: optionalWork.rbaCalendar ? null : get().rbaCalendar,
-            rbaCalendarSha: optionalWork.rbaCalendar ? null : get().rbaCalendarSha, rbaCalendarError: null,
+            rbaCalendar: !remote.files.rba_calendar || optionalWork.rbaCalendar ? null : get().rbaCalendar,
+            rbaCalendarSha: !remote.files.rba_calendar || optionalWork.rbaCalendar ? null : get().rbaCalendarSha, rbaCalendarError: null,
           } : {}),
           searchIndex: null,
           searchIndexStatus: 'idle',

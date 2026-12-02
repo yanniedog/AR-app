@@ -90,6 +90,12 @@ function publicationSource(source, repo) {
   return url.href;
 }
 
+function acquisitionError(message, cause) {
+  const error = new Error(message, { cause });
+  error.code = 'acquisition_unavailable';
+  return error;
+}
+
 async function fetchBytes(source, maxBytes, repo = 'yanniedog/AR-local', transports = [], timeoutMs = 60000) {
   const url = publicationSource(source, repo);
   if (!Number.isSafeInteger(maxBytes) || maxBytes <= 0 || maxBytes > MAX_COMPRESSED) throw new Error('Invalid publication byte limit');
@@ -101,7 +107,8 @@ async function fetchBytes(source, maxBytes, repo = 'yanniedog/AR-local', transpo
   const signal = AbortSignal.timeout(timeoutMs);
   let target = requested;
   for (let redirects = 0; ; redirects++) {
-    const response = await fetch(target, { cache: 'no-store', redirect: 'manual', signal });
+    const response = await fetch(target, { cache: 'no-store', redirect: 'manual', signal })
+      .catch(error => { throw acquisitionError(error.message, error); });
     const cancel = async () => { await response.body?.cancel?.().catch(() => {}); };
     if (response.url !== target) { await cancel(); throw new Error('Unexpected publication response URL'); }
     if ([301, 302, 303, 307, 308].includes(response.status)) {
@@ -119,14 +126,19 @@ async function fetchBytes(source, maxBytes, repo = 'yanniedog/AR-local', transpo
       target = next.href;
       continue;
     }
-    if (!response.ok) { await cancel(); throw new Error(`HTTP ${response.status}: ${target}`); }
-    if (!response.body) throw new Error('Publication response has no body');
+    if (!response.ok) { await cancel(); throw acquisitionError(`HTTP ${response.status}: ${target}`); }
+    if (!response.body) throw acquisitionError('Publication response has no body');
     const chunks = [];
     let size = 0;
-    for await (const chunk of response.body) {
-      size += chunk.length;
-      if (size > maxBytes) throw new Error('Publication response exceeds byte limit');
-      chunks.push(chunk);
+    try {
+      for await (const chunk of response.body) {
+        size += chunk.length;
+        if (size > maxBytes) throw new Error('Publication response exceeds byte limit');
+        chunks.push(chunk);
+      }
+    } catch (error) {
+      if (size > maxBytes) throw error;
+      throw acquisitionError(error.message, error);
     }
     const bytes = Buffer.concat(chunks);
     if (isReleaseTransport(bytes)) throw new Error('Publication delivery returned unopened ARE2 transport');
@@ -178,7 +190,14 @@ function historySourceSelection(catalogue, manifest, index) {
 
 async function audit(opts) {
   const transports = [];
-  const publicBytes = (url, limit, timeoutMs) => fetchBytes(url, limit, opts.repo, transports, timeoutMs);
+  let acquisitionBlocked = false;
+  const publicBytes = async (url, limit, timeoutMs) => {
+    try { return await fetchBytes(url, limit, opts.repo, transports, timeoutMs); }
+    catch (error) {
+      if (error.code === 'acquisition_unavailable') acquisitionBlocked = true;
+      throw error;
+    }
+  };
   const base = `https://github.com/${opts.repo}/releases/download/`;
   const contract = publishedV1SourceContract({
     repo: opts.repo, rollingTag: 'app-payload-latest',
@@ -191,7 +210,7 @@ async function audit(opts) {
   const index = indexBytes ? parseDatesIndex(JSON.parse(indexBytes.toString('utf8')), opts.repo) : null;
   if (!directory && !index) throw new Error('Invalid dates index');
   const selectedDate = opts.date ?? index?.latest_date;
-  if (index && !index.dates.includes(selectedDate)) throw new Error('Requested date is not published');
+  if (index && !index.dates.includes(selectedDate)) throw acquisitionError('Requested date is not published');
   const head = index?.revision_heads?.[selectedDate];
   const manifestUrl = directory ? null : head?.manifest_url ?? (opts.date ? `${base}app-payload-${selectedDate}/manifest.json` : contract.manifestUrl);
   const manifestBytes = directory ? privateFile(directory, 'manifest.json', 4 * 1024 * 1024) : await publicBytes(manifestUrl, 4 * 1024 * 1024);
@@ -233,7 +252,7 @@ async function audit(opts) {
         decoded_bytes: body.length, acquisition: directory ? 'local_file' : 'public_http' };
       observations[key] = { state: 'ready', runDate: decoded[key].run_date ?? null, itemCount: null };
     } catch (error) {
-      evidence[key] = { status: 'FAIL', error: error.message };
+      evidence[key] = { status: error.code === 'acquisition_unavailable' ? 'BLOCKED' : 'FAIL', error: error.message };
       observations[key] = { state: 'failed' };
     }
   }
@@ -279,7 +298,7 @@ async function audit(opts) {
         ...(ready ? { compiler_sha256: catalogue.compiler_sha256,
           products: Object.fromEntries(Object.entries(catalogue.products).map(([section, products]) => [section, products.length])) } : {}),
         acquisition: directory ? 'local_file' : 'public_http' };
-    } catch (error) { evidence[key] = { status: 'FAIL', error: error.message }; }
+    } catch (error) { evidence[key] = { status: error.code === 'acquisition_unavailable' ? 'BLOCKED' : 'FAIL', error: error.message }; }
   }
   if (manifest.public_rate_catalogue !== undefined) {
     try {
@@ -326,7 +345,7 @@ async function audit(opts) {
         pricing_unresolved: programmes.filter(item => item.formula === undefined).length,
         fee_coverage: Object.fromEntries(['complete', 'partial', 'unknown'].map(status => [status, programmes.filter(item => (item.feeCoverage?.status ?? feeSets.get(item.feeSetId)?.feeCoverage?.status ?? 'unknown') === status).length])),
         coverage: pricingIndex.coverage };
-    } catch (error) { evidence.public_rate_catalogue = { status: 'FAIL', error: error.message }; }
+    } catch (error) { evidence.public_rate_catalogue = { status: error.code === 'acquisition_unavailable' ? 'BLOCKED' : 'FAIL', error: error.message }; }
   }
   const readOptional = async (file, timeoutMs) => {
     if (directory) return privateFile(directory, file.name, file.bytes + 1);
@@ -342,8 +361,14 @@ async function audit(opts) {
   const optionalCriteria = await auditProductCriteria({ manifest, read: readOptional, publicTransportVerified: !directory && publicTransportVerified });
   if (optionalEvidence) Object.assign(evidence, optionalEvidence.assets);
   if (!directory && (optionalEvidence?.receipt.status === 'PASS' || optionalCriteria.status === 'PASS')) {
-    const finalIndex = await publicBytes(`${contract.datesIndexUrl}?_=${Date.now()}`, 4 * 1024 * 1024);
-    if (hash(finalIndex) !== hash(indexBytes)) {
+    let finalIndex;
+    try { finalIndex = await publicBytes(`${contract.datesIndexUrl}?_=${Date.now()}`, 4 * 1024 * 1024); }
+    catch (error) {
+      if (error.code !== 'acquisition_unavailable') throw error;
+      if (optionalEvidence?.receipt.status === 'PASS') Object.assign(optionalEvidence.receipt, { status: 'BLOCKED', selected_head_verified: false, error: error.message });
+      if (optionalCriteria.status === 'PASS') Object.assign(optionalCriteria, { status: 'BLOCKED', source_current: false, error: error.message });
+    }
+    if (finalIndex && hash(finalIndex) !== hash(indexBytes)) {
       if (optionalEvidence) Object.assign(optionalEvidence.receipt, { status: 'FAIL', selected_head_verified: false,
         error: 'Selected publication index changed during complete evidence audit' });
       Object.assign(optionalCriteria, { status: 'FAIL', source_current: false,
@@ -373,12 +398,12 @@ async function audit(opts) {
   };
   const checks = evaluateAppHealthDataQuality(snapshot, contract);
   if (optionalCriteria.advertised) checks.push({ id: 'optional-product-criteria', code: 'optional-product-criteria', label: 'Product criteria', domain: 'data-integrity',
-    status: optionalCriteria.status === 'PASS' ? 'pass' : 'fail', metrics: {
+    status: optionalCriteria.status === 'BLOCKED' ? 'unavailable' : optionalCriteria.status === 'PASS' ? 'pass' : 'fail', metrics: {
       productsExpected: optionalCriteria.products_expected, productsObserved: optionalCriteria.products_observed,
       scope: optionalCriteria.scope, sourceCurrent: optionalCriteria.source_current,
       productRoutesComplete: optionalCriteria.product_routes_complete, legalCompletenessVerified: false } });
   if (optionalEvidence) checks.push({ id: 'optional-product-evidence', code: 'optional-product-evidence', label: 'Optional product evidence', domain: 'data-integrity',
-    status: optionalEvidence.receipt.status !== 'PASS' ? 'fail'
+    status: optionalEvidence.receipt.status === 'BLOCKED' ? 'unavailable' : optionalEvidence.receipt.status !== 'PASS' ? 'fail'
       : Object.values(optionalEvidence.receipt.lanes).some(lane => lane.state !== 'available') ? 'warn' : 'pass',
     metrics: { declaredAssetsVerified: Object.keys(optionalEvidence.assets).length, selectedHeadVerified: optionalEvidence.receipt.selected_head_verified },
     summary: optionalEvidence.receipt.status === 'PASS' ? 'Declared evidence and availability are verified; population completeness and rendered coverage are not established.'
@@ -406,13 +431,25 @@ async function audit(opts) {
       sourceCheck.summary = 'Candidate bytes were read locally; public publication and index selection were not checked.';
     }
   }
-  const failed = checks.some((check) => check.status === 'fail') || Object.values(evidence).some((asset) => asset.status === 'FAIL');
-  return { schema_version: 1, audited_at: new Date().toISOString(), status: failed ? 'FAIL' : checks.some((check) => check.status !== 'pass') ? 'WARN' : 'PASS',
-    acquisition: directory ? 'private_candidate' : 'public_http', publication_verified: !directory && !failed,
+  if (acquisitionBlocked) {
+    // These checks require a loaded core. Keep failures from any independently acquired inputs.
+    const needsCore = new Set(['data-source-state', 'payload-run-identity', 'required-sections', 'ribbon-reconciliation', 'details-completeness']);
+    const blockedRequired = contract.requiredAssets.filter(key => evidence[key]?.status === 'BLOCKED').length;
+    for (const check of checks) {
+      if (check.status !== 'fail') continue;
+      if (evidence.core?.status === 'BLOCKED' && needsCore.has(check.code)) check.status = 'unavailable';
+      if (check.code === 'asset-availability' && check.metrics.requiredUnavailable === blockedRequired &&
+          !check.metrics.requiredEmpty && !check.metrics.mismatchedRunDates) check.status = 'unavailable';
+    }
+  }
+  const failed = Object.values(evidence).some(asset => asset.status === 'FAIL') || checks.some(check => check.status === 'fail');
+  const status = failed ? 'FAIL' : acquisitionBlocked ? 'BLOCKED' : checks.some(check => check.status !== 'pass') ? 'WARN' : 'PASS';
+  return { schema_version: 1, audited_at: new Date().toISOString(), status,
+    acquisition: directory ? 'private_candidate' : 'public_http', publication_verified: !directory && !acquisitionBlocked && !failed,
     ...(!directory ? { public_transport: transports } : {}),
-    historical_coverage_verified: historySelection?.selected_heads_checked ? !failed && historySelection.status === 'PASS' : null,
+    historical_coverage_verified: historySelection?.selected_heads_checked ? !acquisitionBlocked && !failed && historySelection.status === 'PASS' : null,
     app_commit: execFileSync('git', ['rev-parse', 'HEAD'], { cwd: sourceRoot, encoding: 'utf8' }).trim(),
-    app_worktree_clean: execFileSync('git', ['status', '--porcelain=v1', '--untracked-files=no'], { cwd: sourceRoot, encoding: 'utf8' }).trim() === '',
+    app_worktree_clean: execFileSync('git', ['status', '--porcelain=v1', '--untracked-files=normal'], { cwd: sourceRoot, encoding: 'utf8' }).trim() === '',
     run_date: date, manifest_url: manifestUrl, manifest_sha256: hash(manifestBytes), dates_index_sha256: indexBytes ? hash(indexBytes) : null,
     payload_revision: manifest.payload_revision ?? null, assets: evidence, checks, optional_product_criteria: optionalCriteria,
     ...(optionalEvidence ? { optional_product_evidence: optionalEvidence.receipt,
@@ -423,7 +460,12 @@ async function main() {
   const opts = options(process.argv.slice(2));
   let report;
   try { report = await audit(opts); }
-  catch (error) { report = { schema_version: 1, audited_at: new Date().toISOString(), status: 'BLOCKED', error: error.message }; }
+  catch (error) {
+    const unavailable = error.code === 'acquisition_unavailable' ||
+      ['ENOENT', 'ENOTDIR', 'EACCES', 'EPERM', 'EIO'].includes(error.code);
+    report = { schema_version: 1, audited_at: new Date().toISOString(), status: unavailable ? 'BLOCKED' : 'FAIL',
+      acquisition: opts.directory ? 'private_candidate' : 'public_http', publication_verified: false, error: error.message };
+  }
   const json = JSON.stringify(report, null, 2) + '\n';
   if (opts.output) {
     const target = path.resolve(opts.output);

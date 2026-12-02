@@ -162,6 +162,7 @@ export interface AppHealthQuarantineObservation {
   bankHistoryPairs: number;
   /** Exact count changes introduced by client-side quarantine normalization. */
   countImpacts?: Readonly<{
+    bySection?: Readonly<Record<string, { rates: number; products: number; providers: number } | undefined>>;
     rates: number;
     products: number;
     providers: number;

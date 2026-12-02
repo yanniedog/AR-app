@@ -163,7 +163,7 @@ test('byte limits, HTTP failures, and aborts propagate without an alternate tran
   });
   await assert.rejects(fetchBytes(publication, 4), /byte limit/);
   await assert.rejects(fetchBytes(publication, 100), /HTTP 503/);
-  await assert.rejects(fetchBytes(publication, 100), error => error === timeout);
+  await assert.rejects(fetchBytes(publication, 100), error => error.code === 'acquisition_unavailable' && error.cause === timeout);
   assert.equal(requests, 3);
 });
 
@@ -493,6 +493,34 @@ function publicCandidate(t, value, editIndex = () => { }, editRevision = () => {
   });
   return options(['--repo', manifest.repo]);
 }
+
+test('an interrupted core download leaves public verification blocked', async t => {
+  const value = detachedCandidate(t);
+  const opts = publicCandidate(t, value, () => {}, () => {}, (url, bytes) => {
+    if (url.endsWith('/' + value.manifest.files.core.name)) throw new TypeError('connection lost');
+    return bytes;
+  });
+  const report = await audit(opts);
+  assert.equal(report.status, 'BLOCKED');
+  assert.equal(report.assets.core.status, 'BLOCKED');
+  assert.equal(report.publication_verified, false);
+});
+
+test('a proven rate validation failure takes precedence over an unrelated blocked download', async t => {
+  const value = detachedCandidate(t, undefined, undefined, ({ directory, manifest }) => {
+    const core = JSON.parse(fs.readFileSync(path.join(directory, manifest.files.core.name)));
+    core.sections.Mortgage.rates[0].rate = 'unavailable';
+    writeJsonAsset(directory, manifest, 'core', core);
+  });
+  const opts = publicCandidate(t, value, undefined, undefined, (url, bytes) => {
+    if (url.endsWith('/' + value.manifest.files.details.name)) throw new TypeError('connection lost');
+    return bytes;
+  });
+  const report = await audit(opts);
+  assert.equal(report.assets.details.status, 'BLOCKED');
+  assert.equal(report.checks.find(check => check.code === 'rate-values').status, 'fail');
+  assert.equal(report.status, 'FAIL');
+});
 
 test('opened public delivery bytes still must match the immutable domain size and digest', async t => {
   const value = detachedCandidate(t);
