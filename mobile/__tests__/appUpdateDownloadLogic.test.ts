@@ -8,7 +8,6 @@ import {
   downloadPercent,
   hasTrustedReadyApkReceipt,
   invalidCachedApkRecoverySnapshot,
-  isCachedApkReady,
   isApkDownloadStalled,
   isUserCancelledDownload,
   shouldEnsureBackgroundDownload,
@@ -58,19 +57,6 @@ describe('appUpdateDownloadLogic', () => {
     expect(toFileUri('content://downloads/app-update-42.apk')).toBe(
       'content://downloads/app-update-42.apk',
     );
-  });
-
-  it('treats a verified local file as ready', () => {
-    const snap = {
-      ...IDLE_APK_DOWNLOAD,
-      phase: 'ready' as const,
-      buildNumber: '42',
-      version: '1.2.3',
-      localUri: 'file:///docs/app-update-42.apk',
-    };
-    expect(isCachedApkReady(snap, '42', true)).toBe(true);
-    expect(isCachedApkReady(snap, '42', false)).toBe(false);
-    expect(isCachedApkReady(snap, '43', true)).toBe(false);
   });
 
   it('skips starting when already downloading or ready for the same build', () => {
