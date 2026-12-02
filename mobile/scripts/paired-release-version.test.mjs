@@ -47,7 +47,7 @@ test('both APKs share one allocation and publication restores that exact identit
   assert.equal(workflow.concurrency.group, 'mobile-apk-release');
   assert.equal(eas.concurrency.group, 'mobile-eas-build');
   const apkLock = eas.jobs['eas-build'].concurrency;
-  assert.match(apkLock.group, /inputs\.profile == 'preview' && \(inputs\.platform == 'android' \|\| inputs\.platform == 'all'\) && 'mobile-apk-release'/);
+  assert.equal(apkLock.group, "${{ inputs.profile == 'preview' && (inputs.platform == 'android' || inputs.platform == 'all') && 'mobile-apk-release' || format('mobile-eas-build-{0}', github.run_id) }}");
   assert.equal(apkLock['cancel-in-progress'], false);
   assert.equal(apkLock.queue, 'max');
   assert.equal(workflow.concurrency['cancel-in-progress'], false);
