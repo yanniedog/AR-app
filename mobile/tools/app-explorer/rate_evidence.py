@@ -1,4 +1,5 @@
 """Replay native Rates checkpoints against dated publications and independent bank responses."""
+import hashlib
 import json
 import re
 import sys
@@ -43,7 +44,15 @@ def catalog(core):
     return by_label, products
 
 
-def deposit_population(directory, step, expected_products, expected_tiers, bound):
+def deposit_membership(groups):
+    records = [json.dumps([key, sorted((row.get('rate_index') for row in rows), key=lambda i: -1 if i is None else i)],
+                          separators=(',', ':'), ensure_ascii=False) for key, rows in groups.items()]
+    records.sort(key=lambda text: text.encode('utf-16-be'))
+    return hashlib.sha256('\n'.join(records).encode('utf-8')).hexdigest()
+
+
+def deposit_population(directory, step, groups, bound):
+    expected_products, expected_tiers = len(groups), sum(len(rows) for rows in groups.values())
     path = directory / 'ui' / (step.get('slug', '') + '.nodes.json')
     receipt = dict(expectedProducts=expected_products, expectedTiers=expected_tiers, state='unverified')
     if not path.is_file() or step.get('error') or not bound:
@@ -58,9 +67,15 @@ def deposit_population(directory, step, expected_products, expected_tiers, bound
         return receipt
     shown, total, tiers = (int(n.replace(',', '')) for n in counts.groups())
     product_visible = any(n['id'] == 'published-deposit-product' and n['clickable'] for n in nodes)
+    model_digests = {n['id'].removeprefix('published-deposit-data-') for n in nodes
+                     if n['id'].startswith('published-deposit-data-')}
+    if not model_digests:
+        return dict(receipt, displayedProducts=shown, totalProducts=total, displayedTiers=tiers, productVisible=product_visible)
+    membership_matches = model_digests == {deposit_membership(groups)}
     equal = (shown, total, tiers) == (expected_products, expected_products, expected_tiers)
     return dict(receipt, displayedProducts=shown, totalProducts=total, displayedTiers=tiers,
-                productVisible=product_visible, state='matched' if equal and product_visible else 'differs')
+                productVisible=product_visible, listMembershipMatches=membership_matches,
+                state='matched' if equal and product_visible and membership_matches else 'differs')
 
 
 def matches_quote(value, fraction):
@@ -355,7 +370,7 @@ def run(directory, result):
         result['sectionCoverage'][section] = dict(publishedProducts=len(keys), capturedProducts=len(captured),
             publishedBanks=len(banks), capturedBanks=len(seen), banksWithoutUICapture=sorted(banks - seen))
     result['depositPopulation'] = {section: deposit_population(directory, steps.get(name, {}),
-        result['sectionCoverage'][section]['publishedProducts'], len(core['sections'][section]['rates']), bound)
+        {key: rows for (category, key), rows in products.items() if category == section}, bound)
         for section, name in [('Savings', 'verify published savings population'), ('TD', 'verify published term deposit population')]}
     result['retailCheckedAt'] = datetime.now(timezone.utc).isoformat()
     result['retail'] = retail_checks(products)

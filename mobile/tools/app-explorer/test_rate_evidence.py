@@ -3,7 +3,7 @@ from pathlib import Path
 import unittest
 
 from tempfile import TemporaryDirectory
-from rate_evidence import checkpoint, deposit_population, normal
+from rate_evidence import checkpoint, deposit_membership, deposit_population, normal
 from retail_rates import AMB, AMB_INCOME, compare_page
 
 # Exact native nodes, publication row and retail table cells from 28 November.
@@ -26,13 +26,15 @@ class ReleasedTermDeposit(unittest.TestCase):
             directory = Path(tmp)
             (directory / 'ui').mkdir()
             node = dict(pkg='com.eyex.australianrates', enabled=True, bounds=[0, 0, 5, 5], desc='', clickable=False)
-            nodes = [dict(node, id='published-deposit-count', text='729 / 729 products · 2,127 rates'),
+            groups = {'a': [{'rate_index': 0}, {'rate_index': 1}], 'b': [{'rate_index': 0}]}
+            nodes = [dict(node, id='published-deposit-count', text='2 / 2 products · 3 rates'),
+                     dict(node, id='published-deposit-data-' + deposit_membership(groups), text=''),
                      dict(node, id='published-deposit-product', text='Account', clickable=True)]
             (directory / 'ui' / 'check.nodes.json').write_text(json.dumps(dict(size=[100, 100], nodes=nodes)))
             step = dict(slug='check')
-            self.assertEqual(deposit_population(directory, step, 729, 2127, True)['state'], 'matched')
-            self.assertEqual(deposit_population(directory, step, 729, 2127, False)['state'], 'unverified')
-            self.assertEqual(deposit_population(directory, step, 730, 2127, True)['state'], 'differs')
+            self.assertEqual(deposit_population(directory, step, groups, True)['state'], 'matched')
+            self.assertEqual(deposit_population(directory, step, groups, False)['state'], 'unverified')
+            self.assertEqual(deposit_population(directory, step, {'missing': groups['a'], 'b': groups['b']}, True)['state'], 'differs')
 
     def test_bank_frequency_despite_identical_percentage(self):
         page = compare_page(AMB, DATA['tableExcerpt'].encode(), {('TD', AMB_INCOME): [ROW]}, [AMB_INCOME])

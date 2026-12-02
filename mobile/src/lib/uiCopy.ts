@@ -49,7 +49,7 @@ export const UI_LABELS = [
   '', '—', '·', ':', '/', '→', '↑', '↓', '%', '$', '#', '(', ')', '+', '−', '–', ' ', ' · ', ', ', ' — ', ' / ', ': ', '<', '>', '≤', '≥',
   'Rates', 'Saved', 'Market', 'Account', 'Profile', 'Settings', 'About',
   'Show saved matches', 'Visible rates', 'Include low savings rates', 'Saved requirements', 'Temporary filters', 'After saved requirements', 'All screens', 'Catalogue',
-  'All published products', 'Balance unverified', 'Term unverified', 'Payment frequency unverified',
+  'All published products', 'Matches saved requirements', 'Outside saved requirements', 'Saved match unverified', 'Balance unverified', 'Term unverified', 'Payment frequency unverified',
   'Features listed by lender', 'Clear Savings-only requirements', 'Clear TD-only requirements',
   'Edit saved requirements', 'Clear Home loans requirements', 'Clear all saved requirements',
   'Reset temporary filters', 'Reset Rates view', 'Other saved selections',

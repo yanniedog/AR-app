@@ -15,14 +15,16 @@ export function depositPopulationAudit(id: string, diagnostic?: AuditCheckDiagno
   const { publishedProducts, pricedProducts, scopedProducts, matchingProducts, matchingRateRows,
     savedRequirementCount, temporaryFilterCount, searchApplied, hierarchyApplied, includeRestricted } = work;
   const sparse = publishedProducts > 0 && matchingProducts * 10 < publishedProducts;
-  const invalid = scopedProducts > pricedProducts || matchingProducts > scopedProducts || matchingProducts > matchingRateRows;
-  const state = invalid ? 'inconsistent' : publishedProducts === 0 ? 'unverified' : sparse ? 'sparse' : 'measured';
+  const unexplainedPricingLoss = pricedProducts < publishedProducts;
+  const unexplainedScopeLoss = scopedProducts < pricedProducts && savedRequirementCount === 0 && hierarchyApplied === false;
+  const invalid = pricedProducts > publishedProducts || scopedProducts > pricedProducts || matchingProducts > scopedProducts || matchingProducts > matchingRateRows;
+  const state = invalid ? 'inconsistent' : publishedProducts === 0 ? 'unverified' : unexplainedPricingLoss || unexplainedScopeLoss ? 'unexplained-loss' : sparse ? 'sparse' : 'measured';
   const largestDrop = [
     { stage: 'pricing', productsRemoved: publishedProducts - pricedProducts },
     { stage: 'saved-requirements-and-hierarchy', productsRemoved: pricedProducts - scopedProducts },
     { stage: 'suitability-and-result-filters', productsRemoved: scopedProducts - matchingProducts },
   ].sort((a, b) => b.productsRemoved - a.productsRemoved)[0];
-  return { section, state, largestDrop: largestDrop.productsRemoved > 0 ? largestDrop : null, status: invalid ? 'fail' as const : sparse || publishedProducts === 0 ? 'warn' as const : 'pass' as const,
+  return { section, state, largestDrop: largestDrop.productsRemoved > 0 ? largestDrop : null, status: invalid ? 'fail' as const : state !== 'measured' ? 'warn' as const : 'pass' as const,
     publishedProducts, pricedProducts, scopedProducts, matchingProducts, matchingRateRows, savedRequirementCount,
     temporaryFilterCount, searchApplied, hierarchyApplied, includeRestricted, pageRows: list?.expected ?? null,
     committedRows: list?.actual ?? null, viewportRows: list?.visible ?? null };

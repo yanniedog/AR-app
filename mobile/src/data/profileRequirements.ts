@@ -1,5 +1,6 @@
 import { rowRepaymentType } from './mortgageFacets';
 import type { CorePayload, ProductDetail, RateRow, SectionKey } from '../types';
+import { curatedFeatureIdentityKey, normalizedProductFacts } from './productFactsCore';
 import { selectProfileRows } from './profileSelection';
 import { compareLvrTiers } from './lvrTier';
 import {
@@ -71,7 +72,12 @@ export function profileRequirementImpact(core: CorePayload | null, profile: Prof
     declared = catalogueCounts(candidates.filter(row => {
       let listsAll = disclosed.get(row.product_key);
       if (listsAll === undefined) {
-        const codes = new Set(verifiedProducts[row.product_key]?.features?.map(item => item.label ?? item.name));
+        const detail = verifiedProducts[row.product_key];
+        const codes = new Set(normalizedProductFacts(detail).filter(fact => fact.value !== false &&
+          (!fact.evidenceState || fact.evidenceState === 'observed')).map(curatedFeatureIdentityKey));
+        for (const item of detail?.features ?? []) {
+          for (const code of [item.name, item.label]) if (code) codes.add(code.trim().toUpperCase().replace(/[ -]+/g, '_'));
+        }
         listsAll = required.every(code => codes.has(code));
         disclosed.set(row.product_key, listsAll);
       }

@@ -26,4 +26,10 @@ test('a missing or wrong-section observation stays unverified and impossible cou
   expect(depositPopulationAudit('rates-td')?.state).toBe('unverified');
   expect(depositPopulationAudit('rates-td', diagnostic(729, 729, 729))?.state).toBe('unverified');
   expect(depositPopulationAudit('rates-savings', diagnostic(20, 4, 40))?.status).toBe('fail');
+  const observation = diagnostic(200, 200, 300);
+  const work = observation.readiness!.surfaces[0].work!;
+  expect(depositPopulationAudit('rates-savings', { ...observation, readiness: { ...observation.readiness!,
+    surfaces: [{ ...observation.readiness!.surfaces[0], work: { ...work, pricedProducts: 730 } }] } })?.state).toBe('inconsistent');
+  expect(depositPopulationAudit('rates-savings', { ...observation, readiness: { ...observation.readiness!,
+    surfaces: [{ ...observation.readiness!.surfaces[0], work: { ...work, pricedProducts: 201 } }] } })?.state).toBe('unexplained-loss');
 });

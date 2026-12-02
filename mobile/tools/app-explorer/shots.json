@@ -41,10 +41,10 @@
     "why": "trends charts; window options on one scrolling line"
   },
   {
-    "name": "search",
-    "open": "/search?section=Savings",
+    "name": "published-savings",
+    "open": "/catalogue?view=published&section=Savings",
     "scroll": 0,
-    "why": "Savings list, saved requirement and visible counts, recovery action when all matches are hidden"
+    "why": "Verify published Savings product and tier totals and visible product choices."
   },
   {
     "name": "bank-rates",
@@ -86,10 +86,10 @@
     "why": "RBA outlook charts, crash site"
   },
   {
-    "name": "rba-scrolled",
-    "open": "/rba",
-    "scroll": 3,
-    "why": "RBA lower sections and history chart"
+    "name": "published-td",
+    "open": "/catalogue?view=published&section=TD",
+    "scroll": 0,
+    "why": "Verify published TD product and tier totals and visible product choices."
   },
   {
     "name": "rba-response",
