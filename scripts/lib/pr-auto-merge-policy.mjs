@@ -97,9 +97,7 @@ const ACTIONS_BOOKKEEPING = new Set([
 export function expectedProductChecks(files) {
   const names = [...DEFAULT_REQUIRED_CHECKS,
     'Analyze (actions)', 'Analyze (javascript-typescript)', 'Analyze (java-kotlin)'];
-  if (files.some(file => file.startsWith('mobile/') || file === '.github/workflows/android-emulator-validation.yml')) {
-    names.push('nativeRelease x86_64 (artifact only)');
-  }
+  // Required mobile-ci includes the applicable exact-head candidate walkthrough.
   if (files.some(file => file.startsWith('mobile/tools/app-explorer/') || file === '.github/workflows/app-explorer.yml')) {
     names.push('explore', 'rate-evidence', 'publish');
   }
