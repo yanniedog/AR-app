@@ -4,11 +4,16 @@ on:
   pull_request_target:
     types: [opened, synchronize, reopened, ready_for_review, review_requested, review_request_removed]
     branches: [main]
+  pull_request_review:
+    types: [submitted, dismissed, edited]
   issue_comment:
     types: [created, edited, deleted]
+  check_run:
+    types: [created, rerequested, completed]
+  status:
   workflow_run:
     workflows: [pr-bot-feedback-check]
-    types: [completed]
+    types: [requested, in_progress, completed]
   schedule:
     - cron: '4,19,34,49 * * * *'
   workflow_dispatch:
@@ -21,7 +26,9 @@ permissions: {}
 
 jobs:
   select:
-    if: github.event_name != 'issue_comment' || github.event.issue.pull_request && github.event.issue.state == 'open'
+    if: >-
+      (github.event_name != 'issue_comment' || github.event.issue.pull_request && github.event.issue.state == 'open')
+      && (github.event_name != 'check_run' || github.event.check_run.app.slug != 'github-actions')
     runs-on: ubuntu-latest
     permissions:
       pull-requests: read
@@ -32,22 +39,30 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           PR: ${{ github.event.pull_request.number || github.event.issue.number || inputs.pr_number }}
+          HEAD: ${{ github.event.check_run.head_sha || github.event.sha || github.event.workflow_run.head_sha }}
           LINKED: ${{ toJSON(github.event.workflow_run.pull_requests) }}
         run: |
           set -euo pipefail
           if [[ -n "$PR" ]]; then
             [[ "$PR" =~ ^[1-9][0-9]*$ ]]
             numbers="[$PR]"
-          elif [[ "$GITHUB_EVENT_NAME" == workflow_run ]]; then
+          elif [[ -n "$HEAD" ]]; then
+            [[ "$HEAD" =~ ^[[:xdigit:]]{40}$ ]]
             numbers="$(jq -c '[.[]?.number]' <<< "$LINKED")"
+            if [[ "$numbers" == '[]' ]]; then
+              numbers="$(gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/commits/$HEAD/pulls?per_page=100" |
+                jq -c --arg sha "$HEAD" '[.[][] | select(.state=="open" and .base.ref=="main" and .head.sha==$sha) | .number]')"
+            fi
           else
-            numbers="$(gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/pulls?state=open&base=main&per_page=100" --jq '[.[][] | .number] | @json')"
+            numbers="$(gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/pulls?state=open&base=main&per_page=100" | jq -c '[.[][] | .number]')"
           fi
           echo "numbers=$numbers" >> "$GITHUB_OUTPUT"
 
   refresh:
     needs: select
-    if: needs.select.outputs.numbers != '[]'
+    # Fork review events have read-only tokens. The feedback workflow_run on main
+    # delivers the same PR to the trusted writer with its normal permissions.
+    if: (github.event_name != 'pull_request_review' || github.event.pull_request.head.repo.full_name == github.repository) && needs.select.outputs.numbers != '[]'
     strategy:
       fail-fast: false
       max-parallel: 4
@@ -74,5 +89,6 @@ jobs:
       - name: Publish review status on the PR head
         env:
           GH_TOKEN: ${{ github.token }}
+          EVENT_HEAD: ${{ github.event.pull_request.head.sha || github.event.check_run.head_sha || github.event.sha || github.event.workflow_run.head_sha }}
           PR: ${{ matrix.pr }}
         run: node scripts/pr-auto-merge-reconcile.mjs review --pr "$PR"

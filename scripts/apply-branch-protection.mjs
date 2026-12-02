@@ -130,7 +130,8 @@ function main() {
     process.exit(1);
   }
 
-  const existingContexts = existing?.required_status_checks?.contexts || [];
+  const existingContexts = [...new Set([...(existing?.required_status_checks?.contexts || []),
+    ...(existing?.required_status_checks?.checks || []).map(check => check.context)])];
   const mergedContexts = mergeCheckContexts(existingContexts, REQUIRED_CHECKS);
   const payload = buildProtectionPayload(existing, mergedContexts);
 

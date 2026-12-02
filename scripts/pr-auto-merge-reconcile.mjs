@@ -66,6 +66,20 @@ function reviewStart(pr, timeline) {
   return anchor;
 }
 
+// A workflow run can start after the first review command. The repository
+// activity timestamp is the server's observation of this branch acquiring the
+// SHA. If the event aged out, keep requests back to the PR opening.
+function commandStart(pr, timeline) {
+  const opened = Date.parse(pr.created_at);
+  if (!timeline.some(event => event.event === 'commented' && /@(codex|coderabbitai)\s+(?:security\s+)?review/i.test(event.body || ''))) return opened;
+  if (!pr.head.repo?.full_name) return opened;
+  const ref = encodeURIComponent('refs/heads/' + pr.head.ref);
+  const rows = api(`repos/${pr.head.repo.full_name}/activity?ref=${ref}&per_page=100`);
+  const pushed = rows.find(row => row.after === pr.head.sha &&
+    ['push','force_push','branch_creation','pr_merge','merge_queue_merge'].includes(row.activity_type));
+  return pushed ? Math.max(opened, Date.parse(pushed.timestamp)) : opened;
+}
+
 function reconcilePull(number) {
   const pr = api(`repos/${REPO}/pulls/${number}`);
   const listed = paginate(`repos/${REPO}/pulls/${number}/commits?per_page=100`);
@@ -104,7 +118,8 @@ function reconcilePull(number) {
   if (!MERGEABLE_STATES.has(pr.mergeable_state)) { console.log(`#${number}: waiting for required gates (${pr.mergeable_state})`); return; }
   const timeline = reviewTimeline(number);
   const anchor = reviewStart(pr, timeline);
-  const waiting = reviewBlockers(pr, timeline, anchor);
+  const requestedSince = commandStart(pr, timeline);
+  const waiting = reviewBlockers(pr, timeline, anchor, Date.now(), requestedSince);
   if (waiting.length) {
     console.log(`#${number}: ${waiting.join('; ')}`);
     return;
@@ -120,7 +135,7 @@ function reconcilePull(number) {
   const readBlockers = runs => {
     const required = fetchRequiredCheckState({ prNumber: number, repo: REPO, headSha: pr.head.sha, baseRefName: pr.base.ref });
     const statuses = paginate(`repos/${REPO}/commits/${pr.head.sha}/statuses?per_page=100`);
-    return [...blockingHeadChecks(runs, pr.head.sha, expected), ...blockingCommitStatuses(statuses),
+    return [...blockingHeadChecks(runs, pr.head.sha, expected), ...blockingCommitStatuses(statuses), ...pendingReviewerChecks(runs, statuses, pr.head.sha),
       ...(required.error ? [required.error] : []), ...required.failedNames, ...required.pendingNames];
   };
   const blockers = readBlockers(checks);
@@ -142,7 +157,7 @@ function reconcilePull(number) {
   const finalTimeline = reviewTimeline(number);
   const finalPr = api(`repos/${REPO}/pulls/${number}`);
   if (finalPr.updated_at !== fresh.updated_at || finalPr.head.sha !== pr.head.sha || finalPr.draft || finalPr.labels?.some(label => label.name === 'hold') || !MERGEABLE_STATES.has(finalPr.mergeable_state)) return;
-  const pendingReview = reviewBlockers(finalPr, finalTimeline, anchor);
+  const pendingReview = reviewBlockers(finalPr, finalTimeline, anchor, Date.now(), commandStart(finalPr, finalTimeline));
   if (pendingReview.length) { console.log(`#${number}: ${pendingReview.join('; ')}`); return; }
   const merged = gh(['api', '-X', 'PUT', `repos/${REPO}/pulls/${number}/merge`, '-f', 'merge_method=squash',
     '-f', `sha=${pr.head.sha}`], { allowFail: true });
@@ -232,30 +247,44 @@ function exploreNewRelease() {
 // Only the protected status workflow uses this mode. A separate job per PR
 // serializes writers; the merge path independently repeats its live reads.
 function publishReviewCheck(number) {
-  const pr = api(`repos/${REPO}/pulls/${number}`);
-  if (pr.state !== 'open' || pr.base.ref !== 'main') return;
-  const sha = pr.head.sha;
-  const allRuns = () => gh(['api', '--paginate', '--slurp',
-    `repos/${REPO}/commits/${sha}/check-runs?filter=all&per_page=100`]).flatMap(page => page.check_runs);
   const name = 'review-settled';
   const externalId = `review-settled-pr-${number}`;
-  const runs = allRuns();
-  const own = runs.filter(run => run.name === name && run.external_id === externalId &&
-    run.app?.slug === 'github-actions').sort((a,b) => b.id - a.id)[0];
+  let sha = process.env.EVENT_HEAD;
+  let own;
   let blockers;
   try {
+    const pr = api(`repos/${REPO}/pulls/${number}`);
+    if (pr.state !== 'open' || pr.base.ref !== 'main') return;
+    sha = pr.head.sha;
+    const allRuns = () => gh(['api', '--paginate', '--slurp',
+      `repos/${REPO}/commits/${sha}/check-runs?filter=all&per_page=100`]).flatMap(page => page.check_runs);
+    const statuses = () => paginate(`repos/${REPO}/commits/${sha}/statuses?per_page=100`);
+    const runs = allRuns();
+    own = runs.filter(run => run.name === name && run.external_id === externalId &&
+      run.app?.slug === 'github-actions').sort((a,b) => b.id - a.id)[0];
     const timeline = reviewTimeline(number);
-    const statuses = paginate(`repos/${REPO}/commits/${sha}/statuses?per_page=100`);
-    blockers = [...reviewBlockers(pr, timeline, reviewStart(pr, timeline)),
-      ...pendingReviewerChecks(runs, statuses, sha)];
+    const anchor = reviewStart(pr, timeline);
+    const since = commandStart(pr, timeline);
+    blockers = [...reviewBlockers(pr, timeline, anchor, Date.now(), since), ...pendingReviewerChecks(runs, statuses(), sha)];
+    if (!blockers.length) {
+      const finalTimeline = reviewTimeline(number);
+      const fresh = api(`repos/${REPO}/pulls/${number}`);
+      if (fresh.head.sha !== sha || fresh.state !== 'open' || fresh.base.ref !== 'main') return;
+      if (fresh.updated_at !== pr.updated_at) blockers.push('Review activity changed during verification');
+      blockers.push(...reviewBlockers(fresh, finalTimeline, anchor, Date.now(), since), ...pendingReviewerChecks(allRuns(), statuses(), sha));
+    }
   } catch (error) {
     blockers = ['GitHub review data unavailable'];
     console.error(error.message);
     process.exitCode = 1;
+    if (!/^[0-9a-f]{40}$/.test(sha || '')) {
+      // Issue comments and scheduled refreshes do not carry the PR head SHA.
+      const ref = `refs/pull/${number}/head`;
+      const line = execFileSync('git', ['ls-remote','--exit-code','origin',ref], {encoding:'utf8', timeout:30000});
+      sha = line.trim().split(/\s+/)[0];
+      if (!/^[0-9a-f]{40}$/.test(sha)) throw new Error('Unable to identify the PR head');
+    }
   }
-  const fresh = api(`repos/${REPO}/pulls/${number}`);
-  if (fresh.state !== 'open' || fresh.head.sha !== sha) return;
-  if (fresh.updated_at !== pr.updated_at) blockers.push('Review activity changed during verification');
   const details = blockers.length ? blockers.join('; ') : 'Review work settled on this commit';
   if (process.env.REVIEW_STATUS_DRY_RUN === 'true') { console.log(details); return; }
   const status = blockers.length ? 'in_progress' : 'completed';

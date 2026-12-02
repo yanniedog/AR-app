@@ -1,7 +1,7 @@
 import { BOT_ALIASES } from './bot-wait-config.mjs';
 import { isQuotaBotMessage } from './bot-noise.mjs';
 
-const REVIEW_WINDOW = 10 * 60_000;
+export const REVIEW_WINDOW = 10 * 60_000;
 const TERMINAL = new Set(['completed', 'failed', 'cancelled', 'canceled', 'skipped', 'error', 'rate_limited']);
 const actors = new Map(Object.entries(BOT_ALIASES).filter(([name]) => name !== 'qwen')
   .flatMap(([key, names]) => names.map(name => [name.toLowerCase(), key])));
@@ -20,7 +20,7 @@ function codexState(body) {
 }
 
 /** Check review work GitHub can see. Idle vendor installations have no requirement. */
-export function reviewBlockers(pr, timeline, headSince, now = Date.now()) {
+export function reviewBlockers(pr, timeline, headSince, now, requestedSince = Date.parse(pr.created_at)) {
   const blockers = [];
   for (const reviewer of pr.requested_reviewers) blockers.push(`review requested from ${reviewer.login}`);
   for (const team of pr.requested_teams) blockers.push(`review requested from team ${team.slug}`);
@@ -44,20 +44,26 @@ export function reviewBlockers(pr, timeline, headSince, now = Date.now()) {
     const body = event.body || '';
     const key = actors.get(event.user?.login?.toLowerCase());
     const updated = Date.parse(event.updated_at || event.created_at);
+    if (key) lastActivity = Math.max(lastActivity, updated);
     // Only actual commands from trusted participants (including the retry workflow).
     if (['OWNER', 'MEMBER', 'COLLABORATOR'].includes(event.author_association) ||
         event.user?.login === 'github-actions[bot]') {
       const command = body.trim().replace(/^<!-- ar-app-coderabbit-rate-limit-retry -->\s*/, '')
         .match(/^@(codex|coderabbitai)\s+(?:(security)\s+)?review\s*$/i);
-      if (command && created >= headSince) {
+      if (command && updated >= requestedSince) {
         const target = command[1].toLowerCase() === 'coderabbitai' ? 'coderabbit' : command[2] ? 'codex-security' : 'codex';
-        requests.set(target, Math.max(created, requests.get(target) || 0));
-        lastActivity = Math.max(lastActivity, created);
+        requests.set(target, Math.max(updated, requests.get(target) || 0));
+        lastActivity = Math.max(lastActivity, updated);
       }
     }
     if (key === 'codex' && body.includes('<!-- codex-pull-request-review-summary -->')) {
       const state = codexState(body);
-      if (!state) { blockers.push('unreadable Codex review state'); continue; }
+      if (!state) {
+        const legacyComplete = !body.includes('<!-- codex-review-state:') &&
+          /<summary>\s*<strong>Codex Review Summary<\/strong>:\s*(?:✅\s*)?Completed\s*<\/summary>/i.test(body);
+        if (!legacyComplete) blockers.push('unreadable Codex review state');
+        continue;
+      }
       for (const [kind, lane] of [['code_review','codex'], ['security_review','codex-security']]) {
         const run = state[kind];
         if (run.status == null && run.commit_sha == null) continue;
@@ -74,6 +80,7 @@ export function reviewBlockers(pr, timeline, headSince, now = Date.now()) {
       lastActivity = Math.max(lastActivity, updated);
     } else if (key && isQuotaBotMessage(body)) {
       finish(key, created);
+      if (key === 'codex') finish('codex-security', created);
     }
   }
   for (const [key, when] of requests) {

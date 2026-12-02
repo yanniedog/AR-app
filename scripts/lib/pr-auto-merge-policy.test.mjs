@@ -1,7 +1,7 @@
 import { reviewBlockers } from './premerge-review.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { blockingHeadChecks, blockingCommitStatuses, expectedProductChecks, decideExploreDispatch, decidePullRequest, isBaseSyncCommit, decideReleaseCatchUp, isReleasePath, needsBranchUpdate, RELEASE_SETTLE_MS } from './pr-auto-merge-policy.mjs';
+import { pendingReviewerChecks, blockingHeadChecks, blockingCommitStatuses, expectedProductChecks, decideExploreDispatch, decidePullRequest, isBaseSyncCommit, decideReleaseCatchUp, isReleasePath, needsBranchUpdate, RELEASE_SETTLE_MS } from './pr-auto-merge-policy.mjs';
 
 const ctx = (commitAuthors = ['yanniedog', 'claude']) => ({ owner: 'yanniedog', repo: 'yanniedog/AR-app',
   trustedAuthors: ['yanniedog', 'claude'], commitAuthors });
@@ -104,7 +104,7 @@ test('advisory vendor availability cannot block CI and a CI name cannot spoof a 
 });
 test('requested reviewers and work that is still running block the merge', () => {
   const now = Date.UTC(2026, 11, 2, 8), start = now - 3600000;
-  const pr = {head:{sha:'head'}, requested_reviewers:[{login:'Copilot'}], requested_teams:[{slug:'mobile'}]};
+  const pr = {created_at:new Date(start-60000).toISOString(),head:{sha:'head'}, requested_reviewers:[{login:'Copilot'}], requested_teams:[{slug:'mobile'}]};
   const time = ms => new Date(ms).toISOString();
   const comment = (body, login, at, extra = {}) => ({
     event:'commented', body, user:{login}, created_at:time(at), updated_at:time(at), ...extra,
@@ -131,3 +131,38 @@ test('requested reviewers and work that is still running block the merge', () =>
   assert.deepEqual(reviewBlockers(open,[retry,quota],start,now),[]);
   assert.match(reviewBlockers(open,[retry,{...late,commit_id:'old',user:{login:'coderabbitai[bot]'}}],start,now).join(),/awaiting/);
 });
+
+test('early review requests survive a late lifecycle check and terminal service errors close both Codex lanes', () => {
+  const opened = Date.UTC(2026,11,2), now = opened + 3600000;
+  const pr = {created_at:new Date(opened).toISOString(), head:{sha:'head'}, requested_reviewers:[], requested_teams:[]};
+  const event = (login, body, ms, association) => ({event:'commented',user:{login},body,
+    created_at:new Date(opened+ms).toISOString(), author_association:association});
+  const request = event('owner','@codex security review',1000,'OWNER');
+  const quota = event('chatgpt-codex-connector[bot]','Review limit reached.',4000,'NONE');
+  assert.match(reviewBlockers(pr,[request],opened+3000,now,opened).join(),/awaiting/);
+  assert.deepEqual(reviewBlockers(pr,[request,quota],opened+3000,now,opened),[]);
+  assert.deepEqual(reviewBlockers(pr,[request],opened+3000,now,opened+2000),[]);
+});
+test('terminal reviewer work restarts the window and superseded checks settle', () => {
+  const now = Date.now(), sha = 'head', stamp = ms => new Date(now - ms).toISOString();
+  const job = {app:{slug:'sourcery-ai',id:42},id:7,head_sha:sha,name:'Sourcery review',status:'completed',conclusion:'success',completed_at:stamp(1100)};
+  assert.match(pendingReviewerChecks([job],[],sha,now).join(),/quiet/);
+  assert.deepEqual(pendingReviewerChecks([{...job,completed_at:stamp(610000)}],[],sha,now),[]);
+  assert.deepEqual(pendingReviewerChecks([{...job,head_sha:'old'}],[],sha,now),[]);
+  const status = {context:'CodeRabbit',creator:{login:'coderabbitai[bot]'},state:'error',id:88,updated_at:stamp(1000)};
+  assert.match(pendingReviewerChecks([],[status],sha,now).join(),/quiet/);
+});
+
+test('command edits and vendor replies advance the review window and completed legacy receipts settle', () => {
+  const now = Date.now(), start = now-3600000;
+  const pr = {head:{sha:'head'}, created_at:new Date(start).toISOString(), requested_reviewers:[],requested_teams:[]};
+  const comment = (login,body,ms) => ({event:'commented',user:{login},body,created_at:new Date(start).toISOString(),
+    updated_at:new Date(ms).toISOString(),author_association:'OWNER'});
+  const edit = comment('owner','@codex review',now-100);
+  assert.match(reviewBlockers(pr,[edit],start,now,start+1).join(),/awaiting/);
+  const old = comment('chatgpt-codex-connector[bot]','<!-- codex-pull-request-review-summary -->\n<summary><strong>Codex Review Summary</strong>: ✅ Completed</summary>',start+1);
+  assert.deepEqual(reviewBlockers(pr,[old],start,now),[]);
+  assert.match(reviewBlockers(pr,[{...old,body:old.body.replace('Completed','In progress')}],start,now).join(),/unreadable/);
+  assert.match(reviewBlockers(pr,[comment('cursor[bot]','One finding',now-100)],start,now).join(),/quiet/);
+});
+

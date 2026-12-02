@@ -3,6 +3,7 @@
  * Everything that talks to GitHub lives in scripts/pr-auto-merge-reconcile.mjs.
  */
 
+import { REVIEW_WINDOW } from './premerge-review.mjs';
 import { BOT_ALIASES } from './bot-wait-config.mjs';
 import { DEFAULT_REQUIRED_CHECKS } from './required-ci-checks.mjs';
 
@@ -147,9 +148,11 @@ export function blockingCommitStatuses(statuses) {
 }
 
 /** The protected review check considers only started reviewer work. */
-export function pendingReviewerChecks(runs, statuses, sha) {
-  const reviewRuns = runs.filter(isReviewRun);
+export function pendingReviewerChecks(runs, statuses, sha, now = Date.now()) {
+  const reviewRuns = runs.filter(run => run.head_sha === sha && isReviewRun(run));
   const reviewStatuses = statuses.filter(s => ADVISORY_APPS.has(String(s.creator?.login || '').toLowerCase().replace(/\[bot\]$/, '')));
-  return [...blockingHeadChecks(reviewRuns, sha, []),
+  const recent = reviewRuns.some(run => run.status === 'completed' && now - Date.parse(run.completed_at) < REVIEW_WINDOW) ||
+    reviewStatuses.some(status => status.state !== 'pending' && now - Date.parse(status.updated_at || status.created_at) < REVIEW_WINDOW);
+  return [...(recent ? ['waiting for ten quiet minutes after reviewer work completed'] : []), ...blockingHeadChecks(reviewRuns, sha, []),
     ...blockingCommitStatuses(reviewStatuses)];
 }
