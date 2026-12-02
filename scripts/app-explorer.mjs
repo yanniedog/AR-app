@@ -14,6 +14,7 @@ import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { postedRunId } from '../mobile/tools/app-explorer/hide-outdated.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const REPO = process.env.APP_EXPLORER_REPO || 'yanniedog/AR-app';
@@ -111,10 +112,10 @@ function reportWindow() {
     before = page.pageInfo.hasPreviousPage ? page.pageInfo.startCursor : undefined;
   } while (selected.length < 2 && before);
   return selected.map(comment => {
-    const title = gh(['api', `repos/${REPO}/issues/comments/${comment.databaseId}`, '--jq', '.body | split("\\n")[0]']).trim();
-    const match = /^explorer run (\d+) on /.exec(title);
-    if (!match) throw new Error('Latest report metadata cannot establish a posted Explorer run');
-    return { runId: Number(match[1]), url: comment.url };
+    const header = gh(['api', `repos/${REPO}/issues/comments/${comment.databaseId}`, '--jq', '.body | split("\\n") | .[:2] | join("\\n")']);
+    const runId = postedRunId(header);
+    if (!runId) throw new Error('Latest report metadata cannot establish a posted Explorer run');
+    return { runId, url: comment.url };
   });
 }
 
