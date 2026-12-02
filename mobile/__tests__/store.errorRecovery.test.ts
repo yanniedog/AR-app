@@ -261,7 +261,6 @@ describe('store error recovery', () => {
 
   it.each([
     { label: 'current', schemaVersion: SUITABILITY_INDEX_SCHEMA_VERSION, rebuild: false },
-    { label: 'legacy visa false-positive', schemaVersion: 6, rebuild: true },
     { label: 'legacy employment false-positive', schemaVersion: 5, rebuild: true },
     { label: 'legacy over-filtering', schemaVersion: 4, rebuild: true },
     { label: 'legacy unspecified LVR', schemaVersion: 3, rebuild: true },

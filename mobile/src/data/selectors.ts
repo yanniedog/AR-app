@@ -197,10 +197,9 @@ export function bestRow(
   metric: RankMetric = 'base',
   detailsProducts?: Record<string, ProductDetail> | null,
   mortgageMetric: MortgageRateMetric = 'comparison',
-  suitabilityAllowed?: ReadonlySet<string> | null,
 ): RateRow | null {
   const candidates = excludeTokenDepositRates(
-    visibleAccountRows(rows, includeNonStandard, detailsProducts, suitabilityAllowed),
+    visibleAccountRows(rows, includeNonStandard, detailsProducts),
     section,
   );
   const lowerIsBetter = SECTIONS[section].lowerIsBetter;
@@ -556,12 +555,11 @@ export function filterRows(
   detailsProducts?: Record<string, ProductDetail> | null,
   searchIndex?: SearchIndexPayload | null,
   section?: SectionKey | null,
-  suitabilityAllowed?: ReadonlySet<string> | null,
 ): RateRow[] {
   // Detail-text search is Pro-only via searchIndex. Do not build a runtime
   // detailSearchIndex from detailsProducts — that would unlock fee/feature
   // matching for non-Pro users whenever suitability details are loaded.
-  const visibleRows = visibleAccountRows(rows, filters.includeNonStandard, detailsProducts, suitabilityAllowed);
+  const visibleRows = visibleAccountRows(rows, filters.includeNonStandard, detailsProducts);
   if (!visibleRows.length) return visibleRows;
   return visibleRows.filter(prepareRowFilter(filters, detailsProducts, searchIndex, section));
 }

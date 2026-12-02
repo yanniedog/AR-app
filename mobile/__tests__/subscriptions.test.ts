@@ -1,4 +1,3 @@
-import { setSuitabilityAllowed } from '../src/data/suitabilityGate';
 import { computeChanges } from '../src/data/notifications';
 import { makeSavedRateRef } from '../src/data/savedRates';
 import {
@@ -151,20 +150,6 @@ describe('filter matching helpers', () => {
       }),
     });
     expect(rowsForSearchSubscription(core(rows), sub)).toHaveLength(1);
-  });
-
-  test('does not apply the installed edition to old search eligibility', () => {
-    const rows = [mk({ product_key: 'A|1', provider: 'Bank A' })];
-    const filters = normalizeFilterSnapshot({} as Parameters<typeof normalizeFilterSnapshot>[0]);
-    const sub = makeSearchSubscription({ section: 'Mortgage', query: '', path: [], hierarchyScoped: false, filters });
-    setSuitabilityAllowed(new Set(['A|1']));
-    try {
-      expect(rowsForSearchSubscription(core(rows), sub, { 'A|1': { eligibility: [{ label: 'STAFF' }] } })).toEqual([]);
-      expect(rowsForSearchSubscription(core(rows), sub, {})).toEqual(rows);
-      expect(rowsForSearchSubscription(core(rows), sub, null, new Set())).toEqual([]);
-    } finally {
-      setSuitabilityAllowed(null);
-    }
   });
 
   test('saved search stores display sort without duplicating alert identity', () => {

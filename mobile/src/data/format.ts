@@ -172,18 +172,18 @@ export function visibleAccountRows(
   rows: RateRow[],
   includeNonStandard = false,
   detailsProducts?: Record<string, ProductDetail> | null,
-  suitabilityAllowed: ReadonlySet<string> | null = getSuitabilityAllowed(),
 ): RateRow[] {
   rows = mandatoryEligibleRows(rows);
   if (includeNonStandard) return rows;
   // Prefer the one-shot post-ingest index so Browse/Home/Search stay O(1) after
   // details warm. Fall back to per-row assessAccess before the index exists.
-  if (suitabilityAllowed) {
+  const allowed = getSuitabilityAllowed();
+  if (allowed) {
     // The suitability index is product-key based. Recheck row-level rate
     // restrictions so an allowed sibling cannot admit a non-standard or
     // conditional variant of the same product.
     return rows.filter(
-      (row) => suitabilityAllowed.has(row.product_key) && !isNonStandard(row) && !isConditionalDepositRate(row),
+      (row) => allowed.has(row.product_key) && !isNonStandard(row) && !isConditionalDepositRate(row),
     );
   }
   return rows.filter((row) => isBroadlyAvailable(row, detailsProducts?.[row.product_key] ?? null));

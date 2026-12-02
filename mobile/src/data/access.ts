@@ -176,7 +176,7 @@ function ordinaryEmploymentStatement(text: string): boolean {
 
 /** Application channels and ordinary employment do not restrict a product to bank staff. */
 function staffDetailRestricts(text: string): boolean {
-  const withoutAssistedChannel = text.replace(/\bstaff[-\s]+assisted\b|\bemployer[-\s]+(?:supported|sponsored)\s+visas?\b/gi, '');
+  const withoutAssistedChannel = text.replace(/\bstaff[-\s]+assisted\b/gi, '');
   if (!STAFF_RE.test(withoutAssistedChannel)) return false;
   return withoutAssistedChannel
     .split(/[•.!?]/)
