@@ -3,11 +3,13 @@ import json
 from pathlib import Path
 import unittest
 from copy import deepcopy
+from unittest.mock import patch
 
 from cdr_rate_terms import published_term
 from rate_evidence import checkpoint, normal
 from cdr_rate_terms import duration_months, payment_agrees
-from rate_sources import bank_receipt, financial_brands, matching_rates, number, registered_product_index
+from rate_sources import (bank_receipt, financial_brands, matching_rates, number,
+                          registered_product_index, single_product_term_months)
 from retail_rates import AMB, AMB_INCOME, compare_page
 
 # Exact native nodes, publication row and retail table cells from 28 November.
@@ -16,6 +18,36 @@ ROW = DATA['sourceRow']
 
 
 class RegisteredProducts(unittest.TestCase):
+    def test_product_scoped_maturity_and_unproven_scopes(self):
+        fixture = json.loads((Path(__file__).parent / 'testdata' / 'cdr-product-term-excerpts-20261202.json').read_text())
+        expected = {
+            'ab31d327-63fe-4a34-a6cc-56513d79736d': {'value_present': 1},
+            '811658cb-c242-4a9b-97a4-b525ba39ee78': {'unmatched_scope': 5},
+            'TCU0030': {'unmatched_scope': 1},
+            'TCU001': {'source_unit_unverified': 2},
+        }
+        for case in fixture['products']:
+            bank, rows = case['bank'], case['rows']
+            brands = {normal(rows[0]['provider']): [{'productBaseUri': case['url'].rsplit('/', 1)[0]}]}
+            with self.subTest(product=bank['productId']), patch('rate_sources.fetch', return_value=json.dumps({'data': bank}).encode()):
+                receipt = bank_receipt((case['section'], rows), brands)
+                self.assertEqual(receipt['counts'], expected[bank['productId']])
+                if bank['productId'] == 'ab31d327-63fe-4a34-a6cc-56513d79736d':
+                    self.assertEqual(receipt['productTermEvidence']['months'], 5)
+                    source = bank['depositRates']
+                    for other in ({**bank, 'description': 'Term deposit maturing in 6 months'},
+                                  {**bank, 'description': 'Term deposit maturing in 5 months or 12 months'}):
+                        self.assertIsNone(single_product_term_months(other, rows, source))
+                    self.assertIsNone(single_product_term_months(bank, [{**rows[0], 'term_months': '6'}], source))
+                    self.assertIsNone(single_product_term_months(bank, rows, source * 2))
+                    self.assertIsNone(single_product_term_months(bank, rows, [{**source[0], 'additionalValue': 'P6M'}]))
+                    wrong_payment = bank_receipt(('TD', [{**rows[0], 'interest_payment': 'monthly'}]), brands)
+                    self.assertEqual(wrong_payment['counts'], {'payment_frequency_differs': 1})
+                    wrong_value = bank_receipt(('TD', [{**rows[0], 'rate': '0.01'}]), brands)
+                    self.assertEqual(wrong_value['counts'], {'value_absent': 1})
+                else:
+                    self.assertNotIn('productTermEvidence', receipt)
+
     def test_financial_register_identities(self):
         records = json.loads((Path(__file__).parent / 'testdata' / 'cdr-register-financial-excerpt-20261129.json').read_text())
         brands = financial_brands(records)

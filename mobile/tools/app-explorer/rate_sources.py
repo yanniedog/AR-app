@@ -105,12 +105,34 @@ def financial_brands(records):
     return groups
 
 
-def matching_rates(section, item, entries, payment=True):
+def single_product_term_months(product, rows, entries):
+    """A single untiered rate can inherit an explicit, unambiguous product maturity."""
+    if len(rows) != 1 or len(entries) != 1:
+        return None
+    row, entry = rows[0], entries[0]
+    if (published_term(row.get('term')) or row.get('balance_min') is not None or row.get('balance_max') is not None or
+            entry.get('additionalValue') or entry.get('additionalInfo') or entry.get('additionalInfoUri') or entry.get('tiers') or
+            not structured_payment(entry) or not row.get('interest_payment') or row['interest_payment'] == 'unknown'):
+        return None
+    if any(c.get('constraintType') not in ('MIN_BALANCE', 'MAX_BALANCE') for c in product.get('constraints', [])):
+        return None
+    name = product.get('name')
+    description = product.get('description')
+    if not isinstance(name, str) or not isinstance(description, str) or name != row.get('product_name'):
+        return None
+    term = re.fullmatch(r'Term deposit ([1-9]\d*) months?', name, re.IGNORECASE)
+    disclosure = re.fullmatch(r'Term deposit maturing in ([1-9]\d*) months?\.?', description, re.IGNORECASE)
+    if term and disclosure and term[1] == disclosure[1] and number(row.get('term_months')) == int(term[1]):
+        return int(term[1])
+    return None
+
+
+def matching_rates(section, item, entries, payment=True, product_term_months=None):
     """Bank rates in the published row's rate family and term. With payment, a term deposit
     rate must also not contradict the published interest cadence."""
     candidates = []
     term = published_term(item.get('term'))
-    if section == 'TD' and not term:
+    if section == 'TD' and not term and product_term_months is None:
         return []
     for index, entry in enumerate(entries):
         if entry.get('lendingRateType', entry.get('depositRateType')) != item.get('rate_type'):
@@ -120,7 +142,8 @@ def matching_rates(section, item, entries, payment=True):
             continue
         if term and published_term(entry.get('additionalValue')) != term:
             continue
-        if payment and section == 'TD' and payment_agrees(entry, item.get('interest_payment'), item.get('term')) is False:
+        payment_term = term or (f'P{product_term_months}M' if product_term_months is not None else None)
+        if payment and section == 'TD' and payment_agrees(entry, item.get('interest_payment'), payment_term) is False:
             continue
         candidates.append((index, entry))
     return candidates
@@ -170,14 +193,18 @@ def bank_receipt(job, brands):
             return {**receipt, 'state': 'no_bank_rates'}
         updated = product.get('lastUpdated')
         receipt.update(bankUpdated=updated, sourceField=field)
+        product_term = single_product_term_months(product, rows, entries) if section == 'TD' else None
+        if product_term is not None:
+            receipt['productTermEvidence'] = {'months': product_term, 'name': product['name'],
+                                              'description': product['description']}
         counts = {}
         differences = []
         for item in rows:
             # Compare values in the same rate family and CDR fixed term. Position alone
             # cannot identify a tier across editions. A match proves value presence only.
             # The cadence is checked separately so a rate paid on another cadence is not reported as absent.
-            scope = matching_rates(section, item, entries, payment=False)
-            candidates = matching_rates(section, item, entries) if section == 'TD' else scope
+            scope = matching_rates(section, item, entries, payment=False, product_term_months=product_term)
+            candidates = matching_rates(section, item, entries, product_term_months=product_term) if section == 'TD' else scope
             published = number(item['rate'])
 
             def present(rates):
