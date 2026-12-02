@@ -42,5 +42,24 @@ class ReleasedTermDeposit(unittest.TestCase):
         self.assertEqual(page['rows'][0]['retailPercentByFrequency'], {'monthly': '5.60'})
 
 
+class BankTermScopeTest(unittest.TestCase):
+    def test_newcastle_term_whitespace_preserves_the_distinct_longer_term(self):
+        from unittest.mock import patch
+        from rate_sources import bank_receipt
+        product = {'data': {'productId': 'TD_termdeposit', 'productCategory': 'TERM_DEPOSITS',
+                            'depositRates': [
+                                {'depositRateType': 'FIXED', 'additionalValue': 'P136D - P165D ', 'rate': '0.0365'},
+                                {'depositRateType': 'FIXED', 'additionalValue': 'P136D - P165D', 'rate': '0.0375'},
+                                {'depositRateType': 'FIXED', 'additionalValue': 'P166D - P195D', 'rate': '0.0380'}]}}
+        first = {'provider': 'Newcastle Permanent', 'product_key': 'key', 'product_id': 'TD_termdeposit',
+                 'category': 'TERM_DEPOSITS', 'rate_type': 'FIXED', 'term': 'P136D - P165D',
+                 'rate_index': 4, 'rate': '0.0365'}
+        brands = {normal(first['provider']): [{'publicBaseUri': 'https://bank.example'}]}
+        with patch('rate_sources.fetch', return_value=json.dumps(product).encode()):
+            receipt = bank_receipt(('TD', [first, {**first, 'rate': '0.0380'}]), brands)
+        self.assertEqual(receipt['counts'], {'value_present': 1, 'value_absent': 1})
+        self.assertEqual(len(receipt['responseSha256']), 64)
+
+
 if __name__ == '__main__':
     unittest.main()

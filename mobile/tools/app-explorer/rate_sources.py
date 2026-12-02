@@ -76,6 +76,10 @@ def number(value):
     return Decimal(str(value))
 
 
+def published_term(value):
+    return (' '.join(value.split()) or None) if isinstance(value, str) else None
+
+
 def bank_receipt(job, brands):
     section, rows = job
     row = rows[0]
@@ -93,7 +97,9 @@ def bank_receipt(job, brands):
     url = root + '/banking/products/' + quote(row['product_id'], safe='')
     receipt['url'] = url
     try:
-        product = json.loads(fetch(url, 'x-v: 7', 'x-min-v: 3', 'Accept: application/json', public_bank=True))['data']
+        body = fetch(url, 'x-v: 7', 'x-min-v: 3', 'Accept: application/json', public_bank=True)
+        receipt['responseSha256'] = hashlib.sha256(body).hexdigest()
+        product = json.loads(body)['data']
         if product['productId'] != row['product_id'] or product.get('productCategory') != row['category']:
             return {**receipt, 'state': 'product_identity_unresolved'}
         field = 'lendingRates' if section == 'Mortgage' else 'depositRates'
@@ -111,7 +117,7 @@ def bank_receipt(job, brands):
                           x.get('lendingRateType', x.get('depositRateType')) == item.get('rate_type') and
                           all(not item.get(key) or item[key] == x.get(source_key)
                               for key, source_key in [('loan_purpose', 'loanPurpose'), ('repayment_type', 'repaymentType')]) and
-                          (not item.get('term') or x.get('additionalValue') == item['term'])]
+                          (not item.get('term') or published_term(x.get('additionalValue')) == published_term(item['term']))]
             published = number(item['rate'])
             if candidates and any(number(x.get('rate')) is not None and number(x['rate']) > 1 for _, x in candidates):
                 state = 'source_unit_unverified'
@@ -124,7 +130,8 @@ def bank_receipt(job, brands):
                 state = 'value_absent'
                 differences.append({'tier': item.get('rate_index'), 'published': item['rate'],
                                     'comparison': item.get('comparison_rate'), 'term': item.get('term'),
-                                    'coreUpdated': item.get('last_updated'),
+                                    'coreUpdated': item.get('last_updated'), 'payment': item.get('interest_payment'),
+                                    'publishedBalance': [item.get('balance_min'), item.get('balance_max')],
                                     'bankValues': [[i, x.get('rate'), x.get('comparisonRate')] for i, x in candidates]})
             counts[state] = counts.get(state, 0) + 1
         return {**receipt, 'state': 'read', 'counts': counts, 'differences': differences}
