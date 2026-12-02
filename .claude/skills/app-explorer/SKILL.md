@@ -39,6 +39,8 @@ node scripts/app-explorer.mjs run --tag app-v1.0.300      # a specific release
 node scripts/app-explorer.mjs run --mode full             # crawl then full audit
 node scripts/app-explorer.mjs watch                       # wait for the next results (post-release run)
 node scripts/app-explorer.mjs fetch latest                # newest results
+node scripts/app-explorer.mjs reports                     # current and previous posted report links
+node scripts/app-explorer.mjs fetch previous              # immediately preceding posted report
 node scripts/app-explorer.mjs list                        # recent runs
 ```
 
