@@ -15,13 +15,13 @@ export const APP_UPDATE_AUDIT_ACTION = ANDROID_UPDATE_READINESS_AUDIT.semanticAc
 /** Measure the real Settings controller and its committed, natively laid-out result. */
 export async function runLiveUpdateReadiness(options: {
   app: AuditAppIdentity;
-  download: ApkDownloadSnapshot;
+  getDownload: () => ApkDownloadSnapshot;
   watchdog: PerformanceAuditInactivityWatchdog;
   transport: AppHealthTransportGuard;
   openSettings: () => Promise<void>;
   assertActive: () => void;
 }): Promise<AuditCheck> {
-  const { app, download, watchdog, transport, assertActive } = options;
+  const { app, watchdog, transport, assertActive } = options;
   const started = globalThis.performance.now();
   const controller = new AbortController();
   const sessionId = getPerformanceAuditState().sessionId;
@@ -64,10 +64,11 @@ export async function runLiveUpdateReadiness(options: {
         throw new Error('Fresh update execution was not proven');
       }
       assertActive();
+      const download = options.getDownload();
       const matchesManifest = isApkDownloadForManifest(download, result.remote);
       return {
         id: ANDROID_UPDATE_READINESS_AUDIT.checkId, label: 'Android update manifest and rendered readiness', kind: ANDROID_UPDATE_READINESS_AUDIT.kind,
-        status: result.status === 'incompatible' || (matchesManifest && download.phase === 'error') ? 'warn' : 'pass',
+        status: result.status === 'incompatible' || (matchesManifest && (download.phase === 'error' || download.phase === 'cancelled')) ? 'warn' : 'pass',
         durationMs: roundMetric(globalThis.performance.now() - started),
         metrics: {
           executionAttempted: true, actionInvoked: true, actionCompleted: true,

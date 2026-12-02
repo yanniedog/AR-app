@@ -14,6 +14,7 @@ import {
 import { installDownloadedApk, verifyDownloadedApk } from './appUpdateInstall';
 import {
   apkManifestUrlsForDevice,
+  ApkVerificationBusyError,
   assertApkCompatibleWithDevice,
   assertTrustedApkManifest,
   checkForAppUpdateAcrossChannels,
@@ -57,6 +58,7 @@ export {
   subscribeApkDownload,
   upgradeFromBackgroundDownload,
 } from './appUpdateDownload';
+import { invalidateFileHash } from './nativeFileHash';
 import { isApkDownloadForManifest } from './appUpdateDownloadLogic';
 export type { ApkDownloadSnapshot } from './appUpdateDownloadLogic';
 
@@ -241,6 +243,7 @@ async function downloadOnce(
   manifest: ApkManifest,
   onProgress?: (progress: DownloadProgress) => void,
 ): Promise<string> {
+  invalidateFileHash(APK_CACHE);
   await FileSystem.deleteAsync(APK_CACHE, { idempotent: true });
   onProgress?.({ bytesWritten: 0, totalBytes: manifest.bytes ?? null });
 
@@ -294,7 +297,7 @@ export async function downloadApkUpdate(
     backgroundStarted = true;
     return await waitForBackgroundApkReady(manifest, onProgress);
   } catch (err) {
-    if (backgroundStarted) {
+    if (backgroundStarted || err instanceof ApkVerificationBusyError) {
       throw err instanceof Error ? err : new Error(String(err));
     }
     debugLog.warn(
@@ -335,11 +338,13 @@ async function downloadApkUpdateForeground(
       );
       return uri;
     } catch (err) {
+      if (err instanceof ApkVerificationBusyError) throw err;
       lastError = err instanceof Error ? err : new Error(String(err));
       debugLog.warn(
         'app-update',
         `download attempt ${i + 1}/${attempts.length} mode=${mode} failed: ${lastError.message}`,
       );
+      invalidateFileHash(APK_CACHE);
       await FileSystem.deleteAsync(APK_CACHE, { idempotent: true }).catch(() => undefined);
     }
   }

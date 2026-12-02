@@ -34,12 +34,15 @@ import {
   type ApkDownloadSnapshot,
 } from './appUpdateDownloadLogic';
 import {
+  ApkFileReplacedError,
+  ApkVerificationBusyError,
   assertApkCompatibleWithDevice,
   assertDownloadedApkMatchesManifest,
   assertTrustedApkManifest,
   preferImmutableApkDownloadUrl,
   type ApkManifest,
 } from './appUpdateLogic';
+import { invalidateFileHash } from './nativeFileHash';
 import { installDownloadedApk, verifyDownloadedApk } from './appUpdateInstall';
 import { isPerformanceAuditActive } from './performanceAudit';
 
@@ -189,7 +192,7 @@ async function clearInstalledApkFiles(): Promise<void> {
         const uri = `${docs}${name}`;
         const info = await FileSystem.getInfoAsync(uri);
         if (info.exists && !info.isDirectory) {
-          await FileSystem.deleteAsync(uri, { idempotent: true });
+          await removeApkFile(uri);
         }
       } catch {
         // Retry on the next process start; one locked file must not keep the others.
@@ -198,6 +201,11 @@ async function clearInstalledApkFiles(): Promise<void> {
   } catch (error) {
     debugLog.warn('app-update', `installed APK cleanup deferred: ${String(error)}`);
   }
+}
+
+function removeApkFile(uri: string): Promise<void> {
+  invalidateFileHash(uri);
+  return FileSystem.deleteAsync(uri, { idempotent: true });
 }
 
 async function clearStaleFiles(keepFilename: string | null): Promise<void> {
@@ -209,7 +217,7 @@ async function clearStaleFiles(keepFilename: string | null): Promise<void> {
       entries
         .filter((name) => name.startsWith('app-update-') && name.endsWith('.apk'))
         .filter((name) => (keepFilename ? name !== keepFilename : true))
-        .map((name) => FileSystem.deleteAsync(`${docs}${name}`, { idempotent: true })),
+        .map((name) => removeApkFile(`${docs}${name}`)),
     );
   } catch {
     // Best-effort cleanup only.
@@ -550,7 +558,7 @@ async function startNewDownload(
   const keepFilename = destination.split('/').pop() ?? null;
   await clearStaleFiles(keepFilename);
   try {
-    await FileSystem.deleteAsync(toFileUri(destination), { idempotent: true });
+    await removeApkFile(toFileUri(destination));
   } catch {
     // ignore
   }
@@ -742,13 +750,18 @@ export async function ensureApkBackgroundDownload(
         return snapshot;
       } catch (err) {
         const message = String((err as Error)?.message ?? err);
+        if (err instanceof ApkFileReplacedError) return snapshot;
+        if (err instanceof ApkVerificationBusyError) {
+          await persist({ ...snapshot, phase: 'error', error: message });
+          throw err;
+        }
         debugLog.warn(
           'app-update',
           `cached APK invalid, re-downloading: ${message}`,
         );
         await stopMatchingTask(manifest);
         try {
-          await FileSystem.deleteAsync(toFileUri(dest), { idempotent: true });
+          await removeApkFile(toFileUri(dest));
         } catch (deleteErr) {
           debugLog.warn(
             'app-update',

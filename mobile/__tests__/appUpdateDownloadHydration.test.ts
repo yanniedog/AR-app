@@ -14,7 +14,7 @@ import {
 } from '../src/lib/appUpdateDownload';
 import { apkDestinationPath, apkDownloadTaskId, IDLE_APK_DOWNLOAD } from '../src/lib/appUpdateDownloadLogic';
 import { installDownloadedApk, verifyDownloadedApk } from '../src/lib/appUpdateInstall';
-import { TRUSTED_ANDROID_SIGNING_CERTIFICATE_SHA256 } from '../src/lib/appUpdateLogic';
+import { ApkVerificationBusyError, TRUSTED_ANDROID_SIGNING_CERTIFICATE_SHA256 } from '../src/lib/appUpdateLogic';
 
 jest.mock('expo-network', () => ({
   NetworkStateType: { WIFI: 'WIFI', NONE: 'NONE' },
@@ -251,6 +251,15 @@ describe('APK update state hydration', () => {
       if (state === 'PAUSED') expect(task.resume).toHaveBeenCalledTimes(1);
     },
   );
+
+  it('preserves the cached APK when verification is temporarily occupied', async () => {
+    jest.mocked(FileSystem.getInfoAsync).mockResolvedValue({ exists: true, size: remote.bytes } as never);
+    jest.mocked(verifyDownloadedApk).mockRejectedValue(new ApkVerificationBusyError('busy'));
+    await expect(ensureApkBackgroundDownload(remote)).rejects.toThrow('busy');
+    expect(FileSystem.deleteAsync).not.toHaveBeenCalled();
+    expect(createDownloadTask).not.toHaveBeenCalled();
+    expect(getApkDownloadSnapshot()).toMatchObject({ phase: 'error', error: 'busy' });
+  });
 
   it('verifies a completed native task after JavaScript was suspended', async () => {
     await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify({
