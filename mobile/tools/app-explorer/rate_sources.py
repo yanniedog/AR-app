@@ -16,9 +16,10 @@ from cdr_rate_terms import payment_agrees, published_term, structured_payment
 DELIVERY = 'https://ar-app-data.jkokavec.workers.dev/v1/release/'
 REGISTER = 'https://api.cdr.gov.au/cdr-register/v1/all/data-holders/brands/summary'
 MAX_BYTES = 8 * 1024 * 1024
+MAX_REGISTER_CANDIDATES = 3
 
 
-def fetch(url, *headers, public_bank=False):
+def fetch(url, *headers, public_bank=False, product_probe=False):
     cmd = ['curl', '--silent', '--show-error', '--fail', '--proto', '=https',
            '--connect-timeout', '12', '--max-time', '25', '--max-filesize', str(MAX_BYTES)]
     if public_bank:
@@ -30,9 +31,17 @@ def fetch(url, *headers, public_bank=False):
         ip = next((ip for ip in addresses if ip.version == 4), addresses[0])
         address = str(ip) if ip.version == 4 else f'[{ip}]'
         cmd.extend(['--noproxy', '*', '--resolve', f'{host}:443:{address}'])
+    if product_probe:
+        cmd.extend(['--write-out', '%{stderr}\nhttp_status=%{http_code}'])
     for header in headers:
         cmd.extend(['-H', header])
     result = subprocess.run([*cmd, '--', url], capture_output=True, timeout=30)
+    if product_probe:
+        status = result.stderr.splitlines()[-1:]  # Machine-readable curl status, independent of diagnostic text.
+        if result.returncode == 22 and status == [b'http_status=404']:
+            return None
+        if result.returncode == 0 and status != [b'http_status=200']:
+            raise ValueError('Unexpected product response status')
     if result.returncode:
         raise ValueError(result.stderr.decode(errors='replace').strip()[:220] or f'curl {result.returncode}')
     return result.stdout
@@ -44,26 +53,26 @@ def verified(data, digest):
     return data
 
 
-def edition(index, day):
+def edition(index, day, asset_key='core'):
     head = index['revision_heads'][day]
     tag = f'app-payload-{day}-r{head["revision"]:06d}'
     canonical = f'https://github.com/yanniedog/AR-local/releases/download/{tag}/'
     if head['manifest_url'] != canonical + 'manifest.json':
         raise ValueError('Unbound archive revision')
     manifest = json.loads(verified(fetch(DELIVERY + tag + '/manifest.json'), head['manifest_sha256']))
-    asset = manifest['files']['core']
+    asset = manifest['files'][asset_key]
     if (manifest['run_date'] != day or manifest['tag'] != tag or
             not re.fullmatch(r'[\w.-]+\.json\.gz', asset['name']) or asset['url'] != canonical + asset['name']):
-        raise ValueError('Unbound core asset')
+        raise ValueError(f'Unbound {asset_key} asset')
     compressed = verified(fetch(DELIVERY + tag + '/' + asset['name']), asset['sha256'])
     with gzip.GzipFile(fileobj=io.BytesIO(compressed)) as stream:
         data = stream.read(64 * 1024 * 1024 + 1)
     if len(data) > 64 * 1024 * 1024 or len(compressed) != asset['bytes']:
-        raise ValueError('Invalid core size')
-    core = json.loads(data)
-    if core['run_date'] != day:
-        raise ValueError('Wrong core observation date')
-    return core, {'tag': tag, 'sha256': asset['sha256'], 'url': asset['url']}
+        raise ValueError(f'Invalid {asset_key} size')
+    content = json.loads(data)
+    if content['run_date'] != day:
+        raise ValueError(f'Wrong {asset_key} observation date')
+    return content, {'tag': tag, 'sha256': asset['sha256'], 'url': asset['url']}
 
 
 def normal(value):
@@ -153,7 +162,11 @@ def registered_product_index(brands, provider):
     matches = brands.get(normal(provider), [])
     if len(matches) != 1:
         return None, 'register_brand_unresolved'
-    endpoint = matches[0].get('productBaseUri')
+    return product_index(matches[0])
+
+
+def product_index(brand):
+    endpoint = brand.get('productBaseUri')
     if not endpoint:
         return None, 'register_product_endpoint_unavailable'
     if not isinstance(endpoint, str):
@@ -174,17 +187,49 @@ def registered_product_index(brands, provider):
     return root, None
 
 
-def bank_receipt(job, brands):
+def ambiguous_product_body(row, candidates, digest):
+    # Resolve only when exactly one registered holder serves the published bytes and
+    # every alternative explicitly lacks the product. An outage or changed body is inconclusive.
+    if not 2 <= len(candidates) <= MAX_REGISTER_CANDIDATES or not isinstance(digest, str) or not re.fullmatch(r'[0-9a-f]{64}', digest):
+        return None
+    roots = [product_index(brand)[0] for brand in candidates]
+    if None in roots or len({urlsplit(root).hostname.rstrip('.') for root in roots}) != len(roots):
+        return None
+    match = None
+    others = []
+    for root in roots:
+        url = root + '/' + quote(row['product_id'], safe='')
+        body = fetch(url, 'x-v: 7', 'x-min-v: 3', 'Accept: application/json', public_bank=True, product_probe=True)
+        if body is None:
+            others.append(url)
+        elif match is not None or hashlib.sha256(body).hexdigest() != digest:
+            return None
+        else:
+            match = (url, body)
+    if match:
+        return (*match, others)
+    return None
+
+
+def bank_receipt(job, brands, source_digest=None, details_sha=None):
     section, rows = job
     row = rows[0]
     receipt = dict(section=section, provider=row['provider'], product=row['product_key'])
     root, error = registered_product_index(brands, row['provider'])
-    if error:
-        return {**receipt, 'state': error}
-    url = root + '/' + quote(row['product_id'], safe='')
-    receipt['url'] = url
     try:
-        product = json.loads(fetch(url, 'x-v: 7', 'x-min-v: 3', 'Accept: application/json', public_bank=True))['data']
+        if error == 'register_brand_unresolved' and source_digest:
+            match = ambiguous_product_body(row, brands.get(normal(row['provider']), []), source_digest)
+            if not match:
+                return {**receipt, 'state': error}
+            url, body, others = match
+            receipt.update(url=url, sourceSha256=source_digest, detailsSha256=details_sha, otherCandidate404s=others)
+        elif error:
+            return {**receipt, 'state': error}
+        else:
+            url = root + '/' + quote(row['product_id'], safe='')
+            receipt['url'] = url
+            body = fetch(url, 'x-v: 7', 'x-min-v: 3', 'Accept: application/json', public_bank=True)
+        product = json.loads(body)['data']
         if product['productId'] != row['product_id'] or product.get('productCategory') != row['category']:
             return {**receipt, 'state': 'product_identity_unresolved'}
         field = 'lendingRates' if section == 'Mortgage' else 'depositRates'

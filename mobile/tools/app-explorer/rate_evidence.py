@@ -1,7 +1,9 @@
 """Replay native Rates checkpoints against dated publications and independent bank responses."""
 import json
 import re
+import subprocess
 import sys
+import zlib
 from collections import Counter, defaultdict
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, timedelta, datetime, timezone
@@ -12,7 +14,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from rate_movement_claims import CHANGE, verify_advertised_metric
 
 from retail_rates import retail_checks
-from rate_sources import DELIVERY, REGISTER, bank_receipt, edition, fetch, financial_brands, normal, number
+from rate_sources import DELIVERY, MAX_REGISTER_CANDIDATES, REGISTER, bank_receipt, edition, fetch, financial_brands, normal, number
 
 CHECKPOINTS = {
     'switch to savings': ('Savings', 'Savings'), 'open savings search': ('Savings', 'Savings'),
@@ -242,7 +244,28 @@ def movement_receipts(checks, index, device_days, products):
     return list(claims.values())
 
 
-def bank_checks(products, observed, day):
+def product_response_digests(index, day, jobs, brands):
+    keys = {rows[0]['product_key'] for _, rows in jobs if 2 <= len(brands.get(normal(rows[0]['provider']), [])) <= MAX_REGISTER_CANDIDATES}
+    if not keys:
+        return {}, None
+    try:
+        details, source = edition(index, day, 'details')
+        if not isinstance(details, dict) or details.get('schema_version') != 1 or not isinstance(details.get('products'), dict):
+            return {}, None
+        digests = {}
+        for key in keys:
+            detail = details['products'].get(key)
+            conditions = detail.get('rateConditions') if isinstance(detail, dict) else None
+            if (isinstance(conditions, dict) and conditions.get('schemaVersion') == 1
+                    and isinstance(conditions.get('entries'), list) and conditions['entries']
+                    and isinstance(conditions.get('sourceSha256'), str) and re.fullmatch(r'[0-9a-f]{64}', conditions['sourceSha256'])):
+                digests[key] = conditions['sourceSha256']
+        return digests, source['sha256']
+    except (ValueError, KeyError, TypeError, OSError, EOFError, zlib.error, subprocess.TimeoutExpired):
+        return {}, None
+
+
+def bank_checks(products, observed, day, index):
     register = json.loads(fetch(REGISTER, 'x-v: 2', 'x-min-v: 2'))
     brands = financial_brands(register['data'])
     groups = defaultdict(list)
@@ -252,8 +275,9 @@ def bank_checks(products, observed, day):
     for candidates in groups.values():
         keys.add(sorted(candidates)[date.fromisoformat(day).toordinal() % len(candidates)])
     jobs = [(s, products[s, k]) for s, k in sorted(keys)]
+    digests, details_sha = product_response_digests(index, day, jobs, brands)
     with ThreadPoolExecutor(max_workers=6) as pool:
-        return list(pool.map(lambda job: bank_receipt(job, brands), jobs))
+        return list(pool.map(lambda job: bank_receipt(job, brands, digests.get(job[1][0]['product_key']), details_sha), jobs))
 
 
 def displayed_edition(directory, report, day, sha):
@@ -344,7 +368,7 @@ def run(directory, result):
     result['movements'] = movement_receipts(result['checkpoints'], index, {k:v.get('deviceDay') for k,v in steps.items()}, products)
     result['bankCheckedAt'] = datetime.now(timezone.utc).isoformat()
     try:
-        result['banks'] = bank_checks(products, observed, day)
+        result['banks'] = bank_checks(products, observed, day, index)
     except Exception as error:
         result['banks'] = []
         result['bankError'] = str(error)

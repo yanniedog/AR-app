@@ -1,14 +1,16 @@
+import hashlib
 import importlib
 import json
 from pathlib import Path
+import subprocess
 import unittest
 from copy import deepcopy
 from unittest.mock import patch
 
 from cdr_rate_terms import published_term
-from rate_evidence import checkpoint, normal
+from rate_evidence import checkpoint, normal, product_response_digests
 from cdr_rate_terms import duration_months, payment_agrees
-from rate_sources import (bank_receipt, financial_brands, matching_rates, number,
+from rate_sources import (bank_receipt, fetch, financial_brands, matching_rates, number,
                           registered_product_index, single_product_term_months)
 from retail_rates import AMB, AMB_INCOME, compare_page
 
@@ -18,6 +20,66 @@ ROW = DATA['sourceRow']
 
 
 class RegisteredProducts(unittest.TestCase):
+    def test_product_body_must_uniquely_resolve_every_registered_candidate(self):
+        records = json.loads((Path(__file__).parent / 'testdata' / 'cdr-register-financial-excerpt-20261129.json').read_text())
+        brands = financial_brands(records)
+        row = {'product_key': 'Mortgage Ezy|Standard_Home_Loan|RESIDENTIAL_MORTGAGES|Standard Home Loan',
+               'product_id': 'Standard_Home_Loan', 'provider': 'Mortgage Ezy', 'category': 'RESIDENTIAL_MORTGAGES',
+               'rate_type': 'VARIABLE', 'rate': '0.06'}
+        job = ('Mortgage', [row])
+        body = json.dumps({'data': {'productId': row['product_id'], 'productCategory': row['category'],
+                           'lendingRates': [{'lendingRateType': 'VARIABLE', 'rate': '0.06'}]}}).encode()
+        digest = hashlib.sha256(body).hexdigest()
+        for bodies, state in [
+                ([None, body, None], 'read'), ([body, body], 'register_brand_unresolved'),
+                ([None, None, None], 'register_brand_unresolved'), ([body + b' '], 'register_brand_unresolved'),
+                ([body, ValueError('HTTP 503')], 'bank_response_unavailable')]:
+            with self.subTest(state=state, bodies=bodies), patch('rate_sources.fetch', side_effect=bodies) as request:
+                receipt = bank_receipt(job, brands, digest, 'a' * 64)
+                self.assertEqual(receipt['state'], state)
+                for call in request.call_args_list:
+                    self.assertTrue(call.kwargs['public_bank'] and call.kwargs['product_probe'])
+                if state == 'read':
+                    self.assertEqual(receipt['counts'], {'value_present': 1})
+                    self.assertEqual(receipt['sourceSha256'], digest)
+                    self.assertEqual(receipt['detailsSha256'], 'a' * 64)
+                    self.assertEqual(len(receipt['otherCandidate404s']), 2)
+        with patch('rate_sources.fetch', side_effect=[None, body, None]):
+            wrong = ('Mortgage', [{**row, 'category': 'OTHER'}])
+            self.assertEqual(bank_receipt(wrong, brands, digest, 'a' * 64)['state'], 'product_identity_unresolved')
+        with patch('rate_sources.fetch') as request:
+            for holders, expected in [(brands['mortgage ezy'], None), (brands['mortgage ezy'], 'invalid digest'),
+                                      (brands['mortgage ezy'][:2] * 2, digest), ([{}] * 2, digest),
+                                      (brands['mortgage ezy'][:1] * 2, digest)]:
+                self.assertEqual(bank_receipt(job, {'mortgage ezy': holders}, expected)['state'], 'register_brand_unresolved')
+            request.assert_not_called()
+
+    def test_immutable_details_digest_is_specific_to_product_and_edition(self):
+        jobs = [('Mortgage', [{'provider': 'Mortgage Ezy', 'product_key': 'exact'}])]
+        brands = {'mortgage ezy': [{}, {}, {}]}
+        conditions = {'schemaVersion': 1, 'entries': [{}], 'sourceSha256': '1' * 64}
+        details = {'schema_version': 1, 'products': {'other': {'rateConditions': conditions}}}
+        with patch('rate_evidence.edition', return_value=(details, {'sha256': 'a' * 64})) as release:
+            self.assertEqual(product_response_digests({}, '2026-12-02', jobs, brands)[0], {})
+            details['products']['exact'] = {'rateConditions': conditions}
+            self.assertEqual(product_response_digests({}, '2026-12-02', jobs, brands), ({'exact': '1' * 64}, 'a' * 64))
+            release.assert_called_with({}, '2026-12-02', 'details')
+            conditions['schemaVersion'] = 2
+            self.assertEqual(product_response_digests({}, '2026-12-02', jobs, brands)[0], {})
+        with patch('rate_evidence.edition', side_effect=ValueError('SHA mismatch')):
+            self.assertEqual(product_response_digests({}, '2026-12-02', jobs, brands), ({}, None))
+
+    def test_only_confirmed_http_404_counts_as_product_absence(self):
+        for rc, status, expected in [(0, 200, b'body'), (22, 404, None), (0, 302, ValueError),
+                                     (0, 204, ValueError), (22, 403, ValueError), (28, 404, ValueError)]:
+            response = subprocess.CompletedProcess([], rc, b'body', f'curl diagnostics\nhttp_status={status}'.encode())
+            with self.subTest(rc=rc, status=status), patch('rate_sources.subprocess.run', return_value=response):
+                if expected is ValueError:
+                    with self.assertRaises(ValueError):
+                        fetch('https://example.com/', product_probe=True)
+                else:
+                    self.assertEqual(fetch('https://example.com/', product_probe=True), expected)
+
     def test_product_scoped_maturity_and_unproven_scopes(self):
         fixture = json.loads((Path(__file__).parent / 'testdata' / 'cdr-product-term-excerpts-20261202.json').read_text())
         expected = {
