@@ -3,6 +3,11 @@
   "semantic_revision": "ar-history-ready-v1",
   "compatible": [
     {
+      "sha256": "6b9ce4fb9d36b5fb36cf712a206eff7fa450cd1853eb1e2681e0370d46d56674",
+      "pinned_by": "fb1533d8a743ea5733d73d82fd811a8ef3939281",
+      "note": "Earlier snapshots retain their recorded staff eligibility classification. The successor excludes employer-sponsored visa wording from staff-only evidence in newly compiled cohorts. Wire, source identity and rate history shapes are unchanged."
+    },
+    {
       "sha256": "ca69028e7cdfd1f35b5eda00e354e64cfe4bcddf154ff7bc0dca8763daaf9269",
       "pinned_by": "fbf87608b60251364e83c14cd550175eab7f7db2",
       "note": "Earlier snapshots retain their recorded repayment classification. The successor uses source-first repayment classification for newly compiled mortgage cohorts. The wire format and product histories remain compatible."
