@@ -105,21 +105,18 @@ jobs:
           fi
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
 
-  candidate-apk:
-    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
-    permissions:
-      contents: read
-    uses: ./.github/workflows/app-explorer-candidate-apk.yml
-
   explore:
-    needs: [pending, candidate-apk]
+    needs: pending
     if: >-
       always() && (
       ((github.event_name == 'schedule' || github.event_name == 'workflow_run') && needs.pending.outputs.tag != '') ||
       github.event_name == 'workflow_dispatch' ||
-      (github.event_name == 'pull_request' && needs.candidate-apk.result == 'success'))
+      (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository))
     runs-on: ubuntu-latest
     timeout-minutes: 150
+    permissions:
+      contents: read
+      actions: read
     env:
       GH_TOKEN: ${{ github.token }}
       TAG: ${{ needs.pending.outputs.tag || inputs.tag || 'latest' }}
@@ -140,11 +137,38 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.sha }}
           persist-credentials: false
+      - name: Find the successful pull request build for this head
+        if: github.event_name == 'pull_request'
+        id: candidate
+        timeout-minutes: 65
+        env:
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+          while true; do
+            run=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs?event=pull_request&head_sha=$HEAD_SHA&per_page=100" |
+              jq -c --arg sha "$HEAD_SHA" --arg repo "$GITHUB_REPOSITORY" --argjson pr "$PR_NUMBER" '
+                [.workflow_runs[] | select(.path == ".github/workflows/app-explorer-candidate-apk.yml"
+                  and .head_sha == $sha and .head_repository.full_name == $repo
+                  and any(.pull_requests[]?; .number == $pr))] | max_by(.id) // empty')
+            if [ -n "$run" ] && [ "$(jq -r .status <<< "$run")" = completed ]; then
+              if [ "$(jq -r .conclusion <<< "$run")" != success ]; then
+                echo "::error::Candidate build failed: $(jq -r .html_url <<< "$run")"
+                exit 1
+              fi
+              echo "id=$(jq -r .id <<< "$run")" >> "$GITHUB_OUTPUT"
+              break
+            fi
+            sleep 20
+          done
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         if: github.event_name == 'pull_request'
         with:
           name: explorer-apk-${{ github.event.pull_request.head.sha }}
           path: candidate
+          run-id: ${{ steps.candidate.outputs.id }}
+          github-token: ${{ github.token }}
       - name: Identify the APK under test
         id: apk
         env:

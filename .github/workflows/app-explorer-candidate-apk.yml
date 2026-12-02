@@ -1,6 +1,14 @@
 name: App Explorer candidate APK
 on:
-  workflow_call:
+  pull_request:
+    paths:
+      - '.github/workflows/app-explorer.yml'
+      - '.github/workflows/app-explorer-candidate-apk.yml'
+      - 'mobile/tools/app-explorer/**'
+
+concurrency:
+  group: app-explorer-candidate-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
