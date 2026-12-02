@@ -411,6 +411,11 @@ function optionalInputErrors(
     [inputs.offsetBoostAmount, 'offset boost', MAX_PERIODIC_AMOUNT, '$1 million per selected period'],
     [inputs.extraRepaymentAmount, 'extra repayment', MAX_PERIODIC_AMOUNT, '$1 million per selected period'],
   ];
+  // The form caps the historical starting balance by section; enforce the same limit
+  // here so an out-of-range history cannot still produce a ready projection.
+  amountFields.push(mortgageBalance === undefined
+    ? [inputs.startBalance, 'historical starting balance', MAX_DEPOSIT_BALANCE, '$20 million']
+    : [inputs.startBalance, 'historical starting balance', MAX_MORTGAGE_BALANCE, '$100 million']);
   amountFields.forEach(([value, label, maximum, maximumLabel]) => {
     const parsed = calculatorAmount(value, Number.MAX_SAFE_INTEGER);
     if (value.trim() && (parsed == null || parsed < 0 || parsed > maximum)) {
@@ -469,7 +474,9 @@ export function mortgageOffsetImpact(result: LifecycleProjection): MortgageOffse
     && offsetPlanPayoff != null
     ? Math.max(0, withoutOffsetPayoff - offsetPlanPayoff)
     : null;
-  const projectedMonths = Math.max(0, offsetPlan.points.length - 1);
+  // An early offset payoff truncates its series, but the interest difference still runs
+  // to the end of the no-offset comparison, so label the longer of the two windows.
+  const projectedMonths = Math.max(0, Math.max(offsetPlan.points.length, withoutOffset.points.length) - 1);
   return {
     effectiveInterestBearingBalance: Math.max(0, opening.balance - opening.offsetBalance),
     interestDifference,

@@ -1,6 +1,6 @@
 import { useEffect, useSyncExternalStore } from 'react';
 import { AppState } from 'react-native';
-import { subscribeCustomerProfile } from '../data/customerProfileStorage';
+import { startFreshCustomerProfile, subscribeCustomerProfile } from '../data/customerProfileStorage';
 
 import {
   consumeUserRateScenarioRecoveryWarning,
@@ -92,6 +92,24 @@ export function ensureUserRateScenarioLoaded(): Promise<void> {
   return loadPromise;
 }
 
+/**
+ * The user's explicit recovery from an unreadable saved scenario: set the stored copy
+ * aside (never delete it), start from empty inputs, then load as normal. Only offered
+ * while loading has failed; a failure leaves the error state and the stored bytes as
+ * they were.
+ */
+export async function startFreshUserRateScenario(): Promise<boolean> {
+  if (snapshot.storageStatus !== 'error') return false;
+  try {
+    await startFreshCustomerProfile();
+  } catch (error) {
+    emit({ error: error instanceof Error ? error.message : String(error) });
+    return false;
+  }
+  await ensureUserRateScenarioLoaded();
+  return getSnapshot().storageStatus === 'ready';
+}
+
 function enqueueLatestScenario(): Promise<void> {
   if (revision <= enqueuedRevision || snapshot.storageStatus !== 'ready') return writeChain;
   const queuedRevision = revision;
@@ -158,6 +176,7 @@ export function useUserRateScenario(): UserRateScenarioSnapshot & {
   update: typeof updateUserRateScenario;
   flush: typeof flushUserRateScenario;
   retryLoad: typeof ensureUserRateScenarioLoaded;
+  startFresh: typeof startFreshUserRateScenario;
   dismissWarning: typeof dismissUserRateScenarioWarning;
 } {
   const current = useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
@@ -171,6 +190,7 @@ export function useUserRateScenario(): UserRateScenarioSnapshot & {
     update: updateUserRateScenario,
     flush: flushUserRateScenario,
     retryLoad: ensureUserRateScenarioLoaded,
+    startFresh: startFreshUserRateScenario,
     dismissWarning: dismissUserRateScenarioWarning,
   };
 }

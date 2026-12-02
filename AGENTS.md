@@ -69,4 +69,6 @@ Each audit run captures up to 20 targeted screenshots from `mobile/tools/app-exp
 
 ## Real-use session
 
+For autonomous follow-up on App Explorer release findings, use the [release audit triage and stopping rules](.claude/skills/app-explorer/SKILL.md#acting-on-a-release-audit).
+
 `audit` and `full` runs first replay a real-use session (`mobile/tools/app-explorer/scripts/session.json`): one cold launch, then taps and scrolls through rates, a product, lenders, the market tab and RBA and back, with human pauses and real animations. It records tap-to-reaction, time to first content, spinner time, blank screens and dropped frames. The verdict (`session-verdict.mjs`) fails on a crash, ANR, spinner over 15 s, blank screen, failed step or extreme jank, and flags a regression only against the previous session's report, so emulator speed does not decide pass or fail. Absolute timings are informational. The outcome leads the #530 comment and `report.md`. A PR that changes a navigation path edits `session.json` so the walkthrough still follows what a user taps. `node scripts/app-explorer.mjs run --mode session` runs the walkthrough alone.
