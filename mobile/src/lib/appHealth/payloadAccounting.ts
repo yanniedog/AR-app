@@ -2,7 +2,7 @@ import type { AppHealthDataSnapshot } from './types';
 
 const REASONS = new Set(['unsupported_section', 'out_of_section_category', 'no_rate',
   'discount_not_absolute_rate', 'inapplicable_rate_family']);
-const SECTIONS = ['Mortgage', 'Savings', 'TD', 'Other'];
+const SECTIONS = ['Mortgage', 'Savings', 'TD', 'Other'] as const;
 const count = (value: unknown): value is number => Number.isSafeInteger(value) && Number(value) >= 0;
 const object = (value: unknown): Record<string, unknown> | null =>
   value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : null;
@@ -40,6 +40,11 @@ export function validatePayloadAccounting(snapshot: AppHealthDataSnapshot): Acco
     const reasons = object(s?.exclusions);
     if (!s || !reasons || ['source_rates', 'published_rates', 'excluded_rates', 'published_products', 'published_providers']
       .some((key) => !count(s[key]))) return result;
+    const rows = section === 'Other' ? [] : snapshot.core?.sections?.[section]?.rates ?? [];
+    const impact = snapshot.quarantine?.countImpacts?.bySection?.[section];
+    if (s.published_rates !== rows.length + (impact?.rates ?? 0) ||
+        s.published_products !== new Set(rows.map(row => row.product_key).filter(Boolean)).size + (impact?.products ?? 0) ||
+        s.published_providers !== new Set(rows.map(row => row.provider).filter(Boolean)).size + (impact?.providers ?? 0)) return result;
     let excluded = 0;
     for (const [reason, value] of Object.entries(reasons)) {
       if (!REASONS.has(reason) || !count(value)) return result;
