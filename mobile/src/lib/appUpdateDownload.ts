@@ -25,6 +25,7 @@ import {
   hasTrustedReadyApkReceipt,
   invalidCachedApkRecoverySnapshot,
   isCachedApkReady,
+  isApkDownloadForManifest,
   isApkDownloadStalled,
   isUserCancelledDownload,
   shouldEnsureBackgroundDownload,
@@ -168,7 +169,7 @@ async function clearInstalledApkFiles(): Promise<void> {
     const protectedBuilds = new Set<string>();
     const tasks = await getExistingDownloadTasks();
     for (const task of tasks) {
-      const match = /^apk-update-(\d+)(?:-[a-f0-9]{12})?$/.exec(task.id);
+      const match = /^apk-update-(\d+)(?:-[a-f0-9]{12}(?:[a-f0-9]{52})?)?$/.exec(task.id);
       if (!match || !isInstalledBuild(match[1])) continue;
       try {
         await task.stop();
@@ -178,7 +179,7 @@ async function clearInstalledApkFiles(): Promise<void> {
     }
     const entries = await FileSystem.readDirectoryAsync(docs);
     const candidates = entries.filter((name) => {
-      const match = /^app-update-(\d+)(?:-[a-f0-9]{12})?\.apk$/.exec(name);
+      const match = /^app-update-(\d+)(?:-[a-f0-9]{12}(?:[a-f0-9]{52})?)?\.apk$/.exec(name);
       return match != null && isInstalledBuild(match[1]);
     });
     for (const name of candidates) {
@@ -647,13 +648,13 @@ export async function ensureApkBackgroundDownload(
   }
 
   if (!force) {
-    if (isCachedApkReady(snapshot, manifest.build_number, await fileExists(snapshot.localUri))) {
+    if (isCachedApkReady(snapshot, manifest, await fileExists(snapshot.localUri))) {
 
       return snapshot;
     }
   }
 
-  if (!force && !shouldEnsureBackgroundDownload(snapshot, manifest.build_number)) {
+  if (!force && !shouldEnsureBackgroundDownload(snapshot, manifest)) {
     // A notification action is an explicit user cancellation. Do not turn the
     // app's periodic reconciliation into an automatic restart; only Retry
     // calls this function with force=true.
@@ -897,7 +898,7 @@ export async function installReadyApkUpdate(manifest: ApkManifest, canAutoInstal
   await hydrate();
   const readyUri =
     snapshot.phase === 'ready' &&
-    String(snapshot.buildNumber) === String(manifest.build_number) &&
+    isApkDownloadForManifest(snapshot, manifest) &&
     snapshot.localUri
       ? snapshot.localUri
       : null;
@@ -959,12 +960,12 @@ export async function installReadyApkUpdate(manifest: ApkManifest, canAutoInstal
 export async function upgradeFromBackgroundDownload(
   manifest: ApkManifest,
 ): Promise<void> {
-  const buildNumber = String(manifest.build_number);
-  explicitUpgradeWaiters.set(buildNumber, (explicitUpgradeWaiters.get(buildNumber) ?? 0) + 1);
+  const artifactId = apkDownloadTaskId(manifest.build_number, manifest.sha256);
+  explicitUpgradeWaiters.set(artifactId, (explicitUpgradeWaiters.get(artifactId) ?? 0) + 1);
   try {
     await ensureApkBackgroundDownload(manifest);
     if (
-      String(snapshot.buildNumber) === buildNumber &&
+      isApkDownloadForManifest(snapshot, manifest) &&
       snapshot.phase === 'waiting'
     ) {
       debugLog.info(
@@ -973,7 +974,7 @@ export async function upgradeFromBackgroundDownload(
       );
       return;
     }
-    if (snapshot.phase === 'ready' && String(snapshot.buildNumber) === buildNumber) {
+    if (snapshot.phase === 'ready' && isApkDownloadForManifest(snapshot, manifest)) {
       await installReadyApkUpdate(manifest);
       return;
     }
@@ -985,39 +986,33 @@ export async function upgradeFromBackgroundDownload(
       let settled = false;
       let unsub: (() => void) | null = null;
       let lastBytes = snapshot.bytesWritten;
-      let timeout: ReturnType<typeof setTimeout>;
-      const armInactivityTimeout = () => {
-        clearTimeout(timeout);
-        timeout = setTimeout(() => {
-          if (settled) return;
-          settled = true;
-          unsub?.();
-          reject(new Error('Update download stopped making progress. Tap Retry to try again.'));
-        }, EXPLICIT_WAIT_STALL_MS);
-      };
-      timeout = setTimeout(() => {
+      let attemptStartedAt = snapshot.startedAt;
+      const onStall = () => {
         if (settled) return;
         settled = true;
         unsub?.();
         reject(new Error('Update download stopped making progress. Tap Retry to try again.'));
-      }, EXPLICIT_WAIT_STALL_MS);
+      };
+      let timeout = setTimeout(onStall, EXPLICIT_WAIT_STALL_MS);
       unsub = subscribeApkDownload((s) => {
         if (settled) return;
-        if (String(s.buildNumber) !== buildNumber) return;
-        if (s.bytesWritten > lastBytes) {
+        if (!isApkDownloadForManifest(s, manifest)) return;
+        if (s.startedAt !== attemptStartedAt || s.bytesWritten > lastBytes) {
+          attemptStartedAt = s.startedAt;
           lastBytes = s.bytesWritten;
-          armInactivityTimeout();
+          clearTimeout(timeout);
+          timeout = setTimeout(onStall, EXPLICIT_WAIT_STALL_MS);
         }
         if (s.phase === 'ready') {
           settled = true;
           clearTimeout(timeout);
           unsub?.();
           resolve();
-        } else if (s.phase === 'error') {
+        } else if (s.phase === 'error' || s.phase === 'cancelled') {
           settled = true;
           clearTimeout(timeout);
           unsub?.();
-          reject(new Error(s.error ?? 'Update download failed'));
+          reject(new Error(s.error ?? (s.phase === 'cancelled' ? 'Update download cancelled' : 'Update download failed')));
         }
       });
       if (settled) unsub();
@@ -1025,21 +1020,21 @@ export async function upgradeFromBackgroundDownload(
 
     await installReadyApkUpdate(manifest);
   } finally {
-    const remaining = (explicitUpgradeWaiters.get(buildNumber) ?? 1) - 1;
+    const remaining = (explicitUpgradeWaiters.get(artifactId) ?? 1) - 1;
     if (remaining > 0) {
-      explicitUpgradeWaiters.set(buildNumber, remaining);
+      explicitUpgradeWaiters.set(artifactId, remaining);
     } else {
-      explicitUpgradeWaiters.delete(buildNumber);
+      explicitUpgradeWaiters.delete(artifactId);
     }
   }
 }
 
 /** Start Android's normal installer at most once per build in this process. */
 export async function autoInstallReadyApkUpdate(manifest: ApkManifest, shouldInstall: () => boolean): Promise<void> {
-  const build = String(manifest.build_number);
+  const build = apkDownloadTaskId(manifest.build_number, manifest.sha256);
   const canInstall = () => Platform.OS === 'android' && AppState.currentState === 'active' &&
     !isPerformanceAuditActive() && shouldInstall() && !explicitUpgradeWaiters.has(build) &&
-    snapshot.phase === 'ready' && String(snapshot.buildNumber) === build &&
+    snapshot.phase === 'ready' && isApkDownloadForManifest(snapshot, manifest) &&
     !automaticInstallBuilds.has(build);
   if (automaticInstallInFlight || !canInstall()) return;
   automaticInstallInFlight = true;

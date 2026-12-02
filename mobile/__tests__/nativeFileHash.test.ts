@@ -22,6 +22,21 @@ describe('hashFileSha256', () => {
     await expect(Promise.all([first, repeated])).resolves.toEqual(['abc123', 'abc123']);
   });
 
+  it('rehashes a replacement at the same path after the earlier verifier times out', async () => {
+    let finishOriginal!: (digest: string) => void;
+    jest.mocked(FileSystem.hash)
+      .mockImplementationOnce(() => new Promise(resolve => { finishOriginal = resolve; }))
+      .mockResolvedValueOnce('replacement');
+    const expired = new AbortController();
+    const original = hashFileSha256('/docs/update.apk', expired.signal);
+    expired.abort();
+    const retry = hashFileSha256('/docs/update.apk', new AbortController().signal);
+    await expect(retry).resolves.toBe('replacement');
+    finishOriginal('original');
+    await expect(original).resolves.toBe('original');
+    expect(FileSystem.hash).toHaveBeenCalledTimes(2);
+  });
+
   it('refuses another path until the active native hash settles', async () => {
     let resolveHash!: (digest: string) => void;
     jest.mocked(FileSystem.hash).mockImplementationOnce(

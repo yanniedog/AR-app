@@ -50,9 +50,9 @@ export async function verifyDownloadedApk(
   const expectedSha = manifest.sha256!.toLowerCase();
   const startedAt = Date.now();
   debugLog.info('app-update', `verification begin bytes=${size} mode=native-sha256`);
-  const actual = (
-    await withTimeout(hashFileSha256(path), APK_SHA256_TIMEOUT_MS)
-  ).toLowerCase();
+  const controller = new AbortController();
+  const actual = (await withTimeout(hashFileSha256(path, controller.signal), APK_SHA256_TIMEOUT_MS)
+    .finally(() => controller.abort())).toLowerCase();
   if (actual !== expectedSha) {
     throw new Error(
       `APK sha256 mismatch (expected ${expectedSha.slice(0, 12)}…, got ${actual.slice(0, 12)}…)`,
