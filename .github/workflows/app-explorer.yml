@@ -127,10 +127,46 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
-      - name: Resolve and download APK
-        id: apk
+      # A PR can change both a screen and its Explorer postcondition. Running
+      # the new journey against the previous release cannot verify that change.
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        if: github.event_name == 'pull_request'
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880
+        if: github.event_name == 'pull_request'
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Build the candidate APK against the live publication
+        if: github.event_name == 'pull_request'
+        working-directory: mobile
+        env:
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$HEAD_SHA"
+          npm ci --omit=optional --no-audit --no-fund
+          node scripts/ensure-firebase-config.mjs
+          npx --no-install expo prebuild --platform android --no-install
+          cd android
+          chmod +x gradlew
+          NODE_ENV=production ./gradlew :app:assembleRelease -PreactNativeArchitectures=x86_64 --no-daemon --max-workers=2
+          cp app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/app.apk"
+      - name: Identify the APK under test
+        id: apk
+        env:
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            test -s app.apk
+            echo "tag=candidate-$HEAD_SHA" >> "$GITHUB_OUTPUT"
+            echo "sha256=$(sha256sum app.apk | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           if [ "$TAG" = latest ]; then
             TAG=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=30" \
               -q '[.[] | select(.draft|not) | select(.tag_name|startswith("app-v")) | select(any(.assets[]; .name=="app-preview.apk"))][0].tag_name')
@@ -139,6 +175,7 @@ jobs:
           gh release download "$TAG" -R "$GITHUB_REPOSITORY" -p app-preview.apk -O app.apk
           test -s app.apk
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "sha256=$(sha256sum app.apk | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
       - name: Previous run baselines
         env:
           APK_TAG: ${{ steps.apk.outputs.tag }}
@@ -227,11 +264,19 @@ jobs:
         if: always()
         env:
           TAG_RESOLVED: ${{ steps.apk.outputs.tag }}
+          APK_SHA256: ${{ steps.apk.outputs.sha256 }}
         run: |
           set -euo pipefail
           test -f explorer-out/report.json || { echo 'No report produced'; exit 1; }
+          test -n "$TAG_RESOLVED" && test -n "$APK_SHA256"
+          for report in explorer-out/report.md explorer-out/summary.md; do
+            if [ -f "$report" ]; then
+              printf '\nAndroid build `%s` · SHA-256 `%s`\n' "$TAG_RESOLVED" "$APK_SHA256" >> "$report"
+            fi
+          done
           cat explorer-out/report.md >> "$GITHUB_STEP_SUMMARY"
-          printf '{"runId":%s,"tag":"%s","event":"%s","mode":"%s"}\n' "$GITHUB_RUN_ID" "$TAG_RESOLVED" "$GITHUB_EVENT_NAME" "$MODE" > explorer-out/run.json
+          jq -n --argjson runId "$GITHUB_RUN_ID" --arg tag "$TAG_RESOLVED" --arg event "$GITHUB_EVENT_NAME" \
+            --arg mode "$MODE" --arg apkSha256 "$APK_SHA256" '{ $runId, $tag, $event, $mode, $apkSha256 }' > explorer-out/run.json
       - name: Upload results
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -256,7 +301,7 @@ jobs:
           path: explorer-out
       - name: Check rate findings and evidence coverage
         run: |
-          jq '{outcome, error, rowStates, movementStates, bankProductStates, bankRowStates}' explorer-out/rate-evidence.json
+          jq '{outcome, error, shownDate, captureBinding, depositPopulation, rowStates, movementStates, bankProductStates, bankRowStates}' explorer-out/rate-evidence.json
           jq -e '.outcome == "sample_matched"' explorer-out/rate-evidence.json
 
   # Publishes results as data only: no repository code is checked out or run here.
