@@ -95,7 +95,9 @@ test('advisory vendor availability cannot block CI and a CI name cannot spoof a 
   assert.deepEqual(blockingHeadChecks([...green, row('CodeRabbit', 'coderabbitai', 'failure', 3)], sha), []);
   assert.ok(blockingHeadChecks([...green, row('CodeRabbit', 'github-actions', 'failure', 3)], sha).length);
   assert.ok(blockingHeadChecks([green[0], row('bot-feedback-gate', 'coderabbitai', 'success', 2)], sha).length);
-  assert.ok(blockingHeadChecks(green, sha, expectedProductChecks(['mobile/src/x.ts'])).some(v => v.includes('nativeRelease')));
+  const mobileChecks = expectedProductChecks(['mobile/src/x.ts']);
+  assert.ok(mobileChecks.includes('mobile-ci'));
+  assert.ok(!mobileChecks.includes('nativeRelease x86_64 (artifact only)'));
   assert.ok(expectedProductChecks(['mobile/tools/app-explorer/x.mjs']).includes('rate-evidence'));
   assert.ok(blockingCommitStatuses([{context:'CodeRabbit', creator:{login:'coderabbitai[bot]'}, id:1, state:'pending'}]).length);
   assert.deepEqual(blockingCommitStatuses([{context:'CodeRabbit', creator:{login:'coderabbitai[bot]'}, id:1, state:'error'}]), []);
