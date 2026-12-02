@@ -13,12 +13,15 @@ It runs automatically once for every new release (a 30-minute schedule checks; f
 
 Emulator runs take 10-120 minutes and cost nothing in GitHub; waiting must cost nothing in tokens either. Never poll in the conversation and never keep a background wait alive across a reply (the workspace stops it). Dispatch with `run ... --no-wait`, then schedule one check-in with the session's send_later tool (about 45 min for crawl/script, 90 min for full or audit). At the check-in run `node scripts/app-explorer.mjs status` (one line); only if results are new, read `report.md` and the logs. If still in flight, schedule one more check-in. Read `report.md` and `ui/*.json` first and open PNGs only for screens that matter.
 
-## Autonomous iteration loop
+## Acting on a release audit
 
-1. Fix bugs or UX in a PR; it merges and `mobile-android-apk` releases the APK.
-2. The release automatically triggers `app-explorer` in `full` mode (crawl + live audit).
-3. A 30-minute schedule in `app-explorer` runs mode full once per new `app-v` release (marker branch `explorer/tested/<tag>`). Schedule a send_later check-in about 2.5 h after the PR merges, then `status`.
-4. Read `report.md`, `audit-log.txt` (the exact uploaded audit log) and relevant screens; plan the next fixes; repeat.
+For an autonomous review of a release, use one repair PR at most, followed by verification. An explicit request covering several repairs can set a different scope.
+
+1. Read the report in [the results issue](https://github.com/yanniedog/AR-app/issues/530) for the exact APK tag and run mode. Trace the affected user action to its screenshot, UI capture or log. A missing hierarchy or incomplete collection leaves the product outcome unknown unless other evidence establishes it.
+2. Open a repair PR only for a reproducible defect with a concrete user consequence, such as an incorrect rate, a crash, an inaccessible action or a blocked journey. Stop if all that remains is timing variance, cosmetic preference or inconclusive evidence. An independently demonstrated harness defect can be fixed as such.
+3. Search open, closed and reverted PRs for the journey, symptom and prior fix. If an open PR covers it, use that PR for follow-up. Retry a declined or reverted approach only when fresh evidence addresses the original reason. In the PR, link the release report and any relevant prior attempt, and state what observable result would verify the fix.
+4. Preserve the assertion about what the user can do. For a harness correction, show how the old check misclassified the captured behavior and how the revised check still detects the underlying failure.
+5. After merge, identify the first published APK containing the fix and check that journey in its report. Record the result or the specific gap in evidence. This closes the review even if the repair failed. A failed verification needs a new diagnosis before another repair; unrelated findings do not start another cycle.
 
 ## Commands (repo root)
 
@@ -78,6 +81,6 @@ If a hierarchy capture fails while a spinner is visible, the session reports a s
 
 1. Crawl or fetch the latest results, read `report.md` and the `ui/*.json` for the screens in question.
 2. Write a script reproducing the flow, run it, read screenshots where needed.
-3. After a fix merges and the APK releases, the automatic crawl runs; `fetch latest` and compare.
+3. After a fix merges, compare the affected journey on a released APK containing the change. Match the report's tag and mode before using it as verification.
 
 Local alternative with an attached device or emulator: `node mobile/tools/app-explorer/driver.mjs --mode script --script steps.json --out out` (needs `adb` and the app installed).
