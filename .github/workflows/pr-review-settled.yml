@@ -4,13 +4,13 @@ on:
   pull_request_target:
     types: [opened, synchronize, reopened, ready_for_review, review_requested, review_request_removed]
     branches: [main]
-  pull_request_review:
-    types: [submitted, dismissed, edited]
   issue_comment:
     types: [created, edited, deleted]
   check_run:
     types: [created, rerequested, completed]
   status:
+  # The read-only feedback workflow receives reviews on the PR ref. Its requested
+  # event wakes this default-branch writer before the feedback job even starts.
   workflow_run:
     workflows: [pr-bot-feedback-check]
     types: [requested, in_progress, completed]
@@ -60,9 +60,7 @@ jobs:
 
   refresh:
     needs: select
-    # Fork review events have read-only tokens. The feedback workflow_run on main
-    # delivers the same PR to the trusted writer with its normal permissions.
-    if: (github.event_name != 'pull_request_review' || github.event.pull_request.head.repo.full_name == github.repository) && needs.select.outputs.numbers != '[]'
+    if: needs.select.outputs.numbers != '[]'
     strategy:
       fail-fast: false
       max-parallel: 4
