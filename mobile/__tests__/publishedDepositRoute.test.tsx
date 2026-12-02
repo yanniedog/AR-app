@@ -2,17 +2,19 @@ import React from 'react';
 import TestRenderer, { act } from 'react-test-renderer';
 import Catalogue from '../app/catalogue';
 import { router } from 'expo-router';
+import type { RateRow } from '../src/types';
 
 const mockParams = { section: 'Savings', view: 'public-only', productKey: undefined as string | undefined };
+const mockRows: RateRow[] = [];
 const publicProduct = { productKey: 'public-key', name: 'Account', section: 'Savings', status: 'current', providerName: 'Bank' };
 const mockCatalogue = { status: 'ready', products: [publicProduct], allLoaded: true, getProduct: () => publicProduct };
 jest.mock('expo-router', () => ({ router: { push: jest.fn() }, Stack: { Screen: 'StackScreen' }, useLocalSearchParams: () => mockParams }));
 jest.mock('../src/data/store', () => ({ useStore: (select: (state: unknown) => unknown) =>
-  select({ core: { run_date: '2026-12-02', sections: { Savings: { rates: [] } } }, prefs: { profileFilters: require('../src/data/profile').EMPTY_PROFILE } }) }));
+  select({ core: { run_date: '2026-12-02', sections: { Savings: { rates: mockRows } } }, prefs: { profileFilters: require('../src/data/profile').EMPTY_PROFILE } }) }));
 jest.mock('../src/data/publicRateCatalogue', () => ({ usePublicRateCatalogue: () => mockCatalogue }));
 jest.mock('../src/hooks/useUserRateScenario', () => ({ useUserRateScenario: () => ({ scenario: undefined, storageStatus: 'ready' }) }));
 jest.mock('../src/hooks/useSuitabilityRevision', () => ({ useSuitabilityRevision: () => 0 }));
-jest.mock('../src/data/eligibilityGate', () => ({ hasMandatoryRequirements: () => true, isMandatoryEligibilityReady: () => true }));
+jest.mock('../src/data/eligibilityGate', () => ({ hasMandatoryRequirements: () => true, isMandatoryEligibilityReady: () => true, mandatoryEligibleRows: () => [] }));
 jest.mock('../src/data/publicProductEligibility', () => ({ isPublicProductEligible: () => false }));
 jest.mock('../src/components/product/DetailsOnlyProduct', () => ({ DetailsOnlyProduct: 'ProductEvidence' }));
 jest.mock('../src/components/product/RateConditionsDisclosure', () => ({ SelectedRateConditions: 'SelectedRateConditions' }));
@@ -20,6 +22,12 @@ jest.mock('../src/components/LegacyRatesRoute', () => ({ LegacyRatesRoute: 'Lega
 jest.mock('../src/components/Screen', () => ({ Screen: 'Screen' }));
 jest.mock('../src/components/ui', () => ({ Button: 'Button', AppText: 'AppText' }));
 jest.mock('../src/components/controls', () => ({ SearchBar: 'SearchBar' }));
+
+beforeEach(() => {
+  mockParams.view = 'public-only';
+  mockParams.productKey = undefined;
+  mockRows.length = 0;
+});
 
 test('a public-only deposit outside saved matches opens inspectable published evidence', async () => {
   let tree: any;
@@ -31,5 +39,20 @@ test('a public-only deposit outside saved matches opens inspectable published ev
   mockParams.productKey = 'public-key';
   await act(async () => { tree.update(<Catalogue />); });
   expect(tree.root.findByProps({ savedMatch: 'Outside saved requirements' }).props.productKey).toBe('public-key');
+  await act(async () => tree.unmount());
+});
+
+
+test('inspect an excluded promotional tier with its full duration and zero ongoing rate', async () => {
+  mockParams.view = 'published';
+  mockParams.productKey = 'intro';
+  mockRows.push({ product_key: 'intro', provider: 'Bank', product_name: 'Intro account', rate: '0.05',
+    rate_index: 1, ribbon_deposit_kind: 'intro', term: 'P6M', ongoing_rate: '0' });
+  let tree: any;
+  await act(async () => { tree = TestRenderer.create(<Catalogue />); });
+  const content = JSON.stringify(tree.toJSON());
+  expect(content).toContain('Introductory period: 6 months');
+  expect(content).toContain('Ongoing rate: 0%');
+  expect(content).toContain('Outside saved requirements');
   await act(async () => tree.unmount());
 });

@@ -10,6 +10,7 @@ import { usePublicRateCatalogue } from '../src/data/publicRateCatalogue';
 import { depositMembershipDigest, depositProducts, publishedDepositInventory } from '../src/data/depositCatalogue';
 import { formatBalanceRange, formatRate, formatTerm, humanizeEnum, toFraction } from '../src/data/format';
 import { uiCount, uiDate, uiJoin, uiLabel, uiProductName, uiProviderName, uiRatesQuery, uiSectionName } from '../src/lib/uiCopy';
+import { rateQualifier } from '../src/lib/rateQualifier';
 import { openProduct } from '../src/lib/nav';
 import { DetailsOnlyProduct } from '../src/components/product/DetailsOnlyProduct';
 import { isPublicProductEligible } from '../src/data/publicProductEligibility';
@@ -72,7 +73,7 @@ function PublishedDeposits({ section, productKey, publicOnly }: { section: 'Savi
         <FlatList data={selected} key={productKey} keyExtractor={(row, index) => String(row.rate_index) + '-' + index}
           renderItem={({ item }) => <View style={{ paddingVertical: 8, gap: 4 }}>
             <AppText weight="700">{uiJoin('Advertised rate', ' · ', toFraction(item.rate) === null ? 'Unknown' : formatRate(item.rate))}</AppText>
-            <AppText variant="small">{uiJoin(humanizeEnum(item.ribbon_deposit_kind), ' · ', formatBalanceRange(item.balance_min, item.balance_max) || 'Balance unverified')}</AppText>
+            <AppText variant="small">{uiJoin(section === 'Savings' ? rateQualifier(item, section).label : humanizeEnum(item.ribbon_deposit_kind), ' · ', formatBalanceRange(item.balance_min, item.balance_max) || 'Balance unverified')}</AppText>
             {section === 'TD' ? <AppText variant="small">{uiJoin(formatTerm(item) || 'Term unverified', ' · ', humanizeEnum(item.interest_payment) || 'Payment frequency unverified')}</AppText> : null}
             {hasMandatoryRequirements() ? <AppText variant="small">{uiLabel(!isMandatoryEligibilityReady() ? 'Saved match unverified'
               : mandatoryEligibleRows([item]).length ? 'Matches saved requirements' : 'Outside saved requirements')}</AppText> : null}
