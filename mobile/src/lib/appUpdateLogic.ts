@@ -5,6 +5,10 @@ import {
 } from './changelog';
 import releaseIdentity from '../../release-identity.json';
 
+/** Native verification is occupied; the file itself has not been rejected. */
+export class ApkVerificationBusyError extends Error {}
+export class ApkFileReplacedError extends ApkVerificationBusyError {}
+
 export interface ApkManifest {
   schema_version: number;
   version: string;

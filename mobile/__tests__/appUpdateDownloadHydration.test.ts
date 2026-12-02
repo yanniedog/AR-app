@@ -11,10 +11,11 @@ import {
   getHydratedApkDownloadSnapshot,
   getApkDownloadSnapshot,
   resetApkDownloadStateForTests,
+  upgradeFromBackgroundDownload,
 } from '../src/lib/appUpdateDownload';
 import { apkDestinationPath, apkDownloadTaskId, IDLE_APK_DOWNLOAD } from '../src/lib/appUpdateDownloadLogic';
 import { installDownloadedApk, verifyDownloadedApk } from '../src/lib/appUpdateInstall';
-import { TRUSTED_ANDROID_SIGNING_CERTIFICATE_SHA256 } from '../src/lib/appUpdateLogic';
+import { ApkVerificationBusyError, TRUSTED_ANDROID_SIGNING_CERTIFICATE_SHA256 } from '../src/lib/appUpdateLogic';
 
 jest.mock('expo-network', () => ({
   NetworkStateType: { WIFI: 'WIFI', NONE: 'NONE' },
@@ -176,7 +177,7 @@ describe('APK update state hydration', () => {
     Object.defineProperty(AppState, 'currentState', { configurable: true, get: () => appState });
     await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify({
       ...IDLE_APK_DOWNLOAD, phase: 'ready', buildNumber: remote.build_number,
-      localUri: `file://${destination}`, bytesWritten: remote.bytes,
+      sha256: remote.sha256, localUri: `file://${destination}`, bytesWritten: remote.bytes,
     }));
     jest.mocked(FileSystem.getInfoAsync).mockResolvedValue({
       exists: true, size: remote.bytes,
@@ -252,6 +253,15 @@ describe('APK update state hydration', () => {
       if (state === 'PAUSED') expect(task.resume).toHaveBeenCalledTimes(1);
     },
   );
+
+  it('preserves the cached APK when verification is temporarily occupied', async () => {
+    jest.mocked(FileSystem.getInfoAsync).mockResolvedValue({ exists: true, size: remote.bytes } as never);
+    jest.mocked(verifyDownloadedApk).mockRejectedValue(new ApkVerificationBusyError('busy'));
+    await expect(ensureApkBackgroundDownload(remote)).rejects.toThrow('busy');
+    expect(FileSystem.deleteAsync).not.toHaveBeenCalled();
+    expect(createDownloadTask).not.toHaveBeenCalled();
+    expect(getApkDownloadSnapshot()).toMatchObject({ phase: 'error', error: 'busy' });
+  });
 
   it('verifies a completed native task after JavaScript was suspended', async () => {
     await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify({
@@ -433,6 +443,37 @@ describe('APK update state hydration', () => {
     expect(createDownloadTask).toHaveBeenCalledWith(expect.objectContaining({
       isAllowedOverMetered: true, isAllowedOverRoaming: true,
     }));
+  });
+
+  it('tracks replacement progress below the original byte count and rejects notification cancellation immediately', async () => {
+    jest.useFakeTimers();
+    try {
+      const oldTask = createDownloadTask({ id: apkDownloadTaskId(remote.build_number, remote.sha256),
+        url: remote.download_url, destination });
+      Object.assign(oldTask, { state: 'DOWNLOADING', bytesDownloaded: 10_000_000, bytesTotal: remote.bytes });
+      getExistingTasksMock.mockResolvedValue([oldTask]);
+      let outcome = 'pending';
+      const waiting = upgradeFromBackgroundDownload(remote).then(
+        () => { outcome = 'installed'; }, error => { outcome = String(error); },
+      );
+      await jest.advanceTimersByTimeAsync(130_000);
+      await ensureApkBackgroundDownload(remote);
+      const replacement = jest.mocked(createDownloadTask).mock.results.at(-1)!.value as {
+        handlers: {
+          progress: (event: { bytesDownloaded: number; bytesTotal: number }) => void;
+          error: (event: { error: string; errorCode: number }) => void;
+        };
+      };
+      expect(replacement).not.toBe(oldTask);
+      await jest.advanceTimersByTimeAsync(140_000);
+      replacement.handlers.progress({ bytesDownloaded: 70_000, bytesTotal: remote.bytes });
+      await jest.advanceTimersByTimeAsync(60_000);
+      expect(outcome).toBe('pending');
+      replacement.handlers.error({ error: 'Download cancelled by user', errorCode: -1 });
+      await waiting;
+      expect(outcome).toMatch(/cancel/i);
+      expect(installDownloadedApk).not.toHaveBeenCalled();
+    } finally { jest.useRealTimers(); }
   });
 
   it.each(['DOWNLOADING', 'PENDING', 'PAUSED'])('replaces a stalled %s task and ignores its late callback', async (state) => {
