@@ -43,6 +43,26 @@ def catalog(core):
     return by_label, products
 
 
+def deposit_population(directory, step, expected_products, expected_tiers, bound):
+    path = directory / 'ui' / (step.get('slug', '') + '.nodes.json')
+    receipt = dict(expectedProducts=expected_products, expectedTiers=expected_tiers, state='unverified')
+    if not path.is_file() or step.get('error') or not bound:
+        return receipt
+    capture = json.loads(path.read_text())
+    nodes = [n for n in capture['nodes'] if visible(n, capture['size'], step.get('keyboardBounds'))]
+    labels = [n['text'] or n['desc'] for n in nodes if n['id'] == 'published-deposit-count']
+    if len(labels) != 1:
+        return receipt
+    counts = re.fullmatch(r'([\d,]+) / ([\d,]+) products · ([\d,]+) rates', labels[0])
+    if not counts:
+        return receipt
+    shown, total, tiers = (int(n.replace(',', '')) for n in counts.groups())
+    product_visible = any(n['id'] == 'published-deposit-product' and n['clickable'] for n in nodes)
+    equal = (shown, total, tiers) == (expected_products, expected_products, expected_tiers)
+    return dict(receipt, displayedProducts=shown, totalProducts=total, displayedTiers=tiers,
+                productVisible=product_visible, state='matched' if equal and product_visible else 'differs')
+
+
 def matches_quote(value, fraction):
     tolerance = Decimal(1).scaleb(value.as_tuple().exponent) / 2
     return abs(value - fraction * 100) <= tolerance
@@ -334,6 +354,9 @@ def run(directory, result):
         seen = {products[section, k][0]['provider'] for k in captured}
         result['sectionCoverage'][section] = dict(publishedProducts=len(keys), capturedProducts=len(captured),
             publishedBanks=len(banks), capturedBanks=len(seen), banksWithoutUICapture=sorted(banks - seen))
+    result['depositPopulation'] = {section: deposit_population(directory, steps.get(name, {}),
+        result['sectionCoverage'][section]['publishedProducts'], len(core['sections'][section]['rates']), bound)
+        for section, name in [('Savings', 'verify published savings population'), ('TD', 'verify published term deposit population')]}
     result['retailCheckedAt'] = datetime.now(timezone.utc).isoformat()
     result['retail'] = retail_checks(products)
     result['movements'] = movement_receipts(result['checkpoints'], index, {k:v.get('deviceDay') for k,v in steps.items()}, products)
@@ -354,10 +377,11 @@ def run(directory, result):
     for page in result['retail']:
         retail.update(page.get('counts', {}))
     result['retailStates'] = dict(retail)
-    if retail['retail_rate_differs'] or retail['payment_frequency_differs'] or any(c['errors'] for c in result['checkpoints']) or (bound and states['movement_differs']) or bank_counts['value_absent'] or any(
+    populations = {entry['state'] for entry in result['depositPopulation'].values()}
+    if 'differs' in populations or retail['retail_rate_differs'] or retail['payment_frequency_differs'] or any(c['errors'] for c in result['checkpoints']) or (bound and states['movement_differs']) or bank_counts['value_absent'] or any(
             q['state'] == 'detail_differs' for q in result['quotes']):
         result['outcome'] = 'findings'
-    elif (not bound or not result['banks'] or retail['unverified'] or any(p.get('error') or p.get('missingProducts') for p in result['retail']) or
+    elif ('unverified' in populations or not bound or not result['banks'] or retail['unverified'] or any(p.get('error') or p.get('missingProducts') for p in result['retail']) or
           any(q['state'] != 'matched' for q in result['quotes']) or any(r['state'] != 'matched' for r in rows) or any(b['state'] != 'read' for b in result['banks']) or
           bank_counts['unmatched_scope'] or bank_counts['source_unit_unverified'] or states['history_unavailable'] or states['best_tier_conditions_changed']):
         result['outcome'] = 'incomplete'

@@ -1,11 +1,12 @@
 import { execFileSync } from 'child_process';
 import fs from 'fs';
 import path from 'path';
+import { pathToFileURL } from 'url';
 
 const dir = path.join(__dirname, '..', 'tools', 'app-explorer');
 
 function verdict(report: unknown, baseline: unknown) {
-  const code = `import { computeVerdict, outcomeLine } from ${JSON.stringify(path.join(dir, 'session-verdict.mjs'))};
+  const code = `import { computeVerdict, outcomeLine } from ${JSON.stringify(pathToFileURL(path.join(dir, 'session-verdict.mjs')).href)};
 const [report, baseline] = JSON.parse(process.argv[1]);
 const v = computeVerdict(report, baseline);
 console.log(JSON.stringify({ ...v, line: outcomeLine(v) }));`;
@@ -13,37 +14,37 @@ console.log(JSON.stringify({ ...v, line: outcomeLine(v) }));`;
 }
 
 function errorState(nodes: unknown[]) {
-  const code = `import { errorStateOf } from ${JSON.stringify(path.join(dir, 'driver.mjs'))};
+  const code = `import { errorStateOf } from ${JSON.stringify(pathToFileURL(path.join(dir, 'driver.mjs')).href)};
 console.log(JSON.stringify(errorStateOf(JSON.parse(process.argv[1]))));`;
   return JSON.parse(execFileSync(process.execPath, ['--input-type=module', '-e', code, JSON.stringify(nodes)], { encoding: 'utf8' }));
 }
 
 function nonScrollableContent(nodes: unknown[]) {
-  const code = `import { nonScrollableContent } from ${JSON.stringify(path.join(dir, 'driver.mjs'))};
+  const code = `import { nonScrollableContent } from ${JSON.stringify(pathToFileURL(path.join(dir, 'driver.mjs')).href)};
 console.log(JSON.stringify(nonScrollableContent(JSON.parse(process.argv[1]))));`;
   return JSON.parse(execFileSync(process.execPath, ['--input-type=module', '-e', code, JSON.stringify(nodes)], { encoding: 'utf8' }));
 }
 
 function processSurvivedBoundaryProbe(beforePid: string, afterPid: string) {
-  const code = `import { processSurvivedBoundaryProbe } from ${JSON.stringify(path.join(dir, 'driver.mjs'))};
+  const code = `import { processSurvivedBoundaryProbe } from ${JSON.stringify(pathToFileURL(path.join(dir, 'driver.mjs')).href)};
 console.log(JSON.stringify(processSurvivedBoundaryProbe(process.argv[1], process.argv[2])));`;
   return JSON.parse(execFileSync(process.execPath, ['--input-type=module', '-e', code, beforePid, afterPid], { encoding: 'utf8' }));
 }
 
 function boundaryProbeEvidence(record: unknown, probe: unknown, beforePid: string, afterPid: string) {
-  const code = `import { applyBoundaryProbeEvidence } from ${JSON.stringify(path.join(dir, 'driver.mjs'))};
+  const code = `import { applyBoundaryProbeEvidence } from ${JSON.stringify(pathToFileURL(path.join(dir, 'driver.mjs')).href)};
 console.log(JSON.stringify(applyBoundaryProbeEvidence(...JSON.parse(process.argv[1]))));`;
   return JSON.parse(execFileSync(process.execPath, ['--input-type=module', '-e', code, JSON.stringify([record, probe, beforePid, afterPid])], { encoding: 'utf8' }));
 }
 
 function boundaryProbeTimeout(configuredMs: number) {
-  const code = `import { boundaryProbeTimeoutMs } from ${JSON.stringify(path.join(dir, 'driver.mjs'))};
+  const code = `import { boundaryProbeTimeoutMs } from ${JSON.stringify(pathToFileURL(path.join(dir, 'driver.mjs')).href)};
 console.log(JSON.stringify(boundaryProbeTimeoutMs(Number(process.argv[1]))));`;
   return JSON.parse(execFileSync(process.execPath, ['--input-type=module', '-e', code, String(configuredMs)], { encoding: 'utf8' }));
 }
 
 function combineBoundaryProbeResults(...probes: unknown[]) {
-  const code = `import { combineBoundaryProbeResults } from ${JSON.stringify(path.join(dir, 'driver.mjs'))};
+  const code = `import { combineBoundaryProbeResults } from ${JSON.stringify(pathToFileURL(path.join(dir, 'driver.mjs')).href)};
 console.log(JSON.stringify(combineBoundaryProbeResults(...JSON.parse(process.argv[1]))));`;
   return JSON.parse(execFileSync(process.execPath, ['--input-type=module', '-e', code, JSON.stringify(probes)], { encoding: 'utf8' }));
 }

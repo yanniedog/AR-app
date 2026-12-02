@@ -1,0 +1,29 @@
+import type { RateRow } from '../src/types';
+import { depositProducts, distinctRateProducts } from '../src/data/depositCatalogue';
+import { depositPopulationAudit } from '../src/lib/depositPopulationAudit';
+import type { AuditCheckDiagnostic } from '../src/lib/performanceAuditDiagnostic';
+
+const row = (key: string, rate: string, tier: number): RateRow =>
+  ({ product_key: key, provider: 'Bank', product_name: 'Same name', rate, rate_index: tier });
+test('two products with the same name retain every published tier including zero and unknown', () => {
+  const rows = [row('a', '0', 0), row('b', '', 0), row('a', '0.04', 1)];
+  expect(distinctRateProducts(rows)).toBe(2);
+  expect(depositProducts(rows)).toEqual([[rows[0], rows[2]], [rows[1]]]);
+});
+
+const diagnostic = (matching: number, scoped: number, count: number, section = 'Savings') => ({
+  readiness: { surfaces: [{ id: 'rates.results', work: { depositSection: section, publishedProducts: 729,
+    pricedProducts: 729, scopedProducts: scoped, matchingProducts: matching, matchingRateRows: count },
+    probes: [{ id: 'search.list', expected: Math.min(count, 20), actual: Math.min(count, 20), visible: 4 }] }] },
+}) as unknown as AuditCheckDiagnostic;
+test('a full four-row page cannot pass as catalogue coverage', () => {
+  expect(depositPopulationAudit('rates-savings', diagnostic(4, 4, 4))).toMatchObject({
+    state: 'sparse', status: 'warn', publishedProducts: 729, matchingProducts: 4, pageRows: 4, viewportRows: 4 });
+  expect(depositPopulationAudit('rates-savings', diagnostic(250, 400, 500))).toMatchObject({
+    state: 'measured', status: 'pass', matchingProducts: 250, pageRows: 20, viewportRows: 4 });
+});
+test('a missing or wrong-section observation stays unverified and impossible counts fail', () => {
+  expect(depositPopulationAudit('rates-td')?.state).toBe('unverified');
+  expect(depositPopulationAudit('rates-td', diagnostic(729, 729, 729))?.state).toBe('unverified');
+  expect(depositPopulationAudit('rates-savings', diagnostic(20, 4, 40))?.status).toBe('fail');
+});

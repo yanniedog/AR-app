@@ -1,3 +1,4 @@
+import { depositPopulationAudit } from './depositPopulationAudit';
 import type { AuditCheck, PerformanceAuditReport } from './performanceAudit';
 import { buildDeepPerformanceAuditPlan, type DeepAuditStep } from './performanceAuditPlan';
 
@@ -145,6 +146,10 @@ export function buildAuditAppCoverage(report: Pick<PerformanceAuditReport, 'plan
     routeFiles,
     scenarios,
     actions,
+    depositResults: ['rates-savings', 'rates-td'].flatMap(id => ['cold', 'warm'].map(iteration => {
+      const check = report.checks.find(check => check.id === `journey-${id}-${iteration}`);
+      return { iteration, ...depositPopulationAudit(id, check?.diagnostic) };
+    })),
     catalogueSample: report.plan?.inputs?.sampling?.fullCatalogueRendered === false
       ? {
           // The sample is intentionally outside the fixed-action denominator.

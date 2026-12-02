@@ -4,6 +4,7 @@ import { PreparedProductCard } from './PreparedProductCard';
 import { useFocusMeasurement } from '../../hooks/useFocusMeasurement';
 import { isWidelyAvailableMortgageFacet, scopeMortgageFacets } from '../../data/mortgageFacetScope';
 import { useMortgageResultsIndex } from '../../hooks/useMortgageResultsIndex';
+import { distinctRateProducts } from '../../data/depositCatalogue';
 import { profileSectionCount } from '../../data/profile';
 import { bootMark } from '../../lib/bootTrace';
 import { bootCount } from '../../lib/bootCounters';
@@ -403,6 +404,7 @@ export default function RatesWorkspace() {
   const mortgageContext = useMemo(() => ({ core, details, manifest, coreIntegrity }),
     [core, details, manifest, coreIntegrity]);
   const sourceRates = core?.sections[section]?.rates ?? EMPTY_RATE_ROWS;
+  const depositProductCount = useMemo(() => section === 'Mortgage' ? null : distinctRateProducts(sourceRates), [section, sourceRates]);
   // Product discovery does not need pricing or a mortgage comparison index.
   const productCriteria = useProductCriteria(manifest, details?.products, filterOpen || filters.factCriteria.length > 0);
   const filterDetails = productCriteria.lookup;
@@ -457,6 +459,7 @@ export default function RatesWorkspace() {
     sectionScenario,
     rowScenario,
     mortgageInputs: effectiveMortgageInputs,
+    mortgageListFacets: section === 'Mortgage' && !filterOpen ? pricingMortgageFilters : undefined,
     mortgageContext,
     applyMortgageScope: section === 'Mortgage' && mortgagePricingReady,
     focused: isFocused && needsCooperativePricing,
@@ -642,7 +645,7 @@ export default function RatesWorkspace() {
     mortgageSearchActive ? baseRows : EMPTY_RATE_ROWS,
     mortgageSearchActive ? filterDetails : undefined,
     section, suitabilityRevision,
-    publicPricing.ready && preparedResults.ready && suitabilityReady,
+    filterOpen && publicPricing.ready && preparedResults.ready && suitabilityReady,
   );
   const unverifiedResultCount = useMemo(
     () => (section !== 'Mortgage' || mortgageScope.unverified === 0 ? 0 : rows.reduce((count, row) => count + (mortgageScope.unverifiedRows.has(row) ? 1 : 0), 0)),
@@ -1206,9 +1209,20 @@ export default function RatesWorkspace() {
       </View>
       <View style={{ width: COMPACT_ROW.action }} />
     </TouchTarget>}</View>, [physicalCellRef, measurePhysicalCells, auditTarget.onCellCommit, listRevision, section, handleLogoRenderStateChange, selectMode, selected, selectionTokenFor, toggleSelect, theme.ledger.rule, fontScale, displayedUnverified, displayedScenario, displayedProvisional, indexedPricing, searchPending, mortgageIndex.index, repaymentAmount]);
+  const captureDeposits = isPerformanceAuditActive() && isFocused && section !== 'Mortgage' && availability === 'listed'
+    && !!core && !searchPending && !task.intentError && !preparedResults.error && !publicPricing.error;
+  const depositPopulation = useMemo(() => captureDeposits ? {
+    depositSection: section as 'Savings' | 'TD',
+    publishedProducts: depositProductCount!, pricedProducts: distinctRateProducts(resolvedCatalogueRows),
+    scopedProducts: distinctRateProducts(baseRows), matchingProducts: distinctRateProducts(rows),
+    matchingRateRows: rows.length, savedRequirementCount: profileSectionCount(prefs.profileFilters, section),
+    temporaryFilterCount: activeFilterCount(effectiveFilters), searchApplied: Boolean(debouncedQuery.trim()),
+    hierarchyApplied: !!path.length || hierarchyScoped, includeRestricted: effectiveIncludeNonStandard,
+  } : {}, [captureDeposits, section, depositProductCount, resolvedCatalogueRows, baseRows, rows, prefs.profileFilters,
+    effectiveFilters, debouncedQuery, path.length, hierarchyScoped, effectiveIncludeNonStandard]);
   usePerformanceAuditSurface({
     id: 'rates.results',
-    work: { ...publicPricing.work, mortgageCriteriaReady, mortgageInputsInvalid, preparingMortgageDefaults,
+    work: { ...publicPricing.work, ...depositPopulation, mortgageCriteriaReady, mortgageInputsInvalid, preparingMortgageDefaults,
       mortgageIndexStatus: mortgageIndex.status, mortgageIndexReady: mortgageIndex.index != null,
       mortgageIndexRows: mortgageIndex.index?.count ?? 0,
       suitabilityReady: isSuitabilityFilterReady(effectiveFilters.includeNonStandard), detailsLoading, searchIndexLoading,
@@ -1297,6 +1311,9 @@ export default function RatesWorkspace() {
           contentContainerStyle={{ ...screenScrollContentStyle(theme, 0, controlsWidth), paddingTop: 8, paddingBottom: 8 }}>
           <View testID="rates-task-controls" style={{ gap: 8 }}>
             <SegmentedControl options={sectionOptions} value={section} onChange={changeSection} />
+            {depositProductCount !== null ? <Button variant="secondary" testID="open-deposit-catalogue"
+              title={uiJoin('All published products', ' · ', uiCount(depositProductCount))}
+              onPress={() => router.push({ pathname: '/catalogue', params: { section, view: 'published' } })} /> : null}
             <SearchBar value={uiRatesQuery(task)} onChangeText={setQuery} placeholder="Search" accessibilityLabel="Search rates or banks" />
             <Row gap={2} style={{ flexWrap: 'wrap', justifyContent: 'space-between' }}>
               <IconAction icon="options" word="Filter" label={uiLabel('Filter')} badge={filterCount || undefined}
@@ -1341,7 +1358,7 @@ export default function RatesWorkspace() {
           data={displayedPageRows}
           ListHeaderComponent={availability === 'listed' ? <View style={{ gap: 8 }}>
             <SavedRequirementsSummary section={section} catalogueRows={summaryCatalogueRows}
-              visibleRates={section === 'Savings' && !searchPending && !preparedResults.error && !publicPricing.error && !task.intentError ? rows.length : undefined}
+              visibleRates={section !== 'Mortgage' && !searchPending && !preparedResults.error && !publicPricing.error && !task.intentError ? rows.length : undefined}
               onShowMatches={savedSavingsScope ? showSavedSavingsMatches : undefined}
               onResetView={section === 'Savings' && (filters.includeLowSavingsRates || task.includeNonStandardOverride === true) ? resetRatesView : undefined} />
             {section === 'Mortgage' ? <MortgageComparisonControls onPendingChange={setMortgageDraftPending} collapsible open={scenarioOpen} onOpenChange={setScenarioOpen}

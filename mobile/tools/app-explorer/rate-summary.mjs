@@ -8,9 +8,13 @@ export function rateSummary(dir) {
   const r = JSON.parse(fs.readFileSync(file, 'utf8'));
   const lines = [`**Rate evidence: ${r.outcome}** · Published edition ${r.source?.tag ?? 'unavailable'} · APK binding ${r.captureBinding ?? 'unverified'}`, ''];
   if (r.error) lines.push(`Collection error: ${r.error}`, '');
-  lines.push('| Category | Banks visible / published | Products visible / published |', '| --- | ---: | ---: |');
+  lines.push('| Category | Sampled banks / published | Sampled products / published |', '| --- | ---: | ---: |');
   for (const [name, c] of Object.entries(r.sectionCoverage ?? {})) {
     lines.push(`| ${name} | ${c.capturedBanks} / ${c.publishedBanks} | ${c.capturedProducts} / ${c.publishedProducts} |`);
+  }
+  for (const section of ['Savings', 'TD']) {
+    const c = r.depositPopulation?.[section];
+    lines.push(`Published ${section} catalogue: ${c?.state ?? 'unverified'} · products ${c?.displayedProducts ?? '?'} / ${c?.expectedProducts ?? '?'} · tiers ${c?.displayedTiers ?? '?'} / ${c?.expectedTiers ?? '?'}`);
   }
   const counts = obj => Object.entries(obj ?? {}).map(([label, n]) => `${label.replaceAll('_', ' ')} ${n}`).join(', ') || 'none measured';
   lines.push('', `Visible tier observations: ${counts(r.rowStates)}`,

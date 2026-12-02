@@ -1,6 +1,6 @@
 import { usePublicRateCatalogue } from '../../src/data/publicRateCatalogue';
 import { publicOfferSelectionToken } from '../../src/data/publicOfferIdentity';
-import { publicComparisonCore, publicRateScenario, resolveLocalCurrentRate } from '../../src/data/publicRateIntegration';
+import { publicComparisonCoreForSelections, publicRateScenario, resolveLocalCurrentRate } from '../../src/data/publicRateIntegration';
 import { uiCount, uiDate, uiJoin, uiLabel, uiNumber, uiProductName, uiProviderName, uiSectionName, type UiCopy } from "../../src/lib/uiCopy";
 import { mandatoryEligibleRows } from '../../src/data/eligibilityGate';
 import { useIsFocused, useScrollToTop } from '@react-navigation/native';
@@ -380,8 +380,8 @@ export default function MyRates() {
   }, []);
   const toggleSelection = useCallback((token: string) => {
     if (!core || !comparisonTokens.has(token)) return;
-    const update = toggleCompareSelection(publicComparisonCore(core, publicCatalogue,
-      section => publicRateScenario(section, scenario, profileFilters)), activeSelection, token);
+    const update = toggleCompareSelection(publicComparisonCoreForSelections(core, publicCatalogue,
+      section => publicRateScenario(section, scenario, profileFilters), [...activeSelection, token]), activeSelection, token);
     if (update.rejection === 'limit_reached') {
       Alert.alert('Maximum 4 rates');
       return;
@@ -396,15 +396,12 @@ export default function MyRates() {
     }
     setSelected(update.tokens);
   }, [activeSelection, comparisonTokens, core, publicCatalogue, scenario, profileFilters]);
-  const findExactRow = useCallback((token: string): RateRow | null => {
-    if (!core) return null;
-    const effectiveCore = publicComparisonCore(core, publicCatalogue,
-      section => publicRateScenario(section, scenario, profileFilters));
-    return resolveCompareSelections(effectiveCore, [token])[0]?.row ?? null;
-  }, [core, publicCatalogue, scenario, profileFilters]);
   const ensureExactPair = useCallback((...args: unknown[]) => {
     const tokens = auditActionStrings(args, 'selectionTokens');
-    const rows = mandatoryEligibleRows(tokens.map(findExactRow).filter((row): row is RateRow => row != null));
+    if (!core) return { unavailableReason: 'Current catalogue unavailable' };
+    const effectiveCore = publicComparisonCoreForSelections(core, publicCatalogue,
+      section => publicRateScenario(section, scenario, profileFilters), tokens);
+    const rows = mandatoryEligibleRows(resolveCompareSelections(effectiveCore, tokens).map(entry => entry.row));
     if (rows.length < 2 || rows.length !== tokens.length) {
       return { unavailableReason: 'The selected exact comparison pair is absent from the eligible current catalogue' };
     }
@@ -432,7 +429,7 @@ export default function MyRates() {
     // store state. User-entered dates stay in SecureStore; the run's durable
     // rollback journal restores the real Saved state even after interruption.
     return { fixtureReady: true, selectionTokens: tokens };
-  }, [findExactRow]);
+  }, [core, publicCatalogue, scenario, profileFilters]);
   const restoreSavedFixture = useCallback(() => {
     const snapshot = auditSavedFixtureSnapshot;
     if (!snapshot) return;

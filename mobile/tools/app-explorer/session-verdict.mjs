@@ -140,6 +140,11 @@ export function renderSessionCoverage(report) {
     const ready = boot?.['rates-ready'];
     if (Number.isFinite(start) && Number.isFinite(ready) && ready >= start) {
       const elapsed = ready - start;
+      const stages = [['mortgage scoping', boot['pricing-scope-ms']], ['pricing resolution', boot['pricing-resolve-ms']],
+        ['pricing preparation', boot['pricing-cand-ms']], ['result filtering', boot['filter-ms']],
+        ['core retrieval', boot['core-fetched'] - boot.resolved], ['detail retrieval', boot['details-fetched'] - boot['details-start']]].filter(([, value]) => Number.isFinite(value) && value >= 0);
+      stages.sort((a, b) => b[1] - a[1]);
+      if (stages.length) lines.push(`**Measured launch work** · ${stages.map(([name, value]) => name + ' ' + ms(value)).join(' · ')}${Number.isFinite(boot['mortgage-scope-input-rows']) ? ' · mortgage tiers scoped ' + boot['mortgage-scope-input-rows'] : ''}`);
       const lastBlocker = Object.keys(boot).reverse().find(mark => mark.startsWith('last-'));
       lines.push(`**Initial Rates readiness:** ${ms(elapsed)} from JS start (${elapsed < 3000 ? 'under' : 'at or above'} the 3 s target)${lastBlocker ? ` · last blocker: ${lastBlocker.slice(5)}` : ''}`);
     } else {

@@ -283,7 +283,7 @@ async function settle(timeoutMs, since = Date.now(), before = null, { scrolling 
     // Allow one bounded observation to verify an explicit back destination.
     const late = dumpStarted >= deadline;
     if (late) finalBackSample = true;
-    const sample = await dumpUi(until ? (late ? dumpStarted + 5000 : deadline) : undefined);
+    const sample = await dumpUi(late ? dumpStarted + 5000 : deadline);
     dumps += 1;
     dumpTotal += Date.now() - dumpStarted;
     latestDumpUsable = Boolean(sample.xml && sample.nodes.length);
@@ -1067,11 +1067,15 @@ class Explorer {
     if ((!step.then && !step.gone) || rec.error || !rec.alive) return;
     const required = [step.then ?? []].flat();
     const forbidden = [step.gone ?? []].flat();
+    let lastObserved = null;
+    let missedSamples = 0;
     const deadline = Date.now() + (step.thenTimeoutMs ?? 8000);
     const initialNodes = this.current.nodes;
     let nodes = initialNodes;
     while (true) {
       const { available, matched, missing, present } = uiConditions(nodes, required, forbidden);
+      if (available) lastObserved = { missing, present };
+      else missedSamples++;
       if (matched) {
         // Retain the exact hierarchy that satisfied a delayed assertion.
         if (nodes !== initialNodes) {
@@ -1087,15 +1091,17 @@ class Explorer {
       }
       const remaining = deadline - Date.now();
       if (remaining <= 0) {
-        rec.error = available
-          ? `UI assertion failed: missing ${JSON.stringify(missing)}, still visible ${JSON.stringify(present)}`
+        rec.error = lastObserved
+          ? `UI assertion failed: missing ${JSON.stringify(lastObserved.missing)}, still visible ${JSON.stringify(lastObserved.present)}`
           : 'UI assertion failed: app hierarchy unavailable';
+        if (missedSamples) rec.unavailableAssertionSamples = missedSamples;
         return;
       }
       await sleep(Math.min(300, remaining));
       if (Date.now() >= deadline) continue;
-      nodes = (await dumpUi(deadline)).nodes;
-      this.current = { nodes };
+      const sample = await dumpUi(deadline);
+      nodes = sample.nodes;
+      if (sample.xml && nodes.length) this.current = sample;
     }
   }
 

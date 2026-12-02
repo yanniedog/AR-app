@@ -3,6 +3,7 @@ import { bytesToHex, utf8ToBytes } from '@noble/hashes/utils';
 
 import type { NormalizedProductFact, RateRow, SectionKey } from '../types';
 import { SECTION_KEYS } from '../types';
+import { rowsForProductKey } from './rateRowIndex';
 import { rateTierSignature } from './bankRateOverview';
 import { scopedRateConditions, type RateConditionContext } from './rateConditions';
 import { toFraction } from './rateNumbers';
@@ -236,12 +237,12 @@ export function selectedRateChange(
   if (!previous || !current.core || previous.successorRunDate !== current.core.run_date) return null;
   const rows = current.core.sections[section].rates;
   const signature = rateTierSignature(selected);
-  const matches = rows.filter(row =>
-    row.product_key === selected.product_key && rateTierSignature(row) === signature);
+  const before = previous.offers[offerKey(section, selected)];
+  if (before?.[metric] === undefined) return null;
+  const matches = rowsForProductKey(rows, selected.product_key).filter(row => rateTierSignature(row) === signature);
   if (matches.length !== 1 || matches[0] !== selected) return null;
   const after = observation(current, selected, section, new Map());
-  const before = previous.offers[offerKey(section, selected)];
-  const beforeRate = before?.[metric];
+  const beforeRate = before[metric];
   const afterRate = after?.[metric];
   const displayedRate = toFraction(displayed);
   if (!before || !after || before.termsHash !== after.termsHash ||
