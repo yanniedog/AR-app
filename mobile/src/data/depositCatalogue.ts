@@ -1,6 +1,8 @@
 import { sha256 } from '@noble/hashes/sha256';
 import { bytesToHex, utf8ToBytes } from '@noble/hashes/utils';
-import type { RateRow } from '../types';
+import type { PublicProduct } from './publicRateModel';
+import type { PublicRateCatalogueState } from './publicRateCatalogue';
+import type { RateRow, SectionKey } from '../types';
 
 /** All published tiers of each deposit product, including zero and unknown rates. */
 export function depositProducts(rows: readonly RateRow[]) {
@@ -19,6 +21,20 @@ export function depositMembershipDigest(groups: readonly RateRow[][]): string {
   const membership = groups.map(tiers => JSON.stringify([tiers[0].product_key,
     tiers.map(tier => tier.rate_index ?? null).sort((a, b) => (a ?? -1) - (b ?? -1))])).sort();
   return bytesToHex(sha256(utf8ToBytes(membership.join('\n'))));
+}
+
+export function publishedDepositInventory(rows: readonly RateRow[], section: SectionKey,
+  catalogue: Pick<PublicRateCatalogueState, 'products' | 'status'>) {
+  const keys = new Set(rows.map(row => row.product_key));
+  const coreProducts = keys.size;
+  const publicOnly: PublicProduct[] = [];
+  if (catalogue.status === 'ready') for (const product of catalogue.products) {
+    if (product.section === section && product.status !== 'legacy' && !keys.has(product.productKey)) {
+      keys.add(product.productKey);
+      publicOnly.push(product);
+    }
+  }
+  return { coreProducts, publicOnly, count: keys.size };
 }
 
 export const distinctRateProducts = (rows: readonly RateRow[]) => new Set(rows.map(row => row.product_key)).size;

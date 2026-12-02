@@ -25,7 +25,8 @@ export function depositPopulationAudit(id: string, diagnostic?: AuditCheckDiagno
     { stage: 'suitability-and-result-filters', productsRemoved: scopedProducts - matchingProducts },
   ].sort((a, b) => b.productsRemoved - a.productsRemoved)[0];
   return { section, state, largestDrop: largestDrop.productsRemoved > 0 ? largestDrop : null, status: invalid ? 'fail' as const : state !== 'measured' ? 'warn' as const : 'pass' as const,
-    publishedProducts, pricedProducts, scopedProducts, matchingProducts, matchingRateRows, savedRequirementCount,
+    publishedProducts, coreProducts: work.coreProducts ?? null, additionalPublicProducts: work.additionalPublicProducts ?? null,
+    pricedProducts, scopedProducts, matchingProducts, matchingRateRows, savedRequirementCount,
     temporaryFilterCount, searchApplied, hierarchyApplied, includeRestricted, pageRows: list?.expected ?? null,
     committedRows: list?.actual ?? null, viewportRows: list?.visible ?? null };
 }

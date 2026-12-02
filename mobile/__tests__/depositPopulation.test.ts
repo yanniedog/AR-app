@@ -1,6 +1,7 @@
 import type { RateRow } from '../src/types';
-import { depositProducts, distinctRateProducts } from '../src/data/depositCatalogue';
+import { depositProducts, distinctRateProducts, publishedDepositInventory } from '../src/data/depositCatalogue';
 import { depositPopulationAudit } from '../src/lib/depositPopulationAudit';
+import type { PublicProduct } from '../src/data/publicRateModel';
 import type { AuditCheckDiagnostic } from '../src/lib/performanceAuditDiagnostic';
 
 const row = (key: string, rate: string, tier: number): RateRow =>
@@ -9,6 +10,15 @@ test('two products with the same name retain every published tier including zero
   const rows = [row('a', '0', 0), row('b', '', 0), row('a', '0.04', 1)];
   expect(distinctRateProducts(rows)).toBe(2);
   expect(depositProducts(rows)).toEqual([[rows[0], rows[2]], [rows[1]]]);
+});
+
+test('count core and ready public products once across both publication sources', () => {
+  const product = (productKey: string, section = 'Savings', status = 'current') => ({ productKey, section, status }) as PublicProduct;
+  const products = [product('a'), product('b'), product('b'), product('c', 'TD'), product('d', 'Savings', 'legacy')];
+  expect(publishedDepositInventory([row('a', '0', 1)], 'Savings', { status: 'ready', products })).toEqual({
+    count: 2, coreProducts: 1, publicOnly: [products[1]],
+  });
+  expect(publishedDepositInventory([row('a', '0', 1)], 'Savings', { status: 'loading', products }).count).toBe(1);
 });
 
 const diagnostic = (matching: number, scoped: number, count: number, section = 'Savings') => ({

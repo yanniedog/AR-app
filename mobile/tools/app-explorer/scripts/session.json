@@ -22,7 +22,7 @@
   { "think": 1200, "tap": "Term deposits", "then": [{"label": "Term deposits", "selected": true}, {"id": "rate-card-TD", "contains": "%"}], "thenTimeoutMs": 15000, "name": "switch to term deposits and see a priced offer" },
   { "think": 800, "tap": {"id": "open-deposit-catalogue"}, "then": [{"id": "published-deposit-count"}, {"id": "published-deposit-product"}], "name": "verify published term deposit population" },
   { "think": 800, "back": true, "then": {"id": "rate-card-TD","contains":"%"}, "name": "return from published term deposit population" },
-  { "think": 1500, "tap": "Home loans", "then": [{"label": "Home loans", "selected": true}, {"id": "rate-card-Mortgage", "contains": "%"}], "name": "switch to home loans" },
+  { "think": 1500, "tap": "Home loans", "then": [{"label": "Home loans", "selected": true}, {"clickable": true, "containsAny": [", Comparison rate ", ", Advertised rate ", ", Public payable rate ", ", Calculated payable rate "]}], "name": "switch to home loans" },
   { "think": 1500, "tap": { "contains": "Temporary filters" }, "name": "open filters" },
   { "think": 1500, "back": true, "then": { "contains": "Temporary filters" }, "gone": { "label": "Close Temporary filters" }, "name": "close filters" },
   { "think": 1500, "tap": "Market", "then": { "label": "Bank rates" }, "name": "open market" },

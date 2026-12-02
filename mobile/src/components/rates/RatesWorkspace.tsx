@@ -4,7 +4,7 @@ import { PreparedProductCard } from './PreparedProductCard';
 import { useFocusMeasurement } from '../../hooks/useFocusMeasurement';
 import { isWidelyAvailableMortgageFacet, scopeMortgageFacets } from '../../data/mortgageFacetScope';
 import { useMortgageResultsIndex } from '../../hooks/useMortgageResultsIndex';
-import { distinctRateProducts } from '../../data/depositCatalogue';
+import { distinctRateProducts, publishedDepositInventory } from '../../data/depositCatalogue';
 import { profileSectionCount } from '../../data/profile';
 import { bootMark } from '../../lib/bootTrace';
 import { bootCount } from '../../lib/bootCounters';
@@ -404,7 +404,9 @@ export default function RatesWorkspace() {
   const mortgageContext = useMemo(() => ({ core, details, manifest, coreIntegrity }),
     [core, details, manifest, coreIntegrity]);
   const sourceRates = core?.sections[section]?.rates ?? EMPTY_RATE_ROWS;
-  const depositProductCount = useMemo(() => section === 'Mortgage' ? null : distinctRateProducts(sourceRates), [section, sourceRates]);
+  const depositInventory = useMemo(() => section === 'Mortgage' ? null : publishedDepositInventory(sourceRates, section, catalogue),
+    [section, sourceRates, catalogue]);
+  const depositProductCount = depositInventory?.count ?? null;
   // Product discovery does not need pricing or a mortgage comparison index.
   const productCriteria = useProductCriteria(manifest, details?.products, filterOpen || filters.factCriteria.length > 0);
   const filterDetails = productCriteria.lookup;
@@ -1213,12 +1215,13 @@ export default function RatesWorkspace() {
     && !!core && !searchPending && !task.intentError && !preparedResults.error && !publicPricing.error;
   const depositPopulation = useMemo(() => captureDeposits ? {
     depositSection: section as 'Savings' | 'TD',
-    publishedProducts: depositProductCount!, pricedProducts: distinctRateProducts(resolvedCatalogueRows),
+    publishedProducts: depositProductCount!, coreProducts: depositInventory!.coreProducts,
+    additionalPublicProducts: depositInventory!.publicOnly.length, pricedProducts: distinctRateProducts(resolvedCatalogueRows),
     scopedProducts: distinctRateProducts(baseRows), matchingProducts: distinctRateProducts(rows),
     matchingRateRows: rows.length, savedRequirementCount: profileSectionCount(prefs.profileFilters, section),
     temporaryFilterCount: activeFilterCount(effectiveFilters), searchApplied: Boolean(debouncedQuery.trim()),
     hierarchyApplied: !!path.length || hierarchyScoped, includeRestricted: effectiveIncludeNonStandard,
-  } : {}, [captureDeposits, section, depositProductCount, resolvedCatalogueRows, baseRows, rows, prefs.profileFilters,
+  } : {}, [captureDeposits, section, depositInventory, depositProductCount, resolvedCatalogueRows, baseRows, rows, prefs.profileFilters,
     effectiveFilters, debouncedQuery, path.length, hierarchyScoped, effectiveIncludeNonStandard]);
   usePerformanceAuditSurface({
     id: 'rates.results',
