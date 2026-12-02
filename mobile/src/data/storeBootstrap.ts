@@ -78,7 +78,7 @@ export function createBootstrapActions(
                 // mid-refresh must not show yesterday's product series.
                 const coreSha = bundle?.meta.coreSha ?? '';
                 const runOk = normalized.run_date === bundle?.core.run_date;
-                const shaOk = !normalized.core_sha || !coreSha || normalized.core_sha === coreSha;
+                const shaOk = !!coreSha && normalized.core_sha === coreSha;
                 return runOk && shaOk ? normalized : null;
               })
             : Promise.resolve(null),
@@ -131,7 +131,7 @@ export function createBootstrapActions(
               ? { searchIndex: cachedSearch, searchIndexStatus: 'ready' as const, searchIndexError: null }
               : { searchIndexStatus: 'idle' as const, searchIndexError: null }),
             ...(cachedHistory ? { historyBanks: cachedHistory } : {}),
-            ...(cachedProductHistory ? { productHistory: cachedProductHistory } : {}),
+            productHistory: cachedProductHistory,
           });
           bootMark('core-ready');
           debugLog.info('store', `cached core ready elapsed_ms=${Date.now() - started}`);

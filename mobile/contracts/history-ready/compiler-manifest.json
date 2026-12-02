@@ -1,6 +1,6 @@
 {
-  "sha256": "6b9ce4fb9d36b5fb36cf712a206eff7fa450cd1853eb1e2681e0370d46d56674",
-  "compiler_sha256": "6b9ce4fb9d36b5fb36cf712a206eff7fa450cd1853eb1e2681e0370d46d56674",
+  "sha256": "4da4a640cc7f0e260dd62f276693e00662c164ba90acbac104cdf227013aa518",
+  "compiler_sha256": "4da4a640cc7f0e260dd62f276693e00662c164ba90acbac104cdf227013aa518",
   "semantic_revision": "ar-history-ready-v1",
   "source_files": {
     "node_modules/@noble/hashes/_md.js": "4eaf0ae8f8191c50acdab7c3de7f335bf24845e4b562bdbc3e9f61cb7a873831",
@@ -11,7 +11,7 @@
     "node_modules/@noble/hashes/utils.js": "7edf19720c345e1cb76e8d3a9306f3344457d4e03576bbb0b3e1ffd0a42d0d30",
     "node_modules/fflate/lib/node.cjs": "befa44cd80a1da830179db9e57930050a2e460ca3df13f0b05f83f52b1491818",
     "scripts/export-history-ready-compiler.cjs": "a9fdf0f1cbeb35e1aedc1150ca1290a25ccbf1f2054704e09ddcdc108b6b0ea8",
-    "src/data/access.ts": "729002369f1e2d92ad705114d052fcc4a8e3c577366cbf318cc4fd05164f2671",
+    "src/data/access.ts": "e105f8fb4dc21887a2cbcd4569ed26fa4b67d2463a9f4377e45730e6d200a219",
     "src/data/accountClass.ts": "30aa7761118c2f6c6cbe296e4206de9ab33707cf65c51cd40b49c7d04cd091c9",
     "src/data/bankRateHistoryWire.ts": "4489b9826fb0f26407d434b3007431e80911db833bdb0e24dc4c6cf09eb032a5",
     "src/data/bankRateOverview.ts": "63830aee9e907cf90145192846681910d4b3f5826ff90811f69fc61c7f69f7a2",
