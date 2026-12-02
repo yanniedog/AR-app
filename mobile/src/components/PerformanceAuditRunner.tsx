@@ -2250,7 +2250,7 @@ async function runUpdateReadinessCheck(
     const started = now();
     try {
       return await runLiveUpdateReadiness({
-        app, download, watchdog, transport,
+        app, getDownload: getApkDownloadSnapshot, watchdog, transport,
         assertActive: () => assertSessionActive(watchdog),
         openSettings: async () => {
           router.push(ANDROID_UPDATE_READINESS_AUDIT.expectedPath);

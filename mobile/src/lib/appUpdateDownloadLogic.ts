@@ -81,13 +81,13 @@ export function shouldClearOrphanedApkDownload(
 }
 
 export function apkDownloadTaskId(buildNumber: string, sha256?: string | null): string {
-  const integrityKey = sha256?.slice(0, 12).toLowerCase();
+  const integrityKey = sha256?.toLowerCase();
   return `apk-update-${buildNumber}${integrityKey ? `-${integrityKey}` : ''}`;
 }
 
 export function apkDestinationPath(documentsDir: string, buildNumber: string, sha256?: string | null): string {
   const base = documentsDir.endsWith('/') ? documentsDir : `${documentsDir}/`;
-  const integrityKey = sha256?.slice(0, 12).toLowerCase();
+  const integrityKey = sha256?.toLowerCase();
   return `${base}app-update-${buildNumber}${integrityKey ? `-${integrityKey}` : ''}.apk`;
 }
 
@@ -96,11 +96,14 @@ export function toFileUri(path: string): string {
   return /^[a-z][a-z0-9+.-]*:\/\//i.test(path) ? path : `file://${path}`;
 }
 
-export function isApkDownloadForBuild(
-  snapshot: ApkDownloadSnapshot,
-  buildNumber: string,
-): boolean {
-  return snapshot.buildNumber != null && String(snapshot.buildNumber) === String(buildNumber);
+interface ApkArtifact {
+  build_number: string;
+  sha256?: string;
+}
+
+export function isApkDownloadForManifest(snapshot: ApkDownloadSnapshot, manifest: ApkArtifact): boolean {
+  return snapshot.buildNumber != null && String(snapshot.buildNumber) === String(manifest.build_number) &&
+    Boolean(manifest.sha256) && snapshot.sha256?.toLowerCase() === manifest.sha256?.toLowerCase();
 }
 
 /**
@@ -120,11 +123,10 @@ export function hasTrustedReadyApkReceipt(
     : null;
   return (
     snapshot.phase === 'ready' &&
-    isApkDownloadForBuild(snapshot, manifest.build_number) &&
+    isApkDownloadForManifest(snapshot, manifest) &&
     snapshot.version === manifest.version &&
     snapshot.localUri === localUri &&
     Boolean(expectedSha) &&
-    snapshot.sha256?.toLowerCase() === expectedSha &&
     snapshot.verifiedSha256?.toLowerCase() === expectedSha &&
     snapshot.verifiedBytes === currentBytes &&
     snapshot.verifiedReceiptVersion === APK_READY_RECEIPT_VERSION &&
@@ -138,9 +140,9 @@ export function hasTrustedReadyApkReceipt(
 /** Whether we should start (or resume) a background download for this remote build. */
 export function shouldEnsureBackgroundDownload(
   snapshot: ApkDownloadSnapshot,
-  buildNumber: string,
+  manifest: ApkArtifact,
 ): boolean {
-  if (isApkDownloadForBuild(snapshot, buildNumber)) {
+  if (isApkDownloadForManifest(snapshot, manifest)) {
     if (
       snapshot.phase === 'ready' ||
       snapshot.phase === 'cancelled' ||
