@@ -3,6 +3,11 @@
   "semantic_revision": "ar-history-ready-v1",
   "compatible": [
     {
+      "sha256": "4da4a640cc7f0e260dd62f276693e00662c164ba90acbac104cdf227013aa518",
+      "pinned_by": "f4bf0c46c57e5ebcedb26c7e08239ee0d9652779",
+      "note": "Per-section quarantine counts supplement audit metadata. Both compilers produce the same bundled history, cohort events and evidence."
+    },
+    {
       "sha256": "6b9ce4fb9d36b5fb36cf712a206eff7fa450cd1853eb1e2681e0370d46d56674",
       "pinned_by": "fb1533d8a743ea5733d73d82fd811a8ef3939281",
       "note": "Earlier snapshots retain their recorded staff eligibility classification. The successor excludes employer-sponsored visa wording from staff-only evidence in newly compiled cohorts. Wire, source identity and rate history shapes are unchanged."
