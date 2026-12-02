@@ -40,7 +40,7 @@ async function auditProductCriteria({ manifest, read, publicTransportVerified = 
       }
     }
     Object.assign(receipt, { status: 'PASS', acquired: true, source_current: true, product_routes_complete: true, public_transport_verified: publicTransportVerified });
-  } catch (error) { receipt.error = error.message; }
+  } catch (error) { if (error.code === 'acquisition_unavailable') receipt.status = 'BLOCKED'; receipt.error = error.message; }
   return receipt;
 }
 module.exports = { auditProductCriteria };
