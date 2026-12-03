@@ -9,7 +9,6 @@ import json
 import os
 from pathlib import Path
 import re
-import shutil
 import subprocess
 import tarfile
 import tempfile
@@ -193,11 +192,19 @@ def compile_seed(work, candidate):
     return signed
 
 
-def verify_offline(path):
-    state = shell("dumpsys", "connectivity").decode()
-    matches = re.findall(r"^\s*Active default network:\s*(\S+)\s*$", state, re.M)
-    path.write_text("\n".join(matches) + "\n", encoding="utf8")
-    require(matches == ["none"], "Emulator retains an active default network")
+def verify_offline(path, settle_seconds=0):
+    from paired_financial_public_seed import network_state, offline
+
+    states = []
+    deadline = time.monotonic() + settle_seconds
+    while True:
+        state = network_state()
+        states.append(state)
+        path.write_bytes(encode(states) + b"\n")
+        if offline(state):
+            return
+        require(time.monotonic() < deadline, f"Emulator network isolation failed: {state}")
+        time.sleep(1)
 
 
 def main(sources, apk, output):
@@ -234,13 +241,13 @@ def main(sources, apk, output):
         )
         shell("cmd", "connectivity", "airplane-mode", "enable")
         shell("svc", "wifi", "disable")
-        time.sleep(2)
+        shell("svc", "data", "disable")
         results = []
         for record, core in cases:
             case = record["case"]
             folder = output / case
             folder.mkdir()
-            verify_offline(folder / "network-start.txt")
+            verify_offline(folder / "network-start.json", settle_seconds=45)
             require(
                 shell("pm", "clear", PACKAGE).strip() == b"Success",
                 "Could not reset the disposable app state",
@@ -265,7 +272,7 @@ def main(sources, apk, output):
                 )
             record["observations"] = run("tcu-balance-scope", folder, core)
             require(record["observations"]["case"] == case, "Native source scope case differs")
-            verify_offline(folder / "network-end.txt")
+            verify_offline(folder / "network-end.json")
             results.append(record)
     proof = {"sourceSha": source, "apkSha256": apk_digest, "publicEdition": edition, "cases": results}
     (output / "fixture-proof.json").write_bytes(encode(proof) + b"\n")

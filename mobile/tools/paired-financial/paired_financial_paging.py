@@ -24,6 +24,11 @@ def locate(frame, label):
     return next((node for node in frame.nodes if matches(node) and node.get('clickable') == 'true'), None)
 
 
+def verified_count(frame):
+    return next((n for n in frame.nodes if n.get('clickable') == 'true' and
+                 re.fullmatch(r'Show [\d,]+ rates?', caption(n), re.I)), None)
+
+
 def cards(nodes, by_identity):
     observed = []
     for node in nodes:
@@ -71,7 +76,7 @@ def run(behavior, directory, core):
         identity = (f"{row['product_name']}, {row['provider']}".casefold(), row.get('rate_index'))
         by_identity.setdefault(identity, []).append(row)
     ui = Native(directory)
-    ui.open('/browse')
+    ui.open_initial('/browse')
     frame, tab = scroll_to(ui, 'Home loans', 'up')
     ui.tap(tab)
     first = ui.wait('mortgage-first-page', lambda f: bool(cards(f.nodes, by_identity)))
@@ -138,6 +143,10 @@ def run(behavior, directory, core):
 
     _, filters = scroll_to(ui, 'Temporary filters', 'up')
     ui.tap(filters)
+    applied_scope = ui.wait('interest-only-result-count', lambda f: verified_count(f) is not None)
+    expected_count = caption(verified_count(applied_scope))
+    # The sheet restores its last scroll position when reopened. Start from its top facet.
+    scroll_to(ui, 'Listed rate', 'up')
     _, fixed = scroll_to(ui, 'Fixed', 'down')
     ui.tap(fixed)
     frame = ui.wait('fixed-draft', lambda f: (locate(f, 'Fixed') is not None and locate(f, 'Fixed').get('selected') == 'true'))
@@ -146,10 +155,7 @@ def run(behavior, directory, core):
     _, io = scroll_to(ui, 'Interest only', 'down')
     if io.get('selected') != 'true':
         raise ValueError('Temporary Reset lost the saved repayment scope')
-    def verified_count(frame):
-        return next((n for n in frame.nodes if n.get('clickable') == 'true' and
-                     re.fullmatch(r'Show [\d,]+ rates?', caption(n), re.I)), None)
-    frame = ui.wait('reset-count', lambda f: verified_count(f) is not None)
+    frame = ui.wait('reset-count', lambda f: verified_count(f) is not None and caption(verified_count(f)) == expected_count)
     apply = verified_count(frame)
     ui.tap(apply)
     restored = ui.wait('reset-mortgage-results', lambda f: cards(f.nodes, by_identity) == fresh)

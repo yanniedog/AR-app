@@ -52,15 +52,7 @@ def run(behavior: str, directory: Path, core: dict) -> dict:
         raise ValueError("Unexpected behavior")
     native = Native(directory)
     rows = {(r["product_key"], r["rate_index"]): r for r in core["sections"]["Savings"]["rates"]}
-    native.open("/profile")
-    first = native.snapshot("profile-start")
-    launcher_dialog = first.root.find(".//node[@package='android'][@resource-id='android:id/alertTitle']")
-    if launcher_dialog is not None and launcher_dialog.get("text") == "Pixel Launcher isn't responding":
-        close = first.root.find(".//node[@package='android'][@resource-id='android:id/aerr_close']")
-        if close is None or close.get("text") != "Close app":
-            raise ValueError("Cannot identify Pixel Launcher recovery action")
-        native.tap(close)
-        native.open("/profile")
+    native.open_initial("/profile")
     native.wait("profile", lambda f: label(f, "Account") is not None or
                 f.find(rid="profile:Savings:accountFeatures:open") is not None)
     _, features = reveal(native, "savings-features", lambda f: f.find(
@@ -87,8 +79,11 @@ def run(behavior: str, directory: Path, core: dict) -> dict:
     native.type_text(query)
     typed = native.wait("typed", lambda f: f.ime_visible and f.find(text=query) is not None)
     native.key("KEYCODE_BACK")
-    empty = native.wait("empty-without-keyboard", lambda f: not f.ime_visible and
-                        label(f, "No matching products") is not None and not visible_quotes(f, rows))
+    dismissed = native.wait("empty-without-keyboard", lambda f: not f.ime_visible and
+                            f.find(text=query) is not None and label(f, "Visible rates: 0") is not None
+                            and not visible_quotes(f, rows))
+    empty, _ = reveal(native, "empty-message", lambda f: label(f, "No matching products")
+                      if not f.ime_visible and not visible_quotes(f, rows) else None, "down")
     _, reset = reveal(native, "reset-control", lambda f: label(f, "Reset Rates view"), "down")
     native.tap(reset)
     restored = native.wait("reset", lambda f: not f.ime_visible and label(f, "No matching products") is None
@@ -105,7 +100,7 @@ def run(behavior: str, directory: Path, core: dict) -> dict:
         any(n.get("checked") == "true" and feature in (n.get("content-desc"), n.get("text"))
             for n in f.nodes) for feature in ("Card access", "PayID")))
     result = {"behavior": behavior, "checkboxes": checks, "before": baseline.xml_path.name,
-              "keyboardOpen": opened.xml_path.name, "typed": typed.xml_path.name,
+              "keyboardOpen": opened.xml_path.name, "keyboardDismissed": dismissed.xml_path.name, "typed": typed.xml_path.name,
               "keyboardDismissedAndEmpty": empty.xml_path.name, "reset": restored.xml_path.name,
               "after": after.xml_path.name, "requirementsRetained": retained.xml_path.name,
               "restoredQuotes": [quotes[k] for k in common]}

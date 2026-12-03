@@ -114,7 +114,7 @@ def restricted_profile(native, core):
             Decimal(str(occurrence(core, key, 1)["rate"])) == Decimal("0.0001"),
             f"Pinned price differs from independent December 3 bank receipt for {key}",
         )
-    native.open("/profile")
+    native.open_initial("/profile")
     native.wait(
         "profile-ready",
         lambda f: "Profile" in texts(f)
@@ -318,7 +318,7 @@ def tcu_scope(native, core):
             "Bank brochure balance": "≥$10000 · No upper limit",
             "Balance scope": "Unverified",
         }
-    native.open("/product/" + quote(S4, safe="") + "?ri=2")
+    native.open_initial("/product/" + quote(S4, safe="") + "?ri=2")
     product = txt_frame(native, "s4-product", [S4_NAME, "Advertised rate", "2.25%"], timeout=150)
     details_frame, toggle = seek(
         native,

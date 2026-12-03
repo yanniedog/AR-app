@@ -149,6 +149,26 @@ class Native:
             raise ValueError("Expected an app route")
         shell("am", "start", "-W", "-a", "android.intent.action.VIEW", "-d", "arrates:/" + route, PACKAGE)
 
+    def open_initial(self, route):
+        """Recover once from Android's Pixel Launcher crash dialog before measuring the app."""
+        self.open(route)
+        title_query = ".//node[@package='android'][@resource-id='android:id/alertTitle']"
+        frame = self.wait("initial-foreground", lambda f: bool(f.nodes) or f.root.find(title_query) is not None,
+                          timeout=120)
+        title = frame.root.find(title_query)
+        if title is None:
+            return
+        if title.get("text") != "Pixel Launcher isn't responding":
+            raise ValueError("Unexpected Android system dialog during app startup")
+        buttons = frame.root.findall(".//node[@package='android'][@resource-id='android:id/aerr_close']")
+        if len(buttons) != 1 or buttons[0].get("text") != "Close app" or buttons[0].get("clickable") != "true":
+            raise ValueError("Cannot identify exact Pixel Launcher recovery action")
+        self.tap(buttons[0])
+        self.open(route)
+        # A repeated dialog or app crash must still prevent financial observations.
+        self.wait("post-launcher-recovery", lambda f: bool(f.nodes) and f.root.find(title_query) is None,
+                  timeout=120)
+
     def key(self, key):
         if not re.fullmatch(r"KEYCODE_[A-Z0-9_]+", key):
             raise ValueError("Expected a named Android key")
