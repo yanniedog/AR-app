@@ -111,6 +111,7 @@ def open_tiers(tab, prefix, archive):
     adb('shell', 'am', 'start', '-S', '-W', '-a', 'android.intent.action.VIEW', '-d', 'arrates://browse', PACKAGE)
     attempt = 0
     recovered_launcher = False
+    pushed, previous = set(), None
     while time.monotonic() < deadline:
         attempt += 1
         xml, nodes = hierarchy()
@@ -144,6 +145,20 @@ def open_tiers(tab, prefix, archive):
         ):
             control = next((n for n in controls if predicate(n)), None)
             if control:
+                if label in ('all-products', 'all-rates'):
+                    # Both are stack pushes. A second press while React Navigation
+                    # is transitioning can push the same screen twice.
+                    signature = (label, rect(control))
+                    if label in pushed:
+                        time.sleep(0.6)
+                        break
+                    if previous != signature:
+                        previous = signature
+                        archive.writestr(f'open-{attempt:03}-{label}-settling.xml', xml)
+                        time.sleep(0.6)
+                        break
+                    pushed.add(label)
+                    previous = None
                 archive.writestr(f'open-{attempt:03}-{label}.xml', xml)
                 tap(control)
                 time.sleep(2)

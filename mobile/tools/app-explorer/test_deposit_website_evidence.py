@@ -87,3 +87,15 @@ class LenderWebsiteEvidence(unittest.TestCase):
             open_tiers('Savings', 'published-deposit-tiers-Savings-hash', evidence)
         self.assertEqual([c.args for c in evidence.writestr.call_args_list],
                          [('website-loading-001.xml', b'<loading/>'), ('tiers-ready.xml', b'<ready/>')])
+
+    def test_held_navigation_button_is_pressed_once_after_position_settles(self):
+        def frame(at):
+            return (b'<native/>', [{'resource-id': 'open-published-deposit-tiers', 'clickable': 'true',
+                'enabled': 'true', 'content-desc': 'All published rates', 'text': '', 'bounds': at}])
+        frames = [frame('[0,20][30,40]'), *[frame('[0,60][30,90]') for _ in range(5)],
+                  (b'<done/>', [{'resource-id':'published-deposit-tiers-Savings-ready'}])]
+        with patch('savings_display.adb'), patch('savings_display.time.sleep'), \
+                patch('savings_display.hierarchy', side_effect=frames), patch('savings_display.tap') as tap:
+            open_tiers('Savings', 'published-deposit-tiers-Savings', Mock())
+        self.assertEqual(tap.call_count, 1)
+        self.assertEqual(tap.call_args.args[0]['bounds'], '[0,60][30,90]')
