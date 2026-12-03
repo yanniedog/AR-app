@@ -8,6 +8,7 @@ import subprocess
 import time
 import xml.etree.ElementTree as ET
 from functools import lru_cache
+from urllib.parse import unquote
 from decimal import Decimal
 from pathlib import Path
 from zipfile import ZipFile, ZIP_DEFLATED
@@ -77,6 +78,29 @@ def website_control(nodes, checked):
     return switches[0] if len(switches) == 1 else None
 
 
+def has_priced_account(nodes):
+    # Both compact Mortgage and deposit layouts expose a priced product button
+    # and its tier-specific Save action under the same visible row.
+    buttons = []
+    saves = []
+    for n in nodes:
+        if n.get('visible-to-user') == 'false' or n.get('clickable') != 'true':
+            continue
+        bounds = rect(n)
+        if len(bounds) != 4 or not (0 <= bounds[0] < bounds[2] and 0 < bounds[1] < bounds[3]):
+            continue
+        label = n.get('content-desc', '')
+        key = resource(n).removeprefix('rate-save:')
+        if resource(n).startswith('rate-save:'):
+            product = unquote(key.rpartition(':')[0]).split('|')
+            if len(product) >= 4 and product[-1]:
+                saves.append((product[-1], bounds))
+        elif re.search(r'\d+(?:\.\d+)?%', label):
+            buttons.append((label, bounds))
+    return any(label.startswith(name + ', ') and max(s[1], b[1]) < min(s[3], b[3])
+               for name, s in saves for label, b in buttons)
+
+
 def establish_website_mode(mode, out):
     adb('shell', 'am', 'start', '-S', '-W', '-a', 'android.intent.action.VIEW', '-d', 'arrates://browse', PACKAGE)
     def stable(checked, stage):
@@ -85,7 +109,7 @@ def establish_website_mode(mode, out):
         recovered = False
         while time.monotonic() < deadline:
             xml, nodes = hierarchy()
-            hydrated_view = any(resource(n).startswith('rate-card-') for n in nodes)
+            hydrated_view = has_priced_account(nodes)
             switch = website_control(nodes, checked) if hydrated_view else None
             bounds = rect(switch) if switch else None
             if bounds and bounds == previous:

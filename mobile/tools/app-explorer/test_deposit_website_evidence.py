@@ -12,6 +12,17 @@ from unittest.mock import Mock
 
 
 class LenderWebsiteEvidence(unittest.TestCase):
+    def test_hydration_requires_a_visible_priced_action_for_the_same_saved_tier(self):
+        from savings_display import has_priced_account
+        base = {'clickable': 'true', 'bounds': '[15,80][210,172]', 'package': 'com.eyex.australianrates'}
+        save = dict(base, **{'resource-id': 'rate-save:Bank%7Cid%7Ccategory%7CAccount:0'})
+        price = dict(base, **{'resource-id': '', 'content-desc': 'Account, Bank, Advertised rate 3.225%'})
+        self.assertTrue(has_priced_account([save, price]))
+        for changed in ({'bounds': '[18,190][218,272]'}, {'visible-to-user': 'false'},
+                        {'content-desc': 'Other account, Bank, Advertised rate 3.225%'},
+                        {'content-desc': 'Account, Bank, Unknown'}):
+            self.assertFalse(has_priced_account([save, dict(price, **changed)]))
+
     def test_source_precedence_and_membership(self):
         host = 'bank.example'
         root = 'https://' + host + '/'
@@ -118,7 +129,10 @@ class LenderWebsiteEvidence(unittest.TestCase):
             nodes = [{'resource-id':'lender-website-available','enabled':'true','clickable':'true',
                       'checkable':'true','checked':str(checked).lower(),'bounds':'[1,30][40,62]'}]
             if ready:
-                nodes.append({'resource-id':'rate-card-Mortgage'})
+                nodes.extend([{'resource-id':'rate-save:Bank%7CId%7CCategory%7COffer:1',
+                              'clickable':'true','bounds':'[20,100][60,180]'},
+                             {'resource-id':'','content-desc':'Offer, Bank, Advertised rate 6.00%',
+                              'clickable':'true','bounds':'[70,100][300,180]'}])
             return b'<native/>', nodes
         frames = [frame(True, False), frame(True), frame(True), frame(False), frame(False),
                   frame(True, False), frame(False), frame(False)]
