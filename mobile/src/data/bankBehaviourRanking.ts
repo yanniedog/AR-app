@@ -54,8 +54,6 @@ export function rankBankBehaviour(payload: BankInsightsPayload, calendar: RbaCal
     if (!series) continue;
     const times: number[] = [];
     const amounts: number[] = [];
-    const residuals: number[] = [];
-    const changes: number[] = [];
     let latestDecision = '';
     for (const { indices, days, delta } of periods) {
       if (!indices.every(i => Number.isSafeInteger(series.count[i]) && Number(series.count[i]) > 0 && Number.isFinite(series.median[i]))) continue;
@@ -68,8 +66,6 @@ export function rankBankBehaviour(payload: BankInsightsPayload, calendar: RbaCal
       if (!Number.isFinite(net)) continue;
       latestDecision = days[1];
       times.push(delay);
-      changes.push(net);
-      residuals.push(net - Math.abs(delta));
       amounts.push(net * 100 / Math.abs(delta));
     }
     if (!times.length) continue;
@@ -77,9 +73,10 @@ export function rankBankBehaviour(payload: BankInsightsPayload, calendar: RbaCal
     // both middle observations fall inside the observation period.
     const responses = times.filter(t => t < WINDOW).length;
     const days = responses > times.length / 2 ? median(times) : null;
-    const net = median(changes), residual = median(residuals);
-    const amount = Math.abs(net) < SIGNAL_BPS ? 'No material change' : net < 0 ? 'Opposite direction' : Math.abs(residual) < 0.05 ? 'Full' : Math.abs(residual) <= 1 ? 'Near full' : residual > 0 ? 'Above full' : 'Partial';
-    rows.push({ provider, latestDecision, decisions: times.length, responses, days, percent: Math.round(median(amounts)), amount, rank: null });
+    const percent = Math.round(median(amounts));
+    const amount = percent === 0 ? 'No material change' : percent < 0 ? 'Opposite direction'
+      : percent === 100 ? 'Full' : Math.abs(percent - 100) <= 4 ? 'Near full' : percent > 100 ? 'Above full' : 'Partial';
+    rows.push({ provider, latestDecision, decisions: times.length, responses, days, percent, amount, rank: null });
   }
   rows.sort((a, b) => (a.days ?? Infinity) - (b.days ?? Infinity) || a.provider.localeCompare(b.provider));
   rows.forEach((row, i) => {

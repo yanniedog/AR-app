@@ -39,3 +39,15 @@ test('normalizes historical cut magnitudes from the recorded outcome', () => {
   const legacy = { ...calendar, decisions: calendar.decisions.map(d => ({ ...d, delta_bps: 25 })) };
   expect(rankBankBehaviour(data, legacy, 'Savings', 'cut')).toEqual(rankBankBehaviour(data, calendar, 'Savings', 'cut'));
 });
+test('uses the same typical share for the badge and displayed amount across different decision sizes', () => {
+  const allDates = Array.from({ length: 65 }, (_, n) => new Date(Date.UTC(2026, 3, n + 1)).toISOString().slice(0, 10));
+  const rates = allDates.map(() => 0.06);
+  const data = { ...base, run_date: allDates[64], run_dates: allDates,
+    banks: { Alpha: { Savings: { median: rates, best: rates, count: rates.map(() => 4) } } },
+    events: [move('Alpha', 1, -50), { ...move('Alpha', 1, -25), date: allDates[36] }],
+  };
+  const decisions = [...calendar.decisions, { ...calendar.decisions[0], date: allDates[36], delta_bps: -50 }];
+  expect(rankBankBehaviour(data, { ...calendar, decisions }, 'Savings', 'cut')[0]).toMatchObject({
+    percent: 125, amount: 'Above full', decisions: 2,
+  });
+});
