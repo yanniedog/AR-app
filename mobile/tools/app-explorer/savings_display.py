@@ -115,7 +115,7 @@ def enter_search(query, prefix, products, tiers, archive):
             continue
         field = next((n for n in nodes if n['class'] == 'android.widget.EditText'), None)
         count = next((n['text'] for n in nodes if resource(n) == 'published-deposit-count'), '')
-        counts = re.fullmatch(r'([\d,]+) / [\d,]+ products · ([\d,]+) rates', count)
+        counts = re.fullmatch(r'([\d,]+) / [\d,]+ products Â· ([\d,]+) rates', count)
         settled = counts and tuple(int(v.replace(',', '')) for v in counts.groups()) == (products, tiers)
         if field and field['text'] == query and settled:
             archive.writestr('search-ready.xml', xml)

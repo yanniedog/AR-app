@@ -58,7 +58,7 @@ class CatalogueNavigation(TestCase):
         products = node('open-published-deposit-tiers', clickable='true')
         tier_list = node('published-deposit-tiers-Savings-core-1-1')
         field = node(text='Search', **{'class': 'android.widget.EditText'})
-        count = node('published-deposit-count', text='12 / 595 products · 60 rates')
+        count = node('published-deposit-count', text='12 / 595 products Â· 60 rates')
         archives = Mock()
         with patch.object(census, 'adb'), patch.object(census, 'tap') as tap, patch.object(census.time, 'sleep'), \
              patch.object(census, 'hierarchy', side_effect=[(b'', [products, field]), (b'', [products, field]),
