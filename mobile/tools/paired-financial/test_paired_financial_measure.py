@@ -1,0 +1,196 @@
+"""Regressions for frozen HTTP replay and native identity coverage in paired receipts."""
+import copy
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import Mock, patch
+
+import paired_financial_measure as measure
+from paired_financial_paging import cards
+from xml.etree import ElementTree as ET
+
+
+class PreferenceIsolation(unittest.TestCase):
+    def test_each_behavior_starts_from_clean_preferences_on_the_same_edition(self):
+        saved = set()
+        calls = []
+        def seed(action, source, output):
+            calls.append((action, source, output))
+            if action == 'seed':
+                saved.clear()
+        def exercise(behavior, path, core):
+            self.assertFalse(saved)
+            saved.add('Card access')
+            return behavior
+        module = Mock()
+        module.run.side_effect = exercise
+        cases = ['restricted-savings-profile', 'savings-ime-reset']
+        source = Path('frozen')
+        with patch('paired_financial_public_seed.run', side_effect=seed):
+            for behavior in cases:
+                self.assertEqual(measure.native_behavior(module, behavior, Path(behavior), {}, source), behavior)
+        self.assertEqual(calls, [(action, source, Path(b)) for b in cases for action in ('seed', 'verify')])
+
+
+class FrozenSources(unittest.TestCase):
+    def test_immutable_bytes_deduplicate_and_bank_samples_replay_in_order(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory)
+            archive = measure.SourceArchive(path, True)
+            archive.fetch_live = Mock(side_effect=[(200, b'edition'), (200, b'first'), (200, b'conflicting')])
+            for _ in range(2):
+                self.assertEqual(archive.fetch('https://edition.example'), b'edition')
+            for expected in (b'first', b'conflicting'):
+                self.assertEqual(archive.fetch('https://a.example', 'x-v: 7', public_bank=True), expected)
+            self.assertEqual(archive.fetch_live.call_count, 3)
+            measure.write(path / 'requests.json', archive.index)
+            replay = measure.SourceArchive(path, False)
+            replay.fetch_live = Mock(side_effect=AssertionError('replay made a live request'))
+            for expected in (b'first', b'conflicting'):
+                self.assertEqual(replay.fetch('https://a.example', 'x-v: 7', public_bank=True), expected)
+            with self.assertRaisesRegex(ValueError, 'Missing frozen'):
+                replay.fetch('https://a.example', 'x-v: 7', public_bank=True)
+            self.assertTrue(replay.missing)
+            (path / 'bodies' / measure.digest(b'edition')).write_bytes(b'changed')
+            with self.assertRaisesRegex(ValueError, 'SHA-256'):
+                replay.fetch('https://edition.example')
+            replay.fetch_live.assert_not_called()
+
+    def test_unavailable_bank_is_an_explicit_frozen_failure(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory)
+            archive = measure.SourceArchive(path, True)
+            archive.fetch_live = Mock(side_effect=ValueError('Unavailable bank'))
+            with self.assertRaisesRegex(ValueError, 'Unavailable bank'):
+                archive.fetch('https://bank.example')
+            measure.write(path / 'requests.json', archive.index)
+            with self.assertRaisesRegex(ValueError, 'Unavailable bank'):
+                measure.SourceArchive(path, False).fetch('https://bank.example')
+
+
+class VisibleFinancialEvidence(unittest.TestCase):
+    def setUp(self):
+        self.report = dict(captureBinding='core_sha256', movements=[],
+                           banks=[dict(state='read', section='TD', product='td', counts={'value_present': 1})],
+                           retail=[dict(url='retail', rows=[dict(product='td', tier=0, state='payment_frequency_differs')])],
+                           checkpoints=[], quotes=[])
+        for section in ('Mortgage', 'TD', 'Savings'):
+            self.report['checkpoints'].append(dict(step=section + '-tab', section=section, errors=[], rows=[
+                dict(state='matched', product='key', tier=0, field='rate', displayedPercent='2.25', coreFraction='0.0225')]))
+            self.report['quotes'].append(dict(section=section, state='matched', product='key', tier=0, publishedField='rate',
+                                              tapped='Account, Lender, Rate 2.25%, Tier #0', publishedFraction='0.0225'))
+
+    def test_identity_substitution_and_source_state_changes_are_visible(self):
+        before = measure.summarize(self.report)
+        changed = copy.deepcopy(self.report)
+        changed['checkpoints'][0]['rows'][0]['tier'] = 6
+        changed['retail'][0]['rows'][0]['state'] = 'retail_rate_differs'
+        after = measure.summarize(changed)
+        self.assertNotEqual(before['coverage'], after['coverage'])
+        self.assertNotEqual(before['display'], after['display'])
+        self.assertNotEqual(before['findings'], after['findings'])
+        self.assertEqual(len(before['findings']), len(after['findings']))
+
+    def test_selected_quote_and_successful_numeric_movement_are_distinct_display_observations(self):
+        before = measure.summarize(self.report)
+        changed = copy.deepcopy(self.report)
+        changed['quotes'][1]['tapped'] = 'Account, Lender, Rate 2.3%, Tier #0'
+        after = measure.summarize(changed)
+        self.assertEqual(before['coverage'], after['coverage'])
+        self.assertNotEqual(before['display'], after['display'])
+        changed['movements'] = [dict(section='Savings', product='key', tier=0, day='2026-12-03',
+            basis='selected_tier', metric='rate', dateLabel='today', bps=5, observedBps=5,
+            observations=[dict(rate='0.0220'), dict(rate='0.0225')], state='selected_tier_core_delta_matches')]
+        one = measure.summarize(changed)
+        changed['movements'][0]['bps'] = 6
+        self.assertNotEqual(one['display'], measure.summarize(changed)['display'])
+        del changed['movements'][0]['observedBps']
+        with self.assertRaisesRegex(ValueError, 'delta'):
+            measure.summarize(changed)
+
+    def test_missing_native_or_bank_evidence_fails(self):
+        for edit in [lambda r: r['checkpoints'][0]['rows'].clear(),
+                     lambda r: r['checkpoints'][0]['rows'][0].update(state='ambiguous_identity'),
+                     lambda r: r['quotes'][0].update(state='unverified'),
+                     lambda r: r['banks'][0].update(counts={'unmatched_scope': 3}),
+                     lambda r: r['retail'][0].update(missingProducts=['absent']),
+                     lambda r: r.update(captureBinding='date_only')]:
+            with self.subTest(edit=edit):
+                report = copy.deepcopy(self.report)
+                edit(report)
+                with self.assertRaises(ValueError):
+                    measure.summarize(report)
+
+    def test_only_retained_http_refusal_preserves_every_expected_retail_tier(self):
+        from types import SimpleNamespace
+        import retail_rates as retail
+        products = {(section, 'key'): [dict(provider=section)] for section in ('Mortgage', 'Savings', 'TD')}
+        for key in (retail.JUDO_PERSONAL, retail.AMB_INCOME, retail.AMB_INVEST):
+            products['TD', key] = [dict(provider=key, term_months=9, interest_payment='monthly', rate='0.0525', rate_index=t)
+                                   for t in (3, 6)]
+        report = dict(shownDate='2026-12-03', checkpoints=[], quotes=[], sectionCoverage={},
+                      banks=[dict(section=section, product=key, state='read') for section, key in products])
+        for name, section in measure.CHECKPOINTS.items():
+            report['checkpoints'].append(dict(step=name, section=section, rows=[dict(product='key')]))
+        for section, name in measure.QUOTES.items():
+            report['quotes'].append(dict(section=section, capture='01-' + name))
+            report['sectionCoverage'][section] = dict(publishedProducts=sum(s == section for s, _ in products), capturedProducts=1)
+        report['retail'] = [
+            dict(url=retail.JUDO, productKeys=[retail.JUDO_PERSONAL], error='HTTP 403'),
+            dict(url=retail.AMB, productKeys=[retail.AMB_INCOME, retail.AMB_INVEST], rows=[
+                dict(product=key, tier=t, state='rate_and_frequency_match')
+                for key in [retail.AMB_INCOME, retail.AMB_INVEST] for t in [3, 6]])]
+        status = dict(request=dict(url=retail.JUDO), httpStatus=403, sha256='a'*64)
+        archive = SimpleNamespace(index={'judo': status})
+        measure.validate_coverage(report, products, archive)
+        inherited = report['retail'][0]['rows']
+        self.assertEqual([r['tier'] for r in inherited], [3, 6])
+        self.assertTrue(all(r['state'] == 'inherited_http_unverified' and r['bodySha256'] == 'a'*64 for r in inherited))
+        for change in [lambda r: r['checkpoints'].pop(), lambda r: r['quotes'].pop(),
+                       lambda r: r['banks'].pop(), lambda r: r['retail'][1]['rows'].pop()]:
+            changed = copy.deepcopy(report)
+            change(changed)
+            with self.assertRaises(ValueError):
+                measure.validate_coverage(changed, products, archive)
+        with self.assertRaisesRegex(ValueError, 'No retained HTTP'):
+            measure.validate_coverage(report, products, SimpleNamespace(index={}))
+
+    def test_partial_keyboard_occlusion_and_out_of_view_nodes_do_not_supply_rate_evidence(self):
+        node = dict(pkg='com.eyex.australianrates', enabled=True, bounds=[0, 20, 150, 55])
+        self.assertTrue(measure.visible_native(node, [200, 200], [0, 56, 200, 200]))
+        self.assertFalse(measure.visible_native(node, [200, 200], [0, 54, 200, 200]))
+        self.assertFalse(measure.visible_native({**node, 'bounds': [-1, 20, 100, 55]}, [200, 200], None))
+
+    def test_cold_start_movement_requires_a_matching_native_claim_and_exact_selected_source_day(self):
+        product = dict(product_key='k', rate_index=5, rate='0.0525')
+        core = dict(run_date='2026-12-03', sections={s:{'rates':[product]} for s in ('Mortgage','Savings','TD')})
+        card = dict(product='k',tier=5,state='matched',field='rate')
+        result = dict(checkpoints=[dict(step='savings',section='Savings',rows=[card])], movements=[])
+        missing = measure.movement_denominator(result,core,'f'*64)
+        self.assertEqual(missing['sourceState'],'no-published-cold-start-move-index')
+        core['exact_rate_moves'] = {'Savings':{'k':{'5':['2026-12-02',0.05,'2026-12-03',0.0525]}}}
+        with self.assertRaisesRegex(ValueError, 'Missing, extra'):
+            measure.movement_denominator(result,core,'f'*64)
+        card['movement'] = dict(bps=25,basis='selected_tier')
+        with self.assertRaisesRegex(ValueError,'misdated'):
+            measure.movement_denominator(result,core,'f'*64)
+        result['movements'] = [dict(section='Savings',product='k',tier=5,basis='selected_tier',metric='rate',day='2026-12-03',bps=25)]
+        checked = measure.movement_denominator(result,core,'f'*64)
+        self.assertEqual(checked['rows'][0][-1],{'day':'2026-12-03','bps':25.0})
+
+    def test_mortgage_rows_use_displayed_product_provider_tier_and_price(self):
+        row = dict(product_key='k', rate_index=5, comparison_rate='0.0525', repayment_type='INTEREST_ONLY')
+        index = {('loan, lender', 5): [row]}
+        node = ET.Element('node', {'clickable': 'true', 'package': 'com.eyex.australianrates',
+                                   'content-desc': 'Loan, Lender, Comparison rate 5.25%, Tier #5'})
+        self.assertEqual(cards([node], index)[0]['repayment'], 'INTEREST_ONLY')
+        node.set('content-desc', 'Loan, Lender, Comparison rate 5.26%, Tier #5')
+        with self.assertRaisesRegex(ValueError, 'price'):
+            cards([node], index)
+        node.set('content-desc', 'Loan, Lender, Comparison rate 5.25%, Tier #6')
+        with self.assertRaisesRegex(ValueError, 'identity'):
+            cards([node], index)
+
+
+if __name__ == '__main__':
+    unittest.main()
