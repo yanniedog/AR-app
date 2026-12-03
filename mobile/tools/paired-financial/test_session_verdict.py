@@ -15,10 +15,17 @@ class SessionComparison(unittest.TestCase):
                        dict(name=name, pairedNativeAnchor=True, key='KEYCODE_UNKNOWN')]
         script += [dict(name='read result', shot='read result', then={'label': 'Matched'}),
                    dict(name='return to rates', back=True), dict(name='search Macquarie', type='Macquarie')]
-        for case in ('pass', 'new delay', 'frozen', 'missing script', 'out-of-scope jank', 'affected jank', 'jank plus failure'):
+        for case in ('pass', 'new delay', 'frozen', 'missing script', 'out-of-scope jank', 'affected jank', 'jank plus failure',
+                     'no input', 'actual correction', 'missing geometry', 'original gesture delayed', 'wrong role'):
             with self.subTest(case=case), tempfile.TemporaryDirectory() as tmp:
                 root = Path(tmp)
                 (root / 'scope.json').write_text(json.dumps(dict(behaviors=['restricted-savings-profile' if case in ('out-of-scope jank','jank plus failure') else 'savings-ime-reset'])))
+                for_role = 'base' if case == 'wrong role' else 'candidate'
+                anchor = dict(correctionCount=1 if case == 'actual correction' else 0,
+                              initialTop=1174, targetTop=1174, finalTop=1174)
+                if case != 'missing geometry':
+                    (root / 'viewport-comparison.json').write_text(json.dumps(
+                        dict(nativeAnchors={for_role:dict(anchors={'scroll rates back':anchor})})))
                 for role in ('base', 'candidate'):
                     side = root / role
                     (side / 'ui').mkdir(parents=True)
@@ -26,6 +33,10 @@ class SessionComparison(unittest.TestCase):
                     for i, step in enumerate(script):
                         data = dict(n=i+1, slug=str(i), name=step['name'], session=True, alive=True, settleMs=10)
                         if step['name'] == 'read result' and role == 'candidate' or (step['name'] == 'return to rates' and (case == 'pass' or (case == 'new delay' and role == 'candidate'))):
+                            data['responseLowerBoundMs'] = 4500
+                        if role == 'candidate' and (
+                            step['name'] == 'scroll rates back' and case in ('no input','actual correction','missing geometry','wrong role')
+                            or step['name'] == 'gesture: scroll rates back' and case == 'original gesture delayed'):
                             data['responseLowerBoundMs'] = 4500
                         if step['name'] == 'search Macquarie' and 'jank' in case and role == 'candidate':
                             data['frames'] = dict(frames=70, janky=68)
@@ -44,11 +55,11 @@ class SessionComparison(unittest.TestCase):
                                                                     session=dict(outcome='fail' if 'jank' in case and role=='candidate' else 'attention'))))
                 command = Path(__file__).with_name('paired_financial_session_verdict.mjs')
                 result = subprocess.run(['node', command, root], capture_output=True)
-                self.assertEqual(result.returncode == 0, case in ('pass','out-of-scope jank'))
+                self.assertEqual(result.returncode == 0, case in ('pass','out-of-scope jank','no input'))
                 if case != 'missing script':
                     verdict = json.loads((root / 'session-comparison.json').read_bytes())
                     self.assertEqual(verdict['observationOnly'], ['read result'])
-                    self.assertEqual(bool(verdict['blocked']), case not in ('pass','out-of-scope jank'))
+                    self.assertEqual(bool(verdict['blocked']), case not in ('pass','out-of-scope jank','no input'))
                     if case == 'out-of-scope jank':
                         self.assertEqual(verdict['diagnostics']['candidate']['original']['outcome'], 'fail')
                         self.assertEqual(verdict['unrelatedTiming'][0]['kind'], 'jank')

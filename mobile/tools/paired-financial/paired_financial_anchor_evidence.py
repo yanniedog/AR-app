@@ -128,7 +128,8 @@ def verify_role(directory):
                     and (int(up[2])>int(down[2])) == (move['direction']=='up'), 'correction gesture contradicts receipt')
             if move['fromTop'] is not None:
                 require(move['direction'] == ('up' if move['fromTop']<target else 'down'), 'correction moved away from target')
-        result[name] = dict(anchorId=key, targetTop=target, finalTop=final_top)
+        result[name] = dict(anchorId=key, targetTop=target, finalTop=final_top,
+                            initialTop=samples[0]['top'], correctionCount=len(corrections))
         originals.extend(original['cards'])
     canonical_cards = set()
     for name in CHECKPOINTS:
