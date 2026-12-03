@@ -544,7 +544,7 @@ export function createRefreshActions(set: StoreSet, get: StoreGet) {
               // manifest whose hashes changed; background refresh may not re-ensure them.
               ...(optionalWork.historyBanks ? { historyBanks: null, historyBanksError: null } : {}),
               ...(optionalWork.bankInsights ? { bankInsights: null, bankInsightsError: null } : {}),
-              ...(live.manifest?.files.rba_calendar?.sha256 !== remote.files.rba_calendar?.sha256
+              ...(!remote.files.rba_calendar || live.manifest?.files.rba_calendar?.sha256 !== remote.files.rba_calendar.sha256
                 ? { rbaCalendar: null, rbaCalendarSha: null, rbaCalendarError: null } : {}),
               ...(searchIndexChanged ? {
                 // A corrected optional index can arrive without a core SHA
@@ -790,9 +790,10 @@ export function createRefreshActions(set: StoreSet, get: StoreGet) {
           ...(remote.payload_revision ? {
             historyBanks: optionalWork.historyBanks ? null : get().historyBanks, historyBanksError: null,
             bankInsights: optionalWork.bankInsights ? null : get().bankInsights, bankInsightsError: null,
-            rbaCalendar: optionalWork.rbaCalendar ? null : get().rbaCalendar,
-            rbaCalendarSha: optionalWork.rbaCalendar ? null : get().rbaCalendarSha, rbaCalendarError: null,
+            rbaCalendarError: null,
           } : {}),
+          ...(!remote.files.rba_calendar || (remote.payload_revision && optionalWork.rbaCalendar)
+            ? { rbaCalendar: null, rbaCalendarSha: null, rbaCalendarError: null } : {}),
           searchIndex: null,
           searchIndexStatus: 'idle',
           searchIndexError: null,

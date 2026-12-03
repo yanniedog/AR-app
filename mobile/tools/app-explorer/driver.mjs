@@ -455,6 +455,13 @@ function appPid() {
   return (sh(`pidof ${PKG}`, { allowFail: true }) || '').trim();
 }
 
+export function reconcileCheckboxRetry(first, retry) {
+  if (retry.alive && !retry.error) {
+    first.recoveredAssertion = first.error;
+    delete first.error;
+  }
+}
+
 export function processSurvivedBoundaryProbe(beforePid, afterPid) {
   return Boolean(beforePid && afterPid && beforePid === afterPid);
 }
@@ -976,6 +983,23 @@ class Explorer {
         if (rec.responseMs == null) rec.error = `no reaction to tap on ${JSON.stringify(sel)}`;
       }
       await this.postconditions(step, rec);
+      // A fresh observation of the original unchecked control makes one retry
+      // possible without blindly toggling a selection that already succeeded.
+      if (step.session && step.tap?.checked === false && step.then?.checked === true &&
+          step.tap.label && step.tap.label === step.then.label && rec.error?.startsWith('UI assertion failed:')) {
+        const fresh = await dumpUi(Date.now() + 5000);
+        const original = findNode(fresh.nodes.filter(n => n.pkg === PKG && n.enabled && n.clickable), step.tap);
+        if (original) {
+          this.current = fresh;
+          const next = centre(original);
+          const t1 = Date.now();
+          sh(`input tap ${next.join(' ')}`);
+          const retry = await this.record(`${label} again`, { tapped: rec.tapped, retapped: true, at: next }, undefined, t1);
+          await this.postconditions(step, retry);
+          reconcileCheckboxRetry(rec, retry);
+          return retry;
+        }
+      }
       return rec;
     }
     if (step.tapXY) {
@@ -995,6 +1019,20 @@ class Explorer {
       const quoted = `'${String(step.type).replace(/ /g, '%s').replace(/'/g, `'\\''`)}'`;
       sh(`input text ${quoted}`);
       if (step.submit) sh('input keyevent 66');
+      if (step.dismissKeyboard) {
+        const deadline = Date.now() + 5000;
+        let sentBack = false;
+        let bounds = visibleKeyboardBounds(this.size);
+        while (bounds !== null && Date.now() < deadline) {
+          if (bounds && !sentBack) {
+            sh('input keyevent KEYCODE_BACK');
+            sentBack = true;
+          }
+          await sleep(150);
+          bounds = visibleKeyboardBounds(this.size);
+        }
+        if (bounds !== null) return this.record(label, { error: 'Could not verify keyboard dismissal' });
+      }
       const rec = await this.record(label, {}, undefined, t0);
       await this.postconditions(step, rec);
       return rec;
@@ -1070,8 +1108,14 @@ class Explorer {
     const deadline = Date.now() + (step.thenTimeoutMs ?? 8000);
     const initialNodes = this.current.nodes;
     let nodes = initialNodes;
+    let lastAvailable;
+    let verifiedAfterInitialCapture = false;
     while (true) {
       const { available, matched, missing, present } = uiConditions(nodes, required, forbidden);
+      if (available) {
+        lastAvailable = { missing, present };
+        if (nodes !== initialNodes) verifiedAfterInitialCapture = true;
+      }
       if (matched) {
         // Retain the exact hierarchy that satisfied a delayed assertion.
         if (nodes !== initialNodes) {
@@ -1087,9 +1131,11 @@ class Explorer {
       }
       const remaining = deadline - Date.now();
       if (remaining <= 0) {
-        rec.error = available
-          ? `UI assertion failed: missing ${JSON.stringify(missing)}, still visible ${JSON.stringify(present)}`
-          : 'UI assertion failed: app hierarchy unavailable';
+        const details = lastAvailable
+          && `missing ${JSON.stringify(lastAvailable.missing)}, still visible ${JSON.stringify(lastAvailable.present)}`;
+        rec.error = available || verifiedAfterInitialCapture
+          ? `UI assertion failed: ${details}`
+          : `UI assertion failed: app hierarchy unavailable${details ? `; initial capture: ${details}` : ''}`;
         return;
       }
       await sleep(Math.min(300, remaining));

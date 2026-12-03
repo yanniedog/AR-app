@@ -102,13 +102,28 @@ const ACTIONS_BOOKKEEPING = new Set([
 export function expectedProductChecks(files) {
   const names = [...DEFAULT_REQUIRED_CHECKS,
     'Analyze (actions)', 'Analyze (javascript-typescript)', 'Analyze (java-kotlin)'];
-  if (files.some(file => file.startsWith('mobile/') || file === '.github/workflows/android-emulator-validation.yml')) {
-    names.push('nativeRelease x86_64 (artifact only)');
-  }
+  // Required mobile-ci includes the applicable exact-head candidate walkthrough.
   if (files.some(file => file.startsWith('mobile/tools/app-explorer/') || file === '.github/workflows/app-explorer.yml')) {
     names.push('explore', 'rate-evidence', 'publish');
   }
   return names;
+}
+
+export function currentReviewReceipt(latestRuns, sha, number) {
+  return latestRuns.filter(run => run.head_sha === sha && run.app?.slug === 'github-actions' &&
+    run.name === 'review-settled' && run.external_id === `review-settled-pr-${number}`)
+    .sort((a, b) => b.id - a.id)[0];
+}
+
+// A PR event can attach the publisher workflow to the PR head. GitHub cancels
+// an older waiting job when another refresh for that PR takes its place.
+export function productCheckRuns(runs, sha, number, isPublisherSuite) {
+  const receipt = currentReviewReceipt(runs, sha, number);
+  if (receipt?.status !== 'completed' || receipt.conclusion !== 'success') return runs;
+  return runs.filter(run => !(run.head_sha === sha && run.app?.slug === 'github-actions' &&
+    run.status === 'completed' && run.conclusion === 'cancelled' &&
+    (run.name === 'select' || run.name === `refresh (${number})`) &&
+    Number.isSafeInteger(run.check_suite?.id) && isPublisherSuite(run.check_suite.id)));
 }
 
 /** Reject pending/failing exact-head checks; superseded attempts do not count. */

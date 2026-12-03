@@ -1,7 +1,7 @@
 import { reviewBlockers } from './premerge-review.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { pendingReviewerChecks, blockingHeadChecks, blockingCommitStatuses, expectedProductChecks, decideExploreDispatch, decidePullRequest, isBaseSyncCommit, decideReleaseCatchUp, isReleasePath, needsBranchUpdate, RELEASE_SETTLE_MS } from './pr-auto-merge-policy.mjs';
+import { pendingReviewerChecks, currentReviewReceipt, productCheckRuns, blockingHeadChecks, blockingCommitStatuses, expectedProductChecks, decideExploreDispatch, decidePullRequest, isBaseSyncCommit, decideReleaseCatchUp, isReleasePath, needsBranchUpdate, RELEASE_SETTLE_MS } from './pr-auto-merge-policy.mjs';
 
 const ctx = (commitAuthors = ['yanniedog', 'claude']) => ({ owner: 'yanniedog', repo: 'yanniedog/AR-app',
   trustedAuthors: ['yanniedog', 'claude'], commitAuthors });
@@ -86,6 +86,30 @@ test('exact-head checks reject audit failures and pending native builds, not sup
     check('rate-evidence', 'success', 4), check('Reconcile auto-merge', null, 5)], sha), []);
 });
 
+test('a successful review receipt supersedes only cancelled jobs from its publisher workflow', () => {
+  const check = { id: 1, head_sha: 'head', app: { slug: 'github-actions' }, status: 'completed' };
+  const receipt = { ...check, name: 'review-settled', conclusion: 'success', external_id: 'review-settled-pr-713' };
+  const refresh = { ...check, name: 'refresh (713)', check_suite: { id: 33 }, conclusion: 'cancelled' };
+  const keep = [
+    { ...refresh, name: 'mobile-ci' },
+    { ...refresh, check_suite: { id: 44 } },
+    { ...refresh, conclusion: 'failure' },
+    { ...refresh, status: 'in_progress', conclusion: null },
+    { ...refresh, name: 'refresh (714)' },
+  ];
+  const productRuns = runs => productCheckRuns(runs, 'head', 713, suiteId => suiteId === 33);
+  // A retried suite may expose only its refresh job in GitHub's latest rollup.
+  assert.equal(currentReviewReceipt([refresh], 'head', 713), undefined);
+  assert.equal(currentReviewReceipt([refresh, receipt], 'head', 713), receipt);
+  assert.deepEqual(productRuns([receipt, refresh, { ...refresh, name: 'select' }, ...keep]), [receipt, ...keep]);
+  for (const other of [{ external_id: 'review-settled-pr-714' }, { head_sha: 'old' }, { app: { slug: 'unrelated' } }]) {
+    assert.ok(productRuns([{ ...receipt, ...other }, refresh]).includes(refresh));
+  }
+  const pending = { ...receipt, id: 2, status: 'in_progress', conclusion: null };
+  assert.ok(productRuns([receipt, refresh, pending]).includes(refresh));
+  assert.ok(productRuns([refresh]).includes(refresh));
+});
+
 test('advisory vendor availability cannot block CI and a CI name cannot spoof a vendor', () => {
   const sha = 'head';
   const row = (name, slug, conclusion, id) => ({ name, app: { id, slug }, conclusion,
@@ -95,7 +119,9 @@ test('advisory vendor availability cannot block CI and a CI name cannot spoof a 
   assert.deepEqual(blockingHeadChecks([...green, row('CodeRabbit', 'coderabbitai', 'failure', 3)], sha), []);
   assert.ok(blockingHeadChecks([...green, row('CodeRabbit', 'github-actions', 'failure', 3)], sha).length);
   assert.ok(blockingHeadChecks([green[0], row('bot-feedback-gate', 'coderabbitai', 'success', 2)], sha).length);
-  assert.ok(blockingHeadChecks(green, sha, expectedProductChecks(['mobile/src/x.ts'])).some(v => v.includes('nativeRelease')));
+  const mobileChecks = expectedProductChecks(['mobile/src/x.ts']);
+  assert.ok(mobileChecks.includes('mobile-ci'));
+  assert.ok(!mobileChecks.includes('nativeRelease x86_64 (artifact only)'));
   assert.ok(expectedProductChecks(['mobile/tools/app-explorer/x.mjs']).includes('rate-evidence'));
   assert.ok(blockingCommitStatuses([{context:'CodeRabbit', creator:{login:'coderabbitai[bot]'}, id:1, state:'pending'}]).length);
   assert.deepEqual(blockingCommitStatuses([{context:'CodeRabbit', creator:{login:'coderabbitai[bot]'}, id:1, state:'error'}]), []);

@@ -260,6 +260,7 @@ describe('core section integrity', () => {
       explicit_term_deposit_in_savings: 1,
     });
     expect(result.integrity.quarantines.countImpacts).toEqual({
+      bySection: { Savings: { rates: 1, products: 1, providers: 0 } },
       rates: 1,
       products: 1,
       providers: 0,

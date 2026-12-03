@@ -108,18 +108,7 @@ export async function readLiveAppHealthSnapshot(options: {
   signal?: AbortSignal;
 }): Promise<AppHealthDataSnapshot> {
   const { guard, contract, appVersion, onProgress, signal } = options;
-  let manifestRaw = await fetchJson(contract.manifestUrl, 'Live manifest', signal);
-  await onProgress?.('manifest:fetched');
-  const manifestObject = object(manifestRaw, 'Live manifest');
-  let files = object(manifestObject.files, 'Live manifest files');
-  let coreFile = manifestFile(files.core, 'Core asset');
-  let detailsFile = manifestFile(files.details, 'Details asset');
-  const declaredUrls = Object.values(files)
-    .flatMap((value) => {
-      try { return [manifestFile(value, 'Manifest asset').url]; } catch { return []; }
-    });
-  guard.allowManifestAssets(declaredUrls);
-
+  let manifestRaw: unknown;
   const datesRaw = await fetchJson(contract.datesIndexUrl, 'Dates index', signal);
   await onProgress?.('dates-index:fetched');
   const dates = parseDatesIndex(datesRaw, contract.repo);
@@ -137,12 +126,21 @@ export async function readLiveAppHealthSnapshot(options: {
     const selected = JSON.parse(strFromU8(bytes)) as Manifest;
     assertRevisionManifest(selected, head, dates.latest_date, contract.repo);
     manifestRaw = selected;
-    files = selected.files as unknown as Record<string, unknown>;
-    coreFile = manifestFile(files.core, 'Core asset');
-    detailsFile = manifestFile(files.details, 'Details asset');
-    guard.allowManifestAssets(Object.values(selected.files).map((file) => file.url));
     await onProgress?.('revision:verified');
+  } else {
+    manifestRaw = await fetchJson(contract.manifestUrl, 'Live manifest', signal);
+    await onProgress?.('manifest:fetched');
   }
+
+  const manifestObject = object(manifestRaw, 'Live manifest');
+  const files = object(manifestObject.files, 'Live manifest files');
+  const coreFile = manifestFile(files.core, 'Core asset');
+  const detailsFile = manifestFile(files.details, 'Details asset');
+  const declaredUrls = Object.values(files)
+    .flatMap((value) => {
+      try { return [manifestFile(value, 'Manifest asset').url]; } catch { return []; }
+    });
+  guard.allowManifestAssets(declaredUrls);
 
   const coreRaw = await fetchVerifiedAsset<CorePayload>(coreFile, 'Core asset', onProgress, signal);
   await sealCoreHistoryAsync(coreRaw, () => yieldToUi(0));

@@ -24,6 +24,9 @@ export interface Palette {
   rateLoan: string;
   rateDeposit: string;
   favorite: string;
+  /** Repayment categories, not financial status or action roles. */
+  repaymentPI: string;
+  repaymentIO: string;
 }
 
 /**
@@ -72,6 +75,13 @@ function parseHexColor(hex: string): Rgb | null {
     parseInt(value.slice(2, 4), 16),
     parseInt(value.slice(4, 6), 16),
   ];
+}
+
+/** A near match in every sRGB channel can obscure a label's semantic role. */
+export function similarInk(first: string, second: string): boolean {
+  const a = parseHexColor(first);
+  const b = parseHexColor(second);
+  return !!a && !!b && a.every((channel, index) => Math.abs(channel - b[index]) <= 32);
 }
 
 function channelLuminance(channel: number): number {
@@ -208,6 +218,8 @@ export const DARK: Palette = {
   rateLoan: LEDGER_DARK.clay,
   rateDeposit: LEDGER_DARK.success,
   favorite: LEDGER_DARK.wattle,
+  repaymentPI: '#80D8E9',
+  repaymentIO: '#C4A5F4',
 };
 
 /** Compatibility map for screens migrating incrementally to Rate Ledger. */
@@ -236,4 +248,6 @@ export const LIGHT: Palette = {
   rateLoan: LEDGER_LIGHT.clay,
   rateDeposit: LEDGER_LIGHT.success,
   favorite: LEDGER_LIGHT.wattle,
+  repaymentPI: '#006579',
+  repaymentIO: '#7044A3',
 };
