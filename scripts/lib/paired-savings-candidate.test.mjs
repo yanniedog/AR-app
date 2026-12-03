@@ -29,6 +29,7 @@ function fixture() {
   const jobs = names.map((name) => ({
     name,
     run_id: 11,
+    run_attempt: 1,
     head_sha: source,
     status: 'completed',
     conclusion: 'success',
@@ -40,13 +41,22 @@ function fixture() {
             : 'Read each published Savings tier from its visible Android text',
         conclusion: 'success',
       },
-      { name: 'Save on-screen evidence', conclusion: 'success' },
+      {
+        name:
+          name === 'candidate-apk'
+            ? 'Run actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9'
+            : 'Save on-screen evidence',
+        conclusion: 'success',
+        started_at: '2026-12-03T10:09:01Z',
+        completed_at: '2026-12-03T10:09:05Z',
+      },
     ],
   }));
   const assets = ['explorer-apk-', 'savings-display-Savings-', 'savings-display-Savings-unpriced-'].map(
     (prefix, index) => ({
       name: prefix + source,
       expired: false,
+      created_at: '2026-12-03T10:09:04Z',
       id: index + 1,
       size_in_bytes: 100,
       workflow_run: { id: 11, head_sha: source },
@@ -81,6 +91,8 @@ test('requires both independently attributed non-skipped candidate census jobs a
     (f) => (f.jobs[1].steps[0].conclusion = 'skipped'),
     (f) => (f.jobs[2].name = f.jobs[1].name),
     (f) => delete f.assets[0].expired,
+    (f) => (f.jobs[0].run_attempt = 2),
+    (f) => (f.assets[1].created_at = '2026-12-03T10:00:00Z'),
     (f) => (f.jobs[0].steps[0].conclusion = 'skipped'),
     (f) => (f.assets[0].expired = true),
     (f) => f.assets.pop(),

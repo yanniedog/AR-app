@@ -37,6 +37,7 @@ export function savingsCandidateVerified(identity, read) {
     jobs.jobs.some(
       (job) =>
         job.run_id !== run.id ||
+        job.run_attempt !== run.run_attempt ||
         job.head_sha !== sha ||
         job.status !== 'completed' ||
         job.conclusion !== 'success',
@@ -70,18 +71,33 @@ export function savingsCandidateVerified(identity, read) {
     return false;
   const artifacts = read('actions/runs/' + run.id + '/artifacts?per_page=100');
   if (!complete(artifacts, 'artifacts')) return false;
-  const retained = ['explorer-apk-', 'savings-display-Savings-', 'savings-display-Savings-unpriced-'].map(
-    (prefix) =>
-      artifacts.artifacts.filter(
-        (a) =>
-          a.name === prefix + sha &&
-          a.expired === false &&
-          positive(a.id) &&
-          positive(a.size_in_bytes) &&
-          a.workflow_run?.id === run.id &&
-          a.workflow_run?.head_sha === sha &&
-          /^sha256:[a-f0-9]{64}$/.test(a.digest),
-      ),
-  );
-  return retained.every((found) => found.length === 1);
+  // The feature workflow's archive names use only the SHA. Bind each archive
+  // to its own successful upload step in this exact attempt.
+  const uploads = [
+    ['explorer-apk-', build[0], 'Run actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9'],
+    ...['Savings', 'Savings-unpriced'].map((section) => [
+      'savings-display-' + section + '-',
+      measures.find((j) => j.name === 'savings-display (Savings, ' + section + ')'),
+      'Save on-screen evidence',
+    ]),
+  ];
+  return uploads.every(([prefix, job, stepName]) => {
+    const matches = artifacts.artifacts.filter((a) => a.name === prefix + sha);
+    const item = matches.length === 1 && matches[0];
+    const steps = job.steps.filter((s) => s.name === stepName && s.conclusion === 'success');
+    const step = steps.length === 1 && steps[0];
+    const stamp = Math.floor(Date.parse(item?.created_at) / 1000);
+    return Boolean(
+      item &&
+        step &&
+        item.expired === false &&
+        positive(item.id) &&
+        positive(item.size_in_bytes) &&
+        item.workflow_run?.id === run.id &&
+        item.workflow_run?.head_sha === sha &&
+        /^sha256:[a-f0-9]{64}$/.test(item.digest) &&
+        Math.floor(Date.parse(step.started_at) / 1000) <= stamp &&
+        stamp <= Math.floor(Date.parse(step.completed_at) / 1000),
+    );
+  });
 }
