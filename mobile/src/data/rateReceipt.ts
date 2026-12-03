@@ -86,13 +86,13 @@ export function rateReceiptShareText(receipt: RateReceipt): UiText {
     .map(fact => uiJoin(fact.label, ': ', fact.value));
   const sourceFacts = rateConditionReceiptLines(receipt);
   const links = receipt.officialSources.map(source => uiJoin(source.label, ': ', uiIdentifier(source.url)));
-  return uiJoin(uiProviderName({ provider: receipt.provider }), ' Â· ', uiProductName({ product_name: receipt.productName }),
-    ' Â· ', 'Rate index', ': ', uiCount(receipt.rateIndex), ' Â· ', 'Advertised', ': ', receipt.advertisedRate,
-    receipt.comparisonRate ? uiJoin(' Â· ', 'Comparison', ': ', receipt.comparisonRate) : null,
-    ' Â· ', 'Observed', ': ', uiDate(receipt.evidenceDate),
-    ...values.flatMap(fact => [uiLabel(' Â· '), fact]),
-    ...sourceFacts.flatMap(fact => [uiLabel(' Â· '), fact]),
-    ...links.flatMap(fact => [uiLabel(' Â· '), fact]), ' Â· ', 'Fees unverified');
+  return uiJoin(uiProviderName({ provider: receipt.provider }), ' · ', uiProductName({ product_name: receipt.productName }),
+    ' · ', 'Rate index', ': ', uiCount(receipt.rateIndex), ' · ', 'Advertised', ': ', receipt.advertisedRate,
+    receipt.comparisonRate ? uiJoin(' · ', 'Comparison', ': ', receipt.comparisonRate) : null,
+    ' · ', 'Observed', ': ', uiDate(receipt.evidenceDate),
+    ...values.flatMap(fact => [uiLabel(' · '), fact]),
+    ...sourceFacts.flatMap(fact => [uiLabel(' · '), fact]),
+    ...links.flatMap(fact => [uiLabel(' · '), fact]), ' · ', 'Fees unverified');
 }
 
 export interface NegotiationComparable {
@@ -189,8 +189,8 @@ function addFact(facts: ReceiptFact[], label: UiCopy, value: UiText | null): voi
 }
 
 
-/** Repeated Unknown facts read once with a count; same-shape percentage fees read as one range. */
-function condenseFacts(facts: ReceiptFact[]): ReceiptFact[] {
+/** Repeated Unknown facts read once with a count; with ranges on (fees only), same-shape percentages read as one range. */
+function condenseFacts(facts: ReceiptFact[], ranges: boolean): ReceiptFact[] {
   const counts = new Map<string, number>();
   const unique = facts.filter(fact => {
     if (fact.value !== 'Unknown') return true;
@@ -198,11 +198,13 @@ function condenseFacts(facts: ReceiptFact[]): ReceiptFact[] {
     counts.set(key, (counts.get(key) ?? 0) + 1);
     return counts.get(key) === 1;
   }).map(fact => fact.value === 'Unknown' && (counts.get(`${fact.label}`) ?? 0) > 1
-    ? { ...fact, label: uiJoin(fact.label, ' Â· ', uiCount(counts.get(`${fact.label}`))) } : fact);
+    ? { ...fact, label: uiJoin(fact.label, ' · ', uiCount(counts.get(`${fact.label}`))) } : fact);
+  if (!ranges) return unique;
   return condenseRateFacts(unique, fact => fact.value, (high, value) => ({ label: high.label, value }));
 }
 function mergeReceiptApplicants(facts: ReceiptFact[]): ReceiptFact[] {
-  return mergeApplicantFacts(facts, (business, individual) => ({ label: uiJoin(business.label, ' Â· ', individual.label), value: APPLICANT_CONDITIONS_UNVERIFIED }));
+  return mergeApplicantFacts(facts, (business, individual) => ({ label: uiJoin(business.label, ' · ', individual.label), value: APPLICANT_CONDITIONS_UNVERIFIED }),
+    fact => fact.value === 'Required' || fact.value === uiJoin('Required', ' · ', 'Conditions', ': ', 'Unverified'));
 }
 
 export function buildRateReceipt(input: {
@@ -289,7 +291,7 @@ export function buildRateReceipt(input: {
     ongoingRate: qualifier.ongoingRate,
     cohort: isNonStandard(row) ? 'non-standard' : 'standard',
     tier,
-    conditions: condenseFacts(mergeReceiptApplicants(conditions)),
+    conditions: condenseFacts(mergeReceiptApplicants(conditions), false),
     rateConditions,
     fees: condenseFacts(validStandardizedFacts
       ? validStandardizedFacts
@@ -298,7 +300,7 @@ export function buildRateReceipt(input: {
             const rendered = uiStandardizedProductFact(fact);
             return { label: rendered.label, value: uiProductFactValue(rendered) };
           })
-      : detailFacts(detail?.fees, 'Fees')),
+      : detailFacts(detail?.fees, 'Fees'), true),
     officialSources,
     facts,
   };
@@ -428,7 +430,7 @@ function briefFromCohort(input: BriefInput, sorted: CohortRate[]): NegotiationBr
         ? annualDifference
         : Math.round((annualDifference * months / 12) * 100) / 100;
       const periodLabel = months == null ? uiLabel('per year')
-        : uiJoin(uiDuration(months, 'months'), ' Â· ', receipt.section === 'TD' ? 'at maturity' : months !== receipt.ratePeriodMonths ? 'Remaining term' : 'Published period');
+        : uiJoin(uiDuration(months, 'months'), ' · ', receipt.section === 'TD' ? 'at maturity' : months !== receipt.ratePeriodMonths ? 'Remaining term' : 'Published period');
 
       illustration = {
         balance: scenarioData.balance,
@@ -448,7 +450,7 @@ function briefFromCohort(input: BriefInput, sorted: CohortRate[]): NegotiationBr
   }
 
   const selectedProduct: ReceiptFact[] = [
-    { label: 'Product', value: uiJoin(uiProviderName({ provider: receipt.provider }), ' â€” ', uiProductName({ product_name: receipt.productName })) },
+    { label: 'Product', value: uiJoin(uiProviderName({ provider: receipt.provider }), ' — ', uiProductName({ product_name: receipt.productName })) },
     { label: 'Advertised rate', value: receipt.advertisedRate },
   ];
   if (receipt.comparisonRate) selectedProduct.push({ label: 'Comparison rate', value: receipt.comparisonRate });
@@ -472,12 +474,12 @@ function briefFromCohort(input: BriefInput, sorted: CohortRate[]): NegotiationBr
 
   return {
     version: 1,
-    title: uiJoin('Negotiation summary', ' â€” ', uiProviderName({ provider: receipt.provider })),
+    title: uiJoin('Negotiation summary', ' — ', uiProviderName({ provider: receipt.provider })),
     evidenceDate: receipt.evidenceDate,
     scenario: scenarioData.facts,
     selectedProduct,
     comparables,
-    cohortSummary: uiJoin(uiCount(sorted.length), ' ', 'rates', ' Â· ', 'Observed', ' ', uiDate(receipt.evidenceDate)),
+    cohortSummary: uiJoin(uiCount(sorted.length), ' ', 'rates', ' · ', 'Observed', ' ', uiDate(receipt.evidenceDate)),
     typicalAdvertisedRate: typical == null ? null : formatRate(typical),
     illustration,
     topics: ['current-rate', 'selected-tier', 'fees', 'conditions'],

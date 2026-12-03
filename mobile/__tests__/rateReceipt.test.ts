@@ -424,12 +424,12 @@ describe('rate receipt fact condensing', () => {
   it('collapses same-shape percentage fees into one range and keeps fixed amounts', () => {
     const upfrontFees = built.fees.filter(fact => fact.label === 'Upfront fee');
     expect(upfrontFees).toHaveLength(2);
-    expect(upfrontFees[0].value).toMatch(/^0\.250% – 6\.00%/);
+    expect(upfrontFees[0].value).toMatch(/^0\.250% – 6\.00%.* · 4$/);
     expect(upfrontFees[1].value).toContain('$750');
   });
 
   it('merges applicant types and removes repeated unknown criteria', () => {
-    expect(built.conditions.filter(fact => /applicants/.test(fact.label))).toHaveLength(1);
+    expect(built.conditions.filter(fact => /applicants/.test(fact.label))).toEqual([{ label: 'Business applicants · Individual applicants', value: 'Conditions: Unverified' }]);
     expect(built.conditions.filter(fact => fact.label === 'Other criterion · 2')).toHaveLength(1);
   });
 });
@@ -445,5 +445,21 @@ describe('shared fact condensing', () => {
     const legacy = uiLegacyDetailFacts([{ label: 'BUSINESS' }, { label: 'NATURAL_PERSON' }], 'Eligibility');
     expect(legacy).toHaveLength(1);
     expect(legacy[0].value).toBe('Conditions: Unverified');
+  });
+});
+
+describe('receipt condensing keeps published values', () => {
+  const receiptFor = (detail: ProductDetail) => buildRateReceipt({ row: row(), section: 'Mortgage', evidenceDate: '2026-12-04', detail });
+  it('keeps explicit applicant values and residency qualifiers', () => {
+    const explicit = receiptFor({ eligibility: [{ label: 'BUSINESS', value: 'false' }, { label: 'NATURAL_PERSON', value: 'true' }] } as ProductDetail);
+    expect(explicit.conditions.map(fact => [fact.label, fact.value])).toEqual([['Business applicants', 'No'], ['Individual applicants', 'Yes']]);
+  });
+  it('merges every repeated presence-only applicant row', () => {
+    const repeated = receiptFor({ eligibility: [{ label: 'BUSINESS' }, { label: 'NATURAL_PERSON' }, { label: 'NATURAL_PERSON', info: 'x' }] } as ProductDetail);
+    expect(repeated.conditions.filter(fact => /applicants/.test(fact.label))).toHaveLength(1);
+  });
+  it('never collapses distinct percentage constraints', () => {
+    const lvrs = receiptFor({ constraints: ['0.8', '0.9', '0.95'].map(value => ({ label: 'MAX_LVR', value })) } as ProductDetail);
+    expect(lvrs.conditions).toHaveLength(3);
   });
 });

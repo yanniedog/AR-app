@@ -135,18 +135,21 @@ export function condenseRateFacts<T extends { label: UiCopy }>(items: readonly T
   }
   return items.flatMap((item, index) => replaced.get(index) ?? (removed.has(item) ? [] : [item]));
 }
-/** Business and individual applicant codes list who may apply, so neither reads as individually Required. */
-export function mergeApplicantFacts<T extends { label: UiCopy }>(items: readonly T[], merge: (business: T, individual: T) => T): T[] {
-  const business = items.find(item => item.label === 'Business applicants');
-  const individual = items.find(item => item.label === 'Individual applicants');
-  if (!business || !individual) return [...items];
-  return items.flatMap(item => item === business ? [merge(business, individual)] : item === individual ? [] : [item]);
+/** Business and individual applicant codes list who may apply, so neither reads as individually Required.
+ * Only presence-only rows merge: an explicit Yes/No or residency qualifier is a published value and stays as it is. */
+export function mergeApplicantFacts<T extends { label: UiCopy }>(items: readonly T[], merge: (business: T, individual: T) => T,
+  presenceOnly: (item: T) => boolean): T[] {
+  const business = items.filter(item => item.label === 'Business applicants');
+  const individual = items.filter(item => item.label === 'Individual applicants');
+  if (!business.length || !individual.length || ![...business, ...individual].every(presenceOnly)) return [...items];
+  const drop = new Set<T>([...business, ...individual]);
+  return items.flatMap(item => item === business[0] ? [merge(business[0], individual[0])] : drop.has(item) ? [] : [item]);
 }
 export const APPLICANT_CONDITIONS_UNVERIFIED: UiText = uiJoin('Conditions', ': ', 'Unverified');
 export function mergeApplicantPresentation(facts: readonly ProductPresentationFact[]): ProductPresentationFact[] {
   return mergeApplicantFacts(facts, (business, individual) => ({ ...business, sourceFact: undefined,
     label: uiJoin(business.label, ' · ', individual.label), value: APPLICANT_CONDITIONS_UNVERIFIED, conditionsUnverified: false,
-    scope: business.scope.length ? business.scope : individual.scope }));
+    scope: business.scope.length ? business.scope : individual.scope }), fact => fact.value === 'Required');
 }
 
 export function uiLegacyDetailFacts(items: readonly DetailItem[] | undefined, group: 'Eligibility' | 'Features' | 'Constraints') {
