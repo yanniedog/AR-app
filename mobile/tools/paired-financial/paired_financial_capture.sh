@@ -16,6 +16,12 @@ test -n "$installed"
 hash=$(sha256sum binary/app-release.apk | cut -d' ' -f1)
 test "$hash" = "$(adb exec-out cat "$installed" | sha256sum | cut -d' ' -f1)"
 jq -n --arg s "$SOURCE_SHA" --arg a "$hash" '{sourceSha:$s,apkSha256:$a}' > "$dir/installed.json"
+if [[ "$ROLE" == candidate ]] && jq -e '.behaviors | index("bank-behaviour-ranking") != null' evidence/scope.json >/dev/null; then
+  python3 mobile/tools/paired-financial/paired_financial_rankings_android.py evidence/sources binary/app-release.apk "$dir/online-rankings"
+fi
+if [[ "$ROLE" == candidate ]] && jq -e '.behaviors | index("saved-product-navigation") != null' evidence/scope.json >/dev/null; then
+  python3 mobile/tools/paired-financial/paired_financial_saved_navigation.py evidence/sources binary/app-release.apk "$dir/online-navigation"
+fi
 python3 mobile/tools/paired-financial/paired_financial_session.py "$dir/session-script.json"
 jq '{latestRunDate:(.tag | capture("app-payload-(?<day>[0-9-]+)-r[0-9]+").day)}' evidence/sources/edition.json > payload-check.json
 python3 mobile/tools/paired-financial/paired_financial_public_seed.py seed evidence/sources "$dir"
