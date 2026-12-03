@@ -34,3 +34,8 @@ test('excludes missing baselines, interrupted windows, pending decisions and inc
   expect(rankBankBehaviour({ ...base, eventLedgerComplete: false }, calendar, 'Savings', 'cut')).toEqual([]);
   expect(rankBankBehaviour(base, { ...calendar, schedule: [{ date: dates[10], announce_utc: '' }] }, 'Savings', 'cut')).toEqual([]);
 });
+test('normalizes historical cut magnitudes from the recorded outcome', () => {
+  const data = { ...base, events: [move('Alpha', 1, -25)] };
+  const legacy = { ...calendar, decisions: calendar.decisions.map(d => ({ ...d, delta_bps: 25 })) };
+  expect(rankBankBehaviour(data, legacy, 'Savings', 'cut')).toEqual(rankBankBehaviour(data, calendar, 'Savings', 'cut'));
+});

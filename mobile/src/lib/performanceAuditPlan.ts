@@ -1024,6 +1024,15 @@ function templatesFor(inputs: DeepAuditDerivedInputs): StepTemplate[] {
     { depth: 1, semanticActionId: 'projections.section.next', readiness: ['graphics'], stateImpact: 'local-only' },
   ]);
 
+  scenario(templates, 'route.bank-behaviour', {
+    expectedPath: '/bank-behaviour',
+    expectedSurface: 'bank-behaviour.rankings',
+    readiness: ['app', 'data', 'bank-insights', 'rba-calendar'],
+  }, [
+    { depth: 0, semanticActionId: 'bank-behaviour.open' },
+    { depth: 1, semanticActionId: 'bank-behaviour.direction', stateImpact: 'local-only' },
+  ]);
+
   scenario(templates, 'route.moves', {
     expectedPath: '/rba-response',
     expectedSurface: 'moves.response-chart',

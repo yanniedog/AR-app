@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { FlatList, View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 import { Screen, ScreenContent } from '../src/components/Screen';
@@ -8,6 +8,7 @@ import { BehaviourFacts, useBankBehaviour } from '../src/components/passthrough/
 import { sectionSegmentOptions } from '../src/data/interests';
 import { useStore } from '../src/data/store';
 import { scalarRouteParam } from '../src/lib/nav';
+import { usePerformanceAuditSurface } from '../src/hooks/usePerformanceAuditReadiness';
 import { isSectionKey } from '../src/lib/sectionKey';
 import { uiLabel, uiJoin, uiProviderName } from '../src/lib/uiCopy';
 
@@ -17,7 +18,24 @@ export default function BankBehaviourScreen() {
   const [section, setSection] = useState(isSectionKey(requested) ? requested : active);
   const [direction, setDirection] = useState<'hike' | 'cut'>('hike');
   const model = useBankBehaviour(section);
+  const [laidOut, setLaidOut] = useState(false);
+  const edition = useStore(s => s.manifest?.files.bank_history?.sha256 ?? null);
+  const revision = [edition, section, direction, model.status, model[direction].length].join(':');
+  const auditActions = useMemo(() => ({
+    'bank-behaviour.open': () => undefined,
+    'bank-behaviour.direction': () => setDirection(current => current === 'hike' ? 'cut' : 'hike'),
+  }), []);
+  usePerformanceAuditSurface({
+    id: 'bank-behaviour.rankings', routeKey: '/bank-behaviour', datasetRevision: edition,
+    renderRevision: revision, actions: auditActions,
+    probes: [
+      { id: 'bank-behaviour.data', kind: 'data', status: model.status === 'ready' ? 'ready' : model.status === 'loading' ? 'pending' : 'error',
+        emptyStateRendered: laidOut && model.status === 'ready' && model[direction].length === 0, renderRevision: revision },
+      { id: 'bank-behaviour.layout', kind: 'layout', status: laidOut ? 'ready' : 'pending', layoutMeasured: laidOut, renderRevision: revision },
+    ],
+  });
   return <Screen><FlatList
+    onLayout={e => setLaidOut(e.nativeEvent.layout.height > 0 && e.nativeEvent.layout.width > 0)}
     data={model[direction]}
     keyExtractor={row => row.provider}
     ListHeaderComponent={<ScreenContent style={{ paddingBottom: 16 }}><View style={{ gap: 12 }}>

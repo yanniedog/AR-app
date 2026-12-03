@@ -1,13 +1,28 @@
 import React, { useEffect, useMemo } from 'react';
 import { View } from 'react-native';
 import type { SectionKey } from '../../types';
+import { filterBankInsightsForSuitability } from '../../data/bankInsights';
+import { isSuitabilityFilterReady } from '../../data/suitabilityGate';
+import { useSuitabilityRevision } from '../../hooks/useSuitabilityRevision';
 import { useStore } from '../../data/store';
 import { bankBehaviourForSection, type BankBehaviour } from '../../data/bankBehaviourRanking';
 import { uiCount, uiDate, uiJoin, uiLabel, uiNumber, uiPercentage, uiSectionName } from '../../lib/uiCopy';
 import { AppText, Badge, Card } from '../ui';
 
 export function useBankBehaviour(section: SectionKey) {
-  const payload = useStore(s => s.bankInsights);
+  const raw = useStore(s => s.bankInsights);
+  const core = useStore(s => s.core);
+  const integrity = useStore(s => s.coreIntegrity);
+  const includeNonStandard = useStore(s => s.prefs.includeNonStandard);
+  const details = useStore(s => s.details?.products);
+  const ensureDetails = useStore(s => s.ensureDetails);
+  const revision = useSuitabilityRevision();
+  const payload = useMemo(() => filterBankInsightsForSuitability(raw, core, includeNonStandard, details, revision, integrity),
+    [raw, core, includeNonStandard, details, revision, integrity]);
+  const ready = isSuitabilityFilterReady(includeNonStandard);
+  useEffect(() => {
+    if (core && !ready) void ensureDetails({ force: true });
+  }, [core, ready, ensureDetails]);
   const calendar = useStore(s => s.rbaCalendar);
   const date = useStore(s => s.core?.run_date);
   const ensureHistory = useStore(s => s.ensureBankInsights);
@@ -17,9 +32,9 @@ export function useBankBehaviour(section: SectionKey) {
     if (date) { void ensureHistory(); void ensureCalendar(); }
   }, [date, ensureCalendar, ensureHistory]);
   return useMemo(() => ({
-    status: payload && calendar ? 'ready' : error ? 'unavailable' : 'loading',
+    status: raw && ready && calendar ? 'ready' : error ? 'unavailable' : 'loading',
     ...(payload && calendar ? bankBehaviourForSection(payload, calendar, section) : { hike: [], cut: [] }),
-  } as const), [payload, calendar, section, error]);
+  } as const), [raw, ready, payload, calendar, section, error]);
 }
 
 export function BehaviourFacts({ row }: { row: BankBehaviour }) {

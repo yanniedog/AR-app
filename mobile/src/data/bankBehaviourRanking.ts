@@ -41,13 +41,13 @@ export function rankBankBehaviour(payload: BankInsightsPayload, calendar: RbaCal
   const rows: BankBehaviour[] = [];
   const decisions = calendar.decisions.filter(d => d.delta_bps !== 0).sort((a, b) => a.date.localeCompare(b.date));
   const periods = decisions.flatMap((d, index) => {
-    if (d.outcome !== direction || !dates.has(d.date) || Math.sign(d.delta_bps) !== (direction === 'hike' ? 1 : -1)) return [];
+    if (d.outcome !== direction || !dates.has(d.date)) return [];
     const start = Date.parse(d.date + 'T00:00:00Z');
     const days = Array.from({ length: WINDOW + 1 }, (_, i) => new Date(start + (i - 1) * DAY).toISOString().slice(0, 10));
     const end = days[WINDOW];
     if (decisions[index + 1]?.date <= end || calendar.schedule.some(m => m.date >= d.date && m.date <= end && !calendar.decisions.some(result => result.date === m.date))) return [];
     const indices = days.map(date => dates.get(date) ?? -1);
-    return indices.includes(-1) ? [] : [{ indices, days, delta: d.delta_bps }];
+    return indices.includes(-1) ? [] : [{ indices, days, delta: Math.abs(d.delta_bps) * (direction === 'hike' ? 1 : -1) }];
   });
   for (const [provider, sections] of Object.entries(payload.banks)) {
     const series = sections[section];
