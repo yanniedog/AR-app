@@ -23,6 +23,24 @@ const labels = new Set([
   'Balance unverified',
 ]);
 const compact = (node) => node.getText().replace(/\s+/g, ' ').trim();
+const squash = (value) => value.replace(/\s+/g, ' ').trim();
+const DETAILS_ONLY_CANONICAL = [
+  `export function detailsOnlyCatalogue(core: CorePayload, details: DetailsPayload) {
+  const rated = new Set(SECTION_KEYS.flatMap(section => core.sections[section].rates.map(row => row.product_key)));
+  return Object.entries(details.products).filter(([key]) => !rated.has(key) && mandatoryProductAllowed(key)).map(([key, detail]) => ({ key, description: typeof detail.description === 'string' ? detail.description : '', ...detailsDisplayIdentity(detail) })).sort((a, b) => (a.name ?? a.key).localeCompare(b.name ?? b.key));
+}`,
+  `export function detailsOnlyCatalogue(core: CorePayload, details: DetailsPayload, section?: 'Savings') {
+  const rated = new Set(SECTION_KEYS.flatMap(section => core.sections[section].rates.map(row => row.product_key)));
+  const entries = [];
+  for (const [key, detail] of Object.entries(details.products)) {
+    if (rated.has(key) || !mandatoryProductAllowed(key)) continue;
+    const identity = detailsDisplayIdentity(detail);
+    if (section && identity.productCategory !== 'TRANS_AND_SAVINGS_ACCOUNTS') continue;
+    entries.push({ key, description: typeof detail.description === 'string' ? detail.description : '', ...identity });
+  }
+  return entries.sort((a, b) => (a.name ?? a.key).localeCompare(b.name ?? b.key));
+}`,
+].map(squash);
 const caller = (node) => {
   for (let p = node.parent; p; p = p.parent) if (ts.isFunctionDeclaration(p)) return p.name?.text;
 };
@@ -293,7 +311,10 @@ function project(filePath, file) {
         ],
         { constructors: ['Set'] },
       );
-      return 'details-only-census';
+      // Whole-function identity: only the shipped default and the Savings-scoped
+      // form are accepted. Any other body (including a narrowed default path)
+      // projects to its own text so validate() refuses the change.
+      return DETAILS_ONLY_CANONICAL.includes(text()) ? 'details-only-census' : ['details-only-unrecognised', text()];
     }
     const children = [];
     ts.forEachChild(node, (n) => {
