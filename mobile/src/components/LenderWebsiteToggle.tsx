@@ -5,6 +5,8 @@ import { useRatesSession, updateRatesSection } from '../data/ratesSession';
 import { CompactToggle } from './controls';
 
 export function LenderWebsiteToggle({ checked }: { checked: boolean }) {
+  const hydrated = useStore(state => state.hydrated);
+  if (!hydrated) return null;
   const setWebsitePreference = (enabled: boolean) => {
     useStore.getState().setPref('lenderWebsiteOnly', enabled);
     // A saved search owns its original scope until the user explicitly changes it.

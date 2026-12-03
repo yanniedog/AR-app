@@ -13,7 +13,7 @@ jest.mock('../src/hooks/useDetailsCatalogue', () => ({useDetailsCatalogue: () =>
 jest.mock('../src/data/publicRateCatalogue', () => ({usePublicRateCatalogue: () => ({getProduct:() => undefined})}));
 jest.mock('expo-router', () => ({ router: { push: jest.fn() }, Stack: { Screen: 'StackScreen' }, useLocalSearchParams: () => mockParams }));
 jest.mock('../src/data/store', () => ({ useStore: (select: (state: unknown) => unknown) =>
-  select({ core: { run_date: '2026-12-02', sections: { [mockParams.section]: { rates: mockRows } } }, prefs: { lenderWebsiteOnly:mockWebsiteOnly, profileFilters: require('../src/data/profile').EMPTY_PROFILE } }) }));
+  select({ hydrated: true, core: { run_date: '2026-12-02', sections: { [mockParams.section]: { rates: mockRows } } }, prefs: { lenderWebsiteOnly:mockWebsiteOnly, profileFilters: require('../src/data/profile').EMPTY_PROFILE } }) }));
 jest.mock('../src/hooks/useSuitabilityRevision', () => ({ useSuitabilityRevision: () => 0 }));
 jest.mock('../src/data/eligibilityGate', () => ({ hasMandatoryRequirements: () => true, isMandatoryEligibilityReady: () => true, mandatoryEligibleRows: (rows: RateRow[]) => mockEligible ? rows : [] }));
 jest.mock('../src/components/product/RateConditionsDisclosure', () => ({ SelectedRateConditions: 'SelectedRateConditions' }));

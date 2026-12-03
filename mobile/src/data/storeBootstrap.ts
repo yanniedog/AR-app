@@ -41,22 +41,27 @@ export function createBootstrapActions(
   get: StoreGet,
   getStore: () => { persist?: { rehydrate?: () => void | Promise<void> } },
 ) {
+  let readingPreferences = false;
   return {
     async bootstrap(opts: { skipRefresh?: boolean } = {}) {
-      if (get().status === 'ready' || get().status === 'loading') return;
+      if (readingPreferences || get().status === 'ready' || get().status === 'loading') return;
       debugLog.info('store', 'bootstrap');
       const started = Date.now();
+      // Zustand persists the current preferences on every set, including a status update.
+      // Read the previous session before the first bootstrap write.
+      readingPreferences = true;
+      try {
+        await getStore().persist?.rehydrate?.();
+      } catch (err) {
+        debugLog.warn('store', `prefs rehydrate failed: ${String((err as Error)?.message ?? err)}`);
+      } finally {
+        readingPreferences = false;
+      }
       set({
         status: 'loading',
         error: null,
         coreAssetState: { status: 'loading', data: get().coreIntegrity },
       });
-
-      try {
-        await getStore().persist?.rehydrate?.();
-      } catch (err) {
-        debugLog.warn('store', `prefs rehydrate failed: ${String((err as Error)?.message ?? err)}`);
-      }
 
       try {
         const prefs = get().prefs;
