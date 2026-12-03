@@ -26,6 +26,9 @@ function readHistory(files, ref, read) {
   const compilerHash = hash(bodies.compiler);
   if (manifest.source_files?.['src/types.ts'] !== typeHash || manifest.sha256 !== compilerHash ||
       manifest.compiler_sha256 !== compilerHash) return null;
+  const sourceLines = bodies.compiler.toString('utf8').split('\n').filter(line => line.startsWith('// Sources: '));
+  if (sourceLines.length !== 1 ||
+      !isDeepStrictEqual(JSON.parse(sourceLines[0].slice('// Sources: '.length)), manifest.source_files)) return null;
   const {gzip_base64, bytes, sha256, ...identity} = JSON.parse(bodies.snapshot);
   if (typeof gzip_base64 !== 'string' || !Number.isSafeInteger(bytes) || bytes < 1 || bytes > 16 * 1024 ** 2) return null;
   const content = gunzipSync(Buffer.from(gzip_base64, 'base64'), {maxOutputLength: bytes});

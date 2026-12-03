@@ -16,7 +16,7 @@ function fixture(alter = {}) {
     const candidate = ref === sha;
     const types = Buffer.from('export interface RateRow {\n' + (candidate ? addedType + '\n' : '') + '}');
     const source_files = {'src/types.ts':digest(types)};
-    const compiler = Buffer.from('// Sources: ' + JSON.stringify(source_files) + '\n' +
+    const compiler = Buffer.from((alter.missingAnnotation ? 'const metadata = ' : '// Sources: ') + JSON.stringify(source_files) + '\n' +
       (candidate && alter.executable ? 'return 0;' : 'return 1;'));
     const compiler_sha256 = digest(compiler);
     const manifest = text({source_files, compiler_sha256, sha256:compiler_sha256, semantic_revision:'1'});
@@ -46,7 +46,7 @@ test('a missing generated patch requires full authenticated contents and identic
   assert.equal(unchangedHistory(changed,identity,read), false);
 });
 
-for (const key of ['rate','tag','executable']) test('changing historical ' + key + ' stays on strict gates', () => {
+for (const key of ['rate','tag','executable','missingAnnotation']) test('changing historical ' + key + ' stays on strict gates', () => {
   const {changed,identity,read} = fixture({[key]:true});
   assert.equal(pairedScope(changed,identity,read),null);
 });
