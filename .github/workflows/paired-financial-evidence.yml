@@ -355,6 +355,7 @@ jobs:
           path: |
             evidence/sources/
             evidence/*/*.json
+            evidence/candidate/behaviors/savings-publication-catalogue/*.json
           if-no-files-found: error
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
