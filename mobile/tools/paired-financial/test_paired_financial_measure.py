@@ -10,6 +10,28 @@ from paired_financial_paging import cards
 from xml.etree import ElementTree as ET
 
 
+class PreferenceIsolation(unittest.TestCase):
+    def test_each_behavior_starts_from_clean_preferences_on_the_same_edition(self):
+        saved = set()
+        calls = []
+        def seed(action, source, output):
+            calls.append((action, source, output))
+            if action == 'seed':
+                saved.clear()
+        def exercise(behavior, path, core):
+            self.assertFalse(saved)
+            saved.add('Card access')
+            return behavior
+        module = Mock()
+        module.run.side_effect = exercise
+        cases = ['restricted-savings-profile', 'savings-ime-reset']
+        source = Path('frozen')
+        with patch('paired_financial_public_seed.run', side_effect=seed):
+            for behavior in cases:
+                self.assertEqual(measure.native_behavior(module, behavior, Path(behavior), {}, source), behavior)
+        self.assertEqual(calls, [(action, source, Path(b)) for b in cases for action in ('seed', 'verify')])
+
+
 class FrozenSources(unittest.TestCase):
     def test_immutable_bytes_deduplicate_and_bank_samples_replay_in_order(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -138,6 +160,23 @@ class VisibleFinancialEvidence(unittest.TestCase):
         self.assertTrue(measure.visible_native(node, [200, 200], [0, 56, 200, 200]))
         self.assertFalse(measure.visible_native(node, [200, 200], [0, 54, 200, 200]))
         self.assertFalse(measure.visible_native({**node, 'bounds': [-1, 20, 100, 55]}, [200, 200], None))
+
+    def test_cold_start_movement_requires_a_matching_native_claim_and_exact_selected_source_day(self):
+        product = dict(product_key='k', rate_index=5, rate='0.0525')
+        core = dict(run_date='2026-12-03', sections={s:{'rates':[product]} for s in ('Mortgage','Savings','TD')})
+        card = dict(product='k',tier=5,state='matched',field='rate')
+        result = dict(checkpoints=[dict(step='savings',section='Savings',rows=[card])], movements=[])
+        missing = measure.movement_denominator(result,core,'f'*64)
+        self.assertEqual(missing['sourceState'],'no-published-cold-start-move-index')
+        core['exact_rate_moves'] = {'Savings':{'k':{'5':['2026-12-02',0.05,'2026-12-03',0.0525]}}}
+        with self.assertRaisesRegex(ValueError, 'Missing, extra'):
+            measure.movement_denominator(result,core,'f'*64)
+        card['movement'] = dict(bps=25,basis='selected_tier')
+        with self.assertRaisesRegex(ValueError,'misdated'):
+            measure.movement_denominator(result,core,'f'*64)
+        result['movements'] = [dict(section='Savings',product='k',tier=5,basis='selected_tier',metric='rate',day='2026-12-03',bps=25)]
+        checked = measure.movement_denominator(result,core,'f'*64)
+        self.assertEqual(checked['rows'][0][-1],{'day':'2026-12-03','bps':25.0})
 
     def test_mortgage_rows_use_displayed_product_provider_tier_and_price(self):
         row = dict(product_key='k', rate_index=5, comparison_rate='0.0525', repayment_type='INTEREST_ONLY')

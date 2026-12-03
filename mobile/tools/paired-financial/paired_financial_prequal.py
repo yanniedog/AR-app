@@ -1,5 +1,8 @@
 """Exercise a proposed Android driver before it can participate in a protected comparison."""
 import importlib
+import base64
+import io
+from zipfile import ZipFile
 import json
 import os
 import re
@@ -7,6 +10,7 @@ import subprocess
 import sys
 from pathlib import Path
 
+from paired_financial_candidate import api, extract
 from paired_financial_measure import SourceArchive, canonical, digest, edition_inputs, load, write
 
 REPO = 'yanniedog/AR-app'
@@ -35,6 +39,85 @@ def choose(files):
             (pr == 721 and any(f.startswith((PREFIX+'tcu-fixtures/',PREFIX+'paired_financial_tcu_')) for f in files))]
 
 
+WORKFLOW = '.github/workflows/financial-driver-prequalification.yml'
+BUILD_STEP = 'Build exact live-data reference APK'
+
+
+def recipe(content):
+    # APK contents depend on the runner image, exact checkout, SDK, npm flags,
+    # Expo prebuild and Gradle commands. A recipe change deliberately invalidates
+    # prior binaries even if a reference PR's source commit is unchanged.
+    job = content.split('\n  build:\n',1)[1].split('\n  native:\n',1)[0]
+    runner = re.search(r'^    runs-on: (.+)$',job,re.M)[1]
+    start = job.index('      - uses: actions/checkout@',job.index('    steps:'))
+    end = job.index('      - uses: actions/upload-artifact@',job.index('      - name: '+BUILD_STEP))
+    fresh = job[start:end].split("      - uses: actions/checkout@",2)
+    original = '      - uses: actions/checkout@' + fresh[1]
+    instructions = [line for line in original.splitlines() if line.strip() != "if: matrix.cacheId == 0"]
+    return digest(canonical([runner,instructions]))
+
+
+def cached_builds(matrix, pr):
+    if not matrix:
+        return
+    for item in matrix:
+        item['cacheId'] = 0
+    desired = recipe((HERE.parents[2]/WORKFLOW).read_text())
+    owner = int(os.environ.get('GITHUB_RUN_ID','0'))
+    listing = github('actions/workflows/financial-driver-prequalification.yml/runs?event=pull_request&per_page=30')
+    for run in listing['workflow_runs']:
+        rid, attempt = run['id'], run['run_attempt']
+        if rid == owner or run['event'] != 'pull_request' or run['path'] != WORKFLOW or run['head_repository']['full_name'] != REPO:
+            continue
+        if not any(p['number'] == pr for p in run['pull_requests']):
+            continue
+        previous = github('contents/' + WORKFLOW + '?ref=' + run['head_sha'])
+        if recipe(base64.b64decode(previous['content']).decode()) != desired:
+            continue
+        jobs = github(f'actions/runs/{rid}/attempts/{attempt}/jobs?per_page=100')['jobs']
+        candidates = github(f'actions/runs/{rid}/artifacts?per_page=100')['artifacts']
+        live = {a['name']:a for a in candidates if not a['expired'] and a['workflow_run']['id'] == rid
+                and a['workflow_run']['head_sha'] == run['head_sha']}
+        selected = live.get(f'driver-prequalification-inputs-{attempt}')
+        if not selected or not 0 < selected['size_in_bytes'] <= 128*1024*1024:
+            continue
+        data = api(f"actions/artifacts/{selected['id']}/zip",True)
+        if 'sha256:' + digest(data) != selected['digest'] or len(data) != selected['size_in_bytes']:
+            raise ValueError('Prior reference plan archive differs')
+        with ZipFile(io.BytesIO(data)) as archive:
+            plan_info = archive.getinfo('plan.json')
+            if plan_info.file_size > 65536:
+                raise ValueError('Invalid prior reference plan')
+            prior = json.loads(archive.read(plan_info))['include']
+        for item in matrix:
+            number, sha = item['pr'], item['sha']
+            if item['cacheId'] or not any(p['pr']==number and p['sha']==sha for p in prior):
+                continue
+            passed = [j for j in jobs if j['name'] == f'Build driver reference {number}' and j['conclusion']=='success'
+                      and any(step['name']==BUILD_STEP and step['conclusion']=='success' for step in j['steps'])]
+            asset = live.get(f'driver-reference-apk-{number}-{sha}-{attempt}')
+            if len(passed)==1 and asset:
+                item.update(cacheId=asset['id'],cacheDigest=asset['digest'],cacheRun=rid,cacheAttempt=attempt,
+                            cachePolicy=run['head_sha'],cacheRecipe=desired)
+        if all(item['cacheId'] for item in matrix):
+            return
+
+
+def reuse(directory):
+    artifact_id = int(os.environ['CACHE_ID'])
+    rid = int(os.environ['CACHE_RUN'])
+    attempt = int(os.environ['CACHE_ATTEMPT'])
+    ref = os.environ['CACHE_POLICY']
+    number = int(os.environ['FEATURE_PR'])
+    sha = os.environ['SOURCE_SHA']
+    asset = api('actions/artifacts/'+str(artifact_id))
+    if (asset['name'] != f'driver-reference-apk-{number}-{sha}-{attempt}' or asset['workflow_run']['id'] != rid
+            or asset['workflow_run']['head_sha'] != ref or asset['digest'] != os.environ['CACHE_DIGEST']):
+        raise ValueError('Cached APK source metadata differs')
+    directory.mkdir(parents=True,exist_ok=True)
+    extract(asset,'app-release.apk',directory/'app-release.apk')
+
+
 def plan(directory):
     pr = int(os.environ['POLICY_PR'])
     info = github('pulls/' + str(pr))
@@ -55,6 +138,7 @@ def plan(directory):
         if not re.fullmatch(r'[a-f0-9]{40}', sha):
             raise ValueError('Wrong driver reference SHA')
         matrix.append(dict(pr=number, sha=sha, behavior=CASES[number][0]))
+    cached_builds(matrix,pr)
     write(directory / 'plan.json', {'include':matrix})
 
 
@@ -111,6 +195,8 @@ if __name__ == '__main__':
     operation, path=sys.argv[1:]
     if operation == 'plan':
         plan(Path(path))
+    elif operation == 'reuse':
+        reuse(Path(path))
     elif operation == 'native':
         native(Path(path))
     else:

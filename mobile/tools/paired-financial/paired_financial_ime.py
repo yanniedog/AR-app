@@ -1,7 +1,7 @@
 """Exercise Savings checkbox targets, keyboard dismissal and reset on the installed APK."""
 import json
 import re
-from decimal import Decimal
+from decimal import Decimal, ROUND_HALF_UP
 from pathlib import Path
 from urllib.parse import unquote
 
@@ -37,10 +37,13 @@ def visible_quotes(frame, rows):
             raise ValueError("Visible Savings quote has no independently attributable edition row")
         rate = Decimal(str(row["rate"]))
         expected = rate * 100 if rate <= 1 else rate
-        if Decimal(match[1]) != expected:
+        # The app contract formats nonzero percentages with three significant digits.
+        rounded = expected.quantize(Decimal(1).scaleb(expected.adjusted() - 2), rounding=ROUND_HALF_UP)
+        displayed = format(rounded.quantize(Decimal(1).scaleb(rounded.adjusted() - 2)), 'f') if rounded else '0'
+        if match[1] != displayed:
             raise ValueError(f"Displayed Savings percentage differs from frozen edition for {key}")
         found[key] = {"productKey": key[0], "tierIndex": key[1],
-                      "percent": match[1], "observedLabel": description}
+                      "percent": match[1], "sourcePercent": str(expected), "observedLabel": description}
     return found or None
 
 
@@ -50,6 +53,14 @@ def run(behavior: str, directory: Path, core: dict) -> dict:
     native = Native(directory)
     rows = {(r["product_key"], r["rate_index"]): r for r in core["sections"]["Savings"]["rates"]}
     native.open("/profile")
+    first = native.snapshot("profile-start")
+    launcher_dialog = first.root.find(".//node[@package='android'][@resource-id='android:id/alertTitle']")
+    if launcher_dialog is not None and launcher_dialog.get("text") == "Pixel Launcher isn't responding":
+        close = first.root.find(".//node[@package='android'][@resource-id='android:id/aerr_close']")
+        if close is None or close.get("text") != "Close app":
+            raise ValueError("Cannot identify Pixel Launcher recovery action")
+        native.tap(close)
+        native.open("/profile")
     native.wait("profile", lambda f: label(f, "Account") is not None or
                 f.find(rid="profile:Savings:accountFeatures:open") is not None)
     _, features = reveal(native, "savings-features", lambda f: f.find(

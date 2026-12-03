@@ -16,7 +16,12 @@ def caption(node):
 
 
 def locate(frame, label):
-    return next((node for node in frame.nodes if caption(node) == label and node.get('clickable') == 'true'), None)
+    def matches(node):
+        displayed = caption(node)
+        if label == 'Temporary filters':
+            return re.fullmatch(r'Temporary filters(?: \([1-9]\d*\))?', displayed) is not None
+        return displayed == label
+    return next((node for node in frame.nodes if matches(node) and node.get('clickable') == 'true'), None)
 
 
 def cards(nodes, by_identity):
@@ -121,7 +126,11 @@ def run(behavior, directory, core):
             break
     if not pending or not samples or not samples[-1]['rows']:
         raise ValueError('Did not observe both pending and completed Mortgage scopes')
-    fresh = samples[-1]['rows']
+    ready = ui.wait('settled-interest-only-results', lambda f: bool(cards(f.nodes, by_identity)) and
+                    not any(caption(n) == 'Updating' for n in f.nodes))
+    fresh = cards(ready.nodes, by_identity)
+    if any(r['repayment'] not in ('INTEREST_ONLY','IO') for r in fresh):
+        raise ValueError('Settled Mortgage results contain a different repayment type')
     frame, _ = scroll_to(ui, 'Next page', 'down')
     page = locate(frame, 'Page 1')
     if page is None or page.get('selected') != 'true':
@@ -137,11 +146,11 @@ def run(behavior, directory, core):
     _, io = scroll_to(ui, 'Interest only', 'down')
     if io.get('selected') != 'true':
         raise ValueError('Temporary Reset lost the saved repayment scope')
-    frame = ui.snapshot('reset-count')
-    apply = next((n for n in frame.nodes if n.get('clickable') == 'true' and
-                  re.fullmatch(r'Show [\d,]+ rates?', caption(n), re.I)), None)
-    if apply is None:
-        raise ValueError('Reset did not recover a verified count')
+    def verified_count(frame):
+        return next((n for n in frame.nodes if n.get('clickable') == 'true' and
+                     re.fullmatch(r'Show [\d,]+ rates?', caption(n), re.I)), None)
+    frame = ui.wait('reset-count', lambda f: verified_count(f) is not None)
+    apply = verified_count(frame)
     ui.tap(apply)
     restored = ui.wait('reset-mortgage-results', lambda f: cards(f.nodes, by_identity) == fresh)
     return dict(firstPage=before, secondPage=page_two, transitions=samples, applied=fresh,

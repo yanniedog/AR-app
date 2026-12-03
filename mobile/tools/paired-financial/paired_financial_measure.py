@@ -6,6 +6,7 @@ import hashlib
 import json
 import re
 import ipaddress
+import math
 import socket
 import struct
 import subprocess
@@ -173,6 +174,64 @@ CHECKPOINTS = {
 QUOTES = {'Mortgage': 'open-product', 'Savings': 'inspect-savings-quote', 'TD': 'inspect-term-deposit-quote'}
 
 
+def movement_inputs(core, core_sha):
+    if isinstance(core.get('exact_rate_moves'), dict):
+        index = core['exact_rate_moves']
+        return index, 'published-core', digest(canonical(index))
+    day = core['run_date']
+    legacy = {'2026-11-28': 'legacyExactMoves.snapshot.json', '2026-11-29': 'legacyExactMoves-2026-11-29.snapshot.json'}
+    if day not in legacy:
+        return {}, 'no-published-cold-start-move-index', None
+    source = load(Path(__file__).resolve().parents[2] / 'src' / 'data' / legacy[day])
+    if source['core_sha256'] != core_sha:
+        return {}, 'no-bound-legacy-move-index', None
+    data = gzip.decompress(bytes.fromhex(source['gzip_hex']))
+    rate_sources.verified(data, source['sha256'])
+    return json.loads(data), 'verified-bundled-legacy-index', source['sha256']
+
+
+def movement_denominator(result, core, core_sha):
+    # A fresh installation has no retained predecessor. In this state the app's
+    # only selected movement source is the edition-bound exact-rate move index.
+    index, source_state, sha = movement_inputs(core, core_sha)
+    source_rows = {(section, row['product_key'], row.get('rate_index')): row for section in rate_evidence.SECTIONS
+                   for row in core['sections'][section]['rates']}
+    observed = []
+    for check in result['checkpoints']:
+        section = check['section']
+        for card in check['rows']:
+            if card.get('state') != 'matched':
+                raise ValueError('Cannot reconcile movement for an unidentified native rate')
+            key, tier = card['product'], card['tier']
+            row = source_rows[section, key, tier]
+            expected = None
+            move = index.get(section, {}).get(key, {}).get(str(tier))
+            if card['field'] == 'rate' and row.get('exact_alert_eligible') is not False and isinstance(move, list) and len(move) == 4:
+                prior, first, day, last = move
+                try:
+                    interval = datetime.fromisoformat(day).date() - datetime.fromisoformat(prior).date()
+                    fraction = float(row['rate'])
+                    if fraction > 1:
+                        fraction /= 100
+                    valid = interval.days == 1 and day <= core['run_date'] and first >= 0 and last >= 0 and abs(last - fraction) <= 1e-9
+                except (TypeError, ValueError):
+                    valid = False
+                if valid:
+                    bps = math.floor((last-first)*100000 + .5)/10
+                    if bps:
+                        expected = dict(bps=bps, day=day)
+            claim = card.get('movement')
+            if bool(claim) != bool(expected) or (expected and (
+                    claim['bps'] != expected['bps'] or claim['basis'] != 'selected_tier')):
+                raise ValueError('Missing, extra, or changed native movement at ' + str((check['step'],section,key,tier)))
+            if expected and not any(m['section'] == section and m['product'] == key and m.get('tier') == tier and
+                    m['basis'] == 'selected_tier' and m.get('metric') == card['field'] and
+                    m.get('day') == expected['day'] and m['bps'] == expected['bps'] for m in result['movements']):
+                raise ValueError('Missing or misdated selected movement receipt')
+            observed.append([check['step'],section,key,tier,card['field'],expected])
+    return dict(sourceState=source_state, sourceSha256=sha, rows=sorted(observed,key=canonical))
+
+
 def validate_coverage(result, products, archive):
     checks = [(c['step'], c['section']) for c in result['checkpoints']]
     if sorted(checks) != sorted(CHECKPOINTS.items()):
@@ -262,6 +321,9 @@ def summarize(result):
     if not any(b.get('counts', {}).get('value_present', 0) for b in result['banks']):
         raise ValueError('No independent bank tier could be checked')
     findings = []
+    move_source = result.get('movementDenominator', {})
+    if move_source.get('sourceState', '').startswith('no-'):
+        findings.append(['cold-start-movement-source-unavailable',move_source['sourceState'],len(move_source['rows'])])
     for bank in result['banks']:
         coverage.append(['bank', bank['section'], bank['product']])
         if bank['state'] != 'read' or set(bank.get('counts', {})) - {'value_present'}:
@@ -288,12 +350,48 @@ def summarize(result):
     return {key: sorted(entries, key=canonical) for key, entries in
             [('display', display), ('coverage', coverage), ('findings', findings)]}
 
+def optional_inputs(archive, index_bytes, edition):
+    tag = edition['tag']
+    prefix = rate_sources.DELIVERY + tag + '/'
+    canonical_prefix = 'https://github.com/yanniedog/AR-local/releases/download/' + tag + '/'
+    manifest = json.loads(rate_sources.verified(archive.fetch(prefix + 'manifest.json'), edition['manifestSha256']))
+    assets = {key: descriptor for key,descriptor in manifest['files'].items() if key not in ('core','details')}
+    for key in ('bank_rate_history_catalogue','bank_rate_history_ready'):
+        if key in manifest:
+            assets[key] = manifest[key]['file']
+    entries = {}
+    for key, asset in sorted(assets.items()):
+        name = asset['name']
+        if not re.fullmatch(r'[\w.-]+\.json\.gz', name) or not re.fullmatch('[0-9a-f]{64}', asset['sha256']):
+            raise ValueError('Invalid optional asset identity for ' + key)
+        if asset.get('url', canonical_prefix + name) != canonical_prefix + name:
+            raise ValueError('Unbound optional asset URL for ' + key)
+        data = rate_sources.verified(archive.fetch(prefix + name),asset['sha256'])
+        if len(data) != asset['bytes']:
+            raise ValueError('Optional asset size differs for ' + key)
+        entries[key] = dict(name=name, sha256=asset['sha256'], bytes=len(data))
+    return dict(tag=tag, manifestSha256=edition['manifestSha256'],
+                datesIndex=dict(sha256=digest(index_bytes), bytes=len(index_bytes)), files=entries)
+
+
 def prepare(directory):
     archive = SourceArchive(directory, True)
-    index = json.loads(archive.fetch(rate_sources.DELIVERY + 'app-payload-latest/dates-index.json'))
+    index_bytes = archive.fetch(rate_sources.DELIVERY + 'app-payload-latest/dates-index.json')
+    index = json.loads(index_bytes)
     _, edition = edition_inputs(archive, max(index['dates']))
+    write(directory / 'assets.json',optional_inputs(archive,index_bytes,edition))
     write(directory / 'edition.json', edition)
     write(directory / 'requests.json', archive.index)
+
+
+def native_behavior(module, behavior, path, core, sources):
+    # A behavior can save suitabilities, watchlist entries or search state. A
+    # subsequent independent proof must start from a new user on this edition.
+    from paired_financial_public_seed import run as seed
+    seed('seed', sources, path)
+    observed = module.run(behavior, path, core)
+    seed('verify', sources, path)
+    return observed
 
 
 def native_data(directory, sources, scope, candidate):
@@ -339,7 +437,7 @@ def native_data(directory, sources, scope, candidate):
             if not expected or canonical(expected) != canonical(observed):
                 raise ValueError('Candidate bank comparator misclassified the protected observations')
         else:
-            observed = importlib.import_module(modules[behavior]).run(behavior, path, core)
+            observed = native_behavior(importlib.import_module(modules[behavior]), behavior, path, core, sources)
             if not observed or not any(path.rglob('*.xml')) or not any(path.rglob('*.png')):
                 raise ValueError('Missing native behavior captures')
         if behavior == 'tcu-balance-scope':
@@ -395,6 +493,7 @@ def comparison(root, context):
         core, identity = edition_inputs(archive, raw['shownDate'])
         if raw['source']['sha256'] != edition['coreSha256'] or identity != edition:
             raise ValueError(role + ' measured different assets')
+        raw['movementDenominator'] = movement_denominator(raw,core,edition['coreSha256'])
         write(directory / 'frozen-rate-evidence.json', raw)
         _, products = rate_evidence.catalog(core)
         validate_coverage(raw, products, archive)
@@ -405,6 +504,7 @@ def comparison(root, context):
         denominator = sorted(([section, key, row.get('rate_index'), row] for section, key in sampled
                               for row in products[section, key]), key=canonical)
         denominator.extend([['request', key] for key in sorted(archive.used)])
+        denominator.append(['movement-input-and-observed-cards',raw['movementDenominator']])
         summary['denominators'] = denominator
         for field, ledger in summary.items():
             write(directory / (field + '.json'), ledger)

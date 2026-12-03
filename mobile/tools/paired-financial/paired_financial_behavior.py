@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import re
+import time
 from decimal import Decimal
 from pathlib import Path
 from urllib.parse import quote, unquote
@@ -336,14 +337,30 @@ def tcu_scope(native, core):
     receipt = txt_frame(
         native, "s4-receipt", [S4_NAME, "2.25%", "Tier: 2 · Observed: " + display_day(core["run_date"])]
     )
-    native.key("KEYCODE_BACK")
-    native.wait(
-        "s4-returned",
-        lambda f: "Negotiation summary"
-        not in [n.get("text") for n in f.nodes if n.get("class") == "android.widget.TextView"]
-        or button(f, "Negotiation summary") is not None,
-    )
-    _, calculate = seek(native, "calculate", lambda f: button(f, "Calculate"), direction="up")
+    # Reopen the exact row at its top. Returning from the receipt can restore and
+    # then reflow the product scroll offset while its inputs hydrate.
+    native.open("/product/" + quote(S4, safe="") + "?ri=2")
+    native.wait("reopened-exact-product", lambda frame: S4_NAME in texts(frame) and button(frame, "Calculate") is not None,
+                timeout=120)
+    seek(native, "calculate-hero", lambda frame: button(frame, "Calculate")
+         if {S4_NAME, "Advertised rate", "2.25%"} <= texts(frame) else None, direction="up")
+    stable_since = None
+    last_bounds = None
+
+    def stable_calculate(frame):
+        nonlocal stable_since, last_bounds
+        target = button(frame, "Calculate")
+        labels = texts(frame)
+        if target is None or frame.ime_visible or not {S4_NAME, "Advertised rate", "2.25%"} <= labels:
+            stable_since, last_bounds = None, None
+            return False
+        location = bounds(target)
+        if location != last_bounds or stable_since is None:
+            last_bounds, stable_since = location, time.monotonic()
+        return time.monotonic() - stable_since >= 3
+
+    restored = native.wait("calculate-exact-product", stable_calculate, timeout=120)
+    calculate = button(restored, "Calculate")
     native.tap(calculate)
     selected = txt_frame(native, "calculator-selected", [S4_NAME, "2.25% · Advertised"])
     current_rate = enter(native, "entered-rate", "Current interest rate percent", "1")

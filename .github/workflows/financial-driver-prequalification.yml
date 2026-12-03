@@ -8,6 +8,7 @@ on:
 permissions:
   contents: read
   pull-requests: read
+  actions: read
 concurrency:
   group: financial-driver-prequalification-${{ github.event.pull_request.number }}
   cancel-in-progress: true
@@ -53,18 +54,22 @@ jobs:
     name: Build driver reference ${{ matrix.pr }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        if: matrix.cacheId == 0
         with:
           ref: ${{ matrix.sha }}
           persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        if: matrix.cacheId == 0
         with:
           node-version: 24
           package-manager-cache: false
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880
+        if: matrix.cacheId == 0
         with:
           distribution: temurin
           java-version: 17
       - name: Build exact live-data reference APK
+        if: matrix.cacheId == 0
         working-directory: mobile
         env:
           SOURCE_SHA: ${{ matrix.sha }}
@@ -77,6 +82,23 @@ jobs:
           cd android
           chmod +x gradlew
           NODE_ENV=production ./gradlew :app:assembleRelease -PreactNativeArchitectures=x86_64 --no-daemon --max-workers=2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        if: matrix.cacheId != 0
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Import the verified exact-source reference APK
+        if: matrix.cacheId != 0
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CACHE_ID: ${{ matrix.cacheId }}
+          CACHE_DIGEST: ${{ matrix.cacheDigest }}
+          CACHE_RUN: ${{ matrix.cacheRun }}
+          CACHE_ATTEMPT: ${{ matrix.cacheAttempt }}
+          CACHE_POLICY: ${{ matrix.cachePolicy }}
+          FEATURE_PR: ${{ matrix.pr }}
+          SOURCE_SHA: ${{ matrix.sha }}
+        run: python3 mobile/tools/paired-financial/paired_financial_prequal.py reuse mobile/android/app/build/outputs/apk/release
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: driver-reference-apk-${{ matrix.pr }}-${{ matrix.sha }}-${{ github.run_attempt }}

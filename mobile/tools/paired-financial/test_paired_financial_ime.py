@@ -17,13 +17,13 @@ class SavingsEvidenceTests(unittest.TestCase):
 
     def test_visible_identity_and_percentage_must_match_the_frozen_tier(self):
         node = ET.Element("node", {"resource-id": "rate-save:Bank%7CAccount:2",
-                                   "content-desc": "Save, Account, Bank, Rate 2.225%"})
+                                   "content-desc": "Save, Account, Bank, Rate 2.23%"})
         frame = Frame(node, [node], 720, 1600, False, None, None, None)
         rows = {("Bank|Account", 2): {"product_name": "Account", "rate": "0.02225"}}
-        self.assertEqual(visible_quotes(frame, rows)[("Bank|Account", 2)]["percent"], "2.225")
+        self.assertEqual(visible_quotes(frame, rows)[("Bank|Account", 2)]["percent"], "2.23")
         with self.assertRaises(ValueError):
             visible_quotes(frame, {})
-        node.set("content-desc", "Save, Account, Bank, Rate 2.23%")
+        node.set("content-desc", "Save, Account, Bank, Rate 2.22%")
         with self.assertRaises(ValueError):
             visible_quotes(frame, rows)
 
