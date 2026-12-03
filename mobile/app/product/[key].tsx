@@ -167,13 +167,16 @@ export default function ProductDetail() {
       const coreProductRates = rowsForProductKey(core.sections[section].rates, productKey)
         .map((row) => bindCurrentPublicRow(row, publicCatalogue));
       const seen = new Set<string>();
-      const mergedProductRates = [...coreProductRates, ...offers].filter((row) => {
+      const firstOffer = (row: RateRow) => {
         if (!row.public_offer_id) return true;
         const dedupeKey = publicOfferDedupKey(row.product_key, row.public_offer_id);
         if (seen.has(dedupeKey)) return false;
         seen.add(dedupeKey);
         return true;
-      });
+      };
+      // A single public offer can bind several distinct published balance tiers.
+      const published = coreProductRates.filter(row => firstOffer(row) || hasBalanceScope(row));
+      const mergedProductRates = [...published, ...offers.filter(firstOffer)];
       // Lookup only this product. Copying the rest of the section rebuilt a
       // full-catalogue index on every product open.
       return findEligibleByKey(
