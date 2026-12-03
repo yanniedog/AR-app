@@ -298,6 +298,42 @@ test('temporary filters reset paging and never erase the saved profile; clearing
     expect(useRatesSession.getState().sections.Mortgage.filters.providers).toEqual(['B']);
   } finally { act(() => tree.unmount()); }
 });
+test('typing a new query withholds rows before the debounced search changes', () => {
+  const hook = jest.requireMock('../src/hooks/useDebouncedValue');
+  const original = hook.useDebouncedValue;
+  const debounce = jest.spyOn(hook, 'useDebouncedValue').mockImplementation(() => '');
+  const tree = mount(), list = () => tree.root.findByType('FlashList').props;
+  try {
+    expect(list().data.length).toBeGreaterThan(0);
+    act(() => updateRatesSection('Mortgage', { query: 'lender that does not exist' }, true));
+    expect(list().data).toHaveLength(0);
+    debounce.mockImplementation(original);
+    act(() => updateRatesSection('Mortgage', { query: '' }, true));
+    expect(list().data.length).toBeGreaterThan(0);
+  } finally { act(() => tree.unmount()); debounce.mockRestore(); }
+});
+test('a pending change to repayment, provider or rate type never displays the previous page', () => {
+  const prepared = jest.requireMock('../src/hooks/usePreparedSearchRows');
+  const originalPrepare = prepared.usePreparedSearchRows;
+  let pending = false;
+  const spy = jest.spyOn(prepared, 'usePreparedSearchRows').mockImplementation((...args: any[]) => {
+    const result = originalPrepare(...args);
+    return pending ? { ...result, rows: [], ready: false } : result;
+  });
+  const tree = mount(), list = () => tree.root.findByType('FlashList').props;
+  try {
+    expect(list().data.length).toBeGreaterThan(0);
+    for (const change of [{ repaymentTypes: ['INTEREST_ONLY'] }, { providers: ['B'] }, { rateTypes: ['FIXED'] }]) {
+      pending = true;
+      act(() => updateRatesSection('Mortgage', { filters: { ...MORTGAGE_CRITERIA_FILTERS, includeNonStandard: true, ...change } }));
+      expect(list().data).toHaveLength(0);
+      pending = false;
+      act(() => updateRatesSection('Mortgage', { filters: { ...MORTGAGE_CRITERIA_FILTERS, includeNonStandard: true } }));
+      expect(list().data.length).toBeGreaterThan(0);
+    }
+  } finally { act(() => tree.unmount()); spy.mockRestore(); }
+});
+
 test('comparison uncertainty counts the complete filtered result set, not the pre-filter catalogue or current page', () => {
   const tree = mount();
   try {

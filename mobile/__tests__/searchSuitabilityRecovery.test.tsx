@@ -334,9 +334,9 @@ test('only the committed nonempty query waits for and consumes the actual deep-s
     const list = tree.root.findByType('FlashList' as any);
     act(() => tree.root.findByType('SearchBar' as any).props.onChangeText('indexed details'));
     expect(tree.root.findByType('SearchBar' as any).props.value).toBe('indexed details');
-    expect(list.props.data.length).toBeGreaterThan(0);
-    expect(dataProbe().status).toBe('ready');
-    // The live input has changed, but exporting cannot use the previous committed query.
+    expect(list.props.data).toHaveLength(0);
+    expect(dataProbe().status).toBe('pending');
+    // The typed query already owns the result surface. The old query cannot be shown or exported.
     expect(tree.root.findByType('SearchReportExport' as any).props.disabled).toBe(true);
     mockCommittedQuery = null;
     act(() => tree.update(<Search />));
