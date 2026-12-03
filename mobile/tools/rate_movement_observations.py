@@ -58,6 +58,7 @@ def native_claims(capture, section, step):
             n["id"][len("rate-save:") :].rsplit(":", 1)
             for n in nodes
             if n["id"].startswith("rate-save:")
+            and 0 <= n["bounds"][0] - node["bounds"][2] <= (n["bounds"][2] - n["bounds"][0]) / 2
             and top <= sum(n["bounds"][1::2]) / 2 < bottom
         ]
         if not tier or len(saves) != 1 or len(saves[0]) != 2 or saves[0][1] != tier[1]:

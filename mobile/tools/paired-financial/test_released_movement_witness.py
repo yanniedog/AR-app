@@ -94,6 +94,12 @@ class ReleasedMovementWitnessTest(unittest.TestCase):
             lambda _: self.capture,
         )
 
+    def test_unrelated_save_on_the_same_horizontal_row_is_not_a_tier_identity(self):
+        for bounds in ([30, 330, 100, 420], [680, 330, 706, 420]):
+            self.capture["nodes"][1]["bounds"] = bounds
+            with self.assertRaisesRegex(ValueError, "adjacent"):
+                self.run_case()
+
     def test_omitted_native_checkpoint_cannot_remove_an_observed_movement(self):
         steps = [self.step, dict(self.step, name="open savings search", slug="002-rates")]
         with self.assertRaisesRegex(ValueError, "destinations"):

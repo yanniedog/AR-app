@@ -7,6 +7,8 @@ on:
       - '.github/workflows/paired-financial-evidence.yml'
       - 'mobile/tools/rate_movement_claims.py'
       - 'mobile/tools/app-explorer/rate_evidence.py'
+      - 'mobile/tools/rate_movement_observations.py'
+      - 'mobile/tools/paired-financial/test_released_movement_witness.py'
       - 'mobile/tools/paired-financial/paired_financial_measure.py'
       - 'mobile/tools/paired-financial/test_financial_rate_movement.py'
       - 'mobile/tools/paired-financial/paired_financial_capture.sh'
