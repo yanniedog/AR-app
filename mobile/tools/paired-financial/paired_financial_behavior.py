@@ -55,6 +55,12 @@ def button(frame, label):
     )
 
 
+def separate_option_bounds(rectangles):
+    ordered = sorted(rectangles, key=lambda rect: rect[1])
+    return (all(left < right and top < bottom for left, top, right, bottom in ordered)
+            and all(first[3] <= second[1] for first, second in zip(ordered, ordered[1:])))
+
+
 def texts(frame):
     return {n.get("text") for n in frame.nodes if n.get("text")}
 
@@ -145,7 +151,27 @@ def restricted_profile(native, core):
         native, "deposit-kind", lambda f: f.find(rid="profile:Savings:depositKinds:open", clickable="true")
     )
     native.tap(kinds)
-    tap(native, "ongoing", lambda f: button(f, "Ongoing"))
+    # A frame may expose the final option bounds while the visible sheet is animating.
+    # Wait for both adjacent choices to settle before issuing the single selection tap.
+    positions, stable_since = None, None
+
+    def settled_options(frame):
+        nonlocal positions, stable_since
+        options = [button(frame, choice) for choice in ("Any", "Ongoing", "Bonus rate", "Introductory")]
+        if frame.ime_visible or any(option is None for option in options):
+            positions, stable_since = None, None
+            return False
+        current = tuple(bounds(option) for option in options)
+        if not separate_option_bounds(current):
+            positions, stable_since = None, None
+            return False
+        if current != positions:
+            positions, stable_since = current, time.monotonic()
+            return False
+        return time.monotonic() - stable_since >= 1.5
+
+    options_frame = native.wait("ongoing", settled_options)
+    native.tap(button(options_frame, "Ongoing"))
     saved = txt_frame(native, "five-saved", ["Savings · Saved requirements 5"])
     native.open("/browse?section=Savings")
     native.wait("rates-ready", lambda f: "Savings" in texts(f) and not f.ime_visible, timeout=120)
