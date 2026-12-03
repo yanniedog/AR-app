@@ -20,6 +20,14 @@ MAX_BYTES = 8 * 1024 * 1024
 MAX_REGISTER_CANDIDATES = 3
 
 
+def published_source_digest(detail):
+    conditions = detail.get('rateConditions') if isinstance(detail, dict) else None
+    if not isinstance(conditions, dict) or conditions.get('schemaVersion') != 1:
+        return None
+    entries, digest = conditions.get('entries'), conditions.get('sourceSha256')
+    return digest if isinstance(entries, list) and entries and isinstance(digest, str) and re.fullmatch(r'[0-9a-f]{64}', digest) else None
+
+
 def fetch(url, *headers, public_bank=False, product_probe=False):
     cmd = ['curl', '--silent', '--show-error', '--fail', '--proto', '=https',
            '--connect-timeout', '12', '--max-time', '25', '--max-filesize', str(MAX_BYTES)]

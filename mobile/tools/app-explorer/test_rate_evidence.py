@@ -21,7 +21,32 @@ ROW = DATA['sourceRow']
 
 
 class RegisteredProducts(unittest.TestCase):
-    def test_catalogue_cadences_on_same_revision_occurrence(self):
+    def test_equal_reported_update_times_do_not_identify_the_source_response(self):
+        catalogue = importlib.import_module('deposit-catalogue')
+        row = dict(product_id='SAVE_ACCOUNT', product_key='First Option|SAVE_ACCOUNT', provider='First Option',
+                   product_name='Save Account', last_updated='2026-12-02T14:46:53.000+11:00', rate_index=2,
+                   rate_type='VARIABLE', rate='0.056', balance_min='2000.01', balance_max='250000')
+        core = {'run_date': '2026-12-03', 'sections': {'Savings': {'rates': [row]}, 'TD': {'rates': []}}}
+        product = {'productId': 'SAVE_ACCOUNT', 'lastUpdated': row['last_updated'], 'depositRates': [
+            {'depositRateType': 'VARIABLE', 'rate': '0.0075'},
+            {'depositRateType': 'VARIABLE', 'rate': '0.038', 'tiers': [{'unitOfMeasure':'DOLLAR',
+              'minimumValue':'2000.01', 'maximumValue':'2000000.00'}]}]}
+        wire = json.dumps({'data': product}).encode()
+        digest = hashlib.sha256(wire).hexdigest()
+        with patch.object(catalogue, 'product_url', return_value='https://example.org/SAVE_ACCOUNT'):
+            for source, expected in [(None,'unverified'), ('f'*64,'different'), (digest,'same')]:
+                details = {row['product_key']: {'rateConditions': {
+                    'schemaVersion': 1, 'entries':[{}], 'sourceSha256': source}}}
+                report = catalogue.report(core, [], lambda url: wire, details)
+                observed = report['observations'][0]
+                offer = observed['matchedDisplayedOffer']
+                with self.subTest(expected=expected):
+                    self.assertEqual((offer['revision'], offer['reportedUpdateTime']), (expected,'same'))
+                    self.assertEqual(offer['bankResponseSha256'],digest)
+                    self.assertEqual((report['status'], report['differences'], observed['rate']), ('FAIL',1,'differs'))
+                    self.assertEqual(report['unconfirmedSourceRevisionRows'], int(expected != 'same'))
+
+    def test_catalogue_cadences_on_same_timestamp_occurrence(self):
         compare = importlib.import_module('deposit-catalogue').compare
         row = {'product_id': 'td', 'rate_index': 1, 'last_updated': '2026-12-03'}
         def observe(term, payment, application_type, frequency, app_term=None):

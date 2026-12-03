@@ -15,7 +15,7 @@ from rate_movement_claims import CHANGE, verify_advertised_metric
 
 from retail_rates import corroborate_payment_conflicts, retail_checks
 from tcu_disclosures import ACCOUNTS as TCU_ACCOUNTS, current_disclosures
-from rate_sources import DELIVERY, REGISTER, bank_receipt, edition, fetch, financial_brands, normal, number
+from rate_sources import DELIVERY, REGISTER, bank_receipt, edition, fetch, financial_brands, normal, number, published_source_digest
 
 CHECKPOINTS = {
     'switch to savings': ('Savings', 'Savings'), 'open savings search': ('Savings', 'Savings'),
@@ -256,10 +256,9 @@ def edition_product_sources(index, day, jobs):
         sources = {}
         for key in keys:
             detail = details['products'].get(key)
-            conditions = detail.get('rateConditions') if isinstance(detail, dict) else None
-            if (isinstance(conditions, dict) and conditions.get('schemaVersion') == 1
-                    and isinstance(conditions.get('entries'), list) and conditions['entries']
-                    and isinstance(conditions.get('sourceSha256'), str) and re.fullmatch(r'[0-9a-f]{64}', conditions['sourceSha256'])):
+            digest = published_source_digest(detail)
+            if digest:
+                conditions = detail['rateConditions']
                 tier_pointers = defaultdict(set)
                 for entry in conditions['entries']:
                     if not isinstance(entry, dict):
@@ -271,7 +270,7 @@ def edition_product_sources(index, day, jobs):
                         tier_pointers[family, rate_index].add(pointer if isinstance(pointer, str) else None)
                 bound_tiers = {tier for tier, pointers in tier_pointers.items() if
                                pointers == {f'/data/{tier[0]}Rates/{tier[1] - 1}'}}
-                sources[key] = {'sha256': conditions['sourceSha256'], 'boundTiers': bound_tiers}
+                sources[key] = {'sha256': digest, 'boundTiers': bound_tiers}
         return sources, source['sha256']
     except (ValueError, KeyError, TypeError, OSError, EOFError, zlib.error, subprocess.TimeoutExpired):
         return {}, None
