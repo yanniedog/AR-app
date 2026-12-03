@@ -263,6 +263,17 @@ def enter(native, name, description, value):
 
     _, field = seek(native, name, select)
     native.tap(field)
+    if name == "entered-balance":
+        keyboard = native.wait(name + "-keyboard", lambda f: f.ime_visible)
+        if select(keyboard) is None and bounds(field)[3] > keyboard.ime_top:
+            # On tall displays the native keyboard can cover the Balance field
+            # it just focused. Scroll using only the visible calculator area.
+            for _ in range(3):
+                native.scroll(keyboard)
+                keyboard = native.snapshot(name + "-reveal")
+                require(keyboard.ime_visible, "Balance lost its keyboard during the reveal")
+                if select(keyboard) is not None:
+                    break
     focused = native.wait(
         name + "-focused",
         lambda f: f.ime_visible and select(f) is not None and select(f).get("focused") == "true",
@@ -358,6 +369,24 @@ def tcu_scope(native, core):
     if toggle.get("content-desc") == "Show Rate details":
         native.tap(toggle)
     facts, observed = seek(native, "s4-source-scopes", lambda f: verified_facts(f, expected))
+    # The unhydrated product can already display its receipt action. Late details
+    # insert extra rows and move that action below the finger. Wait for this
+    # exact product's source-backed absence of eligibility criteria first.
+    for _ in range(4):
+        field, _ = seek(native, "s4-eligibility-field", lambda f: "Eligibility" in texts(f))
+        if verified_facts(field, {"Eligibility": "Not published"}):
+            break
+        hydrated = native.wait(
+            "s4-hydrated-eligibility",
+            lambda f: "Eligibility" not in texts(f) or verified_facts(f, {"Eligibility": "Not published"}),
+            timeout=120,
+        )
+        if verified_facts(hydrated, {"Eligibility": "Not published"}):
+            break
+        # A taller hydrated row can push Eligibility below the viewport. Locate
+        # it again with real scrolling before accepting its native value.
+    else:
+        raise ValueError("Could not locate the hydrated S4 eligibility fact")
     _, receipt_button = seek(native, "receipt-button", lambda f: button(f, "Negotiation summary"))
     native.tap(receipt_button)
     receipt = txt_frame(
