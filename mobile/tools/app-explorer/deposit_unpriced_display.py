@@ -52,6 +52,7 @@ def wait_screen(out, name, predicate, timeout=120, recover_launch=False):
             return result
         time.sleep(0.5)
     (out / (name + '-timeout.xml')).write_bytes(xml)
+    (out / (name + '-timeout-source.json')).write_text(json.dumps(cache_source()), encoding='utf-8')
     raise ValueError('Missing native screen ' + name)
 
 
@@ -98,17 +99,22 @@ def edition_view(xml, marker):
     return [n.attrib for n in containers[0].iter('node') if n.get('package') == PACKAGE]
 
 
+def cache_source():
+    # Only publication metadata is relevant to an unpriced filter result.
+    try:
+        meta = json.loads(adb('exec-out', 'cat', '/data/user/0/' + PACKAGE + '/files/payload/core-meta.json'))
+        return {'coreSha': meta.get('coreSha'), 'detailsSha': meta.get('detailsSha')}
+    except (OSError, subprocess.SubprocessError, ValueError) as error:
+        return {'error': str(error)}
+
+
 def observe_cache(out, core_sha, details_sha):
     # Rendering verified details can precede the asynchronous disk write. Preserve
     # all actual cache observations, including a delayed or conflicting digest.
     observations = []
     deadline = time.monotonic() + 65
     while True:
-        try:
-            meta = json.loads(adb('exec-out', 'cat', '/data/user/0/' + PACKAGE + '/files/payload/core-meta.json'))
-            observation = {'coreSha': meta.get('coreSha'), 'detailsSha': meta.get('detailsSha')}
-        except (subprocess.SubprocessError, ValueError) as error:
-            observation = {'error': str(error)}
+        observation = cache_source()
         observations.append(observation)
         (out / 'cache-observations.json').write_text(json.dumps(observations), encoding='utf-8')
         if (observation.get('coreSha'), observation.get('detailsSha')) == (core_sha, details_sha):
