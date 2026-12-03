@@ -332,19 +332,32 @@ def collect_precision(reader, core, edition, out, apk_sha, sha):
         field = reader.device(className="android.widget.EditText", packageName=PACKAGE)
         name = expected[identity]["product_name"]
         field.set_text(name)
-        actual_ime, _, _ = keyboard_state(adb("shell", "dumpsys", "window", "displays").decode("utf-8"))
-        if actual_ime:
-            adb("shell", "input", "keyevent", "KEYCODE_BACK")
-        deadline = time.monotonic() + 30
+        deadline = time.monotonic() + 45
+        sent_back = False
+        hidden_count = 0
         while time.monotonic() < deadline:
             tree, nodes = reader.view()
-            if any(n.get("class") == "android.widget.EditText" and n.get("text") == name for n in nodes):
-                (case / "search.xml").write_bytes(tree)
-                break
-            time.sleep(0.4)
+            found = any(n.get("class") == "android.widget.EditText" and n.get("text") == name for n in nodes)
+            ime, _, inset = keyboard_state(adb("shell", "dumpsys", "window", "displays").decode("utf-8"))
+            if ime:
+                hidden_count = 0
+                if not sent_back:
+                    (case / "search-keyboard.xml").write_bytes(tree)
+                    (case / "search-keyboard.txt").write_text(inset)
+                    adb("shell", "input", "keyevent", "KEYCODE_BACK")
+                    sent_back = True
+            elif found:
+                hidden_count += 1
+                if hidden_count >= 3:
+                    (case / "search.xml").write_bytes(tree)
+                    (case / "search-inset.txt").write_text(inset)
+                    break
+            else:
+                hidden_count = 0
+            time.sleep(0.5)
         else:
-            raise ValueError("Native catalogue search did not select the source product name")
-        keyboard()
+            (case / "search-timeout.xml").write_bytes(tree)
+            raise ValueError("Source product search did not settle with the keyboard closed")
         select_published_tier(reader, "Savings", expected, edition, case, wanted=identity)
     write(out / "summary.json", dict(status="matched", edition=edition, apkSha256=apk_sha, sourceSha=sha))
     write(out / "independent-native-replay.json", census_precision(out, core, edition, apk_sha, sha))
@@ -442,11 +455,17 @@ def run(section, sources, apk, out, sha):
             active, total_pages = map(int, page_text.groups())
             # A slower native transition can still expose the preceding full page.
             if active == page - 1:
-                next_control = next(
-                    (n for n in nodes if text(n) == "Next page" and enabled(n)), None
-                )
-                if next_control is not None and identical % 3 == 2:
-                    press(next_control)
+                labels = ("Next page", f"Page {page}")
+                if identical % 3 == 2:
+                    wanted = labels[(identical // 3 + 1) % 2]
+                    control = next((n for n in body.iter("node") if text(n) == wanted and enabled(n)
+                                    and n.get("visible-to-user") != "false"
+                                    and rectangle(body)[1] < rectangle(n)[1] < rectangle(n)[3] < rectangle(body)[3]), None)
+                    if control is not None:
+                        evidence.writestr(f"retry-{attempts:04}.json", json.dumps(dict(
+                            fromPage=active, toPage=page, action=wanted, bounds=rectangle(control))))
+                        press(control)
+                        time.sleep(1.1)
                 identical += 1
                 if identical > 15:
                     raise ValueError("Could not advance ordinary page navigation")
@@ -499,6 +518,8 @@ def run(section, sources, apk, out, sha):
                     break
                 if not enabled(next_button):
                     raise ValueError("No usable Next control before last page")
+                # Wait for the slow swipe to settle before pressing its footer.
+                time.sleep(1.5)
                 press(next_button)
                 page += 1
                 identical = 0
