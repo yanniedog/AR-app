@@ -634,5 +634,197 @@
         ]
       ]
     }
+  },
+  "rendered": {
+    "legacy": {
+      "discovery": {
+        "titles": [],
+        "opened": []
+      },
+      "pricing": [
+        "Public pricing · Pricing unresolved"
+      ],
+      "card": [
+        "S4 Family/Clan/Group Account, Traditional Credit Union, Rate 2.25%, Ongoing · Balance Unverified, Tier #2, Freshness · Unknown"
+      ],
+      "compare": [
+        [
+          "Balance",
+          [
+            "Balance Unverified"
+          ]
+        ],
+        [
+          "Listed balance",
+          [
+            "Minimum balance $1000 · Unverified · Maximum balance $0 · Unverified"
+          ]
+        ],
+        [
+          "Bank brochure balance",
+          [
+            "Unverified"
+          ]
+        ],
+        [
+          "Balance scope",
+          [
+            "Unverified"
+          ]
+        ],
+        [
+          "Balance",
+          [
+            "$1–$50k"
+          ]
+        ],
+        [
+          "Listed balance",
+          [
+            "Unknown"
+          ]
+        ],
+        [
+          "Bank brochure balance",
+          [
+            "Unknown"
+          ]
+        ],
+        [
+          "Balance scope",
+          [
+            "Unknown"
+          ]
+        ]
+      ]
+    },
+    "disputed": {
+      "discovery": {
+        "titles": [],
+        "opened": []
+      },
+      "pricing": [
+        "Public pricing · Pricing unresolved"
+      ],
+      "card": [
+        "S4 Family/Clan/Group Account, Traditional Credit Union, Rate 2.25%, Ongoing · Balance Unverified, Tier #2, Freshness · Unknown"
+      ],
+      "compare": [
+        [
+          "Balance",
+          [
+            "Balance Unverified"
+          ]
+        ],
+        [
+          "CDR balance",
+          [
+            "≥$1000 · Maximum balance $0 · Unverified"
+          ]
+        ],
+        [
+          "Bank brochure balance",
+          [
+            "≥$10000 · No upper limit"
+          ]
+        ],
+        [
+          "Balance scope",
+          [
+            "Unverified"
+          ]
+        ],
+        [
+          "Balance",
+          [
+            "$1–$50k"
+          ]
+        ],
+        [
+          "CDR balance",
+          [
+            "Unknown"
+          ]
+        ],
+        [
+          "Bank brochure balance",
+          [
+            "Unknown"
+          ]
+        ],
+        [
+          "Balance scope",
+          [
+            "Unknown"
+          ]
+        ]
+      ]
+    },
+    "converged": {
+      "discovery": {
+        "titles": [
+          "Traditional Credit Union · S4 Family/Clan/Group Account"
+        ],
+        "opened": [
+          "Traditional Credit Union|TCU004|TRANS_AND_SAVINGS_ACCOUNTS|S4 Family/Clan/Group Account"
+        ]
+      },
+      "pricing": [
+        "Public pricing · 2.25%"
+      ],
+      "card": [
+        "S4 Family/Clan/Group Account, Traditional Credit Union, Rate 2.25%, Ongoing · ≥$10000 · No upper limit, Tier #2, Freshness · Unknown"
+      ],
+      "compare": [
+        [
+          "Balance",
+          [
+            "≥$10000 · No upper limit"
+          ]
+        ],
+        [
+          "CDR balance",
+          [
+            "≥$10000 · No upper limit"
+          ]
+        ],
+        [
+          "Bank brochure balance",
+          [
+            "≥$10000 · No upper limit"
+          ]
+        ],
+        [
+          "Balance scope",
+          [
+            "Verified"
+          ]
+        ],
+        [
+          "Balance",
+          [
+            "$1–$50k"
+          ]
+        ],
+        [
+          "CDR balance",
+          [
+            "Unknown"
+          ]
+        ],
+        [
+          "Bank brochure balance",
+          [
+            "Unknown"
+          ]
+        ],
+        [
+          "Balance scope",
+          [
+            "Unknown"
+          ]
+        ]
+      ]
+    }
   }
 }

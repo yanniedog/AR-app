@@ -158,6 +158,11 @@ def run(behavior, directory, core):
     frame = ui.wait('reset-count', lambda f: verified_count(f) is not None and caption(verified_count(f)) == expected_count)
     apply = verified_count(frame)
     ui.tap(apply)
+    # An unchanged applied scope preserves its list offset. Match the original
+    # top-of-page viewport before comparing all visible product/tier prices.
+    ui.wait('reset-sheet-closed', lambda f: locate(f, 'Temporary filters') is not None)
+    top, _ = scroll_to(ui, 'Edit', 'up')
+    ui.scroll(top, 'up')
     restored = ui.wait('reset-mortgage-results', lambda f: cards(f.nodes, by_identity) == fresh)
     return dict(firstPage=before, secondPage=page_two, transitions=samples, applied=fresh,
                 resetRows=cards(restored.nodes, by_identity), resetCount=caption(apply))

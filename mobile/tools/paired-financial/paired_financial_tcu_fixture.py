@@ -178,13 +178,15 @@ def compile_seed(work, candidate):
         aligned,
     )
 
+    # SDK versions vary the human-readable signer prefix. Require the signature
+    # to verify and read the single certificate from its structured result.
+    verifier = tools / "lib" / "apksigner.jar"
+    call("javac", "-encoding", "UTF-8", "-classpath", verifier, "-d", classes, FIXTURES / "VerifySigner.java")
     def cert(pkg):
-        data = call(tool("apksigner"), "verify", "--print-certs", pkg)
-        matches = re.findall(r"^Signer #\d+ certificate SHA-256 digest: ([a-f0-9]{64})$", data, re.M)
-        require(len(matches) == 1, "Unexpected Android test signer")
-        return matches[0]
+        return call("java", "-classpath", os.pathsep.join((str(classes), str(verifier))), "VerifySigner", pkg).strip()
 
-    require(cert(candidate) == cert(signed), "Candidate is not signed by Expo's public test identity")
+    expected_signer = "fac61745dc0903786fb9ede62a962b399f7348f0bb6f899b8332667591033b9c"
+    require(cert(candidate) == cert(signed) == expected_signer, "Candidate or fixture lacks the public Expo test signer")
     require(
         call(tool("aapt2"), "dump", "packagename", candidate).strip() == PACKAGE,
         "Unexpected Android application id",

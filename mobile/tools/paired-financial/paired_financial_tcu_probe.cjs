@@ -202,5 +202,6 @@ function application(row) {
     data.application[kind]=application(row);
     data.application[kind].alertSnapshots=await alertSnapshots(row);
   }
+  data.rendered=await require("./paired_financial_tcu_render.cjs")({mobile,local,source,core,view,unavailable,scenario,rows:{legacy,disputed,converged},control:unaffected,key:KEY,day:DAY});
   fs.writeFileSync(output,JSON.stringify(data,null,2)+'\n',{flag:'wx'});
 })().catch(err=>{console.error(err);process.exitCode=1;});

@@ -92,7 +92,11 @@ def run(behavior: str, directory: Path, core: dict) -> dict:
     common = sorted(prior.keys() & quotes.keys())
     if not common:
         raise ValueError("Reset did not restore any previously observed Savings quote")
-    native.open("/profile")
+    _, edit = reveal(native, "edit-saved-requirements", lambda f: f.find(
+        desc="Edit saved requirements", clickable="true"), "up")
+    native.tap(edit)
+    native.wait("retained-profile", lambda f: f.find(rid="profile:Savings:accountFeatures:open") is not None
+                or f.find(text="Profile") is not None)
     _, features = reveal(native, "retained-features", lambda f: f.find(
         rid="profile:Savings:accountFeatures:open"), "down")
     native.tap(features)
