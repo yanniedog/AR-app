@@ -55,6 +55,12 @@ def button(frame, label):
     )
 
 
+def separate_option_bounds(rectangles):
+    ordered = sorted(rectangles, key=lambda rect: rect[1])
+    return (all(left < right and top < bottom for left, top, right, bottom in ordered)
+            and all(first[3] <= second[1] for first, second in zip(ordered, ordered[1:])))
+
+
 def texts(frame):
     return {n.get("text") for n in frame.nodes if n.get("text")}
 
@@ -156,7 +162,7 @@ def restricted_profile(native, core):
             positions, stable_since = None, None
             return False
         current = tuple(bounds(option) for option in options)
-        if any(a[3] > b[1] for a, b in zip(current, current[1:])):
+        if not separate_option_bounds(current):
             positions, stable_since = None, None
             return False
         if current != positions:

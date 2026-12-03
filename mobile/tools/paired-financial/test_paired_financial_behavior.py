@@ -10,10 +10,15 @@ import unittest
 from types import SimpleNamespace
 from xml.etree.ElementTree import Element
 
-from paired_financial_behavior import occurrence, verified_facts, visible_rate_percent
+from paired_financial_behavior import occurrence, separate_option_bounds, verified_facts, visible_rate_percent
 
 
 class NativeBalanceSourceChecks(unittest.TestCase):
+    def test_option_positions_follow_catalogue_order_and_reject_overlap(self):
+        self.assertTrue(separate_option_bounds([(0, 10, 100, 20), (0, 30, 100, 40), (0, 20, 100, 30)]))
+        self.assertFalse(separate_option_bounds([(0, 10, 100, 25), (0, 30, 100, 40), (0, 20, 100, 30)]))
+        self.assertFalse(separate_option_bounds([(0, 10, 100, 10)]))
+
     def backing_frame(self, evidence):
         nodes = []
         for label, value, y in evidence:
