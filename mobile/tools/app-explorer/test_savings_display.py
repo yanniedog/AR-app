@@ -50,6 +50,12 @@ class SavingsPageCensus(TestCase):
             self.assertEqual([p['observed'] for p in proof['pages']], [20, 1])
             self.assertEqual(proof['observedTiers'], 21)
 
+    def test_precise_selection_queries_use_regular_search_input_and_frozen_counts(self):
+        rows = [dict(product_key=k, product_name=n, provider=b) for k, n, b in [
+            ('fx', 'FX Account (Business)', 'Bank'), ('fx', 'FX Account (Business)', 'Bank'),
+            ('other', 'Business', 'Bank'), ('other2', 'Deposit', 'Bank')]]
+        self.assertEqual(census.selection_search(rows[0], rows), ('FX Account', 1, 2))
+
     def test_hidden_native_tier_cannot_complete_a_visually_contained_page(self):
         xml, nodes = viewport(1, 1, [1, 2], 2, 1, 2)
         nodes[1]['visible-to-user'] = 'false'

@@ -190,21 +190,39 @@ def matches_text(text, row):
     return bool(re.fullmatch(r'[0-9]+(?:\.[0-9]+)?%', amount)) and Decimal(amount[:-1]) == expected
 
 
-def select_precise_tier(row, source, stem):
+def selection_search(row, rows):
+    # Use the most selective typeable substring of the published name or provider.
+    # The result is only a navigation aid; the chosen button and selected hero
+    # still have to match the full immutable product key and tier occurrence.
+    terms = set(re.findall(r"[A-Za-z0-9]+(?: [A-Za-z0-9]+)*", row["product_name"]))
+    terms.update(re.findall(r"[A-Za-z0-9]+(?: [A-Za-z0-9]+)*", row["provider"]))
+    def population(term):
+        query = term.casefold()
+        return [r for r in rows if query in r["product_name"].casefold() or query in r["provider"].casefold()]
+    if not terms:
+        return None
+    term = min(terms, key=lambda t: (len(population(t)), -len(t), t))
+    matches = population(term)
+    return term, len({r["product_key"] for r in matches}), len(matches)
+
+
+def select_precise_tier(row, rows, source, stem):
     """Use the ordinary handset catalogue, search and tier-specific product action."""
     prefix = 'published-deposit-tiers-Savings-' + source['sha256'] + '-'
     with ZipFile(stem.with_suffix('.navigation.zip'), 'w', ZIP_DEFLATED) as archive:
         open_tiers('Savings', prefix, archive)
-        field = android_device()(className='android.widget.EditText', packageName=PACKAGE)
-        field.set_text(row['product_name'])
+        search = selection_search(row, rows)
+        if search:
+            query, products, tiers = search
+            enter_search(query, prefix, products, tiers, archive)
         keyboard_hidden()
         wanted = ['published-deposit-details', row['product_key'], row['rate_index']]
         deadline = time.monotonic() + 150
         while time.monotonic() < deadline:
             xml, nodes = hierarchy()
             bodies = [n for n in nodes if resource(n).startswith(prefix)]
-            inputs = [n for n in nodes if n['class'] == 'android.widget.EditText' and n['text'] == row['product_name']]
-            if len(bodies) != 1 or not inputs:
+            inputs = [n for n in nodes if n['class'] == 'android.widget.EditText' and n['text'] == (search[0] if search else 'Search')]
+            if len(bodies) != 1 or (search and not inputs):
                 time.sleep(0.4)
                 continue
             left, top, right, bottom = rect(bodies[0])
@@ -247,7 +265,7 @@ def verify_selected_precision(rows, source, out):
         key, tier = row['product_key'], row['rate_index']
         identity = ['rate-evidence', source['tag'], source['sha256'], 'Savings', key, tier]
         stem = evidence / f'{len(ledger) + 1:03d}'
-        select_precise_tier(row, source, stem)
+        select_precise_tier(row, rows, source, stem)
         deadline = time.monotonic() + 90
         while time.monotonic() < deadline:
             keyboard_hidden()
