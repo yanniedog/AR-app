@@ -3,13 +3,13 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 from unittest import TestCase
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 import savings_display as census
 
 
 def node(identifier='', text='', **attributes):
-    return {'resource-id': identifier, 'text': text, 'content-desc': '', 'enabled': 'true',
+    return {'resource-id': identifier, 'text': text, 'content-desc': '', 'enabled': 'true', 'clickable': 'false',
             'class': 'android.widget.TextView', 'bounds': '[1,10][99,20]', **attributes}
 
 
@@ -31,7 +31,8 @@ class SavingsPageCensus(TestCase):
         with patch.object(census, 'fetch', return_value=b'{}'), \
              patch.object(census, 'edition', return_value=({'sections': {'Savings': {'rates': rows}}}, {'sha256': 'core'})), \
              patch.object(census, 'adb', return_value=b'apk'), patch.object(census, 'diagnostic', return_value=b''), \
-             patch.object(census, 'tap_when'), patch.object(census, 'hierarchy', side_effect=screens):
+             patch.object(census, 'open_tiers'), patch.object(census, 'keyboard_hidden', return_value=b'visible=false'), \
+             patch.object(census, 'hierarchy', side_effect=screens):
             census.verify(args)
         return json.loads((directory / 'summary.json').read_text(encoding='utf-8'))
 
@@ -50,3 +51,17 @@ class SavingsPageCensus(TestCase):
     def test_rejects_a_footer_with_an_unseen_tier(self):
         with TemporaryDirectory() as tmp, self.assertRaisesRegex(ValueError, '1 distinct tiers'):
             self.verify(2, [viewport(1, 1, [1], 2, 1, 2)], Path(tmp))
+
+
+class CatalogueNavigation(TestCase):
+    def test_an_ignored_all_rates_tap_keeps_the_search_on_the_proper_screen(self):
+        products = node('open-published-deposit-tiers', clickable='true')
+        tier_list = node('published-deposit-tiers-Savings-core-1-1')
+        field = node(text='Search', **{'class': 'android.widget.EditText'})
+        archives = Mock()
+        with patch.object(census, 'adb'), patch.object(census, 'tap') as tap, patch.object(census.time, 'sleep'), \
+             patch.object(census, 'hierarchy', side_effect=[(b'', [products, field]), (b'', [products, field]),
+                 (b'', [tier_list]), (b'', [tier_list,field]), (b'', [tier_list, dict(field, text='Notice Saver')])]):
+            census.open_tiers('Savings', 'published-deposit-tiers-Savings-core-', archives)
+            census.enter_search('Notice Saver', 'published-deposit-tiers-Savings-core-', archives)
+        self.assertEqual([call.args[0] for call in tap.call_args_list], [products, products, field])

@@ -49,27 +49,81 @@ def rect(node):
     return tuple(map(int, re.findall(r'-?\d+', node['bounds'])))
 
 
-def tap_when(label, matches, archive, retry_tab=None):
-    deadline = time.monotonic() + 125
-    next_retry = 0
+def tap(node):
+    x, y, right, bottom = rect(node)
+    adb('shell', 'input', 'tap', str((x + right) // 2), str((y + bottom) // 2))
+
+
+def open_tiers(tab, prefix, archive):
+    deadline = time.monotonic() + 180
+    adb('shell', 'am', 'start', '-W', '-a', 'android.intent.action.VIEW', '-d', 'arrates://browse', PACKAGE)
+    attempt = 0
+    while time.monotonic() < deadline:
+        attempt += 1
+        xml, nodes = hierarchy()
+        if any(resource(node).startswith(prefix) for node in nodes):
+            archive.writestr('tiers-ready.xml', xml)
+            return
+        controls = [node for node in nodes if node['clickable'] == 'true' and node['enabled'] == 'true']
+        # A cold launch, hydration or banner transition may consume a tap. Advance
+        # only when the destination is actually present in a fresh hierarchy.
+        for label, predicate in (
+            ('all-rates', lambda n: resource(n) == 'open-published-deposit-tiers'),
+            ('all-products', lambda n: resource(n) == 'open-deposit-catalogue'),
+            ('section', lambda n: tab in (n['content-desc'], n['text'])),
+        ):
+            control = next((n for n in controls if predicate(n)), None)
+            if control:
+                archive.writestr(f'open-{attempt:03}-{label}.xml', xml)
+                tap(control)
+                break
+        else:
+            if not nodes:
+                system = [n.attrib for n in ET.fromstring(xml).iter('node') if n.get('package') == 'android']
+                if any(n.get('text') == "Pixel Launcher isn't responding" for n in system):
+                    dismiss = next((n for n in system if n.get('resource-id') == 'android:id/aerr_close'), None)
+                    if dismiss:
+                        archive.writestr(f'launcher-{attempt:03}.xml', xml)
+                        tap(dismiss)
+                        adb('shell', 'am', 'start', '-W', '-a', 'android.intent.action.VIEW', '-d', 'arrates://browse', PACKAGE)
+        time.sleep(0.4)
+    archive.writestr('navigation-timeout.xml', xml)
+    raise RuntimeError('Could not reach the published tier list for the requested section and core')
+
+
+def enter_search(query, prefix, archive):
+    if not re.fullmatch(r'[A-Za-z0-9 ]+', query):
+        raise ValueError('Android search input requires letters, digits and spaces')
+    deadline = time.monotonic() + 60
     while time.monotonic() < deadline:
         xml, nodes = hierarchy()
-        target = next((node for node in nodes if node['enabled'] == 'true' and
-                       node['clickable'] == 'true' and matches(node)), None)
-        if target:
-            archive.writestr(label + '.xml', xml)
-            x, y, right, bottom = rect(target)
-            adb('shell', 'input', 'tap', str((x + right) // 2), str((y + bottom) // 2))
+        if not any(resource(n).startswith(prefix) for n in nodes):
+            continue
+        field = next((n for n in nodes if n['class'] == 'android.widget.EditText'), None)
+        if field and field['text'] == query:
+            archive.writestr('search-ready.xml', xml)
             return
-        if retry_tab and time.monotonic() >= next_retry:
-            tab = next((node for node in nodes if node['clickable'] == 'true' and
-                        node['enabled'] == 'true' and retry_tab in (node['content-desc'], node['text'])), None)
-            if tab:
-                x, y, right, bottom = rect(tab)
-                adb('shell', 'input', 'tap', str((x + right) // 2), str((y + bottom) // 2))
-                next_retry = time.monotonic() + 5
-    archive.writestr(label + '-timeout.xml', xml)
-    raise RuntimeError('Could not tap ' + label)
+        if field and field['text'] in ('', 'Search'):
+            tap(field)
+            adb('shell', 'input', 'text', query.replace(' ', '%s'))
+            adb('shell', 'input', 'keyevent', 'KEYCODE_ENTER')
+    archive.writestr('search-timeout.xml', xml)
+    raise RuntimeError('Search did not settle on the published tier list')
+
+
+def keyboard_hidden():
+    # The app's accessibility hierarchy can include text behind an IME window.
+    # Require Android's separate compositor inset to be hidden before counting.
+    for attempt in range(4):
+        state = adb('shell', 'dumpsys window displays | grep -m 1 "type=ime frame="').strip()
+        if b'visible=false' in state:
+            return state
+        if b'visible=true' not in state:
+            raise ValueError('Could not establish the Android keyboard inset visibility')
+        if attempt == 0:
+            adb('shell', 'input', 'keyevent', 'KEYCODE_BACK')
+        time.sleep(0.4)
+    raise ValueError('The software keyboard covers the tier viewport')
 
 
 def exact_percent(rate):
@@ -115,28 +169,21 @@ def verify(args):
         return
     try:
         with ZipFile(out / 'native-hierarchies.zip', 'w', ZIP_DEFLATED) as archive:
-            adb('shell', 'am', 'start', '-W', '-a', 'android.intent.action.VIEW', '-d', 'arrates://browse', PACKAGE)
-            tab = 'Savings' if args.section == 'Savings' else 'Term deposits'
-            tap_when('section', lambda n: n['content-desc'] == tab or n['text'] == tab, archive)
-            tap_when('all-products', lambda n: resource(n) == 'open-deposit-catalogue', archive, retry_tab=tab)
-            tap_when('all-rates', lambda n: resource(n) == 'open-published-deposit-tiers', archive)
+            prefix = f"published-deposit-tiers-{args.section}-{source['sha256']}-"
+            open_tiers('Savings' if args.section == 'Savings' else 'Term deposits', prefix, archive)
             if args.query:
-                if not re.fullmatch(r'[A-Za-z0-9 ]+', args.query):
-                    raise ValueError('Android search input requires letters, digits and spaces')
-                tap_when('search', lambda n: n['class'] == 'android.widget.EditText', archive)
-                adb('shell', 'input', 'text', args.query.replace(' ', '%s'))
-                adb('shell', 'input', 'keyevent', 'KEYCODE_ENTER')
+                enter_search(args.query, prefix, archive)
             next_page, page_keys, shown_range = 1, set(), None
             receipt['pages'] = []
             previous, same, transition_waits = None, 0, 0
             # Include room for short pages and asynchronous page transitions.
             for page in range(1, 6 * len(expected) + 8):
+                archive.writestr(f'ime-{page:04}.txt', keyboard_hidden())
                 xml, nodes = hierarchy()
                 archive.writestr(f'viewport-{page:04}.xml', xml)
                 if page == 1 or page % 20 == 0:
                     memory = diagnostic('shell', 'dumpsys', 'meminfo', PACKAGE)
                     archive.writestr(f'memory-{page:04}.txt', memory)
-                prefix = f"published-deposit-tiers-{args.section}-{source['sha256']}-"
                 lists = [n for n in nodes if resource(n).startswith(prefix)]
                 if len(lists) != 1:
                     raise ValueError('Visible tier list is missing or bound to a different section or core')
@@ -193,6 +240,8 @@ def verify(args):
                         break
                     if forward['enabled'] != 'true':
                         raise ValueError(f'Page {current_page} has no enabled next page')
+                    # Let the final scroll release the footer before pressing Next.
+                    time.sleep(1.5)
                     x, y, r, b = rect(forward)
                     adb('shell', 'input', 'tap', str((x + r) // 2), str((y + b) // 2))
                     next_page, page_keys, shown_range = current_page + 1, set(), None
