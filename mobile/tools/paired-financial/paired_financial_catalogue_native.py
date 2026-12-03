@@ -56,7 +56,7 @@ class Reader:
             if node.get("package") == PACKAGE
         ]
 
-    def open_tiers(self, section, prefix, archive):
+    def open_tiers(self, section, prefix, archive, phase):
         tab = {"Savings": "Savings", "TD": "Term deposits"}[section]
         deadline = time.monotonic() + 180
         sequence = 0
@@ -64,7 +64,7 @@ class Reader:
             raw, nodes = self.view()
             sequence += 1
             if any(native_id(n).startswith(prefix) for n in nodes):
-                archive.writestr("opened-tiers.xml", raw)
+                archive.writestr(f"{phase}-opened-tiers.xml", raw)
                 return
             chosen = next((n for n in nodes if enabled(n) and text(n) == tab), None)
             if chosen is not None and chosen.get("selected") != "true":
@@ -83,7 +83,7 @@ class Reader:
                     None,
                 )
                 if control is not None:
-                    archive.writestr(f"open-control-{sequence}.xml", raw)
+                    archive.writestr(f"{phase}-open-control-{sequence}.xml", raw)
                     press(control)
             time.sleep(0.3)
         raise RuntimeError(
@@ -352,7 +352,7 @@ def run(section, sources, apk, out, sha):
         adb("shell", "wm", "size", "720x1600")
         adb("shell", "wm", "density", "320")
         Native(out / "startup").open_initial("/browse")
-        reader.open_tiers(section, prefix, evidence)
+        reader.open_tiers(section, prefix, evidence, "selection")
         select_published_tier(reader, section, expected, edition, out)
         adb("shell", "input", "keyevent", "4")
         deadline_back = time.monotonic() + 60
@@ -365,6 +365,11 @@ def run(section, sources, apk, out, sha):
         # viewport reduces repeated scrolling during the complete tier inventory.
         adb("shell", "wm", "size", "1080x4800")
         adb("shell", "wm", "density", "240")
+        # Display configuration recreates MainActivity on some emulator images.
+        # Start the independent census on its own route only after resizing.
+        adb("shell", "am", "force-stop", PACKAGE)
+        Native(out / "inventory-startup").open_initial("/browse")
+        reader.open_tiers(section, prefix, evidence, "inventory")
         while time.monotonic() < deadline:
             attempts += 1
             before = keyboard()
