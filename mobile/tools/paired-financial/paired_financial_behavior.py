@@ -263,6 +263,17 @@ def enter(native, name, description, value):
 
     _, field = seek(native, name, select)
     native.tap(field)
+    if name == "entered-balance":
+        keyboard = native.wait(name + "-keyboard", lambda f: f.ime_visible)
+        if select(keyboard) is None and bounds(field)[3] > keyboard.ime_top:
+            # On tall displays the native keyboard can cover the Balance field
+            # it just focused. Scroll using only the visible calculator area.
+            for _ in range(3):
+                native.scroll(keyboard)
+                keyboard = native.snapshot(name + "-reveal")
+                require(keyboard.ime_visible, "Balance lost its keyboard during the reveal")
+                if select(keyboard) is not None:
+                    break
     focused = native.wait(
         name + "-focused",
         lambda f: f.ime_visible and select(f) is not None and select(f).get("focused") == "true",
