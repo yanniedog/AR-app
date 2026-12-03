@@ -134,9 +134,11 @@ export async function fetchRemoteManifest(
       throw new Error(`Could not read release manifest at ${url} (HTTP ${res.status})`);
     }
     const manifest = await res.json();
-    const buildNumber = parseInt(String(manifest.build_number ?? ''), 10);
+    const rawCode = manifest.build_number;
+    const buildNumber = (typeof rawCode === 'number' || typeof rawCode === 'string') && /^\d+$/.test(String(rawCode))
+      ? Number(rawCode) : NaN;
     const version = String(manifest.version ?? '').trim();
-    if (!Number.isFinite(buildNumber) || !version) {
+    if (!Number.isSafeInteger(buildNumber) || buildNumber <= 0 || !version) {
       throw new Error(`Release manifest at ${url} is missing version or build_number`);
     }
     return { buildNumber, version };

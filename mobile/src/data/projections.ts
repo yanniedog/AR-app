@@ -637,7 +637,6 @@ export function buildLifecycleProjection(
   const annualRate = percentageFraction(deposit.currentRate);
   const missing = [
     ...(balance > 0 && balance <= MAX_DEPOSIT_BALANCE ? [] : [section === 'TD' ? 'deposit amount up to $20 million' : 'current balance up to $20 million']),
-    ...(annualRate != null ? [] : ['current interest rate from 0% to 100%']),
   ];
   const enteredTermMonths = cleanNumber(inputs.termMonths);
   const enteredRollovers = cleanNumber(inputs.rollovers);
@@ -648,6 +647,10 @@ export function buildLifecycleProjection(
   const renewalRate = section === 'TD' && inputs.renewalRate.trim() ? percentageFraction(inputs.renewalRate) : null;
   const ongoingRate = bonusSavings ? percentageFraction(inputs.ongoingRate) : section === 'TD' && enteredRollovers > 0 && renewalRate != null ? renewalRate : annualRate;
   const bonusMonths = cleanNumber(inputs.bonusMonthsRemaining);
+  const usesBonusRate = bonusSavings && inputs.bonusQualification === 'met' && bonusMonths > 0;
+  if (annualRate == null && (!bonusSavings || usesBonusRate || deposit.currentRate.trim())) {
+    missing.push('current interest rate from 0% to 100%');
+  }
   if (section === 'TD' && (!Number.isInteger(enteredTermMonths) || enteredTermMonths < 1 || enteredTermMonths > 120)) {
     missing.push('whole-number term from 1 to 120 months');
   }
@@ -742,7 +745,7 @@ export function buildLifecycleProjection(
       simulateSavings({
         date: today,
         balance,
-        annualRate: bonusSavings && bonusConditionsMet ? annualRate! : rate,
+        annualRate: usesBonusRate ? annualRate! : rate,
         annualRateAfter: rate,
         rateChangesAfterMonths: bonusSavings && bonusConditionsMet ? bonusMonths : 0,
         months,
@@ -769,7 +772,7 @@ export function buildLifecycleProjection(
         contribution: cashflowInput(inputs.periodicAmount, inputs.periodicFrequency, contribution),
         withdrawal: cashflowInput(inputs.withdrawalAmount, inputs.withdrawalFrequency, withdrawal),
         bonus: bonusSavings ? { conditionsMet: inputs.bonusQualification === 'met', months: bonusMonths,
-          conditionalRateFraction: annualRate!, ongoingRateFraction: ongoingRate! } : null }),
+          conditionalRateFraction: annualRate, ongoingRateFraction: ongoingRate! } : null }),
     defaultMetric: 'balance',
     availableMetrics: section === 'TD'
       ? ['balance', 'periodInterest', 'cumulativeInterest']

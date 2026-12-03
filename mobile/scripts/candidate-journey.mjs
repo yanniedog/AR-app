@@ -1,0 +1,115 @@
+import { execFileSync, spawnSync } from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+const pkg = 'com.eyex.australianrates';
+const driver = fileURLToPath(new URL('../tools/app-explorer/driver.mjs', import.meta.url));
+const fixture = JSON.parse(fs.readFileSync(new URL('../test-support/selected-rate/28.json', import.meta.url)));
+const card = { cls: 'Button', contains: ', Tier #', clickable: true };
+const rates = { label: 'Temporary filters', clickable: true };
+export const journey = [
+  { name: 'Rates', launch: true, then: [rates, { label: 'Home loans', selected: true }, card], thenTimeoutMs: 30000 },
+  { name: 'Offer', tap: card, then: [{ label: 'Save', clickable: true }, 'Calculate'] },
+  { name: 'Save offer', tap: { label: 'Save', clickable: true }, then: { label: 'Saved', selected: true, clickable: true } },
+  { name: 'Saved rates', tap: { label: 'Saved', cls: 'View', selected: false, clickable: true },
+    then: [{ label: 'Saved', selected: true, cls: 'View' }, 'Saved rates', { id: 'saved-product-rows' }] },
+  { name: 'Market', tap: { label: 'Market', clickable: true }, then: { label: 'Bank rates' } },
+].map(step => ({ ...step, journey: 'Candidate walkthrough' }));
+
+const incomplete = reason => ({ status: 'verification incomplete', reason });
+const failed = reason => ({ status: 'failed', reason });
+const visible = n => n.pkg === pkg && n.bounds[2] > n.bounds[0] && n.bounds[3] > n.bounds[1];
+
+export function evaluate(report, nodesFor) {
+  if (!Array.isArray(report?.steps)) return incomplete('Missing walkthrough report');
+  const crash = report.steps.find(s => s.alive === false || s.anr);
+  if (crash || report.systemDialogs?.some(d => d.ours)) return failed('App crash or ANR at ' + (crash?.name ?? 'system dialog'));
+
+  let captureGap;
+  for (const s of report.steps) {
+    if (!s.error) continue;
+    const reason = s.name + ': ' + s.error;
+    if (s.error.includes('hierarchy unavailable') || (s.error.startsWith('not found:') && !nodesFor(s).some(visible))) {
+      captureGap ??= reason;
+    } else {
+      return failed(reason);
+    }
+  }
+  if (captureGap) return incomplete(captureGap);
+  const byName = new Map(report.steps.map(step => [step.name, step]));
+  const observed = report.steps.filter(s => journey.some(step => step.name === s.name));
+  if (observed.length !== journey.length || observed.some((s, i) => s.name !== journey[i].name || s.alive !== true)) {
+    return incomplete('Walkthrough did not record all expected actions in order');
+  }
+  if (report.freshness?.shown !== fixture.core.run_date) return failed('Candidate did not show the pinned publication ' + fixture.core.run_date);
+
+  // Bind the actual tap to its adjacent Save button in the Rates capture. Its
+  // resource ID includes the complete product key and the exact tier index.
+  const offer = byName.get('Offer');
+  const source = nodesFor(byName.get('Rates')).filter(visible);
+  const row = source.find(n => (n.text || n.desc || n.id) === offer.tapped && offer.at &&
+    offer.at[0] >= n.bounds[0] && offer.at[0] < n.bounds[2] && offer.at[1] >= n.bounds[1] && offer.at[1] < n.bounds[3]);
+  if (!row) return incomplete('Could not bind the tapped offer to the Rates capture');
+  const identities = source.filter(n => /^rate-save:.+:\d+$/.test(n.id) && n.selected === false &&
+    n.bounds[0] >= row.bounds[2] && n.bounds[1] < row.bounds[3] && row.bounds[1] < n.bounds[3]);
+  if (identities.length !== 1) return incomplete('Tapped Rates row has no unique product and tier identity');
+  const offerId = identities[0].id;
+  const saved = nodesFor(byName.get('Saved rates')).filter(visible);
+  if (!saved.length) return incomplete('Missing Saved hierarchy');
+  const savedRows = saved.find(n => n.id === 'saved-product-rows');
+  if (!savedRows || !saved.some(n => n.id === offerId && n.selected && n.bounds[0] >= savedRows.bounds[0] &&
+    n.bounds[2] <= savedRows.bounds[2] && n.bounds[1] >= savedRows.bounds[1] && n.bounds[3] <= savedRows.bounds[3])) {
+    return failed('Saved did not contain the selected product and tier: ' + offerId);
+  }
+  return { status: 'passed', offerId };
+}
+
+export function runWalkthrough(attempt) {
+  const first = attempt(1);
+  return first.status === 'verification incomplete' ? attempt(2) : first;
+}
+
+export function appCrashEvent(events) {
+  return events.split('\n').find(line => /\b(?:am_crash|am_anr)\s*:/.test(line) &&
+    line.includes(',' + pkg + ','));
+}
+
+function main() {
+  const root = 'explorer-out/candidate-journey';
+  fs.mkdirSync(root, { recursive: true });
+  const result = runWalkthrough(number => {
+    const out = fs.mkdtempSync(path.join(root, 'attempt-' + number + '-'));
+    // Each attempt must start with an empty Saved list.
+    const cleared = execFileSync('adb', ['shell', 'pm', 'clear', pkg], { encoding: 'utf8', timeout: 30000 });
+    if (cleared.trim() !== 'Success') throw new Error('Could not clear candidate app data: ' + cleared.trim());
+    execFileSync('adb', ['logcat', '-b', 'events', '-c'], { timeout: 15000 });
+    const run = spawnSync(process.execPath, [driver, '--mode', 'script', '--script-json', JSON.stringify(journey), '--out', out],
+      { stdio: 'inherit', timeout: 7 * 60000 });
+    const read = file => JSON.parse(fs.readFileSync(path.join(out, file), 'utf8'));
+    let verdict;
+    const events = execFileSync('adb', ['logcat', '-b', 'events', '-d', '-s', 'am_crash:I', 'am_anr:I'],
+      { encoding: 'utf8', timeout: 15000 });
+    fs.writeFileSync(path.join(out, 'android-events.txt'), events);
+    if (appCrashEvent(events)) {
+      verdict = failed(appCrashEvent(events));
+    } else if (fs.existsSync(path.join(out, 'report.json'))) {
+      verdict = evaluate(read('report.json'), s => {
+        const file = path.join('ui', s.slug + '.nodes.json');
+        return fs.existsSync(path.join(out, file)) ? read(file).nodes : [];
+      });
+    } else {
+      verdict = failed('Explorer did not finish: ' + (run.error?.message ?? run.signal ?? run.status));
+    }
+    if (run.status !== 0 && verdict.status === 'passed') verdict = failed('Explorer exited unsuccessfully');
+    console.log('Candidate walkthrough attempt ' + number, verdict);
+    fs.writeFileSync(path.join(out, 'verdict.json'), JSON.stringify(verdict, null, 2));
+    return verdict;
+  });
+  if (result.status !== 'passed') {
+    console.error('::error::Candidate walkthrough ' + result.status + ': ' + result.reason);
+    process.exitCode = 1;
+  }
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main();

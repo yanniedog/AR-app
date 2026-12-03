@@ -3,16 +3,18 @@
     "name": "browse",
     "open": "/browse",
     "scroll": 0,
-    "why": "home rates list, incl. early first page after eligibility is ready, then the settled page (rows must not shift); stacked product rows sit 8 dp apart; mortgage estimates show the repayment basis and P&I term beside the amount, with P&I and Interest only in distinct label colours (check both appear and the amount and term stay neutral); TD terms and recovery of saved Savings matches after resetting an empty search are checked in the real-use session"
+    "why": "home rates list, incl. early first page after eligibility is ready, then the settled page (rows must not shift); stacked product rows sit 8 dp apart; mortgage estimates show the repayment basis and P&I term beside the amount, with P&I and Interest only in dedicated cyan and lavender label colours respectively (check both appear, neither reuses blue action or amber warning colours, and the amount and term stay neutral); TD term and payment frequency, and recovery of saved Savings matches after resetting an empty search, are checked in the real-use session"
   },
   {
     "name": "watchlist",
     "open": "/watchlist",
     "seedSavedPair": true,
-    "taps": ["Compare"],
+    "taps": [
+      "Compare"
+    ],
     "visibleAction": "Done",
     "scroll": 0,
-    "why": "Saved comparison selection: only exact rates that match the entered balance remain selectable, Compare changes to Done, and selected rows remain stable"
+    "why": "Saved tab is selected and its exact saved offers are visible; only rates that match the entered balance remain selectable for comparison, Compare changes to Done, and selected rows remain stable"
   },
   {
     "name": "research-policy-path",
@@ -116,8 +118,9 @@
   {
     "name": "profile",
     "open": "/profile",
-    "scroll": 0,
-    "why": "Collapsed profile requirements, single-choice mortgage fields, and a 48 dp Digital banking switch when shared requirements are shown"
+    "tapId": "profile:Savings:accountFeatures:open",
+    "visibleAction": "PayID",
+    "why": "Open the Savings Features selector and verify each option row fills the sheet width with a stable label and checkbox; PayID must remain visible and enabled."
   },
   {
     "name": "product-history",

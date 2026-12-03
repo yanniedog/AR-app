@@ -1,0 +1,830 @@
+{
+  "endpointCases": {
+    "preField": [
+      false,
+      false,
+      false,
+      false,
+      false
+    ],
+    "conflict": [
+      false,
+      false,
+      false,
+      false,
+      false
+    ],
+    "explicitZero": [
+      false,
+      false,
+      false,
+      false,
+      false
+    ],
+    "missingDigest": [
+      false,
+      false,
+      false,
+      false,
+      false
+    ],
+    "missingRetail": [
+      false,
+      false,
+      false,
+      false,
+      false
+    ],
+    "wholeDollar": [
+      false,
+      false,
+      false,
+      false,
+      false
+    ],
+    "other": [
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "otherOccurrence": [
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "changedPrice": [
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "agreed": [
+      false,
+      false,
+      false,
+      true,
+      true
+    ],
+    "cents": [
+      true,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "ranking": {
+    "legacy": {
+      "unfiltered": [
+        [
+          "S4",
+          2
+        ],
+        [
+          "control",
+          1
+        ]
+      ],
+      "unfilteredAsync": [
+        [
+          "S4",
+          2
+        ],
+        [
+          "control",
+          1
+        ]
+      ],
+      "applied": [
+        [
+          "control",
+          1
+        ]
+      ],
+      "appliedAsync": [
+        [
+          "control",
+          1
+        ]
+      ],
+      "ranked": [
+        [
+          "control",
+          1
+        ]
+      ],
+      "comparison": [
+        [
+          "control",
+          1
+        ]
+      ],
+      "saved": [
+        [
+          "control",
+          1
+        ]
+      ],
+      "boundSynthetic": [],
+      "boundResolution": "unresolved",
+      "unboundSynthetic": [],
+      "unboundResolution": "unresolved"
+    },
+    "disputed": {
+      "unfiltered": [
+        [
+          "S4",
+          2
+        ],
+        [
+          "control",
+          1
+        ]
+      ],
+      "unfilteredAsync": [
+        [
+          "S4",
+          2
+        ],
+        [
+          "control",
+          1
+        ]
+      ],
+      "applied": [
+        [
+          "control",
+          1
+        ]
+      ],
+      "appliedAsync": [
+        [
+          "control",
+          1
+        ]
+      ],
+      "ranked": [
+        [
+          "control",
+          1
+        ]
+      ],
+      "comparison": [
+        [
+          "control",
+          1
+        ]
+      ],
+      "saved": [
+        [
+          "control",
+          1
+        ]
+      ],
+      "boundSynthetic": [],
+      "boundResolution": "unresolved",
+      "unboundSynthetic": [],
+      "unboundResolution": "unresolved"
+    },
+    "converged": {
+      "unfiltered": [
+        [
+          "S4",
+          2
+        ],
+        [
+          "control",
+          1
+        ]
+      ],
+      "unfilteredAsync": [
+        [
+          "S4",
+          2
+        ],
+        [
+          "control",
+          1
+        ]
+      ],
+      "applied": [
+        [
+          "S4",
+          2
+        ],
+        [
+          "control",
+          1
+        ]
+      ],
+      "appliedAsync": [
+        [
+          "S4",
+          2
+        ],
+        [
+          "control",
+          1
+        ]
+      ],
+      "ranked": [
+        [
+          "S4",
+          2
+        ],
+        [
+          "control",
+          1
+        ]
+      ],
+      "comparison": [
+        [
+          "S4",
+          2
+        ],
+        [
+          "control",
+          1
+        ]
+      ],
+      "saved": [
+        [
+          "S4",
+          2
+        ],
+        [
+          "control",
+          1
+        ]
+      ],
+      "boundSynthetic": [
+        "s4-offer"
+      ],
+      "boundResolution": "exact",
+      "unboundSynthetic": [],
+      "unboundResolution": "unresolved"
+    }
+  },
+  "application": {
+    "legacy": {
+      "scopeFacts": [
+        {
+          "label": "Listed balance",
+          "value": "Minimum balance $1000 · Unverified · Maximum balance $0 · Unverified"
+        },
+        {
+          "label": "Bank brochure balance",
+          "value": "Unverified"
+        },
+        {
+          "label": "Balance scope",
+          "value": "Unverified"
+        }
+      ],
+      "criteria": [],
+      "selectedConstraint": "unverified-balance",
+      "calculationStatus": "rate-only",
+      "calculationDifferenceCents": null,
+      "receiptFacts": [
+        {
+          "label": "Listed balance",
+          "value": "Minimum balance $1000 · Unverified · Maximum balance $0 · Unverified"
+        },
+        {
+          "label": "Bank brochure balance",
+          "value": "Unverified"
+        },
+        {
+          "label": "Balance scope",
+          "value": "Unverified"
+        }
+      ],
+      "advertised": "2.25%",
+      "illustrationAnnualCents": null,
+      "comparableIds": [],
+      "discovery": {
+        "fullCatalogue": {
+          "keys": [
+            "S4"
+          ],
+          "direct": true
+        },
+        "requirements": {
+          "keys": [],
+          "direct": false
+        },
+        "pending": {
+          "keys": [],
+          "direct": false
+        }
+      },
+      "searchFacts": [
+        {
+          "label": "Listed balance",
+          "value": "Minimum balance $1000 · Unverified · Maximum balance $0 · Unverified",
+          "state": "Known"
+        },
+        {
+          "label": "Bank brochure balance",
+          "value": "Unverified",
+          "state": "Unknown"
+        },
+        {
+          "label": "Balance scope",
+          "value": "Unverified",
+          "state": "Unknown"
+        }
+      ],
+      "presentation": {
+        "facet": {
+          "kind": "Balance",
+          "value": "Balance Unverified",
+          "known": false
+        },
+        "identity": {
+          "name": "S4 Family/Clan/Group Account, Traditional Credit Union, Rate 2.25%, Balance Unverified",
+          "testID": "rate-save:Traditional%20Credit%20Union%7CTCU004%7CTRANS_AND_SAVINGS_ACCOUNTS%7CS4%20Family%2FClan%2FGroup%20Account:2"
+        }
+      },
+      "alertSnapshots": {
+        "sync": [],
+        "cooperative": []
+      }
+    },
+    "disputed": {
+      "scopeFacts": [
+        {
+          "label": "CDR balance",
+          "value": "≥$1000 · Maximum balance $0 · Unverified"
+        },
+        {
+          "label": "Bank brochure balance",
+          "value": "≥$10000 · No upper limit"
+        },
+        {
+          "label": "Balance scope",
+          "value": "Unverified"
+        }
+      ],
+      "criteria": [],
+      "selectedConstraint": "unverified-balance",
+      "calculationStatus": "rate-only",
+      "calculationDifferenceCents": null,
+      "receiptFacts": [
+        {
+          "label": "CDR balance",
+          "value": "≥$1000 · Maximum balance $0 · Unverified"
+        },
+        {
+          "label": "Bank brochure balance",
+          "value": "≥$10000 · No upper limit"
+        },
+        {
+          "label": "Balance scope",
+          "value": "Unverified"
+        }
+      ],
+      "advertised": "2.25%",
+      "illustrationAnnualCents": null,
+      "comparableIds": [],
+      "discovery": {
+        "fullCatalogue": {
+          "keys": [
+            "S4"
+          ],
+          "direct": true
+        },
+        "requirements": {
+          "keys": [],
+          "direct": false
+        },
+        "pending": {
+          "keys": [],
+          "direct": false
+        }
+      },
+      "searchFacts": [
+        {
+          "label": "CDR balance",
+          "value": "≥$1000 · Maximum balance $0 · Unverified",
+          "state": "Known"
+        },
+        {
+          "label": "Bank brochure balance",
+          "value": "≥$10000 · No upper limit",
+          "state": "Known"
+        },
+        {
+          "label": "Balance scope",
+          "value": "Unverified",
+          "state": "Unknown"
+        }
+      ],
+      "presentation": {
+        "facet": {
+          "kind": "Balance",
+          "value": "Balance Unverified",
+          "known": false
+        },
+        "identity": {
+          "name": "S4 Family/Clan/Group Account, Traditional Credit Union, Rate 2.25%, Balance Unverified",
+          "testID": "rate-save:Traditional%20Credit%20Union%7CTCU004%7CTRANS_AND_SAVINGS_ACCOUNTS%7CS4%20Family%2FClan%2FGroup%20Account:2"
+        }
+      },
+      "alertSnapshots": {
+        "sync": [],
+        "cooperative": []
+      }
+    },
+    "converged": {
+      "scopeFacts": [
+        {
+          "label": "CDR balance",
+          "value": "≥$10000 · No upper limit"
+        },
+        {
+          "label": "Bank brochure balance",
+          "value": "≥$10000 · No upper limit"
+        },
+        {
+          "label": "Balance scope",
+          "value": "Verified"
+        }
+      ],
+      "criteria": [
+        [
+          "S4",
+          2
+        ]
+      ],
+      "selectedConstraint": "not-contradicted",
+      "calculationStatus": "ready",
+      "calculationDifferenceCents": 18750,
+      "receiptFacts": [
+        {
+          "label": "CDR balance",
+          "value": "≥$10000 · No upper limit"
+        },
+        {
+          "label": "Bank brochure balance",
+          "value": "≥$10000 · No upper limit"
+        },
+        {
+          "label": "Balance scope",
+          "value": "Verified"
+        }
+      ],
+      "advertised": "2.25%",
+      "illustrationAnnualCents": 18750,
+      "comparableIds": [
+        [
+          "S4",
+          2
+        ]
+      ],
+      "discovery": {
+        "fullCatalogue": {
+          "keys": [
+            "S4"
+          ],
+          "direct": true
+        },
+        "requirements": {
+          "keys": [
+            "S4"
+          ],
+          "direct": true
+        },
+        "pending": {
+          "keys": [],
+          "direct": false
+        }
+      },
+      "searchFacts": [
+        {
+          "label": "CDR balance",
+          "value": "≥$10000 · No upper limit",
+          "state": "Known"
+        },
+        {
+          "label": "Bank brochure balance",
+          "value": "≥$10000 · No upper limit",
+          "state": "Known"
+        },
+        {
+          "label": "Balance scope",
+          "value": "Verified",
+          "state": "Known"
+        }
+      ],
+      "presentation": {
+        "facet": {
+          "kind": "Balance",
+          "value": "≥$10000 · No upper limit",
+          "known": true
+        },
+        "identity": {
+          "name": "S4 Family/Clan/Group Account, Traditional Credit Union, Rate 2.25%, ≥$10000 · No upper limit",
+          "testID": "rate-save:Traditional%20Credit%20Union%7CTCU004%7CTRANS_AND_SAVINGS_ACCOUNTS%7CS4%20Family%2FClan%2FGroup%20Account:2"
+        }
+      },
+      "alertSnapshots": {
+        "sync": [
+          {
+            "productKey": "Traditional Credit Union|TCU004|TRANS_AND_SAVINGS_ACCOUNTS|S4 Family/Clan/Group Account",
+            "advertisedRate": 0.0225
+          }
+        ],
+        "cooperative": [
+          {
+            "productKey": "Traditional Credit Union|TCU004|TRANS_AND_SAVINGS_ACCOUNTS|S4 Family/Clan/Group Account",
+            "advertisedRate": 0.0225
+          }
+        ]
+      }
+    }
+  },
+  "offlineHook": {
+    "catalogue": {
+      "ready": true,
+      "candidates": [
+        [
+          "S4",
+          2
+        ],
+        [
+          "control",
+          1
+        ]
+      ],
+      "rows": [
+        [
+          "S4",
+          2
+        ],
+        [
+          "control",
+          1
+        ]
+      ]
+    },
+    "restricted": {
+      "ready": true,
+      "candidates": [
+        [
+          "control",
+          1
+        ]
+      ],
+      "rows": [
+        [
+          "control",
+          1
+        ]
+      ]
+    },
+    "cleared": {
+      "ready": true,
+      "candidates": [
+        [
+          "S4",
+          2
+        ],
+        [
+          "control",
+          1
+        ]
+      ],
+      "rows": [
+        [
+          "S4",
+          2
+        ],
+        [
+          "control",
+          1
+        ]
+      ]
+    },
+    "corrected": {
+      "ready": true,
+      "candidates": [
+        [
+          "S4",
+          2
+        ],
+        [
+          "control",
+          1
+        ]
+      ],
+      "rows": [
+        [
+          "S4",
+          2
+        ],
+        [
+          "control",
+          1
+        ]
+      ]
+    }
+  },
+  "rendered": {
+    "legacy": {
+      "discovery": {
+        "titles": [],
+        "opened": []
+      },
+      "pricing": [
+        "Public pricing · Pricing unresolved"
+      ],
+      "card": [
+        "S4 Family/Clan/Group Account, Traditional Credit Union, Rate 2.25%, Ongoing · Balance Unverified, Tier #2, Freshness · Unknown"
+      ],
+      "compare": [
+        [
+          "Balance",
+          [
+            "Balance Unverified"
+          ]
+        ],
+        [
+          "Listed balance",
+          [
+            "Minimum balance $1000 · Unverified · Maximum balance $0 · Unverified"
+          ]
+        ],
+        [
+          "Bank brochure balance",
+          [
+            "Unverified"
+          ]
+        ],
+        [
+          "Balance scope",
+          [
+            "Unverified"
+          ]
+        ],
+        [
+          "Balance",
+          [
+            "$1–$50k"
+          ]
+        ],
+        [
+          "Listed balance",
+          [
+            "Unknown"
+          ]
+        ],
+        [
+          "Bank brochure balance",
+          [
+            "Unknown"
+          ]
+        ],
+        [
+          "Balance scope",
+          [
+            "Unknown"
+          ]
+        ]
+      ]
+    },
+    "disputed": {
+      "discovery": {
+        "titles": [],
+        "opened": []
+      },
+      "pricing": [
+        "Public pricing · Pricing unresolved"
+      ],
+      "card": [
+        "S4 Family/Clan/Group Account, Traditional Credit Union, Rate 2.25%, Ongoing · Balance Unverified, Tier #2, Freshness · Unknown"
+      ],
+      "compare": [
+        [
+          "Balance",
+          [
+            "Balance Unverified"
+          ]
+        ],
+        [
+          "CDR balance",
+          [
+            "≥$1000 · Maximum balance $0 · Unverified"
+          ]
+        ],
+        [
+          "Bank brochure balance",
+          [
+            "≥$10000 · No upper limit"
+          ]
+        ],
+        [
+          "Balance scope",
+          [
+            "Unverified"
+          ]
+        ],
+        [
+          "Balance",
+          [
+            "$1–$50k"
+          ]
+        ],
+        [
+          "CDR balance",
+          [
+            "Unknown"
+          ]
+        ],
+        [
+          "Bank brochure balance",
+          [
+            "Unknown"
+          ]
+        ],
+        [
+          "Balance scope",
+          [
+            "Unknown"
+          ]
+        ]
+      ]
+    },
+    "converged": {
+      "discovery": {
+        "titles": [
+          "Traditional Credit Union · S4 Family/Clan/Group Account"
+        ],
+        "opened": [
+          "Traditional Credit Union|TCU004|TRANS_AND_SAVINGS_ACCOUNTS|S4 Family/Clan/Group Account"
+        ]
+      },
+      "pricing": [
+        "Public pricing · 2.25%"
+      ],
+      "card": [
+        "S4 Family/Clan/Group Account, Traditional Credit Union, Rate 2.25%, Ongoing · ≥$10000 · No upper limit, Tier #2, Freshness · Unknown"
+      ],
+      "compare": [
+        [
+          "Balance",
+          [
+            "≥$10000 · No upper limit"
+          ]
+        ],
+        [
+          "CDR balance",
+          [
+            "≥$10000 · No upper limit"
+          ]
+        ],
+        [
+          "Bank brochure balance",
+          [
+            "≥$10000 · No upper limit"
+          ]
+        ],
+        [
+          "Balance scope",
+          [
+            "Verified"
+          ]
+        ],
+        [
+          "Balance",
+          [
+            "$1–$50k"
+          ]
+        ],
+        [
+          "CDR balance",
+          [
+            "Unknown"
+          ]
+        ],
+        [
+          "Bank brochure balance",
+          [
+            "Unknown"
+          ]
+        ],
+        [
+          "Balance scope",
+          [
+            "Unknown"
+          ]
+        ]
+      ]
+    }
+  }
+}

@@ -53,10 +53,25 @@ type NotifyContext = {
   previousManifest: Manifest | null;
   previousSource: AppState['source'];
   previousDetailsProducts: DetailsPayload['products'] | null;
+  previousAllowed: ReadonlySet<string> | null;
   core: CorePayload;
   /** Stable identity for the installed core — object refs change across refreshes. */
   coreSha: string;
 };
+
+const noVerifiedProducts: ReadonlySet<string> = new Set();
+function notificationAllowed(core: CorePayload | null, manifest: Manifest | null, hasDetails: boolean): ReadonlySet<string> | null {
+  const index = getSuitabilityIndex();
+  if (index && core && manifest && suitabilityIndexMatches(index, core.run_date, manifest.files.core.sha256, manifest.files.details.sha256)) {
+    return index.allowed;
+  }
+  return hasDetails ? null : noVerifiedProducts;
+}
+
+function productHistoryForCore(history: AppState['productHistory'], runDate: string, sha: string) {
+  return history?.core_sha === sha && history.run_date === runDate
+    ? {} : { productHistory: null, productHistoryError: null };
+}
 
 type OptionalRefreshWork = {
   historyBanks: boolean;
@@ -243,6 +258,14 @@ export function createRefreshActions(set: StoreSet, get: StoreGet) {
             // Re-read favorites/subscriptions at notify time so a user who
             // unsubscribes during the yield window is not notified for them.
             work.stage('Computing rate-change notifications');
+            const editionEvidence = (live: AppState) => {
+              const details = live.details;
+              const verified = details && details.run_date === notifyCtx.core.run_date
+                && verifiedDetailsSha(details) === live.manifest?.files.details.sha256 ? details.products : null;
+              return { details: verified, suitability: { previous: notifyCtx.previousAllowed,
+                current: notificationAllowed(notifyCtx.core, live.manifest, !!verified) } };
+            };
+            const evidence = editionEvidence(state);
             let currentPublicMessages: (() => Promise<NotifyMessage[]>) | null = null;
             const messages = state.manifest?.public_rate_catalogue ? await (async () => {
               const previous = await ensurePublicRateCatalogueLoaded(notifyCtx.previousManifest);
@@ -251,10 +274,11 @@ export function createRefreshActions(set: StoreSet, get: StoreGet) {
                 const scenario = await loadUserRateScenario();
                 const latest = get();
                 if (latest.manifest !== state.manifest || !latest.prefs.notificationsEnabled) return [];
+                const evidence = editionEvidence(latest);
                 const rates = resolvedRateNotificationChanges({ previous, current, oldCore: notifyCtx.previousCore, newCore: notifyCtx.core,
                   saved: latest.savedRates, subscriptions: latest.subscriptions, scenario,
                   profile: latest.prefs.profileFilters, thresholdBps: latest.prefs.rateMoveThresholdBps,
-                  oldDetailsProducts: notifyCtx.previousDetailsProducts, newDetailsProducts: latest.details?.products,
+                  oldDetailsProducts: notifyCtx.previousDetailsProducts, newDetailsProducts: evidence.details, suitability: evidence.suitability,
                   depositRankMetric: latest.prefs.depositRankMetric, mortgageRateMetric: latest.prefs.mortgageRateMetric });
                 const economic = computeChanges(notifyCtx.previousCore, notifyCtx.core, [], latest.prefs.rateMoveThresholdBps)
                   .filter(message => message.title === 'RBA cash rate changed' || message.title === 'RBA cash rate held');
@@ -268,19 +292,21 @@ export function createRefreshActions(set: StoreSet, get: StoreGet) {
               state.prefs.rateMoveThresholdBps,
               state.subscriptions,
               notifyCtx.previousDetailsProducts,
-              state.details?.products ?? null,
+              evidence.details,
               state.prefs.depositRankMetric,
               state.prefs.mortgageRateMetric,
+              evidence.suitability,
             );
             work.stage('Delivering rate-change notifications');
             if (get().manifest !== state.manifest) return;
             await notify(messages, async message => {
               const live = get();
               if (live.manifest !== state.manifest || !live.prefs.notificationsEnabled) return false;
+              const deliveryEvidence = editionEvidence(live);
               const current = currentPublicMessages ? await currentPublicMessages() : computeChanges(
                 notifyCtx.previousCore, notifyCtx.core, savedRatesWithAlerts(live.savedRates ?? [], live.subscriptions),
                 live.prefs.rateMoveThresholdBps, live.subscriptions, notifyCtx.previousDetailsProducts,
-                live.details?.products ?? null, live.prefs.depositRankMetric, live.prefs.mortgageRateMetric);
+                deliveryEvidence.details, live.prefs.depositRankMetric, live.prefs.mortgageRateMetric, deliveryEvidence.suitability);
               return get().manifest === state.manifest && get().prefs.notificationsEnabled
                 && current.some(candidate => JSON.stringify(candidate) === JSON.stringify(message));
             }, () => get().manifest === state.manifest && get().prefs.notificationsEnabled);
@@ -483,7 +509,7 @@ export function createRefreshActions(set: StoreSet, get: StoreGet) {
               bytesReceived: 0,
               totalBytes: null,
               startedAt: Date.now(),
-              phaseComplete: false,
+              phaseComplete: true,
             });
             if (!background) await yieldToUi();
           }
@@ -506,6 +532,7 @@ export function createRefreshActions(set: StoreSet, get: StoreGet) {
             }
             set({
               manifest: remote,
+              ...productHistoryForCore(get().productHistory, remote.run_date, remote.files.core.sha256),
               productEvidenceHead: selectedProductEvidenceHead(resolution.datesIndex, remote),
               status: 'ready',
               bankRateHistoryLoading: true,
@@ -517,7 +544,7 @@ export function createRefreshActions(set: StoreSet, get: StoreGet) {
               // manifest whose hashes changed; background refresh may not re-ensure them.
               ...(optionalWork.historyBanks ? { historyBanks: null, historyBanksError: null } : {}),
               ...(optionalWork.bankInsights ? { bankInsights: null, bankInsightsError: null } : {}),
-              ...(live.manifest?.files.rba_calendar?.sha256 !== remote.files.rba_calendar?.sha256
+              ...(!remote.files.rba_calendar || live.manifest?.files.rba_calendar?.sha256 !== remote.files.rba_calendar.sha256
                 ? { rbaCalendar: null, rbaCalendarSha: null, rbaCalendarError: null } : {}),
               ...(searchIndexChanged ? {
                 // A corrected optional index can arrive without a core SHA
@@ -569,6 +596,7 @@ export function createRefreshActions(set: StoreSet, get: StoreGet) {
           (!previousDetailsSha || verifiedDetailsSha(details) === previousDetailsSha);
         let previousDetails = get().details;
         let previousDetailsProducts = matchesPreviousDetails(previousDetails) ? previousDetails.products ?? null : null;
+        const previousIndexAllowed = notificationAllowed(previousCore, adoptionOwner, true);
         // Adjacent-offer comparisons are a product guarantee, not a notification
         // preference. Recover the verified cached details even when alerts are off.
         if (!previousDetailsProducts && previousCore && previousSource === 'remote') {
@@ -748,6 +776,7 @@ export function createRefreshActions(set: StoreSet, get: StoreGet) {
         set({
           previousRateEdition,
           core,
+          ...productHistoryForCore(get().productHistory, core.run_date, remote.files.core.sha256),
           coreIntegrity: integrity,
           coreAssetState: liveAssetStateForProviderCoverage(integrity, core.coverage),
           manifest: remote,
@@ -761,9 +790,10 @@ export function createRefreshActions(set: StoreSet, get: StoreGet) {
           ...(remote.payload_revision ? {
             historyBanks: optionalWork.historyBanks ? null : get().historyBanks, historyBanksError: null,
             bankInsights: optionalWork.bankInsights ? null : get().bankInsights, bankInsightsError: null,
-            rbaCalendar: optionalWork.rbaCalendar ? null : get().rbaCalendar,
-            rbaCalendarSha: optionalWork.rbaCalendar ? null : get().rbaCalendarSha, rbaCalendarError: null,
+            rbaCalendarError: null,
           } : {}),
+          ...(!remote.files.rba_calendar || (remote.payload_revision && optionalWork.rbaCalendar)
+            ? { rbaCalendar: null, rbaCalendarSha: null, rbaCalendarError: null } : {}),
           searchIndex: null,
           searchIndexStatus: 'idle',
           searchIndexError: null,
@@ -780,6 +810,7 @@ export function createRefreshActions(set: StoreSet, get: StoreGet) {
           previousManifest: adoptionOwner,
           previousSource,
           previousDetailsProducts,
+          previousAllowed: previousIndexAllowed ?? (previousDetailsProducts ? null : noVerifiedProducts),
           core,
           coreSha: remote.files.core.sha256,
         };

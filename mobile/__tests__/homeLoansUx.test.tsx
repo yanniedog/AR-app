@@ -20,6 +20,7 @@ let mockPathname = '/browse';
 jest.mock('expo-router', () => ({
   router: { navigate: jest.fn(), dismissTo: jest.fn(), push: jest.fn() },
   usePathname: () => mockPathname,
+  useNavigationContainerRef: () => ({ current: null }),
 }));
 jest.mock('../src/hooks/useReducedMotion', () => ({ useReducedMotion: () => true }));
 jest.mock('../src/components/IconAction', () => ({ IconAction: 'IconAction' }));
