@@ -9,12 +9,12 @@ const star = { pkg, bounds: [91, 26, 100, 50], id: offerId, selected: false };
 const savedRows = { pkg, id: 'saved-product-rows', bounds: [0, 0, 100, 100] };
 const savedStar = { ...star, selected: true };
 
-function replay({ source = [row, star], saved = [savedRows, savedStar], edit = () => {} } = {}) {
+function replay({ source = [row, star], saved = [savedRows, savedStar], offer = [], afterSave = [], edit = () => {} } = {}) {
   const steps = journey.map(({ name }) => ({ name, alive: true }));
   Object.assign(steps[1], { tapped: row.desc, at: [50, 38] });
   const report = { steps, freshness: { shown: '2026-11-28' } };
   edit(report);
-  return evaluate(report, s => s.name === 'Rates' ? source : saved);
+  return evaluate(report, s => s.name === 'Rates' ? source : s.name === 'Offer' ? offer : s.name === 'Save offer' ? afterSave : saved);
 }
 
 test('binds the tap to the saved product and tier, with overlapping visible row bounds', () => {
@@ -64,4 +64,15 @@ test('an app crash or ANR survives process restart and unrelated processes are i
 test('the Saved tab step allows the slow emulator transition from product detail', () => {
   const step = journey.find(s => s.name === 'Saved rates');
   assert.equal(step.thenTimeoutMs, 30000);
+});
+
+test('binds an absent banner to both visible offer Checked dates and rejects conflicting evidence', () => {
+  const missing = r => { r.freshness.shown = null; };
+  const checked = { ...row, text: 'Bank updated 14 Sept 2026 · Checked 28 Nov 2026' };
+  const other = { ...row, text: 'Checked 27 Nov 2026' };
+  assert.equal(replay({ edit: missing, offer: [checked], afterSave: [checked] }).status, 'passed');
+  assert.equal(replay({ edit: missing, offer: [checked] }).status, 'verification incomplete');
+  assert.equal(replay({ offer: [other] }).status, 'failed');
+  assert.equal(replay({ edit: missing, offer: [checked], afterSave: [other] }).status, 'failed');
+  assert.equal(replay({ edit: missing, offer: [checked], afterSave: [{ ...checked, pkg: 'other' }] }).status, 'verification incomplete');
 });
