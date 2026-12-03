@@ -12,7 +12,11 @@ python3 "$tools/paired_financial_public_seed.py" seed evidence/sources evidence/
 if [[ "$CENSUS" == *-website-* ]]; then
   python3 "$tools/paired_financial_website_cache.py" seed evidence/sources evidence/native/seed
 fi
-python3 "$tools/paired_financial_catalogue_native.py" "$CENSUS" evidence/sources evidence/binary/app.apk evidence/native/census
+if [[ "$CENSUS" == ranked-website-all ]]; then
+  python3 "$tools/paired_lender_website_ranked.py" evidence/sources evidence/native/census
+else
+  python3 "$tools/paired_financial_catalogue_native.py" "$CENSUS" evidence/sources evidence/binary/app.apk evidence/native/census
+fi
 python3 "$tools/paired_financial_public_seed.py" verify evidence/sources evidence/native/seed
 if [[ "$CENSUS" == *-website-* ]]; then
   python3 "$tools/paired_financial_website_cache.py" verify evidence/sources evidence/native/seed

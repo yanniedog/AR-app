@@ -177,7 +177,15 @@ def frozen_core(sources):
 
 
 if __name__ == '__main__':
-    import sys
     from paired_financial_website_sources import qualified_destinations
-    sources, output = map(Path,sys.argv[1:])
-    measure(output,frozen_core(sources),qualified_destinations(sources))
+    import argparse
+    parser = argparse.ArgumentParser()
+    parser.add_argument('sources',type=Path)
+    parser.add_argument('output',type=Path)
+    parser.add_argument('--replay',action='store_true')
+    args = parser.parse_args()
+    core = frozen_core(args.sources)
+    destinations = qualified_destinations(args.sources)
+    if not args.replay:
+        measure(args.output,core,destinations)
+    replay_ranked(args.output,core,destinations)

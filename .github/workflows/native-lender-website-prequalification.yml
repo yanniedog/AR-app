@@ -34,6 +34,8 @@ jobs:
         run: |
           set -euo pipefail
           sections=$(python3 mobile/tools/paired-financial/paired_financial_catalogue_source.py evidence/binary "$FEATURE_PR")
+          jq -e 'length==4 and (unique|length)==4' <<<"$sections" >/dev/null
+          sections=$(jq -c '. + ["ranked-website-all"]' <<<"$sections")
           echo "sections=$sections" >> "$GITHUB_OUTPUT"
           python3 mobile/tools/paired-financial/paired_financial_measure.py prepare evidence/sources
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
@@ -121,6 +123,10 @@ jobs:
           done
           python3 mobile/tools/paired-financial/paired_financial_website_replay.py evidence/sources evidence/website-native \
             "$(jq -er .apkSha256 evidence/binary/source.json)" "$(jq -er .sourceSha evidence/binary/source.json)" evidence/website-comparison.json
+          ranked="evidence/artifacts/website-proof-ranked-website-all-$ATTEMPT"
+          cmp "$ranked/binary/source.json" evidence/binary/source.json
+          cmp "$ranked/sources/edition.json" evidence/sources/edition.json
+          python3 mobile/tools/paired-financial/paired_lender_website_ranked.py evidence/sources "$ranked/native/census" --replay
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: website-native-comparison-${{ github.run_attempt }}
