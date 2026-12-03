@@ -122,8 +122,11 @@ class LenderWebsiteEvidence(unittest.TestCase):
             return b'<native/>', nodes
         frames = [frame(True, False), frame(True), frame(True), frame(False), frame(False),
                   frame(True, False), frame(False), frame(False)]
+        pids = iter([b'1755', b'1994'])
+        def device(*args):
+            return next(pids) if args[:2] == ('shell', 'pidof') else b'png'
         with TemporaryDirectory() as tmp, patch('savings_display.time.sleep'), patch('savings_display.tap') as tap, \
-                patch('savings_display.adb', return_value=b'png') as adb, patch('savings_display.hierarchy', side_effect=frames):
+                patch('savings_display.adb', side_effect=device) as adb, patch('savings_display.hierarchy', side_effect=frames):
             establish_website_mode('off', Path(tmp))
             self.assertEqual(tap.call_count, 1)
             self.assertTrue(any(c.args[:3] == ('shell','am','force-stop') for c in adb.call_args_list))

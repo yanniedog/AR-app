@@ -107,9 +107,14 @@ def establish_website_mode(mode, out):
         stable(False, 'website-switched-off')
         # Test durable persistence after the switch is active on a priced
         # Rates screen. Keep the remainder of the user's navigation in-session.
+        before_pid = int(adb('shell', 'pidof', PACKAGE).strip())
         adb('shell', 'am', 'force-stop', PACKAGE)
         adb('shell', 'am', 'start', '-W', '-a', 'android.intent.action.VIEW', '-d', 'arrates://browse', PACKAGE)
         stable(False, 'website-off-after-relaunch')
+        after_pid = int(adb('shell', 'pidof', PACKAGE).strip())
+        if min(before_pid, after_pid) <= 0 or before_pid == after_pid:
+            raise ValueError('Android did not start a new application process')
+        (out / 'website-relaunch.json').write_text(json.dumps(dict(beforePid=before_pid, afterPid=after_pid)))
 
 
 def open_tiers(tab, prefix, archive):
