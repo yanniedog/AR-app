@@ -186,8 +186,11 @@ export function releasedFinding(files, checks, { sha, number, repo, baseSha }, r
     // that downloaded a candidate APK can never become a released-APK receipt.
     if (file.encoding !== 'base64' || typeof file.content !== 'string') return false;
     const parts = Buffer.from(file.content, 'base64').toString('utf8').split('\n  rate-evidence:\n');
-    return parts.length === 2 && createHash('sha256').update(parts[0]).digest('hex') ===
-      '00b19fde292f6b92c6bca505905080eb8614d72dd4540e090de989f4a70bfd02';
+    if (parts.length !== 2) return false;
+    const prefix = createHash('sha256').update(parts[0]).digest('hex');
+    return prefix === '00b19fde292f6b92c6bca505905080eb8614d72dd4540e090de989f4a70bfd02' ||
+      // The same released APK uses its own release-tagged navigation paths.
+      prefix === '1ca65cb10378aa4a2b50af5c5847cd7b54a5d52daccadaa1af604c4a04bc2543';
   }
   if (!auditedWorkflow(EXPLORER, RELEASE_WORKFLOW) || !auditedWorkflow(MOBILE, CANDIDATE_WORKFLOW)) return null;
 
