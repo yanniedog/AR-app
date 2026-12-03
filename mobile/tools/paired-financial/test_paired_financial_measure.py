@@ -1,0 +1,133 @@
+"""Regressions for frozen HTTP replay and native identity coverage in paired receipts."""
+import copy
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import Mock, patch
+
+import paired_financial_measure as measure
+from paired_financial_paging import cards
+from xml.etree import ElementTree as ET
+
+
+class FrozenSources(unittest.TestCase):
+    def test_immutable_bytes_deduplicate_and_bank_samples_replay_in_order(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory)
+            archive = measure.SourceArchive(path, True)
+            archive.fetch_live = Mock(side_effect=[(200, b'edition'), (200, b'first'), (200, b'conflicting')])
+            for _ in range(2):
+                self.assertEqual(archive.fetch('https://edition.example'), b'edition')
+            for expected in (b'first', b'conflicting'):
+                self.assertEqual(archive.fetch('https://a.example', 'x-v: 7', public_bank=True), expected)
+            self.assertEqual(archive.fetch_live.call_count, 3)
+            measure.write(path / 'requests.json', archive.index)
+            replay = measure.SourceArchive(path, False)
+            replay.fetch_live = Mock(side_effect=AssertionError('replay made a live request'))
+            for expected in (b'first', b'conflicting'):
+                self.assertEqual(replay.fetch('https://a.example', 'x-v: 7', public_bank=True), expected)
+            with self.assertRaisesRegex(ValueError, 'Missing frozen'):
+                replay.fetch('https://a.example', 'x-v: 7', public_bank=True)
+            self.assertTrue(replay.missing)
+            (path / 'bodies' / measure.digest(b'edition')).write_bytes(b'changed')
+            with self.assertRaisesRegex(ValueError, 'SHA-256'):
+                replay.fetch('https://edition.example')
+            replay.fetch_live.assert_not_called()
+
+    def test_unavailable_bank_is_an_explicit_frozen_failure(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory)
+            archive = measure.SourceArchive(path, True)
+            archive.fetch_live = Mock(side_effect=ValueError('Unavailable bank'))
+            with self.assertRaisesRegex(ValueError, 'Unavailable bank'):
+                archive.fetch('https://bank.example')
+            measure.write(path / 'requests.json', archive.index)
+            with self.assertRaisesRegex(ValueError, 'Unavailable bank'):
+                measure.SourceArchive(path, False).fetch('https://bank.example')
+
+
+class VisibleFinancialEvidence(unittest.TestCase):
+    def setUp(self):
+        self.report = dict(captureBinding='core_sha256', movements=[],
+                           banks=[dict(state='read', section='TD', product='td', counts={'value_present': 1})],
+                           retail=[dict(url='retail', rows=[dict(product='td', tier=0, state='payment_frequency_differs')])],
+                           checkpoints=[], quotes=[])
+        for section in ('Mortgage', 'TD', 'Savings'):
+            self.report['checkpoints'].append(dict(step=section + '-tab', section=section, errors=[], rows=[
+                dict(state='matched', product='key', tier=0, field='rate', displayedPercent='2.25', coreFraction='0.0225')]))
+            self.report['quotes'].append(dict(section=section, state='matched', product='key', tier=0, publishedField='rate'))
+
+    def test_identity_substitution_and_source_state_changes_are_visible(self):
+        before = measure.summarize(self.report)
+        changed = copy.deepcopy(self.report)
+        changed['checkpoints'][0]['rows'][0]['tier'] = 6
+        changed['retail'][0]['rows'][0]['state'] = 'retail_rate_differs'
+        after = measure.summarize(changed)
+        self.assertNotEqual(before['coverage'], after['coverage'])
+        self.assertNotEqual(before['display'], after['display'])
+        self.assertNotEqual(before['findings'], after['findings'])
+        self.assertEqual(len(before['findings']), len(after['findings']))
+
+    def test_missing_native_or_bank_evidence_fails(self):
+        for edit in [lambda r: r['checkpoints'][0]['rows'].clear(),
+                     lambda r: r['checkpoints'][0]['rows'][0].update(state='ambiguous_identity'),
+                     lambda r: r['quotes'][0].update(state='unverified'),
+                     lambda r: r['banks'][0].update(counts={'unmatched_scope': 3}),
+                     lambda r: r['retail'][0].update(missingProducts=['absent']),
+                     lambda r: r.update(captureBinding='date_only')]:
+            with self.subTest(edit=edit):
+                report = copy.deepcopy(self.report)
+                edit(report)
+                with self.assertRaises(ValueError):
+                    measure.summarize(report)
+
+    def test_only_retained_http_refusal_preserves_every_expected_retail_tier(self):
+        from types import SimpleNamespace
+        import retail_rates as retail
+        products = {(section, 'key'): [dict(provider=section)] for section in ('Mortgage', 'Savings', 'TD')}
+        for key in (retail.JUDO_PERSONAL, retail.AMB_INCOME, retail.AMB_INVEST):
+            products['TD', key] = [dict(provider=key, term_months=9, interest_payment='monthly', rate='0.0525', rate_index=t)
+                                   for t in (3, 6)]
+        report = dict(shownDate='2026-12-03', checkpoints=[], quotes=[], sectionCoverage={},
+                      banks=[dict(section=section, product=key, state='read') for section, key in products])
+        for name, section in measure.CHECKPOINTS.items():
+            report['checkpoints'].append(dict(step=name, section=section, rows=[dict(product='key')]))
+        for section, name in measure.QUOTES.items():
+            report['quotes'].append(dict(section=section, capture='01-' + name))
+            report['sectionCoverage'][section] = dict(publishedProducts=sum(s == section for s, _ in products), capturedProducts=1)
+        report['retail'] = [
+            dict(url=retail.JUDO, productKeys=[retail.JUDO_PERSONAL], error='HTTP 403'),
+            dict(url=retail.AMB, productKeys=[retail.AMB_INCOME, retail.AMB_INVEST], rows=[
+                dict(product=key, tier=t, state='rate_and_frequency_match')
+                for key in [retail.AMB_INCOME, retail.AMB_INVEST] for t in [3, 6]])]
+        status = dict(request=dict(url=retail.JUDO), httpStatus=403, sha256='a'*64)
+        archive = SimpleNamespace(index={'judo': status})
+        measure.validate_coverage(report, products, archive)
+        inherited = report['retail'][0]['rows']
+        self.assertEqual([r['tier'] for r in inherited], [3, 6])
+        self.assertTrue(all(r['state'] == 'inherited_http_unverified' and r['bodySha256'] == 'a'*64 for r in inherited))
+        for change in [lambda r: r['checkpoints'].pop(), lambda r: r['quotes'].pop(),
+                       lambda r: r['banks'].pop(), lambda r: r['retail'][1]['rows'].pop()]:
+            changed = copy.deepcopy(report)
+            change(changed)
+            with self.assertRaises(ValueError):
+                measure.validate_coverage(changed, products, archive)
+        with self.assertRaisesRegex(ValueError, 'No retained HTTP'):
+            measure.validate_coverage(report, products, SimpleNamespace(index={}))
+
+    def test_mortgage_rows_use_displayed_product_provider_tier_and_price(self):
+        row = dict(product_key='k', rate_index=5, comparison_rate='0.0525', repayment_type='INTEREST_ONLY')
+        index = {('loan, lender', 5): [row]}
+        node = ET.Element('node', {'clickable': 'true', 'package': 'com.eyex.australianrates',
+                                   'content-desc': 'Loan, Lender, Comparison rate 5.25%, Tier #5'})
+        self.assertEqual(cards([node], index)[0]['repayment'], 'INTEREST_ONLY')
+        node.set('content-desc', 'Loan, Lender, Comparison rate 5.26%, Tier #5')
+        with self.assertRaisesRegex(ValueError, 'price'):
+            cards([node], index)
+        node.set('content-desc', 'Loan, Lender, Comparison rate 5.25%, Tier #6')
+        with self.assertRaisesRegex(ValueError, 'identity'):
+            cards([node], index)
+
+
+if __name__ == '__main__':
+    unittest.main()

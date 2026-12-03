@@ -1,0 +1,97 @@
+/** Reviewed feature contracts for comparisons measured by the protected main workflow. */
+import { createHash } from 'node:crypto';
+
+const rates = 'mobile/src/components/rates/RatesWorkspace.tsx';
+const shots = 'mobile/tools/app-explorer/shots.json';
+const copy = 'mobile/src/lib/uiCopy.ts';
+
+const contracts = [
+  {
+    id: 'rates-filter-paging',
+    source: ['mobile/src/components/FilterSheet.tsx'],
+    shared: [rates, shots, 'mobile/__tests__/ratesWorkspacePaging.test.tsx'],
+  },
+  {
+    id: 'restricted-savings-profile',
+    source: [],
+    // RatesWorkspace owns several different flows. A source hunk must touch the
+    // actual recovery behavior; the presence of a similarly named test is insufficient.
+    sourceHunk: [rates, /\b(?:excludedSavings|showSavedSavingsMatches)\b/],
+    shared: [rates, copy, shots, 'mobile/__tests__/searchSuitabilityRecovery.test.tsx'],
+  },
+  {
+    id: 'savings-ime-reset',
+    source: ['mobile/src/components/selectors.tsx'],
+    shared: [shots, '.github/workflows/app-ci.yml', 'mobile/__tests__/appExplorerSessionVerdict.test.ts',
+      ...['driver.mjs', 'shots.mjs', 'scripts/journeys.json'].map(name => 'mobile/tools/app-explorer/' + name)],
+  },
+  {
+    id: 'bank-rate-comparator',
+    source: ['mobile/tools/app-explorer/cdr_rate_terms.py', 'mobile/tools/app-explorer/rate_sources.py'],
+    shared: ['.github/workflows/app-explorer.yml', ...[
+      'deposit-catalogue.py', 'deposit-inventory.py', 'deposit-offers.py', 'rate_evidence.py', 'retail_rates.py',
+      'tcu_disclosures.py', 'test_rate_evidence.py', 'testdata/cdr-condition-spacing-20261129.json',
+      'testdata/cdr-product-term-excerpts-20261202.json', 'testdata/cdr-register-financial-excerpt-20261129.json',
+      'testdata/newcastle-fixed-term-excerpt-20261129.json',
+    ].map(name => 'mobile/tools/app-explorer/' + name)],
+  },
+];
+
+// These jobs are already applicable exact-head gates. Enrolling a PR must not
+// grant a modified runner/permission/condition/command authority over its gate.
+function supplementalWorkflow(file) {
+  if (!file.filename.startsWith('.github/workflows/')) return true;
+  if (file.status !== 'modified' || !file.patch || file.deletions !== 0) return false;
+  const added = file.patch.split('\n').filter(line => line.startsWith('+')).map(line => line.slice(1));
+  if (added.length !== file.additions || added.some(line => line.includes('${{') &&
+      line.trim() !== 'name: savings-selector-${{ github.event.pull_request.head.sha || github.sha }}')) return false;
+  if (file.filename.endsWith('/app-explorer.yml')) {
+    const report = added.filter(line => !/^          # [^\n]*$/.test(line)).join('\n');
+    return /^(?:          jq -[rc] '[^']+' explorer-out\/rate-evidence\.json(?:\n|$))+$/.test(report);
+  }
+  const valid = [
+    /^            (?:jq '[^']+' mobile\/tools\/app-explorer\/scripts\/journeys\.json > \/tmp\/savings-selector\.json|jq -e '[^']+' explorer-out\/savings-selector\/report\.json|node mobile\/tools\/app-explorer\/driver\.mjs --mode script --script \/tmp\/savings-selector\.json --out explorer-out\/savings-selector --fresh|test -s explorer-out\/savings-selector\/screens\/[\w*-]+\.png)$/,
+    /^      - name: Save candidate Savings selector evidence$/, /^        if: always\(\)$/,
+    /^        uses: actions\/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9$/, /^        with:$/,
+    /^          name: savings-selector-\$\{\{ github\.event\.pull_request\.head\.sha \|\| github\.sha \}\}$/,
+    /^          path: \|$/, /^            explorer-out\/savings-selector\/[\w./*-]+$/,
+    /^            mobile\/android-emulator-artifact\/(?:metadata\.json|apk\.sha256|source-sha|build-sha)$/,
+    /^          retention-days: [1-7]$/, /^          if-no-files-found: (?:warn|error)$/, /^$/,
+  ];
+  return added.every(line => valid.some(regex => regex.test(line)));
+}
+
+// An unrelated hunk in the shared Rates workspace needs its own proof.
+// Classify behavioral regions from the edited lines, never from test names.
+function workspaceHunks(file, behaviors) {
+  if (!file.patch) return false;
+  const added = file.patch.split('\n').filter(line => line.startsWith('+')).length;
+  const deleted = file.patch.split('\n').filter(line => line.startsWith('-')).length;
+  if (added !== file.additions || deleted !== file.deletions) return false;
+  const hunks = file.patch.split(/^@@[^\n]*$/m).slice(1);
+  return hunks.length > 0 && hunks.every(hunk => {
+    const changes = hunk.split('\n').filter(line => /^[+-]/.test(line)).join('\n');
+    return (behaviors.includes('restricted-savings-profile') && /\b(?:excludedSavings|prepareExcludedSavings|excludedResults|showSavedSavingsMatches)\b/.test(changes)) ||
+      (behaviors.includes('rates-filter-paging') && /\b(?:draftPricing|pricingMortgageFilters|debouncedQuery|showingLeadingPage|displayedProvisional|searchPending)\b/.test(changes));
+  });
+}
+
+export function pairedScope(files) {
+  if (!Array.isArray(files) || files.length === 0 || files.some(file =>
+    !['added', 'modified'].includes(file.status) || file.previous_filename || !supplementalWorkflow(file))) return null;
+  const selected = contracts.filter(contract => files.some(file =>
+    contract.source.includes(file.filename) ||
+    (contract.sourceHunk?.[0] === file.filename && file.patch?.split('\n')
+      .some(line => /^[+-]/.test(line) && contract.sourceHunk[1].test(line)))));
+  if (!selected.length || files.some(file => !selected.some(c =>
+    c.source.includes(file.filename) || c.shared.includes(file.filename)))) return null;
+  const behaviors = selected.map(c => c.id).sort();
+  const workspace = files.find(file => file.filename === rates);
+  if (workspace && !workspaceHunks(workspace, behaviors)) return null;
+  // Independent GitHub blob identities bind even paths for which GitHub truncates a patch.
+  if (files.some(f => !/^[a-f0-9]{40}$/.test(f.sha)) ||
+      new Set(files.map(f => f.filename)).size !== files.length) return null;
+  const records = files.map(f => [f.filename, f.status, f.sha]).sort((a, b) => a[0] < b[0] ? -1 : 1);
+  const scopeSha256 = createHash('sha256').update(JSON.stringify([behaviors, records])).digest('hex');
+  return { behaviors, scopeSha256 };
+}

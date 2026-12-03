@@ -8,6 +8,7 @@
  *
  * Never checks out or executes PR code. Required gates stay with branch protection.
  */
+import { appendFileSync } from 'node:fs';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { EXPLORE_AUTO_RUN_NAMES, EXPLORE_RETRY_COOLDOWN_MS, pendingReviewerChecks, currentReviewReceipt, productCheckRuns, blockingCommitStatuses, expectedProductChecks, decideExploreDispatch, decidePullRequest, decideReleaseCatchUp, isBaseSyncCommit, isReleasePath, needsBranchUpdate } from './lib/pr-auto-merge-policy.mjs';
 
@@ -148,22 +149,54 @@ function reconcilePull(number) {
     if (!evidenceReads.has(path)) evidenceReads.set(path, gh(['api', `repos/${REPO}/${path}`], { allowFail: true }));
     return evidenceReads.get(path);
   };
-  const readArtifact = (id, digest) => {
-    const key = 'artifact/' + id + '/' + digest;
+  const readArtifact = (id, digest, kind = 'released') => {
+    const key = 'artifact/' + id + '/' + digest + '/' + kind;
     if (!evidenceReads.has(key)) {
       const archive = spawnSync('gh', ['api', 'repos/' + REPO + '/actions/artifacts/' + id + '/zip'],
         { timeout: 90_000, maxBuffer: 64 * 1024 * 1024 });
       const parsed = archive.status === 0 && spawnSync(process.platform === 'win32' ? 'python' : 'python3',
-        ['scripts/read-released-apk-evidence.py', digest], { input: archive.stdout, encoding: 'utf8', timeout: 30_000 });
+        ['scripts/read-released-apk-evidence.py', digest, kind], { input: archive.stdout, encoding: 'utf8', timeout: 30_000 });
       evidenceReads.set(key, parsed?.status === 0 ? JSON.parse(parsed.stdout) : null);
     }
     return evidenceReads.get(key);
   };
+  let dispatchedPair = false;
+  let summarizedPair = false;
   const readBlockers = runs => {
+    // Reruns and newer dispatches can supersede an earlier successful run.
+    for (const key of evidenceReads.keys()) if (!key.startsWith('artifact/')) evidenceReads.delete(key);
     const required = fetchRequiredCheckState({ prNumber: number, repo: REPO, headSha: pr.head.sha, baseRefName: pr.base.ref });
     const statuses = paginate(`repos/${REPO}/commits/${pr.head.sha}/statuses?per_page=100`);
     const productRuns = productCheckRuns(runs, pr.head.sha, number, isPublisherSuite);
-    const { release, blockers } = candidateHeadChecks(changed, productRuns, expected, { sha: pr.head.sha, number, repo: REPO }, readEvidence, readArtifact);
+    const { release, blockers, measurement = {} } = candidateHeadChecks(changed, productRuns, expected,
+      { sha: pr.head.sha, baseSha: pr.base.sha, number, repo: REPO }, readEvidence, readArtifact);
+    if (measurement.needsDispatch && !dispatchedPair) {
+      const eligible = productRuns.some(check => check.name === 'mobile-ci' && check.head_sha === pr.head.sha &&
+        check.app?.slug === 'github-actions' && check.conclusion === 'success');
+      if (eligible && api('repos/' + REPO + '/commits/main').sha === pr.base.sha) {
+        dispatchedPair = true;
+        gh(['workflow', 'run', 'paired-financial-evidence.yml', '--repo', REPO, '--ref', 'main',
+          '-f', 'pr_number=' + number, '-f', 'base_sha=' + pr.base.sha, '-f', 'head_sha=' + pr.head.sha], { json: false });
+      }
+    }
+    if (measurement.report && !summarizedPair) {
+      summarizedPair = true;
+      const url = 'https://github.com/' + REPO + '/actions/runs/' + measurement.runId;
+      if (process.env.GITHUB_STEP_SUMMARY) {
+        const lines = [
+          `### PR #${number} financial comparison`,
+          `Base \`${pr.base.sha}\` and candidate \`${pr.head.sha}\` used \`${measurement.report.edition.tag}\`.`,
+          `${measurement.report.base.findingCount} inherited findings, ${measurement.report.base.denominatorCount} denominator entries. [Full findings and frozen bank responses](${url}/artifacts/${measurement.frozenArtifactId})`,
+          `Required behaviors: ${measurement.report.changedBehavior.map(p => p.id).join(', ')}. [Comparison receipt](${url}/artifacts/${measurement.artifactId})`,
+        ];
+        if (release) {
+          const audit = 'https://github.com/' + REPO + '/actions/runs/' + release.releaseRun;
+          lines.push(`Released APK \`${release.tag}\` still reports findings. [Release audit](${audit}) · [Original evidence](${audit}/artifacts/${release.artifactId})`);
+        }
+        appendFileSync(process.env.GITHUB_STEP_SUMMARY, lines.join('\n\n') + '\n\n');
+      }
+      console.log(`#${number}: protected comparison https://github.com/${REPO}/actions/runs/${measurement.runId}; ${measurement.report.base.findingCount} inherited findings, ${measurement.report.base.denominatorCount} denominators, behaviors ${measurement.report.changedBehavior.map(proof => proof.id).join(', ')}`);
+    }
     if (release) {
       console.log(`#${number}: released APK ${release.tag} has financial findings: https://github.com/${REPO}/actions/runs/${release.releaseRun}. Released coverage ${JSON.stringify(release.coverage)}. Candidate ${pr.head.sha} passed https://github.com/${REPO}/actions/runs/${release.candidateRun}`);
     }
@@ -174,7 +207,7 @@ function reconcilePull(number) {
   if (blockers.length) { console.log(`#${number}: blocked by exact-head checks: ${blockers.join('; ')}`); return; }
   // Re-read just before merging so a hold, draft or new push since the decision wins.
   const fresh = api(`repos/${REPO}/pulls/${number}`);
-  if (fresh.updated_at !== pr.updated_at || fresh.head.sha !== pr.head.sha || decidePullRequest(fresh, { owner: OWNER, repo: REPO, trustedAuthors: TRUSTED_AUTHORS,
+  if (fresh.updated_at !== pr.updated_at || fresh.base.sha !== pr.base.sha || fresh.head.sha !== pr.head.sha || decidePullRequest(fresh, { owner: OWNER, repo: REPO, trustedAuthors: TRUSTED_AUTHORS,
     commitAuthors: authored.map(commit => commit.author?.login ?? null) }).action !== 'enable' || !MERGEABLE_STATES.has(fresh.mergeable_state)) {
     console.log(`#${number}: changed since evaluation; retrying on the next run`);
     return;
@@ -188,7 +221,7 @@ function reconcilePull(number) {
   if (finalBlockers.length) { console.log(`#${number}: checks changed: ${finalBlockers.join('; ')}`); return; }
   const finalTimeline = reviewTimeline(number);
   const finalPr = api(`repos/${REPO}/pulls/${number}`);
-  if (finalPr.updated_at !== fresh.updated_at || finalPr.head.sha !== pr.head.sha || finalPr.draft || finalPr.labels?.some(label => label.name === 'hold') || !MERGEABLE_STATES.has(finalPr.mergeable_state)) return;
+  if (finalPr.updated_at !== fresh.updated_at || finalPr.base.sha !== pr.base.sha || finalPr.head.sha !== pr.head.sha || finalPr.draft || finalPr.labels?.some(label => label.name === 'hold') || !MERGEABLE_STATES.has(finalPr.mergeable_state)) return;
   const pendingReview = reviewBlockers(finalPr, finalTimeline, anchor, Date.now(), commandStart(finalPr, finalTimeline));
   if (pendingReview.length) { console.log(`#${number}: ${pendingReview.join('; ')}`); return; }
   const merged = gh(['api', '-X', 'PUT', `repos/${REPO}/pulls/${number}/merge`, '-f', 'merge_method=squash',
