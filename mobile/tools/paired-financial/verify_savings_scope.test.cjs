@@ -3,6 +3,18 @@ const assert = require('node:assert/strict');
 const test = require('node:test');
 const { validate, paths } = require('./verify_savings_scope.cjs');
 
+test('breadcrumb input admits only the optional string and plain binding', () => {
+  const prior = 'function buildBreadcrumbs({ section }: { section: string; }) { return section; }';
+  const updated = 'function buildBreadcrumbs({ section, catalogueView }: { section: string; catalogueView?: string; }) { return section; }';
+  validate(paths.crumbs, prior, updated);
+  for (const changed of [
+    updated.replace('catalogueView }', "catalogueView = 'published' }"),
+    updated.replace('catalogueView }', 'other: catalogueView }'),
+    updated.replace('catalogueView?: string;', 'catalogueView: number;'),
+  ])
+    assert.throws(() => validate(paths.crumbs, prior, changed));
+});
+
 const prior = `export function ProductDetail() {
   const enabled = !saving;
   return <AppText testID={selectedOfferRateId}>{publicResolution ? publicRateText(publicResolution) : formatRate(presentation.primary)}</AppText>;

@@ -283,7 +283,9 @@ function project(filePath, file) {
         return null;
     }
     if (filePath === paths.crumbs && fn === 'buildBreadcrumbs') {
-      if ((ts.isPropertySignature(node) || ts.isBindingElement(node)) && named === 'catalogueView')
+      if (ts.isPropertySignature(node) && text() === 'catalogueView?: string;')
+        return null;
+      if (ts.isBindingElement(node) && text() === 'catalogueView')
         return null;
       if (
         ts.isIfStatement(node) &&
