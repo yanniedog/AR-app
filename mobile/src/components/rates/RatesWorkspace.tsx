@@ -1355,7 +1355,10 @@ export default function RatesWorkspace() {
         </ScrollView>
         {/* Keep the recycler's native measurement origin at zero beneath the
             fixed controls; a sibling offset otherwise corrupts its visible range. */}
-        <View ref={physicalVisibility.viewport} collapsable={false} style={{ flex: 1 }} onLayout={physicalVisibility.measure}>
+        <View ref={physicalVisibility.viewport} collapsable={false} style={{ flex: 1 }} onLayout={physicalVisibility.measure}
+          testID={availability === 'unlisted' && catalogueDetails && manifest
+            ? JSON.stringify(['unlisted-catalogue', manifest.tag, manifest.files.core.sha256, manifest.files.details.sha256, section, pagination.page])
+            : undefined}>
         <FlashList
           // A details-only page is bounded to 10 or 20 cards. Recycle within that
           // page so a new footer never labels native cards from the preceding page.

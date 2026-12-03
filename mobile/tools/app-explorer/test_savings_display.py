@@ -78,6 +78,18 @@ class CatalogueNavigation(TestCase):
 
 
 class UnpricedSavingsIdentity(TestCase):
+    def test_wrong_or_unrendered_edition_cannot_supply_unpriced_cards(self):
+        from deposit_unpriced_display import edition_view
+        from xml.etree import ElementTree as ET
+        root = ET.Element('hierarchy')
+        group = ET.SubElement(root, 'node', {'package': census.PACKAGE, 'resource-id': 'source-page-2'})
+        ET.SubElement(group, 'node', {'package': census.PACKAGE, 'resource-id': 'product-unlisted:included'})
+        ET.SubElement(root, 'node', {'package': census.PACKAGE, 'resource-id': 'product-unlisted:outside'})
+        self.assertEqual([n['resource-id'] for n in edition_view(ET.tostring(root),'source-page-2')],
+                         ['source-page-2', 'product-unlisted:included'])
+        with self.assertRaisesRegex(ValueError,'verified edition'):
+            edition_view(ET.tostring(root), 'source-page-1')
+
     def test_expected_keys_exclude_other_categories_and_any_already_priced_product(self):
         from deposit_unpriced_display import published_keys
         category = 'TRANS_AND_SAVINGS_ACCOUNTS'

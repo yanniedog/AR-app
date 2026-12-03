@@ -5,6 +5,8 @@ import hashlib
 import json
 import re
 import time
+import subprocess
+import xml.etree.ElementTree as ET
 from pathlib import Path
 from urllib.parse import unquote
 from zipfile import ZIP_DEFLATED, ZipFile
@@ -70,6 +72,34 @@ def check_rows(nodes, expected):
     return rows
 
 
+def edition_view(xml, marker):
+    containers = [n for n in ET.fromstring(xml).iter('node') if n.get('package') == PACKAGE
+                  and resource(n.attrib) == marker and n.get('visible-to-user') != 'false']
+    if len(containers) != 1:
+        raise ValueError('Unpriced cards are not bound to the requested verified edition and page')
+    return [n.attrib for n in containers[0].iter('node') if n.get('package') == PACKAGE]
+
+
+def observe_cache(out, core_sha, details_sha):
+    # Rendering verified details can precede the asynchronous disk write. Preserve
+    # all actual cache observations, including a delayed or conflicting digest.
+    observations = []
+    deadline = time.monotonic() + 65
+    while True:
+        try:
+            meta = json.loads(adb('exec-out', 'cat', '/data/user/0/' + PACKAGE + '/files/payload/core-meta.json'))
+            observation = {'coreSha': meta.get('coreSha'), 'detailsSha': meta.get('detailsSha')}
+        except (subprocess.SubprocessError, ValueError) as error:
+            observation = {'error': str(error)}
+        observations.append(observation)
+        (out / 'cache-observations.json').write_text(json.dumps(observations), encoding='utf-8')
+        if (observation.get('coreSha'), observation.get('detailsSha')) == (core_sha, details_sha):
+            return
+        if time.monotonic() >= deadline:
+            raise ValueError('Disk metadata did not confirm the verified edition rendered by the unpriced list')
+        time.sleep(2)
+
+
 def run(args):
     out = args.out
     out.mkdir(parents=True, exist_ok=True)
@@ -102,12 +132,16 @@ def run(args):
                     and not check_rows(nodes, expected))
     (out / 'handset.png').write_bytes(adb('exec-out', 'screencap', '-p'))
     adb('shell', 'wm', 'size', '720x4800')
-    meta_path = '/data/user/0/' + PACKAGE + '/files/payload/core-meta.json'
+    def marker(page):
+        return json.dumps(['unlisted-catalogue', source['tag'], source['sha256'], asset['sha256'], 'Savings', page], separators=(',', ':'))
     seen, pages = {}, []
     offset = 0
     with ZipFile(out / 'native-pages.zip', 'w', ZIP_DEFLATED) as archive:
         while offset < total:
+            expected_marker = marker(len(pages) + 1)
             def next_page(nodes):
+                if not any(resource(n) == expected_marker for n in nodes):
+                    return None
                 for n in nodes:
                     m = re.fullmatch(r'([\d,]+)–([\d,]+) / ([\d,]+) products?', label(n))
                     if m:
@@ -120,6 +154,9 @@ def run(args):
             tag = 'products-' + str(offset + 1)
             archive.writestr(tag + '-ime.txt', keyboard_hidden())
             hi, rows, nodes = wait_screen(out, tag, next_page)
+            native_page = (out / (tag + '.xml')).read_bytes()
+            if check_rows(edition_view(native_page, expected_marker), expected) != rows:
+                raise ValueError('An unpriced card was outside the edition-bound list')
             if any(not (0 <= rect(n)[0] < rect(n)[2] <= 720 and 0 < rect(n)[1] < rect(n)[3] < 4800)
                    for n in nodes if resource(n).startswith('product-unlisted:')):
                 raise ValueError('An unpriced card is clipped at the display edge')
@@ -134,9 +171,11 @@ def run(args):
                 tap(next(n for n in nodes if label(n) == 'Next page' and n['enabled'] == 'true'))
             elif not any(label(n) == 'Next page' and n.get('enabled') == 'false' for n in nodes):
                 raise ValueError('Last page has no disabled Next control')
-    meta = json.loads(adb('exec-out', 'cat', meta_path))
-    if (meta['coreSha'], meta['detailsSha']) != (source['sha256'], asset['sha256']) or set(seen) != set(expected):
-        raise ValueError('APK edition differs or product identities are missing')
+    if not total:
+        edition_view((out / 'empty-unpriced.xml').read_bytes(), marker(1))
+    if set(seen) != set(expected):
+        raise ValueError('Unpriced Savings product identities are missing')
+    observe_cache(out, source['sha256'], asset['sha256'])
     result = dict(status='matched', sourceSha=args.source_sha, apkSha256=apk_sha, tag=source['tag'],
                   coreSha256=source['sha256'], detailsSha256=asset['sha256'], expectedProducts=total,
                   observedProducts=len(seen), pages=pages, observed=seen, missing=[], extra=[])

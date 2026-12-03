@@ -471,6 +471,8 @@ test('both membership gates replace the count callback even with unchanged draft
     act(() => installMandatoryEligibility({ active: false, loading: false, rows: new WeakSet(), productKeys: new Set() }));
     const second = counter();
     expect(second).not.toBe(first);
+    expect(tree.root.findAllByProps({ testID: binding(2) }).length).toBeGreaterThan(0);
+    expect(tree.root.findAllByProps({ testID: binding(1) })).toHaveLength(0);
     act(() => setSuitabilityAllowed(new Set(['changed-membership'])));
     expect(counter()).not.toBe(second);
     expect(mockState.prefs).toBe(prefs);
@@ -643,6 +645,9 @@ test('a new unlisted page mounts its own native list of product identities', () 
     act(() => availability.props.onChange('unlisted'));
     act(() => mockSurfaces.get('rates.results').actions['search.filters.apply']());
     const first = tree.root.findByType('FlashList' as any);
+    const binding = (page: number) => JSON.stringify(['unlisted-catalogue', mockState.manifest.tag,
+      mockState.manifest.files.core.sha256, mockState.manifest.files.details.sha256, 'TD', page]);
+    expect(tree.root.findAllByProps({ testID: binding(1) }).length).toBeGreaterThan(0);
     const firstKeys = new Set(first.props.data.map((row: { key: string }) => row.key));
     expect(firstKeys.size).toBe(20);
     act(() => first.props.ListFooterComponent.props.onPage(2));
