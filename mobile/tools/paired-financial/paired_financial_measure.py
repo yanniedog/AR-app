@@ -370,6 +370,10 @@ def optional_inputs(archive, index_bytes, edition):
         if len(data) != asset['bytes']:
             raise ValueError('Optional asset size differs for ' + key)
         entries[key] = dict(name=name, sha256=asset['sha256'], bytes=len(data))
+    if 'public_rate_catalogue' in manifest:
+        from paired_financial_website_sources import public_assets
+        _, public_cache = public_assets(manifest, archive, edition['coreSha256'], edition['detailsSha256'])
+        entries['public_rate_catalogue'] = dict(cacheFiles=sorted(public_cache))
     return dict(tag=tag, manifestSha256=edition['manifestSha256'],
                 datesIndex=dict(sha256=digest(index_bytes), bytes=len(index_bytes)), files=entries)
 

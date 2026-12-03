@@ -9,5 +9,11 @@ jq -r '.apkSha256 + "  evidence/binary/app.apk"' evidence/binary/source.json | s
 export SOURCE_SHA
 SOURCE_SHA=$(jq -er .sourceSha evidence/binary/source.json)
 python3 "$tools/paired_financial_public_seed.py" seed evidence/sources evidence/native/seed
+if [[ "$CENSUS" == *-website-* ]]; then
+  python3 "$tools/paired_financial_website_cache.py" seed evidence/sources evidence/native/seed
+fi
 python3 "$tools/paired_financial_catalogue_native.py" "$CENSUS" evidence/sources evidence/binary/app.apk evidence/native/census
 python3 "$tools/paired_financial_public_seed.py" verify evidence/sources evidence/native/seed
+if [[ "$CENSUS" == *-website-* ]]; then
+  python3 "$tools/paired_financial_website_cache.py" verify evidence/sources evidence/native/seed
+fi

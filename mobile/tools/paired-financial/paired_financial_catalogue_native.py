@@ -93,6 +93,50 @@ class Reader:
         )
 
 
+def website_preference(reader, checked, name, out):
+    previous = None
+    deadline = time.monotonic() + 120
+    while time.monotonic() < deadline:
+        raw, nodes = reader.view()
+        switches = [n for n in nodes if native_id(n) == 'lender-website-available' and
+                    n.get('checked') == str(checked).lower() and n.get('checkable') == 'true'
+                    and enabled(n) and visible(n)]
+        bounds = rectangle(switches[0]) if len(switches) == 1 else None
+        if bounds and bounds == previous:
+            (out / (name + '.xml')).write_bytes(raw)
+            (out / (name + '.png')).write_bytes(adb('exec-out', 'screencap', '-p'))
+            return switches[0]
+        previous = bounds
+        time.sleep(0.4)
+    (out / (name + '-timeout.xml')).write_bytes(raw)
+    raise ValueError('Missing stable Android lender website preference at ' + name)
+
+
+def observe_website_link(reader, out, targets):
+    selected = load(out / 'selected-tier.json')
+    product = selected['product']
+    wanted = ['product-website', product, targets[product]]
+    deadline = time.monotonic() + 100
+    while time.monotonic() < deadline:
+        raw, nodes = reader.view()
+        for n in nodes:
+            if not native_id(n).startswith('["product-website",'):
+                continue
+            if json.loads(native_id(n)) != wanted:
+                raise ValueError('Selected product website action differs from its immutable sources')
+            left, top, right, bottom = rectangle(n)
+            if enabled(n) and visible(n) and 0 <= left < right <= 720 and 0 < top < bottom < 1510:
+                (out / 'website-link-ime.txt').write_bytes(keyboard())
+                (out / 'website-link.xml').write_bytes(raw)
+                (out / 'website-link.png').write_bytes(adb('exec-out', 'screencap', '-p'))
+                write(out / 'website-link.json', wanted)
+                return
+        adb('shell', 'input', 'swipe', '360', '1250', '360', '650', '600')
+        time.sleep(0.4)
+    (out / 'website-link-timeout.xml').write_bytes(raw)
+    raise ValueError('Could not see an actual lender website action for the selected product')
+
+
 def page_control(body, target):
     left, top, right, bottom = rectangle(body)
     for label in ("Next page", f"Page {target}"):
@@ -419,6 +463,28 @@ def run(section, sources, apk, out, sha):
     apk_sha = digest(adb("exec-out", "cat", install))
     if apk_sha != digest(apk.read_bytes()):
         raise ValueError("Unexpected installed APK")
+    mode = None
+    targets = {}
+    details = None
+    if '-website-' in section:
+        from paired_financial_website_sources import from_frozen, target_population, apply_population
+        section, mode = section.split('-website-')
+        if mode not in ('on', 'off') or section not in ('Savings', 'Savings-unpriced'):
+            raise ValueError('Unexpected native website census role')
+        details, sources_by_key, _ = from_frozen(archive, edition)
+        population = target_population(core, details, sources_by_key, section == 'Savings-unpriced')
+        write(out / 'website-population.json', population)
+        targets = population['included']
+        reader = Reader()
+        adb("shell", "wm", "size", "720x1600")
+        adb("shell", "wm", "density", "320")
+        Native(out / 'website-initial').open_initial('/browse')
+        initial = website_preference(reader, True, 'website-default-on', out)
+        if mode == 'off':
+            press(initial)
+            website_preference(reader, False, 'website-switched-off', out)
+        if mode == 'on':
+            core, details = apply_population(core, details, targets, section == 'Savings-unpriced')
     if section == "Savings-selected":
         collect_precision(Reader(), core, edition, out, apk_sha, sha)
         return
@@ -429,7 +495,7 @@ def run(section, sources, apk, out, sha):
         collect_unpriced(
             Reader(),
             core,
-            json.loads(gzip.decompress(data)),
+            details if details is not None else json.loads(gzip.decompress(data)),
             edition,
             apk_sha,
             sha,
@@ -455,7 +521,11 @@ def run(section, sources, apk, out, sha):
         adb("shell", "wm", "density", "320")
         Native(out / "startup").open_initial("/browse")
         reader.open_tiers(section, prefix, evidence, "selection")
+        if mode:
+            website_preference(reader, mode == 'on', 'website-catalogue', out)
         select_published_tier(reader, section, expected, edition, out)
+        if mode == 'on':
+            observe_website_link(reader, out, targets)
         adb("shell", "input", "keyevent", "4")
         deadline_back = time.monotonic() + 60
         while not any(native_id(n).startswith(prefix) for n in reader.view()[1]):
@@ -607,7 +677,8 @@ def run(section, sources, apk, out, sha):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("section", choices=("Savings", "TD", "Savings-unpriced", "Savings-selected"))
+    parser.add_argument("section", choices=("Savings", "TD", "Savings-unpriced", "Savings-selected",
+        "Savings-website-on", "Savings-website-off", "Savings-unpriced-website-on", "Savings-unpriced-website-off"))
     parser.add_argument("sources", type=Path)
     parser.add_argument("apk", type=Path)
     parser.add_argument("out", type=Path)
