@@ -1,0 +1,537 @@
+"""Navigate a seeded, offline Android APK and collect independent native deposit evidence."""
+
+import argparse
+import gzip
+import json
+import os
+import re
+import subprocess
+import time
+from decimal import Decimal
+from pathlib import Path
+from xml.etree import ElementTree as ET
+from zipfile import ZIP_DEFLATED, ZipFile
+
+from paired_financial_catalogue_replay import (
+    PACKAGE,
+    census_rows,
+    census_unpriced,
+    native_id,
+    rectangle,
+    selected_quote,
+    validate_title,
+)
+from paired_financial_measure import SourceArchive, digest, edition_inputs, load, write
+
+
+def adb(*args):
+    return subprocess.check_output(["adb", *args], timeout=90)
+
+
+def text(node):
+    return node.get("content-desc") or node.get("text", "")
+
+
+def enabled(node):
+    return node.get("enabled") == "true" and node.get("clickable") == "true"
+
+
+def press(node):
+    l, t, r, b = rectangle(node)
+    adb("shell", "input", "tap", str((l + r) // 2), str((t + b) // 2))
+
+
+class Reader:
+    def __init__(self):
+        import uiautomator2
+
+        self.device = uiautomator2.connect(os.environ.get("ANDROID_SERIAL"))
+
+    def view(self):
+        raw = self.device.dump_hierarchy(compressed=False).encode("utf-8")
+        return raw, [
+            node
+            for node in ET.fromstring(raw).iter("node")
+            if node.get("package") == PACKAGE
+        ]
+
+    def open_tiers(self, section, prefix, archive):
+        tab = {"Savings": "Savings", "TD": "Term deposits"}[section]
+        adb(
+            "shell",
+            "am",
+            "start",
+            "-S",
+            "-W",
+            "-a",
+            "android.intent.action.VIEW",
+            "-d",
+            "arrates://browse",
+            PACKAGE,
+        )
+        deadline = time.monotonic() + 180
+        sequence = 0
+        while time.monotonic() < deadline:
+            raw, nodes = self.view()
+            sequence += 1
+            if any(native_id(n).startswith(prefix) for n in nodes):
+                archive.writestr("opened-tiers.xml", raw)
+                return
+            chosen = next((n for n in nodes if enabled(n) and text(n) == tab), None)
+            if chosen is not None and chosen.get("selected") != "true":
+                press(chosen)
+            else:
+                control = next(
+                    (
+                        n
+                        for wanted in (
+                            "open-published-deposit-tiers",
+                            "open-deposit-catalogue",
+                        )
+                        for n in nodes
+                        if native_id(n) == wanted and enabled(n)
+                    ),
+                    None,
+                )
+                if control is not None:
+                    archive.writestr(f"open-control-{sequence}.xml", raw)
+                    press(control)
+            time.sleep(0.3)
+        raise RuntimeError(
+            "Ordinary Rates route did not open the requested published tier list"
+        )
+
+
+def visible(node):
+    left, top, right, bottom = rectangle(node)
+    return (
+        node.get("visible-to-user") != "false"
+        and 0 <= left < right <= 720
+        and 0 < top < bottom < 1600
+    )
+
+
+def select_published_tier(reader, section, expected, edition, out):
+    """Tap a real row's own button, then bind its visible price to the same key and tier."""
+    for attempt in range(12):
+        raw, nodes = reader.view()
+        tree = ET.fromstring(raw)
+        groups = []
+        for group in tree.iter("node"):
+            children = [n for n in group.iter("node") if n.get("package") == PACKAGE]
+            titles = [
+                n
+                for n in children
+                if native_id(n).startswith('["published-deposit-tier",')
+            ]
+            buttons = [
+                n for n in children if text(n) == "Product details" and enabled(n)
+            ]
+            if (
+                len(titles) == 1
+                and len(buttons) == 1
+                and visible(titles[0])
+                and visible(buttons[0])
+            ):
+                groups.append((len(children), titles[0], buttons[0]))
+        if groups:
+            _, title, button = min(groups, key=lambda entry: entry[0])
+            break
+        body = next(
+            (n for n in nodes if native_id(n).startswith("published-deposit-tiers-")),
+            None,
+        )
+        if body is None:
+            raise ValueError("Lost the edition-bound tier list")
+        left, top, right, bottom = rectangle(body)
+        x, height = (left + right) // 2, bottom - top
+        adb(
+            "shell",
+            "input",
+            "swipe",
+            str(x),
+            str(top + height * 3 // 4),
+            str(x),
+            str(top + height // 2),
+            "450",
+        )
+    else:
+        raise ValueError("No selectable, fully visible catalogue tier on the handset")
+    _, key, tier = json.loads(native_id(title))
+    row = expected[key, tier]
+    rate = validate_title(title, row)
+    keyboard()
+    (out / "selected-tier-before.xml").write_bytes(raw)
+    (out / "selected-tier-before.png").write_bytes(adb("exec-out", "screencap", "-p"))
+    write(
+        out / "selected-tier-touch.json",
+        dict(buttonBounds=rectangle(button), tierId=native_id(title)),
+    )
+    press(button)
+    wanted = [
+        "rate-evidence",
+        edition["tag"],
+        edition["coreSha256"],
+        section,
+        key,
+        tier,
+    ]
+    deadline = time.monotonic() + 90
+    while time.monotonic() < deadline:
+        raw, nodes = reader.view()
+        quote = next(
+            (
+                n
+                for n in nodes
+                if native_id(n).startswith('["rate-evidence",')
+                and json.loads(native_id(n)) == wanted
+            ),
+            None,
+        )
+        if quote is not None:
+            prices = [
+                n
+                for n in quote.iter("node")
+                if native_id(n) == "selected-offer-rate" and visible(n)
+            ]
+            detail = text(prices[0]) if len(prices) == 1 else ""
+            if not re.fullmatch(r"\d+(?:\.\d+)?%", detail) or Decimal(
+                detail[:-1]
+            ) != Decimal(rate[:-1]):
+                raise ValueError("Selected tier details show a different price")
+            keyboard()
+            (out / "selected-tier-after.xml").write_bytes(raw)
+            (out / "selected-tier-after.png").write_bytes(
+                adb("exec-out", "screencap", "-p")
+            )
+            write(
+                out / "selected-tier.json",
+                dict(product=key, tier=tier, rate=rate, evidenceId=wanted),
+            )
+            return
+        time.sleep(0.4)
+    (out / "selected-tier-timeout.xml").write_bytes(raw)
+    raise ValueError(
+        "Product details did not identify the selected edition, product and tier"
+    )
+
+
+def keyboard():
+    display = adb("shell", "dumpsys", "window", "displays")
+    line = next(
+        (line for line in display.splitlines() if b"type=ime frame=" in line), None
+    )
+    if line is None or not re.search(rb"\bvisible=false\b", line):
+        raise ValueError("Native keyboard visibility is not confirmed hidden")
+    return line
+
+
+def collect_unpriced(reader, core, details, edition, apk_sha, sha, out):
+    priced = {
+        row["product_key"]
+        for section in core["sections"].values()
+        for row in section["rates"]
+    }
+    total = sum(
+        key not in priced
+        and entry.get("displayIdentity", {}).get("productCategory")
+        == "TRANS_AND_SAVINGS_ACCOUNTS"
+        for key, entry in details["products"].items()
+    )
+
+    def wait(name, predicate):
+        deadline = time.monotonic() + 120
+        while time.monotonic() < deadline:
+            raw, nodes = reader.view()
+            result = predicate(nodes)
+            if result is not None:
+                (out / (name + ".xml")).write_bytes(raw)
+                return result
+            time.sleep(0.4)
+        (out / (name + "-timeout.xml")).write_bytes(raw)
+        raise ValueError("Missing unpriced catalogue checkpoint: " + name)
+
+    def tap_label(name, label):
+        press(
+            wait(
+                name,
+                lambda nodes: next(
+                    (n for n in nodes if text(n) == label and enabled(n)), None
+                ),
+            )
+        )
+
+    adb("shell", "wm", "size", "720x1600")
+    adb("shell", "wm", "density", "320")
+    adb(
+        "shell",
+        "am",
+        "start",
+        "-S",
+        "-W",
+        "-a",
+        "android.intent.action.VIEW",
+        "-d",
+        "arrates://browse",
+        PACKAGE,
+    )
+    tap_label("savings-tab", "Savings")
+    wait(
+        "priced-savings",
+        lambda nodes: next(
+            (n for n in nodes if native_id(n) == "rate-card-Savings"), None
+        ),
+    )
+    tap_label("filters", "Temporary filters")
+    tap_label("unpriced-option", "No listed rate")
+    tap_label(
+        "applied-unpriced-count",
+        "Show " + f"{total:,}" + (" product" if total == 1 else " products"),
+    )
+    if total:
+        wait(
+            "handset",
+            lambda nodes: next(
+                (n for n in nodes if native_id(n).startswith("product-unlisted:")), None
+            ),
+        )
+    else:
+        wait(
+            "empty-unpriced",
+            lambda nodes: next(
+                (n for n in nodes if text(n) in ("No products", "No matches")), None
+            ),
+        )
+    keyboard()
+    (out / "handset.png").write_bytes(adb("exec-out", "screencap", "-p"))
+    adb("shell", "wm", "size", "720x4800")
+    offset = 0
+    with ZipFile(out / "native-pages.zip", "w", ZIP_DEFLATED) as archive:
+        while offset < total:
+
+            def page(nodes):
+                for n in nodes:
+                    footer = re.fullmatch(
+                        r"([\d,]+)–([\d,]+) / ([\d,]+) products?", text(n)
+                    )
+                    if footer:
+                        lo, hi, claimed = (
+                            int(x.replace(",", "")) for x in footer.groups()
+                        )
+                        if lo == offset + 1 and claimed == total and hi >= lo:
+                            cards = [
+                                n
+                                for n in nodes
+                                if native_id(n).startswith("product-unlisted:")
+                                and enabled(n)
+                            ]
+                            if len(cards) == hi - lo + 1:
+                                return hi, nodes
+                return None
+
+            tag = "products-" + str(offset + 1)
+            archive.writestr(tag + "-ime.txt", keyboard())
+            hi, nodes = wait(tag, page)
+            archive.writestr(tag + ".xml", (out / (tag + ".xml")).read_bytes())
+            archive.writestr(tag + "-ime-after.txt", keyboard())
+            if hi < total:
+                press(next(n for n in nodes if text(n) == "Next page" and enabled(n)))
+            offset = hi
+    write(
+        out / "summary.json",
+        dict(status="matched", sourceSha=sha, apkSha256=apk_sha, **edition),
+    )
+    write(
+        out / "independent-native-replay.json",
+        census_unpriced(out, core, details, edition, apk_sha, sha),
+    )
+
+
+def run(section, sources, apk, out, sha):
+    out.mkdir(parents=True, exist_ok=True)
+    edition = load(sources / "edition.json")
+    day = re.fullmatch(r"app-payload-(\d{4}-\d{2}-\d{2})-r\d{6}", edition["tag"])[1]
+    archive = SourceArchive(sources, False)
+    core, confirmed = edition_inputs(archive, day)
+    if confirmed != edition:
+        raise ValueError("Frozen edition mismatch")
+    install = (
+        adb("shell", "pm", "path", PACKAGE).decode().strip().removeprefix("package:")
+    )
+    apk_sha = digest(adb("exec-out", "cat", install))
+    if apk_sha != digest(apk.read_bytes()):
+        raise ValueError("Unexpected installed APK")
+    if section == "Savings-unpriced":
+        data = (sources / "bodies" / edition["detailsSha256"]).read_bytes()
+        if digest(data) != edition["detailsSha256"]:
+            raise ValueError("Frozen details changed")
+        collect_unpriced(
+            Reader(),
+            core,
+            json.loads(gzip.decompress(data)),
+            edition,
+            apk_sha,
+            sha,
+            out,
+        )
+        return
+    rows = core["sections"][section]["rates"]
+    expected = {(r["product_key"], r.get("rate_index")): r for r in rows}
+    if not rows or len(expected) != len(rows):
+        raise ValueError("Missing or ambiguous published tier keys")
+    prefix = f"published-deposit-tiers-{section}-{edition['coreSha256']}-"
+    reader = Reader()
+    seen = set()
+    page = 1
+    pages = {}
+    prev_range = 0
+    attempts = 0
+    identical = 0
+    last_view = None
+    deadline = time.monotonic() + 3 * 3600
+    with ZipFile(out / "native-hierarchies.zip", "w", ZIP_DEFLATED) as evidence:
+        adb("shell", "wm", "size", "720x1600")
+        adb("shell", "wm", "density", "320")
+        reader.open_tiers(section, prefix, evidence)
+        select_published_tier(reader, section, expected, edition, out)
+        adb("shell", "input", "keyevent", "4")
+        deadline_back = time.monotonic() + 60
+        while not any(native_id(n).startswith(prefix) for n in reader.view()[1]):
+            if time.monotonic() >= deadline_back:
+                raise ValueError("Back did not return to the original tier list")
+            time.sleep(0.4)
+        (out / "ordinary-handset.png").write_bytes(adb("exec-out", "screencap", "-p"))
+        adb("shell", "wm", "size", "1080x2400")
+        adb("shell", "wm", "density", "240")
+        while time.monotonic() < deadline:
+            attempts += 1
+            before = keyboard()
+            raw, nodes = reader.view()
+            after = keyboard()
+            if before != after:
+                raise ValueError("Android keyboard changed while reading a tier")
+            evidence.writestr(f"ime-{attempts:04}.txt", after)
+            evidence.writestr(f"viewport-{attempts:04}.xml", raw)
+            current = [n for n in nodes if native_id(n).startswith(prefix)]
+            if not current:
+                if identical >= 8:
+                    raise ValueError("Android lost the edition-bound catalogue")
+                identical += 1
+                time.sleep(0.3)
+                continue
+            if len(current) != 1:
+                raise ValueError("Ambiguous native catalogue identity")
+            body = current[0]
+            page_text = re.fullmatch(r"(\d+)-(\d+)", native_id(body)[len(prefix) :])
+            if not page_text:
+                raise ValueError("Missing page identity")
+            active, total_pages = map(int, page_text.groups())
+            # A slower native transition can still expose the preceding full page.
+            if active == page - 1:
+                next_control = next(
+                    (n for n in nodes if text(n) == "Next page" and enabled(n)), None
+                )
+                if next_control is not None and identical % 3 == 2:
+                    press(next_control)
+                identical += 1
+                if identical > 15:
+                    raise ValueError("Could not advance ordinary page navigation")
+                time.sleep(0.3)
+                continue
+            if active != page:
+                raise ValueError("Unexpected page skip")
+            l, t, r, b = rectangle(body)
+            body_nodes = list(body.iter("node"))
+            keys = pages.setdefault(page, set())
+            footprint = []
+            for n in body_nodes:
+                rid = native_id(n)
+                if not rid.startswith('["published-deposit-tier",'):
+                    continue
+                nl, nt, nr, nb = rectangle(n)
+                if (
+                    not l <= nl < nr <= r
+                    or not t < nt < nb < b
+                    or n.get("visible-to-user") == "false"
+                ):
+                    continue
+                _, key, tier = json.loads(rid)
+                validate_title(n, expected[key, tier])
+                keys.add((key, tier))
+                footprint.append((key, tier, nt))
+            footer = None
+            for n in body_nodes:
+                m = re.fullmatch(r"([\d,]+)–([\d,]+) / ([\d,]+) rates?", text(n))
+                if m:
+                    footer = tuple(int(v.replace(",", "")) for v in m.groups())
+                    break
+            next_button = next((n for n in body_nodes if text(n) == "Next page"), None)
+            if footer and next_button is not None and rectangle(next_button)[3] <= b:
+                first, last, total = footer
+                if (
+                    total != len(expected)
+                    or first != prev_range + 1
+                    or last - first + 1 != len(keys)
+                    or seen.intersection(keys)
+                ):
+                    raise ValueError(
+                        "Native footer does not describe every unique observed tier on this page"
+                    )
+                seen.update(keys)
+                prev_range = last
+                if page == total_pages:
+                    if enabled(next_button) or seen != set(expected):
+                        raise ValueError("Incomplete terminal catalogue page")
+                    break
+                if not enabled(next_button):
+                    raise ValueError("No usable Next control before last page")
+                press(next_button)
+                page += 1
+                identical = 0
+                last_view = None
+                continue
+            signature = (active, tuple(footprint))
+            identical = identical + 1 if signature == last_view else 0
+            if identical >= 4:
+                raise ValueError(
+                    "Android scrolling stopped before the complete page footer"
+                )
+            last_view = signature
+            x = (l + r) // 2
+            height = b - t
+            adb(
+                "shell",
+                "input",
+                "swipe",
+                str(x),
+                str(t + height * 4 // 5),
+                str(x),
+                str(t + height // 4),
+                "900",
+            )
+        else:
+            raise TimeoutError("Catalogue traversal exceeded its budget")
+    write(
+        out / "summary.json",
+        dict(
+            status="matched",
+            edition={"sha256": edition["coreSha256"]},
+            sourceSha=sha,
+            apkSha256=apk_sha,
+            section=section,
+            viewports=attempts,
+        ),
+    )
+    replay = census_rows(out, core, edition, section, apk_sha, sha)
+    replay["selectedQuote"] = selected_quote(out, core, edition, section)
+    write(out / "independent-native-replay.json", replay)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("section", choices=("Savings", "TD", "Savings-unpriced"))
+    parser.add_argument("sources", type=Path)
+    parser.add_argument("apk", type=Path)
+    parser.add_argument("out", type=Path)
+    args = parser.parse_args()
+    run(args.section, args.sources, args.apk, args.out, os.environ["SOURCE_SHA"])

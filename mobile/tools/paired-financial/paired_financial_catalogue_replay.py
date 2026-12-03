@@ -1,0 +1,397 @@
+"""Verify published identities directly in archived Android TextViews and inspectable native pages."""
+
+import json
+import re
+from decimal import Decimal, InvalidOperation
+from pathlib import Path
+from urllib.parse import unquote
+from xml.etree import ElementTree as ET
+from zipfile import ZipFile
+
+from paired_financial_measure import canonical, digest
+
+PACKAGE = "com.eyex.australianrates"
+
+
+def value(node, field):
+    return node.get(field, "")
+
+
+def native_id(node):
+    return value(node, "resource-id").removeprefix(PACKAGE + ":id/")
+
+
+def rectangle(node):
+    match = re.fullmatch(
+        r"\[(-?\d+),(-?\d+)\]\[(-?\d+),(-?\d+)\]", value(node, "bounds")
+    )
+    if not match:
+        raise ValueError("Invalid native node bounds")
+    return tuple(map(int, match.groups()))
+
+
+def validate_title(node, row):
+    if (
+        value(node, "class") != "android.widget.TextView"
+        or value(node, "package") != PACKAGE
+    ):
+        raise ValueError("Tier does not have native rendered text")
+    name, sep, amount = value(node, "text").rpartition(" · Advertised rate · ")
+    if (
+        not sep
+        or name.casefold() != f"{row['product_name']} · {row['provider']}".casefold()
+    ):
+        raise ValueError("Rendered product or provider text differs")
+    match = re.fullmatch(r"(\d+(?:\.\d+)?)%", amount)
+    try:
+        fraction = Decimal(str(row.get("rate")))
+    except (ValueError, InvalidOperation):
+        fraction = None
+    if fraction is None or not fraction.is_finite() or fraction < 0:
+        if amount != "Unknown":
+            raise ValueError("Unpriced tier shows a numeric advertised rate")
+        return amount
+    if not match or Decimal(match[1]) != (fraction if fraction > 1 else fraction * 100):
+        raise ValueError("Rendered percentage differs")
+    return amount
+
+
+def checked_zip(path):
+    archive = ZipFile(path)
+    names = archive.namelist()
+    if (
+        len(names) != len(set(names))
+        or len(names) > 100000
+        or any(
+            item.file_size > 12 * 1024 * 1024
+            or item.filename.startswith("/")
+            or ".." in Path(item.filename).parts
+            for item in archive.infolist()
+        )
+    ):
+        archive.close()
+        raise ValueError("Invalid list of native evidence files")
+    return archive
+
+
+def census_rows(root, core, edition, section, apk_sha, source_sha, query=""):
+    rows = [
+        r
+        for r in core["sections"][section]["rates"]
+        if not query
+        or query.casefold() in r["product_name"].casefold()
+        or query.casefold() in r["provider"].casefold()
+    ]
+    expected = {(r["product_key"], r["rate_index"]): r for r in rows}
+    if not rows or len(rows) != len(expected):
+        raise ValueError("Published denominator is missing or has duplicate tier keys")
+    facts = json.loads((root / "summary.json").read_bytes())
+    if (
+        facts["section"],
+        facts["edition"]["sha256"],
+        facts["apkSha256"],
+        facts["sourceSha"],
+        facts["status"],
+    ) != (section, edition["coreSha256"], apk_sha, source_sha, "matched"):
+        raise ValueError("APK, edition, section or capture status differs")
+    prefix = "published-deposit-tiers-" + section + "-" + edition["coreSha256"] + "-"
+    observed, pages, ranges = {}, {}, {}
+    with checked_zip(root / "native-hierarchies.zip") as archive:
+        frames = sorted(
+            i for i in archive.namelist() if re.fullmatch(r"viewport-\d+\.xml", i)
+        )
+        if not frames or len(frames) != facts["viewports"]:
+            raise ValueError("Missing native viewport sequence")
+        for i, frame in enumerate(frames, 1):
+            index = int(re.search(r"\d+", frame)[0])
+            if index != i or not re.search(
+                rb"\bvisible=false\b", archive.read(f"ime-{i:04}.txt")
+            ):
+                raise ValueError("Missing native frame or visible keyboard")
+            nodes = list(ET.fromstring(archive.read(frame)).iter("node"))
+            candidates = [
+                n
+                for n in nodes
+                if native_id(n).startswith(prefix) and value(n, "package") == PACKAGE
+            ]
+            if len(candidates) != 1:
+                # A page transition can briefly expose no tier list. It supplies
+                # no coverage. A visible tier node without its own container is invalid.
+                if not candidates and not any(
+                    native_id(n).startswith('["published-deposit-tier",') for n in nodes
+                ):
+                    continue
+                raise ValueError("Ambiguous or absent edition-bound native container")
+            container = candidates[0]
+            match = re.fullmatch(r"(\d+)-(\d+)", native_id(container)[len(prefix) :])
+            if not match or not 1 <= int(match[1]) <= int(match[2]):
+                raise ValueError("Invalid page identity")
+            page, page_count = map(int, match.groups())
+            x, y, right, bottom = rectangle(container)
+            members = pages.setdefault((page, page_count), set())
+            for node in container.iter("node"):
+                rid = native_id(node)
+                if not rid.startswith('["published-deposit-tier",'):
+                    label = value(node, "text") or value(node, "content-desc")
+                    footer = re.fullmatch(r"([\d,]+)–([\d,]+) / ([\d,]+) rates?", label)
+                    if footer:
+                        bounds = tuple(int(v.replace(",", "")) for v in footer.groups())
+                        if page in ranges and ranges[page] != bounds:
+                            raise ValueError("Page changed its claimed range")
+                        ranges[page] = bounds
+                    continue
+                l, t, r, b = rectangle(node)
+                if (
+                    not (x <= l < r <= right and y < t < b < bottom)
+                    or node.get("visible-to-user") == "false"
+                ):
+                    continue
+                kind, key, tier = json.loads(rid)
+                if kind != "published-deposit-tier" or (key, tier) not in expected:
+                    raise ValueError("Extra product or tier in native body")
+                amount = validate_title(node, expected[key, tier])
+                members.add((key, tier))
+                observed[key, tier] = amount
+    page_counts = {count for _, count in pages}
+    if len(page_counts) != 1 or set(observed) != set(expected):
+        raise ValueError("Missing native product/tier keys or page identity")
+    count = next(iter(page_counts))
+    prev = 0
+    seen = set()
+    for page in range(1, count + 1):
+        here = pages.get((page, count), set())
+        if page not in ranges or not here:
+            raise ValueError("Missing complete page")
+        first, last, total = ranges[page]
+        if (
+            first != prev + 1
+            or last - first + 1 != len(here)
+            or total != len(expected)
+            or seen.intersection(here)
+        ):
+            raise ValueError("Invalid actual page ranges or repeated tier")
+        seen.update(here)
+        prev = last
+    if prev != len(expected):
+        raise ValueError("Last page is incomplete")
+    ledger = sorted(([k, t, r] for (k, t), r in observed.items()), key=canonical)
+    return dict(
+        products=len({k for k, _ in observed}),
+        tiers=len(observed),
+        pages=count,
+        viewports=len(frames),
+        identitiesAndExactPercentSha256=digest(canonical(ledger)),
+    )
+
+
+def census_unpriced(root, core, details, edition, apk_sha, source_sha):
+    priced = {
+        r["product_key"]
+        for group in core["sections"].values()
+        for r in group.get("rates", [])
+    }
+    eligible = {
+        key: item["displayIdentity"]
+        for key, item in details["products"].items()
+        if key not in priced
+        and item.get("displayIdentity", {}).get("productCategory")
+        == "TRANS_AND_SAVINGS_ACCOUNTS"
+    }
+    summary = json.loads((root / "summary.json").read_bytes())
+    if (
+        summary["sourceSha"],
+        summary["apkSha256"],
+        summary["coreSha256"],
+        summary["detailsSha256"],
+        summary["status"],
+    ) != (
+        source_sha,
+        apk_sha,
+        edition["coreSha256"],
+        edition["detailsSha256"],
+        "matched",
+    ):
+        raise ValueError("Unpriced APK or edition binding differs")
+    normal = root / "handset.png"
+    if not normal.is_file() or normal.read_bytes()[:8] != bytes.fromhex(
+        "89504e470d0a1a0a"
+    ):
+        raise ValueError("Missing ordinary-handset screen for unpriced products")
+    if not eligible:
+        empty = list(
+            ET.fromstring((root / "empty-unpriced.xml").read_bytes()).iter("node")
+        )
+        if any(native_id(n).startswith("product-unlisted:") for n in empty) or not any(
+            (value(n, "text") or value(n, "content-desc"))
+            in ("No matches", "No products")
+            for n in empty
+        ):
+            raise ValueError("No verified native empty state")
+    seen = {}
+    offset = 0
+    with checked_zip(root / "native-pages.zip") as archive:
+        frames = sorted(
+            (int(match[1]), name)
+            for name in archive.namelist()
+            if (match := re.fullmatch(r"products-(\d+)\.xml", name))
+        )
+        for first, name in frames:
+            if first != offset + 1:
+                raise ValueError("Noncontiguous unpriced pages")
+            stem = name[:-4]
+            if any(
+                not re.search(rb"\bvisible=false\b", archive.read(stem + suffix))
+                for suffix in ("-ime.txt", "-ime-after.txt")
+            ):
+                raise ValueError("Keyboard occludes unpriced rows")
+            nodes = list(ET.fromstring(archive.read(name)).iter("node"))
+            rows = {}
+            footer = set()
+            last_page = False
+            for n in nodes:
+                if value(n, "package") != PACKAGE:
+                    continue
+                label = value(n, "content-desc") or value(n, "text")
+                if label == "Next page":
+                    last_page |= value(n, "enabled") == "false"
+                record = re.fullmatch(r"([\d,]+)–([\d,]+) / ([\d,]+) products?", label)
+                if record:
+                    footer.add(tuple(int(x.replace(",", "")) for x in record.groups()))
+                rid = native_id(n)
+                if (
+                    not rid.startswith("product-unlisted:")
+                    or value(n, "clickable") != "true"
+                ):
+                    continue
+                key = unquote(rid[len("product-unlisted:") :])
+                left, top, right, bottom = rectangle(n)
+                if (
+                    not (0 <= left < right <= 720 and 0 < top < bottom < 4800)
+                    or n.get("visible-to-user") == "false"
+                ):
+                    raise ValueError("Unpriced native card is outside the viewport")
+                if key not in eligible or key in rows or key in seen:
+                    raise ValueError("Unexpected or duplicate native unpriced key")
+                identity = eligible[key]
+                if any(
+                    not identity.get(field)
+                    or identity[field].casefold() not in label.casefold()
+                    for field in ("name", "provider")
+                ):
+                    raise ValueError("Unexpected native unpriced product or bank name")
+                rows[key] = label
+            if footer != {(first, offset + len(rows), len(eligible))} or not rows:
+                raise ValueError("Unpriced viewport disagrees with its own footer")
+            offset += len(rows)
+            if last_page != (offset == len(eligible)):
+                raise ValueError("Unexpected terminal page state")
+            seen.update(rows)
+    if set(seen) != set(eligible):
+        raise ValueError(
+            "A published unpriced Savings product never appeared on screen"
+        )
+    return dict(
+        products=len(seen),
+        pages=len(frames),
+        identitiesAndLabelsSha256=digest(canonical(seen)),
+    )
+
+
+def selected_quote(root, core, edition, section):
+    """Bind the ordinary-phone selection to its unrounded source and archived native price."""
+    selection = json.loads((root / "selected-tier.json").read_bytes())
+    key, tier = selection["product"], selection["tier"]
+    matches = [
+        row
+        for row in core["sections"][section]["rates"]
+        if row["product_key"] == key and row["rate_index"] == tier
+    ]
+    if len(matches) != 1:
+        raise ValueError("Selected product/tier membership is ambiguous")
+
+    def read(stem):
+        from PIL import Image
+
+        with Image.open(root / (stem + ".png")) as screen:
+            if screen.format != "PNG" or screen.size != (720, 1600):
+                raise ValueError("Missing ordinary-phone selection screenshot")
+            screen.verify()
+        return ET.fromstring((root / (stem + ".xml")).read_bytes())
+
+    def handset(node):
+        left, top, right, bottom = rectangle(node)
+        return (
+            node.get("package") == PACKAGE
+            and node.get("visible-to-user") != "false"
+            and 0 <= left < right <= 720
+            and 0 < top < bottom < 1600
+        )
+
+    before, after = read("selected-tier-before"), read("selected-tier-after")
+    title_id = json.dumps(
+        ["published-deposit-tier", key, tier], separators=(",", ":"), ensure_ascii=False
+    )
+    titles = [n for n in before.iter("node") if native_id(n) == title_id and handset(n)]
+    if len(titles) != 1:
+        raise ValueError("The original chosen tier was not fully visible")
+    action = json.loads((root / "selected-tier-touch.json").read_bytes())
+    if action["tierId"] != title_id:
+        raise ValueError("Tap was recorded for another tier")
+    found = False
+    for group in before.iter("node"):
+        group_titles = [
+            n
+            for n in group.iter("node")
+            if native_id(n).startswith('["published-deposit-tier",')
+        ]
+        buttons = [
+            n
+            for n in group.iter("node")
+            if n.get("content-desc") == "Product details"
+            and n.get("clickable") == "true"
+        ]
+        if (
+            group_titles == titles
+            and len(buttons) == 1
+            and handset(buttons[0])
+            and buttons[0].get("enabled") == "true"
+            and list(rectangle(buttons[0])) == action["buttonBounds"]
+        ):
+            found = True
+            break
+    if not found:
+        raise ValueError(
+            "Tap was not bound to the selected native tier's Product details button"
+        )
+    amount = validate_title(titles[0], matches[0])
+    quote_id = [
+        "rate-evidence",
+        edition["tag"],
+        edition["coreSha256"],
+        section,
+        key,
+        tier,
+    ]
+    quotes = [
+        n
+        for n in after.iter("node")
+        if native_id(n).startswith('["rate-evidence",')
+        and json.loads(native_id(n)) == quote_id
+        and handset(n)
+    ]
+    if len(quotes) != 1:
+        raise ValueError(
+            "The selected receipt identified a different edition, product or tier"
+        )
+    prices = [
+        n.get("text", "")
+        for n in quotes[0].iter("node")
+        if native_id(n) == "selected-offer-rate" and handset(n)
+    ]
+    if (
+        len(prices) != 1
+        or not re.fullmatch(r"\d+(?:\.\d+)?%", prices[0])
+        or Decimal(prices[0][:-1]) != Decimal(amount[:-1])
+    ):
+        raise ValueError("Selected receipt price differs from its source tier")
+    return dict(product=key, tier=tier, amount=amount, selectedText=prices[0])
