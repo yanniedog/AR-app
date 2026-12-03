@@ -33,7 +33,7 @@ function readHistory(files, ref, read) {
   if (typeof gzip_base64 !== 'string' || !Number.isSafeInteger(bytes) || bytes < 1 || bytes > 16 * 1024 ** 2) return null;
   const content = gunzipSync(Buffer.from(gzip_base64, 'base64'), {maxOutputLength: bytes});
   if (content.length !== bytes || hash(content) !== sha256 || JSON.parse(content).compiler_sha256 !== compilerHash) return null;
-  return {manifest, identity, content, compiler: bodies.compiler, typeHash, compilerHash};
+  return {manifest, identity, content, types: bodies.types.toString('utf8'), compiler: bodies.compiler, typeHash, compilerHash};
 }
 
 function replaceOnce(bytes, oldHash, newHash) {
@@ -53,10 +53,23 @@ export function unchangedHistory(files, identity, read) {
   const typeAddition = "+  balance_scope_evidence?: import('./data/balanceScopeEvidence').BalanceScopeEvidence;";
   if (typeFile.additions !== 1 || typeFile.deletions !== 0 ||
       !typeFile.patch?.split('\n').includes(typeAddition) || !typeFile.patch.includes('export interface RateRow')) return false;
+  // Preserve an actual transport/authorization error for the PR build plan.
+  // Only malformed, missing or semantically different data is unsupported.
+  const contents = new Map();
+  for (const ref of [identity.baseSha, identity.sha]) {
+    for (const path of Object.values(historyFiles)) {
+      const key = 'contents/' + path + '?ref=' + ref;
+      contents.set(key, read(key));
+    }
+  }
   try {
-    const base = readHistory(null, identity.baseSha, read);
-    const head = readHistory(changed, identity.sha, read);
+    const base = readHistory(null, identity.baseSha, key => contents.get(key));
+    const head = readHistory(changed, identity.sha, key => contents.get(key));
     if (!base || !head || base.compilerHash === head.compilerHash || base.typeHash === head.typeHash) return false;
+    const field = typeAddition.slice(1);
+    const row = /^export interface RateRow\s*\{[^]*?^\}/m.exec(head.types);
+    if (!row || !row[0].split('\n').includes(field) || head.types.split('\n').filter(line => line === field).length !== 1 ||
+        head.types.replace(field + '\n', '') !== base.types) return false;
     const manifest = structuredClone(base.manifest);
     manifest.source_files['src/types.ts'] = head.typeHash;
     manifest.compiler_sha256 = manifest.sha256 = head.compilerHash;

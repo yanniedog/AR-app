@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {gzipSync} from 'node:zlib';
 import {historyFiles, unchangedHistory} from './paired-history-identity.mjs';
+import {planFinancialScope} from './paired-financial-plan.mjs';
 import {pairedScope} from './paired-financial-scope.mjs';
 
 const digest = bytes => createHash('sha256').update(bytes).digest('hex');
@@ -14,7 +15,8 @@ function fixture(alter = {}) {
   const seen = new Map(), changed = [];
   for (const ref of [baseSha, sha]) {
     const candidate = ref === sha;
-    const types = Buffer.from('export interface RateRow {\n' + (candidate ? addedType + '\n' : '') + '}');
+    const types = Buffer.from('export interface RateRow {\n' + (candidate && !alter.wrongInterface ? addedType + '\n' : '') +
+      '}\nexport interface Other {\n' + (candidate && alter.wrongInterface ? addedType + '\n' : '') + '}');
     const source_files = {'src/types.ts':digest(types)};
     const compiler = Buffer.from((alter.missingAnnotation ? 'const metadata = ' : '// Sources: ') + JSON.stringify(source_files) + '\n' +
       (candidate && alter.executable ? 'return 0;' : 'return 1;'));
@@ -46,7 +48,7 @@ test('a missing generated patch requires full authenticated contents and identic
   assert.equal(unchangedHistory(changed,identity,read), false);
 });
 
-for (const key of ['rate','tag','executable','missingAnnotation']) test('changing historical ' + key + ' stays on strict gates', () => {
+for (const key of ['rate','tag','executable','missingAnnotation','wrongInterface']) test('changing historical ' + key + ' stays on strict gates', () => {
   const {changed,identity,read} = fixture({[key]:true});
   assert.equal(pairedScope(changed,identity,read),null);
 });
@@ -56,4 +58,31 @@ test('a separate Compare change outside balance facts is not a TCU proof', () =>
   changed.push({filename:'mobile/app/compare.tsx',status:'modified',sha:'c'.repeat(40),additions:2,deletions:0,
     patch:'@@ -3 +4 @@\n+const facts = balanceScopeFacts(row);\n@@ -200 +201 @@\n+discardComparison();'});
   assert.equal(pairedScope(changed,identity,read), null);
+});
+
+test('an unrelated replacement cannot inherit the scope of the deleted statement', () => {
+  const {changed,identity,read} = fixture();
+  changed.push({filename:'mobile/app/compare.tsx',status:'modified',sha:'c'.repeat(40),additions:1,deletions:1,
+    patch:'@@ -3 +4 @@\n-const facts = balanceScopeFacts(row);\n+discardComparison();'});
+  assert.equal(pairedScope(changed,identity,read),null);
+});
+
+test('a new effect nested around an admitted balance helper remains outside scope', () => {
+  const {changed,identity,read} = fixture();
+  changed.push({filename:'mobile/app/compare.tsx',status:'modified',sha:'c'.repeat(40),additions:1,deletions:1,
+    patch:'@@ -3 +4 @@\n-const facts = balanceScopeFacts(row);\n+discardComparison(balanceScopeFacts(row));'});
+  assert.equal(pairedScope(changed,identity,read),null);
+});
+
+test('only a completely inspected unsupported diff can skip a candidate build', () => {
+  const repo = 'owner/repo';
+  const pr = {state:'open', base:{ref:'main',sha:'a'.repeat(40)}, head:{repo:{full_name:repo},sha:'b'.repeat(40)}, changed_files:1};
+  const read = path => path.includes('/files') ? [[{filename:'docs/note.md',status:'modified',sha:'c'.repeat(40)}]] : pr;
+  assert.equal(planFinancialScope(repo, '8', true, read).supported,false);
+  assert.throws(() => planFinancialScope(repo, '8', true, path => {
+    if (path.includes('/files')) throw new Error('HTTP 403');
+    return pr;
+  }), /HTTP 403/);
+  const {changed,identity} = fixture();
+  assert.throws(() => pairedScope(changed,identity,()=>{ throw new Error('HTTP 403'); }), /HTTP 403/);
 });
