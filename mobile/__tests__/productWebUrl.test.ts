@@ -1,3 +1,4 @@
+import { lenderPageLookup, productRatePageUrl, productWebsiteTarget } from '../src/lib/productPageUrl';
 import { productSourceUrl, productWebUrl } from '../src/components/product/ProductPageLink';
 
 jest.mock('../src/components/ExternalLinkConfirmation', () => ({ useTrustedExternalUrl: () => ({ requestExternalUrl: jest.fn() }) }));
@@ -26,4 +27,30 @@ test('a public-only product with no lender links uses the page its rate was read
     'https://www.commbank.com.au/blog/feed', 'https://www.commbank.com.au/atom/', 'https://www.commbank.com.au/api/loans']) expect(productSourceUrl(url)).toBeNull();
   expect(productSourceUrl(null)).toBeNull();
   expect(productWebUrl({ overview: 'https://www.commbank.com.au/rates.csv', fees: 'https://www.commbank.com.au/news.xml' } as never, null)).toBeNull();
+});
+
+test('website membership and the detail action select the same lender destination', () => {
+  const home = 'https://www.westpac.com.au/';
+  const fees = home + 'personal-banking/bank-accounts/fees/';
+  const apra = 'https://www.apra.gov.au/financial-claims-scheme';
+  for (const [links, source, expected] of [
+    [{overview:home}, null, home],
+    [{overview:'http://www.westpac.com.au/'}, null, home],
+    [{overview:home,fees}, null, fees],
+    [{overview:apra,terms:fees}, null, fees],
+    [{overview:apra}, home, home],
+    [{}, fees, fees],
+  ] as const) {
+    expect(productRatePageUrl(links,source)).toBe(expected);
+    expect(productWebsiteTarget(links,source)?.url).toBe(expected);
+  }
+  for (const url of [apra, 'https://www.westpac.com.au/api/rates', home+'open-banking/products',
+    'https://api.westpac.com.au/products',home+'prices.pdf',home+'blog/feed',home+'?token=private',
+    'ftp://www.westpac.com.au/', '/product/local', 'https://unregistered.example/']) {
+    expect(productRatePageUrl({overview:url},null)).toBeNull();
+  }
+  const source = jest.fn((key: string) => key === 'public' ? fees : undefined);
+  const lookup = lenderPageLookup({homepage:{links:{overview:home}}} as never,source);
+  expect(['homepage','missing','public','homepage'].filter(lookup)).toEqual(['homepage','public','homepage']);
+  expect(source).toHaveBeenCalledTimes(2);
 });

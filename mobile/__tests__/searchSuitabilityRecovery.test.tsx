@@ -117,7 +117,7 @@ jest.mock('../src/components/Screen', () => ({ Screen: 'Screen', screenEdgeStyle
 jest.mock('../src/components/IconAction', () => ({ IconAction: 'IconAction' }));
 jest.mock('../src/components/controls', () => {
   const React = jest.requireActual('react');
-  return { SegmentedControl: 'SegmentedControl', SearchBar: (props: any) => {
+  return { CompactToggle: 'CompactToggle', SegmentedControl: 'SegmentedControl', SearchBar: (props: any) => {
     const [focused, setFocused] = React.useState(false);
     React.useEffect(() => { mockSearchMount(); return () => mockSearchUnmount(); }, []);
     return React.createElement('SearchBar', { ...props, focused, onFocus: () => setFocused(true), onBlur: () => setFocused(false) });
@@ -146,7 +146,7 @@ beforeEach(() => {
   mockSearchMount.mockClear(); mockSearchUnmount.mockClear();
   jest.spyOn(globalThis, 'requestAnimationFrame').mockImplementation(callback => { callback(0); return 0; });
   const fixture = rateConditionFixture();
-  mockState = { ...fixture, prefs: { ...DEFAULT_PREFS, enableDeepSearch: false }, subscriptions: [], hydrated: true, activeSection: 'TD', setActiveSection: jest.fn(),
+  mockState = { ...fixture, prefs: { ...DEFAULT_PREFS, lenderWebsiteOnly: false, enableDeepSearch: false }, subscriptions: [], hydrated: true, activeSection: 'TD', setActiveSection: jest.fn(),
     detailsLoading: false, ensureDetails: mockEnsureDetails, searchIndexStatus: 'idle' };
   setSuitabilityAllowed(new Set(), { rebuildClosed: true });
   installMandatoryEligibility({ active: false, loading: false, rows: new WeakSet(), productKeys: new Set() });

@@ -3,6 +3,7 @@ import { publicOfferSelectionToken } from '../src/data/publicOfferIdentity';
 import { selectedConstraintFixture } from '../testUtils/selectedTargetConstraints';
 import React from 'react';
 import TestRenderer, { act } from 'react-test-renderer';
+import { bindVerifiedDetails } from '../src/data/detailsIdentity';
 import { DEFAULT_PREFS } from '../src/data/storeTypes';
 import { EMPTY_FILTERS } from '../src/data/selectors';
 import { captureRatesSession, restoreRatesSession, initializeRatesSession, updateRatesSection, recordRatesScroll, useRatesSession } from '../src/data/ratesSession';
@@ -59,7 +60,7 @@ jest.mock('../src/components/ProductCard', () => ({ ProductCard: 'ProductCard' }
 jest.mock('../src/components/SearchReportExport', () => ({ SearchReportExport: 'SearchReportExport' }));
 jest.mock('../src/components/TouchTarget', () => ({ TouchTarget: 'TouchTarget' }));
 jest.mock('../src/components/IconAction', () => ({ IconAction: 'IconAction' }));
-jest.mock('../src/components/controls', () => ({ SearchBar: 'SearchBar', SegmentedControl: 'SegmentedControl' }));
+jest.mock('../src/components/controls', () => ({ SearchBar: 'SearchBar', CompactToggle: 'CompactToggle', SegmentedControl: 'SegmentedControl' }));
 jest.mock('../src/components/icons/AppIcon', () => ({ __esModule: true, default: 'Icon' }));
 jest.mock('../src/components/feedback', () => ({ EmptyState: 'EmptyState', LoadingRows: 'LoadingRows', ScreenSkeleton: 'ScreenSkeleton', IndeterminateProgressBar: 'Progress' }));
 jest.mock('../src/components/ui', () => ({ AppText: 'AppText', Row: 'Row', Button: 'Button', Chip: 'Chip', Card: 'Card', Disclosure: 'Disclosure' }));
@@ -142,7 +143,7 @@ beforeEach(() => {
   jest.spyOn(global, 'requestAnimationFrame').mockImplementation(callback => { callback(0); return 0; });
   restoreRatesSession(original); clearMortgageComparison();
   mockStore.setState({ hydrated: true, activeSection: 'Mortgage', source: 'sample',
-    prefs: { ...DEFAULT_PREFS, includeNonStandard: true, enableDeepSearch: false },
+    prefs: { ...DEFAULT_PREFS, lenderWebsiteOnly: false, includeNonStandard: true, enableDeepSearch: false },
     core: { run_date: '2026-10-16', sections: { Mortgage: { rates: rows }, Savings: { rates: [] }, TD: { rates: [] } } },
     details: null, manifest: null, coreIntegrity: null, subscriptions: [], searchIndexStatus: 'idle',
     setActiveSection: jest.fn((activeSection: string) => mockStore.setState({ activeSection })),
@@ -1245,5 +1246,30 @@ test('cold-launch Mortgage browses standard OO+PI <=80% LVR rates, omits paginat
     // Search tools sheet has paddingBottom: 20.
     const scrollViews = tree.root.findAll((node: any) => node.props?.contentContainerStyle?.paddingBottom === 20);
     expect(scrollViews.length).toBeGreaterThanOrEqual(1);
+  } finally { act(() => tree.unmount()); }
+});
+
+test('default website filter keeps linked rates and turning it off restores the full ranked page', () => {
+  const { core, prefs } = mockStore.getState();
+  const hash = 'd'.repeat(64);
+  const details = bindVerifiedDetails({run_date: core.run_date, products: {
+    'p-1': {links:{overview:'https://www.westpac.com.au/'}},
+    'p-2': {links:{fees:'https://www.commbank.com.au/banking/fees'}},
+    'p-3': {links:{overview:'https://www.apra.gov.au/financial-claims-scheme'}},
+  }} as never,hash);
+  mockStore.setState({details, manifest:{run_date:core.run_date,files:{core:{sha256:hash},details:{sha256:hash}}},
+    coreIntegrity:{core,coreSha256:hash,runDate:core.run_date}, prefs:{...prefs,lenderWebsiteOnly:DEFAULT_PREFS.lenderWebsiteOnly}});
+  const tree = mount();
+  const toggle = () => tree.root.findByType('CompactToggle').props;
+  const keys = () => mockNative.props.data.map((item: {product_key: string}) => item.product_key);
+  try {
+    expect(toggle().value).toBe(true);
+    expect(new Set(keys())).toEqual(new Set(['p-1','p-2']));
+    act(() => toggle().onChange(false));
+    expect(toggle().value).toBe(false);
+    expect(keys().length).toBeGreaterThan(2);
+    expect(keys()).toContain('p-3');
+    act(() => toggle().onChange(true));
+    expect(new Set(keys())).toEqual(new Set(['p-1','p-2']));
   } finally { act(() => tree.unmount()); }
 });

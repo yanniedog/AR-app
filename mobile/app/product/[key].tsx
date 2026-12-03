@@ -819,7 +819,7 @@ export default function ProductDetail() {
             <AppText variant="small" color="textMuted">{uiSectionName(section)}</AppText>
           </View>
         </Row>
-        <ProductWebLink />
+        <ProductWebLink productKey={productKey} />
 
         <View style={{ marginBottom: 16, gap: 4 }}>
           <AppText variant="small" color="textMuted">

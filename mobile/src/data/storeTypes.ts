@@ -40,6 +40,7 @@ export interface Prefs {
   /** @deprecated Legacy combined toggle, retained only so old persisted state can be migrated. */
   diagnosticsEnabled?: boolean;
   includeNonStandard: boolean;
+  lenderWebsiteOnly: boolean;
   /** Rates pagination only; does not truncate filtering, sorting or comparisons. */
   ratesPageSize: 10 | 20;
   /** How savings & term-deposit lists rank: 'base' ongoing rate (default, honest)
@@ -99,6 +100,7 @@ export const DEFAULT_PREFS: Prefs = {
   diagnosticsEnabled: false,
   includeNonStandard: false,
   ratesPageSize: 20,
+  lenderWebsiteOnly: true,
   depositRankMetric: 'base',
   mortgageRateMetric: 'comparison',
   mortgageRatePreferenceVersion: CURRENT_MORTGAGE_RATE_PREFERENCE_VERSION,

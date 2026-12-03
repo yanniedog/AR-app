@@ -202,9 +202,11 @@ export function CompactToggle({
   label,
   value,
   onChange,
+  testID,
 }: {
   label: UiCopy;
   value: boolean;
+  testID?: string;
   onChange: (value: boolean) => void;
 }) {
   const theme = useTheme();
@@ -227,6 +229,7 @@ export function CompactToggle({
         onValueChange={onChange}
         trackColor={{ true: theme.colors.primary, false: theme.colors.border }}
         thumbColor={value ? theme.colors.card : undefined}
+        testID={testID}
         accessibilityLabel={label}
       />
     </View>

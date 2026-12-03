@@ -76,13 +76,13 @@ export function resolvedRateNotificationChanges({ previous, current, oldCore, ne
     };
     const oldRates = rateCore(oldCore, previous, true), newRates = rateCore(newCore, current, false);
     for (const subscription of subscriptions) if (subscription.kind === 'search') {
-      const map = (source: CorePayload, details?: Record<string, ProductDetail> | null, allowed?: ReadonlySet<string> | null): Map<string, TrackedRateValue> => {
+      const map = (source: CorePayload, view: PublicCatalogueView, details?: Record<string, ProductDetail> | null, allowed?: ReadonlySet<string> | null): Map<string, TrackedRateValue> => {
         const selected = { ...source, sections: { ...source.sections, [subscription.section]: { ...source.sections[subscription.section],
           rates: profileFilterRows(source.sections[subscription.section].rates, profile, subscription.section, details) } } };
-        return new Map(rowsForSearchSubscription(selected, subscription, details, allowed).filter(row => row.public_offer_id)
+        return new Map(rowsForSearchSubscription(selected, subscription, details, allowed, key => view.getProduct(key)?.sourceEvidence?.url).filter(row => row.public_offer_id)
           .map(row => [`${row.product_key}:${row.public_offer_id}:${row.public_programme_id}`, trackedRateValue(row, subscription.section, depositRankMetric, mortgageRateMetric)]));
       };
-      const hit = largestRateChange(map(oldRates, oldDetailsProducts, suitability?.previous), map(newRates, newDetailsProducts, suitability?.current),
+      const hit = largestRateChange(map(oldRates, previous, oldDetailsProducts, suitability?.previous), map(newRates, current, newDetailsProducts, suitability?.current),
         Number.isFinite(thresholdBps) && thresholdBps >= 0 ? thresholdBps : 1);
       if (!hit) continue;
       const metric = trackedRateValue(hit.row, subscription.section, depositRankMetric, mortgageRateMetric).metric;

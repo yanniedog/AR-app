@@ -56,6 +56,7 @@ export interface Filters {
   factMatchMode?: 'matching' | 'unknown';
   includeNonStandard: boolean;
   includeLowSavingsRates?: boolean;
+  lenderWebsiteOnly?: boolean;
 }
 
 export const EMPTY_FILTERS: Filters = {
