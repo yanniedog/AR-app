@@ -10,10 +10,15 @@ import unittest
 from types import SimpleNamespace
 from xml.etree.ElementTree import Element
 
-from paired_financial_behavior import occurrence, verified_facts, visible_rate_percent
+from paired_financial_behavior import occurrence, separate_option_bounds, verified_facts, visible_rate_percent
 
 
 class NativeBalanceSourceChecks(unittest.TestCase):
+    def test_option_positions_follow_catalogue_order_and_reject_overlap(self):
+        self.assertTrue(separate_option_bounds([(0, 10, 100, 20), (0, 30, 100, 40), (0, 20, 100, 30)]))
+        self.assertFalse(separate_option_bounds([(0, 10, 100, 25), (0, 30, 100, 40), (0, 20, 100, 30)]))
+        self.assertFalse(separate_option_bounds([(0, 10, 100, 10)]))
+
     def backing_frame(self, evidence):
         nodes = []
         for label, value, y in evidence:
@@ -44,15 +49,20 @@ class NativeBalanceSourceChecks(unittest.TestCase):
 
     def test_tcu_requires_disconnected_android_before_and_after_the_scenario(self):
         from paired_financial_tcu_fixture import verify_offline
-        online = {"airplaneMode": "1", "activeDefaultNetworks": ["100"]}
-        offline = {"airplaneMode": "1", "activeDefaultNetworks": ["none"]}
+        state = {"airplaneMode": "1", "activeDefaultNetworks": ["none"]}
         with tempfile.TemporaryDirectory() as tmp:
             receipt = Path(tmp) / "network.json"
-            with patch("paired_financial_public_seed.network_state", side_effect=[online, offline]), patch("time.sleep"):
-                verify_offline(receipt, settle_seconds=10)
-            self.assertEqual(json.loads(receipt.read_bytes()), [online, offline])
-            with patch("paired_financial_public_seed.network_state", return_value=online), self.assertRaises(ValueError):
-                verify_offline(receipt)
+            for routes6, accepted in [("", True), ("default via fe80::1 dev eth0", False)]:
+                sample = dict(state=state, routes="", routes6=routes6, dummyLinks="")
+                with patch("paired_financial_tcu_fixture.network_sample", return_value=sample), patch(
+                        "paired_financial_tcu_fixture.protect_app_network") as firewall:
+                    if accepted:
+                        verify_offline(receipt, "10123")
+                        firewall.assert_called_once_with("10123")
+                    else:
+                        with self.assertRaises(ValueError):
+                            verify_offline(receipt, "10123")
+                    self.assertEqual(json.loads(receipt.read_bytes()), sample)
 
     def test_financial_tier_identity_is_unique(self):
         row = {"product_key": "account", "rate_index": 2}

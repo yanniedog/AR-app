@@ -476,6 +476,9 @@ def comparison(root, context):
     frozen.index = load(sources / 'requests.json')
     # Only the protected-base session chooses network requests. A new candidate-only
     # request has no frozen evidence and must block. Both measurements below are offline.
+    from paired_financial_viewport import compare_viewports
+    compare_viewports(root)
+    subprocess.run(['node', str(Path(__file__).with_name('paired_financial_session_verdict.mjs')), str(root)], check=True)
     frozen.measure(root / 'base')
     write(sources / 'requests.json', frozen.index)
     edition = load(sources / 'edition.json')
@@ -485,8 +488,6 @@ def comparison(root, context):
     for role, sha in [('base', context['baseSha']), ('candidate', context['headSha'])]:
         directory = root / role
         session = load(directory / 'report.json')
-        if session['session']['outcome'] != 'pass':
-            raise ValueError(role + ' native session failed')
         archive = SourceArchive(sources, False)
         raw = archive.measure(directory)
         verify_captures(directory, session, raw)
