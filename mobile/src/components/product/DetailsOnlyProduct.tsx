@@ -1,3 +1,4 @@
+import { ProductBankBehaviour } from '../passthrough/BankBehaviour';
 import { useProductCriteria } from '../../hooks/useProductCriteria';
 import { ProductDocuments } from './ProductDocuments';
 import { ProductPageLinks, ProductWebLink } from './ProductPageLink';
@@ -30,6 +31,9 @@ export function DetailsOnlyProduct({ productKey, programmeId, rateScenario }: { 
   const catalogue = usePublicRateCatalogue(manifest);
   const product = catalogue.getProduct(productKey);
   const provider = identity.provider || product?.providerName;
+  const category = identity.productCategory;
+  const section = product?.section ?? (category === 'RESIDENTIAL_MORTGAGES' ? 'Mortgage'
+    : category === 'TERM_DEPOSITS' ? 'TD' : category === 'TRANS_AND_SAVINGS_ACCOUNTS' ? 'Savings' : null);
   const hasProgrammes = (product?.programmeIds.length ?? 0) > 0;
   return <ProductPageLinks overview={detail?.links?.overview} productDetails={descriptiveDetail} fallbackUrl={product?.sourceEvidence?.url}><ScreenScrollView><Stack.Screen options={{ title: 'Product details' }} /><View style={{ gap: 12 }}>
     <AppText weight="700">{product ? uiPublicProductName(product) : identity.name ? uiProductName({ product_name: identity.name }) : uiLabel('Product')}
@@ -55,6 +59,7 @@ export function DetailsOnlyProduct({ productKey, programmeId, rateScenario }: { 
       <AppText variant="small">{uiLabel(details ? 'Unavailable' : 'Unverified')}</AppText>
       <Button title="Retry" variant="secondary" onPress={retry} />
     </>}
+    {provider && section ? <ProductBankBehaviour provider={provider} section={section} /> : null}
     <ProductEvidenceDisclosure productKey={productKey} />
   </View></ScreenScrollView></ProductPageLinks>;
 }
