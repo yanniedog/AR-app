@@ -52,12 +52,15 @@ test('all published tiers are reachable across bounded pages and search starts o
   })));
   let tree: any;
   await act(async () => { tree = TestRenderer.create(<Catalogue />); });
-  const list = () => tree.root.findByType(require('react-native').FlatList);
-  expect(list().props.data.map((row: RateRow) => row.rate_index)).toEqual(Array.from({ length: 20 }, (_, i) => i + 1));
-  await act(async () => list().props.ListFooterComponent.props.onPage(2));
-  expect(list().props.data.map((row: RateRow) => row.rate_index)).toEqual([21, 22, 23, 24, 25]);
+  const indexes = () => tree.root.findAll((node: TestRenderer.ReactTestInstance) =>
+    String(node.type) === 'AppText' && node.props.testID?.startsWith('["published-deposit-tier",'))
+    .map((node: TestRenderer.ReactTestInstance) => JSON.parse(node.props.testID)[2]);
+  const pager = () => tree.root.findByType('Pagination');
+  expect(indexes()).toEqual(Array.from({ length: 20 }, (_, i) => i + 1));
+  await act(async () => pager().props.onPage(2));
+  expect(indexes()).toEqual([21, 22, 23, 24, 25]);
   await act(async () => tree.root.findByType('SearchBar').props.onChangeText('Account'));
-  expect(list().props.ListFooterComponent.props.page).toBe(1);
+  expect(pager().props.page).toBe(1);
   await act(async () => tree.unmount());
 });
 

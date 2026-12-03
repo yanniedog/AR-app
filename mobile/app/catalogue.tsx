@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { FlatList, View } from 'react-native';
+import { FlatList, ScrollView, View } from 'react-native';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { LegacyRatesRoute } from '../src/components/LegacyRatesRoute';
 import { Screen } from '../src/components/Screen';
@@ -103,13 +103,13 @@ function PublishedDeposits({ section, productKey, publicOnly, allRates }: { sect
         <AppText variant="small" testID="published-deposit-count">{core
           ? uiJoin(uiCount(results.length), ' / ', uiCount(products.length), ' ', 'products', ' · ', uiCount(allRates ? tiers.length : rows.length), ' ', 'rates')
           : uiLabel('Rates unavailable')}</AppText>
-        {allRates ? <FlatList key={page.page + '-' + pageSize} windowSize={3}
-          testID={'published-deposit-tiers-' + section + '-' + (manifest?.files.core.sha256 ?? 'unverified') + '-' + page.page + '-' + page.pages}
-          data={tiers.slice(page.offset, page.to)}
-          keyExtractor={(row, index) => JSON.stringify([row.product_key, row.rate_index, index])}
-          ListFooterComponent={tiers.length > 0 ? <RatesPagination total={tiers.length} page={page.page} size={pageSize}
+        {allRates ? <ScrollView key={page.page + '-' + pageSize}
+          testID={'published-deposit-tiers-' + section + '-' + (manifest?.files.core.sha256 ?? 'unverified') + '-' + page.page + '-' + page.pages}>
+          {tiers.slice(page.offset, page.to).map((item, index) =>
+            <PublishedTier key={JSON.stringify([item.product_key, item.rate_index, index])} item={item} section={section} showProduct />)}
+          {tiers.length > 0 ? <RatesPagination total={tiers.length} page={page.page} size={pageSize}
             onPage={setPage} onSize={size => { setPage(1); useStore.getState().setPref('ratesPageSize', size); }} /> : null}
-          renderItem={({ item }) => <PublishedTier item={item} section={section} showProduct />} /> : <FlatList testID={digest ? 'published-deposit-data-' + digest : undefined} data={results} key={section} keyExtractor={([row]) => row.product_key}
+        </ScrollView> : <FlatList testID={digest ? 'published-deposit-data-' + digest : undefined} data={results} key={section} keyExtractor={([row]) => row.product_key}
           renderItem={({ item }) => <Button variant="ghost" testID="published-deposit-product" title={uiJoin(uiProductName(item[0]), ' · ', uiProviderName(item[0]), ' · ', uiCount(item.length), ' ', 'rates')}
             onPress={() => router.push({ pathname: '/catalogue', params: { view: 'published', section, productKey: item[0].product_key } })} />} />}
       </>}

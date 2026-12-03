@@ -82,12 +82,14 @@ def open_tiers(tab, prefix, archive):
         for label, predicate in (
             ('all-rates', lambda n: resource(n) == 'open-published-deposit-tiers'),
             ('all-products', lambda n: resource(n) == 'open-deposit-catalogue'),
+            ('back-to-products', lambda n: n['content-desc'] == 'All published products' and n['class'] == 'android.widget.Button'),
             ('section', lambda n: tab in (n['content-desc'], n['text'])),
         ):
             control = next((n for n in controls if predicate(n)), None)
             if control:
                 archive.writestr(f'open-{attempt:03}-{label}.xml', xml)
                 tap(control)
+                time.sleep(2)
                 break
         else:
             if not nodes:
@@ -103,7 +105,7 @@ def open_tiers(tab, prefix, archive):
     raise RuntimeError('Could not reach the published tier list for the requested section and core')
 
 
-def enter_search(query, prefix, archive):
+def enter_search(query, prefix, products, tiers, archive):
     if not re.fullmatch(r'[A-Za-z0-9 ]+', query):
         raise ValueError('Android search input requires letters, digits and spaces')
     deadline = time.monotonic() + 60
@@ -112,7 +114,10 @@ def enter_search(query, prefix, archive):
         if not any(resource(n).startswith(prefix) for n in nodes):
             continue
         field = next((n for n in nodes if n['class'] == 'android.widget.EditText'), None)
-        if field and field['text'] == query:
+        count = next((n['text'] for n in nodes if resource(n) == 'published-deposit-count'), '')
+        counts = re.fullmatch(r'([\d,]+) / [\d,]+ products · ([\d,]+) rates', count)
+        settled = counts and tuple(int(v.replace(',', '')) for v in counts.groups()) == (products, tiers)
+        if field and field['text'] == query and settled:
             archive.writestr('search-ready.xml', xml)
             return
         if field and field['text'] in ('', 'Search'):
@@ -185,7 +190,7 @@ def verify(args):
             prefix = f"published-deposit-tiers-{args.section}-{source['sha256']}-"
             open_tiers('Savings' if args.section == 'Savings' else 'Term deposits', prefix, archive)
             if args.query:
-                enter_search(args.query, prefix, archive)
+                enter_search(args.query, prefix, receipt['expectedProducts'], len(rows), archive)
             next_page, page_keys, shown_range = 1, set(), None
             receipt['pages'] = []
             previous, same, transition_waits = None, 0, 0

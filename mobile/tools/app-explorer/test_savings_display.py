@@ -58,10 +58,11 @@ class CatalogueNavigation(TestCase):
         products = node('open-published-deposit-tiers', clickable='true')
         tier_list = node('published-deposit-tiers-Savings-core-1-1')
         field = node(text='Search', **{'class': 'android.widget.EditText'})
+        count = node('published-deposit-count', text='12 / 595 products · 60 rates')
         archives = Mock()
         with patch.object(census, 'adb'), patch.object(census, 'tap') as tap, patch.object(census.time, 'sleep'), \
              patch.object(census, 'hierarchy', side_effect=[(b'', [products, field]), (b'', [products, field]),
-                 (b'', [tier_list]), (b'', [tier_list,field]), (b'', [tier_list, dict(field, text='Notice Saver')])]):
+                 (b'', [tier_list]), (b'', [tier_list,field]), (b'', [tier_list, dict(field, text='Notice Saver')]), (b'', [tier_list, count, dict(field, text='Notice Saver')])]):
             census.open_tiers('Savings', 'published-deposit-tiers-Savings-core-', archives)
-            census.enter_search('Notice Saver', 'published-deposit-tiers-Savings-core-', archives)
+            census.enter_search('Notice Saver', 'published-deposit-tiers-Savings-core-', 12, 60, archives)
         self.assertEqual([call.args[0] for call in tap.call_args_list], [products, products, field])
