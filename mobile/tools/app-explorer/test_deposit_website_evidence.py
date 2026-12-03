@@ -7,7 +7,8 @@ from deposit_website_compare import reconcile
 from unittest.mock import patch
 
 from deposit_website_evidence import destinations, lender_page
-from savings_display import website_control
+from savings_display import open_tiers, website_control
+from unittest.mock import Mock
 
 
 class LenderWebsiteEvidence(unittest.TestCase):
@@ -75,3 +76,14 @@ class LenderWebsiteEvidence(unittest.TestCase):
             receipt.write_text(receipt.read_text().replace('"apk"', '"different"'))
             with self.assertRaisesRegex(ValueError, 'inputs differ'):
                 reconcile(root, output)
+
+    def test_pending_native_membership_never_becomes_a_zero_census(self):
+        identifier = {'resource-id': 'published-deposit-tiers-Savings-hash-1-1', 'text': ''}
+        loading = (b'<loading/>', [identifier, {'resource-id': '', 'text': 'Loading'}])
+        ready = (b'<ready/>', [identifier])
+        evidence = Mock()
+        with patch.dict('os.environ', {'DISPLAY_WEBSITE': 'on'}), patch('savings_display.adb'), \
+                patch('savings_display.time.sleep'), patch('savings_display.hierarchy', side_effect=[loading, ready]):
+            open_tiers('Savings', 'published-deposit-tiers-Savings-hash', evidence)
+        self.assertEqual([c.args for c in evidence.writestr.call_args_list],
+                         [('website-loading-001.xml', b'<loading/>'), ('tiers-ready.xml', b'<ready/>')])

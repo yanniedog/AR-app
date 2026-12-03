@@ -114,6 +114,16 @@ def open_tiers(tab, prefix, archive):
     while time.monotonic() < deadline:
         attempt += 1
         xml, nodes = hierarchy()
+        if os.environ.get('DISPLAY_WEBSITE') == 'on':
+            loading = any(n.get('text') == 'Loading' for n in nodes)
+            unavailable = any(n.get('text') == 'Catalogue unavailable' for n in nodes)
+            if unavailable:
+                archive.writestr('website-catalogue-unavailable.xml', xml)
+                raise ValueError('Lender website membership is unavailable')
+            if loading:
+                archive.writestr(f'website-loading-{attempt:03}.xml', xml)
+                time.sleep(0.7)
+                continue
         if any(resource(node).startswith(prefix) for node in nodes):
             archive.writestr('tiers-ready.xml', xml)
             return
