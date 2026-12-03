@@ -15,6 +15,9 @@ class NativeAnchors(unittest.TestCase):
         cap = xml_capture(raw)
         screen = dict(cards=[['rate-save:key:1','Bank, Rate 4.00%, Tier #1']],body=[0,100,720,500])
         self.assertEqual(fully_visible_anchors(cap,screen), [('rate-save:key:1',134)])
+        cap['nodes'][1]['bounds'][1:4:2] = [100,196]
+        self.assertEqual(fully_visible_anchors(cap,screen), [])
+        cap['nodes'][1]['bounds'][1:4:2] = [134,230]
         cap['nodes'][0]['bounds'][3] = 132
         self.assertEqual(fully_visible_anchors(cap,screen), [])
 

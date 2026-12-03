@@ -3,7 +3,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from paired_financial_anchor import align, complete_rows, correction_target
+from paired_financial_anchor import align, complete_rows, correction_target, normal_nodes
 from paired_financial_viewport import PACKAGE, read, write
 
 
@@ -31,6 +31,17 @@ class NativeAnchorTransportTests(unittest.TestCase):
         self.assertEqual(len(complete_rows(nodes, body)), 2)
         nodes[2]['bounds'][3] = nodes[2]['bounds'][1] + 1
         self.assertEqual(complete_rows(nodes, body), [(915, 'rate-save:product2:1')])
+
+    def test_disable_or_clip_either_side_prevents_reference_selection(self):
+        for position in (2, 3):
+            nodes = native_list()
+            nodes[position]['enabled'] = False
+            self.assertNotIn('rate-save:product1:1', [rid for _, rid in complete_rows(nodes, nodes[0]['bounds'])])
+            nodes[position]['enabled'] = True
+            nodes[position]['bounds'][1] = nodes[0]['bounds'][1]
+            self.assertNotIn('rate-save:product1:1', [rid for _, rid in complete_rows(nodes, nodes[0]['bounds'])])
+        xml = ('<hierarchy><node package="' + PACKAGE + '" enabled="false" bounds="[0,0][20,20]"/></hierarchy>').encode()
+        self.assertFalse(normal_nodes(xml)[0]['enabled'])
 
     def test_unknown_or_missing_anchor_is_not_replaced_by_another_product(self):
         nodes = native_list()

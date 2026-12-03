@@ -33,7 +33,7 @@ def list_body(nodes):
 
 def fully_inside(rect, body, height):
     left, top, right, bottom = rect
-    return body[0] <= left < right <= body[2] and body[1] <= top < bottom <= body[3] and bottom - top >= height
+    return body[0] <= left < right <= body[2] and body[1] < top < bottom < body[3] and bottom - top >= height
 
 
 def complete_rows(nodes, body):
@@ -46,9 +46,9 @@ def complete_rows(nodes, body):
         rid, label = node['id'], node['desc']
         if rid == 'compact-product-row':
             price = None
-        if node['clickable'] and ', Tier #' in label and (rid.startswith('rate-card-') or ', Comparison rate ' in label):
+        if node['enabled'] and node['clickable'] and ', Tier #' in label and (rid.startswith('rate-card-') or ', Comparison rate ' in label):
             price = node
-        if not rid.startswith('rate-save:') or price is None:
+        if not node['enabled'] or not rid.startswith('rate-save:') or price is None:
             continue
         tier = re.search(r', Tier #(\d+)(?:,|$)', price['desc'])
         metric = re.match(r'^(.+?, (?:Comparison rate|Advertised rate|Rate|Public payable rate|'
@@ -71,7 +71,8 @@ def normal_nodes(xml):
             continue
         result.append(dict(pkg=PACKAGE, id=(node.get('resource-id') or '').split(':id/')[-1],
                            cls=(node.get('class') or '').split('.')[-1], desc=node.get('content-desc') or '',
-                           clickable=node.get('clickable') == 'true', scrollable=node.get('scrollable') == 'true',
+                           enabled=node.get('enabled') == 'true', clickable=node.get('clickable') == 'true',
+                           scrollable=node.get('scrollable') == 'true',
                            bounds=list(bounds(node))))
     return result
 

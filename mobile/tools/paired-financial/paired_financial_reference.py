@@ -7,17 +7,16 @@ from paired_financial_candidate import api, REPO
 
 workflow = 'paired-financial-evidence.yml'
 runs = api('actions/workflows/' + workflow + '/runs?event=workflow_dispatch&branch=main&per_page=60')
-# Retain the newest eligible reference, and exercise each currently available
-# reference whose natural Mortgage scroll produced different exposed edge tiers.
+# Exercise both affected feature references on their own retained APK and edition.
 pairs = []
 seen = set()
 for run in runs['workflow_runs']:
-    match = re.fullmatch(r'paired-financial pr-(661|665|668) ([a-f0-9]{40}) ([a-f0-9]{40})', run['display_title'])
+    match = re.fullmatch(r'paired-financial pr-(661|668) ([a-f0-9]{40}) ([a-f0-9]{40})', run['display_title'])
     if (not match or run['status'] != 'completed' or run['head_sha'] != match[2]
             or run['head_repository']['full_name'] != REPO or run['path'] != '.github/workflows/' + workflow):
         continue
     pr = match[1]
-    if pr in seen or (pairs and pr not in ('661', '668')):
+    if pr in seen:
         continue
     run_id, attempt = run['id'], run['run_attempt']
     jobs = api(f'actions/runs/{run_id}/attempts/{attempt}/jobs?per_page=100')['jobs']
@@ -35,7 +34,7 @@ for run in runs['workflow_runs']:
     print(json.dumps(dict(**outputs, archives={a['name']: a['digest'] for a in selected})))
     if {'661', '668'} <= seen:
         break
-if not pairs:
-    raise ValueError('No retained protected Android pair for the approved feature references')
+if seen != {'661', '668'}:
+    raise ValueError('Missing protected Android reference for ' + ', '.join(sorted({'661', '668'} - seen)))
 with open(os.environ['GITHUB_OUTPUT'], 'a') as stream:
     print('pairs=' + json.dumps(pairs, separators=(',', ':')), file=stream)

@@ -52,7 +52,7 @@ def fully_visible_anchors(capture, screen):
             continue
         def full(node, minimum):
             l,t,r,b = node['bounds']
-            return node['pkg'] == PACKAGE and node['enabled'] and node['clickable'] and left <= l < r <= right and top <= t < b <= bottom and b-t >= minimum
+            return node['pkg'] == PACKAGE and node['enabled'] and node['clickable'] and left <= l < r <= right and top < t < b < bottom and b-t >= minimum
         prices = [n for n in capture['nodes'] if n['desc'] == claim and full(n,110)]
         saves = [n for n in capture['nodes'] if n['id'] == key and full(n,90)]
         if len(prices) == len(saves) == 1:
