@@ -49,7 +49,7 @@ function fixture() {
     path.endsWith('/jobs?per_page=100') ? jobs : path.includes('/artifacts?') ? artifacts : null;
   const measure = () => pairedMeasurement(identity, scope, read, (id, digest, kind) =>
     id === 77 && digest === 'sha256:' + hex('a') && kind === 'paired' ? report : null);
-  return { workflow, build, buildJob, sourceAsset, report, run, job, listing, jobs, artifact, artifacts, ancestry, measure };
+  return { read, workflow, build, buildJob, sourceAsset, report, run, job, listing, jobs, artifact, artifacts, ancestry, measure };
 }
 
 test('protected main run binds both Android identities, frozen sources and explicit feature proof', () => {
@@ -131,4 +131,22 @@ test('reject unreviewed source hunks and truncated files even with a valid blob 
   assert.equal(pairedScope([{ ...file, additions: 2 }]), null);
   assert.equal(pairedScope([{ ...file, patch: file.patch + '\n+  return 0;', additions: 2 }]), null);
   assert.equal(pairedScope([{ ...file, filename: 'mobile/tools/app-explorer/rate_sources.py' }]), null);
+});
+
+
+test('a successful paired receipt cannot substitute for the three native Savings inventories and candidate workflow', () => {
+  const feature = {...scope, behaviors:['savings-publication-catalogue']};
+  for (const missing of ['Savings', 'Savings-unpriced', 'Savings-selected', 'candidate-workflow']) {
+    const f = fixture();
+    f.report.changedBehavior[0].id = feature.behaviors[0];
+    for (const section of ['Savings', 'Savings-unpriced', 'Savings-selected']) {
+      if (section === missing) continue;
+      f.artifacts.artifacts.push({...f.artifact, id: 200 + f.artifacts.total_count,
+        name: 'paired-savings-census-' + section + '-1'});
+      f.artifacts.total_count++;
+    }
+    const result = pairedMeasurement(identity, feature, f.read, () => f.report);
+    assert.equal(result.report, undefined);
+    assert.match(result.reason, /candidate workflow and all protected native Savings census/);
+  }
 });
