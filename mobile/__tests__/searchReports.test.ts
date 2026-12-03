@@ -123,3 +123,13 @@ test('PDF and workbook reject marketing, source labels, error-like prose and pri
   expect(exported).toContain('Unverified'); expect(exported).not.toContain('/data/depositRates/0/additionalInfo');
   expect(exported).toContain('No'); expect(exported).toContain('Bank|id-1|TRANS_AND_SAVINGS_ACCOUNTS|Deposit');
 });
+
+test('export uses identical lender detail and public source membership while preserving other requirements', () => {
+  installMandatoryEligibility(selectMandatoryEligibility(core, EMPTY_PROFILE, null));
+  const linkedDetails = {...details,products:{...details.products, 'product-0':{links:{terms:'https://www.westpac.com.au/'}}}};
+  const input = {core,manifest,details:linkedDetails,profile:EMPTY_PROFILE,
+    sourceUrl:(key: string) => key === 'product-2' ? 'https://www.commbank.com.au/accounts' : null};
+  const filtered = captureFilteredSearchSnapshot({...input,request:{...request,filters:{...request.filters,lenderWebsiteOnly:true}}});
+  expect(new Set(filtered.rows.map(row => row.product_key))).toEqual(new Set(['product-0','product-2']));
+  expect(captureFilteredSearchSnapshot({...input,request}).rows).toHaveLength(rows.length);
+});

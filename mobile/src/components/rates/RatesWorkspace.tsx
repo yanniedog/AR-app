@@ -621,8 +621,8 @@ export default function RatesWorkspace() {
   const websiteMatches = useCallback((row: RateRow) => !lenderWebsiteOnly || lenderWebsite(row.product_key), [lenderWebsiteOnly, lenderWebsite]);
   const depositProductCount = useMemo(() => section === 'Savings' && core
     ? new Set(sourceRates.filter(websiteMatches).map(row => row.product_key)).size : null, [section, core, sourceRates, websiteMatches]);
-  const temporaryFilters = useMemo(() => ({ ...filters, lenderWebsiteOnly, includeNonStandard: effectiveIncludeNonStandard }),
-    [filters, lenderWebsiteOnly, effectiveIncludeNonStandard]);
+  const temporaryFilters = useMemo(() => ({ ...filters, includeNonStandard: effectiveIncludeNonStandard }),
+    [filters, effectiveIncludeNonStandard]);
   const effectiveFilters = useMemo(() => savedSavingsScope
     ? { ...temporaryFilters, includeLowSavingsRates: true } : temporaryFilters,
     [temporaryFilters, savedSavingsScope]);
@@ -782,11 +782,11 @@ export default function RatesWorkspace() {
         factCriteria: effectiveFilters.factCriteria,
         ...(effectiveFilters.factMatchMode === 'unknown' ? { factMatchMode: 'unknown' as const } : {}),
         includeNonStandard: effectiveFilters.includeNonStandard,
-        ...(effectiveFilters.lenderWebsiteOnly ? { lenderWebsiteOnly: true } : {}),
+        ...(lenderWebsiteOnly ? { lenderWebsiteOnly: true } : {}),
         ...(effectiveFilters.includeLowSavingsRates ? { includeLowSavingsRates: true } : {}),
       },
     }),
-    [section, path, hierarchyScoped, query, sortKey, effectiveFilters],
+    [section, path, hierarchyScoped, query, sortKey, effectiveFilters, lenderWebsiteOnly],
   );
 
   const searchSub = useStore((s) => findSearchSubscription(s.subscriptions, searchSnapshot));
@@ -919,7 +919,7 @@ export default function RatesWorkspace() {
   const dataTracker = useRef(new OpaquePerformanceAuditRenderRevision());
   const uiTracker = useRef(new OpaquePerformanceAuditRenderRevision());
   const listDataRevision = dataTracker.current.update([coreSha ?? core?.run_date ?? 'none', manifest?.files.details.sha256, catalogue.generationId, catalogue.status, scenario,
-    section, path, hierarchyScoped, debouncedQuery, sortKey, effectiveFilters, availability, task.intentError,
+    section, path, hierarchyScoped, debouncedQuery, sortKey, effectiveFilters, lenderWebsiteOnly, availability, task.intentError,
     queryNeedsSearchIndex, resultSearchIndex != null, suitabilityRevision, resultRows.length, pagination.page, pageSize, mortgageInputs]);
   // Selection and disclosure changes need a fresh committed render, but keep
   // the same list and decoded logos while its result identities are unchanged.
@@ -1079,7 +1079,7 @@ export default function RatesWorkspace() {
   const logoReadiness = useLogoReadiness(listDataRevision);
   const auditTarget = useRatesAuditTarget({ physicalViewport: physicalVisibility.active, rows: pageRows, results: resultRows, page: pagination.page, size: pageSize,
     revision: listRevision, context: JSON.stringify([coreSha ?? core?.run_date, manifest?.files.details.sha256, catalogue.generationId, catalogue.status, scenario,
-      section, path, hierarchyScoped, debouncedQuery, sortKey, effectiveFilters, availability, pageSize, mortgageInputs, getRatesSessionRestoreRevision()]),
+      section, path, hierarchyScoped, debouncedQuery, sortKey, effectiveFilters, lenderWebsiteOnly, availability, pageSize, mortgageInputs, getRatesSessionRestoreRevision()]),
     selectMode, canScroll: restoredDataRevision === restorationKey && listReadiness.ready, list: listRef,
     token: row => 'product_key' in row ? rowToken(row) : null,
     key: resultRowKey,
@@ -1581,7 +1581,7 @@ export default function RatesWorkspace() {
             variant="ghost"
             onPress={() => void onToggleSearchAlert()}
           />
-          <SearchReportExport sourceUrl={sourceWebsite} disabled={Boolean(task.intentError) || availability === 'unlisted' || searchPending || query !== debouncedQuery} request={{ section, path, hierarchyScoped, query: debouncedQuery, filters: effectiveFilters, sort: sortKey, depositMetric: depositRankMetric, mortgageMetric: mortgageRateMetric, deepSearch: deepSearchActive }} />
+          <SearchReportExport sourceUrl={sourceWebsite} disabled={Boolean(task.intentError) || availability === 'unlisted' || searchPending || query !== debouncedQuery} request={{ section, path, hierarchyScoped, query: debouncedQuery, filters: { ...effectiveFilters, lenderWebsiteOnly }, sort: sortKey, depositMetric: depositRankMetric, mortgageMetric: mortgageRateMetric, deepSearch: deepSearchActive }} />
         </ScrollView>}
       </SheetSurface>
     </Screen>

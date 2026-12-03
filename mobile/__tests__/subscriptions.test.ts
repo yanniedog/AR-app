@@ -153,6 +153,20 @@ describe('filter matching helpers', () => {
     expect(rowsForSearchSubscription(core(rows), sub)).toHaveLength(1);
   });
 
+  test('existing search alerts keep unlinked products and a new website filter narrows the identity', () => {
+    const rows = ['linked','unlinked','source'].map(product_key => mk({ product_key }));
+    const filters = normalizeFilterSnapshot({includeNonStandard:true} as Parameters<typeof normalizeFilterSnapshot>[0]);
+    const input = { section: 'Mortgage' as const, path:[], hierarchyScoped:false, query:'', filters };
+    const legacy = makeSearchSubscription(input);
+    const filtered = makeSearchSubscription({...input, filters:{...filters, lenderWebsiteOnly:true}});
+    expect(filtered.id).not.toBe(legacy.id);
+    expect(makeSearchSubscription({...input, filters:{...filters,lenderWebsiteOnly:false}}).id).toBe(legacy.id);
+    const details = {linked:{links:{overview:'https://www.westpac.com.au/'}}};
+    const source = (key: string) => key === 'source' ? 'https://www.commbank.com.au/accounts' : undefined;
+    expect(rowsForSearchSubscription(core(rows),legacy,details,null,source)).toEqual(rows);
+    expect(rowsForSearchSubscription(core(rows),filtered,details,null,source)).toEqual([rows[0],rows[2]]);
+  });
+
   test('does not apply the installed edition to old search eligibility', () => {
     const rows = [mk({ product_key: 'A|1', provider: 'Bank A' })];
     const filters = normalizeFilterSnapshot({} as Parameters<typeof normalizeFilterSnapshot>[0]);

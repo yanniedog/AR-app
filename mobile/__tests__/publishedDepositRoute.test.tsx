@@ -82,10 +82,10 @@ test('published tiers, membership and count use the same website preference', as
   const ids = () => tree.root.findAllByType('AppText').map((node: any) => node.props.testID);
   expect(ids()).toContain(JSON.stringify(['published-deposit-tier','account',1]));
   expect(ids()).not.toContain(JSON.stringify(['published-deposit-tier','unlinked',1]));
-  expect(tree.root.findByProps({testID:'published-deposit-count'}).props.children).toBe('1 / 1 products · 1 rates');
+  expect(tree.root.findByProps({testID:'published-deposit-count'}).props.children).toBe('1 / 1 products \u00b7 1 rates');
   mockWebsiteOnly = false;
   await act(async () => tree.update(<Catalogue />));
   expect(ids()).toContain(JSON.stringify(['published-deposit-tier','unlinked',1]));
-  expect(tree.root.findByProps({testID:'published-deposit-count'}).props.children).toBe('2 / 2 products · 2 rates');
+  expect(tree.root.findByProps({testID:'published-deposit-count'}).props.children).toBe('2 / 2 products \u00b7 2 rates');
   await act(async () => tree.unmount());
 });
