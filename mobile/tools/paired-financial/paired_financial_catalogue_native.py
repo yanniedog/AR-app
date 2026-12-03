@@ -45,6 +45,15 @@ def press(node):
     adb("shell", "input", "tap", str((l + r) // 2), str((t + b) // 2))
 
 
+def settled_offline_edition(nodes):
+    # The frozen phone briefly keeps its old rate rows and moves the catalogue
+    # button when the startup refresh banner gives way to the offline strip.
+    labels = [text(node) for node in nodes if node.get("visible-to-user") != "false"]
+    if any(label.startswith(("Loading · ", "Updated · ")) or label == "Loading rates" for label in labels):
+        return None
+    return next((label for label in labels if label.startswith(("Offline · Observed: ", "Pending · Observed: "))), None)
+
+
 class Reader:
     def __init__(self, website_mode=None):
         import uiautomator2
@@ -101,13 +110,25 @@ class Reader:
                     archive.writestr(f"{phase}-open-control-{sequence}.xml", raw)
                     if self.website_mode:
                         identifier = native_id(control)
-                        signature = (identifier, rectangle(control))
+                        status = settled_offline_edition(nodes)
+                        if not status:
+                            previous = None
+                            time.sleep(0.6)
+                            continue
+                        bounds = rectangle(control)
+                        signature = (identifier, tuple(bounds), status)
                         if identifier in pushed or signature != previous:
                             previous = signature
                             time.sleep(0.6)
                             continue
                         pushed.add(identifier)
+                        archive.writestr(f"{phase}-press-{identifier}.json", json.dumps({
+                            "before": f"{phase}-open-control-{sequence}.xml",
+                            "bounds": bounds, "editionStatus": status,
+                        }))
                     press(control)
+                elif self.website_mode:
+                    previous = None
             time.sleep(0.3)
         raise RuntimeError(
             "Ordinary Rates route did not open the requested published tier list"
@@ -383,7 +404,7 @@ def collect_unpriced(reader, core, details, edition, apk_sha, sha, out):
             def page(nodes):
                 for n in nodes:
                     footer = re.fullmatch(
-                        r"([\d,]+)–([\d,]+) / ([\d,]+) products?", text(n)
+                        r"([\d,]+)â€“([\d,]+) / ([\d,]+) products?", text(n)
                     )
                     if footer:
                         lo, hi, claimed = (
@@ -446,7 +467,7 @@ def collect_precision(reader, core, edition, out, apk_sha, sha):
             tree, nodes = reader.view()
             found = any(n.get("class") == "android.widget.EditText" and n.get("text") == name for n in nodes)
             count_text = next((text(n) for n in nodes if native_id(n) == "published-deposit-count"), "")
-            count = re.fullmatch(r"([\d,]+) / [\d,]+ products · ([\d,]+) rates", count_text)
+            count = re.fullmatch(r"([\d,]+) / [\d,]+ products Â· ([\d,]+) rates", count_text)
             settled = found and count and tuple(int(v.replace(",", "")) for v in count.groups()) == search_counts
             ime, _, inset = keyboard_state(adb("shell", "dumpsys", "window", "displays").decode("utf-8"))
             if ime:
@@ -645,7 +666,7 @@ def run(section, sources, apk, out, sha):
                 footprint.append((key, tier, nt))
             footer = None
             for n in body_nodes:
-                m = re.fullmatch(r"([\d,]+)–([\d,]+) / ([\d,]+) rates?", text(n))
+                m = re.fullmatch(r"([\d,]+)â€“([\d,]+) / ([\d,]+) rates?", text(n))
                 if m:
                     footer = tuple(int(v.replace(",", "")) for v in m.groups())
                     break

@@ -9,6 +9,31 @@ from paired_financial_website_sources import apply_population, catalogue_descrip
 
 
 class WebsiteFilterProof(unittest.TestCase):
+    def test_catalogue_push_waits_for_the_offline_banner_and_two_matching_bounds(self):
+        from io import BytesIO
+        from unittest.mock import patch
+        from xml.etree.ElementTree import Element
+        from zipfile import ZipFile
+        from paired_financial_catalogue_native import Reader
+        reader = object.__new__(Reader)
+        reader.website_mode = 'off'
+        def frame(status, bounds):
+            return b'<frame/>', [
+                Element('node', {'text':status}),
+                Element('node', {'resource-id':'open-deposit-catalogue', 'clickable':'true',
+                                 'enabled':'true', 'bounds':bounds})]
+        loading = frame('Loading · Observed: 4 Dec 2026','[36,559][1044,634]')
+        settled = frame('Offline · Observed: 4 Dec 2026','[36,502][1044,577]')
+        overlap = (b'<frame/>', settled[1]+[loading[1][0]])
+        opened = (b'<frame/>', [Element('node', {'resource-id':'tier-list-1'})])
+        reader.view = Mock(side_effect=[loading, loading, overlap, settled, settled, settled, opened])
+        with ZipFile(BytesIO(), 'w') as z, patch('paired_financial_catalogue_native.press') as press, patch('time.sleep'):
+            reader.open_tiers('Savings','tier-list-',z,'inventory')
+            press.assert_called_once_with(settled[1][1])
+            proof = json.loads(z.read('inventory-press-open-deposit-catalogue.json'))
+            self.assertEqual(proof['before'],'inventory-open-control-5.xml')
+            self.assertEqual(proof['bounds'],[36,502,1044,577])
+
     def test_hydration_requires_a_visible_priced_action_for_the_same_saved_tier(self):
         from paired_financial_catalogue_replay import ranked_rate_visible
         base = {'clickable': 'true', 'bounds': '[15,80][210,172]', 'package': 'com.eyex.australianrates'}
