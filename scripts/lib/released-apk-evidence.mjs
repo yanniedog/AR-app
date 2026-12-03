@@ -203,8 +203,12 @@ export function releasedFinding(files, checks, { sha, number, repo, baseSha }, r
   if (paired && (evidence.source.sha256 !== paired.report.edition.coreSha256 ||
       evidence.source.tag !== paired.report.edition.tag)) return null;
   const coverage = evidence.coverage;
+  const bankFinding = ['value_absent', 'payment_frequency_differs', 'retail_scope_differs'].some(name => {
+    const count = coverage?.bankRowStates?.[name];
+    return Number.isSafeInteger(count) && count > 0;
+  });
   if (!(coverage?.retailStates?.retail_rate_differs > 0 || coverage?.retailStates?.payment_frequency_differs > 0 ||
-      coverage?.movementStates?.movement_differs > 0 || coverage?.bankRowStates?.value_absent > 0 ||
+      coverage?.movementStates?.movement_differs > 0 || bankFinding ||
       coverage?.quoteStates?.detail_differs > 0)) return null;
   return { checkId: rate.id, tag: receipt.tag, releaseRun: released.id, candidateRun: candidate.id, coverage, ...(paired ? { artifactId: artifact.id } : {}) };
 }
