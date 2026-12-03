@@ -1,0 +1,125 @@
+name: Native financial session prequalification
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/native-financial-session.yml'
+      - '.github/workflows/paired-financial-evidence.yml'
+      - 'mobile/tools/paired-financial/paired_financial_capture.sh'
+      - 'mobile/tools/paired-financial/paired_financial_session*'
+      - 'mobile/tools/paired-financial/paired_financial_drag.py'
+      - 'mobile/tools/paired-financial/paired_financial_adb.sh'
+      - 'mobile/tools/paired-financial/paired_financial_viewport.py'
+      - 'mobile/tools/paired-financial/paired_financial_reference.py'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: native-financial-session-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  reference:
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    outputs:
+      run: ${{ steps.pair.outputs.run }}
+      attempt: ${{ steps.pair.outputs.attempt }}
+      pr: ${{ steps.pair.outputs.pr }}
+      base: ${{ steps.pair.outputs.base }}
+      candidate: ${{ steps.pair.outputs.candidate }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - id: pair
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 mobile/tools/paired-financial/paired_financial_reference.py
+  android:
+    needs: reference
+    runs-on: ubuntu-latest
+    timeout-minutes: 100
+    strategy:
+      fail-fast: false
+      matrix:
+        role: [base, candidate]
+    env:
+      ROLE: ${{ matrix.role }}
+      SOURCE_SHA: ${{ needs.reference.outputs[matrix.role] }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ needs.reference.outputs.run }}
+          name: paired-apk-${{ matrix.role }}-${{ needs.reference.outputs.attempt }}
+          path: binary
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ needs.reference.outputs.run }}
+          name: paired-inputs-${{ needs.reference.outputs.attempt }}
+          path: evidence
+      - name: Enable KVM and install native hierarchy reader
+        run: |
+          set -euo pipefail
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          python3 -m pip install --target "$RUNNER_TEMP/paired-python" uiautomator2==3.7.1
+      - uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
+        env:
+          PYTHONPATH: ${{ runner.temp }}/paired-python
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          disk-size: 8G
+          disable-animations: false
+          script: bash mobile/tools/paired-financial/paired_financial_capture.sh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: session-prequalification-${{ matrix.role }}-${{ github.run_attempt }}
+          path: evidence/${{ matrix.role }}/
+          if-no-files-found: error
+  evaluate:
+    needs: [reference, android]
+    runs-on: ubuntu-latest
+    env:
+      GITHUB_REPOSITORY: ${{ github.repository }}
+      PR_NUMBER: ${{ needs.reference.outputs.pr }}
+      BASE_SHA: ${{ needs.reference.outputs.base }}
+      HEAD_SHA: ${{ needs.reference.outputs.candidate }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ needs.reference.outputs.run }}
+          name: paired-inputs-${{ needs.reference.outputs.attempt }}
+          path: evidence
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: session-prequalification-base-${{ github.run_attempt }}
+          path: evidence/base
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: session-prequalification-candidate-${{ github.run_attempt }}
+          path: evidence/candidate
+      - name: Compare the independent financial and native receipts
+        run: python3 mobile/tools/paired-financial/paired_financial_measure.py compare evidence
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: session-prequalification-diagnostics-${{ github.run_attempt }}
+          path: |
+            evidence/*.json
+            evidence/base/*.json
+            evidence/candidate/*.json
+            evidence/sources/
