@@ -866,8 +866,9 @@ test('the Rates icon key describes Home loan symbols without replacing the resul
     expect(menu.props.title).toBe('Icon key');
     const labels = menu.findAllByType('AppText' as any).map((node: any) => node.props.children);
     expect(labels).toEqual(expect.arrayContaining([
-      'Advertised or quoted rate', 'Comparison rate', 'Loan-to-value ratio (LVR)', 'Unresolved conditions', 'Lenders',
+      'Advertised or quoted rate', 'Comparison rate', 'Loan-to-value ratio (LVR)', 'Lenders',
     ]));
+    expect(labels).not.toContain('Unresolved conditions');
     // No row carries a freshness receipt, so the key omits symbols that never vary.
     expect(labels).not.toContain('Freshness');
     act(() => menu.props.onClose());
