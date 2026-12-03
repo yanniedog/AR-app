@@ -20,7 +20,6 @@ CASES = {
     661: ('rates-filter-paging', 'paired_financial_paging'),
     665: ('savings-ime-reset', 'paired_financial_ime'),
     668: ('restricted-savings-profile', 'paired_financial_behavior'),
-    716: ('deposit-catalogue-coverage', 'paired_financial_catalogue_native'),
     721: ('tcu-balance-scope', 'paired_financial_behavior'),
 }
 
@@ -37,7 +36,6 @@ def choose(files):
     if shared.intersection(files):
         return list(CASES)
     return [pr for pr, (_, module) in CASES.items() if PREFIX + module + '.py' in files or
-            (pr == 716 and any(f.startswith(PREFIX+'paired_financial_catalogue_') for f in files)) or
             (pr == 721 and any(f.startswith((PREFIX+'tcu-fixtures/',PREFIX+'paired_financial_tcu_')) for f in files))]
 
 
@@ -142,9 +140,6 @@ def plan(directory):
         matrix.append(dict(pr=number, sha=sha, behavior=CASES[number][0]))
     cached_builds(matrix,pr)
     write(directory / 'plan.json', {'include':matrix})
-    native_cases = [dict(case, section=section) for case in matrix
-                    for section in (('Savings', 'TD', 'Savings-unpriced') if case['pr'] == 716 else ('',))]
-    write(directory / 'native-plan.json', {'include':native_cases})
 
 
 def native(directory):
@@ -180,16 +175,7 @@ def native(directory):
     evidence.mkdir()
     seed = [sys.executable, str(HERE/'paired_financial_public_seed.py')]
     subprocess.run([*seed,'seed',str(sources),str(out/'seed')],check=True,timeout=500)
-    driver = importlib.import_module(module)
-    if behavior == 'deposit-catalogue-coverage':
-        section = os.environ['CATALOGUE_SECTION']
-        if section not in ('Savings', 'TD', 'Savings-unpriced'):
-            raise ValueError('Unknown native deposit census')
-        driver.run(section, sources, apk, evidence, source)
-        observed = load(evidence/'independent-native-replay.json')
-        identity['section'] = section
-    else:
-        observed = driver.run(behavior,evidence,core)
+    observed=importlib.import_module(module).run(behavior,evidence,core)
     if not observed or not any(evidence.rglob('*.xml')) or not any(evidence.rglob('*.png')):
         raise ValueError('Missing actual Android behavior evidence')
     subprocess.run([*seed,'verify',str(sources),str(out/'seed')],check=True,timeout=500)

@@ -12,6 +12,7 @@ from pathlib import Path
 from xml.etree import ElementTree as ET
 from zipfile import ZIP_DEFLATED, ZipFile
 
+from paired_financial_android import keyboard as keyboard_state
 from paired_financial_catalogue_replay import (
     PACKAGE,
     census_rows,
@@ -217,13 +218,12 @@ def select_published_tier(reader, section, expected, edition, out):
 
 
 def keyboard():
-    display = adb("shell", "dumpsys", "window", "displays")
-    line = next(
-        (line for line in display.splitlines() if b"type=ime frame=" in line), None
+    visible, _, line = keyboard_state(
+        adb("shell", "dumpsys", "window", "displays").decode("utf-8")
     )
-    if line is None or not re.search(rb"\bvisible=false\b", line):
-        raise ValueError("Native keyboard visibility is not confirmed hidden")
-    return line
+    if visible:
+        raise ValueError("The keyboard covers the native catalogue")
+    return line.encode("utf-8")
 
 
 def collect_unpriced(reader, core, details, edition, apk_sha, sha, out):

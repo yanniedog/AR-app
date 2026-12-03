@@ -2,6 +2,8 @@
 
 import json
 import re
+import struct
+import zlib
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from urllib.parse import unquote
@@ -310,12 +312,53 @@ def selected_quote(root, core, edition, section):
         raise ValueError("Selected product/tier membership is ambiguous")
 
     def read(stem):
-        from PIL import Image
-
-        with Image.open(root / (stem + ".png")) as screen:
-            if screen.format != "PNG" or screen.size != (720, 1600):
-                raise ValueError("Missing ordinary-phone selection screenshot")
-            screen.verify()
+        screenshot = (root / (stem + ".png")).read_bytes()
+        if (
+            len(screenshot) < 45
+            or screenshot[:8] != b"\x89PNG\r\n\x1a\n"
+            or screenshot[12:16] != b"IHDR"
+        ):
+            raise ValueError("Missing ordinary-phone selection screenshot")
+        width, height, depth, color, compression, filtering, interlace = struct.unpack(
+            ">IIBBBBB", screenshot[16:29]
+        )
+        if (width, height, depth, compression, filtering, interlace) != (
+            720,
+            1600,
+            8,
+            0,
+            0,
+            0,
+        ) or color not in (2, 6):
+            raise ValueError("Unexpected handset screenshot dimensions or encoding")
+        body = bytearray()
+        pos = 8
+        kind = None
+        while pos + 12 <= len(screenshot):
+            size = int.from_bytes(screenshot[pos : pos + 4], "big")
+            kind = screenshot[pos + 4 : pos + 8]
+            data = screenshot[pos + 8 : pos + 8 + size]
+            checksum = screenshot[pos + 8 + size : pos + 12 + size]
+            if len(checksum) != 4 or zlib.crc32(kind + data) != int.from_bytes(
+                checksum, "big"
+            ):
+                raise ValueError("Corrupt native screenshot")
+            if kind == b"IDAT":
+                body.extend(data)
+            pos += size + 12
+            if kind == b"IEND":
+                break
+        expected_bytes = height * (1 + width * (3 if color == 2 else 4))
+        stream = zlib.decompressobj()
+        pixels = stream.decompress(body, expected_bytes + 1)
+        if (
+            kind != b"IEND"
+            or pos != len(screenshot)
+            or len(pixels) != expected_bytes
+            or not stream.eof
+            or stream.unused_data
+        ):
+            raise ValueError("Incomplete native screenshot")
         return ET.fromstring((root / (stem + ".xml")).read_bytes())
 
     def handset(node):

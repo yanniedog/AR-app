@@ -19,7 +19,6 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       matrix: ${{ steps.plan.outputs.matrix }}
-      native_matrix: ${{ steps.plan.outputs.native_matrix }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -36,7 +35,6 @@ jobs:
           mkdir evidence
           python3 mobile/tools/paired-financial/paired_financial_prequal.py plan evidence
           echo "matrix=$(jq -c . evidence/plan.json)" >> "$GITHUB_OUTPUT"
-          echo "native_matrix=$(jq -c . evidence/native-plan.json)" >> "$GITHUB_OUTPUT"
           python3 mobile/tools/paired-financial/paired_financial_measure.py prepare evidence/sources
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
@@ -111,11 +109,11 @@ jobs:
   native:
     needs: [inputs, build]
     runs-on: ubuntu-latest
-    timeout-minutes: ${{ matrix.pr == 716 && 200 || 80 }}
+    timeout-minutes: 80
     strategy:
       fail-fast: false
-      matrix: ${{ fromJSON(needs.inputs.outputs.native_matrix) }}
-    name: Prequalify ${{ matrix.behavior }} on Android ${{ matrix.section }}
+      matrix: ${{ fromJSON(needs.inputs.outputs.matrix) }}
+    name: Prequalify ${{ matrix.behavior }} on Android
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -138,7 +136,6 @@ jobs:
       - uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
         env:
           SOURCE_SHA: ${{ matrix.sha }}
-          CATALOGUE_SECTION: ${{ matrix.section }}
           BEHAVIOR: ${{ matrix.behavior }}
           DRIVER_SHA: ${{ github.event.pull_request.head.sha }}
           PYTHONPATH: ${{ runner.temp }}/native-python
@@ -153,7 +150,7 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: always()
         with:
-          name: driver-prequalification-${{ matrix.pr }}-${{ matrix.sha }}-${{ github.run_attempt }}${{ matrix.section && format('-{0}', matrix.section) || '' }}
+          name: driver-prequalification-${{ matrix.pr }}-${{ matrix.sha }}-${{ github.run_attempt }}
           path: evidence/native/
           if-no-files-found: error
           retention-days: 7
