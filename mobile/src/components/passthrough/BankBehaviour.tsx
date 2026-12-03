@@ -41,8 +41,8 @@ export function BehaviourFacts({ row }: { row: BankBehaviour }) {
   const tone = row.amount === 'Full' || row.amount === 'Near full' ? 'primary' : row.amount === 'Above full' ? 'warning' : row.amount === 'Opposite direction' ? 'danger' : 'muted';
   return <View style={{ gap: 5 }}>
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
-      <Badge tone={tone} label={uiJoin(row.amount, ' · ', uiPercentage(row.percent))} />
-      <AppText weight="600" variant="small">{row.days === null ? uiLabel('No median delay observed') : row.days === 0 ? uiLabel('Announcement day') : uiJoin(uiNumber(row.days, 1), ' ', row.days === 1 ? 'day' : 'days')}</AppText>
+      <Badge tone={tone} label={uiJoin('Pass-through', ' · ', row.amount, ' · ', uiPercentage(row.percent))} />
+      <AppText weight="600" variant="small">{row.days === null ? uiLabel(row.responses === 0 ? 'No sustained move' : 'No typical delay') : row.days === 0 ? uiLabel('Announcement day') : uiJoin(uiNumber(row.days, 1), ' ', row.days === 1 ? 'day' : 'days')}</AppText>
     </View>
     <AppText variant="tiny" color="textMuted">{uiJoin('Sustained responses', ' · ', uiCount(row.responses), ' / ', uiCount(row.decisions), ' · ', 'Latest decision', ' ', uiDate(row.latestDecision))}</AppText>
   </View>;
