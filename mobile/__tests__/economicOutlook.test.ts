@@ -312,6 +312,31 @@ describe('economic outlook', () => {
     expect(outlook.refreshStatus).toBe('partial');
   });
 
+  it('keeps cached quarterly readings inside the ABS range when quarterly G1 fails', async () => {
+    const previous = fullOutlookCsv();
+    const headline = previous.indicators.find(item => item.id === 'headline_inflation')!;
+    Object.assign(headline, { sourceAgency: 'rba', publicationDate: '2026-07-22', frequency: 'quarterly',
+      points: [
+        { date: '2013-03-31', value: 2.6, cpiSource: 'rba-quarterly' },
+        { date: '2026-05-15', value: 4.4, cpiSource: 'rba-quarterly' },
+        { date: '2026-06-30', value: 4.5, cpiSource: 'rba-quarterly' },
+      ] });
+    jest.spyOn(cache, 'readEconomicOutlook').mockResolvedValue(previous);
+    jest.spyOn(cache, 'writeEconomicOutlook').mockResolvedValue();
+    jest.spyOn(global, 'fetch').mockImplementation(async input => {
+      const url = String(input);
+      if (url.includes('g1-data')) throw Error('G1 unavailable');
+      return mockCsvResponse(url);
+    });
+    const outlook = await loadEconomicOutlook(true);
+    const points = outlook.indicators.find(item => item.id === 'headline_inflation')!.points;
+    expect(points[0]).toMatchObject({ date: '2013-03-31', value: 2.6 });
+    expect(points).toEqual(expect.arrayContaining([
+      expect.objectContaining({ date: '2026-05-15', value: 4.4, cpiSource: 'rba-quarterly' }),
+    ]));
+    expect(points.at(-1)).toMatchObject({ date: '2026-06-30', value: 3.8, cpiSource: 'abs-monthly', quarterlyCpiValue: 4.5 });
+  });
+
   it('preserves the verified publication date across unchanged ABS responses without headers', async () => {
     const previous = fullOutlookCsv();
     const headline = previous.indicators.find(item => item.id === 'headline_inflation')!;

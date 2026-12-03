@@ -143,10 +143,23 @@ function newestIndicator(
   // A temporary G1 failure can shorten the incoming ABS series at its old end.
   if (missingQuarterlyHistory && fresh.points.length && cached.points[0]?.date < fresh.points[0].date) {
     const cachedSource: EconomicPoint['cpiSource'] = cached.sourceAgency === 'abs' ? 'abs-monthly' : 'rba-quarterly';
-    const earlier = cached.points.filter(point => point.date < fresh.points[0].date)
-      .map(point => ({ ...point, cpiSource: point.cpiSource ?? cachedSource }));
-    const monthly = fresh.points.map(point => ({ ...point, cpiSource: 'abs-monthly' as const }));
-    fresh = { ...fresh, points: [...earlier, ...monthly] };
+    const firstFreshDate = fresh.points[0].date;
+    const byDate = new Map<string, EconomicPoint>();
+    for (const point of cached.points) {
+      const cpiSource = point.cpiSource ?? cachedSource;
+      // Cached monthly readings inside the fresh range are replaced; quarterly ones stay.
+      if (point.date >= firstFreshDate && cpiSource !== 'rba-quarterly') continue;
+      byDate.set(point.date, { ...point, cpiSource });
+    }
+    for (const point of fresh.points) {
+      const quarterly = byDate.get(point.date);
+      byDate.set(point.date, {
+        ...point,
+        cpiSource: 'abs-monthly',
+        ...(quarterly ? { quarterlyCpiValue: quarterly.value } : {}),
+      });
+    }
+    fresh = { ...fresh, points: [...byDate.values()].sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0)) };
   }
   if (freshDate > cachedDate) return fresh;
   // Same observation: never demote a cached ABS read to an RBA fallback (e.g. ABS
