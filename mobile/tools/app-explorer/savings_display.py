@@ -10,7 +10,6 @@ import xml.etree.ElementTree as ET
 from functools import lru_cache
 from decimal import Decimal
 from pathlib import Path
-from urllib.parse import quote
 from zipfile import ZipFile, ZIP_DEFLATED
 
 from rate_sources import DELIVERY, edition, fetch
@@ -115,6 +114,24 @@ def open_tiers(tab, prefix, archive):
     raise RuntimeError('Could not reach the published tier list for the requested section and core')
 
 
+def verify_catalogue_return(section, archive):
+    """Verify Back from all tiers to product groups and from groups to the originating Rates tab."""
+    for stage, identifier in [('groups', 'open-published-deposit-tiers'), ('rates', 'open-deposit-catalogue')]:
+        adb('shell', 'input', 'keyevent', 'KEYCODE_BACK')
+        deadline = time.monotonic() + 45
+        while time.monotonic() < deadline:
+            xml, nodes = hierarchy()
+            on_route = any(resource(n) == identifier and n.get('visible-to-user') != 'false' for n in nodes)
+            selected = any(n.get('selected') == 'true' and section in (n.get('text'), n.get('content-desc')) for n in nodes)
+            if on_route and (stage == 'groups' or selected):
+                archive.writestr('back-to-' + stage + '.xml', xml)
+                break
+            time.sleep(0.4)
+        else:
+            archive.writestr('back-timeout-' + stage + '.xml', xml)
+            raise ValueError('Back did not return to ' + stage)
+
+
 def enter_search(query, prefix, products, tiers, archive):
     if not re.fullmatch(r'[A-Za-z0-9 ]+', query):
         raise ValueError('Android search input requires letters, digits and spaces')
@@ -173,6 +190,67 @@ def matches_text(text, row):
     return bool(re.fullmatch(r'[0-9]+(?:\.[0-9]+)?%', amount)) and Decimal(amount[:-1]) == expected
 
 
+def selection_search(row, rows):
+    # Use the most selective typeable substring of the published name or provider.
+    # The result is only a navigation aid; the chosen button and selected hero
+    # still have to match the full immutable product key and tier occurrence.
+    terms = set(re.findall(r"[A-Za-z0-9]+(?: [A-Za-z0-9]+)*", row["product_name"]))
+    terms.update(re.findall(r"[A-Za-z0-9]+(?: [A-Za-z0-9]+)*", row["provider"]))
+    def population(term):
+        query = term.casefold()
+        return [r for r in rows if query in r["product_name"].casefold() or query in r["provider"].casefold()]
+    if not terms:
+        return None
+    term = min(terms, key=lambda t: (len(population(t)), -len(t), t))
+    matches = population(term)
+    return term, len({r["product_key"] for r in matches}), len(matches)
+
+
+def select_precise_tier(row, rows, source, stem):
+    """Use the ordinary handset catalogue, search and tier-specific product action."""
+    prefix = 'published-deposit-tiers-Savings-' + source['sha256'] + '-'
+    with ZipFile(stem.with_suffix('.navigation.zip'), 'w', ZIP_DEFLATED) as archive:
+        open_tiers('Savings', prefix, archive)
+        search = selection_search(row, rows)
+        if search:
+            query, products, tiers = search
+            enter_search(query, prefix, products, tiers, archive)
+        keyboard_hidden()
+        wanted = ['published-deposit-details', row['product_key'], row['rate_index']]
+        deadline = time.monotonic() + 150
+        while time.monotonic() < deadline:
+            xml, nodes = hierarchy()
+            bodies = [n for n in nodes if resource(n).startswith(prefix)]
+            inputs = [n for n in nodes if n['class'] == 'android.widget.EditText' and n['text'] == (search[0] if search else 'Search')]
+            if len(bodies) != 1 or (search and not inputs):
+                time.sleep(0.4)
+                continue
+            left, top, right, bottom = rect(bodies[0])
+            for n in nodes:
+                x, y, r, b = rect(n)
+                if not (left <= x < r <= right and top < y < b < bottom and n.get('enabled') == 'true' and n.get('visible-to-user') != 'false'):
+                    continue
+                if resource(n).startswith('["published-deposit-details",') and json.loads(resource(n)) == wanted:
+                    if n.get('content-desc') != 'Product details' or n.get('clickable') != 'true':
+                        raise ValueError('Selected tier action has no visible product details button')
+                    keyboard_hidden()
+                    archive.writestr('button.xml', xml)
+                    archive.writestr('button.png', adb('exec-out', 'screencap', '-p'))
+                    tap(n)
+                    return
+            forward = next((n for n in nodes if n.get('content-desc') == 'Next page' and
+                            n.get('enabled') == 'true' and top < rect(n)[1] < rect(n)[3] < bottom), None)
+            if forward:
+                tap(forward)
+                time.sleep(0.7)
+            else:
+                x = str((left + right) // 2)
+                height = bottom - top
+                adb('shell', 'input', 'swipe', x, str(top + height * 3 // 4), x, str(top + height // 2), '600')
+        archive.writestr('timeout.xml', xml)
+    raise ValueError('Could not select the exact published Savings product and tier: ' + repr(wanted))
+
+
 def verify_selected_precision(rows, source, out):
     """Read the selected product hero for each rate exceeding normal three-digit display precision."""
     adb('shell', 'wm', 'size', '720x1600')
@@ -186,10 +264,9 @@ def verify_selected_precision(rows, source, out):
             continue
         key, tier = row['product_key'], row['rate_index']
         identity = ['rate-evidence', source['tag'], source['sha256'], 'Savings', key, tier]
-        uri = 'arrates://product/' + quote(key, safe='') + '?ri=' + str(tier)
-        adb('shell', 'am', 'start', '-W', '-a', 'android.intent.action.VIEW', '-d', uri, PACKAGE)
-        deadline = time.monotonic() + 90
         stem = evidence / f'{len(ledger) + 1:03d}'
+        select_precise_tier(row, rows, source, stem)
+        deadline = time.monotonic() + 90
         while time.monotonic() < deadline:
             keyboard_hidden()
             xml, _ = hierarchy()
@@ -243,6 +320,10 @@ def verify(args):
         with ZipFile(out / 'native-hierarchies.zip', 'w', ZIP_DEFLATED) as archive:
             prefix = f"published-deposit-tiers-{args.section}-{source['sha256']}-"
             open_tiers('Savings' if args.section == 'Savings' else 'Term deposits', prefix, archive)
+            if getattr(args, 'selected_precision', False) and args.section == 'Savings' and not args.query:
+                verify_catalogue_return('Savings', archive)
+                with ZipFile(out / 'reopened-catalogue.zip', 'w', ZIP_DEFLATED) as reopened:
+                    open_tiers('Savings', prefix, reopened)
             if args.query:
                 enter_search(args.query, prefix, receipt['expectedProducts'], len(rows), archive)
             next_page, page_keys, shown_range = 1, set(), None
@@ -285,7 +366,7 @@ def verify(args):
                     raise ValueError(f'Expected page {next_page}, observed {current_page}')
                 left, top, right, bottom = rect(lists[0])
                 for node in nodes:
-                    if not resource(node).startswith('["published-deposit-tier",'):
+                    if node.get('visible-to-user') == 'false' or not resource(node).startswith('["published-deposit-tier",'):
                         continue
                     x, y, r, b = rect(node)
                     if not (left <= x < r <= right and top < y < b < bottom):
