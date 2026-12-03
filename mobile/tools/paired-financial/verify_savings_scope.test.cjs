@@ -25,6 +25,9 @@ test('precision belongs to the visible selected Savings hero', () => {
   for (const changed of [
     candidate.replace("section === 'Savings'", "section !== 'Mortgage'"),
     candidate.replace('formatRate(presentation.primary)', 'changeHoldings(presentation.primary)'),
+    candidate.replace(' : formattedHero;', " : '100%';"),
+    candidate.replace("row.rate !== ''", "row.rate !== '' || section === 'TD'"),
+    candidate.replace('formatRate(presentation.primary)', 'formatRate(presentation.other)'),
     candidate.replace('!saving', '~saving'),
     candidate.replace('const enabled', 'let enabled'),
     candidate.replace('selectedOfferRateId', 'otherOfferId'),
@@ -45,6 +48,7 @@ test('missing legacy navigation fallback and unrelated route module code are ref
   for (const changed of [
     route.replace("'unlisted'", "'all'"),
     route.replace("'Savings'", "'TD'"),
+    "import other from '../lib/other';\n" + route,
     route + '\ndoOtherWork();',
   ])
     assert.throws(() => validate(paths.route, initial, changed));

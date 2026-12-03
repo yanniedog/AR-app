@@ -178,11 +178,12 @@ function project(filePath, file) {
         ['heroRate', 'formattedHero'].includes(node.declarationList.declarations[0].name.getText())
       ) {
         visibleCalls(node, ['publicRateText', 'formatRate', 'uiPublishedDepositRate']);
-        if (node.declarationList.declarations[0].name.getText() === 'heroRate')
-          requireFact(
-            text().includes("exactRateRequested && section === 'Savings'"),
-            'Hero precision changed outside Savings',
-          );
+        const name = node.declarationList.declarations[0].name.getText();
+        const expected =
+          name === 'formattedHero'
+            ? 'const formattedHero = publicResolution ? publicRateText(publicResolution) : formatRate(presentation.primary);'
+            : "const heroRate = exactRateRequested && section === 'Savings' && row.rate !== '' && (!publicResolution || publicResolution.status === 'exact') ? uiPublishedDepositRate(row, formattedHero) : formattedHero;";
+        requireFact(text() === expected, 'Shared hero fallback or Savings-only selected-row binding changed');
         return null;
       }
       if (
@@ -205,7 +206,8 @@ function project(filePath, file) {
         node.declarationList.declarations[0].name.getText() === 'depositProductCount'
       ) {
         requireFact(
-          text().includes("section === 'Savings' && core"),
+          text() ===
+            "const depositProductCount = useMemo(() => section === 'Savings' && core ? new Set(sourceRates.map(row => row.product_key)).size : null, [section, core, sourceRates]);",
           'Product count leaked to another section',
         );
         visibleCalls(node, ['useMemo', 'sourceRates.map'], { constructors: ['Set'] });
