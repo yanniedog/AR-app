@@ -52,7 +52,21 @@ export function evaluate(report, nodesFor) {
   if (observed.length !== journey.length || observed.some((s, i) => s.name !== journey[i].name || s.alive !== true)) {
     return incomplete('Walkthrough did not record all expected actions in order');
   }
-  if (report.freshness?.shown !== fixture.core.run_date) return failed('Candidate did not show the pinned publication ' + fixture.core.run_date);
+  const day = fixture.core.run_date;
+  const expectedDate = new Intl.DateTimeFormat('en-AU', {
+    timeZone: 'UTC', day: 'numeric', month: 'short', year: 'numeric',
+  }).format(new Date(day + 'T00:00:00Z'));
+  // The update banner can disappear. Product detail renders its edition from
+  // core.run_date as a structured Checked fact both before and after saving.
+  const checked = ['Offer', 'Save offer'].map(name => nodesFor(byName.get(name)).filter(visible)
+    .map(n => /^(?:Bank updated [^·]+ · )?Checked (\d{1,2} [A-Za-z]+ \d{4})$/.exec(n.text ?? '')?.[1]).filter(Boolean));
+  const shown = report.freshness?.shown;
+  if ((shown != null && shown !== day) || checked.flat().some(date => date !== expectedDate)) {
+    return failed('Candidate displayed a conflicting publication date');
+  }
+  if (shown !== day && !checked.every(dates => dates.length === 1)) {
+    return incomplete('Missing pinned publication date on the banner or both offer captures');
+  }
 
   // Bind the actual tap to its adjacent Save button in the Rates capture. Its
   // resource ID includes the complete product key and the exact tier index.
