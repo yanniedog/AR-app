@@ -9,8 +9,10 @@ import unittest
 class SessionComparison(unittest.TestCase):
     def test_passive_capture_and_common_friction_keep_active_regressions_and_motion_blocking(self):
         script = [dict(name='open app', launch='cold')]
-        script.extend(dict(name=name, scroll=direction) for name, direction in (
-            ('scroll rates 1', 'down'), ('scroll rates 2', 'down'), ('scroll rates back', 'up')))
+        for name, direction in (('scroll rates 1','down'), ('scroll rates 2','down'),
+                                ('scroll rates back','up'), ('verify term deposit rates','down')):
+            script += [dict(name='gesture: ' + name, scroll=direction),
+                       dict(name=name, pairedNativeAnchor=True, key='KEYCODE_UNKNOWN')]
         script += [dict(name='read result', shot='read result', then={'label': 'Matched'}),
                    dict(name='return to rates', back=True), dict(name='search Macquarie', type='Macquarie')]
         for case in ('pass', 'new delay', 'frozen', 'missing script', 'out-of-scope jank', 'affected jank', 'jank plus failure'):
@@ -23,16 +25,16 @@ class SessionComparison(unittest.TestCase):
                     measured = []
                     for i, step in enumerate(script):
                         data = dict(n=i+1, slug=str(i), name=step['name'], session=True, alive=True, settleMs=10)
-                        if i == 4 and role == 'candidate' or (i == 5 and (case == 'pass' or (case == 'new delay' and role == 'candidate'))):
+                        if step['name'] == 'read result' and role == 'candidate' or (step['name'] == 'return to rates' and (case == 'pass' or (case == 'new delay' and role == 'candidate'))):
                             data['responseLowerBoundMs'] = 4500
-                        if i == 6 and 'jank' in case and role == 'candidate':
+                        if step['name'] == 'search Macquarie' and 'jank' in case and role == 'candidate':
                             data['frames'] = dict(frames=70, janky=68)
                             if case == 'jank plus failure':
                                 data['anr'] = True
                         measured.append(data)
-                        top = [180, 160, 140, 180, 180, 180, 180][i]
+                        top = [180,160,160,140,140,180,180,155,155,155,155,155][i]
                         if role == 'candidate' and case == 'frozen' and i == 3:
-                            top = 140
+                            top = 160
                         pkg = 'com.eyex.australianrates'
                         nodes = [dict(pkg=pkg, bounds=[0,100,720,600], scrollable=True),
                                  dict(pkg=pkg, bounds=[10,top,700,top+20], clickable=True, desc='Bank, Tier #1')]

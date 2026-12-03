@@ -11,7 +11,8 @@ const reports = {};
 const scripts = {};
 const passive = new Set();
 const scope = read('scope.json');
-const requiredMotion = ['scroll rates 1','scroll rates 2','scroll rates back'];
+const anchors = ['scroll rates 1','scroll rates 2','scroll rates back','verify term deposit rates'];
+const requiredMotion = anchors.map(name => 'gesture: ' + name);
 for (const role of ['base', 'candidate']) {
   const report = reports[role] = read(role + '/report.json');
   const script = scripts[role] = read(role + '/session-script.json');
@@ -26,6 +27,10 @@ for (const role of ['base', 'candidate']) {
       passive.add(spec.name);
     }
     if (!requiredMotion.includes(spec.name)) continue;
+    const next = script[index + 1];
+    if (!next?.pairedNativeAnchor || next.name !== spec.name.slice('gesture: '.length) || next.key !== 'KEYCODE_UNKNOWN') {
+      blocked.push(role + ' lacks a separate native alignment after ' + spec.name);
+    }
     function cards(step) {
       const {nodes} = read(role + '/ui/' + step.slug + '.nodes.json');
       const body = nodes.find(n => n.scrollable && n.pkg === 'com.eyex.australianrates' && n.bounds[3] > n.bounds[1]);
@@ -44,7 +49,7 @@ for (const role of ['base', 'candidate']) {
     });
     if (!moved) blocked.push(role + ' did not move the visible list at ' + spec.name);
   }
-  if (motion.length !== requiredMotion.length || new Set(motion.map(s => s.name)).size !== requiredMotion.length) blocked.push(role + ' lacks the three scroll measurements');
+  if (motion.length !== requiredMotion.length || new Set(motion.map(s => s.name)).size !== requiredMotion.length) blocked.push(role + ' lacks the four original scroll measurements');
   diagnostics[role] = {motion, original:report.session, driverErrors:report.driverErrors};
 }
 if (JSON.stringify(scripts.base) !== JSON.stringify(scripts.candidate)) blocked.push('Measured journeys differ');
