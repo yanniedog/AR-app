@@ -11,6 +11,8 @@ from zipfile import ZipFile
 from paired_financial_catalogue_replay import (
     PACKAGE,
     census_rows,
+    census_precision,
+    precision_identities,
     census_unpriced,
     selected_quote,
 )
@@ -33,6 +35,20 @@ def node(parent, rid="", text="", label="", bounds="[20,200][400,300]", **attrib
 
 
 class NativeSelectedTier(unittest.TestCase):
+    def test_selected_denominator_includes_every_precise_occurrence_and_rejects_omissions(self):
+        rates = [dict(product_key="A", rate_index=i, rate=r) for i, r in enumerate(
+            ("0.02225", "2.225", None, "0.0001", "NaN"))]
+        core = {"sections": {"Savings": {"rates": rates}}}
+        self.assertEqual(precision_identities(core), {("A", 0), ("A", 1)})
+        with TemporaryDirectory() as temp:
+            root = Path(temp)
+            (root / "summary.json").write_text(json.dumps(dict(status="matched", edition={},
+                    apkSha256="apk", sourceSha="src")))
+            with self.assertRaisesRegex(ValueError, "Missing selected-price"):
+                census_precision(root, core, {}, "apk", "src")
+            with self.assertRaisesRegex(ValueError, "another source"):
+                census_precision(root, core, {}, "other-apk", "src")
+
     def test_rejects_rounded_price_sibling_identity_clipped_title_and_wrong_touch(self):
         edition = {"tag": "edition-1", "coreSha256": "c" * 64}
         row = {

@@ -16,6 +16,8 @@ from paired_financial_android import Native, keyboard as keyboard_state
 from paired_financial_catalogue_replay import (
     PACKAGE,
     census_rows,
+    census_precision,
+    precision_identities,
     census_unpriced,
     native_id,
     rectangle,
@@ -100,10 +102,10 @@ def visible(node):
     )
 
 
-def select_published_tier(reader, section, expected, edition, out):
+def select_published_tier(reader, section, expected, edition, out, wanted=None):
     """Tap a real row's own button, then bind its visible price to the same key and tier."""
     chosen = None
-    for attempt in range(35):
+    for attempt in range(160 if wanted else 35):
         raw, nodes = reader.view()
         body = next((n for n in nodes if native_id(n).startswith('published-deposit-tiers-')), None)
         if body is None:
@@ -114,6 +116,8 @@ def select_published_tier(reader, section, expected, edition, out):
                      left <= rectangle(n)[0] < rectangle(n)[2] <= right]
         if chosen is None:
             titles = [n for n in contained if native_id(n).startswith('["published-deposit-tier",')]
+            if wanted:
+                titles = [n for n in titles if tuple(json.loads(native_id(n))[1:]) == wanted]
             if titles:
                 chosen = titles[0]
                 _, key, tier = json.loads(native_id(chosen))
@@ -132,6 +136,11 @@ def select_published_tier(reader, section, expected, edition, out):
                 (out / 'selected-tier-action.png').write_bytes(adb('exec-out', 'screencap', '-p'))
                 write(out / 'selected-tier-touch.json', dict(buttonBounds=rectangle(button), tierId=native_id(chosen)))
                 break
+        forward = next((n for n in contained if text(n) == 'Next page' and enabled(n)), None)
+        if wanted and chosen is None and forward:
+            press(forward)
+            time.sleep(0.8)
+            continue
         x, height = (left + right) // 2, bottom - top
         adb('shell', 'input', 'swipe', str(x), str(top + height * 3 // 4),
             str(x), str(top + height // 2), '600')
@@ -306,6 +315,41 @@ def collect_unpriced(reader, core, details, edition, apk_sha, sha, out):
     )
 
 
+def collect_precision(reader, core, edition, out, apk_sha, sha):
+    rows = core["sections"]["Savings"]["rates"]
+    expected = {(r["product_key"], r["rate_index"]): r for r in rows}
+    targets = precision_identities(core)
+    adb("shell", "wm", "size", "720x1600")
+    adb("shell", "wm", "density", "320")
+    prefix = f"published-deposit-tiers-Savings-{edition['coreSha256']}-"
+    for index, identity in enumerate(sorted(targets), 1):
+        case = out / f"selected-{index:03d}"
+        case.mkdir()
+        adb("shell", "am", "force-stop", PACKAGE)
+        Native(case / "startup").open_initial("/browse")
+        with ZipFile(case / "navigation.zip", "w", ZIP_DEFLATED) as archive:
+            reader.open_tiers("Savings", prefix, archive, "precision")
+        field = reader.device(className="android.widget.EditText", packageName=PACKAGE)
+        name = expected[identity]["product_name"]
+        field.set_text(name)
+        actual_ime, _, _ = keyboard_state(adb("shell", "dumpsys", "window", "displays").decode("utf-8"))
+        if actual_ime:
+            adb("shell", "input", "keyevent", "KEYCODE_BACK")
+        deadline = time.monotonic() + 30
+        while time.monotonic() < deadline:
+            tree, nodes = reader.view()
+            if any(n.get("class") == "android.widget.EditText" and n.get("text") == name for n in nodes):
+                (case / "search.xml").write_bytes(tree)
+                break
+            time.sleep(0.4)
+        else:
+            raise ValueError("Native catalogue search did not select the source product name")
+        keyboard()
+        select_published_tier(reader, "Savings", expected, edition, case, wanted=identity)
+    write(out / "summary.json", dict(status="matched", edition=edition, apkSha256=apk_sha, sourceSha=sha))
+    write(out / "independent-native-replay.json", census_precision(out, core, edition, apk_sha, sha))
+
+
 def run(section, sources, apk, out, sha):
     out.mkdir(parents=True, exist_ok=True)
     edition = load(sources / "edition.json")
@@ -320,6 +364,9 @@ def run(section, sources, apk, out, sha):
     apk_sha = digest(adb("exec-out", "cat", install))
     if apk_sha != digest(apk.read_bytes()):
         raise ValueError("Unexpected installed APK")
+    if section == "Savings-selected":
+        collect_precision(Reader(), core, edition, out, apk_sha, sha)
+        return
     if section == "Savings-unpriced":
         data = (sources / "bodies" / edition["detailsSha256"]).read_bytes()
         if digest(data) != edition["detailsSha256"]:
@@ -496,7 +543,7 @@ def run(section, sources, apk, out, sha):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("section", choices=("Savings", "TD", "Savings-unpriced"))
+    parser.add_argument("section", choices=("Savings", "TD", "Savings-unpriced", "Savings-selected"))
     parser.add_argument("sources", type=Path)
     parser.add_argument("apk", type=Path)
     parser.add_argument("out", type=Path)

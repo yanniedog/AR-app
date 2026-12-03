@@ -1,5 +1,12 @@
 name: Native deposit catalogue prequalification
 on:
+  workflow_dispatch:
+    inputs:
+      feature_pr:
+        description: 'Reviewed catalogue PR to measure'
+        type: choice
+        default: '726'
+        options: ['726', '716']
   pull_request:
     branches: [main]
     paths:
@@ -15,19 +22,24 @@ concurrency:
 
 jobs:
   inputs:
-    if: github.event.pull_request.head.repo.full_name == github.repository
+    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository
+    outputs:
+      sections: ${{ steps.sources.outputs.sections }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          ref: ${{ github.event.pull_request.head.sha }}
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
-      - name: Authenticate the existing Android binary and freeze the public edition
+      - id: sources
+        name: Authenticate the existing Android binary and freeze the public edition
         env:
+          FEATURE_PR: ${{ inputs.feature_pr || '726' }}
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          python3 mobile/tools/paired-financial/paired_financial_catalogue_source.py evidence/binary
+          sections=$(python3 mobile/tools/paired-financial/paired_financial_catalogue_source.py evidence/binary "$FEATURE_PR")
+          echo "sections=$sections" >> "$GITHUB_OUTPUT"
           python3 mobile/tools/paired-financial/paired_financial_measure.py prepare evidence/sources
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
@@ -43,11 +55,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        section: [Savings, TD, Savings-unpriced]
+        section: ${{ fromJSON(needs.inputs.outputs.sections) }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          ref: ${{ github.event.pull_request.head.sha }}
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:

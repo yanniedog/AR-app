@@ -428,3 +428,43 @@ def selected_quote(root, core, edition, section):
     ):
         raise ValueError("Selected receipt price differs from its source tier")
     return dict(product=key, tier=tier, amount=amount, selectedText=prices[0])
+
+def precision_identities(core):
+    rows = core["sections"]["Savings"]["rates"]
+    identities = {(row["product_key"], row["rate_index"]) for row in rows}
+    if not rows or len(identities) != len(rows):
+        raise ValueError("Missing or ambiguous Savings tier denominator")
+    result = set()
+    for row in rows:
+        try:
+            rate = Decimal(str(row.get("rate")))
+        except InvalidOperation:
+            continue
+        if not rate.is_finite() or rate < 0:
+            continue
+        percent = rate if rate > 1 else rate * 100
+        if len(percent.normalize().as_tuple().digits) > 3:
+            result.add((row["product_key"], row["rate_index"]))
+    return result
+
+
+def census_precision(root, core, edition, apk_sha, source_sha):
+    metadata = json.loads((root / "summary.json").read_bytes())
+    if metadata != dict(status="matched", edition=edition, apkSha256=apk_sha, sourceSha=source_sha):
+        raise ValueError("Selected-price evidence belongs to another source, APK or edition")
+    targets = precision_identities(core)
+    seen = set()
+    results = []
+    for case in sorted(root.glob("selected-*")):
+        if not case.is_dir() or not re.fullmatch(r"selected-\d{3,}", case.name):
+            raise ValueError("Unexpected selected-price proof")
+        result = selected_quote(case, core, edition, "Savings")
+        key = result["product"], result["tier"]
+        if key in seen or key not in targets:
+            raise ValueError("Unexpected or duplicate selected-price observation")
+        seen.add(key)
+        results.append(result)
+    if seen != targets:
+        raise ValueError("Missing selected-price observations")
+    return dict(pricedTiers=len(core["sections"]["Savings"]["rates"]), selected=results,
+                required=len(targets), observationsSha256=digest(canonical(results)))

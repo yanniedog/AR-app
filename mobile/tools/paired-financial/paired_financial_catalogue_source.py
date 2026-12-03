@@ -1,20 +1,25 @@
-"""Import the reviewed #716 PR APK as data for independent native collection."""
+"""Import a reviewed catalogue PR APK as data for independent native collection."""
 
+import argparse
 import hashlib
 import io
+import json
 import re
 import stat
 import subprocess
-import sys
+import time
 from pathlib import Path
 from zipfile import ZipFile
 
 from paired_financial_candidate import REPO, api
 from paired_financial_measure import write
 
-WORKFLOW = ".github/workflows/deposit-candidate-evidence.yml"
-REVIEWED_WORKFLOW_BLOB = "055960afd6868f88d2ecb813c515edc0c75a15c7"
-PR = 716
+RECIPES = {
+    726: ("savings-catalogue-candidate.yml", "ddce4c2d26b465be8e7aea1cd5c7c03a16011e6f",
+          ["Savings", "Savings-unpriced", "Savings-selected"]),
+    716: ("deposit-candidate-evidence.yml", "055960afd6868f88d2ecb813c515edc0c75a15c7",
+          ["Savings", "TD", "Savings-unpriced"]),
+}
 
 
 def source_archive(asset, source, directory):
@@ -123,21 +128,23 @@ def released_source(feature, directory):
     )
 
 
-def main(directory):
-    feature = api("pulls/" + str(PR))
+def main(directory, pr):
+    recipe, reviewed_blob, sections = RECIPES[pr]
+    workflow = ".github/workflows/" + recipe
+    feature = api("pulls/" + str(pr))
     if feature["merged"]:
         released_source(feature, directory)
-        return
+        return sections
     if feature["state"] != "open" or feature["head"]["repo"]["full_name"] != REPO:
         raise ValueError("Expected the open same-repository feature PR")
     head = feature["head"]["sha"]
     if (
         not re.fullmatch("[0-9a-f]{40}", head)
-        or api("contents/" + WORKFLOW + "?ref=" + head)["sha"] != REVIEWED_WORKFLOW_BLOB
+        or api("contents/" + workflow + "?ref=" + head)["sha"] != reviewed_blob
     ):
         raise ValueError("Feature source or reviewed build recipe differs")
     runs = api(
-        "actions/workflows/deposit-candidate-evidence.yml/runs?event=pull_request&head_sha="
+        f"actions/workflows/{recipe}/runs?event=pull_request&head_sha="
         + head
         + "&per_page=100"
     )
@@ -148,10 +155,10 @@ def main(directory):
         for r in runs["workflow_runs"]
         if r["head_sha"] == head
         and r["event"] == "pull_request"
-        and r["path"] == WORKFLOW
+        and r["path"] == workflow
         and r["head_repository"]["full_name"] == REPO
         and any(
-            p["number"] == PR
+            p["number"] == pr
             and p["head"]["sha"] == head
             and p["base"]["ref"] == "main"
             for p in r["pull_requests"]
@@ -161,10 +168,22 @@ def main(directory):
         raise ValueError("No source-bound feature workflow")
     run = max(matches, key=lambda r: r["run_number"])
     rid = run["id"]
-    jobs = api(f"actions/runs/{rid}/jobs?filter=all&per_page=100")
-    assets = api(f"actions/runs/{rid}/artifacts?name=explorer-apk-{head}&per_page=100")
-    if jobs["total_count"] > 100 or assets["total_count"] != 1:
-        raise ValueError("Missing or ambiguous feature evidence")
+    deadline = time.monotonic() + 3600
+    while time.monotonic() < deadline:
+        jobs = api(f"actions/runs/{rid}/attempts/{run['run_attempt']}/jobs?per_page=100")
+        assets = api(f"actions/runs/{rid}/artifacts?name=explorer-apk-{head}&per_page=100")
+        if jobs["total_count"] != len(jobs["jobs"]) or assets["total_count"] > 1:
+            raise ValueError("Missing or ambiguous feature evidence")
+        build = [j for j in jobs["jobs"] if j["name"] == "candidate-apk"]
+        if len(build) > 1 or any(j["status"] == "completed" and j["conclusion"] != "success" for j in build):
+            raise ValueError("Exact source build failed or was superseded")
+        if build and build[0]["conclusion"] == "success" and assets["total_count"] == 1:
+            break
+        if api("pulls/" + str(pr))["head"]["sha"] != head:
+            raise ValueError("Selected feature source changed during compilation")
+        time.sleep(30)
+    else:
+        raise ValueError("Timed out waiting for the exact feature APK")
     asset = assets["artifacts"][0]
     builds = [
         j
@@ -188,16 +207,22 @@ def main(directory):
     if all(
         p["base"]["sha"] != provenance["buildBaseSha"]
         for p in run["pull_requests"]
-        if p["number"] == PR
+        if p["number"] == pr
     ):
         raise ValueError(
             "Tested merge's first parent differs from the triggering PR base"
         )
     write(
         directory / "source.json",
-        dict(**provenance, runId=rid, buildJobIds=[b["id"] for b in builds]),
+        dict(**provenance, prNumber=pr, runId=rid, recipeBlob=reviewed_blob, buildJobIds=[b["id"] for b in builds]),
     )
+
+    return sections
 
 
 if __name__ == "__main__":
-    main(Path(sys.argv[1]))
+    parser = argparse.ArgumentParser()
+    parser.add_argument("directory", type=Path)
+    parser.add_argument("pr", type=int, choices=RECIPES)
+    args = parser.parse_args()
+    print(json.dumps(main(args.directory, args.pr)))
