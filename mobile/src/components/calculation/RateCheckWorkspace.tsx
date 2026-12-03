@@ -1,3 +1,4 @@
+import { sourcedBalanceMatch } from '../../data/balanceScopeEvidence';
 import { LocalRateEditor } from '../scenario/LocalRateEditor';
 import { CurrencyInput } from '../CurrencyInput';
 import { PublicPricingCoverage } from '../scenario/PublicPricingCoverage';
@@ -69,7 +70,7 @@ import { type RateRow, type SectionKey } from '../../types';
 import { useScenarioSection } from '../../hooks/useScenarioSection';
 import { useTheme } from '../../theme/ThemeProvider';
 import { resolveCalculationTarget } from '../../lib/calculationTarget';
-import { selectedTargetConstraint, selectedTargetConstraintLabel, targetConstraintContradicted } from '../../lib/selectedTargetConstraints';
+import { selectedTargetConstraint, selectedTargetConstraintLabel, targetConstraintBlocksCalculation } from '../../lib/selectedTargetConstraints';
 import { SelectedCalculationTarget } from './SelectedCalculationTarget';
 import { OpaquePerformanceAuditRenderRevision } from '../../lib/performanceAuditReadiness';
 
@@ -393,6 +394,7 @@ export function RateCheckWorkspace() {
     const seen = new Set<string>();
     const candidateRows = target.status === 'available' ? [target.row] : target.status === 'none' ? rows : [];
     for (const row of candidateRows) {
+      if (section === 'Savings' && target.status !== 'available' && sourcedBalanceMatch(row, balance) === false) continue;
       const v = rankFraction(row, section, depositRankMetric, mortgageRateMetric);
       if (v === null) continue;
       const token = row.public_offer_id ?? `${row.product_key}:${row.rate_index ?? ''}`;
@@ -409,7 +411,7 @@ export function RateCheckWorkspace() {
         out.push({row,rate,projectionRate,perMonth:null,total:null,totalLabel:'Rate only',unavailableReason:'Sources unverified'});
         continue;
       }
-      if (targetConstraint && targetConstraintContradicted(targetConstraint)) {
+      if (targetConstraint && targetConstraintBlocksCalculation(targetConstraint)) {
         out.push({ row, rate, projectionRate, perMonth: null, total: null, totalLabel: 'Rate only',
           unavailableReason: selectedTargetConstraintLabel(targetConstraint) });
         continue;
@@ -1023,7 +1025,7 @@ export function RateCheckWorkspace() {
                     <>
                       <AppText variant="body" weight="800">{uiLabel("Rate only")}</AppText>
                       <AppText variant="tiny" color="textFaint" style={{ textAlign: 'right' }}>
-                        {targetDetailsMissing && !targetDetailsFailed ? uiLabel("Loading") : targetConstraint && targetConstraintContradicted(targetConstraint) ? uiTargetConstraint(targetConstraint) : c.unavailableReason}
+                        {targetDetailsMissing && !targetDetailsFailed ? uiLabel("Loading") : targetConstraint && targetConstraintBlocksCalculation(targetConstraint) ? uiTargetConstraint(targetConstraint) : c.unavailableReason}
                       </AppText>
                     </>
                   ) : section === 'Mortgage' && c.perMonth != null ? (

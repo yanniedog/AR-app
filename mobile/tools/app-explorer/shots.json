@@ -26,13 +26,14 @@
   },
   {
     "name": "product-disclosures",
-    "open": "/product/360%20MMS%7CEasy_Refinance_Plus%7CRESIDENTIAL_MORTGAGES%7CEasy_Refinance_Plus",
+    "open": "/product/Traditional%20Credit%20Union%7CTCU004%7CTRANS_AND_SAVINGS_ACCOUNTS%7CS4%20Family%2FClan%2FGroup%20Account?ri=2",
     "taps": [
       "Features",
       "Eligibility",
-      "Constraints"
+      "Constraints",
+      "Rate details"
     ],
-    "why": "Check distinct legacy features, eligibility and constraints alongside normalised facts on the published Easy Refinance Plus product."
+    "why": "Check the selected Savings rate, source-labelled CDR and brochure balance thresholds, and their verification status alongside the published product conditions."
   },
   {
     "name": "trends",

@@ -224,16 +224,16 @@ export default function RateReceiptScreen() {
   const shareText = useMemo(() => {
     if (!receipt || !brief) return uiLabel('Unavailable');
     const lines: UiCopy[] = [uiJoin('Negotiation summary', ': ', uiProviderName({ provider: receipt.provider })),
-    uiJoin(uiProductName({ product_name: receipt.productName }), ' · ', receipt.advertisedRate, ' · ', 'Observed', ': ', uiDate(receipt.evidenceDate)),
+    uiJoin(uiProductName({ product_name: receipt.productName }), ' Â· ', receipt.advertisedRate, ' Â· ', 'Observed', ': ', uiDate(receipt.evidenceDate)),
     ...rateConditionReceiptLines(receipt), ...brief.facts.map(fact => { const row = statusFact(fact); return uiJoin(row.label, ': ', row.value); })];
-    if (brief.illustration) lines.push(uiJoin('Simple interest-rate difference', ': ', money(brief.illustration.periodDifference), ' · ', brief.illustration.periodLabel),
+    if (brief.illustration) lines.push(uiJoin('Simple interest-rate difference', ': ', money(brief.illustration.periodDifference), ' Â· ', brief.illustration.periodLabel),
       uiJoin('Entered / observed', ': ', brief.illustration.currentRate, ' / ', brief.illustration.selectedRate),
       ...brief.illustration.exclusions.map(code => uiJoin('Excluded', ': ', EXCLUSIONS[code])));
     for (const item of brief.comparables) lines.push(uiJoin(uiProviderName({ provider: item.provider }), ': ', item.advertisedRate,
-      item.comparisonRate ? uiJoin(' · ', 'Comparison rate', ': ', item.comparisonRate) : null,
-      ' · ', uiProductName({ product_name: item.productName })), ...item.conditionalFacts.map(uiConditionalRateFact));
+      item.comparisonRate ? uiJoin(' Â· ', 'Comparison rate', ': ', item.comparisonRate) : null,
+      ' Â· ', uiProductName({ product_name: item.productName })), ...item.conditionalFacts.map(uiConditionalRateFact));
     lines.push(uiJoin('Topics', ': ', ...brief.topics.flatMap<UiCopy>((topic, index) => index ? [' / ', TOPICS[topic]] : [TOPICS[topic]])));
-    return uiJoin(...lines.flatMap<UiCopy>((line, index) => index ? [' · ', line] : [line]));
+    return uiJoin(...lines.flatMap<UiCopy>((line, index) => index ? [' Â· ', line] : [line]));
   }, [brief, receipt]);
   const auditActions = useMemo(() => ({
     'receipt.open': () => undefined,
@@ -338,7 +338,7 @@ export default function RateReceiptScreen() {
 
   if (publicProduct && (!found || !row) || publicResolution && (publicResolution.status !== 'exact' || !publicResolution.verifiedCurrent)) return <>
     <Stack.Screen options={{ title: 'Pricing evidence' }} />
-    <ScreenScrollView><AppText variant="small">{uiJoin('Negotiation summary', ': ', 'Unavailable', ' · ', 'Pricing unresolved')}</AppText>
+    <ScreenScrollView><AppText variant="small">{uiJoin('Negotiation summary', ': ', 'Unavailable', ' Â· ', 'Pricing unresolved')}</AppText>
       <PublicRateEvidence productKey={productKey} row={selectedRow ?? undefined} programmeId={requestedProgramme} scenario={publicProduct ? scenarioFor(publicProduct.section, selectedRow ?? undefined) : undefined} />
     </ScreenScrollView>
   </>;
@@ -362,7 +362,7 @@ export default function RateReceiptScreen() {
         <AppText variant="small" color="textMuted">{uiProviderName(row)}</AppText>
         <AppText variant="h3">{uiProductName(row)}</AppText>
         <AppText variant="rateHero" style={{ color: theme.colors.primary }}>{receipt.advertisedRate}</AppText>
-        <AppText variant="tiny" color="textMuted">{uiJoin('Tier', ': ', receipt.rateIndex == null ? 'Unknown' : uiCount(receipt.rateIndex), ' · ', 'Observed', ': ', uiDate(receipt.evidenceDate))}</AppText>
+        <AppText variant="tiny" color="textMuted">{uiJoin('Tier', ': ', receipt.rateIndex == null ? 'Unknown' : uiCount(receipt.rateIndex), ' Â· ', 'Observed', ': ', uiDate(receipt.evidenceDate))}</AppText>
         {receipt.comparisonRate ? <AppText variant="small">{uiJoin('Comparison rate', ': ', receipt.comparisonRate)}</AppText> : null}
         {receipt.ongoingRate ? <AppText variant="small">{uiJoin('Ongoing rate', ': ', receipt.ongoingRate)}</AppText> : null}
       </Card>
@@ -376,10 +376,10 @@ export default function RateReceiptScreen() {
       <Card style={{ gap: 8 }}><Facts items={brief.facts.map(statusFact)} /></Card>
       <SectionTitle text="Comparable observed rates" icon="git-compare-outline" />
       <Card style={{ gap: 8 }}>
-        {comparisonsAvailable ? <AppText variant="tiny" color="textMuted">{uiJoin(brief.cohortSummary, brief.typicalAdvertisedRate ? uiJoin(' · ', 'Median', ': ', brief.typicalAdvertisedRate) : null)}</AppText> : null}
+        {comparisonsAvailable ? <AppText variant="tiny" color="textMuted">{uiJoin(brief.cohortSummary, brief.typicalAdvertisedRate ? uiJoin(' Â· ', 'Median', ': ', brief.typicalAdvertisedRate) : null)}</AppText> : null}
         {!comparisonsAvailable ? <Row><AppText>{uiLabel(comparisonPricing.error ? 'Unavailable' : 'Loading')}</AppText>
           {comparisonPricing.error ? <Button title="Retry" variant="secondary" onPress={comparisonPricing.retry} /> : null}</Row> : brief.comparables.length ? brief.comparables.map((comparable, index) => <Pressable key={`${comparable.productKey}#${comparable.rateIndex ?? 'default'}`}
-            accessibilityRole="button" accessibilityLabel={uiJoin('Open', ' ', uiProviderName({ provider: comparable.provider }), ' · ', uiProductName({ product_name: comparable.productName }))}
+            accessibilityRole="button" accessibilityLabel={uiJoin('Open', ' ', uiProviderName({ provider: comparable.provider }), ' Â· ', uiProductName({ product_name: comparable.productName }))}
             onPress={() => router.push({ pathname: '/product/[key]', params: { key: comparable.productKey, ...(comparable.programmeId ? { programme: comparable.programmeId } : comparable.rateIndex != null ? { ri: String(comparable.rateIndex) } : {}), ...(fromRatesComparison ? { origin: 'rates-comparison' } : {}) } } as Href)}
             style={{ minHeight: TOUCH_TARGET_MIN, justifyContent: 'center', gap: 4 }}>
             {index ? <Divider /> : null}
@@ -395,7 +395,7 @@ export default function RateReceiptScreen() {
       <ProductPageLinks overview={detail?.links?.overview}>
         <Disclosure title="Published evidence" open={evidenceOpen} onToggle={() => setEvidenceOpen(!evidenceOpen)}>
           <SectionTitle text="Exact published tier" icon="layers-outline" /><Card><Facts linkToProduct items={receipt.tier} /></Card>
-          <SectionTitle text="Conditions recorded" icon="checkmark-done-outline" /><RateConditionsDisclosure model={receipt.rateConditions} /><Card><Facts linkToProduct items={receipt.conditions} empty="Eligibility / constraints unpublished" /></Card>
+          <SectionTitle text="Conditions recorded" icon="checkmark-done-outline" /><RateConditionsDisclosure model={receipt.rateConditions} balanceScopeRecorded={receipt.balance_scope_evidence !== undefined} /><Card><Facts linkToProduct items={receipt.conditions} empty="Eligibility / constraints unpublished" /></Card>
           {receipt.fees.length ? <><SectionTitle text="Fees recorded" icon="cash-outline" /><Card><Facts linkToProduct items={receipt.fees} /></Card></> : null}
         </Disclosure>
       </ProductPageLinks>

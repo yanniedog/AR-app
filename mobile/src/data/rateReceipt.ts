@@ -1,3 +1,5 @@
+import { hasBalanceScope, balanceScopeForRow, sourcedBalanceMatch } from './balanceScopeEvidence';
+import { balanceScopeFacts } from '../lib/financialUiCopy';
 import { rowRepaymentType } from './mortgageFacets';
 import { collectRowBatches, sortValuesCooperatively, type RowWorkControl } from './cooperativeRows';
 import { StandardUrl } from '../lib/standardUrl';
@@ -66,6 +68,7 @@ export interface RateReceipt {
   sourceUpdatedAt: string | null;
   advertisedRate: UiText;
   advertisedRateFraction: number | null;
+  balance_scope_evidence?: RateRow['balance_scope_evidence'];
   ratePeriodMonths: number | null;
   ratePeriodLabel: UiText | null;
   comparisonRate: UiText | null;
@@ -206,7 +209,8 @@ export function buildRateReceipt(input: {
     addFact(tier, 'Listed LVR', uiListedLvrRange(row));
   } else {
     addFact(tier, 'Tier', humanizeEnum(row.ribbon_deposit_kind));
-    addFact(tier, 'Balance', formatBalanceRange(row.balance_min, row.balance_max));
+    if (!hasBalanceScope(row)) addFact(tier, 'Balance', formatBalanceRange(row.balance_min, row.balance_max));
+    else for (const fact of balanceScopeFacts(row)) addFact(tier, fact.label, fact.value);
     addFact(tier, 'Interest paid', humanizeEnum(row.interest_payment));
   }
   addFact(tier, 'Term', formatTerm(row));
@@ -237,7 +241,7 @@ export function buildRateReceipt(input: {
     const kinds = new Set(conditionFacts.facts.map(fact => fact.kind));
     if (kinds.has('published-lvr-range')) for (let i = tier.length - 1; i >= 0; i--) if (tier[i].label === 'Listed LVR') tier.splice(i, 1);
     if (kinds.has('published-balance-range')) for (let i = tier.length - 1; i >= 0; i--) if (tier[i].label === 'Balance') tier.splice(i, 1);
-    conditionFacts.facts.forEach(fact => tier.push({ label: 'Conditions', value: uiConditionTag(fact) }));
+    conditionFacts.facts.filter(fact => !hasBalanceScope(row) || fact.kind !== 'published-balance-range').forEach(fact => tier.push({ label: 'Conditions', value: uiConditionTag(fact) }));
   }
 
   return {
@@ -251,6 +255,7 @@ export function buildRateReceipt(input: {
     sourceUpdatedAt: row.last_updated ?? detail?.last_updated ?? null,
     advertisedRate: formatRate(row.rate),
     advertisedRateFraction: toFraction(row.rate),
+    ...(hasBalanceScope(row) ? { balance_scope_evidence: balanceScopeForRow(row) } : {}),
     ratePeriodMonths,
     ratePeriodLabel,
     comparisonRate: row.comparison_rate ? formatRate(row.comparison_rate) : null,
@@ -309,8 +314,9 @@ type BriefInput = {
   detailsProducts?: Record<string, ProductDetail> | null;
 };
 type CohortRate = { row: RateRow; rate: number };
-const cohortRates = (rows: RateRow[], details?: Record<string, ProductDetail> | null): CohortRate[] =>
+const cohortRates = (rows: RateRow[], details: Record<string, ProductDetail> | null | undefined, balance: number): CohortRate[] =>
   visibleAccountRows(rows, false, details).flatMap(row => {
+    if (balance > 0 && sourcedBalanceMatch(row, balance) === false) return [];
     const rate = toFraction(row.rate);
     return rate === null ? [] : [{ row, rate }];
   });
@@ -343,15 +349,16 @@ function buildComparables(eligible: CohortRate[], section: SectionKey, selected:
 
 export function buildNegotiationBrief(input: BriefInput): NegotiationBrief {
   const sorted = input.comparisonsReady === false ? []
-    : cohortRates(input.sectionRows, input.detailsProducts).sort(cohortOrder(input.receipt.section));
+    : cohortRates(input.sectionRows, input.detailsProducts, scenarioForSection(input.scenario, input.receipt.section).balance).sort(cohortOrder(input.receipt.section));
   return briefFromCohort(input, sorted);
 }
 
 /** The full comparison book must never classify and sort inside a route render. */
 export async function buildNegotiationBriefCooperatively(input: BriefInput,
   control: RowWorkControl = {}): Promise<NegotiationBrief | null> {
+  const balance = scenarioForSection(input.scenario, input.receipt.section).balance;
   const candidates = await collectRowBatches(input.comparisonsReady === false ? [] : input.sectionRows,
-    rows => cohortRates(rows, input.detailsProducts), control);
+    rows => cohortRates(rows, input.detailsProducts, balance), control);
   if (!candidates) return null;
   const sorted = await sortValuesCooperatively(candidates, cohortOrder(input.receipt.section), control);
   return sorted ? briefFromCohort(input, sorted) : null;
@@ -369,7 +376,7 @@ function briefFromCohort(input: BriefInput, sorted: CohortRate[]): NegotiationBr
     && scenario.mortgage.years.trim() !== '' && calculatorYears(scenario.mortgage.years) === null;
   let illustration: NegotiationIllustration | null = null;
   if (
-    scenarioData.balance > 0 &&
+    scenarioData.balance > 0 && sourcedBalanceMatch(receipt, scenarioData.balance) !== false &&
     scenarioData.currentRateFraction != null &&
     selectedRate != null &&
     (receipt.section !== 'TD' || receipt.ratePeriodMonths != null) &&

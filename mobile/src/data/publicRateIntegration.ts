@@ -1,3 +1,4 @@
+import { hasBalanceScope, sourcedBalanceMatch } from './balanceScopeEvidence';
 import { scenarioForPublicProgramme } from './publicRateAlternatives';
 import { canonicalPurpose, canonicalRepayment } from './mortgageFacets';
 import type { CorePayload, RateRow, SectionKey } from '../types';
@@ -95,6 +96,7 @@ export function resolveRowPublicRate(
   row: RateRow, catalogue: PublicCatalogueView, scenario: RateScenario = {}, asOf = new Date().toISOString(),
   resolve: typeof resolvePublicRate = resolvePublicRate,
 ): RateResolution | undefined {
+  if (scenario.balance != null && sourcedBalanceMatch(row, scenario.balance) === false) return unresolvedPublicRate('balance_scope_not_matched');
   if (catalogue.status === 'unavailable') return undefined;
   if (catalogue.status !== 'ready') return unresolvedPublicRate('catalogue_not_ready');
   const product = catalogue.getProduct(row.product_key);
@@ -194,19 +196,20 @@ export function publicCatalogueOfferRows(catalogue: PublicCatalogueView, section
   return rows;
 }
 
-/** Product-detail identity for one public product — never expands the whole section. */
+/** Product-detail identity for one public product â€” never expands the whole section. */
 export function publicProductOfferRows(
   product: PublicProduct,
   catalogue: PublicCatalogueView,
   scenario: RateScenario,
   asOfForProgramme: (programme: PublicProgramme) => string = () => new Date().toISOString(),
+  sourceRows: readonly RateRow[] = [],
 ): RateRow[] {
   if (catalogue.status !== 'ready' || product.status === 'legacy') return [];
   const rows: RateRow[] = [];
   for (const programme of catalogue.getProgrammes(product.productId)) {
     appendCatalogueOfferRow(rows, product, programme, product.section, scenario, asOfForProgramme);
   }
-  return dedupeRecommendationRows(rows);
+  return dedupeRecommendationRows(eligibleOfferRows(rows, sourceRows, scenario, catalogue));
 }
 
 /** Same catalogue expansion as {@link publicCatalogueOfferRows}, yielding between programmes. */
@@ -256,12 +259,35 @@ function dedupeRecommendationRows(rows: readonly RateRow[]): RateRow[] {
 }
 
 /** One candidate set for every consumer. Source positions never form the deduplication key. */
+export function publishedRowsForBalance(rows: RateRow[], balance: RateScenario['balance']): RateRow[] {
+  if (balance == null || !rows.some(row => hasBalanceScope(row))) return rows;
+  return rows.filter(row => sourcedBalanceMatch(row, balance) !== false);
+}
+
+/** A catalogue-only offer must not bypass a disputed source tier by losing its occurrence identity. */
+function eligibleOfferRows(offers: RateRow[], source: readonly RateRow[], scenario: RateScenario, catalogue: PublicCatalogueView): RateRow[] {
+  if (scenario.balance == null || !offers.length) return offers;
+  const scoped = new Map<string, RateRow[]>();
+  for (const row of source) if (hasBalanceScope(row) && !scoped.has(row.product_key)) scoped.set(row.product_key, []);
+  if (!scoped.size) return offers;
+  for (const row of source) scoped.get(row.product_key)?.push(row);
+  return offers.filter(offer => {
+    const rows = scoped.get(offer.product_key);
+    if (!rows) return true;
+    const programme = boundPublicProgramme(offer, catalogue);
+    const bound = new Set(programme?.sourceBindings?.map(binding => binding.rateIndex));
+    const tiers = rows.filter(row => row.rate_index !== undefined && bound.has(row.rate_index));
+    return bound.size > 0 && tiers.length === bound.size && tiers.every(row => sourcedBalanceMatch(row, scenario.balance!) !== false);
+  });
+}
+
 export function publicRecommendationRows(rows: readonly RateRow[], catalogue: PublicCatalogueView, section: SectionKey, scenario: RateScenario, includeExistingLegacy = false,
   asOfForProgramme?: (programme: PublicProgramme) => string): RateRow[] {
-  if (catalogue.status === 'unavailable') return [...rows];
-  const current = rows.filter(row => includeExistingLegacy || catalogue.getProduct(row.product_key)?.status !== 'legacy')
+  if (catalogue.status === 'unavailable') return publishedRowsForBalance([...rows], scenario.balance);
+  const current = publishedRowsForBalance([...rows], scenario.balance).filter(row => includeExistingLegacy || catalogue.getProduct(row.product_key)?.status !== 'legacy')
     .map(row => bindCurrentPublicRow(row, catalogue));
-  return dedupeRecommendationRows([...current, ...publicCatalogueOfferRows(catalogue, section, scenario, asOfForProgramme, new Set(current.filter(row => row.public_offer_id).map(row => publicOfferDedupKey(row.product_key, row.public_offer_id!))))]);
+  const offers = publicCatalogueOfferRows(catalogue, section, scenario, asOfForProgramme, new Set(current.filter(row => row.public_offer_id).map(row => publicOfferDedupKey(row.product_key, row.public_offer_id!))));
+  return dedupeRecommendationRows([...current, ...eligibleOfferRows(offers, rows, scenario, catalogue)]);
 }
 
 /** Same candidates as full-section assembly filtered to one product, without
@@ -272,7 +298,7 @@ export function publicRecommendationRowsForProduct(
   asOfForProgramme?: (programme: PublicProgramme) => string,
 ): RateRow[] {
   const selected = rowsForProductKey(rows, productKey);
-  if (catalogue.status === 'unavailable') return [...selected];
+  if (catalogue.status === 'unavailable') return publishedRowsForBalance(selected, scenario.balance);
   const product = catalogue.getProduct(productKey);
   return publicRecommendationRows(selected, { ...catalogue,
     products: product?.section === section ? [product] : [],
@@ -292,12 +318,13 @@ export async function publicRecommendationRowsCooperatively(
   const cancelled = control.cancelled ?? (() => false);
   await yieldControl();
   if (cancelled()) return null;
-  if (catalogue.status === 'unavailable') return [...rows];
+  if (catalogue.status === 'unavailable') return publishedRowsForBalance([...rows], scenario.balance);
   const current: RateRow[] = [];
   let sliceStarted = now();
   for (let offset = 0; offset < rows.length; offset += 1) {
     const row = rows[offset];
-    if (includeExistingLegacy || catalogue.getProduct(row.product_key)?.status !== 'legacy') {
+    if ((scenario.balance == null || sourcedBalanceMatch(row, scenario.balance) !== false)
+      && (includeExistingLegacy || catalogue.getProduct(row.product_key)?.status !== 'legacy')) {
       current.push(bindCurrentPublicRow(row, catalogue));
     }
     if (now() - sliceStarted >= cooperativeSliceMs()) {
@@ -310,7 +337,7 @@ export async function publicRecommendationRowsCooperatively(
     catalogue, section, scenario, control, asOfForProgramme ?? (() => new Date().toISOString()),
     new Set(current.filter(row => row.public_offer_id).map(row => publicOfferDedupKey(row.product_key, row.public_offer_id!))), resolve);
   if (cancelled() || !offers) return null;
-  return dedupeRecommendationRows([...current, ...offers]);
+  return dedupeRecommendationRows([...current, ...eligibleOfferRows(offers, rows, scenario, catalogue)]);
 }
 
 const catalogueSources = new WeakMap<object, number>();
@@ -328,14 +355,18 @@ export function publicCataloguePricingKey(catalogue: PublicCatalogueView): strin
     programmes += catalogue.getProgrammes(product.productId).length;
   }
   // Include programme cardinality so shard hydration restarts pricing while
-  // status stays ready/allLoaded false — without depending on object identity.
+  // status stays ready/allLoaded false â€” without depending on object identity.
   return `${catalogue.generationId ?? ''}:${catalogueSource(catalogue.getProduct)}.${catalogueSource(catalogue.getProgrammes)}:${catalogue.status}:${catalogue.allLoaded ? '1' : '0'}:${catalogue.products.length}:${programmes}`;
 }
 
 /** Ephemeral view for semantic selections; original core assets stay immutable. */
 export function publicComparisonCore(core: CorePayload, catalogue: PublicCatalogueView, scenarioFor: (section: SectionKey) => RateScenario,
   asOfForProgramme?: (programme: PublicProgramme) => string): CorePayload {
-  if (catalogue.status === 'unavailable') return core;
+  if (catalogue.status === 'unavailable') {
+    const rows = core.sections.Savings.rates;
+    const eligible = publishedRowsForBalance(rows, scenarioFor('Savings').balance);
+    return eligible === rows ? core : { ...core, sections: { ...core.sections, Savings: { ...core.sections.Savings, rates: eligible } } };
+  }
   const sections = { ...core.sections };
   for (const section of ['Mortgage', 'Savings', 'TD'] as const) sections[section] = { ...core.sections[section],
     rates: publicRecommendationRows(core.sections[section].rates, catalogue, section, scenarioFor(section), false, asOfForProgramme) };
@@ -506,7 +537,14 @@ export function resolvedPublicRankingRows(
   rows: readonly RateRow[], catalogue: PublicCatalogueView,
   scenarioFor: (row: RateRow) => RateScenario = () => ({}),
 ): { rows: RateRow[]; priced: number; unresolved: number; complete: boolean } {
-  if (catalogue.status === 'unavailable') return { rows: [...rows], priced: rows.length, unresolved: 0, complete: false };
+  if (catalogue.status === 'unavailable') {
+    const eligible = rows.filter(row => {
+      if (!hasBalanceScope(row)) return true;
+      const balance = scenarioFor(row).balance;
+      return balance == null || sourcedBalanceMatch(row, balance) !== false;
+    });
+    return { rows: eligible, priced: eligible.length, unresolved: rows.length - eligible.length, complete: false };
+  }
   const resolved: RateRow[] = [];
   let unresolved = 0;
   for (const row of rows) {
@@ -533,7 +571,7 @@ export async function resolvedPublicRankingRowsCooperatively(
   await yieldControl();
   if (cancelled()) return null;
   if (catalogue.status === 'unavailable') {
-    return { rows: [...rows], priced: rows.length, unresolved: 0, complete: false };
+    return resolvedPublicRankingRows(rows, catalogue, scenarioFor);
   }
   const resolved: RateRow[] = [];
   let unresolved = 0;

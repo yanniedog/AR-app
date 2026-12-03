@@ -48,7 +48,7 @@ import { ScreenScrollView } from '../../src/components/Screen';
 import { AppText, Button, Card, IconButton, Row } from '../../src/components/ui';
 import { filterBankInsightsForSuitability, filterBankInsightsForSuitabilityCooperatively } from '../../src/data/bankInsights';
 import { uiDate, uiJoin, uiLabel, uiProductName, uiProviderName, uiSectionName } from '../../src/lib/uiCopy';
-import { selectedTargetConstraint, targetConstraintContradicted } from '../../src/lib/selectedTargetConstraints';
+import { selectedTargetConstraint, targetConstraintBlocksCalculation } from '../../src/lib/selectedTargetConstraints';
 import { uiTargetConstraint } from '../../src/lib/financialUiCopy';
 import { formatRate, isNonStandard, toFraction } from '../../src/data/format';
 import { normalizedProductFacts } from '../../src/data/productFacts';
@@ -159,7 +159,7 @@ export default function ProductDetail() {
       const offers = publicProductOfferRows(
         publicProduct,
         publicCatalogue,
-        scenarioFor(publicProduct.section),
+        scenarioFor(publicProduct.section), undefined, rowsForProductKey(core.sections[publicProduct.section].rates, productKey),
       );
       if (!offers.length) return fromCore;
       const section = publicProduct.section;
@@ -358,7 +358,7 @@ export default function ProductDetail() {
     // This legacy model compares the persisted current account and principal.
     // Its assumptions cannot consume a target priced for exploratory inputs.
     if (fromRatesComparison || !row || found?.section !== 'Mortgage' || !detail || !detailsProducts) return null;
-    if (selectedConstraint && targetConstraintContradicted(selectedConstraint)) return null;
+    if (selectedConstraint && targetConstraintBlocksCalculation(selectedConstraint)) return null;
     const currentRef = scenario.currentProducts.mortgage;
     const horizonScenario = switchHorizon == null ? calculationScenario : {
       ...calculationScenario,
