@@ -614,7 +614,7 @@ export default function RatesWorkspace() {
   }, [section, baseRows, publicPricing.mortgageScope, resolvedCatalogueRows, mortgagePricingReady, mortgageInputsInvalid, indexedPricing, path.length, hierarchyScoped]);
 
   const savedSavingsScope = section === 'Savings' && profileSectionCount(prefs.profileFilters, section) > 0;
-  const lenderWebsiteOnly = prefs.lenderWebsiteOnly !== false;
+  const lenderWebsiteOnly = filters.lenderWebsiteOnly ?? (prefs.lenderWebsiteOnly !== false);
   const catalogueDetails = verifiedCatalogueDetails(core, coreIntegrity, manifest, details);
   const sourceWebsite = useCallback((key: string) => catalogue.getProduct(key)?.sourceEvidence?.url, [catalogue]);
   const lenderWebsite = useMemo(() => lenderPageLookup(catalogueDetails?.products, sourceWebsite), [catalogueDetails, sourceWebsite]);
@@ -1314,7 +1314,7 @@ export default function RatesWorkspace() {
           contentContainerStyle={{ ...screenScrollContentStyle(theme, 0, controlsWidth), paddingTop: 8, paddingBottom: 8 }}>
           <View testID="rates-task-controls" style={{ gap: 8 }}>
             <SegmentedControl options={sectionOptions} value={section} onChange={changeSection} />
-            <LenderWebsiteToggle />
+            <LenderWebsiteToggle checked={lenderWebsiteOnly} />
             {depositProductCount !== null ? <Button variant="secondary" testID="open-deposit-catalogue"
               title={uiJoin('All published products', ' · ', uiCount(depositProductCount))}
               onPress={() => router.push({ pathname: '/catalogue', params: { section, view: 'published' } })} /> : null}

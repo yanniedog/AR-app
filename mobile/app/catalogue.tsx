@@ -9,6 +9,7 @@ import { useDetailsCatalogue } from '../src/hooks/useDetailsCatalogue';
 import { usePublicRateCatalogue } from '../src/data/publicRateCatalogue';
 import { lenderPageLookup } from '../src/lib/productPageUrl';
 import { SearchBar } from '../src/components/controls';
+import { useRatesSession } from '../src/data/ratesSession';
 import { useStore } from '../src/data/store';
 import { depositMembershipDigest, depositProducts } from '../src/data/depositCatalogue';
 import { formatBalanceRange, humanizeEnum } from '../src/data/format';
@@ -42,7 +43,8 @@ function PublishedTier({ item, section, showProduct = false }: { item: RateRow; 
 function PublishedDeposits({ section, productKey, allRates }: { section: 'Savings'; productKey?: string; allRates: boolean }) {
   const { core, manifest, details, loading, retry } = useDetailsCatalogue();
   const catalogue = usePublicRateCatalogue(manifest);
-  const websiteOnly = useStore(state => state.prefs.lenderWebsiteOnly !== false);
+  const defaultWebsiteOnly = useStore(state => state.prefs.lenderWebsiteOnly !== false);
+  const websiteOnly = useRatesSession(state => state.sections[section].filters.lenderWebsiteOnly) ?? defaultWebsiteOnly;
   const linked = useMemo(() => lenderPageLookup(details?.products, key => catalogue.getProduct(key)?.sourceEvidence?.url), [details, catalogue]);
   const [query, setQuery] = useState('');
   const [requestedPage, setPage] = useState(1);
@@ -65,7 +67,7 @@ function PublishedDeposits({ section, productKey, allRates }: { section: 'Saving
     <View style={{ flex: 1, gap: 8, paddingHorizontal: 16 }}>
       <AppText variant="h3">{selected ? uiProductName(selected[0]) : uiLabel(allRates ? 'All published rates' : 'All published products')}</AppText>
       {core ? <AppText variant="small">{uiJoin('Observed', ' · ', uiDate(core.run_date))}</AppText> : null}
-      <LenderWebsiteToggle />
+      <LenderWebsiteToggle checked={websiteOnly} />
       {websiteOnly && !details ? <AppText>{uiLabel(loading ? 'Loading' : 'Catalogue unavailable')}</AppText> : null}
       {websiteOnly && !details && !loading ? <Button title="Retry" onPress={retry} /> : null}
       {selected ? <>

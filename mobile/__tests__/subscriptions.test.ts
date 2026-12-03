@@ -1,3 +1,4 @@
+import { resolveRatesIntent } from '../src/lib/ratesIntent';
 import { setSuitabilityAllowed } from '../src/data/suitabilityGate';
 import { computeChanges } from '../src/data/notifications';
 import { makeSavedRateRef } from '../src/data/savedRates';
@@ -160,6 +161,9 @@ describe('filter matching helpers', () => {
     const legacy = makeSearchSubscription(input);
     const filtered = makeSearchSubscription({...input, filters:{...filters, lenderWebsiteOnly:true}});
     expect(filtered.id).not.toBe(legacy.id);
+    expect(filtered.label).toContain('Lender website available');
+    expect(resolveRatesIntent({sub:legacy.id},'Mortgage',[legacy]).patch.filters?.lenderWebsiteOnly).toBe(false);
+    expect(resolveRatesIntent({sub:filtered.id},'Mortgage',[filtered]).patch.filters?.lenderWebsiteOnly).toBe(true);
     expect(makeSearchSubscription({...input, filters:{...filters,lenderWebsiteOnly:false}}).id).toBe(legacy.id);
     const details = {linked:{links:{overview:'https://www.westpac.com.au/'}}};
     const source = (key: string) => key === 'source' ? 'https://www.commbank.com.au/accounts' : undefined;
