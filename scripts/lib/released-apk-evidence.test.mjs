@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { candidateHeadChecks, presentationOnly } from './released-apk-evidence.mjs';
+import { candidateHeadChecks, presentationOnly, releasedFinding } from './released-apk-evidence.mjs';
 
 const identity = { sha: 'a'.repeat(40), number: 12, repo: 'owner/app' };
 const artifact = 'b'.repeat(40);
@@ -132,4 +132,25 @@ test('artifact reader verifies bytes before evaluating complete checkpoints', ()
     assert.equal(result.status, 0);
     assert.equal(JSON.parse(result.stdout).evidence.completeCheckpoints, !errors.length);
   }
+});
+
+test('only the released workflow finding can be tracked beside the independently verified paired edition', () => {
+  const f = fixture();
+  const day = 'app-payload-2026-12-03-r000001';
+  f.findings.source.tag = day;
+  const pair = { report: { edition: { tag: day, coreSha256: f.findings.source.sha256 } } };
+  const changed = [{ filename: 'mobile/src/components/FilterSheet.tsx', additions: 1, deletions: 0, patch: '@@ -1,1 +1,2 @@ function FilterSheetInner({\n+  const draftCount = counted.count;', status: 'modified', sha: 'c'.repeat(40) }];
+  const read = key => f.api[key];
+  const report = () => ({ receipt: f.receipt, evidence: f.findings });
+  const evaluate = () => releasedFinding(changed, f.checks, { ...identity, baseSha: 'e'.repeat(40) }, read, report, pair);
+  assert.equal(evaluate().checkId, 1);
+  assert.equal(evaluate().artifactId, 333);
+  f.receipt.tag = 'candidate-' + identity.sha;
+  assert.equal(evaluate(), null);
+  f.receipt.tag = 'app-v1.0.452';
+  f.findings.source.tag = 'app-payload-2026-12-03-r000002';
+  assert.equal(evaluate(), null);
+  f.findings.source.tag = day;
+  pair.report.edition.coreSha256 = 'e'.repeat(64);
+  assert.equal(evaluate(), null);
 });
