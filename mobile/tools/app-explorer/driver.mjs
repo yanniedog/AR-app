@@ -16,7 +16,7 @@ const SCHEME = 'arrates';
 
 // Routes reachable by deep link without parameters (see app/+native-intent.tsx).
 export const CRAWL_ROUTES = [
-  '/browse', '/watchlist', '/market', '/tools', '/trends', '/search', '/banks', '/bank-rates',
+  '/browse', '/watchlist', '/market', '/tools', '/trends', '/search', '/banks', '/bank-behaviour', '/bank-rates',
   '/categories', '/catalogue', '/compare', '/matches', '/calculator', '/projections', '/profile',
   '/research', '/rba', '/rba-response', '/settings', '/about', '/terms', '/privacy', '/third-party-notices',
   '/node', '/passthrough', '/calculation-receipt', '/rate-receipt',
