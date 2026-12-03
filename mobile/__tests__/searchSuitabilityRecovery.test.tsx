@@ -609,7 +609,10 @@ test('the canonical list pages all 24 rows in groups of 20 and taps preserve the
 });
 test('unlisted entries stay verified product identities without fabricated rates or description UI', () => {
   mockState.prefs.includeNonStandard = true;
-  mockState.details.products['unlisted-key'] = { description: 'Unique provider marketing sentence', displayIdentity: { name: 'Verified Name', provider: 'Recorded Bank' } };
+  mockState.details.products['unlisted-key'] = { description: 'Unique provider marketing sentence',
+    displayIdentity: { name: 'Verified Name', provider: 'Recorded Bank', productCategory: 'TERM_DEPOSITS' } };
+  mockState.details.products['wrong-section'] = { displayIdentity: { name: 'Home loan', productCategory: 'RESIDENTIAL_MORTGAGES' } };
+  mockState.details.products['unknown-section'] = { displayIdentity: { name: 'Unclassified' } };
   let tree: any; act(() => { tree = TestRenderer.create(<Search />); });
   try {
     act(() => mockSurfaces.get('rates.results').actions['search.filters.open']());
@@ -619,7 +622,8 @@ test('unlisted entries stay verified product identities without fabricated rates
     const data = tree.root.findByType('FlashList' as any).props.data; expect(data).toHaveLength(1);
     expect(data[0]).not.toHaveProperty('rate'); expect(tree.root.findAllByType('ProductCard' as any)).toHaveLength(0);
     expect(tree.root.findAllByType('AppText' as any).map((node: any) => String(node.props.children)).join(' ')).not.toContain('Unique provider marketing sentence');
-    const row = tree.root.findAllByType('TouchTarget' as any).find((node: any) => node.props.accessibilityLabel === 'Verified Name, Recorded Bank, No listed rate');
+    const row = tree.root.findAllByType('TouchTarget' as any).find((node: any) => node.props.testID === 'product-unlisted:unlisted-key');
+    expect(row.props.accessibilityLabel).toMatch(/^Verified Name, Recorded Bank, .+, No listed rate$/);
     act(() => row.props.onPress());
     expect(router.push).toHaveBeenCalledWith({ pathname: '/product/[key]', params: { key: 'unlisted-key' } });
   } finally { act(() => tree.unmount()); }

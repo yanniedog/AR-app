@@ -19,6 +19,14 @@ def adb(*args):
     return subprocess.check_output(['adb', *args], timeout=45)
 
 
+def diagnostic(*args):
+    try:
+        return subprocess.run(['adb', *args], timeout=20, stdout=subprocess.PIPE,
+                              stderr=subprocess.STDOUT, check=False).stdout
+    except (OSError, subprocess.TimeoutExpired) as error:
+        return str(error).encode()
+
+
 def hierarchy():
     for attempt in range(4):
         # A failed dump must not replay the preceding viewport.
@@ -110,9 +118,13 @@ def verify(args):
                 adb('shell', 'input', 'text', args.query.replace(' ', '%s'))
                 adb('shell', 'input', 'keyevent', 'KEYCODE_ENTER')
             previous, same = None, 0
-            for page in range(1, 2 * len(expected) + 1):
+            # Allow two unchanged viewports after traversing even a one-tier result.
+            for page in range(1, 2 * len(expected) + 3):
                 xml, nodes = hierarchy()
                 archive.writestr(f'viewport-{page:04}.xml', xml)
+                if page == 1 or page % 20 == 0:
+                    memory = diagnostic('shell', 'dumpsys', 'meminfo', PACKAGE)
+                    archive.writestr(f'memory-{page:04}.txt', memory)
                 lists = [n for n in nodes if resource(n) == f"published-deposit-tiers-{args.section}-{source['sha256']}"]
                 if len(lists) != 1:
                     raise ValueError('Visible tier list is missing or bound to a different section or core')
@@ -151,6 +163,15 @@ def verify(args):
                     str(x), str(top + height // 4), '1000')
             else:
                 raise ValueError('Did not reach the end of the tier list')
+    except Exception as error:
+        receipt['failure'] = str(error)
+        (out / 'failure.png').write_bytes(diagnostic('exec-out', 'screencap', '-p'))
+        (out / 'android-exit-info.txt').write_bytes(diagnostic('shell', 'dumpsys', 'activity', 'exit-info', PACKAGE))
+        (out / 'android-crash.txt').write_bytes(diagnostic('logcat', '-b', 'crash', '-d', '-v', 'threadtime'))
+        events = diagnostic('logcat', '-b', 'events', '-d', '-v', 'threadtime').splitlines()
+        (out / 'android-events.txt').write_bytes(b'\n'.join(line for line in events if
+            PACKAGE.encode() in line or b'am_low_memory' in line))
+        raise
     finally:
         receipt.update(observedProducts=len({key for key, _ in seen}), observedTiers=len(seen),
                        missing=[list(k) for k in expected if k not in seen], differences=list(errors.values()))

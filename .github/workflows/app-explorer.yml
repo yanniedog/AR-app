@@ -164,6 +164,16 @@ jobs:
     needs: candidate-apk
     runs-on: ubuntu-latest
     timeout-minutes: 110
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - section: Savings
+            query: ''
+            receipt: Savings
+          - section: TD
+            query: 'Notice Saver'
+            receipt: TD-notice-savers
     permissions:
       contents: read
     steps:
@@ -189,6 +199,9 @@ jobs:
           sudo udevadm trigger --name-match=kvm
       - name: Read each published Savings tier from its visible Android text
         uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
+        env:
+          DISPLAY_SECTION: ${{ matrix.section }}
+          DISPLAY_QUERY: ${{ matrix.query }}
         with:
           api-level: 34
           target: google_apis
@@ -200,13 +213,12 @@ jobs:
             adb shell wm size 1080x2400
             adb shell wm density 240
             adb install -r -g candidate/app.apk
-            python3 mobile/tools/app-explorer/savings_display.py --apk candidate/app.apk --source-sha "$(cat candidate/source-sha.txt)" --out savings-display/Savings
-            python3 mobile/tools/app-explorer/savings_display.py --apk candidate/app.apk --source-sha "$(cat candidate/source-sha.txt)" --section TD --query 'Notice Saver' --out savings-display/TD-notice-savers
+            python3 mobile/tools/app-explorer/savings_display.py --apk candidate/app.apk --source-sha "$(cat candidate/source-sha.txt)" --section "$DISPLAY_SECTION" --query "$DISPLAY_QUERY" --out savings-display
       - name: Save on-screen evidence
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: savings-display-${{ github.event.pull_request.head.sha }}
+          name: savings-display-${{ matrix.receipt }}-${{ github.event.pull_request.head.sha }}
           path: savings-display/
           retention-days: 7
           if-no-files-found: warn
