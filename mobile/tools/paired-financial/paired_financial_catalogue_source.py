@@ -15,6 +15,8 @@ from paired_financial_candidate import REPO, api
 from paired_financial_measure import write
 
 RECIPES = {
+    732: ("savings-catalogue-candidate.yml", "567e5f69fb993d361013ddcb545030e00d134c74",
+          ["Savings-website-on", "Savings-website-off", "Savings-unpriced-website-on", "Savings-unpriced-website-off"]),
     726: ("savings-catalogue-candidate.yml", "ddce4c2d26b465be8e7aea1cd5c7c03a16011e6f",
           ["Savings", "Savings-unpriced", "Savings-selected"]),
     716: ("deposit-candidate-evidence.yml", "055960afd6868f88d2ecb813c515edc0c75a15c7",
@@ -138,6 +140,15 @@ def main(directory, pr):
     if feature["state"] != "open" or feature["head"]["repo"]["full_name"] != REPO:
         raise ValueError("Expected the open same-repository feature PR")
     head = feature["head"]["sha"]
+    base_ref = feature["base"]["ref"]
+    if base_ref != "main":
+        if pr != 732:
+            raise ValueError("Unexpected base for reviewed feature")
+        catalogue = api("pulls/726")
+        if (feature["base"]["repo"]["full_name"] != REPO or
+            catalogue["head"]["repo"]["full_name"] != REPO or base_ref != catalogue["head"]["ref"] or
+            catalogue["head"]["sha"] != feature["base"]["sha"]):
+            raise ValueError("Website feature's stacked base is not the reviewed Savings catalogue")
     if (
         not re.fullmatch("[0-9a-f]{40}", head)
         or api("contents/" + workflow + "?ref=" + head)["sha"] != reviewed_blob
@@ -160,7 +171,7 @@ def main(directory, pr):
         and any(
             p["number"] == pr
             and p["head"]["sha"] == head
-            and p["base"]["ref"] == "main"
+            and p["base"]["ref"] == base_ref
             for p in r["pull_requests"]
         )
     ]

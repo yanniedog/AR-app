@@ -1,0 +1,128 @@
+name: Native lender website prequalification
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/native-lender-website-prequalification.yml'
+      - 'mobile/tools/paired-financial/*website*'
+      - 'mobile/tools/paired-financial/*catalogue*'
+permissions:
+  contents: read
+  pull-requests: read
+  actions: read
+concurrency:
+  group: native-lender-website-prequalification-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  inputs:
+    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository
+    outputs:
+      sections: ${{ steps.sources.outputs.sections }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - id: sources
+        name: Authenticate the existing Android binary and freeze the public edition
+        env:
+          FEATURE_PR: '732'
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          sections=$(python3 mobile/tools/paired-financial/paired_financial_catalogue_source.py evidence/binary "$FEATURE_PR")
+          echo "sections=$sections" >> "$GITHUB_OUTPUT"
+          python3 mobile/tools/paired-financial/paired_financial_measure.py prepare evidence/sources
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: website-native-inputs-${{ github.run_attempt }}
+          path: evidence/
+          retention-days: 7
+          if-no-files-found: error
+
+  native:
+    needs: inputs
+    runs-on: ubuntu-latest
+    timeout-minutes: 200
+    strategy:
+      fail-fast: false
+      matrix:
+        section: ${{ fromJSON(needs.inputs.outputs.sections) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: website-native-inputs-${{ github.run_attempt }}
+          path: evidence
+      - name: Enable KVM and install the native hierarchy reader
+        run: |
+          set -euo pipefail
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          python3 -m pip install --target "$RUNNER_TEMP/native-python" uiautomator2==3.7.1
+      - name: Verify visible identities on the frozen Android edition
+        uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
+        env:
+          CENSUS: ${{ matrix.section }}
+          PYTHONPATH: ${{ runner.temp }}/native-python
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          ram-size: 4096M
+          disk-size: 8G
+          script: bash mobile/tools/paired-financial/paired_financial_catalogue_run.sh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: website-proof-${{ matrix.section }}-${{ github.run_attempt }}
+          path: |
+            evidence/native/
+            evidence/binary/source.json
+            evidence/sources/edition.json
+          retention-days: 7
+          if-no-files-found: error
+
+  compare:
+    needs: native
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: website-native-inputs-${{ github.run_attempt }}
+          path: evidence
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          pattern: website-proof-*-${{ github.run_attempt }}
+          path: evidence/artifacts
+      - name: Recompute both inventories directly from all four native role archives
+        env:
+          ATTEMPT: ${{ github.run_attempt }}
+        run: |
+          set -euo pipefail
+          mkdir -p evidence/website-native
+          for role in Savings-website-on Savings-website-off Savings-unpriced-website-on Savings-unpriced-website-off; do
+            input="evidence/artifacts/website-proof-$role-$ATTEMPT"
+            cmp "$input/binary/source.json" evidence/binary/source.json
+            cmp "$input/sources/edition.json" evidence/sources/edition.json
+            mv "$input/native" "evidence/website-native/$role"
+          done
+          python3 mobile/tools/paired-financial/paired_financial_website_replay.py evidence/sources evidence/website-native \
+            "$(jq -er .apkSha256 evidence/binary/source.json)" "$(jq -er .sourceSha evidence/binary/source.json)" evidence/website-comparison.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: website-native-comparison-${{ github.run_attempt }}
+          path: evidence/website-comparison.json
+          if-no-files-found: error
