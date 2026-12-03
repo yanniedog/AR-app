@@ -114,6 +114,24 @@ def open_tiers(tab, prefix, archive):
     raise RuntimeError('Could not reach the published tier list for the requested section and core')
 
 
+def verify_catalogue_return(section, archive):
+    """Verify Back from all tiers to product groups and from groups to the originating Rates tab."""
+    for stage, identifier in [('groups', 'open-published-deposit-tiers'), ('rates', 'open-deposit-catalogue')]:
+        adb('shell', 'input', 'keyevent', 'KEYCODE_BACK')
+        deadline = time.monotonic() + 45
+        while time.monotonic() < deadline:
+            xml, nodes = hierarchy()
+            on_route = any(resource(n) == identifier and n.get('visible-to-user') != 'false' for n in nodes)
+            selected = any(n.get('selected') == 'true' and section in (n.get('text'), n.get('content-desc')) for n in nodes)
+            if on_route and (stage == 'groups' or selected):
+                archive.writestr('back-to-' + stage + '.xml', xml)
+                break
+            time.sleep(0.4)
+        else:
+            archive.writestr('back-timeout-' + stage + '.xml', xml)
+            raise ValueError('Back did not return to ' + stage)
+
+
 def enter_search(query, prefix, products, tiers, archive):
     if not re.fullmatch(r'[A-Za-z0-9 ]+', query):
         raise ValueError('Android search input requires letters, digits and spaces')
@@ -192,7 +210,7 @@ def select_precise_tier(row, source, stem):
             left, top, right, bottom = rect(bodies[0])
             for n in nodes:
                 x, y, r, b = rect(n)
-                if not (left <= x < r <= right and top < y < b < bottom and n.get('enabled') == 'true'):
+                if not (left <= x < r <= right and top < y < b < bottom and n.get('enabled') == 'true' and n.get('visible-to-user') != 'false'):
                     continue
                 if resource(n).startswith('["published-deposit-details",') and json.loads(resource(n)) == wanted:
                     if n.get('content-desc') != 'Product details' or n.get('clickable') != 'true':
@@ -284,6 +302,10 @@ def verify(args):
         with ZipFile(out / 'native-hierarchies.zip', 'w', ZIP_DEFLATED) as archive:
             prefix = f"published-deposit-tiers-{args.section}-{source['sha256']}-"
             open_tiers('Savings' if args.section == 'Savings' else 'Term deposits', prefix, archive)
+            if getattr(args, 'selected_precision', False) and args.section == 'Savings' and not args.query:
+                verify_catalogue_return('Savings', archive)
+                with ZipFile(out / 'reopened-catalogue.zip', 'w', ZIP_DEFLATED) as reopened:
+                    open_tiers('Savings', prefix, reopened)
             if args.query:
                 enter_search(args.query, prefix, receipt['expectedProducts'], len(rows), archive)
             next_page, page_keys, shown_range = 1, set(), None
@@ -326,7 +348,7 @@ def verify(args):
                     raise ValueError(f'Expected page {next_page}, observed {current_page}')
                 left, top, right, bottom = rect(lists[0])
                 for node in nodes:
-                    if not resource(node).startswith('["published-deposit-tier",'):
+                    if node.get('visible-to-user') == 'false' or not resource(node).startswith('["published-deposit-tier",'):
                         continue
                     x, y, r, b = rect(node)
                     if not (left <= x < r <= right and top < y < b < bottom):

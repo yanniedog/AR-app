@@ -50,6 +50,12 @@ class SavingsPageCensus(TestCase):
             self.assertEqual([p['observed'] for p in proof['pages']], [20, 1])
             self.assertEqual(proof['observedTiers'], 21)
 
+    def test_hidden_native_tier_cannot_complete_a_visually_contained_page(self):
+        xml, nodes = viewport(1, 1, [1, 2], 2, 1, 2)
+        nodes[1]['visible-to-user'] = 'false'
+        with TemporaryDirectory() as tmp, self.assertRaisesRegex(ValueError, '1 distinct tiers'):
+            self.verify(2, [(xml, nodes)], Path(tmp))
+
     def test_rejects_a_footer_with_an_unseen_tier(self):
         with TemporaryDirectory() as tmp, self.assertRaisesRegex(ValueError, '1 distinct tiers'):
             self.verify(2, [viewport(1, 1, [1], 2, 1, 2)], Path(tmp))
