@@ -298,6 +298,20 @@ test('temporary filters reset paging and never erase the saved profile; clearing
     expect(useRatesSession.getState().sections.Mortgage.filters.providers).toEqual(['B']);
   } finally { act(() => tree.unmount()); }
 });
+test('typing a new query withholds rows before the debounced search changes', () => {
+  const hook = jest.requireMock('../src/hooks/useDebouncedValue');
+  const original = hook.useDebouncedValue;
+  const debounce = jest.spyOn(hook, 'useDebouncedValue').mockImplementation(() => '');
+  const tree = mount(), list = () => tree.root.findByType('FlashList').props;
+  try {
+    expect(list().data.length).toBeGreaterThan(0);
+    act(() => updateRatesSection('Mortgage', { query: 'lender that does not exist' }, true));
+    expect(list().data).toHaveLength(0);
+    debounce.mockImplementation(original);
+    act(() => updateRatesSection('Mortgage', { query: '' }, true));
+    expect(list().data.length).toBeGreaterThan(0);
+  } finally { act(() => tree.unmount()); debounce.mockRestore(); }
+});
 test('a pending change to repayment, provider or rate type never displays the previous page', () => {
   const prepared = jest.requireMock('../src/hooks/usePreparedSearchRows');
   const originalPrepare = prepared.usePreparedSearchRows;

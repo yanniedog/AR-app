@@ -866,7 +866,8 @@ export default function RatesWorkspace() {
       filters: { ...EMPTY_FILTERS }, includeNonStandardOverride: true }, true);
   }, []);
   const intentPending = Boolean(intentKey && consumedIntent.current !== intentKey) || !session.initialized;
-  const searchPending = intentPending || (!task.intentError && (availability === 'unlisted' ? !catalogueDetails
+  const queryPending = query !== debouncedQuery;
+  const searchPending = intentPending || queryPending || (!task.intentError && (availability === 'unlisted' ? !catalogueDetails
     : section === 'Mortgage' && !mortgageCriteriaReady && !isDefaultMortgageBrowse ? false
     : detailFiltersPending || searchIndexLoading || !publicPricing.ready || !preparedResults.ready));
   useEffect(() => { if (core != null && preparedResults.ready) bootMark('rows-prepared'); }, [core, preparedResults.ready]);
@@ -878,7 +879,7 @@ export default function RatesWorkspace() {
   useEffect(() => { if (core != null && cooperativePricing.leadingScope) bootMark('leading-scoped'); }, [core, cooperativePricing.leadingScope]);
   const ratesSettled = core != null && !searchPending;
   // Mirrors the searchPending branches above so the last-blocker mark names the real condition.
-  const blockers = (intentPending ? ['intent']
+  const blockers = (intentPending ? ['intent'] : queryPending ? ['query']
     : task.intentError ? []
     : availability === 'unlisted' ? [!catalogueDetails && 'catalogue']
     : section === 'Mortgage' && !mortgageCriteriaReady && !isDefaultMortgageBrowse ? []
