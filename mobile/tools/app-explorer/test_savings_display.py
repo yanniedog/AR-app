@@ -44,7 +44,9 @@ class SavingsPageCensus(TestCase):
     def test_next_page_may_take_one_frame(self):
         first = viewport(1, 2, range(1, 21), 21, 1, 20)
         with TemporaryDirectory() as tmp:
-            proof = self.verify(21, [first, first, viewport(2, 2, [21], 21, 21, 21)], Path(tmp))
+            proof = self.verify(21, [first, first, (b'', [node('published-deposit-count')]),
+                                     viewport(2, 2, [21], 21, 21, 21)], Path(tmp))
+            self.assertEqual(proof['pageTransitions'], [3])
             self.assertEqual([p['observed'] for p in proof['pages']], [20, 1])
             self.assertEqual(proof['observedTiers'], 21)
 

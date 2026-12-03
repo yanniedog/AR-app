@@ -193,6 +193,8 @@ def verify(args):
                 enter_search(args.query, prefix, receipt['expectedProducts'], len(rows), archive)
             next_page, page_keys, shown_range = 1, set(), None
             receipt['pages'] = []
+            receipt['pageTransitions'] = []
+            blank_frames = 0
             previous, same, transition_waits = None, 0, 0
             # Include room for short pages and asynchronous page transitions.
             for page in range(1, 6 * len(expected) + 8):
@@ -203,8 +205,17 @@ def verify(args):
                     memory = diagnostic('shell', 'dumpsys', 'meminfo', PACKAGE)
                     archive.writestr(f'memory-{page:04}.txt', memory)
                 lists = [n for n in nodes if resource(n).startswith(prefix)]
+                if not lists and receipt['pages'] and any(resource(n) == 'published-deposit-count' for n in nodes):
+                    # The keyed scroll container is remounted at the top of the new page.
+                    # Keep those transient frames as evidence and never credit any row in them.
+                    if not any(resource(n).startswith('published-deposit-tiers-') for n in nodes) and blank_frames < 5:
+                        blank_frames += 1
+                        receipt['pageTransitions'].append(page)
+                        time.sleep(0.4)
+                        continue
                 if len(lists) != 1:
                     raise ValueError('Visible tier list is missing or bound to a different section or core')
+                blank_frames = 0
                 current_page, pages = map(int, resource(lists[0]).removeprefix(prefix).split('-'))
                 if current_page == next_page - 1 and transition_waits < 8:
                     transition_waits += 1
