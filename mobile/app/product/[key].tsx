@@ -934,7 +934,7 @@ export default function ProductDetail() {
         />
 
         <DetailGroup title="Fees" icon="cash-outline" items={detail?.fees} loading={detailsLoading} />
-        {historySurfaceReady ? <ProductBankBehaviour provider={row.provider} section={section} /> : null}
+        {historySurfaceReady ? <ProductBankBehaviour product={row.product_name} provider={row.provider} section={section} /> : null}
         <SectionTitle text="Published product history" icon="trending-up-outline" />
         <Card style={{ marginBottom: 16 }}>
           <AppText variant="tiny" color="textFaint" style={{ marginBottom: 8 }}>

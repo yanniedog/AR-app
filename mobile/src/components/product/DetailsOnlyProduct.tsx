@@ -59,7 +59,7 @@ export function DetailsOnlyProduct({ productKey, programmeId, rateScenario }: { 
       <AppText variant="small">{uiLabel(details ? 'Unavailable' : 'Unverified')}</AppText>
       <Button title="Retry" variant="secondary" onPress={retry} />
     </>}
-    {provider && section ? <ProductBankBehaviour provider={provider} section={section} /> : null}
+    {provider && section ? <ProductBankBehaviour product={identity.name ?? product?.name} provider={provider} section={section} /> : null}
     <ProductEvidenceDisclosure productKey={productKey} />
   </View></ScreenScrollView></ProductPageLinks>;
 }
