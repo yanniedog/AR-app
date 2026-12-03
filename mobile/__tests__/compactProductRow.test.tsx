@@ -439,7 +439,7 @@ test.each([
     const visibleText = (node: any): string => typeof node === 'string' ? node : (node.children ?? []).map(visibleText).join('');
     expect(visibleText(line)).toBe(expected);
     expect(basis.props.children).toBe(interestOnly ? 'Interest only' : 'P&I');
-    expect(basis.props.color).toBe(interestOnly ? 'warning' : 'primary');
+    expect(basis.props.color).toBe(interestOnly ? 'repaymentIO' : 'repaymentPI');
     expect(line.props.color).toBeUndefined();
     expect(JSON.stringify(line.props.style)).not.toMatch(/"color"/);
     expect(mainTarget(tree).props.accessibilityLabel).toContain(expected);

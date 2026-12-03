@@ -1,4 +1,4 @@
-import { usePathname } from 'expo-router';
+import { useNavigationContainerRef, usePathname } from 'expo-router';
 import React, { useCallback, useEffect, useRef } from 'react';
 import { Animated, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -48,13 +48,14 @@ function TabItem({ route, focused, onPress, labelLines, fontScale }: {
 /** Stable task destinations; returning from a detail preserves the mounted navigator. */
 export function AppTabBar() {
   const theme = useTheme(), insets = useSafeAreaInsets(), pathname = usePathname();
+  const navigation = useNavigationContainerRef();
   const hydrated = useStore(state => state.hydrated);
   const { fontScale } = useWindowDimensions(), active = resolveActiveTab(pathname);
   const layout = getTabBarLayout(fontScale);
   const onPress = useCallback((route: PrimaryTabRouteName) => {
     if (resolveActiveTab(pathname) === route && isPrimaryTabRootPath(pathname, route)) { hapticSelection(); return; }
-    navigateToPrimaryTab(route, pathname);
-  }, [pathname]);
+    navigateToPrimaryTab(route, pathname, navigation.current);
+  }, [pathname, navigation]);
   if (!shouldShowAppTabBar(pathname, hydrated)) return null;
   return <View accessibilityRole="tablist" style={{ flexDirection: 'row', backgroundColor: theme.colors.surface,
     height: layout.contentHeight + insets.bottom, paddingBottom: insets.bottom,
