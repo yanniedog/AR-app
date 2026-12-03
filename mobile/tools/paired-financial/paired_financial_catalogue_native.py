@@ -45,8 +45,9 @@ def press(node):
 
 
 class Reader:
-    def __init__(self):
+    def __init__(self, website_mode=None):
         import uiautomator2
+        self.website_mode = website_mode
 
         self.device = uiautomator2.connect(os.environ.get("ANDROID_SERIAL"))
 
@@ -65,6 +66,15 @@ class Reader:
         while time.monotonic() < deadline:
             raw, nodes = self.view()
             sequence += 1
+            if self.website_mode == 'on':
+                labels = {text(n) for n in nodes}
+                if 'Catalogue unavailable' in labels:
+                    archive.writestr(f'{phase}-unavailable.xml', raw)
+                    raise ValueError('Frozen catalogue link membership unavailable on the phone')
+                if 'Loading' in labels:
+                    archive.writestr(f'{phase}-loading-{sequence:03}.xml', raw)
+                    time.sleep(0.7)
+                    continue
             if any(native_id(n).startswith(prefix) for n in nodes):
                 archive.writestr(f"{phase}-opened-tiers.xml", raw)
                 return
@@ -507,7 +517,7 @@ def run(section, sources, apk, out, sha):
     if not rows or len(expected) != len(rows):
         raise ValueError("Missing or ambiguous published tier keys")
     prefix = f"published-deposit-tiers-{section}-{edition['coreSha256']}-"
-    reader = Reader()
+    reader = Reader(mode)
     seen = set()
     page = 1
     pages = {}
