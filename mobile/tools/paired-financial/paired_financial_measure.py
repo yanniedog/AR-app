@@ -425,11 +425,23 @@ def native_data(directory, sources, scope, candidate):
                'restricted-savings-profile': 'paired_financial_behavior', 'tcu-balance-scope': 'paired_financial_behavior'}
     proofs = []
     for behavior in load(scope)['behaviors']:
-        if behavior not in modules and behavior != 'bank-rate-comparator':
+        online = {'bank-behaviour-ranking': ('online-rankings', 'rankings.json'),
+                  'saved-product-navigation': ('online-navigation', 'saved-navigation.json')}
+        if behavior not in modules and behavior not in online and behavior != 'bank-rate-comparator':
             raise ValueError('No protected native proof for ' + behavior)
         path = directory / 'behaviors' / behavior
         path.mkdir(parents=True)
-        if behavior == 'bank-rate-comparator':
+        if behavior in online:
+            folder, receipt = online[behavior]
+            captures = directory / folder
+            observed = load(captures / receipt)
+            build = load(directory / 'installed.json')
+            if observed.get('edition') != edition or any(observed.get(k) != build[k] for k in ('sourceSha', 'apkSha256')):
+                raise ValueError('Online walkthrough differs from the offline paired edition or candidate build')
+            if not all(list(captures.glob('*.' + ext)) for ext in ('xml', 'png')):
+                raise ValueError('Missing Android screenshots or visible views for ' + behavior)
+            write(path / 'native-files.json', {p.name: digest(p.read_bytes()) for p in sorted(captures.iterdir())})
+        elif behavior == 'bank-rate-comparator':
             # This change affects the independent verifier. Check its raw actual
             # values; the paired session independently verifies installed APK UI.
             observed = load(directory.parent / 'probes' / 'bank-actual.json')
@@ -476,6 +488,9 @@ def comparison(root, context):
     frozen.index = load(sources / 'requests.json')
     # Only the protected-base session chooses network requests. A new candidate-only
     # request has no frozen evidence and must block. Both measurements below are offline.
+    from paired_financial_viewport import compare_viewports
+    compare_viewports(root)
+    subprocess.run(['node', str(Path(__file__).with_name('paired_financial_session_verdict.mjs')), str(root)], check=True)
     frozen.measure(root / 'base')
     write(sources / 'requests.json', frozen.index)
     edition = load(sources / 'edition.json')
@@ -485,8 +500,6 @@ def comparison(root, context):
     for role, sha in [('base', context['baseSha']), ('candidate', context['headSha'])]:
         directory = root / role
         session = load(directory / 'report.json')
-        if session['session']['outcome'] != 'pass':
-            raise ValueError(role + ' native session failed')
         archive = SourceArchive(sources, False)
         raw = archive.measure(directory)
         verify_captures(directory, session, raw)

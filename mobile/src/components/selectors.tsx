@@ -276,6 +276,7 @@ function SelectRow({ label, checked, multiple, onPress, disabled, auditId }: {
   const theme = useTheme();
   return (
     <TouchTarget
+      fill
       auditControlId={auditId}
       onPress={onPress}
       disabled={disabled}

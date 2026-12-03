@@ -211,7 +211,7 @@ jobs:
           api-level: 34
           target: google_apis
           arch: x86_64
-          profile: pixel_6
+          profile: pixel_2
           disk-size: 8G
           disable-animations: false
           script: bash mobile/tools/paired-financial/paired_financial_capture.sh
@@ -224,10 +224,27 @@ jobs:
 
   comparison:
     name: financial-evidence-comparison
-    needs: android
+    needs: [inputs, build, tcu-fixtures, android]
+    if: always() && !cancelled()
     runs-on: ubuntu-latest
     timeout-minutes: 65
     steps:
+      - name: Require both Android roles and the scoped fixture result
+        env:
+          INPUTS_RESULT: ${{ needs.inputs.result }}
+          BUILD_RESULT: ${{ needs.build.result }}
+          ANDROID_RESULT: ${{ needs.android.result }}
+          TCU_REQUIRED: ${{ needs.inputs.outputs.tcu }}
+          TCU_RESULT: ${{ needs.tcu-fixtures.result }}
+        run: |
+          set -euo pipefail
+          test "$INPUTS_RESULT" = success
+          test "$BUILD_RESULT" = success
+          test "$ANDROID_RESULT" = success
+          case "$TCU_REQUIRED/$TCU_RESULT" in
+            true/success|false/skipped) ;;
+            *) echo "Unexpected fixture scope/result $TCU_REQUIRED/$TCU_RESULT" >&2; exit 1 ;;
+          esac
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           ref: ${{ github.sha }}
@@ -258,6 +275,8 @@ jobs:
           name: paired-frozen-financial-evidence-${{ github.run_attempt }}
           path: |
             evidence/sources/
+            evidence/viewport-comparison.json
+            evidence/session-comparison.json
             evidence/*/*.json
           if-no-files-found: error
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
