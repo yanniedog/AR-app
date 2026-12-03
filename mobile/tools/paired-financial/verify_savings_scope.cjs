@@ -2,6 +2,7 @@
 'use strict';
 const ts = require('typescript');
 const { execFileSync } = require('node:child_process');
+const { createHash } = require('node:crypto');
 
 const root = 'mobile/';
 const paths = {
@@ -13,6 +14,18 @@ const paths = {
   details: 'src/data/detailsCatalogue.ts',
   crumbs: 'src/lib/breadcrumbs.ts',
   copy: 'src/lib/uiCopy.ts',
+};
+// The Android census exercises the reviewed Savings changes. Enroll those source
+// hunks only, even if a different implementation has the same AST projection.
+const reviewedPatches = {
+  [paths.route]: '8b428bd8c42ecd3081d1b7b91d85f5f5613505b0d1b2e258eea4649ba0b3a05b',
+  [paths.hero]: 'bc3328441da90fb0330f01b8a8c935ef426486bec7566b027dc6e7e1000fee7d',
+  [paths.crumbBar]: 'c46ba54c8888002514bc7de11f032ed99b2ef426d9a3d79bcfd9b8ae1d191759',
+  [paths.workspace]: 'f475ecc0b80ff66960cbf13858616a0d262d15570fdfb451ac94e0d98df6b7c7',
+  [paths.core]: '920fd3e0ed4eb3c6941aa875c1676e242fad16c4d03408b45e1b70a4677c4298',
+  [paths.details]: '1824fac8673956a74422a1fd3fea8324a4c0d4de553f5d2fc119f933e6a5965b',
+  [paths.crumbs]: '1799b5b0afca6516540b8920430f915afdd1fc8bc59040d7962c1ff5811939ea',
+  [paths.copy]: '09a9517db870be638337fba5d7091758df0952be0de66c50c99d996b5a475bf3',
 };
 const labels = new Set([
   'All published products',
@@ -95,7 +108,7 @@ function route(file) {
     (s) => ts.isFunctionDeclaration(s) && ['Catalogue', 'LegacyEntry'].includes(s.name?.text),
   );
   requireFact(
-    entry?.body && entry.modifiers?.some((m) => m.kind === ts.SyntaxKind.DefaultKeyword),
+    entry?.body && !entry.parameters.length && entry.modifiers?.some((m) => m.kind === ts.SyntaxKind.DefaultKeyword),
     'Missing catalogue route',
   );
   const statements = entry.body.statements;
@@ -381,6 +394,13 @@ if (require.main === module) {
       maxBuffer: 4 * 1024 * 1024,
     });
   for (const path of Object.values(paths)) {
+    const diff = execFileSync('git', ['--literal-pathspecs', 'diff', '--no-color', '--no-ext-diff', '--no-textconv',
+      '--no-renames', '--no-indent-heuristic', '--diff-algorithm=myers', '--unified=3', base, head,
+      '--', root + path], { encoding: 'utf8' });
+    const content = diff.replace(/\n$/, '').split('\n').filter((line) => !line.startsWith('diff --git ') && !line.startsWith('index '))
+      .map((line) => line.startsWith('@@ ') ? '@@' : line).join('\n');
+    requireFact(createHash('sha256').update(content).digest('hex') === reviewedPatches[path],
+      'Unreviewed Savings source change in ' + path);
     const before = path === paths.core ? '' : blob(base, path);
     validate(path, before, blob(head, path));
   }

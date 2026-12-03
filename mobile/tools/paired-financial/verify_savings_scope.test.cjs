@@ -60,6 +60,7 @@ test('missing legacy navigation fallback and unrelated route module code are ref
   for (const changed of [
     route.replace("'unlisted'", "'all'"),
     route.replace("'Savings'", "'TD'"),
+    route.replace('Catalogue()', 'Catalogue(view = "published")'),
     "import other from '../lib/other';\n" + route,
     route + '\ndoOtherWork();',
   ])
