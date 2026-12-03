@@ -51,6 +51,27 @@ test('two independently verified binaries allow only the released finding to be 
   assert.deepEqual(f.evaluate().blockers, ['Analyze: failure']);
 });
 
+for (const state of ['payment_frequency_differs', 'retail_scope_differs']) {
+  test(state + ' requires a definitive, source-bound release finding and a successful candidate', () => {
+    const f = fixture();
+    f.findings.coverage.bankRowStates = { [state]: 1 };
+    assert.equal(f.evaluate().release?.coverage.bankRowStates[state], 1);
+    for (const count of [0, -1, 1.5, '1', null]) {
+      f.findings.coverage.bankRowStates[state] = count;
+      assert.equal(f.evaluate().release, null);
+    }
+    f.findings.coverage.bankRowStates[state] = 1;
+    f.findings.completeCheckpoints = false;
+    assert.equal(f.evaluate().release, null);
+    f.findings.completeCheckpoints = true;
+    f.findings.outcome = 'incomplete';
+    assert.equal(f.evaluate().release, null);
+    f.findings.outcome = 'findings';
+    f.checks[3].conclusion = 'failure';
+    assert.equal(f.evaluate().release, null);
+  });
+}
+
 for (const [name, change] of Object.entries({
   'candidate check missing': f => f.checks.splice(3, 1),
   'candidate check failed': f => f.checks[3].conclusion = 'failure',
