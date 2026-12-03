@@ -14,6 +14,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from rate_movement_claims import CHANGE, verify_advertised_metric
 
 from retail_rates import retail_checks
+from tcu_disclosures import ACCOUNTS as TCU_ACCOUNTS, current_disclosures
 from rate_sources import DELIVERY, REGISTER, bank_receipt, edition, fetch, financial_brands, normal, number
 
 CHECKPOINTS = {
@@ -274,10 +275,14 @@ def bank_checks(products, observed, day, index):
     keys = set(observed)
     for candidates in groups.values():
         keys.add(sorted(candidates)[date.fromisoformat(day).toordinal() % len(candidates)])
+    tcu_keys = {key for key, rows in products.items() if key[0] == 'Savings' and rows[0]['provider'] == 'Traditional Credit Union'
+                and rows[0]['product_id'] in TCU_ACCOUNTS}
+    keys.update(tcu_keys)
+    disclosures = current_disclosures(fetch) if tcu_keys else {}
     jobs = [(s, products[s, k]) for s, k in sorted(keys)]
     digests, details_sha = product_response_digests(index, day, jobs)
     with ThreadPoolExecutor(max_workers=6) as pool:
-        return list(pool.map(lambda job: bank_receipt(job, brands, digests.get(job[1][0]['product_key']), details_sha), jobs))
+        return list(pool.map(lambda job: bank_receipt(job, brands, digests.get(job[1][0]['product_key']), details_sha, disclosures), jobs))
 
 
 def displayed_edition(directory, report, day, sha):
@@ -383,13 +388,13 @@ def run(directory, result):
     for page in result['retail']:
         retail.update(page.get('counts', {}))
     result['retailStates'] = dict(retail)
-    if retail['retail_rate_differs'] or retail['payment_frequency_differs'] or any(c['errors'] for c in result['checkpoints']) or (bound and states['movement_differs']) or bank_counts['value_absent'] or bank_counts['payment_frequency_differs'] or any(
+    if retail['retail_rate_differs'] or retail['payment_frequency_differs'] or any(c['errors'] for c in result['checkpoints']) or (bound and states['movement_differs']) or bank_counts['value_absent'] or bank_counts['payment_frequency_differs'] or bank_counts['retail_scope_differs'] or any(
             q['state'] == 'detail_differs' for q in result['quotes']):
         result['outcome'] = 'findings'
     elif (not bound or not result['banks'] or retail['unverified'] or any(p.get('error') or p.get('missingProducts') for p in result['retail']) or
           any(q['state'] != 'matched' for q in result['quotes']) or any(r['state'] != 'matched' for r in rows) or any(b['state'] != 'read' for b in result['banks']) or
           bank_counts['unmatched_scope'] or bank_counts['source_unit_unverified'] or bank_counts['source_payment_conflict'] or
-          bank_counts['source_payment_unverified'] or states['history_unavailable'] or states['best_tier_conditions_changed']):
+          bank_counts['source_payment_unverified'] or bank_counts['retail_scope_unverified'] or states['history_unavailable'] or states['best_tier_conditions_changed']):
         result['outcome'] = 'incomplete'
     else:
         result['outcome'] = 'sample_matched'

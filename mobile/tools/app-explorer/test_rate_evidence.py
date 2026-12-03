@@ -13,6 +13,7 @@ from cdr_rate_terms import duration_months, payment_agrees, payment_state
 from rate_sources import (bank_receipt, fetch, financial_brands, matching_rates, number,
                           registered_product_index, single_product_term_months)
 from retail_rates import AMB, AMB_INCOME, compare_page
+from tcu_disclosures import DOCUMENTS, compare_tier, current_disclosures
 
 # Exact native nodes, publication row and retail table cells from 28 November.
 DATA = json.loads((Path(__file__).parent / 'testdata' / 'amb-income-plus-20261128.json').read_text())
@@ -219,6 +220,40 @@ class RegisteredProducts(unittest.TestCase):
         finally:
             rate_sources.fetch = original
         self.assertEqual(receipt['counts'], {'source_unit_unverified': 1})
+
+
+class QuotedSavingsUnits(unittest.TestCase):
+    def test_unchanged_current_official_documents_are_required(self):
+        import tcu_disclosures
+        checked = {'personal': ('https://issuer.test/personal.pdf', hashlib.sha256(b'personal').hexdigest()),
+                   'business': ('https://issuer.test/business.pdf', hashlib.sha256(b'business').hexdigest())}
+        other = tcu_disclosures.BASE + '2021/10/Loan-Interest-Fees-and-charges-Version-2-05102021.pdf'
+        urls = [other, *(value[0] for value in checked.values())]
+        html = ''.join(f'<a href="{url}">Document</a>' for url in urls).encode()
+        with patch.dict(tcu_disclosures.DOCUMENTS, checked, clear=True):
+            self.assertEqual(current_disclosures(lambda url: html + b'<a href="replacement.pdf"></a>'), {})
+            replies = {tcu_disclosures.INDEX: html, urls[1]: b'new personal', urls[2]: b'business'}
+            self.assertEqual(set(current_disclosures(replies.__getitem__)), {'business'})
+            replies[urls[1]] = b'personal'
+            self.assertEqual(set(current_disclosures(replies.__getitem__)), {'personal', 'business'})
+
+    def test_unit_evidence_keeps_conflicting_and_unverified_balance_limits(self):
+        row = {'provider': 'Traditional Credit Union', 'category': 'TRANS_AND_SAVINGS_ACCOUNTS', 'product_id': 'TCU004',
+               'product_name': 'S4 Family/Clan/Group Account', 'rate_type': 'VARIABLE', 'balance_min': '1000', 'balance_max': '0',
+               'rate_index': 2, 'rate': '0.0225'}
+        tier = {'unitOfMeasure': 'DOLLAR', 'minimumValue': 1000.0, 'maximumValue': 0.0, 'rateApplicationMethod': 'WHOLE_BALANCE'}
+        entry = {'depositRateType': 'VARIABLE', 'rate': '2.25', 'tiers': [tier]}
+        docs = {kind: {'url': url, 'sha256': digest, 'page': 2} for kind, (url, digest) in DOCUMENTS.items()}
+        def compare(changes=None, tier_changes=None, documents=None):
+            candidate = {**entry, 'tiers': [{**tier, **(tier_changes or {})}]}
+            return compare_tier({**row, **(changes or {})}, [(0, candidate)], docs if documents is None else documents)
+        proof = compare()
+        self.assertEqual((proof['state'], proof['quotedPercent'], proof['retailMinimum']), ('retail_scope_differs', '2.25', '10000'))
+        self.assertEqual(compare({'balance_min': '10000'}, {'minimumValue': 10000})['state'], 'retail_scope_unverified')
+        self.assertIsNone(compare(documents={}))
+        self.assertIsNone(compare({'rate': '0.225'}))
+        self.assertIsNone(compare({'provider': 'other bank'}))
+        self.assertIsNone(compare(tier_changes={'rateApplicationMethod': 'PER_TIER'}))
 
 
 class ReleasedTermDeposit(unittest.TestCase):

@@ -11,6 +11,7 @@ from collections import defaultdict
 from decimal import Decimal
 from urllib.parse import quote, urlsplit
 
+from tcu_disclosures import compare_tier
 from cdr_rate_terms import payment_agrees, payment_state, published_term, structured_payment
 
 DELIVERY = 'https://ar-app-data.jkokavec.workers.dev/v1/release/'
@@ -211,7 +212,7 @@ def ambiguous_product_body(row, candidates, digest):
     return None
 
 
-def bank_receipt(job, brands, source_digest=None, details_sha=None):
+def bank_receipt(job, brands, source_digest=None, details_sha=None, disclosures=None):
     section, rows = job
     row = rows[0]
     receipt = dict(section=section, provider=row['provider'], product=row['product_key'])
@@ -260,7 +261,11 @@ def bank_receipt(job, brands, source_digest=None, details_sha=None):
             comparison = item.get('comparison_rate')
             prices = [entry for _, entry in scope if number(entry.get('rate')) == published and
                       (comparison in (None, '') or number(entry.get('comparisonRate')) == number(comparison))]
-            if scope and any((number(entry.get(field)) or 0) > 1 for _, entry in scope for field in ('rate', 'comparisonRate')):
+            unit_proof = compare_tier(item, scope, disclosures) if disclosures and section == 'Savings' and product.get('name') == item.get('product_name') else None
+            if unit_proof:
+                receipt.setdefault('retailUnitEvidence', []).append(unit_proof)
+                state = unit_proof['state']
+            elif scope and any((number(entry.get(field)) or 0) > 1 for _, entry in scope for field in ('rate', 'comparisonRate')):
                 state = 'source_unit_unverified'
             elif published is None or not scope:
                 state = 'unmatched_scope'
