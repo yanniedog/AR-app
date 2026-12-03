@@ -19,6 +19,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       supported: ${{ steps.scope.outputs.supported }}
+      savings: ${{ steps.scope.outputs.savings }}
       tcu: ${{ steps.scope.outputs.tcu }}
       bank: ${{ steps.scope.outputs.bank }}
     steps:
@@ -40,6 +41,7 @@ jobs:
           fi
           jq -e --arg b "$BASE_SHA" --arg h "$HEAD_SHA" '.baseSha==$b and .headSha==$h' scope.json
           echo 'supported=true' >> "$GITHUB_OUTPUT"
+          echo "savings=$(jq -r '.behaviors | any(. == "savings-publication-catalogue")' scope.json)" >> "$GITHUB_OUTPUT"
           echo "tcu=$(jq -r '.behaviors | any(. == "tcu-balance-scope")' scope.json)" >> "$GITHUB_OUTPUT"
           echo "bank=$(jq -r '.behaviors | any(. == "bank-rate-comparator")' scope.json)" >> "$GITHUB_OUTPUT"
 
@@ -78,12 +80,21 @@ jobs:
           chmod +x gradlew
           NODE_ENV=production ./gradlew :app:assembleRelease -PreactNativeArchitectures=x86_64 --no-daemon --max-workers=2
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        if: (needs.inputs.outputs.tcu == 'true' || needs.inputs.outputs.bank == 'true')
+        if: (needs.inputs.outputs.tcu == 'true' || needs.inputs.outputs.bank == 'true' || needs.inputs.outputs.savings == 'true')
         with:
           ref: ${{ github.event.pull_request.base.sha }}
           persist-credentials: false
           path: protected-policy
           sparse-checkout: mobile/tools/paired-financial
+      - name: Exercise the actual candidate Savings row and unpriced catalogue
+        if: needs.inputs.outputs.savings == 'true'
+        run: node protected-policy/mobile/tools/paired-financial/paired_savings_scope_probe.cjs "$GITHUB_WORKSPACE/mobile" "$RUNNER_TEMP/savings-actual.json"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: needs.inputs.outputs.savings == 'true'
+        with:
+          name: paired-savings-candidate-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/savings-actual.json
+          if-no-files-found: error
       - name: Exercise candidate bank comparator against the protected observations
         if: needs.inputs.outputs.bank == 'true'
         run: python3 protected-policy/mobile/tools/paired-financial/paired_financial_bank_probe.py "$GITHUB_WORKSPACE" "$RUNNER_TEMP/bank-actual.json"
