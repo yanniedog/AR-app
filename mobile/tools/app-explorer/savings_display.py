@@ -13,6 +13,7 @@ from pathlib import Path
 from zipfile import ZipFile, ZIP_DEFLATED
 
 from rate_sources import DELIVERY, edition, fetch
+from deposit_website_evidence import website_population
 
 PACKAGE = 'com.eyex.australianrates'
 
@@ -67,6 +68,42 @@ def launcher_alert(xml):
         return None
     close = root.find(".//node[@package='android'][@resource-id='android:id/aerr_close']")
     return close.attrib if close is not None and close.get('text') == 'Close app' else None
+
+
+def website_control(nodes, checked):
+    switches = [n for n in nodes if resource(n) == 'lender-website-available' and
+                n.get('enabled') == 'true' and n.get('clickable') == 'true' and
+                n.get('checkable') == 'true' and n.get('checked') == str(checked).lower()]
+    return switches[0] if len(switches) == 1 else None
+
+
+def establish_website_mode(mode, out):
+    adb('shell', 'am', 'start', '-S', '-W', '-a', 'android.intent.action.VIEW', '-d', 'arrates://browse', PACKAGE)
+    def stable(checked, stage):
+        deadline = time.monotonic() + 160
+        previous = None
+        recovered = False
+        while time.monotonic() < deadline:
+            xml, nodes = hierarchy()
+            switch = website_control(nodes, checked)
+            bounds = rect(switch) if switch else None
+            if bounds and bounds == previous:
+                (out / (stage + '.xml')).write_bytes(xml)
+                (out / (stage + '.png')).write_bytes(adb('exec-out', 'screencap', '-p'))
+                return switch
+            previous = bounds
+            if not nodes and not recovered and (dismiss := launcher_alert(xml)):
+                (out / 'launcher-before-website.xml').write_bytes(xml)
+                tap(dismiss)
+                recovered = True
+                adb('shell', 'am', 'start', '-W', '-a', 'android.intent.action.VIEW', '-d', 'arrates://browse', PACKAGE)
+            time.sleep(0.5)
+        (out / (stage + '-timeout.xml')).write_bytes(xml)
+        raise ValueError('Missing stable website switch at ' + stage)
+    switch = stable(True, 'website-default-on')
+    if mode == 'off':
+        tap(switch)
+        stable(False, 'website-switched-off')
 
 
 def open_tiers(tab, prefix, archive):
@@ -294,12 +331,52 @@ def verify_selected_precision(rows, source, out):
     (evidence / 'observed.json').write_text(json.dumps(ledger, indent=2), encoding='utf-8')
 
 
+def verify_website_action(rows, source, targets, out):
+    adb('shell', 'wm', 'size', '720x1600')
+    adb('shell', 'wm', 'density', '320')
+    row = next(r for r in rows if r['product_key'] in targets)
+    key = row['product_key']
+    expected = ['product-website', key, targets[key]]
+    select_precise_tier(row, rows, source, out / 'website-sample-navigation')
+    deadline = time.monotonic() + 100
+    while time.monotonic() < deadline:
+        keyboard_hidden()
+        xml, nodes = hierarchy()
+        for node in nodes:
+            if not resource(node).startswith('["product-website",'):
+                continue
+            observed = json.loads(resource(node))
+            if observed != expected:
+                raise ValueError('Rendered product website action differs from edition source')
+            x, y, right, bottom = rect(node)
+            if (node['enabled'] == node['clickable'] == 'true' and
+                    0 <= x < right <= 720 and 0 < y < bottom < 1510):
+                (out / 'website-action.xml').write_bytes(xml)
+                (out / 'website-action.png').write_bytes(adb('exec-out', 'screencap', '-p'))
+                (out / 'website-action.json').write_text(json.dumps(observed))
+                return
+        adb('shell', 'input', 'swipe', '360', '1250', '360', '650', '600')
+        time.sleep(0.4)
+    (out / 'website-action-timeout.xml').write_bytes(xml)
+    raise ValueError('No visible actionable lender website for ' + key)
+
+
 def verify(args):
     index = json.loads(fetch(DELIVERY + 'app-payload-latest/dates-index.json'))
     core, source = edition(index, args.day or index['latest_date'])
     term = args.query.casefold()
     rows = [row for row in core['sections'][args.section]['rates'] if
             term in row['provider'].casefold() or term in row['product_name'].casefold()]
+    out = args.out
+    out.mkdir(parents=True, exist_ok=True)
+    mode = os.environ.get('DISPLAY_WEBSITE')
+    targets = {}
+    if mode:
+        if mode not in ('on', 'off'):
+            raise ValueError('Invalid website filter mode')
+        targets = website_population(index, args.day or index['latest_date'], source, (r['product_key'] for r in rows), out)
+        if mode == 'on':
+            rows = [r for r in rows if r['product_key'] in targets]
     expected = {(row['product_key'], row.get('rate_index')): row for row in rows}
     if len(expected) != len(rows) or (not rows and not term):
         raise ValueError('The edition has missing or ambiguous deposit tier identities')
@@ -307,9 +384,9 @@ def verify(args):
     digest = hashlib.sha256(adb('exec-out', 'cat', installed)).hexdigest()
     if digest != hashlib.sha256(args.apk.read_bytes()).hexdigest():
         raise ValueError('The installed APK differs from the supplied APK')
-    out = args.out
-    out.mkdir(parents=True, exist_ok=True)
-    receipt = {'section': args.section, 'query': args.query, 'edition': source, 'apkSha256': digest, 'sourceSha': args.source_sha,
+    if mode:
+        establish_website_mode(mode, out)
+    receipt = {'websiteMode': mode, 'section': args.section, 'query': args.query, 'edition': source, 'apkSha256': digest, 'sourceSha': args.source_sha,
                'expectedProducts': len({key for key, _ in expected}), 'expectedTiers': len(rows)}
     seen, errors = {}, {}
     if not rows:
@@ -339,6 +416,8 @@ def verify(args):
                 if page == 1 or page % 20 == 0:
                     memory = diagnostic('shell', 'dumpsys', 'meminfo', PACKAGE)
                     archive.writestr(f'memory-{page:04}.txt', memory)
+                if mode and not website_control(nodes, mode == 'on'):
+                    raise ValueError('Website preference changed on the published Savings route')
                 lists = [n for n in nodes if resource(n).startswith(prefix)]
                 if not lists and receipt['pages'] and any(resource(n) == 'published-deposit-count' for n in nodes):
                     # The keyed scroll container is remounted at the top of the new page.
@@ -443,6 +522,8 @@ def verify(args):
         raise ValueError(f"{len(receipt['missing'])} missing identities, {len(errors)} differing tier rows")
     if getattr(args, 'selected_precision', False) and args.section == 'Savings' and not args.query:
         verify_selected_precision(rows, source, out)
+        if mode == 'on':
+            verify_website_action(rows, source, targets, out)
     print(f"Verified {receipt['observedProducts']} products and {len(seen)} visible tier texts.")
 
 

@@ -68,6 +68,8 @@ def finish():
     edition = release["edition"]
     if (census["sourceSha"], census["apkSha256"], census["status"]) != (release["sourceSha"], release["apkSha256"], "matched"):
         raise ValueError("Native census has no successful observations for the requested public APK")
+    if os.environ.get('DISPLAY_WEBSITE') and census.get('websiteMode') != os.environ['DISPLAY_WEBSITE']:
+        raise ValueError('Released census used the wrong lender website preference')
     meta = json.loads(adb("exec-out", "cat", "/data/user/0/" + PACKAGE + "/files/payload/core-meta.json"))
     if (meta["coreSha"], meta["detailsSha"]) != (edition["coreSha256"], edition["detailsSha256"]):
         raise ValueError("Installed application's selected core/details disagree with the public edition")

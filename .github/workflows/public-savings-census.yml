@@ -35,11 +35,20 @@ jobs:
       matrix:
         include:
           - receipt: Savings
+            website: 'off'
             query: ''
           - receipt: Savings-notice-savers
+            website: 'off'
             query: Notice Saver
           - receipt: Savings-unpriced
+            website: 'off'
             query: ''
+          - query: ''
+            receipt: Savings-website
+            website: 'on'
+          - query: ''
+            receipt: Savings-unpriced-website
+            website: 'on'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -64,6 +73,7 @@ jobs:
         uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
         env:
           DISPLAY_SECTION: Savings
+          DISPLAY_WEBSITE: ${{ matrix.website }}
           DISPLAY_RECEIPT: ${{ matrix.receipt }}
           DISPLAY_QUERY: ${{ matrix.query }}
           PYTHONPATH: ${{ runner.temp }}/savings-census-python

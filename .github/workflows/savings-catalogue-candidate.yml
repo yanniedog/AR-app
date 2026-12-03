@@ -6,6 +6,12 @@ on:
       - 'mobile/app/catalogue.tsx'
       - 'mobile/app/product/**'
       - 'mobile/src/lib/uiCopy.ts'
+      - 'mobile/src/lib/productPageUrl.ts'
+      - 'mobile/src/lib/trustedExternalUrl.ts'
+      - 'mobile/src/lib/registeredLenderHosts.ts'
+      - 'mobile/src/components/LenderWebsiteToggle.tsx'
+      - 'mobile/src/components/product/ProductPageLink.tsx'
+      - 'mobile/tools/app-explorer/test_deposit_website_evidence.py'
       - 'mobile/src/data/depositCatalogue.ts'
       - 'mobile/src/data/detailsCatalogue.ts'
       - 'mobile/src/components/rates/RatesWorkspace.tsx'
@@ -87,9 +93,19 @@ jobs:
           - section: Savings
             query: ''
             receipt: Savings
+            website: 'off'
           - section: Savings
             query: ''
             receipt: Savings-unpriced
+            website: 'off'
+          - section: Savings
+            query: ''
+            receipt: Savings-website
+            website: 'on'
+          - section: Savings
+            query: ''
+            receipt: Savings-unpriced-website
+            website: 'on'
     permissions:
       contents: read
     steps:
@@ -120,6 +136,7 @@ jobs:
         env:
           PYTHONPATH: ${{ runner.temp }}/savings-census-python
           DISPLAY_SECTION: ${{ matrix.section }}
+          DISPLAY_WEBSITE: ${{ matrix.website }}
           DISPLAY_RECEIPT: ${{ matrix.receipt }}
           DISPLAY_QUERY: ${{ matrix.query }}
         with:

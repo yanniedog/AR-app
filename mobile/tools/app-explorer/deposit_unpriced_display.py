@@ -3,6 +3,7 @@ import argparse
 import gzip
 import hashlib
 import json
+import os
 import re
 import time
 import subprocess
@@ -12,7 +13,8 @@ from urllib.parse import unquote
 from zipfile import ZIP_DEFLATED, ZipFile
 
 from rate_sources import DELIVERY, edition, fetch, verified
-from savings_display import PACKAGE, adb, hierarchy, keyboard_hidden, launcher_alert, rect, resource, tap
+from deposit_website_evidence import website_population
+from savings_display import establish_website_mode, website_control, PACKAGE, adb, hierarchy, keyboard_hidden, launcher_alert, rect, resource, tap
 
 
 def published_keys(core, details):
@@ -113,7 +115,16 @@ def run(args):
     compressed = verified(fetch(DELIVERY + source['tag'] + '/' + asset['name']), asset['sha256'])
     if len(compressed) != asset['bytes']:
         raise ValueError('Details size differs')
-    expected = published_keys(core, json.loads(gzip.decompress(compressed)))
+    details = json.loads(gzip.decompress(compressed))
+    expected = published_keys(core, details)
+    mode = os.environ.get('DISPLAY_WEBSITE')
+    if mode:
+        if mode not in ('off', 'on'):
+            raise ValueError('Invalid website filter mode')
+        targets = website_population(index, day, source, expected, out, details)
+        if mode == 'on':
+            expected = {key: item for key, item in expected.items() if key in targets}
+        establish_website_mode(mode, out)
     installed = adb('shell', 'pm', 'path', PACKAGE).decode().strip().removeprefix('package:')
     apk_sha = hashlib.sha256(args.apk.read_bytes()).hexdigest()
     if apk_sha != hashlib.sha256(adb('exec-out', 'cat', installed)).hexdigest():
@@ -151,6 +162,8 @@ def run(args):
         while offset < total:
             expected_marker = marker(len(pages) + 1)
             def next_page(nodes):
+                if mode and not website_control(nodes, mode == 'on'):
+                    return None
                 if not any(resource(n) == expected_marker for n in nodes):
                     return None
                 for n in nodes:
@@ -187,7 +200,7 @@ def run(args):
     if set(seen) != set(expected):
         raise ValueError('Unpriced Savings product identities are missing')
     observe_cache(out, source['sha256'], asset['sha256'])
-    result = dict(status='matched', sourceSha=args.source_sha, apkSha256=apk_sha, tag=source['tag'],
+    result = dict(websiteMode=mode, status='matched', sourceSha=args.source_sha, apkSha256=apk_sha, tag=source['tag'],
                   coreSha256=source['sha256'], detailsSha256=asset['sha256'], expectedProducts=total,
                   observedProducts=len(seen), pages=pages, observed=seen, missing=[], extra=[])
     (out / 'summary.json').write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding='utf-8')
