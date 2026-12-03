@@ -165,7 +165,7 @@ function reconcilePull(number) {
     const productRuns = productCheckRuns(runs, pr.head.sha, number, isPublisherSuite);
     const { release, blockers } = candidateHeadChecks(changed, productRuns, expected, { sha: pr.head.sha, number, repo: REPO }, readEvidence, readArtifact);
     if (release) {
-      console.log(`#${number}: released APK ${release.tag} has financial findings: https://github.com/${REPO}/actions/runs/${release.releaseRun}. Candidate ${pr.head.sha} passed https://github.com/${REPO}/actions/runs/${release.candidateRun}`);
+      console.log(`#${number}: released APK ${release.tag} has financial findings: https://github.com/${REPO}/actions/runs/${release.releaseRun}. Released coverage ${JSON.stringify(release.coverage)}. Candidate ${pr.head.sha} passed https://github.com/${REPO}/actions/runs/${release.candidateRun}`);
     }
     return [...blockers, ...blockingCommitStatuses(statuses), ...pendingReviewerChecks(runs, statuses, pr.head.sha),
       ...(required.error ? [required.error] : []), ...required.failedNames, ...required.pendingNames];

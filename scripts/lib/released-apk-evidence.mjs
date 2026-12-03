@@ -59,7 +59,7 @@ function changedLines(file, allowed) {
 
 function commentLine(line) {
   return line.startsWith('//') || (/^(?:\/\*\*|\*)/.test(line) &&
-    (!line.includes('*/') || line.indexOf('*/') === line.length - 2));
+    !line.replace(/\*\/$/, '').includes('*/'));
 }
 
 const colorWords = new Set((
@@ -176,9 +176,13 @@ export function releasedFinding(files, checks, { sha, number, repo }, read, read
   const { receipt, evidence } = readArtifact(artifact.id, artifact.digest) ?? {};
   if (receipt?.runId !== released.id || receipt.event !== 'pull_request' || receipt.mode !== 'session' ||
       !/^app-v\d+\.\d+\.\d+$/.test(receipt.tag)) return null;
-  if (evidence?.completeCheckpoints !== true || evidence.outcome !== 'findings' || evidence.captureBinding !== 'core_sha256' ||
+  if (evidence?.stagesComplete !== true || evidence.completeCheckpoints !== true || evidence.outcome !== 'findings' || evidence.captureBinding !== 'core_sha256' ||
       !/^[a-f0-9]{64}$/.test(evidence.source?.sha256)) return null;
-  return { checkId: rate.id, tag: receipt.tag, releaseRun: released.id, candidateRun: candidate.id };
+  const coverage = evidence.coverage;
+  if (!(coverage?.retailStates?.retail_rate_differs > 0 || coverage?.retailStates?.payment_frequency_differs > 0 ||
+      coverage?.movementStates?.movement_differs > 0 || coverage?.bankRowStates?.value_absent > 0 ||
+      coverage?.quoteStates?.detail_differs > 0)) return null;
+  return { checkId: rate.id, tag: receipt.tag, releaseRun: released.id, candidateRun: candidate.id, coverage };
 }
 
 export function candidateHeadChecks(files, checks, expected, identity, read, readArtifact) {

@@ -37,7 +37,7 @@ function fixture() {
     workflow_run: { id: 111, head_sha: identity.sha } }] };
   api['actions/runs/111/artifacts?name=explorer-out&per_page=100'] = listing;
   const receipt = { event: 'pull_request', mode: 'session', tag: 'app-v1.0.452', runId: 111 };
-  const findings = { completeCheckpoints: true, outcome: 'findings', captureBinding: 'core_sha256', source: { sha256: 'c'.repeat(64) } };
+  const findings = { stagesComplete: true, coverage: { bankRowStates: { value_absent: 1 } }, completeCheckpoints: true, outcome: 'findings', captureBinding: 'core_sha256', source: { sha256: 'c'.repeat(64) } };
   const evaluate = () => candidateHeadChecks([base, screenshot], checks, expected, identity, key => api[key],
     (id, sha) => id === 333 && sha === digest ? { receipt, evidence: findings } : null);
   return { api, checks, findings, receipt, listing, evaluate };
@@ -45,7 +45,7 @@ function fixture() {
 
 test('two independently verified binaries allow only the released finding to be reported separately', () => {
   const f = fixture();
-  assert.deepEqual(f.evaluate(), { blockers: [], release: { checkId: 1, tag: 'app-v1.0.452', releaseRun: 111, candidateRun: 222 } });
+  assert.deepEqual(f.evaluate(), { blockers: [], release: { checkId: 1, tag: 'app-v1.0.452', releaseRun: 111, candidateRun: 222, coverage: f.findings.coverage } });
   assert.equal(f.checks[0].conclusion, 'failure');
   f.checks.push({ ...f.checks[0], id: 15, name: 'Analyze' });
   assert.deepEqual(f.evaluate().blockers, ['Analyze: failure']);
@@ -74,6 +74,8 @@ for (const [name, change] of Object.entries({
   'missing immutable artifact': f => f.listing.total_count = 0,
   'artifact from different head': f => f.listing.artifacts[0].workflow_run.head_sha = artifact,
   'artifact digest mismatch': f => f.listing.artifacts[0].digest = 'sha256:' + 'd'.repeat(64),
+  'failed audit stage': f => f.findings.stagesComplete = false,
+  'no verified financial finding': f => f.findings.coverage.bankRowStates = { source_unit_unverified: 12 },
   'incomplete checkpoint capture': f => f.findings.completeCheckpoints = false,
   'rate findings inconclusive': f => f.findings.outcome = 'incomplete',
   'source not bound': f => f.findings.captureBinding = null,

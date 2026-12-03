@@ -4,6 +4,7 @@ import io
 import json
 import sys
 import zipfile
+from collections import Counter
 
 MAX_ARCHIVE = 64 * 1024 * 1024
 MAX_REPORT = 32 * 1024 * 1024
@@ -23,7 +24,17 @@ def main():
 
         receipt = report('run.json')
         evidence = report('rate-evidence.json')
+        summaries = ('rowStates', 'movementStates', 'bankProductStates', 'bankRowStates', 'retailStates')
+        coverage = {key: evidence.get(key) for key in summaries}
+        coverage['quoteStates'] = dict(Counter(quote.get('state', 'unknown') for quote in evidence.get('quotes', [])))
+        coverage['retailPagesWithErrors'] = sum(bool(page.get('error')) for page in evidence.get('retail', []))
+        coverage['retailPagesMissingProducts'] = sum(bool(page.get('missingProducts')) for page in evidence.get('retail', []))
+        stages_complete = (not evidence.get('error') and not evidence.get('bankError') and
+                           all(isinstance(coverage[key], dict) for key in summaries) and
+                           all(evidence.get(key) for key in ('banks', 'retail', 'quotes', 'sectionCoverage')))
         print(json.dumps(dict(receipt=receipt, evidence={
+            'stagesComplete': bool(stages_complete),
+            'coverage': coverage,
             'outcome': evidence.get('outcome'),
             'source': {'sha256': evidence.get('source', {}).get('sha256')},
             'captureBinding': evidence.get('captureBinding'),
