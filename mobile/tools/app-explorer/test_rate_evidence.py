@@ -9,7 +9,7 @@ from unittest.mock import patch
 
 from cdr_rate_terms import published_term
 from rate_evidence import checkpoint, normal, product_response_digests
-from cdr_rate_terms import duration_months, payment_agrees
+from cdr_rate_terms import duration_months, payment_agrees, payment_state
 from rate_sources import (bank_receipt, fetch, financial_brands, matching_rates, number,
                           registered_product_index, single_product_term_months)
 from retail_rates import AMB, AMB_INCOME, compare_page
@@ -56,18 +56,44 @@ class RegisteredProducts(unittest.TestCase):
 
     def test_immutable_details_digest_is_specific_to_product_and_edition(self):
         jobs = [('Mortgage', [{'provider': 'Mortgage Ezy', 'product_key': 'exact'}])]
-        brands = {'mortgage ezy': [{}, {}, {}]}
         conditions = {'schemaVersion': 1, 'entries': [{}], 'sourceSha256': '1' * 64}
         details = {'schema_version': 1, 'products': {'other': {'rateConditions': conditions}}}
         with patch('rate_evidence.edition', return_value=(details, {'sha256': 'a' * 64})) as release:
-            self.assertEqual(product_response_digests({}, '2026-12-02', jobs, brands)[0], {})
+            self.assertEqual(product_response_digests({}, '2026-12-02', jobs)[0], {})
             details['products']['exact'] = {'rateConditions': conditions}
-            self.assertEqual(product_response_digests({}, '2026-12-02', jobs, brands), ({'exact': '1' * 64}, 'a' * 64))
+            self.assertEqual(product_response_digests({}, '2026-12-02', jobs), ({'exact': '1' * 64}, 'a' * 64))
             release.assert_called_with({}, '2026-12-02', 'details')
             conditions['schemaVersion'] = 2
-            self.assertEqual(product_response_digests({}, '2026-12-02', jobs, brands)[0], {})
+            self.assertEqual(product_response_digests({}, '2026-12-02', jobs)[0], {})
         with patch('rate_evidence.edition', side_effect=ValueError('SHA mismatch')):
-            self.assertEqual(product_response_digests({}, '2026-12-02', jobs, brands), ({}, None))
+            self.assertEqual(product_response_digests({}, '2026-12-02', jobs), ({}, None))
+
+    def test_regular_holder_receipt_preserves_live_and_published_identity(self):
+        row = {'provider': 'Bank', 'product_key': 'k', 'product_id': 'p', 'category': 'TERM_DEPOSITS',
+               'rate_type': 'FIXED', 'term': 'P1Y', 'rate': '0.04', 'interest_payment': 'monthly'}
+        product = {'productId': 'p', 'productCategory': 'TERM_DEPOSITS', 'depositRates': [
+            {'depositRateType': 'FIXED', 'additionalValue': 'P1Y', 'rate': '0.05'}]}
+        body = json.dumps({'data': product}).encode()
+        digest = hashlib.sha256(body).hexdigest()
+        for recorded, relation in [(digest, 'same_bytes'), ('b' * 64, 'different_bytes'),
+                                   (None, 'published_digest_unavailable')]:
+            with patch('rate_sources.fetch', return_value=body):
+                receipt = bank_receipt(('TD', [row]), {'bank': [{'productBaseUri': 'https://bank.example'}]}, recorded, 'c' * 64)
+                self.assertEqual(receipt['bankResponseSha256'], digest)
+                self.assertEqual(receipt.get('publishedSourceSha256'), recorded)
+                self.assertEqual(receipt['sourceComparison'], relation)
+                self.assertEqual(receipt['counts'], {'value_absent': 1})
+
+    def test_conflicting_cdr_fields_and_explicit_bank_cadence_choice(self):
+        conflict = {'applicationType': 'MATURITY', 'applicationFrequency': 'P1M', 'additionalValue': 'P9M'}
+        for payment in ('monthly', 'at_maturity'):
+            self.assertEqual(payment_state(conflict, payment, 'P9M'), 'source_payment_conflict')
+        self.assertEqual(payment_state(conflict, 'monthly', 'P1M'), 'value_present')
+        choice = {'applicationType': 'PERIODIC', 'applicationFrequency': 'P14D',
+                  'additionalInfo': 'Interest Paid - Fortnightly or monthly as nominated and balance on maturity'}
+        self.assertEqual(payment_state(choice, 'fortnightly_or_monthly', 'P365D'), 'value_present')
+        self.assertEqual(payment_state({**choice, 'additionalInfo': ''}, 'fortnightly_or_monthly', 'P365D'), 'payment_frequency_differs')
+        self.assertEqual(payment_state({}, 'monthly', 'P9M'), 'source_payment_unverified')
 
     def test_only_confirmed_http_404_counts_as_product_absence(self):
         for rc, status, expected in [(0, 200, b'body'), (22, 404, None), (0, 302, ValueError),

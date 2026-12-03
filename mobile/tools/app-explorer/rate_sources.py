@@ -11,7 +11,7 @@ from collections import defaultdict
 from decimal import Decimal
 from urllib.parse import quote, urlsplit
 
-from cdr_rate_terms import payment_agrees, published_term, structured_payment
+from cdr_rate_terms import payment_agrees, payment_state, published_term, structured_payment
 
 DELIVERY = 'https://ar-app-data.jkokavec.workers.dev/v1/release/'
 REGISTER = 'https://api.cdr.gov.au/cdr-register/v1/all/data-holders/brands/summary'
@@ -229,6 +229,13 @@ def bank_receipt(job, brands, source_digest=None, details_sha=None):
             url = root + '/' + quote(row['product_id'], safe='')
             receipt['url'] = url
             body = fetch(url, 'x-v: 7', 'x-min-v: 3', 'Accept: application/json', public_bank=True)
+        observed_sha = hashlib.sha256(body).hexdigest()
+        receipt.update(bankResponseSha256=observed_sha, coreUpdated=row.get('last_updated'))
+        if source_digest:
+            receipt.update(publishedSourceSha256=source_digest, detailsSha256=details_sha,
+                           sourceComparison='same_bytes' if source_digest == observed_sha else 'different_bytes')
+        else:
+            receipt['sourceComparison'] = 'published_digest_unavailable'
         product = json.loads(body)['data']
         if product['productId'] != row['product_id'] or product.get('productCategory') != row['category']:
             return {**receipt, 'state': 'product_identity_unresolved'}
@@ -249,26 +256,29 @@ def bank_receipt(job, brands, source_digest=None, details_sha=None):
             # cannot identify a tier across editions. A match proves value presence only.
             # The cadence is checked separately so a rate paid on another cadence is not reported as absent.
             scope = matching_rates(section, item, entries, payment=False, product_term_months=product_term)
-            candidates = matching_rates(section, item, entries, product_term_months=product_term) if section == 'TD' else scope
             published = number(item['rate'])
-
-            def present(rates):
-                return any(number(x.get('rate')) == published and (not item.get('comparison_rate') or
-                           number(x.get('comparisonRate')) == number(item['comparison_rate'])) for _, x in rates)
-            # A rate or comparison rate above 1 is published in percent, not as a fraction.
-            if scope and any((number(x.get(f)) or 0) > 1 for _, x in scope for f in ('rate', 'comparisonRate')):
+            comparison = item.get('comparison_rate')
+            prices = [entry for _, entry in scope if number(entry.get('rate')) == published and
+                      (comparison in (None, '') or number(entry.get('comparisonRate')) == number(comparison))]
+            if scope and any((number(entry.get(field)) or 0) > 1 for _, entry in scope for field in ('rate', 'comparisonRate')):
                 state = 'source_unit_unverified'
             elif published is None or not scope:
                 state = 'unmatched_scope'
-            elif present(candidates):
+            elif not prices:
+                state = 'value_absent'
+            elif section != 'TD':
                 state = 'value_present'
             else:
-                state = 'payment_frequency_differs' if present(scope) else 'value_absent'
+                term = item.get('term') or (f'P{product_term}M' if product_term else None)
+                states = {payment_state(entry, item.get('interest_payment'), term) for entry in prices}
+                state = next(name for name in ('value_present', 'source_payment_conflict',
+                                               'source_payment_unverified', 'payment_frequency_differs') if name in states)
+            if state in ('value_absent', 'payment_frequency_differs', 'source_payment_conflict', 'source_payment_unverified'):
                 differences.append({'state': state, 'tier': item.get('rate_index'), 'published': item['rate'],
-                                    'comparison': item.get('comparison_rate'), 'term': item.get('term'),
+                                    'comparison': comparison, 'term': item.get('term'),
                                     'payment': item.get('interest_payment'), 'coreUpdated': item.get('last_updated'),
-                                    'bankValues': [[i, x.get('rate'), x.get('comparisonRate'), structured_payment(x)]
-                                                   for i, x in scope]})
+                                    'bankValues': [[i, x.get('rate'), x.get('comparisonRate'), structured_payment(x),
+                                                    x.get('applicationType'), x.get('applicationFrequency')] for i, x in scope]})
             counts[state] = counts.get(state, 0) + 1
         return {**receipt, 'state': 'read', 'counts': counts, 'differences': differences}
     except (ValueError, KeyError, TypeError, OSError, subprocess.TimeoutExpired) as error:

@@ -14,7 +14,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from rate_movement_claims import CHANGE, verify_advertised_metric
 
 from retail_rates import retail_checks
-from rate_sources import DELIVERY, MAX_REGISTER_CANDIDATES, REGISTER, bank_receipt, edition, fetch, financial_brands, normal, number
+from rate_sources import DELIVERY, REGISTER, bank_receipt, edition, fetch, financial_brands, normal, number
 
 CHECKPOINTS = {
     'switch to savings': ('Savings', 'Savings'), 'open savings search': ('Savings', 'Savings'),
@@ -244,8 +244,8 @@ def movement_receipts(checks, index, device_days, products):
     return list(claims.values())
 
 
-def product_response_digests(index, day, jobs, brands):
-    keys = {rows[0]['product_key'] for _, rows in jobs if 2 <= len(brands.get(normal(rows[0]['provider']), [])) <= MAX_REGISTER_CANDIDATES}
+def product_response_digests(index, day, jobs):
+    keys = {rows[0]['product_key'] for _, rows in jobs}
     if not keys:
         return {}, None
     try:
@@ -275,7 +275,7 @@ def bank_checks(products, observed, day, index):
     for candidates in groups.values():
         keys.add(sorted(candidates)[date.fromisoformat(day).toordinal() % len(candidates)])
     jobs = [(s, products[s, k]) for s, k in sorted(keys)]
-    digests, details_sha = product_response_digests(index, day, jobs, brands)
+    digests, details_sha = product_response_digests(index, day, jobs)
     with ThreadPoolExecutor(max_workers=6) as pool:
         return list(pool.map(lambda job: bank_receipt(job, brands, digests.get(job[1][0]['product_key']), details_sha), jobs))
 
@@ -388,7 +388,8 @@ def run(directory, result):
         result['outcome'] = 'findings'
     elif (not bound or not result['banks'] or retail['unverified'] or any(p.get('error') or p.get('missingProducts') for p in result['retail']) or
           any(q['state'] != 'matched' for q in result['quotes']) or any(r['state'] != 'matched' for r in rows) or any(b['state'] != 'read' for b in result['banks']) or
-          bank_counts['unmatched_scope'] or bank_counts['source_unit_unverified'] or states['history_unavailable'] or states['best_tier_conditions_changed']):
+          bank_counts['unmatched_scope'] or bank_counts['source_unit_unverified'] or bank_counts['source_payment_conflict'] or
+          bank_counts['source_payment_unverified'] or states['history_unavailable'] or states['best_tier_conditions_changed']):
         result['outcome'] = 'incomplete'
     else:
         result['outcome'] = 'sample_matched'

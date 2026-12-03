@@ -54,3 +54,22 @@ def payment_agrees(source, payment, term):
         return True
     months = duration_months(term) or duration_months(source.get("additionalValue"))
     return _lump_sum(bank, months) and _lump_sum(payment, months)
+
+
+def payment_state(source, payment, term):
+    """Compare explicit payment terms, retaining conflicts within the bank response."""
+    bank = structured_payment(source)
+    period = FREQUENCIES.get(source.get('applicationFrequency'))
+    months = duration_months(term) or duration_months(source.get('additionalValue'))
+    if bank == 'at_maturity' and period and months and not _lump_sum(period, months):
+        # A shorter application interval and a maturity-only application type
+        # are competing claims. Neither establishes how this tier pays.
+        return 'source_payment_conflict'
+    if payment == 'fortnightly_or_monthly' and bank in ('fortnightly', 'monthly'):
+        terms = ' '.join(str(source.get('additionalInfo') or '').casefold().split())
+        if re.fullmatch(r'interest paid\s*[-:]\s*fortnightly or monthly as nominated and balance (?:on|at) maturity\.?', terms):
+            return 'value_present'
+    agrees = payment_agrees(source, payment, term)
+    if agrees is None:
+        return 'source_payment_unverified'
+    return 'value_present' if agrees else 'payment_frequency_differs'
