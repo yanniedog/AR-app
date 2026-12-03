@@ -110,13 +110,52 @@ export function groupUnlinkedGenericFacts(facts: readonly ProductPresentationFac
   return rows.map(({ fact, count }) => count === 1 ? fact : { ...fact, label: uiJoin(fact.label, ' · ', uiCount(count)) });
 }
 
+const LEADING_PERCENT = /^(\d+(?:\.\d+)?)%/;
+/** Same-shape percentage rows (same label, basis and scope) become one range with a count, so a tier matrix reads as one fact.
+ * Rows that cannot collapse (caps, discounts) and rows of any other shape are returned unchanged and in order. */
+export function condenseRateFacts<T extends { label: UiCopy }>(items: readonly T[], read: (item: T) => UiText,
+  rebuild: (high: T, value: UiText) => T, shapeKey: (item: T) => string = () => '', eligible: (item: T) => boolean = () => true): T[] {
+  const groups = new Map<string, { first: number; members: { item: T; pct: number }[] }>();
+  items.forEach((item, index) => {
+    const match = eligible(item) ? LEADING_PERCENT.exec(read(item)) : null;
+    if (!match) return;
+    const key = JSON.stringify([item.label, read(item).slice(match[0].length), shapeKey(item)]);
+    const group = groups.get(key) ?? { first: index, members: [] };
+    group.members.push({ item, pct: Number(match[1]) });
+    groups.set(key, group);
+  });
+  const replaced = new Map<number, T>();
+  const removed = new Set<T>();
+  for (const group of groups.values()) {
+    if (group.members.length < 2) continue;
+    const sorted = [...group.members].sort((a, b) => a.pct - b.pct);
+    const high = sorted[sorted.length - 1].item;
+    group.members.forEach(member => removed.add(member.item));
+    replaced.set(group.first, rebuild(high, uiJoin(uiPercentage(sorted[0].pct), ' – ', read(high), ' · ', uiCount(group.members.length))));
+  }
+  return items.flatMap((item, index) => replaced.get(index) ?? (removed.has(item) ? [] : [item]));
+}
+/** Business and individual applicant codes list who may apply, so neither reads as individually Required. */
+export function mergeApplicantFacts<T extends { label: UiCopy }>(items: readonly T[], merge: (business: T, individual: T) => T): T[] {
+  const business = items.find(item => item.label === 'Business applicants');
+  const individual = items.find(item => item.label === 'Individual applicants');
+  if (!business || !individual) return [...items];
+  return items.flatMap(item => item === business ? [merge(business, individual)] : item === individual ? [] : [item]);
+}
+export const APPLICANT_CONDITIONS_UNVERIFIED: UiText = uiJoin('Conditions', ': ', 'Unverified');
+export function mergeApplicantPresentation(facts: readonly ProductPresentationFact[]): ProductPresentationFact[] {
+  return mergeApplicantFacts(facts, (business, individual) => ({ ...business, sourceFact: undefined,
+    label: uiJoin(business.label, ' · ', individual.label), value: APPLICANT_CONDITIONS_UNVERIFIED, conditionsUnverified: false,
+    scope: business.scope.length ? business.scope : individual.scope }));
+}
+
 export function uiLegacyDetailFacts(items: readonly DetailItem[] | undefined, group: 'Eligibility' | 'Features' | 'Constraints') {
   const distinctItems = new Set(dedupeDetailItems(items));
   const facts = (items ?? []).flatMap((item, index) => {
     const fact = uiDetailItem(item, index, group);
     return isGenericProductFact(fact) || distinctItems.delete(item) ? [fact] : [];
   });
-  return groupUnlinkedGenericFacts(facts, () => false);
+  return mergeApplicantPresentation(groupUnlinkedGenericFacts(facts, () => false));
 }
 
 const CASHBACK_VALUE_MAX_LENGTH = 80;

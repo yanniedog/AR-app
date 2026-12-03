@@ -430,6 +430,20 @@ describe('rate receipt fact condensing', () => {
 
   it('merges applicant types and removes repeated unknown criteria', () => {
     expect(built.conditions.filter(fact => /applicants/.test(fact.label))).toHaveLength(1);
-    expect(built.conditions.filter(fact => fact.label === 'Other criterion')).toHaveLength(1);
+    expect(built.conditions.filter(fact => fact.label === 'Other criterion · 2')).toHaveLength(1);
+  });
+});
+
+describe('shared fact condensing', () => {
+  it('condenses detail-page percentage fees and applicants in every product section', () => {
+    const { condenseRateFacts, uiDetailItem, uiLegacyDetailFacts } = jest.requireActual('../src/lib/productUiFacts');
+    const fees = ['0.01', '0.03', '0.02'].map(balanceRate => ({ label: 'UPFRONT', name: 'Upfront fee', balanceRate }));
+    const rows = fees.map((item, index) => ({ item, fact: uiDetailItem(item, index, 'Fees'), label: 'Upfront fee' }));
+    const out = condenseRateFacts(rows, (r: any) => r.fact.value, (h: any, value: string) => ({ ...h, fact: { ...h.fact, value } }));
+    expect(out).toHaveLength(1);
+    expect(out[0].fact.value).toMatch(/^1\.00% – 3\.00%.* · 3$/);
+    const legacy = uiLegacyDetailFacts([{ label: 'BUSINESS' }, { label: 'NATURAL_PERSON' }], 'Eligibility');
+    expect(legacy).toHaveLength(1);
+    expect(legacy[0].value).toBe('Conditions: Unverified');
   });
 });

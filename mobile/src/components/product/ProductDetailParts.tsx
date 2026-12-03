@@ -11,7 +11,7 @@ import { useStore } from '../../data/store';
 import { uiAccessBadge, uiConditionFact, uiListedLvrRange, uiLoanPurpose, uiRateStructure, uiRepayment, type FinancialFactRow } from '../../lib/financialUiCopy';
 import { scopedRateConditions } from '../../data/rateConditions';
 import { scopedFinancialConditionFacts } from '../../data/scopedFinancialConditionFacts';
-import { dedupeDetailItems, dedupeFacts, groupUnlinkedGenericFacts, isAnnualFee, isUpfrontFee, standardizedFeeCap, standardizedFeeDiscounts, uiDetailItem, uiFeeCap, uiFeeDiscount, uiLegacyDetailFacts, uiNormalizedProductFact, uiProductFactValue, uiStandardizedProductFact, type ProductPresentationFact } from '../../lib/productUiFacts';
+import { condenseRateFacts, dedupeDetailItems, dedupeFacts, groupUnlinkedGenericFacts, isAnnualFee, isUpfrontFee, standardizedFeeCap, standardizedFeeDiscounts, uiDetailItem, uiFeeCap, uiFeeDiscount, uiLegacyDetailFacts, uiNormalizedProductFact, uiProductFactValue, uiStandardizedProductFact, type ProductPresentationFact } from '../../lib/productUiFacts';
 import { curatedFeatureIdentityKey, featureEvidenceScope, normalizedProductFacts } from '../../data/productFacts';
 import { getStandardizedDetail, isValidStandardizedFact } from '../../data/standardizedProductDetail';
 import { uiCount, uiJoin, uiLabel, type UiCopy, type UiLabel, type UiText } from '../../lib/uiCopy';
@@ -50,13 +50,17 @@ function PublishedFacts({ facts, fees }: { facts: readonly ProductPresentationFa
 }
 export function DetailGroup({ title, items: published, standardizedFacts, loading }: { title: 'Fees' | 'Eligibility' | 'Features' | 'Constraints'; icon: keyof typeof Ionicons.glyphMap; items?: DetailItem[]; standardizedFacts?: readonly StandardizedProductFact[]; loading: boolean }) {
   const [open, setOpen] = useState(false);
-  const fees = useMemo(() => !standardizedFacts && title === 'Fees' ? dedupeDetailItems(published) : undefined, [published, standardizedFacts, title]);
+  const rows = useMemo(() => {
+    if (standardizedFacts !== undefined || title !== 'Fees') return undefined;
+    return condenseRateFacts(dedupeDetailItems(published).map((item, index) => ({ item, fact: uiDetailItem(item, index, title), label: uiDetailItem(item, index, title).label })),
+      row => row.fact.value, (high, value) => ({ ...high, label: high.fact.label, fact: { ...high.fact, value, sourceFact: undefined } }),
+      row => JSON.stringify([row.fact.scope, row.fact.conditionsUnverified]), row => !uiFeeCap(row.item) && !row.item.discounts?.length);
+  }, [published, standardizedFacts, title]);
+  const fees = useMemo(() => standardizedFacts !== undefined ? undefined : rows?.map(row => row.item), [rows, standardizedFacts]);
   const facts = useMemo(() => {
     if (standardizedFacts !== undefined) return standardizedFacts.map(uiStandardizedProductFact);
-    return title === 'Fees'
-      ? (fees ?? []).map((item, index) => uiDetailItem(item, index, title))
-      : uiLegacyDetailFacts(published, title);
-  }, [fees, published, standardizedFacts, title]);
+    return rows ? rows.map(row => row.fact) : uiLegacyDetailFacts(published, title);
+  }, [rows, published, standardizedFacts, title]);
   if (!facts.length && !loading) return null;
   return <Disclosure title={title} open={open} onToggle={() => setOpen(v => !v)}>
     {loading && !published && !standardizedFacts ? <DetailLoadingLines /> : <PublishedFacts facts={facts} fees={fees} />}

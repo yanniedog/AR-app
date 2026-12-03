@@ -31,7 +31,7 @@ import {
 import type { UserRateScenario } from './userRateScenario';
 import { scopedRateConditions, type RateConditionContext, type ScopedRateConditions } from './rateConditions';
 import { getStandardizedDetail, isValidStandardizedFact } from './standardizedProductDetail';
-import { uiDetailItem, uiProductFactValue, uiStandardizedProductFact } from '../lib/productUiFacts';
+import { APPLICANT_CONDITIONS_UNVERIFIED, condenseRateFacts, mergeApplicantFacts, uiDetailItem, uiProductFactValue, uiStandardizedProductFact } from '../lib/productUiFacts';
 import { scopedFinancialConditionFacts } from './scopedFinancialConditionFacts';
 import { uiConditionTag, uiConditionalRateFact, uiListedLvrRange } from '../lib/financialUiCopy';
 import { uiCount, uiDate, uiDuration, uiIdentifier, uiJoin, uiLabel, uiMoney, uiNumber, uiPercentage, uiRate, uiProductName, uiProviderName, type UiCopy, type UiLabel, type UiText } from '../lib/uiCopy';
@@ -189,46 +189,20 @@ function addFact(facts: ReceiptFact[], label: UiCopy, value: UiText | null): voi
 }
 
 
-const FEE_PERCENT = /^(\d+(?:\.\d+)?)%/;
-/** Drops repeated Unknown and percentage facts and collapses same-shape percentage fees into one range with a count. */
+/** Repeated Unknown facts read once with a count; same-shape percentage fees read as one range. */
 function condenseFacts(facts: ReceiptFact[]): ReceiptFact[] {
-  const seen = new Set<string>();
+  const counts = new Map<string, number>();
   const unique = facts.filter(fact => {
-    if (fact.value !== 'Unknown' && !FEE_PERCENT.test(fact.value)) return true;
-    const key = `${fact.label}\u0000${fact.value}`;
-    if (seen.has(key)) return false;
-    seen.add(key);
-    return true;
-  });
-  const groups = new Map<string, { index: number; items: { fact: ReceiptFact; pct: number }[] }>();
-  unique.forEach((fact, index) => {
-    const match = FEE_PERCENT.exec(fact.value);
-    if (!match) return;
-    const key = `${fact.label}\u0000${fact.value.slice(match[0].length)}`;
-    const group = groups.get(key) ?? { index, items: [] };
-    group.items.push({ fact, pct: Number(match[1]) });
-    groups.set(key, group);
-  });
-  const collapsed = new Map<number, ReceiptFact>();
-  const dropped = new Set<ReceiptFact>();
-  for (const group of groups.values()) {
-    if (group.items.length < 2) continue;
-    const sorted = [...group.items].sort((a, b) => a.pct - b.pct);
-    const low = sorted[0];
-    const high = sorted[sorted.length - 1];
-    group.items.forEach(item => dropped.add(item.fact));
-    collapsed.set(group.index, { label: high.fact.label,
-      value: uiJoin(uiPercentage(low.pct), ' – ', high.fact.value, ' · ', uiCount(group.items.length)) });
-  }
-  return unique.flatMap((fact, index) => collapsed.get(index) ?? (dropped.has(fact) ? [] : [fact]));
+    if (fact.value !== 'Unknown') return true;
+    const key = `${fact.label}`;
+    counts.set(key, (counts.get(key) ?? 0) + 1);
+    return counts.get(key) === 1;
+  }).map(fact => fact.value === 'Unknown' && (counts.get(`${fact.label}`) ?? 0) > 1
+    ? { ...fact, label: uiJoin(fact.label, ' · ', uiCount(counts.get(`${fact.label}`))) } : fact);
+  return condenseRateFacts(unique, fact => fact.value, (high, value) => ({ label: high.label, value }));
 }
-/** Business and individual applicant codes list who may apply, so neither reads as individually required. */
-function mergeApplicantFacts(facts: ReceiptFact[]): ReceiptFact[] {
-  const business = facts.find(fact => fact.label === 'Business applicants');
-  const individual = facts.find(fact => fact.label === 'Individual applicants');
-  if (!business || !individual) return facts;
-  const merged: ReceiptFact = { label: uiJoin(business.label, ' · ', individual.label), value: uiJoin('Conditions', ': ', 'Unverified') };
-  return facts.flatMap(fact => fact === business ? [merged] : fact === individual ? [] : [fact]);
+function mergeReceiptApplicants(facts: ReceiptFact[]): ReceiptFact[] {
+  return mergeApplicantFacts(facts, (business, individual) => ({ label: uiJoin(business.label, ' · ', individual.label), value: APPLICANT_CONDITIONS_UNVERIFIED }));
 }
 
 export function buildRateReceipt(input: {
@@ -315,7 +289,7 @@ export function buildRateReceipt(input: {
     ongoingRate: qualifier.ongoingRate,
     cohort: isNonStandard(row) ? 'non-standard' : 'standard',
     tier,
-    conditions: condenseFacts(mergeApplicantFacts(conditions)),
+    conditions: condenseFacts(mergeReceiptApplicants(conditions)),
     rateConditions,
     fees: condenseFacts(validStandardizedFacts
       ? validStandardizedFacts
