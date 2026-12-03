@@ -4,9 +4,28 @@ import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
+from unittest.mock import patch, call
 
 from paired_financial_measure import SourceArchive, canonical, digest, rate_sources, write
-from paired_financial_public_seed import cache_files
+from paired_financial_public_seed import cache_files, isolate_before_launch, protect_app_network
+
+
+class NetworkIsolationTest(unittest.TestCase):
+    def test_secondary_default_route_after_initial_disconnect(self):
+        none = dict(state=dict(airplaneMode='1', activeDefaultNetworks=['none']), links='1: lo: UP')
+        route = dict(state=dict(airplaneMode='1', activeDefaultNetworks=['101']), links='2: eth0: UP')
+        with TemporaryDirectory() as tmp, patch('paired_financial_public_seed.network_sample',
+                side_effect=[none, route, none, none, none]), patch('paired_financial_public_seed.adb') as run, patch('time.sleep'):
+            isolate_before_launch(Path(tmp), 'after-cache')
+            self.assertEqual(json.loads((Path(tmp) / 'network-trace-after-cache.json').read_text()),
+                             [none, route, none, none, none])
+            run.assert_any_call('shell', 'ip', 'link', 'set', 'dev', 'eth0', 'down')
+
+    def test_verify_requires_rules_for_both_ip_families(self):
+        with patch('paired_financial_public_seed.adb') as run:
+            protect_app_network('10123')
+            self.assertEqual(run.call_args_list, [call('shell', cmd, '-w', '5', '-C', 'OUTPUT',
+                '-m', 'owner', '--uid-owner', '10123', '-j', 'REJECT') for cmd in ('iptables', 'ip6tables')])
 
 
 class FrozenPublicCacheTest(unittest.TestCase):

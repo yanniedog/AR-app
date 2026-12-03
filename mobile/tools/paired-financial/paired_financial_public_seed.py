@@ -96,28 +96,62 @@ def offline(state):
     return state == dict(airplaneMode='1', activeDefaultNetworks=['none'])
 
 
+def android_uid():
+    uid = adb('shell', 'stat', '-c', '%u', HOME)
+    if not re.fullmatch(r'[1-9]\d{4,}', uid):
+        raise ValueError('Cannot bind network isolation to installed Android application')
+    return uid
+
+
+def protect_app_network(uid, install=False):
+    # Block this app's IPv4 and IPv6 sockets even if an emulator link reappears.
+    # adb and UIAutomator run under separate identities.
+    rule = ['OUTPUT', '-m', 'owner', '--uid-owner', uid, '-j', 'REJECT']
+    for program in ('iptables', 'ip6tables'):
+        if install:
+            adb('shell', program, '-w', '5', '-I', *rule)
+        adb('shell', program, '-w', '5', '-C', *rule)
+
+
+def network_sample():
+    return dict(state=network_state(), links=adb('shell', 'ip', '-o', 'link', 'show'),
+                routes=adb('shell', 'ip', 'route', 'show', 'table', 'all'),
+                routes6=adb('shell', 'ip', '-6', 'route', 'show', 'table', 'all'))
+
+
+def isolate_before_launch(output, phase):
+    samples = []
+    consecutive = 0
+    for _ in range(30):
+        sample = network_sample()
+        samples.append(sample)
+        write(output / ('network-trace-' + phase + '.json'), samples)
+        if offline(sample['state']):
+            consecutive += 1
+            if consecutive >= 3:
+                return
+        else:
+            consecutive = 0
+            adb('shell', 'cmd', 'connectivity', 'airplane-mode', 'enable')
+            adb('shell', 'svc', 'wifi', 'disable')
+            adb('shell', 'svc', 'data', 'disable')
+            for interface in re.findall(r'^\d+: (eth\d+)(?:@[^:]+)?:', sample['links'], re.M):
+                adb('shell', 'ip', 'link', 'set', 'dev', interface, 'down')
+        time.sleep(1)
+    raise ValueError('Network isolation did not stabilize before launch: ' + str(samples[-1]['state']))
+
+
 def run(action, sources, output):
     edition, files = cache_files(sources)
     serial = adb('get-serialno')
     if (not re.fullmatch(r'emulator-\d+', serial) or adb('shell', 'getprop', 'ro.kernel.qemu') != '1'
             or adb('shell', 'id', '-u') != '0'):
         raise ValueError('Expected a disposable rooted Android emulator')
+    uid = android_uid()
     if action == 'seed':
-        adb('shell', 'cmd', 'connectivity', 'airplane-mode', 'enable')
-        adb('shell', 'svc', 'wifi', 'disable')
-        adb('shell', 'svc', 'data', 'disable')
-        # Google APIs emulators can keep a virtual Ethernet route after radios turn off.
-        links = adb('shell', 'ip', '-o', 'link', 'show')
-        for interface in re.findall(r'^\d+: (eth\d+)(?:@[^:]+)?:', links, re.M):
-            adb('shell', 'ip', 'link', 'set', 'dev', interface, 'down')
-        for _ in range(30):
-            if offline(network_state()):
-                break
-            time.sleep(1)
-        state = network_state()
-        write(output / 'public-network-seed.json', state)
-        if not offline(state):
-            raise ValueError('Emulator still connected or network state unavailable: ' + str(state))
+        adb('shell', 'am', 'force-stop', PACKAGE)
+        protect_app_network(uid, install=True)
+        isolate_before_launch(output, 'before-cache')
         if adb('shell', 'pm', 'clear', PACKAGE) != 'Success':
             raise ValueError('Application data clear failed')
         owner = adb('shell', 'stat', '-c', '%u:%g', HOME)
@@ -134,7 +168,11 @@ def run(action, sources, output):
                 adb('push', str(path), CACHE + '/' + name)
         adb('shell', 'chown', '-R', owner, HOME + '/files')
         adb('shell', 'restorecon', '-RF', HOME + '/files')
-    state = network_state()
+        isolate_before_launch(output, 'after-cache')
+    protect_app_network(uid)
+    sample = network_sample()
+    state = sample['state']
+    write(output / ('network-links-' + action + '.json'), sample)
     write(output / ('public-network-' + action + '.json'), state)
     if not offline(state):
         raise ValueError('Network isolation failed: ' + str(state))
