@@ -47,10 +47,10 @@ export function BehaviourFacts({ row }: { row: BankBehaviour }) {
   const tone = row.amount === 'Full' || row.amount === 'Near full' ? 'primary' : row.amount === 'Above full' ? 'warning' : row.amount === 'Opposite direction' ? 'danger' : 'muted';
   return <View style={{ gap: 5 }}>
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
-      <Badge tone={tone} label={uiJoin('Pass-through', ' · ', row.amount, ' · ', uiPercentage(row.percent))} />
+      <Badge tone={tone} label={uiJoin(row.observedThrough ? 'Pass-through so far' : 'Pass-through', ' · ', row.amount, ' · ', uiPercentage(row.percent))} />
       <AppText weight="600" variant="small">{row.days === null ? uiLabel(row.responses === 0 ? 'No sustained move' : 'No typical delay') : row.days === 0 ? uiLabel('Announcement day') : uiJoin(uiNumber(row.days, 1), ' ', row.days === 1 ? 'day' : 'days')}</AppText>
     </View>
-    <AppText variant="tiny" color="textMuted">{uiJoin('Sustained responses', ' · ', uiCount(row.responses), ' / ', uiCount(row.decisions), ' · ', 'Latest decision', ' ', uiDate(row.latestDecision))}</AppText>
+    <AppText variant="tiny" color="textMuted">{uiJoin('Sustained responses', ' · ', uiCount(row.responses), ' / ', uiCount(row.decisions), ' · ', 'Latest decision', ' ', uiDate(row.latestDecision), row.observedThrough ? uiJoin(' · ', 'Through', ' ', uiDate(row.observedThrough)) : null)}</AppText>
   </View>;
 }
 
@@ -58,7 +58,7 @@ export function ProductBankBehaviour({ section, provider, product }: { section: 
   const model = useBankBehaviour(section);
   return <Card variant="outlined" style={{ gap: 10, marginBottom: 16 }}>
     <AppText variant="h3" accessibilityRole="header">{uiLabel('Bank behaviour')}</AppText>
-    <AppText variant="small" color="textMuted">{uiJoin(uiSectionName(section), ' · ', 'Bank-wide advertised rates', ' · ', '28-day estimates')}</AppText>
+    <AppText variant="small" color="textMuted">{uiJoin(uiSectionName(section), ' · ', 'Bank-wide advertised rates')}</AppText>
     {(['hike', 'cut'] as const).map(direction => {
       const row = model[direction].find(r => r.provider === provider);
       return <View key={direction} style={{ gap: 4 }}>

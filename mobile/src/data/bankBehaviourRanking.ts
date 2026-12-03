@@ -11,6 +11,7 @@ export interface BankBehaviour {
   provider: string;
   decisions: number;
   latestDecision: string;
+  observedThrough: string | null;
   responses: number;
   days: number | null;
   percent: number;
@@ -40,15 +41,22 @@ export function rankBankBehaviour(payload: BankInsightsPayload, calendar: RbaCal
   }
   const rows: BankBehaviour[] = [];
   const decisions = calendar.decisions.filter(d => d.delta_bps !== 0).sort((a, b) => a.date.localeCompare(b.date));
-  const periods = decisions.flatMap((d, index) => {
+  const available = decisions.flatMap((d, index) => {
     if (d.outcome !== direction || !dates.has(d.date)) return [];
     const start = Date.parse(d.date + 'T00:00:00Z');
     const days = Array.from({ length: WINDOW + 1 }, (_, i) => new Date(start + (i - 1) * DAY).toISOString().slice(0, 10));
-    const end = days[WINDOW];
+    const observedDays = days.filter(date => date <= payload.run_date);
+    if (observedDays.length < 3) return [];
+    const end = observedDays[observedDays.length - 1];
     if (decisions[index + 1]?.date <= end || calendar.schedule.some(m => m.date >= d.date && m.date <= end && !calendar.decisions.some(result => result.date === m.date))) return [];
-    const indices = days.map(date => dates.get(date) ?? -1);
-    return indices.includes(-1) ? [] : [{ indices, days, delta: Math.abs(d.delta_bps) * (direction === 'hike' ? 1 : -1) }];
+    const indices = observedDays.map(date => dates.get(date) ?? -1);
+    return indices.includes(-1) ? [] : [{ indices, days: observedDays, ongoing: observedDays.length <= WINDOW, delta: Math.abs(d.delta_bps) * (direction === 'hike' ? 1 : -1) }];
   });
+  // Compare banks over the same horizon. An incomplete current decision is
+  // displayed separately only while no closed period is available.
+  const closed = available.filter(p => !p.ongoing);
+  const periods = closed.length ? closed : available.filter(p => p.ongoing).slice(-1);
+  const observedThrough = periods[0]?.ongoing ? payload.run_date : null;
   for (const [provider, sections] of Object.entries(payload.banks)) {
     const series = sections[section];
     if (!series) continue;
@@ -58,7 +66,7 @@ export function rankBankBehaviour(payload: BankInsightsPayload, calendar: RbaCal
     for (const { indices, days, delta } of periods) {
       if (!indices.every(i => Number.isSafeInteger(series.count[i]) && Number(series.count[i]) > 0 && Number.isFinite(series.median[i]))) continue;
       let net = 0, previous = 0, delay = WINDOW;
-      for (let i = 1; i <= WINDOW; i++) {
+      for (let i = 1; i < days.length; i++) {
         net += (events.get(provider)?.get(days[i]) ?? 0) * Math.sign(delta);
         if (previous >= SIGNAL_BPS && net >= SIGNAL_BPS && delay === WINDOW) delay = i - 2;
         previous = net;
@@ -76,7 +84,7 @@ export function rankBankBehaviour(payload: BankInsightsPayload, calendar: RbaCal
     const percent = Math.round(median(amounts));
     const amount = percent === 0 ? 'No material change' : percent < 0 ? 'Opposite direction'
       : percent === 100 ? 'Full' : Math.abs(percent - 100) <= 4 ? 'Near full' : percent > 100 ? 'Above full' : 'Partial';
-    rows.push({ provider, latestDecision, decisions: times.length, responses, days, percent, amount, rank: null });
+    rows.push({ provider, latestDecision, observedThrough, decisions: times.length, responses, days, percent, amount, rank: null });
   }
   rows.sort((a, b) => (a.days ?? Infinity) - (b.days ?? Infinity) || a.provider.localeCompare(b.provider));
   rows.forEach((row, i) => {

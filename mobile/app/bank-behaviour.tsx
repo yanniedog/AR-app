@@ -45,7 +45,7 @@ export default function BankBehaviourScreen() {
       <SegmentedControl value={direction} onChange={setDirection} options={[{ value: 'hike', label: 'RBA rises' }, { value: 'cut', label: 'RBA cuts' }]} />
       <SegmentedControl value={scope} onChange={setScope} options={[{ value: 'bank', label: 'Bank-wide' }, { value: 'matching', label: 'Matching products' }]} />
       {model[direction].length > 0 ? <><AppText variant="h3">{uiLabel('Fastest observed response')}</AppText>
-      <AppText variant="small" color="textMuted">{uiJoin('Advertised rates', ' · ', '28-day estimates')}</AppText></> : null}
+      <AppText variant="small" color="textMuted">{uiJoin('Advertised rates', ' · ', model[direction][0]?.observedThrough ? 'Decision in progress' : '28-day estimates')}</AppText></> : null}
     </View></ScreenContent>}
     renderItem={({ item }) => <View style={{ paddingHorizontal: 16, paddingBottom: 8 }}><Card variant="outlined" style={{ gap: 6 }}>
       <AppText weight="700">{uiJoin(item.rank == null ? null : uiJoin(item.rank, ' · '), uiProviderName(item))}</AppText>

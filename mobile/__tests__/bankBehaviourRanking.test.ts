@@ -51,3 +51,10 @@ test('uses the same typical share for the badge and displayed amount across diff
     percent: 125, amount: 'Above full', decisions: 2,
   });
 });
+test('shows a dated interim change when only an open decision has a measured baseline', () => {
+  const data = { ...base, run_date: dates[8], run_dates: dates.slice(0, 9), events: [move('Alpha', 4, -10)] };
+  expect(rankBankBehaviour(data, calendar, 'Savings', 'cut').find(r => r.provider === 'Alpha')).toMatchObject({
+    observedThrough: dates[8], latestDecision: dates[1], days: 3, percent: 40, amount: 'Partial',
+  });
+  expect(rankBankBehaviour({ ...data, run_dates: dates.slice(0, 2), run_date: dates[1] }, calendar, 'Savings', 'cut')).toEqual([]);
+});

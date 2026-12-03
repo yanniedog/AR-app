@@ -63,6 +63,7 @@ const mockState: Record<string, any> = {
   ensureDetails: jest.fn(async () => undefined),
   ensureHistoryBanks: jest.fn(async () => undefined),
   ensureBankInsights: jest.fn(async () => undefined),
+  ensureRbaCalendar: jest.fn(async () => undefined),
   ensureProductHistory: jest.fn(async () => undefined),
 };
 
