@@ -18,30 +18,45 @@ def structured_payment(source):
     return None
 
 
-PERIOD_MONTHS = {"fortnightly": 14 / 30, "four_weekly": 28 / 30, "monthly": 1, "quarterly": 3,
-                 "semi_annually": 6, "annually": 12}
-_DURATION = re.compile(r"P(?:\d+(?:\.\d+)?[YMWD])+", re.IGNORECASE)
-_PART = re.compile(r"(\d+(?:\.\d+)?)([YMWD])", re.IGNORECASE)
-_UNIT_MONTHS = {"D": 1 / 30, "W": 7 / 30, "M": 1, "Y": 12}
+_PARTS = re.compile(r"P(?:(\d+)Y)?(?:(\d+)M)?(?:(\d+)W)?(?:(\d+)D)?", re.IGNORECASE)
+_CADENCE = {"fortnightly": (0, 14), "four_weekly": (0, 28), "monthly": (1, 0),
+            "quarterly": (3, 0), "semi_annually": (6, 0), "annually": (12, 0)}
 
 
-def duration_months(value):
-    """Longest ISO duration in a CDR term or frequency, in months. Each duration sums its
-    components (P1Y6M is 18); a range uses its upper bound."""
-    if not isinstance(value, str):
-        return None
-    spans = [sum(float(n) * _UNIT_MONTHS[unit.upper()] for n, unit in _PART.findall(token))
-             for token in _DURATION.findall(value)]
-    return max(spans) if spans else None
+# Minimum and maximum lengths of consecutive months over the Gregorian cycle.
+_MONTH_DAYS = ((0, 0), (28, 31), (59, 62), (89, 92), (120, 123), (150, 153),
+               (181, 184), (212, 215), (242, 245), (273, 276), (303, 306), (334, 337))
 
 
-def _lump_sum(payment, term_months):
-    # One payment at or after the end of the term is interest at maturity. The 5% allowance only
-    # absorbs calendar conversion (P12M against P365D); it never spans a second payment period.
+def _lump_sum(payment, term):
+    """Can the first periodic payment only fall on or after maturity at every term/date?"""
     if payment == "at_maturity":
         return True
-    period = PERIOD_MONTHS.get(payment)
-    return period is not None and term_months is not None and period >= term_months * 0.95
+    cadence = _CADENCE.get(payment)
+    if cadence is None or not isinstance(term, str):
+        return None
+    results = []
+    for endpoint in re.split(r"\s*[-–]\s*", term.strip()):
+        match = _PARTS.fullmatch(endpoint)
+        if not match or not any(match.groups()):
+            return None
+        years, months, weeks, days = (int(x or 0) for x in match.groups())
+        delta_months = cadence[0] - (12 * years + months)
+        delta_days = cadence[1] - (7 * weeks + days)
+        # Gregorian month lengths depend on the start date. Full years span
+        # 365-366 days; the remaining months vary with their position. Require a result that
+        # holds throughout those bounds. Exact same-unit dates compare directly.
+        years, months = divmod(abs(delta_months), 12)
+        low, high = 365 * years + _MONTH_DAYS[months][0], 366 * years + _MONTH_DAYS[months][1]
+        if delta_months < 0:
+            low, high = -high, -low
+        if low + delta_days >= 0:
+            results.append(True)
+        elif high + delta_days < 0:
+            results.append(False)
+        else:
+            results.append(None)
+    return results[0] if len(set(results)) == 1 else None
 
 
 def payment_agrees(source, payment, term):
@@ -52,16 +67,21 @@ def payment_agrees(source, payment, term):
         return None
     if bank == payment:
         return True
-    months = duration_months(term) or duration_months(source.get("additionalValue"))
-    return _lump_sum(bank, months) and _lump_sum(payment, months)
+    term = term or source.get("additionalValue")
+    outcomes = (_lump_sum(bank, term), _lump_sum(payment, term))
+    if False in outcomes:
+        return False
+    return None if None in outcomes else True
 
 
 def payment_state(source, payment, term):
     """Compare explicit payment terms, retaining conflicts within the bank response."""
     bank = structured_payment(source)
     period = FREQUENCIES.get(source.get('applicationFrequency'))
-    months = duration_months(term) or duration_months(source.get('additionalValue'))
-    if bank == 'at_maturity' and period and months and not _lump_sum(period, months):
+    relation = _lump_sum(period, term or source.get('additionalValue'))
+    if bank == 'at_maturity' and period and relation is None:
+        return 'source_payment_unverified'
+    if bank == 'at_maturity' and period and relation is False:
         # A shorter application interval and a maturity-only application type
         # are competing claims. Neither establishes how this tier pays.
         return 'source_payment_conflict'

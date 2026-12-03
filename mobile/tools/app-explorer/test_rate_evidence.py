@@ -9,7 +9,7 @@ from unittest.mock import patch
 
 from cdr_rate_terms import published_term
 from rate_evidence import checkpoint, normal, edition_product_sources
-from cdr_rate_terms import duration_months, payment_agrees, payment_state
+from cdr_rate_terms import payment_agrees, payment_state
 from rate_sources import (bank_receipt, fetch, financial_brands, matching_rates, number,
                           registered_product_index, single_product_term_months)
 from retail_rates import AMB, AMB_INCOME, compare_page, corroborate_payment_conflicts
@@ -203,6 +203,13 @@ class RegisteredProducts(unittest.TestCase):
         annual = {'applicationType': 'PERIODIC', 'applicationFrequency': 'P12M', 'additionalValue': 'P12M'}
         self.assertIs(payment_agrees(annual, 'at_maturity', 'P12M'), True)
         self.assertIs(payment_agrees(annual, 'at_maturity', 'P365D'), True)
+        self.assertIs(payment_agrees(annual, 'at_maturity', 'P375D'), False)
+        self.assertIsNone(payment_agrees(annual, 'at_maturity', 'P366D'))
+        self.assertIsNone(payment_agrees(annual, 'at_maturity', 'P346D - P385D'))
+        self.assertIsNone(payment_agrees(annual, 'at_maturity', 'about P12M'))
+        maturity = {'applicationType': 'MATURITY', 'applicationFrequency': 'P1Y'}
+        self.assertEqual(payment_state(maturity, 'at_maturity', 'P375D'), 'source_payment_conflict')
+        self.assertEqual(payment_state(maturity, 'at_maturity', 'P366D'), 'source_payment_unverified')
         self.assertIs(payment_agrees(annual, 'at_maturity', 'P2Y'), False)
         self.assertIs(payment_agrees({'applicationType': 'MATURITY'}, 'annually', 'P1Y'), True)
         self.assertIs(payment_agrees({'applicationType': 'MATURITY'}, 'monthly', 'P1Y'), False)
@@ -210,8 +217,7 @@ class RegisteredProducts(unittest.TestCase):
         self.assertIsNone(payment_agrees(annual, 'unknown', 'P12M'))
         self.assertIs(payment_agrees({'applicationType': 'MATURITY'}, 'fortnightly', 'P28D'), False)
         self.assertIs(payment_agrees({'applicationType': 'MATURITY'}, 'annually', 'P13M'), False)
-        self.assertEqual(duration_months('P1Y6M'), 18)
-        self.assertEqual(duration_months('P136D - P165D'), 5.5)
+        self.assertIs(payment_agrees({'applicationType': 'MATURITY'}, 'semi_annually', 'P136D - P165D'), True)
         self.assertIs(payment_agrees({'applicationType': 'MATURITY'}, 'annually', 'P1Y6M'), False)
 
     def test_bank_receipt_separates_cadence_from_absent_value(self):
