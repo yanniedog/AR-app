@@ -120,7 +120,18 @@ def run(args):
         raise ValueError('The installed APK differs')
     adb('shell', 'am', 'start', '-S', '-W', '-a', 'android.intent.action.VIEW', '-d', 'arrates://browse', PACKAGE)
     tap(control(out, 'savings-tab', 'Savings', recover_launch=True))
-    wait_screen(out, 'priced-savings', lambda nodes: any(resource(n) == 'rate-card-Savings' for n in nodes), 240)
+    def showing_savings(nodes):
+        if any(resource(n) == 'rate-card-Savings' for n in nodes):
+            return True
+        # The installation banner may move the tabs between hierarchy capture and tap.
+        # Retry only when Android positively reports that another section is selected.
+        other = any(n.get('selected') == 'true' and label(n) in ('Home loans', 'Term deposits') for n in nodes)
+        savings = next((n for n in nodes if other and label(n) == 'Savings' and n.get('clickable') == 'true'
+                       and n.get('enabled') == 'true' and n.get('selected') != 'true'), None)
+        if savings is not None:
+            tap(savings)
+        return False
+    wait_screen(out, 'priced-savings', showing_savings, 240)
     tap(control(out, 'filters', 'Temporary filters'))
     tap(control(out, 'unpriced-control', 'No listed rate'))
     total = len(expected)

@@ -47,7 +47,7 @@ function PublishedTier({ item, section, showProduct = false }: { item: RateRow; 
     {hasMandatoryRequirements() ? <AppText variant="small">{uiLabel(!isMandatoryEligibilityReady() ? 'Saved match unverified'
       : mandatoryEligibleRows([item]).length ? 'Matches saved requirements' : 'Outside saved requirements')}</AppText> : null}
     <SelectedRateConditions row={item} section={section} />
-    {mandatoryEligibleRows([item]).length && item.rate_index != null ? <Button title="Product details" variant="ghost"
+    {mandatoryEligibleRows([item]).length && item.rate_index != null ? <Button title="Product details" variant="ghost" testID={JSON.stringify(['published-deposit-details', item.product_key, item.rate_index])}
       onPress={() => openProduct(item.product_key, item.rate_index)} /> : null}
   </View>;
 }

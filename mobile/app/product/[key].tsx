@@ -47,7 +47,7 @@ import {
 import { ScreenScrollView } from '../../src/components/Screen';
 import { AppText, Button, Card, IconButton, Row } from '../../src/components/ui';
 import { filterBankInsightsForSuitability, filterBankInsightsForSuitabilityCooperatively } from '../../src/data/bankInsights';
-import { uiDate, uiJoin, uiLabel, uiProductName, uiProviderName, uiSectionName } from '../../src/lib/uiCopy';
+import { uiDate, uiJoin, uiLabel, uiProductName, uiProviderName, uiPublishedDepositRate, uiSectionName } from '../../src/lib/uiCopy';
 import { selectedTargetConstraint, targetConstraintContradicted } from '../../src/lib/selectedTargetConstraints';
 import { uiTargetConstraint } from '../../src/lib/financialUiCopy';
 import { formatRate, isNonStandard, toFraction } from '../../src/data/format';
@@ -745,6 +745,9 @@ export default function ProductDetail() {
     : displayedAdvertisedRate;
   const priceEvidenceId = matchesPublishedRate(core, section, sourceRowForPublicRow(boundRow ?? row), displayedAdvertisedRate)
     ? rateEvidenceId('rate-evidence', manifest, section, row) : undefined;
+  const formattedHero = publicResolution ? publicRateText(publicResolution) : formatRate(presentation.primary);
+  const heroRate = exactRateRequested && section !== 'Mortgage' && row.rate !== ''
+    && (!publicResolution || publicResolution.status === 'exact') ? uiPublishedDepositRate(row, formattedHero) : formattedHero;
   const selectedOfferRateId = exactRateRequested && rateIndex === row.rate_index
     ? 'selected-offer-rate'
     : priceEvidenceId;
@@ -827,7 +830,7 @@ export default function ProductDetail() {
           </AppText>
           <View testID={exactRateRequested ? priceEvidenceId : undefined} collapsable={false}>
             <AppText testID={selectedOfferRateId} variant="rateHero" weight="700" style={{ color: theme.colors.text }}>
-              {publicResolution ? publicRateText(publicResolution) : formatRate(presentation.primary)}
+              {heroRate}
             </AppText>
           </View>
           {presentation.secondary !== null && presentation.secondaryLabel ? (

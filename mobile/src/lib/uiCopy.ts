@@ -558,14 +558,16 @@ export function uiPercentageDigits(value: number | null | undefined): UiText {
 export function uiRate(value: number | null | undefined, _digits = 2): UiText {
   return finite(value) ? uiPercentage(value * 100) : uiLabel('Unknown');
 }
-/** Preserve the advertised deposit tier's exact decimal in the published catalogue. */
-export function uiPublishedDepositRate(row: Pick<RateRow, 'rate'>): UiText {
+/** Preserve the advertised deposit tier's exact decimal while retaining an existing equally precise display. */
+export function uiPublishedDepositRate(row: Pick<RateRow, 'rate'>, formatted?: UiText): UiText {
   try {
     const value = publicDecimal(String(row.rate).trim());
     if (value.compare(PUBLIC_ZERO) < 0) return uiLabel('Unknown');
     const percent = value.compare(PUBLIC_ONE) > 0 ? value : value.mul(publicDecimal('100'));
+    if (formatted && /^\d+(?:\.\d+)?%$/.test(formatted)
+      && publicDecimal(formatted.slice(0, -1)).compare(percent) === 0) return formatted;
     return known(decimalText(percent) + '%');
-  } catch { return uiLabel('Unknown'); }
+  } catch { return formatted ?? uiLabel('Unknown'); }
 }
 const NUMBER_FORMATTERS = new Map<number, Intl.NumberFormat>();
 export function uiNumber(value: number | null | undefined, digits = 0): UiText {

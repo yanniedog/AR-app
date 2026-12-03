@@ -11,5 +11,5 @@ if [ "$DISPLAY_RECEIPT" = Savings-unpriced ]; then
 else
   adb shell wm size 1080x2400
   adb shell wm density 240
-  python3 mobile/tools/app-explorer/savings_display.py --apk candidate/app.apk --source-sha "$sha" --section "$DISPLAY_SECTION" --query "$DISPLAY_QUERY" --out savings-display
+  python3 mobile/tools/app-explorer/savings_display.py --apk candidate/app.apk --source-sha "$sha" --section "$DISPLAY_SECTION" --query "$DISPLAY_QUERY" --selected-precision --out savings-display
 fi

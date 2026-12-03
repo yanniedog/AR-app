@@ -10,6 +10,7 @@ import xml.etree.ElementTree as ET
 from functools import lru_cache
 from decimal import Decimal
 from pathlib import Path
+from urllib.parse import quote
 from zipfile import ZipFile, ZIP_DEFLATED
 
 from rate_sources import DELIVERY, edition, fetch
@@ -142,11 +143,11 @@ def keyboard_hidden():
     # Require Android's separate compositor inset to be hidden before counting.
     for attempt in range(4):
         frames = adb('shell', 'dumpsys window displays | grep "type=ime frame="').splitlines()
-        state = frames[0].strip() if frames else b''
-        if b'visible=false' in state:
-            return state
-        if b'visible=true' not in state:
-            raise ValueError('Could not establish the Android keyboard inset visibility')
+        states = [re.findall(rb'\bvisible=(true|false)\b', line) for line in frames]
+        if states and all(state == [b'false'] for state in states):
+            return b'\n'.join(frame.strip() for frame in frames)
+        if not states or not all(state == [b'true'] for state in states):
+            raise ValueError('Could not establish unambiguous Android keyboard inset visibility')
         if attempt == 0:
             adb('shell', 'input', 'keyevent', 'KEYCODE_BACK')
         time.sleep(0.4)
@@ -170,6 +171,50 @@ def matches_text(text, row):
     if expected is None:
         return amount == 'Unknown'
     return bool(re.fullmatch(r'[0-9]+(?:\.[0-9]+)?%', amount)) and Decimal(amount[:-1]) == expected
+
+
+def verify_selected_precision(rows, source, out):
+    """Read the selected product hero for each rate exceeding normal three-digit display precision."""
+    adb('shell', 'wm', 'size', '720x1600')
+    adb('shell', 'wm', 'density', '320')
+    evidence = out / 'selected-precision'
+    evidence.mkdir()
+    expected = [(row, exact_percent(row.get('rate'))) for row in rows]
+    ledger = []
+    for row, amount in expected:
+        if amount is None or len(amount.normalize().as_tuple().digits) <= 3:
+            continue
+        key, tier = row['product_key'], row['rate_index']
+        identity = ['rate-evidence', source['tag'], source['sha256'], 'Savings', key, tier]
+        uri = 'arrates://product/' + quote(key, safe='') + '?ri=' + str(tier)
+        adb('shell', 'am', 'start', '-W', '-a', 'android.intent.action.VIEW', '-d', uri, PACKAGE)
+        deadline = time.monotonic() + 90
+        stem = evidence / f'{len(ledger) + 1:03d}'
+        while time.monotonic() < deadline:
+            keyboard_hidden()
+            xml, _ = hierarchy()
+            candidates = [n for n in ET.fromstring(xml).iter('node') if n.get('package') == PACKAGE and
+                          n.get('resource-id', '').startswith('["rate-evidence",') and
+                          json.loads(n.get('resource-id')) == identity]
+            prices = [n for group in candidates for n in group.iter('node')
+                      if n.get('resource-id') == 'selected-offer-rate' and n.get('visible-to-user') != 'false']
+            if len(prices) == 1:
+                node = prices[0].attrib
+                left, top, right, bottom = rect(node)
+                if 0 <= left < right <= 720 and 0 < top < bottom < 1600:
+                    break
+            time.sleep(0.4)
+        else:
+            stem.with_suffix('.xml').write_bytes(xml)
+            raise ValueError('No visible selected price for ' + repr(identity))
+        keyboard_hidden()
+        stem.with_suffix('.xml').write_bytes(xml)
+        stem.with_suffix('.png').write_bytes(adb('exec-out', 'screencap', '-p'))
+        text = node.get('text', '')
+        if not re.fullmatch(r'\d+(?:\.\d+)?%', text) or Decimal(text[:-1]) != amount:
+            raise ValueError('Selected deposit differs from the published precise rate: ' + repr((identity, text, amount)))
+        ledger.append(dict(identity=identity, rate=text, expected=str(amount)))
+    (evidence / 'observed.json').write_text(json.dumps(ledger, indent=2), encoding='utf-8')
 
 
 def verify(args):
@@ -315,6 +360,8 @@ def verify(args):
         (out / 'summary.json').write_text(json.dumps(receipt, ensure_ascii=False, indent=2), encoding='utf-8')
     if receipt['missing'] or errors:
         raise ValueError(f"{len(receipt['missing'])} missing identities, {len(errors)} differing tier rows")
+    if getattr(args, 'selected_precision', False) and args.section == 'Savings' and not args.query:
+        verify_selected_precision(rows, source, out)
     print(f"Verified {receipt['observedProducts']} products and {len(seen)} visible tier texts.")
 
 
@@ -326,4 +373,5 @@ if __name__ == '__main__':
     parser.add_argument('--day')
     parser.add_argument('--section', choices=['Savings', 'TD'], default='Savings')
     parser.add_argument('--query', default='')
+    parser.add_argument('--selected-precision', action='store_true')
     verify(parser.parse_args())

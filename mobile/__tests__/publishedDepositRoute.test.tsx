@@ -6,6 +6,7 @@ import type { RateRow } from '../src/types';
 
 const mockParams = { section: 'Savings', view: 'public-only', productKey: undefined as string | undefined };
 const mockRows: RateRow[] = [];
+let mockEligible = false;
 const publicProduct = { productKey: 'public-key', name: 'Account', section: 'Savings', status: 'current', providerName: 'Bank' };
 const mockCatalogue = { status: 'ready', products: [publicProduct], allLoaded: true, getProduct: () => publicProduct };
 jest.mock('expo-router', () => ({ router: { push: jest.fn() }, Stack: { Screen: 'StackScreen' }, useLocalSearchParams: () => mockParams }));
@@ -14,7 +15,7 @@ jest.mock('../src/data/store', () => ({ useStore: (select: (state: unknown) => u
 jest.mock('../src/data/publicRateCatalogue', () => ({ usePublicRateCatalogue: () => mockCatalogue }));
 jest.mock('../src/hooks/useUserRateScenario', () => ({ useUserRateScenario: () => ({ scenario: undefined, storageStatus: 'ready' }) }));
 jest.mock('../src/hooks/useSuitabilityRevision', () => ({ useSuitabilityRevision: () => 0 }));
-jest.mock('../src/data/eligibilityGate', () => ({ hasMandatoryRequirements: () => true, isMandatoryEligibilityReady: () => true, mandatoryEligibleRows: () => [] }));
+jest.mock('../src/data/eligibilityGate', () => ({ hasMandatoryRequirements: () => true, isMandatoryEligibilityReady: () => true, mandatoryEligibleRows: (rows: RateRow[]) => mockEligible ? rows : [] }));
 jest.mock('../src/data/publicProductEligibility', () => ({ isPublicProductEligible: () => false }));
 jest.mock('../src/components/product/DetailsOnlyProduct', () => ({ DetailsOnlyProduct: 'ProductEvidence' }));
 jest.mock('../src/components/product/RateConditionsDisclosure', () => ({ SelectedRateConditions: 'SelectedRateConditions' }));
@@ -25,6 +26,7 @@ jest.mock('../src/components/controls', () => ({ SearchBar: 'SearchBar' }));
 jest.mock('../src/components/RatesPagination', () => ({ RatesPagination: 'Pagination' }));
 
 beforeEach(() => {
+  mockEligible = false;
   mockParams.section = 'Savings';
   mockParams.view = 'public-only';
   mockParams.productKey = undefined;
@@ -33,6 +35,7 @@ beforeEach(() => {
 
 test('the all-rates view renders each Savings tier with its own identity and visible value', async () => {
   mockParams.view = 'tiers';
+  mockEligible = true;
   mockRows.push(...['0', '0.0525', '', '0.02225', '0.03225', '0.04225', '2.225'].map((rate, i) => ({
     provider: 'Bank', product_key: 'account', product_name: 'Account', rate_index: i + 1, rate,
   })));
