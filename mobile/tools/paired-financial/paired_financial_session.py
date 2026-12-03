@@ -12,10 +12,19 @@ steps = [dict(session[name]) for name in names]
 # can reach the footer or an adjacent panel on a normal phone without a rate card.
 for step in steps:
     if step['name'] in ('scroll rates 1', 'scroll rates 2', 'scroll rates back'):
-        step.update(scrollFraction=0.27 if step['scroll']=='down' else 0.54,
+        step.update(scrollFraction=0.12, times=2 if step['scroll']=='up' else 1,
                     then={'contains': ', Comparison rate ', 'clickable': True}, thenTimeoutMs=15000)
 # Make the first checkpoint wait for a priced row on a fresh, empty install.
 steps[0] = {**steps[0], 'then': {'clickable': True, 'contains': ', Comparison rate '}, 'thenTimeoutMs': 120000}
 journeys = json.loads((scripts / 'journeys.json').read_bytes())
 steps.extend(s for s in journeys if s.get('journey') in ('Product categories', 'Search and clear'))
+# Both preceding legs already established Mortgage Rates. An assertion on the current
+# screen sends no new navigation intent and does not claim to measure tap latency.
+for step in steps:
+    if step.get('scroll'):
+        step['boundedFinancialDrag'] = True
+        step['scrollFraction'] = 0.12
+    if step['name'] in ('start category switch', 'start search from rates'):
+        del step['open']
+        step['shot'] = step['name']
 Path(sys.argv[1]).write_text(json.dumps(steps), encoding='utf-8')

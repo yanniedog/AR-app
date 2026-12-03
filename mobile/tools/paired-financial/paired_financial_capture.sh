@@ -6,6 +6,10 @@ adb root
 adb wait-for-device
 adb shell wm size 720x1600
 adb shell wm density 320
+adb shell settings put system font_scale 1.0
+adb shell wm user-rotation lock 0
+adb shell cmd overlay enable-exclusive --category com.android.internal.systemui.navbar.gestural
+adb shell wm dismiss-keyguard
 adb install -r -g binary/app-release.apk
 installed=$(adb shell pm path com.eyex.australianrates | tr -d '\r' | sed -n 's/^package://p')
 test -n "$installed"
@@ -15,6 +19,8 @@ jq -n --arg s "$SOURCE_SHA" --arg a "$hash" '{sourceSha:$s,apkSha256:$a}' > "$di
 python3 mobile/tools/paired-financial/paired_financial_session.py "$dir/session-script.json"
 jq '{latestRunDate:(.tag | capture("app-payload-(?<day>[0-9-]+)-r[0-9]+").day)}' evidence/sources/edition.json > payload-check.json
 python3 mobile/tools/paired-financial/paired_financial_public_seed.py seed evidence/sources "$dir"
+python3 mobile/tools/paired-financial/paired_financial_viewport.py "$dir" before
 node mobile/tools/app-explorer/driver.mjs --mode session --session-script "$dir/session-script.json" --out "$dir"
+python3 mobile/tools/paired-financial/paired_financial_viewport.py "$dir" after
 python3 mobile/tools/paired-financial/paired_financial_public_seed.py verify evidence/sources "$dir"
 python3 mobile/tools/paired-financial/paired_financial_measure.py native evidence --role "$ROLE"

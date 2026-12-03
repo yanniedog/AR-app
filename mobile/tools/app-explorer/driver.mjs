@@ -1001,11 +1001,15 @@ class Explorer {
     }
     if (step.scroll) {
       const t0 = Date.now();
+      const drags = [];
       for (let i = 0; i < (step.times ?? 1); i += 1) {
-        this.swipe(step.scroll, step.scrollFraction);
+        if (step.boundedFinancialDrag) {
+          const { dragFinancialList } = await import('../paired-financial/paired_financial_drag.mjs');
+          drags.push(dragFinancialList(this.current.nodes, this.size, step.scroll, step.scrollFraction, sh));
+        } else this.swipe(step.scroll, step.scrollFraction);
         await sleep(350);
       }
-      const rec = await this.record(label, {}, undefined, t0);
+      const rec = await this.record(label, drags.length ? {financialDrags: drags} : {}, undefined, t0);
       if (step.session && rec.responseMs == null && rec.alive) {
         const boundaryPidBefore = appPid();
         const boundaryAnrBefore = systemDialogs.filter((dialog) => dialog.ours).length;
