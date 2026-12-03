@@ -416,6 +416,26 @@ def run(directory, result):
         result['outcome'] = 'sample_matched'
 
 
+def log_bank_findings(banks):
+    providers = defaultdict(Counter)
+    examples = {}
+    occurrences = Counter()
+    for bank in banks:
+        key = (bank['section'], bank['provider'])
+        counts = bank.get('counts', {}) if bank['state'] == 'read' else {bank['state']: 1}
+        providers[key].update({name: n for name, n in counts.items() if n and name != 'value_present'})
+        for diff in bank.get('differences', []):
+            label = (*key, diff['state'])
+            occurrences[label] += 1
+            examples.setdefault(label, {field: diff.get(field) for field in ('published', 'payment', 'term')})
+    for (section, provider), counts in sorted(providers.items(), key=lambda item: -sum(item[1].values()))[:40]:
+        if counts:
+            print(json.dumps(dict(section=section, provider=provider, states=counts)))
+    for (section, provider, state), n in occurrences.most_common(30):
+        print(json.dumps(dict(section=section, provider=provider, state=state, rows=n,
+                              **examples[section, provider, state])))
+
+
 if __name__ == '__main__':
     directory = Path(sys.argv[1])
     result = {'schema': 1, 'outcome': 'incomplete'}
@@ -429,3 +449,4 @@ if __name__ == '__main__':
         result['error'] = str(error)
     (directory / 'rate-evidence.json').write_text(json.dumps(result, ensure_ascii=False, indent=1) + '\n')
     print('Rate evidence:', result['outcome'], result.get('error', ''))
+    log_bank_findings(result.get('banks', []))
