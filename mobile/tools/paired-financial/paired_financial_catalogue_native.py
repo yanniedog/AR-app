@@ -380,7 +380,9 @@ def run(section, sources, apk, out, sha):
                 raise ValueError("Back did not return to the original tier list")
             time.sleep(0.4)
         (out / "ordinary-handset.png").write_bytes(adb("exec-out", "screencap", "-p"))
-        adb("shell", "wm", "size", "1080x2400")
+        # Keep the selected product and price on a normal phone above. A taller
+        # viewport reduces repeated scrolling during the complete tier inventory.
+        adb("shell", "wm", "size", "1080x4800")
         adb("shell", "wm", "density", "240")
         while time.monotonic() < deadline:
             attempts += 1
