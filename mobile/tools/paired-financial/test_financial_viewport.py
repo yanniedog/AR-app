@@ -36,7 +36,7 @@ class ViewportTests(unittest.TestCase):
             ui.mkdir()
             before = ui / '001-open-app.nodes.json'
             write(before, self.capture)
-            script = [dict(name='open app'), dict(name='scroll rates 1', scroll='down', times=1,
+            script = [dict(name='open app'), dict(name='gesture: scroll rates 1', scroll='down', times=1,
                                                   boundedFinancialDrag=True, scrollFraction=0.12)]
             write(directory / 'session-script.json', script)
             self.assertIsNone(descriptor([script[0]], before, [before]))
@@ -48,7 +48,7 @@ class ViewportTests(unittest.TestCase):
                 entry, = read(directory / 'financial-drags.json')
                 self.assertEqual(entry['requested'], args)
                 self.assertEqual(entry['returncode'], 0)
-                self.assertEqual(entry['checkpoint'], 'scroll rates 1')
+                self.assertEqual(entry['checkpoint'], 'gesture: scroll rates 1')
                 with self.assertRaisesRegex(ValueError, 'extra financial drag'):
                     transfer(directory, 'adb-real', args)
             other = ['shell', requested('up')]

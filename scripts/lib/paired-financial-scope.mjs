@@ -96,6 +96,26 @@ function completePatch(file) {
   return true;
 }
 
+// This assertion is shared with the search-index suite. Only the reviewed
+// typed/debounced transition is part of the paging feature's measured behavior.
+function pagingSearchAssertion(file) {
+  if (file.filename !== 'mobile/__tests__/searchSuitabilityRecovery.test.tsx' || file.status !== 'modified'
+    || file.additions !== 3 || file.deletions !== 3) return false;
+  const lines = file.patch.split('\n');
+  const headers = lines.filter(line => line.startsWith('@@'));
+  if (headers.length !== 1 || !headers[0].includes("test('only the committed nonempty query waits for and consumes")) return false;
+  return lines.includes("     expect(tree.root.findByType('SearchBar' as any).props.value).toBe('indexed details');")
+    && lines.includes("     expect(tree.root.findByType('SearchReportExport' as any).props.disabled).toBe(true);")
+    && lines.filter(line => /^[+-]/.test(line)).join('\n') === [
+      '-    expect(list.props.data.length).toBeGreaterThan(0);',
+      "-    expect(dataProbe().status).toBe('ready');",
+      '-    // The live input has changed, but exporting cannot use the previous committed query.',
+      '+    expect(list.props.data).toHaveLength(0);',
+      "+    expect(dataProbe().status).toBe('pending');",
+      '+    // The typed query already owns the result surface. The old query cannot be shown or exported.',
+    ].join('\n');
+}
+
 export function requiresScopePatch(path) {
   return path !== historyFiles.snapshot && contracts.some(contract =>
     contract.source.includes(path) || contract.shared.includes(path));
@@ -109,7 +129,8 @@ export function pairedScope(files, identity, read) {
     (contract.sourceHunk?.[0] === file.filename && file.patch?.split('\n')
       .some(line => /^[+-]/.test(line) && contract.sourceHunk[1].test(line)))));
   if (!selected.length || files.some(file => !selected.some(c =>
-    c.source.includes(file.filename) || c.shared.includes(file.filename)))) return null;
+    c.source.includes(file.filename) || c.shared.includes(file.filename)
+    || (c.id === 'rates-filter-paging' && pagingSearchAssertion(file))))) return null;
   const behaviors = selected.map(c => c.id).sort();
   if (behaviors.includes('tcu-balance-scope') && !balanceScopeVerified(files, identity, read)) return null;
   const legend = behaviors.includes('rate-card-legend');

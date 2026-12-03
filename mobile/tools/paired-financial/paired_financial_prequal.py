@@ -181,6 +181,11 @@ def native(directory):
         raise ValueError('Missing actual Android behavior evidence')
     subprocess.run([*seed,'verify',str(sources),str(out/'seed')],check=True,timeout=500)
     if behavior == 'tcu-balance-scope':
+        # Run the supplemental edition on the same physical Pixel 6 geometry
+        # as the protected fixture job. Public-edition coverage above uses the
+        # smaller paired-session viewport.
+        run('adb','shell','wm','size','reset')
+        run('adb','shell','wm','density','reset')
         supplemental=out/'fixtures'
         subprocess.run([sys.executable,str(HERE/'paired_financial_tcu_fixture.py'),str(sources),str(apk),str(supplemental)],check=True,timeout=2400)
         proof=load(supplemental/'fixture-proof.json')
