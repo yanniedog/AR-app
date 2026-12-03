@@ -973,6 +973,7 @@ class Explorer {
       const [x, y] = centre(node);
       const t0 = Date.now();
       if (step.longPress) sh(`input swipe ${x} ${y} ${x} ${y} 900`);
+      else if (process.env.AR_TRACE_GESTURE?.startsWith('contact-')) sh(`input swipe ${x} ${y} ${x} ${y} 85`);
       else sh(`input tap ${x} ${y}`);
       let rec = await this.record(label, { tapped: node.text || node.desc || node.id, at: [x, y] }, undefined, t0);
       if (step.session && !step.then && !step.gone && rec.responseMs == null && rec.alive) {
