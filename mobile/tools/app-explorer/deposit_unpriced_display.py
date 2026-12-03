@@ -10,7 +10,7 @@ from urllib.parse import unquote
 from zipfile import ZIP_DEFLATED, ZipFile
 
 from rate_sources import DELIVERY, edition, fetch, verified
-from savings_display import PACKAGE, adb, hierarchy, keyboard_hidden, rect, resource, tap
+from savings_display import PACKAGE, adb, hierarchy, keyboard_hidden, launcher_alert, rect, resource, tap
 
 
 def published_keys(core, details):
@@ -25,10 +25,19 @@ def label(node):
     return node.get('content-desc') or node.get('text') or ''
 
 
-def wait_screen(out, name, predicate, timeout=120):
+def wait_screen(out, name, predicate, timeout=120, recover_launch=False):
     deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
         xml, nodes = hierarchy()
+        if recover_launch and not nodes:
+            dismiss = launcher_alert(xml)
+            if dismiss:
+                (out / 'pixel-launcher-anr.xml').write_bytes(xml)
+                (out / 'pixel-launcher-anr.png').write_bytes(adb('exec-out', 'screencap', '-p'))
+                tap(dismiss)
+                adb('shell', 'am', 'start', '-W', '-a', 'android.intent.action.VIEW', '-d', 'arrates://browse', PACKAGE)
+                recover_launch = False
+                continue
         result = predicate(nodes)
         if result:
             (out / (name + '.xml')).write_bytes(xml)
@@ -38,10 +47,10 @@ def wait_screen(out, name, predicate, timeout=120):
     raise ValueError('Missing native screen ' + name)
 
 
-def control(out, name, text, selected=None):
+def control(out, name, text, selected=None, recover_launch=False):
     return wait_screen(out, name, lambda nodes: next((n for n in nodes if label(n) == text
         and n.get('clickable') == 'true' and n.get('enabled') == 'true'
-        and (selected is None or n.get('selected') == selected)), None))
+        and (selected is None or n.get('selected') == selected)), None), recover_launch=recover_launch)
 
 
 def check_rows(nodes, expected):
@@ -80,7 +89,7 @@ def run(args):
     if apk_sha != hashlib.sha256(adb('exec-out', 'cat', installed)).hexdigest():
         raise ValueError('The installed APK differs')
     adb('shell', 'am', 'start', '-S', '-W', '-a', 'android.intent.action.VIEW', '-d', 'arrates://browse', PACKAGE)
-    tap(control(out, 'savings-tab', 'Savings'))
+    tap(control(out, 'savings-tab', 'Savings', recover_launch=True))
     wait_screen(out, 'priced-savings', lambda nodes: any(resource(n) == 'rate-card-Savings' for n in nodes), 240)
     tap(control(out, 'filters', 'Temporary filters'))
     tap(control(out, 'unpriced-control', 'No listed rate'))

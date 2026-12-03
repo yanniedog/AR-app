@@ -56,6 +56,13 @@ class SavingsPageCensus(TestCase):
 
 
 class CatalogueNavigation(TestCase):
+    def test_startup_recovery_only_closes_the_identified_launcher_alert(self):
+        alert = b"""<hierarchy><node package="android" resource-id="android:id/alertTitle" text="Pixel Launcher isn't responding"/><node package="android" resource-id="android:id/aerr_close" text="Close app"/></hierarchy>"""
+        self.assertEqual(census.launcher_alert(alert)['resource-id'], 'android:id/aerr_close')
+        for altered in [alert.replace(b'Pixel Launcher', b'Australian Rates'), alert.replace(b'Pixel Launcher', b'System UI'),
+                        alert.replace(b'Close app', b'Wait'), alert.replace(b'android:id/alertTitle', b'title')]:
+            self.assertIsNone(census.launcher_alert(altered))
+
     def test_an_ignored_all_rates_tap_keeps_the_search_on_the_proper_screen(self):
         products = node('open-published-deposit-tiers', clickable='true')
         tier_list = node('published-deposit-tiers-Savings-core-1-1')
@@ -89,3 +96,20 @@ class UnpricedSavingsIdentity(TestCase):
             check_rows([card, card], wanted)
         with self.assertRaisesRegex(ValueError, 'wrong lender'):
             check_rows([{**card, 'content-desc': 'Account, Another, No listed rate'}], wanted)
+
+
+class PublicReleaseCensus(TestCase):
+    def test_refuses_different_or_rolling_editions_before_install(self):
+        import deposit_public_release as release
+        manifest = dict(tag='app-payload-2026-12-03-r000002', run_date='2026-12-03',
+                        files={'core': {'sha256': 'c' * 64}, 'details': {'sha256': 'd' * 64}})
+        body = json.dumps(manifest).encode()
+        import hashlib
+        sha = hashlib.sha256(body).hexdigest()
+        index = json.dumps({'latest_date': '2026-12-03', 'revision_heads': {'2026-12-03': {
+            'revision': 2, 'manifest_sha256': sha}}}).encode()
+        with patch.object(release, 'fetch', side_effect=[index, body]):
+            self.assertEqual(release.edition_identity(manifest['tag'], sha)['coreSha256'], 'c' * 64)
+        for tag, expected in [(manifest['tag'], 'a' * 64), ('app-payload-latest', sha)]:
+            with patch.object(release, 'fetch', return_value=index), self.assertRaisesRegex(ValueError, 'frozen edition'):
+                release.edition_identity(tag, expected)

@@ -60,10 +60,20 @@ def tap(node):
     adb('shell', 'input', 'tap', str((x + right) // 2), str((y + bottom) // 2))
 
 
+def launcher_alert(xml):
+    root = ET.fromstring(xml)
+    title = root.find(".//node[@package='android'][@resource-id='android:id/alertTitle']")
+    if title is None or title.get('text') != "Pixel Launcher isn't responding":
+        return None
+    close = root.find(".//node[@package='android'][@resource-id='android:id/aerr_close']")
+    return close.attrib if close is not None and close.get('text') == 'Close app' else None
+
+
 def open_tiers(tab, prefix, archive):
     deadline = time.monotonic() + 180
     adb('shell', 'am', 'start', '-S', '-W', '-a', 'android.intent.action.VIEW', '-d', 'arrates://browse', PACKAGE)
     attempt = 0
+    recovered_launcher = False
     while time.monotonic() < deadline:
         attempt += 1
         xml, nodes = hierarchy()
@@ -92,14 +102,13 @@ def open_tiers(tab, prefix, archive):
                 time.sleep(2)
                 break
         else:
-            if not nodes:
-                system = [n.attrib for n in ET.fromstring(xml).iter('node') if n.get('package') == 'android']
-                if any(n.get('text') == "Pixel Launcher isn't responding" for n in system):
-                    dismiss = next((n for n in system if n.get('resource-id') == 'android:id/aerr_close'), None)
-                    if dismiss:
-                        archive.writestr(f'launcher-{attempt:03}.xml', xml)
-                        tap(dismiss)
-                        adb('shell', 'am', 'start', '-W', '-a', 'android.intent.action.VIEW', '-d', 'arrates://browse', PACKAGE)
+            if not nodes and not recovered_launcher:
+                dismiss = launcher_alert(xml)
+                if dismiss:
+                    archive.writestr(f'launcher-{attempt:03}.xml', xml)
+                    tap(dismiss)
+                    recovered_launcher = True
+                    adb('shell', 'am', 'start', '-W', '-a', 'android.intent.action.VIEW', '-d', 'arrates://browse', PACKAGE)
         time.sleep(0.4)
     archive.writestr('navigation-timeout.xml', xml)
     raise RuntimeError('Could not reach the published tier list for the requested section and core')
