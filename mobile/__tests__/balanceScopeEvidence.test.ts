@@ -1,5 +1,5 @@
 import { AS_OF, catalogue, product, programme } from '../testUtils/publicRateJourney';
-import type { RateRow } from '../src/types';
+import type { ProductDetail, RateRow } from '../src/types';
 import { type BalanceScopeEvidence, sourcedBalanceMatch } from '../src/data/balanceScopeEvidence';
 import { balanceScopeFacts } from '../src/lib/financialUiCopy';
 import { depositBalanceFitsListedTier, selectedTargetConstraint } from '../src/lib/selectedTargetConstraints';
@@ -28,8 +28,8 @@ it('keeps exact rates discoverable and displays each source bound including lite
   expect(publicRecommendationRows([ambiguous], unavailable, 'Savings', {})).toEqual([ambiguous]);
   expect(ambiguous.rate).toBe('0.02');
   expect(balanceScopeFacts(ambiguous)).toEqual([
-    { label: 'CDR balance', value: 'â‰¥$1000 Â· $0 Â· Unverified' },
-    { label: 'Bank brochure balance', value: 'â‰¥$10000 Â· No upper limit' },
+    { label: 'CDR balance', value: '≥$1000 · Maximum balance $0 · Unverified' },
+    { label: 'Bank brochure balance', value: '≥$10000 · No upper limit' },
     { label: 'Balance scope', value: 'Unverified' },
   ]);
   expect(balanceScopeFacts(row)).toEqual([]);
@@ -45,7 +45,12 @@ it('keeps conflicts out of balance-priced rows, selections and projected returns
   expect(depositBalanceFitsListedTier(ambiguous, 15000, 'Savings')).toBe(false);
   expect(selectedTargetConstraint(ambiguous, 'Savings', scenario).status).toBe('unverified-balance');
   expect(selectedDepositCalculation(ambiguous, 'Savings', scenario).status).not.toBe('ready');
-  expect(filterRows([ambiguous], { ...EMPTY_FILTERS, factCriteria: [{ canonicalKey: 'constraint.min_balance', operator: 'exists' }] }, null, null, 'Savings')).toEqual([]);
+  const filters = { ...EMPTY_FILTERS, factCriteria: [{ canonicalKey: 'constraint.min_balance', operator: 'exists' as const }] };
+  const details: Record<string, ProductDetail> = { [row.product_key]: { facts: [{ id: 'min', kind: 'constraint',
+    canonicalKey: 'constraint.min_balance', criteriaVersion: 1, valueType: 'decimal', evidenceState: 'observed',
+    sourcePath: '/constraints/0', sourcePathBasis: 'raw-cdr', value: '1000', unit: 'AUD' }] } };
+  expect(filterRows([row], filters, details, null, 'Savings')).toEqual([row]);
+  expect(filterRows([ambiguous], filters, details, null, 'Savings')).toEqual([]);
 });
 
 it('restores exact balance matches following verified convergence, preserving the previous edition behavior', () => {
@@ -73,8 +78,9 @@ it('holds an exact previously disputed tier without assigning a historical broch
   const legacy: RateRow = { ...row, product_key: 'Traditional Credit Union|TCU004|TRANS_AND_SAVINGS_ACCOUNTS|S4 Family/Clan/Group Account', rate: '0.0225' };
   expect(publicRecommendationRows([legacy], unavailable, 'Savings', {})).toEqual([legacy]);
   expect(sourcedBalanceMatch(legacy, '15000')).toBe(false);
+  expect(sourcedBalanceMatch({ ...verified, balance_max: '0' }, '15000')).toBe(false);
   expect(balanceScopeFacts(legacy)).toEqual([
-    { label: 'Listed balance', value: '$1000 Â· Unverified Â· $0 Â· Unverified' },
+    { label: 'Listed balance', value: 'Minimum balance $1000 · Unverified · Maximum balance $0 · Unverified' },
     { label: 'Bank brochure balance', value: 'Unverified' }, { label: 'Balance scope', value: 'Unverified' },
   ]);
   for (const other of [{ ...legacy, rate_index: 3 }, { ...legacy, product_key: 'Other|' + legacy.product_key },

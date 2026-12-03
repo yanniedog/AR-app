@@ -183,7 +183,7 @@ export function publicOfferDedupKey(productKey: string, publicOfferId: string): 
 
 /** Newly resolved programmes enter app comparisons even when no legacy absolute row exists. */
 export function publicCatalogueOfferRows(catalogue: PublicCatalogueView, section: SectionKey, scenario: RateScenario,
-  asOfForProgramme: (programme: PublicProgramme) => string = () => new Date().toISOString(), representedOffers?: ReadonlySet<string>): RateRow[] {
+  asOfForProgramme: (programme: PublicProgramme) => string = () => new Date().toISOString(), representedOffers?: ReadonlySet<string>, sourceRows: readonly RateRow[] = []): RateRow[] {
   if (catalogue.status !== 'ready') return [];
   const rows: RateRow[] = [];
   for (const product of catalogue.products) {
@@ -193,10 +193,10 @@ export function publicCatalogueOfferRows(catalogue: PublicCatalogueView, section
         appendCatalogueOfferRow(rows, product, programme, section, scenario, asOfForProgramme);
     }
   }
-  return rows;
+  return eligibleOfferRows(rows, sourceRows, scenario, catalogue);
 }
 
-/** Product-detail identity for one public product â€” never expands the whole section. */
+/** Product-detail identity for one public product — never expands the whole section. */
 export function publicProductOfferRows(
   product: PublicProduct,
   catalogue: PublicCatalogueView,
@@ -275,10 +275,15 @@ function eligibleOfferRows(offers: RateRow[], source: readonly RateRow[], scenar
     const rows = scoped.get(offer.product_key);
     if (!rows) return true;
     const programme = boundPublicProgramme(offer, catalogue);
-    const bound = new Set(programme?.sourceBindings?.map(binding => binding.rateIndex));
-    const tiers = rows.filter(row => row.rate_index !== undefined && bound.has(row.rate_index));
-    return bound.size > 0 && tiers.length === bound.size && tiers.every(row => sourcedBalanceMatch(row, scenario.balance!) !== false);
+    return programmeBalanceMatches(programme, rows, scenario.balance!);
   });
+}
+
+function programmeBalanceMatches(programme: PublicProgramme | undefined, rows: readonly RateRow[], balance: string): boolean {
+  const bound = new Set(programme?.sourceBindings?.map(binding => binding.rateIndex));
+  const tiers = rows.filter(row => row.rate_index !== undefined && bound.has(row.rate_index));
+  return bound.size > 0 && new Set(tiers.map(row => row.rate_index)).size === bound.size
+    && tiers.some(row => sourcedBalanceMatch(row, balance) !== false);
 }
 
 export function publicRecommendationRows(rows: readonly RateRow[], catalogue: PublicCatalogueView, section: SectionKey, scenario: RateScenario, includeExistingLegacy = false,
@@ -355,7 +360,7 @@ export function publicCataloguePricingKey(catalogue: PublicCatalogueView): strin
     programmes += catalogue.getProgrammes(product.productId).length;
   }
   // Include programme cardinality so shard hydration restarts pricing while
-  // status stays ready/allLoaded false â€” without depending on object identity.
+  // status stays ready/allLoaded false — without depending on object identity.
   return `${catalogue.generationId ?? ''}:${catalogueSource(catalogue.getProduct)}.${catalogueSource(catalogue.getProgrammes)}:${catalogue.status}:${catalogue.allLoaded ? '1' : '0'}:${catalogue.products.length}:${programmes}`;
 }
 
@@ -395,7 +400,7 @@ export function publicComparisonCoreForSelections(core: CorePayload, catalogue: 
 /** Product discovery requires an explicit choice whenever public pricing is ambiguous. */
 export function resolveProductPublicRate(
   product: PublicProduct, catalogue: PublicCatalogueView, scenario: RateScenario = {}, programmeId?: string,
-  asOf = new Date().toISOString(),
+  asOf = new Date().toISOString(), sourceRows: readonly RateRow[] = [],
 ): RateResolution {
   if (catalogue.status !== 'ready') return unresolvedPublicRate('catalogue_not_ready');
   if (!programmeId && product.programmeIds.length !== 1) return unresolvedPublicRate(
@@ -405,6 +410,8 @@ export function resolveProductPublicRate(
   const programme = catalogue.getProgrammes(product.productId).find(item => item.programmeId === selectedId
     && item.productId === product.productId);
   if (!programme) return unresolvedPublicRate('programme_not_loaded');
+  if (scenario.balance != null && sourceRows.some(hasBalanceScope) && !programmeBalanceMatches(programme, sourceRows, scenario.balance))
+    return unresolvedPublicRate('balance_scope_not_matched');
   const selected = scenarioForPublicProgramme(programme, scenario, asOf);
   return selected ? resolvePublicRate(programme, selected, asOf) : unresolvedPublicRate('ambiguous_comparison_facets');
 }

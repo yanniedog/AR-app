@@ -19,7 +19,7 @@ const ACCESS_LABELS: Readonly<Record<AccessCategory, UiLabel>> = {
 export function uiAccessBadge(model: AccessAssessment): UiText {
   if (!model.restricted && !model.verify) return uiLabel('');
   return uiJoin(...model.categories.flatMap((category, index) => index ? [uiLabel(' / '), uiLabel(ACCESS_LABELS[category] ?? 'Unknown')] : [uiLabel(ACCESS_LABELS[category] ?? 'Unknown')]),
-    model.categories.length ? uiLabel(' Â· ') : null, 'Eligibility unverified');
+    model.categories.length ? uiLabel(' · ') : null, 'Eligibility unverified');
 }
 export function uiTargetConstraint(model: SelectedTargetConstraint): UiText {
   if (model.status === 'unverified-balance') return uiLabel('Balance unverified');
@@ -37,7 +37,7 @@ export function uiConditionalRateFact(fact: ConditionalRateFact): UiText {
   }
 }
 export function uiConditionalRateFacts(model: ConditionalRatePresentation): UiText {
-  return uiJoin(...model.facts.flatMap((fact, index) => index ? [uiLabel(' Â· '), uiConditionalRateFact(fact)] : [uiConditionalRateFact(fact)]));
+  return uiJoin(...model.facts.flatMap((fact, index) => index ? [uiLabel(' · '), uiConditionalRateFact(fact)] : [uiConditionalRateFact(fact)]));
 }
 export function uiEvidenceStatus(model: EvidencePresentation): UiText {
   switch (model.kind) {
@@ -60,7 +60,7 @@ export function uiEvidenceFact(fact: EvidenceFact): FinancialFactRow {
     case 'providers-succeeded': return { label: 'Providers succeeded', value: fact.state === 'known' ? uiCount(fact.count) : uiLabel('Unknown') };
     case 'providers-partial': return { label: 'Partial providers', value: fact.state === 'known' ? uiCount(fact.count) : uiLabel('Unknown') };
     case 'providers-failed': return { label: 'Failed providers', value: fact.state === 'known' ? uiCount(fact.count) : uiLabel('Unknown') };
-    case 'provider-issue': return { label: 'Bank', value: uiJoin(uiProviderName({ provider: fact.provider }), ' Â· ', uiLabel(fact.state === 'partial' ? 'Partial' : fact.state === 'failed' ? 'Failed' : 'Unknown')) };
+    case 'provider-issue': return { label: 'Bank', value: uiJoin(uiProviderName({ provider: fact.provider }), ' · ', uiLabel(fact.state === 'partial' ? 'Partial' : fact.state === 'failed' ? 'Failed' : 'Unknown')) };
     case 'coverage-limitations': return { label: 'Coverage limitations', value: uiCount(fact.count) };
     case 'asset-status': return { label: 'Data', value: uiLabel(fact.value === 'live' ? 'Live' : fact.value === 'cached' ? 'Cached' : fact.value === 'sample' ? 'Sample data' : fact.value === 'partial' ? 'Partial' : fact.value === 'loading' ? 'Loading' : fact.value === 'error' ? 'Error' : 'Unavailable') };
     case 'connection': return { label: 'Connection', value: uiLabel(fact.value === 'offline' ? 'Offline' : 'Online') };
@@ -76,14 +76,14 @@ function boundValue(value: number, unit: 'percent' | 'AUD' | 'months', compactMo
 function numericRange(lower: NumericConditionBoundary, upper: NumericConditionBoundary, unit: 'percent' | 'AUD' | 'months', compactMoney = false): UiText {
   // A ratio cannot fall below zero: an inclusive 0% floor states only the cap.
   if (unit === 'percent' && lower.state === 'known' && lower.value === 0 && lower.inclusive && upper.state === 'known' && upper.value > 0) {
-    return uiJoin(upper.inclusive ? 'â‰¤' : '<', boundValue(upper.value, unit, compactMoney));
+    return uiJoin(upper.inclusive ? '≤' : '<', boundValue(upper.value, unit, compactMoney));
   }
   if (lower.state === 'known' && upper.state === 'known') {
     if (lower.value === upper.value && lower.inclusive && upper.inclusive) return boundValue(lower.value, unit, compactMoney);
-    return uiJoin(lower.inclusive ? '' : '>', boundValue(lower.value, unit, compactMoney), 'â€“', upper.inclusive ? '' : '<', boundValue(upper.value, unit, compactMoney));
+    return uiJoin(lower.inclusive ? '' : '>', boundValue(lower.value, unit, compactMoney), '–', upper.inclusive ? '' : '<', boundValue(upper.value, unit, compactMoney));
   }
-  if (lower.state === 'known') return uiJoin(lower.inclusive ? 'â‰¥' : '>', boundValue(lower.value, unit, compactMoney));
-  if (upper.state === 'known') return uiJoin(upper.inclusive ? 'â‰¤' : '<', boundValue(upper.value, unit, compactMoney));
+  if (lower.state === 'known') return uiJoin(lower.inclusive ? '≥' : '>', boundValue(lower.value, unit, compactMoney));
+  if (upper.state === 'known') return uiJoin(upper.inclusive ? '≤' : '<', boundValue(upper.value, unit, compactMoney));
   return uiLabel('Unknown');
 }
 export function uiConditionRange(fact: PublishedNumericConditionFact, compactMoney = false): UiText {
@@ -101,7 +101,7 @@ export function uiConditionTag(fact: PublishedNumericConditionFact): UiText {
 export function uiListedLvrRange(row: Pick<RateRow, 'lvr_tier'>): UiText {
   const value = row.lvr_tier?.trim() ?? '';
   // Keep malformed percent placement out of structured display facts.
-  if (/%(?!\s*(?:[-â€“_]|$))/.test(value)) return uiLabel('Unverified');
+  if (/%(?!\s*(?:[-–_]|$))/.test(value)) return uiLabel('Unverified');
   const range = parseLvrRange(value);
   if (!range) return uiLabel('Unverified');
   return numericRange(range.lo > 0 ? { state: 'known', value: range.lo, inclusive: range.inclusive } : { state: 'unspecified' },
@@ -125,15 +125,15 @@ export function uiLoanPurpose(row: Pick<RateRow, 'loan_purpose' | 'security_purp
 function sourceEndpoint(raw: string | null | undefined, kind: BalanceBoundKind | undefined, lower: boolean): UiText {
   if (kind === 'open' && raw === null) return uiLabel(lower ? 'No lower limit' : 'No upper limit');
   if (typeof raw !== 'string' || !/^\d+(?:\.\d+)?$/.test(raw)) return uiLabel('Unverified');
-  if (kind === 'inclusive') return uiJoin(lower ? 'â‰¥' : 'â‰¤', uiDecimal(raw));
+  if (kind === 'inclusive') return uiJoin(lower ? '≥' : '≤', uiDecimal(raw));
   if (kind === 'exclusive') return uiJoin(lower ? '>' : '<', uiDecimal(raw));
-  return uiJoin(uiDecimal(raw), ' Â· ', 'Unverified');
+  return uiJoin(lower ? 'Minimum balance' : 'Maximum balance', ' ', uiDecimal(raw), ' · ', 'Unverified');
 }
 
 export function balanceScopeFacts(row: RateRow): FinancialFactRow[] {
   const scope = balanceScopeForRow(row);
   if (scope === undefined) return [];
-  const range = (low: UiText, high: UiText) => uiJoin(low, ' Â· ', high);
+  const range = (low: UiText, high: UiText) => uiJoin(low, ' · ', high);
   return [
     { label: row.balance_scope_evidence === undefined ? 'Listed balance' : 'CDR balance', value: scope?.cdr ? range(sourceEndpoint(scope.cdr.minimum, scope.cdr.minimumKind, true),
       sourceEndpoint(scope.cdr.maximum, scope.cdr.maximumKind, false)) : uiLabel('Unverified') },

@@ -1,4 +1,4 @@
-import { hasBalanceScope, balanceScopeForRow, sourcedBalanceMatch } from './balanceScopeEvidence';
+import { hasBalanceScope, verifiedBalanceScope, balanceScopeForRow, sourcedBalanceMatch } from './balanceScopeEvidence';
 import { balanceScopeFacts } from '../lib/financialUiCopy';
 import { rowRepaymentType } from './mortgageFacets';
 import { collectRowBatches, sortValuesCooperatively, type RowWorkControl } from './cooperativeRows';
@@ -255,7 +255,7 @@ export function buildRateReceipt(input: {
     sourceUpdatedAt: row.last_updated ?? detail?.last_updated ?? null,
     advertisedRate: formatRate(row.rate),
     advertisedRateFraction: toFraction(row.rate),
-    ...(hasBalanceScope(row) ? { balance_scope_evidence: balanceScopeForRow(row) } : {}),
+    balance_scope_evidence: balanceScopeForRow(row),
     ratePeriodMonths,
     ratePeriodLabel,
     comparisonRate: row.comparison_rate ? formatRate(row.comparison_rate) : null,
@@ -316,7 +316,7 @@ type BriefInput = {
 type CohortRate = { row: RateRow; rate: number };
 const cohortRates = (rows: RateRow[], details: Record<string, ProductDetail> | null | undefined, balance: number): CohortRate[] =>
   visibleAccountRows(rows, false, details).flatMap(row => {
-    if (balance > 0 && sourcedBalanceMatch(row, balance) === false) return [];
+    if (hasBalanceScope(row) && (balance > 0 ? !sourcedBalanceMatch(row, balance) : !verifiedBalanceScope(row))) return [];
     const rate = toFraction(row.rate);
     return rate === null ? [] : [{ row, rate }];
   });

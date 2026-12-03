@@ -81,6 +81,7 @@ export const PublicProductDiscovery = React.memo(function PublicProductDiscovery
 }) {
   const manifest = useStore(state => state.manifest);
   const catalogue = usePublicRateCatalogue(manifest);
+  const sourceRows = useStore(state => state.core?.sections[section].rates);
   const [limit, setLimit] = useState(20);
   const suitabilityRevision = useSuitabilityRevision();
   const profile = useStore(state => state.prefs?.profileFilters);
@@ -88,9 +89,9 @@ export const PublicProductDiscovery = React.memo(function PublicProductDiscovery
   const eligible = useMemo(
     () => {
       void suitabilityRevision;
-      return eligibleProductKeys ?? eligiblePublicProductKeys(catalogue, section, rateScenario ?? publicRateScenario(section, scenario, profile));
+      return eligibleProductKeys ?? eligiblePublicProductKeys(catalogue, section, rateScenario ?? publicRateScenario(section, scenario, profile), sourceRows);
     },
-    [eligibleProductKeys, catalogue, section, rateScenario, scenario, profile, suitabilityRevision],
+    [eligibleProductKeys, catalogue, section, rateScenario, scenario, profile, suitabilityRevision, sourceRows],
   );
   const represented = useMemo(() => new Set(rows.map(row => row.product_key)), [rows]);
   const needle = query.trim().toLocaleLowerCase('en-AU');

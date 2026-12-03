@@ -57,6 +57,7 @@ import { verifiedDetailsSha } from '../../src/data/detailsIdentity';
 import { isPublicProductEligible } from '../../src/data/publicProductEligibility';
 import { isMandatoryEligibilityReady, mandatoryProductAllowed } from '../../src/data/eligibilityGate';
 import { findEligibleByKey } from '../../src/data/selectors';
+import { hasBalanceScope, sourcedBalanceMatch } from '../../src/data/balanceScopeEvidence';
 import { rowsForProductKey } from '../../src/data/rateRowIndex';
 import { selectBankHistoryChartModel, selectBankHistoryChartModelCooperatively } from '../../src/data/historySelectors';
 import { mortgageHistoryLvr, mortgageHistoryLvrLabel, profileLvrPercent, userLvrPercent } from '../../src/data/mortgageHistoryLvr';
@@ -313,7 +314,11 @@ export default function ProductDetail() {
   ]);
 
   const unboundRow = found
-    ? requestedProgramme ? found.siblings.find(candidate => bindCurrentPublicRow(candidate, publicCatalogue).public_programme_id === requestedProgramme) ?? null
+    ? requestedProgramme ? found.siblings.find(candidate => {
+      const balance = scenarioFor(found.section, candidate).balance;
+      return (balance == null || sourcedBalanceMatch(candidate, balance) !== false)
+        && bindCurrentPublicRow(candidate, publicCatalogue).public_programme_id === requestedProgramme;
+    }) ?? null
     : exactRateRequested
       ? rateIndex == null
         ? null
@@ -702,7 +707,7 @@ export default function ProductDetail() {
   });
 
   const publicProductAllowed = !!publicProduct && isPublicProductEligible(
-    publicCatalogue, publicProduct, scenarioFor(publicProduct.section),
+    publicCatalogue, publicProduct, scenarioFor(publicProduct.section), core ? rowsForProductKey(core.sections[publicProduct.section].rates, productKey) : [],
   );
   if (!isMandatoryEligibilityReady() || (!mandatoryProductAllowed(productKey) && !publicProductAllowed)) {
     return <><Stack.Screen options={{ title: 'Product unavailable' }} /><EmptyState icon="alert-circle-outline" title={!isMandatoryEligibilityReady() ? 'Loading' : 'Unavailable'} /></>;
@@ -737,7 +742,8 @@ export default function ProductDetail() {
   );
   const qualifier = rateQualifier(row, section);
   const presentation = ratePresentation(row, section, mortgageRateMetric);
-  const displayedAdvertisedRate = publicResolution ? row.rate : presentation.primaryLabel === 'Comparison rate' ? null : presentation.primary;
+  const publishedBalanceRow = boundRow && hasBalanceScope(boundRow) && !publicResolution?.verifiedCurrent ? boundRow : null;
+  const displayedAdvertisedRate = publishedBalanceRow ? publishedBalanceRow.rate : publicResolution ? row.rate : presentation.primaryLabel === 'Comparison rate' ? null : presentation.primary;
   const displayedRateMetric = !publicResolution && presentation.primaryLabel === 'Comparison rate'
     ? 'comparison_rate'
     : 'rate';
@@ -823,11 +829,11 @@ export default function ProductDetail() {
 
         <View style={{ marginBottom: 16, gap: 4 }}>
           <AppText variant="small" color="textMuted">
-            {publicResolution ? publicRateOriginLabel(publicResolution) : presentation.primaryLabel}
+            {publishedBalanceRow ? uiLabel('Advertised rate') : publicResolution ? publicRateOriginLabel(publicResolution) : presentation.primaryLabel}
           </AppText>
           <View testID={exactRateRequested ? priceEvidenceId : undefined} collapsable={false}>
             <AppText testID={selectedOfferRateId} variant="rateHero" weight="700" style={{ color: theme.colors.text }}>
-              {publicResolution ? publicRateText(publicResolution) : formatRate(presentation.primary)}
+              {publishedBalanceRow ? formatRate(publishedBalanceRow.rate) : publicResolution ? publicRateText(publicResolution) : formatRate(presentation.primary)}
             </AppText>
           </View>
           {presentation.secondary !== null && presentation.secondaryLabel ? (
