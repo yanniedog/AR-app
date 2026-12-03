@@ -717,7 +717,16 @@ export default function RatesWorkspace() {
 
   const draftResultCount = useCallback(
     async (draft: Filters, cancelled?: () => boolean) => {
-      if (draft.factCriteria.length && (productCriteria.status === 'loading' || productCriteria.status === 'idle')) return null;
+      // The priced scope depends on purpose and repayment. Counting a changed
+      // draft against the old scope is not a prediction of the applied results.
+      if (!publicPricing.ready || !suitabilityReady || query !== debouncedQuery) return null;
+      if (section === 'Mortgage') {
+        const draftPricing = effectiveMortgageBrowseAssumptions(section, mortgageInputs, draft).pricingFacets;
+        if (JSON.stringify(draftPricing) !== JSON.stringify(pricingMortgageFilters)) return null;
+      }
+      if (queryNeedsSearchIndex && !resultSearchIndex) return null;
+      const needsDetails = draft.accountFeatures.length || draft.eligibilityCriteria.length || draft.factCriteria.length;
+      if (needsDetails && (!filterDetails || (productCriteria.status !== 'ready' && productCriteria.status !== 'unavailable'))) return null;
       // Suitability rebuilds can keep the same row array; count against the gate the list uses.
       void suitabilityRevision;
       if (indexedPricing && !path.length && !hierarchyScoped) {
@@ -737,7 +746,7 @@ export default function RatesWorkspace() {
         { cancelled },
       ))?.length ?? null;
     },
-    [indexedPricing, path.length, hierarchyScoped, effectiveFilters.includeNonStandard, sortKey, mortgageRateMetric, mortgageScope.rows, debouncedQuery, filterDetails, resultSearchIndex, section, suitabilityRevision, productCriteria.status, savedSavingsScope],
+    [indexedPricing, path.length, hierarchyScoped, effectiveFilters.includeNonStandard, sortKey, mortgageRateMetric, mortgageScope.rows, debouncedQuery, filterDetails, resultSearchIndex, section, suitabilityRevision, productCriteria.status, publicPricing.ready, suitabilityReady, query, mortgageInputs, pricingMortgageFilters, savedSavingsScope, queryNeedsSearchIndex],
   );
   const unlistedResultCount = useCallback((draft: Filters, cancelled?: () => boolean) => {
     void suitabilityRevision;
@@ -857,7 +866,8 @@ export default function RatesWorkspace() {
       filters: { ...EMPTY_FILTERS }, includeNonStandardOverride: true }, true);
   }, []);
   const intentPending = Boolean(intentKey && consumedIntent.current !== intentKey) || !session.initialized;
-  const searchPending = intentPending || (!task.intentError && (availability === 'unlisted' ? !catalogueDetails
+  const queryPending = query !== debouncedQuery;
+  const searchPending = intentPending || queryPending || (!task.intentError && (availability === 'unlisted' ? !catalogueDetails
     : section === 'Mortgage' && !mortgageCriteriaReady && !isDefaultMortgageBrowse ? false
     : detailFiltersPending || searchIndexLoading || !publicPricing.ready || !preparedResults.ready));
   useEffect(() => { if (core != null && preparedResults.ready) bootMark('rows-prepared'); }, [core, preparedResults.ready]);
@@ -869,7 +879,7 @@ export default function RatesWorkspace() {
   useEffect(() => { if (core != null && cooperativePricing.leadingScope) bootMark('leading-scoped'); }, [core, cooperativePricing.leadingScope]);
   const ratesSettled = core != null && !searchPending;
   // Mirrors the searchPending branches above so the last-blocker mark names the real condition.
-  const blockers = (intentPending ? ['intent']
+  const blockers = (intentPending ? ['intent'] : queryPending ? ['query']
     : task.intentError ? []
     : availability === 'unlisted' ? [!catalogueDetails && 'catalogue']
     : section === 'Mortgage' && !mortgageCriteriaReady && !isDefaultMortgageBrowse ? []
@@ -877,26 +887,14 @@ export default function RatesWorkspace() {
     .filter(Boolean).join(',');
   useEffect(() => { if (core != null && blockers && !blockers.includes(',')) bootMark(`last-${blockers}`); }, [core, blockers]);
   useEffect(() => { if (ratesSettled) { bootMark('rates-ready'); markFirstValue(); } }, [ratesSettled]);
-  const presented = useRef<{ rows: typeof pageRows; section: SectionKey; availability: RateAvailability;
-    core: typeof core; catalogue: typeof catalogue; revision: number; scenarioFor: typeof rowScenario;
-    unverified: WeakSet<RateRow> } | null>(null);
-  useLayoutEffect(() => {
-    if (!searchPending && !task.intentError && !publicPricing.error && !preparedResults.error) {
-      presented.current = { rows: pageRows, section, availability, core, catalogue, revision: suitabilityRevision,
-        scenarioFor: rowScenario, unverified: mortgageScope.unverifiedRows };
-    }
-  }, [searchPending, task.intentError, publicPricing.error, preparedResults.error, pageRows, section, availability,
-    core, catalogue, suitabilityRevision, rowScenario, mortgageScope.unverifiedRows]);
-  const previous = presented.current;
-  const retainingPrevious = section === 'Mortgage' && searchPending && (mortgageCriteriaReady || isDefaultMortgageBrowse) && previous != null && previous.rows.length > 0 &&
-    previous.section === section && previous.availability === availability && previous.core === core &&
-    previous.catalogue === catalogue && previous.revision === suitabilityRevision;
-  const showingLeadingPage = !retainingPrevious && searchPending && !intentPending && leadingPage != null;
+  // During preparation only the pricing hook's verified prefix can be displayed.
+  // It is bound to the current request and expires at the pricing boundary.
+  const showingLeadingPage = searchPending && !intentPending && !detailFiltersPending && !searchIndexLoading && leadingPage != null;
   useEffect(() => { if (core != null && showingLeadingPage) bootMark('leading-page'); }, [core, showingLeadingPage]);
-  const displayedPageRows = retainingPrevious ? previous.rows : showingLeadingPage ? leadingPage.rows : pageRows;
-  const displayedScenario = retainingPrevious ? previous.scenarioFor : rowScenario;
-  const displayedUnverified = retainingPrevious ? previous.unverified : showingLeadingPage ? leadingPage.unverified : mortgageScope.unverifiedRows;
-  const displayedProvisional = retainingPrevious || showingLeadingPage;
+  const displayedPageRows = showingLeadingPage ? leadingPage.rows : searchPending ? EMPTY_RATE_ROWS : pageRows;
+  const displayedScenario = rowScenario;
+  const displayedUnverified = showingLeadingPage ? leadingPage.unverified : mortgageScope.unverifiedRows;
+  const displayedProvisional = showingLeadingPage;
   useEffect(() => {
     if (!searchPending && task.page !== pagination.page) updateRatesSection(section, { page: pagination.page }, true);
   }, [pagination.page, searchPending, section, task.page]);
@@ -1317,7 +1315,7 @@ export default function RatesWorkspace() {
             </Row>
             {searchPending || availability !== 'listed' || searchSub ? (
               <AppText variant="tiny" color="textMuted">{uiJoin(
-                searchPending ? uiJoin('Updating', retainingPrevious ? uiJoin(' · ', 'Previous results') : null)
+                searchPending ? 'Updating'
                   : availability !== 'listed' ? uiJoin(uiCount(resultRows.length), ' ', 'products') : null,
                 searchSub ? uiJoin(searchPending || availability !== 'listed' ? ' · ' : null, 'Alert on') : null,
               )}</AppText>
