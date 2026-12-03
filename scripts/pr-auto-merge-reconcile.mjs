@@ -148,11 +148,22 @@ function reconcilePull(number) {
     if (!evidenceReads.has(path)) evidenceReads.set(path, gh(['api', `repos/${REPO}/${path}`], { allowFail: true }));
     return evidenceReads.get(path);
   };
+  const readArtifact = (id, digest) => {
+    const key = 'artifact/' + id + '/' + digest;
+    if (!evidenceReads.has(key)) {
+      const archive = spawnSync('gh', ['api', 'repos/' + REPO + '/actions/artifacts/' + id + '/zip'],
+        { timeout: 90_000, maxBuffer: 64 * 1024 * 1024 });
+      const parsed = archive.status === 0 && spawnSync(process.platform === 'win32' ? 'python' : 'python3',
+        ['scripts/read-released-apk-evidence.py', digest], { input: archive.stdout, encoding: 'utf8', timeout: 30_000 });
+      evidenceReads.set(key, parsed?.status === 0 ? JSON.parse(parsed.stdout) : null);
+    }
+    return evidenceReads.get(key);
+  };
   const readBlockers = runs => {
     const required = fetchRequiredCheckState({ prNumber: number, repo: REPO, headSha: pr.head.sha, baseRefName: pr.base.ref });
     const statuses = paginate(`repos/${REPO}/commits/${pr.head.sha}/statuses?per_page=100`);
     const productRuns = productCheckRuns(runs, pr.head.sha, number, isPublisherSuite);
-    const { release, blockers } = candidateHeadChecks(changed, productRuns, expected, { sha: pr.head.sha, number, repo: REPO }, readEvidence);
+    const { release, blockers } = candidateHeadChecks(changed, productRuns, expected, { sha: pr.head.sha, number, repo: REPO }, readEvidence, readArtifact);
     if (release) {
       console.log(`#${number}: released APK ${release.tag} has financial findings: https://github.com/${REPO}/actions/runs/${release.releaseRun}. Candidate ${pr.head.sha} passed https://github.com/${REPO}/actions/runs/${release.candidateRun}`);
     }
