@@ -1,6 +1,7 @@
 /** Reviewed feature contracts for comparisons measured by the protected main workflow. */
 import { createHash } from 'node:crypto';
 import { balanceSource, balanceFiles, balanceScopeVerified } from './paired-tcu-scope.mjs';
+import { rateLegendFiles, rateLegendScopeVerified } from './paired-rate-legend-scope.mjs';
 import { historyFiles } from './paired-history-identity.mjs';
 
 const rates = 'mobile/src/components/rates/RatesWorkspace.tsx';
@@ -8,6 +9,7 @@ const shots = 'mobile/tools/app-explorer/shots.json';
 const copy = 'mobile/src/lib/uiCopy.ts';
 
 const contracts = [
+  {id: 'rate-card-legend', source: ['mobile/src/theme/colors.ts'], shared: rateLegendFiles},
   {id: 'tcu-balance-scope', source: [balanceSource], shared: balanceFiles},
   {
     id: 'rates-filter-paging',
@@ -110,8 +112,10 @@ export function pairedScope(files, identity, read) {
     c.source.includes(file.filename) || c.shared.includes(file.filename)))) return null;
   const behaviors = selected.map(c => c.id).sort();
   if (behaviors.includes('tcu-balance-scope') && !balanceScopeVerified(files, identity, read)) return null;
+  const legend = behaviors.includes('rate-card-legend');
+  if (legend && (behaviors.length !== 1 || !rateLegendScopeVerified(files))) return null;
   const workspace = files.find(file => file.filename === rates);
-  if (workspace && !workspaceHunks(workspace, behaviors)) return null;
+  if (workspace && !legend && !workspaceHunks(workspace, behaviors)) return null;
   // Bind the full set of reviewed file blobs to both measurements.
   if (files.some(f => !/^[a-f0-9]{40}$/.test(f.sha)) ||
       new Set(files.map(f => f.filename)).size !== files.length) return null;

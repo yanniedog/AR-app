@@ -21,6 +21,7 @@ CASES = {
     665: ('savings-ime-reset', 'paired_financial_ime'),
     668: ('restricted-savings-profile', 'paired_financial_behavior'),
     721: ('tcu-balance-scope', 'paired_financial_behavior'),
+    730: ('rate-card-legend', 'paired_financial_rate_legend'),
 }
 
 
