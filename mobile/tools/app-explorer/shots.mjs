@@ -19,6 +19,7 @@ for (const s of manifest) {
   if (!isShotRoute(s.open)) throw new Error(`bad shot route: ${s.open}`);
   if (s.scroll !== undefined && !(Number.isInteger(s.scroll) && s.scroll >= 0 && s.scroll <= 10)) throw new Error(`bad shot scroll: ${s.scroll}`);
   if (s.taps !== undefined && (!Array.isArray(s.taps) || s.taps.length > 3 || !s.taps.every(validLabel))) throw new Error(`bad shot taps: ${s.name}`);
+  if (s.tapId !== undefined && (s.taps !== undefined || typeof s.tapId !== 'string' || !/^[a-z0-9:_-]{1,80}$/i.test(s.tapId))) throw new Error(`bad shot control ID: ${s.name}`);
   if (s.visibleAction !== undefined && !validLabel(s.visibleAction)) throw new Error(`bad shot action: ${s.name}`);
   if (s.visibleText !== undefined && !validLabel(s.visibleText)) throw new Error(`bad shot text: ${s.name}`);
   if (s.visibleContains !== undefined && !validVisibleNeedle(s.visibleContains)) throw new Error(`bad shot text fragment: ${s.name}`);
@@ -45,6 +46,7 @@ if (!process.argv.includes('--analyze-only')) {
     for (const [i, tap] of (s.taps || []).entries()) {
       script.push({ tap: { label: tap }, scroll: true, name: `${s.name}-tap-${i + 1}` });
     }
+    if (s.tapId) script.push({ tap: { id: s.tapId, clickable: true }, scroll: true, name: `${s.name}-tap-id` });
     if (s.scroll) script.push({ scroll: 'down', times: s.scroll, name: s.visibleAction || s.visibleText || s.visibleContains ? `${s.name}-scroll` : s.name });
     if (s.visibleAction) script.push({ waitFor: { label: s.visibleAction, clickable: true, enabled: true }, timeout: 8000, name: s.name });
     else if (s.visibleText) script.push({ waitFor: { label: s.visibleText }, timeout: 8000, name: s.name });
@@ -91,6 +93,10 @@ for (const s of manifest) {
   for (const [i, tap] of (s.taps || []).entries()) {
     const navigation = report.steps.find(st => st.name === `${s.name}-tap-${i + 1}`);
     if (!navigation || !navigation.alive || navigation.error) r.flags.push(`could not tap ${tap}`);
+  }
+  if (s.tapId) {
+    const navigation = report.steps.find(st => st.name === `${s.name}-tap-id`);
+    if (!navigation || !navigation.alive || navigation.error) r.flags.push(`could not tap ${s.tapId}`);
   }
   if (!step) r.flags.push('not captured');
   else {

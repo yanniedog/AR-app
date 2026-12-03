@@ -9,7 +9,9 @@
     "name": "watchlist",
     "open": "/watchlist",
     "seedSavedPair": true,
-    "taps": ["Compare"],
+    "taps": [
+      "Compare"
+    ],
     "visibleAction": "Done",
     "scroll": 0,
     "why": "Saved tab is selected and its exact saved offers are visible; only rates that match the entered balance remain selectable for comparison, Compare changes to Done, and selected rows remain stable"
@@ -116,8 +118,9 @@
   {
     "name": "profile",
     "open": "/profile",
-    "scroll": 0,
-    "why": "profile requirements as collapsed rows (label, current choice, chevron) and the mortgage comparison fields in fixed rows that no longer overlap; purpose, repayment and rate type take one choice"
+    "tapId": "profile:Savings:accountFeatures:open",
+    "visibleAction": "PayID",
+    "why": "Open the Savings Features selector and verify each option row fills the sheet width with a stable label and checkbox; PayID must remain visible and enabled."
   },
   {
     "name": "product-history",
