@@ -242,7 +242,17 @@ def summarize(result):
     for quote in result['quotes']:
         if quote['state'] != 'matched' or quote.get('tier') is None:
             raise ValueError('Selected native quote unverified')
-        coverage.append(['quote', quote['section'], quote['product'], quote['tier'], quote['publishedField']])
+        identity = ['quote', quote['section'], quote['product'], quote['tier'], quote['publishedField']]
+        # quote_check already checked that the exact tapped percent, basis, name
+        # and provider occur as visible labels on the opened Android quote.
+        quoted = re.search(r', (Comparison rate|Advertised rate|Rate) (\d+(?:\.\d+)?)%(?:,|$)', quote.get('tapped', ''))
+        if not quoted or not quote.get('publishedFraction'):
+            raise ValueError('Selected quote is missing its measured percentage or basis')
+        field = 'comparison_rate' if quoted[1] == 'Comparison rate' else 'rate'
+        if field != quote['publishedField']:
+            raise ValueError('Selected quote field differs from the displayed basis')
+        coverage.append(identity)
+        display.append([*identity, quoted[1], quoted[2], '%', quote['publishedFraction']])
     if {q['section'] for q in result['quotes']} != set(rate_evidence.SECTIONS) or len(result['quotes']) != len(rate_evidence.SECTIONS):
         raise ValueError('Missing selected quote section or duplicate quote')
     if {item[1] for item in display} != set(rate_evidence.SECTIONS):
@@ -267,6 +277,14 @@ def summarize(result):
         coverage.append(['movement', movement['section'], movement['product'], movement.get('tier'), movement['day'], movement['basis']])
         if movement['state'] not in ('selected_tier_core_delta_matches', 'product_best_delta_matches'):
             findings.append(['movement', movement])
+        else:
+            if not isinstance(movement.get('bps'), (int, float)) or not isinstance(movement.get('observedBps'), (int, float)):
+                raise ValueError('Matched movement lacks its displayed or source delta')
+            if not movement.get('dateLabel') or not movement.get('observations'):
+                raise ValueError('Matched movement lacks dated source attribution')
+            display.append(['movement', movement['section'], movement['product'], movement.get('tier'),
+                            movement['basis'], movement.get('metric'), movement['dateLabel'], movement['bps'],
+                            'bps', movement['observedBps'], movement['observations']])
     return {key: sorted(entries, key=canonical) for key, entries in
             [('display', display), ('coverage', coverage), ('findings', findings)]}
 

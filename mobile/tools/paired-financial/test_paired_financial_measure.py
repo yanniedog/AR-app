@@ -55,7 +55,8 @@ class VisibleFinancialEvidence(unittest.TestCase):
         for section in ('Mortgage', 'TD', 'Savings'):
             self.report['checkpoints'].append(dict(step=section + '-tab', section=section, errors=[], rows=[
                 dict(state='matched', product='key', tier=0, field='rate', displayedPercent='2.25', coreFraction='0.0225')]))
-            self.report['quotes'].append(dict(section=section, state='matched', product='key', tier=0, publishedField='rate'))
+            self.report['quotes'].append(dict(section=section, state='matched', product='key', tier=0, publishedField='rate',
+                                              tapped='Account, Lender, Rate 2.25%, Tier #0', publishedFraction='0.0225'))
 
     def test_identity_substitution_and_source_state_changes_are_visible(self):
         before = measure.summarize(self.report)
@@ -67,6 +68,23 @@ class VisibleFinancialEvidence(unittest.TestCase):
         self.assertNotEqual(before['display'], after['display'])
         self.assertNotEqual(before['findings'], after['findings'])
         self.assertEqual(len(before['findings']), len(after['findings']))
+
+    def test_selected_quote_and_successful_numeric_movement_are_distinct_display_observations(self):
+        before = measure.summarize(self.report)
+        changed = copy.deepcopy(self.report)
+        changed['quotes'][1]['tapped'] = 'Account, Lender, Rate 2.3%, Tier #0'
+        after = measure.summarize(changed)
+        self.assertEqual(before['coverage'], after['coverage'])
+        self.assertNotEqual(before['display'], after['display'])
+        changed['movements'] = [dict(section='Savings', product='key', tier=0, day='2026-12-03',
+            basis='selected_tier', metric='rate', dateLabel='today', bps=5, observedBps=5,
+            observations=[dict(rate='0.0220'), dict(rate='0.0225')], state='selected_tier_core_delta_matches')]
+        one = measure.summarize(changed)
+        changed['movements'][0]['bps'] = 6
+        self.assertNotEqual(one['display'], measure.summarize(changed)['display'])
+        del changed['movements'][0]['observedBps']
+        with self.assertRaisesRegex(ValueError, 'delta'):
+            measure.summarize(changed)
 
     def test_missing_native_or_bank_evidence_fails(self):
         for edit in [lambda r: r['checkpoints'][0]['rows'].clear(),
