@@ -9,10 +9,11 @@
  * Never checks out or executes PR code. Required gates stay with branch protection.
  */
 import { execFileSync, spawnSync } from 'node:child_process';
-import { EXPLORE_AUTO_RUN_NAMES, EXPLORE_RETRY_COOLDOWN_MS, pendingReviewerChecks, currentReviewReceipt, productCheckRuns, blockingHeadChecks, blockingCommitStatuses, expectedProductChecks, decideExploreDispatch, decidePullRequest, decideReleaseCatchUp, isBaseSyncCommit, isReleasePath, needsBranchUpdate } from './lib/pr-auto-merge-policy.mjs';
+import { EXPLORE_AUTO_RUN_NAMES, EXPLORE_RETRY_COOLDOWN_MS, pendingReviewerChecks, currentReviewReceipt, productCheckRuns, blockingCommitStatuses, expectedProductChecks, decideExploreDispatch, decidePullRequest, decideReleaseCatchUp, isBaseSyncCommit, isReleasePath, needsBranchUpdate } from './lib/pr-auto-merge-policy.mjs';
 
 import { reviewBlockers } from './lib/premerge-review.mjs';
 import { fetchRequiredCheckState } from './lib/required-ci-checks.mjs';
+import { candidateHeadChecks } from './lib/released-apk-evidence.mjs';
 
 const REPO = process.env.GITHUB_REPOSITORY || 'yanniedog/AR-app';
 const OWNER = process.env.GITHUB_REPOSITORY_OWNER || REPO.split('/')[0];
@@ -142,11 +143,20 @@ function reconcilePull(number) {
     }
     return publisherSuites.get(id);
   };
+  const evidenceReads = new Map();
+  const readEvidence = path => {
+    if (!evidenceReads.has(path)) evidenceReads.set(path, gh(['api', `repos/${REPO}/${path}`], { allowFail: true }));
+    return evidenceReads.get(path);
+  };
   const readBlockers = runs => {
     const required = fetchRequiredCheckState({ prNumber: number, repo: REPO, headSha: pr.head.sha, baseRefName: pr.base.ref });
     const statuses = paginate(`repos/${REPO}/commits/${pr.head.sha}/statuses?per_page=100`);
     const productRuns = productCheckRuns(runs, pr.head.sha, number, isPublisherSuite);
-    return [...blockingHeadChecks(productRuns, pr.head.sha, expected), ...blockingCommitStatuses(statuses), ...pendingReviewerChecks(runs, statuses, pr.head.sha),
+    const { release, blockers } = candidateHeadChecks(changed, productRuns, expected, { sha: pr.head.sha, number, repo: REPO }, readEvidence);
+    if (release) {
+      console.log(`#${number}: released APK ${release.tag} has financial findings: https://github.com/${REPO}/actions/runs/${release.releaseRun}. Candidate ${pr.head.sha} passed https://github.com/${REPO}/actions/runs/${release.candidateRun}`);
+    }
+    return [...blockers, ...blockingCommitStatuses(statuses), ...pendingReviewerChecks(runs, statuses, pr.head.sha),
       ...(required.error ? [required.error] : []), ...required.failedNames, ...required.pendingNames];
   };
   const blockers = readBlockers(checks);
