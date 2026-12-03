@@ -41,6 +41,18 @@ const DETAILS_ONLY_CANONICAL = [
   return entries.sort((a, b) => (a.name ?? a.key).localeCompare(b.name ?? b.key));
 }`,
 ].map(squash);
+const CATALOGUE_BUTTON = squash(
+  `{depositProductCount !== null ? <Button variant="secondary" testID="open-deposit-catalogue"
+    title={uiJoin('All published products', ' · ', uiCount(depositProductCount))}
+    onPress={() => router.push({ pathname: '/catalogue', params: { section, view: 'published' } })} /> : null}`,
+);
+const UNLISTED_ATTRIBUTES = [
+  "testID={section === 'Savings' ? 'product-unlisted:' + encodeURIComponent(item.key) : undefined}",
+  `testID={section === 'Savings' && availability === 'unlisted' && catalogueDetails && manifest
+    ? JSON.stringify(['unlisted-catalogue', manifest.tag, manifest.files.core.sha256, manifest.files.details.sha256, section, pagination.page])
+    : undefined}`,
+  'key={section === \'Savings\' && availability === \'unlisted\' ? `unlisted-${section}-${pagination.page}-${pageSize}` : undefined}',
+].map(squash);
 const caller = (node) => {
   for (let p = node.parent; p; p = p.parent) if (ts.isFunctionDeclaration(p)) return p.name?.text;
 };
@@ -247,24 +259,15 @@ function project(filePath, file) {
           'catalogueDetails,core,section,suitabilityRevision,task.intentError,unlistedNeeded'
       )
         return null;
-      if (
-        ts.isJsxExpression(node) &&
-        text().startsWith('{depositProductCount !== null ? <Button') &&
-        text().includes('testID="open-deposit-catalogue"') &&
-        text().includes("pathname: '/catalogue'") &&
-        text().includes("view: 'published'")
-      ) {
+      if (ts.isJsxExpression(node) && text().startsWith('{depositProductCount !== null ?')) {
+        // Exact shipped expression, including the `: null` branch. Anything else
+        // (an added Mortgage/TD branch, changed params or title) is refused.
+        requireFact(squash(text()) === CATALOGUE_BUTTON, 'Deposit catalogue control changed beyond the Savings entry');
         visibleCalls(node, ['uiJoin', 'uiCount', 'router.push']);
         return null;
       }
-      if (
-        ts.isJsxAttribute(node) &&
-        ['testID', 'key'].includes(named) &&
-        text().includes("section === 'Savings'") &&
-        (text().includes("'product-unlisted:'") ||
-          text().includes("'unlisted-catalogue'") ||
-          text().includes('unlisted-${section}-'))
-      ) {
+      if (ts.isJsxAttribute(node) && ['testID', 'key'].includes(named) && text().includes("section === 'Savings'")) {
+        requireFact(UNLISTED_ATTRIBUTES.includes(squash(text())), 'Savings-only catalogue attribute changed');
         visibleCalls(node, ['encodeURIComponent', 'JSON.stringify']);
         return null;
       }

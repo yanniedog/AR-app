@@ -78,3 +78,27 @@ test('details-only catalogue keeps its default non-Savings filtering', () => {
   ])
     assert.throws(() => validate(paths.details, base, changed));
 });
+
+test('Savings catalogue control and attributes must match the shipped expressions', () => {
+  const prior = `export function RatesWorkspace() {
+  return <View><Row id="a" /><Row id="b" />{x}</View>;
+}`;
+  const shipped = `export function RatesWorkspace() {
+  return <View>{depositProductCount !== null ? <Button variant="secondary" testID="open-deposit-catalogue"
+    title={uiJoin('All published products', ' · ', uiCount(depositProductCount))}
+    onPress={() => router.push({ pathname: '/catalogue', params: { section, view: 'published' } })} /> : null}
+    <Row id="a" testID={section === 'Savings' ? 'product-unlisted:' + encodeURIComponent(item.key) : undefined} />
+    <Row id="b" key={section === 'Savings' && availability === 'unlisted' ? \`unlisted-\${section}-\${pagination.page}-\${pageSize}\` : undefined} />{x}</View>;
+}`;
+  validate(paths.workspace, prior, shipped);
+  for (const changed of [
+    shipped.replace('/> : null}', "/> : <Button testID=\"details\" title=\"Product details\" onPress={() => router.push({ pathname: '/catalogue', params: { section, view: 'published' } })} />}"),
+    shipped.replace('/> : null}', '/> : undefined}'),
+    shipped.replace("view: 'published'", "view: 'tiers'"),
+    shipped.replace("'All published products'", "'All products'"),
+    shipped.replace('depositProductCount !== null', 'depositProductCount !== undefined'),
+    shipped.replace("section === 'Savings' ? 'product-unlisted:'", "section !== 'Mortgage' ? 'product-unlisted:'"),
+    shipped.replace("section === 'Savings' && availability", "section === 'Savings' || availability"),
+  ])
+    assert.throws(() => validate(paths.workspace, prior, changed));
+});
