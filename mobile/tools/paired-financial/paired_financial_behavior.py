@@ -93,6 +93,16 @@ def txt_frame(native, name, labels, timeout=60):
     return native.wait(name, lambda f: set(labels) <= texts(f) and not f.ime_visible, timeout=timeout)
 
 
+def visible_rate_percent(nodes):
+    observed = [
+        node.get("text")[:-1] for node in nodes
+        if node.get("resource-id") == "compact-primary-rate"
+        and re.fullmatch(r"[0-9]+(?:\.[0-9]+)?%", node.get("text", ""))
+    ]
+    require(len(observed) == 1, "Exactly one legible advertised rate is required")
+    return observed[0]
+
+
 def restricted_profile(native, core):
     expected = {
         f"bankWAW|{code}|TRANS_AND_SAVINGS_ACCOUNTS|{name}": (name, digest)
@@ -147,15 +157,18 @@ def restricted_profile(native, core):
     found = {}
     for _ in range(20):
         frame = native.wait("restricted-cards", lambda frame: len(frame.nodes) > 0)
-        visible = set(frame.nodes)
-        for container in frame.root.iter("node"):
+        for container in frame.nodes:
             if container.get("resource-id") != "compact-product-row":
                 continue
-            nodes = [n for n in container.iter("node") if n in visible]
+            left, top, right, bottom = bounds(container)
+            nodes = [
+                node for node in frame.nodes
+                if (box := bounds(node))[0] >= left and box[1] >= top and box[2] <= right and box[3] <= bottom
+            ]
             saves = [n for n in nodes if n.get("resource-id", "").startswith("rate-save:")]
             names = [n for n in nodes if n.get("resource-id") == "compact-product-name"]
             cards = [n for n in nodes if n.get("resource-id") == "rate-card-Savings"]
-            if not saves or not names or not cards:
+            if not saves or not names or not cards or not any(n.get("resource-id") == "compact-primary-rate" for n in nodes):
                 continue
             require(len(saves) == len(names) == len(cards) == 1, "Ambiguous native product occurrence")
             raw = saves[0].get("resource-id")[len("rate-save:") :]
@@ -182,13 +195,13 @@ def restricted_profile(native, core):
                 f"Wrong displayed bank rate: {label}",
             )
             require(
-                any(re.fullmatch(r"0\.0*10*%", n.get("text", "")) for n in nodes),
-                "Native rate text is missing",
+                Decimal(visible_rate_percent(nodes)) == Decimal(rate[1]),
+                "Native visible percentage differs from the advertised bank rate",
             )
             found[key] = {
                 "productKey": key,
                 "rateIndex": 1,
-                "advertisedPercent": rate[1],
+                "advertisedPercent": visible_rate_percent(nodes),
                 "eligibilityGroup": group,
                 "bankResponseSha256": digest,
                 **evidence(frame),

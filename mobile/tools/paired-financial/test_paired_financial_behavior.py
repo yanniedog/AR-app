@@ -1,10 +1,11 @@
 """Negative controls for independent native price and source-evidence measurements."""
 
+from decimal import Decimal
 import unittest
 from types import SimpleNamespace
 from xml.etree.ElementTree import Element
 
-from paired_financial_behavior import occurrence, verified_facts
+from paired_financial_behavior import occurrence, verified_facts, visible_rate_percent
 
 
 class NativeBalanceSourceChecks(unittest.TestCase):
@@ -28,6 +29,13 @@ class NativeBalanceSourceChecks(unittest.TestCase):
         self.assertFalse(verified_facts(self.backing_frame([]), expected))
         self.assertFalse(verified_facts(self.backing_frame([row, row]), expected))
         self.assertEqual(verified_facts(self.backing_frame([row]), expected)[row[0]]["value"], row[1])
+
+    def test_visible_advertised_digits_remain_exact(self):
+        self.assertEqual(Decimal(visible_rate_percent([Element("node", {"resource-id": "compact-primary-rate", "text": "0.0100%"})])), Decimal("0.01"))
+        self.assertNotEqual(Decimal(visible_rate_percent([Element("node", {"resource-id": "compact-primary-rate", "text": "0.001%"})])), Decimal("0.01"))
+        for rows in ([], [Element("node", {"resource-id": "compact-primary-rate", "text": "0.01%"}), Element("node", {"resource-id": "compact-primary-rate", "text": "0.1%"})]):
+            with self.assertRaises(ValueError):
+                visible_rate_percent(rows)
 
     def test_financial_tier_identity_is_unique(self):
         row = {"product_key": "account", "rate_index": 2}
