@@ -20,9 +20,16 @@ export default function BankBehaviourScreen() {
   const [direction, setDirection] = useState<'hike' | 'cut'>('hike');
   const [scope, setScope] = useState<'bank' | 'matching'>('bank');
   const model = useBankBehaviour(section, scope);
+  const [order, setOrder] = useState<'first' | 'last'>('first');
+  const rows = useMemo(() => {
+    const ranked = model[direction];
+    if (order === 'first') return ranked;
+    // A bank without a sustained move has no measured delay.
+    return [...ranked].sort((a, b) => (b.days ?? -1) - (a.days ?? -1));
+  }, [model, direction, order]);
   const [laidOut, setLaidOut] = useState(false);
   const edition = useStore(s => s.manifest?.files.bank_history?.sha256 ?? null);
-  const revision = [edition, section, direction, scope, model.status, model[direction].length].join(':');
+  const revision = [edition, section, direction, scope, order, model.status, model[direction].length].join(':');
   const auditActions = useMemo(() => ({
     'bank-behaviour.open': () => undefined,
     'bank-behaviour.direction': () => setDirection(current => current === 'hike' ? 'cut' : 'hike'),
@@ -38,13 +45,15 @@ export default function BankBehaviourScreen() {
   });
   return <Screen><FlatList
     onLayout={e => setLaidOut(e.nativeEvent.layout.height > 0 && e.nativeEvent.layout.width > 0)}
-    data={model[direction]}
+    data={rows}
     keyExtractor={row => row.provider}
     ListHeaderComponent={<ScreenContent style={{ paddingBottom: 16 }}><View style={{ gap: 12 }}>
       <SegmentedControl value={section} onChange={setSection} options={sectionSegmentOptions()} />
       <SegmentedControl value={direction} onChange={setDirection} options={[{ value: 'hike', label: 'RBA rises' }, { value: 'cut', label: 'RBA cuts' }]} />
       <SegmentedControl value={scope} onChange={setScope} options={[{ value: 'bank', label: 'Bank-wide' }, { value: 'matching', label: 'Matching products' }]} />
-      {model[direction].length > 0 ? <><AppText variant="h3">{uiLabel('Fastest observed response')}</AppText>
+      {rows.length > 0 ? <><SegmentedControl value={order} onChange={setOrder} options={[
+        { value: 'first', label: 'Fastest first' }, { value: 'last', label: 'Slowest first' },
+      ]} />
       <AppText variant="small" color="textMuted">{uiJoin('Advertised rates', ' · ', model[direction][0]?.observedThrough ? 'Decision in progress' : '28-day estimates')}</AppText></> : null}
     </View></ScreenContent>}
     renderItem={({ item }) => <View style={{ paddingHorizontal: 16, paddingBottom: 8 }}><Card variant="outlined" style={{ gap: 6 }}>

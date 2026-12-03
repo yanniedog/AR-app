@@ -48,7 +48,7 @@ export function BehaviourFacts({ row }: { row: BankBehaviour }) {
   return <View style={{ gap: 5 }}>
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
       <Badge tone={tone} label={uiJoin(row.observedThrough ? 'Pass-through so far' : 'Pass-through', ' · ', row.amount, ' · ', uiPercentage(row.percent))} />
-      <AppText weight="600" variant="small">{row.days === null ? uiLabel(row.responses === 0 ? 'No sustained move' : 'No typical delay') : row.days === 0 ? uiLabel('Announcement day') : uiJoin(uiNumber(row.days, 1), ' ', row.days === 1 ? 'day' : 'days')}</AppText>
+      <AppText weight="600" variant="small" color={row.days === 0 ? 'primary' : row.days === null ? 'textMuted' : 'text'}>{row.days === null ? uiLabel(row.responses === 0 ? 'No sustained move' : 'No typical delay') : row.days === 0 ? uiLabel('Announcement day') : uiJoin(uiNumber(row.days, Number.isInteger(row.days) ? 0 : 1), ' ', row.days === 1 ? 'day' : 'days')}</AppText>
     </View>
     <AppText variant="tiny" color="textMuted">{uiJoin('Sustained responses', ' · ', uiCount(row.responses), ' / ', uiCount(row.decisions), ' · ', 'Latest decision', ' ', uiDate(row.latestDecision), row.observedThrough ? uiJoin(' · ', 'Through', ' ', uiDate(row.observedThrough)) : null)}</AppText>
   </View>;
