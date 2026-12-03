@@ -429,11 +429,23 @@ def native_data(directory, sources, scope, candidate):
             # The protected comparison joins three separately captured Android
             # inventories after checking this candidate's installed APK identity.
             continue
-        if behavior not in modules and behavior != 'bank-rate-comparator':
+        online = {'bank-behaviour-ranking': ('online-rankings', 'rankings.json'),
+                  'saved-product-navigation': ('online-navigation', 'saved-navigation.json')}
+        if behavior not in modules and behavior not in online and behavior != 'bank-rate-comparator':
             raise ValueError('No protected native proof for ' + behavior)
         path = directory / 'behaviors' / behavior
         path.mkdir(parents=True)
-        if behavior == 'bank-rate-comparator':
+        if behavior in online:
+            folder, receipt = online[behavior]
+            captures = directory / folder
+            observed = load(captures / receipt)
+            build = load(directory / 'installed.json')
+            if observed.get('edition') != edition or any(observed.get(k) != build[k] for k in ('sourceSha', 'apkSha256')):
+                raise ValueError('Online walkthrough differs from the offline paired edition or candidate build')
+            if not all(list(captures.glob('*.' + ext)) for ext in ('xml', 'png')):
+                raise ValueError('Missing Android screenshots or visible views for ' + behavior)
+            write(path / 'native-files.json', {p.name: digest(p.read_bytes()) for p in sorted(captures.iterdir())})
+        elif behavior == 'bank-rate-comparator':
             # This change affects the independent verifier. Check its raw actual
             # values; the paired session independently verifies installed APK UI.
             observed = load(directory.parent / 'probes' / 'bank-actual.json')
