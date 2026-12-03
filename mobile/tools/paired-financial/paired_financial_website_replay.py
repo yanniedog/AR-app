@@ -12,8 +12,11 @@ from paired_financial_website_sources import apply_population, from_frozen, targ
 ROLES = tuple(prefix + '-website-' + mode for prefix in ('Savings', 'Savings-unpriced') for mode in ('on', 'off'))
 
 
-def native_switch(raw, checked):
-    switches = [n for n in ET.fromstring(raw).iter('node') if n.get('package') == PACKAGE
+def native_switch(raw, checked, *, require_priced=False):
+    nodes = list(ET.fromstring(raw).iter('node'))
+    if require_priced and not any(n.get('package') == PACKAGE and native_id(n).startswith('rate-card-') for n in nodes):
+        raise ValueError('A priced Rates surface has not loaded')
+    switches = [n for n in nodes if n.get('package') == PACKAGE
                 and native_id(n) == 'lender-website-available']
     if len(switches) != 1:
         raise ValueError('Missing unique native lender website switch')
@@ -65,9 +68,10 @@ def reconcile(sources, directories, apk_sha, source_sha):
             raise ValueError('Native source ledger and protected lender eligibility differ')
         targets = population['included']
         observed_core, observed_details = apply_population(core, details, targets, unpriced) if checked else (core, details)
-        native_switch((root / 'website-default-on.xml').read_bytes(), True)
+        native_switch((root / 'website-default-on.xml').read_bytes(), True, require_priced=True)
         if not checked:
-            native_switch((root / 'website-switched-off.xml').read_bytes(), False)
+            native_switch((root / 'website-switched-off.xml').read_bytes(), False, require_priced=True)
+            native_switch((root / 'website-off-after-relaunch.xml').read_bytes(), False, require_priced=True)
         if unpriced:
             observation = census_unpriced(root, observed_core, observed_details, edition, apk_sha, source_sha)
             with checked_zip(root / 'native-pages.zip') as pages:

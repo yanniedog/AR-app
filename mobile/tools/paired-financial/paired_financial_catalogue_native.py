@@ -113,7 +113,7 @@ class Reader:
         )
 
 
-def website_preference(reader, checked, name, out):
+def website_preference(reader, checked, name, out, require_priced=False):
     previous = None
     deadline = time.monotonic() + 120
     while time.monotonic() < deadline:
@@ -121,7 +121,8 @@ def website_preference(reader, checked, name, out):
         switches = [n for n in nodes if native_id(n) == 'lender-website-available' and
                     n.get('checked') == str(checked).lower() and n.get('checkable') == 'true'
                     and enabled(n) and visible(n)]
-        bounds = rectangle(switches[0]) if len(switches) == 1 else None
+        ready = not require_priced or any(native_id(n).startswith('rate-card-') for n in nodes)
+        bounds = rectangle(switches[0]) if ready and len(switches) == 1 else None
         if bounds and bounds == previous:
             (out / (name + '.xml')).write_bytes(raw)
             (out / (name + '.png')).write_bytes(adb('exec-out', 'screencap', '-p'))
@@ -502,10 +503,13 @@ def run(section, sources, apk, out, sha):
         adb("shell", "wm", "size", "720x1600")
         adb("shell", "wm", "density", "320")
         Native(out / 'website-initial').open_initial('/browse')
-        initial = website_preference(reader, True, 'website-default-on', out)
+        initial = website_preference(reader, True, 'website-default-on', out, require_priced=True)
         if mode == 'off':
             press(initial)
-            website_preference(reader, False, 'website-switched-off', out)
+            website_preference(reader, False, 'website-switched-off', out, require_priced=True)
+            adb('shell', 'am', 'force-stop', PACKAGE)
+            Native(out / 'website-relaunch').open_initial('/browse')
+            website_preference(reader, False, 'website-off-after-relaunch', out, require_priced=True)
         if mode == 'on':
             core, details = apply_population(core, details, targets, section == 'Savings-unpriced')
     if section == "Savings-selected":
