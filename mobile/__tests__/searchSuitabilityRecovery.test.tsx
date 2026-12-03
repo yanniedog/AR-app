@@ -607,6 +607,28 @@ test('the canonical list pages all 24 rows in groups of 20 and taps preserve the
     expect(list.props.data.map((row: RateRow) => row.rate_index)).toEqual([20, 21, 22, 23]);
   } finally { act(() => tree.unmount()); }
 });
+test('unlisted filter requests its verified details and withholds a zero until that inventory is readable', async () => {
+  const original = mockState.details;
+  mockState = { ...mockState, details: null, detailsLoading: true };
+  let tree: any;
+  act(() => { tree = TestRenderer.create(<Search />); });
+  try {
+    act(() => mockSurfaces.get('rates.results').actions['search.filters.open']());
+    const availability = tree.root.findAllByType('SegmentedControl' as any).find((node: any) => node.props.options.some((option: any) => option.value === 'unlisted'));
+    act(() => availability.props.onChange('unlisted'));
+    const sheet = () => tree.root.findByType('FilterSheet' as any).props;
+    expect(mockEnsureDetails).toHaveBeenCalledWith({ forProductView: true, force: true });
+    expect(sheet().optionsPending).toBe(true);
+    expect(await sheet().resultCount({ ...EMPTY_FILTERS })).toBeNull();
+    act(() => { mockState = { ...mockState, detailsLoading:false }; tree.update(<Search />); });
+    expect(sheet().optionsError).toBe('Catalogue unavailable');
+    act(() => sheet().onRetryOptions());
+    expect(mockEnsureDetails).toHaveBeenCalledWith({ forProductView:true, force:true, abandonInFlight:true });
+    act(() => { mockState = { ...mockState, details: original }; tree.update(<Search />); });
+    expect(await sheet().resultCount({ ...EMPTY_FILTERS, providers:['Lender outside the verified inventory'] })).toBe(0);
+  } finally { act(() => tree.unmount()); }
+});
+
 test('unlisted entries stay verified product identities without fabricated rates or description UI', () => {
   mockState.prefs.includeNonStandard = true;
   mockState.details.products['unlisted-key'] = { description: 'Unique provider marketing sentence', displayIdentity: { name: 'Verified Name', provider: 'Recorded Bank' } };

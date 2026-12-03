@@ -664,6 +664,12 @@ export default function RatesWorkspace() {
   // Building it scans every rate row and detail product, so listed browsing
   // (the default) no longer pays for it on mount or on each gate revision.
   const unlistedNeeded = availability === 'unlisted' || draftAvailability === 'unlisted';
+  const unlistedInventoryReady = Boolean(catalogueDetails) && websiteScopeReady && !task.intentError;
+  useEffect(() => {
+    if (isFocused && unlistedNeeded && core && !catalogueDetails) {
+      void ensureDetails({ forProductView: true, force: true });
+    }
+  }, [isFocused, unlistedNeeded, core, catalogueDetails, ensureDetails, manifest?.files.details.sha256]);
   const unlistedEntries = useMemo(() => {
     void suitabilityRevision;
     const entries = unlistedNeeded && core && catalogueDetails && !task.intentError
@@ -755,13 +761,14 @@ export default function RatesWorkspace() {
     [indexedPricing, path.length, hierarchyScoped, effectiveFilters.includeNonStandard, sortKey, mortgageRateMetric, mortgageScope.rows, debouncedQuery, filterDetails, resultSearchIndex, section, suitabilityRevision, productCriteria.status, savedSavingsScope, lenderWebsiteOnly, websiteMatches],
   );
   const unlistedResultCount = useCallback((draft: Filters, cancelled?: () => boolean) => {
+    if (!unlistedInventoryReady) return null;
     void suitabilityRevision;
     const term = debouncedQuery.trim().toLocaleLowerCase();
     return countItemsCooperatively(unlistedEntries, item =>
       (!draft.providers.length || draft.providers.includes(item.provider ?? '')) &&
       (!term || [item.key, item.name, item.provider, item.productCategory, item.description]
         .filter(Boolean).join(' ').toLocaleLowerCase().includes(term)), { cancelled });
-  }, [unlistedEntries, debouncedQuery, suitabilityRevision]);
+  }, [unlistedEntries, debouncedQuery, suitabilityRevision, unlistedInventoryReady]);
 
   const searchSnapshot = useMemo(
     () => ({
@@ -1489,9 +1496,15 @@ export default function RatesWorkspace() {
         visible={filterOpen}
         onClose={cancelFilters}
         options={activeFilterOptions}
-        optionsPending={draftAvailability === 'listed' && (!filterOptions.ready && !filterOptions.error || productCriteria.status === 'loading' || productCriteria.status === 'idle')}
-        optionsError={productCriteria.status === 'failed' ? uiJoin('Source', ' Â· ', 'Unavailable') : filterOptions.error}
-        onRetryOptions={() => { filterOptions.retry(); productCriteria.retry(); }}
+        optionsPending={draftAvailability === 'unlisted' ? !unlistedInventoryReady && (detailsLoading || websiteDetailsPending)
+          : !filterOptions.ready && !filterOptions.error || productCriteria.status === 'loading' || productCriteria.status === 'idle'}
+        optionsError={draftAvailability === 'unlisted'
+          ? !unlistedInventoryReady && !detailsLoading && !websiteDetailsPending ? uiLabel('Catalogue unavailable') : null
+          : productCriteria.status === 'failed' ? uiJoin('Source', ' · ', 'Unavailable') : filterOptions.error}
+        onRetryOptions={() => {
+          if (draftAvailability === 'unlisted') void ensureDetails({ forProductView: true, force: true, abandonInFlight: true });
+          else { filterOptions.retry(); productCriteria.retry(); }
+        }}
         filters={temporaryFilters}
         controlledDraft={effectiveDraftFilters}
         onDraftChange={setDraftFilters}
