@@ -361,8 +361,21 @@ def tcu_scope(native, core):
     # The unhydrated product can already display its receipt action. Late details
     # insert extra rows and move that action below the finger. Wait for this
     # exact product's source-backed absence of eligibility criteria first.
-    seek(native, "s4-eligibility-field", lambda f: "Eligibility" in texts(f))
-    native.wait("s4-hydrated-eligibility", lambda f: verified_facts(f, {"Eligibility": "Not published"}), timeout=120)
+    for _ in range(4):
+        field, _ = seek(native, "s4-eligibility-field", lambda f: "Eligibility" in texts(f))
+        if verified_facts(field, {"Eligibility": "Not published"}):
+            break
+        hydrated = native.wait(
+            "s4-hydrated-eligibility",
+            lambda f: "Eligibility" not in texts(f) or verified_facts(f, {"Eligibility": "Not published"}),
+            timeout=120,
+        )
+        if verified_facts(hydrated, {"Eligibility": "Not published"}):
+            break
+        # A taller hydrated row can push Eligibility below the viewport. Locate
+        # it again with real scrolling before accepting its native value.
+    else:
+        raise ValueError("Could not locate the hydrated S4 eligibility fact")
     _, receipt_button = seek(native, "receipt-button", lambda f: button(f, "Negotiation summary"))
     native.tap(receipt_button)
     receipt = txt_frame(
