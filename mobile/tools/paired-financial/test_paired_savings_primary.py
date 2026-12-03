@@ -1,12 +1,42 @@
 import copy
+import hashlib
+import json
 from pathlib import Path
 import tempfile
 import unittest
 
-from paired_savings_primary import original_deposit_rate, source_for_selected
+from paired_savings_primary import original_deposit_rate, source_for_selected, freeze_precision_sources
 
 
 class OriginalBankPrice(unittest.TestCase):
+    def test_versioned_bank_request_cannot_substitute_a_later_response(self):
+        from paired_financial_measure import SourceArchive, rate_sources
+        key = "Savings product"
+        row = {"product_key":key, "provider":"Bank", "product_id":"abc", "category":"SAVINGS",
+               "rate_index":1, "rate_type":"VARIABLE", "rate":"0.02225"}
+        core = {"sections":{"Savings":{"rates":[row]}}}
+        body = json.dumps({"data":{"productId":"abc","productCategory":"SAVINGS",
+                           "depositRates":[{"depositRateType":"VARIABLE","rate":"0.02225"}]}}).encode()
+        sha = hashlib.sha256(body).hexdigest()
+        registry = json.dumps({"data":[{"brandName":"Bank","publicBaseUri":"https://bank.example"}]}).encode()
+        with tempfile.TemporaryDirectory() as directory:
+            archive = SourceArchive(Path(directory),True)
+            def fetch(url,*headers,public_bank=False):
+                if url == rate_sources.REGISTER:
+                    return 200,registry
+                self.assertTrue(public_bank)
+                self.assertEqual(url,"https://bank.example/cds-au/v1/banking/products/abc")
+                return 200,body
+            archive.fetch_live = fetch
+            for expected in (sha,'0'*64):
+                details = {"products":{key:{"rateConditions":{"sourceSha256":expected}}}}
+                if expected == sha:
+                    record = freeze_precision_sources(core,details,{(key,1)},archive,rate_sources)
+                    self.assertEqual(record[key]['origin'],'frozen-bank-response')
+                else:
+                    with self.assertRaisesRegex(ValueError,'Exact original bank bytes unavailable'):
+                        freeze_precision_sources(core,details,{(key,1)},archive,rate_sources)
+
     def test_original_deposit_occurrence_must_exist_in_an_array_of_rate_objects(self):
         for product in ({}, {"depositRates": {}}, {"depositRates": [{}]}, {"depositRates": [{}, None]}):
             with self.subTest(product=product), self.assertRaisesRegex(ValueError, "deposit rate occurrence 2"):

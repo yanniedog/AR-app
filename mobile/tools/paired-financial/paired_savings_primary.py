@@ -1,7 +1,9 @@
 import hashlib
 import json
 import re
+from collections import defaultdict
 from decimal import Decimal
+from unittest.mock import patch
 from pathlib import Path
 
 
@@ -21,6 +23,39 @@ def original_deposit_rate(bank, tier):
     return rates[tier - 1]
 
 
+def freeze_precision_sources(core, details, identities, archive, rate_sources):
+    """Bind exact raw bank bodies before either APK runs using only the verified edition's targets."""
+    keys = {key for key, _ in identities}
+    if not keys:
+        raise ValueError("No selected-precision tier in the verified edition")
+    groups = defaultdict(list)
+    for row in core["sections"]["Savings"]["rates"]:
+        if row["product_key"] in keys:
+            groups[row["product_key"]].append(row)
+    if set(groups) != keys:
+        raise ValueError("Precision product absent from verified core")
+    brands = defaultdict(list)
+    for brand in json.loads(archive.fetch(rate_sources.REGISTER, "x-v: 1"))["data"]:
+        brands[rate_sources.normal(brand["brandName"])].append(brand)
+    receipts = {}
+    for key, rows in sorted(groups.items()):
+        expected = details["products"][key]["rateConditions"]["sourceSha256"]
+        if not re.fullmatch("[a-f0-9]{64}", expected):
+            raise ValueError("Missing source hash for selected Savings tier")
+        with patch.object(rate_sources, "fetch", archive.fetch):
+            observed = rate_sources.bank_receipt(("Savings", rows), brands)
+        verified = archive.directory / "bodies" / expected
+        if verified.is_file() and hashlib.sha256(verified.read_bytes()).hexdigest() == expected:
+            origin = "frozen-bank-response"
+        else:
+            retained = Path(__file__).with_name("savings-source") / (expected + ".json")
+            if not retained.is_file() or hashlib.sha256(retained.read_bytes()).hexdigest() != expected:
+                raise ValueError("Exact original bank bytes unavailable for " + key)
+            origin = "retained-bank-response"
+        receipts[key] = dict(sha256=expected, origin=origin, bankObservation=observed)
+    return receipts
+
+
 def source_for_selected(root, core, details, selected):
     """Prove the immutable edition figure independently of a rounded app display or mutable website."""
     rows = {(row["product_key"], row["rate_index"]): row for row in core["sections"]["Savings"]["rates"]}
@@ -35,7 +70,7 @@ def source_for_selected(root, core, details, selected):
         digest = conditions["sourceSha256"]
         if not re.fullmatch(r"[a-f0-9]{64}", digest):
             raise ValueError("Unbound original bank response")
-        paths = [root / "sources" / "bodies" / digest, retained / (digest + ".json")]
+        paths = [root / "sources" / "precision" / "bodies" / digest, root / "sources" / "bodies" / digest, retained / (digest + ".json")]
         path = next((p for p in paths if p.is_file()), None)
         if path is None:
             raise ValueError("The frozen edition lacks its exact original primary bank response")
@@ -96,3 +131,20 @@ def source_for_selected(root, core, details, selected):
             )
         )
     return sources
+
+if __name__ == "__main__":
+    import sys
+    from paired_financial_catalogue_replay import precision_identities
+    from paired_financial_measure import SourceArchive, load, rate_sources, write
+    from paired_savings_census import verified_asset
+
+    root = Path(sys.argv[1])
+    edition = load(root / "sources" / "edition.json")
+    core = verified_asset(root, edition["coreSha256"])
+    details = verified_asset(root, edition["detailsSha256"])
+    archive = SourceArchive(root / "sources" / "precision", True)
+    try:
+        result = freeze_precision_sources(core, details, precision_identities(core), archive, rate_sources)
+        write(archive.directory / "products.json", result)
+    finally:
+        write(archive.directory / "requests.json", archive.index)

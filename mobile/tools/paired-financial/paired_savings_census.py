@@ -80,6 +80,12 @@ def protected_census(root, edition, build, scope, proofs):
     ):
         raise ValueError("Missing positive priced, unpriced or selected-precision proof")
     summary["primarySourceTiers"] = source_for_selected(root, core, details, summary["precision"]["selected"])
+    acquisition = root / "sources" / "precision"
+    records = read(acquisition / "products.json")
+    expected = {tier["product"]: tier["sourceSha256"] for tier in summary["primarySourceTiers"]}
+    if {key: entry["sha256"] for key, entry in records.items()} != expected:
+        raise ValueError("Different frozen Savings precision product set")
+    summary["precisionSourceAcquisition"] = dict(products=records, requestsSha256=sha(acquisition / "requests.json"))
     actual = read(root / "savings-actual.json")
     if actual != read(Path(__file__).with_name("paired_savings_scope_expected.json")):
         raise ValueError("Saved eligibility, exact detail action or unpriced section changed")

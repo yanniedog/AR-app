@@ -1,0 +1,29 @@
+{
+  "captureDay": "2026-12-04",
+  "responses": [
+    {
+      "sha256": "110d361bc855f5d5d09adea35292b50b098e986d3be197da4c838a8857d71e68",
+      "productKey": "CommBank|b9e5529bf94f46e5a30b1baea8db0df5|TRANS_AND_SAVINGS_ACCOUNTS|Foreign Currency Account (Business)",
+      "url": "https://api.commbank.com.au/public/cds-au/v1/banking/products/b9e5529bf94f46e5a30b1baea8db0df5",
+      "bodyMember": "bodies/110d361bc855f5d5d09adea35292b50b098e986d3be197da4c838a8857d71e68.body",
+      "eventMember": "events/00001248-395e3a04c41ce474.json",
+      "captureEventSha256": "0d8964f4eefd4aac4b02f247f0999948983f9b05fcb1998083872e27d75dbe0c",
+      "lastUpdated": "2026-12-04T00:00:25.000Z"
+    },
+    {
+      "sha256": "d8f7b0bf0ae0f9e7c62962df1e59283152ee446d555159cd297ea53944d96310",
+      "productKey": "CommBank|8bba7e425a5a4eeb8ecb7eec4daadf0c|TRANS_AND_SAVINGS_ACCOUNTS|Foreign Currency Account (Retail)",
+      "url": "https://api.commbank.com.au/public/cds-au/v1/banking/products/8bba7e425a5a4eeb8ecb7eec4daadf0c",
+      "bodyMember": "bodies/d8f7b0bf0ae0f9e7c62962df1e59283152ee446d555159cd297ea53944d96310.body",
+      "eventMember": "events/00001281-9279ab61159bbb5b.json",
+      "captureEventSha256": "345a98bf0e6d2d504b7e52f3a03a03b3ce4681427b9cf47bde4fb5a44423b25d",
+      "lastUpdated": "2026-12-03T20:00:43.000Z"
+    }
+  ],
+  "captureReceipt": {
+    "session": "ingest-20261203T140755625368Z-28495d3e3cf5",
+    "finalizedMarkerSha256": "076194310733fb325f61dab2d98dd96125eea39f4b1f424d4b84698a54a8dbba",
+    "promotionManifestSha256": "60078b1b5b8f921b57056177e9d9f019e8a40b6945ed9d57816da922131b5b70",
+    "sourceTreeSha256": "33837ac31893bae51828aeebc8eaadb3f5054a443743fa58d2c1832f07c27710"
+  }
+}
