@@ -27,6 +27,7 @@ Do not stop after opening a PR. Always monitor each owned open PR (and any still
 
 - After every push: commit, push, create/update the PR, then watch checks until they settle.
 - Required gates here are `mobile-ci`, `bot-feedback-gate` and `review-settled`. The protected review-status workflow publishes the last check on the PR head for both manual and automatic merges.
+- For presentation-only changes the reconciler may report a financial finding against a separately identified released APK alongside passing native candidate verification. Both workflow identities, the exact PR head and the bound released evidence must verify. Financial, validation and workflow changes retain their full gates. The original finding stays visible in Actions and the App Explorer report.
 - Qwen and `bot-presence-gate` are disabled. Do not enable either, add either to branch protection, dispatch either for generated PRs, or start the local Qwen runner unless the repository owner explicitly changes that policy.
 - If Qwen is explicitly re-enabled later, keep it advisory and resource-bounded: use trusted reviewer code from protected `main`, one model call per PR head, at most 10 risk-ranked files and 60,000 diff characters, and cancel superseded runs.
 - Qwen may publish only validated, line-addressable defects with direct revisions or GitHub suggestion blocks. Never add PR/file/script summaries, walkthroughs, praise, or whole-PR coverage.
