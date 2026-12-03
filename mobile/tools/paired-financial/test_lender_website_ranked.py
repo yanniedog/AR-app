@@ -24,7 +24,7 @@ class RankedEvidence(unittest.TestCase):
         self.sequence = 0
         for section in SECTIONS:
             self.core["sections"][section] = {"rates": [
-                {"product_key": section + suffix, "rate_index": 0, "product_name": "Account " + suffix}
+                {"product_key": section + suffix, "rate_index": 0, "product_name": "Account " + suffix, "rate":"0.025"}
                 for suffix in ("linked", "unlinked")]}
             self.destinations.add(section + "linked")
             record = {"screens": []}
@@ -73,4 +73,9 @@ class RankedEvidence(unittest.TestCase):
         filename = self.observations["commonSession"]["screen"]
         (self.root / filename).with_suffix(".png").write_bytes(PNG[:-1])
         with self.assertRaisesRegex(ValueError,"screenshot"):
+            replay_ranked(self.root,self.core,self.destinations)
+
+    def test_ranked_screen_cannot_reuse_price_from_other_metric_or_edition(self):
+        self.core["sections"]["Mortgage"]["rates"][0]["rate"] = "0.0285"
+        with self.assertRaisesRegex(ValueError,"displayed basis"):
             replay_ranked(self.root,self.core,self.destinations)

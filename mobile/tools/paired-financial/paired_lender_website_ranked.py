@@ -7,6 +7,7 @@ measurements. Leave full-catalogue mode selected for the common bank session.
 import hashlib
 import json
 import re
+from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 from pathlib import Path
 from urllib.parse import unquote
 from struct import unpack
@@ -33,8 +34,20 @@ def quotes(frame, rows):
         key = (unquote(identity[1]),int(identity[2]))
         data = rows.get(key)
         label = node.get('content-desc','')
-        if data is None or data['product_name'].casefold() not in label.casefold() or not re.search(r'\d(?:\.\d+)?%',label):
+        price = re.search(r'(?:^|, )(?P<basis>Comparison rate|Advertised rate|Rate) (?P<percent>\d+(?:\.\d+)?)%(?:,|$)',label)
+        if data is None or data['product_name'].casefold() not in label.casefold() or not price:
             raise ValueError('Unmatched ranked Android offer identity or price')
+        raw = data.get('comparison_rate' if price['basis'] == 'Comparison rate' else 'rate')
+        try:
+            amount = Decimal(str(raw))
+            if not amount.is_finite() or amount < 0:
+                raise ValueError('Ranked offer has an invalid source percentage')
+            percent = amount * 100 if amount <= 1 else amount
+            rounded = percent.quantize(Decimal(1).scaleb(percent.adjusted() - 2),rounding=ROUND_HALF_UP)
+            if Decimal(price['percent']) != rounded:
+                raise ValueError('Ranked percentage differs from the frozen source and the displayed basis')
+        except InvalidOperation as exc:
+            raise ValueError('Missing numeric source for ranked offer') from exc
         if key in observations:
             raise ValueError('Duplicate visible ranked offer identity')
         observations[key] = label
