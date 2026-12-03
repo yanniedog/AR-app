@@ -1,6 +1,6 @@
 import type { Material3Scheme } from '@pchmn/expo-material3-theme';
 
-import { DARK, ensureTextContrast, LIGHT, type Palette } from './colors';
+import { DARK, ensureTextContrast, LIGHT, similarInk, type Palette } from './colors';
 
 /** Brand seed when Material You / dynamic color is unavailable (iOS, older Android, Expo Go). */
 export const BRAND_SOURCE_COLOR = '#2563eb';
@@ -16,6 +16,8 @@ const SEMANTIC = {
     rateLoan: DARK.rateLoan,
     rateDeposit: DARK.rateDeposit,
     favorite: DARK.favorite,
+    repaymentPI: DARK.repaymentPI,
+    repaymentIO: DARK.repaymentIO,
   },
   light: {
     success: LIGHT.success,
@@ -26,6 +28,8 @@ const SEMANTIC = {
     rateLoan: LIGHT.rateLoan,
     rateDeposit: LIGHT.rateDeposit,
     favorite: LIGHT.favorite,
+    repaymentPI: LIGHT.repaymentPI,
+    repaymentIO: LIGHT.repaymentIO,
   },
 } as const;
 
@@ -41,6 +45,14 @@ export function paletteFromM3Scheme(scheme: Material3Scheme, dark: boolean): Pal
     scheme.surfaceContainerLow,
     scheme.surfaceContainerHigh,
   ];
+  const labelSurfaces = [...appSurfaces, scheme.primaryContainer];
+  function repaymentInk(preferred: string, alternate: string, accent: string): string {
+    for (const shade of [preferred, alternate]) {
+      const ink = ensureTextContrast(shade, labelSurfaces, dark);
+      if (!similarInk(ink, scheme.primary)) return ink;
+    }
+    return ensureTextContrast(accent, labelSurfaces, dark);
+  }
   return {
     bg: scheme.background,
     surface: scheme.surface,
@@ -66,5 +78,7 @@ export function paletteFromM3Scheme(scheme: Material3Scheme, dark: boolean): Pal
     rateLoan: semantic.rateLoan,
     rateDeposit: semantic.rateDeposit,
     favorite: semantic.favorite,
+    repaymentPI: repaymentInk(semantic.repaymentPI, dark ? '#C4FAFF' : '#003B49', dark ? '#4EE1FA' : '#001B24'),
+    repaymentIO: repaymentInk(semantic.repaymentIO, dark ? '#F0DDFF' : '#49216D', dark ? '#D77BFF' : '#30104F'),
   };
 }
