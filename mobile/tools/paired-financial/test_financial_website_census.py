@@ -9,6 +9,17 @@ from paired_financial_website_sources import apply_population, public_assets, ta
 
 
 class WebsiteFilterProof(unittest.TestCase):
+    def test_hydration_requires_a_visible_priced_action_for_the_same_saved_tier(self):
+        from paired_financial_catalogue_replay import ranked_rate_visible
+        base = {'clickable': 'true', 'bounds': '[15,80][210,172]', 'package': 'com.eyex.australianrates'}
+        save = dict(base, **{'resource-id': 'rate-save:Bank%7Cid%7Ccategory%7CAccount:0'})
+        price = dict(base, **{'resource-id': '', 'content-desc': 'Account, Bank, Advertised rate 3.225%'})
+        self.assertTrue(ranked_rate_visible([save, price]))
+        for changed in ({'bounds': '[18,190][218,272]'}, {'visible-to-user': 'false'},
+                        {'content-desc': 'Other account, Bank, Advertised rate 3.225%'},
+                        {'content-desc': 'Account, Bank, Unknown'}):
+            self.assertFalse(ranked_rate_visible([save, dict(price, **changed)]))
+
     def test_actual_membership_and_no_promotion_of_priced_products(self):
         core = {'sections': {'Savings': {'rates': [{'product_key':'priced-no-link'}, {'product_key':'priced-source'}]},
                              'TD': {'rates': [{'product_key':'td'}]}}}

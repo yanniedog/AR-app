@@ -19,6 +19,26 @@ def value(node, field):
     return node.get(field, "")
 
 
+def ranked_rate_visible(nodes):
+    priced, identities = [], []
+    for node in nodes:
+        if (node.get('package') != PACKAGE or node.get('clickable') != 'true'
+                or node.get('visible-to-user') == 'false'):
+            continue
+        left, top, right, bottom = rectangle(node)
+        if left < 0 or right <= left or top <= 0 or bottom <= top:
+            continue
+        marker = native_id(node)
+        if marker.startswith('rate-save:'):
+            product = unquote(marker[len('rate-save:'):].rpartition(':')[0]).split('|')
+            if len(product) >= 4 and product[-1]:
+                identities.append((product[-1], top, bottom))
+        elif re.search(r'\d+(?:\.\d+)?%', node.get('content-desc','')):
+            priced.append((node.get('content-desc'), top, bottom))
+    return any(label.startswith(product + ', ') and top < price_bottom and price_top < bottom
+               for product, top, bottom in identities for label, price_top, price_bottom in priced)
+
+
 def native_id(node):
     return value(node, "resource-id").removeprefix(PACKAGE + ":id/")
 

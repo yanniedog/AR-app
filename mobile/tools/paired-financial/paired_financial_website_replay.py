@@ -5,7 +5,7 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 
 from paired_financial_catalogue_replay import (PACKAGE, census_rows, census_unpriced, checked_zip,
-                                              native_id, rectangle, selected_quote)
+                                              native_id, ranked_rate_visible, rectangle, selected_quote)
 from paired_financial_measure import SourceArchive, canonical, digest, edition_inputs, load
 from paired_financial_website_sources import apply_population, from_frozen, target_population
 
@@ -14,7 +14,7 @@ ROLES = tuple(prefix + '-website-' + mode for prefix in ('Savings', 'Savings-unp
 
 def native_switch(raw, checked, *, require_priced=False):
     nodes = list(ET.fromstring(raw).iter('node'))
-    if require_priced and not any(n.get('package') == PACKAGE and native_id(n).startswith('rate-card-') for n in nodes):
+    if require_priced and not ranked_rate_visible(nodes):
         raise ValueError('A priced Rates surface has not loaded')
     switches = [n for n in nodes if n.get('package') == PACKAGE
                 and native_id(n) == 'lender-website-available']

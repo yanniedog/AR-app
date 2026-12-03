@@ -20,6 +20,7 @@ from paired_financial_catalogue_replay import (
     precision_identities,
     census_unpriced,
     native_id,
+    ranked_rate_visible,
     rectangle,
     selected_quote,
     validate_title,
@@ -121,7 +122,7 @@ def website_preference(reader, checked, name, out, require_priced=False):
         switches = [n for n in nodes if native_id(n) == 'lender-website-available' and
                     n.get('checked') == str(checked).lower() and n.get('checkable') == 'true'
                     and enabled(n) and visible(n)]
-        ready = not require_priced or any(native_id(n).startswith('rate-card-') for n in nodes)
+        ready = not require_priced or ranked_rate_visible(nodes)
         bounds = rectangle(switches[0]) if ready and len(switches) == 1 else None
         if bounds and bounds == previous:
             (out / (name + '.xml')).write_bytes(raw)
