@@ -124,6 +124,32 @@ const MemoSavingsPeriodCalculation = React.memo(SavingsPeriodCalculation);
 const MemoActivityPeriodCalculation = React.memo(ActivityPeriodCalculation);
 const MemoMortgagePeriodCalculation = React.memo(MortgagePeriodCalculation);
 
+function SaveOfferButton({ row, exactSaveEligible }: { row: RateRow; exactSaveEligible: boolean }) {
+  const toggleSavedRate = useStore(s => s.toggleSavedRate);
+  const favorite = useStore(s => isSavedRate(s.savedRates, row.product_key,
+    exactSaveEligible ? row.rate_index ?? null : null, row.public_offer_id));
+  return <Button
+    title={favorite ? 'Saved' : 'Save'}
+    icon={favorite ? 'star' : 'star-outline'}
+    style={{ flex: 1 }}
+    accessibilityState={{ selected: favorite }}
+    onPress={() => toggleSavedRate(row, exactSaveEligible ? 'rate' : 'product')}
+  />;
+}
+
+function SaveAllRatesButton({ row }: { row: RateRow }) {
+  const toggleSavedRate = useStore(s => s.toggleSavedRate);
+  const productWideSaved = useStore(s => s.savedRates.some(ref =>
+    ref.scope === 'product' && ref.productKey === row.product_key));
+  return <Button
+    title={productWideSaved ? 'Remove all rates' : 'Save all rates'}
+    icon={productWideSaved ? 'star' : 'star-outline'}
+    variant="ghost"
+    style={{ marginBottom: 16 }}
+    onPress={() => toggleSavedRate(row, 'product')}
+  />;
+}
+
 export default function ProductDetail() {
   const suitabilityRevision = useSuitabilityRevision();
   const theme = useTheme();
@@ -240,8 +266,6 @@ export default function ProductDetail() {
   const detailsLoading = useStore((s) => s.detailsLoading);
   const detailsRequestIdentity = `${core?.run_date ?? ''}|${coreSha ?? ''}|${detailsSha ?? ''}|${productKey}`;
   const [settledDetailsRequest, setSettledDetailsRequest] = useState<string | null>(null);
-  const savedRates = useStore((s) => s.savedRates);
-  const toggleSavedRate = useStore((s) => s.toggleSavedRate);
   const setPref = useStore((s) => s.setPref);
   const includeNonStandard = useStore((s) => s.prefs.includeNonStandard);
   const mortgageRateMetric = useStore((s) => s.prefs.mortgageRateMetric);
@@ -749,11 +773,6 @@ export default function ProductDetail() {
     );
   }
   const exactSaveEligible = row.exact_alert_eligible !== false && (!!row.public_offer_id || Number.isInteger(row.rate_index));
-  const saveScope = exactSaveEligible ? 'rate' : 'product';
-  const favorite = isSavedRate(savedRates, productKey, exactSaveEligible ? row.rate_index ?? null : null, row.public_offer_id);
-  const productWideSaved = savedRates.some(
-    (ref) => ref.scope === 'product' && ref.productKey === productKey,
-  );
   const qualifier = rateQualifier(row, section);
   const presentation = ratePresentation(row, section, mortgageRateMetric);
   const displayedAdvertisedRate = publicResolution ? row.rate : presentation.primaryLabel === 'Comparison rate' ? null : presentation.primary;
@@ -902,13 +921,7 @@ export default function ProductDetail() {
         </View>
 
         <Row gap={12} style={{ marginBottom: 16 }}>
-          <Button
-            title={favorite ? 'Saved' : 'Save'}
-            icon={favorite ? 'star' : 'star-outline'}
-            style={{ flex: 1 }}
-            accessibilityState={{ selected: favorite }}
-            onPress={() => toggleSavedRate(row, saveScope)}
-          />
+          <SaveOfferButton row={row} exactSaveEligible={exactSaveEligible} />
           <Button
             title="Calculate"
             variant="secondary"
@@ -1045,13 +1058,7 @@ export default function ProductDetail() {
         <ProductTermsDisclosure productKey={productKey} />
         <ProductEvidenceDisclosure productKey={productKey} />
 
-        {exactSaveEligible ? <Button
-          title={productWideSaved ? 'Remove all rates' : 'Save all rates'}
-          icon={productWideSaved ? 'star' : 'star-outline'}
-          variant="ghost"
-          style={{ marginBottom: 16 }}
-          onPress={() => toggleSavedRate(row, 'product')}
-        /> : null}
+        {exactSaveEligible ? <SaveAllRatesButton row={row} /> : null}
 
       </ScreenScrollView></ProductPageLinks>
     </>
