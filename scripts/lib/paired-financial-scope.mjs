@@ -1,11 +1,14 @@
 /** Reviewed feature contracts for comparisons measured by the protected main workflow. */
 import { createHash } from 'node:crypto';
+import { balanceSource, balanceFiles, balanceScopeVerified } from './paired-tcu-scope.mjs';
+import { historyFiles } from './paired-history-identity.mjs';
 
 const rates = 'mobile/src/components/rates/RatesWorkspace.tsx';
 const shots = 'mobile/tools/app-explorer/shots.json';
 const copy = 'mobile/src/lib/uiCopy.ts';
 
 const contracts = [
+  {id: 'tcu-balance-scope', source: [balanceSource], shared: balanceFiles},
   {
     id: 'rates-filter-paging',
     source: ['mobile/src/components/FilterSheet.tsx'],
@@ -69,11 +72,17 @@ function workspaceHunks(file, behaviors) {
   });
 }
 
-function completePatch(file) {
+export function patchAvailable(file) {
   if (typeof file.patch !== 'string' || !file.patch.startsWith('@@ ')) return false;
   const lines = file.patch.split('\n');
   if (lines.filter(l => l.startsWith('+')).length !== file.additions ||
       lines.filter(l => l.startsWith('-')).length !== file.deletions) return false;
+  return true;
+}
+
+function completePatch(file) {
+  if (!patchAvailable(file)) return false;
+  const lines = file.patch.split('\n');
   const changed = lines.filter(l => /^[+-]/.test(l)).map(l => l.slice(1).trim());
   if (!changed.length) return false;
   if (file.filename === 'mobile/src/components/FilterSheet.tsx')
@@ -85,9 +94,14 @@ function completePatch(file) {
   return true;
 }
 
-export function pairedScope(files) {
+export function requiresScopePatch(path) {
+  return path !== historyFiles.snapshot && contracts.some(contract =>
+    contract.source.includes(path) || contract.shared.includes(path));
+}
+
+export function pairedScope(files, identity, read) {
   if (!Array.isArray(files) || files.length === 0 || files.some(file =>
-    !['added', 'modified'].includes(file.status) || file.previous_filename || !completePatch(file) || !supplementalWorkflow(file))) return null;
+    !['added', 'modified'].includes(file.status) || file.previous_filename || (file.filename !== historyFiles.snapshot && !completePatch(file)) || !supplementalWorkflow(file))) return null;
   const selected = contracts.filter(contract => files.some(file =>
     contract.source.includes(file.filename) ||
     (contract.sourceHunk?.[0] === file.filename && file.patch?.split('\n')
@@ -95,6 +109,7 @@ export function pairedScope(files) {
   if (!selected.length || files.some(file => !selected.some(c =>
     c.source.includes(file.filename) || c.shared.includes(file.filename)))) return null;
   const behaviors = selected.map(c => c.id).sort();
+  if (behaviors.includes('tcu-balance-scope') && !balanceScopeVerified(files, identity, read)) return null;
   const workspace = files.find(file => file.filename === rates);
   if (workspace && !workspaceHunks(workspace, behaviors)) return null;
   // Bind the full set of reviewed file blobs to both measurements.
