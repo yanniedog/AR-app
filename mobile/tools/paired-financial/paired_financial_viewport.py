@@ -123,6 +123,7 @@ def screen_observations(directory):
 
 def compare_viewports(root):
     from paired_financial_drag import verify_drags
+    from paired_financial_anchor_evidence import verify_anchors
     comparisons = {}
     for role in ('base', 'candidate'):
         directory = root / role
@@ -135,6 +136,8 @@ def compare_viewports(root):
     for phase in ('before', 'after'):
         if comparisons['base'][phase] != comparisons['candidate'][phase]:
             raise ValueError('Different native Android display configurations ' + phase + ' session')
+    comparisons['nativeAnchors'] = verify_anchors(root)
+    write(root / 'viewport-comparison.json', comparisons)
     differences = [name for name in CHECKPOINTS if comparisons['base']['screens'][name] != comparisons['candidate']['screens'][name]]
     if differences:
         raise ValueError('Native financial viewport or visible ordered cards differ at ' + ', '.join(differences))
