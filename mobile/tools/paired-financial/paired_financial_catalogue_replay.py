@@ -397,6 +397,7 @@ def selected_quote(root, core, edition, section):
             group_titles == titles
             and len(buttons) == 1
             and handset(buttons[0])
+            and rectangle(titles[0])[3] <= rectangle(buttons[0])[1]
             and buttons[0].get("enabled") == "true"
             and list(rectangle(buttons[0])) == action["buttonBounds"]
         ):

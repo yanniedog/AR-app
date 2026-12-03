@@ -46,7 +46,7 @@ class NativeSelectedTier(unittest.TestCase):
         key = ["published-deposit-tier", "bank|A", 7]
         rid = json.dumps(key, separators=(",", ":"))
         receipt = ["rate-evidence", "edition-1", "c" * 64, "Savings", "bank|A", 7]
-        for scenario in ["pass", "rounded", "sibling", "clipped", "wrong target"]:
+        for scenario in ["pass", "rounded", "sibling", "clipped", "wrong target", "preceding button"]:
             with self.subTest(scenario), TemporaryDirectory() as tmp:
                 root = Path(tmp)
                 before, after = ET.Element("hierarchy"), ET.Element("hierarchy")
@@ -61,7 +61,7 @@ class NativeSelectedTier(unittest.TestCase):
                     label="Product details",
                     clickable="true",
                     enabled="true",
-                    bounds="[20,360][400,470]",
+                    bounds="[20,80][400,150]" if scenario == "preceding button" else "[20,360][400,470]",
                 )
                 selected_id = receipt[:-1] + [8] if scenario == "sibling" else receipt
                 quote = node(after, json.dumps(selected_id, separators=(",", ":")))
@@ -97,7 +97,7 @@ class NativeSelectedTier(unittest.TestCase):
                     json.dumps(
                         {
                             "tierId": rid,
-                            "buttonBounds": [
+                            "buttonBounds": [20, 80, 400, 150] if scenario == "preceding button" else [
                                 20,
                                 360,
                                 400,

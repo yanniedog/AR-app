@@ -12,7 +12,7 @@ from pathlib import Path
 from xml.etree import ElementTree as ET
 from zipfile import ZIP_DEFLATED, ZipFile
 
-from paired_financial_android import keyboard as keyboard_state
+from paired_financial_android import Native, keyboard as keyboard_state
 from paired_financial_catalogue_replay import (
     PACKAGE,
     census_rows,
@@ -58,18 +58,6 @@ class Reader:
 
     def open_tiers(self, section, prefix, archive):
         tab = {"Savings": "Savings", "TD": "Term deposits"}[section]
-        adb(
-            "shell",
-            "am",
-            "start",
-            "-S",
-            "-W",
-            "-a",
-            "android.intent.action.VIEW",
-            "-d",
-            "arrates://browse",
-            PACKAGE,
-        )
         deadline = time.monotonic() + 180
         sequence = 0
         while time.monotonic() < deadline:
@@ -133,6 +121,7 @@ def select_published_tier(reader, section, expected, edition, out):
                 and len(buttons) == 1
                 and visible(titles[0])
                 and visible(buttons[0])
+                and rectangle(titles[0])[3] <= rectangle(buttons[0])[1]
             ):
                 groups.append((len(children), titles[0], buttons[0]))
         if groups:
@@ -263,18 +252,7 @@ def collect_unpriced(reader, core, details, edition, apk_sha, sha, out):
 
     adb("shell", "wm", "size", "720x1600")
     adb("shell", "wm", "density", "320")
-    adb(
-        "shell",
-        "am",
-        "start",
-        "-S",
-        "-W",
-        "-a",
-        "android.intent.action.VIEW",
-        "-d",
-        "arrates://browse",
-        PACKAGE,
-    )
+    Native(out / "startup").open_initial("/browse")
     tap_label("savings-tab", "Savings")
     wait(
         "priced-savings",
@@ -392,6 +370,7 @@ def run(section, sources, apk, out, sha):
     with ZipFile(out / "native-hierarchies.zip", "w", ZIP_DEFLATED) as evidence:
         adb("shell", "wm", "size", "720x1600")
         adb("shell", "wm", "density", "320")
+        Native(out / "startup").open_initial("/browse")
         reader.open_tiers(section, prefix, evidence)
         select_published_tier(reader, section, expected, edition, out)
         adb("shell", "input", "keyevent", "4")
