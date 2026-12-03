@@ -17,7 +17,7 @@ from unittest.mock import patch
 
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from rate_movement_claims import verify_advertised_metric
+from rate_movement_claims import CHANGE, verify_advertised_metric
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'app-explorer'))
 
@@ -142,7 +142,8 @@ class SourceArchive:
 
     def measure(self, directory):
         with (patch.object(rate_sources, 'fetch', self.fetch), patch.object(rate_evidence, 'fetch', self.fetch),
-              patch.object(retail_rates, 'fetch', self.fetch), patch.object(rate_evidence, 'visible', visible_native)):
+              patch.object(retail_rates, 'fetch', self.fetch), patch.object(rate_evidence, 'visible', visible_native),
+              patch.object(rate_evidence, 'CHANGE', CHANGE)):
             result = {}
             rate_evidence.run(directory, result)
             if self.missing:
