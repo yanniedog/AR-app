@@ -3,7 +3,7 @@
     "name": "browse",
     "open": "/browse",
     "scroll": 0,
-    "why": "home rates list, incl. early first page after eligibility is ready, then the settled page (rows must not shift); stacked product rows sit 8 dp apart; mortgage estimates show the repayment basis and P&I term beside the amount, with P&I and Interest only in dedicated cyan and lavender label colours respectively (check both appear, neither reuses blue action or amber warning colours, and the amount and term stay neutral); the real-use session checks TD term and payment frequency, lender-listed deposit features, saved-match counts, and recovery after resetting an empty Savings search or clearing Savings-only requirements"
+    "why": "home rates list, incl. early first page after eligibility is ready, then the settled page (rows must not shift); stacked product rows sit 8 dp apart; mortgage estimates show the repayment basis and P&I term beside the amount, with P&I and Interest only in dedicated cyan and lavender label colours respectively (check both appear, neither reuses blue action or amber warning colours, and the amount and term stay neutral); the real-use session checks TD term and payment frequency, lender-listed deposit features, saved-match counts, and recovery after resetting an empty Savings search or clearing Savings-only requirements. The candidate no-listed-rate census also checks that each page footer labels only its own native Savings cards."
   },
   {
     "name": "watchlist",

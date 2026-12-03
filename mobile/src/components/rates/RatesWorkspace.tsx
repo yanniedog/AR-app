@@ -1357,9 +1357,12 @@ export default function RatesWorkspace() {
             fixed controls; a sibling offset otherwise corrupts its visible range. */}
         <View ref={physicalVisibility.viewport} collapsable={false} style={{ flex: 1 }} onLayout={physicalVisibility.measure}>
         <FlashList
+          // A details-only page is bounded to 10 or 20 cards. Recycle within that
+          // page so a new footer never labels native cards from the preceding page.
+          key={availability === 'unlisted' ? `unlisted-${section}-${pagination.page}-${pageSize}` : 'listed'}
           ref={attachList}
           drawDistance={FLASH_LIST_DRAW_DISTANCE}
-          // Keep the list mounted while the fixed task controls change results.
+          // Keep listed results mounted while the fixed task controls change them.
           // Session state owns offsets; automatic item anchoring would compete.
           maintainVisibleContentPosition={{ disabled: true }}
           keyboardShouldPersistTaps="handled"
