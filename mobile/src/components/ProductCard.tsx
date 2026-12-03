@@ -440,7 +440,7 @@ function ProductCardView({
           {repaymentText ? <AppText testID="compact-repayment" variant="small" weight="600"
             style={{ fontVariant: ['tabular-nums'] }}>{pendingRepayment ? repaymentText : <>
               {repaymentPrefix}<AppText testID="compact-repayment-basis" variant="small" weight="600"
-                color={repaymentBasis === 'INTEREST_ONLY' ? 'warning' : 'primary'}>{repaymentLabel}</AppText>{repaymentSuffix}
+                color={repaymentBasis === 'INTEREST_ONLY' ? 'repaymentIO' : 'repaymentPI'}>{repaymentLabel}</AppText>{repaymentSuffix}
             </>}</AppText> : null}
         </PressFeedback>
       </View>

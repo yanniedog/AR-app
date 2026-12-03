@@ -1,4 +1,4 @@
-import { contrastRatio, ensureTextContrast, withAlpha } from '../src/theme/colors';
+import { contrastRatio, ensureTextContrast, similarInk, withAlpha } from '../src/theme/colors';
 import { BRAND_SOURCE_COLOR, paletteFromM3Scheme } from '../src/theme/m3Palette';
 import { darkTheme, lightTheme, resolveM3Theme, resolveTheme } from '../src/theme/theme';
 import type { Material3Scheme, Material3Theme } from '@pchmn/expo-material3-theme';
@@ -164,6 +164,52 @@ describe('theme palettes', () => {
       for (const role of ['primary', 'success', 'warning', 'danger'] as const) {
         expect(contrastRatio(theme.colors[role], theme.colors.bg)).toBeGreaterThanOrEqual(4.5);
       }
+    }
+  });
+
+  it('uses cyan for principal and interest and lavender for interest only in both appearance modes', () => {
+    expect(darkTheme.colors.repaymentPI).toBe('#80D8E9');
+    expect(darkTheme.colors.repaymentIO).toBe('#C4A5F4');
+    expect(lightTheme.colors.repaymentPI).toBe('#006579');
+    expect(lightTheme.colors.repaymentIO).toBe('#7044A3');
+  });
+
+  it('keeps repayment labels distinct from status and action roles and readable on list surfaces', () => {
+    for (const palette of [
+      lightTheme.colors, darkTheme.colors,
+      paletteFromM3Scheme(mockLightScheme, false), paletteFromM3Scheme(mockDarkScheme, true),
+    ]) {
+      expect(new Set([palette.repaymentPI, palette.repaymentIO, palette.primary,
+        palette.success, palette.warning, palette.danger]).size).toBe(6);
+      for (const background of [palette.bg, palette.surface, palette.surfaceAlt, palette.card, palette.primaryMuted]) {
+        expect(contrastRatio(palette.repaymentPI, background)).toBeGreaterThanOrEqual(4.5);
+        expect(contrastRatio(palette.repaymentIO, background)).toBeGreaterThanOrEqual(4.5);
+      }
+    }
+  });
+
+  it('preserves repayment label contrast when the dynamic primary matches either label', () => {
+    for (const [scheme, dark] of [[mockDarkScheme, true], [mockLightScheme, false]] as const) {
+      const initial = paletteFromM3Scheme(scheme, dark);
+      for (const role of ['repaymentPI', 'repaymentIO'] as const) {
+        const primary = initial[role].toLowerCase();
+        const palette = paletteFromM3Scheme({ ...scheme, primary }, dark);
+        expect(palette[role].toLowerCase()).not.toBe(primary);
+        for (const surface of [palette.bg, palette.surface, palette.surfaceAlt, palette.card, palette.primaryMuted]) {
+          expect(contrastRatio(palette[role], surface)).toBeGreaterThanOrEqual(4.5);
+        }
+      }
+    }
+  });
+
+  it.each([
+    [mockLightScheme, false, 'repaymentPI', '#005061'],
+    [mockDarkScheme, true, 'repaymentIO', '#DAC1FA'],
+  ] as const)('keeps overlapping preferred and alternate shades distinct from primary', (scheme, dark, role, primary) => {
+    const palette = paletteFromM3Scheme({ ...scheme, primary }, dark);
+    expect(similarInk(palette[role], primary)).toBe(false);
+    for (const surface of [palette.bg, palette.surface, palette.surfaceAlt, palette.card, palette.primaryMuted]) {
+      expect(contrastRatio(palette[role], surface)).toBeGreaterThanOrEqual(4.5);
     }
   });
 
