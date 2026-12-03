@@ -73,6 +73,7 @@ import { usePerformanceAuditSurface } from '../../src/hooks/usePerformanceAuditR
 import { useLogoReadiness } from '../../src/hooks/useLogoReadiness';
 import { useSuitabilityRevision } from '../../src/hooks/useSuitabilityRevision';
 import { useBankRateHistory } from '../../src/hooks/useBankRateHistory';
+import { useProductHistoryViewport } from '../../src/hooks/useProductHistoryViewport';
 import { useDeferredHistorySurface } from '../../src/hooks/useDeferredHistorySurface';
 import { useUserRateScenario } from '../../src/hooks/useUserRateScenario';
 import { StaySwitchChart } from '../../src/components/scenario/StaySwitchChart';
@@ -253,7 +254,9 @@ export default function ProductDetail() {
   const historyEnabled = useStore((s) => effectiveHistoryRibbon(s.prefs));
   // Keep rich history prep + BankHistoryChart off the first product paint so
   // catalogue product.open / product.lender.open chains stay under lag limits.
-  const historySurfaceReady = useDeferredHistorySurface(productKey || null);
+  const historyViewport = useProductHistoryViewport(productKey);
+  const { scrollToHistory } = historyViewport;
+  const historySurfaceReady = useDeferredHistorySurface(historyViewport.near ? productKey : null);
   const showBankInsights = effectiveBankInsights();
   const historyBanks = useStore((s) => (historySurfaceReady ? s.historyBanks : null));
   const bankInsights = useStore((s) => (historySurfaceReady ? s.bankInsights : null));
@@ -590,6 +593,10 @@ export default function ProductDetail() {
         return { expectedPath: `/bank/${encodeURIComponent(provider)}` };
       },
       'calculator.candidate.back': () => router.back(),
+      'product.history.open': async () => {
+        if (!scrollToHistory()) return { unavailableReason: 'Published product history has no measured scroll destination' };
+        await yieldToPaintFrames(2);
+      },
       'product.history.window.30d': () => {
         if (!historyAuditActionsRef.current) {
           return { unavailableReason: 'The mounted product has no rendered history window control' };
@@ -602,7 +609,7 @@ export default function ProductDetail() {
         : { unavailableReason: 'The mounted product has no multi-date history chart' },
     };
     return actions;
-  }, [historyGraphicEvidence?.window, productKey, row, openCalculate, fromRatesComparison]);
+  }, [historyGraphicEvidence?.window, productKey, row, openCalculate, fromRatesComparison, scrollToHistory]);
   const productLogoIds = useMemo(
     () => row ? [`product:${row.rate_index ?? 'default'}#${row.product_key}`] : [],
     [row],
@@ -686,7 +693,7 @@ export default function ProductDetail() {
         kind: 'graphic',
         required: false,
         status: !historySurfaceReady
-          ? 'ready'
+          ? historyViewport.near && historyEnabled ? 'pending' : 'ready'
           : rateHistory.failed
             ? 'error'
             : historyPreparing || historyWaitingForInsights || rateHistory.updating
@@ -822,7 +829,10 @@ export default function ProductDetail() {
         }}
       />
       <ProductPageLinks overview={detail?.links?.overview} productDetails={descriptiveDetail} fallbackUrl={publicProduct?.sourceEvidence?.url}><ScreenScrollView
-        onLayout={() => setLayoutReady(true)}
+        ref={historyViewport.scrollRef}
+        onScroll={historyViewport.onScroll}
+        scrollEventThrottle={80}
+        onLayout={event => { setLayoutReady(true); historyViewport.onLayout(event); }}
         contentContainerStyle={{ padding: 16, paddingBottom: 40 }}
       >
         <Row gap={14} style={{ marginBottom: 16 }}>
@@ -946,7 +956,9 @@ export default function ProductDetail() {
         />
 
         <DetailGroup title="Fees" icon="cash-outline" items={detail?.fees} loading={detailsLoading} />
-        <SectionTitle text="Published product history" icon="trending-up-outline" />
+        <View key={productKey} collapsable={false} onLayout={historyViewport.onMarkerLayout}>
+          <SectionTitle text="Published product history" icon="trending-up-outline" />
+        </View>
         <Card style={{ marginBottom: 16 }}>
           <AppText variant="tiny" color="textFaint" style={{ marginBottom: 8 }}>
             {uiJoin('Leading advertised', ' · ', 'All tiers', ' · ', 'Conditional rate', ' / ', 'Restricted')}

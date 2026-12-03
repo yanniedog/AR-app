@@ -197,7 +197,7 @@ describe('product-wide history context on an exact-tier page', () => {
     try {
       const chart = tree.root.findAllByType('BankHistoryChart')[0];
       const values = chart.props.highlightSeries;
-      act(() => tree.root.findAllByType('ScreenScrollView')[0].props.onLayout());
+      act(() => tree.root.findAllByType('ScreenScrollView')[0].props.onLayout({ nativeEvent: { layout: { x: 0, y: 0, width: 360, height: 720 } } }));
       expect(tree.root.findAllByType('BankHistoryChart')[0].props.highlightSeries).toBe(values);
       expect(tree.root.findAllByType('BankHistoryChart')[0].props.points).toBe(chart.props.points);
     } finally { act(() => tree.unmount()); }
