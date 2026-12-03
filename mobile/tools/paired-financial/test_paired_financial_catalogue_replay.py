@@ -301,3 +301,18 @@ class NativePageArchives(unittest.TestCase):
                 else:
                     with self.assertRaises((ValueError, KeyError)):
                         census_unpriced(out, core, details, edition, "apk", "source")
+
+class PagerControlGeometry(unittest.TestCase):
+    def test_partial_next_uses_fully_visible_numbered_target(self):
+        from paired_financial_catalogue_native import page_control
+        root = ET.Element("node", bounds="[24,626][1056,4590]")
+        next_button = node(root, label="Next page", bounds="[675,4535][755,4590]",
+                           clickable="true", enabled="true")
+        direct = node(root, label="Page 4", bounds="[571,4450][643,4522]",
+                      clickable="true", enabled="true")
+        self.assertIs(page_control(root, 4), direct)
+        next_button.set("bounds", "[675,4500][755,4572]")
+        self.assertIs(page_control(root, 4), next_button)
+        root.remove(next_button)
+        root.remove(direct)
+        self.assertIsNone(page_control(root, 4))

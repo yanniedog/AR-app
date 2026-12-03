@@ -93,6 +93,34 @@ class Reader:
         )
 
 
+def page_control(body, target):
+    left, top, right, bottom = rectangle(body)
+    for label in ("Next page", f"Page {target}"):
+        for node in body.iter("node"):
+            l, t, r, b = rectangle(node)
+            if (text(node) == label and enabled(node) and node.get("visible-to-user") != "false"
+                    and left <= l < r <= right and top < t < b < bottom):
+                return node
+    return None
+
+
+def tap_settled_page(reader, current_id, target, archive, sequence):
+    previous = None
+    for sample in range(8):
+        time.sleep(0.35)
+        raw, nodes = reader.view()
+        body = next((n for n in nodes if native_id(n) == current_id), None)
+        if body is None:
+            return
+        control = page_control(body, target)
+        point = (text(control), rectangle(control)) if control is not None else None
+        if point is not None and point == previous:
+            archive.writestr(f"page-touch-{sequence:04}-{sample}.xml", raw)
+            press(control)
+            return
+        previous = point
+
+
 def visible(node):
     left, top, right, bottom = rectangle(node)
     return (
@@ -231,14 +259,15 @@ def collect_unpriced(reader, core, details, edition, apk_sha, sha, out):
         raise ValueError("Missing unpriced catalogue checkpoint: " + name)
 
     def tap_label(name, label):
-        press(
-            wait(
-                name,
-                lambda nodes: next(
-                    (n for n in nodes if text(n) == label and enabled(n)), None
-                ),
-            )
-        )
+        previous = None
+        def settled(nodes):
+            nonlocal previous
+            control = next((n for n in nodes if text(n) == label and enabled(n) and visible(n)), None)
+            current = rectangle(control) if control is not None else None
+            stable = current is not None and current == previous
+            previous = current
+            return control if stable else None
+        press(wait(name, settled))
 
     adb("shell", "wm", "size", "720x1600")
     adb("shell", "wm", "density", "320")
@@ -251,6 +280,8 @@ def collect_unpriced(reader, core, details, edition, apk_sha, sha, out):
         ),
     )
     tap_label("filters", "Temporary filters")
+    wait("priced-filter-count", lambda nodes: next((n for n in nodes if enabled(n) and visible(n)
+        and re.fullmatch(r"Show [0-9,]+ rates?", text(n))), None))
     tap_label("unpriced-option", "No listed rate")
     tap_label(
         "applied-unpriced-count",
@@ -466,17 +497,20 @@ def run(section, sources, apk, out, sha):
             active, total_pages = map(int, page_text.groups())
             # A slower native transition can still expose the preceding full page.
             if active == page - 1:
-                labels = ("Next page", f"Page {page}")
                 if identical % 3 == 2:
-                    wanted = labels[(identical // 3 + 1) % 2]
-                    control = next((n for n in body.iter("node") if text(n) == wanted and enabled(n)
-                                    and n.get("visible-to-user") != "false"
-                                    and rectangle(body)[1] < rectangle(n)[1] < rectangle(n)[3] < rectangle(body)[3]), None)
-                    if control is not None:
+                    bounds = rectangle(body)
+                    control = page_control(body, page)
+                    if control is None:
+                        # A missed tap during a footer animation can leave the
+                        # same page at its top. Reach its actual footer again.
+                        x = (bounds[0] + bounds[2]) // 2
+                        height = bounds[3] - bounds[1]
+                        adb("shell", "input", "swipe", str(x), str(bounds[1] + height * 4 // 5),
+                            str(x), str(bounds[1] + height // 4), "900")
+                    else:
                         evidence.writestr(f"retry-{attempts:04}.json", json.dumps(dict(
-                            fromPage=active, toPage=page, action=wanted, bounds=rectangle(control))))
-                        press(control)
-                        time.sleep(1.1)
+                            fromPage=active, toPage=page, action=text(control), bounds=rectangle(control))))
+                        tap_settled_page(reader, native_id(body), page, evidence, attempts)
                 identical += 1
                 if identical > 15:
                     raise ValueError("Could not advance ordinary page navigation")
@@ -529,9 +563,7 @@ def run(section, sources, apk, out, sha):
                     break
                 if not enabled(next_button):
                     raise ValueError("No usable Next control before last page")
-                # Wait for the slow swipe to settle before pressing its footer.
-                time.sleep(1.5)
-                press(next_button)
+                tap_settled_page(reader, native_id(body), page + 1, evidence, attempts)
                 page += 1
                 identical = 0
                 last_view = None
