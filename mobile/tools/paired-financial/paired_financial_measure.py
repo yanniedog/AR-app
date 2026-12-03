@@ -19,6 +19,7 @@ from unittest.mock import patch
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from rate_movement_claims import CHANGE, verify_advertised_metric
+from rate_movement_observations import native_witnesses
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'app-explorer'))
 
@@ -471,11 +472,13 @@ def native_data(directory, sources, scope, candidate):
             continue
         online = {'bank-behaviour-ranking': ('online-rankings', 'rankings.json'),
                   'saved-product-navigation': ('online-navigation', 'saved-navigation.json')}
-        if behavior not in modules and behavior not in online and behavior != 'bank-rate-comparator':
+        if behavior not in modules and behavior not in online and behavior not in ('bank-rate-comparator','released-movement-reader'):
             raise ValueError('No protected native proof for ' + behavior)
         path = directory / 'behaviors' / behavior
         path.mkdir(parents=True)
-        if behavior in online:
+        if behavior == 'released-movement-reader':
+            observed = native_witnesses(directory, path, CHECKPOINTS)
+        elif behavior in online:
             folder, receipt = online[behavior]
             captures = directory / folder
             observed = load(captures / receipt)

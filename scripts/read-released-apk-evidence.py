@@ -5,6 +5,10 @@ import json
 import sys
 import zipfile
 from collections import Counter
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "mobile" / "tools"))
+from rate_movement_observations import released_witnesses
 
 MAX_ARCHIVE = 64 * 1024 * 1024
 MAX_REPORT = 32 * 1024 * 1024
@@ -38,6 +42,10 @@ def main():
             return
         receipt = report('run.json')
         evidence = report('rate-evidence.json')
+        movement_proof = None
+        if len(sys.argv) > 2 and sys.argv[2] == 'released-movement':
+            movement_proof = released_witnesses(evidence, report('report.json')['steps'],
+                                                lambda slug: report('ui/' + slug + '.nodes.json'))
         summaries = ('rowStates', 'movementStates', 'bankProductStates', 'bankRowStates', 'retailStates')
         coverage = {key: evidence.get(key) for key in summaries}
         coverage['quoteStates'] = dict(Counter(quote.get('state', 'unknown') for quote in evidence.get('quotes', [])))
@@ -48,6 +56,7 @@ def main():
                            all(evidence.get(key) for key in ('banks', 'retail', 'quotes', 'sectionCoverage')))
         print(json.dumps(dict(receipt=receipt, evidence={
             'stagesComplete': bool(stages_complete),
+            'movementProof': movement_proof,
             'coverage': coverage,
             'outcome': evidence.get('outcome'),
             'source': {key: evidence.get('source', {}).get(key) for key in ('sha256', 'tag')},
