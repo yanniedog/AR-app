@@ -1,0 +1,52 @@
+import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from types import SimpleNamespace
+from unittest import TestCase
+from unittest.mock import patch
+
+import savings_display as census
+
+
+def node(identifier='', text='', **attributes):
+    return {'resource-id': identifier, 'text': text, 'content-desc': '', 'enabled': 'true',
+            'class': 'android.widget.TextView', 'bounds': '[1,10][99,20]', **attributes}
+
+
+def viewport(page, total_pages, indexes, count, first, last):
+    bounds = node(f'published-deposit-tiers-Savings-core-{page}-{total_pages}', bounds='[0,0][100,100]')
+    rows = [node(json.dumps(['published-deposit-tier', 'product', i], separators=(',', ':')),
+                 'Account · Bank · Advertised rate · 2.225%') for i in indexes]
+    return b'<hierarchy/>', [bounds, *rows, node(text=f'{first}–{last} / {count} rates'),
+        node(**{'content-desc': 'Next page', 'enabled': 'true' if page < total_pages else 'false'})]
+
+
+class SavingsPageCensus(TestCase):
+    def verify(self, count, screens, directory):
+        rows = [dict(product_key='product', rate_index=i, product_name='Account', provider='Bank', rate='0.02225')
+                for i in range(1, count + 1)]
+        apk = directory / 'app.apk'
+        apk.write_bytes(b'apk')
+        args = SimpleNamespace(section='Savings', query='', day='edition', source_sha='head', out=directory, apk=apk)
+        with patch.object(census, 'fetch', return_value=b'{}'), \
+             patch.object(census, 'edition', return_value=({'sections': {'Savings': {'rates': rows}}}, {'sha256': 'core'})), \
+             patch.object(census, 'adb', return_value=b'apk'), patch.object(census, 'diagnostic', return_value=b''), \
+             patch.object(census, 'tap_when'), patch.object(census, 'hierarchy', side_effect=screens):
+            census.verify(args)
+        return json.loads((directory / 'summary.json').read_text(encoding='utf-8'))
+
+    def test_terminal_page_with_a_single_tier(self):
+        with TemporaryDirectory() as tmp:
+            proof = self.verify(1, [viewport(1, 1, [1], 1, 1, 1)], Path(tmp))
+            self.assertEqual((proof['status'], proof['observedTiers']), ('matched', 1))
+
+    def test_next_page_may_take_one_frame(self):
+        first = viewport(1, 2, range(1, 21), 21, 1, 20)
+        with TemporaryDirectory() as tmp:
+            proof = self.verify(21, [first, first, viewport(2, 2, [21], 21, 21, 21)], Path(tmp))
+            self.assertEqual([p['observed'] for p in proof['pages']], [20, 1])
+            self.assertEqual(proof['observedTiers'], 21)
+
+    def test_rejects_a_footer_with_an_unseen_tier(self):
+        with TemporaryDirectory() as tmp, self.assertRaisesRegex(ValueError, '1 distinct tiers'):
+            self.verify(2, [viewport(1, 1, [1], 2, 1, 2)], Path(tmp))

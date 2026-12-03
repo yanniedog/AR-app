@@ -49,8 +49,9 @@ def rect(node):
     return tuple(map(int, re.findall(r'-?\d+', node['bounds'])))
 
 
-def tap_when(label, matches, archive):
+def tap_when(label, matches, archive, retry_tab=None):
     deadline = time.monotonic() + 125
+    next_retry = 0
     while time.monotonic() < deadline:
         xml, nodes = hierarchy()
         target = next((node for node in nodes if node['enabled'] == 'true' and
@@ -60,6 +61,14 @@ def tap_when(label, matches, archive):
             x, y, right, bottom = rect(target)
             adb('shell', 'input', 'tap', str((x + right) // 2), str((y + bottom) // 2))
             return
+        if retry_tab and time.monotonic() >= next_retry:
+            tab = next((node for node in nodes if node['clickable'] == 'true' and
+                        node['enabled'] == 'true' and retry_tab in (node['content-desc'], node['text'])), None)
+            if tab:
+                x, y, right, bottom = rect(tab)
+                adb('shell', 'input', 'tap', str((x + right) // 2), str((y + bottom) // 2))
+                next_retry = time.monotonic() + 5
+    archive.writestr(label + '-timeout.xml', xml)
     raise RuntimeError('Could not tap ' + label)
 
 
@@ -109,7 +118,7 @@ def verify(args):
             adb('shell', 'am', 'start', '-W', '-a', 'android.intent.action.VIEW', '-d', 'arrates://browse', PACKAGE)
             tab = 'Savings' if args.section == 'Savings' else 'Term deposits'
             tap_when('section', lambda n: n['content-desc'] == tab or n['text'] == tab, archive)
-            tap_when('all-products', lambda n: resource(n) == 'open-deposit-catalogue', archive)
+            tap_when('all-products', lambda n: resource(n) == 'open-deposit-catalogue', archive, retry_tab=tab)
             tap_when('all-rates', lambda n: resource(n) == 'open-published-deposit-tiers', archive)
             if args.query:
                 if not re.fullmatch(r'[A-Za-z0-9 ]+', args.query):
@@ -117,19 +126,27 @@ def verify(args):
                 tap_when('search', lambda n: n['class'] == 'android.widget.EditText', archive)
                 adb('shell', 'input', 'text', args.query.replace(' ', '%s'))
                 adb('shell', 'input', 'keyevent', 'KEYCODE_ENTER')
-            previous, same = None, 0
-            # Allow two unchanged viewports after traversing even a one-tier result.
-            for page in range(1, 2 * len(expected) + 3):
+            next_page, page_keys, shown_range = 1, set(), None
+            receipt['pages'] = []
+            previous, same, transition_waits = None, 0, 0
+            # Include room for short pages and asynchronous page transitions.
+            for page in range(1, 6 * len(expected) + 8):
                 xml, nodes = hierarchy()
                 archive.writestr(f'viewport-{page:04}.xml', xml)
                 if page == 1 or page % 20 == 0:
                     memory = diagnostic('shell', 'dumpsys', 'meminfo', PACKAGE)
                     archive.writestr(f'memory-{page:04}.txt', memory)
-                lists = [n for n in nodes if resource(n) == f"published-deposit-tiers-{args.section}-{source['sha256']}"]
+                prefix = f"published-deposit-tiers-{args.section}-{source['sha256']}-"
+                lists = [n for n in nodes if resource(n).startswith(prefix)]
                 if len(lists) != 1:
                     raise ValueError('Visible tier list is missing or bound to a different section or core')
+                current_page, pages = map(int, resource(lists[0]).removeprefix(prefix).split('-'))
+                if current_page == next_page - 1 and transition_waits < 3:
+                    transition_waits += 1
+                    continue
+                if current_page != next_page:
+                    raise ValueError(f'Expected page {next_page}, observed {current_page}')
                 left, top, right, bottom = rect(lists[0])
-                current = []
                 for node in nodes:
                     if not resource(node).startswith('["published-deposit-tier",'):
                         continue
@@ -138,7 +155,7 @@ def verify(args):
                         continue
                     _, key, index = json.loads(resource(node))
                     tier = key, index
-                    current.append(tier)
+                    page_keys.add(tier)
                     # Read visible TextView characters, never a hidden accessibility label.
                     text = node['text']
                     row = expected.get(tier)
@@ -146,18 +163,40 @@ def verify(args):
                         errors[tier] = {'key': tier, 'viewport': page, 'displayed': text,
                                         'publishedRow': row}
                     seen.setdefault(tier, {'productKey': key, 'rateIndex': index, 'text': text, 'viewport': page, 'bounds': [x, y, r, b]})
-                if not current:
-                    raise ValueError('Viewport contained no complete native rate text')
+                for node in nodes:
+                    match = re.fullmatch(r'([\d,]+)–([\d,]+) / ([\d,]+) rates', node['text'])
+                    if match:
+                        shown_range = tuple(int(n.replace(',', '')) for n in match.groups())
                 if page == 1:
                     (out / 'first.png').write_bytes(adb('exec-out', 'screencap', '-p'))
                 if page == 1 or page % 20 == 0:
                     print(f'Viewport {page}: {len(seen)} / {len(expected)} tier identities', flush=True)
-                same = same + 1 if current == previous else 0
-                if same >= 2:
-                    (out / 'last.png').write_bytes(adb('exec-out', 'screencap', '-p'))
-                    receipt['viewports'] = page
-                    break
-                previous = current
+                forward = next((n for n in nodes if n['content-desc'] == 'Next page' and
+                                top <= rect(n)[1] < rect(n)[3] <= bottom), None)
+                if forward and shown_range:
+                    first, last, total = shown_range
+                    prior = receipt['pages'][-1]['last'] if receipt['pages'] else 0
+                    if first != prior + 1 or total != len(expected) or last - first + 1 != len(page_keys):
+                        raise ValueError(f'Page {current_page} displayed {len(page_keys)} distinct tiers for {shown_range}')
+                    receipt['pages'].append(dict(page=current_page, first=first, last=last, observed=len(page_keys)))
+                    if current_page == pages:
+                        if last != total or forward['enabled'] != 'false':
+                            raise ValueError('Final page does not reach the published total')
+                        (out / 'last.png').write_bytes(adb('exec-out', 'screencap', '-p'))
+                        receipt['viewports'] = page
+                        break
+                    if forward['enabled'] != 'true':
+                        raise ValueError(f'Page {current_page} has no enabled next page')
+                    x, y, r, b = rect(forward)
+                    adb('shell', 'input', 'tap', str((x + r) // 2), str((y + b) // 2))
+                    next_page, page_keys, shown_range = current_page + 1, set(), None
+                    previous, same, transition_waits = None, 0, 0
+                    continue
+                signature = tuple((n['text'], n['bounds']) for n in nodes if n['text'])
+                same = same + 1 if signature == previous else 0
+                if same >= 3:
+                    raise ValueError(f'Page {current_page} stopped scrolling before its footer')
+                previous = signature
                 x, height = (left + right) // 2, bottom - top
                 adb('shell', 'input', 'swipe', str(x), str(top + height * 4 // 5),
                     str(x), str(top + height // 4), '1000')
@@ -175,6 +214,7 @@ def verify(args):
     finally:
         receipt.update(observedProducts=len({key for key, _ in seen}), observedTiers=len(seen),
                        missing=[list(k) for k in expected if k not in seen], differences=list(errors.values()))
+        receipt['status'] = 'incomplete' if 'failure' in receipt or receipt['missing'] else 'differs' if errors else 'matched'
         (out / 'observed.json').write_text(json.dumps(list(seen.values()), ensure_ascii=False, indent=2), encoding='utf-8')
         (out / 'summary.json').write_text(json.dumps(receipt, ensure_ascii=False, indent=2), encoding='utf-8')
     if receipt['missing'] or errors:

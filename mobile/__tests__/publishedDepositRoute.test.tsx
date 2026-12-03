@@ -22,6 +22,7 @@ jest.mock('../src/components/LegacyRatesRoute', () => ({ LegacyRatesRoute: 'Lega
 jest.mock('../src/components/Screen', () => ({ Screen: 'Screen' }));
 jest.mock('../src/components/ui', () => ({ Button: 'Button', AppText: 'AppText' }));
 jest.mock('../src/components/controls', () => ({ SearchBar: 'SearchBar' }));
+jest.mock('../src/components/RatesPagination', () => ({ RatesPagination: 'Pagination' }));
 
 beforeEach(() => {
   mockParams.section = 'Savings';
@@ -41,6 +42,22 @@ test('the all-rates view renders each Savings tier with its own identity and vis
     const node = tree.root.findByProps({ testID: JSON.stringify(['published-deposit-tier', 'account', index + 1]) });
     expect(node.props.children).toBe('Account · Bank · Advertised rate · ' + value);
   }
+  await act(async () => tree.unmount());
+});
+
+test('all published tiers are reachable across bounded pages and search starts on page one', async () => {
+  mockParams.view = 'tiers';
+  mockRows.push(...Array.from({ length: 25 }, (_, i) => ({
+    provider: 'Bank', product_key: 'account', product_name: 'Account', rate_index: i + 1, rate: '0.025',
+  })));
+  let tree: any;
+  await act(async () => { tree = TestRenderer.create(<Catalogue />); });
+  const list = () => tree.root.findByType(require('react-native').FlatList);
+  expect(list().props.data.map((row: RateRow) => row.rate_index)).toEqual(Array.from({ length: 20 }, (_, i) => i + 1));
+  await act(async () => list().props.ListFooterComponent.props.onPage(2));
+  expect(list().props.data.map((row: RateRow) => row.rate_index)).toEqual([21, 22, 23, 24, 25]);
+  await act(async () => tree.root.findByType('SearchBar').props.onChangeText('Account'));
+  expect(list().props.ListFooterComponent.props.page).toBe(1);
   await act(async () => tree.unmount());
 });
 

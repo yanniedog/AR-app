@@ -44,7 +44,7 @@
     "name": "published-savings",
     "open": "/catalogue?view=tiers&section=Savings",
     "scroll": 0,
-    "why": "Verify the all-rates view shows Savings product names, banks, advertised rates and tier conditions."
+    "why": "Verify the first Savings rates page shows product names, banks, advertised rates and tier conditions."
   },
   {
     "name": "bank-rates",
