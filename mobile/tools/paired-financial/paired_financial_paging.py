@@ -4,7 +4,7 @@ import time
 import xml.etree.ElementTree as ET
 from decimal import Decimal
 
-from paired_financial_android import Native, PACKAGE, bounds
+from paired_financial_android import Native, PACKAGE, bounds, shell
 
 
 CARD = re.compile(r', (Comparison rate|Advertised rate|Rate) (\d+(?:\.\d+)?)%')
@@ -158,11 +158,25 @@ def run(behavior, directory, core):
     frame = ui.wait('reset-count', lambda f: verified_count(f) is not None and caption(verified_count(f)) == expected_count)
     apply = verified_count(frame)
     ui.tap(apply)
-    # An unchanged applied scope preserves its list offset. Match the original
-    # top-of-page viewport before comparing all visible product/tier prices.
+    # Unchanged effective filters preserve the result list position. The sticky search
+    # controls occupy the upper half of the handset; swipe inside the vertical list.
     ui.wait('reset-sheet-closed', lambda f: locate(f, 'Temporary filters') is not None)
-    top, _ = scroll_to(ui, 'Edit', 'up')
-    ui.scroll(top, 'up')
-    restored = ui.wait('reset-mortgage-results', lambda f: cards(f.nodes, by_identity) == fresh)
+    for _ in range(35):
+        restored = ui.snapshot('restore-reset-viewport')
+        page_one = locate(restored, 'Page 1')
+        if page_one is not None and page_one.get('selected') != 'true':
+            raise ValueError('Reset returned to another Mortgage page')
+        if locate(restored, 'Edit') is not None and cards(restored.nodes, by_identity) == fresh:
+            break
+        lists = [n for n in restored.nodes if n.get('scrollable') == 'true' and
+                 n.get('class') == 'android.widget.ScrollView' and n.get('package') == PACKAGE]
+        if len(lists) != 1:
+            raise ValueError('Reset results lack an unambiguous vertical scroll container')
+        left, top, right, bottom = bounds(lists[0])
+        x = (left + right) // 2
+        height = bottom - top
+        shell('input', 'swipe', str(x), str(top + height // 5), str(x), str(top + height * 4 // 5), '470')
+    else:
+        raise ValueError('The original edition-bound Mortgage rows and prices did not return after Reset')
     return dict(firstPage=before, secondPage=page_two, transitions=samples, applied=fresh,
                 resetRows=cards(restored.nodes, by_identity), resetCount=caption(apply))
