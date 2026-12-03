@@ -13,7 +13,7 @@ TIER = {"rate_index": 1, "rate_type": "VARIABLE"}
 
 class ReleasedMovementWitnessTest(unittest.TestCase):
     def setUp(self):
-        self.step = {"slug": "001-rates", "deviceDay": "2026-12-04"}
+        self.step = {"slug": "001-rates", "session": True, "name": "switch to savings", "deviceDay": "2026-12-04"}
         self.capture = {
             "size": [720, 1600],
             "nodes": [
@@ -93,6 +93,11 @@ class ReleasedMovementWitnessTest(unittest.TestCase):
             [self.step],
             lambda _: self.capture,
         )
+
+    def test_omitted_native_checkpoint_cannot_remove_an_observed_movement(self):
+        steps = [self.step, dict(self.step, name="open savings search", slug="002-rates")]
+        with self.assertRaisesRegex(ValueError, "destinations"):
+            released_witnesses(self.evidence, steps, lambda _: self.capture)
 
     def test_native_and_dated_values_may_span_reordered_tier_indexes(self):
         self.assertEqual(self.run_case(), {"occurrences": 1, "historicalMovements": 1})
