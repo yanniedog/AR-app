@@ -410,3 +410,26 @@ test('known zero savings rate remains zero in a receipt illustration', () => {
   expect(brief.illustration?.currentRate).toBe('0%');
   expect(brief.illustration?.annualDifference).toBe(55);
 });
+
+describe('rate receipt fact condensing', () => {
+  const upfront = (balanceRate: string) => ({ label: 'UPFRONT', name: 'Upfront fee', balanceRate });
+  const built = buildRateReceipt({
+    row: row(), section: 'Mortgage', evidenceDate: '2026-12-04',
+    detail: {
+      eligibility: [{ label: 'BUSINESS' }, { label: 'NATURAL_PERSON' }, { label: 'OTHER' }, { label: 'OTHER' }],
+      fees: [upfront('0.055'), upfront('0.0025'), upfront('0.06'), upfront('0.055'), { label: 'UPFRONT', name: 'Upfront fee', amount: '750' }],
+    } as ProductDetail,
+  });
+
+  it('collapses same-shape percentage fees into one range and keeps fixed amounts', () => {
+    const upfrontFees = built.fees.filter(fact => fact.label === 'Upfront fee');
+    expect(upfrontFees).toHaveLength(2);
+    expect(upfrontFees[0].value).toMatch(/^0\.250% – 6\.00%/);
+    expect(upfrontFees[1].value).toContain('$750');
+  });
+
+  it('merges applicant types and removes repeated unknown criteria', () => {
+    expect(built.conditions.filter(fact => /applicants/.test(fact.label))).toHaveLength(1);
+    expect(built.conditions.filter(fact => fact.label === 'Other criterion')).toHaveLength(1);
+  });
+});

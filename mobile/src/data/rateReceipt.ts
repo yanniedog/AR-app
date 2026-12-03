@@ -188,6 +188,49 @@ function addFact(facts: ReceiptFact[], label: UiCopy, value: UiText | null): voi
   if (value) facts.push({ label, value });
 }
 
+
+const FEE_PERCENT = /^(\d+(?:\.\d+)?)%/;
+/** Drops repeated Unknown and percentage facts and collapses same-shape percentage fees into one range with a count. */
+function condenseFacts(facts: ReceiptFact[]): ReceiptFact[] {
+  const seen = new Set<string>();
+  const unique = facts.filter(fact => {
+    if (fact.value !== 'Unknown' && !FEE_PERCENT.test(fact.value)) return true;
+    const key = `${fact.label}\u0000${fact.value}`;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+  const groups = new Map<string, { index: number; items: { fact: ReceiptFact; pct: number }[] }>();
+  unique.forEach((fact, index) => {
+    const match = FEE_PERCENT.exec(fact.value);
+    if (!match) return;
+    const key = `${fact.label}\u0000${fact.value.slice(match[0].length)}`;
+    const group = groups.get(key) ?? { index, items: [] };
+    group.items.push({ fact, pct: Number(match[1]) });
+    groups.set(key, group);
+  });
+  const collapsed = new Map<number, ReceiptFact>();
+  const dropped = new Set<ReceiptFact>();
+  for (const group of groups.values()) {
+    if (group.items.length < 2) continue;
+    const sorted = [...group.items].sort((a, b) => a.pct - b.pct);
+    const low = sorted[0];
+    const high = sorted[sorted.length - 1];
+    group.items.forEach(item => dropped.add(item.fact));
+    collapsed.set(group.index, { label: high.fact.label,
+      value: uiJoin(uiPercentage(low.pct), ' – ', high.fact.value, ' · ', uiCount(group.items.length)) });
+  }
+  return unique.flatMap((fact, index) => collapsed.get(index) ?? (dropped.has(fact) ? [] : [fact]));
+}
+/** Business and individual applicant codes list who may apply, so neither reads as individually required. */
+function mergeApplicantFacts(facts: ReceiptFact[]): ReceiptFact[] {
+  const business = facts.find(fact => fact.label === 'Business applicants');
+  const individual = facts.find(fact => fact.label === 'Individual applicants');
+  if (!business || !individual) return facts;
+  const merged: ReceiptFact = { label: uiJoin(business.label, ' · ', individual.label), value: uiJoin('Conditions', ': ', 'Unverified') };
+  return facts.flatMap(fact => fact === business ? [merged] : fact === individual ? [] : [fact]);
+}
+
 export function buildRateReceipt(input: {
   row: RateRow;
   section: SectionKey;
@@ -272,16 +315,16 @@ export function buildRateReceipt(input: {
     ongoingRate: qualifier.ongoingRate,
     cohort: isNonStandard(row) ? 'non-standard' : 'standard',
     tier,
-    conditions,
+    conditions: condenseFacts(mergeApplicantFacts(conditions)),
     rateConditions,
-    fees: validStandardizedFacts
+    fees: condenseFacts(validStandardizedFacts
       ? validStandardizedFacts
           .filter((fact) => fact.kind === 'fee')
           .map((fact) => {
             const rendered = uiStandardizedProductFact(fact);
             return { label: rendered.label, value: uiProductFactValue(rendered) };
           })
-      : detailFacts(detail?.fees, 'Fees'),
+      : detailFacts(detail?.fees, 'Fees')),
     officialSources,
     facts,
   };
