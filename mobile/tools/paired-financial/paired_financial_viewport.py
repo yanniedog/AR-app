@@ -67,7 +67,7 @@ def observe(capture, step):
         raise ValueError('No unique native financial list for ' + step['name'])
     body = bodies[0]
     anchors = []
-    for node in nodes:
+    for index, node in enumerate(nodes):
         # Compact Mortgage exposes a labelled price button and a separate keyed Save action.
         card = node['id'].startswith('rate-card-') or (node['clickable'] and ', Tier #' in node['desc']
                 and ', Comparison rate ' in node['desc'])
@@ -80,11 +80,27 @@ def observe(capture, step):
             continue
         if not node['desc'] or not node['clickable']:
             raise ValueError('Unidentified financial card at ' + step['name'])
-        save = [item['id'] for item in nodes if item['pkg'] == PACKAGE and item['id'].startswith('rate-save:')
-                and max(y, item['bounds'][1]) < min(bottom, item['bounds'][3])]
-        if len(save) > 1:
-            raise ValueError('Ambiguous native tier identity at ' + step['name'])
-        anchors.append((y, x, save[0] if save else node['id'], node['desc']))
+        # A priced button can remain visible while its narrower Save sibling is
+        # clipped by the list edge. Identify it in the same compact row using its
+        # complete native price label and tier. Visibility belongs to the price.
+        tier = re.search(r', Tier #(\d+)(?:,|$)', node['desc'])
+        keyed = []
+        for sibling in nodes[index + 1:]:
+            if sibling['id'] == 'compact-product-row' or sibling['id'].startswith('rate-card-'):
+                break
+            if sibling['pkg'] == PACKAGE and sibling['id'].startswith('rate-save:'):
+                price_label = re.match(r'^(.+?, (?:Comparison rate|Advertised rate|Rate|Public payable rate|'
+                                       r'Calculated payable rate|Last verified pricing) [0-9,.]+%)', node['desc'])
+                identity = re.sub(r'^(?:Save|Remove), ', '', sibling['desc'])
+                if not (tier and price_label and (identity == price_label[1] or identity.startswith(price_label[1] + ','))
+                        and sibling['id'].endswith(':' + tier[1])):
+                    raise ValueError('Contradictory native tier identity at ' + step['name'])
+                keyed.append(sibling['id'])
+                break
+        # The virtualized Android tree sometimes ends at the price itself. Preserve
+        # that complete visible label and tier; the frozen-edition judge still requires
+        # a unique product/tier match for every displayed price on both phones.
+        anchors.append((y, x, keyed[0] if keyed else node['id'], node['desc']))
     if not anchors:
         raise ValueError('No unobscured financial card at ' + step['name'])
     return dict(body=body, keyboard=keyboard, cards=[[rid, desc] for _, _, rid, desc in sorted(anchors)])

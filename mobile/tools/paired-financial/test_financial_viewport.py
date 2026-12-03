@@ -17,7 +17,7 @@ class ViewportTests(unittest.TestCase):
     def setUp(self):
         body = dict(action('', '', [0, 600, 720, 1392]), cls='ScrollView', scrollable=True)
         self.card = action('Product, Bank, Comparison rate 5.00%, Tier #1', '', [160, 640, 590, 760])
-        self.save = action('Save, Product', 'rate-save:Bank%7Cproduct-key:1', [600, 645, 680, 727])
+        self.save = action('Save, Product, Bank, Comparison rate 5.00%', 'rate-save:Bank%7Cproduct-key:1', [600, 645, 680, 727])
         self.capture = dict(size=[720, 1600], nodes=[body, self.card, self.save])
         self.step = dict(name='open app', keyboardMeasurement='measured')
 
@@ -63,6 +63,14 @@ class ViewportTests(unittest.TestCase):
         changed = copy.deepcopy(self.capture)
         changed['nodes'][2]['id'] = 'rate-save:Bank%7Cother-product:1'
         self.assertNotEqual(actual, observe(changed, self.step))
+
+    def test_stable_native_sibling_identifies_partly_clipped_price(self):
+        self.card['bounds'] = [160, 600, 590, 605]
+        self.save['bounds'] = [600, 600, 680, 590]
+        self.assertEqual(observe(self.capture, self.step)['cards'], [[self.save['id'], self.card['desc']]])
+        self.save['desc'] = 'Save, Wrong product, Bank, Comparison rate 5.00%'
+        with self.assertRaisesRegex(ValueError, 'Contradictory native tier'):
+            observe(self.capture, self.step)
 
     def test_reject_only_card_covered_by_keyboard(self):
         with self.assertRaisesRegex(ValueError, 'No unobscured'):
