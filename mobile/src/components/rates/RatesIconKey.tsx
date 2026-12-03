@@ -28,7 +28,6 @@ const PRODUCT_FACTS: Record<SectionKey, readonly Entry[]> = {
 };
 const PRODUCT_STATUS: readonly Entry[] = [
   { icon: 'help-circle-outline', label: 'Unknown', color: 'warning' },
-  { icon: 'warning-outline', label: 'Unresolved conditions', color: 'warning' },
   { icon: 'flash-outline', label: 'Conditional', color: 'warning' },
   { icon: 'people-outline', label: 'Eligibility', color: 'warning' },
   { icon: 'layers-outline', label: 'Tier' },
@@ -51,7 +50,7 @@ const CONTROLS: readonly Entry[] = [
 export function RatesIconKey({ section }: { section: SectionKey }) {
   const theme = useTheme();
   const groups: { title: UiLabel; entries: readonly Entry[] }[] = [
-    { title: 'Product facts', entries: [...PRODUCT_FACTS[section], ...PRODUCT_STATUS.filter(entry => section !== 'Mortgage' || entry.icon !== 'warning-outline')] },
+    { title: 'Product facts', entries: [...PRODUCT_FACTS[section], ...PRODUCT_STATUS] },
     ...(ROW_VERIFICATION_RECEIPTS_AVAILABLE ? [{ title: 'Freshness' as const, entries: Object.values(RATE_FRESHNESS_SYMBOLS) }] : []),
     { title: 'Rates controls', entries: CONTROLS },
   ];

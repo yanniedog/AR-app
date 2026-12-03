@@ -39,8 +39,7 @@ type TestNode = { props: Record<string, any>; type: unknown; parent: TestNode; c
   findAllByType(type: unknown): TestNode[]; findByProps(props: Record<string, unknown>): TestNode;
   findAllByProps(props: Record<string, unknown>): TestNode[] };
 type Tree = ReactTestRenderer & { root: TestNode };
-function render(exact: RateRow = row, props: Partial<React.ComponentProps<typeof ProductCard>> = {}) {
-  const f = fixture();
+function render(exact: RateRow = row, props: Partial<React.ComponentProps<typeof ProductCard>> = {}, f = fixture()) {
   mockState = { ...f, isRateSaved: () => false, toggleSavedRate: mockSave, prefs: { mortgageRateMetric: 'comparison' } };
   let tree!: Tree;
   act(() => { tree = TestRenderer.create(<ProductCard row={exact} section="Mortgage" {...props} />) as Tree; });
@@ -459,6 +458,15 @@ test.each([
       expect(mainTarget(tree).props.accessibilityLabel).toContain(label);
     } finally { act(() => tree.unmount()); }
   });
+
+test.each(['Mortgage', 'Savings', 'TD'] as const)('retains the unverified condition without a triangle in %s', section => {
+  const f = selectedConstraintFixture(section, [row], [{ rateIndex: 4, text: 'Additional bank requirements apply.' }]);
+  const tree = render(f.core.sections[section].rates[0], { section }, f);
+  try {
+    expect(mainTarget(tree).props.accessibilityLabel).toContain('Conditions: Unverified');
+    expect(tree.root.findAllByType('Icon').some(node => node.props.name === 'warning-outline')).toBe(false);
+  } finally { act(() => tree.unmount()); }
+});
 
 test('provisional mortgage rows retain their repayment line without showing a stale amount', () => {
   const tree = render({ ...row, repayment_type: 'INTEREST_ONLY' }, { repaymentAmount: 'pending' });

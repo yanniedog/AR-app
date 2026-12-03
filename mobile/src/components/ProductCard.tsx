@@ -253,8 +253,7 @@ function ProductCardView({
   const statusIcons: (keyof typeof Ionicons.glyphMap)[] = [
     ...(qualifier.conditional ? ['flash-outline' as const] : []),
     ...(unknown ? ['help-circle-outline' as const] : []),
-    ...(conditions.unresolved.length && section !== 'Mortgage' ? ['warning-outline' as const]
-      : access.restricted || access.verify || nonStandard ? ['people-outline' as const] : []),
+    ...(access.restricted || access.verify || nonStandard ? ['people-outline' as const] : []),
   ];
   const enlargedText = fontScale > 1;
   const lenderWidth = showLenderAction ? COMPACT_ROW.lenderSlot : selectMode ? COMPACT_ROW.action : 0;
@@ -278,9 +277,7 @@ function ProductCardView({
   const metricColor = (label: UiCopy) => label === 'Comparison rate' ? theme.colors.primary : theme.colors.success;
   const facetIcon = facet.kind === 'LVR' ? 'home' : facet.kind === 'Term' ? 'calendar-outline' : 'wallet';
   const statusWord = (icon: keyof typeof Ionicons.glyphMap): IconWord => icon === 'help-circle-outline' ? 'Unknown'
-    : icon === 'flash-outline' ? 'Conditional' : icon === 'people-outline' ? 'Eligibility'
-      : conditions.unresolved.length ? 'Sources' : access.restricted || access.verify || nonStandard ? 'Eligibility'
-        : qualifier.conditional ? 'Conditional' : 'Details';
+    : icon === 'flash-outline' ? 'Conditional' : 'Eligibility';
   const geometryKey = JSON.stringify([row.product_key, row.rate_index, fontScale, facet.kind, facet.value,
     rateLabel, secondaryLabel, statusIcons, tierIndex !== null, scrollFacts, selectMode, repaymentText !== null]);
   type RegionRect = { x: number; y: number; width: number; height: number };
