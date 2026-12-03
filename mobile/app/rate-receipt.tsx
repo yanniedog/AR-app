@@ -342,7 +342,8 @@ export default function RateReceiptScreen() {
     }} />
   </>;
 
-  if (publicProduct && (!found || !row) || publicResolution && (publicResolution.status !== 'exact' || !publicResolution.verifiedCurrent)) return <>
+  const publishedScopeReceipt = !!row && hasBalanceScope(row) && requestedRateIndex === row.rate_index;
+  if (publicProduct && (!found || !row) || (!publishedScopeReceipt && publicResolution && (publicResolution.status !== 'exact' || !publicResolution.verifiedCurrent))) return <>
     <Stack.Screen options={{ title: 'Pricing evidence' }} />
     <ScreenScrollView><AppText variant="small">{uiJoin('Negotiation summary', ': ', 'Unavailable', ' · ', 'Pricing unresolved')}</AppText>
       <PublicRateEvidence productKey={productKey} row={selectedRow ?? undefined} programmeId={requestedProgramme} scenario={publicProduct ? scenarioFor(publicProduct.section, selectedRow ?? undefined) : undefined} />

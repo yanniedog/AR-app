@@ -208,5 +208,8 @@ test('an exact scoped Savings receipt retains its published rate with an entered
   try {
     expect(build).toHaveBeenCalledWith(expect.objectContaining({ row: source, section: 'Savings' }));
     expect(build.mock.results[0].value.balance_scope_evidence.status).toBe('unverified');
+    const displayed = tree.root.findAllByType('AppText').map(node => node.props.children);
+    expect(displayed).toContain('2.25%');
+    expect(displayed).toContain(source.product_name);
   } finally { act(() => tree.unmount()); }
 });
