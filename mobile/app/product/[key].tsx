@@ -331,7 +331,11 @@ export default function ProductDetail() {
   const boundRow = useMemo(() => unboundRow ? bindCurrentPublicRow(unboundRow, publicCatalogue) : null, [unboundRow, publicCatalogue]);
   const publicResolution = useMemo(() => boundRow && found ? resolveRowPublicRate(boundRow, publicCatalogue, scenarioFor(found.section, boundRow)) : undefined,
     [boundRow, found, publicCatalogue, scenarioFor]);
-  const row = useMemo(() => boundRow && publicResolution ? { ...boundRow, rate: publicResolution.status === 'exact' && publicResolution.verifiedCurrent ? publicResolution.payableRate ?? '' : '' } : boundRow,
+  const row = useMemo(() => {
+    if (!boundRow || !publicResolution) return boundRow;
+    if (hasBalanceScope(boundRow)) return boundRow;
+    return { ...boundRow, rate: publicResolution.status === 'exact' && publicResolution.verifiedCurrent ? publicResolution.payableRate ?? '' : '' };
+  },
     [boundRow, publicResolution]);
   // The saved scenario sets the benchmark LVR whether or not the public catalogue lists this product.
   const benchmarkScenarioLvr = useMemo(() => {
@@ -563,7 +567,7 @@ export default function ProductDetail() {
       'product.open': () => undefined,
       'product.calculate.open': openCalculate,
       'product.receipt.open': () => {
-        if (row) openRateReceipt(productKey, row.rate_index, row.public_programme_id, fromRatesComparison ? 'rates-comparison' : undefined);
+        if (row) openRateReceipt(productKey, row.rate_index, hasBalanceScope(row) ? undefined : row.public_programme_id, fromRatesComparison ? 'rates-comparison' : undefined);
       },
       'product.lender.open': (...args: unknown[]) => {
         const provider = auditActionString(args, 'provider') || row?.provider || null;
@@ -745,7 +749,7 @@ export default function ProductDetail() {
   );
   const qualifier = rateQualifier(row, section);
   const presentation = ratePresentation(row, section, mortgageRateMetric);
-  const publishedBalanceRow = boundRow && hasBalanceScope(boundRow) && !publicResolution?.verifiedCurrent ? boundRow : null;
+  const publishedBalanceRow = boundRow && hasBalanceScope(boundRow) ? boundRow : null;
   const displayedAdvertisedRate = publishedBalanceRow ? publishedBalanceRow.rate : publicResolution ? row.rate : presentation.primaryLabel === 'Comparison rate' ? null : presentation.primary;
   const displayedRateMetric = !publicResolution && presentation.primaryLabel === 'Comparison rate'
     ? 'comparison_rate'
@@ -938,7 +942,7 @@ export default function ProductDetail() {
           icon="receipt-outline"
           variant="secondary"
           style={{ marginBottom: 16 }}
-          onPress={() => openRateReceipt(productKey, row.rate_index, row.public_programme_id, fromRatesComparison ? 'rates-comparison' : undefined)}
+          onPress={() => openRateReceipt(productKey, row.rate_index, hasBalanceScope(row) ? undefined : row.public_programme_id, fromRatesComparison ? 'rates-comparison' : undefined)}
         />
 
         <DetailGroup title="Fees" icon="cash-outline" items={detail?.fees} loading={detailsLoading} />

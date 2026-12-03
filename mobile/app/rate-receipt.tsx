@@ -1,3 +1,4 @@
+import { hasBalanceScope } from '../src/data/balanceScopeEvidence';
 import { ProductPageLink, ProductPageLinks } from '../src/components/product/ProductPageLink';
 import { useIsFocused } from '@react-navigation/native';
 import { useResolvedPublicRankingRows } from '../src/hooks/useResolvedPublicRankingRows';
@@ -127,6 +128,10 @@ export default function RateReceiptScreen() {
     () => {
       void suitabilityRevision;
       if (!core) return null;
+      if (!requestedProgramme && requestedRateIndex != null) {
+        const published = findEligibleByKey(core.sections, productKey);
+        if (published?.siblings.some(candidate => candidate.rate_index === requestedRateIndex && hasBalanceScope(candidate))) return published;
+      }
       const sections = publicProduct ? {
         ...core.sections, [publicProduct.section]: {
           ...core.sections[publicProduct.section],
@@ -136,7 +141,7 @@ export default function RateReceiptScreen() {
       } : core.sections;
       return findEligibleByKey(sections, productKey);
     },
-    [core, productKey, suitabilityRevision, publicProduct, publicCatalogue, scenarioFor],
+    [core, productKey, suitabilityRevision, publicProduct, publicCatalogue, scenarioFor, requestedRateIndex, requestedProgramme],
   );
   const receiptSection = found?.section ?? publicProduct?.section ?? 'Mortgage';
   const comparisonScenario = useMemo(() => scenarioFor(receiptSection), [scenarioFor, receiptSection]);
@@ -169,7 +174,7 @@ export default function RateReceiptScreen() {
     signature: resolutionSignature, published: freshPublicResolution, local: freshLocalResolution,
   };
   const publicResolution = stableResolutions.current.published, localResolution = stableResolutions.current.local;
-  const row = useMemo(() => selectedRow && publicResolution?.status === 'exact' && publicResolution.verifiedCurrent
+  const row = useMemo(() => selectedRow && !hasBalanceScope(selectedRow) && publicResolution?.status === 'exact' && publicResolution.verifiedCurrent
     ? { ...selectedRow, rate: publicResolution.payableRate ?? '' } : selectedRow, [selectedRow, publicResolution]);
   const calculationScenario = useMemo(() => found && localResolution
     ? scenarioWithLocalCurrentRate(found.section, scenario, localResolution) : scenario,
