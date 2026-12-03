@@ -1,0 +1,583 @@
+{
+  "endpointCases": {
+    "preField": [
+      false,
+      false,
+      false,
+      false,
+      false
+    ],
+    "conflict": [
+      false,
+      false,
+      false,
+      false,
+      false
+    ],
+    "explicitZero": [
+      false,
+      false,
+      false,
+      false,
+      false
+    ],
+    "missingDigest": [
+      false,
+      false,
+      false,
+      false,
+      false
+    ],
+    "missingRetail": [
+      false,
+      false,
+      false,
+      false,
+      false
+    ],
+    "wholeDollar": [
+      false,
+      false,
+      false,
+      false,
+      false
+    ],
+    "other": [
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "otherOccurrence": [
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "changedPrice": [
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "agreed": [
+      false,
+      false,
+      false,
+      true,
+      true
+    ],
+    "cents": [
+      true,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "ranking": {
+    "legacy": {
+      "unfiltered": [
+        [
+          "S4",
+          2
+        ],
+        [
+          "control",
+          1
+        ]
+      ],
+      "unfilteredAsync": [
+        [
+          "S4",
+          2
+        ],
+        [
+          "control",
+          1
+        ]
+      ],
+      "applied": [
+        [
+          "control",
+          1
+        ]
+      ],
+      "appliedAsync": [
+        [
+          "control",
+          1
+        ]
+      ],
+      "ranked": [
+        [
+          "control",
+          1
+        ]
+      ],
+      "comparison": [
+        [
+          "control",
+          1
+        ]
+      ],
+      "saved": [
+        [
+          "control",
+          1
+        ]
+      ],
+      "boundSynthetic": [],
+      "boundResolution": "unresolved",
+      "unboundSynthetic": [],
+      "unboundResolution": "unresolved"
+    },
+    "disputed": {
+      "unfiltered": [
+        [
+          "S4",
+          2
+        ],
+        [
+          "control",
+          1
+        ]
+      ],
+      "unfilteredAsync": [
+        [
+          "S4",
+          2
+        ],
+        [
+          "control",
+          1
+        ]
+      ],
+      "applied": [
+        [
+          "control",
+          1
+        ]
+      ],
+      "appliedAsync": [
+        [
+          "control",
+          1
+        ]
+      ],
+      "ranked": [
+        [
+          "control",
+          1
+        ]
+      ],
+      "comparison": [
+        [
+          "control",
+          1
+        ]
+      ],
+      "saved": [
+        [
+          "control",
+          1
+        ]
+      ],
+      "boundSynthetic": [],
+      "boundResolution": "unresolved",
+      "unboundSynthetic": [],
+      "unboundResolution": "unresolved"
+    },
+    "converged": {
+      "unfiltered": [
+        [
+          "S4",
+          2
+        ],
+        [
+          "control",
+          1
+        ]
+      ],
+      "unfilteredAsync": [
+        [
+          "S4",
+          2
+        ],
+        [
+          "control",
+          1
+        ]
+      ],
+      "applied": [
+        [
+          "S4",
+          2
+        ],
+        [
+          "control",
+          1
+        ]
+      ],
+      "appliedAsync": [
+        [
+          "S4",
+          2
+        ],
+        [
+          "control",
+          1
+        ]
+      ],
+      "ranked": [
+        [
+          "S4",
+          2
+        ],
+        [
+          "control",
+          1
+        ]
+      ],
+      "comparison": [
+        [
+          "S4",
+          2
+        ],
+        [
+          "control",
+          1
+        ]
+      ],
+      "saved": [
+        [
+          "S4",
+          2
+        ],
+        [
+          "control",
+          1
+        ]
+      ],
+      "boundSynthetic": [
+        "s4-offer"
+      ],
+      "boundResolution": "exact",
+      "unboundSynthetic": [],
+      "unboundResolution": "unresolved"
+    }
+  },
+  "application": {
+    "legacy": {
+      "scopeFacts": [
+        {
+          "label": "Listed balance",
+          "value": "Minimum balance $1000 · Unverified · Maximum balance $0 · Unverified"
+        },
+        {
+          "label": "Bank brochure balance",
+          "value": "Unverified"
+        },
+        {
+          "label": "Balance scope",
+          "value": "Unverified"
+        }
+      ],
+      "criteria": [],
+      "selectedConstraint": "unverified-balance",
+      "calculationStatus": "rate-only",
+      "calculationDifferenceCents": null,
+      "receiptFacts": [
+        {
+          "label": "Listed balance",
+          "value": "Minimum balance $1000 · Unverified · Maximum balance $0 · Unverified"
+        },
+        {
+          "label": "Bank brochure balance",
+          "value": "Unverified"
+        },
+        {
+          "label": "Balance scope",
+          "value": "Unverified"
+        }
+      ],
+      "advertised": "2.25%",
+      "illustrationAnnualCents": null,
+      "comparableIds": [],
+      "discovery": {
+        "fullCatalogue": {
+          "keys": [
+            "S4"
+          ],
+          "direct": true
+        },
+        "requirements": {
+          "keys": [],
+          "direct": false
+        },
+        "pending": {
+          "keys": [],
+          "direct": false
+        }
+      },
+      "searchFacts": [
+        {
+          "label": "Listed balance",
+          "value": "Minimum balance $1000 · Unverified · Maximum balance $0 · Unverified",
+          "state": "Known"
+        },
+        {
+          "label": "Bank brochure balance",
+          "value": "Unverified",
+          "state": "Unknown"
+        },
+        {
+          "label": "Balance scope",
+          "value": "Unverified",
+          "state": "Unknown"
+        }
+      ]
+    },
+    "disputed": {
+      "scopeFacts": [
+        {
+          "label": "CDR balance",
+          "value": "≥$1000 · Maximum balance $0 · Unverified"
+        },
+        {
+          "label": "Bank brochure balance",
+          "value": "≥$10000 · No upper limit"
+        },
+        {
+          "label": "Balance scope",
+          "value": "Unverified"
+        }
+      ],
+      "criteria": [],
+      "selectedConstraint": "unverified-balance",
+      "calculationStatus": "rate-only",
+      "calculationDifferenceCents": null,
+      "receiptFacts": [
+        {
+          "label": "CDR balance",
+          "value": "≥$1000 · Maximum balance $0 · Unverified"
+        },
+        {
+          "label": "Bank brochure balance",
+          "value": "≥$10000 · No upper limit"
+        },
+        {
+          "label": "Balance scope",
+          "value": "Unverified"
+        }
+      ],
+      "advertised": "2.25%",
+      "illustrationAnnualCents": null,
+      "comparableIds": [],
+      "discovery": {
+        "fullCatalogue": {
+          "keys": [
+            "S4"
+          ],
+          "direct": true
+        },
+        "requirements": {
+          "keys": [],
+          "direct": false
+        },
+        "pending": {
+          "keys": [],
+          "direct": false
+        }
+      },
+      "searchFacts": [
+        {
+          "label": "CDR balance",
+          "value": "≥$1000 · Maximum balance $0 · Unverified",
+          "state": "Known"
+        },
+        {
+          "label": "Bank brochure balance",
+          "value": "≥$10000 · No upper limit",
+          "state": "Known"
+        },
+        {
+          "label": "Balance scope",
+          "value": "Unverified",
+          "state": "Unknown"
+        }
+      ]
+    },
+    "converged": {
+      "scopeFacts": [
+        {
+          "label": "CDR balance",
+          "value": "≥$10000 · No upper limit"
+        },
+        {
+          "label": "Bank brochure balance",
+          "value": "≥$10000 · No upper limit"
+        },
+        {
+          "label": "Balance scope",
+          "value": "Verified"
+        }
+      ],
+      "criteria": [
+        [
+          "S4",
+          2
+        ]
+      ],
+      "selectedConstraint": "not-contradicted",
+      "calculationStatus": "ready",
+      "calculationDifferenceCents": 18750,
+      "receiptFacts": [
+        {
+          "label": "CDR balance",
+          "value": "≥$10000 · No upper limit"
+        },
+        {
+          "label": "Bank brochure balance",
+          "value": "≥$10000 · No upper limit"
+        },
+        {
+          "label": "Balance scope",
+          "value": "Verified"
+        }
+      ],
+      "advertised": "2.25%",
+      "illustrationAnnualCents": 18750,
+      "comparableIds": [
+        [
+          "S4",
+          2
+        ]
+      ],
+      "discovery": {
+        "fullCatalogue": {
+          "keys": [
+            "S4"
+          ],
+          "direct": true
+        },
+        "requirements": {
+          "keys": [
+            "S4"
+          ],
+          "direct": true
+        },
+        "pending": {
+          "keys": [],
+          "direct": false
+        }
+      },
+      "searchFacts": [
+        {
+          "label": "CDR balance",
+          "value": "≥$10000 · No upper limit",
+          "state": "Known"
+        },
+        {
+          "label": "Bank brochure balance",
+          "value": "≥$10000 · No upper limit",
+          "state": "Known"
+        },
+        {
+          "label": "Balance scope",
+          "value": "Verified",
+          "state": "Known"
+        }
+      ]
+    }
+  },
+  "offlineHook": {
+    "catalogue": {
+      "ready": true,
+      "candidates": [
+        [
+          "S4",
+          2
+        ],
+        [
+          "control",
+          1
+        ]
+      ],
+      "rows": [
+        [
+          "S4",
+          2
+        ],
+        [
+          "control",
+          1
+        ]
+      ]
+    },
+    "restricted": {
+      "ready": true,
+      "candidates": [
+        [
+          "control",
+          1
+        ]
+      ],
+      "rows": [
+        [
+          "control",
+          1
+        ]
+      ]
+    },
+    "cleared": {
+      "ready": true,
+      "candidates": [
+        [
+          "S4",
+          2
+        ],
+        [
+          "control",
+          1
+        ]
+      ],
+      "rows": [
+        [
+          "S4",
+          2
+        ],
+        [
+          "control",
+          1
+        ]
+      ]
+    },
+    "corrected": {
+      "ready": true,
+      "candidates": [
+        [
+          "S4",
+          2
+        ],
+        [
+          "control",
+          1
+        ]
+      ],
+      "rows": [
+        [
+          "S4",
+          2
+        ],
+        [
+          "control",
+          1
+        ]
+      ]
+    }
+  }
+}

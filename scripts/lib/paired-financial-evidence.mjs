@@ -31,6 +31,32 @@ export function validComparison(report, identity, scope, run) {
   return scope.behaviors.every(id => proofs.filter(proof => proof.id === id).length === 1);
 }
 
+function candidateBuildVerified(source, identity, run, read) {
+  if (!source || ![source.runId, source.runAttempt, source.artifactId].every(positive) ||
+      run.id === source.runId || !/^sha256:[0-9a-f]{64}$/.test(source.artifactDigest)) return false;
+  const path = '.github/workflows/paired-financial-candidate.yml';
+  const { repo, number, sha, baseSha } = identity;
+  const build = read('actions/runs/' + source.runId);
+  if (build?.id !== source.runId || build.run_attempt !== source.runAttempt || build.event !== 'pull_request' ||
+      build.path !== path || build.status !== 'completed' || build.conclusion !== 'success' ||
+      build.head_sha !== sha || build.repository?.full_name !== repo || build.head_repository?.full_name !== repo ||
+      !build.pull_requests?.some(pr => pr.number === number && pr.head?.sha === sha && pr.base?.sha === baseSha)) return false;
+  const workflow = ref => read('contents/' + path + '?ref=' + ref);
+  const protectedBlob = workflow(baseSha)?.sha;
+  if (!/^[0-9a-f]{40}$/.test(protectedBlob ?? '') || workflow(sha)?.sha !== protectedBlob) return false;
+  const jobs = read(`actions/runs/${build.id}/attempts/${source.runAttempt}/jobs?per_page=100`);
+  if (!Array.isArray(jobs?.jobs) || jobs.total_count !== jobs.jobs.length) return false;
+  const matches = jobs.jobs.filter(job => job.name === 'paired-financial-candidate-build');
+  const job = matches.length === 1 && matches[0];
+  if (!job || job.run_id !== build.id || job.run_attempt !== source.runAttempt || job.head_sha !== sha ||
+      job.status !== 'completed' || job.conclusion !== 'success' || !job.steps?.some(step =>
+        step.name === 'Build an APK from the requested exact commit' && step.conclusion === 'success')) return false;
+  const asset = read('actions/artifacts/' + source.artifactId);
+  return asset?.id === source.artifactId && asset.name === 'paired-apk-candidate-' + source.runAttempt &&
+    asset.expired === false && positive(asset.size_in_bytes) && asset.workflow_run?.id === build.id &&
+    asset.workflow_run.head_sha === sha && asset.digest === source.artifactDigest;
+}
+
 export function pairedMeasurement(identity, scope, read, download) {
   const { repo, number, sha, baseSha } = identity;
   if (!scope || !/^[0-9a-f]{40}$/.test(baseSha ?? '') || !/^[0-9a-f]{40}$/.test(sha) || sha === baseSha)
@@ -79,6 +105,6 @@ export function pairedMeasurement(identity, scope, read, download) {
       !['paired-inputs', 'paired-apk-base', 'paired-apk-candidate', 'paired-native-base', 'paired-native-candidate']
         .every(prefix => retained(prefix + '-' + attempt))) return pending('native, frozen or build evidence missing or expired');
   const report = download(artifact.id, artifact.digest, 'paired');
-  return validComparison(report, identity, scope, run) ?
+  return validComparison(report, identity, scope, run) && candidateBuildVerified(report.candidateBuild, identity, run, read) ?
     { report, runId: run.id, artifactId: artifact.id, frozenArtifactId: frozen.id } : pending('receipt does not prove identical financial evidence and all changed behaviors');
 }

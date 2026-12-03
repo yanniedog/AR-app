@@ -40,7 +40,7 @@ const cdr = { minimum: '1000', maximum: '0', minimumKind: 'inclusive', maximumKi
   sourceSha256: '48ccf128791c5ce4b4db27d89e5f34f9bd9efc84a42db4553765d9e3aaea8f44',
   sourcePointer: '/data/depositRates/1/tiers/0', observedOn: DAY };
 const retail = { minimum: '10000', maximum: null, minimumKind: 'inclusive', maximumKind: 'open', precision: 'cent',
-  url: 'https://tcu.com.au/interest-fees-and-charges/', sha256: 'b'.repeat(64), page: 2, observedOn: DAY };
+  url: 'https://tcu.com.au/wp-content/uploads/2025/10/Savings-and-Investment-accounts-IFC-v26-011125.pdf', sha256: '9b8019b09b8ef50ea46a4057b28b0430dfc73346b38053e4546eaff4197dd5e2', page: 2, observedOn: DAY };
 const conflicting = { schemaVersion: 1, status: 'conflict', minimumStatus: 'conflict', maximumStatus: 'unverified', cdr, retail };
 const disputed = { ...legacy, balance_scope_evidence: conflicting };
 // The following are controls, not assertions that the bank has amended its disclosure.
@@ -103,6 +103,53 @@ async function ranking(row) {
   }
   return report;
 }
+async function offlineHook() {
+  const { useResolvedPublicRankingRows } = source('hooks/useResolvedPublicRankingRows');
+  const React = local('react'), renderer = local('react-test-renderer');
+  global.IS_REACT_ACT_ENVIRONMENT = true;
+  const stages = {};
+  let mounted, current;
+  function Scope({ rows, balance }) {
+    const value = useResolvedPublicRankingRows({sourceRows:rows, section:'Savings', catalogue:unavailable,
+      sectionScenario:balance, rowScenario:()=>balance, revision:1, focused:true, resolutionContextKey:JSON.stringify(balance)});
+    current = { ready:value.ready, candidates:ids(value.candidates), rows:ids(value.resolution.rows) };
+    return null;
+  }
+  const restrictedRows=[disputed,unaffected], agreeingRows=[converged,unaffected];
+  for (const [label,rows,input] of [['catalogue',restrictedRows,{}],['restricted',restrictedRows,amount],
+    ['cleared',restrictedRows,{}],['corrected',agreeingRows,amount]]) {
+    await renderer.act(async () => {
+      const element=React.createElement(Scope,{rows,balance:input});
+      if (mounted) mounted.update(element); else mounted=renderer.create(element);
+    });
+    stages[label]=current;
+  }
+  await renderer.act(async()=>mounted.unmount());
+  return stages;
+}
+function searchFacts(row) {
+  const { searchReportTables }=source('lib/searchReportTables');
+  const sheet=searchReportTables({ publicationDate:DAY, publicationRevision:1, generatedAt:AS_OF, australianDate:DAY,
+    products:[{rank:1,productKey:KEY}],rows:[row],coverage:[],mandatoryRequirements:source('data/profile').EMPTY_PROFILE,
+    request:{ query:'',sort:'bank',section:'Savings',path:[],filters:selectors.EMPTY_FILTERS } })
+    .find(sheet=>sheet.name==='Rates and Tiers');
+  return sheet.rows.filter(cells=>['Listed balance','CDR balance','Bank brochure balance','Balance scope','Minimum balance','Maximum balance'].includes(cells[3]))
+    .map(cells=>({label:cells[3],state:cells[4],value:cells[5]}));
+}
+function discovery(row) {
+  const { eligiblePublicProductKeys,isPublicProductEligible }=source('data/publicProductEligibility');
+  const { installMandatoryEligibility }=source('data/eligibilityGate');
+  const { EMPTY_PROFILE }=source('data/profile');
+  const result={},v=view(2);
+  try {
+    for (const [label,active,loading] of [['fullCatalogue',false,false],['requirements',true,false],['pending',true,true]]) {
+      installMandatoryEligibility({active,loading,rows:new WeakSet([row]),productKeys:new Set([KEY]),profile:EMPTY_PROFILE});
+      result[label]={ keys:[...eligiblePublicProductKeys(v,'Savings',amount,[row])].map(k=>known.get(k)),
+        direct:isPublicProductEligible(v,v.products[0],amount,[row]) };
+    }
+  } finally { installMandatoryEligibility({active:false,rows:new WeakSet(),productKeys:new Set()}); }
+  return result;
+}
 function application(row) {
   const details = { [KEY]: { facts:[{ id:'observed-min',kind:'constraint',canonicalKey:'constraint.min_balance',criteriaVersion:1,
     valueType:'decimal', evidenceState:'observed', sourcePath:'/constraints/0', sourcePathBasis:'raw-cdr',value:'1000',unit:'AUD'}] } };
@@ -113,7 +160,7 @@ function application(row) {
   const comparisonReceipt=receipts.buildRateReceipt({row:unaffected,section:'Savings',evidenceDate:DAY});
   const cohort=receipts.buildNegotiationBrief({receipt:comparisonReceipt,scenario,sectionRows:[row,unaffected]});
   return {
-    scopeFacts:balanceScopeFacts(row), criteria:ids(selectors.filterRows([row],filters,details,null,'Savings')),
+    searchFacts:searchFacts(row), discovery:discovery(row), scopeFacts:balanceScopeFacts(row), criteria:ids(selectors.filterRows([row],filters,details,null,'Savings')),
     selectedConstraint:constraints.selectedTargetConstraint(row,'Savings',scenario).status, calculationStatus:estimate.status,
     calculationDifferenceCents:estimate.difference == null ? null : Math.round(estimate.difference*100),
     receiptFacts:receipt.tier.filter(f=>['CDR balance','Listed balance','Bank brochure balance','Balance scope'].includes(f.label)),
@@ -122,7 +169,7 @@ function application(row) {
   };
 }
 (async()=>{
-  const data = { endpointCases:tierCases(), ranking:{}, application:{} };
+  const data = { endpointCases:tierCases(), offlineHook:await offlineHook(), ranking:{}, application:{} };
   for(const [kind,row] of Object.entries({legacy,disputed,converged})) {
     data.ranking[kind]=await ranking(row);
     data.application[kind]=application(row);

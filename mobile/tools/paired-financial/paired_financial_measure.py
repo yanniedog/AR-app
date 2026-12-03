@@ -284,19 +284,43 @@ def native_data(directory, sources, scope, candidate):
                'restricted-savings-profile': 'paired_financial_behavior', 'tcu-balance-scope': 'paired_financial_behavior'}
     proofs = []
     for behavior in load(scope)['behaviors']:
-        if behavior not in modules:
+        if behavior not in modules and behavior != 'bank-rate-comparator':
             raise ValueError('No protected native proof for ' + behavior)
         path = directory / 'behaviors' / behavior
         path.mkdir(parents=True)
-        observed = importlib.import_module(modules[behavior]).run(behavior, path, core)
-        if not observed or not any(path.rglob('*.xml')) or not any(path.rglob('*.png')):
-            raise ValueError('Missing native behavior captures')
+        if behavior == 'bank-rate-comparator':
+            # This change affects the independent verifier. Check its raw actual
+            # values; the paired session independently verifies installed APK UI.
+            observed = load(directory.parent / 'probes' / 'bank-actual.json')
+            expected = load(Path(__file__).with_name('paired_financial_bank_expected.json'))
+            if not expected or canonical(expected) != canonical(observed):
+                raise ValueError('Candidate bank comparator misclassified the protected observations')
+        else:
+            observed = importlib.import_module(modules[behavior]).run(behavior, path, core)
+            if not observed or not any(path.rglob('*.xml')) or not any(path.rglob('*.png')):
+                raise ValueError('Missing native behavior captures')
         if behavior == 'tcu-balance-scope':
             actual = load(directory.parent / 'probes' / 'tcu-actual.json')
             expected = load(Path(__file__).with_name('paired_financial_tcu_expected.json'))
             if not expected or canonical(actual) != canonical(expected):
                 raise ValueError('Candidate TCU code differs from the protected behavior cases')
             write(path / 'compiled-tcu-observations.json', actual)
+            supplemental = directory.parent / 'tcu-fixtures'
+            fixture = load(supplemental / 'fixture-proof.json')
+            build = load(directory / 'installed.json')
+            if fixture.get('sourceSha') != build['sourceSha'] or fixture.get('apkSha256') != build['apkSha256']:
+                raise ValueError('TCU fixtures ran on a different candidate')
+            cases = fixture.get('cases', [])
+            if sorted(c.get('case') for c in cases) != ['corrected', 'legacy'] or not all(
+                    c.get('observations') and all(re.fullmatch(r'[0-9a-f]{64}', c.get(field, ''))
+                    for field in ('coreSha256', 'detailsSha256')) for c in cases):
+                raise ValueError('Missing native TCU legacy/corrected case')
+            if not any(supplemental.rglob('*.png')) or not any(supplemental.rglob('*.xml')):
+                raise ValueError('Missing supplemental native TCU captures')
+            files = {p.relative_to(supplemental).as_posix(): digest(p.read_bytes())
+                     for p in sorted(supplemental.rglob('*')) if p.is_file()}
+            write(path / 'supplemental-native-files.json', files)
+            write(path / 'fixture-proof.json', fixture)
         write(path / 'observations.json', observed)
         files = {p.relative_to(path).as_posix(): digest(p.read_bytes()) for p in sorted(path.rglob('*')) if p.is_file()}
         proofs.append(dict(id=behavior, status='passed', evidenceSha256=digest(canonical(files))))
@@ -316,7 +340,7 @@ def comparison(root, context):
     edition = load(sources / 'edition.json')
     scope = load(root / 'scope.json')
     result = dict(**context, edition=edition, snapshotSha256=digest(canonical(frozen.index)),
-                  scopeSha256=scope['scopeSha256'], schemaVersion=1)
+                  scopeSha256=scope['scopeSha256'], schemaVersion=1, candidateBuild=load(root / 'candidate-build.json'))
     for role, sha in [('base', context['baseSha']), ('candidate', context['headSha'])]:
         directory = root / role
         session = load(directory / 'report.json')

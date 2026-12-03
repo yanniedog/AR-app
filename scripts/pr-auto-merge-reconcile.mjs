@@ -191,7 +191,7 @@ function reconcilePull(number) {
         ];
         if (release) {
           const audit = 'https://github.com/' + REPO + '/actions/runs/' + release.releaseRun;
-          lines.push(`Released APK \`${release.tag}\` still reports findings. [Release audit](${audit}) · [Original evidence](${audit}/artifacts/${release.artifactId})`);
+          lines.push(`Released APK \`${release.tag}\` still reports findings. [Release audit](${audit}) | [Original evidence](${audit}/artifacts/${release.artifactId})`);
         }
         appendFileSync(process.env.GITHUB_STEP_SUMMARY, lines.join('\n\n') + '\n\n');
       }

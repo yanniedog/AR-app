@@ -1,0 +1,37 @@
+"""Negative controls for independent native price and source-evidence measurements."""
+import unittest
+from types import SimpleNamespace
+from xml.etree.ElementTree import Element
+
+from paired_financial_behavior import occurrence, verified_facts
+
+
+class NativeBalanceSourceChecks(unittest.TestCase):
+    def backing_frame(self, evidence):
+        nodes = []
+        for label, value, y in evidence:
+            nodes.append(Element("node", text=label, bounds=f"[10,{y}][99,{y+32}]"))
+            nodes.append(Element("node", text=value, bounds=f"[110,{y}][335,{y+32}]"))
+        return SimpleNamespace(nodes=nodes)
+
+    def test_mismatched_labels_are_detected(self):
+        expected = {"CDR balance": "≥$1000", "Bank brochure balance": "≥$10000"}
+        frame = self.backing_frame([("CDR balance", "≥$10000", 100), ("Bank brochure balance", "≥$1000", 145)])
+        self.assertFalse(verified_facts(frame, expected))
+
+    def test_incomplete_or_duplicate_facts_do_not_pass(self):
+        row = ("Bank brochure balance", "Unverified", 120)
+        expected = {row[0]: row[1]}
+        self.assertFalse(verified_facts(self.backing_frame([]), expected))
+        self.assertFalse(verified_facts(self.backing_frame([row,row]), expected))
+        self.assertEqual(verified_facts(self.backing_frame([row]), expected)[row[0]]["value"], row[1])
+
+    def test_financial_tier_identity_is_unique(self):
+        row = {"product_key":"account","rate_index":2}
+        for source in ([row,row],[dict(row,rate_index=1)],[]):
+            with self.subTest(source=source), self.assertRaises(ValueError):
+                occurrence({"sections":{"Savings":{"rates":source}}}, "account", 2)
+
+
+if __name__ == "__main__":
+    unittest.main()

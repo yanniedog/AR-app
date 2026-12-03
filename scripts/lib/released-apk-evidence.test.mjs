@@ -139,7 +139,7 @@ test('only the released workflow finding can be tracked beside the independently
   const day = 'app-payload-2026-12-03-r000001';
   f.findings.source.tag = day;
   const pair = { report: { edition: { tag: day, coreSha256: f.findings.source.sha256 } } };
-  const changed = [{ filename: 'mobile/src/components/FilterSheet.tsx', status: 'modified', sha: 'c'.repeat(40) }];
+  const changed = [{ filename: 'mobile/src/components/FilterSheet.tsx', additions: 1, deletions: 0, patch: '@@ -1,1 +1,2 @@ function FilterSheetInner({\n+  const draftCount = counted.count;', status: 'modified', sha: 'c'.repeat(40) }];
   const read = key => f.api[key];
   const report = () => ({ receipt: f.receipt, evidence: f.findings });
   const evaluate = () => releasedFinding(changed, f.checks, { ...identity, baseSha: 'e'.repeat(40) }, read, report, pair);

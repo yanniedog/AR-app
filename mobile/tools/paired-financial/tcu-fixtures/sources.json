@@ -1,0 +1,26 @@
+{
+  "runDate": "2026-12-03",
+  "legacy": {
+    "origin": "https://github.com/yanniedog/AR-local/releases/tag/app-payload-2026-12-03-r000001",
+    "full": {
+      "core": "c8d3d4a8b1401d0d7dea3918653a23a5e0d03114257caba03e1ecb07403516fb",
+      "details": "695b144d0494fac41e25a43bae564f26d7d08f1769d8a0519b73f679a85c0189"
+    },
+    "assets": {
+      "core": "8f8e7bbc17f81646abbba2bbf4f6a76feea7a73100903bd6d403914f452c9e31",
+      "details": "4fe4b6cf5102921f483a6fdeb57305937f16281677334c0011a18e10ad65ad9c"
+    }
+  },
+  "corrected": {
+    "producerCommit": "06bd6bf89cb8a89d3de37093872aae071010b91d",
+    "full": {
+      "core": "901141c231bba8068b15352b29fcfb10deffa127d796c5814da05c83a15f7133",
+      "details": "44aba96023c873f4f543a4845ed66f5cccb5c8332464d1e8a9756db101691cff"
+    },
+    "assets": {
+      "core": "57508630a2c8863cf629bf6d5ee17d2f30cdb2942458f435f3fcdfa5b63ef496",
+      "details": "29c709835e804449cf3b3b8865ab07fb8354cfae0e9ce3b0c75b9fe5632884bb"
+    }
+  },
+  "selection": "Eight known TCU products and 24 Savings rate occurrences. Legacy replaces the exact rate and detail records with the published revision 1 records. Both fixtures use the selected 8-product producer envelope."
+}

@@ -1,0 +1,64 @@
+[
+  {
+    "brandName": "360 MMS",
+    "industries": [
+      "non-bank-lending"
+    ],
+    "publicBaseUri": "https://public.360mms.cdr.colcap.com.au",
+    "productBaseUri": "https://public.360mms.cdr.colcap.com.au",
+    "dataHolderBrandId": "36991b60-d1ba-f111-81be-000d3a799057"
+  },
+  {
+    "brandName": "AAA Mortgage Finance",
+    "industries": [
+      "non-bank-lending"
+    ],
+    "publicBaseUri": "https://public.aaamortgage.cdr.colcap.com.au",
+    "dataHolderBrandId": "6202d641-d3ba-f111-81be-000d3a799057"
+  },
+  {
+    "brandName": "Mortgage Ezy",
+    "industries": [
+      "non-bank-lending"
+    ],
+    "publicBaseUri": "https://public.mortgage-ezy.cdr.colcap.com.au",
+    "productBaseUri": "https://public.mortgage-ezy.cdr.colcap.com.au",
+    "dataHolderBrandId": "1442f985-ddba-f111-81be-000d3a799057"
+  },
+  {
+    "brandName": "Alinta Energy",
+    "industries": [
+      "energy"
+    ],
+    "publicBaseUri": "https://public.cdr.alintaenergy.com.au",
+    "productBaseUri": "https://cdr.energymadeeasy.gov.au/alinta",
+    "dataHolderBrandId": "8bd0fd93-9d26-ee11-a83d-000d3a8830d6"
+  },
+  {
+    "brandName": "BNK Bank (Goldfields Money/BCHL)",
+    "industries": [
+      "banking"
+    ],
+    "publicBaseUri": "https://public.cdr.bnk.com.au",
+    "productBaseUri": "https://public.cdr.bnk.com.au",
+    "dataHolderBrandId": "71f693b4-d62b-f011-9d48-002248148db8"
+  },
+  {
+    "brandName": "Mortgage Ezy",
+    "industries": [
+      "non-bank-lending"
+    ],
+    "publicBaseUri": "https://api.mez.openbanking.prod.peppermoney.com.au",
+    "productBaseUri": "https://api.mez.openbanking.prod.peppermoney.com.au",
+    "dataHolderBrandId": "aa7b0c12-7840-f111-9a91-000d3ae0db82"
+  },
+  {
+    "brandName": "Mortgage Ezy",
+    "industries": [
+      "non-bank-lending"
+    ],
+    "publicBaseUri": "https://public.cdr.mezy.mamoney.com.au",
+    "productBaseUri": "https://public.cdr.mezy.mamoney.com.au",
+    "dataHolderBrandId": "9ef80a04-de78-f111-9b47-6045bd3f59f5"
+  }
+]

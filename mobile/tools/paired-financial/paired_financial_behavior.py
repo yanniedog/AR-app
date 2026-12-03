@@ -100,7 +100,7 @@ def restricted_profile(native, core):
     native.open("/browse?section=Savings")
     native.wait("rates-ready", lambda f: "Savings" in texts(f) and not f.ime_visible, timeout=120)
     # The standard view must itself expose the four rows. Never tap the broader search action.
-    _, summary = seek(native, "restricted-summary", lambda f: next(
+    summary_frame, summary = seek(native, "restricted-summary", lambda f: next(
         (n for n in f.nodes if n.get("text") == "Outside standard view · 4"), None))
     found = {}
     for _ in range(20):
@@ -130,7 +130,7 @@ def restricted_profile(native, core):
             found[key] = {"productKey": key, "rateIndex": 1, "advertisedPercent": rate[1], "bankResponseSha256": digest, **evidence(frame)}
         if set(found) == set(expected):
             return {"savedFeatures": checked, "depositKind": "Ongoing", "savedConfirmation": evidence(saved),
-                    "previewHeading": text(summary), "occurrences": list(found.values())}
+                    "previewHeading": text(summary), "previewEvidence": evidence(summary_frame), "occurrences": list(found.values())}
         native.scroll(frame)
     raise ValueError("Missing restricted native occurrences: " + ", ".join(sorted(set(expected) - set(found))))
 
@@ -154,6 +154,20 @@ def enter(native, name, description, value):
     return native.wait(name + "-entered", lambda f: not f.ime_visible and select(f) is not None and select(f).get("text") == value)
 
 
+def verified_facts(frame, expected):
+    coords = {}
+    for label, value in expected.items():
+        labels = [n for n in frame.nodes if n.get("text") == label]
+        if len(labels) != 1:
+            return False
+        x1,y1,x2,y2 = bounds(labels[0])
+        matched = [n for n in frame.nodes if n.get("text") == value and bounds(n)[0] >= x2 and abs(bounds(n)[1]-y1) <= 6]
+        if len(matched) != 1 or x2-x1 < 40 or bounds(matched[0])[2]-bounds(matched[0])[0] < 40:
+            return False
+        coords[label] = {"value": value, "labelBounds": [x1,y1,x2,y2], "valueBounds": list(bounds(matched[0]))}
+    return coords
+
+
 def tcu_scope(native, core):
     source = occurrence(core, S4, 2)
     require(Decimal(str(source["rate"])) == Decimal("0.0225") and str(source.get("balance_min")) == "1000" and
@@ -166,6 +180,8 @@ def tcu_scope(native, core):
         require(scope.get("status") == "conflict" and scope.get("minimumStatus") == "conflict" and
                 scope.get("maximumStatus") == "unverified" and scope["cdr"]["sourcePointer"] == "/data/depositRates/1/tiers/0" and
                 scope["cdr"]["minimum"] == "1000" and scope["cdr"]["maximum"] == "0" and
+                scope["cdr"]["sourceSha256"] == "48ccf128791c5ce4b4db27d89e5f34f9bd9efc84a42db4553765d9e3aaea8f44" and
+                scope["retail"]["sha256"] == "9b8019b09b8ef50ea46a4057b28b0430dfc73346b38053e4546eaff4197dd5e2" and
                 scope["retail"]["minimum"] == "10000" and scope["retail"]["maximum"] is None and
                 scope["retail"]["maximumKind"] == "open" and scope["retail"]["page"] == 2,
                 "The S4 source contract differs from the independent CDR and brochure receipts")
@@ -176,19 +192,7 @@ def tcu_scope(native, core):
     details_frame, toggle = seek(native, "rate-details", lambda f: button(f, "Show Rate details") if button(f, "Show Rate details") is not None else button(f, "Hide Rate details"))
     if toggle.get("content-desc") == "Show Rate details":
         native.tap(toggle)
-    def verified_facts(frame):
-        coords = {}
-        for label, value in expected.items():
-            labels = [n for n in frame.nodes if n.get("text") == label]
-            if len(labels) != 1:
-                return False
-            x1,y1,x2,y2 = bounds(labels[0])
-            matched = [n for n in frame.nodes if n.get("text") == value and bounds(n)[0] >= x2 and abs(bounds(n)[1]-y1) <= 6]
-            if len(matched) != 1 or x2-x1 < 40 or bounds(matched[0])[2]-bounds(matched[0])[0] < 40:
-                return False
-            coords[label] = {"value": value, "labelBounds": [x1,y1,x2,y2], "valueBounds": list(bounds(matched[0]))}
-        return coords
-    facts, observed = seek(native, "s4-source-scopes", verified_facts)
+    facts, observed = seek(native, "s4-source-scopes", lambda f: verified_facts(f, expected))
     _, receipt_button = seek(native, "receipt-button", lambda f: button(f, "Negotiation summary"))
     native.tap(receipt_button)
     receipt = txt_frame(native, "s4-receipt", [S4_NAME,"2.25%","Tier: 2 · Observed: " + display_day(core["run_date"])])
@@ -202,7 +206,15 @@ def tcu_scope(native, core):
     _, switch = seek(native, "projection", lambda f: button(f, "Projection"), direction="up")
     native.tap(switch)
     blocked = txt_frame(native, "blocked-projection", [S4_NAME, "2.25% · Advertised", "Balance unverified"])
-    return {"productKey": S4, "rateIndex": 2, "advertisedPercent": "2.25", "product": evidence(product),
+    # A balance stored by the calculator used to erase the exact selected receipt.
+    native.open("/product/" + quote(S4, safe="") + "?ri=2")
+    txt_frame(native, "s4-after-balance", [S4_NAME, "Advertised rate", "2.25%"])
+    _, saved_receipt_button = seek(native, "saved-balance-receipt", lambda f: button(f, "Negotiation summary"))
+    native.tap(saved_receipt_button)
+    saved_receipt = txt_frame(native, "s4-saved-balance-receipt",
+                              [S4_NAME, "2.25%", "Tier: 2 · Observed: " + display_day(core["run_date"])])
+    return {"case": "legacy" if scope is None else "corrected", "savedBalanceReceipt": evidence(saved_receipt),
+            "productKey": S4, "rateIndex": 2, "advertisedPercent": "2.25", "product": evidence(product),
             "sourceFacts": observed, "sourceScreen": evidence(facts), "exactReceipt": evidence(receipt),
             "selectedCalculator": evidence(selected), "enteredCurrentRatePercent": "1", "enteredBalanceAUD": "15000",
             "rateInput": evidence(current_rate), "balanceInput": evidence(balance), "projectionStatus": "Balance unverified",

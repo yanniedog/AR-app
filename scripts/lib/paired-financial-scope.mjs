@@ -25,16 +25,9 @@ const contracts = [
     shared: [shots, '.github/workflows/app-ci.yml', 'mobile/__tests__/appExplorerSessionVerdict.test.ts',
       ...['driver.mjs', 'shots.mjs', 'scripts/journeys.json'].map(name => 'mobile/tools/app-explorer/' + name)],
   },
-  {
-    id: 'bank-rate-comparator',
-    source: ['mobile/tools/app-explorer/cdr_rate_terms.py', 'mobile/tools/app-explorer/rate_sources.py'],
-    shared: ['.github/workflows/app-explorer.yml', ...[
-      'deposit-catalogue.py', 'deposit-inventory.py', 'deposit-offers.py', 'rate_evidence.py', 'retail_rates.py',
-      'tcu_disclosures.py', 'test_rate_evidence.py', 'testdata/cdr-condition-spacing-20261129.json',
-      'testdata/cdr-product-term-excerpts-20261202.json', 'testdata/cdr-register-financial-excerpt-20261129.json',
-      'testdata/newcastle-fixed-term-excerpt-20261129.json',
-    ].map(name => 'mobile/tools/app-explorer/' + name)],
-  },
+  // Changes to bank acquisition, comparison or census need a separately verified full
+  // replay of the candidate methodology. Historical row controls alone cannot enroll them.
+
 ];
 
 // These jobs are already applicable exact-head gates. Enrolling a PR must not
@@ -76,9 +69,25 @@ function workspaceHunks(file, behaviors) {
   });
 }
 
+function completePatch(file) {
+  if (typeof file.patch !== 'string' || !file.patch.startsWith('@@ ')) return false;
+  const lines = file.patch.split('\n');
+  if (lines.filter(l => l.startsWith('+')).length !== file.additions ||
+      lines.filter(l => l.startsWith('-')).length !== file.deletions) return false;
+  const changed = lines.filter(l => /^[+-]/.test(l)).map(l => l.slice(1).trim());
+  if (!changed.length) return false;
+  if (file.filename === 'mobile/src/components/FilterSheet.tsx')
+    return lines.filter(l => l.startsWith('@@')).every(l => /function FilterSheetInner\(/.test(l)) &&
+      changed.every(l => /^const draftCount = [\w?.:=& |]+;$/.test(l));
+  if (file.filename === 'mobile/src/components/selectors.tsx')
+    return lines.filter(l => l.startsWith('@@')).every(l => /function SelectRow\(/.test(l)) &&
+      changed.every(l => l === 'fill');
+  return true;
+}
+
 export function pairedScope(files) {
   if (!Array.isArray(files) || files.length === 0 || files.some(file =>
-    !['added', 'modified'].includes(file.status) || file.previous_filename || !supplementalWorkflow(file))) return null;
+    !['added', 'modified'].includes(file.status) || file.previous_filename || !completePatch(file) || !supplementalWorkflow(file))) return null;
   const selected = contracts.filter(contract => files.some(file =>
     contract.source.includes(file.filename) ||
     (contract.sourceHunk?.[0] === file.filename && file.patch?.split('\n')
@@ -88,7 +97,7 @@ export function pairedScope(files) {
   const behaviors = selected.map(c => c.id).sort();
   const workspace = files.find(file => file.filename === rates);
   if (workspace && !workspaceHunks(workspace, behaviors)) return null;
-  // Independent GitHub blob identities bind even paths for which GitHub truncates a patch.
+  // Bind the full set of reviewed file blobs to both measurements.
   if (files.some(f => !/^[a-f0-9]{40}$/.test(f.sha)) ||
       new Set(files.map(f => f.filename)).size !== files.length) return null;
   const records = files.map(f => [f.filename, f.status, f.sha]).sort((a, b) => a[0] < b[0] ? -1 : 1);

@@ -6,7 +6,7 @@ import { candidateHeadChecks } from './released-apk-evidence.mjs';
 
 const hex = digit => digit.repeat(64);
 const identity = { repo: 'owner/repo', number: 17, baseSha: 'a'.repeat(40), sha: 'b'.repeat(40) };
-const file = { filename: 'mobile/src/components/FilterSheet.tsx', status: 'modified', sha: 'c'.repeat(40) };
+const file = { filename: 'mobile/src/components/FilterSheet.tsx', additions: 1, deletions: 0, patch: '@@ -1,1 +1,2 @@ function FilterSheetInner({\n+  const draftCount = counted.count;', status: 'modified', sha: 'c'.repeat(40) };
 const scope = pairedScope([file]);
 const ancestor = () => ({ status: 'ahead', behind_by: 0, base_commit: { sha: identity.baseSha }, merge_base_commit: { sha: identity.baseSha } });
 const title = `paired-financial pr-17 ${identity.baseSha} ${identity.sha}`;
@@ -28,6 +28,13 @@ function fixture() {
     snapshotSha256: hex('9'), scopeSha256: scope.scopeSha256,
     base: { ...side, sourceSha: identity.baseSha }, candidate: { ...side, sourceSha: identity.sha, apkSha256: hex('a') },
     changedBehavior: [{ id: 'rates-filter-paging', status: 'passed', evidenceSha256: hex('f') }] };
+  const build = { ...run, id: 33, path: '.github/workflows/paired-financial-candidate.yml', event: 'pull_request',
+    head_sha: identity.sha, pull_requests: [{number:17, head:{sha:identity.sha}, base:{sha:identity.baseSha}}] };
+  const sourceAsset = {...artifact, id:90, name:'paired-apk-candidate-1', workflow_run:{id:33, head_sha:identity.sha}};
+  const buildJob = {...job, name:'paired-financial-candidate-build', run_id:33, head_sha:identity.sha,
+    steps:[{name:'Build an APK from the requested exact commit', conclusion:'success'}]};
+  const workflow = {sha:'d'.repeat(40)};
+  report.candidateBuild = {runId:33, runAttempt:1, artifactId:90, artifactDigest:sourceAsset.digest};
   const listing = { total_count: 1, workflow_runs: [structuredClone(run)] };
   const jobs = { total_count: 1, jobs: [job] };
   const companions = ['paired-inputs','paired-apk-base','paired-apk-candidate','paired-native-base',
@@ -35,11 +42,14 @@ function fixture() {
       ({ ...artifact, id: artifact.id + i + 1, name: prefix + '-1' }));
   const artifacts = { total_count: 7, artifacts: [artifact, ...companions] };
   const ancestry = ancestor();
-  const read = path => path.startsWith('compare/') ? ancestry : path.startsWith('actions/workflows/') ? listing : path === 'actions/runs/22' ? run :
+  const read = path => path === 'actions/runs/33' ? build :
+    path === 'actions/artifacts/90' ? sourceAsset : path.startsWith('contents/') ?
+      (path.endsWith(identity.sha) ? workflow : {sha:'d'.repeat(40)}) :
+    path.startsWith('actions/runs/33/attempts/') ? {total_count:1,jobs:[buildJob]} : path.startsWith('compare/') ? ancestry : path.startsWith('actions/workflows/') ? listing : path === 'actions/runs/22' ? run :
     path.endsWith('/jobs?per_page=100') ? jobs : path.includes('/artifacts?') ? artifacts : null;
   const measure = () => pairedMeasurement(identity, scope, read, (id, digest, kind) =>
     id === 77 && digest === 'sha256:' + hex('a') && kind === 'paired' ? report : null);
-  return { report, run, job, listing, jobs, artifact, artifacts, ancestry, measure };
+  return { workflow, build, buildJob, sourceAsset, report, run, job, listing, jobs, artifact, artifacts, ancestry, measure };
 }
 
 test('protected main run binds both Android identities, frozen sources and explicit feature proof', () => {
@@ -48,6 +58,15 @@ test('protected main run binds both Android identities, frozen sources and expli
 });
 
 for (const [name, corrupt] of Object.entries({
+  'missing candidate origin': f => delete f.report.candidateBuild,
+  'untrusted PR build workflow': f => f.workflow.sha = 'e'.repeat(40),
+  'candidate origin changed after comparison': f => f.build.run_attempt++,
+  'candidate build against another base': f => f.build.pull_requests[0].base.sha = identity.sha,
+  'candidate APK from another PR': f => f.build.pull_requests[0].number++,
+  'candidate APK from trusted dispatch namespace': f => f.build.event = 'workflow_dispatch',
+  'skipped candidate APK build': f => f.buildJob.steps[0].conclusion = 'skipped',
+  'expired candidate source asset': f => f.sourceAsset.expired = true,
+  'candidate asset digest changed': f => f.sourceAsset.digest = 'sha256:' + hex('d'),
   'changed denominator count': f => f.report.candidate.denominatorCount--,
   'changed denominator membership at same count': f => f.report.candidate.denominatorsSha256 = hex('1'),
   'changed display of a rate': f => f.report.candidate.displaySha256 = hex('e'),
@@ -105,4 +124,11 @@ test('changed paths, renames, policy modifications and an unsupported source do 
   assert.equal(pairedScope([{ ...file, filename: 'mobile/__tests__/ratesWorkspacePaging.test.tsx' }]), null);
   assert.notEqual(pairedScope([{ ...file, sha: 'e'.repeat(40) }]).scopeSha256, scope.scopeSha256);
   assert.equal(validComparison(fixture().report, identity, { ...scope, behaviors: [...scope.behaviors, 'another'] }, fixture().run), false);
+});
+
+test('reject unreviewed source hunks and truncated files even with a valid blob identity', () => {
+  assert.equal(pairedScope([{ ...file, patch: undefined }]), null);
+  assert.equal(pairedScope([{ ...file, additions: 2 }]), null);
+  assert.equal(pairedScope([{ ...file, patch: file.patch + '\n+  return 0;', additions: 2 }]), null);
+  assert.equal(pairedScope([{ ...file, filename: 'mobile/tools/app-explorer/rate_sources.py' }]), null);
 });
