@@ -403,11 +403,17 @@ def verify_website_action(rows, source, targets, out):
     row = next(r for r in rows if r['product_key'] in targets)
     key = row['product_key']
     expected = ['product-website', key, targets[key]]
+    quote = ['rate-evidence', source['tag'], source['sha256'], 'Savings', key, row['rate_index']]
     select_precise_tier(row, rows, source, out / 'website-sample-navigation')
     deadline = time.monotonic() + 100
     while time.monotonic() < deadline:
         keyboard_hidden()
         xml, nodes = hierarchy()
+        if not any(resource(n).startswith('["rate-evidence",') and json.loads(resource(n)) == quote for n in nodes):
+            time.sleep(0.4)
+            continue
+        if not (out / 'website-selected-header.xml').exists():
+            (out / 'website-selected-header.xml').write_bytes(xml)
         for node in nodes:
             if not resource(node).startswith('["product-website",'):
                 continue
@@ -421,7 +427,8 @@ def verify_website_action(rows, source, targets, out):
                 (out / 'website-action.png').write_bytes(adb('exec-out', 'screencap', '-p'))
                 (out / 'website-action.json').write_text(json.dumps(observed))
                 return
-        adb('shell', 'input', 'swipe', '360', '1250', '360', '650', '600')
+        # The lender link mounts above the selected offer hero. Keep its header
+        # visible while the selected product and its source link resolve.
         time.sleep(0.4)
     (out / 'website-action-timeout.xml').write_bytes(xml)
     raise ValueError('No visible actionable lender website for ' + key)

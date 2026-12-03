@@ -12,6 +12,23 @@ from unittest.mock import Mock
 
 
 class LenderWebsiteEvidence(unittest.TestCase):
+    def test_website_action_waits_at_the_header_for_the_exact_selected_tier(self):
+        from savings_display import verify_website_action
+        quote = ['rate-evidence', 'day', 'sha', 'Savings', 'key', 4]
+        action = ['product-website', 'key', 'https://bank.example/']
+        node = {'resource-id': json.dumps(action, separators=(',', ':')), 'enabled':'true',
+                'clickable':'true', 'bounds':'[32,707][398,806]'}
+        marker = {'resource-id': json.dumps(quote, separators=(',', ':'))}
+        frames = [(b'<previous/>', [node]), (b'<mounting/>', [marker]), (b'<ready/>', [node, marker])]
+        with TemporaryDirectory() as tmp, patch('savings_display.hierarchy', side_effect=frames), \
+                patch('savings_display.select_precise_tier'), patch('savings_display.keyboard_hidden'), \
+                patch('savings_display.time.sleep'), patch('savings_display.adb', return_value=b'png') as adb:
+            out = Path(tmp)
+            verify_website_action([{'product_key':'key','rate_index':4}], {'tag':'day','sha256':'sha'},
+                                  {'key':action[-1]}, out)
+            self.assertEqual((out/'website-action.xml').read_bytes(), b'<ready/>')
+            self.assertFalse(any('swipe' in call.args for call in adb.call_args_list))
+
     def test_hydration_requires_a_visible_priced_action_for_the_same_saved_tier(self):
         from savings_display import has_priced_account
         base = {'clickable': 'true', 'bounds': '[15,80][210,172]', 'package': 'com.eyex.australianrates'}
