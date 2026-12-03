@@ -122,7 +122,7 @@ def select_published_tier(reader, section, expected, edition, out, wanted=None):
                 chosen = titles[0]
                 _, key, tier = json.loads(native_id(chosen))
                 rate = validate_title(chosen, expected[key, tier])
-                keyboard()
+                (out / "selected-tier-before-inset.txt").write_bytes(keyboard())
                 (out / 'selected-tier-before.xml').write_bytes(raw)
                 (out / 'selected-tier-before.png').write_bytes(adb('exec-out', 'screencap', '-p'))
         if chosen is not None:
@@ -131,7 +131,7 @@ def select_published_tier(reader, section, expected, edition, out, wanted=None):
                        and text(n) == 'Product details' and enabled(n)]
             if len(buttons) == 1:
                 button = buttons[0]
-                keyboard()
+                (out / "selected-tier-action-inset.txt").write_bytes(keyboard())
                 (out / 'selected-tier-action.xml').write_bytes(raw)
                 (out / 'selected-tier-action.png').write_bytes(adb('exec-out', 'screencap', '-p'))
                 write(out / 'selected-tier-touch.json', dict(buttonBounds=rectangle(button), tierId=native_id(chosen)))
@@ -179,7 +179,7 @@ def select_published_tier(reader, section, expected, edition, out, wanted=None):
                 detail[:-1]
             ) != Decimal(rate[:-1]):
                 raise ValueError("Selected tier details show a different price")
-            keyboard()
+            (out / "selected-tier-after-inset.txt").write_bytes(keyboard())
             (out / "selected-tier-after.xml").write_bytes(raw)
             (out / "selected-tier-after.png").write_bytes(
                 adb("exec-out", "screencap", "-p")
@@ -333,20 +333,30 @@ def collect_precision(reader, core, edition, out, apk_sha, sha):
         name = expected[identity]["product_name"]
         field.set_text(name)
         deadline = time.monotonic() + 45
-        sent_back = False
+        presses = 0
+        next_press = 0
+        search_rows = [r for r in rows if name.casefold() in r["product_name"].casefold()
+                       or name.casefold() in r["provider"].casefold()]
+        search_counts = (len({r["product_key"] for r in search_rows}), len(search_rows))
         hidden_count = 0
         while time.monotonic() < deadline:
             tree, nodes = reader.view()
             found = any(n.get("class") == "android.widget.EditText" and n.get("text") == name for n in nodes)
+            count_text = next((text(n) for n in nodes if native_id(n) == "published-deposit-count"), "")
+            count = re.fullmatch(r"([\d,]+) / [\d,]+ products · ([\d,]+) rates", count_text)
+            settled = found and count and tuple(int(v.replace(",", "")) for v in count.groups()) == search_counts
             ime, _, inset = keyboard_state(adb("shell", "dumpsys", "window", "displays").decode("utf-8"))
             if ime:
                 hidden_count = 0
-                if not sent_back:
-                    (case / "search-keyboard.xml").write_bytes(tree)
-                    (case / "search-keyboard.txt").write_text(inset)
-                    adb("shell", "input", "keyevent", "KEYCODE_BACK")
-                    sent_back = True
-            elif found:
+                if settled and presses < 4 and time.monotonic() >= next_press:
+                    (case / f"search-keyboard-{presses}.xml").write_bytes(tree)
+                    (case / f"search-keyboard-{presses}.txt").write_text(inset)
+                    # The submitted native Search action blurs the TextInput; Android
+                    # Back dismisses a keyboard that remains open after submission.
+                    adb("shell", "input", "keyevent", "KEYCODE_ENTER" if presses == 0 else "KEYCODE_BACK")
+                    presses += 1
+                    next_press = time.monotonic() + 2
+            elif settled:
                 hidden_count += 1
                 if hidden_count >= 3:
                     (case / "search.xml").write_bytes(tree)
@@ -357,6 +367,7 @@ def collect_precision(reader, core, edition, out, apk_sha, sha):
             time.sleep(0.5)
         else:
             (case / "search-timeout.xml").write_bytes(tree)
+            (case / "search-timeout-inset.txt").write_text(inset)
             raise ValueError("Source product search did not settle with the keyboard closed")
         select_published_tier(reader, "Savings", expected, edition, case, wanted=identity)
     write(out / "summary.json", dict(status="matched", edition=edition, apkSha256=apk_sha, sourceSha=sha))

@@ -458,6 +458,10 @@ def census_precision(root, core, edition, apk_sha, source_sha):
     for case in sorted(root.glob("selected-*")):
         if not case.is_dir() or not re.fullmatch(r"selected-\d{3,}", case.name):
             raise ValueError("Unexpected selected-price proof")
+        for stage in ("before", "action", "after"):
+            inset = (case / f"selected-tier-{stage}-inset.txt").read_text()
+            if "type=ime frame=" not in inset or re.findall(r"\bvisible=(true|false)\b", inset) != ["false"]:
+                raise ValueError("Keyboard obscures the selected-price capture")
         result = selected_quote(case, core, edition, "Savings")
         key = result["product"], result["tier"]
         if key in seen or key not in targets:
