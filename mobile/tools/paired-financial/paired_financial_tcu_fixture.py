@@ -18,6 +18,7 @@ import zipfile
 
 from paired_financial_android import PACKAGE, adb, shell
 from paired_financial_behavior import run, require
+from paired_financial_public_seed import android_uid, disconnected, isolate_before_launch, network_sample, protect_app_network
 
 FIXTURES = Path(__file__).with_name("tcu-fixtures")
 KEY_SHA = "221e0a3106aa4c3ccc154e0a418b55020b3f9ea6e84f92e8749cd9e2f39f5e58"
@@ -194,19 +195,11 @@ def compile_seed(work, candidate):
     return signed
 
 
-def verify_offline(path, settle_seconds=0):
-    from paired_financial_public_seed import network_state, offline
-
-    states = []
-    deadline = time.monotonic() + settle_seconds
-    while True:
-        state = network_state()
-        states.append(state)
-        path.write_bytes(encode(states) + b"\n")
-        if offline(state):
-            return
-        require(time.monotonic() < deadline, f"Emulator network isolation failed: {state}")
-        time.sleep(1)
+def verify_offline(path, uid):
+    sample = network_sample()
+    path.write_bytes(encode(sample) + b"\n")
+    require(disconnected(sample), f"Emulator network isolation failed: {sample['state']}")
+    protect_app_network(uid)
 
 
 def main(sources, apk, output):
@@ -226,6 +219,9 @@ def main(sources, apk, output):
         "Fixture requires an isolated emulator",
     )
     os.environ["ANDROID_SERIAL"] = serial
+    adb("root")
+    adb("wait-for-device")
+    require(shell("id", "-u").strip() == b"0", "Network guard requires a disposable rooted emulator")
     output.mkdir(parents=True, exist_ok=True)
     require(not (output / "fixture-proof.json").exists(), "Refusing to replace fixture proof")
     apk_digest = sha(apk.read_bytes())
@@ -241,15 +237,16 @@ def main(sources, apk, output):
             and sha(adb("exec-out", "cat", installed, timeout=120)) == apk_digest,
             "Installed APK bytes differ",
         )
-        shell("cmd", "connectivity", "airplane-mode", "enable")
-        shell("svc", "wifi", "disable")
-        shell("svc", "data", "disable")
+        uid = android_uid()
+        protect_app_network(uid, install=True)
         results = []
         for record, core in cases:
             case = record["case"]
             folder = output / case
             folder.mkdir()
-            verify_offline(folder / "network-start.json", settle_seconds=45)
+            shell("am", "force-stop", PACKAGE)
+            isolate_before_launch(folder, "before-fixture")
+            verify_offline(folder / "network-start.json", uid)
             require(
                 shell("pm", "clear", PACKAGE).strip() == b"Success",
                 "Could not reset the disposable app state",
@@ -272,9 +269,10 @@ def main(sources, apk, output):
                     f"INSTRUMENTATION_RESULT: {filename}={digest}" in seeded,
                     "Installed fixture content differs",
                 )
+            verify_offline(folder / "network-after-seed.json", uid)
             record["observations"] = run("tcu-balance-scope", folder, core)
             require(record["observations"]["case"] == case, "Native source scope case differs")
-            verify_offline(folder / "network-end.json")
+            verify_offline(folder / "network-end.json", uid)
             results.append(record)
     proof = {"sourceSha": source, "apkSha256": apk_digest, "publicEdition": edition, "cases": results}
     (output / "fixture-proof.json").write_bytes(encode(proof) + b"\n")
