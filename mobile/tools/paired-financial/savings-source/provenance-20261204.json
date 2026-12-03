@@ -8,7 +8,9 @@
       "bodyMember": "bodies/110d361bc855f5d5d09adea35292b50b098e986d3be197da4c838a8857d71e68.body",
       "eventMember": "events/00001248-395e3a04c41ce474.json",
       "captureEventSha256": "0d8964f4eefd4aac4b02f247f0999948983f9b05fcb1998083872e27d75dbe0c",
-      "lastUpdated": "2026-12-04T00:00:25.000Z"
+      "lastUpdated": "2026-12-04T00:00:25.000Z",
+      "requestStartedAt": "2026-12-03T14:08:26.894203Z",
+      "responseCompletedAt": "2026-12-03T14:08:27.165694Z"
     },
     {
       "sha256": "d8f7b0bf0ae0f9e7c62962df1e59283152ee446d555159cd297ea53944d96310",
@@ -17,7 +19,9 @@
       "bodyMember": "bodies/d8f7b0bf0ae0f9e7c62962df1e59283152ee446d555159cd297ea53944d96310.body",
       "eventMember": "events/00001281-9279ab61159bbb5b.json",
       "captureEventSha256": "345a98bf0e6d2d504b7e52f3a03a03b3ce4681427b9cf47bde4fb5a44423b25d",
-      "lastUpdated": "2026-12-03T20:00:43.000Z"
+      "lastUpdated": "2026-12-03T20:00:43.000Z",
+      "requestStartedAt": "2026-12-03T14:08:27.571481Z",
+      "responseCompletedAt": "2026-12-03T14:08:27.831406Z"
     }
   ],
   "captureReceipt": {
