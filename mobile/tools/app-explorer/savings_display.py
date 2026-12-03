@@ -2,10 +2,12 @@
 import argparse
 import hashlib
 import json
+import os
 import re
 import subprocess
 import time
 import xml.etree.ElementTree as ET
+from functools import lru_cache
 from decimal import Decimal
 from pathlib import Path
 from zipfile import ZipFile, ZIP_DEFLATED
@@ -27,17 +29,21 @@ def diagnostic(*args):
         return str(error).encode()
 
 
+@lru_cache(maxsize=1)
+def android_device():
+    import uiautomator2
+    return uiautomator2.connect(os.environ.get('ANDROID_SERIAL'))
+
+
 def hierarchy():
-    for attempt in range(4):
-        # A failed dump must not replay the preceding viewport.
-        adb('shell', 'rm', '-f', '/data/local/tmp/ar-savings.xml')
-        result = adb('shell', 'uiautomator', 'dump', '--compressed', '/data/local/tmp/ar-savings.xml')
-        if b'dumped to' in result.lower():
-            xml = adb('exec-out', 'cat', '/data/local/tmp/ar-savings.xml')
-            if b'</hierarchy>' in xml:
-                root = ET.fromstring(xml)
-                return xml, [node.attrib for node in root.iter('node') if node.get('package') == PACKAGE]
-        time.sleep(0.5)
+    # A persistent native UIAutomation session avoids reconnecting Android's
+    # accessibility service between every scroll and footer press.
+    for attempt in range(5):
+        xml = android_device().dump_hierarchy(compressed=False).encode('utf-8')
+        nodes = list(ET.fromstring(xml).iter('node'))
+        if nodes:
+            return xml, [n.attrib for n in nodes if n.get('package') == PACKAGE]
+        time.sleep(0.4)
     raise RuntimeError('Android did not return a fresh complete hierarchy')
 
 
@@ -56,7 +62,7 @@ def tap(node):
 
 def open_tiers(tab, prefix, archive):
     deadline = time.monotonic() + 180
-    adb('shell', 'am', 'start', '-W', '-a', 'android.intent.action.VIEW', '-d', 'arrates://browse', PACKAGE)
+    adb('shell', 'am', 'start', '-S', '-W', '-a', 'android.intent.action.VIEW', '-d', 'arrates://browse', PACKAGE)
     attempt = 0
     while time.monotonic() < deadline:
         attempt += 1
@@ -65,6 +71,12 @@ def open_tiers(tab, prefix, archive):
             archive.writestr('tiers-ready.xml', xml)
             return
         controls = [node for node in nodes if node['clickable'] == 'true' and node['enabled'] == 'true']
+        target_tab = next((n for n in controls if tab in (n['content-desc'], n['text'])), None)
+        if target_tab and target_tab.get('selected') != 'true':
+            archive.writestr(f'open-{attempt:03}-section.xml', xml)
+            tap(target_tab)
+            time.sleep(0.4)
+            continue
         # A cold launch, hydration or banner transition may consume a tap. Advance
         # only when the destination is actually present in a fresh hierarchy.
         for label, predicate in (
@@ -115,7 +127,8 @@ def keyboard_hidden():
     # The app's accessibility hierarchy can include text behind an IME window.
     # Require Android's separate compositor inset to be hidden before counting.
     for attempt in range(4):
-        state = adb('shell', 'dumpsys window displays | grep -m 1 "type=ime frame="').strip()
+        frames = adb('shell', 'dumpsys window displays | grep "type=ime frame="').splitlines()
+        state = frames[0].strip() if frames else b''
         if b'visible=false' in state:
             return state
         if b'visible=true' not in state:
@@ -188,7 +201,7 @@ def verify(args):
                 if len(lists) != 1:
                     raise ValueError('Visible tier list is missing or bound to a different section or core')
                 current_page, pages = map(int, resource(lists[0]).removeprefix(prefix).split('-'))
-                if current_page == next_page - 1 and transition_waits < 3:
+                if current_page == next_page - 1 and transition_waits < 8:
                     transition_waits += 1
                     labels = ('Next page', 'Page ' + str(next_page))
                     label = labels[transition_waits % 2]
@@ -196,6 +209,7 @@ def verify(args):
                     if control:
                         x, y, r, b = rect(control)
                         adb('shell', 'input', 'tap', str((x + r) // 2), str((y + b) // 2))
+                        time.sleep(min(4, transition_waits))
                     continue
                 if current_page != next_page:
                     raise ValueError(f'Expected page {next_page}, observed {current_page}')

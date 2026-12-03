@@ -197,9 +197,12 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
+      - name: Install native hierarchy reader
+        run: python3 -m pip install --target "$RUNNER_TEMP/savings-census-python" uiautomator2==3.7.1
       - name: Read each published Savings tier from its visible Android text
         uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
         env:
+          PYTHONPATH: ${{ runner.temp }}/savings-census-python
           DISPLAY_SECTION: ${{ matrix.section }}
           DISPLAY_QUERY: ${{ matrix.query }}
         with:
