@@ -24,7 +24,7 @@ class RankedEvidence(unittest.TestCase):
         self.sequence = 0
         for section in SECTIONS:
             self.core["sections"][section] = {"rates": [
-                {"product_key": section + suffix, "rate_index": 0, "product_name": "Account " + suffix, "rate":"0.025"}
+                {"product_key": section + suffix, "rate_index": 0, "product_name": "Account " + suffix, "provider": "UnlinkedBank" if suffix == "unlinked" else "LinkedBank", "rate":"0.025"}
                 for suffix in ("linked", "unlinked")]}
             self.destinations.add(section + "linked")
             record = {"screens": []}
@@ -33,11 +33,17 @@ class RankedEvidence(unittest.TestCase):
                 record["screens"].append(filename)
                 record[mode] = observations
             self.observations[section] = record
+        witness = {"provider": "UnlinkedBank", "screens": [], "states": []}
+        for enabled in (False, True, False):
+            filename, observed = self.capture("TD", enabled, search=True)
+            witness["screens"].append(filename)
+            witness["states"].append(observed)
+        self.observations["unlinkedSearch"] = witness
         filename, rows = self.capture("Mortgage", False)
         self.observations["commonSession"] = {"screen": filename, "fullMortgage": rows}
         (self.root / "observations.json").write_text(json.dumps(self.observations))
 
-    def capture(self, section, enabled):
+    def capture(self, section, enabled, search=False):
         self.sequence += 1
         stem = self.root / f"{self.sequence:04d}-ranked"
         root = ET.Element("hierarchy")
@@ -46,7 +52,13 @@ class RankedEvidence(unittest.TestCase):
             "class": "android.widget.Switch", "content-desc": "Lender website available",
             "checked": str(enabled).lower(), "checkable": "true", "clickable": "true"})
         rows = []
-        for item in self.core["sections"][section]["rates"][:1 if enabled else 2]:
+        items = self.core["sections"][section]["rates"][:1]
+        if search:
+            ET.SubElement(root, "node", {**common, "text": "UnlinkedBank", "class": "android.widget.EditText"})
+            items = [] if enabled else self.core["sections"][section]["rates"][1:]
+            if enabled:
+                ET.SubElement(root, "node", {**common, "text": "No matching products"})
+        for item in items:
             key = item["product_key"]
             display = item["product_name"] + ", Rate 2.50%"
             ET.SubElement(root, "node", {**common, "resource-id": "rate-save:" + key + ":0", "content-desc": display})
@@ -73,6 +85,13 @@ class RankedEvidence(unittest.TestCase):
         filename = self.observations["commonSession"]["screen"]
         (self.root / filename).with_suffix(".png").write_bytes(PNG[:-1])
         with self.assertRaisesRegex(ValueError,"screenshot"):
+            replay_ranked(self.root,self.core,self.destinations)
+
+    def test_rejects_claimed_empty_without_a_source_bound_unlinked_control(self):
+        witness = self.observations["unlinkedSearch"]
+        witness["screens"][0] = self.observations["TD"]["screens"][1]
+        (self.root / "observations.json").write_text(json.dumps(self.observations))
+        with self.assertRaisesRegex(ValueError,"Repeated unlinked"):
             replay_ranked(self.root,self.core,self.destinations)
 
     def test_ranked_screen_cannot_reuse_price_from_other_metric_or_edition(self):

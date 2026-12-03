@@ -77,6 +77,69 @@ def sample(native, section, enabled, rows, linked):
     return frame, [{'key':key, 'tier':tier, 'display':value} for (key,tier),value in expected.items()]
 
 
+def witness_provider(rows, destinations):
+    providers = {}
+    for row in rows.values():
+        providers.setdefault(row["provider"], set()).add(row["product_key"])
+    # Use a single, directly typeable bank name. Every published TD for this
+    # provider must lack a qualifying destination in the same frozen edition.
+    options = [name for name, keys in providers.items()
+               if re.fullmatch(r"[A-Za-z]{3,}", name) and keys.isdisjoint(destinations)
+               and not any(name.casefold() in (row["provider"] + " " + row["product_name"]).casefold()
+                           for row in rows.values() if row["product_key"] in destinations)]
+    if not options:
+        raise ValueError("No independently identifiable unlinked TD lender for native search")
+    return min(options, key=lambda name: (-len(providers[name]), name.casefold()))
+
+
+def witness_state(frame, provider, rows, enabled):
+    if (switch(frame, enabled) is None or frame.find(text=provider, cls="android.widget.EditText") is None
+            or any(node.get("text") == "Updating" for node in frame.nodes)):
+        return None
+    displayed = quotes(frame, rows)
+    if enabled:
+        empty = frame.find(text="No matching products") is not None
+        return [] if empty and not displayed else None
+    if not displayed or any(rows[key]["provider"] != provider for key in displayed):
+        return None
+    return [{"key": key, "tier": tier, "display": display} for (key, tier), display in displayed.items()]
+
+
+def witness_android(native, first, rows, destinations):
+    provider = witness_provider(rows, destinations)
+    native.tap(switch(first, True))
+    broad = native.wait("TD-unlinked-search", lambda f: switch(f, False) is not None and
+                        f.find(desc="Search rates or banks", cls="android.widget.EditText") is not None)
+    native.tap(broad.find(desc="Search rates or banks", cls="android.widget.EditText"))
+    native.wait("TD-unlinked-keyboard", lambda f: f.ime_visible)
+    native.type_text(provider)
+    native.wait("TD-unlinked-typed", lambda f: f.ime_visible and f.find(text=provider) is not None)
+    native.key("KEYCODE_BACK")
+    receipt = {"provider": provider, "screens": [], "states": []}
+    for index, enabled in enumerate((False, True, False)):
+        previous = None
+        def stable(frame):
+            nonlocal previous
+            current = witness_state(frame, provider, rows, enabled)
+            matched = current is not None and current == previous
+            previous = current
+            return matched
+        frame = native.wait(f"TD-unlinked-state-{index}", stable, timeout=120)
+        receipt["screens"].append(frame.xml_path.name)
+        receipt["states"].append(previous)
+        if index < 2:
+            native.tap(switch(frame, enabled))
+    if receipt["states"][0] != receipt["states"][2]:
+        raise ValueError("Restoring full scope did not return the same unlinked TD quotes")
+    clear = frame.find(desc="Clear search", clickable="true")
+    if clear is None:
+        raise ValueError("Missing native Clear search action")
+    native.tap(clear)
+    native.wait("TD-unlinked-cleared", lambda f: switch(f,False) is not None and
+                f.find(text=provider,cls="android.widget.EditText") is None and bool(quotes(f,rows)))
+    return receipt
+
+
 def measure(directory, core, destinations):
     directory = Path(directory)
     native = Native(directory)
@@ -96,9 +159,7 @@ def measure(directory, core, destinations):
             raise ValueError('Restoring the website filter changed the original priced ranked rows')
         recorded[section] = {'on':included,'off':unrestricted,'restored':again,
                              'screens':[first.xml_path.name,broad.xml_path.name,restored.xml_path.name]}
-    if not any(row['key'] not in destinations for value in recorded.values() for row in value['off']):
-        raise ValueError('No real unlinked ranked offer was observed in full catalogue mode')
-    native.tap(switch(restored,True))
+    recorded['unlinkedSearch'] = witness_android(native, restored, rows, destinations)
     native.open('/browse?section=Mortgage')
     mortgage = {(r['product_key'],r['rate_index']):r for r in core['sections']['Mortgage']['rates']}
     frame,full = sample(native,'Mortgage',False,mortgage,destinations)
@@ -139,7 +200,7 @@ def read_frame(directory, filename):
 def replay_ranked(directory, core, destinations):
     recorded = json.loads((directory/'observations.json').read_text(encoding='utf-8'))
     sections = ('Mortgage','Savings','TD')
-    if set(recorded) != {*sections,'commonSession'}:
+    if set(recorded) != {*sections,'commonSession','unlinkedSearch'}:
         raise ValueError('Incomplete ranked website observations')
     used = set()
     def observe(section, filename, enabled):
@@ -169,8 +230,20 @@ def replay_ranked(directory, core, destinations):
             identity = (row['key'],row['tier'])
             if identity in full and full[identity] != row['display']:
                 raise ValueError('Displayed ranked financial facts changed between scopes')
-    if not any(row['key'] not in destinations for section in sections for row in recorded[section]['off']):
-        raise ValueError('Missing real unlinked ranked product')
+    witness = recorded['unlinkedSearch']
+    rows = {(r['product_key'],r['rate_index']):r for r in core['sections']['TD']['rates']}
+    provider = witness_provider(rows,destinations)
+    if witness['provider'] != provider or len(witness['screens']) != 3 or len(witness['states']) != 3:
+        raise ValueError('Incomplete unlinked TD lender search evidence')
+    for filename, reported, enabled in zip(witness['screens'],witness['states'],(False,True,False)):
+        if filename in used:
+            raise ValueError('Repeated unlinked TD capture')
+        used.add(filename)
+        expected = witness_state(read_frame(directory,filename),provider,rows,enabled)
+        if expected is None or expected != reported:
+            raise ValueError('Native search does not establish unlinked TD eligibility')
+    if witness['states'][0] != witness['states'][2]:
+        raise ValueError('Unlinked TD prices differ after restoring full scope')
     common = recorded['commonSession']
     if common['fullMortgage'] != observe('Mortgage',common['screen'],False) or common['fullMortgage'] != recorded['Mortgage']['off']:
         raise ValueError('Different protected common financial session scope')
