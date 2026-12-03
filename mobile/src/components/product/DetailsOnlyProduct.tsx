@@ -21,10 +21,7 @@ import { ProductProviderLink } from './ProductProviderLink';
 import { ProductTermsDisclosure } from './ProductTermsDisclosure';
 import { ProductEvidenceDisclosure } from './ProductEvidenceDisclosure';
 import { uiLabel, uiJoin, uiProductName, uiPublicProductName } from '../../lib/uiCopy';
-export function DetailsOnlyProduct({
-  productKey, programmeId, rateScenario, savedMatch,
-}: { productKey: string; programmeId?: string; rateScenario?: RateScenario;
-  savedMatch?: 'Saved match unverified' | 'Matches saved requirements' | 'Outside saved requirements' }) {
+export function DetailsOnlyProduct({ productKey, programmeId, rateScenario }: { productKey: string; programmeId?: string; rateScenario?: RateScenario }) {
   const { details, manifest, loading, retry } = useDetailsCatalogue();
   const detail = details && Object.hasOwn(details.products, productKey) ? details.products[productKey] : null;
   const productCriteria = useProductCriteria(manifest, details?.products, true, [productKey]);
@@ -37,7 +34,6 @@ export function DetailsOnlyProduct({
   return <ProductPageLinks overview={detail?.links?.overview} productDetails={descriptiveDetail} fallbackUrl={product?.sourceEvidence?.url}><ScreenScrollView><Stack.Screen options={{ title: 'Product details' }} /><View style={{ gap: 12 }}>
     <AppText weight="700">{product ? uiPublicProductName(product) : identity.name ? uiProductName({ product_name: identity.name }) : uiLabel('Product')}
     </AppText>
-    {savedMatch ? <AppText variant="small">{uiLabel(savedMatch)}</AppText> : null}
     {provider ? <ProductProviderLink provider={provider} /> : null}
     <ProductWebLink />
     {identity.productCategory ? <AppText variant="small">{humanizeEnum(identity.productCategory)}</AppText> : null}

@@ -1,4 +1,3 @@
-import { publishedDepositInventory } from '../../data/depositCatalogue';
 import type { FactCriterion } from '../../data/productFactsCore';
 import { useProductCriteria } from '../../hooks/useProductCriteria';
 import { PreparedProductCard } from './PreparedProductCard';
@@ -404,9 +403,8 @@ export default function RatesWorkspace() {
   const mortgageContext = useMemo(() => ({ core, details, manifest, coreIntegrity }),
     [core, details, manifest, coreIntegrity]);
   const sourceRates = core?.sections[section]?.rates ?? EMPTY_RATE_ROWS;
-  const depositInventory = useMemo(() => section !== 'Savings' ? null : publishedDepositInventory(sourceRates, section, catalogue),
-    [section, sourceRates, catalogue]);
-  const depositProductCount = depositInventory?.count ?? null;
+  const depositProductCount = useMemo(() => section === 'Savings' && core
+    ? new Set(sourceRates.map(row => row.product_key)).size : null, [section, core, sourceRates]);
   // Product discovery does not need pricing or a mortgage comparison index.
   const productCriteria = useProductCriteria(manifest, details?.products, filterOpen || filters.factCriteria.length > 0);
   const filterDetails = productCriteria.lookup;
