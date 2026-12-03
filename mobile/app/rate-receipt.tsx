@@ -1,3 +1,4 @@
+import { rowsForProductKey } from '../src/data/rateRowIndex';
 import { hasBalanceScope } from '../src/data/balanceScopeEvidence';
 import { ProductPageLink, ProductPageLinks } from '../src/components/product/ProductPageLink';
 import { useIsFocused } from '@react-navigation/native';
@@ -128,9 +129,9 @@ export default function RateReceiptScreen() {
     () => {
       void suitabilityRevision;
       if (!core) return null;
-      if (!requestedProgramme && requestedRateIndex != null) {
-        const published = findEligibleByKey(core.sections, productKey);
-        if (published?.siblings.some(candidate => candidate.rate_index === requestedRateIndex && hasBalanceScope(candidate))) return published;
+      if (publicProduct?.section === 'Savings' && !requestedProgramme && requestedRateIndex != null) {
+        const source = rowsForProductKey(core.sections.Savings.rates, productKey).find(candidate => candidate.rate_index === requestedRateIndex);
+        if (source && hasBalanceScope(source)) return findEligibleByKey(core.sections, productKey);
       }
       const sections = publicProduct ? {
         ...core.sections, [publicProduct.section]: {

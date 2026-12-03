@@ -1,7 +1,7 @@
 import React from 'react';
 import * as publicPricing from '../src/data/publicRateIntegration';
 import type { PublicCatalogueView } from '../src/data/publicRateIntegration';
-import { AS_OF, catalogue, programme, core as publicCore, row as publicRow } from '../testUtils/publicRateJourney';
+import { AS_OF, catalogue, programme, product as publicProduct, core as publicCore, row as publicRow } from '../testUtils/publicRateJourney';
 import TestRenderer, { act } from 'react-test-renderer';
 import RateReceiptScreen from '../app/rate-receipt';
 import { makeHealthyCore } from '../__fixtures__/appHealth';
@@ -188,5 +188,25 @@ test.each(['loading', 'error'] as const)('comparison catalogue %s cannot render 
     expect(tree.root.findAllByType('ScreenScrollView')).toHaveLength(0);
     if (status === 'loading') expect(tree.root.findAllByType('ScreenSkeleton')).toHaveLength(1);
     else expect(tree.root.findByProps({ title: 'Unavailable' })).toBeDefined();
+  } finally { act(() => tree.unmount()); }
+});
+
+
+test('an exact scoped Savings receipt retains its published rate with an entered balance and an available catalogue', () => {
+  const productKey = 'Traditional Credit Union|TCU004|TRANS_AND_SAVINGS_ACCOUNTS|S4 Family/Clan/Group Account';
+  const source = { product_key: productKey, provider: 'Traditional Credit Union', product_name: 'S4 Family/Clan/Group Account',
+    rate_type: 'VARIABLE', rate_index: 2, rate: '0.0225', balance_min: '1000', balance_max: '0' };
+  const core = publicCore([]);
+  core.sections.Savings.rates.push(source);
+  mockActiveScenario = { ...mockScenario, savings: { ...mockScenario.savings, balance: '15000' } };
+  mockCatalogueView = catalogue([], [{ ...publicProduct, productKey, section: 'Savings' }]);
+  mockState = { ...mockState, core, details: null, manifest: null };
+  mockParams = { key: productKey, ri: '2' };
+  const build = jest.spyOn(receipt, 'buildRateReceipt');
+  let tree!: InspectableRenderer;
+  act(() => { tree = TestRenderer.create(<RateReceiptScreen />) as InspectableRenderer; });
+  try {
+    expect(build).toHaveBeenCalledWith(expect.objectContaining({ row: source, section: 'Savings' }));
+    expect(build.mock.results[0].value.balance_scope_evidence.status).toBe('unverified');
   } finally { act(() => tree.unmount()); }
 });
