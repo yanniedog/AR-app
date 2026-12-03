@@ -312,6 +312,24 @@ describe('economic outlook', () => {
     expect(outlook.refreshStatus).toBe('partial');
   });
 
+  it('reports partial coverage when G1 lacks the headline CPI column', async () => {
+    jest.spyOn(cache, 'readEconomicOutlook').mockResolvedValue(null);
+    jest.spyOn(cache, 'writeEconomicOutlook').mockResolvedValue();
+    const underlyingOnly = multiSeriesCsv([
+      { id: 'GCPIOCPMTMYP', values: [['31/03/2026', 3.1], ['30/06/2026', 3.2]] },
+    ]);
+    jest.spyOn(global, 'fetch').mockImplementation(async input => {
+      const url = String(input);
+      return mockCsvResponse(url, { inflation: underlyingOnly });
+    });
+    const outlook = await loadEconomicOutlook(true);
+    expect(outlook.indicators.find(item => item.id === 'headline_inflation')).toMatchObject({ sourceAgency: 'abs' });
+    expect(outlook.refreshStatus).toBe('partial');
+    expect(outlook.refreshErrors).toEqual(
+      expect.arrayContaining([expect.stringContaining('quarterly table')]),
+    );
+  });
+
   it('keeps cached quarterly readings inside the ABS range when quarterly G1 fails', async () => {
     const previous = fullOutlookCsv();
     const headline = previous.indicators.find(item => item.id === 'headline_inflation')!;

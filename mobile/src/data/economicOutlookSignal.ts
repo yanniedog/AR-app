@@ -324,6 +324,7 @@ export function indicatorFromSources(
   absHeadline: ParsedSeries | null,
   checkedAt: string,
   readRba: () => ParsedSeries,
+  onQuarterlyFailure?: (error: unknown) => void,
 ): EconomicIndicator {
   const abs = definition.id === 'headline_inflation' ? absHeadline : null;
   let parsed: ParsedSeries;
@@ -331,6 +332,8 @@ export function indicatorFromSources(
     parsed = preferNewerSeries(abs, readRba());
   } catch (error) {
     if (!abs) throw error;
+    // Monthly ABS stands alone, but the quarterly failure is reported to the caller.
+    onQuarterlyFailure?.(error);
     parsed = abs;
   }
   return buildIndicator(definition, parsed, checkedAt, parsed.sourceAgency === 'abs' ? {

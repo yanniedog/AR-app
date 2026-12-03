@@ -419,6 +419,7 @@ export async function loadEconomicOutlook(force = false): Promise<EconomicOutloo
       indicator: EconomicIndicator | null;
       error: string | null;
     }> = [];
+    const quarterlyFailures: string[] = [];
     for (const definition of INDICATOR_DEFINITIONS) {
       const text = textBySource.get(definition.source);
       if (text) {
@@ -433,6 +434,10 @@ export async function loadEconomicOutlook(force = false): Promise<EconomicOutloo
           if (!text) throw new Error(sourceErrorByKey.get(definition.source) ?? 'unavailable');
           return timedParse(URLS[definition.source], () => parseOfficialData(URLS[definition.source],
             () => parseRbaSeriesCsv(text, definition.seriesId, tableCache)));
+        }, (failure) => {
+          quarterlyFailures.push(
+            `${definition.label}: quarterly table ${String((failure as Error)?.message ?? failure)}`,
+          );
         });
         indicatorEntries.push({ definition, indicator, error: null });
       } catch (error) {
@@ -455,6 +460,7 @@ export async function loadEconomicOutlook(force = false): Promise<EconomicOutloo
     if (forecastEntry.error) errors.push(forecastEntry.error);
     if (cashRateEntry.error) errors.push(cashRateEntry.error);
     if (absHeadlineSettled.error) errors.push(absHeadlineSettled.error);
+    errors.push(...quarterlyFailures);
     const refreshedCount = indicatorEntries.filter((entry) => entry.indicator).length;
 
     if (refreshedCount === 0) {
@@ -497,7 +503,7 @@ export async function loadEconomicOutlook(force = false): Promise<EconomicOutloo
       : cached?.cashRateHistory;
     const refreshStatus = acceptedCount === INDICATOR_DEFINITIONS.length
       && forecastEntry.forecast !== null && !forecastEntry.error
-      && !cashRateEntry.error && !absHeadlineSettled.error
+      && !cashRateEntry.error && !absHeadlineSettled.error && !quarterlyFailures.length
       ? 'current'
       : 'partial';
     const fresh: EconomicOutlookPayload = {
