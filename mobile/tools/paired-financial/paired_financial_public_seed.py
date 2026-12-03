@@ -110,13 +110,31 @@ def protect_app_network(uid, install=False):
     for program in ('iptables', 'ip6tables'):
         if install:
             adb('shell', program, '-w', '5', '-I', *rule)
-        adb('shell', program, '-w', '5', '-C', *rule)
+        first = adb('shell', program, '-w', '5', '-S', 'OUTPUT', '1').split()
+        expected = ['-A', *rule]
+        if first[:len(expected)] != expected or first[len(expected):] not in (
+                [], ['--reject-with', 'icmp-port-unreachable'], ['--reject-with', 'icmp6-port-unreachable']):
+            raise ValueError('App network guard is not the first ' + program + ' OUTPUT rule: ' + str(first))
 
 
 def network_sample():
     return dict(state=network_state(), links=adb('shell', 'ip', '-o', 'link', 'show'),
+                dummyLinks=adb('shell', 'ip', '-o', 'link', 'show', 'type', 'dummy'),
                 routes=adb('shell', 'ip', 'route', 'show', 'table', 'all'),
                 routes6=adb('shell', 'ip', '-6', 'route', 'show', 'table', 'all'))
+
+
+def default_uplinks(sample):
+    interfaces = set()
+    for routes in (sample['routes'], sample['routes6']):
+        interfaces.update(re.findall(r'^default\s+[^\n]*?\bdev\s+([a-zA-Z0-9_.-]+)\b', routes, re.M))
+    # Android keeps a local-only dummy routing table even with all uplinks disabled.
+    dummy = re.findall(r'^\d+: ([a-zA-Z0-9_.-]+)(?:@[^:]+)?:', sample['dummyLinks'], re.M)
+    return interfaces.difference({'lo'}, dummy)
+
+
+def disconnected(sample):
+    return offline(sample['state']) and not default_uplinks(sample)
 
 
 def isolate_before_launch(output, phase):
@@ -126,7 +144,7 @@ def isolate_before_launch(output, phase):
         sample = network_sample()
         samples.append(sample)
         write(output / ('network-trace-' + phase + '.json'), samples)
-        if offline(sample['state']):
+        if disconnected(sample):
             consecutive += 1
             if consecutive >= 3:
                 return
@@ -139,9 +157,7 @@ def isolate_before_launch(output, phase):
             # Restrict link changes to Ethernet and interfaces actually carrying
             # default routes inside this disposable guest.
             uplinks = set(re.findall(r'^\d+: (eth\d+)(?:@[^:]+)?:', sample['links'], re.M))
-            for routes in (sample.get('routes', ''), sample.get('routes6', '')):
-                uplinks.update(re.findall(r'^default\s+[^\n]*?\bdev\s+([a-zA-Z0-9_.-]+)\b', routes, re.M))
-            for interface in sorted(uplinks - {'lo'}):
+            for interface in sorted(uplinks | default_uplinks(sample)):
                 adb('shell', 'ip', 'link', 'set', 'dev', interface, 'down')
         time.sleep(1)
     raise ValueError('Network isolation did not stabilize before launch: ' + str(samples[-1]['state']))
@@ -180,7 +196,7 @@ def run(action, sources, output):
     state = sample['state']
     write(output / ('network-links-' + action + '.json'), sample)
     write(output / ('public-network-' + action + '.json'), state)
-    if not offline(state):
+    if not disconnected(sample):
         raise ValueError('Network isolation failed: ' + str(state))
     hashes = {}
     for name, data in files.items():
