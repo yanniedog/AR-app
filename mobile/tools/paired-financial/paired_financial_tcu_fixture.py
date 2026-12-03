@@ -1,4 +1,5 @@
 """Exercise two pinned Savings editions on a disposable emulator running the exact candidate APK."""
+
 import argparse
 import base64
 import gzip
@@ -41,7 +42,10 @@ def public_test_keystore():
     else:
         with urllib.request.urlopen(EXPO_ARCHIVE, timeout=60) as response:
             outer = response.read(20 * 1024 * 1024)
-        require(base64.b64encode(hashlib.sha512(outer).digest()).decode() == EXPO_INTEGRITY, "Expo package digest differs")
+        require(
+            base64.b64encode(hashlib.sha512(outer).digest()).decode() == EXPO_INTEGRITY,
+            "Expo package digest differs",
+        )
         with tarfile.open(fileobj=io.BytesIO(outer), mode="r:gz") as npm:
             archive = npm.extractfile("package/template.tgz").read()
     with tarfile.open(fileobj=io.BytesIO(archive), mode="r:gz") as expo:
@@ -59,107 +63,217 @@ def asset_case(work, case):
         require(sha(raw) == digest, f"{case} {kind} fixture bytes differ")
         assets[kind] = gzip.decompress(raw)
         # Use the private fixture identity throughout this offline emulator cache.
-        manifest["files"][kind] = {"bytes":len(raw), "sha256":digest, "name":f"{case}-{kind}.json.gz",
-                                   "url":f"https://fixture.invalid/{case}-{kind}.json.gz"}
-    meta = {"manifest":manifest, "source":"cache", "savedAt":"2026-12-03T00:00:00Z",
-            "coreSha":expected["core"], "detailsSha":expected["details"]}
-    identity = {"schemaVersion":1,"assetSha256":expected["details"],"contentSha256":sha(assets["details"])}
-    cache = {"core-bundle.json":b'{"meta":'+encode(meta)+b',"core":'+assets["core"]+b'}',
-             "core-meta.json":encode(meta),"details.json":assets["details"],"details.json.verified":encode(identity)}
+        manifest["files"][kind] = {
+            "bytes": len(raw),
+            "sha256": digest,
+            "name": f"{case}-{kind}.json.gz",
+            "url": f"https://fixture.invalid/{case}-{kind}.json.gz",
+        }
+    meta = {
+        "manifest": manifest,
+        "source": "cache",
+        "savedAt": "2026-12-03T00:00:00Z",
+        "coreSha": expected["core"],
+        "detailsSha": expected["details"],
+    }
+    identity = {
+        "schemaVersion": 1,
+        "assetSha256": expected["details"],
+        "contentSha256": sha(assets["details"]),
+    }
+    cache = {
+        "core-bundle.json": b'{"meta":' + encode(meta) + b',"core":' + assets["core"] + b"}",
+        "core-meta.json": encode(meta),
+        "details.json": assets["details"],
+        "details.json.verified": encode(identity),
+    }
     folder = work / "assets" / case
     folder.mkdir(parents=True)
     for name, data in cache.items():
         (folder / name).write_bytes(data)
-    return {"case":case,"coreSha256":expected["core"],"detailsSha256":expected["details"],
-            "cacheFiles":{name:sha(data) for name,data in cache.items()}}, json.loads(assets["core"])
+    return {
+        "case": case,
+        "coreSha256": expected["core"],
+        "detailsSha256": expected["details"],
+        "cacheFiles": {name: sha(data) for name, data in cache.items()},
+    }, json.loads(assets["core"])
 
 
 def compile_seed(work, candidate):
     sdk = Path(os.environ.get("ANDROID_HOME") or os.environ["ANDROID_SDK_ROOT"])
-    tools = max((p for p in (sdk/"build-tools").iterdir() if re.fullmatch(r"\d+(?:\.\d+)+",p.name)),
-                key=lambda p:tuple(map(int,p.name.split("."))))
-    jar = max((p for p in (sdk/"platforms").iterdir() if re.fullmatch(r"android-\d+",p.name)),
-              key=lambda p:int(p.name.split("-")[1]))/"android.jar"
+    tools = max(
+        (p for p in (sdk / "build-tools").iterdir() if re.fullmatch(r"\d+(?:\.\d+)+", p.name)),
+        key=lambda p: tuple(map(int, p.name.split("."))),
+    )
+    jar = (
+        max(
+            (p for p in (sdk / "platforms").iterdir() if re.fullmatch(r"android-\d+", p.name)),
+            key=lambda p: int(p.name.split("-")[1]),
+        )
+        / "android.jar"
+    )
+
     def tool(name):
-        return str(next(p for p in (tools/name,tools/(name+".exe"),tools/(name+".bat")) if p.exists()))
+        return str(
+            next(p for p in (tools / name, tools / (name + ".exe"), tools / (name + ".bat")) if p.exists())
+        )
+
     def call(*args):
-        return subprocess.run(list(map(str,args)),capture_output=True,text=True,check=True).stdout
-    classes, dex = work/"classes",work/"dex"
+        return subprocess.run(list(map(str, args)), capture_output=True, text=True, check=True).stdout
+
+    classes, dex = work / "classes", work / "dex"
     classes.mkdir()
     dex.mkdir()
-    call("javac","-encoding","UTF-8","-source","8","-target","8","-classpath",jar,"-d",classes,FIXTURES/"Seed.java")
-    call(tool("d8"),"--min-api","28","--lib",jar,"--output",dex,classes/"au/test/financial/Seed.class")
-    unsigned, aligned, signed = (work/(name+".apk") for name in ("unsigned","aligned","seed"))
-    call(tool("aapt2"),"link","-I",jar,"--min-sdk-version","28","--target-sdk-version","34",
-         "--manifest",FIXTURES/"AndroidManifest.xml","-A",work/"assets","-o",unsigned)
-    with zipfile.ZipFile(unsigned,"a") as apk:
-        apk.write(dex/"classes.dex","classes.dex")
-    call(tool("zipalign"),"-f","4",unsigned,aligned)
-    key = work/"public-template.keystore"
+    call(
+        "javac",
+        "-encoding",
+        "UTF-8",
+        "-source",
+        "8",
+        "-target",
+        "8",
+        "-classpath",
+        jar,
+        "-d",
+        classes,
+        FIXTURES / "Seed.java",
+    )
+    call(
+        tool("d8"), "--min-api", "28", "--lib", jar, "--output", dex, classes / "au/test/financial/Seed.class"
+    )
+    unsigned, aligned, signed = (work / (name + ".apk") for name in ("unsigned", "aligned", "seed"))
+    call(
+        tool("aapt2"),
+        "link",
+        "-I",
+        jar,
+        "--min-sdk-version",
+        "28",
+        "--target-sdk-version",
+        "34",
+        "--manifest",
+        FIXTURES / "AndroidManifest.xml",
+        "-A",
+        work / "assets",
+        "-o",
+        unsigned,
+    )
+    with zipfile.ZipFile(unsigned, "a") as apk:
+        apk.write(dex / "classes.dex", "classes.dex")
+    call(tool("zipalign"), "-f", "4", unsigned, aligned)
+    key = work / "public-template.keystore"
     key.write_bytes(public_test_keystore())
-    call(tool("apksigner"),"sign","--ks",key,"--ks-key-alias","androiddebugkey","--ks-pass","pass:android","--key-pass","pass:android","--out",signed,aligned)
+    call(
+        tool("apksigner"),
+        "sign",
+        "--ks",
+        key,
+        "--ks-key-alias",
+        "androiddebugkey",
+        "--ks-pass",
+        "pass:android",
+        "--key-pass",
+        "pass:android",
+        "--out",
+        signed,
+        aligned,
+    )
+
     def cert(pkg):
-        data = call(tool("apksigner"),"verify","--print-certs",pkg)
-        matches = re.findall(r"^Signer #\d+ certificate SHA-256 digest: ([a-f0-9]{64})$",data,re.M)
-        require(len(matches)==1,"Unexpected Android test signer")
+        data = call(tool("apksigner"), "verify", "--print-certs", pkg)
+        matches = re.findall(r"^Signer #\d+ certificate SHA-256 digest: ([a-f0-9]{64})$", data, re.M)
+        require(len(matches) == 1, "Unexpected Android test signer")
         return matches[0]
-    require(cert(candidate)==cert(signed),"Candidate is not signed by Expo's public test identity")
-    require(call(tool("aapt2"),"dump","packagename",candidate).strip()==PACKAGE,"Unexpected Android application id")
+
+    require(cert(candidate) == cert(signed), "Candidate is not signed by Expo's public test identity")
+    require(
+        call(tool("aapt2"), "dump", "packagename", candidate).strip() == PACKAGE,
+        "Unexpected Android application id",
+    )
     return signed
 
 
 def verify_offline(path):
-    state=shell("dumpsys","connectivity").decode()
-    matches=re.findall(r"^\s*Active default network:\s*(\S+)\s*$",state,re.M)
-    path.write_text("\n".join(matches)+"\n",encoding="utf8")
-    require(matches==["none"],"Emulator retains an active default network")
+    state = shell("dumpsys", "connectivity").decode()
+    matches = re.findall(r"^\s*Active default network:\s*(\S+)\s*$", state, re.M)
+    path.write_text("\n".join(matches) + "\n", encoding="utf8")
+    require(matches == ["none"], "Emulator retains an active default network")
 
 
 def main(sources, apk, output):
-    source=os.environ["SOURCE_SHA"]
-    require(re.fullmatch(r"[0-9a-f]{40}",source) is not None,"Missing candidate source SHA")
-    edition=json.loads((sources/"edition.json").read_bytes())
-    require(all(re.fullmatch(r"[a-f0-9]{64}",edition[k]) for k in ("manifestSha256","coreSha256","detailsSha256")),"Missing public edition identity")
-    serial=adb("get-serialno").decode().strip()
-    require(re.fullmatch(r"emulator-\d+",serial) and shell("getprop","ro.kernel.qemu").strip()==b"1","Fixture requires an isolated emulator")
-    os.environ["ANDROID_SERIAL"]=serial
-    output.mkdir(parents=True,exist_ok=True)
-    require(not (output/"fixture-proof.json").exists(),"Refusing to replace fixture proof")
-    apk_digest=sha(apk.read_bytes())
+    source = os.environ["SOURCE_SHA"]
+    require(re.fullmatch(r"[0-9a-f]{40}", source) is not None, "Missing candidate source SHA")
+    edition = json.loads((sources / "edition.json").read_bytes())
+    require(
+        all(
+            re.fullmatch(r"[a-f0-9]{64}", edition[k])
+            for k in ("manifestSha256", "coreSha256", "detailsSha256")
+        ),
+        "Missing public edition identity",
+    )
+    serial = adb("get-serialno").decode().strip()
+    require(
+        re.fullmatch(r"emulator-\d+", serial) and shell("getprop", "ro.kernel.qemu").strip() == b"1",
+        "Fixture requires an isolated emulator",
+    )
+    os.environ["ANDROID_SERIAL"] = serial
+    output.mkdir(parents=True, exist_ok=True)
+    require(not (output / "fixture-proof.json").exists(), "Refusing to replace fixture proof")
+    apk_digest = sha(apk.read_bytes())
     with tempfile.TemporaryDirectory() as temporary:
-        work=Path(temporary)
-        cases=[asset_case(work,name) for name in ("legacy","corrected")]
-        seed=compile_seed(work,apk)
-        for package in (apk,seed):
-            require(b"Success" in adb("install","-r","-g",str(package),timeout=180),"Install failed")
-        installed=shell("pm","path",PACKAGE).decode().strip().removeprefix("package:")
-        require(installed.endswith("/base.apk") and sha(adb("exec-out","cat",installed,timeout=120))==apk_digest,"Installed APK bytes differ")
-        shell("cmd","connectivity","airplane-mode","enable")
-        shell("svc","wifi","disable")
+        work = Path(temporary)
+        cases = [asset_case(work, name) for name in ("legacy", "corrected")]
+        seed = compile_seed(work, apk)
+        for package in (apk, seed):
+            require(b"Success" in adb("install", "-r", "-g", str(package), timeout=180), "Install failed")
+        installed = shell("pm", "path", PACKAGE).decode().strip().removeprefix("package:")
+        require(
+            installed.endswith("/base.apk")
+            and sha(adb("exec-out", "cat", installed, timeout=120)) == apk_digest,
+            "Installed APK bytes differ",
+        )
+        shell("cmd", "connectivity", "airplane-mode", "enable")
+        shell("svc", "wifi", "disable")
         time.sleep(2)
-        results=[]
-        for record,core in cases:
-            case=record["case"]
-            folder=output/case
+        results = []
+        for record, core in cases:
+            case = record["case"]
+            folder = output / case
             folder.mkdir()
-            verify_offline(folder/"network-start.txt")
-            require(shell("pm","clear",PACKAGE).strip()==b"Success","Could not reset the disposable app state")
-            seeded=adb("shell","am","instrument","-w","-e","variant",case,"au.test.financial/au.test.financial.Seed",timeout=90).decode()
-            (folder/"seed.txt").write_text(seeded,encoding="utf8")
-            require("INSTRUMENTATION_CODE: -1" in seeded,"Fixture instrumentation did not complete")
-            for filename,digest in record["cacheFiles"].items():
-                require(f"INSTRUMENTATION_RESULT: {filename}={digest}" in seeded,"Installed fixture content differs")
-            record["observations"]=run("tcu-balance-scope",folder,core)
-            require(record["observations"]["case"]==case,"Native source scope case differs")
-            verify_offline(folder/"network-end.txt")
+            verify_offline(folder / "network-start.txt")
+            require(
+                shell("pm", "clear", PACKAGE).strip() == b"Success",
+                "Could not reset the disposable app state",
+            )
+            seeded = adb(
+                "shell",
+                "am",
+                "instrument",
+                "-w",
+                "-e",
+                "variant",
+                case,
+                "au.test.financial/au.test.financial.Seed",
+                timeout=90,
+            ).decode()
+            (folder / "seed.txt").write_text(seeded, encoding="utf8")
+            require("INSTRUMENTATION_CODE: -1" in seeded, "Fixture instrumentation did not complete")
+            for filename, digest in record["cacheFiles"].items():
+                require(
+                    f"INSTRUMENTATION_RESULT: {filename}={digest}" in seeded,
+                    "Installed fixture content differs",
+                )
+            record["observations"] = run("tcu-balance-scope", folder, core)
+            require(record["observations"]["case"] == case, "Native source scope case differs")
+            verify_offline(folder / "network-end.txt")
             results.append(record)
-    proof={"sourceSha":source,"apkSha256":apk_digest,"publicEdition":edition,"cases":results}
-    (output/"fixture-proof.json").write_bytes(encode(proof)+b"\n")
+    proof = {"sourceSha": source, "apkSha256": apk_digest, "publicEdition": edition, "cases": results}
+    (output / "fixture-proof.json").write_bytes(encode(proof) + b"\n")
 
 
-if __name__=="__main__":
-    parser=argparse.ArgumentParser(description=__doc__)
-    for name in ("sources","apk","output"):
-        parser.add_argument(name,type=Path)
-    args=parser.parse_args()
-    main(args.sources,args.apk,args.output)
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    for name in ("sources", "apk", "output"):
+        parser.add_argument(name, type=Path)
+    args = parser.parse_args()
+    main(args.sources, args.apk, args.output)
