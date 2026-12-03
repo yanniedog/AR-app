@@ -15,10 +15,13 @@ export const journey = [
   { name: 'Saved rates', tap: { label: 'Saved', cls: 'View', selected: false, clickable: true },
     then: [{ label: 'Saved', selected: true, cls: 'View' }, 'Saved rates', { id: 'saved-product-rows' }] },
   { name: 'Market', tap: { label: 'Market', clickable: true }, then: { label: 'Bank rates' } },
+  // The pinned November 28 publication has one active mortgage-rise window.
+  // Border Bank moved 5 bp on day zero and 23.3 bp later, 113% of the RBA rise.
   { name: 'Bank behaviour', tap: { label: 'Bank behaviour', clickable: true },
-    then: [{ label: 'RBA rises', selected: true }, { label: 'Bank-wide', selected: true }, { label: 'Fastest first', selected: true }], thenTimeoutMs: 30000 },
+    then: [{ label: 'RBA rises', selected: true }, { label: 'Bank-wide', selected: true }, { label: 'Fastest first', selected: true },
+      '1 · Border Bank', 'Pass-through so far · Above full · 113%', 'Announcement day'], thenTimeoutMs: 30000 },
   { name: 'Slowest banks', tap: { label: 'Slowest first', clickable: true },
-    then: { label: 'Slowest first', selected: true } },
+    then: [{ label: 'Slowest first', selected: true }, '73 · Bank First', '22 days', 'Pass-through so far · Partial · 42%'] },
   { name: 'Bank cuts', tap: { label: 'RBA cuts', clickable: true },
     then: [{ label: 'RBA cuts', selected: true }, 'Lender announcements', 'RBA decision'] },
   { name: 'Back to Market', back: true, then: { label: 'Bank rates' } },
