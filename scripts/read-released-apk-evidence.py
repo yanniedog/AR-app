@@ -22,6 +22,20 @@ def main():
             with archive.open(matches[0]) as stream:
                 return json.load(stream)
 
+        if len(sys.argv) > 2 and sys.argv[2] == 'paired':
+            member = archive.getinfo('comparison.json')
+            if not 0 < member.file_size <= 1024 * 1024:
+                raise ValueError('paired receipt size invalid')
+            def unique(pairs):
+                data = dict(pairs)
+                if len(data) != len(pairs):
+                    raise ValueError('duplicate receipt property')
+                return data
+            if sum(entry.filename == member.filename for entry in archive.infolist()) != 1:
+                raise ValueError('ambiguous paired receipt')
+            with archive.open(member) as stream:
+                print(json.dumps(json.load(stream, object_pairs_hook=unique), allow_nan=False))
+            return
         receipt = report('run.json')
         evidence = report('rate-evidence.json')
         summaries = ('rowStates', 'movementStates', 'bankProductStates', 'bankRowStates', 'retailStates')
@@ -36,7 +50,7 @@ def main():
             'stagesComplete': bool(stages_complete),
             'coverage': coverage,
             'outcome': evidence.get('outcome'),
-            'source': {'sha256': evidence.get('source', {}).get('sha256')},
+            'source': {key: evidence.get('source', {}).get(key) for key in ('sha256', 'tag')},
             'captureBinding': evidence.get('captureBinding'),
             'completeCheckpoints': bool(evidence.get('checkpoints')) and all(
                 check.get('errors') == [] and bool(check.get('rows')) for check in evidence['checkpoints']),

@@ -1,3 +1,6 @@
+import { createHash } from 'node:crypto';
+import { pairedMeasurement } from './paired-financial-evidence.mjs';
+import { pairedScope } from './paired-financial-scope.mjs';
 import { blockingHeadChecks } from './pr-auto-merge-policy.mjs';
 
 // These two audited workflow versions download app-preview.apk from a release
@@ -142,8 +145,8 @@ function oneCheck(checks, sha, name, conclusion) {
 // Return only the individual released-APK finding eligible for separate
 // reporting. Pending/absent/failed candidate evidence and other failures keep
 // their original status. Nothing writes or overwrites a GitHub check.
-export function releasedFinding(files, checks, { sha, number, repo }, read, readArtifact) {
-  if (!presentationOnly(files)) return null;
+export function releasedFinding(files, checks, { sha, number, repo, baseSha }, read, readArtifact, paired) {
+  if (!presentationOnly(files) && !(paired?.report && pairedScope(files, {baseSha, sha}, read))) return null;
   const rate = oneCheck(checks, sha, 'rate-evidence', 'failure');
   const native = oneCheck(checks, sha, NATIVE, 'success');
   if (!rate || !native || rate.check_suite.id === native.check_suite.id ||
@@ -166,8 +169,27 @@ export function releasedFinding(files, checks, { sha, number, repo }, read, read
   }
   const released = verifiedJob(rate, EXPLORER, 'Check rate findings and evidence coverage', 'failure');
   const candidate = verifiedJob(native, MOBILE, 'Verify core navigation and the ANZ selected rate on the candidate APK', 'success');
-  if (!released || !candidate || read('contents/' + EXPLORER + '?ref=' + sha)?.sha !== RELEASE_WORKFLOW ||
-      read('contents/' + MOBILE + '?ref=' + sha)?.sha !== CANDIDATE_WORKFLOW) return null;
+  if (!released || !candidate) return null;
+  function auditedWorkflow(path, pinned) {
+    const file = read('contents/' + path + '?ref=' + sha);
+    const atHead = file?.sha;
+    if (atHead === pinned) return true;
+    if (!paired || !atHead) return false;
+    const changed = files.find(f => f.filename === path);
+    const base = read('contents/' + path + '?ref=' + baseSha);
+    if (!base?.sha || (changed ? changed.sha !== atHead : base.sha !== atHead)) return false;
+    // The separate protected workflow actually built and tested both native
+    // commits. A prior protected native CI edit need not invalidate that proof.
+    if (path === MOBILE) return true;
+    // Verify the entire audited prefix including triggers, permissions, APK
+    // acquisition, emulator invocation, provenance and capture upload. A job
+    // that downloaded a candidate APK can never become a released-APK receipt.
+    if (file.encoding !== 'base64' || typeof file.content !== 'string') return false;
+    const parts = Buffer.from(file.content, 'base64').toString('utf8').split('\n  rate-evidence:\n');
+    return parts.length === 2 && createHash('sha256').update(parts[0]).digest('hex') ===
+      '00b19fde292f6b92c6bca505905080eb8614d72dd4540e090de989f4a70bfd02';
+  }
+  if (!auditedWorkflow(EXPLORER, RELEASE_WORKFLOW) || !auditedWorkflow(MOBILE, CANDIDATE_WORKFLOW)) return null;
 
   const listing = read('actions/runs/' + released.id + '/artifacts?name=explorer-out&per_page=100');
   const artifact = listing?.total_count === 1 && listing.artifacts?.length === 1 && listing.artifacts[0];
@@ -178,19 +200,31 @@ export function releasedFinding(files, checks, { sha, number, repo }, read, read
       !/^app-v\d+\.\d+\.\d+$/.test(receipt.tag)) return null;
   if (evidence?.stagesComplete !== true || evidence.completeCheckpoints !== true || evidence.outcome !== 'findings' || evidence.captureBinding !== 'core_sha256' ||
       !/^[a-f0-9]{64}$/.test(evidence.source?.sha256)) return null;
+  if (paired && (evidence.source.sha256 !== paired.report.edition.coreSha256 ||
+      evidence.source.tag !== paired.report.edition.tag)) return null;
   const coverage = evidence.coverage;
+  const bankFinding = ['value_absent', 'payment_frequency_differs', 'retail_scope_differs'].some(name => {
+    const count = coverage?.bankRowStates?.[name];
+    return Number.isSafeInteger(count) && count > 0;
+  });
   if (!(coverage?.retailStates?.retail_rate_differs > 0 || coverage?.retailStates?.payment_frequency_differs > 0 ||
-      coverage?.movementStates?.movement_differs > 0 || coverage?.bankRowStates?.value_absent > 0 ||
+      coverage?.movementStates?.movement_differs > 0 || bankFinding ||
       coverage?.quoteStates?.detail_differs > 0)) return null;
-  return { checkId: rate.id, tag: receipt.tag, releaseRun: released.id, candidateRun: candidate.id, coverage };
+  return { checkId: rate.id, tag: receipt.tag, releaseRun: released.id, candidateRun: candidate.id, coverage, ...(paired ? { artifactId: artifact.id } : {}) };
 }
 
 export function candidateHeadChecks(files, checks, expected, identity, read, readArtifact) {
-  const release = releasedFinding(files, checks, identity, read, readArtifact);
+  const scope = pairedScope(files, identity, read);
+  const measurement = scope ? pairedMeasurement(identity, scope, read, readArtifact) : {};
+  const release = releasedFinding(files, checks, identity, read, readArtifact, measurement.report && measurement);
   const blockers = blockingHeadChecks(
     release ? checks.filter(check => check.id !== release.checkId) : checks,
     identity.sha,
     release ? expected.filter(name => name !== 'rate-evidence') : expected,
   );
-  return { release, blockers };
+  if (scope && !measurement.report) {
+    const run = measurement.runId ? ` (https://github.com/${identity.repo}/actions/runs/${measurement.runId})` : '';
+    blockers.push('protected base/candidate financial comparison: ' + (measurement.reason || 'not dispatched') + run);
+  }
+  return scope ? { release, blockers, measurement, scope } : { release, blockers };
 }

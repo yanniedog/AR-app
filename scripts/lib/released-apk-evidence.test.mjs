@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { candidateHeadChecks, presentationOnly } from './released-apk-evidence.mjs';
+import { candidateHeadChecks, presentationOnly, releasedFinding } from './released-apk-evidence.mjs';
 
 const identity = { sha: 'a'.repeat(40), number: 12, repo: 'owner/app' };
 const artifact = 'b'.repeat(40);
@@ -50,6 +50,27 @@ test('two independently verified binaries allow only the released finding to be 
   f.checks.push({ ...f.checks[0], id: 15, name: 'Analyze' });
   assert.deepEqual(f.evaluate().blockers, ['Analyze: failure']);
 });
+
+for (const state of ['payment_frequency_differs', 'retail_scope_differs']) {
+  test(state + ' requires a definitive, source-bound release finding and a successful candidate', () => {
+    const f = fixture();
+    f.findings.coverage.bankRowStates = { [state]: 1 };
+    assert.equal(f.evaluate().release?.coverage.bankRowStates[state], 1);
+    for (const count of [0, -1, 1.5, '1', null]) {
+      f.findings.coverage.bankRowStates[state] = count;
+      assert.equal(f.evaluate().release, null);
+    }
+    f.findings.coverage.bankRowStates[state] = 1;
+    f.findings.completeCheckpoints = false;
+    assert.equal(f.evaluate().release, null);
+    f.findings.completeCheckpoints = true;
+    f.findings.outcome = 'incomplete';
+    assert.equal(f.evaluate().release, null);
+    f.findings.outcome = 'findings';
+    f.checks[3].conclusion = 'failure';
+    assert.equal(f.evaluate().release, null);
+  });
+}
 
 for (const [name, change] of Object.entries({
   'candidate check missing': f => f.checks.splice(3, 1),
@@ -132,4 +153,25 @@ test('artifact reader verifies bytes before evaluating complete checkpoints', ()
     assert.equal(result.status, 0);
     assert.equal(JSON.parse(result.stdout).evidence.completeCheckpoints, !errors.length);
   }
+});
+
+test('only the released workflow finding can be tracked beside the independently verified paired edition', () => {
+  const f = fixture();
+  const day = 'app-payload-2026-12-03-r000001';
+  f.findings.source.tag = day;
+  const pair = { report: { edition: { tag: day, coreSha256: f.findings.source.sha256 } } };
+  const changed = [{ filename: 'mobile/src/components/FilterSheet.tsx', additions: 1, deletions: 0, patch: '@@ -1,1 +1,2 @@ function FilterSheetInner({\n+  const draftCount = counted.count;', status: 'modified', sha: 'c'.repeat(40) }];
+  const read = key => f.api[key];
+  const report = () => ({ receipt: f.receipt, evidence: f.findings });
+  const evaluate = () => releasedFinding(changed, f.checks, { ...identity, baseSha: 'e'.repeat(40) }, read, report, pair);
+  assert.equal(evaluate().checkId, 1);
+  assert.equal(evaluate().artifactId, 333);
+  f.receipt.tag = 'candidate-' + identity.sha;
+  assert.equal(evaluate(), null);
+  f.receipt.tag = 'app-v1.0.452';
+  f.findings.source.tag = 'app-payload-2026-12-03-r000002';
+  assert.equal(evaluate(), null);
+  f.findings.source.tag = day;
+  pair.report.edition.coreSha256 = 'e'.repeat(64);
+  assert.equal(evaluate(), null);
 });
