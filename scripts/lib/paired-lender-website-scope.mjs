@@ -33,12 +33,12 @@ const changes = Object.freeze({
   "mobile/src/lib/uiCopy.ts": "3affbaf16dcfd2bccf255707b0a0012ba12934a9b2be8d663e9d664d805ea1bf",
   "mobile/tools/app-explorer/deposit-candidate-census.sh": "512cc1d6b627fa782ac07252ffabe08704351877bf8374f63c2fd0fb90f87a62",
   "mobile/tools/app-explorer/deposit_public_release.py": "06df3290058e58605d8233dbf6cfcb6bcccbb02b474d290e6d2fc6375fe0e01a",
-  "mobile/tools/app-explorer/deposit_unpriced_display.py": "dadbc55dd5082e085637325b33d54a7187fa62f50ef3c748f5ec04a1af4516a5",
+  "mobile/tools/app-explorer/deposit_unpriced_display.py": "41494341c11b4684ca826566ea833eb7fa409ec42ae52781d378345a4e42915d",
   "mobile/tools/app-explorer/deposit_website_compare.py": "e955d18a7dbe7af6d1d5ee327a5d8a4fed7b5f3590659b411fccac102994c872",
   "mobile/tools/app-explorer/deposit_website_evidence.py": "39495b1818a027983e5cc3c285b309a0bc818634ccd8c042072dcda15a96a4f2",
   "mobile/tools/app-explorer/savings_display.py": "575b008d17d0b7506e4e0ba3b864216da3a541c0453aa68e7aedf493360693ba",
   "mobile/tools/app-explorer/shots.json": "995d1f6c2115829d453142ff309ac2dbf2cf26481fc6085583c3cbd216e016a2",
-  "mobile/tools/app-explorer/test_deposit_website_evidence.py": "7cb53714cef881d0b4f70fa292609c8674880fc4a81113edcfc94fe9f98dda69"
+  "mobile/tools/app-explorer/test_deposit_website_evidence.py": "b3244be9d067ecb0bd76cce679ea526889a62c96a2ca516fb85a1cf54b3e675e"
 });
 export const lenderWebsitePath = path => Object.hasOwn(changes,path);
 export const lenderWebsiteScope = files =>
