@@ -339,7 +339,22 @@
           "value": "Unverified",
           "state": "Unknown"
         }
-      ]
+      ],
+      "presentation": {
+        "facet": {
+          "kind": "Balance",
+          "value": "Balance Unverified",
+          "known": false
+        },
+        "identity": {
+          "name": "S4 Family/Clan/Group Account, Traditional Credit Union, Rate 2.25%, Balance Unverified",
+          "testID": "rate-save:Traditional%20Credit%20Union%7CTCU004%7CTRANS_AND_SAVINGS_ACCOUNTS%7CS4%20Family%2FClan%2FGroup%20Account:2"
+        }
+      },
+      "alertSnapshots": {
+        "sync": [],
+        "cooperative": []
+      }
     },
     "disputed": {
       "scopeFacts": [
@@ -409,7 +424,22 @@
           "value": "Unverified",
           "state": "Unknown"
         }
-      ]
+      ],
+      "presentation": {
+        "facet": {
+          "kind": "Balance",
+          "value": "Balance Unverified",
+          "known": false
+        },
+        "identity": {
+          "name": "S4 Family/Clan/Group Account, Traditional Credit Union, Rate 2.25%, Balance Unverified",
+          "testID": "rate-save:Traditional%20Credit%20Union%7CTCU004%7CTRANS_AND_SAVINGS_ACCOUNTS%7CS4%20Family%2FClan%2FGroup%20Account:2"
+        }
+      },
+      "alertSnapshots": {
+        "sync": [],
+        "cooperative": []
+      }
     },
     "converged": {
       "scopeFacts": [
@@ -491,7 +521,32 @@
           "value": "Verified",
           "state": "Known"
         }
-      ]
+      ],
+      "presentation": {
+        "facet": {
+          "kind": "Balance",
+          "value": "≥$10000 · No upper limit",
+          "known": true
+        },
+        "identity": {
+          "name": "S4 Family/Clan/Group Account, Traditional Credit Union, Rate 2.25%, ≥$10000 · No upper limit",
+          "testID": "rate-save:Traditional%20Credit%20Union%7CTCU004%7CTRANS_AND_SAVINGS_ACCOUNTS%7CS4%20Family%2FClan%2FGroup%20Account:2"
+        }
+      },
+      "alertSnapshots": {
+        "sync": [
+          {
+            "productKey": "Traditional Credit Union|TCU004|TRANS_AND_SAVINGS_ACCOUNTS|S4 Family/Clan/Group Account",
+            "advertisedRate": 0.0225
+          }
+        ],
+        "cooperative": [
+          {
+            "productKey": "Traditional Credit Union|TCU004|TRANS_AND_SAVINGS_ACCOUNTS|S4 Family/Clan/Group Account",
+            "advertisedRate": 0.0225
+          }
+        ]
+      }
     }
   },
   "offlineHook": {

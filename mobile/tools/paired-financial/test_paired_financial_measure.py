@@ -115,6 +115,12 @@ class VisibleFinancialEvidence(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'No retained HTTP'):
             measure.validate_coverage(report, products, SimpleNamespace(index={}))
 
+    def test_partial_keyboard_occlusion_and_out_of_view_nodes_do_not_supply_rate_evidence(self):
+        node = dict(pkg='com.eyex.australianrates', enabled=True, bounds=[0, 20, 150, 55])
+        self.assertTrue(measure.visible_native(node, [200, 200], [0, 56, 200, 200]))
+        self.assertFalse(measure.visible_native(node, [200, 200], [0, 54, 200, 200]))
+        self.assertFalse(measure.visible_native({**node, 'bounds': [-1, 20, 100, 55]}, [200, 200], None))
+
     def test_mortgage_rows_use_displayed_product_provider_tier_and_price(self):
         row = dict(product_key='k', rate_index=5, comparison_rate='0.0525', repayment_type='INTEREST_ONLY')
         index = {('loan, lender', 5): [row]}

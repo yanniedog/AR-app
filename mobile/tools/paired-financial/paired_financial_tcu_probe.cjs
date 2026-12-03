@@ -150,6 +150,33 @@ function discovery(row) {
   } finally { installMandatoryEligibility({active:false,rows:new WeakSet(),productKeys:new Set()}); }
   return result;
 }
+function additionalPresentation(row) {
+  const { compactProductFacet }=source('components/product/compactProductRow');
+  const { productSaveIdentity }=source('lib/productSaveIdentity');
+  const facet=compactProductFacet(row,'Savings',{facts:[]});
+  const alternate={...row,product_key:'Same-named peer',product_id:'peer',rate_index:1,
+    balance_scope_evidence:undefined,balance_min:'1000000',balance_max:'2000000'};
+  const identity=productSaveIdentity(row,'Savings','advertised',{core:core([row,alternate])});
+  return { facet, identity };
+}
+async function alertSnapshots(row) {
+  const history=source('data/selectedRateChange');
+  const { bindVerifiedDetails }=source('data/detailsIdentity');
+  // Deliberately synthetic rate-condition wording. Only the disputed balance is varied.
+  const hash=value=>crypto.createHash('sha256').update(JSON.stringify(value)).digest('hex');
+  const ptr='/data/depositRates/1/additionalInfo', raw=hash('controlled historic wording');
+  const record={schemaVersion:1,sourceSha256:raw,entries:[{id:hash([raw,ptr]),rateFamily:'deposit',rateIndex:2,
+    rateSourcePointer:'/data/depositRates/1',sourcePointer:ptr,text:'Synthetic eligibility fixture'}]};
+  const payload=core([row]), details={run_date:DAY,products:{[KEY]:{rateConditions:record}}};
+  const coreSha=hash(payload), detailsSha=hash(details), sourceId='revision:1:'+coreSha+':'+detailsSha;
+  const context={core:payload,coreIntegrity:{core:payload,coreSha256:coreSha,runDate:DAY},
+    manifest:{run_date:DAY,files:{core:{sha256:coreSha},details:{sha256:detailsSha}}},
+    details:bindVerifiedDetails(details,detailsSha)};
+  const sync=history.buildSelectedRateEdition(context,sourceId);
+  const asyncResult=await history.buildSelectedRateEditionCooperatively(context,sourceId,{shouldContinue:()=>true,yieldControl:async()=>{}});
+  const observations=edition=>Object.entries(edition.offers).map(([id,observation])=>({productKey:JSON.parse(id)[1],advertisedRate:observation.rate}));
+  return {sync:observations(sync),cooperative:observations(asyncResult)};
+}
 function application(row) {
   const details = { [KEY]: { facts:[{ id:'observed-min',kind:'constraint',canonicalKey:'constraint.min_balance',criteriaVersion:1,
     valueType:'decimal', evidenceState:'observed', sourcePath:'/constraints/0', sourcePathBasis:'raw-cdr',value:'1000',unit:'AUD'}] } };
@@ -160,7 +187,7 @@ function application(row) {
   const comparisonReceipt=receipts.buildRateReceipt({row:unaffected,section:'Savings',evidenceDate:DAY});
   const cohort=receipts.buildNegotiationBrief({receipt:comparisonReceipt,scenario,sectionRows:[row,unaffected]});
   return {
-    searchFacts:searchFacts(row), discovery:discovery(row), scopeFacts:balanceScopeFacts(row), criteria:ids(selectors.filterRows([row],filters,details,null,'Savings')),
+    presentation:additionalPresentation(row), searchFacts:searchFacts(row), discovery:discovery(row), scopeFacts:balanceScopeFacts(row), criteria:ids(selectors.filterRows([row],filters,details,null,'Savings')),
     selectedConstraint:constraints.selectedTargetConstraint(row,'Savings',scenario).status, calculationStatus:estimate.status,
     calculationDifferenceCents:estimate.difference == null ? null : Math.round(estimate.difference*100),
     receiptFacts:receipt.tier.filter(f=>['CDR balance','Listed balance','Bank brochure balance','Balance scope'].includes(f.label)),
@@ -173,6 +200,7 @@ function application(row) {
   for(const [kind,row] of Object.entries({legacy,disputed,converged})) {
     data.ranking[kind]=await ranking(row);
     data.application[kind]=application(row);
+    data.application[kind].alertSnapshots=await alertSnapshots(row);
   }
   fs.writeFileSync(output,JSON.stringify(data,null,2)+'\n',{flag:'wx'});
 })().catch(err=>{console.error(err);process.exitCode=1;});

@@ -7,6 +7,7 @@ import json
 import re
 import ipaddress
 import socket
+import struct
 import subprocess
 from urllib.parse import urlsplit
 import threading
@@ -36,6 +37,29 @@ def write(path, data):
 
 def load(path):
     return json.loads(path.read_bytes())
+
+
+def visible_native(node, size, keyboard):
+    if node['pkg'] != 'com.eyex.australianrates' or not node['enabled']:
+        return False
+    left, top, right, bottom = node['bounds']
+    if not (0 <= left < right <= size[0] and 0 <= top < bottom <= size[1]):
+        return False
+    return not keyboard or (right <= keyboard[0] or left >= keyboard[2] or bottom <= keyboard[1] or top >= keyboard[3])
+
+
+def verify_captures(directory, report, result):
+    steps = {step['slug']: step for step in report['steps']}
+    for item in result['checkpoints'] + result['quotes']:
+        slug = item.get('capture') or ''
+        if not re.fullmatch(r'[0-9]+-[a-z0-9-]+', slug) or slug not in steps:
+            raise ValueError('Missing named Android capture')
+        if steps[slug].get('keyboardMeasurement') != 'measured':
+            raise ValueError('No stable Android keyboard geometry for ' + slug)
+        image = (directory / 'screens' / (slug + '.png')).read_bytes()
+        size = load(directory / 'ui' / (slug + '.nodes.json'))['size']
+        if image[:8] != bytes.fromhex('89504e470d0a1a0a') or len(image) < 24 or list(struct.unpack('>II', image[16:24])) != size:
+            raise ValueError('Missing or mismatched native screenshot for ' + slug)
 
 
 def capture_http(url, *headers, public_bank=False):
@@ -113,7 +137,8 @@ class SourceArchive:
             return body
 
     def measure(self, directory):
-        with patch.object(rate_sources, 'fetch', self.fetch), patch.object(rate_evidence, 'fetch', self.fetch), patch.object(retail_rates, 'fetch', self.fetch):
+        with (patch.object(rate_sources, 'fetch', self.fetch), patch.object(rate_evidence, 'fetch', self.fetch),
+              patch.object(retail_rates, 'fetch', self.fetch), patch.object(rate_evidence, 'visible', visible_native)):
             result = {}
             rate_evidence.run(directory, result)
             if self.missing:
@@ -348,6 +373,7 @@ def comparison(root, context):
             raise ValueError(role + ' native session failed')
         archive = SourceArchive(sources, False)
         raw = archive.measure(directory)
+        verify_captures(directory, session, raw)
         core, identity = edition_inputs(archive, raw['shownDate'])
         if raw['source']['sha256'] != edition['coreSha256'] or identity != edition:
             raise ValueError(role + ' measured different assets')
