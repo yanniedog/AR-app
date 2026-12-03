@@ -1,0 +1,134 @@
+name: financial-driver-prequalification
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/financial-driver-prequalification.yml'
+      - 'mobile/tools/paired-financial/**'
+permissions:
+  contents: read
+  pull-requests: read
+concurrency:
+  group: financial-driver-prequalification-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  inputs:
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Select the exact feature commits and freeze the public edition once
+        id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          POLICY_PR: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+          mkdir evidence
+          python3 mobile/tools/paired-financial/paired_financial_prequal.py plan evidence
+          echo "matrix=$(jq -c . evidence/plan.json)" >> "$GITHUB_OUTPUT"
+          python3 mobile/tools/paired-financial/paired_financial_measure.py prepare evidence/sources
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: driver-prequalification-inputs-${{ github.run_attempt }}
+          path: evidence/
+          if-no-files-found: error
+          retention-days: 7
+
+  build:
+    needs: inputs
+    if: needs.inputs.outputs.matrix != '{"include":[]}'
+    runs-on: ubuntu-latest
+    timeout-minutes: 65
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.inputs.outputs.matrix) }}
+    name: Build driver reference ${{ matrix.pr }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ matrix.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Build exact live-data reference APK
+        working-directory: mobile
+        env:
+          SOURCE_SHA: ${{ matrix.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$SOURCE_SHA"
+          npm ci --omit=optional --no-audit --no-fund
+          node scripts/ensure-firebase-config.mjs
+          npx --no-install expo prebuild --platform android --no-install
+          cd android
+          chmod +x gradlew
+          NODE_ENV=production ./gradlew :app:assembleRelease -PreactNativeArchitectures=x86_64 --no-daemon --max-workers=2
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: driver-reference-apk-${{ matrix.pr }}-${{ matrix.sha }}-${{ github.run_attempt }}
+          path: mobile/android/app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
+          retention-days: 7
+
+  native:
+    needs: [inputs, build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 80
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.inputs.outputs.matrix) }}
+    name: Prequalify ${{ matrix.behavior }} on Android
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: driver-prequalification-inputs-${{ github.run_attempt }}
+          path: evidence
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: driver-reference-apk-${{ matrix.pr }}-${{ matrix.sha }}-${{ github.run_attempt }}
+          path: binary
+      - name: Enable KVM and install hierarchy reader
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          python3 -m pip install --target "$RUNNER_TEMP/native-python" uiautomator2==3.7.1
+      - uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
+        env:
+          SOURCE_SHA: ${{ matrix.sha }}
+          BEHAVIOR: ${{ matrix.behavior }}
+          DRIVER_SHA: ${{ github.event.pull_request.head.sha }}
+          PYTHONPATH: ${{ runner.temp }}/native-python
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          ram-size: 4096M
+          disk-size: 8G
+          script: python3 mobile/tools/paired-financial/paired_financial_prequal.py native evidence
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: driver-prequalification-${{ matrix.pr }}-${{ matrix.sha }}-${{ github.run_attempt }}
+          path: evidence/native/
+          if-no-files-found: error
+          retention-days: 7

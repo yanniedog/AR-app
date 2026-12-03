@@ -14,5 +14,7 @@ test "$hash" = "$(adb exec-out cat "$installed" | sha256sum | cut -d' ' -f1)"
 jq -n --arg s "$SOURCE_SHA" --arg a "$hash" '{sourceSha:$s,apkSha256:$a}' > "$dir/installed.json"
 python3 mobile/tools/paired-financial/paired_financial_session.py "$dir/session-script.json"
 jq '{latestRunDate:(.tag | capture("app-payload-(?<day>[0-9-]+)-r[0-9]+").day)}' evidence/sources/edition.json > payload-check.json
-node mobile/tools/app-explorer/driver.mjs --mode session --session-script "$dir/session-script.json" --fresh --out "$dir"
+python3 mobile/tools/paired-financial/paired_financial_public_seed.py seed evidence/sources "$dir"
+node mobile/tools/app-explorer/driver.mjs --mode session --session-script "$dir/session-script.json" --out "$dir"
+python3 mobile/tools/paired-financial/paired_financial_public_seed.py verify evidence/sources "$dir"
 python3 mobile/tools/paired-financial/paired_financial_measure.py native evidence --role "$ROLE"
