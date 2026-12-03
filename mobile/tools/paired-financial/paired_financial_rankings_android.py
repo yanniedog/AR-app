@@ -8,7 +8,7 @@ import re
 import sys
 from urllib.parse import quote
 
-from paired_financial_android import Native, PACKAGE, adb, shell
+from paired_financial_android import Native, PACKAGE, adb, bounds, shell
 from paired_financial_rankings import expected_rows
 
 
@@ -97,16 +97,19 @@ def verify(sources, apk, output):
             checked.append(dict(direction=direction, coverage='insufficient', announcement=announcement))
             continue
         measured = [row for row in rows if row['days'] is not None]
+        titles = {
+            (f"{r['rank']} · {r['bank']}" if 'rank' in r else r['bank']): r for r in rows
+        }
         for order, extreme in [('Fastest first', min), ('Slowest first', max)]:
             tap(order)
             days = extreme(row['days'] for row in measured)
-            tied = [r for r in measured if r['days'] == days]
-
             def match(frame):
-                for row in tied:
-                    identity = f"{row['rank']} · {row['bank']}"
-                    if facts_below(frame, identity, expected(row)):
-                        return row
+                visible = [(bounds(n)[1], n.get('text')) for n in frame.nodes if n.get('text') in titles]
+                if visible:
+                    _, title = min(visible)
+                    first = titles[title]
+                    if first['days'] == days and facts_below(frame, title, expected(first)):
+                        return first
 
             frame = native.wait('ranked', match, timeout=180)
             row = match(frame)
