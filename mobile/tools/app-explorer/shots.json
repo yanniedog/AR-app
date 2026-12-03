@@ -41,10 +41,10 @@
     "why": "trends charts; window options on one scrolling line"
   },
   {
-    "name": "search",
-    "open": "/search?section=Savings",
+    "name": "published-savings",
+    "open": "/catalogue?view=tiers&section=Savings",
     "scroll": 0,
-    "why": "Savings list, saved requirement and visible counts, recovery action when all matches are hidden"
+    "why": "Verify the first Savings rates page shows product names, banks, advertised rates and tier conditions. The paired ordinary-phone product detail capture compares each rate requiring more than three significant digits with its exact source tier."
   },
   {
     "name": "bank-rates",
