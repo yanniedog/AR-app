@@ -50,7 +50,7 @@ class NativeSelectedTier(unittest.TestCase):
             with self.subTest(scenario), TemporaryDirectory() as tmp:
                 root = Path(tmp)
                 before, after = ET.Element("hierarchy"), ET.Element("hierarchy")
-                group = node(before)
+                group = node(before, "published-deposit-tiers-Savings-" + edition["coreSha256"] + "-1-1", bounds="[10,50][710,1400]")
                 title = node(
                     group, rid, "Foreign Currency · Bank · Advertised rate · 2.225%"
                 )
@@ -58,6 +58,7 @@ class NativeSelectedTier(unittest.TestCase):
                     title.set("bounds", "[20,-10][400,300]")
                 node(
                     group,
+                    rid=json.dumps(["published-deposit-details", "bank|A", 6 if scenario == "preceding button" else 7], separators=(",", ":")),
                     label="Product details",
                     clickable="true",
                     enabled="true",
@@ -70,7 +71,7 @@ class NativeSelectedTier(unittest.TestCase):
                     "selected-offer-rate",
                     "2.23%" if scenario == "rounded" else "2.2250%",
                 )
-                for stem, tree in [("before", before), ("after", after)]:
+                for stem, tree in [("before", before), ("action", before), ("after", after)]:
                     (root / ("selected-tier-" + stem + ".xml")).write_bytes(
                         ET.tostring(tree)
                     )

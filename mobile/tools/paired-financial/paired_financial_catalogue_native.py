@@ -102,61 +102,42 @@ def visible(node):
 
 def select_published_tier(reader, section, expected, edition, out):
     """Tap a real row's own button, then bind its visible price to the same key and tier."""
-    for attempt in range(12):
+    chosen = None
+    for attempt in range(35):
         raw, nodes = reader.view()
-        tree = ET.fromstring(raw)
-        groups = []
-        for group in tree.iter("node"):
-            children = [n for n in group.iter("node") if n.get("package") == PACKAGE]
-            titles = [
-                n
-                for n in children
-                if native_id(n).startswith('["published-deposit-tier",')
-            ]
-            buttons = [
-                n for n in children if text(n) == "Product details" and enabled(n)
-            ]
-            if (
-                len(titles) == 1
-                and len(buttons) == 1
-                and visible(titles[0])
-                and visible(buttons[0])
-                and rectangle(titles[0])[3] <= rectangle(buttons[0])[1]
-            ):
-                groups.append((len(children), titles[0], buttons[0]))
-        if groups:
-            _, title, button = min(groups, key=lambda entry: entry[0])
-            break
-        body = next(
-            (n for n in nodes if native_id(n).startswith("published-deposit-tiers-")),
-            None,
-        )
+        body = next((n for n in nodes if native_id(n).startswith('published-deposit-tiers-')), None)
         if body is None:
-            raise ValueError("Lost the edition-bound tier list")
+            raise ValueError('Lost the edition-bound tier list')
         left, top, right, bottom = rectangle(body)
+        contained = [n for n in body.iter('node') if visible(n) and
+                     top < rectangle(n)[1] < rectangle(n)[3] < bottom and
+                     left <= rectangle(n)[0] < rectangle(n)[2] <= right]
+        if chosen is None:
+            titles = [n for n in contained if native_id(n).startswith('["published-deposit-tier",')]
+            if titles:
+                chosen = titles[0]
+                _, key, tier = json.loads(native_id(chosen))
+                rate = validate_title(chosen, expected[key, tier])
+                keyboard()
+                (out / 'selected-tier-before.xml').write_bytes(raw)
+                (out / 'selected-tier-before.png').write_bytes(adb('exec-out', 'screencap', '-p'))
+        if chosen is not None:
+            buttons = [n for n in contained if native_id(n).startswith('["published-deposit-details",')
+                       and json.loads(native_id(n)) == ['published-deposit-details', key, tier]
+                       and text(n) == 'Product details' and enabled(n)]
+            if len(buttons) == 1:
+                button = buttons[0]
+                keyboard()
+                (out / 'selected-tier-action.xml').write_bytes(raw)
+                (out / 'selected-tier-action.png').write_bytes(adb('exec-out', 'screencap', '-p'))
+                write(out / 'selected-tier-touch.json', dict(buttonBounds=rectangle(button), tierId=native_id(chosen)))
+                break
         x, height = (left + right) // 2, bottom - top
-        adb(
-            "shell",
-            "input",
-            "swipe",
-            str(x),
-            str(top + height * 3 // 4),
-            str(x),
-            str(top + height // 2),
-            "450",
-        )
+        adb('shell', 'input', 'swipe', str(x), str(top + height * 3 // 4),
+            str(x), str(top + height // 2), '600')
     else:
-        raise ValueError("No selectable, fully visible catalogue tier on the handset")
-    _, key, tier = json.loads(native_id(title))
-    row = expected[key, tier]
-    rate = validate_title(title, row)
-    keyboard()
-    (out / "selected-tier-before.xml").write_bytes(raw)
-    (out / "selected-tier-before.png").write_bytes(adb("exec-out", "screencap", "-p"))
-    write(
-        out / "selected-tier-touch.json",
-        dict(buttonBounds=rectangle(button), tierId=native_id(title)),
-    )
+        (out / 'unselected-handset.xml').write_bytes(raw)
+        raise ValueError('No native Product details action for the selected published tier')
     press(button)
     wanted = [
         "rate-evidence",

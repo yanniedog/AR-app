@@ -370,43 +370,32 @@ def selected_quote(root, core, edition, section):
             and 0 < top < bottom < 1600
         )
 
+    def catalogue_nodes(tree):
+        prefix = f"published-deposit-tiers-{section}-{edition['coreSha256']}-"
+        lists = [n for n in tree.iter("node") if native_id(n).startswith(prefix) and handset(n)]
+        if len(lists) != 1:
+            raise ValueError("Selection has no unique edition-bound list")
+        left, top, right, bottom = rectangle(lists[0])
+        return [n for n in lists[0].iter("node") if handset(n) and
+                left <= rectangle(n)[0] < rectangle(n)[2] <= right and top < rectangle(n)[1] < rectangle(n)[3] < bottom]
+
     before, after = read("selected-tier-before"), read("selected-tier-after")
     title_id = json.dumps(
         ["published-deposit-tier", key, tier], separators=(",", ":"), ensure_ascii=False
     )
-    titles = [n for n in before.iter("node") if native_id(n) == title_id and handset(n)]
+    titles = [n for n in catalogue_nodes(before) if native_id(n) == title_id]
     if len(titles) != 1:
         raise ValueError("The original chosen tier was not fully visible")
     action = json.loads((root / "selected-tier-touch.json").read_bytes())
     if action["tierId"] != title_id:
         raise ValueError("Tap was recorded for another tier")
-    found = False
-    for group in before.iter("node"):
-        group_titles = [
-            n
-            for n in group.iter("node")
-            if native_id(n).startswith('["published-deposit-tier",')
-        ]
-        buttons = [
-            n
-            for n in group.iter("node")
-            if n.get("content-desc") == "Product details"
-            and n.get("clickable") == "true"
-        ]
-        if (
-            group_titles == titles
-            and len(buttons) == 1
-            and handset(buttons[0])
-            and rectangle(titles[0])[3] <= rectangle(buttons[0])[1]
-            and buttons[0].get("enabled") == "true"
-            and list(rectangle(buttons[0])) == action["buttonBounds"]
-        ):
-            found = True
-            break
-    if not found:
-        raise ValueError(
-            "Tap was not bound to the selected native tier's Product details button"
-        )
+    touch = read("selected-tier-action")
+    button_id = json.dumps(["published-deposit-details", key, tier], separators=(",", ":"), ensure_ascii=False)
+    buttons = [n for n in catalogue_nodes(touch) if native_id(n) == button_id
+               and n.get("content-desc") == "Product details" and n.get("enabled") == "true"
+               and n.get("clickable") == "true" and list(rectangle(n)) == action["buttonBounds"]]
+    if len(buttons) != 1:
+        raise ValueError("Tap was not bound to the chosen product and tier")
     amount = validate_title(titles[0], matches[0])
     quote_id = [
         "rate-evidence",
