@@ -51,7 +51,7 @@ const CONTROLS: readonly Entry[] = [
 export function RatesIconKey({ section }: { section: SectionKey }) {
   const theme = useTheme();
   const groups: { title: UiLabel; entries: readonly Entry[] }[] = [
-    { title: 'Product facts', entries: [...PRODUCT_FACTS[section], ...PRODUCT_STATUS] },
+    { title: 'Product facts', entries: [...PRODUCT_FACTS[section], ...PRODUCT_STATUS.filter(entry => section !== 'Mortgage' || entry.icon !== 'warning-outline')] },
     ...(ROW_VERIFICATION_RECEIPTS_AVAILABLE ? [{ title: 'Freshness' as const, entries: Object.values(RATE_FRESHNESS_SYMBOLS) }] : []),
     { title: 'Rates controls', entries: CONTROLS },
   ];

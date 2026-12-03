@@ -414,13 +414,13 @@ test('Clear all filters removes temporary filters, search, scope and saved requi
   } finally { act(() => tree.unmount()); }
 });
 
-test('comparison uncertainty counts the complete filtered result set, not the pre-filter catalogue or current page', () => {
+test('mortgage results retain the filtered page without a summary eligibility warning', () => {
   const tree = mount();
   try {
     act(() => useMortgageComparison.setState({ loanAmount: '300000', lvr: '80' }));
     act(() => updateRatesSection('Mortgage', { filters: { ...MORTGAGE_CRITERIA_FILTERS, includeNonStandard: true, providers: ['B'] } }));
     expect(tree.root.findByType('FlashList').props.data).toHaveLength(20);
-    expect(tree.root.findAllByType('AppText').some((node: any) => node.props.children === 'Eligibility unverified · 22')).toBe(true);
+    expect(tree.root.findAllByType('AppText').some((node: any) => String(node.props.children).startsWith('Eligibility unverified'))).toBe(false);
   } finally { act(() => tree.unmount()); }
 });
 

@@ -446,6 +446,17 @@ test.each([
   } finally { act(() => tree.unmount()); }
 });
 
+test.each([['FIXED', 'Fixed', 'mortgageFixed'], ['VARIABLE', 'Variable', 'mortgageVariable']])(
+  'shows the published %s structure as readable mortgage text', (rate_type, label, color) => {
+    const tree = render({ ...row, rate_type, ribbon_rate_structure: undefined });
+    try {
+      const text = tree.root.findByProps({ testID: 'compact-mortgage-structure' });
+      expect(text.props.children).toBe(label);
+      expect(text.props.color).toBe(color);
+      expect(mainTarget(tree).props.accessibilityLabel).toContain(label);
+    } finally { act(() => tree.unmount()); }
+  });
+
 test('provisional mortgage rows retain their repayment line without showing a stale amount', () => {
   const tree = render({ ...row, repayment_type: 'INTEREST_ONLY' }, { repaymentAmount: 'pending' });
   try {

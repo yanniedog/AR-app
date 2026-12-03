@@ -584,12 +584,11 @@ export default function RatesWorkspace() {
     : null;
   const mortgageScope = useMemo(() => {
     if (section !== 'Mortgage') {
-      return { rows: baseRows, unverified: 0, unverifiedRows: new WeakSet<RateRow>(), invalid: false };
+      return { rows: baseRows, unverifiedRows: new WeakSet<RateRow>(), invalid: false };
     }
     if (!mortgagePricingReady) {
       return {
         rows: [] as RateRow[],
-        unverified: 0,
         unverifiedRows: new WeakSet<RateRow>(),
         invalid: mortgageInputsInvalid,
       };
@@ -602,14 +601,12 @@ export default function RatesWorkspace() {
     const scoped = new Set(baseRows);
     const rows = publicPricing.mortgageScope.rows.filter(row => scoped.has(row));
     const unverifiedRows = new WeakSet<RateRow>();
-    let unverified = 0;
     for (const row of rows) {
       if (publicPricing.mortgageScope.unverifiedRows.has(row)) {
         unverifiedRows.add(row);
-        unverified += 1;
       }
     }
-    return { rows, unverified, unverifiedRows, invalid: publicPricing.mortgageScope.invalid };
+    return { rows, unverifiedRows, invalid: publicPricing.mortgageScope.invalid };
   }, [section, baseRows, publicPricing.mortgageScope, resolvedCatalogueRows, mortgagePricingReady, mortgageInputsInvalid, indexedPricing, path.length, hierarchyScoped]);
 
   const savedSavingsScope = section === 'Savings' && profileSectionCount(prefs.profileFilters, section) > 0;
@@ -652,10 +649,6 @@ export default function RatesWorkspace() {
     mortgageSearchActive ? filterDetails : undefined,
     section, suitabilityRevision,
     publicPricing.ready && preparedResults.ready && suitabilityReady,
-  );
-  const unverifiedResultCount = useMemo(
-    () => (section !== 'Mortgage' || mortgageScope.unverified === 0 ? 0 : rows.reduce((count, row) => count + (mortgageScope.unverifiedRows.has(row) ? 1 : 0), 0)),
-    [section, rows, mortgageScope.unverified, mortgageScope.unverifiedRows],
   );
   const catalogueDetails = verifiedCatalogueDetails(core, coreIntegrity, manifest, details);
   // Only the no-listed-rate view and its filter draft read this inventory.
@@ -1397,7 +1390,7 @@ export default function RatesWorkspace() {
               onResetView={section === 'Savings' && (filters.includeLowSavingsRates || task.includeNonStandardOverride === true) ? resetRatesView : undefined} />
             {section === 'Mortgage' ? <MortgageComparisonControls onPendingChange={setMortgageDraftPending} collapsible open={scenarioOpen} onOpenChange={setScenarioOpen}
               catalogue={catalogue} rows={core.sections.Mortgage.rates} filters={effectiveFilters}
-              unverified={mortgageCriteriaReady || isDefaultMortgageBrowse ? unverifiedResultCount : 0} invalid={mortgageScope.invalid} /> : null}
+              invalid={mortgageScope.invalid} /> : null}
             {mortgageSearchActive && catalogue.status !== 'unavailable' ? <><PublicPricingCoverage section={section} rows={pricingCandidates} scenario={scenario} scenarioForRow={rowScenario} compact
               pricingSummary={publicPricing.ready ? {
                 priced: baseRows.length,

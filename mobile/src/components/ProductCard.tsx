@@ -40,7 +40,7 @@ import { rateEvidenceId } from '../data/exactRateMove';
 import { sourceRowForPublicRow } from '../data/publicRateIntegration';
 import { scopedRateConditions } from '../data/rateConditions';
 import { scopedFinancialConditionFacts, type ScopedFinancialConditionPresentation } from '../data/scopedFinancialConditionFacts';
-import { uiAccessBadge, uiConditionTag, uiListedLvr, uiLoanPurpose } from '../lib/financialUiCopy';
+import { uiAccessBadge, uiConditionTag, uiListedLvr, uiLoanPurpose, uiRateStructure } from '../lib/financialUiCopy';
 import { uiCount, uiJoin, uiLabel, uiMoney, uiProductName, uiProviderName, uiProviderShort, type UiChild, type UiCopy, type UiText } from '../lib/uiCopy';
 import { productSaveIdentity } from '../lib/productSaveIdentity';
 
@@ -50,7 +50,7 @@ function chips(row: RateRow, section: SectionKey, conditional: boolean, conditio
   const sourceBalance = conditions.facts.filter(f => f.kind === 'published-balance-range' && (section === 'Mortgage' || f.subject === 'balance' || f.subject === 'deposit-balance'));
   const sourceTerm = conditions.facts.filter(f => f.kind === 'published-term-range');
   if (section === 'Mortgage') {
-    if (row.ribbon_rate_structure) out.push(humanizeEnum(row.ribbon_rate_structure));
+    if (row.ribbon_rate_structure || row.rate_type) out.push(uiRateStructure(row));
     const term = formatTerm(row);
     if (term) out.push(term);
     if (row.repayment_type ?? row.ribbon_repayment_type)
@@ -245,12 +245,15 @@ function ProductCardView({
     : favorite ? 'Remove all rates' : 'Save all rates',
     ', ', saveIdentity.name);
 
+  const productTitle = showLenderAction ? uiJoin(uiProviderShort(row), ' · ', uiProductName(row)) : uiProductName(row);
+  const structure = section === 'Mortgage' ? uiRateStructure(row) : null;
+  const structureColor = structure === 'Fixed' ? 'mortgageFixed' : structure === 'Variable' ? 'mortgageVariable' : null;
   const facet = React.useMemo(() => compactProductFacet(row, section, conditions), [row, section, conditions]);
   const unknown = comparisonUnverified || !facet.known || qualifier.facts.some(fact => 'state' in fact && fact.state === 'unknown');
   const statusIcons: (keyof typeof Ionicons.glyphMap)[] = [
     ...(qualifier.conditional ? ['flash-outline' as const] : []),
     ...(unknown ? ['help-circle-outline' as const] : []),
-    ...(conditions.unresolved.length ? ['warning-outline' as const]
+    ...(conditions.unresolved.length && section !== 'Mortgage' ? ['warning-outline' as const]
       : access.restricted || access.verify || nonStandard ? ['people-outline' as const] : []),
   ];
   const enlargedText = fontScale > 1;
@@ -403,7 +406,8 @@ function ProductCardView({
           }}
         >
           <AppText testID="compact-product-name" variant="small" weight="600" numberOfLines={enlargedText ? 2 : 1}
-            onLayout={recordRegion('name')} style={{ minHeight: COMPACT_ROW.lineHeight }}>{showLenderAction ? uiJoin(uiProviderShort(row), ' · ', uiProductName(row)) : uiProductName(row)}</AppText>
+            onLayout={recordRegion('name')} style={{ minHeight: COMPACT_ROW.lineHeight }}>{structureColor ? <><AppText testID="compact-mortgage-structure" variant="small"
+              weight="600" color={structureColor}>{structure}</AppText>{uiLabel(' · ')}{productTitle}</> : productTitle}</AppText>
           <View key={geometryKey} testID="compact-product-line2" pointerEvents={scrollFacts ? 'auto' : 'none'} accessible={false}
             accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
             onLayout={recordRegion('line2')} style={{ flexDirection: 'column' }}>
