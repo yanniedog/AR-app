@@ -2,6 +2,7 @@ import hashlib
 import json
 import re
 from collections import defaultdict
+from datetime import datetime, timezone
 from decimal import Decimal
 from urllib.parse import quote, urlsplit
 from pathlib import Path
@@ -41,11 +42,14 @@ def bank_product_response(archive, holders, row):
     if not root.endswith("/cds-au/v1/banking/products"):
         root += ("" if root.endswith("/cds-au/v1") else "/cds-au/v1") + "/banking/products"
     url = root + "/" + quote(row["product_id"],safe="")
+    started = datetime.now(timezone.utc).isoformat()
     body = archive.fetch(url,"x-v: 7","x-min-v: 7","Accept: application/json",public_bank=True)
+    completed = datetime.now(timezone.utc).isoformat()
     product = json.loads(body)["data"]
     if (product["productId"],product["productCategory"]) != (row["product_id"],row["category"]):
         raise ValueError("Different Savings product at registered bank")
-    return dict(url=url,sha256=hashlib.sha256(body).hexdigest(),lastUpdated=product.get("lastUpdated"))
+    return dict(url=url,sha256=hashlib.sha256(body).hexdigest(),requestStartedAt=started,responseCompletedAt=completed,
+                lastUpdated=product.get("lastUpdated"))
 
 
 def freeze_precision_sources(core, details, identities, archive):
