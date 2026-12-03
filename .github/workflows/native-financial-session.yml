@@ -7,7 +7,8 @@ on:
       - '.github/workflows/paired-financial-evidence.yml'
       - 'mobile/tools/paired-financial/paired_financial_capture.sh'
       - 'mobile/tools/paired-financial/paired_financial_session*'
-      - 'mobile/tools/paired-financial/paired_financial_drag.mjs'
+      - 'mobile/tools/paired-financial/paired_financial_drag.py'
+      - 'mobile/tools/paired-financial/paired_financial_adb.sh'
       - 'mobile/tools/paired-financial/paired_financial_viewport.py'
       - 'mobile/tools/paired-financial/paired_financial_reference.py'
 permissions:

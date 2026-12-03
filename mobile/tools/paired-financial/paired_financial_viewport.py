@@ -106,9 +106,11 @@ def screen_observations(directory):
 
 
 def compare_viewports(root):
+    from paired_financial_drag import verify_drags
     comparisons = {}
     for role in ('base', 'candidate'):
         directory = root / role
+        verify_drags(directory)
         measurements = {phase: profile(read(directory / ('system-viewport-' + phase + '.json')))
                         for phase in ('before', 'after')}
         measurements['screens'] = screen_observations(directory)

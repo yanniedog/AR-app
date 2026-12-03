@@ -20,7 +20,13 @@ python3 mobile/tools/paired-financial/paired_financial_session.py "$dir/session-
 jq '{latestRunDate:(.tag | capture("app-payload-(?<day>[0-9-]+)-r[0-9]+").day)}' evidence/sources/edition.json > payload-check.json
 python3 mobile/tools/paired-financial/paired_financial_public_seed.py seed evidence/sources "$dir"
 python3 mobile/tools/paired-financial/paired_financial_viewport.py "$dir" before
-node mobile/tools/app-explorer/driver.mjs --mode session --session-script "$dir/session-script.json" --out "$dir"
+# Keep the independent App Explorer engine unchanged and scope the bounded drag
+# transport to this one paired process. Actual OS input and native motion are checked.
+transport=$(mktemp -d)
+install -m 755 mobile/tools/paired-financial/paired_financial_adb.sh "$transport/adb"
+PAIRED_PLATFORM_ADB="$(command -v adb)" PAIRED_GESTURE_TOOL="$PWD/mobile/tools/paired-financial/paired_financial_drag.py" \
+  PAIRED_NATIVE_DIR="$PWD/$dir" PATH="$transport:$PATH" \
+  node mobile/tools/app-explorer/driver.mjs --mode session --session-script "$dir/session-script.json" --out "$dir"
 python3 mobile/tools/paired-financial/paired_financial_viewport.py "$dir" after
 python3 mobile/tools/paired-financial/paired_financial_public_seed.py verify evidence/sources "$dir"
 python3 mobile/tools/paired-financial/paired_financial_measure.py native evidence --role "$ROLE"

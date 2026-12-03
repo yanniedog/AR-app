@@ -1,9 +1,11 @@
 import copy
-import subprocess
 from pathlib import Path
+from unittest.mock import patch
+import tempfile
 import unittest
 
-from paired_financial_viewport import observe, profile
+from paired_financial_viewport import observe, profile, read, write
+from paired_financial_drag import descriptor, drag_data, requested, transfer
 
 
 def action(desc, rid, bounds):
@@ -20,7 +22,40 @@ class ViewportTests(unittest.TestCase):
         self.step = dict(name='open app', keyboardMeasurement='measured')
 
     def test_real_list_drag_protocol(self):
-        subprocess.run(['node', '--test', str(Path(__file__).with_name('test_financial_drag.mjs'))], check=True)
+        drag = drag_data(self.capture, 'down')
+        self.assertEqual(drag['first'] - drag['last'], 192)
+        self.assertGreater(drag['last'], self.capture['nodes'][0]['bounds'][1])
+        self.assertEqual(drag['events'][-2:], ['sleep 0.12', 'input motionevent UP 360 ' + str(drag['last'])])
+        with self.assertRaisesRegex(ValueError, 'single measured'):
+            drag_data(dict(self.capture, nodes=self.capture['nodes'] * 2), 'down')
+
+    def test_only_explicit_expected_swipe_is_transported(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            directory = Path(tmp)
+            ui = directory / 'ui'
+            ui.mkdir()
+            before = ui / '001-open-app.nodes.json'
+            write(before, self.capture)
+            script = [dict(name='open app'), dict(name='scroll rates 1', scroll='down', times=1,
+                                                  boundedFinancialDrag=True, scrollFraction=0.12)]
+            write(directory / 'session-script.json', script)
+            self.assertIsNone(descriptor([script[0]], before, [before]))
+            args = ['shell', requested('down')]
+            with patch('paired_financial_drag.subprocess.run') as run:
+                run.return_value.returncode = 0
+                transfer(directory, 'adb-real', args)
+                self.assertEqual(run.call_count, 1)
+                entry, = read(directory / 'financial-drags.json')
+                self.assertEqual(entry['requested'], args)
+                self.assertEqual(entry['returncode'], 0)
+                self.assertEqual(entry['checkpoint'], 'scroll rates 1')
+                with self.assertRaisesRegex(ValueError, 'extra financial drag'):
+                    transfer(directory, 'adb-real', args)
+            other = ['shell', requested('up')]
+            with patch('paired_financial_drag.os.execv', side_effect=SystemExit) as forward:
+                with self.assertRaises(SystemExit):
+                    transfer(directory, 'adb-real', other)
+                forward.assert_called_once_with('adb-real', ['adb-real', *other])
 
     def test_real_visible_stable_identity(self):
         actual = observe(self.capture, self.step)
