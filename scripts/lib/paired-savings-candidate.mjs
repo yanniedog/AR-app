@@ -21,7 +21,7 @@ export function savingsCandidateVerified(identity, read) {
       r.repository?.full_name === repo &&
       r.pull_requests?.some((pr) => pr.number === number && pr.head?.sha === sha && pr.base?.sha === baseSha),
   );
-  const run = runs.sort((a, b) => b.run_number - a.run_number)[0];
+  const run = runs.reduce((latest, next) => !latest || next.run_number > latest.run_number ? next : latest, null);
   if (
     !run ||
     !positive(run.id) ||

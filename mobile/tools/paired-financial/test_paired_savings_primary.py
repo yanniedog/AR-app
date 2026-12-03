@@ -3,10 +3,15 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from paired_savings_primary import source_for_selected
+from paired_savings_primary import original_deposit_rate, source_for_selected
 
 
 class OriginalBankPrice(unittest.TestCase):
+    def test_original_deposit_occurrence_must_exist_in_an_array_of_rate_objects(self):
+        for product in ({}, {"depositRates": {}}, {"depositRates": [{}]}, {"depositRates": [{}, None]}):
+            with self.subTest(product=product), self.assertRaisesRegex(ValueError, "deposit rate occurrence 2"):
+                original_deposit_rate(product, 2)
+
     def test_precise_zar_tier_requires_original_bytes_pointer_bounds_and_condition(self):
         digest = "cc89ae1d3c14044ba21f25bb7a6b00163cca254616bc7710f11c43c25f39c8b0"
         row = dict(

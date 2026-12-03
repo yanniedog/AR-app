@@ -14,6 +14,13 @@ def exact_decimal(value):
     return result
 
 
+def original_deposit_rate(bank, tier):
+    rates = bank.get("depositRates")
+    if not isinstance(rates, list) or not 1 <= tier <= len(rates) or not isinstance(rates[tier - 1], dict):
+        raise ValueError(f"Original bank response lacks deposit rate occurrence {tier}")
+    return rates[tier - 1]
+
+
 def source_for_selected(root, core, details, selected):
     """Prove the immutable edition figure independently of a rounded app display or mutable website."""
     rows = {(row["product_key"], row["rate_index"]): row for row in core["sections"]["Savings"]["rates"]}
@@ -38,7 +45,7 @@ def source_for_selected(root, core, details, selected):
         bank = json.loads(body)["data"]
         if (bank.get("productId"), bank.get("productCategory")) != (row["product_id"], row["category"]):
             raise ValueError("Selected rate belongs to a different bank product")
-        bank_row = bank["depositRates"][tier - 1]
+        bank_row = original_deposit_rate(bank, tier)
         pointer = f"/data/depositRates/{tier-1}"
         relevant = [
             entry
