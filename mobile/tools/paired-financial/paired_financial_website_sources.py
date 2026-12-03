@@ -3,6 +3,7 @@ import gzip
 import io
 import json
 import re
+from datetime import date
 from pathlib import Path
 from urllib.parse import parse_qsl, quote, unquote, urlsplit, urlunsplit
 
@@ -58,29 +59,65 @@ def destinations(details, sources, keys):
 
 
 
-def public_assets(manifest, archive, core_sha, details_sha):
-    """Return edition-bound public discovery/rate bytes and keys in the app cache format."""
-    capability = manifest.get('public_rate_catalogue')
-    if capability is None:
-        return {}, {}
-    identity = dict(schemaVersion=1, runDate=manifest['run_date'], coreSha256=core_sha,
-                    detailsSha256=details_sha, generationId=manifest['source_observation']['generation_id'])
-    if any(capability.get(k) != v for k, v in identity.items()):
-        raise ValueError('Unbound lender website catalogue capability')
-    content_key = digest(canonical(capability))
-    products, files = {}, {}
-    tag = manifest['tag']
-    expected_root = 'https://github.com/yanniedog/AR-local/releases/download/' + tag + '/'
-    assets = [capability['index'], *capability['shards']]
-    if len(assets) > 129 or sum(a['decodedBytes'] for a in assets) > 64 * 1024 * 1024:
+def within_bytes(value, limit):
+    return type(value) is int and 0 < value <= limit
+
+
+def catalogue_descriptors(manifest, capability):
+    mib = 1024 * 1024
+    files = manifest['files']
+    if ('public_rate_catalogue' in files or not within_bytes(files['core']['bytes'], mib)
+            or not isinstance(capability['shards'], list) or len(capability['shards']) > 128):
         raise ValueError('Public catalogue asset bounds exceeded')
+    assets = [capability['index'], *capability['shards']]
+    names = {file['name'] for file in files.values()}
+    digests = set()
+    total = 0
+    expected_root = 'https://github.com/yanniedog/AR-local/releases/download/' + manifest['tag'] + '/'
     for ordinal, descriptor in enumerate(assets):
+        if not isinstance(descriptor, dict) or set(descriptor) != {'name','url','sha256','bytes','decodedBytes','encoding'}:
+            raise ValueError('Invalid public catalogue descriptor')
         name, sha = descriptor['name'], descriptor['sha256']
-        kind = r'shard-\d{4}' if ordinal else 'index'
+        kind = r'shard-[0-9]{4}' if ordinal else 'index'
+        if not isinstance(name, str) or not isinstance(sha, str) or not re.fullmatch(r'[a-f0-9]{64}', sha):
+            raise ValueError('Unbound lender website asset identity')
         pattern = 'public-rate-' + kind + '-' + manifest['run_date'] + '-' + sha[:12] + r'\.json\.gz'
-        if (not re.fullmatch(r'[a-f0-9]{64}', sha) or not re.fullmatch(pattern, name)
+        if (not re.fullmatch(pattern, name) or name in names or sha in digests
                 or descriptor['url'] != expected_root + name or descriptor['encoding'] != 'gzip'):
             raise ValueError('Unbound lender website asset identity')
+        if (not within_bytes(descriptor['bytes'], mib if ordinal else mib // 4)
+                or not within_bytes(descriptor['decodedBytes'], 4 * mib if ordinal else 2 * mib)):
+            raise ValueError('Public catalogue asset bounds exceeded')
+        names.add(name)
+        digests.add(sha)
+        total += descriptor['decodedBytes']
+    if total > 24 * mib:
+        raise ValueError('Public catalogue aggregate decoded bytes exceed the application limit')
+    return assets
+
+
+def public_assets(manifest, archive, core_sha, details_sha):
+    """Return edition-bound public discovery/rate bytes and keys in the app cache format."""
+    if 'public_rate_catalogue' not in manifest:
+        return {}, {}
+    capability = manifest['public_rate_catalogue']
+    tag, day = manifest['tag'], manifest['run_date']
+    identity = dict(schemaVersion=1, runDate=day, coreSha256=core_sha,
+                    detailsSha256=details_sha, generationId=manifest['source_observation']['generation_id'])
+    if (not isinstance(capability, dict) or set(capability) != set(identity) | {'index','shards'}
+            or type(capability.get('schemaVersion')) is not int or any(capability.get(k) != v for k,v in identity.items())
+            or manifest.get('repo') != 'yanniedog/AR-local' or not manifest.get('payload_revision')
+            or not re.fullmatch(r'app-payload-' + re.escape(day) + '-r[0-9]{6}', tag)
+            or date.fromisoformat(day).isoformat() != day or not isinstance(identity['generationId'], str)
+            or not 0 < len(identity['generationId']) <= 256
+            or not all(re.fullmatch(r'[a-f0-9]{64}', sha) and manifest['files'][key]['sha256'] == sha
+                       for key,sha in [('core',core_sha),('details',details_sha)])):
+        raise ValueError('Unbound lender website catalogue capability')
+    assets = catalogue_descriptors(manifest, capability)
+    content_key = digest(canonical(capability))
+    products, files = {}, {}
+    for descriptor in assets:
+        name, sha = descriptor['name'], descriptor['sha256']
         data = rate_sources.verified(archive.fetch(rate_sources.DELIVERY + tag + '/' + name), sha)
         if len(data) != descriptor['bytes']:
             raise ValueError('Lender website asset size mismatch')
