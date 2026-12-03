@@ -863,7 +863,10 @@ class Explorer {
     for (const sel of startSel) start = start || await this.find(sel, 3000);
     if (!start) return this.record('audit start', { error: `${kind} audit button not found` });
     const priorUrls = new Set(this.current.nodes.map(n => `${n.text} ${n.desc}`).join('\n').match(/https:\/\/paste\.(?:rs|c-net\.org)\/[A-Za-z0-9._~-]+/g) || []);
+    const deviceSeconds = Number(sh('date +%s', { allowFail: true })?.trim());
     const t0 = Date.now();
+    const startedAfter = Number.isSafeInteger(deviceSeconds) && deviceSeconds > 0
+      ? deviceSeconds * 1000 : Math.floor(t0 / 1000) * 1000;
     sh(`input tap ${centre(start).join(' ')}`);
     console.log(`Audit (${kind}) started`);
     const deadline = t0 + timeoutMin * 60000;
@@ -895,8 +898,12 @@ class Explorer {
       const uploading = texts.some(t => /^(Preparing|Uploading|Verifying)$/.test(t));
       const failedUpload = texts.some(t => /Upload failed|Upload uncertain/.test(t));
       const { counter, results } = auditScreenState(texts);
-      if (counter && counter !== lastCounter) { lastCounter = counter; lastProgressAt = Date.now(); }
-      if (results && lastCounter && resultSwipes === null) {
+      if (counter) {
+        if (counter !== lastCounter || resultSwipes !== null) lastProgressAt = Date.now();
+        lastCounter = counter;
+        resultSwipes = null;
+      }
+      if (results && resultSwipes === null) {
         resultSwipes = 0;
         lastProgressAt = Date.now();
       }
@@ -913,7 +920,7 @@ class Explorer {
         }
         // Result coverage can be below the upload card. Search towards the top
         // first, then down from the controls to find the verified link.
-        if (!uploading && texts.includes('App health audit')) {
+        if (!uploading && texts.some(Boolean)) {
           if (texts.includes('Last audit')) resultSwipes = Math.max(resultSwipes, 5);
           this.swipe(resultSwipes < 5 ? 'up' : 'down', 0.7);
           resultSwipes += 1;
@@ -953,10 +960,21 @@ class Explorer {
       try {
         const { body, status, contentUrl } = await fetchUploadedLog(url);
         audit.logStatus = status;
+        const exported = decodeAuditExport(body);
+        const exportStarted = Date.parse(exported.completion?.startedAt);
+        // A finished report can be the first hierarchy sampled after tapping
+        // Start. Its export still has to belong to the audit just started.
+        if (exportStarted < startedAfter || (!lastCounter && !Number.isFinite(exportStarted))) {
+          audit.url = null;
+          audit.outcome = 'result export freshness unverified';
+          final.step.auditUrl = null;
+          final.step.auditOutcome = audit.outcome;
+          final.step.error = audit.outcome;
+          throw new Error(audit.outcome);
+        }
         audit.logContentUrl = contentUrl;
         fs.writeFileSync(path.join(this.out, 'audit-log.txt'), body);
         audit.logBytes = Buffer.byteLength(body);
-        const exported = decodeAuditExport(body);
         audit.sourceDuplicateItemsRemoved = sourceDuplicateCount(exported);
         const completion = auditCompletion(exported);
         if (completion) audit.completion = completion;
@@ -972,7 +990,7 @@ class Explorer {
     }
     this.audit = audit;
     fs.writeFileSync(path.join(this.out, 'audit.json'), JSON.stringify(audit, null, 2));
-    console.log(`Audit ${kind}: ${url ? `log ${audit.logBytes ?? '?'} bytes from ${url}` : 'no log URL'} after ${Math.round(elapsedMs / 1000)} s`);
+    console.log(`Audit ${kind}: ${audit.url ? `log ${audit.logBytes ?? '?'} bytes from ${audit.url}` : 'no log URL'} after ${Math.round(elapsedMs / 1000)} s`);
   }
 
   async run(step) {
