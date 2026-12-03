@@ -130,6 +130,21 @@ def correction_target(top, target, nodes, anchor, body, loss):
     return ('up' if distance > 0 else 'down'), max(20, pixels)
 
 
+def calibration_events(nodes, direction, pixels):
+    drag = drag_data(dict(size=[720, 1600], nodes=nodes), direction, pixels)
+    x, first, last = drag['x'], drag['first'], drag['last']
+    # Calibration is distinct from the timed user swipe. Feed slow, distinct
+    # coordinates to the scroll view so velocity tracking also sees its stop.
+    steps = (pixels + 7) // 8
+    positions = [first + (last - first) * i // steps for i in range(1, steps + 1)]
+    events = [f'input motionevent DOWN {x} {first}']
+    for y in positions:
+        events.extend(['sleep 0.06', f'input motionevent MOVE {x} {y}'])
+    for y in [last - 1, last, last - 1, last]:
+        events.extend(['sleep 0.10', f'input motionevent MOVE {x} {y}'])
+    return [*events, 'sleep 0.12', f'input motionevent UP {x} {last}']
+
+
 def align(directory, real):
     script = read(directory / 'session-script.json')
     captures = sorted((directory / 'ui').glob('*.nodes.json'))
@@ -181,12 +196,12 @@ def align(directory, real):
             moved = abs(previous_correction['fromTop'] - top)
             loss = max(0, min(36, previous_correction['pixels'] - moved))
         direction, pixels = correction_target(top, target, nodes, anchor, body, loss)
-        data = drag_data(dict(size=[720, 1600], nodes=nodes), direction, pixels)
-        move = dict(fromTop=top, pixels=pixels, direction=direction, events=data['events'],
+        events = calibration_events(nodes, direction, pixels)
+        move = dict(fromTop=top, pixels=pixels, direction=direction, events=events,
                     startedAtMs=time.time_ns() // 1_000_000)
         entry['corrections'].append(move)
         write(ledger, entries)
-        sent = subprocess.run([real, 'shell', ' && '.join(data['events'])], timeout=10)
+        sent = subprocess.run([real, 'shell', ' && '.join(events)], timeout=30)
         move.update(finishedAtMs=time.time_ns() // 1_000_000, returncode=sent.returncode)
         write(ledger, entries)
         sent.check_returncode()

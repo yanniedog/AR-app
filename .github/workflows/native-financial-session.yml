@@ -118,7 +118,11 @@ jobs:
         with:
           name: session-prequalification-${{ matrix.pair.pr }}-candidate-${{ github.run_attempt }}
           path: evidence/candidate
+      - name: Compare the recorded gestures and all native financial viewports
+        run: |
+          PYTHONPATH=mobile/tools/paired-financial python3 -c "from pathlib import Path; from paired_financial_viewport import compare_viewports; compare_viewports(Path('evidence'))"
       - name: Compare the independent financial and native receipts
+        if: success() || failure()
         run: python3 mobile/tools/paired-financial/paired_financial_measure.py compare evidence
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: always()
