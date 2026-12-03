@@ -17,10 +17,11 @@ export default function BankBehaviourScreen() {
   const active = useStore(s => s.activeSection);
   const [section, setSection] = useState(isSectionKey(requested) ? requested : active);
   const [direction, setDirection] = useState<'hike' | 'cut'>('hike');
-  const model = useBankBehaviour(section);
+  const [scope, setScope] = useState<'bank' | 'matching'>('bank');
+  const model = useBankBehaviour(section, scope);
   const [laidOut, setLaidOut] = useState(false);
   const edition = useStore(s => s.manifest?.files.bank_history?.sha256 ?? null);
-  const revision = [edition, section, direction, model.status, model[direction].length].join(':');
+  const revision = [edition, section, direction, scope, model.status, model[direction].length].join(':');
   const auditActions = useMemo(() => ({
     'bank-behaviour.open': () => undefined,
     'bank-behaviour.direction': () => setDirection(current => current === 'hike' ? 'cut' : 'hike'),
@@ -41,6 +42,7 @@ export default function BankBehaviourScreen() {
     ListHeaderComponent={<ScreenContent style={{ paddingBottom: 16 }}><View style={{ gap: 12 }}>
       <SegmentedControl value={section} onChange={setSection} options={sectionSegmentOptions()} />
       <SegmentedControl value={direction} onChange={setDirection} options={[{ value: 'hike', label: 'RBA rises' }, { value: 'cut', label: 'RBA cuts' }]} />
+      <SegmentedControl value={scope} onChange={setScope} options={[{ value: 'bank', label: 'Bank-wide' }, { value: 'matching', label: 'Matching products' }]} />
       <AppText variant="h3">{uiLabel('Fastest observed response')}</AppText>
       <AppText variant="small" color="textMuted">{uiJoin('Advertised rates', ' · ', '28-day estimates')}</AppText>
     </View></ScreenContent>}

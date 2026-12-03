@@ -9,11 +9,11 @@ import { bankBehaviourForSection, type BankBehaviour } from '../../data/bankBeha
 import { uiCount, uiDate, uiJoin, uiLabel, uiNumber, uiPercentage, uiSectionName } from '../../lib/uiCopy';
 import { AppText, Badge, Card } from '../ui';
 
-export function useBankBehaviour(section: SectionKey) {
+export function useBankBehaviour(section: SectionKey, scope: 'bank' | 'matching' = 'bank') {
   const raw = useStore(s => s.bankInsights);
   const core = useStore(s => s.core);
   const integrity = useStore(s => s.coreIntegrity);
-  const includeNonStandard = useStore(s => s.prefs.includeNonStandard);
+  const includeNonStandard = useStore(s => scope === 'bank' || s.prefs.includeNonStandard);
   const details = useStore(s => s.details?.products);
   const ensureDetails = useStore(s => s.ensureDetails);
   const revision = useSuitabilityRevision();
@@ -38,7 +38,7 @@ export function useBankBehaviour(section: SectionKey) {
 }
 
 export function BehaviourFacts({ row }: { row: BankBehaviour }) {
-  const tone = row.amount === 'Full' ? 'primary' : row.amount === 'Above full' ? 'warning' : row.amount === 'Opposite direction' ? 'danger' : 'muted';
+  const tone = row.amount === 'Full' || row.amount === 'Near full' ? 'primary' : row.amount === 'Above full' ? 'warning' : row.amount === 'Opposite direction' ? 'danger' : 'muted';
   return <View style={{ gap: 5 }}>
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
       <Badge tone={tone} label={uiJoin(row.amount, ' · ', uiPercentage(row.percent))} />
@@ -52,7 +52,7 @@ export function ProductBankBehaviour({ section, provider }: { section: SectionKe
   const model = useBankBehaviour(section);
   return <Card variant="outlined" style={{ gap: 10, marginBottom: 16 }}>
     <AppText variant="h3" accessibilityRole="header">{uiLabel('Bank behaviour')}</AppText>
-    <AppText variant="small" color="textMuted">{uiJoin(uiSectionName(section), ' · ', 'Advertised rates', ' · ', '28-day estimates')}</AppText>
+    <AppText variant="small" color="textMuted">{uiJoin(uiSectionName(section), ' · ', 'Bank-wide advertised rates', ' · ', '28-day estimates')}</AppText>
     {(['hike', 'cut'] as const).map(direction => {
       const row = model[direction].find(r => r.provider === provider);
       return <View key={direction} style={{ gap: 4 }}>

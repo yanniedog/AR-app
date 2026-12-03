@@ -6,7 +6,7 @@ const DAY = 86_400_000;
 const WINDOW = 28;
 const SIGNAL_BPS = 5;
 type Direction = 'hike' | 'cut';
-export type Amount = 'Full' | 'Partial' | 'Above full' | 'Opposite direction' | 'No material change';
+export type Amount = 'Full' | 'Near full' | 'Partial' | 'Above full' | 'Opposite direction' | 'No material change';
 export interface BankBehaviour {
   provider: string;
   decisions: number;
@@ -78,7 +78,7 @@ export function rankBankBehaviour(payload: BankInsightsPayload, calendar: RbaCal
     const responses = times.filter(t => t < WINDOW).length;
     const days = responses > times.length / 2 ? median(times) : null;
     const net = median(changes), residual = median(residuals);
-    const amount = Math.abs(net) < SIGNAL_BPS ? 'No material change' : net < 0 ? 'Opposite direction' : Math.abs(residual) <= 1 ? 'Full' : residual > 0 ? 'Above full' : 'Partial';
+    const amount = Math.abs(net) < SIGNAL_BPS ? 'No material change' : net < 0 ? 'Opposite direction' : Math.abs(residual) < 0.05 ? 'Full' : Math.abs(residual) <= 1 ? 'Near full' : residual > 0 ? 'Above full' : 'Partial';
     rows.push({ provider, latestDecision, decisions: times.length, responses, days, percent: Math.round(median(amounts)), amount, rank: null });
   }
   rows.sort((a, b) => (a.days ?? Infinity) - (b.days ?? Infinity) || a.provider.localeCompare(b.provider));
