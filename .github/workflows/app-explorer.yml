@@ -139,6 +139,16 @@ jobs:
           gh release download "$TAG" -R "$GITHUB_REPOSITORY" -p app-preview.apk -O app.apk
           test -s app.apk
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          if [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then
+            [[ "$TAG" =~ ^app-v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+            git fetch --no-tags --depth=1 origin "refs/tags/$TAG"
+            commit=$(git rev-parse 'FETCH_HEAD^{commit}')
+            git show "$commit:mobile/tools/app-explorer/scripts/session.json" > release-session.json
+            git show "$commit:mobile/tools/app-explorer/scripts/journeys.json" > release-journeys.json
+            jq -es 'all(.[]; type == "array" and length > 0)' release-session.json release-journeys.json >/dev/null
+            jq -s '.[0] + .[1]' release-session.json release-journeys.json > release-walkthrough.json
+            printf 'Public APK %s follows the session and journeys at %s\n' "$TAG" "$commit"
+          fi
       - name: Previous run baselines
         env:
           APK_TAG: ${{ steps.apk.outputs.tag }}

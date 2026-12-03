@@ -29,3 +29,15 @@ test('limits the published Westpac savings terms to the named product', async ()
     expect(tree.root.findAllByType('Badge')).toHaveLength(0);
   } finally { act(() => tree.unmount()); }
 });
+
+test('ties a mortgage announcement to a known eligible variable tier on the product screen', async () => {
+  let tree: any;
+  await act(async () => { tree = TestRenderer.create(<BankCutAnnouncements section="Mortgage" provider="ANZ" rateType="FIXED" />); });
+  try {
+    expect(tree.root.findAllByType('Badge')).toHaveLength(0);
+    await act(async () => { tree.update(<BankCutAnnouncements section="Mortgage" provider="ANZ" rateType="BUNDLE_DISCOUNT_VARIABLE" />); });
+    expect(tree.root.findAllByType('Badge')).toHaveLength(1);
+    await act(async () => { tree.update(<BankCutAnnouncements section="Mortgage" provider="NATIONAL AUSTRALIA BANK" rateType="VARIABLE" />); });
+    expect(tree.root.findAllByType('Badge')).toHaveLength(0);
+  } finally { act(() => tree.unmount()); }
+});

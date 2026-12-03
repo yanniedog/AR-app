@@ -54,7 +54,7 @@ export function BehaviourFacts({ row }: { row: BankBehaviour }) {
   </View>;
 }
 
-export function ProductBankBehaviour({ section, provider, product }: { section: SectionKey; provider: string; product?: string }) {
+export function ProductBankBehaviour({ section, provider, product, rateType }: { section: SectionKey; provider: string; product?: string; rateType?: string | null }) {
   const model = useBankBehaviour(section);
   return <Card variant="outlined" style={{ gap: 10, marginBottom: 16 }}>
     <AppText variant="h3" accessibilityRole="header">{uiLabel('Bank behaviour')}</AppText>
@@ -67,6 +67,6 @@ export function ProductBankBehaviour({ section, provider, product }: { section: 
         {row ? <BehaviourFacts row={row} /> : <AppText variant="small" color="textMuted">{uiLabel(model.status === 'loading' ? 'Loading' : model.status === 'unavailable' ? 'Observations unavailable' : 'Insufficient history')}</AppText>}
       </View>;
     })}
-    <BankCutAnnouncements section={section} provider={provider} product={product} />
+    <BankCutAnnouncements section={section} provider={provider} product={product} rateType={rateType} />
   </Card>;
 }

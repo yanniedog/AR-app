@@ -12,7 +12,7 @@ const westpacSource = 'https://www.westpac.com.au/about-westpac/media/media-rele
 const announcements = [
   { provider: 'ANZ', section: 'Mortgage', scope: 'Variable home loans', effective: '2025-08-22', source: 'https://www.anz.com.au/newsroom/media/2025/august/anz-announces-cut-to-variable-home-loan-rates/' },
   { provider: 'CommBank', section: 'Mortgage', scope: 'Variable home loans', effective: '2025-08-22', source: 'https://www.commbank.com.au/articles/newsroom/2025/08/CBA-cuts-home-loan-interest-rates-August-2025.html' },
-  { provider: 'NATIONAL AUSTRALIA BANK', section: 'Mortgage', scope: 'Standard variable home loans', effective: '2025-08-25', source: 'https://www.nab.com.au/news/interest-rates/nab-cuts-home-loan-interest-rate' },
+  { provider: 'NATIONAL AUSTRALIA BANK', section: 'Mortgage', scope: 'Standard variable home loans', marketOnly: true, effective: '2025-08-25', source: 'https://www.nab.com.au/news/interest-rates/nab-cuts-home-loan-interest-rate' },
   { provider: 'Westpac', section: 'Mortgage', scope: 'Variable home loans', effective: '2025-08-26', source: westpacSource },
   { provider: 'Westpac', section: 'Savings', product: 'Westpac Life', scope: 'Westpac Life · Bonus rate included', effective: '2025-08-22', source: westpacSource },
   { provider: 'Westpac', section: 'Savings', product: 'Westpac eSaver', scope: 'Westpac eSaver · New online customers · Five-month introductory rate', effective: '2025-08-22', source: westpacSource },
@@ -20,9 +20,10 @@ const announcements = [
 
 // RBA: https://www.rba.gov.au/media-releases/2025/mr-25-22.html
 // All six published changes were -25 bp after the -25 bp decision.
-export function BankCutAnnouncements({ section, provider, product }: { section: SectionKey; provider?: string; product?: string }) {
+export function BankCutAnnouncements({ section, provider, product, rateType }: { section: SectionKey; provider?: string; product?: string; rateType?: string | null }) {
   const { requestExternalUrl } = useTrustedExternalUrl();
-  const records = announcements.filter(a => a.section === section && (!provider || (a.provider === provider &&
+  if (provider && section === 'Mortgage' && !['VARIABLE', 'BUNDLE_DISCOUNT_VARIABLE'].includes(rateType?.toUpperCase() ?? '')) return null;
+  const records = announcements.filter(a => a.section === section && (!provider || (a.provider === provider && !('marketOnly' in a) &&
     (!('product' in a) || a.product === product))));
   if (!records.length) return null;
   return <Card variant="outlined" style={{ gap: 12 }}>

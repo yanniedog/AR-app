@@ -15,6 +15,11 @@ export const journey = [
   { name: 'Saved rates', tap: { label: 'Saved', cls: 'View', selected: false, clickable: true },
     then: [{ label: 'Saved', selected: true, cls: 'View' }, 'Saved rates', { id: 'saved-product-rows' }] },
   { name: 'Market', tap: { label: 'Market', clickable: true }, then: { label: 'Bank rates' } },
+  { name: 'Bank behaviour', tap: { label: 'Bank behaviour', clickable: true },
+    then: [{ label: 'RBA rises', selected: true }, { label: 'Bank-wide', selected: true }, 'Fastest observed response'], thenTimeoutMs: 30000 },
+  { name: 'Bank cuts', tap: { label: 'RBA cuts', clickable: true },
+    then: [{ label: 'RBA cuts', selected: true }, 'Lender announcements', 'RBA decision'] },
+  { name: 'Back to Market', back: true, then: { label: 'Bank rates' } },
 ].map(step => ({ ...step, journey: 'Candidate walkthrough' }));
 
 const incomplete = reason => ({ status: 'verification incomplete', reason });
