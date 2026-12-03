@@ -4,6 +4,7 @@ import {createHash} from 'node:crypto';
 import {gzipSync} from 'node:zlib';
 import {historyFiles, unchangedHistory} from './paired-history-identity.mjs';
 import {planFinancialScope} from './paired-financial-plan.mjs';
+import {matchesReviewedChanges} from './paired-tcu-scope.mjs';
 import {pairedScope} from './paired-financial-scope.mjs';
 
 const digest = bytes => createHash('sha256').update(bytes).digest('hex');
@@ -42,7 +43,7 @@ function fixture(alter = {}) {
 
 test('a missing generated patch requires full authenticated contents and identical history', () => {
   const {changed,identity,read} = fixture();
-  assert.deepEqual(pairedScope(changed,identity,read)?.behaviors, ['tcu-balance-scope']);
+  assert.equal(unchangedHistory(changed,identity,read), true);
   assert.equal(pairedScope(changed,identity,()=>null), null);
   changed[0].sha = '0'.repeat(40);
   assert.equal(unchangedHistory(changed,identity,read), false);
@@ -50,7 +51,7 @@ test('a missing generated patch requires full authenticated contents and identic
 
 for (const key of ['rate','tag','executable','missingAnnotation','wrongInterface']) test('changing historical ' + key + ' stays on strict gates', () => {
   const {changed,identity,read} = fixture({[key]:true});
-  assert.equal(pairedScope(changed,identity,read),null);
+  assert.equal(unchangedHistory(changed,identity,read),false);
 });
 
 test('a separate Compare change outside balance facts is not a TCU proof', () => {
@@ -84,5 +85,32 @@ test('only a completely inspected unsupported diff can skip a candidate build', 
     return pr;
   }), /HTTP 403/);
   const {changed,identity} = fixture();
-  assert.throws(() => pairedScope(changed,identity,()=>{ throw new Error('HTTP 403'); }), /HTTP 403/);
+  assert.throws(() => unchangedHistory(changed,identity,()=>{ throw new Error('HTTP 403'); }), /HTTP 403/);
+});
+
+test('missing or truncated evidence for a classifiable path fails the plan', () => {
+  const pr = {state:'open', changed_files:1, base:{ref:'main',sha:'a'.repeat(40)}, head:{repo:{full_name:'owner/repo'},sha:'b'.repeat(40)}};
+  for (const patch of [undefined, '@@ -1 +1 @@\n-old']) {
+    const file = {filename:'mobile/app/compare.tsx',status:'modified',additions:1,deletions:1,patch};
+    assert.throws(() => planFinancialScope('owner/repo','9',true,path => path.includes('/files') ? [[file]] : pr), /Incomplete PR patch/);
+  }
+});
+
+test('only the qualified code and screenshots survive base line offsets', () => {
+  const before = "return model.status === 'outside-lvr' || model.status === 'outside-balance';";
+  const after = 'return targetConstraintBlocksCalculation(model);';
+  const patch = '@@ -3 +3 @@ function eligibility(model) {\n-' + before + '\n+' + after;
+  const files = [
+    {filename:'constraints',status:'modified',patch},
+    {filename:'scope',status:'added',patch:'@@ -0,0 +1 @@\n+export const hasBalanceScope = () => true;'},
+    {filename:'shots',status:'modified',patch:'@@ -1 +1 @@\n-old\n+Capture selected product and calculator'},
+  ];
+  const approved = Object.fromEntries(files.map(f => [f.filename,
+    digest(f.status + '\n' + f.patch.replace(/^@@ [^@]+ @@/, '@@'))]));
+  const check = variant => matchesReviewedChanges(variant,approved);
+  assert.ok(check(files.map(f => ({...f,patch:f.patch.replace('-3 +3','-8 +8')}))));
+  for (const replacement of ["return model.status === 'outside-balance';", after + ' model.lvr = null;',
+    "return 'balanceScopeFacts';"]) assert.equal(check([{...files[0],patch:patch.replace(after,replacement)},...files.slice(1)]),false);
+  assert.equal(check(files.slice(0,-1)),false);
+  assert.equal(check([files[0],{...files[1],patch:files[1].patch.replace('true','false')},files[2]]),false);
 });

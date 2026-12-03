@@ -72,11 +72,17 @@ function workspaceHunks(file, behaviors) {
   });
 }
 
-function completePatch(file) {
+export function patchAvailable(file) {
   if (typeof file.patch !== 'string' || !file.patch.startsWith('@@ ')) return false;
   const lines = file.patch.split('\n');
   if (lines.filter(l => l.startsWith('+')).length !== file.additions ||
       lines.filter(l => l.startsWith('-')).length !== file.deletions) return false;
+  return true;
+}
+
+function completePatch(file) {
+  if (!patchAvailable(file)) return false;
+  const lines = file.patch.split('\n');
   const changed = lines.filter(l => /^[+-]/.test(l)).map(l => l.slice(1).trim());
   if (!changed.length) return false;
   if (file.filename === 'mobile/src/components/FilterSheet.tsx')
@@ -86,6 +92,11 @@ function completePatch(file) {
     return lines.filter(l => l.startsWith('@@')).every(l => /function SelectRow\(/.test(l)) &&
       changed.every(l => l === 'fill');
   return true;
+}
+
+export function requiresScopePatch(path) {
+  return path !== historyFiles.snapshot && contracts.some(contract =>
+    contract.source.includes(path) || contract.shared.includes(path));
 }
 
 export function pairedScope(files, identity, read) {

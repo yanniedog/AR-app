@@ -1,10 +1,14 @@
-import { pairedScope } from './paired-financial-scope.mjs';
+import { pairedScope, patchAvailable, requiresScopePatch } from './paired-financial-scope.mjs';
 
 export function planFinancialScope(repo, number, candidatePlan, read) {
   const pr = read('pulls/' + number);
   const files = read('pulls/' + number + '/files?per_page=100', true).flat();
   if (pr.state !== 'open' || pr.base.ref !== 'main' || pr.head.repo?.full_name !== repo ||
       pr.changed_files !== files.length) throw new Error('Incomplete PR comparison');
+  for (const file of files) {
+    if (requiresScopePatch(file.filename) && !patchAvailable(file))
+      throw new Error('Incomplete PR patch for ' + file.filename);
+  }
   const scope = pairedScope(files, {baseSha: pr.base.sha, sha: pr.head.sha}, read);
   if (!scope && candidatePlan) {
     // Distinguish an inspected, unsupported diff from a failed API query. The
