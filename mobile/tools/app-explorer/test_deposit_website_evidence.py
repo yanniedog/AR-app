@@ -1,4 +1,9 @@
+import json
 import unittest
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+from deposit_website_compare import reconcile
 from unittest.mock import patch
 
 from deposit_website_evidence import destinations, lender_page
@@ -33,3 +38,40 @@ class LenderWebsiteEvidence(unittest.TestCase):
         self.assertIsNone(website_control([attrs], False))
         self.assertIsNone(website_control([dict(attrs, checkable='false')], True))
         self.assertIsNone(website_control([attrs, attrs], True))
+
+    def test_four_distinct_native_populations_share_one_edition_and_exact_label(self):
+        with TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            for unpriced in [False, True]:
+                for mode in ['on', 'off']:
+                    destination = root / (str(unpriced) + mode)
+                    destination.mkdir()
+                    account = 'unpriced' if unpriced else 'priced'
+                    targets = {account: 'https://bank.example/'}
+                    source = dict(included=targets, excluded=['other'], manifestSha256='m', coreSha256='c',
+                                  detailsSha256='d', registeredHostsSha256='r', catalogueAssets={})
+                    (destination / 'website-source-population.json').write_text(json.dumps(source))
+                    summary = dict(websiteMode=mode, sourceSha='commit', apkSha256='apk', status='matched')
+                    keys = [account, 'other'] if mode == 'off' else [account]
+                    if unpriced:
+                        summary['observed'] = {key: key for key in keys}
+                    else:
+                        summary['observedTiers'] = len(keys)
+                        (destination / 'observed.json').write_text(json.dumps(
+                            [dict(productKey=key, rateIndex=0, text=key + ' 2.225%') for key in keys]))
+                        if mode == 'on':
+                            (destination / 'website-action.json').write_text(json.dumps(['product-website', account, targets[account]]))
+                    (destination / 'summary.json').write_text(json.dumps(summary))
+            output = root / 'result.json'
+            reconcile(root, output)
+            self.assertEqual(json.loads(output.read_text())['populations']['priced']['filteredOut'], 1)
+            ledger = root / 'Falseon/observed.json'
+            original = ledger.read_text()
+            ledger.write_text(original.replace('2.225%', '2.23%'))
+            with self.assertRaisesRegex(ValueError, 'displayed text'):
+                reconcile(root, output)
+            ledger.write_text(original)
+            receipt = root / 'Trueoff/summary.json'
+            receipt.write_text(receipt.read_text().replace('"apk"', '"different"'))
+            with self.assertRaisesRegex(ValueError, 'inputs differ'):
+                reconcile(root, output)
