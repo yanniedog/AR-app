@@ -358,6 +358,11 @@ def tcu_scope(native, core):
     if toggle.get("content-desc") == "Show Rate details":
         native.tap(toggle)
     facts, observed = seek(native, "s4-source-scopes", lambda f: verified_facts(f, expected))
+    # The unhydrated product can already display its receipt action. Late details
+    # insert extra rows and move that action below the finger. Wait for this
+    # exact product's source-backed absence of eligibility criteria first.
+    seek(native, "s4-eligibility-field", lambda f: "Eligibility" in texts(f))
+    native.wait("s4-hydrated-eligibility", lambda f: verified_facts(f, {"Eligibility": "Not published"}), timeout=120)
     _, receipt_button = seek(native, "receipt-button", lambda f: button(f, "Negotiation summary"))
     native.tap(receipt_button)
     receipt = txt_frame(
