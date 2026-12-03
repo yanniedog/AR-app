@@ -1,0 +1,64 @@
+{
+  "schema_version": 1,
+  "run_date": "2026-12-03",
+  "generated_at": "2026-12-03T03:31:45Z",
+  "app_min_version": "1.0.0",
+  "repo": "yanniedog/AR-local",
+  "tag": "app-payload-2026-12-03",
+  "counts": {
+    "products": 8,
+    "rates": 24,
+    "fees": 0,
+    "features": 20,
+    "eligibility": 5,
+    "constraints": 0,
+    "providers": 1,
+    "product_facts": 407,
+    "failures": 0,
+    "holder_attempts": 1,
+    "prd_unavailable": 0
+  },
+  "schedule": {
+    "label": "01:00 Australia/Hobart daily",
+    "next_due_utc": "2026-12-03T14:00:00Z"
+  },
+  "files": {
+    "core": {
+      "name": "core-2026-12-03-57508630a2c8.json.gz",
+      "bytes": 4742,
+      "sha256": "57508630a2c8863cf629bf6d5ee17d2f30cdb2942458f435f3fcdfa5b63ef496",
+      "url": "https://github.com/yanniedog/AR-local/releases/download/app-payload-2026-12-03/core-2026-12-03-57508630a2c8.json.gz"
+    },
+    "details": {
+      "name": "details-2026-12-03-29c709835e80.json.gz",
+      "bytes": 2395,
+      "sha256": "29c709835e804449cf3b3b8865ab07fb8354cfae0e9ce3b0c75b9fe5632884bb",
+      "url": "https://github.com/yanniedog/AR-local/releases/download/app-payload-2026-12-03/details-2026-12-03-29c709835e80.json.gz"
+    }
+  },
+  "bank_rate_history_catalogue": {
+    "schema_version": 1,
+    "file": {
+      "name": "bank-rate-history-catalogue-2026-12-03-3d26878b46c3.json.gz",
+      "bytes": 2752,
+      "sha256": "3d26878b46c3e5b4fc6cde6788f4c170f613c60f3d6066bd85d56625af4c0d24",
+      "url": "https://github.com/yanniedog/AR-local/releases/download/app-payload-2026-12-03/bank-rate-history-catalogue-2026-12-03-3d26878b46c3.json.gz"
+    }
+  },
+  "bank_rate_history_ready": {
+    "schema_version": 1,
+    "file": {
+      "name": "bank-rate-history-ready-2026-12-03-3dbe0f9cbc3f.json.gz",
+      "bytes": 857,
+      "sha256": "3dbe0f9cbc3f29f23960e82377d51c2b168727c2f7212ba29e49a682d9fffff9"
+    }
+  },
+  "bank_rate_history_catalogue_packed": {
+    "schema_version": 1,
+    "file": {
+      "name": "bank-rate-history-catalogue-packed-2026-12-03-838cb0f1591b.json.gz",
+      "bytes": 3517,
+      "sha256": "838cb0f1591b2cf269a7b4a1a13c9a345b59cd40f58559118e38d2be28dd023b"
+    }
+  }
+}

@@ -34,6 +34,10 @@ async function withTimeout<T>(promise: Promise<T>, timeoutMs: number): Promise<T
   }
 }
 
+export function getApkFileInfo(path: string) {
+  return withTimeout(FileSystem.getInfoAsync(path), APK_FILE_INFO_TIMEOUT_MS);
+}
+
 /**
  * Validate downloaded APK size and SHA-256 without copying the APK through
  * the JavaScript runtime. On Android this runs as a streaming I/O task on a
@@ -43,16 +47,16 @@ export async function verifyDownloadedApk(
   path: string,
   manifest: Pick<ApkManifest, 'bytes' | 'sha256' | 'version' | 'build_number'>,
 ): Promise<{ size: number; verifiedSha256: boolean }> {
-  const info = await withTimeout(FileSystem.getInfoAsync(path), APK_FILE_INFO_TIMEOUT_MS);
+  const info = await getApkFileInfo(path);
   const size = info.exists && 'size' in info ? (info.size ?? 0) : 0;
   assertDownloadedApkMatchesManifest(size, manifest);
 
   const expectedSha = manifest.sha256!.toLowerCase();
   const startedAt = Date.now();
   debugLog.info('app-update', `verification begin bytes=${size} mode=native-sha256`);
-  const actual = (
-    await withTimeout(hashFileSha256(path), APK_SHA256_TIMEOUT_MS)
-  ).toLowerCase();
+  const controller = new AbortController();
+  const actual = (await withTimeout(hashFileSha256(path, controller.signal), APK_SHA256_TIMEOUT_MS)
+    .finally(() => controller.abort())).toLowerCase();
   if (actual !== expectedSha) {
     throw new Error(
       `APK sha256 mismatch (expected ${expectedSha.slice(0, 12)}…, got ${actual.slice(0, 12)}…)`,
@@ -101,7 +105,7 @@ export async function verifyApkSha256(
 
 let installerActive = false;
 
-export async function installDownloadedApk(localUri: string, canAutoInstall?: () => boolean): Promise<void> {
+export async function installDownloadedApk(localUri: string, canAutoInstall?: () => boolean, isCurrent?: () => boolean): Promise<void> {
   if (Platform.OS !== 'android') {
     throw new Error('APK install is Android-only');
   }
@@ -120,6 +124,7 @@ export async function installDownloadedApk(localUri: string, canAutoInstall?: ()
     }
 
     const contentUri = await FileSystem.getContentUriAsync(localUri);
+    if (isCurrent && !isCurrent()) return;
     if (canAutoInstall && !canAutoInstall()) return;
     debugLog.info('app-update', 'install permission ready; launching Android package installer');
     await IntentLauncher.startActivityAsync('android.intent.action.VIEW', {

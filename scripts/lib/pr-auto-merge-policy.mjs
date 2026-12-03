@@ -3,6 +3,7 @@
  * Everything that talks to GitHub lives in scripts/pr-auto-merge-reconcile.mjs.
  */
 
+import { REVIEW_WINDOW } from './premerge-review.mjs';
 import { BOT_ALIASES } from './bot-wait-config.mjs';
 import { DEFAULT_REQUIRED_CHECKS } from './required-ci-checks.mjs';
 
@@ -89,6 +90,10 @@ export function decideExploreDispatch({ tag, tested, inFlight, cooling = false }
 const ADVISORY_APPS = new Set(Object.entries(BOT_ALIASES)
   .filter(([key]) => key !== 'qwen')
   .flatMap(([, aliases]) => aliases.map(login => login.toLowerCase().replace(/\[bot\]$/, ''))));
+function isReviewRun(check) {
+  return ADVISORY_APPS.has(check.app?.slug) ||
+    (check.app?.slug === 'github-actions' && check.name === 'copilot-pull-request-reviewer');
+}
 const ACTIONS_BOOKKEEPING = new Set([
   'Reconcile auto-merge', 'Dispatch APK release for unreleased main', 'resolve',
   'bot-presence-gate', 'qwen-review-runner', 'qwen-code-review'
@@ -97,13 +102,28 @@ const ACTIONS_BOOKKEEPING = new Set([
 export function expectedProductChecks(files) {
   const names = [...DEFAULT_REQUIRED_CHECKS,
     'Analyze (actions)', 'Analyze (javascript-typescript)', 'Analyze (java-kotlin)'];
-  if (files.some(file => file.startsWith('mobile/') || file === '.github/workflows/android-emulator-validation.yml')) {
-    names.push('nativeRelease x86_64 (artifact only)');
-  }
+  // Required mobile-ci includes the applicable exact-head candidate walkthrough.
   if (files.some(file => file.startsWith('mobile/tools/app-explorer/') || file === '.github/workflows/app-explorer.yml')) {
     names.push('explore', 'rate-evidence', 'publish');
   }
   return names;
+}
+
+export function currentReviewReceipt(latestRuns, sha, number) {
+  return latestRuns.filter(run => run.head_sha === sha && run.app?.slug === 'github-actions' &&
+    run.name === 'review-settled' && run.external_id === `review-settled-pr-${number}`)
+    .sort((a, b) => b.id - a.id)[0];
+}
+
+// A PR event can attach the publisher workflow to the PR head. GitHub cancels
+// an older waiting job when another refresh for that PR takes its place.
+export function productCheckRuns(runs, sha, number, isPublisherSuite) {
+  const receipt = currentReviewReceipt(runs, sha, number);
+  if (receipt?.status !== 'completed' || receipt.conclusion !== 'success') return runs;
+  return runs.filter(run => !(run.head_sha === sha && run.app?.slug === 'github-actions' &&
+    run.status === 'completed' && run.conclusion === 'cancelled' &&
+    (run.name === 'select' || run.name === `refresh (${number})`) &&
+    Number.isSafeInteger(run.check_suite?.id) && isPublisherSuite(run.check_suite.id)));
 }
 
 /** Reject pending/failing exact-head checks; superseded attempts do not count. */
@@ -121,7 +141,7 @@ export function blockingHeadChecks(checks, headSha, required = DEFAULT_REQUIRED_
     .map(name => `${name}: missing or not successful`);
   for (const check of current) {
     const slug = check.app?.slug;
-    if (!required.includes(check.name) && (ADVISORY_APPS.has(slug) ||
+    if (!required.includes(check.name) && ((isReviewRun(check) && check.status === 'completed') ||
         (slug === 'github-actions' && ACTIONS_BOOKKEEPING.has(check.name)))) continue;
     if (check.status !== 'completed' || !['success', 'skipped', 'neutral'].includes(check.conclusion)) {
       blockers.push(`${check.name}: ${check.conclusion || check.status}`);
@@ -138,6 +158,16 @@ export function blockingCommitStatuses(statuses) {
     if (!latest.has(key) || status.id > latest.get(key).id) latest.set(key, status);
   }
   return [...latest.values()].filter(status =>
-    !ADVISORY_APPS.has(String(status.creator?.login || '').toLowerCase().replace(/\[bot\]$/, '')) &&
+    (status.state === 'pending' || !ADVISORY_APPS.has(String(status.creator?.login || '').toLowerCase().replace(/\[bot\]$/, ''))) &&
     status.state !== 'success').map(status => `${status.context}: ${status.state}`);
+}
+
+/** The protected review check considers only started reviewer work. */
+export function pendingReviewerChecks(runs, statuses, sha, now = Date.now()) {
+  const reviewRuns = runs.filter(run => run.head_sha === sha && isReviewRun(run));
+  const reviewStatuses = statuses.filter(s => ADVISORY_APPS.has(String(s.creator?.login || '').toLowerCase().replace(/\[bot\]$/, '')));
+  const recent = reviewRuns.some(run => run.status === 'completed' && now - Date.parse(run.completed_at) < REVIEW_WINDOW) ||
+    reviewStatuses.some(status => status.state !== 'pending' && now - Date.parse(status.updated_at || status.created_at) < REVIEW_WINDOW);
+  return [...(recent ? ['waiting for ten quiet minutes after reviewer work completed'] : []), ...blockingHeadChecks(reviewRuns, sha, []),
+    ...blockingCommitStatuses(reviewStatuses)];
 }

@@ -222,7 +222,7 @@ export async function resolveFinalizedManifest(
     if (datedRolling) {
       const datedRunDate = String(datedRolling.run_date || '').slice(0, 10);
       if (datedRunDate === pendingIngestRunDate) {
-        const manifest = mergeOptionalManifestFiles(datedRolling, rolling);
+        const manifest = mergeOptionalManifestFiles(datedRolling, rolling, datedRolling === opts.verifiedDated);
         const restoredOptional = OPTIONAL_MANIFEST_KEYS.filter(
           (key) => !datedRolling.files[key] && !!manifest.files[key],
         );

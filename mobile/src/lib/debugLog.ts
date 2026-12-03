@@ -1210,7 +1210,7 @@ export const debugLog = {
         if (raw) {
           const tail = JSON.parse(raw) as LogEntry[];
           if (Array.isArray(tail)) {
-            restored.push(...tail.filter(isValidEntry));
+            restored.push(...tail.filter(isValidEntry).map(entry => ({ ...entry, message: redactSecrets(entry.message) })));
           }
         }
       } catch {
@@ -1989,56 +1989,21 @@ export async function uploadLogsToPasteRs(
   const now = options.now ?? Date.now;
   const originalBytes = textEncoder.encode(body).length;
 
-  let firstFailure: PasteRsAttemptError;
-  try {
-    const result = await runPasteRsAttempt(body, fetchImpl, timeoutMs);
-    return {
-      ...result,
-      clientTruncated: false,
-      attempts: 1,
-      originalBytes,
-      uploadedBytes: originalBytes,
-    };
-  } catch (error) {
-    firstFailure = error as PasteRsAttemptError;
-    if (!firstFailure.transient) {
-      throw new PasteRsUploadError(friendlyPasteRsError(firstFailure), 1);
+  for (let attempt = 1; ; attempt += 1) {
+    const tail = attempt === 3 ? createNewestLogTail(body) : null;
+    try {
+      const result = await runPasteRsAttempt(tail?.body ?? body, fetchImpl, timeoutMs);
+      return {
+        ...result, attempts: attempt, originalBytes,
+        uploadedBytes: tail?.uploadedBytes ?? originalBytes,
+        clientTruncated: tail?.clientTruncated ?? false,
+      };
+    } catch (error) {
+      const failure = error as PasteRsAttemptError;
+      if (attempt === 3 || !failure.transient) {
+        throw new PasteRsUploadError(friendlyPasteRsError(failure), attempt);
+      }
+      await sleep(retryDelayMs(failure.retryAfter, now()));
     }
-  }
-
-  await sleep(retryDelayMs(firstFailure.retryAfter, now()));
-
-  let secondFailure: PasteRsAttemptError;
-  try {
-    const result = await runPasteRsAttempt(body, fetchImpl, timeoutMs);
-    return {
-      ...result,
-      clientTruncated: false,
-      attempts: 2,
-      originalBytes,
-      uploadedBytes: originalBytes,
-    };
-  } catch (error) {
-    secondFailure = error as PasteRsAttemptError;
-    if (!secondFailure.transient) {
-      throw new PasteRsUploadError(friendlyPasteRsError(secondFailure), 2);
-    }
-  }
-
-  await sleep(retryDelayMs(secondFailure.retryAfter, now()));
-
-  const tail = createNewestLogTail(body);
-  try {
-    const result = await runPasteRsAttempt(tail.body, fetchImpl, timeoutMs);
-    return {
-      ...result,
-      clientTruncated: tail.clientTruncated,
-      attempts: 3,
-      originalBytes: tail.originalBytes,
-      uploadedBytes: tail.uploadedBytes,
-    };
-  } catch (error) {
-    const finalFailure = error as PasteRsAttemptError;
-    throw new PasteRsUploadError(friendlyPasteRsError(finalFailure), 3);
   }
 }

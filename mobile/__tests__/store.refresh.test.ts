@@ -303,8 +303,24 @@ describe('store refresh lifecycle', () => {
     prepare.mockRestore();
   });
 
+  it.each([false, true])('discards a stale calendar when the selected legacy edition has no calendar (same core=%s)', async sameCore => {
+    const previous: Manifest = { ...remoteManifest, files: { core: remoteManifest.files.core, details: remoteManifest.files.details } };
+    const next = sameCore ? previous : { ...previous, files: { ...previous.files,
+      core: { ...previous.files.core, sha256: 'c'.repeat(64) } } };
+    useStore.setState({ source: 'remote', manifest: previous, core: remoteCore,
+      rbaCalendar: { timezone: 'Australia/Sydney', decisions: [], schedule: [] }, rbaCalendarSha: 'e'.repeat(64) });
+    mockReadMeta.mockResolvedValue({ manifest: previous, source: 'remote', coreSha: previous.files.core.sha256, detailsSha: null });
+    mockFetchManifest.mockResolvedValue(next);
+    mockDownloadCore.mockResolvedValue({ core: remoteCore, text: JSON.stringify(remoteCore), integrity: sampleCoreIntegrity });
+    expect(await useStore.getState().refresh({})).toBe(!sameCore);
+    expect(useStore.getState().rbaCalendar).toBeNull();
+    expect(useStore.getState().rbaCalendarSha).toBeNull();
+  });
+
   it('syncs source to remote on up-to-date refresh and clears refreshing', async () => {
     const prepareHistory = jest.spyOn(bankRateHistorySync, 'prepareReadyBankRateHistory');
+    useStore.setState({ productHistory: { schema_version: 1, run_date: remoteCore.run_date,
+      run_dates: [remoteCore.run_date], products: {} } });
     mockReadMeta.mockResolvedValue({
       manifest: remoteManifest,
       source: 'remote',
@@ -331,6 +347,7 @@ describe('store refresh lifecycle', () => {
     expect(mockReadBundle).not.toHaveBeenCalled();
     const state = useStore.getState();
     expect(state.source).toBe('remote');
+    expect(state.productHistory).toBeNull();
     expect(state.refreshing).toBe(false);
     expect(state.payloadProgress).toBeNull();
     expect(state.offline).toBe(false);
@@ -339,6 +356,9 @@ describe('store refresh lifecycle', () => {
   });
 
   it('confirms an unchanged edition only to an explicit refresh', async () => {
+    const history = { schema_version: 1, core_sha: remoteManifest.files.core.sha256,
+      run_date: remoteCore.run_date, run_dates: [remoteCore.run_date], products: {} };
+    useStore.setState({ core: null, productHistory: history });
     mockReadMeta.mockResolvedValue({
       manifest: remoteManifest,
       source: 'remote',
@@ -357,6 +377,8 @@ describe('store refresh lifecycle', () => {
       core: remoteCore,
     });
     await useStore.getState().refresh({ manual: true });
+    expect(mockReadBundle).toHaveBeenCalled();
+    expect(useStore.getState().productHistory).toBe(history);
     expect(useStore.getState().refreshOutcome).toBe('success');
     useStore.setState({ refreshOutcome: null });
     await useStore.getState().refresh({ background: true });
@@ -627,7 +649,10 @@ describe('store refresh lifecycle', () => {
       coreSha: remoteManifest.files.core.sha256,
       detailsSha: null,
     });
-    mockReadBundle.mockResolvedValue(null);
+    mockReadBundle.mockImplementationOnce(async () => {
+      expect(useStore.getState().payloadProgress).toMatchObject({ phase: 'finalize', phaseComplete: true });
+      return null;
+    });
     mockDownloadCore.mockResolvedValue({ text: JSON.stringify(remoteCore), core: remoteCore });
 
     const changed = await useStore.getState().refresh({ manual: true });
@@ -646,7 +671,10 @@ describe('store refresh lifecycle', () => {
         core: { ...remoteManifest.files.core, sha256: 'previous-core-sha' },
       },
     };
-    useStore.setState({ source: 'remote', manifest: previousManifest });
+    useStore.setState({ source: 'remote', manifest: previousManifest, productHistory: {
+      schema_version: 1, core_sha: 'previous-core-sha', run_date: remoteCore.run_date,
+      run_dates: [remoteCore.run_date], products: {},
+    } });
     installSuitabilityIndex({
       runDate: remoteCore.run_date,
       coreSha: 'previous-core-sha',
@@ -667,6 +695,7 @@ describe('store refresh lifecycle', () => {
     // Refresh closes the stale allowlist before publish, then post-warm rebuilds
     // a fresh gate. The previous payload's product must not remain allowed.
     expect(getSuitabilityAllowed()?.has('previously-allowed-product')).toBe(false);
+    expect(useStore.getState().productHistory?.core_sha).not.toBe('previous-core-sha');
   });
 
   it('atomically clears same-day spread state when installing a replacement core', async () => {
