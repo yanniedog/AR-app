@@ -245,7 +245,7 @@ def movement_receipts(checks, index, device_days, products):
     return list(claims.values())
 
 
-def product_response_digests(index, day, jobs):
+def edition_product_sources(index, day, jobs):
     keys = {rows[0]['product_key'] for _, rows in jobs}
     if not keys:
         return {}, None
@@ -253,15 +253,26 @@ def product_response_digests(index, day, jobs):
         details, source = edition(index, day, 'details')
         if not isinstance(details, dict) or details.get('schema_version') != 1 or not isinstance(details.get('products'), dict):
             return {}, None
-        digests = {}
+        sources = {}
         for key in keys:
             detail = details['products'].get(key)
             conditions = detail.get('rateConditions') if isinstance(detail, dict) else None
             if (isinstance(conditions, dict) and conditions.get('schemaVersion') == 1
                     and isinstance(conditions.get('entries'), list) and conditions['entries']
                     and isinstance(conditions.get('sourceSha256'), str) and re.fullmatch(r'[0-9a-f]{64}', conditions['sourceSha256'])):
-                digests[key] = conditions['sourceSha256']
-        return digests, source['sha256']
+                tier_pointers = defaultdict(set)
+                for entry in conditions['entries']:
+                    if not isinstance(entry, dict):
+                        continue
+                    rate_index = entry.get('rateIndex')
+                    family = entry.get('rateFamily')
+                    if type(rate_index) is int and rate_index > 0 and family in ('lending', 'deposit'):
+                        pointer = entry.get('rateSourcePointer')
+                        tier_pointers[family, rate_index].add(pointer if isinstance(pointer, str) else None)
+                bound_tiers = {tier for tier, pointers in tier_pointers.items() if
+                               pointers == {f'/data/{tier[0]}Rates/{tier[1] - 1}'}}
+                sources[key] = {'sha256': conditions['sourceSha256'], 'boundTiers': bound_tiers}
+        return sources, source['sha256']
     except (ValueError, KeyError, TypeError, OSError, EOFError, zlib.error, subprocess.TimeoutExpired):
         return {}, None
 
@@ -280,9 +291,13 @@ def bank_checks(products, observed, day, index):
     keys.update(tcu_keys)
     disclosures = current_disclosures(fetch) if tcu_keys else {}
     jobs = [(s, products[s, k]) for s, k in sorted(keys)]
-    digests, details_sha = product_response_digests(index, day, jobs)
+    sources, details_sha = edition_product_sources(index, day, jobs)
+    def check(job):
+        evidence = sources.get(job[1][0]['product_key'], {})
+        return bank_receipt(job, brands, evidence.get('sha256'), details_sha, disclosures, evidence.get('boundTiers'))
+
     with ThreadPoolExecutor(max_workers=6) as pool:
-        return list(pool.map(lambda job: bank_receipt(job, brands, digests.get(job[1][0]['product_key']), details_sha, disclosures), jobs))
+        return list(pool.map(check, jobs))
 
 
 def displayed_edition(directory, report, day, sha):

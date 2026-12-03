@@ -8,7 +8,7 @@ from copy import deepcopy
 from unittest.mock import patch
 
 from cdr_rate_terms import published_term
-from rate_evidence import checkpoint, normal, product_response_digests
+from rate_evidence import checkpoint, normal, edition_product_sources
 from cdr_rate_terms import duration_months, payment_agrees, payment_state
 from rate_sources import (bank_receipt, fetch, financial_brands, matching_rates, number,
                           registered_product_index, single_product_term_months)
@@ -60,14 +60,37 @@ class RegisteredProducts(unittest.TestCase):
         conditions = {'schemaVersion': 1, 'entries': [{}], 'sourceSha256': '1' * 64}
         details = {'schema_version': 1, 'products': {'other': {'rateConditions': conditions}}}
         with patch('rate_evidence.edition', return_value=(details, {'sha256': 'a' * 64})) as release:
-            self.assertEqual(product_response_digests({}, '2026-12-02', jobs)[0], {})
+            self.assertEqual(edition_product_sources({}, '2026-12-02', jobs)[0], {})
             details['products']['exact'] = {'rateConditions': conditions}
-            self.assertEqual(product_response_digests({}, '2026-12-02', jobs), ({'exact': '1' * 64}, 'a' * 64))
+            self.assertEqual(edition_product_sources({}, '2026-12-02', jobs), ({'exact': {'sha256': '1' * 64, 'boundTiers': set()}}, 'a' * 64))
             release.assert_called_with({}, '2026-12-02', 'details')
             conditions['schemaVersion'] = 2
-            self.assertEqual(product_response_digests({}, '2026-12-02', jobs)[0], {})
+            self.assertEqual(edition_product_sources({}, '2026-12-02', jobs)[0], {})
         with patch('rate_evidence.edition', side_effect=ValueError('SHA mismatch')):
-            self.assertEqual(product_response_digests({}, '2026-12-02', jobs), ({}, None))
+            self.assertEqual(edition_product_sources({}, '2026-12-02', jobs), ({}, None))
+
+    def test_exact_source_tier_pointer_prevents_cross_tier_unit_contamination(self):
+        rows = [{'provider': 'Zeus', 'product_key': 'k', 'product_id': 'p', 'category': 'RESIDENTIAL_MORTGAGES',
+                 'rate_type': 'FIXED', 'term': 'P5Y', 'rate': price, 'comparison_rate': comp, 'rate_index': i}
+                for i, (price, comp) in enumerate([('0.0788', '0.0752'), ('0.0783', '0.0747')], 1)]
+        entries = [{'lendingRateType': 'FIXED', 'additionalValue': 'P5Y', 'rate': row['rate'], 'comparisonRate': comp}
+                   for row, comp in zip(rows, ['7.52', '0.0747'])]
+        body = json.dumps({'data': {'productId': 'p', 'productCategory': 'RESIDENTIAL_MORTGAGES', 'lendingRates': entries}}).encode()
+        digest = hashlib.sha256(body).hexdigest()
+        conditions = {'schemaVersion': 1, 'sourceSha256': digest,
+                      'entries': [{'rateIndex': i, 'rateFamily': 'lending', 'rateSourcePointer': f'/data/lendingRates/{i - 1}'}
+                                  for i in (1, 2)]}
+        details = {'schema_version': 1, 'products': {'k': {'rateConditions': conditions}}}
+        jobs = [('Mortgage', rows)]
+        with patch('rate_evidence.edition', return_value=(details, {'sha256': 'a' * 64})), patch('rate_sources.fetch', return_value=body):
+            def check(sha):
+                sources, _ = edition_product_sources({}, '2026-12-03', jobs)
+                return bank_receipt(jobs[0], {'zeus': [{'productBaseUri': 'https://bank.example'}]},
+                                    sha, bound_tiers=sources['k']['boundTiers'])['counts']
+            self.assertEqual(check(digest), {'source_unit_unverified': 1, 'value_present': 1})
+            self.assertEqual(check('b' * 64), {'source_unit_unverified': 2})
+            conditions['entries'].append({'rateIndex': 2, 'rateFamily': 'lending', 'rateSourcePointer': '/data/lendingRates/0'})
+            self.assertEqual(check(digest), {'source_unit_unverified': 2})
 
     def test_regular_holder_receipt_preserves_live_and_published_identity(self):
         row = {'provider': 'Bank', 'product_key': 'k', 'product_id': 'p', 'category': 'TERM_DEPOSITS',

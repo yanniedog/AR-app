@@ -212,7 +212,7 @@ def ambiguous_product_body(row, candidates, digest):
     return None
 
 
-def bank_receipt(job, brands, source_digest=None, details_sha=None, disclosures=None):
+def bank_receipt(job, brands, source_digest=None, details_sha=None, disclosures=None, bound_tiers=None):
     section, rows = job
     row = rows[0]
     receipt = dict(section=section, provider=row['provider'], product=row['product_key'])
@@ -257,6 +257,12 @@ def bank_receipt(job, brands, source_digest=None, details_sha=None, disclosures=
             # cannot identify a tier across editions. A match proves value presence only.
             # The cadence is checked separately so a rate paid on another cadence is not reported as absent.
             scope = matching_rates(section, item, entries, payment=False, product_term_months=product_term)
+            tier = item.get('rate_index')
+            family = 'lending' if section == 'Mortgage' else 'deposit'
+            if (observed_sha == source_digest and bound_tiers and (family, tier) in bound_tiers):
+                # A condition entry pins this released tier to an array element
+                # in these exact bank bytes. Another offer cannot supply its value.
+                scope = [(i, entry) for i, entry in scope if i == tier - 1]
             published = number(item['rate'])
             comparison = item.get('comparison_rate')
             prices = [entry for _, entry in scope if number(entry.get('rate')) == published and
