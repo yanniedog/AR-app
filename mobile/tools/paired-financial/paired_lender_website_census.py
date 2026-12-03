@@ -19,7 +19,10 @@ def join_website_evidence(root, edition, candidate, scope, proofs):
     if summary['edition'] != edition or set(summary['roles']) != set(ROLES):
         raise ValueError('Incomplete protected website census')
     actual = read(root / 'website-actual.json')
-    if actual != read(Path(__file__).with_name('paired_lender_website_expected.json')):
+    from paired_lender_website_population import expected_population, population
+    expected = read(Path(__file__).with_name('paired_lender_website_expected.json'))
+    expected['population'] = expected_population(population(root/'sources'))
+    if actual != expected:
         raise ValueError('Website detail, search alert or export behavior differs')
     ranked_dir = root / 'candidate' / 'website-ranked'
     from paired_financial_website_sources import qualified_destinations

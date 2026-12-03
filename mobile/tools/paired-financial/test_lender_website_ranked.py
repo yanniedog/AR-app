@@ -1,4 +1,5 @@
-import base64
+import struct
+import zlib
 import hashlib
 import json
 import tempfile
@@ -9,7 +10,11 @@ from xml.etree import ElementTree as ET
 from paired_financial_android import PACKAGE
 from paired_lender_website_ranked import replay_ranked
 
-PNG = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Y9ZJOMAAAAASUVORK5CYII=")
+def chunk(kind, data):
+    return struct.pack(">I",len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind+data))
+
+PNG = (bytes.fromhex("89504e470d0a1a0a") + chunk(b"IHDR",struct.pack(">IIBBBBB",64,64,8,2,0,0,0))
+       + chunk(b"IDAT",zlib.compress(bytes((64 * 3 + 1) * 64))) + chunk(b"IEND",b""))
 SECTIONS = ("Mortgage", "Savings", "TD")
 
 
@@ -60,14 +65,18 @@ class RankedEvidence(unittest.TestCase):
                 ET.SubElement(root, "node", {**common, "text": "No matching products"})
         for item in items:
             key = item["product_key"]
-            display = item["product_name"] + ", Rate 2.50%"
-            ET.SubElement(root, "node", {**common, "resource-id": "rate-save:" + key + ":0", "content-desc": display})
+            display = item["product_name"] + ", " + item["provider"] + ", Rate 2.50%"
+            ET.SubElement(root, "node", {**common, "bounds":"[2,2][40,31]", "clickable":"true",
+                         "class":"android.widget.Button", "content-desc":display})
+            ET.SubElement(root, "node", {**common, "bounds":"[5,10][15,22]",
+                         "class":"android.widget.TextView","resource-id":"compact-primary-rate","text":"2.50%"})
+            ET.SubElement(root, "node", {**common, "bounds":"[42,2][64,31]", "resource-id": "rate-save:" + key + ":0", "content-desc": display})
             rows.append({"key": key, "tier": 0, "display": display})
         xml = ET.tostring(root)
         stem.with_suffix(".xml").write_bytes(xml)
         stem.with_suffix(".png").write_bytes(PNG)
         stem.with_suffix(".json").write_text(json.dumps({
-            "size": [1,1], "focusedWindow": PACKAGE + "/.MainActivity",
+            "size": [64,64], "focusedWindow": PACKAGE + "/.MainActivity",
             "imeInset": "type=ime frame=[0,0][0,0] visible=false",
             "xmlSha256": hashlib.sha256(xml).hexdigest(), "pngSha256": hashlib.sha256(PNG).hexdigest()}))
         return stem.with_suffix(".xml").name, rows
@@ -92,6 +101,17 @@ class RankedEvidence(unittest.TestCase):
         witness["screens"][0] = self.observations["TD"]["screens"][1]
         (self.root / "observations.json").write_text(json.dumps(self.observations))
         with self.assertRaisesRegex(ValueError,"Repeated unlinked"):
+            replay_ranked(self.root,self.core,self.destinations)
+
+    def test_cannot_use_a_different_rows_visible_percentage(self):
+        path = self.root / self.observations["TD"]["screens"][0]
+        xml = path.read_bytes().replace(b"[5,10][15,22]",b"[5,40][15,52]")
+        path.write_bytes(xml)
+        receipt = path.with_suffix(".json")
+        metadata = json.loads(receipt.read_text())
+        metadata["xmlSha256"] = hashlib.sha256(xml).hexdigest()
+        receipt.write_text(json.dumps(metadata))
+        with self.assertRaisesRegex(ValueError,"Visual ranked percentage"):
             replay_ranked(self.root,self.core,self.destinations)
 
     def test_ranked_screen_cannot_reuse_price_from_other_metric_or_edition(self):

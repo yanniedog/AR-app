@@ -103,7 +103,9 @@ jobs:
           ref: ${{ github.event.pull_request.base.sha }}
           persist-credentials: false
           path: protected-policy
-          sparse-checkout: mobile/tools/paired-financial
+          sparse-checkout: |
+            mobile/tools/paired-financial
+            mobile/tools/app-explorer
       - name: Exercise the actual candidate Savings row and unpriced catalogue
         if: needs.inputs.outputs.savings == 'true'
         run: node protected-policy/mobile/tools/paired-financial/paired_savings_scope_probe.cjs "$GITHUB_WORKSPACE/mobile" "$RUNNER_TEMP/savings-actual.json"
@@ -115,7 +117,10 @@ jobs:
           if-no-files-found: error
       - name: Observe candidate lender websites, persisted search scopes and exported membership
         if: needs.inputs.outputs.website == 'true'
-        run: node protected-policy/mobile/tools/paired-financial/paired_lender_website_probe.cjs "$GITHUB_WORKSPACE/mobile" "$RUNNER_TEMP/website-actual.json"
+        run: |
+          set -euo pipefail
+          python3 protected-policy/mobile/tools/paired-financial/paired_lender_website_population.py "$RUNNER_TEMP/website-sources" "$RUNNER_TEMP/website-population.json" --live
+          node protected-policy/mobile/tools/paired-financial/paired_lender_website_probe.cjs "$GITHUB_WORKSPACE/mobile" "$RUNNER_TEMP/website-actual.json" "$RUNNER_TEMP/website-population.json"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: needs.inputs.outputs.website == 'true'
         with:

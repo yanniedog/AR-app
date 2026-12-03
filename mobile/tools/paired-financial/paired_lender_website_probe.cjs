@@ -2,7 +2,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const Module = require('node:module');
-const [root, output] = process.argv.slice(2);
+const [root, output, inputPath] = process.argv.slice(2);
 if (!path.isAbsolute(root) || !output) throw new Error('Expected absolute candidate mobile path and output filename');
 const local = Module.createRequire(path.join(root, 'package.json'));
 const ts = local('typescript');
@@ -71,4 +71,15 @@ for (const section of Object.keys(sections)) {
     });
   }
 }
-fs.writeFileSync(output,JSON.stringify({defaultOn:DEFAULT_PREFS.lenderWebsiteOnly,targets,observations},null,2));
+const inputs = JSON.parse(fs.readFileSync(inputPath, 'utf8'));
+const included = lenderPageLookup(inputs.products, key => inputs.public[key]);
+const crypto = require('node:crypto');
+function describe(rows) {
+  return {rates:rows.length, products:new Set(rows.map(([key]) => key)).size,
+    sha256:crypto.createHash('sha256').update(JSON.stringify(rows)).digest('hex')};
+}
+const population = {edition:inputs.edition,sections:Object.fromEntries(
+  Object.entries(inputs.sections).map(([section, all]) => [
+    section,{on:describe(all.filter(([key]) => included(key))),off:describe(all)}
+  ]))};
+fs.writeFileSync(output,JSON.stringify({defaultOn:DEFAULT_PREFS.lenderWebsiteOnly,targets,observations,population},null,2));

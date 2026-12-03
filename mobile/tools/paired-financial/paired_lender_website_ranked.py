@@ -37,6 +37,32 @@ def quotes(frame, rows):
         price = re.search(r'(?:^|, )(?P<basis>Comparison rate|Advertised rate|Rate) (?P<percent>\d+(?:\.\d+)?)%(?:,|$)',label)
         if data is None or data['product_name'].casefold() not in label.casefold() or not price:
             raise ValueError('Unmatched ranked Android offer identity or price')
+        left, top, right, bottom = bounds(node)
+        # React Native exposes the Save button and ranked offer as siblings.
+        # Match the visual primary price and clickable product by row geometry.
+        cards = [card for card in frame.nodes if card.get('clickable') == 'true'
+                 and card.get('content-desc','').casefold().startswith(data['product_name'].casefold() + ', ')
+                 and bounds(card)[2] <= left and bounds(card)[1] < bottom and top < bounds(card)[3]]
+        if len(cards) != 1:
+            raise ValueError('Missing or ambiguous visible product control for the saved tier')
+        card = cards[0]
+        content = card.get('content-desc','')
+        if (data['provider'].casefold() not in content.casefold()
+                or price[0].strip(', ').casefold() not in content.casefold()):
+            raise ValueError('Visible ranked card differs from its provider or selected tier price')
+        x1,y1,x2,y2 = bounds(card)
+        primary = [n.get('text') for n in frame.nodes if n.get('resource-id') == 'compact-primary-rate'
+                   and n.get('class') == 'android.widget.TextView' and x1 <= bounds(n)[0] < bounds(n)[2] <= x2
+                   and y1 <= bounds(n)[1] < bounds(n)[3] <= y2]
+        if not primary:
+            # A control can enter the clipped edge of a scroll container before
+            # its native price TextView appears. It is not a measured quote yet.
+            scrollers = [bounds(n) for n in frame.nodes if n.get('class') == 'android.widget.ScrollView'
+                         and bounds(n)[0] <= left < right <= bounds(n)[2] and bounds(n)[1] <= top < bottom <= bounds(n)[3]]
+            if any(y1 == area[1] or y2 == area[3] for area in scrollers):
+                continue
+        if primary != [price['percent'] + '%']:
+            raise ValueError('Visual ranked percentage differs from the same-row saved quote')
         raw = data.get('comparison_rate' if price['basis'] == 'Comparison rate' else 'rate')
         try:
             amount = Decimal(str(raw))
