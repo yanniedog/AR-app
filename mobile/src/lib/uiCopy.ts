@@ -22,6 +22,7 @@ import type { CurrentProductOption } from '../data/scenarioCatalog';
 
 /** Reviewed actions, field names, statuses and fact units. Never explanatory prose. */
 export const UI_LABELS = [
+  'Bank behaviour', '28-day estimates', 'Timing rank', 'Latest decision', 'RBA rises', 'RBA cuts', 'Fastest observed response', 'Sustained responses', 'No median delay observed', 'Announcement day', 'Above full', 'No material change', 'Advertised rates', 'Insufficient history', 'Opposite direction', 'Same day', 'Full', 'Partial', 'day',
   'Reference product', 'Exact scope',
   'Any', 'Timeframe', 'Scenarios', '3M', '1Y', '5Y', '10Y', '20Y', '30Y', '40Y', '50Y',
   'Source criteria', 'Selected products only', 'Search selected products', 'Matching records', 'Typed records', 'Source-only records',

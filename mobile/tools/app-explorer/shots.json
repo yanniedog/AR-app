@@ -94,10 +94,10 @@
     "why": "RBA lower sections and history chart"
   },
   {
-    "name": "rba-response",
-    "open": "/rba-response",
+    "name": "bank-behaviour",
+    "open": "/bank-behaviour",
     "scroll": 0,
-    "why": "RBA response"
+    "why": "Inspect ranked response timing, recorded pass-through and decision counts or the explicit insufficient-history state."
   },
   {
     "name": "settings",

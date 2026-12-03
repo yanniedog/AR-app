@@ -46,6 +46,7 @@ import {
 } from '../../src/components/product/ProductDetailParts';
 import { ScreenScrollView } from '../../src/components/Screen';
 import { AppText, Button, Card, IconButton, Row } from '../../src/components/ui';
+import { ProductBankBehaviour } from '../../src/components/passthrough/BankBehaviour';
 import { filterBankInsightsForSuitability, filterBankInsightsForSuitabilityCooperatively } from '../../src/data/bankInsights';
 import { uiDate, uiJoin, uiLabel, uiProductName, uiProviderName, uiSectionName } from '../../src/lib/uiCopy';
 import { selectedTargetConstraint, targetConstraintContradicted } from '../../src/lib/selectedTargetConstraints';
@@ -933,6 +934,7 @@ export default function ProductDetail() {
         />
 
         <DetailGroup title="Fees" icon="cash-outline" items={detail?.fees} loading={detailsLoading} />
+        {historySurfaceReady ? <ProductBankBehaviour provider={row.provider} section={section} /> : null}
         <SectionTitle text="Published product history" icon="trending-up-outline" />
         <Card style={{ marginBottom: 16 }}>
           <AppText variant="tiny" color="textFaint" style={{ marginBottom: 8 }}>

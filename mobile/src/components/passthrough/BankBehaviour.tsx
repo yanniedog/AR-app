@@ -1,0 +1,50 @@
+import React, { useEffect, useMemo } from 'react';
+import { View } from 'react-native';
+import type { SectionKey } from '../../types';
+import { useStore } from '../../data/store';
+import { bankBehaviourForSection, type BankBehaviour } from '../../data/bankBehaviourRanking';
+import { uiCount, uiDate, uiJoin, uiLabel, uiNumber, uiPercentage, uiSectionName } from '../../lib/uiCopy';
+import { AppText, Badge, Card } from '../ui';
+
+export function useBankBehaviour(section: SectionKey) {
+  const payload = useStore(s => s.bankInsights);
+  const calendar = useStore(s => s.rbaCalendar);
+  const date = useStore(s => s.core?.run_date);
+  const ensureHistory = useStore(s => s.ensureBankInsights);
+  const ensureCalendar = useStore(s => s.ensureRbaCalendar);
+  const error = useStore(s => s.bankInsightsError || s.rbaCalendarError);
+  useEffect(() => {
+    if (date) { void ensureHistory(); void ensureCalendar(); }
+  }, [date, ensureCalendar, ensureHistory]);
+  return useMemo(() => ({
+    status: payload && calendar ? 'ready' : error ? 'unavailable' : 'loading',
+    ...(payload && calendar ? bankBehaviourForSection(payload, calendar, section) : { hike: [], cut: [] }),
+  } as const), [payload, calendar, section, error]);
+}
+
+export function BehaviourFacts({ row }: { row: BankBehaviour }) {
+  const tone = row.amount === 'Full' ? 'primary' : row.amount === 'Above full' ? 'warning' : row.amount === 'Opposite direction' ? 'danger' : 'muted';
+  return <View style={{ gap: 5 }}>
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
+      <Badge tone={tone} label={uiJoin(row.amount, ' · ', uiPercentage(row.percent))} />
+      <AppText weight="600" variant="small">{row.days === null ? uiLabel('No median delay observed') : row.days === 0 ? uiLabel('Announcement day') : uiJoin(uiNumber(row.days, 1), ' ', row.days === 1 ? 'day' : 'days')}</AppText>
+    </View>
+    <AppText variant="tiny" color="textMuted">{uiJoin('Sustained responses', ' · ', uiCount(row.responses), ' / ', uiCount(row.decisions), ' · ', 'Latest decision', ' ', uiDate(row.latestDecision))}</AppText>
+  </View>;
+}
+
+export function ProductBankBehaviour({ section, provider }: { section: SectionKey; provider: string }) {
+  const model = useBankBehaviour(section);
+  return <Card variant="outlined" style={{ gap: 10, marginBottom: 16 }}>
+    <AppText variant="h3" accessibilityRole="header">{uiLabel('Bank behaviour')}</AppText>
+    <AppText variant="small" color="textMuted">{uiJoin(uiSectionName(section), ' · ', 'Advertised rates', ' · ', '28-day estimates')}</AppText>
+    {(['hike', 'cut'] as const).map(direction => {
+      const row = model[direction].find(r => r.provider === provider);
+      return <View key={direction} style={{ gap: 4 }}>
+        <AppText variant="small" weight="700">{uiLabel(direction === 'hike' ? 'RBA rises' : 'RBA cuts')}</AppText>
+        {row?.rank != null ? <AppText variant="tiny" color="textMuted">{uiJoin('Timing rank', ' · ', uiCount(row.rank))}</AppText> : null}
+        {row ? <BehaviourFacts row={row} /> : <AppText variant="small" color="textMuted">{uiLabel(model.status === 'loading' ? 'Loading' : model.status === 'unavailable' ? 'Observations unavailable' : 'Insufficient history')}</AppText>}
+      </View>;
+    })}
+  </Card>;
+}
