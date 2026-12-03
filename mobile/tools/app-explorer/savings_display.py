@@ -143,6 +143,12 @@ def verify(args):
                 current_page, pages = map(int, resource(lists[0]).removeprefix(prefix).split('-'))
                 if current_page == next_page - 1 and transition_waits < 3:
                     transition_waits += 1
+                    labels = ('Next page', 'Page ' + str(next_page))
+                    label = labels[transition_waits % 2]
+                    control = next((n for n in nodes if n['content-desc'] == label and n['enabled'] == 'true'), None)
+                    if control:
+                        x, y, r, b = rect(control)
+                        adb('shell', 'input', 'tap', str((x + r) // 2), str((y + b) // 2))
                     continue
                 if current_page != next_page:
                     raise ValueError(f'Expected page {next_page}, observed {current_page}')
@@ -206,6 +212,8 @@ def verify(args):
         receipt['failure'] = str(error)
         (out / 'failure.png').write_bytes(diagnostic('exec-out', 'screencap', '-p'))
         (out / 'android-exit-info.txt').write_bytes(diagnostic('shell', 'dumpsys', 'activity', 'exit-info', PACKAGE))
+        (out / 'android-memory.txt').write_bytes(diagnostic('shell', 'dumpsys', 'meminfo', PACKAGE))
+        (out / 'android-js.txt').write_bytes(diagnostic('logcat', '-b', 'main', '-d', '-t', '1200', '-v', 'threadtime', 'ReactNative:W', 'ReactNativeJS:W', '*:S'))
         (out / 'android-crash.txt').write_bytes(diagnostic('logcat', '-b', 'crash', '-d', '-v', 'threadtime'))
         events = diagnostic('logcat', '-b', 'events', '-d', '-v', 'threadtime').splitlines()
         (out / 'android-events.txt').write_bytes(b'\n'.join(line for line in events if
