@@ -1,11 +1,14 @@
 import { execFileSync } from 'child_process';
 import fs from 'fs';
 import path from 'path';
+import { pathToFileURL } from 'url';
 
 const dir = path.join(__dirname, '..', 'tools', 'app-explorer');
 
+const driverUrl = pathToFileURL(path.join(dir, 'driver.mjs')).href;
+const verdictUrl = pathToFileURL(path.join(dir, 'session-verdict.mjs')).href;
 function verdict(report: unknown, baseline: unknown) {
-  const code = `import { computeVerdict, outcomeLine } from ${JSON.stringify(path.join(dir, 'session-verdict.mjs'))};
+  const code = `import { computeVerdict, outcomeLine } from ${JSON.stringify(verdictUrl)};
 const [report, baseline] = JSON.parse(process.argv[1]);
 const v = computeVerdict(report, baseline);
 console.log(JSON.stringify({ ...v, line: outcomeLine(v) }));`;
@@ -13,37 +16,37 @@ console.log(JSON.stringify({ ...v, line: outcomeLine(v) }));`;
 }
 
 function errorState(nodes: unknown[]) {
-  const code = `import { errorStateOf } from ${JSON.stringify(path.join(dir, 'driver.mjs'))};
+  const code = `import { errorStateOf } from ${JSON.stringify(driverUrl)};
 console.log(JSON.stringify(errorStateOf(JSON.parse(process.argv[1]))));`;
   return JSON.parse(execFileSync(process.execPath, ['--input-type=module', '-e', code, JSON.stringify(nodes)], { encoding: 'utf8' }));
 }
 
 function nonScrollableContent(nodes: unknown[]) {
-  const code = `import { nonScrollableContent } from ${JSON.stringify(path.join(dir, 'driver.mjs'))};
+  const code = `import { nonScrollableContent } from ${JSON.stringify(driverUrl)};
 console.log(JSON.stringify(nonScrollableContent(JSON.parse(process.argv[1]))));`;
   return JSON.parse(execFileSync(process.execPath, ['--input-type=module', '-e', code, JSON.stringify(nodes)], { encoding: 'utf8' }));
 }
 
 function processSurvivedBoundaryProbe(beforePid: string, afterPid: string) {
-  const code = `import { processSurvivedBoundaryProbe } from ${JSON.stringify(path.join(dir, 'driver.mjs'))};
+  const code = `import { processSurvivedBoundaryProbe } from ${JSON.stringify(driverUrl)};
 console.log(JSON.stringify(processSurvivedBoundaryProbe(process.argv[1], process.argv[2])));`;
   return JSON.parse(execFileSync(process.execPath, ['--input-type=module', '-e', code, beforePid, afterPid], { encoding: 'utf8' }));
 }
 
 function boundaryProbeEvidence(record: unknown, probe: unknown, beforePid: string, afterPid: string) {
-  const code = `import { applyBoundaryProbeEvidence } from ${JSON.stringify(path.join(dir, 'driver.mjs'))};
+  const code = `import { applyBoundaryProbeEvidence } from ${JSON.stringify(driverUrl)};
 console.log(JSON.stringify(applyBoundaryProbeEvidence(...JSON.parse(process.argv[1]))));`;
   return JSON.parse(execFileSync(process.execPath, ['--input-type=module', '-e', code, JSON.stringify([record, probe, beforePid, afterPid])], { encoding: 'utf8' }));
 }
 
 function boundaryProbeTimeout(configuredMs: number) {
-  const code = `import { boundaryProbeTimeoutMs } from ${JSON.stringify(path.join(dir, 'driver.mjs'))};
+  const code = `import { boundaryProbeTimeoutMs } from ${JSON.stringify(driverUrl)};
 console.log(JSON.stringify(boundaryProbeTimeoutMs(Number(process.argv[1]))));`;
   return JSON.parse(execFileSync(process.execPath, ['--input-type=module', '-e', code, String(configuredMs)], { encoding: 'utf8' }));
 }
 
 function combineBoundaryProbeResults(...probes: unknown[]) {
-  const code = `import { combineBoundaryProbeResults } from ${JSON.stringify(path.join(dir, 'driver.mjs'))};
+  const code = `import { combineBoundaryProbeResults } from ${JSON.stringify(driverUrl)};
 console.log(JSON.stringify(combineBoundaryProbeResults(...JSON.parse(process.argv[1]))));`;
   return JSON.parse(execFileSync(process.execPath, ['--input-type=module', '-e', code, JSON.stringify(probes)], { encoding: 'utf8' }));
 }
@@ -100,6 +103,27 @@ describe('real-use session verdict', () => {
   it('keeps failed steps recorded after an exception in the session', () => {
     const v = verdict(report([step(1, 'ok'), step(2, 'boom', { error: 'adb failed' })]), null);
     expect(v.findings.map((f: { name: string }) => f.name)).toEqual(['boom']);
+  });
+
+  it.each([
+    [{ alive: true }, 'attention'],
+    [{ alive: true, error: 'still unchecked' }, 'fail'],
+    [{ alive: false }, 'fail'],
+  ] as const)('preserves checkbox retry evidence for %j', (result, outcome) => {
+    const error = 'UI assertion failed: missing checked state';
+    const first = step(1, 'PayID', { error });
+    const retry = step(2, 'PayID again', { retapped: true, ...result });
+    const code = `import { reconcileCheckboxRetry } from ${JSON.stringify(driverUrl)};
+const [first, retry] = JSON.parse(process.argv[1]);
+reconcileCheckboxRetry(first, retry);
+console.log(JSON.stringify(first));`;
+    const reconciled = JSON.parse(execFileSync(process.execPath, [
+      '--input-type=module', '-e', code, JSON.stringify([first, retry]),
+    ], { encoding: 'utf8' }));
+    expect(outcome === 'attention' ? reconciled.recoveredAssertion : reconciled.error).toBe(error);
+    const v = verdict(report([reconciled, retry]), null);
+    expect(v.findings).toContainEqual(expect.objectContaining({ kind: 'repeated-tap' }));
+    expect(v.outcome).toBe(outcome);
   });
 
   it('flags what frustrates people as friction, not a crash', () => {

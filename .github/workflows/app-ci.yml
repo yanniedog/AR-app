@@ -279,6 +279,10 @@ jobs:
             adb install -r -g mobile/android-emulator-artifact/validation.apk
             node mobile/scripts/candidate-journey.mjs
             node mobile/tools/app-explorer/selected-rate-audit.mjs
+            jq '[.[] | select(.name == "open savings profile" or .name == "open savings features" or .name == "require Card access" or .name == "require PayID")] | if length == 4 then . else error("Missing Savings selector journey") end' mobile/tools/app-explorer/scripts/journeys.json > /tmp/savings-selector.json
+            node mobile/tools/app-explorer/driver.mjs --mode script --script /tmp/savings-selector.json --out explorer-out/savings-selector --fresh
+            test -s explorer-out/savings-selector/screens/*-require-payid.png
+            jq -e '.journeyCoverage["Saved Savings matches"] == {"passed":4,"failed":0,"blocked":0} and .driverErrors == 0' explorer-out/savings-selector/report.json
       - name: Save selected-offer Android evidence
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
@@ -293,6 +297,18 @@ jobs:
           name: candidate-journey
           path: explorer-out/candidate-journey/
           retention-days: 3
+          if-no-files-found: warn
+
+      - name: Save candidate Savings selector evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: savings-selector-${{ github.event.pull_request.head.sha || github.sha }}
+          path: |
+            explorer-out/savings-selector/report.json
+            explorer-out/savings-selector/screens/*-require-payid*.png
+            explorer-out/savings-selector/ui/*-require-payid*.nodes.json
+            mobile/android-emulator-artifact/metadata.json
           if-no-files-found: warn
 
   required:
