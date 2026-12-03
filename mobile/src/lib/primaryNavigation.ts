@@ -1,5 +1,6 @@
 import { router, type Href } from 'expo-router';
 import { Keyboard } from 'react-native';
+import { CommonActions, type NavigationContainerRef, type NavigationState, type ParamListBase, type PartialState } from '@react-navigation/native';
 
 import {
   isPrimaryTabRootPath,
@@ -8,21 +9,32 @@ import {
   type PrimaryTabRouteName,
 } from './tabRouting';
 
-/**
- * Return to the existing tab navigator before selecting a section. Plain
- * navigate from a detail route would append a second `(tabs)` stack entry in
- * React Navigation 7, losing the first navigator's mounted state.
- */
-export function navigateToPrimaryTab(route: PrimaryTabRouteName, currentPathname: string): void {
+/** Keep the mounted primary navigator and its tab history when leaving detail. */
+export function navigateToPrimaryTab(
+  route: PrimaryTabRouteName,
+  currentPathname: string,
+  navigation?: Pick<NavigationContainerRef<ParamListBase>, 'getRootState' | 'dispatch'> | null,
+): void {
   Keyboard.dismiss();
   const href = tabHref(route);
   if (TAB_BAR_ORDER.some((root) => isPrimaryTabRootPath(currentPathname, root))) {
     router.navigate(href);
-  } else {
-    // POP_TO matches the root `(tabs)` route and retains its nested state. A
-    // cold deep link without that route replaces the detail with the section.
-    router.dismissTo(href);
+    return;
   }
+  let state: NavigationState | PartialState<NavigationState> | undefined = navigation?.getRootState();
+  while (state) {
+    const active: number = state.index ?? 0;
+    const tabs = state.routes.slice(0, active + 1).reverse().find(entry => entry.name === '(tabs)')?.state;
+    if (navigation && tabs?.stale === false && tabs.type === 'tab' && tabs.routes.some(entry => entry.name === route)) {
+      // NAVIGATE selects the child, then focuses its existing route in each
+      // parent stack in the same dispatch. POP_TO would first focus the
+      // previously selected tab before delivering the requested child screen.
+      navigation.dispatch({ ...CommonActions.navigate({ name: route, merge: true }), target: tabs.key });
+      return;
+    }
+    state = state.routes[active]?.state;
+  }
+  router.dismissTo(href);
 }
 
 /** Shared root handling for the complete menu and breadcrumb ancestor links. */

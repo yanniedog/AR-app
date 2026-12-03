@@ -1,4 +1,4 @@
-import { StackRouter } from '@react-navigation/routers';
+import { StackRouter, TabRouter } from '@react-navigation/routers';
 
 import { navigateToAppDestination, navigateToPrimaryTab } from '../src/lib/primaryNavigation';
 
@@ -38,6 +38,30 @@ it('uses the same section-return behavior for menu and breadcrumb destinations',
   expect(mockDismissTo).toHaveBeenCalledWith('/(tabs)/browse');
   navigateToAppDestination({ pathname: '/calculator', params: { section: 'Savings' } }, '/browse');
   expect(mockNavigate).toHaveBeenCalledWith({ pathname: '/calculator', params: { section: 'Savings' } });
+});
+
+it('targets the retained tab before focusing its parent stack from product details', () => {
+  const tabs = TabRouter({});
+  const options = { routeNames: ['browse', 'watchlist', 'market'], routeParamList: {}, routeGetIdList: {} };
+  const tabState = tabs.getInitialState(options);
+  const stack = StackRouter({});
+  const stackOptions = { ...options, routeNames: ['(tabs)', 'product/[key]'] };
+  const initial = stack.getInitialState(stackOptions);
+  const retained = { ...initial.routes[0], state: tabState };
+  const stackState = { ...initial, index: 1, routes: [retained, { key: 'offer', name: 'product/[key]' }] };
+  const root = { ...initial, routes: [{ name: '__root', key: 'root', state: stackState }] };
+  const dispatch = jest.fn();
+
+  navigateToPrimaryTab('watchlist', '/product/offer', { getRootState: () => root, dispatch });
+  expect(dispatch).toHaveBeenCalledTimes(1);
+  const [action] = dispatch.mock.calls[0];
+  expect(action.target).toBe(tabState.key);
+  const selected = tabs.getStateForAction(tabState, action, options)!;
+  expect(selected.index).toBe(1);
+  expect(selected.routes.map(r => r.key)).toEqual(tabState.routes.map(r => r.key));
+  expect(tabs.shouldActionChangeFocus(action)).toBe(true);
+  expect(stack.getStateForRouteFocus(stackState, retained.key).routes).toEqual([retained]);
+  expect(mockDismissTo).not.toHaveBeenCalled();
 });
 
 it('POP_TO preserves the mounted tab navigator and its nested state after a detail journey', () => {

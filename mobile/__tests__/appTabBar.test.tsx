@@ -15,6 +15,7 @@ let mockFontScale = 1;
 jest.mock('expo-router', () => ({
   router: { navigate: (...args: unknown[]) => mockNavigate(...args), dismissTo: (...args: unknown[]) => mockDismissTo(...args) },
   usePathname: () => mockPathname,
+  useNavigationContainerRef: () => ({ current: null }),
 }));
 jest.mock('../src/data/store', () => ({
   useStore: (selector: (state: unknown) => unknown) => selector({ hydrated: mockHydrated }),
