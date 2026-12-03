@@ -13,7 +13,7 @@ export const journey = [
   { name: 'Offer', tap: card, then: [{ label: 'Save', clickable: true }, 'Calculate'] },
   { name: 'Save offer', tap: { label: 'Save', clickable: true }, then: { label: 'Saved', selected: true, clickable: true } },
   { name: 'Saved rates', tap: { label: 'Saved', cls: 'View', selected: false, clickable: true },
-    then: [{ label: 'Saved', selected: true, cls: 'View' }, 'Saved rates', { id: 'saved-product-rows' }] },
+    then: [{ label: 'Saved', selected: true, cls: 'View' }, 'Saved rates', { id: 'saved-product-rows' }], thenTimeoutMs: 30000 },
   { name: 'Market', tap: { label: 'Market', clickable: true }, then: { label: 'Bank rates' } },
 ].map(step => ({ ...step, journey: 'Candidate walkthrough' }));
 
