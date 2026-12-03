@@ -72,6 +72,10 @@ def reconcile(sources, directories, apk_sha, source_sha):
         if not checked:
             native_switch((root / 'website-switched-off.xml').read_bytes(), False, require_priced=True)
             native_switch((root / 'website-off-after-relaunch.xml').read_bytes(), False, require_priced=True)
+            processes = load(root / 'website-relaunch.json')
+            pids = [processes[key] for key in ('beforePid', 'afterPid')]
+            if any(type(pid) is not int or pid <= 0 for pid in pids) or pids[0] == pids[1]:
+                raise ValueError('Missing evidence of a new application process after the opt-out')
         if unpriced:
             observation = census_unpriced(root, observed_core, observed_details, edition, apk_sha, source_sha)
             with checked_zip(root / 'native-pages.zip') as pages:

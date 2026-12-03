@@ -507,9 +507,14 @@ def run(section, sources, apk, out, sha):
         if mode == 'off':
             press(initial)
             website_preference(reader, False, 'website-switched-off', out, require_priced=True)
+            before_pid = int(adb('shell', 'pidof', PACKAGE).strip())
             adb('shell', 'am', 'force-stop', PACKAGE)
             Native(out / 'website-relaunch').open_initial('/browse')
             website_preference(reader, False, 'website-off-after-relaunch', out, require_priced=True)
+            after_pid = int(adb('shell', 'pidof', PACKAGE).strip())
+            if min(before_pid, after_pid) <= 0 or before_pid == after_pid:
+                raise ValueError('Persisted website preference has no new Android application process')
+            write(out / 'website-relaunch.json', dict(beforePid=before_pid, afterPid=after_pid))
         if mode == 'on':
             core, details = apply_population(core, details, targets, section == 'Savings-unpriced')
     if section == "Savings-selected":
