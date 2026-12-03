@@ -145,7 +145,8 @@ def run(args):
     apk_sha = hashlib.sha256(args.apk.read_bytes()).hexdigest()
     if apk_sha != hashlib.sha256(adb('exec-out', 'cat', installed)).hexdigest():
         raise ValueError('The installed APK differs')
-    adb('shell', 'am', 'start', '-S', '-W', '-a', 'android.intent.action.VIEW', '-d', 'arrates://browse', PACKAGE)
+    if not mode:
+        adb('shell', 'am', 'start', '-S', '-W', '-a', 'android.intent.action.VIEW', '-d', 'arrates://browse', PACKAGE)
     tap(control(out, 'savings-tab', 'Savings', recover_launch=True))
     def showing_savings(nodes):
         if any(resource(n) == 'rate-card-Savings' for n in nodes):

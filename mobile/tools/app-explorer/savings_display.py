@@ -85,7 +85,8 @@ def establish_website_mode(mode, out):
         recovered = False
         while time.monotonic() < deadline:
             xml, nodes = hierarchy()
-            switch = website_control(nodes, checked)
+            hydrated_view = any(resource(n).startswith('rate-card-') for n in nodes)
+            switch = website_control(nodes, checked) if hydrated_view else None
             bounds = rect(switch) if switch else None
             if bounds and bounds == previous:
                 (out / (stage + '.xml')).write_bytes(xml)
@@ -104,18 +105,29 @@ def establish_website_mode(mode, out):
     if mode == 'off':
         tap(switch)
         stable(False, 'website-switched-off')
+        # Test durable persistence after the switch is active on a priced
+        # Rates screen. Keep the remainder of the user's navigation in-session.
+        adb('shell', 'am', 'force-stop', PACKAGE)
+        adb('shell', 'am', 'start', '-W', '-a', 'android.intent.action.VIEW', '-d', 'arrates://browse', PACKAGE)
+        stable(False, 'website-off-after-relaunch')
 
 
 def open_tiers(tab, prefix, archive):
     deadline = time.monotonic() + 180
-    adb('shell', 'am', 'start', '-S', '-W', '-a', 'android.intent.action.VIEW', '-d', 'arrates://browse', PACKAGE)
+    mode = os.environ.get('DISPLAY_WEBSITE')
+    restart = [] if mode else ['-S']
+    adb('shell', 'am', 'start', *restart, '-W', '-a', 'android.intent.action.VIEW', '-d', 'arrates://browse', PACKAGE)
     attempt = 0
     recovered_launcher = False
     pushed, previous = set(), None
     while time.monotonic() < deadline:
         attempt += 1
         xml, nodes = hierarchy()
-        if os.environ.get('DISPLAY_WEBSITE') == 'on':
+        if mode and any(resource(n) == 'lender-website-available' for n in nodes):
+            if not website_control(nodes, mode == 'on'):
+                archive.writestr(f'{attempt:03}-wrong-website-preference.xml', xml)
+                raise ValueError('Website preference changed during ordinary navigation')
+        if mode == 'on':
             loading = any(n.get('text') == 'Loading' for n in nodes)
             unavailable = any(n.get('text') == 'Catalogue unavailable' for n in nodes)
             if unavailable:

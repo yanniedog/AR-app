@@ -7,7 +7,7 @@ from deposit_website_compare import reconcile
 from unittest.mock import patch
 
 from deposit_website_evidence import destinations, lender_page
-from savings_display import open_tiers, website_control
+from savings_display import establish_website_mode, open_tiers, website_control
 from unittest.mock import Mock
 
 
@@ -112,3 +112,19 @@ class LenderWebsiteEvidence(unittest.TestCase):
             self.assertEqual(control(out,'unpriced','No listed rate'), settled)
             self.assertEqual((out/'unpriced-initial.xml').read_bytes(), b'<moving/>')
             self.assertEqual((out/'unpriced.xml').read_bytes(), b'<stable/>')
+
+    def test_explicit_off_survives_a_real_process_restart_after_priced_content(self):
+        def frame(checked, ready=True):
+            nodes = [{'resource-id':'lender-website-available','enabled':'true','clickable':'true',
+                      'checkable':'true','checked':str(checked).lower(),'bounds':'[1,30][40,62]'}]
+            if ready:
+                nodes.append({'resource-id':'rate-card-Mortgage'})
+            return b'<native/>', nodes
+        frames = [frame(True, False), frame(True), frame(True), frame(False), frame(False),
+                  frame(True, False), frame(False), frame(False)]
+        with TemporaryDirectory() as tmp, patch('savings_display.time.sleep'), patch('savings_display.tap') as tap, \
+                patch('savings_display.adb', return_value=b'png') as adb, patch('savings_display.hierarchy', side_effect=frames):
+            establish_website_mode('off', Path(tmp))
+            self.assertEqual(tap.call_count, 1)
+            self.assertTrue(any(c.args[:3] == ('shell','am','force-stop') for c in adb.call_args_list))
+            self.assertTrue((Path(tmp)/'website-off-after-relaunch.xml').is_file())
