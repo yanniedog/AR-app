@@ -1500,7 +1500,7 @@ export default function RatesWorkspace() {
           : !filterOptions.ready && !filterOptions.error || productCriteria.status === 'loading' || productCriteria.status === 'idle'}
         optionsError={draftAvailability === 'unlisted'
           ? !unlistedInventoryReady && !detailsLoading && !websiteDetailsPending ? uiLabel('Catalogue unavailable') : null
-          : productCriteria.status === 'failed' ? uiJoin('Source', ' · ', 'Unavailable') : filterOptions.error}
+          : productCriteria.status === 'failed' ? uiJoin('Source', ' Â· ', 'Unavailable') : filterOptions.error}
         onRetryOptions={() => {
           if (draftAvailability === 'unlisted') void ensureDetails({ forProductView: true, force: true, abandonInFlight: true });
           else { filterOptions.retry(); productCriteria.retry(); }
