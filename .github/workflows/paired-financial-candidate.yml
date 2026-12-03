@@ -35,11 +35,27 @@ jobs:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
           set -euo pipefail
-          if ! test -f scripts/paired-financial-scope.mjs || ! node scripts/paired-financial-scope.mjs --pr "$PR_NUMBER" > scope.json; then
+          if ! test -f scripts/paired-financial-scope.mjs; then
             echo 'supported=false' >> "$GITHUB_OUTPUT"
             exit 0
           fi
+          if ! node scripts/paired-financial-scope.mjs --pr "$PR_NUMBER" --candidate-plan >scope.json 2>scope-error; then
+            cat scope-error >&2
+            # Before this workflow lands on main, the protected CLI has only its
+            # original explicit unsupported-diff error. API errors still fail.
+            if ! grep -Fq -- '--candidate-plan' scripts/paired-financial-scope.mjs &&
+                grep -Fxq 'Error: No complete reviewed behavior contract for this change' scope-error; then
+              echo 'supported=false' >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            exit 1
+          fi
           jq -e --arg b "$BASE_SHA" --arg h "$HEAD_SHA" '.baseSha==$b and .headSha==$h' scope.json
+          if jq -e '.supported == false' scope.json; then
+            echo 'supported=false' >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          jq -e '(.supported == true or .supported == null) and (.behaviors | type == "array")' scope.json
           echo 'supported=true' >> "$GITHUB_OUTPUT"
           echo "savings=$(jq -r '.behaviors | any(. == "savings-publication-catalogue")' scope.json)" >> "$GITHUB_OUTPUT"
           echo "tcu=$(jq -r '.behaviors | any(. == "tcu-balance-scope")' scope.json)" >> "$GITHUB_OUTPUT"

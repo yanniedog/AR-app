@@ -60,6 +60,11 @@ function shotOnly(file) {
     changes.some((l) => /^-\s*"open": "\/search\?section=Savings",?$/.test(l))
   );
 }
+export function savingsCataloguePath(path) {
+  return appSources.has(path) || tests.has(path) || reporters.has(path) ||
+    ['mobile/tools/app-explorer/shots.json', 'mobile/tools/app-explorer/scripts/session.json'].includes(path);
+}
+
 export function savingsCatalogueFiles(files) {
   if (
     !files.some((f) => f.filename === 'mobile/src/data/depositCatalogue.ts') ||
