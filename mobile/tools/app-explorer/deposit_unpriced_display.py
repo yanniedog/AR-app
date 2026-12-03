@@ -30,9 +30,13 @@ def label(node):
 
 
 def wait_screen(out, name, predicate, timeout=120, recover_launch=False):
+    first = True
     deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
         xml, nodes = hierarchy()
+        if first:
+            (out / (name + '-initial.xml')).write_bytes(xml)
+            first = False
         if recover_launch and not nodes:
             dismiss = launcher_alert(xml)
             if dismiss:
@@ -52,9 +56,21 @@ def wait_screen(out, name, predicate, timeout=120, recover_launch=False):
 
 
 def control(out, name, text, selected=None, recover_launch=False):
-    return wait_screen(out, name, lambda nodes: next((n for n in nodes if label(n) == text
-        and n.get('clickable') == 'true' and n.get('enabled') == 'true'
-        and (selected is None or n.get('selected') == selected)), None), recover_launch=recover_launch)
+    previous = None
+    def settled(nodes):
+        nonlocal previous
+        if text == 'No listed rate' and any(label(n) == 'Filter \u00b7 Loading' for n in nodes):
+            previous = None
+            return None
+        target = next((n for n in nodes if label(n) == text and n.get('clickable') == 'true'
+                       and n.get('enabled') == 'true' and n.get('visible-to-user') != 'false'
+                       and (selected is None or n.get('selected') == selected)), None)
+        bounds = rect(target) if target is not None else None
+        stable = bounds is not None and bounds == previous
+        previous = bounds
+        return target if stable else None
+    return wait_screen(out, name, settled, recover_launch=recover_launch)
+
 
 
 def check_rows(nodes, expected):

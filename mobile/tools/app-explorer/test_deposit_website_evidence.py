@@ -99,3 +99,16 @@ class LenderWebsiteEvidence(unittest.TestCase):
             open_tiers('Savings', 'published-deposit-tiers-Savings', Mock())
         self.assertEqual(tap.call_count, 1)
         self.assertEqual(tap.call_args.args[0]['bounds'], '[0,60][30,90]')
+
+    def test_unpriced_filter_waits_for_open_sheet_and_stable_bounds(self):
+        from deposit_unpriced_display import control
+        moving = {'content-desc':'No listed rate','clickable':'true','enabled':'true','bounds':'[372,1193][688,1289]'}
+        settled = dict(moving, bounds='[372,377][688,473]')
+        frames = [(b'<moving/>', [moving, {'text':'Filter \u00b7 Loading'}]), (b'<first/>', [moving]),
+                  (b'<ready/>', [settled]), (b'<stable/>', [settled])]
+        with TemporaryDirectory() as tmp, patch('deposit_unpriced_display.time.sleep'), \
+                patch('deposit_unpriced_display.hierarchy', side_effect=frames):
+            out = Path(tmp)
+            self.assertEqual(control(out,'unpriced','No listed rate'), settled)
+            self.assertEqual((out/'unpriced-initial.xml').read_bytes(), b'<moving/>')
+            self.assertEqual((out/'unpriced.xml').read_bytes(), b'<stable/>')
