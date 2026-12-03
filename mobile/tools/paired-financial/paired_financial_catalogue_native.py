@@ -141,6 +141,8 @@ def observe_website_link(reader, out, targets):
     deadline = time.monotonic() + 100
     while time.monotonic() < deadline:
         raw, nodes = reader.view()
+        if not (out / 'website-link-initial.xml').exists():
+            (out / 'website-link-initial.xml').write_bytes(raw)
         for n in nodes:
             if not native_id(n).startswith('["product-website",'):
                 continue
@@ -153,7 +155,8 @@ def observe_website_link(reader, out, targets):
                 (out / 'website-link.png').write_bytes(adb('exec-out', 'screencap', '-p'))
                 write(out / 'website-link.json', wanted)
                 return
-        adb('shell', 'input', 'swipe', '360', '1250', '360', '650', '600')
+        # The selected-tier step just read the exact quote at the top. Its
+        # lender link mounts immediately above that same hero.
         time.sleep(0.4)
     (out / 'website-link-timeout.xml').write_bytes(raw)
     raise ValueError('Could not see an actual lender website action for the selected product')
