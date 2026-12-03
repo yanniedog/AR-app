@@ -425,18 +425,21 @@ def native_data(directory, sources, scope, candidate):
                'restricted-savings-profile': 'paired_financial_behavior', 'tcu-balance-scope': 'paired_financial_behavior'}
     proofs = []
     for behavior in load(scope)['behaviors']:
-        if behavior not in modules and behavior not in ('bank-rate-comparator', 'bank-behaviour-ranking'):
+        online = {'bank-behaviour-ranking': ('online-rankings', 'rankings.json'),
+                  'saved-product-navigation': ('online-navigation', 'saved-navigation.json')}
+        if behavior not in modules and behavior not in online and behavior != 'bank-rate-comparator':
             raise ValueError('No protected native proof for ' + behavior)
         path = directory / 'behaviors' / behavior
         path.mkdir(parents=True)
-        if behavior == 'bank-behaviour-ranking':
-            captures = directory / 'online-rankings'
-            observed = load(captures / 'rankings.json')
+        if behavior in online:
+            folder, receipt = online[behavior]
+            captures = directory / folder
+            observed = load(captures / receipt)
             build = load(directory / 'installed.json')
             if observed.get('edition') != edition or any(observed.get(k) != build[k] for k in ('sourceSha', 'apkSha256')):
-                raise ValueError('Online bank rankings differ from the offline paired edition or candidate build')
+                raise ValueError('Online walkthrough differs from the offline paired edition or candidate build')
             if not all(list(captures.glob('*.' + ext)) for ext in ('xml', 'png')):
-                raise ValueError('Missing Android ranking screenshots or visible views')
+                raise ValueError('Missing Android screenshots or visible views for ' + behavior)
             write(path / 'native-files.json', {p.name: digest(p.read_bytes()) for p in sorted(captures.iterdir())})
         elif behavior == 'bank-rate-comparator':
             # This change affects the independent verifier. Check its raw actual

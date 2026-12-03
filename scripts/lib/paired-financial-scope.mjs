@@ -102,12 +102,14 @@ export function requiresScopePatch(path) {
 export function pairedScope(files, identity, read) {
   // This mixed change includes the candidate Android journey and the released
   // APK journey selection. Enroll only the complete reviewed diff and blobs.
-  if (Array.isArray(files) && files.length === 32 && files.every(f =>
+  if (Array.isArray(files) && [11, 32].includes(files.length) && files.every(f =>
     !f.previous_filename && patchAvailable(f) && ['added', 'modified'].includes(f.status))) {
     const records = files.map(f => [f.filename, f.status, f.sha, f.patch]).sort((a, b) => a[0] < b[0] ? -1 : 1);
     const scopeSha256 = createHash('sha256').update(JSON.stringify(records)).digest('hex');
     if (scopeSha256 === 'e820d35a379095121b13078dc1063b15eaae6a331fd493b259007d6fac97062a')
       return { behaviors: ['bank-behaviour-ranking'], scopeSha256 };
+    if (scopeSha256 === '0277ebeb60e94fdabbb5a1f2d4636e0dcf17b41e3e179310516196b12f191da9')
+      return { behaviors: ['saved-product-navigation'], scopeSha256 };
   }
   if (!Array.isArray(files) || files.length === 0 || files.some(file =>
     !['added', 'modified'].includes(file.status) || file.previous_filename || (file.filename !== historyFiles.snapshot && !completePatch(file)) || !supplementalWorkflow(file))) return null;

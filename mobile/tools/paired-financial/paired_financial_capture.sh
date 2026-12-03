@@ -19,6 +19,9 @@ jq -n --arg s "$SOURCE_SHA" --arg a "$hash" '{sourceSha:$s,apkSha256:$a}' > "$di
 if [[ "$ROLE" == candidate ]] && jq -e '.behaviors | index("bank-behaviour-ranking") != null' evidence/scope.json >/dev/null; then
   python3 mobile/tools/paired-financial/paired_financial_rankings_android.py evidence/sources binary/app-release.apk "$dir/online-rankings"
 fi
+if [[ "$ROLE" == candidate ]] && jq -e '.behaviors | index("saved-product-navigation") != null' evidence/scope.json >/dev/null; then
+  python3 mobile/tools/paired-financial/paired_financial_saved_navigation.py evidence/sources binary/app-release.apk "$dir/online-navigation"
+fi
 python3 mobile/tools/paired-financial/paired_financial_session.py "$dir/session-script.json"
 jq '{latestRunDate:(.tag | capture("app-payload-(?<day>[0-9-]+)-r[0-9]+").day)}' evidence/sources/edition.json > payload-check.json
 python3 mobile/tools/paired-financial/paired_financial_public_seed.py seed evidence/sources "$dir"

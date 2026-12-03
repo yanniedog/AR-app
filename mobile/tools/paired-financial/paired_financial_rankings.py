@@ -63,7 +63,8 @@ def expected_rows(history, calendar, direction):
         if not delays:
             continue
         typical = median(delays) if sum(d < 28 for d in delays) > len(delays) / 2 else None
-        results.append(dict(bank=bank, days=typical, percent=floor(median(amounts) + 0.5), partialWindow=not closed))
+        results.append(dict(bank=bank, days=typical, responses=sum(d < 28 for d in delays),
+                            percent=floor(median(amounts) + 0.5), partialWindow=not closed))
     for row in results:
         if row['days'] is not None:
             row['rank'] = 1 + sum(other['days'] is not None and other['days'] < row['days'] for other in results)
