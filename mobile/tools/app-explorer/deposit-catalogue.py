@@ -10,7 +10,7 @@ import sys
 import threading
 from urllib.parse import quote, urlsplit
 
-from cdr_rate_terms import published_term, structured_payment
+from cdr_rate_terms import payment_state, published_term, structured_payment
 from rate_sources import REGISTER, financial_brands, registered_product_index
 
 transport = importlib.import_module("deposit-offers")
@@ -97,10 +97,19 @@ def compare(row, product, section):
         except InvalidOperation:
             pass
     if section == "TD":
-        payment = structured_payment(source)
-        result.update(cdrPayment=payment, payment="matches" if payment and payment == row.get("interest_payment") else "differs" if payment else "unverified")
         term = published_term(source.get("additionalValue"))
         app_term = published_term(row.get("term"))
+        # Both sides must identify the same term before treating two different
+        # schedules as equivalent at maturity. Check the bank's own conflicting
+        # fields against its disclosed term even when the app term differs.
+        payment = payment_state(source, row.get("interest_payment"), term)
+        cdr_payment = structured_payment(source)
+        if (payment in ("value_present", "payment_frequency_differs") and row.get("interest_payment") != cdr_payment
+                and app_term != term):
+            payment = "source_payment_unverified"
+        result.update(cdrPayment=cdr_payment, cdrApplicationType=source.get("applicationType"),
+                      cdrApplicationFrequency=source.get("applicationFrequency"), paymentState=payment,
+                      payment={"value_present": "matches", "payment_frequency_differs": "differs"}.get(payment, "unverified"))
         if source.get("depositRateType") == "FIXED" and term and app_term and re.fullmatch(rf"{DURATION}(?:\s*-\s*{DURATION})?", term):
             result.update(cdrTerm=term, term="matches" if app_term == term else "differs")
         else:

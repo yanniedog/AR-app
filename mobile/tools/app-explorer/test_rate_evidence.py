@@ -21,6 +21,25 @@ ROW = DATA['sourceRow']
 
 
 class RegisteredProducts(unittest.TestCase):
+    def test_catalogue_cadences_on_same_revision_occurrence(self):
+        compare = importlib.import_module('deposit-catalogue').compare
+        row = {'product_id': 'td', 'rate_index': 1, 'last_updated': '2026-12-03'}
+        def observe(term, payment, application_type, frequency, app_term=None):
+            source = {'depositRateType': 'FIXED', 'additionalValue': term, 'applicationType': application_type,
+                      'applicationFrequency': frequency}
+            bank = {'productId': 'td', 'lastUpdated': row['last_updated'], 'depositRates': [source]}
+            return compare({**row, 'term': app_term or term, 'interest_payment': payment}, bank, 'TD')
+        for args, verdict, meaning in [
+                (('P12M', 'at_maturity', 'PERIODIC', 'P1Y'), 'matches', 'value_present'),
+                (('P7M', 'annually', 'PERIODIC', 'P6M'), 'differs', 'payment_frequency_differs'),
+                (('P1Y', 'at_maturity', 'MATURITY', 'P1M'), 'unverified', 'source_payment_conflict'),
+                (('P1M', 'at_maturity', 'PERIODIC', 'P4W'), 'unverified', 'source_payment_unverified'),
+                (('P12M', 'at_maturity', 'PERIODIC', 'P1Y', 'P13M'), 'unverified', 'source_payment_unverified')]:
+            with self.subTest(args=args):
+                result = observe(*args)
+                self.assertEqual((result['payment'], result['paymentState']), (verdict, meaning))
+                self.assertEqual((result['cdrApplicationType'], result['cdrApplicationFrequency']), args[2:4])
+
     def test_product_body_must_uniquely_resolve_every_registered_candidate(self):
         records = json.loads((Path(__file__).parent / 'testdata' / 'cdr-register-financial-excerpt-20261129.json').read_text())
         brands = financial_brands(records)
