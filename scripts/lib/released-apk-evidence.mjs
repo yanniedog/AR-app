@@ -146,7 +146,7 @@ function oneCheck(checks, sha, name, conclusion) {
 // reporting. Pending/absent/failed candidate evidence and other failures keep
 // their original status. Nothing writes or overwrites a GitHub check.
 export function releasedFinding(files, checks, { sha, number, repo, baseSha }, read, readArtifact, paired) {
-  if (!presentationOnly(files) && !(paired?.report && pairedScope(files))) return null;
+  if (!presentationOnly(files) && !(paired?.report && pairedScope(files, {baseSha, sha}, read))) return null;
   const rate = oneCheck(checks, sha, 'rate-evidence', 'failure');
   const native = oneCheck(checks, sha, NATIVE, 'success');
   if (!rate || !native || rate.check_suite.id === native.check_suite.id ||
@@ -210,7 +210,7 @@ export function releasedFinding(files, checks, { sha, number, repo, baseSha }, r
 }
 
 export function candidateHeadChecks(files, checks, expected, identity, read, readArtifact) {
-  const scope = pairedScope(files);
+  const scope = pairedScope(files, identity, read);
   const measurement = scope ? pairedMeasurement(identity, scope, read, readArtifact) : {};
   const release = releasedFinding(files, checks, identity, read, readArtifact, measurement.report && measurement);
   const blockers = blockingHeadChecks(

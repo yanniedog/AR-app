@@ -15,6 +15,6 @@ if (pr.state !== 'open' || pr.base.ref !== 'main' || pr.head.repo?.full_name !==
 const ancestry = read('compare/' + pr.base.sha + '...' + pr.head.sha + '?per_page=1');
 if (ancestry.base_commit?.sha !== pr.base.sha || ancestry.merge_base_commit?.sha !== pr.base.sha ||
     ancestry.status !== 'ahead' || ancestry.behind_by !== 0) throw new Error('Update candidate to the exact protected base first');
-const scope = pairedScope(files);
+const scope = pairedScope(files, {baseSha: pr.base.sha, sha: pr.head.sha}, read);
 if (!scope) throw new Error('No complete reviewed behavior contract for this change');
 console.log(JSON.stringify({ ...scope, baseSha: pr.base.sha, headSha: pr.head.sha }));
