@@ -40,7 +40,7 @@ import { rateEvidenceId } from '../data/exactRateMove';
 import { sourceRowForPublicRow } from '../data/publicRateIntegration';
 import { scopedRateConditions } from '../data/rateConditions';
 import { scopedFinancialConditionFacts, type ScopedFinancialConditionPresentation } from '../data/scopedFinancialConditionFacts';
-import { uiAccessBadge, uiConditionTag, uiListedLvr, uiLoanPurpose, uiRateStructure } from '../lib/financialUiCopy';
+import { uiAccessBadge, uiConditionTag, uiListedLvr, uiLoanPurpose, uiMortgageStructure } from '../lib/financialUiCopy';
 import { uiCount, uiJoin, uiLabel, uiMoney, uiProductName, uiProviderName, uiProviderShort, type UiChild, type UiCopy, type UiText } from '../lib/uiCopy';
 import { productSaveIdentity } from '../lib/productSaveIdentity';
 
@@ -50,7 +50,7 @@ function chips(row: RateRow, section: SectionKey, conditional: boolean, conditio
   const sourceBalance = conditions.facts.filter(f => f.kind === 'published-balance-range' && (section === 'Mortgage' || f.subject === 'balance' || f.subject === 'deposit-balance'));
   const sourceTerm = conditions.facts.filter(f => f.kind === 'published-term-range');
   if (section === 'Mortgage') {
-    if (row.ribbon_rate_structure || row.rate_type) out.push(uiRateStructure(row));
+    if (row.ribbon_rate_structure || row.rate_type) out.push(uiMortgageStructure(row));
     const term = formatTerm(row);
     if (term) out.push(term);
     if (row.repayment_type ?? row.ribbon_repayment_type)
@@ -246,7 +246,7 @@ function ProductCardView({
     ', ', saveIdentity.name);
 
   const productTitle = showLenderAction ? uiJoin(uiProviderShort(row), ' · ', uiProductName(row)) : uiProductName(row);
-  const structure = section === 'Mortgage' ? uiRateStructure(row) : null;
+  const structure = section === 'Mortgage' ? uiMortgageStructure(row) : null;
   const structureColor = structure === 'Fixed' ? 'mortgageFixed' : structure === 'Variable' ? 'mortgageVariable' : null;
   const facet = React.useMemo(() => compactProductFacet(row, section, conditions), [row, section, conditions]);
   const unknown = comparisonUnverified || !facet.known || qualifier.facts.some(fact => 'state' in fact && fact.state === 'unknown');

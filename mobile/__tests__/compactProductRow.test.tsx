@@ -446,7 +446,10 @@ test.each([
   } finally { act(() => tree.unmount()); }
 });
 
-test.each([['FIXED', 'Fixed', 'mortgageFixed'], ['VARIABLE', 'Variable', 'mortgageVariable']])(
+test.each([
+  ['FIXED', 'Fixed', 'mortgageFixed'], ['VARIABLE', 'Variable', 'mortgageVariable'],
+  ['Fixed - owner occupied', 'Fixed', 'mortgageFixed'], ['Variable - investment', 'Variable', 'mortgageVariable'],
+])(
   'shows the published %s structure as readable mortgage text', (rate_type, label, color) => {
     const tree = render({ ...row, rate_type, ribbon_rate_structure: undefined });
     try {
