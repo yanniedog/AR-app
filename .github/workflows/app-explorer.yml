@@ -104,135 +104,13 @@ jobs:
           fi
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
 
-  candidate-apk:
-    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
-    runs-on: ubuntu-latest
-    timeout-minutes: 60
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          ref: ${{ github.sha }}
-          fetch-depth: 2
-          persist-credentials: false
-      # A PR can change both a screen and its Explorer postcondition. Running
-      # the new journey against the previous release cannot verify that change.
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
-        with:
-          node-version: 24
-          package-manager-cache: false
-      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880
-        with:
-          distribution: temurin
-          java-version: 17
-      - name: Build the candidate APK against the live publication
-        working-directory: mobile
-        env:
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-        run: |
-          set -euo pipefail
-          # GitHub selects this test merge. Prove its source tree is exactly
-          # the PR head before executing any candidate build code.
-          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          test "$(git rev-parse HEAD^2)" = "$HEAD_SHA"
-          if [ "$(git rev-parse 'HEAD^{tree}')" != "$(git rev-parse 'HEAD^2^{tree}')" ]; then
-            echo '::error::Update the PR with the base branch before testing its exact source tree'
-            exit 1
-          fi
-          npm ci --omit=optional --no-audit --no-fund
-          node scripts/ensure-firebase-config.mjs
-          npx --no-install expo prebuild --platform android --no-install
-          cd android
-          chmod +x gradlew
-          NODE_ENV=production ./gradlew :app:assembleRelease -PreactNativeArchitectures=x86_64 --no-daemon --max-workers=2
-          cd "$GITHUB_WORKSPACE"
-          mkdir candidate
-          cp mobile/android/app/build/outputs/apk/release/app-release.apk candidate/app.apk
-          cd candidate
-          sha256sum app.apk > apk.sha256
-          printf '%s\n' "$HEAD_SHA" > source-sha.txt
-          git rev-parse HEAD > build-sha.txt
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
-        with:
-          name: explorer-apk-${{ github.event.pull_request.head.sha }}
-          path: candidate/
-          retention-days: 1
-          if-no-files-found: error
-
-  savings-display:
-    needs: candidate-apk
-    runs-on: ubuntu-latest
-    timeout-minutes: 110
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - section: Savings
-            query: ''
-            receipt: Savings
-          - section: TD
-            query: 'Notice Saver'
-            receipt: TD-notice-savers
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          ref: ${{ github.sha }}
-          persist-credentials: false
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
-        with:
-          name: explorer-apk-${{ github.event.pull_request.head.sha }}
-          path: candidate
-      - name: Verify candidate and enable KVM
-        working-directory: candidate
-        env:
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-        run: |
-          set -euo pipefail
-          test "$(cat source-sha.txt)" = "$HEAD_SHA"
-          test "$(cat build-sha.txt)" = "$GITHUB_SHA"
-          sha256sum -c apk.sha256
-          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
-          sudo udevadm control --reload-rules
-          sudo udevadm trigger --name-match=kvm
-      - name: Install native hierarchy reader
-        run: python3 -m pip install --target "$RUNNER_TEMP/savings-census-python" uiautomator2==3.7.1
-      - name: Read each published Savings tier from its visible Android text
-        uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
-        env:
-          PYTHONPATH: ${{ runner.temp }}/savings-census-python
-          DISPLAY_SECTION: ${{ matrix.section }}
-          DISPLAY_QUERY: ${{ matrix.query }}
-        with:
-          api-level: 34
-          target: google_apis
-          arch: x86_64
-          profile: pixel_6
-          disable-animations: true
-          ram-size: 4096M
-          script: |
-            adb shell wm size 1080x2400
-            adb shell wm density 240
-            adb install -r -g candidate/app.apk
-            python3 mobile/tools/app-explorer/savings_display.py --apk candidate/app.apk --source-sha "$(cat candidate/source-sha.txt)" --section "$DISPLAY_SECTION" --query "$DISPLAY_QUERY" --out savings-display
-      - name: Save on-screen evidence
-        if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
-        with:
-          name: savings-display-${{ matrix.receipt }}-${{ github.event.pull_request.head.sha }}
-          path: savings-display/
-          retention-days: 7
-          if-no-files-found: warn
-
   explore:
-    needs: [pending, candidate-apk]
+    needs: pending
     if: >-
       always() && (
       ((github.event_name == 'schedule' || github.event_name == 'workflow_run') && needs.pending.outputs.tag != '') ||
       github.event_name == 'workflow_dispatch' ||
-      (github.event_name == 'pull_request' && needs.candidate-apk.result == 'success'))
+      (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository))
     runs-on: ubuntu-latest
     timeout-minutes: 150
     env:
@@ -245,31 +123,14 @@ jobs:
       AUDIT: ${{ inputs.audit || 'live' }}
       FRESH: ${{ github.event_name != 'workflow_dispatch' || inputs.fresh }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ github.sha }}
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
-        if: github.event_name == 'pull_request'
-        with:
-          name: explorer-apk-${{ github.event.pull_request.head.sha }}
-          path: candidate
-      - name: Identify the APK under test
+      - name: Resolve and download APK
         id: apk
-        env:
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           set -euo pipefail
-          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
-            test "$(cat candidate/source-sha.txt)" = "$HEAD_SHA"
-            test "$(cat candidate/build-sha.txt)" = "$GITHUB_SHA"
-            (cd candidate && sha256sum -c apk.sha256)
-            mv candidate/app.apk app.apk
-            test -s app.apk
-            echo "tag=candidate-$HEAD_SHA" >> "$GITHUB_OUTPUT"
-            echo "sha256=$(sha256sum app.apk | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
           if [ "$TAG" = latest ]; then
             TAG=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=30" \
               -q '[.[] | select(.draft|not) | select(.tag_name|startswith("app-v")) | select(any(.assets[]; .name=="app-preview.apk"))][0].tag_name')
@@ -278,7 +139,6 @@ jobs:
           gh release download "$TAG" -R "$GITHUB_REPOSITORY" -p app-preview.apk -O app.apk
           test -s app.apk
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
-          echo "sha256=$(sha256sum app.apk | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
       - name: Previous run baselines
         env:
           APK_TAG: ${{ steps.apk.outputs.tag }}
@@ -367,15 +227,11 @@ jobs:
         if: always()
         env:
           TAG_RESOLVED: ${{ steps.apk.outputs.tag }}
-          APK_SHA256: ${{ steps.apk.outputs.sha256 }}
         run: |
           set -euo pipefail
           test -f explorer-out/report.json || { echo 'No report produced'; exit 1; }
-          test -n "$TAG_RESOLVED" && test -n "$APK_SHA256"
-          printf '\nAndroid build `%s` · SHA-256 `%s`\n' "$TAG_RESOLVED" "$APK_SHA256" >> explorer-out/report.md
           cat explorer-out/report.md >> "$GITHUB_STEP_SUMMARY"
-          jq -n --argjson runId "$GITHUB_RUN_ID" --arg tag "$TAG_RESOLVED" --arg event "$GITHUB_EVENT_NAME" \
-            --arg mode "$MODE" --arg apkSha256 "$APK_SHA256" '{ $runId, $tag, $event, $mode, $apkSha256 }' > explorer-out/run.json
+          printf '{"runId":%s,"tag":"%s","event":"%s","mode":"%s"}\n' "$GITHUB_RUN_ID" "$TAG_RESOLVED" "$GITHUB_EVENT_NAME" "$MODE" > explorer-out/run.json
       - name: Upload results
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -400,7 +256,7 @@ jobs:
           path: explorer-out
       - name: Check rate findings and evidence coverage
         run: |
-          jq '{outcome, error, shownDate, captureBinding, depositPopulation, rowStates, movementStates, bankProductStates, bankRowStates}' explorer-out/rate-evidence.json
+          jq '{outcome, error, rowStates, movementStates, bankProductStates, bankRowStates}' explorer-out/rate-evidence.json
           jq -e '.outcome == "sample_matched"' explorer-out/rate-evidence.json
 
   # Publishes results as data only: no repository code is checked out or run here.

@@ -1,0 +1,142 @@
+"""Read every visible unpriced Savings card and reconcile it to the same published details edition."""
+import argparse
+import gzip
+import hashlib
+import json
+import re
+import time
+from pathlib import Path
+from urllib.parse import unquote
+from zipfile import ZIP_DEFLATED, ZipFile
+
+from rate_sources import DELIVERY, edition, fetch, verified
+from savings_display import PACKAGE, adb, hierarchy, keyboard_hidden, rect, resource, tap
+
+
+def published_keys(core, details):
+    if core['run_date'] != details['run_date']:
+        raise ValueError('Core and details use different dates')
+    priced = {row['product_key'] for section in core['sections'].values() for row in section.get('rates', [])}
+    return {key: item['displayIdentity'] for key, item in details['products'].items()
+            if key not in priced and item.get('displayIdentity', {}).get('productCategory') == 'TRANS_AND_SAVINGS_ACCOUNTS'}
+
+
+def label(node):
+    return node.get('content-desc') or node.get('text') or ''
+
+
+def wait_screen(out, name, predicate, timeout=120):
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        xml, nodes = hierarchy()
+        result = predicate(nodes)
+        if result:
+            (out / (name + '.xml')).write_bytes(xml)
+            return result
+        time.sleep(0.5)
+    (out / (name + '-timeout.xml')).write_bytes(xml)
+    raise ValueError('Missing native screen ' + name)
+
+
+def control(out, name, text, selected=None):
+    return wait_screen(out, name, lambda nodes: next((n for n in nodes if label(n) == text
+        and n.get('clickable') == 'true' and n.get('enabled') == 'true'
+        and (selected is None or n.get('selected') == selected)), None))
+
+
+def check_rows(nodes, expected):
+    rows = {}
+    for n in nodes:
+        rid = resource(n)
+        if not rid.startswith('product-unlisted:') or n.get('clickable') != 'true' or n.get('visible-to-user') == 'false':
+            continue
+        key = unquote(rid.removeprefix('product-unlisted:'))
+        if key not in expected or key in rows:
+            raise ValueError('Unexpected or duplicate native unpriced product ' + key)
+        display = expected[key]
+        observed = label(n)
+        if not all(display.get(field) and display[field].casefold() in observed.casefold() for field in ('name', 'provider')):
+            raise ValueError('Native card has the wrong lender or product name: ' + key)
+        rows[key] = observed
+    return rows
+
+
+def run(args):
+    out = args.out
+    out.mkdir(parents=True, exist_ok=True)
+    index = json.loads(fetch(DELIVERY + 'app-payload-latest/dates-index.json'))
+    day = index['latest_date']
+    core, source = edition(index, day)
+    manifest = json.loads(verified(fetch(DELIVERY + source['tag'] + '/manifest.json'), index['revision_heads'][day]['manifest_sha256']))
+    asset = manifest['files']['details']
+    if not re.fullmatch(r'[\w.-]+\.json\.gz', asset['name']) or asset['url'] != source['url'].rsplit('/', 1)[0] + '/' + asset['name']:
+        raise ValueError('Invalid details asset identity')
+    compressed = verified(fetch(DELIVERY + source['tag'] + '/' + asset['name']), asset['sha256'])
+    if len(compressed) != asset['bytes']:
+        raise ValueError('Details size differs')
+    expected = published_keys(core, json.loads(gzip.decompress(compressed)))
+    installed = adb('shell', 'pm', 'path', PACKAGE).decode().strip().removeprefix('package:')
+    apk_sha = hashlib.sha256(args.apk.read_bytes()).hexdigest()
+    if apk_sha != hashlib.sha256(adb('exec-out', 'cat', installed)).hexdigest():
+        raise ValueError('The installed APK differs')
+    adb('shell', 'am', 'start', '-S', '-W', '-a', 'android.intent.action.VIEW', '-d', 'arrates://browse', PACKAGE)
+    tap(control(out, 'savings-tab', 'Savings'))
+    wait_screen(out, 'priced-savings', lambda nodes: any(resource(n) == 'rate-card-Savings' for n in nodes), 240)
+    tap(control(out, 'filters', 'Temporary filters'))
+    tap(control(out, 'unpriced-control', 'No listed rate'))
+    total = len(expected)
+    tap(control(out, 'verified-unpriced-count', f"Show {total:,} {'product' if total == 1 else 'products'}"))
+    if total:
+        wait_screen(out, 'unpriced-handset', lambda nodes: check_rows(nodes, expected))
+    else:
+        wait_screen(out, 'empty-unpriced', lambda nodes: any(label(n) in ('No products', 'No matches') for n in nodes)
+                    and not check_rows(nodes, expected))
+    (out / 'handset.png').write_bytes(adb('exec-out', 'screencap', '-p'))
+    adb('shell', 'wm', 'size', '720x4800')
+    meta_path = '/data/user/0/' + PACKAGE + '/files/payload/core-meta.json'
+    seen, pages = {}, []
+    offset = 0
+    with ZipFile(out / 'native-pages.zip', 'w', ZIP_DEFLATED) as archive:
+        while offset < total:
+            def next_page(nodes):
+                for n in nodes:
+                    m = re.fullmatch(r'([\d,]+)–([\d,]+) / ([\d,]+) products?', label(n))
+                    if m:
+                        lo, hi, count = (int(v.replace(',', '')) for v in m.groups())
+                        if lo == offset + 1 and count == total:
+                            rows = check_rows(nodes, expected)
+                            if len(rows) == hi - lo + 1:
+                                return hi, rows, nodes
+                return None
+            tag = 'products-' + str(offset + 1)
+            archive.writestr(tag + '-ime.txt', keyboard_hidden())
+            hi, rows, nodes = wait_screen(out, tag, next_page)
+            if any(not (0 <= rect(n)[0] < rect(n)[2] <= 720 and 0 < rect(n)[1] < rect(n)[3] < 4800)
+                   for n in nodes if resource(n).startswith('product-unlisted:')):
+                raise ValueError('An unpriced card is clipped at the display edge')
+            if set(rows).intersection(seen) or not offset < hi <= total:
+                raise ValueError('Duplicate product or invalid page range')
+            archive.writestr(tag + '-ime-after.txt', keyboard_hidden())
+            archive.writestr(tag + '.xml', (out / (tag + '.xml')).read_bytes())
+            seen.update(rows)
+            pages.append(dict(first=offset + 1, last=hi, keys=list(rows)))
+            offset = hi
+            if hi < total:
+                tap(next(n for n in nodes if label(n) == 'Next page' and n['enabled'] == 'true'))
+            elif not any(label(n) == 'Next page' and n.get('enabled') == 'false' for n in nodes):
+                raise ValueError('Last page has no disabled Next control')
+    meta = json.loads(adb('exec-out', 'cat', meta_path))
+    if (meta['coreSha'], meta['detailsSha']) != (source['sha256'], asset['sha256']) or set(seen) != set(expected):
+        raise ValueError('APK edition differs or product identities are missing')
+    result = dict(status='matched', sourceSha=args.source_sha, apkSha256=apk_sha, tag=source['tag'],
+                  coreSha256=source['sha256'], detailsSha256=asset['sha256'], expectedProducts=total,
+                  observedProducts=len(seen), pages=pages, observed=seen, missing=[], extra=[])
+    (out / 'summary.json').write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding='utf-8')
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--apk', type=Path, required=True)
+    parser.add_argument('--source-sha', required=True)
+    parser.add_argument('--out', type=Path, required=True)
+    run(parser.parse_args())

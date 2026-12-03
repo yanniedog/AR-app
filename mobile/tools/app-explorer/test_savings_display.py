@@ -68,3 +68,24 @@ class CatalogueNavigation(TestCase):
             census.open_tiers('Savings', 'published-deposit-tiers-Savings-core-', archives)
             census.enter_search('Notice Saver', 'published-deposit-tiers-Savings-core-', 12, 60, archives)
         self.assertEqual([call.args[0] for call in tap.call_args_list], [products, products, field])
+
+
+class UnpricedSavingsIdentity(TestCase):
+    def test_expected_keys_exclude_other_categories_and_any_already_priced_product(self):
+        from deposit_unpriced_display import published_keys
+        category = 'TRANS_AND_SAVINGS_ACCOUNTS'
+        core = {'run_date': '2026-12-03', 'sections': {'TD': {'rates': [{'product_key': 'elsewhere-priced'}]}}}
+        details = {'run_date': core['run_date'], 'products': {
+            key: {'displayIdentity': {'productCategory': group, 'name': key, 'provider': 'Bank'}}
+            for key, group in [('unpriced', category), ('elsewhere-priced', category), ('mortgage', 'RESIDENTIAL_MORTGAGES')]}}
+        self.assertEqual(set(published_keys(core, details)), {'unpriced'})
+
+    def test_key_label_and_uniqueness_are_verified_together(self):
+        from deposit_unpriced_display import check_rows
+        wanted = {'K|A': {'name': 'Account', 'provider': 'Bank'}}
+        card = node('product-unlisted:K%7CA', **{'content-desc': 'Account, Bank, No listed rate', 'clickable': 'true'})
+        self.assertEqual(set(check_rows([card], wanted)), {'K|A'})
+        with self.assertRaisesRegex(ValueError, 'duplicate'):
+            check_rows([card, card], wanted)
+        with self.assertRaisesRegex(ValueError, 'wrong lender'):
+            check_rows([{**card, 'content-desc': 'Account, Another, No listed rate'}], wanted)
