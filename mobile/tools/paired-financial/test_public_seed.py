@@ -13,13 +13,14 @@ from paired_financial_public_seed import cache_files, isolate_before_launch, pro
 class NetworkIsolationTest(unittest.TestCase):
     def test_secondary_default_route_after_initial_disconnect(self):
         none = dict(state=dict(airplaneMode='1', activeDefaultNetworks=['none']), links='1: lo: UP')
-        route = dict(state=dict(airplaneMode='1', activeDefaultNetworks=['101']), links='2: eth0: UP')
+        route = dict(state=dict(airplaneMode='1', activeDefaultNetworks=['101']), links='2: eth0: UP', routes='default via 10.0.2.2 dev wlan1 table 101')
         with TemporaryDirectory() as tmp, patch('paired_financial_public_seed.network_sample',
                 side_effect=[none, route, none, none, none]), patch('paired_financial_public_seed.adb') as run, patch('time.sleep'):
             isolate_before_launch(Path(tmp), 'after-cache')
             self.assertEqual(json.loads((Path(tmp) / 'network-trace-after-cache.json').read_text()),
                              [none, route, none, none, none])
             run.assert_any_call('shell', 'ip', 'link', 'set', 'dev', 'eth0', 'down')
+            run.assert_any_call('shell', 'ip', 'link', 'set', 'dev', 'wlan1', 'down')
 
     def test_verify_requires_rules_for_both_ip_families(self):
         with patch('paired_financial_public_seed.adb') as run:

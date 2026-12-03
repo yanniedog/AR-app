@@ -135,7 +135,13 @@ def isolate_before_launch(output, phase):
             adb('shell', 'cmd', 'connectivity', 'airplane-mode', 'enable')
             adb('shell', 'svc', 'wifi', 'disable')
             adb('shell', 'svc', 'data', 'disable')
-            for interface in re.findall(r'^\d+: (eth\d+)(?:@[^:]+)?:', sample['links'], re.M):
+            # AVD images can add a default uplink after the original Ethernet scan.
+            # Restrict link changes to Ethernet and interfaces actually carrying
+            # default routes inside this disposable guest.
+            uplinks = set(re.findall(r'^\d+: (eth\d+)(?:@[^:]+)?:', sample['links'], re.M))
+            for routes in (sample.get('routes', ''), sample.get('routes6', '')):
+                uplinks.update(re.findall(r'^default\s+[^\n]*?\bdev\s+([a-zA-Z0-9_.-]+)\b', routes, re.M))
+            for interface in sorted(uplinks - {'lo'}):
                 adb('shell', 'ip', 'link', 'set', 'dev', interface, 'down')
         time.sleep(1)
     raise ValueError('Network isolation did not stabilize before launch: ' + str(samples[-1]['state']))
