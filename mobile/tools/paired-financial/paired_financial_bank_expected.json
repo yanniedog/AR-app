@@ -1,0 +1,167 @@
+{
+  "controls": {
+    "all404": {
+      "other404s": [],
+      "state": "register_brand_unresolved",
+      "url": null
+    },
+    "other404": {
+      "other404s": [
+        "https://api.mez.openbanking.prod.peppermoney.com.au/cds-au/v1/banking/products/Commercial_Easy_Refinance",
+        "https://public.cdr.mezy.mamoney.com.au/cds-au/v1/banking/products/Commercial_Easy_Refinance"
+      ],
+      "state": "read",
+      "url": "https://public.mortgage-ezy.cdr.colcap.com.au/cds-au/v1/banking/products/Commercial_Easy_Refinance"
+    },
+    "otherChangedBody": {
+      "other404s": [],
+      "state": "register_brand_unresolved",
+      "url": null
+    },
+    "otherOutage": {
+      "other404s": [],
+      "state": "bank_response_unavailable",
+      "url": null
+    },
+    "otherSameBody": {
+      "other404s": [],
+      "state": "register_brand_unresolved",
+      "url": null
+    }
+  },
+  "coreSha256": "c8d3d4a8b1401d0d7dea3918653a23a5e0d03114257caba03e1ecb07403516fb",
+  "detailsSha256": "695b144d0494fac41e25a43bae564f26d7d08f1769d8a0519b73f679a85c0189",
+  "edition": "app-payload-2026-12-03-r000001",
+  "products": {
+    "amb": [
+      {
+        "counts": {
+          "source_payment_conflict": 1
+        },
+        "retailUnitEvidence": [],
+        "sha256": "e9ed13906a495498e29a5d3b9a7933752438b4b128b908cdde932093efcda910",
+        "sourceComparison": "same_bytes",
+        "state": "read",
+        "tier": 2
+      },
+      {
+        "counts": {
+          "value_present": 1
+        },
+        "retailUnitEvidence": [],
+        "sha256": "e9ed13906a495498e29a5d3b9a7933752438b4b128b908cdde932093efcda910",
+        "sourceComparison": "same_bytes",
+        "state": "read",
+        "tier": 6
+      }
+    ],
+    "mezy": [
+      {
+        "counts": {
+          "value_present": 1
+        },
+        "retailUnitEvidence": [],
+        "sha256": "eb4b37429ec12d3f8e33141d26f83a0ed63bb9cfbe956e95fd7d591e68234be1",
+        "sourceComparison": "same_bytes",
+        "state": "read",
+        "tier": 1
+      }
+    ],
+    "newcastle": [
+      {
+        "counts": {
+          "value_present": 1
+        },
+        "retailUnitEvidence": [],
+        "sha256": "5e0df0b7c6c483f4445258bac2b1655095cd1acafde25b51bda8436b571116b1",
+        "sourceComparison": "same_bytes",
+        "state": "read",
+        "tier": 2
+      },
+      {
+        "counts": {
+          "payment_frequency_differs": 1
+        },
+        "retailUnitEvidence": [],
+        "sha256": "5e0df0b7c6c483f4445258bac2b1655095cd1acafde25b51bda8436b571116b1",
+        "sourceComparison": "same_bytes",
+        "state": "read",
+        "tier": 8
+      },
+      {
+        "counts": {
+          "value_present": 1
+        },
+        "retailUnitEvidence": [],
+        "sha256": "5e0df0b7c6c483f4445258bac2b1655095cd1acafde25b51bda8436b571116b1",
+        "sourceComparison": "same_bytes",
+        "state": "read",
+        "tier": 17
+      },
+      {
+        "counts": {
+          "value_present": 1
+        },
+        "retailUnitEvidence": [],
+        "sha256": "5e0df0b7c6c483f4445258bac2b1655095cd1acafde25b51bda8436b571116b1",
+        "sourceComparison": "same_bytes",
+        "state": "read",
+        "tier": 34
+      }
+    ],
+    "tcu": [
+      {
+        "counts": {
+          "retail_scope_differs": 1
+        },
+        "retailUnitEvidence": [
+          {
+            "cdrMaximum": "0",
+            "cdrMinimum": "1000",
+            "page": 2,
+            "publishedFraction": "0.0225",
+            "quotedPercent": "2.25",
+            "retailMaximum": null,
+            "retailMinimum": "10000",
+            "sha256": "9b8019b09b8ef50ea46a4057b28b0430dfc73346b38053e4546eaff4197dd5e2",
+            "state": "retail_scope_differs",
+            "tier": 2,
+            "url": "https://tcu.com.au/wp-content/uploads/2025/10/Savings-and-Investment-accounts-IFC-v26-011125.pdf"
+          }
+        ],
+        "sha256": "48ccf128791c5ce4b4db27d89e5f34f9bd9efc84a42db4553765d9e3aaea8f44",
+        "sourceComparison": "same_bytes",
+        "state": "read",
+        "tier": 2
+      }
+    ],
+    "zeus": [
+      {
+        "counts": {
+          "source_unit_unverified": 1
+        },
+        "retailUnitEvidence": [],
+        "sha256": "4a076ba221360d60010dba3390a658878db8d904c00490571ec3be4f56a0b5cc",
+        "sourceComparison": "same_bytes",
+        "state": "read",
+        "tier": 8
+      },
+      {
+        "counts": {
+          "value_present": 1
+        },
+        "retailUnitEvidence": [],
+        "sha256": "4a076ba221360d60010dba3390a658878db8d904c00490571ec3be4f56a0b5cc",
+        "sourceComparison": "same_bytes",
+        "state": "read",
+        "tier": 24
+      }
+    ]
+  },
+  "register": {
+    "360 MMS": 1,
+    "Alinta Energy": 0,
+    "BNK Bank": 0,
+    "Mortgage Ezy": 3
+  }
+}
