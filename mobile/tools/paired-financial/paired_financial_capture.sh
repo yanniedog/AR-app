@@ -20,8 +20,8 @@ python3 mobile/tools/paired-financial/paired_financial_session.py "$dir/session-
 jq '{latestRunDate:(.tag | capture("app-payload-(?<day>[0-9-]+)-r[0-9]+").day)}' evidence/sources/edition.json > payload-check.json
 python3 mobile/tools/paired-financial/paired_financial_public_seed.py seed evidence/sources "$dir"
 python3 mobile/tools/paired-financial/paired_financial_viewport.py "$dir" before
-# Keep the independent App Explorer engine unchanged and scope the bounded drag
-# transport to this one paired process. Actual OS input and native motion are checked.
+# Scope native gesture delivery and explicit calibration markers to this paired process.
+# Store original user frames before aligning the same identified tier with real input.
 transport=$(mktemp -d)
 install -m 755 mobile/tools/paired-financial/paired_financial_adb.sh "$transport/adb"
 PAIRED_PLATFORM_ADB="$(command -v adb)" PAIRED_GESTURE_TOOL="$PWD/mobile/tools/paired-financial/paired_financial_drag.py" \

@@ -133,7 +133,6 @@ test('reject unreviewed source hunks and truncated files even with a valid blob 
   assert.equal(pairedScope([{ ...file, filename: 'mobile/tools/app-explorer/rate_sources.py' }]), null);
 });
 
-
 test('a successful paired receipt cannot substitute for the three native Savings inventories and candidate workflow', () => {
   const feature = {...scope, behaviors:['savings-publication-catalogue']};
   for (const missing of ['Savings', 'Savings-unpriced', 'Savings-selected', 'candidate-workflow']) {
@@ -149,4 +148,26 @@ test('a successful paired receipt cannot substitute for the three native Savings
     assert.equal(result.report, undefined);
     assert.match(result.reason, /candidate workflow and all protected native Savings census/);
   }
+});
+
+test('paging admits only the verified stale-query assertion change in the search-index suite', () => {
+  const patch = [
+    "@@ -294,9 +294,9 @@ test('only the committed nonempty query waits for and consumes the actual deep-s",
+    "     expect(tree.root.findByType('SearchBar' as any).props.value).toBe('indexed details');",
+    '-    expect(list.props.data.length).toBeGreaterThan(0);',
+    "-    expect(dataProbe().status).toBe('ready');",
+    '-    // The live input has changed, but exporting cannot use the previous committed query.',
+    '+    expect(list.props.data).toHaveLength(0);',
+    "+    expect(dataProbe().status).toBe('pending');",
+    '+    // The typed query already owns the result surface. The old query cannot be shown or exported.',
+    "     expect(tree.root.findByType('SearchReportExport' as any).props.disabled).toBe(true);",
+  ].join('\n');
+  const assertion = {...file, filename:'mobile/__tests__/searchSuitabilityRecovery.test.tsx', additions:3, deletions:3, patch};
+  assert.deepEqual(pairedScope([file, assertion]).behaviors, ['rates-filter-paging']);
+  assert.equal(pairedScope([assertion]), null);
+  for (const changed of [
+    patch.replace("'pending'", "'ready'"), patch.replace('the committed nonempty query', 'a different test'),
+    patch.replace("'indexed details'", "'unrelated'"), patch + '\n+    skipSomething();',
+    patch + '\n@@ -100,1 +100,1 @@ other',
+  ]) assert.equal(pairedScope([file, {...assertion, patch:changed}]), null);
 });
