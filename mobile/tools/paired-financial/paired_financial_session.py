@@ -27,4 +27,15 @@ for step in steps:
     if step['name'] in ('start category switch', 'start search from rates'):
         del step['open']
         step['shot'] = step['name']
-Path(sys.argv[1]).write_text(json.dumps(steps), encoding='utf-8')
+# Preserve the ordinary physical scroll as its own measured user action. The next
+# marker is a paired-harness operation. Its financial capture follows actual native
+# alignment; the unmodified App Explorer's clock starts separately for each step.
+journey = []
+for step in steps:
+    if step.get('boundedFinancialDrag'):
+        checkpoint = step['name']
+        journey.append({**step, 'name': 'gesture: ' + checkpoint})
+        journey.append({'name': checkpoint, 'key': 'KEYCODE_UNKNOWN', 'pairedNativeAnchor': True})
+    else:
+        journey.append(step)
+Path(sys.argv[1]).write_text(json.dumps(journey), encoding='utf-8')
