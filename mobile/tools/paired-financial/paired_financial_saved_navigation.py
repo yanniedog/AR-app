@@ -62,8 +62,14 @@ def verify(sources, apk, output):
         raise ValueError('Published mortgage history product is missing')
     native.open('/product/' + quote(key, safe=''))
     native.wait('history-offer', lambda f: any('Calculate' in (n.get('content-desc'), n.get('text')) for n in f.nodes))
+    waited_for_history = False
     for _ in range(55):
         frame = native.snapshot('history-scroll')
+        visible = {n.get('text') for n in frame.nodes}
+        if not waited_for_history and {'Published product history', 'Loading'} <= visible:
+            frame = native.wait('history-preparing', lambda f: 'Loading' not in {n.get('text') for n in f.nodes},
+                                timeout=120)
+            waited_for_history = True
         range_button = next((n for n in frame.nodes if '30 days' in (n.get('content-desc'), n.get('text'))
                              and n.get('clickable') == 'true'), None)
         if range_button is not None:
