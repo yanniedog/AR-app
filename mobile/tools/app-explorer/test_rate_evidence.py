@@ -92,6 +92,27 @@ class RegisteredProducts(unittest.TestCase):
             conditions['entries'].append({'rateIndex': 2, 'rateFamily': 'lending', 'rateSourcePointer': '/data/lendingRates/0'})
             self.assertEqual(check(digest), {'source_unit_unverified': 2})
 
+    def test_complete_tier_observations_share_scopes_without_merging_rows(self):
+        row = {'provider':'Bank', 'product_key':'k', 'product_id':'p', 'category':'TERM_DEPOSITS',
+               'rate_type':'FIXED', 'term':'P1Y', 'rate':'0.04', 'interest_payment':'monthly'}
+        entry = {'depositRateType':'FIXED', 'additionalValue':'P1Y', 'applicationType':'PERIODIC',
+                 'applicationFrequency':'P1M', 'rate':'0.04'}
+        entries = [entry, {**entry, 'rate':'0.05'}, entry]
+        body = json.dumps({'data':{'productId':'p', 'productCategory':'TERM_DEPOSITS', 'depositRates':entries}}).encode()
+        rows = [{**row, 'rate_index':2}, {**row, 'rate_index':4, 'rate':'0.09'}]
+        brands = {'bank':[{'productBaseUri':'https://bank.example'}]}
+        with patch('rate_sources.fetch', return_value=body):
+            receipt = bank_receipt(('TD', rows), brands)
+        first, second = receipt['tierObservations']
+        sets = receipt['sourceTierRanges']
+        self.assertEqual((first['tier'], first['cdrState']), (2, 'value_present'))
+        self.assertEqual((second['tier'], second['cdrState']), (4, 'value_absent'))
+        self.assertEqual(first['scope'], second['scope'])
+        self.assertEqual(sets[first['scope']], [[1, 3]])
+        self.assertEqual(sets[first['samePrice']], [[1, 1], [3, 3]])
+        self.assertEqual(sets[second['samePrice']], [])
+        self.assertEqual(receipt['bankResponseSha256'], hashlib.sha256(body).hexdigest())
+
     def test_regular_holder_receipt_preserves_live_and_published_identity(self):
         row = {'provider': 'Bank', 'product_key': 'k', 'product_id': 'p', 'category': 'TERM_DEPOSITS',
                'rate_type': 'FIXED', 'term': 'P1Y', 'rate': '0.04', 'interest_payment': 'monthly'}

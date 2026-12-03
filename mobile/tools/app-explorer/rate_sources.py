@@ -212,6 +212,22 @@ def ambiguous_product_body(row, candidates, digest):
     return None
 
 
+def source_tier_set(indices, known, sets):
+    # The raw digest and one-based indices address exact elements of this bank
+    # response. Retain each set once, including an empty set for no scope.
+    key = tuple(indices)
+    if key not in known:
+        spans = []
+        for index in key:
+            if spans and spans[-1][1] == index - 1:
+                spans[-1][1] = index
+            else:
+                spans.append([index, index])
+        known[key] = len(sets)
+        sets.append(spans)
+    return known[key]
+
+
 def bank_receipt(job, brands, source_digest=None, details_sha=None, disclosures=None, bound_tiers=None):
     section, rows = job
     row = rows[0]
@@ -252,6 +268,7 @@ def bank_receipt(job, brands, source_digest=None, details_sha=None, disclosures=
                                               'description': product['description']}
         counts = {}
         differences = []
+        observations, tier_sets, known_sets = [], [], {}
         for item in rows:
             # Compare values in the same rate family and CDR fixed term. Position alone
             # cannot identify a tier across editions. A match proves value presence only.
@@ -265,8 +282,9 @@ def bank_receipt(job, brands, source_digest=None, details_sha=None, disclosures=
                 scope = [(i, entry) for i, entry in scope if i == tier - 1]
             published = number(item['rate'])
             comparison = item.get('comparison_rate')
-            prices = [entry for _, entry in scope if number(entry.get('rate')) == published and
-                      (comparison in (None, '') or number(entry.get('comparisonRate')) == number(comparison))]
+            priced_scope = [(i, entry) for i, entry in scope if number(entry.get('rate')) == published and
+                            (comparison in (None, '') or number(entry.get('comparisonRate')) == number(comparison))]
+            prices = [entry for _, entry in priced_scope]
             unit_proof = compare_tier(item, scope, disclosures) if disclosures and section == 'Savings' and product.get('name') == item.get('product_name') else None
             if unit_proof:
                 receipt.setdefault('retailUnitEvidence', []).append(unit_proof)
@@ -290,7 +308,14 @@ def bank_receipt(job, brands, source_digest=None, details_sha=None, disclosures=
                                     'payment': item.get('interest_payment'), 'coreUpdated': item.get('last_updated'),
                                     'bankValues': [[i, x.get('rate'), x.get('comparisonRate'), structured_payment(x),
                                                     x.get('applicationType'), x.get('applicationFrequency')] for i, x in scope]})
+            observations.append({
+                'tier': tier, 'rateType': item.get('rate_type'), 'fraction': item['rate'], 'comparisonFraction': comparison,
+                'term': item.get('term'), 'payment': item.get('interest_payment'), 'cdrState': state,
+                'scope': source_tier_set((i + 1 for i, _ in scope), known_sets, tier_sets),
+                'samePrice': source_tier_set((i + 1 for i, _ in priced_scope), known_sets, tier_sets),
+            })
             counts[state] = counts.get(state, 0) + 1
-        return {**receipt, 'state': 'read', 'counts': counts, 'differences': differences}
+        return {**receipt, 'state': 'read', 'counts': counts, 'differences': differences,
+                'sourceTierRanges': tier_sets, 'tierObservations': observations}
     except (ValueError, KeyError, TypeError, OSError, subprocess.TimeoutExpired) as error:
         return {**receipt, 'state': 'bank_response_unavailable', 'error': str(error)[:220]}
