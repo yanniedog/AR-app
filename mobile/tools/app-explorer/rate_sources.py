@@ -266,7 +266,7 @@ def bank_receipt(job, brands, source_digest=None, details_sha=None, disclosures=
         if product_term is not None:
             receipt['productTermEvidence'] = {'months': product_term, 'name': product['name'],
                                               'description': product['description']}
-        counts = {}
+        counts, cdr_counts = {}, {}
         differences = []
         observations, tier_sets, known_sets = [], [], {}
         for item in rows:
@@ -286,10 +286,7 @@ def bank_receipt(job, brands, source_digest=None, details_sha=None, disclosures=
                             (comparison in (None, '') or number(entry.get('comparisonRate')) == number(comparison))]
             prices = [entry for _, entry in priced_scope]
             unit_proof = compare_tier(item, scope, disclosures) if disclosures and section == 'Savings' and product.get('name') == item.get('product_name') else None
-            if unit_proof:
-                receipt.setdefault('retailUnitEvidence', []).append(unit_proof)
-                state = unit_proof['state']
-            elif scope and any((number(entry.get(field)) or 0) > 1 for _, entry in scope for field in ('rate', 'comparisonRate')):
+            if scope and any((number(entry.get(field)) or 0) > 1 for _, entry in scope for field in ('rate', 'comparisonRate')):
                 state = 'source_unit_unverified'
             elif published is None or not scope:
                 state = 'unmatched_scope'
@@ -302,6 +299,11 @@ def bank_receipt(job, brands, source_digest=None, details_sha=None, disclosures=
                 states = {payment_state(entry, item.get('interest_payment'), term) for entry in prices}
                 state = next(name for name in ('value_present', 'source_payment_conflict',
                                                'source_payment_unverified', 'payment_frequency_differs') if name in states)
+            cdr_state = state
+            cdr_counts[cdr_state] = cdr_counts.get(cdr_state, 0) + 1
+            if unit_proof:
+                receipt.setdefault('retailUnitEvidence', []).append(unit_proof)
+                state = unit_proof['state']
             if state in ('value_absent', 'payment_frequency_differs', 'source_payment_conflict', 'source_payment_unverified'):
                 differences.append({'state': state, 'tier': item.get('rate_index'), 'published': item['rate'],
                                     'comparison': comparison, 'term': item.get('term'), 'termMonths': item.get('term_months'),
@@ -310,11 +312,13 @@ def bank_receipt(job, brands, source_digest=None, details_sha=None, disclosures=
                                                     x.get('applicationType'), x.get('applicationFrequency')] for i, x in scope]})
             observations.append({
                 'tier': tier, 'rateType': item.get('rate_type'), 'fraction': item['rate'], 'comparisonFraction': comparison,
-                'term': item.get('term'), 'payment': item.get('interest_payment'), 'cdrState': state,
+                'term': item.get('term'), 'payment': item.get('interest_payment'), 'cdrState': cdr_state,
                 'scope': source_tier_set((i + 1 for i, _ in scope), known_sets, tier_sets),
                 'samePrice': source_tier_set((i + 1 for i, _ in priced_scope), known_sets, tier_sets),
             })
             counts[state] = counts.get(state, 0) + 1
+        if counts != cdr_counts:
+            receipt['cdrCounts'] = cdr_counts
         return {**receipt, 'state': 'read', 'counts': counts, 'differences': differences,
                 'sourceTierRanges': tier_sets, 'tierObservations': observations}
     except (ValueError, KeyError, TypeError, OSError, subprocess.TimeoutExpired) as error:

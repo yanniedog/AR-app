@@ -299,6 +299,14 @@ class QuotedSavingsUnits(unittest.TestCase):
             return compare_tier({**row, **(changes or {})}, [(0, candidate)], docs if documents is None else documents)
         proof = compare()
         self.assertEqual((proof['state'], proof['quotedPercent'], proof['retailMinimum']), ('retail_scope_differs', '2.25', '10000'))
+        bank = {'productId': row['product_id'], 'productCategory': row['category'],
+                'name': row['product_name'], 'depositRates': [entry]}
+        brands = {normal(row['provider']): [{'productBaseUri': 'https://bank.example/products'}]}
+        with patch('rate_sources.fetch', return_value=json.dumps({'data': bank}).encode()):
+            receipt = bank_receipt(('Savings', [{**row, 'product_key': 'tcu-s4'}]), brands, disclosures=docs)
+        self.assertEqual(receipt['counts'], {'retail_scope_differs': 1})
+        self.assertEqual(receipt['cdrCounts'], {'source_unit_unverified': 1})
+        self.assertEqual(receipt['tierObservations'][0]['cdrState'], 'source_unit_unverified')
         self.assertEqual(compare({'balance_min': '10000'}, {'minimumValue': 10000})['state'], 'retail_scope_unverified')
         self.assertIsNone(compare(documents={}))
         self.assertIsNone(compare({'rate': '0.225'}))
