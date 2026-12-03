@@ -25,17 +25,22 @@ export function useBankBehaviour(section: SectionKey, scope: 'bank' | 'matching'
     if (core && !ready) void ensureDetails({ force: true });
   }, [core, ready, ensureDetails]);
   const calendar = useStore(s => s.rbaCalendar);
-  const date = useStore(s => s.core?.run_date);
+  const date = core?.run_date;
+  const calendarCurrent = useStore(s => Boolean(s.rbaCalendarSha && s.rbaCalendarSha === s.manifest?.files.rba_calendar?.sha256));
   const ensureHistory = useStore(s => s.ensureBankInsights);
   const ensureCalendar = useStore(s => s.ensureRbaCalendar);
   const error = useStore(s => s.bankInsightsError || s.rbaCalendarError);
   useEffect(() => {
     if (date) { void ensureHistory(); void ensureCalendar(); }
   }, [date, ensureCalendar, ensureHistory]);
-  return useMemo(() => ({
-    status: raw && ready && calendar ? 'ready' : error ? 'unavailable' : 'loading',
-    ...(payload && calendar ? bankBehaviourForSection(payload, calendar, section) : { hike: [], cut: [] }),
-  } as const), [raw, ready, payload, calendar, section, error]);
+  return useMemo(() => {
+    const unavailable = Boolean(error || (raw && date && raw.run_date !== date));
+    const usable = !unavailable && ready && raw && date && calendar && calendarCurrent;
+    return {
+      status: unavailable ? 'unavailable' as const : usable ? 'ready' as const : 'loading' as const,
+      ...(usable && payload ? bankBehaviourForSection(payload, calendar, section) : { hike: [], cut: [] }),
+    };
+  }, [raw, ready, payload, calendar, calendarCurrent, date, section, error]);
 }
 
 export function BehaviourFacts({ row }: { row: BankBehaviour }) {
