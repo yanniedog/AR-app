@@ -81,7 +81,11 @@ def verify(sources, apk, output):
     def chart(frame):
         return next((n.get('content-desc') for n in frame.nodes
                      if re.search(r'30 days · [1-9][0-9,]* Observed', n.get('content-desc', ''))), None)
-    frame = native.wait('chart', chart)
+    frame = native.snapshot('selected-history-range')
+    if not chart(frame):
+        # The range selector can sit at the bottom of the visible scroll area.
+        native.scroll(frame)
+        frame = native.wait('chart', chart)
     candidate.bind_cache(())
     receipt = candidate.receipt(dict(savedTier=identity, historyProduct=key, chart=chart(frame)))
     (output / 'saved-navigation.json').write_text(json.dumps(receipt, indent=2), encoding='utf8')

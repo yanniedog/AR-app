@@ -71,3 +71,8 @@ test('binds an absent banner to both visible offer Checked dates and rejects con
   assert.equal(replay({ edit: missing, offer: [checked], afterSave: [other] }).status, 'failed');
   assert.equal(replay({ edit: missing, offer: [checked], afterSave: [{ ...checked, pkg: 'other' }] }).status, 'verification incomplete');
 });
+
+test('the Saved tab step allows the slow emulator transition from product detail', () => {
+  const step = journey.find(s => s.name === 'Saved rates');
+  assert.equal(step.thenTimeoutMs, 30000);
+});
