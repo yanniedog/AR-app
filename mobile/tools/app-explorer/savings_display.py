@@ -187,6 +187,13 @@ def open_tiers(tab, prefix, archive):
             control = next((n for n in controls if predicate(n)), None)
             if control:
                 if label in ('all-products', 'all-rates'):
+                    # A live refresh moves this control when the progress or success strip disappears.
+                    status = [n.get('text', '') for n in nodes if n.get('visible-to-user') != 'false']
+                    if any(value.startswith(('Loading · ', 'Updated · ')) or value == 'Loading rates' for value in status):
+                        previous = None
+                        archive.writestr(f'open-{attempt:03}-{label}-refresh.xml', xml)
+                        time.sleep(0.6)
+                        break
                     # Both are stack pushes. A second press while React Navigation
                     # is transitioning can push the same screen twice.
                     signature = (label, rect(control))
