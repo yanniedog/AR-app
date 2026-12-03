@@ -118,8 +118,10 @@ class SourceArchive:
         self.missing = set()
         self.used = set()
 
-    def fetch(self, url, *headers, public_bank=False):
+    def fetch(self, url, *headers, public_bank=False, product_probe=False):
         request = dict(url=url, headers=list(headers), publicBank=public_bank)
+        if product_probe:
+            request['productProbe'] = True
         request_key = digest(canonical(request))
         with self.lock:
             # Two independent observations of one registered CDR endpoint may
@@ -171,6 +173,11 @@ class SourceArchive:
                 raise ValueError(record['error'])
             body = (self.directory / 'bodies' / record['sha256']).read_bytes()
             rate_sources.verified(body, record['sha256'])
+            if product_probe:
+                if record['httpStatus'] == 404:
+                    return None
+                if record['httpStatus'] != 200:
+                    raise ValueError(f"HTTP {record['httpStatus']} body {record['sha256']}")
             if not 200 <= record['httpStatus'] < 300:
                 raise ValueError(f"HTTP {record['httpStatus']} body {record['sha256']}")
             return body
@@ -286,6 +293,10 @@ def validate_coverage(result, products, archive):
         groups.setdefault((section, rows[0]['provider']), []).append(key)
     ordinal = datetime.fromisoformat(result['shownDate']).date().toordinal()
     expected_banks.update((section, sorted(keys)[ordinal % len(keys)]) for (section, _), keys in groups.items())
+    disclosure_products = {'TCU001', 'TCU002', 'TCU003', 'TCU004', 'TCU006', 'TCU009', 'TCU0024', 'TCU0028'}
+    expected_banks.update(key for key, rows in products.items() if key[0] == 'Savings'
+                          and rows[0]['provider'] == 'Traditional Credit Union'
+                          and rows[0].get('product_id') in disclosure_products)
     if sorted(expected_banks) != sorted((b['section'], b['product']) for b in result['banks']):
         raise ValueError('Incomplete independent registered-bank product denominator')
     for section in rate_evidence.SECTIONS:
