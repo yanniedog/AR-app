@@ -13,7 +13,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from rate_movement_claims import CHANGE, verify_advertised_metric
 
-from retail_rates import retail_checks
+from retail_rates import corroborate_payment_conflicts, retail_checks
 from tcu_disclosures import ACCOUNTS as TCU_ACCOUNTS, current_disclosures
 from rate_sources import DELIVERY, REGISTER, bank_receipt, edition, fetch, financial_brands, normal, number
 
@@ -377,6 +377,7 @@ def run(directory, result):
     except Exception as error:
         result['banks'] = []
         result['bankError'] = str(error)
+    corroborate_payment_conflicts(result['banks'], result['retail'])
     rows = [r for c in result['checkpoints'] for r in c['rows']]
     bank_counts = Counter()
     for b in result['banks']:

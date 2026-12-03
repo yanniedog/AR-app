@@ -280,7 +280,7 @@ def bank_receipt(job, brands, source_digest=None, details_sha=None, disclosures=
                                                'source_payment_unverified', 'payment_frequency_differs') if name in states)
             if state in ('value_absent', 'payment_frequency_differs', 'source_payment_conflict', 'source_payment_unverified'):
                 differences.append({'state': state, 'tier': item.get('rate_index'), 'published': item['rate'],
-                                    'comparison': comparison, 'term': item.get('term'),
+                                    'comparison': comparison, 'term': item.get('term'), 'termMonths': item.get('term_months'),
                                     'payment': item.get('interest_payment'), 'coreUpdated': item.get('last_updated'),
                                     'bankValues': [[i, x.get('rate'), x.get('comparisonRate'), structured_payment(x),
                                                     x.get('applicationType'), x.get('applicationFrequency')] for i, x in scope]})

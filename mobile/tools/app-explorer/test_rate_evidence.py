@@ -12,7 +12,7 @@ from rate_evidence import checkpoint, normal, product_response_digests
 from cdr_rate_terms import duration_months, payment_agrees, payment_state
 from rate_sources import (bank_receipt, fetch, financial_brands, matching_rates, number,
                           registered_product_index, single_product_term_months)
-from retail_rates import AMB, AMB_INCOME, compare_page
+from retail_rates import AMB, AMB_INCOME, compare_page, corroborate_payment_conflicts
 from tcu_disclosures import DOCUMENTS, compare_tier, current_disclosures
 
 # Exact native nodes, publication row and retail table cells from 28 November.
@@ -279,6 +279,32 @@ class ReleasedTermDeposit(unittest.TestCase):
         card['desc']=card['desc'].replace(', Rate ', ', Comparison rate ', 1)
         wrong=checkpoint(capture,step,'TD','Term deposits',by_label)
         self.assertIn('Explicit advertised movement lacks its selected advertised rate',wrong['errors'])
+
+    def test_corroborate_only_exact_disputed_fields_and_retain_cdr_report(self):
+        from retail_rates import corroborate_payment_conflicts
+        page = {'url': AMB, 'sha256': 'e' * 64, 'rows': [{'state': 'rate_and_frequency_match', 'product': AMB_INCOME,
+                'tier': 2, 'termMonths': '9', 'coreFrequency': 'monthly', 'corePercent': '5.25',
+                'retailPercentByFrequency': {'monthly': '5.25'}}]}
+        issue = {'state': 'source_payment_conflict', 'tier': 2, 'termMonths': 9, 'payment': 'monthly', 'published': '0.0525'}
+        def receipt():
+            return {'section': 'TD', 'product': AMB_INCOME, 'state': 'read', 'counts': {'source_payment_conflict': 1},
+                    'differences': [dict(issue)]}
+        good = receipt()
+        corroborate_payment_conflicts([good], [page])
+        corroborate_payment_conflicts([good], [page])
+        self.assertEqual(good['counts']['retail_payment_corroborated'], 1)
+        self.assertEqual(good['cdrCounts']['source_payment_conflict'], 1)
+        self.assertEqual(good['differences'][0]['state'], 'source_payment_conflict')
+        self.assertEqual(good['differences'][0]['retailPaymentEvidence']['sha256'], 'e' * 64)
+        for changed in [{'tier': 3}, {'termMonths': '12'}, {'product': 'other'}, {'coreFrequency': 'annually'},
+                        {'corePercent': '5.24'}, {'state': 'payment_frequency_differs'}]:
+            bank, edited = receipt(), deepcopy(page)
+            edited['rows'][0].update(changed)
+            corroborate_payment_conflicts([bank], [edited])
+            self.assertEqual(bank['counts'], {'source_payment_conflict': 1})
+        bank = receipt()
+        corroborate_payment_conflicts([bank], [page, page])
+        self.assertEqual(bank['counts'], {'source_payment_conflict': 1})
 
     def test_bank_frequency_despite_identical_percentage(self):
         page = compare_page(AMB, DATA['tableExcerpt'].encode(), {('TD', AMB_INCOME): [ROW]}, [AMB_INCOME])
