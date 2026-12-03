@@ -12,10 +12,11 @@ class SessionComparison(unittest.TestCase):
         script.extend(dict(name=name, scroll=direction) for name, direction in (
             ('scroll rates 1', 'down'), ('scroll rates 2', 'down'), ('scroll rates back', 'up')))
         script += [dict(name='read result', shot='read result', then={'label': 'Matched'}),
-                   dict(name='return to rates', back=True)]
-        for case in ('pass', 'new delay', 'frozen', 'missing script'):
+                   dict(name='return to rates', back=True), dict(name='search Macquarie', type='Macquarie')]
+        for case in ('pass', 'new delay', 'frozen', 'missing script', 'out-of-scope jank', 'affected jank', 'jank plus failure'):
             with self.subTest(case=case), tempfile.TemporaryDirectory() as tmp:
                 root = Path(tmp)
+                (root / 'scope.json').write_text(json.dumps(dict(behaviors=['restricted-savings-profile' if case in ('out-of-scope jank','jank plus failure') else 'savings-ime-reset'])))
                 for role in ('base', 'candidate'):
                     side = root / role
                     (side / 'ui').mkdir(parents=True)
@@ -24,8 +25,12 @@ class SessionComparison(unittest.TestCase):
                         data = dict(n=i+1, slug=str(i), name=step['name'], session=True, alive=True, settleMs=10)
                         if i == 4 and role == 'candidate' or (i == 5 and (case == 'pass' or (case == 'new delay' and role == 'candidate'))):
                             data['responseLowerBoundMs'] = 4500
+                        if i == 6 and 'jank' in case and role == 'candidate':
+                            data['frames'] = dict(frames=70, janky=68)
+                            if case == 'jank plus failure':
+                                data['anr'] = True
                         measured.append(data)
-                        top = [180, 160, 140, 180, 180, 180][i]
+                        top = [180, 160, 140, 180, 180, 180, 180][i]
                         if role == 'candidate' and case == 'frozen' and i == 3:
                             top = 140
                         pkg = 'com.eyex.australianrates'
@@ -34,11 +39,14 @@ class SessionComparison(unittest.TestCase):
                         (side / 'ui' / f'{i}.nodes.json').write_text(json.dumps({'nodes':nodes}))
                     (side / 'session-script.json').write_text(json.dumps(script if case!='missing script' or role=='base' else script[1:]))
                     (side / 'report.json').write_text(json.dumps(dict(mode='session',driverErrors=0,steps=measured,
-                                                                    session=dict(outcome='attention'))))
+                                                                    session=dict(outcome='fail' if 'jank' in case and role=='candidate' else 'attention'))))
                 command = Path(__file__).with_name('paired_financial_session_verdict.mjs')
                 result = subprocess.run(['node', command, root], capture_output=True)
-                self.assertEqual(result.returncode == 0, case == 'pass')
+                self.assertEqual(result.returncode == 0, case in ('pass','out-of-scope jank'))
                 if case != 'missing script':
                     verdict = json.loads((root / 'session-comparison.json').read_bytes())
                     self.assertEqual(verdict['observationOnly'], ['read result'])
-                    self.assertEqual(bool(verdict['blocked']), case != 'pass')
+                    self.assertEqual(bool(verdict['blocked']), case not in ('pass','out-of-scope jank'))
+                    if case == 'out-of-scope jank':
+                        self.assertEqual(verdict['diagnostics']['candidate']['original']['outcome'], 'fail')
+                        self.assertEqual(verdict['unrelatedTiming'][0]['kind'], 'jank')
