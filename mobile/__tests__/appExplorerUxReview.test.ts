@@ -1,3 +1,4 @@
+import { pathToFileURL } from 'node:url';
 import { execFileSync } from 'child_process';
 import zlib from 'zlib';
 import fs from 'fs';
@@ -78,7 +79,7 @@ function encodePng(width: number, height: number, rgba: Buffer, bpp: 3 | 4, filt
   return Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), chunk('IHDR', ihdr), chunk('IDAT', zlib.deflateSync(Buffer.concat(rows))), chunk('IEND', Buffer.alloc(0))]);
 }
 
-const keyboardHidden = [{ keyboardMeasurement: 'measured', keyboardBounds: null }];
+const keyboardHidden = [{ keyboardMeasurement: 'measured', keyboardBounds: null, screenshotHierarchy: 'matched' }];
 const checks = (r: ReturnType<typeof review>) => r.findings.map(f => f.check);
 
 describe('app explorer UX review', () => {
@@ -113,7 +114,7 @@ describe('app explorer UX review', () => {
     ];
     const hiddenRow = { text: 'Macq Account hidden below', bounds: [200, 1100, 600, 1140] };
     const blank = () => [240, 240, 244];
-    const r = review({ search: [keyboard, ...hiddenTabs, hiddenRow] }, [{ keyboardMeasurement: 'measured', keyboardBounds: keyboard.bounds }], { png: { search: blank } });
+    const r = review({ search: [keyboard, ...hiddenTabs, hiddenRow] }, [{ ...keyboardHidden[0], keyboardBounds: keyboard.bounds }], { png: { search: blank } });
     expect(r.findings.filter(f => f.check === 'contrast')).toEqual([]);
     // The same text with no keyboard up is still measured.
     const open = review({ search: [...hiddenTabs, hiddenRow] }, keyboardHidden, { png: { search: blank } });
@@ -320,6 +321,9 @@ describe('app explorer UX review', () => {
     const bold = (x: number, y: number) => (x > 20 && x < 300 && y > 300 && y < 340 && (x + y) % 3 === 0 ? [20, 20, 20] : [255, 255, 255]);
     const node = { text: 'Rate', bounds: [20, 300, 300, 340] };
     expect(checks(review({ rates: [node] }, keyboardHidden, { png: { rates: faint } }))).toContain('contrast');
+    const shifted = checks(review({ rates: [node] }, [{ ...keyboardHidden[0], screenshotHierarchy: 'changed' }], { png: { rates: faint } }));
+    expect(shifted).toContain('contrast-not-measured');
+    expect(shifted).not.toContain('contrast');
     expect(checks(review({ rates: [node] }, keyboardHidden, { png: { rates: bold } }))).not.toContain('contrast');
     const none = review({ rates: [node] });
     expect(checks(none)).toContain('contrast-not-measured');
@@ -330,7 +334,7 @@ describe('app explorer UX review', () => {
     const w = 9, h = 10;
     const rgba = Buffer.alloc(w * h * 4);
     for (let i = 0; i < w * h; i++) rgba.set([(i * 7) % 256, (i * 13) % 256, (i * 29) % 256, 255], i * 4);
-    const code = `import { decodePng } from ${JSON.stringify(path.join(dir, 'ux-checks.mjs'))};
+    const code = `import { decodePng } from ${JSON.stringify(pathToFileURL(path.join(dir, 'ux-checks.mjs')).href)};
 const [rgb, rgbaPng, bad] = JSON.parse(process.argv[1]).map(x => Buffer.from(x, 'base64'));
 const a = decodePng(rgb), b = decodePng(rgbaPng);
 console.log(JSON.stringify({ a: a && [a.width, a.height, a.data.toString('base64')], b: b && [b.width, b.height, b.data.toString('base64')], bad: decodePng(bad) }));`;

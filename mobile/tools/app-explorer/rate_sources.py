@@ -60,7 +60,17 @@ def edition(index, day):
     core = json.loads(data)
     if core['run_date'] != day:
         raise ValueError('Wrong core observation date')
-    return core, {'tag': tag, 'sha256': asset['sha256'], 'url': asset['url']}
+    observation = manifest.get('source_observation')
+    if not isinstance(observation, dict) or observation.get('observation_date') != day:
+        observation = {}
+    state = observation.get('observation_state')
+    producer_commit = manifest.get('producer_commit')
+    capture_commit = observation.get('producer_commit')
+    return core, {'tag': tag, 'sha256': asset['sha256'], 'url': asset['url'],
+                  'manifestSha256': head['manifest_sha256'], 'observationGeneration': observation.get('generation_id'),
+                  'publisherCommit': producer_commit if isinstance(producer_commit, str) and re.fullmatch(r'[0-9a-f]{40}', producer_commit) else None,
+                  'captureCommit': capture_commit if isinstance(capture_commit, str) and re.fullmatch(r'[0-9a-f]{40}', capture_commit) else None,
+                  'observationState': state if state in ('complete', 'partial') else 'unverified'}
 
 
 def normal(value):
@@ -71,6 +81,37 @@ def number(value):
     if value is None or not re.fullmatch(r'\d+(?:\.\d+)?', str(value)):
         return None
     return Decimal(str(value))
+
+
+def published_term(value):
+    return (' '.join(value.split()) or None) if isinstance(value, str) else None
+
+
+def deposit_disclosure_findings(section, rows, product, entries):
+    if section != 'TD':
+        return []
+    notices = {published_term(entry.get('additionalInfo')) for entry in entries}
+    if ('notice saver' in normal(product.get('name') or '') and len(notices) == 1 and
+            re.fullmatch(r'[1-9][0-9]* days notice period', next(iter(notices)) or '', re.I) and
+            all(entry.get('depositRateType') == 'VARIABLE' and entry.get('applicationType') == 'PERIODIC'
+                and not entry.get('additionalValue') for entry in entries)):
+        return [dict(state='withdrawal_notice_listed_as_term', bankEvidence=next(iter(notices)),
+                     publishedTiers=[row.get('rate_index') for row in rows])]
+    findings = []
+    for index, entry in enumerate(entries):
+        disclosure = entry.get('additionalInfo') or ''
+        if (product.get('brand') != 'TCU' or product.get('productId') != 'TCU0030' or
+                entry.get('depositRateType') != 'FIXED' or number(entry.get('rate')) != 0 or
+                disclosure != 'Early withdrawal of a Term Deposit may incur an interest rate penalty. Daily market interest rate.' or
+                entry.get('tiers') or entry.keys() - {'depositRateType', 'rate', 'additionalInfo', 'tiers'}):
+            continue
+        # A separate genuine zero-rate tier may share that numeric value. The
+        # published source index is one-based and must bind this disclosure.
+        affected = [row['rate_index'] for row in rows if row.get('rate_index') == index + 1
+                    and row.get('rate_type') == 'FIXED' and number(row.get('rate')) == 0]
+        if affected:
+            findings.append(dict(state='withdrawal_penalty_listed_as_rate', bankEvidence=disclosure, publishedTiers=affected))
+    return findings
 
 
 def bank_receipt(job, brands):
@@ -89,8 +130,36 @@ def bank_receipt(job, brands):
         root += '/cds-au/v1'
     url = root + '/banking/products/' + quote(row['product_id'], safe='')
     receipt['url'] = url
+    first = read_bank_product(section, rows, receipt.copy())
+    if first['state'] != 'read' or (section == 'Mortgage' and not first['differences']):
+        return first
+    # Some registered endpoints serve different rate books even for the same
+    # lastUpdated value. Preserve both observations, including failed rereads.
+    second = read_bank_product(section, rows, receipt.copy(), 'Cache-Control: no-cache')
+    first['recheck'] = {k: v for k, v in second.items() if k not in receipt}
+    if second['state'] != 'read':
+        first['state'] = 'bank_recheck_unavailable'
+    elif (first['counts'] != second['counts'] or absent_values(first) != absent_values(second)
+          or first['disclosureFindings'] != second['disclosureFindings']):
+        if first.get('bankUpdated') and second.get('bankUpdated') and first['bankUpdated'] != second['bankUpdated']:
+            first['state'] = 'bank_updated_during_check'
+        else:
+            first['state'] = 'bank_responses_disagree'
+    return first
+
+
+def absent_values(receipt):
+    # Preserve tier identity and numeric evidence when a lender reorders rows.
+    return {r['tier']: {(number(rate), number(comparison)) for _, rate, comparison in r['bankValues']}
+            for r in receipt['differences']}
+
+
+def read_bank_product(section, rows, receipt, *headers):
+    row = rows[0]
     try:
-        product = json.loads(fetch(url, 'x-v: 7', 'x-min-v: 3', 'Accept: application/json', public_bank=True))['data']
+        body = fetch(receipt['url'], 'x-v: 7', 'x-min-v: 3', 'Accept: application/json', *headers, public_bank=True)
+        receipt['responseSha256'] = hashlib.sha256(body).hexdigest()
+        product = json.loads(body)['data']
         if product['productId'] != row['product_id'] or product.get('productCategory') != row['category']:
             return {**receipt, 'state': 'product_identity_unresolved'}
         field = 'lendingRates' if section == 'Mortgage' else 'depositRates'
@@ -98,7 +167,7 @@ def bank_receipt(job, brands):
         if not entries:
             return {**receipt, 'state': 'no_bank_rates'}
         updated = product.get('lastUpdated')
-        receipt.update(bankUpdated=updated, sourceField=field)
+        receipt.update(bankUpdated=updated, sourceField=field, bankRateEntries=len(entries))
         counts = {}
         differences = []
         for item in rows:
@@ -108,7 +177,7 @@ def bank_receipt(job, brands):
                           x.get('lendingRateType', x.get('depositRateType')) == item.get('rate_type') and
                           all(not item.get(key) or item[key] == x.get(source_key)
                               for key, source_key in [('loan_purpose', 'loanPurpose'), ('repayment_type', 'repaymentType')]) and
-                          (not item.get('term') or x.get('additionalValue') == item['term'])]
+                          (not item.get('term') or published_term(x.get('additionalValue')) == published_term(item['term']))]
             published = number(item['rate'])
             if candidates and any(number(x.get('rate')) is not None and number(x['rate']) > 1 for _, x in candidates):
                 state = 'source_unit_unverified'
@@ -121,9 +190,11 @@ def bank_receipt(job, brands):
                 state = 'value_absent'
                 differences.append({'tier': item.get('rate_index'), 'published': item['rate'],
                                     'comparison': item.get('comparison_rate'), 'term': item.get('term'),
-                                    'coreUpdated': item.get('last_updated'),
+                                    'coreUpdated': item.get('last_updated'), 'payment': item.get('interest_payment'),
+                                    'publishedBalance': [item.get('balance_min'), item.get('balance_max')],
                                     'bankValues': [[i, x.get('rate'), x.get('comparisonRate')] for i, x in candidates]})
             counts[state] = counts.get(state, 0) + 1
-        return {**receipt, 'state': 'read', 'counts': counts, 'differences': differences}
+        return {**receipt, 'state': 'read', 'counts': counts, 'differences': differences,
+                'disclosureFindings': deposit_disclosure_findings(section, rows, product, entries)}
     except (ValueError, KeyError, TypeError, OSError, subprocess.TimeoutExpired) as error:
         return {**receipt, 'state': 'bank_response_unavailable', 'error': str(error)[:220]}

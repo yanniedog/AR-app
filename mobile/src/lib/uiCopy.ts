@@ -13,6 +13,7 @@ import { validFact, validDefinition, validProvenance, safeId, type CustomerAnswe
 import { THIRD_PARTY_NOTICES } from '../content/thirdPartyNotices';
 import { LENDER_ARTWORK_TERMS, OPTIONAL_DIAGNOSTICS_TERMS } from './privacyPolicy';
 import { Decimal } from './productTermsEngine/decimal';
+import { decimalText, publicDecimal, PUBLIC_ONE, PUBLIC_ZERO } from '../data/publicRateDecimal';
 import type { CustomerQuestionBinding } from './customerQuestionBinding';
 import type { BackgroundWorkSnapshot } from './backgroundPayloadWork';
 import { mortgageMoneyDigits } from '../data/mortgageMoneyInput';
@@ -49,6 +50,8 @@ export const UI_LABELS = [
   '', '—', '·', ':', '/', '→', '↑', '↓', '%', '$', '#', '(', ')', '+', '−', '–', ' ', ' · ', ', ', ' — ', ' / ', ': ', '<', '>', '≤', '≥',
   'Rates', 'Saved', 'Market', 'Account', 'Profile', 'Settings', 'About',
   'Show saved matches', 'Visible rates', 'Include low savings rates', 'Saved requirements', 'Temporary filters', 'After saved requirements', 'All screens', 'Catalogue',
+  'All published products', 'All published rates', 'Matches saved requirements', 'Outside saved requirements', 'Saved match unverified', 'Balance unverified', 'Term unverified', 'Payment frequency unverified',
+  'Features listed by lender', 'Clear Savings-only requirements', 'Clear TD-only requirements',
   'Edit saved requirements', 'Clear Home loans requirements', 'Clear all saved requirements',
   'Reset temporary filters', 'Reset Rates view', 'Other saved selections',
   'Updating', 'Previous results',
@@ -554,6 +557,17 @@ export function uiPercentageDigits(value: number | null | undefined): UiText {
 /** Fractions use one app-wide display precision; the legacy argument is retained for callers. */
 export function uiRate(value: number | null | undefined, _digits = 2): UiText {
   return finite(value) ? uiPercentage(value * 100) : uiLabel('Unknown');
+}
+/** Preserve the advertised deposit tier's exact decimal while retaining an existing equally precise display. */
+export function uiPublishedDepositRate(row: Pick<RateRow, 'rate'>, formatted?: UiText): UiText {
+  try {
+    const value = publicDecimal(String(row.rate).trim());
+    if (value.compare(PUBLIC_ZERO) < 0) return uiLabel('Unknown');
+    const percent = value.compare(PUBLIC_ONE) > 0 ? value : value.mul(publicDecimal('100'));
+    if (formatted && /^\d+(?:\.\d+)?%$/.test(formatted)
+      && publicDecimal(formatted.slice(0, -1)).compare(percent) === 0) return formatted;
+    return known(decimalText(percent) + '%');
+  } catch { return formatted ?? uiLabel('Unknown'); }
 }
 const NUMBER_FORMATTERS = new Map<number, Intl.NumberFormat>();
 export function uiNumber(value: number | null | undefined, digits = 0): UiText {

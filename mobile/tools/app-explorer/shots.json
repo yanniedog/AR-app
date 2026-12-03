@@ -3,7 +3,7 @@
     "name": "browse",
     "open": "/browse",
     "scroll": 0,
-    "why": "home rates list, incl. early first page after eligibility is ready, then the settled page (rows must not shift); stacked product rows sit 8 dp apart; mortgage estimates show the repayment basis and P&I term beside the amount, with P&I and Interest only in dedicated cyan and lavender label colours respectively (check both appear, neither reuses blue action or amber warning colours, and the amount and term stay neutral); TD term and payment frequency, and recovery of saved Savings matches after resetting an empty search, are checked in the real-use session"
+    "why": "home rates list, incl. early first page after eligibility is ready, then the settled page (rows must not shift); stacked product rows sit 8 dp apart; mortgage estimates show the repayment basis and P&I term beside the amount, with P&I and Interest only in dedicated cyan and lavender label colours respectively (check both appear, neither reuses blue action or amber warning colours, and the amount and term stay neutral); the real-use session checks TD term and payment frequency, lender-listed deposit features, saved-match counts, and recovery after resetting an empty Savings search or clearing Savings-only requirements. The candidate no-listed-rate census also checks that each page footer labels only its own native Savings cards."
   },
   {
     "name": "watchlist",
@@ -32,7 +32,7 @@
       "Eligibility",
       "Constraints"
     ],
-    "why": "Check distinct legacy features, eligibility and constraints alongside normalised facts on the published Easy Refinance Plus product."
+    "why": "Check distinct product disclosures and the full Share and Account touch targets beside the product header when an update banner is visible."
   },
   {
     "name": "trends",
@@ -41,10 +41,10 @@
     "why": "trends charts; window options on one scrolling line"
   },
   {
-    "name": "search",
-    "open": "/search?section=Savings",
+    "name": "published-savings",
+    "open": "/catalogue?view=tiers&section=Savings",
     "scroll": 0,
-    "why": "Savings list, saved requirement and visible counts, recovery action when all matches are hidden"
+    "why": "Verify the first Savings rates page shows product names, banks, advertised rates and tier conditions. The paired ordinary-phone product detail capture compares each rate requiring more than three significant digits with its exact source tier."
   },
   {
     "name": "bank-rates",
@@ -62,7 +62,7 @@
     "name": "calculator",
     "open": "/calculator",
     "scroll": 0,
-    "why": "calculator"
+    "why": "Check the touch target of the Variable rate held switch on the calculator."
   },
   {
     "name": "projections",
@@ -86,10 +86,10 @@
     "why": "RBA outlook charts, crash site"
   },
   {
-    "name": "rba-scrolled",
-    "open": "/rba",
-    "scroll": 3,
-    "why": "RBA lower sections and history chart"
+    "name": "published-td",
+    "open": "/catalogue?view=published&section=TD",
+    "scroll": 0,
+    "why": "Verify published TD product and tier totals and visible product choices."
   },
   {
     "name": "rba-response",
@@ -104,20 +104,17 @@
     "why": "Settings Data and App update status. When an update is available and What's new is open, verify the Full changelog link has a 48 dp touch target."
   },
   {
-    "name": "debug-log",
-    "open": "/about",
-    "taps": [
-      "Diagnostics",
-      "Debug log"
-    ],
-    "visibleAction": "Upload and copy link",
-    "why": "Debug log controls remain visible on the emulator viewport"
+    "name": "market-movements",
+    "open": "/market",
+    "scroll": 1,
+    "visibleAction": "Show 30-day movers",
+    "why": "Check that the longer window is reachable beside the seven-day movement feed."
   },
   {
     "name": "profile",
     "open": "/profile",
     "scroll": 0,
-    "why": "profile requirements as collapsed rows (label, current choice, chevron) and the mortgage comparison fields in fixed rows that no longer overlap; purpose, repayment and rate type take one choice"
+    "why": "Check access to saved requirements and the available space above the tab bar for Undo after a clear."
   },
   {
     "name": "product-history",

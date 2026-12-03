@@ -66,6 +66,10 @@ Babysit and PR-fix workers must follow the per-finding disposition rules below f
 
 Low-signal noise (quota notices, empty “react with thumbs” prompts) can be left alone if the feedback gate classifies them as non-blocking; everything else gets an explicit response.
 
+## App Explorer report window
+
+All agents and LLMs may read only the current App Explorer report and its immediately preceding report, including issue comments, logs, screenshots and result branches. Select the two newest posted run reports by metadata before reading their contents. Never load a results issue's comment history or follow baseline links into older runs.
+
 ## Audit screenshots
 
 Each audit run captures up to 20 targeted screenshots from `mobile/tools/app-explorer/shots.json` and posts a contact sheet and flag list to the results issue. A PR that changes a screen edits `shots.json` so the next run captures the screens it touched, with a `why` for each. Read only the flagged shots from the sheet.

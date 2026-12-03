@@ -5,6 +5,7 @@
 // <out>/logcat.txt. No dependencies beyond Node and adb.
 import { execFileSync, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
+import { pathToFileURL } from 'node:url';
 import path from 'node:path';
 import { computeVerdict, renderOutcome, renderSessionCoverage } from './session-verdict.mjs';
 import { auditCompletion, auditCoverageLine, auditOutcomeLine, decodeAuditExport, sourceDuplicateCount, MAX_ENVELOPE_BYTES } from './audit-export.mjs';
@@ -167,8 +168,23 @@ function fingerprint(nodes) {
 }
 
 const LOADING = /^(loading|preparing|downloading|verifying|checking)\b|…$/i;
-function looksLoading(nodes) {
-  return nodes.some(n => n.cls === 'ProgressBar' || LOADING.test(n.text) || LOADING.test(n.desc));
+function updateBannerBottom(nodes) {
+  const banner = nodes.find(n => n.pkg === PKG && n.id === 'app-update-banner');
+  // Older APKs identify the trailing action, on the last line of the banner.
+  return (banner ?? nodes.find(n => n.pkg === PKG && n.desc === 'Dismiss update banner'))?.bounds[3] ?? -1;
+}
+export function looksLoading(nodes) {
+  const bottom = updateBannerBottom(nodes);
+  return nodes.some(n => !(n.pkg === PKG && n.bounds[3] <= bottom)
+    && (n.cls === 'ProgressBar' || LOADING.test(n.text) || LOADING.test(n.desc)));
+}
+function pageFingerprint(nodes) {
+  const bottom = updateBannerBottom(nodes);
+  if (bottom < 0) return fingerprint(nodes);
+  // Byte progress alone is neither a response to input nor a route transition.
+  const stripPercent = value => value.replace(/^(Downloading · [^·]+) · [\d.,]+%$/, '$1');
+  return fingerprint(nodes.map(n => n.pkg === PKG && n.bounds[3] <= bottom
+    ? { ...n, text: stripPercent(n.text), desc: stripPercent(n.desc) } : n));
 }
 
 const systemDialogs = [];
@@ -283,7 +299,7 @@ async function settle(timeoutMs, since = Date.now(), before = null, { scrolling 
     // Allow one bounded observation to verify an explicit back destination.
     const late = dumpStarted >= deadline;
     if (late) finalBackSample = true;
-    const sample = await dumpUi(until ? (late ? dumpStarted + 5000 : deadline) : undefined);
+    const sample = await dumpUi(late ? dumpStarted + 5000 : deadline);
     dumps += 1;
     dumpTotal += Date.now() - dumpStarted;
     latestDumpUsable = Boolean(sample.xml && sample.nodes.length);
@@ -308,7 +324,7 @@ async function settle(timeoutMs, since = Date.now(), before = null, { scrolling 
       await sleep(800);
       continue;
     }
-    const fp = fingerprint(last.nodes);
+    const fp = pageFingerprint(last.nodes);
     const loading = looksLoading(last.nodes);
     const changed = before == null || fp !== before;
     // A hierarchy reflects an unknown instant inside its acquisition interval. Only
@@ -398,6 +414,23 @@ function findNode(nodes, rawSel) {
 }
 
 const centre = n => [Math.round((n.bounds[0] + n.bounds[2]) / 2), Math.round((n.bounds[1] + n.bounds[3]) / 2)];
+
+/** Keep locator drags inside the native list, including when a tall header clips most of the screen. */
+export function locatorDrag(nodes, selector, direction = 'down') {
+  const lists = nodes.filter(n => n.scrollable && !/Horizontal|Pager/.test(n.cls) &&
+    n.bounds[2] > n.bounds[0] && n.bounds[3] > n.bounds[1]);
+  const area = n => (n.bounds[2] - n.bounds[0]) * (n.bounds[3] - n.bounds[1]);
+  const list = lists.sort((a, b) => area(b) - area(a))[0];
+  if (!list) return null;
+  const [left, top, right, bottom] = list.bounds;
+  const targets = nodes.filter(n => matches(n, normalizeSelector(selector)));
+  const above = targets.some(n => n.bounds[3] <= top) ||
+    (direction === 'up' && !targets.some(n => n.bounds[1] >= bottom));
+  const x = Math.round((left + right) / 2);
+  const lower = Math.round(top + (bottom - top) * 0.78);
+  const upper = Math.round(top + (bottom - top) * 0.22);
+  return above ? [x, upper, x, lower] : [x, lower, x, upper];
+}
 
 /** Visible, de-duplicated screen summary an agent can read without the PNG. */
 export function summarize(nodes) {
@@ -551,37 +584,46 @@ class Explorer {
     this.current = { nodes: [] };
   }
 
-  captureScreen(slug) {
+  async captureScreen(slug, nodes) {
     const before = visibleKeyboardBounds(this.size);
     const png = adb(['exec-out', 'screencap', '-p'], { encoding: 'buffer', allowFail: true });
     const after = visibleKeyboardBounds(this.size);
     const file = path.join(this.out, 'screens', `${slug}.png`);
     if (png?.length) fs.writeFileSync(file, png);
     else fs.rmSync(file, { force: true });
-    if (before === undefined || after === undefined) return { keyboardMeasurement: 'unavailable' };
-    if (JSON.stringify(before) !== JSON.stringify(after)) return { keyboardMeasurement: 'unstable' };
-    return { keyboardBounds: after, keyboardMeasurement: 'measured' };
+    const ime = before === undefined || after === undefined ? { keyboardMeasurement: 'unavailable' }
+      : JSON.stringify(before) !== JSON.stringify(after) ? { keyboardMeasurement: 'unstable' }
+        : { keyboardBounds: after, keyboardMeasurement: 'measured' };
+    if (/^\d+-audit-(?:\d|finished|result)/.test(slug)) return ime;
+    const previous = nodes.filter(n => n.pkg === PKG);
+    if (!png?.length || !previous.length || ime.keyboardMeasurement !== 'measured') return { ...ime, screenshotHierarchy: 'unavailable' };
+    // A loading label can disappear or move between the accessibility dump and
+    // the screenshot. Its old bounds cannot identify text pixels in that image.
+    const following = (await dumpUi(Date.now() + 6000)).nodes.filter(n => n.pkg === PKG);
+    const screenshotHierarchy = !following.length ? 'unavailable'
+      : fingerprint(previous) === fingerprint(following) ? 'matched' : 'changed';
+    return { ...ime, screenshotHierarchy };
   }
 
   async record(name, extra = {}, settleTimeout = this.args.settleTimeoutMs, since = Date.now(), until) {
     const index = String(this.steps.length + 1).padStart(3, '0');
     const slug = `${index}-${String(name).replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '').slice(0, 50).toLowerCase()}`;
     const anrBefore = systemDialogs.filter(d => d.ours).length;
-    const before = this.current.nodes.length ? fingerprint(this.current.nodes) : null;
+    const before = this.current.nodes.length ? pageFingerprint(this.current.nodes) : null;
     // Bind relative-date assertions to the emulator's own day on both sides of
     // every capture, including the non-session screenshots audit.
     const captureDay = sh('date +%F', { allowFail: true })?.trim();
     const settled = await settle(settleTimeout, since, before, { scrolling: Boolean(this.scrollStep), until });
     const appAnr = systemDialogs.filter(d => d.ours).length > anrBefore;
     this.current = settled.latestDumpUsable ? settled : { nodes: [] };
-    const keyboard = this.captureScreen(slug);
+    const frames = frameStats();
+    const keyboard = await this.captureScreen(slug, this.current.nodes);
     const screen = summarize(this.current.nodes);
     fs.writeFileSync(path.join(this.out, 'ui', `${slug}.json`), JSON.stringify(screen, null, 1));
     fs.writeFileSync(path.join(this.out, 'ui', `${slug}.nodes.json`), JSON.stringify(rawNodes(this.current.nodes, this.size)));
     const log = drainLogcat();
     this.logAll += `\n===== ${slug} =====\n${log}`;
     const pid = appPid();
-    const frames = frameStats();
     sh(`dumpsys gfxinfo ${PKG} reset`, { allowFail: true });
     const step = {
       n: this.steps.length + 1,
@@ -670,27 +712,31 @@ class Explorer {
     return this.record(name || `open ${route}`, { route, intentMs: Date.now() - t0 }, undefined, t0);
   }
 
-  async find(sel, timeoutMs = 8000) {
-    const start = Date.now();
-    const initialNodes = this.current.nodes;
-    let nodes = initialNodes;
+  async find(sel, timeoutMs = 8000, fresh = false) {
+    const deadline = Date.now() + timeoutMs;
+    // A banner, scroll or route transition can move a control between the
+    // previous screenshot and the next action, including in scripted checks.
+    let nodes = fresh ? (await dumpUi(deadline)).nodes : this.current.nodes;
     while (true) {
+      this.current = { nodes };
       const hit = findNode(nodes, sel);
       if (hit) return hit;
-      if (Date.now() - start > timeoutMs) return null;
-      await sleep(300);
-      nodes = (await dumpUi()).nodes;
-      this.current = { nodes };
+      if (Date.now() >= deadline) return null;
+      await sleep(Math.min(300, deadline - Date.now()));
+      nodes = (await dumpUi(deadline)).nodes;
     }
   }
 
-  async scrollUntil(sel, maxSwipes = 8) {
+  async scrollUntil(sel, maxSwipes = 8, direction = 'down') {
     for (let i = 0; i <= maxSwipes; i += 1) {
       const nodes = (await dumpUi()).nodes;
       this.current = { nodes };
       const hit = findNode(nodes, sel);
       if (hit) return hit;
-      this.swipe('down');
+      if (i === maxSwipes) break;
+      const drag = locatorDrag(nodes, sel, direction);
+      if (drag) sh(`input swipe ${drag.join(' ')} 480`);
+      else this.swipe(direction);
       await sleep(500);
     }
     return null;
@@ -715,7 +761,7 @@ class Explorer {
   async verifyScrollEnd(direction) {
     try {
       if (nonScrollableContent(this.current.nodes)) return true;
-      const boundary = fingerprint(this.current.nodes);
+      const boundary = pageFingerprint(this.current.nodes);
       const reverse = direction === 'down' ? 'up' : direction === 'up' ? 'down'
         : direction === 'left' ? 'right' : 'left';
       const probeTimeoutMs = boundaryProbeTimeoutMs(this.args.settleTimeoutMs);
@@ -728,9 +774,9 @@ class Explorer {
       }
       const restoreStart = Date.now();
       this.swipe(direction);
-      const restore = await settle(probeTimeoutMs, restoreStart, fingerprint(probe.nodes), { scrolling: true });
+      const restore = await settle(probeTimeoutMs, restoreStart, pageFingerprint(probe.nodes), { scrolling: true });
       this.current = combineBoundaryProbeResults(probe, restore);
-      return fingerprint(restore.nodes) === boundary;
+      return pageFingerprint(restore.nodes) === boundary;
     } finally {
       // Boundary probes are diagnostic gestures, not part of the following scripted action.
       sh(`dumpsys gfxinfo ${PKG} reset`, { allowFail: true });
@@ -743,7 +789,7 @@ class Explorer {
     const slug = `${index}-${String(name).replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '').slice(0, 50).toLowerCase()}`;
     const { nodes } = await dumpUi();
     dismissSystemDialog(nodes);
-    const keyboard = this.captureScreen(slug);
+    const keyboard = await this.captureScreen(slug, nodes);
     const screen = summarize(nodes);
     fs.writeFileSync(path.join(this.out, 'ui', `${slug}.json`), JSON.stringify(screen, null, 1));
     fs.writeFileSync(path.join(this.out, 'ui', `${slug}.nodes.json`), JSON.stringify(rawNodes(nodes, this.size)));
@@ -960,14 +1006,19 @@ class Explorer {
     }
     if (step.tap || step.longPress) {
       const sel = step.tap || step.longPress;
-      const node = (step.scroll ? await this.scrollUntil(sel) : null) || await this.find(sel, step.timeout ?? 8000);
+      const node = (step.scroll ? await this.scrollUntil(sel, 8, step.scroll === 'up' ? 'up' : 'down') : null) || await this.find(sel, step.timeout ?? 8000, true);
       // An optional step covers UI that only some products render, such as legacy disclosure groups.
       if (!node) return this.record(label, step.optional ? { skipped: `absent: ${JSON.stringify(sel)}` } : { error: `not found: ${JSON.stringify(sel)}` });
       const [x, y] = centre(node);
+      // A checkbox reaching the requested opposite state proves this input
+      // completed. An unrelated animation must not require three more dumps.
+      const checkedTransition = typeof sel === 'object' && typeof sel.label === 'string' && typeof sel.checked === 'boolean' &&
+        step.then?.label === sel.label && step.then.checked === !sel.checked;
+      const until = checkedTransition ? backDestination(step, this.current.nodes) : undefined;
       const t0 = Date.now();
       if (step.longPress) sh(`input swipe ${x} ${y} ${x} ${y} 900`);
       else sh(`input tap ${x} ${y}`);
-      let rec = await this.record(label, { tapped: node.text || node.desc || node.id, at: [x, y] }, undefined, t0);
+      let rec = await this.record(label, { tapped: node.text || node.desc || node.id, at: [x, y] }, undefined, t0, until);
       if (step.session && !step.then && !step.gone && rec.responseMs == null && rec.alive) {
         // A person whose tap did nothing taps again; record that as friction.
         const t1 = Date.now();
@@ -976,6 +1027,11 @@ class Explorer {
         if (rec.responseMs == null) rec.error = `no reaction to tap on ${JSON.stringify(sel)}`;
       }
       await this.postconditions(step, rec);
+      if (rec.error) {
+        const after = findNode(this.current.nodes, sel);
+        rec.tapTarget = { before: node.bounds, after: after?.bounds ?? null, selectedBefore: node.selected,
+          selectedAfter: after?.selected ?? null, disabledAfter: after ? !after.enabled : null };
+      }
       return rec;
     }
     if (step.tapXY) {
@@ -984,7 +1040,7 @@ class Explorer {
     }
     if (step.type !== undefined) {
       if (step.into) {
-        const node = await this.find(step.into);
+        const node = await this.find(step.into, step.timeout ?? 8000, true);
         if (!node) return this.record(label, { error: `not found: ${JSON.stringify(step.into)}` });
         const [x, y] = centre(node);
         sh(`input tap ${x} ${y}`);
@@ -1067,17 +1123,22 @@ class Explorer {
     if ((!step.then && !step.gone) || rec.error || !rec.alive) return;
     const required = [step.then ?? []].flat();
     const forbidden = [step.gone ?? []].flat();
+    let lastObserved = null;
+    let missedSamples = 0;
     const deadline = Date.now() + (step.thenTimeoutMs ?? 8000);
     const initialNodes = this.current.nodes;
     let nodes = initialNodes;
     while (true) {
       const { available, matched, missing, present } = uiConditions(nodes, required, forbidden);
+      if (available) lastObserved = { missing, present };
+      else missedSamples++;
       if (matched) {
         // Retain the exact hierarchy that satisfied a delayed assertion.
         if (nodes !== initialNodes) {
+          this.current = { nodes };
           if (rec.deviceDay !== sh('date +%F', { allowFail: true })?.trim()) delete rec.deviceDay;
           delete rec.keyboardBounds;
-          Object.assign(rec, this.captureScreen(rec.slug));
+          Object.assign(rec, await this.captureScreen(rec.slug, nodes));
           const screen = summarize(nodes);
           fs.writeFileSync(path.join(this.out, 'ui', `${rec.slug}.json`), JSON.stringify(screen, null, 1));
           fs.writeFileSync(path.join(this.out, 'ui', `${rec.slug}.nodes.json`), JSON.stringify(rawNodes(nodes, this.size)));
@@ -1087,15 +1148,17 @@ class Explorer {
       }
       const remaining = deadline - Date.now();
       if (remaining <= 0) {
-        rec.error = available
-          ? `UI assertion failed: missing ${JSON.stringify(missing)}, still visible ${JSON.stringify(present)}`
+        rec.error = lastObserved
+          ? `UI assertion failed: missing ${JSON.stringify(lastObserved.missing)}, still visible ${JSON.stringify(lastObserved.present)}`
           : 'UI assertion failed: app hierarchy unavailable';
+        if (missedSamples) rec.unavailableAssertionSamples = missedSamples;
         return;
       }
       await sleep(Math.min(300, remaining));
       if (Date.now() >= deadline) continue;
-      nodes = (await dumpUi(deadline)).nodes;
-      this.current = { nodes };
+      const sample = await dumpUi(deadline);
+      nodes = sample.nodes;
+      if (sample.xml && nodes.length) this.current = sample;
     }
   }
 
@@ -1252,16 +1315,20 @@ async function main() {
       if (result?.error || !result?.alive || result?.anr || result?.deadEnd || result?.settleTimedOut) {
         coverage.failed += 1;
         blockedJourneys.add(step.journey);
+        const reason = result?.error || (!result?.alive ? 'process exited' : result.anr ? 'ANR' : result.deadEnd ? 'dead end' : 'settle timed out');
+        console.error(`[${step.journey}] Failed ${step.name}: ${reason}`);
       } else coverage.passed += 1;
     }
   }
   const report = ex.finish({ ...meta, journeyCoverage, driverErrors });
   const bad = report.steps.filter(s => !s.alive).length;
-  if (driverErrors) process.exitCode = 1;
-  console.log(`Done: ${report.steps.length} steps, ${bad} crashes. Report at ${path.join(ex.out, 'report.md')}`);
+  const failed = Object.values(journeyCoverage).reduce((sum, counts) => sum + counts.failed, 0);
+  const blocked = Object.values(journeyCoverage).reduce((sum, counts) => sum + counts.blocked, 0);
+  if (driverErrors || (args.mode === 'script' && (failed || bad))) process.exitCode = 1;
+  console.log(`Done: ${report.steps.length} steps, ${bad} crashes, ${failed} journey steps failed, ${blocked} blocked. Report at ${path.join(ex.out, 'report.md')}`);
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   main().catch(error => {
     console.error(error);
     process.exit(1);

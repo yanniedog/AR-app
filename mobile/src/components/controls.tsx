@@ -2,6 +2,7 @@ import type { UiChild } from '../lib/uiCopy';
 import Ionicons from './icons/AppIcon';
 import React, { useEffect, useRef, useState } from 'react';
 import {
+  Pressable,
   Switch,
   TextInput,
   type StyleProp,
@@ -209,7 +210,11 @@ export function CompactToggle({
 }) {
   const theme = useTheme();
   return (
-    <View
+    <Pressable
+      accessibilityRole="switch"
+      accessibilityLabel={label}
+      accessibilityState={{ checked: value }}
+      onPress={() => onChange(!value)}
       style={{
         flexDirection: 'row',
         alignItems: 'center',
@@ -222,13 +227,13 @@ export function CompactToggle({
       <AppText variant="small" weight="600" color="textMuted" style={{ flex: 1 }}>
         {label}
       </AppText>
-      <Switch
-        value={value}
-        onValueChange={onChange}
-        trackColor={{ true: theme.colors.primary, false: theme.colors.border }}
-        thumbColor={value ? theme.colors.card : undefined}
-        accessibilityLabel={label}
-      />
-    </View>
+      <View pointerEvents="none" importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+        <Switch
+          value={value}
+          trackColor={{ true: theme.colors.primary, false: theme.colors.border }}
+          thumbColor={value ? theme.colors.card : undefined}
+        />
+      </View>
+    </Pressable>
   );
 }

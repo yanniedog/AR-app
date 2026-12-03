@@ -2,6 +2,7 @@
 // checks over every captured screen and writes ux-review.json and ux-review.md next to it.
 // Usage: node ux-review.mjs <explorer-out dir>
 import fs from 'node:fs';
+import { pathToFileURL } from 'node:url';
 import { visibleProductDuplicates } from './product-duplicates.mjs';
 import path from 'node:path';
 import { checkScreen, contrastFindings, decodePng, FIXES } from './ux-checks.mjs';
@@ -164,6 +165,7 @@ export async function reviewRun(dir, { sample } = {}) {
   }
   let contrastMeasured = 0;
   let keyboardMeasurementGaps = 0;
+  const hierarchyGaps = [];
   let unreadableScreenshots = 0;
   const findings = [];
   const perScreen = [];
@@ -180,7 +182,8 @@ export async function reviewRun(dir, { sample } = {}) {
     const measuredKeyboard = s.step.keyboardMeasurement === 'measured' && (bounds === null || validBounds);
     if (!png) unreadableScreenshots += 1;
     if (png && !measuredKeyboard) keyboardMeasurementGaps += 1;
-    if (png && measuredKeyboard) {
+    if (png && measuredKeyboard && s.step.screenshotHierarchy !== 'matched') hierarchyGaps.push(s.name);
+    if (png && measuredKeyboard && s.step.screenshotHierarchy === 'matched') {
       list.push(...contrastFindings({ screen: s.name, nodes: s.nodes, png, pkg: PKG, density, size: s.size, keyboardBounds: s.step.keyboardBounds }));
       contrastMeasured += 1;
     }
@@ -229,6 +232,9 @@ export async function reviewRun(dir, { sample } = {}) {
     findings.push({ check: 'no-return-reason', severity: 'minor', screen: 'all', text: '', at: [0, 0], detail: 'no change or recency signal and no alerts' });
   }
   const reviewed = perScreen.length;
+  if (hierarchyGaps.length) findings.push({ check: 'contrast-not-measured', severity: 'minor', screen: 'all', text: '', at: [0, 0],
+    detail: `Screenshot and native layout could not be paired on ${hierarchyGaps.length} captures: ${hierarchyGaps.join(', ')}`,
+    fix: 'Repeat the capture after the visible layout has settled' });
   if (keyboardMeasurementGaps) {
     findings.push({ check: 'contrast-not-measured', severity: 'minor', screen: 'all', text: '', at: [0, 0],
       detail: `Android keyboard bounds unavailable or unstable on ${keyboardMeasurementGaps} captures`, fix: 'Capture stable Android IME bounds alongside the screenshot' });
@@ -297,7 +303,7 @@ export function renderMarkdown(r) {
   return out.join('\n') + '\n';
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const dir = process.argv[2];
   if (!dir) { console.error('usage: node ux-review.mjs <explorer-out dir> [published-sample.json]'); process.exit(2); }
   const sample = process.argv[3] ? readJson(process.argv[3], null) : readJson(path.join(dir, 'published-sample.json'), null);

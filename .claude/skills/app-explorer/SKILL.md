@@ -9,6 +9,10 @@ A cloud Android emulator (API 34, x86_64, KVM, 720x1600 @ 320dpi) runs the relea
 
 It runs automatically once for every new release (a 30-minute schedule checks; full route crawl plus a full live audit, compared with the previous run), and on demand. Cost: standard runner on a public repo, so free; never switch to larger runners or paid services.
 
+## Report window
+
+All agents and LLMs may read only the current App Explorer report and its immediately preceding report, including issue comments, logs, screenshots and result branches. Select the two newest posted run reports by metadata before reading their contents. Never load a results issue's comment history or follow baseline links into older runs.
+
 ## Token discipline (important)
 
 Emulator runs take 10-120 minutes and cost nothing in GitHub; waiting must cost nothing in tokens either. Never poll in the conversation and never keep a background wait alive across a reply (the workspace stops it). Dispatch with `run ... --no-wait`, then schedule one check-in with the session's send_later tool (about 45 min for crawl/script, 90 min for full or audit). At the check-in run `node scripts/app-explorer.mjs status` (one line); only if results are new, read `report.md` and the logs. If still in flight, schedule one more check-in. Read `report.md` and `ui/*.json` first and open PNGs only for screens that matter.
@@ -35,6 +39,8 @@ node scripts/app-explorer.mjs run --tag app-v1.0.300      # a specific release
 node scripts/app-explorer.mjs run --mode full             # crawl then full audit
 node scripts/app-explorer.mjs watch                       # wait for the next results (post-release run)
 node scripts/app-explorer.mjs fetch latest                # newest results
+node scripts/app-explorer.mjs reports                     # current and previous posted report links
+node scripts/app-explorer.mjs fetch previous              # immediately preceding posted report
 node scripts/app-explorer.mjs list                        # recent runs
 ```
 

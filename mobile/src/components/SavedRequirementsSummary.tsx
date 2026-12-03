@@ -3,7 +3,7 @@ import { View } from 'react-native';
 import { router } from 'expo-router';
 import { verifiedCatalogueDetails } from '../data/detailsCatalogue';
 import { profileSectionCount } from '../data/profile';
-import { clearHomeLoanRequirements, profileRequirementImpact, type catalogueCounts } from '../data/profileRequirements';
+import { clearExclusiveDepositRequirements, clearHomeLoanRequirements, profileRequirementImpact, type catalogueCounts } from '../data/profileRequirements';
 import { useStore } from '../data/store';
 import type { RateRow, SectionKey } from '../types';
 import { uiCount, uiJoin, type UiLabel } from '../lib/uiCopy';
@@ -34,6 +34,7 @@ export const SavedRequirementsSummary = React.memo(function SavedRequirementsSum
     {count > 0 ? <>
       <AppText variant="tiny" color="textMuted">{uiJoin('Scope', ': ', 'All screens')}</AppText>
       <AppText variant="tiny" color="textMuted">{countFacts('Catalogue', impact?.catalogue ?? null)}</AppText>
+      {impact?.declared ? <AppText variant="tiny" color="textMuted">{countFacts('Features listed by lender', impact.declared)}</AppText> : null}
       <AppText variant="tiny" color="textMuted">{countFacts('After saved requirements', impact?.matching ?? null)}</AppText>
       {visibleRates !== undefined ? <AppText variant="tiny" color="textMuted">{uiJoin('Visible rates', ': ', uiCount(visibleRates))}</AppText> : null}
     </> : null}
@@ -42,6 +43,12 @@ export const SavedRequirementsSummary = React.memo(function SavedRequirementsSum
         ? <Button title="Show saved matches" onPress={onShowMatches} /> : null}
       {onResetView && visibleRates !== 0 ? <Button title="Reset Rates view" variant="ghost" onPress={onResetView} /> : null}
       <Button title="Edit saved requirements" variant="ghost" onPress={onEdit ?? (() => router.push('/profile'))} />
+      {section !== 'Mortgage' && profileSectionCount(clearExclusiveDepositRequirements(profile, section), section) < count
+        ? <Button title={section === 'Savings' ? 'Clear Savings-only requirements' : 'Clear TD-only requirements'}
+          variant="ghost" onPress={() => {
+            const state = useStore.getState();
+            state.setPref('profileFilters', clearExclusiveDepositRequirements(state.prefs.profileFilters, section));
+          }} /> : null}
       {section === 'Mortgage' && count > 0 ? <Button title="Clear Home loans requirements" variant="ghost"
         onPress={() => {
           const state = useStore.getState();

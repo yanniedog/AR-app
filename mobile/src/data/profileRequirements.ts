@@ -1,8 +1,10 @@
 import { rowRepaymentType } from './mortgageFacets';
 import type { CorePayload, ProductDetail, RateRow, SectionKey } from '../types';
+import { curatedFeatureIdentityKey, normalizedProductFacts } from './productFactsCore';
+import { selectProfileRows } from './profileSelection';
 import { compareLvrTiers } from './lvrTier';
 import {
-  PROFILE_FEATURE_OPTIONS, profileFeaturesForSection, profileFilterRows,
+  PROFILE_FEATURE_OPTIONS, profileFeaturesForSection,
   type ProfileFilters,
 } from './profile';
 
@@ -27,6 +29,14 @@ export function clearHomeLoanRequirements(profile: ProfileFilters): ProfileFilte
   const otherFeatures = new Set([...PROFILE_FEATURE_OPTIONS.Savings, ...PROFILE_FEATURE_OPTIONS.TD]);
   return { ...profile, loanPurposes: [], rateTypes: [], repaymentTypes: [], lvrTiers: [],
     accountFeatures: profile.accountFeatures.filter(feature => !mortgageFeatures.has(feature) || otherFeatures.has(feature)) };
+}
+
+/** Preserve requirements shared with the other deposit section. */
+export function clearExclusiveDepositRequirements(profile: ProfileFilters, section: 'Savings' | 'TD'): ProfileFilters {
+  const other = PROFILE_FEATURE_OPTIONS[section === 'Savings' ? 'TD' : 'Savings'];
+  const features = PROFILE_FEATURE_OPTIONS[section];
+  return { ...profile, ...(section === 'Savings' ? { depositKinds: [] } : { interestPayments: [] }),
+    accountFeatures: profile.accountFeatures.filter(feature => !features.includes(feature) || other.includes(feature)) };
 }
 
 /** Legacy/unrecognised feature selections remain removable without assigning a new meaning. */
@@ -54,6 +64,26 @@ export function profileRequirementImpact(core: CorePayload | null, profile: Prof
   const rows = catalogueRows === undefined ? core?.sections[section].rates ?? [] : catalogueRows ?? [];
   const catalogueReady = !!core && catalogueRows !== null;
   const pending = !catalogueReady || (profileFeaturesForSection(profile, section).length > 0 && !verifiedProducts);
-  return { catalogue: catalogueReady ? catalogueCounts(rows) : null,
-    matching: pending ? null : catalogueCounts(profileFilterRows([...rows], profile, section, verifiedProducts)) };
+  const required = profileFeaturesForSection(profile, section);
+  let declared: ReturnType<typeof catalogueCounts> | undefined;
+  if (section !== 'Mortgage' && !pending && required.length && verifiedProducts) {
+    const disclosed = new Map<string, boolean>();
+    const candidates = selectProfileRows([...rows], { ...profile, accountFeatures: [] }, section, verifiedProducts);
+    declared = catalogueCounts(candidates.filter(row => {
+      let listsAll = disclosed.get(row.product_key);
+      if (listsAll === undefined) {
+        const detail = verifiedProducts[row.product_key];
+        const codes = new Set(normalizedProductFacts(detail).filter(fact => fact.value !== false &&
+          (!fact.evidenceState || fact.evidenceState === 'observed')).map(curatedFeatureIdentityKey));
+        for (const item of detail?.features ?? []) {
+          for (const code of [item.name, item.label]) if (code) codes.add(code.trim().toUpperCase().replace(/[ -]+/g, '_'));
+        }
+        listsAll = required.every(code => codes.has(code));
+        disclosed.set(row.product_key, listsAll);
+      }
+      return listsAll;
+    }));
+  }
+  return { ...(declared ? { declared } : {}), catalogue: catalogueReady ? catalogueCounts(rows) : null,
+    matching: pending ? null : catalogueCounts(selectProfileRows([...rows], profile, section, verifiedProducts)) };
 }

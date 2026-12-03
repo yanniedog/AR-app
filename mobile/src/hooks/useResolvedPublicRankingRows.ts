@@ -1,4 +1,6 @@
 import { createPublicRateResolverIndex } from '../data/publicRateResolverIndex';
+import { collectRowBatches } from '../data/cooperativeRows';
+import { matchesMortgageFacet, rowRepaymentType } from '../data/mortgageFacets';
 import { bootCount } from '../lib/bootCounters';
 import type { AuditWorkDiagnostic } from '../lib/performanceAuditWorkDiagnostic';
 import { createPricingWorkTiming } from '../lib/pricingWorkTiming';
@@ -38,6 +40,11 @@ export interface LeadingScopeRequest {
 }
 export const leadingScopeKey = (value: LeadingScopeRequest | null | undefined) => value
   ? JSON.stringify([value.limit, value.sortKey, value.metric, value.mortgageMetric]) : '';
+
+function listMortgageRows(rows: RateRow[], facets: [string[], string[]] | null): RateRow[] {
+  return facets ? rows.filter(row => matchesMortgageFacet(row.loan_purpose ?? row.security_purpose, facets[0], 'purpose')
+    && matchesMortgageFacet(rowRepaymentType(row), facets[1], 'repayment')) : rows;
+}
 
 const EMPTY_RESOLUTION: PublicRankingResolution = {
   rows: [], priced: 0, unresolved: 0, complete: false,
@@ -97,6 +104,8 @@ export function useResolvedPublicRankingRows(options: {
   sectionScenario: RateScenario;
   rowScenario: (row: RateRow) => RateScenario;
   mortgageInputs?: MortgageComparisonInputs;
+  /** Only active list facets. Filter-sheet previews request the full scope. */
+  mortgageListFacets?: { loanPurposes: readonly string[]; repaymentTypes: readonly string[] };
   mortgageContext?: RateConditionContext;
   applyMortgageScope?: boolean;
   focused: boolean;
@@ -114,7 +123,7 @@ export function useResolvedPublicRankingRows(options: {
 }) {
   const {
     sourceRows = EMPTY_RESOLUTION.rows, candidates: providedCandidates = null, catalogue, section, sectionScenario, rowScenario,
-    mortgageInputs, mortgageContext, applyMortgageScope = false, focused, interactive = false, revision, prepareMortgageIndex = false, resolutionContextKey,
+    mortgageInputs, mortgageListFacets, mortgageContext, applyMortgageScope = false, focused, interactive = false, revision, prepareMortgageIndex = false, resolutionContextKey,
     leadingScope = null,
   } = options;
   const leadingRef = useRef(leadingScope);
@@ -141,15 +150,17 @@ export function useResolvedPublicRankingRows(options: {
   sectionScenarioRef.current = sectionScenario;
   const sectionScenarioKey = useMemo(() => JSON.stringify(sectionScenario), [sectionScenario]);
   const mandatoryRevision = getMandatoryEligibilityRevision(), suitabilityGateRevision = getSuitabilityRevision();
+  const facetKey = mortgageListFacets ? JSON.stringify([mortgageListFacets.loanPurposes, mortgageListFacets.repaymentTypes]) : '';
+  const listFacets = useMemo(() => facetKey ? JSON.parse(facetKey) as [string[], string[]] : null, [facetKey]);
   const request = useMemo(() => ({
     sourceRows, providedCandidates, catalogueKey, section, sectionScenarioKey,
-    mortgageInputs, mortgageContext, applyMortgageScope, revision, clockRevision, resolutionContextKey, mandatoryRevision, suitabilityGateRevision,
-  }), [sourceRows, providedCandidates, catalogueKey, section, sectionScenarioKey, mortgageInputs, mortgageContext, applyMortgageScope, revision, clockRevision, resolutionContextKey, mandatoryRevision, suitabilityGateRevision]);
+    mortgageInputs, mortgageContext, listFacets, applyMortgageScope, revision, clockRevision, resolutionContextKey, mandatoryRevision, suitabilityGateRevision,
+  }), [sourceRows, providedCandidates, catalogueKey, section, sectionScenarioKey, mortgageInputs, mortgageContext, listFacets, applyMortgageScope, revision, clockRevision, resolutionContextKey, mandatoryRevision, suitabilityGateRevision]);
   // The context wrapper and callbacks are recreated by a remounted screen.
   // Bind reuse to their immutable inputs and the caller's complete callback
   // semantics instead, so Savings/TD can return without repricing the book.
   const reuseKey = [sourceRows, providedCandidates, catalogue, catalogueKey, section, sectionScenarioKey,
-    JSON.stringify(mortgageInputs), mortgageContext?.core, mortgageContext?.details, mortgageContext?.manifest,
+    facetKey, JSON.stringify(mortgageInputs), mortgageContext?.core, mortgageContext?.details, mortgageContext?.manifest,
     mortgageContext?.coreIntegrity, applyMortgageScope, revision, mandatoryRevision, suitabilityGateRevision, resolutionContextKey] as const;
   const reusableRef = useRef(reuseKey); reusableRef.current = reuseKey;
   const [attempt, setAttempt] = useState(0);
@@ -176,7 +187,7 @@ export function useResolvedPublicRankingRows(options: {
   const completed = useRef<{ key: string; request: typeof request; catalogue: PublicCatalogueView;
     from: number; until: number; snapshot: Snapshot }[]>([]);
   const requestKey = JSON.stringify([request.section, request.sectionScenarioKey, request.mortgageInputs,
-    request.applyMortgageScope, request.revision, request.clockRevision, request.resolutionContextKey, attempt]);
+    request.applyMortgageScope, request.listFacets, request.revision, request.clockRevision, request.resolutionContextKey, attempt]);
   const cached = resolutionContextKey === undefined ? undefined : completed.current.find(item => item.key === requestKey && item.catalogue === catalogue &&
     item.request.sourceRows === request.sourceRows && item.request.providedCandidates === request.providedCandidates &&
     item.request.mandatoryRevision === mandatoryRevision && item.request.suitabilityGateRevision === suitabilityGateRevision &&
@@ -238,7 +249,7 @@ export function useResolvedPublicRankingRows(options: {
     if (candidates.length > SYNCHRONOUS_PUBLIC_PRICING_ROW_LIMIT) return null;
     const resolution = resolvedPublicRankingRows(candidates, view, validity.rowScenario);
     const mortgage = request.applyMortgageScope && request.mortgageInputs
-      ? mortgageComparisonRows(resolution.rows, request.mortgageInputs, request.mortgageContext)
+      ? mortgageComparisonRows(listMortgageRows(resolution.rows, request.listFacets), request.mortgageInputs, request.mortgageContext)
       : { rows: resolution.rows, unverified: 0, unverifiedRows: new WeakSet<RateRow>(), invalid: false };
     if (Date.now() >= validity.until()) return null;
     clock.current.until = validity.until();
@@ -304,11 +315,22 @@ export function useResolvedPublicRankingRows(options: {
           if (cancelled || flightRef.current !== flight) return;
           if (requestRef.current !== req) { restart(); continue; }
           if (!resolution) return;
+          // Purpose and repayment are part of the LVR variant identity. Dropping
+          // other variants before hashing tiers and validating condition envelopes
+          // cannot discard a sibling needed for the selected upper-bound calculation.
+          const scopeRows = req.applyMortgageScope && req.listFacets
+            ? await collectRowBatches(resolution.rows, batch => listMortgageRows(batch, req.listFacets), control)
+            : resolution.rows;
+          if (!scopeRows || control.cancelled()) {
+            if (!cancelled && flightRef.current === flight && requestRef.current !== req) { restart(); continue; }
+            return;
+          }
+          bootCount('mortgage-scope-input-rows', req.applyMortgageScope ? scopeRows.length : 0);
           const leading = leadingRef.current;
           // Choose the leading rows from the same published snapshot as the full scope.
-          const leadingWork = leading && req.applyMortgageScope && req.mortgageInputs && resolution.rows.length > leading.limit
+          const leadingWork = leading && req.applyMortgageScope && req.mortgageInputs && scopeRows.length > leading.limit
             ? {
-              rows: leadingSortedRowsInInputOrder(resolution.rows, leading.limit, leading.sortKey, req.section,
+              rows: leadingSortedRowsInInputOrder(scopeRows, leading.limit, leading.sortKey, req.section,
                 leading.metric, leading.mortgageMetric),
               onReady: (scope: MortgageComparisonScope) => {
                 const until = validity.until();
@@ -323,7 +345,7 @@ export function useResolvedPublicRankingRows(options: {
           setProgress({ request: req, attempt, stage: 'scope' });
           const mortgage = await timing.measure('mortgageScopeMs', async () => req.applyMortgageScope && req.mortgageInputs
             ? await mortgageComparisonRowsCooperatively(
-              resolution.rows, req.mortgageInputs, req.mortgageContext, { ...control, leading: leadingWork })
+              scopeRows, req.mortgageInputs, req.mortgageContext, { ...control, leading: leadingWork })
             : { rows: resolution.rows, unverified: 0, unverifiedRows: new WeakSet<RateRow>(), invalid: false });
           if (cancelled || flightRef.current !== flight) return;
           if (requestRef.current !== req) { restart(); continue; }
@@ -333,7 +355,7 @@ export function useResolvedPublicRankingRows(options: {
           finished = true;
           const value = { request: req, attempt, candidates, resolution, mortgage, error: null };
           const key = JSON.stringify([req.section, req.sectionScenarioKey, req.mortgageInputs,
-            req.applyMortgageScope, req.revision, req.clockRevision, req.resolutionContextKey, attempt]);
+            req.applyMortgageScope, req.listFacets, req.revision, req.clockRevision, req.resolutionContextKey, attempt]);
           if (req.resolutionContextKey !== undefined) {
             completed.current = completed.current.filter(item => item.key !== key);
             if (completed.current.length >= 4) completed.current.shift();

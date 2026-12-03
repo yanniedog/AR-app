@@ -29,7 +29,7 @@ import { BreadcrumbRouteProbe } from '../src/components/BreadcrumbRouteProbe';
 import { NavigatorSafeArea } from '../src/components/NavigatorSafeArea';
 import { WordBubbleProvider } from '../src/components/WordBubble';
 import {
-  AppUpdateBanner,
+  LiveAppUpdateBanner,
   AppUpdateBannerLayoutProvider,
   useAppUpdateBanner,
 } from '../src/components/AppUpdateBanner';
@@ -252,9 +252,8 @@ function RootNavigator() {
       <AppUpdateBannerLayoutProvider visible={showUpdateBanner}>
         <View style={{ flex: 1, backgroundColor: theme.colors.bg }}>
           {showUpdateBanner ? (
-            <AppUpdateBanner
+            <LiveAppUpdateBanner
               remote={updateBanner.remote!}
-              download={updateBanner.download}
               onDismiss={updateBanner.dismiss}
             />
           ) : null}

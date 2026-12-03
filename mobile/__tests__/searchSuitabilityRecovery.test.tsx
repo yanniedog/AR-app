@@ -609,7 +609,10 @@ test('the canonical list pages all 24 rows in groups of 20 and taps preserve the
 });
 test('unlisted entries stay verified product identities without fabricated rates or description UI', () => {
   mockState.prefs.includeNonStandard = true;
-  mockState.details.products['unlisted-key'] = { description: 'Unique provider marketing sentence', displayIdentity: { name: 'Verified Name', provider: 'Recorded Bank' } };
+  mockState.details.products['unlisted-key'] = { description: 'Unique provider marketing sentence',
+    displayIdentity: { name: 'Verified Name', provider: 'Recorded Bank', productCategory: 'TERM_DEPOSITS' } };
+  mockState.details.products['wrong-section'] = { displayIdentity: { name: 'Home loan', productCategory: 'RESIDENTIAL_MORTGAGES' } };
+  mockState.details.products['unknown-section'] = { displayIdentity: { name: 'Unclassified' } };
   let tree: any; act(() => { tree = TestRenderer.create(<Search />); });
   try {
     act(() => mockSurfaces.get('rates.results').actions['search.filters.open']());
@@ -619,9 +622,40 @@ test('unlisted entries stay verified product identities without fabricated rates
     const data = tree.root.findByType('FlashList' as any).props.data; expect(data).toHaveLength(1);
     expect(data[0]).not.toHaveProperty('rate'); expect(tree.root.findAllByType('ProductCard' as any)).toHaveLength(0);
     expect(tree.root.findAllByType('AppText' as any).map((node: any) => String(node.props.children)).join(' ')).not.toContain('Unique provider marketing sentence');
-    const row = tree.root.findAllByType('TouchTarget' as any).find((node: any) => node.props.accessibilityLabel === 'Verified Name, Recorded Bank, No listed rate');
+    const row = tree.root.findAllByType('TouchTarget' as any).find((node: any) => node.props.testID === 'product-unlisted:unlisted-key');
+    expect(row.props.accessibilityLabel).toMatch(/^Verified Name, Recorded Bank, .+, No listed rate$/);
     act(() => row.props.onPress());
     expect(router.push).toHaveBeenCalledWith({ pathname: '/product/[key]', params: { key: 'unlisted-key' } });
+  } finally { act(() => tree.unmount()); }
+});
+
+test('a new unlisted page mounts its own native list of product identities', () => {
+  mockState.prefs.includeNonStandard = true;
+  for (let i = 0; i < 24; i++) {
+    const key = 'unlisted-' + String(i).padStart(2, '0');
+    mockState.details.products[key] = { displayIdentity: { name: key, provider: 'Bank', productCategory: 'TERM_DEPOSITS' } };
+  }
+  let tree: any;
+  act(() => { tree = TestRenderer.create(<Search />); });
+  try {
+    act(() => mockSurfaces.get('rates.results').actions['search.filters.open']());
+    const availability = tree.root.findAllByType('SegmentedControl' as any).find((node: any) => node.props.options.some((option: any) => option.value === 'unlisted'));
+    act(() => availability.props.onChange('unlisted'));
+    act(() => mockSurfaces.get('rates.results').actions['search.filters.apply']());
+    const first = tree.root.findByType('FlashList' as any);
+    const binding = (page: number) => JSON.stringify(['unlisted-catalogue', mockState.manifest.tag,
+      mockState.manifest.files.core.sha256, mockState.manifest.files.details.sha256, 'TD', page]);
+    expect(tree.root.findAllByProps({ testID: binding(1) }).length).toBeGreaterThan(0);
+    const firstKeys = new Set(first.props.data.map((row: { key: string }) => row.key));
+    expect(firstKeys.size).toBe(20);
+    act(() => first.props.ListFooterComponent.props.onPage(2));
+    const second = tree.root.findByType('FlashList' as any);
+    expect(tree.root.findAllByProps({ testID: binding(2) }).length).toBeGreaterThan(0);
+    expect(tree.root.findAllByProps({ testID: binding(1) })).toHaveLength(0);
+    expect(second).not.toBe(first);
+    expect(second.props.ListFooterComponent.props).toMatchObject({ page: 2, total: 24 });
+    expect(second.props.data).toHaveLength(4);
+    expect(second.props.data.every((row: { key: string }) => !firstKeys.has(row.key))).toBe(true);
   } finally { act(() => tree.unmount()); }
 });
 

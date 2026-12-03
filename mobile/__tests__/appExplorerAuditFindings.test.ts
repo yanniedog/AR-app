@@ -1,9 +1,10 @@
+import { pathToFileURL } from 'node:url';
 import { execFileSync } from 'child_process';
 import path from 'path';
 
 const dir = path.join(__dirname, '..', 'tools', 'app-explorer');
 const run = (checks: unknown[]) => JSON.parse(execFileSync(process.execPath, ['--input-type=module', '-e',
-  `import { groupAuditFailures, failureCause } from ${JSON.stringify(path.join(dir, 'audit-findings.mjs'))};
+  `import { groupAuditFailures, failureCause } from ${JSON.stringify(pathToFileURL(path.join(dir, 'audit-findings.mjs')).href)};
    const checks = ${JSON.stringify(checks)};
    console.log(JSON.stringify({ groups: groupAuditFailures(checks), cause: failureCause(checks[0]) }));`], { encoding: 'utf8' }));
 
@@ -41,7 +42,7 @@ describe('audit failure grouping', () => {
 
 test('table cells cannot carry markdown or mentions', () => {
   const out = execFileSync(process.execPath, ['--input-type=module', '-e',
-    `import { renderAuditFailureGroups } from ${JSON.stringify(path.join(dir, 'audit-findings.mjs'))};
+    `import { renderAuditFailureGroups } from ${JSON.stringify(pathToFileURL(path.join(dir, 'audit-findings.mjs')).href)};
      console.log(JSON.stringify(renderAuditFailureGroups([{ kind: 'network', cause: 'a | b @user [x](http://e)\\nnext', count: 1, maxMs: 1, examples: ['id'] }])));`], { encoding: 'utf8' });
   const row = JSON.parse(out)[3] as string;
   expect(row.split('|')).toHaveLength(7);

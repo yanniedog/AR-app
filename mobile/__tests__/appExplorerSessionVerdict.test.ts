@@ -1,11 +1,48 @@
 import { execFileSync } from 'child_process';
 import fs from 'fs';
 import path from 'path';
+import { pathToFileURL } from 'url';
 
 const dir = path.join(__dirname, '..', 'tools', 'app-explorer');
 
+test('cold launch reports the measured detail phases and suitability waits', () => {
+  const boot = { 'js-start': 0, 'rates-ready': 15000, 'details-start': 1000,
+    'details-received': 4000, 'details-verify': 4500, 'details-inflate': 5200,
+    'details-parse': 6000, 'details-fetched': 6000, 'suitability-computed': 8800,
+    'suitability-open': 9000, 'suitability-wait-ms': 900 };
+  const code = `import { renderSessionCoverage } from ${JSON.stringify(pathToFileURL(path.join(dir, 'session-verdict.mjs')).href)};
+    console.log(renderSessionCoverage({steps:[{name:'open app',session:true,boot:JSON.parse(process.argv[1])}]}).join('\\n'));`;
+  const render = (trace: object) => execFileSync(process.execPath, ['--input-type=module', '-e', code, JSON.stringify(trace)], { encoding: 'utf8' });
+  const output = render(boot);
+  expect(output).toContain('transfer 3.0 s · verification 0.5 s · decompression 0.7 s · parse 0.8 s');
+  expect(output).toContain('suitability classification 2.8 s');
+  expect(output).toContain('waiting between processing slices · 0.9 s');
+  expect(render({ 'js-start': 0, 'rates-ready': 1000 })).not.toContain('Product details');
+});
+
+test('a background APK transfer does not make settled Rates content a spinner', () => {
+  const code = `import { looksLoading } from ${JSON.stringify(pathToFileURL(path.join(dir, 'driver.mjs')).href)};
+    const node = (text,y) => ({pkg:'com.eyex.australianrates', text, desc:'', bounds:[0,y,100,y+20]});
+    const page = [node('Downloading · 1.0.450 · 60.0%', 20), {...node('',50), desc:'Dismiss update banner'}, node('Rates',90)];
+    console.log(JSON.stringify([looksLoading(page), looksLoading([...page,node('Preparing rates',120)]), looksLoading([page[0]])]));`;
+  expect(JSON.parse(execFileSync(process.execPath, ['--input-type=module', '-e', code], { encoding: 'utf8' }))).toEqual([false, true, true]);
+});
+
+test('search drags within the actual list and reverses for a row clipped above it', () => {
+  const code = `import { locatorDrag } from ${JSON.stringify(pathToFileURL(path.join(dir, 'driver.mjs')).href)};
+    const list = {scrollable:true, cls:'ScrollView', bounds:[0,845,720,1344]};
+    const row = {id:'rate-card-Savings', text:'', desc:'Rate 0.01%', bounds:[184,845,584,372]};
+    const target = {id:row.id, contains:'%'};
+    console.log(JSON.stringify([locatorDrag([list],target),locatorDrag([list,row],target)]));`;
+  const [forward, backward]: number[][] = JSON.parse(execFileSync(process.execPath, ['--input-type=module', '-e', code], { encoding: 'utf8' }));
+  expect(forward[1]).toBeLessThan(1344);
+  expect(forward[3]).toBeGreaterThan(845);
+  expect(forward[1]).toBeGreaterThan(forward[3]);
+  expect(backward).toEqual([forward[0], forward[3], forward[2], forward[1]]);
+});
+
 function verdict(report: unknown, baseline: unknown) {
-  const code = `import { computeVerdict, outcomeLine } from ${JSON.stringify(path.join(dir, 'session-verdict.mjs'))};
+  const code = `import { computeVerdict, outcomeLine } from ${JSON.stringify(pathToFileURL(path.join(dir, 'session-verdict.mjs')).href)};
 const [report, baseline] = JSON.parse(process.argv[1]);
 const v = computeVerdict(report, baseline);
 console.log(JSON.stringify({ ...v, line: outcomeLine(v) }));`;
@@ -13,37 +50,37 @@ console.log(JSON.stringify({ ...v, line: outcomeLine(v) }));`;
 }
 
 function errorState(nodes: unknown[]) {
-  const code = `import { errorStateOf } from ${JSON.stringify(path.join(dir, 'driver.mjs'))};
+  const code = `import { errorStateOf } from ${JSON.stringify(pathToFileURL(path.join(dir, 'driver.mjs')).href)};
 console.log(JSON.stringify(errorStateOf(JSON.parse(process.argv[1]))));`;
   return JSON.parse(execFileSync(process.execPath, ['--input-type=module', '-e', code, JSON.stringify(nodes)], { encoding: 'utf8' }));
 }
 
 function nonScrollableContent(nodes: unknown[]) {
-  const code = `import { nonScrollableContent } from ${JSON.stringify(path.join(dir, 'driver.mjs'))};
+  const code = `import { nonScrollableContent } from ${JSON.stringify(pathToFileURL(path.join(dir, 'driver.mjs')).href)};
 console.log(JSON.stringify(nonScrollableContent(JSON.parse(process.argv[1]))));`;
   return JSON.parse(execFileSync(process.execPath, ['--input-type=module', '-e', code, JSON.stringify(nodes)], { encoding: 'utf8' }));
 }
 
 function processSurvivedBoundaryProbe(beforePid: string, afterPid: string) {
-  const code = `import { processSurvivedBoundaryProbe } from ${JSON.stringify(path.join(dir, 'driver.mjs'))};
+  const code = `import { processSurvivedBoundaryProbe } from ${JSON.stringify(pathToFileURL(path.join(dir, 'driver.mjs')).href)};
 console.log(JSON.stringify(processSurvivedBoundaryProbe(process.argv[1], process.argv[2])));`;
   return JSON.parse(execFileSync(process.execPath, ['--input-type=module', '-e', code, beforePid, afterPid], { encoding: 'utf8' }));
 }
 
 function boundaryProbeEvidence(record: unknown, probe: unknown, beforePid: string, afterPid: string) {
-  const code = `import { applyBoundaryProbeEvidence } from ${JSON.stringify(path.join(dir, 'driver.mjs'))};
+  const code = `import { applyBoundaryProbeEvidence } from ${JSON.stringify(pathToFileURL(path.join(dir, 'driver.mjs')).href)};
 console.log(JSON.stringify(applyBoundaryProbeEvidence(...JSON.parse(process.argv[1]))));`;
   return JSON.parse(execFileSync(process.execPath, ['--input-type=module', '-e', code, JSON.stringify([record, probe, beforePid, afterPid])], { encoding: 'utf8' }));
 }
 
 function boundaryProbeTimeout(configuredMs: number) {
-  const code = `import { boundaryProbeTimeoutMs } from ${JSON.stringify(path.join(dir, 'driver.mjs'))};
+  const code = `import { boundaryProbeTimeoutMs } from ${JSON.stringify(pathToFileURL(path.join(dir, 'driver.mjs')).href)};
 console.log(JSON.stringify(boundaryProbeTimeoutMs(Number(process.argv[1]))));`;
   return JSON.parse(execFileSync(process.execPath, ['--input-type=module', '-e', code, String(configuredMs)], { encoding: 'utf8' }));
 }
 
 function combineBoundaryProbeResults(...probes: unknown[]) {
-  const code = `import { combineBoundaryProbeResults } from ${JSON.stringify(path.join(dir, 'driver.mjs'))};
+  const code = `import { combineBoundaryProbeResults } from ${JSON.stringify(pathToFileURL(path.join(dir, 'driver.mjs')).href)};
 console.log(JSON.stringify(combineBoundaryProbeResults(...JSON.parse(process.argv[1]))));`;
   return JSON.parse(execFileSync(process.execPath, ['--input-type=module', '-e', code, JSON.stringify(probes)], { encoding: 'utf8' }));
 }

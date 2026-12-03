@@ -8,6 +8,7 @@ import { debugLog } from './debugLog';
 const FINAL_MARKS = new Set(['rates-ready', 'load-failed']);
 const marks: Record<string, number> = {};
 let flushed = false;
+let startedAt = now();
 
 function now(): number {
   const perf = (globalThis as { performance?: { now?: () => number } }).performance;
@@ -16,7 +17,9 @@ function now(): number {
 
 export function bootMark(name: string): void {
   if (flushed || marks[name] !== undefined) return;
-  marks[name] = now();
+  const at = now();
+  if (name === 'js-start') startedAt = at;
+  marks[name] = name === 'js-start' ? 0 : Math.max(0, at - startedAt);
   if (FINAL_MARKS.has(name)) flush();
 }
 

@@ -9,6 +9,13 @@ import { pathToFileURL } from 'node:url';
 const TITLE = /^explorer run \d+ on (app-v\d+\.\d+\.\d+)(?=\s|$)/;
 export const COLLAPSED_MARKER = '<!-- explorer-collapsed -->';
 
+export function postedRunId(header) {
+  const [first, second = ''] = header.split(/\r?\n/, 2);
+  const match = first === COLLAPSED_MARKER ? /^<details><summary>explorer run (\d+) on /.exec(second)
+    : /^explorer run (\d+) on /.exec(first);
+  return match ? Number(match[1]) : null;
+}
+
 export function versionOf(body) {
   const m = TITLE.exec(String(body ?? '').trimStart());
   return m ? releaseVersion(m[1]) : null;

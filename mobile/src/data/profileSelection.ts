@@ -31,7 +31,8 @@ function prepareFeatureMatcher(detail: ProductDetail | undefined, features: stri
   const variants = [...selected.values()];
   if (variants.some(group => !group.length)) return () => false;
   const affirms = (fact: NormalizedProductFact) =>
-    fact.value === true && fact.unit === 'boolean' && !fact.condition?.trim();
+    fact.value === true && fact.unit === 'boolean' && !fact.condition?.trim()
+    && (!fact.evidenceState || fact.evidenceState === 'observed');
   if (variants.every(group => group.every(fact => !fact.appliesTo?.length))) {
     const result = variants.every(group => group.every(affirms));
     return () => result;

@@ -1,10 +1,11 @@
+import { pathToFileURL } from 'node:url';
 import { execFileSync } from 'child_process';
 import path from 'path';
 
 const file = path.join(__dirname, '..', 'tools', 'app-explorer', 'hide-outdated.mjs');
 
 function run<T>(expression: string): T {
-  const code = `import * as m from ${JSON.stringify(file)};
+  const code = `import * as m from ${JSON.stringify(pathToFileURL(file).href)};
 const bot = 'github-actions[bot]';
 const comment = (id, tag, extra = {}) => ({ id: 'n' + id, databaseId: id, author: bot, isMinimized: false,
   body: 'explorer run ' + id + ' on ' + tag + ' (audit)\\n\\nbody', ...extra });
@@ -48,6 +49,9 @@ describe('hide outdated explorer comments', () => {
   });
 
   it('collapses a body into a details block that names the newer release', () => {
+    expect(run<number>(`m.postedRunId('explorer run 42 on candidate-516 (session)')`)).toBe(42);
+    expect(run<number>(`m.postedRunId(m.collapsedBody('explorer run 42 on app-v1.0.5 (audit)', [1, 0, 6]))`)).toBe(42);
+    expect(run(`m.postedRunId('unrelated header\\nexplorer run 42 on app-v1.0.5')`)).toBeNull();
     const out = run<string>(`m.collapsedBody('explorer run 1 on app-v1.0.5 (audit)\\n\\nbody', [1, 0, 6])`);
     expect(out.startsWith('<!-- explorer-collapsed -->')).toBe(true);
     expect(out).toContain('<summary>explorer run 1 on app-v1.0.5 (audit) - Superseded by app-v1.0.6</summary>');

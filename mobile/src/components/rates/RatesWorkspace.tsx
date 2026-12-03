@@ -4,6 +4,7 @@ import { PreparedProductCard } from './PreparedProductCard';
 import { useFocusMeasurement } from '../../hooks/useFocusMeasurement';
 import { isWidelyAvailableMortgageFacet, scopeMortgageFacets } from '../../data/mortgageFacetScope';
 import { useMortgageResultsIndex } from '../../hooks/useMortgageResultsIndex';
+import { distinctRateProducts, publishedDepositInventory } from '../../data/depositCatalogue';
 import { profileSectionCount } from '../../data/profile';
 import { bootMark } from '../../lib/bootTrace';
 import { bootCount } from '../../lib/bootCounters';
@@ -403,6 +404,9 @@ export default function RatesWorkspace() {
   const mortgageContext = useMemo(() => ({ core, details, manifest, coreIntegrity }),
     [core, details, manifest, coreIntegrity]);
   const sourceRates = core?.sections[section]?.rates ?? EMPTY_RATE_ROWS;
+  const depositInventory = useMemo(() => section === 'Mortgage' ? null : publishedDepositInventory(sourceRates, section, catalogue),
+    [section, sourceRates, catalogue]);
+  const depositProductCount = depositInventory?.count ?? null;
   // Product discovery does not need pricing or a mortgage comparison index.
   const productCriteria = useProductCriteria(manifest, details?.products, filterOpen || filters.factCriteria.length > 0);
   const filterDetails = productCriteria.lookup;
@@ -457,6 +461,7 @@ export default function RatesWorkspace() {
     sectionScenario,
     rowScenario,
     mortgageInputs: effectiveMortgageInputs,
+    mortgageListFacets: section === 'Mortgage' && !filterOpen ? pricingMortgageFilters : undefined,
     mortgageContext,
     applyMortgageScope: section === 'Mortgage' && mortgagePricingReady,
     focused: isFocused && needsCooperativePricing,
@@ -642,7 +647,7 @@ export default function RatesWorkspace() {
     mortgageSearchActive ? baseRows : EMPTY_RATE_ROWS,
     mortgageSearchActive ? filterDetails : undefined,
     section, suitabilityRevision,
-    publicPricing.ready && preparedResults.ready && suitabilityReady,
+    filterOpen && publicPricing.ready && preparedResults.ready && suitabilityReady,
   );
   const unverifiedResultCount = useMemo(
     () => (section !== 'Mortgage' || mortgageScope.unverified === 0 ? 0 : rows.reduce((count, row) => count + (mortgageScope.unverifiedRows.has(row) ? 1 : 0), 0)),
@@ -655,8 +660,8 @@ export default function RatesWorkspace() {
   const unlistedNeeded = availability === 'unlisted' || draftAvailability === 'unlisted';
   const unlistedEntries = useMemo(() => {
     void suitabilityRevision;
-    return unlistedNeeded && core && catalogueDetails && !task.intentError ? detailsOnlyCatalogue(core, catalogueDetails) : [];
-  }, [catalogueDetails, core, suitabilityRevision, task.intentError, unlistedNeeded]);
+    return unlistedNeeded && core && catalogueDetails && !task.intentError ? detailsOnlyCatalogue(core, catalogueDetails, section) : [];
+  }, [catalogueDetails, core, section, suitabilityRevision, task.intentError, unlistedNeeded]);
   const unlistedRows = useMemo(() => {
     const term = debouncedQuery.trim().toLocaleLowerCase();
     return unlistedEntries.filter(item => (!term || [item.key, item.name, item.provider, item.productCategory, item.description]
@@ -1189,6 +1194,7 @@ export default function RatesWorkspace() {
       auditCell={target === 'Cell' && !displayedProvisional} auditRevision={listRevision} onAuditCellCommit={auditTarget.onCellCommit}
       selectMode={selectMode && !displayedProvisional} selectionToken={selectionTokenFor(item)} selected={selected.includes(selectionTokenFor(item))} onToggleSelect={toggleSelect} />
   ) : <TouchTarget fill onPress={() => openProduct(item.key)} accessibilityRole="button"
+      testID={'product-unlisted:' + encodeURIComponent(item.key)}
       accessibilityLabel={uiJoin(uiProductName({ product_name: item.name ?? '' }),
         item.provider ? uiJoin(', ', uiProviderName({ provider: item.provider })) : null,
         item.productCategory ? uiJoin(', ', humanizeEnum(item.productCategory)) : null, ', ', 'No listed rate')}
@@ -1206,9 +1212,26 @@ export default function RatesWorkspace() {
       </View>
       <View style={{ width: COMPACT_ROW.action }} />
     </TouchTarget>}</View>, [physicalCellRef, measurePhysicalCells, auditTarget.onCellCommit, listRevision, section, handleLogoRenderStateChange, selectMode, selected, selectionTokenFor, toggleSelect, theme.ledger.rule, fontScale, displayedUnverified, displayedScenario, displayedProvisional, indexedPricing, searchPending, mortgageIndex.index, repaymentAmount]);
+  const captureDeposits = isPerformanceAuditActive() && isFocused && section !== 'Mortgage' && availability === 'listed'
+    && !!core && !searchPending && !task.intentError && !preparedResults.error && !publicPricing.error;
+  const observation = manifest?.source_observation;
+  const observationState = core && observation?.observation_date === core.run_date ? observation.observation_state : null;
+  const sourceObservation: 'complete' | 'partial' | 'unverified' = observationState === 'complete' || observationState === 'partial' ? observationState : 'unverified';
+  const depositPopulation = useMemo(() => captureDeposits ? {
+    depositSection: section as 'Savings' | 'TD', sourceObservation: sourceObservation as typeof sourceObservation,
+    sourceProvidersFailed: core?.coverage?.counts?.providers_failed,
+    sourceProvidersPartial: core?.coverage?.counts?.providers_partial,
+    publishedProducts: depositProductCount!, coreProducts: depositInventory!.coreProducts,
+    additionalPublicProducts: depositInventory!.publicOnly.length, pricedProducts: distinctRateProducts(resolvedCatalogueRows),
+    scopedProducts: distinctRateProducts(baseRows), matchingProducts: distinctRateProducts(rows),
+    matchingRateRows: rows.length, savedRequirementCount: profileSectionCount(prefs.profileFilters, section),
+    temporaryFilterCount: activeFilterCount(effectiveFilters), searchApplied: Boolean(debouncedQuery.trim()),
+    hierarchyApplied: !!path.length || hierarchyScoped, includeRestricted: effectiveIncludeNonStandard,
+  } : {}, [captureDeposits, core, sourceObservation, section, depositInventory, depositProductCount, resolvedCatalogueRows, baseRows, rows, prefs.profileFilters,
+    effectiveFilters, debouncedQuery, path.length, hierarchyScoped, effectiveIncludeNonStandard]);
   usePerformanceAuditSurface({
     id: 'rates.results',
-    work: { ...publicPricing.work, mortgageCriteriaReady, mortgageInputsInvalid, preparingMortgageDefaults,
+    work: { ...publicPricing.work, ...depositPopulation, mortgageCriteriaReady, mortgageInputsInvalid, preparingMortgageDefaults,
       mortgageIndexStatus: mortgageIndex.status, mortgageIndexReady: mortgageIndex.index != null,
       mortgageIndexRows: mortgageIndex.index?.count ?? 0,
       suitabilityReady: isSuitabilityFilterReady(effectiveFilters.includeNonStandard), detailsLoading, searchIndexLoading,
@@ -1297,6 +1320,9 @@ export default function RatesWorkspace() {
           contentContainerStyle={{ ...screenScrollContentStyle(theme, 0, controlsWidth), paddingTop: 8, paddingBottom: 8 }}>
           <View testID="rates-task-controls" style={{ gap: 8 }}>
             <SegmentedControl options={sectionOptions} value={section} onChange={changeSection} />
+            {depositProductCount !== null ? <Button variant="secondary" testID="open-deposit-catalogue"
+              title={uiJoin('All published products', ' · ', uiCount(depositProductCount))}
+              onPress={() => router.push({ pathname: '/catalogue', params: { section, view: 'published' } })} /> : null}
             <SearchBar value={uiRatesQuery(task)} onChangeText={setQuery} placeholder="Search" accessibilityLabel="Search rates or banks" />
             <Row gap={2} style={{ flexWrap: 'wrap', justifyContent: 'space-between' }}>
               <IconAction icon="options" word="Filter" label={uiLabel('Filter')} badge={filterCount || undefined}
@@ -1329,21 +1355,27 @@ export default function RatesWorkspace() {
         </ScrollView>
         {/* Keep the recycler's native measurement origin at zero beneath the
             fixed controls; a sibling offset otherwise corrupts its visible range. */}
-        <View ref={physicalVisibility.viewport} collapsable={false} style={{ flex: 1 }} onLayout={physicalVisibility.measure}>
+        <View ref={physicalVisibility.viewport} collapsable={false} style={{ flex: 1 }} onLayout={physicalVisibility.measure}
+          testID={availability === 'unlisted' && catalogueDetails && manifest
+            ? JSON.stringify(['unlisted-catalogue', manifest.tag, manifest.files.core.sha256, manifest.files.details.sha256, section, pagination.page])
+            : undefined}>
         <FlashList
+          // A details-only page is bounded to 10 or 20 cards. Recycle within that
+          // page so a new footer never labels native cards from the preceding page.
+          key={availability === 'unlisted' ? `unlisted-${section}-${pagination.page}-${pageSize}` : 'listed'}
           ref={attachList}
           drawDistance={FLASH_LIST_DRAW_DISTANCE}
-          // Keep the list mounted while the fixed task controls change results.
+          // Keep listed results mounted while the fixed task controls change them.
           // Session state owns offsets; automatic item anchoring would compete.
           maintainVisibleContentPosition={{ disabled: true }}
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="on-drag"
           data={displayedPageRows}
           ListHeaderComponent={availability === 'listed' ? <View style={{ gap: 8 }}>
-            <SavedRequirementsSummary section={section} catalogueRows={summaryCatalogueRows}
-              visibleRates={section === 'Savings' && !searchPending && !preparedResults.error && !publicPricing.error && !task.intentError ? rows.length : undefined}
+            {!debouncedQuery.trim() ? <SavedRequirementsSummary section={section} catalogueRows={summaryCatalogueRows}
+              visibleRates={section !== 'Mortgage' && !searchPending && !preparedResults.error && !publicPricing.error && !task.intentError ? rows.length : undefined}
               onShowMatches={savedSavingsScope ? showSavedSavingsMatches : undefined}
-              onResetView={section === 'Savings' && (filters.includeLowSavingsRates || task.includeNonStandardOverride === true) ? resetRatesView : undefined} />
+              onResetView={section === 'Savings' && (filters.includeLowSavingsRates || task.includeNonStandardOverride === true) ? resetRatesView : undefined} /> : null}
             {section === 'Mortgage' ? <MortgageComparisonControls onPendingChange={setMortgageDraftPending} collapsible open={scenarioOpen} onOpenChange={setScenarioOpen}
               catalogue={catalogue} rows={core.sections.Mortgage.rates} filters={effectiveFilters}
               unverified={mortgageCriteriaReady || isDefaultMortgageBrowse ? unverifiedResultCount : 0} invalid={mortgageScope.invalid} /> : null}

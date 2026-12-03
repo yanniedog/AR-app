@@ -10,6 +10,16 @@ jest.mock('expo-router', () => ({ router: { push: jest.fn() }, Stack: { Screen: 
 jest.mock('../src/components/Screen', () => ({ ScreenScrollView: 'ScreenScrollView' }));
 jest.mock('../src/components/ledger/LedgerField', () => ({ LedgerField: 'LedgerField' }));
 jest.mock('../src/components/ui', () => ({ AppText: 'AppText', Button: 'Button' }));
+test('the no-listed-rate view admits only the selected published category', () => {
+  const { core, details } = rateConditionFixture();
+  details.products = Object.fromEntries(Object.entries({
+    savings: 'TRANS_AND_SAVINGS_ACCOUNTS', mortgage: 'RESIDENTIAL_MORTGAGES', td: 'TERM_DEPOSITS',
+    other: 'BUY_NOW_PAY_LATER', unclassified: undefined,
+  }).map(([key, productCategory]) => [key, { displayIdentity: { name: key, ...(productCategory && { productCategory }) } }]));
+  expect(detailsOnlyCatalogue(core, details, 'Savings').map(item => item.key)).toEqual(['savings']);
+  expect(detailsOnlyCatalogue(core, details, 'Mortgage').map(item => item.key)).toEqual(['mortgage']);
+  expect(detailsOnlyCatalogue(core, details, 'TD').map(item => item.key)).toEqual(['td']);
+});
 test('requires exact verified details/core edition and never derives entries from inherited keys', () => {
   const f = rateConditionFixture(); f.details.products.extra = { description: 'Descriptive only' };
   expect(detailsOnlyCatalogue(f.core, f.details).map(item => item.key)).toEqual(['extra']);
