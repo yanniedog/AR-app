@@ -3,7 +3,7 @@ import json
 import re
 from collections import defaultdict
 from decimal import Decimal
-from unittest.mock import patch
+from urllib.parse import quote, urlsplit
 from pathlib import Path
 
 
@@ -23,7 +23,32 @@ def original_deposit_rate(bank, tier):
     return rates[tier - 1]
 
 
-def freeze_precision_sources(core, details, identities, archive, rate_sources):
+REGISTER = "https://api.cdr.gov.au/cdr-register/v1/all/data-holders/brands/summary"
+
+
+def bank_product_response(archive, holders, row):
+    if len(holders) != 1:
+        raise ValueError("Savings bank identity is absent or ambiguous in the financial register")
+    endpoint = holders[0].get("productBaseUri")
+    if not isinstance(endpoint, str):
+        raise ValueError("Bank has no registered product endpoint")
+    base = urlsplit(endpoint)
+    if (base.scheme != "https" or not base.hostname or not re.fullmatch(r"[a-z0-9.-]+",base.hostname)
+            or base.netloc.lower() not in (base.hostname, base.hostname + ":443") or base.query or base.fragment
+            or "identity" in base.path.lower().split("/")):
+        raise ValueError("Invalid registered bank product endpoint")
+    root = endpoint.rstrip("/")
+    if not root.endswith("/cds-au/v1/banking/products"):
+        root += ("" if root.endswith("/cds-au/v1") else "/cds-au/v1") + "/banking/products"
+    url = root + "/" + quote(row["product_id"],safe="")
+    body = archive.fetch(url,"x-v: 7","x-min-v: 7","Accept: application/json",public_bank=True)
+    product = json.loads(body)["data"]
+    if (product["productId"],product["productCategory"]) != (row["product_id"],row["category"]):
+        raise ValueError("Different Savings product at registered bank")
+    return dict(url=url,sha256=hashlib.sha256(body).hexdigest(),lastUpdated=product.get("lastUpdated"))
+
+
+def freeze_precision_sources(core, details, identities, archive):
     """Bind exact raw bank bodies before either APK runs using only the verified edition's targets."""
     keys = {key for key, _ in identities}
     if not keys:
@@ -35,15 +60,18 @@ def freeze_precision_sources(core, details, identities, archive, rate_sources):
     if set(groups) != keys:
         raise ValueError("Precision product absent from verified core")
     brands = defaultdict(list)
-    for brand in json.loads(archive.fetch(rate_sources.REGISTER, "x-v: 1"))["data"]:
-        brands[rate_sources.normal(brand["brandName"])].append(brand)
+    for brand in json.loads(archive.fetch(REGISTER, "x-v: 2", "x-min-v: 2"))["data"]:
+        if "banking" in brand["industries"] or "non-bank-lending" in brand["industries"]:
+            brands[" ".join(brand["brandName"].casefold().split())].append(brand)
     receipts = {}
     for key, rows in sorted(groups.items()):
         expected = details["products"][key]["rateConditions"]["sourceSha256"]
         if not re.fullmatch("[a-f0-9]{64}", expected):
             raise ValueError("Missing source hash for selected Savings tier")
-        with patch.object(rate_sources, "fetch", archive.fetch):
-            observed = rate_sources.bank_receipt(("Savings", rows), brands)
+        try:
+            observed = bank_product_response(archive,brands[" ".join(rows[0]["provider"].casefold().split())],rows[0])
+        except (ValueError, KeyError) as error:
+            observed = {"unavailable": str(error)}
         verified = archive.directory / "bodies" / expected
         if verified.is_file() and hashlib.sha256(verified.read_bytes()).hexdigest() == expected:
             origin = "frozen-bank-response"
@@ -135,7 +163,7 @@ def source_for_selected(root, core, details, selected):
 if __name__ == "__main__":
     import sys
     from paired_financial_catalogue_replay import precision_identities
-    from paired_financial_measure import SourceArchive, load, rate_sources, write
+    from paired_financial_measure import SourceArchive, load, write
     from paired_savings_census import verified_asset
 
     root = Path(sys.argv[1])
@@ -144,7 +172,7 @@ if __name__ == "__main__":
     details = verified_asset(root, edition["detailsSha256"])
     archive = SourceArchive(root / "sources" / "precision", True)
     try:
-        result = freeze_precision_sources(core, details, precision_identities(core), archive, rate_sources)
+        result = freeze_precision_sources(core, details, precision_identities(core), archive)
         write(archive.directory / "products.json", result)
     finally:
         write(archive.directory / "requests.json", archive.index)
