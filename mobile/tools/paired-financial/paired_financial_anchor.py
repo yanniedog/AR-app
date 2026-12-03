@@ -117,16 +117,15 @@ def correction_target(top, target, nodes, anchor, body, loss):
     else:
         # Accessibility may expose the clipped rectangle on the opposite side of
         # either list edge. Use the same tier's measured position for recovery.
-        hits = [n['bounds'] for n in nodes if n['id'] == anchor]
+        hits = [n['bounds'] for n in nodes if n['id'] == anchor and n['enabled']]
         if len(hits) != 1:
             raise ValueError('Cannot locate the selected native tier for correction')
         _, start, _, end = hits[0]
-        if start <= body[1] and end < body[1] + 90:
-            distance = target - (end - 96)
-        elif end >= body[3] and start > body[3] - 90:
-            distance = target - start
-        else:
-            raise ValueError('Unable to establish direction to the native tier')
+        # Its price can meet the clip edge even when the Save button is inside.
+        # Use the same stable button only to drive correction. Acceptance still
+        # requires its complete, interior, enabled price and Save siblings.
+        measured = end - 96 if start <= body[1] else start
+        distance = target - measured
     pixels = min(abs(distance) + loss, body[3] - body[1] - 48)
     return ('up' if distance > 0 else 'down'), max(20, pixels)
 

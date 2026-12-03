@@ -43,6 +43,14 @@ class NativeAnchorTransportTests(unittest.TestCase):
         xml = ('<hierarchy><node package="' + PACKAGE + '" enabled="false" bounds="[0,0][20,20]"/></hierarchy>').encode()
         self.assertFalse(normal_nodes(xml)[0]['enabled'])
 
+    def test_correction_can_recover_edge_clipped_price_with_interior_save(self):
+        nodes = native_list()
+        nodes[2]['bounds'][1] = 718
+        nodes[3]['bounds'] = [592, 719, 688, 815]
+        self.assertNotIn('rate-save:product1:1', [rid for _, rid in complete_rows(nodes, nodes[0]['bounds'])])
+        self.assertEqual(correction_target(None, 789, nodes, 'rate-save:product1:1', nodes[0]['bounds'], 16),
+                         ('up', 86))
+
     def test_unknown_or_missing_anchor_is_not_replaced_by_another_product(self):
         nodes = native_list()
         with self.assertRaisesRegex(ValueError, 'Cannot locate'):
