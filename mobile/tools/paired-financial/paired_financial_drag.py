@@ -20,9 +20,10 @@ def descriptor(script, previous, captures):
     if index < 1 or index >= len(script) or len(captures) != index:
         return None
     step = script[index]
-    if step.get('name') not in DRAGS:
+    name = step.get('name', '').removeprefix('gesture: ')
+    if name not in DRAGS or step['name'] != 'gesture: ' + name:
         return None
-    direction, count, pixels = DRAGS[step['name']]
+    direction, count, pixels = DRAGS[name]
     if (step.get('boundedFinancialDrag') is not True or step.get('scroll') != direction
             or step.get('times', 1) != count or step.get('scrollFraction') != pixels / 1600 or step.get('tap')):
         raise ValueError('Unexpected paired gesture instruction')
@@ -64,15 +65,16 @@ def transfer(directory, real, args):
     captures = sorted((directory / 'ui').glob('*.nodes.json'))
     previous = captures[-1] if captures else None
     step = descriptor(read(directory / 'session-script.json'), previous, captures) if previous else None
-    if not step or args != ['shell', requested(step['scroll'], DRAGS[step['name']][2])]:
+    action = step['name'].removeprefix('gesture: ') if step else None
+    if not step or args != ['shell', requested(step['scroll'], DRAGS[action][2])]:
         # Boundary probes, all unrelated input and ordinary ADB traffic retain their original semantics.
         os.execv(real, [real, *args])
     ledger = directory / 'financial-drags.json'
     entries = read(ledger) if ledger.exists() else []
     done = sum(e['checkpoint'] == step['name'] for e in entries)
-    if done >= DRAGS[step['name']][1]:
+    if done >= DRAGS[action][1]:
         raise ValueError('Unexpected extra financial drag before capture')
-    data = drag_data(read(previous), step['scroll'], DRAGS[step['name']][2])
+    data = drag_data(read(previous), step['scroll'], DRAGS[action][2])
     entry = dict(checkpoint=step['name'], previous=previous.name,
                  hierarchySha256=hashlib.sha256(previous.read_bytes()).hexdigest(), requested=args,
                  delivered=data, startedAtMs=time.time_ns() // 1_000_000)
@@ -90,9 +92,10 @@ def verify_drags(directory):
     inputs = read(directory / 'financial-drags.json')
     expected = []
     for index, item in enumerate(script):
-        if item['name'] not in DRAGS:
+        name = item['name'].removeprefix('gesture: ')
+        if name not in DRAGS or item['name'] != 'gesture: ' + name:
             continue
-        direction, count, pixels = DRAGS[item['name']]
+        direction, count, pixels = DRAGS[name]
         previous_name = report['steps'][index-1]['slug'] + '.nodes.json'
         if not re.fullmatch(r'\d+-[a-z0-9-]+\.nodes\.json', previous_name) or index <= 0:
             raise ValueError('Missing preceding native capture')

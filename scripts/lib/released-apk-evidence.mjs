@@ -146,7 +146,7 @@ function oneCheck(checks, sha, name, conclusion) {
 // reporting. Pending/absent/failed candidate evidence and other failures keep
 // their original status. Nothing writes or overwrites a GitHub check.
 export function releasedFinding(files, checks, { sha, number, repo, baseSha }, read, readArtifact, paired) {
-  if (!presentationOnly(files) && !(paired?.report && pairedScope(files))) return null;
+  if (!presentationOnly(files) && !(paired?.report && pairedScope(files, {baseSha, sha}, read))) return null;
   const rate = oneCheck(checks, sha, 'rate-evidence', 'failure');
   const native = oneCheck(checks, sha, NATIVE, 'success');
   if (!rate || !native || rate.check_suite.id === native.check_suite.id ||
@@ -186,8 +186,11 @@ export function releasedFinding(files, checks, { sha, number, repo, baseSha }, r
     // that downloaded a candidate APK can never become a released-APK receipt.
     if (file.encoding !== 'base64' || typeof file.content !== 'string') return false;
     const parts = Buffer.from(file.content, 'base64').toString('utf8').split('\n  rate-evidence:\n');
-    return parts.length === 2 && createHash('sha256').update(parts[0]).digest('hex') ===
-      '00b19fde292f6b92c6bca505905080eb8614d72dd4540e090de989f4a70bfd02';
+    if (parts.length !== 2) return false;
+    const prefix = createHash('sha256').update(parts[0]).digest('hex');
+    return prefix === '00b19fde292f6b92c6bca505905080eb8614d72dd4540e090de989f4a70bfd02' ||
+      // The same released APK uses its own release-tagged navigation paths.
+      prefix === '1ca65cb10378aa4a2b50af5c5847cd7b54a5d52daccadaa1af604c4a04bc2543';
   }
   if (!auditedWorkflow(EXPLORER, RELEASE_WORKFLOW) || !auditedWorkflow(MOBILE, CANDIDATE_WORKFLOW)) return null;
 
@@ -203,14 +206,18 @@ export function releasedFinding(files, checks, { sha, number, repo, baseSha }, r
   if (paired && (evidence.source.sha256 !== paired.report.edition.coreSha256 ||
       evidence.source.tag !== paired.report.edition.tag)) return null;
   const coverage = evidence.coverage;
+  const bankFinding = ['value_absent', 'payment_frequency_differs', 'retail_scope_differs'].some(name => {
+    const count = coverage?.bankRowStates?.[name];
+    return Number.isSafeInteger(count) && count > 0;
+  });
   if (!(coverage?.retailStates?.retail_rate_differs > 0 || coverage?.retailStates?.payment_frequency_differs > 0 ||
-      coverage?.movementStates?.movement_differs > 0 || coverage?.bankRowStates?.value_absent > 0 ||
+      coverage?.movementStates?.movement_differs > 0 || bankFinding ||
       coverage?.quoteStates?.detail_differs > 0)) return null;
   return { checkId: rate.id, tag: receipt.tag, releaseRun: released.id, candidateRun: candidate.id, coverage, ...(paired ? { artifactId: artifact.id } : {}) };
 }
 
 export function candidateHeadChecks(files, checks, expected, identity, read, readArtifact) {
-  const scope = pairedScope(files);
+  const scope = pairedScope(files, identity, read);
   const measurement = scope ? pairedMeasurement(identity, scope, read, readArtifact) : {};
   const release = releasedFinding(files, checks, identity, read, readArtifact, measurement.report && measurement);
   const blockers = blockingHeadChecks(

@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+set -euo pipefail
+tools=mobile/tools/paired-financial
+mkdir -p evidence/native
+adb root
+adb wait-for-device
+adb install -r -g evidence/binary/app.apk
+jq -r '.apkSha256 + "  evidence/binary/app.apk"' evidence/binary/source.json | sha256sum -c -
+export SOURCE_SHA
+SOURCE_SHA=$(jq -er .sourceSha evidence/binary/source.json)
+python3 "$tools/paired_financial_public_seed.py" seed evidence/sources evidence/native/seed
+python3 "$tools/paired_financial_catalogue_native.py" "$CENSUS" evidence/sources evidence/binary/app.apk evidence/native/census
+python3 "$tools/paired_financial_public_seed.py" verify evidence/sources evidence/native/seed

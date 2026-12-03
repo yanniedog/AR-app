@@ -60,3 +60,8 @@ test('an app crash or ANR survives process restart and unrelated processes are i
     assert.equal(appCrashEvent(event.replace(pkg, 'com.example.other')), undefined);
   }
 });
+
+test('the Saved tab step allows the slow emulator transition from product detail', () => {
+  const step = journey.find(s => s.name === 'Saved rates');
+  assert.equal(step.thenTimeoutMs, 30000);
+});

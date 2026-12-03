@@ -16,6 +16,9 @@ from pathlib import Path
 from unittest.mock import patch
 
 import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from rate_movement_claims import CHANGE, verify_advertised_metric
+
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'app-explorer'))
 
 import rate_evidence
@@ -139,7 +142,8 @@ class SourceArchive:
 
     def measure(self, directory):
         with (patch.object(rate_sources, 'fetch', self.fetch), patch.object(rate_evidence, 'fetch', self.fetch),
-              patch.object(retail_rates, 'fetch', self.fetch), patch.object(rate_evidence, 'visible', visible_native)):
+              patch.object(retail_rates, 'fetch', self.fetch), patch.object(rate_evidence, 'visible', visible_native),
+              patch.object(rate_evidence, 'CHANGE', CHANGE)):
             result = {}
             rate_evidence.run(directory, result)
             if self.missing:
@@ -220,6 +224,7 @@ def movement_denominator(result, core, core_sha):
                     bps = math.floor((last-first)*100000 + .5)/10
                     if bps:
                         expected = dict(bps=bps, day=day)
+            verify_advertised_metric(card)
             claim = card.get('movement')
             if bool(claim) != bool(expected) or (expected and (
                     claim['bps'] != expected['bps'] or claim['basis'] != 'selected_tier')):
@@ -425,11 +430,23 @@ def native_data(directory, sources, scope, candidate):
                'restricted-savings-profile': 'paired_financial_behavior', 'tcu-balance-scope': 'paired_financial_behavior'}
     proofs = []
     for behavior in load(scope)['behaviors']:
-        if behavior not in modules and behavior != 'bank-rate-comparator':
+        online = {'bank-behaviour-ranking': ('online-rankings', 'rankings.json'),
+                  'saved-product-navigation': ('online-navigation', 'saved-navigation.json')}
+        if behavior not in modules and behavior not in online and behavior != 'bank-rate-comparator':
             raise ValueError('No protected native proof for ' + behavior)
         path = directory / 'behaviors' / behavior
         path.mkdir(parents=True)
-        if behavior == 'bank-rate-comparator':
+        if behavior in online:
+            folder, receipt = online[behavior]
+            captures = directory / folder
+            observed = load(captures / receipt)
+            build = load(directory / 'installed.json')
+            if observed.get('edition') != edition or any(observed.get(k) != build[k] for k in ('sourceSha', 'apkSha256')):
+                raise ValueError('Online walkthrough differs from the offline paired edition or candidate build')
+            if not all(list(captures.glob('*.' + ext)) for ext in ('xml', 'png')):
+                raise ValueError('Missing Android screenshots or visible views for ' + behavior)
+            write(path / 'native-files.json', {p.name: digest(p.read_bytes()) for p in sorted(captures.iterdir())})
+        elif behavior == 'bank-rate-comparator':
             # This change affects the independent verifier. Check its raw actual
             # values; the paired session independently verifies installed APK UI.
             observed = load(directory.parent / 'probes' / 'bank-actual.json')
