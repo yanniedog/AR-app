@@ -619,8 +619,9 @@ export default function RatesWorkspace() {
   const sourceWebsite = useCallback((key: string) => catalogue.getProduct(key)?.sourceEvidence?.url, [catalogue]);
   const lenderWebsite = useMemo(() => lenderPageLookup(catalogueDetails?.products, sourceWebsite), [catalogueDetails, sourceWebsite]);
   const websiteMatches = useCallback((row: RateRow) => !lenderWebsiteOnly || lenderWebsite(row.product_key), [lenderWebsiteOnly, lenderWebsite]);
-  const depositProductCount = useMemo(() => section === 'Savings' && core
-    ? new Set(sourceRates.filter(websiteMatches).map(row => row.product_key)).size : null, [section, core, sourceRates, websiteMatches]);
+  const websiteScopeReady = !lenderWebsiteOnly || Boolean(catalogueDetails) && catalogue.status !== 'loading';
+  const depositProductCount = useMemo(() => section === 'Savings' && core && websiteScopeReady
+    ? new Set(sourceRates.filter(websiteMatches).map(row => row.product_key)).size : null, [section, core, sourceRates, websiteMatches, websiteScopeReady]);
   const temporaryFilters = useMemo(() => ({ ...filters, includeNonStandard: effectiveIncludeNonStandard }),
     [filters, effectiveIncludeNonStandard]);
   const effectiveFilters = useMemo(() => savedSavingsScope
@@ -872,7 +873,7 @@ export default function RatesWorkspace() {
       filters: { ...EMPTY_FILTERS }, includeNonStandardOverride: true }, true);
   }, []);
   const intentPending = Boolean(intentKey && consumedIntent.current !== intentKey) || !session.initialized;
-  const websiteDetailsPending = lenderWebsiteOnly && !catalogueDetails && detailsLoading;
+  const websiteDetailsPending = !websiteScopeReady && (detailsLoading || catalogue.status === 'loading');
   const searchPending = intentPending || (!task.intentError && (availability === 'unlisted' ? !catalogueDetails
     : section === 'Mortgage' && !mortgageCriteriaReady && !isDefaultMortgageBrowse ? false
     : websiteDetailsPending || detailFiltersPending || searchIndexLoading || !publicPricing.ready || !preparedResults.ready));
@@ -1315,7 +1316,7 @@ export default function RatesWorkspace() {
           <View testID="rates-task-controls" style={{ gap: 8 }}>
             <SegmentedControl options={sectionOptions} value={section} onChange={changeSection} />
             <LenderWebsiteToggle checked={lenderWebsiteOnly} />
-            {depositProductCount !== null ? <Button variant="secondary" testID="open-deposit-catalogue"
+            {section === 'Savings' && core ? <Button variant="secondary" testID="open-deposit-catalogue"
               title={uiJoin('All published products', ' · ', uiCount(depositProductCount))}
               onPress={() => router.push({ pathname: '/catalogue', params: { section, view: 'published' } })} /> : null}
             <SearchBar value={uiRatesQuery(task)} onChangeText={setQuery} placeholder="Search" accessibilityLabel="Search rates or banks" />
@@ -1368,7 +1369,7 @@ export default function RatesWorkspace() {
           data={displayedPageRows}
           ListHeaderComponent={availability === 'listed' ? <View style={{ gap: 8 }}>
             <SavedRequirementsSummary section={section} catalogueRows={summaryCatalogueRows}
-              visibleRates={section === 'Savings' && !searchPending && !preparedResults.error && !publicPricing.error && !task.intentError ? rows.length : undefined}
+              visibleRates={section === 'Savings' && websiteScopeReady && !searchPending && !preparedResults.error && !publicPricing.error && !task.intentError ? rows.length : undefined}
               onShowMatches={savedSavingsScope ? showSavedSavingsMatches : undefined}
               onResetView={section === 'Savings' && (filters.includeLowSavingsRates || task.includeNonStandardOverride === true) ? resetRatesView : undefined} />
             {section === 'Mortgage' ? <MortgageComparisonControls onPendingChange={setMortgageDraftPending} collapsible open={scenarioOpen} onOpenChange={setScenarioOpen}

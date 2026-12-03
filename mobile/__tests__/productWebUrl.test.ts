@@ -44,6 +44,7 @@ test('website membership and the detail action select the same lender destinatio
     expect(productRatePageUrl(links,source)).toBe(expected);
     expect(productWebsiteTarget(links,source)?.url).toBe(expected);
   }
+  expect(productWebsiteTarget({overview:apra})).toEqual({url:apra,kind:'source'});
   for (const url of [apra, 'https://www.westpac.com.au/api/rates', home+'open-banking/products',
     'https://api.westpac.com.au/products',home+'prices.pdf',home+'blog/feed',home+'?token=private',
     'ftp://www.westpac.com.au/', '/product/local', 'https://unregistered.example/']) {

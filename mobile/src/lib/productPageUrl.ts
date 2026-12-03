@@ -60,7 +60,7 @@ export function productWebsiteTarget(links: ProductDetail['links'], sourceUrl?: 
   if (lenderHome) return { url: lenderHome.url, kind: 'provider' };
   const source = sourceUrl ? classifyPage(sourceUrl) : null;
   if (source?.lender) return { url: source.url, kind: 'source' };
-  if (supplementary) return { url: supplementary.url, kind: 'provider' };
+  if (supplementary) return { url: supplementary.url, kind: 'source' };
   return source ? { url: source.url, kind: 'source' } : null;
 }
 

@@ -7,8 +7,9 @@ const mockParams = { section: 'Savings', view: 'published', productKey: undefine
 const mockRows: RateRow[] = [];
 let mockEligible = false;
 let mockWebsiteOnly = false;
+let mockDetailsReady = true;
 const mockLinkedDetails = {products:{account:{links:{overview:'https://www.westpac.com.au/'}}}};
-jest.mock('../src/hooks/useDetailsCatalogue', () => ({useDetailsCatalogue: () => ({core:{run_date:'2026-12-02',sections:{[mockParams.section]:{rates:mockRows}}},details:mockLinkedDetails})}));
+jest.mock('../src/hooks/useDetailsCatalogue', () => ({useDetailsCatalogue: () => ({core:{run_date:'2026-12-02',sections:{[mockParams.section]:{rates:mockRows}}},details:mockDetailsReady ? mockLinkedDetails : null,loading:!mockDetailsReady})}));
 jest.mock('../src/data/publicRateCatalogue', () => ({usePublicRateCatalogue: () => ({getProduct:() => undefined})}));
 jest.mock('expo-router', () => ({ router: { push: jest.fn() }, Stack: { Screen: 'StackScreen' }, useLocalSearchParams: () => mockParams }));
 jest.mock('../src/data/store', () => ({ useStore: (select: (state: unknown) => unknown) =>
@@ -25,6 +26,7 @@ jest.mock('../src/components/RatesPagination', () => ({ RatesPagination: 'Pagina
 beforeEach(() => {
   mockEligible = false;
   mockWebsiteOnly = false;
+  mockDetailsReady = true;
   mockParams.section = 'Savings';
   mockParams.view = 'published';
   mockParams.productKey = undefined;
@@ -87,5 +89,19 @@ test('published tiers, membership and count use the same website preference', as
   await act(async () => tree.update(<Catalogue />));
   expect(ids()).toContain(JSON.stringify(['published-deposit-tier','unlinked',1]));
   expect(tree.root.findByProps({testID:'published-deposit-count'}).props.children).toBe('2 / 2 products \u00b7 2 rates');
+  await act(async () => tree.unmount());
+});
+
+test('pending website evidence never emits a terminal zero count or list membership receipt', async () => {
+  mockWebsiteOnly = true;
+  mockDetailsReady = false;
+  let tree: any;
+  await act(async () => { tree = TestRenderer.create(<Catalogue />); });
+  expect(tree.root.findAllByProps({testID:'published-deposit-count'})).toHaveLength(0);
+  expect(tree.root.findAllByProps({testID:'open-published-deposit-tiers'})).toHaveLength(0);
+  expect(tree.root.findAll((node: any) => String(node.props.testID).startsWith('published-deposit-data-'))).toHaveLength(0);
+  mockDetailsReady = true;
+  await act(async () => tree.update(<Catalogue />));
+  expect(tree.root.findByProps({testID:'published-deposit-count'}).props.children).toBe('0 / 0 products \u00b7 0 rates');
   await act(async () => tree.unmount());
 });

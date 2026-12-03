@@ -45,6 +45,7 @@ function PublishedDeposits({ section, productKey, allRates }: { section: 'Saving
   const catalogue = usePublicRateCatalogue(manifest);
   const defaultWebsiteOnly = useStore(state => state.prefs.lenderWebsiteOnly !== false);
   const websiteOnly = useRatesSession(state => state.sections[section].filters.lenderWebsiteOnly) ?? defaultWebsiteOnly;
+  const membershipPending = websiteOnly && (!details || catalogue.status === 'loading');
   const linked = useMemo(() => lenderPageLookup(details?.products, key => catalogue.getProduct(key)?.sourceEvidence?.url), [details, catalogue]);
   const [query, setQuery] = useState('');
   const [requestedPage, setPage] = useState(1);
@@ -68,9 +69,10 @@ function PublishedDeposits({ section, productKey, allRates }: { section: 'Saving
       <AppText variant="h3">{selected ? uiProductName(selected[0]) : uiLabel(allRates ? 'All published rates' : 'All published products')}</AppText>
       {core ? <AppText variant="small">{uiJoin('Observed', ' · ', uiDate(core.run_date))}</AppText> : null}
       <LenderWebsiteToggle checked={websiteOnly} />
-      {websiteOnly && !details ? <AppText>{uiLabel(loading ? 'Loading' : 'Catalogue unavailable')}</AppText> : null}
-      {websiteOnly && !details && !loading ? <Button title="Retry" onPress={retry} /> : null}
-      {selected ? <>
+      {membershipPending ? <>
+        <AppText>{uiLabel(loading || catalogue.status === 'loading' ? 'Loading' : 'Catalogue unavailable')}</AppText>
+        {!details && !loading ? <Button title="Retry" onPress={retry} /> : null}
+      </> : selected ? <>
         <AppText variant="small">{uiProviderName(selected[0])}</AppText>
         <Button title="All published products" variant="secondary" onPress={() => router.back()} />
         <FlatList data={selected} key={productKey} keyExtractor={(row, index) => String(row.rate_index) + '-' + index}
