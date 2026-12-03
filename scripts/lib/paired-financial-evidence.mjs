@@ -111,6 +111,12 @@ export function pairedMeasurement(identity, scope, read, download) {
       retained('paired-savings-census-' + section + '-' + attempt)) || !savingsCandidateVerified(identity, read))
       return pending('verified candidate workflow and all protected native Savings census artifacts required');
   }
+  if (scope.behaviors.includes('lender-website-availability')) {
+    const roles = ['Savings-website-on','Savings-website-off','Savings-unpriced-website-on','Savings-unpriced-website-off'];
+    if (!roles.every(role => retained('paired-savings-census-' + role + '-' + attempt)) ||
+        !savingsCandidateVerified(identity, read, true))
+      return pending('all four retained protected Android website roles and candidate comparison required');
+  }
   return validComparison(report, identity, scope, run) && candidateBuildVerified(report.candidateBuild, identity, run, read) ?
     { report, runId: run.id, artifactId: artifact.id, frozenArtifactId: frozen.id } : pending('receipt does not prove identical financial evidence and all changed behaviors');
 }

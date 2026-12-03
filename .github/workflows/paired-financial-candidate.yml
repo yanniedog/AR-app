@@ -20,6 +20,7 @@ jobs:
     outputs:
       supported: ${{ steps.scope.outputs.supported }}
       savings: ${{ steps.scope.outputs.savings }}
+      website: ${{ steps.scope.outputs.website }}
       tcu: ${{ steps.scope.outputs.tcu }}
       bank: ${{ steps.scope.outputs.bank }}
     steps:
@@ -58,6 +59,7 @@ jobs:
           jq -e '(.supported == true or .supported == null) and (.behaviors | type == "array")' scope.json
           echo 'supported=true' >> "$GITHUB_OUTPUT"
           echo "savings=$(jq -r '.behaviors | any(. == "savings-publication-catalogue")' scope.json)" >> "$GITHUB_OUTPUT"
+          echo "website=$(jq -r '.behaviors | any(. == "lender-website-availability")' scope.json)" >> "$GITHUB_OUTPUT"
           echo "tcu=$(jq -r '.behaviors | any(. == "tcu-balance-scope")' scope.json)" >> "$GITHUB_OUTPUT"
           echo "bank=$(jq -r '.behaviors | any(. == "bank-rate-comparator")' scope.json)" >> "$GITHUB_OUTPUT"
 
@@ -96,7 +98,7 @@ jobs:
           chmod +x gradlew
           NODE_ENV=production ./gradlew :app:assembleRelease -PreactNativeArchitectures=x86_64 --no-daemon --max-workers=2
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        if: (needs.inputs.outputs.tcu == 'true' || needs.inputs.outputs.bank == 'true' || needs.inputs.outputs.savings == 'true')
+        if: (needs.inputs.outputs.tcu == 'true' || needs.inputs.outputs.bank == 'true' || needs.inputs.outputs.savings == 'true' || needs.inputs.outputs.website == 'true')
         with:
           ref: ${{ github.event.pull_request.base.sha }}
           persist-credentials: false
@@ -110,6 +112,15 @@ jobs:
         with:
           name: paired-savings-candidate-${{ github.run_attempt }}
           path: ${{ runner.temp }}/savings-actual.json
+          if-no-files-found: error
+      - name: Observe candidate lender websites, persisted search scopes and exported membership
+        if: needs.inputs.outputs.website == 'true'
+        run: node protected-policy/mobile/tools/paired-financial/paired_lender_website_probe.cjs "$GITHUB_WORKSPACE/mobile" "$RUNNER_TEMP/website-actual.json"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: needs.inputs.outputs.website == 'true'
+        with:
+          name: paired-website-candidate-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/website-actual.json
           if-no-files-found: error
       - name: Exercise candidate bank comparator against the protected observations
         if: needs.inputs.outputs.bank == 'true'

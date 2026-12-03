@@ -19,6 +19,14 @@ jq -n --arg s "$SOURCE_SHA" --arg a "$hash" '{sourceSha:$s,apkSha256:$a}' > "$di
 python3 mobile/tools/paired-financial/paired_financial_session.py "$dir/session-script.json"
 jq '{latestRunDate:(.tag | capture("app-payload-(?<day>[0-9-]+)-r[0-9]+").day)}' evidence/sources/edition.json > payload-check.json
 python3 mobile/tools/paired-financial/paired_financial_public_seed.py seed evidence/sources "$dir"
+if jq -e '.behaviors | index("lender-website-availability") != null' evidence/scope.json >/dev/null; then
+  python3 mobile/tools/paired-financial/paired_financial_website_cache.py seed evidence/sources "$dir"
+  if [[ "$ROLE" == candidate ]]; then
+    python3 mobile/tools/paired-financial/paired_lender_website_ranked.py evidence/sources "$dir/website-ranked"
+  fi
+  python3 mobile/tools/paired-financial/paired_financial_website_cache.py verify evidence/sources "$dir"
+  python3 mobile/tools/paired-financial/paired_financial_public_seed.py verify evidence/sources "$dir"
+fi
 python3 mobile/tools/paired-financial/paired_financial_viewport.py "$dir" before
 # Keep the independent App Explorer engine unchanged and scope the bounded drag
 # transport to this one paired process. Actual OS input and native motion are checked.
@@ -29,4 +37,7 @@ PAIRED_PLATFORM_ADB="$(command -v adb)" PAIRED_GESTURE_TOOL="$PWD/mobile/tools/p
   node mobile/tools/app-explorer/driver.mjs --mode session --session-script "$dir/session-script.json" --out "$dir"
 python3 mobile/tools/paired-financial/paired_financial_viewport.py "$dir" after
 python3 mobile/tools/paired-financial/paired_financial_public_seed.py verify evidence/sources "$dir"
+if jq -e '.behaviors | index("lender-website-availability") != null' evidence/scope.json >/dev/null; then
+  python3 mobile/tools/paired-financial/paired_financial_website_cache.py verify evidence/sources "$dir"
+fi
 python3 mobile/tools/paired-financial/paired_financial_measure.py native evidence --role "$ROLE"

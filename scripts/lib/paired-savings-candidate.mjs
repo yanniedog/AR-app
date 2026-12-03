@@ -1,9 +1,20 @@
-const recipe = 'ddce4c2d26b465be8e7aea1cd5c7c03a16011e6f';
+const fullCatalogue = [
+  ['Savings', 'Savings, Savings'],
+  ['Savings-unpriced', 'Savings, Savings-unpriced'],
+];
+const websiteCatalogue = [
+  ['Savings', 'Savings, Savings, off'],
+  ['Savings-unpriced', 'Savings, Savings-unpriced, off'],
+  ['Savings-website', 'Savings, Savings-website, on'],
+  ['Savings-unpriced-website', 'Savings, Savings-unpriced-website, on'],
+];
 const workflow = 'savings-catalogue-candidate.yml';
 const positive = (value) => Number.isSafeInteger(value) && value > 0;
 const complete = (list, field) => Array.isArray(list?.[field]) && list.total_count === list[field].length;
 
-export function savingsCandidateVerified(identity, read) {
+export function savingsCandidateVerified(identity, read, website = false) {
+  const sections = website ? websiteCatalogue : fullCatalogue;
+  const recipe = website ? '567e5f69fb993d361013ddcb545030e00d134c74' : 'ddce4c2d26b465be8e7aea1cd5c7c03a16011e6f';
   const { sha, baseSha, repo, number } = identity;
   const path = '.github/workflows/' + workflow;
   const file = read('contents/' + path + '?ref=' + sha);
@@ -33,7 +44,7 @@ export function savingsCandidateVerified(identity, read) {
   const jobs = read('actions/runs/' + run.id + '/attempts/' + run.run_attempt + '/jobs?per_page=100');
   if (
     !complete(jobs, 'jobs') ||
-    jobs.jobs.length !== 3 ||
+    jobs.jobs.length !== sections.length + (website ? 2 : 1) ||
     jobs.jobs.some(
       (job) =>
         job.run_id !== run.id ||
@@ -64,9 +75,8 @@ export function savingsCandidateVerified(identity, read) {
   );
   if (
     build.length !== 1 ||
-    measures.length !== 2 ||
-    !measures.some((j) => j.name === 'savings-display (Savings, Savings)') ||
-    !measures.some((j) => j.name === 'savings-display (Savings, Savings-unpriced)')
+    measures.length !== sections.length ||
+    !sections.every(([, label]) => measures.some(job => job.name === 'savings-display (' + label + ')'))
   )
     return false;
   const artifacts = read('actions/runs/' + run.id + '/artifacts?per_page=100');
@@ -75,14 +85,21 @@ export function savingsCandidateVerified(identity, read) {
   // to its own successful upload step in this exact attempt.
   const uploads = [
     ['explorer-apk-', build[0], 'Run actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9'],
-    ...['Savings', 'Savings-unpriced'].map((section) => [
+    ...sections.map(([section, label]) => [
       'savings-display-' + section + '-',
-      measures.find((j) => j.name === 'savings-display (Savings, ' + section + ')'),
+      measures.find((j) => j.name === 'savings-display (' + label + ')'),
       'Save on-screen evidence',
     ]),
   ];
-  return uploads.every(([prefix, job, stepName]) => {
-    const matches = artifacts.artifacts.filter((a) => a.name === prefix + sha);
+  if (website) {
+    const compare = jobs.jobs.find(job => job.name === 'compare-website-populations' && job.steps?.some(step =>
+      step.name === 'Compare every observed product, tier and label across filter settings' && step.conclusion === 'success'));
+    if (!compare) return false;
+    uploads.push(['lender-website-comparison-',compare,
+      'Run actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9',String(run.run_attempt)]);
+  }
+  return uploads.every(([prefix, job, stepName, suffix = sha]) => {
+    const matches = artifacts.artifacts.filter((a) => a.name === prefix + suffix);
     const item = matches.length === 1 && matches[0];
     const steps = job.steps.filter((s) => s.name === stepName && s.conclusion === 'success');
     const step = steps.length === 1 && steps[0];

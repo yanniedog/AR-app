@@ -2,6 +2,7 @@
 import { createHash } from 'node:crypto';
 import { savingsCatalogueFiles, savingsCataloguePath } from './paired-savings-catalogue-scope.mjs';
 import { balanceSource, balanceFiles, balanceScopeVerified } from './paired-tcu-scope.mjs';
+import { lenderWebsiteScope, lenderWebsitePath } from './paired-lender-website-scope.mjs';
 import { historyFiles } from './paired-history-identity.mjs';
 
 const rates = 'mobile/src/components/rates/RatesWorkspace.tsx';
@@ -96,13 +97,14 @@ function completePatch(file) {
 }
 
 export function requiresScopePatch(path) {
-  return savingsCataloguePath(path) || path !== historyFiles.snapshot && contracts.some(contract =>
+  return lenderWebsitePath(path) || savingsCataloguePath(path) || path !== historyFiles.snapshot && contracts.some(contract =>
     contract.source.includes(path) || contract.shared.includes(path));
 }
 
 export function pairedScope(files, identity, read) {
   if (!Array.isArray(files) || files.length === 0 || files.some(file =>
     !['added', 'modified'].includes(file.status) || file.previous_filename || (file.filename !== historyFiles.snapshot && !completePatch(file)))) return null;
+  if (lenderWebsiteScope(files)) return bindScope(files, ['lender-website-availability']);
   if (savingsCatalogueFiles(files)) return bindScope(files, ['savings-publication-catalogue']);
   if (files.some(f => !supplementalWorkflow(f))) return null;
   const selected = contracts.filter(contract => files.some(file =>

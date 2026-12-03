@@ -28,6 +28,7 @@ jobs:
     outputs:
       tcu: ${{ steps.scope.outputs.tcu }}
       savings: ${{ steps.scope.outputs.savings }}
+      website: ${{ steps.scope.outputs.website }}
       bank: ${{ steps.scope.outputs.bank }}
     runs-on: ubuntu-latest
     steps:
@@ -49,8 +50,12 @@ jobs:
           echo "tcu=$(jq -r '.behaviors | any(. == "tcu-balance-scope")' evidence/scope.json)" >> "$GITHUB_OUTPUT"
           echo "bank=$(jq -r '.behaviors | any(. == "bank-rate-comparator")' evidence/scope.json)" >> "$GITHUB_OUTPUT"
           echo "savings=$(jq -r '.behaviors | any(. == "savings-publication-catalogue")' evidence/scope.json)" >> "$GITHUB_OUTPUT"
+          echo "website=$(jq -r '.behaviors | any(. == "lender-website-availability")' evidence/scope.json)" >> "$GITHUB_OUTPUT"
           python3 mobile/tools/paired-financial/paired_financial_measure.py prepare evidence/sources
           python3 mobile/tools/paired-financial/paired_financial_candidate.py evidence imported
+      - name: Retain the independently observed candidate website behavior
+        if: steps.scope.outputs.website == 'true'
+        run: cp imported/website-actual.json evidence/website-actual.json
       - name: Verify the exact shared Savings source using the protected parser
         if: steps.scope.outputs.savings == 'true'
         run: |
@@ -125,13 +130,13 @@ jobs:
 
   savings-census:
     needs: inputs
-    if: needs.inputs.outputs.savings == 'true'
+    if: needs.inputs.outputs.savings == 'true' || needs.inputs.outputs.website == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 200
     strategy:
       fail-fast: false
       matrix:
-        section: [Savings, Savings-unpriced, Savings-selected]
+        section: ${{ fromJSON(needs.inputs.outputs.website == 'true' && '["Savings-website-on","Savings-website-off","Savings-unpriced-website-on","Savings-unpriced-website-off"]' || '["Savings","Savings-unpriced","Savings-selected"]') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -302,7 +307,7 @@ jobs:
           ANDROID_RESULT: ${{ needs.android.result }}
           TCU_REQUIRED: ${{ needs.inputs.outputs.tcu }}
           TCU_RESULT: ${{ needs.tcu-fixtures.result }}
-          SAVINGS_REQUIRED: ${{ needs.inputs.outputs.savings }}
+          SAVINGS_REQUIRED: ${{ needs.inputs.outputs.website == 'true' || needs.inputs.outputs.savings == 'true' }}
           SAVINGS_RESULT: ${{ needs.savings-census.result }}
         run: |
           set -euo pipefail
@@ -334,16 +339,20 @@ jobs:
           name: paired-native-candidate-${{ github.run_attempt }}
           path: evidence/candidate
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
-        if: needs.inputs.outputs.savings == 'true'
+        if: needs.inputs.outputs.savings == 'true' || needs.inputs.outputs.website == 'true'
         with:
           pattern: paired-savings-census-*-${{ github.run_attempt }}
           path: savings-native
       - name: Bind each protected Savings matrix archive
-        if: needs.inputs.outputs.savings == 'true'
+        if: needs.inputs.outputs.savings == 'true' || needs.inputs.outputs.website == 'true'
         run: |
           set -euo pipefail
+          sections=(Savings Savings-unpriced Savings-selected)
+          if jq -e '.behaviors | index("lender-website-availability") != null' evidence/scope.json >/dev/null; then
+            sections=(Savings-website-on Savings-website-off Savings-unpriced-website-on Savings-unpriced-website-off)
+          fi
           mkdir -p evidence/savings-census
-          for section in Savings Savings-unpriced Savings-selected; do
+          for section in "${sections[@]}"; do
             mv "savings-native/paired-savings-census-$section-$GITHUB_RUN_ATTEMPT" "evidence/savings-census/$section"
           done
       - name: Replay the same saved bank observations and compare exact financial identities
@@ -364,6 +373,7 @@ jobs:
             evidence/session-comparison.json
             evidence/*/*.json
             evidence/candidate/behaviors/savings-publication-catalogue/*.json
+            evidence/candidate/behaviors/lender-website-availability/*.json
           if-no-files-found: error
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
