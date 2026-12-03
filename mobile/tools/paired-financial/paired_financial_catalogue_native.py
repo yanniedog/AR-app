@@ -63,6 +63,8 @@ class Reader:
         tab = {"Savings": "Savings", "TD": "Term deposits"}[section]
         deadline = time.monotonic() + 180
         sequence = 0
+        previous = None
+        pushed = set()
         while time.monotonic() < deadline:
             raw, nodes = self.view()
             sequence += 1
@@ -96,6 +98,14 @@ class Reader:
                 )
                 if control is not None:
                     archive.writestr(f"{phase}-open-control-{sequence}.xml", raw)
+                    if self.website_mode:
+                        identifier = native_id(control)
+                        signature = (identifier, rectangle(control))
+                        if identifier in pushed or signature != previous:
+                            previous = signature
+                            time.sleep(0.6)
+                            continue
+                        pushed.add(identifier)
                     press(control)
             time.sleep(0.3)
         raise RuntimeError(
@@ -316,6 +326,9 @@ def collect_unpriced(reader, core, details, edition, apk_sha, sha, out):
         previous = None
         def settled(nodes):
             nonlocal previous
+            if label == 'No listed rate' and any(text(n) == 'Filter \u00b7 Loading' for n in nodes):
+                previous = None
+                return None
             control = next((n for n in nodes if text(n) == label and enabled(n) and visible(n)), None)
             current = rectangle(control) if control is not None else None
             stable = current is not None and current == previous
