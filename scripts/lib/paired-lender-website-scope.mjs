@@ -38,9 +38,9 @@ const changes = Object.freeze({
   "mobile/tools/app-explorer/deposit_unpriced_display.py": "14e999146ec24afad64ec8b07d3610996025595771d84a5255e7873187e2d6e0",
   "mobile/tools/app-explorer/deposit_website_compare.py": "e955d18a7dbe7af6d1d5ee327a5d8a4fed7b5f3590659b411fccac102994c872",
   "mobile/tools/app-explorer/deposit_website_evidence.py": "39495b1818a027983e5cc3c285b309a0bc818634ccd8c042072dcda15a96a4f2",
-  "mobile/tools/app-explorer/savings_display.py": "67f23e481c2da3fc5e2c28b00f48bfb2d357b6d3393363862267836b938e774c",
+  "mobile/tools/app-explorer/savings_display.py": "74aad6fa0efff8026d552bc6fc341f6c2b735cbe991d94822c19578d6c4451d6",
   "mobile/tools/app-explorer/shots.json": "995d1f6c2115829d453142ff309ac2dbf2cf26481fc6085583c3cbd216e016a2",
-  "mobile/tools/app-explorer/test_deposit_website_evidence.py": "75dc0919a6d41dc88f28ce56f75964dc2f934bb81b0470b6699f820bc5badc4c"
+  "mobile/tools/app-explorer/test_deposit_website_evidence.py": "15d09a1f6fb80710ef813d6d5cfddbdfaa36fac8b54c23fe6c175440bf6cb1d8"
 });
 export const lenderWebsitePath = path => Object.hasOwn(changes,path);
 export const lenderWebsiteScope = files =>
