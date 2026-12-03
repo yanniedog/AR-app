@@ -405,6 +405,7 @@ export default function RatesWorkspace() {
   const mortgageContext = useMemo(() => ({ core, details, manifest, coreIntegrity }),
     [core, details, manifest, coreIntegrity]);
   const sourceRates = core?.sections[section]?.rates ?? EMPTY_RATE_ROWS;
+
   // Product discovery does not need pricing or a mortgage comparison index.
   const productCriteria = useProductCriteria(manifest, details?.products, filterOpen || filters.factCriteria.length > 0);
   const filterDetails = productCriteria.lookup;
@@ -618,6 +619,8 @@ export default function RatesWorkspace() {
   const sourceWebsite = useCallback((key: string) => catalogue.getProduct(key)?.sourceEvidence?.url, [catalogue]);
   const lenderWebsite = useMemo(() => lenderPageLookup(catalogueDetails?.products, sourceWebsite), [catalogueDetails, sourceWebsite]);
   const websiteMatches = useCallback((row: RateRow) => !lenderWebsiteOnly || lenderWebsite(row.product_key), [lenderWebsiteOnly, lenderWebsite]);
+  const depositProductCount = useMemo(() => section === 'Savings' && core
+    ? new Set(sourceRates.filter(websiteMatches).map(row => row.product_key)).size : null, [section, core, sourceRates, websiteMatches]);
   const temporaryFilters = useMemo(() => ({ ...filters, lenderWebsiteOnly, includeNonStandard: effectiveIncludeNonStandard }),
     [filters, lenderWebsiteOnly, effectiveIncludeNonStandard]);
   const effectiveFilters = useMemo(() => savedSavingsScope
@@ -662,9 +665,10 @@ export default function RatesWorkspace() {
   const unlistedNeeded = availability === 'unlisted' || draftAvailability === 'unlisted';
   const unlistedEntries = useMemo(() => {
     void suitabilityRevision;
-    const entries = unlistedNeeded && core && catalogueDetails && !task.intentError ? detailsOnlyCatalogue(core, catalogueDetails) : [];
+    const entries = unlistedNeeded && core && catalogueDetails && !task.intentError
+      ? detailsOnlyCatalogue(core, catalogueDetails, section === 'Savings' ? section : undefined) : [];
     return lenderWebsiteOnly ? entries.filter(item => lenderWebsite(item.key)) : entries;
-  }, [catalogueDetails, core, suitabilityRevision, task.intentError, unlistedNeeded, lenderWebsiteOnly, lenderWebsite]);
+  }, [catalogueDetails, core, section, suitabilityRevision, task.intentError, unlistedNeeded, lenderWebsiteOnly, lenderWebsite]);
   const unlistedRows = useMemo(() => {
     const term = debouncedQuery.trim().toLocaleLowerCase();
     return unlistedEntries.filter(item => (!term || [item.key, item.name, item.provider, item.productCategory, item.description]
@@ -1201,6 +1205,7 @@ export default function RatesWorkspace() {
       auditCell={target === 'Cell' && !displayedProvisional} auditRevision={listRevision} onAuditCellCommit={auditTarget.onCellCommit}
       selectMode={selectMode && !displayedProvisional} selectionToken={selectionTokenFor(item)} selected={selected.includes(selectionTokenFor(item))} onToggleSelect={toggleSelect} />
   ) : <TouchTarget fill onPress={() => openProduct(item.key)} accessibilityRole="button"
+      testID={section === 'Savings' ? 'product-unlisted:' + encodeURIComponent(item.key) : undefined}
       accessibilityLabel={uiJoin(uiProductName({ product_name: item.name ?? '' }),
         item.provider ? uiJoin(', ', uiProviderName({ provider: item.provider })) : null,
         item.productCategory ? uiJoin(', ', humanizeEnum(item.productCategory)) : null, ', ', 'No listed rate')}
@@ -1310,6 +1315,9 @@ export default function RatesWorkspace() {
           <View testID="rates-task-controls" style={{ gap: 8 }}>
             <SegmentedControl options={sectionOptions} value={section} onChange={changeSection} />
             <LenderWebsiteToggle />
+            {depositProductCount !== null ? <Button variant="secondary" testID="open-deposit-catalogue"
+              title={uiJoin('All published products', ' · ', uiCount(depositProductCount))}
+              onPress={() => router.push({ pathname: '/catalogue', params: { section, view: 'published' } })} /> : null}
             <SearchBar value={uiRatesQuery(task)} onChangeText={setQuery} placeholder="Search" accessibilityLabel="Search rates or banks" />
             <Row gap={2} style={{ flexWrap: 'wrap', justifyContent: 'space-between' }}>
               <IconAction icon="options" word="Filter" label={uiLabel('Filter')} badge={filterCount || undefined}
@@ -1342,8 +1350,14 @@ export default function RatesWorkspace() {
         </ScrollView>
         {/* Keep the recycler's native measurement origin at zero beneath the
             fixed controls; a sibling offset otherwise corrupts its visible range. */}
-        <View ref={physicalVisibility.viewport} collapsable={false} style={{ flex: 1 }} onLayout={physicalVisibility.measure}>
+        <View ref={physicalVisibility.viewport} collapsable={false} style={{ flex: 1 }} onLayout={physicalVisibility.measure}
+          testID={section === 'Savings' && availability === 'unlisted' && catalogueDetails && manifest
+            ? JSON.stringify(['unlisted-catalogue', manifest.tag, manifest.files.core.sha256, manifest.files.details.sha256, section, pagination.page])
+            : undefined}>
         <FlashList
+          // A details-only page is bounded to 10 or 20 cards. Recycle within that
+          // page so a new footer never labels native cards from the preceding page.
+          key={section === 'Savings' && availability === 'unlisted' ? `unlisted-${section}-${pagination.page}-${pageSize}` : undefined}
           ref={attachList}
           drawDistance={FLASH_LIST_DRAW_DISTANCE}
           // Keep the list mounted while the fixed task controls change results.
