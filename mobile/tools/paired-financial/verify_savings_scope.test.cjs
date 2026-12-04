@@ -107,6 +107,7 @@ test('Savings catalogue control and attributes must match the shipped expression
     <Row id="b" key={section === 'Savings' && availability === 'unlisted' ? \`unlisted-\${section}-\${pagination.page}-\${pageSize}\` : undefined} />{x}</View>;
 }`;
   validate(paths.workspace, prior, shipped);
+  assert.throws(() => validate(paths.workspace, prior, prior), /number of reviewed Savings search rows/);
   for (const changed of [
     shipped.replace('/> : null}', "/> : <Button testID=\"details\" title=\"Product details\" onPress={() => router.push({ pathname: '/catalogue', params: { section, view: 'published' } })} />}"),
     shipped.replace('/> : null}', '/> : undefined}'),

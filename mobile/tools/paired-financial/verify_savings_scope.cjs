@@ -171,7 +171,8 @@ function route(file) {
   requireFact(statements.length === 1, 'Unknown legacy catalogue route');
   return compact(result.expression);
 }
-function project(filePath, file) {
+function project(filePath, file, expectedCatalogueRows) {
+  let catalogueRows = 0;
   function visit(node) {
     if (ts.isJsxText(node) && !node.getText().trim()) return null;
     const fn = caller(node);
@@ -276,8 +277,10 @@ function project(filePath, file) {
       )
         return null;
       if (ts.isJsxSelfClosingElement(node) && text() === SEARCH_CONTROL) return SEARCH_CONTROL;
-      if (ts.isJsxElement(node) && node.openingElement.tagName.getText() === 'Row' && text() === CATALOGUE_SEARCH_ROW)
+      if (ts.isJsxElement(node) && node.openingElement.tagName.getText() === 'Row' && text() === CATALOGUE_SEARCH_ROW) {
+        catalogueRows++;
         return SEARCH_CONTROL;
+      }
       if (ts.isJsxAttribute(node) && ['testID', 'key'].includes(named) && text().includes("section === 'Savings'")) {
         requireFact(UNLISTED_ATTRIBUTES.includes(squash(text())), 'Savings-only catalogue attribute changed');
         visibleCalls(node, ['encodeURIComponent', 'JSON.stringify']);
@@ -349,7 +352,10 @@ function project(filePath, file) {
     }
     return [node.kind, node.getText(file)];
   }
-  return visit(file);
+  const result = visit(file);
+  if (filePath === paths.workspace && expectedCatalogueRows !== undefined)
+    requireFact(catalogueRows === expectedCatalogueRows, 'Unexpected number of reviewed Savings search rows');
+  return result;
 }
 function parse(path, text) {
   const file = ts.createSourceFile(path, text, ts.ScriptTarget.Latest, true);
@@ -375,9 +381,9 @@ function validate(path, before, after) {
   }
   const base = parse(path, before),
     candidate = parse(path, after);
-  const fingerprint = (file) => (path === paths.route ? route(file) : JSON.stringify(project(path, file)));
+  const fingerprint = (file, catalogueRows) => (path === paths.route ? route(file) : JSON.stringify(project(path, file, catalogueRows)));
   requireFact(
-    fingerprint(base) === fingerprint(candidate),
+    fingerprint(base, 0) === fingerprint(candidate, 1),
     'Shared application behavior changed outside Savings at ' + path,
   );
 }
