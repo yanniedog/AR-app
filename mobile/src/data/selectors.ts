@@ -3,7 +3,7 @@ import { SECTIONS } from '../constants';
 import { getMandatoryEligibilityRevision, mandatoryEligibleRows } from './eligibilityGate';
 import { getSuitabilityRevision } from './suitabilityGate';
 import { rowsForProductKey } from './rateRowIndex';
-import { matchesLvrTier } from './lvrRange';
+import { matchesLvrRow } from './lvrRange';
 import { yieldToUi } from '../lib/yieldToUi';
 import { isMeaningfulDepositRate, MIN_MEANINGFUL_DEPOSIT_RATE_FRACTION } from '../ratePolicy';
 import type { ProductDetail, RateRow, SectionKey } from '../types';
@@ -579,7 +579,7 @@ export function prepareRowFilter(
     if (!matchesSearch(row)) return false;
     if (!inList(row.provider, filters.providers)) return false;
     if (!inList(row.rate_type, filters.rateTypes)) return false;
-    if (!matchesLvrTier(row.lvr_tier, filters.lvrTiers)) return false;
+    if (!matchesLvrRow(row, filters.lvrTiers)) return false;
     if (!matchesMortgageFacet(rowRepaymentType(row), filters.repaymentTypes, 'repayment')) return false;
     if (!matchesMortgageFacet(row.loan_purpose ?? row.security_purpose, filters.loanPurposes, 'purpose')) return false;
     if (!inList(row.ribbon_deposit_kind, filters.depositKinds)) return false;
