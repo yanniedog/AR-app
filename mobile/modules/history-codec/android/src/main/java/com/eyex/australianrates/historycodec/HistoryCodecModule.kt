@@ -25,6 +25,18 @@ class HistoryCodecModule : Module() {
     AsyncFunction("inflateCachedPayloadAsync") { encoded: String, compressedBytes: Double, sha256: String, maxBytes: Double ->
       HistoryCodec.inflateCachedPayload(encoded, compressedBytes, sha256, maxBytes)
     }
+    AsyncFunction("planDetailsPagesAsync") { uri: String, expected: String ->
+      val context = appContext.reactContext ?: throw IllegalStateException("Missing application context")
+      val file = DetailsCacheReader.privateFile(uri, context.filesDir, context.cacheDir)
+      DetailsCachePages.plan(file, expected)?.map {
+        mapOf("start" to it.start, "length" to it.length, "sha256" to it.sha256)
+      }
+    }
+    AsyncFunction("readDetailsPageAsync") { uri: String, start: Int, length: Int, expected: String ->
+      val context = appContext.reactContext ?: throw IllegalStateException("Missing application context")
+      val file = DetailsCacheReader.privateFile(uri, context.filesDir, context.cacheDir)
+      DetailsCachePages.read(file, start, length, expected)
+    }
     AsyncFunction("readDetailsChunkAsync") { uri: String, position: Double, length: Double ->
       val context = appContext.reactContext ?: throw IllegalStateException("Missing application context")
       val chunk = DetailsCacheReader.read(uri, position, length, context.filesDir, context.cacheDir)
