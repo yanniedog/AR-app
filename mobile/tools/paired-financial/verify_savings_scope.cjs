@@ -21,7 +21,7 @@ const reviewedPatches = {
   [paths.route]: '8b428bd8c42ecd3081d1b7b91d85f5f5613505b0d1b2e258eea4649ba0b3a05b',
   [paths.hero]: 'bc3328441da90fb0330f01b8a8c935ef426486bec7566b027dc6e7e1000fee7d',
   [paths.crumbBar]: 'c46ba54c8888002514bc7de11f032ed99b2ef426d9a3d79bcfd9b8ae1d191759',
-  [paths.workspace]: 'f475ecc0b80ff66960cbf13858616a0d262d15570fdfb451ac94e0d98df6b7c7',
+  [paths.workspace]: '637a59d146d4f6ee2d3024a0b300e64d3274f77144e042ce5543f70a6a0209a2',
   [paths.core]: '920fd3e0ed4eb3c6941aa875c1676e242fad16c4d03408b45e1b70a4677c4298',
   [paths.details]: '1824fac8673956a74422a1fd3fea8324a4c0d4de553f5d2fc119f933e6a5965b',
   [paths.crumbs]: '1799b5b0afca6516540b8920430f915afdd1fc8bc59040d7962c1ff5811939ea',
@@ -54,10 +54,13 @@ const DETAILS_ONLY_CANONICAL = [
   return entries.sort((a, b) => (a.name ?? a.key).localeCompare(b.name ?? b.key));
 }`,
 ].map(squash);
-const CATALOGUE_BUTTON = squash(
-  `{depositProductCount !== null ? <Button variant="secondary" testID="open-deposit-catalogue"
+const SEARCH_CONTROL = '<SearchBar value={uiRatesQuery(task)} onChangeText={setQuery} placeholder="Search" accessibilityLabel="Search rates or banks" />';
+const CATALOGUE_SEARCH_ROW = squash(
+  `<Row> <View style={{ flex: 1 }}> ${SEARCH_CONTROL} </View>
+    {depositProductCount !== null ? <Button variant="secondary" testID="open-deposit-catalogue"
+    style={{ maxWidth: '48%', paddingHorizontal: 8, paddingVertical: 0 }}
     title={uiJoin('All published products', ' · ', uiCount(depositProductCount))}
-    onPress={() => router.push({ pathname: '/catalogue', params: { section, view: 'published' } })} /> : null}`,
+    onPress={() => router.push({ pathname: '/catalogue', params: { section, view: 'published' } })} /> : null} </Row>`,
 );
 const UNLISTED_ATTRIBUTES = [
   "testID={section === 'Savings' ? 'product-unlisted:' + encodeURIComponent(item.key) : undefined}",
@@ -168,7 +171,8 @@ function route(file) {
   requireFact(statements.length === 1, 'Unknown legacy catalogue route');
   return compact(result.expression);
 }
-function project(filePath, file) {
+function project(filePath, file, expectedCatalogueRows) {
+  let catalogueRows = 0;
   function visit(node) {
     if (ts.isJsxText(node) && !node.getText().trim()) return null;
     const fn = caller(node);
@@ -272,12 +276,10 @@ function project(filePath, file) {
           'catalogueDetails,core,section,suitabilityRevision,task.intentError,unlistedNeeded'
       )
         return null;
-      if (ts.isJsxExpression(node) && text().startsWith('{depositProductCount !== null ?')) {
-        // Exact shipped expression, including the `: null` branch. Anything else
-        // (an added Mortgage/TD branch, changed params or title) is refused.
-        requireFact(squash(text()) === CATALOGUE_BUTTON, 'Deposit catalogue control changed beyond the Savings entry');
-        visibleCalls(node, ['uiJoin', 'uiCount', 'router.push']);
-        return null;
+      if (ts.isJsxSelfClosingElement(node) && text() === SEARCH_CONTROL) return SEARCH_CONTROL;
+      if (ts.isJsxElement(node) && node.openingElement.tagName.getText() === 'Row' && text() === CATALOGUE_SEARCH_ROW) {
+        catalogueRows++;
+        return SEARCH_CONTROL;
       }
       if (ts.isJsxAttribute(node) && ['testID', 'key'].includes(named) && text().includes("section === 'Savings'")) {
         requireFact(UNLISTED_ATTRIBUTES.includes(squash(text())), 'Savings-only catalogue attribute changed');
@@ -350,7 +352,10 @@ function project(filePath, file) {
     }
     return [node.kind, node.getText(file)];
   }
-  return visit(file);
+  const result = visit(file);
+  if (filePath === paths.workspace && expectedCatalogueRows !== undefined)
+    requireFact(catalogueRows === expectedCatalogueRows, 'Unexpected number of reviewed Savings search rows');
+  return result;
 }
 function parse(path, text) {
   const file = ts.createSourceFile(path, text, ts.ScriptTarget.Latest, true);
@@ -376,9 +381,9 @@ function validate(path, before, after) {
   }
   const base = parse(path, before),
     candidate = parse(path, after);
-  const fingerprint = (file) => (path === paths.route ? route(file) : JSON.stringify(project(path, file)));
+  const fingerprint = (file, catalogueRows) => (path === paths.route ? route(file) : JSON.stringify(project(path, file, catalogueRows)));
   requireFact(
-    fingerprint(base) === fingerprint(candidate),
+    fingerprint(base, 0) === fingerprint(candidate, 1),
     'Shared application behavior changed outside Savings at ' + path,
   );
 }
