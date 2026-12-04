@@ -61,6 +61,7 @@ const SYSTEMUI = /^com\.android\.systemui$/;
 const ERROR_TEXT = /^(no (?!listed rate$)|nothing|error|failed|couldn.t|unable|something went wrong|data unavailable|offline)/i;
 const ACTION_TEXT = /\b(retry|try again|refresh|reload|clear|reset|back|add|open|browse|start|run|begin|navigate up|show saved matches|edit saved requirements)\b/i;
 const MOVERS_WINDOW_ACTION = /^show \d+-day movers$/i;
+const SAVED_REQUIREMENTS_ACTION = /^(show saved matches|edit saved requirements)$/i;
 
 export function appNodes(nodes, pkg) {
   return nodes.filter(n => (!pkg || n.pkg === pkg) && area(n.bounds) > 0);
@@ -273,14 +274,26 @@ function states({ screen, app, settleTimedOut, size }) {
     // Accessibility nodes do not retain parent IDs. A bounded common container
     // is the retained hierarchy evidence that the disclosure and empty state
     // belong to the same chart, rather than adjacent Market sections.
-    return app.some(container => container !== action && container !== empty && !container.clickable
+    const grouped = app.some(container => container !== action && container !== empty && !container.clickable
       && contains(container.bounds, action.bounds, 0) && contains(container.bounds, empty.bounds, 0)
       && area(container.bounds) > Math.max(area(action.bounds), area(empty.bounds))
       && area(container.bounds) <= W * H * 0.6);
+    if (grouped || screen !== '/passthrough') return grouped;
+    // Android can flatten the Market card into its scroll view. The rendered
+    // seven-day summary, empty text and disclosure still align in that card.
+    const [left, top, right, bottom] = empty.bounds;
+    if (action.bounds[0] !== left || action.bounds[2] !== right ||
+      action.bounds[1] < bottom || action.bounds[1] - bottom > (bottom - top) * 3) return false;
+    return app.some(n => /^last 7 days\s*·/i.test((n.text || n.desc || '').trim())
+      && n.bounds[0] === left && n.bounds[2] === right
+      && n.bounds[3] <= top && top - n.bounds[3] <= bottom - top);
   });
   const err = errors.find(n => {
     const text = (n.text || n.desc || '').trim();
-    return !(/^no observations$/i.test(text) && relatedMoversWindow(n));
+    if (/^no observations$/i.test(text) && relatedMoversWindow(n)) return false;
+    if (/^no matching products$/i.test(text) &&
+      actions.some(action => SAVED_REQUIREMENTS_ACTION.test((action.text || action.desc || '').trim()))) return false;
+    return true;
   });
   if (err && !actions.some(n => ACTION_TEXT.test(n.text || n.desc || ''))) {
     out.push({ check: 'dead-end-state', severity: 'major', screen, text: label(err), at: centre(err.bounds), detail: 'empty or error state with no action' });
