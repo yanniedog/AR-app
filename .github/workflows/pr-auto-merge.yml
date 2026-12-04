@@ -8,15 +8,13 @@ name: pr-auto-merge
 # dispatches the APK release when main has unreleased mobile changes, which
 # matters when a merge made with the workflow token fires no push workflows.
 #
-# Security: pull_request_target holds write scope, so only the default branch
-# is checked out; PR code is never fetched or run.
+# Security: never runs PR code; executes only on workflow_run, schedule, and
+# workflow_dispatch, checking out only the default branch.
 on:
-  pull_request_target:
-    types: [opened, reopened, ready_for_review, synchronize, labeled, unlabeled, converted_to_draft]
   # Required checks finishing is when a PR becomes mergeable; react at once
   # instead of waiting for the (best-effort, often delayed) schedule.
   workflow_run:
-    workflows: [app-ci, pr-bot-feedback-check, CodeQL, Android emulator validation artifact, app-explorer, paired-financial-evidence]
+    workflows: [app-ci, pr-bot-feedback-check, Pre-merge review status, CodeQL, Android emulator validation artifact, app-explorer, paired-financial-evidence]
     types: [completed]
   schedule:
     - cron: '7,22,37,52 * * * *'
@@ -39,7 +37,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     concurrency:
-      group: pr-auto-merge-${{ github.event.pull_request.number || inputs.pr_number || 'all' }}
+      group: pr-auto-merge-${{ inputs.pr_number || 'all' }}
       cancel-in-progress: false
     permissions:
       contents: write
@@ -56,7 +54,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.BOT_GATE_TOKEN || github.token }}
           OWNER_TOKEN_CONFIGURED: ${{ secrets.BOT_GATE_TOKEN != '' }}
-          PR: ${{ github.event.pull_request.number || inputs.pr_number }}
+          PR: ${{ inputs.pr_number }}
           PR_AUTO_MERGE_SKIP_BRANCH_UPDATE: ${{ inputs.skip_branch_update }}
         run: |
           if [ -n "$PR" ]; then
@@ -68,7 +66,7 @@ jobs:
 
   release-catch-up:
     name: Dispatch APK release for unreleased main
-    if: github.event_name != 'pull_request_target' && !inputs.pr_number
+    if: ${{ !inputs.pr_number }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     concurrency:
