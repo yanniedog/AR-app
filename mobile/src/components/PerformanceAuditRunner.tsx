@@ -126,6 +126,7 @@ import {
   updatePerformanceAuditEstimate,
   ResponsivenessMonitor,
   resolveAuditJourneyOptionalData,
+  auditOptionalAssetAvailability,
   requiresPerformanceAuditRouteRecovery,
   resumePerformanceAudit,
   roundMetric,
@@ -2357,6 +2358,7 @@ function journeyDataRequirements(
     journey.id,
     prefs,
     !!manifest?.files.search_index,
+    auditOptionalAssetAvailability(source, manifest?.files),
   );
   const requirements: JourneyDataRequirement[] = [];
   const add = (
