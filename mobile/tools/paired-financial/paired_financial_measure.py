@@ -16,6 +16,9 @@ from pathlib import Path
 from unittest.mock import patch
 
 import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from rate_movement_claims import CHANGE, verify_advertised_metric
+
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'app-explorer'))
 
 import rate_evidence
@@ -139,7 +142,8 @@ class SourceArchive:
 
     def measure(self, directory):
         with (patch.object(rate_sources, 'fetch', self.fetch), patch.object(rate_evidence, 'fetch', self.fetch),
-              patch.object(retail_rates, 'fetch', self.fetch), patch.object(rate_evidence, 'visible', visible_native)):
+              patch.object(retail_rates, 'fetch', self.fetch), patch.object(rate_evidence, 'visible', visible_native),
+              patch.object(rate_evidence, 'CHANGE', CHANGE)):
             result = {}
             rate_evidence.run(directory, result)
             if self.missing:
@@ -220,6 +224,7 @@ def movement_denominator(result, core, core_sha):
                     bps = math.floor((last-first)*100000 + .5)/10
                     if bps:
                         expected = dict(bps=bps, day=day)
+            verify_advertised_metric(card)
             claim = card.get('movement')
             if bool(claim) != bool(expected) or (expected and (
                     claim['bps'] != expected['bps'] or claim['basis'] != 'selected_tier')):
@@ -425,6 +430,10 @@ def native_data(directory, sources, scope, candidate):
                'restricted-savings-profile': 'paired_financial_behavior', 'tcu-balance-scope': 'paired_financial_behavior'}
     proofs = []
     for behavior in load(scope)['behaviors']:
+        if behavior == 'savings-publication-catalogue':
+            # The protected comparison joins three separately captured Android
+            # inventories after checking this candidate's installed APK identity.
+            continue
         online = {'bank-behaviour-ranking': ('online-rankings', 'rankings.json'),
                   'saved-product-navigation': ('online-navigation', 'saved-navigation.json')}
         if behavior not in modules and behavior not in online and behavior != 'bank-rate-comparator':
@@ -531,6 +540,9 @@ def comparison(root, context):
         if result['base'][field] != result['candidate'][field]:
             raise ValueError('Base/candidate differ in ' + field)
     proofs = load(root / 'candidate' / 'behaviors.json')
+    if 'savings-publication-catalogue' in scope['behaviors']:
+        from paired_savings_census import protected_census
+        proofs = protected_census(root, edition, result['candidate'], scope, proofs)
     if not scope['behaviors'] or [proof['id'] for proof in proofs] != scope['behaviors'] or any(
             proof['status'] != 'passed' or not re.fullmatch('[0-9a-f]{64}', proof['evidenceSha256']) for proof in proofs):
         raise ValueError('Required changed behavior proof missing')

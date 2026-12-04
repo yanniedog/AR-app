@@ -1,0 +1,119 @@
+[
+  {
+    "name": "unrestricted",
+    "labels": [],
+    "buttons": [
+      [
+        "Product details",
+        "[\"published-deposit-details\",\"Fixture Bank|savings|fixture\",7]"
+      ]
+    ],
+    "navigated": [
+      [
+        "Fixture Bank|savings|fixture",
+        7
+      ]
+    ],
+    "conditions": [
+      [
+        "Fixture Bank|savings|fixture",
+        7,
+        "Savings"
+      ]
+    ],
+    "allUnpriced": [
+      "savings",
+      "TD",
+      "unknown"
+    ],
+    "savingsUnpriced": [
+      "savings"
+    ]
+  },
+  {
+    "name": "matched",
+    "labels": [
+      "Matches saved requirements"
+    ],
+    "buttons": [
+      [
+        "Product details",
+        "[\"published-deposit-details\",\"Fixture Bank|savings|fixture\",7]"
+      ]
+    ],
+    "navigated": [
+      [
+        "Fixture Bank|savings|fixture",
+        7
+      ]
+    ],
+    "conditions": [
+      [
+        "Fixture Bank|savings|fixture",
+        7,
+        "Savings"
+      ]
+    ],
+    "allUnpriced": [
+      "savings"
+    ],
+    "savingsUnpriced": [
+      "savings"
+    ]
+  },
+  {
+    "name": "outside",
+    "labels": [
+      "Outside saved requirements"
+    ],
+    "buttons": [],
+    "navigated": [],
+    "conditions": [
+      [
+        "Fixture Bank|savings|fixture",
+        7,
+        "Savings"
+      ]
+    ],
+    "allUnpriced": [],
+    "savingsUnpriced": []
+  },
+  {
+    "name": "unverified",
+    "labels": [
+      "Saved match unverified"
+    ],
+    "buttons": [],
+    "navigated": [],
+    "conditions": [
+      [
+        "Fixture Bank|savings|fixture",
+        7,
+        "Savings"
+      ]
+    ],
+    "allUnpriced": [],
+    "savingsUnpriced": []
+  },
+  {
+    "name": "missing-tier",
+    "labels": [
+      "Matches saved requirements"
+    ],
+    "buttons": [],
+    "navigated": [],
+    "conditions": [
+      [
+        "Fixture Bank|savings|fixture",
+        null,
+        "Savings"
+      ]
+    ],
+    "allUnpriced": [
+      "savings"
+    ],
+    "savingsUnpriced": [
+      "savings"
+    ]
+  }
+]
