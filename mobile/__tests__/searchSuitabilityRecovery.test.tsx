@@ -647,6 +647,21 @@ test('unlisted entries stay verified product identities without fabricated rates
   } finally { act(() => tree.unmount()); }
 });
 
+test('the Savings catalogue opens beside search without adding a row above ranked results', () => {
+  mockParams = { section: 'Savings' };
+  let tree: any;
+  act(() => { tree = TestRenderer.create(<Search />); });
+  try {
+    const open = tree.root.findByProps({ testID: 'open-deposit-catalogue' });
+    expect(open.parent.type).toBe('Row');
+    expect(open.parent.findByType('SearchBar').props.accessibilityLabel).toBe('Search rates or banks');
+    const products = new Set(mockState.core.sections.Savings.rates.map((rate: RateRow) => rate.product_key));
+    expect(open.props.title).toBe(`All published products · ${products.size}`);
+    act(() => open.props.onPress());
+    expect(router.push).toHaveBeenCalledWith({ pathname: '/catalogue', params: { section: 'Savings', view: 'published' } });
+  } finally { act(() => tree.unmount()); }
+});
+
 test('a new unlisted page mounts its own native list of product identities', () => {
   mockParams = { section: 'Savings' };
   mockState.details.products.mortgage = { displayIdentity: { name: 'Mortgage', productCategory: 'RESIDENTIAL_MORTGAGES' } };
