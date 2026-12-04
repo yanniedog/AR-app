@@ -39,3 +39,6 @@ class DriverReference(unittest.TestCase):
         self.assertNotEqual(prequal.recipe(body.replace('assembleRelease','assembleDebug')), current)
         self.assertEqual(prequal.recipe(body.replace('ram-size: 4096M','ram-size: 3000M')), current)
         self.assertEqual(prequal.choose([prequal.PREFIX + 'paired_financial_paging.py']),[661])
+        for path in ('scripts/lib/paired-tcu-scope.mjs', prequal.PREFIX + 'paired_financial_tcu_render.cjs',
+                     prequal.PREFIX + 'paired_financial_tcu_expected.json'):
+            self.assertEqual(prequal.choose([path]), [721])
