@@ -8,11 +8,12 @@ import { useTrustedExternalUrl } from '../ExternalLinkConfirmation';
 import AppIcon from '../icons/AppIcon';
 import { TOUCH_TARGET_MIN } from '../TouchTarget';
 import { AppText, Button, Row } from '../ui';
-import type { NormalizedProductFact, ProductDetail } from '../../types';
-import { prepareFactDocumentActions, type ProductDocumentAction } from '../../data/productDocuments';
+import type { ProductDetail } from '../../types';
+import { prepareFactDocumentActions, type FactWithDocumentLinks, type ProductDocumentAction } from '../../data/productDocuments';
+import { getStandardizedDetail } from '../../data/standardizedProductDetail';
 import { uiJoin, type UiLabel } from '../../lib/uiCopy';
 
-const ProductPageContext = createContext<(fact: NormalizedProductFact) => ProductDocumentAction | undefined>(() => undefined);
+const ProductPageContext = createContext<(fact: FactWithDocumentLinks) => ProductDocumentAction | undefined>(() => undefined);
 type ProductWebTarget = { url: string; kind: 'provider' | 'source' };
 const ProductWebContext = createContext<ProductWebTarget | null>(null);
 
@@ -69,14 +70,24 @@ export function ProductPageLinks({ overview, productDetails, fallbackUrl, childr
     return result.url;
   }, [overview]);
   const target = useMemo<ProductWebTarget | null>(() => {
+    const standardized = getStandardizedDetail(productDetails);
+    if (standardized) {
+      const precomputed = standardized.links.productPageUrl
+        ? pageUrl(standardized.links.productPageUrl, true)
+        : null;
+      const provider = productWebUrl(standardized.links, precomputed ?? link);
+      if (provider) return { url: provider, kind: 'provider' };
+      const source = productSourceUrl(fallbackUrl);
+      return source ? { url: source, kind: 'source' } : null;
+    }
     const provider = productWebUrl(productDetails?.links ?? (overview ? { overview } : undefined), link);
     if (provider) return { url: provider, kind: 'provider' };
     const source = productSourceUrl(fallbackUrl);
     return source ? { url: source, kind: 'source' } : null;
-  }, [productDetails?.links, overview, link, fallbackUrl]);
+  }, [productDetails, overview, link, fallbackUrl]);
   const factLink = useMemo(() => {
     const documentActions = prepareFactDocumentActions(productDetails);
-    return (fact: NormalizedProductFact) => documentActions(fact).find(action => action.url);
+    return (fact: FactWithDocumentLinks) => documentActions(fact).find(action => action.url);
   }, [productDetails]);
   useAuditExternalLinks(target ? [{ url: target.url, purpose: 'lender_source', label: 'Product' }] : []);
   return <ProductPageContext.Provider value={factLink}><ProductWebContext.Provider value={target}>{children}</ProductWebContext.Provider></ProductPageContext.Provider>;
@@ -110,7 +121,7 @@ export function useProductFactLink() {
   return useContext(ProductPageContext);
 }
 
-export function ProductPageLink({ label, fact, children }: { label: UiCopy; fact?: NormalizedProductFact; children: UiChild }) {
+export function ProductPageLink({ label, fact, children }: { label: UiCopy; fact?: FactWithDocumentLinks; children: UiChild }) {
   const factLink = useProductFactLink();
   const action = fact && factLink(fact);
   return action?.url ? <LinkedFact url={action.url} action={action} label={label}>{children}</LinkedFact> : <>{children}</>;

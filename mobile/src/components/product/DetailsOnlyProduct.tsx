@@ -8,6 +8,7 @@ import { ActivityPeriodCalculation } from './ActivityPeriodCalculation';
 import { MortgagePeriodCalculation } from './MortgagePeriodCalculation';
 import { SavingsPeriodCalculation } from './SavingsPeriodCalculation';
 import { detailsDisplayIdentity } from '../../data/detailsCatalogue';
+import { getStandardizedDetail, isValidStandardizedFact } from '../../data/standardizedProductDetail';
 import { humanizeEnum } from '../../data/format';
 import { EligibilityAssessment } from './EligibilityAssessment';
 import React from 'react';
@@ -26,6 +27,8 @@ export function DetailsOnlyProduct({ productKey, programmeId, rateScenario }: { 
   const detail = details && Object.hasOwn(details.products, productKey) ? details.products[productKey] : null;
   const productCriteria = useProductCriteria(manifest, details?.products, true, [productKey]);
   const descriptiveDetail = productCriteria.lookup?.[productKey] ?? detail;
+  const standardized = getStandardizedDetail(descriptiveDetail);
+  const validFacts = standardized ? standardized.facts.filter(isValidStandardizedFact) : null;
   const identity = detailsDisplayIdentity(detail);
   const catalogue = usePublicRateCatalogue(manifest);
   const product = catalogue.getProduct(productKey);
@@ -44,8 +47,8 @@ export function DetailsOnlyProduct({ productKey, programmeId, rateScenario }: { 
     {!hasProgrammes && product?.freshness && <DiscoveryRateStatus freshness={product.freshness} />}
     {detail ? <>
       <AppText variant="small">{uiLabel('No listed rate')}</AppText>
-      <DetailGroup loading={false} icon="cash-outline" title="Fees" items={detail.fees} /><DetailGroup loading={false} icon="person-outline" title="Eligibility" items={detail.eligibility} />
-      <DetailGroup loading={false} icon="information-circle-outline" title="Features" items={detail.features} /><DetailGroup loading={false} icon="information-circle-outline" title="Constraints" items={detail.constraints} />
+      <DetailGroup loading={false} icon="cash-outline" title="Fees" items={detail.fees} standardizedFacts={validFacts?.filter(f => f.kind === 'fee')} /><DetailGroup loading={false} icon="person-outline" title="Eligibility" items={detail.eligibility} standardizedFacts={validFacts?.filter(f => f.kind === 'eligibility')} />
+      <DetailGroup loading={false} icon="information-circle-outline" title="Features" items={detail.features} standardizedFacts={validFacts?.filter(f => f.kind === 'feature')} /><DetailGroup loading={false} icon="information-circle-outline" title="Constraints" items={detail.constraints} standardizedFacts={validFacts?.filter(f => f.kind === 'constraint')} />
       <ProductFacts productDetails={descriptiveDetail} />
       <ProductDocuments productDetails={descriptiveDetail} />
       <EligibilityAssessment productKey={productKey} />

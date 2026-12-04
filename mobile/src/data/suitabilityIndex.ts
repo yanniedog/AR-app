@@ -122,6 +122,7 @@ function suitabilityIdentity(row: RateRow): string {
     row.provider ?? '',
     row.product_name ?? '',
     row.account_class ?? '',
+    row.broadly_available ?? null,
     isNonStandard(row),
     isConditionalDepositRate(row),
   ]);
