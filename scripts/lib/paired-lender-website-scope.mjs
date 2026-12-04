@@ -3,10 +3,9 @@ import { matchesReviewedChanges } from './paired-tcu-scope.mjs';
 // Full exercised edits to every production path, test, Android census and
 // screenshot specification. Any other diff needs its own independent proof.
 const changes = Object.freeze({
-  "mobile/src/data/storeBootstrap.ts": "655399b766456cfe06282edb8ae709a0b471dda128fb69e4f4e0d3eda1ebf381",
-  "mobile/__tests__/navigationPreferencesMigration.test.ts": "b104398ddd44d5f114c1d82376c497843796612f8bff20b9ea506c2745787438",
   ".github/workflows/public-savings-census.yml": "8e21358d6e97a16f6c5fdc4cb58df18a3b7176e39e0f1cfd288231f73d47c3db",
   ".github/workflows/savings-catalogue-candidate.yml": "0efd2dd2f4e23bb94c7b46b915e411facef11ed8722676bb3448b5f46f22929e",
+  "mobile/__tests__/navigationPreferencesMigration.test.ts": "b104398ddd44d5f114c1d82376c497843796612f8bff20b9ea506c2745787438",
   "mobile/__tests__/productRatesComparisonScope.test.tsx": "5d5f6053a001ef032bfd69a76210fe29723de7a5c6494ffd7ad05b3c68bb37c0",
   "mobile/__tests__/productWebUrl.test.ts": "eb1030e99843cc8641d36c60ccfee546024de760d2ded545f3f13a018fa81ab7",
   "mobile/__tests__/publishedDepositRoute.test.tsx": "09fa664bc00252c41e9f3eeab647e9d0ce71b5776ab1eba1be5c80d360048fc3",
@@ -22,25 +21,27 @@ const changes = Object.freeze({
   "mobile/src/components/controls.tsx": "635be54fc6487f5f363a6c2c314b43f9272c1db301fac55d64c80d3c99dc1609",
   "mobile/src/components/product/DetailsOnlyProduct.tsx": "31089ed6807a2f396c66422b1f4951c4c075399c368c65f8dde4ceedbb278dcf",
   "mobile/src/components/product/ProductPageLink.tsx": "2e5bec458bc1da1eba5157b0b7b6bf84ab85da3adaf02026a7ab2e41112a5fee",
-  "mobile/src/components/rates/RatesWorkspace.tsx": "cc258ef98f4aefacc3112336a034350a368fad03c44597a674382fe75439574d",
+  "mobile/src/components/rates/RatesWorkspace.tsx": "12e8ffd3609c25c65230334ae7aa01594fd23302df230240df9b859d510b61f9",
   "mobile/src/data/filteredSearchSnapshot.ts": "beeaffacbd78f7baa6fdb2b93e884b03f3248733df3f33f4aa1a7fe209a5ab06",
   "mobile/src/data/ratesSession.ts": "a02acf104507f3a38d2b9d93f1467d4ac73e8b3d7783ba519d5773f866796ba5",
   "mobile/src/data/resolvedRateNotifications.ts": "795ce7b5fbbc9f52c084399d406e83bffa000f6fc646af1327520d42a34b883d",
   "mobile/src/data/selectors.ts": "865140e8252471602f891717c88eb1b8f796934fc5121ac411e6c8bfb747c8ed",
   "mobile/src/data/store.ts": "1e964b7fffa700e3360f6d5c8c8064ea711eb872fb13ae0543f9985226ff9fb5",
+  "mobile/src/data/storeBootstrap.ts": "655399b766456cfe06282edb8ae709a0b471dda128fb69e4f4e0d3eda1ebf381",
   "mobile/src/data/storeTypes.ts": "15905a0be680c2fb2894ceac636ff55c4990a55dc0313f190efb8899ad4ce226",
-  "mobile/src/data/subscriptions.ts": "caf5a7fa73bcc6ad94fa8ad667505c10fca3af4cca396683b0e8cb77dee6c91d",
+  "mobile/src/data/subscriptions.ts": "d73423fd49c207b1055ba2f4668c979f11dd699bece43f34405334638a345d33",
   "mobile/src/lib/productPageUrl.ts": "600e1d1afcf80c2f0d439241c86572b3c0027871a11808d63e55e09113d4aba4",
   "mobile/src/lib/ratesIntent.ts": "639f7896a1c7bc0dee2ed1b6e77fd2cdcaaa661a72557ef37976e68ef6580d56",
   "mobile/src/lib/uiCopy.ts": "3affbaf16dcfd2bccf255707b0a0012ba12934a9b2be8d663e9d664d805ea1bf",
   "mobile/tools/app-explorer/deposit-candidate-census.sh": "512cc1d6b627fa782ac07252ffabe08704351877bf8374f63c2fd0fb90f87a62",
   "mobile/tools/app-explorer/deposit_public_release.py": "06df3290058e58605d8233dbf6cfcb6bcccbb02b474d290e6d2fc6375fe0e01a",
-  "mobile/tools/app-explorer/deposit_unpriced_display.py": "14e999146ec24afad64ec8b07d3610996025595771d84a5255e7873187e2d6e0",
+  "mobile/tools/app-explorer/deposit_unpriced_display.py": "5db8bf75f80f1b4e7d756f4d4b2fc8c1edbb18d9aa3f80a726cac20d75d90a31",
   "mobile/tools/app-explorer/deposit_website_compare.py": "e955d18a7dbe7af6d1d5ee327a5d8a4fed7b5f3590659b411fccac102994c872",
   "mobile/tools/app-explorer/deposit_website_evidence.py": "39495b1818a027983e5cc3c285b309a0bc818634ccd8c042072dcda15a96a4f2",
-  "mobile/tools/app-explorer/savings_display.py": "74aad6fa0efff8026d552bc6fc341f6c2b735cbe991d94822c19578d6c4451d6",
-  "mobile/tools/app-explorer/shots.json": "995d1f6c2115829d453142ff309ac2dbf2cf26481fc6085583c3cbd216e016a2",
-  "mobile/tools/app-explorer/test_deposit_website_evidence.py": "15d09a1f6fb80710ef813d6d5cfddbdfaa36fac8b54c23fe6c175440bf6cb1d8"
+  "mobile/tools/app-explorer/savings_display.py": "325b1624193c4e3abd8b9298aeb3dd629d2c504a1c3da2e32d9c09bfadfc8359",
+  "mobile/tools/app-explorer/shots.json": "27d411e59b76b4d7d485a1d27970e1299d8723d5327ac75f1139ea9bf93987e9",
+  "mobile/tools/app-explorer/test_deposit_website_evidence.py": "15d09a1f6fb80710ef813d6d5cfddbdfaa36fac8b54c23fe6c175440bf6cb1d8",
+  "mobile/tools/app-explorer/test_savings_display.py": "4eace69dde53abc16114653e54e1358159d2a8b9040b4782ef5a79ababecdaac"
 });
 export const lenderWebsitePath = path => Object.hasOwn(changes,path);
 export const lenderWebsiteScope = files =>
