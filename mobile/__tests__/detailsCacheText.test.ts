@@ -251,3 +251,35 @@ it('verifies the assembled native text against the current receipt and reports e
     else expect(result).toBeNull();
   }
 });
+
+it('publishes one verified object after all native product pages and keeps special keys and financial precision', async () => {
+  const manifest = revisionManifest(1), sha = manifest.files.details.sha256;
+  const head = '{"schema_version":1,"run_date":"' + manifest.run_date + '","products":{';
+  const chunks = [head + '"first":{"rate":0.02225},"duplicate":"old",',
+    '"__proto__":{"minimum":"10000.00"},"duplicate":"new",', '"final":{"condition":"a,}\\\"b"}}}'];
+  const whole = chunks.join('');
+  const digest = (text: string) => jest.requireActual('node:crypto').createHash('sha256').update(text).digest('hex');
+  let start = 0;
+  const pages = chunks.map(text => {
+    const page = { start, length: Buffer.byteLength(text), sha256: digest(text) };
+    start += page.length;
+    return page;
+  });
+  installBytes(Buffer.from(whole));
+  jest.spyOn(cache, 'readMeta').mockResolvedValue({ manifest, coreSha: manifest.files.core.sha256,
+    detailsSha: sha, source: 'remote', savedAt: manifest.generated_at });
+  jest.mocked(FileSystem.readAsStringAsync).mockResolvedValue(JSON.stringify({ schemaVersion: 1, assetSha256: sha, contentSha256: digest(whole) }));
+  const plan = jest.fn(async () => pages);
+  const read = jest.fn(async (_file: string, offset: number) => chunks[pages.findIndex(page => page.start === offset)]);
+  jest.mocked(getNativeHistoryCodec).mockReturnValue({
+    planDetailsPagesAsync: plan, readDetailsPageAsync: read,
+  } as unknown as ReturnType<typeof getNativeHistoryCodec>);
+  const details = await cache.readDetails();
+  expect(details).toEqual(JSON.parse(whole));
+  expect(verifiedDetailsSha(details!)).toBe(sha);
+  expect(Object.hasOwn(details!.products, '__proto__')).toBe(true);
+  expect(plan).toHaveBeenCalledWith(expect.stringContaining(sha), digest(whole));
+  expect(read).toHaveBeenCalledTimes(3);
+  read.mockRejectedValueOnce(new Error('Page changed after whole-file verification'));
+  expect(await cache.readDetails()).toBeNull();
+});
