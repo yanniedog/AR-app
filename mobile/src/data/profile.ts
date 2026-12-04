@@ -2,7 +2,7 @@ import { rowRepaymentType, matchesMortgageFacet } from './mortgageFacets';
 import type { ProductDetail, RateRow, SectionKey } from '../types';
 import { productHasAllFeatures } from './featuresCore';
 import type { Filters } from './selectors';
-import { lvrRangeContains, matchesLvrTier, parseLvrRange } from './lvrRange';
+import { lvrRangeContains, lvrRangeForRow, matchesLvrRow, parseLvrRange } from './lvrRange';
 
 /**
  * Per-section product attributes the user locks in once — e.g. owner-occupied,
@@ -171,7 +171,7 @@ export function profileFilterRows(
           matchesMortgageFacet(r.loan_purpose ?? r.security_purpose, p.loanPurposes, 'purpose') &&
           matches(r.rate_type, p.rateTypes) &&
           matchesMortgageFacet(rowRepaymentType(r), p.repaymentTypes, 'repayment') &&
-          matchesLvrTier(r.lvr_tier, p.lvrTiers),
+          matchesLvrRow(r, p.lvrTiers),
       );
     }
   } else if (section === 'TD') {
@@ -204,7 +204,7 @@ export function scenarioProfileFilterRows(
     return profileFilterRows(rows, p, section, detailsProducts);
   }
   return profileFilterRows(rows, { ...p, lvrTiers: [] }, section, detailsProducts).filter(row => {
-    const range = parseLvrRange(row.lvr_tier);
+    const range = lvrRangeForRow(row);
     return range !== null && lvrRangeContains(range, lvr);
   });
 }

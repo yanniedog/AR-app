@@ -2,7 +2,7 @@ import { create } from 'zustand';
 import { sourceRowForPublicRow } from './publicRateIntegration';
 import type { RateRow } from '../types';
 import { calculatorAmount, MAX_CALCULATOR_MORTGAGE_AMOUNT } from './calc';
-import { lvrRangeContains, parseLvrRange } from './lvrRange';
+import { lvrRangeContains, lvrRangeForRow, type LvrRange } from './lvrRange';
 import { scopedRateConditions, scopedRateConditionsForRows, scopedRateConditionsForRowsCooperatively, type RateConditionContext } from './rateConditions';
 import { scopedFinancialConditionFacts, type PublishedNumericConditionFact, type NumericConditionBoundary } from './scopedFinancialConditionFacts';
 import { cooperativeSliceMs } from '../lib/firstValue';
@@ -134,7 +134,7 @@ function admitsValue(value: number, bands: readonly (readonly PublishedNumericCo
   return false;
 }
 
-function containsLvr(range: NonNullable<ReturnType<typeof parseLvrRange>>, parsed: ReturnType<typeof inputs>): boolean {
+function containsLvr(range: LvrRange, parsed: ReturnType<typeof inputs>): boolean {
   if (parsed.lvr === null) return false;
   if (!parsed.exactLvr) return lvrRangeContains(range, parsed.lvr);
   const low = compareBoundary(parsed.lvr, range.lo, parsed.exactLvr);
@@ -153,22 +153,27 @@ const variantKey = (row: RateRow) => JSON.stringify(VARIANT_FIELDS.map(field => 
  * borrower's LVR but does publish tiers above it, the lowest of those tiers is the
  * most the borrower pays, so that tier stays in scope as an upper bound. Variants
  * whose tiers all end below the borrower's LVR are not available to them. */
+function rowLvrCacheKey(row: RateRow): string {
+  return `${row.lvr_tier ?? ''}|${row.lvr_min ?? ''}|${row.lvr_min_inclusive ?? ''}|${row.lvr_max ?? ''}|${row.lvr_max_inclusive ?? ''}`;
+}
+
 function fallbackAccumulator(parsed: ReturnType<typeof inputs>) {
   const groups = new Map<string, { contains: boolean; rows: RateRow[]; lo: number; point: number }>();
-  const tiers = new Map<RateRow['lvr_tier'], { lo: number; point: number } | 'contains' | null>();
+  const tiers = new Map<string, { lo: number; point: number } | 'contains' | null>();
   const lvr = parsed.lvr;
   return {
     add(row: RateRow) {
       if (lvr === null) return;
-      let scope = tiers.get(row.lvr_tier);
+      const cacheKey = rowLvrCacheKey(row);
+      let scope = tiers.get(cacheKey);
       if (scope === undefined) {
-        const range = parseLvrRange(row.lvr_tier);
+        const range = lvrRangeForRow(row);
         scope = null;
         if (range && containsLvr(range, parsed)) scope = 'contains';
         else if (range && (range.lo > lvr || range.lo === lvr && !range.inclusive)) {
           scope = { lo: range.lo, point: range.inclusive ? range.lo : Math.min(range.lo + 0.01, (range.lo + range.hi) / 2) };
         }
-        tiers.set(row.lvr_tier, scope);
+        tiers.set(cacheKey, scope);
       }
       // Excluded tiers cannot affect a variant's fallback choice.
       if (scope === null) return;
@@ -220,7 +225,7 @@ function matchListedTier(
   parsed: ReturnType<typeof inputs>,
   fallthroughLvr: boolean,
   fallthroughAmount: boolean,
-  range = parseLvrRange(row.lvr_tier),
+  range = lvrRangeForRow(row),
   amountBounds?: ReturnType<typeof listedAmountBounds>,
 ): MortgageComparisonMatch {
   let unverified = false;
@@ -244,7 +249,7 @@ export function prepareMortgageComparisonRow(row: RateRow, context?: RateConditi
 }
 export type PreparedMortgageComparisonRow = ReturnType<typeof prepareMortgageComparisonRow>;
 function prepareComparisonMetadata(row: RateRow, source: ReturnType<typeof scopedFinancialConditionFacts>) {
-  return { source, range: parseLvrRange(row.lvr_tier), amountBounds: listedAmountBounds(row),
+  return { source, range: lvrRangeForRow(row), amountBounds: listedAmountBounds(row),
     lvrBands: alternativeBands(source.facts.filter(fact => fact.kind === 'published-lvr-range')),
     amountBands: alternativeBands(source.facts.filter(fact => fact.kind === 'published-balance-range'
       && (fact.subject === 'loan-amount' || fact.subject === 'borrowing-amount'))) };
@@ -308,7 +313,7 @@ function match(row: RateRow, parsed: ReturnType<typeof inputs>, context?: RateCo
       // stray second published band cannot rescue e.g. 71% onto an lvr_<60% row.
       // Missing/unparseable listed tier is outside (same as matchListedTier).
       if (!fallthroughLvr && parsed.lvr !== null) {
-        const range = prepared ? prepared.range : parseLvrRange(row.lvr_tier);
+        const range = prepared ? prepared.range : lvrRangeForRow(row);
         if (!range || !containsLvr(range, parsed)) return 'outside';
       }
       if (!unverified && !fallthroughLvr && !fallthroughAmount) return 'listed';
@@ -317,7 +322,7 @@ function match(row: RateRow, parsed: ReturnType<typeof inputs>, context?: RateCo
     }
   }
   const listed = matchListedTier(row, parsed, fallthroughLvr, fallthroughAmount,
-    prepared ? prepared.range : parseLvrRange(row.lvr_tier), prepared?.amountBounds);
+    prepared ? prepared.range : lvrRangeForRow(row), prepared?.amountBounds);
   if (listed === 'outside' || listed === 'invalid') return listed;
   return listed === 'unverified' || unverified ? 'unverified' : 'listed';
 }
@@ -407,7 +412,7 @@ export async function mortgageComparisonRowsCooperatively(
 
   // Source wording can narrow an LVR tier. Reject impossible rows before
   // reading that wording, and retain the caller's order.
-  const matchingTiers = new Map<RateRow['lvr_tier'], boolean>();
+  const matchingTiers = new Map<string, boolean>();
   // Both passes share the publication, comparison inputs and fallback map.
   // Keep the leading decisions by exact row identity for this request only.
   const leadingMatches = control.leading ? new WeakMap<RateRow, MortgageComparisonMatch>() : null;
@@ -418,11 +423,12 @@ export async function mortgageComparisonRowsCooperatively(
       candidates = [];
       for (let offset = 0; offset < rows.length; offset += 1) {
         const row = rows[offset];
-        let matches = matchingTiers.get(row.lvr_tier);
+        const cacheKey = rowLvrCacheKey(row);
+        let matches = matchingTiers.get(cacheKey);
         if (matches === undefined) {
-          const range = parseLvrRange(row.lvr_tier);
+          const range = lvrRangeForRow(row);
           matches = range !== null && containsLvr(range, parsed);
-          matchingTiers.set(row.lvr_tier, matches);
+          matchingTiers.set(cacheKey, matches);
         }
         if (matches || fallbacks.has(row)) candidates.push(row);
         if ((offset + 1) % 16 === 0 && now() - sliceStarted >= cooperativeSliceMs()) {

@@ -38,6 +38,14 @@ export interface RateRow {
   feature_set?: string;
   /** 'standard' | 'non_standard' | '' (legacy). */
   account_class?: string;
+  /** Additive standardized v2 fields emitted on core RateRows. */
+  broadly_available?: boolean;
+  has_lender_website?: boolean;
+  rate_structure?: string;
+  lvr_min?: number;
+  lvr_min_inclusive?: boolean;
+  lvr_max?: number;
+  lvr_max_inclusive?: boolean;
   /** Canonical semantic-tier identity is safe for an exact saved-rate alert. */
   exact_alert_eligible?: boolean;
   /** Resolved catalogue identity added by the app; never inferred from nearest rate. */
@@ -281,6 +289,183 @@ export interface ProductLinks {
   bundle?: string;
 }
 
+export type AccessStatus = 'open' | 'restricted' | 'verify';
+
+export type AccessCategory =
+  | 'staff'
+  | 'occupation'
+  | 'membership'
+  | 'business'
+  | 'student'
+  | 'first-home'
+  | 'youth'
+  | 'pension'
+  | 'geographic'
+  | 'package'
+  | 'channel';
+
+export interface StandardizedSourceDocument {
+  id: string;
+  url: string;
+  finalUrl?: string;
+  contentSha256?: string;
+  mediaType?: string;
+  page?: number;
+  specificity: 'exact-product' | 'product-variant' | 'product-family' | 'provider-general' | 'background' | 'unknown';
+  relevance: 'verified' | 'conditional' | 'supplementary' | 'candidate' | 'superseded';
+  verification: 'declared-reference' | 'discovery-candidate' | 'pending' | 'failed' | 'deferred' | 'captured';
+  documentType?: string;
+  checkedAt?: string;
+  capturedAt?: string;
+  effectiveFrom?: string;
+  effectiveTo?: string;
+  relation?: string;
+  label?: string;
+  citations?: {
+    sourcePath: string;
+    relation: string;
+    label?: string;
+    sourceUrl?: string;
+    page?: number;
+    section?: string;
+  }[];
+}
+
+export type StandardizedFactKind =
+  | 'fee'
+  | 'feature'
+  | 'eligibility'
+  | 'constraint'
+  | 'condition'
+  | 'tier'
+  | 'bundle'
+  | 'attribute';
+
+export type StandardizedFactValueType =
+  | 'decimal'
+  | 'money'
+  | 'rate'
+  | 'range'
+  | 'duration'
+  | 'boolean'
+  | 'enum'
+  | 'text'
+  | 'none';
+
+export type StandardizedFactUnit =
+  | 'AUD'
+  | 'fraction'
+  | 'percent'
+  | 'days'
+  | 'months'
+  | 'years'
+  | 'duration'
+  | 'count'
+  | 'enum'
+  | (string & {});
+
+export interface StandardizedParsedCondition {
+  kind: 'lvr_range' | 'balance_range' | 'term_range' | 'loan_amount_range' | 'winner_rate';
+  subject: 'lvr' | 'balance' | 'term' | 'loan_amount' | 'rate_eligibility';
+  unit: 'percent' | 'AUD' | 'months' | 'days' | 'years' | 'none';
+  lower?: { value: number; inclusive: boolean };
+  upper?: { value: number; inclusive: boolean };
+}
+
+export interface StandardizedProductFact {
+  id: string;
+  groupId?: string;
+  parentId?: string;
+  canonicalKey: string;
+  kind: StandardizedFactKind;
+  sourceType?: string;
+  label: string;
+  labelStatus: 'reviewed' | 'generic' | 'unreviewed';
+  occurrenceCount?: number;
+  valueType: StandardizedFactValueType;
+  value?: string | boolean;
+  range?: {
+    min?: string;
+    minInclusive?: boolean;
+    max?: string;
+    maxInclusive?: boolean;
+  };
+  unit?: StandardizedFactUnit;
+  cadence?: string;
+  enumValues?: string[];
+  enumCombinator?: 'any' | 'all';
+  applicantRole?: 'mandatory' | 'alternative';
+  presenceOnly?: boolean;
+  fee?: {
+    category?: string;
+    isAnnual?: boolean;
+    isUpfront?: boolean;
+    amountStatus: 'fixed' | 'variable' | 'rate' | 'unpublished';
+    method: 'fixed' | 'variable' | 'balance_rate' | 'transaction_rate' | 'accrued_rate' | 'unknown';
+    rateBasis?: string;
+    cap?: { amount: string; currency: string; period?: string };
+    discounts?: FeeDiscount[];
+  };
+  scope?: {
+    rateFamily?: 'lending' | 'deposit';
+    rateIndices?: number[];
+    tierSourcePointer?: string;
+    appliesTo?: string[];
+  };
+  parsedCondition?: StandardizedParsedCondition;
+  conditionStatus: 'none' | 'parsed' | 'unparsed' | 'conditional';
+  evidenceState: 'observed' | 'conditional' | 'unverified';
+  condition?: string;
+  documentIds?: string[];
+  provenance?: {
+    sourcePointer?: string;
+    rateSourcePointer?: string;
+    tierSourcePointer?: string;
+    sourcePathBasis?: 'raw-cdr';
+  };
+  searchTerms?: string[];
+}
+
+export interface StandardizedProductDetail {
+  schemaVersion: 2;
+  identity: {
+    provider?: string;
+    productId?: string;
+    productCategory?: string;
+    dataset?: SectionKey;
+    name?: string;
+    accountClass: 'standard' | 'non_standard';
+    lastUpdated?: string;
+    isTailored?: boolean;
+    description?: string;
+  };
+  access: {
+    status: AccessStatus;
+    categories: AccessCategory[];
+    verify: boolean;
+    structuredConfirmed: boolean;
+    broadlyAvailable: boolean;
+  };
+  links: {
+    productPageUrl?: string;
+    overview?: string;
+    eligibility?: string;
+    fees?: string;
+    terms?: string;
+    bundle?: string;
+  };
+  documents: StandardizedSourceDocument[];
+  facts: StandardizedProductFact[];
+  filterFacets: {
+    featureKeys: string[];
+    eligibilityKeys: string[];
+    constraintKeys: string[];
+  };
+  sourceProvenance?: {
+    sourceSha256?: string;
+  };
+}
+
 export interface ProductDetail {
   displayIdentity?: { name?: string; provider?: string; productCategory?: string };
   /** Original per-rate wording; optional on older immutable payloads. */
@@ -297,6 +482,8 @@ export interface ProductDetail {
   links?: ProductLinks;
   /** Original references retained before generic URL cleaning. */
   sourceDocuments?: ProductSourceDocument[];
+  /** Producer-standardized product detail (schemaVersion 2). */
+  standardized?: StandardizedProductDetail;
 }
 
 export interface RateConditions {
@@ -307,10 +494,14 @@ export interface RateConditions {
 export interface RateConditionEntry {
   id: string; rateFamily: 'deposit' | 'lending'; rateIndex: number;
   rateSourcePointer: string; tierSourcePointer?: string; sourcePointer: string; text: string;
+  /** Additive pre-parsed condition bounds from ProductDetail.standardized (schemaVersion 2). */
+  parsedCondition?: StandardizedParsedCondition;
+  conditionStatus?: StandardizedProductFact['conditionStatus'];
 }
 
 export interface DetailsPayload {
   schema_version: number;
+  detail_schema_version?: number;
   run_date: string;
   products: Record<string, ProductDetail>;
 }

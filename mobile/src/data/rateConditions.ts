@@ -1,10 +1,11 @@
 import { rowWork, type RowWorkControl } from './cooperativeRows';
 import { sha256 } from '@noble/hashes/sha256';
 import { bytesToHex, utf8ToBytes } from '@noble/hashes/utils';
-import type { CorePayload, DetailsPayload, Manifest, RateConditionEntry, RateConditions, RateRow, SectionKey } from '../types';
+import type { CorePayload, DetailsPayload, Manifest, RateConditionEntry, RateConditions, RateRow, SectionKey, StandardizedProductDetail } from '../types';
 import type { CoreIntegrityContext } from './sectionIntegrity';
 import { verifiedDetailsSha } from './detailsIdentity';
 import { isPublishedRateRow } from './rateRowIndex';
+import { getStandardizedDetail, isValidStandardizedFact } from './standardizedProductDetail';
 
 export interface RateConditionContext { core: CorePayload | null; details: DetailsPayload | null; manifest: Manifest | null; coreIntegrity: CoreIntegrityContext | null }
 export interface ScopedRateConditions {
@@ -12,12 +13,14 @@ export interface ScopedRateConditions {
   sourceSha256: string | null; generationId: string | null; coreSha256: string | null; detailsSha256: string | null;
 }
 const hex = (value: unknown): value is string => typeof value === 'string' && /^[a-f0-9]{64}$/.test(value);
+const standardizedIdHex = (value: unknown): value is string => typeof value === 'string' && /^[a-f0-9]{12,64}$/.test(value);
 const pointer = (value: unknown): value is string => typeof value === 'string' && value.length <= 512 && /^\/[A-Za-z0-9/]+$/.test(value);
 const ratePointerPattern = {
   deposit: /^((?:\/data)?)\/depositRates\/(?:0|[1-9][0-9]*)$/,
   lending: /^((?:\/data)?)\/lendingRates\/(?:0|[1-9][0-9]*)$/,
 };
 const tierPointerSuffix = /^\/tiers\/(?:0|[1-9][0-9]*)$/;
+const conditionPointerSuffix = /^\/(?:additionalInfo|applicabilityConditions\/(?:(?:0|[1-9][0-9]*)\/)?additionalInfo)$/;
 const keys = (value: object, allowed: string[]) => Object.keys(value).every(key => allowed.includes(key));
 // Hashes are pure functions of these two strings. Reusing the hash never caches
 // validation or provenance: mutations still pass every admission check below.
@@ -64,11 +67,62 @@ export function validRateConditions(value: unknown): value is RateConditions {
       base = row.tierSourcePointer;
     }
     const suffix = row.sourcePointer.slice(base.length);
-    if (!row.sourcePointer.startsWith(`${base}/`) || !/^\/(?:additionalInfo|applicabilityConditions\/(?:(?:0|[1-9][0-9]*)\/)?additionalInfo)$/.test(suffix) ||
+    if (!row.sourcePointer.startsWith(`${base}/`) || !conditionPointerSuffix.test(suffix) ||
         row.id !== rateConditionId(e.sourceSha256, row.sourcePointer)) return false;
     ids.add(row.id);
   }
   return true;
+}
+
+function readStandardizedRateConditions(
+  standardized: StandardizedProductDetail,
+  family: RateConditionEntry['rateFamily'],
+  rateIndex: number,
+): { valid: true; entries: RateConditionEntry[]; sourceSha256: string } | { valid: false } | null {
+  const sourceSha256 = standardized.sourceProvenance?.sourceSha256;
+  if (!hex(sourceSha256)) return null;
+  const entries: RateConditionEntry[] = [];
+  const seenIds = new Set<string>();
+  for (const fact of standardized.facts) {
+    if (!isValidStandardizedFact(fact) || fact.kind !== 'condition') continue;
+    if (fact.scope?.rateFamily !== family || !fact.scope.rateIndices?.includes(rateIndex)) continue;
+    const rateSourcePointer = fact.provenance?.rateSourcePointer;
+    const sourcePointer = fact.provenance?.sourcePointer;
+    const tierSourcePointer = fact.provenance?.tierSourcePointer;
+    // Product-level winner disclosures without rate source pointers are not row-scoped condition entries.
+    if (fact.parsedCondition?.kind === 'winner_rate' && !rateSourcePointer && !sourcePointer) continue;
+    if (!standardizedIdHex(fact.id) || seenIds.has(fact.id)) return { valid: false };
+    if (!pointer(rateSourcePointer) || !ratePointerPattern[family].test(rateSourcePointer)) return { valid: false };
+    let base = rateSourcePointer;
+    if (tierSourcePointer !== undefined) {
+      if (!pointer(tierSourcePointer) || !tierSourcePointer.startsWith(base) || !tierPointerSuffix.test(tierSourcePointer.slice(base.length))) {
+        return { valid: false };
+      }
+      base = tierSourcePointer;
+    }
+    if (!pointer(sourcePointer) || !sourcePointer.startsWith(`${base}/`) || !conditionPointerSuffix.test(sourcePointer.slice(base.length))) {
+      return { valid: false };
+    }
+    const rawText = (typeof fact.value === 'string' && fact.value.trim()
+      ? fact.value
+      : fact.condition?.trim()
+        ? fact.condition
+        : fact.label).trim();
+    if (!rawText || utf8ToBytes(rawText).length > 16384) return { valid: false };
+    seenIds.add(fact.id);
+    entries.push({
+      id: fact.id,
+      rateFamily: family,
+      rateIndex,
+      rateSourcePointer,
+      ...(tierSourcePointer !== undefined ? { tierSourcePointer } : {}),
+      sourcePointer,
+      text: rawText,
+      ...(fact.parsedCondition ? { parsedCondition: fact.parsedCondition } : {}),
+      conditionStatus: fact.conditionStatus,
+    });
+  }
+  return { valid: true, entries, sourceSha256 };
 }
 
 function readScopedRateConditions(row: RateRow, section: SectionKey, context: RateConditionContext | undefined,
@@ -81,10 +135,30 @@ function readScopedRateConditions(row: RateRow, section: SectionKey, context: Ra
       !hex(manifest.files.core.sha256) || !hex(manifest.files.details.sha256) || verifiedDetailsSha(details) !== manifest.files.details.sha256 ||
       core.run_date !== details.run_date || core.run_date !== manifest.run_date || !core.sections[section] ||
       !isPublishedRateRow(core.sections[section].rates, row)) return unavailable('Rate conditions unavailable: this rate and details are not verified from the same publication.');
-  const value = details.products[row.product_key]?.rateConditions;
+  const productDetail = details.products[row.product_key];
+  const family = section === 'Mortgage' ? 'lending' : 'deposit';
+  const standardized = getStandardizedDetail(productDetail);
+  if (standardized) {
+    const stdResult = readStandardizedRateConditions(standardized, family, row.rate_index!);
+    if (stdResult) {
+      if (!stdResult.valid) return unavailable('Rate conditions unavailable: the published condition record is invalid.');
+      if (!stdResult.entries.length) {
+        return unavailable('No rate-condition wording was supplied for this exact row. Eligibility remains unassessed.');
+      }
+      return {
+        status: 'available',
+        reason: 'Published wording for this exact rate row. This is not an eligibility decision.',
+        entries: stdResult.entries,
+        sourceSha256: stdResult.sourceSha256,
+        generationId: manifest.payload_revision?.generation_id ?? null,
+        coreSha256: manifest.files.core.sha256,
+        detailsSha256: manifest.files.details.sha256,
+      };
+    }
+  }
+  const value = productDetail?.rateConditions;
   if (value === undefined) return unavailable('Rate conditions unavailable in this publication. This does not mean the rate is unconditional.');
   if (!validate(value)) return unavailable('Rate conditions unavailable: the published condition record is invalid.');
-  const family = section === 'Mortgage' ? 'lending' : 'deposit';
   const entries = lookup ? lookup(value, family, row.rate_index!)
     : value.entries.filter(entry => entry.rateFamily === family && entry.rateIndex === row.rate_index);
   if (!entries.length) return unavailable('No rate-condition wording was supplied for this exact row. Eligibility remains unassessed.');

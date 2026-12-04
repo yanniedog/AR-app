@@ -1,5 +1,6 @@
 import type { NormalizedProductFact, NormalizedProductFactKind, NormalizedProductFactUnit, ProductDetail, RateRow, SectionKey } from '../types';
 import { Decimal } from '../lib/productTermsEngine/decimal';
+import { getStandardizedDetail, isValidStandardizedFact, standardizedFactToNormalized } from './standardizedProductDetail';
 
 
 export type FactCriterionOperator = 'exists' | 'eq' | 'gte' | 'lte';
@@ -94,6 +95,12 @@ function isFact(value: unknown): value is NormalizedProductFact {
 
 /** Runtime guard for downloaded payloads. Order and same-key variants are preserved. */
 export function normalizedProductFacts(detail: ProductDetail | null | undefined): NormalizedProductFact[] {
+  const standardized = getStandardizedDetail(detail);
+  if (standardized) {
+    return standardized.facts
+      .filter(isValidStandardizedFact)
+      .map(standardizedFactToNormalized);
+  }
   if (!Array.isArray(detail?.facts)) return [];
   return (detail.facts as unknown[]).filter(isFact);
 }

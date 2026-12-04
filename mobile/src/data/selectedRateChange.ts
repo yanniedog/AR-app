@@ -7,6 +7,7 @@ import { rateTierSignature } from './bankRateOverview';
 import { scopedRateConditions, type RateConditionContext } from './rateConditions';
 import { toFraction } from './rateNumbers';
 import { summarizeProductBestRateSeries } from './productHistoryModel';
+import { getStandardizedDetail } from './standardizedProductDetail';
 
 export type SelectedRateMetric = 'rate' | 'comparison_rate' | 'ongoing_rate';
 
@@ -72,14 +73,23 @@ function detailHash(context: RateConditionContext, row: RateRow, memo: Map<strin
   if (cached) return cached;
   const detail = context.details?.products[row.product_key];
   if (!detail) return null;
-  const value = hash([
-    detail.description,
-    detail.fees,
-    detail.eligibility,
-    detail.constraints,
-    detail.features,
-    detail.facts?.map(rateFactTerms),
-  ]);
+  const standardized = getStandardizedDetail(detail);
+  const value = standardized
+    ? hash([
+        standardized.identity,
+        standardized.access,
+        standardized.links,
+        standardized.documents,
+        standardized.facts,
+      ])
+    : hash([
+        detail.description,
+        detail.fees,
+        detail.eligibility,
+        detail.constraints,
+        detail.features,
+        detail.facts?.map(rateFactTerms),
+      ]);
   memo.set(row.product_key, value);
   return value;
 }
