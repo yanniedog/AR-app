@@ -76,7 +76,7 @@ def main(output, scope):
     if listing['total_count'] != len(listing['artifacts']):
         raise ValueError('Incomplete candidate artifacts')
     needed = {'apk': 'app-release.apk'}
-    for kind, behavior in [('bank', 'bank-rate-comparator'), ('tcu', 'tcu-balance-scope')]:
+    for kind, behavior in [('savings', 'savings-publication-catalogue'), ('bank', 'bank-rate-comparator'), ('tcu', 'tcu-balance-scope')]:
         if behavior in scope['behaviors']:
             needed[kind] = kind + '-actual.json'
     output.mkdir(parents=True, exist_ok=True)
