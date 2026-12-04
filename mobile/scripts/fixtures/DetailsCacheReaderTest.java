@@ -66,5 +66,6 @@ public final class DetailsCacheReaderTest {
     if (!java.util.Arrays.equals(expected.digest(), actual.digest())) throw new AssertionError("Real-size byte mismatch");
     equal(file.length(), position);
     System.out.println("details-cache assertions passed: " + assertions + "; bytes=" + position + "; chunks=" + chunks + "; elapsed_ms=" + (System.nanoTime() - started) / 1_000_000.0);
+    DetailsCachePagesTest.verify(file);
   }
 }
