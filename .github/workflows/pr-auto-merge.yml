@@ -14,7 +14,7 @@ on:
   # Required checks finishing is when a PR becomes mergeable; react at once
   # instead of waiting for the (best-effort, often delayed) schedule.
   workflow_run:
-    workflows: [app-ci, pr-bot-feedback-check, Pre-merge review status, CodeQL, Android emulator validation artifact, app-explorer, paired-financial-evidence]
+    workflows: [app-ci, pr-bot-feedback-check, pr-state-change, Pre-merge review status, CodeQL, Android emulator validation artifact, app-explorer, paired-financial-evidence]
     types: [completed]
   schedule:
     - cron: '7,22,37,52 * * * *'
