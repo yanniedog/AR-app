@@ -916,7 +916,6 @@ class Explorer {
         resultSwipes = 0;
         lastProgressAt = Date.now();
       }
-      }
       if (Date.now() - lastShot > 60000) {
         lastShot = Date.now();
         await this.snapshot(`audit ${Math.round((Date.now() - t0) / 60000)} min`, { auditElapsedMs: Date.now() - t0 });
