@@ -14,10 +14,12 @@ from paired_financial_viewport import PACKAGE, read, write
 
 
 TARGETS = {
-    'scroll rates 1': ('open app', 215),
-    'scroll rates 2': ('open app', 71),
-    'scroll rates back': ('open app', None),
-    'verify term deposit rates': ('open term deposits', 71),
+    'scroll rates 1': ('open app', 3, 215),
+    # Continue below the prior measured rows so the next original gesture's
+    # trailing card receives a canonical tier identity and bank measurement.
+    'scroll rates 2': ('scroll rates 1', 4, 71),
+    'scroll rates back': ('open app', 3, None),
+    'verify term deposit rates': ('open term deposits', 3, 71),
 }
 TOLERANCE = 8
 MAX_CORRECTIONS = 6
@@ -154,7 +156,7 @@ def align(directory, real):
     checkpoint = script[index]['name']
     if checkpoint not in TARGETS or script[index-1]['name'] != 'gesture: ' + checkpoint:
         raise ValueError('Paired anchor must follow its recorded real gesture')
-    reference, offset = TARGETS[checkpoint]
+    reference, ordinal, offset = TARGETS[checkpoint]
     names = [step['name'] for step in script[:index]]
     if names.count(reference) != 1:
         raise ValueError('Missing unique reference exposure')
@@ -162,9 +164,9 @@ def align(directory, real):
     reference_nodes = read(ref_file)['nodes']
     ref_body = list_body(reference_nodes)
     rows = complete_rows(reference_nodes, ref_body)
-    if len(rows) < 3:
-        raise ValueError('Reference did not show three complete priced tiers')
-    reference_top, anchor = rows[2]
+    if len(rows) < ordinal:
+        raise ValueError(f'{reference} did not show {ordinal} complete priced tiers')
+    reference_top, anchor = rows[ordinal - 1]
     previous = captures[-1]
     body = list_body(read(previous)['nodes'])
     target = body[1] + (reference_top - ref_body[1] if offset is None else offset)

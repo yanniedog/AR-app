@@ -5,6 +5,9 @@ on:
     paths:
       - '.github/workflows/native-financial-session.yml'
       - '.github/workflows/paired-financial-evidence.yml'
+      - 'mobile/tools/rate_movement_claims.py'
+      - 'mobile/tools/paired-financial/paired_financial_measure.py'
+      - 'mobile/tools/paired-financial/test_financial_rate_movement.py'
       - 'mobile/tools/paired-financial/paired_financial_capture.sh'
       - 'mobile/tools/paired-financial/paired_financial_session*'
       - 'mobile/tools/paired-financial/paired_financial_drag.py'

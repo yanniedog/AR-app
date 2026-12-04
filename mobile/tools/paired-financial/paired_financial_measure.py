@@ -16,6 +16,9 @@ from pathlib import Path
 from unittest.mock import patch
 
 import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from rate_movement_claims import CHANGE, verify_advertised_metric
+
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'app-explorer'))
 
 import rate_evidence
@@ -139,7 +142,8 @@ class SourceArchive:
 
     def measure(self, directory):
         with (patch.object(rate_sources, 'fetch', self.fetch), patch.object(rate_evidence, 'fetch', self.fetch),
-              patch.object(retail_rates, 'fetch', self.fetch), patch.object(rate_evidence, 'visible', visible_native)):
+              patch.object(retail_rates, 'fetch', self.fetch), patch.object(rate_evidence, 'visible', visible_native),
+              patch.object(rate_evidence, 'CHANGE', CHANGE)):
             result = {}
             rate_evidence.run(directory, result)
             if self.missing:
@@ -220,6 +224,7 @@ def movement_denominator(result, core, core_sha):
                     bps = math.floor((last-first)*100000 + .5)/10
                     if bps:
                         expected = dict(bps=bps, day=day)
+            verify_advertised_metric(card)
             claim = card.get('movement')
             if bool(claim) != bool(expected) or (expected and (
                     claim['bps'] != expected['bps'] or claim['basis'] != 'selected_tier')):

@@ -135,7 +135,7 @@ function FilterSheetInner({
     });
     return () => { cancelled = true; cancelScheduledCount(); };
   }, [visible, resultCount, deferredDraft]);
-  const draftCount = visible && counted?.draft === deferredDraft && counted.counter === resultCount ? counted.count : null;
+  const draftCount = visible && draft === deferredDraft && counted?.draft === draft && counted.counter === resultCount ? counted.count : null;
   const applyTitle = draftCount === null
     ? uiLabel('Apply')
     : uiJoin('Show', ' ', uiCount(draftCount), ' ', resultNoun === 'rates' ? draftCount === 1 ? 'Rate' : 'rates' : draftCount === 1 ? 'Product' : 'products');

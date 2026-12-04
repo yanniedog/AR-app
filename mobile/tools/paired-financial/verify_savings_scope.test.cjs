@@ -3,6 +3,18 @@ const assert = require('node:assert/strict');
 const test = require('node:test');
 const { validate, paths } = require('./verify_savings_scope.cjs');
 
+test('breadcrumb input admits only the optional string and plain binding', () => {
+  const prior = 'function buildBreadcrumbs({ section }: { section: string; }) { return section; }';
+  const updated = 'function buildBreadcrumbs({ section, catalogueView }: { section: string; catalogueView?: string; }) { return section; }';
+  validate(paths.crumbs, prior, updated);
+  for (const changed of [
+    updated.replace('catalogueView }', "catalogueView = 'published' }"),
+    updated.replace('catalogueView }', 'other: catalogueView }'),
+    updated.replace('catalogueView?: string;', 'catalogueView: number;'),
+  ])
+    assert.throws(() => validate(paths.crumbs, prior, changed));
+});
+
 const prior = `export function ProductDetail() {
   const enabled = !saving;
   return <AppText testID={selectedOfferRateId}>{publicResolution ? publicRateText(publicResolution) : formatRate(presentation.primary)}</AppText>;
@@ -48,8 +60,58 @@ test('missing legacy navigation fallback and unrelated route module code are ref
   for (const changed of [
     route.replace("'unlisted'", "'all'"),
     route.replace("'Savings'", "'TD'"),
+    route.replace('Catalogue()', 'Catalogue(view = "published")'),
     "import other from '../lib/other';\n" + route,
     route + '\ndoOtherWork();',
   ])
     assert.throws(() => validate(paths.route, initial, changed));
+});
+
+test('details-only catalogue keeps its default non-Savings filtering', () => {
+  const base = `export function detailsOnlyCatalogue(core: CorePayload, details: DetailsPayload) {
+  const rated = new Set(SECTION_KEYS.flatMap(section => core.sections[section].rates.map(row => row.product_key)));
+  return Object.entries(details.products).filter(([key]) => !rated.has(key) && mandatoryProductAllowed(key)).map(([key, detail]) => ({ key, description: typeof detail.description === 'string' ? detail.description : '', ...detailsDisplayIdentity(detail) })).sort((a, b) => (a.name ?? a.key).localeCompare(b.name ?? b.key));
+}`;
+  const scoped = `export function detailsOnlyCatalogue(core: CorePayload, details: DetailsPayload, section?: 'Savings') {
+  const rated = new Set(SECTION_KEYS.flatMap(section => core.sections[section].rates.map(row => row.product_key)));
+  const entries = [];
+  for (const [key, detail] of Object.entries(details.products)) {
+    if (rated.has(key) || !mandatoryProductAllowed(key)) continue;
+    const identity = detailsDisplayIdentity(detail);
+    if (section && identity.productCategory !== 'TRANS_AND_SAVINGS_ACCOUNTS') continue;
+    entries.push({ key, description: typeof detail.description === 'string' ? detail.description : '', ...identity });
+  }
+  return entries.sort((a, b) => (a.name ?? a.key).localeCompare(b.name ?? b.key));
+}`;
+  validate(paths.details, base, scoped);
+  for (const changed of [
+    scoped.replace('SECTION_KEYS.flatMap(section =>', "SECTION_KEYS.flatMap(section => section !== 'Savings' ? [] : "),
+    scoped.replace('if (section && identity', 'if (identity'),
+    scoped.replace('rated.has(key) ||', 'rated.has(key) &&'),
+  ])
+    assert.throws(() => validate(paths.details, base, changed));
+});
+
+test('Savings catalogue control and attributes must match the shipped expressions', () => {
+  const prior = `export function RatesWorkspace() {
+  return <View><Row id="a" /><Row id="b" />{x}</View>;
+}`;
+  const shipped = `export function RatesWorkspace() {
+  return <View>{depositProductCount !== null ? <Button variant="secondary" testID="open-deposit-catalogue"
+    title={uiJoin('All published products', ' · ', uiCount(depositProductCount))}
+    onPress={() => router.push({ pathname: '/catalogue', params: { section, view: 'published' } })} /> : null}
+    <Row id="a" testID={section === 'Savings' ? 'product-unlisted:' + encodeURIComponent(item.key) : undefined} />
+    <Row id="b" key={section === 'Savings' && availability === 'unlisted' ? \`unlisted-\${section}-\${pagination.page}-\${pageSize}\` : undefined} />{x}</View>;
+}`;
+  validate(paths.workspace, prior, shipped);
+  for (const changed of [
+    shipped.replace('/> : null}', "/> : <Button testID=\"details\" title=\"Product details\" onPress={() => router.push({ pathname: '/catalogue', params: { section, view: 'published' } })} />}"),
+    shipped.replace('/> : null}', '/> : undefined}'),
+    shipped.replace("view: 'published'", "view: 'tiers'"),
+    shipped.replace("'All published products'", "'All products'"),
+    shipped.replace('depositProductCount !== null', 'depositProductCount !== undefined'),
+    shipped.replace("section === 'Savings' ? 'product-unlisted:'", "section !== 'Mortgage' ? 'product-unlisted:'"),
+    shipped.replace("section === 'Savings' && availability", "section === 'Savings' || availability"),
+  ])
+    assert.throws(() => validate(paths.workspace, prior, changed));
 });

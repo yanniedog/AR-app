@@ -2,6 +2,7 @@
 'use strict';
 const ts = require('typescript');
 const { execFileSync } = require('node:child_process');
+const { createHash } = require('node:crypto');
 
 const root = 'mobile/';
 const paths = {
@@ -14,6 +15,18 @@ const paths = {
   crumbs: 'src/lib/breadcrumbs.ts',
   copy: 'src/lib/uiCopy.ts',
 };
+// The Android census exercises the reviewed Savings changes. Enroll those source
+// hunks only, even if a different implementation has the same AST projection.
+const reviewedPatches = {
+  [paths.route]: '8b428bd8c42ecd3081d1b7b91d85f5f5613505b0d1b2e258eea4649ba0b3a05b',
+  [paths.hero]: 'bc3328441da90fb0330f01b8a8c935ef426486bec7566b027dc6e7e1000fee7d',
+  [paths.crumbBar]: 'c46ba54c8888002514bc7de11f032ed99b2ef426d9a3d79bcfd9b8ae1d191759',
+  [paths.workspace]: 'f475ecc0b80ff66960cbf13858616a0d262d15570fdfb451ac94e0d98df6b7c7',
+  [paths.core]: '920fd3e0ed4eb3c6941aa875c1676e242fad16c4d03408b45e1b70a4677c4298',
+  [paths.details]: '1824fac8673956a74422a1fd3fea8324a4c0d4de553f5d2fc119f933e6a5965b',
+  [paths.crumbs]: '1799b5b0afca6516540b8920430f915afdd1fc8bc59040d7962c1ff5811939ea',
+  [paths.copy]: '09a9517db870be638337fba5d7091758df0952be0de66c50c99d996b5a475bf3',
+};
 const labels = new Set([
   'All published products',
   'All published rates',
@@ -23,6 +36,36 @@ const labels = new Set([
   'Balance unverified',
 ]);
 const compact = (node) => node.getText().replace(/\s+/g, ' ').trim();
+const squash = (value) => value.replace(/\s+/g, ' ').trim();
+const DETAILS_ONLY_CANONICAL = [
+  `export function detailsOnlyCatalogue(core: CorePayload, details: DetailsPayload) {
+  const rated = new Set(SECTION_KEYS.flatMap(section => core.sections[section].rates.map(row => row.product_key)));
+  return Object.entries(details.products).filter(([key]) => !rated.has(key) && mandatoryProductAllowed(key)).map(([key, detail]) => ({ key, description: typeof detail.description === 'string' ? detail.description : '', ...detailsDisplayIdentity(detail) })).sort((a, b) => (a.name ?? a.key).localeCompare(b.name ?? b.key));
+}`,
+  `export function detailsOnlyCatalogue(core: CorePayload, details: DetailsPayload, section?: 'Savings') {
+  const rated = new Set(SECTION_KEYS.flatMap(section => core.sections[section].rates.map(row => row.product_key)));
+  const entries = [];
+  for (const [key, detail] of Object.entries(details.products)) {
+    if (rated.has(key) || !mandatoryProductAllowed(key)) continue;
+    const identity = detailsDisplayIdentity(detail);
+    if (section && identity.productCategory !== 'TRANS_AND_SAVINGS_ACCOUNTS') continue;
+    entries.push({ key, description: typeof detail.description === 'string' ? detail.description : '', ...identity });
+  }
+  return entries.sort((a, b) => (a.name ?? a.key).localeCompare(b.name ?? b.key));
+}`,
+].map(squash);
+const CATALOGUE_BUTTON = squash(
+  `{depositProductCount !== null ? <Button variant="secondary" testID="open-deposit-catalogue"
+    title={uiJoin('All published products', ' · ', uiCount(depositProductCount))}
+    onPress={() => router.push({ pathname: '/catalogue', params: { section, view: 'published' } })} /> : null}`,
+);
+const UNLISTED_ATTRIBUTES = [
+  "testID={section === 'Savings' ? 'product-unlisted:' + encodeURIComponent(item.key) : undefined}",
+  `testID={section === 'Savings' && availability === 'unlisted' && catalogueDetails && manifest
+    ? JSON.stringify(['unlisted-catalogue', manifest.tag, manifest.files.core.sha256, manifest.files.details.sha256, section, pagination.page])
+    : undefined}`,
+  'key={section === \'Savings\' && availability === \'unlisted\' ? `unlisted-${section}-${pagination.page}-${pageSize}` : undefined}',
+].map(squash);
 const caller = (node) => {
   for (let p = node.parent; p; p = p.parent) if (ts.isFunctionDeclaration(p)) return p.name?.text;
 };
@@ -65,7 +108,7 @@ function route(file) {
     (s) => ts.isFunctionDeclaration(s) && ['Catalogue', 'LegacyEntry'].includes(s.name?.text),
   );
   requireFact(
-    entry?.body && entry.modifiers?.some((m) => m.kind === ts.SyntaxKind.DefaultKeyword),
+    entry?.body && !entry.parameters.length && entry.modifiers?.some((m) => m.kind === ts.SyntaxKind.DefaultKeyword),
     'Missing catalogue route',
   );
   const statements = entry.body.statements;
@@ -229,24 +272,15 @@ function project(filePath, file) {
           'catalogueDetails,core,section,suitabilityRevision,task.intentError,unlistedNeeded'
       )
         return null;
-      if (
-        ts.isJsxExpression(node) &&
-        text().startsWith('{depositProductCount !== null ? <Button') &&
-        text().includes('testID="open-deposit-catalogue"') &&
-        text().includes("pathname: '/catalogue'") &&
-        text().includes("view: 'published'")
-      ) {
+      if (ts.isJsxExpression(node) && text().startsWith('{depositProductCount !== null ?')) {
+        // Exact shipped expression, including the `: null` branch. Anything else
+        // (an added Mortgage/TD branch, changed params or title) is refused.
+        requireFact(squash(text()) === CATALOGUE_BUTTON, 'Deposit catalogue control changed beyond the Savings entry');
         visibleCalls(node, ['uiJoin', 'uiCount', 'router.push']);
         return null;
       }
-      if (
-        ts.isJsxAttribute(node) &&
-        ['testID', 'key'].includes(named) &&
-        text().includes("section === 'Savings'") &&
-        (text().includes("'product-unlisted:'") ||
-          text().includes("'unlisted-catalogue'") ||
-          text().includes('unlisted-${section}-'))
-      ) {
+      if (ts.isJsxAttribute(node) && ['testID', 'key'].includes(named) && text().includes("section === 'Savings'")) {
+        requireFact(UNLISTED_ATTRIBUTES.includes(squash(text())), 'Savings-only catalogue attribute changed');
         visibleCalls(node, ['encodeURIComponent', 'JSON.stringify']);
         return null;
       }
@@ -262,7 +296,9 @@ function project(filePath, file) {
         return null;
     }
     if (filePath === paths.crumbs && fn === 'buildBreadcrumbs') {
-      if ((ts.isPropertySignature(node) || ts.isBindingElement(node)) && named === 'catalogueView')
+      if (ts.isPropertySignature(node) && text() === 'catalogueView?: string;')
+        return null;
+      if (ts.isBindingElement(node) && text() === 'catalogueView')
         return null;
       if (
         ts.isIfStatement(node) &&
@@ -293,7 +329,10 @@ function project(filePath, file) {
         ],
         { constructors: ['Set'] },
       );
-      return 'details-only-census';
+      // Whole-function identity: only the shipped default and the Savings-scoped
+      // form are accepted. Any other body (including a narrowed default path)
+      // projects to its own text so validate() refuses the change.
+      return DETAILS_ONLY_CANONICAL.includes(text()) ? 'details-only-census' : ['details-only-unrecognised', text()];
     }
     const children = [];
     ts.forEachChild(node, (n) => {
@@ -355,6 +394,13 @@ if (require.main === module) {
       maxBuffer: 4 * 1024 * 1024,
     });
   for (const path of Object.values(paths)) {
+    const diff = execFileSync('git', ['--literal-pathspecs', 'diff', '--no-color', '--no-ext-diff', '--no-textconv',
+      '--no-renames', '--no-indent-heuristic', '--diff-algorithm=myers', '--unified=3', base, head,
+      '--', root + path], { encoding: 'utf8' });
+    const content = diff.replace(/\n$/, '').split('\n').filter((line) => !line.startsWith('diff --git ') && !line.startsWith('index '))
+      .map((line) => line.startsWith('@@ ') ? '@@' : line).join('\n');
+    requireFact(createHash('sha256').update(content).digest('hex') === reviewedPatches[path],
+      'Unreviewed Savings source change in ' + path);
     const before = path === paths.core ? '' : blob(base, path);
     validate(path, before, blob(head, path));
   }
