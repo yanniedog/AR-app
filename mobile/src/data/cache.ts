@@ -19,6 +19,7 @@ import { normalizeRbaMarketOutlook } from './rbaMarketOutlookParse';
 import type { PersistedSuitabilityIndex } from './suitabilityIndex';
 import { normalizeCoreWithIntegrity, sealCoreHistoryAsync, type CoreIntegrityContext } from './sectionIntegrity';
 import { createV3GenerationCache } from './v3GenerationCache';
+import { debugLog } from '../lib/debugLog';
 import { createBankSpreadContentCache } from './bankSpreadContentCache';
 import { assertNoRevisionRollback, samePayloadIdentity } from './payloadRevision';
 import type { DatesIndex } from './datesIndex';
@@ -530,9 +531,11 @@ export const cache = {
         try {
           const paged = await readVerifiedDetailsPages(file, contentSha, progress);
           if (paged) return bindVerifiedDetails(paged, meta?.detailsSha);
-        } catch {
+        } catch (error) {
           // A paged-read failure (native bug, invalid page plan, transient
-          // read error) falls through to the whole-file reader below.
+          // read error) falls through to the whole-file reader below; record
+          // it so a silently degraded optimization stays visible.
+          debugLog.warn('details-cache', `Paged read failed; using whole-file reader: ${String((error as Error)?.message ?? error).slice(0, 300)}`);
         }
       }
       const text = await readDetailsCacheText(file, readText, progress?.checkpoint);

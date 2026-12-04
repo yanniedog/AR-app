@@ -259,6 +259,7 @@ it('publishes one verified object after all native product pages and keeps speci
     '"__proto__":{"minimum":"10000.00"},"duplicate":"new",', '"final":{"condition":"a,}\\\"b"}}}'];
   const whole = chunks.join('');
   const digest = (text: string) => jest.requireActual('node:crypto').createHash('sha256').update(text).digest('hex');
+  jest.spyOn(Crypto, 'digestStringAsync').mockImplementation(async (_algorithm, text) => digest(text));
   let start = 0;
   const pages = chunks.map(text => {
     const page = { start, length: Buffer.byteLength(text), sha256: digest(text) };
@@ -268,9 +269,20 @@ it('publishes one verified object after all native product pages and keeps speci
   installBytes(Buffer.from(whole));
   jest.spyOn(cache, 'readMeta').mockResolvedValue({ manifest, coreSha: manifest.files.core.sha256,
     detailsSha: sha, source: 'remote', savedAt: manifest.generated_at });
-  jest.mocked(FileSystem.readAsStringAsync).mockResolvedValue(JSON.stringify({ schemaVersion: 1, assetSha256: sha, contentSha256: digest(whole) }));
+  jest.mocked(FileSystem.readAsStringAsync).mockImplementation(async (name, options) => {
+    if (name.endsWith('.verified')) return JSON.stringify({ schemaVersion: 1, assetSha256: sha, contentSha256: digest(whole) });
+    if (options?.encoding !== 'base64') throw new Error('Unbounded UTF-8 read');
+    const position = options.position ?? 0;
+    return Buffer.from(whole).subarray(position, position + (options?.length ?? Buffer.byteLength(whole))).toString('base64');
+  });
   const plan = jest.fn(async () => pages);
-  const read = jest.fn(async (_file: string, offset: number) => chunks[pages.findIndex(page => page.start === offset)]);
+  const read = jest.fn(async (_file: string, offset: number, length: number, pageSha256: string) => {
+    const index = pages.findIndex(page => page.start === offset);
+    expect(index).toBeGreaterThanOrEqual(0);
+    expect(length).toBe(pages[index].length);
+    expect(pageSha256).toBe(pages[index].sha256);
+    return chunks[index];
+  });
   jest.mocked(getNativeHistoryCodec).mockReturnValue({
     planDetailsPagesAsync: plan, readDetailsPageAsync: read,
   } as unknown as ReturnType<typeof getNativeHistoryCodec>);
@@ -280,6 +292,9 @@ it('publishes one verified object after all native product pages and keeps speci
   expect(Object.hasOwn(details!.products, '__proto__')).toBe(true);
   expect(plan).toHaveBeenCalledWith(expect.stringContaining(sha), digest(whole));
   expect(read).toHaveBeenCalledTimes(3);
+  for (const page of pages) expect(read).toHaveBeenCalledWith(expect.stringContaining(sha), page.start, page.length, page.sha256);
   read.mockRejectedValueOnce(new Error('Page changed after whole-file verification'));
-  expect(await cache.readDetails()).toBeNull();
+  const fallbackDetails = await cache.readDetails();
+  expect(fallbackDetails).toEqual(JSON.parse(whole));
+  expect(verifiedDetailsSha(fallbackDetails!)).toBe(sha);
 });
