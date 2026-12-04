@@ -12,6 +12,7 @@ export interface AccountingResult {
   valid: boolean;
   excludedRates: number;
   productsWithoutRates: number;
+  providersWithoutRates: number;
   sourceProducts: number;
   sourceRates: number;
   publishedRates: number;
@@ -23,7 +24,7 @@ export interface AccountingResult {
 export function validatePayloadAccounting(snapshot: AppHealthDataSnapshot): AccountingResult {
   const raw = snapshot.core?.coverage?.payload_accounting;
   const result: AccountingResult = { present: raw != null, valid: false, excludedRates: 0,
-    productsWithoutRates: 0, sourceProducts: 0, sourceRates: 0, publishedRates: 0,
+    productsWithoutRates: 0, providersWithoutRates: 0, sourceProducts: 0, sourceRates: 0, publishedRates: 0,
     publishedProducts: 0, providersWithRates: 0 };
   const a = object(raw);
   const sections = object(a?.sections);
@@ -69,6 +70,7 @@ export function validatePayloadAccounting(snapshot: AppHealthDataSnapshot): Acco
       a.published_products !== new Set(rows.map((r) => r.product_key).filter(Boolean)).size + (impacts?.products ?? 0) ||
       a.providers_with_published_rates !== new Set(rows.map((r) => r.provider).filter(Boolean)).size + (impacts?.providers ?? 0)) return result;
   return { present: true, valid: true, excludedRates, productsWithoutRates: Number(a.products_without_published_rates),
+    providersWithoutRates: Number(a.providers_with_products) - Number(a.providers_with_published_rates),
     sourceProducts: Number(a.source_products), sourceRates, publishedRates,
     publishedProducts: Number(a.published_products), providersWithRates: Number(a.providers_with_published_rates) };
 }

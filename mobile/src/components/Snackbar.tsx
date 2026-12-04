@@ -53,7 +53,14 @@ export function UndoSnackbar({
           hitSlop={8}
           accessibilityRole="button"
           accessibilityLabel="Undo"
-          style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}
+          style={({ pressed }) => ({
+            minWidth: 48,
+            minHeight: 48,
+            justifyContent: 'center',
+            alignItems: 'center',
+            paddingHorizontal: 8,
+            opacity: pressed ? 0.7 : 1,
+          })}
         >
           <AppText variant="small" weight="700" style={{ color: theme.colors.primary }}>{uiLabel("Undo")}</AppText>
         </Pressable>

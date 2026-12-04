@@ -186,17 +186,24 @@ export function installAppHealthTransportGuard(options: {
       url,
       purpose,
       () => {
-        if (permittedOfficialData) {
-          // React Native's XHR-backed fetch ignores redirect:error. Expo's
-          // native transport disables redirect following before sending a hop.
+        if (permittedOfficialData || permittedExternal) {
+          // React Native's XHR-backed fetch ignores redirect:'error' and
+          // redirect:'manual'. Expo's native transport respects redirect mode
+          // so cross-domain 3xx hops never resolve as an unallowlisted URL.
+          const redirect = permittedOfficialData ? 'error' : 'manual';
           if (Platform.OS === 'web') {
-            return Reflect.apply(originalFetch, target, [url, { ...init, redirect: 'error' }]) as ReturnType<typeof fetch>;
+            return Reflect.apply(originalFetch, target, [url, { ...init, redirect }]) as ReturnType<typeof fetch>;
           }
-          // Load only on the approved official-data path; local audits need no native transport.
+          // Load only on approved native redirect-controlled paths; local audits need no native transport.
           // eslint-disable-next-line @typescript-eslint/no-require-imports
           const { fetch: nativeFetch } = require('expo/fetch') as typeof import('expo/fetch');
-          return nativeFetch(url, { method: 'GET', credentials: 'omit',
-            headers: init?.headers, signal: init?.signal ?? undefined, redirect: 'error' });
+          return nativeFetch(url, {
+            method: permittedOfficialData ? 'GET' : init?.method,
+            credentials: 'omit',
+            headers: init?.headers,
+            signal: init?.signal ?? undefined,
+            redirect,
+          });
         }
         // React Native implements fetch on top of XMLHttpRequest. Mark only
         // the synchronous XHR created by this already-authorized fetch call;

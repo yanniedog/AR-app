@@ -1,6 +1,6 @@
 import { usePublicRateCatalogue } from '../../src/data/publicRateCatalogue';
 import { publicOfferSelectionToken } from '../../src/data/publicOfferIdentity';
-import { publicComparisonCore, publicRateScenario, resolveLocalCurrentRate } from '../../src/data/publicRateIntegration';
+import { publicComparisonCoreForSelections, publicRateScenario, resolveLocalCurrentRate } from '../../src/data/publicRateIntegration';
 import { uiCount, uiDate, uiJoin, uiLabel, uiNumber, uiProductName, uiProviderName, uiSectionName, type UiCopy } from "../../src/lib/uiCopy";
 import { mandatoryEligibleRows } from '../../src/data/eligibilityGate';
 import { useIsFocused, useScrollToTop } from '@react-navigation/native';
@@ -212,10 +212,11 @@ export default function MyRates() {
 
   const [deferredPositionsReady, setDeferredPositionsReady] = useState(false);
   useEffect(() => {
-    if (!focused || !contentReady || !shouldDeferPositions) {
+    if (!contentReady || !shouldDeferPositions) {
       setDeferredPositionsReady(false);
       return;
     }
+    if (!focused || deferredPositionsReady) return;
     let mounted = true;
     const cancel = scheduleAfterInteractions(() => {
       if (mounted) setDeferredPositionsReady(true);
@@ -224,7 +225,7 @@ export default function MyRates() {
       mounted = false;
       cancel();
     };
-  }, [focused, contentReady, shouldDeferPositions]);
+  }, [focused, contentReady, shouldDeferPositions, deferredPositionsReady]);
 
   const positionsReady = !shouldDeferPositions || deferredPositionsReady;
   const positionsFocused = focused && contentReady && positionsReady && scenarioStatus === 'ready';
@@ -253,18 +254,12 @@ export default function MyRates() {
     (row: RateRow) => publicRateScenario('TD', scenario, profileFilters, row),
     [scenario, profileFilters],
   );
-  // One cooperative expand+price pass per section — never sync publicComparisonCore
-  // across Mortgage/Savings/TD on Saved mount.
-  const mortgagePricing = useResolvedPublicRankingRows({
-    sourceRows: core?.sections.Mortgage?.rates ?? [],
-    catalogue: publicCatalogue,
-    section: 'Mortgage',
-    candidates: positionsReady && hasPosition('Mortgage') ? null : EMPTY_POSITION_ROWS,
-    sectionScenario: mortgageSectionScenario,
-    rowScenario: mortgageRowScenario,
-    focused: positionsFocused && hasPosition('Mortgage'),
-    revision: suitabilityRevision,
-  });
+  const pricingContextKey = useMemo(
+    () => JSON.stringify([scenario, profileFilters]),
+    [scenario, profileFilters],
+  );
+  // One cooperative expand+price pass at a time — never run Mortgage/Savings/TD
+  // simultaneously on the JS thread, and keep resolutionContextKey warm across blur.
   const savingsPricing = useResolvedPublicRankingRows({
     sourceRows: core?.sections.Savings?.rates ?? [],
     catalogue: publicCatalogue,
@@ -274,6 +269,7 @@ export default function MyRates() {
     rowScenario: savingsRowScenario,
     focused: positionsFocused && hasPosition('Savings'),
     revision: suitabilityRevision,
+    resolutionContextKey: pricingContextKey,
   });
   const tdPricing = useResolvedPublicRankingRows({
     sourceRows: core?.sections.TD?.rates ?? [],
@@ -282,8 +278,22 @@ export default function MyRates() {
     candidates: positionsReady && hasPosition('TD') ? null : EMPTY_POSITION_ROWS,
     sectionScenario: tdSectionScenario,
     rowScenario: tdRowScenario,
-    focused: positionsFocused && hasPosition('TD'),
+    focused: positionsFocused && hasPosition('TD') && (!hasPosition('Savings') || savingsPricing.ready),
     revision: suitabilityRevision,
+    resolutionContextKey: pricingContextKey,
+  });
+  const mortgagePricing = useResolvedPublicRankingRows({
+    sourceRows: core?.sections.Mortgage?.rates ?? [],
+    catalogue: publicCatalogue,
+    section: 'Mortgage',
+    candidates: positionsReady && hasPosition('Mortgage') ? null : EMPTY_POSITION_ROWS,
+    sectionScenario: mortgageSectionScenario,
+    rowScenario: mortgageRowScenario,
+    focused: positionsFocused && hasPosition('Mortgage')
+      && (!hasPosition('Savings') || savingsPricing.ready)
+      && (!hasPosition('TD') || tdPricing.ready),
+    revision: suitabilityRevision,
+    resolutionContextKey: pricingContextKey,
   });
   const sectionPricing = useMemo(() => ({
     Mortgage: { resolution: mortgagePricing.resolution, ready: mortgagePricing.ready },
@@ -380,8 +390,8 @@ export default function MyRates() {
   }, []);
   const toggleSelection = useCallback((token: string) => {
     if (!core || !comparisonTokens.has(token)) return;
-    const update = toggleCompareSelection(publicComparisonCore(core, publicCatalogue,
-      section => publicRateScenario(section, scenario, profileFilters)), activeSelection, token);
+    const update = toggleCompareSelection(publicComparisonCoreForSelections(core, publicCatalogue,
+      section => publicRateScenario(section, scenario, profileFilters), [...activeSelection, token]), activeSelection, token);
     if (update.rejection === 'limit_reached') {
       Alert.alert('Maximum 4 rates');
       return;
@@ -398,8 +408,8 @@ export default function MyRates() {
   }, [activeSelection, comparisonTokens, core, publicCatalogue, scenario, profileFilters]);
   const findExactRow = useCallback((token: string): RateRow | null => {
     if (!core) return null;
-    const effectiveCore = publicComparisonCore(core, publicCatalogue,
-      section => publicRateScenario(section, scenario, profileFilters));
+    const effectiveCore = publicComparisonCoreForSelections(core, publicCatalogue,
+      section => publicRateScenario(section, scenario, profileFilters), [token]);
     return resolveCompareSelections(effectiveCore, [token])[0]?.row ?? null;
   }, [core, publicCatalogue, scenario, profileFilters]);
   const ensureExactPair = useCallback((...args: unknown[]) => {
@@ -460,10 +470,10 @@ export default function MyRates() {
     return { expectedPath: '/compare' };
   }, [activeSelection]);
   const coreRevision = core ? `${core.run_date}:${coreSha}` : null;
-  const savedRenderRevision = `${coreRevision ?? 'none'}:${positions.length}:${items.length}:${unavailableRefs.length}:${subscriptions.length}:${selectMode ? 'select' : 'view'}:${activeSelection.join(',')}`;
+  const savedRenderRevision = `${coreRevision ?? 'none'}:${positions.length}:${items.length}:${unavailableRefs.length}:${subscriptions.length}`;
   const savedLogoIds = useMemo(
-    () => selectMode ? [] : items.map(({ ref }) => `saved:${ref.id}`),
-    [items, selectMode],
+    () => items.map(({ ref }) => `saved:${ref.id}`),
+    [items],
   );
   const savedLogos = useLogoReadiness(savedRenderRevision, savedLogoIds);
   const openSavedProduct = useCallback(({ ref, row }: ResolvedSavedRate) => {

@@ -617,7 +617,11 @@ function evaluateRibbonReconciliation(
     } else if (declared !== actual) {
       const positiveDelta = declared - actual;
       const sourceExclusion = accounting.valid
-        ? name === 'rates' ? accounting.excludedRates : name === 'products' ? accounting.productsWithoutRates : 0
+        ? name === 'rates'
+          ? accounting.excludedRates
+          : name === 'products'
+            ? accounting.productsWithoutRates
+            : accounting.providersWithoutRates
         : 0;
       if (positiveDelta > 0 && positiveDelta === sourceExclusion + (quarantineImpacts?.[name] ?? 0)) {
         declaredCountAdjustments += 1;

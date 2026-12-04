@@ -570,11 +570,11 @@ class Explorer {
     return { keyboardBounds: after, keyboardMeasurement: 'measured' };
   }
 
-  async record(name, extra = {}, settleTimeout = this.args.settleTimeoutMs, since = Date.now(), until) {
+  async record(name, extra = {}, settleTimeout = this.args.settleTimeoutMs, since = Date.now(), until, { passive = false } = {}) {
     const index = String(this.steps.length + 1).padStart(3, '0');
     const slug = `${index}-${String(name).replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '').slice(0, 50).toLowerCase()}`;
     const anrBefore = systemDialogs.filter(d => d.ours).length;
-    const before = this.current.nodes.length ? fingerprint(this.current.nodes) : null;
+    const before = !passive && this.current.nodes.length ? fingerprint(this.current.nodes) : null;
     // Bind relative-date assertions to the emulator's own day on both sides of
     // every capture, including the non-session screenshots audit.
     const captureDay = sh('date +%F', { allowFail: true })?.trim();
@@ -786,7 +786,7 @@ class Explorer {
     while (Date.now() - t0 < 60000) {
       await sleep(2000);
       const text = (await dumpUi()).nodes.map(n => n.text).join(' ');
-      if (!/[\d,]+ \/ [\d,]+/.test(text)) return;
+      if (!/Checks\s+[\d,]+\s*\/\s*[\d,]+|[\d,]+\s*\/\s*[\d,]+\s+Checks/.test(text)) return;
     }
     sh(`am force-stop ${PKG}`, { allowFail: true });
     await this.relaunch();
@@ -885,16 +885,17 @@ class Explorer {
       if (found) url = found;
       if (texts.some(t => /Audit runner failed/.test(t))) outcome = 'runner failed';
       if (texts.some(t => /Audit cancelled/.test(t))) outcome = 'cancelled';
-      const counter = texts.join(' ').match(/([\d,]+) \/ ([\d,]+)/);
+      const uploading = texts.some(t => /^(Preparing|Uploading|Verifying) ?$/.test(t.trim()));
+      const failedUpload = texts.some(t => /Upload failed|Upload uncertain/.test(t));
+      const counter = texts.join(' ').match(/Checks\s+([\d,]+)\s*\/\s*([\d,]+)|([\d,]+)\s*\/\s*([\d,]+)\s+Checks/);
       if (counter && counter[0] !== lastCounter) { lastCounter = counter[0]; lastProgressAt = Date.now(); }
+      else if (uploading) { lastProgressAt = Date.now(); }
       if (Date.now() - lastProgressAt > stallMs) {
         outcome = `stalled at ${lastCounter ?? 'start'}`;
         await this.snapshot('audit stalled', { error: outcome, auditElapsedMs: Date.now() - t0 });
         await this.cancelAudit();
         break;
       }
-      const uploading = texts.some(t => /^(Preparing|Uploading|Verifying) ?$/.test(t.trim()));
-      const failedUpload = texts.some(t => /Upload failed|Upload uncertain/.test(t));
       if (Date.now() - lastShot > 60000) {
         lastShot = Date.now();
         await this.snapshot(`audit ${Math.round((Date.now() - t0) / 60000)} min`, { auditElapsedMs: Date.now() - t0 });
@@ -1074,7 +1075,7 @@ class Explorer {
     }
     if (step.wait) {
       await sleep(step.wait);
-      return this.record(label);
+      return this.record(label, {}, undefined, Date.now(), undefined, { passive: true });
     }
     if (step.waitFor) {
       const t0 = Date.now();
@@ -1093,7 +1094,7 @@ class Explorer {
       return this.record(label);
     }
     if (step.shot) {
-      const rec = await this.record(step.shot);
+      const rec = await this.record(step.shot, {}, undefined, Date.now(), undefined, { passive: true });
       await this.postconditions(step, rec);
       return rec;
     }

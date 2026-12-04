@@ -272,4 +272,29 @@ describe('yieldToUi', () => {
     expect(work).toHaveBeenCalledTimes(1);
     jest.useRealTimers();
   });
+
+  it('caps consecutive native scheduler yields so macrotask timers are never starved', async () => {
+    jest.useFakeTimers();
+    try {
+      const events: string[] = [];
+      const queue: (() => null)[] = [];
+      const schedule = jest.fn((_priority: number, callback: () => null) => queue.push(callback));
+      installScheduler({ unstable_NormalPriority: 3, unstable_scheduleCallback: schedule });
+      setTimeout(() => events.push('timer'), 0);
+
+      for (let i = 0; i < 4; i++) {
+        const pending = yieldToUi(0);
+        expect(queue).toHaveLength(1);
+        queue.shift()!();
+        await pending;
+      }
+      expect(events).toEqual([]);
+
+      const fifth = yieldToUi(0);
+      expect(schedule).toHaveBeenCalledTimes(4);
+      await jest.runOnlyPendingTimersAsync();
+      await fifth;
+      expect(events).toEqual(['timer']);
+    } finally { jest.useRealTimers(); }
+  });
 });
