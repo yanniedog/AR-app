@@ -1298,10 +1298,15 @@ export default function RatesWorkspace() {
           contentContainerStyle={{ ...screenScrollContentStyle(theme, 0, controlsWidth), paddingTop: 8, paddingBottom: 8 }}>
           <View testID="rates-task-controls" style={{ gap: 8 }}>
             <SegmentedControl options={sectionOptions} value={section} onChange={changeSection} />
-            {depositProductCount !== null ? <Button variant="secondary" testID="open-deposit-catalogue"
-              title={uiJoin('All published products', ' · ', uiCount(depositProductCount))}
-              onPress={() => router.push({ pathname: '/catalogue', params: { section, view: 'published' } })} /> : null}
-            <SearchBar value={uiRatesQuery(task)} onChangeText={setQuery} placeholder="Search" accessibilityLabel="Search rates or banks" />
+            <Row>
+              <View style={{ flex: 1 }}>
+                <SearchBar value={uiRatesQuery(task)} onChangeText={setQuery} placeholder="Search" accessibilityLabel="Search rates or banks" />
+              </View>
+              {depositProductCount !== null ? <Button variant="secondary" testID="open-deposit-catalogue"
+                style={{ maxWidth: '48%', paddingHorizontal: 8, paddingVertical: 0 }}
+                title={uiJoin('All published products', ' · ', uiCount(depositProductCount))}
+                onPress={() => router.push({ pathname: '/catalogue', params: { section, view: 'published' } })} /> : null}
+            </Row>
             <Row gap={2} style={{ flexWrap: 'wrap', justifyContent: 'space-between' }}>
               <IconAction icon="options" word="Filter" label={uiLabel('Filter')} badge={filterCount || undefined}
                 accessibilityLabel={filterCount ? uiJoin('Temporary filters', ' (', uiCount(filterCount), ')') : uiLabel('Temporary filters')}
