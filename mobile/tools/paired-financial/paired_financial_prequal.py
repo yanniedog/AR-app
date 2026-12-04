@@ -61,8 +61,6 @@ def recipe(content):
 def cached_builds(matrix, pr):
     if not matrix:
         return
-    for item in matrix:
-        item['cacheId'] = 0
     desired = recipe((HERE.parents[2]/WORKFLOW).read_text())
     owner = int(os.environ.get('GITHUB_RUN_ID','0'))
     listing = github('actions/workflows/financial-driver-prequalification.yml/runs?event=pull_request&per_page=30')
@@ -138,8 +136,16 @@ def plan(directory):
             raise ValueError('Driver reference closed without merging')
         if not re.fullmatch(r'[a-f0-9]{40}', sha):
             raise ValueError('Wrong driver reference SHA')
-        matrix.append(dict(pr=number, sha=sha, behavior=CASES[number][0]))
-    cached_builds(matrix,pr)
+        matrix.append(dict(pr=number, sha=sha, behavior=CASES[number][0], cacheId=0))
+    cached = [dict(item) for item in matrix]
+    try:
+        cached_builds(cached, pr)
+    except (subprocess.CalledProcessError, subprocess.TimeoutExpired) as error:
+        # Optional reuse cannot establish provenance when Actions is unavailable.
+        # Build every already-verified exact source through the normal fresh job.
+        print(f'Prior Android build metadata unavailable; building from source: {error}', file=sys.stderr)
+    else:
+        matrix = cached
     write(directory / 'plan.json', {'include':matrix})
 
 
