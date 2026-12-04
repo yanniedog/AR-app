@@ -283,33 +283,18 @@ export function buildEconomicOutlookFromCsv(input: {
   absHeadlinePublicationDate?: string;
 }, fetchedAt = new Date().toISOString()): EconomicOutlookPayload {
   // Soft-skip series missing from a table so unit fixtures can ship one column.
+  let absHeadline: ParsedSeries | null = null;
+  if (input.absHeadline) {
+    try {
+      absHeadline = parseAbsCpiCsv(input.absHeadline, input.absHeadlinePublicationDate);
+    } catch {
+      // A malformed monthly series leaves the RBA table available.
+    }
+  }
   const indicators = INDICATOR_DEFINITIONS.flatMap((definition) => {
     try {
-      let parsed = parseRbaSeriesCsv(input[definition.source], definition.seriesId);
-      let sourceUrl: string = URLS[definition.source];
-      let frequency = definition.frequency;
-      let shortLabel = definition.shortLabel;
-      if (definition.id === 'headline_inflation' && input.absHeadline) {
-        try {
-          const abs = parseAbsCpiCsv(
-            input.absHeadline,
-            input.absHeadlinePublicationDate ?? '',
-          );
-          parsed = preferNewerSeries(abs, parsed);
-          if (parsed.sourceAgency === 'abs') {
-            sourceUrl = ABS_CPI_RELEASE_URL;
-            frequency = 'monthly';
-            shortLabel = 'All groups · year-ended · monthly';
-          }
-        } catch {
-          // Keep RBA headline when ABS parse fails.
-        }
-      }
-      return [buildIndicator(definition, parsed, fetchedAt, {
-        sourceUrl,
-        frequency,
-        shortLabel,
-      })];
+      return [indicatorFromSources(definition, absHeadline, fetchedAt,
+        () => parseRbaSeriesCsv(input[definition.source], definition.seriesId))];
     } catch {
       return [];
     }
@@ -331,6 +316,31 @@ export function buildEconomicOutlookFromCsv(input: {
     cashRateForecast: input.cashForecast ? parseCashForecastCsv(input.cashForecast) : null,
     cashRateHistory,
   };
+}
+
+/** Monthly ABS headline CPI can stand alone when the quarterly table is unavailable. */
+export function indicatorFromSources(
+  definition: IndicatorDefinition,
+  absHeadline: ParsedSeries | null,
+  checkedAt: string,
+  readRba: () => ParsedSeries,
+  onQuarterlyFailure?: (error: unknown) => void,
+): EconomicIndicator {
+  const abs = definition.id === 'headline_inflation' ? absHeadline : null;
+  let parsed: ParsedSeries;
+  try {
+    parsed = preferNewerSeries(abs, readRba());
+  } catch (error) {
+    if (!abs) throw error;
+    // Monthly ABS stands alone, but the quarterly failure is reported to the caller.
+    onQuarterlyFailure?.(error);
+    parsed = abs;
+  }
+  return buildIndicator(definition, parsed, checkedAt, parsed.sourceAgency === 'abs' ? {
+    sourceUrl: ABS_CPI_RELEASE_URL,
+    frequency: 'monthly',
+    shortLabel: 'All groups · year-ended · monthly',
+  } : undefined);
 }
 
 export function buildIndicator(
