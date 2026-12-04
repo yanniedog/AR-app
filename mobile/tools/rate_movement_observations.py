@@ -50,7 +50,13 @@ def native_claims(capture, section, step):
     claims = []
     for node in nodes:
         match = NATIVE.search(node["desc"])
-        if node["id"] != "rate-card-" + section or not match:
+        # The compact Mortgage row exposes its label on a native button
+        # without a resource ID. Its Save sibling still names the exact tier.
+        compact_mortgage = (
+            section == "Mortgage" and node["id"] == "" and node.get("cls") == "Button"
+            and not node["desc"].startswith(("Save, ", "Remove, "))
+        )
+        if not match or not (compact_mortgage or node["id"] == "rate-card-" + section):
             continue
         tier = re.search(r", Tier #(\d+)(?:,|$)", node["desc"])
         top, bottom = node["bounds"][1::2]

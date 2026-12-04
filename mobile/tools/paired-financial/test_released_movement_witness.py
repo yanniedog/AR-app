@@ -4,7 +4,7 @@ import sys
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from rate_movement_observations import released_witnesses
+from rate_movement_observations import native_claims, released_witnesses
 
 LABEL = "Strong Start Saver, Bank First, Rate 5.90%, Tier #1, Advertised rate ↑ 25 bps · 25 Nov 2026"
 KEY = "Bank First|acct"
@@ -93,6 +93,15 @@ class ReleasedMovementWitnessTest(unittest.TestCase):
             [self.step],
             lambda _: self.capture,
         )
+
+    def test_compact_mortgage_row_uses_its_adjacent_native_tier_identity(self):
+        card = self.capture["nodes"][0]
+        card.update(id="", cls="Button", desc=LABEL.replace("Rate 5.90%", "Comparison rate 5.90%"))
+        observed, = native_claims(self.capture, "Mortgage", self.step)
+        self.assertEqual((observed[0], observed[1], observed[2]), (card["desc"], KEY, 1))
+        self.capture["nodes"][1]["bounds"] = [10, 340, 80, 410]
+        with self.assertRaisesRegex(ValueError, "adjacent"):
+            native_claims(self.capture, "Mortgage", self.step)
 
     def test_unrelated_save_on_the_same_horizontal_row_is_not_a_tier_identity(self):
         for bounds in ([30, 330, 100, 420], [680, 330, 706, 420]):
