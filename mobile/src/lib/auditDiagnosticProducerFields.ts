@@ -479,6 +479,8 @@ export const AUDIT_PRODUCER_SCALARS = new Set<string>([
 ]);
 export const AUDIT_REGISTERED_ACTION_IDS = new Set<string>([
   "audit.pass.complete",
+  "bank-behaviour.direction",
+  "bank-behaviour.open",
   "calculator.candidate.back",
   "calculator.candidate.first",
   "calculator.mode.next",
@@ -525,6 +527,7 @@ export const AUDIT_REGISTERED_ACTION_IDS = new Set<string>([
   "outlook.snapshot.browse.first",
   "product.calculate.open",
   "product.history.date.previous",
+  "product.history.open",
   "product.history.window.30d",
   "product.lender.open",
   "product.open",

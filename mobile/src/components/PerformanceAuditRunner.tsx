@@ -551,6 +551,7 @@ export function routeEntryHref(step: DeepAuditStep): Href | null {
         pathname: '/calculator',
         params: { mode: 'project', ...(section ? { section } : {}) },
       } as unknown as Href;
+    case 'bank-behaviour.open': return '/bank-behaviour' as Href;
     case 'moves.open': return '/rba-response' as Href;
     case 'rba.open': return '/rba' as Href;
     case 'outlook.open': return '/research' as Href;

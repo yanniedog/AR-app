@@ -851,6 +851,14 @@ export function buildPerformanceAuditJourneysFromInputs(
       expectedSurface: 'bank-rates.dashboard',
       navigationKind: 'stack',
     },
+    {
+      id: 'bank-behaviour',
+      label: 'Bank behaviour',
+      href: '/bank-behaviour' as Href,
+      expectedPath: '/bank-behaviour',
+      expectedSurface: 'bank-behaviour.rankings',
+      navigationKind: 'stack',
+    },
     ...SECTION_ORDER.map(ratesJourney),
     {
       id: 'response',
