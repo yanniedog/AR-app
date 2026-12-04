@@ -56,7 +56,11 @@ function DebugLogScreenInner() {
   const [busy, setBusy] = useState<'clear' | 'copy' | 'share' | 'upload' | 'delete' | 'path' | null>(null);
   const [logLayoutReady, setLogLayoutReady] = useState(false);
   const busyRef = useRef(busy);
-  busyRef.current = busy;
+  const mounted = useRef(false);
+  useEffect(() => {
+    mounted.current = true;
+    return () => { mounted.current = false; };
+  }, []);
   const logPathHint = debugLog.getAndroidLogPathHint();
   const readVersionedExport = readVersionedDebugEvidence;
 
@@ -238,7 +242,7 @@ function DebugLogScreenInner() {
       }, { acceptDuplicateRisk });
     } finally {
       busyRef.current = null;
-      setBusy(null);
+      if (mounted.current) setBusy(null);
     }
   }, [receiptError, receiptLoaded]);
 
