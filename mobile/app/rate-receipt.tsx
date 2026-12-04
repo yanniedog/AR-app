@@ -7,7 +7,7 @@ import { useMortgageComparison } from '../src/data/mortgageComparison';
 import { ratesComparisonScenario } from '../src/data/mortgageComparisonScenario';
 import { useRatesSession } from '../src/data/ratesSession';
 import { uiCount, uiDate, uiJoin, uiLabel, uiMoney, uiPercentage, uiProductName, uiProviderName, type UiCopy, type UiLabel, type UiText } from "../src/lib/uiCopy";
-import { uiConditionalRateFact } from "../src/lib/financialUiCopy";
+import { balanceScopeFacts, uiConditionalRateFact } from "../src/lib/financialUiCopy";
 import { usePublicRateCatalogue } from '../src/data/publicRateCatalogue';
 import { bindCurrentPublicRow, publicScenarioForRow, publicRateScenario, publicRecommendationRowsForProduct, resolveLocalCurrentRate, resolveRowPublicRate, scenarioWithLocalCurrentRate } from '../src/data/publicRateIntegration';
 import { PublicRateEvidence } from '../src/components/scenario/PublicRateEvidence';
@@ -231,6 +231,7 @@ export default function RateReceiptScreen() {
     if (!receipt || !brief) return uiLabel('Unavailable');
     const lines: UiCopy[] = [uiJoin('Negotiation summary', ': ', uiProviderName({ provider: receipt.provider })),
     uiJoin(uiProductName({ product_name: receipt.productName }), ' · ', receipt.advertisedRate, ' · ', 'Observed', ': ', uiDate(receipt.evidenceDate)),
+    ...(row ? balanceScopeFacts(row).map(fact => uiJoin(fact.label, ': ', fact.value)) : []),
     ...rateConditionReceiptLines(receipt), ...brief.facts.map(fact => { const row = statusFact(fact); return uiJoin(row.label, ': ', row.value); })];
     if (brief.illustration) lines.push(uiJoin('Simple interest-rate difference', ': ', money(brief.illustration.periodDifference), ' · ', brief.illustration.periodLabel),
       uiJoin('Entered / observed', ': ', brief.illustration.currentRate, ' / ', brief.illustration.selectedRate),
@@ -240,7 +241,7 @@ export default function RateReceiptScreen() {
       ' · ', uiProductName({ product_name: item.productName })), ...item.conditionalFacts.map(uiConditionalRateFact));
     lines.push(uiJoin('Topics', ': ', ...brief.topics.flatMap<UiCopy>((topic, index) => index ? [' / ', TOPICS[topic]] : [TOPICS[topic]])));
     return uiJoin(...lines.flatMap<UiCopy>((line, index) => index ? [' · ', line] : [line]));
-  }, [brief, receipt]);
+  }, [brief, receipt, row]);
   const auditActions = useMemo(() => ({
     'receipt.open': () => undefined,
     'receipt.scroll.evidence': () => {

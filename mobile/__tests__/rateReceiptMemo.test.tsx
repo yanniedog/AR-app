@@ -1,4 +1,6 @@
 import React from 'react';
+import { Share } from 'react-native';
+import type { BalanceScopeEvidence } from '../src/data/balanceScopeEvidence';
 import * as publicPricing from '../src/data/publicRateIntegration';
 import type { PublicCatalogueView } from '../src/data/publicRateIntegration';
 import { AS_OF, catalogue, programme, product as publicProduct, core as publicCore, row as publicRow } from '../testUtils/publicRateJourney';
@@ -192,10 +194,17 @@ test.each(['loading', 'error'] as const)('comparison catalogue %s cannot render 
 });
 
 
-test('an exact scoped Savings receipt retains its published rate with an entered balance and an available catalogue', () => {
+test.each([false, true])('an exact scoped Savings receipt retains its published rate and shares the source bounds (brochure available: %s)', hasBrochure => {
   const productKey = 'Traditional Credit Union|TCU004|TRANS_AND_SAVINGS_ACCOUNTS|S4 Family/Clan/Group Account';
+  const evidence: BalanceScopeEvidence = {
+    schemaVersion: 1, status: 'conflict', minimumStatus: 'conflict', maximumStatus: 'unverified',
+    cdr: { minimum: '1000', maximum: '0', minimumKind: 'inclusive', maximumKind: 'unknown', sourceSha256: 'a'.repeat(64) },
+    retail: { minimum: '10000', maximum: null, maximumKind: 'open', precision: 'cent',
+      url: 'https://example.com/rates.pdf', sha256: 'b'.repeat(64), page: 2, observedOn: '2026-12-03' },
+  };
   const source = { product_key: productKey, provider: 'Traditional Credit Union', product_name: 'S4 Family/Clan/Group Account',
-    rate_type: 'VARIABLE', rate_index: 2, rate: '0.0225', balance_min: '1000', balance_max: '0' };
+    rate_type: 'VARIABLE', rate_index: 2, rate: '0.0225', balance_min: '1000', balance_max: '0',
+    ...(hasBrochure ? { balance_scope_evidence: evidence } : {}) };
   const core = publicCore([]);
   core.sections.Savings.rates.push(source);
   mockActiveScenario = { ...mockScenario, savings: { ...mockScenario.savings, balance: '15000' } };
@@ -203,13 +212,23 @@ test('an exact scoped Savings receipt retains its published rate with an entered
   mockState = { ...mockState, core, details: null, manifest: null };
   mockParams = { key: productKey, ri: '2' };
   const build = jest.spyOn(receipt, 'buildRateReceipt');
+  const share = jest.spyOn(Share, 'share').mockResolvedValue({ action: Share.sharedAction });
   let tree!: InspectableRenderer;
   act(() => { tree = TestRenderer.create(<RateReceiptScreen />) as InspectableRenderer; });
   try {
     expect(build).toHaveBeenCalledWith(expect.objectContaining({ row: source, section: 'Savings' }));
-    expect(build.mock.results[0].value.balance_scope_evidence.status).toBe('unverified');
+    expect(build.mock.results[0].value.balance_scope_evidence.status).toBe(hasBrochure ? 'conflict' : 'unverified');
     const displayed = tree.root.findAllByType('AppText').map(node => node.props.children);
     expect(displayed).toContain('2.25%');
     expect(displayed).toContain(source.product_name);
+    act(() => tree.root.findByProps({ title: 'Copy' }).props.onPress());
+    act(() => tree.root.findByProps({ title: 'Share' }).props.onPress());
+    const text = jest.mocked(Clipboard.setStringAsync).mock.lastCall?.[0];
+    expect(text).toContain('2.25%');
+    expect(text).toContain(hasBrochure ? 'CDR balance: ≥$1000' : 'Listed balance: Minimum balance $1000');
+    expect(text).toContain('Maximum balance $0 · Unverified');
+    expect(text).toContain(hasBrochure ? 'Bank brochure balance: ≥$10000 · No upper limit' : 'Bank brochure balance: Unverified');
+    expect(text).toContain('Balance scope: Unverified');
+    expect(share).toHaveBeenCalledWith({ title: 'Negotiation summary', message: text });
   } finally { act(() => tree.unmount()); }
 });
