@@ -1,6 +1,7 @@
 import { descriptiveValue } from './descriptiveValue';
 import type { ProductDetail } from '../types';
 import { productFactsSearchText } from './productFacts';
+import { getStandardizedDetail } from './standardizedProductDetail';
 import { yieldToUi } from '../lib/yieldToUi';
 import { cooperativeSliceMs } from '../lib/firstValue';
 import { brandKeyForProvider, brandKeyForSearchTerm } from './bankBrand';
@@ -77,6 +78,9 @@ function detailItemsText(items: ProductDetail['fees']): string[] {
 
 export function productDetailSearchText(detail: ProductDetail | null | undefined): string {
   if (!detail) return '';
+  if (getStandardizedDetail(detail)) {
+    return normalizeBlob(productFactsSearchText(detail).join(' '));
+  }
   const chunks: string[] = [];
   if (detail.description) chunks.push(detail.description);
   chunks.push(...detailItemsText(detail.fees));

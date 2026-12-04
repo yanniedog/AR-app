@@ -177,6 +177,7 @@ function NumericField({
             ...fontStyle('400'),
             flex: 1,
             minWidth: 0,
+            minHeight: 48,
             color: theme.colors.text,
             fontSize: theme.font.body,
             paddingVertical: Platform.OS === 'android' ? 8 : 12,
