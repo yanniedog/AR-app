@@ -118,6 +118,7 @@ export const useStore = create<AppState>()(
           ...migratedMortgageRatePreference(persistedPrefs),
           interests: normalizeInterests(persistedPrefs?.interests ?? DEFAULT_INTERESTS),
           profileFilters: { ...normalizeProfileFilters(persistedPrefs?.profileFilters), lvrTiers: [] },
+          lenderWebsiteOnly: persistedPrefs?.lenderWebsiteOnly !== false,
           ratesPageSize: normalizeRatesPageSize(persistedPrefs?.ratesPageSize),
           calc: normalizeCalcInputs(persistedPrefs?.calc),
         };

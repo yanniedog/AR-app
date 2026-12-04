@@ -3,6 +3,7 @@ import argparse
 import gzip
 import hashlib
 import json
+import os
 import re
 import time
 import subprocess
@@ -12,7 +13,8 @@ from urllib.parse import unquote
 from zipfile import ZIP_DEFLATED, ZipFile
 
 from rate_sources import DELIVERY, edition, fetch, verified
-from savings_display import PACKAGE, adb, hierarchy, keyboard_hidden, launcher_alert, rect, resource, tap
+from deposit_website_evidence import website_population
+from savings_display import establish_website_mode, website_control, PACKAGE, adb, hierarchy, keyboard_hidden, launcher_alert, rect, resource, tap
 
 
 def published_keys(core, details):
@@ -28,9 +30,13 @@ def label(node):
 
 
 def wait_screen(out, name, predicate, timeout=120, recover_launch=False):
+    first = True
     deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
         xml, nodes = hierarchy()
+        if first:
+            (out / (name + '-initial.xml')).write_bytes(xml)
+            first = False
         if recover_launch and not nodes:
             dismiss = launcher_alert(xml)
             if dismiss:
@@ -46,13 +52,26 @@ def wait_screen(out, name, predicate, timeout=120, recover_launch=False):
             return result
         time.sleep(0.5)
     (out / (name + '-timeout.xml')).write_bytes(xml)
+    (out / (name + '-timeout-source.json')).write_text(json.dumps(cache_source()), encoding='utf-8')
     raise ValueError('Missing native screen ' + name)
 
 
 def control(out, name, text, selected=None, recover_launch=False):
-    return wait_screen(out, name, lambda nodes: next((n for n in nodes if label(n) == text
-        and n.get('clickable') == 'true' and n.get('enabled') == 'true'
-        and (selected is None or n.get('selected') == selected)), None), recover_launch=recover_launch)
+    previous = None
+    def settled(nodes):
+        nonlocal previous
+        if text == 'No listed rate' and any(label(n) == 'Filter \u00b7 Loading' for n in nodes):
+            previous = None
+            return None
+        target = next((n for n in nodes if label(n) == text and n.get('clickable') == 'true'
+                       and n.get('enabled') == 'true' and n.get('visible-to-user') != 'false'
+                       and (selected is None or n.get('selected') == selected)), None)
+        bounds = rect(target) if target is not None else None
+        stable = bounds is not None and bounds == previous
+        previous = bounds
+        return target if stable else None
+    return wait_screen(out, name, settled, recover_launch=recover_launch)
+
 
 
 def check_rows(nodes, expected):
@@ -80,17 +99,22 @@ def edition_view(xml, marker):
     return [n.attrib for n in containers[0].iter('node') if n.get('package') == PACKAGE]
 
 
+def cache_source():
+    # Only publication metadata is relevant to an unpriced filter result.
+    try:
+        meta = json.loads(adb('exec-out', 'cat', '/data/user/0/' + PACKAGE + '/files/payload/core-meta.json'))
+        return {'coreSha': meta.get('coreSha'), 'detailsSha': meta.get('detailsSha')}
+    except (OSError, subprocess.SubprocessError, ValueError) as error:
+        return {'error': str(error)}
+
+
 def observe_cache(out, core_sha, details_sha):
     # Rendering verified details can precede the asynchronous disk write. Preserve
     # all actual cache observations, including a delayed or conflicting digest.
     observations = []
     deadline = time.monotonic() + 65
     while True:
-        try:
-            meta = json.loads(adb('exec-out', 'cat', '/data/user/0/' + PACKAGE + '/files/payload/core-meta.json'))
-            observation = {'coreSha': meta.get('coreSha'), 'detailsSha': meta.get('detailsSha')}
-        except (subprocess.SubprocessError, ValueError) as error:
-            observation = {'error': str(error)}
+        observation = cache_source()
         observations.append(observation)
         (out / 'cache-observations.json').write_text(json.dumps(observations), encoding='utf-8')
         if (observation.get('coreSha'), observation.get('detailsSha')) == (core_sha, details_sha):
@@ -113,12 +137,22 @@ def run(args):
     compressed = verified(fetch(DELIVERY + source['tag'] + '/' + asset['name']), asset['sha256'])
     if len(compressed) != asset['bytes']:
         raise ValueError('Details size differs')
-    expected = published_keys(core, json.loads(gzip.decompress(compressed)))
+    details = json.loads(gzip.decompress(compressed))
+    expected = published_keys(core, details)
+    mode = os.environ.get('DISPLAY_WEBSITE')
+    if mode:
+        if mode not in ('off', 'on'):
+            raise ValueError('Invalid website filter mode')
+        targets = website_population(index, day, source, expected, out, details)
+        if mode == 'on':
+            expected = {key: item for key, item in expected.items() if key in targets}
+        establish_website_mode(mode, out)
     installed = adb('shell', 'pm', 'path', PACKAGE).decode().strip().removeprefix('package:')
     apk_sha = hashlib.sha256(args.apk.read_bytes()).hexdigest()
     if apk_sha != hashlib.sha256(adb('exec-out', 'cat', installed)).hexdigest():
         raise ValueError('The installed APK differs')
-    adb('shell', 'am', 'start', '-S', '-W', '-a', 'android.intent.action.VIEW', '-d', 'arrates://browse', PACKAGE)
+    if not mode:
+        adb('shell', 'am', 'start', '-S', '-W', '-a', 'android.intent.action.VIEW', '-d', 'arrates://browse', PACKAGE)
     tap(control(out, 'savings-tab', 'Savings', recover_launch=True))
     def showing_savings(nodes):
         if any(resource(n) == 'rate-card-Savings' for n in nodes):
@@ -151,6 +185,8 @@ def run(args):
         while offset < total:
             expected_marker = marker(len(pages) + 1)
             def next_page(nodes):
+                if mode and not website_control(nodes, mode == 'on'):
+                    return None
                 if not any(resource(n) == expected_marker for n in nodes):
                     return None
                 for n in nodes:
@@ -187,7 +223,7 @@ def run(args):
     if set(seen) != set(expected):
         raise ValueError('Unpriced Savings product identities are missing')
     observe_cache(out, source['sha256'], asset['sha256'])
-    result = dict(status='matched', sourceSha=args.source_sha, apkSha256=apk_sha, tag=source['tag'],
+    result = dict(websiteMode=mode, status='matched', sourceSha=args.source_sha, apkSha256=apk_sha, tag=source['tag'],
                   coreSha256=source['sha256'], detailsSha256=asset['sha256'], expectedProducts=total,
                   observedProducts=len(seen), pages=pages, observed=seen, missing=[], extra=[])
     (out / 'summary.json').write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding='utf-8')

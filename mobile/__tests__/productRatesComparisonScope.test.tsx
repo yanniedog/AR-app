@@ -188,7 +188,7 @@ jest.mock('../src/components/ProductCard', () => ({ ProductCard: 'ProductCard' }
 jest.mock('../src/components/SearchReportExport', () => ({ SearchReportExport: 'SearchReportExport' }));
 jest.mock('../src/components/TouchTarget', () => ({ TouchTarget: 'TouchTarget' }));
 jest.mock('../src/components/IconAction', () => ({ IconAction: 'IconAction' }));
-jest.mock('../src/components/controls', () => ({ SearchBar: 'SearchBar', SegmentedControl: 'SegmentedControl' }));
+jest.mock('../src/components/controls', () => ({ SearchBar: 'SearchBar', CompactToggle: 'CompactToggle', SegmentedControl: 'SegmentedControl' }));
 jest.mock('@shopify/flash-list', () => ({ FlashList: jest.requireActual('react').forwardRef((props: any, _ref: any) => {
   const R = jest.requireActual('react');
   return R.createElement('FlashList', props, props.ListHeaderComponent,
@@ -214,7 +214,7 @@ test.each([false, true])('Rates opens a public-only mortgage with private pricin
   const store = jest.requireMock('../src/data/store').useStore;
   store.setState({ ...mockState, hydrated: true, source: 'sample', activeSection: 'Mortgage', core: emptyCore([]),
     details: { products: { [product.productKey]: {} } },
-    prefs: { ...DEFAULT_PREFS, includeNonStandard: true }, subscriptions: [], searchIndexStatus: 'idle',
+    prefs: { ...DEFAULT_PREFS, lenderWebsiteOnly: false, includeNonStandard: true }, subscriptions: [], searchIndexStatus: 'idle',
     setActiveSection: jest.fn(), ensureSearchIndex: jest.fn(), subscribeSearch: jest.fn(), unsubscribeSearch: jest.fn() }, true);
   initializeRatesSession(store.getState().prefs, 'Mortgage');
   updateRatesSection('Mortgage', current => ({ filters: { ...current.filters,
@@ -311,7 +311,7 @@ test('Rates 75% offer does not show the saved 90% LVR contradiction; ordinary Pr
   Object.assign(mockScenario.mortgage, { mode: 'refi', loanBalance: '450000', propertyValue: '500000' });
   const store = jest.requireMock('../src/data/store').useStore;
   store.setState({ ...mockState, hydrated: true, source: 'sample', activeSection: 'Mortgage', core: emptyCore([]),
-    details: { products: { [product.productKey]: {} } }, prefs: { ...DEFAULT_PREFS, includeNonStandard: true },
+    details: { products: { [product.productKey]: {} } }, prefs: { ...DEFAULT_PREFS, lenderWebsiteOnly: false, includeNonStandard: true },
     subscriptions: [], searchIndexStatus: 'idle', setActiveSection: jest.fn(), ensureSearchIndex: jest.fn(),
     subscribeSearch: jest.fn(), unsubscribeSearch: jest.fn() }, true);
   initializeRatesSession(store.getState().prefs, 'Mortgage'); clearMortgageComparison();
@@ -369,7 +369,7 @@ test.each(['Savings', 'TD'] as const)('Rates-origin %s Product keeps its concret
     loadAll: async () => undefined, loadProduct: async () => undefined };
   const store = jest.requireMock('../src/data/store').useStore;
   store.setState({ ...mockState, core: publication, hydrated: true, source: 'sample', activeSection: section,
-    prefs: { ...DEFAULT_PREFS, includeNonStandard: true }, details: { products: { [candidate.product_key]: {} } },
+    prefs: { ...DEFAULT_PREFS, lenderWebsiteOnly: false, includeNonStandard: true }, details: { products: { [candidate.product_key]: {} } },
     subscriptions: [], searchIndexStatus: 'idle', setActiveSection: jest.fn(), ensureSearchIndex: jest.fn(),
     subscribeSearch: jest.fn(), unsubscribeSearch: jest.fn() }, true);
   initializeRatesSession(store.getState().prefs, section); changeRatesSection(section);

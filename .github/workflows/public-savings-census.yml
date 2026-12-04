@@ -35,11 +35,20 @@ jobs:
       matrix:
         include:
           - receipt: Savings
+            website: 'off'
             query: ''
           - receipt: Savings-notice-savers
+            website: 'off'
             query: Notice Saver
           - receipt: Savings-unpriced
+            website: 'off'
             query: ''
+          - query: ''
+            receipt: Savings-website
+            website: 'on'
+          - query: ''
+            receipt: Savings-unpriced-website
+            website: 'on'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -64,6 +73,7 @@ jobs:
         uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
         env:
           DISPLAY_SECTION: Savings
+          DISPLAY_WEBSITE: ${{ matrix.website }}
           DISPLAY_RECEIPT: ${{ matrix.receipt }}
           DISPLAY_QUERY: ${{ matrix.query }}
           PYTHONPATH: ${{ runner.temp }}/savings-census-python
@@ -87,4 +97,25 @@ jobs:
             candidate/public-release.json
             savings-display/
           retention-days: 14
+          if-no-files-found: error
+
+  compare-website-populations:
+    needs: census
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          pattern: public-savings-*
+          path: native-artifacts
+      - name: Compare every observed product, tier and label across filter settings
+        run: python3 mobile/tools/app-explorer/deposit_website_compare.py native-artifacts website-comparison.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: lender-website-comparison-${{ github.run_attempt }}
+          path: website-comparison.json
           if-no-files-found: error

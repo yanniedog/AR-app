@@ -37,3 +37,16 @@ it.each([undefined, null, 500, '10'])('migrates missing/invalid page size %s to 
   expect(useStore.getState().prefs.ratesPageSize).toBe(20);
   expect(useStore.getState().prefs.profileFilters.rateTypes).toEqual(['FIXED']);
 });
+
+it('reads the saved lender website choice before the first bootstrap state write', async () => {
+  await useStore.persist.rehydrate();
+  useStore.setState({ status: 'idle', core: null, prefs: DEFAULT_PREFS });
+  const preferences = { ...DEFAULT_PREFS, lenderWebsiteOnly: false, ratesPageSize: 10 };
+  await AsyncStorage.setItem('ar-rates', JSON.stringify({ state: { prefs: preferences }, version: 0 }));
+  const first = useStore.getState().bootstrap({ skipRefresh: true });
+  const concurrent = useStore.getState().bootstrap({ skipRefresh: true });
+  await Promise.all([first, concurrent]);
+  expect(useStore.getState().prefs).toMatchObject({ lenderWebsiteOnly: false, ratesPageSize: 10 });
+  expect(JSON.parse((await AsyncStorage.getItem('ar-rates'))!).state.prefs)
+    .toMatchObject({ lenderWebsiteOnly: false, ratesPageSize: 10 });
+});

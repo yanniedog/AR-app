@@ -6,6 +6,12 @@ on:
       - 'mobile/app/catalogue.tsx'
       - 'mobile/app/product/**'
       - 'mobile/src/lib/uiCopy.ts'
+      - 'mobile/src/lib/productPageUrl.ts'
+      - 'mobile/src/lib/trustedExternalUrl.ts'
+      - 'mobile/src/lib/registeredLenderHosts.ts'
+      - 'mobile/src/components/LenderWebsiteToggle.tsx'
+      - 'mobile/src/components/product/ProductPageLink.tsx'
+      - 'mobile/tools/app-explorer/test_deposit_website_evidence.py'
       - 'mobile/src/data/depositCatalogue.ts'
       - 'mobile/src/data/detailsCatalogue.ts'
       - 'mobile/src/components/rates/RatesWorkspace.tsx'
@@ -87,9 +93,19 @@ jobs:
           - section: Savings
             query: ''
             receipt: Savings
+            website: 'off'
           - section: Savings
             query: ''
             receipt: Savings-unpriced
+            website: 'off'
+          - section: Savings
+            query: ''
+            receipt: Savings-website
+            website: 'on'
+          - section: Savings
+            query: ''
+            receipt: Savings-unpriced-website
+            website: 'on'
     permissions:
       contents: read
     steps:
@@ -120,6 +136,7 @@ jobs:
         env:
           PYTHONPATH: ${{ runner.temp }}/savings-census-python
           DISPLAY_SECTION: ${{ matrix.section }}
+          DISPLAY_WEBSITE: ${{ matrix.website }}
           DISPLAY_RECEIPT: ${{ matrix.receipt }}
           DISPLAY_QUERY: ${{ matrix.query }}
         with:
@@ -137,4 +154,25 @@ jobs:
           name: savings-display-${{ matrix.receipt }}-${{ github.event.pull_request.head.sha }}
           path: savings-display/
           retention-days: 7
+          if-no-files-found: error
+
+  compare-website-populations:
+    needs: savings-display
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          pattern: savings-display-*
+          path: native-artifacts
+      - name: Compare every observed product, tier and label across filter settings
+        run: python3 mobile/tools/app-explorer/deposit_website_compare.py native-artifacts website-comparison.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: lender-website-comparison-${{ github.run_attempt }}
+          path: website-comparison.json
           if-no-files-found: error

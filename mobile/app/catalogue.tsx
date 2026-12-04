@@ -1,10 +1,15 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { FlatList, ScrollView, View } from 'react-native';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { LegacyRatesRoute } from '../src/components/LegacyRatesRoute';
 import { Screen } from '../src/components/Screen';
 import { AppText, Button } from '../src/components/ui';
+import { LenderWebsiteToggle } from '../src/components/LenderWebsiteToggle';
+import { useDetailsCatalogue } from '../src/hooks/useDetailsCatalogue';
+import { usePublicRateCatalogue } from '../src/data/publicRateCatalogue';
+import { lenderPageLookup } from '../src/lib/productPageUrl';
 import { SearchBar } from '../src/components/controls';
+import { useRatesSession } from '../src/data/ratesSession';
 import { useStore } from '../src/data/store';
 import { depositMembershipDigest, depositProducts } from '../src/data/depositCatalogue';
 import { formatBalanceRange, humanizeEnum } from '../src/data/format';
@@ -36,13 +41,19 @@ function PublishedTier({ item, section, showProduct = false }: { item: RateRow; 
 }
 
 function PublishedDeposits({ section, productKey, allRates }: { section: 'Savings'; productKey?: string; allRates: boolean }) {
-  const core = useStore(state => state.core);
-  const manifest = useStore(state => state.manifest);
+  const { core, manifest, details, loading, retry } = useDetailsCatalogue();
+  const catalogue = usePublicRateCatalogue(manifest);
+  const defaultWebsiteOnly = useStore(state => state.prefs.lenderWebsiteOnly !== false);
+  const websiteOnly = useRatesSession(state => state.sections[section].filters.lenderWebsiteOnly) ?? defaultWebsiteOnly;
+  const membershipPending = websiteOnly && (!details || catalogue.status === 'loading');
+  const linked = useMemo(() => lenderPageLookup(details?.products, key => catalogue.getProduct(key)?.sourceEvidence?.url), [details, catalogue]);
   const [query, setQuery] = useState('');
   const [requestedPage, setPage] = useState(1);
   const pageSize = useStore(state => normalizeRatesPageSize(state.prefs.ratesPageSize));
   useSuitabilityRevision();
-  const rows = core?.sections[section].rates ?? noRows;
+  const sourceRows = core?.sections[section].rates ?? noRows;
+  const rows = useMemo(() => websiteOnly ? sourceRows.filter(row => linked(row.product_key)) : sourceRows, [websiteOnly, sourceRows, linked]);
+  useEffect(() => { setPage(1); }, [websiteOnly]);
   const products = useMemo(() => depositProducts(rows), [rows]);
   const results = useMemo(() => {
     const term = query.trim().toLowerCase();
@@ -57,7 +68,11 @@ function PublishedDeposits({ section, productKey, allRates }: { section: 'Saving
     <View style={{ flex: 1, gap: 8, paddingHorizontal: 16 }}>
       <AppText variant="h3">{selected ? uiProductName(selected[0]) : uiLabel(allRates ? 'All published rates' : 'All published products')}</AppText>
       {core ? <AppText variant="small">{uiJoin('Observed', ' · ', uiDate(core.run_date))}</AppText> : null}
-      {selected ? <>
+      <LenderWebsiteToggle checked={websiteOnly} />
+      {membershipPending ? <>
+        <AppText>{uiLabel(loading || catalogue.status === 'loading' ? 'Loading' : 'Catalogue unavailable')}</AppText>
+        {!details && !loading ? <Button title="Retry" onPress={retry} /> : null}
+      </> : selected ? <>
         <AppText variant="small">{uiProviderName(selected[0])}</AppText>
         <Button title="All published products" variant="secondary" onPress={() => router.back()} />
         <FlatList data={selected} key={productKey} keyExtractor={(row, index) => String(row.rate_index) + '-' + index}

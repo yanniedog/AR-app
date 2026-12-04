@@ -35,7 +35,7 @@ export function DetailsOnlyProduct({ productKey, programmeId, rateScenario }: { 
     <AppText weight="700">{product ? uiPublicProductName(product) : identity.name ? uiProductName({ product_name: identity.name }) : uiLabel('Product')}
     </AppText>
     {provider ? <ProductProviderLink provider={provider} /> : null}
-    <ProductWebLink />
+    <ProductWebLink productKey={productKey} />
     {identity.productCategory ? <AppText variant="small">{humanizeEnum(identity.productCategory)}</AppText> : null}
     {hasProgrammes && <PublicRateEvidence productKey={productKey} programmeId={programmeId} scenario={rateScenario} />}
     {!hasProgrammes && product?.status === 'legacy' && (

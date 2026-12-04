@@ -79,11 +79,11 @@ const progressive = ['U', 'Un', 'Unl', 'Unlo', 'Unloa'];
 beforeEach(() => {
   jest.useFakeTimers();
   restoreRatesSession(originalSession);
-  initializeRatesSession(DEFAULT_PREFS, 'TD');
+  initializeRatesSession({ ...DEFAULT_PREFS, lenderWebsiteOnly: false }, 'TD');
   setSuitabilityAllowed(null);
   installMandatoryEligibility({ active: false, loading: false, rows: new WeakSet(), productKeys: new Set() });
   mockState = {
-    ...rateConditionFixture(), prefs: { ...DEFAULT_PREFS, enableDeepSearch: false, includeNonStandard: true },
+    ...rateConditionFixture(), prefs: { ...DEFAULT_PREFS, lenderWebsiteOnly: false, enableDeepSearch: false, includeNonStandard: true },
     subscriptions: [], hydrated: true, activeSection: 'TD', setActiveSection: jest.fn(),
     detailsLoading: false, ensureDetails: jest.fn(async () => undefined), searchIndexStatus: 'idle',
   };

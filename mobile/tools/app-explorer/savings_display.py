@@ -8,11 +8,13 @@ import subprocess
 import time
 import xml.etree.ElementTree as ET
 from functools import lru_cache
+from urllib.parse import unquote
 from decimal import Decimal
 from pathlib import Path
 from zipfile import ZipFile, ZIP_DEFLATED
 
 from rate_sources import DELIVERY, edition, fetch
+from deposit_website_evidence import website_population
 
 PACKAGE = 'com.eyex.australianrates'
 
@@ -69,14 +71,101 @@ def launcher_alert(xml):
     return close.attrib if close is not None and close.get('text') == 'Close app' else None
 
 
+def website_control(nodes, checked):
+    switches = [n for n in nodes if resource(n) == 'lender-website-available' and
+                n.get('enabled') == 'true' and n.get('clickable') == 'true' and
+                n.get('checkable') == 'true' and n.get('checked') == str(checked).lower()]
+    return switches[0] if len(switches) == 1 else None
+
+
+def has_priced_account(nodes):
+    # Both compact Mortgage and deposit layouts expose a priced product button
+    # and its tier-specific Save action under the same visible row.
+    buttons = []
+    saves = []
+    for n in nodes:
+        if n.get('visible-to-user') == 'false' or n.get('clickable') != 'true':
+            continue
+        bounds = rect(n)
+        if len(bounds) != 4 or not (0 <= bounds[0] < bounds[2] and 0 < bounds[1] < bounds[3]):
+            continue
+        label = n.get('content-desc', '')
+        key = resource(n).removeprefix('rate-save:')
+        if resource(n).startswith('rate-save:'):
+            product = unquote(key.rpartition(':')[0]).split('|')
+            if len(product) >= 4 and product[-1]:
+                saves.append((product[-1], bounds))
+        elif re.search(r'\d+(?:\.\d+)?%', label):
+            buttons.append((label, bounds))
+    return any(label.startswith(name + ', ') and max(s[1], b[1]) < min(s[3], b[3])
+               for name, s in saves for label, b in buttons)
+
+
+def establish_website_mode(mode, out):
+    adb('shell', 'am', 'start', '-S', '-W', '-a', 'android.intent.action.VIEW', '-d', 'arrates://browse', PACKAGE)
+    def stable(checked, stage):
+        deadline = time.monotonic() + 160
+        previous = None
+        recovered = False
+        while time.monotonic() < deadline:
+            xml, nodes = hierarchy()
+            hydrated_view = has_priced_account(nodes)
+            switch = website_control(nodes, checked) if hydrated_view else None
+            bounds = rect(switch) if switch else None
+            if bounds and bounds == previous:
+                (out / (stage + '.xml')).write_bytes(xml)
+                (out / (stage + '.png')).write_bytes(adb('exec-out', 'screencap', '-p'))
+                return switch
+            previous = bounds
+            if not nodes and not recovered and (dismiss := launcher_alert(xml)):
+                (out / 'launcher-before-website.xml').write_bytes(xml)
+                tap(dismiss)
+                recovered = True
+                adb('shell', 'am', 'start', '-W', '-a', 'android.intent.action.VIEW', '-d', 'arrates://browse', PACKAGE)
+            time.sleep(0.5)
+        (out / (stage + '-timeout.xml')).write_bytes(xml)
+        raise ValueError('Missing stable website switch at ' + stage)
+    switch = stable(True, 'website-default-on')
+    if mode == 'off':
+        tap(switch)
+        stable(False, 'website-switched-off')
+        # Test durable persistence after the switch is active on a priced
+        # Rates screen. Keep the remainder of the user's navigation in-session.
+        before_pid = int(adb('shell', 'pidof', PACKAGE).strip())
+        adb('shell', 'am', 'force-stop', PACKAGE)
+        adb('shell', 'am', 'start', '-W', '-a', 'android.intent.action.VIEW', '-d', 'arrates://browse', PACKAGE)
+        stable(False, 'website-off-after-relaunch')
+        after_pid = int(adb('shell', 'pidof', PACKAGE).strip())
+        if min(before_pid, after_pid) <= 0 or before_pid == after_pid:
+            raise ValueError('Android did not start a new application process')
+        (out / 'website-relaunch.json').write_text(json.dumps(dict(beforePid=before_pid, afterPid=after_pid)))
+
+
 def open_tiers(tab, prefix, archive):
     deadline = time.monotonic() + 180
-    adb('shell', 'am', 'start', '-S', '-W', '-a', 'android.intent.action.VIEW', '-d', 'arrates://browse', PACKAGE)
+    mode = os.environ.get('DISPLAY_WEBSITE')
+    restart = [] if mode else ['-S']
+    adb('shell', 'am', 'start', *restart, '-W', '-a', 'android.intent.action.VIEW', '-d', 'arrates://browse', PACKAGE)
     attempt = 0
     recovered_launcher = False
+    pushed, previous = set(), None
     while time.monotonic() < deadline:
         attempt += 1
         xml, nodes = hierarchy()
+        if mode and any(resource(n) == 'lender-website-available' for n in nodes):
+            if not website_control(nodes, mode == 'on'):
+                archive.writestr(f'{attempt:03}-wrong-website-preference.xml', xml)
+                raise ValueError('Website preference changed during ordinary navigation')
+        if mode == 'on':
+            loading = any(n.get('text') == 'Loading' for n in nodes)
+            unavailable = any(n.get('text') == 'Catalogue unavailable' for n in nodes)
+            if unavailable:
+                archive.writestr('website-catalogue-unavailable.xml', xml)
+                raise ValueError('Lender website membership is unavailable')
+            if loading:
+                archive.writestr(f'website-loading-{attempt:03}.xml', xml)
+                time.sleep(0.7)
+                continue
         if any(resource(node).startswith(prefix) for node in nodes):
             archive.writestr('tiers-ready.xml', xml)
             return
@@ -97,6 +186,27 @@ def open_tiers(tab, prefix, archive):
         ):
             control = next((n for n in controls if predicate(n)), None)
             if control:
+                if label in ('all-products', 'all-rates'):
+                    # A live refresh moves this control when the progress or success strip disappears.
+                    status = [n.get('text', '') for n in nodes if n.get('visible-to-user') != 'false']
+                    if any(value.startswith(('Loading · ', 'Updated · ')) or value == 'Loading rates' for value in status):
+                        previous = None
+                        archive.writestr(f'open-{attempt:03}-{label}-refresh.xml', xml)
+                        time.sleep(0.6)
+                        break
+                    # Both are stack pushes. A second press while React Navigation
+                    # is transitioning can push the same screen twice.
+                    signature = (label, rect(control))
+                    if label in pushed:
+                        time.sleep(0.6)
+                        break
+                    if previous != signature:
+                        previous = signature
+                        archive.writestr(f'open-{attempt:03}-{label}-settling.xml', xml)
+                        time.sleep(0.6)
+                        break
+                    pushed.add(label)
+                    previous = None
                 archive.writestr(f'open-{attempt:03}-{label}.xml', xml)
                 tap(control)
                 time.sleep(2)
@@ -294,12 +404,59 @@ def verify_selected_precision(rows, source, out):
     (evidence / 'observed.json').write_text(json.dumps(ledger, indent=2), encoding='utf-8')
 
 
+def verify_website_action(rows, source, targets, out):
+    adb('shell', 'wm', 'size', '720x1600')
+    adb('shell', 'wm', 'density', '320')
+    row = next(r for r in rows if r['product_key'] in targets)
+    key = row['product_key']
+    expected = ['product-website', key, targets[key]]
+    quote = ['rate-evidence', source['tag'], source['sha256'], 'Savings', key, row['rate_index']]
+    select_precise_tier(row, rows, source, out / 'website-sample-navigation')
+    deadline = time.monotonic() + 100
+    while time.monotonic() < deadline:
+        keyboard_hidden()
+        xml, nodes = hierarchy()
+        if not any(resource(n).startswith('["rate-evidence",') and json.loads(resource(n)) == quote for n in nodes):
+            time.sleep(0.4)
+            continue
+        if not (out / 'website-selected-header.xml').exists():
+            (out / 'website-selected-header.xml').write_bytes(xml)
+        for node in nodes:
+            if not resource(node).startswith('["product-website",'):
+                continue
+            observed = json.loads(resource(node))
+            if observed != expected:
+                raise ValueError('Rendered product website action differs from edition source')
+            x, y, right, bottom = rect(node)
+            if (node['enabled'] == node['clickable'] == 'true' and
+                    0 <= x < right <= 720 and 0 < y < bottom < 1510):
+                (out / 'website-action.xml').write_bytes(xml)
+                (out / 'website-action.png').write_bytes(adb('exec-out', 'screencap', '-p'))
+                (out / 'website-action.json').write_text(json.dumps(observed))
+                return
+        # The lender link mounts above the selected offer hero. Keep its header
+        # visible while the selected product and its source link resolve.
+        time.sleep(0.4)
+    (out / 'website-action-timeout.xml').write_bytes(xml)
+    raise ValueError('No visible actionable lender website for ' + key)
+
+
 def verify(args):
     index = json.loads(fetch(DELIVERY + 'app-payload-latest/dates-index.json'))
     core, source = edition(index, args.day or index['latest_date'])
     term = args.query.casefold()
     rows = [row for row in core['sections'][args.section]['rates'] if
             term in row['provider'].casefold() or term in row['product_name'].casefold()]
+    out = args.out
+    out.mkdir(parents=True, exist_ok=True)
+    mode = os.environ.get('DISPLAY_WEBSITE')
+    targets = {}
+    if mode:
+        if mode not in ('on', 'off'):
+            raise ValueError('Invalid website filter mode')
+        targets = website_population(index, args.day or index['latest_date'], source, (r['product_key'] for r in rows), out)
+        if mode == 'on':
+            rows = [r for r in rows if r['product_key'] in targets]
     expected = {(row['product_key'], row.get('rate_index')): row for row in rows}
     if len(expected) != len(rows) or (not rows and not term):
         raise ValueError('The edition has missing or ambiguous deposit tier identities')
@@ -307,9 +464,9 @@ def verify(args):
     digest = hashlib.sha256(adb('exec-out', 'cat', installed)).hexdigest()
     if digest != hashlib.sha256(args.apk.read_bytes()).hexdigest():
         raise ValueError('The installed APK differs from the supplied APK')
-    out = args.out
-    out.mkdir(parents=True, exist_ok=True)
-    receipt = {'section': args.section, 'query': args.query, 'edition': source, 'apkSha256': digest, 'sourceSha': args.source_sha,
+    if mode:
+        establish_website_mode(mode, out)
+    receipt = {'websiteMode': mode, 'section': args.section, 'query': args.query, 'edition': source, 'apkSha256': digest, 'sourceSha': args.source_sha,
                'expectedProducts': len({key for key, _ in expected}), 'expectedTiers': len(rows)}
     seen, errors = {}, {}
     if not rows:
@@ -339,6 +496,8 @@ def verify(args):
                 if page == 1 or page % 20 == 0:
                     memory = diagnostic('shell', 'dumpsys', 'meminfo', PACKAGE)
                     archive.writestr(f'memory-{page:04}.txt', memory)
+                if mode and not website_control(nodes, mode == 'on'):
+                    raise ValueError('Website preference changed on the published Savings route')
                 lists = [n for n in nodes if resource(n).startswith(prefix)]
                 if not lists and receipt['pages'] and any(resource(n) == 'published-deposit-count' for n in nodes):
                     # The keyed scroll container is remounted at the top of the new page.
@@ -443,6 +602,8 @@ def verify(args):
         raise ValueError(f"{len(receipt['missing'])} missing identities, {len(errors)} differing tier rows")
     if getattr(args, 'selected_precision', False) and args.section == 'Savings' and not args.query:
         verify_selected_precision(rows, source, out)
+        if mode == 'on':
+            verify_website_action(rows, source, targets, out)
     print(f"Verified {receipt['observedProducts']} products and {len(seen)} visible tier texts.")
 
 

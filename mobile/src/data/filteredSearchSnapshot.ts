@@ -7,6 +7,7 @@ import { getMandatoryEligibilityRevision, isMandatoryEligibilityReady, mandatory
 import type { SearchIndexPayload } from './detailSearch';
 import type { CoreIntegrityContext } from './sectionIntegrity';
 import { scopedRateConditions, type ScopedRateConditions } from './rateConditions';
+import { ratePageRowFilter } from '../lib/productPageUrl';
 
 export type SearchCoverageFact =
   | { kind: 'matching-set'; state: 'complete'; variants: 'matching'; ranking: 'selected' }
@@ -47,13 +48,17 @@ function freezeDeep<T>(value: T): T {
 export function captureFilteredSearchSnapshot(input: {
   core: CorePayload; manifest: Manifest; details: DetailsPayload; profile: ProfileFilters;
   request: SearchReportRequest; searchIndex?: SearchIndexPayload | null; now?: Date; coreIntegrity?: CoreIntegrityContext | null;
+  /** Page a public rate was read from, as Rates uses for its lender-page check. */
+  sourceUrl?: (productKey: string) => string | null | undefined;
 }): FilteredSearchSnapshot {
   const { core, manifest, details, request } = input;
   if (!isMandatoryEligibilityReady() || core.run_date !== manifest.run_date || details.run_date !== core.run_date) throw Error('Required publication evidence is not ready.');
   if (request.deepSearch && manifest.files.search_index && input.searchIndex?.run_date !== core.run_date) throw Error('The search index is not ready for this publication.');
   const scoped = rowsForSearchScope(core.sections[request.section].rates, request.section, request.path, request.hierarchyScoped);
   const ordered = sortRows(scoped, request.sort, request.section, request.depositMetric, request.mortgageMetric);
-  const rows = filterRows(ordered, { ...request.filters, query: request.query }, details.products, request.deepSearch ? input.searchIndex : null, request.section);
+  const matched = filterRows(ordered, { ...request.filters, query: request.query }, details.products, request.deepSearch ? input.searchIndex : null, request.section);
+  const ratePage = request.filters.lenderWebsiteOnly ? ratePageRowFilter(details.products, input.sourceUrl) : null;
+  const rows = ratePage ? matched.filter(ratePage) : matched;
   if (mandatoryEligibleRows(rows).length !== rows.length) throw Error('Requirements changed. Retry export.');
   const keys = [...new Set(rows.map(row => row.product_key))];
   const now = input.now ?? new Date();

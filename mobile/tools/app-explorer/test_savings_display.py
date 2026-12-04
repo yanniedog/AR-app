@@ -75,18 +75,30 @@ class CatalogueNavigation(TestCase):
                         alert.replace(b'Close app', b'Wait'), alert.replace(b'android:id/alertTitle', b'title')]:
             self.assertIsNone(census.launcher_alert(altered))
 
-    def test_an_ignored_all_rates_tap_keeps_the_search_on_the_proper_screen(self):
+    def test_public_catalogue_tap_waits_until_the_live_sync_strip_has_disappeared(self):
+        tier_list = node('published-deposit-tiers-Savings-core-1-1')
+        loading = node(text='Loading · Observed: 4 Dec 2026')
+        updated = node(text='Updated · Observed: 4 Dec 2026')
+        initial = node('open-deposit-catalogue', clickable='true', bounds='[36,559][1044,634]')
+        settled = dict(initial, bounds='[36,502][1044,577]')
+        frames = [[loading, initial], [loading, initial], [updated, initial], [settled], [settled], [settled], [tier_list]]
+        with patch.object(census, 'adb'), patch.object(census, 'tap') as tap, patch.object(census.time, 'sleep'), \
+             patch.object(census, 'hierarchy', side_effect=[(b'<frame/>', f) for f in frames]):
+            census.open_tiers('Savings', 'published-deposit-tiers-Savings-core-', Mock())
+        tap.assert_called_once_with(settled)
+
+    def test_a_delayed_all_rates_push_is_not_repeated_before_searching_the_tiers(self):
         products = node('open-published-deposit-tiers', clickable='true')
         tier_list = node('published-deposit-tiers-Savings-core-1-1')
         field = node(text='Search', **{'class': 'android.widget.EditText'})
         count = node('published-deposit-count', text='12 / 595 products · 60 rates')
         archives = Mock()
         with patch.object(census, 'adb'), patch.object(census, 'tap') as tap, patch.object(census.time, 'sleep'), \
-             patch.object(census, 'hierarchy', side_effect=[(b'', [products, field]), (b'', [products, field]),
+             patch.object(census, 'hierarchy', side_effect=[(b'', [products, field]), (b'', [products, field]), (b'', [products, field]),
                  (b'', [tier_list]), (b'', [tier_list,field]), (b'', [tier_list, dict(field, text='Notice Saver')]), (b'', [tier_list, count, dict(field, text='Notice Saver')])]):
             census.open_tiers('Savings', 'published-deposit-tiers-Savings-core-', archives)
             census.enter_search('Notice Saver', 'published-deposit-tiers-Savings-core-', 12, 60, archives)
-        self.assertEqual([call.args[0] for call in tap.call_args_list], [products, products, field])
+        self.assertEqual([call.args[0] for call in tap.call_args_list], [products, field])
 
 
 class UnpricedSavingsIdentity(TestCase):

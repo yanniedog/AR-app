@@ -29,7 +29,7 @@ export function resolveRatesIntent(params: RatesRouteParams, currentSection: Sec
     if (!subscription) patch.intentError = 'Saved search unavailable';
     else Object.assign(patch, { query: subscription.query, path: [...subscription.path],
       hierarchyScoped: subscription.hierarchyScoped, sort: normalizeSortKey(subscription.sort),
-      filters: { ...EMPTY_FILTERS, ...subscription.filters },
+      filters: { ...EMPTY_FILTERS, ...subscription.filters, lenderWebsiteOnly: subscription.filters.lenderWebsiteOnly === true },
       includeNonStandardOverride: subscription.filters.includeNonStandard, availability: 'listed' });
   }
   if (raw.path !== undefined) patch.path = raw.path.split('.').filter(Boolean);

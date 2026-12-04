@@ -1,3 +1,4 @@
+import { ratePageRowFilter } from '../lib/productPageUrl';
 import { hasMandatoryRequirements } from './eligibilityGate';
 import { SECTIONS } from '../constants';
 import { uiJoin, uiProviderName, uiProductName } from '../lib/uiCopy';
@@ -86,6 +87,7 @@ export function normalizeFilterSnapshot(filters: FilterSnapshot): FilterSnapshot
       .filter((criterion): criterion is NonNullable<typeof criterion> => criterion !== null)
       .sort((a, b) => factCriterionId(a).localeCompare(factCriterionId(b))),
     includeNonStandard: !!filters?.includeNonStandard,
+    ...(filters?.lenderWebsiteOnly === true ? { lenderWebsiteOnly: true } : {}),
     ...(filters?.includeLowSavingsRates === true ? { includeLowSavingsRates: true } : {}),
     ...(filters?.factMatchMode === 'unknown' ? { factMatchMode: 'unknown' as const } : {}),
   };
@@ -114,6 +116,7 @@ export function buildSearchLabel(
   }
   const q = query.trim();
   if (q) parts.push(`"${q}"`);
+  if (filters.lenderWebsiteOnly) parts.push('Lender website available');
   if (section === 'Savings' && filters.includeLowSavingsRates) parts.push('Includes low rates');
   const n = activeFilterCount({ ...filters, factCriteria: filters.factCriteria ?? [], query: '' });
   if (n) parts.push(`${n} filter${n === 1 ? '' : 's'}`);
@@ -288,11 +291,12 @@ export function rowsForSearchSubscription(
   sub: SearchSubscription,
   detailsProducts?: Record<string, ProductDetail> | null,
   suitabilityAllowed: ReadonlySet<string> | null = null,
+  sourceUrl?: (key: string) => string | null | undefined,
 ): RateRow[] {
   const all = core.sections[sub.section]?.rates ?? [];
   const scoped = rowsForSearchScope(all, sub.section, sub.path, sub.hierarchyScoped);
   const filters = normalizeFilterSnapshot(sub.filters);
-  return filterRows(
+  const rows = filterRows(
     scoped,
     { ...filters, factCriteria: filters.factCriteria ?? [], query: sub.query },
     detailsProducts,
@@ -300,6 +304,7 @@ export function rowsForSearchSubscription(
     sub.section,
     suitabilityAllowed,
   );
+  return filters.lenderWebsiteOnly ? rows.filter(ratePageRowFilter(detailsProducts, sourceUrl)) : rows;
 }
 
 function ratesMap(
