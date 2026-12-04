@@ -272,7 +272,7 @@ export function parseAbsCpiCsv(
     .sort((a, b) => compareIsoDate(a.date, b.date));
   if (!points.length) throw new Error('ABS CPI series has no observations');
   return {
-    publicationDate: publicationDate || points.at(-1)!.date,
+    publicationDate,
     points,
     sourceAgency: 'abs',
   };
@@ -286,7 +286,16 @@ export function preferNewerSeries(
   if (!primary?.points.length) return fallback;
   const primaryLatest = primary.points.at(-1)?.date ?? '';
   const fallbackLatest = fallback.points.at(-1)?.date ?? '';
-  return primaryLatest >= fallbackLatest ? primary : fallback;
+  const latest = primaryLatest >= fallbackLatest ? primary : fallback;
+  const byDate = new Map<string, EconomicPoint>();
+  for (const point of fallback.points) byDate.set(point.date, { ...point, cpiSource: 'rba-quarterly' });
+  for (const point of primary.points) {
+    const quarterly = byDate.get(point.date);
+    byDate.set(point.date, { ...point, cpiSource: 'abs-monthly',
+      ...(quarterly ? { quarterlyCpiValue: quarterly.value } : {}),
+    });
+  }
+  return { ...latest, points: [...byDate.values()].sort((a, b) => compareIsoDate(a.date, b.date)) };
 }
 
 export function parseCashForecastCsv(text: string): CashRateForecast | null {
