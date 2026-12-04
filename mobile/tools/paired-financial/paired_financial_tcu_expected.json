@@ -696,7 +696,18 @@
             "Unknown"
           ]
         ]
-      ]
+      ],
+      "summaryActions": {
+        "copied": [
+          "Negotiation summary: Traditional Credit Union · S4 Family/Clan/Group Account · 2.25% · Observed: 3 Dec 2026 · Listed balance: Minimum balance $1000 · Unverified · Maximum balance $0 · Unverified · Bank brochure balance: Unverified · Balance scope: Unverified · Conditions: Unverified · Eligibility unverified · Comparable criteria: Unmatched · Eligibility: Unverified · Total costs: Unverified · Privacy: Local only · Personal advice: Excluded · Lender quote / approval: Unavailable · Source: Unavailable · Detailed eligibility: Unavailable · Traditional Credit Union: 3.00% · S4 Family/Clan/Group Account · Topics: Current rate / Selected tier / Fees / Conditions"
+        ],
+        "shared": [
+          {
+            "title": "Negotiation summary",
+            "message": "Negotiation summary: Traditional Credit Union · S4 Family/Clan/Group Account · 2.25% · Observed: 3 Dec 2026 · Listed balance: Minimum balance $1000 · Unverified · Maximum balance $0 · Unverified · Bank brochure balance: Unverified · Balance scope: Unverified · Conditions: Unverified · Eligibility unverified · Comparable criteria: Unmatched · Eligibility: Unverified · Total costs: Unverified · Privacy: Local only · Personal advice: Excluded · Lender quote / approval: Unavailable · Source: Unavailable · Detailed eligibility: Unavailable · Traditional Credit Union: 3.00% · S4 Family/Clan/Group Account · Topics: Current rate / Selected tier / Fees / Conditions"
+          }
+        ]
+      }
     },
     "disputed": {
       "discovery": {
@@ -758,7 +769,18 @@
             "Unknown"
           ]
         ]
-      ]
+      ],
+      "summaryActions": {
+        "copied": [
+          "Negotiation summary: Traditional Credit Union · S4 Family/Clan/Group Account · 2.25% · Observed: 3 Dec 2026 · CDR balance: ≥$1000 · Maximum balance $0 · Unverified · Bank brochure balance: ≥$10000 · No upper limit · Balance scope: Unverified · Conditions: Unverified · Eligibility unverified · Comparable criteria: Unmatched · Eligibility: Unverified · Total costs: Unverified · Privacy: Local only · Personal advice: Excluded · Lender quote / approval: Unavailable · Source: Unavailable · Detailed eligibility: Unavailable · Traditional Credit Union: 3.00% · S4 Family/Clan/Group Account · Topics: Current rate / Selected tier / Fees / Conditions"
+        ],
+        "shared": [
+          {
+            "title": "Negotiation summary",
+            "message": "Negotiation summary: Traditional Credit Union · S4 Family/Clan/Group Account · 2.25% · Observed: 3 Dec 2026 · CDR balance: ≥$1000 · Maximum balance $0 · Unverified · Bank brochure balance: ≥$10000 · No upper limit · Balance scope: Unverified · Conditions: Unverified · Eligibility unverified · Comparable criteria: Unmatched · Eligibility: Unverified · Total costs: Unverified · Privacy: Local only · Personal advice: Excluded · Lender quote / approval: Unavailable · Source: Unavailable · Detailed eligibility: Unavailable · Traditional Credit Union: 3.00% · S4 Family/Clan/Group Account · Topics: Current rate / Selected tier / Fees / Conditions"
+          }
+        ]
+      }
     },
     "converged": {
       "discovery": {
@@ -824,7 +846,18 @@
             "Unknown"
           ]
         ]
-      ]
+      ],
+      "summaryActions": {
+        "copied": [
+          "Negotiation summary: Traditional Credit Union · S4 Family/Clan/Group Account · 2.25% · Observed: 3 Dec 2026 · CDR balance: ≥$10000 · No upper limit · Bank brochure balance: ≥$10000 · No upper limit · Balance scope: Verified · Conditions: Unverified · Eligibility unverified · Comparable criteria: Unmatched · Eligibility: Unverified · Total costs: Unverified · Privacy: Local only · Personal advice: Excluded · Lender quote / approval: Unavailable · Source: Unavailable · Detailed eligibility: Unavailable · Simple interest-rate difference: $188 · per year · Entered / observed: 1.00% / 2.25% · Excluded: Bonus qualification · Excluded: Compounding · Excluded: Tax · Excluded: Balance changes · Traditional Credit Union: 3.00% · S4 Family/Clan/Group Account · Topics: Current rate / Selected tier / Fees / Conditions"
+        ],
+        "shared": [
+          {
+            "title": "Negotiation summary",
+            "message": "Negotiation summary: Traditional Credit Union · S4 Family/Clan/Group Account · 2.25% · Observed: 3 Dec 2026 · CDR balance: ≥$10000 · No upper limit · Bank brochure balance: ≥$10000 · No upper limit · Balance scope: Verified · Conditions: Unverified · Eligibility unverified · Comparable criteria: Unmatched · Eligibility: Unverified · Total costs: Unverified · Privacy: Local only · Personal advice: Excluded · Lender quote / approval: Unavailable · Source: Unavailable · Detailed eligibility: Unavailable · Simple interest-rate difference: $188 · per year · Entered / observed: 1.00% / 2.25% · Excluded: Bonus qualification · Excluded: Compounding · Excluded: Tax · Excluded: Balance changes · Traditional Credit Union: 3.00% · S4 Family/Clan/Group Account · Topics: Current rate / Selected tier / Fees / Conditions"
+          }
+        ]
+      }
     }
   }
 }
