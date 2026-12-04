@@ -1,10 +1,12 @@
 name: qwen-code-review
 
-# pull_request_target loads this workflow from protected main. The pull request
-# ref is fetched and used only as diff data; it is not checked out.
+# workflow_run, issue_comment, and workflow_dispatch load this workflow from
+# protected main. The pull request ref is fetched and used only as diff data;
+# it is not checked out.
 on:
-  pull_request_target:
-    types: [opened, synchronize, reopened, ready_for_review]
+  workflow_run:
+    workflows: [pr-bot-feedback-check]
+    types: [requested]
   issue_comment:
     types: [created]
   workflow_dispatch:
@@ -23,7 +25,7 @@ permissions:
 concurrency:
   # A new push makes old analysis worthless. Cancel it before another 30B
   # inference starts and debounce the replacement below.
-  group: qwen-review-${{ github.event.pull_request.number || github.event.issue.number || inputs.pr_number || github.run_id }}
+  group: qwen-review-${{ github.event.workflow_run.pull_requests[0].number || github.event.issue.number || inputs.pr_number || github.run_id }}
   cancel-in-progress: true
 
 jobs:
@@ -31,7 +33,9 @@ jobs:
     name: qwen-review-runner
     if: >-
       github.event_name == 'workflow_dispatch'
-      || github.event.pull_request != null
+      || (github.event_name == 'workflow_run'
+          && github.event.workflow_run.event == 'pull_request'
+          && github.event.workflow_run.pull_requests[0].number != null)
       || (github.event_name == 'issue_comment'
           && github.event.issue.pull_request
           && github.event.comment.user.type != 'Bot'
@@ -47,7 +51,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           EVENT_NAME: ${{ github.event_name }}
-          EVENT_PR: ${{ github.event.pull_request.number }}
+          EVENT_PR: ${{ github.event.workflow_run.pull_requests[0].number }}
           ISSUE_NUMBER: ${{ github.event.issue.number }}
           INPUT_PR: ${{ inputs.pr_number }}
         run: |
@@ -98,7 +102,7 @@ jobs:
         if: >-
           steps.exempt.outputs.value != 'true'
           && steps.existing.outputs.value != 'true'
-          && github.event_name == 'pull_request_target'
+          && github.event_name == 'workflow_run'
         run: Start-Sleep -Seconds 90
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
