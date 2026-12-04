@@ -1,0 +1,22 @@
+name: pr-state-change
+
+# Minimal read-only signal for PR label and draft state changes so
+# pr-auto-merge can react via workflow_run without pull_request_target and
+# without triggering pr-bot-feedback-check (whose pull_request runs anchor
+# the 10-minute review window in pr-auto-merge-reconcile.mjs).
+on:
+  pull_request:
+    types: [labeled, unlabeled, converted_to_draft]
+
+permissions: {}
+
+jobs:
+  signal:
+    name: PR state change signal
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Record state change
+        env:
+          EVENT_ACTION: ${{ github.event.action }}
+        run: echo "PR state changed ($EVENT_ACTION)"

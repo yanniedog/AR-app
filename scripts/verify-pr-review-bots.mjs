@@ -531,7 +531,8 @@ const branchProtection = readFileSync(
 );
 const prompt = readFileSync(".cursor/PR_REVIEW_PROMPT.md", "utf8");
 const reviewer = readFileSync("scripts/qwen-pr-review.mjs", "utf8");
-assert.match(workflow, /\bpull_request_target:/);
+assert.doesNotMatch(workflow, /\bpull_request_target:/);
+assert.match(workflow, /\bworkflow_run:/);
 assert.match(workflow, /ref:\s*main/);
 assert.match(workflow, /persist-credentials:\s*false/g);
 assert.match(workflow, /_trusted-reviewer\\scripts\\qwen-pr-review\.mjs/);
@@ -674,6 +675,11 @@ const workflowSources = readdirSync(".github/workflows")
   .filter((name) => /\.ya?ml$/i.test(name))
   .map((name) => readFileSync(`.github/workflows/${name}`, "utf8"))
   .join("\n");
+assert.doesNotMatch(
+  workflowSources,
+  /\bpull_request_target:/,
+  "workflows must not use pull_request_target",
+);
 assert.doesNotMatch(
   workflowSources,
   /\buses:\s*[^\r\n#]+@v\d+(?:\s|$)/,
