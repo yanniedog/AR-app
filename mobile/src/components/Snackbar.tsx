@@ -4,6 +4,7 @@ import { Pressable, View } from 'react-native';
 
 import type { UndoSnack } from '../hooks/useUndoSnackbar';
 import { useTheme } from '../theme/ThemeProvider';
+import { TOUCH_TARGET_MIN } from './TouchTarget';
 import { AppText } from './ui';
 
 export function UndoSnackbar({
@@ -15,6 +16,7 @@ export function UndoSnackbar({
 }) {
   const theme = useTheme();
   if (!snack) return null;
+  const undoLabel = uiLabel('Undo');
 
   return (
     <View
@@ -33,7 +35,6 @@ export function UndoSnackbar({
           alignItems: 'center',
           gap: 12,
           paddingHorizontal: 16,
-          paddingVertical: 14,
           borderRadius: theme.radius.md,
           backgroundColor: theme.colors.card,
           borderWidth: 1,
@@ -45,24 +46,22 @@ export function UndoSnackbar({
           elevation: 6,
         }}
       >
-        <AppText variant="small" style={{ flex: 1 }}>
+        <AppText variant="small" style={{ flex: 1, paddingVertical: 12 }}>
           {snack.message}
         </AppText>
         <Pressable
           onPress={onUndo}
-          hitSlop={8}
           accessibilityRole="button"
-          accessibilityLabel="Undo"
+          accessibilityLabel={undoLabel}
           style={({ pressed }) => ({
-            minWidth: 48,
-            minHeight: 48,
-            justifyContent: 'center',
+            minWidth: TOUCH_TARGET_MIN,
+            minHeight: TOUCH_TARGET_MIN,
             alignItems: 'center',
-            paddingHorizontal: 8,
+            justifyContent: 'center',
             opacity: pressed ? 0.7 : 1,
           })}
         >
-          <AppText variant="small" weight="700" style={{ color: theme.colors.primary }}>{uiLabel("Undo")}</AppText>
+          <AppText variant="small" weight="700" style={{ color: theme.colors.primary }}>{undoLabel}</AppText>
         </Pressable>
       </View>
     </View>
