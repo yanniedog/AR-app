@@ -352,9 +352,11 @@ export function LifecycleChart({
                 strokeWidth={1.5}
               />
             ) : null}
-            <SvgText x={padL} y={height - 7} fontSize={labelSize} fill={theme.colors.textFaint}>
-              {shortDate(dates[0])}
-            </SvgText>
+            {dates[0] !== asAt ? (
+              <SvgText x={padL} y={height - 7} fontSize={labelSize} fill={theme.colors.textFaint}>
+                {shortDate(dates[0])}
+              </SvgText>
+            ) : null}
             <SvgText x={xAt(asAt)} y={height - 7} fontSize={labelSize} fill={theme.colors.textMuted} textAnchor="middle">
               {uiLabel("Today")}</SvgText>
             <SvgText x={width - padR} y={height - 7} fontSize={labelSize} fill={theme.colors.textFaint} textAnchor="end">

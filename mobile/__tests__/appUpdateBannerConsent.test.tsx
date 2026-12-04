@@ -72,6 +72,7 @@ const remote: ApkManifest = {
   schema_version: 1,
   version: '1.0.200',
   build_number: '300',
+  sha256: 'a'.repeat(64),
   download_url: 'https://github.com/yanniedog/AR-app/releases/download/app-v1.0.200/app.apk',
 };
 const availableResult = {
@@ -139,6 +140,16 @@ describe('AppUpdateBanner download consent', () => {
     act(() => tree.unmount());
   });
 
+  it('keeps a confirmed available update visible after a failed foreground recheck', async () => {
+    let tree!: InspectableRenderer;
+    await act(async () => { tree = TestRenderer.create(<HookProbe />) as InspectableRenderer; });
+    jest.mocked(checkForAppUpdate).mockResolvedValueOnce({ status: 'error', message: 'Offline' });
+    await act(async () => { appStateListener?.('active'); });
+    expect(tree.root.findByProps({ visible: true })).toBeTruthy();
+    expect(ensureApkBackgroundDownload).toHaveBeenCalledTimes(1);
+    act(() => tree.unmount());
+  });
+
   it('suppresses automatic update traffic while the app audit owns the network boundary', async () => {
     requestPerformanceAudit({ mode: 'live-source' });
     let tree!: InspectableRenderer;
@@ -202,7 +213,7 @@ describe('AppUpdateBanner download consent', () => {
           download={{
             ...IDLE_APK_DOWNLOAD,
             phase: 'ready',
-            buildNumber: remote.build_number,
+            buildNumber: remote.build_number, sha256: remote.sha256!,
             localUri: 'file:///verified.apk',
           }}
           onDismiss={jest.fn()}
@@ -249,7 +260,7 @@ describe('AppUpdateBanner download consent', () => {
       expect(tree.root.findByProps({ accessibilityLiveRegion: 'polite' }).parent?.props.style).toMatchObject({ flexBasis: 0 });
       mockDimensions = { ...mockDimensions, width: 360, fontScale: 2 };
       for (const phase of ['ready', 'downloading'] as const) {
-        act(() => tree.update(<AppUpdateBanner remote={remote} download={{ ...IDLE_APK_DOWNLOAD, phase, buildNumber: remote.build_number }} onDismiss={jest.fn()} />));
+        act(() => tree.update(<AppUpdateBanner remote={remote} download={{ ...IDLE_APK_DOWNLOAD, phase, buildNumber: remote.build_number, sha256: remote.sha256! }} onDismiss={jest.fn()} />));
         const title = tree.root.findByProps({ accessibilityLiveRegion: 'polite' });
         expect(title.props.children).toBe(phase === 'ready' ? 'Verified · 1.0.200' : 'Downloading · 1.0.200');
         expect(title.parent?.props.style).toMatchObject({ flexBasis: '100%', flexShrink: 0 });

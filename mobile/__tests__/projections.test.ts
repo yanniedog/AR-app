@@ -4,6 +4,7 @@ import {
   metricValue,
   mortgageOffsetImpact,
   projectionMetricLabel,
+  projectionCurrency,
 } from '../src/data/projections';
 import { normalizeUserRateScenario } from '../src/data/userRateScenario';
 
@@ -221,6 +222,12 @@ describe('lifecycle projections', () => {
     expect(firstMaturities[1]).toBeCloseTo(firstMaturities[2], 6);
     expect(result.rateSeries[0].totalValue).toBeLessThan(result.rateSeries[2].totalValue);
   });
+
+  it.each([[-120, '-$120'], [-1500, '-$1.5k'], [-2500000, '-$2.50m']])(
+    'formats the sign before the currency symbol for %s', (value, label) => {
+      expect(projectionCurrency(Number(value))).toBe(label);
+    },
+  );
 
   it.each([['unmet', '3'], ['met', '0']])('uses the ongoing savings rate with %s qualification and %s bonus months', (qualification, months) => {
     const scenario = constantRateScenario({
