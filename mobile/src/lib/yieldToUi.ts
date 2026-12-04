@@ -32,14 +32,7 @@ interface NativeRuntimeScheduler {
 }
 
 /** RN timers wait for a frame. Its native task queue can instead let queued
- * input/React work run between CPU slices without adding a frame per slice.
- * Cap consecutive native yields so RN timers (e.g. responsiveness monitor) and
- * rAF callbacks are never starved by sustained cooperative work. */
-const MAX_CONSECUTIVE_NATIVE_YIELDS = 4;
-const MAX_NATIVE_YIELD_BURST_MS = 20;
-let consecutiveNativeYields = 0;
-let nativeYieldBurstStartedAt = 0;
-
+ * input/React work run between CPU slices without adding a frame per slice. */
 const processingYieldCounters = { nativeScheduleAttempts: 0, nativeCompleted: 0, nativeFallbacks: 0 };
 export function getProcessingYieldDiagnostics() { return { ...processingYieldCounters }; }
 
@@ -53,28 +46,17 @@ function nextProcessingTask(): Promise<void> {
       if (fallback) clearTimeout(fallback);
       resolve();
     };
-    const now = Date.now();
-    if (now < nativeYieldBurstStartedAt) {
-      consecutiveNativeYields = 0;
-      nativeYieldBurstStartedAt = 0;
-    }
-    const burstExpired = consecutiveNativeYields >= MAX_CONSECUTIVE_NATIVE_YIELDS
-      || (consecutiveNativeYields > 0 && now - nativeYieldBurstStartedAt >= MAX_NATIVE_YIELD_BURST_MS);
     try {
       const scheduler = (globalThis as typeof globalThis & {
         nativeRuntimeScheduler?: NativeRuntimeScheduler;
       }).nativeRuntimeScheduler;
-      if (!burstExpired && scheduler && typeof scheduler.unstable_scheduleCallback === 'function' &&
+      if (scheduler && typeof scheduler.unstable_scheduleCallback === 'function' &&
           Number.isFinite(scheduler.unstable_NormalPriority)) {
-        if (consecutiveNativeYields === 0) nativeYieldBurstStartedAt = now;
-        consecutiveNativeYields++;
         processingYieldCounters.nativeScheduleAttempts++;
         // A successfully queued callback is not an acknowledgement. Required
         // pricing/history work must also resume if the native queue drops it.
         fallback = armTimeout(YIELD_TIMEOUT_MS, () => {
           if (!settled) processingYieldCounters.nativeFallbacks++;
-          consecutiveNativeYields = 0;
-          nativeYieldBurstStartedAt = 0;
           finish();
         });
         scheduler.unstable_scheduleCallback(scheduler.unstable_NormalPriority, () => {
@@ -88,8 +70,6 @@ function nextProcessingTask(): Promise<void> {
       if (fallback) clearTimeout(fallback);
       // Older RN hosts and web retain the ordinary macrotask fallback.
     }
-    consecutiveNativeYields = 0;
-    nativeYieldBurstStartedAt = 0;
     armTimeout(0, finish);
   });
 }

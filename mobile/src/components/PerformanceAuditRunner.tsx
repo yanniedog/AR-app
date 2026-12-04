@@ -3675,10 +3675,12 @@ export function PerformanceAuditRunner() {
             try {
               await restoreUserRateScenarioForAudit(snapshot);
             } catch (restoreError) {
+              const message = restoreError instanceof Error ? restoreError.message : String(restoreError);
               debugLog.warn(
                 PERFORMANCE_AUDIT_LOG_TAG,
-                `Failed to restore deep scenario: ${restoreError instanceof Error ? restoreError.message : String(restoreError)}`,
+                `Failed to restore deep scenario: ${message}`,
               );
+              throw new Error(`Failed to restore deep scenario: ${message}`);
             }
           };
           try {

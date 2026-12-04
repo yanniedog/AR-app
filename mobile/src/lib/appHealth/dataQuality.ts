@@ -648,6 +648,7 @@ function evaluateRibbonReconciliation(
       accountingValid: accounting.valid,
       explainedSourceRateExclusions: accounting.excludedRates,
       explainedProductsWithoutRates: accounting.productsWithoutRates,
+      explainedProvidersWithoutRates: accounting.providersWithoutRates,
       declaredCountComparisons,
       declaredCountAdjustments,
       declaredCountMismatches,

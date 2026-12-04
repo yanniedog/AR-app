@@ -59,7 +59,7 @@ const IME = /inputmethod|latin|keyboard/i;
 const SYSTEMUI = /^com\.android\.systemui$/;
 // "No listed rate" is the product-availability label and screen title, not an empty state.
 const ERROR_TEXT = /^(no (?!listed rate$)|nothing|error|failed|couldn.t|unable|something went wrong|data unavailable|offline)/i;
-const ACTION_TEXT = /\b(retry|try again|refresh|reload|clear|reset|back|add|open|browse|start|run|begin|navigate up|show|edit)\b/i;
+const ACTION_TEXT = /\b(retry|try again|refresh|reload|clear|reset|back|add|open|browse|start|run|begin|navigate up|show saved matches|edit saved requirements)\b/i;
 const MOVERS_WINDOW_ACTION = /^show \d+-day movers$/i;
 
 export function appNodes(nodes, pkg) {
