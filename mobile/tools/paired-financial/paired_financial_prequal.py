@@ -36,7 +36,8 @@ def choose(files):
     if shared.intersection(files):
         return list(CASES)
     return [pr for pr, (_, module) in CASES.items() if PREFIX + module + '.py' in files or
-            (pr == 721 and any(f.startswith((PREFIX+'tcu-fixtures/',PREFIX+'paired_financial_tcu_')) for f in files))]
+            (pr == 721 and any(f == 'scripts/lib/paired-tcu-scope.mjs' or
+                               f.startswith((PREFIX+'tcu-fixtures/',PREFIX+'paired_financial_tcu_')) for f in files))]
 
 
 WORKFLOW = '.github/workflows/financial-driver-prequalification.yml'
