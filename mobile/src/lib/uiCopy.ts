@@ -159,7 +159,7 @@ export const UI_LABELS = [
   'Lender quote / approval', 'Limits', 'Loan growth · Interest exceeds repayment',
   'Lower / base / higher', 'Lower scenario', 'LVR · Balance · Repayment · Term · Bonus · Package',
   'Market research', 'Market rate range', 'Market median', 'Market mean', 'Match / gap basis', 'Matched observed rate', 'Matching details unavailable',
-  'Matching rates', 'Missing details', 'Model facts', 'Monthly', 'Monthly nominal / maturity',
+  'Matching rates', 'Missing details', 'Model facts', 'Monthly', 'Quarterly', 'Monthly nominal / maturity',
   'Monthly repayment', 'Monthly household allocation', 'Refinancing timing', 'Not published', 'Net offset difference', 'No comparable rates observed',
   'No other differences', 'No saved tiers', 'Observed dataset', 'Offset as repayment',
   'Offset basis', 'Offset boost', 'Offset contribution', 'Offset fees', 'Open-source notices',

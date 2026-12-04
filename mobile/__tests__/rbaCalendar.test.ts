@@ -3,6 +3,7 @@ import {
   nextMeeting,
   rbaCountdown,
   currentCashRate,
+  latestCashRateObservation,
   recentDecisions,
   formatRbaDate,
   decisionLine,
@@ -24,6 +25,16 @@ const CAL = {
 };
 
 const JUN21 = Date.parse('2026-06-21T00:00:00Z');
+
+test('chooses the latest effective observation, with dated decisions winning ties', () => {
+  const calendar = normalizeRbaCalendar(CAL);
+  const observations = [
+    { date: '2026-06-17', rate: 4.6 }, { date: '2026-07-01', rate: 5.1 },
+  ];
+  expect(latestCashRateObservation(calendar, observations, JUN21)).toEqual({ ...observations[0], source: 'history' });
+  expect(latestCashRateObservation(calendar, [{ date: '2026-06-16', rate: 4.1 }], JUN21))
+    .toEqual({ date: '2026-06-16', rate: 4.35, source: 'decision' });
+});
 
 describe('normalizeRbaCalendar', () => {
   it('parses a well-formed calendar', () => {
