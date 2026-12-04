@@ -857,10 +857,21 @@ export default function RatesWorkspace() {
       includeNonStandardOverride: null }, true);
   }, [includeNonStandard, section]);
   const resetRatesView = useCallback(() => {
+    let resetIncludeNonStandard: boolean | null = null;
+    if (section === 'Savings' && savedSavingsScope && !includeNonStandard) {
+      const base = rowsForSearchScope(resolvedCatalogueRows, 'Savings', [], false);
+      const standardCount = filterRows(base, { ...EMPTY_FILTERS, includeNonStandard, includeLowSavingsRates: true },
+        filterDetails, null, 'Savings').length;
+      if (standardCount === 0) {
+        const nonStandardCount = filterRows(base, { ...EMPTY_FILTERS, includeNonStandard: true, includeLowSavingsRates: true },
+          filterDetails, null, 'Savings').length;
+        if (nonStandardCount > 0) resetIncludeNonStandard = true;
+      }
+    }
     updateRatesSection(section, { ...(section === 'Savings' ? { availability: 'listed' as const } : {}), query: '', path: [], hierarchyScoped: false, intentError: null,
-      filters: { ...EMPTY_FILTERS, includeNonStandard }, includeNonStandardOverride: null }, true);
+      filters: { ...EMPTY_FILTERS, includeNonStandard }, includeNonStandardOverride: resetIncludeNonStandard }, true);
     if (section === 'Mortgage') restoreSavedMortgageComparison();
-  }, [includeNonStandard, section]);
+  }, [filterDetails, includeNonStandard, resolvedCatalogueRows, savedSavingsScope, section]);
   const showSavedSavingsMatches = useCallback(() => {
     updateRatesSection('Savings', { availability: 'listed', query: '', path: [], hierarchyScoped: false, intentError: null,
       filters: { ...EMPTY_FILTERS }, includeNonStandardOverride: true }, true);
@@ -1437,6 +1448,7 @@ export default function RatesWorkspace() {
                 <Button
                   title="Reset Rates view"
                   variant="secondary"
+                  android_ripple={null}
                   onPress={resetRatesView}
                 />
                 <Button title="Edit saved requirements" variant="ghost" onPress={() => router.push('/profile')} />

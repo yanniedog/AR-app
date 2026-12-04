@@ -62,7 +62,7 @@ export function paletteFromM3Scheme(scheme: Material3Scheme, dark: boolean): Pal
     text: scheme.onSurface,
     textMuted: scheme.onSurfaceVariant,
     textFaint: ensureTextContrast(scheme.outline, appSurfaces, dark),
-    primary: scheme.primary,
+    primary: ensureTextContrast(scheme.primary, labelSurfaces, dark),
     primaryMuted: scheme.primaryContainer,
     onPrimary: scheme.onPrimary,
     success: semantic.success,

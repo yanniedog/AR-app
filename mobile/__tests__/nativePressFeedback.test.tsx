@@ -79,3 +79,11 @@ test('semantic controls retain changed selected state without requiring another 
     expect(tree.root.findByType(Pressable).props.auditControlId).toBeUndefined();
   } finally { act(() => tree.unmount()); }
 });
+
+test('android_ripple={null} disables Android ripple instead of falling back to the default ripple', () => {
+  let tree!: Renderer;
+  act(() => { tree = TestRenderer.create(<PressFeedback android_ripple={null}><Text>Reset</Text></PressFeedback>) as Renderer; });
+  try {
+    expect(tree.root.findByType(Pressable).props.android_ripple).toBeUndefined();
+  } finally { act(() => tree.unmount()); }
+});

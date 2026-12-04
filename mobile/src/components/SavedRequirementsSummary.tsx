@@ -39,8 +39,8 @@ export const SavedRequirementsSummary = React.memo(function SavedRequirementsSum
     </> : null}
     <Row gap={8} style={{ flexWrap: 'wrap' }}>
       {visibleRates === 0 && (impact?.matching?.rates ?? 0) > 0 && onShowMatches
-        ? <Button title="Show saved matches" onPress={onShowMatches} /> : null}
-      {onResetView && visibleRates !== 0 ? <Button title="Reset Rates view" variant="ghost" onPress={onResetView} /> : null}
+        ? <Button title="Show saved matches" android_ripple={null} onPress={onShowMatches} /> : null}
+      {onResetView && visibleRates !== 0 ? <Button title="Reset Rates view" variant="ghost" android_ripple={null} onPress={onResetView} /> : null}
       <Button title="Edit saved requirements" variant="ghost" onPress={onEdit ?? (() => router.push('/profile'))} />
       {section === 'Mortgage' && count > 0 ? <Button title="Clear Home loans requirements" variant="ghost"
         onPress={() => {
