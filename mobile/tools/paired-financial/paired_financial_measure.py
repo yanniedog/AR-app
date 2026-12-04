@@ -12,6 +12,7 @@ import struct
 import subprocess
 from urllib.parse import urlsplit
 import threading
+import time
 from pathlib import Path
 from unittest.mock import patch
 
@@ -70,13 +71,23 @@ class EmptyBankTimeout(ValueError):
     """Curl timed out before receiving an HTTP status or any response bytes."""
 
 
+class TemporaryBankDnsError(ValueError):
+    """The resolver requested another attempt before a connection was opened."""
+
+
 def capture_http(url, *headers, public_bank=False):
     """One bounded HTTPS request, retaining error-response bytes and verified status."""
     cmd = ['curl', '--silent', '--show-error', '--proto', '=https', '--connect-timeout', '12',
            '--max-time', '25', '--max-filesize', str(rate_sources.MAX_BYTES), '--write-out', '%{http_code}']
     if public_bank:
         host = urlsplit(url).hostname
-        addresses = [ipaddress.ip_address(item[4][0]) for item in socket.getaddrinfo(host, 443, type=socket.SOCK_STREAM)]
+        try:
+            endpoints = socket.getaddrinfo(host, 443, type=socket.SOCK_STREAM)
+        except socket.gaierror as error:
+            if error.errno == socket.EAI_AGAIN:
+                raise TemporaryBankDnsError(str(error)) from error
+            raise
+        addresses = [ipaddress.ip_address(item[4][0]) for item in endpoints]
         if not addresses or any(not ip.is_global or ip.is_multicast for ip in addresses):
             raise ValueError('Register endpoint is not exclusively public')
         address = next((ip for ip in addresses if ip.version == 4), addresses[0])
@@ -131,11 +142,18 @@ class SourceArchive:
                         try:
                             status, body = self.fetch_live(url, *headers, public_bank=public_bank)
                             break
-                        except EmptyBankTimeout as error:
-                            attempts.append(dict(attempt=attempt, capturedAt=datetime.now(timezone.utc).isoformat(),
-                                                 curlExitCode=28, receivedBytes=0, error=str(error)))
+                        except (EmptyBankTimeout, TemporaryBankDnsError) as error:
+                            failure = dict(attempt=attempt, capturedAt=datetime.now(timezone.utc).isoformat(),
+                                           receivedBytes=0, error=str(error))
+                            if isinstance(error, TemporaryBankDnsError):
+                                failure.update(phase='dns', dnsError='EAI_AGAIN')
+                            else:
+                                failure.update(phase='transfer', curlExitCode=28)
+                            attempts.append(failure)
                             if attempt == 3:
                                 raise
+                            if isinstance(error, TemporaryBankDnsError):
+                                time.sleep(attempt)
                     sha = digest(body)
                     path = self.directory / 'bodies' / sha
                     path.parent.mkdir(parents=True, exist_ok=True)
@@ -144,7 +162,7 @@ class SourceArchive:
                 except (OSError, ValueError, TimeoutError, rate_sources.subprocess.TimeoutExpired) as error:
                     self.index[key] = dict(request=request, error=str(error))
                 if attempts:
-                    self.index[key]['emptyTimeouts'] = attempts
+                    self.index[key]['transportFailures'] = attempts
                 self.index[key]['capturedAt'] = datetime.now(timezone.utc).isoformat()
             record = self.index[key]
             if record['request'] != request:
