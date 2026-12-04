@@ -430,6 +430,10 @@ def native_data(directory, sources, scope, candidate):
                'restricted-savings-profile': 'paired_financial_behavior', 'tcu-balance-scope': 'paired_financial_behavior'}
     proofs = []
     for behavior in load(scope)['behaviors']:
+        if behavior == 'savings-publication-catalogue':
+            # The protected comparison joins three separately captured Android
+            # inventories after checking this candidate's installed APK identity.
+            continue
         online = {'bank-behaviour-ranking': ('online-rankings', 'rankings.json'),
                   'saved-product-navigation': ('online-navigation', 'saved-navigation.json')}
         if behavior not in modules and behavior not in online and behavior != 'bank-rate-comparator':
@@ -536,6 +540,9 @@ def comparison(root, context):
         if result['base'][field] != result['candidate'][field]:
             raise ValueError('Base/candidate differ in ' + field)
     proofs = load(root / 'candidate' / 'behaviors.json')
+    if 'savings-publication-catalogue' in scope['behaviors']:
+        from paired_savings_census import protected_census
+        proofs = protected_census(root, edition, result['candidate'], scope, proofs)
     if not scope['behaviors'] or [proof['id'] for proof in proofs] != scope['behaviors'] or any(
             proof['status'] != 'passed' or not re.fullmatch('[0-9a-f]{64}', proof['evidenceSha256']) for proof in proofs):
         raise ValueError('Required changed behavior proof missing')

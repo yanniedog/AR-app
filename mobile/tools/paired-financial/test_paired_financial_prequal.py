@@ -12,6 +12,18 @@ from types import SimpleNamespace
 
 
 class DriverReference(unittest.TestCase):
+    def test_cache_transport_failure_builds_every_exact_reference_afresh(self):
+        matrix = [dict(pr=661, sha='a'*40, behavior='rates-filter-paging'),
+                  dict(pr=665, sha='b'*40, behavior='savings-ime-reset')]
+        def interrupted(items, pr):
+            items[0].update(cacheId=123, cacheDigest='partial')
+            raise subprocess.CalledProcessError(1, ['gh', 'api', 'jobs'])
+        with patch.object(prequal, 'find_cached_builds', side_effect=interrupted):
+            self.assertEqual(prequal.cached_builds(matrix, 727), [{**v, 'cacheId':0} for v in matrix])
+        with patch.object(prequal, 'find_cached_builds', side_effect=ValueError('Prior archive differs')):
+            with self.assertRaisesRegex(ValueError, 'archive differs'):
+                prequal.cached_builds(matrix, 727)
+
     def test_repayment_filter_locates_exact_active_or_inactive_control(self):
         for label in ('Temporary filters', 'Temporary filters (1)', 'Temporary filters (22)'):
             n = ET.Element('node', {'content-desc':label, 'clickable':'true'})
@@ -35,7 +47,7 @@ class DriverReference(unittest.TestCase):
             matrix[0].update(cacheId=999, cacheDigest='unconfirmed')
             raise subprocess.CalledProcessError(1, ['gh', 'api', 'historical-jobs'])
         with tempfile.TemporaryDirectory() as tmp, patch.dict(prequal.os.environ, POLICY_PR='734'), \
-             patch.object(prequal, 'github', side_effect=api), patch.object(prequal, 'cached_builds', side_effect=unavailable):
+             patch.object(prequal, 'github', side_effect=api), patch.object(prequal, 'find_cached_builds', side_effect=unavailable):
             prequal.plan(Path(tmp))
             self.assertEqual(prequal.load(Path(tmp)/'plan.json')['include'],
                              [dict(pr=661, sha=sha, behavior='rates-filter-paging', cacheId=0)])
@@ -50,3 +62,6 @@ class DriverReference(unittest.TestCase):
         self.assertNotEqual(prequal.recipe(body.replace('assembleRelease','assembleDebug')), current)
         self.assertEqual(prequal.recipe(body.replace('ram-size: 4096M','ram-size: 3000M')), current)
         self.assertEqual(prequal.choose([prequal.PREFIX + 'paired_financial_paging.py']),[661])
+        for path in ('scripts/lib/paired-tcu-scope.mjs', prequal.PREFIX + 'paired_financial_tcu_render.cjs',
+                     prequal.PREFIX + 'paired_financial_tcu_expected.json'):
+            self.assertEqual(prequal.choose([path]), [721])
