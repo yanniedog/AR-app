@@ -49,7 +49,8 @@ const VERDICT_ONLY_RE = /^\W*(?:#+\s*)?(?:staff review\W+)?verdict:?\s*(?:approv
 const KNOWN_BOTS = new Set(['cursor', 'coderabbitai', 'sourcery-ai', 'gemini-code-assist', 'chatgpt-codex-connector', 'copilot', 'copilot-pull-request-reviewer', 'qodo-merge-pro', 'greptile-apps']);
 // Acknowledgement-only replies from anyone, humans included.
 const ACK_RE = /^(?:thanks|thank you|thx|ty|lgtm|looks good(?: to me)?|nice|great|cool|ok|okay|done|noted|merged|\+1|[\p{Extended_Pictographic}])(?:[\s!.,]|[\p{Extended_Pictographic}])*$/iu;
-const BUILTIN_IGNORED = ['pr-closeout-monitor'];
+// rate-evidence reports live CDR data findings and is advisory (see ADVISORY_EVIDENCE_CHECK).
+const BUILTIN_IGNORED = ['pr-closeout-monitor', 'rate-evidence'];
 const BUDGET_FLOOR = 150;
 
 export function config(env = process.env) {

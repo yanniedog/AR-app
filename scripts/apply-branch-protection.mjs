@@ -6,13 +6,10 @@
  * Usage: npm run branch-protection:apply [-- --branch main] [-- --dry-run]
  */
 import { spawnSync } from 'node:child_process';
+import { DEFAULT_REQUIRED_CHECKS, GITHUB_ACTIONS_APP_ID, REVIEW_SETTLED_CHECK } from './lib/required-ci-checks.mjs';
 
 /** Required checks must match GitHub Actions job names exactly. */
-const REQUIRED_CHECKS = [
-  'mobile-ci',
-  'bot-feedback-gate',
-  'review-settled',
-];
+const REQUIRED_CHECKS = DEFAULT_REQUIRED_CHECKS;
 const RETIRED_CHECKS = new Set(['qwen-code-review', 'bot-presence-gate']);
 
 const GH_TIMEOUT_MS = 120_000;
@@ -55,7 +52,7 @@ function buildProtectionPayload(existing, mergedContexts) {
 
   const payload = {
     required_status_checks: { strict, checks: mergedContexts.map(context => ({
-      context, app_id: context === 'review-settled' ? 15368 :
+      context, app_id: context === REVIEW_SETTLED_CHECK ? GITHUB_ACTIONS_APP_ID :
         existing?.required_status_checks?.checks?.find(check => check.context === context)?.app_id ?? -1,
     })) },
     enforce_admins: enforceAdmins,
@@ -92,6 +89,10 @@ Manual GitHub UI steps for ${repo} -> Settings -> Branches -> Branch protection 
 ${checks.map((c) => `     - \`${c}\``).join('\n')}
 4. Require conversation resolution before merging: ON
 5. Do not allow bypassing the above settings (recommended for admins too)
+
+If the repository uses a ruleset (Settings -> Rules -> Rulesets, e.g. "Protect main"), add the same
+required checks there instead; rulesets and branch protection both apply, and the union is enforced.
+review-settled must be bound to the GitHub Actions app.
 
 Repo merge method (Settings -> General -> Pull Requests, or \`npm run repo-merge-settings:apply\`):
 squash only, native auto-merge OFF, delete head branches ON. Agents: \`npm run pr:merge -- --pr <n>\`.
