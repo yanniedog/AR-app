@@ -17,15 +17,19 @@ module.exports = async function renderCases({mobile,local,source,core,view,unava
   const nothing=()=>undefined, theme={colors:{},ledger:{},radius:{},spacing:n=>n*4};
   const state={prefs:{profileFilters:source('data/profile').EMPTY_PROFILE,mortgageRateMetric:'headline',depositRankMetric:'max'},
     isRateSaved:()=>false,toggleSavedRate:nothing,ensureDetails:async()=>{},manifest:null,details:{products:{}},coreIntegrity:null};
-  let catalogue,selectedScenario,routeKeys; const navigated=[];
+  let catalogue,selectedScenario,routeParams;
+  const navigated=[], copied=[], shared=[];
   const hosts=names=>Object.fromEntries(names.split(' ').map(n=>[n,n]));
   const models={
     'src/theme/ThemeProvider':{useTheme:()=>theme},
     'src/data/store':{useStore:select=>select(state)},
     'src/data/publicRateCatalogue':{usePublicRateCatalogue:()=>catalogue},
-    'src/hooks/useUserRateScenario':{useUserRateScenario:()=>({scenario:selectedScenario})},
+    'src/hooks/useUserRateScenario':{useUserRateScenario:()=>({scenario:selectedScenario,storageStatus:'ready'})},
     'src/hooks/useSuitabilityRevision':{useSuitabilityRevision:()=>0},
     'src/hooks/usePerformanceAuditReadiness':{usePerformanceAuditSurface:nothing},
+    'src/hooks/useAuditExternalLinks':{useAuditExternalLinks:nothing},
+    'src/components/ExternalLinkConfirmation':{useTrustedExternalUrl:()=>({requestExternalUrl:nothing})},
+    'src/components/product/ProductDetailParts':hosts('SectionTitle'),
     'src/hooks/useLogoReadiness':{useLogoReadiness:()=>({ready:true})},
     'src/lib/nav':{openProduct:k=>navigated.push(k),openBank:nothing},
     'src/components/ui':{...hosts('AppText Button Card Badge Disclosure Divider Row'),androidRipple:nothing},
@@ -35,15 +39,18 @@ module.exports = async function renderCases({mobile,local,source,core,view,unava
     'src/components/product/ComparisonDisclosures':{...hosts('ComparisonDisclosures PersonalCostComparisonDisclosure'),publishedItemCount:()=>"0"},
     'src/components/feedback':hosts('EmptyState ScreenSkeleton'),
     'src/components/scenario/PublicCostComparison':hosts('PublicCostComparison'),
-    'src/components/product/RateConditionsDisclosure':hosts('SelectedRateConditions'),
+    'src/components/product/RateConditionsDisclosure':hosts('SelectedRateConditions RateConditionsDisclosure'),
   };
   for (const name of ['Screen','BankAvatar','PressFeedback','IconAction','RateFreshnessSymbol']) models['src/components/'+name]=hosts(name);
+  models['src/components/Screen'].ScreenScrollView='ScreenScrollView';
   for (const name of ['CanonicalTermsComparison','ProductEvidenceCriteriaComparison','ComparableProductFacts','FixedDepositComparison','MortgageComparison','PortfolioComparison']) models['src/components/product/'+name]=hosts(name);
-  const native={...hosts('View ScrollView Pressable Text'),useWindowDimensions:()=>({width:360,height:800,fontScale:1}),StyleSheet:{create:x=>x,hairlineWidth:1},Platform:{OS:'android'}};
+  const native={...hosts('View ScrollView Pressable Text'),Share:{share:async payload=>shared.push(payload)},useWindowDimensions:()=>({width:360,height:800,fontScale:1}),StyleSheet:{create:x=>x,hairlineWidth:1},Platform:{OS:'android'}};
   Module._load=function(request,parent,main){
     if(request==='react-native') return native;
+    if(request==='expo-clipboard') return {setStringAsync:async text=>copied.push(text)};
+    if(request==='@react-navigation/native') return {useIsFocused:()=>true};
     if(request==='expo-constants') return {expoConfig:{extra:{}}};
-    if(request==='expo-router') return {router:{back:nothing,push:nothing},useLocalSearchParams:()=>({keys:routeKeys})};
+    if(request==='expo-router') return {Stack:{Screen:'StackScreen'},router:{back:nothing,push:nothing},useLocalSearchParams:()=>routeParams};
     if(request.startsWith('.') && parent?.filename){
       const resolved=path.relative(mobile,path.resolve(path.dirname(parent.filename),request)).split(path.sep).join('/');
       if(models[resolved])return models[resolved];
@@ -62,6 +69,7 @@ module.exports = async function renderCases({mobile,local,source,core,view,unava
     const {PublicRateEvidence}=local('./src/components/scenario/PublicRateEvidence.tsx');
     const {ProductCard}=local('./src/components/ProductCard.tsx');
     const Compare=local('./app/compare.tsx').default;
+    const Receipt=local('./app/rate-receipt.tsx').default;
     const {installMandatoryEligibility}=source('data/eligibilityGate');
     const freshScenario=source('data/userRateScenarioModel').normalizeUserRateScenario(undefined);
     const result={};
@@ -78,13 +86,24 @@ module.exports = async function renderCases({mobile,local,source,core,view,unava
       resultCase.pricing=await capture(PublicRateEvidence,{productKey:key,programmeId:'s4-variable',scenario:{balance:'15000'}},
         root=>root.findAllByType('Disclosure').map(d=>d.props.title));
       installMandatoryEligibility({active:false,rows:new WeakSet(),productKeys:new Set()});
-      catalogue=unavailable; selectedScenario=freshScenario; routeKeys=JSON.stringify(['2#'+key,'1#'+control.product_key]);
+      catalogue=unavailable; selectedScenario=freshScenario; routeParams={keys:JSON.stringify(['2#'+key,'1#'+control.product_key])};
       resultCase.card=await capture(ProductCard,{row,section:'Savings',onPress:nothing},root=>
         root.findAllByType('PressFeedback').filter(e=>e.props.testID==='rate-card-Savings').map(e=>e.props.accessibilityLabel));
       resultCase.compare=await capture(Compare,{},root=>{
         const labels=['Balance','CDR balance','Listed balance','Bank brochure balance','Balance scope'];
         return root.findAllByType('AppText').filter(n=>labels.includes(n.props.children)).map(n=>[n.props.children,
           n.parent.findAllByType('AppText').map(cell=>cell.props.children).filter(x=>typeof x==='string'&&!labels.includes(x))]);
+      });
+      selectedScenario=scenario;
+      routeParams={key,ri:String(row.rate_index)};
+      copied.length=0; shared.length=0;
+      resultCase.summaryActions=await capture(Receipt,{},root=>{
+        for(const title of ['Copy','Share']){
+          const actions=root.findAllByType('Button').filter(button=>button.props.title===title);
+          if(actions.length!==1 || actions[0].props.disabled) throw new Error('Unavailable receipt action: '+title);
+          actions[0].props.onPress();
+        }
+        return {copied:[...copied],shared:[...shared]};
       });
       result[caseName]=resultCase;
     }
