@@ -426,6 +426,25 @@ console.log(JSON.stringify({ a: a && [a.width, a.height, a.data.toString('base64
     const neg = review({ rates: [node({ desc: 'Basic Loan, Bank B, Advertised rate -1.00%', clickable: true, bounds: [0, 300, 720, 500] })] });
     expect(neg.findings.some(f => f.check === 'accuracy' && /outside/.test(f.detail))).toBe(true);
   });
+
+  it('treats Show saved matches and Edit saved requirements as recovery actions on empty states', () => {
+    const r = review({ empty: [
+      { text: 'No matching products', bounds: [40, 400, 680, 460] },
+      { text: 'Show saved matches', clickable: true, bounds: [40, 480, 420, 580] },
+      { text: 'Edit saved requirements', clickable: true, bounds: [40, 600, 460, 700] },
+    ] });
+    expect(checks(r)).not.toContain('dead-end-state');
+  });
+
+  it('ignores clipped top-edge scroller slivers when checking header crowding', () => {
+    const r = review({ profile: [
+      { text: 'Navigate up', clickable: true, bounds: [16, 80, 112, 176] },
+      { cls: 'ScrollView', scrollable: true, bounds: [0, 177, 720, 1500] },
+      { text: 'Show Recorded criteria', cls: 'ViewGroup', clickable: true, bounds: [40, 177, 420, 210] },
+      { text: 'Full height item', cls: 'ViewGroup', clickable: true, bounds: [40, 300, 420, 420] },
+    ] });
+    expect(checks(r)).not.toContain('crowded-targets');
+  });
 });
 
 // Captured on Android, explorer/run-45897919403 (app-v1.0.387), steps 007–011.

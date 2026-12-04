@@ -762,8 +762,12 @@ export default function ProductDetail() {
     : 'rate';
   const displayedRateForChange = displayedRateMetric === 'comparison_rate' ? presentation.primary
     : displayedAdvertisedRate;
-  const priceEvidenceId = matchesPublishedRate(core, section, sourceRowForPublicRow(boundRow ?? row), displayedAdvertisedRate)
-    ? rateEvidenceId('rate-evidence', manifest, section, row) : undefined;
+  const priceEvidenceId = matchesPublishedRate(
+    core,
+    section,
+    sourceRowForPublicRow(boundRow ?? row),
+    publicResolution ? row.rate : presentation.primaryLabel === 'Comparison rate' ? row.rate : presentation.primary,
+  ) ? rateEvidenceId('rate-evidence', manifest, section, row) : undefined;
   const selectedOfferRateId = exactRateRequested && rateIndex === row.rate_index
     ? 'selected-offer-rate'
     : priceEvidenceId;

@@ -24,7 +24,9 @@ import { PortfolioComparison } from '../src/components/product/PortfolioComparis
 import { rateMovesForCore } from '../src/data/exactRateMove';
 import { ProductRateChangeLine } from '../src/components/product/ProductRateChangeLine';
 import { Screen } from '../src/components/Screen';
+import { PressFeedback } from '../src/components/PressFeedback';
 import { AppText, Badge, Button, Card, Divider, Row } from '../src/components/ui';
+import { openProduct } from '../src/lib/nav';
 import { SECTIONS } from '../src/constants';
 import {
   formatBalanceRange,
@@ -414,19 +416,26 @@ export default function Compare() {
                   accessibilityLabel={uiJoin(uiProviderName(entry.row), ' · ', uiProductName(entry.row), ' · ', uiCount(idx + 1), ' / ', uiCount(entries.length))}
                   style={styles.compactCard}
                 >
-                  <Row gap={12} style={styles.compactProductHeader}>
-                    <BankAvatar
-                      provider={entry.row.provider}
-                      size={36}
-                      renderStateId={logoIds[idx]}
-                      onRenderStateChange={logoReadiness.onLogoRenderStateChange}
-                    />
-                    <View style={styles.compactProductTitle}>
-                      <AppText variant="body" weight="700">{uiProductName(entry.row)}</AppText>
-                      <AppText variant="small" color="textMuted">{uiProviderName(entry.row)}</AppText>
-                    </View>
-                    {isBest ? <Badge label={uiLabel(lowerIsBetter ? "Lowest rate" : "Highest rate")} tone={bestTone} /> : null}
-                  </Row>
+                  <PressFeedback
+                    accessibilityRole="button"
+                    accessibilityLabel={uiJoin(uiProviderName(entry.row), ' · ', uiProductName(entry.row))}
+                    onPress={() => openProduct(entry.row.product_key, entry.row.rate_index, entry.row.public_programme_id)}
+                    style={{ minHeight: 48, justifyContent: 'center' }}
+                  >
+                    <Row gap={12} style={styles.compactProductHeader}>
+                      <BankAvatar
+                        provider={entry.row.provider}
+                        size={36}
+                        renderStateId={logoIds[idx]}
+                        onRenderStateChange={logoReadiness.onLogoRenderStateChange}
+                      />
+                      <View style={styles.compactProductTitle}>
+                        <AppText variant="body" weight="700">{uiProductName(entry.row)}</AppText>
+                        <AppText variant="small" color="textMuted">{uiProviderName(entry.row)}</AppText>
+                      </View>
+                      {isBest ? <Badge label={uiLabel(lowerIsBetter ? "Lowest rate" : "Highest rate")} tone={bestTone} /> : null}
+                    </Row>
+                  </PressFeedback>
 
                   <View style={styles.compactRateBlock}>
                     <AppText variant="tiny" color="textFaint">

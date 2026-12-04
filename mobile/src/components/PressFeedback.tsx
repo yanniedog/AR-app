@@ -19,12 +19,14 @@ import type { UiNativeProps, UiChild } from '../lib/uiCopy';
 
 let nextAuditTargetInstanceId = 1;
 
-export interface PressFeedbackProps extends Omit<UiNativeProps<PressableProps>, 'children'> {
+export interface PressFeedbackProps extends Omit<UiNativeProps<PressableProps>, 'children' | 'android_ripple'> {
   children?: UiChild | ((state: PressableStateCallbackType) => UiChild);
   /** Layout for the animated contents; the target and ripple remain stationary. */
   contentStyle?: StyleProp<ViewStyle>;
   /** Source-authored semantic control identity; never application prose or labels. */
   auditControlId?: string;
+  /** Pass `null` to omit Android ripple on controls that unmount on press. */
+  android_ripple?: PressableProps['android_ripple'] | null;
 }
 
 /** Shared tactile feedback without changing hit geometry or surrounding layout. */
@@ -90,9 +92,11 @@ export function PressFeedback({
     <Pressable
       {...rest}
       disabled={disabled}
-      android_ripple={android_ripple ?? (Platform.OS === 'android'
-        ? { color: theme.colors.primaryMuted, borderless: false }
-        : undefined)}
+      android_ripple={android_ripple === undefined
+        ? (Platform.OS === 'android'
+            ? { color: theme.colors.primaryMuted, borderless: false }
+            : undefined)
+        : android_ripple ?? undefined}
       style={style}
       onPressIn={(event) => { animate(true); onPressIn?.(event); }}
       onPressOut={(event) => { animate(false); onPressOut?.(event); }}

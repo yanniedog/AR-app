@@ -233,7 +233,7 @@ export const LIGHT: Palette = {
   textMuted: LEDGER_LIGHT.mutedInk,
   textFaint: LEDGER_LIGHT.faintInk,
   primary: LEDGER_LIGHT.primary,
-  primaryMuted: '#EAF0FE',
+  primaryMuted: '#F0F4FF',
   onPrimary: LEDGER_LIGHT.onPrimary,
   success: LEDGER_LIGHT.success,
   warning: LEDGER_LIGHT.warning,
