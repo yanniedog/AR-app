@@ -3,7 +3,7 @@ from pathlib import Path
 import sys
 import unittest
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "scripts"))
 from rate_movement_observations import native_claims, released_witnesses
 
 LABEL = "Strong Start Saver, Bank First, Rate 5.90%, Tier #1, Advertised rate ↑ 25 bps · 25 Nov 2026"

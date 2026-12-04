@@ -19,7 +19,6 @@ from unittest.mock import patch
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from rate_movement_claims import CHANGE, verify_advertised_metric
-from rate_movement_observations import native_witnesses
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'app-explorer'))
 
@@ -477,6 +476,8 @@ def native_data(directory, sources, scope, candidate):
         path = directory / 'behaviors' / behavior
         path.mkdir(parents=True)
         if behavior == 'released-movement-reader':
+            sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'scripts'))
+            from rate_movement_observations import native_witnesses
             observed = native_witnesses(directory, path, CHECKPOINTS)
         elif behavior in online:
             folder, receipt = online[behavior]

@@ -5,9 +5,7 @@ import json
 import sys
 import zipfile
 from collections import Counter
-from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "mobile" / "tools"))
 from rate_movement_observations import released_witnesses
 
 MAX_ARCHIVE = 64 * 1024 * 1024
