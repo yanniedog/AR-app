@@ -102,7 +102,7 @@ export default function Profile() {
   return (
     <View style={{ flex: 1 }}>
     <ScreenScrollView
-      contentContainerStyle={{ padding: 16, paddingBottom: 32 }}
+      contentContainerStyle={{ padding: 16, paddingBottom: 112 }}
       onLayout={() => setLayoutReady(true)}
     >
       <Card>

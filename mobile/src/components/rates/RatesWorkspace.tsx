@@ -754,7 +754,12 @@ export default function RatesWorkspace() {
       }
       const matched = await filterRowsCooperatively(
         mortgageScope.rows,
-        { ...draft, ...(savedSavingsScope ? { includeLowSavingsRates: true } : {}), query: debouncedQuery },
+        {
+          ...draft,
+          ...(savedSavingsScope ? { includeLowSavingsRates: true } : {}),
+          ...(effectiveFilters.includeZeroSavingsRates ? { includeZeroSavingsRates: true } : {}),
+          query: debouncedQuery,
+        },
         filterDetails ?? null,
         resultSearchIndex,
         section,
@@ -762,7 +767,7 @@ export default function RatesWorkspace() {
       );
       return matched ? (draftRatePage ? matched.filter(draftRatePage).length : matched.length) : null;
     },
-[ratePageRow, indexedPricing, path.length, hierarchyScoped, effectiveFilters.includeNonStandard, sortKey, mortgageRateMetric, mortgageScope.rows, debouncedQuery, filterDetails, resultSearchIndex, section, suitabilityRevision, productCriteria.status, publicPricing.ready, suitabilityReady, query, mortgageInputs, pricingMortgageFilters, savedSavingsScope, queryNeedsSearchIndex],
+    [ratePageRow, indexedPricing, path.length, hierarchyScoped, effectiveFilters.includeNonStandard, effectiveFilters.includeZeroSavingsRates, sortKey, mortgageRateMetric, mortgageScope.rows, debouncedQuery, filterDetails, resultSearchIndex, section, suitabilityRevision, productCriteria.status, publicPricing.ready, suitabilityReady, query, mortgageInputs, pricingMortgageFilters, savedSavingsScope, queryNeedsSearchIndex],
   );
   const unlistedResultCount = useCallback((draft: Filters, cancelled?: () => boolean) => {
     void suitabilityRevision;
@@ -873,20 +878,62 @@ export default function RatesWorkspace() {
         ...(mortgage ? { loanPurposes: mortgage.loanPurposes, repaymentTypes: mortgage.repaymentTypes } : {}) },
       includeNonStandardOverride: null }, true);
   }, [includeNonStandard, section]);
+  const pendingResetScrollRef = useRef(false);
   const resetRatesView = useCallback(() => {
     let resetIncludeNonStandard: boolean | null = null;
-    if (section === 'Savings' && savedSavingsScope && !includeNonStandard) {
+    let resetIncludeZeroSavingsRates = false;
+    if (section === 'Savings' && savedSavingsScope) {
       const base = rowsForSearchScope(resolvedCatalogueRows, 'Savings', [], false);
       const standardCount = filterRows(base, { ...EMPTY_FILTERS, includeNonStandard, includeLowSavingsRates: true },
         filterDetails, null, 'Savings').length;
       if (standardCount === 0) {
-        const nonStandardCount = filterRows(base, { ...EMPTY_FILTERS, includeNonStandard: true, includeLowSavingsRates: true },
-          filterDetails, null, 'Savings').length;
-        if (nonStandardCount > 0) resetIncludeNonStandard = true;
+        const nonStandardCount = !includeNonStandard
+          ? filterRows(base, { ...EMPTY_FILTERS, includeNonStandard: true, includeLowSavingsRates: true },
+            filterDetails, null, 'Savings').length
+          : 0;
+        if (nonStandardCount > 0) {
+          resetIncludeNonStandard = true;
+        } else {
+          const zeroStandardCount = filterRows(
+            base,
+            { ...EMPTY_FILTERS, includeNonStandard, includeLowSavingsRates: true, includeZeroSavingsRates: true },
+            filterDetails,
+            null,
+            'Savings',
+          ).length;
+          if (zeroStandardCount > 0) {
+            resetIncludeZeroSavingsRates = true;
+          } else if (!includeNonStandard) {
+            const zeroNonStandardCount = filterRows(
+              base,
+              { ...EMPTY_FILTERS, includeNonStandard: true, includeLowSavingsRates: true, includeZeroSavingsRates: true },
+              filterDetails,
+              null,
+              'Savings',
+            ).length;
+            if (zeroNonStandardCount > 0) {
+              resetIncludeNonStandard = true;
+              resetIncludeZeroSavingsRates = true;
+            }
+          }
+        }
       }
     }
-    updateRatesSection(section, { ...(section === 'Savings' ? { availability: 'listed' as const } : {}), query: '', path: [], hierarchyScoped: false, intentError: null,
-      filters: { ...EMPTY_FILTERS, includeNonStandard }, includeNonStandardOverride: resetIncludeNonStandard }, true);
+    updateRatesSection(section, {
+      ...(section === 'Savings' ? { availability: 'listed' as const } : {}),
+      query: '',
+      path: [],
+      hierarchyScoped: false,
+      intentError: null,
+      filters: {
+        ...EMPTY_FILTERS,
+        includeNonStandard,
+        ...(resetIncludeZeroSavingsRates ? { includeZeroSavingsRates: true } : {}),
+      },
+      includeNonStandardOverride: resetIncludeNonStandard,
+    }, true);
+    pendingResetScrollRef.current = true;
+    listRef.current?.scrollToOffset({ offset: 0, animated: false });
     if (section === 'Mortgage') restoreSavedMortgageComparison();
 }, [filterDetails, includeNonStandard, resolvedCatalogueRows, savedSavingsScope, section]);
   /** One tap: temporary filters, search, scope and this section's saved requirements. */
@@ -902,9 +949,37 @@ export default function RatesWorkspace() {
   }, [includeNonStandard, section]);
 
   const showSavedSavingsMatches = useCallback(() => {
-    updateRatesSection('Savings', { availability: 'listed', query: '', path: [], hierarchyScoped: false, intentError: null,
-      filters: { ...EMPTY_FILTERS }, includeNonStandardOverride: true }, true);
-  }, []);
+    const base = rowsForSearchScope(resolvedCatalogueRows, 'Savings', [], false);
+    const positiveNonStandardCount = filterRows(
+      base,
+      { ...EMPTY_FILTERS, includeNonStandard: true, includeLowSavingsRates: true },
+      filterDetails,
+      null,
+      'Savings',
+    ).length;
+    const includeZeroSavingsRates = positiveNonStandardCount === 0
+      && filterRows(
+        base,
+        { ...EMPTY_FILTERS, includeNonStandard: true, includeLowSavingsRates: true, includeZeroSavingsRates: true },
+        filterDetails,
+        null,
+        'Savings',
+      ).length > 0;
+    updateRatesSection('Savings', {
+      availability: 'listed',
+      query: '',
+      path: [],
+      hierarchyScoped: false,
+      intentError: null,
+      filters: {
+        ...EMPTY_FILTERS,
+        ...(includeZeroSavingsRates ? { includeZeroSavingsRates: true } : {}),
+      },
+      includeNonStandardOverride: true,
+    }, true);
+    pendingResetScrollRef.current = true;
+    listRef.current?.scrollToOffset({ offset: 0, animated: false });
+  }, [filterDetails, resolvedCatalogueRows]);
   const intentPending = Boolean(intentKey && consumedIntent.current !== intentKey) || !session.initialized;
   const queryPending = query !== debouncedQuery;
   const searchPending = intentPending || queryPending || (!task.intentError && (availability === 'unlisted' ? !catalogueDetails
@@ -1026,6 +1101,12 @@ export default function RatesWorkspace() {
     });
   }, []);
   useEffect(() => { restoreCommittedScroll(); }, [isFocused, restorationKey, restoreCommittedScroll]);
+  useEffect(() => {
+    if (pendingResetScrollRef.current && isFocused && !searchPending) {
+      pendingResetScrollRef.current = false;
+      listRef.current?.scrollToOffset({ offset: 0, animated: false });
+    }
+  }, [isFocused, searchPending, pageRows.length, restorationKey]);
   const onListCommit = useCallback(() => {
     markListCommit();
     // A recycler returning from a frozen route can already have a real layout
@@ -1387,7 +1468,7 @@ export default function RatesWorkspace() {
             <SavedRequirementsSummary section={section} catalogueRows={summaryCatalogueRows}
               visibleRates={section === 'Savings' && !excludedSavings.length && !searchPending && !preparedResults.error && !publicPricing.error && !task.intentError ? rows.length : undefined}
               onShowMatches={savedSavingsScope ? showSavedSavingsMatches : undefined}
-              onResetView={section === 'Savings' && (filters.includeLowSavingsRates || task.includeNonStandardOverride === true) ? resetRatesView : undefined} />
+              onResetView={section === 'Savings' && (filters.includeLowSavingsRates || filters.includeZeroSavingsRates || task.includeNonStandardOverride === true) ? resetRatesView : undefined} />
             {section === 'Mortgage' ? <MortgageComparisonControls onPendingChange={setMortgageDraftPending} collapsible open={scenarioOpen} onOpenChange={setScenarioOpen}
               catalogue={catalogue} rows={core.sections.Mortgage.rates} filters={effectiveFilters}
               invalid={mortgageScope.invalid} /> : null}
