@@ -2,8 +2,28 @@
 import json
 import os
 import re
+import subprocess
 
 from paired_financial_candidate import api, REPO
+
+
+def attempt_jobs(run):
+    rid, attempt = run['id'], run['run_attempt']
+    try:
+        return api(f'actions/runs/{rid}/attempts/{attempt}/jobs?per_page=100')['jobs']
+    except (subprocess.CalledProcessError, subprocess.TimeoutExpired):
+        # The latest listing can include work from another attempt. Every
+        # returned job and the current run must independently bind to this attempt.
+        listing = api(f'actions/runs/{rid}/jobs?filter=latest&per_page=100')
+        jobs = listing['jobs']
+        current = api(f'actions/runs/{rid}')
+        if (listing['total_count'] != len(jobs) or not jobs or
+                current['id'] != rid or current['run_attempt'] != attempt or
+                current['head_sha'] != run['head_sha'] or current['status'] != 'completed' or
+                any((job['run_id'], job['run_attempt'], job['head_sha']) !=
+                    (rid, attempt, run['head_sha']) for job in jobs)):
+            raise ValueError('Unbound latest jobs for financial reference attempt')
+        return jobs
 
 workflow = 'paired-financial-evidence.yml'
 runs = api('actions/workflows/' + workflow + '/runs?event=workflow_dispatch&branch=main&per_page=60')
@@ -19,7 +39,7 @@ for run in runs['workflow_runs']:
     if pr in seen:
         continue
     run_id, attempt = run['id'], run['run_attempt']
-    jobs = api(f'actions/runs/{run_id}/attempts/{attempt}/jobs?per_page=100')['jobs']
+    jobs = attempt_jobs(run)
     passed = {job['name'] for job in jobs if job['conclusion'] == 'success'}
     if not all(name in passed for name in ('inputs','build',f'android (base, {match[2]})',f'android (candidate, {match[3]})')):
         continue
