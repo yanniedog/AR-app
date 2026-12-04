@@ -27,6 +27,7 @@ jobs:
     if: github.ref == 'refs/heads/main'
     outputs:
       tcu: ${{ steps.scope.outputs.tcu }}
+      savings: ${{ steps.scope.outputs.savings }}
       bank: ${{ steps.scope.outputs.bank }}
     runs-on: ubuntu-latest
     steps:
@@ -47,8 +48,20 @@ jobs:
           jq -e --arg b "$BASE_SHA" --arg h "$HEAD_SHA" '.baseSha==$b and .headSha==$h and (.behaviors|length)>0' evidence/scope.json
           echo "tcu=$(jq -r '.behaviors | any(. == "tcu-balance-scope")' evidence/scope.json)" >> "$GITHUB_OUTPUT"
           echo "bank=$(jq -r '.behaviors | any(. == "bank-rate-comparator")' evidence/scope.json)" >> "$GITHUB_OUTPUT"
+          echo "savings=$(jq -r '.behaviors | any(. == "savings-publication-catalogue")' evidence/scope.json)" >> "$GITHUB_OUTPUT"
           python3 mobile/tools/paired-financial/paired_financial_measure.py prepare evidence/sources
           python3 mobile/tools/paired-financial/paired_financial_candidate.py evidence imported
+      - name: Verify the exact shared Savings source using the protected parser
+        if: steps.scope.outputs.savings == 'true'
+        run: |
+          set -euo pipefail
+          git fetch --no-tags --depth=1 origin "$HEAD_SHA"
+          npm --prefix mobile ci --ignore-scripts --omit=optional --no-audit --no-fund
+          node --test mobile/tools/paired-financial/verify_savings_scope.test.cjs
+          node mobile/tools/paired-financial/verify_savings_scope.cjs "$BASE_SHA" "$HEAD_SHA"
+          python3 mobile/tools/paired-financial/paired_savings_primary.py evidence
+          cp imported/savings-actual.json evidence/savings-actual.json
+          jq '{baseSha,headSha,scopeSha256}' evidence/scope.json > evidence/savings-source-boundary.json
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: paired-apk-candidate-${{ github.run_attempt }}
@@ -110,6 +123,60 @@ jobs:
           path: mobile/android/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
           retention-days: 7
+
+  savings-census:
+    needs: inputs
+    if: needs.inputs.outputs.savings == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 200
+    strategy:
+      fail-fast: false
+      matrix:
+        section: [Savings, Savings-unpriced, Savings-selected]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: paired-inputs-${{ github.run_attempt }}
+          path: evidence
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: paired-apk-candidate-${{ github.run_attempt }}
+          path: imported
+      - name: Bind APK and enable the native Savings reader
+        run: |
+          set -euo pipefail
+          mkdir -p evidence/binary evidence/native
+          cp imported/app-release.apk evidence/binary/app.apk
+          sha=$(sha256sum evidence/binary/app.apk | cut -d' ' -f1)
+          jq -n --arg a "$sha" --arg h "$HEAD_SHA" '{sourceSha:$h,apkSha256:$a}' > evidence/binary/source.json
+          jq --slurpfile build evidence/binary/source.json --slurpfile edition evidence/sources/edition.json '. as $scope | $build[0] + {scopeSha256:$scope.scopeSha256,edition:$edition[0]}' evidence/scope.json > evidence/native/identity.json
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          python3 -m pip install --target "$RUNNER_TEMP/paired-python" uiautomator2==3.7.1
+      - uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
+        env:
+          CENSUS: ${{ matrix.section }}
+          PYTHONPATH: ${{ runner.temp }}/paired-python
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          ram-size: 4096M
+          disk-size: 8G
+          script: bash mobile/tools/paired-financial/paired_financial_catalogue_run.sh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: paired-savings-census-${{ matrix.section }}-${{ github.run_attempt }}
+          path: evidence/native/
+          retention-days: 14
+          if-no-files-found: error
 
   tcu-fixtures:
     needs: [inputs, build]
@@ -224,7 +291,7 @@ jobs:
 
   comparison:
     name: financial-evidence-comparison
-    needs: [inputs, build, tcu-fixtures, android]
+    needs: [inputs, build, tcu-fixtures, android, savings-census]
     if: always() && !cancelled()
     runs-on: ubuntu-latest
     timeout-minutes: 65
@@ -236,6 +303,8 @@ jobs:
           ANDROID_RESULT: ${{ needs.android.result }}
           TCU_REQUIRED: ${{ needs.inputs.outputs.tcu }}
           TCU_RESULT: ${{ needs.tcu-fixtures.result }}
+          SAVINGS_REQUIRED: ${{ needs.inputs.outputs.savings }}
+          SAVINGS_RESULT: ${{ needs.savings-census.result }}
         run: |
           set -euo pipefail
           test "$INPUTS_RESULT" = success
@@ -244,6 +313,10 @@ jobs:
           case "$TCU_REQUIRED/$TCU_RESULT" in
             true/success|false/skipped) ;;
             *) echo "Unexpected fixture scope/result $TCU_REQUIRED/$TCU_RESULT" >&2; exit 1 ;;
+          esac
+          case "$SAVINGS_REQUIRED/$SAVINGS_RESULT" in
+            true/success|false/skipped) ;;
+            *) echo "Unexpected Savings census scope/result $SAVINGS_REQUIRED/$SAVINGS_RESULT" >&2; exit 1 ;;
           esac
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -261,6 +334,19 @@ jobs:
         with:
           name: paired-native-candidate-${{ github.run_attempt }}
           path: evidence/candidate
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        if: needs.inputs.outputs.savings == 'true'
+        with:
+          pattern: paired-savings-census-*-${{ github.run_attempt }}
+          path: savings-native
+      - name: Bind each protected Savings matrix archive
+        if: needs.inputs.outputs.savings == 'true'
+        run: |
+          set -euo pipefail
+          mkdir -p evidence/savings-census
+          for section in Savings Savings-unpriced Savings-selected; do
+            mv "savings-native/paired-savings-census-$section-$GITHUB_RUN_ATTEMPT" "evidence/savings-census/$section"
+          done
       - name: Replay the same saved bank observations and compare exact financial identities
         env:
           GH_TOKEN: ${{ github.token }}
@@ -278,6 +364,7 @@ jobs:
             evidence/viewport-comparison.json
             evidence/session-comparison.json
             evidence/*/*.json
+            evidence/candidate/behaviors/savings-publication-catalogue/*.json
           if-no-files-found: error
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:

@@ -241,6 +241,8 @@ jobs:
           retention-days: 3
           if-no-files-found: error
 
+  # Advisory in merge policy (scripts/lib/pr-auto-merge-policy.mjs): live data findings
+  # stay red here, while evidence-matching code and test breakage fails the explore job.
   rate-evidence:
     needs: explore
     if: >-

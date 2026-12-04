@@ -1,6 +1,7 @@
 import { reviewBlockers } from './premerge-review.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { DEFAULT_REQUIRED_CHECKS } from './required-ci-checks.mjs';
 import { pendingReviewerChecks, currentReviewReceipt, productCheckRuns, blockingHeadChecks, blockingCommitStatuses, expectedProductChecks, decideExploreDispatch, decidePullRequest, isBaseSyncCommit, decideReleaseCatchUp, isReleasePath, needsBranchUpdate, RELEASE_SETTLE_MS } from './pr-auto-merge-policy.mjs';
 
 const ctx = (commitAuthors = ['yanniedog', 'claude']) => ({ owner: 'yanniedog', repo: 'yanniedog/AR-app',
@@ -76,14 +77,30 @@ test('exact-head checks reject audit failures and pending native builds, not sup
   const check = (name, conclusion, id, head_sha = sha) => ({
     name, conclusion, id, head_sha, app: { id: 1, slug: 'github-actions' }, status: conclusion ? 'completed' : 'in_progress'
   });
-  const green = [check('mobile-ci', 'success', 1), check('bot-feedback-gate', 'success', 2)];
+  const green = [check('mobile-ci', 'success', 1), check('bot-feedback-gate', 'success', 2), check('review-settled', 'success', 6)];
   assert.deepEqual(blockingHeadChecks(green, sha), []);
-  assert.ok(blockingHeadChecks([...green, check('rate-evidence', 'failure', 3)], sha).length);
+  assert.ok(blockingHeadChecks(green.slice(0, 2), sha).some(blocker => blocker.startsWith('review-settled:')));
+  assert.ok(blockingHeadChecks([...green.slice(0, 2), check('review-settled', 'in_progress', 7)], sha).length);
   assert.ok(blockingHeadChecks([...green, check('nativeRelease x86_64 (artifact only)', null, 3)], sha).length);
   assert.ok(blockingHeadChecks([...green, check('bot-feedback-gate', 'failure', 3)], sha).length);
   assert.ok(blockingHeadChecks([green[0], check('bot-feedback-gate', 'success', 2, 'old')], sha).length);
   assert.deepEqual(blockingHeadChecks([...green, check('rate-evidence', 'failure', 3),
     check('rate-evidence', 'success', 4), check('Reconcile auto-merge', null, 5)], sha), []);
+});
+
+test('rate-evidence is advisory once finished and only blocks when listed as required', () => {
+  const sha = 'head';
+  const check = (name, conclusion, id, slug = 'github-actions') => ({
+    name, conclusion, id, head_sha: sha, app: { id: slug === 'github-actions' ? 15368 : 2, slug }, status: conclusion ? 'completed' : 'in_progress'
+  });
+  const green = [check('mobile-ci', 'success', 1), check('bot-feedback-gate', 'success', 2), check('review-settled', 'success', 3)];
+  for (const conclusion of ['failure', 'cancelled', 'timed_out']) {
+    assert.deepEqual(blockingHeadChecks([...green, check('rate-evidence', conclusion, 4)], sha), []);
+  }
+  assert.ok(blockingHeadChecks([...green, check('rate-evidence', null, 4)], sha).length, 'a running audit is awaited, not ignored');
+  assert.ok(blockingHeadChecks([...green, check('rate-evidence', 'failure', 4, 'other-app')], sha).length, 'only the GitHub Actions job is advisory');
+  assert.ok(blockingHeadChecks([...green, check('rate-evidence', 'failure', 4)], sha, [...DEFAULT_REQUIRED_CHECKS, 'rate-evidence']).length);
+  assert.ok(blockingHeadChecks([...green, check('explore', 'failure', 4)], sha).length, 'evidence-matching code and test failures still block through explore');
 });
 
 test('a successful review receipt supersedes only cancelled jobs from its publisher workflow', () => {
@@ -114,15 +131,22 @@ test('advisory vendor availability cannot block CI and a CI name cannot spoof a 
   const sha = 'head';
   const row = (name, slug, conclusion, id) => ({ name, app: { id, slug }, conclusion,
     head_sha: sha, id, status: conclusion ? 'completed' : 'in_progress' });
-  const green = [row('mobile-ci', 'github-actions', 'success', 1), row('bot-feedback-gate', 'github-actions', 'success', 2)];
+  const green = [row('mobile-ci', 'github-actions', 'success', 1), row('bot-feedback-gate', 'github-actions', 'success', 2),
+    row('review-settled', 'github-actions', 'success', 9)];
   assert.ok(blockingHeadChecks([...green, row('CodeRabbit', 'coderabbitai', null, 3)], sha).length);
   assert.deepEqual(blockingHeadChecks([...green, row('CodeRabbit', 'coderabbitai', 'failure', 3)], sha), []);
   assert.ok(blockingHeadChecks([...green, row('CodeRabbit', 'github-actions', 'failure', 3)], sha).length);
-  assert.ok(blockingHeadChecks([green[0], row('bot-feedback-gate', 'coderabbitai', 'success', 2)], sha).length);
+  assert.ok(blockingHeadChecks([green[0], row('bot-feedback-gate', 'coderabbitai', 'success', 2), green[2]], sha).length);
   const mobileChecks = expectedProductChecks(['mobile/src/x.ts']);
   assert.ok(mobileChecks.includes('mobile-ci'));
   assert.ok(!mobileChecks.includes('nativeRelease x86_64 (artifact only)'));
-  assert.ok(expectedProductChecks(['mobile/tools/app-explorer/x.mjs']).includes('rate-evidence'));
+  const explorerChecks = expectedProductChecks(['mobile/tools/app-explorer/x.mjs']);
+  assert.ok(explorerChecks.includes('explore') && explorerChecks.includes('publish'));
+  for (const names of [explorerChecks, mobileChecks]) {
+    assert.ok(!names.includes('rate-evidence'));
+    assert.ok(DEFAULT_REQUIRED_CHECKS.every(name => names.includes(name)));
+  }
+  assert.deepEqual(DEFAULT_REQUIRED_CHECKS, ['mobile-ci', 'bot-feedback-gate', 'review-settled']);
   assert.ok(blockingCommitStatuses([{context:'CodeRabbit', creator:{login:'coderabbitai[bot]'}, id:1, state:'pending'}]).length);
   assert.deepEqual(blockingCommitStatuses([{context:'CodeRabbit', creator:{login:'coderabbitai[bot]'}, id:1, state:'error'}]), []);
   assert.deepEqual(blockingCommitStatuses([{context:'deploy', id:1, state:'failure'},{context:'deploy', id:2, state:'success'}]), []);
