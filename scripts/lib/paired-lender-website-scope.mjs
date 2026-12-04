@@ -21,7 +21,7 @@ const changes = Object.freeze({
   "mobile/src/components/controls.tsx": "635be54fc6487f5f363a6c2c314b43f9272c1db301fac55d64c80d3c99dc1609",
   "mobile/src/components/product/DetailsOnlyProduct.tsx": "31089ed6807a2f396c66422b1f4951c4c075399c368c65f8dde4ceedbb278dcf",
   "mobile/src/components/product/ProductPageLink.tsx": "2e5bec458bc1da1eba5157b0b7b6bf84ab85da3adaf02026a7ab2e41112a5fee",
-  "mobile/src/components/rates/RatesWorkspace.tsx": "12e8ffd3609c25c65230334ae7aa01594fd23302df230240df9b859d510b61f9",
+  "mobile/src/components/rates/RatesWorkspace.tsx": "8bae14ca8af059b10874479f6b01ecb0b89d05a2cee5f8acb2d12e3b9d29642b",
   "mobile/src/data/filteredSearchSnapshot.ts": "beeaffacbd78f7baa6fdb2b93e884b03f3248733df3f33f4aa1a7fe209a5ab06",
   "mobile/src/data/ratesSession.ts": "a02acf104507f3a38d2b9d93f1467d4ac73e8b3d7783ba519d5773f866796ba5",
   "mobile/src/data/resolvedRateNotifications.ts": "795ce7b5fbbc9f52c084399d406e83bffa000f6fc646af1327520d42a34b883d",

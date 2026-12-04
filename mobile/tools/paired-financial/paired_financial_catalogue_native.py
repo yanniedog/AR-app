@@ -498,6 +498,17 @@ def collect_precision(reader, core, edition, out, apk_sha, sha):
     write(out / "independent-native-replay.json", census_precision(out, core, edition, apk_sha, sha))
 
 
+def catalogue_page(nodes, prefix, consecutive_missing):
+    matches = [node for node in nodes if native_id(node).startswith(prefix)]
+    if len(matches) > 1:
+        raise ValueError("Ambiguous native catalogue identity")
+    if matches:
+        return matches[0], 0
+    if consecutive_missing >= 8:
+        raise ValueError("Android lost the edition-bound catalogue")
+    return None, consecutive_missing + 1
+
+
 def run(section, sources, apk, out, sha):
     out.mkdir(parents=True, exist_ok=True)
     edition = load(sources / "edition.json")
@@ -571,6 +582,7 @@ def run(section, sources, apk, out, sha):
     prev_range = 0
     attempts = 0
     identical = 0
+    consecutive_missing = 0
     last_view = None
     deadline = time.monotonic() + 3 * 3600
     with ZipFile(out / "native-hierarchies.zip", "w", ZIP_DEFLATED) as evidence:
@@ -608,16 +620,10 @@ def run(section, sources, apk, out, sha):
                 raise ValueError("Android keyboard changed while reading a tier")
             evidence.writestr(f"ime-{attempts:04}.txt", after)
             evidence.writestr(f"viewport-{attempts:04}.xml", raw)
-            current = [n for n in nodes if native_id(n).startswith(prefix)]
-            if not current:
-                if identical >= 8:
-                    raise ValueError("Android lost the edition-bound catalogue")
-                identical += 1
+            body, consecutive_missing = catalogue_page(nodes, prefix, consecutive_missing)
+            if body is None:
                 time.sleep(0.3)
                 continue
-            if len(current) != 1:
-                raise ValueError("Ambiguous native catalogue identity")
-            body = current[0]
             page_text = re.fullmatch(r"(\d+)-(\d+)", native_id(body)[len(prefix) :])
             if not page_text:
                 raise ValueError("Missing page identity")
