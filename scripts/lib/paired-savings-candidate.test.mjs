@@ -78,7 +78,7 @@ function fixture() {
       return { total_count: assets.length, artifacts: assets };
     return null;
   };
-  return { run, jobs, assets, recipe, evaluate: () => savingsCandidateVerified(identity, read) };
+  return { run, jobs, assets, recipe, evaluate: (website = false) => savingsCandidateVerified(identity, read, website) };
 }
 test('requires both independently attributed non-skipped candidate census jobs and their actual APK and evidence', () => {
   assert.equal(fixture().evaluate(), true);
@@ -129,4 +129,29 @@ test('catalogue enrollment rejects unrelated files, altered capture recipes and 
     change({ name: 'other' }, { name: 'other', shot: 'other' }),
   ])
     assert.equal(savingsCatalogueFiles([...base, extra]), false);
+});
+
+test('website evidence requires the four unique modes, retained APK and successful cross-mode reduction', () => {
+  const make = () => {
+    const f = fixture();
+    f.recipe.sha = '567e5f69fb993d361013ddcb545030e00d134c74';
+    const [build,price,unpriced] = f.jobs;
+    const roles = [
+      ['Savings','Savings, Savings, off',price],['Savings-unpriced','Savings, Savings-unpriced, off',unpriced],
+      ['Savings-website','Savings, Savings-website, on',price],['Savings-unpriced-website','Savings, Savings-unpriced-website, on',unpriced],
+    ];
+    const aggregate = {...price,name:'compare-website-populations',steps:[
+      {...price.steps[0],name:'Compare every observed product, tier and label across filter settings'},build.steps[1]]};
+    f.jobs.splice(1,2,...roles.map(([,name,job]) => ({...job,name:'savings-display (' + name + ')'})),aggregate);
+    f.assets.splice(1,2,...roles.map(([name],i) => ({...f.assets[0],id:i+2,name:'savings-display-' + name + '-' + source})),
+      {...f.assets[0],id:6,name:'lender-website-comparison-1'});
+    return f;
+  };
+  assert.ok(make().evaluate(true));
+  for (const mutate of [
+    f => f.jobs.pop(), f => {f.jobs[3].conclusion='skipped';},
+    f => {f.jobs[3].name=f.jobs[1].name;}, f => {f.jobs[5].steps=[];},
+    f => {f.assets[5].name='lender-website-comparison-2';},
+    f => {f.assets[3].expired=true;}, f => {f.assets[1].created_at='2000-01-01T00:00:00Z';},
+  ]) {const f=make(); mutate(f); assert.equal(f.evaluate(true),false);}
 });

@@ -20,6 +20,7 @@ from paired_financial_catalogue_replay import (
     precision_identities,
     census_unpriced,
     native_id,
+    ranked_rate_visible,
     rectangle,
     selected_quote,
     validate_title,
@@ -44,9 +45,19 @@ def press(node):
     adb("shell", "input", "tap", str((l + r) // 2), str((t + b) // 2))
 
 
+def settled_offline_edition(nodes):
+    # The frozen phone briefly keeps its old rate rows and moves the catalogue
+    # button when the startup refresh banner gives way to the offline strip.
+    labels = [text(node) for node in nodes if node.get("visible-to-user") != "false"]
+    if any(label.startswith(("Loading · ", "Updated · ")) or label == "Loading rates" for label in labels):
+        return None
+    return next((label for label in labels if label.startswith(("Offline · Observed: ", "Pending · Observed: "))), None)
+
+
 class Reader:
-    def __init__(self):
+    def __init__(self, website_mode=None):
         import uiautomator2
+        self.website_mode = website_mode
 
         self.device = uiautomator2.connect(os.environ.get("ANDROID_SERIAL"))
 
@@ -62,9 +73,20 @@ class Reader:
         tab = {"Savings": "Savings", "TD": "Term deposits"}[section]
         deadline = time.monotonic() + 180
         sequence = 0
+        previous = None
+        pushed = set()
         while time.monotonic() < deadline:
             raw, nodes = self.view()
             sequence += 1
+            if self.website_mode == 'on':
+                labels = {text(n) for n in nodes}
+                if 'Catalogue unavailable' in labels:
+                    archive.writestr(f'{phase}-unavailable.xml', raw)
+                    raise ValueError('Frozen catalogue link membership unavailable on the phone')
+                if 'Loading' in labels:
+                    archive.writestr(f'{phase}-loading-{sequence:03}.xml', raw)
+                    time.sleep(0.7)
+                    continue
             if any(native_id(n).startswith(prefix) for n in nodes):
                 archive.writestr(f"{phase}-opened-tiers.xml", raw)
                 return
@@ -86,11 +108,79 @@ class Reader:
                 )
                 if control is not None:
                     archive.writestr(f"{phase}-open-control-{sequence}.xml", raw)
+                    if self.website_mode:
+                        identifier = native_id(control)
+                        status = settled_offline_edition(nodes)
+                        if not status:
+                            previous = None
+                            time.sleep(0.6)
+                            continue
+                        bounds = rectangle(control)
+                        signature = (identifier, tuple(bounds), status)
+                        if identifier in pushed or signature != previous:
+                            previous = signature
+                            time.sleep(0.6)
+                            continue
+                        pushed.add(identifier)
+                        archive.writestr(f"{phase}-press-{identifier}.json", json.dumps({
+                            "before": f"{phase}-open-control-{sequence}.xml",
+                            "bounds": bounds, "editionStatus": status,
+                        }))
                     press(control)
+                elif self.website_mode:
+                    previous = None
             time.sleep(0.3)
         raise RuntimeError(
             "Ordinary Rates route did not open the requested published tier list"
         )
+
+
+def website_preference(reader, checked, name, out, require_priced=False):
+    previous = None
+    deadline = time.monotonic() + 120
+    while time.monotonic() < deadline:
+        raw, nodes = reader.view()
+        switches = [n for n in nodes if native_id(n) == 'lender-website-available' and
+                    n.get('checked') == str(checked).lower() and n.get('checkable') == 'true'
+                    and enabled(n) and visible(n)]
+        ready = not require_priced or ranked_rate_visible(nodes)
+        bounds = rectangle(switches[0]) if ready and len(switches) == 1 else None
+        if bounds and bounds == previous:
+            (out / (name + '.xml')).write_bytes(raw)
+            (out / (name + '.png')).write_bytes(adb('exec-out', 'screencap', '-p'))
+            return switches[0]
+        previous = bounds
+        time.sleep(0.4)
+    (out / (name + '-timeout.xml')).write_bytes(raw)
+    raise ValueError('Missing stable Android lender website preference at ' + name)
+
+
+def observe_website_link(reader, out, targets):
+    selected = load(out / 'selected-tier.json')
+    product = selected['product']
+    wanted = ['product-website', product, targets[product]]
+    deadline = time.monotonic() + 100
+    while time.monotonic() < deadline:
+        raw, nodes = reader.view()
+        if not (out / 'website-link-initial.xml').exists():
+            (out / 'website-link-initial.xml').write_bytes(raw)
+        for n in nodes:
+            if not native_id(n).startswith('["product-website",'):
+                continue
+            if json.loads(native_id(n)) != wanted:
+                raise ValueError('Selected product website action differs from its immutable sources')
+            left, top, right, bottom = rectangle(n)
+            if enabled(n) and visible(n) and 0 <= left < right <= 720 and 0 < top < bottom < 1510:
+                (out / 'website-link-ime.txt').write_bytes(keyboard())
+                (out / 'website-link.xml').write_bytes(raw)
+                (out / 'website-link.png').write_bytes(adb('exec-out', 'screencap', '-p'))
+                write(out / 'website-link.json', wanted)
+                return
+        # The selected-tier step just read the exact quote at the top. Its
+        # lender link mounts immediately above that same hero.
+        time.sleep(0.4)
+    (out / 'website-link-timeout.xml').write_bytes(raw)
+    raise ValueError('Could not see an actual lender website action for the selected product')
 
 
 def page_control(body, target):
@@ -262,6 +352,9 @@ def collect_unpriced(reader, core, details, edition, apk_sha, sha, out):
         previous = None
         def settled(nodes):
             nonlocal previous
+            if label == 'No listed rate' and any(text(n) == 'Filter \u00b7 Loading' for n in nodes):
+                previous = None
+                return None
             control = next((n for n in nodes if text(n) == label and enabled(n) and visible(n)), None)
             current = rectangle(control) if control is not None else None
             stable = current is not None and current == previous
@@ -405,6 +498,17 @@ def collect_precision(reader, core, edition, out, apk_sha, sha):
     write(out / "independent-native-replay.json", census_precision(out, core, edition, apk_sha, sha))
 
 
+def catalogue_page(nodes, prefix, consecutive_missing):
+    matches = [node for node in nodes if native_id(node).startswith(prefix)]
+    if len(matches) > 1:
+        raise ValueError("Ambiguous native catalogue identity")
+    if matches:
+        return matches[0], 0
+    if consecutive_missing >= 8:
+        raise ValueError("Android lost the edition-bound catalogue")
+    return None, consecutive_missing + 1
+
+
 def run(section, sources, apk, out, sha):
     out.mkdir(parents=True, exist_ok=True)
     edition = load(sources / "edition.json")
@@ -419,6 +523,36 @@ def run(section, sources, apk, out, sha):
     apk_sha = digest(adb("exec-out", "cat", install))
     if apk_sha != digest(apk.read_bytes()):
         raise ValueError("Unexpected installed APK")
+    mode = None
+    targets = {}
+    details = None
+    if '-website-' in section:
+        from paired_financial_website_sources import from_frozen, target_population, apply_population
+        section, mode = section.split('-website-')
+        if mode not in ('on', 'off') or section not in ('Savings', 'Savings-unpriced'):
+            raise ValueError('Unexpected native website census role')
+        details, sources_by_key, _ = from_frozen(archive, edition)
+        population = target_population(core, details, sources_by_key, section == 'Savings-unpriced')
+        write(out / 'website-population.json', population)
+        targets = population['included']
+        reader = Reader()
+        adb("shell", "wm", "size", "720x1600")
+        adb("shell", "wm", "density", "320")
+        Native(out / 'website-initial').open_initial('/browse')
+        initial = website_preference(reader, True, 'website-default-on', out, require_priced=True)
+        if mode == 'off':
+            press(initial)
+            website_preference(reader, False, 'website-switched-off', out, require_priced=True)
+            before_pid = int(adb('shell', 'pidof', PACKAGE).strip())
+            adb('shell', 'am', 'force-stop', PACKAGE)
+            Native(out / 'website-relaunch').open_initial('/browse')
+            website_preference(reader, False, 'website-off-after-relaunch', out, require_priced=True)
+            after_pid = int(adb('shell', 'pidof', PACKAGE).strip())
+            if min(before_pid, after_pid) <= 0 or before_pid == after_pid:
+                raise ValueError('Persisted website preference has no new Android application process')
+            write(out / 'website-relaunch.json', dict(beforePid=before_pid, afterPid=after_pid))
+        if mode == 'on':
+            core, details = apply_population(core, details, targets, section == 'Savings-unpriced')
     if section == "Savings-selected":
         collect_precision(Reader(), core, edition, out, apk_sha, sha)
         return
@@ -429,7 +563,7 @@ def run(section, sources, apk, out, sha):
         collect_unpriced(
             Reader(),
             core,
-            json.loads(gzip.decompress(data)),
+            details if details is not None else json.loads(gzip.decompress(data)),
             edition,
             apk_sha,
             sha,
@@ -441,13 +575,14 @@ def run(section, sources, apk, out, sha):
     if not rows or len(expected) != len(rows):
         raise ValueError("Missing or ambiguous published tier keys")
     prefix = f"published-deposit-tiers-{section}-{edition['coreSha256']}-"
-    reader = Reader()
+    reader = Reader(mode)
     seen = set()
     page = 1
     pages = {}
     prev_range = 0
     attempts = 0
     identical = 0
+    consecutive_missing = 0
     last_view = None
     deadline = time.monotonic() + 3 * 3600
     with ZipFile(out / "native-hierarchies.zip", "w", ZIP_DEFLATED) as evidence:
@@ -455,7 +590,11 @@ def run(section, sources, apk, out, sha):
         adb("shell", "wm", "density", "320")
         Native(out / "startup").open_initial("/browse")
         reader.open_tiers(section, prefix, evidence, "selection")
+        if mode:
+            website_preference(reader, mode == 'on', 'website-catalogue', out)
         select_published_tier(reader, section, expected, edition, out)
+        if mode == 'on':
+            observe_website_link(reader, out, targets)
         adb("shell", "input", "keyevent", "4")
         deadline_back = time.monotonic() + 60
         while not any(native_id(n).startswith(prefix) for n in reader.view()[1]):
@@ -481,16 +620,10 @@ def run(section, sources, apk, out, sha):
                 raise ValueError("Android keyboard changed while reading a tier")
             evidence.writestr(f"ime-{attempts:04}.txt", after)
             evidence.writestr(f"viewport-{attempts:04}.xml", raw)
-            current = [n for n in nodes if native_id(n).startswith(prefix)]
-            if not current:
-                if identical >= 8:
-                    raise ValueError("Android lost the edition-bound catalogue")
-                identical += 1
+            body, consecutive_missing = catalogue_page(nodes, prefix, consecutive_missing)
+            if body is None:
                 time.sleep(0.3)
                 continue
-            if len(current) != 1:
-                raise ValueError("Ambiguous native catalogue identity")
-            body = current[0]
             page_text = re.fullmatch(r"(\d+)-(\d+)", native_id(body)[len(prefix) :])
             if not page_text:
                 raise ValueError("Missing page identity")
@@ -607,7 +740,8 @@ def run(section, sources, apk, out, sha):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("section", choices=("Savings", "TD", "Savings-unpriced", "Savings-selected"))
+    parser.add_argument("section", choices=("Savings", "TD", "Savings-unpriced", "Savings-selected",
+        "Savings-website-on", "Savings-website-off", "Savings-unpriced-website-on", "Savings-unpriced-website-off"))
     parser.add_argument("sources", type=Path)
     parser.add_argument("apk", type=Path)
     parser.add_argument("out", type=Path)

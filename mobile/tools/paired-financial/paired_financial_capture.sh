@@ -25,6 +25,14 @@ fi
 python3 mobile/tools/paired-financial/paired_financial_session.py "$dir/session-script.json"
 jq '{latestRunDate:(.tag | capture("app-payload-(?<day>[0-9-]+)-r[0-9]+").day)}' evidence/sources/edition.json > payload-check.json
 python3 mobile/tools/paired-financial/paired_financial_public_seed.py seed evidence/sources "$dir"
+if jq -e '.behaviors | index("lender-website-availability") != null' evidence/scope.json >/dev/null; then
+  python3 mobile/tools/paired-financial/paired_financial_website_cache.py seed evidence/sources "$dir"
+  if [[ "$ROLE" == candidate ]]; then
+    python3 mobile/tools/paired-financial/paired_lender_website_ranked.py evidence/sources "$dir/website-ranked"
+  fi
+  python3 mobile/tools/paired-financial/paired_financial_website_cache.py verify evidence/sources "$dir"
+  python3 mobile/tools/paired-financial/paired_financial_public_seed.py verify evidence/sources "$dir"
+fi
 python3 mobile/tools/paired-financial/paired_financial_viewport.py "$dir" before
 # Scope native gesture delivery and explicit calibration markers to this paired process.
 # Store original user frames before aligning the same identified tier with real input.
@@ -35,4 +43,7 @@ PAIRED_PLATFORM_ADB="$(command -v adb)" PAIRED_GESTURE_TOOL="$PWD/mobile/tools/p
   node mobile/tools/app-explorer/driver.mjs --mode session --session-script "$dir/session-script.json" --out "$dir"
 python3 mobile/tools/paired-financial/paired_financial_viewport.py "$dir" after
 python3 mobile/tools/paired-financial/paired_financial_public_seed.py verify evidence/sources "$dir"
+if jq -e '.behaviors | index("lender-website-availability") != null' evidence/scope.json >/dev/null; then
+  python3 mobile/tools/paired-financial/paired_financial_website_cache.py verify evidence/sources "$dir"
+fi
 python3 mobile/tools/paired-financial/paired_financial_measure.py native evidence --role "$ROLE"

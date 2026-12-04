@@ -375,6 +375,10 @@ def optional_inputs(archive, index_bytes, edition):
         if len(data) != asset['bytes']:
             raise ValueError('Optional asset size differs for ' + key)
         entries[key] = dict(name=name, sha256=asset['sha256'], bytes=len(data))
+    if 'public_rate_catalogue' in manifest:
+        from paired_financial_website_sources import public_assets
+        _, public_cache = public_assets(manifest, archive, edition['coreSha256'], edition['detailsSha256'])
+        entries['public_rate_catalogue'] = dict(cacheFiles=sorted(public_cache))
     return dict(tag=tag, manifestSha256=edition['manifestSha256'],
                 datesIndex=dict(sha256=digest(index_bytes), bytes=len(index_bytes)), files=entries)
 
@@ -430,7 +434,7 @@ def native_data(directory, sources, scope, candidate):
                'restricted-savings-profile': 'paired_financial_behavior', 'tcu-balance-scope': 'paired_financial_behavior'}
     proofs = []
     for behavior in load(scope)['behaviors']:
-        if behavior == 'savings-publication-catalogue':
+        if behavior in ('savings-publication-catalogue', 'lender-website-availability'):
             # The protected comparison joins three separately captured Android
             # inventories after checking this candidate's installed APK identity.
             continue
@@ -543,6 +547,9 @@ def comparison(root, context):
     if 'savings-publication-catalogue' in scope['behaviors']:
         from paired_savings_census import protected_census
         proofs = protected_census(root, edition, result['candidate'], scope, proofs)
+    if 'lender-website-availability' in scope['behaviors']:
+        from paired_lender_website_census import join_website_evidence
+        proofs = join_website_evidence(root, edition, result['candidate'], scope, proofs)
     if not scope['behaviors'] or [proof['id'] for proof in proofs] != scope['behaviors'] or any(
             proof['status'] != 'passed' or not re.fullmatch('[0-9a-f]{64}', proof['evidenceSha256']) for proof in proofs):
         raise ValueError('Required changed behavior proof missing')

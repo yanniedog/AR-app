@@ -1,0 +1,246 @@
+{
+  "defaultOn": true,
+  "targets": {
+    "homepage": {
+      "included": true,
+      "destination": {
+        "url": "https://www.westpac.com.au/",
+        "kind": "provider"
+      }
+    },
+    "supporting": {
+      "included": true,
+      "destination": {
+        "url": "https://www.westpac.com.au/accounts/conditions",
+        "kind": "provider"
+      }
+    },
+    "fallback": {
+      "included": true,
+      "destination": {
+        "url": "https://www.westpac.com.au/rates",
+        "kind": "source"
+      }
+    },
+    "supplementary": {
+      "included": false,
+      "destination": {
+        "url": "https://www.apra.gov.au/financial-claims-scheme",
+        "kind": "source"
+      }
+    },
+    "feed": {
+      "included": false,
+      "destination": null
+    },
+    "private": {
+      "included": false,
+      "destination": null
+    },
+    "document": {
+      "included": false,
+      "destination": null
+    },
+    "missing": {
+      "included": false,
+      "destination": null
+    }
+  },
+  "observations": [
+    {
+      "section": "Mortgage",
+      "mode": "legacy",
+      "alert": [
+        "document",
+        "fallback",
+        "feed",
+        "homepage",
+        "missing",
+        "private",
+        "supplementary",
+        "supporting"
+      ],
+      "reopened": false,
+      "exported": [
+        "document",
+        "fallback",
+        "feed",
+        "homepage",
+        "missing",
+        "private",
+        "supplementary",
+        "supporting"
+      ]
+    },
+    {
+      "section": "Mortgage",
+      "mode": "off",
+      "alert": [
+        "document",
+        "fallback",
+        "feed",
+        "homepage",
+        "missing",
+        "private",
+        "supplementary",
+        "supporting"
+      ],
+      "reopened": false,
+      "exported": [
+        "document",
+        "fallback",
+        "feed",
+        "homepage",
+        "missing",
+        "private",
+        "supplementary",
+        "supporting"
+      ]
+    },
+    {
+      "section": "Mortgage",
+      "mode": "on",
+      "alert": [
+        "fallback",
+        "homepage",
+        "supporting"
+      ],
+      "reopened": true,
+      "exported": [
+        "fallback",
+        "homepage",
+        "supporting"
+      ]
+    },
+    {
+      "section": "Savings",
+      "mode": "legacy",
+      "alert": [
+        "document",
+        "fallback",
+        "feed",
+        "homepage",
+        "missing",
+        "private",
+        "supplementary",
+        "supporting"
+      ],
+      "reopened": false,
+      "exported": [
+        "document",
+        "fallback",
+        "feed",
+        "homepage",
+        "missing",
+        "private",
+        "supplementary",
+        "supporting"
+      ]
+    },
+    {
+      "section": "Savings",
+      "mode": "off",
+      "alert": [
+        "document",
+        "fallback",
+        "feed",
+        "homepage",
+        "missing",
+        "private",
+        "supplementary",
+        "supporting"
+      ],
+      "reopened": false,
+      "exported": [
+        "document",
+        "fallback",
+        "feed",
+        "homepage",
+        "missing",
+        "private",
+        "supplementary",
+        "supporting"
+      ]
+    },
+    {
+      "section": "Savings",
+      "mode": "on",
+      "alert": [
+        "fallback",
+        "homepage",
+        "supporting"
+      ],
+      "reopened": true,
+      "exported": [
+        "fallback",
+        "homepage",
+        "supporting"
+      ]
+    },
+    {
+      "section": "TD",
+      "mode": "legacy",
+      "alert": [
+        "document",
+        "fallback",
+        "feed",
+        "homepage",
+        "missing",
+        "private",
+        "supplementary",
+        "supporting"
+      ],
+      "reopened": false,
+      "exported": [
+        "document",
+        "fallback",
+        "feed",
+        "homepage",
+        "missing",
+        "private",
+        "supplementary",
+        "supporting"
+      ]
+    },
+    {
+      "section": "TD",
+      "mode": "off",
+      "alert": [
+        "document",
+        "fallback",
+        "feed",
+        "homepage",
+        "missing",
+        "private",
+        "supplementary",
+        "supporting"
+      ],
+      "reopened": false,
+      "exported": [
+        "document",
+        "fallback",
+        "feed",
+        "homepage",
+        "missing",
+        "private",
+        "supplementary",
+        "supporting"
+      ]
+    },
+    {
+      "section": "TD",
+      "mode": "on",
+      "alert": [
+        "fallback",
+        "homepage",
+        "supporting"
+      ],
+      "reopened": true,
+      "exported": [
+        "fallback",
+        "homepage",
+        "supporting"
+      ]
+    }
+  ]
+}
