@@ -1,16 +1,14 @@
 name: Pre-merge review status
 
 on:
-  pull_request_target:
-    types: [opened, synchronize, reopened, ready_for_review, review_requested, review_request_removed]
-    branches: [main]
   issue_comment:
     types: [created, edited, deleted]
   check_run:
     types: [created, rerequested, completed]
   status:
-  # The read-only feedback workflow receives reviews on the PR ref. Its requested
-  # event wakes this default-branch writer before the feedback job even starts.
+  # The read-only feedback workflow receives PR lifecycle and review events on
+  # the PR ref. Its requested/in_progress/completed events wake this
+  # default-branch writer without using pull_request_target.
   workflow_run:
     workflows: [pr-bot-feedback-check]
     types: [requested, in_progress, completed]
@@ -32,7 +30,7 @@ jobs:
     # All selectors in a group discover the same PRs. Keep the newest queued
     # notification while the running one finishes, including on a busy runner pool.
     concurrency:
-      group: review-status-select-${{ github.event_name }}-${{ github.event.pull_request.number || github.event.issue.number || inputs.pr_number || github.event.workflow_run.id || github.event.check_run.head_sha || github.event.sha || 'all' }}
+      group: review-status-select-${{ github.event_name }}-${{ github.event.issue.number || inputs.pr_number || github.event.workflow_run.id || github.event.check_run.head_sha || github.event.sha || 'all' }}
       cancel-in-progress: false
     runs-on: ubuntu-latest
     permissions:
@@ -43,7 +41,7 @@ jobs:
       - id: select
         env:
           GH_TOKEN: ${{ github.token }}
-          PR: ${{ github.event.pull_request.number || github.event.issue.number || inputs.pr_number }}
+          PR: ${{ github.event.issue.number || inputs.pr_number }}
           HEAD: ${{ github.event.check_run.head_sha || github.event.sha || github.event.workflow_run.head_sha }}
           LINKED: ${{ toJSON(github.event.workflow_run.pull_requests) }}
         run: |
@@ -92,6 +90,6 @@ jobs:
       - name: Publish review status on the PR head
         env:
           GH_TOKEN: ${{ github.token }}
-          EVENT_HEAD: ${{ github.event.pull_request.head.sha || github.event.check_run.head_sha || github.event.sha || github.event.workflow_run.head_sha }}
+          EVENT_HEAD: ${{ github.event.check_run.head_sha || github.event.sha || github.event.workflow_run.head_sha }}
           PR: ${{ matrix.pr }}
         run: node scripts/pr-auto-merge-reconcile.mjs review --pr "$PR"
