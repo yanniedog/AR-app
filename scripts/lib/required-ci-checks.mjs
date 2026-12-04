@@ -344,9 +344,16 @@ export function fetchRequiredCheckState({
     `repos/${repo}/commits/${headSha}/status?per_page=100`,
   ]);
 
+  // The merge reconciler requires every configured gate on the head even when the
+  // live rules omit one, so waiting must cover them too.
+  const liveNames = new Set(policy.values.map(normalizedName));
   const evaluated = evaluateRequiredCheckState({
     requiredChecks: uniqueRequiredChecks([
       ...policy.requirements,
+      ...fallbackRequiredNames
+        .filter((name) => !liveNames.has(normalizedName(name)))
+        .map((name) => asRequiredCheck(name))
+        .filter(Boolean),
       ...(prChecks.ok ? prChecks.data : [])
         .filter((row) =>
           !policy.values.some((name) => normalizedName(name) === normalizedName(row.name)))
