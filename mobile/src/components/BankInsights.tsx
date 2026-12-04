@@ -243,11 +243,11 @@ export const BankMovesFeed = React.memo(function BankMovesFeed({
     );
   }
   return (
-    <View>
+    <View style={{ gap: 8 }}>
       {rows.map(({ event, rateContext }, i) => {
         const key = `${rowRevision}:${event.date}-${event.provider}-${event.section}-${i}`;
         return (
-        <View key={key} onLayout={() => reportRowLayout(key)}>
+        <View key={key} style={{ gap: 8 }} onLayout={() => reportRowLayout(key)}>
           {i > 0 ? <Divider /> : null}
           <BankMoveRow event={event} rateContext={rateContext} />
         </View>
@@ -304,8 +304,9 @@ export const MoversLeaderboard = React.memo(function MoversLeaderboard({
         }
         accessibilityRole="button"
         accessibilityLabel={uiJoin(uiProviderName({ provider }), ' · ', uiChartBps(netBps), ' · ', movedLabel, ' · ', uiRate(current))}
+        style={{ minHeight: 48, justifyContent: 'center' }}
       >
-        <Row gap={10} style={{ paddingVertical: 6 }}>
+        <Row gap={10} style={{ paddingVertical: 8 }}>
           <BankAvatar provider={provider} size={28} />
           <View style={{ flex: 1 }}>
             <AppText variant="small" weight="600" numberOfLines={1}>
@@ -335,11 +336,13 @@ export const MoversLeaderboard = React.memo(function MoversLeaderboard({
               variant="tiny"
               weight="700"
               color="textFaint"
-              style={{ marginBottom: 2, marginTop: gi > 0 && groups[0].rows.length ? 8 : 0 }}
+              style={{ marginBottom: 4, marginTop: gi > 0 && groups[0].rows.length ? 8 : 0 }}
             >
               {uiJoin(group.heading, ' · ', uiDuration(windowDays, 'days'))}
             </AppText>
-            {group.rows.map((m) => renderRow(m.provider, m.netBps, m.current, m.movedOn))}
+            <View style={{ gap: 8 }}>
+              {group.rows.map((m) => renderRow(m.provider, m.netBps, m.current, m.movedOn))}
+            </View>
           </React.Fragment>
         ) : null,
       )}

@@ -583,11 +583,11 @@ class Explorer {
     return { keyboardBounds: after, keyboardMeasurement: 'measured' };
   }
 
-  async record(name, extra = {}, settleTimeout = this.args.settleTimeoutMs, since = Date.now(), until) {
+  async record(name, extra = {}, settleTimeout = this.args.settleTimeoutMs, since = Date.now(), until, { passive = false } = {}) {
     const index = String(this.steps.length + 1).padStart(3, '0');
     const slug = `${index}-${String(name).replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '').slice(0, 50).toLowerCase()}`;
     const anrBefore = systemDialogs.filter(d => d.ours).length;
-    const before = this.current.nodes.length ? fingerprint(this.current.nodes) : null;
+    const before = !passive && this.current.nodes.length ? fingerprint(this.current.nodes) : null;
     // Bind relative-date assertions to the emulator's own day on both sides of
     // every capture, including the non-session screenshots audit.
     const captureDay = sh('date +%F', { allowFail: true })?.trim();
@@ -900,8 +900,8 @@ class Explorer {
       const texts = auditLabels(nodes);
       const found = (texts.join('\n').match(/https:\/\/paste\.(?:rs|c-net\.org)\/[A-Za-z0-9._~-]+/g) || []).find(u => !priorUrls.has(u));
       if (found) url = found;
-      if (texts.includes('Audit runner failed')) outcome = 'runner failed';
-      if (texts.includes('Audit cancelled')) outcome = 'cancelled';
+      if (texts.some(t => /Audit runner failed/.test(t))) outcome = 'runner failed';
+      if (texts.some(t => /Audit cancelled/.test(t))) outcome = 'cancelled';
       const uploading = texts.some(t => /^(Preparing|Uploading|Verifying)$/.test(t));
       const failedUpload = texts.some(t => /Upload failed|Upload uncertain/.test(t));
       const { counter, results } = auditScreenState(texts);
@@ -909,6 +909,8 @@ class Explorer {
         if (counter !== lastCounter || resultSwipes !== null) lastProgressAt = Date.now();
         lastCounter = counter;
         resultSwipes = null;
+      } else if (uploading) {
+        lastProgressAt = Date.now();
       }
       if (results && resultSwipes === null) {
         resultSwipes = 0;
@@ -1124,7 +1126,7 @@ class Explorer {
     }
     if (step.wait) {
       await sleep(step.wait);
-      return this.record(label);
+      return this.record(label, {}, undefined, Date.now(), undefined, { passive: true });
     }
     if (step.waitFor) {
       const t0 = Date.now();
@@ -1143,7 +1145,7 @@ class Explorer {
       return this.record(label);
     }
     if (step.shot) {
-      const rec = await this.record(step.shot);
+      const rec = await this.record(step.shot, {}, undefined, Date.now(), undefined, { passive: true });
       await this.postconditions(step, rec);
       return rec;
     }

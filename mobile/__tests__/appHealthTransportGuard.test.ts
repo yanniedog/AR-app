@@ -225,6 +225,7 @@ describe('installAppHealthTransportGuard', () => {
 
   it('checks exact approved external destinations with credential-free HEAD only', async () => {
     const { target, fetchSpy } = targetWithSpies();
+    jest.mocked(nativeFetch).mockImplementation(fetchSpy as typeof nativeFetch);
     const guard = installAppHealthTransportGuard({ target, mode: 'live-source', contract });
     const request = { url: 'https://www.rba.gov.au/statistics/tables/?table=f1',
       label: 'Statistics', purpose: 'official_economic_source' as const };
@@ -240,6 +241,7 @@ describe('installAppHealthTransportGuard', () => {
 
   it('allows only the one-byte Range GET as the external-link fallback', async () => {
     const { target, fetchSpy } = targetWithSpies();
+    jest.mocked(nativeFetch).mockImplementation(fetchSpy as typeof nativeFetch);
     const guard = installAppHealthTransportGuard({ target, mode: 'live-source', contract });
     const request = { url: 'https://www.rba.gov.au/statistics/tables/?table=f1',
       label: 'Statistics', purpose: 'official_economic_source' as const };
@@ -267,6 +269,7 @@ describe('installAppHealthTransportGuard', () => {
 
   it('registers successive external batches without granting later or sibling destinations early', async () => {
     const { target, fetchSpy } = targetWithSpies();
+    jest.mocked(nativeFetch).mockImplementation(fetchSpy as typeof nativeFetch);
     const guard = installAppHealthTransportGuard({ target, mode: 'live-source', contract });
     const requests = ['f1', 'f2', 'f3', 'f4', 'f5'].map(table => ({
       url: `https://www.rba.gov.au/statistics/tables/?table=${table}`,
@@ -485,5 +488,35 @@ describe('installAppHealthTransportGuard', () => {
       policyViolations: 0,
     });
     guard.restore();
+  });
+
+  it('routes external link checks through native manual-redirect transport instead of XHR-backed fetch', async () => {
+    const { target, fetchSpy } = targetWithSpies();
+    const request = { url: 'https://www.rba.gov.au/statistics/tables/?table=f1',
+      label: 'Statistics', purpose: 'official_economic_source' as const };
+    jest.mocked(nativeFetch).mockImplementation((async (input, init) => {
+      expect(init?.redirect).toBe('manual');
+      expect(init?.credentials).toBe('omit');
+      return {
+        ok: false,
+        status: 302,
+        type: 'opaqueredirect',
+        redirected: false,
+        url: input,
+      } as unknown as Awaited<ReturnType<typeof nativeFetch>>;
+    }) as typeof nativeFetch);
+    const guard = installAppHealthTransportGuard({ target, mode: 'live-source', contract });
+    guard.allowExternalUrls([request]);
+    try {
+      await expect(target.fetch(request.url, {
+        method: 'HEAD', credentials: 'omit', redirect: 'manual',
+      })).resolves.toMatchObject({ status: 302, type: 'opaqueredirect' });
+      expect(fetchSpy).not.toHaveBeenCalled();
+      expect(guard.snapshot()).toMatchObject({
+        authorizedAttempts: 1,
+        transportCalls: 1,
+        policyViolations: 0,
+      });
+    } finally { guard.restore(); }
   });
 });

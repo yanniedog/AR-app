@@ -1,4 +1,6 @@
-import type { DetailItem, ProductDetail } from '../types';
+import type { AccessCategory, DetailItem, ProductDetail, StandardizedProductDetail } from '../types';
+export type { AccessCategory, AccessStatus } from '../types';
+import { getStandardizedDetail } from './standardizedProductDetail';
 
 /**
  * Public-availability assessment for a product. CDR lenders chronically
@@ -13,18 +15,6 @@ import type { DetailItem, ProductDetail } from '../types';
  * fixed vs variable, etc.) are NOT access restrictions — they describe the
  * product, not who may apply.
  */
-export type AccessCategory =
-  | 'staff'
-  | 'occupation'
-  | 'membership'
-  | 'business'
-  | 'student'
-  | 'first-home'
-  | 'youth'
-  | 'pension'
-  | 'geographic'
-  | 'package'
-  | 'channel';
 
 export interface AccessAssessment {
   /** Any access-limiting signal (structured or textual) is present. */
@@ -227,6 +217,43 @@ function eligibilityCodes(detail: ProductDetail | null | undefined): Set<string>
   return out;
 }
 
+function buildAccessAssessment(
+  categories: AccessCategory[],
+  verify: boolean,
+  restrictedOverride = false,
+): AccessAssessment {
+  const restricted = restrictedOverride || categories.length > 0;
+  let badge: string | null = null;
+  if (categories.length) badge = CATEGORY_LABEL[categories[0]];
+  else if (verify) badge = 'Check eligibility';
+
+  let summary: string;
+  if (restricted) {
+    const human = categories.map((c) => CATEGORY_LABEL[c].toLowerCase()).join(', ');
+    summary = human
+      ? `Not open to everyone — eligibility applies (${human}).`
+      : 'Not open to everyone — eligibility applies.';
+    if (verify) {
+      summary += ' The lender hasn’t encoded this in their eligibility data, so confirm the exact criteria directly.';
+    }
+  } else if (verify) {
+    summary =
+      'The product name suggests restricted eligibility, but the lender’s eligibility data doesn’t confirm it. Verify directly before relying on this rate.';
+  } else {
+    summary = 'Appears open to the general public based on the lender’s eligibility data.';
+  }
+
+  return { restricted, categories, verify, badge, summary };
+}
+
+function standardizedAccessAssessment(access: StandardizedProductDetail['access']): AccessAssessment {
+  return buildAccessAssessment(
+    [...access.categories],
+    access.verify,
+    access.status === 'restricted',
+  );
+}
+
 /**
  * Classify a product's public availability from its name + details.
  * `name` is the product name (from the rate row); `detail` is the cached
@@ -239,6 +266,10 @@ export function assessAccess(
   detail: ProductDetail | null | undefined,
   provider?: string | null,
 ): AccessAssessment {
+  const standardized = getStandardizedDetail(detail);
+  if (standardized) {
+    return standardizedAccessAssessment(standardized.access);
+  }
   const codes = eligibilityCodes(detail);
   const providerText = provider || '';
   const text = withoutPublicProviderBrand(textOf(name, detail), providerText);
