@@ -40,6 +40,7 @@ import {
   PERFORMANCE_AUDIT_SCHEMA_VERSION,
   requestPerformanceAudit,
   resolveAuditJourneyOptionalData,
+  auditOptionalAssetAvailability,
   restorePerformanceAuditPreferences,
   requiresPerformanceAuditRouteRecovery,
   resumePerformanceAudit,
@@ -380,6 +381,30 @@ describe('performance audit optional data', () => {
       bankInsights: false,
       bankHistory: false,
       productHistory: false,
+    });
+  });
+
+  it('omits remote-only requirements for bundled, cached or asset-less datasets', () => {
+    const prefs = { ...freeBetaPrefs, includeNonStandard: true };
+    const files = { bank_history: {}, history_banks: {} };
+    for (const unavailable of [
+      auditOptionalAssetAvailability('sample', files),
+      auditOptionalAssetAvailability('cache', files),
+      auditOptionalAssetAvailability('remote', {}),
+      auditOptionalAssetAvailability('remote', null),
+    ]) {
+      expect(unavailable).toEqual({ bankInsights: false, bankHistory: false });
+      expect(resolveAuditJourneyOptionalData('outlook', prefs, true, unavailable)).toEqual(
+        expect.objectContaining({ bankInsights: false, bankHistory: false }),
+      );
+    }
+    const remote = auditOptionalAssetAvailability('remote', files);
+    expect(resolveAuditJourneyOptionalData('outlook', prefs, true, remote)).toEqual(
+      expect.objectContaining({ bankInsights: true, bankHistory: true }),
+    );
+    expect(auditOptionalAssetAvailability('remote', { bank_history: {} })).toEqual({
+      bankInsights: true,
+      bankHistory: false,
     });
   });
 });
