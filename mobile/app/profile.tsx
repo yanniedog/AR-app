@@ -123,6 +123,7 @@ export default function Profile() {
           <Button
             title={uiJoin('Clear all saved requirements',' (',uiCount(count),')')}
             variant="ghost"
+            android_ripple={null}
             onPress={() => {
               const previous = profileFilters;
               setPref('profileFilters', { ...EMPTY_PROFILE });

@@ -137,10 +137,20 @@ export function createUserActions(set: StoreSet, get: StoreGet) {
     toggleSavedRate(row: Parameters<AppState['toggleSavedRate']>[0], scope: Parameters<AppState['toggleSavedRate']>[1] = 'rate') {
       const catalogue = get().manifest?.public_rate_catalogue ? getPublicRateCatalogueSnapshot(get().manifest) : undefined;
       const bound = catalogue ? bindCurrentPublicRow(row, catalogue) : row;
-      // Discovery alone is not evidence that an indexed tier has no public offer.
-      const selectedScope = scope === 'rate' && catalogue?.status === 'ready' && catalogue.allLoaded && !bound.public_offer_id ? 'product' : scope;
-      const previousIds = new Set(get().savedRates.map((item) => item.id));
-      const savedRates = toggleSavedRateRefs(get().savedRates, bound, selectedScope);
+      const currentSaved = get().savedRates;
+      const alreadySavedExact = scope === 'rate' && currentSaved.some(
+        (ref) =>
+          ref.productKey === bound.product_key &&
+          ref.scope === 'rate' &&
+          (bound.public_offer_id
+            ? ref.offerId === bound.public_offer_id
+            : !ref.offerId && bound.rate_index != null && ref.rateIndex === bound.rate_index),
+      );
+      // Discovery alone is not evidence that an indexed tier has no public offer,
+      // and tapping an already-saved exact rate must remove it rather than convert it.
+      const selectedScope = scope === 'rate' && !alreadySavedExact && catalogue?.status === 'ready' && catalogue.allLoaded && !bound.public_offer_id ? 'product' : scope;
+      const previousIds = new Set(currentSaved.map((item) => item.id));
+      const savedRates = toggleSavedRateRefs(currentSaved, bound, selectedScope);
       const trackedRates = normalizeTrackedRates(get().trackedRates, savedRates);
       set({
         savedRates,

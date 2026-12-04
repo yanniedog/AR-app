@@ -1,5 +1,6 @@
 import { featureEvidenceScope, normalizedProductFacts, productMatchesFactCriterion, factCriterionId, productFactSignature, factOptionCriterion as optionCriterion, isFactScalar as isScalar, type FactCriterion } from './productFactsCore';
 import { humanizeEnum } from './format';
+import { standardizedFactSearchTokens } from './standardizedProductDetail';
 import { uiNormalizedProductFact } from '../lib/productUiFacts';
 import { uiCount, uiJoin, uiLabel, type UiLabel, type UiText } from '../lib/uiCopy';
 import type {
@@ -30,6 +31,15 @@ function safeSearchText(value: unknown, rejectUrl = false): string | null {
 
 /** Explicit searchable fields only; ids, source enums and unknown object text stay private. */
 export function productFactsSearchText(detail: ProductDetail | null | undefined): string[] {
+  const standardizedTokens = standardizedFactSearchTokens(detail);
+  if (standardizedTokens !== null) {
+    const chunks: string[] = [];
+    for (const raw of standardizedTokens) {
+      const text = safeSearchText(raw, true);
+      if (text) chunks.push(text);
+    }
+    return chunks;
+  }
   const chunks: string[] = [];
   for (const fact of normalizedProductFacts(detail)) {
     chunks.push(fact.canonicalKey);
