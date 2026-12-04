@@ -437,7 +437,7 @@ function PerformanceAuditScreenInner() {
           <AppText variant="small" weight="700">{uiLabel('Stall timeout')}</AppText>
           <Row style={{ alignItems: 'center' }} gap={8}>
             <TextInput accessibilityLabel={uiLabel('Stall timeout')} value={uiInputNumber(hangTimeoutInput)} onChangeText={setHangTimeoutInput}
-              editable={!running} keyboardType="number-pad" inputMode="numeric" maxLength={4} selectTextOnFocus
+              editable={hangTimeoutLoaded && !running} keyboardType="number-pad" inputMode="numeric" maxLength={4} selectTextOnFocus
               style={{ ...fontStyle(), minWidth:112, minHeight:48, paddingHorizontal:12, borderWidth:1,
                 borderColor:hangTimeoutSeconds == null ? theme.colors.danger : theme.colors.border,
                 borderRadius:theme.radius.md, backgroundColor:theme.colors.surfaceAlt, color:theme.colors.text, fontSize:theme.font.body }} />
