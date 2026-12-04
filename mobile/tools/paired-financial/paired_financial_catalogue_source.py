@@ -130,6 +130,12 @@ def released_source(feature, directory):
     )
 
 
+def completed_build(job, head):
+    steps = [s for s in job["steps"] if s["name"] == "Build the candidate APK against the live publication"]
+    return (job["status"] == "completed" and job["conclusion"] == "success" and job["head_sha"] == head
+            and len(steps) == 1 and steps[0]["status"] == "completed" and steps[0]["conclusion"] == "success")
+
+
 def main(directory, pr):
     recipe, reviewed_blob, sections = RECIPES[pr]
     workflow = ".github/workflows/" + recipe
@@ -188,7 +194,7 @@ def main(directory, pr):
         build = [j for j in jobs["jobs"] if j["name"] == "candidate-apk"]
         if len(build) > 1 or any(j["status"] == "completed" and j["conclusion"] != "success" for j in build):
             raise ValueError("Exact source build failed or was superseded")
-        if build and build[0]["conclusion"] == "success" and assets["total_count"] == 1:
+        if build and completed_build(build[0], head) and assets["total_count"] == 1:
             break
         if api("pulls/" + str(pr))["head"]["sha"] != head:
             raise ValueError("Selected feature source changed during compilation")
@@ -196,21 +202,8 @@ def main(directory, pr):
     else:
         raise ValueError("Timed out waiting for the exact feature APK")
     asset = assets["artifacts"][0]
-    builds = [
-        j
-        for j in jobs["jobs"]
-        if j["name"] == "candidate-apk"
-        and j["conclusion"] == "success"
-        and j["head_sha"] == head
-        and any(
-            s["name"] == "Build the candidate APK against the live publication"
-            and s["conclusion"] == "success"
-            for s in j["steps"]
-        )
-    ]
     if (
-        not builds
-        or asset["workflow_run"]["id"] != rid
+        asset["workflow_run"]["id"] != rid
         or asset["workflow_run"]["head_sha"] != head
     ):
         raise ValueError("No successful source-bound Android compilation")
