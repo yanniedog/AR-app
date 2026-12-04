@@ -248,4 +248,10 @@ describe('ensureTextContrast', () => {
     const adjusted = ensureTextContrast('#33404c', ['#0d1117', '#19212b'], true);
     expect(contrastRatio(adjusted, '#19212b')).toBeGreaterThanOrEqual(4.5);
   });
+
+  it('keeps primary text readable on primaryMuted in static and dynamic light themes', () => {
+    expect(contrastRatio(lightTheme.colors.primary, lightTheme.colors.primaryMuted)).toBeGreaterThanOrEqual(4.5);
+    const dynamicLight = paletteFromM3Scheme(mockLightScheme, false);
+    expect(contrastRatio(dynamicLight.primary, dynamicLight.primaryMuted)).toBeGreaterThanOrEqual(4.5);
+  });
 });

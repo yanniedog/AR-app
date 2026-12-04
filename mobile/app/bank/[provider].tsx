@@ -881,8 +881,9 @@ export default function BankDetail() {
           ListHeaderComponent={productView === 'list' ? <View testID="provider-list-header" style={{ marginHorizontal: -16, paddingBottom: 8 }}>
             <View style={{ paddingHorizontal: 16 }}>{chartContent}</View>
             {statisticsAndControls}
+            {moveDetail ? <View style={{ paddingHorizontal: 16, paddingTop: 4 }}>{moveDetail}</View> : null}
           </View> : null}
-          ListFooterComponent={productView === 'list' ? <View>{moveDetail}</View> : null}
+          ListFooterComponent={null}
         />
         {productView === 'carousel' && productItems.length > 1 ? <Row onLayout={event => setCarouselNavigationHeight(event.nativeEvent.layout.height)} gap={8} style={{ flexShrink: 0, padding: 8, justifyContent: 'space-between' }}>
           <Chip label="Previous" icon="chevron-back" onPress={() => {

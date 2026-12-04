@@ -105,7 +105,7 @@ export function OptionStrip<T extends string>({
           scrollEventThrottle={32}
           style={{ height: STRIP_LINE }}
           onContentSizeChange={(content) => setFrame(current => current.content === content ? current : { ...current, content })}
-          contentContainerStyle={{ alignItems: 'center', gap: 2, paddingRight: overflow ? FADE_WIDTH / 2 : 0 }}
+          contentContainerStyle={{ alignItems: 'center', gap: 8, paddingRight: overflow ? FADE_WIDTH / 2 : 0 }}
           accessibilityRole={multiple ? undefined : 'tablist'}
         >
           {options.map(option => {
@@ -308,7 +308,7 @@ export function ChipStrip({ children, style }: { children: UiChild; style?: Styl
       horizontal
       showsHorizontalScrollIndicator={false}
       style={[{ flexGrow: 0, minHeight: STRIP_LINE }, style]}
-      contentContainerStyle={{ alignItems: 'center', gap: 6, minHeight: STRIP_LINE }}
+      contentContainerStyle={{ alignItems: 'center', gap: 8, minHeight: STRIP_LINE }}
     >
       {children}
     </ScrollView>
