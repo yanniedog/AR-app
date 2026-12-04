@@ -4,7 +4,7 @@ import { estimateEnteredRate } from './publicRateLocal';
 import type { ProjectionFrequency, ProjectionInputs } from './projectionScenario';
 import type { UserRateScenario } from './userRateScenario';
 import type { SectionKey } from '../types';
-import { uiJoin, uiNumber, type UiLabel, type UiText } from '../lib/uiCopy';
+import { uiJoin, uiMoney, type UiLabel, type UiText } from '../lib/uiCopy';
 import { projectionFacts, type ProjectionFact, type ProjectionHistorySnapshot, type ProjectionSeriesId } from './projectionFacts';
 
 export type ProjectionMetric =
@@ -800,7 +800,7 @@ export function projectionMetricLabel(section: SectionKey, metric: ProjectionMet
 
 export function projectionCurrency(value: number): UiText {
   const abs = Math.abs(value);
-  if (abs >= 1_000_000) return uiJoin('$', uiNumber(Number((value / 1_000_000).toFixed(abs >= 10_000_000 ? 1 : 2)), abs >= 10_000_000 ? 1 : 2), 'm');
-  if (abs >= 1_000) return uiJoin('$', uiNumber(Number((value / 1_000).toFixed(abs >= 100_000 ? 0 : 1)), abs >= 100_000 ? 0 : 1), 'k');
-  return uiJoin('$', uiNumber(Math.round(value)));
+  if (abs >= 1_000_000) return uiJoin(uiMoney(value / 1_000_000, abs >= 10_000_000 ? 1 : 2), 'm');
+  if (abs >= 1_000) return uiJoin(uiMoney(value / 1_000, abs >= 100_000 ? 0 : 1), 'k');
+  return uiMoney(value);
 }

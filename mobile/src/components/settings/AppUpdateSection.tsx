@@ -19,7 +19,7 @@ import {
   type UpdateCheckResult,
   type VersionChangelogSummary,
 } from '../../lib/appUpdate';
-import { IDLE_APK_DOWNLOAD } from '../../lib/appUpdateDownloadLogic';
+import { IDLE_APK_DOWNLOAD, isApkDownloadForManifest } from '../../lib/appUpdateDownloadLogic';
 import { getPerformanceAuditState, subscribePerformanceAudit } from '../../lib/performanceAudit';
 import { readAppUpdateMetadata, type AppUpdateAuditRequest } from '../../lib/appUpdateMetadata';
 import { OpaquePerformanceAuditRenderRevision } from '../../lib/performanceAuditReadiness';
@@ -225,8 +225,7 @@ export function AppUpdateSection({
   const isIncompatible = checkResult?.status === 'incompatible';
   const forThisBuild =
     remote != null &&
-    download.buildNumber != null &&
-    String(download.buildNumber) === String(remote.build_number);
+    isApkDownloadForManifest(download, remote);
   const phase = forThisBuild ? download.phase : 'idle';
   const downloadPct = forThisBuild ? getApkDownloadPercent(download) : null;
   const latestLabel = remote

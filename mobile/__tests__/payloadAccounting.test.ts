@@ -53,10 +53,22 @@ it('reconciles positive-only ribbons and declared discount exclusions without hi
   expect(validatePayloadAccounting(snapshot)).toMatchObject({ present: true, valid: true, excludedRates: 159 });
   const results = checks(snapshot);
   expect(results.find((c) => c.code === 'ribbon-reconciliation')).toMatchObject({ status: 'pass',
-    metrics: { invalidSections: 0, explainedSourceRateExclusions: 159 } });
+    metrics: { invalidSections: 0, explainedSourceRateExclusions: 159, declaredCountMismatches: 0 } });
   expect(results.find((c) => c.code === 'details-completeness')?.status).toBe('pass');
   expect(results.find((c) => c.code === 'quarantine-impact')?.status).toBe('warn');
   expect(results.find((c) => c.code === 'taxonomy-roots')?.status).toBe('warn');
+});
+
+it('reconciles providers_with_products > providers_with_published_rates via declared providersWithoutRates', () => {
+  const { snapshot, accounting } = fixture();
+  const providerCount = accounting.providers_with_published_rates;
+  accounting.providers_with_products = providerCount + 1;
+  snapshot.manifest!.counts.providers = providerCount + 1;
+  expect(validatePayloadAccounting(snapshot)).toMatchObject({ present: true, valid: true, providersWithoutRates: 1 });
+  expect(checks(snapshot).find((c) => c.code === 'ribbon-reconciliation')).toMatchObject({
+    status: 'pass',
+    metrics: { declaredCountMismatches: 0 },
+  });
 });
 
 it('does not excuse unexplained losses or malformed accounting', () => {

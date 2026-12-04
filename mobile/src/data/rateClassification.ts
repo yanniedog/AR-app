@@ -1,6 +1,7 @@
 import type { ProductDetail, RateRow } from '../types';
 import { hasUnspecifiedMortgageLvr, isKnownNonStandardProduct } from './accountClass';
 import { accessExcludesFromStandard, assessAccess } from './access';
+import { getStandardizedDetail } from './standardizedProductDetail';
 
 export function isNonStandard(row: RateRow): boolean {
   if ((row.account_class ?? '') === 'non_standard') return true;
@@ -18,7 +19,7 @@ export function isConditionalDepositRate(row: RateRow): boolean {
   // bonus actions. The producer also uses ribbon_rate_structure for home loans.
   if (row.category === 'RESIDENTIAL_MORTGAGES' || row.taxonomy_path === 'HOME_LOAN' || row.taxonomy_path?.startsWith('HOME_LOAN.')) return false;
   const depositKind = (row.ribbon_deposit_kind ?? '').toLowerCase().trim();
-  const rateStructure = (row.ribbon_rate_structure ?? '').toLowerCase().trim();
+  const rateStructure = (row.rate_structure ?? row.ribbon_rate_structure ?? '').toLowerCase().trim();
   if (depositKind === 'bonus' || depositKind === 'introductory' || depositKind === 'intro') {
     return true;
   }
@@ -52,6 +53,18 @@ export function isBroadlyAvailable(
   if (!row) return false;
   if (isNonStandard(row)) return false;
   if (isConditionalDepositRate(row)) return false;
+  const standardized = getStandardizedDetail(detail);
+  if (standardized) {
+    return (
+      standardized.access.broadlyAvailable &&
+      standardized.access.status === 'open' &&
+      !standardized.access.verify &&
+      standardized.identity.accountClass !== 'non_standard'
+    );
+  }
+  if (!detail && typeof row.broadly_available === 'boolean') {
+    return row.broadly_available;
+  }
   const access = assessAccess(row.product_name, detail ?? null, row.provider);
   if (accessExcludesFromStandard(access)) return false;
   return true;
