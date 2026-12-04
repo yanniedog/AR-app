@@ -218,7 +218,7 @@ def main(directory, pr):
         )
     write(
         directory / "source.json",
-        dict(**provenance, prNumber=pr, runId=rid, recipeBlob=reviewed_blob, buildJobIds=[b["id"] for b in builds]),
+        dict(**provenance, prNumber=pr, runId=rid, recipeBlob=reviewed_blob, buildJobIds=[build[0]["id"]]),
     )
 
     return sections
