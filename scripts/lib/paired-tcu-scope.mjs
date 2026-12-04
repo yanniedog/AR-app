@@ -8,10 +8,10 @@ export const balanceSource = 'mobile/src/data/balanceScopeEvidence.ts';
 // Changes to these behaviors require new independent qualification.
 const reviewedBalanceChanges = Object.freeze({
   "mobile/__tests__/balanceScopeEvidence.test.ts": "277c1d8967b2d5b15eb1d55195398c185f5db545c233ea4896455a7b7ac7a038",
-  "mobile/__tests__/rateReceiptMemo.test.tsx": "9124608e8498b9f512353f434b12b36bf9e0e6249e28c3b5af232cd6db2c1e0d",
+  "mobile/__tests__/rateReceiptMemo.test.tsx": "6c4104b017b1e2f126ae8b380c72f489591a91be8c9a36c643751b882948a6df",
   "mobile/app/compare.tsx": "d9863345f2c4088e17d188f66cd2b01810fe2f5447819d34d25b41b9ab8578e4",
   "mobile/app/product/[key].tsx": "e9be52c4d064aed6c7d07eece200db1b7a3b117a039924c3d8b054e67f1b5ece",
-  "mobile/app/rate-receipt.tsx": "db0393d37d5297fe03eb3addbed776360de650ee0f0f458654d29a9f5383fb1a",
+  "mobile/app/rate-receipt.tsx": "fa66de42993fb3d776086252f3f442d6d332826ba1d7b38c0da13cf0038ff544",
   "mobile/src/components/ProductCard.tsx": "fc3d08e4b9ef8cba8ae9f64e6e90d85e8ccd590028357dfedb46f24cced1d74f",
   "mobile/src/components/calculation/ProjectionWorkspace.tsx": "db4e56fa97b75a3695472d9820bb1b437a7a8d22953a2a2c297c611d208e3ab6",
   "mobile/src/components/calculation/RateCheckWorkspace.tsx": "d18c98aa26b9b2b6c0de0eace4cdc31932e11faf85b41623d54045e3238af0dd",
