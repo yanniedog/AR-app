@@ -13,7 +13,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { EXPLORE_AUTO_RUN_NAMES, EXPLORE_RETRY_COOLDOWN_MS, pendingReviewerChecks, currentReviewReceipt, productCheckRuns, blockingCommitStatuses, expectedProductChecks, decideExploreDispatch, decidePullRequest, decideReleaseCatchUp, isBaseSyncCommit, isReleasePath, needsBranchUpdate } from './lib/pr-auto-merge-policy.mjs';
 
 import { reviewBlockers } from './lib/premerge-review.mjs';
-import { fetchRequiredCheckState } from './lib/required-ci-checks.mjs';
+import { fetchRequiredCheckState, REVIEW_SETTLED_CHECK } from './lib/required-ci-checks.mjs';
 import { candidateHeadChecks } from './lib/released-apk-evidence.mjs';
 
 const REPO = process.env.GITHUB_REPOSITORY || 'yanniedog/AR-app';
@@ -312,7 +312,7 @@ function exploreNewRelease() {
 // Only the protected status workflow uses this mode. A separate job per PR
 // serializes writers; the merge path independently repeats its live reads.
 function publishReviewCheck(number) {
-  const name = 'review-settled';
+  const name = REVIEW_SETTLED_CHECK;
   const externalId = `review-settled-pr-${number}`;
   let sha = process.env.EVENT_HEAD;
   let own;

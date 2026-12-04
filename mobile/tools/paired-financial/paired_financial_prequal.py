@@ -36,7 +36,8 @@ def choose(files):
     if shared.intersection(files):
         return list(CASES)
     return [pr for pr, (_, module) in CASES.items() if PREFIX + module + '.py' in files or
-            (pr == 721 and any(f.startswith((PREFIX+'tcu-fixtures/',PREFIX+'paired_financial_tcu_')) for f in files))]
+            (pr == 721 and any(f == 'scripts/lib/paired-tcu-scope.mjs' or
+                               f.startswith((PREFIX+'tcu-fixtures/',PREFIX+'paired_financial_tcu_')) for f in files))]
 
 
 WORKFLOW = '.github/workflows/financial-driver-prequalification.yml'
@@ -58,10 +59,19 @@ def recipe(content):
 
 
 def cached_builds(matrix, pr):
-    if not matrix:
-        return
-    for item in matrix:
-        item['cacheId'] = 0
+    fresh = [{**item, 'cacheId': 0} for item in matrix]
+    if not fresh:
+        return fresh
+    discovered = [item.copy() for item in fresh]
+    try:
+        find_cached_builds(discovered, pr)
+    except (subprocess.CalledProcessError, subprocess.TimeoutExpired) as exc:
+        print(f'Reference cache lookup unavailable ({exc}). Building the exact selected commits.', file=sys.stderr)
+        return fresh
+    return discovered
+
+
+def find_cached_builds(matrix, pr):
     desired = recipe((HERE.parents[2]/WORKFLOW).read_text())
     owner = int(os.environ.get('GITHUB_RUN_ID','0'))
     listing = github('actions/workflows/financial-driver-prequalification.yml/runs?event=pull_request&per_page=30')
@@ -138,8 +148,7 @@ def plan(directory):
         if not re.fullmatch(r'[a-f0-9]{40}', sha):
             raise ValueError('Wrong driver reference SHA')
         matrix.append(dict(pr=number, sha=sha, behavior=CASES[number][0]))
-    cached_builds(matrix,pr)
-    write(directory / 'plan.json', {'include':matrix})
+    write(directory / 'plan.json', {'include':cached_builds(matrix, pr)})
 
 
 def native(directory):
