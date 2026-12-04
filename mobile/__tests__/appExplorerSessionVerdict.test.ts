@@ -341,3 +341,43 @@ describe('session script', () => {
     }
   });
 });
+
+it('distinguishes live audit progress from the completed report’s coverage ratio', () => {
+  // Published v1.0.452 evidence, explorer/run-46949755443.
+  const captures = [
+    [
+      "App health audit", "100%", "Estimated time: 00:15", "Checking",
+      "Elapsed: 16:19", "Checks 2,819 / 2,820", "App health audit", "2,819 / 2,820 Checks",
+      "Pause", "Pause", "Cancel", "Cancel",
+    ],
+    [
+      "Navigate up", "App health audit", "Account", "206 / 306",
+      "Show Route coverage", "Route coverage", "Historical publications", "History days",
+      "205", "Daily gaps", "12", "Data",
+      "Available", "Rendered coverage", "Unverified", "Show",
+      "Show", "Show Failure positions", "Failure positions", "Show Audit details",
+      "Audit details", "Rates", "Rates", "Saved",
+      "Saved", "Market", "Market",
+    ],
+    [
+      "Rates", "Account", "Home loans", "Home loans",
+      "Savings", "Savings", "Term deposits", "Term deposits",
+      "NoMatchingSavingsAccount by by by by by by by by by", "Clear search", "Temporary filters", "Filter",
+      "Sort · Ongoing rate", "Ongoing", "Compare", "Compare",
+      "Lenders", "Lenders", "Search actions", "More",
+      "Saved requirements · 5", "Scope: All screens", "Catalogue: 711 products · 98 banks · 2,098 rates", "After saved requirements: 4 products · 1 banks · 4 rates",
+      "Visible rates: 0", "Show saved matches", "Show saved matches", "Edit saved requirements",
+      "Edit saved requirements", "No matching products", "Rates", "Rates",
+      "Saved", "Saved", "Market", "Market",
+    ],
+  ];
+  const code = `import { auditScreenState } from ${JSON.stringify(path.join(dir, 'driver.mjs'))};
+console.log(JSON.stringify(JSON.parse(process.argv[1]).map(auditScreenState)));`;
+  const states = JSON.parse(execFileSync(process.execPath,
+    ['--input-type=module', '-e', code, JSON.stringify(captures)], { encoding: 'utf8' }));
+  expect(states).toEqual([
+    { counter: '2,819 / 2,820', results: false },
+    { results: true },
+    { results: false },
+  ]);
+});

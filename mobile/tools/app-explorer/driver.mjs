@@ -11,6 +11,19 @@ import { auditCompletion, auditCoverageLine, auditOutcomeLine, decodeAuditExport
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 
+/** The finished report also displays ratios, such as rendered route coverage. */
+export function auditScreenState(labels) {
+  const counter = labels.map(label =>
+    label.match(/^Checks ([\d,]+ \/ [\d,]+)$/)?.[1] ?? label.match(/^([\d,]+ \/ [\d,]+) Checks$/)?.[1]).find(Boolean);
+  const results = !counter && labels.includes('App health audit') &&
+    labels.some(label => ['Audit details', 'Route coverage', 'Executed'].includes(label));
+  return { counter, results };
+}
+
+function auditLabels(nodes) {
+  return nodes.filter(node => node.pkg === PKG).flatMap(node => [node.text.trim(), node.desc.trim()]);
+}
+
 const PKG = 'com.eyex.australianrates';
 const SCHEME = 'arrates';
 
@@ -785,8 +798,8 @@ class Explorer {
     const t0 = Date.now();
     while (Date.now() - t0 < 60000) {
       await sleep(2000);
-      const text = (await dumpUi()).nodes.map(n => n.text).join(' ');
-      if (!/Checks\s+[\d,]+\s*\/\s*[\d,]+|[\d,]+\s*\/\s*[\d,]+\s+Checks/.test(text)) return;
+      const { nodes } = await dumpUi();
+      if (nodes.length && !auditScreenState(auditLabels(nodes)).counter) return;
     }
     sh(`am force-stop ${PKG}`, { allowFail: true });
     await this.relaunch();
@@ -857,7 +870,10 @@ class Explorer {
     for (const sel of startSel) start = start || await this.find(sel, 3000);
     if (!start) return this.record('audit start', { error: `${kind} audit button not found` });
     const priorUrls = new Set(this.current.nodes.map(n => `${n.text} ${n.desc}`).join('\n').match(/https:\/\/paste\.(?:rs|c-net\.org)\/[A-Za-z0-9._~-]+/g) || []);
+    const deviceSeconds = Number(sh('date +%s', { allowFail: true })?.trim());
     const t0 = Date.now();
+    const startedAfter = Number.isSafeInteger(deviceSeconds) && deviceSeconds > 0
+      ? deviceSeconds * 1000 : Math.floor(t0 / 1000) * 1000;
     sh(`input tap ${centre(start).join(' ')}`);
     console.log(`Audit (${kind}) started`);
     const deadline = t0 + timeoutMin * 60000;
@@ -865,6 +881,7 @@ class Explorer {
     let url = null;
     let outcome = null;
     let idleAtHome = 0;
+    let resultSwipes = null;
     let lastCounter = null;
     let lastProgressAt = Date.now();
     const stallMs = 12 * 60000;
@@ -880,21 +897,25 @@ class Explorer {
         await this.openAudit();
         break;
       }
-      const texts = nodes.map(n => `${n.text} ${n.desc}`);
+      const texts = auditLabels(nodes);
       const found = (texts.join('\n').match(/https:\/\/paste\.(?:rs|c-net\.org)\/[A-Za-z0-9._~-]+/g) || []).find(u => !priorUrls.has(u));
       if (found) url = found;
       if (texts.some(t => /Audit runner failed/.test(t))) outcome = 'runner failed';
       if (texts.some(t => /Audit cancelled/.test(t))) outcome = 'cancelled';
-      const uploading = texts.some(t => /^(Preparing|Uploading|Verifying) ?$/.test(t.trim()));
+      const uploading = texts.some(t => /^(Preparing|Uploading|Verifying)$/.test(t));
       const failedUpload = texts.some(t => /Upload failed|Upload uncertain/.test(t));
-      const counter = texts.join(' ').match(/Checks\s+([\d,]+)\s*\/\s*([\d,]+)|([\d,]+)\s*\/\s*([\d,]+)\s+Checks/);
-      if (counter && counter[0] !== lastCounter) { lastCounter = counter[0]; lastProgressAt = Date.now(); }
-      else if (uploading) { lastProgressAt = Date.now(); }
-      if (Date.now() - lastProgressAt > stallMs) {
-        outcome = `stalled at ${lastCounter ?? 'start'}`;
-        await this.snapshot('audit stalled', { error: outcome, auditElapsedMs: Date.now() - t0 });
-        await this.cancelAudit();
-        break;
+      const { counter, results } = auditScreenState(texts);
+      if (counter) {
+        if (counter !== lastCounter || resultSwipes !== null) lastProgressAt = Date.now();
+        lastCounter = counter;
+        resultSwipes = null;
+      } else if (uploading) {
+        lastProgressAt = Date.now();
+      }
+      if (results && resultSwipes === null) {
+        resultSwipes = 0;
+        lastProgressAt = Date.now();
+      }
       }
       if (Date.now() - lastShot > 60000) {
         lastShot = Date.now();
@@ -902,7 +923,27 @@ class Explorer {
       }
       if (url && !uploading) break;
       if (outcome) break;
-      // Completed on the audit screen without a visible URL: look for it lower down.
+      if (resultSwipes !== null) {
+        if (failedUpload || resultSwipes >= 14 || Date.now() - lastProgressAt > stallMs) {
+          outcome = failedUpload ? 'result upload failed' : 'result export not found';
+          break;
+        }
+        // Result coverage can be below the upload card. Search towards the top
+        // first, then down from the controls to find the verified link.
+        if (!uploading && texts.some(Boolean)) {
+          if (texts.includes('Last audit')) resultSwipes = Math.max(resultSwipes, 5);
+          this.swipe(resultSwipes < 5 ? 'up' : 'down', 0.7);
+          resultSwipes += 1;
+        }
+        continue;
+      }
+      if (Date.now() - lastProgressAt > stallMs) {
+        outcome = `stalled at ${lastCounter ?? 'start'}`;
+        await this.snapshot('audit stalled', { error: outcome, auditElapsedMs: Date.now() - t0 });
+        await this.cancelAudit();
+        break;
+      }
+      // A fast audit can complete before the first running counter is sampled.
       const onAuditHome = texts.some(t => /App health audit/.test(t)) && texts.some(t => /Last audit/.test(t));
       const runningNow = nodes.some(n => n.id === 'audit-start-live' && !n.enabled) || texts.some(t => /^(Loading|Running)/.test(t.trim()));
       if (onAuditHome && !runningNow && Date.now() - t0 > 30000) {
@@ -929,10 +970,21 @@ class Explorer {
       try {
         const { body, status, contentUrl } = await fetchUploadedLog(url);
         audit.logStatus = status;
+        const exported = decodeAuditExport(body);
+        const exportStarted = Date.parse(exported.completion?.startedAt);
+        // A finished report can be the first hierarchy sampled after tapping
+        // Start. Its export still has to belong to the audit just started.
+        if (exportStarted < startedAfter || (!lastCounter && !Number.isFinite(exportStarted))) {
+          audit.url = null;
+          audit.outcome = 'result export freshness unverified';
+          final.step.auditUrl = null;
+          final.step.auditOutcome = audit.outcome;
+          final.step.error = audit.outcome;
+          throw new Error(audit.outcome);
+        }
         audit.logContentUrl = contentUrl;
         fs.writeFileSync(path.join(this.out, 'audit-log.txt'), body);
         audit.logBytes = Buffer.byteLength(body);
-        const exported = decodeAuditExport(body);
         audit.sourceDuplicateItemsRemoved = sourceDuplicateCount(exported);
         const completion = auditCompletion(exported);
         if (completion) audit.completion = completion;
@@ -948,7 +1000,7 @@ class Explorer {
     }
     this.audit = audit;
     fs.writeFileSync(path.join(this.out, 'audit.json'), JSON.stringify(audit, null, 2));
-    console.log(`Audit ${kind}: ${url ? `log ${audit.logBytes ?? '?'} bytes from ${url}` : 'no log URL'} after ${Math.round(elapsedMs / 1000)} s`);
+    console.log(`Audit ${kind}: ${audit.url ? `log ${audit.logBytes ?? '?'} bytes from ${audit.url}` : 'no log URL'} after ${Math.round(elapsedMs / 1000)} s`);
   }
 
   async run(step) {
