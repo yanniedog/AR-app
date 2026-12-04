@@ -527,8 +527,13 @@ export const cache = {
       const receipt = await readJson(`${file}.verified`);
       const contentSha = cachedContentSha(receipt, meta?.detailsSha);
       if (contentSha && Platform.OS === 'android') {
-        const paged = await readVerifiedDetailsPages(file, contentSha, progress);
-        if (paged) return bindVerifiedDetails(paged, meta?.detailsSha);
+        try {
+          const paged = await readVerifiedDetailsPages(file, contentSha, progress);
+          if (paged) return bindVerifiedDetails(paged, meta?.detailsSha);
+        } catch {
+          // A paged-read failure (native bug, invalid page plan, transient
+          // read error) falls through to the whole-file reader below.
+        }
       }
       const text = await readDetailsCacheText(file, readText, progress?.checkpoint);
       progress?.stage('parse');

@@ -16,16 +16,16 @@ export async function readVerifiedDetailsPages(file: string, contentSha: string,
   let result: DetailsPayload | undefined;
   let size = 0;
   for (const [index, page] of pages.entries()) {
-    if (page.start !== size || !Number.isSafeInteger(page.length) || page.length < 1) throw new Error('Invalid details page');
+    if (!Number.isSafeInteger(page.start) || page.start !== size || !Number.isSafeInteger(page.length) || page.length < 1) throw new Error('Invalid details page');
     size += page.length;
     const text = await native.readDetailsPageAsync(file, page.start, page.length, page.sha256);
     const last = index === pages.length - 1;
     if (!last && !text.endsWith(',')) throw new Error('Invalid details page ending');
     const prefix = index === 0 ? '' : '{"products":{';
-    const parsed: DetailsPayload = JSON.parse(prefix + (last ? text : text.slice(0, -1) + '}}'));
+    const parsed = JSON.parse(prefix + (last ? text : text.slice(0, -1) + '}}')) as DetailsPayload | { products: DetailsPayload['products'] };
     const keys = Object.keys(parsed.products);
     if (!keys.length) throw new Error('Empty split product page');
-    if (!result) result = parsed;
+    if (!result) result = parsed as DetailsPayload;
     else {
       for (const key of keys) {
         // Define an own property, matching JSON.parse even for "__proto__".
