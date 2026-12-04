@@ -13,7 +13,7 @@ import { ScreenScrollView } from '../src/components/Screen';
 import { Disclosure } from '../src/components/ui';
 import { InfoRow } from '../src/components/settings/settingsUi';
 import { uiDate, uiJoin, type UiCopy } from '../src/lib/uiCopy';
-import { currentCashRate, nextMeeting, rbaCalendarCoverage, sydneyYmd } from '../src/data/rbaCalendar';
+import { latestCashRateObservation, nextMeeting, rbaCalendarCoverage, sydneyYmd } from '../src/data/rbaCalendar';
 import { loadRbaMarketOutlook, RBA_F17_FORWARD_URL, RBA_J1_FORECAST_URL, subscribeRbaMarketOutlookCacheReset, type RbaMarketOutlook } from '../src/data/rbaMarketOutlook';
 import { useStore } from '../src/data/store';
 import { usePerformanceAuditProbe, usePerformanceAuditSurface } from '../src/hooks/usePerformanceAuditReadiness';
@@ -53,10 +53,9 @@ export default function RbaRates() {
   const epoch = useRef(0);
   const today = sydneyYmd(now);
   const history = useMemo(() => core?.rba.filter((point) => point.date <= today) ?? [], [core?.rba, today]);
-  const calendarCashRate = currentCashRate(calendar, now);
-  const cashRate = calendarCashRate ?? history.at(-1)?.rate ?? null;
-  const lastEffectiveDecision = calendar?.decisions.filter(decision => (decision.effective ?? decision.date) <= today).at(-1);
-  const cashRateDate = calendarCashRate != null ? lastEffectiveDecision?.date : history.at(-1)?.date;
+  const observation = latestCashRateObservation(calendar, history, now);
+  const cashRate = observation?.rate ?? null;
+  const cashRateDate = observation?.date;
   const meeting = nextMeeting(calendar, now);
   const coverage = rbaCalendarCoverage(calendar, now);
   const forecasts = useMemo(() => outlook?.economists?.points.filter((point) => point.date.slice(0, 7) >= today.slice(0, 7)) ?? [], [outlook?.economists, today]);
@@ -200,8 +199,8 @@ export default function RbaRates() {
             <LedgerText variant="heading">{coverage.unresolvedMeeting ? uiDate(coverage.unresolvedMeeting.date) : meeting ? uiDate(meeting.date) : uiLabel("Schedule unavailable")}</LedgerText>
           </View>
         </View>
-        <InfoRow label={uiLabel(calendarCashRate != null ? 'Decision' : 'Observed')} value={uiDate(cashRateDate)} />
-        <InfoRow label="Source" value={calendarCashRate != null ? 'Decisions' : 'History'} />
+        <InfoRow label={uiLabel(observation?.source === 'decision' ? 'Decision' : 'Observed')} value={uiDate(cashRateDate)} />
+        <InfoRow label="Source" value={observation ? (observation.source === 'decision' ? 'Decisions' : 'History') : 'Unknown'} />
 
         <LedgerSection title="Market expectations">
           <LedgerAction label="View ASX market expectations" onPress={() => requestExternalUrl({ url: ASX_TRACKER_URL, label: 'ASX RBA Rate Tracker', purpose: 'official_market_source' })} />
