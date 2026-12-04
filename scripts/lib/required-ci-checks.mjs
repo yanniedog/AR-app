@@ -1,6 +1,16 @@
 import { spawnSync } from "node:child_process";
 
-export const DEFAULT_REQUIRED_CHECKS = ["mobile-ci", "bot-feedback-gate"];
+/** Name of the protected workflow's receipt that review work has settled on the PR head. */
+export const REVIEW_SETTLED_CHECK = "review-settled";
+/** GitHub Actions app id that publishes REVIEW_SETTLED_CHECK. */
+export const GITHUB_ACTIONS_APP_ID = 15368;
+
+/**
+ * The merge gates: the single definition used by the merge reconciler, wait-for-bots,
+ * the policy fallback and branch-protection:apply. GitHub itself enforces whichever of
+ * these the repository ruleset or branch protection lists; see AGENTS.md.
+ */
+export const DEFAULT_REQUIRED_CHECKS = ["mobile-ci", "bot-feedback-gate", REVIEW_SETTLED_CHECK];
 
 function runGhJson(args) {
   const result = spawnSync("gh", args, {

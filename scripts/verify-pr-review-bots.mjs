@@ -196,10 +196,11 @@ assert.deepEqual(
     rules: [],
   }),
   {
-    values: ["mobile-ci", "bot-feedback-gate"],
+    values: ["mobile-ci", "bot-feedback-gate", "review-settled"],
     requirements: [
       { context: "mobile-ci", appId: null },
       { context: "bot-feedback-gate", appId: null },
+      { context: "review-settled", appId: null },
     ],
     source: "partial live rules + configured policy fallback",
   },
@@ -212,10 +213,11 @@ assert.deepEqual(
     rules: null,
   }),
   {
-    values: ["mobile-ci", "bot-feedback-gate"],
+    values: ["mobile-ci", "bot-feedback-gate", "review-settled"],
     requirements: [
       { context: "mobile-ci", appId: null },
       { context: "bot-feedback-gate", appId: null },
+      { context: "review-settled", appId: null },
     ],
     source: "configured policy fallback; live policy APIs unavailable",
   },

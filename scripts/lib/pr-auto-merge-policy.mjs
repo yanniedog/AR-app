@@ -5,7 +5,7 @@
 
 import { REVIEW_WINDOW } from './premerge-review.mjs';
 import { BOT_ALIASES } from './bot-wait-config.mjs';
-import { DEFAULT_REQUIRED_CHECKS } from './required-ci-checks.mjs';
+import { DEFAULT_REQUIRED_CHECKS, REVIEW_SETTLED_CHECK } from './required-ci-checks.mjs';
 
 export const HOLD_LABEL = 'hold';
 export const PROTECTED_BASE = 'main';
@@ -99,19 +99,27 @@ const ACTIONS_BOOKKEEPING = new Set([
   'bot-presence-gate', 'qwen-review-runner', 'qwen-code-review'
 ]);
 
+/**
+ * `rate-evidence` compares the released APK with live CDR data, so a finding there
+ * reflects upstream data, not the PR. It is advisory by default: a finished run never
+ * blocks. Breakage or regression in the evidence-matching code or its tests fails the
+ * required `explore` job instead (test_rate_evidence.py and rate_evidence.py run there).
+ */
+export const ADVISORY_EVIDENCE_CHECK = 'rate-evidence';
+
 export function expectedProductChecks(files) {
   const names = [...DEFAULT_REQUIRED_CHECKS,
     'Analyze (actions)', 'Analyze (javascript-typescript)', 'Analyze (java-kotlin)'];
   // Required mobile-ci includes the applicable exact-head candidate walkthrough.
   if (files.some(file => file.startsWith('mobile/tools/app-explorer/') || file === '.github/workflows/app-explorer.yml')) {
-    names.push('explore', 'rate-evidence', 'publish');
+    names.push('explore', 'publish');
   }
   return names;
 }
 
 export function currentReviewReceipt(latestRuns, sha, number) {
   return latestRuns.filter(run => run.head_sha === sha && run.app?.slug === 'github-actions' &&
-    run.name === 'review-settled' && run.external_id === `review-settled-pr-${number}`)
+    run.name === REVIEW_SETTLED_CHECK && run.external_id === `review-settled-pr-${number}`)
     .sort((a, b) => b.id - a.id)[0];
 }
 
@@ -142,6 +150,7 @@ export function blockingHeadChecks(checks, headSha, required = DEFAULT_REQUIRED_
   for (const check of current) {
     const slug = check.app?.slug;
     if (!required.includes(check.name) && ((isReviewRun(check) && check.status === 'completed') ||
+        (slug === 'github-actions' && check.name === ADVISORY_EVIDENCE_CHECK && check.status === 'completed') ||
         (slug === 'github-actions' && ACTIONS_BOOKKEEPING.has(check.name)))) continue;
     if (check.status !== 'completed' || !['success', 'skipped', 'neutral'].includes(check.conclusion)) {
       blockers.push(`${check.name}: ${check.conclusion || check.status}`);
