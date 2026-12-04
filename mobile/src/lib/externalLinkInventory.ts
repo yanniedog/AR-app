@@ -1,4 +1,5 @@
 import type { EconomicOutlookPayload } from '../data/economicOutlookTypes';
+import { getStandardizedDetail, isValidStandardizedDocument } from '../data/standardizedProductDetail';
 import type { DetailsPayload, ProductLinks } from '../types';
 import type { VersionChangelogSummary } from './changelog';
 import { trustedExternalUrl, type TrustedExternalUrlRequest } from './trustedExternalUrl';
@@ -52,6 +53,18 @@ export function* iterateExternalAuditLinks({
   for (const productKey in details?.products ?? {}) {
     if (!Object.prototype.hasOwnProperty.call(details?.products, productKey)) continue;
     const detail = details!.products[productKey];
+    const standardized = getStandardizedDetail(detail);
+    if (standardized) {
+      for (const [kind, url] of Object.entries(standardized.links)) {
+        if (url) yield { url, label: `Lender ${kind} source`, purpose: 'lender_source' };
+      }
+      for (const doc of standardized.documents) {
+        if (!isValidStandardizedDocument(doc)) continue;
+        const url = doc.finalUrl ?? doc.url;
+        if (url) yield { url, label: doc.label || 'Lender source document', purpose: 'lender_source' };
+      }
+      continue;
+    }
     for (const [kind, url] of Object.entries(detail.links ?? {})) {
       if (url) yield { url, label: `Lender ${kind} source`, purpose: 'lender_source' };
     }
@@ -95,17 +108,29 @@ function createExternalLinkCursor(input: ExternalAuditLinkInput = {}) {
         productKeys ??= Object.keys(input.details?.products ?? {});
         while (productIndex < productKeys.length) {
           const detail = input.details?.products[productKeys[productIndex]];
-          linkKeys ??= Object.keys(detail?.links ?? {}) as (keyof ProductLinks)[];
+          const standardized = getStandardizedDetail(detail);
+          const linksRecord = (standardized ? standardized.links : detail?.links) as Record<string, string | undefined> | undefined;
+          linkKeys ??= Object.keys(linksRecord ?? {}) as (keyof ProductLinks)[];
           while (index < linkKeys.length) {
             const kind = linkKeys[index++];
-            const url = detail?.links?.[kind];
+            const url = linksRecord?.[kind];
             if (url) return assign(target, url, `Lender ${kind} source`, 'lender_source');
           }
-          const documents = detail?.sourceDocuments ?? [];
-          while (documentIndex < documents.length) {
-            const document = documents[documentIndex++];
-            const url = document.sourceUrl ?? document.url;
-            if (url) return assign(target, url, document.label || 'Lender source document', 'lender_source');
+          if (standardized) {
+            const docs = standardized.documents;
+            while (documentIndex < docs.length) {
+              const doc = docs[documentIndex++];
+              if (!isValidStandardizedDocument(doc)) continue;
+              const url = doc.finalUrl ?? doc.url;
+              if (url) return assign(target, url, doc.label || 'Lender source document', 'lender_source');
+            }
+          } else {
+            const documents = detail?.sourceDocuments ?? [];
+            while (documentIndex < documents.length) {
+              const document = documents[documentIndex++];
+              const url = document.sourceUrl ?? document.url;
+              if (url) return assign(target, url, document.label || 'Lender source document', 'lender_source');
+            }
           }
           productIndex++; linkKeys = null; index = 0; documentIndex = 0;
         }

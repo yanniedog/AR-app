@@ -13,7 +13,8 @@ import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native'
 import { BankAvatar } from '../src/components/BankAvatar';
 import { EmptyState, ScreenSkeleton } from '../src/components/feedback';
 import { ComparisonDisclosures, PersonalCostComparisonDisclosure, publishedItemCount } from '../src/components/product/ComparisonDisclosures';
-import { uiDetailItem, uiProductFactValue } from '../src/lib/productUiFacts';
+import { uiDetailItem, uiProductFactValue, uiStandardizedProductFact } from '../src/lib/productUiFacts';
+import { getStandardizedDetail, isValidStandardizedFact } from '../src/data/standardizedProductDetail';
 import { CanonicalTermsComparison } from '../src/components/product/CanonicalTermsComparison';
 import { ProductEvidenceCriteriaComparison } from '../src/components/product/ProductEvidenceCriteriaComparison';
 import { ComparableProductFacts } from '../src/components/product/ComparableProductFacts';
@@ -90,6 +91,31 @@ function publishedItemValues(items: DetailItem[] | undefined, group: 'Fees' | 'E
     const part = value === 'Included' ? fact.label : uiJoin(fact.label, ': ', value);
     return index ? [uiLabel(' · '), part] : [part];
   }));
+}
+
+function compareDetailValues(detail: ProductDetail | undefined, legacyField: 'fees' | 'eligibility' | 'features', group: 'Fees' | 'Eligibility' | 'Features'): UiCopy {
+  const standardized = getStandardizedDetail(detail);
+  if (standardized) {
+    const kind = group === 'Fees' ? 'fee' : group === 'Eligibility' ? 'eligibility' : 'feature';
+    const matching = standardized.facts.filter(fact => isValidStandardizedFact(fact) && fact.kind === kind);
+    if (!matching.length) return uiLabel('Unknown');
+    return uiJoin(...matching.flatMap((item, index) => {
+      const fact = uiStandardizedProductFact(item);
+      const value = uiProductFactValue(fact);
+      const part = value === 'Included' ? fact.label : uiJoin(fact.label, ': ', value);
+      return index ? [uiLabel(' · '), part] : [part];
+    }));
+  }
+  return publishedItemValues(detail?.[legacyField], group);
+}
+
+function compareConstraintsCount(detail: ProductDetail | undefined): UiCopy {
+  const standardized = getStandardizedDetail(detail);
+  if (standardized) {
+    const count = standardized.facts.filter(fact => isValidStandardizedFact(fact) && fact.kind === 'constraint').length;
+    return count ? uiCount(count) : uiLabel('Unknown');
+  }
+  return publishedItemCount(detail?.constraints);
 }
 
 function comparisonIssueCopy(issue: CompareSelectionIssue): { title: UiCopy } {
@@ -294,10 +320,10 @@ export default function Compare() {
     },
     { label: uiLabel("Listed LVR"), get: (e) => uiListedLvrRange(e.row) },
     { label: uiLabel("Balance"), get: (e) => formatBalanceRange(e.row.balance_min, e.row.balance_max) || 'Unknown' },
-    { label: uiLabel("Fees"), get: (e) => publishedItemValues(detailFor(e)?.fees, 'Fees'), tall: true },
-    { label: uiLabel("Eligibility"), get: (e) => publishedItemValues(detailFor(e)?.eligibility, 'Eligibility'), tall: true },
-    { label: uiLabel("Features"), get: (e) => publishedItemValues(detailFor(e)?.features, 'Features'), tall: true },
-    { label: uiLabel("Constraints"), get: (e) => publishedItemCount(detailFor(e)?.constraints) },
+    { label: uiLabel("Fees"), get: (e) => compareDetailValues(detailFor(e), 'fees', 'Fees'), tall: true },
+    { label: uiLabel("Eligibility"), get: (e) => compareDetailValues(detailFor(e), 'eligibility', 'Eligibility'), tall: true },
+    { label: uiLabel("Features"), get: (e) => compareDetailValues(detailFor(e), 'features', 'Features'), tall: true },
+    { label: uiLabel("Constraints"), get: (e) => compareConstraintsCount(detailFor(e)) },
     // Calendar-day formatting: UTC-midnight parsing shows the previous day west of UTC.
     { label: uiLabel("Last updated"), get: (e) => uiDate(e.row.last_updated?.slice(0, 10) || core.run_date) },
   ];

@@ -1,5 +1,6 @@
 import { useProductCriteria } from '../../hooks/useProductCriteria';
 import { useStore } from '../../data/store';
+import { getStandardizedDetail, isValidStandardizedFact } from '../../data/standardizedProductDetail';
 import { ProductDocuments } from './ProductDocuments';
 import { ProductPageLinks } from './ProductPageLink';
 import React, { useState } from 'react';
@@ -29,6 +30,8 @@ export function ComparisonDisclosures({
   const details = useStore(state => state.details);
   const productCriteria = useProductCriteria(manifest, details?.products, true, [productKey]);
   const descriptiveDetail = productCriteria.lookup?.[productKey] ?? productDetails;
+  const standardized = getStandardizedDetail(descriptiveDetail);
+  const validFacts = standardized ? standardized.facts.filter(isValidStandardizedFact) : null;
   return (
     <ProductPageLinks overview={productDetails?.links?.overview} productDetails={descriptiveDetail}><Card variant="outlined" style={{ gap: 12 }}>
       <View>
@@ -36,10 +39,10 @@ export function ComparisonDisclosures({
         <AppText variant="small" color="textMuted">{uiProviderName({ provider })}</AppText>
       </View>
       <AppText variant="small" color="textMuted">{uiJoin('Coverage', ' · ', 'Unverified', ' · ', 'Eligibility unverified')}</AppText>
-      <DetailGroup title="Fees" icon="cash-outline" items={productDetails?.fees} loading={loading} />
-      <DetailGroup title="Eligibility" icon="person-outline" items={productDetails?.eligibility} loading={loading} />
-      <DetailGroup title="Features" icon="information-circle-outline" items={productDetails?.features} loading={loading} />
-      <DetailGroup title="Constraints" icon="information-circle-outline" items={productDetails?.constraints} loading={loading} />
+      <DetailGroup title="Fees" icon="cash-outline" items={productDetails?.fees} standardizedFacts={validFacts?.filter(f => f.kind === 'fee')} loading={loading} />
+      <DetailGroup title="Eligibility" icon="person-outline" items={productDetails?.eligibility} standardizedFacts={validFacts?.filter(f => f.kind === 'eligibility')} loading={loading} />
+      <DetailGroup title="Features" icon="information-circle-outline" items={productDetails?.features} standardizedFacts={validFacts?.filter(f => f.kind === 'feature')} loading={loading} />
+      <DetailGroup title="Constraints" icon="information-circle-outline" items={productDetails?.constraints} standardizedFacts={validFacts?.filter(f => f.kind === 'constraint')} loading={loading} />
       {!loading && !productDetails ? <AppText variant="small">{uiLabel("Product details unavailable")}</AppText> : null}
       <ProductFacts productDetails={descriptiveDetail ?? null} />
       <ProductDocuments productDetails={descriptiveDetail} />

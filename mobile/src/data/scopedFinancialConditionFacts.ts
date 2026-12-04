@@ -1,3 +1,5 @@
+import type { StandardizedParsedCondition, StandardizedProductFact } from '../types';
+
 /** Presentation only. Consume the output of existing scopedRateConditions. */
 export interface ScopedConditionInput {
   status: 'available' | 'unavailable';
@@ -9,6 +11,8 @@ export interface ScopedConditionInput {
   entries: readonly {
     id: string; rateFamily: 'lending' | 'deposit'; rateIndex: number;
     rateSourcePointer: string; tierSourcePointer?: string; sourcePointer: string; text: string;
+    parsedCondition?: StandardizedParsedCondition;
+    conditionStatus?: StandardizedProductFact['conditionStatus'];
   }[];
 }
 export interface ConditionSourceReference {
@@ -107,15 +111,61 @@ function parseAtomic(text: string, source: ConditionSourceReference): PublishedN
     ? { kind: 'published-term-range', unit: 'months', subject: subjects[term[1].toLowerCase() as keyof typeof subjects], lower: range[0], upper: range[1], source } : null;
 }
 
+function parseDecimalNumber(raw: string | undefined): number | null {
+  if (typeof raw !== 'string') return null;
+  const trimmed = raw.trim();
+  if (!/^(?:0|[1-9]\d*)(?:\.\d+)?$/.test(trimmed)) return null;
+  const num = Number(trimmed);
+  return Number.isFinite(num) ? num : null;
+}
+
+function parsedConditionToFact(
+  parsed: StandardizedParsedCondition,
+  source: ConditionSourceReference,
+): PublishedNumericConditionFact | null {
+  if (parsed.kind === 'winner_rate') return null;
+  if (parsed.lower !== undefined && !Number.isFinite(parsed.lower.value)) return null;
+  if (parsed.upper !== undefined && !Number.isFinite(parsed.upper.value)) return null;
+  const multiplier = parsed.kind === 'term_range' && parsed.unit === 'years' ? 12 : 1;
+  if (parsed.kind === 'term_range' && parsed.unit !== 'months' && parsed.unit !== 'years') {
+    return null;
+  }
+  const lower = parsed.lower ? boundary(parsed.lower.value * multiplier, parsed.lower.inclusive) : unspecified;
+  const upper = parsed.upper ? boundary(parsed.upper.value * multiplier, parsed.upper.inclusive) : unspecified;
+  if (parsed.kind === 'lvr_range') {
+    return validRange(lower, upper, 100)
+      ? { kind: 'published-lvr-range', unit: 'percent', lower, upper, source }
+      : null;
+  }
+  if (parsed.kind === 'balance_range' || parsed.kind === 'loan_amount_range') {
+    const subject = parsed.subject === 'loan_amount' ? 'loan-amount' : 'balance';
+    return validRange(lower, upper, 1_000_000_000_000)
+      ? { kind: 'published-balance-range', unit: 'AUD', subject, lower, upper, source }
+      : null;
+  }
+  if (parsed.kind === 'term_range') {
+    return validRange(lower, upper, 1200) &&
+      [lower, upper].every(value => value.state === 'unspecified' || (Number.isSafeInteger(value.value) && value.value > 0))
+      ? { kind: 'published-term-range', unit: 'months', subject: 'term', lower, upper, source }
+      : null;
+  }
+  return null;
+}
+
 /** This adapter does not replace publication/index/pointer/hash admission. */
 export function scopedFinancialConditionFacts(model: ScopedConditionInput): ScopedFinancialConditionPresentation {
   const unverified: ScopedFinancialConditionPresentation = { state: 'unverified', eligibility: 'unassessed', facts: [], unresolved: [] };
   const hex = (value: unknown): value is string => typeof value === 'string' && /^[a-f0-9]{64}$/.test(value);
+  const standardizedHex = (value: unknown): value is string => typeof value === 'string' && /^[a-f0-9]{12,64}$/.test(value);
   if (model.status !== 'available' || !hex(model.sourceSha256) || !hex(model.coreSha256) || !hex(model.detailsSha256) || !model.entries.length) return unverified;
   const exact = model.entries[0];
   const pointer = (value: string): boolean => value.length <= 512 && /^\/[A-Za-z0-9/]+$/.test(value);
+  const isEntryIdValid = (entry: ScopedConditionInput['entries'][number]): boolean =>
+    entry.conditionStatus !== undefined || entry.parsedCondition !== undefined
+      ? standardizedHex(entry.id)
+      : hex(entry.id);
   if (!Number.isSafeInteger(exact.rateIndex) || exact.rateIndex < 1 || !['lending', 'deposit'].includes(exact.rateFamily)
-    || model.entries.some(entry => entry.rateIndex !== exact.rateIndex || entry.rateFamily !== exact.rateFamily || !hex(entry.id)
+    || model.entries.some(entry => entry.rateIndex !== exact.rateIndex || entry.rateFamily !== exact.rateFamily || !isEntryIdValid(entry)
       || !pointer(entry.rateSourcePointer) || !pointer(entry.sourcePointer) || (entry.tierSourcePointer !== undefined && !pointer(entry.tierSourcePointer)))) return unverified;
   const generationId = typeof model.generationId === 'string' && /^[A-Za-z0-9_.:-]{1,180}$/.test(model.generationId) ? model.generationId : null;
   const facts: PublishedNumericConditionFact[] = [], unresolved: { kind: 'published-condition-unparsed'; state: 'source-review-required'; source: ConditionSourceReference }[] = [];
@@ -124,7 +174,12 @@ export function scopedFinancialConditionFacts(model: ScopedConditionInput): Scop
       coreSha256: model.coreSha256, detailsSha256: model.detailsSha256, generationId,
       rateFamily: entry.rateFamily, rateIndex: entry.rateIndex, rateSourcePointer: entry.rateSourcePointer,
       tierSourcePointer: entry.tierSourcePointer ?? null, sourcePointer: entry.sourcePointer };
-    const parsed = parseAtomic(entry.text, source);
+    const isStandardizedEntry = entry.conditionStatus !== undefined || entry.parsedCondition !== undefined;
+    const parsed = isStandardizedEntry
+      ? (entry.conditionStatus === 'parsed' && entry.parsedCondition
+          ? parsedConditionToFact(entry.parsedCondition, source)
+          : null)
+      : parseAtomic(entry.text, source);
     if (parsed) facts.push(parsed);
     else unresolved.push({ kind: 'published-condition-unparsed', state: 'source-review-required', source });
   }
