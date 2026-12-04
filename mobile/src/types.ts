@@ -32,6 +32,7 @@ export interface RateRow {
   ribbon_fixed_term?: string | number;
   account_type?: string;
   ribbon_deposit_kind?: string;
+  balance_scope_evidence?: import('./data/balanceScopeEvidence').BalanceScopeEvidence;
   balance_min?: string | number;
   balance_max?: string | number;
   interest_payment?: string;

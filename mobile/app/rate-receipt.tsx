@@ -1,3 +1,5 @@
+import { rowsForProductKey } from '../src/data/rateRowIndex';
+import { hasBalanceScope } from '../src/data/balanceScopeEvidence';
 import { ProductPageLink, ProductPageLinks } from '../src/components/product/ProductPageLink';
 import { useIsFocused } from '@react-navigation/native';
 import { useResolvedPublicRankingRows } from '../src/hooks/useResolvedPublicRankingRows';
@@ -5,7 +7,7 @@ import { useMortgageComparison } from '../src/data/mortgageComparison';
 import { ratesComparisonScenario } from '../src/data/mortgageComparisonScenario';
 import { useRatesSession } from '../src/data/ratesSession';
 import { uiCount, uiDate, uiJoin, uiLabel, uiMoney, uiPercentage, uiProductName, uiProviderName, type UiCopy, type UiLabel, type UiText } from "../src/lib/uiCopy";
-import { uiConditionalRateFact } from "../src/lib/financialUiCopy";
+import { balanceScopeFacts, uiConditionalRateFact } from "../src/lib/financialUiCopy";
 import { usePublicRateCatalogue } from '../src/data/publicRateCatalogue';
 import { bindCurrentPublicRow, publicScenarioForRow, publicRateScenario, publicRecommendationRowsForProduct, resolveLocalCurrentRate, resolveRowPublicRate, scenarioWithLocalCurrentRate } from '../src/data/publicRateIntegration';
 import { PublicRateEvidence } from '../src/components/scenario/PublicRateEvidence';
@@ -127,6 +129,10 @@ export default function RateReceiptScreen() {
     () => {
       void suitabilityRevision;
       if (!core) return null;
+      if (publicProduct?.section === 'Savings' && !requestedProgramme && requestedRateIndex != null) {
+        const source = rowsForProductKey(core.sections.Savings.rates, productKey).find(candidate => candidate.rate_index === requestedRateIndex);
+        if (source && hasBalanceScope(source)) return findEligibleByKey(core.sections, productKey);
+      }
       const sections = publicProduct ? {
         ...core.sections, [publicProduct.section]: {
           ...core.sections[publicProduct.section],
@@ -136,7 +142,7 @@ export default function RateReceiptScreen() {
       } : core.sections;
       return findEligibleByKey(sections, productKey);
     },
-    [core, productKey, suitabilityRevision, publicProduct, publicCatalogue, scenarioFor],
+    [core, productKey, suitabilityRevision, publicProduct, publicCatalogue, scenarioFor, requestedRateIndex, requestedProgramme],
   );
   const receiptSection = found?.section ?? publicProduct?.section ?? 'Mortgage';
   const comparisonScenario = useMemo(() => scenarioFor(receiptSection), [scenarioFor, receiptSection]);
@@ -169,7 +175,7 @@ export default function RateReceiptScreen() {
     signature: resolutionSignature, published: freshPublicResolution, local: freshLocalResolution,
   };
   const publicResolution = stableResolutions.current.published, localResolution = stableResolutions.current.local;
-  const row = useMemo(() => selectedRow && publicResolution?.status === 'exact' && publicResolution.verifiedCurrent
+  const row = useMemo(() => selectedRow && !hasBalanceScope(selectedRow) && publicResolution?.status === 'exact' && publicResolution.verifiedCurrent
     ? { ...selectedRow, rate: publicResolution.payableRate ?? '' } : selectedRow, [selectedRow, publicResolution]);
   const calculationScenario = useMemo(() => found && localResolution
     ? scenarioWithLocalCurrentRate(found.section, scenario, localResolution) : scenario,
@@ -225,6 +231,7 @@ export default function RateReceiptScreen() {
     if (!receipt || !brief) return uiLabel('Unavailable');
     const lines: UiCopy[] = [uiJoin('Negotiation summary', ': ', uiProviderName({ provider: receipt.provider })),
     uiJoin(uiProductName({ product_name: receipt.productName }), ' · ', receipt.advertisedRate, ' · ', 'Observed', ': ', uiDate(receipt.evidenceDate)),
+    ...(row ? balanceScopeFacts(row).map(fact => uiJoin(fact.label, ': ', fact.value)) : []),
     ...rateConditionReceiptLines(receipt), ...brief.facts.map(fact => { const row = statusFact(fact); return uiJoin(row.label, ': ', row.value); })];
     if (brief.illustration) lines.push(uiJoin('Simple interest-rate difference', ': ', money(brief.illustration.periodDifference), ' · ', brief.illustration.periodLabel),
       uiJoin('Entered / observed', ': ', brief.illustration.currentRate, ' / ', brief.illustration.selectedRate),
@@ -234,7 +241,7 @@ export default function RateReceiptScreen() {
       ' · ', uiProductName({ product_name: item.productName })), ...item.conditionalFacts.map(uiConditionalRateFact));
     lines.push(uiJoin('Topics', ': ', ...brief.topics.flatMap<UiCopy>((topic, index) => index ? [' / ', TOPICS[topic]] : [TOPICS[topic]])));
     return uiJoin(...lines.flatMap<UiCopy>((line, index) => index ? [' · ', line] : [line]));
-  }, [brief, receipt]);
+  }, [brief, receipt, row]);
   const auditActions = useMemo(() => ({
     'receipt.open': () => undefined,
     'receipt.scroll.evidence': () => {
@@ -336,7 +343,8 @@ export default function RateReceiptScreen() {
     }} />
   </>;
 
-  if (publicProduct && (!found || !row) || publicResolution && (publicResolution.status !== 'exact' || !publicResolution.verifiedCurrent)) return <>
+  const publishedScopeReceipt = !!row && hasBalanceScope(row) && requestedRateIndex === row.rate_index;
+  if (publicProduct && (!found || !row) || (!publishedScopeReceipt && publicResolution && (publicResolution.status !== 'exact' || !publicResolution.verifiedCurrent))) return <>
     <Stack.Screen options={{ title: 'Pricing evidence' }} />
     <ScreenScrollView><AppText variant="small">{uiJoin('Negotiation summary', ': ', 'Unavailable', ' · ', 'Pricing unresolved')}</AppText>
       <PublicRateEvidence productKey={productKey} row={selectedRow ?? undefined} programmeId={requestedProgramme} scenario={publicProduct ? scenarioFor(publicProduct.section, selectedRow ?? undefined) : undefined} />
@@ -395,7 +403,7 @@ export default function RateReceiptScreen() {
       <ProductPageLinks overview={detail?.links?.overview}>
         <Disclosure title="Published evidence" open={evidenceOpen} onToggle={() => setEvidenceOpen(!evidenceOpen)}>
           <SectionTitle text="Exact published tier" icon="layers-outline" /><Card><Facts linkToProduct items={receipt.tier} /></Card>
-          <SectionTitle text="Conditions recorded" icon="checkmark-done-outline" /><RateConditionsDisclosure model={receipt.rateConditions} /><Card><Facts linkToProduct items={receipt.conditions} empty="Eligibility / constraints unpublished" /></Card>
+          <SectionTitle text="Conditions recorded" icon="checkmark-done-outline" /><RateConditionsDisclosure model={receipt.rateConditions} balanceScopeRecorded={receipt.balance_scope_evidence !== undefined} /><Card><Facts linkToProduct items={receipt.conditions} empty="Eligibility / constraints unpublished" /></Card>
           {receipt.fees.length ? <><SectionTitle text="Fees recorded" icon="cash-outline" /><Card><Facts linkToProduct items={receipt.fees} /></Card></> : null}
         </Disclosure>
       </ProductPageLinks>

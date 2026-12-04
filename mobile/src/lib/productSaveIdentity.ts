@@ -1,3 +1,4 @@
+import { hasBalanceScope } from '../data/balanceScopeEvidence';
 import { formatRate, formatTerm } from '../data/format';
 import { rateConditionality } from '../data/rateConditionalFacts';
 import { ratePresentation } from '../data/ratePresentation';
@@ -108,6 +109,7 @@ function discriminator(field: Discriminator, row: RateRow, section: SectionKey, 
       return published.length ? joinFacts(published.map(uiConditionTag)) : known(formatTerm({ ...row, ribbon_fixed_term: undefined }));
     }
     case 'balance': {
+      if (hasBalanceScope(row)) return uiBalanceTier(row);
       const published = facts.filter(fact => fact.kind === 'published-balance-range');
       if (published.length) return joinFacts(published.map(uiConditionTag));
       if (row.balance_min == null && row.balance_max == null) return null;

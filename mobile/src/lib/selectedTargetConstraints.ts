@@ -1,3 +1,4 @@
+import { hasBalanceScope, sourcedBalanceMatch, verifiedBalanceScope } from '../data/balanceScopeEvidence';
 import { calculatorAmount, computeLvr, MAX_CALCULATOR_DEPOSIT_AMOUNT } from '../data/calc';
 import { lvrRangeContains, parseLvrRange } from '../data/lvrRange';
 import { scopedRateConditions, type RateConditionContext } from '../data/rateConditions';
@@ -8,7 +9,7 @@ import type { RateRow, SectionKey } from '../types';
 import type { UiLabel } from './uiCopy';
 
 export interface SelectedTargetConstraint {
-  status: 'outside-lvr' | 'outside-balance' | 'not-contradicted' | 'unverified';
+  status: 'outside-lvr' | 'outside-balance' | 'unverified-balance' | 'not-contradicted' | 'unverified';
   basis: 'source-condition' | 'listed-tier' | 'unknown';
   /** Absence of a numeric contradiction is never an eligibility decision. */
   eligibility: 'unverified';
@@ -44,6 +45,8 @@ export function depositBalanceFitsListedTier(
   // Catalogue-only rows are emitted only after the public resolver has applied
   // this scenario's balance and produced a verified exact payable rate. Keep
   // that runtime provenance distinct from arbitrary rows that merely carry ids.
+  const evidenceMatch = sourcedBalanceMatch(row, balance);
+  if (evidenceMatch !== undefined) return evidenceMatch;
   if (isScenarioResolvedPublicRow(row)) return true;
   const source = scopedFinancialConditionFacts(scopedRateConditions(sourceRowForPublicRow(row), section, context));
   const publishedBounds = source.facts.filter(fact => fact.kind === 'published-balance-range'
@@ -69,6 +72,10 @@ export function selectedTargetConstraint(
   const actual = section === 'Mortgage' ? computeLvr(scenario.mortgage).lvr
     : calculatorAmount((section === 'TD' ? scenario.termDeposit : scenario.savings).balance, MAX_CALCULATOR_DEPOSIT_AMOUNT);
   if (actual === null || actual <= 0) return result('unverified', 'unknown');
+  if (section === 'Savings' && hasBalanceScope(row)) {
+    if (!verifiedBalanceScope(row)) return result('unverified-balance', 'source-condition');
+    return result(sourcedBalanceMatch(row, actual) ? 'not-contradicted' : 'outside-balance', 'source-condition');
+  }
   const source = scopedFinancialConditionFacts(scopedRateConditions(row, section, context));
   const sourceBounds = source.facts.filter(fact => section === 'Mortgage'
     ? fact.kind === 'published-lvr-range'
@@ -100,8 +107,13 @@ export function targetConstraintContradicted(model: SelectedTargetConstraint | u
   return model?.status === 'outside-lvr' || model?.status === 'outside-balance';
 }
 
+export function targetConstraintBlocksCalculation(model: SelectedTargetConstraint | undefined): boolean {
+  return targetConstraintContradicted(model) || model?.status === 'unverified-balance';
+}
+
 /** Closed status labels, not payload text or an eligibility verdict. */
 export function selectedTargetConstraintLabel(model: SelectedTargetConstraint): UiLabel {
+  if (model.status === 'unverified-balance') return 'Balance unverified';
   if (model.status === 'outside-lvr') return model.basis === 'source-condition' ? 'Outside published LVR' : 'Outside listed LVR tier';
   if (model.status === 'outside-balance') return model.basis === 'source-condition' ? 'Outside published balance' : 'Outside listed balance tier';
   return 'Eligibility unverified';

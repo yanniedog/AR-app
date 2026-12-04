@@ -22,6 +22,7 @@ import type { CurrentProductOption } from '../data/scenarioCatalog';
 
 /** Reviewed actions, field names, statuses and fact units. Never explanatory prose. */
 export const UI_LABELS = [
+  'Balance unverified', 'Listed balance', 'CDR balance', 'Bank brochure balance', 'Balance scope', 'No upper limit', 'No lower limit',
   'Reference product', 'Exact scope',
   'Any', 'Timeframe', 'Scenarios', '3M', '1Y', '5Y', '10Y', '20Y', '30Y', '40Y', '50Y',
   'Source criteria', 'Selected products only', 'Search selected products', 'Matching records', 'Typed records', 'Source-only records',

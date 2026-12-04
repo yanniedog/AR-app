@@ -1,3 +1,5 @@
+import { hasBalanceScope } from '../data/balanceScopeEvidence';
+import { balanceScopeFacts } from './financialUiCopy';
 import { rowRepaymentType } from '../data/mortgageFacets';
 import type { FilteredSearchSnapshot, SearchCoverageFact } from '../data/filteredSearchSnapshot';
 import type { DetailItem, NormalizedProductFact, ProductDetail, RateRow } from '../types';
@@ -125,7 +127,11 @@ export function searchReportTables(snapshot: FilteredSearchSnapshot): ReportShee
     const prefix: UiCopy[] = [uiCount(index + 1), uiProductReference(row), uiCount(row.rate_index)];
     record(rates, prefix, 'Product', uiProductName(row)); record(rates, prefix, 'Bank', uiProviderName(row));
     const numerical: readonly [UiLabel, unknown, UiCopy][] = [['Advertised rate', row.rate, humanizeEnum('FRACTION')], ['Comparison rate', row.comparison_rate, humanizeEnum('FRACTION')], ['Ongoing rate', row.ongoing_rate, humanizeEnum('FRACTION')], ['Minimum balance', row.balance_min, humanizeEnum('AUD')], ['Maximum balance', row.balance_max, humanizeEnum('AUD')], ['Term', row.term_months, 'months']];
-    numerical.forEach(([label, value, unit]) => record(rates, prefix, label, value === undefined ? null : decimal(value), unit));
+    numerical.forEach(([label, value, unit]) => {
+      if (hasBalanceScope(row) && (label === 'Minimum balance' || label === 'Maximum balance')) return;
+      record(rates, prefix, label, value === undefined ? null : decimal(value), unit);
+    });
+    for (const fact of balanceScopeFacts(row)) record(rates, prefix, fact.label, fact.value);
     record(rates, prefix, 'Term', formatTerm(row) || uiLabel('Unknown')); if (row.term) record(rates, prefix, 'Reference', uiIdentifier(row.term));
     const enumFields: readonly [UiLabel, string | undefined][] = [['Rate type', row.rate_type], ['Rate structure', row.ribbon_rate_structure], ['Repayment', rowRepaymentType(row)], ['Loan purpose', row.loan_purpose], ['Rate kind', row.ribbon_deposit_kind], ['Interest paid', row.interest_payment], ['Account class', row.account_class], ['Account type', row.account_type], ['Security', row.security_purpose], ['Features', row.feature_set]];
     enumFields.forEach(([label, value]) => record(rates, prefix, label, value === undefined ? null : humanizeEnum(value)));
