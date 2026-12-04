@@ -55,7 +55,7 @@ export function lvrRangeForRow(row: LvrRowLike | null | undefined): LvrRange | n
     const inclusive = row.lvr_min_inclusive ?? (lo > 0);
     const hiInclusive = row.lvr_max_inclusive ?? true;
     const validHi = hi === Infinity || (hi > 0 && hi <= 100);
-    if (lo >= 0 && validHi && (lo < hi || (inclusive && hiInclusive && lo === hi))) {
+    if (lo >= 0 && lo <= 100 && validHi && (lo < hi || (inclusive && hiInclusive && lo === hi))) {
       return { lo, hi, inclusive, ...(hiInclusive === false ? { hiInclusive: false } : {}) };
     }
     return null;

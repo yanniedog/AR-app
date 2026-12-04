@@ -86,6 +86,10 @@ const DOC_VERIFICATION = new Set<StandardizedSourceDocument['verification']>([
   'captured',
 ]);
 
+const FEE_AMOUNT_STATUSES = new Set<string>(['fixed', 'variable', 'rate', 'unpublished']);
+const FEE_METHODS = new Set<string>(['fixed', 'variable', 'balance_rate', 'transaction_rate', 'accrued_rate', 'unknown']);
+const PARSED_KINDS = new Set<string>(['lvr_range', 'balance_range', 'term_range', 'loan_amount_range', 'winner_rate']);
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
 }
@@ -109,6 +113,55 @@ export function isValidStandardizedFact(value: unknown): value is StandardizedPr
   if (value.enumValues !== undefined && !isStringArray(value.enumValues)) return false;
   if (value.documentIds !== undefined && !isStringArray(value.documentIds)) return false;
   if (value.searchTerms !== undefined && !isStringArray(value.searchTerms)) return false;
+  for (const key of ['sourceType', 'unit', 'cadence', 'condition', 'groupId', 'parentId'] as const) {
+    if (value[key] !== undefined && typeof value[key] !== 'string') return false;
+  }
+  if (value.presenceOnly !== undefined && typeof value.presenceOnly !== 'boolean') return false;
+  if (value.enumCombinator !== undefined && value.enumCombinator !== 'any' && value.enumCombinator !== 'all') return false;
+  if (value.applicantRole !== undefined && value.applicantRole !== 'mandatory' && value.applicantRole !== 'alternative') return false;
+  if (value.range !== undefined) {
+    const range = value.range;
+    if (!isRecord(range)) return false;
+    for (const key of ['min', 'max'] as const) if (range[key] !== undefined && typeof range[key] !== 'string') return false;
+    for (const key of ['minInclusive', 'maxInclusive'] as const) if (range[key] !== undefined && typeof range[key] !== 'boolean') return false;
+  }
+  if (value.fee !== undefined) {
+    const fee = value.fee;
+    if (!isRecord(fee)) return false;
+    if (!FEE_AMOUNT_STATUSES.has(fee.amountStatus as string) || !FEE_METHODS.has(fee.method as string)) return false;
+    for (const key of ['category', 'rateBasis'] as const) if (fee[key] !== undefined && typeof fee[key] !== 'string') return false;
+    for (const key of ['isAnnual', 'isUpfront'] as const) if (fee[key] !== undefined && typeof fee[key] !== 'boolean') return false;
+    if (fee.cap !== undefined) {
+      const cap = fee.cap;
+      if (!isRecord(cap) || typeof cap.amount !== 'string' || typeof cap.currency !== 'string'
+        || (cap.period !== undefined && typeof cap.period !== 'string')) return false;
+    }
+    if (fee.discounts !== undefined && (!Array.isArray(fee.discounts) || !fee.discounts.every(isRecord))) return false;
+  }
+  if (value.scope !== undefined) {
+    const scope = value.scope;
+    if (!isRecord(scope)) return false;
+    if (scope.rateFamily !== undefined && scope.rateFamily !== 'lending' && scope.rateFamily !== 'deposit') return false;
+    if (scope.rateIndices !== undefined && (!Array.isArray(scope.rateIndices) || !scope.rateIndices.every(i => Number.isSafeInteger(i)))) return false;
+    if (scope.appliesTo !== undefined && !isStringArray(scope.appliesTo)) return false;
+    if (scope.tierSourcePointer !== undefined && typeof scope.tierSourcePointer !== 'string') return false;
+  }
+  if (value.provenance !== undefined) {
+    const provenance = value.provenance;
+    if (!isRecord(provenance)) return false;
+    for (const key of ['sourcePointer', 'rateSourcePointer', 'tierSourcePointer'] as const) {
+      if (provenance[key] !== undefined && typeof provenance[key] !== 'string') return false;
+    }
+    if (provenance.sourcePathBasis !== undefined && provenance.sourcePathBasis !== 'raw-cdr') return false;
+  }
+  if (value.parsedCondition !== undefined) {
+    const parsed = value.parsedCondition;
+    if (!isRecord(parsed) || !PARSED_KINDS.has(parsed.kind as string) || typeof parsed.subject !== 'string' || typeof parsed.unit !== 'string') return false;
+    for (const key of ['lower', 'upper'] as const) {
+      const bound = parsed[key];
+      if (bound !== undefined && (!isRecord(bound) || typeof bound.value !== 'number' || !Number.isFinite(bound.value) || typeof bound.inclusive !== 'boolean')) return false;
+    }
+  }
   return true;
 }
 
@@ -119,18 +172,40 @@ export function isValidStandardizedDocument(value: unknown): value is Standardiz
   if (typeof value.specificity !== 'string' || !DOC_SPECIFICITY.has(value.specificity as StandardizedSourceDocument['specificity'])) return false;
   if (typeof value.relevance !== 'string' || !DOC_RELEVANCE.has(value.relevance as StandardizedSourceDocument['relevance'])) return false;
   if (typeof value.verification !== 'string' || !DOC_VERIFICATION.has(value.verification as StandardizedSourceDocument['verification'])) return false;
+  for (const key of ['finalUrl', 'contentSha256', 'mediaType', 'documentType', 'checkedAt', 'capturedAt', 'effectiveFrom', 'effectiveTo', 'relation', 'label'] as const) {
+    if (value[key] !== undefined && typeof value[key] !== 'string') return false;
+  }
+  if (value.page !== undefined && !Number.isSafeInteger(value.page)) return false;
+  if (value.citations !== undefined && (!Array.isArray(value.citations) || !value.citations.every(isRecord))) return false;
   return true;
 }
 
+const validated = new WeakMap<object, StandardizedProductDetail | null>();
+
 export function getStandardizedDetail(detail: ProductDetail | null | undefined): StandardizedProductDetail | null {
   const raw = detail?.standardized;
-  if (!isRecord(raw) || raw.schemaVersion !== 2) return null;
+  if (!isRecord(raw)) return null;
+  if (validated.has(raw)) return validated.get(raw) ?? null;
+  const result = admitStandardizedDetail(raw);
+  validated.set(raw, result);
+  return result;
+}
+
+function admitStandardizedDetail(raw: Record<string, unknown>): StandardizedProductDetail | null {
+  if (raw.schemaVersion !== 2) return null;
   if (!isRecord(raw.identity) || !isRecord(raw.access) || !isRecord(raw.links)) return null;
+  if (raw.identity.accountClass !== 'standard' && raw.identity.accountClass !== 'non_standard') return null;
+  for (const key of ['provider', 'productId', 'productCategory', 'name', 'lastUpdated', 'description'] as const) {
+    if (raw.identity[key] !== undefined && typeof raw.identity[key] !== 'string') return null;
+  }
+  if (Object.values(raw.links).some(url => url !== undefined && typeof url !== 'string')) return null;
+  if (raw.sourceProvenance !== undefined && !isRecord(raw.sourceProvenance)) return null;
   if (!Array.isArray(raw.documents) || !Array.isArray(raw.facts) || !isRecord(raw.filterFacets)) return null;
   if (!ACCESS_STATUSES.has(raw.access.status as AccessStatus)) return null;
   if (!Array.isArray(raw.access.categories) || !raw.access.categories.every(cat => ACCESS_CATEGORIES.has(cat as AccessCategory))) return null;
   if (typeof raw.access.verify !== 'boolean' || typeof raw.access.structuredConfirmed !== 'boolean' || typeof raw.access.broadlyAvailable !== 'boolean') return null;
   if (!isStringArray(raw.filterFacets.featureKeys) || !isStringArray(raw.filterFacets.eligibilityKeys) || !isStringArray(raw.filterFacets.constraintKeys)) return null;
+  if (!raw.facts.every(isValidStandardizedFact) || !raw.documents.every(isValidStandardizedDocument)) return null;
   return raw as unknown as StandardizedProductDetail;
 }
 
@@ -151,6 +226,7 @@ function mapStandardizedUnit(unit: StandardizedProductFact['unit']): NormalizedP
     case 'days': return 'day';
     case 'months': return 'month';
     case 'years': return 'year';
+    case 'duration':
     case 'AUD':
     case 'fraction':
     case 'count':

@@ -12,7 +12,7 @@ import { isBroadlyAvailable, isConditionalDepositRate } from '../src/data/rateCl
 import { scopedRateConditions } from '../src/data/rateConditions';
 import { buildRateReceipt } from '../src/data/rateReceipt';
 import { scopedFinancialConditionFacts } from '../src/data/scopedFinancialConditionFacts';
-import { getStandardizedDetail, standardizedFactSearchTokens } from '../src/data/standardizedProductDetail';
+import { getStandardizedDetail, standardizedFactSearchTokens, standardizedFactToNormalized } from '../src/data/standardizedProductDetail';
 import { bindVerifiedDetails, verifiedDetailsSha } from '../src/data/detailsIdentity';
 import { normalizeCoreWithIntegrity } from '../src/data/sectionIntegrity';
 import { revisionManifest } from '../testUtils/payloadRevision';
@@ -257,6 +257,20 @@ describe('standardized product detail v2 support', () => {
     expect(getStandardizedDetail(valid)).not.toBeNull();
     expect(getStandardizedDetail({ standardized: { schemaVersion: 1 } as unknown as StandardizedProductDetail })).toBeNull();
     expect(getStandardizedDetail({ standardized: { schemaVersion: 2 } as unknown as StandardizedProductDetail })).toBeNull();
+  });
+
+  test('malformed nested data, missing account class, duration units and lvr_min above 100 are rejected or preserved', () => {
+    const clone = () => JSON.parse(JSON.stringify(makeStandardizedDetail())) as StandardizedProductDetail;
+    const noClass = clone(); delete (noClass.identity as { accountClass?: string }).accountClass;
+    expect(getStandardizedDetail({ standardized: noClass })).toBeNull();
+    const badScope = clone(); (badScope.facts[2] as { scope?: unknown }).scope = { appliesTo: 'STAFF' };
+    expect(getStandardizedDetail({ standardized: badScope })).toBeNull();
+    const badFee = clone(); (badFee.facts[0] as { fee?: unknown }).fee = { amountStatus: 'bogus', method: 'fixed' };
+    expect(getStandardizedDetail({ standardized: badFee })).toBeNull();
+    expect(getStandardizedDetail({ standardized: clone() })).not.toBeNull();
+    expect(lvrRangeForRow({ lvr_min: 101 })).toBeNull();
+    const duration = standardizedFactToNormalized({ ...makeStandardizedDetail().facts[2], unit: 'duration', valueType: 'duration', value: 'P1Y' });
+    expect(duration.unit).toBe('duration');
   });
 
   test('access, broad availability, deposit structure, and numeric LVR bounds fast-path cleanly', () => {
