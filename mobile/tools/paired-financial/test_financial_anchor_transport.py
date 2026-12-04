@@ -1,5 +1,7 @@
+import hashlib
 import tempfile
 import unittest
+import paired_financial_anchor_evidence as verifier
 from pathlib import Path
 from unittest.mock import patch
 
@@ -12,9 +14,9 @@ def node(rid, top, bottom, desc='', kind='Button'):
                 enabled=True, bounds=[0, top, 720, bottom], desc=desc)
 
 
-def native_list():
+def native_list(positions=(755, 899, 1043)):
     nodes = [node('', 718, 1392, kind='ScrollView')]
-    for index, y in enumerate((755, 899, 1043), 1):
+    for index, y in enumerate(positions, 1):
         price = f'Product {index}, Bank, Comparison rate 5.00%'
         nodes.extend([node('compact-product-row', y - 5, y + 139, kind='ViewGroup'),
                       node('', y, y + 127, price + ', Tier #1'),
@@ -55,6 +57,54 @@ class NativeAnchorTransportTests(unittest.TestCase):
         nodes = native_list()
         with self.assertRaisesRegex(ValueError, 'Cannot locate'):
             correction_target(None, 940, nodes, 'rate-save:missing:1', nodes[0]['bounds'], 16)
+
+    def test_second_scroll_selects_fourth_tier_from_first_scroll_in_both_readers(self):
+        ref, gesture, stop = 'scroll rates 1', 'gesture: scroll rates 2', 'scroll rates 2'
+        script = [dict(name=name, slug=f'00{i}-rates', pairedNativeAnchor=name == stop)
+                  for i, name in enumerate((ref, gesture, stop), 1)]
+        reference = native_list((755, 899, 1043, 1187))
+        final = native_list((341, 485, 629, 773))
+        key = 'rate-save:product4:1'
+        body = reference[0]['bounds']
+
+        def material(nodes):
+            cards = [(nodes[i+1]['id'], node['desc']) for i, node in enumerate(nodes)
+                     if ', Tier #' in node['desc']]
+            return dict(size=[720, 1600], nodes=nodes), dict(body=body, keyboard=None, cards=cards)
+
+        with tempfile.TemporaryDirectory() as temp:
+            directory = Path(temp)
+            ui = directory / 'ui'
+            ui.mkdir()
+            write(directory / 'session-script.json', script)
+            write(directory / 'report.json', dict(steps=script))
+            for step in script[:2]:
+                write(ui / (step['slug'] + '.nodes.json'), material(reference)[0])
+            sample = dict(body=body, top=789, atMs=1, keyboardVisible=False,
+                          focusedWindow=PACKAGE + '/MainActivity', imeSource='measured')
+            for ext in ('xml', 'png'):
+                data = ext.encode()
+                (directory / ('sample.' + ext)).write_bytes(data)
+                sample[ext] = 'sample.' + ext
+                sample[ext + 'Sha256'] = hashlib.sha256(data).hexdigest()
+            with patch('paired_financial_anchor.observation', return_value=(sample, final)):
+                align(directory, 'platform-adb')
+            receipt, = read(directory / 'financial-anchors.json')
+            self.assertEqual((receipt['anchorId'], receipt['referenceTop'], receipt['targetTop']),
+                             (key, 1203, 789))
+            # Stub the device file decoding; both independent tier/geometry
+            # selections operate on the four actual fixture card and Save pairs.
+            with patch.dict(verifier.TARGETS, {stop: verifier.TARGETS[stop]}, clear=True), \
+                 patch.object(verifier, 'CHECKPOINTS', [stop]), \
+                 patch.object(verifier, 'material', side_effect=lambda _, s: material(final if s['name']==stop else reference)), \
+                 patch.object(verifier, 'read_image'), patch.object(verifier, 'xml_capture', return_value=material(final)[0]), \
+                 patch.object(verifier, 'observe', return_value=material(final)[1]):
+                accepted, _, _ = verifier.verify_role(directory)
+                self.assertEqual((accepted[stop]['anchorId'], accepted[stop]['targetTop']), (key, 789))
+                receipt['anchorId'] = 'rate-save:product3:1'
+                write(directory / 'financial-anchors.json', [receipt])
+                with self.assertRaisesRegex(ValueError, 'wrong reference identity'):
+                    verifier.verify_role(directory)
 
     def test_alignment_issues_separate_real_correction_and_requires_measured_convergence(self):
         with tempfile.TemporaryDirectory() as temp:
