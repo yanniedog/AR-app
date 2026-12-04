@@ -94,19 +94,25 @@ test('details-only catalogue keeps its default non-Savings filtering', () => {
 
 test('Savings catalogue control and attributes must match the shipped expressions', () => {
   const prior = `export function RatesWorkspace() {
-  return <View><Row id="a" /><Row id="b" />{x}</View>;
+  return <View><SearchBar value={uiRatesQuery(task)} onChangeText={setQuery} placeholder="Search" accessibilityLabel="Search rates or banks" /><Row id="a" /><Row id="b" />{x}</View>;
 }`;
   const shipped = `export function RatesWorkspace() {
-  return <View>{depositProductCount !== null ? <Button variant="secondary" testID="open-deposit-catalogue"
+  return <View><Row> <View style={{ flex: 1 }}>
+    <SearchBar value={uiRatesQuery(task)} onChangeText={setQuery} placeholder="Search" accessibilityLabel="Search rates or banks" /> </View>
+    {depositProductCount !== null ? <Button variant="secondary" testID="open-deposit-catalogue"
+    style={{ maxWidth: '48%', paddingHorizontal: 8, paddingVertical: 0 }}
     title={uiJoin('All published products', ' · ', uiCount(depositProductCount))}
-    onPress={() => router.push({ pathname: '/catalogue', params: { section, view: 'published' } })} /> : null}
+    onPress={() => router.push({ pathname: '/catalogue', params: { section, view: 'published' } })} /> : null} </Row>
     <Row id="a" testID={section === 'Savings' ? 'product-unlisted:' + encodeURIComponent(item.key) : undefined} />
     <Row id="b" key={section === 'Savings' && availability === 'unlisted' ? \`unlisted-\${section}-\${pagination.page}-\${pageSize}\` : undefined} />{x}</View>;
 }`;
   validate(paths.workspace, prior, shipped);
+  assert.throws(() => validate(paths.workspace, prior, prior), /number of reviewed Savings search rows/);
   for (const changed of [
     shipped.replace('/> : null}', "/> : <Button testID=\"details\" title=\"Product details\" onPress={() => router.push({ pathname: '/catalogue', params: { section, view: 'published' } })} />}"),
     shipped.replace('/> : null}', '/> : undefined}'),
+    shipped.replace('onChangeText={setQuery}', 'onChangeText={ignoreQuery}'),
+    shipped.replace("maxWidth: '48%'", "maxWidth: '80%'"),
     shipped.replace("view: 'published'", "view: 'tiers'"),
     shipped.replace("'All published products'", "'All products'"),
     shipped.replace('depositProductCount !== null', 'depositProductCount !== undefined'),
