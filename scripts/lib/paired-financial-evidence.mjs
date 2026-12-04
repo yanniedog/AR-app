@@ -1,4 +1,5 @@
 /** The dispatch runs on main, so its trusted job is not a check attached to the candidate SHA. */
+import { savingsCandidateVerified } from './paired-savings-candidate.mjs';
 const HEX = /^[0-9a-f]{64}$/;
 const WORKFLOW = 'paired-financial-evidence.yml';
 const workflowPath = '.github/workflows/' + WORKFLOW;
@@ -105,6 +106,11 @@ export function pairedMeasurement(identity, scope, read, download) {
       !['paired-inputs', 'paired-apk-base', 'paired-apk-candidate', 'paired-native-base', 'paired-native-candidate']
         .every(prefix => retained(prefix + '-' + attempt))) return pending('native, frozen or build evidence missing or expired');
   const report = download(artifact.id, artifact.digest, 'paired');
+  if (scope.behaviors.includes('savings-publication-catalogue')) {
+    if (!['Savings', 'Savings-unpriced', 'Savings-selected'].every(section =>
+      retained('paired-savings-census-' + section + '-' + attempt)) || !savingsCandidateVerified(identity, read))
+      return pending('verified candidate workflow and all protected native Savings census artifacts required');
+  }
   return validComparison(report, identity, scope, run) && candidateBuildVerified(report.candidateBuild, identity, run, read) ?
     { report, runId: run.id, artifactId: artifact.id, frozenArtifactId: frozen.id } : pending('receipt does not prove identical financial evidence and all changed behaviors');
 }

@@ -1,0 +1,27 @@
+{
+  "captureDay": "2026-12-03",
+  "responses": [
+    {
+      "url": "https://api.commbank.com.au/public/cds-au/v1/banking/products/8bba7e425a5a4eeb8ecb7eec4daadf0c",
+      "bodySha256": "cc89ae1d3c14044ba21f25bb7a6b00163cca254616bc7710f11c43c25f39c8b0",
+      "httpStatus": 200,
+      "version": "7",
+      "requestStartedAt": "2026-12-02T14:08:23.411287Z",
+      "responseCompletedAt": "2026-12-02T14:08:23.668860Z"
+    },
+    {
+      "url": "https://api.commbank.com.au/public/cds-au/v1/banking/products/b9e5529bf94f46e5a30b1baea8db0df5",
+      "bodySha256": "6617f5a8be7058c8df0d05b7c1344a7ab0f755a93d7dc56831461d812344e470",
+      "httpStatus": 200,
+      "version": "7",
+      "requestStartedAt": "2026-12-02T14:08:23.033619Z",
+      "responseCompletedAt": "2026-12-02T14:08:23.401071Z"
+    }
+  ],
+  "captureReceipt": {
+    "finalizedMarkerSha256": "2ecccd98b3c9bca3f653c4c5bbd1ae63a7a23e58cb76634e45652d9e89ace67f",
+    "session": "ingest-20261202T140747008851Z-c6ba61464cae",
+    "promotionManifestSha256": "96a5d3808fe9f94fab7299b377ea3bda668e155d976fba9b1c69fc4bc2377772",
+    "sourceTreeSha256": "c51945fe993dd621f11a455a776a008207ad6b2cc87a331e4fbb46effbac48e9"
+  }
+}

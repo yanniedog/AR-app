@@ -1,5 +1,6 @@
 /** Reviewed feature contracts for comparisons measured by the protected main workflow. */
 import { createHash } from 'node:crypto';
+import { savingsCatalogueFiles, savingsCataloguePath } from './paired-savings-catalogue-scope.mjs';
 import { balanceSource, balanceFiles, balanceScopeVerified } from './paired-tcu-scope.mjs';
 import { historyFiles } from './paired-history-identity.mjs';
 
@@ -115,7 +116,7 @@ function pagingSearchAssertion(file) {
 }
 
 export function requiresScopePatch(path) {
-  return path !== historyFiles.snapshot && contracts.some(contract =>
+  return savingsCataloguePath(path) || path !== historyFiles.snapshot && contracts.some(contract =>
     contract.source.includes(path) || contract.shared.includes(path));
 }
 
@@ -137,7 +138,9 @@ export function pairedScope(files, identity, read) {
       return { behaviors: ['saved-product-navigation'], scopeSha256 };
   }
   if (!Array.isArray(files) || files.length === 0 || files.some(file =>
-    !['added', 'modified'].includes(file.status) || file.previous_filename || (file.filename !== historyFiles.snapshot && !completePatch(file)) || !supplementalWorkflow(file))) return null;
+    !['added', 'modified'].includes(file.status) || file.previous_filename || (file.filename !== historyFiles.snapshot && !completePatch(file)))) return null;
+  if (savingsCatalogueFiles(files)) return bindScope(files, ['savings-publication-catalogue']);
+  if (files.some(f => !supplementalWorkflow(f))) return null;
   const selected = contracts.filter(contract => files.some(file =>
     contract.source.includes(file.filename) ||
     (contract.sourceHunk?.[0] === file.filename && file.patch?.split('\n')
@@ -149,6 +152,10 @@ export function pairedScope(files, identity, read) {
   if (behaviors.includes('tcu-balance-scope') && !balanceScopeVerified(files, identity, read)) return null;
   const workspace = files.find(file => file.filename === rates);
   if (workspace && !workspaceHunks(workspace, behaviors)) return null;
+  return bindScope(files, behaviors);
+}
+
+function bindScope(files, behaviors) {
   // Bind the full set of reviewed file blobs to both measurements.
   if (files.some(f => !/^[a-f0-9]{40}$/.test(f.sha)) ||
       new Set(files.map(f => f.filename)).size !== files.length) return null;
