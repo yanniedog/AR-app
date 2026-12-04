@@ -8,10 +8,10 @@ from xml.etree import ElementTree
 from paired_financial_viewport import CHECKPOINTS, PACKAGE, observe, read
 
 TARGETS = {
-    'scroll rates 1': ('open app', 215),
-    'scroll rates 2': ('open app', 71),
-    'scroll rates back': ('open app', None),
-    'verify term deposit rates': ('open term deposits', 71),
+    'scroll rates 1': ('open app', 3, 215),
+    'scroll rates 2': ('scroll rates 1', 4, 71),
+    'scroll rates back': ('open app', 3, None),
+    'verify term deposit rates': ('open term deposits', 3, 71),
 }
 
 
@@ -77,7 +77,7 @@ def verify_role(directory):
     result, originals = {}, []
     for receipt in receipts:
         name = receipt['checkpoint']
-        reference, offset = TARGETS[name]
+        reference, ordinal, offset = TARGETS[name]
         ref = steps[reference]
         gesture = steps['gesture: ' + name]
         canonical = steps[name]
@@ -87,8 +87,8 @@ def verify_role(directory):
         _, original = material(directory, gesture)
         final_capture, final_screen = material(directory, canonical)
         reference_cards = fully_visible_anchors(ref_capture, ref_screen)
-        require(len(reference_cards) >= 3 and ref_screen['keyboard'] is None, 'reference has fewer than three full cards')
-        key, reference_top = reference_cards[2]
+        require(len(reference_cards) >= ordinal and ref_screen['keyboard'] is None, 'missing full reference tier at ' + name)
+        key, reference_top = reference_cards[ordinal - 1]
         body = ref_screen['body']
         target = reference_top if offset is None else body[1] + offset
         require(original['body'] == final_screen['body'] == receipt['body'] == body
