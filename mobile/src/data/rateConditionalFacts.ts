@@ -2,6 +2,7 @@
 export type RateSection = 'Mortgage' | 'Savings' | 'TD';
 export type RateConditionality = 'base' | 'bonus' | 'intro' | 'none';
 export interface ConditionalRateInput {
+  rate_structure?: string;
   ribbon_deposit_kind?: string;
   ribbon_rate_structure?: string;
   taxonomy_path?: string;
@@ -26,7 +27,9 @@ export interface ConditionalRatePresentation {
 /** Port using the existing rateConditionality classifier, without changing ranking. */
 export function rateConditionality(row: ConditionalRateInput, section: RateSection): RateConditionality {
   if (section === 'Mortgage') return 'none';
-  const raw = (section === 'Savings' ? row.ribbon_deposit_kind : row.ribbon_rate_structure)
+  const raw = (section === 'Savings'
+    ? row.ribbon_deposit_kind ?? row.rate_structure
+    : row.rate_structure ?? row.ribbon_rate_structure)
     ?.toLowerCase().trim();
   if (raw === 'bonus') return 'bonus';
   if (raw === 'introductory' || raw === 'intro') return 'intro';
