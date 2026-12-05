@@ -15,7 +15,9 @@ export const journey = [
     then: { label: 'Saved', cls: 'Button', selected: true, clickable: true }, thenTimeoutMs: 30000 },
   { name: 'Saved rates', tap: { label: 'Saved', cls: 'View', selected: false, clickable: true },
     then: [{ label: 'Saved', selected: true, cls: 'View' }, 'Saved rates', { id: 'saved-product-rows' }], thenTimeoutMs: 30000 },
-  { name: 'Market', tap: { label: 'Market', clickable: true }, then: { label: 'Bank rates' } },
+  // Behaviour-first Market: Bank response is the primary CTA; Bank rates remains secondary.
+  { name: 'Market', tap: { label: 'Market', clickable: true },
+    then: [{ label: 'Bank response' }, { label: 'Bank rates' }] },
 ].map(step => ({ ...step, journey: 'Candidate walkthrough' }));
 
 const incomplete = reason => ({ status: 'verification incomplete', reason });

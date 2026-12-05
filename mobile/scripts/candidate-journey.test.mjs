@@ -76,6 +76,11 @@ test('Save offer waits for the Saved control and retries a missed Save tap', () 
   }).status, 'verification incomplete');
 });
 
+test('Market lands on behaviour-first Bank response with rates still available', () => {
+  const step = journey.find(s => s.name === 'Market');
+  assert.deepEqual(step.then, [{ label: 'Bank response' }, { label: 'Bank rates' }]);
+});
+
 test('binds an absent banner to both visible offer Checked dates and rejects conflicting evidence', () => {
   const missing = r => { r.freshness.shown = null; };
   const checked = { ...row, text: 'Bank updated 14 Sept 2026 · Checked 28 Nov 2026' };
