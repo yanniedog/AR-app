@@ -103,6 +103,13 @@
     "why": "RBA response"
   },
   {
+    "name": "market-customer-benefit",
+    "open": "/market",
+    "scroll": 0,
+    "visibleContains": "Customer benefit",
+    "why": "Market Customer benefit board ranks banks by rate magnitude and timing favourability for the active section; verify dense rank, bp·days score, vs-peers and magnitude rows without marketing copy"
+  },
+  {
     "name": "settings",
     "open": "/settings",
     "scroll": 4,

@@ -128,6 +128,7 @@ export const UI_LABELS = [
   'Lender profile', 'Lenders', 'Average', 'Movers', 'Basis', 'Median advertised',
   'Leading advertised', 'Advertised spread', 'Response', 'Response window', 'Window',
   'Open window', 'Closed window', 'Full pass-through', 'No observed move', 'Fastest response',
+  'Customer benefit', 'Magnitude', 'Timing', 'vs peers', 'bp·days', 'Favourable', 'Adverse',
   'Delayed', 'Timing unknown', 'Zoom in', 'Zoom out', 'Reset zoom', 'Clear selection',
   'Inflation expectations', 'Underlying inflation', 'Headline CPI', 'Unemployment',
   'Participation', 'Jobs growth', 'Wages', 'Market 1Y expectations', 'Consumer expectations',
