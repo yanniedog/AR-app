@@ -318,23 +318,36 @@ function scopedRateConditionsReader(section: SectionKey, context?: RateCondition
     // Preserve independently owned result arrays even for repeated exact rows.
     return tiers.get(index)?.slice() ?? [];
   };
-  const byStandardized = new WeakMap<StandardizedProductDetail, StandardizedConditionIndex>();
+  // Share one admitted index across tiers of the same product, but re-admit after
+  // cooperative yields when the facts array or provenance sha is replaced.
+  type StandardizedCache = {
+    facts: StandardizedProductDetail['facts'];
+    sourceSha256: string | undefined;
+    index: StandardizedConditionIndex;
+  };
+  const byStandardized = new WeakMap<StandardizedProductDetail, StandardizedCache>();
   const lookupStandardized = (
     standardized: StandardizedProductDetail,
     family: RateConditionEntry['rateFamily'],
     index: number,
   ): StandardizedConditionResult => {
-    let cached = byStandardized.get(standardized);
-    if (cached === undefined) {
-      cached = indexStandardizedRateConditions(standardized, family);
-      byStandardized.set(standardized, cached);
+    const sourceSha256 = standardized.sourceProvenance?.sourceSha256;
+    const cached = byStandardized.get(standardized);
+    let indexed = cached?.index;
+    if (!cached || cached.facts !== standardized.facts || cached.sourceSha256 !== sourceSha256) {
+      indexed = indexStandardizedRateConditions(standardized, family);
+      byStandardized.set(standardized, {
+        facts: standardized.facts,
+        sourceSha256,
+        index: indexed,
+      });
     }
-    if (!cached) return null;
-    if (cached.invalidIndices.has(index)) return { valid: false };
+    if (!indexed) return null;
+    if (indexed.invalidIndices.has(index)) return { valid: false };
     return {
       valid: true,
-      entries: cached.byRateIndex.get(index)?.slice() ?? [],
-      sourceSha256: cached.sourceSha256,
+      entries: indexed.byRateIndex.get(index)?.slice() ?? [],
+      sourceSha256: indexed.sourceSha256,
     };
   };
   return (row: RateRow) => readScopedRateConditions(row, section, context, validate, byTier, lookupStandardized, publicationVerified);

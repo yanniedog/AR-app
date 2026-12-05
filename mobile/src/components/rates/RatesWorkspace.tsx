@@ -4,7 +4,7 @@ import { PreparedProductCard } from './PreparedProductCard';
 import { useFocusMeasurement } from '../../hooks/useFocusMeasurement';
 import { isWidelyAvailableMortgageFacet, scopeMortgageFacets } from '../../data/mortgageFacetScope';
 import { useMortgageResultsIndex } from '../../hooks/useMortgageResultsIndex';
-import { profileSectionCount } from '../../data/profile';
+import { profileFilterRows, profileSectionCount } from '../../data/profile';
 import { clearDepositRequirements, clearHomeLoanRequirements } from '../../data/profileRequirements';
 import { bootMark } from '../../lib/bootTrace';
 import { bootCount } from '../../lib/bootCounters';
@@ -22,7 +22,7 @@ import { publicRateScenario, resolvedPublicRankingRows } from '../../data/public
 import { useUserRateScenario } from '../../hooks/useUserRateScenario';
 import { useResolvedPublicRankingRows, type LeadingScopeRequest } from '../../hooks/useResolvedPublicRankingRows';
 import { uiCount,uiJoin,uiLabel,uiRatesQuery,uiProductName,uiProviderName,type UiCopy } from '../../lib/uiCopy';
-import { humanizeEnum, visibleAccountRows } from '../../data/format';
+import { effectiveFraction, humanizeEnum, visibleAccountRows } from '../../data/format';
 import { isNonStandard } from '../../data/rateClassification';
 import { useReadyNavigationEffect } from '../../hooks/useReadyNavigationEffect';
 import { useBackOwnedSheetState } from '../../hooks/useBackOwnedSheetState';
@@ -799,6 +799,7 @@ export default function RatesWorkspace() {
         ...(effectiveFilters.factMatchMode === 'unknown' ? { factMatchMode: 'unknown' as const } : {}),
         includeNonStandard: effectiveFilters.includeNonStandard,
         ...(effectiveFilters.includeLowSavingsRates ? { includeLowSavingsRates: true } : {}),
+        ...(effectiveFilters.includeZeroSavingsRates ? { includeZeroSavingsRates: true } : {}),
         ...(effectiveFilters.includeUnlinkedProducts ? { includeUnlinkedProducts: true } : {}),
       },
     }),
@@ -879,38 +880,57 @@ export default function RatesWorkspace() {
       includeNonStandardOverride: null }, true);
   }, [includeNonStandard, section]);
   const pendingResetScrollRef = useRef(false);
+  const countParsedPositiveSavingsMatches = useCallback((
+    rows: RateRow[],
+    nextFilters: Filters,
+  ) => filterRows(rows, nextFilters, filterDetails, null, 'Savings')
+    .filter(row => {
+      const fraction = effectiveFraction(row);
+      return fraction !== null && fraction > 0;
+    }).length, [filterDetails]);
+  const countZeroSavingsMatches = useCallback((
+    rows: RateRow[],
+    nextFilters: Filters,
+  ) => filterRows(rows, nextFilters, filterDetails, null, 'Savings')
+    .filter(row => {
+      const fraction = effectiveFraction(row);
+      return fraction !== null && fraction === 0;
+    }).length, [filterDetails]);
   const resetRatesView = useCallback(() => {
     let resetIncludeNonStandard: boolean | null = null;
     let resetIncludeZeroSavingsRates = false;
     if (section === 'Savings' && savedSavingsScope) {
-      const base = rowsForSearchScope(resolvedCatalogueRows, 'Savings', [], false);
-      const standardCount = filterRows(base, { ...EMPTY_FILTERS, includeNonStandard, includeLowSavingsRates: true },
-        filterDetails, null, 'Savings').length;
-      if (standardCount === 0) {
-        const nonStandardCount = !includeNonStandard
-          ? filterRows(base, { ...EMPTY_FILTERS, includeNonStandard: true, includeLowSavingsRates: true },
-            filterDetails, null, 'Savings').length
+      const base = profileFilterRows(
+        rowsForSearchScope(resolvedCatalogueRows, 'Savings', [], false),
+        prefs.profileFilters,
+        'Savings',
+        filterDetails,
+      );
+      const standardPositiveCount = countParsedPositiveSavingsMatches(
+        base,
+        { ...EMPTY_FILTERS, includeNonStandard, includeLowSavingsRates: true },
+      );
+      if (standardPositiveCount === 0) {
+        const nonStandardPositiveCount = !includeNonStandard
+          ? countParsedPositiveSavingsMatches(
+            base,
+            { ...EMPTY_FILTERS, includeNonStandard: true, includeLowSavingsRates: true },
+          )
           : 0;
-        if (nonStandardCount > 0) {
+        if (nonStandardPositiveCount > 0) {
           resetIncludeNonStandard = true;
         } else {
-          const zeroStandardCount = filterRows(
+          const zeroStandardCount = countZeroSavingsMatches(
             base,
             { ...EMPTY_FILTERS, includeNonStandard, includeLowSavingsRates: true, includeZeroSavingsRates: true },
-            filterDetails,
-            null,
-            'Savings',
-          ).length;
+          );
           if (zeroStandardCount > 0) {
             resetIncludeZeroSavingsRates = true;
           } else if (!includeNonStandard) {
-            const zeroNonStandardCount = filterRows(
+            const zeroNonStandardCount = countZeroSavingsMatches(
               base,
               { ...EMPTY_FILTERS, includeNonStandard: true, includeLowSavingsRates: true, includeZeroSavingsRates: true },
-              filterDetails,
-              null,
-              'Savings',
-            ).length;
+            );
             if (zeroNonStandardCount > 0) {
               resetIncludeNonStandard = true;
               resetIncludeZeroSavingsRates = true;
@@ -935,7 +955,7 @@ export default function RatesWorkspace() {
     pendingResetScrollRef.current = true;
     listRef.current?.scrollToOffset({ offset: 0, animated: false });
     if (section === 'Mortgage') restoreSavedMortgageComparison();
-}, [filterDetails, includeNonStandard, resolvedCatalogueRows, savedSavingsScope, section]);
+  }, [countParsedPositiveSavingsMatches, countZeroSavingsMatches, filterDetails, includeNonStandard, prefs.profileFilters, resolvedCatalogueRows, savedSavingsScope, section]);
   /** One tap: temporary filters, search, scope and this section's saved requirements. */
   // Saved requirements apply on every screen, so the action names them when it removes them.
   const clearAllTitle = profileSectionCount(prefs.profileFilters, section) > 0 ? 'Clear all filters and saved requirements' : 'Clear all filters';
@@ -947,24 +967,22 @@ export default function RatesWorkspace() {
       : clearDepositRequirements(state.prefs.profileFilters, section));
     if (section === 'Mortgage') restoreSavedMortgageComparison();
   }, [includeNonStandard, section]);
-
   const showSavedSavingsMatches = useCallback(() => {
-    const base = rowsForSearchScope(resolvedCatalogueRows, 'Savings', [], false);
-    const positiveNonStandardCount = filterRows(
+    const base = profileFilterRows(
+      rowsForSearchScope(resolvedCatalogueRows, 'Savings', [], false),
+      prefs.profileFilters,
+      'Savings',
+      filterDetails,
+    );
+    const positiveNonStandardCount = countParsedPositiveSavingsMatches(
       base,
       { ...EMPTY_FILTERS, includeNonStandard: true, includeLowSavingsRates: true },
-      filterDetails,
-      null,
-      'Savings',
-    ).length;
+    );
     const includeZeroSavingsRates = positiveNonStandardCount === 0
-      && filterRows(
+      && countZeroSavingsMatches(
         base,
         { ...EMPTY_FILTERS, includeNonStandard: true, includeLowSavingsRates: true, includeZeroSavingsRates: true },
-        filterDetails,
-        null,
-        'Savings',
-      ).length > 0;
+      ) > 0;
     updateRatesSection('Savings', {
       availability: 'listed',
       query: '',
@@ -979,7 +997,7 @@ export default function RatesWorkspace() {
     }, true);
     pendingResetScrollRef.current = true;
     listRef.current?.scrollToOffset({ offset: 0, animated: false });
-  }, [filterDetails, resolvedCatalogueRows]);
+  }, [countParsedPositiveSavingsMatches, countZeroSavingsMatches, filterDetails, prefs.profileFilters, resolvedCatalogueRows]);
   const intentPending = Boolean(intentKey && consumedIntent.current !== intentKey) || !session.initialized;
   const queryPending = query !== debouncedQuery;
   const searchPending = intentPending || queryPending || (!task.intentError && (availability === 'unlisted' ? !catalogueDetails

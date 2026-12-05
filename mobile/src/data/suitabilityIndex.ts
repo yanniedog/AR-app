@@ -233,6 +233,8 @@ export async function rebuildAndInstallSuitabilityIndex(
     for (const publish of callbacks) publish();
     installSuitabilityIndex(index);
     const persist = async () => {
+      // A deferred write must not overwrite a newer rebuild after publication refresh.
+      if (!isCurrent()) return;
       try {
         await cache.writeSuitabilityIndex({
           schemaVersion: SUITABILITY_INDEX_SCHEMA_VERSION,
