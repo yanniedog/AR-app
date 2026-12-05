@@ -97,10 +97,17 @@
     "why": "RBA lower sections and history chart"
   },
   {
+    "name": "market",
+    "open": "/market",
+    "scroll": 0,
+    "visibleText": "Bank response",
+    "why": "Behaviour-first Market: primary Bank response CTA and open 30-day movers (who moved) ahead of the recent-movements feed; Bank rates remains secondary infrastructure"
+  },
+  {
     "name": "rba-response",
     "open": "/rba-response",
     "scroll": 0,
-    "why": "RBA response"
+    "why": "Bank response pass-through timing: first move, after days, full/partial/none/lag status"
   },
   {
     "name": "settings",

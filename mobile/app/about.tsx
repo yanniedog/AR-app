@@ -36,6 +36,8 @@ export default function AboutScreen() {
           value={versionValue}
         />
         <SettingsGap size={4} />
+        <InfoRow label="Operator" value={uiLabel('EyeX Pty Ltd')} />
+        <SettingsGap size={4} />
         <NavRow icon="share-social-outline" label="Share app" onPress={() => setShareOpen(true)} />
       </Section>
 
