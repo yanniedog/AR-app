@@ -32,9 +32,10 @@
     "taps": [
       "Features",
       "Eligibility",
-      "Constraints"
+      "Constraints",
+      "Fees"
     ],
-    "why": "Check distinct legacy features, eligibility and constraints alongside normalised facts on the published Easy Refinance Plus product."
+    "why": "Check distinct legacy features, eligibility and constraints alongside normalised facts, and that repeated same-shape percentage fees read as one range with a count and business and individual applicants as one row, on the published Easy Refinance Plus product."
   },
   {
     "name": "trends",
