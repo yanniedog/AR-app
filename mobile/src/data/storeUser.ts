@@ -60,6 +60,7 @@ function setPreferences(
   set: StoreSet,
   get: StoreGet,
   values: Partial<Prefs>,
+  warmAssets = true,
 ): void {
   const current = get().prefs;
   const changed = new Set(
@@ -90,6 +91,7 @@ function setPreferences(
   }
   set(partial);
 
+  if (!warmAssets) return;
   if (changed.has('enableDeepSearch') && prefs.enableDeepSearch) {
     void get().ensureSearchIndex();
     void get().ensureDetails();
@@ -282,8 +284,8 @@ export function createUserActions(set: StoreSet, get: StoreGet) {
       setPreferences(set, get, { [key]: value } as Partial<Prefs>);
     },
 
-    setPrefs(values: Partial<Prefs>) {
-      setPreferences(set, get, values);
+    setPrefs(values: Partial<Prefs>, options?: { warmAssets?: boolean }) {
+      setPreferences(set, get, values, options?.warmAssets);
     },
 
     async clearCache() {

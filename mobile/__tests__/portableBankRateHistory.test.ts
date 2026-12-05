@@ -94,9 +94,9 @@ test('one corrected date replaces removed and changed tiers across every series 
 });
 
 test('duplicate current rows share one ID while preserving each advertised rate and current-day truth', () => {
-  const portable = fixture(), current = core('2026-09-22', [row('a', '0'), row('a', '0.05'), row('a', 'invalid')]);
+  const portable = fixture(), current = core('2026-09-22', [row('a', '0'), row('a', '0.05'), row('a', 'invalid'), row('a', '-0.00375')]);
   const pack = projectPortableBankRateHistory(current, portable, portable.source_heads);
-  expect(pack.row_tiers.Mortgage).toEqual([0, 0, 0]);
+  expect(pack.row_tiers.Mortgage).toEqual([0, 0, 0, 0]);
   expect(pack.sections.Mortgage[0]).toEqual([[0, 1, [6]], [2, 1, [0, 5]]]);
 });
 

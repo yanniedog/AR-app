@@ -1,3 +1,4 @@
+import { isRateString } from '../../data/rateNumbers';
 import type { ManifestFile, ProductDetail, RateRow, SectionData, SectionKey } from '../../types';
 import { evaluateAppHealthCatalogueCoverage } from './catalogueCoverage';
 import { evaluateBankResponseCoverage } from './bankResponseCoverage';
@@ -380,9 +381,7 @@ function evaluateRequiredSections(
 
 function invalidRate(value: unknown, required: boolean): boolean {
   if (value == null || value === '') return required;
-  const parsed = Number(value);
-  // CDR RateString permits negative rates and rates above 100%.
-  return !Number.isFinite(parsed);
+  return !isRateString(value);
 }
 
 function evaluateRateValues(snapshot: AppHealthDataSnapshot): AppHealthCheck {

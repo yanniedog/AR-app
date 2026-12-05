@@ -44,6 +44,7 @@ export function paletteFromM3Scheme(scheme: Material3Scheme, dark: boolean): Pal
     scheme.surface,
     scheme.surfaceContainerLow,
     scheme.surfaceContainerHigh,
+    scheme.primaryContainer,
   ];
   const labelSurfaces = [...appSurfaces, scheme.primaryContainer];
   function repaymentInk(preferred: string, alternate: string, accent: string): string {

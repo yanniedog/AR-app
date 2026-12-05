@@ -508,15 +508,15 @@ export function ProjectionWorkspace() {
   };
   const coreRevision = core ? `${core.run_date}:${coreSha}` : null;
   const activeBaseScenario = section === 'Mortgage'
-    ? scenario.mortgage
+    ? deferredScenario.mortgage
     : section === 'TD'
-      ? scenario.termDeposit
-      : scenario.savings;
+      ? deferredScenario.termDeposit
+      : deferredScenario.savings;
   const projectionStateRevision = auditRenderRevisionTracker.current.update([
     advanced,
     section,
     activeBaseScenario,
-    projectionInputs,
+    deferredScenario.projections[projectionKey],
     params.target,
     params.ri,
   ]);

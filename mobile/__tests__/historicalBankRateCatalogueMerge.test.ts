@@ -15,6 +15,13 @@ const detail: ProductDetail = { description: 'Ordinary retail home loan.', displ
 const details = (date: string, value: ProductDetail = detail): DetailsPayload => ({ schema_version: 1, run_date: date, products: { 'Alpha|p': value } });
 const day1 = '2026-09-20', day2 = '2026-09-21', day3 = '2026-09-22';
 
+test('a signed rate outside the legacy wire domain preserves other published observations', async () => {
+  const mixed = core(day1, [row(), row({ product_key: 'Alpha|negative', rate: '-0.00375' })]);
+  const result = await upsertHistoricalCatalogueDayAsync(null, mixed, details(day1), source, async () => {});
+  expect(result.sections.Mortgage).toHaveLength(1);
+  expect(result.sections.Mortgage[0].spans[0][2]).toEqual([5]);
+});
+
 test('cooperative upsert preserves correction semantics and original references across multiple work slices', async () => {
   const rows = Array.from({ length: 192 }, (_, i) => row({ product_id: String(i), product_key: `Alpha|${i}`, balance_min: i }));
   const original = upsertHistoricalCatalogueDay(null, core(day1, rows), details(day1), source);
