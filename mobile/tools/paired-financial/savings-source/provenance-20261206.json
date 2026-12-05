@@ -1,0 +1,40 @@
+{
+  "captureDay": "2026-12-06",
+  "observation": "obs-2026-12-06-3c4f1f45bf83d647",
+  "edition": "app-payload-2026-12-06-r000001",
+  "responses": [
+    {
+      "sha256": "769dbb377b62f79c45ac7c0c1222c5db8dbc63768ecf37116725d0d4dda8366c",
+      "productKey": "CommBank|8bba7e425a5a4eeb8ecb7eec4daadf0c|TRANS_AND_SAVINGS_ACCOUNTS|Foreign Currency Account (Retail)",
+      "url": "https://api.commbank.com.au/public/cds-au/v1/banking/products/8bba7e425a5a4eeb8ecb7eec4daadf0c",
+      "bodyMember": "bodies/769dbb377b62f79c45ac7c0c1222c5db8dbc63768ecf37116725d0d4dda8366c.body",
+      "eventMember": "events/00001290-9e51a315cd906b71.json",
+      "captureEventSha256": "aec87d7e3ae0b364c0cdf4c15be5c3496925d962d3764e2d9843f6d9500e894f",
+      "requestStartedAt": "2026-12-05T14:08:46.171074Z",
+      "responseCompletedAt": "2026-12-05T14:08:46.410268Z",
+      "httpStatus": 200,
+      "version": "7"
+    },
+    {
+      "sha256": "254fa38cbb6ee55b94b3c6314d8f88eebf2b2e468f2b7e1c0d84519af5fc634e",
+      "productKey": "CommBank|b9e5529bf94f46e5a30b1baea8db0df5|TRANS_AND_SAVINGS_ACCOUNTS|Foreign Currency Account (Business)",
+      "url": "https://api.commbank.com.au/public/cds-au/v1/banking/products/b9e5529bf94f46e5a30b1baea8db0df5",
+      "bodyMember": "bodies/254fa38cbb6ee55b94b3c6314d8f88eebf2b2e468f2b7e1c0d84519af5fc634e.body",
+      "eventMember": "events/00001254-b19383a2fcdf4e13.json",
+      "captureEventSha256": "4cae6a3f16364c5640c2e31767cc1a1d481d1b3e42f59fb5ad829ae3ad44a794",
+      "requestStartedAt": "2026-12-05T14:08:45.522341Z",
+      "responseCompletedAt": "2026-12-05T14:08:45.766771Z",
+      "httpStatus": 200,
+      "version": "7"
+    }
+  ],
+  "captureReceipt": {
+    "session": "ingest-20261205T140802754206Z-91cbb4c6b817",
+    "piSourcePaths": [
+      "/srv/ar-local/data/runs-archive/.daily-raw-stage/runs/2026-12-06/_raw-attempt-journals-v1/ingest-20261205T140802754206Z-91cbb4c6b817/bodies/769dbb377b62f79c45ac7c0c1222c5db8dbc63768ecf37116725d0d4dda8366c.body",
+      "/srv/ar-local/data/runs-archive/.daily-raw-stage/runs/2026-12-06/_raw-attempt-journals-v1/ingest-20261205T140802754206Z-91cbb4c6b817/bodies/254fa38cbb6ee55b94b3c6314d8f88eebf2b2e468f2b7e1c0d84519af5fc634e.body",
+      "/srv/ar-local/data/runs-archive/.daily-raw-stage/runs/2026-12-06/banks/Savings/CommBank/Foreign Currency Account (Retail)/8bba7e425a5a4eeb8ecb7eec4daadf0c__cb1b02c15c87/product-detail.json",
+      "/srv/ar-local/data/runs-archive/.daily-raw-stage/runs/2026-12-06/banks/Savings/CommBank/Foreign Currency Account (Business)/b9e5529bf94f46e5a30b1baea8db0df5__543b5c13abcb/product-detail.json"
+    ]
+  }
+}
