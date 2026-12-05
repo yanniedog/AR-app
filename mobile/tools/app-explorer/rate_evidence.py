@@ -8,6 +8,9 @@ from datetime import date, timedelta, datetime, timezone
 from decimal import Decimal
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from rate_movement_claims import CHANGE, verify_advertised_metric
+
 from retail_rates import retail_checks
 from rate_sources import DELIVERY, REGISTER, bank_receipt, edition, fetch, normal, number
 
@@ -18,7 +21,6 @@ CHECKPOINTS = {
     'restore home loans': ('Mortgage', 'Home loans'),
 }
 METRIC = re.compile(r', (Comparison rate|Advertised rate|Rate|Public payable rate|Calculated payable rate|Last verified pricing|Pricing unresolved) ')
-CHANGE = re.compile(r', (Best advertised|Rate) ([↑↓]) (\d+(?:,\d{3})*(?:\.\d+)?) bps · ([^,]+)')
 SECTIONS = ('Mortgage', 'Savings', 'TD')
 CONDITIONS = ('rate_type', 'term', 'term_months', 'interest_payment', 'balance_min', 'balance_max',
               'loan_purpose', 'repayment_type', 'lvr_tier', 'ongoing_rate', 'account_class', 'feature_set')
@@ -92,6 +94,10 @@ def checkpoint(capture, step, section, tab, by_label, bound=True):
                 entry['state'] = 'date_only_match' if entry['state'] == 'matched' else 'edition_unverified'
             elif entry['state'] == 'rate_differs':
                 errors.append('Displayed rate differs from published tier')
+        try:
+            verify_advertised_metric(entry)
+        except ValueError as error:
+            errors.append(str(error))
         rows.append(entry)
     if not rows:
         errors.append('No visible product rows')
