@@ -1,0 +1,331 @@
+[
+ {
+  "label": "Verified · 1.0.500",
+  "at": [
+   384,
+   117
+  ]
+ },
+ {
+  "label": "Install verified update",
+  "flags": "tap",
+  "at": [
+   304,
+   201
+  ]
+ },
+ {
+  "label": "Install",
+  "at": [
+   304,
+   201
+  ]
+ },
+ {
+  "label": "Dismiss update banner",
+  "flags": "tap",
+  "at": [
+   644,
+   201
+  ]
+ },
+ {
+  "label": "Market",
+  "at": [
+   360,
+   331
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   672,
+   331
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   894
+  ]
+ },
+ {
+  "label": "MoveBank · +10.0 bps · 2 Dec 2026 · 6.69%",
+  "flags": "tap",
+  "at": [
+   360,
+   340
+  ]
+ },
+ {
+  "label": "Changes · 2 Dec 2026 · 6.69%",
+  "at": [
+   324,
+   332
+  ]
+ },
+ {
+  "label": "Recent movements",
+  "at": [
+   269,
+   425
+  ]
+ },
+ {
+  "label": "6 Dec 2026",
+  "at": [
+   617,
+   417
+  ]
+ },
+ {
+  "label": "Last 7 days · 5 banks · ↑ 2 · ↓ 3",
+  "id": "market-pulse",
+  "at": [
+   360,
+   497
+  ]
+ },
+ {
+  "label": "Easy Street · Decrease · Home loans · Average −55.0 bps · 3/13 products · 5 Dec 2026 · Median 6.69% → 6.54%",
+  "flags": "tap",
+  "at": [
+   360,
+   645
+  ]
+ },
+ {
+  "label": "Easy Street",
+  "at": [
+   314,
+   581
+  ]
+ },
+ {
+  "label": "Easy Street",
+  "at": [
+   66,
+   645
+  ]
+ },
+ {
+  "label": "Decrease · Home loans · 3/13 products · 5 Dec 2026",
+  "at": [
+   314,
+   645
+  ]
+ },
+ {
+  "label": "−55.0 bps",
+  "at": [
+   626,
+   623
+  ]
+ },
+ {
+  "label": "Average",
+  "at": [
+   638,
+   667
+  ]
+ },
+ {
+  "label": "Median 6.69% → 6.54%",
+  "at": [
+   314,
+   709
+  ]
+ },
+ {
+  "label": "Regional Australia Bank · Decrease · Home loans · Average −19.0 bps · 2/4 products · 5 Dec 2026 · Median 6.85% → 6.85%",
+  "flags": "tap",
+  "at": [
+   360,
+   886
+  ]
+ },
+ {
+  "label": "Regional Australia Bank",
+  "at": [
+   314,
+   822
+  ]
+ },
+ {
+  "label": "Regional Australia Bank",
+  "at": [
+   66,
+   886
+  ]
+ },
+ {
+  "label": "Decrease · Home loans · 2/4 products · 5 Dec 2026",
+  "at": [
+   314,
+   886
+  ]
+ },
+ {
+  "label": "−19.0 bps",
+  "at": [
+   626,
+   864
+  ]
+ },
+ {
+  "label": "Average",
+  "at": [
+   638,
+   908
+  ]
+ },
+ {
+  "label": "Median 6.85% → 6.85%",
+  "at": [
+   314,
+   950
+  ]
+ },
+ {
+  "label": "Broken Hill Bank · Increase · Home loans · Average +25.0 bps · 5/11 products · 4 Dec 2026 · Median 7.14% → 7.24%",
+  "flags": "tap",
+  "at": [
+   360,
+   1127
+  ]
+ },
+ {
+  "label": "Broken Hill Bank",
+  "at": [
+   314,
+   1063
+  ]
+ },
+ {
+  "label": "Broken Hill Bank",
+  "at": [
+   66,
+   1127
+  ]
+ },
+ {
+  "label": "Increase · Home loans · 5/11 products · 4 Dec 2026",
+  "at": [
+   314,
+   1127
+  ]
+ },
+ {
+  "label": "+25.0 bps",
+  "at": [
+   626,
+   1105
+  ]
+ },
+ {
+  "label": "Average",
+  "at": [
+   638,
+   1149
+  ]
+ },
+ {
+  "label": "Median 7.14% → 7.24%",
+  "at": [
+   314,
+   1191
+  ]
+ },
+ {
+  "label": "Macquarie Bank Limited · Decrease · Home loans · Average −25.0 bps · 2/2 products · 4 Dec 2026 · Median 6.84% → 6.64%",
+  "flags": "tap",
+  "at": [
+   360,
+   1328
+  ]
+ },
+ {
+  "label": "Macquarie Bank Limited",
+  "at": [
+   314,
+   1304
+  ]
+ },
+ {
+  "label": "Macquarie Bank Limited",
+  "at": [
+   66,
+   1363
+  ]
+ },
+ {
+  "label": "Decrease · Home loans · 2/2 products · 4 Dec 2026",
+  "at": [
+   314,
+   1360
+  ]
+ },
+ {
+  "label": "−25.0 bps",
+  "at": [
+   626,
+   1346
+  ]
+ },
+ {
+  "label": "Average",
+  "at": [
+   638,
+   1381
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap,sel",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "sel",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]

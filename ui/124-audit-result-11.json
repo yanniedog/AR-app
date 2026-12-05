@@ -1,0 +1,324 @@
+[
+ {
+  "label": "Verified · 1.0.500",
+  "at": [
+   384,
+   117
+  ]
+ },
+ {
+  "label": "Install verified update",
+  "flags": "tap",
+  "at": [
+   304,
+   201
+  ]
+ },
+ {
+  "label": "Install",
+  "at": [
+   304,
+   201
+  ]
+ },
+ {
+  "label": "Dismiss update banner",
+  "flags": "tap",
+  "at": [
+   644,
+   201
+  ]
+ },
+ {
+  "label": "Back",
+  "flags": "tap",
+  "at": [
+   70,
+   331
+  ]
+ },
+ {
+  "label": "App health audit",
+  "at": [
+   308,
+   331
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   672,
+   331
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   894
+  ]
+ },
+ {
+  "label": "Verified upload",
+  "at": [
+   360,
+   372
+  ]
+ },
+ {
+  "label": "Verified upload",
+  "at": [
+   186,
+   371
+  ]
+ },
+ {
+  "label": "Uploaded",
+  "at": [
+   360,
+   400
+  ]
+ },
+ {
+  "label": "https://paste.c-net.org/d78dc2b3-e6e5-c8af-c6de-16294b40c527",
+  "at": [
+   360,
+   460
+  ]
+ },
+ {
+  "label": "Copy link",
+  "flags": "tap",
+  "at": [
+   360,
+   566
+  ]
+ },
+ {
+  "label": "Copy link",
+  "at": [
+   360,
+   566
+  ]
+ },
+ {
+  "label": "Audit history",
+  "at": [
+   360,
+   765
+  ]
+ },
+ {
+  "label": "Retained runs",
+  "at": [
+   360,
+   849
+  ]
+ },
+ {
+  "label": "1 / 120",
+  "at": [
+   360,
+   897
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   1001
+  ]
+ },
+ {
+  "label": "Live checks",
+  "flags": "tap,sel",
+  "at": [
+   140,
+   1001
+  ]
+ },
+ {
+  "label": "Live checks",
+  "at": [
+   140,
+   1002
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   1121
+  ]
+ },
+ {
+  "label": "Performance",
+  "flags": "tap,sel",
+  "at": [
+   149,
+   1121
+  ]
+ },
+ {
+  "label": "Performance",
+  "at": [
+   149,
+   1122
+  ]
+ },
+ {
+  "label": "UX & fluidity",
+  "flags": "tap",
+  "at": [
+   394,
+   1121
+  ]
+ },
+ {
+  "label": "UX & fluidity",
+  "at": [
+   394,
+   1122
+  ]
+ },
+ {
+  "label": "Coverage",
+  "flags": "tap",
+  "at": [
+   605,
+   1121
+  ]
+ },
+ {
+  "label": "Coverage",
+  "at": [
+   615,
+   1122
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   1241
+  ]
+ },
+ {
+  "label": "Failures",
+  "flags": "tap",
+  "at": [
+   113,
+   1241
+  ]
+ },
+ {
+  "label": "Failures",
+  "at": [
+   113,
+   1242
+  ]
+ },
+ {
+  "label": "Check completion",
+  "flags": "tap",
+  "at": [
+   363,
+   1241
+  ]
+ },
+ {
+  "label": "Check completion",
+  "at": [
+   363,
+   1242
+  ]
+ },
+ {
+  "label": "Duration",
+  "flags": "tap",
+  "at": [
+   610,
+   1241
+  ]
+ },
+ {
+  "label": "Duration",
+  "at": [
+   616,
+   1242
+  ]
+ },
+ {
+  "label": "Slowest check",
+  "flags": "tap,sel",
+  "at": [
+   702,
+   1241
+  ]
+ },
+ {
+  "label": "Slowest check",
+  "at": [
+   360,
+   1345
+  ]
+ },
+ {
+  "label": "10,018 ms",
+  "at": [
+   360,
+   1383
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap,sel",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "sel",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]
