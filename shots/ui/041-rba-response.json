@@ -1,0 +1,363 @@
+[
+ {
+  "label": "Navigate up",
+  "flags": "tap",
+  "at": [
+   56,
+   141
+  ]
+ },
+ {
+  "label": "Bank response",
+  "at": [
+   289,
+   141
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   640,
+   141
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   795
+  ]
+ },
+ {
+  "label": "Response",
+  "at": [
+   129,
+   294
+  ]
+ },
+ {
+  "label": "Bank rates",
+  "flags": "tap",
+  "at": [
+   575,
+   295
+  ]
+ },
+ {
+  "label": "Bank rates",
+  "at": [
+   575,
+   295
+  ]
+ },
+ {
+  "label": "Previous date",
+  "flags": "tap",
+  "at": [
+   80,
+   440
+  ]
+ },
+ {
+  "label": "3 Nov 2026",
+  "at": [
+   360,
+   396
+  ]
+ },
+ {
+  "label": "+0.25 pp · 4.85%",
+  "at": [
+   360,
+   440
+  ]
+ },
+ {
+  "label": "Tracked to 5 Dec 2026",
+  "at": [
+   360,
+   484
+  ]
+ },
+ {
+  "label": "Next date",
+  "flags": "tap,off",
+  "at": [
+   640,
+   440
+  ]
+ },
+ {
+  "label": "Home loans",
+  "flags": "tap",
+  "at": [
+   134,
+   584
+  ]
+ },
+ {
+  "label": "Home loans",
+  "at": [
+   133,
+   582
+  ]
+ },
+ {
+  "label": "Savings",
+  "flags": "tap,sel",
+  "at": [
+   360,
+   584
+  ]
+ },
+ {
+  "label": "Savings",
+  "at": [
+   360,
+   582
+  ]
+ },
+ {
+  "label": "Term deposits",
+  "flags": "tap",
+  "at": [
+   587,
+   584
+  ]
+ },
+ {
+  "label": "Term deposits",
+  "at": [
+   586,
+   582
+  ]
+ },
+ {
+  "label": "Search banks",
+  "flags": "tap",
+  "at": [
+   386,
+   722
+  ]
+ },
+ {
+  "label": "Bank",
+  "at": [
+   199,
+   856
+  ]
+ },
+ {
+  "label": "First move",
+  "at": [
+   467,
+   856
+  ]
+ },
+ {
+  "label": "After",
+  "at": [
+   629,
+   856
+  ]
+ },
+ {
+  "label": "Cairns bank · Saved · First move · Filtered history · After · Timing unknown",
+  "flags": "tap",
+  "at": [
+   360,
+   983
+  ]
+ },
+ {
+  "label": "Cairns bank",
+  "at": [
+   60,
+   982
+  ]
+ },
+ {
+  "label": "Cairns bank",
+  "at": [
+   207,
+   982
+  ]
+ },
+ {
+  "label": "Filtered history",
+  "at": [
+   467,
+   982
+  ]
+ },
+ {
+  "label": "Timing unknown",
+  "at": [
+   629,
+   982
+  ]
+ },
+ {
+  "label": "MoveBank · Saved · First move · Filtered history · After · Timing unknown",
+  "flags": "tap",
+  "at": [
+   360,
+   1113
+  ]
+ },
+ {
+  "label": "MoveBank",
+  "at": [
+   60,
+   1112
+  ]
+ },
+ {
+  "label": "MoveBank",
+  "at": [
+   199,
+   1112
+  ]
+ },
+ {
+  "label": "Filtered history",
+  "at": [
+   467,
+   1112
+  ]
+ },
+ {
+  "label": "Timing unknown",
+  "at": [
+   629,
+   1112
+  ]
+ },
+ {
+  "label": "Alex.Bank · Pending · First move · No recorded move · After · —",
+  "flags": "tap",
+  "at": [
+   360,
+   1254
+  ]
+ },
+ {
+  "label": "Alex.Bank",
+  "at": [
+   60,
+   1253
+  ]
+ },
+ {
+  "label": "Alex.Bank",
+  "at": [
+   163,
+   1222
+  ]
+ },
+ {
+  "label": "Pending",
+  "at": [
+   153,
+   1277
+  ]
+ },
+ {
+  "label": "No recorded move",
+  "at": [
+   467,
+   1253
+  ]
+ },
+ {
+  "label": "—",
+  "at": [
+   629,
+   1253
+  ]
+ },
+ {
+  "label": "AMP - My AMP · Pending · First move · No recorded move · After · —",
+  "flags": "tap",
+  "at": [
+   360,
+   1361
+  ]
+ },
+ {
+  "label": "AMP - My AMP",
+  "at": [
+   60,
+   1385
+  ]
+ },
+ {
+  "label": "AMP - My AMP",
+  "at": [
+   195,
+   1373
+  ]
+ },
+ {
+  "label": "No recorded move",
+  "at": [
+   467,
+   1379
+  ]
+ },
+ {
+  "label": "—",
+  "at": [
+   629,
+   1389
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap,sel",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "sel",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]

@@ -1,0 +1,214 @@
+[
+ {
+  "label": "Navigate up",
+  "flags": "tap",
+  "at": [
+   56,
+   141
+  ]
+ },
+ {
+  "label": "Virgin Money Loaded Home Loan",
+  "at": [
+   318,
+   142
+  ]
+ },
+ {
+  "label": "Share",
+  "flags": "tap",
+  "at": [
+   540,
+   141
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   640,
+   141
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   795
+  ]
+ },
+ {
+  "label": "Conditions apply · Conditions: Unverified",
+  "at": [
+   530,
+   199
+  ]
+ },
+ {
+  "label": "Loyalty program",
+  "at": [
+   190,
+   241
+  ]
+ },
+ {
+  "label": "Conditions apply · Conditions: Unverified",
+  "at": [
+   530,
+   261
+  ]
+ },
+ {
+  "label": "Offset account",
+  "at": [
+   190,
+   341
+  ]
+ },
+ {
+  "label": "Conditions apply · Conditions: Unverified",
+  "at": [
+   530,
+   361
+  ]
+ },
+ {
+  "label": "Other feature · 8",
+  "at": [
+   190,
+   441
+  ]
+ },
+ {
+  "label": "Conditions apply · Conditions: Unverified",
+  "at": [
+   530,
+   461
+  ]
+ },
+ {
+  "label": "Redraw facility",
+  "at": [
+   190,
+   541
+  ]
+ },
+ {
+  "label": "Conditions apply · Conditions: Unverified",
+  "at": [
+   530,
+   561
+  ]
+ },
+ {
+  "label": "Show Documents",
+  "flags": "tap",
+  "at": [
+   360,
+   810
+  ]
+ },
+ {
+  "label": "Documents",
+  "at": [
+   328,
+   810
+  ]
+ },
+ {
+  "label": "Conditions",
+  "at": [
+   360,
+   974
+  ]
+ },
+ {
+  "label": "Conditions",
+  "at": [
+   286,
+   1026
+  ]
+ },
+ {
+  "label": "Unverified",
+  "at": [
+   626,
+   1026
+  ]
+ },
+ {
+  "label": "Eligibility",
+  "at": [
+   273,
+   1078
+  ]
+ },
+ {
+  "label": "Unassessed",
+  "at": [
+   613,
+   1078
+  ]
+ },
+ {
+  "label": "Show Recorded criteria",
+  "flags": "tap",
+  "at": [
+   360,
+   1243
+  ]
+ },
+ {
+  "label": "Recorded criteria",
+  "at": [
+   328,
+   1243
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap,sel",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]
