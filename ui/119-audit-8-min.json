@@ -1,0 +1,129 @@
+[
+ {
+  "label": "",
+  "flags": "tap",
+  "at": [
+   360,
+   800
+  ]
+ },
+ {
+  "label": "Temporary filters",
+  "at": [
+   300,
+   840
+  ]
+ },
+ {
+  "label": "Close Temporary filters",
+  "flags": "tap",
+  "at": [
+   640,
+   840
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   1167
+  ]
+ },
+ {
+  "label": "Filter · Loading",
+  "at": [
+   360,
+   957
+  ]
+ },
+ {
+  "label": "Availability",
+  "at": [
+   360,
+   1045
+  ]
+ },
+ {
+  "label": "Listed rate",
+  "flags": "tap,sel",
+  "at": [
+   190,
+   1129
+  ]
+ },
+ {
+  "label": "Listed rate",
+  "at": [
+   190,
+   1127
+  ]
+ },
+ {
+  "label": "No listed rate",
+  "flags": "tap",
+  "at": [
+   530,
+   1129
+  ]
+ },
+ {
+  "label": "No listed rate",
+  "at": [
+   530,
+   1127
+  ]
+ },
+ {
+  "label": "Only rates on lender website",
+  "flags": "tap,on",
+  "at": [
+   360,
+   1241
+  ]
+ },
+ {
+  "label": "Only rates on lender website",
+  "at": [
+   303,
+   1241
+  ]
+ },
+ {
+  "label": "Lenders",
+  "at": [
+   360,
+   1357
+  ]
+ },
+ {
+  "label": "Reset",
+  "flags": "tap",
+  "at": [
+   154,
+   1502
+  ]
+ },
+ {
+  "label": "Reset",
+  "at": [
+   154,
+   1503
+  ]
+ },
+ {
+  "label": "Apply",
+  "flags": "tap",
+  "at": [
+   494,
+   1502
+  ]
+ },
+ {
+  "label": "Apply",
+  "at": [
+   494,
+   1503
+  ]
+ }
+]

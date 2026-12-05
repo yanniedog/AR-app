@@ -1,0 +1,293 @@
+[
+ {
+  "label": "Verified · 1.0.491",
+  "at": [
+   384,
+   117
+  ]
+ },
+ {
+  "label": "Install verified update",
+  "flags": "tap",
+  "at": [
+   304,
+   201
+  ]
+ },
+ {
+  "label": "Install",
+  "at": [
+   304,
+   201
+  ]
+ },
+ {
+  "label": "Dismiss update banner",
+  "flags": "tap",
+  "at": [
+   644,
+   201
+  ]
+ },
+ {
+  "label": "Back",
+  "flags": "tap",
+  "at": [
+   70,
+   331
+  ]
+ },
+ {
+  "label": "Cairns bank",
+  "at": [
+   264,
+   331
+  ]
+ },
+ {
+  "label": "Share",
+  "flags": "tap",
+  "at": [
+   572,
+   331
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   672,
+   331
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   894
+  ]
+ },
+ {
+  "label": "Listed LVR",
+  "at": [
+   303,
+   352
+  ]
+ },
+ {
+  "label": ">90.0%",
+  "at": [
+   643,
+   352
+  ]
+ },
+ {
+  "label": "Annual fee",
+  "at": [
+   291,
+   378
+  ]
+ },
+ {
+  "label": "Unknown",
+  "at": [
+   631,
+   378
+  ]
+ },
+ {
+  "label": "Upfront fee",
+  "at": [
+   316,
+   404
+  ]
+ },
+ {
+  "label": "$200",
+  "at": [
+   656,
+   404
+  ]
+ },
+ {
+  "label": "Offset account",
+  "at": [
+   291,
+   444
+  ]
+ },
+ {
+  "label": "Unknown",
+  "at": [
+   631,
+   444
+  ]
+ },
+ {
+  "label": "Availability",
+  "at": [
+   228,
+   496
+  ]
+ },
+ {
+  "label": "Eligibility unverified",
+  "at": [
+   568,
+   496
+  ]
+ },
+ {
+  "label": "Eligibility",
+  "at": [
+   268,
+   548
+  ]
+ },
+ {
+  "label": "Published · 6",
+  "at": [
+   608,
+   548
+  ]
+ },
+ {
+  "label": "Eligibility unverified",
+  "at": [
+   360,
+   700
+  ]
+ },
+ {
+  "label": "Negotiation summary",
+  "flags": "tap",
+  "at": [
+   360,
+   818
+  ]
+ },
+ {
+  "label": "Negotiation summary",
+  "at": [
+   386,
+   818
+  ]
+ },
+ {
+  "label": "Hide Fees",
+  "flags": "tap",
+  "at": [
+   360,
+   1044
+  ]
+ },
+ {
+  "label": "Fees",
+  "at": [
+   328,
+   1044
+  ]
+ },
+ {
+  "label": "Ongoing fee",
+  "at": [
+   190,
+   1144
+  ]
+ },
+ {
+  "label": "$12",
+  "at": [
+   530,
+   1144
+  ]
+ },
+ {
+  "label": "Event fee",
+  "at": [
+   190,
+   1204
+  ]
+ },
+ {
+  "label": "$20 · Conditions: Unverified",
+  "at": [
+   530,
+   1224
+  ]
+ },
+ {
+  "label": "Ongoing fee",
+  "at": [
+   190,
+   1304
+  ]
+ },
+ {
+  "label": "$25 · Conditions: Unverified",
+  "at": [
+   530,
+   1324
+  ]
+ },
+ {
+  "label": "Event fee",
+  "at": [
+   190,
+   1388
+  ]
+ },
+ {
+  "label": "$12 · Conditions: Unverified",
+  "at": [
+   530,
+   1388
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap,sel",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]

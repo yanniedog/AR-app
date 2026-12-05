@@ -1,0 +1,225 @@
+[
+ {
+  "label": "Verified · 1.0.491",
+  "at": [
+   384,
+   117
+  ]
+ },
+ {
+  "label": "Install verified update",
+  "flags": "tap",
+  "at": [
+   304,
+   201
+  ]
+ },
+ {
+  "label": "Install",
+  "at": [
+   304,
+   201
+  ]
+ },
+ {
+  "label": "Dismiss update banner",
+  "flags": "tap",
+  "at": [
+   644,
+   201
+  ]
+ },
+ {
+  "label": "Back",
+  "flags": "tap",
+  "at": [
+   70,
+   331
+  ]
+ },
+ {
+  "label": "Virgin Money",
+  "at": [
+   276,
+   331
+  ]
+ },
+ {
+  "label": "Share",
+  "flags": "tap",
+  "at": [
+   572,
+   331
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   672,
+   331
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   894
+  ]
+ },
+ {
+  "label": "Virgin Money Loaded Home Loan",
+  "at": [
+   414,
+   467
+  ]
+ },
+ {
+  "label": "Virgin Money",
+  "at": [
+   72,
+   535
+  ]
+ },
+ {
+  "label": "Virgin Money",
+  "flags": "tap",
+  "at": [
+   221,
+   539
+  ]
+ },
+ {
+  "label": "Virgin Money",
+  "at": [
+   221,
+   511
+  ]
+ },
+ {
+  "label": "Home loans",
+  "at": [
+   414,
+   607
+  ]
+ },
+ {
+  "label": "Provider website",
+  "flags": "tap",
+  "at": [
+   215,
+   757
+  ]
+ },
+ {
+  "label": "Provider website",
+  "at": [
+   241,
+   757
+  ]
+ },
+ {
+  "label": "Comparison rate",
+  "at": [
+   360,
+   898
+  ]
+ },
+ {
+  "label": "7.38%",
+  "at": [
+   360,
+   966
+  ]
+ },
+ {
+  "label": "7.09% Advertised rate",
+  "at": [
+   360,
+   1034
+  ]
+ },
+ {
+  "label": "Bank updated 2 Dec 2026 · Checked 5 Dec 2026",
+  "at": [
+   360,
+   1094
+  ]
+ },
+ {
+  "label": "Save",
+  "flags": "tap",
+  "at": [
+   190,
+   1244
+  ]
+ },
+ {
+  "label": "Save",
+  "at": [
+   217,
+   1245
+  ]
+ },
+ {
+  "label": "Calculate",
+  "flags": "tap",
+  "at": [
+   530,
+   1244
+  ]
+ },
+ {
+  "label": "Calculate",
+  "at": [
+   531,
+   1244
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap,sel",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]

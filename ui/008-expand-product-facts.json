@@ -1,0 +1,230 @@
+[
+ {
+  "label": "Verified · 1.0.491",
+  "at": [
+   384,
+   117
+  ]
+ },
+ {
+  "label": "Install verified update",
+  "flags": "tap",
+  "at": [
+   304,
+   201
+  ]
+ },
+ {
+  "label": "Install",
+  "at": [
+   304,
+   201
+  ]
+ },
+ {
+  "label": "Dismiss update banner",
+  "flags": "tap",
+  "at": [
+   644,
+   201
+  ]
+ },
+ {
+  "label": "Back",
+  "flags": "tap",
+  "at": [
+   70,
+   331
+  ]
+ },
+ {
+  "label": "Cairns bank",
+  "at": [
+   264,
+   331
+  ]
+ },
+ {
+  "label": "Share",
+  "flags": "tap",
+  "at": [
+   572,
+   331
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   672,
+   331
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   894
+  ]
+ },
+ {
+  "label": "RBA cash rate · 4.85%",
+  "at": [
+   360,
+   346
+  ]
+ },
+ {
+  "label": "Missing observations: 15 · Unknown",
+  "at": [
+   360,
+   366
+  ]
+ },
+ {
+  "label": "Product rate",
+  "at": [
+   165,
+   394
+  ]
+ },
+ {
+  "label": "Market rate range",
+  "at": [
+   430,
+   394
+  ]
+ },
+ {
+  "label": "Market median",
+  "at": [
+   181,
+   436
+  ]
+ },
+ {
+  "label": "Market mean",
+  "at": [
+   436,
+   436
+  ]
+ },
+ {
+  "label": "RBA cash rate",
+  "at": [
+   175,
+   500
+  ]
+ },
+ {
+  "label": "Hide Product facts",
+  "flags": "tap",
+  "at": [
+   360,
+   729
+  ]
+ },
+ {
+  "label": "Product facts",
+  "at": [
+   328,
+   729
+  ]
+ },
+ {
+  "label": "Features",
+  "at": [
+   360,
+   829
+  ]
+ },
+ {
+  "label": "Early / extra repayments",
+  "at": [
+   190,
+   885
+  ]
+ },
+ {
+  "label": "Conditions apply · Conditions: Unverified",
+  "at": [
+   530,
+   905
+  ]
+ },
+ {
+  "label": "Redraw facility",
+  "at": [
+   190,
+   985
+  ]
+ },
+ {
+  "label": "Conditions apply · Conditions: Unverified",
+  "at": [
+   530,
+   1005
+  ]
+ },
+ {
+  "label": "Show Documents",
+  "flags": "tap",
+  "at": [
+   360,
+   1254
+  ]
+ },
+ {
+  "label": "Documents",
+  "at": [
+   328,
+   1254
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap,sel",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]
