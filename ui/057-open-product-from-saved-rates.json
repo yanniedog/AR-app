@@ -1,0 +1,227 @@
+[
+ {
+  "label": "Verified · 1.0.492",
+  "at": [
+   384,
+   117
+  ]
+ },
+ {
+  "label": "Install verified update",
+  "flags": "tap",
+  "at": [
+   304,
+   201
+  ]
+ },
+ {
+  "label": "Install",
+  "at": [
+   304,
+   201
+  ]
+ },
+ {
+  "label": "Dismiss update banner",
+  "flags": "tap",
+  "at": [
+   644,
+   201
+  ]
+ },
+ {
+  "label": "Back",
+  "flags": "tap",
+  "at": [
+   70,
+   331
+  ]
+ },
+ {
+  "label": "Unity Bank",
+  "at": [
+   252,
+   331
+  ]
+ },
+ {
+  "label": "Share",
+  "flags": "tap",
+  "at": [
+   572,
+   331
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   672,
+   331
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   894
+  ]
+ },
+ {
+  "label": "Unity Bank",
+  "at": [
+   72,
+   583
+  ]
+ },
+ {
+  "label": "Momentum Home Loan 60-80LVR - Owner Occupier - Variable - P&I SO",
+  "at": [
+   414,
+   515
+  ]
+ },
+ {
+  "label": "Unity Bank",
+  "flags": "tap",
+  "at": [
+   205,
+   635
+  ]
+ },
+ {
+  "label": "Unity Bank",
+  "at": [
+   205,
+   607
+  ]
+ },
+ {
+  "label": "Home loans",
+  "at": [
+   414,
+   703
+  ]
+ },
+ {
+  "label": "Provider website",
+  "flags": "tap",
+  "at": [
+   215,
+   853
+  ]
+ },
+ {
+  "label": "Provider website",
+  "at": [
+   241,
+   853
+  ]
+ },
+ {
+  "label": "Comparison rate",
+  "at": [
+   360,
+   994
+  ]
+ },
+ {
+  "label": "6.39%",
+  "id": "selected-offer-rate",
+  "at": [
+   360,
+   1062
+  ]
+ },
+ {
+  "label": "6.34% Advertised rate",
+  "at": [
+   360,
+   1130
+  ]
+ },
+ {
+  "label": "Bank updated 6 Oct 2026 · Checked 5 Dec 2026",
+  "at": [
+   360,
+   1190
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap,sel",
+  "at": [
+   190,
+   1340
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   217,
+   1341
+  ]
+ },
+ {
+  "label": "Calculate",
+  "flags": "tap",
+  "at": [
+   530,
+   1340
+  ]
+ },
+ {
+  "label": "Calculate",
+  "at": [
+   531,
+   1340
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap,sel",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "sel",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]
