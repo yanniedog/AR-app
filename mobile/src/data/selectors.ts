@@ -56,6 +56,7 @@ export interface Filters {
   factMatchMode?: 'matching' | 'unknown';
   includeNonStandard: boolean;
   includeLowSavingsRates?: boolean;
+  includeZeroSavingsRates?: boolean;
   /** Rates normally list only products with an external page showing the rate. */
   includeUnlinkedProducts?: boolean;
 }
@@ -136,14 +137,25 @@ export { MIN_MEANINGFUL_DEPOSIT_RATE_FRACTION, isMeaningfulDepositRate };
  *  Published zero/negative headlines are tokens (`toFraction` maps them to null);
  *  genuinely missing/unparseable headlines are kept (e.g. incomplete bonus rows).
  */
-function passesDepositTokenFloor(row: RateRow, section: SectionKey, includeLowSavingsRates = false): boolean {
+function passesDepositTokenFloor(
+  row: RateRow,
+  section: SectionKey,
+  includeLowSavingsRates = false,
+  includeZeroSavingsRates = false,
+): boolean {
   if (section === 'Mortgage') return true;
   const v = effectiveFraction(row);
-  if (v !== null) return section === 'Savings' && includeLowSavingsRates ? v > 0 : isMeaningfulDepositRate(v, section);
+  if (v !== null) {
+    if (section === 'Savings' && includeZeroSavingsRates) return v >= 0;
+    return section === 'Savings' && includeLowSavingsRates ? v > 0 : isMeaningfulDepositRate(v, section);
+  }
   const raw = row.rate;
   if (raw === null || raw === undefined || raw === '') return true;
   const n = typeof raw === 'number' ? raw : Number(raw);
-  if (isFinite(n) && n <= 0) return false;
+  if (isFinite(n)) {
+    if (section === 'Savings' && includeZeroSavingsRates && n === 0) return true;
+    if (n <= 0) return false;
+  }
   return true;
 }
 
@@ -578,7 +590,7 @@ export function prepareRowFilter(
 ): (row: RateRow) => boolean {
   return (row) => {
     if (!row) return false;
-    if (section && !passesDepositTokenFloor(row, section, filters.includeLowSavingsRates)) return false;
+    if (section && !passesDepositTokenFloor(row, section, filters.includeLowSavingsRates, filters.includeZeroSavingsRates)) return false;
     if (!matchesSearch(row)) return false;
     if (!inList(row.provider, filters.providers)) return false;
     if (!inList(row.rate_type, filters.rateTypes)) return false;

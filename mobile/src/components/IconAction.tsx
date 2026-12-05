@@ -44,8 +44,8 @@ export function IconAction({ icon, word, onPress, accessibilityLabel, accessibil
         minHeight: typeof style?.minHeight === 'number' ? Math.max(48, style.minHeight) : 48, alignItems: 'center', justifyContent: 'center',
         borderRadius: 12, overflow: 'hidden', backgroundColor: active ? theme.colors.primaryMuted : style?.backgroundColor,
         opacity: disabled ? 0.45 : 1, ...(label ? { paddingHorizontal: 6, gap: 1 } : null) }}>
-      <AppIcon name={icon} size={size} color={theme.colors[color ?? (active ? 'primary' : 'textMuted')]} />
-      {label ? <AppText variant="tiny" numberOfLines={1} color={active ? 'primary' : 'textMuted'}>{label}</AppText> : null}
+      <AppIcon name={icon} size={size} color={color ? theme.colors[color] : active ? theme.ledger.eucalyptusDeep : theme.colors.textMuted} />
+      {label ? <AppText variant="tiny" numberOfLines={1} color="textMuted" style={active && !color ? { color: theme.ledger.eucalyptusDeep } : undefined}>{label}</AppText> : null}
       {typeof badge === 'number' && Number.isFinite(badge) && badge > 0 ? <View style={{ position: 'absolute', right: 1, top: 0,
         minWidth: 16, paddingHorizontal: 3, borderRadius: 8, backgroundColor: theme.colors.primary }}>
         <AppText numberOfLines={1} style={{ fontSize: 10, color: theme.colors.onPrimary }}>{uiCount(Math.trunc(badge))}</AppText>

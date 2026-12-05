@@ -153,12 +153,12 @@ export function Chip({
           <Ionicons
             name={icon}
             size={14}
-            color={selected ? theme.colors.primary : theme.colors.textMuted}
+            color={selected ? theme.ledger.eucalyptusDeep : theme.colors.textMuted}
           />
         ) : null}
         <Text
           style={{
-            color: selected ? theme.colors.primary : theme.colors.textMuted,
+            color: selected ? theme.ledger.eucalyptusDeep : theme.colors.textMuted,
             ...fontStyle(selected ? '600' : '500'),
             fontSize: theme.font.small,
             flexShrink: 1,

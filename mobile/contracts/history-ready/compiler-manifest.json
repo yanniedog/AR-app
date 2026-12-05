@@ -1,6 +1,6 @@
 {
-  "sha256": "cad36105d4d744aa6e1b8ddf3399b9307109d62fb8b5a6d4c58f2f83a5c0d7d4",
-  "compiler_sha256": "cad36105d4d744aa6e1b8ddf3399b9307109d62fb8b5a6d4c58f2f83a5c0d7d4",
+  "sha256": "e0f94347a3d450a55c3c80391bf9726ff1f0540cfc0c7971f654903a85987893",
+  "compiler_sha256": "e0f94347a3d450a55c3c80391bf9726ff1f0540cfc0c7971f654903a85987893",
   "semantic_revision": "ar-history-ready-v1",
   "source_files": {
     "node_modules/@noble/hashes/_md.js": "4eaf0ae8f8191c50acdab7c3de7f335bf24845e4b562bdbc3e9f61cb7a873831",
@@ -29,7 +29,7 @@
     "src/data/rateClassification.ts": "5024f3588abf8c0db4631e16e16caea73bb9f6ea69a429223b7b1aef917d9594",
     "src/data/rateNumbers.ts": "07911881d992de300309dd40f1eac19fee398f9d33dff238baed2170f6d900b0",
     "src/data/sectionIntegrity.ts": "2d76f6f25b4a8855b89fa15c3b38bdde44b2222e55746cf14eaae15ee137eaae",
-    "src/data/standardizedProductDetail.ts": "068c70f2ed587ceea208c3abdcc35006f8930d62d878998a3090a7e0ba1586ea",
+    "src/data/standardizedProductDetail.ts": "1bf14c3545e7f9adc633d602f72fb0813b8a1c06677a2127a83e6327a20451b3",
     "src/lib/calendarDate.ts": "4287d8f3c32c2993af5d4608c086f4a95dddbe9972c5d0a73e8295880d8aeefe",
     "src/lib/jsonContentHash.ts": "fb3021d570d30ff8753f844750973ce7a10c0c75582d73f21f9db0adbf9a6581",
     "src/lib/jsonContentHashPortable.ts": "8e5848e8bb803666d692d136d6ec412b91b864f25da45592a4c4d38e963c6974",
