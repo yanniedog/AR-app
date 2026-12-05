@@ -44,9 +44,12 @@ export const SavedRequirementsSummary = React.memo(function SavedRequirementsSum
       <Button title="Edit saved requirements" variant="ghost" onPress={onEdit ?? (() => router.push('/profile'))} />
       <Button title={section === 'Mortgage' ? 'Clear Home loans requirements' : section === 'Savings' ? 'Clear Savings requirements' : 'Clear Term deposits requirements'}
         variant="ghost" onPress={() => {
-          const state = useStore.getState();
-          state.setPref('profileFilters', section === 'Mortgage' ? clearHomeLoanRequirements(state.prefs.profileFilters)
-            : clearDepositRequirements(state.prefs.profileFilters, section));
+          // Keep native ripple on press; defer the unmounting clear until after the press frame.
+          requestAnimationFrame(() => {
+            const state = useStore.getState();
+            state.setPref('profileFilters', section === 'Mortgage' ? clearHomeLoanRequirements(state.prefs.profileFilters)
+              : clearDepositRequirements(state.prefs.profileFilters, section));
+          });
         }} />
     </Row>
   </View>;

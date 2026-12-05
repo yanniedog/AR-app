@@ -4,7 +4,7 @@ import { PreparedProductCard } from './PreparedProductCard';
 import { useFocusMeasurement } from '../../hooks/useFocusMeasurement';
 import { isWidelyAvailableMortgageFacet, scopeMortgageFacets } from '../../data/mortgageFacetScope';
 import { useMortgageResultsIndex } from '../../hooks/useMortgageResultsIndex';
-import { profileSectionCount } from '../../data/profile';
+import { profileFilterRows, profileSectionCount } from '../../data/profile';
 import { clearDepositRequirements, clearHomeLoanRequirements } from '../../data/profileRequirements';
 import { bootMark } from '../../lib/bootTrace';
 import { bootCount } from '../../lib/bootCounters';
@@ -22,7 +22,7 @@ import { publicRateScenario, resolvedPublicRankingRows } from '../../data/public
 import { useUserRateScenario } from '../../hooks/useUserRateScenario';
 import { useResolvedPublicRankingRows, type LeadingScopeRequest } from '../../hooks/useResolvedPublicRankingRows';
 import { uiCount,uiJoin,uiLabel,uiRatesQuery,uiProductName,uiProviderName,type UiCopy } from '../../lib/uiCopy';
-import { humanizeEnum, visibleAccountRows } from '../../data/format';
+import { effectiveFraction, humanizeEnum, visibleAccountRows } from '../../data/format';
 import { isNonStandard } from '../../data/rateClassification';
 import { useReadyNavigationEffect } from '../../hooks/useReadyNavigationEffect';
 import { useBackOwnedSheetState } from '../../hooks/useBackOwnedSheetState';
@@ -772,7 +772,12 @@ export default function RatesWorkspace() {
       }
       const matched = await filterRowsCooperatively(
         mortgageScope.rows,
-        { ...draft, ...(savedSavingsScope ? { includeLowSavingsRates: true } : {}), query: debouncedQuery },
+        {
+          ...draft,
+          ...(savedSavingsScope ? { includeLowSavingsRates: true } : {}),
+          ...(effectiveFilters.includeZeroSavingsRates ? { includeZeroSavingsRates: true } : {}),
+          query: debouncedQuery,
+        },
         filterDetails ?? null,
         resultSearchIndex,
         section,
@@ -780,7 +785,7 @@ export default function RatesWorkspace() {
       );
       return matched ? (draftRatePage ? matched.filter(draftRatePage).length : matched.length) : null;
     },
-[ratePageRow, indexedPricing, path.length, hierarchyScoped, effectiveFilters.includeNonStandard, sortKey, mortgageRateMetric, mortgageScope.rows, debouncedQuery, filterDetails, resultSearchIndex, section, suitabilityRevision, productCriteria.status, publicPricing.ready, suitabilityReady, query, mortgageInputs, pricingMortgageFilters, savedSavingsScope, queryNeedsSearchIndex],
+    [ratePageRow, indexedPricing, path.length, hierarchyScoped, effectiveFilters.includeNonStandard, effectiveFilters.includeZeroSavingsRates, sortKey, mortgageRateMetric, mortgageScope.rows, debouncedQuery, filterDetails, resultSearchIndex, section, suitabilityRevision, productCriteria.status, publicPricing.ready, suitabilityReady, query, mortgageInputs, pricingMortgageFilters, savedSavingsScope, queryNeedsSearchIndex],
   );
   const unlistedResultCount = useCallback((draft: Filters, cancelled?: () => boolean) => {
     void suitabilityRevision;
@@ -812,6 +817,7 @@ export default function RatesWorkspace() {
         ...(effectiveFilters.factMatchMode === 'unknown' ? { factMatchMode: 'unknown' as const } : {}),
         includeNonStandard: effectiveFilters.includeNonStandard,
         ...(effectiveFilters.includeLowSavingsRates ? { includeLowSavingsRates: true } : {}),
+        ...(effectiveFilters.includeZeroSavingsRates ? { includeZeroSavingsRates: true } : {}),
         ...(effectiveFilters.includeUnlinkedProducts ? { includeUnlinkedProducts: true } : {}),
       },
     }),
@@ -891,22 +897,83 @@ export default function RatesWorkspace() {
         ...(mortgage ? { loanPurposes: mortgage.loanPurposes, repaymentTypes: mortgage.repaymentTypes } : {}) },
       includeNonStandardOverride: null }, true);
   }, [includeNonStandard, section]);
+  const pendingResetScrollRef = useRef(false);
+  const countParsedPositiveSavingsMatches = useCallback((
+    rows: RateRow[],
+    nextFilters: Filters,
+  ) => filterRows(rows, nextFilters, filterDetails, null, 'Savings')
+    .filter(row => {
+      const fraction = effectiveFraction(row);
+      return fraction !== null && fraction > 0;
+    }).length, [filterDetails]);
+  const countZeroSavingsMatches = useCallback((
+    rows: RateRow[],
+    nextFilters: Filters,
+  ) => filterRows(rows, nextFilters, filterDetails, null, 'Savings')
+    .filter(row => {
+      const fraction = effectiveFraction(row);
+      return fraction !== null && fraction === 0;
+    }).length, [filterDetails]);
   const resetRatesView = useCallback(() => {
     let resetIncludeNonStandard: boolean | null = null;
-    if (section === 'Savings' && savedSavingsScope && !includeNonStandard) {
-      const base = rowsForSearchScope(resolvedCatalogueRows, 'Savings', [], false);
-      const standardCount = filterRows(base, { ...EMPTY_FILTERS, includeNonStandard, includeLowSavingsRates: true },
-        filterDetails, null, 'Savings').length;
-      if (standardCount === 0) {
-        const nonStandardCount = filterRows(base, { ...EMPTY_FILTERS, includeNonStandard: true, includeLowSavingsRates: true },
-          filterDetails, null, 'Savings').length;
-        if (nonStandardCount > 0) resetIncludeNonStandard = true;
+    let resetIncludeZeroSavingsRates = false;
+    if (section === 'Savings' && savedSavingsScope) {
+      const base = profileFilterRows(
+        rowsForSearchScope(resolvedCatalogueRows, 'Savings', [], false),
+        prefs.profileFilters,
+        'Savings',
+        filterDetails,
+      );
+      const standardPositiveCount = countParsedPositiveSavingsMatches(
+        base,
+        { ...EMPTY_FILTERS, includeNonStandard, includeLowSavingsRates: true },
+      );
+      if (standardPositiveCount === 0) {
+        const nonStandardPositiveCount = !includeNonStandard
+          ? countParsedPositiveSavingsMatches(
+            base,
+            { ...EMPTY_FILTERS, includeNonStandard: true, includeLowSavingsRates: true },
+          )
+          : 0;
+        if (nonStandardPositiveCount > 0) {
+          resetIncludeNonStandard = true;
+        } else {
+          const zeroStandardCount = countZeroSavingsMatches(
+            base,
+            { ...EMPTY_FILTERS, includeNonStandard, includeLowSavingsRates: true, includeZeroSavingsRates: true },
+          );
+          if (zeroStandardCount > 0) {
+            resetIncludeZeroSavingsRates = true;
+          } else if (!includeNonStandard) {
+            const zeroNonStandardCount = countZeroSavingsMatches(
+              base,
+              { ...EMPTY_FILTERS, includeNonStandard: true, includeLowSavingsRates: true, includeZeroSavingsRates: true },
+            );
+            if (zeroNonStandardCount > 0) {
+              resetIncludeNonStandard = true;
+              resetIncludeZeroSavingsRates = true;
+            }
+          }
+        }
       }
     }
-    updateRatesSection(section, { ...(section === 'Savings' ? { availability: 'listed' as const } : {}), query: '', path: [], hierarchyScoped: false, intentError: null,
-      filters: { ...EMPTY_FILTERS, includeNonStandard }, includeNonStandardOverride: resetIncludeNonStandard }, true);
+    updateRatesSection(section, {
+      ...(section === 'Savings' ? { availability: 'listed' as const } : {}),
+      query: '',
+      path: [],
+      hierarchyScoped: false,
+      intentError: null,
+      filters: {
+        ...EMPTY_FILTERS,
+        includeNonStandard,
+        ...(resetIncludeZeroSavingsRates ? { includeZeroSavingsRates: true } : {}),
+      },
+      includeNonStandardOverride: resetIncludeNonStandard,
+    }, true);
+    pendingResetScrollRef.current = true;
+    listRef.current?.scrollToOffset({ offset: 0, animated: false });
     if (section === 'Mortgage') restoreSavedMortgageComparison();
-}, [filterDetails, includeNonStandard, resolvedCatalogueRows, savedSavingsScope, section]);
+  }, [countParsedPositiveSavingsMatches, countZeroSavingsMatches, filterDetails, includeNonStandard, prefs.profileFilters, resolvedCatalogueRows, savedSavingsScope, section]);
   /** One tap: temporary filters, search, scope and this section's saved requirements. */
   // Saved requirements apply on every screen, so the action names them when it removes them.
   const clearAllTitle = profileSectionCount(prefs.profileFilters, section) > 0 ? 'Clear all filters and saved requirements' : 'Clear all filters';
@@ -919,11 +986,37 @@ export default function RatesWorkspace() {
       : clearDepositRequirements(state.prefs.profileFilters, section));
     if (section === 'Mortgage') restoreSavedMortgageComparison();
   }, [includeNonStandard, section]);
-
   const showSavedSavingsMatches = useCallback(() => {
-    updateRatesSection('Savings', { availability: 'listed', query: '', path: [], hierarchyScoped: false, intentError: null,
-      filters: { ...EMPTY_FILTERS }, includeNonStandardOverride: true }, true);
-  }, []);
+    const base = profileFilterRows(
+      rowsForSearchScope(resolvedCatalogueRows, 'Savings', [], false),
+      prefs.profileFilters,
+      'Savings',
+      filterDetails,
+    );
+    const positiveNonStandardCount = countParsedPositiveSavingsMatches(
+      base,
+      { ...EMPTY_FILTERS, includeNonStandard: true, includeLowSavingsRates: true },
+    );
+    const includeZeroSavingsRates = positiveNonStandardCount === 0
+      && countZeroSavingsMatches(
+        base,
+        { ...EMPTY_FILTERS, includeNonStandard: true, includeLowSavingsRates: true, includeZeroSavingsRates: true },
+      ) > 0;
+    updateRatesSection('Savings', {
+      availability: 'listed',
+      query: '',
+      path: [],
+      hierarchyScoped: false,
+      intentError: null,
+      filters: {
+        ...EMPTY_FILTERS,
+        ...(includeZeroSavingsRates ? { includeZeroSavingsRates: true } : {}),
+      },
+      includeNonStandardOverride: true,
+    }, true);
+    pendingResetScrollRef.current = true;
+    listRef.current?.scrollToOffset({ offset: 0, animated: false });
+  }, [countParsedPositiveSavingsMatches, countZeroSavingsMatches, filterDetails, prefs.profileFilters, resolvedCatalogueRows]);
   const intentPending = Boolean(intentKey && consumedIntent.current !== intentKey) || !session.initialized;
   const queryPending = query !== debouncedQuery;
   const searchPending = intentPending || queryPending || (!task.intentError && (availability === 'unlisted' ? !catalogueDetails
@@ -1045,6 +1138,12 @@ export default function RatesWorkspace() {
     });
   }, []);
   useEffect(() => { restoreCommittedScroll(); }, [isFocused, restorationKey, restoreCommittedScroll]);
+  useEffect(() => {
+    if (pendingResetScrollRef.current && isFocused && !searchPending) {
+      pendingResetScrollRef.current = false;
+      listRef.current?.scrollToOffset({ offset: 0, animated: false });
+    }
+  }, [isFocused, searchPending, pageRows.length, restorationKey]);
   const onListCommit = useCallback(() => {
     markListCommit();
     // A recycler returning from a frozen route can already have a real layout
@@ -1422,7 +1521,7 @@ export default function RatesWorkspace() {
             <SavedRequirementsSummary section={section} catalogueRows={summaryCatalogueRows}
               visibleRates={section === 'Savings' && !excludedSavings.length && !searchPending && !preparedResults.error && !publicPricing.error && !task.intentError ? rows.length : undefined}
               onShowMatches={savedSavingsScope ? showSavedSavingsMatches : undefined}
-              onResetView={section === 'Savings' && (filters.includeLowSavingsRates || task.includeNonStandardOverride === true) ? resetRatesView : undefined} />
+              onResetView={section === 'Savings' && (filters.includeLowSavingsRates || filters.includeZeroSavingsRates || task.includeNonStandardOverride === true) ? resetRatesView : undefined} />
             {section === 'Mortgage' ? <MortgageComparisonControls onPendingChange={setMortgageDraftPending} collapsible open={scenarioOpen} onOpenChange={setScenarioOpen}
               catalogue={catalogue} rows={core.sections.Mortgage.rates} filters={effectiveFilters}
               invalid={mortgageScope.invalid} /> : null}

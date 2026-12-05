@@ -2,6 +2,7 @@ import type { CorePayload, DetailsPayload, RateRow } from '../types';
 import { SECTION_ORDER } from '../constants';
 import { isBroadlyAvailable, isConditionalDepositRate, isNonStandard } from './format';
 import { setSuitabilityAllowed } from './suitabilityGate';
+import { afterFirstValue, cooperativeSliceMs, isFirstValuePending } from '../lib/firstValue';
 import { yieldToUi } from '../lib/yieldToUi';
 import { debugLog } from '../lib/debugLog';
 import { cache } from './cache';
@@ -117,14 +118,24 @@ export function allCoreRateRows(core: CorePayload): RateRow[] {
  * semantics while identical rate tiers are classified only once.
  */
 function suitabilityIdentity(row: RateRow): string {
+  const key = row.product_key;
+  const provider = row.provider ?? '';
+  const name = row.product_name ?? '';
+  const accountClass = row.account_class ?? '';
+  const broad = row.broadly_available === true ? '1' : row.broadly_available === false ? '0' : '';
+  const nonStd = isNonStandard(row) ? '1' : '0';
+  const cond = isConditionalDepositRate(row) ? '1' : '0';
+  if (!key.includes('\u0001') && !provider.includes('\u0001') && !name.includes('\u0001') && !accountClass.includes('\u0001')) {
+    return `${key}\u0001${provider}\u0001${name}\u0001${accountClass}\u0001${broad}\u0001${nonStd}\u0001${cond}`;
+  }
   return JSON.stringify([
-    row.product_key,
-    row.provider ?? '',
-    row.product_name ?? '',
-    row.account_class ?? '',
+    key,
+    provider,
+    name,
+    accountClass,
     row.broadly_available ?? null,
-    isNonStandard(row),
-    isConditionalDepositRate(row),
+    nonStd === '1',
+    cond === '1',
   ]);
 }
 
@@ -150,7 +161,7 @@ export async function buildSuitabilityIndex(
   // the existing chunkSize=0 opt-out for synchronous tooling/parity comparisons.
   const clockInterval = chunkSize > 0 ? Math.max(1, Math.min(32, Math.floor(chunkSize))) : 0;
   const sliceExpired = () => clockInterval > 0 &&
-    ++processed % clockInterval === 0 && Date.now() - sliceStarted >= 8;
+    ++processed % clockInterval === 0 && Date.now() - sliceStarted >= cooperativeSliceMs(8);
 
   for (const row of rows) {
     // The index is an existential product-key gate: once any identity passes,
@@ -221,19 +232,28 @@ export async function rebuildAndInstallSuitabilityIndex(
     // Same tick as the install, so one render sees the open gate and the new details together.
     for (const publish of callbacks) publish();
     installSuitabilityIndex(index);
-    try {
-      await cache.writeSuitabilityIndex({
-        schemaVersion: SUITABILITY_INDEX_SCHEMA_VERSION,
-        runDate: index.runDate,
-        coreSha: index.coreSha,
-        detailsSha: index.detailsSha,
-        allowed: [...index.allowed],
-      });
-    } catch (err) {
-      debugLog.warn(
-        'suitability',
-        `index cache write failed: ${String((err as Error)?.message ?? err)}`,
-      );
+    const persist = async () => {
+      // A deferred write must not overwrite a newer rebuild after publication refresh.
+      if (!isCurrent()) return;
+      try {
+        await cache.writeSuitabilityIndex({
+          schemaVersion: SUITABILITY_INDEX_SCHEMA_VERSION,
+          runDate: index.runDate,
+          coreSha: index.coreSha,
+          detailsSha: index.detailsSha,
+          allowed: [...index.allowed],
+        });
+      } catch (err) {
+        debugLog.warn(
+          'suitability',
+          `index cache write failed: ${String((err as Error)?.message ?? err)}`,
+        );
+      }
+    };
+    if (isFirstValuePending()) {
+      void afterFirstValue().then(persist);
+    } else {
+      await persist();
     }
     return index;
   })();

@@ -66,6 +66,16 @@ test('the Saved tab step allows the slow emulator transition from product detail
   assert.equal(step.thenTimeoutMs, 30000);
 });
 
+test('Save offer waits for the Saved control and retries a missed Save tap', () => {
+  const step = journey.find(s => s.name === 'Save offer');
+  assert.equal(step.thenTimeoutMs, 30000);
+  assert.equal(step.then.cls, 'Button');
+  assert.equal(replay({
+    edit: r => { r.steps[2].error = 'UI assertion failed: missing [{"label":"Saved","selected":true}]'; },
+    afterSave: [{ pkg, desc: 'Save', clickable: true, selected: false, bounds: [10, 10, 40, 40] }],
+  }).status, 'verification incomplete');
+});
+
 test('binds an absent banner to both visible offer Checked dates and rejects conflicting evidence', () => {
   const missing = r => { r.freshness.shown = null; };
   const checked = { ...row, text: 'Bank updated 14 Sept 2026 · Checked 28 Nov 2026' };

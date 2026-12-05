@@ -248,11 +248,29 @@ export function prepareMortgageComparisonRow(row: RateRow, context?: RateConditi
   return prepareComparisonMetadata(row, scopedFinancialConditionFacts(scopedRateConditions(sourceRowForPublicRow(row), 'Mortgage', context)));
 }
 export type PreparedMortgageComparisonRow = ReturnType<typeof prepareMortgageComparisonRow>;
+const UNVERIFIED_CONDITION_PRESENTATION: ReturnType<typeof scopedFinancialConditionFacts> = {
+  state: 'unverified',
+  eligibility: 'unassessed',
+  facts: [],
+  unresolved: [],
+};
+const EMPTY_BANDS: ReturnType<typeof alternativeBands> = [];
+
+function conditionFactsAndBands(source: ReturnType<typeof scopedFinancialConditionFacts>) {
+  return {
+    source,
+    lvrBands: source.facts.length ? alternativeBands(source.facts.filter(fact => fact.kind === 'published-lvr-range')) : EMPTY_BANDS,
+    amountBands: source.facts.length
+      ? alternativeBands(source.facts.filter(fact => fact.kind === 'published-balance-range'
+        && (fact.subject === 'loan-amount' || fact.subject === 'borrowing-amount')))
+      : EMPTY_BANDS,
+  };
+}
+
 function prepareComparisonMetadata(row: RateRow, source: ReturnType<typeof scopedFinancialConditionFacts>) {
-  return { source, range: lvrRangeForRow(row), amountBounds: listedAmountBounds(row),
-    lvrBands: alternativeBands(source.facts.filter(fact => fact.kind === 'published-lvr-range')),
-    amountBands: alternativeBands(source.facts.filter(fact => fact.kind === 'published-balance-range'
-      && (fact.subject === 'loan-amount' || fact.subject === 'borrowing-amount'))) };
+  const cached = conditionFactsAndBands(source);
+  return { source: cached.source, range: lvrRangeForRow(row), amountBounds: listedAmountBounds(row),
+    lvrBands: cached.lvrBands, amountBands: cached.amountBands };
 }
 
 /** Validate each product envelope once per synchronous batch, then yield before
@@ -268,18 +286,43 @@ export async function prepareMortgageComparisonRowsCooperatively(rows: readonly 
   for (const row of rows) {
     if (cancelled()) return null;
     sources.push(sourceRowForPublicRow(row));
-    if (now() - checkpoint >= cooperativeSliceMs(4)) { await yieldControl(); checkpoint = now(); }
+    if (now() - checkpoint >= cooperativeSliceMs(8)) { await yieldControl(); checkpoint = now(); }
   }
   // One reader caches each product envelope within this call. Avoid a forced
   // native yield per product: a catalogue can contain thousands of products.
   const scopes = await scopedRateConditionsForRowsCooperatively(sources, 'Mortgage', context, control);
   if (!scopes || cancelled()) return null;
   const prepared = new WeakMap<RateRow, PreparedMortgageComparisonRow>();
+  const unverifiedShared = conditionFactsAndBands(UNVERIFIED_CONDITION_PRESENTATION);
+  const factsByScopeKey = new Map<string, ReturnType<typeof conditionFactsAndBands>>();
   checkpoint = now();
   for (let index = 0; index < rows.length; index++) {
     if (cancelled()) return null;
-    prepared.set(rows[index], prepareComparisonMetadata(rows[index], scopedFinancialConditionFacts(scopes[index])));
-    if (now() - checkpoint >= cooperativeSliceMs(4)) { await yieldControl(); checkpoint = now(); }
+    const scope = scopes[index];
+    const sourceRow = sources[index];
+    let shared: ReturnType<typeof conditionFactsAndBands>;
+    if (scope.status !== 'available') {
+      shared = unverifiedShared;
+    } else if (sourceRow.rate_index != null) {
+      const key = `${sourceRow.product_key}\u0001${sourceRow.rate_index}`;
+      let cached = factsByScopeKey.get(key);
+      if (!cached) {
+        cached = conditionFactsAndBands(scopedFinancialConditionFacts(scope));
+        factsByScopeKey.set(key, cached);
+      }
+      shared = cached;
+    } else {
+      shared = conditionFactsAndBands(scopedFinancialConditionFacts(scope));
+    }
+    const row = rows[index];
+    prepared.set(row, {
+      source: shared.source,
+      range: lvrRangeForRow(row),
+      amountBounds: listedAmountBounds(row),
+      lvrBands: shared.lvrBands,
+      amountBands: shared.amountBands,
+    });
+    if (now() - checkpoint >= cooperativeSliceMs(8)) { await yieldControl(); checkpoint = now(); }
   }
   return cancelled() ? null : prepared;
 }
