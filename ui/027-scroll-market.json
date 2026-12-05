@@ -1,0 +1,358 @@
+[
+ {
+  "label": "Market",
+  "at": [
+   360,
+   149
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   672,
+   149
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   803
+  ]
+ },
+ {
+  "label": "Recent movements",
+  "at": [
+   269,
+   140
+  ]
+ },
+ {
+  "label": "5 Dec 2026",
+  "at": [
+   617,
+   132
+  ]
+ },
+ {
+  "label": "Last 7 days · 5 banks · ↑ 2 · ↓ 3",
+  "id": "market-pulse",
+  "at": [
+   360,
+   172
+  ]
+ },
+ {
+  "label": "Easy Street · Decrease · Home loans · Average −55.0 bps · 3/13 products · 5 Dec 2026 · Median 6.69% → 6.54%",
+  "flags": "tap",
+  "at": [
+   360,
+   288
+  ]
+ },
+ {
+  "label": "Easy Street",
+  "at": [
+   314,
+   214
+  ]
+ },
+ {
+  "label": "Easy Street",
+  "at": [
+   66,
+   259
+  ]
+ },
+ {
+  "label": "Decrease · Home loans · 3/13 products · 5 Dec 2026",
+  "at": [
+   314,
+   259
+  ]
+ },
+ {
+  "label": "−55.0 bps",
+  "at": [
+   626,
+   237
+  ]
+ },
+ {
+  "label": "Average",
+  "at": [
+   638,
+   281
+  ]
+ },
+ {
+  "label": "Median 6.69% → 6.54%",
+  "at": [
+   314,
+   323
+  ]
+ },
+ {
+  "label": "Regional Australia Bank · Decrease · Home loans · Average −19.0 bps · 2/4 products · 5 Dec 2026 · Median 6.85% → 6.85%",
+  "flags": "tap",
+  "at": [
+   360,
+   500
+  ]
+ },
+ {
+  "label": "Regional Australia Bank",
+  "at": [
+   314,
+   436
+  ]
+ },
+ {
+  "label": "Regional Australia Bank",
+  "at": [
+   66,
+   500
+  ]
+ },
+ {
+  "label": "Decrease · Home loans · 2/4 products · 5 Dec 2026",
+  "at": [
+   314,
+   500
+  ]
+ },
+ {
+  "label": "−19.0 bps",
+  "at": [
+   626,
+   478
+  ]
+ },
+ {
+  "label": "Average",
+  "at": [
+   638,
+   522
+  ]
+ },
+ {
+  "label": "Median 6.85% → 6.85%",
+  "at": [
+   314,
+   564
+  ]
+ },
+ {
+  "label": "Broken Hill Bank · Increase · Home loans · Average +25.0 bps · 5/11 products · 4 Dec 2026 · Median 7.14% → 7.24%",
+  "flags": "tap",
+  "at": [
+   360,
+   741
+  ]
+ },
+ {
+  "label": "Broken Hill Bank",
+  "at": [
+   314,
+   677
+  ]
+ },
+ {
+  "label": "Broken Hill Bank",
+  "at": [
+   66,
+   741
+  ]
+ },
+ {
+  "label": "Increase · Home loans · 5/11 products · 4 Dec 2026",
+  "at": [
+   314,
+   741
+  ]
+ },
+ {
+  "label": "+25.0 bps",
+  "at": [
+   626,
+   719
+  ]
+ },
+ {
+  "label": "Average",
+  "at": [
+   638,
+   763
+  ]
+ },
+ {
+  "label": "Median 7.14% → 7.24%",
+  "at": [
+   314,
+   805
+  ]
+ },
+ {
+  "label": "Macquarie Bank Limited · Decrease · Home loans · Average −25.0 bps · 2/2 products · 4 Dec 2026 · Median 6.84% → 6.64%",
+  "flags": "tap",
+  "at": [
+   360,
+   982
+  ]
+ },
+ {
+  "label": "Macquarie Bank Limited",
+  "at": [
+   314,
+   918
+  ]
+ },
+ {
+  "label": "Macquarie Bank Limited",
+  "at": [
+   66,
+   982
+  ]
+ },
+ {
+  "label": "Decrease · Home loans · 2/2 products · 4 Dec 2026",
+  "at": [
+   314,
+   982
+  ]
+ },
+ {
+  "label": "−25.0 bps",
+  "at": [
+   626,
+   960
+  ]
+ },
+ {
+  "label": "Average",
+  "at": [
+   638,
+   1004
+  ]
+ },
+ {
+  "label": "Median 6.84% → 6.64%",
+  "at": [
+   314,
+   1046
+  ]
+ },
+ {
+  "label": "MoveBank · Increase · Home loans · Average +20.0 bps · 8/8 products · 2 Dec 2026 · Median 6.59% → 6.69%",
+  "flags": "tap",
+  "at": [
+   360,
+   1223
+  ]
+ },
+ {
+  "label": "MoveBank",
+  "at": [
+   314,
+   1159
+  ]
+ },
+ {
+  "label": "MoveBank",
+  "at": [
+   66,
+   1223
+  ]
+ },
+ {
+  "label": "Increase · Home loans · 8/8 products · 2 Dec 2026",
+  "at": [
+   314,
+   1223
+  ]
+ },
+ {
+  "label": "+20.0 bps",
+  "at": [
+   626,
+   1201
+  ]
+ },
+ {
+  "label": "Average",
+  "at": [
+   638,
+   1245
+  ]
+ },
+ {
+  "label": "Median 6.59% → 6.69%",
+  "at": [
+   314,
+   1287
+  ]
+ },
+ {
+  "label": "Show more",
+  "flags": "tap",
+  "at": [
+   360,
+   1372
+  ]
+ },
+ {
+  "label": "Show more",
+  "at": [
+   361,
+   1385
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap,sel",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "sel",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]

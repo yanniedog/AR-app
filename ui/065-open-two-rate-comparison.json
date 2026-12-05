@@ -1,0 +1,167 @@
+[
+ {
+  "label": "Navigate up",
+  "flags": "tap",
+  "at": [
+   56,
+   141
+  ]
+ },
+ {
+  "label": "Compare",
+  "at": [
+   234,
+   141
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   640,
+   141
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   899
+  ]
+ },
+ {
+  "label": "Differences",
+  "at": [
+   360,
+   253
+  ]
+ },
+ {
+  "label": "Cairns bank · CLASSIC HOME LOAN VARIABLE 60-80 LVR PI · 1 / 2",
+  "at": [
+   360,
+   951
+  ]
+ },
+ {
+  "label": "Cairns bank · CLASSIC HOME LOAN VARIABLE 60-80 LVR PI",
+  "flags": "tap",
+  "at": [
+   360,
+   404
+  ]
+ },
+ {
+  "label": "Cairns bank",
+  "at": [
+   68,
+   370
+  ]
+ },
+ {
+  "label": "CLASSIC HOME LOAN VARIABLE 60-80 LVR PI",
+  "at": [
+   324,
+   382
+  ]
+ },
+ {
+  "label": "Lowest rate",
+  "at": [
+   616,
+   361
+  ]
+ },
+ {
+  "label": "Cairns bank",
+  "at": [
+   324,
+   454
+  ]
+ },
+ {
+  "label": "Comparison rate",
+  "at": [
+   360,
+   522
+  ]
+ },
+ {
+  "label": "6.00%",
+  "at": [
+   360,
+   586
+  ]
+ },
+ {
+  "label": "Payable rate",
+  "at": [
+   360,
+   674
+  ]
+ },
+ {
+  "label": "6.54%",
+  "at": [
+   360,
+   714
+  ]
+ },
+ {
+  "label": "Listed LVR",
+  "at": [
+   360,
+   787
+  ]
+ },
+ {
+  "label": ">60.0%–80.0%",
+  "at": [
+   360,
+   827
+  ]
+ },
+ {
+  "label": "Fees",
+  "at": [
+   360,
+   900
+  ]
+ },
+ {
+  "label": "Ongoing fee: $12 · Event fee: $20 · Conditions: Unverified · Ongoing fee: $25 · Conditions: Unverified · Event fee: $12 ",
+  "at": [
+   360,
+   1080
+  ]
+ },
+ {
+  "label": "Eligibility",
+  "at": [
+   360,
+   1293
+  ]
+ },
+ {
+  "label": "Minimum age: 18 years · Individual applicants: Required · Residency status: Australian citizen",
+  "at": [
+   360,
+   1353
+  ]
+ },
+ {
+  "label": "Features",
+  "at": [
+   360,
+   1446
+  ]
+ },
+ {
+  "label": "Redraw facility: Conditions apply · Conditions: Unverified · Early / extra repayments: Conditions apply · Conditions: Un",
+  "at": [
+   360,
+   1526
+  ]
+ }
+]
