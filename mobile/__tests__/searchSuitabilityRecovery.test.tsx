@@ -150,7 +150,8 @@ beforeEach(() => {
   jest.spyOn(globalThis, 'requestAnimationFrame').mockImplementation(callback => { callback(0); return 0; });
   const fixture = rateConditionFixture();
   mockState = { ...fixture, prefs: { ...DEFAULT_PREFS, enableDeepSearch: false }, subscriptions: [], hydrated: true, activeSection: 'TD', setActiveSection: jest.fn(),
-    detailsLoading: false, ensureDetails: mockEnsureDetails, searchIndexStatus: 'idle' };
+    detailsLoading: false, ensureDetails: mockEnsureDetails, searchIndexStatus: 'idle',
+    source: 'remote', offline: false, coreAssetState: { status: 'live', data: fixture.coreIntegrity } };
   setSuitabilityAllowed(new Set(), { rebuildClosed: true });
   installMandatoryEligibility({ active: false, loading: false, rows: new WeakSet(), productKeys: new Set() });
 });
@@ -745,7 +746,10 @@ test.each([
     expect(actions.props.icon).toBe('ellipsis-horizontal');
     // Every toolbar action carries a short visible label; the sort label lives on Sort.
     expect(controls.map(control => control.props.label)).toEqual(['Filter', 'Advertised', 'Compare', 'Lenders', 'More']);
-    expect(tree.root.findByProps({ testID: 'rates-task-controls' }).findAllByType('AppText' as any)).toHaveLength(0);
+    const taskControls = tree.root.findByProps({ testID: 'rates-task-controls' });
+    // Observation chips may render AppText facts; toolbar actions remain IconAction-only.
+    expect(taskControls.findByProps({ testID: 'rates-observation-header' })).toBeTruthy();
+    expect(controls.every(control => control.type === 'IconAction')).toBe(true);
     expect(tree.root.findByType('FlashList' as any).props.contentContainerStyle.paddingTop).toBe(0);
     act(() => controls[0].props.onPress());
     const filter = tree.root.findByType('FilterSheet' as any);
