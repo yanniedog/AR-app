@@ -43,15 +43,19 @@ function PublishedDeposits({ section, productKey, allRates }: { section: 'Saving
   const pageSize = useStore(state => normalizeRatesPageSize(state.prefs.ratesPageSize));
   useSuitabilityRevision();
   // Same /catalogue path with different view params does not push a stack entry, so
-  // the hardware back key would leave the Savings catalogue instead of groups.
+  // the hardware back key would skip groups or Rates. Intercept both hops.
   useEffect(() => {
-    if (!allRates) return undefined;
+    if (productKey) return undefined;
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
-      router.replace({ pathname: '/catalogue', params: { view: 'published', section } });
+      if (allRates) {
+        router.replace({ pathname: '/catalogue', params: { view: 'published', section } });
+        return true;
+      }
+      router.replace('/(tabs)/browse');
       return true;
     });
     return () => sub.remove();
-  }, [allRates, section]);
+  }, [allRates, productKey, section]);
   const rows = core?.sections[section].rates ?? noRows;
   const products = useMemo(() => depositProducts(rows), [rows]);
   const results = useMemo(() => {
