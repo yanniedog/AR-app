@@ -1,0 +1,345 @@
+[
+ {
+  "label": "Rates",
+  "at": [
+   361,
+   149
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   673,
+   149
+  ]
+ },
+ {
+  "label": "Home loans",
+  "flags": "tap,sel",
+  "at": [
+   134,
+   277
+  ]
+ },
+ {
+  "label": "Home loans",
+  "at": [
+   133,
+   275
+  ]
+ },
+ {
+  "label": "Savings",
+  "flags": "tap",
+  "at": [
+   360,
+   277
+  ]
+ },
+ {
+  "label": "Savings",
+  "at": [
+   360,
+   275
+  ]
+ },
+ {
+  "label": "Term deposits",
+  "flags": "tap",
+  "at": [
+   587,
+   277
+  ]
+ },
+ {
+  "label": "Term deposits",
+  "at": [
+   586,
+   275
+  ]
+ },
+ {
+  "label": "Observed: 6 Dec 2026 · Partial",
+  "id": "rates-observation-header",
+  "at": [
+   360,
+   365
+  ]
+ },
+ {
+  "label": "Search",
+  "flags": "tap",
+  "at": [
+   386,
+   463
+  ]
+ },
+ {
+  "label": "Temporary filters",
+  "flags": "tap",
+  "at": [
+   80,
+   585
+  ]
+ },
+ {
+  "label": "Filter",
+  "at": [
+   80,
+   607
+  ]
+ },
+ {
+  "label": "Sort",
+  "flags": "tap,off",
+  "at": [
+   203,
+   585
+  ]
+ },
+ {
+  "label": "Sort",
+  "at": [
+   203,
+   607
+  ]
+ },
+ {
+  "label": "Compare",
+  "flags": "tap,off",
+  "at": [
+   347,
+   585
+  ]
+ },
+ {
+  "label": "Compare",
+  "at": [
+   347,
+   607
+  ]
+ },
+ {
+  "label": "Lenders",
+  "flags": "tap",
+  "at": [
+   504,
+   585
+  ]
+ },
+ {
+  "label": "Lenders",
+  "at": [
+   504,
+   607
+  ]
+ },
+ {
+  "label": "Search actions",
+  "flags": "tap",
+  "at": [
+   640,
+   585
+  ]
+ },
+ {
+  "label": "More",
+  "at": [
+   640,
+   607
+  ]
+ },
+ {
+  "label": "311 products",
+  "at": [
+   360,
+   669
+  ]
+ },
+ {
+  "label": "Clear all filters",
+  "flags": "tap",
+  "at": [
+   360,
+   755
+  ]
+ },
+ {
+  "label": "Clear all filters",
+  "at": [
+   386,
+   755
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   1106
+  ]
+ },
+ {
+  "label": "100% Loan Offset, TheMutualBank, TRANS_AND_SAVINGS_ACCOUNTS, No listed rate",
+  "flags": "tap",
+  "at": [
+   360,
+   892
+  ]
+ },
+ {
+  "label": "100% Loan Offset",
+  "at": [
+   384,
+   852
+  ]
+ },
+ {
+  "label": "TRANS_AND_SAVINGS_ACCOUNTS",
+  "at": [
+   384,
+   892
+  ]
+ },
+ {
+  "label": "No listed rate",
+  "at": [
+   384,
+   932
+  ]
+ },
+ {
+  "label": "2 YEAR DISCOUNTED BASIC VARIABLE LOAN OWNER OCCUPIED P&I, Macarthur Credit Union LTD, RESIDENTIAL_MORTGAGES, No listed r",
+  "flags": "tap",
+  "at": [
+   360,
+   1036
+  ]
+ },
+ {
+  "label": "2 YEAR DISCOUNTED BASIC VARIABLE LOAN OWNER OCCUPIED P&I",
+  "at": [
+   384,
+   996
+  ]
+ },
+ {
+  "label": "RESIDENTIAL_MORTGAGES",
+  "at": [
+   384,
+   1036
+  ]
+ },
+ {
+  "label": "No listed rate",
+  "at": [
+   384,
+   1076
+  ]
+ },
+ {
+  "label": "Alliance Savings Account, Judo Bank, TRANS_AND_SAVINGS_ACCOUNTS, No listed rate",
+  "flags": "tap",
+  "at": [
+   360,
+   1180
+  ]
+ },
+ {
+  "label": "Alliance Savings Account",
+  "at": [
+   384,
+   1140
+  ]
+ },
+ {
+  "label": "TRANS_AND_SAVINGS_ACCOUNTS",
+  "at": [
+   384,
+   1180
+  ]
+ },
+ {
+  "label": "No listed rate",
+  "at": [
+   384,
+   1220
+  ]
+ },
+ {
+  "label": "Allium Money Prem Inv Offset, Gateway Bank, TRANS_AND_SAVINGS_ACCOUNTS, No listed rate",
+  "flags": "tap",
+  "at": [
+   360,
+   1322
+  ]
+ },
+ {
+  "label": "Allium Money Prem Inv Offset",
+  "at": [
+   384,
+   1284
+  ]
+ },
+ {
+  "label": "TRANS_AND_SAVINGS_ACCOUNTS",
+  "at": [
+   384,
+   1324
+  ]
+ },
+ {
+  "label": "No listed rate",
+  "at": [
+   384,
+   1364
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap,sel",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "sel",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]
