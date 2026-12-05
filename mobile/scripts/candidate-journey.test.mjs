@@ -14,7 +14,8 @@ function replay({ source = [row, star], saved = [savedRows, savedStar], offer = 
   Object.assign(steps[1], { tapped: row.desc, at: [50, 38] });
   const report = { steps, freshness: { shown: '2026-11-28' } };
   edit(report);
-  return evaluate(report, s => s.name === 'Rates' ? source : s.name === 'Offer' ? offer : s.name === 'Save offer' ? afterSave : saved);
+  return evaluate(report, s => s.name === 'Rates' ? source : s.name === 'Offer' ? offer
+    : s.name === 'Keep alerts off' || s.name === 'Save offer' ? afterSave : saved);
 }
 
 test('binds the tap to the saved product and tier, with overlapping visible row bounds', () => {
@@ -31,12 +32,20 @@ test('binds the tap to the saved product and tier, with overlapping visible row 
 test('fails on product evidence regardless of capture-gap order', () => {
   const error = 'UI assertion failed: missing Market';
   for (const edit of [
-    r => { r.steps[3].error = error; r.steps[4].error = 'app hierarchy unavailable'; },
-    r => { r.steps[0].error = 'app hierarchy unavailable'; r.steps[3].error = 'UI assertion failed: missing Saved rates'; },
+    r => { r.steps[4].error = error; r.steps[5].error = 'app hierarchy unavailable'; },
+    r => { r.steps[0].error = 'app hierarchy unavailable'; r.steps[4].error = 'UI assertion failed: missing Saved rates'; },
     r => { r.steps[0].error = 'app hierarchy unavailable'; r.steps[1].anr = true; },
     r => { r.steps[1].alive = false; },
     r => { r.freshness.shown = '2026-12-01'; },
   ]) assert.equal(replay({ edit }).status, 'failed');
+});
+
+test('first Save dismisses Enable alerts before asserting Saved', () => {
+  const save = journey.find(s => s.name === 'Save offer');
+  const dismiss = journey.find(s => s.name === 'Keep alerts off');
+  assert.deepEqual(save.then, { label: 'Not now', clickable: true });
+  assert.equal(dismiss.tap.label, 'Not now');
+  assert.deepEqual(dismiss.then, { label: 'Saved', selected: true, clickable: true });
 });
 
 test('retries a capture gap exactly once and preserves the second outcome', () => {

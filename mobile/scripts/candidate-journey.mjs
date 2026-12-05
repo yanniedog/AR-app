@@ -11,7 +11,10 @@ const rates = { label: 'Temporary filters', clickable: true };
 export const journey = [
   { name: 'Rates', launch: true, then: [rates, { label: 'Home loans', selected: true }, card], thenTimeoutMs: 30000 },
   { name: 'Offer', tap: card, then: [{ label: 'Save', clickable: true }, 'Calculate'] },
-  { name: 'Save offer', tap: { label: 'Save', clickable: true }, then: { label: 'Saved', selected: true, clickable: true } },
+  // First Save with alerts off shows Enable alerts; dismiss before asserting Saved.
+  { name: 'Save offer', tap: { label: 'Save', clickable: true }, then: { label: 'Not now', clickable: true } },
+  { name: 'Keep alerts off', tap: { label: 'Not now', clickable: true },
+    then: { label: 'Saved', selected: true, clickable: true } },
   { name: 'Saved rates', tap: { label: 'Saved', cls: 'View', selected: false, clickable: true },
     then: [{ label: 'Saved', selected: true, cls: 'View' }, 'Saved rates', { id: 'saved-product-rows' }], thenTimeoutMs: 30000 },
   { name: 'Market', tap: { label: 'Market', clickable: true }, then: { label: 'Bank rates' } },
@@ -48,7 +51,8 @@ export function evaluate(report, nodesFor) {
   }).format(new Date(day + 'T00:00:00Z'));
   // The update banner can disappear. Product detail renders its edition from
   // core.run_date as a structured Checked fact both before and after saving.
-  const checked = ['Offer', 'Save offer'].map(name => nodesFor(byName.get(name)).filter(visible)
+  // Offer is pre-save product detail; Keep alerts off is post-save after the nudge dialog.
+  const checked = ['Offer', 'Keep alerts off'].map(name => nodesFor(byName.get(name)).filter(visible)
     .map(n => /^(?:Bank updated [^·]+ · )?Checked (\d{1,2} [A-Za-z]+ \d{4})$/.exec(n.text ?? '')?.[1]).filter(Boolean));
   const shown = report.freshness?.shown;
   if ((shown != null && shown !== day) || checked.flat().some(date => date !== expectedDate)) {
