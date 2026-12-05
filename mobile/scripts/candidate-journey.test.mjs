@@ -43,9 +43,12 @@ test('fails on product evidence regardless of capture-gap order', () => {
 test('first Save dismisses Enable alerts before asserting Saved', () => {
   const save = journey.find(s => s.name === 'Save offer');
   const dismiss = journey.find(s => s.name === 'Keep alerts off');
+  assert.equal(save.think, 800);
+  assert.equal(save.thenTimeoutMs, 30000);
   assert.deepEqual(save.then, { label: 'Not now', clickable: true });
   assert.equal(dismiss.tap.label, 'Not now');
-  assert.deepEqual(dismiss.then, { label: 'Saved', selected: true, clickable: true });
+  assert.deepEqual(dismiss.then, { label: 'Saved', cls: 'Button', selected: true, clickable: true });
+  assert.equal(dismiss.thenTimeoutMs, 30000);
 });
 
 test('retries a capture gap exactly once and preserves the second outcome', () => {
@@ -73,6 +76,19 @@ test('an app crash or ANR survives process restart and unrelated processes are i
 test('the Saved tab step allows the slow emulator transition from product detail', () => {
   const step = journey.find(s => s.name === 'Saved rates');
   assert.equal(step.thenTimeoutMs, 30000);
+});
+
+test('Save offer / Keep alerts off retries a missed Save tap', () => {
+  const dismiss = journey.find(s => s.name === 'Keep alerts off');
+  assert.equal(dismiss.then.cls, 'Button');
+  assert.equal(replay({
+    edit: r => { r.steps[2].error = 'UI assertion failed: missing [{"label":"Not now","clickable":true}]'; },
+    afterSave: [{ pkg, desc: 'Save', clickable: true, selected: false, bounds: [10, 10, 40, 40] }],
+  }).status, 'verification incomplete');
+  assert.equal(replay({
+    edit: r => { r.steps[3].error = 'UI assertion failed: missing [{"label":"Saved","selected":true}]'; },
+    afterSave: [{ pkg, desc: 'Save', clickable: true, selected: false, bounds: [10, 10, 40, 40] }],
+  }).status, 'verification incomplete');
 });
 
 test('binds an absent banner to both visible offer Checked dates and rejects conflicting evidence', () => {
