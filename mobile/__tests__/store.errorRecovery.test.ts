@@ -116,11 +116,44 @@ describe('store error recovery', () => {
       .mockResolvedValue({ type: 'WIFI' });
   });
 
-  it('legacy sample action cannot install business data from the APK', async () => {
-    await useStore.getState().loadSampleFallback();
-    expect(useStore.getState().status).toBe('error');
-    expect(useStore.getState().core).toBeNull();
-    expect(mockWriteBundle).not.toHaveBeenCalled();
+  it('dated sample fallback installs a labelled offline pack from the APK', async () => {
+    const observed = Date.parse(sampleManifest.generated_at);
+    jest.useFakeTimers().setSystemTime(observed);
+    try {
+      mockWriteBundle.mockResolvedValue(undefined);
+      await useStore.getState().loadSampleFallback();
+      const state = useStore.getState();
+      expect(state.status).toBe('ready');
+      expect(state.source).toBe('sample');
+      expect(state.core?.run_date).toBe(sampleManifest.run_date);
+      expect(state.coreAssetState.status).toBe('sample');
+      expect(mockWriteBundle).toHaveBeenCalled();
+      const meta = mockWriteBundle.mock.calls[0][0];
+      expect(meta.source).toBe('sample');
+      expect(meta.manifest.run_date).toBe(sampleManifest.run_date);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('bootstrap seeds the dated sample when cache and network are empty', async () => {
+    const observed = Date.parse(sampleManifest.generated_at);
+    jest.useFakeTimers().setSystemTime(observed);
+    try {
+      mockReadBundle.mockResolvedValue(null);
+      mockWriteBundle.mockResolvedValue(undefined);
+      mockFetchManifest.mockRejectedValue(new Error('Server error 502'));
+      resetStore();
+      useStore.setState({ status: 'idle', error: null, core: null, offline: false });
+      await useStore.getState().bootstrap({ skipRefresh: true });
+      const state = useStore.getState();
+      expect(state.status).toBe('ready');
+      expect(state.source).toBe('sample');
+      expect(state.core?.run_date).toBe(sampleManifest.run_date);
+      expect(mockWriteBundle).toHaveBeenCalled();
+    } finally {
+      jest.useRealTimers();
+    }
   });
 
   it('retryDataLoad bootstraps from cache then refreshes when bundle exists', async () => {
@@ -169,7 +202,7 @@ describe('store error recovery', () => {
     }
   });
 
-  it('retains but does not display old sample cache', async () => {
+  it('ignores a stale sample cache and reseeds the current dated pack', async () => {
     const bundledObserved = Date.parse(sampleManifest.generated_at);
     const oldGeneratedAt = new Date(
       bundledObserved - (SAMPLE_MAX_AGE_DAYS + 1) * 86400000,
@@ -190,18 +223,20 @@ describe('store error recovery', () => {
         },
         core: oldCore,
       });
+      mockWriteBundle.mockResolvedValue(undefined);
 
       await useStore.getState().bootstrap({ skipRefresh: true });
 
-      expect(useStore.getState().core).toBeNull();
-      expect(useStore.getState().status).toBe('error');
-      expect(mockWriteBundle).not.toHaveBeenCalled();
+      expect(useStore.getState().status).toBe('ready');
+      expect(useStore.getState().source).toBe('sample');
+      expect(useStore.getState().core?.run_date).toBe(sampleManifest.run_date);
+      expect(mockWriteBundle).toHaveBeenCalled();
     } finally {
       jest.useRealTimers();
     }
   });
 
-  it('does not replace an old sample with another bundled dataset', async () => {
+  it('replaces a superseded sample cache with the current dated pack', async () => {
     const oldManifest: Manifest = {
       ...sampleManifest,
       run_date: '2026-05-19',
@@ -220,14 +255,19 @@ describe('store error recovery', () => {
       },
       core: { ...sampleCore, run_date: '2026-05-19' },
     });
+    mockWriteBundle.mockResolvedValue(undefined);
     useStore.setState({ status: 'idle', core: null, manifest: null, error: null });
+    jest.useFakeTimers().setSystemTime(new Date(sampleManifest.generated_at));
+    try {
+      await useStore.getState().bootstrap({ skipRefresh: true });
 
-    await useStore.getState().bootstrap({ skipRefresh: true });
-
-    expect(mockWriteBundle).not.toHaveBeenCalled();
-    expect(useStore.getState().status).toBe('error');
-    expect(useStore.getState().manifest).toBeNull();
-    expect(useStore.getState().core).toBeNull();
+      expect(mockWriteBundle).toHaveBeenCalled();
+      expect(useStore.getState().status).toBe('ready');
+      expect(useStore.getState().source).toBe('sample');
+      expect(useStore.getState().core?.run_date).toBe(sampleManifest.run_date);
+    } finally {
+      jest.useRealTimers();
+    }
   });
 
   it('fails closed on cached startup until the exact post-ingest suitability index is rebuilt', async () => {
@@ -306,20 +346,27 @@ describe('store error recovery', () => {
     }
   });
 
-  it('bootstrap preserves failure when downloaded cache cannot be written', async () => {
+  it('bootstrap preserves failure when the dated sample cannot be written', async () => {
     useStore.setState({ status: 'idle', core: null, error: null });
     mockReadBundle.mockResolvedValue(null);
-    mockWriteBundle.mockRejectedValueOnce(new Error('disk full'));
-    await useStore.getState().bootstrap();
-    const state = useStore.getState();
-    expect(state.status).toBe('error');
-    expect(state.error).toContain('disk full');
-    expect(state.core).toBeNull();
+    mockWriteBundle.mockRejectedValue(new Error('disk full'));
+    jest.useFakeTimers().setSystemTime(new Date(sampleManifest.generated_at));
+    try {
+      await useStore.getState().bootstrap({ skipRefresh: true });
+      const state = useStore.getState();
+      expect(state.status).toBe('error');
+      expect(state.error).toContain('disk full');
+      expect(state.core).toBeNull();
+    } finally {
+      jest.useRealTimers();
+    }
   });
 
-  it('retryDataLoad holds one steady error state while a cold retry runs', async () => {
+  it('retryDataLoad recovers with a labelled sample instead of staying empty', async () => {
     mockReadBundle.mockResolvedValue(null);
+    mockWriteBundle.mockResolvedValue(undefined);
     mockFetchManifest.mockRejectedValue(new Error('network error'));
+    jest.useFakeTimers().setSystemTime(new Date(sampleManifest.generated_at));
     const statuses: string[] = [];
     const retrying: boolean[] = [];
     const unsubscribe = useStore.subscribe((state) => {
@@ -330,23 +377,34 @@ describe('store error recovery', () => {
       await useStore.getState().retryDataLoad({ automatic: true });
     } finally {
       unsubscribe();
+      jest.useRealTimers();
     }
-    expect(new Set(statuses)).toEqual(new Set(['error']));
+    expect(statuses).toContain('ready');
+    expect(statuses).not.toContain('idle');
     expect(retrying[0]).toBe(true);
     expect(useStore.getState().retrying).toBe(false);
+    expect(useStore.getState().status).toBe('ready');
+    expect(useStore.getState().source).toBe('sample');
     expect(useStore.getState().loadFailure).toEqual(expect.objectContaining({ kind: 'network' }));
     expect(useStore.getState().offline).toBe(true);
   });
 
-  it('a server failure is not reported as offline', async () => {
+  it('a server failure keeps online classification while showing dated sample', async () => {
     const { PayloadTransportError } = jest.requireActual('../src/data/loadFailure');
     mockReadBundle.mockResolvedValue(null);
+    mockWriteBundle.mockResolvedValue(undefined);
     mockFetchManifest.mockRejectedValue(new PayloadTransportError('http', 500));
-    await useStore.getState().retryDataLoad();
-    const state = useStore.getState();
-    expect(state.status).toBe('error');
-    expect(state.offline).toBe(false);
-    expect(state.loadFailure).toEqual(expect.objectContaining({ kind: 'server', httpStatus: 500 }));
+    jest.useFakeTimers().setSystemTime(new Date(sampleManifest.generated_at));
+    try {
+      await useStore.getState().retryDataLoad();
+      const state = useStore.getState();
+      expect(state.status).toBe('ready');
+      expect(state.source).toBe('sample');
+      expect(state.offline).toBe(false);
+      expect(state.loadFailure).toEqual(expect.objectContaining({ kind: 'server', httpStatus: 500 }));
+    } finally {
+      jest.useRealTimers();
+    }
   });
 
   it('a successful retry clears the load failure', async () => {

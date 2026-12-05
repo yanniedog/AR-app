@@ -10,7 +10,12 @@ import { debugLog } from '../lib/debugLog';
 import { logRetry, logSuitabilityExclusions } from '../lib/degradationLog';
 import { yieldToPaintFrames, yieldToUi } from '../lib/yieldToUi';
 import { countSuitabilityExclusions } from './access';
-import { noDataErrorMessage, readValidatedHistoryBanks } from './storeHelpers';
+import {
+  installSampleSeed,
+  noDataErrorMessage,
+  readValidatedHistoryBanks,
+  sampleAgeErrorMessage,
+} from './storeHelpers';
 import { SECTION_ORDER } from '../constants';
 import type { CorePayload } from '../types';
 import { normalizeProductHistoryPayload } from './productHistory';
@@ -20,6 +25,13 @@ import {
   closeSuitabilityGateUntilRebuild,
   hydrateSuitabilityIndex,
 } from './suitabilityIndex';
+import {
+  sampleCore,
+  sampleCoreIntegrity,
+  sampleFallbackIsUsable,
+  sampleManifest,
+  sampleManifestIsUsable,
+} from './sample';
 
 function reportSuitabilityExclusions(core: CorePayload | null | undefined): void {
   if (!core) return;
@@ -33,6 +45,41 @@ function deferSuitabilityReport(core: CorePayload, get: StoreGet): void {
   if (process.env.NODE_ENV === 'test') return;
   void yieldToUi().then(() => {
     if (get().core?.run_date === core.run_date) reportSuitabilityExclusions(core);
+  });
+}
+
+function applySampleReadyState(
+  set: StoreSet,
+  extras: Partial<AppState> = {},
+): void {
+  clearSuitabilityIndex();
+  set({
+    core: sampleCore,
+    coreIntegrity: sampleCoreIntegrity,
+    coreAssetState: { status: 'sample', data: sampleCoreIntegrity },
+    manifest: sampleManifest,
+    productEvidenceHead: null,
+    source: 'sample',
+    status: 'ready',
+    error: null,
+    details: null,
+    searchIndex: null,
+    searchIndexStatus: 'unavailable',
+    searchIndexError: 'Deep search is not included in the offline sample.',
+    historyBanks: null,
+    historyBanksError: null,
+    bankInsights: null,
+    bankInsightsError: null,
+    bankSpreadHistory: null,
+    bankSpreadHistoryError: null,
+    rbaCalendar: null,
+    rbaCalendarSha: null,
+    rbaCalendarError: null,
+    productHistory: null,
+    productHistoryError: null,
+    pendingIngestRunDate: null,
+    bankRateHistoryLoading: false,
+    ...extras,
   });
 }
 
@@ -62,8 +109,23 @@ export function createBootstrapActions(
         const prefs = get().prefs;
         const cachedBundle = await cache.readBundle();
         bootMark('cache-read');
-        // Retain old sample bytes on disk, but require a verified downloaded dataset.
-        const bundle = cachedBundle?.meta.source === 'sample' ? null : cachedBundle;
+        // Prefer last-good remote/cache. Keep a dated sample cache only while
+        // it still matches the bundled pack and sits inside the safety window.
+        const staleSample =
+          cachedBundle?.meta.source === 'sample' &&
+          (
+            !sampleManifestIsUsable(cachedBundle.meta.manifest) ||
+            cachedBundle.meta.coreSha !== sampleManifest.files.core.sha256 ||
+            cachedBundle.meta.manifest.files.core.sha256 !== sampleManifest.files.core.sha256 ||
+            cachedBundle.core.run_date !== sampleCore.run_date
+          );
+        const bundle = staleSample ? null : cachedBundle;
+        if (staleSample) {
+          debugLog.warn(
+            'store',
+            `ignoring stale or replaced bundled sample cache observed ${cachedBundle?.meta.manifest.run_date}`,
+          );
+        }
         const [rawCachedSearch, cachedOptionalMeta, cachedHistory, cachedProductHistory, cachedPreviousRateEdition] = await Promise.all([
           effectiveDeepSearch(prefs) ? cache.readSearchIndex() : Promise.resolve(null),
           effectiveDeepSearch(prefs) ? cache.readOptionalMeta() : Promise.resolve(null),
@@ -126,7 +188,7 @@ export function createBootstrapActions(
             source: bundle.meta.source,
             status: 'ready',
             error: null,
-            bankRateHistoryLoading: true,
+            bankRateHistoryLoading: bundle.meta.source !== 'sample',
             ...(cachedSearch
               ? { searchIndex: cachedSearch, searchIndexStatus: 'ready' as const, searchIndexError: null }
               : { searchIndexStatus: 'idle' as const, searchIndexError: null }),
@@ -135,53 +197,91 @@ export function createBootstrapActions(
           });
           bootMark('core-ready');
           debugLog.info('store', `cached core ready elapsed_ms=${Date.now() - started}`);
-          void prepareBankRateHistoryAfterPaint(set, get, bundle.core, bundle.meta.manifest,
-            parseHistoryDatesIndex(bundle.meta.historyDatesIndex, bundle.meta.manifest), null,
-            { readCachedDetails: true });
-          if (!suitabilityIndex || !bundle.meta.detailsSha) {
-            // Details missing from the cache (index written, details write interrupted) also warm.
-            // Defer past first paint so cold open stays interactive. Details
-            // validation previously stacked with history on the JS thread
-            // immediately after status=ready (audit paste: 50s+ each).
-            // ensureDetails still claims the load synchronously once started,
-            // so the normal refresh warm safely coalesces.
-            void (async () => {
-              await yieldToPaintFrames(2);
-              if (get().core?.run_date !== bundle.core.run_date) return;
-              await get().ensureDetails({ force: true });
-            })();
+          if (bundle.meta.source !== 'sample') {
+            void prepareBankRateHistoryAfterPaint(set, get, bundle.core, bundle.meta.manifest,
+              parseHistoryDatesIndex(bundle.meta.historyDatesIndex, bundle.meta.manifest), null,
+              { readCachedDetails: true });
+            if (!suitabilityIndex || !bundle.meta.detailsSha) {
+              // Details missing from the cache (index written, details write interrupted) also warm.
+              // Defer past first paint so cold open stays interactive. Details
+              // validation previously stacked with history on the JS thread
+              // immediately after status=ready (audit paste: 50s+ each).
+              // ensureDetails still claims the load synchronously once started,
+              // so the normal refresh warm safely coalesces.
+              void (async () => {
+                await yieldToPaintFrames(2);
+                if (get().core?.run_date !== bundle.core.run_date) return;
+                await get().ensureDetails({ force: true });
+              })();
+            }
           }
           // Defer diagnostics so the first paint is not blocked by ~3.6k regex scans.
           deferSuitabilityReport(bundle.core, get);
+        } else if (sampleFallbackIsUsable()) {
+          debugLog.info('store', `cache miss — seeding dated bundled sample observed ${sampleManifest.run_date}`);
+          await installSampleSeed();
+          applySampleReadyState(set);
+          bootMark('core-ready');
+          deferSuitabilityReport(sampleCore, get);
         } else {
+          debugLog.warn(
+            'store',
+            `bundled sample observed ${sampleManifest.run_date} is too old; refreshing before display`,
+          );
           set({ status: 'idle', error: null });
           if (!opts.skipRefresh) {
             const refreshed = await get().refresh({});
             bootMark(get().core ? 'refresh-done' : 'load-failed');
             // false also means another refresh already owns this load; that
             // refresh settles the status itself.
+            if (!get().core && sampleFallbackIsUsable()) {
+              debugLog.info('store', 'refresh failed — falling back to dated bundled sample');
+              await installSampleSeed();
+              applySampleReadyState(set, { offline: true });
+              deferSuitabilityReport(sampleCore, get);
+              return;
+            }
             if (!refreshed && !get().refreshing && get().status !== 'ready' && get().status !== 'error') {
-              set({ status: 'error', error: noDataErrorMessage() });
+              set({ status: 'error', error: sampleAgeErrorMessage() });
             }
             return;
           }
           set({
             status: 'error',
-            error: noDataErrorMessage(),
+            error: sampleAgeErrorMessage(),
           });
           return;
         }
       } catch (err) {
         const msg = String((err as Error)?.message ?? err);
         debugLog.error('store', `bootstrap failed: ${msg}`);
-        bootMark('load-failed');
-        set({
-          status: 'error',
-          error: msg,
-          loadFailure: { kind: 'error', httpStatus: null, at: new Date().toISOString() },
-          coreAssetState: { status: 'error', data: get().coreIntegrity, error: msg },
-        });
-        return;
+        if (!get().core && sampleFallbackIsUsable()) {
+          try {
+            debugLog.info('store', 'bootstrap error — falling back to dated bundled sample');
+            await installSampleSeed();
+            applySampleReadyState(set, { offline: true });
+            bootMark('core-ready');
+            deferSuitabilityReport(sampleCore, get);
+          } catch (sampleErr) {
+            bootMark('load-failed');
+            set({
+              status: 'error',
+              error: String((sampleErr as Error)?.message ?? sampleErr),
+              loadFailure: { kind: 'error', httpStatus: null, at: new Date().toISOString() },
+              coreAssetState: { status: 'error', data: get().coreIntegrity, error: msg },
+            });
+            return;
+          }
+        } else {
+          bootMark('load-failed');
+          set({
+            status: 'error',
+            error: msg,
+            loadFailure: { kind: 'error', httpStatus: null, at: new Date().toISOString() },
+            coreAssetState: { status: 'error', data: get().coreIntegrity, error: msg },
+          });
+          return;
+        }
       }
 
       if (!opts.skipRefresh) void get().refresh({});
@@ -197,16 +297,23 @@ export function createBootstrapActions(
       set({ retrying: true });
       try {
         if (!get().core) {
-          // Only a verified downloaded edition is worth a cache bootstrap. An
-          // expired bundled/cached sample is intentionally not displayable, so
-          // recover online without leaving the unavailable state first.
           const meta = await cache.readMeta().catch(() => null);
           if (meta && meta.source !== 'sample') {
             set({ status: 'idle', error: null });
             await get().bootstrap({ skipRefresh: true });
+          } else if (sampleFallbackIsUsable()) {
+            await installSampleSeed();
+            applySampleReadyState(set, { offline: true });
           }
         }
         await get().refresh({ repairCache: true, manual: !automatic });
+        if (!get().core && sampleFallbackIsUsable()) {
+          // Keep the transport classification (e.g. server 500 stays online).
+          const offline = get().offline;
+          const loadFailure = get().loadFailure;
+          await installSampleSeed();
+          applySampleReadyState(set, { offline, loadFailure });
+        }
         if (!get().core && get().status !== 'error' && !get().refreshing) {
           set({ status: 'error', error: get().error ?? noDataErrorMessage() });
         }
@@ -221,8 +328,17 @@ export function createBootstrapActions(
     },
 
     async loadSampleFallback() {
-      // Compatibility for persisted callers; never seed business data from the APK.
-      if (!get().core) set({ status: 'error', error: noDataErrorMessage() });
+      debugLog.info('store', 'loadSampleFallback');
+      set({ status: 'loading', error: null, refreshing: false, payloadProgress: null });
+      try {
+        await installSampleSeed();
+        applySampleReadyState(set, { offline: true });
+        deferSuitabilityReport(sampleCore, get);
+      } catch (err) {
+        const msg = String((err as Error)?.message ?? err);
+        debugLog.error('store', `loadSampleFallback failed: ${msg}`);
+        if (!get().core) set({ status: 'error', error: msg });
+      }
     },
 
     async ensureCoreLoaded() {
@@ -243,6 +359,11 @@ export function createBootstrapActions(
           productEvidenceHead: selectedProductEvidenceHead(bundle.meta.historyDatesIndex, bundle.meta.manifest),
           source: bundle.meta.source,
         });
+        return;
+      }
+      if (sampleFallbackIsUsable()) {
+        await installSampleSeed();
+        applySampleReadyState(set, { offline: true });
       }
     },
   } satisfies Pick<

@@ -11,7 +11,7 @@ import type { MortgageInputs } from '../data/mortgageContracts/types';
 import type { RateRow, SectionKey } from '../types';
 import { validFact, validDefinition, validProvenance, safeId, type CustomerAnswer, type InputDefinition, type NegotiatedTerm } from '../data/customerProfile';
 import { THIRD_PARTY_NOTICES } from '../content/thirdPartyNotices';
-import { LENDER_ARTWORK_TERMS, OPTIONAL_DIAGNOSTICS_TERMS } from './privacyPolicy';
+import { LENDER_ARTWORK_TERMS, OPERATOR_TERMS, OPTIONAL_DIAGNOSTICS_TERMS } from './privacyPolicy';
 import { Decimal } from './productTermsEngine/decimal';
 import type { CustomerQuestionBinding } from './customerQuestionBinding';
 import type { BackgroundWorkSnapshot } from './backgroundPayloadWork';
@@ -959,11 +959,12 @@ export function uiNoticeMetadata(index: number, field: 'name' | 'licence' | 'rev
   return identity(field === 'revision' ? notice.pinnedRevision : field === 'source' ? notice.sourceUrl : notice[field]);
 }
 
-export type LegalDocumentId = 'general' | 'data-sources' | 'affiliation' | 'diagnostics' | 'artwork' | 'licence';
+export type LegalDocumentId = 'general' | 'operator' | 'data-sources' | 'affiliation' | 'diagnostics' | 'artwork' | 'licence';
 /** Fixed document registry. Its text may render only through DocumentText. */
 export function legalDocumentText(document: LegalDocumentId, index?: number): string {
   switch (document) {
     case 'general': return 'General information only. Rate and product figures are indicative; confirm all terms with the lender before applying. Nothing in this app is financial advice.';
+    case 'operator': return OPERATOR_TERMS;
     case 'data-sources': return 'Rate information is compiled from publicly available Australian banking product disclosures made available under applicable open data licences, including materials published under Australia\'s Consumer Data Right regime and the Consumer Data Standards maintained by the Data Standards Body (Treasury).';
     case 'affiliation': return 'This application is not an accredited Consumer Data Right participant, does not use the CDR trade mark, and is not affiliated with the ACCC, OAIC, Treasury, or any data holder.';
     case 'diagnostics': return OPTIONAL_DIAGNOSTICS_TERMS;
