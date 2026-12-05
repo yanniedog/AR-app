@@ -7,15 +7,28 @@ import socket
 import json
 import re
 import subprocess
+from collections import defaultdict
 from decimal import Decimal
 from urllib.parse import quote, urlsplit
 
+from tcu_disclosures import compare_tier
+from cdr_rate_terms import payment_agrees, payment_state, published_term, structured_payment
+
 DELIVERY = 'https://ar-app-data.jkokavec.workers.dev/v1/release/'
-REGISTER = 'https://api.cdr.gov.au/cdr-register/v1/banking/data-holders/brands/summary'
+REGISTER = 'https://api.cdr.gov.au/cdr-register/v1/all/data-holders/brands/summary'
 MAX_BYTES = 8 * 1024 * 1024
+MAX_REGISTER_CANDIDATES = 3
 
 
-def fetch(url, *headers, public_bank=False):
+def published_source_digest(detail):
+    conditions = detail.get('rateConditions') if isinstance(detail, dict) else None
+    if not isinstance(conditions, dict) or conditions.get('schemaVersion') != 1:
+        return None
+    entries, digest = conditions.get('entries'), conditions.get('sourceSha256')
+    return digest if isinstance(entries, list) and entries and isinstance(digest, str) and re.fullmatch(r'[0-9a-f]{64}', digest) else None
+
+
+def fetch(url, *headers, public_bank=False, product_probe=False):
     cmd = ['curl', '--silent', '--show-error', '--fail', '--proto', '=https',
            '--connect-timeout', '12', '--max-time', '25', '--max-filesize', str(MAX_BYTES)]
     if public_bank:
@@ -27,9 +40,17 @@ def fetch(url, *headers, public_bank=False):
         ip = next((ip for ip in addresses if ip.version == 4), addresses[0])
         address = str(ip) if ip.version == 4 else f'[{ip}]'
         cmd.extend(['--noproxy', '*', '--resolve', f'{host}:443:{address}'])
+    if product_probe:
+        cmd.extend(['--write-out', '%{stderr}\nhttp_status=%{http_code}'])
     for header in headers:
         cmd.extend(['-H', header])
     result = subprocess.run([*cmd, '--', url], capture_output=True, timeout=30)
+    if product_probe:
+        status = result.stderr.splitlines()[-1:]  # Machine-readable curl status, independent of diagnostic text.
+        if result.returncode == 22 and status == [b'http_status=404']:
+            return None
+        if result.returncode == 0 and status != [b'http_status=200']:
+            raise ValueError('Unexpected product response status')
     if result.returncode:
         raise ValueError(result.stderr.decode(errors='replace').strip()[:220] or f'curl {result.returncode}')
     return result.stdout
@@ -41,26 +62,26 @@ def verified(data, digest):
     return data
 
 
-def edition(index, day):
+def edition(index, day, asset_key='core'):
     head = index['revision_heads'][day]
     tag = f'app-payload-{day}-r{head["revision"]:06d}'
     canonical = f'https://github.com/yanniedog/AR-local/releases/download/{tag}/'
     if head['manifest_url'] != canonical + 'manifest.json':
         raise ValueError('Unbound archive revision')
     manifest = json.loads(verified(fetch(DELIVERY + tag + '/manifest.json'), head['manifest_sha256']))
-    asset = manifest['files']['core']
+    asset = manifest['files'][asset_key]
     if (manifest['run_date'] != day or manifest['tag'] != tag or
             not re.fullmatch(r'[\w.-]+\.json\.gz', asset['name']) or asset['url'] != canonical + asset['name']):
-        raise ValueError('Unbound core asset')
+        raise ValueError(f'Unbound {asset_key} asset')
     compressed = verified(fetch(DELIVERY + tag + '/' + asset['name']), asset['sha256'])
     with gzip.GzipFile(fileobj=io.BytesIO(compressed)) as stream:
         data = stream.read(64 * 1024 * 1024 + 1)
     if len(data) > 64 * 1024 * 1024 or len(compressed) != asset['bytes']:
-        raise ValueError('Invalid core size')
-    core = json.loads(data)
-    if core['run_date'] != day:
-        raise ValueError('Wrong core observation date')
-    return core, {'tag': tag, 'sha256': asset['sha256'], 'url': asset['url']}
+        raise ValueError(f'Invalid {asset_key} size')
+    content = json.loads(data)
+    if content['run_date'] != day:
+        raise ValueError(f'Wrong {asset_key} observation date')
+    return content, {'tag': tag, 'sha256': asset['sha256'], 'url': asset['url']}
 
 
 def normal(value):
@@ -73,24 +94,174 @@ def number(value):
     return Decimal(str(value))
 
 
-def bank_receipt(job, brands):
+def financial_brands(records):
+    """Index the published provider directory without inferring an ambiguous holder."""
+    groups = defaultdict(list)
+    for brand in records:
+        if not set(brand['industries']).intersection({'banking', 'non-bank-lending'}):
+            continue
+        # AR-local sanitizes reserved filename characters when allocating provider directories.
+        directory = re.sub(r'[<>:"/\\|?*\x00-\x1f]', '_', brand['brandName'].strip()).strip(' .')
+        if directory:
+            groups[normal(directory)].append(brand)
+    aliases = defaultdict(list)
+    for directory, holders in groups.items():
+        if len(holders) < 2:
+            continue
+        for brand in holders:
+            uri = brand.get('productBaseUri') or brand.get('publicBaseUri')
+            if not isinstance(uri, str):
+                continue
+            try:
+                host = urlsplit(uri).hostname
+            except (TypeError, ValueError):
+                continue
+            if host:
+                aliases[directory + '_' + host.replace('.', '_')].append(brand)
+    for alias, holders in aliases.items():
+        groups[alias].extend(holders)
+    return groups
+
+
+def single_product_term_months(product, rows, entries):
+    """A single untiered rate can inherit an explicit, unambiguous product maturity."""
+    if len(rows) != 1 or len(entries) != 1:
+        return None
+    row, entry = rows[0], entries[0]
+    if (published_term(row.get('term')) or row.get('balance_min') is not None or row.get('balance_max') is not None or
+            entry.get('additionalValue') or entry.get('additionalInfo') or entry.get('additionalInfoUri') or entry.get('tiers') or
+            not structured_payment(entry) or not row.get('interest_payment') or row['interest_payment'] == 'unknown'):
+        return None
+    if any(c.get('constraintType') not in ('MIN_BALANCE', 'MAX_BALANCE') for c in product.get('constraints', [])):
+        return None
+    name = product.get('name')
+    description = product.get('description')
+    if not isinstance(name, str) or not isinstance(description, str) or name != row.get('product_name'):
+        return None
+    term = re.fullmatch(r'Term deposit ([1-9]\d*) months?', name, re.IGNORECASE)
+    disclosure = re.fullmatch(r'Term deposit maturing in ([1-9]\d*) months?\.?', description, re.IGNORECASE)
+    if term and disclosure and term[1] == disclosure[1] and number(row.get('term_months')) == int(term[1]):
+        return int(term[1])
+    return None
+
+
+def matching_rates(section, item, entries, payment=True, product_term_months=None):
+    """Bank rates in the published row's rate family and term. With payment, a term deposit
+    rate must also not contradict the published interest cadence."""
+    candidates = []
+    term = published_term(item.get('term'))
+    if section == 'TD' and not term and product_term_months is None:
+        return []
+    for index, entry in enumerate(entries):
+        if entry.get('lendingRateType', entry.get('depositRateType')) != item.get('rate_type'):
+            continue
+        if any(item.get(key) and item[key] != entry.get(field)
+               for key, field in [('loan_purpose', 'loanPurpose'), ('repayment_type', 'repaymentType')]):
+            continue
+        if term and published_term(entry.get('additionalValue')) != term:
+            continue
+        payment_term = term or (f'P{product_term_months}M' if product_term_months is not None else None)
+        if payment and section == 'TD' and payment_agrees(entry, item.get('interest_payment'), payment_term) is False:
+            continue
+        candidates.append((index, entry))
+    return candidates
+
+
+def registered_product_index(brands, provider):
+    matches = brands.get(normal(provider), [])
+    if len(matches) != 1:
+        return None, 'register_brand_unresolved'
+    return product_index(matches[0])
+
+
+def product_index(brand):
+    endpoint = brand.get('productBaseUri')
+    if not endpoint:
+        return None, 'register_product_endpoint_unavailable'
+    if not isinstance(endpoint, str):
+        return None, 'invalid_register_endpoint'
+    try:
+        base = urlsplit(endpoint)
+    except ValueError:
+        return None, 'invalid_register_endpoint'
+    if (base.scheme != 'https' or not base.hostname or not re.fullmatch(r'[a-z0-9.-]+', base.hostname) or
+            base.netloc.lower() not in (base.hostname, base.hostname + ':443') or base.query or base.fragment or
+            'identity' in base.path.lower().split('/')):
+        return None, 'invalid_register_endpoint'
+    root = base.geturl().rstrip('/')
+    if not root.endswith('/cds-au/v1/banking/products'):
+        if not root.endswith('/cds-au/v1'):
+            root += '/cds-au/v1'
+        root += '/banking/products'
+    return root, None
+
+
+def ambiguous_product_body(row, candidates, digest):
+    # Resolve only when exactly one registered holder serves the published bytes and
+    # every alternative explicitly lacks the product. An outage or changed body is inconclusive.
+    if not 2 <= len(candidates) <= MAX_REGISTER_CANDIDATES or not isinstance(digest, str) or not re.fullmatch(r'[0-9a-f]{64}', digest):
+        return None
+    roots = [product_index(brand)[0] for brand in candidates]
+    if None in roots or len({urlsplit(root).hostname.rstrip('.') for root in roots}) != len(roots):
+        return None
+    match = None
+    others = []
+    for root in roots:
+        url = root + '/' + quote(row['product_id'], safe='')
+        body = fetch(url, 'x-v: 7', 'x-min-v: 3', 'Accept: application/json', public_bank=True, product_probe=True)
+        if body is None:
+            others.append(url)
+        elif match is not None or hashlib.sha256(body).hexdigest() != digest:
+            return None
+        else:
+            match = (url, body)
+    if match:
+        return (*match, others)
+    return None
+
+
+def source_tier_set(indices, known, sets):
+    # The raw digest and one-based indices address exact elements of this bank
+    # response. Retain each set once, including an empty set for no scope.
+    key = tuple(indices)
+    if key not in known:
+        spans = []
+        for index in key:
+            if spans and spans[-1][1] == index - 1:
+                spans[-1][1] = index
+            else:
+                spans.append([index, index])
+        known[key] = len(sets)
+        sets.append(spans)
+    return known[key]
+
+
+def bank_receipt(job, brands, source_digest=None, details_sha=None, disclosures=None, bound_tiers=None):
     section, rows = job
     row = rows[0]
     receipt = dict(section=section, provider=row['provider'], product=row['product_key'])
-    matches = brands.get(normal(row['provider']), [])
-    if len(matches) != 1:
-        return {**receipt, 'state': 'register_brand_unresolved'}
-    base = urlsplit(matches[0]['publicBaseUri'])
-    if (base.scheme != 'https' or not base.hostname or not re.fullmatch(r'[a-z0-9.-]+', base.hostname) or
-            base.netloc.lower() not in (base.hostname, base.hostname + ':443') or base.query or base.fragment):
-        return {**receipt, 'state': 'invalid_register_endpoint'}
-    root = base.geturl().rstrip('/')
-    if not root.endswith('/cds-au/v1'):
-        root += '/cds-au/v1'
-    url = root + '/banking/products/' + quote(row['product_id'], safe='')
-    receipt['url'] = url
+    root, error = registered_product_index(brands, row['provider'])
     try:
-        product = json.loads(fetch(url, 'x-v: 7', 'x-min-v: 3', 'Accept: application/json', public_bank=True))['data']
+        if error == 'register_brand_unresolved' and source_digest:
+            match = ambiguous_product_body(row, brands.get(normal(row['provider']), []), source_digest)
+            if not match:
+                return {**receipt, 'state': error}
+            url, body, others = match
+            receipt.update(url=url, sourceSha256=source_digest, detailsSha256=details_sha, otherCandidate404s=others)
+        elif error:
+            return {**receipt, 'state': error}
+        else:
+            url = root + '/' + quote(row['product_id'], safe='')
+            receipt['url'] = url
+            body = fetch(url, 'x-v: 7', 'x-min-v: 3', 'Accept: application/json', public_bank=True)
+        observed_sha = hashlib.sha256(body).hexdigest()
+        receipt.update(bankResponseSha256=observed_sha, coreUpdated=row.get('last_updated'))
+        if source_digest:
+            receipt.update(publishedSourceSha256=source_digest, detailsSha256=details_sha,
+                           sourceComparison='same_bytes' if source_digest == observed_sha else 'different_bytes')
+        else:
+            receipt['sourceComparison'] = 'published_digest_unavailable'
+        product = json.loads(body)['data']
         if product['productId'] != row['product_id'] or product.get('productCategory') != row['category']:
             return {**receipt, 'state': 'product_identity_unresolved'}
         field = 'lendingRates' if section == 'Mortgage' else 'depositRates'
@@ -99,31 +270,64 @@ def bank_receipt(job, brands):
             return {**receipt, 'state': 'no_bank_rates'}
         updated = product.get('lastUpdated')
         receipt.update(bankUpdated=updated, sourceField=field)
-        counts = {}
+        product_term = single_product_term_months(product, rows, entries) if section == 'TD' else None
+        if product_term is not None:
+            receipt['productTermEvidence'] = {'months': product_term, 'name': product['name'],
+                                              'description': product['description']}
+        counts, cdr_counts = {}, {}
         differences = []
+        observations, tier_sets, known_sets = [], [], {}
         for item in rows:
             # Compare values in the same rate family and CDR fixed term. Position alone
             # cannot identify a tier across editions. A match proves value presence only.
-            candidates = [(i, x) for i, x in enumerate(entries) if
-                          x.get('lendingRateType', x.get('depositRateType')) == item.get('rate_type') and
-                          all(not item.get(key) or item[key] == x.get(source_key)
-                              for key, source_key in [('loan_purpose', 'loanPurpose'), ('repayment_type', 'repaymentType')]) and
-                          (not item.get('term') or x.get('additionalValue') == item['term'])]
+            # The cadence is checked separately so a rate paid on another cadence is not reported as absent.
+            scope = matching_rates(section, item, entries, payment=False, product_term_months=product_term)
+            tier = item.get('rate_index')
+            family = 'lending' if section == 'Mortgage' else 'deposit'
+            if (observed_sha == source_digest and bound_tiers and (family, tier) in bound_tiers):
+                # A condition entry pins this released tier to an array element
+                # in these exact bank bytes. Another offer cannot supply its value.
+                scope = [(i, entry) for i, entry in scope if i == tier - 1]
             published = number(item['rate'])
-            if candidates and any(number(x.get('rate')) is not None and number(x['rate']) > 1 for _, x in candidates):
+            comparison = item.get('comparison_rate')
+            priced_scope = [(i, entry) for i, entry in scope if number(entry.get('rate')) == published and
+                            (comparison in (None, '') or number(entry.get('comparisonRate')) == number(comparison))]
+            prices = [entry for _, entry in priced_scope]
+            unit_proof = compare_tier(item, scope, disclosures) if disclosures and section == 'Savings' and product.get('name') == item.get('product_name') else None
+            if scope and any((number(entry.get(field)) or 0) > 1 for _, entry in scope for field in ('rate', 'comparisonRate')):
                 state = 'source_unit_unverified'
-            elif published is None or not candidates:
+            elif published is None or not scope:
                 state = 'unmatched_scope'
-            elif any(number(x.get('rate')) == published and (not item.get('comparison_rate') or
-                     number(x.get('comparisonRate')) == number(item['comparison_rate'])) for _, x in candidates):
+            elif not prices:
+                state = 'value_absent'
+            elif section != 'TD':
                 state = 'value_present'
             else:
-                state = 'value_absent'
-                differences.append({'tier': item.get('rate_index'), 'published': item['rate'],
-                                    'comparison': item.get('comparison_rate'), 'term': item.get('term'),
-                                    'coreUpdated': item.get('last_updated'),
-                                    'bankValues': [[i, x.get('rate'), x.get('comparisonRate')] for i, x in candidates]})
+                term = item.get('term') or (f'P{product_term}M' if product_term else None)
+                states = {payment_state(entry, item.get('interest_payment'), term) for entry in prices}
+                state = next(name for name in ('value_present', 'source_payment_conflict',
+                                               'source_payment_unverified', 'payment_frequency_differs') if name in states)
+            cdr_state = state
+            cdr_counts[cdr_state] = cdr_counts.get(cdr_state, 0) + 1
+            if unit_proof:
+                receipt.setdefault('retailUnitEvidence', []).append(unit_proof)
+                state = unit_proof['state']
+            if state in ('value_absent', 'payment_frequency_differs', 'source_payment_conflict', 'source_payment_unverified'):
+                differences.append({'state': state, 'tier': item.get('rate_index'), 'published': item['rate'],
+                                    'comparison': comparison, 'term': item.get('term'), 'termMonths': item.get('term_months'),
+                                    'payment': item.get('interest_payment'), 'coreUpdated': item.get('last_updated'),
+                                    'bankValues': [[i, x.get('rate'), x.get('comparisonRate'), structured_payment(x),
+                                                    x.get('applicationType'), x.get('applicationFrequency')] for i, x in scope]})
+            observations.append({
+                'tier': tier, 'rateType': item.get('rate_type'), 'fraction': item['rate'], 'comparisonFraction': comparison,
+                'term': item.get('term'), 'payment': item.get('interest_payment'), 'cdrState': cdr_state,
+                'scope': source_tier_set((i + 1 for i, _ in scope), known_sets, tier_sets),
+                'samePrice': source_tier_set((i + 1 for i, _ in priced_scope), known_sets, tier_sets),
+            })
             counts[state] = counts.get(state, 0) + 1
-        return {**receipt, 'state': 'read', 'counts': counts, 'differences': differences}
+        if counts != cdr_counts:
+            receipt['cdrCounts'] = cdr_counts
+        return {**receipt, 'state': 'read', 'counts': counts, 'differences': differences,
+                'sourceTierRanges': tier_sets, 'tierObservations': observations}
     except (ValueError, KeyError, TypeError, OSError, subprocess.TimeoutExpired) as error:
         return {**receipt, 'state': 'bank_response_unavailable', 'error': str(error)[:220]}

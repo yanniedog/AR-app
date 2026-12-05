@@ -1,7 +1,9 @@
 """Replay native Rates checkpoints against dated publications and independent bank responses."""
 import json
 import re
+import subprocess
 import sys
+import zlib
 from collections import Counter, defaultdict
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, timedelta, datetime, timezone
@@ -11,8 +13,9 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from rate_movement_claims import CHANGE, verify_advertised_metric
 
-from retail_rates import retail_checks
-from rate_sources import DELIVERY, REGISTER, bank_receipt, edition, fetch, normal, number
+from retail_rates import corroborate_payment_conflicts, retail_checks
+from tcu_disclosures import ACCOUNTS as TCU_ACCOUNTS, current_disclosures
+from rate_sources import DELIVERY, REGISTER, bank_receipt, edition, fetch, financial_brands, normal, number, published_source_digest
 
 CHECKPOINTS = {
     'switch to savings': ('Savings', 'Savings'), 'open savings search': ('Savings', 'Savings'),
@@ -242,19 +245,58 @@ def movement_receipts(checks, index, device_days, products):
     return list(claims.values())
 
 
-def bank_checks(products, observed, day):
-    brands = defaultdict(list)
-    for b in json.loads(fetch(REGISTER, 'x-v: 1'))['data']:
-        brands[normal(b['brandName'])].append(b)
+def edition_product_sources(index, day, jobs):
+    keys = {rows[0]['product_key'] for _, rows in jobs}
+    if not keys:
+        return {}, None
+    try:
+        details, source = edition(index, day, 'details')
+        if not isinstance(details, dict) or details.get('schema_version') != 1 or not isinstance(details.get('products'), dict):
+            return {}, None
+        sources = {}
+        for key in keys:
+            detail = details['products'].get(key)
+            digest = published_source_digest(detail)
+            if digest:
+                conditions = detail['rateConditions']
+                tier_pointers = defaultdict(set)
+                for entry in conditions['entries']:
+                    if not isinstance(entry, dict):
+                        continue
+                    rate_index = entry.get('rateIndex')
+                    family = entry.get('rateFamily')
+                    if type(rate_index) is int and rate_index > 0 and family in ('lending', 'deposit'):
+                        pointer = entry.get('rateSourcePointer')
+                        tier_pointers[family, rate_index].add(pointer if isinstance(pointer, str) else None)
+                bound_tiers = {tier for tier, pointers in tier_pointers.items() if
+                               pointers == {f'/data/{tier[0]}Rates/{tier[1] - 1}'}}
+                sources[key] = {'sha256': digest, 'boundTiers': bound_tiers}
+        return sources, source['sha256']
+    except (ValueError, KeyError, TypeError, OSError, EOFError, zlib.error, subprocess.TimeoutExpired):
+        return {}, None
+
+
+def bank_checks(products, observed, day, index):
+    register = json.loads(fetch(REGISTER, 'x-v: 2', 'x-min-v: 2'))
+    brands = financial_brands(register['data'])
     groups = defaultdict(list)
     for key, rows in products.items():
         groups[rows[0]['provider'], key[0]].append(key)
     keys = set(observed)
     for candidates in groups.values():
         keys.add(sorted(candidates)[date.fromisoformat(day).toordinal() % len(candidates)])
+    tcu_keys = {key for key, rows in products.items() if key[0] == 'Savings' and rows[0]['provider'] == 'Traditional Credit Union'
+                and rows[0]['product_id'] in TCU_ACCOUNTS}
+    keys.update(tcu_keys)
+    disclosures = current_disclosures(fetch) if tcu_keys else {}
     jobs = [(s, products[s, k]) for s, k in sorted(keys)]
+    sources, details_sha = edition_product_sources(index, day, jobs)
+    def check(job):
+        evidence = sources.get(job[1][0]['product_key'], {})
+        return bank_receipt(job, brands, evidence.get('sha256'), details_sha, disclosures, evidence.get('boundTiers'))
+
     with ThreadPoolExecutor(max_workers=6) as pool:
-        return list(pool.map(lambda job: bank_receipt(job, brands), jobs))
+        return list(pool.map(check, jobs))
 
 
 def displayed_edition(directory, report, day, sha):
@@ -345,10 +387,11 @@ def run(directory, result):
     result['movements'] = movement_receipts(result['checkpoints'], index, {k:v.get('deviceDay') for k,v in steps.items()}, products)
     result['bankCheckedAt'] = datetime.now(timezone.utc).isoformat()
     try:
-        result['banks'] = bank_checks(products, observed, day)
+        result['banks'] = bank_checks(products, observed, day, index)
     except Exception as error:
         result['banks'] = []
         result['bankError'] = str(error)
+    corroborate_payment_conflicts(result['banks'], result['retail'])
     rows = [r for c in result['checkpoints'] for r in c['rows']]
     bank_counts = Counter()
     for b in result['banks']:
@@ -360,15 +403,36 @@ def run(directory, result):
     for page in result['retail']:
         retail.update(page.get('counts', {}))
     result['retailStates'] = dict(retail)
-    if retail['retail_rate_differs'] or retail['payment_frequency_differs'] or any(c['errors'] for c in result['checkpoints']) or (bound and states['movement_differs']) or bank_counts['value_absent'] or any(
+    if retail['retail_rate_differs'] or retail['payment_frequency_differs'] or any(c['errors'] for c in result['checkpoints']) or (bound and states['movement_differs']) or bank_counts['value_absent'] or bank_counts['payment_frequency_differs'] or bank_counts['retail_scope_differs'] or any(
             q['state'] == 'detail_differs' for q in result['quotes']):
         result['outcome'] = 'findings'
     elif (not bound or not result['banks'] or retail['unverified'] or any(p.get('error') or p.get('missingProducts') for p in result['retail']) or
           any(q['state'] != 'matched' for q in result['quotes']) or any(r['state'] != 'matched' for r in rows) or any(b['state'] != 'read' for b in result['banks']) or
-          bank_counts['unmatched_scope'] or bank_counts['source_unit_unverified'] or states['history_unavailable'] or states['best_tier_conditions_changed']):
+          bank_counts['unmatched_scope'] or bank_counts['source_unit_unverified'] or bank_counts['source_payment_conflict'] or
+          bank_counts['source_payment_unverified'] or bank_counts['retail_scope_unverified'] or states['history_unavailable'] or states['best_tier_conditions_changed']):
         result['outcome'] = 'incomplete'
     else:
         result['outcome'] = 'sample_matched'
+
+
+def log_bank_findings(banks):
+    providers = defaultdict(Counter)
+    examples = {}
+    occurrences = Counter()
+    for bank in banks:
+        key = (bank['section'], bank['provider'])
+        counts = bank.get('counts', {}) if bank['state'] == 'read' else {bank['state']: 1}
+        providers[key].update({name: n for name, n in counts.items() if n and name != 'value_present'})
+        for diff in bank.get('differences', []):
+            label = (*key, diff['state'])
+            occurrences[label] += 1
+            examples.setdefault(label, {field: diff.get(field) for field in ('published', 'payment', 'term')})
+    for (section, provider), counts in sorted(providers.items(), key=lambda item: -sum(item[1].values()))[:40]:
+        if counts:
+            print(json.dumps(dict(section=section, provider=provider, states=counts)))
+    for (section, provider, state), n in occurrences.most_common(30):
+        print(json.dumps(dict(section=section, provider=provider, state=state, rows=n,
+                              **examples[section, provider, state])))
 
 
 if __name__ == '__main__':
@@ -384,3 +448,4 @@ if __name__ == '__main__':
         result['error'] = str(error)
     (directory / 'rate-evidence.json').write_text(json.dumps(result, ensure_ascii=False, indent=1) + '\n')
     print('Rate evidence:', result['outcome'], result.get('error', ''))
+    log_bank_findings(result.get('banks', []))

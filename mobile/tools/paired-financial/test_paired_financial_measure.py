@@ -100,6 +100,25 @@ class FrozenSources(unittest.TestCase):
                                  ('dns', 'EAI_AGAIN', 0))
                 self.assertNotIn('curlExitCode', failure)
 
+    def test_duplicate_holder_probes_replay_exact_http_outcomes(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory)
+            archive = measure.SourceArchive(path, True)
+            archive.fetch_live = Mock(side_effect=[(404, b'missing'), (200, b'product'), (403, b'forbidden'), (204, b'')])
+            options = dict(public_bank=True, product_probe=True)
+            def check(current):
+                self.assertIsNone(current.fetch('https://a.example/loan', **options))
+                self.assertEqual(current.fetch('https://b.example/loan', **options), b'product')
+                for url, status in [('https://c.example/loan', 403), ('https://d.example/loan', 204)]:
+                    with self.assertRaisesRegex(ValueError, f'HTTP {status} body'):
+                        current.fetch(url, **options)
+            check(archive)
+            measure.write(path / 'requests.json', archive.index)
+            check(measure.SourceArchive(path, False))
+            (path / 'bodies' / measure.digest(b'missing')).write_bytes(b'changed')
+            with self.assertRaisesRegex(ValueError, 'SHA-256'):
+                measure.SourceArchive(path, False).fetch('https://a.example/loan', **options)
+
     def test_immutable_bytes_deduplicate_and_bank_samples_replay_in_order(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory)
@@ -192,6 +211,8 @@ class VisibleFinancialEvidence(unittest.TestCase):
         from types import SimpleNamespace
         import retail_rates as retail
         products = {(section, 'key'): [dict(provider=section)] for section in ('Mortgage', 'Savings', 'TD')}
+        for product in ('TCU001', 'TCU004', 'TCU0028'):
+            products['Savings', product] = [dict(provider='Traditional Credit Union', product_id=product)]
         for key in (retail.JUDO_PERSONAL, retail.AMB_INCOME, retail.AMB_INVEST):
             products['TD', key] = [dict(provider=key, term_months=9, interest_payment='monthly', rate='0.0525', rate_index=t)
                                    for t in (3, 6)]
@@ -210,6 +231,11 @@ class VisibleFinancialEvidence(unittest.TestCase):
         status = dict(request=dict(url=retail.JUDO), httpStatus=403, sha256='a'*64)
         archive = SimpleNamespace(index={'judo': status})
         measure.validate_coverage(report, products, archive)
+        for product in ('TCU001', 'TCU004', 'TCU0028'):
+            partial = copy.deepcopy(report)
+            partial['banks'] = [b for b in partial['banks'] if b['product'] != product]
+            with self.assertRaisesRegex(ValueError, 'bank product denominator'):
+                measure.validate_coverage(partial, products, archive)
         inherited = report['retail'][0]['rows']
         self.assertEqual([r['tier'] for r in inherited], [3, 6])
         self.assertTrue(all(r['state'] == 'inherited_http_unverified' and r['bodySha256'] == 'a'*64 for r in inherited))

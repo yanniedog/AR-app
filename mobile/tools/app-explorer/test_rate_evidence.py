@@ -1,14 +1,361 @@
+import hashlib
+import importlib
 import json
 from pathlib import Path
+import subprocess
 import unittest
 from copy import deepcopy
+from unittest.mock import patch
 
-from rate_evidence import checkpoint, normal
-from retail_rates import AMB, AMB_INCOME, compare_page
+from cdr_rate_terms import published_term
+from rate_evidence import checkpoint, normal, edition_product_sources
+from cdr_rate_terms import payment_agrees, payment_state
+from rate_sources import (bank_receipt, fetch, financial_brands, matching_rates, number,
+                          registered_product_index, single_product_term_months)
+from retail_rates import AMB, AMB_INCOME, compare_page, corroborate_payment_conflicts
+from tcu_disclosures import DOCUMENTS, compare_tier, current_disclosures
 
 # Exact native nodes, publication row and retail table cells from 28 November.
 DATA = json.loads((Path(__file__).parent / 'testdata' / 'amb-income-plus-20261128.json').read_text())
 ROW = DATA['sourceRow']
+
+
+class RegisteredProducts(unittest.TestCase):
+    def test_equal_reported_update_times_do_not_identify_the_source_response(self):
+        catalogue = importlib.import_module('deposit-catalogue')
+        row = dict(product_id='SAVE_ACCOUNT', product_key='First Option|SAVE_ACCOUNT', provider='First Option',
+                   product_name='Save Account', last_updated='2026-12-02T14:46:53.000+11:00', rate_index=2,
+                   rate_type='VARIABLE', rate='0.056', balance_min='2000.01', balance_max='250000')
+        core = {'run_date': '2026-12-03', 'sections': {'Savings': {'rates': [row]}, 'TD': {'rates': []}}}
+        product = {'productId': 'SAVE_ACCOUNT', 'lastUpdated': row['last_updated'], 'depositRates': [
+            {'depositRateType': 'VARIABLE', 'rate': '0.0075'},
+            {'depositRateType': 'VARIABLE', 'rate': '0.038', 'tiers': [{'unitOfMeasure':'DOLLAR',
+              'minimumValue':'2000.01', 'maximumValue':'2000000.00'}]}]}
+        wire = json.dumps({'data': product}).encode()
+        digest = hashlib.sha256(wire).hexdigest()
+        with patch.object(catalogue, 'product_url', return_value='https://example.org/SAVE_ACCOUNT'):
+            for source, expected in [(None,'unverified'), ('f'*64,'different'), (digest,'same')]:
+                details = {row['product_key']: {'rateConditions': {
+                    'schemaVersion': 1, 'entries':[{}], 'sourceSha256': source}}}
+                report = catalogue.report(core, [], lambda url: wire, details)
+                observed = report['observations'][0]
+                offer = observed['matchedDisplayedOffer']
+                with self.subTest(expected=expected):
+                    self.assertEqual((offer['revision'], offer['reportedUpdateTime']), (expected,'same'))
+                    self.assertEqual(offer['bankResponseSha256'],digest)
+                    self.assertEqual((report['status'], report['differences'], observed['rate']), ('FAIL',1,'differs'))
+                    self.assertEqual(report['unconfirmedSourceRevisionRows'], int(expected != 'same'))
+
+    def test_catalogue_cadences_on_same_timestamp_occurrence(self):
+        compare = importlib.import_module('deposit-catalogue').compare
+        row = {'product_id': 'td', 'rate_index': 1, 'last_updated': '2026-12-03'}
+        def observe(term, payment, application_type, frequency, app_term=None):
+            source = {'depositRateType': 'FIXED', 'additionalValue': term, 'applicationType': application_type,
+                      'applicationFrequency': frequency}
+            bank = {'productId': 'td', 'lastUpdated': row['last_updated'], 'depositRates': [source]}
+            return compare({**row, 'term': app_term or term, 'interest_payment': payment}, bank, 'TD')
+        for args, verdict, meaning in [
+                (('P12M', 'at_maturity', 'PERIODIC', 'P1Y'), 'matches', 'value_present'),
+                (('P7M', 'annually', 'PERIODIC', 'P6M'), 'differs', 'payment_frequency_differs'),
+                (('P1Y', 'at_maturity', 'MATURITY', 'P1M'), 'unverified', 'source_payment_conflict'),
+                (('P1M', 'at_maturity', 'PERIODIC', 'P4W'), 'unverified', 'source_payment_unverified'),
+                (('P12M', 'at_maturity', 'PERIODIC', 'P1Y', 'P13M'), 'unverified', 'source_payment_unverified')]:
+            with self.subTest(args=args):
+                result = observe(*args)
+                self.assertEqual((result['payment'], result['paymentState']), (verdict, meaning))
+                self.assertEqual((result['cdrApplicationType'], result['cdrApplicationFrequency']), args[2:4])
+
+    def test_product_body_must_uniquely_resolve_every_registered_candidate(self):
+        records = json.loads((Path(__file__).parent / 'testdata' / 'cdr-register-financial-excerpt-20261129.json').read_text())
+        brands = financial_brands(records)
+        row = {'product_key': 'Mortgage Ezy|Standard_Home_Loan|RESIDENTIAL_MORTGAGES|Standard Home Loan',
+               'product_id': 'Standard_Home_Loan', 'provider': 'Mortgage Ezy', 'category': 'RESIDENTIAL_MORTGAGES',
+               'rate_type': 'VARIABLE', 'rate': '0.06'}
+        job = ('Mortgage', [row])
+        body = json.dumps({'data': {'productId': row['product_id'], 'productCategory': row['category'],
+                           'lendingRates': [{'lendingRateType': 'VARIABLE', 'rate': '0.06'}]}}).encode()
+        digest = hashlib.sha256(body).hexdigest()
+        for bodies, state in [
+                ([None, body, None], 'read'), ([body, body], 'register_brand_unresolved'),
+                ([None, None, None], 'register_brand_unresolved'), ([body + b' '], 'register_brand_unresolved'),
+                ([body, ValueError('HTTP 503')], 'bank_response_unavailable')]:
+            with self.subTest(state=state, bodies=bodies), patch('rate_sources.fetch', side_effect=bodies) as request:
+                receipt = bank_receipt(job, brands, digest, 'a' * 64)
+                self.assertEqual(receipt['state'], state)
+                for call in request.call_args_list:
+                    self.assertTrue(call.kwargs['public_bank'] and call.kwargs['product_probe'])
+                if state == 'read':
+                    self.assertEqual(receipt['counts'], {'value_present': 1})
+                    self.assertEqual(receipt['sourceSha256'], digest)
+                    self.assertEqual(receipt['detailsSha256'], 'a' * 64)
+                    self.assertEqual(len(receipt['otherCandidate404s']), 2)
+        with patch('rate_sources.fetch', side_effect=[None, body, None]):
+            wrong = ('Mortgage', [{**row, 'category': 'OTHER'}])
+            self.assertEqual(bank_receipt(wrong, brands, digest, 'a' * 64)['state'], 'product_identity_unresolved')
+        with patch('rate_sources.fetch') as request:
+            for holders, expected in [(brands['mortgage ezy'], None), (brands['mortgage ezy'], 'invalid digest'),
+                                      (brands['mortgage ezy'][:2] * 2, digest), ([{}] * 2, digest),
+                                      (brands['mortgage ezy'][:1] * 2, digest)]:
+                self.assertEqual(bank_receipt(job, {'mortgage ezy': holders}, expected)['state'], 'register_brand_unresolved')
+            request.assert_not_called()
+
+    def test_immutable_details_digest_is_specific_to_product_and_edition(self):
+        jobs = [('Mortgage', [{'provider': 'Mortgage Ezy', 'product_key': 'exact'}])]
+        conditions = {'schemaVersion': 1, 'entries': [{}], 'sourceSha256': '1' * 64}
+        details = {'schema_version': 1, 'products': {'other': {'rateConditions': conditions}}}
+        with patch('rate_evidence.edition', return_value=(details, {'sha256': 'a' * 64})) as release:
+            self.assertEqual(edition_product_sources({}, '2026-12-02', jobs)[0], {})
+            details['products']['exact'] = {'rateConditions': conditions}
+            self.assertEqual(edition_product_sources({}, '2026-12-02', jobs), ({'exact': {'sha256': '1' * 64, 'boundTiers': set()}}, 'a' * 64))
+            release.assert_called_with({}, '2026-12-02', 'details')
+            conditions['schemaVersion'] = 2
+            self.assertEqual(edition_product_sources({}, '2026-12-02', jobs)[0], {})
+        with patch('rate_evidence.edition', side_effect=ValueError('SHA mismatch')):
+            self.assertEqual(edition_product_sources({}, '2026-12-02', jobs), ({}, None))
+
+    def test_exact_source_tier_pointer_prevents_cross_tier_unit_contamination(self):
+        rows = [{'provider': 'Zeus', 'product_key': 'k', 'product_id': 'p', 'category': 'RESIDENTIAL_MORTGAGES',
+                 'rate_type': 'FIXED', 'term': 'P5Y', 'rate': price, 'comparison_rate': comp, 'rate_index': i}
+                for i, (price, comp) in enumerate([('0.0788', '0.0752'), ('0.0783', '0.0747')], 1)]
+        entries = [{'lendingRateType': 'FIXED', 'additionalValue': 'P5Y', 'rate': row['rate'], 'comparisonRate': comp}
+                   for row, comp in zip(rows, ['7.52', '0.0747'])]
+        body = json.dumps({'data': {'productId': 'p', 'productCategory': 'RESIDENTIAL_MORTGAGES', 'lendingRates': entries}}).encode()
+        digest = hashlib.sha256(body).hexdigest()
+        conditions = {'schemaVersion': 1, 'sourceSha256': digest,
+                      'entries': [{'rateIndex': i, 'rateFamily': 'lending', 'rateSourcePointer': f'/data/lendingRates/{i - 1}'}
+                                  for i in (1, 2)]}
+        details = {'schema_version': 1, 'products': {'k': {'rateConditions': conditions}}}
+        jobs = [('Mortgage', rows)]
+        with patch('rate_evidence.edition', return_value=(details, {'sha256': 'a' * 64})), patch('rate_sources.fetch', return_value=body):
+            def check(sha):
+                sources, _ = edition_product_sources({}, '2026-12-03', jobs)
+                return bank_receipt(jobs[0], {'zeus': [{'productBaseUri': 'https://bank.example'}]},
+                                    sha, bound_tiers=sources['k']['boundTiers'])['counts']
+            self.assertEqual(check(digest), {'source_unit_unverified': 1, 'value_present': 1})
+            self.assertEqual(check('b' * 64), {'source_unit_unverified': 2})
+            conditions['entries'].append({'rateIndex': 2, 'rateFamily': 'lending', 'rateSourcePointer': '/data/lendingRates/0'})
+            self.assertEqual(check(digest), {'source_unit_unverified': 2})
+
+    def test_complete_tier_observations_share_scopes_without_merging_rows(self):
+        row = {'provider':'Bank', 'product_key':'k', 'product_id':'p', 'category':'TERM_DEPOSITS',
+               'rate_type':'FIXED', 'term':'P1Y', 'rate':'0.04', 'interest_payment':'monthly'}
+        entry = {'depositRateType':'FIXED', 'additionalValue':'P1Y', 'applicationType':'PERIODIC',
+                 'applicationFrequency':'P1M', 'rate':'0.04'}
+        entries = [entry, {**entry, 'rate':'0.05'}, entry]
+        body = json.dumps({'data':{'productId':'p', 'productCategory':'TERM_DEPOSITS', 'depositRates':entries}}).encode()
+        rows = [{**row, 'rate_index':2}, {**row, 'rate_index':4, 'rate':'0.09'}]
+        brands = {'bank':[{'productBaseUri':'https://bank.example'}]}
+        with patch('rate_sources.fetch', return_value=body):
+            receipt = bank_receipt(('TD', rows), brands)
+        first, second = receipt['tierObservations']
+        sets = receipt['sourceTierRanges']
+        self.assertEqual((first['tier'], first['cdrState']), (2, 'value_present'))
+        self.assertEqual((second['tier'], second['cdrState']), (4, 'value_absent'))
+        self.assertEqual(first['scope'], second['scope'])
+        self.assertEqual(sets[first['scope']], [[1, 3]])
+        self.assertEqual(sets[first['samePrice']], [[1, 1], [3, 3]])
+        self.assertEqual(sets[second['samePrice']], [])
+        self.assertEqual(receipt['bankResponseSha256'], hashlib.sha256(body).hexdigest())
+
+    def test_regular_holder_receipt_preserves_live_and_published_identity(self):
+        row = {'provider': 'Bank', 'product_key': 'k', 'product_id': 'p', 'category': 'TERM_DEPOSITS',
+               'rate_type': 'FIXED', 'term': 'P1Y', 'rate': '0.04', 'interest_payment': 'monthly'}
+        product = {'productId': 'p', 'productCategory': 'TERM_DEPOSITS', 'depositRates': [
+            {'depositRateType': 'FIXED', 'additionalValue': 'P1Y', 'rate': '0.05'}]}
+        body = json.dumps({'data': product}).encode()
+        digest = hashlib.sha256(body).hexdigest()
+        for recorded, relation in [(digest, 'same_bytes'), ('b' * 64, 'different_bytes'),
+                                   (None, 'published_digest_unavailable')]:
+            with patch('rate_sources.fetch', return_value=body):
+                receipt = bank_receipt(('TD', [row]), {'bank': [{'productBaseUri': 'https://bank.example'}]}, recorded, 'c' * 64)
+                self.assertEqual(receipt['bankResponseSha256'], digest)
+                self.assertEqual(receipt.get('publishedSourceSha256'), recorded)
+                self.assertEqual(receipt['sourceComparison'], relation)
+                self.assertEqual(receipt['counts'], {'value_absent': 1})
+
+    def test_conflicting_cdr_fields_and_explicit_bank_cadence_choice(self):
+        conflict = {'applicationType': 'MATURITY', 'applicationFrequency': 'P1M', 'additionalValue': 'P9M'}
+        for payment in ('monthly', 'at_maturity'):
+            self.assertEqual(payment_state(conflict, payment, 'P9M'), 'source_payment_conflict')
+        self.assertEqual(payment_state(conflict, 'monthly', 'P1M'), 'value_present')
+        choice = {'applicationType': 'PERIODIC', 'applicationFrequency': 'P14D',
+                  'additionalInfo': 'Interest Paid - Fortnightly or monthly as nominated and balance on maturity'}
+        self.assertEqual(payment_state(choice, 'fortnightly_or_monthly', 'P365D'), 'value_present')
+        self.assertEqual(payment_state({**choice, 'additionalInfo': ''}, 'fortnightly_or_monthly', 'P365D'), 'payment_frequency_differs')
+        self.assertEqual(payment_state({}, 'monthly', 'P9M'), 'source_payment_unverified')
+
+    def test_only_confirmed_http_404_counts_as_product_absence(self):
+        for rc, status, expected in [(0, 200, b'body'), (22, 404, None), (0, 302, ValueError),
+                                     (0, 204, ValueError), (22, 403, ValueError), (28, 404, ValueError)]:
+            response = subprocess.CompletedProcess([], rc, b'body', f'curl diagnostics\nhttp_status={status}'.encode())
+            with self.subTest(rc=rc, status=status), patch('rate_sources.subprocess.run', return_value=response):
+                if expected is ValueError:
+                    with self.assertRaises(ValueError):
+                        fetch('https://example.com/', product_probe=True)
+                else:
+                    self.assertEqual(fetch('https://example.com/', product_probe=True), expected)
+
+    def test_product_scoped_maturity_and_unproven_scopes(self):
+        fixture = json.loads((Path(__file__).parent / 'testdata' / 'cdr-product-term-excerpts-20261202.json').read_text())
+        expected = {
+            'ab31d327-63fe-4a34-a6cc-56513d79736d': {'value_present': 1},
+            '811658cb-c242-4a9b-97a4-b525ba39ee78': {'unmatched_scope': 5},
+            'TCU0030': {'unmatched_scope': 1},
+            'TCU001': {'source_unit_unverified': 2},
+        }
+        for case in fixture['products']:
+            bank, rows = case['bank'], case['rows']
+            brands = {normal(rows[0]['provider']): [{'productBaseUri': case['url'].rsplit('/', 1)[0]}]}
+            with self.subTest(product=bank['productId']), patch('rate_sources.fetch', return_value=json.dumps({'data': bank}).encode()):
+                receipt = bank_receipt((case['section'], rows), brands)
+                self.assertEqual(receipt['counts'], expected[bank['productId']])
+                if bank['productId'] == 'ab31d327-63fe-4a34-a6cc-56513d79736d':
+                    self.assertEqual(receipt['productTermEvidence']['months'], 5)
+                    source = bank['depositRates']
+                    for other in ({**bank, 'description': 'Term deposit maturing in 6 months'},
+                                  {**bank, 'description': 'Term deposit maturing in 5 months or 12 months'}):
+                        self.assertIsNone(single_product_term_months(other, rows, source))
+                    self.assertIsNone(single_product_term_months(bank, [{**rows[0], 'term_months': '6'}], source))
+                    self.assertIsNone(single_product_term_months(bank, rows, source * 2))
+                    self.assertIsNone(single_product_term_months(bank, rows, [{**source[0], 'additionalValue': 'P6M'}]))
+                    wrong_payment = bank_receipt(('TD', [{**rows[0], 'interest_payment': 'monthly'}]), brands)
+                    self.assertEqual(wrong_payment['counts'], {'payment_frequency_differs': 1})
+                    wrong_value = bank_receipt(('TD', [{**rows[0], 'rate': '0.01'}]), brands)
+                    self.assertEqual(wrong_value['counts'], {'value_absent': 1})
+                else:
+                    self.assertNotIn('productTermEvidence', receipt)
+
+    def test_financial_register_identities(self):
+        records = json.loads((Path(__file__).parent / 'testdata' / 'cdr-register-financial-excerpt-20261129.json').read_text())
+        brands = financial_brands(records)
+        self.assertEqual(len(brands['360 mms']), 1)
+        self.assertEqual(len(brands['bnk bank (goldfields money_bchl)']), 1)
+        self.assertNotIn('alinta energy', brands)
+        self.assertEqual(len(brands['mortgage ezy']), 3)
+        self.assertEqual([r['productBaseUri'] for r in brands['mortgage ezy_public_cdr_mezy_mamoney_com_au']],
+                         ['https://public.cdr.mezy.mamoney.com.au'])
+        for name, state in [('Mortgage Ezy', 'register_brand_unresolved'),
+                            ('AAA Mortgage Finance', 'register_product_endpoint_unavailable')]:
+            self.assertEqual(registered_product_index(brands, name), (None, state))
+            catalogue = importlib.import_module('deposit-catalogue')
+            self.assertIsNone(catalogue.product_url(brands, name, ''))
+
+    def test_provider_condition_whitespace(self):
+        data = json.loads((Path(__file__).parent / 'testdata' / 'cdr-condition-spacing-20261129.json').read_text())
+        for condition in data:
+            self.assertNotEqual(condition['sourceAdditionalValue'], condition['publishedTerm'])
+            self.assertEqual(published_term(condition['sourceAdditionalValue']), condition['publishedTerm'])
+
+    def test_newcastle_term_range_and_payment_scope(self):
+        data = json.loads((Path(__file__).parent / 'testdata' / 'newcastle-fixed-term-excerpt-20261129.json').read_text())
+        for row in data['publishedRows']:
+            with self.subTest(payment=row['interest_payment']):
+                rates = matching_rates('TD', row, data['bankRates'])
+                self.assertEqual([number(entry['rate']) for _, entry in rates], [number(row['rate'])])
+                catalogue = importlib.import_module('deposit-catalogue')
+                source = rates[0][1]
+                self.assertEqual(catalogue.displayed_offer_key(source, 'TD', source=True),
+                                 catalogue.displayed_offer_key(row, 'TD', source=False))
+        self.assertIsNone(published_term(data['bankRates'][1]['additionalValue'][-1:]))
+        annual = data['unmatchedAnnualRow']
+        rates = matching_rates('TD', annual, data['oneYearBankRates'])
+        self.assertIn(number(annual['rate']), [number(entry['rate']) for entry in data['oneYearBankRates']])
+        self.assertEqual(rates, [])
+        # The value is published, on a different cadence: a label finding, not an absent rate.
+        self.assertEqual(len(matching_rates('TD', annual, data['oneYearBankRates'], payment=False)), 2)
+
+    def test_interest_cadence_equivalence(self):
+        annual = {'applicationType': 'PERIODIC', 'applicationFrequency': 'P12M', 'additionalValue': 'P12M'}
+        self.assertIs(payment_agrees(annual, 'at_maturity', 'P12M'), True)
+        self.assertIs(payment_agrees(annual, 'at_maturity', 'P365D'), True)
+        self.assertIs(payment_agrees(annual, 'at_maturity', 'P375D'), False)
+        self.assertIsNone(payment_agrees(annual, 'at_maturity', 'P366D'))
+        self.assertIsNone(payment_agrees(annual, 'at_maturity', 'P346D - P385D'))
+        self.assertIsNone(payment_agrees(annual, 'at_maturity', 'about P12M'))
+        maturity = {'applicationType': 'MATURITY', 'applicationFrequency': 'P1Y'}
+        self.assertEqual(payment_state(maturity, 'at_maturity', 'P375D'), 'source_payment_conflict')
+        self.assertEqual(payment_state(maturity, 'at_maturity', 'P366D'), 'source_payment_unverified')
+        self.assertIs(payment_agrees(annual, 'at_maturity', 'P2Y'), False)
+        self.assertIs(payment_agrees({'applicationType': 'MATURITY'}, 'annually', 'P1Y'), True)
+        self.assertIs(payment_agrees({'applicationType': 'MATURITY'}, 'monthly', 'P1Y'), False)
+        self.assertIsNone(payment_agrees({'additionalValue': 'P1Y'}, 'at_maturity', 'P1Y'))
+        self.assertIsNone(payment_agrees(annual, 'unknown', 'P12M'))
+        self.assertIs(payment_agrees({'applicationType': 'MATURITY'}, 'fortnightly', 'P28D'), False)
+        self.assertIs(payment_agrees({'applicationType': 'MATURITY'}, 'annually', 'P13M'), False)
+        self.assertIs(payment_agrees({'applicationType': 'MATURITY'}, 'semi_annually', 'P136D - P165D'), True)
+        self.assertIs(payment_agrees({'applicationType': 'MATURITY'}, 'annually', 'P1Y6M'), False)
+
+    def test_bank_receipt_separates_cadence_from_absent_value(self):
+        data = json.loads((Path(__file__).parent / 'testdata' / 'newcastle-fixed-term-excerpt-20261129.json').read_text())
+        import rate_sources
+        annual = {**data['unmatchedAnnualRow'], 'provider': 'Newcastle Permanent', 'product_key': 'k', 'product_id': 'p',
+                  'category': 'TERM_DEPOSITS'}
+        absent = {**annual, 'rate': '0.0499'}
+        product = {'productId': 'p', 'productCategory': 'TERM_DEPOSITS', 'depositRates': data['oneYearBankRates']}
+        original = rate_sources.fetch
+        rate_sources.fetch = lambda *args, **kwargs: json.dumps({'data': product}).encode()
+        try:
+            receipt = bank_receipt(('TD', [annual, absent]), {'newcastle permanent': [{'productBaseUri': 'https://bank.example'}]})
+        finally:
+            rate_sources.fetch = original
+        self.assertEqual(receipt['counts'], {'payment_frequency_differs': 1, 'value_absent': 1})
+        self.assertEqual(receipt['differences'][0]['bankValues'][0][3], 'semi_annually')
+
+    def test_percent_comparison_rate_is_unit_unverified(self):
+        import rate_sources
+        row = {'provider': 'Zeus', 'product_key': 'k', 'product_id': 'p', 'category': 'RESIDENTIAL_MORTGAGES',
+               'rate_type': 'FIXED', 'term': 'P5Y', 'rate': '0.0788', 'comparison_rate': '0.0752'}
+        product = {'productId': 'p', 'productCategory': 'RESIDENTIAL_MORTGAGES', 'lendingRates': [
+            {'lendingRateType': 'FIXED', 'additionalValue': 'P5Y', 'rate': '0.0788', 'comparisonRate': '7.52'}]}
+        original = rate_sources.fetch
+        rate_sources.fetch = lambda *args, **kwargs: json.dumps({'data': product}).encode()
+        try:
+            receipt = bank_receipt(('Mortgage', [row]), {'zeus': [{'productBaseUri': 'https://bank.example'}]})
+        finally:
+            rate_sources.fetch = original
+        self.assertEqual(receipt['counts'], {'source_unit_unverified': 1})
+
+
+class QuotedSavingsUnits(unittest.TestCase):
+    def test_unchanged_current_official_documents_are_required(self):
+        import tcu_disclosures
+        checked = {'personal': ('https://issuer.test/personal.pdf', hashlib.sha256(b'personal').hexdigest()),
+                   'business': ('https://issuer.test/business.pdf', hashlib.sha256(b'business').hexdigest())}
+        other = tcu_disclosures.BASE + '2021/10/Loan-Interest-Fees-and-charges-Version-2-05102021.pdf'
+        urls = [other, *(value[0] for value in checked.values())]
+        html = ''.join(f'<a href="{url}">Document</a>' for url in urls).encode()
+        with patch.dict(tcu_disclosures.DOCUMENTS, checked, clear=True):
+            self.assertEqual(current_disclosures(lambda url: html + b'<a href="replacement.pdf"></a>'), {})
+            replies = {tcu_disclosures.INDEX: html, urls[1]: b'new personal', urls[2]: b'business'}
+            self.assertEqual(set(current_disclosures(replies.__getitem__)), {'business'})
+            replies[urls[1]] = b'personal'
+            self.assertEqual(set(current_disclosures(replies.__getitem__)), {'personal', 'business'})
+
+    def test_unit_evidence_keeps_conflicting_and_unverified_balance_limits(self):
+        row = {'provider': 'Traditional Credit Union', 'category': 'TRANS_AND_SAVINGS_ACCOUNTS', 'product_id': 'TCU004',
+               'product_name': 'S4 Family/Clan/Group Account', 'rate_type': 'VARIABLE', 'balance_min': '1000', 'balance_max': '0',
+               'rate_index': 2, 'rate': '0.0225'}
+        tier = {'unitOfMeasure': 'DOLLAR', 'minimumValue': 1000.0, 'maximumValue': 0.0, 'rateApplicationMethod': 'WHOLE_BALANCE'}
+        entry = {'depositRateType': 'VARIABLE', 'rate': '2.25', 'tiers': [tier]}
+        docs = {kind: {'url': url, 'sha256': digest, 'page': 2} for kind, (url, digest) in DOCUMENTS.items()}
+        def compare(changes=None, tier_changes=None, documents=None):
+            candidate = {**entry, 'tiers': [{**tier, **(tier_changes or {})}]}
+            return compare_tier({**row, **(changes or {})}, [(0, candidate)], docs if documents is None else documents)
+        proof = compare()
+        self.assertEqual((proof['state'], proof['quotedPercent'], proof['retailMinimum']), ('retail_scope_differs', '2.25', '10000'))
+        bank = {'productId': row['product_id'], 'productCategory': row['category'],
+                'name': row['product_name'], 'depositRates': [entry]}
+        brands = {normal(row['provider']): [{'productBaseUri': 'https://bank.example/products'}]}
+        with patch('rate_sources.fetch', return_value=json.dumps({'data': bank}).encode()):
+            receipt = bank_receipt(('Savings', [{**row, 'product_key': 'tcu-s4'}]), brands, disclosures=docs)
+        self.assertEqual(receipt['counts'], {'retail_scope_differs': 1})
+        self.assertEqual(receipt['cdrCounts'], {'source_unit_unverified': 1})
+        self.assertEqual(receipt['tierObservations'][0]['cdrState'], 'source_unit_unverified')
+        self.assertEqual(compare({'balance_min': '10000'}, {'minimumValue': 10000})['state'], 'retail_scope_unverified')
+        self.assertIsNone(compare(documents={}))
+        self.assertIsNone(compare({'rate': '0.225'}))
+        self.assertIsNone(compare({'provider': 'other bank'}))
+        self.assertIsNone(compare(tier_changes={'rateApplicationMethod': 'PER_TIER'}))
 
 
 class ReleasedTermDeposit(unittest.TestCase):
@@ -34,6 +381,32 @@ class ReleasedTermDeposit(unittest.TestCase):
         card['desc']=card['desc'].replace(', Rate ', ', Comparison rate ', 1)
         wrong=checkpoint(capture,step,'TD','Term deposits',by_label)
         self.assertIn('Explicit advertised movement lacks its selected advertised rate',wrong['errors'])
+
+    def test_corroborate_only_exact_disputed_fields_and_retain_cdr_report(self):
+        from retail_rates import corroborate_payment_conflicts
+        page = {'url': AMB, 'sha256': 'e' * 64, 'rows': [{'state': 'rate_and_frequency_match', 'product': AMB_INCOME,
+                'tier': 2, 'termMonths': '9', 'coreFrequency': 'monthly', 'corePercent': '5.25',
+                'retailPercentByFrequency': {'monthly': '5.25'}}]}
+        issue = {'state': 'source_payment_conflict', 'tier': 2, 'termMonths': 9, 'payment': 'monthly', 'published': '0.0525'}
+        def receipt():
+            return {'section': 'TD', 'product': AMB_INCOME, 'state': 'read', 'counts': {'source_payment_conflict': 1},
+                    'differences': [dict(issue)]}
+        good = receipt()
+        corroborate_payment_conflicts([good], [page])
+        corroborate_payment_conflicts([good], [page])
+        self.assertEqual(good['counts']['retail_payment_corroborated'], 1)
+        self.assertEqual(good['cdrCounts']['source_payment_conflict'], 1)
+        self.assertEqual(good['differences'][0]['state'], 'source_payment_conflict')
+        self.assertEqual(good['differences'][0]['retailPaymentEvidence']['sha256'], 'e' * 64)
+        for changed in [{'tier': 3}, {'termMonths': '12'}, {'product': 'other'}, {'coreFrequency': 'annually'},
+                        {'corePercent': '5.24'}, {'state': 'payment_frequency_differs'}]:
+            bank, edited = receipt(), deepcopy(page)
+            edited['rows'][0].update(changed)
+            corroborate_payment_conflicts([bank], [edited])
+            self.assertEqual(bank['counts'], {'source_payment_conflict': 1})
+        bank = receipt()
+        corroborate_payment_conflicts([bank], [page, page])
+        self.assertEqual(bank['counts'], {'source_payment_conflict': 1})
 
     def test_bank_frequency_despite_identical_percentage(self):
         page = compare_page(AMB, DATA['tableExcerpt'].encode(), {('TD', AMB_INCOME): [ROW]}, [AMB_INCOME])
