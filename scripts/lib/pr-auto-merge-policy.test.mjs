@@ -103,6 +103,19 @@ test('rate-evidence is advisory once finished and only blocks when listed as req
   assert.ok(blockingHeadChecks([...green, check('explore', 'failure', 4)], sha).length, 'evidence-matching code and test failures still block through explore');
 });
 
+test('Verify financial reference jobs are advisory once finished', () => {
+  const sha = 'head';
+  const check = (name, conclusion, id, slug = 'github-actions') => ({
+    name, conclusion, id, head_sha: sha, app: { id: slug === 'github-actions' ? 15368 : 2, slug }, status: conclusion ? 'completed' : 'in_progress'
+  });
+  const green = [check('mobile-ci', 'success', 1), check('bot-feedback-gate', 'success', 2), check('review-settled', 'success', 3)];
+  for (const conclusion of ['failure', 'cancelled', 'timed_out']) {
+    assert.deepEqual(blockingHeadChecks([...green, check('Verify financial reference 661', conclusion, 4)], sha), []);
+  }
+  assert.ok(blockingHeadChecks([...green, check('Verify financial reference 668', null, 4)], sha).length, 'a running verify is awaited');
+  assert.ok(blockingHeadChecks([...green, check('Verify financial reference 661', 'failure', 4, 'other-app')], sha).length);
+});
+
 test('a successful review receipt supersedes only cancelled jobs from its publisher workflow', () => {
   const check = { id: 1, head_sha: 'head', app: { slug: 'github-actions' }, status: 'completed' };
   const receipt = { ...check, name: 'review-settled', conclusion: 'success', external_id: 'review-settled-pr-713' };

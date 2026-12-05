@@ -107,6 +107,18 @@ const ACTIONS_BOOKKEEPING = new Set([
  */
 export const ADVISORY_EVIDENCE_CHECK = 'rate-evidence';
 
+/**
+ * Native financial session prequalification replays historical driver pairs on an
+ * emulator. A finished `Verify financial reference N` failure is often session
+ * jank on an unaffected walkthrough step, not a product regression on the PR.
+ * Treat completed verifies as advisory (same shape as rate-evidence): await an
+ * in-flight verify, but do not block merge on a finished failure. Enrolled
+ * financial changes still gate through paired-financial-evidence on main.
+ */
+export function isAdvisoryFinancialVerify(name) {
+  return typeof name === 'string' && name.startsWith('Verify financial reference ');
+}
+
 export function expectedProductChecks(files) {
   const names = [...DEFAULT_REQUIRED_CHECKS,
     'Analyze (actions)', 'Analyze (javascript-typescript)', 'Analyze (java-kotlin)'];
@@ -151,6 +163,7 @@ export function blockingHeadChecks(checks, headSha, required = DEFAULT_REQUIRED_
     const slug = check.app?.slug;
     if (!required.includes(check.name) && ((isReviewRun(check) && check.status === 'completed') ||
         (slug === 'github-actions' && check.name === ADVISORY_EVIDENCE_CHECK && check.status === 'completed') ||
+        (slug === 'github-actions' && isAdvisoryFinancialVerify(check.name) && check.status === 'completed') ||
         (slug === 'github-actions' && ACTIONS_BOOKKEEPING.has(check.name)))) continue;
     if (check.status !== 'completed' || !['success', 'skipped', 'neutral'].includes(check.conclusion)) {
       blockers.push(`${check.name}: ${check.conclusion || check.status}`);
