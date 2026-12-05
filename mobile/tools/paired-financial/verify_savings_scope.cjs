@@ -19,7 +19,7 @@ const paths = {
 // hunks only, even if a different implementation has the same AST projection.
 const reviewedPatches = {
   [paths.route]: '8b428bd8c42ecd3081d1b7b91d85f5f5613505b0d1b2e258eea4649ba0b3a05b',
-  [paths.hero]: '5800200dc72b65c73ea993ef8fe3e454a1cf4c2e5b8d60c603453fcd629297bf',
+  [paths.hero]: '41c93458d390fb1fa45cbeeaa18c1e919b8b94d3dae0155920016878822963a1',
   [paths.crumbBar]: 'c46ba54c8888002514bc7de11f032ed99b2ef426d9a3d79bcfd9b8ae1d191759',
   [paths.workspace]: '6a4476d544e9d512977a718e7f56d50b2aae614deb170ccbdad11c9f1961e910',
   [paths.core]: '920fd3e0ed4eb3c6941aa875c1676e242fad16c4d03408b45e1b70a4677c4298',
