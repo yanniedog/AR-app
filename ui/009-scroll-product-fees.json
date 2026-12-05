@@ -1,0 +1,181 @@
+[
+ {
+  "label": "Navigate up",
+  "flags": "tap",
+  "at": [
+   56,
+   141
+  ]
+ },
+ {
+  "label": "Momentum Home Loan 60-80LVR - Owner Occupier - Variable - P&I SO",
+  "at": [
+   318,
+   142
+  ]
+ },
+ {
+  "label": "Share",
+  "flags": "tap",
+  "at": [
+   540,
+   141
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   640,
+   141
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   795
+  ]
+ },
+ {
+  "label": "Show Documents",
+  "flags": "tap",
+  "at": [
+   360,
+   336
+  ]
+ },
+ {
+  "label": "Documents",
+  "at": [
+   328,
+   336
+  ]
+ },
+ {
+  "label": "Conditions",
+  "at": [
+   360,
+   500
+  ]
+ },
+ {
+  "label": "Conditions",
+  "at": [
+   286,
+   552
+  ]
+ },
+ {
+  "label": "Unverified",
+  "at": [
+   626,
+   552
+  ]
+ },
+ {
+  "label": "Eligibility",
+  "at": [
+   273,
+   604
+  ]
+ },
+ {
+  "label": "Unassessed",
+  "at": [
+   613,
+   604
+  ]
+ },
+ {
+  "label": "Show Recorded criteria",
+  "flags": "tap",
+  "at": [
+   360,
+   769
+  ]
+ },
+ {
+  "label": "Recorded criteria",
+  "at": [
+   328,
+   769
+  ]
+ },
+ {
+  "label": "Show Mortgage · History",
+  "flags": "tap",
+  "at": [
+   360,
+   1010
+  ]
+ },
+ {
+  "label": "Mortgage · History",
+  "at": [
+   328,
+   1010
+  ]
+ },
+ {
+  "label": "Show Features",
+  "flags": "tap",
+  "at": [
+   360,
+   1251
+  ]
+ },
+ {
+  "label": "Features",
+  "at": [
+   328,
+   1251
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap,sel",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]

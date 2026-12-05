@@ -1,0 +1,215 @@
+[
+ {
+  "label": "Navigate up",
+  "flags": "tap",
+  "at": [
+   56,
+   141
+  ]
+ },
+ {
+  "label": "Momentum Home Loan 60-80LVR - Owner Occupier - Variable - P&I SO",
+  "at": [
+   318,
+   142
+  ]
+ },
+ {
+  "label": "Share",
+  "flags": "tap",
+  "at": [
+   540,
+   141
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   640,
+   141
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   795
+  ]
+ },
+ {
+  "label": "Residency status",
+  "at": [
+   190,
+   204
+  ]
+ },
+ {
+  "label": "Permanent resident",
+  "at": [
+   530,
+   204
+  ]
+ },
+ {
+  "label": "Other criterion · 2",
+  "at": [
+   190,
+   251
+  ]
+ },
+ {
+  "label": "Unknown",
+  "at": [
+   530,
+   251
+  ]
+ },
+ {
+  "label": "Hide Constraints",
+  "flags": "tap",
+  "at": [
+   360,
+   480
+  ]
+ },
+ {
+  "label": "Constraints",
+  "at": [
+   328,
+   480
+  ]
+ },
+ {
+  "label": "Opening balance",
+  "at": [
+   190,
+   580
+  ]
+ },
+ {
+  "label": "100,000",
+  "at": [
+   530,
+   580
+  ]
+ },
+ {
+  "label": "Maximum balance",
+  "at": [
+   190,
+   640
+  ]
+ },
+ {
+  "label": "$5,000k",
+  "at": [
+   530,
+   640
+  ]
+ },
+ {
+  "label": "Minimum LVR",
+  "at": [
+   190,
+   700
+  ]
+ },
+ {
+  "label": "60.0%",
+  "at": [
+   530,
+   700
+  ]
+ },
+ {
+  "label": "Maximum LVR",
+  "at": [
+   190,
+   760
+  ]
+ },
+ {
+  "label": "80.0%",
+  "at": [
+   530,
+   760
+  ]
+ },
+ {
+  "label": "Show Terms",
+  "flags": "tap",
+  "at": [
+   360,
+   989
+  ]
+ },
+ {
+  "label": "Terms",
+  "at": [
+   328,
+   989
+  ]
+ },
+ {
+  "label": "Show Source criteria",
+  "flags": "tap",
+  "at": [
+   360,
+   1230
+  ]
+ },
+ {
+  "label": "Source criteria",
+  "at": [
+   328,
+   1230
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap,sel",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]
