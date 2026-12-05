@@ -12,7 +12,7 @@ import {
   Section,
   SettingsGap,
 } from '../src/components/settings/settingsUi';
-import { uiIdentifier, uiJoin, uiLabel } from '../src/lib/uiCopy';
+import { APP_OPERATOR, uiAppOperatorLegalName, uiIdentifier, uiJoin, uiLabel } from '../src/lib/uiCopy';
 import { markAuditEntryScreenOpenPressed } from '../src/lib/auditEntryTrace';
 
 export default function AboutScreen() {
@@ -35,6 +35,8 @@ export default function AboutScreen() {
           label="Version"
           value={versionValue}
         />
+        <SettingsGap size={4} />
+        <InfoRow label="Operator" value={uiAppOperatorLegalName(APP_OPERATOR)} />
         <SettingsGap size={4} />
         <NavRow icon="share-social-outline" label="Share app" onPress={() => setShareOpen(true)} />
       </Section>

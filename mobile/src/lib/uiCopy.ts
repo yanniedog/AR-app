@@ -304,6 +304,7 @@ export const UI_LABELS = [
   'Tied dates', 'First equality', 'Advantage', 'Due', 'Cleared', 'Obligations',
   'Comparison amount (AUD)', 'Comparison funding date', 'Maturity payout',
   'Last 7 days', 'Recent movements', '30-day movers', 'Bank response', 'Last confirmed cash rate',
+  'Operator',
   'Awaiting decision', 'Movements unavailable', 'Listed rate', 'No listed rate', 'Name search',
   'Retry search', 'Catalogue unavailable', 'Rates unavailable', 'Products unavailable',
   'No matching products', 'Clear filters', 'Alert on', 'Alert off', 'All product types · No listed rate',
@@ -766,6 +767,14 @@ export function uiBackgroundWorkStage(job: BackgroundWorkSnapshot, index?: numbe
 }
 function identity(value: string | null | undefined): UiText {
   return known(value?.replace(/[\r\n\t]/g, ' ').trim() || 'Unknown');
+}
+
+/** Legal operator of the Australian Rates consumer app. */
+export const APP_OPERATOR = { legalName: 'EyeX Pty Ltd' } as const;
+export type AppOperatorIdentity = typeof APP_OPERATOR;
+/** Operator legal name from the bound operator identity model only. */
+export function uiAppOperatorLegalName(operator: AppOperatorIdentity): UiText {
+  return identity(operator.legalName);
 }
 const PUBLISHED_TEXT_CONTROL = /[\u0000-\u001f\u007f-\u009f\u2028\u2029]/;
 const PUBLISHED_TEXT_URL = /(?:https?:\/\/|www\.|:\/\/)/i;

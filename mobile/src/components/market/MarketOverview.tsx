@@ -64,7 +64,8 @@ export default function MarketOverview() {
   const defaultSection = useStore((state) => state.prefs.defaultSection);
   const [activeSection, setActiveSection] = useState(() => resolveInterestSection(interests, defaultSection));
   const [retrying, setRetrying] = useState(false);
-  const [moversOpen, setMoversOpen] = useState(false);
+  // Behaviour-first: movers visible on first paint (who moved / magnitude).
+  const [moversOpen, setMoversOpen] = useState(true);
   const [feedLimit, setFeedLimit] = useState(FEED_PREVIEW);
   const [layoutReady, setLayoutReady] = useState(false);
   const [feedEvidence, setFeedEvidence] = useState<FeedRenderEvidence>(() =>
@@ -308,17 +309,25 @@ export default function MarketOverview() {
           </View>
         </View>
         <View style={{ gap: 8 }}>
+          <Button
+            auditControlId="market-bank-response"
+            title="Bank response"
+            variant="primary"
+            onPress={openResponse}
+          />
           <View style={{ flexDirection: 'row', gap: 8 }}>
-            <Button auditControlId="market-bank-response" title="Bank response" variant="secondary" style={{ flex: 1 }} onPress={openResponse} />
             <Button auditControlId="market-history" title="Bank rates" variant="secondary" style={{ flex: 1 }} onPress={openHistory} />
-          </View>
-          <View style={{ flexDirection: 'row', gap: 8 }}>
             <Button auditControlId="market-rba" title="RBA" variant="secondary" style={{ flex: 1 }} onPress={openRba} />
             <Button auditControlId="market-outlook" title="Trends" variant="secondary" style={{ flex: 1 }} onPress={openTrends} />
           </View>
         </View>
       </View>
       <SegmentedControl options={sectionOptions} value={activeSection} onChange={setActiveSection} />
+      {payload ? (
+        <Disclosure title="30-day movers" open={moversOpen} onToggle={toggleMovers}>
+          <MoversLeaderboard payload={payload} section={activeSection} />
+        </Disclosure>
+      ) : null}
       <View style={{ gap: 12 }}>
         <SectionHeading title="Recent movements" action={<AppText variant="small" color="textMuted">{payload ? uiDate(payload.run_date) : uiLabel("Unavailable")}</AppText>} />
         {pulse ? <AppText variant="small" color="textMuted" testID="market-pulse">
@@ -330,7 +339,7 @@ export default function MarketOverview() {
         ) : filteredEmpty ? (
           <View key={'empty:' + feedRenderRevision} onLayout={event => {
             if (event.nativeEvent.layout.width > 0 && event.nativeEvent.layout.height > 0) recordFeedEvidence({ expectedCount: 0, actualCount: 0, emptyStateRendered: true });
-          }}><AppText variant="body">{uiLabel("No movements")}</AppText></View>
+          }}><AppText variant="body">{uiLabel("No observations")}</AppText></View>
         ) : error ? <View style={{ gap: 8 }}><AppText variant="small">{uiLabel("Movements unavailable")}</AppText>
           <Button title="Retry" loading={retrying} onPress={() => { setRetrying(true); void retryBankInsights().finally(() => setRetrying(false)); }} />
         </View> : <AppText variant="small">{uiLabel("Loading")}</AppText>}
@@ -338,9 +347,6 @@ export default function MarketOverview() {
           onPress={() => setFeedLimit(limit => limit > FEED_PREVIEW ? FEED_PREVIEW : FEED_FULL)} /> : null}
         {payload && error ? <AppText variant="small" color="textMuted">{uiLabel("Cached observations")}</AppText> : null}
       </View>
-      {payload ? <Disclosure title="30-day movers" open={moversOpen} onToggle={toggleMovers}>
-        <MoversLeaderboard payload={payload} section={activeSection} />
-      </Disclosure> : null}
     </ScreenScrollView>
   );
 }
