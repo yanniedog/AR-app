@@ -3,7 +3,7 @@ import { Alert } from 'react-native';
 
 import { useStore } from '../src/data/store';
 import { resetFirstSaveAlertNudgeForTests } from '../src/lib/firstSaveAlertNudge';
-import type { Manifest, RateRow } from '../types';
+import type { Manifest, RateRow } from '../src/types';
 
 jest.mock('../src/data/notifications', () => ({
   ensurePermissions: jest.fn(async () => true),

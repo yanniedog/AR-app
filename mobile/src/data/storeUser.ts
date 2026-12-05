@@ -35,18 +35,22 @@ import {
 } from './trackedRates';
 import { maybeOfferFirstSaveAlertNudge } from '../lib/firstSaveAlertNudge';
 
+/** Deferred Save subscribe/nudge work until prefs rehydrate. */
+const pendingAfterHydrate: Array<() => void> = [];
+
+/** Run queued Save follow-ups once `hydrated` becomes true (store subscribe). */
+export function flushPendingAfterHydrate(): void {
+  const runs = pendingAfterHydrate.splice(0);
+  for (const run of runs) run();
+}
+
 /** Wait until persisted prefs/favorites rehydrate before subscribe-or-nudge. */
 function afterHydrated(get: StoreGet, run: () => void): void {
   if (get().hydrated) {
     run();
     return;
   }
-  const started = Date.now();
-  const timer = setInterval(() => {
-    if (!get().hydrated && Date.now() - started < 15_000) return;
-    clearInterval(timer);
-    if (get().hydrated) run();
-  }, 25);
+  pendingAfterHydrate.push(run);
 }
 
 function persistTrackedRates(value: AppState['trackedRates']): void {

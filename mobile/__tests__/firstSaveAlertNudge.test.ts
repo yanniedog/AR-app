@@ -8,7 +8,7 @@ import {
   maybeOfferFirstSaveAlertNudge,
   resetFirstSaveAlertNudgeForTests,
 } from '../src/lib/firstSaveAlertNudge';
-import type { RateRow } from '../types';
+import type { RateRow } from '../src/types';
 
 jest.mock('../src/data/notifications', () => ({
   ensurePermissions: jest.fn(async () => true),
