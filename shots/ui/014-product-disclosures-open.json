@@ -1,0 +1,259 @@
+[
+ {
+  "label": "Navigate up",
+  "flags": "tap",
+  "at": [
+   56,
+   141
+  ]
+ },
+ {
+  "label": "Easy_Refinance_Plus",
+  "at": [
+   318,
+   142
+  ]
+ },
+ {
+  "label": "Share",
+  "flags": "tap",
+  "at": [
+   540,
+   141
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   640,
+   141
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   795
+  ]
+ },
+ {
+  "label": "Easy_Refinance_Plus",
+  "at": [
+   414,
+   269
+  ]
+ },
+ {
+  "label": "360 MMS",
+  "at": [
+   72,
+   337
+  ]
+ },
+ {
+  "label": "360 MMS",
+  "flags": "tap",
+  "at": [
+   200,
+   341
+  ]
+ },
+ {
+  "label": "360 MMS",
+  "at": [
+   200,
+   313
+  ]
+ },
+ {
+  "label": "Home loans",
+  "at": [
+   414,
+   409
+  ]
+ },
+ {
+  "label": "Advertised rate",
+  "at": [
+   360,
+   529
+  ]
+ },
+ {
+  "label": "9.49%",
+  "at": [
+   360,
+   597
+  ]
+ },
+ {
+  "label": "Bank updated 26 Nov 2026 · Checked 5 Dec 2026",
+  "at": [
+   360,
+   677
+  ]
+ },
+ {
+  "label": "Save",
+  "flags": "tap",
+  "at": [
+   190,
+   827
+  ]
+ },
+ {
+  "label": "Save",
+  "at": [
+   217,
+   828
+  ]
+ },
+ {
+  "label": "Calculate",
+  "flags": "tap",
+  "at": [
+   530,
+   827
+  ]
+ },
+ {
+  "label": "Calculate",
+  "at": [
+   531,
+   827
+  ]
+ },
+ {
+  "label": "Hide Rate details",
+  "flags": "tap",
+  "at": [
+   360,
+   1053
+  ]
+ },
+ {
+  "label": "Rate details",
+  "at": [
+   328,
+   1053
+  ]
+ },
+ {
+  "label": "Rate type",
+  "at": [
+   297,
+   1153
+  ]
+ },
+ {
+  "label": "Variable",
+  "at": [
+   637,
+   1153
+  ]
+ },
+ {
+  "label": "Term",
+  "at": [
+   258,
+   1205
+  ]
+ },
+ {
+  "label": "Not applicable",
+  "at": [
+   598,
+   1205
+  ]
+ },
+ {
+  "label": "Repayment",
+  "at": [
+   232,
+   1257
+  ]
+ },
+ {
+  "label": "Principal & interest",
+  "at": [
+   572,
+   1257
+  ]
+ },
+ {
+  "label": "Loan purpose",
+  "at": [
+   248,
+   1309
+  ]
+ },
+ {
+  "label": "Owner occupied",
+  "at": [
+   588,
+   1309
+  ]
+ },
+ {
+  "label": "LVR",
+  "at": [
+   263,
+   1361
+  ]
+ },
+ {
+  "label": "70.0%–80.0%",
+  "at": [
+   603,
+   1361
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap,sel",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "sel",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]

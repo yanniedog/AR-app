@@ -1,0 +1,223 @@
+[
+ {
+  "label": "Navigate up",
+  "flags": "tap",
+  "at": [
+   56,
+   141
+  ]
+ },
+ {
+  "label": "Easy_Refinance_Plus",
+  "at": [
+   318,
+   142
+  ]
+ },
+ {
+  "label": "Share",
+  "flags": "tap",
+  "at": [
+   540,
+   141
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   640,
+   141
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   795
+  ]
+ },
+ {
+  "label": "Conditions",
+  "at": [
+   360,
+   247
+  ]
+ },
+ {
+  "label": "LVR",
+  "at": [
+   263,
+   299
+  ]
+ },
+ {
+  "label": "70.0%–80.0%",
+  "at": [
+   603,
+   299
+  ]
+ },
+ {
+  "label": "Loan amount",
+  "at": [
+   258,
+   351
+  ]
+ },
+ {
+  "label": "$50k–$3,500k",
+  "at": [
+   598,
+   351
+  ]
+ },
+ {
+  "label": "Conditions",
+  "at": [
+   286,
+   403
+  ]
+ },
+ {
+  "label": "Unverified",
+  "at": [
+   626,
+   403
+  ]
+ },
+ {
+  "label": "Eligibility",
+  "at": [
+   273,
+   455
+  ]
+ },
+ {
+  "label": "Unassessed",
+  "at": [
+   613,
+   455
+  ]
+ },
+ {
+  "label": "Show Recorded criteria",
+  "flags": "tap",
+  "at": [
+   360,
+   620
+  ]
+ },
+ {
+  "label": "Recorded criteria",
+  "at": [
+   328,
+   620
+  ]
+ },
+ {
+  "label": "Show Mortgage · History",
+  "flags": "tap",
+  "at": [
+   360,
+   861
+  ]
+ },
+ {
+  "label": "Mortgage · History",
+  "at": [
+   328,
+   861
+  ]
+ },
+ {
+  "label": "Hide Features",
+  "flags": "tap",
+  "at": [
+   360,
+   1102
+  ]
+ },
+ {
+  "label": "Features",
+  "at": [
+   328,
+   1102
+  ]
+ },
+ {
+  "label": "Redraw facility",
+  "at": [
+   190,
+   1202
+  ]
+ },
+ {
+  "label": "Included",
+  "at": [
+   530,
+   1202
+  ]
+ },
+ {
+  "label": "Card access",
+  "at": [
+   190,
+   1262
+  ]
+ },
+ {
+  "label": "Visa Debit card",
+  "at": [
+   530,
+   1262
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap,sel",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "sel",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]

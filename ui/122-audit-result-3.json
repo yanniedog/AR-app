@@ -1,0 +1,199 @@
+[
+ {
+  "label": "Navigate up",
+  "flags": "tap",
+  "at": [
+   56,
+   141
+  ]
+ },
+ {
+  "label": "App health audit",
+  "at": [
+   304,
+   141
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   640,
+   141
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   795
+  ]
+ },
+ {
+  "label": "Rejected addresses",
+  "at": [
+   360,
+   256
+  ]
+ },
+ {
+  "label": "174",
+  "at": [
+   360,
+   304
+  ]
+ },
+ {
+  "label": "HTTP not attempted",
+  "at": [
+   360,
+   384
+  ]
+ },
+ {
+  "label": "174",
+  "at": [
+   360,
+   432
+  ]
+ },
+ {
+  "label": "HTTP attempt evidence missing",
+  "at": [
+   360,
+   512
+  ]
+ },
+ {
+  "label": "0",
+  "at": [
+   360,
+   560
+  ]
+ },
+ {
+  "label": "Unverified links",
+  "at": [
+   360,
+   640
+  ]
+ },
+ {
+  "label": "880",
+  "at": [
+   360,
+   688
+  ]
+ },
+ {
+  "label": "Executed",
+  "at": [
+   360,
+   768
+  ]
+ },
+ {
+  "label": "2,864 / 2,881",
+  "at": [
+   360,
+   816
+  ]
+ },
+ {
+  "label": "Verified upload",
+  "at": [
+   360,
+   918
+  ]
+ },
+ {
+  "label": "Verified upload",
+  "at": [
+   186,
+   918
+  ]
+ },
+ {
+  "label": "Uploaded",
+  "at": [
+   360,
+   976
+  ]
+ },
+ {
+  "label": "https://paste.c-net.org/cb2b3629-1b12-660a-e1ab-74dbd5213e31",
+  "at": [
+   360,
+   1052
+  ]
+ },
+ {
+  "label": "Copy link",
+  "flags": "tap",
+  "at": [
+   360,
+   1158
+  ]
+ },
+ {
+  "label": "Copy link",
+  "at": [
+   360,
+   1158
+  ]
+ },
+ {
+  "label": "Audit history",
+  "at": [
+   360,
+   1357
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap,sel",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "sel",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]

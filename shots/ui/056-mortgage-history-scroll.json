@@ -1,0 +1,269 @@
+[
+ {
+  "label": "Navigate up",
+  "flags": "tap",
+  "at": [
+   56,
+   141
+  ]
+ },
+ {
+  "label": "Clear Path Variable Home Loan",
+  "at": [
+   318,
+   142
+  ]
+ },
+ {
+  "label": "Share",
+  "flags": "tap",
+  "at": [
+   540,
+   141
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   640,
+   141
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   795
+  ]
+ },
+ {
+  "label": "Upfront fee",
+  "at": [
+   274,
+   202
+  ]
+ },
+ {
+  "label": "$150 · $250",
+  "at": [
+   614,
+   202
+  ]
+ },
+ {
+  "label": "Offset account",
+  "at": [
+   98,
+   259
+  ]
+ },
+ {
+  "label": "Conditions apply · Conditions: Unverified",
+  "at": [
+   438,
+   239
+  ]
+ },
+ {
+  "label": "Availability",
+  "at": [
+   228,
+   331
+  ]
+ },
+ {
+  "label": "Eligibility unverified",
+  "at": [
+   568,
+   331
+  ]
+ },
+ {
+  "label": "Eligibility",
+  "at": [
+   268,
+   383
+  ]
+ },
+ {
+  "label": "Published · 6",
+  "at": [
+   608,
+   383
+  ]
+ },
+ {
+  "label": "Eligibility unverified",
+  "at": [
+   360,
+   535
+  ]
+ },
+ {
+  "label": "Negotiation summary",
+  "flags": "tap",
+  "at": [
+   360,
+   653
+  ]
+ },
+ {
+  "label": "Negotiation summary",
+  "at": [
+   386,
+   653
+  ]
+ },
+ {
+  "label": "Show Fees",
+  "flags": "tap",
+  "at": [
+   360,
+   879
+  ]
+ },
+ {
+  "label": "Fees",
+  "at": [
+   328,
+   879
+  ]
+ },
+ {
+  "label": "Published product history",
+  "at": [
+   360,
+   1043
+  ]
+ },
+ {
+  "label": "Leading advertised · All tiers · Conditional rate / Restricted",
+  "at": [
+   360,
+   1183
+  ]
+ },
+ {
+  "label": "Clear Path Variable Home Loan · Home loans",
+  "at": [
+   360,
+   1259
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   1343
+  ]
+ },
+ {
+  "label": "30 days",
+  "flags": "tap",
+  "at": [
+   105,
+   1343
+  ]
+ },
+ {
+  "label": "30 days",
+  "at": [
+   105,
+   1343
+  ]
+ },
+ {
+  "label": "90 days",
+  "flags": "tap",
+  "at": [
+   266,
+   1343
+  ]
+ },
+ {
+  "label": "90 days",
+  "at": [
+   266,
+   1343
+  ]
+ },
+ {
+  "label": "1 year",
+  "flags": "tap,sel",
+  "at": [
+   416,
+   1343
+  ]
+ },
+ {
+  "label": "1 year",
+  "at": [
+   416,
+   1343
+  ]
+ },
+ {
+  "label": "All",
+  "flags": "tap",
+  "at": [
+   541,
+   1343
+  ]
+ },
+ {
+  "label": "All",
+  "at": [
+   541,
+   1343
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap,sel",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "sel",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]
