@@ -121,6 +121,24 @@ describe('bankFavourabilityRanking', () => {
     expect(bankFavourabilityRanking(null, 'Mortgage')).toEqual([]);
   });
 
+  test('refuses unsorted or duplicate run dates so rates stay date-aligned', () => {
+    const payload = mortgagePayload();
+    expect(
+      bankFavourabilityRanking(
+        { ...payload, run_dates: ['2026-06-01', '2026-03-01', '2026-04-01', '2026-05-01'] },
+        'Mortgage',
+        120,
+      ),
+    ).toEqual([]);
+    expect(
+      bankFavourabilityRanking(
+        { ...payload, run_dates: ['2026-03-01', '2026-04-01', '2026-04-01', '2026-06-01'] },
+        'Mortgage',
+        120,
+      ),
+    ).toEqual([]);
+  });
+
   test('mortgage: lower for longer ranks ahead of a late cut', () => {
     const rows = bankFavourabilityRanking(mortgagePayload(), 'Mortgage', 120);
     expect(rows.map((row) => row.provider)).toEqual([

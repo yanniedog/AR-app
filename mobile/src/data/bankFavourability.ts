@@ -324,12 +324,22 @@ function scoreProvider(
  * Move magnitude requires `eventLedgerComplete === true`; otherwise only the
  * peer-relative level integral contributes.
  */
+function runDatesAligned(runDates: readonly string[]): boolean {
+  for (let i = 1; i < runDates.length; i += 1) {
+    if (runDates[i]! <= runDates[i - 1]!) return false;
+  }
+  return true;
+}
+
 export function bankFavourabilityRanking(
   payload: BankInsightsPayload | null | undefined,
   section: SectionKey,
   windowDays = DEFAULT_FAVOURABILITY_WINDOW_DAYS,
 ): BankFavourabilityRow[] {
   if (!payload?.run_dates?.length || windowDays <= 0) return [];
+  // Series are positional to run_dates. Refuse unsorted/duplicate dates so a
+  // median cannot be scored against a different day than its ledger position.
+  if (!runDatesAligned(payload.run_dates)) return [];
   const cutoffYmd = windowCutoffYmd(payload.run_dates, windowDays);
   if (!cutoffYmd) return [];
   const start = windowStartIndex(payload.run_dates, windowDays);
