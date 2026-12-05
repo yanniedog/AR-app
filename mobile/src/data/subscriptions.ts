@@ -88,6 +88,7 @@ export function normalizeFilterSnapshot(filters: FilterSnapshot): FilterSnapshot
       .sort((a, b) => factCriterionId(a).localeCompare(factCriterionId(b))),
     includeNonStandard: !!filters?.includeNonStandard,
     ...(filters?.includeLowSavingsRates === true ? { includeLowSavingsRates: true } : {}),
+    ...(filters?.includeZeroSavingsRates === true ? { includeZeroSavingsRates: true } : {}),
     ...(filters?.includeUnlinkedProducts === true ? { includeUnlinkedProducts: true } : {}),
     ...(filters?.factMatchMode === 'unknown' ? { factMatchMode: 'unknown' as const } : {}),
   };
@@ -117,6 +118,7 @@ export function buildSearchLabel(
   const q = query.trim();
   if (q) parts.push(`"${q}"`);
   if (section === 'Savings' && filters.includeLowSavingsRates) parts.push('Includes low rates');
+  if (section === 'Savings' && filters.includeZeroSavingsRates) parts.push('Includes zero rates');
   const n = activeFilterCount({ ...filters, factCriteria: filters.factCriteria ?? [], query: '' });
   if (n) parts.push(`${n} filter${n === 1 ? '' : 's'}`);
   return parts.join(' · ');

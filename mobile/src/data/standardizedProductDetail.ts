@@ -113,24 +113,31 @@ export function isValidStandardizedFact(value: unknown): value is StandardizedPr
   if (value.enumValues !== undefined && !isStringArray(value.enumValues)) return false;
   if (value.documentIds !== undefined && !isStringArray(value.documentIds)) return false;
   if (value.searchTerms !== undefined && !isStringArray(value.searchTerms)) return false;
-  for (const key of ['sourceType', 'unit', 'cadence', 'condition', 'groupId', 'parentId'] as const) {
-    if (value[key] !== undefined && typeof value[key] !== 'string') return false;
-  }
+  if ((value.sourceType !== undefined && typeof value.sourceType !== 'string')
+    || (value.unit !== undefined && typeof value.unit !== 'string')
+    || (value.cadence !== undefined && typeof value.cadence !== 'string')
+    || (value.condition !== undefined && typeof value.condition !== 'string')
+    || (value.groupId !== undefined && typeof value.groupId !== 'string')
+    || (value.parentId !== undefined && typeof value.parentId !== 'string')) return false;
   if (value.presenceOnly !== undefined && typeof value.presenceOnly !== 'boolean') return false;
   if (value.enumCombinator !== undefined && value.enumCombinator !== 'any' && value.enumCombinator !== 'all') return false;
   if (value.applicantRole !== undefined && value.applicantRole !== 'mandatory' && value.applicantRole !== 'alternative') return false;
   if (value.range !== undefined) {
     const range = value.range;
     if (!isRecord(range)) return false;
-    for (const key of ['min', 'max'] as const) if (range[key] !== undefined && typeof range[key] !== 'string') return false;
-    for (const key of ['minInclusive', 'maxInclusive'] as const) if (range[key] !== undefined && typeof range[key] !== 'boolean') return false;
+    if ((range.min !== undefined && typeof range.min !== 'string')
+      || (range.max !== undefined && typeof range.max !== 'string')
+      || (range.minInclusive !== undefined && typeof range.minInclusive !== 'boolean')
+      || (range.maxInclusive !== undefined && typeof range.maxInclusive !== 'boolean')) return false;
   }
   if (value.fee !== undefined) {
     const fee = value.fee;
     if (!isRecord(fee)) return false;
     if (!FEE_AMOUNT_STATUSES.has(fee.amountStatus as string) || !FEE_METHODS.has(fee.method as string)) return false;
-    for (const key of ['category', 'rateBasis'] as const) if (fee[key] !== undefined && typeof fee[key] !== 'string') return false;
-    for (const key of ['isAnnual', 'isUpfront'] as const) if (fee[key] !== undefined && typeof fee[key] !== 'boolean') return false;
+    if ((fee.category !== undefined && typeof fee.category !== 'string')
+      || (fee.rateBasis !== undefined && typeof fee.rateBasis !== 'string')
+      || (fee.isAnnual !== undefined && typeof fee.isAnnual !== 'boolean')
+      || (fee.isUpfront !== undefined && typeof fee.isUpfront !== 'boolean')) return false;
     if (fee.cap !== undefined) {
       const cap = fee.cap;
       if (!isRecord(cap) || typeof cap.amount !== 'string' || typeof cap.currency !== 'string'
@@ -149,18 +156,18 @@ export function isValidStandardizedFact(value: unknown): value is StandardizedPr
   if (value.provenance !== undefined) {
     const provenance = value.provenance;
     if (!isRecord(provenance)) return false;
-    for (const key of ['sourcePointer', 'rateSourcePointer', 'tierSourcePointer'] as const) {
-      if (provenance[key] !== undefined && typeof provenance[key] !== 'string') return false;
-    }
+    if ((provenance.sourcePointer !== undefined && typeof provenance.sourcePointer !== 'string')
+      || (provenance.rateSourcePointer !== undefined && typeof provenance.rateSourcePointer !== 'string')
+      || (provenance.tierSourcePointer !== undefined && typeof provenance.tierSourcePointer !== 'string')) return false;
     if (provenance.sourcePathBasis !== undefined && provenance.sourcePathBasis !== 'raw-cdr') return false;
   }
   if (value.parsedCondition !== undefined) {
     const parsed = value.parsedCondition;
     if (!isRecord(parsed) || !PARSED_KINDS.has(parsed.kind as string) || typeof parsed.subject !== 'string' || typeof parsed.unit !== 'string') return false;
-    for (const key of ['lower', 'upper'] as const) {
-      const bound = parsed[key];
-      if (bound !== undefined && (!isRecord(bound) || typeof bound.value !== 'number' || !Number.isFinite(bound.value) || typeof bound.inclusive !== 'boolean')) return false;
-    }
+    const lower = parsed.lower;
+    if (lower !== undefined && (!isRecord(lower) || typeof lower.value !== 'number' || !Number.isFinite(lower.value) || typeof lower.inclusive !== 'boolean')) return false;
+    const upper = parsed.upper;
+    if (upper !== undefined && (!isRecord(upper) || typeof upper.value !== 'number' || !Number.isFinite(upper.value) || typeof upper.inclusive !== 'boolean')) return false;
   }
   return true;
 }
@@ -172,9 +179,16 @@ export function isValidStandardizedDocument(value: unknown): value is Standardiz
   if (typeof value.specificity !== 'string' || !DOC_SPECIFICITY.has(value.specificity as StandardizedSourceDocument['specificity'])) return false;
   if (typeof value.relevance !== 'string' || !DOC_RELEVANCE.has(value.relevance as StandardizedSourceDocument['relevance'])) return false;
   if (typeof value.verification !== 'string' || !DOC_VERIFICATION.has(value.verification as StandardizedSourceDocument['verification'])) return false;
-  for (const key of ['finalUrl', 'contentSha256', 'mediaType', 'documentType', 'checkedAt', 'capturedAt', 'effectiveFrom', 'effectiveTo', 'relation', 'label'] as const) {
-    if (value[key] !== undefined && typeof value[key] !== 'string') return false;
-  }
+  if ((value.finalUrl !== undefined && typeof value.finalUrl !== 'string')
+    || (value.contentSha256 !== undefined && typeof value.contentSha256 !== 'string')
+    || (value.mediaType !== undefined && typeof value.mediaType !== 'string')
+    || (value.documentType !== undefined && typeof value.documentType !== 'string')
+    || (value.checkedAt !== undefined && typeof value.checkedAt !== 'string')
+    || (value.capturedAt !== undefined && typeof value.capturedAt !== 'string')
+    || (value.effectiveFrom !== undefined && typeof value.effectiveFrom !== 'string')
+    || (value.effectiveTo !== undefined && typeof value.effectiveTo !== 'string')
+    || (value.relation !== undefined && typeof value.relation !== 'string')
+    || (value.label !== undefined && typeof value.label !== 'string')) return false;
   if (value.page !== undefined && !Number.isSafeInteger(value.page)) return false;
   if (value.citations !== undefined && (!Array.isArray(value.citations) || !value.citations.every(isRecord))) return false;
   return true;
@@ -195,30 +209,45 @@ function admitStandardizedDetail(raw: Record<string, unknown>): StandardizedProd
   if (raw.schemaVersion !== 2) return null;
   if (!isRecord(raw.identity) || !isRecord(raw.access) || !isRecord(raw.links)) return null;
   if (raw.identity.accountClass !== 'standard' && raw.identity.accountClass !== 'non_standard') return null;
-  for (const key of ['provider', 'productId', 'productCategory', 'name', 'lastUpdated', 'description'] as const) {
-    if (raw.identity[key] !== undefined && typeof raw.identity[key] !== 'string') return null;
+  if ((raw.identity.provider !== undefined && typeof raw.identity.provider !== 'string')
+    || (raw.identity.productId !== undefined && typeof raw.identity.productId !== 'string')
+    || (raw.identity.productCategory !== undefined && typeof raw.identity.productCategory !== 'string')
+    || (raw.identity.name !== undefined && typeof raw.identity.name !== 'string')
+    || (raw.identity.lastUpdated !== undefined && typeof raw.identity.lastUpdated !== 'string')
+    || (raw.identity.description !== undefined && typeof raw.identity.description !== 'string')) return null;
+  const links = raw.links;
+  for (const key in links) {
+    if (Object.prototype.hasOwnProperty.call(links, key) && links[key] !== undefined && typeof links[key] !== 'string') return null;
   }
-  if (Object.values(raw.links).some(url => url !== undefined && typeof url !== 'string')) return null;
   if (raw.sourceProvenance !== undefined && !isRecord(raw.sourceProvenance)) return null;
   if (!Array.isArray(raw.documents) || !Array.isArray(raw.facts) || !isRecord(raw.filterFacets)) return null;
   if (!ACCESS_STATUSES.has(raw.access.status as AccessStatus)) return null;
-  if (!Array.isArray(raw.access.categories) || !raw.access.categories.every(cat => ACCESS_CATEGORIES.has(cat as AccessCategory))) return null;
+  const categories = raw.access.categories;
+  if (!Array.isArray(categories)) return null;
+  for (let i = 0; i < categories.length; i++) {
+    if (!ACCESS_CATEGORIES.has(categories[i] as AccessCategory)) return null;
+  }
   if (typeof raw.access.verify !== 'boolean' || typeof raw.access.structuredConfirmed !== 'boolean' || typeof raw.access.broadlyAvailable !== 'boolean') return null;
   if (!isStringArray(raw.filterFacets.featureKeys) || !isStringArray(raw.filterFacets.eligibilityKeys) || !isStringArray(raw.filterFacets.constraintKeys)) return null;
-  if (!raw.facts.every(isValidStandardizedFact) || !raw.documents.every(isValidStandardizedDocument)) return null;
+  for (let i = 0; i < raw.facts.length; i++) {
+    if (!isValidStandardizedFact(raw.facts[i])) return null;
+  }
+  for (let i = 0; i < raw.documents.length; i++) {
+    if (!isValidStandardizedDocument(raw.documents[i])) return null;
+  }
   return raw as unknown as StandardizedProductDetail;
 }
 
 export function standardizedFacts(detail: ProductDetail | null | undefined): StandardizedProductFact[] | null {
   const standardized = getStandardizedDetail(detail);
   if (!standardized) return null;
-  return standardized.facts.filter(isValidStandardizedFact);
+  return standardized.facts.slice();
 }
 
 export function standardizedDocuments(detail: ProductDetail | null | undefined): StandardizedSourceDocument[] | null {
   const standardized = getStandardizedDetail(detail);
   if (!standardized) return null;
-  return standardized.documents.filter(isValidStandardizedDocument);
+  return standardized.documents.slice();
 }
 
 function mapStandardizedUnit(unit: StandardizedProductFact['unit']): NormalizedProductFactUnit | undefined {
@@ -278,6 +307,8 @@ export function standardizedFactToNormalized(fact: StandardizedProductFact): Nor
   };
 }
 
+const SEARCH_URL_RE = /(?:https?:\/\/|www\.|:\/\/)/i;
+
 export function standardizedFactSearchTokens(detail: ProductDetail | null | undefined): string[] | null {
   const standardized = getStandardizedDetail(detail);
   if (!standardized) return null;
@@ -287,17 +318,22 @@ export function standardizedFactSearchTokens(detail: ProductDetail | null | unde
   }
   for (const cat of standardized.access.categories) chunks.push(cat);
   for (const fact of standardized.facts) {
-    if (!isValidStandardizedFact(fact)) continue;
     chunks.push(fact.canonicalKey);
     if (fact.label) chunks.push(fact.label);
     if (typeof fact.value === 'string' && fact.value.trim()) chunks.push(fact.value);
     if (fact.range?.min) chunks.push(fact.range.min);
     if (fact.range?.max) chunks.push(fact.range.max);
-    for (const token of fact.enumValues ?? []) chunks.push(token);
+    if (fact.enumValues) {
+      for (const token of fact.enumValues) chunks.push(token);
+    }
     if (fact.condition) chunks.push(fact.condition);
-    for (const applies of fact.scope?.appliesTo ?? []) chunks.push(applies);
-    for (const term of fact.searchTerms ?? []) {
-      if (term && !/(?:https?:\/\/|www\.|:\/\/)/i.test(term)) chunks.push(term);
+    if (fact.scope?.appliesTo) {
+      for (const applies of fact.scope.appliesTo) chunks.push(applies);
+    }
+    if (fact.searchTerms) {
+      for (const term of fact.searchTerms) {
+        if (term && !SEARCH_URL_RE.test(term)) chunks.push(term);
+      }
     }
   }
   return chunks;
