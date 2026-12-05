@@ -1,0 +1,408 @@
+[
+ {
+  "label": "",
+  "flags": "tap",
+  "at": [
+   360,
+   734
+  ]
+ },
+ {
+  "label": "Temporary filters",
+  "at": [
+   300,
+   211
+  ]
+ },
+ {
+  "label": "Close Temporary filters",
+  "flags": "tap",
+  "at": [
+   640,
+   211
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   786
+  ]
+ },
+ {
+  "label": "Availability",
+  "at": [
+   360,
+   328
+  ]
+ },
+ {
+  "label": "Listed rate",
+  "flags": "tap,sel",
+  "at": [
+   190,
+   412
+  ]
+ },
+ {
+  "label": "Listed rate",
+  "at": [
+   190,
+   410
+  ]
+ },
+ {
+  "label": "No listed rate",
+  "flags": "tap",
+  "at": [
+   530,
+   412
+  ]
+ },
+ {
+  "label": "No listed rate",
+  "at": [
+   530,
+   410
+  ]
+ },
+ {
+  "label": "Only rates on lender website",
+  "flags": "tap,on",
+  "at": [
+   360,
+   524
+  ]
+ },
+ {
+  "label": "Only rates on lender website",
+  "at": [
+   303,
+   524
+  ]
+ },
+ {
+  "label": "Loan purpose",
+  "at": [
+   360,
+   640
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   728
+  ]
+ },
+ {
+  "label": "Investor",
+  "flags": "tap",
+  "at": [
+   106,
+   728
+  ]
+ },
+ {
+  "label": "Investor",
+  "at": [
+   106,
+   728
+  ]
+ },
+ {
+  "label": "Owner occupied",
+  "flags": "tap",
+  "at": [
+   321,
+   728
+  ]
+ },
+ {
+  "label": "Owner occupied",
+  "at": [
+   321,
+   728
+  ]
+ },
+ {
+  "label": "Rate type",
+  "at": [
+   360,
+   844
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   932
+  ]
+ },
+ {
+  "label": "Fixed",
+  "flags": "tap",
+  "at": [
+   90,
+   932
+  ]
+ },
+ {
+  "label": "Fixed",
+  "at": [
+   90,
+   932
+  ]
+ },
+ {
+  "label": "Variable",
+  "flags": "tap",
+  "at": [
+   238,
+   932
+  ]
+ },
+ {
+  "label": "Variable",
+  "at": [
+   238,
+   932
+  ]
+ },
+ {
+  "label": "Fixed · bundle",
+  "flags": "tap",
+  "at": [
+   439,
+   932
+  ]
+ },
+ {
+  "label": "Fixed · bundle",
+  "at": [
+   439,
+   932
+  ]
+ },
+ {
+  "label": "Introductory",
+  "flags": "tap",
+  "at": [
+   627,
+   932
+  ]
+ },
+ {
+  "label": "Introductory",
+  "at": [
+   639,
+   932
+  ]
+ },
+ {
+  "label": "Repayment",
+  "at": [
+   360,
+   1048
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   1136
+  ]
+ },
+ {
+  "label": "Principal & interest",
+  "flags": "tap",
+  "at": [
+   173,
+   1136
+  ]
+ },
+ {
+  "label": "Principal & interest",
+  "at": [
+   173,
+   1136
+  ]
+ },
+ {
+  "label": "Interest only",
+  "flags": "tap",
+  "at": [
+   429,
+   1136
+  ]
+ },
+ {
+  "label": "Interest only",
+  "at": [
+   429,
+   1136
+  ]
+ },
+ {
+  "label": "Account features",
+  "at": [
+   360,
+   1252
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   1294
+  ]
+ },
+ {
+  "label": "Bill payment",
+  "flags": "tap",
+  "at": [
+   133,
+   1294
+  ]
+ },
+ {
+  "label": "Bill payment",
+  "at": [
+   133,
+   1309
+  ]
+ },
+ {
+  "label": "Card access",
+  "flags": "tap",
+  "at": [
+   350,
+   1294
+  ]
+ },
+ {
+  "label": "Card access",
+  "at": [
+   350,
+   1309
+  ]
+ },
+ {
+  "label": "Digital banking",
+  "flags": "tap",
+  "at": [
+   577,
+   1294
+  ]
+ },
+ {
+  "label": "Digital banking",
+  "at": [
+   582,
+   1309
+  ]
+ },
+ {
+  "label": "Early / extra repayments",
+  "flags": "tap",
+  "at": [
+   701,
+   1294
+  ]
+ },
+ {
+  "label": "Eligibility",
+  "at": [
+   360,
+   1366
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   1396
+  ]
+ },
+ {
+  "label": "Business applicants",
+  "flags": "tap",
+  "at": [
+   180,
+   1396
+  ]
+ },
+ {
+  "label": "Business applicants",
+  "at": [
+   180,
+   1411
+  ]
+ },
+ {
+  "label": "Employment status",
+  "flags": "tap",
+  "at": [
+   487,
+   1396
+  ]
+ },
+ {
+  "label": "Employment status",
+  "at": [
+   487,
+   1411
+  ]
+ },
+ {
+  "label": "Individual applicants",
+  "flags": "tap",
+  "at": [
+   668,
+   1396
+  ]
+ },
+ {
+  "label": "Individual applicants",
+  "at": [
+   680,
+   1411
+  ]
+ },
+ {
+  "label": "Reset",
+  "flags": "tap",
+  "at": [
+   154,
+   1369
+  ]
+ },
+ {
+  "label": "Reset",
+  "at": [
+   154,
+   1370
+  ]
+ },
+ {
+  "label": "Show 4,021 rates",
+  "flags": "tap",
+  "at": [
+   494,
+   1369
+  ]
+ },
+ {
+  "label": "Show 4,021 rates",
+  "at": [
+   494,
+   1370
+  ]
+ }
+]
