@@ -364,4 +364,42 @@ describe('store error recovery', () => {
     expect(useStore.getState().status).not.toBe('error');
     expect(mockFetchManifest).not.toHaveBeenCalled();
   });
+
+  it('cold-start paints last-good cache and keeps it after a 502 refresh', async () => {
+    const { PayloadTransportError } = jest.requireActual('../src/data/loadFailure');
+    mockReadBundle.mockResolvedValue({
+      meta: {
+        manifest: remoteManifest,
+        source: 'remote',
+        savedAt: '2026-06-09T00:00:00Z',
+        coreSha: remoteManifest.files.core.sha256,
+        detailsSha: null,
+      },
+      core: remoteCore,
+    });
+    mockFetchManifest.mockRejectedValue(new PayloadTransportError('http', 502));
+    useStore.setState({ status: 'idle', core: null, error: null, offline: false });
+
+    const refreshFailed = new Promise<void>((resolve) => {
+      const unsubscribe = useStore.subscribe((state) => {
+        if (state.refreshOutcome === 'failure' && !state.refreshing) {
+          unsubscribe();
+          resolve();
+        }
+      });
+    });
+
+    await useStore.getState().bootstrap();
+    expect(useStore.getState().status).toBe('ready');
+    expect(useStore.getState().core?.run_date).toBe(remoteCore.run_date);
+    expect(useStore.getState().source).toBe('remote');
+
+    await refreshFailed;
+    expect(mockFetchManifest).toHaveBeenCalled();
+    expect(useStore.getState().status).toBe('ready');
+    expect(useStore.getState().core?.run_date).toBe(remoteCore.run_date);
+    expect(useStore.getState().loadFailure).toEqual(
+      expect.objectContaining({ kind: 'server', httpStatus: 502 }),
+    );
+  });
 });

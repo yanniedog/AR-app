@@ -115,43 +115,55 @@ export async function fetchRemoteManifest(
   tag = rollingTag,
   timeoutMs = 10_000,
   fetchImpl = fetch,
+  { attempts = 3, retryDelayMs = 1_000 } = {},
 ) {
   if (!targetRepo) return null;
   const url = `https://github.com/${targetRepo}/releases/download/${tag}/${MANIFEST_ASSET}?_=${Date.now()}`;
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
-  timer.unref?.();
-  try {
-    const res = await fetchImpl(url, {
-      headers: { Accept: 'application/json' },
-      signal: controller.signal,
-    });
-    if (res.status === 404) {
-      console.log(`bump-android-version-code: no manifest at ${url}; starting from current`);
-      return null;
+  let lastError = null;
+  for (let attempt = 1; attempt <= attempts; attempt += 1) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    timer.unref?.();
+    try {
+      const res = await fetchImpl(url, {
+        headers: { Accept: 'application/json' },
+        signal: controller.signal,
+      });
+      if (res.status === 404) {
+        console.log(`bump-android-version-code: no manifest at ${url}; starting from current`);
+        return null;
+      }
+      if (!res.ok) {
+        throw new Error(`Could not read release manifest at ${url} (HTTP ${res.status})`);
+      }
+      const manifest = await res.json();
+      const rawCode = manifest.build_number;
+      const buildNumber = (typeof rawCode === 'number' || typeof rawCode === 'string') && /^\d+$/.test(String(rawCode))
+        ? Number(rawCode) : NaN;
+      const version = String(manifest.version ?? '').trim();
+      if (!Number.isSafeInteger(buildNumber) || buildNumber <= 0 || !version) {
+        throw new Error(`Release manifest at ${url} is missing version or build_number`);
+      }
+      return { buildNumber, version };
+    } catch (error) {
+      const timedOut = controller.signal.aborted;
+      lastError = timedOut
+        ? new Error(
+          `bump-android-version-code: manifest request timed out after ${timeoutMs} ms: ${url}`,
+        )
+        : error;
+      if (attempt < attempts) {
+        console.warn(
+          `bump-android-version-code: manifest attempt ${attempt}/${attempts} failed; retrying in ${retryDelayMs} ms`,
+        );
+        await new Promise((resolve) => setTimeout(resolve, retryDelayMs * attempt));
+        continue;
+      }
+    } finally {
+      clearTimeout(timer);
     }
-    if (!res.ok) {
-      throw new Error(`Could not read release manifest at ${url} (HTTP ${res.status})`);
-    }
-    const manifest = await res.json();
-    const rawCode = manifest.build_number;
-    const buildNumber = (typeof rawCode === 'number' || typeof rawCode === 'string') && /^\d+$/.test(String(rawCode))
-      ? Number(rawCode) : NaN;
-    const version = String(manifest.version ?? '').trim();
-    if (!Number.isSafeInteger(buildNumber) || buildNumber <= 0 || !version) {
-      throw new Error(`Release manifest at ${url} is missing version or build_number`);
-    }
-    return { buildNumber, version };
-  } catch (error) {
-    if (controller.signal.aborted) {
-      throw new Error(
-        `bump-android-version-code: manifest request timed out after ${timeoutMs} ms: ${url}`,
-      );
-    }
-    throw error;
-  } finally {
-    clearTimeout(timer);
   }
+  throw lastError ?? new Error(`Could not read release manifest at ${url}`);
 }
 
 export function releaseFloorTags(selectedTag) {
