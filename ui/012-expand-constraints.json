@@ -1,0 +1,251 @@
+[
+ {
+  "label": "Navigate up",
+  "flags": "tap",
+  "at": [
+   56,
+   141
+  ]
+ },
+ {
+  "label": "Momentum Home Loan 60-80LVR - Owner Occupier - Variable - P&I SO",
+  "at": [
+   318,
+   142
+  ]
+ },
+ {
+  "label": "Share",
+  "flags": "tap",
+  "at": [
+   540,
+   141
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   640,
+   141
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   795
+  ]
+ },
+ {
+  "label": "Show Mortgage · History",
+  "flags": "tap",
+  "at": [
+   360,
+   200
+  ]
+ },
+ {
+  "label": "Show Features",
+  "flags": "tap",
+  "at": [
+   360,
+   379
+  ]
+ },
+ {
+  "label": "Features",
+  "at": [
+   328,
+   379
+  ]
+ },
+ {
+  "label": "Hide Eligibility",
+  "flags": "tap",
+  "at": [
+   360,
+   620
+  ]
+ },
+ {
+  "label": "Eligibility",
+  "at": [
+   328,
+   620
+  ]
+ },
+ {
+  "label": "Individual applicants",
+  "at": [
+   190,
+   720
+  ]
+ },
+ {
+  "label": "Required",
+  "at": [
+   530,
+   720
+  ]
+ },
+ {
+  "label": "Minimum age",
+  "at": [
+   190,
+   780
+  ]
+ },
+ {
+  "label": "18 years",
+  "at": [
+   530,
+   780
+  ]
+ },
+ {
+  "label": "Employment status",
+  "at": [
+   190,
+   840
+  ]
+ },
+ {
+  "label": "Unknown",
+  "at": [
+   530,
+   840
+  ]
+ },
+ {
+  "label": "Residency status",
+  "at": [
+   190,
+   900
+  ]
+ },
+ {
+  "label": "Permanent resident",
+  "at": [
+   530,
+   900
+  ]
+ },
+ {
+  "label": "Other criterion · 2",
+  "at": [
+   190,
+   960
+  ]
+ },
+ {
+  "label": "Unknown",
+  "at": [
+   530,
+   960
+  ]
+ },
+ {
+  "label": "Hide Constraints",
+  "flags": "tap",
+  "at": [
+   360,
+   1189
+  ]
+ },
+ {
+  "label": "Constraints",
+  "at": [
+   328,
+   1189
+  ]
+ },
+ {
+  "label": "Opening balance",
+  "at": [
+   190,
+   1289
+  ]
+ },
+ {
+  "label": "100,000",
+  "at": [
+   530,
+   1289
+  ]
+ },
+ {
+  "label": "Maximum balance",
+  "at": [
+   190,
+   1349
+  ]
+ },
+ {
+  "label": "$5,000k",
+  "at": [
+   530,
+   1349
+  ]
+ },
+ {
+  "label": "Minimum LVR",
+  "at": [
+   190,
+   1391
+  ]
+ },
+ {
+  "label": "60.0%",
+  "at": [
+   530,
+   1391
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap,sel",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]
