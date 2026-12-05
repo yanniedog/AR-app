@@ -27,6 +27,7 @@ const PRODUCT_FACTS: Record<SectionKey, readonly Entry[]> = {
   ],
 };
 const PRODUCT_STATUS: readonly Entry[] = [
+  { icon: 'calendar-outline', label: 'Observed' },
   { icon: 'help-circle-outline', label: 'Unknown', color: 'warning' },
   { icon: 'flash-outline', label: 'Conditional', color: 'warning' },
   { icon: 'people-outline', label: 'Eligibility', color: 'warning' },

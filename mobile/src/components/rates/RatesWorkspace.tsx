@@ -70,6 +70,7 @@ import {
 } from '../../data/mortgageComparison';
 import { EmptyState, IndeterminateProgressBar, LoadingRows, ScreenSkeleton } from '../../components/feedback';
 import { RatesIconKey } from './RatesIconKey';
+import { RatesObservationHeaderChips } from './RateObservationChips';
 import { IconAction } from '../../components/IconAction';
 import { Screen, screenScrollContentStyle } from '../../components/Screen';
 import { SearchBar } from '../../components/controls';
@@ -1341,6 +1342,7 @@ export default function RatesWorkspace() {
           contentContainerStyle={{ ...screenScrollContentStyle(theme, 0, controlsWidth), paddingTop: 8, paddingBottom: 8 }}>
           <View testID="rates-task-controls" style={{ gap: 8 }}>
             <SegmentedControl options={sectionOptions} value={section} onChange={changeSection} />
+            <RatesObservationHeaderChips />
             <SearchBar value={uiRatesQuery(task)} onChangeText={setQuery} placeholder="Search" accessibilityLabel="Search rates or banks" />
             <Row gap={2} style={{ flexWrap: 'wrap', justifyContent: 'space-between' }}>
               <IconAction icon="options" word="Filter" label={uiLabel('Filter')} badge={filterCount || undefined}

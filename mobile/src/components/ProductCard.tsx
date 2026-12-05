@@ -43,6 +43,8 @@ import { scopedFinancialConditionFacts, type ScopedFinancialConditionPresentatio
 import { uiAccessBadge, uiConditionTag, uiListedLvr, uiLoanPurpose, uiMortgageStructure } from '../lib/financialUiCopy';
 import { uiCount, uiJoin, uiLabel, uiMoney, uiProductName, uiProviderName, uiProviderShort, type UiChild, type UiCopy, type UiText } from '../lib/uiCopy';
 import { productSaveIdentity } from '../lib/productSaveIdentity';
+import { RateRowObservationChips } from './rates/RateObservationChips';
+import { rateObservationChips } from '../data/rateObservationChips';
 
 function chips(row: RateRow, section: SectionKey, conditional: boolean, conditions: ScopedFinancialConditionPresentation): UiText[] {
   const out: UiText[] = [];
@@ -222,6 +224,17 @@ function ProductCardView({
   const receipt = rowVerificationReceipt(row);
   const freshnessLabel = ({ current: 'Current', overdue: 'Overdue', stale: 'Stale', unknown: 'Unknown' } as const)
   [rateFreshness(row, receipt, Date.now())];
+  const source = useStore(state => state.source);
+  const offline = useStore(state => state.offline);
+  const runDate = useStore(state => state.core?.run_date ?? null);
+  const nextDueUtc = useStore(state => state.manifest?.schedule?.next_due_utc ?? null);
+  const observation = rateObservationChips({
+    lastUpdated: row.last_updated,
+    runDate,
+    source,
+    offline,
+    nextDueUtc,
+  });
   const openLender = onLongPress ?? (() => openBank(row.provider, { section }));
   const joinFacts = (facts: readonly UiText[]) => uiJoin(...facts.flatMap((fact, index) => index ? [uiLabel(' · '), fact] : [fact]));
   const exactTier = compactTierIndex(row);
@@ -235,6 +248,7 @@ function ProductCardView({
     qualifier.conditional ? uiJoin(', ', qualifier.label) : null,
     rateChangeText ? uiJoin(', ', rateChangeText) : null,
     comparisonUnverified ? uiJoin(', ', 'Eligibility unverified') : null,
+    uiJoin(', ', observation.accessibilityLabel),
     uiJoin(', ', 'Freshness', ' · ', freshnessLabel));
   const saveIdentity = React.useMemo(() => productSaveIdentity(row, section, mortgageRateMetric,
     { core, details, manifest, coreIntegrity },
@@ -279,7 +293,8 @@ function ProductCardView({
   const statusWord = (icon: keyof typeof Ionicons.glyphMap): IconWord => icon === 'help-circle-outline' ? 'Unknown'
     : icon === 'flash-outline' ? 'Conditional' : 'Eligibility';
   const geometryKey = JSON.stringify([row.product_key, row.rate_index, fontScale, facet.kind, facet.value,
-    rateLabel, secondaryLabel, statusIcons, tierIndex !== null, scrollFacts, selectMode, repaymentText !== null]);
+    rateLabel, secondaryLabel, statusIcons, tierIndex !== null, observation.observedDay, observation.status,
+    scrollFacts, selectMode, repaymentText !== null]);
   type RegionRect = { x: number; y: number; width: number; height: number };
   const bubbleRegions = React.useRef<{ key: string; regions: Record<string, RegionRect> }>({ key: geometryKey, regions: {} });
   const mainBounds = React.useRef<{ width: number; height: number } | null>(null);
@@ -311,6 +326,7 @@ function ProductCardView({
         { id: 'facet', parents: ['line2', 'facts'], word: facet.kind },
         ...statusIcons.map((icon, index) => ({ id: `status:${index}`, parents: ['line2', 'facts'], word: statusWord(icon) })),
         ...(tierIndex ? [{ id: 'tier', parents: ['line2', 'facts'], word: 'Tier' as const }] : []),
+        { id: 'observation', parents: ['line2', 'facts'], word: 'Details' as const },
       ];
       for (const candidate of candidates) {
         const region = regions[candidate.id];
@@ -435,6 +451,10 @@ function ProductCardView({
                   <Ionicons name="layers-outline" size={COMPACT_ROW.icon} color={theme.colors.textMuted} />
                   <AppText testID="compact-tier-index" variant="small" color="textMuted" style={{ flexShrink: enlargedText ? 1 : 0 }}>{tierIndex}</AppText>
                 </View> : null}
+                <View testID="compact-observation-cell" onLayout={recordRegion('observation')}
+                  style={{ flexShrink: enlargedText ? 1 : 0, maxWidth: enlargedText ? '100%' : undefined }}>
+                  <RateRowObservationChips row={row} />
+                </View>
               </View>
             </ProductFactViewport>
           </View>

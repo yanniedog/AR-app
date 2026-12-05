@@ -40,7 +40,18 @@ type TestNode = { props: Record<string, any>; type: unknown; parent: TestNode; c
   findAllByProps(props: Record<string, unknown>): TestNode[] };
 type Tree = ReactTestRenderer & { root: TestNode };
 function render(exact: RateRow = row, props: Partial<React.ComponentProps<typeof ProductCard>> = {}, f = fixture()) {
-  mockState = { ...f, isRateSaved: () => false, toggleSavedRate: mockSave, prefs: { mortgageRateMetric: 'comparison' } };
+  mockState = {
+    ...f,
+    isRateSaved: () => false,
+    toggleSavedRate: mockSave,
+    prefs: { mortgageRateMetric: 'comparison' },
+    source: 'remote',
+    offline: false,
+    manifest: {
+      ...f.manifest,
+      schedule: { ...(f.manifest as { schedule?: object }).schedule, label: 'daily', next_due_utc: '2026-12-06T01:00:00Z' },
+    },
+  };
   let tree!: Tree;
   act(() => { tree = TestRenderer.create(<ProductCard row={exact} section="Mortgage" {...props} />) as Tree; });
   return tree;
