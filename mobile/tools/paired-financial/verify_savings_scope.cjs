@@ -37,6 +37,15 @@ const labels = new Set([
 ]);
 const compact = (node) => node.getText().replace(/\s+/g, ' ').trim();
 const squash = (value) => value.replace(/\s+/g, ' ').trim();
+/** Collapse whitespace and drop spaces around member-access punctuation so
+ * `Object.entries(x)\n  .filter` matches the enrolled `Object.entries(x).filter`.
+ * Optional chaining is normalized before bare dots so ternaries stay intact. */
+const normalizeCall = (value) =>
+  squash(value)
+    .replace(/\s*\?\.\s*/g, '?.')
+    .replace(/\s*\.\s*/g, '.')
+    .replace(/\s*\[\s*/g, '[')
+    .replace(/\s*\]\s*/g, ']');
 const DETAILS_ONLY_CANONICAL = [
   `export function detailsOnlyCatalogue(core: CorePayload, details: DetailsPayload) {
   const rated = new Set(SECTION_KEYS.flatMap(section => core.sections[section].rates.map(row => row.product_key)));
@@ -67,7 +76,7 @@ const DETAILS_ONLY_CANONICAL = [
   }
   return entries.sort((a, b) => (a.name ?? a.key).localeCompare(b.name ?? b.key));
 }`,
-].map(squash);
+].map(normalizeCall);
 const SEARCH_CONTROL = '<SearchBar value={uiRatesQuery(task)} onChangeText={setQuery} placeholder="Search" accessibilityLabel="Search rates or banks" />';
 const CATALOGUE_SEARCH_ROW = squash(
   `<Row> <View style={{ flex: 1 }}> ${SEARCH_CONTROL} </View>
@@ -90,17 +99,17 @@ function requireFact(condition, message) {
   if (!condition) throw Error(message);
 }
 function visibleCalls(node, allowed, { constructors = [], assignment } = {}) {
-  const allowedCalls = new Set(allowed.map(squash));
-  const allowedConstructors = new Set(constructors.map(squash));
+  const allowedCalls = new Set(allowed.map(normalizeCall));
+  const allowedConstructors = new Set(constructors.map(normalizeCall));
   const scan = (child) => {
     if (ts.isCallExpression(child))
       requireFact(
-        allowedCalls.has(squash(child.expression.getText())),
+        allowedCalls.has(normalizeCall(child.expression.getText())),
         'Unexpected call inside Savings change: ' + child.expression.getText(),
       );
     if (ts.isNewExpression(child))
       requireFact(
-        allowedConstructors.has(squash(child.expression.getText())),
+        allowedConstructors.has(normalizeCall(child.expression.getText())),
         'Unexpected constructor inside Savings change',
       );
     if (
@@ -360,7 +369,9 @@ function project(filePath, file, expectedCatalogueRows) {
       // Whole-function identity: only the shipped default and the Savings-scoped
       // form are accepted. Any other body (including a narrowed default path)
       // projects to its own text so validate() refuses the change.
-      return DETAILS_ONLY_CANONICAL.includes(text()) ? 'details-only-census' : ['details-only-unrecognised', text()];
+      return DETAILS_ONLY_CANONICAL.includes(normalizeCall(text()))
+        ? 'details-only-census'
+        : ['details-only-unrecognised', text()];
     }
     const children = [];
     ts.forEachChild(node, (n) => {
