@@ -149,10 +149,12 @@ test('EAS submission validates an environment-delivered build UUID', async () =>
     buildWorkflow,
     /EAS_PROFILE" = preview[\s\S]*EAS_PROFILE" = production[\s\S]*EAS_PLATFORM" = android[\s\S]*EAS_PLATFORM" = all/,
   );
-  assert.match(buildWorkflow, /--env "AR_APP_EAS_RELEASE_VERSION=\$\{AR_APP_RELEASE_VERSION\}"/);
-  assert.match(buildWorkflow, /--env "AR_APP_EAS_ANDROID_VERSION_CODE=\$\{AR_APP_ANDROID_VERSION_CODE\}"/);
-  assert.doesNotMatch(buildWorkflow, /eas env:set /);
-  assert.doesNotMatch(buildWorkflow, /eas env:delete /);
+  assert.match(buildWorkflow, /eas env:set "\$EAS_PROFILE" --name AR_APP_EAS_RELEASE_VERSION/);
+  assert.match(buildWorkflow, /eas env:set "\$EAS_PROFILE" --name AR_APP_EAS_ANDROID_VERSION_CODE/);
+  assert.match(buildWorkflow, /eas env:delete "\$release_env_profile" --variable-name AR_APP_EAS_RELEASE_VERSION/);
+  assert.match(buildWorkflow, /eas env:delete "\$release_env_profile" --variable-name AR_APP_EAS_ANDROID_VERSION_CODE/);
+  assert.match(buildWorkflow, /group: mobile-eas-build/);
+  assert.doesNotMatch(buildWorkflow, /--env "AR_APP_EAS_/);
   assert.doesNotMatch(buildWorkflow, /inject-eas-release-env\.mjs/);
   assert.doesNotMatch(buildWorkflow, /git restore --source=HEAD -- eas\.json/);
 });

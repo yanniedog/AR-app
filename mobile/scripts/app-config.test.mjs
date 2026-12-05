@@ -69,11 +69,31 @@ test('Google Play builds remove the installer permission and updater', () => {
   assert.equal(config.extra.selfUpdateEnabled, false);
 });
 
-test('Play builds hard-fail without a seeded release identity', () => {
-  assert.throws(
-    () => configFor('play'),
-    /Play builds require AR_APP_EAS_RELEASE_VERSION/,
-  );
+test('Play Android builds hard-fail without a seeded release identity', () => {
+  const previousPlatform = process.env.EAS_BUILD_PLATFORM;
+  process.env.EAS_BUILD_PLATFORM = 'android';
+  try {
+    assert.throws(
+      () => configFor('play'),
+      /Play Android builds require AR_APP_EAS_RELEASE_VERSION/,
+    );
+  } finally {
+    if (previousPlatform == null) delete process.env.EAS_BUILD_PLATFORM;
+    else process.env.EAS_BUILD_PLATFORM = previousPlatform;
+  }
+});
+
+test('Play iOS builds do not require Android release identity', () => {
+  const previousPlatform = process.env.EAS_BUILD_PLATFORM;
+  process.env.EAS_BUILD_PLATFORM = 'ios';
+  try {
+    const config = configFor('play');
+    assert.equal(config.extra.selfUpdateEnabled, false);
+    assert.ok(!config.android.permissions.includes('REQUEST_INSTALL_PACKAGES'));
+  } finally {
+    if (previousPlatform == null) delete process.env.EAS_BUILD_PLATFORM;
+    else process.env.EAS_BUILD_PLATFORM = previousPlatform;
+  }
 });
 
 test('release environment overrides version metadata without rewriting app.json', () => {

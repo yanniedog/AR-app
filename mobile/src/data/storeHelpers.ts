@@ -28,7 +28,9 @@ export function sampleAgeErrorMessage(): string {
 }
 
 /** Dated offline bootstrap pack — labelled source=sample, never silent mock rates. */
-export async function installSampleSeed(): Promise<void> {
+export async function installSampleSeed(
+  opts: { allowWrite?: () => boolean | Promise<boolean> } = {},
+): Promise<void> {
   if (!sampleFallbackIsUsable()) {
     throw new Error(sampleAgeErrorMessage());
   }
@@ -40,8 +42,21 @@ export async function installSampleSeed(): Promise<void> {
     detailsSha: null,
   };
   // Best-effort only: callers still paint the in-memory sample when disk is full
-  // or a newer revisioned cache rejects the write.
+  // or a newer revisioned cache rejects the write. Never overwrite a verified
+  // remote/cache bundle that landed while we were awaiting.
   try {
+    if (opts.allowWrite && !(await opts.allowWrite())) {
+      debugLog.info('store', 'skipping sample cache seed; verified data already present');
+      return;
+    }
+    const existing = await cache.readMeta().catch(() => null);
+    if (existing && existing.source !== 'sample') {
+      debugLog.info(
+        'store',
+        `skipping sample cache seed; ${existing.source} cache already installed`,
+      );
+      return;
+    }
     await cache.writeBundle(seedMeta, JSON.stringify(sampleCore));
   } catch (err) {
     debugLog.warn(

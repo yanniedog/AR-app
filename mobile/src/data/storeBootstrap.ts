@@ -98,7 +98,7 @@ async function seedDatedSample(
   extras: Partial<AppState> = {},
 ): Promise<boolean> {
   if (hasVerifiedCore(get) || !sampleFallbackIsUsable()) return false;
-  await installSampleSeed();
+  await installSampleSeed({ allowWrite: () => !hasVerifiedCore(get) });
   if (!applySampleReadyState(set, get, extras)) return false;
   deferSuitabilityReport(sampleCore, get);
   return true;

@@ -188,27 +188,38 @@ jobs:
 
           # Preview APK and Play AAB versions are calculated from the rolling
           # sideload manifest so Play versionCode stays ≥ the GitHub head.
-          # Pass them as per-build `eas build --env` values (not shared project
-          # env vars) so concurrent profile builds cannot clobber each other.
-          eas_build_args=(
-            --non-interactive
-            --profile "${{ inputs.profile }}"
-            --platform "${{ inputs.platform }}"
-          )
+          # eas build has no per-variable --env flag; deliver identity through
+          # workflow-owned project env vars. Workflow concurrency group
+          # `mobile-eas-build` serializes these jobs so concurrent runs cannot
+          # clobber or delete each other's variables mid-build.
+          release_env_active=false
+          release_env_profile=""
+          cleanup_release_env() {
+            if [ "$release_env_active" = true ] && [ -n "$release_env_profile" ]; then
+              eas env:delete "$release_env_profile" --variable-name AR_APP_EAS_RELEASE_VERSION --scope project --non-interactive || true
+              eas env:delete "$release_env_profile" --variable-name AR_APP_EAS_ANDROID_VERSION_CODE --scope project --non-interactive || true
+            fi
+          }
+          trap cleanup_release_env EXIT
           if { [ "$EAS_PROFILE" = preview ] || [ "$EAS_PROFILE" = production ]; } && { [ "$EAS_PLATFORM" = android ] || [ "$EAS_PLATFORM" = all ]; }; then
             if [ -z "${AR_APP_RELEASE_VERSION:-}" ] || [ -z "${AR_APP_ANDROID_VERSION_CODE:-}" ]; then
               echo "::error::${EAS_PROFILE} Android builds require the calculated APK/AAB version and versionCode (≥ sideload head)."
               exit 1
             fi
-            eas_build_args+=(
-              --env "AR_APP_EAS_RELEASE_VERSION=${AR_APP_RELEASE_VERSION}"
-              --env "AR_APP_EAS_ANDROID_VERSION_CODE=${AR_APP_ANDROID_VERSION_CODE}"
-            )
+            release_env_active=true
+            release_env_profile="$EAS_PROFILE"
+            eas env:set "$EAS_PROFILE" --name AR_APP_EAS_RELEASE_VERSION --value "$AR_APP_RELEASE_VERSION" --type string --visibility plaintext --scope project --non-interactive
+            eas env:set "$EAS_PROFILE" --name AR_APP_EAS_ANDROID_VERSION_CODE --value "$AR_APP_ANDROID_VERSION_CODE" --type string --visibility plaintext --scope project --non-interactive
           fi
+          git diff --exit-code
+          git diff --cached --exit-code
           set +e
           # Keep Git metadata enabled: mobile-eas-submit requires the EAS build
           # record to attest this exact protected-main commit.
-          eas build "${eas_build_args[@]}" 2>&1 | tee /tmp/eas-build.log
+          eas build \
+            --non-interactive \
+            --profile "${{ inputs.profile }}" \
+            --platform "${{ inputs.platform }}" 2>&1 | tee /tmp/eas-build.log
           status=${PIPESTATUS[0]}
           set -e
           case "${{ inputs.platform }}" in
