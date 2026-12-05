@@ -1,0 +1,373 @@
+[
+ {
+  "label": "Verified · 1.0.501",
+  "at": [
+   384,
+   117
+  ]
+ },
+ {
+  "label": "Install verified update",
+  "flags": "tap",
+  "at": [
+   304,
+   201
+  ]
+ },
+ {
+  "label": "Install",
+  "at": [
+   304,
+   201
+  ]
+ },
+ {
+  "label": "Dismiss update banner",
+  "flags": "tap",
+  "at": [
+   644,
+   201
+  ]
+ },
+ {
+  "label": "Rates",
+  "at": [
+   361,
+   331
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   673,
+   331
+  ]
+ },
+ {
+  "label": "Home loans",
+  "flags": "tap",
+  "at": [
+   134,
+   459
+  ]
+ },
+ {
+  "label": "Home loans",
+  "at": [
+   133,
+   457
+  ]
+ },
+ {
+  "label": "Savings",
+  "flags": "tap",
+  "at": [
+   360,
+   459
+  ]
+ },
+ {
+  "label": "Savings",
+  "at": [
+   360,
+   457
+  ]
+ },
+ {
+  "label": "Term deposits",
+  "flags": "tap,sel",
+  "at": [
+   587,
+   459
+  ]
+ },
+ {
+  "label": "Term deposits",
+  "flags": "sel",
+  "at": [
+   586,
+   457
+  ]
+ },
+ {
+  "label": "Observed: 6 Dec 2026 · Partial",
+  "id": "rates-observation-header",
+  "at": [
+   360,
+   547
+  ]
+ },
+ {
+  "label": "Search",
+  "flags": "tap",
+  "at": [
+   386,
+   645
+  ]
+ },
+ {
+  "label": "Temporary filters",
+  "flags": "tap",
+  "at": [
+   80,
+   767
+  ]
+ },
+ {
+  "label": "Filter",
+  "at": [
+   80,
+   789
+  ]
+ },
+ {
+  "label": "Sort · Advertised rate",
+  "flags": "tap",
+  "at": [
+   218,
+   767
+  ]
+ },
+ {
+  "label": "Advertised",
+  "at": [
+   218,
+   789
+  ]
+ },
+ {
+  "label": "Compare",
+  "flags": "tap",
+  "at": [
+   378,
+   767
+  ]
+ },
+ {
+  "label": "Compare",
+  "at": [
+   378,
+   789
+  ]
+ },
+ {
+  "label": "Lenders",
+  "flags": "tap",
+  "at": [
+   520,
+   767
+  ]
+ },
+ {
+  "label": "Lenders",
+  "at": [
+   520,
+   789
+  ]
+ },
+ {
+  "label": "Search actions",
+  "flags": "tap",
+  "at": [
+   640,
+   767
+  ]
+ },
+ {
+  "label": "More",
+  "at": [
+   640,
+   789
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   1112
+  ]
+ },
+ {
+  "label": "View Unity Bank · History · Freshness · Unknown",
+  "flags": "tap",
+  "at": [
+   104,
+   903
+  ]
+ },
+ {
+  "label": "Term Deposit, Unity Bank, Rate 5.80%, 1 yr · $1k–$10m · Unknown · Conditions: Unverified, Tier #22, Observed: 6 Dec 2026",
+  "id": "rate-card-TD",
+  "flags": "tap",
+  "at": [
+   384,
+   903
+  ]
+ },
+ {
+  "label": "Unity Bank · Term Deposit",
+  "id": "compact-product-name",
+  "at": [
+   384,
+   862
+  ]
+ },
+ {
+  "label": "Save, Term Deposit, Unity Bank, Rate 5.80%",
+  "id": "rate-save:Unity%20Bank%7CI30_ALL_TERMS%7CTERM_DEPOSITS%7CTerm%20Deposit:22",
+  "flags": "tap",
+  "at": [
+   640,
+   903
+  ]
+ },
+ {
+  "label": "View Defence Bank · History · Freshness · Unknown",
+  "flags": "tap",
+  "at": [
+   104,
+   1047
+  ]
+ },
+ {
+  "label": "Term Deposit 11 month, Defence Bank, Rate 5.75%, 11 mo · Unknown · Conditions: Unverified, Tier #1, Observed: 6 Dec 2026",
+  "id": "rate-card-TD",
+  "flags": "tap",
+  "at": [
+   384,
+   1047
+  ]
+ },
+ {
+  "label": "Def · Term Deposit 11 month",
+  "id": "compact-product-name",
+  "at": [
+   384,
+   1006
+  ]
+ },
+ {
+  "label": "Save, Term Deposit 11 month, Defence Bank, Rate 5.75%",
+  "id": "rate-save:Defence%20Bank%7C281%7CTERM_DEPOSITS%7CTerm%20Deposit%2011%20month:1",
+  "flags": "tap",
+  "at": [
+   640,
+   1047
+  ]
+ },
+ {
+  "label": "View Heartland · History · Freshness · Unknown",
+  "flags": "tap",
+  "at": [
+   104,
+   1191
+  ]
+ },
+ {
+  "label": "Term Deposit, Heartland, Rate 5.75%, 1 yr · $5k+ · Unknown · Conditions: Unverified, Tier #7, Observed: 6 Dec 2026 · Par",
+  "id": "rate-card-TD",
+  "flags": "tap",
+  "at": [
+   384,
+   1191
+  ]
+ },
+ {
+  "label": "Heart · Term Deposit",
+  "id": "compact-product-name",
+  "at": [
+   384,
+   1150
+  ]
+ },
+ {
+  "label": "Save, Term Deposit, Heartland, Rate 5.75%",
+  "id": "rate-save:Heartland%7CTD01.1%7CTERM_DEPOSITS%7CTerm%20Deposit:7",
+  "flags": "tap",
+  "at": [
+   640,
+   1191
+  ]
+ },
+ {
+  "label": "View Suncorp Bank · History · Freshness · Unknown",
+  "flags": "tap",
+  "at": [
+   104,
+   1332
+  ]
+ },
+ {
+  "label": "Term Deposit, Suncorp Bank, Rate 5.75%, 1 yr · $5k–$100k · at maturity · Conditions: Unverified, Tier #43, Advertised ra",
+  "id": "rate-card-TD",
+  "flags": "tap",
+  "at": [
+   384,
+   1332
+  ]
+ },
+ {
+  "label": "Sun · Term Deposit",
+  "id": "compact-product-name",
+  "at": [
+   384,
+   1294
+  ]
+ },
+ {
+  "label": "Save, Term Deposit, Suncorp Bank, Rate 5.75%, Balance $5k–$99,999",
+  "id": "rate-save:Suncorp%20Bank%7CTD%7CTERM_DEPOSITS%7CTerm%20Deposit:43",
+  "flags": "tap",
+  "at": [
+   640,
+   1335
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap,sel",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]

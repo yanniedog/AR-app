@@ -1,0 +1,169 @@
+[
+ {
+  "label": "Verified · 1.0.501",
+  "at": [
+   384,
+   117
+  ]
+ },
+ {
+  "label": "Install verified update",
+  "flags": "tap",
+  "at": [
+   304,
+   201
+  ]
+ },
+ {
+  "label": "Install",
+  "at": [
+   304,
+   201
+  ]
+ },
+ {
+  "label": "Dismiss update banner",
+  "flags": "tap",
+  "at": [
+   644,
+   201
+  ]
+ },
+ {
+  "label": "Back",
+  "flags": "tap",
+  "at": [
+   70,
+   331
+  ]
+ },
+ {
+  "label": "Compare",
+  "at": [
+   238,
+   331
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   672,
+   331
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   998
+  ]
+ },
+ {
+  "label": "Differences",
+  "at": [
+   360,
+   451
+  ]
+ },
+ {
+  "label": "Unity Bank · Momentum Home Loan 60-80LVR - Owner Occupier - Variable - P&I SO · 1 / 2",
+  "at": [
+   360,
+   1050
+  ]
+ },
+ {
+  "label": "Unity Bank · Momentum Home Loan 60-80LVR - Owner Occupier - Variable - P&I SO",
+  "flags": "tap",
+  "at": [
+   360,
+   650
+  ]
+ },
+ {
+  "label": "Unity Bank",
+  "at": [
+   68,
+   568
+  ]
+ },
+ {
+  "label": "Momentum Home Loan 60-80LVR - Owner Occupier - Variable - P&I SO",
+  "at": [
+   324,
+   628
+  ]
+ },
+ {
+  "label": "Lowest rate",
+  "at": [
+   616,
+   559
+  ]
+ },
+ {
+  "label": "Unity Bank",
+  "at": [
+   324,
+   748
+  ]
+ },
+ {
+  "label": "Comparison rate",
+  "at": [
+   360,
+   816
+  ]
+ },
+ {
+  "label": "6.39%",
+  "at": [
+   360,
+   880
+  ]
+ },
+ {
+  "label": "Payable rate",
+  "at": [
+   360,
+   968
+  ]
+ },
+ {
+  "label": "6.34%",
+  "at": [
+   360,
+   1008
+  ]
+ },
+ {
+  "label": "Listed LVR",
+  "at": [
+   360,
+   1081
+  ]
+ },
+ {
+  "label": ">60.0%–80.0%",
+  "at": [
+   360,
+   1121
+  ]
+ },
+ {
+  "label": "Fees",
+  "at": [
+   360,
+   1194
+  ]
+ },
+ {
+  "label": "Event fee: $200 · Conditions: Unverified · Upfront fee: $0–$1k · Conditions: Unverified · Upfront fee: $8.3–$42 · Condit",
+  "at": [
+   360,
+   1407
+  ]
+ }
+]

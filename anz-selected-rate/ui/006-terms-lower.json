@@ -1,0 +1,268 @@
+[
+ {
+  "label": "Verified · 1.0.502",
+  "at": [
+   384,
+   117
+  ]
+ },
+ {
+  "label": "Install verified update",
+  "flags": "tap",
+  "at": [
+   304,
+   201
+  ]
+ },
+ {
+  "label": "Install",
+  "at": [
+   304,
+   201
+  ]
+ },
+ {
+  "label": "Dismiss update banner",
+  "flags": "tap",
+  "at": [
+   644,
+   201
+  ]
+ },
+ {
+  "label": "Back",
+  "flags": "tap",
+  "at": [
+   70,
+   331
+  ]
+ },
+ {
+  "label": "ANZ",
+  "at": [
+   191,
+   331
+  ]
+ },
+ {
+  "label": "Share",
+  "flags": "tap",
+  "at": [
+   572,
+   331
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   672,
+   331
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   894
+  ]
+ },
+ {
+  "label": "Save",
+  "flags": "tap",
+  "at": [
+   190,
+   341
+  ]
+ },
+ {
+  "label": "Calculate",
+  "flags": "tap",
+  "at": [
+   530,
+   342
+  ]
+ },
+ {
+  "label": "Hide Rate details",
+  "flags": "tap",
+  "at": [
+   360,
+   465
+  ]
+ },
+ {
+  "label": "Rate details",
+  "at": [
+   328,
+   465
+  ]
+ },
+ {
+  "label": "Rate type",
+  "at": [
+   315,
+   565
+  ]
+ },
+ {
+  "label": "Fixed",
+  "at": [
+   655,
+   565
+  ]
+ },
+ {
+  "label": "Term",
+  "at": [
+   316,
+   617
+  ]
+ },
+ {
+  "label": "2 mo",
+  "at": [
+   656,
+   617
+  ]
+ },
+ {
+  "label": "Balance",
+  "at": [
+   291,
+   669
+  ]
+ },
+ {
+  "label": "Unknown",
+  "at": [
+   631,
+   669
+  ]
+ },
+ {
+  "label": "Interest paid",
+  "at": [
+   299,
+   721
+  ]
+ },
+ {
+  "label": "Monthly",
+  "at": [
+   639,
+   721
+  ]
+ },
+ {
+  "label": "Availability",
+  "at": [
+   228,
+   773
+  ]
+ },
+ {
+  "label": "Eligibility unverified",
+  "at": [
+   568,
+   773
+  ]
+ },
+ {
+  "label": "Eligibility",
+  "at": [
+   268,
+   825
+  ]
+ },
+ {
+  "label": "Published · 4",
+  "at": [
+   608,
+   825
+  ]
+ },
+ {
+  "label": "Eligibility unverified",
+  "at": [
+   360,
+   977
+  ]
+ },
+ {
+  "label": "Negotiation summary",
+  "flags": "tap",
+  "at": [
+   360,
+   1095
+  ]
+ },
+ {
+  "label": "Negotiation summary",
+  "at": [
+   386,
+   1095
+  ]
+ },
+ {
+  "label": "Show Fees",
+  "flags": "tap",
+  "at": [
+   360,
+   1321
+  ]
+ },
+ {
+  "label": "Fees",
+  "at": [
+   328,
+   1321
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap,sel",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]
