@@ -292,6 +292,44 @@ describe('bankFavourabilityRanking', () => {
     expect(savingsRows[0]!.moveBpsDays).toBeGreaterThan(savingsRows[1]!.moveBpsDays);
   });
 
+  test('ranks on unrounded scores so close values do not collapse', () => {
+    const payload: BankInsightsPayload = {
+      schema_version: 1,
+      run_date: '2026-06-10',
+      run_dates: ['2026-06-01', '2026-06-10'],
+      banks: {
+        Alpha: {
+          Mortgage: {
+            median: [0.05001, 0.05001],
+            best: [0.049, 0.049],
+            count: [4, 4],
+          },
+        },
+        Beta: {
+          Mortgage: {
+            median: [0.05002, 0.05002],
+            best: [0.049, 0.049],
+            count: [4, 4],
+          },
+        },
+        Gamma: {
+          Mortgage: {
+            median: [0.06, 0.06],
+            best: [0.055, 0.055],
+            count: [4, 4],
+          },
+        },
+      },
+      events: [],
+    };
+    const rows = bankFavourabilityRanking(payload, 'Mortgage', 30);
+    expect(rows[0]!.provider).toBe('Alpha');
+    expect(rows[1]!.provider).toBe('Beta');
+    expect(rows[0]!.rank).toBe(1);
+    expect(rows[1]!.rank).toBe(2);
+    expect(rows[0]!.score).not.toBe(rows[1]!.score);
+  });
+
   test('ignores move events when the event ledger is incomplete', () => {
     const complete = mortgagePayload();
     const incomplete = { ...complete, eventLedgerComplete: false };

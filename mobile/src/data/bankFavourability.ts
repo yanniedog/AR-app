@@ -300,7 +300,8 @@ function scoreProvider(
 
   return {
     provider,
-    score: round1(levelBpsDays + moveBpsDays),
+    // Keep full precision for sort/rank; UI rounds for display.
+    score: levelBpsDays + moveBpsDays,
     levelBpsDays: round1(levelBpsDays),
     moveBpsDays: round1(moveBpsDays),
     netCustomerBps: round1(netCustomerBps),
