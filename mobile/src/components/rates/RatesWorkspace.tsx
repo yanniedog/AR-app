@@ -657,6 +657,15 @@ export default function RatesWorkspace() {
     void suitabilityRevision;
     return unlistedNeeded && core && catalogueDetails && !task.intentError ? detailsOnlyCatalogue(core, catalogueDetails) : [];
   }, [catalogueDetails, core, suitabilityRevision, task.intentError, unlistedNeeded]);
+  const prepareExcludedSavings = savedSavingsScope && !effectiveIncludeNonStandard && availability === 'listed'
+    && publicPricing.ready && preparedResults.ready && !preparedResults.error && !rows.length
+    && !query.trim() && !debouncedQuery.trim() && !path.length && !hierarchyScoped && !activeFilterCount(resultFilters);
+  // baseRows is already profile-scoped. The common search path checks mandatory eligibility again,
+  // even with non-standard accounts included, and yields during large scans.
+  const excludedResults = usePreparedSearchRows(prepareExcludedSavings ? baseRows : EMPTY_RATE_ROWS,
+    { ...resultFilters, includeNonStandard: true }, sortKey, section, filterDetails, resultSearchIndex,
+    depositRankMetric, mortgageRateMetric, suitabilityRevision, isFocused && prepareExcludedSavings);
+  const excludedSavings = prepareExcludedSavings ? excludedResults.rows : EMPTY_RATE_ROWS;
   const unlistedRows = useMemo(() => {
     const term = debouncedQuery.trim().toLocaleLowerCase();
     return unlistedEntries.filter(item => (!term || [item.key, item.name, item.provider, item.productCategory, item.description]
@@ -880,7 +889,7 @@ export default function RatesWorkspace() {
   const queryPending = query !== debouncedQuery;
   const searchPending = intentPending || queryPending || (!task.intentError && (availability === 'unlisted' ? !catalogueDetails
     : section === 'Mortgage' && !mortgageCriteriaReady && !isDefaultMortgageBrowse ? false
-    : detailFiltersPending || searchIndexLoading || !publicPricing.ready || !preparedResults.ready));
+    : detailFiltersPending || searchIndexLoading || !publicPricing.ready || !preparedResults.ready || (prepareExcludedSavings && !excludedResults.ready && !excludedResults.error)));
   useEffect(() => { if (core != null && preparedResults.ready) bootMark('rows-prepared'); }, [core, preparedResults.ready]);
   useEffect(() => { if (core != null && publicPricing.ready) bootMark('pricing-ready'); }, [core, publicPricing.ready]);
   useEffect(() => { if (core != null && !searchIndexLoading) bootMark('search-index-idle'); }, [core, searchIndexLoading]);
@@ -1350,7 +1359,7 @@ export default function RatesWorkspace() {
           data={displayedPageRows}
           ListHeaderComponent={availability === 'listed' ? <View style={{ gap: 8 }}>
             <SavedRequirementsSummary section={section} catalogueRows={summaryCatalogueRows}
-              visibleRates={section === 'Savings' && !searchPending && !preparedResults.error && !publicPricing.error && !task.intentError ? rows.length : undefined}
+              visibleRates={section === 'Savings' && !excludedSavings.length && !searchPending && !preparedResults.error && !publicPricing.error && !task.intentError ? rows.length : undefined}
               onShowMatches={savedSavingsScope ? showSavedSavingsMatches : undefined}
               onResetView={section === 'Savings' && (filters.includeLowSavingsRates || task.includeNonStandardOverride === true) ? resetRatesView : undefined} />
             {section === 'Mortgage' ? <MortgageComparisonControls onPendingChange={setMortgageDraftPending} collapsible open={scenarioOpen} onOpenChange={setScenarioOpen}
@@ -1426,10 +1435,10 @@ export default function RatesWorkspace() {
                   </View>
                 )}
               </View>
-            ) : preparedResults.error || publicPricing.error ? (
+            ) : preparedResults.error || publicPricing.error || (prepareExcludedSavings && excludedResults.error) ? (
               <View style={{ gap: theme.spacing(3), paddingTop: theme.spacing(4) }}>
                 <EmptyState title="Products unavailable"  />
-                <Button title="Retry" variant="secondary" onPress={publicPricing.error ? publicPricing.retry : preparedResults.retry} />
+                <Button title="Retry" variant="secondary" onPress={publicPricing.error ? publicPricing.retry : preparedResults.error ? preparedResults.retry : excludedResults.retry} />
               </View>
             ) : section === 'Mortgage' && availability === 'listed' && !mortgageCriteriaReady && !isDefaultMortgageBrowse ? (
               <View style={{ gap: theme.spacing(3), paddingTop: theme.spacing(4) }}>
@@ -1440,6 +1449,13 @@ export default function RatesWorkspace() {
               </View>
             ) : searchPending ? (
               <LoadingRows />
+            ) : excludedSavings.length ? (
+              <View style={{ gap: 8 }}>
+                <AppText weight="700">{uiJoin('Outside standard view', ' · ', uiCount(excludedSavings.length))}</AppText>
+                {excludedSavings.slice(0, 4).map((row, index) =>
+                  <React.Fragment key={ratesResultRowKey(row, index)}>{renderProduct({ item: row })}</React.Fragment>)}
+                {excludedSavings.length > 4 ? <Button title="Show saved matches" onPress={showSavedSavingsMatches} /> : null}
+              </View>
             ) : (
               <View style={{ gap: theme.spacing(3), paddingTop: theme.spacing(4) }}>
                 <EmptyState
