@@ -231,9 +231,9 @@ export function BankResponseDashboard({
   const header = <View style={{ gap: 28, paddingBottom: 16 }}>
     <View style={{ gap: 16 }}>
       <View style={{ gap: 8 }}>
-        <Row style={{ justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
-          <AppText variant="h2" accessibilityRole="header">{uiLabel("Response")}</AppText>
-          <Row gap={8} style={{ flexShrink: 0 }}>
+        <Row style={{ justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+          <AppText variant="h2" accessibilityRole="header" style={{ flexGrow: 1, flexShrink: 1, minWidth: 0 }}>{uiLabel("Response")}</AppText>
+          <Row gap={8} style={{ flexGrow: 1, flexShrink: 1, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
             <Button title="Share" variant="secondary" icon="share-outline" onPress={shareResponse} />
             <Button title="Bank rates" variant="secondary" onPress={openBankRates} />
           </Row>

@@ -64,6 +64,10 @@ describe('bank response share receipt', () => {
       decisionRate: 4.1,
       section: 'Mortgage',
       sourceDate: '2026-05-20',
+      observationStart: '2026-05-10',
+      windowEnd: '2026-05-20',
+      observedThrough: '2026-05-20',
+      partialHistory: false,
       open: false,
     });
     expect(receipt.rows).toEqual([
@@ -105,6 +109,7 @@ describe('bank response share receipt', () => {
     expect(text).toContain('RBA');
     expect(text).toContain('−25.0 bps');
     expect(text).toContain('Home loans');
+    expect(text).toContain(`Tracked to ${uiDate('2026-05-20')}`);
     expect(text).toContain(`Source: ${uiDate('2026-05-20')}`);
     expect(text).toContain(`Alpha · First move: −25.0 bps · After: 0 days · Source: ${uiDate('2026-05-10')} · Full`);
     expect(text).toContain(`Beta · First move: −15.0 bps · After: 2 days · Source: ${uiDate('2026-05-12')} · Partial · Unverified`);
@@ -128,5 +133,38 @@ describe('bank response share receipt', () => {
     expect(text).toContain('Savings');
     expect(text).toContain(`Source: ${uiDate('2026-04-15')}`);
     expect(text).toContain(`Alpha · First move: +10.0 bps · After: 1 day · Source: ${uiDate('2026-04-02')}`);
+  });
+
+  test('older windows share Tracked from/to boundaries separately from catalogue Source', () => {
+    const older: CompactBankResponseWindow = {
+      ...window,
+      decision: { date: '2026-04-01', effective: null, rate: 4.35, delta_bps: 0, outcome: 'hold' },
+      observationStart: '2026-04-01',
+      windowEnd: '2026-05-09',
+      observedThrough: '2026-05-20',
+      open: false,
+      partialHistory: false,
+      rows: [{
+        provider: 'Gamma',
+        movePp: null,
+        daysAfter: null,
+        direction: null,
+        evidence: evidence('no-recorded-move'),
+      }],
+    };
+    const text = bankResponseWindowShareText(older, 'Mortgage', '2026-05-20');
+    expect(text).toContain(`Tracked to ${uiDate('2026-05-09')}`);
+    expect(text).toContain(`Source: ${uiDate('2026-05-20')}`);
+    expect(text).toContain('Gamma · First move: No recorded move');
+    expect(text).not.toContain(`Tracked to ${uiDate('2026-05-20')}`);
+
+    const partial: CompactBankResponseWindow = {
+      ...older,
+      observationStart: '2026-05-01',
+      partialHistory: true,
+    };
+    const partialText = bankResponseWindowShareText(partial, 'Mortgage', '2026-05-20');
+    expect(partialText).toContain(`Tracked from ${uiDate('2026-05-01')}`);
+    expect(partialText).toContain(`Source: ${uiDate('2026-05-20')}`);
   });
 });

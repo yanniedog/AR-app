@@ -132,10 +132,30 @@ describe('bank list', () => {
       }));
       const message = String(share.mock.calls[0]?.[0]?.message ?? '');
       expect(message).toContain('Source:');
+      expect(message).toContain('Tracked to');
       expect(message).not.toContain('Here is');
     } finally {
       share.mockRestore();
       act(() => tree.unmount());
     }
+  });
+
+  it('lets the response header actions wrap on narrow layouts', () => {
+    const tree = render();
+    try {
+      const header = tree.root.findAllByType('Row').find((node) => {
+        const style = node.props.style as { flexWrap?: string } | undefined;
+        const kids = node.props.children as unknown;
+        return style?.flexWrap === 'wrap' && Array.isArray(kids);
+      });
+      expect(header?.props.style).toEqual(expect.objectContaining({ flexWrap: 'wrap' }));
+      const actions = tree.root.findAllByType('Row').find((node) => {
+        const style = node.props.style as { flexWrap?: string; justifyContent?: string } | undefined;
+        return style?.flexWrap === 'wrap' && style.justifyContent === 'flex-end';
+      });
+      expect(actions).toBeTruthy();
+      const titles = tree.root.findAllByType('Button').map((node) => node.props.title);
+      expect(titles).toEqual(expect.arrayContaining(['Share', 'Bank rates']));
+    } finally { act(() => tree.unmount()); }
   });
 });

@@ -45,6 +45,10 @@ export interface BankResponseShareReceipt {
   section: SectionKey;
   /** Catalogue / payload as-at date for the observations. */
   sourceDate: string;
+  observationStart: string;
+  windowEnd: string;
+  observedThrough: string;
+  partialHistory: boolean;
   open: boolean;
   rows: readonly BankResponseShareRow[];
 }
@@ -84,9 +88,24 @@ export function buildBankResponseShareReceipt(
     decisionRate: window.decision.rate,
     section,
     sourceDate,
+    observationStart: window.observationStart,
+    windowEnd: window.windowEnd,
+    observedThrough: window.observedThrough,
+    partialHistory: window.partialHistory,
     open: window.open,
     rows: window.rows.map((row) => toShareRow(row, decisionDate, decisionDeltaBps)),
   };
+}
+
+function trackedWindowFact(receipt: BankResponseShareReceipt): UiText {
+  if (receipt.partialHistory) {
+    return uiJoin('Tracked from', ' ', uiDate(receipt.observationStart));
+  }
+  return uiJoin(
+    'Tracked to',
+    ' ',
+    uiDate(receipt.open ? receipt.observedThrough : receipt.windowEnd),
+  );
 }
 
 function shareRowLine(
@@ -155,6 +174,8 @@ export function bankResponseShareText(
     uiChartPercent(receipt.decisionRate),
     ' · ',
     uiChartSection(receipt.section),
+    ' · ',
+    trackedWindowFact(receipt),
     ' · ',
     'Source',
     ': ',
