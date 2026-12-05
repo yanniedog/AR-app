@@ -5,7 +5,7 @@ import React from 'react';
 import TestRenderer, { act } from 'react-test-renderer';
 import { DEFAULT_PREFS } from '../src/data/storeTypes';
 import { EMPTY_FILTERS } from '../src/data/selectors';
-import { captureRatesSession, restoreRatesSession, initializeRatesSession, updateRatesSection, recordRatesScroll, useRatesSession } from '../src/data/ratesSession';
+import { captureRatesSession, restoreRatesSession, initializeRatesSession, changeRatesSection, updateRatesSection, recordRatesScroll, useRatesSession } from '../src/data/ratesSession';
 import * as mortgageComparisonModule from '../src/data/mortgageComparison';
 import { clearMortgageComparison, setMortgageComparisonInputs, useMortgageComparison } from '../src/data/mortgageComparison';
 
@@ -354,6 +354,51 @@ test('products without an external rate page are hidden by default and return wh
     expect(list().data.some((row: any) => row.product_key !== linkedKey)).toBe(true);
   } finally { mockRatePage.linked = () => true; act(() => tree.unmount()); }
 });
+
+test('Outside standard view Savings recovery hides products without a lender rate page', () => {
+  const linked = { provider: 'Bank A', product_key: 'sav-linked', product_name: 'Linked saver', rate_type: 'VARIABLE',
+    rate: '0.0001', rate_index: 1, ribbon_deposit_kind: 'base', account_class: 'standard' };
+  const unlinked = { provider: 'Bank B', product_key: 'sav-unlinked', product_name: 'Unlinked saver', rate_type: 'VARIABLE',
+    rate: '0.0002', rate_index: 2, ribbon_deposit_kind: 'base', account_class: 'standard' };
+  const profile = { ...DEFAULT_PREFS.profileFilters, depositKinds: ['base'] };
+  mockStore.setState((state: any) => ({
+    activeSection: 'Savings',
+    prefs: { ...state.prefs, includeNonStandard: false, profileFilters: profile },
+    core: { run_date: '2026-10-16', sections: { Mortgage: { rates: rows }, Savings: { rates: [linked, unlinked] }, TD: { rates: [] } } },
+    details: { products: {
+      'sav-linked': { links: { overview: 'https://lender.example/linked' }, eligibility: [{ label: 'STAFF' }] },
+      'sav-unlinked': { links: {}, eligibility: [{ label: 'STAFF' }] },
+    } },
+  }));
+  mockRatePage.linked = links => Boolean(links?.overview);
+  jest.spyOn(detailsCatalogue, 'verifiedCatalogueDetails').mockImplementation((_core, _integrity, _manifest, details) => details);
+  setSuitabilityAllowed(null);
+  install(profile);
+  act(() => {
+    initializeRatesSession(mockStore.getState().prefs, 'Savings');
+    changeRatesSection('Savings');
+    updateRatesSection('Savings', { filters: { ...EMPTY_FILTERS }, includeNonStandardOverride: null });
+  });
+  const tree = mount();
+  try {
+    expect(useRatesSession.getState().section).toBe('Savings');
+    expect(tree.root.findByType('FlashList').props.data).toHaveLength(0);
+    const emptyElement = tree.root.findByType('FlashList').props.ListEmptyComponent;
+    expect(emptyElement).toBeTruthy();
+    let empty: TestRenderer.ReactTestRenderer | null = null;
+    act(() => { empty = TestRenderer.create(emptyElement); });
+    try {
+      expect(empty!.root.findAllByType('ProductCard').map((card: any) => card.props.row.product_key)).toEqual(['sav-linked']);
+      expect(empty!.root.findAllByType('AppText').some((node: any) =>
+        String(node.props.children).includes('Outside standard view'))).toBe(true);
+    } finally { act(() => empty!.unmount()); }
+  } finally {
+    mockRatePage.linked = () => true;
+    setSuitabilityAllowed(null);
+    act(() => tree.unmount());
+  }
+});
+
 test('Clear all filters removes temporary filters, search, scope and saved requirements in one tap', () => {
   mockStore.getState().setPref('profileFilters', { ...DEFAULT_PREFS.profileFilters, rateTypes: ['VARIABLE'] });
   const tree = mount(), clearAll = () => tree.root.findAllByType('Button').filter((node: any) => ['Clear all filters', 'Clear all filters and saved requirements'].includes(node.props.title));
