@@ -27,7 +27,7 @@ export function AppBreadcrumbBar() {
   const { width, height: screenHeight, fontScale } = useWindowDimensions();
   const pathname = usePathname();
   const params = useGlobalSearchParams<{
-    section?: string | string[]; path?: string | string[];
+    section?: string | string[]; path?: string | string[]; view?: string | string[];
     provider?: string | string[]; key?: string | string[]; ri?: string | string[];
   }>();
   const hydrated = useStore((state) => state.hydrated);
@@ -68,7 +68,7 @@ export function AppBreadcrumbBar() {
     ? requestedSection ?? (pathname === '/projections' ? 'Mortgage' : activeSection)
     : resolveInterestSection(interests, requestedSection ?? activeSection);
   const crumbs = buildBreadcrumbs({
-    pathname, section, path: parseBrowsePath(params.path),
+    pathname, section, path: parseBrowsePath(params.path), catalogueView: scalarRouteParam(params.view),
     provider: scalarRouteParam(params.provider), product, catalogueProductName, rateIndex,
   });
   const trailKey = JSON.stringify({ pathname, params, crumbs });
