@@ -39,9 +39,14 @@ export function useLastVisitBaseline(active: boolean, runDate: string | null): {
   }, []);
 
   // Focus alone owns retention so publication-date churn cannot end the visit.
+  // Re-read the frozen baseline when focus returns so in-app re-visits (Rates↔Saved↔Market)
+  // pick up the checkpoint written on the previous leave without needing AppState churn.
   useEffect(() => {
     if (!active) return;
-    return retainVisitSurface();
+    const release = retainVisitSurface();
+    setBaseline(getFrozenBaseline());
+    setReady(true);
+    return release;
   }, [active]);
 
   useEffect(() => {

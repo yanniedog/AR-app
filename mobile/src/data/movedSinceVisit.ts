@@ -77,11 +77,11 @@ export function bankEventsSinceVisit(
   return events
     .filter((event) =>
       (!allowed || allowed.has(event.section)) && observedAfterLastVisit(event.date, baseline))
-    .slice()
     .sort((a, b) =>
       a.date === b.date ? a.provider.localeCompare(b.provider) : b.date.localeCompare(a.date));
 }
 
+/** Filter listed rows to verified moves after the last visit. Without a baseline, leave rows unfiltered. */
 export function filterRateRowsMovedSinceVisit(
   rows: readonly RateRow[],
   core: CorePayload | null,
@@ -89,6 +89,6 @@ export function filterRateRowsMovedSinceVisit(
   section: SectionKey,
   baseline: LastVisitState | null | undefined,
 ): RateRow[] {
-  if (!baseline) return [];
+  if (!baseline) return [...rows];
   return rows.filter((row) => rateRowMovedSinceVisit(core, integrity, section, row, baseline));
 }
