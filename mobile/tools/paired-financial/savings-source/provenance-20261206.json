@@ -29,12 +29,6 @@
     }
   ],
   "captureReceipt": {
-    "session": "ingest-20261205T140802754206Z-91cbb4c6b817",
-    "piSourcePaths": [
-      "/srv/ar-local/data/runs-archive/.daily-raw-stage/runs/2026-12-06/_raw-attempt-journals-v1/ingest-20261205T140802754206Z-91cbb4c6b817/bodies/769dbb377b62f79c45ac7c0c1222c5db8dbc63768ecf37116725d0d4dda8366c.body",
-      "/srv/ar-local/data/runs-archive/.daily-raw-stage/runs/2026-12-06/_raw-attempt-journals-v1/ingest-20261205T140802754206Z-91cbb4c6b817/bodies/254fa38cbb6ee55b94b3c6314d8f88eebf2b2e468f2b7e1c0d84519af5fc634e.body",
-      "/srv/ar-local/data/runs-archive/.daily-raw-stage/runs/2026-12-06/banks/Savings/CommBank/Foreign Currency Account (Retail)/8bba7e425a5a4eeb8ecb7eec4daadf0c__cb1b02c15c87/product-detail.json",
-      "/srv/ar-local/data/runs-archive/.daily-raw-stage/runs/2026-12-06/banks/Savings/CommBank/Foreign Currency Account (Business)/b9e5529bf94f46e5a30b1baea8db0df5__543b5c13abcb/product-detail.json"
-    ]
+    "session": "ingest-20261205T140802754206Z-91cbb4c6b817"
   }
 }
