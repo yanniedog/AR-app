@@ -1,0 +1,238 @@
+[
+ {
+  "label": "Verified · 1.0.490",
+  "at": [
+   384,
+   117
+  ]
+ },
+ {
+  "label": "Install verified update",
+  "flags": "tap",
+  "at": [
+   304,
+   201
+  ]
+ },
+ {
+  "label": "Install",
+  "at": [
+   304,
+   201
+  ]
+ },
+ {
+  "label": "Dismiss update banner",
+  "flags": "tap",
+  "at": [
+   644,
+   201
+  ]
+ },
+ {
+  "label": "Back",
+  "flags": "tap",
+  "at": [
+   70,
+   331
+  ]
+ },
+ {
+  "label": "Bank of Queensland Limited",
+  "at": [
+   404,
+   331
+  ]
+ },
+ {
+  "label": "Share",
+  "flags": "tap",
+  "at": [
+   640,
+   331
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   690,
+   331
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   894
+  ]
+ },
+ {
+  "label": "Annual fee",
+  "at": [
+   291,
+   357
+  ]
+ },
+ {
+  "label": "Unknown",
+  "at": [
+   631,
+   357
+  ]
+ },
+ {
+  "label": "Upfront fee",
+  "at": [
+   274,
+   383
+  ]
+ },
+ {
+  "label": "$150 · $250",
+  "at": [
+   614,
+   383
+  ]
+ },
+ {
+  "label": "Offset account",
+  "at": [
+   98,
+   429
+  ]
+ },
+ {
+  "label": "Conditions apply · Conditions: Unverified",
+  "at": [
+   438,
+   409
+  ]
+ },
+ {
+  "label": "Availability",
+  "at": [
+   228,
+   495
+  ]
+ },
+ {
+  "label": "Eligibility unverified",
+  "at": [
+   568,
+   495
+  ]
+ },
+ {
+  "label": "Eligibility",
+  "at": [
+   268,
+   547
+  ]
+ },
+ {
+  "label": "Published · 6",
+  "at": [
+   608,
+   547
+  ]
+ },
+ {
+  "label": "Eligibility unverified",
+  "at": [
+   360,
+   699
+  ]
+ },
+ {
+  "label": "Negotiation summary",
+  "flags": "tap",
+  "at": [
+   360,
+   817
+  ]
+ },
+ {
+  "label": "Negotiation summary",
+  "at": [
+   386,
+   817
+  ]
+ },
+ {
+  "label": "Show Fees",
+  "flags": "tap",
+  "at": [
+   360,
+   1043
+  ]
+ },
+ {
+  "label": "Fees",
+  "at": [
+   328,
+   1043
+  ]
+ },
+ {
+  "label": "Published product history",
+  "at": [
+   360,
+   1207
+  ]
+ },
+ {
+  "label": "Leading advertised · All tiers · Conditional rate / Restricted",
+  "at": [
+   360,
+   1347
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap,sel",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "sel",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]
