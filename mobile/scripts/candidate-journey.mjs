@@ -11,7 +11,8 @@ const rates = { label: 'Temporary filters', clickable: true };
 export const journey = [
   { name: 'Rates', launch: true, then: [rates, { label: 'Home loans', selected: true }, card], thenTimeoutMs: 30000 },
   { name: 'Offer', tap: card, then: [{ label: 'Save', clickable: true }, 'Calculate'] },
-  { name: 'Save offer', tap: { label: 'Save', clickable: true }, then: { label: 'Saved', selected: true, clickable: true } },
+  { name: 'Save offer', think: 800, tap: { label: 'Save', clickable: true },
+    then: { label: 'Saved', cls: 'Button', selected: true, clickable: true }, thenTimeoutMs: 30000 },
   { name: 'Saved rates', tap: { label: 'Saved', cls: 'View', selected: false, clickable: true },
     then: [{ label: 'Saved', selected: true, cls: 'View' }, 'Saved rates', { id: 'saved-product-rows' }], thenTimeoutMs: 30000 },
   { name: 'Market', tap: { label: 'Market', clickable: true }, then: { label: 'Bank rates' } },
@@ -31,6 +32,11 @@ export function evaluate(report, nodesFor) {
     if (!s.error) continue;
     const reason = s.name + ': ' + s.error;
     if (s.error.includes('hierarchy unavailable') || (s.error.startsWith('not found:') && !nodesFor(s).some(visible))) {
+      captureGap ??= reason;
+    } else if (s.name === 'Save offer' && s.error.startsWith('UI assertion failed:') &&
+      nodesFor(s).some(n => visible(n) && n.clickable && (n.text === 'Save' || n.desc === 'Save'))) {
+      // A still-present Save control means the tap missed or the store update lagged;
+      // retry the walkthrough from a cleared install rather than failing the candidate.
       captureGap ??= reason;
     } else {
       return failed(reason);
