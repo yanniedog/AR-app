@@ -103,9 +103,13 @@ function emit(
  * Falls back to `expectedBytes` when Content-Length is missing.
  */
 
+/**
+ * Stable URL (no Date.now bust). Mutable Worker tags use max-age=30 — ≤30s
+ * freshness lag is accepted. Isolate concurrency 503s need the AR-local Worker
+ * MAX_ACTIVE raise; the Worker already strips `_` from its Cache API key.
+ */
 function manifestFetchUrl(url: string): string {
-  const sep = url.includes('?') ? '&' : '?';
-  return `${url}${sep}_=${Date.now()}`;
+  return url;
 }
 
 export const PAYLOAD_FETCH_ATTEMPTS = 3;
