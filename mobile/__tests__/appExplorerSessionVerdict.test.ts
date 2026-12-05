@@ -454,9 +454,34 @@ it('recognises PayID selecting between two captured Android hierarchies', () => 
     {"text": "", "desc": "PayID", "id": "", "cls": "CheckBox", "clickable": true, "scrollable": false, "checked": false, "selected": false, "enabled": true, "pkg": "com.eyex.australianrates", "bounds": [0, 954, 720, 1054]},
     {"text": "", "desc": "PayID", "id": "", "cls": "CheckBox", "clickable": true, "scrollable": false, "checked": true, "selected": false, "enabled": true, "pkg": "com.eyex.australianrates", "bounds": [0, 954, 720, 1054]},
   ];
-  const code = `import { uiConditions } from ${JSON.stringify(path.join(dir, 'driver.mjs'))};
-console.log(JSON.stringify(JSON.parse(process.argv[1]).map(node => uiConditions([node], [{ label: 'PayID', checked: true }], []).matched)));`;
-  const matched = JSON.parse(execFileSync(process.execPath,
-    ['--input-type=module', '-e', code, JSON.stringify(observations)], { encoding: 'utf8' }));
-  expect(matched).toEqual([false, true]);
+  const original = {
+    error: 'UI assertion failed: missing [{"label":"PayID","checked":true}], still visible []',
+    responseMs: null, responseLowerBoundMs: 4534, alive: true, slug: '070-require-payid',
+  };
+  const code = `import { recoverCheckboxAssertion } from ${JSON.stringify(path.join(dir, 'driver.mjs'))};
+const [observations, original] = JSON.parse(process.argv[1]);
+const step = { tap: { label: 'PayID', checked: false }, then: { label: 'PayID', checked: true } };
+const results = [];
+for (const node of observations) {
+  const first = { ...original };
+  let retained = null, retried = 0;
+  const returned = await recoverCheckboxAssertion(step, first, [node], {
+    retain: async nodes => { retained = nodes; },
+    retry: async () => { retried++; return { ...original }; },
+  });
+  results.push({ first, returned, retained, retried });
+}
+console.log(JSON.stringify(results));`;
+  const [failed, recovered] = JSON.parse(execFileSync(process.execPath,
+    ['--input-type=module', '-e', code, JSON.stringify([observations, original])], { encoding: 'utf8' }));
+  expect(failed).toEqual({ first: original, returned: original, retained: null, retried: 1 });
+  expect(recovered.retried).toBe(0);
+  expect(recovered.retained).toEqual([observations[1]]);
+  expect(recovered.first.error).toBeUndefined();
+  expect(recovered.first).toMatchObject({
+    recoveredAssertion: original.error,
+    responseMs: original.responseMs,
+    responseLowerBoundMs: original.responseLowerBoundMs,
+  });
+  expect(recovered.returned).toEqual(recovered.first);
 });

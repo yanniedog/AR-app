@@ -385,7 +385,7 @@ function matches(node, sel) {
   return true;
 }
 
-export function uiConditions(nodes, required, forbidden) {
+function uiConditions(nodes, required, forbidden) {
   const app = nodes.filter(node => node.pkg === PKG);
   const missing = required.filter(sel => !findNode(app, sel));
   const present = forbidden.filter(sel => findNode(app, sel));
@@ -473,6 +473,21 @@ export function reconcileCheckboxRetry(first, retry) {
     first.recoveredAssertion = first.error;
     delete first.error;
   }
+}
+
+/** Recover a failed checkbox assertion only from a new observation or verified retry. */
+export async function recoverCheckboxAssertion(step, record, freshNodes, { retain, retry }) {
+  if (uiConditions(freshNodes, [step.then], [step.gone ?? []].flat()).matched) {
+    record.recoveredAssertion = record.error;
+    delete record.error;
+    await retain(freshNodes);
+    return record;
+  }
+  const original = findNode(freshNodes.filter(n => n.pkg === PKG && n.enabled && n.clickable), step.tap);
+  if (!original) return record;
+  const retried = await retry(original);
+  reconcileCheckboxRetry(record, retried);
+  return retried;
 }
 
 export function processSurvivedBoundaryProbe(beforePid, afterPid) {
@@ -1040,24 +1055,21 @@ class Explorer {
       if (step.session && step.tap?.checked === false && step.then?.checked === true &&
           step.tap.label && step.tap.label === step.then.label && rec.error?.startsWith('UI assertion failed:')) {
         const fresh = await dumpUi(Date.now() + 5000);
-        if (uiConditions(fresh.nodes, [step.then], [step.gone ?? []].flat()).matched) {
-          rec.recoveredAssertion = rec.error;
-          delete rec.error;
-          await this.postconditions(step, rec, fresh.nodes);
-          this.current = fresh;
-          return rec;
-        }
-        const original = findNode(fresh.nodes.filter(n => n.pkg === PKG && n.enabled && n.clickable), step.tap);
-        if (original) {
-          this.current = fresh;
-          const next = centre(original);
-          const t1 = Date.now();
-          sh(`input tap ${next.join(' ')}`);
-          const retry = await this.record(`${label} again`, { tapped: rec.tapped, retapped: true, at: next }, undefined, t1);
-          await this.postconditions(step, retry);
-          reconcileCheckboxRetry(rec, retry);
-          return retry;
-        }
+        return recoverCheckboxAssertion(step, rec, fresh.nodes, {
+          retain: async nodes => {
+            await this.postconditions(step, rec, nodes);
+            this.current = fresh;
+          },
+          retry: async original => {
+            this.current = fresh;
+            const next = centre(original);
+            const t1 = Date.now();
+            sh(`input tap ${next.join(' ')}`);
+            const retry = await this.record(`${label} again`, { tapped: rec.tapped, retapped: true, at: next }, undefined, t1);
+            await this.postconditions(step, retry);
+            return retry;
+          },
+        });
       }
       return rec;
     }
