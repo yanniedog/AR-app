@@ -1,17 +1,6 @@
 /* Fixture programmes publish lastSuccessAt=AS_OF. Catalogue offer rows default
  * asOf to wall-clock Date; after 48h they go stale and discovery.requirements
  * empties while the reviewed expected fixture still requires ['S4']. */
-const STALE_MS = 48 * 60 * 60 * 1000;
-
-function freshnessState(lastSuccessAt, asOf) {
-  const now = Date.parse(asOf);
-  const lastSuccess = Date.parse(lastSuccessAt);
-  if (!Number.isFinite(now) || !Number.isFinite(lastSuccess)) return 'unknown';
-  if (lastSuccess > now) return 'unknown';
-  if (now - lastSuccess > STALE_MS) return 'stale';
-  return 'current';
-}
-
 function installFixtureClock(asOf) {
   const asOfMs = Date.parse(asOf);
   if (!Number.isFinite(asOfMs)) throw new Error('invalid fixture asOf');
@@ -24,8 +13,14 @@ function installFixtureClock(asOf) {
       return asOfMs;
     }
   }
-  global.Date = FixtureDate;
+  // Preserve Date() without new (returns a string) as well as new Date().
+  const callable = new Proxy(FixtureDate, {
+    apply(_target, _thisArg, args) {
+      return new WallClockDate(...(args.length ? args : [asOfMs])).toString();
+    },
+  });
+  global.Date = callable;
   return () => { global.Date = WallClockDate; };
 }
 
-module.exports = { STALE_MS, freshnessState, installFixtureClock };
+module.exports = { installFixtureClock };
