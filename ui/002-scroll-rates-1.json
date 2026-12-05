@@ -1,0 +1,434 @@
+[
+ {
+  "label": "Verified · 1.0.499",
+  "at": [
+   384,
+   117
+  ]
+ },
+ {
+  "label": "Install verified update",
+  "flags": "tap",
+  "at": [
+   304,
+   201
+  ]
+ },
+ {
+  "label": "Install",
+  "at": [
+   304,
+   201
+  ]
+ },
+ {
+  "label": "Dismiss update banner",
+  "flags": "tap",
+  "at": [
+   644,
+   201
+  ]
+ },
+ {
+  "label": "Rates",
+  "at": [
+   361,
+   331
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   673,
+   331
+  ]
+ },
+ {
+  "label": "Home loans",
+  "flags": "tap,sel",
+  "at": [
+   134,
+   459
+  ]
+ },
+ {
+  "label": "Home loans",
+  "at": [
+   133,
+   457
+  ]
+ },
+ {
+  "label": "Savings",
+  "flags": "tap",
+  "at": [
+   360,
+   459
+  ]
+ },
+ {
+  "label": "Savings",
+  "at": [
+   360,
+   457
+  ]
+ },
+ {
+  "label": "Term deposits",
+  "flags": "tap",
+  "at": [
+   587,
+   459
+  ]
+ },
+ {
+  "label": "Term deposits",
+  "at": [
+   586,
+   457
+  ]
+ },
+ {
+  "label": "Observed: 6 Dec 2026 · Partial",
+  "id": "rates-observation-header",
+  "at": [
+   360,
+   547
+  ]
+ },
+ {
+  "label": "Search",
+  "flags": "tap",
+  "at": [
+   386,
+   645
+  ]
+ },
+ {
+  "label": "Temporary filters",
+  "flags": "tap",
+  "at": [
+   80,
+   767
+  ]
+ },
+ {
+  "label": "Filter",
+  "at": [
+   80,
+   789
+  ]
+ },
+ {
+  "label": "Sort · Comparison rate",
+  "flags": "tap",
+  "at": [
+   223,
+   767
+  ]
+ },
+ {
+  "label": "Comparison",
+  "at": [
+   223,
+   789
+  ]
+ },
+ {
+  "label": "Compare",
+  "flags": "tap",
+  "at": [
+   386,
+   767
+  ]
+ },
+ {
+  "label": "Compare",
+  "at": [
+   386,
+   789
+  ]
+ },
+ {
+  "label": "Lenders",
+  "flags": "tap",
+  "at": [
+   524,
+   767
+  ]
+ },
+ {
+  "label": "Lenders",
+  "at": [
+   524,
+   789
+  ]
+ },
+ {
+  "label": "Search actions",
+  "flags": "tap",
+  "at": [
+   640,
+   767
+  ]
+ },
+ {
+  "label": "More",
+  "at": [
+   640,
+   789
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   1112
+  ]
+ },
+ {
+  "label": "View MoveBank · History · Freshness · Unknown",
+  "flags": "tap",
+  "at": [
+   104,
+   756
+  ]
+ },
+ {
+  "label": "Owner Occupier P&I No Offset Mortgage, MoveBank, Comparison rate 6.25%, Advertised rate 6.34% · Fixed · 3 yrs · Principa",
+  "flags": "tap",
+  "at": [
+   384,
+   756
+  ]
+ },
+ {
+  "label": "Fixed · MoveBank · Owner Occupier P&I No Offset Mortgage",
+  "id": "compact-product-name",
+  "at": [
+   384,
+   714
+  ]
+ },
+ {
+  "label": "Save, Owner Occupier P&I No Offset Mortgage, MoveBank, Comparison rate 6.25%",
+  "id": "rate-save:MoveBank%7Cc97be183-2fcb-4743-954a-91d9e7fe461c%7CRESIDENTIAL_MORTGAGES%7COwner%20Occupier%20P%26I%20No%20Offset%20Mortgage:13",
+  "flags": "tap",
+  "at": [
+   640,
+   748
+  ]
+ },
+ {
+  "label": "View Cairns bank · History · Freshness · Unknown",
+  "flags": "tap",
+  "at": [
+   104,
+   828
+  ]
+ },
+ {
+  "label": "PLUS HOME LOAN FIXED 2YR 60-80 LVR PI, Cairns bank, Comparison rate 6.28%, Advertised rate 6.54% · Fixed · 2 yrs · Princ",
+  "flags": "tap",
+  "at": [
+   384,
+   828
+  ]
+ },
+ {
+  "label": "Fixed · Cairns · PLUS HOME LOAN FIXED 2YR 60-80 LVR PI",
+  "id": "compact-product-name",
+  "at": [
+   384,
+   786
+  ]
+ },
+ {
+  "label": "Save, PLUS HOME LOAN FIXED 2YR 60-80 LVR PI, Cairns bank, Comparison rate 6.28%",
+  "id": "rate-save:Cairns%20bank%7CL25_PLUS_PI_F2_60_80%7CRESIDENTIAL_MORTGAGES%7CPLUS%20HOME%20LOAN%20FIXED%202YR%2060-80%20LVR%20PI:1",
+  "flags": "tap",
+  "at": [
+   640,
+   820
+  ]
+ },
+ {
+  "label": "View Cairns bank · History · Freshness · Unknown",
+  "flags": "tap",
+  "at": [
+   104,
+   905
+  ]
+ },
+ {
+  "label": "PLUS HOME LOAN FIXED 1YR 60-80 LVR PI, Cairns bank, Comparison rate 6.31%, Advertised rate 6.49% · Fixed · 1 yr · Princi",
+  "flags": "tap",
+  "at": [
+   384,
+   905
+  ]
+ },
+ {
+  "label": "Fixed · Cairns · PLUS HOME LOAN FIXED 1YR 60-80 LVR PI",
+  "id": "compact-product-name",
+  "at": [
+   384,
+   864
+  ]
+ },
+ {
+  "label": "Save, PLUS HOME LOAN FIXED 1YR 60-80 LVR PI, Cairns bank, Comparison rate 6.31%",
+  "id": "rate-save:Cairns%20bank%7CL25_PLUS_PI_F1_60_80%7CRESIDENTIAL_MORTGAGES%7CPLUS%20HOME%20LOAN%20FIXED%201YR%2060-80%20LVR%20PI:1",
+  "flags": "tap",
+  "at": [
+   640,
+   905
+  ]
+ },
+ {
+  "label": "View Cairns bank · History · Freshness · Unknown",
+  "flags": "tap",
+  "at": [
+   104,
+   1049
+  ]
+ },
+ {
+  "label": "PLUS HOME LOAN VARIABLE 60-80 LVR PI, Cairns bank, Comparison rate 6.32%, Advertised rate 6.64% · Variable · Principal &",
+  "flags": "tap",
+  "at": [
+   384,
+   1049
+  ]
+ },
+ {
+  "label": "Variable · Cairns · PLUS HOME LOAN VARIABLE 60-80 LVR PI",
+  "id": "compact-product-name",
+  "at": [
+   384,
+   1008
+  ]
+ },
+ {
+  "label": "Save, PLUS HOME LOAN VARIABLE 60-80 LVR PI, Cairns bank, Comparison rate 6.32%",
+  "id": "rate-save:Cairns%20bank%7CL25_PLUS_PI_VAR_60_80%7CRESIDENTIAL_MORTGAGES%7CPLUS%20HOME%20LOAN%20VARIABLE%2060-80%20LVR%20PI:1",
+  "flags": "tap",
+  "at": [
+   640,
+   1049
+  ]
+ },
+ {
+  "label": "View Greater Bank · History · Freshness · Unknown",
+  "flags": "tap",
+  "at": [
+   104,
+   1193
+  ]
+ },
+ {
+  "label": "Discounted Great Rate Home Loan - Variable Owner Occupied, Greater Bank, Comparison rate 6.35%, Advertised rate 6.34% · ",
+  "flags": "tap",
+  "at": [
+   384,
+   1193
+  ]
+ },
+ {
+  "label": "Variable · Greater · Discounted Great Rate Home Loan - Variable Owner Occupied",
+  "id": "compact-product-name",
+  "at": [
+   384,
+   1152
+  ]
+ },
+ {
+  "label": "Save, Discounted Great Rate Home Loan - Variable Owner Occupied, Greater Bank, Comparison rate 6.35%",
+  "id": "rate-save:Greater%20Bank%7C3285%7CRESIDENTIAL_MORTGAGES%7CDiscounted%20Great%20Rate%20Home%20Loan%20-%20Variable%20Owner%20Occupied:1",
+  "flags": "tap",
+  "at": [
+   640,
+   1193
+  ]
+ },
+ {
+  "label": "View MoveBank · History · Freshness · Unknown",
+  "flags": "tap",
+  "at": [
+   104,
+   1333
+  ]
+ },
+ {
+  "label": "Owner Occupier P&I No Offset Mortgage, MoveBank, Comparison rate 6.35%, Advertised rate 6.49% · Variable · Principal & i",
+  "flags": "tap",
+  "at": [
+   384,
+   1333
+  ]
+ },
+ {
+  "label": "Variable · MoveBank · Owner Occupier P&I No Offset Mortgage",
+  "id": "compact-product-name",
+  "at": [
+   384,
+   1296
+  ]
+ },
+ {
+  "label": "Save, Owner Occupier P&I No Offset Mortgage, MoveBank, Comparison rate 6.35%",
+  "id": "rate-save:MoveBank%7Cc97be183-2fcb-4743-954a-91d9e7fe461c%7CRESIDENTIAL_MORTGAGES%7COwner%20Occupier%20P%26I%20No%20Offset%20Mortgage:1",
+  "flags": "tap",
+  "at": [
+   640,
+   1337
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap,sel",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]

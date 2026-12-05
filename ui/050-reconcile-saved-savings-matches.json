@@ -1,0 +1,302 @@
+[
+ {
+  "label": "Verified · 1.0.499",
+  "at": [
+   384,
+   117
+  ]
+ },
+ {
+  "label": "Install verified update",
+  "flags": "tap",
+  "at": [
+   304,
+   201
+  ]
+ },
+ {
+  "label": "Install",
+  "at": [
+   304,
+   201
+  ]
+ },
+ {
+  "label": "Dismiss update banner",
+  "flags": "tap",
+  "at": [
+   644,
+   201
+  ]
+ },
+ {
+  "label": "Rates",
+  "at": [
+   361,
+   331
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   673,
+   331
+  ]
+ },
+ {
+  "label": "Home loans",
+  "flags": "tap",
+  "at": [
+   134,
+   459
+  ]
+ },
+ {
+  "label": "Home loans",
+  "at": [
+   133,
+   457
+  ]
+ },
+ {
+  "label": "Savings",
+  "flags": "tap,sel",
+  "at": [
+   360,
+   459
+  ]
+ },
+ {
+  "label": "Savings",
+  "at": [
+   360,
+   457
+  ]
+ },
+ {
+  "label": "Term deposits",
+  "flags": "tap",
+  "at": [
+   587,
+   459
+  ]
+ },
+ {
+  "label": "Term deposits",
+  "at": [
+   586,
+   457
+  ]
+ },
+ {
+  "label": "Observed: 6 Dec 2026 · Partial",
+  "id": "rates-observation-header",
+  "at": [
+   360,
+   547
+  ]
+ },
+ {
+  "label": "Search",
+  "flags": "tap",
+  "at": [
+   386,
+   645
+  ]
+ },
+ {
+  "label": "Temporary filters",
+  "flags": "tap",
+  "at": [
+   80,
+   767
+  ]
+ },
+ {
+  "label": "Filter",
+  "at": [
+   80,
+   789
+  ]
+ },
+ {
+  "label": "Sort · Ongoing rate",
+  "flags": "tap",
+  "at": [
+   211,
+   767
+  ]
+ },
+ {
+  "label": "Ongoing",
+  "at": [
+   211,
+   789
+  ]
+ },
+ {
+  "label": "Compare",
+  "flags": "tap",
+  "at": [
+   363,
+   767
+  ]
+ },
+ {
+  "label": "Compare",
+  "at": [
+   363,
+   789
+  ]
+ },
+ {
+  "label": "Lenders",
+  "flags": "tap",
+  "at": [
+   512,
+   767
+  ]
+ },
+ {
+  "label": "Lenders",
+  "at": [
+   512,
+   789
+  ]
+ },
+ {
+  "label": "Search actions",
+  "flags": "tap",
+  "at": [
+   640,
+   767
+  ]
+ },
+ {
+  "label": "More",
+  "at": [
+   640,
+   789
+  ]
+ },
+ {
+  "label": "Clear all filters and saved requirements",
+  "flags": "tap",
+  "at": [
+   360,
+   900
+  ]
+ },
+ {
+  "label": "Clear all filters and saved requirements",
+  "at": [
+   386,
+   900
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   1188
+  ]
+ },
+ {
+  "label": "Saved requirements · 5",
+  "at": [
+   360,
+   1020
+  ]
+ },
+ {
+  "label": "Scope: All screens",
+  "at": [
+   360,
+   1072
+  ]
+ },
+ {
+  "label": "Catalogue: 715 products · 95 banks · 2,058 rates",
+  "at": [
+   360,
+   1124
+  ]
+ },
+ {
+  "label": "After saved requirements: 5 products · 2 banks · 6 rates",
+  "at": [
+   360,
+   1196
+  ]
+ },
+ {
+  "label": "Visible rates: 0",
+  "at": [
+   360,
+   1268
+  ]
+ },
+ {
+  "label": "Show saved matches",
+  "flags": "tap",
+  "at": [
+   220,
+   1346
+  ]
+ },
+ {
+  "label": "Show saved matches",
+  "at": [
+   220,
+   1349
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap,sel",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "sel",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]
