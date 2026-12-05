@@ -1,0 +1,236 @@
+[
+ {
+  "label": "Verified · 1.0.500",
+  "at": [
+   384,
+   117
+  ]
+ },
+ {
+  "label": "Install verified update",
+  "flags": "tap",
+  "at": [
+   304,
+   201
+  ]
+ },
+ {
+  "label": "Install",
+  "at": [
+   304,
+   201
+  ]
+ },
+ {
+  "label": "Dismiss update banner",
+  "flags": "tap",
+  "at": [
+   644,
+   201
+  ]
+ },
+ {
+  "label": "Back",
+  "flags": "tap",
+  "at": [
+   70,
+   331
+  ]
+ },
+ {
+  "label": "App health audit",
+  "at": [
+   308,
+   331
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   672,
+   331
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   894
+  ]
+ },
+ {
+  "label": "HTTP redirects",
+  "at": [
+   360,
+   369
+  ]
+ },
+ {
+  "label": "547",
+  "at": [
+   360,
+   393
+  ]
+ },
+ {
+  "label": "Rejected addresses",
+  "at": [
+   360,
+   451
+  ]
+ },
+ {
+  "label": "174",
+  "at": [
+   360,
+   499
+  ]
+ },
+ {
+  "label": "HTTP not attempted",
+  "at": [
+   360,
+   579
+  ]
+ },
+ {
+  "label": "174",
+  "at": [
+   360,
+   627
+  ]
+ },
+ {
+  "label": "HTTP attempt evidence missing",
+  "at": [
+   360,
+   707
+  ]
+ },
+ {
+  "label": "0",
+  "at": [
+   360,
+   755
+  ]
+ },
+ {
+  "label": "Unverified links",
+  "at": [
+   360,
+   835
+  ]
+ },
+ {
+  "label": "850",
+  "at": [
+   360,
+   883
+  ]
+ },
+ {
+  "label": "Executed",
+  "at": [
+   360,
+   963
+  ]
+ },
+ {
+  "label": "2,788 / 2,796",
+  "at": [
+   360,
+   1011
+  ]
+ },
+ {
+  "label": "Verified upload",
+  "at": [
+   360,
+   1113
+  ]
+ },
+ {
+  "label": "Verified upload",
+  "at": [
+   186,
+   1113
+  ]
+ },
+ {
+  "label": "Uploaded",
+  "at": [
+   360,
+   1171
+  ]
+ },
+ {
+  "label": "https://paste.c-net.org/683a8566-e374-064c-74c9-c6bc73405023",
+  "at": [
+   360,
+   1247
+  ]
+ },
+ {
+  "label": "Copy link",
+  "flags": "tap",
+  "at": [
+   360,
+   1348
+  ]
+ },
+ {
+  "label": "Copy link",
+  "at": [
+   360,
+   1353
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap,sel",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "sel",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]

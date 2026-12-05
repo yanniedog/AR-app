@@ -1,0 +1,265 @@
+[
+ {
+  "label": "Verified · 1.0.500",
+  "at": [
+   384,
+   117
+  ]
+ },
+ {
+  "label": "Install verified update",
+  "flags": "tap",
+  "at": [
+   304,
+   201
+  ]
+ },
+ {
+  "label": "Install",
+  "at": [
+   304,
+   201
+  ]
+ },
+ {
+  "label": "Dismiss update banner",
+  "flags": "tap",
+  "at": [
+   644,
+   201
+  ]
+ },
+ {
+  "label": "Back",
+  "flags": "tap",
+  "at": [
+   70,
+   331
+  ]
+ },
+ {
+  "label": "Cairns bank",
+  "at": [
+   264,
+   331
+  ]
+ },
+ {
+  "label": "Share",
+  "flags": "tap",
+  "at": [
+   572,
+   331
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   672,
+   331
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   894
+  ]
+ },
+ {
+  "label": "Loan purpose",
+  "at": [
+   248,
+   339
+  ]
+ },
+ {
+  "label": "Owner occupied",
+  "at": [
+   588,
+   339
+  ]
+ },
+ {
+  "label": "Listed LVR",
+  "at": [
+   303,
+   365
+  ]
+ },
+ {
+  "label": ">90.0%",
+  "at": [
+   643,
+   365
+  ]
+ },
+ {
+  "label": "Annual fee",
+  "at": [
+   291,
+   391
+  ]
+ },
+ {
+  "label": "Unknown",
+  "at": [
+   631,
+   391
+  ]
+ },
+ {
+  "label": "Upfront fee",
+  "at": [
+   316,
+   419
+  ]
+ },
+ {
+  "label": "$200",
+  "at": [
+   656,
+   419
+  ]
+ },
+ {
+  "label": "Offset account",
+  "at": [
+   291,
+   471
+  ]
+ },
+ {
+  "label": "Unknown",
+  "at": [
+   631,
+   471
+  ]
+ },
+ {
+  "label": "Availability",
+  "at": [
+   228,
+   523
+  ]
+ },
+ {
+  "label": "Eligibility unverified",
+  "at": [
+   568,
+   523
+  ]
+ },
+ {
+  "label": "Eligibility",
+  "at": [
+   268,
+   575
+  ]
+ },
+ {
+  "label": "Published · 6",
+  "at": [
+   608,
+   575
+  ]
+ },
+ {
+  "label": "Eligibility unverified",
+  "at": [
+   360,
+   727
+  ]
+ },
+ {
+  "label": "Negotiation summary",
+  "flags": "tap",
+  "at": [
+   360,
+   845
+  ]
+ },
+ {
+  "label": "Negotiation summary",
+  "at": [
+   386,
+   845
+  ]
+ },
+ {
+  "label": "Show Fees",
+  "flags": "tap",
+  "at": [
+   360,
+   1071
+  ]
+ },
+ {
+  "label": "Fees",
+  "at": [
+   328,
+   1071
+  ]
+ },
+ {
+  "label": "Published product history",
+  "at": [
+   360,
+   1235
+  ]
+ },
+ {
+  "label": "Leading advertised · All tiers · Conditional rate / Restricted",
+  "at": [
+   360,
+   1364
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap,sel",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]
