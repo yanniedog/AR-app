@@ -12,7 +12,7 @@ import { openMortgageComparisonProfile } from './mortgageComparisonProfile';
 import { bootstrapInitialState, createBootstrapActions } from './storeBootstrap';
 import { createRefreshActions } from './storeRefresh';
 import { createEnsureActions } from './storeEnsure';
-import { createUserActions } from './storeUser';
+import { createUserActions, flushPendingAfterHydrate } from './storeUser';
 import {
   CURRENT_PRIVACY_CHOICE_VERSION,
   DEFAULT_PREFS,
@@ -196,6 +196,7 @@ function refreshMandatoryEligibility(state: AppState): void {
 }
 refreshMandatoryEligibility(useStore.getState());
 useStore.subscribe((state, previous) => {
+  if (state.hydrated && !previous.hydrated) flushPendingAfterHydrate();
   if (state.core !== previous.core || state.coreIntegrity !== previous.coreIntegrity || state.manifest !== previous.manifest
     || state.details !== previous.details || state.prefs.profileFilters !== previous.prefs.profileFilters) {
     refreshMandatoryEligibility(state);

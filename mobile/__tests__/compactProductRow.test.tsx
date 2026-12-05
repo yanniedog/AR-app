@@ -4,6 +4,7 @@ import { Animated, ScrollView, StyleSheet, View } from 'react-native';
 import { ProductCard } from '../src/components/ProductCard';
 import { LoadingRows, ScreenSkeleton } from '../src/components/feedbackPlaceholders';
 import { COMPACT_ROW, compactMetricHasPeers, compactFactWidth, compactProductFacet, compactProductRowLayout, compactTierIndex } from '../src/components/product/compactProductRow';
+import { SAVE_TOUCH_ICON_DP, SAVE_TOUCH_TARGET_DP, saveTouchStyle } from '../src/components/product/saveTouchTarget';
 import { scopedFinancialConditionFacts } from '../src/data/scopedFinancialConditionFacts';
 import { scopedRateConditions } from '../src/data/rateConditions';
 import { uiLabel, uiProductName, uiRate } from '../src/lib/uiCopy';
@@ -119,7 +120,11 @@ test('row press opens product and fixed save action preserves exact identity', (
     const main = mainTarget(tree);
     act(() => { main.props.onPressIn(); main.props.onPress(); });
     expect(open).toHaveBeenCalledTimes(1);
-    act(() => tree.root.findByProps({ testID: 'rate-save:maitland-budget:4' }).props.onPress());
+    const save = tree.root.findByProps({ testID: 'rate-save:maitland-budget:4' });
+    expect(save.props.style).toMatchObject(saveTouchStyle);
+    expect(save.props.size).toBe(SAVE_TOUCH_ICON_DP);
+    expect(SAVE_TOUCH_TARGET_DP).toBeGreaterThanOrEqual(48);
+    act(() => save.props.onPress());
     expect(mockSave).toHaveBeenCalledWith(row, 'rate');
     expect(tree.root.findAllByType('PressFeedback').every(node => node.props.style.minHeight >= 48)).toBe(true);
   } finally { act(() => tree.unmount()); }
@@ -173,7 +178,7 @@ test.each([false, true])('badge and action sizes never change as content grows (
     expect(avatar().size).toBe(COMPACT_ROW.bankLogo);
     act(() => mainTarget(tree).props.onLayout({ nativeEvent: { layout: { width: 328, height: 112 } } }));
     expect(avatar().size).toBe(COMPACT_ROW.bankLogo);
-    expect(tree.root.findByProps({ testID: 'rate-save:maitland-budget:4' }).props.size).toBe(COMPACT_ROW.icon);
+    expect(tree.root.findByProps({ testID: 'rate-save:maitland-budget:4' }).props.size).toBe(SAVE_TOUCH_ICON_DP);
   } finally { act(() => tree.unmount()); }
 });
 
@@ -264,12 +269,16 @@ test.each([false, true])('loading rows keep the listing baseline and noninteract
       const slots = views.filter(node => node.props.testID === id);
       expect(slots).toHaveLength(3);
       expect(slots.every(node => node.props.style.width === (id === 'loading-bank-slot'
-        ? COMPACT_ROW.lenderSlot : COMPACT_ROW.action) && node.props.style.minHeight === COMPACT_ROW.action)).toBe(true);
+        ? COMPACT_ROW.lenderSlot : saveTouchStyle.width) && node.props.style.minHeight === saveTouchStyle.minHeight)).toBe(true);
     }
     expect(views.filter(node => {
       const style = StyleSheet.flatten(node.props.style);
-      return [COMPACT_ROW.bankLogo, COMPACT_ROW.icon].some(size => style?.width === size && style?.height === size);
-    })).toHaveLength(6);
+      return style?.width === COMPACT_ROW.bankLogo && style?.height === COMPACT_ROW.bankLogo;
+    })).toHaveLength(3);
+    expect(views.filter(node => {
+      const style = StyleSheet.flatten(node.props.style);
+      return style?.width === SAVE_TOUCH_ICON_DP && style?.height === SAVE_TOUCH_ICON_DP;
+    })).toHaveLength(3);
     expect(views.some(node => node.props.accessibilityRole === 'button' || node.props.onPress)).toBe(false);
     expect(views.some(node => node.props.accessibilityRole === 'progressbar' && node.props.accessibilityLabel === 'Loading content')).toBe(true);
   } finally { act(() => tree.unmount()); }
