@@ -122,7 +122,14 @@ jobs:
           if-no-files-found: error
       - name: Probe candidate TCU code with the protected behavior cases
         if: needs.inputs.outputs.tcu == 'true'
-        run: node protected-policy/mobile/tools/paired-financial/paired_financial_tcu_probe.cjs "$GITHUB_WORKSPACE/mobile" "$RUNNER_TEMP/tcu-actual.json"
+        run: |
+          set -euo pipefail
+          # Protected probe stays base-owned. Preload the head fixture clock so
+          # catalogue offer rows do not go stale after the 48h freshness window
+          # before this clock pin reaches the protected base checkout.
+          node -r ./mobile/tools/paired-financial/paired_financial_tcu_probe_clock_preload.cjs \
+            protected-policy/mobile/tools/paired-financial/paired_financial_tcu_probe.cjs \
+            "$GITHUB_WORKSPACE/mobile" "$RUNNER_TEMP/tcu-actual.json"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: needs.inputs.outputs.tcu == 'true'
         with:
