@@ -3,7 +3,7 @@
     "name": "browse",
     "open": "/browse",
     "scroll": 0,
-    "why": "home rates list, incl. early first page after eligibility is ready, then the settled page (rows must not shift); stacked product rows sit 8 dp apart; Fixed and Variable mortgage labels use distinct readable rose and olive text; Mortgage, Savings and TD result cards omit unresolved-condition triangles and the Mortgage header omits the eligibility warning; mortgage estimates show the repayment basis and P&I term beside the amount, with P&I and Interest only in dedicated cyan and lavender label colours respectively (check both appear, neither reuses blue action or amber warning colours, and the amount and term stay neutral; a selected P&I filter must exclude every interest-only row, including eligibility-unverified rows, while results update); TD term and payment frequency, and recovery of saved Savings matches after resetting an empty search, are checked in the real-use session"
+    "why": "home rates list, incl. early first page after eligibility is ready, then the settled page (rows must not shift); stacked product rows sit 8 dp apart; Fixed and Variable mortgage labels use distinct readable rose and olive text; Mortgage, Savings and TD result cards omit unresolved-condition triangles and the Mortgage header omits the eligibility warning; mortgage estimates show the repayment basis and P&I term beside the amount, with P&I and Interest only in dedicated cyan and lavender label colours respectively (check both appear, neither reuses blue action or amber warning colours, and the amount and term stay neutral; a selected P&I filter must exclude every interest-only row, including eligibility-unverified rows, while results update); Moved toolbar control shows a count badge when exact_rate_moves are newer than the device last-visit run_date and toggles a since-last-visit filter (facts only); TD term and payment frequency, and recovery of saved Savings matches after resetting an empty search, are checked in the real-use session"
   },
   {
     "name": "watchlist",
@@ -91,10 +91,11 @@
     "why": "Cash-rate value, latest effective observation date and source on the RBA outlook"
   },
   {
-    "name": "rba-scrolled",
-    "open": "/rba",
-    "scroll": 3,
-    "why": "RBA lower sections and history chart"
+    "name": "market",
+    "open": "/market",
+    "scroll": 0,
+    "visibleText": "Recent movements",
+    "why": "Market recent-movements feed with Moved · N / Since last visit chip when the bank-event ledger is complete and events are newer than the device last-visit run_date; retires prior rba-scrolled slot to keep the 20-shot capture budget."
   },
   {
     "name": "rba-response",

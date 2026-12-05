@@ -89,6 +89,11 @@ import { resolveCompareSelections, toggleCompareSelection } from '../../data/com
 import { hasMandatoryRequirements, isMandatoryEligibilityReady, mandatoryEligibleRows } from '../../data/eligibilityGate';
 import { findSearchSubscription, type SearchSubscription } from '../../data/subscriptions';
 import { useStore } from '../../data/store';
+import {
+  countExactMovesSinceVisit,
+  filterRateRowsMovedSinceVisit,
+} from '../../data/movedSinceVisit';
+import { useLastVisitBaseline } from '../../hooks/useLastVisitBaseline';
 import { useSuitabilityRevision } from '../../hooks/useSuitabilityRevision';
 import { useDebouncedValue } from '../../hooks/useDebouncedValue';
 import { usePerformanceAuditSurface } from '../../hooks/usePerformanceAuditReadiness';
@@ -179,6 +184,8 @@ export default function RatesWorkspace() {
   const sectionOptions = useMemo(() => sectionSegmentOptions(), []);
   const core = useStore((s) => s.core);
   const coreSha = useStore((s) => s.manifest?.files.core.sha256 ?? null);
+  const { baseline: lastVisitBaseline } = useLastVisitBaseline(isFocused, core?.run_date ?? null);
+  const [movedSinceOnly, setMovedSinceOnly] = useState(false);
   const details = useStore((s) => s.details);
   const detailsLoading = useStore((s) => s.detailsLoading);
   const searchIndex = useStore((s) => s.searchIndex);
@@ -639,8 +646,19 @@ export default function RatesWorkspace() {
     suitabilityRevision, isFocused && !indexedRows && !resultPreparationBlocked);
   const preparedResults = resultPreparationBlocked ? { ...cooperativeResults, rows: EMPTY_RATE_ROWS, ready: false, error: null }
     : indexedRows ? { ...cooperativeResults, rows: indexedRows, ready: true, error: null } : cooperativeResults;
-  const rows = useMemo(() => ratePageFilter ? preparedResults.rows.filter(ratePageFilter) : preparedResults.rows,
+  const listedRows = useMemo(() => ratePageFilter ? preparedResults.rows.filter(ratePageFilter) : preparedResults.rows,
     [preparedResults.rows, ratePageFilter]);
+  const movedSinceCount = useMemo(
+    () => countExactMovesSinceVisit(core, coreIntegrity, section, lastVisitBaseline),
+    [core, coreIntegrity, section, lastVisitBaseline],
+  );
+  useEffect(() => {
+    if ((!movedSinceCount || availability === 'unlisted') && movedSinceOnly) setMovedSinceOnly(false);
+  }, [movedSinceCount, movedSinceOnly, availability]);
+  const rows = useMemo(() => {
+    if (!movedSinceOnly || !lastVisitBaseline) return listedRows;
+    return filterRateRowsMovedSinceVisit(listedRows, core, coreIntegrity, section, lastVisitBaseline);
+  }, [movedSinceOnly, lastVisitBaseline, listedRows, core, coreIntegrity, section]);
   // Ancillary facet inventories must not compete with the matching-result
   // pipeline while the current pricing/filter request is still unresolved, and on a first
   // install they wait for the suitability gate so they run once, over the final details.
@@ -660,7 +678,7 @@ export default function RatesWorkspace() {
     return unlistedNeeded && core && catalogueDetails && !task.intentError ? detailsOnlyCatalogue(core, catalogueDetails) : [];
   }, [catalogueDetails, core, suitabilityRevision, task.intentError, unlistedNeeded]);
   const prepareExcludedSavings = savedSavingsScope && !effectiveIncludeNonStandard && availability === 'listed'
-    && publicPricing.ready && preparedResults.ready && !preparedResults.error && !rows.length
+    && publicPricing.ready && preparedResults.ready && !preparedResults.error && !listedRows.length && !movedSinceOnly
     && !query.trim() && !debouncedQuery.trim() && !path.length && !hierarchyScoped && !activeFilterCount(resultFilters);
   // baseRows is already profile-scoped. The common search path checks mandatory eligibility again,
   // even with non-standard accounts included, and yields during large scans.
@@ -960,6 +978,7 @@ export default function RatesWorkspace() {
   // Saved requirements apply on every screen, so the action names them when it removes them.
   const clearAllTitle = profileSectionCount(prefs.profileFilters, section) > 0 ? 'Clear all filters and saved requirements' : 'Clear all filters';
   const clearAllFilters = useCallback(() => {
+    setMovedSinceOnly(false);
     updateRatesSection(section, { availability: 'listed', query: '', path: [], hierarchyScoped: false, intentError: null,
       filters: { ...EMPTY_FILTERS, includeNonStandard }, includeNonStandardOverride: null }, true);
     const state = useStore.getState();
@@ -1424,7 +1443,7 @@ export default function RatesWorkspace() {
     ? activeFilterCount({ ...effectiveFilters, loanPurposes: [], repaymentTypes: [] }) : filterCount;
   const anyFilterActive = clearableCount > 0 || task.query.trim().length > 0 || path.length > 0 || availability !== 'listed'
     || profileSectionCount(prefs.profileFilters, section) > 0 || task.includeNonStandardOverride != null
-    || !!filters.includeLowSavingsRates || !!filters.includeUnlinkedProducts;
+    || !!filters.includeLowSavingsRates || !!filters.includeUnlinkedProducts || movedSinceOnly;
   const sortLabel = availability === 'unlisted' ? 'All product types · No listed rate' : sortOptions.find(option => option.key === sortKey)?.label ?? 'Rate';
   const compactSortLabel = sortLabel === 'Comparison rate' ? uiLabel('Comparison')
     : sortLabel === 'Advertised rate' ? uiLabel('Advertised')
@@ -1455,6 +1474,22 @@ export default function RatesWorkspace() {
               <IconAction icon="business-outline" word="Lenders" label={uiLabel('Lenders')} accessibilityLabel="Lenders"
                 badge={filters.providers.length || undefined} active={filters.providers.length > 0}
                 accessibilityState={{ expanded: filterOpen && filterFocusLenders }} onPress={() => openFilters(true)} />
+              <IconAction icon="trending-up-outline" word="Moved" label={uiLabel('Moved')}
+                accessibilityLabel={movedSinceCount
+                  ? uiJoin('Moved', ' · ', uiCount(movedSinceCount), ' · ', 'Since last visit')
+                  : uiJoin('Moved', ' · ', 'Since last visit')}
+                badge={availability === 'listed' ? (movedSinceCount || undefined) : undefined}
+                active={movedSinceOnly}
+                disabled={!movedSinceCount || availability === 'unlisted'}
+                accessibilityState={{
+                  selected: movedSinceOnly,
+                  disabled: !movedSinceCount || availability === 'unlisted',
+                }}
+                onPress={() => {
+                  setMovedSinceOnly((value) => !value);
+                  updateRatesSection(section, { page: 1, scrollOffset: 0 }, true);
+                }}
+                testID="rates-moved-since-visit" />
               <IconAction icon="ellipsis-horizontal" word="More" label={uiLabel('More')} onPress={() => { setShowIconKey(false); setToolsOpen(true); }}
                 accessibilityLabel="Search actions" accessibilityState={{ expanded: toolsOpen }} />
             </Row>
