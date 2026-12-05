@@ -19,13 +19,13 @@ const paths = {
 // hunks only, even if a different implementation has the same AST projection.
 const reviewedPatches = {
   [paths.route]: '8b428bd8c42ecd3081d1b7b91d85f5f5613505b0d1b2e258eea4649ba0b3a05b',
-  [paths.hero]: 'bc3328441da90fb0330f01b8a8c935ef426486bec7566b027dc6e7e1000fee7d',
+  [paths.hero]: '5800200dc72b65c73ea993ef8fe3e454a1cf4c2e5b8d60c603453fcd629297bf',
   [paths.crumbBar]: 'c46ba54c8888002514bc7de11f032ed99b2ef426d9a3d79bcfd9b8ae1d191759',
-  [paths.workspace]: '637a59d146d4f6ee2d3024a0b300e64d3274f77144e042ce5543f70a6a0209a2',
+  [paths.workspace]: '6a4476d544e9d512977a718e7f56d50b2aae614deb170ccbdad11c9f1961e910',
   [paths.core]: '920fd3e0ed4eb3c6941aa875c1676e242fad16c4d03408b45e1b70a4677c4298',
-  [paths.details]: '1824fac8673956a74422a1fd3fea8324a4c0d4de553f5d2fc119f933e6a5965b',
+  [paths.details]: '139e48ac74355dae2a174f7aca28061b68294da312c8e5ffeb4a2dd0ae57b3ab',
   [paths.crumbs]: '1799b5b0afca6516540b8920430f915afdd1fc8bc59040d7962c1ff5811939ea',
-  [paths.copy]: '09a9517db870be638337fba5d7091758df0952be0de66c50c99d996b5a475bf3',
+  [paths.copy]: '065a4616d30016776a4979160480c93a5d95f88960ebca7321273ed8b190d42e',
 };
 const labels = new Set([
   'All published products',
@@ -40,16 +40,30 @@ const squash = (value) => value.replace(/\s+/g, ' ').trim();
 const DETAILS_ONLY_CANONICAL = [
   `export function detailsOnlyCatalogue(core: CorePayload, details: DetailsPayload) {
   const rated = new Set(SECTION_KEYS.flatMap(section => core.sections[section].rates.map(row => row.product_key)));
-  return Object.entries(details.products).filter(([key]) => !rated.has(key) && mandatoryProductAllowed(key)).map(([key, detail]) => ({ key, description: typeof detail.description === 'string' ? detail.description : '', ...detailsDisplayIdentity(detail) })).sort((a, b) => (a.name ?? a.key).localeCompare(b.name ?? b.key));
+  return Object.entries(details.products).filter(([key]) => !rated.has(key) && mandatoryProductAllowed(key)).map(([key, detail]) => {
+    const standardized = getStandardizedDetail(detail);
+    const description = typeof standardized?.identity.description === 'string'
+      ? standardized.identity.description
+      : typeof detail.description === 'string'
+        ? detail.description
+        : '';
+    return { key, description, ...detailsDisplayIdentity(detail) };
+  }).sort((a, b) => (a.name ?? a.key).localeCompare(b.name ?? b.key));
 }`,
   `export function detailsOnlyCatalogue(core: CorePayload, details: DetailsPayload, section?: 'Savings') {
-  const rated = new Set(SECTION_KEYS.flatMap(section => core.sections[section].rates.map(row => row.product_key)));
+  const rated = new Set(SECTION_KEYS.flatMap(sectionKey => core.sections[sectionKey].rates.map(row => row.product_key)));
   const entries = [];
   for (const [key, detail] of Object.entries(details.products)) {
     if (rated.has(key) || !mandatoryProductAllowed(key)) continue;
     const identity = detailsDisplayIdentity(detail);
     if (section && identity.productCategory !== 'TRANS_AND_SAVINGS_ACCOUNTS') continue;
-    entries.push({ key, description: typeof detail.description === 'string' ? detail.description : '', ...identity });
+    const standardized = getStandardizedDetail(detail);
+    const description = typeof standardized?.identity.description === 'string'
+      ? standardized.identity.description
+      : typeof detail.description === 'string'
+        ? detail.description
+        : '';
+    entries.push({ key, description, ...identity });
   }
   return entries.sort((a, b) => (a.name ?? a.key).localeCompare(b.name ?? b.key));
 }`,
@@ -76,15 +90,17 @@ function requireFact(condition, message) {
   if (!condition) throw Error(message);
 }
 function visibleCalls(node, allowed, { constructors = [], assignment } = {}) {
+  const allowedCalls = new Set(allowed.map(squash));
+  const allowedConstructors = new Set(constructors.map(squash));
   const scan = (child) => {
     if (ts.isCallExpression(child))
       requireFact(
-        allowed.includes(child.expression.getText()),
+        allowedCalls.has(squash(child.expression.getText())),
         'Unexpected call inside Savings change: ' + child.expression.getText(),
       );
     if (ts.isNewExpression(child))
       requireFact(
-        constructors.includes(child.expression.getText()),
+        allowedConstructors.has(squash(child.expression.getText())),
         'Unexpected constructor inside Savings change',
       );
     if (
@@ -319,15 +335,25 @@ function project(filePath, file, expectedCatalogueRows) {
           'Object.entries',
           'SECTION_KEYS.flatMap',
           'core.sections[section].rates.map',
+          'core.sections[sectionKey].rates.map',
           'rated.has',
           'mandatoryProductAllowed',
           'detailsDisplayIdentity',
+          'getStandardizedDetail',
           'entries.push',
           'entries.sort',
           '(a.name ?? a.key).localeCompare',
           'Object.entries(details.products).filter',
           'Object.entries(details.products).filter(([key]) => !rated.has(key) && mandatoryProductAllowed(key)).map',
-          "Object.entries(details.products).filter(([key]) => !rated.has(key) && mandatoryProductAllowed(key)).map(([key, detail]) => ({ key, description: typeof detail.description === 'string' ? detail.description : '', ...detailsDisplayIdentity(detail) })).sort",
+          `Object.entries(details.products).filter(([key]) => !rated.has(key) && mandatoryProductAllowed(key)).map(([key, detail]) => {
+    const standardized = getStandardizedDetail(detail);
+    const description = typeof standardized?.identity.description === 'string'
+      ? standardized.identity.description
+      : typeof detail.description === 'string'
+        ? detail.description
+        : '';
+    return { key, description, ...detailsDisplayIdentity(detail) };
+  }).sort`,
         ],
         { constructors: ['Set'] },
       );

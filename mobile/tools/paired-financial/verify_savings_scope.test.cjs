@@ -70,22 +70,36 @@ test('missing legacy navigation fallback and unrelated route module code are ref
 test('details-only catalogue keeps its default non-Savings filtering', () => {
   const base = `export function detailsOnlyCatalogue(core: CorePayload, details: DetailsPayload) {
   const rated = new Set(SECTION_KEYS.flatMap(section => core.sections[section].rates.map(row => row.product_key)));
-  return Object.entries(details.products).filter(([key]) => !rated.has(key) && mandatoryProductAllowed(key)).map(([key, detail]) => ({ key, description: typeof detail.description === 'string' ? detail.description : '', ...detailsDisplayIdentity(detail) })).sort((a, b) => (a.name ?? a.key).localeCompare(b.name ?? b.key));
+  return Object.entries(details.products).filter(([key]) => !rated.has(key) && mandatoryProductAllowed(key)).map(([key, detail]) => {
+    const standardized = getStandardizedDetail(detail);
+    const description = typeof standardized?.identity.description === 'string'
+      ? standardized.identity.description
+      : typeof detail.description === 'string'
+        ? detail.description
+        : '';
+    return { key, description, ...detailsDisplayIdentity(detail) };
+  }).sort((a, b) => (a.name ?? a.key).localeCompare(b.name ?? b.key));
 }`;
   const scoped = `export function detailsOnlyCatalogue(core: CorePayload, details: DetailsPayload, section?: 'Savings') {
-  const rated = new Set(SECTION_KEYS.flatMap(section => core.sections[section].rates.map(row => row.product_key)));
+  const rated = new Set(SECTION_KEYS.flatMap(sectionKey => core.sections[sectionKey].rates.map(row => row.product_key)));
   const entries = [];
   for (const [key, detail] of Object.entries(details.products)) {
     if (rated.has(key) || !mandatoryProductAllowed(key)) continue;
     const identity = detailsDisplayIdentity(detail);
     if (section && identity.productCategory !== 'TRANS_AND_SAVINGS_ACCOUNTS') continue;
-    entries.push({ key, description: typeof detail.description === 'string' ? detail.description : '', ...identity });
+    const standardized = getStandardizedDetail(detail);
+    const description = typeof standardized?.identity.description === 'string'
+      ? standardized.identity.description
+      : typeof detail.description === 'string'
+        ? detail.description
+        : '';
+    entries.push({ key, description, ...identity });
   }
   return entries.sort((a, b) => (a.name ?? a.key).localeCompare(b.name ?? b.key));
 }`;
   validate(paths.details, base, scoped);
   for (const changed of [
-    scoped.replace('SECTION_KEYS.flatMap(section =>', "SECTION_KEYS.flatMap(section => section !== 'Savings' ? [] : "),
+    scoped.replace('SECTION_KEYS.flatMap(sectionKey =>', "SECTION_KEYS.flatMap(sectionKey => sectionKey !== 'Savings' ? [] : "),
     scoped.replace('if (section && identity', 'if (identity'),
     scoped.replace('rated.has(key) ||', 'rated.has(key) &&'),
   ])
