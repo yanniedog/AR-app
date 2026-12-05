@@ -33,6 +33,73 @@ class PreferenceIsolation(unittest.TestCase):
 
 
 class FrozenSources(unittest.TestCase):
+    def test_retry_requires_a_public_bank_timeout_with_no_status_or_bytes(self):
+        for public, code, output, retryable in [
+                (True, 28, b'000', True), (False, 28, b'000', False),
+                (True, 28, b'partial000', False), (True, 28, b'200', False),
+                (True, 28, b'partial200', False), (True, 7, b'000', False)]:
+            with self.subTest(public=public, code=code, output=output):
+                response = Mock(returncode=code, stdout=output, stderr=b'curl failed')
+                with patch.object(measure.socket, 'getaddrinfo', return_value=[(0, 0, 0, '', ('8.8.8.8', 443))]), \
+                     patch.object(measure.subprocess, 'run', return_value=response), \
+                     self.assertRaises(ValueError) as caught:
+                    measure.capture_http('https://bank.example', public_bank=public)
+                self.assertEqual(isinstance(caught.exception, measure.EmptyBankTimeout), retryable)
+
+    def test_empty_attempts_stay_in_one_bank_sample_and_replay_offline(self):
+        for result in [(200, b'published'), (503, b'unavailable'), measure.EmptyBankTimeout('last')]:
+            with self.subTest(result=result), tempfile.TemporaryDirectory() as directory:
+                path = Path(directory)
+                archive = measure.SourceArchive(path, True)
+                archive.fetch_live = Mock(side_effect=[measure.EmptyBankTimeout('first'),
+                                                       measure.EmptyBankTimeout('second'), result])
+                def observe(source):
+                    if result == (200, b'published'):
+                        self.assertEqual(source.fetch('https://a.example', public_bank=True), b'published')
+                    else:
+                        with self.assertRaisesRegex(ValueError, 'last|HTTP 503'):
+                            source.fetch('https://a.example', public_bank=True)
+                observe(archive)
+                self.assertEqual(archive.fetch_live.call_count, 3)
+                record, = archive.index.values()
+                self.assertEqual(record['request']['sample'], 1)
+                errors = [entry['error'] for entry in record['transportFailures']]
+                self.assertEqual(errors, ['first', 'second', 'last'] if isinstance(result, Exception)
+                                 else ['first', 'second'])
+                measure.write(path / 'requests.json', archive.index)
+                replay = measure.SourceArchive(path, False)
+                replay.fetch_live = Mock(side_effect=AssertionError('unexpected request'))
+                observe(replay)
+                replay.fetch_live.assert_not_called()
+
+    def test_only_temporary_dns_retries_and_revalidates_all_addresses_before_connecting(self):
+        getaddr = measure.socket.getaddrinfo
+        timeout = measure.socket.gaierror(measure.socket.EAI_AGAIN, 'Temporary failure in name resolution')
+        for second in [
+                [(0, 0, 0, '', ('8.8.8.8', 443))],
+                [(0, 0, 0, '', ('127.0.0.1', 443))],
+                measure.socket.gaierror(measure.socket.EAI_NONAME, 'Unknown host')]:
+            with self.subTest(second=second), tempfile.TemporaryDirectory() as directory:
+                archive = measure.SourceArchive(Path(directory), True)
+                response = Mock(returncode=0, stdout=b'bank200', stderr=b'')
+                with patch.object(measure.socket, 'getaddrinfo', spec=getaddr, side_effect=[timeout, second]) as dns, \
+                     patch.object(measure.subprocess, 'run', return_value=response) as curl, \
+                     patch.object(measure.time, 'sleep') as sleep:
+                    if isinstance(second, list) and second[0][4][0] == '8.8.8.8':
+                        self.assertEqual(archive.fetch('https://bank.example', public_bank=True), b'bank')
+                        curl.assert_called_once()
+                    else:
+                        with self.assertRaises(ValueError):
+                            archive.fetch('https://bank.example', public_bank=True)
+                        curl.assert_not_called()
+                    sleep.assert_called_once_with(1)
+                    self.assertEqual(dns.call_count, 2)
+                record, = archive.index.values()
+                failure, = record['transportFailures']
+                self.assertEqual((failure['phase'], failure['dnsError'], failure['receivedBytes']),
+                                 ('dns', 'EAI_AGAIN', 0))
+                self.assertNotIn('curlExitCode', failure)
+
     def test_immutable_bytes_deduplicate_and_bank_samples_replay_in_order(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory)
