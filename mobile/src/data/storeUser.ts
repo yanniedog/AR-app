@@ -33,6 +33,7 @@ import {
   queueTrackedRatesSecureSave,
   setTrackedRateDate,
 } from './trackedRates';
+import { maybeOfferFirstSaveAlertNudge } from '../lib/firstSaveAlertNudge';
 
 function persistTrackedRates(value: AppState['trackedRates']): void {
   void queueTrackedRatesSecureSave(value).catch((error) => {
@@ -160,9 +161,25 @@ export function createUserActions(set: StoreSet, get: StoreGet) {
         favorites: [...new Set(savedRates.map((item) => item.productKey))],
       });
       persistTrackedRates(trackedRates);
+      const added = savedRates.some((item) => !previousIds.has(item.id));
       // Saving watches the rate: with alerts already allowed, subscribe as well.
-      if (get().prefs.notificationsEnabled && savedRates.some((item) => !previousIds.has(item.id))) {
+      if (get().prefs.notificationsEnabled && added) {
         get().subscribeProduct(bound.product_key, selectedScope === 'product' ? null : bound.rate_index ?? null, bound, selectedScope);
+      } else if (added) {
+        // Retention: one facts-only Enable-alerts nudge after the first successful Save.
+        maybeOfferFirstSaveAlertNudge(
+          { row: bound, scope: selectedScope },
+          {
+            notificationsAlreadyEnabled: false,
+            setNotificationsEnabled: (enabled) => get().setPref('notificationsEnabled', enabled),
+            subscribeSaved: () => get().subscribeProduct(
+              bound.product_key,
+              selectedScope === 'product' ? null : bound.rate_index ?? null,
+              bound,
+              selectedScope,
+            ),
+          },
+        );
       }
       hapticSelection();
     },
