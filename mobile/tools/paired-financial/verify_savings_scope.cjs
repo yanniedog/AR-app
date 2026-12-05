@@ -21,7 +21,7 @@ const reviewedPatches = {
   [paths.route]: '8b428bd8c42ecd3081d1b7b91d85f5f5613505b0d1b2e258eea4649ba0b3a05b',
   [paths.hero]: '41c93458d390fb1fa45cbeeaa18c1e919b8b94d3dae0155920016878822963a1',
   [paths.crumbBar]: 'c46ba54c8888002514bc7de11f032ed99b2ef426d9a3d79bcfd9b8ae1d191759',
-  [paths.workspace]: '6a4476d544e9d512977a718e7f56d50b2aae614deb170ccbdad11c9f1961e910',
+  [paths.workspace]: '99c987e1633c8fbb2807120a7b58c9dbb9a4f752795fd472876156231b16c54d',
   [paths.core]: '920fd3e0ed4eb3c6941aa875c1676e242fad16c4d03408b45e1b70a4677c4298',
   [paths.details]: '139e48ac74355dae2a174f7aca28061b68294da312c8e5ffeb4a2dd0ae57b3ab',
   [paths.crumbs]: '1799b5b0afca6516540b8920430f915afdd1fc8bc59040d7962c1ff5811939ea',
