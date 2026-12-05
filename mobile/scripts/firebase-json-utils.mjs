@@ -90,6 +90,41 @@ export function isPlaceholderGoogleServices(parsed) {
 }
 
 /**
+ * Play / production builds must not ship the example google-services.json.
+ * Sideload and local export may still materialize the placeholder.
+ */
+export function requiresRealGoogleServices(
+  env = process.env,
+) {
+  const channel = String(env.AR_APP_DISTRIBUTION_CHANNEL ?? '').trim().toLowerCase();
+  const profile = String(env.EAS_BUILD_PROFILE ?? env.EAS_PROFILE ?? '').trim().toLowerCase();
+  const required = String(env.REQUIRE_REAL_FIREBASE ?? env.AR_APP_REQUIRE_REAL_FIREBASE ?? '')
+    .trim()
+    .toLowerCase();
+  return (
+    channel === 'play'
+    || profile === 'production'
+    || required === '1'
+    || required === 'true'
+    || required === 'yes'
+  );
+}
+
+/**
+ * @param {Record<string, unknown>} parsed
+ * @param {string} source
+ * @param {NodeJS.ProcessEnv} [env]
+ */
+export function assertRealGoogleServices(parsed, source, env = process.env) {
+  if (!requiresRealGoogleServices(env)) return;
+  if (!isPlaceholderGoogleServices(parsed)) return;
+  throw new Error(
+    `${source}: placeholder google-services.json is not allowed for Play/production builds. ` +
+      'Set a real GOOGLE_SERVICES_JSON (or GOOGLE_SERVICES_JSON_B64) from Firebase Console.',
+  );
+}
+
+/**
  * @param {string} text
  * @param {string} source
  * @returns {string} canonical JSON (2-space indent)

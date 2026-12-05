@@ -6,7 +6,10 @@
  *   1. GOOGLE_SERVICES_JSON_B64 env (normalized + JSON.parse)
  *   2. GOOGLE_SERVICES_JSON env — inline JSON or EAS file-path env
  *   3. Existing file on disk when already valid JSON
- *   4. google-services.json.example placeholder
+ *   4. google-services.json.example placeholder (sideload/dev only)
+ *
+ * Play/production (AR_APP_DISTRIBUTION_CHANNEL=play, EAS production profile, or
+ * REQUIRE_REAL_FIREBASE=1) hard-fails on placeholder/example — never ships it.
  *
  * EAS: eas-build-pre-install (package.json; gitignored file is not uploaded).
  * GHA: mobile-eas-build.yml materialize step (single entry point).
@@ -16,11 +19,13 @@ import { copyFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, isAbsolute, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
+  assertRealGoogleServices,
   canonicalGoogleServicesJson,
   decodeB64Json,
   isPlaceholderGoogleServices,
   normalizeJsonText,
   parseGoogleServicesJson,
+  requiresRealGoogleServices,
 } from './firebase-json-utils.mjs';
 
 const root = dirname(fileURLToPath(import.meta.url));
@@ -83,11 +88,17 @@ function materializeGoogleServices() {
   const target = 'google-services.json';
   const targetPath = join(mobileDir, target);
   const examplePath = join(mobileDir, 'google-services.json.example');
+  const requireReal = requiresRealGoogleServices();
 
   const fromEnv = resolveGoogleServicesFromEnv();
   if (fromEnv) {
-    writeFileSync(targetPath, fromEnv, 'utf8');
     const parsed = parseGoogleServicesJson(fromEnv, target);
+    try {
+      assertRealGoogleServices(parsed, 'GOOGLE_SERVICES_JSON');
+    } catch (err) {
+      fail(err instanceof Error ? err.message : String(err));
+    }
+    writeFileSync(targetPath, fromEnv, 'utf8');
     const kind = isPlaceholderGoogleServices(parsed) ? 'placeholder' : 'real';
     console.log(`ensure-firebase-config: wrote ${target} from env (${kind}, ${fromEnv.length} bytes)`);
     return;
@@ -95,8 +106,21 @@ function materializeGoogleServices() {
 
   const existing = readValidGoogleServicesAt(targetPath);
   if (existing) {
+    const parsed = parseGoogleServicesJson(existing, target);
+    try {
+      assertRealGoogleServices(parsed, target);
+    } catch (err) {
+      fail(err instanceof Error ? err.message : String(err));
+    }
     console.log(`ensure-firebase-config: ${target} already valid on disk (${existing.length} bytes)`);
     return;
+  }
+
+  if (requireReal) {
+    fail(
+      'Play/production builds require a real google-services.json. ' +
+        'Set GOOGLE_SERVICES_JSON or GOOGLE_SERVICES_JSON_B64; placeholder/example fallback is disabled.',
+    );
   }
 
   if (!existsSync(examplePath)) {

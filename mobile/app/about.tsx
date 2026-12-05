@@ -14,6 +14,7 @@ import {
 } from '../src/components/settings/settingsUi';
 import { APP_OPERATOR, uiAppOperatorLegalName, uiIdentifier, uiJoin, uiLabel } from '../src/lib/uiCopy';
 import { markAuditEntryScreenOpenPressed } from '../src/lib/auditEntryTrace';
+import { PUBLISHER_IDENTITY } from '../src/lib/privacyPolicy';
 
 export default function AboutScreen() {
   const [shareOpen, setShareOpen] = useState(false);
@@ -31,6 +32,16 @@ export default function AboutScreen() {
   return (
     <ScreenScrollView onContentSizeChange={measureAuditContent} contentContainerStyle={{ padding: 16, paddingBottom: 40 }}>
       <Section title="Australian Rates">
+        <InfoRow
+          label="Name"
+          value={uiIdentifier(PUBLISHER_IDENTITY.operatingAs)}
+        />
+        <SettingsGap size={4} />
+        <InfoRow
+          label="Legal"
+          value={uiIdentifier(PUBLISHER_IDENTITY.legalName)}
+        />
+        <SettingsGap size={4} />
         <InfoRow
           label="Version"
           value={versionValue}
