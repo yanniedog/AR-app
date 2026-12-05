@@ -1,0 +1,323 @@
+[
+ {
+  "label": "Verified · 1.0.477",
+  "at": [
+   384,
+   117
+  ]
+ },
+ {
+  "label": "Install verified update",
+  "flags": "tap",
+  "at": [
+   304,
+   201
+  ]
+ },
+ {
+  "label": "Install",
+  "at": [
+   304,
+   201
+  ]
+ },
+ {
+  "label": "Dismiss update banner",
+  "flags": "tap",
+  "at": [
+   644,
+   201
+  ]
+ },
+ {
+  "label": "Back",
+  "flags": "tap",
+  "at": [
+   70,
+   331
+  ]
+ },
+ {
+  "label": "Cairns bank",
+  "at": [
+   264,
+   331
+  ]
+ },
+ {
+  "label": "Share",
+  "flags": "tap",
+  "at": [
+   572,
+   331
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   672,
+   331
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   894
+  ]
+ },
+ {
+  "label": "6.40%",
+  "id": "selected-offer-rate",
+  "at": [
+   360,
+   349
+  ]
+ },
+ {
+  "label": "6.94% Advertised rate",
+  "at": [
+   360,
+   373
+  ]
+ },
+ {
+  "label": "Bank updated 5 Nov 2026 · Checked 5 Dec 2026",
+  "at": [
+   360,
+   403
+  ]
+ },
+ {
+  "label": "Save",
+  "flags": "tap",
+  "at": [
+   190,
+   541
+  ]
+ },
+ {
+  "label": "Save",
+  "at": [
+   217,
+   542
+  ]
+ },
+ {
+  "label": "Calculate",
+  "flags": "tap",
+  "at": [
+   530,
+   541
+  ]
+ },
+ {
+  "label": "Calculate",
+  "at": [
+   531,
+   541
+  ]
+ },
+ {
+  "label": "Hide Rate details",
+  "flags": "tap",
+  "at": [
+   360,
+   767
+  ]
+ },
+ {
+  "label": "Rate details",
+  "at": [
+   328,
+   767
+  ]
+ },
+ {
+  "label": "Rate type",
+  "at": [
+   297,
+   867
+  ]
+ },
+ {
+  "label": "Variable",
+  "at": [
+   637,
+   867
+  ]
+ },
+ {
+  "label": "Term",
+  "at": [
+   258,
+   919
+  ]
+ },
+ {
+  "label": "Not applicable",
+  "at": [
+   598,
+   919
+  ]
+ },
+ {
+  "label": "Repayment",
+  "at": [
+   232,
+   971
+  ]
+ },
+ {
+  "label": "Principal & interest",
+  "at": [
+   572,
+   971
+  ]
+ },
+ {
+  "label": "Loan purpose",
+  "at": [
+   248,
+   1023
+  ]
+ },
+ {
+  "label": "Owner occupied",
+  "at": [
+   588,
+   1023
+  ]
+ },
+ {
+  "label": "Listed LVR",
+  "at": [
+   303,
+   1075
+  ]
+ },
+ {
+  "label": ">90.0%",
+  "at": [
+   643,
+   1075
+  ]
+ },
+ {
+  "label": "Annual fee",
+  "at": [
+   291,
+   1127
+  ]
+ },
+ {
+  "label": "Unknown",
+  "at": [
+   631,
+   1127
+  ]
+ },
+ {
+  "label": "Upfront fee",
+  "at": [
+   316,
+   1179
+  ]
+ },
+ {
+  "label": "$200",
+  "at": [
+   656,
+   1179
+  ]
+ },
+ {
+  "label": "Offset account",
+  "at": [
+   291,
+   1231
+  ]
+ },
+ {
+  "label": "Unknown",
+  "at": [
+   631,
+   1231
+  ]
+ },
+ {
+  "label": "Availability",
+  "at": [
+   228,
+   1283
+  ]
+ },
+ {
+  "label": "Eligibility unverified",
+  "at": [
+   568,
+   1283
+  ]
+ },
+ {
+  "label": "Eligibility",
+  "at": [
+   268,
+   1335
+  ]
+ },
+ {
+  "label": "Published · 6",
+  "at": [
+   608,
+   1335
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap,sel",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]

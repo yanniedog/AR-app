@@ -1,0 +1,245 @@
+[
+ {
+  "label": "Verified · 1.0.477",
+  "at": [
+   384,
+   117
+  ]
+ },
+ {
+  "label": "Install verified update",
+  "flags": "tap",
+  "at": [
+   304,
+   201
+  ]
+ },
+ {
+  "label": "Install",
+  "at": [
+   304,
+   201
+  ]
+ },
+ {
+  "label": "Dismiss update banner",
+  "flags": "tap",
+  "at": [
+   644,
+   201
+  ]
+ },
+ {
+  "label": "Back",
+  "flags": "tap",
+  "at": [
+   70,
+   331
+  ]
+ },
+ {
+  "label": "Cairns bank",
+  "at": [
+   264,
+   331
+  ]
+ },
+ {
+  "label": "Share",
+  "flags": "tap",
+  "at": [
+   572,
+   331
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   672,
+   331
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   894
+  ]
+ },
+ {
+  "label": "Home loans · 1 year · 192 Observed · 5 Dec 2026 · CLASSIC HOME LOAN VARIABLE >90 LVR PI 6.94% · Leading advertised · All",
+  "at": [
+   360,
+   491
+  ]
+ },
+ {
+  "label": "History",
+  "at": [
+   396,
+   469
+  ]
+ },
+ {
+  "label": "5 Dec 2026",
+  "at": [
+   360,
+   619
+  ]
+ },
+ {
+  "label": "Previous date",
+  "flags": "tap",
+  "at": [
+   80,
+   739
+  ]
+ },
+ {
+  "label": "6.94% · Leading advertised · All tiers",
+  "at": [
+   360,
+   679
+  ]
+ },
+ {
+  "label": "Market rate range · 5.94% – 11.7%",
+  "at": [
+   360,
+   739
+  ]
+ },
+ {
+  "label": "Market median · 7.35%",
+  "at": [
+   360,
+   779
+  ]
+ },
+ {
+  "label": "Next date",
+  "flags": "tap,off",
+  "at": [
+   640,
+   739
+  ]
+ },
+ {
+  "label": "Market mean · 7.78%",
+  "at": [
+   360,
+   819
+  ]
+ },
+ {
+  "label": "RBA cash rate · 4.85%",
+  "at": [
+   360,
+   859
+  ]
+ },
+ {
+  "label": "Missing observations: 15 · Unknown",
+  "at": [
+   360,
+   899
+  ]
+ },
+ {
+  "label": "Product rate",
+  "at": [
+   165,
+   955
+  ]
+ },
+ {
+  "label": "Market rate range",
+  "at": [
+   430,
+   955
+  ]
+ },
+ {
+  "label": "Market median",
+  "at": [
+   181,
+   1019
+  ]
+ },
+ {
+  "label": "Market mean",
+  "at": [
+   436,
+   1019
+  ]
+ },
+ {
+  "label": "RBA cash rate",
+  "at": [
+   175,
+   1083
+  ]
+ },
+ {
+  "label": "Hide Product facts",
+  "flags": "tap",
+  "at": [
+   360,
+   1312
+  ]
+ },
+ {
+  "label": "Product facts",
+  "at": [
+   328,
+   1312
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap,sel",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]
