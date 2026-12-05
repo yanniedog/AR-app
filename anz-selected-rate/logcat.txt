@@ -1,0 +1,338 @@
+
+===== 001-launch-true =====
+12-05 22:27:02.495 W/australianrates(25567): Known variants: atom, sandybridge, silvermont, goldmont, goldmont-plus, tremont, kabylake, default
+12-05 22:27:02.495 W/australianrates(25567): Unexpected CPU variant for x86: x86_64.
+12-05 22:27:02.500 E/australianrates(25567): Not starting debugger since process cannot load the jdwp agent.
+12-05 22:27:02.829 W/SoLoader(25567): Initializing SoLoader: 0
+12-05 22:27:02.829 W/SoLoader(25567): Previously recorded 0 base apk paths.
+12-05 22:27:02.829 W/SoLoader(25567): Recording new base apk path: /data/app/~~WISUpwwssId3sAJAYA63bg==/com.eyex.australianrates-z_gTDikp0NeMaHBX7HV3Zw==/base.apk
+12-05 22:27:02.832 W/SoLoader(25567): SoLoader initialized: 8
+12-05 22:27:02.861 W/unknown:BridgelessReact(25567): ReactHost{0}.attachSurface(surfaceId = 0)
+12-05 22:27:02.861 W/unknown:BridgelessReact(25567): ReactHost{0}.startSurface(surfaceId = 0): Schedule
+12-05 22:27:02.865 W/unknown:BridgelessReact(25567): ReactHost{0}.onHostResume(activity)
+12-05 22:27:02.867 W/OpenGLRenderer(25567): Unknown dataspace 0
+12-05 22:27:02.882 W/unknown:BridgelessReact(25567): ReactHost{0}.getJSBundleLoader()
+12-05 22:27:02.882 W/unknown:BridgelessReact(25567): ReactHost{0}.getOrCreateReactContext(): Creating BridgelessReactContext
+12-05 22:27:02.882 W/unknown:BridgelessReact(25567): ReactHost{0}.getOrCreateReactInstanceTask()
+12-05 22:27:02.882 W/unknown:BridgelessReact(25567): ReactHost{0}.getOrCreateReactInstanceTask(): Start
+12-05 22:27:02.883 W/unknown:BridgelessReact(25567): ReactHost{0}.getOrCreateReactInstanceTask(): Creating ReactInstance
+12-05 22:27:02.966 W/OpenGLRenderer(25567): Failed to initialize 101010-2 format, error = EGL_SUCCESS
+12-05 22:27:02.991 W/unknown:BridgelessReact(25567): ReactHost{0}.getOrCreateReactInstanceTask(): Loading JS Bundle
+12-05 22:27:02.992 W/unknown:BridgelessReact(25567): ReactHost{0}.getOrCreateReactInstanceTask(): Calling DevSupportManagerBase.onNewReactContextCreated(reactContext)
+12-05 22:27:02.992 W/unknown:BridgelessReact(25567): ReactHost{0}.startSurface(surfaceId = 0): Execute
+12-05 22:27:03.003 W/unknown:ViewManagerPropertyUpdater(25567): Could not find generated setter for class com.facebook.react.uimanager.U
+12-05 22:27:03.003 W/unknown:ViewManagerPropertyUpdater(25567): Could not find generated setter for class com.th3rdwave.safeareacontext.SafeAreaProviderManager
+12-05 22:27:03.004 W/unknown:ViewManagerPropertyUpdater(25567): Could not find generated setter for class com.swmansion.rnscreens.ModalScreenViewManager
+12-05 22:27:03.004 W/unknown:ViewManagerPropertyUpdater(25567): Could not find generated setter for class com.swmansion.rnscreens.ScreenContainerViewManager
+12-05 22:27:03.004 W/unknown:ViewManagerPropertyUpdater(25567): Could not find generated setter for class com.swmansion.rnscreens.ScreenFooterManager
+12-05 22:27:03.004 W/unknown:ViewManagerPropertyUpdater(25567): Could not find generated setter for class com.swmansion.rnscreens.SearchBarManager
+12-05 22:27:03.004 W/unknown:ViewManagerPropertyUpdater(25567): Could not find generated setter for class com.swmansion.rnscreens.gamma.tabs.TabScreenViewManager
+12-05 22:27:03.004 W/unknown:ViewManagerPropertyUpdater(25567): Could not find generated setter for class com.swmansion.rnscreens.gamma.tabs.TabsHostViewManager
+12-05 22:27:03.005 W/unknown:BridgelessReact(25567): ReactContext.onHostResume()
+12-05 22:27:03.005 W/unknown:ViewManagerPropertyUpdater(25567): Could not find generated setter for class com.swmansion.rnscreens.ScreenStackHeaderConfigViewManager
+12-05 22:27:03.006 W/unknown:ViewManagerPropertyUpdater(25567): Could not find generated setter for class com.swmansion.rnscreens.ScreenContentWrapperManager
+12-05 22:27:03.006 W/unknown:ViewManagerPropertyUpdater(25567): Could not find generated setter for class com.th3rdwave.safeareacontext.SafeAreaViewManager
+12-05 22:27:03.006 W/unknown:ViewManagerPropertyUpdater(25567): Could not find generated setter for class com.th3rdwave.safeareacontext.p
+12-05 22:27:03.006 W/unknown:ViewManagerPropertyUpdater(25567): Could not find generated setter for class expo.modules.kotlin.views.GroupViewManagerWrapper
+12-05 22:27:03.007 W/unknown:ViewManagerPropertyUpdater(25567): Could not find generated setter for class com.swmansion.rnscreens.ScreenStackHeaderSubviewManager
+12-05 22:27:03.007 W/unknown:ViewManagerPropertyUpdater(25567): Could not find generated setter for class com.swmansion.rnscreens.ScreenStackViewManager
+12-05 22:27:03.007 W/unknown:ViewManagerPropertyUpdater(25567): Could not find generated setter for class com.swmansion.rnscreens.ScreenViewManager
+12-05 22:27:03.009 W/unknown:BridgelessReact(25567): ReactHost{0}.getOrCreateReactInstanceTask(): Executing ReactInstanceEventListeners
+12-05 22:27:03.012 W/unknown:ViewManagerPropertyUpdater(25567): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$DefsViewManager
+12-05 22:27:03.013 W/unknown:ViewManagerPropertyUpdater(25567): Could not find generated setter for class com.horcrux.svg.VirtualViewManager$c
+12-05 22:27:03.014 W/unknown:ViewManagerPropertyUpdater(25567): Could not find generated setter for class com.facebook.react.views.safeareaview.ReactSafeAreaViewManager
+12-05 22:27:03.014 W/unknown:ViewManagerPropertyUpdater(25567): Could not find generated setter for class com.facebook.react.views.safeareaview.c
+12-05 22:27:03.014 W/unknown:ViewManagerPropertyUpdater(25567): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$FeMergeManager
+12-05 22:27:03.015 W/unknown:ViewManagerPropertyUpdater(25567): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$FeGaussianBlurManager
+12-05 22:27:03.015 W/unknown:ViewManagerPropertyUpdater(25567): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$LinearGradientManager
+12-05 22:27:03.016 W/unknown:ViewManagerPropertyUpdater(25567): Could not find generated setter for class com.facebook.react.views.progressbar.ReactProgressBarViewManager
+12-05 22:27:03.016 W/unknown:ViewManagerPropertyUpdater(25567): Could not find generated setter for class com.facebook.react.views.progressbar.b
+12-05 22:27:03.016 W/unknown:ViewManagerPropertyUpdater(25567): Could not find generated setter for class com.facebook.react.views.scroll.ReactHorizontalScrollViewManager
+12-05 22:27:03.017 W/unknown:ViewManagerPropertyUpdater(25567): Could not find generated setter for class com.facebook.react.views.text.ReactTextViewManager
+12-05 22:27:03.017 W/unknown:ViewManagerPropertyUpdater(25567): Could not find generated setter for class com.facebook.react.views.text.k
+12-05 22:27:03.018 W/unknown:ViewManagerPropertyUpdater(25567): Could not find generated setter for class com.facebook.react.views.scroll.ReactHorizontalScrollContainerViewManager
+12-05 22:27:03.018 W/unknown:ViewManagerPropertyUpdater(25567): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$FeColorMatrixManager
+12-05 22:27:03.019 W/unknown:ViewManagerPropertyUpdater(25567): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$ClipPathViewManager
+12-05 22:27:03.019 W/unknown:ViewManagerPropertyUpdater(25567): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$SymbolManager
+12-05 22:27:03.020 W/unknown:ViewManagerPropertyUpdater(25567): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$PatternManager
+12-05 22:27:03.021 W/unknown:ViewManagerPropertyUpdater(25567): Could not find generated setter for class com.facebook.react.views.view.ReactViewManager
+12-05 22:27:03.021 W/unknown:ViewManagerPropertyUpdater(25567): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$FeBlendManager
+12-05 22:27:03.022 W/unknown:ViewManagerPropertyUpdater(25567): Could not find generated setter for class com.facebook.react.views.switchview.ReactSwitchManager
+12-05 22:27:03.022 W/unknown:ViewManagerPropertyUpdater(25567): Could not find generated setter for class com.facebook.react.views.switchview.d
+12-05 22:27:03.022 W/unknown:ViewManagerPropertyUpdater(25567): Could not find generated setter for class com.horcrux.svg.SvgViewManager
+12-05 22:27:03.023 W/unknown:ViewManagerPropertyUpdater(25567): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$CircleViewManager
+12-05 22:27:03.023 W/unknown:ViewManagerPropertyUpdater(25567): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$UseViewManager
+12-05 22:27:03.024 W/unknown:ViewManagerPropertyUpdater(25567): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$TSpanViewManager
+12-05 22:27:03.025 W/unknown:ViewManagerPropertyUpdater(25567): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$FilterManager
+12-05 22:27:03.025 W/unknown:ViewManagerPropertyUpdater(25567): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$MarkerManager
+12-05 22:27:03.026 W/unknown:ViewManagerPropertyUpdater(25567): Could not find generated setter for class com.facebook.react.views.modal.ReactModalHostManager
+12-05 22:27:03.026 W/unknown:ViewManagerPropertyUpdater(25567): Could not find generated setter for class com.swmansion.gesturehandler.react.RNGestureHandlerButtonViewManager
+12-05 22:27:03.027 W/unknown:ViewManagerPropertyUpdater(25567): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$EllipseViewManager
+12-05 22:27:03.027 W/unknown:ViewManagerPropertyUpdater(25567): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$ForeignObjectManager
+12-05 22:27:03.028 W/unknown:ViewManagerPropertyUpdater(25567): Could not find generated setter for class com.facebook.react.views.text.frescosupport.FrescoBasedReactTextInlineImageViewManager
+12-05 22:27:03.028 W/unknown:ViewManagerPropertyUpdater(25567): Could not find generated setter for class com.facebook.react.views.text.frescosupport.a
+12-05 22:27:03.028 W/unknown:ViewManagerPropertyUpdater(25567): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$LineViewManager
+12-05 22:27:03.029 W/unknown:ViewManagerPropertyUpdater(25567): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$FeFloodManager
+12-05 22:27:03.029 W/unknown:ViewManagerPropertyUpdater(25567): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$GroupViewManager
+12-05 22:27:03.030 W/unknown:ViewManagerPropertyUpdater(25567): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$ImageViewManager
+12-05 22:27:03.030 W/unknown:ViewManagerPropertyUpdater(25567): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$TextViewManager
+12-05 22:27:03.031 W/unknown:ViewManagerPropertyUpdater(25567): Could not find generated setter for class com.facebook.react.views.image.ReactImageManager
+12-05 22:27:03.031 W/unknown:ViewManagerPropertyUpdater(25567): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$FeCompositeManager
+12-05 22:27:03.032 W/unknown:ViewManagerPropertyUpdater(25567): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$RadialGradientManager
+12-05 22:27:03.033 W/unknown:ViewManagerPropertyUpdater(25567): Could not find generated setter for class com.facebook.react.views.unimplementedview.ReactUnimplementedViewManager
+12-05 22:27:03.033 W/unknown:ViewManagerPropertyUpdater(25567): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$MaskManager
+12-05 22:27:03.033 W/unknown:ViewManagerPropertyUpdater(25567): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$RectViewManager
+12-05 22:27:03.034 W/unknown:ViewManagerPropertyUpdater(25567): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$TextPathViewManager
+12-05 22:27:03.035 W/unknown:ViewManagerPropertyUpdater(25567): Could not find generated setter for class com.facebook.react.views.scroll.ReactScrollViewManager
+12-05 22:27:03.035 W/unknown:ViewManagerPropertyUpdater(25567): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$FeOffsetManager
+12-05 22:27:03.036 W/unknown:ViewManagerPropertyUpdater(25567): Could not find generated setter for class com.facebook.react.views.drawer.ReactDrawerLayoutManager
+12-05 22:27:03.036 W/unknown:ViewManagerPropertyUpdater(25567): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$PathViewManager
+12-05 22:27:03.037 W/unknown:ViewManagerPropertyUpdater(25567): Could not find generated setter for class com.facebook.react.views.swiperefresh.SwipeRefreshLayoutManager
+12-05 22:27:03.037 W/unknown:ViewManagerPropertyUpdater(25567): Could not find generated setter for class com.facebook.react.views.text.ReactVirtualTextViewManager
+12-05 22:27:03.037 W/unknown:ViewManagerPropertyUpdater(25567): Could not find generated setter for class com.facebook.react.views.text.t
+12-05 22:27:03.038 W/unknown:ViewManagerPropertyUpdater(25567): Could not find generated setter for class com.facebook.react.views.text.ReactRawTextManager
+12-05 22:27:03.038 W/unknown:ViewManagerPropertyUpdater(25567): Could not find generated setter for class com.facebook.react.views.text.f
+12-05 22:27:03.038 W/unknown:ViewManagerPropertyUpdater(25567): Could not find generated setter for class com.facebook.react.views.textinput.ReactTextInputManager
+12-05 22:27:03.039 W/unknown:ViewManagerPropertyUpdater(25567): Could not find generated setter for class com.facebook.react.views.textinput.F
+12-05 22:27:03.039 W/unknown:ViewManagerPropertyUpdater(25567): Could not find generated setter for class com.swmansion.gesturehandler.react.RNGestureHandlerRootViewManager
+12-05 22:27:03.042 W/b       (25567): [WARNING] Bridgeless doesn't support CatalystInstance. Accessing an API that's not part of the new architecture is not encouraged usage.
+12-05 22:27:03.109 I/ReactNativeJS(25567): Running "main"
+12-05 22:27:03.226 W/[RNScreens](25567): backTitle prop is not available on Android
+12-05 22:27:03.227 W/[RNScreens](25567): backTitleFontFamily prop is not available on Android
+12-05 22:27:03.227 W/[RNScreens](25567): backTitleVisible prop is not available on Android
+12-05 22:27:03.227 W/[RNScreens](25567): disableBackButtonMenu prop is not available on Android
+12-05 22:27:03.227 W/[RNScreens](25567): largeTitleFontFamily prop is not available on Android
+12-05 22:27:03.227 W/[RNScreens](25567): largeTitleFontWeight prop is not available on Android
+12-05 22:27:03.227 W/[RNScreens](25567): largeTitleHideShadow prop is not available on Android
+12-05 22:27:03.231 W/unknown:ReactNative(25567): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-05 22:27:03.239 W/[RNScreens](25567): backTitle prop is not available on Android
+12-05 22:27:03.239 W/[RNScreens](25567): backTitleFontFamily prop is not available on Android
+12-05 22:27:03.239 W/[RNScreens](25567): disableBackButtonMenu prop is not available on Android
+12-05 22:27:03.240 W/[RNScreens](25567): backTitleVisible prop is not available on Android
+12-05 22:27:03.240 W/[RNScreens](25567): largeTitleFontFamily prop is not available on Android
+12-05 22:27:03.240 W/[RNScreens](25567): largeTitleFontWeight prop is not available on Android
+12-05 22:27:03.240 W/[RNScreens](25567): largeTitleHideShadow prop is not available on Android
+12-05 22:27:03.246 W/unknown:ReactNative(25567): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-05 22:27:03.256 W/ReactNativeJS(25567): `new NativeEventEmitter()` was called with a non-null argument without the required `addListener` method.
+12-05 22:27:03.257 W/ReactNativeJS(25567): `new NativeEventEmitter()` was called with a non-null argument without the required `removeListeners` method.
+12-05 22:27:03.276 W/unknown:ReactNative(25567): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-05 22:27:03.647 W/unknown:ReactNative(25567): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-05 22:27:03.748 W/System  (25567): A resource failed to call close. 
+12-05 22:27:04.312 W/System  (25567): A resource failed to call close. 
+12-05 22:27:04.395 W/System  (25567): A resource failed to call close. 
+12-05 22:27:04.428 W/System  (25567): A resource failed to call close. 
+12-05 22:27:05.011 W/ReactNativeJS(25567): [AR info] payload-run-date: shown=2026-12-06 core=6f712f6459ac6709b62bfdc773c985128472fcceda43849bda18a68e554c962e
+12-05 22:27:05.021 W/australianrates(25567): Entry not found
+12-05 22:27:05.021 W/ziparchive(25567): Unable to open '/data/app/~~Gj9N1AQp3gLwwOCSS9S5Bg==/com.google.android.trichromelibrary_567263637-K0PqFO1L8dFegu3P7ws6Ow==/TrichromeLibrary.dm': No such file or directory
+12-05 22:27:05.201 W/unknown:ReactNative(25567): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-05 22:27:07.205 W/unknown:ReactNative(25567): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-05 22:27:07.740 W/unknown:WrappingUtils(25567): Don't know how to round that drawable: com.facebook.react.views.image.g$b@af09b08
+12-05 22:27:07.772 W/unknown:WrappingUtils(25567): Don't know how to round that drawable: com.facebook.react.views.image.g$b@20525e2
+12-05 22:27:08.228 W/unknown:ReactNative(25567): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-05 22:27:08.478 W/System.err(25567): k1.e: p1.b is not annotated with k1.d
+12-05 22:27:08.479 W/System.err(25567): 	at c1.d.l(SourceFile:33)
+12-05 22:27:08.479 W/System.err(25567): 	at c1.d.m(SourceFile:40)
+12-05 22:27:08.479 W/System.err(25567): 	at e1.e.j(SourceFile:46)
+12-05 22:27:08.479 W/System.err(25567): 	at h1.a.a(SourceFile:360)
+12-05 22:27:08.479 W/System.err(25567): 	at h1.a.b(SourceFile:60)
+12-05 22:27:08.479 W/System.err(25567): 	at h1.a.c(SourceFile:41)
+12-05 22:27:08.479 W/System.err(25567): 	at h1.a.d(SourceFile:15)
+12-05 22:27:08.479 W/System.err(25567): 	at k1.c.l(SourceFile:95)
+12-05 22:27:08.479 W/System.err(25567): 	at k1.c.r(SourceFile:12)
+12-05 22:27:08.479 W/System.err(25567): 	at k1.c.s(SourceFile:5)
+12-05 22:27:08.479 W/System.err(25567): 	at w7.d.invoke(SourceFile:1)
+12-05 22:27:08.479 W/System.err(25567): 	at w7.e$a.invokeSuspend(SourceFile:13)
+12-05 22:27:08.479 W/System.err(25567): 	at w7.e.o(SourceFile:1)
+12-05 22:27:08.479 W/System.err(25567): 	at w7.e.r(SourceFile:3)
+12-05 22:27:08.479 W/System.err(25567): 	at w7.s.s(SourceFile:28)
+12-05 22:27:08.479 W/System.err(25567): 	at z1.a$d.a(SourceFile:65)
+12-05 22:27:08.479 W/System.err(25567): 	at z1.a$d.invoke(SourceFile:3)
+12-05 22:27:08.480 W/System.err(25567): 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-05 22:27:08.480 W/System.err(25567): 	at android.os.Handler.handleCallback(Handler.java:958)
+12-05 22:27:08.480 W/System.err(25567): 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-05 22:27:08.480 W/System.err(25567): 	at android.os.Looper.loop(Looper.java:294)
+12-05 22:27:08.480 W/System.err(25567): 	at android.os.Looper.loopOnce(Looper.java:205)
+12-05 22:27:08.480 W/System.err(25567): 	at kotlin.coroutines.jvm.internal.a.resumeWith(SourceFile:12)
+12-05 22:27:08.480 W/System.err(25567): 	at pa.b0.run(SourceFile:126)
+12-05 22:27:08.606 W/System  (25567): A resource failed to call close. 
+12-05 22:27:08.606 W/System  (25567): A resource failed to call release. 
+12-05 22:27:08.689 W/unknown:WrappingUtils(25567): Don't know how to round that drawable: com.facebook.react.views.image.g$b@a8aa6a6
+12-05 22:27:08.694 W/unknown:WrappingUtils(25567): Don't know how to round that drawable: com.facebook.react.views.image.g$b@64c94
+12-05 22:27:08.703 W/System  (25567): A resource failed to call close. 
+12-05 22:27:08.709 W/unknown:WrappingUtils(25567): Don't know how to round that drawable: com.facebook.react.views.image.g$b@c7be33d
+12-05 22:27:08.724 W/unknown:WrappingUtils(25567): Don't know how to round that drawable: com.facebook.react.views.image.g$b@e2a8732
+12-05 22:27:08.742 W/unknown:WrappingUtils(25567): Don't know how to round that drawable: com.facebook.react.views.image.g$b@ff8fc83
+12-05 22:27:08.746 W/unknown:WrappingUtils(25567): Don't know how to round that drawable: com.facebook.react.views.image.g$b@8a002c4
+12-05 22:27:08.959 W/PackageParser(25567): Unknown element under <manifest>: queries at /data/user/0/com.eyex.australianrates/files/app-update-558-b93cedf328c58760a782c80b641637612798329e722436dcd1163ea996e26c76.apk Binary XML file line #20
+12-05 22:27:08.961 W/System.err(25567): 	at c1.d.l(SourceFile:33)
+12-05 22:27:08.961 W/System.err(25567): 	at c1.d.m(SourceFile:40)
+12-05 22:27:08.961 W/System.err(25567): 	at e1.e.j(SourceFile:46)
+12-05 22:27:08.961 W/System.err(25567): 	at h1.a.a(SourceFile:360)
+12-05 22:27:08.961 W/System.err(25567): 	at h1.a.b(SourceFile:60)
+12-05 22:27:08.961 W/System.err(25567): 	at h1.a.c(SourceFile:41)
+12-05 22:27:08.961 W/System.err(25567): 	at h1.a.d(SourceFile:15)
+12-05 22:27:08.961 W/System.err(25567): 	at k1.c.l(SourceFile:95)
+12-05 22:27:08.961 W/System.err(25567): 	at k1.c.r(SourceFile:12)
+12-05 22:27:08.961 W/System.err(25567): 	at k1.c.s(SourceFile:5)
+12-05 22:27:08.961 W/System.err(25567): 	at z1.a$d.a(SourceFile:65)
+12-05 22:27:08.961 W/System.err(25567): k1.e: p1.b is not annotated with k1.d
+12-05 22:27:08.962 W/System.err(25567): 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-05 22:27:08.962 W/System.err(25567): 	at android.os.Handler.handleCallback(Handler.java:958)
+12-05 22:27:08.962 W/System.err(25567): 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-05 22:27:08.962 W/System.err(25567): 	at android.os.Looper.loop(Looper.java:294)
+12-05 22:27:08.962 W/System.err(25567): 	at android.os.Looper.loopOnce(Looper.java:205)
+12-05 22:27:08.962 W/System.err(25567): 	at kotlin.coroutines.jvm.internal.a.resumeWith(SourceFile:12)
+12-05 22:27:08.962 W/System.err(25567): 	at pa.b0.run(SourceFile:126)
+12-05 22:27:08.962 W/System.err(25567): 	at w7.d.invoke(SourceFile:1)
+12-05 22:27:08.962 W/System.err(25567): 	at w7.e$a.invokeSuspend(SourceFile:13)
+12-05 22:27:08.962 W/System.err(25567): 	at w7.e.o(SourceFile:1)
+12-05 22:27:08.962 W/System.err(25567): 	at w7.e.r(SourceFile:3)
+12-05 22:27:08.962 W/System.err(25567): 	at w7.s.s(SourceFile:28)
+12-05 22:27:08.962 W/System.err(25567): 	at z1.a$d.invoke(SourceFile:3)
+12-05 22:27:09.217 W/PackageParser(25567): Unknown element under <manifest>: queries at /data/user/0/com.eyex.australianrates/files/app-update-558-b93cedf328c58760a782c80b641637612798329e722436dcd1163ea996e26c76.apk Binary XML file line #20
+12-05 22:27:09.267 W/unknown:ReactNative(25567): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-05 22:27:09.404 W/ReactNativeJS(25567): [AR warn] boot: launch ms js-start=2285329 layout-mounted=2285489 hydrated=2285901 cache-read=2286617 core-ready=2287267 rows-prepared=2287384 search-index-idle=2287384 detail-filters-idle=2287384 leading-requested=2287384 last-pricing=2287384 splash-hide=2287386 manifest=2288989 resolved=2289524 leading-scoped=2290003 leading-page=2290003 pricing-ready=2291324 last-rows=2291324 rates-ready=2291659 pricing-starts=2 pricing-cand-ms=0 pricing-resolve-ms=0 pricing-yields=42 pricing-tier-scan=2 pricing-tier-scan-reused=2 pricing-scope-ms=2137 filter-runs=2 filter-rows=36482 filter-yields=9 filter-ms=165 sort-runs=1 sort-rows=2155 sort-yields=2 sort-ms=80
+12-05 22:27:09.455 W/unknown:WrappingUtils(25567): Don't know how to round that drawable: com.facebook.react.views.image.g$b@dd73700
+12-05 22:27:09.622 W/unknown:WrappingUtils(25567): Don't know how to round that drawable: com.facebook.react.views.image.g$b@1e43538
+12-05 22:27:09.703 W/System.err(25567): 	at k1.c.l(SourceFile:95)
+12-05 22:27:09.703 W/System.err(25567): 	at k1.c.r(SourceFile:12)
+12-05 22:27:09.703 W/System.err(25567): 	at k1.c.s(SourceFile:5)
+12-05 22:27:09.703 W/System.err(25567): k1.e: p1.b is not annotated with k1.d
+12-05 22:27:09.704 W/System.err(25567): 	at c1.d.l(SourceFile:33)
+12-05 22:27:09.704 W/System.err(25567): 	at c1.d.m(SourceFile:40)
+12-05 22:27:09.704 W/System.err(25567): 	at e1.e.j(SourceFile:46)
+12-05 22:27:09.704 W/System.err(25567): 	at h1.a.a(SourceFile:360)
+12-05 22:27:09.704 W/System.err(25567): 	at h1.a.b(SourceFile:60)
+12-05 22:27:09.704 W/System.err(25567): 	at h1.a.c(SourceFile:41)
+12-05 22:27:09.704 W/System.err(25567): 	at h1.a.d(SourceFile:15)
+12-05 22:27:09.704 W/System.err(25567): 	at z1.a$d.a(SourceFile:65)
+12-05 22:27:09.705 W/System.err(25567): 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-05 22:27:09.705 W/System.err(25567): 	at android.os.Handler.handleCallback(Handler.java:958)
+12-05 22:27:09.705 W/System.err(25567): 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-05 22:27:09.705 W/System.err(25567): 	at android.os.Looper.loop(Looper.java:294)
+12-05 22:27:09.705 W/System.err(25567): 	at android.os.Looper.loopOnce(Looper.java:205)
+12-05 22:27:09.705 W/System.err(25567): 	at kotlin.coroutines.jvm.internal.a.resumeWith(SourceFile:12)
+12-05 22:27:09.705 W/System.err(25567): 	at pa.b0.run(SourceFile:126)
+12-05 22:27:09.705 W/System.err(25567): 	at w7.d.invoke(SourceFile:1)
+12-05 22:27:09.705 W/System.err(25567): 	at w7.e$a.invokeSuspend(SourceFile:13)
+12-05 22:27:09.705 W/System.err(25567): 	at w7.e.o(SourceFile:1)
+12-05 22:27:09.705 W/System.err(25567): 	at w7.e.r(SourceFile:3)
+12-05 22:27:09.705 W/System.err(25567): 	at w7.s.s(SourceFile:28)
+12-05 22:27:09.705 W/System.err(25567): 	at z1.a$d.invoke(SourceFile:3)
+12-05 22:27:09.974 W/PackageParser(25567): Unknown element under <manifest>: queries at /data/user/0/com.eyex.australianrates/files/app-update-558-b93cedf328c58760a782c80b641637612798329e722436dcd1163ea996e26c76.apk Binary XML file line #20
+12-05 22:27:13.456 W/unknown:WrappingUtils(25567): Don't know how to round that drawable: com.facebook.react.views.image.g$b@d9b8290
+12-05 22:27:13.496 W/unknown:WrappingUtils(25567): Don't know how to round that drawable: com.facebook.react.views.image.g$b@85ea789
+12-05 22:27:13.525 W/unknown:WrappingUtils(25567): Don't know how to round that drawable: com.facebook.react.views.image.g$b@44f438e
+12-05 22:27:13.530 W/unknown:WrappingUtils(25567): Don't know how to round that drawable: com.facebook.react.views.image.g$b@a2937af
+12-05 22:27:13.556 W/unknown:WrappingUtils(25567): Don't know how to round that drawable: com.facebook.react.views.image.g$b@2de37bc
+12-05 22:27:13.576 W/unknown:WrappingUtils(25567): Don't know how to round that drawable: com.facebook.react.views.image.g$b@5013345
+12-05 22:27:13.591 W/unknown:WrappingUtils(25567): Don't know how to round that drawable: com.facebook.react.views.image.g$b@b800a9a
+12-05 22:27:13.673 W/System  (25567): A resource failed to call close. 
+12-05 22:27:13.674 W/System  (25567): A resource failed to call close. 
+12-05 22:27:21.129 W/unknown:WrappingUtils(25567): Don't know how to round that drawable: com.facebook.react.views.image.g$b@710531a
+===== 002-open-product-anz-7c2d41a5d3-0c8d-d5e9-cadc-1954106 =====
+12-05 22:27:21.389 W/System  (25567): A resource failed to call close. 
+12-05 22:27:21.390 W/System  (25567): A resource failed to call close. 
+12-05 22:27:21.417 W/unknown:BridgelessReact(25567): ReactContext.onHostPause()
+12-05 22:27:21.417 W/unknown:BridgelessReact(25567): ReactHost{0}.onHostPause(activity)
+12-05 22:27:21.418 W/unknown:BridgelessReact(25567): ReactContext.onHostResume()
+12-05 22:27:21.418 W/unknown:BridgelessReact(25567): ReactHost{0}.onHostResume(activity)
+12-05 22:27:21.573 W/unknown:WrappingUtils(25567): Don't know how to round that drawable: com.facebook.react.views.image.g$b@f7f277e
+12-05 22:27:21.655 W/[RNScreens](25567): backTitle prop is not available on Android
+12-05 22:27:21.656 W/[RNScreens](25567): backTitleFontFamily prop is not available on Android
+12-05 22:27:21.656 W/[RNScreens](25567): backTitleVisible prop is not available on Android
+12-05 22:27:21.656 W/[RNScreens](25567): disableBackButtonMenu prop is not available on Android
+12-05 22:27:21.656 W/[RNScreens](25567): largeTitleFontFamily prop is not available on Android
+12-05 22:27:21.656 W/[RNScreens](25567): largeTitleFontWeight prop is not available on Android
+12-05 22:27:21.656 W/[RNScreens](25567): largeTitleHideShadow prop is not available on Android
+12-05 22:27:21.810 W/unknown:ReactNative(25567): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-05 22:27:22.132 W/unknown:ReactNative(25567): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-05 22:27:22.317 W/System.err(25567): 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-05 22:27:22.317 W/System.err(25567): 	at android.os.Handler.handleCallback(Handler.java:958)
+12-05 22:27:22.317 W/System.err(25567): 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-05 22:27:22.317 W/System.err(25567): 	at android.os.Looper.loop(Looper.java:294)
+12-05 22:27:22.317 W/System.err(25567): 	at android.os.Looper.loopOnce(Looper.java:205)
+12-05 22:27:22.317 W/System.err(25567): 	at c1.d.l(SourceFile:33)
+12-05 22:27:22.317 W/System.err(25567): 	at c1.d.m(SourceFile:40)
+12-05 22:27:22.317 W/System.err(25567): 	at e1.e.j(SourceFile:46)
+12-05 22:27:22.317 W/System.err(25567): 	at h1.a.a(SourceFile:360)
+12-05 22:27:22.317 W/System.err(25567): 	at h1.a.b(SourceFile:60)
+12-05 22:27:22.317 W/System.err(25567): 	at h1.a.c(SourceFile:41)
+12-05 22:27:22.317 W/System.err(25567): 	at h1.a.d(SourceFile:15)
+12-05 22:27:22.317 W/System.err(25567): 	at k1.c.l(SourceFile:95)
+12-05 22:27:22.317 W/System.err(25567): 	at k1.c.r(SourceFile:12)
+12-05 22:27:22.317 W/System.err(25567): 	at k1.c.s(SourceFile:5)
+12-05 22:27:22.317 W/System.err(25567): 	at kotlin.coroutines.jvm.internal.a.resumeWith(SourceFile:12)
+12-05 22:27:22.317 W/System.err(25567): 	at pa.b0.run(SourceFile:126)
+12-05 22:27:22.317 W/System.err(25567): 	at w7.d.invoke(SourceFile:1)
+12-05 22:27:22.317 W/System.err(25567): 	at w7.e$a.invokeSuspend(SourceFile:13)
+12-05 22:27:22.317 W/System.err(25567): 	at w7.e.o(SourceFile:1)
+12-05 22:27:22.317 W/System.err(25567): 	at w7.e.r(SourceFile:3)
+12-05 22:27:22.317 W/System.err(25567): 	at w7.s.s(SourceFile:28)
+12-05 22:27:22.317 W/System.err(25567): 	at z1.a$d.a(SourceFile:65)
+12-05 22:27:22.317 W/System.err(25567): 	at z1.a$d.invoke(SourceFile:3)
+12-05 22:27:22.317 W/System.err(25567): k1.e: p1.b is not annotated with k1.d
+12-05 22:27:22.354 W/System  (25567): A resource failed to call close. 
+12-05 22:27:22.579 W/PackageParser(25567): Unknown element under <manifest>: queries at /data/user/0/com.eyex.australianrates/files/app-update-558-b93cedf328c58760a782c80b641637612798329e722436dcd1163ea996e26c76.apk Binary XML file line #20
+12-05 22:27:22.581 W/System.err(25567): 	at k1.c.l(SourceFile:95)
+12-05 22:27:22.581 W/System.err(25567): k1.e: p1.b is not annotated with k1.d
+12-05 22:27:22.582 W/System.err(25567): 	at c1.d.l(SourceFile:33)
+12-05 22:27:22.582 W/System.err(25567): 	at c1.d.m(SourceFile:40)
+12-05 22:27:22.582 W/System.err(25567): 	at e1.e.j(SourceFile:46)
+12-05 22:27:22.582 W/System.err(25567): 	at h1.a.a(SourceFile:360)
+12-05 22:27:22.582 W/System.err(25567): 	at h1.a.b(SourceFile:60)
+12-05 22:27:22.582 W/System.err(25567): 	at h1.a.c(SourceFile:41)
+12-05 22:27:22.582 W/System.err(25567): 	at h1.a.d(SourceFile:15)
+12-05 22:27:22.582 W/System.err(25567): 	at k1.c.r(SourceFile:12)
+12-05 22:27:22.582 W/System.err(25567): 	at k1.c.s(SourceFile:5)
+12-05 22:27:22.582 W/System.err(25567): 	at w7.d.invoke(SourceFile:1)
+12-05 22:27:22.582 W/System.err(25567): 	at w7.e.o(SourceFile:1)
+12-05 22:27:22.582 W/System.err(25567): 	at w7.e.r(SourceFile:3)
+12-05 22:27:22.582 W/System.err(25567): 	at w7.s.s(SourceFile:28)
+12-05 22:27:22.582 W/System.err(25567): 	at z1.a$d.a(SourceFile:65)
+12-05 22:27:22.582 W/System.err(25567): 	at z1.a$d.invoke(SourceFile:3)
+12-05 22:27:22.583 W/System.err(25567): 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-05 22:27:22.583 W/System.err(25567): 	at android.os.Handler.handleCallback(Handler.java:958)
+12-05 22:27:22.583 W/System.err(25567): 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-05 22:27:22.583 W/System.err(25567): 	at android.os.Looper.loop(Looper.java:294)
+12-05 22:27:22.583 W/System.err(25567): 	at android.os.Looper.loopOnce(Looper.java:205)
+12-05 22:27:22.583 W/System.err(25567): 	at kotlin.coroutines.jvm.internal.a.resumeWith(SourceFile:12)
+12-05 22:27:22.583 W/System.err(25567): 	at pa.b0.run(SourceFile:126)
+12-05 22:27:22.583 W/System.err(25567): 	at w7.e$a.invokeSuspend(SourceFile:13)
+12-05 22:27:22.830 W/PackageParser(25567): Unknown element under <manifest>: queries at /data/user/0/com.eyex.australianrates/files/app-update-558-b93cedf328c58760a782c80b641637612798329e722436dcd1163ea996e26c76.apk Binary XML file line #20
+12-05 22:27:22.867 W/unknown:ReactNative(25567): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-05 22:27:23.134 W/System.err(25567): k1.e: p1.b is not annotated with k1.d
+12-05 22:27:23.135 W/System.err(25567): 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-05 22:27:23.135 W/System.err(25567): 	at android.os.Handler.handleCallback(Handler.java:958)
+12-05 22:27:23.135 W/System.err(25567): 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-05 22:27:23.135 W/System.err(25567): 	at android.os.Looper.loop(Looper.java:294)
+12-05 22:27:23.135 W/System.err(25567): 	at android.os.Looper.loopOnce(Looper.java:205)
+12-05 22:27:23.135 W/System.err(25567): 	at c1.d.l(SourceFile:33)
+12-05 22:27:23.135 W/System.err(25567): 	at c1.d.m(SourceFile:40)
+12-05 22:27:23.135 W/System.err(25567): 	at e1.e.j(SourceFile:46)
+12-05 22:27:23.135 W/System.err(25567): 	at h1.a.a(SourceFile:360)
+12-05 22:27:23.135 W/System.err(25567): 	at h1.a.b(SourceFile:60)
+12-05 22:27:23.135 W/System.err(25567): 	at h1.a.c(SourceFile:41)
+12-05 22:27:23.135 W/System.err(25567): 	at h1.a.d(SourceFile:15)
+12-05 22:27:23.135 W/System.err(25567): 	at k1.c.l(SourceFile:95)
+12-05 22:27:23.135 W/System.err(25567): 	at k1.c.r(SourceFile:12)
+12-05 22:27:23.135 W/System.err(25567): 	at k1.c.s(SourceFile:5)
+12-05 22:27:23.135 W/System.err(25567): 	at kotlin.coroutines.jvm.internal.a.resumeWith(SourceFile:12)
+12-05 22:27:23.135 W/System.err(25567): 	at pa.b0.run(SourceFile:126)
+12-05 22:27:23.135 W/System.err(25567): 	at w7.d.invoke(SourceFile:1)
+12-05 22:27:23.135 W/System.err(25567): 	at w7.e$a.invokeSuspend(SourceFile:13)
+12-05 22:27:23.135 W/System.err(25567): 	at w7.e.o(SourceFile:1)
+12-05 22:27:23.135 W/System.err(25567): 	at w7.e.r(SourceFile:3)
+12-05 22:27:23.135 W/System.err(25567): 	at w7.s.s(SourceFile:28)
+12-05 22:27:23.135 W/System.err(25567): 	at z1.a$d.a(SourceFile:65)
+12-05 22:27:23.135 W/System.err(25567): 	at z1.a$d.invoke(SourceFile:3)
+12-05 22:27:23.782 W/PackageParser(25567): Unknown element under <manifest>: queries at /data/user/0/com.eyex.australianrates/files/app-update-558-b93cedf328c58760a782c80b641637612798329e722436dcd1163ea996e26c76.apk Binary XML file line #20
+===== 003-offer =====
+
+===== 004-terms-upper =====
+
+===== 005-terms-middle =====
+12-05 22:27:46.346 W/System  (25567): A resource failed to call close. 
+12-05 22:27:46.347 W/System  (25567): A resource failed to call close. 
+12-05 22:27:46.435 W/System  (25567): A resource failed to call close. 
+===== 006-terms-lower =====
