@@ -347,7 +347,7 @@ function ProductCardView({
         { id: 'facet', parents: ['line2', 'facts'], word: facet.kind },
         ...statusIcons.map((icon, index) => ({ id: `status:${index}`, parents: ['line2', 'facts'], word: statusWord(icon) })),
         ...(tierIndex ? [{ id: 'tier', parents: ['line2', 'facts'], word: 'Tier' as const }] : []),
-        { id: 'observation', parents: ['line2', 'facts'], word: 'Details' as const },
+        { id: 'observed', parents: ['line2', 'facts'], word: 'Details' as const },
       ];
       for (const candidate of candidates) {
         const region = regions[candidate.id];
@@ -472,7 +472,7 @@ function ProductCardView({
                   <Ionicons name="layers-outline" size={COMPACT_ROW.icon} color={theme.colors.textMuted} />
                   <AppText testID="compact-tier-index" variant="small" color="textMuted" style={{ flexShrink: enlargedText ? 1 : 0 }}>{tierIndex}</AppText>
                 </View> : null}
-                <View testID="compact-observation-cell" onLayout={recordRegion('observation')}
+                <View testID="compact-observation-cell" onLayout={recordRegion('observed')}
                   style={{ flexShrink: enlargedText ? 1 : 0, maxWidth: enlargedText ? '100%' : undefined }}>
                   <RateRowObservationChips />
                 </View>
