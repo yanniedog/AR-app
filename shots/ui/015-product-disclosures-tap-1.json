@@ -1,0 +1,183 @@
+[
+ {
+  "label": "Navigate up",
+  "flags": "tap",
+  "at": [
+   56,
+   141
+  ]
+ },
+ {
+  "label": "Easy_Refinance_Plus",
+  "at": [
+   318,
+   142
+  ]
+ },
+ {
+  "label": "Share",
+  "flags": "tap",
+  "at": [
+   540,
+   141
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   640,
+   141
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   795
+  ]
+ },
+ {
+  "label": "Show Mortgage · History",
+  "flags": "tap",
+  "at": [
+   360,
+   309
+  ]
+ },
+ {
+  "label": "Mortgage · History",
+  "at": [
+   328,
+   309
+  ]
+ },
+ {
+  "label": "Hide Features",
+  "flags": "tap",
+  "at": [
+   360,
+   550
+  ]
+ },
+ {
+  "label": "Features",
+  "at": [
+   328,
+   550
+  ]
+ },
+ {
+  "label": "Redraw facility",
+  "at": [
+   190,
+   650
+  ]
+ },
+ {
+  "label": "Included",
+  "at": [
+   530,
+   650
+  ]
+ },
+ {
+  "label": "Card access",
+  "at": [
+   190,
+   710
+  ]
+ },
+ {
+  "label": "Visa Debit card",
+  "at": [
+   530,
+   710
+  ]
+ },
+ {
+  "label": "Show Eligibility",
+  "flags": "tap",
+  "at": [
+   360,
+   939
+  ]
+ },
+ {
+  "label": "Eligibility",
+  "at": [
+   328,
+   939
+  ]
+ },
+ {
+  "label": "Show Constraints",
+  "flags": "tap",
+  "at": [
+   360,
+   1180
+  ]
+ },
+ {
+  "label": "Constraints",
+  "at": [
+   328,
+   1180
+  ]
+ },
+ {
+  "label": "Show Terms",
+  "flags": "tap",
+  "at": [
+   360,
+   1375
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap,sel",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "sel",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]

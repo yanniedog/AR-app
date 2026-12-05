@@ -1,0 +1,323 @@
+
+===== 001-launch-true =====
+12-05 06:19:03.727 W/australianrates( 1448): Known variants: atom, sandybridge, silvermont, goldmont, goldmont-plus, tremont, kabylake, default
+12-05 06:19:03.727 W/australianrates( 1448): Unexpected CPU variant for x86: x86_64.
+12-05 06:19:03.748 E/australianrates( 1448): Not starting debugger since process cannot load the jdwp agent.
+12-05 06:19:04.033 W/SoLoader( 1448): Initializing SoLoader: 0
+12-05 06:19:04.043 W/SoLoader( 1448): Previously recorded 0 base apk paths.
+12-05 06:19:04.043 W/SoLoader( 1448): Recording new base apk path: /data/app/~~svSbvmT9gRQty3ox-fCh0A==/com.eyex.australianrates-irCRhSGs0-1qXwjNB4mNfw==/base.apk
+12-05 06:19:04.058 W/SoLoader( 1448): SoLoader initialized: 8
+12-05 06:19:04.170 W/unknown:BridgelessReact( 1448): ReactHost{0}.attachSurface(surfaceId = 0)
+12-05 06:19:04.170 W/unknown:BridgelessReact( 1448): ReactHost{0}.startSurface(surfaceId = 0): Schedule
+12-05 06:19:04.173 W/unknown:BridgelessReact( 1448): ReactHost{0}.getJSBundleLoader()
+12-05 06:19:04.173 W/unknown:BridgelessReact( 1448): ReactHost{0}.getOrCreateReactContext(): Creating BridgelessReactContext
+12-05 06:19:04.173 W/unknown:BridgelessReact( 1448): ReactHost{0}.getOrCreateReactInstanceTask()
+12-05 06:19:04.173 W/unknown:BridgelessReact( 1448): ReactHost{0}.getOrCreateReactInstanceTask(): Creating ReactInstance
+12-05 06:19:04.173 W/unknown:BridgelessReact( 1448): ReactHost{0}.getOrCreateReactInstanceTask(): Start
+12-05 06:19:04.175 W/unknown:BridgelessReact( 1448): ReactContext.onHostResume()
+12-05 06:19:04.175 W/unknown:BridgelessReact( 1448): ReactHost{0}.onHostResume(activity)
+12-05 06:19:04.180 W/OpenGLRenderer( 1448): Unknown dataspace 0
+12-05 06:19:04.231 W/OpenGLRenderer( 1448): Failed to initialize 101010-2 format, error = EGL_SUCCESS
+12-05 06:19:04.307 W/unknown:BridgelessReact( 1448): ReactHost{0}.getOrCreateReactInstanceTask(): Loading JS Bundle
+12-05 06:19:04.310 W/unknown:BridgelessReact( 1448): ReactHost{0}.getOrCreateReactInstanceTask(): Calling DevSupportManagerBase.onNewReactContextCreated(reactContext)
+12-05 06:19:04.310 W/unknown:BridgelessReact( 1448): ReactHost{0}.startSurface(surfaceId = 0): Execute
+12-05 06:19:04.318 W/unknown:BridgelessReact( 1448): ReactContext.onHostResume()
+12-05 06:19:04.318 W/unknown:BridgelessReact( 1448): ReactHost{0}.getOrCreateReactInstanceTask(): Executing ReactInstanceEventListeners
+12-05 06:19:04.321 W/unknown:ViewManagerPropertyUpdater( 1448): Could not find generated setter for class com.facebook.react.uimanager.U
+12-05 06:19:04.321 W/unknown:ViewManagerPropertyUpdater( 1448): Could not find generated setter for class com.th3rdwave.safeareacontext.SafeAreaProviderManager
+12-05 06:19:04.322 W/unknown:ViewManagerPropertyUpdater( 1448): Could not find generated setter for class com.swmansion.rnscreens.ScreenFooterManager
+12-05 06:19:04.322 W/unknown:ViewManagerPropertyUpdater( 1448): Could not find generated setter for class com.swmansion.rnscreens.SearchBarManager
+12-05 06:19:04.322 W/unknown:ViewManagerPropertyUpdater( 1448): Could not find generated setter for class com.swmansion.rnscreens.gamma.tabs.TabScreenViewManager
+12-05 06:19:04.323 W/unknown:ViewManagerPropertyUpdater( 1448): Could not find generated setter for class com.swmansion.rnscreens.ModalScreenViewManager
+12-05 06:19:04.323 W/unknown:ViewManagerPropertyUpdater( 1448): Could not find generated setter for class com.swmansion.rnscreens.ScreenContainerViewManager
+12-05 06:19:04.323 W/unknown:ViewManagerPropertyUpdater( 1448): Could not find generated setter for class com.swmansion.rnscreens.ScreenStackHeaderConfigViewManager
+12-05 06:19:04.323 W/unknown:ViewManagerPropertyUpdater( 1448): Could not find generated setter for class com.swmansion.rnscreens.gamma.tabs.TabsHostViewManager
+12-05 06:19:04.324 W/unknown:ViewManagerPropertyUpdater( 1448): Could not find generated setter for class com.swmansion.rnscreens.ScreenContentWrapperManager
+12-05 06:19:04.324 W/unknown:ViewManagerPropertyUpdater( 1448): Could not find generated setter for class com.th3rdwave.safeareacontext.SafeAreaViewManager
+12-05 06:19:04.324 W/unknown:ViewManagerPropertyUpdater( 1448): Could not find generated setter for class com.th3rdwave.safeareacontext.p
+12-05 06:19:04.324 W/unknown:ViewManagerPropertyUpdater( 1448): Could not find generated setter for class expo.modules.kotlin.views.GroupViewManagerWrapper
+12-05 06:19:04.325 W/unknown:ViewManagerPropertyUpdater( 1448): Could not find generated setter for class com.swmansion.rnscreens.ScreenStackHeaderSubviewManager
+12-05 06:19:04.325 W/unknown:ViewManagerPropertyUpdater( 1448): Could not find generated setter for class com.swmansion.rnscreens.ScreenStackViewManager
+12-05 06:19:04.325 W/unknown:ViewManagerPropertyUpdater( 1448): Could not find generated setter for class com.swmansion.rnscreens.ScreenViewManager
+12-05 06:19:04.332 W/unknown:ViewManagerPropertyUpdater( 1448): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$DefsViewManager
+12-05 06:19:04.332 W/unknown:ViewManagerPropertyUpdater( 1448): Could not find generated setter for class com.horcrux.svg.VirtualViewManager$c
+12-05 06:19:04.333 W/unknown:ViewManagerPropertyUpdater( 1448): Could not find generated setter for class com.facebook.react.views.safeareaview.ReactSafeAreaViewManager
+12-05 06:19:04.333 W/unknown:ViewManagerPropertyUpdater( 1448): Could not find generated setter for class com.facebook.react.views.safeareaview.c
+12-05 06:19:04.333 W/unknown:ViewManagerPropertyUpdater( 1448): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$FeMergeManager
+12-05 06:19:04.334 W/unknown:ViewManagerPropertyUpdater( 1448): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$LinearGradientManager
+12-05 06:19:04.335 W/unknown:ViewManagerPropertyUpdater( 1448): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$FeGaussianBlurManager
+12-05 06:19:04.336 W/unknown:ViewManagerPropertyUpdater( 1448): Could not find generated setter for class com.facebook.react.views.progressbar.ReactProgressBarViewManager
+12-05 06:19:04.336 W/unknown:ViewManagerPropertyUpdater( 1448): Could not find generated setter for class com.facebook.react.views.progressbar.b
+12-05 06:19:04.336 W/unknown:ViewManagerPropertyUpdater( 1448): Could not find generated setter for class com.facebook.react.views.scroll.ReactHorizontalScrollViewManager
+12-05 06:19:04.337 W/unknown:ViewManagerPropertyUpdater( 1448): Could not find generated setter for class com.facebook.react.views.text.ReactTextViewManager
+12-05 06:19:04.338 W/unknown:ViewManagerPropertyUpdater( 1448): Could not find generated setter for class com.facebook.react.views.text.k
+12-05 06:19:04.338 W/unknown:ViewManagerPropertyUpdater( 1448): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$FeColorMatrixManager
+12-05 06:19:04.339 W/unknown:ViewManagerPropertyUpdater( 1448): Could not find generated setter for class com.facebook.react.views.scroll.ReactHorizontalScrollContainerViewManager
+12-05 06:19:04.340 W/unknown:ViewManagerPropertyUpdater( 1448): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$ClipPathViewManager
+12-05 06:19:04.340 W/unknown:ViewManagerPropertyUpdater( 1448): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$SymbolManager
+12-05 06:19:04.341 W/unknown:ViewManagerPropertyUpdater( 1448): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$PatternManager
+12-05 06:19:04.342 W/unknown:ViewManagerPropertyUpdater( 1448): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$FeBlendManager
+12-05 06:19:04.343 W/unknown:ViewManagerPropertyUpdater( 1448): Could not find generated setter for class com.facebook.react.views.view.ReactViewManager
+12-05 06:19:04.343 W/unknown:ViewManagerPropertyUpdater( 1448): Could not find generated setter for class com.horcrux.svg.SvgViewManager
+12-05 06:19:04.344 W/unknown:ViewManagerPropertyUpdater( 1448): Could not find generated setter for class com.facebook.react.views.switchview.ReactSwitchManager
+12-05 06:19:04.344 W/unknown:ViewManagerPropertyUpdater( 1448): Could not find generated setter for class com.facebook.react.views.switchview.d
+12-05 06:19:04.345 W/unknown:ViewManagerPropertyUpdater( 1448): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$CircleViewManager
+12-05 06:19:04.345 W/unknown:ViewManagerPropertyUpdater( 1448): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$UseViewManager
+12-05 06:19:04.346 W/unknown:ViewManagerPropertyUpdater( 1448): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$TSpanViewManager
+12-05 06:19:04.347 W/unknown:ViewManagerPropertyUpdater( 1448): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$FilterManager
+12-05 06:19:04.348 W/unknown:ViewManagerPropertyUpdater( 1448): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$MarkerManager
+12-05 06:19:04.349 W/unknown:ViewManagerPropertyUpdater( 1448): Could not find generated setter for class com.facebook.react.views.modal.ReactModalHostManager
+12-05 06:19:04.349 W/unknown:ViewManagerPropertyUpdater( 1448): Could not find generated setter for class com.swmansion.gesturehandler.react.RNGestureHandlerButtonViewManager
+12-05 06:19:04.350 W/unknown:ViewManagerPropertyUpdater( 1448): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$ForeignObjectManager
+12-05 06:19:04.351 W/unknown:ViewManagerPropertyUpdater( 1448): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$EllipseViewManager
+12-05 06:19:04.352 W/unknown:ViewManagerPropertyUpdater( 1448): Could not find generated setter for class com.facebook.react.views.text.frescosupport.FrescoBasedReactTextInlineImageViewManager
+12-05 06:19:04.352 W/unknown:ViewManagerPropertyUpdater( 1448): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$LineViewManager
+12-05 06:19:04.353 W/unknown:ViewManagerPropertyUpdater( 1448): Could not find generated setter for class com.facebook.react.views.text.frescosupport.a
+12-05 06:19:04.353 W/unknown:ViewManagerPropertyUpdater( 1448): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$FeFloodManager
+12-05 06:19:04.354 W/unknown:ViewManagerPropertyUpdater( 1448): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$GroupViewManager
+12-05 06:19:04.354 W/unknown:ViewManagerPropertyUpdater( 1448): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$TextViewManager
+12-05 06:19:04.355 W/unknown:ViewManagerPropertyUpdater( 1448): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$ImageViewManager
+12-05 06:19:04.356 W/unknown:ViewManagerPropertyUpdater( 1448): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$FeCompositeManager
+12-05 06:19:04.357 W/unknown:ViewManagerPropertyUpdater( 1448): Could not find generated setter for class com.facebook.react.views.image.ReactImageManager
+12-05 06:19:04.357 W/unknown:ViewManagerPropertyUpdater( 1448): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$RadialGradientManager
+12-05 06:19:04.358 W/unknown:ViewManagerPropertyUpdater( 1448): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$MaskManager
+12-05 06:19:04.359 W/unknown:ViewManagerPropertyUpdater( 1448): Could not find generated setter for class com.facebook.react.views.unimplementedview.ReactUnimplementedViewManager
+12-05 06:19:04.359 W/unknown:ViewManagerPropertyUpdater( 1448): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$RectViewManager
+12-05 06:19:04.360 W/unknown:ViewManagerPropertyUpdater( 1448): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$TextPathViewManager
+12-05 06:19:04.361 W/unknown:ViewManagerPropertyUpdater( 1448): Could not find generated setter for class com.facebook.react.views.scroll.ReactScrollViewManager
+12-05 06:19:04.362 W/unknown:ViewManagerPropertyUpdater( 1448): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$FeOffsetManager
+12-05 06:19:04.362 W/unknown:ViewManagerPropertyUpdater( 1448): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$PathViewManager
+12-05 06:19:04.363 W/unknown:ViewManagerPropertyUpdater( 1448): Could not find generated setter for class com.facebook.react.views.drawer.ReactDrawerLayoutManager
+12-05 06:19:04.364 W/unknown:ViewManagerPropertyUpdater( 1448): Could not find generated setter for class com.facebook.react.views.swiperefresh.SwipeRefreshLayoutManager
+12-05 06:19:04.364 W/unknown:ViewManagerPropertyUpdater( 1448): Could not find generated setter for class com.facebook.react.views.text.ReactVirtualTextViewManager
+12-05 06:19:04.364 W/unknown:ViewManagerPropertyUpdater( 1448): Could not find generated setter for class com.facebook.react.views.text.t
+12-05 06:19:04.365 W/unknown:ViewManagerPropertyUpdater( 1448): Could not find generated setter for class com.facebook.react.views.text.ReactRawTextManager
+12-05 06:19:04.365 W/unknown:ViewManagerPropertyUpdater( 1448): Could not find generated setter for class com.facebook.react.views.text.f
+12-05 06:19:04.365 W/unknown:ViewManagerPropertyUpdater( 1448): Could not find generated setter for class com.facebook.react.views.textinput.ReactTextInputManager
+12-05 06:19:04.366 W/unknown:ViewManagerPropertyUpdater( 1448): Could not find generated setter for class com.facebook.react.views.textinput.F
+12-05 06:19:04.367 W/unknown:ViewManagerPropertyUpdater( 1448): Could not find generated setter for class com.swmansion.gesturehandler.react.RNGestureHandlerRootViewManager
+12-05 06:19:04.369 W/b       ( 1448): [WARNING] Bridgeless doesn't support CatalystInstance. Accessing an API that's not part of the new architecture is not encouraged usage.
+12-05 06:19:04.451 I/ReactNativeJS( 1448): Running "main"
+12-05 06:19:04.596 W/unknown:ReactNative( 1448): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-05 06:19:04.603 W/[RNScreens]( 1448): backTitle prop is not available on Android
+12-05 06:19:04.603 W/[RNScreens]( 1448): backTitleFontFamily prop is not available on Android
+12-05 06:19:04.603 W/[RNScreens]( 1448): backTitleVisible prop is not available on Android
+12-05 06:19:04.603 W/[RNScreens]( 1448): disableBackButtonMenu prop is not available on Android
+12-05 06:19:04.603 W/[RNScreens]( 1448): largeTitleFontFamily prop is not available on Android
+12-05 06:19:04.603 W/[RNScreens]( 1448): largeTitleFontWeight prop is not available on Android
+12-05 06:19:04.603 W/[RNScreens]( 1448): largeTitleHideShadow prop is not available on Android
+12-05 06:19:04.606 W/[RNScreens]( 1448): backTitle prop is not available on Android
+12-05 06:19:04.606 W/[RNScreens]( 1448): backTitleFontFamily prop is not available on Android
+12-05 06:19:04.606 W/[RNScreens]( 1448): backTitleVisible prop is not available on Android
+12-05 06:19:04.606 W/[RNScreens]( 1448): disableBackButtonMenu prop is not available on Android
+12-05 06:19:04.606 W/[RNScreens]( 1448): largeTitleFontFamily prop is not available on Android
+12-05 06:19:04.606 W/[RNScreens]( 1448): largeTitleHideShadow prop is not available on Android
+12-05 06:19:04.607 W/[RNScreens]( 1448): largeTitleFontWeight prop is not available on Android
+12-05 06:19:04.627 W/unknown:ReactNative( 1448): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-05 06:19:04.646 W/ReactNativeJS( 1448): `new NativeEventEmitter()` was called with a non-null argument without the required `addListener` method.
+12-05 06:19:04.646 W/ReactNativeJS( 1448): `new NativeEventEmitter()` was called with a non-null argument without the required `removeListeners` method.
+12-05 06:19:04.669 W/unknown:ReactNative( 1448): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-05 06:19:04.670 W/unknown:ReactNative( 1448): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-05 06:19:05.142 W/System  ( 1448): A resource failed to call close. 
+12-05 06:19:05.196 W/unknown:ReactNative( 1448): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-05 06:19:06.020 W/System  ( 1448): A resource failed to call close. 
+12-05 06:19:06.114 W/System  ( 1448): A resource failed to call close. 
+12-05 06:19:06.146 W/System  ( 1448): A resource failed to call close. 
+12-05 06:19:06.911 W/ReactNativeJS( 1448): [AR info] payload-run-date: shown=2026-12-05 core=f2eec3d26e9b775414e06406ab488be8d5b0e249047141870de18c5ddad2936d
+12-05 06:19:06.937 W/ziparchive( 1448): Unable to open '/data/app/~~OVz-GvuBMilVL_5hxFBS5Q==/com.google.android.trichromelibrary_567263637-rF-vI1YPUM2ae22OMw1VCw==/TrichromeLibrary.dm': No such file or directory
+12-05 06:19:06.938 W/australianrates( 1448): Entry not found
+12-05 06:19:07.129 W/unknown:ReactNative( 1448): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-05 06:19:09.508 W/unknown:ReactNative( 1448): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-05 06:19:09.509 W/unknown:ReactNative( 1448): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-05 06:19:10.013 W/unknown:ReactNative( 1448): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-05 06:19:10.165 W/unknown:ReactNative( 1448): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-05 06:19:10.285 W/System  ( 1448): A resource failed to call close. 
+12-05 06:19:10.286 W/System  ( 1448): A resource failed to call close. 
+12-05 06:19:10.286 W/System  ( 1448): A resource failed to call release. 
+12-05 06:19:10.347 W/System.err( 1448): 	at k1.c.l(SourceFile:95)
+12-05 06:19:10.347 W/System.err( 1448): 	at k1.c.r(SourceFile:12)
+12-05 06:19:10.347 W/System.err( 1448): 	at k1.c.s(SourceFile:5)
+12-05 06:19:10.347 W/System.err( 1448): k1.e: p1.b is not annotated with k1.d
+12-05 06:19:10.348 W/System.err( 1448): 	at c1.d.l(SourceFile:33)
+12-05 06:19:10.348 W/System.err( 1448): 	at c1.d.m(SourceFile:40)
+12-05 06:19:10.348 W/System.err( 1448): 	at e1.e.j(SourceFile:46)
+12-05 06:19:10.348 W/System.err( 1448): 	at h1.a.a(SourceFile:360)
+12-05 06:19:10.348 W/System.err( 1448): 	at h1.a.b(SourceFile:60)
+12-05 06:19:10.348 W/System.err( 1448): 	at h1.a.c(SourceFile:41)
+12-05 06:19:10.348 W/System.err( 1448): 	at h1.a.d(SourceFile:15)
+12-05 06:19:10.348 W/System.err( 1448): 	at w7.e.r(SourceFile:3)
+12-05 06:19:10.348 W/System.err( 1448): 	at w7.s.s(SourceFile:28)
+12-05 06:19:10.348 W/System.err( 1448): 	at z1.a$d.a(SourceFile:65)
+12-05 06:19:10.348 W/System.err( 1448): 	at z1.a$d.invoke(SourceFile:3)
+12-05 06:19:10.349 W/System.err( 1448): 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-05 06:19:10.349 W/System.err( 1448): 	at android.os.Handler.handleCallback(Handler.java:958)
+12-05 06:19:10.349 W/System.err( 1448): 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-05 06:19:10.349 W/System.err( 1448): 	at android.os.Looper.loop(Looper.java:294)
+12-05 06:19:10.349 W/System.err( 1448): 	at android.os.Looper.loopOnce(Looper.java:205)
+12-05 06:19:10.349 W/System.err( 1448): 	at kotlin.coroutines.jvm.internal.a.resumeWith(SourceFile:12)
+12-05 06:19:10.349 W/System.err( 1448): 	at pa.b0.run(SourceFile:126)
+12-05 06:19:10.349 W/System.err( 1448): 	at w7.d.invoke(SourceFile:1)
+12-05 06:19:10.349 W/System.err( 1448): 	at w7.e$a.invokeSuspend(SourceFile:13)
+12-05 06:19:10.349 W/System.err( 1448): 	at w7.e.o(SourceFile:1)
+12-05 06:19:10.383 W/System  ( 1448): A resource failed to call close. 
+12-05 06:19:10.616 W/PackageParser( 1448): Unknown element under <manifest>: queries at /data/user/0/com.eyex.australianrates/files/app-update-541-1c53963118046faa64ec4c1b443554ccff38f7e039472deff6fb318ed5d9cf54.apk Binary XML file line #20
+12-05 06:19:10.618 W/System.err( 1448): 	at k1.c.l(SourceFile:95)
+12-05 06:19:10.618 W/System.err( 1448): k1.e: p1.b is not annotated with k1.d
+12-05 06:19:10.619 W/System.err( 1448): 	at c1.d.l(SourceFile:33)
+12-05 06:19:10.619 W/System.err( 1448): 	at c1.d.m(SourceFile:40)
+12-05 06:19:10.619 W/System.err( 1448): 	at e1.e.j(SourceFile:46)
+12-05 06:19:10.619 W/System.err( 1448): 	at h1.a.a(SourceFile:360)
+12-05 06:19:10.619 W/System.err( 1448): 	at h1.a.b(SourceFile:60)
+12-05 06:19:10.619 W/System.err( 1448): 	at h1.a.c(SourceFile:41)
+12-05 06:19:10.619 W/System.err( 1448): 	at h1.a.d(SourceFile:15)
+12-05 06:19:10.619 W/System.err( 1448): 	at k1.c.r(SourceFile:12)
+12-05 06:19:10.619 W/System.err( 1448): 	at k1.c.s(SourceFile:5)
+12-05 06:19:10.619 W/System.err( 1448): 	at w7.d.invoke(SourceFile:1)
+12-05 06:19:10.619 W/System.err( 1448): 	at w7.e.o(SourceFile:1)
+12-05 06:19:10.619 W/System.err( 1448): 	at w7.e.r(SourceFile:3)
+12-05 06:19:10.619 W/System.err( 1448): 	at w7.s.s(SourceFile:28)
+12-05 06:19:10.619 W/System.err( 1448): 	at z1.a$d.a(SourceFile:65)
+12-05 06:19:10.619 W/System.err( 1448): 	at z1.a$d.invoke(SourceFile:3)
+12-05 06:19:10.620 W/System.err( 1448): 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-05 06:19:10.620 W/System.err( 1448): 	at android.os.Handler.handleCallback(Handler.java:958)
+12-05 06:19:10.620 W/System.err( 1448): 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-05 06:19:10.620 W/System.err( 1448): 	at android.os.Looper.loop(Looper.java:294)
+12-05 06:19:10.620 W/System.err( 1448): 	at android.os.Looper.loopOnce(Looper.java:205)
+12-05 06:19:10.620 W/System.err( 1448): 	at kotlin.coroutines.jvm.internal.a.resumeWith(SourceFile:12)
+12-05 06:19:10.620 W/System.err( 1448): 	at pa.b0.run(SourceFile:126)
+12-05 06:19:10.620 W/System.err( 1448): 	at w7.e$a.invokeSuspend(SourceFile:13)
+12-05 06:19:10.869 W/PackageParser( 1448): Unknown element under <manifest>: queries at /data/user/0/com.eyex.australianrates/files/app-update-541-1c53963118046faa64ec4c1b443554ccff38f7e039472deff6fb318ed5d9cf54.apk Binary XML file line #20
+12-05 06:19:10.884 W/unknown:ReactNative( 1448): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-05 06:19:11.199 W/System.err( 1448): 	at e1.e.j(SourceFile:46)
+12-05 06:19:11.199 W/System.err( 1448): 	at k1.c.l(SourceFile:95)
+12-05 06:19:11.199 W/System.err( 1448): 	at k1.c.r(SourceFile:12)
+12-05 06:19:11.199 W/System.err( 1448): 	at k1.c.s(SourceFile:5)
+12-05 06:19:11.199 W/System.err( 1448): k1.e: p1.b is not annotated with k1.d
+12-05 06:19:11.200 W/System.err( 1448): 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-05 06:19:11.200 W/System.err( 1448): 	at android.os.Handler.handleCallback(Handler.java:958)
+12-05 06:19:11.200 W/System.err( 1448): 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-05 06:19:11.200 W/System.err( 1448): 	at android.os.Looper.loop(Looper.java:294)
+12-05 06:19:11.200 W/System.err( 1448): 	at android.os.Looper.loopOnce(Looper.java:205)
+12-05 06:19:11.200 W/System.err( 1448): 	at c1.d.l(SourceFile:33)
+12-05 06:19:11.200 W/System.err( 1448): 	at c1.d.m(SourceFile:40)
+12-05 06:19:11.200 W/System.err( 1448): 	at h1.a.a(SourceFile:360)
+12-05 06:19:11.200 W/System.err( 1448): 	at h1.a.b(SourceFile:60)
+12-05 06:19:11.200 W/System.err( 1448): 	at h1.a.c(SourceFile:41)
+12-05 06:19:11.200 W/System.err( 1448): 	at h1.a.d(SourceFile:15)
+12-05 06:19:11.200 W/System.err( 1448): 	at kotlin.coroutines.jvm.internal.a.resumeWith(SourceFile:12)
+12-05 06:19:11.200 W/System.err( 1448): 	at pa.b0.run(SourceFile:126)
+12-05 06:19:11.200 W/System.err( 1448): 	at w7.d.invoke(SourceFile:1)
+12-05 06:19:11.200 W/System.err( 1448): 	at w7.e$a.invokeSuspend(SourceFile:13)
+12-05 06:19:11.200 W/System.err( 1448): 	at w7.e.o(SourceFile:1)
+12-05 06:19:11.200 W/System.err( 1448): 	at w7.e.r(SourceFile:3)
+12-05 06:19:11.200 W/System.err( 1448): 	at w7.s.s(SourceFile:28)
+12-05 06:19:11.200 W/System.err( 1448): 	at z1.a$d.a(SourceFile:65)
+12-05 06:19:11.200 W/System.err( 1448): 	at z1.a$d.invoke(SourceFile:3)
+12-05 06:19:11.469 W/PackageParser( 1448): Unknown element under <manifest>: queries at /data/user/0/com.eyex.australianrates/files/app-update-541-1c53963118046faa64ec4c1b443554ccff38f7e039472deff6fb318ed5d9cf54.apk Binary XML file line #20
+12-05 06:19:16.963 W/System  ( 1448): A resource failed to call close. 
+12-05 06:19:16.964 W/System  ( 1448): A resource failed to call close. 
+===== 002-open-product-anz-7c2d41a5d3-0c8d-d5e9-cadc-1954106 =====
+12-05 06:19:20.509 W/unknown:BridgelessReact( 1448): ReactHost{0}.onHostPause(activity)
+12-05 06:19:20.510 W/unknown:BridgelessReact( 1448): ReactContext.onHostPause()
+12-05 06:19:20.513 W/unknown:BridgelessReact( 1448): ReactContext.onHostResume()
+12-05 06:19:20.513 W/unknown:BridgelessReact( 1448): ReactHost{0}.onHostResume(activity)
+12-05 06:19:20.702 W/unknown:WrappingUtils( 1448): Don't know how to round that drawable: com.facebook.react.views.image.g$b@7d1e786
+12-05 06:19:20.818 W/[RNScreens]( 1448): backTitle prop is not available on Android
+12-05 06:19:20.819 W/[RNScreens]( 1448): backTitleFontFamily prop is not available on Android
+12-05 06:19:20.819 W/[RNScreens]( 1448): backTitleVisible prop is not available on Android
+12-05 06:19:20.819 W/[RNScreens]( 1448): disableBackButtonMenu prop is not available on Android
+12-05 06:19:20.819 W/[RNScreens]( 1448): largeTitleFontFamily prop is not available on Android
+12-05 06:19:20.819 W/[RNScreens]( 1448): largeTitleFontWeight prop is not available on Android
+12-05 06:19:20.819 W/[RNScreens]( 1448): largeTitleHideShadow prop is not available on Android
+12-05 06:19:21.176 W/unknown:ReactNative( 1448): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-05 06:19:21.460 W/unknown:ReactNative( 1448): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-05 06:19:21.646 W/System  ( 1448): A resource failed to call close. 
+12-05 06:19:21.647 W/System  ( 1448): A resource failed to call close. 
+12-05 06:19:21.717 W/System  ( 1448): A resource failed to call close. 
+12-05 06:19:21.836 W/System.err( 1448): 	at k1.c.l(SourceFile:95)
+12-05 06:19:21.836 W/System.err( 1448): 	at k1.c.r(SourceFile:12)
+12-05 06:19:21.836 W/System.err( 1448): 	at k1.c.s(SourceFile:5)
+12-05 06:19:21.836 W/System.err( 1448): k1.e: p1.b is not annotated with k1.d
+12-05 06:19:21.837 W/System.err( 1448): 	at android.os.Handler.handleCallback(Handler.java:958)
+12-05 06:19:21.837 W/System.err( 1448): 	at c1.d.l(SourceFile:33)
+12-05 06:19:21.837 W/System.err( 1448): 	at c1.d.m(SourceFile:40)
+12-05 06:19:21.837 W/System.err( 1448): 	at e1.e.j(SourceFile:46)
+12-05 06:19:21.837 W/System.err( 1448): 	at h1.a.a(SourceFile:360)
+12-05 06:19:21.837 W/System.err( 1448): 	at h1.a.b(SourceFile:60)
+12-05 06:19:21.837 W/System.err( 1448): 	at h1.a.c(SourceFile:41)
+12-05 06:19:21.837 W/System.err( 1448): 	at h1.a.d(SourceFile:15)
+12-05 06:19:21.837 W/System.err( 1448): 	at kotlin.coroutines.jvm.internal.a.resumeWith(SourceFile:12)
+12-05 06:19:21.837 W/System.err( 1448): 	at pa.b0.run(SourceFile:126)
+12-05 06:19:21.837 W/System.err( 1448): 	at w7.d.invoke(SourceFile:1)
+12-05 06:19:21.837 W/System.err( 1448): 	at w7.e$a.invokeSuspend(SourceFile:13)
+12-05 06:19:21.837 W/System.err( 1448): 	at w7.e.o(SourceFile:1)
+12-05 06:19:21.837 W/System.err( 1448): 	at w7.e.r(SourceFile:3)
+12-05 06:19:21.837 W/System.err( 1448): 	at w7.s.s(SourceFile:28)
+12-05 06:19:21.837 W/System.err( 1448): 	at z1.a$d.a(SourceFile:65)
+12-05 06:19:21.837 W/System.err( 1448): 	at z1.a$d.invoke(SourceFile:3)
+12-05 06:19:21.839 W/System.err( 1448): 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-05 06:19:21.839 W/System.err( 1448): 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-05 06:19:21.839 W/System.err( 1448): 	at android.os.Looper.loop(Looper.java:294)
+12-05 06:19:21.839 W/System.err( 1448): 	at android.os.Looper.loopOnce(Looper.java:205)
+12-05 06:19:22.136 W/PackageParser( 1448): Unknown element under <manifest>: queries at /data/user/0/com.eyex.australianrates/files/app-update-541-1c53963118046faa64ec4c1b443554ccff38f7e039472deff6fb318ed5d9cf54.apk Binary XML file line #20
+12-05 06:19:22.138 W/System.err( 1448): 	at k1.c.l(SourceFile:95)
+12-05 06:19:22.138 W/System.err( 1448): k1.e: p1.b is not annotated with k1.d
+12-05 06:19:22.139 W/System.err( 1448): 	at c1.d.l(SourceFile:33)
+12-05 06:19:22.139 W/System.err( 1448): 	at c1.d.m(SourceFile:40)
+12-05 06:19:22.139 W/System.err( 1448): 	at e1.e.j(SourceFile:46)
+12-05 06:19:22.139 W/System.err( 1448): 	at h1.a.a(SourceFile:360)
+12-05 06:19:22.139 W/System.err( 1448): 	at h1.a.b(SourceFile:60)
+12-05 06:19:22.139 W/System.err( 1448): 	at h1.a.c(SourceFile:41)
+12-05 06:19:22.139 W/System.err( 1448): 	at h1.a.d(SourceFile:15)
+12-05 06:19:22.139 W/System.err( 1448): 	at k1.c.r(SourceFile:12)
+12-05 06:19:22.139 W/System.err( 1448): 	at k1.c.s(SourceFile:5)
+12-05 06:19:22.139 W/System.err( 1448): 	at z1.a$d.a(SourceFile:65)
+12-05 06:19:22.139 W/System.err( 1448): 	at z1.a$d.invoke(SourceFile:3)
+12-05 06:19:22.140 W/System.err( 1448): 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-05 06:19:22.140 W/System.err( 1448): 	at android.os.Handler.handleCallback(Handler.java:958)
+12-05 06:19:22.140 W/System.err( 1448): 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-05 06:19:22.140 W/System.err( 1448): 	at android.os.Looper.loop(Looper.java:294)
+12-05 06:19:22.140 W/System.err( 1448): 	at android.os.Looper.loopOnce(Looper.java:205)
+12-05 06:19:22.140 W/System.err( 1448): 	at kotlin.coroutines.jvm.internal.a.resumeWith(SourceFile:12)
+12-05 06:19:22.140 W/System.err( 1448): 	at pa.b0.run(SourceFile:126)
+12-05 06:19:22.140 W/System.err( 1448): 	at w7.d.invoke(SourceFile:1)
+12-05 06:19:22.140 W/System.err( 1448): 	at w7.e$a.invokeSuspend(SourceFile:13)
+12-05 06:19:22.140 W/System.err( 1448): 	at w7.e.o(SourceFile:1)
+12-05 06:19:22.140 W/System.err( 1448): 	at w7.e.r(SourceFile:3)
+12-05 06:19:22.140 W/System.err( 1448): 	at w7.s.s(SourceFile:28)
+12-05 06:19:22.411 W/PackageParser( 1448): Unknown element under <manifest>: queries at /data/user/0/com.eyex.australianrates/files/app-update-541-1c53963118046faa64ec4c1b443554ccff38f7e039472deff6fb318ed5d9cf54.apk Binary XML file line #20
+12-05 06:19:22.429 W/unknown:ReactNative( 1448): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-05 06:19:23.009 W/System.err( 1448): 	at e1.e.j(SourceFile:46)
+12-05 06:19:23.009 W/System.err( 1448): 	at h1.a.a(SourceFile:360)
+12-05 06:19:23.009 W/System.err( 1448): 	at h1.a.b(SourceFile:60)
+12-05 06:19:23.009 W/System.err( 1448): 	at h1.a.c(SourceFile:41)
+12-05 06:19:23.009 W/System.err( 1448): 	at h1.a.d(SourceFile:15)
+12-05 06:19:23.009 W/System.err( 1448): 	at k1.c.l(SourceFile:95)
+12-05 06:19:23.009 W/System.err( 1448): 	at k1.c.r(SourceFile:12)
+12-05 06:19:23.009 W/System.err( 1448): 	at k1.c.s(SourceFile:5)
+12-05 06:19:23.009 W/System.err( 1448): k1.e: p1.b is not annotated with k1.d
+12-05 06:19:23.010 W/System.err( 1448): 	at c1.d.l(SourceFile:33)
+12-05 06:19:23.010 W/System.err( 1448): 	at c1.d.m(SourceFile:40)
+12-05 06:19:23.010 W/System.err( 1448): 	at kotlin.coroutines.jvm.internal.a.resumeWith(SourceFile:12)
+12-05 06:19:23.010 W/System.err( 1448): 	at w7.d.invoke(SourceFile:1)
+12-05 06:19:23.010 W/System.err( 1448): 	at w7.e$a.invokeSuspend(SourceFile:13)
+12-05 06:19:23.010 W/System.err( 1448): 	at w7.e.o(SourceFile:1)
+12-05 06:19:23.010 W/System.err( 1448): 	at w7.e.r(SourceFile:3)
+12-05 06:19:23.010 W/System.err( 1448): 	at w7.s.s(SourceFile:28)
+12-05 06:19:23.010 W/System.err( 1448): 	at z1.a$d.a(SourceFile:65)
+12-05 06:19:23.010 W/System.err( 1448): 	at z1.a$d.invoke(SourceFile:3)
+12-05 06:19:23.011 W/System.err( 1448): 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-05 06:19:23.011 W/System.err( 1448): 	at android.os.Handler.handleCallback(Handler.java:958)
+12-05 06:19:23.011 W/System.err( 1448): 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-05 06:19:23.011 W/System.err( 1448): 	at android.os.Looper.loop(Looper.java:294)
+12-05 06:19:23.011 W/System.err( 1448): 	at android.os.Looper.loopOnce(Looper.java:205)
+12-05 06:19:23.011 W/System.err( 1448): 	at pa.b0.run(SourceFile:126)
+12-05 06:19:23.261 W/PackageParser( 1448): Unknown element under <manifest>: queries at /data/user/0/com.eyex.australianrates/files/app-update-541-1c53963118046faa64ec4c1b443554ccff38f7e039472deff6fb318ed5d9cf54.apk Binary XML file line #20
+===== 003-offer =====
+12-05 06:19:31.020 W/System  ( 1448): A resource failed to call close. 
+12-05 06:19:32.535 W/System  ( 1448): A resource failed to call close. 
+===== 004-terms-upper =====
+
+===== 005-terms-middle =====
+
+===== 006-terms-lower =====

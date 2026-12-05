@@ -1,0 +1,183 @@
+[
+ {
+  "label": "Verified · 1.0.484",
+  "at": [
+   384,
+   117
+  ]
+ },
+ {
+  "label": "Install verified update",
+  "flags": "tap",
+  "at": [
+   304,
+   201
+  ]
+ },
+ {
+  "label": "Install",
+  "at": [
+   304,
+   201
+  ]
+ },
+ {
+  "label": "Dismiss update banner",
+  "flags": "tap",
+  "at": [
+   644,
+   201
+  ]
+ },
+ {
+  "label": "Back",
+  "flags": "tap",
+  "at": [
+   70,
+   331
+  ]
+ },
+ {
+  "label": "Compare",
+  "at": [
+   238,
+   331
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   672,
+   331
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   998
+  ]
+ },
+ {
+  "label": "Differences",
+  "at": [
+   360,
+   451
+  ]
+ },
+ {
+  "label": "Cairns bank · CLASSIC HOME LOAN VARIABLE 60-80 LVR PI · 1 / 2",
+  "at": [
+   360,
+   1050
+  ]
+ },
+ {
+  "label": "Cairns bank · CLASSIC HOME LOAN VARIABLE 60-80 LVR PI",
+  "flags": "tap",
+  "at": [
+   360,
+   602
+  ]
+ },
+ {
+  "label": "Cairns bank",
+  "at": [
+   68,
+   568
+  ]
+ },
+ {
+  "label": "CLASSIC HOME LOAN VARIABLE 60-80 LVR PI",
+  "at": [
+   324,
+   580
+  ]
+ },
+ {
+  "label": "Lowest rate",
+  "at": [
+   616,
+   559
+  ]
+ },
+ {
+  "label": "Cairns bank",
+  "at": [
+   324,
+   652
+  ]
+ },
+ {
+  "label": "Comparison rate",
+  "at": [
+   360,
+   720
+  ]
+ },
+ {
+  "label": "6.00%",
+  "at": [
+   360,
+   784
+  ]
+ },
+ {
+  "label": "Payable rate",
+  "at": [
+   360,
+   872
+  ]
+ },
+ {
+  "label": "6.54%",
+  "at": [
+   360,
+   912
+  ]
+ },
+ {
+  "label": "Listed LVR",
+  "at": [
+   360,
+   985
+  ]
+ },
+ {
+  "label": ">60.0%–80.0%",
+  "at": [
+   360,
+   1025
+  ]
+ },
+ {
+  "label": "Fees",
+  "at": [
+   360,
+   1098
+  ]
+ },
+ {
+  "label": "Ongoing fee: $12 · Event fee: $20 · Conditions: Unverified · Ongoing fee: $25 · Conditions: Unverified · Event fee: $12 ",
+  "at": [
+   360,
+   1278
+  ]
+ },
+ {
+  "label": "Eligibility",
+  "at": [
+   360,
+   1491
+  ]
+ },
+ {
+  "label": "Minimum age: 18 years · Individual applicants: Required · Residency status: Australian citizen",
+  "at": [
+   360,
+   1551
+  ]
+ }
+]
