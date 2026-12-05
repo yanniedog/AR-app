@@ -1,6 +1,7 @@
 import { StandardUrl } from './standardUrl';
 import { trustedExternalUrl } from './trustedExternalUrl';
 import type { ProductDetail } from '../types';
+import { getStandardizedDetail } from '../data/standardizedProductDetail';
 
 export const PRODUCT_WEB_KINDS = ['overview', 'fees', 'eligibility', 'terms', 'bundle'] as const;
 const NON_PAGE_URL = /\.(?:pdf|json|xml|ya?ml|csv|rss|atom|txt)\/?$|(?:^|\/)(?:feed|rss|atom)(?:\/|$)/i;
@@ -40,7 +41,12 @@ export function ratePageRowFilter(products: Record<string, ProductDetail> | null
   return row => {
     let linked = known.get(row.product_key);
     if (linked === undefined) {
-      linked = productRatePageUrl(products[row.product_key]?.links, sourceUrl?.(row.product_key)) !== null;
+      const detail = products[row.product_key];
+      // Standardized links are what the product screen opens, so they count first.
+      const standardized = getStandardizedDetail(detail)?.links;
+      linked = (standardized?.productPageUrl ? productPageUrl(standardized.productPageUrl, true) : null) !== null
+        || (standardized?.overview ? productPageUrl(standardized.overview, false) : null) !== null
+        || productRatePageUrl(detail?.links, sourceUrl?.(row.product_key)) !== null;
       known.set(row.product_key, linked);
     }
     return linked;
