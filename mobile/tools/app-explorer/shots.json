@@ -50,10 +50,12 @@
     "why": "Check that saved Savings accounts excluded from the standard view are labelled and can open their exact rate. Savings list, saved requirement and visible counts, Clear all filters under the toolbar whenever any filter, search, scope or saved requirement is active, Clear Savings requirements action, rows limited to products with a lender rate page by default; Show saved matches / Reset Rates view recovery when only 0.00% matches remain, and selected Chip / IconAction contrast on primaryMuted"
   },
   {
-    "name": "bank-rates",
-    "open": "/bank-rates",
+    "name": "save-alert",
+    "open": "/browse",
+    "tapContains": "Save,",
+    "visibleAction": "Enable alerts",
     "scroll": 0,
-    "why": "bank rates"
+    "why": "Rates-row Save is an explicit ≥48 dp target with a 24 dp star; first successful Save with alerts off shows the Enable alerts dialog (provider · product facts; Not now / Alerts on). Retires prior bank-rates slot to keep the 20-shot capture budget."
   },
   {
     "name": "compare",
