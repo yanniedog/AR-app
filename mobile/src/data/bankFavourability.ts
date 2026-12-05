@@ -42,10 +42,21 @@ export interface BankFavourabilityRow {
   adverseEvents: number;
 }
 
-function windowStartIndex(runDates: readonly string[], windowDays: number): number {
+function windowCutoffMs(runDates: readonly string[], windowDays: number): number | null {
   const anchor = parseYmd(runDates[runDates.length - 1] ?? '');
-  if (anchor == null) return 0;
-  const cutoff = anchor - windowDays * DAY_MS;
+  if (anchor == null) return null;
+  return anchor - windowDays * DAY_MS;
+}
+
+function windowCutoffYmd(runDates: readonly string[], windowDays: number): string | null {
+  const cutoff = windowCutoffMs(runDates, windowDays);
+  if (cutoff == null) return null;
+  return new Date(cutoff).toISOString().slice(0, 10);
+}
+
+function windowStartIndex(runDates: readonly string[], windowDays: number): number {
+  const cutoff = windowCutoffMs(runDates, windowDays);
+  if (cutoff == null) return 0;
   for (let i = 0; i < runDates.length; i += 1) {
     const ts = parseYmd(runDates[i]);
     if (ts != null && ts >= cutoff) return i;
@@ -60,26 +71,32 @@ function daysBetween(from: string, to: string): number | null {
   return Math.round((b - a) / DAY_MS);
 }
 
-function lastNonNull(values: readonly (number | null)[], upTo: number): number | null {
+function lastNonNullIndex(values: readonly (number | null)[], upTo: number): number | null {
   for (let i = Math.min(upTo, values.length - 1); i >= 0; i -= 1) {
-    const value = values[i];
-    if (value != null) return value;
+    if (values[i] != null) return i;
   }
   return null;
+}
+
+function lastNonNull(values: readonly (number | null)[], upTo: number): number | null {
+  const index = lastNonNullIndex(values, upTo);
+  return index == null ? null : values[index]!;
 }
 
 function customerSign(section: SectionKey, rateDeltaOrSpread: number): number {
   return isLoanSection(section) ? -rateDeltaOrSpread : rateDeltaOrSpread;
 }
 
-/** Peer median of provider medians on one ledger date (fraction). */
+/** Peer median of other providers' medians on one ledger date (fraction). */
 function peerMedianAt(
   payload: BankInsightsPayload,
   section: SectionKey,
   index: number,
+  excludeProvider: string,
 ): number | null {
   const values: number[] = [];
-  for (const sections of Object.values(payload.banks)) {
+  for (const [provider, sections] of Object.entries(payload.banks)) {
+    if (provider === excludeProvider) continue;
     const median = sections[section]?.median[index];
     if (median != null) values.push(median);
   }
@@ -135,25 +152,75 @@ function round1(value: number): number {
   return Math.round(value * 10) / 10;
 }
 
+function accumulateInterval(args: {
+  section: SectionKey;
+  held: number;
+  peer: number | null;
+  days: number;
+  windowStart: string;
+  windowEnd: string;
+  intervalStart: string;
+}): { level: number; days: number } | null {
+  if (args.peer == null || args.days <= 0) return null;
+  const spreadBps = (args.held - args.peer) * 10_000;
+  const weight = intervalTimingWeight(
+    args.section,
+    args.windowStart,
+    args.windowEnd,
+    args.intervalStart,
+  );
+  return {
+    level: customerSign(args.section, spreadBps) * args.days * weight,
+    days: args.days,
+  };
+}
+
 function scoreProvider(
   payload: BankInsightsPayload,
   provider: string,
   section: SectionKey,
   start: number,
   windowDays: number,
+  cutoffYmd: string,
   events: readonly BankRateEvent[],
 ): Omit<BankFavourabilityRow, 'rank'> | null {
   const series = payload.banks[provider]?.[section];
   if (!series) return null;
-  const windowStartDate = payload.run_dates[start] ?? payload.run_dates[0];
   const windowEndDate = payload.run_dates[payload.run_dates.length - 1] ?? payload.run_date;
-  if (!windowStartDate || !windowEndDate) return null;
+  if (!windowEndDate) return null;
 
   let levelBpsDays = 0;
   let observationDays = 0;
   let prevIndex: number | null = null;
   let firstMedian: number | null = null;
   let lastMedian: number | null = null;
+
+  // Partial opening interval: rate held from the last pre-cutoff observation
+  // through to the first in-window ledger date.
+  if (start > 0) {
+    const preIdx = lastNonNullIndex(series.median, start - 1);
+    const firstDate = payload.run_dates[start];
+    if (preIdx != null && firstDate) {
+      const held = series.median[preIdx]!;
+      const days = daysBetween(cutoffYmd, firstDate);
+      const part = days == null ? null : accumulateInterval({
+        section,
+        held,
+        peer: peerMedianAt(payload, section, preIdx, provider),
+        days,
+        windowStart: cutoffYmd,
+        windowEnd: windowEndDate,
+        intervalStart: cutoffYmd,
+      });
+      if (part) {
+        levelBpsDays += part.level;
+        observationDays += part.days;
+        firstMedian = held;
+        lastMedian = held;
+        prevIndex = preIdx;
+      }
+    }
+  }
 
   for (let i = start; i < payload.run_dates.length; i += 1) {
     const medianRate = series.median[i];
@@ -164,23 +231,36 @@ function scoreProvider(
       prevIndex = i;
       continue;
     }
-    const days = daysBetween(payload.run_dates[prevIndex]!, payload.run_dates[i]!);
+    const fromDate = prevIndex < start ? cutoffYmd : payload.run_dates[prevIndex]!;
+    // When prevIndex is pre-window, the partial opening interval already counted
+    // cutoff→first in-window date; continue from the first in-window observation.
+    if (prevIndex < start) {
+      prevIndex = i;
+      continue;
+    }
+    const days = daysBetween(fromDate, payload.run_dates[i]!);
     if (days == null || days <= 0) {
       prevIndex = i;
       continue;
     }
     const held = series.median[prevIndex];
-    const peer = peerMedianAt(payload, section, prevIndex);
-    if (held != null && peer != null) {
-      const spreadBps = (held - peer) * 10_000;
-      const weight = intervalTimingWeight(
+    if (held != null) {
+      const peer =
+        peerMedianAt(payload, section, prevIndex, provider) ??
+        peerMedianAt(payload, section, i, provider);
+      const part = accumulateInterval({
         section,
-        windowStartDate,
-        windowEndDate,
-        payload.run_dates[prevIndex]!,
-      );
-      levelBpsDays += customerSign(section, spreadBps) * days * weight;
-      observationDays += days;
+        held,
+        peer,
+        days,
+        windowStart: cutoffYmd,
+        windowEnd: windowEndDate,
+        intervalStart: payload.run_dates[prevIndex]!,
+      });
+      if (part) {
+        levelBpsDays += part.level;
+        observationDays += part.days;
+      }
     }
     prevIndex = i;
   }
@@ -197,11 +277,11 @@ function scoreProvider(
 
   for (const event of events) {
     if (event.provider !== provider || event.section !== section) continue;
-    if (event.date < windowStartDate || event.date > windowEndDate) continue;
+    if (event.date < cutoffYmd || event.date > windowEndDate) continue;
     const share = event.total > 0 ? event.moved / event.total : 0;
     if (!(share > 0) || !Number.isFinite(event.avg_bps)) continue;
     const customerBps = customerSign(section, event.avg_bps);
-    const delay = daysBetween(windowStartDate, event.date) ?? 0;
+    const delay = daysBetween(cutoffYmd, event.date) ?? 0;
     const factor = moveTimingFactor(customerBps, delay, windowDays);
     moveBpsDays += customerBps * share * factor * MOVE_HOLD_DAYS;
     if (customerBps > 0) {
@@ -240,6 +320,8 @@ function scoreProvider(
  * time ("higher sooner"), with early hikes / late cuts scoring better.
  *
  * Uses the live `bankInsights` ledger (series + product-move events) — no mocks.
+ * Move magnitude requires `eventLedgerComplete === true`; otherwise only the
+ * peer-relative level integral contributes.
  */
 export function bankFavourabilityRanking(
   payload: BankInsightsPayload | null | undefined,
@@ -247,12 +329,17 @@ export function bankFavourabilityRanking(
   windowDays = DEFAULT_FAVOURABILITY_WINDOW_DAYS,
 ): BankFavourabilityRow[] {
   if (!payload?.run_dates?.length || windowDays <= 0) return [];
+  const cutoffYmd = windowCutoffYmd(payload.run_dates, windowDays);
+  if (!cutoffYmd) return [];
   const start = windowStartIndex(payload.run_dates, windowDays);
   if (start >= payload.run_dates.length) return [];
 
+  // Incomplete event ledgers must not present absence of moves as verified quiet.
+  const events = payload.eventLedgerComplete === true ? (payload.events ?? []) : [];
+
   const rows: Omit<BankFavourabilityRow, 'rank'>[] = [];
   for (const provider of Object.keys(payload.banks).sort((a, b) => a.localeCompare(b))) {
-    const row = scoreProvider(payload, provider, section, start, windowDays, payload.events ?? []);
+    const row = scoreProvider(payload, provider, section, start, windowDays, cutoffYmd, events);
     if (row) rows.push(row);
   }
 

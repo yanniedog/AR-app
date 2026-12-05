@@ -65,6 +65,7 @@ function FavourabilityRow({
       ? uiJoin(' · ', uiLabel('Adverse'), ' ', uiCount(row.adverseEvents))
       : null,
   );
+  const medianRateLabel = uiJoin(uiLabel('Median advertised'), ' · ', uiRate(row.current));
   return (
     <Pressable
       onPress={() => openBank(row.provider, { section })}
@@ -84,7 +85,7 @@ function FavourabilityRow({
         ' · ',
         timingLabel,
         ' · ',
-        uiRate(row.current),
+        medianRateLabel,
       )}
       style={{ minHeight: 48, justifyContent: 'center' }}
     >
@@ -114,7 +115,7 @@ function FavourabilityRow({
             )}
           </AppText>
           <AppText variant="tiny" color="textFaint" numberOfLines={1}>
-            {uiJoin(timingLabel, ' · ', uiRate(row.current))}
+            {uiJoin(timingLabel, ' · ', medianRateLabel)}
           </AppText>
         </View>
         <AppText

@@ -43,6 +43,7 @@ const payload: BankInsightsPayload = {
       },
     },
   },
+  eventLedgerComplete: true,
   events: [
     {
       date: '2026-05-01',
@@ -78,6 +79,7 @@ test('renders ranked customer-benefit rows from live insights', () => {
     expect(text).toContain('vs peers');
     expect(text).toContain('Magnitude');
     expect(text).toContain('Timing');
+    expect(text).toContain('Median advertised');
     expect(text).toContain('GoodBank');
   } finally {
     act(() => tree.unmount());

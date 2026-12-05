@@ -9,6 +9,7 @@ function mortgagePayload(): BankInsightsPayload {
     schema_version: 1,
     run_date: '2026-06-01',
     run_dates: ['2026-03-01', '2026-04-01', '2026-05-01', '2026-06-01'],
+    eventLedgerComplete: true,
     banks: {
       EarlyCutter: {
         Mortgage: {
@@ -60,6 +61,7 @@ function savingsPayload(): BankInsightsPayload {
     schema_version: 1,
     run_date: '2026-06-01',
     run_dates: ['2026-03-01', '2026-04-01', '2026-05-01', '2026-06-01'],
+    eventLedgerComplete: true,
     banks: {
       EarlyHiker: {
         Savings: {
@@ -109,6 +111,10 @@ function savingsPayload(): BankInsightsPayload {
 describe('bankFavourabilityRanking', () => {
   test('defaults to a 90-day window constant', () => {
     expect(DEFAULT_FAVOURABILITY_WINDOW_DAYS).toBe(90);
+    const payload = mortgagePayload();
+    expect(bankFavourabilityRanking(payload, 'Mortgage')).toEqual(
+      bankFavourabilityRanking(payload, 'Mortgage', 90),
+    );
   });
 
   test('returns empty for missing payload', () => {
@@ -197,6 +203,7 @@ describe('bankFavourabilityRanking', () => {
       schema_version: 1,
       run_date: '2026-06-01',
       run_dates: ['2026-03-01', '2026-04-01', '2026-05-01', '2026-06-01'],
+      eventLedgerComplete: true,
       banks: {
         EarlyHike: {
           Mortgage: {
@@ -242,6 +249,7 @@ describe('bankFavourabilityRanking', () => {
       schema_version: 1,
       run_date: '2026-06-01',
       run_dates: ['2026-03-01', '2026-04-01', '2026-05-01', '2026-06-01'],
+      eventLedgerComplete: true,
       banks: {
         EarlyCut: {
           Savings: {
@@ -284,6 +292,16 @@ describe('bankFavourabilityRanking', () => {
     expect(savingsRows[0]!.moveBpsDays).toBeGreaterThan(savingsRows[1]!.moveBpsDays);
   });
 
+  test('ignores move events when the event ledger is incomplete', () => {
+    const complete = mortgagePayload();
+    const incomplete = { ...complete, eventLedgerComplete: false };
+    const withMoves = bankFavourabilityRanking(complete, 'Mortgage', 120);
+    const levelOnly = bankFavourabilityRanking(incomplete, 'Mortgage', 120);
+    expect(withMoves[0]!.moveBpsDays).toBeGreaterThan(0);
+    expect(levelOnly.every((row) => row.moveBpsDays === 0)).toBe(true);
+    expect(levelOnly.every((row) => row.favourableEvents === 0)).toBe(true);
+  });
+
   test('excludes snapshot-only providers without comparable history', () => {
     const payload: BankInsightsPayload = {
       schema_version: 1,
@@ -304,11 +322,19 @@ describe('bankFavourabilityRanking', () => {
             count: [8, 8],
           },
         },
+        PeerBank: {
+          Mortgage: {
+            median: [0.062, 0.062],
+            best: [0.057, 0.057],
+            count: [5, 5],
+          },
+        },
       },
       events: [],
     };
     const rows = bankFavourabilityRanking(payload, 'Mortgage', 60);
-    expect(rows.map((row) => row.provider)).toEqual(['ObservedLow']);
-    expect(rows[0]!.observationDays).toBeGreaterThan(0);
+    expect(rows.map((row) => row.provider)).toEqual(['ObservedLow', 'PeerBank']);
+    expect(rows.every((row) => row.observationDays > 0)).toBe(true);
+    expect(rows.some((row) => row.provider === 'SnapshotOnly')).toBe(false);
   });
 });
