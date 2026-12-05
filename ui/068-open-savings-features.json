@@ -1,0 +1,153 @@
+[
+ {
+  "label": "",
+  "flags": "tap",
+  "at": [
+   360,
+   800
+  ]
+ },
+ {
+  "label": "Features",
+  "at": [
+   300,
+   690
+  ]
+ },
+ {
+  "label": "Close Features",
+  "flags": "tap",
+  "at": [
+   640,
+   690
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   1104
+  ]
+ },
+ {
+  "label": "Any",
+  "flags": "tap,sel",
+  "at": [
+   360,
+   804
+  ]
+ },
+ {
+  "label": "Any",
+  "at": [
+   328,
+   803
+  ]
+ },
+ {
+  "label": "Card access",
+  "flags": "tap",
+  "at": [
+   360,
+   904
+  ]
+ },
+ {
+  "label": "Card access",
+  "at": [
+   326,
+   903
+  ]
+ },
+ {
+  "label": "PayID",
+  "flags": "tap",
+  "at": [
+   360,
+   1004
+  ]
+ },
+ {
+  "label": "PayID",
+  "at": [
+   326,
+   1003
+  ]
+ },
+ {
+  "label": "Unlimited transactions",
+  "flags": "tap",
+  "at": [
+   360,
+   1104
+  ]
+ },
+ {
+  "label": "Unlimited transactions",
+  "at": [
+   326,
+   1103
+  ]
+ },
+ {
+  "label": "Bill payment",
+  "flags": "tap",
+  "at": [
+   360,
+   1204
+  ]
+ },
+ {
+  "label": "Bill payment",
+  "at": [
+   326,
+   1203
+  ]
+ },
+ {
+  "label": "Overdraft",
+  "flags": "tap",
+  "at": [
+   360,
+   1304
+  ]
+ },
+ {
+  "label": "Overdraft",
+  "at": [
+   326,
+   1303
+  ]
+ },
+ {
+  "label": "Free transactions",
+  "flags": "tap",
+  "at": [
+   360,
+   1404
+  ]
+ },
+ {
+  "label": "Free transactions",
+  "at": [
+   326,
+   1403
+  ]
+ },
+ {
+  "label": "Done",
+  "flags": "tap",
+  "at": [
+   360,
+   1502
+  ]
+ },
+ {
+  "label": "Done",
+  "at": [
+   360,
+   1503
+  ]
+ }
+]

@@ -1,0 +1,240 @@
+[
+ {
+  "label": "Verified · 1.0.497",
+  "at": [
+   384,
+   117
+  ]
+ },
+ {
+  "label": "Install verified update",
+  "flags": "tap",
+  "at": [
+   304,
+   201
+  ]
+ },
+ {
+  "label": "Install",
+  "at": [
+   304,
+   201
+  ]
+ },
+ {
+  "label": "Dismiss update banner",
+  "flags": "tap",
+  "at": [
+   644,
+   201
+  ]
+ },
+ {
+  "label": "Back",
+  "flags": "tap",
+  "at": [
+   70,
+   331
+  ]
+ },
+ {
+  "label": "Trends",
+  "at": [
+   215,
+   331
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   672,
+   331
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   894
+  ]
+ },
+ {
+  "label": "Pending · Observed: 6 Dec 2026 · Pending: 6 Dec 2026",
+  "at": [
+   387,
+   503
+  ]
+ },
+ {
+  "label": "Home loans",
+  "flags": "tap,sel",
+  "at": [
+   134,
+   693
+  ]
+ },
+ {
+  "label": "Home loans",
+  "at": [
+   133,
+   691
+  ]
+ },
+ {
+  "label": "Savings",
+  "flags": "tap",
+  "at": [
+   360,
+   693
+  ]
+ },
+ {
+  "label": "Savings",
+  "at": [
+   360,
+   691
+  ]
+ },
+ {
+  "label": "Term deposits",
+  "flags": "tap",
+  "at": [
+   587,
+   693
+  ]
+ },
+ {
+  "label": "Term deposits",
+  "at": [
+   586,
+   691
+  ]
+ },
+ {
+  "label": "Home loans · Observed: 6 Dec 2026",
+  "at": [
+   360,
+   817
+  ]
+ },
+ {
+  "label": "Comparison rate · Lowest: 5.87% · Median: 7.20% · Spread: 133 bps · 7,805 rates · 87 banks",
+  "at": [
+   360,
+   994
+  ]
+ },
+ {
+  "label": "Lowest",
+  "at": [
+   191,
+   913
+  ]
+ },
+ {
+  "label": "Median",
+  "at": [
+   529,
+   913
+  ]
+ },
+ {
+  "label": "5.87%",
+  "at": [
+   191,
+   969
+  ]
+ },
+ {
+  "label": "7.20%",
+  "at": [
+   529,
+   969
+  ]
+ },
+ {
+  "label": "Comparison rate · 7,805 rates · 87 banks · Spread: 133 bps",
+  "at": [
+   360,
+   1079
+  ]
+ },
+ {
+  "label": "Browse these products",
+  "flags": "tap",
+  "at": [
+   360,
+   1199
+  ]
+ },
+ {
+  "label": "Browse these products",
+  "at": [
+   361,
+   1200
+  ]
+ },
+ {
+  "label": "Hide Rate history",
+  "flags": "tap",
+  "at": [
+   360,
+   1364
+  ]
+ },
+ {
+  "label": "Rate history",
+  "at": [
+   328,
+   1384
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap,sel",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "sel",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]

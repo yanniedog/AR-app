@@ -1,0 +1,223 @@
+[
+ {
+  "label": "Verified · 1.0.497",
+  "at": [
+   384,
+   117
+  ]
+ },
+ {
+  "label": "Install verified update",
+  "flags": "tap",
+  "at": [
+   304,
+   201
+  ]
+ },
+ {
+  "label": "Install",
+  "at": [
+   304,
+   201
+  ]
+ },
+ {
+  "label": "Dismiss update banner",
+  "flags": "tap",
+  "at": [
+   644,
+   201
+  ]
+ },
+ {
+  "label": "Back",
+  "flags": "tap",
+  "at": [
+   70,
+   331
+  ]
+ },
+ {
+  "label": "Settings",
+  "at": [
+   228,
+   331
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   672,
+   331
+  ]
+ },
+ {
+  "label": "Pending · Observed: 6 Dec 2026 · Pending: 6 Dec 2026",
+  "at": [
+   387,
+   479
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   979
+  ]
+ },
+ {
+  "label": "App update",
+  "at": [
+   364,
+   633
+  ]
+ },
+ {
+  "label": "Status",
+  "at": [
+   360,
+   733
+  ]
+ },
+ {
+  "label": "Ready",
+  "at": [
+   360,
+   781
+  ]
+ },
+ {
+  "label": "Version",
+  "at": [
+   360,
+   845
+  ]
+ },
+ {
+  "label": "1.0.497 (553)",
+  "at": [
+   360,
+   893
+  ]
+ },
+ {
+  "label": "Source",
+  "at": [
+   360,
+   957
+  ]
+ },
+ {
+  "label": "GitHub",
+  "at": [
+   360,
+   1005
+  ]
+ },
+ {
+  "label": "APK",
+  "at": [
+   360,
+   1069
+  ]
+ },
+ {
+  "label": "Verified",
+  "at": [
+   360,
+   1117
+  ]
+ },
+ {
+  "label": "Install",
+  "at": [
+   360,
+   1181
+  ]
+ },
+ {
+  "label": "Android installation permission",
+  "at": [
+   360,
+   1229
+  ]
+ },
+ {
+  "label": "Hide What's new",
+  "flags": "tap",
+  "at": [
+   360,
+   1313
+  ]
+ },
+ {
+  "label": "What's new",
+  "at": [
+   330,
+   1313
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   1381
+  ]
+ },
+ {
+  "label": "1.0.494",
+  "at": [
+   360,
+   1381
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap,sel",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "sel",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]

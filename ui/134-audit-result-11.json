@@ -1,0 +1,264 @@
+[
+ {
+  "label": "Verified · 1.0.498",
+  "at": [
+   384,
+   117
+  ]
+ },
+ {
+  "label": "Install verified update",
+  "flags": "tap",
+  "at": [
+   304,
+   201
+  ]
+ },
+ {
+  "label": "Install",
+  "at": [
+   304,
+   201
+  ]
+ },
+ {
+  "label": "Dismiss update banner",
+  "flags": "tap",
+  "at": [
+   644,
+   201
+  ]
+ },
+ {
+  "label": "Back",
+  "flags": "tap",
+  "at": [
+   70,
+   331
+  ]
+ },
+ {
+  "label": "App health audit",
+  "at": [
+   308,
+   331
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   672,
+   331
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   894
+  ]
+ },
+ {
+  "label": "Executed",
+  "at": [
+   360,
+   358
+  ]
+ },
+ {
+  "label": "2,774 / 2,796",
+  "at": [
+   360,
+   382
+  ]
+ },
+ {
+  "label": "Verified upload",
+  "at": [
+   360,
+   451
+  ]
+ },
+ {
+  "label": "Verified upload",
+  "at": [
+   186,
+   451
+  ]
+ },
+ {
+  "label": "Uploaded",
+  "at": [
+   360,
+   509
+  ]
+ },
+ {
+  "label": "https://paste.rs/Xq8O5",
+  "at": [
+   360,
+   565
+  ]
+ },
+ {
+  "label": "https://paste.c-net.org/bd27636e-47c3-75d4-a9e1-3e379cd68ec5",
+  "at": [
+   360,
+   641
+  ]
+ },
+ {
+  "label": "Copy paste.rs link",
+  "flags": "tap",
+  "at": [
+   360,
+   747
+  ]
+ },
+ {
+  "label": "Copy paste.rs link",
+  "at": [
+   361,
+   747
+  ]
+ },
+ {
+  "label": "Copy paste.c-net.org link",
+  "flags": "tap",
+  "at": [
+   360,
+   862
+  ]
+ },
+ {
+  "label": "Copy paste.c-net.org link",
+  "at": [
+   361,
+   862
+  ]
+ },
+ {
+  "label": "Audit history",
+  "at": [
+   360,
+   1061
+  ]
+ },
+ {
+  "label": "Retained runs",
+  "at": [
+   360,
+   1145
+  ]
+ },
+ {
+  "label": "1 / 120",
+  "at": [
+   360,
+   1193
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   1297
+  ]
+ },
+ {
+  "label": "Live checks",
+  "flags": "tap,sel",
+  "at": [
+   140,
+   1297
+  ]
+ },
+ {
+  "label": "Live checks",
+  "at": [
+   140,
+   1298
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   1381
+  ]
+ },
+ {
+  "label": "Performance",
+  "flags": "tap,sel",
+  "at": [
+   149,
+   1381
+  ]
+ },
+ {
+  "label": "UX & fluidity",
+  "flags": "tap",
+  "at": [
+   394,
+   1381
+  ]
+ },
+ {
+  "label": "Coverage",
+  "flags": "tap",
+  "at": [
+   605,
+   1381
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap,sel",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "sel",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]

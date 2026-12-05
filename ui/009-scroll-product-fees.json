@@ -1,0 +1,224 @@
+[
+ {
+  "label": "Verified · 1.0.497",
+  "at": [
+   384,
+   117
+  ]
+ },
+ {
+  "label": "Install verified update",
+  "flags": "tap",
+  "at": [
+   304,
+   201
+  ]
+ },
+ {
+  "label": "Install",
+  "at": [
+   304,
+   201
+  ]
+ },
+ {
+  "label": "Dismiss update banner",
+  "flags": "tap",
+  "at": [
+   644,
+   201
+  ]
+ },
+ {
+  "label": "Back",
+  "flags": "tap",
+  "at": [
+   70,
+   331
+  ]
+ },
+ {
+  "label": "Cairns bank",
+  "at": [
+   264,
+   331
+  ]
+ },
+ {
+  "label": "Share",
+  "flags": "tap",
+  "at": [
+   572,
+   331
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   672,
+   331
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   894
+  ]
+ },
+ {
+  "label": "Hide Product facts",
+  "flags": "tap",
+  "at": [
+   360,
+   473
+  ]
+ },
+ {
+  "label": "Product facts",
+  "at": [
+   328,
+   473
+  ]
+ },
+ {
+  "label": "Features",
+  "at": [
+   360,
+   573
+  ]
+ },
+ {
+  "label": "Early / extra repayments",
+  "at": [
+   190,
+   629
+  ]
+ },
+ {
+  "label": "Conditions apply · Conditions: Unverified",
+  "at": [
+   530,
+   649
+  ]
+ },
+ {
+  "label": "Redraw facility",
+  "at": [
+   190,
+   729
+  ]
+ },
+ {
+  "label": "Conditions apply · Conditions: Unverified",
+  "at": [
+   530,
+   749
+  ]
+ },
+ {
+  "label": "Show Documents",
+  "flags": "tap",
+  "at": [
+   360,
+   998
+  ]
+ },
+ {
+  "label": "Documents",
+  "at": [
+   328,
+   998
+  ]
+ },
+ {
+  "label": "Conditions",
+  "at": [
+   360,
+   1162
+  ]
+ },
+ {
+  "label": "Conditions",
+  "at": [
+   286,
+   1214
+  ]
+ },
+ {
+  "label": "Unverified",
+  "at": [
+   626,
+   1214
+  ]
+ },
+ {
+  "label": "Eligibility",
+  "at": [
+   273,
+   1266
+  ]
+ },
+ {
+  "label": "Unassessed",
+  "at": [
+   613,
+   1266
+  ]
+ },
+ {
+  "label": "Show Recorded criteria",
+  "flags": "tap",
+  "at": [
+   360,
+   1380
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap,sel",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]

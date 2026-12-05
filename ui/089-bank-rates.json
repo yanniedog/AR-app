@@ -1,0 +1,348 @@
+[
+ {
+  "label": "Verified · 1.0.497",
+  "at": [
+   384,
+   117
+  ]
+ },
+ {
+  "label": "Install verified update",
+  "flags": "tap",
+  "at": [
+   304,
+   201
+  ]
+ },
+ {
+  "label": "Install",
+  "at": [
+   304,
+   201
+  ]
+ },
+ {
+  "label": "Dismiss update banner",
+  "flags": "tap",
+  "at": [
+   644,
+   201
+  ]
+ },
+ {
+  "label": "Back",
+  "flags": "tap",
+  "at": [
+   70,
+   331
+  ]
+ },
+ {
+  "label": "Bank rates",
+  "at": [
+   252,
+   331
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   672,
+   331
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   894
+  ]
+ },
+ {
+  "label": "Pending · Observed: 6 Dec 2026 · Pending: 6 Dec 2026",
+  "at": [
+   387,
+   503
+  ]
+ },
+ {
+  "label": "Bank rates",
+  "at": [
+   360,
+   665
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap,sel",
+  "at": [
+   190,
+   781
+  ]
+ },
+ {
+  "label": "Rates",
+  "at": [
+   190,
+   779
+  ]
+ },
+ {
+  "label": "Gap",
+  "flags": "tap",
+  "at": [
+   530,
+   781
+  ]
+ },
+ {
+  "label": "Gap",
+  "at": [
+   530,
+   779
+  ]
+ },
+ {
+  "label": "Home loans",
+  "flags": "tap,sel",
+  "at": [
+   134,
+   917
+  ]
+ },
+ {
+  "label": "Home loans",
+  "at": [
+   133,
+   915
+  ]
+ },
+ {
+  "label": "Savings",
+  "flags": "tap",
+  "at": [
+   360,
+   917
+  ]
+ },
+ {
+  "label": "Savings",
+  "at": [
+   360,
+   915
+  ]
+ },
+ {
+  "label": "Term deposits",
+  "flags": "tap",
+  "at": [
+   587,
+   917
+  ]
+ },
+ {
+  "label": "Term deposits",
+  "at": [
+   586,
+   915
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   1053
+  ]
+ },
+ {
+  "label": "Min",
+  "flags": "tap",
+  "at": [
+   80,
+   1053
+  ]
+ },
+ {
+  "label": "Min",
+  "at": [
+   80,
+   1053
+  ]
+ },
+ {
+  "label": "Mean",
+  "flags": "tap,sel",
+  "at": [
+   203,
+   1053
+  ]
+ },
+ {
+  "label": "Mean",
+  "at": [
+   203,
+   1053
+  ]
+ },
+ {
+  "label": "Median",
+  "flags": "tap",
+  "at": [
+   347,
+   1053
+  ]
+ },
+ {
+  "label": "Median",
+  "at": [
+   347,
+   1053
+  ]
+ },
+ {
+  "label": "Max",
+  "flags": "tap",
+  "at": [
+   484,
+   1053
+  ]
+ },
+ {
+  "label": "Max",
+  "at": [
+   484,
+   1053
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   1189
+  ]
+ },
+ {
+  "label": "1 year",
+  "flags": "tap",
+  "at": [
+   94,
+   1189
+  ]
+ },
+ {
+  "label": "1 year",
+  "at": [
+   94,
+   1189
+  ]
+ },
+ {
+  "label": "All",
+  "flags": "tap,sel",
+  "at": [
+   219,
+   1189
+  ]
+ },
+ {
+  "label": "All",
+  "at": [
+   219,
+   1189
+  ]
+ },
+ {
+  "label": "Big four",
+  "flags": "tap",
+  "at": [
+   356,
+   1189
+  ]
+ },
+ {
+  "label": "Big four",
+  "at": [
+   356,
+   1189
+  ]
+ },
+ {
+  "label": "All banks",
+  "flags": "tap,sel",
+  "at": [
+   525,
+   1189
+  ]
+ },
+ {
+  "label": "All banks",
+  "at": [
+   525,
+   1189
+  ]
+ },
+ {
+  "label": "Products · Advertised rate",
+  "at": [
+   360,
+   1297
+  ]
+ },
+ {
+  "label": "Missing observations · 6",
+  "at": [
+   360,
+   1375
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap,sel",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "sel",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]

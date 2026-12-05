@@ -1,0 +1,182 @@
+[
+ {
+  "label": "Verified · 1.0.497",
+  "at": [
+   384,
+   117
+  ]
+ },
+ {
+  "label": "Install verified update",
+  "flags": "tap",
+  "at": [
+   304,
+   201
+  ]
+ },
+ {
+  "label": "Install",
+  "at": [
+   304,
+   201
+  ]
+ },
+ {
+  "label": "Dismiss update banner",
+  "flags": "tap",
+  "at": [
+   644,
+   201
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   361,
+   331
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   673,
+   331
+  ]
+ },
+ {
+  "label": "Pending · Observed: 6 Dec 2026 · Pending: 6 Dec 2026",
+  "at": [
+   387,
+   479
+  ]
+ },
+ {
+  "label": "No saved rates",
+  "at": [
+   360,
+   855
+  ]
+ },
+ {
+  "label": "Home loans",
+  "flags": "tap,sel",
+  "at": [
+   144,
+   1047
+  ]
+ },
+ {
+  "label": "Home loans",
+  "at": [
+   144,
+   1045
+  ]
+ },
+ {
+  "label": "Savings",
+  "flags": "tap",
+  "at": [
+   360,
+   1047
+  ]
+ },
+ {
+  "label": "Savings",
+  "at": [
+   360,
+   1045
+  ]
+ },
+ {
+  "label": "Term deposits",
+  "flags": "tap",
+  "at": [
+   576,
+   1047
+  ]
+ },
+ {
+  "label": "Term deposits",
+  "at": [
+   576,
+   1045
+  ]
+ },
+ {
+  "label": "Add my rate",
+  "flags": "tap",
+  "at": [
+   360,
+   1159
+  ]
+ },
+ {
+  "label": "Add my rate",
+  "at": [
+   361,
+   1160
+  ]
+ },
+ {
+  "label": "Browse rates",
+  "flags": "tap",
+  "at": [
+   360,
+   1281
+  ]
+ },
+ {
+  "label": "Browse rates",
+  "at": [
+   361,
+   1281
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap,sel",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "sel",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]
