@@ -191,4 +191,124 @@ describe('bankFavourabilityRanking', () => {
     expect(early.adverseEvents).toBe(0);
     expect(rows.every((row) => payload.banks[row.provider])).toBe(true);
   });
+
+  test('adverse moves later hurt less for mortgages and savings', () => {
+    const mortgage: BankInsightsPayload = {
+      schema_version: 1,
+      run_date: '2026-06-01',
+      run_dates: ['2026-03-01', '2026-04-01', '2026-05-01', '2026-06-01'],
+      banks: {
+        EarlyHike: {
+          Mortgage: {
+            median: [0.05, 0.055, 0.055, 0.055],
+            best: [0.048, 0.053, 0.053, 0.053],
+            count: [6, 6, 6, 6],
+          },
+        },
+        LateHike: {
+          Mortgage: {
+            median: [0.05, 0.05, 0.05, 0.055],
+            best: [0.048, 0.048, 0.048, 0.053],
+            count: [6, 6, 6, 6],
+          },
+        },
+      },
+      events: [
+        {
+          date: '2026-04-01',
+          provider: 'EarlyHike',
+          section: 'Mortgage',
+          dir: 'hike',
+          moved: 6,
+          total: 6,
+          avg_bps: 50,
+        },
+        {
+          date: '2026-06-01',
+          provider: 'LateHike',
+          section: 'Mortgage',
+          dir: 'hike',
+          moved: 6,
+          total: 6,
+          avg_bps: 50,
+        },
+      ],
+    };
+    const mortgageRows = bankFavourabilityRanking(mortgage, 'Mortgage', 120);
+    expect(mortgageRows[0]!.provider).toBe('LateHike');
+    expect(mortgageRows[0]!.moveBpsDays).toBeGreaterThan(mortgageRows[1]!.moveBpsDays);
+
+    const savings: BankInsightsPayload = {
+      schema_version: 1,
+      run_date: '2026-06-01',
+      run_dates: ['2026-03-01', '2026-04-01', '2026-05-01', '2026-06-01'],
+      banks: {
+        EarlyCut: {
+          Savings: {
+            median: [0.045, 0.04, 0.04, 0.04],
+            best: [0.047, 0.042, 0.042, 0.042],
+            count: [4, 4, 4, 4],
+          },
+        },
+        LateCut: {
+          Savings: {
+            median: [0.045, 0.045, 0.045, 0.04],
+            best: [0.047, 0.047, 0.047, 0.042],
+            count: [4, 4, 4, 4],
+          },
+        },
+      },
+      events: [
+        {
+          date: '2026-04-01',
+          provider: 'EarlyCut',
+          section: 'Savings',
+          dir: 'cut',
+          moved: 4,
+          total: 4,
+          avg_bps: -50,
+        },
+        {
+          date: '2026-06-01',
+          provider: 'LateCut',
+          section: 'Savings',
+          dir: 'cut',
+          moved: 4,
+          total: 4,
+          avg_bps: -50,
+        },
+      ],
+    };
+    const savingsRows = bankFavourabilityRanking(savings, 'Savings', 120);
+    expect(savingsRows[0]!.provider).toBe('LateCut');
+    expect(savingsRows[0]!.moveBpsDays).toBeGreaterThan(savingsRows[1]!.moveBpsDays);
+  });
+
+  test('excludes snapshot-only providers without comparable history', () => {
+    const payload: BankInsightsPayload = {
+      schema_version: 1,
+      run_date: '2026-06-01',
+      run_dates: ['2026-05-01', '2026-06-01'],
+      banks: {
+        SnapshotOnly: {
+          Mortgage: {
+            median: [null, 0.08],
+            best: [null, 0.075],
+            count: [null, 3],
+          },
+        },
+        ObservedLow: {
+          Mortgage: {
+            median: [0.06, 0.06],
+            best: [0.055, 0.055],
+            count: [8, 8],
+          },
+        },
+      },
+      events: [],
+    };
+    const rows = bankFavourabilityRanking(payload, 'Mortgage', 60);
+    expect(rows.map((row) => row.provider)).toEqual(['ObservedLow']);
+    expect(rows[0]!.observationDays).toBeGreaterThan(0);
+  });
 });

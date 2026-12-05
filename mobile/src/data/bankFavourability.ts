@@ -110,18 +110,18 @@ function intervalTimingWeight(
 
 /**
  * Favourable moves sooner score higher; adverse moves later hurt less.
- * Factor is in (0, 2], applied to the customer-signed move magnitude.
+ * Factor is in [1, 2], applied to the customer-signed move magnitude.
+ * Early adverse (negative × high factor) penalises more; late adverse less.
  */
 function moveTimingFactor(
   customerBps: number,
   delayDays: number,
   windowDays: number,
 ): number {
+  if (customerBps === 0) return 1;
   const span = Math.max(1, windowDays);
   const progress = Math.min(1, Math.max(0, delayDays / span));
-  if (customerBps > 0) return 2 - progress;
-  if (customerBps < 0) return progress;
-  return 1;
+  return 2 - progress;
 }
 
 function median(values: number[]): number | null {
@@ -186,6 +186,9 @@ function scoreProvider(
   }
 
   if (lastMedian == null || firstMedian == null) return null;
+  // Snapshot-only series (one in-window median, no held interval) cannot
+  // establish a trend; excluding them keeps unverified history out of ranks.
+  if (observationDays <= 0) return null;
 
   let moveBpsDays = 0;
   let favourableEvents = 0;
