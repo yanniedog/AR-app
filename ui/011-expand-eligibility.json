@@ -1,0 +1,216 @@
+[
+ {
+  "label": "Navigate up",
+  "flags": "tap",
+  "at": [
+   56,
+   141
+  ]
+ },
+ {
+  "label": "Momentum Home Loan 60-80LVR - Owner Occupier - Variable - P&I SO",
+  "at": [
+   318,
+   142
+  ]
+ },
+ {
+  "label": "Share",
+  "flags": "tap",
+  "at": [
+   540,
+   141
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   640,
+   141
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   795
+  ]
+ },
+ {
+  "label": "Show Mortgage · History",
+  "flags": "tap",
+  "at": [
+   360,
+   238
+  ]
+ },
+ {
+  "label": "Mortgage · History",
+  "at": [
+   328,
+   218
+  ]
+ },
+ {
+  "label": "Show Features",
+  "flags": "tap",
+  "at": [
+   360,
+   456
+  ]
+ },
+ {
+  "label": "Features",
+  "at": [
+   328,
+   456
+  ]
+ },
+ {
+  "label": "Hide Eligibility",
+  "flags": "tap",
+  "at": [
+   360,
+   697
+  ]
+ },
+ {
+  "label": "Eligibility",
+  "at": [
+   328,
+   697
+  ]
+ },
+ {
+  "label": "Individual applicants",
+  "at": [
+   190,
+   797
+  ]
+ },
+ {
+  "label": "Required",
+  "at": [
+   530,
+   797
+  ]
+ },
+ {
+  "label": "Minimum age",
+  "at": [
+   190,
+   857
+  ]
+ },
+ {
+  "label": "18 years",
+  "at": [
+   530,
+   857
+  ]
+ },
+ {
+  "label": "Employment status",
+  "at": [
+   190,
+   917
+  ]
+ },
+ {
+  "label": "Unknown",
+  "at": [
+   530,
+   917
+  ]
+ },
+ {
+  "label": "Residency status",
+  "at": [
+   190,
+   977
+  ]
+ },
+ {
+  "label": "Permanent resident",
+  "at": [
+   530,
+   977
+  ]
+ },
+ {
+  "label": "Other criterion · 2",
+  "at": [
+   190,
+   1037
+  ]
+ },
+ {
+  "label": "Unknown",
+  "at": [
+   530,
+   1037
+  ]
+ },
+ {
+  "label": "Show Constraints",
+  "flags": "tap",
+  "at": [
+   360,
+   1266
+  ]
+ },
+ {
+  "label": "Constraints",
+  "at": [
+   328,
+   1266
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap,sel",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]

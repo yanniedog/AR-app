@@ -1,0 +1,234 @@
+[
+ {
+  "label": "Navigate up",
+  "flags": "tap",
+  "at": [
+   56,
+   141
+  ]
+ },
+ {
+  "label": "Momentum Home Loan 60-80LVR - Owner Occupier - Variable - P&I SO",
+  "at": [
+   318,
+   142
+  ]
+ },
+ {
+  "label": "Share",
+  "flags": "tap",
+  "at": [
+   540,
+   141
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   640,
+   141
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   795
+  ]
+ },
+ {
+  "label": "Digital banking",
+  "at": [
+   190,
+   215
+  ]
+ },
+ {
+  "label": "Conditions apply · Conditions: Unverified",
+  "at": [
+   530,
+   235
+  ]
+ },
+ {
+  "label": "Early / extra repayments",
+  "at": [
+   190,
+   313
+  ]
+ },
+ {
+  "label": "Conditions apply · Conditions: Unverified",
+  "at": [
+   530,
+   333
+  ]
+ },
+ {
+  "label": "NPP payments",
+  "at": [
+   190,
+   413
+  ]
+ },
+ {
+  "label": "Yes",
+  "at": [
+   530,
+   413
+  ]
+ },
+ {
+  "label": "PayID",
+  "at": [
+   190,
+   473
+  ]
+ },
+ {
+  "label": "Conditions apply · Conditions: Unverified",
+  "at": [
+   530,
+   493
+  ]
+ },
+ {
+  "label": "Offset account",
+  "at": [
+   190,
+   573
+  ]
+ },
+ {
+  "label": "Conditions apply · Conditions: Unverified",
+  "at": [
+   530,
+   593
+  ]
+ },
+ {
+  "label": "Other feature · 9",
+  "at": [
+   190,
+   673
+  ]
+ },
+ {
+  "label": "Conditions apply · Conditions: Unverified",
+  "at": [
+   530,
+   693
+  ]
+ },
+ {
+  "label": "Redraw facility",
+  "at": [
+   190,
+   773
+  ]
+ },
+ {
+  "label": "Conditions apply · Conditions: Unverified",
+  "at": [
+   530,
+   793
+  ]
+ },
+ {
+  "label": "Show Documents",
+  "flags": "tap",
+  "at": [
+   360,
+   1042
+  ]
+ },
+ {
+  "label": "Documents",
+  "at": [
+   328,
+   1042
+  ]
+ },
+ {
+  "label": "Conditions",
+  "at": [
+   360,
+   1206
+  ]
+ },
+ {
+  "label": "Conditions",
+  "at": [
+   286,
+   1258
+  ]
+ },
+ {
+  "label": "Unverified",
+  "at": [
+   626,
+   1258
+  ]
+ },
+ {
+  "label": "Eligibility",
+  "at": [
+   273,
+   1310
+  ]
+ },
+ {
+  "label": "Unassessed",
+  "at": [
+   613,
+   1310
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap,sel",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]
