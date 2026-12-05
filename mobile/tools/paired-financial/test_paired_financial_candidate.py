@@ -64,6 +64,12 @@ class GitHubApiBackoff(unittest.TestCase):
         self.assertEqual(run.call_count, 1)
         sleep.assert_not_called()
 
+    def test_api_rejects_unexpected_endpoint_shapes(self):
+        with patch.object(candidate.subprocess, 'run') as run:
+            with self.assertRaisesRegex(ValueError, 'unexpected GitHub API path'):
+                candidate.api('actions/runs/1; rm -rf /')
+        run.assert_not_called()
+
 
 class PrBuildImport(unittest.TestCase):
     def test_source_must_identify_this_pr_event_workflow_and_both_exact_commits(self):

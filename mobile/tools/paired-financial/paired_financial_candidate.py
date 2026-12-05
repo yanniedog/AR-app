@@ -55,14 +55,19 @@ def rate_limit_wait_seconds(text, attempt, remaining):
 
 
 def api(path, binary=False):
-    # Argv list (no shell). REPO is fixed; path is an internal Actions endpoint.
-    cmd = ['gh', 'api', f'repos/{REPO}/{path}']
+    # Reject unexpected endpoint shapes before argv assembly. Executable and
+    # subcommand stay fixed literals; shell=False keeps this off the shell path.
+    if not isinstance(path, str) or not re.fullmatch(r'[A-Za-z0-9_./?=&\-%]+', path):
+        raise ValueError('Refusing unexpected GitHub API path')
+    endpoint = f'repos/{REPO}/{path}'
     deadline = time.monotonic() + API_RATE_LIMIT_BUDGET_SECONDS
     attempt = 0
     while True:
-        proc = subprocess.run(cmd, capture_output=True, timeout=180)
+        proc = subprocess.run(
+            ['gh', 'api', endpoint], capture_output=True, timeout=180, shell=False)
         if proc.returncode == 0:
             return proc.stdout if binary else json.loads(proc.stdout)
+        cmd = ['gh', 'api', endpoint]
         if not rate_limited_response(proc.returncode, proc.stdout, proc.stderr):
             raise GitHubApiError(proc.returncode, cmd, output=proc.stdout, stderr=proc.stderr)
         remaining = deadline - time.monotonic()
