@@ -6,17 +6,27 @@ import subprocess
 
 from paired_financial_candidate import api, REPO
 
+# One-shot reference selection must not re-hit the same Actions endpoints while
+# scanning retained pairs; polling importers keep calling api() uncached.
+_READS = {}
+
+
+def read(path):
+    if path not in _READS:
+        _READS[path] = api(path)
+    return _READS[path]
+
 
 def attempt_jobs(run):
     rid, attempt = run['id'], run['run_attempt']
     try:
-        return api(f'actions/runs/{rid}/attempts/{attempt}/jobs?per_page=100')['jobs']
+        return read(f'actions/runs/{rid}/attempts/{attempt}/jobs?per_page=100')['jobs']
     except (subprocess.CalledProcessError, subprocess.TimeoutExpired):
         # The latest listing can include work from another attempt. Every
         # returned job and the current run must independently bind to this attempt.
-        listing = api(f'actions/runs/{rid}/jobs?filter=latest&per_page=100')
+        listing = read(f'actions/runs/{rid}/jobs?filter=latest&per_page=100')
         jobs = listing['jobs']
-        current = api(f'actions/runs/{rid}')
+        current = read(f'actions/runs/{rid}')
         if (listing['total_count'] != len(jobs) or not jobs or
                 current['id'] != rid or current['run_attempt'] != attempt or
                 current['head_sha'] != run['head_sha'] or current['status'] != 'completed' or
@@ -26,7 +36,7 @@ def attempt_jobs(run):
         return jobs
 
 workflow = 'paired-financial-evidence.yml'
-runs = api('actions/workflows/' + workflow + '/runs?event=workflow_dispatch&branch=main&per_page=60')
+runs = read('actions/workflows/' + workflow + '/runs?event=workflow_dispatch&branch=main&per_page=60')
 # Exercise both affected feature references on their own retained APK and edition.
 pairs = []
 seen = set()
@@ -44,7 +54,7 @@ for run in runs['workflow_runs']:
     if not all(name in passed for name in ('inputs','build',f'android (base, {match[2]})',f'android (candidate, {match[3]})')):
         continue
     names = [f'paired-{prefix}-{attempt}' for prefix in ('inputs','apk-base','apk-candidate')]
-    assets = api(f'actions/runs/{run_id}/artifacts?per_page=100')['artifacts']
+    assets = read(f'actions/runs/{run_id}/artifacts?per_page=100')['artifacts']
     selected = [a for a in assets if a['name'] in names and not a['expired'] and a['workflow_run']['id'] == run_id]
     if sorted(a['name'] for a in selected) != sorted(names):
         continue

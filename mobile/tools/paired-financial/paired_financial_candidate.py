@@ -13,11 +13,34 @@ from zipfile import ZipFile
 
 WORKFLOW = 'paired-financial-candidate.yml'
 REPO = 'yanniedog/AR-app'
+# Bounded waits after installation HTTP 403 / rate-limit responses so native
+# financial prequalification completes instead of skipping Android jobs.
+API_RATE_LIMIT_BACKOFF_SECONDS = (5, 15, 45, 90)
+
+
+def rate_limited_response(returncode, stdout=b'', stderr=b''):
+    if returncode == 0:
+        return False
+    text = b'\n'.join(part for part in (stderr, stdout) if part).decode('utf-8', 'replace')
+    lowered = text.lower()
+    return 'rate limit' in lowered or 'http 403' in lowered or 'api rate limit exceeded' in lowered
 
 
 def api(path, binary=False):
-    data = subprocess.check_output(['gh', 'api', f'repos/{REPO}/{path}'], timeout=180)
-    return data if binary else json.loads(data)
+    cmd = ['gh', 'api', f'repos/{REPO}/{path}']
+    for attempt, delay in enumerate((0, *API_RATE_LIMIT_BACKOFF_SECONDS)):
+        if delay:
+            time.sleep(delay)
+        proc = subprocess.run(cmd, capture_output=True, timeout=180)
+        if proc.returncode == 0:
+            return proc.stdout if binary else json.loads(proc.stdout)
+        if not rate_limited_response(proc.returncode, proc.stdout, proc.stderr):
+            raise subprocess.CalledProcessError(
+                proc.returncode, cmd, output=proc.stdout, stderr=proc.stderr)
+        if attempt == len(API_RATE_LIMIT_BACKOFF_SECONDS):
+            raise subprocess.CalledProcessError(
+                proc.returncode, cmd, output=proc.stdout, stderr=proc.stderr)
+    raise RuntimeError('unreachable GitHub API retry state')
 
 
 def source_run(run, pr, base, head):

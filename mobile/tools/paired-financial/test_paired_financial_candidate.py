@@ -1,12 +1,43 @@
 """Protected import rejects missing workflow provenance and candidate-controlled filenames."""
 import hashlib
 import io
+import json
+import subprocess
 import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
 from zipfile import ZipFile
 import paired_financial_candidate as candidate
+
+
+class GitHubApiBackoff(unittest.TestCase):
+    def test_rate_limit_detection_covers_installation_403_text(self):
+        message = b'gh: API rate limit exceeded for installation. (HTTP 403)\n'
+        self.assertTrue(candidate.rate_limited_response(1, b'', message))
+        self.assertFalse(candidate.rate_limited_response(1, b'', b'Not Found (HTTP 404)\n'))
+        self.assertFalse(candidate.rate_limited_response(0, b'{}', b''))
+
+    def test_api_retries_rate_limits_with_bounded_backoff_then_succeeds(self):
+        payloads = [
+            subprocess.CompletedProcess(['gh', 'api'], 1, b'', b'API rate limit exceeded (HTTP 403)'),
+            subprocess.CompletedProcess(['gh', 'api'], 0, json.dumps({'ok': True}).encode(), b''),
+        ]
+        sleeps = []
+        with patch.object(candidate.subprocess, 'run', side_effect=payloads) as run, \
+                patch.object(candidate.time, 'sleep', side_effect=sleeps.append):
+            self.assertEqual(candidate.api('actions/runs/1'), {'ok': True})
+        self.assertEqual(run.call_count, 2)
+        self.assertEqual(sleeps, [candidate.API_RATE_LIMIT_BACKOFF_SECONDS[0]])
+
+    def test_api_does_not_retry_non_rate_limit_failures(self):
+        failure = subprocess.CompletedProcess(['gh', 'api'], 1, b'', b'Not Found (HTTP 404)\n')
+        with patch.object(candidate.subprocess, 'run', return_value=failure) as run, \
+                patch.object(candidate.time, 'sleep') as sleep:
+            with self.assertRaises(subprocess.CalledProcessError):
+                candidate.api('actions/runs/missing')
+        self.assertEqual(run.call_count, 1)
+        sleep.assert_not_called()
 
 
 class PrBuildImport(unittest.TestCase):
