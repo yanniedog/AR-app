@@ -50,12 +50,6 @@
     "why": "Check that saved Savings accounts excluded from the standard view are labelled and can open their exact rate. Savings list, saved requirement and visible counts, Clear all filters under the toolbar whenever any filter, search, scope or saved requirement is active, Clear Savings requirements action, rows limited to products with a lender rate page by default; Show saved matches / Reset Rates view recovery when only 0.00% matches remain, and selected Chip / IconAction contrast on primaryMuted"
   },
   {
-    "name": "bank-rates",
-    "open": "/bank-rates",
-    "scroll": 0,
-    "why": "bank rates"
-  },
-  {
     "name": "compare",
     "open": "/compare",
     "scroll": 0,
@@ -101,6 +95,13 @@
     "open": "/rba-response",
     "scroll": 0,
     "why": "RBA response"
+  },
+  {
+    "name": "market-customer-benefit",
+    "open": "/market",
+    "scroll": 0,
+    "visibleContains": "Customer benefit",
+    "why": "Market Customer benefit board ranks banks by rate magnitude and timing favourability for the active section; verify dense rank, bp·days score, vs-peers and magnitude rows without marketing copy"
   },
   {
     "name": "settings",
