@@ -92,8 +92,8 @@ export function mergeHistoryFromCores(
 }
 
 export async function fetchDatesIndexJson(url: string = DATES_INDEX_URL): Promise<DatesIndex> {
-  const sep = url.includes('?') ? '&' : '?';
-  const text = await downloadInflate(`${url}${sep}_=${Date.now()}`, undefined, {
+  // Stable URL: ≤30s mutable-tag lag is accepted; Worker concurrency is AR-local.
+  const text = await downloadInflate(url, undefined, {
     fileName: 'dates-index.json', maxCompressedBytes: 2 * 1024 * 1024,
     maxInflatedBytes: 2 * 1024 * 1024, expectedEncoding: 'identity', allowEncrypted: false,
   });
