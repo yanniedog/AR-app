@@ -1,0 +1,293 @@
+[
+ {
+  "label": "Verified · 1.0.486",
+  "at": [
+   384,
+   117
+  ]
+ },
+ {
+  "label": "Install verified update",
+  "flags": "tap",
+  "at": [
+   304,
+   201
+  ]
+ },
+ {
+  "label": "Install",
+  "at": [
+   304,
+   201
+  ]
+ },
+ {
+  "label": "Dismiss update banner",
+  "flags": "tap",
+  "at": [
+   644,
+   201
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   361,
+   331
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   673,
+   331
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   894
+  ]
+ },
+ {
+  "label": "Your entered rates",
+  "at": [
+   360,
+   471
+  ]
+ },
+ {
+  "label": "Home loans",
+  "flags": "tap,sel",
+  "at": [
+   134,
+   596
+  ]
+ },
+ {
+  "label": "Home loans",
+  "at": [
+   133,
+   594
+  ]
+ },
+ {
+  "label": "Savings",
+  "flags": "tap",
+  "at": [
+   360,
+   596
+  ]
+ },
+ {
+  "label": "Savings",
+  "at": [
+   360,
+   594
+  ]
+ },
+ {
+  "label": "Term deposits",
+  "flags": "tap",
+  "at": [
+   587,
+   596
+  ]
+ },
+ {
+  "label": "Term deposits",
+  "at": [
+   586,
+   594
+  ]
+ },
+ {
+  "label": "Add my rate",
+  "flags": "tap",
+  "at": [
+   360,
+   708
+  ]
+ },
+ {
+  "label": "Add my rate",
+  "at": [
+   361,
+   709
+  ]
+ },
+ {
+  "label": "Entered rates",
+  "at": [
+   114,
+   824
+  ]
+ },
+ {
+  "label": "This device",
+  "at": [
+   617,
+   824
+  ]
+ },
+ {
+  "label": "Saved rates",
+  "at": [
+   237,
+   904
+  ]
+ },
+ {
+  "label": "Compare",
+  "flags": "tap",
+  "at": [
+   585,
+   926
+  ]
+ },
+ {
+  "label": "Compare",
+  "at": [
+   585,
+   926
+  ]
+ },
+ {
+  "label": "Home loans",
+  "at": [
+   360,
+   1027
+  ]
+ },
+ {
+  "label": "View Cairns bank · History · Freshness · Unknown",
+  "flags": "tap",
+  "at": [
+   104,
+   1135
+  ]
+ },
+ {
+  "label": "CLASSIC HOME LOAN VARIABLE 60-80 LVR PI, Cairns bank, Comparison rate 6.00%, Advertised rate 6.54% · Variable · Principa",
+  "flags": "tap",
+  "at": [
+   328,
+   1135
+  ]
+ },
+ {
+  "label": "Cairns · CLASSIC HOME LOAN VARIABLE 60-80 LVR PI",
+  "id": "compact-product-name",
+  "at": [
+   328,
+   1094
+  ]
+ },
+ {
+  "label": "Remove, CLASSIC HOME LOAN VARIABLE 60-80 LVR PI, Cairns bank, Comparison rate 6.00%",
+  "id": "rate-save:Cairns%20bank%7CL21_CLASSIC_PI_60_80%7CRESIDENTIAL_MORTGAGES%7CCLASSIC%20HOME%20LOAN%20VARIABLE%2060-80%20LVR%20PI:1",
+  "flags": "tap,sel",
+  "at": [
+   528,
+   1135
+  ]
+ },
+ {
+  "label": "Enable alerts · Cairns bank · CLASSIC HOME LOAN VARIABLE 60-80 LVR PI",
+  "flags": "tap",
+  "at": [
+   640,
+   1135
+  ]
+ },
+ {
+  "label": "View MoveBank · History · Freshness · Unknown",
+  "flags": "tap",
+  "at": [
+   104,
+   1279
+  ]
+ },
+ {
+  "label": "Owner Occupier P&I No Offset Mortgage, MoveBank, Comparison rate 6.15%, Advertised rate 6.29% · Variable · Principal & i",
+  "flags": "tap",
+  "at": [
+   328,
+   1279
+  ]
+ },
+ {
+  "label": "MoveBank · Owner Occupier P&I No Offset Mortgage",
+  "id": "compact-product-name",
+  "at": [
+   328,
+   1238
+  ]
+ },
+ {
+  "label": "Remove, Owner Occupier P&I No Offset Mortgage, MoveBank, Comparison rate 6.15%",
+  "id": "rate-save:MoveBank%7Cc97be183-2fcb-4743-954a-91d9e7fe461c%7CRESIDENTIAL_MORTGAGES%7COwner%20Occupier%20P%26I%20No%20Offset%20Mortgage:4",
+  "flags": "tap,sel",
+  "at": [
+   528,
+   1279
+  ]
+ },
+ {
+  "label": "Enable alerts · MoveBank · Owner Occupier P&I No Offset Mortgage",
+  "flags": "tap",
+  "at": [
+   640,
+   1279
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap,sel",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "sel",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]

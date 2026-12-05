@@ -1,0 +1,2139 @@
+
+===== 001-cold-start =====
+12-05 07:19:55.975 W/australianrates( 4906): Known variants: atom, sandybridge, silvermont, goldmont, goldmont-plus, tremont, kabylake, default
+12-05 07:19:55.975 W/australianrates( 4906): Unexpected CPU variant for x86: x86_64.
+12-05 07:19:55.976 E/australianrates( 4906): Not starting debugger since process cannot load the jdwp agent.
+12-05 07:19:56.385 W/SoLoader( 4906): Initializing SoLoader: 0
+12-05 07:19:56.385 W/SoLoader( 4906): Previously recorded 0 base apk paths.
+12-05 07:19:56.385 W/SoLoader( 4906): Recording new base apk path: /data/app/~~CCZDvHvSNBaXXEDjWk0EGw==/com.eyex.australianrates-qUupkx4IdWPbG4VbfPt7-w==/base.apk
+12-05 07:19:56.408 W/SoLoader( 4906): SoLoader initialized: 8
+12-05 07:19:56.546 W/unknown:BridgelessReact( 4906): ReactHost{0}.startSurface(surfaceId = 0): Schedule
+12-05 07:19:56.548 W/unknown:BridgelessReact( 4906): ReactHost{0}.attachSurface(surfaceId = 0)
+12-05 07:19:56.549 W/unknown:BridgelessReact( 4906): ReactHost{0}.getJSBundleLoader()
+12-05 07:19:56.549 W/unknown:BridgelessReact( 4906): ReactHost{0}.getOrCreateReactContext(): Creating BridgelessReactContext
+12-05 07:19:56.549 W/unknown:BridgelessReact( 4906): ReactHost{0}.getOrCreateReactInstanceTask()
+12-05 07:19:56.549 W/unknown:BridgelessReact( 4906): ReactHost{0}.getOrCreateReactInstanceTask(): Creating ReactInstance
+12-05 07:19:56.549 W/unknown:BridgelessReact( 4906): ReactHost{0}.getOrCreateReactInstanceTask(): Start
+12-05 07:19:56.565 W/unknown:BridgelessReact( 4906): ReactHost{0}.onHostResume(activity)
+12-05 07:19:56.566 W/unknown:BridgelessReact( 4906): ReactContext.onHostResume()
+12-05 07:19:56.576 W/OpenGLRenderer( 4906): Unknown dataspace 0
+12-05 07:19:56.685 W/OpenGLRenderer( 4906): Failed to initialize 101010-2 format, error = EGL_SUCCESS
+12-05 07:19:56.771 W/unknown:BridgelessReact( 4906): ReactHost{0}.getOrCreateReactInstanceTask(): Loading JS Bundle
+12-05 07:19:56.789 W/unknown:ViewManagerPropertyUpdater( 4906): Could not find generated setter for class com.th3rdwave.safeareacontext.SafeAreaProviderManager
+12-05 07:19:56.791 W/unknown:ViewManagerPropertyUpdater( 4906): Could not find generated setter for class com.facebook.react.uimanager.U
+12-05 07:19:56.792 W/unknown:ViewManagerPropertyUpdater( 4906): Could not find generated setter for class com.swmansion.rnscreens.ScreenFooterManager
+12-05 07:19:56.792 W/unknown:ViewManagerPropertyUpdater( 4906): Could not find generated setter for class com.swmansion.rnscreens.SearchBarManager
+12-05 07:19:56.792 W/unknown:ViewManagerPropertyUpdater( 4906): Could not find generated setter for class com.swmansion.rnscreens.gamma.tabs.TabScreenViewManager
+12-05 07:19:56.793 W/unknown:ViewManagerPropertyUpdater( 4906): Could not find generated setter for class com.swmansion.rnscreens.ScreenContainerViewManager
+12-05 07:19:56.794 W/unknown:ViewManagerPropertyUpdater( 4906): Could not find generated setter for class com.swmansion.rnscreens.ModalScreenViewManager
+12-05 07:19:56.794 W/unknown:ViewManagerPropertyUpdater( 4906): Could not find generated setter for class com.swmansion.rnscreens.gamma.tabs.TabsHostViewManager
+12-05 07:19:56.795 W/unknown:ViewManagerPropertyUpdater( 4906): Could not find generated setter for class com.swmansion.rnscreens.ScreenStackHeaderConfigViewManager
+12-05 07:19:56.796 W/unknown:ViewManagerPropertyUpdater( 4906): Could not find generated setter for class com.swmansion.rnscreens.ScreenContentWrapperManager
+12-05 07:19:56.797 W/unknown:ViewManagerPropertyUpdater( 4906): Could not find generated setter for class com.th3rdwave.safeareacontext.SafeAreaViewManager
+12-05 07:19:56.797 W/unknown:ViewManagerPropertyUpdater( 4906): Could not find generated setter for class com.th3rdwave.safeareacontext.p
+12-05 07:19:56.797 W/unknown:ViewManagerPropertyUpdater( 4906): Could not find generated setter for class expo.modules.kotlin.views.GroupViewManagerWrapper
+12-05 07:19:56.798 W/unknown:ViewManagerPropertyUpdater( 4906): Could not find generated setter for class com.swmansion.rnscreens.ScreenStackHeaderSubviewManager
+12-05 07:19:56.798 W/unknown:ViewManagerPropertyUpdater( 4906): Could not find generated setter for class com.swmansion.rnscreens.ScreenStackViewManager
+12-05 07:19:56.798 W/unknown:ViewManagerPropertyUpdater( 4906): Could not find generated setter for class com.swmansion.rnscreens.ScreenViewManager
+12-05 07:19:56.804 W/unknown:ViewManagerPropertyUpdater( 4906): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$DefsViewManager
+12-05 07:19:56.810 W/unknown:BridgelessReact( 4906): ReactHost{0}.getOrCreateReactInstanceTask(): Calling DevSupportManagerBase.onNewReactContextCreated(reactContext)
+12-05 07:19:56.811 W/unknown:BridgelessReact( 4906): ReactHost{0}.startSurface(surfaceId = 0): Execute
+12-05 07:19:56.812 W/unknown:ViewManagerPropertyUpdater( 4906): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$FeMergeManager
+12-05 07:19:56.812 W/unknown:ViewManagerPropertyUpdater( 4906): Could not find generated setter for class com.horcrux.svg.VirtualViewManager$c
+12-05 07:19:56.813 W/unknown:ViewManagerPropertyUpdater( 4906): Could not find generated setter for class com.facebook.react.views.safeareaview.ReactSafeAreaViewManager
+12-05 07:19:56.813 W/unknown:ViewManagerPropertyUpdater( 4906): Could not find generated setter for class com.facebook.react.views.safeareaview.c
+12-05 07:19:56.814 W/unknown:ViewManagerPropertyUpdater( 4906): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$LinearGradientManager
+12-05 07:19:56.815 W/unknown:ViewManagerPropertyUpdater( 4906): Could not find generated setter for class com.facebook.react.views.progressbar.ReactProgressBarViewManager
+12-05 07:19:56.815 W/unknown:ViewManagerPropertyUpdater( 4906): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$FeGaussianBlurManager
+12-05 07:19:56.816 W/unknown:ViewManagerPropertyUpdater( 4906): Could not find generated setter for class com.facebook.react.views.progressbar.b
+12-05 07:19:56.816 W/unknown:ViewManagerPropertyUpdater( 4906): Could not find generated setter for class com.facebook.react.views.scroll.ReactHorizontalScrollViewManager
+12-05 07:19:56.817 W/unknown:ViewManagerPropertyUpdater( 4906): Could not find generated setter for class com.facebook.react.views.text.ReactTextViewManager
+12-05 07:19:56.818 W/unknown:ViewManagerPropertyUpdater( 4906): Could not find generated setter for class com.facebook.react.views.text.k
+12-05 07:19:56.819 W/unknown:ViewManagerPropertyUpdater( 4906): Could not find generated setter for class com.facebook.react.views.scroll.ReactHorizontalScrollContainerViewManager
+12-05 07:19:56.819 W/unknown:ViewManagerPropertyUpdater( 4906): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$FeColorMatrixManager
+12-05 07:19:56.820 W/unknown:ViewManagerPropertyUpdater( 4906): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$ClipPathViewManager
+12-05 07:19:56.821 W/unknown:ViewManagerPropertyUpdater( 4906): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$SymbolManager
+12-05 07:19:56.822 W/unknown:ViewManagerPropertyUpdater( 4906): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$FeBlendManager
+12-05 07:19:56.822 W/unknown:ViewManagerPropertyUpdater( 4906): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$PatternManager
+12-05 07:19:56.823 W/unknown:BridgelessReact( 4906): ReactContext.onHostResume()
+12-05 07:19:56.825 W/unknown:BridgelessReact( 4906): ReactHost{0}.getOrCreateReactInstanceTask(): Executing ReactInstanceEventListeners
+12-05 07:19:56.826 W/unknown:ViewManagerPropertyUpdater( 4906): Could not find generated setter for class com.facebook.react.views.view.ReactViewManager
+12-05 07:19:56.827 W/unknown:ViewManagerPropertyUpdater( 4906): Could not find generated setter for class com.facebook.react.views.switchview.ReactSwitchManager
+12-05 07:19:56.827 W/unknown:ViewManagerPropertyUpdater( 4906): Could not find generated setter for class com.horcrux.svg.SvgViewManager
+12-05 07:19:56.828 W/unknown:ViewManagerPropertyUpdater( 4906): Could not find generated setter for class com.facebook.react.views.switchview.d
+12-05 07:19:56.828 W/unknown:ViewManagerPropertyUpdater( 4906): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$UseViewManager
+12-05 07:19:56.829 W/unknown:ViewManagerPropertyUpdater( 4906): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$CircleViewManager
+12-05 07:19:56.832 W/unknown:ViewManagerPropertyUpdater( 4906): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$TSpanViewManager
+12-05 07:19:56.833 W/unknown:ViewManagerPropertyUpdater( 4906): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$FilterManager
+12-05 07:19:56.834 W/unknown:ViewManagerPropertyUpdater( 4906): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$MarkerManager
+12-05 07:19:56.835 W/unknown:ViewManagerPropertyUpdater( 4906): Could not find generated setter for class com.swmansion.gesturehandler.react.RNGestureHandlerButtonViewManager
+12-05 07:19:56.836 W/unknown:ViewManagerPropertyUpdater( 4906): Could not find generated setter for class com.facebook.react.views.modal.ReactModalHostManager
+12-05 07:19:56.837 W/unknown:ViewManagerPropertyUpdater( 4906): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$ForeignObjectManager
+12-05 07:19:56.838 W/unknown:ViewManagerPropertyUpdater( 4906): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$EllipseViewManager
+12-05 07:19:56.839 W/unknown:ViewManagerPropertyUpdater( 4906): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$LineViewManager
+12-05 07:19:56.840 W/unknown:ViewManagerPropertyUpdater( 4906): Could not find generated setter for class com.facebook.react.views.text.frescosupport.FrescoBasedReactTextInlineImageViewManager
+12-05 07:19:56.841 W/unknown:ViewManagerPropertyUpdater( 4906): Could not find generated setter for class com.facebook.react.views.text.frescosupport.a
+12-05 07:19:56.841 W/unknown:ViewManagerPropertyUpdater( 4906): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$FeFloodManager
+12-05 07:19:56.842 W/unknown:ViewManagerPropertyUpdater( 4906): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$GroupViewManager
+12-05 07:19:56.844 W/unknown:ViewManagerPropertyUpdater( 4906): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$TextViewManager
+12-05 07:19:56.847 W/unknown:ViewManagerPropertyUpdater( 4906): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$ImageViewManager
+12-05 07:19:56.848 W/unknown:ViewManagerPropertyUpdater( 4906): Could not find generated setter for class com.facebook.react.views.image.ReactImageManager
+12-05 07:19:56.848 W/unknown:ViewManagerPropertyUpdater( 4906): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$FeCompositeManager
+12-05 07:19:56.849 W/unknown:ViewManagerPropertyUpdater( 4906): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$RadialGradientManager
+12-05 07:19:56.850 W/unknown:ViewManagerPropertyUpdater( 4906): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$MaskManager
+12-05 07:19:56.852 W/unknown:ViewManagerPropertyUpdater( 4906): Could not find generated setter for class com.facebook.react.views.unimplementedview.ReactUnimplementedViewManager
+12-05 07:19:56.853 W/unknown:ViewManagerPropertyUpdater( 4906): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$RectViewManager
+12-05 07:19:56.854 W/unknown:ViewManagerPropertyUpdater( 4906): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$TextPathViewManager
+12-05 07:19:56.855 W/unknown:ViewManagerPropertyUpdater( 4906): Could not find generated setter for class com.facebook.react.views.scroll.ReactScrollViewManager
+12-05 07:19:56.857 W/unknown:ViewManagerPropertyUpdater( 4906): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$FeOffsetManager
+12-05 07:19:56.858 W/unknown:ViewManagerPropertyUpdater( 4906): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$PathViewManager
+12-05 07:19:56.859 W/unknown:ViewManagerPropertyUpdater( 4906): Could not find generated setter for class com.facebook.react.views.drawer.ReactDrawerLayoutManager
+12-05 07:19:56.860 W/unknown:ViewManagerPropertyUpdater( 4906): Could not find generated setter for class com.facebook.react.views.text.ReactVirtualTextViewManager
+12-05 07:19:56.860 W/unknown:ViewManagerPropertyUpdater( 4906): Could not find generated setter for class com.facebook.react.views.text.t
+12-05 07:19:56.861 W/unknown:ViewManagerPropertyUpdater( 4906): Could not find generated setter for class com.facebook.react.views.swiperefresh.SwipeRefreshLayoutManager
+12-05 07:19:56.862 W/unknown:ViewManagerPropertyUpdater( 4906): Could not find generated setter for class com.facebook.react.views.text.ReactRawTextManager
+12-05 07:19:56.862 W/unknown:ViewManagerPropertyUpdater( 4906): Could not find generated setter for class com.facebook.react.views.text.f
+12-05 07:19:56.862 W/unknown:ViewManagerPropertyUpdater( 4906): Could not find generated setter for class com.facebook.react.views.textinput.ReactTextInputManager
+12-05 07:19:56.863 W/unknown:ViewManagerPropertyUpdater( 4906): Could not find generated setter for class com.facebook.react.views.textinput.F
+12-05 07:19:56.864 W/unknown:ViewManagerPropertyUpdater( 4906): Could not find generated setter for class com.swmansion.gesturehandler.react.RNGestureHandlerRootViewManager
+12-05 07:19:56.867 W/b       ( 4906): [WARNING] Bridgeless doesn't support CatalystInstance. Accessing an API that's not part of the new architecture is not encouraged usage.
+12-05 07:19:56.999 I/ReactNativeJS( 4906): Running "main"
+12-05 07:19:57.210 W/[RNScreens]( 4906): backTitle prop is not available on Android
+12-05 07:19:57.210 W/[RNScreens]( 4906): backTitleFontFamily prop is not available on Android
+12-05 07:19:57.210 W/[RNScreens]( 4906): backTitleVisible prop is not available on Android
+12-05 07:19:57.210 W/[RNScreens]( 4906): disableBackButtonMenu prop is not available on Android
+12-05 07:19:57.210 W/[RNScreens]( 4906): largeTitleFontFamily prop is not available on Android
+12-05 07:19:57.210 W/[RNScreens]( 4906): largeTitleFontWeight prop is not available on Android
+12-05 07:19:57.210 W/[RNScreens]( 4906): largeTitleHideShadow prop is not available on Android
+12-05 07:19:57.211 W/[RNScreens]( 4906): backTitle prop is not available on Android
+12-05 07:19:57.211 W/[RNScreens]( 4906): backTitleFontFamily prop is not available on Android
+12-05 07:19:57.211 W/[RNScreens]( 4906): backTitleVisible prop is not available on Android
+12-05 07:19:57.211 W/[RNScreens]( 4906): disableBackButtonMenu prop is not available on Android
+12-05 07:19:57.211 W/[RNScreens]( 4906): largeTitleFontFamily prop is not available on Android
+12-05 07:19:57.211 W/[RNScreens]( 4906): largeTitleFontWeight prop is not available on Android
+12-05 07:19:57.211 W/[RNScreens]( 4906): largeTitleHideShadow prop is not available on Android
+12-05 07:19:57.227 W/unknown:ReactNative( 4906): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-05 07:19:57.287 W/unknown:ReactNative( 4906): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-05 07:19:57.305 W/ReactNativeJS( 4906): `new NativeEventEmitter()` was called with a non-null argument without the required `addListener` method.
+12-05 07:19:57.305 W/ReactNativeJS( 4906): `new NativeEventEmitter()` was called with a non-null argument without the required `removeListeners` method.
+12-05 07:19:57.422 W/australianrates( 4906): Entry not found
+12-05 07:19:57.422 W/ziparchive( 4906): Unable to open '/data/app/~~ybcoUwOVyiczni2dbUE1hw==/com.google.android.trichromelibrary_567263637-_6BZcM39dX7QeX7RzQqdFA==/TrichromeLibrary.dm': No such file or directory
+12-05 07:19:57.452 W/unknown:ReactNative( 4906): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-05 07:19:57.585 W/unknown:ReactNative( 4906): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-05 07:19:59.543 W/australianrates( 4906): Cleared Reference was only reachable from finalizer (only reported once)
+12-05 07:19:59.548 W/System  ( 4906): A resource failed to call release. 
+12-05 07:20:01.217 W/ReactNativeJS( 4906): [AR info] payload-run-date: shown=2026-12-05 core=f2eec3d26e9b775414e06406ab488be8d5b0e249047141870de18c5ddad2936d
+12-05 07:20:01.534 W/unknown:ReactNative( 4906): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-05 07:20:01.535 W/unknown:ReactNative( 4906): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-05 07:20:02.594 W/unknown:ReactNative( 4906): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-05 07:20:02.733 W/System  ( 4906): A resource failed to call close. 
+12-05 07:20:04.390 W/unknown:ReactNative( 4906): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-05 07:20:05.499 W/unknown:ReactNative( 4906): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-05 07:20:05.502 W/unknown:ReactNative( 4906): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-05 07:20:07.413 W/unknown:ReactNative( 4906): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-05 07:20:07.637 W/unknown:ReactNative( 4906): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-05 07:20:08.622 W/unknown:ReactNative( 4906): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-05 07:20:08.623 W/unknown:ReactNative( 4906): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-05 07:20:09.637 W/unknown:ReactNative( 4906): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-05 07:20:10.714 W/unknown:ReactNative( 4906): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-05 07:20:11.685 W/unknown:ReactNative( 4906): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-05 07:20:11.960 W/unknown:ReactNative( 4906): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-05 07:20:12.765 W/System.err( 4906): 	at k1.c.l(SourceFile:95)
+12-05 07:20:12.765 W/System.err( 4906): k1.e: p1.b is not annotated with k1.d
+12-05 07:20:12.766 W/System.err( 4906): 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-05 07:20:12.766 W/System.err( 4906): 	at android.os.Handler.handleCallback(Handler.java:958)
+12-05 07:20:12.766 W/System.err( 4906): 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-05 07:20:12.766 W/System.err( 4906): 	at android.os.Looper.loop(Looper.java:294)
+12-05 07:20:12.766 W/System.err( 4906): 	at android.os.Looper.loopOnce(Looper.java:205)
+12-05 07:20:12.766 W/System.err( 4906): 	at c1.d.l(SourceFile:33)
+12-05 07:20:12.766 W/System.err( 4906): 	at c1.d.m(SourceFile:40)
+12-05 07:20:12.766 W/System.err( 4906): 	at e1.e.j(SourceFile:46)
+12-05 07:20:12.766 W/System.err( 4906): 	at h1.a.a(SourceFile:360)
+12-05 07:20:12.766 W/System.err( 4906): 	at h1.a.b(SourceFile:60)
+12-05 07:20:12.766 W/System.err( 4906): 	at h1.a.c(SourceFile:41)
+12-05 07:20:12.766 W/System.err( 4906): 	at h1.a.d(SourceFile:15)
+12-05 07:20:12.766 W/System.err( 4906): 	at k1.c.r(SourceFile:12)
+12-05 07:20:12.766 W/System.err( 4906): 	at k1.c.s(SourceFile:5)
+12-05 07:20:12.766 W/System.err( 4906): 	at kotlin.coroutines.jvm.internal.a.resumeWith(SourceFile:12)
+12-05 07:20:12.766 W/System.err( 4906): 	at pa.b0.run(SourceFile:126)
+12-05 07:20:12.766 W/System.err( 4906): 	at w7.d.invoke(SourceFile:1)
+12-05 07:20:12.766 W/System.err( 4906): 	at w7.e$a.invokeSuspend(SourceFile:13)
+12-05 07:20:12.766 W/System.err( 4906): 	at w7.e.o(SourceFile:1)
+12-05 07:20:12.766 W/System.err( 4906): 	at w7.e.r(SourceFile:3)
+12-05 07:20:12.766 W/System.err( 4906): 	at w7.s.s(SourceFile:28)
+12-05 07:20:12.766 W/System.err( 4906): 	at z1.a$d.a(SourceFile:65)
+12-05 07:20:12.766 W/System.err( 4906): 	at z1.a$d.invoke(SourceFile:3)
+12-05 07:20:13.081 W/System  ( 4906): A resource failed to call close. 
+12-05 07:20:13.608 W/unknown:WrappingUtils( 4906): Don't know how to round that drawable: com.facebook.react.views.image.g$b@a6f6c0f
+12-05 07:20:13.613 W/unknown:WrappingUtils( 4906): Don't know how to round that drawable: com.facebook.react.views.image.g$b@6f7c49c
+12-05 07:20:13.640 W/unknown:WrappingUtils( 4906): Don't know how to round that drawable: com.facebook.react.views.image.g$b@825f7f5
+12-05 07:20:13.687 W/unknown:WrappingUtils( 4906): Don't know how to round that drawable: com.facebook.react.views.image.g$b@80188c1
+12-05 07:20:13.992 W/unknown:WrappingUtils( 4906): Don't know how to round that drawable: com.facebook.react.views.image.g$b@33157f8
+12-05 07:20:14.028 W/PackageParser( 4906): Unknown element under <manifest>: queries at /data/user/0/com.eyex.australianrates/files/app-update-542-f0cdf63d69c3ce948b5a2fe5969fd63d785e4215fbf9682bf3282c63a42305c4.apk Binary XML file line #20
+12-05 07:20:14.028 W/unknown:WrappingUtils( 4906): Don't know how to round that drawable: com.facebook.react.views.image.g$b@c224d0d
+12-05 07:20:14.045 W/unknown:WrappingUtils( 4906): Don't know how to round that drawable: com.facebook.react.views.image.g$b@b332e10
+12-05 07:20:14.080 W/unknown:WrappingUtils( 4906): Don't know how to round that drawable: com.facebook.react.views.image.g$b@17e031b
+12-05 07:20:14.211 W/System  ( 4906): A resource failed to call close. 
+12-05 07:20:14.214 W/unknown:ReactNative( 4906): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-05 07:20:14.885 W/System.err( 4906): 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-05 07:20:14.885 W/System.err( 4906): 	at android.os.Handler.handleCallback(Handler.java:958)
+12-05 07:20:14.885 W/System.err( 4906): 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-05 07:20:14.885 W/System.err( 4906): 	at android.os.Looper.loop(Looper.java:294)
+12-05 07:20:14.885 W/System.err( 4906): 	at android.os.Looper.loopOnce(Looper.java:205)
+12-05 07:20:14.885 W/System.err( 4906): 	at c1.d.l(SourceFile:33)
+12-05 07:20:14.885 W/System.err( 4906): 	at c1.d.m(SourceFile:40)
+12-05 07:20:14.885 W/System.err( 4906): 	at e1.e.j(SourceFile:46)
+12-05 07:20:14.885 W/System.err( 4906): 	at h1.a.a(SourceFile:360)
+12-05 07:20:14.885 W/System.err( 4906): 	at h1.a.b(SourceFile:60)
+12-05 07:20:14.885 W/System.err( 4906): 	at h1.a.c(SourceFile:41)
+12-05 07:20:14.885 W/System.err( 4906): 	at h1.a.d(SourceFile:15)
+12-05 07:20:14.885 W/System.err( 4906): 	at k1.c.l(SourceFile:95)
+12-05 07:20:14.885 W/System.err( 4906): 	at k1.c.r(SourceFile:12)
+12-05 07:20:14.885 W/System.err( 4906): 	at k1.c.s(SourceFile:5)
+12-05 07:20:14.885 W/System.err( 4906): 	at kotlin.coroutines.jvm.internal.a.resumeWith(SourceFile:12)
+12-05 07:20:14.885 W/System.err( 4906): 	at pa.b0.run(SourceFile:126)
+12-05 07:20:14.885 W/System.err( 4906): 	at w7.d.invoke(SourceFile:1)
+12-05 07:20:14.885 W/System.err( 4906): 	at w7.e$a.invokeSuspend(SourceFile:13)
+12-05 07:20:14.885 W/System.err( 4906): 	at w7.e.o(SourceFile:1)
+12-05 07:20:14.885 W/System.err( 4906): 	at w7.e.r(SourceFile:3)
+12-05 07:20:14.885 W/System.err( 4906): 	at w7.s.s(SourceFile:28)
+12-05 07:20:14.885 W/System.err( 4906): 	at z1.a$d.a(SourceFile:65)
+12-05 07:20:14.885 W/System.err( 4906): 	at z1.a$d.invoke(SourceFile:3)
+12-05 07:20:14.885 W/System.err( 4906): k1.e: p1.b is not annotated with k1.d
+12-05 07:20:15.640 W/PackageParser( 4906): Unknown element under <manifest>: queries at /data/user/0/com.eyex.australianrates/files/app-update-542-f0cdf63d69c3ce948b5a2fe5969fd63d785e4215fbf9682bf3282c63a42305c4.apk Binary XML file line #20
+===== 002-browse-open =====
+12-05 07:20:22.952 W/australianrates( 4906): Suspending all threads took: 7.774ms
+12-05 07:20:23.162 W/unknown:BridgelessReact( 4906): ReactContext.onHostPause()
+12-05 07:20:23.162 W/unknown:BridgelessReact( 4906): ReactHost{0}.onHostPause(activity)
+12-05 07:20:23.167 W/unknown:BridgelessReact( 4906): ReactContext.onHostResume()
+12-05 07:20:23.167 W/unknown:BridgelessReact( 4906): ReactHost{0}.onHostResume(activity)
+12-05 07:20:23.861 W/unknown:ReactNative( 4906): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-05 07:20:24.045 W/unknown:ReactNative( 4906): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-05 07:20:24.451 W/System.err( 4906): 	at k1.c.l(SourceFile:95)
+12-05 07:20:24.451 W/System.err( 4906): 	at k1.c.r(SourceFile:12)
+12-05 07:20:24.451 W/System.err( 4906): 	at k1.c.s(SourceFile:5)
+12-05 07:20:24.451 W/System.err( 4906): k1.e: p1.b is not annotated with k1.d
+12-05 07:20:24.452 W/System.err( 4906): 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-05 07:20:24.452 W/System.err( 4906): 	at android.os.Handler.handleCallback(Handler.java:958)
+12-05 07:20:24.452 W/System.err( 4906): 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-05 07:20:24.452 W/System.err( 4906): 	at android.os.Looper.loop(Looper.java:294)
+12-05 07:20:24.452 W/System.err( 4906): 	at android.os.Looper.loopOnce(Looper.java:205)
+12-05 07:20:24.452 W/System.err( 4906): 	at c1.d.l(SourceFile:33)
+12-05 07:20:24.452 W/System.err( 4906): 	at c1.d.m(SourceFile:40)
+12-05 07:20:24.452 W/System.err( 4906): 	at e1.e.j(SourceFile:46)
+12-05 07:20:24.452 W/System.err( 4906): 	at h1.a.a(SourceFile:360)
+12-05 07:20:24.452 W/System.err( 4906): 	at h1.a.b(SourceFile:60)
+12-05 07:20:24.452 W/System.err( 4906): 	at h1.a.c(SourceFile:41)
+12-05 07:20:24.452 W/System.err( 4906): 	at h1.a.d(SourceFile:15)
+12-05 07:20:24.452 W/System.err( 4906): 	at kotlin.coroutines.jvm.internal.a.resumeWith(SourceFile:12)
+12-05 07:20:24.452 W/System.err( 4906): 	at pa.b0.run(SourceFile:126)
+12-05 07:20:24.452 W/System.err( 4906): 	at w7.d.invoke(SourceFile:1)
+12-05 07:20:24.452 W/System.err( 4906): 	at w7.e$a.invokeSuspend(SourceFile:13)
+12-05 07:20:24.452 W/System.err( 4906): 	at w7.e.o(SourceFile:1)
+12-05 07:20:24.452 W/System.err( 4906): 	at w7.e.r(SourceFile:3)
+12-05 07:20:24.452 W/System.err( 4906): 	at w7.s.s(SourceFile:28)
+12-05 07:20:24.452 W/System.err( 4906): 	at z1.a$d.a(SourceFile:65)
+12-05 07:20:24.452 W/System.err( 4906): 	at z1.a$d.invoke(SourceFile:3)
+12-05 07:20:24.924 W/PackageParser( 4906): Unknown element under <manifest>: queries at /data/user/0/com.eyex.australianrates/files/app-update-542-f0cdf63d69c3ce948b5a2fe5969fd63d785e4215fbf9682bf3282c63a42305c4.apk Binary XML file line #20
+12-05 07:20:24.933 W/System.err( 4906): 	at e1.e.j(SourceFile:46)
+12-05 07:20:24.933 W/System.err( 4906): 	at h1.a.a(SourceFile:360)
+12-05 07:20:24.933 W/System.err( 4906): 	at h1.a.b(SourceFile:60)
+12-05 07:20:24.933 W/System.err( 4906): 	at h1.a.c(SourceFile:41)
+12-05 07:20:24.933 W/System.err( 4906): 	at h1.a.d(SourceFile:15)
+12-05 07:20:24.933 W/System.err( 4906): 	at k1.c.l(SourceFile:95)
+12-05 07:20:24.933 W/System.err( 4906): 	at k1.c.r(SourceFile:12)
+12-05 07:20:24.933 W/System.err( 4906): 	at k1.c.s(SourceFile:5)
+12-05 07:20:24.933 W/System.err( 4906): k1.e: p1.b is not annotated with k1.d
+12-05 07:20:24.934 W/System.err( 4906): 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-05 07:20:24.934 W/System.err( 4906): 	at android.os.Handler.handleCallback(Handler.java:958)
+12-05 07:20:24.934 W/System.err( 4906): 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-05 07:20:24.934 W/System.err( 4906): 	at android.os.Looper.loop(Looper.java:294)
+12-05 07:20:24.934 W/System.err( 4906): 	at android.os.Looper.loopOnce(Looper.java:205)
+12-05 07:20:24.934 W/System.err( 4906): 	at c1.d.l(SourceFile:33)
+12-05 07:20:24.934 W/System.err( 4906): 	at c1.d.m(SourceFile:40)
+12-05 07:20:24.934 W/System.err( 4906): 	at kotlin.coroutines.jvm.internal.a.resumeWith(SourceFile:12)
+12-05 07:20:24.934 W/System.err( 4906): 	at pa.b0.run(SourceFile:126)
+12-05 07:20:24.934 W/System.err( 4906): 	at w7.d.invoke(SourceFile:1)
+12-05 07:20:24.934 W/System.err( 4906): 	at w7.e$a.invokeSuspend(SourceFile:13)
+12-05 07:20:24.934 W/System.err( 4906): 	at w7.e.o(SourceFile:1)
+12-05 07:20:24.934 W/System.err( 4906): 	at w7.e.r(SourceFile:3)
+12-05 07:20:24.934 W/System.err( 4906): 	at w7.s.s(SourceFile:28)
+12-05 07:20:24.934 W/System.err( 4906): 	at z1.a$d.a(SourceFile:65)
+12-05 07:20:24.934 W/System.err( 4906): 	at z1.a$d.invoke(SourceFile:3)
+12-05 07:20:25.788 W/PackageParser( 4906): Unknown element under <manifest>: queries at /data/user/0/com.eyex.australianrates/files/app-update-542-f0cdf63d69c3ce948b5a2fe5969fd63d785e4215fbf9682bf3282c63a42305c4.apk Binary XML file line #20
+12-05 07:20:25.903 W/unknown:ReactNative( 4906): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-05 07:20:25.904 W/unknown:ReactNative( 4906): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-05 07:20:27.268 W/System.err( 4906): k1.e: p1.b is not annotated with k1.d
+12-05 07:20:27.269 W/System.err( 4906): 	at e1.e.j(SourceFile:46)
+12-05 07:20:27.269 W/System.err( 4906): 	at k1.c.l(SourceFile:95)
+12-05 07:20:27.269 W/System.err( 4906): 	at k1.c.r(SourceFile:12)
+12-05 07:20:27.269 W/System.err( 4906): 	at k1.c.s(SourceFile:5)
+12-05 07:20:27.270 W/System.err( 4906): 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-05 07:20:27.270 W/System.err( 4906): 	at android.os.Handler.handleCallback(Handler.java:958)
+12-05 07:20:27.270 W/System.err( 4906): 	at android.os.Looper.loopOnce(Looper.java:205)
+12-05 07:20:27.270 W/System.err( 4906): 	at c1.d.l(SourceFile:33)
+12-05 07:20:27.270 W/System.err( 4906): 	at c1.d.m(SourceFile:40)
+12-05 07:20:27.270 W/System.err( 4906): 	at h1.a.a(SourceFile:360)
+12-05 07:20:27.270 W/System.err( 4906): 	at h1.a.b(SourceFile:60)
+12-05 07:20:27.270 W/System.err( 4906): 	at h1.a.c(SourceFile:41)
+12-05 07:20:27.270 W/System.err( 4906): 	at h1.a.d(SourceFile:15)
+12-05 07:20:27.270 W/System.err( 4906): 	at kotlin.coroutines.jvm.internal.a.resumeWith(SourceFile:12)
+12-05 07:20:27.270 W/System.err( 4906): 	at pa.b0.run(SourceFile:126)
+12-05 07:20:27.270 W/System.err( 4906): 	at w7.d.invoke(SourceFile:1)
+12-05 07:20:27.270 W/System.err( 4906): 	at w7.e$a.invokeSuspend(SourceFile:13)
+12-05 07:20:27.270 W/System.err( 4906): 	at w7.e.o(SourceFile:1)
+12-05 07:20:27.270 W/System.err( 4906): 	at w7.e.r(SourceFile:3)
+12-05 07:20:27.270 W/System.err( 4906): 	at w7.s.s(SourceFile:28)
+12-05 07:20:27.270 W/System.err( 4906): 	at z1.a$d.a(SourceFile:65)
+12-05 07:20:27.270 W/System.err( 4906): 	at z1.a$d.invoke(SourceFile:3)
+12-05 07:20:27.274 W/System.err( 4906): 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-05 07:20:27.274 W/System.err( 4906): 	at android.os.Looper.loop(Looper.java:294)
+12-05 07:20:27.395 W/System  ( 4906): A resource failed to call close. 
+12-05 07:20:28.053 W/PackageParser( 4906): Unknown element under <manifest>: queries at /data/user/0/com.eyex.australianrates/files/app-update-542-f0cdf63d69c3ce948b5a2fe5969fd63d785e4215fbf9682bf3282c63a42305c4.apk Binary XML file line #20
+12-05 07:20:30.054 W/ReactNativeJS( 4906): [AR warn] boot: launch ms js-start=66163 layout-mounted=66483 cache-read=66601 hydrated=66827 splash-hide=66827 manifest=67388 resolved=68021 core-fetched=70017 core-saved=70449 pricing-wait-suitability=70676 search-index-idle=70676 details-start=70997 details-fetched=76507 rows-prepared=81334 detail-filters-idle=81334 leading-requested=81334 last-pricing=81334 suitability-built=81808 leading-scoped=82871 leading-page=82871 post-refresh-wait=83461 pricing-ready=97815 last-rows=97815 rates-ready=99296 pricing-starts=1 pricing-cand-ms=0 pricing-resolve-ms=0 pricing-yields=267 pricing-tier-scan=1 pricing-tier-scan-reused=1 pricing-scope-ms=16017 filter-runs=2 filter-rows=37686 filter-yields=31 filter-ms=1191 sort-runs=1 sort-rows=2145 sort-yields=2 sort-ms=126
+12-05 07:20:35.422 W/System  ( 4906): A resource failed to call close. 
+12-05 07:20:35.424 W/System  ( 4906): A resource failed to call close. 
+===== 003-browse =====
+
+===== 004-watchlist-seed-open =====
+12-05 07:20:48.257 W/System  ( 4906): A resource failed to call close. 
+12-05 07:20:48.373 W/unknown:BridgelessReact( 4906): ReactHost{0}.onHostPause(activity)
+12-05 07:20:48.374 W/unknown:BridgelessReact( 4906): ReactContext.onHostPause()
+12-05 07:20:48.378 W/unknown:BridgelessReact( 4906): ReactHost{0}.onHostResume(activity)
+12-05 07:20:48.379 W/unknown:BridgelessReact( 4906): ReactContext.onHostResume()
+12-05 07:20:48.508 W/unknown:ReactNative( 4906): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-05 07:20:48.615 W/unknown:ReactNative( 4906): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-05 07:20:49.929 W/System.err( 4906): 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-05 07:20:49.929 W/System.err( 4906): 	at android.os.Handler.handleCallback(Handler.java:958)
+12-05 07:20:49.929 W/System.err( 4906): 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-05 07:20:49.929 W/System.err( 4906): 	at android.os.Looper.loop(Looper.java:294)
+12-05 07:20:49.929 W/System.err( 4906): 	at android.os.Looper.loopOnce(Looper.java:205)
+12-05 07:20:49.929 W/System.err( 4906): 	at c1.d.l(SourceFile:33)
+12-05 07:20:49.929 W/System.err( 4906): 	at c1.d.m(SourceFile:40)
+12-05 07:20:49.929 W/System.err( 4906): 	at e1.e.j(SourceFile:46)
+12-05 07:20:49.929 W/System.err( 4906): 	at h1.a.a(SourceFile:360)
+12-05 07:20:49.929 W/System.err( 4906): 	at h1.a.b(SourceFile:60)
+12-05 07:20:49.929 W/System.err( 4906): 	at h1.a.c(SourceFile:41)
+12-05 07:20:49.929 W/System.err( 4906): 	at h1.a.d(SourceFile:15)
+12-05 07:20:49.929 W/System.err( 4906): 	at k1.c.l(SourceFile:95)
+12-05 07:20:49.929 W/System.err( 4906): 	at k1.c.r(SourceFile:12)
+12-05 07:20:49.929 W/System.err( 4906): 	at k1.c.s(SourceFile:5)
+12-05 07:20:49.929 W/System.err( 4906): 	at kotlin.coroutines.jvm.internal.a.resumeWith(SourceFile:12)
+12-05 07:20:49.929 W/System.err( 4906): 	at pa.b0.run(SourceFile:126)
+12-05 07:20:49.929 W/System.err( 4906): 	at w7.d.invoke(SourceFile:1)
+12-05 07:20:49.929 W/System.err( 4906): 	at w7.e$a.invokeSuspend(SourceFile:13)
+12-05 07:20:49.929 W/System.err( 4906): 	at w7.e.o(SourceFile:1)
+12-05 07:20:49.929 W/System.err( 4906): 	at w7.e.r(SourceFile:3)
+12-05 07:20:49.929 W/System.err( 4906): 	at w7.s.s(SourceFile:28)
+12-05 07:20:49.929 W/System.err( 4906): 	at z1.a$d.a(SourceFile:65)
+12-05 07:20:49.929 W/System.err( 4906): 	at z1.a$d.invoke(SourceFile:3)
+12-05 07:20:49.929 W/System.err( 4906): k1.e: p1.b is not annotated with k1.d
+12-05 07:20:50.684 W/PackageParser( 4906): Unknown element under <manifest>: queries at /data/user/0/com.eyex.australianrates/files/app-update-542-f0cdf63d69c3ce948b5a2fe5969fd63d785e4215fbf9682bf3282c63a42305c4.apk Binary XML file line #20
+12-05 07:20:50.686 W/System.err( 4906): 	at e1.e.j(SourceFile:46)
+12-05 07:20:50.686 W/System.err( 4906): 	at h1.a.a(SourceFile:360)
+12-05 07:20:50.686 W/System.err( 4906): 	at h1.a.b(SourceFile:60)
+12-05 07:20:50.686 W/System.err( 4906): 	at h1.a.d(SourceFile:15)
+12-05 07:20:50.686 W/System.err( 4906): 	at k1.c.l(SourceFile:95)
+12-05 07:20:50.686 W/System.err( 4906): 	at k1.c.r(SourceFile:12)
+12-05 07:20:50.686 W/System.err( 4906): 	at k1.c.s(SourceFile:5)
+12-05 07:20:50.686 W/System.err( 4906): k1.e: p1.b is not annotated with k1.d
+12-05 07:20:50.687 W/System.err( 4906): 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-05 07:20:50.687 W/System.err( 4906): 	at android.os.Handler.handleCallback(Handler.java:958)
+12-05 07:20:50.687 W/System.err( 4906): 	at android.os.Looper.loop(Looper.java:294)
+12-05 07:20:50.687 W/System.err( 4906): 	at android.os.Looper.loopOnce(Looper.java:205)
+12-05 07:20:50.687 W/System.err( 4906): 	at c1.d.l(SourceFile:33)
+12-05 07:20:50.687 W/System.err( 4906): 	at c1.d.m(SourceFile:40)
+12-05 07:20:50.687 W/System.err( 4906): 	at h1.a.c(SourceFile:41)
+12-05 07:20:50.687 W/System.err( 4906): 	at kotlin.coroutines.jvm.internal.a.resumeWith(SourceFile:12)
+12-05 07:20:50.687 W/System.err( 4906): 	at pa.b0.run(SourceFile:126)
+12-05 07:20:50.687 W/System.err( 4906): 	at w7.d.invoke(SourceFile:1)
+12-05 07:20:50.687 W/System.err( 4906): 	at w7.e$a.invokeSuspend(SourceFile:13)
+12-05 07:20:50.687 W/System.err( 4906): 	at w7.e.o(SourceFile:1)
+12-05 07:20:50.687 W/System.err( 4906): 	at w7.e.r(SourceFile:3)
+12-05 07:20:50.687 W/System.err( 4906): 	at w7.s.s(SourceFile:28)
+12-05 07:20:50.687 W/System.err( 4906): 	at z1.a$d.a(SourceFile:65)
+12-05 07:20:50.687 W/System.err( 4906): 	at z1.a$d.invoke(SourceFile:3)
+12-05 07:20:50.688 W/System.err( 4906): 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-05 07:20:51.022 W/PackageParser( 4906): Unknown element under <manifest>: queries at /data/user/0/com.eyex.australianrates/files/app-update-542-f0cdf63d69c3ce948b5a2fe5969fd63d785e4215fbf9682bf3282c63a42305c4.apk Binary XML file line #20
+12-05 07:20:51.378 W/unknown:ReactNative( 4906): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-05 07:20:51.636 W/System.err( 4906): 	at c1.d.l(SourceFile:33)
+12-05 07:20:51.636 W/System.err( 4906): 	at c1.d.m(SourceFile:40)
+12-05 07:20:51.636 W/System.err( 4906): 	at e1.e.j(SourceFile:46)
+12-05 07:20:51.636 W/System.err( 4906): 	at h1.a.a(SourceFile:360)
+12-05 07:20:51.636 W/System.err( 4906): 	at h1.a.b(SourceFile:60)
+12-05 07:20:51.636 W/System.err( 4906): 	at h1.a.c(SourceFile:41)
+12-05 07:20:51.636 W/System.err( 4906): 	at h1.a.d(SourceFile:15)
+12-05 07:20:51.636 W/System.err( 4906): 	at k1.c.l(SourceFile:95)
+12-05 07:20:51.636 W/System.err( 4906): 	at k1.c.r(SourceFile:12)
+12-05 07:20:51.636 W/System.err( 4906): 	at k1.c.s(SourceFile:5)
+12-05 07:20:51.636 W/System.err( 4906): 	at w7.s.s(SourceFile:28)
+12-05 07:20:51.636 W/System.err( 4906): 	at z1.a$d.a(SourceFile:65)
+12-05 07:20:51.636 W/System.err( 4906): 	at z1.a$d.invoke(SourceFile:3)
+12-05 07:20:51.636 W/System.err( 4906): k1.e: p1.b is not annotated with k1.d
+12-05 07:20:51.637 W/System.err( 4906): 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-05 07:20:51.637 W/System.err( 4906): 	at android.os.Handler.handleCallback(Handler.java:958)
+12-05 07:20:51.637 W/System.err( 4906): 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-05 07:20:51.637 W/System.err( 4906): 	at android.os.Looper.loop(Looper.java:294)
+12-05 07:20:51.637 W/System.err( 4906): 	at android.os.Looper.loopOnce(Looper.java:205)
+12-05 07:20:51.637 W/System.err( 4906): 	at kotlin.coroutines.jvm.internal.a.resumeWith(SourceFile:12)
+12-05 07:20:51.637 W/System.err( 4906): 	at pa.b0.run(SourceFile:126)
+12-05 07:20:51.637 W/System.err( 4906): 	at w7.d.invoke(SourceFile:1)
+12-05 07:20:51.637 W/System.err( 4906): 	at w7.e$a.invokeSuspend(SourceFile:13)
+12-05 07:20:51.637 W/System.err( 4906): 	at w7.e.o(SourceFile:1)
+12-05 07:20:51.637 W/System.err( 4906): 	at w7.e.r(SourceFile:3)
+12-05 07:20:51.878 W/PackageParser( 4906): Unknown element under <manifest>: queries at /data/user/0/com.eyex.australianrates/files/app-update-542-f0cdf63d69c3ce948b5a2fe5969fd63d785e4215fbf9682bf3282c63a42305c4.apk Binary XML file line #20
+===== 005-watchlist-seed-1 =====
+
+===== 006-watchlist-seed-2 =====
+
+===== 007-watchlist-open =====
+12-05 07:21:20.405 W/unknown:BridgelessReact( 4906): ReactContext.onHostPause()
+12-05 07:21:20.405 W/unknown:BridgelessReact( 4906): ReactHost{0}.onHostPause(activity)
+12-05 07:21:20.408 W/unknown:BridgelessReact( 4906): ReactContext.onHostResume()
+12-05 07:21:20.408 W/unknown:BridgelessReact( 4906): ReactHost{0}.onHostResume(activity)
+12-05 07:21:20.496 W/unknown:ReactNative( 4906): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-05 07:21:20.597 W/unknown:WrappingUtils( 4906): Don't know how to round that drawable: com.facebook.react.views.image.g$b@310646e
+12-05 07:21:20.602 W/unknown:WrappingUtils( 4906): Don't know how to round that drawable: com.facebook.react.views.image.g$b@4c5e6c9
+12-05 07:21:20.958 W/System.err( 4906): 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-05 07:21:20.958 W/System.err( 4906): 	at android.os.Handler.handleCallback(Handler.java:958)
+12-05 07:21:20.958 W/System.err( 4906): 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-05 07:21:20.958 W/System.err( 4906): 	at android.os.Looper.loop(Looper.java:294)
+12-05 07:21:20.958 W/System.err( 4906): 	at android.os.Looper.loopOnce(Looper.java:205)
+12-05 07:21:20.958 W/System.err( 4906): 	at c1.d.l(SourceFile:33)
+12-05 07:21:20.958 W/System.err( 4906): 	at c1.d.m(SourceFile:40)
+12-05 07:21:20.958 W/System.err( 4906): 	at e1.e.j(SourceFile:46)
+12-05 07:21:20.958 W/System.err( 4906): 	at h1.a.a(SourceFile:360)
+12-05 07:21:20.958 W/System.err( 4906): 	at h1.a.b(SourceFile:60)
+12-05 07:21:20.958 W/System.err( 4906): 	at h1.a.c(SourceFile:41)
+12-05 07:21:20.958 W/System.err( 4906): 	at h1.a.d(SourceFile:15)
+12-05 07:21:20.958 W/System.err( 4906): 	at k1.c.l(SourceFile:95)
+12-05 07:21:20.958 W/System.err( 4906): 	at k1.c.r(SourceFile:12)
+12-05 07:21:20.958 W/System.err( 4906): 	at k1.c.s(SourceFile:5)
+12-05 07:21:20.958 W/System.err( 4906): 	at kotlin.coroutines.jvm.internal.a.resumeWith(SourceFile:12)
+12-05 07:21:20.958 W/System.err( 4906): 	at pa.b0.run(SourceFile:126)
+12-05 07:21:20.958 W/System.err( 4906): 	at w7.d.invoke(SourceFile:1)
+12-05 07:21:20.958 W/System.err( 4906): 	at w7.e$a.invokeSuspend(SourceFile:13)
+12-05 07:21:20.958 W/System.err( 4906): 	at w7.e.o(SourceFile:1)
+12-05 07:21:20.958 W/System.err( 4906): 	at w7.e.r(SourceFile:3)
+12-05 07:21:20.958 W/System.err( 4906): 	at w7.s.s(SourceFile:28)
+12-05 07:21:20.958 W/System.err( 4906): 	at z1.a$d.a(SourceFile:65)
+12-05 07:21:20.958 W/System.err( 4906): 	at z1.a$d.invoke(SourceFile:3)
+12-05 07:21:20.958 W/System.err( 4906): k1.e: p1.b is not annotated with k1.d
+12-05 07:21:21.204 W/PackageParser( 4906): Unknown element under <manifest>: queries at /data/user/0/com.eyex.australianrates/files/app-update-542-f0cdf63d69c3ce948b5a2fe5969fd63d785e4215fbf9682bf3282c63a42305c4.apk Binary XML file line #20
+12-05 07:21:21.326 W/unknown:ReactNative( 4906): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-05 07:21:21.335 W/unknown:ReactNative( 4906): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-05 07:21:21.574 W/System.err( 4906): 	at k1.c.l(SourceFile:95)
+12-05 07:21:21.574 W/System.err( 4906): 	at k1.c.s(SourceFile:5)
+12-05 07:21:21.574 W/System.err( 4906): k1.e: p1.b is not annotated with k1.d
+12-05 07:21:21.575 W/System.err( 4906): 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-05 07:21:21.575 W/System.err( 4906): 	at android.os.Handler.handleCallback(Handler.java:958)
+12-05 07:21:21.575 W/System.err( 4906): 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-05 07:21:21.575 W/System.err( 4906): 	at android.os.Looper.loop(Looper.java:294)
+12-05 07:21:21.575 W/System.err( 4906): 	at android.os.Looper.loopOnce(Looper.java:205)
+12-05 07:21:21.575 W/System.err( 4906): 	at c1.d.l(SourceFile:33)
+12-05 07:21:21.575 W/System.err( 4906): 	at c1.d.m(SourceFile:40)
+12-05 07:21:21.575 W/System.err( 4906): 	at e1.e.j(SourceFile:46)
+12-05 07:21:21.575 W/System.err( 4906): 	at h1.a.a(SourceFile:360)
+12-05 07:21:21.575 W/System.err( 4906): 	at h1.a.b(SourceFile:60)
+12-05 07:21:21.575 W/System.err( 4906): 	at h1.a.c(SourceFile:41)
+12-05 07:21:21.575 W/System.err( 4906): 	at h1.a.d(SourceFile:15)
+12-05 07:21:21.575 W/System.err( 4906): 	at k1.c.r(SourceFile:12)
+12-05 07:21:21.575 W/System.err( 4906): 	at kotlin.coroutines.jvm.internal.a.resumeWith(SourceFile:12)
+12-05 07:21:21.575 W/System.err( 4906): 	at pa.b0.run(SourceFile:126)
+12-05 07:21:21.575 W/System.err( 4906): 	at w7.d.invoke(SourceFile:1)
+12-05 07:21:21.575 W/System.err( 4906): 	at w7.e$a.invokeSuspend(SourceFile:13)
+12-05 07:21:21.575 W/System.err( 4906): 	at w7.e.o(SourceFile:1)
+12-05 07:21:21.575 W/System.err( 4906): 	at w7.e.r(SourceFile:3)
+12-05 07:21:21.575 W/System.err( 4906): 	at w7.s.s(SourceFile:28)
+12-05 07:21:21.575 W/System.err( 4906): 	at z1.a$d.a(SourceFile:65)
+12-05 07:21:21.575 W/System.err( 4906): 	at z1.a$d.invoke(SourceFile:3)
+12-05 07:21:21.930 W/PackageParser( 4906): Unknown element under <manifest>: queries at /data/user/0/com.eyex.australianrates/files/app-update-542-f0cdf63d69c3ce948b5a2fe5969fd63d785e4215fbf9682bf3282c63a42305c4.apk Binary XML file line #20
+12-05 07:21:21.941 W/unknown:ReactNative( 4906): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-05 07:21:21.942 W/unknown:ReactNative( 4906): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-05 07:21:22.224 W/System.err( 4906): 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-05 07:21:22.224 W/System.err( 4906): 	at android.os.Handler.handleCallback(Handler.java:958)
+12-05 07:21:22.224 W/System.err( 4906): 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-05 07:21:22.224 W/System.err( 4906): 	at android.os.Looper.loop(Looper.java:294)
+12-05 07:21:22.224 W/System.err( 4906): 	at android.os.Looper.loopOnce(Looper.java:205)
+12-05 07:21:22.224 W/System.err( 4906): 	at c1.d.l(SourceFile:33)
+12-05 07:21:22.224 W/System.err( 4906): 	at c1.d.m(SourceFile:40)
+12-05 07:21:22.224 W/System.err( 4906): 	at e1.e.j(SourceFile:46)
+12-05 07:21:22.224 W/System.err( 4906): 	at h1.a.a(SourceFile:360)
+12-05 07:21:22.224 W/System.err( 4906): 	at h1.a.b(SourceFile:60)
+12-05 07:21:22.224 W/System.err( 4906): 	at h1.a.c(SourceFile:41)
+12-05 07:21:22.224 W/System.err( 4906): 	at h1.a.d(SourceFile:15)
+12-05 07:21:22.224 W/System.err( 4906): 	at k1.c.l(SourceFile:95)
+12-05 07:21:22.224 W/System.err( 4906): 	at k1.c.r(SourceFile:12)
+12-05 07:21:22.224 W/System.err( 4906): 	at k1.c.s(SourceFile:5)
+12-05 07:21:22.224 W/System.err( 4906): 	at kotlin.coroutines.jvm.internal.a.resumeWith(SourceFile:12)
+12-05 07:21:22.224 W/System.err( 4906): 	at pa.b0.run(SourceFile:126)
+12-05 07:21:22.224 W/System.err( 4906): 	at w7.d.invoke(SourceFile:1)
+12-05 07:21:22.224 W/System.err( 4906): 	at w7.e$a.invokeSuspend(SourceFile:13)
+12-05 07:21:22.224 W/System.err( 4906): 	at w7.e.o(SourceFile:1)
+12-05 07:21:22.224 W/System.err( 4906): 	at w7.e.r(SourceFile:3)
+12-05 07:21:22.224 W/System.err( 4906): 	at w7.s.s(SourceFile:28)
+12-05 07:21:22.224 W/System.err( 4906): 	at z1.a$d.a(SourceFile:65)
+12-05 07:21:22.224 W/System.err( 4906): 	at z1.a$d.invoke(SourceFile:3)
+12-05 07:21:22.224 W/System.err( 4906): k1.e: p1.b is not annotated with k1.d
+12-05 07:21:22.678 W/PackageParser( 4906): Unknown element under <manifest>: queries at /data/user/0/com.eyex.australianrates/files/app-update-542-f0cdf63d69c3ce948b5a2fe5969fd63d785e4215fbf9682bf3282c63a42305c4.apk Binary XML file line #20
+===== 008-watchlist-tap-1 =====
+
+===== 009-watchlist =====
+
+===== 010-research-policy-path-open =====
+12-05 07:21:44.184 W/unknown:BridgelessReact( 4906): ReactContext.onHostPause()
+12-05 07:21:44.184 W/unknown:BridgelessReact( 4906): ReactHost{0}.onHostPause(activity)
+12-05 07:21:44.187 W/unknown:BridgelessReact( 4906): ReactContext.onHostResume()
+12-05 07:21:44.187 W/unknown:BridgelessReact( 4906): ReactHost{0}.onHostResume(activity)
+12-05 07:21:44.307 W/[RNScreens]( 4906): backTitle prop is not available on Android
+12-05 07:21:44.307 W/[RNScreens]( 4906): backTitleFontFamily prop is not available on Android
+12-05 07:21:44.307 W/[RNScreens]( 4906): backTitleVisible prop is not available on Android
+12-05 07:21:44.307 W/[RNScreens]( 4906): disableBackButtonMenu prop is not available on Android
+12-05 07:21:44.307 W/[RNScreens]( 4906): largeTitleFontFamily prop is not available on Android
+12-05 07:21:44.307 W/[RNScreens]( 4906): largeTitleFontWeight prop is not available on Android
+12-05 07:21:44.307 W/[RNScreens]( 4906): largeTitleHideShadow prop is not available on Android
+12-05 07:21:44.618 W/unknown:ReactNative( 4906): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-05 07:21:44.628 W/unknown:ReactNative( 4906): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-05 07:21:45.316 W/unknown:ReactNative( 4906): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-05 07:21:46.152 W/System.err( 4906): 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-05 07:21:46.152 W/System.err( 4906): 	at android.os.Handler.handleCallback(Handler.java:958)
+12-05 07:21:46.152 W/System.err( 4906): 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-05 07:21:46.152 W/System.err( 4906): 	at android.os.Looper.loop(Looper.java:294)
+12-05 07:21:46.152 W/System.err( 4906): 	at android.os.Looper.loopOnce(Looper.java:205)
+12-05 07:21:46.152 W/System.err( 4906): 	at c1.d.l(SourceFile:33)
+12-05 07:21:46.152 W/System.err( 4906): 	at c1.d.m(SourceFile:40)
+12-05 07:21:46.152 W/System.err( 4906): 	at e1.e.j(SourceFile:46)
+12-05 07:21:46.152 W/System.err( 4906): 	at h1.a.a(SourceFile:360)
+12-05 07:21:46.152 W/System.err( 4906): 	at h1.a.b(SourceFile:60)
+12-05 07:21:46.152 W/System.err( 4906): 	at h1.a.c(SourceFile:41)
+12-05 07:21:46.152 W/System.err( 4906): 	at h1.a.d(SourceFile:15)
+12-05 07:21:46.152 W/System.err( 4906): 	at k1.c.l(SourceFile:95)
+12-05 07:21:46.152 W/System.err( 4906): 	at k1.c.r(SourceFile:12)
+12-05 07:21:46.152 W/System.err( 4906): 	at k1.c.s(SourceFile:5)
+12-05 07:21:46.152 W/System.err( 4906): 	at kotlin.coroutines.jvm.internal.a.resumeWith(SourceFile:12)
+12-05 07:21:46.152 W/System.err( 4906): 	at pa.b0.run(SourceFile:126)
+12-05 07:21:46.152 W/System.err( 4906): 	at w7.d.invoke(SourceFile:1)
+12-05 07:21:46.152 W/System.err( 4906): 	at w7.e$a.invokeSuspend(SourceFile:13)
+12-05 07:21:46.152 W/System.err( 4906): 	at w7.e.o(SourceFile:1)
+12-05 07:21:46.152 W/System.err( 4906): 	at w7.e.r(SourceFile:3)
+12-05 07:21:46.152 W/System.err( 4906): 	at w7.s.s(SourceFile:28)
+12-05 07:21:46.152 W/System.err( 4906): 	at z1.a$d.a(SourceFile:65)
+12-05 07:21:46.152 W/System.err( 4906): 	at z1.a$d.invoke(SourceFile:3)
+12-05 07:21:46.152 W/System.err( 4906): k1.e: p1.b is not annotated with k1.d
+12-05 07:21:46.501 W/System  ( 4906): A resource failed to call close. 
+12-05 07:21:46.750 W/PackageParser( 4906): Unknown element under <manifest>: queries at /data/user/0/com.eyex.australianrates/files/app-update-542-f0cdf63d69c3ce948b5a2fe5969fd63d785e4215fbf9682bf3282c63a42305c4.apk Binary XML file line #20
+12-05 07:21:46.753 W/System.err( 4906): 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-05 07:21:46.753 W/System.err( 4906): 	at android.os.Handler.handleCallback(Handler.java:958)
+12-05 07:21:46.753 W/System.err( 4906): 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-05 07:21:46.753 W/System.err( 4906): 	at android.os.Looper.loop(Looper.java:294)
+12-05 07:21:46.753 W/System.err( 4906): 	at android.os.Looper.loopOnce(Looper.java:205)
+12-05 07:21:46.753 W/System.err( 4906): 	at c1.d.l(SourceFile:33)
+12-05 07:21:46.753 W/System.err( 4906): 	at c1.d.m(SourceFile:40)
+12-05 07:21:46.753 W/System.err( 4906): 	at e1.e.j(SourceFile:46)
+12-05 07:21:46.753 W/System.err( 4906): 	at h1.a.a(SourceFile:360)
+12-05 07:21:46.753 W/System.err( 4906): 	at h1.a.b(SourceFile:60)
+12-05 07:21:46.753 W/System.err( 4906): 	at h1.a.c(SourceFile:41)
+12-05 07:21:46.753 W/System.err( 4906): 	at h1.a.d(SourceFile:15)
+12-05 07:21:46.753 W/System.err( 4906): 	at k1.c.l(SourceFile:95)
+12-05 07:21:46.753 W/System.err( 4906): 	at k1.c.r(SourceFile:12)
+12-05 07:21:46.753 W/System.err( 4906): 	at k1.c.s(SourceFile:5)
+12-05 07:21:46.753 W/System.err( 4906): 	at kotlin.coroutines.jvm.internal.a.resumeWith(SourceFile:12)
+12-05 07:21:46.753 W/System.err( 4906): 	at pa.b0.run(SourceFile:126)
+12-05 07:21:46.753 W/System.err( 4906): 	at w7.d.invoke(SourceFile:1)
+12-05 07:21:46.753 W/System.err( 4906): 	at w7.e$a.invokeSuspend(SourceFile:13)
+12-05 07:21:46.753 W/System.err( 4906): 	at w7.e.o(SourceFile:1)
+12-05 07:21:46.753 W/System.err( 4906): 	at w7.e.r(SourceFile:3)
+12-05 07:21:46.753 W/System.err( 4906): 	at w7.s.s(SourceFile:28)
+12-05 07:21:46.753 W/System.err( 4906): 	at z1.a$d.a(SourceFile:65)
+12-05 07:21:46.753 W/System.err( 4906): 	at z1.a$d.invoke(SourceFile:3)
+12-05 07:21:46.753 W/System.err( 4906): k1.e: p1.b is not annotated with k1.d
+12-05 07:21:47.030 W/PackageParser( 4906): Unknown element under <manifest>: queries at /data/user/0/com.eyex.australianrates/files/app-update-542-f0cdf63d69c3ce948b5a2fe5969fd63d785e4215fbf9682bf3282c63a42305c4.apk Binary XML file line #20
+12-05 07:21:47.045 W/unknown:ReactNative( 4906): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-05 07:21:47.299 W/System.err( 4906): 	at e1.e.j(SourceFile:46)
+12-05 07:21:47.299 W/System.err( 4906): 	at h1.a.a(SourceFile:360)
+12-05 07:21:47.299 W/System.err( 4906): 	at h1.a.b(SourceFile:60)
+12-05 07:21:47.299 W/System.err( 4906): 	at h1.a.d(SourceFile:15)
+12-05 07:21:47.299 W/System.err( 4906): 	at k1.c.l(SourceFile:95)
+12-05 07:21:47.299 W/System.err( 4906): 	at k1.c.r(SourceFile:12)
+12-05 07:21:47.299 W/System.err( 4906): 	at k1.c.s(SourceFile:5)
+12-05 07:21:47.299 W/System.err( 4906): k1.e: p1.b is not annotated with k1.d
+12-05 07:21:47.300 W/System.err( 4906): 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-05 07:21:47.300 W/System.err( 4906): 	at android.os.Handler.handleCallback(Handler.java:958)
+12-05 07:21:47.300 W/System.err( 4906): 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-05 07:21:47.300 W/System.err( 4906): 	at android.os.Looper.loop(Looper.java:294)
+12-05 07:21:47.300 W/System.err( 4906): 	at android.os.Looper.loopOnce(Looper.java:205)
+12-05 07:21:47.300 W/System.err( 4906): 	at c1.d.l(SourceFile:33)
+12-05 07:21:47.300 W/System.err( 4906): 	at c1.d.m(SourceFile:40)
+12-05 07:21:47.300 W/System.err( 4906): 	at h1.a.c(SourceFile:41)
+12-05 07:21:47.300 W/System.err( 4906): 	at kotlin.coroutines.jvm.internal.a.resumeWith(SourceFile:12)
+12-05 07:21:47.300 W/System.err( 4906): 	at pa.b0.run(SourceFile:126)
+12-05 07:21:47.300 W/System.err( 4906): 	at w7.d.invoke(SourceFile:1)
+12-05 07:21:47.300 W/System.err( 4906): 	at w7.e$a.invokeSuspend(SourceFile:13)
+12-05 07:21:47.300 W/System.err( 4906): 	at w7.e.o(SourceFile:1)
+12-05 07:21:47.300 W/System.err( 4906): 	at w7.e.r(SourceFile:3)
+12-05 07:21:47.300 W/System.err( 4906): 	at w7.s.s(SourceFile:28)
+12-05 07:21:47.300 W/System.err( 4906): 	at z1.a$d.a(SourceFile:65)
+12-05 07:21:47.300 W/System.err( 4906): 	at z1.a$d.invoke(SourceFile:3)
+12-05 07:21:47.523 W/PackageParser( 4906): Unknown element under <manifest>: queries at /data/user/0/com.eyex.australianrates/files/app-update-542-f0cdf63d69c3ce948b5a2fe5969fd63d785e4215fbf9682bf3282c63a42305c4.apk Binary XML file line #20
+===== 011-research-policy-path-tap-1 =====
+
+===== 012-research-policy-path-tap-2 =====
+
+===== 013-research-policy-path =====
+
+===== 014-product-disclosures-open =====
+12-05 07:22:26.749 W/unknown:BridgelessReact( 4906): ReactContext.onHostPause()
+12-05 07:22:26.749 W/unknown:BridgelessReact( 4906): ReactHost{0}.onHostPause(activity)
+12-05 07:22:26.751 W/unknown:BridgelessReact( 4906): ReactContext.onHostResume()
+12-05 07:22:26.751 W/unknown:BridgelessReact( 4906): ReactHost{0}.onHostResume(activity)
+12-05 07:22:26.923 W/unknown:WrappingUtils( 4906): Don't know how to round that drawable: com.facebook.react.views.image.g$b@a971888
+12-05 07:22:26.995 W/[RNScreens]( 4906): backTitle prop is not available on Android
+12-05 07:22:26.995 W/[RNScreens]( 4906): backTitleFontFamily prop is not available on Android
+12-05 07:22:26.995 W/[RNScreens]( 4906): backTitleVisible prop is not available on Android
+12-05 07:22:26.995 W/[RNScreens]( 4906): disableBackButtonMenu prop is not available on Android
+12-05 07:22:26.995 W/[RNScreens]( 4906): largeTitleFontFamily prop is not available on Android
+12-05 07:22:26.995 W/[RNScreens]( 4906): largeTitleFontWeight prop is not available on Android
+12-05 07:22:26.995 W/[RNScreens]( 4906): largeTitleHideShadow prop is not available on Android
+12-05 07:22:27.223 W/unknown:ReactNative( 4906): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-05 07:22:27.618 W/System.err( 4906): k1.e: p1.b is not annotated with k1.d
+12-05 07:22:27.619 W/System.err( 4906): 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-05 07:22:27.619 W/System.err( 4906): 	at android.os.Handler.handleCallback(Handler.java:958)
+12-05 07:22:27.619 W/System.err( 4906): 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-05 07:22:27.619 W/System.err( 4906): 	at android.os.Looper.loop(Looper.java:294)
+12-05 07:22:27.619 W/System.err( 4906): 	at android.os.Looper.loopOnce(Looper.java:205)
+12-05 07:22:27.619 W/System.err( 4906): 	at c1.d.l(SourceFile:33)
+12-05 07:22:27.619 W/System.err( 4906): 	at c1.d.m(SourceFile:40)
+12-05 07:22:27.619 W/System.err( 4906): 	at e1.e.j(SourceFile:46)
+12-05 07:22:27.619 W/System.err( 4906): 	at h1.a.a(SourceFile:360)
+12-05 07:22:27.619 W/System.err( 4906): 	at h1.a.b(SourceFile:60)
+12-05 07:22:27.619 W/System.err( 4906): 	at h1.a.c(SourceFile:41)
+12-05 07:22:27.619 W/System.err( 4906): 	at h1.a.d(SourceFile:15)
+12-05 07:22:27.619 W/System.err( 4906): 	at k1.c.l(SourceFile:95)
+12-05 07:22:27.619 W/System.err( 4906): 	at k1.c.r(SourceFile:12)
+12-05 07:22:27.619 W/System.err( 4906): 	at k1.c.s(SourceFile:5)
+12-05 07:22:27.619 W/System.err( 4906): 	at kotlin.coroutines.jvm.internal.a.resumeWith(SourceFile:12)
+12-05 07:22:27.619 W/System.err( 4906): 	at pa.b0.run(SourceFile:126)
+12-05 07:22:27.619 W/System.err( 4906): 	at w7.d.invoke(SourceFile:1)
+12-05 07:22:27.619 W/System.err( 4906): 	at w7.e$a.invokeSuspend(SourceFile:13)
+12-05 07:22:27.619 W/System.err( 4906): 	at w7.e.o(SourceFile:1)
+12-05 07:22:27.619 W/System.err( 4906): 	at w7.e.r(SourceFile:3)
+12-05 07:22:27.619 W/System.err( 4906): 	at w7.s.s(SourceFile:28)
+12-05 07:22:27.619 W/System.err( 4906): 	at z1.a$d.a(SourceFile:65)
+12-05 07:22:27.619 W/System.err( 4906): 	at z1.a$d.invoke(SourceFile:3)
+12-05 07:22:27.687 W/System  ( 4906): A resource failed to call close. 
+12-05 07:22:27.688 W/System  ( 4906): A resource failed to call close. 
+12-05 07:22:27.912 W/PackageParser( 4906): Unknown element under <manifest>: queries at /data/user/0/com.eyex.australianrates/files/app-update-542-f0cdf63d69c3ce948b5a2fe5969fd63d785e4215fbf9682bf3282c63a42305c4.apk Binary XML file line #20
+12-05 07:22:28.029 W/unknown:ReactNative( 4906): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-05 07:22:28.069 W/unknown:ReactNative( 4906): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-05 07:22:28.305 W/System.err( 4906): 	at e1.e.j(SourceFile:46)
+12-05 07:22:28.305 W/System.err( 4906): 	at h1.a.a(SourceFile:360)
+12-05 07:22:28.305 W/System.err( 4906): 	at h1.a.b(SourceFile:60)
+12-05 07:22:28.305 W/System.err( 4906): 	at h1.a.c(SourceFile:41)
+12-05 07:22:28.305 W/System.err( 4906): 	at h1.a.d(SourceFile:15)
+12-05 07:22:28.305 W/System.err( 4906): 	at k1.c.l(SourceFile:95)
+12-05 07:22:28.305 W/System.err( 4906): 	at k1.c.r(SourceFile:12)
+12-05 07:22:28.305 W/System.err( 4906): 	at k1.c.s(SourceFile:5)
+12-05 07:22:28.305 W/System.err( 4906): k1.e: p1.b is not annotated with k1.d
+12-05 07:22:28.306 W/System.err( 4906): 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-05 07:22:28.306 W/System.err( 4906): 	at android.os.Handler.handleCallback(Handler.java:958)
+12-05 07:22:28.306 W/System.err( 4906): 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-05 07:22:28.306 W/System.err( 4906): 	at android.os.Looper.loop(Looper.java:294)
+12-05 07:22:28.306 W/System.err( 4906): 	at android.os.Looper.loopOnce(Looper.java:205)
+12-05 07:22:28.306 W/System.err( 4906): 	at c1.d.l(SourceFile:33)
+12-05 07:22:28.306 W/System.err( 4906): 	at c1.d.m(SourceFile:40)
+12-05 07:22:28.306 W/System.err( 4906): 	at kotlin.coroutines.jvm.internal.a.resumeWith(SourceFile:12)
+12-05 07:22:28.306 W/System.err( 4906): 	at pa.b0.run(SourceFile:126)
+12-05 07:22:28.306 W/System.err( 4906): 	at w7.d.invoke(SourceFile:1)
+12-05 07:22:28.306 W/System.err( 4906): 	at w7.e$a.invokeSuspend(SourceFile:13)
+12-05 07:22:28.306 W/System.err( 4906): 	at w7.e.o(SourceFile:1)
+12-05 07:22:28.306 W/System.err( 4906): 	at w7.e.r(SourceFile:3)
+12-05 07:22:28.306 W/System.err( 4906): 	at w7.s.s(SourceFile:28)
+12-05 07:22:28.306 W/System.err( 4906): 	at z1.a$d.a(SourceFile:65)
+12-05 07:22:28.306 W/System.err( 4906): 	at z1.a$d.invoke(SourceFile:3)
+12-05 07:22:28.568 W/PackageParser( 4906): Unknown element under <manifest>: queries at /data/user/0/com.eyex.australianrates/files/app-update-542-f0cdf63d69c3ce948b5a2fe5969fd63d785e4215fbf9682bf3282c63a42305c4.apk Binary XML file line #20
+12-05 07:22:28.608 W/unknown:ReactNative( 4906): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-05 07:22:29.213 W/System.err( 4906): 	at e1.e.j(SourceFile:46)
+12-05 07:22:29.213 W/System.err( 4906): 	at h1.a.a(SourceFile:360)
+12-05 07:22:29.213 W/System.err( 4906): 	at k1.c.l(SourceFile:95)
+12-05 07:22:29.213 W/System.err( 4906): 	at k1.c.r(SourceFile:12)
+12-05 07:22:29.213 W/System.err( 4906): 	at k1.c.s(SourceFile:5)
+12-05 07:22:29.213 W/System.err( 4906): k1.e: p1.b is not annotated with k1.d
+12-05 07:22:29.214 W/System.err( 4906): 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-05 07:22:29.214 W/System.err( 4906): 	at android.os.Handler.handleCallback(Handler.java:958)
+12-05 07:22:29.214 W/System.err( 4906): 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-05 07:22:29.214 W/System.err( 4906): 	at android.os.Looper.loop(Looper.java:294)
+12-05 07:22:29.214 W/System.err( 4906): 	at android.os.Looper.loopOnce(Looper.java:205)
+12-05 07:22:29.214 W/System.err( 4906): 	at c1.d.l(SourceFile:33)
+12-05 07:22:29.214 W/System.err( 4906): 	at c1.d.m(SourceFile:40)
+12-05 07:22:29.214 W/System.err( 4906): 	at h1.a.b(SourceFile:60)
+12-05 07:22:29.214 W/System.err( 4906): 	at h1.a.c(SourceFile:41)
+12-05 07:22:29.214 W/System.err( 4906): 	at h1.a.d(SourceFile:15)
+12-05 07:22:29.214 W/System.err( 4906): 	at kotlin.coroutines.jvm.internal.a.resumeWith(SourceFile:12)
+12-05 07:22:29.214 W/System.err( 4906): 	at pa.b0.run(SourceFile:126)
+12-05 07:22:29.214 W/System.err( 4906): 	at w7.d.invoke(SourceFile:1)
+12-05 07:22:29.214 W/System.err( 4906): 	at w7.e$a.invokeSuspend(SourceFile:13)
+12-05 07:22:29.214 W/System.err( 4906): 	at w7.e.o(SourceFile:1)
+12-05 07:22:29.214 W/System.err( 4906): 	at w7.e.r(SourceFile:3)
+12-05 07:22:29.214 W/System.err( 4906): 	at w7.s.s(SourceFile:28)
+12-05 07:22:29.214 W/System.err( 4906): 	at z1.a$d.a(SourceFile:65)
+12-05 07:22:29.214 W/System.err( 4906): 	at z1.a$d.invoke(SourceFile:3)
+12-05 07:22:29.472 W/PackageParser( 4906): Unknown element under <manifest>: queries at /data/user/0/com.eyex.australianrates/files/app-update-542-f0cdf63d69c3ce948b5a2fe5969fd63d785e4215fbf9682bf3282c63a42305c4.apk Binary XML file line #20
+===== 015-product-disclosures-tap-1 =====
+
+===== 016-product-disclosures-tap-2 =====
+
+===== 017-product-disclosures-tap-3 =====
+
+===== 018-product-disclosures =====
+
+===== 019-trends-open =====
+12-05 07:23:54.096 W/unknown:BridgelessReact( 4906): ReactHost{0}.onHostPause(activity)
+12-05 07:23:54.097 W/unknown:BridgelessReact( 4906): ReactContext.onHostPause()
+12-05 07:23:54.102 W/unknown:BridgelessReact( 4906): ReactContext.onHostResume()
+12-05 07:23:54.102 W/unknown:BridgelessReact( 4906): ReactHost{0}.onHostResume(activity)
+12-05 07:23:54.191 W/[RNScreens]( 4906): backTitle prop is not available on Android
+12-05 07:23:54.191 W/[RNScreens]( 4906): backTitleFontFamily prop is not available on Android
+12-05 07:23:54.191 W/[RNScreens]( 4906): backTitleVisible prop is not available on Android
+12-05 07:23:54.191 W/[RNScreens]( 4906): disableBackButtonMenu prop is not available on Android
+12-05 07:23:54.191 W/[RNScreens]( 4906): largeTitleFontFamily prop is not available on Android
+12-05 07:23:54.191 W/[RNScreens]( 4906): largeTitleFontWeight prop is not available on Android
+12-05 07:23:54.191 W/[RNScreens]( 4906): largeTitleHideShadow prop is not available on Android
+12-05 07:23:54.416 W/[RNScreens]( 4906): backTitle prop is not available on Android
+12-05 07:23:54.416 W/[RNScreens]( 4906): backTitleFontFamily prop is not available on Android
+12-05 07:23:54.416 W/[RNScreens]( 4906): backTitleVisible prop is not available on Android
+12-05 07:23:54.416 W/[RNScreens]( 4906): disableBackButtonMenu prop is not available on Android
+12-05 07:23:54.416 W/[RNScreens]( 4906): largeTitleFontFamily prop is not available on Android
+12-05 07:23:54.416 W/[RNScreens]( 4906): largeTitleFontWeight prop is not available on Android
+12-05 07:23:54.416 W/[RNScreens]( 4906): largeTitleHideShadow prop is not available on Android
+12-05 07:23:54.477 W/unknown:ReactNative( 4906): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-05 07:23:54.478 W/unknown:ReactNative( 4906): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-05 07:23:55.316 W/System.err( 4906): 	at k1.c.l(SourceFile:95)
+12-05 07:23:55.316 W/System.err( 4906): 	at k1.c.s(SourceFile:5)
+12-05 07:23:55.316 W/System.err( 4906): k1.e: p1.b is not annotated with k1.d
+12-05 07:23:55.317 W/System.err( 4906): 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-05 07:23:55.317 W/System.err( 4906): 	at android.os.Handler.handleCallback(Handler.java:958)
+12-05 07:23:55.317 W/System.err( 4906): 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-05 07:23:55.317 W/System.err( 4906): 	at android.os.Looper.loop(Looper.java:294)
+12-05 07:23:55.317 W/System.err( 4906): 	at android.os.Looper.loopOnce(Looper.java:205)
+12-05 07:23:55.317 W/System.err( 4906): 	at c1.d.l(SourceFile:33)
+12-05 07:23:55.317 W/System.err( 4906): 	at c1.d.m(SourceFile:40)
+12-05 07:23:55.317 W/System.err( 4906): 	at e1.e.j(SourceFile:46)
+12-05 07:23:55.317 W/System.err( 4906): 	at h1.a.a(SourceFile:360)
+12-05 07:23:55.317 W/System.err( 4906): 	at h1.a.b(SourceFile:60)
+12-05 07:23:55.317 W/System.err( 4906): 	at h1.a.c(SourceFile:41)
+12-05 07:23:55.317 W/System.err( 4906): 	at h1.a.d(SourceFile:15)
+12-05 07:23:55.317 W/System.err( 4906): 	at k1.c.r(SourceFile:12)
+12-05 07:23:55.317 W/System.err( 4906): 	at kotlin.coroutines.jvm.internal.a.resumeWith(SourceFile:12)
+12-05 07:23:55.317 W/System.err( 4906): 	at pa.b0.run(SourceFile:126)
+12-05 07:23:55.317 W/System.err( 4906): 	at w7.d.invoke(SourceFile:1)
+12-05 07:23:55.317 W/System.err( 4906): 	at w7.e$a.invokeSuspend(SourceFile:13)
+12-05 07:23:55.317 W/System.err( 4906): 	at w7.e.o(SourceFile:1)
+12-05 07:23:55.317 W/System.err( 4906): 	at w7.e.r(SourceFile:3)
+12-05 07:23:55.317 W/System.err( 4906): 	at w7.s.s(SourceFile:28)
+12-05 07:23:55.317 W/System.err( 4906): 	at z1.a$d.a(SourceFile:65)
+12-05 07:23:55.317 W/System.err( 4906): 	at z1.a$d.invoke(SourceFile:3)
+12-05 07:23:55.410 W/System  ( 4906): A resource failed to call close. 
+12-05 07:23:55.421 W/unknown:ReactNative( 4906): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-05 07:23:55.723 W/PackageParser( 4906): Unknown element under <manifest>: queries at /data/user/0/com.eyex.australianrates/files/app-update-542-f0cdf63d69c3ce948b5a2fe5969fd63d785e4215fbf9682bf3282c63a42305c4.apk Binary XML file line #20
+12-05 07:23:55.752 W/unknown:ReactNative( 4906): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-05 07:23:55.985 W/System.err( 4906): 	at c1.d.l(SourceFile:33)
+12-05 07:23:55.985 W/System.err( 4906): 	at c1.d.m(SourceFile:40)
+12-05 07:23:55.985 W/System.err( 4906): 	at e1.e.j(SourceFile:46)
+12-05 07:23:55.985 W/System.err( 4906): 	at h1.a.a(SourceFile:360)
+12-05 07:23:55.985 W/System.err( 4906): 	at h1.a.b(SourceFile:60)
+12-05 07:23:55.985 W/System.err( 4906): 	at h1.a.c(SourceFile:41)
+12-05 07:23:55.985 W/System.err( 4906): 	at h1.a.d(SourceFile:15)
+12-05 07:23:55.985 W/System.err( 4906): 	at k1.c.l(SourceFile:95)
+12-05 07:23:55.985 W/System.err( 4906): 	at k1.c.r(SourceFile:12)
+12-05 07:23:55.985 W/System.err( 4906): 	at k1.c.s(SourceFile:5)
+12-05 07:23:55.985 W/System.err( 4906): 	at w7.e.r(SourceFile:3)
+12-05 07:23:55.985 W/System.err( 4906): 	at w7.s.s(SourceFile:28)
+12-05 07:23:55.985 W/System.err( 4906): 	at z1.a$d.a(SourceFile:65)
+12-05 07:23:55.985 W/System.err( 4906): 	at z1.a$d.invoke(SourceFile:3)
+12-05 07:23:55.985 W/System.err( 4906): k1.e: p1.b is not annotated with k1.d
+12-05 07:23:55.986 W/System.err( 4906): 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-05 07:23:55.986 W/System.err( 4906): 	at android.os.Handler.handleCallback(Handler.java:958)
+12-05 07:23:55.986 W/System.err( 4906): 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-05 07:23:55.986 W/System.err( 4906): 	at android.os.Looper.loop(Looper.java:294)
+12-05 07:23:55.986 W/System.err( 4906): 	at android.os.Looper.loopOnce(Looper.java:205)
+12-05 07:23:55.986 W/System.err( 4906): 	at kotlin.coroutines.jvm.internal.a.resumeWith(SourceFile:12)
+12-05 07:23:55.986 W/System.err( 4906): 	at pa.b0.run(SourceFile:126)
+12-05 07:23:55.986 W/System.err( 4906): 	at w7.d.invoke(SourceFile:1)
+12-05 07:23:55.986 W/System.err( 4906): 	at w7.e$a.invokeSuspend(SourceFile:13)
+12-05 07:23:55.986 W/System.err( 4906): 	at w7.e.o(SourceFile:1)
+12-05 07:23:56.199 W/PackageParser( 4906): Unknown element under <manifest>: queries at /data/user/0/com.eyex.australianrates/files/app-update-542-f0cdf63d69c3ce948b5a2fe5969fd63d785e4215fbf9682bf3282c63a42305c4.apk Binary XML file line #20
+12-05 07:23:56.225 W/unknown:ReactNative( 4906): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-05 07:23:56.739 W/System.err( 4906): 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-05 07:23:56.739 W/System.err( 4906): 	at android.os.Handler.handleCallback(Handler.java:958)
+12-05 07:23:56.739 W/System.err( 4906): 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-05 07:23:56.739 W/System.err( 4906): 	at android.os.Looper.loop(Looper.java:294)
+12-05 07:23:56.739 W/System.err( 4906): 	at android.os.Looper.loopOnce(Looper.java:205)
+12-05 07:23:56.739 W/System.err( 4906): 	at c1.d.l(SourceFile:33)
+12-05 07:23:56.739 W/System.err( 4906): 	at c1.d.m(SourceFile:40)
+12-05 07:23:56.739 W/System.err( 4906): 	at e1.e.j(SourceFile:46)
+12-05 07:23:56.739 W/System.err( 4906): 	at h1.a.a(SourceFile:360)
+12-05 07:23:56.739 W/System.err( 4906): 	at h1.a.b(SourceFile:60)
+12-05 07:23:56.739 W/System.err( 4906): 	at h1.a.c(SourceFile:41)
+12-05 07:23:56.739 W/System.err( 4906): 	at h1.a.d(SourceFile:15)
+12-05 07:23:56.739 W/System.err( 4906): 	at k1.c.l(SourceFile:95)
+12-05 07:23:56.739 W/System.err( 4906): 	at k1.c.r(SourceFile:12)
+12-05 07:23:56.739 W/System.err( 4906): 	at k1.c.s(SourceFile:5)
+12-05 07:23:56.739 W/System.err( 4906): 	at kotlin.coroutines.jvm.internal.a.resumeWith(SourceFile:12)
+12-05 07:23:56.739 W/System.err( 4906): 	at pa.b0.run(SourceFile:126)
+12-05 07:23:56.739 W/System.err( 4906): 	at w7.d.invoke(SourceFile:1)
+12-05 07:23:56.739 W/System.err( 4906): 	at w7.e$a.invokeSuspend(SourceFile:13)
+12-05 07:23:56.739 W/System.err( 4906): 	at w7.e.o(SourceFile:1)
+12-05 07:23:56.739 W/System.err( 4906): 	at w7.e.r(SourceFile:3)
+12-05 07:23:56.739 W/System.err( 4906): 	at w7.s.s(SourceFile:28)
+12-05 07:23:56.739 W/System.err( 4906): 	at z1.a$d.a(SourceFile:65)
+12-05 07:23:56.739 W/System.err( 4906): 	at z1.a$d.invoke(SourceFile:3)
+12-05 07:23:56.739 W/System.err( 4906): k1.e: p1.b is not annotated with k1.d
+12-05 07:23:56.952 W/PackageParser( 4906): Unknown element under <manifest>: queries at /data/user/0/com.eyex.australianrates/files/app-update-542-f0cdf63d69c3ce948b5a2fe5969fd63d785e4215fbf9682bf3282c63a42305c4.apk Binary XML file line #20
+===== 020-trends =====
+
+===== 021-search-open =====
+12-05 07:24:10.299 W/unknown:BridgelessReact( 4906): ReactContext.onHostPause()
+12-05 07:24:10.299 W/unknown:BridgelessReact( 4906): ReactHost{0}.onHostPause(activity)
+12-05 07:24:10.300 W/unknown:BridgelessReact( 4906): ReactHost{0}.onHostResume(activity)
+12-05 07:24:10.301 W/unknown:BridgelessReact( 4906): ReactContext.onHostResume()
+12-05 07:24:10.392 W/[RNScreens]( 4906): backTitle prop is not available on Android
+12-05 07:24:10.393 W/[RNScreens]( 4906): backTitleFontFamily prop is not available on Android
+12-05 07:24:10.393 W/[RNScreens]( 4906): backTitleVisible prop is not available on Android
+12-05 07:24:10.393 W/[RNScreens]( 4906): disableBackButtonMenu prop is not available on Android
+12-05 07:24:10.393 W/[RNScreens]( 4906): largeTitleFontFamily prop is not available on Android
+12-05 07:24:10.393 W/[RNScreens]( 4906): largeTitleFontWeight prop is not available on Android
+12-05 07:24:10.393 W/[RNScreens]( 4906): largeTitleHideShadow prop is not available on Android
+12-05 07:24:10.563 W/unknown:ReactNative( 4906): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-05 07:24:10.564 W/unknown:ReactNative( 4906): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-05 07:24:11.218 W/unknown:ReactNative( 4906): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-05 07:24:11.350 W/unknown:WrappingUtils( 4906): Don't know how to round that drawable: com.facebook.react.views.image.g$b@e4a6758
+12-05 07:24:11.355 W/unknown:WrappingUtils( 4906): Don't know how to round that drawable: com.facebook.react.views.image.g$b@73b00b1
+12-05 07:24:11.421 W/unknown:WrappingUtils( 4906): Don't know how to round that drawable: com.facebook.react.views.image.g$b@8df6336
+12-05 07:24:11.462 W/unknown:WrappingUtils( 4906): Don't know how to round that drawable: com.facebook.react.views.image.g$b@91be237
+12-05 07:24:11.574 W/unknown:WrappingUtils( 4906): Don't know how to round that drawable: com.facebook.react.views.image.g$b@444f9a
+12-05 07:24:11.691 W/unknown:WrappingUtils( 4906): Don't know how to round that drawable: com.facebook.react.views.image.g$b@fb3d69e
+12-05 07:24:11.708 W/unknown:WrappingUtils( 4906): Don't know how to round that drawable: com.facebook.react.views.image.g$b@c353bb9
+12-05 07:24:11.711 W/unknown:WrappingUtils( 4906): Don't know how to round that drawable: com.facebook.react.views.image.g$b@4f2fbfe
+12-05 07:24:11.905 W/System.err( 4906): 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-05 07:24:11.905 W/System.err( 4906): 	at android.os.Handler.handleCallback(Handler.java:958)
+12-05 07:24:11.905 W/System.err( 4906): 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-05 07:24:11.905 W/System.err( 4906): 	at android.os.Looper.loop(Looper.java:294)
+12-05 07:24:11.905 W/System.err( 4906): 	at android.os.Looper.loopOnce(Looper.java:205)
+12-05 07:24:11.905 W/System.err( 4906): 	at c1.d.l(SourceFile:33)
+12-05 07:24:11.905 W/System.err( 4906): 	at c1.d.m(SourceFile:40)
+12-05 07:24:11.905 W/System.err( 4906): 	at e1.e.j(SourceFile:46)
+12-05 07:24:11.905 W/System.err( 4906): 	at h1.a.a(SourceFile:360)
+12-05 07:24:11.905 W/System.err( 4906): 	at h1.a.b(SourceFile:60)
+12-05 07:24:11.905 W/System.err( 4906): 	at h1.a.c(SourceFile:41)
+12-05 07:24:11.905 W/System.err( 4906): 	at h1.a.d(SourceFile:15)
+12-05 07:24:11.905 W/System.err( 4906): 	at k1.c.l(SourceFile:95)
+12-05 07:24:11.905 W/System.err( 4906): 	at k1.c.r(SourceFile:12)
+12-05 07:24:11.905 W/System.err( 4906): 	at k1.c.s(SourceFile:5)
+12-05 07:24:11.905 W/System.err( 4906): 	at kotlin.coroutines.jvm.internal.a.resumeWith(SourceFile:12)
+12-05 07:24:11.905 W/System.err( 4906): 	at pa.b0.run(SourceFile:126)
+12-05 07:24:11.905 W/System.err( 4906): 	at w7.d.invoke(SourceFile:1)
+12-05 07:24:11.905 W/System.err( 4906): 	at w7.e$a.invokeSuspend(SourceFile:13)
+12-05 07:24:11.905 W/System.err( 4906): 	at w7.e.o(SourceFile:1)
+12-05 07:24:11.905 W/System.err( 4906): 	at w7.e.r(SourceFile:3)
+12-05 07:24:11.905 W/System.err( 4906): 	at w7.s.s(SourceFile:28)
+12-05 07:24:11.905 W/System.err( 4906): 	at z1.a$d.a(SourceFile:65)
+12-05 07:24:11.905 W/System.err( 4906): 	at z1.a$d.invoke(SourceFile:3)
+12-05 07:24:11.905 W/System.err( 4906): k1.e: p1.b is not annotated with k1.d
+12-05 07:24:11.993 W/System  ( 4906): A resource failed to call close. 
+12-05 07:24:12.176 W/PackageParser( 4906): Unknown element under <manifest>: queries at /data/user/0/com.eyex.australianrates/files/app-update-542-f0cdf63d69c3ce948b5a2fe5969fd63d785e4215fbf9682bf3282c63a42305c4.apk Binary XML file line #20
+12-05 07:24:12.178 W/System.err( 4906): 	at k1.c.l(SourceFile:95)
+12-05 07:24:12.178 W/System.err( 4906): k1.e: p1.b is not annotated with k1.d
+12-05 07:24:12.179 W/System.err( 4906): 	at c1.d.l(SourceFile:33)
+12-05 07:24:12.179 W/System.err( 4906): 	at c1.d.m(SourceFile:40)
+12-05 07:24:12.179 W/System.err( 4906): 	at e1.e.j(SourceFile:46)
+12-05 07:24:12.179 W/System.err( 4906): 	at h1.a.a(SourceFile:360)
+12-05 07:24:12.179 W/System.err( 4906): 	at h1.a.b(SourceFile:60)
+12-05 07:24:12.179 W/System.err( 4906): 	at h1.a.c(SourceFile:41)
+12-05 07:24:12.179 W/System.err( 4906): 	at h1.a.d(SourceFile:15)
+12-05 07:24:12.179 W/System.err( 4906): 	at k1.c.r(SourceFile:12)
+12-05 07:24:12.179 W/System.err( 4906): 	at k1.c.s(SourceFile:5)
+12-05 07:24:12.179 W/System.err( 4906): 	at w7.d.invoke(SourceFile:1)
+12-05 07:24:12.179 W/System.err( 4906): 	at w7.e$a.invokeSuspend(SourceFile:13)
+12-05 07:24:12.179 W/System.err( 4906): 	at w7.e.o(SourceFile:1)
+12-05 07:24:12.179 W/System.err( 4906): 	at w7.e.r(SourceFile:3)
+12-05 07:24:12.179 W/System.err( 4906): 	at w7.s.s(SourceFile:28)
+12-05 07:24:12.179 W/System.err( 4906): 	at z1.a$d.a(SourceFile:65)
+12-05 07:24:12.179 W/System.err( 4906): 	at z1.a$d.invoke(SourceFile:3)
+12-05 07:24:12.180 W/System.err( 4906): 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-05 07:24:12.180 W/System.err( 4906): 	at android.os.Handler.handleCallback(Handler.java:958)
+12-05 07:24:12.180 W/System.err( 4906): 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-05 07:24:12.180 W/System.err( 4906): 	at android.os.Looper.loop(Looper.java:294)
+12-05 07:24:12.180 W/System.err( 4906): 	at android.os.Looper.loopOnce(Looper.java:205)
+12-05 07:24:12.180 W/System.err( 4906): 	at kotlin.coroutines.jvm.internal.a.resumeWith(SourceFile:12)
+12-05 07:24:12.180 W/System.err( 4906): 	at pa.b0.run(SourceFile:126)
+12-05 07:24:12.411 W/PackageParser( 4906): Unknown element under <manifest>: queries at /data/user/0/com.eyex.australianrates/files/app-update-542-f0cdf63d69c3ce948b5a2fe5969fd63d785e4215fbf9682bf3282c63a42305c4.apk Binary XML file line #20
+12-05 07:24:12.422 W/unknown:ReactNative( 4906): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-05 07:24:12.730 W/System.err( 4906): 	at c1.d.m(SourceFile:40)
+12-05 07:24:12.730 W/System.err( 4906): 	at e1.e.j(SourceFile:46)
+12-05 07:24:12.730 W/System.err( 4906): 	at h1.a.a(SourceFile:360)
+12-05 07:24:12.730 W/System.err( 4906): 	at h1.a.b(SourceFile:60)
+12-05 07:24:12.730 W/System.err( 4906): 	at h1.a.c(SourceFile:41)
+12-05 07:24:12.730 W/System.err( 4906): 	at h1.a.d(SourceFile:15)
+12-05 07:24:12.730 W/System.err( 4906): 	at k1.c.l(SourceFile:95)
+12-05 07:24:12.730 W/System.err( 4906): 	at k1.c.r(SourceFile:12)
+12-05 07:24:12.730 W/System.err( 4906): 	at k1.c.s(SourceFile:5)
+12-05 07:24:12.730 W/System.err( 4906): k1.e: p1.b is not annotated with k1.d
+12-05 07:24:12.731 W/System.err( 4906): 	at c1.d.l(SourceFile:33)
+12-05 07:24:12.731 W/System.err( 4906): 	at z1.a$d.a(SourceFile:65)
+12-05 07:24:12.734 W/System.err( 4906): 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-05 07:24:12.734 W/System.err( 4906): 	at android.os.Handler.handleCallback(Handler.java:958)
+12-05 07:24:12.734 W/System.err( 4906): 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-05 07:24:12.734 W/System.err( 4906): 	at android.os.Looper.loop(Looper.java:294)
+12-05 07:24:12.734 W/System.err( 4906): 	at android.os.Looper.loopOnce(Looper.java:205)
+12-05 07:24:12.734 W/System.err( 4906): 	at kotlin.coroutines.jvm.internal.a.resumeWith(SourceFile:12)
+12-05 07:24:12.734 W/System.err( 4906): 	at pa.b0.run(SourceFile:126)
+12-05 07:24:12.734 W/System.err( 4906): 	at w7.d.invoke(SourceFile:1)
+12-05 07:24:12.734 W/System.err( 4906): 	at w7.e$a.invokeSuspend(SourceFile:13)
+12-05 07:24:12.734 W/System.err( 4906): 	at w7.e.o(SourceFile:1)
+12-05 07:24:12.734 W/System.err( 4906): 	at w7.e.r(SourceFile:3)
+12-05 07:24:12.734 W/System.err( 4906): 	at w7.s.s(SourceFile:28)
+12-05 07:24:12.734 W/System.err( 4906): 	at z1.a$d.invoke(SourceFile:3)
+12-05 07:24:13.155 W/PackageParser( 4906): Unknown element under <manifest>: queries at /data/user/0/com.eyex.australianrates/files/app-update-542-f0cdf63d69c3ce948b5a2fe5969fd63d785e4215fbf9682bf3282c63a42305c4.apk Binary XML file line #20
+===== 022-search =====
+
+===== 023-bank-rates-open =====
+12-05 07:24:26.788 W/unknown:BridgelessReact( 4906): ReactContext.onHostPause()
+12-05 07:24:26.788 W/unknown:BridgelessReact( 4906): ReactHost{0}.onHostPause(activity)
+12-05 07:24:26.790 W/unknown:BridgelessReact( 4906): ReactContext.onHostResume()
+12-05 07:24:26.790 W/unknown:BridgelessReact( 4906): ReactHost{0}.onHostResume(activity)
+12-05 07:24:26.844 W/[RNScreens]( 4906): backTitle prop is not available on Android
+12-05 07:24:26.844 W/[RNScreens]( 4906): backTitleFontFamily prop is not available on Android
+12-05 07:24:26.844 W/[RNScreens]( 4906): backTitleVisible prop is not available on Android
+12-05 07:24:26.844 W/[RNScreens]( 4906): disableBackButtonMenu prop is not available on Android
+12-05 07:24:26.844 W/[RNScreens]( 4906): largeTitleFontFamily prop is not available on Android
+12-05 07:24:26.844 W/[RNScreens]( 4906): largeTitleFontWeight prop is not available on Android
+12-05 07:24:26.844 W/[RNScreens]( 4906): largeTitleHideShadow prop is not available on Android
+12-05 07:24:26.880 W/unknown:ReactNative( 4906): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-05 07:24:27.207 W/unknown:ReactNative( 4906): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-05 07:24:27.413 W/System.err( 4906): 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-05 07:24:27.413 W/System.err( 4906): 	at android.os.Handler.handleCallback(Handler.java:958)
+12-05 07:24:27.413 W/System.err( 4906): 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-05 07:24:27.413 W/System.err( 4906): 	at android.os.Looper.loop(Looper.java:294)
+12-05 07:24:27.413 W/System.err( 4906): 	at android.os.Looper.loopOnce(Looper.java:205)
+12-05 07:24:27.413 W/System.err( 4906): 	at c1.d.l(SourceFile:33)
+12-05 07:24:27.413 W/System.err( 4906): 	at c1.d.m(SourceFile:40)
+12-05 07:24:27.413 W/System.err( 4906): 	at e1.e.j(SourceFile:46)
+12-05 07:24:27.413 W/System.err( 4906): 	at h1.a.a(SourceFile:360)
+12-05 07:24:27.413 W/System.err( 4906): 	at h1.a.b(SourceFile:60)
+12-05 07:24:27.413 W/System.err( 4906): 	at h1.a.c(SourceFile:41)
+12-05 07:24:27.413 W/System.err( 4906): 	at h1.a.d(SourceFile:15)
+12-05 07:24:27.413 W/System.err( 4906): 	at k1.c.l(SourceFile:95)
+12-05 07:24:27.413 W/System.err( 4906): 	at k1.c.r(SourceFile:12)
+12-05 07:24:27.413 W/System.err( 4906): 	at k1.c.s(SourceFile:5)
+12-05 07:24:27.413 W/System.err( 4906): 	at kotlin.coroutines.jvm.internal.a.resumeWith(SourceFile:12)
+12-05 07:24:27.413 W/System.err( 4906): 	at pa.b0.run(SourceFile:126)
+12-05 07:24:27.413 W/System.err( 4906): 	at w7.d.invoke(SourceFile:1)
+12-05 07:24:27.413 W/System.err( 4906): 	at w7.e$a.invokeSuspend(SourceFile:13)
+12-05 07:24:27.413 W/System.err( 4906): 	at w7.e.o(SourceFile:1)
+12-05 07:24:27.413 W/System.err( 4906): 	at w7.e.r(SourceFile:3)
+12-05 07:24:27.413 W/System.err( 4906): 	at w7.s.s(SourceFile:28)
+12-05 07:24:27.413 W/System.err( 4906): 	at z1.a$d.a(SourceFile:65)
+12-05 07:24:27.413 W/System.err( 4906): 	at z1.a$d.invoke(SourceFile:3)
+12-05 07:24:27.413 W/System.err( 4906): k1.e: p1.b is not annotated with k1.d
+12-05 07:24:27.659 W/unknown:WrappingUtils( 4906): Don't know how to round that drawable: com.facebook.react.views.image.g$b@2e6bb3
+12-05 07:24:27.717 W/PackageParser( 4906): Unknown element under <manifest>: queries at /data/user/0/com.eyex.australianrates/files/app-update-542-f0cdf63d69c3ce948b5a2fe5969fd63d785e4215fbf9682bf3282c63a42305c4.apk Binary XML file line #20
+12-05 07:24:27.720 W/System.err( 4906): 	at e1.e.j(SourceFile:46)
+12-05 07:24:27.720 W/System.err( 4906): 	at h1.a.a(SourceFile:360)
+12-05 07:24:27.720 W/System.err( 4906): 	at h1.a.b(SourceFile:60)
+12-05 07:24:27.720 W/System.err( 4906): 	at k1.c.l(SourceFile:95)
+12-05 07:24:27.720 W/System.err( 4906): 	at k1.c.r(SourceFile:12)
+12-05 07:24:27.720 W/System.err( 4906): 	at k1.c.s(SourceFile:5)
+12-05 07:24:27.720 W/System.err( 4906): k1.e: p1.b is not annotated with k1.d
+12-05 07:24:27.721 W/System.err( 4906): 	at c1.d.l(SourceFile:33)
+12-05 07:24:27.721 W/System.err( 4906): 	at c1.d.m(SourceFile:40)
+12-05 07:24:27.721 W/System.err( 4906): 	at h1.a.c(SourceFile:41)
+12-05 07:24:27.721 W/System.err( 4906): 	at h1.a.d(SourceFile:15)
+12-05 07:24:27.721 W/System.err( 4906): 	at w7.e.o(SourceFile:1)
+12-05 07:24:27.721 W/System.err( 4906): 	at w7.e.r(SourceFile:3)
+12-05 07:24:27.721 W/System.err( 4906): 	at w7.s.s(SourceFile:28)
+12-05 07:24:27.721 W/System.err( 4906): 	at z1.a$d.a(SourceFile:65)
+12-05 07:24:27.721 W/System.err( 4906): 	at z1.a$d.invoke(SourceFile:3)
+12-05 07:24:27.722 W/System.err( 4906): 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-05 07:24:27.722 W/System.err( 4906): 	at android.os.Handler.handleCallback(Handler.java:958)
+12-05 07:24:27.722 W/System.err( 4906): 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-05 07:24:27.722 W/System.err( 4906): 	at android.os.Looper.loop(Looper.java:294)
+12-05 07:24:27.722 W/System.err( 4906): 	at android.os.Looper.loopOnce(Looper.java:205)
+12-05 07:24:27.722 W/System.err( 4906): 	at kotlin.coroutines.jvm.internal.a.resumeWith(SourceFile:12)
+12-05 07:24:27.722 W/System.err( 4906): 	at pa.b0.run(SourceFile:126)
+12-05 07:24:27.722 W/System.err( 4906): 	at w7.d.invoke(SourceFile:1)
+12-05 07:24:27.722 W/System.err( 4906): 	at w7.e$a.invokeSuspend(SourceFile:13)
+12-05 07:24:28.007 W/PackageParser( 4906): Unknown element under <manifest>: queries at /data/user/0/com.eyex.australianrates/files/app-update-542-f0cdf63d69c3ce948b5a2fe5969fd63d785e4215fbf9682bf3282c63a42305c4.apk Binary XML file line #20
+12-05 07:24:28.030 W/unknown:ReactNative( 4906): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-05 07:24:28.265 W/System.err( 4906): 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-05 07:24:28.265 W/System.err( 4906): 	at android.os.Handler.handleCallback(Handler.java:958)
+12-05 07:24:28.265 W/System.err( 4906): 	at android.os.Looper.loopOnce(Looper.java:205)
+12-05 07:24:28.265 W/System.err( 4906): 	at c1.d.l(SourceFile:33)
+12-05 07:24:28.265 W/System.err( 4906): 	at c1.d.m(SourceFile:40)
+12-05 07:24:28.265 W/System.err( 4906): 	at e1.e.j(SourceFile:46)
+12-05 07:24:28.265 W/System.err( 4906): 	at h1.a.a(SourceFile:360)
+12-05 07:24:28.265 W/System.err( 4906): 	at h1.a.b(SourceFile:60)
+12-05 07:24:28.265 W/System.err( 4906): 	at h1.a.c(SourceFile:41)
+12-05 07:24:28.265 W/System.err( 4906): 	at h1.a.d(SourceFile:15)
+12-05 07:24:28.265 W/System.err( 4906): 	at k1.c.l(SourceFile:95)
+12-05 07:24:28.265 W/System.err( 4906): 	at k1.c.r(SourceFile:12)
+12-05 07:24:28.265 W/System.err( 4906): 	at k1.c.s(SourceFile:5)
+12-05 07:24:28.265 W/System.err( 4906): 	at kotlin.coroutines.jvm.internal.a.resumeWith(SourceFile:12)
+12-05 07:24:28.265 W/System.err( 4906): 	at pa.b0.run(SourceFile:126)
+12-05 07:24:28.265 W/System.err( 4906): 	at w7.d.invoke(SourceFile:1)
+12-05 07:24:28.265 W/System.err( 4906): 	at w7.e$a.invokeSuspend(SourceFile:13)
+12-05 07:24:28.265 W/System.err( 4906): 	at w7.e.o(SourceFile:1)
+12-05 07:24:28.265 W/System.err( 4906): 	at w7.e.r(SourceFile:3)
+12-05 07:24:28.265 W/System.err( 4906): 	at w7.s.s(SourceFile:28)
+12-05 07:24:28.265 W/System.err( 4906): 	at z1.a$d.a(SourceFile:65)
+12-05 07:24:28.265 W/System.err( 4906): 	at z1.a$d.invoke(SourceFile:3)
+12-05 07:24:28.265 W/System.err( 4906): k1.e: p1.b is not annotated with k1.d
+12-05 07:24:28.266 W/System.err( 4906): 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-05 07:24:28.266 W/System.err( 4906): 	at android.os.Looper.loop(Looper.java:294)
+12-05 07:24:28.493 W/PackageParser( 4906): Unknown element under <manifest>: queries at /data/user/0/com.eyex.australianrates/files/app-update-542-f0cdf63d69c3ce948b5a2fe5969fd63d785e4215fbf9682bf3282c63a42305c4.apk Binary XML file line #20
+===== 024-bank-rates =====
+
+===== 025-compare-open =====
+12-05 07:24:42.156 W/unknown:BridgelessReact( 4906): ReactContext.onHostPause()
+12-05 07:24:42.156 W/unknown:BridgelessReact( 4906): ReactHost{0}.onHostPause(activity)
+12-05 07:24:42.176 W/unknown:BridgelessReact( 4906): ReactContext.onHostResume()
+12-05 07:24:42.176 W/unknown:BridgelessReact( 4906): ReactHost{0}.onHostResume(activity)
+12-05 07:24:42.226 W/[RNScreens]( 4906): backTitle prop is not available on Android
+12-05 07:24:42.226 W/[RNScreens]( 4906): backTitleFontFamily prop is not available on Android
+12-05 07:24:42.226 W/[RNScreens]( 4906): disableBackButtonMenu prop is not available on Android
+12-05 07:24:42.227 W/[RNScreens]( 4906): backTitleVisible prop is not available on Android
+12-05 07:24:42.227 W/[RNScreens]( 4906): largeTitleFontFamily prop is not available on Android
+12-05 07:24:42.227 W/[RNScreens]( 4906): largeTitleFontWeight prop is not available on Android
+12-05 07:24:42.227 W/[RNScreens]( 4906): largeTitleHideShadow prop is not available on Android
+12-05 07:24:42.582 W/unknown:ReactNative( 4906): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-05 07:24:42.726 W/unknown:ReactNative( 4906): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-05 07:24:43.080 W/System.err( 4906): 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-05 07:24:43.080 W/System.err( 4906): 	at android.os.Handler.handleCallback(Handler.java:958)
+12-05 07:24:43.080 W/System.err( 4906): 	at android.os.Looper.loopOnce(Looper.java:205)
+12-05 07:24:43.080 W/System.err( 4906): 	at c1.d.l(SourceFile:33)
+12-05 07:24:43.080 W/System.err( 4906): 	at c1.d.m(SourceFile:40)
+12-05 07:24:43.080 W/System.err( 4906): 	at e1.e.j(SourceFile:46)
+12-05 07:24:43.080 W/System.err( 4906): 	at h1.a.a(SourceFile:360)
+12-05 07:24:43.080 W/System.err( 4906): 	at h1.a.b(SourceFile:60)
+12-05 07:24:43.080 W/System.err( 4906): 	at h1.a.c(SourceFile:41)
+12-05 07:24:43.080 W/System.err( 4906): 	at h1.a.d(SourceFile:15)
+12-05 07:24:43.080 W/System.err( 4906): 	at k1.c.l(SourceFile:95)
+12-05 07:24:43.080 W/System.err( 4906): 	at k1.c.r(SourceFile:12)
+12-05 07:24:43.080 W/System.err( 4906): 	at k1.c.s(SourceFile:5)
+12-05 07:24:43.080 W/System.err( 4906): 	at kotlin.coroutines.jvm.internal.a.resumeWith(SourceFile:12)
+12-05 07:24:43.080 W/System.err( 4906): 	at pa.b0.run(SourceFile:126)
+12-05 07:24:43.080 W/System.err( 4906): 	at w7.d.invoke(SourceFile:1)
+12-05 07:24:43.080 W/System.err( 4906): 	at w7.e$a.invokeSuspend(SourceFile:13)
+12-05 07:24:43.080 W/System.err( 4906): 	at w7.e.o(SourceFile:1)
+12-05 07:24:43.080 W/System.err( 4906): 	at w7.e.r(SourceFile:3)
+12-05 07:24:43.080 W/System.err( 4906): 	at w7.s.s(SourceFile:28)
+12-05 07:24:43.080 W/System.err( 4906): 	at z1.a$d.a(SourceFile:65)
+12-05 07:24:43.080 W/System.err( 4906): 	at z1.a$d.invoke(SourceFile:3)
+12-05 07:24:43.080 W/System.err( 4906): k1.e: p1.b is not annotated with k1.d
+12-05 07:24:43.081 W/System.err( 4906): 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-05 07:24:43.081 W/System.err( 4906): 	at android.os.Looper.loop(Looper.java:294)
+12-05 07:24:43.292 W/PackageParser( 4906): Unknown element under <manifest>: queries at /data/user/0/com.eyex.australianrates/files/app-update-542-f0cdf63d69c3ce948b5a2fe5969fd63d785e4215fbf9682bf3282c63a42305c4.apk Binary XML file line #20
+12-05 07:24:43.294 W/System.err( 4906): 	at e1.e.j(SourceFile:46)
+12-05 07:24:43.294 W/System.err( 4906): 	at k1.c.l(SourceFile:95)
+12-05 07:24:43.294 W/System.err( 4906): 	at k1.c.r(SourceFile:12)
+12-05 07:24:43.294 W/System.err( 4906): 	at k1.c.s(SourceFile:5)
+12-05 07:24:43.294 W/System.err( 4906): k1.e: p1.b is not annotated with k1.d
+12-05 07:24:43.295 W/System.err( 4906): 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-05 07:24:43.295 W/System.err( 4906): 	at android.os.Handler.handleCallback(Handler.java:958)
+12-05 07:24:43.295 W/System.err( 4906): 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-05 07:24:43.295 W/System.err( 4906): 	at android.os.Looper.loop(Looper.java:294)
+12-05 07:24:43.295 W/System.err( 4906): 	at android.os.Looper.loopOnce(Looper.java:205)
+12-05 07:24:43.295 W/System.err( 4906): 	at c1.d.l(SourceFile:33)
+12-05 07:24:43.295 W/System.err( 4906): 	at c1.d.m(SourceFile:40)
+12-05 07:24:43.295 W/System.err( 4906): 	at h1.a.a(SourceFile:360)
+12-05 07:24:43.295 W/System.err( 4906): 	at h1.a.b(SourceFile:60)
+12-05 07:24:43.295 W/System.err( 4906): 	at h1.a.c(SourceFile:41)
+12-05 07:24:43.295 W/System.err( 4906): 	at h1.a.d(SourceFile:15)
+12-05 07:24:43.295 W/System.err( 4906): 	at kotlin.coroutines.jvm.internal.a.resumeWith(SourceFile:12)
+12-05 07:24:43.295 W/System.err( 4906): 	at pa.b0.run(SourceFile:126)
+12-05 07:24:43.295 W/System.err( 4906): 	at w7.d.invoke(SourceFile:1)
+12-05 07:24:43.295 W/System.err( 4906): 	at w7.e$a.invokeSuspend(SourceFile:13)
+12-05 07:24:43.295 W/System.err( 4906): 	at w7.e.o(SourceFile:1)
+12-05 07:24:43.295 W/System.err( 4906): 	at w7.e.r(SourceFile:3)
+12-05 07:24:43.295 W/System.err( 4906): 	at w7.s.s(SourceFile:28)
+12-05 07:24:43.295 W/System.err( 4906): 	at z1.a$d.a(SourceFile:65)
+12-05 07:24:43.295 W/System.err( 4906): 	at z1.a$d.invoke(SourceFile:3)
+12-05 07:24:43.516 W/PackageParser( 4906): Unknown element under <manifest>: queries at /data/user/0/com.eyex.australianrates/files/app-update-542-f0cdf63d69c3ce948b5a2fe5969fd63d785e4215fbf9682bf3282c63a42305c4.apk Binary XML file line #20
+12-05 07:24:43.532 W/unknown:ReactNative( 4906): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-05 07:24:43.761 W/System.err( 4906): 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-05 07:24:43.761 W/System.err( 4906): 	at android.os.Handler.handleCallback(Handler.java:958)
+12-05 07:24:43.761 W/System.err( 4906): 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-05 07:24:43.761 W/System.err( 4906): 	at android.os.Looper.loop(Looper.java:294)
+12-05 07:24:43.761 W/System.err( 4906): 	at android.os.Looper.loopOnce(Looper.java:205)
+12-05 07:24:43.761 W/System.err( 4906): 	at c1.d.l(SourceFile:33)
+12-05 07:24:43.761 W/System.err( 4906): 	at c1.d.m(SourceFile:40)
+12-05 07:24:43.761 W/System.err( 4906): 	at e1.e.j(SourceFile:46)
+12-05 07:24:43.761 W/System.err( 4906): 	at h1.a.a(SourceFile:360)
+12-05 07:24:43.761 W/System.err( 4906): 	at h1.a.b(SourceFile:60)
+12-05 07:24:43.761 W/System.err( 4906): 	at h1.a.c(SourceFile:41)
+12-05 07:24:43.761 W/System.err( 4906): 	at h1.a.d(SourceFile:15)
+12-05 07:24:43.761 W/System.err( 4906): 	at k1.c.l(SourceFile:95)
+12-05 07:24:43.761 W/System.err( 4906): 	at k1.c.r(SourceFile:12)
+12-05 07:24:43.761 W/System.err( 4906): 	at k1.c.s(SourceFile:5)
+12-05 07:24:43.761 W/System.err( 4906): 	at kotlin.coroutines.jvm.internal.a.resumeWith(SourceFile:12)
+12-05 07:24:43.761 W/System.err( 4906): 	at pa.b0.run(SourceFile:126)
+12-05 07:24:43.761 W/System.err( 4906): 	at w7.d.invoke(SourceFile:1)
+12-05 07:24:43.761 W/System.err( 4906): 	at w7.e$a.invokeSuspend(SourceFile:13)
+12-05 07:24:43.761 W/System.err( 4906): 	at w7.e.o(SourceFile:1)
+12-05 07:24:43.761 W/System.err( 4906): 	at w7.e.r(SourceFile:3)
+12-05 07:24:43.761 W/System.err( 4906): 	at w7.s.s(SourceFile:28)
+12-05 07:24:43.761 W/System.err( 4906): 	at z1.a$d.a(SourceFile:65)
+12-05 07:24:43.761 W/System.err( 4906): 	at z1.a$d.invoke(SourceFile:3)
+12-05 07:24:43.761 W/System.err( 4906): k1.e: p1.b is not annotated with k1.d
+12-05 07:24:43.971 W/PackageParser( 4906): Unknown element under <manifest>: queries at /data/user/0/com.eyex.australianrates/files/app-update-542-f0cdf63d69c3ce948b5a2fe5969fd63d785e4215fbf9682bf3282c63a42305c4.apk Binary XML file line #20
+===== 026-compare =====
+
+===== 027-audit-stall-timeout-open =====
+12-05 07:24:57.526 W/unknown:BridgelessReact( 4906): ReactContext.onHostPause()
+12-05 07:24:57.526 W/unknown:BridgelessReact( 4906): ReactHost{0}.onHostPause(activity)
+12-05 07:24:57.528 W/unknown:BridgelessReact( 4906): ReactHost{0}.onHostResume(activity)
+12-05 07:24:57.529 W/unknown:BridgelessReact( 4906): ReactContext.onHostResume()
+12-05 07:24:57.624 W/[RNScreens]( 4906): backTitle prop is not available on Android
+12-05 07:24:57.624 W/[RNScreens]( 4906): backTitleFontFamily prop is not available on Android
+12-05 07:24:57.624 W/[RNScreens]( 4906): backTitleVisible prop is not available on Android
+12-05 07:24:57.624 W/[RNScreens]( 4906): disableBackButtonMenu prop is not available on Android
+12-05 07:24:57.624 W/[RNScreens]( 4906): largeTitleFontFamily prop is not available on Android
+12-05 07:24:57.624 W/[RNScreens]( 4906): largeTitleFontWeight prop is not available on Android
+12-05 07:24:57.624 W/[RNScreens]( 4906): largeTitleHideShadow prop is not available on Android
+12-05 07:24:57.717 W/unknown:ReactNative( 4906): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-05 07:24:57.718 W/unknown:ReactNative( 4906): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-05 07:24:58.156 W/System.err( 4906): 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-05 07:24:58.156 W/System.err( 4906): 	at android.os.Handler.handleCallback(Handler.java:958)
+12-05 07:24:58.156 W/System.err( 4906): 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-05 07:24:58.156 W/System.err( 4906): 	at android.os.Looper.loop(Looper.java:294)
+12-05 07:24:58.156 W/System.err( 4906): 	at android.os.Looper.loopOnce(Looper.java:205)
+12-05 07:24:58.156 W/System.err( 4906): 	at c1.d.l(SourceFile:33)
+12-05 07:24:58.156 W/System.err( 4906): 	at c1.d.m(SourceFile:40)
+12-05 07:24:58.156 W/System.err( 4906): 	at e1.e.j(SourceFile:46)
+12-05 07:24:58.156 W/System.err( 4906): 	at h1.a.a(SourceFile:360)
+12-05 07:24:58.156 W/System.err( 4906): 	at h1.a.b(SourceFile:60)
+12-05 07:24:58.156 W/System.err( 4906): 	at h1.a.c(SourceFile:41)
+12-05 07:24:58.156 W/System.err( 4906): 	at h1.a.d(SourceFile:15)
+12-05 07:24:58.156 W/System.err( 4906): 	at k1.c.l(SourceFile:95)
+12-05 07:24:58.156 W/System.err( 4906): 	at k1.c.r(SourceFile:12)
+12-05 07:24:58.156 W/System.err( 4906): 	at k1.c.s(SourceFile:5)
+12-05 07:24:58.156 W/System.err( 4906): 	at kotlin.coroutines.jvm.internal.a.resumeWith(SourceFile:12)
+12-05 07:24:58.156 W/System.err( 4906): 	at pa.b0.run(SourceFile:126)
+12-05 07:24:58.156 W/System.err( 4906): 	at w7.d.invoke(SourceFile:1)
+12-05 07:24:58.156 W/System.err( 4906): 	at w7.e$a.invokeSuspend(SourceFile:13)
+12-05 07:24:58.156 W/System.err( 4906): 	at w7.e.o(SourceFile:1)
+12-05 07:24:58.156 W/System.err( 4906): 	at w7.e.r(SourceFile:3)
+12-05 07:24:58.156 W/System.err( 4906): 	at w7.s.s(SourceFile:28)
+12-05 07:24:58.156 W/System.err( 4906): 	at z1.a$d.a(SourceFile:65)
+12-05 07:24:58.156 W/System.err( 4906): 	at z1.a$d.invoke(SourceFile:3)
+12-05 07:24:58.156 W/System.err( 4906): k1.e: p1.b is not annotated with k1.d
+12-05 07:24:58.378 W/PackageParser( 4906): Unknown element under <manifest>: queries at /data/user/0/com.eyex.australianrates/files/app-update-542-f0cdf63d69c3ce948b5a2fe5969fd63d785e4215fbf9682bf3282c63a42305c4.apk Binary XML file line #20
+12-05 07:24:58.617 W/unknown:ReactNative( 4906): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-05 07:24:58.637 W/unknown:ReactNative( 4906): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-05 07:24:58.638 W/unknown:ReactNative( 4906): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-05 07:24:58.880 W/System.err( 4906): 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-05 07:24:58.880 W/System.err( 4906): 	at android.os.Handler.handleCallback(Handler.java:958)
+12-05 07:24:58.880 W/System.err( 4906): 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-05 07:24:58.880 W/System.err( 4906): 	at android.os.Looper.loop(Looper.java:294)
+12-05 07:24:58.880 W/System.err( 4906): 	at android.os.Looper.loopOnce(Looper.java:205)
+12-05 07:24:58.880 W/System.err( 4906): 	at c1.d.l(SourceFile:33)
+12-05 07:24:58.880 W/System.err( 4906): 	at c1.d.m(SourceFile:40)
+12-05 07:24:58.880 W/System.err( 4906): 	at e1.e.j(SourceFile:46)
+12-05 07:24:58.880 W/System.err( 4906): 	at h1.a.a(SourceFile:360)
+12-05 07:24:58.880 W/System.err( 4906): 	at h1.a.b(SourceFile:60)
+12-05 07:24:58.880 W/System.err( 4906): 	at h1.a.c(SourceFile:41)
+12-05 07:24:58.880 W/System.err( 4906): 	at h1.a.d(SourceFile:15)
+12-05 07:24:58.880 W/System.err( 4906): 	at k1.c.l(SourceFile:95)
+12-05 07:24:58.880 W/System.err( 4906): 	at k1.c.r(SourceFile:12)
+12-05 07:24:58.880 W/System.err( 4906): 	at k1.c.s(SourceFile:5)
+12-05 07:24:58.880 W/System.err( 4906): 	at kotlin.coroutines.jvm.internal.a.resumeWith(SourceFile:12)
+12-05 07:24:58.880 W/System.err( 4906): 	at pa.b0.run(SourceFile:126)
+12-05 07:24:58.880 W/System.err( 4906): 	at w7.d.invoke(SourceFile:1)
+12-05 07:24:58.880 W/System.err( 4906): 	at w7.e$a.invokeSuspend(SourceFile:13)
+12-05 07:24:58.880 W/System.err( 4906): 	at w7.e.o(SourceFile:1)
+12-05 07:24:58.880 W/System.err( 4906): 	at w7.e.r(SourceFile:3)
+12-05 07:24:58.880 W/System.err( 4906): 	at w7.s.s(SourceFile:28)
+12-05 07:24:58.880 W/System.err( 4906): 	at z1.a$d.a(SourceFile:65)
+12-05 07:24:58.880 W/System.err( 4906): 	at z1.a$d.invoke(SourceFile:3)
+12-05 07:24:58.880 W/System.err( 4906): k1.e: p1.b is not annotated with k1.d
+12-05 07:24:59.111 W/PackageParser( 4906): Unknown element under <manifest>: queries at /data/user/0/com.eyex.australianrates/files/app-update-542-f0cdf63d69c3ce948b5a2fe5969fd63d785e4215fbf9682bf3282c63a42305c4.apk Binary XML file line #20
+12-05 07:24:59.114 W/System.err( 4906): 	at k1.c.l(SourceFile:95)
+12-05 07:24:59.114 W/System.err( 4906): 	at k1.c.r(SourceFile:12)
+12-05 07:24:59.114 W/System.err( 4906): 	at k1.c.s(SourceFile:5)
+12-05 07:24:59.114 W/System.err( 4906): k1.e: p1.b is not annotated with k1.d
+12-05 07:24:59.115 W/System.err( 4906): 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-05 07:24:59.115 W/System.err( 4906): 	at android.os.Handler.handleCallback(Handler.java:958)
+12-05 07:24:59.115 W/System.err( 4906): 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-05 07:24:59.115 W/System.err( 4906): 	at android.os.Looper.loop(Looper.java:294)
+12-05 07:24:59.115 W/System.err( 4906): 	at android.os.Looper.loopOnce(Looper.java:205)
+12-05 07:24:59.115 W/System.err( 4906): 	at c1.d.l(SourceFile:33)
+12-05 07:24:59.115 W/System.err( 4906): 	at c1.d.m(SourceFile:40)
+12-05 07:24:59.115 W/System.err( 4906): 	at e1.e.j(SourceFile:46)
+12-05 07:24:59.115 W/System.err( 4906): 	at h1.a.a(SourceFile:360)
+12-05 07:24:59.115 W/System.err( 4906): 	at h1.a.b(SourceFile:60)
+12-05 07:24:59.115 W/System.err( 4906): 	at h1.a.c(SourceFile:41)
+12-05 07:24:59.115 W/System.err( 4906): 	at h1.a.d(SourceFile:15)
+12-05 07:24:59.115 W/System.err( 4906): 	at kotlin.coroutines.jvm.internal.a.resumeWith(SourceFile:12)
+12-05 07:24:59.115 W/System.err( 4906): 	at pa.b0.run(SourceFile:126)
+12-05 07:24:59.115 W/System.err( 4906): 	at w7.d.invoke(SourceFile:1)
+12-05 07:24:59.115 W/System.err( 4906): 	at w7.e$a.invokeSuspend(SourceFile:13)
+12-05 07:24:59.115 W/System.err( 4906): 	at w7.e.o(SourceFile:1)
+12-05 07:24:59.115 W/System.err( 4906): 	at w7.e.r(SourceFile:3)
+12-05 07:24:59.115 W/System.err( 4906): 	at w7.s.s(SourceFile:28)
+12-05 07:24:59.115 W/System.err( 4906): 	at z1.a$d.a(SourceFile:65)
+12-05 07:24:59.115 W/System.err( 4906): 	at z1.a$d.invoke(SourceFile:3)
+12-05 07:24:59.417 W/PackageParser( 4906): Unknown element under <manifest>: queries at /data/user/0/com.eyex.australianrates/files/app-update-542-f0cdf63d69c3ce948b5a2fe5969fd63d785e4215fbf9682bf3282c63a42305c4.apk Binary XML file line #20
+12-05 07:24:59.496 W/unknown:ReactNative( 4906): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-05 07:24:59.796 W/System.err( 4906): 	at c1.d.l(SourceFile:33)
+12-05 07:24:59.796 W/System.err( 4906): 	at c1.d.m(SourceFile:40)
+12-05 07:24:59.796 W/System.err( 4906): 	at e1.e.j(SourceFile:46)
+12-05 07:24:59.796 W/System.err( 4906): 	at h1.a.a(SourceFile:360)
+12-05 07:24:59.796 W/System.err( 4906): 	at h1.a.b(SourceFile:60)
+12-05 07:24:59.796 W/System.err( 4906): 	at h1.a.c(SourceFile:41)
+12-05 07:24:59.796 W/System.err( 4906): 	at h1.a.d(SourceFile:15)
+12-05 07:24:59.796 W/System.err( 4906): 	at k1.c.l(SourceFile:95)
+12-05 07:24:59.796 W/System.err( 4906): 	at k1.c.r(SourceFile:12)
+12-05 07:24:59.796 W/System.err( 4906): 	at k1.c.s(SourceFile:5)
+12-05 07:24:59.796 W/System.err( 4906): 	at w7.d.invoke(SourceFile:1)
+12-05 07:24:59.796 W/System.err( 4906): 	at w7.e.o(SourceFile:1)
+12-05 07:24:59.796 W/System.err( 4906): 	at w7.e.r(SourceFile:3)
+12-05 07:24:59.796 W/System.err( 4906): 	at w7.s.s(SourceFile:28)
+12-05 07:24:59.796 W/System.err( 4906): 	at z1.a$d.a(SourceFile:65)
+12-05 07:24:59.796 W/System.err( 4906): 	at z1.a$d.invoke(SourceFile:3)
+12-05 07:24:59.796 W/System.err( 4906): k1.e: p1.b is not annotated with k1.d
+12-05 07:24:59.797 W/System.err( 4906): 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-05 07:24:59.797 W/System.err( 4906): 	at android.os.Handler.handleCallback(Handler.java:958)
+12-05 07:24:59.797 W/System.err( 4906): 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-05 07:24:59.797 W/System.err( 4906): 	at android.os.Looper.loop(Looper.java:294)
+12-05 07:24:59.797 W/System.err( 4906): 	at android.os.Looper.loopOnce(Looper.java:205)
+12-05 07:24:59.797 W/System.err( 4906): 	at kotlin.coroutines.jvm.internal.a.resumeWith(SourceFile:12)
+12-05 07:24:59.797 W/System.err( 4906): 	at pa.b0.run(SourceFile:126)
+12-05 07:24:59.797 W/System.err( 4906): 	at w7.e$a.invokeSuspend(SourceFile:13)
+12-05 07:25:00.010 W/PackageParser( 4906): Unknown element under <manifest>: queries at /data/user/0/com.eyex.australianrates/files/app-update-542-f0cdf63d69c3ce948b5a2fe5969fd63d785e4215fbf9682bf3282c63a42305c4.apk Binary XML file line #20
+===== 028-audit-stall-timeout-tap-1 =====
+
+===== 029-audit-stall-timeout-tap-2 =====
+12-05 07:25:20.023 W/[RNScreens]( 4906): backTitle prop is not available on Android
+12-05 07:25:20.024 W/[RNScreens]( 4906): backTitleFontFamily prop is not available on Android
+12-05 07:25:20.024 W/[RNScreens]( 4906): backTitleVisible prop is not available on Android
+12-05 07:25:20.024 W/[RNScreens]( 4906): disableBackButtonMenu prop is not available on Android
+12-05 07:25:20.024 W/[RNScreens]( 4906): largeTitleFontFamily prop is not available on Android
+12-05 07:25:20.024 W/[RNScreens]( 4906): largeTitleFontWeight prop is not available on Android
+12-05 07:25:20.024 W/[RNScreens]( 4906): largeTitleHideShadow prop is not available on Android
+===== 030-audit-stall-timeout =====
+
+===== 031-projections-open =====
+12-05 07:25:43.341 W/unknown:BridgelessReact( 4906): ReactContext.onHostPause()
+12-05 07:25:43.341 W/unknown:BridgelessReact( 4906): ReactHost{0}.onHostPause(activity)
+12-05 07:25:43.345 W/unknown:BridgelessReact( 4906): ReactContext.onHostResume()
+12-05 07:25:43.345 W/unknown:BridgelessReact( 4906): ReactHost{0}.onHostResume(activity)
+12-05 07:25:43.407 W/[RNScreens]( 4906): backTitle prop is not available on Android
+12-05 07:25:43.407 W/[RNScreens]( 4906): backTitleFontFamily prop is not available on Android
+12-05 07:25:43.407 W/[RNScreens]( 4906): backTitleVisible prop is not available on Android
+12-05 07:25:43.407 W/[RNScreens]( 4906): disableBackButtonMenu prop is not available on Android
+12-05 07:25:43.407 W/[RNScreens]( 4906): largeTitleFontFamily prop is not available on Android
+12-05 07:25:43.407 W/[RNScreens]( 4906): largeTitleFontWeight prop is not available on Android
+12-05 07:25:43.407 W/[RNScreens]( 4906): largeTitleHideShadow prop is not available on Android
+12-05 07:25:43.857 W/[RNScreens]( 4906): backTitle prop is not available on Android
+12-05 07:25:43.857 W/[RNScreens]( 4906): backTitleFontFamily prop is not available on Android
+12-05 07:25:43.857 W/[RNScreens]( 4906): disableBackButtonMenu prop is not available on Android
+12-05 07:25:43.857 W/[RNScreens]( 4906): largeTitleFontFamily prop is not available on Android
+12-05 07:25:43.858 W/[RNScreens]( 4906): backTitleVisible prop is not available on Android
+12-05 07:25:43.858 W/[RNScreens]( 4906): largeTitleFontWeight prop is not available on Android
+12-05 07:25:43.858 W/[RNScreens]( 4906): largeTitleHideShadow prop is not available on Android
+12-05 07:25:43.910 W/unknown:ReactNative( 4906): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-05 07:25:44.154 W/unknown:ReactNative( 4906): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-05 07:25:44.376 W/System.err( 4906): k1.e: p1.b is not annotated with k1.d
+12-05 07:25:44.377 W/System.err( 4906): 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-05 07:25:44.377 W/System.err( 4906): 	at android.os.Handler.handleCallback(Handler.java:958)
+12-05 07:25:44.377 W/System.err( 4906): 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-05 07:25:44.377 W/System.err( 4906): 	at android.os.Looper.loop(Looper.java:294)
+12-05 07:25:44.377 W/System.err( 4906): 	at android.os.Looper.loopOnce(Looper.java:205)
+12-05 07:25:44.377 W/System.err( 4906): 	at c1.d.l(SourceFile:33)
+12-05 07:25:44.377 W/System.err( 4906): 	at c1.d.m(SourceFile:40)
+12-05 07:25:44.377 W/System.err( 4906): 	at e1.e.j(SourceFile:46)
+12-05 07:25:44.377 W/System.err( 4906): 	at h1.a.a(SourceFile:360)
+12-05 07:25:44.377 W/System.err( 4906): 	at h1.a.b(SourceFile:60)
+12-05 07:25:44.377 W/System.err( 4906): 	at h1.a.c(SourceFile:41)
+12-05 07:25:44.377 W/System.err( 4906): 	at h1.a.d(SourceFile:15)
+12-05 07:25:44.377 W/System.err( 4906): 	at k1.c.l(SourceFile:95)
+12-05 07:25:44.377 W/System.err( 4906): 	at k1.c.r(SourceFile:12)
+12-05 07:25:44.377 W/System.err( 4906): 	at k1.c.s(SourceFile:5)
+12-05 07:25:44.377 W/System.err( 4906): 	at kotlin.coroutines.jvm.internal.a.resumeWith(SourceFile:12)
+12-05 07:25:44.377 W/System.err( 4906): 	at pa.b0.run(SourceFile:126)
+12-05 07:25:44.377 W/System.err( 4906): 	at w7.d.invoke(SourceFile:1)
+12-05 07:25:44.377 W/System.err( 4906): 	at w7.e$a.invokeSuspend(SourceFile:13)
+12-05 07:25:44.377 W/System.err( 4906): 	at w7.e.o(SourceFile:1)
+12-05 07:25:44.377 W/System.err( 4906): 	at w7.e.r(SourceFile:3)
+12-05 07:25:44.377 W/System.err( 4906): 	at w7.s.s(SourceFile:28)
+12-05 07:25:44.377 W/System.err( 4906): 	at z1.a$d.a(SourceFile:65)
+12-05 07:25:44.377 W/System.err( 4906): 	at z1.a$d.invoke(SourceFile:3)
+12-05 07:25:44.600 W/PackageParser( 4906): Unknown element under <manifest>: queries at /data/user/0/com.eyex.australianrates/files/app-update-542-f0cdf63d69c3ce948b5a2fe5969fd63d785e4215fbf9682bf3282c63a42305c4.apk Binary XML file line #20
+12-05 07:25:44.602 W/System.err( 4906): 	at c1.d.l(SourceFile:33)
+12-05 07:25:44.602 W/System.err( 4906): 	at c1.d.m(SourceFile:40)
+12-05 07:25:44.602 W/System.err( 4906): 	at e1.e.j(SourceFile:46)
+12-05 07:25:44.602 W/System.err( 4906): 	at h1.a.a(SourceFile:360)
+12-05 07:25:44.602 W/System.err( 4906): 	at h1.a.b(SourceFile:60)
+12-05 07:25:44.602 W/System.err( 4906): 	at h1.a.c(SourceFile:41)
+12-05 07:25:44.602 W/System.err( 4906): 	at h1.a.d(SourceFile:15)
+12-05 07:25:44.602 W/System.err( 4906): 	at k1.c.l(SourceFile:95)
+12-05 07:25:44.602 W/System.err( 4906): 	at k1.c.r(SourceFile:12)
+12-05 07:25:44.602 W/System.err( 4906): 	at k1.c.s(SourceFile:5)
+12-05 07:25:44.602 W/System.err( 4906): 	at kotlin.coroutines.jvm.internal.a.resumeWith(SourceFile:12)
+12-05 07:25:44.602 W/System.err( 4906): 	at pa.b0.run(SourceFile:126)
+12-05 07:25:44.602 W/System.err( 4906): 	at w7.d.invoke(SourceFile:1)
+12-05 07:25:44.602 W/System.err( 4906): 	at w7.e$a.invokeSuspend(SourceFile:13)
+12-05 07:25:44.602 W/System.err( 4906): 	at w7.e.o(SourceFile:1)
+12-05 07:25:44.602 W/System.err( 4906): 	at w7.e.r(SourceFile:3)
+12-05 07:25:44.602 W/System.err( 4906): 	at w7.s.s(SourceFile:28)
+12-05 07:25:44.602 W/System.err( 4906): 	at z1.a$d.a(SourceFile:65)
+12-05 07:25:44.602 W/System.err( 4906): 	at z1.a$d.invoke(SourceFile:3)
+12-05 07:25:44.602 W/System.err( 4906): k1.e: p1.b is not annotated with k1.d
+12-05 07:25:44.603 W/System.err( 4906): 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-05 07:25:44.603 W/System.err( 4906): 	at android.os.Handler.handleCallback(Handler.java:958)
+12-05 07:25:44.603 W/System.err( 4906): 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-05 07:25:44.603 W/System.err( 4906): 	at android.os.Looper.loop(Looper.java:294)
+12-05 07:25:44.603 W/System.err( 4906): 	at android.os.Looper.loopOnce(Looper.java:205)
+12-05 07:25:44.832 W/PackageParser( 4906): Unknown element under <manifest>: queries at /data/user/0/com.eyex.australianrates/files/app-update-542-f0cdf63d69c3ce948b5a2fe5969fd63d785e4215fbf9682bf3282c63a42305c4.apk Binary XML file line #20
+12-05 07:25:44.861 W/unknown:ReactNative( 4906): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+===== 032-projections =====
+
+===== 033-product-facts-open =====
+12-05 07:25:58.924 W/unknown:BridgelessReact( 4906): ReactContext.onHostPause()
+12-05 07:25:58.924 W/unknown:BridgelessReact( 4906): ReactHost{0}.onHostPause(activity)
+12-05 07:25:58.925 W/unknown:BridgelessReact( 4906): ReactContext.onHostResume()
+12-05 07:25:58.925 W/unknown:BridgelessReact( 4906): ReactHost{0}.onHostResume(activity)
+12-05 07:25:58.992 W/unknown:WrappingUtils( 4906): Don't know how to round that drawable: com.facebook.react.views.image.g$b@e97c381
+12-05 07:25:59.445 W/[RNScreens]( 4906): backTitle prop is not available on Android
+12-05 07:25:59.445 W/[RNScreens]( 4906): backTitleFontFamily prop is not available on Android
+12-05 07:25:59.445 W/[RNScreens]( 4906): backTitleVisible prop is not available on Android
+12-05 07:25:59.445 W/[RNScreens]( 4906): disableBackButtonMenu prop is not available on Android
+12-05 07:25:59.445 W/[RNScreens]( 4906): largeTitleFontFamily prop is not available on Android
+12-05 07:25:59.445 W/[RNScreens]( 4906): largeTitleHideShadow prop is not available on Android
+12-05 07:25:59.446 W/[RNScreens]( 4906): largeTitleFontWeight prop is not available on Android
+12-05 07:26:00.103 W/unknown:ReactNative( 4906): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-05 07:26:01.640 W/System.err( 4906): k1.e: p1.b is not annotated with k1.d
+12-05 07:26:01.641 W/System.err( 4906): 	at c1.d.l(SourceFile:33)
+12-05 07:26:01.641 W/System.err( 4906): 	at c1.d.m(SourceFile:40)
+12-05 07:26:01.641 W/System.err( 4906): 	at e1.e.j(SourceFile:46)
+12-05 07:26:01.641 W/System.err( 4906): 	at h1.a.a(SourceFile:360)
+12-05 07:26:01.641 W/System.err( 4906): 	at h1.a.b(SourceFile:60)
+12-05 07:26:01.641 W/System.err( 4906): 	at h1.a.c(SourceFile:41)
+12-05 07:26:01.641 W/System.err( 4906): 	at h1.a.d(SourceFile:15)
+12-05 07:26:01.641 W/System.err( 4906): 	at k1.c.l(SourceFile:95)
+12-05 07:26:01.641 W/System.err( 4906): 	at k1.c.r(SourceFile:12)
+12-05 07:26:01.641 W/System.err( 4906): 	at k1.c.s(SourceFile:5)
+12-05 07:26:01.641 W/System.err( 4906): 	at w7.d.invoke(SourceFile:1)
+12-05 07:26:01.641 W/System.err( 4906): 	at w7.e.o(SourceFile:1)
+12-05 07:26:01.641 W/System.err( 4906): 	at w7.e.r(SourceFile:3)
+12-05 07:26:01.641 W/System.err( 4906): 	at w7.s.s(SourceFile:28)
+12-05 07:26:01.641 W/System.err( 4906): 	at z1.a$d.a(SourceFile:65)
+12-05 07:26:01.641 W/System.err( 4906): 	at z1.a$d.invoke(SourceFile:3)
+12-05 07:26:01.642 W/System.err( 4906): 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-05 07:26:01.642 W/System.err( 4906): 	at android.os.Handler.handleCallback(Handler.java:958)
+12-05 07:26:01.642 W/System.err( 4906): 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-05 07:26:01.642 W/System.err( 4906): 	at android.os.Looper.loop(Looper.java:294)
+12-05 07:26:01.642 W/System.err( 4906): 	at android.os.Looper.loopOnce(Looper.java:205)
+12-05 07:26:01.642 W/System.err( 4906): 	at kotlin.coroutines.jvm.internal.a.resumeWith(SourceFile:12)
+12-05 07:26:01.642 W/System.err( 4906): 	at pa.b0.run(SourceFile:126)
+12-05 07:26:01.642 W/System.err( 4906): 	at w7.e$a.invokeSuspend(SourceFile:13)
+12-05 07:26:01.710 W/System  ( 4906): A resource failed to call close. 
+12-05 07:26:01.932 W/PackageParser( 4906): Unknown element under <manifest>: queries at /data/user/0/com.eyex.australianrates/files/app-update-542-f0cdf63d69c3ce948b5a2fe5969fd63d785e4215fbf9682bf3282c63a42305c4.apk Binary XML file line #20
+12-05 07:26:03.447 W/unknown:ReactNative( 4906): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-05 07:26:03.482 W/unknown:ReactNative( 4906): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-05 07:26:03.487 W/unknown:ReactNative( 4906): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-05 07:26:03.740 W/System.err( 4906): 	at e1.e.j(SourceFile:46)
+12-05 07:26:03.740 W/System.err( 4906): 	at h1.a.a(SourceFile:360)
+12-05 07:26:03.740 W/System.err( 4906): 	at k1.c.l(SourceFile:95)
+12-05 07:26:03.740 W/System.err( 4906): 	at k1.c.r(SourceFile:12)
+12-05 07:26:03.740 W/System.err( 4906): 	at k1.c.s(SourceFile:5)
+12-05 07:26:03.740 W/System.err( 4906): k1.e: p1.b is not annotated with k1.d
+12-05 07:26:03.741 W/System.err( 4906): 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-05 07:26:03.741 W/System.err( 4906): 	at android.os.Handler.handleCallback(Handler.java:958)
+12-05 07:26:03.741 W/System.err( 4906): 	at android.os.Looper.loopOnce(Looper.java:205)
+12-05 07:26:03.741 W/System.err( 4906): 	at c1.d.l(SourceFile:33)
+12-05 07:26:03.741 W/System.err( 4906): 	at c1.d.m(SourceFile:40)
+12-05 07:26:03.741 W/System.err( 4906): 	at h1.a.b(SourceFile:60)
+12-05 07:26:03.741 W/System.err( 4906): 	at h1.a.c(SourceFile:41)
+12-05 07:26:03.741 W/System.err( 4906): 	at h1.a.d(SourceFile:15)
+12-05 07:26:03.741 W/System.err( 4906): 	at kotlin.coroutines.jvm.internal.a.resumeWith(SourceFile:12)
+12-05 07:26:03.741 W/System.err( 4906): 	at pa.b0.run(SourceFile:126)
+12-05 07:26:03.741 W/System.err( 4906): 	at w7.d.invoke(SourceFile:1)
+12-05 07:26:03.741 W/System.err( 4906): 	at w7.e$a.invokeSuspend(SourceFile:13)
+12-05 07:26:03.741 W/System.err( 4906): 	at w7.e.o(SourceFile:1)
+12-05 07:26:03.741 W/System.err( 4906): 	at w7.e.r(SourceFile:3)
+12-05 07:26:03.741 W/System.err( 4906): 	at w7.s.s(SourceFile:28)
+12-05 07:26:03.741 W/System.err( 4906): 	at z1.a$d.a(SourceFile:65)
+12-05 07:26:03.741 W/System.err( 4906): 	at z1.a$d.invoke(SourceFile:3)
+12-05 07:26:03.742 W/System.err( 4906): 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-05 07:26:03.742 W/System.err( 4906): 	at android.os.Looper.loop(Looper.java:294)
+12-05 07:26:03.930 W/System  ( 4906): A resource failed to call close. 
+12-05 07:26:04.010 W/PackageParser( 4906): Unknown element under <manifest>: queries at /data/user/0/com.eyex.australianrates/files/app-update-542-f0cdf63d69c3ce948b5a2fe5969fd63d785e4215fbf9682bf3282c63a42305c4.apk Binary XML file line #20
+12-05 07:26:04.012 W/System.err( 4906): k1.e: p1.b is not annotated with k1.d
+12-05 07:26:04.013 W/System.err( 4906): 	at c1.d.l(SourceFile:33)
+12-05 07:26:04.013 W/System.err( 4906): 	at c1.d.m(SourceFile:40)
+12-05 07:26:04.013 W/System.err( 4906): 	at e1.e.j(SourceFile:46)
+12-05 07:26:04.013 W/System.err( 4906): 	at h1.a.a(SourceFile:360)
+12-05 07:26:04.013 W/System.err( 4906): 	at h1.a.b(SourceFile:60)
+12-05 07:26:04.013 W/System.err( 4906): 	at h1.a.c(SourceFile:41)
+12-05 07:26:04.013 W/System.err( 4906): 	at h1.a.d(SourceFile:15)
+12-05 07:26:04.013 W/System.err( 4906): 	at k1.c.l(SourceFile:95)
+12-05 07:26:04.013 W/System.err( 4906): 	at k1.c.r(SourceFile:12)
+12-05 07:26:04.013 W/System.err( 4906): 	at k1.c.s(SourceFile:5)
+12-05 07:26:04.013 W/System.err( 4906): 	at w7.s.s(SourceFile:28)
+12-05 07:26:04.013 W/System.err( 4906): 	at z1.a$d.a(SourceFile:65)
+12-05 07:26:04.013 W/System.err( 4906): 	at z1.a$d.invoke(SourceFile:3)
+12-05 07:26:04.014 W/System.err( 4906): 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-05 07:26:04.014 W/System.err( 4906): 	at android.os.Handler.handleCallback(Handler.java:958)
+12-05 07:26:04.014 W/System.err( 4906): 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-05 07:26:04.014 W/System.err( 4906): 	at android.os.Looper.loop(Looper.java:294)
+12-05 07:26:04.014 W/System.err( 4906): 	at android.os.Looper.loopOnce(Looper.java:205)
+12-05 07:26:04.014 W/System.err( 4906): 	at kotlin.coroutines.jvm.internal.a.resumeWith(SourceFile:12)
+12-05 07:26:04.014 W/System.err( 4906): 	at pa.b0.run(SourceFile:126)
+12-05 07:26:04.014 W/System.err( 4906): 	at w7.d.invoke(SourceFile:1)
+12-05 07:26:04.014 W/System.err( 4906): 	at w7.e$a.invokeSuspend(SourceFile:13)
+12-05 07:26:04.014 W/System.err( 4906): 	at w7.e.o(SourceFile:1)
+12-05 07:26:04.014 W/System.err( 4906): 	at w7.e.r(SourceFile:3)
+12-05 07:26:04.269 W/PackageParser( 4906): Unknown element under <manifest>: queries at /data/user/0/com.eyex.australianrates/files/app-update-542-f0cdf63d69c3ce948b5a2fe5969fd63d785e4215fbf9682bf3282c63a42305c4.apk Binary XML file line #20
+12-05 07:26:04.425 W/unknown:ReactNative( 4906): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+===== 034-product-facts-tap-1 =====
+
+===== 035-product-facts =====
+
+===== 036-rba-open =====
+12-05 07:27:01.726 W/unknown:BridgelessReact( 4906): ReactContext.onHostPause()
+12-05 07:27:01.726 W/unknown:BridgelessReact( 4906): ReactHost{0}.onHostPause(activity)
+12-05 07:27:01.732 W/unknown:BridgelessReact( 4906): ReactHost{0}.onHostResume(activity)
+12-05 07:27:01.733 W/unknown:BridgelessReact( 4906): ReactContext.onHostResume()
+12-05 07:27:02.240 W/[RNScreens]( 4906): backTitle prop is not available on Android
+12-05 07:27:02.240 W/[RNScreens]( 4906): backTitleFontFamily prop is not available on Android
+12-05 07:27:02.240 W/[RNScreens]( 4906): backTitleVisible prop is not available on Android
+12-05 07:27:02.240 W/[RNScreens]( 4906): disableBackButtonMenu prop is not available on Android
+12-05 07:27:02.240 W/[RNScreens]( 4906): largeTitleFontFamily prop is not available on Android
+12-05 07:27:02.241 W/[RNScreens]( 4906): largeTitleFontWeight prop is not available on Android
+12-05 07:27:02.241 W/[RNScreens]( 4906): largeTitleHideShadow prop is not available on Android
+12-05 07:27:02.415 W/unknown:ReactNative( 4906): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-05 07:27:02.416 W/unknown:ReactNative( 4906): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-05 07:27:02.708 W/System.err( 4906): 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-05 07:27:02.708 W/System.err( 4906): 	at android.os.Handler.handleCallback(Handler.java:958)
+12-05 07:27:02.708 W/System.err( 4906): 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-05 07:27:02.708 W/System.err( 4906): 	at android.os.Looper.loop(Looper.java:294)
+12-05 07:27:02.708 W/System.err( 4906): 	at android.os.Looper.loopOnce(Looper.java:205)
+12-05 07:27:02.708 W/System.err( 4906): 	at c1.d.l(SourceFile:33)
+12-05 07:27:02.708 W/System.err( 4906): 	at c1.d.m(SourceFile:40)
+12-05 07:27:02.708 W/System.err( 4906): 	at e1.e.j(SourceFile:46)
+12-05 07:27:02.708 W/System.err( 4906): 	at h1.a.a(SourceFile:360)
+12-05 07:27:02.708 W/System.err( 4906): 	at h1.a.b(SourceFile:60)
+12-05 07:27:02.708 W/System.err( 4906): 	at h1.a.c(SourceFile:41)
+12-05 07:27:02.708 W/System.err( 4906): 	at h1.a.d(SourceFile:15)
+12-05 07:27:02.708 W/System.err( 4906): 	at k1.c.l(SourceFile:95)
+12-05 07:27:02.708 W/System.err( 4906): 	at k1.c.r(SourceFile:12)
+12-05 07:27:02.708 W/System.err( 4906): 	at k1.c.s(SourceFile:5)
+12-05 07:27:02.708 W/System.err( 4906): 	at kotlin.coroutines.jvm.internal.a.resumeWith(SourceFile:12)
+12-05 07:27:02.708 W/System.err( 4906): 	at pa.b0.run(SourceFile:126)
+12-05 07:27:02.708 W/System.err( 4906): 	at w7.d.invoke(SourceFile:1)
+12-05 07:27:02.708 W/System.err( 4906): 	at w7.e$a.invokeSuspend(SourceFile:13)
+12-05 07:27:02.708 W/System.err( 4906): 	at w7.e.o(SourceFile:1)
+12-05 07:27:02.708 W/System.err( 4906): 	at w7.e.r(SourceFile:3)
+12-05 07:27:02.708 W/System.err( 4906): 	at w7.s.s(SourceFile:28)
+12-05 07:27:02.708 W/System.err( 4906): 	at z1.a$d.a(SourceFile:65)
+12-05 07:27:02.708 W/System.err( 4906): 	at z1.a$d.invoke(SourceFile:3)
+12-05 07:27:02.708 W/System.err( 4906): k1.e: p1.b is not annotated with k1.d
+12-05 07:27:02.789 W/unknown:ReactNative( 4906): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-05 07:27:02.790 W/unknown:ReactNative( 4906): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-05 07:27:02.946 W/PackageParser( 4906): Unknown element under <manifest>: queries at /data/user/0/com.eyex.australianrates/files/app-update-542-f0cdf63d69c3ce948b5a2fe5969fd63d785e4215fbf9682bf3282c63a42305c4.apk Binary XML file line #20
+12-05 07:27:02.969 W/unknown:ReactNative( 4906): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-05 07:27:03.192 W/System.err( 4906): 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-05 07:27:03.192 W/System.err( 4906): 	at android.os.Handler.handleCallback(Handler.java:958)
+12-05 07:27:03.192 W/System.err( 4906): 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-05 07:27:03.192 W/System.err( 4906): 	at android.os.Looper.loop(Looper.java:294)
+12-05 07:27:03.192 W/System.err( 4906): 	at android.os.Looper.loopOnce(Looper.java:205)
+12-05 07:27:03.192 W/System.err( 4906): 	at c1.d.l(SourceFile:33)
+12-05 07:27:03.192 W/System.err( 4906): 	at c1.d.m(SourceFile:40)
+12-05 07:27:03.192 W/System.err( 4906): 	at e1.e.j(SourceFile:46)
+12-05 07:27:03.192 W/System.err( 4906): 	at h1.a.a(SourceFile:360)
+12-05 07:27:03.192 W/System.err( 4906): 	at h1.a.b(SourceFile:60)
+12-05 07:27:03.192 W/System.err( 4906): 	at h1.a.c(SourceFile:41)
+12-05 07:27:03.192 W/System.err( 4906): 	at h1.a.d(SourceFile:15)
+12-05 07:27:03.192 W/System.err( 4906): 	at k1.c.l(SourceFile:95)
+12-05 07:27:03.192 W/System.err( 4906): 	at k1.c.r(SourceFile:12)
+12-05 07:27:03.192 W/System.err( 4906): 	at k1.c.s(SourceFile:5)
+12-05 07:27:03.192 W/System.err( 4906): 	at kotlin.coroutines.jvm.internal.a.resumeWith(SourceFile:12)
+12-05 07:27:03.192 W/System.err( 4906): 	at pa.b0.run(SourceFile:126)
+12-05 07:27:03.192 W/System.err( 4906): 	at w7.d.invoke(SourceFile:1)
+12-05 07:27:03.192 W/System.err( 4906): 	at w7.e$a.invokeSuspend(SourceFile:13)
+12-05 07:27:03.192 W/System.err( 4906): 	at w7.e.o(SourceFile:1)
+12-05 07:27:03.192 W/System.err( 4906): 	at w7.e.r(SourceFile:3)
+12-05 07:27:03.192 W/System.err( 4906): 	at w7.s.s(SourceFile:28)
+12-05 07:27:03.192 W/System.err( 4906): 	at z1.a$d.a(SourceFile:65)
+12-05 07:27:03.192 W/System.err( 4906): 	at z1.a$d.invoke(SourceFile:3)
+12-05 07:27:03.192 W/System.err( 4906): k1.e: p1.b is not annotated with k1.d
+12-05 07:27:03.425 W/PackageParser( 4906): Unknown element under <manifest>: queries at /data/user/0/com.eyex.australianrates/files/app-update-542-f0cdf63d69c3ce948b5a2fe5969fd63d785e4215fbf9682bf3282c63a42305c4.apk Binary XML file line #20
+12-05 07:27:03.454 W/unknown:ReactNative( 4906): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-05 07:27:03.710 W/System.err( 4906): 	at k1.c.l(SourceFile:95)
+12-05 07:27:03.710 W/System.err( 4906): 	at k1.c.s(SourceFile:5)
+12-05 07:27:03.710 W/System.err( 4906): k1.e: p1.b is not annotated with k1.d
+12-05 07:27:03.711 W/System.err( 4906): 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-05 07:27:03.711 W/System.err( 4906): 	at android.os.Handler.handleCallback(Handler.java:958)
+12-05 07:27:03.711 W/System.err( 4906): 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-05 07:27:03.711 W/System.err( 4906): 	at android.os.Looper.loop(Looper.java:294)
+12-05 07:27:03.711 W/System.err( 4906): 	at android.os.Looper.loopOnce(Looper.java:205)
+12-05 07:27:03.711 W/System.err( 4906): 	at c1.d.l(SourceFile:33)
+12-05 07:27:03.711 W/System.err( 4906): 	at c1.d.m(SourceFile:40)
+12-05 07:27:03.711 W/System.err( 4906): 	at e1.e.j(SourceFile:46)
+12-05 07:27:03.711 W/System.err( 4906): 	at h1.a.a(SourceFile:360)
+12-05 07:27:03.711 W/System.err( 4906): 	at h1.a.b(SourceFile:60)
+12-05 07:27:03.711 W/System.err( 4906): 	at h1.a.c(SourceFile:41)
+12-05 07:27:03.711 W/System.err( 4906): 	at h1.a.d(SourceFile:15)
+12-05 07:27:03.711 W/System.err( 4906): 	at k1.c.r(SourceFile:12)
+12-05 07:27:03.711 W/System.err( 4906): 	at kotlin.coroutines.jvm.internal.a.resumeWith(SourceFile:12)
+12-05 07:27:03.711 W/System.err( 4906): 	at pa.b0.run(SourceFile:126)
+12-05 07:27:03.711 W/System.err( 4906): 	at w7.d.invoke(SourceFile:1)
+12-05 07:27:03.711 W/System.err( 4906): 	at w7.e$a.invokeSuspend(SourceFile:13)
+12-05 07:27:03.711 W/System.err( 4906): 	at w7.e.o(SourceFile:1)
+12-05 07:27:03.711 W/System.err( 4906): 	at w7.e.r(SourceFile:3)
+12-05 07:27:03.711 W/System.err( 4906): 	at w7.s.s(SourceFile:28)
+12-05 07:27:03.711 W/System.err( 4906): 	at z1.a$d.a(SourceFile:65)
+12-05 07:27:03.711 W/System.err( 4906): 	at z1.a$d.invoke(SourceFile:3)
+12-05 07:27:04.216 W/PackageParser( 4906): Unknown element under <manifest>: queries at /data/user/0/com.eyex.australianrates/files/app-update-542-f0cdf63d69c3ce948b5a2fe5969fd63d785e4215fbf9682bf3282c63a42305c4.apk Binary XML file line #20
+===== 037-rba =====
+
+===== 038-rba-scrolled-open =====
+12-05 07:27:18.567 W/unknown:BridgelessReact( 4906): ReactContext.onHostPause()
+12-05 07:27:18.567 W/unknown:BridgelessReact( 4906): ReactHost{0}.onHostPause(activity)
+12-05 07:27:18.571 W/unknown:BridgelessReact( 4906): ReactHost{0}.onHostResume(activity)
+12-05 07:27:18.572 W/unknown:BridgelessReact( 4906): ReactContext.onHostResume()
+12-05 07:27:19.064 W/unknown:ReactNative( 4906): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-05 07:27:19.124 W/unknown:ReactNative( 4906): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-05 07:27:19.125 W/unknown:ReactNative( 4906): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-05 07:27:19.383 W/System.err( 4906): 	at k1.c.l(SourceFile:95)
+12-05 07:27:19.383 W/System.err( 4906): k1.e: p1.b is not annotated with k1.d
+12-05 07:27:19.384 W/System.err( 4906): 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-05 07:27:19.384 W/System.err( 4906): 	at android.os.Handler.handleCallback(Handler.java:958)
+12-05 07:27:19.384 W/System.err( 4906): 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-05 07:27:19.384 W/System.err( 4906): 	at android.os.Looper.loop(Looper.java:294)
+12-05 07:27:19.384 W/System.err( 4906): 	at android.os.Looper.loopOnce(Looper.java:205)
+12-05 07:27:19.384 W/System.err( 4906): 	at c1.d.l(SourceFile:33)
+12-05 07:27:19.384 W/System.err( 4906): 	at c1.d.m(SourceFile:40)
+12-05 07:27:19.384 W/System.err( 4906): 	at e1.e.j(SourceFile:46)
+12-05 07:27:19.384 W/System.err( 4906): 	at h1.a.a(SourceFile:360)
+12-05 07:27:19.384 W/System.err( 4906): 	at h1.a.b(SourceFile:60)
+12-05 07:27:19.384 W/System.err( 4906): 	at h1.a.c(SourceFile:41)
+12-05 07:27:19.384 W/System.err( 4906): 	at h1.a.d(SourceFile:15)
+12-05 07:27:19.384 W/System.err( 4906): 	at k1.c.r(SourceFile:12)
+12-05 07:27:19.384 W/System.err( 4906): 	at k1.c.s(SourceFile:5)
+12-05 07:27:19.384 W/System.err( 4906): 	at kotlin.coroutines.jvm.internal.a.resumeWith(SourceFile:12)
+12-05 07:27:19.384 W/System.err( 4906): 	at pa.b0.run(SourceFile:126)
+12-05 07:27:19.384 W/System.err( 4906): 	at w7.d.invoke(SourceFile:1)
+12-05 07:27:19.384 W/System.err( 4906): 	at w7.e$a.invokeSuspend(SourceFile:13)
+12-05 07:27:19.384 W/System.err( 4906): 	at w7.e.o(SourceFile:1)
+12-05 07:27:19.384 W/System.err( 4906): 	at w7.e.r(SourceFile:3)
+12-05 07:27:19.384 W/System.err( 4906): 	at w7.s.s(SourceFile:28)
+12-05 07:27:19.384 W/System.err( 4906): 	at z1.a$d.a(SourceFile:65)
+12-05 07:27:19.384 W/System.err( 4906): 	at z1.a$d.invoke(SourceFile:3)
+12-05 07:27:19.441 W/System  ( 4906): A resource failed to call close. 
+12-05 07:27:19.610 W/PackageParser( 4906): Unknown element under <manifest>: queries at /data/user/0/com.eyex.australianrates/files/app-update-542-f0cdf63d69c3ce948b5a2fe5969fd63d785e4215fbf9682bf3282c63a42305c4.apk Binary XML file line #20
+12-05 07:27:19.613 W/System.err( 4906): 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-05 07:27:19.613 W/System.err( 4906): 	at android.os.Handler.handleCallback(Handler.java:958)
+12-05 07:27:19.613 W/System.err( 4906): 	at android.os.Looper.loop(Looper.java:294)
+12-05 07:27:19.613 W/System.err( 4906): 	at android.os.Looper.loopOnce(Looper.java:205)
+12-05 07:27:19.613 W/System.err( 4906): 	at c1.d.l(SourceFile:33)
+12-05 07:27:19.613 W/System.err( 4906): 	at c1.d.m(SourceFile:40)
+12-05 07:27:19.613 W/System.err( 4906): 	at e1.e.j(SourceFile:46)
+12-05 07:27:19.613 W/System.err( 4906): 	at h1.a.a(SourceFile:360)
+12-05 07:27:19.613 W/System.err( 4906): 	at h1.a.b(SourceFile:60)
+12-05 07:27:19.613 W/System.err( 4906): 	at h1.a.c(SourceFile:41)
+12-05 07:27:19.613 W/System.err( 4906): 	at h1.a.d(SourceFile:15)
+12-05 07:27:19.613 W/System.err( 4906): 	at k1.c.l(SourceFile:95)
+12-05 07:27:19.613 W/System.err( 4906): 	at k1.c.r(SourceFile:12)
+12-05 07:27:19.613 W/System.err( 4906): 	at k1.c.s(SourceFile:5)
+12-05 07:27:19.613 W/System.err( 4906): 	at kotlin.coroutines.jvm.internal.a.resumeWith(SourceFile:12)
+12-05 07:27:19.613 W/System.err( 4906): 	at pa.b0.run(SourceFile:126)
+12-05 07:27:19.613 W/System.err( 4906): 	at w7.d.invoke(SourceFile:1)
+12-05 07:27:19.613 W/System.err( 4906): 	at w7.e$a.invokeSuspend(SourceFile:13)
+12-05 07:27:19.613 W/System.err( 4906): 	at w7.e.o(SourceFile:1)
+12-05 07:27:19.613 W/System.err( 4906): 	at w7.e.r(SourceFile:3)
+12-05 07:27:19.613 W/System.err( 4906): 	at w7.s.s(SourceFile:28)
+12-05 07:27:19.613 W/System.err( 4906): 	at z1.a$d.a(SourceFile:65)
+12-05 07:27:19.613 W/System.err( 4906): 	at z1.a$d.invoke(SourceFile:3)
+12-05 07:27:19.613 W/System.err( 4906): k1.e: p1.b is not annotated with k1.d
+12-05 07:27:19.614 W/System.err( 4906): 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-05 07:27:19.829 W/PackageParser( 4906): Unknown element under <manifest>: queries at /data/user/0/com.eyex.australianrates/files/app-update-542-f0cdf63d69c3ce948b5a2fe5969fd63d785e4215fbf9682bf3282c63a42305c4.apk Binary XML file line #20
+12-05 07:27:19.853 W/unknown:ReactNative( 4906): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+===== 039-rba-scrolled =====
+
+===== 040-rba-response-open =====
+12-05 07:27:35.780 W/unknown:BridgelessReact( 4906): ReactContext.onHostPause()
+12-05 07:27:35.780 W/unknown:BridgelessReact( 4906): ReactHost{0}.onHostPause(activity)
+12-05 07:27:35.783 W/unknown:BridgelessReact( 4906): ReactContext.onHostResume()
+12-05 07:27:35.783 W/unknown:BridgelessReact( 4906): ReactHost{0}.onHostResume(activity)
+12-05 07:27:36.244 W/[RNScreens]( 4906): backTitle prop is not available on Android
+12-05 07:27:36.244 W/[RNScreens]( 4906): backTitleFontFamily prop is not available on Android
+12-05 07:27:36.244 W/[RNScreens]( 4906): backTitleVisible prop is not available on Android
+12-05 07:27:36.244 W/[RNScreens]( 4906): disableBackButtonMenu prop is not available on Android
+12-05 07:27:36.244 W/[RNScreens]( 4906): largeTitleFontFamily prop is not available on Android
+12-05 07:27:36.244 W/[RNScreens]( 4906): largeTitleFontWeight prop is not available on Android
+12-05 07:27:36.244 W/[RNScreens]( 4906): largeTitleHideShadow prop is not available on Android
+12-05 07:27:36.321 W/unknown:ReactNative( 4906): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-05 07:27:36.479 W/unknown:WrappingUtils( 4906): Don't know how to round that drawable: com.facebook.react.views.image.g$b@abf585b
+12-05 07:27:36.513 W/unknown:WrappingUtils( 4906): Don't know how to round that drawable: com.facebook.react.views.image.g$b@2d8024c
+12-05 07:27:36.551 W/unknown:WrappingUtils( 4906): Don't know how to round that drawable: com.facebook.react.views.image.g$b@7681857
+12-05 07:27:36.614 W/unknown:WrappingUtils( 4906): Don't know how to round that drawable: com.facebook.react.views.image.g$b@9419ceb
+12-05 07:27:36.642 W/unknown:WrappingUtils( 4906): Don't know how to round that drawable: com.facebook.react.views.image.g$b@7819a48
+12-05 07:27:36.643 W/unknown:WrappingUtils( 4906): Don't know how to round that drawable: com.facebook.react.views.image.g$b@63ae06
+12-05 07:27:36.650 W/unknown:WrappingUtils( 4906): Don't know how to round that drawable: com.facebook.react.views.image.g$b@81b1cc7
+12-05 07:27:36.651 W/unknown:WrappingUtils( 4906): Don't know how to round that drawable: com.facebook.react.views.image.g$b@f3a12f4
+12-05 07:27:36.652 W/unknown:WrappingUtils( 4906): Don't know how to round that drawable: com.facebook.react.views.image.g$b@a389a1d
+12-05 07:27:36.653 W/unknown:WrappingUtils( 4906): Don't know how to round that drawable: com.facebook.react.views.image.g$b@87ca492
+12-05 07:27:36.654 W/unknown:WrappingUtils( 4906): Don't know how to round that drawable: com.facebook.react.views.image.g$b@222be63
+12-05 07:27:36.655 W/unknown:WrappingUtils( 4906): Don't know how to round that drawable: com.facebook.react.views.image.g$b@25f6a60
+12-05 07:27:36.775 W/unknown:ReactNative( 4906): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-05 07:27:37.059 W/System.err( 4906): 	at c1.d.l(SourceFile:33)
+12-05 07:27:37.059 W/System.err( 4906): 	at c1.d.m(SourceFile:40)
+12-05 07:27:37.059 W/System.err( 4906): 	at e1.e.j(SourceFile:46)
+12-05 07:27:37.059 W/System.err( 4906): 	at h1.a.a(SourceFile:360)
+12-05 07:27:37.059 W/System.err( 4906): 	at h1.a.b(SourceFile:60)
+12-05 07:27:37.059 W/System.err( 4906): 	at h1.a.c(SourceFile:41)
+12-05 07:27:37.059 W/System.err( 4906): 	at h1.a.d(SourceFile:15)
+12-05 07:27:37.059 W/System.err( 4906): 	at k1.c.l(SourceFile:95)
+12-05 07:27:37.059 W/System.err( 4906): 	at k1.c.r(SourceFile:12)
+12-05 07:27:37.059 W/System.err( 4906): 	at k1.c.s(SourceFile:5)
+12-05 07:27:37.059 W/System.err( 4906): 	at w7.e.o(SourceFile:1)
+12-05 07:27:37.059 W/System.err( 4906): 	at w7.e.r(SourceFile:3)
+12-05 07:27:37.059 W/System.err( 4906): 	at w7.s.s(SourceFile:28)
+12-05 07:27:37.059 W/System.err( 4906): 	at z1.a$d.a(SourceFile:65)
+12-05 07:27:37.059 W/System.err( 4906): 	at z1.a$d.invoke(SourceFile:3)
+12-05 07:27:37.059 W/System.err( 4906): k1.e: p1.b is not annotated with k1.d
+12-05 07:27:37.060 W/System.err( 4906): 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-05 07:27:37.060 W/System.err( 4906): 	at android.os.Handler.handleCallback(Handler.java:958)
+12-05 07:27:37.060 W/System.err( 4906): 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-05 07:27:37.060 W/System.err( 4906): 	at android.os.Looper.loop(Looper.java:294)
+12-05 07:27:37.060 W/System.err( 4906): 	at android.os.Looper.loopOnce(Looper.java:205)
+12-05 07:27:37.060 W/System.err( 4906): 	at kotlin.coroutines.jvm.internal.a.resumeWith(SourceFile:12)
+12-05 07:27:37.060 W/System.err( 4906): 	at pa.b0.run(SourceFile:126)
+12-05 07:27:37.060 W/System.err( 4906): 	at w7.d.invoke(SourceFile:1)
+12-05 07:27:37.060 W/System.err( 4906): 	at w7.e$a.invokeSuspend(SourceFile:13)
+12-05 07:27:37.109 W/System  ( 4906): A resource failed to call close. 
+12-05 07:27:37.277 W/PackageParser( 4906): Unknown element under <manifest>: queries at /data/user/0/com.eyex.australianrates/files/app-update-542-f0cdf63d69c3ce948b5a2fe5969fd63d785e4215fbf9682bf3282c63a42305c4.apk Binary XML file line #20
+12-05 07:27:37.281 W/System.err( 4906): 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-05 07:27:37.281 W/System.err( 4906): 	at android.os.Handler.handleCallback(Handler.java:958)
+12-05 07:27:37.281 W/System.err( 4906): 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-05 07:27:37.281 W/System.err( 4906): 	at android.os.Looper.loop(Looper.java:294)
+12-05 07:27:37.281 W/System.err( 4906): 	at android.os.Looper.loopOnce(Looper.java:205)
+12-05 07:27:37.281 W/System.err( 4906): 	at c1.d.l(SourceFile:33)
+12-05 07:27:37.281 W/System.err( 4906): 	at c1.d.m(SourceFile:40)
+12-05 07:27:37.281 W/System.err( 4906): 	at e1.e.j(SourceFile:46)
+12-05 07:27:37.281 W/System.err( 4906): 	at h1.a.a(SourceFile:360)
+12-05 07:27:37.281 W/System.err( 4906): 	at h1.a.b(SourceFile:60)
+12-05 07:27:37.281 W/System.err( 4906): 	at h1.a.c(SourceFile:41)
+12-05 07:27:37.281 W/System.err( 4906): 	at h1.a.d(SourceFile:15)
+12-05 07:27:37.281 W/System.err( 4906): 	at k1.c.l(SourceFile:95)
+12-05 07:27:37.281 W/System.err( 4906): 	at k1.c.r(SourceFile:12)
+12-05 07:27:37.281 W/System.err( 4906): 	at k1.c.s(SourceFile:5)
+12-05 07:27:37.281 W/System.err( 4906): 	at kotlin.coroutines.jvm.internal.a.resumeWith(SourceFile:12)
+12-05 07:27:37.281 W/System.err( 4906): 	at pa.b0.run(SourceFile:126)
+12-05 07:27:37.281 W/System.err( 4906): 	at w7.d.invoke(SourceFile:1)
+12-05 07:27:37.281 W/System.err( 4906): 	at w7.e$a.invokeSuspend(SourceFile:13)
+12-05 07:27:37.281 W/System.err( 4906): 	at w7.e.o(SourceFile:1)
+12-05 07:27:37.281 W/System.err( 4906): 	at w7.e.r(SourceFile:3)
+12-05 07:27:37.281 W/System.err( 4906): 	at w7.s.s(SourceFile:28)
+12-05 07:27:37.281 W/System.err( 4906): 	at z1.a$d.a(SourceFile:65)
+12-05 07:27:37.281 W/System.err( 4906): 	at z1.a$d.invoke(SourceFile:3)
+12-05 07:27:37.281 W/System.err( 4906): k1.e: p1.b is not annotated with k1.d
+12-05 07:27:37.492 W/PackageParser( 4906): Unknown element under <manifest>: queries at /data/user/0/com.eyex.australianrates/files/app-update-542-f0cdf63d69c3ce948b5a2fe5969fd63d785e4215fbf9682bf3282c63a42305c4.apk Binary XML file line #20
+12-05 07:27:37.516 W/unknown:ReactNative( 4906): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+===== 041-rba-response =====
+
+===== 042-settings-open =====
+12-05 07:27:51.732 W/unknown:BridgelessReact( 4906): ReactContext.onHostPause()
+12-05 07:27:51.732 W/unknown:BridgelessReact( 4906): ReactHost{0}.onHostPause(activity)
+12-05 07:27:51.735 W/unknown:BridgelessReact( 4906): ReactContext.onHostResume()
+12-05 07:27:51.735 W/unknown:BridgelessReact( 4906): ReactHost{0}.onHostResume(activity)
+12-05 07:27:51.828 W/[RNScreens]( 4906): backTitle prop is not available on Android
+12-05 07:27:51.828 W/[RNScreens]( 4906): backTitleFontFamily prop is not available on Android
+12-05 07:27:51.828 W/[RNScreens]( 4906): backTitleVisible prop is not available on Android
+12-05 07:27:51.828 W/[RNScreens]( 4906): disableBackButtonMenu prop is not available on Android
+12-05 07:27:51.828 W/[RNScreens]( 4906): largeTitleFontFamily prop is not available on Android
+12-05 07:27:51.829 W/[RNScreens]( 4906): largeTitleFontWeight prop is not available on Android
+12-05 07:27:51.829 W/[RNScreens]( 4906): largeTitleHideShadow prop is not available on Android
+12-05 07:27:52.228 W/unknown:ReactNative( 4906): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-05 07:27:52.229 W/unknown:ReactNative( 4906): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-05 07:27:52.437 W/unknown:ReactNative( 4906): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-05 07:27:52.608 W/System.err( 4906): 	at e1.e.j(SourceFile:46)
+12-05 07:27:52.608 W/System.err( 4906): 	at h1.a.a(SourceFile:360)
+12-05 07:27:52.608 W/System.err( 4906): 	at h1.a.b(SourceFile:60)
+12-05 07:27:52.608 W/System.err( 4906): 	at h1.a.d(SourceFile:15)
+12-05 07:27:52.608 W/System.err( 4906): 	at k1.c.l(SourceFile:95)
+12-05 07:27:52.608 W/System.err( 4906): 	at k1.c.r(SourceFile:12)
+12-05 07:27:52.608 W/System.err( 4906): 	at k1.c.s(SourceFile:5)
+12-05 07:27:52.608 W/System.err( 4906): k1.e: p1.b is not annotated with k1.d
+12-05 07:27:52.609 W/System.err( 4906): 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-05 07:27:52.609 W/System.err( 4906): 	at android.os.Handler.handleCallback(Handler.java:958)
+12-05 07:27:52.609 W/System.err( 4906): 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-05 07:27:52.609 W/System.err( 4906): 	at android.os.Looper.loop(Looper.java:294)
+12-05 07:27:52.609 W/System.err( 4906): 	at android.os.Looper.loopOnce(Looper.java:205)
+12-05 07:27:52.609 W/System.err( 4906): 	at c1.d.l(SourceFile:33)
+12-05 07:27:52.609 W/System.err( 4906): 	at c1.d.m(SourceFile:40)
+12-05 07:27:52.609 W/System.err( 4906): 	at h1.a.c(SourceFile:41)
+12-05 07:27:52.609 W/System.err( 4906): 	at kotlin.coroutines.jvm.internal.a.resumeWith(SourceFile:12)
+12-05 07:27:52.609 W/System.err( 4906): 	at pa.b0.run(SourceFile:126)
+12-05 07:27:52.609 W/System.err( 4906): 	at w7.d.invoke(SourceFile:1)
+12-05 07:27:52.609 W/System.err( 4906): 	at w7.e$a.invokeSuspend(SourceFile:13)
+12-05 07:27:52.609 W/System.err( 4906): 	at w7.e.o(SourceFile:1)
+12-05 07:27:52.609 W/System.err( 4906): 	at w7.e.r(SourceFile:3)
+12-05 07:27:52.609 W/System.err( 4906): 	at w7.s.s(SourceFile:28)
+12-05 07:27:52.609 W/System.err( 4906): 	at z1.a$d.a(SourceFile:65)
+12-05 07:27:52.609 W/System.err( 4906): 	at z1.a$d.invoke(SourceFile:3)
+12-05 07:27:52.823 W/PackageParser( 4906): Unknown element under <manifest>: queries at /data/user/0/com.eyex.australianrates/files/app-update-542-f0cdf63d69c3ce948b5a2fe5969fd63d785e4215fbf9682bf3282c63a42305c4.apk Binary XML file line #20
+12-05 07:27:52.826 W/System.err( 4906): 	at c1.d.l(SourceFile:33)
+12-05 07:27:52.826 W/System.err( 4906): 	at c1.d.m(SourceFile:40)
+12-05 07:27:52.826 W/System.err( 4906): 	at e1.e.j(SourceFile:46)
+12-05 07:27:52.826 W/System.err( 4906): 	at h1.a.a(SourceFile:360)
+12-05 07:27:52.826 W/System.err( 4906): 	at h1.a.b(SourceFile:60)
+12-05 07:27:52.826 W/System.err( 4906): 	at h1.a.c(SourceFile:41)
+12-05 07:27:52.826 W/System.err( 4906): 	at h1.a.d(SourceFile:15)
+12-05 07:27:52.826 W/System.err( 4906): 	at k1.c.l(SourceFile:95)
+12-05 07:27:52.826 W/System.err( 4906): 	at k1.c.r(SourceFile:12)
+12-05 07:27:52.826 W/System.err( 4906): 	at k1.c.s(SourceFile:5)
+12-05 07:27:52.826 W/System.err( 4906): 	at w7.e.o(SourceFile:1)
+12-05 07:27:52.826 W/System.err( 4906): 	at w7.e.r(SourceFile:3)
+12-05 07:27:52.826 W/System.err( 4906): 	at w7.s.s(SourceFile:28)
+12-05 07:27:52.826 W/System.err( 4906): 	at z1.a$d.a(SourceFile:65)
+12-05 07:27:52.826 W/System.err( 4906): 	at z1.a$d.invoke(SourceFile:3)
+12-05 07:27:52.826 W/System.err( 4906): k1.e: p1.b is not annotated with k1.d
+12-05 07:27:52.827 W/System.err( 4906): 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-05 07:27:52.827 W/System.err( 4906): 	at android.os.Handler.handleCallback(Handler.java:958)
+12-05 07:27:52.827 W/System.err( 4906): 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-05 07:27:52.827 W/System.err( 4906): 	at android.os.Looper.loop(Looper.java:294)
+12-05 07:27:52.827 W/System.err( 4906): 	at android.os.Looper.loopOnce(Looper.java:205)
+12-05 07:27:52.827 W/System.err( 4906): 	at kotlin.coroutines.jvm.internal.a.resumeWith(SourceFile:12)
+12-05 07:27:52.827 W/System.err( 4906): 	at pa.b0.run(SourceFile:126)
+12-05 07:27:52.827 W/System.err( 4906): 	at w7.d.invoke(SourceFile:1)
+12-05 07:27:52.827 W/System.err( 4906): 	at w7.e$a.invokeSuspend(SourceFile:13)
+12-05 07:27:53.050 W/PackageParser( 4906): Unknown element under <manifest>: queries at /data/user/0/com.eyex.australianrates/files/app-update-542-f0cdf63d69c3ce948b5a2fe5969fd63d785e4215fbf9682bf3282c63a42305c4.apk Binary XML file line #20
+12-05 07:27:53.082 W/unknown:ReactNative( 4906): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-05 07:27:53.083 W/unknown:ReactNative( 4906): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+===== 043-settings =====
+
+===== 044-debug-log-open =====
+12-05 07:28:09.830 W/unknown:BridgelessReact( 4906): ReactContext.onHostPause()
+12-05 07:28:09.830 W/unknown:BridgelessReact( 4906): ReactHost{0}.onHostPause(activity)
+12-05 07:28:09.836 W/unknown:BridgelessReact( 4906): ReactContext.onHostResume()
+12-05 07:28:09.836 W/unknown:BridgelessReact( 4906): ReactHost{0}.onHostResume(activity)
+12-05 07:28:09.926 W/[RNScreens]( 4906): backTitle prop is not available on Android
+12-05 07:28:09.926 W/[RNScreens]( 4906): backTitleFontFamily prop is not available on Android
+12-05 07:28:09.926 W/[RNScreens]( 4906): backTitleVisible prop is not available on Android
+12-05 07:28:09.926 W/[RNScreens]( 4906): disableBackButtonMenu prop is not available on Android
+12-05 07:28:09.926 W/[RNScreens]( 4906): largeTitleFontFamily prop is not available on Android
+12-05 07:28:09.926 W/[RNScreens]( 4906): largeTitleFontWeight prop is not available on Android
+12-05 07:28:09.926 W/[RNScreens]( 4906): largeTitleHideShadow prop is not available on Android
+12-05 07:28:10.223 W/unknown:ReactNative( 4906): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-05 07:28:10.522 W/System.err( 4906): 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-05 07:28:10.522 W/System.err( 4906): 	at android.os.Handler.handleCallback(Handler.java:958)
+12-05 07:28:10.522 W/System.err( 4906): 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-05 07:28:10.522 W/System.err( 4906): 	at android.os.Looper.loop(Looper.java:294)
+12-05 07:28:10.522 W/System.err( 4906): 	at android.os.Looper.loopOnce(Looper.java:205)
+12-05 07:28:10.522 W/System.err( 4906): 	at c1.d.l(SourceFile:33)
+12-05 07:28:10.522 W/System.err( 4906): 	at c1.d.m(SourceFile:40)
+12-05 07:28:10.522 W/System.err( 4906): 	at e1.e.j(SourceFile:46)
+12-05 07:28:10.522 W/System.err( 4906): 	at h1.a.a(SourceFile:360)
+12-05 07:28:10.522 W/System.err( 4906): 	at h1.a.b(SourceFile:60)
+12-05 07:28:10.522 W/System.err( 4906): 	at h1.a.c(SourceFile:41)
+12-05 07:28:10.522 W/System.err( 4906): 	at h1.a.d(SourceFile:15)
+12-05 07:28:10.522 W/System.err( 4906): 	at k1.c.l(SourceFile:95)
+12-05 07:28:10.522 W/System.err( 4906): 	at k1.c.r(SourceFile:12)
+12-05 07:28:10.522 W/System.err( 4906): 	at k1.c.s(SourceFile:5)
+12-05 07:28:10.522 W/System.err( 4906): 	at kotlin.coroutines.jvm.internal.a.resumeWith(SourceFile:12)
+12-05 07:28:10.522 W/System.err( 4906): 	at pa.b0.run(SourceFile:126)
+12-05 07:28:10.522 W/System.err( 4906): 	at w7.d.invoke(SourceFile:1)
+12-05 07:28:10.522 W/System.err( 4906): 	at w7.e$a.invokeSuspend(SourceFile:13)
+12-05 07:28:10.522 W/System.err( 4906): 	at w7.e.o(SourceFile:1)
+12-05 07:28:10.522 W/System.err( 4906): 	at w7.e.r(SourceFile:3)
+12-05 07:28:10.522 W/System.err( 4906): 	at w7.s.s(SourceFile:28)
+12-05 07:28:10.522 W/System.err( 4906): 	at z1.a$d.a(SourceFile:65)
+12-05 07:28:10.522 W/System.err( 4906): 	at z1.a$d.invoke(SourceFile:3)
+12-05 07:28:10.522 W/System.err( 4906): k1.e: p1.b is not annotated with k1.d
+12-05 07:28:10.740 W/PackageParser( 4906): Unknown element under <manifest>: queries at /data/user/0/com.eyex.australianrates/files/app-update-542-f0cdf63d69c3ce948b5a2fe5969fd63d785e4215fbf9682bf3282c63a42305c4.apk Binary XML file line #20
+12-05 07:28:11.021 W/unknown:ReactNative( 4906): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-05 07:28:11.022 W/unknown:ReactNative( 4906): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-05 07:28:11.055 W/unknown:ReactNative( 4906): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-05 07:28:11.056 W/unknown:ReactNative( 4906): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-05 07:28:11.302 W/System.err( 4906): 	at c1.d.l(SourceFile:33)
+12-05 07:28:11.302 W/System.err( 4906): 	at c1.d.m(SourceFile:40)
+12-05 07:28:11.302 W/System.err( 4906): 	at e1.e.j(SourceFile:46)
+12-05 07:28:11.302 W/System.err( 4906): 	at h1.a.a(SourceFile:360)
+12-05 07:28:11.302 W/System.err( 4906): 	at h1.a.b(SourceFile:60)
+12-05 07:28:11.302 W/System.err( 4906): 	at h1.a.c(SourceFile:41)
+12-05 07:28:11.302 W/System.err( 4906): 	at h1.a.d(SourceFile:15)
+12-05 07:28:11.302 W/System.err( 4906): 	at k1.c.l(SourceFile:95)
+12-05 07:28:11.302 W/System.err( 4906): 	at k1.c.r(SourceFile:12)
+12-05 07:28:11.302 W/System.err( 4906): 	at k1.c.s(SourceFile:5)
+12-05 07:28:11.302 W/System.err( 4906): 	at z1.a$d.a(SourceFile:65)
+12-05 07:28:11.302 W/System.err( 4906): k1.e: p1.b is not annotated with k1.d
+12-05 07:28:11.303 W/System.err( 4906): 	at kotlin.coroutines.jvm.internal.a.resumeWith(SourceFile:12)
+12-05 07:28:11.303 W/System.err( 4906): 	at pa.b0.run(SourceFile:126)
+12-05 07:28:11.303 W/System.err( 4906): 	at w7.d.invoke(SourceFile:1)
+12-05 07:28:11.303 W/System.err( 4906): 	at w7.e$a.invokeSuspend(SourceFile:13)
+12-05 07:28:11.303 W/System.err( 4906): 	at w7.e.o(SourceFile:1)
+12-05 07:28:11.303 W/System.err( 4906): 	at w7.e.r(SourceFile:3)
+12-05 07:28:11.303 W/System.err( 4906): 	at w7.s.s(SourceFile:28)
+12-05 07:28:11.303 W/System.err( 4906): 	at z1.a$d.invoke(SourceFile:3)
+12-05 07:28:11.304 W/System.err( 4906): 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-05 07:28:11.304 W/System.err( 4906): 	at android.os.Handler.handleCallback(Handler.java:958)
+12-05 07:28:11.304 W/System.err( 4906): 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-05 07:28:11.304 W/System.err( 4906): 	at android.os.Looper.loop(Looper.java:294)
+12-05 07:28:11.304 W/System.err( 4906): 	at android.os.Looper.loopOnce(Looper.java:205)
+12-05 07:28:11.524 W/PackageParser( 4906): Unknown element under <manifest>: queries at /data/user/0/com.eyex.australianrates/files/app-update-542-f0cdf63d69c3ce948b5a2fe5969fd63d785e4215fbf9682bf3282c63a42305c4.apk Binary XML file line #20
+12-05 07:28:11.564 W/unknown:ReactNative( 4906): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-05 07:28:12.009 W/System.err( 4906): 	at k1.c.l(SourceFile:95)
+12-05 07:28:12.009 W/System.err( 4906): 	at k1.c.r(SourceFile:12)
+12-05 07:28:12.009 W/System.err( 4906): 	at k1.c.s(SourceFile:5)
+12-05 07:28:12.009 W/System.err( 4906): k1.e: p1.b is not annotated with k1.d
+12-05 07:28:12.010 W/System.err( 4906): 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-05 07:28:12.010 W/System.err( 4906): 	at android.os.Handler.handleCallback(Handler.java:958)
+12-05 07:28:12.010 W/System.err( 4906): 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-05 07:28:12.010 W/System.err( 4906): 	at android.os.Looper.loop(Looper.java:294)
+12-05 07:28:12.010 W/System.err( 4906): 	at android.os.Looper.loopOnce(Looper.java:205)
+12-05 07:28:12.010 W/System.err( 4906): 	at c1.d.l(SourceFile:33)
+12-05 07:28:12.010 W/System.err( 4906): 	at c1.d.m(SourceFile:40)
+12-05 07:28:12.010 W/System.err( 4906): 	at e1.e.j(SourceFile:46)
+12-05 07:28:12.010 W/System.err( 4906): 	at h1.a.a(SourceFile:360)
+12-05 07:28:12.010 W/System.err( 4906): 	at h1.a.b(SourceFile:60)
+12-05 07:28:12.010 W/System.err( 4906): 	at h1.a.c(SourceFile:41)
+12-05 07:28:12.010 W/System.err( 4906): 	at h1.a.d(SourceFile:15)
+12-05 07:28:12.010 W/System.err( 4906): 	at kotlin.coroutines.jvm.internal.a.resumeWith(SourceFile:12)
+12-05 07:28:12.010 W/System.err( 4906): 	at pa.b0.run(SourceFile:126)
+12-05 07:28:12.010 W/System.err( 4906): 	at w7.d.invoke(SourceFile:1)
+12-05 07:28:12.010 W/System.err( 4906): 	at w7.e$a.invokeSuspend(SourceFile:13)
+12-05 07:28:12.010 W/System.err( 4906): 	at w7.e.o(SourceFile:1)
+12-05 07:28:12.010 W/System.err( 4906): 	at w7.e.r(SourceFile:3)
+12-05 07:28:12.010 W/System.err( 4906): 	at w7.s.s(SourceFile:28)
+12-05 07:28:12.010 W/System.err( 4906): 	at z1.a$d.a(SourceFile:65)
+12-05 07:28:12.010 W/System.err( 4906): 	at z1.a$d.invoke(SourceFile:3)
+12-05 07:28:12.234 W/PackageParser( 4906): Unknown element under <manifest>: queries at /data/user/0/com.eyex.australianrates/files/app-update-542-f0cdf63d69c3ce948b5a2fe5969fd63d785e4215fbf9682bf3282c63a42305c4.apk Binary XML file line #20
+===== 045-debug-log-tap-1 =====
+
+===== 046-debug-log-tap-2 =====
+12-05 07:28:31.980 W/[RNScreens]( 4906): backTitle prop is not available on Android
+12-05 07:28:31.980 W/[RNScreens]( 4906): backTitleFontFamily prop is not available on Android
+12-05 07:28:31.980 W/[RNScreens]( 4906): backTitleVisible prop is not available on Android
+12-05 07:28:31.980 W/[RNScreens]( 4906): disableBackButtonMenu prop is not available on Android
+12-05 07:28:31.980 W/[RNScreens]( 4906): largeTitleFontFamily prop is not available on Android
+12-05 07:28:31.980 W/[RNScreens]( 4906): largeTitleFontWeight prop is not available on Android
+12-05 07:28:31.980 W/[RNScreens]( 4906): largeTitleHideShadow prop is not available on Android
+===== 047-debug-log =====
+
+===== 048-profile-open =====
+12-05 07:28:45.557 W/unknown:BridgelessReact( 4906): ReactContext.onHostPause()
+12-05 07:28:45.557 W/unknown:BridgelessReact( 4906): ReactHost{0}.onHostPause(activity)
+12-05 07:28:45.560 W/unknown:BridgelessReact( 4906): ReactContext.onHostResume()
+12-05 07:28:45.560 W/unknown:BridgelessReact( 4906): ReactHost{0}.onHostResume(activity)
+12-05 07:28:45.626 W/[RNScreens]( 4906): backTitle prop is not available on Android
+12-05 07:28:45.626 W/[RNScreens]( 4906): backTitleFontFamily prop is not available on Android
+12-05 07:28:45.626 W/[RNScreens]( 4906): backTitleVisible prop is not available on Android
+12-05 07:28:45.626 W/[RNScreens]( 4906): disableBackButtonMenu prop is not available on Android
+12-05 07:28:45.626 W/[RNScreens]( 4906): largeTitleFontFamily prop is not available on Android
+12-05 07:28:45.626 W/[RNScreens]( 4906): largeTitleFontWeight prop is not available on Android
+12-05 07:28:45.626 W/[RNScreens]( 4906): largeTitleHideShadow prop is not available on Android
+12-05 07:28:45.921 W/unknown:ReactNative( 4906): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-05 07:28:46.158 W/unknown:ReactNative( 4906): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-05 07:28:46.379 W/System.err( 4906): 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-05 07:28:46.379 W/System.err( 4906): 	at android.os.Handler.handleCallback(Handler.java:958)
+12-05 07:28:46.379 W/System.err( 4906): 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-05 07:28:46.379 W/System.err( 4906): 	at android.os.Looper.loop(Looper.java:294)
+12-05 07:28:46.379 W/System.err( 4906): 	at android.os.Looper.loopOnce(Looper.java:205)
+12-05 07:28:46.379 W/System.err( 4906): 	at c1.d.l(SourceFile:33)
+12-05 07:28:46.379 W/System.err( 4906): 	at c1.d.m(SourceFile:40)
+12-05 07:28:46.379 W/System.err( 4906): 	at e1.e.j(SourceFile:46)
+12-05 07:28:46.379 W/System.err( 4906): 	at h1.a.a(SourceFile:360)
+12-05 07:28:46.379 W/System.err( 4906): 	at h1.a.b(SourceFile:60)
+12-05 07:28:46.379 W/System.err( 4906): 	at h1.a.c(SourceFile:41)
+12-05 07:28:46.379 W/System.err( 4906): 	at h1.a.d(SourceFile:15)
+12-05 07:28:46.379 W/System.err( 4906): 	at k1.c.l(SourceFile:95)
+12-05 07:28:46.379 W/System.err( 4906): 	at k1.c.r(SourceFile:12)
+12-05 07:28:46.379 W/System.err( 4906): 	at k1.c.s(SourceFile:5)
+12-05 07:28:46.379 W/System.err( 4906): 	at kotlin.coroutines.jvm.internal.a.resumeWith(SourceFile:12)
+12-05 07:28:46.379 W/System.err( 4906): 	at pa.b0.run(SourceFile:126)
+12-05 07:28:46.379 W/System.err( 4906): 	at w7.d.invoke(SourceFile:1)
+12-05 07:28:46.379 W/System.err( 4906): 	at w7.e$a.invokeSuspend(SourceFile:13)
+12-05 07:28:46.379 W/System.err( 4906): 	at w7.e.o(SourceFile:1)
+12-05 07:28:46.379 W/System.err( 4906): 	at w7.e.r(SourceFile:3)
+12-05 07:28:46.379 W/System.err( 4906): 	at w7.s.s(SourceFile:28)
+12-05 07:28:46.379 W/System.err( 4906): 	at z1.a$d.a(SourceFile:65)
+12-05 07:28:46.379 W/System.err( 4906): 	at z1.a$d.invoke(SourceFile:3)
+12-05 07:28:46.379 W/System.err( 4906): k1.e: p1.b is not annotated with k1.d
+12-05 07:28:46.598 W/PackageParser( 4906): Unknown element under <manifest>: queries at /data/user/0/com.eyex.australianrates/files/app-update-542-f0cdf63d69c3ce948b5a2fe5969fd63d785e4215fbf9682bf3282c63a42305c4.apk Binary XML file line #20
+12-05 07:28:46.600 W/System.err( 4906): 	at c1.d.l(SourceFile:33)
+12-05 07:28:46.600 W/System.err( 4906): 	at c1.d.m(SourceFile:40)
+12-05 07:28:46.600 W/System.err( 4906): 	at e1.e.j(SourceFile:46)
+12-05 07:28:46.600 W/System.err( 4906): 	at h1.a.a(SourceFile:360)
+12-05 07:28:46.600 W/System.err( 4906): 	at h1.a.b(SourceFile:60)
+12-05 07:28:46.600 W/System.err( 4906): 	at h1.a.c(SourceFile:41)
+12-05 07:28:46.600 W/System.err( 4906): 	at h1.a.d(SourceFile:15)
+12-05 07:28:46.600 W/System.err( 4906): 	at k1.c.l(SourceFile:95)
+12-05 07:28:46.600 W/System.err( 4906): 	at k1.c.r(SourceFile:12)
+12-05 07:28:46.600 W/System.err( 4906): 	at k1.c.s(SourceFile:5)
+12-05 07:28:46.600 W/System.err( 4906): 	at z1.a$d.a(SourceFile:65)
+12-05 07:28:46.600 W/System.err( 4906): k1.e: p1.b is not annotated with k1.d
+12-05 07:28:46.601 W/System.err( 4906): 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-05 07:28:46.601 W/System.err( 4906): 	at android.os.Handler.handleCallback(Handler.java:958)
+12-05 07:28:46.601 W/System.err( 4906): 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-05 07:28:46.601 W/System.err( 4906): 	at android.os.Looper.loop(Looper.java:294)
+12-05 07:28:46.601 W/System.err( 4906): 	at android.os.Looper.loopOnce(Looper.java:205)
+12-05 07:28:46.601 W/System.err( 4906): 	at kotlin.coroutines.jvm.internal.a.resumeWith(SourceFile:12)
+12-05 07:28:46.601 W/System.err( 4906): 	at pa.b0.run(SourceFile:126)
+12-05 07:28:46.601 W/System.err( 4906): 	at w7.d.invoke(SourceFile:1)
+12-05 07:28:46.601 W/System.err( 4906): 	at w7.e$a.invokeSuspend(SourceFile:13)
+12-05 07:28:46.601 W/System.err( 4906): 	at w7.e.o(SourceFile:1)
+12-05 07:28:46.601 W/System.err( 4906): 	at w7.e.r(SourceFile:3)
+12-05 07:28:46.601 W/System.err( 4906): 	at w7.s.s(SourceFile:28)
+12-05 07:28:46.601 W/System.err( 4906): 	at z1.a$d.invoke(SourceFile:3)
+12-05 07:28:46.817 W/PackageParser( 4906): Unknown element under <manifest>: queries at /data/user/0/com.eyex.australianrates/files/app-update-542-f0cdf63d69c3ce948b5a2fe5969fd63d785e4215fbf9682bf3282c63a42305c4.apk Binary XML file line #20
+12-05 07:28:46.863 W/unknown:ReactNative( 4906): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+===== 049-profile-tap-id =====
+12-05 07:28:55.544 W/WindowOnBackDispatcher( 4906): OnBackInvokedCallback is not enabled for the application.
+12-05 07:28:55.544 W/WindowOnBackDispatcher( 4906): Set 'android:enableOnBackInvokedCallback="true"' in the application manifest.
+===== 050-profile =====
+
+===== 051-product-history-open =====
+12-05 07:29:09.165 W/unknown:BridgelessReact( 4906): ReactContext.onHostPause()
+12-05 07:29:09.165 W/unknown:BridgelessReact( 4906): ReactHost{0}.onHostPause(activity)
+12-05 07:29:09.168 W/unknown:BridgelessReact( 4906): ReactContext.onHostResume()
+12-05 07:29:09.168 W/unknown:BridgelessReact( 4906): ReactHost{0}.onHostResume(activity)
+12-05 07:29:09.274 W/unknown:WrappingUtils( 4906): Don't know how to round that drawable: com.facebook.react.views.image.g$b@aa6fc3
+12-05 07:29:09.296 W/[RNScreens]( 4906): backTitle prop is not available on Android
+12-05 07:29:09.296 W/[RNScreens]( 4906): backTitleFontFamily prop is not available on Android
+12-05 07:29:09.296 W/[RNScreens]( 4906): backTitleVisible prop is not available on Android
+12-05 07:29:09.296 W/[RNScreens]( 4906): disableBackButtonMenu prop is not available on Android
+12-05 07:29:09.296 W/[RNScreens]( 4906): largeTitleFontFamily prop is not available on Android
+12-05 07:29:09.296 W/[RNScreens]( 4906): largeTitleFontWeight prop is not available on Android
+12-05 07:29:09.296 W/[RNScreens]( 4906): largeTitleHideShadow prop is not available on Android
+12-05 07:29:09.566 W/WindowOnBackDispatcher( 4906): sendCancelIfRunning: isInProgress=falsecallback=android.view.ViewRootImpl$$ExternalSyntheticLambda17@b46b1ad
+12-05 07:29:09.739 W/unknown:ReactNative( 4906): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-05 07:29:09.982 W/unknown:ReactNative( 4906): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-05 07:29:10.208 W/System.err( 4906): 	at e1.e.j(SourceFile:46)
+12-05 07:29:10.208 W/System.err( 4906): 	at h1.a.a(SourceFile:360)
+12-05 07:29:10.208 W/System.err( 4906): 	at k1.c.l(SourceFile:95)
+12-05 07:29:10.208 W/System.err( 4906): 	at k1.c.r(SourceFile:12)
+12-05 07:29:10.208 W/System.err( 4906): 	at k1.c.s(SourceFile:5)
+12-05 07:29:10.208 W/System.err( 4906): k1.e: p1.b is not annotated with k1.d
+12-05 07:29:10.209 W/System.err( 4906): 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-05 07:29:10.209 W/System.err( 4906): 	at android.os.Handler.handleCallback(Handler.java:958)
+12-05 07:29:10.209 W/System.err( 4906): 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-05 07:29:10.209 W/System.err( 4906): 	at android.os.Looper.loop(Looper.java:294)
+12-05 07:29:10.209 W/System.err( 4906): 	at android.os.Looper.loopOnce(Looper.java:205)
+12-05 07:29:10.209 W/System.err( 4906): 	at c1.d.l(SourceFile:33)
+12-05 07:29:10.209 W/System.err( 4906): 	at c1.d.m(SourceFile:40)
+12-05 07:29:10.209 W/System.err( 4906): 	at h1.a.b(SourceFile:60)
+12-05 07:29:10.209 W/System.err( 4906): 	at h1.a.c(SourceFile:41)
+12-05 07:29:10.209 W/System.err( 4906): 	at h1.a.d(SourceFile:15)
+12-05 07:29:10.209 W/System.err( 4906): 	at kotlin.coroutines.jvm.internal.a.resumeWith(SourceFile:12)
+12-05 07:29:10.209 W/System.err( 4906): 	at pa.b0.run(SourceFile:126)
+12-05 07:29:10.209 W/System.err( 4906): 	at w7.d.invoke(SourceFile:1)
+12-05 07:29:10.209 W/System.err( 4906): 	at w7.e$a.invokeSuspend(SourceFile:13)
+12-05 07:29:10.209 W/System.err( 4906): 	at w7.e.o(SourceFile:1)
+12-05 07:29:10.209 W/System.err( 4906): 	at w7.e.r(SourceFile:3)
+12-05 07:29:10.209 W/System.err( 4906): 	at w7.s.s(SourceFile:28)
+12-05 07:29:10.209 W/System.err( 4906): 	at z1.a$d.a(SourceFile:65)
+12-05 07:29:10.209 W/System.err( 4906): 	at z1.a$d.invoke(SourceFile:3)
+12-05 07:29:10.335 W/System  ( 4906): A resource failed to call close. 
+12-05 07:29:10.599 W/PackageParser( 4906): Unknown element under <manifest>: queries at /data/user/0/com.eyex.australianrates/files/app-update-542-f0cdf63d69c3ce948b5a2fe5969fd63d785e4215fbf9682bf3282c63a42305c4.apk Binary XML file line #20
+12-05 07:29:10.601 W/System.err( 4906): 	at c1.d.l(SourceFile:33)
+12-05 07:29:10.601 W/System.err( 4906): 	at c1.d.m(SourceFile:40)
+12-05 07:29:10.601 W/System.err( 4906): 	at e1.e.j(SourceFile:46)
+12-05 07:29:10.601 W/System.err( 4906): 	at h1.a.a(SourceFile:360)
+12-05 07:29:10.601 W/System.err( 4906): 	at h1.a.b(SourceFile:60)
+12-05 07:29:10.601 W/System.err( 4906): 	at h1.a.c(SourceFile:41)
+12-05 07:29:10.601 W/System.err( 4906): 	at h1.a.d(SourceFile:15)
+12-05 07:29:10.601 W/System.err( 4906): 	at k1.c.l(SourceFile:95)
+12-05 07:29:10.601 W/System.err( 4906): 	at k1.c.r(SourceFile:12)
+12-05 07:29:10.601 W/System.err( 4906): 	at k1.c.s(SourceFile:5)
+12-05 07:29:10.601 W/System.err( 4906): 	at w7.s.s(SourceFile:28)
+12-05 07:29:10.601 W/System.err( 4906): 	at z1.a$d.a(SourceFile:65)
+12-05 07:29:10.601 W/System.err( 4906): 	at z1.a$d.invoke(SourceFile:3)
+12-05 07:29:10.601 W/System.err( 4906): k1.e: p1.b is not annotated with k1.d
+12-05 07:29:10.602 W/System.err( 4906): 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-05 07:29:10.602 W/System.err( 4906): 	at android.os.Handler.handleCallback(Handler.java:958)
+12-05 07:29:10.602 W/System.err( 4906): 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-05 07:29:10.602 W/System.err( 4906): 	at android.os.Looper.loop(Looper.java:294)
+12-05 07:29:10.602 W/System.err( 4906): 	at android.os.Looper.loopOnce(Looper.java:205)
+12-05 07:29:10.602 W/System.err( 4906): 	at kotlin.coroutines.jvm.internal.a.resumeWith(SourceFile:12)
+12-05 07:29:10.602 W/System.err( 4906): 	at pa.b0.run(SourceFile:126)
+12-05 07:29:10.602 W/System.err( 4906): 	at w7.d.invoke(SourceFile:1)
+12-05 07:29:10.602 W/System.err( 4906): 	at w7.e$a.invokeSuspend(SourceFile:13)
+12-05 07:29:10.602 W/System.err( 4906): 	at w7.e.o(SourceFile:1)
+12-05 07:29:10.602 W/System.err( 4906): 	at w7.e.r(SourceFile:3)
+12-05 07:29:10.837 W/PackageParser( 4906): Unknown element under <manifest>: queries at /data/user/0/com.eyex.australianrates/files/app-update-542-f0cdf63d69c3ce948b5a2fe5969fd63d785e4215fbf9682bf3282c63a42305c4.apk Binary XML file line #20
+12-05 07:29:10.873 W/unknown:ReactNative( 4906): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-05 07:29:10.874 W/unknown:ReactNative( 4906): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+===== 052-product-history =====
+12-05 07:29:17.607 W/System  ( 4906): A resource failed to call close. 
+===== 053-bank-history-open =====
+12-05 07:29:24.398 W/unknown:BridgelessReact( 4906): ReactContext.onHostPause()
+12-05 07:29:24.398 W/unknown:BridgelessReact( 4906): ReactHost{0}.onHostPause(activity)
+12-05 07:29:24.401 W/unknown:BridgelessReact( 4906): ReactHost{0}.onHostResume(activity)
+12-05 07:29:24.403 W/unknown:BridgelessReact( 4906): ReactContext.onHostResume()
+12-05 07:29:24.507 W/unknown:WrappingUtils( 4906): Don't know how to round that drawable: com.facebook.react.views.image.g$b@647b8f8
+12-05 07:29:24.510 W/[RNScreens]( 4906): backTitle prop is not available on Android
+12-05 07:29:24.510 W/[RNScreens]( 4906): backTitleFontFamily prop is not available on Android
+12-05 07:29:24.510 W/[RNScreens]( 4906): backTitleVisible prop is not available on Android
+12-05 07:29:24.510 W/[RNScreens]( 4906): disableBackButtonMenu prop is not available on Android
+12-05 07:29:24.510 W/[RNScreens]( 4906): largeTitleFontFamily prop is not available on Android
+12-05 07:29:24.510 W/[RNScreens]( 4906): largeTitleFontWeight prop is not available on Android
+12-05 07:29:24.510 W/[RNScreens]( 4906): largeTitleHideShadow prop is not available on Android
+12-05 07:29:25.135 W/unknown:ReactNative( 4906): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-05 07:29:25.516 W/System.err( 4906): 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-05 07:29:25.516 W/System.err( 4906): 	at android.os.Handler.handleCallback(Handler.java:958)
+12-05 07:29:25.516 W/System.err( 4906): 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-05 07:29:25.516 W/System.err( 4906): 	at android.os.Looper.loop(Looper.java:294)
+12-05 07:29:25.516 W/System.err( 4906): 	at android.os.Looper.loopOnce(Looper.java:205)
+12-05 07:29:25.516 W/System.err( 4906): 	at c1.d.l(SourceFile:33)
+12-05 07:29:25.516 W/System.err( 4906): 	at c1.d.m(SourceFile:40)
+12-05 07:29:25.516 W/System.err( 4906): 	at e1.e.j(SourceFile:46)
+12-05 07:29:25.516 W/System.err( 4906): 	at h1.a.a(SourceFile:360)
+12-05 07:29:25.516 W/System.err( 4906): 	at h1.a.b(SourceFile:60)
+12-05 07:29:25.516 W/System.err( 4906): 	at h1.a.c(SourceFile:41)
+12-05 07:29:25.516 W/System.err( 4906): 	at h1.a.d(SourceFile:15)
+12-05 07:29:25.516 W/System.err( 4906): 	at k1.c.l(SourceFile:95)
+12-05 07:29:25.516 W/System.err( 4906): 	at k1.c.r(SourceFile:12)
+12-05 07:29:25.516 W/System.err( 4906): 	at k1.c.s(SourceFile:5)
+12-05 07:29:25.516 W/System.err( 4906): 	at kotlin.coroutines.jvm.internal.a.resumeWith(SourceFile:12)
+12-05 07:29:25.516 W/System.err( 4906): 	at pa.b0.run(SourceFile:126)
+12-05 07:29:25.516 W/System.err( 4906): 	at w7.d.invoke(SourceFile:1)
+12-05 07:29:25.516 W/System.err( 4906): 	at w7.e$a.invokeSuspend(SourceFile:13)
+12-05 07:29:25.516 W/System.err( 4906): 	at w7.e.o(SourceFile:1)
+12-05 07:29:25.516 W/System.err( 4906): 	at w7.e.r(SourceFile:3)
+12-05 07:29:25.516 W/System.err( 4906): 	at w7.s.s(SourceFile:28)
+12-05 07:29:25.516 W/System.err( 4906): 	at z1.a$d.a(SourceFile:65)
+12-05 07:29:25.516 W/System.err( 4906): 	at z1.a$d.invoke(SourceFile:3)
+12-05 07:29:25.516 W/System.err( 4906): k1.e: p1.b is not annotated with k1.d
+12-05 07:29:25.608 W/System  ( 4906): A resource failed to call close. 
+12-05 07:29:25.782 W/unknown:ReactNative( 4906): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-05 07:29:25.821 W/PackageParser( 4906): Unknown element under <manifest>: queries at /data/user/0/com.eyex.australianrates/files/app-update-542-f0cdf63d69c3ce948b5a2fe5969fd63d785e4215fbf9682bf3282c63a42305c4.apk Binary XML file line #20
+12-05 07:29:25.873 W/unknown:ReactNative( 4906): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-05 07:29:26.225 W/System.err( 4906): 	at c1.d.l(SourceFile:33)
+12-05 07:29:26.225 W/System.err( 4906): 	at c1.d.m(SourceFile:40)
+12-05 07:29:26.225 W/System.err( 4906): 	at e1.e.j(SourceFile:46)
+12-05 07:29:26.225 W/System.err( 4906): 	at h1.a.a(SourceFile:360)
+12-05 07:29:26.225 W/System.err( 4906): 	at h1.a.b(SourceFile:60)
+12-05 07:29:26.225 W/System.err( 4906): 	at h1.a.c(SourceFile:41)
+12-05 07:29:26.225 W/System.err( 4906): 	at h1.a.d(SourceFile:15)
+12-05 07:29:26.225 W/System.err( 4906): 	at k1.c.l(SourceFile:95)
+12-05 07:29:26.225 W/System.err( 4906): 	at k1.c.r(SourceFile:12)
+12-05 07:29:26.225 W/System.err( 4906): 	at k1.c.s(SourceFile:5)
+12-05 07:29:26.225 W/System.err( 4906): 	at z1.a$d.a(SourceFile:65)
+12-05 07:29:26.225 W/System.err( 4906): 	at z1.a$d.invoke(SourceFile:3)
+12-05 07:29:26.225 W/System.err( 4906): k1.e: p1.b is not annotated with k1.d
+12-05 07:29:26.226 W/System.err( 4906): 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-05 07:29:26.226 W/System.err( 4906): 	at android.os.Handler.handleCallback(Handler.java:958)
+12-05 07:29:26.226 W/System.err( 4906): 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-05 07:29:26.226 W/System.err( 4906): 	at android.os.Looper.loop(Looper.java:294)
+12-05 07:29:26.226 W/System.err( 4906): 	at android.os.Looper.loopOnce(Looper.java:205)
+12-05 07:29:26.226 W/System.err( 4906): 	at kotlin.coroutines.jvm.internal.a.resumeWith(SourceFile:12)
+12-05 07:29:26.226 W/System.err( 4906): 	at pa.b0.run(SourceFile:126)
+12-05 07:29:26.226 W/System.err( 4906): 	at w7.d.invoke(SourceFile:1)
+12-05 07:29:26.226 W/System.err( 4906): 	at w7.e$a.invokeSuspend(SourceFile:13)
+12-05 07:29:26.226 W/System.err( 4906): 	at w7.e.o(SourceFile:1)
+12-05 07:29:26.226 W/System.err( 4906): 	at w7.e.r(SourceFile:3)
+12-05 07:29:26.226 W/System.err( 4906): 	at w7.s.s(SourceFile:28)
+12-05 07:29:26.689 W/PackageParser( 4906): Unknown element under <manifest>: queries at /data/user/0/com.eyex.australianrates/files/app-update-542-f0cdf63d69c3ce948b5a2fe5969fd63d785e4215fbf9682bf3282c63a42305c4.apk Binary XML file line #20
+12-05 07:29:26.732 W/unknown:ReactNative( 4906): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-05 07:29:26.998 W/System.err( 4906): 	at c1.d.l(SourceFile:33)
+12-05 07:29:26.998 W/System.err( 4906): 	at c1.d.m(SourceFile:40)
+12-05 07:29:26.998 W/System.err( 4906): 	at e1.e.j(SourceFile:46)
+12-05 07:29:26.998 W/System.err( 4906): 	at h1.a.a(SourceFile:360)
+12-05 07:29:26.998 W/System.err( 4906): 	at h1.a.b(SourceFile:60)
+12-05 07:29:26.998 W/System.err( 4906): 	at h1.a.c(SourceFile:41)
+12-05 07:29:26.998 W/System.err( 4906): 	at h1.a.d(SourceFile:15)
+12-05 07:29:26.998 W/System.err( 4906): 	at k1.c.l(SourceFile:95)
+12-05 07:29:26.998 W/System.err( 4906): 	at k1.c.r(SourceFile:12)
+12-05 07:29:26.998 W/System.err( 4906): 	at k1.c.s(SourceFile:5)
+12-05 07:29:26.998 W/System.err( 4906): 	at w7.d.invoke(SourceFile:1)
+12-05 07:29:26.998 W/System.err( 4906): 	at w7.e.o(SourceFile:1)
+12-05 07:29:26.998 W/System.err( 4906): 	at w7.e.r(SourceFile:3)
+12-05 07:29:26.998 W/System.err( 4906): 	at w7.s.s(SourceFile:28)
+12-05 07:29:26.998 W/System.err( 4906): 	at z1.a$d.a(SourceFile:65)
+12-05 07:29:26.998 W/System.err( 4906): 	at z1.a$d.invoke(SourceFile:3)
+12-05 07:29:26.998 W/System.err( 4906): k1.e: p1.b is not annotated with k1.d
+12-05 07:29:26.999 W/System.err( 4906): 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-05 07:29:26.999 W/System.err( 4906): 	at android.os.Handler.handleCallback(Handler.java:958)
+12-05 07:29:26.999 W/System.err( 4906): 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-05 07:29:26.999 W/System.err( 4906): 	at android.os.Looper.loop(Looper.java:294)
+12-05 07:29:26.999 W/System.err( 4906): 	at android.os.Looper.loopOnce(Looper.java:205)
+12-05 07:29:26.999 W/System.err( 4906): 	at kotlin.coroutines.jvm.internal.a.resumeWith(SourceFile:12)
+12-05 07:29:26.999 W/System.err( 4906): 	at pa.b0.run(SourceFile:126)
+12-05 07:29:26.999 W/System.err( 4906): 	at w7.e$a.invokeSuspend(SourceFile:13)
+12-05 07:29:27.218 W/PackageParser( 4906): Unknown element under <manifest>: queries at /data/user/0/com.eyex.australianrates/files/app-update-542-f0cdf63d69c3ce948b5a2fe5969fd63d785e4215fbf9682bf3282c63a42305c4.apk Binary XML file line #20
+===== 054-bank-history =====
+
+===== 055-mortgage-history-open =====
+12-05 07:29:49.457 W/unknown:BridgelessReact( 4906): ReactContext.onHostPause()
+12-05 07:29:49.457 W/unknown:BridgelessReact( 4906): ReactHost{0}.onHostPause(activity)
+12-05 07:29:49.459 W/unknown:BridgelessReact( 4906): ReactContext.onHostResume()
+12-05 07:29:49.459 W/unknown:BridgelessReact( 4906): ReactHost{0}.onHostResume(activity)
+12-05 07:29:49.542 W/unknown:WrappingUtils( 4906): Don't know how to round that drawable: com.facebook.react.views.image.g$b@193e262
+12-05 07:29:49.626 W/[RNScreens]( 4906): backTitle prop is not available on Android
+12-05 07:29:49.626 W/[RNScreens]( 4906): backTitleFontFamily prop is not available on Android
+12-05 07:29:49.626 W/[RNScreens]( 4906): backTitleVisible prop is not available on Android
+12-05 07:29:49.626 W/[RNScreens]( 4906): disableBackButtonMenu prop is not available on Android
+12-05 07:29:49.626 W/[RNScreens]( 4906): largeTitleFontFamily prop is not available on Android
+12-05 07:29:49.626 W/[RNScreens]( 4906): largeTitleFontWeight prop is not available on Android
+12-05 07:29:49.626 W/[RNScreens]( 4906): largeTitleHideShadow prop is not available on Android
+12-05 07:29:50.091 W/unknown:ReactNative( 4906): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-05 07:29:50.332 W/unknown:ReactNative( 4906): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-05 07:29:50.673 W/System.err( 4906): 	at k1.c.l(SourceFile:95)
+12-05 07:29:50.673 W/System.err( 4906): k1.e: p1.b is not annotated with k1.d
+12-05 07:29:50.674 W/System.err( 4906): 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-05 07:29:50.674 W/System.err( 4906): 	at android.os.Handler.handleCallback(Handler.java:958)
+12-05 07:29:50.674 W/System.err( 4906): 	at c1.d.l(SourceFile:33)
+12-05 07:29:50.674 W/System.err( 4906): 	at c1.d.m(SourceFile:40)
+12-05 07:29:50.674 W/System.err( 4906): 	at e1.e.j(SourceFile:46)
+12-05 07:29:50.674 W/System.err( 4906): 	at h1.a.a(SourceFile:360)
+12-05 07:29:50.674 W/System.err( 4906): 	at h1.a.b(SourceFile:60)
+12-05 07:29:50.674 W/System.err( 4906): 	at h1.a.c(SourceFile:41)
+12-05 07:29:50.674 W/System.err( 4906): 	at h1.a.d(SourceFile:15)
+12-05 07:29:50.674 W/System.err( 4906): 	at k1.c.r(SourceFile:12)
+12-05 07:29:50.674 W/System.err( 4906): 	at k1.c.s(SourceFile:5)
+12-05 07:29:50.674 W/System.err( 4906): 	at kotlin.coroutines.jvm.internal.a.resumeWith(SourceFile:12)
+12-05 07:29:50.674 W/System.err( 4906): 	at pa.b0.run(SourceFile:126)
+12-05 07:29:50.674 W/System.err( 4906): 	at w7.d.invoke(SourceFile:1)
+12-05 07:29:50.674 W/System.err( 4906): 	at w7.e$a.invokeSuspend(SourceFile:13)
+12-05 07:29:50.674 W/System.err( 4906): 	at w7.e.o(SourceFile:1)
+12-05 07:29:50.674 W/System.err( 4906): 	at w7.e.r(SourceFile:3)
+12-05 07:29:50.674 W/System.err( 4906): 	at w7.s.s(SourceFile:28)
+12-05 07:29:50.674 W/System.err( 4906): 	at z1.a$d.a(SourceFile:65)
+12-05 07:29:50.674 W/System.err( 4906): 	at z1.a$d.invoke(SourceFile:3)
+12-05 07:29:50.676 W/System.err( 4906): 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-05 07:29:50.676 W/System.err( 4906): 	at android.os.Looper.loop(Looper.java:294)
+12-05 07:29:50.676 W/System.err( 4906): 	at android.os.Looper.loopOnce(Looper.java:205)
+12-05 07:29:50.866 W/System  ( 4906): A resource failed to call close. 
+12-05 07:29:51.069 W/PackageParser( 4906): Unknown element under <manifest>: queries at /data/user/0/com.eyex.australianrates/files/app-update-542-f0cdf63d69c3ce948b5a2fe5969fd63d785e4215fbf9682bf3282c63a42305c4.apk Binary XML file line #20
+12-05 07:29:51.072 W/System.err( 4906): 	at e1.e.j(SourceFile:46)
+12-05 07:29:51.072 W/System.err( 4906): 	at k1.c.l(SourceFile:95)
+12-05 07:29:51.072 W/System.err( 4906): 	at k1.c.r(SourceFile:12)
+12-05 07:29:51.072 W/System.err( 4906): 	at k1.c.s(SourceFile:5)
+12-05 07:29:51.072 W/System.err( 4906): k1.e: p1.b is not annotated with k1.d
+12-05 07:29:51.073 W/System.err( 4906): 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-05 07:29:51.073 W/System.err( 4906): 	at android.os.Handler.handleCallback(Handler.java:958)
+12-05 07:29:51.073 W/System.err( 4906): 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-05 07:29:51.073 W/System.err( 4906): 	at android.os.Looper.loop(Looper.java:294)
+12-05 07:29:51.073 W/System.err( 4906): 	at android.os.Looper.loopOnce(Looper.java:205)
+12-05 07:29:51.073 W/System.err( 4906): 	at c1.d.l(SourceFile:33)
+12-05 07:29:51.073 W/System.err( 4906): 	at c1.d.m(SourceFile:40)
+12-05 07:29:51.073 W/System.err( 4906): 	at h1.a.a(SourceFile:360)
+12-05 07:29:51.073 W/System.err( 4906): 	at h1.a.b(SourceFile:60)
+12-05 07:29:51.073 W/System.err( 4906): 	at h1.a.c(SourceFile:41)
+12-05 07:29:51.073 W/System.err( 4906): 	at h1.a.d(SourceFile:15)
+12-05 07:29:51.073 W/System.err( 4906): 	at kotlin.coroutines.jvm.internal.a.resumeWith(SourceFile:12)
+12-05 07:29:51.073 W/System.err( 4906): 	at pa.b0.run(SourceFile:126)
+12-05 07:29:51.073 W/System.err( 4906): 	at w7.d.invoke(SourceFile:1)
+12-05 07:29:51.073 W/System.err( 4906): 	at w7.e$a.invokeSuspend(SourceFile:13)
+12-05 07:29:51.073 W/System.err( 4906): 	at w7.e.o(SourceFile:1)
+12-05 07:29:51.073 W/System.err( 4906): 	at w7.e.r(SourceFile:3)
+12-05 07:29:51.073 W/System.err( 4906): 	at w7.s.s(SourceFile:28)
+12-05 07:29:51.073 W/System.err( 4906): 	at z1.a$d.a(SourceFile:65)
+12-05 07:29:51.073 W/System.err( 4906): 	at z1.a$d.invoke(SourceFile:3)
+12-05 07:29:51.664 W/PackageParser( 4906): Unknown element under <manifest>: queries at /data/user/0/com.eyex.australianrates/files/app-update-542-f0cdf63d69c3ce948b5a2fe5969fd63d785e4215fbf9682bf3282c63a42305c4.apk Binary XML file line #20
+12-05 07:29:51.781 W/unknown:ReactNative( 4906): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+===== 056-mortgage-history-scroll =====
+12-05 07:29:58.840 W/System  ( 4906): A resource failed to call close. 
+===== 057-mortgage-history =====

@@ -1,0 +1,252 @@
+[
+ {
+  "label": "Verified · 1.0.486",
+  "at": [
+   384,
+   117
+  ]
+ },
+ {
+  "label": "Install verified update",
+  "flags": "tap",
+  "at": [
+   304,
+   201
+  ]
+ },
+ {
+  "label": "Install",
+  "at": [
+   304,
+   201
+  ]
+ },
+ {
+  "label": "Dismiss update banner",
+  "flags": "tap",
+  "at": [
+   644,
+   201
+  ]
+ },
+ {
+  "label": "Back",
+  "flags": "tap",
+  "at": [
+   70,
+   331
+  ]
+ },
+ {
+  "label": "Bank of Queensland Limited",
+  "at": [
+   404,
+   331
+  ]
+ },
+ {
+  "label": "Share",
+  "flags": "tap",
+  "at": [
+   640,
+   331
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   690,
+   331
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   894
+  ]
+ },
+ {
+  "label": "Listed LVR",
+  "at": [
+   263,
+   337
+  ]
+ },
+ {
+  "label": "80.0%–90.0%",
+  "at": [
+   603,
+   337
+  ]
+ },
+ {
+  "label": "Annual fee",
+  "at": [
+   291,
+   363
+  ]
+ },
+ {
+  "label": "Unknown",
+  "at": [
+   631,
+   363
+  ]
+ },
+ {
+  "label": "Upfront fee",
+  "at": [
+   274,
+   389
+  ]
+ },
+ {
+  "label": "$150 · $250",
+  "at": [
+   614,
+   389
+  ]
+ },
+ {
+  "label": "Offset account",
+  "at": [
+   98,
+   435
+  ]
+ },
+ {
+  "label": "Conditions apply · Conditions: Unverified",
+  "at": [
+   438,
+   415
+  ]
+ },
+ {
+  "label": "Availability",
+  "at": [
+   228,
+   506
+  ]
+ },
+ {
+  "label": "Eligibility unverified",
+  "at": [
+   568,
+   506
+  ]
+ },
+ {
+  "label": "Eligibility",
+  "at": [
+   268,
+   558
+  ]
+ },
+ {
+  "label": "Published · 6",
+  "at": [
+   608,
+   558
+  ]
+ },
+ {
+  "label": "Eligibility unverified",
+  "at": [
+   360,
+   710
+  ]
+ },
+ {
+  "label": "Negotiation summary",
+  "flags": "tap",
+  "at": [
+   360,
+   828
+  ]
+ },
+ {
+  "label": "Negotiation summary",
+  "at": [
+   386,
+   828
+  ]
+ },
+ {
+  "label": "Show Fees",
+  "flags": "tap",
+  "at": [
+   360,
+   1054
+  ]
+ },
+ {
+  "label": "Fees",
+  "at": [
+   328,
+   1054
+  ]
+ },
+ {
+  "label": "Published product history",
+  "at": [
+   360,
+   1218
+  ]
+ },
+ {
+  "label": "Leading advertised · All tiers · Conditional rate / Restricted",
+  "at": [
+   360,
+   1355
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap,sel",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "sel",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]
