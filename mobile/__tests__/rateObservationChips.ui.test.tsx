@@ -63,7 +63,7 @@ test('header chips show Observed date for the payload run_date', () => {
   });
   expect(hostByTestId(tree, 'rates-observation-header').props.accessibilityLabel)
     .toBe('Observed: 5 Dec 2026');
-  expect(pillText(tree, 'rates-observation-header-date')).toBe('5 Dec 2026');
+  expect(pillText(tree, 'rates-observation-header-date')).toBe('Observed · 5 Dec 2026');
 });
 
 test('row chips append Stale when overdue and show Partial for coverage gaps', () => {
@@ -105,7 +105,7 @@ test('strip renders visible date and status pill text from a closed model', () =
   act(() => {
     tree = TestRenderer.create(<RateObservationChipStrip model={model} />) as Tree;
   });
-  expect(pillText(tree, 'rate-observation-chips-date')).toBe('5 Dec 2026');
+  expect(pillText(tree, 'rate-observation-chips-date')).toBe('Observed · 5 Dec 2026');
   expect(pillText(tree, 'rate-observation-chips-status')).toBe('Sample');
   expect(hostByTestId(tree, 'rate-observation-chips').props.accessibilityLabel)
     .toBe('Observed: 5 Dec 2026 · Sample');

@@ -106,8 +106,7 @@ export function rateObservationChips(input: RateObservationChipInput): RateObser
   const presentation = displayEvidenceFacts(evidenceInput);
   const status = statusFromEvidence(presentation.kind);
   const dateLabel = observedDay ? uiDate(observedDay) : uiLabel('Unknown');
-  // Visible pill stays compact (date only); a11y retains the Observed fact label.
-  const dateChipLabel = dateLabel;
+  const dateChipLabel = uiJoin(uiLabel('Observed'), ' · ', dateLabel);
   const statusText = status ? statusLabel(status) : null;
   return {
     observedDay,

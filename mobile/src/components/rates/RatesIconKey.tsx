@@ -61,7 +61,7 @@ export function RatesIconKey({ section }: { section: SectionKey }) {
         <View key={title} style={{ gap: 8 }}>
           <AppText accessibilityRole="header" weight="600">{uiLabel(title)}</AppText>
           {entries.map(({ icon, label, color = 'textMuted' }) => (
-            <View key={icon} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+            <View key={`${icon}:${label}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
               <View style={{ width: 24, alignItems: 'center' }} accessible={false} importantForAccessibility="no-hide-descendants">
                 {icon === '—' ? <AppText color={color}>{uiLabel('—')}</AppText>
                   : <AppIcon name={icon} size={18} color={theme.colors[color]} accessible={false} />}

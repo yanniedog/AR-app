@@ -23,7 +23,7 @@ test('Observed uses payload run_date only, never upstream last_updated', () => {
   });
   expect(model.observedDay).toBe('2026-12-05');
   expect(model.status).toBeNull();
-  expect(model.dateChipLabel).toBe('5 Dec 2026');
+  expect(model.dateChipLabel).toBe('Observed · 5 Dec 2026');
   expect(model.accessibilityLabel).toBe('Observed: 5 Dec 2026');
 });
 
