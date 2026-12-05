@@ -1,0 +1,258 @@
+[
+ {
+  "label": "Verified · 1.0.495",
+  "at": [
+   384,
+   117
+  ]
+ },
+ {
+  "label": "Install verified update",
+  "flags": "tap",
+  "at": [
+   304,
+   201
+  ]
+ },
+ {
+  "label": "Install",
+  "at": [
+   304,
+   201
+  ]
+ },
+ {
+  "label": "Dismiss update banner",
+  "flags": "tap",
+  "at": [
+   644,
+   201
+  ]
+ },
+ {
+  "label": "Back",
+  "flags": "tap",
+  "at": [
+   70,
+   331
+  ]
+ },
+ {
+  "label": "Cairns bank",
+  "at": [
+   264,
+   331
+  ]
+ },
+ {
+  "label": "Share",
+  "flags": "tap",
+  "at": [
+   572,
+   331
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   672,
+   331
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   894
+  ]
+ },
+ {
+  "label": "Listed LVR",
+  "at": [
+   303,
+   340
+  ]
+ },
+ {
+  "label": ">90.0%",
+  "at": [
+   643,
+   340
+  ]
+ },
+ {
+  "label": "Annual fee",
+  "at": [
+   291,
+   366
+  ]
+ },
+ {
+  "label": "Unknown",
+  "at": [
+   631,
+   366
+  ]
+ },
+ {
+  "label": "Upfront fee",
+  "at": [
+   316,
+   392
+  ]
+ },
+ {
+  "label": "$200",
+  "at": [
+   656,
+   392
+  ]
+ },
+ {
+  "label": "Offset account",
+  "at": [
+   291,
+   421
+  ]
+ },
+ {
+  "label": "Unknown",
+  "at": [
+   631,
+   421
+  ]
+ },
+ {
+  "label": "Availability",
+  "at": [
+   228,
+   473
+  ]
+ },
+ {
+  "label": "Eligibility unverified",
+  "at": [
+   568,
+   473
+  ]
+ },
+ {
+  "label": "Eligibility",
+  "at": [
+   268,
+   525
+  ]
+ },
+ {
+  "label": "Published · 6",
+  "at": [
+   608,
+   525
+  ]
+ },
+ {
+  "label": "Eligibility unverified",
+  "at": [
+   360,
+   677
+  ]
+ },
+ {
+  "label": "Negotiation summary",
+  "flags": "tap",
+  "at": [
+   360,
+   795
+  ]
+ },
+ {
+  "label": "Negotiation summary",
+  "at": [
+   386,
+   795
+  ]
+ },
+ {
+  "label": "Show Fees",
+  "flags": "tap",
+  "at": [
+   360,
+   1021
+  ]
+ },
+ {
+  "label": "Fees",
+  "at": [
+   328,
+   1021
+  ]
+ },
+ {
+  "label": "Published product history",
+  "at": [
+   360,
+   1185
+  ]
+ },
+ {
+  "label": "Leading advertised · All tiers · Conditional rate / Restricted",
+  "at": [
+   360,
+   1325
+  ]
+ },
+ {
+  "label": "CLASSIC HOME LOAN VARIABLE >90 LVR PI · Home loans",
+  "at": [
+   360,
+   1387
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap,sel",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]

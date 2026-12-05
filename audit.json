@@ -1,0 +1,45 @@
+{
+  "kind": "live",
+  "url": "https://paste.rs/ozINi",
+  "outcome": null,
+  "elapsedMs": 836366,
+  "visibleOutcome": [
+    "Verified · 1.0.496",
+    "Install verified update",
+    "Install",
+    "Dismiss update banner",
+    "Back",
+    "App health audit",
+    "Account",
+    "507",
+    "Rejected addresses",
+    "174",
+    "HTTP not attempted",
+    "174",
+    "HTTP attempt evidence missing",
+    "0",
+    "Unverified links",
+    "884",
+    "Executed",
+    "2,782 / 2,798",
+    "Verified upload",
+    "Verified upload"
+  ],
+  "logStatus": 200,
+  "logContentUrl": "https://paste.c-net.org/c68507e9-f7d2-0606-090a-98f087765538",
+  "logBytes": 856589,
+  "sourceDuplicateItemsRemoved": 135,
+  "completion": {
+    "outcome": "failed",
+    "collectionComplete": true,
+    "coverageComplete": false,
+    "detailsComplete": true
+  },
+  "debugLog": {
+    "url": "https://paste.c-net.org/e62321a3-b741-4d8d-769e-c0720c39de5a",
+    "uploadMs": 30402,
+    "status": 200,
+    "contentUrl": "https://paste.c-net.org/e62321a3-b741-4d8d-769e-c0720c39de5a",
+    "bytes": 5641146
+  }
+}

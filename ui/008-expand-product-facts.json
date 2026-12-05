@@ -1,0 +1,274 @@
+[
+ {
+  "label": "Verified · 1.0.495",
+  "at": [
+   384,
+   117
+  ]
+ },
+ {
+  "label": "Install verified update",
+  "flags": "tap",
+  "at": [
+   304,
+   201
+  ]
+ },
+ {
+  "label": "Install",
+  "at": [
+   304,
+   201
+  ]
+ },
+ {
+  "label": "Dismiss update banner",
+  "flags": "tap",
+  "at": [
+   644,
+   201
+  ]
+ },
+ {
+  "label": "Back",
+  "flags": "tap",
+  "at": [
+   70,
+   331
+  ]
+ },
+ {
+  "label": "Cairns bank",
+  "at": [
+   264,
+   331
+  ]
+ },
+ {
+  "label": "Share",
+  "flags": "tap",
+  "at": [
+   572,
+   331
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   672,
+   331
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   894
+  ]
+ },
+ {
+  "label": "Previous date",
+  "flags": "tap",
+  "at": [
+   80,
+   366
+  ]
+ },
+ {
+  "label": "6.94% · Leading advertised · All tiers",
+  "at": [
+   360,
+   332
+  ]
+ },
+ {
+  "label": "Market rate range · 5.94% – 11.7%",
+  "at": [
+   360,
+   352
+  ]
+ },
+ {
+  "label": "Market median · 7.35%",
+  "at": [
+   360,
+   372
+  ]
+ },
+ {
+  "label": "Next date",
+  "flags": "tap,off",
+  "at": [
+   640,
+   366
+  ]
+ },
+ {
+  "label": "Market mean · 7.78%",
+  "at": [
+   360,
+   392
+  ]
+ },
+ {
+  "label": "RBA cash rate · 4.85%",
+  "at": [
+   360,
+   412
+  ]
+ },
+ {
+  "label": "Missing observations: 15 · Unknown",
+  "at": [
+   360,
+   449
+  ]
+ },
+ {
+  "label": "Product rate",
+  "at": [
+   165,
+   505
+  ]
+ },
+ {
+  "label": "Market rate range",
+  "at": [
+   430,
+   505
+  ]
+ },
+ {
+  "label": "Market median",
+  "at": [
+   181,
+   569
+  ]
+ },
+ {
+  "label": "Market mean",
+  "at": [
+   436,
+   569
+  ]
+ },
+ {
+  "label": "RBA cash rate",
+  "at": [
+   175,
+   633
+  ]
+ },
+ {
+  "label": "Hide Product facts",
+  "flags": "tap",
+  "at": [
+   360,
+   862
+  ]
+ },
+ {
+  "label": "Product facts",
+  "at": [
+   328,
+   862
+  ]
+ },
+ {
+  "label": "Features",
+  "at": [
+   360,
+   962
+  ]
+ },
+ {
+  "label": "Early / extra repayments",
+  "at": [
+   190,
+   1018
+  ]
+ },
+ {
+  "label": "Conditions apply · Conditions: Unverified",
+  "at": [
+   530,
+   1038
+  ]
+ },
+ {
+  "label": "Redraw facility",
+  "at": [
+   190,
+   1118
+  ]
+ },
+ {
+  "label": "Conditions apply · Conditions: Unverified",
+  "at": [
+   530,
+   1138
+  ]
+ },
+ {
+  "label": "Show Documents",
+  "flags": "tap",
+  "at": [
+   360,
+   1358
+  ]
+ },
+ {
+  "label": "Documents",
+  "at": [
+   328,
+   1378
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap,sel",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]
