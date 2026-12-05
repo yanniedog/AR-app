@@ -33,6 +33,7 @@ const { balanceScopeFacts } = source('lib/financialUiCopy');
 const { normalizeUserRateScenario } = source('data/userRateScenarioModel');
 const KEY = 'Traditional Credit Union|TCU004|TRANS_AND_SAVINGS_ACCOUNTS|S4 Family/Clan/Group Account';
 const DAY = '2026-12-03', AS_OF = DAY + 'T00:00:00Z';
+require('./paired_financial_tcu_probe_clock.cjs').installFixtureClock(AS_OF);
 const legacy = { provider: 'Traditional Credit Union', product_key: KEY, product_id: 'TCU004',
   product_name: 'S4 Family/Clan/Group Account', rate_type: 'VARIABLE', rate_index: 2, rate: '0.0225',
   balance_min: '1000', balance_max: '0', ribbon_deposit_kind: 'base', account_class: 'standard' };

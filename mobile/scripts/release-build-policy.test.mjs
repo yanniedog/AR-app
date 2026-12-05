@@ -109,7 +109,13 @@ test('one release workflow builds both artifacts then publishes without generate
   assert.match(workflow, /android-apk-pair\.mjs publish/);
   assert.match(workflow, /gh run download "\$GITHUB_RUN_ID"/);
   assert.match(workflow, /name: signed-apk-pair-\$\{\{ github\.run_attempt \}\}/);
-  assert.doesNotMatch(workflow, /gh workflow run|publish-readme|follow_with_arm|pull-requests: write|actions: write/);
+  assert.doesNotMatch(workflow, /gh workflow run|publish-readme|follow_with_arm|pull-requests: write/);
+  const auditJob = workflow.match(/^  audit:\n(?:^ +.*\n|^\n)*/m)?.[0] ?? '';
+  assert.doesNotMatch(workflow.replace(auditJob, ''), /actions:\s+write/);
+  assert.match(auditJob, /^    permissions:\n      actions: write\n    env:/m);
+  assert.match(auditJob, /needs: \[build, publish\]/);
+  assert.match(auditJob, /needs\.publish\.outputs\.publication == 'success'/);
+  assert.match(auditJob, /actions\/workflows\/app-explorer\.yml\/dispatches/);
   assert.match(workflow, /paths:[\s\S]*'mobile\/\*\*'/);
   assert.match(workflow, /cancel-in-progress: false/);
   await assert.rejects(access(new URL('../../.github/workflows/mobile-auto-release-on-queue-drain.yml', import.meta.url)), { code: 'ENOENT' });

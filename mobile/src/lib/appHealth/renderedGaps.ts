@@ -1,6 +1,7 @@
 import type { DetailItem, Manifest, ProductDetail } from '../../types';
-import { dedupeDetailItems, dedupeFacts, detailValuePresent, isAnnualFee, isUpfrontFee, uiDetailItem, uiNormalizedProductFact } from '../productUiFacts';
+import { dedupeDetailItems, dedupeFacts, detailValuePresent, isAnnualFee, isUpfrontFee, uiDetailItem, uiNormalizedProductFact, uiProductFactValue, uiStandardizedProductFact } from '../productUiFacts';
 import { normalizedProductFacts } from '../../data/productFactsCore';
+import { getStandardizedDetail, isValidStandardizedFact } from '../../data/standardizedProductDetail';
 import { uiFeeTypeLabel, uiPublishedFeeName } from '../uiCopy';
 import { humanizeEnum } from '../../data/format';
 
@@ -25,6 +26,52 @@ export function auditRenderedProductDetails(products: Record<string, ProductDeta
   let sourceAbsent = 0;
   const unknownByCode = new Map<string, [number, number, number]>(), hiddenNames = new Set<string>();
   for (const detail of Object.values(products)) {
+    const standardized = getStandardizedDetail(detail);
+    if (standardized) {
+      const valid = standardized.facts.filter(isValidStandardizedFact);
+      const feeFacts = valid.filter((fact) => fact.kind === 'fee');
+      for (const fact of valid) {
+        const rendered = uiStandardizedProductFact(fact);
+        const value = uiProductFactValue(rendered);
+        const group: Group | null = fact.kind === 'fee' ? 'Fees'
+          : fact.kind === 'eligibility' ? 'Eligibility'
+          : fact.kind === 'feature' ? 'Features'
+          : fact.kind === 'constraint' ? 'Constraints'
+          : null;
+        if (value.startsWith('Unknown')) {
+          if (group) {
+            unknownValues += 1;
+            perGroup[group] += 1;
+            const hasValue = fact.value !== undefined || fact.range?.min !== undefined || fact.range?.max !== undefined || Boolean(fact.enumValues?.length);
+            const hasInfo = Boolean(fact.condition?.trim());
+            if (!hasValue && !hasInfo && !(group === 'Fees' && fact.labelStatus === 'reviewed' && Boolean(fact.label.trim()))) {
+              sourceAbsent += 1;
+            }
+            const key = `${group}:${publicCode(fact.sourceType)}`;
+            const entry = unknownByCode.get(key) ?? [0, 0, 0];
+            unknownByCode.set(key, [entry[0] + 1, entry[1] + (hasValue ? 1 : 0), entry[2] + (hasInfo ? 1 : 0)]);
+          } else {
+            factsUnknown += 1;
+            const key = `Facts:${publicCode(fact.sourceType)}`;
+            const entry = unknownByCode.get(key) ?? [0, 0, 0];
+            unknownByCode.set(key, [entry[0] + 1, entry[1] + (fact.value !== undefined ? 1 : 0), entry[2] + (fact.condition?.trim() ? 1 : 0)]);
+          }
+        }
+        if (rendered.conditionsUnverified) unverifiedConditions += 1;
+        if (RAW_CODE.test(rendered.label)) rawCodes += 1;
+        if (GENERIC_LABEL.test(rendered.label)) genericLabels += 1;
+        if (fact.labelStatus === 'generic' && /^Other /.test(rendered.label)) otherLabels += 1;
+        if (fact.kind === 'fee' && fact.labelStatus === 'unreviewed' && fact.label.trim()) {
+          suppressedNames += 1;
+          if (hiddenNames.size < DISTINCT_NAME_LIMIT) hiddenNames.add(fact.label.trim().toLowerCase());
+        }
+      }
+      if (feeFacts.length) {
+        if (!feeFacts.some((fact) => Boolean(fact.fee?.isUpfront))) withoutUpfrontFee += 1;
+        if (!feeFacts.some((fact) => Boolean(fact.fee?.isAnnual))) withoutAnnualFee += 1;
+      }
+      continue;
+    }
     for (const [group, field] of GROUPS) {
       const published: DetailItem[] = detail[field] ?? [];
       const items = dedupeDetailItems(published);

@@ -74,6 +74,12 @@ export function holdDatesWithinSeriesWindow(
     .sort();
 }
 
+function observedPointLabel(point: EconomicPoint) {
+  const source = point.cpiSource === 'abs-monthly' ? uiJoin('ABS source', ' · ', 'Monthly')
+    : point.cpiSource === 'rba-quarterly' ? uiJoin('RBA source', ' · ', 'Quarterly') : null;
+  return uiJoin(uiDate(point.date), source ? uiJoin(' · ', source) : null);
+}
+
 export function extendSteppedSeriesThroughDate(
   points: EconomicPoint[],
   endDate: string | undefined,
@@ -189,7 +195,7 @@ export function EconomicChartFrame({
     point: economicPointAtOrBefore(item.points, activeDate),
   }));
   const selectedText = uiJoin(...selectedValues.filter(item => item.point).map(item =>
-    uiJoin(item.label, ' · ', uiChartPercent(item.point!.value), ' · ', uiDate(item.point!.date), ' · ')));
+    uiJoin(item.label, ' · ', uiChartPercent(item.point!.value), ' · ', observedPointLabel(item.point!), ' · ')));
   const effectiveRevision = auditRevision ?? revision;
   const finitePointCount = useMemo(
     () =>
@@ -367,7 +373,7 @@ export function EconomicChartFrame({
         activeIndex={activeIndex}
         onChangeIndex={(index) => setSelectedDate(dates[index] ?? null)}
         valueLabel={selectedValues.length ? uiJoin(...selectedValues.filter(item => item.point).map(item => uiJoin(item.label, ' ', uiChartPercent(item.point!.value), ' · '))) : uiLabel('Unknown')}
-        facts={selectedValues.filter(item => item.point).map(item => ({ label: item.label, value: uiJoin('Observed', ' · ', uiDate(item.point!.date)) }))}
+        facts={selectedValues.filter(item => item.point).map(item => ({ label: item.label, value: uiJoin('Observed', ' · ', observedPointLabel(item.point!)) }))}
       />
     </View>
   );

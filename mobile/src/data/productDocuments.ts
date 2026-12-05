@@ -1,7 +1,8 @@
-import type { NormalizedProductFact, ProductDetail, ProductSourceDocument } from '../types';
+import type { NormalizedProductFact, ProductDetail, ProductSourceDocument, StandardizedProductFact } from '../types';
 import { trustedExternalUrl } from '../lib/trustedExternalUrl';
 import { StandardUrl } from '../lib/standardUrl';
 import type { ProductTerms } from './productTerms';
+import { getStandardizedDetail, isValidStandardizedDocument, isValidStandardizedFact } from './standardizedProductDetail';
 
 export interface ProductDocumentAction {
   document: ProductSourceDocument;
@@ -22,6 +23,48 @@ function declaredPage(url: string | undefined): number | undefined {
 /** Specificity and applicability are different claims. A CDR pointer alone is
  * only a candidate, and a provider homepage never verifies a product fact. */
 export function productDocumentActions(detail: ProductDetail | null | undefined): ProductDocumentAction[] {
+  const standardized = getStandardizedDetail(detail);
+  if (standardized) {
+    const actions: ProductDocumentAction[] = [];
+    for (const doc of standardized.documents) {
+      if (!isValidStandardizedDocument(doc)) continue;
+      const target = doc.verification === 'captured' && /^[a-f0-9]{64}$/.test(doc.contentSha256 ?? '') && typeof doc.finalUrl === 'string'
+        ? doc.finalUrl
+        : doc.url;
+      const admitted = trustedExternalUrl({ url: target, purpose: 'lender_source', label: 'Source' });
+      const page = (Number.isSafeInteger(doc.page) && doc.page! > 0 && doc.page! <= 512 ? doc.page : undefined) ?? declaredPage(target);
+      const citations = doc.citations ?? (doc.page !== undefined ? [{ sourcePath: doc.id, relation: doc.relation ?? 'supporting', page: doc.page }] : undefined);
+      const specificity = doc.specificity === 'unknown' ? undefined : doc.specificity;
+      const sourceDoc: ProductSourceDocument = {
+        url: doc.url,
+        sourceUrl: doc.url,
+        sourcePath: doc.id,
+        relation: doc.relation ?? 'supporting',
+        label: doc.label,
+        documentType: doc.documentType,
+        ...(specificity ? { specificity } : {}),
+        relevance: doc.relevance,
+        verification: doc.verification,
+        checkedAt: doc.checkedAt,
+        capturedAt: doc.capturedAt,
+        effectiveFrom: doc.effectiveFrom,
+        effectiveTo: doc.effectiveTo,
+        finalUrl: doc.finalUrl,
+        contentSha256: doc.contentSha256,
+        mediaType: doc.mediaType,
+        ...(citations ? { citations } : {}),
+      };
+      actions.push({
+        document: sourceDoc,
+        url: admitted.ok ? admitted.url : null,
+        page,
+        specificity: doc.specificity,
+        relevance: doc.relevance,
+      });
+    }
+    return actions.sort((a, b) => ['exact-product', 'product-variant', 'product-family', 'provider-general', 'unknown', 'background'].indexOf(a.specificity)
+      - ['exact-product', 'product-variant', 'product-family', 'provider-general', 'unknown', 'background'].indexOf(b.specificity));
+  }
   const seen = new Set<string>();
   return (Array.isArray(detail?.sourceDocuments) ? detail.sourceDocuments : []).flatMap(raw => {
     if (!raw || typeof raw.url !== 'string' || typeof raw.sourcePath !== 'string'
@@ -107,16 +150,48 @@ function indexFactDocumentActions(detail: ProductDetail | null | undefined) {
   return indexed;
 }
 
+export type FactWithDocumentLinks = NormalizedProductFact | StandardizedProductFact;
+
 /** Share admitted document actions and path matches across facts in one product. */
 export function prepareFactDocumentActions(detail: ProductDetail | null | undefined) {
+  const standardized = getStandardizedDetail(detail);
+  if (standardized) {
+    let byDocId: Map<string, ProductDocumentAction> | undefined;
+    let factDocIdsByFactId: Map<string, readonly string[]> | undefined;
+    return (fact: FactWithDocumentLinks): readonly ProductDocumentAction[] => {
+      if (!byDocId) {
+        byDocId = new Map();
+        for (const action of productDocumentActions(detail)) {
+          if (action.specificity === 'background' || action.relevance === 'superseded') continue;
+          byDocId.set(action.document.sourcePath, action);
+        }
+        factDocIdsByFactId = new Map();
+        for (const item of standardized.facts) {
+          if (isValidStandardizedFact(item) && item.documentIds?.length) {
+            factDocIdsByFactId.set(item.id, item.documentIds);
+          }
+        }
+      }
+      const docIds = 'documentIds' in fact && Array.isArray(fact.documentIds)
+        ? fact.documentIds
+        : factDocIdsByFactId?.get(fact.id);
+      if (!docIds?.length) return [];
+      const matches: ProductDocumentAction[] = [];
+      for (const docId of docIds) {
+        const action = byDocId.get(docId);
+        if (action) matches.push(action);
+      }
+      return matches;
+    };
+  }
   let indexed: ReturnType<typeof indexFactDocumentActions> | undefined;
-  return (fact: NormalizedProductFact): readonly ProductDocumentAction[] => {
-    if (fact.sourcePathBasis !== 'raw-cdr' || !fact.sourcePath) return [];
+  return (fact: FactWithDocumentLinks): readonly ProductDocumentAction[] => {
+    if (!('sourcePathBasis' in fact) || fact.sourcePathBasis !== 'raw-cdr' || !fact.sourcePath) return [];
     indexed ??= indexFactDocumentActions(detail);
     return indexed.get(fact.sourcePath) ?? [];
   };
 }
 
-export function factDocumentActions(detail: ProductDetail | null | undefined, fact: NormalizedProductFact): readonly ProductDocumentAction[] {
+export function factDocumentActions(detail: ProductDetail | null | undefined, fact: FactWithDocumentLinks): readonly ProductDocumentAction[] {
   return prepareFactDocumentActions(detail)(fact);
 }

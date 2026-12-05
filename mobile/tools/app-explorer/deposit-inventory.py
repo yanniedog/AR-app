@@ -9,6 +9,8 @@ import threading
 import time
 from urllib.parse import urlencode, urljoin, urlsplit
 
+from rate_sources import financial_brands, normal, registered_product_index
+
 catalogue = importlib.import_module("deposit-catalogue")
 INDEX_VERSIONS = (6, 5, 4, 3, 2, 1)
 CATEGORIES = {"TERM_DEPOSITS", "TRANS_AND_SAVINGS_ACCOUNTS"}
@@ -81,8 +83,9 @@ def inspect_missing(candidate, source, read):
 
 
 def report(core, registry, read=catalogue.live_read):
-    register = {holder["brandName"].replace("/", "_"): holder for holder in registry
-                if "banking" in holder.get("industries", [])}
+    holders = [holder for holder in registry if "banking" in holder.get("industries", [])]
+    register = financial_brands(holders)
+    bank_names = {holder["brandName"].replace("/", "_") for holder in holders}
     listed = {(row["provider"], row["product_id"]) for section in ("TD", "Savings")
               for row in core["sections"][section]["rates"]}
     deadline = time.monotonic() + 600
@@ -91,7 +94,8 @@ def report(core, registry, read=catalogue.live_read):
             raise RuntimeError("inventory retrieval budget exhausted")
     tasks = []
     limits = defaultdict(lambda: threading.BoundedSemaphore(2))
-    for brand in sorted(register):
+    bank_names.update(brand for brand, _ in listed if normal(brand) in register)
+    for brand in sorted(bank_names):
         detail_base = catalogue.product_url(register, brand, "")
         base = detail_base.rstrip("/") if detail_base else None
         tasks.append((brand, base, limits[urlsplit(base or "").netloc]))
@@ -100,10 +104,8 @@ def report(core, registry, read=catalogue.live_read):
         result = dict(provider=brand, index=base, indexState="unverified", missing=[])
         try:
             if not base:
-                uri = register[brand].get("productBaseUri") or register[brand].get("publicBaseUri") or ""
-                if "identity" in urlsplit(uri).path.lower().split("/"):
-                    raise ValueError("register lists an identity service; no product request sent")
-                raise ValueError("registered product endpoint missing or invalid")
+                _, reason = registered_product_index(register, brand)
+                raise ValueError(reason or "invalid register endpoint")
             with limit:
                 indexed = listed_products(base, read, check_budget)
             result.update(indexState="complete", indexedDepositProducts=len(indexed))
@@ -124,7 +126,7 @@ def report(core, registry, read=catalogue.live_read):
         banks = list(pool.map(inspect, tasks))
     counts = Counter(item["state"] for bank in banks for item in bank["missing"])
     complete = sum(bank["indexState"] == "complete" for bank in banks)
-    absent_register = sorted({brand for brand, _ in listed} - register.keys())
+    absent_register = sorted({brand for brand, _ in listed if normal(brand) not in register})
     status = "FAIL" if counts["priced product absent"] else "INCOMPLETE" if (
         not banks or complete < len(banks) or counts["unverified"] or absent_register) else "CHECKED"
     return dict(edition=core["run_date"], status=status, bankingBrands=len(banks), completeIndices=complete,

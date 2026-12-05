@@ -175,3 +175,30 @@ test('only the released workflow finding can be tracked beside the independently
   pair.report.edition.coreSha256 = 'e'.repeat(64);
   assert.equal(evaluate(), null);
 });
+
+test('movement reader requires positive native and historical receipts on both release outcomes', () => {
+  const f = fixture();
+  f.findings.source.tag = 'app-payload-2026-12-04-r000001';
+  const pair = { report: {
+    changedBehavior: [{ id: 'released-movement-reader' }],
+    edition: { tag: f.findings.source.tag, coreSha256: f.findings.source.sha256 },
+  } };
+  const readArtifact = (id, hash, kind) => {
+    assert.equal(kind, 'released-movement');
+    return { receipt: f.receipt, evidence: f.findings };
+  };
+  const evaluate = () => releasedFinding([base, screenshot], f.checks, identity, key => f.api[key], readArtifact, pair);
+  for (const outcome of ['failure', 'success']) {
+    f.checks[0].conclusion = outcome;
+    const job = f.api['actions/jobs/1001'];
+    job.conclusion = job.steps[0].conclusion = outcome;
+    f.findings.outcome = outcome === 'failure' ? 'findings' : 'sample_matched';
+    for (const proof of [undefined, { occurrences: 5 }, { occurrences: 0, historicalMovements: 3 }]) {
+      f.findings.movementProof = proof;
+      assert.equal(evaluate(), null);
+    }
+    f.findings.movementProof = { occurrences: 15, historicalMovements: 8 };
+    if (outcome === 'failure') assert.equal(evaluate().checkId, 1);
+    else assert.deepEqual(evaluate(), { passingMovementReader: true });
+  }
+});

@@ -32,6 +32,29 @@ class DriverReference(unittest.TestCase):
             n = ET.Element('node', {'content-desc':label, 'clickable':'true'})
             self.assertIsNone(locate(SimpleNamespace(nodes=[n]), 'Temporary filters'))
 
+    def test_unavailable_optional_cache_selects_the_exact_fresh_build(self):
+        sha = 'c' * 40
+        def api(path, paginate=False):
+            if path == 'pulls/734':
+                return {'changed_files': 1}
+            if path.startswith('pulls/734/files'):
+                return [[{'filename': prequal.PREFIX + 'paired_financial_paging.py'}]]
+            if path == 'pulls/661':
+                return {'head': {'sha':sha,'repo':{'full_name':prequal.REPO}},
+                        'base':{'ref':'main'}, 'state':'open'}
+            raise AssertionError(path)
+        def unavailable(matrix, pr):
+            matrix[0].update(cacheId=999, cacheDigest='unconfirmed')
+            raise subprocess.CalledProcessError(1, ['gh', 'api', 'historical-jobs'])
+        with tempfile.TemporaryDirectory() as tmp, patch.dict(prequal.os.environ, POLICY_PR='734'), \
+             patch.object(prequal, 'github', side_effect=api), patch.object(prequal, 'find_cached_builds', side_effect=unavailable):
+            prequal.plan(Path(tmp))
+            self.assertEqual(prequal.load(Path(tmp)/'plan.json')['include'],
+                             [dict(pr=661, sha=sha, behavior='rates-filter-paging', cacheId=0)])
+            with patch.object(prequal, 'github', side_effect=subprocess.CalledProcessError(1, ['gh', 'api', 'pulls/661'])):
+                with self.assertRaises(subprocess.CalledProcessError):
+                    prequal.plan(Path(tmp))
+
     def test_reference_recipe_invalidates_build_changes_and_ignores_android_driver_edits(self):
         body = (prequal.HERE.parents[2] / prequal.WORKFLOW).read_text()
         current = prequal.recipe(body)

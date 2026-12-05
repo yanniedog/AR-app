@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type ReactElement } from 'react';
 import type { Subscription } from '../data/subscriptions';
-import type { CorePayload, DetailItem, DetailsPayload, ProductSourceDocument, NormalizedProductFact } from '../types';
+import type { CorePayload, DetailItem, DetailsPayload, ProductSourceDocument, NormalizedProductFact, StandardizedProductFact } from '../types';
 import { SECTION_KEYS } from '../types';
 import { StandardUrl } from './standardUrl';
 import type { EligibilityScenario, ScenarioRole } from '../data/eligibilityContracts/facts';
@@ -159,7 +159,7 @@ export const UI_LABELS = [
   'Lender quote / approval', 'Limits', 'Loan growth · Interest exceeds repayment',
   'Lower / base / higher', 'Lower scenario', 'LVR · Balance · Repayment · Term · Bonus · Package',
   'Market research', 'Market rate range', 'Market median', 'Market mean', 'Match / gap basis', 'Matched observed rate', 'Matching details unavailable',
-  'Matching rates', 'Missing details', 'Model facts', 'Monthly', 'Monthly nominal / maturity',
+  'Matching rates', 'Missing details', 'Model facts', 'Monthly', 'Quarterly', 'Monthly nominal / maturity',
   'Monthly repayment', 'Monthly household allocation', 'Refinancing timing', 'Not published', 'Net offset difference', 'No comparable rates observed',
   'No other differences', 'No saved tiers', 'Observed dataset', 'Offset as repayment',
   'Offset basis', 'Offset boost', 'Offset contribution', 'Offset fees', 'Open-source notices',
@@ -319,7 +319,7 @@ export const UI_LABELS = [
   'Research views', 'Current / ongoing', '/month', '/week', '/fortnight', 'Regular withdrawal',
   'Reinvest modelled interest', 'Actual future rate changes',
   'Minimum age', 'Maximum age', 'Australian resident', 'Permanent resident', 'Australian citizen', 'Citizen', 'Resident',
-  'Australian permanent resident', 'or', 'Minimum limit',
+  'Australian permanent resident', 'Australian tax resident', 'NZ citizen', 'Eligible visa holder', 'or', 'and', 'Alternative', 'Minimum limit',
   'Maximum limit', 'Minimum balance', 'Maximum balance', 'Annual fee', 'Monthly fee',
   'Saved scenario reset', 'Minimum LVR', 'Maximum LVR', 'Minimum term', 'Maximum term',
   'day', 'week', 'Savings balance', 'Savings rate', 'Term deposit balance', 'Term deposit rate',
@@ -614,6 +614,68 @@ export function uiLoadFailureStatus(failure: Pick<import('../data/loadFailure').
 export function uiIdentifier(value: string | null | undefined): UiText {
   return known(value && /^[A-Za-z0-9_./:@%+\-=#?&]{1,512}$/.test(value) ? value : 'Unknown');
 }
+/** Reviewed or generic label admission for schemaVersion 2 standardized facts. */
+export function uiStandardizedFactLabel(
+  fact: StandardizedProductFact,
+  fallbackLabel: UiText,
+  options?: { includeCount?: boolean; categoryLabel?: UiText | null },
+): UiText {
+  let base: UiText;
+  if (fact.labelStatus === 'generic') {
+    base = uiLabel(fact.kind === 'fee' ? 'Other fee' : fact.kind === 'feature' ? 'Other feature' : 'Other criterion');
+  } else if (fact.labelStatus === 'reviewed') {
+    const candidate = uiPublishedText(fact.label, 120);
+    if (candidate && candidate.split(' ').length <= 14 && !/[.!?;]\s|[.!?]$/.test(candidate)) {
+      base = candidate;
+    } else {
+      base = fact.kind === 'fee'
+        ? uiFeeTypeLabel(fact.fee?.category) ?? uiFeeTypeLabel(fact.sourceType) ?? uiLabel('Other fee')
+        : fallbackLabel;
+    }
+  } else {
+    base = fact.kind === 'fee'
+      ? uiFeeTypeLabel(fact.fee?.category) ?? uiFeeTypeLabel(fact.sourceType) ?? uiLabel('Other fee')
+      : fallbackLabel;
+  }
+  const cat = options?.categoryLabel;
+  if (fact.kind === 'fee' && fact.labelStatus === 'reviewed' && cat && cat !== 'Unknown'
+    && base.trim().toLowerCase() !== cat.trim().toLowerCase()) {
+    base = uiJoin(base, ' · ', cat);
+  }
+  if (options?.includeCount !== false && typeof fact.occurrenceCount === 'number'
+    && Number.isSafeInteger(fact.occurrenceCount) && fact.occurrenceCount >= 2) {
+    return uiJoin(base, ' · ', uiCount(fact.occurrenceCount));
+  }
+  return base;
+}
+
+const RESIDENCY_ENUM_LABELS: Readonly<Record<string, UiLabel>> = {
+  AU_CITIZEN: 'Australian citizen',
+  AU_PERMANENT_RESIDENT: 'Australian permanent resident',
+  AU_RESIDENT: 'Australian resident',
+  AU_TAX_RESIDENT: 'Australian tax resident',
+  NZ_CITIZEN: 'NZ citizen',
+  ELIGIBLE_VISA_HOLDER: 'Eligible visa holder',
+};
+
+export function uiStandardizedEnumList(
+  values: readonly string[] | undefined,
+  combinator: 'and' | 'or' = 'or',
+  fallbackMap?: (token: string) => UiText,
+): UiText {
+  if (!values?.length) return uiLabel('Unknown');
+  const labels: UiText[] = [];
+  for (const raw of values) {
+    const mapped = RESIDENCY_ENUM_LABELS[raw];
+    const label = mapped ? uiLabel(mapped) : fallbackMap ? fallbackMap(raw) : uiLabel('Unknown');
+    if (label === 'Unknown') return uiLabel('Unknown');
+    if (!labels.includes(label)) labels.push(label);
+  }
+  if (!labels.length) return uiLabel('Unknown');
+  const sep = combinator === 'and' ? uiJoin(' ', 'and', ' ') : uiJoin(' ', 'or', ' ');
+  return uiJoin(...labels.flatMap((label, i) => !i ? [label] : [i === labels.length - 1 ? sep : uiLabel(', '), label]));
+}
+
 /** Exact source decimals never pass through IEEE-754 formatting. */
 export function uiExactFactDecimal(fact: NormalizedProductFact, field: 'value' | 'minValue' | 'maxValue'): UiText {
   const value = fact[field];
