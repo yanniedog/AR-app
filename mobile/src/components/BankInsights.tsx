@@ -197,16 +197,18 @@ export const BankMovesFeed = React.memo(function BankMovesFeed({
 }) {
   const baseline = lastVisitBaseline;
   const [movedOnly, setMovedOnly] = useState(false);
+  // Absence of a complete event ledger must not be presented as a total move count.
+  const ledgerComplete = payload?.eventLedgerComplete === true;
   const sinceCount = useMemo(
-    () => countBankEventsSinceVisit(payload?.events, baseline, sections),
-    [payload?.events, baseline, sections],
+    () => ledgerComplete ? countBankEventsSinceVisit(payload?.events, baseline, sections) : 0,
+    [ledgerComplete, payload?.events, baseline, sections],
   );
   const events = useMemo(() => {
-    if (movedOnly && baseline) {
+    if (movedOnly && baseline && ledgerComplete) {
       return bankEventsSinceVisit(payload?.events, baseline, sections).slice(0, limit);
     }
     return recentBankEvents(payload, { sections, limit });
-  }, [payload, sections, limit, movedOnly, baseline]);
+  }, [payload, sections, limit, movedOnly, baseline, ledgerComplete]);
   const rows = useMemo(
     () =>
       events.map((event) => ({

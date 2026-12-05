@@ -92,7 +92,6 @@ import { useStore } from '../../data/store';
 import {
   countExactMovesSinceVisit,
   filterRateRowsMovedSinceVisit,
-  sectionMovesFromCore,
 } from '../../data/movedSinceVisit';
 import { useLastVisitBaseline } from '../../hooks/useLastVisitBaseline';
 import { useSuitabilityRevision } from '../../hooks/useSuitabilityRevision';
@@ -650,12 +649,12 @@ export default function RatesWorkspace() {
   const listedRows = useMemo(() => ratePageFilter ? preparedResults.rows.filter(ratePageFilter) : preparedResults.rows,
     [preparedResults.rows, ratePageFilter]);
   const movedSinceCount = useMemo(
-    () => countExactMovesSinceVisit(sectionMovesFromCore(core, coreIntegrity), section, lastVisitBaseline),
+    () => countExactMovesSinceVisit(core, coreIntegrity, section, lastVisitBaseline),
     [core, coreIntegrity, section, lastVisitBaseline],
   );
   useEffect(() => {
-    if (!movedSinceCount && movedSinceOnly) setMovedSinceOnly(false);
-  }, [movedSinceCount, movedSinceOnly]);
+    if ((!movedSinceCount || availability === 'unlisted') && movedSinceOnly) setMovedSinceOnly(false);
+  }, [movedSinceCount, movedSinceOnly, availability]);
   const rows = useMemo(() => {
     if (!movedSinceOnly || !lastVisitBaseline) return listedRows;
     return filterRateRowsMovedSinceVisit(listedRows, core, coreIntegrity, section, lastVisitBaseline);
@@ -1380,10 +1379,17 @@ export default function RatesWorkspace() {
                 accessibilityLabel={movedSinceCount
                   ? uiJoin('Moved', ' · ', uiCount(movedSinceCount), ' · ', 'Since last visit')
                   : uiJoin('Moved', ' · ', 'Since last visit')}
-                badge={movedSinceCount || undefined} active={movedSinceOnly}
-                disabled={!movedSinceCount}
-                accessibilityState={{ selected: movedSinceOnly, disabled: !movedSinceCount }}
-                onPress={() => setMovedSinceOnly((value) => !value)}
+                badge={availability === 'listed' ? (movedSinceCount || undefined) : undefined}
+                active={movedSinceOnly}
+                disabled={!movedSinceCount || availability === 'unlisted'}
+                accessibilityState={{
+                  selected: movedSinceOnly,
+                  disabled: !movedSinceCount || availability === 'unlisted',
+                }}
+                onPress={() => {
+                  setMovedSinceOnly((value) => !value);
+                  updateRatesSection(section, { page: 1, scrollOffset: 0 }, true);
+                }}
                 testID="rates-moved-since-visit" />
               <IconAction icon="ellipsis-horizontal" word="More" label={uiLabel('More')} onPress={() => { setShowIconKey(false); setToolsOpen(true); }}
                 accessibilityLabel="Search actions" accessibilityState={{ expanded: toolsOpen }} />

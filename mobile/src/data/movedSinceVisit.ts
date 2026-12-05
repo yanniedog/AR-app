@@ -1,6 +1,6 @@
 import { isValidCalendarDate } from '../lib/calendarDate';
 import type { BankRateEvent } from './bankInsightsTypes';
-import { exactRateMove, rateMovesForCore, type ExactRateMove, type RateMoves } from './exactRateMove';
+import { exactRateMove } from './exactRateMove';
 import { sourceRowForPublicRow } from './publicRateIntegration';
 import type { CoreIntegrityContext } from './sectionIntegrity';
 import type { CorePayload, RateRow, SectionKey } from '../types';
@@ -16,26 +16,36 @@ export function observedAfterLastVisit(
   return observedOn > baseline.lastSeenRunDate;
 }
 
-function moveObservedOn(move: ExactRateMove | undefined): string | null {
-  if (!Array.isArray(move) || move.length !== 4) return null;
-  const observedOn = move[2];
-  return isValidCalendarDate(observedOn) ? observedOn : null;
+/** Whether a listed rate row has a verified exact move after the last visit. */
+export function rateRowMovedSinceVisit(
+  core: CorePayload | null,
+  integrity: Pick<CoreIntegrityContext, 'core' | 'coreSha256'> | null | undefined,
+  section: SectionKey,
+  row: RateRow,
+  baseline: LastVisitState | null | undefined,
+): boolean {
+  if (!baseline) return false;
+  const source = sourceRowForPublicRow(row);
+  const summary = exactRateMove(core, section, source, source.rate, integrity);
+  return summary?.kind === 'changed' && observedAfterLastVisit(summary.observedOn, baseline);
 }
 
-/** Count exact product-rate moves in one section newer than the last visit. */
+/**
+ * Count verified exact product-rate moves in one section newer than the last visit.
+ * Uses the same `exactRateMove` gate as the Rates row filter so badge and list agree.
+ */
 export function countExactMovesSinceVisit(
-  moves: RateMoves | undefined,
+  core: CorePayload | null,
+  integrity: Pick<CoreIntegrityContext, 'core' | 'coreSha256'> | null | undefined,
   section: SectionKey,
   baseline: LastVisitState | null | undefined,
 ): number {
-  if (!moves || !baseline) return 0;
-  const sectionMoves = moves[section];
-  if (!sectionMoves) return 0;
+  if (!core || !baseline) return 0;
+  const rows = core.sections[section]?.rates;
+  if (!Array.isArray(rows)) return 0;
   let count = 0;
-  for (const productMoves of Object.values(sectionMoves)) {
-    for (const move of Object.values(productMoves)) {
-      if (observedAfterLastVisit(moveObservedOn(move), baseline)) count += 1;
-    }
+  for (const row of rows) {
+    if (rateRowMovedSinceVisit(core, integrity, section, row, baseline)) count += 1;
   }
   return count;
 }
@@ -56,6 +66,7 @@ export function countBankEventsSinceVisit(
   return count;
 }
 
+/** Newest-first bank events newer than the last visit. */
 export function bankEventsSinceVisit(
   events: readonly BankRateEvent[] | null | undefined,
   baseline: LastVisitState | null | undefined,
@@ -63,22 +74,12 @@ export function bankEventsSinceVisit(
 ): BankRateEvent[] {
   if (!events?.length || !baseline) return [];
   const allowed = sections?.length ? new Set(sections) : null;
-  return events.filter((event) =>
-    (!allowed || allowed.has(event.section)) && observedAfterLastVisit(event.date, baseline));
-}
-
-/** Whether a listed rate row has a verified exact move after the last visit. */
-export function rateRowMovedSinceVisit(
-  core: CorePayload | null,
-  integrity: Pick<CoreIntegrityContext, 'core' | 'coreSha256'> | null | undefined,
-  section: SectionKey,
-  row: RateRow,
-  baseline: LastVisitState | null | undefined,
-): boolean {
-  if (!baseline) return false;
-  const source = sourceRowForPublicRow(row);
-  const summary = exactRateMove(core, section, source, source.rate, integrity);
-  return summary?.kind === 'changed' && observedAfterLastVisit(summary.observedOn, baseline);
+  return events
+    .filter((event) =>
+      (!allowed || allowed.has(event.section)) && observedAfterLastVisit(event.date, baseline))
+    .slice()
+    .sort((a, b) =>
+      a.date === b.date ? a.provider.localeCompare(b.provider) : b.date.localeCompare(a.date));
 }
 
 export function filterRateRowsMovedSinceVisit(
@@ -90,11 +91,4 @@ export function filterRateRowsMovedSinceVisit(
 ): RateRow[] {
   if (!baseline) return [];
   return rows.filter((row) => rateRowMovedSinceVisit(core, integrity, section, row, baseline));
-}
-
-export function sectionMovesFromCore(
-  core: CorePayload | null,
-  integrity: Pick<CoreIntegrityContext, 'core' | 'coreSha256'> | null | undefined,
-): RateMoves | undefined {
-  return rateMovesForCore(core, integrity);
 }

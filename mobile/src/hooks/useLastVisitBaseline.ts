@@ -2,7 +2,9 @@ import { useEffect, useState } from 'react';
 import { AppState } from 'react-native';
 
 import {
+  beginForegroundVisit,
   commitVisitEnd,
+  getFrozenBaseline,
   getSessionLastVisitBaseline,
   noteVisitRunDate,
   retainVisitSurface,
@@ -10,9 +12,8 @@ import {
 } from '../data/lastVisit';
 
 /**
- * Loads the frozen last-visit baseline for this foreground session and retains
- * a Rates/Market visit surface while `active` so leaving both (or backgrounding)
- * persists a new checkpoint.
+ * Loads the frozen last-visit baseline for this visit and retains a Rates/Market
+ * surface while `active` so leaving both (or backgrounding) persists a checkpoint.
  */
 export function useLastVisitBaseline(active: boolean, runDate: string | null): {
   baseline: LastVisitState | null;
@@ -23,27 +24,45 @@ export function useLastVisitBaseline(active: boolean, runDate: string | null): {
 
   useEffect(() => {
     let cancelled = false;
-    void getSessionLastVisitBaseline().then((value) => {
-      if (cancelled) return;
-      setBaseline(value);
-      setReady(true);
-    });
+    void getSessionLastVisitBaseline()
+      .then((value) => {
+        if (cancelled) return;
+        setBaseline(value);
+        setReady(true);
+      })
+      .catch(() => {
+        if (cancelled) return;
+        setBaseline(null);
+        setReady(true);
+      });
     return () => { cancelled = true; };
   }, []);
+
+  // Focus alone owns retention so publication-date churn cannot end the visit.
+  useEffect(() => {
+    if (!active) return;
+    return retainVisitSurface();
+  }, [active]);
 
   useEffect(() => {
     if (!active) return;
     noteVisitRunDate(runDate);
-    return retainVisitSurface(runDate);
   }, [active, runDate]);
 
   useEffect(() => {
-    if (!active) return;
     const sub = AppState.addEventListener('change', (state) => {
-      if (state === 'background' || state === 'inactive') void commitVisitEnd();
+      if (state === 'background' || state === 'inactive') {
+        void commitVisitEnd().catch(() => undefined);
+        return;
+      }
+      if (state === 'active') {
+        const next = beginForegroundVisit();
+        setBaseline(next ?? getFrozenBaseline());
+        setReady(true);
+      }
     });
     return () => sub.remove();
-  }, [active]);
+  }, []);
 
   return { baseline, ready };
 }
