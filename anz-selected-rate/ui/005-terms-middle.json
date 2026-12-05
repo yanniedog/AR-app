@@ -1,0 +1,282 @@
+[
+ {
+  "label": "Verified · 1.0.498",
+  "at": [
+   384,
+   117
+  ]
+ },
+ {
+  "label": "Install verified update",
+  "flags": "tap",
+  "at": [
+   304,
+   201
+  ]
+ },
+ {
+  "label": "Install",
+  "at": [
+   304,
+   201
+  ]
+ },
+ {
+  "label": "Dismiss update banner",
+  "flags": "tap",
+  "at": [
+   644,
+   201
+  ]
+ },
+ {
+  "label": "Back",
+  "flags": "tap",
+  "at": [
+   70,
+   331
+  ]
+ },
+ {
+  "label": "ANZ",
+  "at": [
+   191,
+   331
+  ]
+ },
+ {
+  "label": "Share",
+  "flags": "tap",
+  "at": [
+   572,
+   331
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   672,
+   331
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   894
+  ]
+ },
+ {
+  "label": "1.75%",
+  "id": "selected-offer-rate",
+  "at": [
+   360,
+   375
+  ]
+ },
+ {
+  "label": "Bank updated 23 Sept 2026 · Checked 6 Dec 2026",
+  "at": [
+   360,
+   405
+  ]
+ },
+ {
+  "label": "Save",
+  "flags": "tap",
+  "at": [
+   190,
+   545
+  ]
+ },
+ {
+  "label": "Save",
+  "at": [
+   217,
+   546
+  ]
+ },
+ {
+  "label": "Calculate",
+  "flags": "tap",
+  "at": [
+   530,
+   545
+  ]
+ },
+ {
+  "label": "Calculate",
+  "at": [
+   531,
+   545
+  ]
+ },
+ {
+  "label": "Hide Rate details",
+  "flags": "tap",
+  "at": [
+   360,
+   771
+  ]
+ },
+ {
+  "label": "Rate details",
+  "at": [
+   328,
+   771
+  ]
+ },
+ {
+  "label": "Rate type",
+  "at": [
+   315,
+   871
+  ]
+ },
+ {
+  "label": "Fixed",
+  "at": [
+   655,
+   871
+  ]
+ },
+ {
+  "label": "Term",
+  "at": [
+   316,
+   923
+  ]
+ },
+ {
+  "label": "2 mo",
+  "at": [
+   656,
+   923
+  ]
+ },
+ {
+  "label": "Balance",
+  "at": [
+   291,
+   975
+  ]
+ },
+ {
+  "label": "Unknown",
+  "at": [
+   631,
+   975
+  ]
+ },
+ {
+  "label": "Interest paid",
+  "at": [
+   299,
+   1027
+  ]
+ },
+ {
+  "label": "Monthly",
+  "at": [
+   639,
+   1027
+  ]
+ },
+ {
+  "label": "Availability",
+  "at": [
+   228,
+   1079
+  ]
+ },
+ {
+  "label": "Eligibility unverified",
+  "at": [
+   568,
+   1079
+  ]
+ },
+ {
+  "label": "Eligibility",
+  "at": [
+   268,
+   1131
+  ]
+ },
+ {
+  "label": "Published · 4",
+  "at": [
+   608,
+   1131
+  ]
+ },
+ {
+  "label": "Eligibility unverified",
+  "at": [
+   360,
+   1283
+  ]
+ },
+ {
+  "label": "Negotiation summary",
+  "flags": "tap",
+  "at": [
+   360,
+   1372
+  ]
+ },
+ {
+  "label": "Negotiation summary",
+  "at": [
+   386,
+   1386
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap,sel",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]
