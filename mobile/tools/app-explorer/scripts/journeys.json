@@ -21,7 +21,7 @@
   {"journey": "Discard temporary filters", "name": "verify fixed was not applied", "think": 800, "tap": {"label": "Temporary filters", "clickable": true}, "then": {"label": "Fixed", "clickable": true, "selected": false}},
   {"journey": "Discard temporary filters", "name": "close verified filter draft", "think": 800, "back": true, "then": {"label": "Temporary filters", "clickable": true}, "gone": {"label": "Close Temporary filters"}},
   {"journey": "Saved rate lifecycle", "name": "start save from rates", "think": 800, "open": "/browse", "then": [{"label": "Home loans", "selected": true}, {"contains": ", Comparison rate ", "clickable": true, "index": 0}], "freshOnly": true},
-  {"journey": "Saved rate lifecycle", "name": "open unsaved rate", "think": 800, "tap": {"contains": ", Comparison rate ", "clickable": true, "index": 0}, "then": [{"label": "Save", "clickable": true}, "Calculate"], "freshOnly": true},
+  {"journey": "Saved rate lifecycle", "name": "open unsaved rate", "think": 800, "tap": {"contains": ", Advertised rate ", "clickable": true, "enabled": true, "minHeightPx": 96, "index": 0}, "then": [{"label": "Save", "clickable": true}, "Calculate"], "freshOnly": true},
   {"journey": "Saved rate lifecycle", "name": "save a rate", "think": 800, "tap": {"label": "Save", "clickable": true}, "then": {"label": "Saved", "cls": "Button", "clickable": true, "selected": true}, "freshOnly": true},
   {"journey": "Saved rate lifecycle", "name": "leave saved product", "think": 800, "back": true, "then": {"label": "Temporary filters", "clickable": true}, "freshOnly": true},
   {"journey": "Saved rate lifecycle", "name": "restart with a saved rate", "think": 800, "launch": true, "then": {"label": "Temporary filters", "clickable": true}, "freshOnly": true},

@@ -445,3 +445,22 @@ console.log(JSON.stringify(JSON.parse(process.argv[1]).map(auditScreenState)));`
     { results: false },
   ]);
 });
+
+describe('visible rate selection', () => {
+  it('selects a fully accessible rate rather than the clipped row from run 47548052527', () => {
+    const capture = JSON.parse(fs.readFileSync(path.join(dir, 'testdata', '47548052527-step54-rate-controls.json'), 'utf8'));
+    const journey = JSON.parse(fs.readFileSync(path.join(dir, 'scripts', 'journeys.json'), 'utf8'));
+    const action = journey.find((entry: {name: string}) => entry.name === 'open unsaved rate');
+    const code = `import { findNode } from ${JSON.stringify(driverUrl)};
+const [nodes, tap] = JSON.parse(process.argv[1]);
+const old = findNode(nodes, { contains: ', Comparison rate ', clickable: true, index: 0 });
+const picked = findNode(nodes, tap);
+console.log(JSON.stringify({ old, picked, clippedOnly: findNode(nodes.slice(0, 10), tap) }));`;
+    const result = JSON.parse(execFileSync(process.execPath, ['--input-type=module', '-e', code, JSON.stringify([capture.nodes, action.tap])], { encoding: 'utf8' }));
+    expect(result.old.bounds).toEqual([184, 649, 584, 679]);
+    expect(result.picked.desc).toContain('Unity Bank');
+    expect(result.picked.bounds).toEqual([184, 696, 584, 823]);
+    expect(result.clippedOnly).toBeNull();
+    expect(action.then).toEqual([{ label: 'Save', clickable: true }, 'Calculate']);
+  });
+});
