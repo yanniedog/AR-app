@@ -1,5 +1,5 @@
 import type { CorePayload, Manifest, RateRow } from '../src/types';
-import { rateEvidenceId, selectedOfferIdentityIds } from '../src/data/exactRateMove';
+import { selectedOfferIdentityIds } from '../src/data/exactRateMove';
 
 const row: RateRow = {
   provider: 'Example Bank',
@@ -31,12 +31,21 @@ const core: CorePayload = {
   rba: [],
 };
 
+const coreSha = 'a'.repeat(64);
 const manifest = {
   tag: 'app-payload-2026-12-05-r000001',
-  files: { core: { sha256: 'a'.repeat(64) } },
+  files: { core: { sha256: coreSha } },
 } as Manifest;
 
-const structured = rateEvidenceId('rate-evidence', manifest, 'Savings', row);
+// Independent of rateEvidenceId so a malformed helper cannot pass by circular compare.
+const structured = JSON.stringify([
+  'rate-evidence',
+  'app-payload-2026-12-05-r000001',
+  coreSha,
+  'Savings',
+  'example|saver',
+  2,
+]);
 
 test('exact-rate hero keeps selected-offer-rate and structured parent when price-match fails', () => {
   const ids = selectedOfferIdentityIds({
