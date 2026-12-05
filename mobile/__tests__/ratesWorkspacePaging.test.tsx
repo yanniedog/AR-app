@@ -356,10 +356,11 @@ test('products without an external rate page are hidden by default and return wh
 });
 test('Clear all filters removes temporary filters, search, scope and saved requirements in one tap', () => {
   mockStore.getState().setPref('profileFilters', { ...DEFAULT_PREFS.profileFilters, rateTypes: ['VARIABLE'] });
-  const tree = mount(), clearAll = () => tree.root.findAllByType('Button').filter((node: any) => node.props.title === 'Clear all filters');
+  const tree = mount(), clearAll = () => tree.root.findAllByType('Button').filter((node: any) => ['Clear all filters', 'Clear all filters and saved requirements'].includes(node.props.title));
   try {
     act(() => updateRatesSection('Mortgage', { query: 'Loan', filters: { ...MORTGAGE_CRITERIA_FILTERS, includeNonStandard: true, providers: ['B'] } }));
     expect(clearAll().length).toBeGreaterThan(0);
+    expect(clearAll().every((node: any) => node.props.title === 'Clear all filters and saved requirements')).toBe(true);
     act(() => clearAll()[0].props.onPress());
     const task = useRatesSession.getState().sections.Mortgage;
     expect(task.query).toBe(''); expect(task.filters.providers).toEqual([]);

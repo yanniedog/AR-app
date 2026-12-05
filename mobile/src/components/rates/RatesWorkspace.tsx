@@ -674,7 +674,9 @@ export default function RatesWorkspace() {
   const excludedResults = usePreparedSearchRows(prepareExcludedSavings ? baseRows : EMPTY_RATE_ROWS,
     { ...resultFilters, includeNonStandard: true }, sortKey, section, filterDetails, resultSearchIndex,
     depositRankMetric, mortgageRateMetric, suitabilityRevision, isFocused && prepareExcludedSavings);
-  const excludedSavings = prepareExcludedSavings ? excludedResults.rows : EMPTY_RATE_ROWS;
+  const excludedSavings = useMemo(() => !prepareExcludedSavings ? EMPTY_RATE_ROWS
+    : ratePageFilter ? excludedResults.rows.filter(ratePageFilter) : excludedResults.rows,
+  [prepareExcludedSavings, excludedResults.rows, ratePageFilter]);
   const unlistedRows = useMemo(() => {
     const term = debouncedQuery.trim().toLocaleLowerCase();
     return unlistedEntries.filter(item => (!term || [item.key, item.name, item.provider, item.productCategory, item.description]
@@ -895,6 +897,8 @@ export default function RatesWorkspace() {
     if (section === 'Mortgage') restoreSavedMortgageComparison();
 }, [filterDetails, includeNonStandard, resolvedCatalogueRows, savedSavingsScope, section]);
   /** One tap: temporary filters, search, scope and this section's saved requirements. */
+  // Saved requirements apply on every screen, so the action names them when it removes them.
+  const clearAllTitle = profileSectionCount(prefs.profileFilters, section) > 0 ? 'Clear all filters and saved requirements' : 'Clear all filters';
   const clearAllFilters = useCallback(() => {
     updateRatesSection(section, { availability: 'listed', query: '', path: [], hierarchyScoped: false, intentError: null,
       filters: { ...EMPTY_FILTERS, includeNonStandard }, includeNonStandardOverride: null }, true);
@@ -1369,7 +1373,7 @@ export default function RatesWorkspace() {
                 searchSub ? uiJoin(searchPending || availability !== 'listed' ? ' · ' : null, 'Alert on') : null,
               )}</AppText>
             ) : null}
-            {anyFilterActive ? <Button title="Clear all filters" variant="secondary" icon="close-circle-outline" onPress={clearAllFilters} /> : null}
+            {anyFilterActive ? <Button title={clearAllTitle} variant="secondary" icon="close-circle-outline" onPress={clearAllFilters} /> : null}
             {searchIndexUnavailable ? <Row><AppText variant="tiny" color="textMuted">{uiLabel("Name search")}</AppText>
               {searchIndexStatus === 'error' ? <Button title="Retry search" variant="ghost" onPress={() => void ensureSearchIndex()} /> : null}</Row> : null}
           </View>
@@ -1490,7 +1494,7 @@ export default function RatesWorkspace() {
                 <EmptyState
                   title="No matching products"
                 />
-<Button title="Clear all filters" variant="secondary" onPress={clearAllFilters} />
+<Button title={clearAllTitle} variant="secondary" onPress={clearAllFilters} />
 
                 <Button title="Edit saved requirements" variant="ghost" onPress={() => router.push('/profile')} />
               </View>
