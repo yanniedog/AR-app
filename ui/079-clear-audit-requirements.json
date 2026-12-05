@@ -1,0 +1,224 @@
+[
+ {
+  "label": "Navigate up",
+  "flags": "tap",
+  "at": [
+   56,
+   141
+  ]
+ },
+ {
+  "label": "Profile",
+  "at": [
+   207,
+   141
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   640,
+   141
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   795
+  ]
+ },
+ {
+  "label": "Repayment: Any",
+  "id": "profile:Mortgage:repaymentTypes:open",
+  "flags": "tap",
+  "at": [
+   360,
+   214
+  ]
+ },
+ {
+  "label": "Repayment",
+  "at": [
+   112,
+   201
+  ]
+ },
+ {
+  "label": "Features: Any",
+  "id": "profile:Mortgage:accountFeatures:open",
+  "flags": "tap",
+  "at": [
+   360,
+   278
+  ]
+ },
+ {
+  "label": "Features",
+  "at": [
+   95,
+   278
+  ]
+ },
+ {
+  "label": "Savings · Saved requirements 0",
+  "at": [
+   360,
+   382
+  ]
+ },
+ {
+  "label": "Account type: Any",
+  "id": "profile:Savings:depositKinds:open",
+  "flags": "tap",
+  "at": [
+   360,
+   474
+  ]
+ },
+ {
+  "label": "Account type",
+  "at": [
+   126,
+   473
+  ]
+ },
+ {
+  "label": "Features: Any",
+  "id": "profile:Savings:accountFeatures:open",
+  "flags": "tap",
+  "at": [
+   360,
+   570
+  ]
+ },
+ {
+  "label": "Features",
+  "at": [
+   95,
+   570
+  ]
+ },
+ {
+  "label": "Term deposits · Saved requirements 0",
+  "at": [
+   360,
+   674
+  ]
+ },
+ {
+  "label": "Interest paid: Any",
+  "id": "profile:TD:interestPayments:open",
+  "flags": "tap",
+  "at": [
+   360,
+   766
+  ]
+ },
+ {
+  "label": "Interest paid",
+  "at": [
+   121,
+   766
+  ]
+ },
+ {
+  "label": "Show Mortgage comparison",
+  "flags": "tap",
+  "at": [
+   360,
+   991
+  ]
+ },
+ {
+  "label": "Mortgage comparison",
+  "at": [
+   328,
+   991
+  ]
+ },
+ {
+  "label": "Show Private customer inputs",
+  "flags": "tap",
+  "at": [
+   360,
+   1232
+  ]
+ },
+ {
+  "label": "Private customer inputs",
+  "at": [
+   328,
+   1232
+  ]
+ },
+ {
+  "label": "Removed",
+  "at": [
+   300,
+   1310
+  ]
+ },
+ {
+  "label": "Undo",
+  "flags": "tap",
+  "at": [
+   606,
+   1310
+  ]
+ },
+ {
+  "label": "Undo",
+  "at": [
+   606,
+   1310
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap,sel",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]

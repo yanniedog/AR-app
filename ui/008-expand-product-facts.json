@@ -1,0 +1,264 @@
+[
+ {
+  "label": "Navigate up",
+  "flags": "tap",
+  "at": [
+   56,
+   141
+  ]
+ },
+ {
+  "label": "Momentum Home Loan 60-80LVR - Owner Occupier - Variable - P&I SO",
+  "at": [
+   318,
+   142
+  ]
+ },
+ {
+  "label": "Share",
+  "flags": "tap",
+  "at": [
+   540,
+   141
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   640,
+   141
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   795
+  ]
+ },
+ {
+  "label": "Home loans · 1 year · 154 Observed · 5 Dec 2026 · Momentum Home Loan 60-80LVR - Owner Occupier - Variable - P&I SO 6.34%",
+  "at": [
+   360,
+   252
+  ]
+ },
+ {
+  "label": "History",
+  "at": [
+   396,
+   230
+  ]
+ },
+ {
+  "label": "5 Dec 2026",
+  "at": [
+   360,
+   338
+  ]
+ },
+ {
+  "label": "Previous date",
+  "flags": "tap",
+  "at": [
+   80,
+   458
+  ]
+ },
+ {
+  "label": "6.34% · Leading advertised · All tiers",
+  "at": [
+   360,
+   398
+  ]
+ },
+ {
+  "label": "Market rate range · 5.94% – 11.7%",
+  "at": [
+   360,
+   458
+  ]
+ },
+ {
+  "label": "Market median · 7.35%",
+  "at": [
+   360,
+   498
+  ]
+ },
+ {
+  "label": "Next date",
+  "flags": "tap,off",
+  "at": [
+   640,
+   458
+  ]
+ },
+ {
+  "label": "Market mean · 7.78%",
+  "at": [
+   360,
+   538
+  ]
+ },
+ {
+  "label": "RBA cash rate · 4.85%",
+  "at": [
+   360,
+   578
+  ]
+ },
+ {
+  "label": "Missing observations: 21 · Unknown",
+  "at": [
+   360,
+   618
+  ]
+ },
+ {
+  "label": "Product rate",
+  "at": [
+   165,
+   674
+  ]
+ },
+ {
+  "label": "Market rate range",
+  "at": [
+   430,
+   674
+  ]
+ },
+ {
+  "label": "Market median",
+  "at": [
+   181,
+   738
+  ]
+ },
+ {
+  "label": "Market mean",
+  "at": [
+   436,
+   738
+  ]
+ },
+ {
+  "label": "RBA cash rate",
+  "at": [
+   175,
+   802
+  ]
+ },
+ {
+  "label": "Hide Product facts",
+  "flags": "tap",
+  "at": [
+   360,
+   1031
+  ]
+ },
+ {
+  "label": "Product facts",
+  "at": [
+   328,
+   1031
+  ]
+ },
+ {
+  "label": "Features",
+  "at": [
+   360,
+   1131
+  ]
+ },
+ {
+  "label": "Digital banking",
+  "at": [
+   190,
+   1187
+  ]
+ },
+ {
+  "label": "Conditions apply · Conditions: Unverified",
+  "at": [
+   530,
+   1207
+  ]
+ },
+ {
+  "label": "Early / extra repayments",
+  "at": [
+   190,
+   1287
+  ]
+ },
+ {
+  "label": "Conditions apply · Conditions: Unverified",
+  "at": [
+   530,
+   1307
+  ]
+ },
+ {
+  "label": "NPP payments",
+  "at": [
+   190,
+   1380
+  ]
+ },
+ {
+  "label": "Yes",
+  "at": [
+   530,
+   1380
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap,sel",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]
