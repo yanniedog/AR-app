@@ -385,7 +385,7 @@ test('Outside standard view Savings recovery hides products without a lender rat
     expect(tree.root.findByType('FlashList').props.data).toHaveLength(0);
     const emptyElement = tree.root.findByType('FlashList').props.ListEmptyComponent;
     expect(emptyElement).toBeTruthy();
-    let empty: TestRenderer.ReactTestRenderer | null = null;
+    let empty: any = null;
     act(() => { empty = TestRenderer.create(emptyElement); });
     try {
       expect(empty!.root.findAllByType('ProductCard').map((card: any) => card.props.row.product_key)).toEqual(['sav-linked']);
