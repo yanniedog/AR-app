@@ -385,7 +385,7 @@ function matches(node, sel) {
   return true;
 }
 
-function uiConditions(nodes, required, forbidden) {
+export function uiConditions(nodes, required, forbidden) {
   const app = nodes.filter(node => node.pkg === PKG);
   const missing = required.filter(sel => !findNode(app, sel));
   const present = forbidden.filter(sel => findNode(app, sel));
@@ -1040,6 +1040,13 @@ class Explorer {
       if (step.session && step.tap?.checked === false && step.then?.checked === true &&
           step.tap.label && step.tap.label === step.then.label && rec.error?.startsWith('UI assertion failed:')) {
         const fresh = await dumpUi(Date.now() + 5000);
+        if (uiConditions(fresh.nodes, [step.then], [step.gone ?? []].flat()).matched) {
+          rec.recoveredAssertion = rec.error;
+          delete rec.error;
+          await this.postconditions(step, rec, fresh.nodes);
+          this.current = fresh;
+          return rec;
+        }
         const original = findNode(fresh.nodes.filter(n => n.pkg === PKG && n.enabled && n.clickable), step.tap);
         if (original) {
           this.current = fresh;
@@ -1153,13 +1160,13 @@ class Explorer {
   }
 
   /** Observe all conditions in the same hierarchy, including recovery from asynchronous updates. */
-  async postconditions(step, rec) {
+  async postconditions(step, rec, observedNodes) {
     if ((!step.then && !step.gone) || rec.error || !rec.alive) return;
     const required = [step.then ?? []].flat();
     const forbidden = [step.gone ?? []].flat();
     const deadline = Date.now() + (step.thenTimeoutMs ?? 8000);
     const initialNodes = this.current.nodes;
-    let nodes = initialNodes;
+    let nodes = observedNodes ?? initialNodes;
     let lastAvailable;
     let verifiedAfterInitialCapture = false;
     while (true) {

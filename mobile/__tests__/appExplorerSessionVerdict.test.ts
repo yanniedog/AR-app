@@ -445,3 +445,18 @@ console.log(JSON.stringify(JSON.parse(process.argv[1]).map(auditScreenState)));`
     { results: false },
   ]);
 });
+
+
+it('recognises PayID selecting between two captured Android hierarchies', () => {
+  // Actual nodes from run 47478468607 on v1.0.482: the failed assertion
+  // followed by the checked control on the still-open Features sheet.
+  const observations = [
+    {"text": "", "desc": "PayID", "id": "", "cls": "CheckBox", "clickable": true, "scrollable": false, "checked": false, "selected": false, "enabled": true, "pkg": "com.eyex.australianrates", "bounds": [0, 954, 720, 1054]},
+    {"text": "", "desc": "PayID", "id": "", "cls": "CheckBox", "clickable": true, "scrollable": false, "checked": true, "selected": false, "enabled": true, "pkg": "com.eyex.australianrates", "bounds": [0, 954, 720, 1054]},
+  ];
+  const code = `import { uiConditions } from ${JSON.stringify(path.join(dir, 'driver.mjs'))};
+console.log(JSON.stringify(JSON.parse(process.argv[1]).map(node => uiConditions([node], [{ label: 'PayID', checked: true }], []).matched)));`;
+  const matched = JSON.parse(execFileSync(process.execPath,
+    ['--input-type=module', '-e', code, JSON.stringify(observations)], { encoding: 'utf8' }));
+  expect(matched).toEqual([false, true]);
+});
