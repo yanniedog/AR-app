@@ -48,6 +48,11 @@ jest.mock('../src/theme/ThemeProvider', () => ({ useTheme: () => {
   return mockReact.useContext(mockThemeContext);
 } }));
 jest.mock('../src/lib/nav', () => ({ openBank: jest.fn() }));
+jest.mock('../src/components/rates/RateObservationChips', () => ({
+  RateRowObservationChips: () => null,
+  useObservationNow: () => new Date('2026-12-05T00:00:00.000Z'),
+  observationChipRailWidth: () => 0,
+}));
 
 const row: RateRow = { product_key: 'loan', provider: 'Bank', product_name: 'Loan',
   rate: '0.04', comparison_rate: '0.06', rate_index: 7 };
@@ -97,7 +102,9 @@ test('shows the whole financial variant and saves the exact tier without opening
     expect(serialized).toContain('Principal & interest');
     expect(serialized).toContain('LVR >60.0%–70.0%');
     const target = tree.root.findAllByProps({ accessibilityRole: 'button' }).find(node => String(node.props.accessibilityLabel).startsWith('Loan,'))!;
-    expect(target.props.accessibilityLabel).toContain('Advertised rate 4.00% · Fixed');
+    expect(target.props.accessibilityLabel).toContain('Advertised rate 4.00%');
+    expect(target.props.accessibilityLabel).toContain('Fixed');
+    expect(target.props.accessibilityLabel).toContain('Observed:');
     const save = tree.root.findAllByProps({ testID: 'rate-save:loan:7' })[0];
     act(() => save.props.onPress());
     expect(mockToggleSavedRate).toHaveBeenCalledWith(variant, 'rate');
