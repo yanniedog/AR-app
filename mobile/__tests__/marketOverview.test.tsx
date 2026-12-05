@@ -179,7 +179,9 @@ test('movements data probe stays pending until cooperative suitability filtering
   try {
     const pendingProbe = mockSurfaces.get('market.overview').probes.find((item: any) => item.id === 'market.movements.data');
     expect(pendingProbe.status).toBe('pending');
-    expect(tree.root.findAllByType('AppText').map((n: any) => String(n.props.children)).join(' ')).not.toContain('No observations');
+    const pendingCopy = tree.root.findAllByType('AppText').map((n: any) => String(n.props.children)).join(' ');
+    expect(pendingCopy).not.toContain('No observations');
+    expect(pendingCopy).not.toContain('No movements');
     await act(async () => { resolveFilter(mockState.bankInsights); });
     const readyProbe = mockSurfaces.get('market.overview').probes.find((item: any) => item.id === 'market.movements.data');
     expect(readyProbe.status).toBe('ready');
@@ -203,9 +205,11 @@ test('Bank response navigation is available while overview filtering is still pe
     const response = tree.root.findAllByType('Button').find((node: any) => node.props.title === 'Bank response')!;
     expect((response.props as any).disabled).not.toBe(true);
     expect((response.props as any).variant).toBe('primary');
-    act(() => surface.actions['market.response.open']());
+    expect(typeof (response.props as any).onPress).toBe('function');
+    act(() => (response.props as any).onPress());
     expect(router.push).toHaveBeenCalledWith({ pathname: '/rba-response', params: { section: expect.any(String) } });
     expect(mockSurfaces.get('market.overview').probes.find((probe: any) => probe.id === 'market.movements.data').status).toBe('pending');
+    expect(surface.actions['market.response.open']).toBeDefined();
   } finally { act(() => tree.unmount()); ready.mockRestore(); cooperative.mockRestore(); }
 });
 
