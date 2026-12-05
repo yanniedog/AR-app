@@ -118,4 +118,24 @@ describe('bank list', () => {
       expect(mockPush).toHaveBeenCalledWith({ pathname: '/bank/[provider]', params: { provider: 'Alpha', date: '2026-08-14', section: 'Mortgage' } });
     } finally { act(() => tree.unmount()); }
   });
+
+  it('exposes Share for the active RBA response fact sheet', () => {
+    const { Share } = require('react-native') as typeof import('react-native');
+    const share = jest.spyOn(Share, 'share').mockResolvedValue({ action: Share.sharedAction });
+    const tree = render();
+    try {
+      const shareButton = tree.root.findAllByType('Button').find((node) => node.props.title === 'Share');
+      expect(shareButton).toBeTruthy();
+      act(() => { (shareButton!.props.onPress as () => void)(); });
+      expect(share).toHaveBeenCalledWith(expect.objectContaining({
+        message: expect.stringContaining('Alpha · First move: −25.0 bps'),
+      }));
+      const message = String(share.mock.calls[0]?.[0]?.message ?? '');
+      expect(message).toContain('Source:');
+      expect(message).not.toContain('Here is');
+    } finally {
+      share.mockRestore();
+      act(() => tree.unmount());
+    }
+  });
 });

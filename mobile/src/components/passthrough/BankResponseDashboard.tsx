@@ -4,13 +4,15 @@ import { sectionSegmentOptions } from '../../data/interests';
 import Ionicons from '../icons/AppIcon';
 import { FlashList } from '@shopify/flash-list';
 import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
+import { Pressable, ScrollView, Share, useWindowDimensions, View } from 'react-native';
 
 import { FLASH_LIST_DRAW_DISTANCE, FLASH_LIST_VIEWABILITY_CONFIG } from '../../lib/flashListDefaults';
 import type { BankInsightsPayload } from '../../data/bankInsights';
 import { bankResponseStatus, buildCompactBankResponseWindows, type BankResponseStatus, type CompactBankResponseRow } from '../../data/bankResponseModel';
+import { bankResponseWindowShareText } from '../../data/bankResponseShareReceipt';
 import type { RbaCalendar } from '../../data/rbaCalendar';
 import { useStore } from '../../data/store';
+import { logSwallowedError } from '../../lib/degradationLog';
 import {
   usePerformanceAuditProbe,
   usePerformanceAuditSurface,
@@ -154,6 +156,12 @@ export function BankResponseDashboard({
   }, [active, listMounted, listRevision]);
 
   const openBankRates = useCallback(() => router.push({ pathname: '/bank-rates', params: { section } }), [section]);
+  const shareResponse = useCallback(() => {
+    if (!active) return;
+    Share.share({
+      message: bankResponseWindowShareText(active, section, payload.run_date),
+    }).catch((err) => logSwallowedError('bank-response.share', err));
+  }, [active, payload.run_date, section]);
   const actions = useMemo(() => ({
     'moves.open': () => undefined,
     'moves.decision.previous': () => {
@@ -174,7 +182,8 @@ export function BankResponseDashboard({
       setSection(sectionOptions[(index + 1) % sectionOptions.length].value);
     },
     'moves.bank-rates.open': openBankRates,
-  }), [decisionIndex, openBankRates, section, sectionOptions, windows]);
+    'moves.response.share': shareResponse,
+  }), [decisionIndex, openBankRates, section, sectionOptions, shareResponse, windows]);
   const auditSurface = usePerformanceAuditSurface({
     id: 'moves.response-chart',
     routeKey: '/rba-response',
@@ -224,7 +233,10 @@ export function BankResponseDashboard({
       <View style={{ gap: 8 }}>
         <Row style={{ justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
           <AppText variant="h2" accessibilityRole="header">{uiLabel("Response")}</AppText>
-          <Button title="Bank rates" variant="secondary" onPress={openBankRates} />
+          <Row gap={8} style={{ flexShrink: 0 }}>
+            <Button title="Share" variant="secondary" icon="share-outline" onPress={shareResponse} />
+            <Button title="Bank rates" variant="secondary" onPress={openBankRates} />
+          </Row>
         </Row>
       </View>
       <Row style={{ alignItems: 'center', justifyContent: 'space-between' }}>
