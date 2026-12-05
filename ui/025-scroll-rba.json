@@ -1,0 +1,218 @@
+[
+ {
+  "label": "Navigate up",
+  "flags": "tap",
+  "at": [
+   56,
+   141
+  ]
+ },
+ {
+  "label": "RBA",
+  "at": [
+   186,
+   141
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   640,
+   141
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   795
+  ]
+ },
+ {
+  "label": "View ASX market expectations",
+  "flags": "tap",
+  "at": [
+   360,
+   212
+  ]
+ },
+ {
+  "label": "View ASX market expectations",
+  "at": [
+   361,
+   200
+  ]
+ },
+ {
+  "label": "Outlook",
+  "at": [
+   360,
+   344
+  ]
+ },
+ {
+  "label": "Refresh outlook",
+  "flags": "tap",
+  "at": [
+   177,
+   444
+  ]
+ },
+ {
+  "label": "Refresh outlook",
+  "at": [
+   177,
+   444
+  ]
+ },
+ {
+  "label": "Economists’ cash-rate forecast",
+  "at": [
+   360,
+   633
+  ]
+ },
+ {
+  "label": "4.85%",
+  "at": [
+   118,
+   733
+  ]
+ },
+ {
+  "label": "Dec 26",
+  "at": [
+   343,
+   705
+  ]
+ },
+ {
+  "label": "Cash rate · 0.0 bps",
+  "at": [
+   343,
+   745
+  ]
+ },
+ {
+  "label": "Economists’ cash-rate forecast · Dec 26 · 4.85% · Jun 27 · 4.85% · Dec 27 · 4.60% · Jun 28 · 4.10% · Dec 28 · 4.10% · ",
+  "at": [
+   360,
+   1017
+  ]
+ },
+ {
+  "label": "Cash rate · 4.85%",
+  "at": [
+   360,
+   1281
+  ]
+ },
+ {
+  "label": "Economists’ cash-rate forecast · Dec 26 · 4.85%",
+  "flags": "tap,sel",
+  "at": [
+   96,
+   1359
+  ]
+ },
+ {
+  "label": "Dec 26",
+  "at": [
+   96,
+   1370
+  ]
+ },
+ {
+  "label": "Economists’ cash-rate forecast · Jun 27 · 4.85%",
+  "flags": "tap",
+  "at": [
+   240,
+   1359
+  ]
+ },
+ {
+  "label": "Jun 27",
+  "at": [
+   240,
+   1370
+  ]
+ },
+ {
+  "label": "Economists’ cash-rate forecast · Dec 27 · 4.60%",
+  "flags": "tap",
+  "at": [
+   384,
+   1359
+  ]
+ },
+ {
+  "label": "Dec 27",
+  "at": [
+   384,
+   1370
+  ]
+ },
+ {
+  "label": "Economists’ cash-rate forecast · Jun 28 · 4.10%",
+  "flags": "tap",
+  "at": [
+   528,
+   1359
+  ]
+ },
+ {
+  "label": "Jun 28",
+  "at": [
+   528,
+   1370
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap,sel",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "sel",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]
