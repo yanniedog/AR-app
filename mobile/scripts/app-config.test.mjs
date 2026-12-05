@@ -64,9 +64,16 @@ test('sideload builds keep the verified installer permission and updater', () =>
 });
 
 test('Google Play builds remove the installer permission and updater', () => {
-  const config = configFor('play');
+  const config = configFor('play', { version: '1.2.345', versionCode: 987 });
   assert.ok(!config.android.permissions.includes('REQUEST_INSTALL_PACKAGES'));
   assert.equal(config.extra.selfUpdateEnabled, false);
+});
+
+test('Play builds hard-fail without a seeded release identity', () => {
+  assert.throws(
+    () => configFor('play'),
+    /Play builds require AR_APP_EAS_RELEASE_VERSION/,
+  );
 });
 
 test('release environment overrides version metadata without rewriting app.json', () => {
@@ -91,13 +98,13 @@ test('server-side EAS release environment reaches remote app config without sour
 
 test('an iOS install destination can be supplied by the release environment', () => {
   const url = 'https://apps.apple.com/au/app/example/id123';
-  const config = configFor('play', null, null, url);
+  const config = configFor('play', { version: '1.2.345', versionCode: 987 }, null, url);
   assert.equal(config.extra.iosInstallUrl, url);
 });
 
 test('an iOS install destination is limited to Apple-controlled hosts', () => {
   assert.throws(
-    () => configFor('play', null, null, 'https://example.test/fake-store'),
+    () => configFor('play', { version: '1.2.345', versionCode: 987 }, null, 'https://example.test/fake-store'),
     /AR_APP_IOS_INSTALL_URL must be an https:\/\/apps\.apple\.com or https:\/\/testflight\.apple\.com URL/,
   );
 });
@@ -187,10 +194,11 @@ test('sideload and Play register the font-scale plugin once while preserving exi
   const plugin = './plugins/with-main-activity-font-scale';
   const retained = ['existing-plugin', ['existing-options', { retained: true }], plugin];
   for (const channel of ['sideload', 'play']) {
-    const config = configFor(channel, undefined, undefined, undefined, { ...staticConfig.expo, plugins: retained });
+    const release = channel === 'play' ? { version: '1.2.345', versionCode: 987 } : undefined;
+    const config = configFor(channel, release, undefined, undefined, { ...staticConfig.expo, plugins: retained });
     assert.deepEqual(config.plugins.slice(0, retained.length), retained);
     assert.equal(config.plugins.filter(entry => (Array.isArray(entry) ? entry[0] : entry) === plugin).length, 1);
-    assert.ok(configFor(channel).plugins.includes(plugin));
+    assert.ok(configFor(channel, release).plugins.includes(plugin));
   }
 });
 

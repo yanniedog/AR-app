@@ -42,9 +42,11 @@ describe('privacy disclosure contract', () => {
     expect(OPERATOR_TERMS).toContain('operates Australian Rates');
     expect(OPERATOR_TERMS).toContain(PUBLISHER_IDENTITY.privacyPolicyUrl);
     expect(OPERATOR_TERMS).toContain('Firebase Crashlytics');
+    expect(OPERATOR_TERMS).toContain('private GitHub issue tracker');
     expect(OPERATOR_TERMS).toContain('paste.rs');
     expect(OPERATOR_TERMS).toContain('lender logos');
     expect(PLAY_DATA_SAFETY_FLOWS.crashlytics).toContain('Crashlytics');
+    expect(PLAY_DATA_SAFETY_FLOWS.crashlytics).toContain('private GitHub issue tracker');
     expect(PLAY_DATA_SAFETY_FLOWS.auditUploads).toContain('paste.rs');
     expect(PLAY_DATA_SAFETY_FLOWS.lenderLogos).toContain('HTTPS');
     expect(legalDocumentText('operator')).toBe(OPERATOR_TERMS);

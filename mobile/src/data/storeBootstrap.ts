@@ -48,10 +48,18 @@ function deferSuitabilityReport(core: CorePayload, get: StoreGet): void {
   });
 }
 
+function hasVerifiedCore(get: StoreGet): boolean {
+  const core = get().core;
+  return Boolean(core && get().source !== 'sample');
+}
+
 function applySampleReadyState(
   set: StoreSet,
+  get: StoreGet,
   extras: Partial<AppState> = {},
-): void {
+): boolean {
+  // A concurrent refresh may have installed verified data while we awaited disk.
+  if (hasVerifiedCore(get)) return false;
   clearSuitabilityIndex();
   set({
     core: sampleCore,
@@ -81,6 +89,19 @@ function applySampleReadyState(
     bankRateHistoryLoading: false,
     ...extras,
   });
+  return true;
+}
+
+async function seedDatedSample(
+  set: StoreSet,
+  get: StoreGet,
+  extras: Partial<AppState> = {},
+): Promise<boolean> {
+  if (hasVerifiedCore(get) || !sampleFallbackIsUsable()) return false;
+  await installSampleSeed();
+  if (!applySampleReadyState(set, get, extras)) return false;
+  deferSuitabilityReport(sampleCore, get);
+  return true;
 }
 
 export function createBootstrapActions(
@@ -168,11 +189,17 @@ export function createBootstrapActions(
             bundle.meta.manifest.files.details.sha256,
           );
           if (!suitabilityIndex) {
-            // A fresh core can reach disk before its exact details-derived
-            // suitability index. Never expose the core-only fallback during
-            // that startup window: eligibility-only restrictions would appear
-            // on Home until the background details warm completed.
-            closeSuitabilityGateUntilRebuild();
+            if (bundle.meta.source === 'sample') {
+              // Sample has no details-derived index. Keep the core-only path
+              // open so eligible rates remain visible on cold start.
+              clearSuitabilityIndex();
+            } else {
+              // A fresh core can reach disk before its exact details-derived
+              // suitability index. Never expose the core-only fallback during
+              // that startup window: eligibility-only restrictions would appear
+              // on Home until the background details warm completed.
+              closeSuitabilityGateUntilRebuild();
+            }
           }
           set({
             core: bundle.core,
@@ -219,10 +246,7 @@ export function createBootstrapActions(
           deferSuitabilityReport(bundle.core, get);
         } else if (sampleFallbackIsUsable()) {
           debugLog.info('store', `cache miss — seeding dated bundled sample observed ${sampleManifest.run_date}`);
-          await installSampleSeed();
-          applySampleReadyState(set);
-          bootMark('core-ready');
-          deferSuitabilityReport(sampleCore, get);
+          if (await seedDatedSample(set, get)) bootMark('core-ready');
         } else {
           debugLog.warn(
             'store',
@@ -234,12 +258,9 @@ export function createBootstrapActions(
             bootMark(get().core ? 'refresh-done' : 'load-failed');
             // false also means another refresh already owns this load; that
             // refresh settles the status itself.
-            if (!get().core && sampleFallbackIsUsable()) {
+            if (!hasVerifiedCore(get) && sampleFallbackIsUsable()) {
               debugLog.info('store', 'refresh failed — falling back to dated bundled sample');
-              await installSampleSeed();
-              applySampleReadyState(set, { offline: true });
-              deferSuitabilityReport(sampleCore, get);
-              return;
+              if (await seedDatedSample(set, get, { offline: true })) return;
             }
             if (!refreshed && !get().refreshing && get().status !== 'ready' && get().status !== 'error') {
               set({ status: 'error', error: sampleAgeErrorMessage() });
@@ -255,24 +276,21 @@ export function createBootstrapActions(
       } catch (err) {
         const msg = String((err as Error)?.message ?? err);
         debugLog.error('store', `bootstrap failed: ${msg}`);
-        if (!get().core && sampleFallbackIsUsable()) {
-          try {
-            debugLog.info('store', 'bootstrap error — falling back to dated bundled sample');
-            await installSampleSeed();
-            applySampleReadyState(set, { offline: true });
+        if (!hasVerifiedCore(get) && sampleFallbackIsUsable()) {
+          debugLog.info('store', 'bootstrap error — falling back to dated bundled sample');
+          if (await seedDatedSample(set, get, { offline: true })) {
             bootMark('core-ready');
-            deferSuitabilityReport(sampleCore, get);
-          } catch (sampleErr) {
+          } else if (!get().core) {
             bootMark('load-failed');
             set({
               status: 'error',
-              error: String((sampleErr as Error)?.message ?? sampleErr),
+              error: msg,
               loadFailure: { kind: 'error', httpStatus: null, at: new Date().toISOString() },
               coreAssetState: { status: 'error', data: get().coreIntegrity, error: msg },
             });
             return;
           }
-        } else {
+        } else if (!get().core) {
           bootMark('load-failed');
           set({
             status: 'error',
@@ -302,17 +320,15 @@ export function createBootstrapActions(
             set({ status: 'idle', error: null });
             await get().bootstrap({ skipRefresh: true });
           } else if (sampleFallbackIsUsable()) {
-            await installSampleSeed();
-            applySampleReadyState(set, { offline: true });
+            await seedDatedSample(set, get, { offline: true });
           }
         }
         await get().refresh({ repairCache: true, manual: !automatic });
-        if (!get().core && sampleFallbackIsUsable()) {
+        if (!hasVerifiedCore(get) && sampleFallbackIsUsable()) {
           // Keep the transport classification (e.g. server 500 stays online).
           const offline = get().offline;
           const loadFailure = get().loadFailure;
-          await installSampleSeed();
-          applySampleReadyState(set, { offline, loadFailure });
+          await seedDatedSample(set, get, { offline, loadFailure });
         }
         if (!get().core && get().status !== 'error' && !get().refreshing) {
           set({ status: 'error', error: get().error ?? noDataErrorMessage() });
@@ -331,9 +347,9 @@ export function createBootstrapActions(
       debugLog.info('store', 'loadSampleFallback');
       set({ status: 'loading', error: null, refreshing: false, payloadProgress: null });
       try {
-        await installSampleSeed();
-        applySampleReadyState(set, { offline: true });
-        deferSuitabilityReport(sampleCore, get);
+        if (!(await seedDatedSample(set, get, { offline: true })) && !get().core) {
+          set({ status: 'error', error: sampleAgeErrorMessage() });
+        }
       } catch (err) {
         const msg = String((err as Error)?.message ?? err);
         debugLog.error('store', `loadSampleFallback failed: ${msg}`);
@@ -361,10 +377,7 @@ export function createBootstrapActions(
         });
         return;
       }
-      if (sampleFallbackIsUsable()) {
-        await installSampleSeed();
-        applySampleReadyState(set, { offline: true });
-      }
+      await seedDatedSample(set, get, { offline: true });
     },
   } satisfies Pick<
     AppState,

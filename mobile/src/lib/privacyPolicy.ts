@@ -42,7 +42,7 @@ export const PRIVACY_RUNTIME_POLICY = Object.freeze({
 /** Play Data Safety + public privacy page must disclose these mobile flows. */
 export const PLAY_DATA_SAFETY_FLOWS = Object.freeze({
   crashlytics:
-    'Optional Google Firebase Crashlytics crash traces, device/app-build metadata, and fixed technical error categories (opt-in only).',
+    'Optional Google Firebase Crashlytics crash traces, device/app-build metadata, and fixed technical error categories (opt-in only). When private maintainer triage is enabled, an automatically redacted sample trace may also be copied to a private GitHub issue tracker that only maintainers can access.',
   auditUploads:
     'App-health audits the user starts may upload a redacted report to paste.rs or paste.c-net.org (Public upload on by default; can be turned off before running).',
   lenderLogos:

@@ -136,7 +136,7 @@ describe('store error recovery', () => {
     }
   });
 
-  it('bootstrap seeds the dated sample when cache and network are empty', async () => {
+  it('bootstrap keeps a dated sample after cold-start refresh returns 502', async () => {
     const observed = Date.parse(sampleManifest.generated_at);
     jest.useFakeTimers().setSystemTime(observed);
     try {
@@ -145,8 +145,9 @@ describe('store error recovery', () => {
       mockFetchManifest.mockRejectedValue(new Error('Server error 502'));
       resetStore();
       useStore.setState({ status: 'idle', error: null, core: null, offline: false });
-      await useStore.getState().bootstrap({ skipRefresh: true });
+      await useStore.getState().bootstrap();
       const state = useStore.getState();
+      expect(mockFetchManifest).toHaveBeenCalled();
       expect(state.status).toBe('ready');
       expect(state.source).toBe('sample');
       expect(state.core?.run_date).toBe(sampleManifest.run_date);
@@ -346,7 +347,7 @@ describe('store error recovery', () => {
     }
   });
 
-  it('bootstrap preserves failure when the dated sample cannot be written', async () => {
+  it('bootstrap still paints dated sample in memory when cache seeding fails', async () => {
     useStore.setState({ status: 'idle', core: null, error: null });
     mockReadBundle.mockResolvedValue(null);
     mockWriteBundle.mockRejectedValue(new Error('disk full'));
@@ -354,9 +355,10 @@ describe('store error recovery', () => {
     try {
       await useStore.getState().bootstrap({ skipRefresh: true });
       const state = useStore.getState();
-      expect(state.status).toBe('error');
-      expect(state.error).toContain('disk full');
-      expect(state.core).toBeNull();
+      expect(state.status).toBe('ready');
+      expect(state.source).toBe('sample');
+      expect(state.core?.run_date).toBe(sampleManifest.run_date);
+      expect(mockWriteBundle).toHaveBeenCalled();
     } finally {
       jest.useRealTimers();
     }

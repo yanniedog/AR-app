@@ -45,6 +45,12 @@ module.exports = ({ config }) => {
   if (releaseVersionCode != null && (!Number.isInteger(releaseVersionCode) || releaseVersionCode < 1)) {
     throw new Error('AR_APP_ANDROID_VERSION_CODE must be a positive integer');
   }
+  if (playManaged && (!releaseVersion || releaseVersionCode == null)) {
+    throw new Error(
+      'Play builds require AR_APP_EAS_RELEASE_VERSION and AR_APP_EAS_ANDROID_VERSION_CODE '
+      + '(seeded ≥ sideload head). Do not invoke the production EAS profile without them.',
+    );
+  }
   const permissions = new Set(config.android?.permissions ?? []);
   if (playManaged) permissions.delete('REQUEST_INSTALL_PACKAGES');
   else permissions.add('REQUEST_INSTALL_PACKAGES');

@@ -39,7 +39,16 @@ export async function installSampleSeed(): Promise<void> {
     coreSha: sampleManifest.files.core.sha256,
     detailsSha: null,
   };
-  await cache.writeBundle(seedMeta, JSON.stringify(sampleCore));
+  // Best-effort only: callers still paint the in-memory sample when disk is full
+  // or a newer revisioned cache rejects the write.
+  try {
+    await cache.writeBundle(seedMeta, JSON.stringify(sampleCore));
+  } catch (err) {
+    debugLog.warn(
+      'store',
+      `sample cache seed failed (continuing in-memory): ${String((err as Error)?.message ?? err)}`,
+    );
+  }
 }
 
 /** Coalesce concurrent ensure* calls; `request` supersedes stale product-history writes. */
