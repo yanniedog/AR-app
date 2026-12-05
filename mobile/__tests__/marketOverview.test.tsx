@@ -19,6 +19,9 @@ jest.mock('../src/components/BankInsights', () => ({ BankMovesFeed: jest.require
   mockFeedRenders();
   return jest.requireActual('react').createElement('BankMovesFeed', props);
 }), MoversLeaderboard: 'MoversLeaderboard' }));
+jest.mock('../src/components/market/BankFavourabilityBoard', () => ({
+  BankFavourabilityBoard: 'BankFavourabilityBoard',
+}));
 jest.mock('../src/components/Screen', () => ({ ScreenScrollView: 'ScreenScrollView' }));
 jest.mock('../src/components/controls', () => ({ SegmentedControl: 'SegmentedControl' }));
 jest.mock('../src/components/feedback', () => ({ ScreenSkeleton: 'ScreenSkeleton' }));

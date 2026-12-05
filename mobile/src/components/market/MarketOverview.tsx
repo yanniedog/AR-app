@@ -7,6 +7,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AppState, View } from 'react-native';
 
 import { BankMovesFeed, MoversLeaderboard } from '../../components/BankInsights';
+import { BankFavourabilityBoard } from '../../components/market/BankFavourabilityBoard';
 import { ScreenScrollView } from '../../components/Screen';
 import { SegmentedControl } from '../../components/controls';
 import { ScreenSkeleton } from '../../components/feedback';
@@ -66,6 +67,7 @@ export default function MarketOverview() {
   const [retrying, setRetrying] = useState(false);
   // Behaviour-first: movers visible on first paint (who moved / magnitude).
   const [moversOpen, setMoversOpen] = useState(true);
+  const [favourabilityOpen, setFavourabilityOpen] = useState(true);
   const [feedLimit, setFeedLimit] = useState(FEED_PREVIEW);
   const [layoutReady, setLayoutReady] = useState(false);
   const [feedEvidence, setFeedEvidence] = useState<FeedRenderEvidence>(() =>
@@ -224,15 +226,20 @@ export default function MarketOverview() {
     if (!payload) return { unavailableReason: 'Bank observations unavailable' };
     setMoversOpen(open => !open);
   }, [payload]);
+  const toggleFavourability = useCallback(() => {
+    if (!payload) return { unavailableReason: 'Bank observations unavailable' };
+    setFavourabilityOpen(open => !open);
+  }, [payload]);
   const auditActions = useMemo(() => ({
     'market.open': () => undefined,
     'changes.section.next': changeSection,
     'changes.movers.toggle': toggleMovers,
+    'changes.favourability.toggle': toggleFavourability,
     'market.history.open': openHistory,
     'market.outlook.open': openTrends,
     'market.rba.open': openRba,
     'market.response.open': openResponse,
-  }), [changeSection, openHistory, openRba, openResponse, openTrends, toggleMovers]);
+  }), [changeSection, openHistory, openRba, openResponse, openTrends, toggleFavourability, toggleMovers]);
   const observation = latestCashRateObservation(calendar, core?.rba ?? [], now);
   const cashRate = observation?.rate ?? null;
   const cashRateDate = observation?.date;
@@ -240,7 +247,7 @@ export default function MarketOverview() {
   const meeting = coverage.unresolvedMeeting ?? nextMeeting(calendar, now);
   const factsRevision = [coreSha, calendarSha, cashRate, cashRateDate, source, offline, meeting?.date, coverage.status].join(':');
   const activeFactsRevision = useRef(factsRevision); activeFactsRevision.current = factsRevision;
-  const renderRevision = revisionTracker.current.update([feedRenderRevision, moversOpen, factsRevision]);
+  const renderRevision = revisionTracker.current.update([feedRenderRevision, moversOpen, favourabilityOpen, factsRevision]);
   usePerformanceAuditSurface({
     id: 'market.overview',
     routeKey: '/market',
@@ -324,9 +331,14 @@ export default function MarketOverview() {
       </View>
       <SegmentedControl options={sectionOptions} value={activeSection} onChange={setActiveSection} />
       {payload ? (
-        <Disclosure title="30-day movers" open={moversOpen} onToggle={toggleMovers}>
-          <MoversLeaderboard payload={payload} section={activeSection} />
-        </Disclosure>
+        <>
+          <Disclosure title="30-day movers" open={moversOpen} onToggle={toggleMovers}>
+            <MoversLeaderboard payload={payload} section={activeSection} />
+          </Disclosure>
+          <Disclosure title="Customer benefit" open={favourabilityOpen} onToggle={toggleFavourability}>
+            <BankFavourabilityBoard payload={payload} section={activeSection} />
+          </Disclosure>
+        </>
       ) : null}
       <View style={{ gap: 12 }}>
         <SectionHeading title="Recent movements" action={<AppText variant="small" color="textMuted">{payload ? uiDate(payload.run_date) : uiLabel("Unavailable")}</AppText>} />
