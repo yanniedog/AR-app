@@ -1,0 +1,319 @@
+[
+ {
+  "label": "Verified · 1.0.481",
+  "at": [
+   384,
+   117
+  ]
+ },
+ {
+  "label": "Install verified update",
+  "flags": "tap",
+  "at": [
+   304,
+   201
+  ]
+ },
+ {
+  "label": "Install",
+  "at": [
+   304,
+   201
+  ]
+ },
+ {
+  "label": "Dismiss update banner",
+  "flags": "tap",
+  "at": [
+   644,
+   201
+  ]
+ },
+ {
+  "label": "Rates",
+  "at": [
+   361,
+   331
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   673,
+   331
+  ]
+ },
+ {
+  "label": "Pending · Observed: 5 Dec 2026 · Pending: 5 Dec 2026",
+  "at": [
+   387,
+   479
+  ]
+ },
+ {
+  "label": "Home loans",
+  "flags": "tap",
+  "at": [
+   134,
+   629
+  ]
+ },
+ {
+  "label": "Home loans",
+  "at": [
+   133,
+   627
+  ]
+ },
+ {
+  "label": "Savings",
+  "flags": "tap,sel",
+  "at": [
+   360,
+   629
+  ]
+ },
+ {
+  "label": "Savings",
+  "at": [
+   360,
+   627
+  ]
+ },
+ {
+  "label": "Term deposits",
+  "flags": "tap",
+  "at": [
+   587,
+   629
+  ]
+ },
+ {
+  "label": "Term deposits",
+  "at": [
+   586,
+   627
+  ]
+ },
+ {
+  "label": "Search",
+  "flags": "tap",
+  "at": [
+   386,
+   751
+  ]
+ },
+ {
+  "label": "Temporary filters",
+  "flags": "tap",
+  "at": [
+   80,
+   873
+  ]
+ },
+ {
+  "label": "Filter",
+  "at": [
+   80,
+   895
+  ]
+ },
+ {
+  "label": "Sort · Ongoing rate",
+  "flags": "tap",
+  "at": [
+   211,
+   873
+  ]
+ },
+ {
+  "label": "Ongoing",
+  "at": [
+   211,
+   895
+  ]
+ },
+ {
+  "label": "Compare",
+  "flags": "tap",
+  "at": [
+   363,
+   873
+  ]
+ },
+ {
+  "label": "Compare",
+  "at": [
+   363,
+   895
+  ]
+ },
+ {
+  "label": "Lenders",
+  "flags": "tap",
+  "at": [
+   512,
+   873
+  ]
+ },
+ {
+  "label": "Lenders",
+  "at": [
+   512,
+   895
+  ]
+ },
+ {
+  "label": "Search actions",
+  "flags": "tap",
+  "at": [
+   640,
+   873
+  ]
+ },
+ {
+  "label": "More",
+  "at": [
+   640,
+   895
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   1165
+  ]
+ },
+ {
+  "label": "Saved requirements · 2",
+  "at": [
+   360,
+   973
+  ]
+ },
+ {
+  "label": "Scope: All screens",
+  "at": [
+   360,
+   1025
+  ]
+ },
+ {
+  "label": "Catalogue: 731 products · 99 banks · 2,180 rates",
+  "at": [
+   360,
+   1077
+  ]
+ },
+ {
+  "label": "After saved requirements: 18 products · 3 banks · 33 rates",
+  "at": [
+   360,
+   1149
+  ]
+ },
+ {
+  "label": "Visible rates: 2",
+  "at": [
+   360,
+   1221
+  ]
+ },
+ {
+  "label": "Edit saved requirements",
+  "flags": "tap",
+  "at": [
+   240,
+   1301
+  ]
+ },
+ {
+  "label": "Edit saved requirements",
+  "at": [
+   240,
+   1302
+  ]
+ },
+ {
+  "label": "View Geelong Bank · History · Freshness · Unknown",
+  "flags": "tap",
+  "at": [
+   104,
+   1383
+  ]
+ },
+ {
+  "label": "Affinity Savers, Geelong Bank, Rate 4.85%, Ongoing · $2k–$100k, Tier #2, Advertised rate ↑ 50 bps · today, Freshness · U",
+  "id": "rate-card-Savings",
+  "flags": "tap",
+  "at": [
+   384,
+   1383
+  ]
+ },
+ {
+  "label": "Geelong Bank · Affinity Savers",
+  "id": "compact-product-name",
+  "at": [
+   384,
+   1384
+  ]
+ },
+ {
+  "label": "Save, Affinity Savers, Geelong Bank, Rate 4.85%",
+  "id": "rate-save:Geelong%20Bank%7CS8%7CTRANS_AND_SAVINGS_ACCOUNTS%7CAffinity%20Savers:2",
+  "flags": "tap",
+  "at": [
+   640,
+   1391
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap,sel",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]

@@ -1,0 +1,230 @@
+[
+ {
+  "label": "Navigate up",
+  "flags": "tap",
+  "at": [
+   56,
+   141
+  ]
+ },
+ {
+  "label": "Easy_Refinance_Plus",
+  "at": [
+   318,
+   142
+  ]
+ },
+ {
+  "label": "Share",
+  "flags": "tap",
+  "at": [
+   540,
+   141
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   640,
+   141
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   795
+  ]
+ },
+ {
+  "label": "Show Mortgage · History",
+  "flags": "tap",
+  "at": [
+   360,
+   343
+  ]
+ },
+ {
+  "label": "Mortgage · History",
+  "at": [
+   328,
+   343
+  ]
+ },
+ {
+  "label": "Hide Features",
+  "flags": "tap",
+  "at": [
+   360,
+   584
+  ]
+ },
+ {
+  "label": "Features",
+  "at": [
+   328,
+   584
+  ]
+ },
+ {
+  "label": "Redraw facility",
+  "at": [
+   190,
+   684
+  ]
+ },
+ {
+  "label": "Included",
+  "at": [
+   530,
+   684
+  ]
+ },
+ {
+  "label": "Card access",
+  "at": [
+   190,
+   744
+  ]
+ },
+ {
+  "label": "Visa Debit card",
+  "at": [
+   530,
+   744
+  ]
+ },
+ {
+  "label": "Hide Eligibility",
+  "flags": "tap",
+  "at": [
+   360,
+   973
+  ]
+ },
+ {
+  "label": "Eligibility",
+  "at": [
+   328,
+   973
+  ]
+ },
+ {
+  "label": "Business applicants",
+  "at": [
+   190,
+   1073
+  ]
+ },
+ {
+  "label": "Required · Conditions: Unverified",
+  "at": [
+   530,
+   1093
+  ]
+ },
+ {
+  "label": "Individual applicants",
+  "at": [
+   190,
+   1173
+  ]
+ },
+ {
+  "label": "Required · Conditions: Unverified",
+  "at": [
+   530,
+   1193
+  ]
+ },
+ {
+  "label": "Minimum age",
+  "at": [
+   190,
+   1273
+  ]
+ },
+ {
+  "label": "18 years",
+  "at": [
+   530,
+   1273
+  ]
+ },
+ {
+  "label": "Residency status",
+  "at": [
+   190,
+   1333
+  ]
+ },
+ {
+  "label": "Unknown",
+  "at": [
+   530,
+   1333
+  ]
+ },
+ {
+  "label": "Other criterion · 2",
+  "at": [
+   190,
+   1383
+  ]
+ },
+ {
+  "label": "Unknown",
+  "at": [
+   530,
+   1383
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap,sel",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "sel",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]

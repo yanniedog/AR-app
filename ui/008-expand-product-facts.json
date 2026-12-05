@@ -1,0 +1,228 @@
+[
+ {
+  "label": "Navigate up",
+  "flags": "tap",
+  "at": [
+   56,
+   141
+  ]
+ },
+ {
+  "label": "Momentum Home Loan 60-80LVR - Owner Occupier - Variable - P&I SO",
+  "at": [
+   318,
+   142
+  ]
+ },
+ {
+  "label": "Share",
+  "flags": "tap",
+  "at": [
+   540,
+   141
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   640,
+   141
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   795
+  ]
+ },
+ {
+  "label": "Hide Product facts",
+  "flags": "tap",
+  "at": [
+   360,
+   248
+  ]
+ },
+ {
+  "label": "Product facts",
+  "at": [
+   328,
+   235
+  ]
+ },
+ {
+  "label": "Features",
+  "at": [
+   360,
+   335
+  ]
+ },
+ {
+  "label": "Digital banking",
+  "at": [
+   190,
+   391
+  ]
+ },
+ {
+  "label": "Conditions apply · Conditions: Unverified",
+  "at": [
+   530,
+   411
+  ]
+ },
+ {
+  "label": "Early / extra repayments",
+  "at": [
+   190,
+   491
+  ]
+ },
+ {
+  "label": "Conditions apply · Conditions: Unverified",
+  "at": [
+   530,
+   511
+  ]
+ },
+ {
+  "label": "NPP payments",
+  "at": [
+   190,
+   591
+  ]
+ },
+ {
+  "label": "Yes",
+  "at": [
+   530,
+   591
+  ]
+ },
+ {
+  "label": "PayID",
+  "at": [
+   190,
+   651
+  ]
+ },
+ {
+  "label": "Conditions apply · Conditions: Unverified",
+  "at": [
+   530,
+   671
+  ]
+ },
+ {
+  "label": "Offset account",
+  "at": [
+   190,
+   751
+  ]
+ },
+ {
+  "label": "Conditions apply · Conditions: Unverified",
+  "at": [
+   530,
+   771
+  ]
+ },
+ {
+  "label": "Other feature · 9",
+  "at": [
+   190,
+   851
+  ]
+ },
+ {
+  "label": "Conditions apply · Conditions: Unverified",
+  "at": [
+   530,
+   871
+  ]
+ },
+ {
+  "label": "Redraw facility",
+  "at": [
+   190,
+   951
+  ]
+ },
+ {
+  "label": "Conditions apply · Conditions: Unverified",
+  "at": [
+   530,
+   971
+  ]
+ },
+ {
+  "label": "Show Documents",
+  "flags": "tap",
+  "at": [
+   360,
+   1220
+  ]
+ },
+ {
+  "label": "Documents",
+  "at": [
+   328,
+   1220
+  ]
+ },
+ {
+  "label": "Conditions",
+  "at": [
+   360,
+   1378
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap,sel",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]

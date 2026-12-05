@@ -1,0 +1,248 @@
+[
+ {
+  "label": "Verified · 1.0.481",
+  "at": [
+   384,
+   117
+  ]
+ },
+ {
+  "label": "Install verified update",
+  "flags": "tap",
+  "at": [
+   304,
+   201
+  ]
+ },
+ {
+  "label": "Install",
+  "at": [
+   304,
+   201
+  ]
+ },
+ {
+  "label": "Dismiss update banner",
+  "flags": "tap",
+  "at": [
+   644,
+   201
+  ]
+ },
+ {
+  "label": "Back",
+  "flags": "tap",
+  "at": [
+   70,
+   331
+  ]
+ },
+ {
+  "label": "ANZ",
+  "at": [
+   191,
+   331
+  ]
+ },
+ {
+  "label": "Share",
+  "flags": "tap",
+  "at": [
+   572,
+   331
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   672,
+   331
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   894
+  ]
+ },
+ {
+  "label": "ANZ",
+  "at": [
+   72,
+   414
+  ]
+ },
+ {
+  "label": "ANZ Advance Notice Term Deposit",
+  "at": [
+   414,
+   384
+  ]
+ },
+ {
+  "label": "ANZ",
+  "flags": "tap",
+  "at": [
+   188,
+   432
+  ]
+ },
+ {
+  "label": "ANZ",
+  "at": [
+   168,
+   404
+  ]
+ },
+ {
+  "label": "Term deposits",
+  "at": [
+   414,
+   488
+  ]
+ },
+ {
+  "label": "Provider website",
+  "flags": "tap",
+  "at": [
+   215,
+   638
+  ]
+ },
+ {
+  "label": "Provider website",
+  "at": [
+   241,
+   638
+  ]
+ },
+ {
+  "label": "Rate",
+  "at": [
+   360,
+   779
+  ]
+ },
+ {
+  "label": "1.75%",
+  "id": "selected-offer-rate",
+  "at": [
+   360,
+   847
+  ]
+ },
+ {
+  "label": "Bank updated 23 Sept 2026 · Checked 5 Dec 2026",
+  "at": [
+   360,
+   927
+  ]
+ },
+ {
+  "label": "Save",
+  "flags": "tap",
+  "at": [
+   190,
+   1077
+  ]
+ },
+ {
+  "label": "Save",
+  "at": [
+   217,
+   1078
+  ]
+ },
+ {
+  "label": "Calculate",
+  "flags": "tap",
+  "at": [
+   530,
+   1077
+  ]
+ },
+ {
+  "label": "Calculate",
+  "at": [
+   531,
+   1077
+  ]
+ },
+ {
+  "label": "Hide Rate details",
+  "flags": "tap",
+  "at": [
+   360,
+   1303
+  ]
+ },
+ {
+  "label": "Rate details",
+  "at": [
+   328,
+   1303
+  ]
+ },
+ {
+  "label": "Rate type",
+  "at": [
+   315,
+   1388
+  ]
+ },
+ {
+  "label": "Fixed",
+  "at": [
+   655,
+   1388
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap,sel",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]

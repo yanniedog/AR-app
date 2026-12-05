@@ -1,0 +1,138 @@
+{
+ "count": 20,
+ "flagged": 4,
+ "sheets": [
+  1,
+  2
+ ],
+ "results": [
+  {
+   "name": "browse",
+   "why": "home rates list, incl. early first page after eligibility is ready, then the settled page (rows must not shift); stacked product rows sit 8 dp apart; mortgage estimates show the repayment basis and P&I term beside the amount, with P&I and Interest only in dedicated cyan and lavender label colours respectively (check both appear, neither reuses blue action or amber warning colours, and the amount and term stay neutral; a selected P&I filter must exclude every interest-only row, including eligibility-unverified rows, while results update); TD term and payment frequency, and recovery of saved Savings matches after resetting an empty search, are checked in the real-use session",
+   "flags": [],
+   "thumb": true
+  },
+  {
+   "name": "watchlist",
+   "why": "Saved tab is selected and its exact saved offers are visible; only rates that match the entered balance remain selectable for comparison, Compare changes to Done, and selected rows remain stable",
+   "flags": [],
+   "thumb": true
+  },
+  {
+   "name": "research-policy-path",
+   "why": "Expanded Policy path chart: the actual cash-rate step reaches the latest qualifying hold marker after the last rate change.",
+   "flags": [],
+   "thumb": true
+  },
+  {
+   "name": "product-disclosures",
+   "why": "Check distinct legacy features, eligibility and constraints alongside normalised facts on the published Easy Refinance Plus product.",
+   "flags": [
+    "3 log errors opening"
+   ],
+   "thumb": true
+  },
+  {
+   "name": "trends",
+   "why": "Trends charts and window selector; check source and cadence on historical CPI observations",
+   "flags": [],
+   "thumb": true
+  },
+  {
+   "name": "search",
+   "why": "Savings list, saved requirement and visible counts, recovery action when all matches are hidden",
+   "flags": [],
+   "thumb": true
+  },
+  {
+   "name": "bank-rates",
+   "why": "bank rates",
+   "flags": [],
+   "thumb": true
+  },
+  {
+   "name": "compare",
+   "why": "compare",
+   "flags": [],
+   "thumb": true
+  },
+  {
+   "name": "audit-stall-timeout",
+   "why": "The stored stall timeout is visible after settings hydration",
+   "flags": [
+    "step error: timeout waiting for {\"contains\":\"Stall timeout\"}"
+   ],
+   "thumb": true
+  },
+  {
+   "name": "projections",
+   "why": "Mortgage projection inputs: balance and Years remaining finish above the Variable rate and Fixed rate strip, with 48 dp controls and no premature validation on a blank fixed period",
+   "flags": [],
+   "thumb": true
+  },
+  {
+   "name": "product-facts",
+   "why": "Expanded mortgage facts: check grouped generic rows, their occurrence counts, and linked source rows",
+   "flags": [
+    "3 log errors opening"
+   ],
+   "thumb": true
+  },
+  {
+   "name": "rba",
+   "why": "Cash-rate value, latest effective observation date and source on the RBA outlook",
+   "flags": [],
+   "thumb": true
+  },
+  {
+   "name": "rba-scrolled",
+   "why": "RBA lower sections and history chart",
+   "flags": [],
+   "thumb": true
+  },
+  {
+   "name": "rba-response",
+   "why": "RBA response",
+   "flags": [],
+   "thumb": true
+  },
+  {
+   "name": "settings",
+   "why": "Settings Data and App update status for the currently offered APK. When an update is available and What's new is open, verify the Full changelog link has a 48 dp touch target.",
+   "flags": [],
+   "thumb": true
+  },
+  {
+   "name": "debug-log",
+   "why": "Debug log export and upload controls remain visible while actions share the busy state",
+   "flags": [],
+   "thumb": true
+  },
+  {
+   "name": "profile",
+   "why": "Open the Savings Features selector and verify each option row fills the sheet width with a stable label and checkbox; PayID must remain visible and enabled.",
+   "flags": [],
+   "thumb": true
+  },
+  {
+   "name": "product-history",
+   "why": "Fresh-install Income Plus 12-month monthly-interest detail: visibly verify the selected 5.50% offer and its advertised-rate movement from 5.30% to 5.50%, up 20 bps",
+   "flags": [],
+   "thumb": true
+  },
+  {
+   "name": "bank-history",
+   "why": "Dated ANZ term-deposit lender history and move detail: verify the timeframe strip and aggregate event remain visible when exact selected-offer attribution is unavailable, without presenting the aggregate movement as an individual offer change",
+   "flags": [
+    "step error: timeout waiting for {\"label\":\"Move detail\"}"
+   ],
+   "thumb": true
+  },
+  {
+   "name": "mortgage-history",
+   "why": "Home loan history: benchmark ribbon at the user's LVR and above (default 80%), 1 year default, product line at the selected rate (labelled Selected rate when another tier leads), missing observations counted from first observation, and the Provider website link",
+   "flags": [],
+   "thumb": true
+  }
+ ]
+}
