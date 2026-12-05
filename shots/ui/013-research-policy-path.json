@@ -1,0 +1,240 @@
+[
+ {
+  "label": "Verified · 1.0.487",
+  "at": [
+   384,
+   117
+  ]
+ },
+ {
+  "label": "Install verified update",
+  "flags": "tap",
+  "at": [
+   304,
+   201
+  ]
+ },
+ {
+  "label": "Install",
+  "at": [
+   304,
+   201
+  ]
+ },
+ {
+  "label": "Dismiss update banner",
+  "flags": "tap",
+  "at": [
+   644,
+   201
+  ]
+ },
+ {
+  "label": "Back",
+  "flags": "tap",
+  "at": [
+   70,
+   331
+  ]
+ },
+ {
+  "label": "Trends",
+  "at": [
+   215,
+   331
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   672,
+   331
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   894
+  ]
+ },
+ {
+  "label": "Home loans · 30 days · 31 Observed · 4 Dec 2026 · Min 5.99% · Median 7.02% · Mean 7.06% · Max 7.49%",
+  "at": [
+   360,
+   489
+  ]
+ },
+ {
+  "label": "History",
+  "at": [
+   396,
+   467
+  ]
+ },
+ {
+  "label": "Cash rate · 4.85%",
+  "at": [
+   360,
+   615
+  ]
+ },
+ {
+  "label": "Cash rate · 4.85%",
+  "at": [
+   189,
+   615
+  ]
+ },
+ {
+  "label": "Previous date",
+  "flags": "tap",
+  "at": [
+   80,
+   727
+  ]
+ },
+ {
+  "label": "4 Dec 2026",
+  "at": [
+   360,
+   667
+  ]
+ },
+ {
+  "label": "5.99% – 7.49%",
+  "at": [
+   360,
+   707
+  ]
+ },
+ {
+  "label": "Median · 7.02%",
+  "at": [
+   360,
+   747
+  ]
+ },
+ {
+  "label": "Mean · 7.06%",
+  "at": [
+   360,
+   787
+  ]
+ },
+ {
+  "label": "Next date",
+  "flags": "tap",
+  "at": [
+   640,
+   727
+  ]
+ },
+ {
+  "label": "Research views",
+  "flags": "tap",
+  "at": [
+   360,
+   887
+  ]
+ },
+ {
+  "label": "Research views",
+  "at": [
+   360,
+   888
+  ]
+ },
+ {
+  "label": "Hide Economy",
+  "flags": "tap",
+  "at": [
+   360,
+   1152
+  ]
+ },
+ {
+  "label": "Economy",
+  "at": [
+   328,
+   1152
+  ]
+ },
+ {
+  "label": "Economy",
+  "at": [
+   291,
+   1260
+  ]
+ },
+ {
+  "label": "Refresh",
+  "flags": "tap",
+  "at": [
+   635,
+   1260
+  ]
+ },
+ {
+  "label": "Refresh",
+  "at": [
+   635,
+   1260
+  ]
+ },
+ {
+  "label": "Signals · Higher 2 · Lower 1 · Balanced 5 · Forecast · Excluded",
+  "at": [
+   360,
+   1352
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap,sel",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "sel",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]

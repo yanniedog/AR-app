@@ -1,0 +1,285 @@
+[
+ {
+  "label": "Verified · 1.0.488",
+  "at": [
+   384,
+   117
+  ]
+ },
+ {
+  "label": "Install verified update",
+  "flags": "tap",
+  "at": [
+   304,
+   201
+  ]
+ },
+ {
+  "label": "Install",
+  "at": [
+   304,
+   201
+  ]
+ },
+ {
+  "label": "Dismiss update banner",
+  "flags": "tap",
+  "at": [
+   644,
+   201
+  ]
+ },
+ {
+  "label": "Market",
+  "at": [
+   360,
+   331
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   672,
+   331
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   894
+  ]
+ },
+ {
+  "label": "Pending · Observed: 5 Dec 2026 · Pending: 5 Dec 2026",
+  "at": [
+   387,
+   503
+  ]
+ },
+ {
+  "label": "Cash rate",
+  "at": [
+   182,
+   657
+  ]
+ },
+ {
+  "label": "4.85%",
+  "at": [
+   182,
+   709
+  ]
+ },
+ {
+  "label": "Next decision",
+  "at": [
+   526,
+   709
+  ]
+ },
+ {
+  "label": "4 Nov 2026",
+  "at": [
+   182,
+   761
+  ]
+ },
+ {
+  "label": "8 Dec 2026",
+  "at": [
+   526,
+   757
+  ]
+ },
+ {
+  "label": "Bank response",
+  "flags": "tap",
+  "at": [
+   192,
+   863
+  ]
+ },
+ {
+  "label": "Bank response",
+  "at": [
+   192,
+   863
+  ]
+ },
+ {
+  "label": "Bank rates",
+  "flags": "tap",
+  "at": [
+   528,
+   863
+  ]
+ },
+ {
+  "label": "Bank rates",
+  "at": [
+   529,
+   863
+  ]
+ },
+ {
+  "label": "RBA",
+  "flags": "tap",
+  "at": [
+   192,
+   978
+  ]
+ },
+ {
+  "label": "RBA",
+  "at": [
+   193,
+   978
+  ]
+ },
+ {
+  "label": "Trends",
+  "flags": "tap",
+  "at": [
+   528,
+   978
+  ]
+ },
+ {
+  "label": "Trends",
+  "at": [
+   529,
+   978
+  ]
+ },
+ {
+  "label": "Home loans",
+  "flags": "tap,sel",
+  "at": [
+   134,
+   1123
+  ]
+ },
+ {
+  "label": "Home loans",
+  "at": [
+   133,
+   1121
+  ]
+ },
+ {
+  "label": "Savings",
+  "flags": "tap",
+  "at": [
+   360,
+   1123
+  ]
+ },
+ {
+  "label": "Savings",
+  "at": [
+   360,
+   1121
+  ]
+ },
+ {
+  "label": "Term deposits",
+  "flags": "tap",
+  "at": [
+   587,
+   1123
+  ]
+ },
+ {
+  "label": "Term deposits",
+  "at": [
+   586,
+   1121
+  ]
+ },
+ {
+  "label": "Recent movements",
+  "at": [
+   269,
+   1247
+  ]
+ },
+ {
+  "label": "5 Dec 2026",
+  "at": [
+   617,
+   1239
+  ]
+ },
+ {
+  "label": "Last 7 days · 5 banks · ↑ 2 · ↓ 3",
+  "id": "market-pulse",
+  "at": [
+   360,
+   1319
+  ]
+ },
+ {
+  "label": "Easy Street · Decrease · Home loans · Average −55.0 bps · 3/13 products · 5 Dec 2026 · Median 6.69% → 6.54%",
+  "flags": "tap",
+  "at": [
+   360,
+   1378
+  ]
+ },
+ {
+  "label": "Easy Street",
+  "at": [
+   314,
+   1388
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap,sel",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "sel",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]
