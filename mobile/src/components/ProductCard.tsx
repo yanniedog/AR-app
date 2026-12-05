@@ -43,8 +43,13 @@ import { scopedFinancialConditionFacts, type ScopedFinancialConditionPresentatio
 import { uiAccessBadge, uiConditionTag, uiListedLvr, uiLoanPurpose, uiMortgageStructure } from '../lib/financialUiCopy';
 import { uiCount, uiJoin, uiLabel, uiMoney, uiProductName, uiProviderName, uiProviderShort, type UiChild, type UiCopy, type UiText } from '../lib/uiCopy';
 import { productSaveIdentity } from '../lib/productSaveIdentity';
-import { RateRowObservationChips } from './rates/RateObservationChips';
+import {
+  observationChipRailWidth,
+  RateRowObservationChips,
+  useObservationNow,
+} from './rates/RateObservationChips';
 import { rateObservationChips } from '../data/rateObservationChips';
+import type { EvidenceAssetStatus } from '../data/displayEvidenceFacts';
 
 function chips(row: RateRow, section: SectionKey, conditional: boolean, conditions: ScopedFinancialConditionPresentation): UiText[] {
   const out: UiText[] = [];
@@ -228,12 +233,26 @@ function ProductCardView({
   const offline = useStore(state => state.offline);
   const runDate = useStore(state => state.core?.run_date ?? null);
   const nextDueUtc = useStore(state => state.manifest?.schedule?.next_due_utc ?? null);
+  const coverage = useStore(state => state.core?.coverage ?? null);
+  const assetStatus = useStore(state => state.coreAssetState?.status ?? undefined) as EvidenceAssetStatus | undefined;
+  const assetReason = useStore(state => {
+    const asset = state.coreAssetState;
+    if (!asset) return null;
+    return asset.status === 'partial' ? asset.reason
+      : asset.status === 'unavailable' ? asset.reason
+        : asset.status === 'error' ? asset.error
+          : null;
+  });
+  const observationNow = useObservationNow(nextDueUtc);
   const observation = rateObservationChips({
-    lastUpdated: row.last_updated,
     runDate,
     source,
     offline,
     nextDueUtc,
+    coverage,
+    assetStatus,
+    assetReason,
+    now: observationNow,
   });
   const openLender = onLongPress ?? (() => openBank(row.provider, { section }));
   const joinFacts = (facts: readonly UiText[]) => uiJoin(...facts.flatMap((fact, index) => index ? [uiLabel(' · '), fact] : [fact]));
@@ -274,8 +293,10 @@ function ProductCardView({
   const availableTextWidth = measuredWidth - lenderWidth - COMPACT_ROW.action - (lenderWidth ? 4 : 3) * COMPACT_ROW.gap;
   const detailWidths = compactProductRowLayout(measuredWidth, fontScale, rateText, secondaryText,
     facet, statusIcons.length, 0, 0, tierIndex);
+  const observationWidth = observationChipRailWidth(observation, fontScale);
   const scrollFacts = !enlargedText && Math.max(
-    detailWidths.primary + detailWidths.secondary + (secondaryText ? 6 : 0), detailWidths.facet + 4,
+    detailWidths.primary + detailWidths.secondary + (secondaryText ? 6 : 0),
+    detailWidths.facet + 4 + observationWidth + COMPACT_ROW.gap,
   ) > availableTextWidth;
   const factsOffset = React.useRef(0);
   const onRowLayout = (event: LayoutChangeEvent) => {
@@ -453,7 +474,7 @@ function ProductCardView({
                 </View> : null}
                 <View testID="compact-observation-cell" onLayout={recordRegion('observation')}
                   style={{ flexShrink: enlargedText ? 1 : 0, maxWidth: enlargedText ? '100%' : undefined }}>
-                  <RateRowObservationChips row={row} />
+                  <RateRowObservationChips />
                 </View>
               </View>
             </ProductFactViewport>

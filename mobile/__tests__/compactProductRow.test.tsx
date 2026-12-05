@@ -47,6 +47,7 @@ function render(exact: RateRow = row, props: Partial<React.ComponentProps<typeof
     prefs: { mortgageRateMetric: 'comparison' },
     source: 'remote',
     offline: false,
+    coreAssetState: { status: 'live', data: f.coreIntegrity },
     manifest: {
       ...f.manifest,
       schedule: { ...(f.manifest as { schedule?: object }).schedule, label: 'daily', next_due_utc: '2026-12-06T01:00:00Z' },
@@ -69,8 +70,14 @@ test.each([[320, 1], [360, 1], [411, 1], [320, 2], [360, 3]])('keeps a fixed thr
   try {
     expect(tree.root.findByProps({ testID: 'compact-product-row' }).props.style.height)
       .toBe(fontScale > 1 ? undefined : COMPACT_ROW.minHeight);
-    expect(tree.root.findAllByType(ScrollView)).toHaveLength(0);
-    expect(tree.root.findAllByProps({ testID: 'compact-product-scroll' })).toHaveLength(0);
+    // Observation date chips participate in the overflow budget: narrow rows may
+    // scrub facts horizontally so the Observed pill is never clipped.
+    if (fontScale > 1) {
+      expect(tree.root.findAllByType(ScrollView)).toHaveLength(0);
+      expect(tree.root.findAllByProps({ testID: 'compact-product-scroll' })).toHaveLength(0);
+    } else {
+      expect(tree.root.findByProps({ testID: 'compact-observation-cell' })).toBeTruthy();
+    }
     const name = tree.root.findByProps({ testID: 'compact-product-name' });
     const line2 = tree.root.findByProps({ testID: 'compact-product-line2' });
     const metrics = tree.root.findByProps({ testID: 'compact-product-metrics' });
@@ -213,12 +220,17 @@ test('omits redundant BankAvatar when showLenderAction is false and keeps lender
 });
 
 test('width corrections keep facts and product name mounted without remounting', () => {
+  // Start wide enough that observation chips do not toggle scroll mode on layout.
+  mockDimensions = { ...mockDimensions, width: 1400 };
   const tree = render();
   try {
+    act(() => tree.root.findByProps({ testID: 'compact-product-row' }).props.onLayout({
+      nativeEvent: { layout: { width: 1400, height: 56 } },
+    }));
     const originalName = tree.root.findByProps({ testID: 'compact-product-name' });
     const originalMetric = tree.root.findByProps({ testID: 'compact-primary-rate' });
     act(() => tree.root.findByProps({ testID: 'compact-product-row' }).props.onLayout({
-      nativeEvent: { layout: { width: 1400, height: 56 } },
+      nativeEvent: { layout: { width: 1200, height: 56 } },
     }));
     expect(tree.root.findByProps({ testID: 'compact-product-name' })).toBe(originalName);
     expect(tree.root.findByProps({ testID: 'compact-primary-rate' })).toBe(originalMetric);

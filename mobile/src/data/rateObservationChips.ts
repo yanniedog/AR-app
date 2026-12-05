@@ -1,8 +1,8 @@
-import { displayEvidenceFacts, type EvidenceKind } from './displayEvidenceFacts';
+import { displayEvidenceFacts, type EvidenceAssetStatus, type EvidenceKind, type EvidenceInput } from './displayEvidenceFacts';
 import { freshnessDeadlineUtc } from './displayEvidence';
 import { CURRENT_V1_APP_HEALTH_SOURCE_CONTRACT } from '../lib/appHealth/sourceContract';
 import { uiDate, uiJoin, uiLabel, type UiText } from '../lib/uiCopy';
-import type { PayloadSource } from '../types';
+import type { PayloadCoverage, PayloadSource } from '../types';
 
 export type RateObservationStatus =
   | 'stale'
@@ -17,25 +17,30 @@ export interface RateObservationChipModel {
   readonly observedDay: string | null;
   readonly status: RateObservationStatus | null;
   readonly dateLabel: UiText;
+  readonly dateChipLabel: UiText;
   readonly statusLabel: UiText | null;
   readonly accessibilityLabel: UiText;
 }
 
-const YMD = /^(\d{4})-(\d{2})-(\d{2})/;
+/** Complete calendar day or ISO instant; reject malformed suffixes. */
+const SUPPORTED_INSTANT = /^\d{4}-\d{2}-\d{2}(?:T[\d:.+\-Z]+)?$/;
 
-/** Calendar day from an ISO date or instant; invalid calendar days stay unknown. */
+/** Calendar day from a complete supported date or instant; invalid values stay unknown. */
 export function observationDay(value: string | null | undefined): string | null {
   if (!value) return null;
-  const match = YMD.exec(String(value).trim());
+  const trimmed = String(value).trim();
+  if (!SUPPORTED_INSTANT.test(trimmed) || !Number.isFinite(Date.parse(trimmed))) return null;
+  const day = trimmed.slice(0, 10);
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(day);
   if (!match) return null;
   const year = Number(match[1]);
   const month = Number(match[2]);
-  const day = Number(match[3]);
-  const parsed = new Date(Date.UTC(year, month - 1, day));
+  const date = Number(match[3]);
+  const parsed = new Date(Date.UTC(year, month - 1, date));
   return parsed.getUTCFullYear() === year
     && parsed.getUTCMonth() === month - 1
-    && parsed.getUTCDate() === day
-    ? `${match[1]}-${match[2]}-${match[3]}`
+    && parsed.getUTCDate() === date
+    ? day
     : null;
 }
 
@@ -65,40 +70,50 @@ function statusLabel(status: RateObservationStatus): UiText {
 }
 
 export interface RateObservationChipInput {
-  /** Exact row observation when published; otherwise the payload run date. */
-  lastUpdated?: string | null;
+  /** Dataset observation/publication day (`core.run_date`), never upstream `last_updated`. */
   runDate?: string | null;
   source: PayloadSource;
   offline: boolean;
   nextDueUtc?: string | null;
+  coverage?: PayloadCoverage | null;
+  assetStatus?: EvidenceAssetStatus;
+  assetReason?: string | null;
   now?: Date;
 }
 
 /**
  * Compact observed-date + status facts for Rates rows and headers.
- * Overdue uses the producer schedule + app-health grace — never raw age.
+ * Observed is the payload run date. Overdue uses producer schedule + grace only.
  */
 export function rateObservationChips(input: RateObservationChipInput): RateObservationChipModel {
-  const observedDay = observationDay(input.lastUpdated) ?? observationDay(input.runDate);
+  const observedDay = observationDay(input.runDate);
   const overdueAfterUtc = freshnessDeadlineUtc(
     input.nextDueUtc,
     CURRENT_V1_APP_HEALTH_SOURCE_CONTRACT.freshnessGraceMs,
   );
-  const presentation = displayEvidenceFacts({
+  const evidenceInput: EvidenceInput = {
     source: input.source,
     offline: input.offline,
     runDate: observedDay,
+    coverage: input.coverage ?? null,
+    assetStatus: input.assetStatus,
+    assetReason: input.assetReason,
     overdueAfterUtc,
-    hasUsableData: observedDay != null,
+    hasUsableData: observedDay != null || (input.assetStatus != null
+      && ['live', 'cached', 'sample', 'partial'].includes(input.assetStatus)),
     now: input.now,
-  });
+  };
+  const presentation = displayEvidenceFacts(evidenceInput);
   const status = statusFromEvidence(presentation.kind);
   const dateLabel = observedDay ? uiDate(observedDay) : uiLabel('Unknown');
+  // Visible pill stays compact (date only); a11y retains the Observed fact label.
+  const dateChipLabel = dateLabel;
   const statusText = status ? statusLabel(status) : null;
   return {
     observedDay,
     status,
     dateLabel,
+    dateChipLabel,
     statusLabel: statusText,
     accessibilityLabel: uiJoin(
       'Observed',
@@ -107,4 +122,14 @@ export function rateObservationChips(input: RateObservationChipInput): RateObser
       statusText ? uiJoin(' · ', statusText) : null,
     ),
   };
+}
+
+export function observationFreshnessDeadlineMs(nextDueUtc: string | null | undefined): number | null {
+  const deadline = freshnessDeadlineUtc(
+    nextDueUtc,
+    CURRENT_V1_APP_HEALTH_SOURCE_CONTRACT.freshnessGraceMs,
+  );
+  if (!deadline) return null;
+  const at = Date.parse(deadline);
+  return Number.isFinite(at) ? at : null;
 }

@@ -27,25 +27,34 @@ jest.mock('../src/theme/ThemeProvider', () => ({
 
 type Node = {
   props: Record<string, unknown>;
+  children: Node[] | string | null;
   findByProps(props: Record<string, unknown>): Node;
   findAllByProps(props: Record<string, unknown>): Node[];
+  findAllByType(type: unknown): Node[];
 };
 type Tree = ReactTestRenderer & { root: Node };
-
-beforeEach(() => {
-  mockState = {
-    core: { run_date: '2026-12-05' },
-    source: 'remote',
-    offline: false,
-    manifest: { schedule: { label: 'daily', next_due_utc: '2026-12-06T01:00:00Z' } },
-  };
-});
 
 function hostByTestId(tree: Tree, testID: string): Node {
   const match = tree.root.findAllByProps({ testID }).find(node => typeof node.props.accessibilityLabel === 'string');
   if (!match) throw new Error(`missing host ${testID}`);
   return match;
 }
+
+function pillText(tree: Tree, testID: string): string {
+  const pill = tree.root.findByProps({ testID });
+  const text = pill.findAllByType('AppText')[0]?.props.children;
+  return String(text);
+}
+
+beforeEach(() => {
+  mockState = {
+    core: { run_date: '2026-12-05', coverage: null },
+    source: 'remote',
+    offline: false,
+    coreAssetState: { status: 'live', data: {} },
+    manifest: { schedule: { label: 'daily', next_due_utc: '2026-12-06T01:00:00Z' } },
+  };
+});
 
 test('header chips show Observed date for the payload run_date', () => {
   let tree!: Tree;
@@ -54,42 +63,50 @@ test('header chips show Observed date for the payload run_date', () => {
   });
   expect(hostByTestId(tree, 'rates-observation-header').props.accessibilityLabel)
     .toBe('Observed: 5 Dec 2026');
-  expect(tree.root.findByProps({ testID: 'rates-observation-header-date' })).toBeTruthy();
+  expect(pillText(tree, 'rates-observation-header-date')).toBe('5 Dec 2026');
 });
 
-test('row chips prefer last_updated and append Stale when overdue', () => {
+test('row chips append Stale when overdue and show Partial for coverage gaps', () => {
   mockState = {
-    core: { run_date: '2026-12-05' },
+    core: {
+      run_date: '2026-12-01',
+      coverage: {
+        providers_attempted: 4,
+        providers_succeeded: 2,
+        counts: { providers_partial: 1, providers_failed: 1 },
+      },
+    },
     source: 'remote',
     offline: false,
+    coreAssetState: { status: 'partial', data: {}, reason: 'partial providers' },
     manifest: { schedule: { label: 'daily', next_due_utc: '2026-12-03T01:00:00Z' } },
   };
   let tree!: Tree;
   act(() => {
     tree = TestRenderer.create(
-      <RateRowObservationChips
-        row={{ last_updated: '2026-12-01T09:00:00Z' }}
-        now={new Date('2026-12-05T12:00:00Z')}
-      />,
+      <RateRowObservationChips now={new Date('2026-12-05T12:00:00Z')} />,
     ) as Tree;
   });
+  // Partial wins over overdue in displayEvidenceFacts ordering when coverage is partial.
   expect(hostByTestId(tree, 'rate-row-observation').props.accessibilityLabel)
-    .toBe('Observed: 1 Dec 2026 · Stale');
-  expect(tree.root.findByProps({ testID: 'rate-row-observation-status' })).toBeTruthy();
+    .toContain('Observed: 1 Dec 2026');
+  expect(pillText(tree, 'rate-row-observation-status')).toBe('Partial');
 });
 
-test('strip renders date and optional status pills from a closed model', () => {
+test('strip renders visible date and status pill text from a closed model', () => {
   const model = rateObservationChips({
     runDate: '2026-12-05',
     source: 'sample',
     offline: false,
+    assetStatus: 'sample',
     now: new Date('2026-12-05T10:00:00+11:00'),
   });
   let tree!: Tree;
   act(() => {
     tree = TestRenderer.create(<RateObservationChipStrip model={model} />) as Tree;
   });
-  expect(tree.root.findByProps({ testID: 'rate-observation-chips-status' })).toBeTruthy();
+  expect(pillText(tree, 'rate-observation-chips-date')).toBe('5 Dec 2026');
+  expect(pillText(tree, 'rate-observation-chips-status')).toBe('Sample');
   expect(hostByTestId(tree, 'rate-observation-chips').props.accessibilityLabel)
     .toBe('Observed: 5 Dec 2026 · Sample');
 });

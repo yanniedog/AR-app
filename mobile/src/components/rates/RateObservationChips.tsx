@@ -1,18 +1,19 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { View } from 'react-native';
 
 import {
+  observationFreshnessDeadlineMs,
   rateObservationChips,
   type RateObservationChipModel,
   type RateObservationStatus,
 } from '../../data/rateObservationChips';
 import { useStore } from '../../data/store';
-import type { PayloadSource, RateRow } from '../../types';
+import type { EvidenceAssetStatus } from '../../data/displayEvidenceFacts';
 import { useTheme } from '../../theme/ThemeProvider';
 import { AppText } from '../ui';
 import { uiJoin, uiLabel, type UiText } from '../../lib/uiCopy';
 import Ionicons from '../icons/AppIcon';
-import { COMPACT_ROW } from '../product/compactProductRow';
+import { COMPACT_ROW, compactFactWidth } from '../product/compactProductRow';
 
 const STATUS_TONE: Record<RateObservationStatus, 'textMuted' | 'warning' | 'danger' | 'primary'> = {
   stale: 'danger',
@@ -23,6 +24,56 @@ const STATUS_TONE: Record<RateObservationStatus, 'textMuted' | 'warning' | 'dang
   unavailable: 'danger',
   loading: 'textMuted',
 };
+
+const deadlineListeners = new Set<() => void>();
+let deadlineTimer: ReturnType<typeof setTimeout> | null = null;
+let deadlineScheduledFor: number | null = null;
+
+function armFreshnessDeadline(atMs: number): void {
+  if (deadlineScheduledFor === atMs) return;
+  if (deadlineTimer) clearTimeout(deadlineTimer);
+  deadlineScheduledFor = atMs;
+  deadlineTimer = setTimeout(() => {
+    deadlineTimer = null;
+    deadlineScheduledFor = null;
+    for (const listener of [...deadlineListeners]) listener();
+  }, Math.max(0, atMs - Date.now()));
+}
+
+/** Shared clock that advances once when the producer freshness grace expires. */
+export function useObservationNow(nextDueUtc: string | null | undefined, nowOverride?: Date): Date {
+  const [now, setNow] = useState(() => nowOverride ?? new Date());
+  useEffect(() => {
+    if (nowOverride) {
+      setNow(nowOverride);
+      return;
+    }
+    const at = observationFreshnessDeadlineMs(nextDueUtc);
+    if (at == null || at <= Date.now()) return;
+    const listener = () => setNow(new Date());
+    deadlineListeners.add(listener);
+    armFreshnessDeadline(at);
+    return () => {
+      deadlineListeners.delete(listener);
+      if (deadlineListeners.size === 0 && deadlineTimer) {
+        clearTimeout(deadlineTimer);
+        deadlineTimer = null;
+        deadlineScheduledFor = null;
+      }
+    };
+  }, [nextDueUtc, nowOverride]);
+  return nowOverride ?? now;
+}
+
+/** Conservative width budget so compact rows enable horizontal scroll before clipping. */
+export function observationChipRailWidth(model: RateObservationChipModel, fontScale: number): number {
+  const scale = Math.max(1, fontScale);
+  const dateWidth = compactFactWidth(model.dateChipLabel, scale) + COMPACT_ROW.icon + 6 + 12;
+  const statusWidth = model.statusLabel
+    ? compactFactWidth(model.statusLabel, scale) + 12 + 4
+    : 0;
+  return dateWidth + statusWidth;
+}
 
 function ObservationPill({
   label,
@@ -77,7 +128,7 @@ export function RateObservationChipStrip({
       <ObservationPill
         testID={`${testID}-date`}
         icon="calendar-outline"
-        label={uiJoin(uiLabel('Observed'), ' · ', model.dateLabel)}
+        label={model.dateChipLabel}
         tone="textMuted"
       />
       {model.statusLabel && model.status ? (
@@ -91,35 +142,42 @@ export function RateObservationChipStrip({
   );
 }
 
-/** Payload-level observation chips for Rates headers. */
-export function RatesObservationHeaderChips({ now }: { now?: Date } = {}) {
+function useRateObservationModel(nowOverride?: Date): RateObservationChipModel {
   const runDate = useStore(state => state.core?.run_date ?? null);
   const source = useStore(state => state.source);
   const offline = useStore(state => state.offline);
   const nextDueUtc = useStore(state => state.manifest?.schedule?.next_due_utc ?? null);
-  const model = rateObservationChips({ runDate, source, offline, nextDueUtc, now });
-  return <RateObservationChipStrip model={model} testID="rates-observation-header" />;
-}
-
-/** Per-row observation chips; prefers the row last_updated day. */
-export function RateRowObservationChips({
-  row,
-  now,
-}: {
-  row: Pick<RateRow, 'last_updated'>;
-  now?: Date;
-}) {
-  const runDate = useStore(state => state.core?.run_date ?? null);
-  const source = useStore(state => state.source) as PayloadSource;
-  const offline = useStore(state => state.offline);
-  const nextDueUtc = useStore(state => state.manifest?.schedule?.next_due_utc ?? null);
-  const model = rateObservationChips({
-    lastUpdated: row.last_updated,
+  const coverage = useStore(state => state.core?.coverage ?? null);
+  const assetStatus = useStore(state => state.coreAssetState?.status ?? undefined) as EvidenceAssetStatus | undefined;
+  const assetReason = useStore(state => {
+    const asset = state.coreAssetState;
+    if (!asset) return null;
+    return asset.status === 'partial' ? asset.reason
+      : asset.status === 'unavailable' ? asset.reason
+        : asset.status === 'error' ? asset.error
+          : null;
+  });
+  const now = useObservationNow(nextDueUtc, nowOverride);
+  return rateObservationChips({
     runDate,
     source,
     offline,
     nextDueUtc,
+    coverage,
+    assetStatus,
+    assetReason,
     now,
   });
+}
+
+/** Payload-level observation chips for Rates headers. */
+export function RatesObservationHeaderChips({ now }: { now?: Date } = {}) {
+  const model = useRateObservationModel(now);
+  return <RateObservationChipStrip model={model} testID="rates-observation-header" />;
+}
+
+/** Per-row observation chips — same payload observation date as the header. */
+export function RateRowObservationChips({ now }: { now?: Date } = {}) {
+  const model = useRateObservationModel(now);
   return <RateObservationChipStrip model={model} testID="rate-row-observation" />;
 }
