@@ -8,7 +8,7 @@ import {
   maybeOfferFirstSaveAlertNudge,
   resetFirstSaveAlertNudgeForTests,
 } from '../src/lib/firstSaveAlertNudge';
-import type { RateRow } from '../src/types';
+import type { RateRow } from '../types';
 
 jest.mock('../src/data/notifications', () => ({
   ensurePermissions: jest.fn(async () => true),
@@ -45,11 +45,7 @@ afterEach(() => {
 test('skips when alerts are already enabled', async () => {
   maybeOfferFirstSaveAlertNudge(
     { row, scope: 'rate' },
-    {
-      notificationsAlreadyEnabled: true,
-      setNotificationsEnabled: jest.fn(),
-      subscribeSaved: jest.fn(),
-    },
+    { notificationsAlreadyEnabled: true, enableAlertsForSaved: jest.fn(() => true) },
   );
   await flush();
   expect(Alert.alert).not.toHaveBeenCalled();
@@ -57,11 +53,10 @@ test('skips when alerts are already enabled', async () => {
 });
 
 test('offers Enable alerts once with provider · product facts', async () => {
-  const setNotificationsEnabled = jest.fn();
-  const subscribeSaved = jest.fn(() => true);
+  const enableAlertsForSaved = jest.fn(() => true);
   maybeOfferFirstSaveAlertNudge(
     { row, scope: 'rate' },
-    { notificationsAlreadyEnabled: false, setNotificationsEnabled, subscribeSaved },
+    { notificationsAlreadyEnabled: false, enableAlertsForSaved },
   );
   await flush();
   expect(Alert.alert).toHaveBeenCalledTimes(1);
@@ -73,42 +68,78 @@ test('offers Enable alerts once with provider · product facts', async () => {
 
   maybeOfferFirstSaveAlertNudge(
     { row, scope: 'rate' },
-    { notificationsAlreadyEnabled: false, setNotificationsEnabled, subscribeSaved },
+    { notificationsAlreadyEnabled: false, enableAlertsForSaved },
   );
   await flush();
   expect(Alert.alert).toHaveBeenCalledTimes(1);
 });
 
-test('Alerts on enables notifications and subscribes the saved tier', async () => {
-  const setNotificationsEnabled = jest.fn();
-  const subscribeSaved = jest.fn(() => true);
+test('concurrent Saves claim the one-shot gate only once', async () => {
+  const enableAlertsForSaved = jest.fn(() => true);
   maybeOfferFirstSaveAlertNudge(
     { row, scope: 'rate' },
-    { notificationsAlreadyEnabled: false, setNotificationsEnabled, subscribeSaved },
+    { notificationsAlreadyEnabled: false, enableAlertsForSaved },
+  );
+  maybeOfferFirstSaveAlertNudge(
+    { row: { ...row, product_key: 'EX|OTHER', product_name: 'Other' }, scope: 'rate' },
+    { notificationsAlreadyEnabled: false, enableAlertsForSaved },
+  );
+  await flush();
+  expect(Alert.alert).toHaveBeenCalledTimes(1);
+});
+
+test('Alerts on enables through the atomic callback', async () => {
+  const enableAlertsForSaved = jest.fn(() => true);
+  maybeOfferFirstSaveAlertNudge(
+    { row, scope: 'rate' },
+    { notificationsAlreadyEnabled: false, enableAlertsForSaved },
   );
   await flush();
   const enable = (Alert.alert as jest.Mock).mock.calls[0][2][1].onPress as () => void;
   enable();
   await flush();
   expect(ensurePermissions).toHaveBeenCalled();
-  expect(setNotificationsEnabled).toHaveBeenCalledWith(true);
-  expect(subscribeSaved).toHaveBeenCalled();
+  expect(enableAlertsForSaved).toHaveBeenCalled();
 });
 
-test('permission refusal surfaces Notifications disabled without enabling', async () => {
-  ensurePermissions.mockResolvedValue(false);
-  const setNotificationsEnabled = jest.fn();
-  const subscribeSaved = jest.fn();
+test('subscribe failure surfaces Alert unavailable without implying success', async () => {
+  const enableAlertsForSaved = jest.fn(() => false);
   maybeOfferFirstSaveAlertNudge(
     { row, scope: 'rate' },
-    { notificationsAlreadyEnabled: false, setNotificationsEnabled, subscribeSaved },
+    { notificationsAlreadyEnabled: false, enableAlertsForSaved },
   );
   await flush();
   const enable = (Alert.alert as jest.Mock).mock.calls[0][2][1].onPress as () => void;
   enable();
   await flush();
-  expect(setNotificationsEnabled).not.toHaveBeenCalled();
-  expect(subscribeSaved).not.toHaveBeenCalled();
+  expect(Alert.alert).toHaveBeenLastCalledWith('Alert unavailable');
+});
+
+test('removed save is a no-op without Alert unavailable', async () => {
+  const enableAlertsForSaved = jest.fn(() => 'gone' as const);
+  maybeOfferFirstSaveAlertNudge(
+    { row, scope: 'rate' },
+    { notificationsAlreadyEnabled: false, enableAlertsForSaved },
+  );
+  await flush();
+  const enable = (Alert.alert as jest.Mock).mock.calls[0][2][1].onPress as () => void;
+  enable();
+  await flush();
+  expect(Alert.alert).toHaveBeenCalledTimes(1);
+});
+
+test('permission refusal surfaces Notifications disabled without enabling', async () => {
+  ensurePermissions.mockResolvedValue(false);
+  const enableAlertsForSaved = jest.fn(() => true);
+  maybeOfferFirstSaveAlertNudge(
+    { row, scope: 'rate' },
+    { notificationsAlreadyEnabled: false, enableAlertsForSaved },
+  );
+  await flush();
+  const enable = (Alert.alert as jest.Mock).mock.calls[0][2][1].onPress as () => void;
+  enable();
+  await flush();
+  expect(enableAlertsForSaved).not.toHaveBeenCalled();
   expect(Alert.alert).toHaveBeenLastCalledWith('Notifications disabled');
 });
 

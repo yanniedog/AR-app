@@ -13,13 +13,24 @@ export type FirstSaveAlertNudgeTarget = {
   scope: 'rate' | 'product';
 };
 
+/**
+ * Atomically enable alerts for the still-saved target.
+ * - `true` — subscribed and notifications enabled
+ * - `false` — offer unavailable (do not enable notifications)
+ * - `'gone'` — save was removed before the user confirmed
+ */
+export type EnableAlertsForSavedResult = boolean | 'gone';
+
 export type FirstSaveAlertNudgeActions = {
   notificationsAlreadyEnabled: boolean;
-  setNotificationsEnabled: (enabled: boolean) => void;
-  subscribeSaved: () => boolean | void;
+  enableAlertsForSaved: () => EnableAlertsForSavedResult;
 };
 
+/** Sync gate so concurrent Saves cannot both pass the AsyncStorage read. */
+let inProcessClaim: 'idle' | 'pending' | 'shown' = 'idle';
+
 export async function firstSaveAlertNudgeAlreadyShown(): Promise<boolean> {
+  if (inProcessClaim === 'shown') return true;
   try {
     return (await AsyncStorage.getItem(FIRST_SAVE_ALERT_NUDGE_KEY)) === '1';
   } catch {
@@ -28,15 +39,17 @@ export async function firstSaveAlertNudgeAlreadyShown(): Promise<boolean> {
 }
 
 export async function markFirstSaveAlertNudgeShown(): Promise<void> {
+  inProcessClaim = 'shown';
   try {
     await AsyncStorage.setItem(FIRST_SAVE_ALERT_NUDGE_KEY, '1');
   } catch {
-    // Persistence failure must not block Save; the next Save may re-offer once.
+    // Persistence failure must not block Save; in-process claim still holds for this session.
   }
 }
 
 /** Test / recovery helper — does not appear in production UI. */
 export async function resetFirstSaveAlertNudgeForTests(): Promise<void> {
+  inProcessClaim = 'idle';
   await AsyncStorage.removeItem(FIRST_SAVE_ALERT_NUDGE_KEY);
 }
 
@@ -49,25 +62,34 @@ export function maybeOfferFirstSaveAlertNudge(
   actions: FirstSaveAlertNudgeActions,
 ): void {
   if (actions.notificationsAlreadyEnabled) return;
+  if (inProcessClaim !== 'idle') return;
+  inProcessClaim = 'pending';
   void (async () => {
-    if (await firstSaveAlertNudgeAlreadyShown()) return;
-    await markFirstSaveAlertNudgeShown();
-    const facts = uiJoin(uiProviderName(target.row), ' · ', uiProductName(target.row));
-    Alert.alert('Enable alerts', facts, [
-      { text: 'Not now', style: 'cancel' },
-      {
-        text: 'Alerts on',
-        onPress: () => {
-          void (async () => {
-            if (!(await ensurePermissions())) {
-              Alert.alert('Notifications disabled');
-              return;
-            }
-            actions.setNotificationsEnabled(true);
-            actions.subscribeSaved();
-          })();
+    try {
+      if (await firstSaveAlertNudgeAlreadyShown()) {
+        inProcessClaim = 'shown';
+        return;
+      }
+      await markFirstSaveAlertNudgeShown();
+      const facts = uiJoin(uiProviderName(target.row), ' · ', uiProductName(target.row));
+      Alert.alert('Enable alerts', facts, [
+        { text: 'Not now', style: 'cancel' },
+        {
+          text: 'Alerts on',
+          onPress: () => {
+            void (async () => {
+              if (!(await ensurePermissions())) {
+                Alert.alert('Notifications disabled');
+                return;
+              }
+              const result = actions.enableAlertsForSaved();
+              if (result === false) Alert.alert('Alert unavailable');
+            })();
+          },
         },
-      },
-    ]);
+      ]);
+    } catch {
+      if (inProcessClaim === 'pending') inProcessClaim = 'idle';
+    }
   })();
 }

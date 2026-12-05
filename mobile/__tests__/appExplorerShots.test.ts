@@ -6,7 +6,7 @@ const { isShotRoute } = require('../tools/app-explorer/shot-route.cjs') as { isS
 
 const manifest = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'tools', 'app-explorer', 'shots.json'), 'utf8')) as {
   name: string; open: string; scroll?: number; why: string; seedSavedPair?: true; taps?: string[];
-  visibleAction?: string; visibleContains?: string;
+  tapContains?: string; visibleAction?: string; visibleContains?: string;
 }[];
 
 const historyRouteFiles = new Map([['bank', 'bank/[provider]'], ['product', 'product/[key]']]);
@@ -40,6 +40,17 @@ describe('app explorer shots manifest', () => {
     const saved = manifest.find(shot => shot.open === '/watchlist');
     expect(saved).toMatchObject({ seedSavedPair: true, taps: ['Compare'], visibleAction: 'Done' });
     expect(manifest.filter(shot => shot.seedSavedPair)).toHaveLength(1);
+  });
+
+  it('captures first-save Enable alerts after tapping a Rates Save control', () => {
+    const saveAlert = manifest.find(shot => shot.name === 'save-alert');
+    expect(saveAlert).toMatchObject({
+      open: '/browse',
+      tapContains: 'Save,',
+      visibleAction: 'Enable alerts',
+    });
+    expect(saveAlert?.why).toMatch(/48 dp/i);
+    expect(manifest.some(shot => shot.name === 'bank-rates')).toBe(false);
   });
 
   it('requires the exact Income Plus movement on the fresh-install detail shot', () => {

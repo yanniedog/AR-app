@@ -35,6 +35,20 @@ import {
 } from './trackedRates';
 import { maybeOfferFirstSaveAlertNudge } from '../lib/firstSaveAlertNudge';
 
+/** Wait until persisted prefs/favorites rehydrate before subscribe-or-nudge. */
+function afterHydrated(get: StoreGet, run: () => void): void {
+  if (get().hydrated) {
+    run();
+    return;
+  }
+  const started = Date.now();
+  const timer = setInterval(() => {
+    if (!get().hydrated && Date.now() - started < 15_000) return;
+    clearInterval(timer);
+    if (get().hydrated) run();
+  }, 25);
+}
+
 function persistTrackedRates(value: AppState['trackedRates']): void {
   void queueTrackedRatesSecureSave(value).catch((error) => {
       debugLog.error('tracked-rates', `secure metadata save failed: ${String((error as Error)?.message ?? error)}`);
@@ -162,24 +176,47 @@ export function createUserActions(set: StoreSet, get: StoreGet) {
       });
       persistTrackedRates(trackedRates);
       const added = savedRates.some((item) => !previousIds.has(item.id));
-      // Saving watches the rate: with alerts already allowed, subscribe as well.
-      if (get().prefs.notificationsEnabled && added) {
-        get().subscribeProduct(bound.product_key, selectedScope === 'product' ? null : bound.rate_index ?? null, bound, selectedScope);
-      } else if (added) {
-        // Retention: one facts-only Enable-alerts nudge after the first successful Save.
-        maybeOfferFirstSaveAlertNudge(
-          { row: bound, scope: selectedScope },
-          {
-            notificationsAlreadyEnabled: false,
-            setNotificationsEnabled: (enabled) => get().setPref('notificationsEnabled', enabled),
-            subscribeSaved: () => get().subscribeProduct(
-              bound.product_key,
-              selectedScope === 'product' ? null : bound.rate_index ?? null,
-              bound,
-              selectedScope,
-            ),
-          },
-        );
+      if (added) {
+        const rateIndex = selectedScope === 'product' ? null : bound.rate_index ?? null;
+        const savedId = savedRates.find((item) => !previousIds.has(item.id))?.id;
+        afterHydrated(get, () => {
+          // Re-check live prefs and that this exact save is still present.
+          if (savedId && !get().savedRates.some((item) => item.id === savedId)) return;
+          if (get().prefs.notificationsEnabled) {
+            get().subscribeProduct(bound.product_key, rateIndex, bound, selectedScope);
+            return;
+          }
+          // Retention: one facts-only Enable-alerts nudge after the first successful Save.
+          maybeOfferFirstSaveAlertNudge(
+            { row: bound, scope: selectedScope },
+            {
+              notificationsAlreadyEnabled: false,
+              enableAlertsForSaved: () => {
+                const offerId = selectedScope === 'product' ? undefined : bound.public_offer_id;
+                if (!savedRateExists(get().savedRates, bound.product_key, rateIndex, offerId)) return 'gone';
+                const catalogue = get().manifest?.public_rate_catalogue
+                  ? getPublicRateCatalogueSnapshot(get().manifest) : undefined;
+                const row = selectedScope === 'product'
+                  ? { ...bound, public_offer_id: undefined, public_programme_id: undefined }
+                  : catalogue ? bindCurrentPublicRow(bound, catalogue) : bound;
+                if (catalogue && rateIndex != null && !row.public_offer_id) return false;
+                if (productIsSubscribed(get().subscriptions, bound.product_key, rateIndex, row.public_offer_id)) {
+                  setPreferences(set, get, { notificationsEnabled: true });
+                  return true;
+                }
+                // Prefs + subscription in one mutation so a crash cannot enable alerts alone.
+                set({
+                  prefs: { ...get().prefs, notificationsEnabled: true },
+                  subscriptions: addSubscription(
+                    get().subscriptions,
+                    makeProductSubscription(row, rateIndex),
+                  ),
+                });
+                return true;
+              },
+            },
+          );
+        });
       }
       hapticSelection();
     },
