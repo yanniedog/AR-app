@@ -55,21 +55,13 @@
     "tapContains": "Save,",
     "visibleAction": "Enable alerts",
     "scroll": 0,
-    "why": "Rates-row Save is an explicit ≥48 dp target with a 24 dp star; first successful Save with alerts off shows the Enable alerts dialog (provider · product facts; Not now / Alerts on). Retires prior bank-rates slot to keep the 20-shot capture budget."
+    "why": "Rates-row Save is an explicit \u226548 dp target with a 24 dp star; first successful Save with alerts off shows the Enable alerts dialog (provider \u00b7 product facts; Not now / Alerts on). Retires prior bank-rates slot to keep the 20-shot capture budget."
   },
   {
     "name": "compare",
     "open": "/compare",
     "scroll": 0,
     "why": "compare"
-  },
-  {
-    "name": "audit-stall-timeout",
-    "open": "/about",
-    "taps": ["Diagnostics", "App health audit"],
-    "visibleContains": "Stall timeout",
-    "scroll": 0,
-    "why": "The stored stall timeout is visible after settings hydration"
   },
   {
     "name": "projections",
@@ -106,6 +98,13 @@
     "why": "Bank response pass-through timing: first move, after days, full/partial/none/lag status"
   },
   {
+    "name": "market-customer-benefit",
+    "open": "/market",
+    "scroll": 0,
+    "visibleContains": "Customer benefit",
+    "why": "Market Customer benefit board ranks banks by rate magnitude and timing favourability for the active section; verify dense rank, bp\u00b7days score, vs-peers and magnitude rows without marketing copy"
+  },
+  {
     "name": "settings",
     "open": "/settings",
     "scroll": 4,
@@ -124,7 +123,7 @@
   {
     "name": "profile",
     "open": "/profile",
-"tapId": "profile:Savings:accountFeatures:open",
+    "tapId": "profile:Savings:accountFeatures:open",
     "visibleAction": "PayID",
     "scroll": 4,
     "why": "Open the Savings Features selector and verify each option row fills the sheet width with a stable label and checkbox; PayID must remain visible and enabled; scroll so Show Private customer inputs clears the UndoSnackbar. Savings and Term deposits each show their own clear action when they hold saved requirements"
@@ -133,7 +132,7 @@
     "name": "product-history",
     "open": "/product/Australian%20Military%20Bank%7C3b2158a8-34ee-4cb2-870d-1b741ad6e77e%7CTERM_DEPOSITS%7CIncome%20Plus?ri=10",
     "scroll": 0,
-    "visibleContains": "5.30% → 5.50%",
+    "visibleContains": "5.30% \u2192 5.50%",
     "why": "Fresh-install Income Plus 12-month monthly-interest detail: visibly verify the selected 5.50% offer and its advertised-rate movement from 5.30% to 5.50%, up 20 bps"
   },
   {
@@ -146,7 +145,9 @@
   {
     "name": "mortgage-history",
     "open": "/product/Bank%20of%20Queensland%20Limited%7C59906e88-5c03-ee11-8f6e-00224814d330%7CRESIDENTIAL_MORTGAGES%7CClear%20Path%20Variable%20Home%20Loan",
-    "taps": ["30 days"],
+    "taps": [
+      "30 days"
+    ],
     "visibleContains": "Observed",
     "why": "Scroll from mortgage details into Published product history, select 30 days, and capture the rendered chart with its observed-point count, selected rate and benchmark range."
   }
