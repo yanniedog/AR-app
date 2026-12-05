@@ -155,5 +155,26 @@ export function renderSessionCoverage(report) {
     }
     lines.push('');
   }
+  // A crawl can run without a scripted session. An observed loading period
+  // and a capture gap can occur on the same step and both remain relevant.
+  const crawlLoading = steps.filter(step => !step.session).flatMap(step => {
+    const observed = step.maxLoadingMs >= THRESHOLDS.stuckSpinnerMs ? step.maxLoadingMs : 0;
+    const unverified = step.loadingUnverifiedMs >= THRESHOLDS.stuckSpinnerMs ? step.loadingUnverifiedMs : 0;
+    return observed || unverified ? [{ step, observed, unverified }] : [];
+  });
+  if (crawlLoading.length) {
+    const observedCount = crawlLoading.filter(item => item.observed).length;
+    const gapCount = crawlLoading.filter(item => item.unverified).length;
+    lines.push(`**Loading outside the scripted session:** ${observedCount} observed for at least 15 s, ${gapCount} with incomplete hierarchy evidence`, '');
+    crawlLoading.sort((a, b) => Math.max(b.observed, b.unverified) - Math.max(a.observed, a.unverified));
+    for (const { step, observed, unverified } of crawlLoading.slice(0, 8)) {
+      const evidence = [];
+      if (observed) evidence.push(`${ms(observed)} observed loading`);
+      if (unverified) evidence.push(`${ms(unverified)} without confirming that loading cleared`);
+      lines.push(`- #${step.n} ${step.name}: ${evidence.join(' · ')}`);
+    }
+    if (crawlLoading.length > 8) lines.push('- Further observations are in report.json.');
+    lines.push('');
+  }
   return lines;
 }
