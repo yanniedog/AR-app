@@ -1,0 +1,194 @@
+[
+ {
+  "label": "Navigate up",
+  "flags": "tap",
+  "at": [
+   56,
+   141
+  ]
+ },
+ {
+  "label": "Momentum Home Loan 60-80LVR - Owner Occupier - Variable - P&I SO",
+  "at": [
+   318,
+   142
+  ]
+ },
+ {
+  "label": "Share",
+  "flags": "tap",
+  "at": [
+   540,
+   141
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   640,
+   141
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   795
+  ]
+ },
+ {
+  "label": "Other feature · 9",
+  "at": [
+   190,
+   207
+  ]
+ },
+ {
+  "label": "Conditions apply · Conditions: Unverified",
+  "at": [
+   530,
+   227
+  ]
+ },
+ {
+  "label": "Redraw facility",
+  "at": [
+   190,
+   296
+  ]
+ },
+ {
+  "label": "Conditions apply · Conditions: Unverified",
+  "at": [
+   530,
+   316
+  ]
+ },
+ {
+  "label": "Show Documents",
+  "flags": "tap",
+  "at": [
+   360,
+   565
+  ]
+ },
+ {
+  "label": "Documents",
+  "at": [
+   328,
+   565
+  ]
+ },
+ {
+  "label": "Conditions",
+  "at": [
+   360,
+   729
+  ]
+ },
+ {
+  "label": "Conditions",
+  "at": [
+   286,
+   781
+  ]
+ },
+ {
+  "label": "Unverified",
+  "at": [
+   626,
+   781
+  ]
+ },
+ {
+  "label": "Eligibility",
+  "at": [
+   273,
+   833
+  ]
+ },
+ {
+  "label": "Unassessed",
+  "at": [
+   613,
+   833
+  ]
+ },
+ {
+  "label": "Show Recorded criteria",
+  "flags": "tap",
+  "at": [
+   360,
+   998
+  ]
+ },
+ {
+  "label": "Recorded criteria",
+  "at": [
+   328,
+   998
+  ]
+ },
+ {
+  "label": "Show Mortgage · History",
+  "flags": "tap",
+  "at": [
+   360,
+   1239
+  ]
+ },
+ {
+  "label": "Mortgage · History",
+  "at": [
+   328,
+   1239
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap,sel",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]

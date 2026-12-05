@@ -1,0 +1,376 @@
+[
+ {
+  "label": "Navigate up",
+  "flags": "tap",
+  "at": [
+   56,
+   141
+  ]
+ },
+ {
+  "label": "ANZ",
+  "at": [
+   187,
+   141
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   640,
+   141
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   795
+  ]
+ },
+ {
+  "label": "ANZ",
+  "at": [
+   60,
+   245
+  ]
+ },
+ {
+  "label": "Rate history · Advertised",
+  "at": [
+   258,
+   245
+  ]
+ },
+ {
+  "label": "Home loans",
+  "flags": "tap",
+  "at": [
+   134,
+   333
+  ]
+ },
+ {
+  "label": "Home loans",
+  "at": [
+   133,
+   331
+  ]
+ },
+ {
+  "label": "Savings",
+  "flags": "tap",
+  "at": [
+   360,
+   333
+  ]
+ },
+ {
+  "label": "Savings",
+  "at": [
+   360,
+   331
+  ]
+ },
+ {
+  "label": "Term deposits",
+  "flags": "tap,sel",
+  "at": [
+   587,
+   333
+  ]
+ },
+ {
+  "label": "Term deposits",
+  "at": [
+   586,
+   331
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   429
+  ]
+ },
+ {
+  "label": "30 days",
+  "flags": "tap,sel",
+  "at": [
+   105,
+   429
+  ]
+ },
+ {
+  "label": "30 days",
+  "at": [
+   105,
+   429
+  ]
+ },
+ {
+  "label": "90 days",
+  "flags": "tap",
+  "at": [
+   266,
+   429
+  ]
+ },
+ {
+  "label": "90 days",
+  "at": [
+   266,
+   429
+  ]
+ },
+ {
+  "label": "1 year",
+  "flags": "tap",
+  "at": [
+   416,
+   429
+  ]
+ },
+ {
+  "label": "1 year",
+  "at": [
+   416,
+   429
+  ]
+ },
+ {
+  "label": "All",
+  "flags": "tap",
+  "at": [
+   541,
+   429
+  ]
+ },
+ {
+  "label": "All",
+  "at": [
+   541,
+   429
+  ]
+ },
+ {
+  "label": "Term deposits · 30 days · 1 Observed · 5 Dec 2026 · Min 0.0500% · Median 0.825% · Mean 2.00% · Max 5.30% · ANZ Advance N",
+  "at": [
+   360,
+   634
+  ]
+ },
+ {
+  "label": "History",
+  "at": [
+   396,
+   626
+  ]
+ },
+ {
+  "label": "Previous date",
+  "flags": "tap",
+  "at": [
+   80,
+   839
+  ]
+ },
+ {
+  "label": "5 Dec 2026",
+  "at": [
+   360,
+   819
+  ]
+ },
+ {
+  "label": "5.30%",
+  "at": [
+   360,
+   859
+  ]
+ },
+ {
+  "label": "Next date",
+  "flags": "tap,off",
+  "at": [
+   640,
+   839
+  ]
+ },
+ {
+  "label": "5 Dec 2026",
+  "at": [
+   360,
+   927
+  ]
+ },
+ {
+  "label": "Min",
+  "at": [
+   108,
+   967
+  ]
+ },
+ {
+  "label": "Max",
+  "at": [
+   276,
+   967
+  ]
+ },
+ {
+  "label": "Mean",
+  "at": [
+   444,
+   967
+  ]
+ },
+ {
+  "label": "Median",
+  "at": [
+   612,
+   967
+  ]
+ },
+ {
+  "label": "0.0500%",
+  "at": [
+   108,
+   1007
+  ]
+ },
+ {
+  "label": "5.30%",
+  "at": [
+   276,
+   1007
+  ]
+ },
+ {
+  "label": "2.00%",
+  "at": [
+   444,
+   1007
+  ]
+ },
+ {
+  "label": "0.825%",
+  "at": [
+   612,
+   1007
+  ]
+ },
+ {
+  "label": "90 Products",
+  "at": [
+   108,
+   1091
+  ]
+ },
+ {
+  "label": "Carousel",
+  "flags": "tap",
+  "at": [
+   610,
+   1091
+  ]
+ },
+ {
+  "label": "Carousel",
+  "at": [
+   610,
+   1091
+  ]
+ },
+ {
+  "label": "Term deposits",
+  "at": [
+   364,
+   1191
+  ]
+ },
+ {
+  "label": "ANZ Advance Notice Term Deposit, ANZ, Rate 5.30%, 1 yr · Annually · Conditions: Unverified, Tier #48, Advertised rate ↑ ",
+  "id": "rate-card-TD",
+  "flags": "tap",
+  "at": [
+   308,
+   1299
+  ]
+ },
+ {
+  "label": "ANZ Advance Notice Term Deposit",
+  "id": "compact-product-name",
+  "at": [
+   308,
+   1258
+  ]
+ },
+ {
+  "label": "Save, ANZ Advance Notice Term Deposit, ANZ, Rate 5.30%",
+  "id": "rate-save:ANZ%7C2d41a5d3-0c8d-d5e9-cadc-195410627e08%7CTERM_DEPOSITS%7CANZ%20Advance%20Notice%20Term%20Deposit:48",
+  "flags": "tap",
+  "at": [
+   640,
+   1299
+  ]
+ },
+ {
+  "label": "Product details",
+  "flags": "tap",
+  "at": [
+   360,
+   1382
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap,sel",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "sel",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]
