@@ -471,11 +471,15 @@ def native_data(directory, sources, scope, candidate):
             continue
         online = {'bank-behaviour-ranking': ('online-rankings', 'rankings.json'),
                   'saved-product-navigation': ('online-navigation', 'saved-navigation.json')}
-        if behavior not in modules and behavior not in online and behavior != 'bank-rate-comparator':
+        if behavior not in modules and behavior not in online and behavior not in ('bank-rate-comparator','released-movement-reader'):
             raise ValueError('No protected native proof for ' + behavior)
         path = directory / 'behaviors' / behavior
         path.mkdir(parents=True)
-        if behavior in online:
+        if behavior == 'released-movement-reader':
+            sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'scripts'))
+            from rate_movement_observations import native_witnesses
+            observed = native_witnesses(directory, path, CHECKPOINTS)
+        elif behavior in online:
             folder, receipt = online[behavior]
             captures = directory / folder
             observed = load(captures / receipt)
