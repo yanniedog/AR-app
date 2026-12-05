@@ -802,6 +802,7 @@ function templatesFor(inputs: DeepAuditDerivedInputs): StepTemplate[] {
     unsafeActionsExcluded: ['notifications.enable', 'share.open', 'external-link.open'],
   }, [
     { depth: 0, semanticActionId: 'product.open', parameters: exactProductParameters },
+    { depth: 1, semanticActionId: 'product.history.open', readiness: ['graphics'], optional: true, ...optionalFeatureSkip },
     { depth: 2, semanticActionId: 'product.history.window.30d', readiness: ['graphics'], optional: true, ...optionalFeatureSkip },
     { depth: 3, semanticActionId: 'product.history.date.previous', readiness: ['graphics'], optional: true, ...optionalFeatureSkip },
     {
