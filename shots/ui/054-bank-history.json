@@ -1,0 +1,372 @@
+[
+ {
+  "label": "Verified · 1.0.485",
+  "at": [
+   384,
+   117
+  ]
+ },
+ {
+  "label": "Install verified update",
+  "flags": "tap",
+  "at": [
+   304,
+   201
+  ]
+ },
+ {
+  "label": "Install",
+  "at": [
+   304,
+   201
+  ]
+ },
+ {
+  "label": "Dismiss update banner",
+  "flags": "tap",
+  "at": [
+   644,
+   201
+  ]
+ },
+ {
+  "label": "Back",
+  "flags": "tap",
+  "at": [
+   70,
+   331
+  ]
+ },
+ {
+  "label": "ANZ",
+  "at": [
+   191,
+   331
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   672,
+   331
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   894
+  ]
+ },
+ {
+  "label": "ANZ",
+  "at": [
+   60,
+   443
+  ]
+ },
+ {
+  "label": "Rate history · Advertised",
+  "at": [
+   258,
+   443
+  ]
+ },
+ {
+  "label": "Home loans",
+  "flags": "tap",
+  "at": [
+   134,
+   531
+  ]
+ },
+ {
+  "label": "Home loans",
+  "at": [
+   133,
+   529
+  ]
+ },
+ {
+  "label": "Savings",
+  "flags": "tap",
+  "at": [
+   360,
+   531
+  ]
+ },
+ {
+  "label": "Savings",
+  "at": [
+   360,
+   529
+  ]
+ },
+ {
+  "label": "Term deposits",
+  "flags": "tap,sel",
+  "at": [
+   587,
+   531
+  ]
+ },
+ {
+  "label": "Term deposits",
+  "at": [
+   586,
+   529
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   627
+  ]
+ },
+ {
+  "label": "30 days",
+  "flags": "tap,sel",
+  "at": [
+   105,
+   627
+  ]
+ },
+ {
+  "label": "30 days",
+  "at": [
+   105,
+   627
+  ]
+ },
+ {
+  "label": "90 days",
+  "flags": "tap",
+  "at": [
+   266,
+   627
+  ]
+ },
+ {
+  "label": "90 days",
+  "at": [
+   266,
+   627
+  ]
+ },
+ {
+  "label": "1 year",
+  "flags": "tap",
+  "at": [
+   416,
+   627
+  ]
+ },
+ {
+  "label": "1 year",
+  "at": [
+   416,
+   627
+  ]
+ },
+ {
+  "label": "All",
+  "flags": "tap",
+  "at": [
+   541,
+   627
+  ]
+ },
+ {
+  "label": "All",
+  "at": [
+   541,
+   627
+  ]
+ },
+ {
+  "label": "Term deposits · 30 days · 1 Observed · 5 Dec 2026 · Min 0.0500% · Median 0.825% · Mean 2.00% · Max 5.30% · ANZ Advance N",
+  "at": [
+   360,
+   832
+  ]
+ },
+ {
+  "label": "History",
+  "at": [
+   396,
+   824
+  ]
+ },
+ {
+  "label": "Previous date",
+  "flags": "tap",
+  "at": [
+   80,
+   1037
+  ]
+ },
+ {
+  "label": "5 Dec 2026",
+  "at": [
+   360,
+   1017
+  ]
+ },
+ {
+  "label": "5.30%",
+  "at": [
+   360,
+   1057
+  ]
+ },
+ {
+  "label": "Next date",
+  "flags": "tap,off",
+  "at": [
+   640,
+   1037
+  ]
+ },
+ {
+  "label": "5 Dec 2026",
+  "at": [
+   360,
+   1125
+  ]
+ },
+ {
+  "label": "Min",
+  "at": [
+   108,
+   1165
+  ]
+ },
+ {
+  "label": "Max",
+  "at": [
+   276,
+   1165
+  ]
+ },
+ {
+  "label": "Mean",
+  "at": [
+   444,
+   1165
+  ]
+ },
+ {
+  "label": "Median",
+  "at": [
+   612,
+   1165
+  ]
+ },
+ {
+  "label": "0.0500%",
+  "at": [
+   108,
+   1205
+  ]
+ },
+ {
+  "label": "5.30%",
+  "at": [
+   276,
+   1205
+  ]
+ },
+ {
+  "label": "2.00%",
+  "at": [
+   444,
+   1205
+  ]
+ },
+ {
+  "label": "0.825%",
+  "at": [
+   612,
+   1205
+  ]
+ },
+ {
+  "label": "90 Products",
+  "at": [
+   108,
+   1289
+  ]
+ },
+ {
+  "label": "Carousel",
+  "flags": "tap",
+  "at": [
+   610,
+   1289
+  ]
+ },
+ {
+  "label": "Carousel",
+  "at": [
+   610,
+   1289
+  ]
+ },
+ {
+  "label": "Term deposits",
+  "at": [
+   364,
+   1381
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap,sel",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "sel",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]

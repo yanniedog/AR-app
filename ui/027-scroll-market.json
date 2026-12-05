@@ -1,0 +1,274 @@
+[
+ {
+  "label": "Verified · 1.0.485",
+  "at": [
+   384,
+   117
+  ]
+ },
+ {
+  "label": "Install verified update",
+  "flags": "tap",
+  "at": [
+   304,
+   201
+  ]
+ },
+ {
+  "label": "Install",
+  "at": [
+   304,
+   201
+  ]
+ },
+ {
+  "label": "Dismiss update banner",
+  "flags": "tap",
+  "at": [
+   644,
+   201
+  ]
+ },
+ {
+  "label": "Market",
+  "at": [
+   360,
+   331
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   672,
+   331
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   894
+  ]
+ },
+ {
+  "label": "Broken Hill Bank · Increase · Home loans · Average +25.0 bps · 5/11 products · 4 Dec 2026 · Median 7.14% → 7.24%",
+  "flags": "tap",
+  "at": [
+   360,
+   400
+  ]
+ },
+ {
+  "label": "Broken Hill Bank",
+  "at": [
+   66,
+   365
+  ]
+ },
+ {
+  "label": "Increase · Home loans · 5/11 products · 4 Dec 2026",
+  "at": [
+   314,
+   368
+  ]
+ },
+ {
+  "label": "+25.0 bps",
+  "at": [
+   626,
+   347
+  ]
+ },
+ {
+  "label": "Average",
+  "at": [
+   638,
+   369
+  ]
+ },
+ {
+  "label": "Median 7.14% → 7.24%",
+  "at": [
+   314,
+   390
+  ]
+ },
+ {
+  "label": "Macquarie Bank Limited · Decrease · Home loans · Average −25.0 bps · 2/2 products · 4 Dec 2026 · Median 6.84% → 6.64%",
+  "flags": "tap",
+  "at": [
+   360,
+   542
+  ]
+ },
+ {
+  "label": "Macquarie Bank Limited",
+  "at": [
+   314,
+   478
+  ]
+ },
+ {
+  "label": "Macquarie Bank Limited",
+  "at": [
+   66,
+   542
+  ]
+ },
+ {
+  "label": "Decrease · Home loans · 2/2 products · 4 Dec 2026",
+  "at": [
+   314,
+   542
+  ]
+ },
+ {
+  "label": "−25.0 bps",
+  "at": [
+   626,
+   520
+  ]
+ },
+ {
+  "label": "Average",
+  "at": [
+   638,
+   564
+  ]
+ },
+ {
+  "label": "Median 6.84% → 6.64%",
+  "at": [
+   314,
+   606
+  ]
+ },
+ {
+  "label": "MoveBank · Increase · Home loans · Average +20.0 bps · 8/8 products · 2 Dec 2026 · Median 6.59% → 6.69%",
+  "flags": "tap",
+  "at": [
+   360,
+   783
+  ]
+ },
+ {
+  "label": "MoveBank",
+  "at": [
+   314,
+   719
+  ]
+ },
+ {
+  "label": "MoveBank",
+  "at": [
+   66,
+   783
+  ]
+ },
+ {
+  "label": "Increase · Home loans · 8/8 products · 2 Dec 2026",
+  "at": [
+   314,
+   783
+  ]
+ },
+ {
+  "label": "+20.0 bps",
+  "at": [
+   626,
+   761
+  ]
+ },
+ {
+  "label": "Average",
+  "at": [
+   638,
+   805
+  ]
+ },
+ {
+  "label": "Median 6.59% → 6.69%",
+  "at": [
+   314,
+   847
+  ]
+ },
+ {
+  "label": "Show more",
+  "flags": "tap",
+  "at": [
+   360,
+   959
+  ]
+ },
+ {
+  "label": "Show more",
+  "at": [
+   361,
+   960
+  ]
+ },
+ {
+  "label": "Show 30-day movers",
+  "flags": "tap",
+  "at": [
+   360,
+   1152
+  ]
+ },
+ {
+  "label": "30-day movers",
+  "at": [
+   328,
+   1152
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap,sel",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "sel",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]
