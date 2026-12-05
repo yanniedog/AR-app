@@ -2,6 +2,7 @@
 import { createHash } from 'node:crypto';
 import { savingsCatalogueFiles, savingsCataloguePath } from './paired-savings-catalogue-scope.mjs';
 import { balanceSource, balanceFiles, balanceScopeVerified } from './paired-tcu-scope.mjs';
+import { rateLegendFiles, rateLegendScopeVerified } from './paired-rate-legend-scope.mjs';
 import { historyFiles } from './paired-history-identity.mjs';
 
 const rates = 'mobile/src/components/rates/RatesWorkspace.tsx';
@@ -9,6 +10,7 @@ const shots = 'mobile/tools/app-explorer/shots.json';
 const copy = 'mobile/src/lib/uiCopy.ts';
 
 const contracts = [
+  {id: 'rate-card-legend', source: ['mobile/src/theme/colors.ts'], shared: rateLegendFiles},
   {id: 'tcu-balance-scope', source: [balanceSource], shared: balanceFiles},
   {
     id: 'rates-filter-paging',
@@ -150,8 +152,10 @@ export function pairedScope(files, identity, read) {
     || (c.id === 'rates-filter-paging' && pagingSearchAssertion(file))))) return null;
   const behaviors = selected.map(c => c.id).sort();
   if (behaviors.includes('tcu-balance-scope') && !balanceScopeVerified(files, identity, read)) return null;
+  const legend = behaviors.includes('rate-card-legend');
+  if (legend && (behaviors.length !== 1 || !rateLegendScopeVerified(files))) return null;
   const workspace = files.find(file => file.filename === rates);
-  if (workspace && !workspaceHunks(workspace, behaviors)) return null;
+  if (workspace && !legend && !workspaceHunks(workspace, behaviors)) return null;
   return bindScope(files, behaviors);
 }
 

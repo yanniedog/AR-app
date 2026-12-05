@@ -461,7 +461,7 @@ def native_data(directory, sources, scope, candidate):
     bind_cache()
     if not candidate:
         return
-    modules = {'rates-filter-paging': 'paired_financial_paging', 'savings-ime-reset': 'paired_financial_ime',
+    modules = {'rate-card-legend': 'paired_financial_rate_legend', 'rates-filter-paging': 'paired_financial_paging', 'savings-ime-reset': 'paired_financial_ime',
                'restricted-savings-profile': 'paired_financial_behavior', 'tcu-balance-scope': 'paired_financial_behavior'}
     proofs = []
     for behavior in load(scope)['behaviors']:
