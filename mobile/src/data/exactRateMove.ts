@@ -43,6 +43,34 @@ export function rateEvidenceId(kind: 'rate-move' | 'rate-evidence', manifest: Ma
 }
 const members = new WeakMap<readonly RateRow[], WeakSet<RateRow>>();
 
+/**
+ * Exact-rate product details keep a stable short hero id for Android selectors and a
+ * structured parent identity for audit binding. Price-match only gates the non-exact
+ * hero id; selected-offer routes always expose structured identity when the edition
+ * and tier are known, including when the visible figure is a comparison rate.
+ */
+export function selectedOfferIdentityIds(args: {
+  exactRateRequested: boolean;
+  requestedRateIndex: number | null | undefined;
+  row: RateRow;
+  section: SectionKey;
+  manifest: Manifest | null | undefined;
+  core: CorePayload | null;
+  sourceRow: RateRow;
+  displayedForMatch: number | string | null | undefined;
+}): { heroId: string | undefined; structuredParentId: string | undefined } {
+  const structured =
+    args.row.rate_index != null && args.manifest?.tag && args.manifest.files?.core?.sha256
+      ? rateEvidenceId('rate-evidence', args.manifest, args.section, args.row)
+      : undefined;
+  const matched = matchesPublishedRate(args.core, args.section, args.sourceRow, args.displayedForMatch);
+  const priceEvidenceId = matched ? structured : undefined;
+  if (args.exactRateRequested && args.requestedRateIndex === args.row.rate_index) {
+    return { heroId: 'selected-offer-rate', structuredParentId: structured };
+  }
+  return { heroId: priceEvidenceId, structuredParentId: undefined };
+}
+
 /** Bind a displayed price to its unmodified published row before looking up history. */
 export function matchesPublishedRate(core: CorePayload | null, section: SectionKey, source: RateRow,
   displayed: number | string | null | undefined): boolean {
