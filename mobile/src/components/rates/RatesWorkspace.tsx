@@ -5,6 +5,7 @@ import { useFocusMeasurement } from '../../hooks/useFocusMeasurement';
 import { isWidelyAvailableMortgageFacet, scopeMortgageFacets } from '../../data/mortgageFacetScope';
 import { useMortgageResultsIndex } from '../../hooks/useMortgageResultsIndex';
 import { profileSectionCount } from '../../data/profile';
+import { clearDepositRequirements, clearHomeLoanRequirements } from '../../data/profileRequirements';
 import { bootMark } from '../../lib/bootTrace';
 import { bootCount } from '../../lib/bootCounters';
 import { markFirstValue } from '../../lib/firstValue';
@@ -29,7 +30,8 @@ import { SheetSurface, type SheetAuditState } from '../SheetSurface';
 import { TouchTarget } from '../TouchTarget';
 import { BankAvatar } from '../BankAvatar';
 import { COMPACT_ROW } from '../product/compactProductRow';
-import { SegmentedControl } from '../controls';
+import { CompactToggle, SegmentedControl } from '../controls';
+import { ratePageRowFilter } from '../../lib/productPageUrl';
 import { sectionSegmentOptions } from '../../data/interests';
 import { verifiedCatalogueDetails, detailsOnlyCatalogue } from '../../data/detailsCatalogue';
 import { EMPTY_SEARCH_FILTER_OPTIONS } from '../../data/searchFilterOptions';
@@ -617,6 +619,12 @@ export default function RatesWorkspace() {
     ? { ...temporaryFilters, includeLowSavingsRates: true } : temporaryFilters,
     [temporaryFilters, savedSavingsScope]);
 
+  // Products without an approved external page showing the rate are hidden unless opted in.
+  // Links come only from details verified against the current publication.
+  const ratePageProducts = verifiedCatalogueDetails(core, coreIntegrity, manifest, details)?.products ?? null;
+  const ratePageSourceUrl = useCallback((productKey: string) => catalogue.getProduct(productKey)?.sourceEvidence?.url, [catalogue]);
+  const ratePageRow = useMemo(() => ratePageRowFilter(ratePageProducts, ratePageSourceUrl), [ratePageProducts, ratePageSourceUrl]);
+  const ratePageFilter = effectiveFilters.includeUnlinkedProducts ? null : ratePageRow;
   const resultFilters = useMemo(() => ({ ...effectiveFilters, query: debouncedQuery,
     ...(preparingMortgageDefaults ? { loanPurposes: pricingMortgageFilters.loanPurposes, repaymentTypes: pricingMortgageFilters.repaymentTypes } : {}) }),
     [effectiveFilters, debouncedQuery, preparingMortgageDefaults, pricingMortgageFilters.loanPurposes, pricingMortgageFilters.repaymentTypes]);
@@ -634,7 +642,8 @@ export default function RatesWorkspace() {
     suitabilityRevision, isFocused && !indexedRows && !resultPreparationBlocked);
   const preparedResults = resultPreparationBlocked ? { ...cooperativeResults, rows: EMPTY_RATE_ROWS, ready: false, error: null }
     : indexedRows ? { ...cooperativeResults, rows: indexedRows, ready: true, error: null } : cooperativeResults;
-  const rows = preparedResults.rows;
+  const rows = useMemo(() => ratePageFilter ? preparedResults.rows.filter(ratePageFilter) : preparedResults.rows,
+    [preparedResults.rows, ratePageFilter]);
   // Ancillary facet inventories must not compete with the matching-result
   // pipeline while the current pricing/filter request is still unresolved, and on a first
   // install they wait for the suitability gate so they run once, over the final details.
@@ -665,7 +674,9 @@ export default function RatesWorkspace() {
   const excludedResults = usePreparedSearchRows(prepareExcludedSavings ? baseRows : EMPTY_RATE_ROWS,
     { ...resultFilters, includeNonStandard: true }, sortKey, section, filterDetails, resultSearchIndex,
     depositRankMetric, mortgageRateMetric, suitabilityRevision, isFocused && prepareExcludedSavings);
-  const excludedSavings = prepareExcludedSavings ? excludedResults.rows : EMPTY_RATE_ROWS;
+  const excludedSavings = useMemo(() => !prepareExcludedSavings ? EMPTY_RATE_ROWS
+    : ratePageFilter ? excludedResults.rows.filter(ratePageFilter) : excludedResults.rows,
+  [prepareExcludedSavings, excludedResults.rows, ratePageFilter]);
   const unlistedRows = useMemo(() => {
     const term = debouncedQuery.trim().toLocaleLowerCase();
     return unlistedEntries.filter(item => (!term || [item.key, item.name, item.provider, item.productCategory, item.description]
@@ -686,13 +697,14 @@ export default function RatesWorkspace() {
     if (resultPreparationBlocked || !scope || !leadingScope || indexedPricing || section !== 'Mortgage' || availability !== 'listed' || task.intentError
       || query.trim() || debouncedQuery.trim() || resultFilters.factCriteria.length || task.page !== 1 || !(mortgageCriteriaReady || isDefaultMortgageBrowse)
       || hasMandatoryRequirements()) { leadingWhy.current = scope ? { gated: true, ranked: 0, scoped: scope.rows.length } : null; return null; }
-    const ranked = filterRows(sortRows(scope.rows, 'rate', section, depositRankMetric, mortgageRateMetric), resultFilters, filterDetails, null, section);
+    const filtered = filterRows(sortRows(scope.rows, 'rate', section, depositRankMetric, mortgageRateMetric), resultFilters, filterDetails, null, section);
+    const ranked = ratePageFilter ? filtered.filter(ratePageFilter) : filtered;
     leadingWhy.current = ranked.length < pageSize ? { gated: false, ranked: ranked.length, scoped: scope.rows.length,
       visible: visibleAccountRows(scope.rows, false, filterDetails).length, nonStandard: scope.rows.filter(isNonStandard).length } : null;
     return ranked.length >= pageSize ? { rows: ranked.slice(0, pageSize), unverified: scope.unverifiedRows } : null;
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [resultPreparationBlocked, cooperativePricing.leadingScope, leadingScope, indexedPricing, section, availability, task.intentError, query, debouncedQuery,
-    resultFilters, task.page, mortgageCriteriaReady, isDefaultMortgageBrowse, depositRankMetric, mortgageRateMetric, filterDetails, pageSize, suitabilityRevision]);
+    resultFilters, task.page, mortgageCriteriaReady, isDefaultMortgageBrowse, depositRankMetric, mortgageRateMetric, filterDetails, pageSize, suitabilityRevision, ratePageFilter]);
   useEffect(() => {
     const why = leadingWhy.current;
     if (!why || leadingPage) return;
@@ -726,7 +738,7 @@ export default function RatesWorkspace() {
 
   const draftResultCount = useCallback(
     async (draft: Filters, cancelled?: () => boolean) => {
-      // The priced scope depends on purpose and repayment. Counting a changed
+// The priced scope depends on purpose and repayment. Counting a changed
       // draft against the old scope is not a prediction of the applied results.
       if (!publicPricing.ready || !suitabilityReady || query !== debouncedQuery) return null;
       if (section === 'Mortgage') {
@@ -736,6 +748,7 @@ export default function RatesWorkspace() {
       if (queryNeedsSearchIndex && !resultSearchIndex) return null;
       const needsDetails = draft.accountFeatures.length || draft.eligibilityCriteria.length || draft.factCriteria.length;
       if (needsDetails && (!filterDetails || (productCriteria.status !== 'ready' && productCriteria.status !== 'unavailable'))) return null;
+      const draftRatePage = draft.includeUnlinkedProducts ? null : ratePageRow;
       // Suitability rebuilds can keep the same row array; count against the gate the list uses.
       void suitabilityRevision;
       if (indexedPricing && !path.length && !hierarchyScoped) {
@@ -744,18 +757,19 @@ export default function RatesWorkspace() {
           sortKey,
           mortgageRateMetric,
         );
-        if (fast) return fast.length;
+        if (fast) return draftRatePage ? fast.filter(draftRatePage).length : fast.length;
       }
-      return (await filterRowsCooperatively(
+      const matched = await filterRowsCooperatively(
         mortgageScope.rows,
         { ...draft, ...(savedSavingsScope ? { includeLowSavingsRates: true } : {}), query: debouncedQuery },
         filterDetails ?? null,
         resultSearchIndex,
         section,
         { cancelled },
-      ))?.length ?? null;
+      );
+      return matched ? (draftRatePage ? matched.filter(draftRatePage).length : matched.length) : null;
     },
-    [indexedPricing, path.length, hierarchyScoped, effectiveFilters.includeNonStandard, sortKey, mortgageRateMetric, mortgageScope.rows, debouncedQuery, filterDetails, resultSearchIndex, section, suitabilityRevision, productCriteria.status, publicPricing.ready, suitabilityReady, query, mortgageInputs, pricingMortgageFilters, savedSavingsScope, queryNeedsSearchIndex],
+[ratePageRow, indexedPricing, path.length, hierarchyScoped, effectiveFilters.includeNonStandard, sortKey, mortgageRateMetric, mortgageScope.rows, debouncedQuery, filterDetails, resultSearchIndex, section, suitabilityRevision, productCriteria.status, publicPricing.ready, suitabilityReady, query, mortgageInputs, pricingMortgageFilters, savedSavingsScope, queryNeedsSearchIndex],
   );
   const unlistedResultCount = useCallback((draft: Filters, cancelled?: () => boolean) => {
     void suitabilityRevision;
@@ -787,6 +801,7 @@ export default function RatesWorkspace() {
         ...(effectiveFilters.factMatchMode === 'unknown' ? { factMatchMode: 'unknown' as const } : {}),
         includeNonStandard: effectiveFilters.includeNonStandard,
         ...(effectiveFilters.includeLowSavingsRates ? { includeLowSavingsRates: true } : {}),
+        ...(effectiveFilters.includeUnlinkedProducts ? { includeUnlinkedProducts: true } : {}),
       },
     }),
     [section, path, hierarchyScoped, query, sortKey, effectiveFilters],
@@ -880,7 +895,19 @@ export default function RatesWorkspace() {
     updateRatesSection(section, { ...(section === 'Savings' ? { availability: 'listed' as const } : {}), query: '', path: [], hierarchyScoped: false, intentError: null,
       filters: { ...EMPTY_FILTERS, includeNonStandard }, includeNonStandardOverride: resetIncludeNonStandard }, true);
     if (section === 'Mortgage') restoreSavedMortgageComparison();
-  }, [filterDetails, includeNonStandard, resolvedCatalogueRows, savedSavingsScope, section]);
+}, [filterDetails, includeNonStandard, resolvedCatalogueRows, savedSavingsScope, section]);
+  /** One tap: temporary filters, search, scope and this section's saved requirements. */
+  // Saved requirements apply on every screen, so the action names them when it removes them.
+  const clearAllTitle = profileSectionCount(prefs.profileFilters, section) > 0 ? 'Clear all filters and saved requirements' : 'Clear all filters';
+  const clearAllFilters = useCallback(() => {
+    updateRatesSection(section, { availability: 'listed', query: '', path: [], hierarchyScoped: false, intentError: null,
+      filters: { ...EMPTY_FILTERS, includeNonStandard }, includeNonStandardOverride: null }, true);
+    const state = useStore.getState();
+    state.setPref('profileFilters', section === 'Mortgage' ? clearHomeLoanRequirements(state.prefs.profileFilters)
+      : clearDepositRequirements(state.prefs.profileFilters, section));
+    if (section === 'Mortgage') restoreSavedMortgageComparison();
+  }, [includeNonStandard, section]);
+
   const showSavedSavingsMatches = useCallback(() => {
     updateRatesSection('Savings', { availability: 'listed', query: '', path: [], hierarchyScoped: false, intentError: null,
       filters: { ...EMPTY_FILTERS }, includeNonStandardOverride: true }, true);
@@ -1300,6 +1327,12 @@ export default function RatesWorkspace() {
   const invalidMortgageField = section === 'Mortgage' ? invalidMortgageComparisonField(mortgageInputs) : null;
   if (!core || intentPending) return <ScreenSkeleton />;
   const filterCount = availability === 'unlisted' ? filters.providers.length : activeFilterCount(effectiveFilters);
+  // Home-loan purpose and repayment are comparison criteria, restored by Clear all, so they never count here.
+  const clearableCount = section === 'Mortgage' && availability === 'listed'
+    ? activeFilterCount({ ...effectiveFilters, loanPurposes: [], repaymentTypes: [] }) : filterCount;
+  const anyFilterActive = clearableCount > 0 || task.query.trim().length > 0 || path.length > 0 || availability !== 'listed'
+    || profileSectionCount(prefs.profileFilters, section) > 0 || task.includeNonStandardOverride != null
+    || !!filters.includeLowSavingsRates || !!filters.includeUnlinkedProducts;
   const sortLabel = availability === 'unlisted' ? 'All product types · No listed rate' : sortOptions.find(option => option.key === sortKey)?.label ?? 'Rate';
   const compactSortLabel = sortLabel === 'Comparison rate' ? uiLabel('Comparison')
     : sortLabel === 'Advertised rate' ? uiLabel('Advertised')
@@ -1340,7 +1373,7 @@ export default function RatesWorkspace() {
                 searchSub ? uiJoin(searchPending || availability !== 'listed' ? ' · ' : null, 'Alert on') : null,
               )}</AppText>
             ) : null}
-            {path.length ? <Button title="Clear scope" variant="ghost" onPress={() => updateRatesSection(section, { path: [], hierarchyScoped: false }, true)} /> : null}
+            {anyFilterActive ? <Button title={clearAllTitle} variant="secondary" icon="close-circle-outline" onPress={clearAllFilters} /> : null}
             {searchIndexUnavailable ? <Row><AppText variant="tiny" color="textMuted">{uiLabel("Name search")}</AppText>
               {searchIndexStatus === 'error' ? <Button title="Retry search" variant="ghost" onPress={() => void ensureSearchIndex()} /> : null}</Row> : null}
           </View>
@@ -1461,12 +1494,8 @@ export default function RatesWorkspace() {
                 <EmptyState
                   title="No matching products"
                 />
-                <Button
-                  title="Reset Rates view"
-                  variant="secondary"
-                  android_ripple={null}
-                  onPress={resetRatesView}
-                />
+<Button title={clearAllTitle} variant="secondary" onPress={clearAllFilters} />
+
                 <Button title="Edit saved requirements" variant="ghost" onPress={() => router.push('/profile')} />
               </View>
             )
@@ -1506,6 +1535,8 @@ export default function RatesWorkspace() {
           onEdit={() => { setFilterOpen(false); router.push('/profile'); }} /> : null}
         <View style={{ gap: 8 }}><AppText variant="small" weight="700">{uiLabel("Availability")}</AppText>
           <SegmentedControl value={draftAvailability} options={[{ value: 'listed', label: uiLabel("Listed rate") }, { value: 'unlisted', label: uiLabel("No listed rate") }]} onChange={setDraftAvailability} />
+          {draftAvailability === 'listed' ? <CompactToggle label={uiLabel('Only rates on lender website')} value={!draftFilters.includeUnlinkedProducts}
+            onChange={only => setDraftFilters(current => ({ ...current, includeUnlinkedProducts: only ? undefined : true }))} /> : null}
         </View>
       </FilterSheet>
       <SheetSurface onAuditStateChange={physicalVisibility.active ? sortEvidence : undefined} visible={sortOpen} title="Sort" onClose={() => setSortOpen(false)}>
@@ -1580,7 +1611,7 @@ export default function RatesWorkspace() {
             variant="ghost"
             onPress={() => void onToggleSearchAlert()}
           />
-          <SearchReportExport disabled={Boolean(task.intentError) || availability === 'unlisted' || searchPending || query !== debouncedQuery} request={{ section, path, hierarchyScoped, query: debouncedQuery, filters: effectiveFilters, sort: sortKey, depositMetric: depositRankMetric, mortgageMetric: mortgageRateMetric, deepSearch: deepSearchActive }} />
+          <SearchReportExport disabled={Boolean(task.intentError) || availability === 'unlisted' || searchPending || query !== debouncedQuery} request={{ section, path, hierarchyScoped, query: debouncedQuery, filters: effectiveFilters, sort: sortKey, depositMetric: depositRankMetric, mortgageMetric: mortgageRateMetric, deepSearch: deepSearchActive }} sourceUrl={ratePageSourceUrl} />
         </ScrollView>}
       </SheetSurface>
     </Screen>

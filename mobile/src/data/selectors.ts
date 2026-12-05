@@ -56,6 +56,8 @@ export interface Filters {
   factMatchMode?: 'matching' | 'unknown';
   includeNonStandard: boolean;
   includeLowSavingsRates?: boolean;
+  /** Rates normally list only products with an external page showing the rate. */
+  includeUnlinkedProducts?: boolean;
 }
 
 export const EMPTY_FILTERS: Filters = {
@@ -84,7 +86,8 @@ export function activeFilterCount(f: Filters): number {
     f.interestPayments.length +
     f.accountFeatures.length +
     f.eligibilityCriteria.length +
-    (f.factCriteria?.length ?? 0)
+    (f.factCriteria?.length ?? 0) +
+    (f.includeUnlinkedProducts ? 1 : 0)
   );
 }
 

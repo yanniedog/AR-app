@@ -1,6 +1,6 @@
 import type { CorePayload, ProductDetail, RateRow } from '../src/types';
 import { EMPTY_PROFILE, profileFilterRows } from '../src/data/profile';
-import { clearHomeLoanRequirements, otherProfileFeatures, profileAttributeOptions, profileRequirementImpact } from '../src/data/profileRequirements';
+import { clearDepositRequirements, clearHomeLoanRequirements, offeredProfileFeatures, otherProfileFeatures, withoutRetiredProfileFeatures, profileAttributeOptions, profileRequirementImpact } from '../src/data/profileRequirements';
 import { installMandatoryEligibility } from '../src/data/eligibilityGate';
 import { selectMandatoryEligibility } from '../src/data/mandatoryEligibility';
 import { filterRows, EMPTY_FILTERS } from '../src/data/selectors';
@@ -34,7 +34,7 @@ test('Home loans clear preserves every other category, shared feature and unknow
   expect(cleared).toMatchObject({ loanPurposes: [], rateTypes: [], repaymentTypes: [], lvrTiers: [],
     depositKinds: ['BONUS'], interestPayments: ['MONTHLY'], accountFeatures: ['CARD_ACCESS', 'DIGITAL_BANKING', 'LEGACY_FEATURE'] });
   expect(JSON.stringify(profile)).toBe(before);
-  expect(otherProfileFeatures(cleared)).toEqual(['LEGACY_FEATURE']);
+  expect(otherProfileFeatures(cleared)).toEqual(['DIGITAL_BANKING', 'LEGACY_FEATURE']);
 });
 
 test('counts distinguish rate rows, products and banks, and withhold unknown feature matches', () => {
@@ -64,4 +64,21 @@ test('the saved and temporary layers reset independently and a restarted session
   expect(filterRows(rows, useRatesSession.getState().sections.Mortgage.filters)).toEqual([rows[2]]);
   restoreRatesSession(original); initializeRatesSession({ ...prefs, profileFilters: cleared }, 'Mortgage');
   expect(filterRows(rows, useRatesSession.getState().sections.Mortgage.filters)).toEqual(rows);
+});
+
+test('clearing Savings or Term deposits requirements removes every selection that narrows that section only', () => {
+  const profile = { ...EMPTY_PROFILE, loanPurposes: ['OWNER_OCCUPIED'], depositKinds: ['ONLINE'], interestPayments: ['AT_MATURITY'],
+    accountFeatures: ['OFFSET', 'CARD_ACCESS', 'NPP_PAYID', 'DIGITAL_BANKING', 'NOTIFICATIONS'] };
+  expect(clearDepositRequirements(profile, 'Savings')).toEqual({ ...profile, depositKinds: [], accountFeatures: ['OFFSET', 'NOTIFICATIONS'] });
+  expect(clearDepositRequirements(profile, 'TD')).toEqual({ ...profile, interestPayments: [],
+    accountFeatures: ['OFFSET', 'CARD_ACCESS', 'NPP_PAYID'] });
+});
+
+test('Digital banking and notifications are not offered or kept as saved requirements', () => {
+  expect(offeredProfileFeatures('Savings')).not.toContain('DIGITAL_BANKING');
+  expect(offeredProfileFeatures('TD')).toEqual([]);
+  const profile = { ...EMPTY_PROFILE, accountFeatures: ['CARD_ACCESS', 'DIGITAL_BANKING', 'NOTIFICATIONS'] };
+  expect(withoutRetiredProfileFeatures(profile).accountFeatures).toEqual(['CARD_ACCESS']);
+  const clean = { ...EMPTY_PROFILE, accountFeatures: ['CARD_ACCESS'] };
+  expect(withoutRetiredProfileFeatures(clean)).toBe(clean);
 });

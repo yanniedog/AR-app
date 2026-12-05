@@ -116,9 +116,11 @@ jest.mock('../src/components/FilterSheet', () => ({ FilterSheet: 'FilterSheet' }
 jest.mock('../src/components/ProductCard', () => ({ ProductCard: 'ProductCard' }));
 jest.mock('../src/components/Screen', () => ({ Screen: 'Screen', screenEdgeStyle: () => ({}), screenScrollContentStyle: () => ({}) }));
 jest.mock('../src/components/IconAction', () => ({ IconAction: 'IconAction' }));
+// Fixture products carry no lender links; rate-page gating is covered in ratesWorkspacePaging.
+jest.mock('../src/lib/productPageUrl', () => ({ ...jest.requireActual('../src/lib/productPageUrl'), ratePageRowFilter: () => null }));
 jest.mock('../src/components/controls', () => {
   const React = jest.requireActual('react');
-  return { SegmentedControl: 'SegmentedControl', SearchBar: (props: any) => {
+  return { SegmentedControl: 'SegmentedControl', CompactToggle: 'CompactToggle', SearchBar: (props: any) => {
     const [focused, setFocused] = React.useState(false);
     React.useEffect(() => { mockSearchMount(); return () => mockSearchUnmount(); }, []);
     return React.createElement('SearchBar', { ...props, focused, onFocus: () => setFocused(true), onBlur: () => setFocused(false) });
@@ -179,7 +181,7 @@ test('a closed suitability gate defers pricing and row preparation and offers re
     expect(pricingHook.mock.calls.every(([request]) => !request.focused && request.candidates?.length === 0)).toBe(true);
     expect(mockSurfaces.get('rates.results').work).toMatchObject({ pricingStage: 'queued', candidateCount: null, pricedRowCount: null });
     expect(tree.root.findByType('EmptyState' as any).props.title).toBe('Rates unavailable');
-    expect(tree.root.findAllByProps({ title: 'Reset Rates view' })).toHaveLength(0);
+    expect(tree.root.findAllByProps({ title: 'Clear all filters' })).toHaveLength(0);
     expect(tree.root.findByType('SearchReportExport' as any).props.disabled).toBe(true);
     expect(mockSurfaces.get('rates.results').probes.find((probe: any) => probe.id === 'search.list').status).toBe('pending');
     act(() => tree.root.findByProps({ title: 'Retry' }).props.onPress());
@@ -261,7 +263,7 @@ test('a verified empty result still offers the normal filter controls', () => {
   act(() => { tree = TestRenderer.create(<Search />); });
   try {
     expect(tree.root.findByType('EmptyState' as any).props.title).toBe('No matching products');
-    expect(tree.root.findAllByProps({ title: 'Reset Rates view' })).toHaveLength(1);
+    expect(tree.root.findAllByProps({ title: 'Clear all filters' })).toHaveLength(1);
     expect(tree.root.findAllByProps({ title: 'Retry' })).toHaveLength(0);
   } finally { act(() => tree.unmount()); }
 });

@@ -11,6 +11,7 @@ import { breadcrumb, rowsForSearchScope } from './taxonomy';
 import { factCriterionId, normalizeFactCriterion } from './productFactsCore';
 import { lvrTierDisplay, refreshLvrLabelText } from './lvrTier';
 import { publicOfferRefId } from './publicOfferIdentity';
+import { ratePageRowFilter } from '../lib/productPageUrl';
 
 /** factCriteria is optional only for persisted snapshots created before this field existed. */
 export type FilterSnapshot = Omit<Filters, 'query' | 'factCriteria'> & {
@@ -87,6 +88,7 @@ export function normalizeFilterSnapshot(filters: FilterSnapshot): FilterSnapshot
       .sort((a, b) => factCriterionId(a).localeCompare(factCriterionId(b))),
     includeNonStandard: !!filters?.includeNonStandard,
     ...(filters?.includeLowSavingsRates === true ? { includeLowSavingsRates: true } : {}),
+    ...(filters?.includeUnlinkedProducts === true ? { includeUnlinkedProducts: true } : {}),
     ...(filters?.factMatchMode === 'unknown' ? { factMatchMode: 'unknown' as const } : {}),
   };
 }
@@ -288,11 +290,13 @@ export function rowsForSearchSubscription(
   sub: SearchSubscription,
   detailsProducts?: Record<string, ProductDetail> | null,
   suitabilityAllowed: ReadonlySet<string> | null = null,
+  /** Page a public rate was read from, as Rates uses for its lender-page check. */
+  sourceUrl?: (productKey: string) => string | null | undefined,
 ): RateRow[] {
   const all = core.sections[sub.section]?.rates ?? [];
   const scoped = rowsForSearchScope(all, sub.section, sub.path, sub.hierarchyScoped);
   const filters = normalizeFilterSnapshot(sub.filters);
-  return filterRows(
+  const rows = filterRows(
     scoped,
     { ...filters, factCriteria: filters.factCriteria ?? [], query: sub.query },
     detailsProducts,
@@ -300,6 +304,8 @@ export function rowsForSearchSubscription(
     sub.section,
     suitabilityAllowed,
   );
+  const ratePage = filters.includeUnlinkedProducts ? null : ratePageRowFilter(detailsProducts, sourceUrl);
+  return ratePage ? rows.filter(ratePage) : rows;
 }
 
 function ratesMap(

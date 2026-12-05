@@ -4,6 +4,7 @@ import { create } from 'zustand';
 
 import { DEFAULT_INTERESTS, normalizeInterests, resolveInterestSection } from './interests';
 import { normalizeProfileFilters } from './profile';
+import { withoutRetiredProfileFeatures } from './profileRequirements';
 import { normalizeRatesPageSize } from './ratesPagination';
 import { normalizeCalcInputs } from './calc';
 import { migrateLegacyCalculatorInputs } from './userRateScenario';
@@ -117,7 +118,7 @@ export const useStore = create<AppState>()(
           diagnosticsEnabled: false,
           ...migratedMortgageRatePreference(persistedPrefs),
           interests: normalizeInterests(persistedPrefs?.interests ?? DEFAULT_INTERESTS),
-          profileFilters: { ...normalizeProfileFilters(persistedPrefs?.profileFilters), lvrTiers: [] },
+          profileFilters: withoutRetiredProfileFeatures({ ...normalizeProfileFilters(persistedPrefs?.profileFilters), lvrTiers: [] }),
           ratesPageSize: normalizeRatesPageSize(persistedPrefs?.ratesPageSize),
           calc: normalizeCalcInputs(persistedPrefs?.calc),
         };

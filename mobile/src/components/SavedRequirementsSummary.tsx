@@ -3,7 +3,7 @@ import { View } from 'react-native';
 import { router } from 'expo-router';
 import { verifiedCatalogueDetails } from '../data/detailsCatalogue';
 import { profileSectionCount } from '../data/profile';
-import { clearHomeLoanRequirements, profileRequirementImpact, type catalogueCounts } from '../data/profileRequirements';
+import { clearDepositRequirements, clearHomeLoanRequirements, profileRequirementImpact, type catalogueCounts } from '../data/profileRequirements';
 import { useStore } from '../data/store';
 import type { RateRow, SectionKey } from '../types';
 import { uiCount, uiJoin, type UiLabel } from '../lib/uiCopy';
@@ -42,11 +42,12 @@ export const SavedRequirementsSummary = React.memo(function SavedRequirementsSum
         ? <Button title="Show saved matches" android_ripple={null} onPress={onShowMatches} /> : null}
       {onResetView && visibleRates !== 0 ? <Button title="Reset Rates view" variant="ghost" android_ripple={null} onPress={onResetView} /> : null}
       <Button title="Edit saved requirements" variant="ghost" onPress={onEdit ?? (() => router.push('/profile'))} />
-      {section === 'Mortgage' && count > 0 ? <Button title="Clear Home loans requirements" variant="ghost"
-        onPress={() => {
+      <Button title={section === 'Mortgage' ? 'Clear Home loans requirements' : section === 'Savings' ? 'Clear Savings requirements' : 'Clear Term deposits requirements'}
+        variant="ghost" onPress={() => {
           const state = useStore.getState();
-          state.setPref('profileFilters', clearHomeLoanRequirements(state.prefs.profileFilters));
-        }} /> : null}
+          state.setPref('profileFilters', section === 'Mortgage' ? clearHomeLoanRequirements(state.prefs.profileFilters)
+            : clearDepositRequirements(state.prefs.profileFilters, section));
+        }} />
     </Row>
   </View>;
 });

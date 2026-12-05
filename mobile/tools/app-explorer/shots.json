@@ -46,7 +46,7 @@
     "name": "search",
     "open": "/search?section=Savings",
     "scroll": 0,
-    "why": "Check that saved Savings accounts excluded from the standard view are labelled and can open their exact rate. Savings list, saved requirement and visible counts, recovery action when all matches are hidden"
+"why": "Check that saved Savings accounts excluded from the standard view are labelled and can open their exact rate. Savings list, saved requirement and visible counts, Clear all filters under the toolbar whenever any filter, search, scope or saved requirement is active, Clear Savings requirements action, rows limited to products with a lender rate page by default; recovery action when all matches are hidden"
   },
   {
     "name": "bank-rates",
@@ -120,9 +120,9 @@
   {
     "name": "profile",
     "open": "/profile",
-    "tapId": "profile:Savings:accountFeatures:open",
+"tapId": "profile:Savings:accountFeatures:open",
     "visibleAction": "PayID",
-    "why": "Open the Savings Features selector and verify each option row fills the sheet width with a stable label and checkbox; PayID must remain visible and enabled."
+    "why": "Open the Savings Features selector and verify each option row fills the sheet width with a stable label and checkbox; PayID must remain visible and enabled. Savings and Term deposits each show their own clear action when they hold saved requirements"
   },
   {
     "name": "product-history",
