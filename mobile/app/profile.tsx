@@ -134,7 +134,7 @@ export default function Profile() {
       ) : null}
       {contentReady ? <>
         <Disclosure title="Mortgage comparison" open={comparisonOpen} onToggle={() => setComparisonOpen(open => !open)}>
-          <MortgageComparisonControls profile rows={mortgageRows ?? []} filters={comparisonFilters} unverified={0} invalid={false} />
+          <MortgageComparisonControls profile rows={mortgageRows ?? []} filters={comparisonFilters} invalid={false} />
           <Button title="Clear saved comparison" variant="ghost" onPress={clearSavedMortgageComparison} />
         </Disclosure>
         <CustomerProfilePanel />

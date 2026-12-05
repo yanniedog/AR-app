@@ -39,8 +39,7 @@ type TestNode = { props: Record<string, any>; type: unknown; parent: TestNode; c
   findAllByType(type: unknown): TestNode[]; findByProps(props: Record<string, unknown>): TestNode;
   findAllByProps(props: Record<string, unknown>): TestNode[] };
 type Tree = ReactTestRenderer & { root: TestNode };
-function render(exact: RateRow = row, props: Partial<React.ComponentProps<typeof ProductCard>> = {}) {
-  const f = fixture();
+function render(exact: RateRow = row, props: Partial<React.ComponentProps<typeof ProductCard>> = {}, f = fixture()) {
   mockState = { ...f, isRateSaved: () => false, toggleSavedRate: mockSave, prefs: { mortgageRateMetric: 'comparison' } };
   let tree!: Tree;
   act(() => { tree = TestRenderer.create(<ProductCard row={exact} section="Mortgage" {...props} />) as Tree; });
@@ -443,6 +442,29 @@ test.each([
     expect(line.props.color).toBeUndefined();
     expect(JSON.stringify(line.props.style)).not.toMatch(/"color"/);
     expect(mainTarget(tree).props.accessibilityLabel).toContain(expected);
+  } finally { act(() => tree.unmount()); }
+});
+
+test.each([
+  ['FIXED', 'Fixed', 'mortgageFixed'], ['VARIABLE', 'Variable', 'mortgageVariable'],
+  ['Fixed - owner occupied', 'Fixed', 'mortgageFixed'], ['Variable - investment', 'Variable', 'mortgageVariable'],
+])(
+  'shows the published %s structure as readable mortgage text', (rate_type, label, color) => {
+    const tree = render({ ...row, rate_type, ribbon_rate_structure: undefined });
+    try {
+      const text = tree.root.findByProps({ testID: 'compact-mortgage-structure' });
+      expect(text.props.children).toBe(label);
+      expect(text.props.color).toBe(color);
+      expect(mainTarget(tree).props.accessibilityLabel).toContain(label);
+    } finally { act(() => tree.unmount()); }
+  });
+
+test.each(['Mortgage', 'Savings', 'TD'] as const)('retains the unverified condition without a triangle in %s', section => {
+  const f = selectedConstraintFixture(section, [row], [{ rateIndex: 4, text: 'Additional bank requirements apply.' }]);
+  const tree = render(f.core.sections[section].rates[0], { section }, f);
+  try {
+    expect(mainTarget(tree).props.accessibilityLabel).toContain('Conditions: Unverified');
+    expect(tree.root.findAllByType('Icon').some(node => node.props.name === 'warning-outline')).toBe(false);
   } finally { act(() => tree.unmount()); }
 });
 
