@@ -225,6 +225,20 @@ export interface AuditJourneyOptionalData {
   productHistory: boolean;
 }
 
+/** Optional assets the active dataset can populate; the store loads them only from a remote manifest that lists them. */
+export interface AuditOptionalAssetAvailability {
+  bankInsights: boolean;
+  bankHistory: boolean;
+}
+
+export function auditOptionalAssetAvailability(
+  source: string | null | undefined,
+  files: { bank_history?: unknown; history_banks?: unknown } | null | undefined,
+): AuditOptionalAssetAvailability {
+  const remote = source === 'remote';
+  return { bankInsights: remote && !!files?.bank_history, bankHistory: remote && !!files?.history_banks };
+}
+
 export interface PerformanceAuditPreferenceRestoration {
   setPrefs: (prefs: Partial<Prefs>) => void;
   ensureSearchIndex: () => Promise<unknown>;
@@ -256,17 +270,20 @@ export function resolveAuditJourneyOptionalData(
     | 'includeNonStandard'
   >,
   hasSearchIndex: boolean,
+  assets: AuditOptionalAssetAvailability = { bankInsights: true, bankHistory: true },
 ): AuditJourneyOptionalData {
   const historyEnabled = effectiveHistoryRibbon(prefs);
   return {
     deepSearch: (journeyId === 'rates' || journeyId.startsWith('rates-')) && hasSearchIndex && effectiveDeepSearch(prefs),
     bankInsights:
+      assets.bankInsights &&
       effectiveBankInsights() &&
       ['market', 'response', 'outlook', 'product', 'lender'].includes(journeyId),
     // Product and lender screens intentionally suppress their deferred history
     // fan-out while an audit is active. Waiting for that suppressed work caused
     // deterministic 30-second false failures on a cold product-history cache.
     bankHistory:
+      assets.bankHistory &&
       historyEnabled &&
       prefs.includeNonStandard &&
       journeyId === 'outlook',

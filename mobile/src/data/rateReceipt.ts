@@ -30,7 +30,8 @@ import {
 } from './format';
 import type { UserRateScenario } from './userRateScenario';
 import { scopedRateConditions, type RateConditionContext, type ScopedRateConditions } from './rateConditions';
-import { uiDetailItem, uiProductFactValue } from '../lib/productUiFacts';
+import { getStandardizedDetail, isValidStandardizedFact } from './standardizedProductDetail';
+import { uiDetailItem, uiProductFactValue, uiStandardizedProductFact } from '../lib/productUiFacts';
 import { scopedFinancialConditionFacts } from './scopedFinancialConditionFacts';
 import { uiConditionTag, uiConditionalRateFact, uiListedLvrRange } from '../lib/financialUiCopy';
 import { uiCount, uiDate, uiDuration, uiIdentifier, uiJoin, uiLabel, uiMoney, uiNumber, uiPercentage, uiRate, uiProductName, uiProviderName, type UiCopy, type UiLabel, type UiText } from '../lib/uiCopy';
@@ -199,8 +200,9 @@ export function buildRateReceipt(input: {
   const tier: ReceiptFact[] = [];
   addFact(tier, 'Rate index', row.rate_index == null ? uiLabel('Unknown') : uiCount(row.rate_index));
   addFact(tier, 'Rate type', humanizeEnum(row.rate_type));
+  const standardized = getStandardizedDetail(detail);
   if (section === 'Mortgage') {
-    addFact(tier, 'Rate structure', humanizeEnum(row.ribbon_rate_structure));
+    addFact(tier, 'Rate structure', humanizeEnum(row.rate_structure ?? row.ribbon_rate_structure));
     addFact(tier, 'Repayment', humanizeEnum(rowRepaymentType(row)));
     addFact(tier, 'Loan purpose', humanizeEnum(row.loan_purpose ?? row.security_purpose));
     addFact(tier, 'Listed LVR', uiListedLvrRange(row));
@@ -214,15 +216,25 @@ export function buildRateReceipt(input: {
   addFact(tier, 'Account class', uiLabel(isNonStandard(row) ? 'Non-standard' : 'Standard'));
   addFact(tier, 'Product ID', uiIdentifier(row.product_id));
 
-  const conditions = detailFacts(detail?.eligibility, 'Eligibility');
+  const validStandardizedFacts = standardized ? standardized.facts.filter(isValidStandardizedFact) : null;
+  const conditions: ReceiptFact[] = validStandardizedFacts
+    ? validStandardizedFacts
+        .filter((fact) => fact.kind === 'eligibility' || fact.kind === 'constraint')
+        .map((fact) => {
+          const rendered = uiStandardizedProductFact(fact);
+          return { label: rendered.label, value: uiProductFactValue(rendered) };
+        })
+    : detailFacts(detail?.eligibility, 'Eligibility');
   const rateConditions = scopedRateConditions(row, section, input.rateConditionContext);
-  conditions.push(...detailFacts(detail?.constraints, 'Constraints'));
+  if (!validStandardizedFacts) {
+    conditions.push(...detailFacts(detail?.constraints, 'Constraints'));
+  }
   if (qualifier.conditional) {
     conditions.unshift(...qualifier.facts.map(fact => ({ label: 'Conditions' as const, value: uiConditionalRateFact(fact) })));
   }
 
-  const officialSources = officialReceiptSources(detail?.links);
-  const publishedRateType = `${row.rate_type ?? ''} ${row.ribbon_rate_structure ?? ''}`.toUpperCase();
+  const officialSources = officialReceiptSources(standardized?.links ?? detail?.links);
+  const publishedRateType = `${row.rate_type ?? ''} ${row.rate_structure ?? row.ribbon_rate_structure ?? ''}`.toUpperCase();
   const hasPublishedRatePeriod = section === 'TD' ||
     qualifier.kind === 'intro' ||
     (section === 'Savings' && /\b(?:INTRODUCTORY|INTRO)\b/.test(publishedRateType)) ||
@@ -231,7 +243,10 @@ export function buildRateReceipt(input: {
   const ratePeriodLabel = hasPublishedRatePeriod ? formatTerm(row) || null : null;
   const facts: ReceiptStatusFact[] = [{ kind: 'quote', state: 'unavailable' }, { kind: 'eligibility', state: 'unverified' }, { kind: 'costs', state: 'unverified' }];
   if (!officialSources.length) facts.push({ kind: 'source', state: 'unavailable' });
-  if (!detail?.eligibility?.length && !detail?.constraints?.length) facts.push({ kind: 'detailed-eligibility', state: 'unavailable' });
+  const hasDetailedEligibility = validStandardizedFacts
+    ? validStandardizedFacts.some((fact) => fact.kind === 'eligibility' || fact.kind === 'constraint')
+    : Boolean(detail?.eligibility?.length || detail?.constraints?.length);
+  if (!hasDetailedEligibility) facts.push({ kind: 'detailed-eligibility', state: 'unavailable' });
   const conditionFacts = scopedFinancialConditionFacts(rateConditions);
   if (conditionFacts.state === 'admitted') {
     const kinds = new Set(conditionFacts.facts.map(fact => fact.kind));
@@ -259,7 +274,14 @@ export function buildRateReceipt(input: {
     tier,
     conditions,
     rateConditions,
-    fees: detailFacts(detail?.fees, 'Fees'),
+    fees: validStandardizedFacts
+      ? validStandardizedFacts
+          .filter((fact) => fact.kind === 'fee')
+          .map((fact) => {
+            const rendered = uiStandardizedProductFact(fact);
+            return { label: rendered.label, value: uiProductFactValue(rendered) };
+          })
+      : detailFacts(detail?.fees, 'Fees'),
     officialSources,
     facts,
   };

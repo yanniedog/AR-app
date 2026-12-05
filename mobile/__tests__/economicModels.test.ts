@@ -91,6 +91,32 @@ function payload(): EconomicOutlookPayload {
 }
 
 describe('economic graph models', () => {
+  it('compares headline CPI within the latest source while charting both cadences', () => {
+    const data = payload();
+    const headline = data.indicators[0];
+    headline.id = 'headline_inflation';
+    headline.signal.direction = 'higher';
+    headline.points = [
+      { date: '2025-12-31', value: 4.3, cpiSource: 'abs-monthly', quarterlyCpiValue: 3.9 },
+      { date: '2026-01-31', value: 4.2, cpiSource: 'abs-monthly' },
+      { date: '2026-02-28', value: 4.5, cpiSource: 'abs-monthly' },
+      { date: '2026-03-31', value: 4.1, cpiSource: 'rba-quarterly' },
+    ];
+    expect(economicReleaseRow(headline)).toMatchObject({ prior: 3.9, delta: 0.2, meetingLean: 'raise' });
+    expect(indicatorHistoryModel(data, 'headline_inflation')).toMatchObject({ change: 0.2, points: headline.points });
+    expect(economicMomentumModel(data)?.rows.some(row => row.id === 'headline_inflation')).toBe(false);
+  });
+
+  it('uses the inverse unemployment direction and weights the available share of evidence', () => {
+    const data = payload();
+    const jobs = data.indicators.find(item => item.id === 'unemployment')!;
+    jobs.points = [{ date: '2026-01-31', value: 4.0 }, { date: '2026-02-28', value: 4.4 }];
+    expect(meetingLeanForIndicator(jobs).lean).toBe('cut');
+    expect(meetingBiasModel({ ...data, indicators: [jobs] })).toMatchObject({ lean: 'cut', signalBalance: 'mixed' });
+    jobs.points[1].value = 3.6;
+    expect(meetingLeanForIndicator(jobs).lean).toBe('hold');
+  });
+
   it('sorts, validates and lets the final duplicate observation win', () => {
     expect(normalizeEconomicPoints([
       { date: 'bad', value: 2 },

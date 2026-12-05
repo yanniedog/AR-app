@@ -234,6 +234,70 @@ console.log(JSON.stringify(first));`;
   });
 });
 
+describe('crawl loading summary', () => {
+  const renderCoverage = (steps: unknown[]) => {
+    const code = `import { renderSessionCoverage } from ${JSON.stringify(pathToFileURL(path.join(dir, 'session-verdict.mjs')).href)};
+const lines = renderSessionCoverage(JSON.parse(process.argv[1]));
+console.log(JSON.stringify(lines.slice(lines.findIndex(line => line.startsWith('**Loading outside')))));`;
+    return JSON.parse(execFileSync(process.execPath, ['--input-type=module', '-e', code, JSON.stringify({ steps })], { encoding: 'utf8' }));
+  };
+
+  it('reports loading in descending duration with or without a scripted session', () => {
+    // Project the launch step and five long loading observations from the published
+    // app-v1.0.435 full/live report on explorer/run-46440499962.
+    const crawlSteps = [
+      { n: 73, name: 'cold start', maxLoadingMs: 232376 },
+      { n: 74, name: '/browse', maxLoadingMs: 17900 },
+      { n: 75, name: '/watchlist', maxLoadingMs: 15261 },
+      { n: 102, name: 'cold relaunch', maxLoadingMs: 233961 },
+      { n: 103, name: 'about', maxLoadingMs: 17781 },
+    ];
+    const expected = [
+      '**Loading outside the scripted session:** 5 observed for at least 15 s, 0 with incomplete hierarchy evidence',
+      '',
+      '- #102 cold relaunch: 234.0 s observed loading',
+      '- #73 cold start: 232.4 s observed loading',
+      '- #74 /browse: 17.9 s observed loading',
+      '- #103 about: 17.8 s observed loading',
+      '- #75 /watchlist: 15.3 s observed loading',
+      '',
+    ];
+    for (const steps of [crawlSteps, [{ n: 1, name: 'open app', session: true }, ...crawlSteps]]) {
+      expect(renderCoverage(steps)).toEqual(expected);
+    }
+  });
+
+  it('formats same-step dual evidence, ignores session loading, and truncates past eight steps', () => {
+    const steps = [
+      { n: 1, name: 'session step', session: true, maxLoadingMs: 99000, loadingUnverifiedMs: 99000 },
+      { n: 2, name: 'fast crawl', maxLoadingMs: 14999, loadingUnverifiedMs: 14999 },
+      { n: 3, name: 'dual step', maxLoadingMs: 25000, loadingUnverifiedMs: 18000 },
+      { n: 4, name: 'gap only', loadingUnverifiedMs: 30000 },
+      { n: 5, name: 'step five', maxLoadingMs: 22000 },
+      { n: 6, name: 'step six', maxLoadingMs: 21000 },
+      { n: 7, name: 'step seven', loadingUnverifiedMs: 20000 },
+      { n: 8, name: 'step eight', maxLoadingMs: 19000 },
+      { n: 9, name: 'step nine', maxLoadingMs: 17000 },
+      { n: 10, name: 'step ten', loadingUnverifiedMs: 16000 },
+      { n: 11, name: 'step eleven', maxLoadingMs: 15000 },
+    ];
+    expect(renderCoverage(steps)).toEqual([
+      '**Loading outside the scripted session:** 6 observed for at least 15 s, 4 with incomplete hierarchy evidence',
+      '',
+      '- #4 gap only: 30.0 s without confirming that loading cleared',
+      '- #3 dual step: 25.0 s observed loading · 18.0 s without confirming that loading cleared',
+      '- #5 step five: 22.0 s observed loading',
+      '- #6 step six: 21.0 s observed loading',
+      '- #7 step seven: 20.0 s without confirming that loading cleared',
+      '- #8 step eight: 19.0 s observed loading',
+      '- #9 step nine: 17.0 s observed loading',
+      '- #10 step ten: 16.0 s without confirming that loading cleared',
+      '- Further observations are in report.json.',
+      '',
+    ]);
+  });
+});
+
 describe('session empty states', () => {
   const node = (text: string) => ({
     text, desc: '', id: '', cls: 'TextView', clickable: false, scrollable: false,
@@ -340,4 +404,44 @@ describe('session script', () => {
       expect(Boolean(s.then || s.gone)).toBe(true);
     }
   });
+});
+
+it('distinguishes live audit progress from the completed report’s coverage ratio', () => {
+  // Published v1.0.452 evidence, explorer/run-46949755443.
+  const captures = [
+    [
+      "App health audit", "100%", "Estimated time: 00:15", "Checking",
+      "Elapsed: 16:19", "Checks 2,819 / 2,820", "App health audit", "2,819 / 2,820 Checks",
+      "Pause", "Pause", "Cancel", "Cancel",
+    ],
+    [
+      "Navigate up", "App health audit", "Account", "206 / 306",
+      "Show Route coverage", "Route coverage", "Historical publications", "History days",
+      "205", "Daily gaps", "12", "Data",
+      "Available", "Rendered coverage", "Unverified", "Show",
+      "Show", "Show Failure positions", "Failure positions", "Show Audit details",
+      "Audit details", "Rates", "Rates", "Saved",
+      "Saved", "Market", "Market",
+    ],
+    [
+      "Rates", "Account", "Home loans", "Home loans",
+      "Savings", "Savings", "Term deposits", "Term deposits",
+      "NoMatchingSavingsAccount by by by by by by by by by", "Clear search", "Temporary filters", "Filter",
+      "Sort · Ongoing rate", "Ongoing", "Compare", "Compare",
+      "Lenders", "Lenders", "Search actions", "More",
+      "Saved requirements · 5", "Scope: All screens", "Catalogue: 711 products · 98 banks · 2,098 rates", "After saved requirements: 4 products · 1 banks · 4 rates",
+      "Visible rates: 0", "Show saved matches", "Show saved matches", "Edit saved requirements",
+      "Edit saved requirements", "No matching products", "Rates", "Rates",
+      "Saved", "Saved", "Market", "Market",
+    ],
+  ];
+  const code = `import { auditScreenState } from ${JSON.stringify(path.join(dir, 'driver.mjs'))};
+console.log(JSON.stringify(JSON.parse(process.argv[1]).map(auditScreenState)));`;
+  const states = JSON.parse(execFileSync(process.execPath,
+    ['--input-type=module', '-e', code, JSON.stringify(captures)], { encoding: 'utf8' }));
+  expect(states).toEqual([
+    { counter: '2,819 / 2,820', results: false },
+    { results: true },
+    { results: false },
+  ]);
 });

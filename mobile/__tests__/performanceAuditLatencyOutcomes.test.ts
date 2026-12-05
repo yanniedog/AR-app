@@ -7,6 +7,7 @@ import { auditOutcome } from '../src/lib/auditPresentation';
 import { PerformanceAuditInactivityWatchdog, ResponsivenessMonitor, type AuditCheck } from '../src/lib/performanceAudit';
 import { debugLog } from '../src/lib/debugLog';
 
+jest.mock('react-native-file-access', () => ({ FileSystem: {} }));
 jest.mock('expo-clipboard', () => ({ setStringAsync: jest.fn() }));
 jest.mock('expo-router', () => ({ usePathname: () => '/performance-audit', useNavigationContainerRef: () => null, router: { push: jest.fn(), back: jest.fn() } }));
 jest.mock('expo-keep-awake', () => ({ activateKeepAwakeAsync: jest.fn(), deactivateKeepAwake: jest.fn() }));
@@ -20,7 +21,7 @@ jest.mock('../src/lib/debugLogSharing', () => ({
   isDebugLogUploadBusy: () => false, subscribeDebugLogUpload: () => () => {}, startDebugLogUpload: jest.fn(),
 }));
 jest.mock('../src/lib/debugLog', () => ({
-  debugLog: { getCursor: () => 0, getEntriesAfter: () => [], getEntries: () => [], info: jest.fn(), warn: jest.fn(), error: jest.fn(), storePerformanceAudit: jest.fn(async () => {}), flushToFile: jest.fn(async () => {}) },
+  debugLog: { getLogFileUri: () => 'file://test/log', getCursor: () => 0, getEntriesAfter: () => [], getEntries: () => [], info: jest.fn(), warn: jest.fn(), error: jest.fn(), storePerformanceAudit: jest.fn(async () => {}), flushToFile: jest.fn(async () => {}) },
   getDebugLogFlushDiagnostics: () => ({ stage: 'idle', stageMs: 0, activeMs: 0, lastFlushMs: 0, lastFailedStage: null,
     nativeAppendAvailable: false, appendAttempts: 0, appendBytes: 0, rewriteAttempts: 0, rewriteBytes: 0, fileBytes: 0, queuedLines: 0 }),
 }));
@@ -66,14 +67,39 @@ test('actual storage producers distinguish slow completed measurements from vali
   const file = await runFileSystemCheck('classification', monitor, watchdog);
   expect(file.error).toContain('did not match');
   expect(auditOutcome(file)).toBe('failure');
-  Object.assign(debugLog, { getLogFileUri: () => 'file://test/log' });
   const log = await runLogIoCheck(monitor, watchdog);
+  expect(debugLog.flushToFile).toHaveBeenCalledWith(true);
   expect(log.status).toBe('fail');
   expect(auditOutcome(log)).toBe('timing');
   jest.mocked(debugLog.flushToFile).mockRejectedValueOnce(new Error('disk failure'));
   expect(auditOutcome(await runLogIoCheck(monitor, watchdog))).toBe('failure');
 });
 
+
+test('the log benchmark persists its own probe before reading the retained file', async () => {
+  const real = jest.requireActual<typeof import('../src/lib/debugLog')>('../src/lib/debugLog').debugLog;
+  const path = real.getLogFileUri();
+  const files = new Map([[path, 'old log\n']]);
+  const evidence: string[] = [];
+  jest.mocked(debugLog.info).mockImplementationOnce((...args) => real.info(...args));
+  jest.mocked(debugLog.flushToFile).mockImplementationOnce(strict => real.flushToFile(strict));
+  jest.spyOn(debugLog, 'getLogFileUri').mockReturnValue(path);
+  jest.mocked(FileSystem.getInfoAsync).mockImplementation(async uri => ({
+    exists: true, uri, isDirectory: uri !== path, modificationTime: 0, size: files.get(uri)?.length ?? 0,
+  }));
+  jest.mocked(FileSystem.writeAsStringAsync).mockImplementation(async (uri, contents) => {
+    files.set(uri, contents);
+    evidence.push('write');
+  });
+  jest.mocked(FileSystem.readAsStringAsync).mockImplementation(async (uri, options) => {
+    if (options?.encoding === FileSystem.EncodingType.Base64) evidence.push('benchmark read');
+    return files.get(uri) ?? '';
+  });
+  const result = await runLogIoCheck(new ResponsivenessMonitor(), new PerformanceAuditInactivityWatchdog());
+  expect(result.metrics.nonTimingFailure).toBe(false);
+  expect(files.get(path)).toContain('Debug-log I/O probe');
+  expect(evidence).toEqual(['write', 'benchmark read']);
+});
 
 test.each(['ready', 'error'] as const)('route outcome uses terminal optional model %s after first-ready', async terminal => {
   jest.useFakeTimers();

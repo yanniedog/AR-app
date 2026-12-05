@@ -12,7 +12,7 @@ name: pr-bot-feedback-check
 # short bounded retry to observe the immediately following resolution.
 on:
   pull_request:
-    types: [opened, synchronize, reopened, ready_for_review]
+    types: [opened, synchronize, reopened, ready_for_review, review_requested, review_request_removed]
   pull_request_review:
     types: [submitted, edited, dismissed]
   pull_request_review_comment:
