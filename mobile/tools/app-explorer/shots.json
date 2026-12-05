@@ -50,12 +50,6 @@
 "why": "Check that saved Savings accounts excluded from the standard view are labelled and can open their exact rate. Savings list, saved requirement and visible counts, Clear all filters under the toolbar whenever any filter, search, scope or saved requirement is active, Clear Savings requirements action, rows limited to products with a lender rate page by default; recovery action when all matches are hidden"
   },
   {
-    "name": "bank-rates",
-    "open": "/bank-rates",
-    "scroll": 0,
-    "why": "bank rates"
-  },
-  {
     "name": "compare",
     "open": "/compare",
     "scroll": 0,
