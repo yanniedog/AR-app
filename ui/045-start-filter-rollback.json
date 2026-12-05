@@ -1,0 +1,574 @@
+[
+ {
+  "label": "Verified · 1.0.493",
+  "at": [
+   384,
+   117
+  ]
+ },
+ {
+  "label": "Install verified update",
+  "flags": "tap",
+  "at": [
+   304,
+   201
+  ]
+ },
+ {
+  "label": "Install",
+  "at": [
+   304,
+   201
+  ]
+ },
+ {
+  "label": "Dismiss update banner",
+  "flags": "tap",
+  "at": [
+   644,
+   201
+  ]
+ },
+ {
+  "label": "Rates",
+  "at": [
+   361,
+   331
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   673,
+   331
+  ]
+ },
+ {
+  "label": "Home loans",
+  "flags": "tap,sel",
+  "at": [
+   134,
+   459
+  ]
+ },
+ {
+  "label": "Home loans",
+  "flags": "sel",
+  "at": [
+   133,
+   457
+  ]
+ },
+ {
+  "label": "Savings",
+  "flags": "tap",
+  "at": [
+   360,
+   459
+  ]
+ },
+ {
+  "label": "Savings",
+  "at": [
+   360,
+   457
+  ]
+ },
+ {
+  "label": "Term deposits",
+  "flags": "tap",
+  "at": [
+   587,
+   459
+  ]
+ },
+ {
+  "label": "Term deposits",
+  "at": [
+   586,
+   457
+  ]
+ },
+ {
+  "label": "Search",
+  "flags": "tap",
+  "at": [
+   386,
+   581
+  ]
+ },
+ {
+  "label": "Temporary filters",
+  "flags": "tap",
+  "at": [
+   80,
+   703
+  ]
+ },
+ {
+  "label": "Filter",
+  "at": [
+   80,
+   725
+  ]
+ },
+ {
+  "label": "Sort · Comparison rate",
+  "flags": "tap",
+  "at": [
+   223,
+   703
+  ]
+ },
+ {
+  "label": "Comparison",
+  "at": [
+   223,
+   725
+  ]
+ },
+ {
+  "label": "Compare",
+  "flags": "tap",
+  "at": [
+   386,
+   703
+  ]
+ },
+ {
+  "label": "Compare",
+  "at": [
+   386,
+   725
+  ]
+ },
+ {
+  "label": "Lenders",
+  "flags": "tap",
+  "at": [
+   524,
+   703
+  ]
+ },
+ {
+  "label": "Lenders",
+  "at": [
+   524,
+   725
+  ]
+ },
+ {
+  "label": "Search actions",
+  "flags": "tap",
+  "at": [
+   640,
+   703
+  ]
+ },
+ {
+  "label": "More",
+  "at": [
+   640,
+   725
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   1080
+  ]
+ },
+ {
+  "label": "View Virgin Money · History · Freshness · Unknown",
+  "flags": "tap",
+  "at": [
+   104,
+   574
+  ]
+ },
+ {
+  "label": "Virgin Money Lite Home Loan, Virgin Money, Comparison rate 6.37%, Advertised rate 6.34% · Variable · Principal & interes",
+  "flags": "tap",
+  "at": [
+   384,
+   574
+  ]
+ },
+ {
+  "label": "Variable · Virgin · Virgin Money Lite Home Loan",
+  "id": "compact-product-name",
+  "at": [
+   384,
+   532
+  ]
+ },
+ {
+  "label": "Save, Virgin Money Lite Home Loan, Virgin Money, Comparison rate 6.37%, Listed LVR >70.0%–80.0%",
+  "id": "rate-save:Virgin%20Money%7C5bc12280-2272-ee11-8179-6045bd3d38f0%7CRESIDENTIAL_MORTGAGES%7CVirgin%20Money%20Lite%20Home%20Loan:61",
+  "flags": "tap",
+  "at": [
+   640,
+   566
+  ]
+ },
+ {
+  "label": "View MoveBank · History · Freshness · Unknown",
+  "flags": "tap",
+  "at": [
+   104,
+   646
+  ]
+ },
+ {
+  "label": "Owner Occupier P&I No Offset Mortgage, MoveBank, Comparison rate 6.39%, Advertised rate 6.64% · Fixed · 5 yrs · Principa",
+  "flags": "tap",
+  "at": [
+   384,
+   646
+  ]
+ },
+ {
+  "label": "Fixed · MoveBank · Owner Occupier P&I No Offset Mortgage",
+  "id": "compact-product-name",
+  "at": [
+   384,
+   604
+  ]
+ },
+ {
+  "label": "Save, Owner Occupier P&I No Offset Mortgage, MoveBank, Comparison rate 6.39%",
+  "id": "rate-save:MoveBank%7Cc97be183-2fcb-4743-954a-91d9e7fe461c%7CRESIDENTIAL_MORTGAGES%7COwner%20Occupier%20P%26I%20No%20Offset%20Mortgage:7",
+  "flags": "tap",
+  "at": [
+   640,
+   638
+  ]
+ },
+ {
+  "label": "View MoveBank · History · Freshness · Unknown",
+  "flags": "tap",
+  "at": [
+   104,
+   718
+  ]
+ },
+ {
+  "label": "Owner Occupier P&I With Offset Mortgage, MoveBank, Comparison rate 6.39%, Advertised rate 6.69% · Fixed · 1 yr · Princip",
+  "flags": "tap",
+  "at": [
+   384,
+   718
+  ]
+ },
+ {
+  "label": "Fixed · MoveBank · Owner Occupier P&I With Offset Mortgage",
+  "id": "compact-product-name",
+  "at": [
+   384,
+   676
+  ]
+ },
+ {
+  "label": "Save, Owner Occupier P&I With Offset Mortgage, MoveBank, Comparison rate 6.39%",
+  "id": "rate-save:MoveBank%7C1dd4df6f-8930-40a8-978e-ab9077898480%7CRESIDENTIAL_MORTGAGES%7COwner%20Occupier%20P%26I%20With%20Offset%20Mortgage:3",
+  "flags": "tap",
+  "at": [
+   640,
+   710
+  ]
+ },
+ {
+  "label": "View Unity Bank · History · Freshness · Unknown",
+  "flags": "tap",
+  "at": [
+   104,
+   790
+  ]
+ },
+ {
+  "label": "Momentum Home Loan 60-80LVR - Owner Occupier - Variable - P&I SO, Unity Bank, Comparison rate 6.39%, Advertised rate 6.3",
+  "flags": "tap",
+  "at": [
+   384,
+   790
+  ]
+ },
+ {
+  "label": "Variable · Unity Bank · Momentum Home Loan 60-80LVR - Owner Occupier - Variable - P&I SO",
+  "id": "compact-product-name",
+  "at": [
+   384,
+   748
+  ]
+ },
+ {
+  "label": "Save, Momentum Home Loan 60-80LVR - Owner Occupier - Variable - P&I SO, Unity Bank, Comparison rate 6.39%",
+  "id": "rate-save:Unity%20Bank%7CL23_60-80LVR_OCC_PRIN%7CRESIDENTIAL_MORTGAGES%7CMomentum%20Home%20Loan%2060-80LVR%20-%20Owner%20Occupier%20-%20Variable%20-%20P%26I%20SO:1",
+  "flags": "tap",
+  "at": [
+   640,
+   782
+  ]
+ },
+ {
+  "label": "View Cairns bank · History · Freshness · Unknown",
+  "flags": "tap",
+  "at": [
+   104,
+   893
+  ]
+ },
+ {
+  "label": "CLASSIC HOME LOAN VARIABLE >90 LVR PI, Cairns bank, Comparison rate 6.40%, Advertised rate 6.94% · Variable · Principal ",
+  "flags": "tap",
+  "at": [
+   384,
+   893
+  ]
+ },
+ {
+  "label": "Variable · Cairns · CLASSIC HOME LOAN VARIABLE >90 LVR PI",
+  "id": "compact-product-name",
+  "at": [
+   384,
+   852
+  ]
+ },
+ {
+  "label": "Save, CLASSIC HOME LOAN VARIABLE >90 LVR PI, Cairns bank, Comparison rate 6.40%",
+  "id": "rate-save:Cairns%20bank%7CL21_CLASSIC_PI_90%7CRESIDENTIAL_MORTGAGES%7CCLASSIC%20HOME%20LOAN%20VARIABLE%20%3E90%20LVR%20PI:1",
+  "flags": "tap",
+  "at": [
+   640,
+   893
+  ]
+ },
+ {
+  "label": "1–20 / 1,182 rates",
+  "at": [
+   148,
+   1009
+  ]
+ },
+ {
+  "label": "Rates per page",
+  "at": [
+   125,
+   1065
+  ]
+ },
+ {
+  "label": "10",
+  "flags": "tap",
+  "at": [
+   190,
+   1149
+  ]
+ },
+ {
+  "label": "10",
+  "at": [
+   190,
+   1147
+  ]
+ },
+ {
+  "label": "20",
+  "flags": "tap,sel",
+  "at": [
+   530,
+   1149
+  ]
+ },
+ {
+  "label": "20",
+  "at": [
+   530,
+   1147
+  ]
+ },
+ {
+  "label": "Page 1",
+  "flags": "tap,sel,off",
+  "at": [
+   138,
+   1263
+  ]
+ },
+ {
+  "label": "1",
+  "at": [
+   138,
+   1263
+  ]
+ },
+ {
+  "label": "Page 2",
+  "flags": "tap",
+  "at": [
+   242,
+   1263
+  ]
+ },
+ {
+  "label": "2",
+  "at": [
+   242,
+   1264
+  ]
+ },
+ {
+  "label": "Page 3",
+  "flags": "tap",
+  "at": [
+   346,
+   1263
+  ]
+ },
+ {
+  "label": "3",
+  "at": [
+   346,
+   1264
+  ]
+ },
+ {
+  "label": "Page 4",
+  "flags": "tap",
+  "at": [
+   450,
+   1263
+  ]
+ },
+ {
+  "label": "4",
+  "at": [
+   450,
+   1264
+  ]
+ },
+ {
+  "label": "Page 60",
+  "flags": "tap",
+  "at": [
+   583,
+   1263
+  ]
+ },
+ {
+  "label": "60",
+  "at": [
+   583,
+   1264
+  ]
+ },
+ {
+  "label": "First page",
+  "flags": "tap,off",
+  "at": [
+   84,
+   1360
+  ]
+ },
+ {
+  "label": "First",
+  "at": [
+   84,
+   1374
+  ]
+ },
+ {
+  "label": "Previous page",
+  "flags": "tap,off",
+  "at": [
+   279,
+   1360
+  ]
+ },
+ {
+  "label": "Previous",
+  "at": [
+   279,
+   1374
+  ]
+ },
+ {
+  "label": "Next page",
+  "flags": "tap",
+  "at": [
+   474,
+   1360
+  ]
+ },
+ {
+  "label": "Next",
+  "at": [
+   474,
+   1374
+  ]
+ },
+ {
+  "label": "Last page",
+  "flags": "tap",
+  "at": [
+   638,
+   1360
+  ]
+ },
+ {
+  "label": "Last",
+  "at": [
+   638,
+   1374
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap,sel",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "sel",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]
