@@ -36,6 +36,7 @@ import { PressFeedback } from './PressFeedback';
 import { IconAction } from './IconAction';
 import { useWordBubble, type IconWord } from './WordBubble';
 import { COMPACT_ROW, compactProductFacet, compactProductRowLayout, compactTierIndex } from './product/compactProductRow';
+import { SAVE_TOUCH_ICON_DP, saveTouchStyle } from './product/saveTouchTarget';
 import { rateEvidenceId } from '../data/exactRateMove';
 import { sourceRowForPublicRow } from '../data/publicRateIntegration';
 import { scopedRateConditions } from '../data/rateConditions';
@@ -445,15 +446,15 @@ function ProductCardView({
             </>}</AppText> : null}
         </PressFeedback>
       </View>
-      <View style={{ width: COMPACT_ROW.action }}>
+      <View style={{ width: saveTouchStyle.width, minHeight: saveTouchStyle.minHeight, justifyContent: 'center', alignItems: 'center' }}>
         {selectMode ? showLenderAction ? <PressFeedback testID="compact-select-cell" onPress={onPress} accessibilityElementsHidden
           importantForAccessibility="no-hide-descendants"
-          style={{ width: COMPACT_ROW.action, minHeight: COMPACT_ROW.action, justifyContent: 'center', alignItems: 'center' }}>
+          style={{ ...saveTouchStyle, justifyContent: 'center', alignItems: 'center' }}>
           <Ionicons name={selected ? 'checkbox' : 'square-outline'} size={COMPACT_ROW.icon} color={theme.colors.primary} />
         </PressFeedback> : null : <IconAction icon={favorite ? 'star' : 'star-outline'} word={favorite ? 'Remove' : 'Save'}
           onPress={() => toggleSavedRate(boundRow, boundRow.public_offer_id || Number.isInteger(row.rate_index) ? 'rate' : 'product')}
-          size={COMPACT_ROW.icon} active={favorite} accessibilityLabel={saveA11yLabel} testID={saveIdentity.testID}
-          accessibilityState={{ selected: favorite }} style={{ width: COMPACT_ROW.action }} />}
+          size={SAVE_TOUCH_ICON_DP} active={favorite} accessibilityLabel={saveA11yLabel} testID={saveIdentity.testID}
+          accessibilityState={{ selected: favorite }} style={saveTouchStyle} />}
       </View>
       {detailsBubble.overlay}
       {historyBubble.overlay}
