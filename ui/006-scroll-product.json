@@ -1,0 +1,186 @@
+[
+ {
+  "label": "Navigate up",
+  "flags": "tap",
+  "at": [
+   56,
+   141
+  ]
+ },
+ {
+  "label": "Momentum Home Loan 60-80LVR - Owner Occupier - Variable - P&I SO",
+  "at": [
+   318,
+   142
+  ]
+ },
+ {
+  "label": "Share",
+  "flags": "tap",
+  "at": [
+   540,
+   141
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   640,
+   141
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   795
+  ]
+ },
+ {
+  "label": "Annual fee",
+  "at": [
+   291,
+   199
+  ]
+ },
+ {
+  "label": "Unknown",
+  "at": [
+   631,
+   199
+  ]
+ },
+ {
+  "label": "$0–$1k · Conditions: Unverified · $8.3–$42 · Conditions: Unverified · $129.2–$248.04 · Conditions: Unverified · $0–$0 · ",
+  "at": [
+   372,
+   333
+  ]
+ },
+ {
+  "label": "Offset account",
+  "at": [
+   98,
+   705
+  ]
+ },
+ {
+  "label": "Conditions apply · Conditions: Unverified",
+  "at": [
+   438,
+   685
+  ]
+ },
+ {
+  "label": "Availability",
+  "at": [
+   228,
+   777
+  ]
+ },
+ {
+  "label": "Eligibility unverified",
+  "at": [
+   568,
+   777
+  ]
+ },
+ {
+  "label": "Eligibility",
+  "at": [
+   260,
+   829
+  ]
+ },
+ {
+  "label": "Published · 10",
+  "at": [
+   600,
+   829
+  ]
+ },
+ {
+  "label": "Eligibility unverified",
+  "at": [
+   360,
+   981
+  ]
+ },
+ {
+  "label": "Negotiation summary",
+  "flags": "tap",
+  "at": [
+   360,
+   1099
+  ]
+ },
+ {
+  "label": "Negotiation summary",
+  "at": [
+   386,
+   1099
+  ]
+ },
+ {
+  "label": "Show Fees",
+  "flags": "tap",
+  "at": [
+   360,
+   1325
+  ]
+ },
+ {
+  "label": "Fees",
+  "at": [
+   328,
+   1325
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap,sel",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]
