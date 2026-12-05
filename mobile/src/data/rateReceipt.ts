@@ -178,19 +178,32 @@ export type ReceiptStatusFact =
   | { readonly kind: 'comparables'; readonly state: 'unmatched' }
   | { readonly kind: 'source'; readonly state: 'unavailable' }
   | { readonly kind: 'detailed-eligibility'; readonly state: 'unavailable' };
-function detailFacts(items: DetailItem[] | undefined, group: 'Fees' | 'Eligibility' | 'Features' | 'Constraints'): ReceiptFact[] {
+type CondensableReceiptFact = ReceiptFact & { readonly shapeKey?: string };
+
+function detailFacts(items: DetailItem[] | undefined, group: 'Fees' | 'Eligibility' | 'Features' | 'Constraints'): CondensableReceiptFact[] {
   return (items ?? []).map((item, index) => {
     const fact = uiDetailItem(item, index, group);
-    return { label: fact.label, value: uiProductFactValue(fact) };
+    return {
+      label: fact.label,
+      value: uiProductFactValue(fact),
+      shapeKey: JSON.stringify([fact.scope, fact.conditionsUnverified]),
+    };
   });
 }
 function addFact(facts: ReceiptFact[], label: UiCopy, value: UiText | null): void {
   if (value) facts.push({ label, value });
 }
 
+function receiptShapeKey(fact: CondensableReceiptFact): string {
+  return fact.shapeKey ?? '';
+}
+
+function asReceiptFact({ label, value }: CondensableReceiptFact): ReceiptFact {
+  return { label, value };
+}
 
 /** Repeated Unknown facts read once with a count; with ranges on (fees only), same-shape percentages read as one range. */
-function condenseFacts(facts: ReceiptFact[], ranges: boolean): ReceiptFact[] {
+function condenseFacts(facts: CondensableReceiptFact[], ranges: boolean): ReceiptFact[] {
   const counts = new Map<string, number>();
   const unique = facts.filter(fact => {
     if (fact.value !== 'Unknown') return true;
@@ -199,8 +212,13 @@ function condenseFacts(facts: ReceiptFact[], ranges: boolean): ReceiptFact[] {
     return counts.get(key) === 1;
   }).map(fact => fact.value === 'Unknown' && (counts.get(`${fact.label}`) ?? 0) > 1
     ? { ...fact, label: uiJoin(fact.label, ' · ', uiCount(counts.get(`${fact.label}`))) } : fact);
-  if (!ranges) return unique;
-  return condenseRateFacts(unique, fact => fact.value, (high, value) => ({ label: high.label, value }));
+  if (!ranges) return unique.map(asReceiptFact);
+  return condenseRateFacts(
+    unique,
+    fact => fact.value,
+    (high, value) => ({ label: high.label, value, shapeKey: high.shapeKey }),
+    receiptShapeKey,
+  ).map(asReceiptFact);
 }
 function mergeReceiptApplicants(facts: ReceiptFact[]): ReceiptFact[] {
   return mergeApplicantFacts(facts, (business, individual) => ({ label: uiJoin(business.label, ' · ', individual.label), value: APPLICANT_CONDITIONS_UNVERIFIED }),
@@ -298,7 +316,12 @@ export function buildRateReceipt(input: {
           .filter((fact) => fact.kind === 'fee')
           .map((fact) => {
             const rendered = uiStandardizedProductFact(fact);
-            return { label: rendered.label, value: uiProductFactValue(rendered) };
+            return {
+              label: rendered.label,
+              value: uiProductFactValue(rendered),
+              // Keep rateIndices/appliesTo so differently scoped same-label percentages stay separate.
+              shapeKey: JSON.stringify([fact.scope ?? null, rendered.conditionsUnverified]),
+            };
           })
       : detailFacts(detail?.fees, 'Fees'), true),
     officialSources,

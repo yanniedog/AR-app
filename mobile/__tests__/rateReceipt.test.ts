@@ -9,7 +9,7 @@ import {
   rateReceiptShareText,
 } from '../src/data/rateReceipt';
 import { EMPTY_USER_RATE_SCENARIO, normalizeUserRateScenario } from '../src/data/userRateScenario';
-import type { ProductDetail, RateRow } from '../src/types';
+import type { ProductDetail, RateRow, StandardizedProductDetail, StandardizedProductFact } from '../src/types';
 
 function row(overrides: Partial<RateRow> = {}): RateRow {
   return {
@@ -431,6 +431,78 @@ describe('rate receipt fact condensing', () => {
   it('merges applicant types and removes repeated unknown criteria', () => {
     expect(built.conditions.filter(fact => /applicants/.test(fact.label))).toEqual([{ label: 'Business applicants · Individual applicants', value: 'Conditions: Unverified' }]);
     expect(built.conditions.filter(fact => fact.label === 'Other criterion · 2')).toHaveLength(1);
+  });
+});
+
+describe('standardized receipt fee scope', () => {
+  const percentageFee = (
+    id: string,
+    value: string,
+    scope: NonNullable<StandardizedProductFact['scope']>,
+  ): StandardizedProductFact => ({
+    id,
+    canonicalKey: 'fee.upfront',
+    kind: 'fee',
+    sourceType: 'UPFRONT',
+    label: 'Upfront fee',
+    labelStatus: 'reviewed',
+    valueType: 'rate',
+    value,
+    unit: 'fraction',
+    fee: {
+      category: 'UPFRONT',
+      isAnnual: false,
+      isUpfront: true,
+      amountStatus: 'rate',
+      method: 'balance_rate',
+      rateBasis: 'BALANCE',
+    },
+    scope,
+    conditionStatus: 'none',
+    evidenceState: 'observed',
+  });
+
+  const standardizedDetail = (facts: StandardizedProductFact[]): ProductDetail => ({
+    standardized: {
+      schemaVersion: 2,
+      identity: {
+        provider: 'Example Bank',
+        productId: 'HL-1',
+        productCategory: 'RESIDENTIAL_MORTGAGES',
+        dataset: 'Mortgage',
+        name: 'Clear Variable Loan',
+        accountClass: 'standard',
+        lastUpdated: '2026-12-04',
+      },
+      access: {
+        status: 'open',
+        categories: [],
+        verify: false,
+        structuredConfirmed: true,
+        broadlyAvailable: true,
+      },
+      links: {},
+      documents: [],
+      facts,
+      filterFacets: { featureKeys: [], eligibilityKeys: [], constraintKeys: [] },
+    } satisfies StandardizedProductDetail,
+  });
+
+  it('keeps differently scoped percentage fees separate and still ranges same-scope ones', () => {
+    const receipt = buildRateReceipt({
+      row: row(),
+      section: 'Mortgage',
+      evidenceDate: '2026-12-04',
+      detail: standardizedDetail([
+        percentageFee('fee-a1', '0.01', { rateIndices: [1], appliesTo: ['OWNER_OCCUPIED'] }),
+        percentageFee('fee-a2', '0.03', { rateIndices: [1], appliesTo: ['OWNER_OCCUPIED'] }),
+        percentageFee('fee-b1', '0.02', { rateIndices: [2], appliesTo: ['INVESTMENT'] }),
+      ]),
+    });
+    const upfront = receipt.fees.filter(fact => fact.label === 'Upfront fee');
+    expect(upfront).toHaveLength(2);
+    expect(upfront.some(fact => /^1\.00% – 3\.00%/.test(fact.value) && / · 2$/.test(fact.value))).toBe(true);
+    expect(upfront.some(fact => fact.value.startsWith('2.00%') && !fact.value.includes('–'))).toBe(true);
   });
 });
 
