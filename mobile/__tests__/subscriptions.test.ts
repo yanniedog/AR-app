@@ -160,7 +160,8 @@ test('does not apply the installed edition to old search eligibility', () => {
     setSuitabilityAllowed(new Set(['A|1']));
     try {
       expect(rowsForSearchSubscription(core(rows), sub, { 'A|1': { eligibility: [{ label: 'STAFF' }] } })).toEqual([]);
-      expect(rowsForSearchSubscription(core(rows), sub, {})).toEqual(rows);
+      // null details leave the lender-page filter off so this asserts eligibility only.
+      expect(rowsForSearchSubscription(core(rows), sub, null)).toEqual(rows);
       expect(rowsForSearchSubscription(core(rows), sub, null, new Set())).toEqual([]);
     } finally {
       setSuitabilityAllowed(null);
