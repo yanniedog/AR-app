@@ -1,0 +1,278 @@
+[
+ {
+  "label": "",
+  "flags": "tap",
+  "at": [
+   360,
+   800
+  ]
+ },
+ {
+  "label": "Temporary filters",
+  "at": [
+   300,
+   224
+  ]
+ },
+ {
+  "label": "Close Temporary filters",
+  "flags": "tap",
+  "at": [
+   640,
+   224
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   859
+  ]
+ },
+ {
+  "label": "Saved requirements · 2",
+  "at": [
+   360,
+   357
+  ]
+ },
+ {
+  "label": "Scope: All screens",
+  "at": [
+   360,
+   409
+  ]
+ },
+ {
+  "label": "Catalogue: 715 products · 95 banks · 2,058 rates",
+  "at": [
+   360,
+   461
+  ]
+ },
+ {
+  "label": "After saved requirements: 18 products · 3 banks · 33 rates",
+  "at": [
+   360,
+   533
+  ]
+ },
+ {
+  "label": "Edit saved requirements",
+  "flags": "tap",
+  "at": [
+   240,
+   633
+  ]
+ },
+ {
+  "label": "Edit saved requirements",
+  "at": [
+   240,
+   634
+  ]
+ },
+ {
+  "label": "Clear Savings requirements",
+  "flags": "tap",
+  "at": [
+   265,
+   745
+  ]
+ },
+ {
+  "label": "Clear Savings requirements",
+  "at": [
+   265,
+   746
+  ]
+ },
+ {
+  "label": "Availability",
+  "at": [
+   360,
+   877
+  ]
+ },
+ {
+  "label": "Listed rate",
+  "flags": "tap,sel",
+  "at": [
+   190,
+   961
+  ]
+ },
+ {
+  "label": "Listed rate",
+  "at": [
+   190,
+   959
+  ]
+ },
+ {
+  "label": "No listed rate",
+  "flags": "tap",
+  "at": [
+   530,
+   961
+  ]
+ },
+ {
+  "label": "No listed rate",
+  "at": [
+   530,
+   959
+  ]
+ },
+ {
+  "label": "Only rates on lender website",
+  "flags": "tap,on",
+  "at": [
+   360,
+   1073
+  ]
+ },
+ {
+  "label": "Only rates on lender website",
+  "at": [
+   303,
+   1073
+  ]
+ },
+ {
+  "label": "Account type",
+  "at": [
+   360,
+   1189
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   1277
+  ]
+ },
+ {
+  "label": "Ongoing",
+  "flags": "tap",
+  "at": [
+   108,
+   1277
+  ]
+ },
+ {
+  "label": "Ongoing",
+  "at": [
+   108,
+   1277
+  ]
+ },
+ {
+  "label": "Account features",
+  "at": [
+   360,
+   1393
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   1431
+  ]
+ },
+ {
+  "label": "Bill payment",
+  "flags": "tap",
+  "at": [
+   133,
+   1431
+  ]
+ },
+ {
+  "label": "Bill payment",
+  "at": [
+   133,
+   1446
+  ]
+ },
+ {
+  "label": "Card access",
+  "flags": "tap",
+  "at": [
+   350,
+   1431
+  ]
+ },
+ {
+  "label": "Card access",
+  "at": [
+   350,
+   1446
+  ]
+ },
+ {
+  "label": "Digital banking",
+  "flags": "tap",
+  "at": [
+   577,
+   1431
+  ]
+ },
+ {
+  "label": "Digital banking",
+  "at": [
+   582,
+   1446
+  ]
+ },
+ {
+  "label": "Free transactions",
+  "flags": "tap",
+  "at": [
+   701,
+   1431
+  ]
+ },
+ {
+  "label": "Eligibility",
+  "at": [
+   360,
+   1503
+  ]
+ },
+ {
+  "label": "Reset",
+  "flags": "tap",
+  "at": [
+   154,
+   1502
+  ]
+ },
+ {
+  "label": "Reset",
+  "at": [
+   154,
+   1503
+  ]
+ },
+ {
+  "label": "Show 5 rates",
+  "flags": "tap",
+  "at": [
+   494,
+   1502
+  ]
+ },
+ {
+  "label": "Show 5 rates",
+  "at": [
+   494,
+   1503
+  ]
+ }
+]

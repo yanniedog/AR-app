@@ -1,0 +1,501 @@
+[
+ {
+  "label": "Rates",
+  "at": [
+   361,
+   149
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   673,
+   149
+  ]
+ },
+ {
+  "label": "Home loans",
+  "flags": "tap,sel",
+  "at": [
+   134,
+   277
+  ]
+ },
+ {
+  "label": "Home loans",
+  "flags": "sel",
+  "at": [
+   133,
+   275
+  ]
+ },
+ {
+  "label": "Savings",
+  "flags": "tap",
+  "at": [
+   360,
+   277
+  ]
+ },
+ {
+  "label": "Savings",
+  "at": [
+   360,
+   275
+  ]
+ },
+ {
+  "label": "Term deposits",
+  "flags": "tap",
+  "at": [
+   587,
+   277
+  ]
+ },
+ {
+  "label": "Term deposits",
+  "at": [
+   586,
+   275
+  ]
+ },
+ {
+  "label": "Observed: 6 Dec 2026 · Partial",
+  "id": "rates-observation-header",
+  "at": [
+   360,
+   365
+  ]
+ },
+ {
+  "label": "Search",
+  "flags": "tap",
+  "at": [
+   386,
+   463
+  ]
+ },
+ {
+  "label": "Temporary filters",
+  "flags": "tap",
+  "at": [
+   80,
+   585
+  ]
+ },
+ {
+  "label": "Filter",
+  "at": [
+   80,
+   607
+  ]
+ },
+ {
+  "label": "Sort · Comparison rate",
+  "flags": "tap",
+  "at": [
+   234,
+   585
+  ]
+ },
+ {
+  "label": "Comparison",
+  "at": [
+   234,
+   607
+  ]
+ },
+ {
+  "label": "Done",
+  "flags": "tap,sel",
+  "at": [
+   386,
+   585
+  ]
+ },
+ {
+  "label": "Done",
+  "flags": "sel",
+  "at": [
+   386,
+   607
+  ]
+ },
+ {
+  "label": "Lenders",
+  "flags": "tap",
+  "at": [
+   514,
+   585
+  ]
+ },
+ {
+  "label": "Lenders",
+  "at": [
+   514,
+   607
+  ]
+ },
+ {
+  "label": "Search actions",
+  "flags": "tap",
+  "at": [
+   640,
+   585
+  ]
+ },
+ {
+  "label": "More",
+  "at": [
+   640,
+   607
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   1021
+  ]
+ },
+ {
+  "label": "Owner Occupier P&I No Offset Mortgage, MoveBank, Comparison rate 6.35%, Advertised rate 6.49% · Variable · Principal & i",
+  "flags": "tap",
+  "at": [
+   384,
+   371
+  ]
+ },
+ {
+  "label": "Variable · MoveBank · Owner Occupier P&I No Offset Mortgage",
+  "id": "compact-product-name",
+  "at": [
+   384,
+   329
+  ]
+ },
+ {
+  "label": "Owner Occupier P&I With Offset Mortgage, MoveBank, Comparison rate 6.35%, Advertised rate 6.49% · Variable · Principal &",
+  "flags": "tap",
+  "at": [
+   384,
+   443
+  ]
+ },
+ {
+  "label": "Variable · MoveBank · Owner Occupier P&I With Offset Mortgage",
+  "id": "compact-product-name",
+  "at": [
+   384,
+   401
+  ]
+ },
+ {
+  "label": "Virgin Money Lite Home Loan, Virgin Money, Comparison rate 6.37%, Advertised rate 6.34% · Variable · Principal & interes",
+  "flags": "tap",
+  "at": [
+   384,
+   515
+  ]
+ },
+ {
+  "label": "Variable · Virgin · Virgin Money Lite Home Loan",
+  "id": "compact-product-name",
+  "at": [
+   384,
+   473
+  ]
+ },
+ {
+  "label": "Owner Occupier P&I No Offset Mortgage, MoveBank, Comparison rate 6.39%, Advertised rate 6.64% · Fixed · 5 yrs · Principa",
+  "flags": "tap",
+  "at": [
+   384,
+   587
+  ]
+ },
+ {
+  "label": "Fixed · MoveBank · Owner Occupier P&I No Offset Mortgage",
+  "id": "compact-product-name",
+  "at": [
+   384,
+   545
+  ]
+ },
+ {
+  "label": "Owner Occupier P&I With Offset Mortgage, MoveBank, Comparison rate 6.39%, Advertised rate 6.69% · Fixed · 1 yr · Princip",
+  "flags": "tap,sel",
+  "at": [
+   384,
+   659
+  ]
+ },
+ {
+  "label": "Fixed · MoveBank · Owner Occupier P&I With Offset Mortgage",
+  "id": "compact-product-name",
+  "flags": "sel",
+  "at": [
+   384,
+   617
+  ]
+ },
+ {
+  "label": "Momentum Home Loan 60-80LVR - Owner Occupier - Variable - P&I SO, Unity Bank, Comparison rate 6.39%, Advertised rate 6.3",
+  "flags": "tap",
+  "at": [
+   384,
+   749
+  ]
+ },
+ {
+  "label": "Variable · Unity Bank · Momentum Home Loan 60-80LVR - Owner Occupier - Variable - P&I SO",
+  "id": "compact-product-name",
+  "at": [
+   384,
+   708
+  ]
+ },
+ {
+  "label": "CLASSIC HOME LOAN VARIABLE >90 LVR PI, Cairns bank, Comparison rate 6.40%, Advertised rate 6.94% · Variable · Principal ",
+  "flags": "tap",
+  "at": [
+   384,
+   893
+  ]
+ },
+ {
+  "label": "Variable · Cairns · CLASSIC HOME LOAN VARIABLE >90 LVR PI",
+  "id": "compact-product-name",
+  "at": [
+   384,
+   852
+  ]
+ },
+ {
+  "label": "1–20 / 1,192 rates",
+  "at": [
+   148,
+   1009
+  ]
+ },
+ {
+  "label": "Rates per page",
+  "at": [
+   125,
+   1065
+  ]
+ },
+ {
+  "label": "10",
+  "flags": "tap",
+  "at": [
+   190,
+   1149
+  ]
+ },
+ {
+  "label": "10",
+  "at": [
+   190,
+   1147
+  ]
+ },
+ {
+  "label": "20",
+  "flags": "tap,sel",
+  "at": [
+   530,
+   1149
+  ]
+ },
+ {
+  "label": "20",
+  "at": [
+   530,
+   1147
+  ]
+ },
+ {
+  "label": "Page 1",
+  "flags": "tap,sel,off",
+  "at": [
+   138,
+   1263
+  ]
+ },
+ {
+  "label": "1",
+  "at": [
+   138,
+   1263
+  ]
+ },
+ {
+  "label": "Page 2",
+  "flags": "tap",
+  "at": [
+   242,
+   1263
+  ]
+ },
+ {
+  "label": "2",
+  "at": [
+   242,
+   1264
+  ]
+ },
+ {
+  "label": "Page 3",
+  "flags": "tap",
+  "at": [
+   346,
+   1263
+  ]
+ },
+ {
+  "label": "3",
+  "at": [
+   346,
+   1264
+  ]
+ },
+ {
+  "label": "Page 4",
+  "flags": "tap",
+  "at": [
+   450,
+   1263
+  ]
+ },
+ {
+  "label": "4",
+  "at": [
+   450,
+   1264
+  ]
+ },
+ {
+  "label": "Page 60",
+  "flags": "tap",
+  "at": [
+   583,
+   1263
+  ]
+ },
+ {
+  "label": "60",
+  "at": [
+   583,
+   1264
+  ]
+ },
+ {
+  "label": "First page",
+  "flags": "tap,off",
+  "at": [
+   84,
+   1360
+  ]
+ },
+ {
+  "label": "First",
+  "at": [
+   84,
+   1374
+  ]
+ },
+ {
+  "label": "Previous page",
+  "flags": "tap,off",
+  "at": [
+   279,
+   1360
+  ]
+ },
+ {
+  "label": "Previous",
+  "at": [
+   279,
+   1374
+  ]
+ },
+ {
+  "label": "Next page",
+  "flags": "tap",
+  "at": [
+   474,
+   1360
+  ]
+ },
+ {
+  "label": "Next",
+  "at": [
+   474,
+   1374
+  ]
+ },
+ {
+  "label": "Last page",
+  "flags": "tap",
+  "at": [
+   638,
+   1360
+  ]
+ },
+ {
+  "label": "Last",
+  "at": [
+   638,
+   1374
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap,sel",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "sel",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]

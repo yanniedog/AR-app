@@ -1,0 +1,3 @@
+app-payload-2026-12-06-r000001: reconciled 4173 changes across 31872 catalogue rows
+Income Plus 12 months monthly | app-payload-2026-12-06-r000001 | Advertised rate ↑ 20 bps · 24 Nov 2026 · 5.30% → 5.50%
+Exact rate history checked on 13 distinct emulator offers

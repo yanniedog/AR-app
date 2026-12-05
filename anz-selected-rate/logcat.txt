@@ -1,0 +1,163 @@
+
+===== 001-launch-true =====
+12-05 23:12:44.644 W/australianrates(25017): Known variants: atom, sandybridge, silvermont, goldmont, goldmont-plus, tremont, kabylake, default
+12-05 23:12:44.644 W/australianrates(25017): Unexpected CPU variant for x86: x86_64.
+12-05 23:12:44.717 E/australianrates(25017): Not starting debugger since process cannot load the jdwp agent.
+12-05 23:12:44.819 W/SoLoader(25017): Initializing SoLoader: 0
+12-05 23:12:44.819 W/SoLoader(25017): Previously recorded 0 base apk paths.
+12-05 23:12:44.819 W/SoLoader(25017): Recording new base apk path: /data/app/~~4aqJipx_wBnPxDv_cIiY-w==/com.eyex.australianrates-hlNIYduF19YZ27jwZdfrHg==/base.apk
+12-05 23:12:44.823 W/SoLoader(25017): SoLoader initialized: 8
+12-05 23:12:44.856 W/unknown:BridgelessReact(25017): ReactHost{0}.attachSurface(surfaceId = 0)
+12-05 23:12:44.856 W/unknown:BridgelessReact(25017): ReactHost{0}.startSurface(surfaceId = 0): Schedule
+12-05 23:12:44.859 W/unknown:BridgelessReact(25017): ReactHost{0}.getOrCreateReactInstanceTask()
+12-05 23:12:44.859 W/unknown:BridgelessReact(25017): ReactHost{0}.onHostResume(activity)
+12-05 23:12:44.860 W/unknown:BridgelessReact(25017): ReactHost{0}.getOrCreateReactInstanceTask(): Start
+12-05 23:12:44.861 W/OpenGLRenderer(25017): Unknown dataspace 0
+12-05 23:12:44.861 W/unknown:BridgelessReact(25017): ReactHost{0}.getJSBundleLoader()
+12-05 23:12:44.862 W/unknown:BridgelessReact(25017): ReactHost{0}.getOrCreateReactContext(): Creating BridgelessReactContext
+12-05 23:12:44.862 W/unknown:BridgelessReact(25017): ReactHost{0}.getOrCreateReactInstanceTask(): Creating ReactInstance
+12-05 23:12:44.911 W/OpenGLRenderer(25017): Failed to initialize 101010-2 format, error = EGL_SUCCESS
+12-05 23:12:44.979 W/unknown:BridgelessReact(25017): ReactHost{0}.getOrCreateReactInstanceTask(): Calling DevSupportManagerBase.onNewReactContextCreated(reactContext)
+12-05 23:12:44.979 W/unknown:BridgelessReact(25017): ReactHost{0}.getOrCreateReactInstanceTask(): Loading JS Bundle
+12-05 23:12:44.979 W/unknown:BridgelessReact(25017): ReactHost{0}.startSurface(surfaceId = 0): Execute
+12-05 23:12:44.986 W/unknown:BridgelessReact(25017): ReactContext.onHostResume()
+12-05 23:12:44.988 W/unknown:BridgelessReact(25017): ReactHost{0}.getOrCreateReactInstanceTask(): Executing ReactInstanceEventListeners
+12-05 23:12:44.996 W/unknown:ViewManagerPropertyUpdater(25017): Could not find generated setter for class com.th3rdwave.safeareacontext.SafeAreaProviderManager
+12-05 23:12:44.997 W/unknown:ViewManagerPropertyUpdater(25017): Could not find generated setter for class com.facebook.react.uimanager.U
+12-05 23:12:44.998 W/unknown:ViewManagerPropertyUpdater(25017): Could not find generated setter for class com.swmansion.rnscreens.ScreenFooterManager
+12-05 23:12:44.998 W/unknown:ViewManagerPropertyUpdater(25017): Could not find generated setter for class com.swmansion.rnscreens.SearchBarManager
+12-05 23:12:44.998 W/unknown:ViewManagerPropertyUpdater(25017): Could not find generated setter for class com.swmansion.rnscreens.gamma.tabs.TabScreenViewManager
+12-05 23:12:44.999 W/unknown:ViewManagerPropertyUpdater(25017): Could not find generated setter for class com.swmansion.rnscreens.ModalScreenViewManager
+12-05 23:12:44.999 W/unknown:ViewManagerPropertyUpdater(25017): Could not find generated setter for class com.swmansion.rnscreens.ScreenContainerViewManager
+12-05 23:12:44.999 W/unknown:ViewManagerPropertyUpdater(25017): Could not find generated setter for class com.swmansion.rnscreens.gamma.tabs.TabsHostViewManager
+12-05 23:12:45.000 W/unknown:ViewManagerPropertyUpdater(25017): Could not find generated setter for class com.swmansion.rnscreens.ScreenContentWrapperManager
+12-05 23:12:45.000 W/unknown:ViewManagerPropertyUpdater(25017): Could not find generated setter for class com.swmansion.rnscreens.ScreenStackHeaderConfigViewManager
+12-05 23:12:45.000 W/unknown:ViewManagerPropertyUpdater(25017): Could not find generated setter for class expo.modules.kotlin.views.GroupViewManagerWrapper
+12-05 23:12:45.001 W/unknown:ViewManagerPropertyUpdater(25017): Could not find generated setter for class com.swmansion.rnscreens.ScreenViewManager
+12-05 23:12:45.001 W/unknown:ViewManagerPropertyUpdater(25017): Could not find generated setter for class com.th3rdwave.safeareacontext.SafeAreaViewManager
+12-05 23:12:45.001 W/unknown:ViewManagerPropertyUpdater(25017): Could not find generated setter for class com.th3rdwave.safeareacontext.p
+12-05 23:12:45.002 W/unknown:ViewManagerPropertyUpdater(25017): Could not find generated setter for class com.swmansion.rnscreens.ScreenStackHeaderSubviewManager
+12-05 23:12:45.002 W/unknown:ViewManagerPropertyUpdater(25017): Could not find generated setter for class com.swmansion.rnscreens.ScreenStackViewManager
+12-05 23:12:45.010 W/unknown:ViewManagerPropertyUpdater(25017): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$DefsViewManager
+12-05 23:12:45.010 W/unknown:ViewManagerPropertyUpdater(25017): Could not find generated setter for class com.horcrux.svg.VirtualViewManager$c
+12-05 23:12:45.011 W/unknown:ViewManagerPropertyUpdater(25017): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$FeMergeManager
+12-05 23:12:45.012 W/unknown:ViewManagerPropertyUpdater(25017): Could not find generated setter for class com.facebook.react.views.safeareaview.ReactSafeAreaViewManager
+12-05 23:12:45.012 W/unknown:ViewManagerPropertyUpdater(25017): Could not find generated setter for class com.facebook.react.views.safeareaview.c
+12-05 23:12:45.013 W/unknown:ViewManagerPropertyUpdater(25017): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$FeGaussianBlurManager
+12-05 23:12:45.013 W/unknown:ViewManagerPropertyUpdater(25017): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$LinearGradientManager
+12-05 23:12:45.014 W/unknown:ViewManagerPropertyUpdater(25017): Could not find generated setter for class com.facebook.react.views.progressbar.ReactProgressBarViewManager
+12-05 23:12:45.015 W/unknown:ViewManagerPropertyUpdater(25017): Could not find generated setter for class com.facebook.react.views.progressbar.b
+12-05 23:12:45.015 W/unknown:ViewManagerPropertyUpdater(25017): Could not find generated setter for class com.facebook.react.views.scroll.ReactHorizontalScrollViewManager
+12-05 23:12:45.016 W/unknown:ViewManagerPropertyUpdater(25017): Could not find generated setter for class com.facebook.react.views.text.ReactTextViewManager
+12-05 23:12:45.017 W/unknown:ViewManagerPropertyUpdater(25017): Could not find generated setter for class com.facebook.react.views.text.k
+12-05 23:12:45.017 W/unknown:ViewManagerPropertyUpdater(25017): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$FeColorMatrixManager
+12-05 23:12:45.018 W/unknown:ViewManagerPropertyUpdater(25017): Could not find generated setter for class com.facebook.react.views.scroll.ReactHorizontalScrollContainerViewManager
+12-05 23:12:45.019 W/unknown:ViewManagerPropertyUpdater(25017): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$ClipPathViewManager
+12-05 23:12:45.020 W/unknown:ViewManagerPropertyUpdater(25017): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$SymbolManager
+12-05 23:12:45.021 W/unknown:ViewManagerPropertyUpdater(25017): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$PatternManager
+12-05 23:12:45.022 W/unknown:ViewManagerPropertyUpdater(25017): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$FeBlendManager
+12-05 23:12:45.023 W/unknown:ViewManagerPropertyUpdater(25017): Could not find generated setter for class com.facebook.react.views.view.ReactViewManager
+12-05 23:12:45.024 W/unknown:ViewManagerPropertyUpdater(25017): Could not find generated setter for class com.horcrux.svg.SvgViewManager
+12-05 23:12:45.025 W/unknown:ViewManagerPropertyUpdater(25017): Could not find generated setter for class com.facebook.react.views.switchview.ReactSwitchManager
+12-05 23:12:45.025 W/unknown:ViewManagerPropertyUpdater(25017): Could not find generated setter for class com.facebook.react.views.switchview.d
+12-05 23:12:45.025 W/unknown:ViewManagerPropertyUpdater(25017): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$UseViewManager
+12-05 23:12:45.027 W/unknown:ViewManagerPropertyUpdater(25017): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$CircleViewManager
+12-05 23:12:45.028 W/unknown:ViewManagerPropertyUpdater(25017): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$TSpanViewManager
+12-05 23:12:45.029 W/unknown:ViewManagerPropertyUpdater(25017): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$FilterManager
+12-05 23:12:45.030 W/unknown:ViewManagerPropertyUpdater(25017): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$MarkerManager
+12-05 23:12:45.030 W/unknown:ViewManagerPropertyUpdater(25017): Could not find generated setter for class com.swmansion.gesturehandler.react.RNGestureHandlerButtonViewManager
+12-05 23:12:45.031 W/unknown:ViewManagerPropertyUpdater(25017): Could not find generated setter for class com.facebook.react.views.modal.ReactModalHostManager
+12-05 23:12:45.032 W/unknown:ViewManagerPropertyUpdater(25017): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$ForeignObjectManager
+12-05 23:12:45.033 W/unknown:ViewManagerPropertyUpdater(25017): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$EllipseViewManager
+12-05 23:12:45.034 W/unknown:ViewManagerPropertyUpdater(25017): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$LineViewManager
+12-05 23:12:45.035 W/unknown:ViewManagerPropertyUpdater(25017): Could not find generated setter for class com.facebook.react.views.text.frescosupport.FrescoBasedReactTextInlineImageViewManager
+12-05 23:12:45.035 W/unknown:ViewManagerPropertyUpdater(25017): Could not find generated setter for class com.facebook.react.views.text.frescosupport.a
+12-05 23:12:45.036 W/unknown:ViewManagerPropertyUpdater(25017): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$FeFloodManager
+12-05 23:12:45.037 W/unknown:ViewManagerPropertyUpdater(25017): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$GroupViewManager
+12-05 23:12:45.037 W/unknown:ViewManagerPropertyUpdater(25017): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$TextViewManager
+12-05 23:12:45.038 W/unknown:ViewManagerPropertyUpdater(25017): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$ImageViewManager
+12-05 23:12:45.039 W/unknown:ViewManagerPropertyUpdater(25017): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$FeCompositeManager
+12-05 23:12:45.040 W/unknown:ViewManagerPropertyUpdater(25017): Could not find generated setter for class com.facebook.react.views.image.ReactImageManager
+12-05 23:12:45.041 W/unknown:ViewManagerPropertyUpdater(25017): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$RadialGradientManager
+12-05 23:12:45.042 W/unknown:ViewManagerPropertyUpdater(25017): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$MaskManager
+12-05 23:12:45.043 W/unknown:ViewManagerPropertyUpdater(25017): Could not find generated setter for class com.facebook.react.views.unimplementedview.ReactUnimplementedViewManager
+12-05 23:12:45.043 W/unknown:ViewManagerPropertyUpdater(25017): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$RectViewManager
+12-05 23:12:45.044 W/unknown:ViewManagerPropertyUpdater(25017): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$TextPathViewManager
+12-05 23:12:45.045 W/unknown:ViewManagerPropertyUpdater(25017): Could not find generated setter for class com.facebook.react.views.scroll.ReactScrollViewManager
+12-05 23:12:45.046 W/unknown:ViewManagerPropertyUpdater(25017): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$FeOffsetManager
+12-05 23:12:45.047 W/unknown:ViewManagerPropertyUpdater(25017): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$PathViewManager
+12-05 23:12:45.048 W/unknown:ViewManagerPropertyUpdater(25017): Could not find generated setter for class com.facebook.react.views.drawer.ReactDrawerLayoutManager
+12-05 23:12:45.049 W/unknown:ViewManagerPropertyUpdater(25017): Could not find generated setter for class com.facebook.react.views.text.ReactVirtualTextViewManager
+12-05 23:12:45.049 W/unknown:ViewManagerPropertyUpdater(25017): Could not find generated setter for class com.facebook.react.views.text.t
+12-05 23:12:45.050 W/unknown:ViewManagerPropertyUpdater(25017): Could not find generated setter for class com.facebook.react.views.swiperefresh.SwipeRefreshLayoutManager
+12-05 23:12:45.050 W/unknown:ViewManagerPropertyUpdater(25017): Could not find generated setter for class com.facebook.react.views.text.ReactRawTextManager
+12-05 23:12:45.050 W/unknown:ViewManagerPropertyUpdater(25017): Could not find generated setter for class com.facebook.react.views.text.f
+12-05 23:12:45.051 W/unknown:ViewManagerPropertyUpdater(25017): Could not find generated setter for class com.facebook.react.views.textinput.F
+12-05 23:12:45.051 W/unknown:ViewManagerPropertyUpdater(25017): Could not find generated setter for class com.facebook.react.views.textinput.ReactTextInputManager
+12-05 23:12:45.052 W/unknown:ViewManagerPropertyUpdater(25017): Could not find generated setter for class com.swmansion.gesturehandler.react.RNGestureHandlerRootViewManager
+12-05 23:12:45.055 W/b       (25017): [WARNING] Bridgeless doesn't support CatalystInstance. Accessing an API that's not part of the new architecture is not encouraged usage.
+12-05 23:12:45.138 I/ReactNativeJS(25017): Running "main"
+12-05 23:12:45.294 W/[RNScreens](25017): backTitle prop is not available on Android
+12-05 23:12:45.295 W/[RNScreens](25017): backTitleFontFamily prop is not available on Android
+12-05 23:12:45.295 W/[RNScreens](25017): backTitleVisible prop is not available on Android
+12-05 23:12:45.295 W/[RNScreens](25017): disableBackButtonMenu prop is not available on Android
+12-05 23:12:45.295 W/[RNScreens](25017): largeTitleFontFamily prop is not available on Android
+12-05 23:12:45.295 W/[RNScreens](25017): largeTitleHideShadow prop is not available on Android
+12-05 23:12:45.296 W/[RNScreens](25017): largeTitleFontWeight prop is not available on Android
+12-05 23:12:45.296 W/unknown:ReactNative(25017): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-05 23:12:45.297 W/[RNScreens](25017): backTitle prop is not available on Android
+12-05 23:12:45.297 W/[RNScreens](25017): backTitleFontFamily prop is not available on Android
+12-05 23:12:45.297 W/[RNScreens](25017): backTitleVisible prop is not available on Android
+12-05 23:12:45.297 W/[RNScreens](25017): disableBackButtonMenu prop is not available on Android
+12-05 23:12:45.297 W/[RNScreens](25017): largeTitleFontFamily prop is not available on Android
+12-05 23:12:45.297 W/[RNScreens](25017): largeTitleFontWeight prop is not available on Android
+12-05 23:12:45.297 W/[RNScreens](25017): largeTitleHideShadow prop is not available on Android
+12-05 23:12:45.317 W/unknown:ReactNative(25017): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-05 23:12:45.338 W/ReactNativeJS(25017): `new NativeEventEmitter()` was called with a non-null argument without the required `addListener` method.
+12-05 23:12:45.338 W/ReactNativeJS(25017): `new NativeEventEmitter()` was called with a non-null argument without the required `removeListeners` method.
+12-05 23:12:45.832 W/unknown:ReactNative(25017): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-05 23:12:45.929 W/System  (25017): A resource failed to call close. 
+12-05 23:12:46.614 W/System  (25017): A resource failed to call close. 
+12-05 23:12:46.734 W/System  (25017): A resource failed to call close. 
+12-05 23:12:46.759 W/System  (25017): A resource failed to call close. 
+12-05 23:12:46.906 W/System  (25017): A resource failed to call close. 
+12-05 23:12:47.523 W/ReactNativeJS(25017): [AR info] payload-run-date: shown=2026-12-06 core=6f712f6459ac6709b62bfdc773c985128472fcceda43849bda18a68e554c962e
+12-05 23:12:47.552 W/ziparchive(25017): Unable to open '/data/app/~~qJ3LFXT1cD3gtTc05-SSFQ==/com.google.android.trichromelibrary_567263637-vPuiqkNN30fynwgpVeHfDw==/TrichromeLibrary.dm': No such file or directory
+12-05 23:12:47.553 W/australianrates(25017): Entry not found
+12-05 23:12:47.553 W/ziparchive(25017): Unable to open '/data/app/~~qJ3LFXT1cD3gtTc05-SSFQ==/com.google.android.trichromelibrary_567263637-vPuiqkNN30fynwgpVeHfDw==/TrichromeLibrary.dm': No such file or directory
+12-05 23:12:47.752 W/unknown:ReactNative(25017): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-05 23:12:48.698 E/SurfaceSyncGroup(25017): Failed to receive transaction ready in 1000ms. Marking SurfaceSyncGroup(VRI[MainActivity]#1) as ready
+12-05 23:12:48.698 E/SurfaceSyncGroup(25017): Failed to receive transaction ready in 1000ms. Marking SurfaceSyncGroup(wmsSync-VRI[MainActivity]#0) as ready
+12-05 23:12:49.964 W/unknown:ReactNative(25017): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-05 23:12:50.760 W/unknown:ReactNative(25017): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-05 23:12:50.852 W/System  (25017): A resource failed to call close. 
+12-05 23:12:50.853 W/System  (25017): A resource failed to call close. 
+12-05 23:12:50.853 W/System  (25017): A resource failed to call release. 
+12-05 23:12:50.854 W/System  (25017): A resource failed to call close. 
+===== 002-open-product-anz-7c2d41a5d3-0c8d-d5e9-cadc-1954106 =====
+12-05 23:12:59.864 W/System  (25017): A resource failed to call close. 
+12-05 23:12:59.904 W/unknown:BridgelessReact(25017): ReactHost{0}.onHostPause(activity)
+12-05 23:12:59.906 W/unknown:BridgelessReact(25017): ReactContext.onHostPause()
+12-05 23:12:59.911 W/unknown:BridgelessReact(25017): ReactContext.onHostResume()
+12-05 23:12:59.911 W/unknown:BridgelessReact(25017): ReactHost{0}.onHostResume(activity)
+12-05 23:13:00.174 W/unknown:WrappingUtils(25017): Don't know how to round that drawable: com.facebook.react.views.image.g$b@5a1a6db
+12-05 23:13:00.260 W/[RNScreens](25017): backTitle prop is not available on Android
+12-05 23:13:00.260 W/[RNScreens](25017): backTitleFontFamily prop is not available on Android
+12-05 23:13:00.260 W/[RNScreens](25017): backTitleVisible prop is not available on Android
+12-05 23:13:00.260 W/[RNScreens](25017): disableBackButtonMenu prop is not available on Android
+12-05 23:13:00.260 W/[RNScreens](25017): largeTitleFontFamily prop is not available on Android
+12-05 23:13:00.260 W/[RNScreens](25017): largeTitleFontWeight prop is not available on Android
+12-05 23:13:00.260 W/[RNScreens](25017): largeTitleHideShadow prop is not available on Android
+12-05 23:13:00.532 W/unknown:ReactNative(25017): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+===== 003-offer =====
+12-05 23:13:07.544 W/System  (25017): A resource failed to call close. 
+12-05 23:13:11.215 W/System  (25017): A resource failed to call close. 
+===== 004-terms-upper =====
+12-05 23:13:14.410 W/System  (25017): A resource failed to call close. 
+12-05 23:13:15.319 W/System  (25017): A resource failed to call close. 
+12-05 23:13:15.898 W/System  (25017): A resource failed to call close. 
+12-05 23:13:15.901 W/System  (25017): A resource failed to call close. 
+12-05 23:13:15.902 W/System  (25017): A resource failed to call close. 
+===== 005-terms-middle =====
+
+===== 006-terms-lower =====
