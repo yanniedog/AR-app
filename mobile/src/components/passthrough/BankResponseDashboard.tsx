@@ -159,9 +159,9 @@ export function BankResponseDashboard({
   const shareResponse = useCallback(() => {
     if (!active) return;
     Share.share({
-      message: bankResponseWindowShareText(active, section, payload.run_date),
+      message: bankResponseWindowShareText(active, section, active.observedThrough),
     }).catch((err) => logSwallowedError('bank-response.share', err));
-  }, [active, payload.run_date, section]);
+  }, [active, section]);
   const actions = useMemo(() => ({
     'moves.open': () => undefined,
     'moves.decision.previous': () => {

@@ -3,6 +3,8 @@ import {
   type CompactBankResponseRow,
   type CompactBankResponseWindow,
 } from './bankResponseModel';
+import type { BankResponseEvidence } from './bankResponseEvidence';
+import { SECTION_ORDER } from '../constants';
 import type { SectionKey } from '../types';
 import {
   uiBankResponseMove,
@@ -21,6 +23,7 @@ import {
 } from '../lib/uiCopy';
 
 const DAY_MS = 86_400_000;
+const SECTION_KEYS = new Set<string>(SECTION_ORDER);
 
 function addDays(date: string, days: number): string {
   return new Date(Date.parse(`${date}T00:00:00Z`) + days * DAY_MS).toISOString().slice(0, 10);
@@ -34,6 +37,8 @@ export interface BankResponseShareRow {
   sourceDate: string | null;
   status: ReturnType<typeof bankResponseStatus>;
   unverified: boolean;
+  evidence: BankResponseEvidence;
+  direction: CompactBankResponseRow['direction'];
 }
 
 /** Point-in-time RBA decision × section bank-response sheet for native share. */
@@ -43,7 +48,7 @@ export interface BankResponseShareReceipt {
   decisionDeltaBps: number;
   decisionRate: number;
   section: SectionKey;
-  /** Catalogue / payload as-at date for the observations. */
+  /** Catalogue / payload as-at date — always `window.observedThrough`. */
   sourceDate: string;
   observationStart: string;
   windowEnd: string;
@@ -70,7 +75,28 @@ function toShareRow(
     sourceDate: rowSourceDate(decisionDate, row.daysAfter),
     status: bankResponseStatus(row, decisionDeltaBps),
     unverified: row.movePp != null && !row.evidence.firstMoveVerified,
+    evidence: row.evidence,
+    direction: row.direction,
   };
+}
+
+function asCompactRow(row: BankResponseShareRow): CompactBankResponseRow {
+  return {
+    provider: row.provider,
+    movePp: row.deltaBps == null ? null : row.deltaBps / 100,
+    daysAfter: row.daysAfter,
+    direction: row.direction,
+    evidence: row.evidence,
+  };
+}
+
+function assertShareContext(section: string, sourceDate: string, window: CompactBankResponseWindow): asserts section is SectionKey {
+  if (!SECTION_KEYS.has(section)) {
+    throw new Error(`Bank response share section does not match a catalogue section: ${section}`);
+  }
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(sourceDate) || sourceDate !== window.observedThrough) {
+    throw new Error('Bank response share source date must match the window observedThrough catalogue as-at');
+  }
 }
 
 /** Build a shareable fact sheet from the active bank-response window. */
@@ -79,6 +105,7 @@ export function buildBankResponseShareReceipt(
   section: SectionKey,
   sourceDate: string,
 ): BankResponseShareReceipt {
+  assertShareContext(section, sourceDate, window);
   const decisionDate = window.decision.date;
   const decisionDeltaBps = window.decision.delta_bps;
   return {
@@ -87,7 +114,7 @@ export function buildBankResponseShareReceipt(
     decisionDeltaBps,
     decisionRate: window.decision.rate,
     section,
-    sourceDate,
+    sourceDate: window.observedThrough,
     observationStart: window.observationStart,
     windowEnd: window.windowEnd,
     observedThrough: window.observedThrough,
@@ -108,60 +135,40 @@ function trackedWindowFact(receipt: BankResponseShareReceipt): UiText {
   );
 }
 
-function shareRowLine(
-  row: BankResponseShareRow,
-  compact: CompactBankResponseRow | undefined,
-  open: boolean,
-): UiText {
-  // Share sheets use bp for Δ (RBA-day citation); structured reasons stay when Δ is absent.
-  const firstMove = row.deltaBps != null
-    ? uiChartBps(row.deltaBps)
-    : compact
-      ? uiBankResponseMove(compact)
-      : uiLabel('Unknown');
-  const after = compact
-    ? uiBankResponseTiming(compact)
-    : uiBankResponseTiming({
-      provider: row.provider,
-      movePp: row.deltaBps == null ? null : row.deltaBps / 100,
-      daysAfter: row.daysAfter,
-      direction: null,
-      evidence: {
-        reason: row.deltaBps == null ? 'no-recorded-move' : 'recorded-move',
-        observedDays: 0,
-        missingDays: 0,
-        baselineAvailable: true,
-        firstMoveVerified: !row.unverified,
-      },
-    });
+function moveLabel(row: BankResponseShareRow): UiText {
+  // Share sheets use bp for Δ; structured evidence reasons stay when Δ is absent.
+  if (row.deltaBps != null) return uiChartBps(row.deltaBps);
+  return uiBankResponseMove(asCompactRow(row));
+}
+
+function shareRowLine(row: BankResponseShareRow, open: boolean, partialHistory: boolean): UiText {
+  const compact = asCompactRow(row);
   return uiJoin(
     uiProviderName({ provider: row.provider }),
     ' · ',
     'First move',
     ': ',
-    firstMove,
+    moveLabel(row),
     ' · ',
     'After',
     ': ',
-    after,
+    uiBankResponseTiming(compact),
     ' · ',
     'Source',
     ': ',
     row.sourceDate ? uiDate(row.sourceDate) : uiLabel('Unknown'),
     row.status ? uiJoin(' · ', uiBankResponseStatus(row.status, open)) : null,
-    row.unverified ? uiJoin(' · ', 'Unverified') : null,
+    row.unverified || (partialHistory && row.deltaBps != null)
+      ? uiJoin(' · ', 'Unverified')
+      : null,
   );
 }
 
 /**
  * Public share facts only: bank, Δ bp, daysAfter, source date — no marketing prose.
- * Pass the original compact rows so absence reasons stay structured.
+ * Receipt rows retain evidence, so formatting does not need the original compact rows.
  */
-export function bankResponseShareText(
-  receipt: BankResponseShareReceipt,
-  compactRows?: readonly CompactBankResponseRow[],
-): UiText {
-  const byProvider = new Map((compactRows ?? []).map((row) => [row.provider, row]));
+export function bankResponseShareText(receipt: BankResponseShareReceipt): UiText {
   const header = uiJoin(
     'RBA',
     ' · ',
@@ -181,16 +188,15 @@ export function bankResponseShareText(
     ': ',
     uiDate(receipt.sourceDate),
   );
-  const lines = receipt.rows.map((row) => shareRowLine(row, byProvider.get(row.provider), receipt.open));
+  const lines = receipt.rows.map((row) => shareRowLine(row, receipt.open, receipt.partialHistory));
   return uiJoin(header, ...lines.flatMap((line) => [uiLabel(' · '), line]));
 }
 
-/** Convenience: build + format from the active window and its compact rows. */
+/** Convenience: build + format from the active window. */
 export function bankResponseWindowShareText(
   window: CompactBankResponseWindow,
   section: SectionKey,
   sourceDate: string,
 ): UiText {
-  const receipt = buildBankResponseShareReceipt(window, section, sourceDate);
-  return bankResponseShareText(receipt, window.rows);
+  return bankResponseShareText(buildBankResponseShareReceipt(window, section, sourceDate));
 }

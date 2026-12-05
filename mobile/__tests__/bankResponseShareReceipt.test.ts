@@ -78,6 +78,7 @@ describe('bank response share receipt', () => {
         sourceDate: '2026-05-10',
         status: 'full',
         unverified: false,
+        evidence: expect.objectContaining({ reason: 'recorded-move' }),
       }),
       expect.objectContaining({
         provider: 'Beta',
@@ -94,12 +95,14 @@ describe('bank response share receipt', () => {
         sourceDate: null,
         status: 'none',
         unverified: false,
+        evidence: expect.objectContaining({ reason: 'no-recorded-move' }),
       }),
       expect.objectContaining({
         provider: 'Delta',
         deltaBps: null,
         sourceDate: null,
         status: null,
+        evidence: expect.objectContaining({ reason: 'filtered-history' }),
       }),
     ]);
   });
@@ -121,18 +124,33 @@ describe('bank response share receipt', () => {
     expect(text).not.toContain('Here is');
   });
 
+  test('receipt text keeps filtered-history reasons without compact rows', () => {
+    const receipt = buildBankResponseShareReceipt(window, 'Mortgage', '2026-05-20');
+    const text = bankResponseShareText(receipt);
+    expect(text).toContain('Delta · First move: Filtered history');
+    expect(text).not.toContain('Delta · First move: No recorded move');
+    expect(text).not.toContain('Delta · First move: Unknown');
+  });
+
   test('hold decisions stay factual with Held and catalogue source date', () => {
     const hold: CompactBankResponseWindow = {
       ...window,
       decision: { date: '2026-04-01', effective: null, rate: 4.35, delta_bps: 0, outcome: 'hold' },
+      observedThrough: '2026-04-15',
+      windowEnd: '2026-04-15',
       rows: [moved('Alpha', 0.1, 1)],
     };
     const receipt = buildBankResponseShareReceipt(hold, 'Savings', '2026-04-15');
-    const text = bankResponseShareText(receipt, hold.rows);
+    const text = bankResponseShareText(receipt);
     expect(text).toContain('Held');
     expect(text).toContain('Savings');
     expect(text).toContain(`Source: ${uiDate('2026-04-15')}`);
     expect(text).toContain(`Alpha · First move: +10.0 bps · After: 1 day · Source: ${uiDate('2026-04-02')}`);
+  });
+
+  test('rejects a catalogue as-at that does not match the window', () => {
+    expect(() => buildBankResponseShareReceipt(window, 'Mortgage', '2026-05-19'))
+      .toThrow(/observedThrough/);
   });
 
   test('older windows share Tracked from/to boundaries separately from catalogue Source', () => {
@@ -162,9 +180,12 @@ describe('bank response share receipt', () => {
       ...older,
       observationStart: '2026-05-01',
       partialHistory: true,
+      rows: [moved('Alpha', -0.1, 5)],
     };
     const partialText = bankResponseWindowShareText(partial, 'Mortgage', '2026-05-20');
     expect(partialText).toContain(`Tracked from ${uiDate('2026-05-01')}`);
     expect(partialText).toContain(`Source: ${uiDate('2026-05-20')}`);
+    expect(partialText).toContain('Alpha · First move: −10.0 bps');
+    expect(partialText).toContain('Unverified');
   });
 });
