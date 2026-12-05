@@ -1,0 +1,433 @@
+[
+ {
+  "label": "Verified · 1.0.489",
+  "at": [
+   384,
+   117
+  ]
+ },
+ {
+  "label": "Install verified update",
+  "flags": "tap",
+  "at": [
+   304,
+   201
+  ]
+ },
+ {
+  "label": "Install",
+  "at": [
+   304,
+   201
+  ]
+ },
+ {
+  "label": "Dismiss update banner",
+  "flags": "tap",
+  "at": [
+   644,
+   201
+  ]
+ },
+ {
+  "label": "Rates",
+  "at": [
+   361,
+   331
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   673,
+   331
+  ]
+ },
+ {
+  "label": "Home loans",
+  "flags": "tap,sel",
+  "at": [
+   134,
+   459
+  ]
+ },
+ {
+  "label": "Home loans",
+  "at": [
+   133,
+   457
+  ]
+ },
+ {
+  "label": "Savings",
+  "flags": "tap",
+  "at": [
+   360,
+   459
+  ]
+ },
+ {
+  "label": "Savings",
+  "at": [
+   360,
+   457
+  ]
+ },
+ {
+  "label": "Term deposits",
+  "flags": "tap",
+  "at": [
+   587,
+   459
+  ]
+ },
+ {
+  "label": "Term deposits",
+  "at": [
+   586,
+   457
+  ]
+ },
+ {
+  "label": "Search",
+  "flags": "tap",
+  "at": [
+   386,
+   581
+  ]
+ },
+ {
+  "label": "Temporary filters",
+  "flags": "tap",
+  "at": [
+   80,
+   703
+  ]
+ },
+ {
+  "label": "Filter",
+  "at": [
+   80,
+   725
+  ]
+ },
+ {
+  "label": "Sort · Comparison rate",
+  "flags": "tap",
+  "at": [
+   223,
+   703
+  ]
+ },
+ {
+  "label": "Comparison",
+  "at": [
+   223,
+   725
+  ]
+ },
+ {
+  "label": "Compare",
+  "flags": "tap",
+  "at": [
+   386,
+   703
+  ]
+ },
+ {
+  "label": "Compare",
+  "at": [
+   386,
+   725
+  ]
+ },
+ {
+  "label": "Lenders",
+  "flags": "tap",
+  "at": [
+   524,
+   703
+  ]
+ },
+ {
+  "label": "Lenders",
+  "at": [
+   524,
+   725
+  ]
+ },
+ {
+  "label": "Search actions",
+  "flags": "tap",
+  "at": [
+   640,
+   703
+  ]
+ },
+ {
+  "label": "More",
+  "at": [
+   640,
+   725
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   1080
+  ]
+ },
+ {
+  "label": "Eligibility unverified · 1,008",
+  "at": [
+   360,
+   523
+  ]
+ },
+ {
+  "label": "View MoveBank · History · Freshness · Unknown",
+  "flags": "tap",
+  "at": [
+   104,
+   735
+  ]
+ },
+ {
+  "label": "Owner Occupier P&I No Offset Mortgage, MoveBank, Comparison rate 6.19%, Advertised rate 6.49% · Fixed · 1 yr · Principal",
+  "flags": "tap",
+  "at": [
+   384,
+   735
+  ]
+ },
+ {
+  "label": "MoveBank · Owner Occupier P&I No Offset Mortgage",
+  "id": "compact-product-name",
+  "at": [
+   384,
+   693
+  ]
+ },
+ {
+  "label": "Save, Owner Occupier P&I No Offset Mortgage, MoveBank, Comparison rate 6.19%",
+  "id": "rate-save:MoveBank%7Cc97be183-2fcb-4743-954a-91d9e7fe461c%7CRESIDENTIAL_MORTGAGES%7COwner%20Occupier%20P%26I%20No%20Offset%20Mortgage:6",
+  "flags": "tap",
+  "at": [
+   640,
+   727
+  ]
+ },
+ {
+  "label": "View Cairns bank · History · Freshness · Unknown",
+  "flags": "tap",
+  "at": [
+   104,
+   807
+  ]
+ },
+ {
+  "label": "CLASSIC HOME LOAN VARIABLE 80-90 LVR PI, Cairns bank, Comparison rate 6.20%, Advertised rate 6.74% · Variable · Principa",
+  "flags": "tap",
+  "at": [
+   384,
+   807
+  ]
+ },
+ {
+  "label": "Cairns · CLASSIC HOME LOAN VARIABLE 80-90 LVR PI",
+  "id": "compact-product-name",
+  "at": [
+   384,
+   765
+  ]
+ },
+ {
+  "label": "Save, CLASSIC HOME LOAN VARIABLE 80-90 LVR PI, Cairns bank, Comparison rate 6.20%",
+  "id": "rate-save:Cairns%20bank%7CL21_CLASSIC_PI_80_90%7CRESIDENTIAL_MORTGAGES%7CCLASSIC%20HOME%20LOAN%20VARIABLE%2080-90%20LVR%20PI:1",
+  "flags": "tap",
+  "at": [
+   640,
+   799
+  ]
+ },
+ {
+  "label": "View MoveBank · History · Freshness · Unknown",
+  "flags": "tap",
+  "at": [
+   104,
+   927
+  ]
+ },
+ {
+  "label": "Owner Occupier P&I No Offset Mortgage, MoveBank, Comparison rate 6.23%, Advertised rate 6.34% · Fixed · 2 yrs · Principa",
+  "flags": "tap",
+  "at": [
+   384,
+   927
+  ]
+ },
+ {
+  "label": "MoveBank · Owner Occupier P&I No Offset Mortgage",
+  "id": "compact-product-name",
+  "at": [
+   384,
+   886
+  ]
+ },
+ {
+  "label": "Save, Owner Occupier P&I No Offset Mortgage, MoveBank, Comparison rate 6.23%",
+  "id": "rate-save:MoveBank%7Cc97be183-2fcb-4743-954a-91d9e7fe461c%7CRESIDENTIAL_MORTGAGES%7COwner%20Occupier%20P%26I%20No%20Offset%20Mortgage:2",
+  "flags": "tap",
+  "at": [
+   640,
+   927
+  ]
+ },
+ {
+  "label": "View Northern Inland Credit Union Limited · History · Freshness · Unknown",
+  "flags": "tap",
+  "at": [
+   104,
+   1071
+  ]
+ },
+ {
+  "label": "Value Home Loan - Owner Occupied, Northern Inland Credit Union Limited, Comparison rate 6.23%, Advertised rate 6.19% · V",
+  "flags": "tap",
+  "at": [
+   384,
+   1071
+  ]
+ },
+ {
+  "label": "Northern Inland Credit Union Limited · Value Home Loan - Owner Occupied",
+  "id": "compact-product-name",
+  "at": [
+   384,
+   1030
+  ]
+ },
+ {
+  "label": "Save, Value Home Loan - Owner Occupied, Northern Inland Credit Union Limited, Comparison rate 6.23%",
+  "id": "rate-save:Northern%20Inland%20Credit%20Union%20Limited%7CNICUL30V_OO%7CRESIDENTIAL_MORTGAGES%7CValue%20Home%20Loan%20-%20Owner%20Occupied:1",
+  "flags": "tap",
+  "at": [
+   640,
+   1071
+  ]
+ },
+ {
+  "label": "View Broken Hill Bank · History · Freshness · Unknown",
+  "flags": "tap",
+  "at": [
+   104,
+   1215
+  ]
+ },
+ {
+  "label": "Choice Home Loan, Broken Hill Bank, Comparison rate 6.24%, Advertised rate 6.19% · Variable · Principal & interest · Own",
+  "flags": "tap",
+  "at": [
+   384,
+   1215
+  ]
+ },
+ {
+  "label": "Broken Hill Bank · Choice Home Loan",
+  "id": "compact-product-name",
+  "at": [
+   384,
+   1174
+  ]
+ },
+ {
+  "label": "Save, Choice Home Loan, Broken Hill Bank, Comparison rate 6.24%",
+  "id": "rate-save:Broken%20Hill%20Bank%7C54%7CRESIDENTIAL_MORTGAGES%7CChoice%20Home%20Loan:1",
+  "flags": "tap",
+  "at": [
+   640,
+   1215
+  ]
+ },
+ {
+  "label": "View Cairns bank · History · Freshness · Unknown",
+  "flags": "tap",
+  "at": [
+   104,
+   1344
+  ]
+ },
+ {
+  "label": "PLUS HOME LOAN FIXED 3YR 60-80 LVR PI, Cairns bank, Comparison rate 6.25%, Advertised rate 6.64% · Fixed · 3 yrs · Princ",
+  "flags": "tap",
+  "at": [
+   384,
+   1344
+  ]
+ },
+ {
+  "label": "Cairns · PLUS HOME LOAN FIXED 3YR 60-80 LVR PI",
+  "id": "compact-product-name",
+  "at": [
+   384,
+   1318
+  ]
+ },
+ {
+  "label": "Save, PLUS HOME LOAN FIXED 3YR 60-80 LVR PI, Cairns bank, Comparison rate 6.25%",
+  "id": "rate-save:Cairns%20bank%7CL25_PLUS_PI_F3_60_80%7CRESIDENTIAL_MORTGAGES%7CPLUS%20HOME%20LOAN%20FIXED%203YR%2060-80%20LVR%20PI:1",
+  "flags": "tap",
+  "at": [
+   640,
+   1352
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap,sel",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]
