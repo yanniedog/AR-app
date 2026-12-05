@@ -59,7 +59,7 @@ export function DetailGroup({ title, items: published, standardizedFacts, loadin
   const fees = useMemo(() => standardizedFacts !== undefined ? undefined : rows?.map(row => row.item), [rows, standardizedFacts]);
   const facts = useMemo(() => {
     if (standardizedFacts !== undefined) return standardizedFacts.map(uiStandardizedProductFact);
-    return rows ? rows.map(row => row.fact) : uiLegacyDetailFacts(published, title);
+    return rows ? rows.map(row => row.fact) : uiLegacyDetailFacts(published, title as Exclude<typeof title, 'Fees'>);
   }, [rows, published, standardizedFacts, title]);
   if (!facts.length && !loading) return null;
   return <Disclosure title={title} open={open} onToggle={() => setOpen(v => !v)}>
