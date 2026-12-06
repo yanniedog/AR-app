@@ -48,7 +48,7 @@ import { ScreenScrollView } from '../../src/components/Screen';
 import { AppText, Button, Card, IconButton, Row } from '../../src/components/ui';
 import { ProductBankBehaviour } from '../../src/components/passthrough/BankBehaviour';
 import { filterBankInsightsForSuitability, filterBankInsightsForSuitabilityCooperatively } from '../../src/data/bankInsights';
-import { uiDate, uiJoin, uiLabel, uiProductName, uiProviderName, uiSectionName } from '../../src/lib/uiCopy';
+import { uiDate, uiJoin, uiLabel, uiProductName, uiProviderName, uiPublishedDepositRate, uiSectionName } from '../../src/lib/uiCopy';
 import { selectedTargetConstraint, targetConstraintContradicted } from '../../src/lib/selectedTargetConstraints';
 import { uiTargetConstraint } from '../../src/lib/financialUiCopy';
 import { formatRate, isNonStandard, toFraction } from '../../src/data/format';
@@ -97,7 +97,7 @@ import {
 } from '../../src/lib/performanceAuditActionParams';
 import { ratePresentation } from '../../src/data/ratePresentation';
 import { usePublicRateCatalogue } from '../../src/data/publicRateCatalogue';
-import { matchesPublishedRate, rateEvidenceId } from '../../src/data/exactRateMove';
+import { selectedOfferIdentityIds } from '../../src/data/exactRateMove';
 import { sourceRowForPublicRow, bindCurrentPublicRow, publicOfferDedupKey, publicProductOfferRows, publicRateScenario, publicScenarioForRow, resolveLocalCurrentRate, resolveRowPublicRate, scenarioWithLocalCurrentRate } from '../../src/data/publicRateIntegration';
 import { publicRateOriginLabel, publicRateText } from '../../src/data/publicRatePresentation';
 import { PublicRateEvidence } from '../../src/components/scenario/PublicRateEvidence';
@@ -770,11 +770,22 @@ export default function ProductDetail() {
     : 'rate';
   const displayedRateForChange = displayedRateMetric === 'comparison_rate' ? presentation.primary
     : displayedAdvertisedRate;
-  const priceEvidenceId = matchesPublishedRate(core, section, sourceRowForPublicRow(boundRow ?? row), displayedAdvertisedRate)
-    ? rateEvidenceId('rate-evidence', manifest, section, row) : undefined;
-  const selectedOfferRateId = exactRateRequested && rateIndex === row.rate_index
-    ? 'selected-offer-rate'
-    : priceEvidenceId;
+  const { heroId: selectedOfferRateId, structuredParentId: selectedOfferStructuredId } = selectedOfferIdentityIds({
+    exactRateRequested,
+    requestedRateIndex: rateIndex,
+    row,
+    section,
+    manifest,
+    core,
+    sourceRow: sourceRowForPublicRow(boundRow ?? row),
+    displayedForMatch: publicResolution
+      ? row.rate
+      : presentation.primaryLabel === 'Comparison rate' ? row.rate : presentation.primary,
+  });
+  const formattedHero = publicResolution ? publicRateText(publicResolution) : formatRate(presentation.primary);
+  const heroRate = exactRateRequested && section === 'Savings' && row.rate !== '' && (!publicResolution || publicResolution.status === 'exact')
+    ? uiPublishedDepositRate(row, formattedHero)
+    : formattedHero;
 
   const observedProductPoints = countFiniteSeriesPoints(seededProductValues);
   const selectedHistoryContext = !plotSelectedOnly && currentBest !== null && toFraction(row.rate) !== currentBest
@@ -855,9 +866,9 @@ export default function ProductDetail() {
           <AppText variant="small" color="textMuted">
             {publicResolution ? publicRateOriginLabel(publicResolution) : presentation.primaryLabel}
           </AppText>
-          <View testID={exactRateRequested ? priceEvidenceId : undefined} collapsable={false}>
+          <View testID={selectedOfferStructuredId} collapsable={false}>
             <AppText testID={selectedOfferRateId} variant="rateHero" weight="700" style={{ color: theme.colors.text }}>
-              {publicResolution ? publicRateText(publicResolution) : formatRate(presentation.primary)}
+              {heroRate}
             </AppText>
           </View>
           {presentation.secondary !== null && presentation.secondaryLabel ? (
