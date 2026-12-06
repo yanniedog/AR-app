@@ -1117,7 +1117,7 @@ class Explorer {
       const until = backDestination(step, this.current.nodes);
       const t0 = Date.now();
       for (let i = 0; i < (step.times ?? 1); i += 1) sh('input keyevent 4');
-      const rec = await this.record(label, {}, undefined, t0, until);
+      const rec = await this.record(label, { expectKeyboardHidden: step.expectKeyboardHidden === true || undefined }, undefined, t0, until);
       const destinationObserved = until?.(this.current.nodes);
       if (rec.alive && until && !destinationObserved) {
         rec.error = this.current.xml ? 'Back destination was not observed' : 'UI hierarchy unavailable while verifying back destination';
