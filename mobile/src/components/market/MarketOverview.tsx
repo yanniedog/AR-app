@@ -20,6 +20,7 @@ import {
 import { resolveInterestSection, sectionSegmentOptions } from '../../data/interests';
 import { useStore } from '../../data/store';
 import { isSuitabilityFilterReady } from '../../data/suitabilityGate';
+import { useLastVisitBaseline } from '../../hooks/useLastVisitBaseline';
 import { useNavigationContentReady } from '../../hooks/useNavigationContentReady';
 import { useSuitabilityRevision } from '../../hooks/useSuitabilityRevision';
 import { usePerformanceAuditSurface } from '../../hooks/usePerformanceAuditReadiness';
@@ -168,6 +169,8 @@ export default function MarketOverview() {
   const payload = filterMatchesCurrent ? filteredInsights.payload : null;
   const filteringPending = contentReady && rawPayload !== null && core !== null && !filterMatchesCurrent;
   const pulse = useMemo(() => marketPulse(payload, 7, feedSections), [feedSections, payload]);
+  const visitRunDate = payload?.run_date ?? core?.run_date ?? null;
+  const { baseline: lastVisitBaseline } = useLastVisitBaseline(focused, visitRunDate);
   const suitabilityWarming = rawPayload !== null && payload === null && !error && (!suitabilityReady || !contentReady);
   const filteredEmpty = rawPayload !== null && payload === null && !error && suitabilityReady && contentReady && !filteringPending;
   const feedExpectedCount = useMemo(
@@ -346,7 +349,8 @@ export default function MarketOverview() {
           {uiJoin('Last 7 days', ' · ', uiCount(pulse.banksMoved), ' ', 'banks', ' · ', '↑', ' ', uiCount(pulse.banksUp), ' · ', '↓', ' ', uiCount(pulse.banksDown), pulse.banksMixed ? uiJoin(' · ', 'Mixed', ' ', uiCount(pulse.banksMixed)) : null)}
         </AppText> : null}
         {payload ? <BankMovesFeed payload={payload} error={error} sections={feedSections} limit={feedLimit}
-          contentRevision={feedRenderRevision} onRenderEvidence={recordFeedEvidence} /> : suitabilityWarming ? (
+          contentRevision={feedRenderRevision} onRenderEvidence={recordFeedEvidence}
+          lastVisitBaseline={lastVisitBaseline} /> : suitabilityWarming ? (
           <View style={{ gap: 8 }}><AppText variant="small">{uiLabel("Loading")}</AppText><Button title="Retry" variant="secondary" onPress={() => void ensureDetails({ force: true, abandonInFlight: true })} /></View>
         ) : filteredEmpty ? (
           <View key={'empty:' + feedRenderRevision} onLayout={event => {

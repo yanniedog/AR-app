@@ -47,7 +47,7 @@ import {
 import { ScreenScrollView } from '../../src/components/Screen';
 import { AppText, Button, Card, IconButton, Row } from '../../src/components/ui';
 import { filterBankInsightsForSuitability, filterBankInsightsForSuitabilityCooperatively } from '../../src/data/bankInsights';
-import { uiDate, uiJoin, uiLabel, uiProductName, uiProviderName, uiSectionName } from '../../src/lib/uiCopy';
+import { uiDate, uiJoin, uiLabel, uiProductName, uiProviderName, uiPublishedDepositRate, uiSectionName } from '../../src/lib/uiCopy';
 import { selectedTargetConstraint, targetConstraintContradicted } from '../../src/lib/selectedTargetConstraints';
 import { uiTargetConstraint } from '../../src/lib/financialUiCopy';
 import { formatRate, isNonStandard, toFraction } from '../../src/data/format';
@@ -800,6 +800,8 @@ export default function ProductDetail() {
       ? row.rate
       : presentation.primaryLabel === 'Comparison rate' ? row.rate : presentation.primary,
   });
+  const formattedHero = publicResolution ? publicRateText(publicResolution) : formatRate(presentation.primary);
+  const heroRate = exactRateRequested && section === 'Savings' && row.rate !== '' && (!publicResolution || publicResolution.status === 'exact') ? uiPublishedDepositRate(row, formattedHero) : formattedHero;
 
   const observedProductPoints = countFiniteSeriesPoints(seededProductValues);
   const selectedHistoryContext = !plotSelectedOnly && currentBest !== null && toFraction(row.rate) !== currentBest
@@ -882,7 +884,7 @@ export default function ProductDetail() {
           </AppText>
           <View testID={selectedOfferStructuredId} collapsable={false}>
             <AppText testID={selectedOfferRateId} variant="rateHero" weight="700" style={{ color: theme.colors.text }}>
-              {publicResolution ? publicRateText(publicResolution) : formatRate(presentation.primary)}
+              {heroRate}
             </AppText>
           </View>
           {presentation.secondary !== null && presentation.secondaryLabel ? (

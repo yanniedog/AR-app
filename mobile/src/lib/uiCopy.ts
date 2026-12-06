@@ -1,3 +1,4 @@
+import { decimalText, publicDecimal, PUBLIC_ONE, PUBLIC_ZERO } from '../data/publicRateDecimal';
 import { useCallback, useEffect, useState, type ReactElement } from 'react';
 import type { Subscription } from '../data/subscriptions';
 import type { CorePayload, DetailItem, DetailsPayload, ProductSourceDocument, NormalizedProductFact, StandardizedProductFact } from '../types';
@@ -22,6 +23,7 @@ import type { CurrentProductOption } from '../data/scenarioCatalog';
 
 /** Reviewed actions, field names, statuses and fact units. Never explanatory prose. */
 export const UI_LABELS = [
+  'All published products', 'All published rates', 'Matches saved requirements', 'Outside saved requirements', 'Saved match unverified', 'Balance unverified',
   'Reference product', 'Exact scope',
   'Any', 'Timeframe', 'Scenarios', '3M', '1Y', '5Y', '10Y', '20Y', '30Y', '40Y', '50Y',
   'Source criteria', 'Selected products only', 'Search selected products', 'Matching records', 'Typed records', 'Source-only records',
@@ -305,7 +307,7 @@ export const UI_LABELS = [
   'Tied dates', 'First equality', 'Advantage', 'Due', 'Cleared', 'Obligations',
   'Comparison amount (AUD)', 'Comparison funding date', 'Maturity payout',
   'Last 7 days', 'Recent movements', '30-day movers', 'Bank response', 'Last confirmed cash rate',
-  'Operator',
+  'Moved', 'Since last visit', 'Operator',
   'Awaiting decision', 'Movements unavailable', 'Listed rate', 'No listed rate', 'Name search',
   'Retry search', 'Catalogue unavailable', 'Rates unavailable', 'Products unavailable',
   'No matching products', 'Clear filters', 'Alert on', 'Alert off', 'All product types · No listed rate',
@@ -556,6 +558,17 @@ export function uiPercentageDigits(value: number | null | undefined): UiText {
 /** Fractions use one app-wide display precision; the legacy argument is retained for callers. */
 export function uiRate(value: number | null | undefined, _digits = 2): UiText {
   return finite(value) ? uiPercentage(value * 100) : uiLabel('Unknown');
+}
+/** Preserve the advertised deposit tier's exact decimal while retaining an existing equally precise display. */
+export function uiPublishedDepositRate(row: Pick<RateRow, 'rate'>, formatted?: UiText): UiText {
+  try {
+    const value = publicDecimal(String(row.rate).trim());
+    if (value.compare(PUBLIC_ZERO) < 0) return uiLabel('Unknown');
+    const percent = value.compare(PUBLIC_ONE) > 0 ? value : value.mul(publicDecimal('100'));
+    if (formatted && /^\d+(?:\.\d+)?%$/.test(formatted)
+      && publicDecimal(formatted.slice(0, -1)).compare(percent) === 0) return formatted;
+    return known(decimalText(percent) + '%');
+  } catch { return formatted ?? uiLabel('Unknown'); }
 }
 const NUMBER_FORMATTERS = new Map<number, Intl.NumberFormat>();
 export function uiNumber(value: number | null | undefined, digits = 0): UiText {
