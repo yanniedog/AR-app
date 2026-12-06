@@ -493,6 +493,7 @@ export const AUDIT_REGISTERED_ACTION_IDS = new Set<string>([
   "calculator.section.next",
   "calculator.section.return-mortgage",
   "calculator.section.savings",
+  "changes.favourability.toggle",
   "changes.movers.toggle",
   "changes.section.next",
   "compare.dismiss",
