@@ -6,7 +6,12 @@ import type { RateRow } from '../src/types';
 const mockParams = { section: 'Savings', view: 'published', productKey: undefined as string | undefined };
 const mockRows: RateRow[] = [];
 let mockEligible = false;
-jest.mock('expo-router', () => ({ router: { push: jest.fn() }, Stack: { Screen: 'StackScreen' }, useLocalSearchParams: () => mockParams }));
+jest.mock('expo-router', () => ({
+  router: { push: jest.fn(), replace: jest.fn() },
+  Stack: { Screen: 'StackScreen' },
+  useLocalSearchParams: () => mockParams,
+  usePathname: () => '/catalogue',
+}));
 jest.mock('../src/data/store', () => ({ useStore: (select: (state: unknown) => unknown) =>
   select({ core: { run_date: '2026-12-02', sections: { [mockParams.section]: { rates: mockRows } } }, prefs: { profileFilters: require('../src/data/profile').EMPTY_PROFILE } }) }));
 jest.mock('../src/hooks/useSuitabilityRevision', () => ({ useSuitabilityRevision: () => 0 }));
