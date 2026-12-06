@@ -1,0 +1,200 @@
+[
+ {
+  "label": "Navigate up",
+  "flags": "tap",
+  "at": [
+   56,
+   141
+  ]
+ },
+ {
+  "label": "Momentum Home Loan 60-80LVR - Owner Occupier - Variable - P&I SO",
+  "at": [
+   318,
+   142
+  ]
+ },
+ {
+  "label": "Share",
+  "flags": "tap",
+  "at": [
+   540,
+   141
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   640,
+   141
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   795
+  ]
+ },
+ {
+  "label": "Listed LVR",
+  "at": [
+   256,
+   207
+  ]
+ },
+ {
+  "label": ">60.0%–80.0%",
+  "at": [
+   596,
+   207
+  ]
+ },
+ {
+  "label": "Annual fee",
+  "at": [
+   291,
+   249
+  ]
+ },
+ {
+  "label": "Unknown",
+  "at": [
+   631,
+   249
+  ]
+ },
+ {
+  "label": "$0–$1k · Conditions: Unverified · $8.3–$42 · Conditions: Unverified · $129.2–$248.04 · Conditions: Unverified · $0–$0 · ",
+  "at": [
+   372,
+   401
+  ]
+ },
+ {
+  "label": "Offset account",
+  "at": [
+   98,
+   773
+  ]
+ },
+ {
+  "label": "Conditions apply · Conditions: Unverified",
+  "at": [
+   438,
+   753
+  ]
+ },
+ {
+  "label": "Availability",
+  "at": [
+   228,
+   845
+  ]
+ },
+ {
+  "label": "Eligibility unverified",
+  "at": [
+   568,
+   845
+  ]
+ },
+ {
+  "label": "Eligibility",
+  "at": [
+   260,
+   897
+  ]
+ },
+ {
+  "label": "Published · 10",
+  "at": [
+   600,
+   897
+  ]
+ },
+ {
+  "label": "Eligibility unverified",
+  "at": [
+   360,
+   1049
+  ]
+ },
+ {
+  "label": "Negotiation summary",
+  "flags": "tap",
+  "at": [
+   360,
+   1167
+  ]
+ },
+ {
+  "label": "Negotiation summary",
+  "at": [
+   386,
+   1167
+  ]
+ },
+ {
+  "label": "Hide Fees",
+  "flags": "tap",
+  "at": [
+   360,
+   1361
+  ]
+ },
+ {
+  "label": "Fees",
+  "at": [
+   328,
+   1381
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap,sel",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]

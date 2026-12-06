@@ -1,0 +1,422 @@
+[
+ {
+  "label": "Market",
+  "at": [
+   360,
+   149
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   672,
+   149
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   803
+  ]
+ },
+ {
+  "label": "MoveBank · +10.0 bps · 2 Dec 2026 · 6.69%",
+  "flags": "tap",
+  "at": [
+   360,
+   169
+  ]
+ },
+ {
+  "label": "MoveBank",
+  "at": [
+   60,
+   155
+  ]
+ },
+ {
+  "label": "MoveBank",
+  "at": [
+   324,
+   141
+  ]
+ },
+ {
+  "label": "Changes · 2 Dec 2026 · 6.69%",
+  "at": [
+   324,
+   161
+  ]
+ },
+ {
+  "label": "+10.0 bps",
+  "at": [
+   624,
+   151
+  ]
+ },
+ {
+  "label": "Hide Customer benefit",
+  "flags": "tap",
+  "at": [
+   360,
+   333
+  ]
+ },
+ {
+  "label": "Customer benefit",
+  "at": [
+   328,
+   333
+  ]
+ },
+ {
+  "label": "Home loans · 90 days · Lower rates · Timing · Magnitude",
+  "at": [
+   360,
+   433
+  ]
+ },
+ {
+  "label": "Rank 1 · Northern Inland Credit Union Limited · 4,251.8 bp·days · Magnitude · −15.0 bps · Favourable 0 · Adverse 2 · Tim",
+  "flags": "tap",
+  "at": [
+   360,
+   541
+  ]
+ },
+ {
+  "label": "1",
+  "at": [
+   60,
+   541
+  ]
+ },
+ {
+  "label": "Northern Inland Credit Union Limited",
+  "at": [
+   136,
+   541
+  ]
+ },
+ {
+  "label": "Northern Inland Credit Union Limited",
+  "at": [
+   326,
+   497
+  ]
+ },
+ {
+  "label": "vs peers · 4,548.8 bp·days · Magnitude · −15.0 bps · Favourable 0 · Adverse 2",
+  "at": [
+   326,
+   541
+  ]
+ },
+ {
+  "label": "4,251.8 bp·days",
+  "at": [
+   588,
+   541
+  ]
+ },
+ {
+  "label": "Timing unknown · Median advertised · 6.54%",
+  "at": [
+   326,
+   585
+  ]
+ },
+ {
+  "label": "Rank 2 · Easy Street · 3,943.9 bp·days · Magnitude · −30.0 bps · Favourable 2 · Adverse 2 · Timing · 85 days · Median ad",
+  "flags": "tap",
+  "at": [
+   360,
+   710
+  ]
+ },
+ {
+  "label": "2",
+  "at": [
+   60,
+   710
+  ]
+ },
+ {
+  "label": "Easy Street",
+  "at": [
+   136,
+   710
+  ]
+ },
+ {
+  "label": "Easy Street",
+  "at": [
+   326,
+   666
+  ]
+ },
+ {
+  "label": "vs peers · 4,168.8 bp·days · Magnitude · −30.0 bps · Favourable 2 · Adverse 2",
+  "at": [
+   326,
+   710
+  ]
+ },
+ {
+  "label": "3,943.9 bp·days",
+  "at": [
+   588,
+   710
+  ]
+ },
+ {
+  "label": "Timing · 85 days · Median advertised · 6.54%",
+  "at": [
+   326,
+   754
+  ]
+ },
+ {
+  "label": "Rank 3 · MoveBank · 3,207.1 bp·days · Magnitude · −25.0 bps · Favourable 0 · Adverse 2 · Timing unknown · Median adverti",
+  "flags": "tap",
+  "at": [
+   360,
+   879
+  ]
+ },
+ {
+  "label": "3",
+  "at": [
+   60,
+   879
+  ]
+ },
+ {
+  "label": "MoveBank",
+  "at": [
+   136,
+   879
+  ]
+ },
+ {
+  "label": "MoveBank",
+  "at": [
+   326,
+   835
+  ]
+ },
+ {
+  "label": "vs peers · 3,463.8 bp·days · Magnitude · −25.0 bps · Favourable 0 · Adverse 2",
+  "at": [
+   326,
+   879
+  ]
+ },
+ {
+  "label": "3,207.1 bp·days",
+  "at": [
+   588,
+   879
+  ]
+ },
+ {
+  "label": "Timing unknown · Median advertised · 6.69%",
+  "at": [
+   326,
+   923
+  ]
+ },
+ {
+  "label": "Rank 4 · Up · 3,018.2 bp·days · Magnitude · −25.0 bps · Favourable 0 · Adverse 2 · Timing unknown · Median advertised · ",
+  "flags": "tap",
+  "at": [
+   360,
+   1048
+  ]
+ },
+ {
+  "label": "4",
+  "at": [
+   60,
+   1048
+  ]
+ },
+ {
+  "label": "Up",
+  "at": [
+   136,
+   1048
+  ]
+ },
+ {
+  "label": "Up",
+  "at": [
+   326,
+   1004
+  ]
+ },
+ {
+  "label": "vs peers · 3,523.8 bp·days · Magnitude · −25.0 bps · Favourable 0 · Adverse 2",
+  "at": [
+   326,
+   1048
+  ]
+ },
+ {
+  "label": "3,018.2 bp·days",
+  "at": [
+   588,
+   1048
+  ]
+ },
+ {
+  "label": "Timing unknown · Median advertised · 6.63%",
+  "at": [
+   326,
+   1092
+  ]
+ },
+ {
+  "label": "Rank 5 · Maitland Mutual Limited · 2,456.7 bp·days · Magnitude · 0.0 bps · Favourable 0 · Adverse 2 · Timing unknown · M",
+  "flags": "tap",
+  "at": [
+   360,
+   1217
+  ]
+ },
+ {
+  "label": "5",
+  "at": [
+   60,
+   1217
+  ]
+ },
+ {
+  "label": "Maitland Mutual Limited",
+  "at": [
+   136,
+   1217
+  ]
+ },
+ {
+  "label": "Maitland Mutual Limited",
+  "at": [
+   326,
+   1173
+  ]
+ },
+ {
+  "label": "vs peers · 2,698.8 bp·days · Magnitude · 0.0 bps · Favourable 0 · Adverse 2",
+  "at": [
+   326,
+   1217
+  ]
+ },
+ {
+  "label": "2,456.7 bp·days",
+  "at": [
+   588,
+   1217
+  ]
+ },
+ {
+  "label": "Timing unknown · Median advertised · 6.64%",
+  "at": [
+   326,
+   1261
+  ]
+ },
+ {
+  "label": "Rank 6 · Greater Bank · 2,212.5 bp·days · Magnitude · −25.0 bps · Favourable 0 · Adverse 3 · Timing unknown · Median adv",
+  "flags": "tap",
+  "at": [
+   360,
+   1349
+  ]
+ },
+ {
+  "label": "6",
+  "at": [
+   60,
+   1379
+  ]
+ },
+ {
+  "label": "Greater Bank",
+  "at": [
+   136,
+   1375
+  ]
+ },
+ {
+  "label": "Greater Bank",
+  "at": [
+   326,
+   1342
+  ]
+ },
+ {
+  "label": "vs peers · 2,498.8 bp·days · Magnitude · −25.0 bps · Favourable 0 · Adverse 3",
+  "at": [
+   326,
+   1379
+  ]
+ },
+ {
+  "label": "2,212.5 bp·days",
+  "at": [
+   588,
+   1379
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap,sel",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "sel",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]
