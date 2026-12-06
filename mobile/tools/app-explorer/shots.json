@@ -44,10 +44,10 @@
     "why": "Trends charts and window selector; check source and cadence on historical CPI observations"
   },
   {
-    "name": "search",
-    "open": "/search?section=Savings",
+    "name": "published-savings",
+    "open": "/catalogue?view=tiers&section=Savings",
     "scroll": 0,
-    "why": "Check that saved Savings accounts excluded from the standard view are labelled and can open their exact rate. Savings list, saved requirement and visible counts, Clear all filters under the toolbar whenever any filter, search, scope or saved requirement is active, Clear Savings requirements action, rows limited to products with a lender rate page by default; Show saved matches / Reset Rates view recovery when only 0.00% matches remain, and selected Chip / IconAction contrast on primaryMuted"
+    "why": "Verify the first Savings rates page shows product names, banks, advertised rates and tier conditions. The paired ordinary-phone product detail capture compares each rate requiring more than three significant digits with its exact source tier."
   },
   {
     "name": "save-alert",
