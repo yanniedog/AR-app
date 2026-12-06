@@ -1,0 +1,3434 @@
+{
+ "schemaVersion": 1,
+ "productDuplicates": {
+  "sourceRecordsRemoved": null,
+  "visible": {
+   "extraRows": 0,
+   "captures": 5,
+   "rowObservations": 18,
+   "evidence": []
+  }
+ },
+ "screens": 74,
+ "findingsTotal": 217,
+ "major": 2,
+ "counts": {
+  "jargon": 59,
+  "accuracy": 114,
+  "slow": 1,
+  "crowded-targets": 42,
+  "slow-first-value": 1
+ },
+ "rubric": [
+  {
+   "key": "designConsistency",
+   "title": "Design consistency",
+   "score": 5,
+   "findings": 0,
+   "top": []
+  },
+  {
+   "key": "layout",
+   "title": "Layout",
+   "score": 5,
+   "findings": 0,
+   "top": []
+  },
+  {
+   "key": "easeOfUse",
+   "title": "Ease of use",
+   "score": 5,
+   "findings": 0,
+   "top": []
+  },
+  {
+   "key": "comfort",
+   "title": "Comfort",
+   "score": 4.9,
+   "findings": 1,
+   "top": [
+    "major open app: slow (52.3 s to settle). Fix: Show content first and defer the slow work"
+   ]
+  },
+  {
+   "key": "helpfulness",
+   "title": "Helpfulness",
+   "score": 5,
+   "findings": 0,
+   "top": []
+  },
+  {
+   "key": "appropriateness",
+   "title": "Appropriateness",
+   "score": 1.1,
+   "findings": 114,
+   "top": [
+    "minor open app: accuracy \"CLASSIC HOME LOAN VARIABLE 60-80 LVR PI, Cairns bank\" (comparison 6% is below advertised 6.54%). Fix: Fix the displayed figure or its sort",
+    "minor open app: accuracy \"Owner Occupier P&I No Offset Mortgage, MoveBank\" (comparison 6.15% is below advertised 6.29%). Fix: Fix the displayed figure or its sort",
+    "minor open app: accuracy \"Owner Occupier P&I No Offset Mortgage, MoveBank\" (comparison 6.19% is below advertised 6.49%). Fix: Fix the displayed figure or its sort"
+   ]
+  },
+  {
+   "key": "onboarding",
+   "title": "Onboarding ease",
+   "score": 4.9,
+   "findings": 1,
+   "top": [
+    "major cold start: slow-first-value (57.3 s from launch to rates showing). Fix: Show cached rates on launch before the refresh"
+   ]
+  },
+  {
+   "key": "barriers",
+   "title": "Barriers to entry and use",
+   "score": 4.9,
+   "findings": 1,
+   "top": [
+    "major cold start: slow-first-value (57.3 s from launch to rates showing). Fix: Show cached rates on launch before the refresh"
+   ]
+  },
+  {
+   "key": "engagement",
+   "title": "Engagement hooks",
+   "score": 5,
+   "findings": 0,
+   "top": []
+  },
+  {
+   "key": "frustration",
+   "title": "Frustration and abandonment risk",
+   "score": 1.3,
+   "findings": 103,
+   "top": [
+    "major open app: slow (52.3 s to settle). Fix: Show content first and defer the slow work",
+    "major cold start: slow-first-value (57.3 s from launch to rates showing). Fix: Show cached rates on launch before the refresh",
+    "minor open app: jargon \"Variable · Cairns · CLASSIC HOME LOAN VARIABLE 60-80 LVR PI\" (unexpanded LVR). Fix: Replace the abbreviation with a plain label"
+   ]
+  }
+ ],
+ "tasks": [
+  {
+   "task": "Find the best rate",
+   "taps": 0,
+   "ms": 57285
+  },
+  {
+   "task": "Compare",
+   "taps": null,
+   "ms": 2130
+  },
+  {
+   "task": "Open a lender",
+   "taps": null,
+   "ms": null
+  },
+  {
+   "task": "Open a product",
+   "taps": 1,
+   "ms": 2846
+  },
+  {
+   "task": "Save a rate",
+   "taps": null,
+   "ms": null
+  }
+ ],
+ "firstRun": {
+  "firstValueMs": 57285,
+  "ratesShown": true,
+  "gates": []
+ },
+ "hooks": {
+  "saveRow": true,
+  "savedTab": true,
+  "alerts": false
+ },
+ "perScreen": [
+  {
+   "slug": "001-open-app",
+   "name": "open app",
+   "elements": 48,
+   "tappable": 28,
+   "rows": 4,
+   "findings": 7,
+   "major": 1
+  },
+  {
+   "slug": "002-scroll-rates-1",
+   "name": "scroll rates 1",
+   "elements": 48,
+   "tappable": 31,
+   "rows": 7,
+   "findings": 10,
+   "major": 0
+  },
+  {
+   "slug": "003-scroll-rates-2",
+   "name": "scroll rates 2",
+   "elements": 49,
+   "tappable": 21,
+   "rows": 4,
+   "findings": 3,
+   "major": 0
+  },
+  {
+   "slug": "004-scroll-rates-back",
+   "name": "scroll rates back",
+   "elements": 56,
+   "tappable": 27,
+   "rows": 6,
+   "findings": 8,
+   "major": 0
+  },
+  {
+   "slug": "005-open-product",
+   "name": "open product",
+   "elements": 26,
+   "tappable": 11,
+   "rows": 0,
+   "findings": 1,
+   "major": 0
+  },
+  {
+   "slug": "006-scroll-product",
+   "name": "scroll product",
+   "elements": 24,
+   "tappable": 8,
+   "rows": 0,
+   "findings": 1,
+   "major": 0
+  },
+  {
+   "slug": "007-expand-visible-fees",
+   "name": "expand visible fees",
+   "elements": 24,
+   "tappable": 8,
+   "rows": 0,
+   "findings": 1,
+   "major": 0
+  },
+  {
+   "slug": "008-expand-product-facts",
+   "name": "expand product facts",
+   "elements": 31,
+   "tappable": 8,
+   "rows": 0,
+   "findings": 1,
+   "major": 0
+  },
+  {
+   "slug": "009-scroll-product-fees",
+   "name": "scroll product fees",
+   "elements": 25,
+   "tappable": 10,
+   "rows": 0,
+   "findings": 1,
+   "major": 0
+  },
+  {
+   "slug": "010-scroll-product-eligibility",
+   "name": "scroll product eligibility",
+   "elements": 22,
+   "tappable": 12,
+   "rows": 0,
+   "findings": 1,
+   "major": 0
+  },
+  {
+   "slug": "011-expand-eligibility",
+   "name": "expand eligibility",
+   "elements": 28,
+   "tappable": 10,
+   "rows": 0,
+   "findings": 1,
+   "major": 0
+  },
+  {
+   "slug": "012-expand-constraints",
+   "name": "expand constraints",
+   "elements": 34,
+   "tappable": 9,
+   "rows": 0,
+   "findings": 2,
+   "major": 0
+  },
+  {
+   "slug": "013-scroll-product-sources",
+   "name": "scroll product sources",
+   "elements": 24,
+   "tappable": 10,
+   "rows": 0,
+   "findings": 2,
+   "major": 0
+  },
+  {
+   "slug": "014-back-to-rates",
+   "name": "back to rates",
+   "elements": 56,
+   "tappable": 27,
+   "rows": 6,
+   "findings": 8,
+   "major": 0
+  },
+  {
+   "slug": "015-open-lenders",
+   "name": "open lenders",
+   "elements": 35,
+   "tappable": 18,
+   "rows": 0,
+   "findings": 0,
+   "major": 0
+  },
+  {
+   "slug": "016-scroll-lenders",
+   "name": "scroll lenders",
+   "elements": 35,
+   "tappable": 18,
+   "rows": 0,
+   "findings": 0,
+   "major": 0
+  },
+  {
+   "slug": "017-back-from-lenders",
+   "name": "back from lenders",
+   "elements": 56,
+   "tappable": 27,
+   "rows": 6,
+   "findings": 8,
+   "major": 0
+  },
+  {
+   "slug": "018-switch-to-savings-and-see-a-priced-account",
+   "name": "switch to savings and see a priced account",
+   "elements": 48,
+   "tappable": 30,
+   "rows": 6,
+   "findings": 0,
+   "major": 0
+  },
+  {
+   "slug": "019-switch-to-term-deposits-and-see-a-priced-offer",
+   "name": "switch to term deposits and see a priced offer",
+   "elements": 48,
+   "tappable": 30,
+   "rows": 6,
+   "findings": 0,
+   "major": 0
+  },
+  {
+   "slug": "020-switch-to-home-loans",
+   "name": "switch to home loans",
+   "elements": 60,
+   "tappable": 30,
+   "rows": 7,
+   "findings": 9,
+   "major": 0
+  },
+  {
+   "slug": "021-open-filters",
+   "name": "open filters",
+   "elements": 40,
+   "tappable": 18,
+   "rows": 0,
+   "findings": 0,
+   "major": 0
+  },
+  {
+   "slug": "022-close-filters",
+   "name": "close filters",
+   "elements": 60,
+   "tappable": 30,
+   "rows": 7,
+   "findings": 9,
+   "major": 0
+  },
+  {
+   "slug": "023-open-market",
+   "name": "open market",
+   "elements": 39,
+   "tappable": 14,
+   "rows": 0,
+   "findings": 0,
+   "major": 0
+  },
+  {
+   "slug": "024-open-bank-response",
+   "name": "open bank response",
+   "elements": 43,
+   "tappable": 15,
+   "rows": 0,
+   "findings": 0,
+   "major": 0
+  },
+  {
+   "slug": "025-back-from-bank-response",
+   "name": "back from bank response",
+   "elements": 39,
+   "tappable": 14,
+   "rows": 0,
+   "findings": 0,
+   "major": 0
+  },
+  {
+   "slug": "026-open-rba",
+   "name": "open rba",
+   "elements": 24,
+   "tappable": 7,
+   "rows": 0,
+   "findings": 0,
+   "major": 0
+  },
+  {
+   "slug": "027-scroll-rba",
+   "name": "scroll rba",
+   "elements": 25,
+   "tappable": 10,
+   "rows": 0,
+   "findings": 0,
+   "major": 0
+  },
+  {
+   "slug": "028-back-from-rba",
+   "name": "back from rba",
+   "elements": 39,
+   "tappable": 14,
+   "rows": 0,
+   "findings": 0,
+   "major": 0
+  },
+  {
+   "slug": "029-scroll-market",
+   "name": "scroll market",
+   "elements": 46,
+   "tappable": 11,
+   "rows": 0,
+   "findings": 0,
+   "major": 0
+  },
+  {
+   "slug": "030-open-saved",
+   "name": "open saved",
+   "elements": 19,
+   "tappable": 9,
+   "rows": 0,
+   "findings": 0,
+   "major": 0
+  },
+  {
+   "slug": "031-return-to-rates",
+   "name": "return to rates",
+   "elements": 56,
+   "tappable": 27,
+   "rows": 7,
+   "findings": 9,
+   "major": 0
+  },
+  {
+   "slug": "032-verify-income-plus-rate-history",
+   "name": "verify Income Plus rate history",
+   "elements": 26,
+   "tappable": 11,
+   "rows": 0,
+   "findings": 0,
+   "major": 0
+  },
+  {
+   "slug": "033-start-category-switch",
+   "name": "start category switch",
+   "elements": 56,
+   "tappable": 27,
+   "rows": 7,
+   "findings": 9,
+   "major": 0
+  },
+  {
+   "slug": "034-open-term-deposits",
+   "name": "open term deposits",
+   "elements": 48,
+   "tappable": 30,
+   "rows": 6,
+   "findings": 0,
+   "major": 0
+  },
+  {
+   "slug": "035-verify-term-deposit-rates",
+   "name": "verify term deposit rates",
+   "elements": 48,
+   "tappable": 31,
+   "rows": 7,
+   "findings": 2,
+   "major": 0
+  },
+  {
+   "slug": "036-inspect-term-deposit-quote",
+   "name": "inspect term deposit quote",
+   "elements": 26,
+   "tappable": 11,
+   "rows": 0,
+   "findings": 0,
+   "major": 0
+  },
+  {
+   "slug": "037-return-from-term-deposit-quote",
+   "name": "return from term deposit quote",
+   "elements": 48,
+   "tappable": 31,
+   "rows": 7,
+   "findings": 2,
+   "major": 0
+  },
+  {
+   "slug": "038-restore-home-loans",
+   "name": "restore home loans",
+   "elements": 60,
+   "tappable": 30,
+   "rows": 7,
+   "findings": 9,
+   "major": 0
+  },
+  {
+   "slug": "039-start-search-from-rates",
+   "name": "start search from rates",
+   "elements": 60,
+   "tappable": 30,
+   "rows": 7,
+   "findings": 9,
+   "major": 0
+  },
+  {
+   "slug": "040-open-savings-search",
+   "name": "open savings search",
+   "elements": 48,
+   "tappable": 30,
+   "rows": 6,
+   "findings": 0,
+   "major": 0
+  },
+  {
+   "slug": "041-inspect-savings-quote",
+   "name": "inspect savings quote",
+   "elements": 26,
+   "tappable": 11,
+   "rows": 0,
+   "findings": 0,
+   "major": 0
+  },
+  {
+   "slug": "042-return-from-savings-quote",
+   "name": "return from savings quote",
+   "elements": 48,
+   "tappable": 30,
+   "rows": 6,
+   "findings": 0,
+   "major": 0
+  },
+  {
+   "slug": "043-search-macquarie",
+   "name": "search Macquarie",
+   "elements": 48,
+   "tappable": 30,
+   "rows": 5,
+   "findings": 0,
+   "major": 0
+  },
+  {
+   "slug": "044-verify-macquarie-result",
+   "name": "verify Macquarie result",
+   "elements": 48,
+   "tappable": 30,
+   "rows": 5,
+   "findings": 0,
+   "major": 0
+  },
+  {
+   "slug": "045-clear-query-and-restore-results",
+   "name": "clear query and restore results",
+   "elements": 48,
+   "tappable": 30,
+   "rows": 6,
+   "findings": 0,
+   "major": 0
+  },
+  {
+   "slug": "046-return-from-savings-search",
+   "name": "return from savings search",
+   "elements": 60,
+   "tappable": 30,
+   "rows": 7,
+   "findings": 9,
+   "major": 0
+  },
+  {
+   "slug": "047-start-filter-rollback",
+   "name": "start filter rollback",
+   "elements": 60,
+   "tappable": 30,
+   "rows": 7,
+   "findings": 9,
+   "major": 0
+  },
+  {
+   "slug": "048-open-mortgage-filter-draft",
+   "name": "open mortgage filter draft",
+   "elements": 37,
+   "tappable": 18,
+   "rows": 0,
+   "findings": 0,
+   "major": 0
+  },
+  {
+   "slug": "049-select-fixed-in-draft",
+   "name": "select fixed in draft",
+   "elements": 37,
+   "tappable": 18,
+   "rows": 0,
+   "findings": 0,
+   "major": 0
+  },
+  {
+   "slug": "050-discard-unsaved-filter-draft",
+   "name": "discard unsaved filter draft",
+   "elements": 60,
+   "tappable": 30,
+   "rows": 7,
+   "findings": 9,
+   "major": 0
+  },
+  {
+   "slug": "051-verify-fixed-was-not-applied",
+   "name": "verify fixed was not applied",
+   "elements": 37,
+   "tappable": 18,
+   "rows": 0,
+   "findings": 0,
+   "major": 0
+  },
+  {
+   "slug": "052-close-verified-filter-draft",
+   "name": "close verified filter draft",
+   "elements": 60,
+   "tappable": 30,
+   "rows": 7,
+   "findings": 9,
+   "major": 0
+  },
+  {
+   "slug": "053-start-save-from-rates",
+   "name": "start save from rates",
+   "elements": 60,
+   "tappable": 30,
+   "rows": 7,
+   "findings": 9,
+   "major": 0
+  },
+  {
+   "slug": "054-open-unsaved-rate",
+   "name": "open unsaved rate",
+   "elements": 60,
+   "tappable": 30,
+   "rows": 7,
+   "findings": 9,
+   "major": 0
+  },
+  {
+   "slug": "055-start-compare-from-rates",
+   "name": "start compare from rates",
+   "elements": 60,
+   "tappable": 30,
+   "rows": 7,
+   "findings": 9,
+   "major": 0
+  },
+  {
+   "slug": "056-enter-selection-mode",
+   "name": "enter selection mode",
+   "elements": 54,
+   "tappable": 24,
+   "rows": 7,
+   "findings": 7,
+   "major": 0
+  },
+  {
+   "slug": "057-select-first-comparison-rate",
+   "name": "select first comparison rate",
+   "elements": 54,
+   "tappable": 24,
+   "rows": 7,
+   "findings": 7,
+   "major": 0
+  },
+  {
+   "slug": "058-select-second-comparison-rate",
+   "name": "select second comparison rate",
+   "elements": 48,
+   "tappable": 23,
+   "rows": 7,
+   "findings": 9,
+   "major": 0
+  },
+  {
+   "slug": "059-open-two-rate-comparison",
+   "name": "open two-rate comparison",
+   "elements": 20,
+   "tappable": 3,
+   "rows": 0,
+   "findings": 2,
+   "major": 0
+  },
+  {
+   "slug": "060-return-from-two-rate-comparison",
+   "name": "return from two-rate comparison",
+   "elements": 48,
+   "tappable": 23,
+   "rows": 7,
+   "findings": 9,
+   "major": 0
+  },
+  {
+   "slug": "061-open-savings-profile",
+   "name": "open savings profile",
+   "elements": 28,
+   "tappable": 12,
+   "rows": 0,
+   "findings": 0,
+   "major": 0
+  },
+  {
+   "slug": "062-open-savings-features",
+   "name": "open savings features",
+   "elements": 19,
+   "tappable": 10,
+   "rows": 0,
+   "findings": 0,
+   "major": 0
+  },
+  {
+   "slug": "063-require-card-access",
+   "name": "require Card access",
+   "elements": 19,
+   "tappable": 10,
+   "rows": 0,
+   "findings": 0,
+   "major": 0
+  },
+  {
+   "slug": "064-require-payid",
+   "name": "require PayID",
+   "elements": 19,
+   "tappable": 10,
+   "rows": 0,
+   "findings": 0,
+   "major": 0
+  },
+  {
+   "slug": "065-require-unlimited-transactions",
+   "name": "require Unlimited transactions",
+   "elements": 19,
+   "tappable": 10,
+   "rows": 0,
+   "findings": 0,
+   "major": 0
+  },
+  {
+   "slug": "066-require-bill-payment",
+   "name": "require Bill payment",
+   "elements": 19,
+   "tappable": 10,
+   "rows": 0,
+   "findings": 0,
+   "major": 0
+  },
+  {
+   "slug": "067-save-four-savings-features",
+   "name": "save four savings features",
+   "elements": 30,
+   "tappable": 13,
+   "rows": 0,
+   "findings": 0,
+   "major": 0
+  },
+  {
+   "slug": "068-open-savings-rate-kinds",
+   "name": "open savings rate kinds",
+   "elements": 11,
+   "tappable": 6,
+   "rows": 0,
+   "findings": 0,
+   "major": 0
+  },
+  {
+   "slug": "069-choose-ongoing-savings",
+   "name": "choose ongoing savings",
+   "elements": 30,
+   "tappable": 13,
+   "rows": 0,
+   "findings": 0,
+   "major": 0
+  },
+  {
+   "slug": "070-reconcile-saved-savings-matches",
+   "name": "reconcile saved savings matches",
+   "elements": 38,
+   "tappable": 17,
+   "rows": 0,
+   "findings": 0,
+   "major": 0
+  },
+  {
+   "slug": "071-narrow-saved-accounts-to-an-empty-search",
+   "name": "narrow saved accounts to an empty search",
+   "elements": 39,
+   "tappable": 18,
+   "rows": 0,
+   "findings": 0,
+   "major": 0
+  },
+  {
+   "slug": "072-restore-audit-profile",
+   "name": "restore audit profile",
+   "elements": 30,
+   "tappable": 13,
+   "rows": 0,
+   "findings": 0,
+   "major": 0
+  },
+  {
+   "slug": "073-clear-audit-requirements",
+   "name": "clear audit requirements",
+   "elements": 24,
+   "tappable": 11,
+   "rows": 0,
+   "findings": 0,
+   "major": 0
+  },
+  {
+   "slug": "074-leave-savings-profile",
+   "name": "leave savings profile",
+   "elements": 46,
+   "tappable": 26,
+   "rows": 4,
+   "findings": 6,
+   "major": 0
+  }
+ ],
+ "findings": [
+  {
+   "check": "jargon",
+   "severity": "minor",
+   "screen": "open app",
+   "text": "Variable · Cairns · CLASSIC HOME LOAN VARIABLE 60-80 LVR PI",
+   "at": [
+    384,
+    840
+   ],
+   "detail": "unexpanded LVR",
+   "fix": "Replace the abbreviation with a plain label"
+  },
+  {
+   "check": "jargon",
+   "severity": "minor",
+   "screen": "open app",
+   "text": "Variable · MoveBank · Owner Occupier P&I No Offset Mortgage",
+   "at": [
+    384,
+    984
+   ],
+   "detail": "unexpanded P&I",
+   "fix": "Replace the abbreviation with a plain label"
+  },
+  {
+   "check": "accuracy",
+   "severity": "minor",
+   "screen": "open app",
+   "text": "CLASSIC HOME LOAN VARIABLE 60-80 LVR PI, Cairns bank",
+   "at": [
+    384,
+    881
+   ],
+   "detail": "comparison 6% is below advertised 6.54%",
+   "fix": "Fix the displayed figure or its sort"
+  },
+  {
+   "check": "accuracy",
+   "severity": "minor",
+   "screen": "open app",
+   "text": "Owner Occupier P&I No Offset Mortgage, MoveBank",
+   "at": [
+    384,
+    1025
+   ],
+   "detail": "comparison 6.15% is below advertised 6.29%",
+   "fix": "Fix the displayed figure or its sort"
+  },
+  {
+   "check": "accuracy",
+   "severity": "minor",
+   "screen": "open app",
+   "text": "Owner Occupier P&I No Offset Mortgage, MoveBank",
+   "at": [
+    384,
+    1169
+   ],
+   "detail": "comparison 6.19% is below advertised 6.49%",
+   "fix": "Fix the displayed figure or its sort"
+  },
+  {
+   "check": "accuracy",
+   "severity": "minor",
+   "screen": "open app",
+   "text": "CLASSIC HOME LOAN VARIABLE 80-90 LVR PI, Cairns bank",
+   "at": [
+    384,
+    1313
+   ],
+   "detail": "comparison 6.2% is below advertised 6.74%",
+   "fix": "Fix the displayed figure or its sort"
+  },
+  {
+   "check": "slow",
+   "severity": "major",
+   "screen": "open app",
+   "text": "",
+   "at": [
+    0,
+    0
+   ],
+   "detail": "52.3 s to settle",
+   "fix": "Show content first and defer the slow work"
+  },
+  {
+   "check": "jargon",
+   "severity": "minor",
+   "screen": "scroll rates 1",
+   "text": "Save, PLUS HOME LOAN FIXED 2YR 60-80 LVR PI, Cairns bank, Comparison rate 6.28%",
+   "at": [
+    640,
+    651
+   ],
+   "detail": "unexpanded LVR",
+   "fix": "Replace the abbreviation with a plain label"
+  },
+  {
+   "check": "jargon",
+   "severity": "minor",
+   "screen": "scroll rates 1",
+   "text": "Variable · MoveBank · Owner Occupier P&I No Offset Mortgage",
+   "at": [
+    384,
+    1139
+   ],
+   "detail": "unexpanded P&I",
+   "fix": "Replace the abbreviation with a plain label"
+  },
+  {
+   "check": "crowded-targets",
+   "severity": "minor",
+   "screen": "scroll rates 1",
+   "text": "View Cairns bank · History · Freshness · Unknown / PLUS HOME LOAN FIXED 2YR 60-80 LVR PI, Cairns bank, Comparison rate 6.28%, Adver",
+   "at": [
+    104,
+    658
+   ],
+   "detail": "4 dp apart",
+   "fix": "Add at least 8 dp between adjacent controls"
+  },
+  {
+   "check": "crowded-targets",
+   "severity": "minor",
+   "screen": "scroll rates 1",
+   "text": "PLUS HOME LOAN FIXED 2YR 60-80 LVR PI, Cairns bank, Comparison rate 6.28%, Adver / Save, PLUS HOME LOAN FIXED 2YR 60-80 LVR PI, Cairns bank, Comparison rate 6.28%",
+   "at": [
+    384,
+    658
+   ],
+   "detail": "4 dp apart",
+   "fix": "Add at least 8 dp between adjacent controls"
+  },
+  {
+   "check": "accuracy",
+   "severity": "minor",
+   "screen": "scroll rates 1",
+   "text": "Owner Occupier P&I No Offset Mortgage, MoveBank",
+   "at": [
+    384,
+    586
+   ],
+   "detail": "comparison 6.25% is below advertised 6.34%",
+   "fix": "Fix the displayed figure or its sort"
+  },
+  {
+   "check": "accuracy",
+   "severity": "minor",
+   "screen": "scroll rates 1",
+   "text": "PLUS HOME LOAN FIXED 2YR 60-80 LVR PI, Cairns bank",
+   "at": [
+    384,
+    658
+   ],
+   "detail": "comparison 6.28% is below advertised 6.54%",
+   "fix": "Fix the displayed figure or its sort"
+  },
+  {
+   "check": "accuracy",
+   "severity": "minor",
+   "screen": "scroll rates 1",
+   "text": "PLUS HOME LOAN FIXED 1YR 60-80 LVR PI, Cairns bank",
+   "at": [
+    384,
+    748
+   ],
+   "detail": "comparison 6.31% is below advertised 6.49%",
+   "fix": "Fix the displayed figure or its sort"
+  },
+  {
+   "check": "accuracy",
+   "severity": "minor",
+   "screen": "scroll rates 1",
+   "text": "PLUS HOME LOAN VARIABLE 60-80 LVR PI, Cairns bank",
+   "at": [
+    384,
+    892
+   ],
+   "detail": "comparison 6.32% is below advertised 6.64%",
+   "fix": "Fix the displayed figure or its sort"
+  },
+  {
+   "check": "accuracy",
+   "severity": "minor",
+   "screen": "scroll rates 1",
+   "text": "Owner Occupier P&I No Offset Mortgage, MoveBank",
+   "at": [
+    384,
+    1180
+   ],
+   "detail": "comparison 6.35% is below advertised 6.49%",
+   "fix": "Fix the displayed figure or its sort"
+  },
+  {
+   "check": "accuracy",
+   "severity": "minor",
+   "screen": "scroll rates 1",
+   "text": "Owner Occupier P&I With Offset Mortgage, MoveBank",
+   "at": [
+    384,
+    1324
+   ],
+   "detail": "comparison 6.35% is below advertised 6.49%",
+   "fix": "Fix the displayed figure or its sort"
+  },
+  {
+   "check": "accuracy",
+   "severity": "minor",
+   "screen": "scroll rates 2",
+   "text": "Owner Occupier P&I With Offset Mortgage, MoveBank",
+   "at": [
+    384,
+    391
+   ],
+   "detail": "comparison 6.35% is below advertised 6.49%",
+   "fix": "Fix the displayed figure or its sort"
+  },
+  {
+   "check": "accuracy",
+   "severity": "minor",
+   "screen": "scroll rates 2",
+   "text": "Owner Occupier P&I No Offset Mortgage, MoveBank",
+   "at": [
+    384,
+    535
+   ],
+   "detail": "comparison 6.39% is below advertised 6.64%",
+   "fix": "Fix the displayed figure or its sort"
+  },
+  {
+   "check": "accuracy",
+   "severity": "minor",
+   "screen": "scroll rates 2",
+   "text": "Owner Occupier P&I With Offset Mortgage, MoveBank",
+   "at": [
+    384,
+    607
+   ],
+   "detail": "comparison 6.39% is below advertised 6.69%",
+   "fix": "Fix the displayed figure or its sort"
+  },
+  {
+   "check": "jargon",
+   "severity": "minor",
+   "screen": "scroll rates back",
+   "text": "Save, Momentum Home Loan 60-80LVR - Owner Occupier - Variable - P&I SO, Unity Ba",
+   "at": [
+    640,
+    671
+   ],
+   "detail": "unexpanded P&I",
+   "fix": "Replace the abbreviation with a plain label"
+  },
+  {
+   "check": "jargon",
+   "severity": "minor",
+   "screen": "scroll rates back",
+   "text": "Variable · Cairns · CLASSIC HOME LOAN VARIABLE >90 LVR PI",
+   "at": [
+    384,
+    748
+   ],
+   "detail": "unexpanded LVR",
+   "fix": "Replace the abbreviation with a plain label"
+  },
+  {
+   "check": "crowded-targets",
+   "severity": "minor",
+   "screen": "scroll rates back",
+   "text": "View Unity Bank · History · Freshness · Unknown / Momentum Home Loan 60-80LVR - Owner Occupier - Variable - P&I SO, Unity Bank, Co",
+   "at": [
+    104,
+    679
+   ],
+   "detail": "4 dp apart",
+   "fix": "Add at least 8 dp between adjacent controls"
+  },
+  {
+   "check": "crowded-targets",
+   "severity": "minor",
+   "screen": "scroll rates back",
+   "text": "Momentum Home Loan 60-80LVR - Owner Occupier - Variable - P&I SO, Unity Bank, Co / Save, Momentum Home Loan 60-80LVR - Owner Occupier - Variable - P&I SO, Unity Ba",
+   "at": [
+    384,
+    679
+   ],
+   "detail": "4 dp apart",
+   "fix": "Add at least 8 dp between adjacent controls"
+  },
+  {
+   "check": "accuracy",
+   "severity": "minor",
+   "screen": "scroll rates back",
+   "text": "Owner Occupier P&I With Offset Mortgage, MoveBank",
+   "at": [
+    384,
+    391
+   ],
+   "detail": "comparison 6.35% is below advertised 6.49%",
+   "fix": "Fix the displayed figure or its sort"
+  },
+  {
+   "check": "accuracy",
+   "severity": "minor",
+   "screen": "scroll rates back",
+   "text": "Owner Occupier P&I No Offset Mortgage, MoveBank",
+   "at": [
+    384,
+    535
+   ],
+   "detail": "comparison 6.39% is below advertised 6.64%",
+   "fix": "Fix the displayed figure or its sort"
+  },
+  {
+   "check": "accuracy",
+   "severity": "minor",
+   "screen": "scroll rates back",
+   "text": "Owner Occupier P&I With Offset Mortgage, MoveBank",
+   "at": [
+    384,
+    607
+   ],
+   "detail": "comparison 6.39% is below advertised 6.69%",
+   "fix": "Fix the displayed figure or its sort"
+  },
+  {
+   "check": "accuracy",
+   "severity": "minor",
+   "screen": "scroll rates back",
+   "text": "CLASSIC HOME LOAN VARIABLE >90 LVR PI, Cairns bank",
+   "at": [
+    384,
+    789
+   ],
+   "detail": "comparison 6.4% is below advertised 6.94%",
+   "fix": "Fix the displayed figure or its sort"
+  },
+  {
+   "check": "jargon",
+   "severity": "minor",
+   "screen": "open product",
+   "text": "Momentum Home Loan 60-80LVR - Owner Occupier - Variable - P&I SO",
+   "at": [
+    318,
+    142
+   ],
+   "detail": "unexpanded P&I",
+   "fix": "Replace the abbreviation with a plain label"
+  },
+  {
+   "check": "jargon",
+   "severity": "minor",
+   "screen": "scroll product",
+   "text": "Momentum Home Loan 60-80LVR - Owner Occupier - Variable - P&I SO",
+   "at": [
+    318,
+    142
+   ],
+   "detail": "unexpanded P&I",
+   "fix": "Replace the abbreviation with a plain label"
+  },
+  {
+   "check": "jargon",
+   "severity": "minor",
+   "screen": "expand visible fees",
+   "text": "Momentum Home Loan 60-80LVR - Owner Occupier - Variable - P&I SO",
+   "at": [
+    318,
+    142
+   ],
+   "detail": "unexpanded P&I",
+   "fix": "Replace the abbreviation with a plain label"
+  },
+  {
+   "check": "jargon",
+   "severity": "minor",
+   "screen": "expand product facts",
+   "text": "Momentum Home Loan 60-80LVR - Owner Occupier - Variable - P&I SO",
+   "at": [
+    318,
+    142
+   ],
+   "detail": "unexpanded P&I",
+   "fix": "Replace the abbreviation with a plain label"
+  },
+  {
+   "check": "jargon",
+   "severity": "minor",
+   "screen": "scroll product fees",
+   "text": "Momentum Home Loan 60-80LVR - Owner Occupier - Variable - P&I SO",
+   "at": [
+    318,
+    142
+   ],
+   "detail": "unexpanded P&I",
+   "fix": "Replace the abbreviation with a plain label"
+  },
+  {
+   "check": "jargon",
+   "severity": "minor",
+   "screen": "scroll product eligibility",
+   "text": "Momentum Home Loan 60-80LVR - Owner Occupier - Variable - P&I SO",
+   "at": [
+    318,
+    142
+   ],
+   "detail": "unexpanded P&I",
+   "fix": "Replace the abbreviation with a plain label"
+  },
+  {
+   "check": "jargon",
+   "severity": "minor",
+   "screen": "expand eligibility",
+   "text": "Momentum Home Loan 60-80LVR - Owner Occupier - Variable - P&I SO",
+   "at": [
+    318,
+    142
+   ],
+   "detail": "unexpanded P&I",
+   "fix": "Replace the abbreviation with a plain label"
+  },
+  {
+   "check": "jargon",
+   "severity": "minor",
+   "screen": "expand constraints",
+   "text": "Momentum Home Loan 60-80LVR - Owner Occupier - Variable - P&I SO",
+   "at": [
+    318,
+    142
+   ],
+   "detail": "unexpanded P&I",
+   "fix": "Replace the abbreviation with a plain label"
+  },
+  {
+   "check": "jargon",
+   "severity": "minor",
+   "screen": "expand constraints",
+   "text": "Minimum LVR",
+   "at": [
+    190,
+    980
+   ],
+   "detail": "unexpanded LVR",
+   "fix": "Replace the abbreviation with a plain label"
+  },
+  {
+   "check": "jargon",
+   "severity": "minor",
+   "screen": "scroll product sources",
+   "text": "Momentum Home Loan 60-80LVR - Owner Occupier - Variable - P&I SO",
+   "at": [
+    318,
+    142
+   ],
+   "detail": "unexpanded P&I",
+   "fix": "Replace the abbreviation with a plain label"
+  },
+  {
+   "check": "jargon",
+   "severity": "minor",
+   "screen": "scroll product sources",
+   "text": "Minimum LVR",
+   "at": [
+    190,
+    269
+   ],
+   "detail": "unexpanded LVR",
+   "fix": "Replace the abbreviation with a plain label"
+  },
+  {
+   "check": "jargon",
+   "severity": "minor",
+   "screen": "back to rates",
+   "text": "Save, Momentum Home Loan 60-80LVR - Owner Occupier - Variable - P&I SO, Unity Ba",
+   "at": [
+    640,
+    671
+   ],
+   "detail": "unexpanded P&I",
+   "fix": "Replace the abbreviation with a plain label"
+  },
+  {
+   "check": "jargon",
+   "severity": "minor",
+   "screen": "back to rates",
+   "text": "Variable · Cairns · CLASSIC HOME LOAN VARIABLE >90 LVR PI",
+   "at": [
+    384,
+    748
+   ],
+   "detail": "unexpanded LVR",
+   "fix": "Replace the abbreviation with a plain label"
+  },
+  {
+   "check": "crowded-targets",
+   "severity": "minor",
+   "screen": "back to rates",
+   "text": "View Unity Bank · History · Freshness · Unknown / Momentum Home Loan 60-80LVR - Owner Occupier - Variable - P&I SO, Unity Bank, Co",
+   "at": [
+    104,
+    679
+   ],
+   "detail": "4 dp apart",
+   "fix": "Add at least 8 dp between adjacent controls"
+  },
+  {
+   "check": "crowded-targets",
+   "severity": "minor",
+   "screen": "back to rates",
+   "text": "Momentum Home Loan 60-80LVR - Owner Occupier - Variable - P&I SO, Unity Bank, Co / Save, Momentum Home Loan 60-80LVR - Owner Occupier - Variable - P&I SO, Unity Ba",
+   "at": [
+    384,
+    679
+   ],
+   "detail": "4 dp apart",
+   "fix": "Add at least 8 dp between adjacent controls"
+  },
+  {
+   "check": "accuracy",
+   "severity": "minor",
+   "screen": "back to rates",
+   "text": "Owner Occupier P&I With Offset Mortgage, MoveBank",
+   "at": [
+    384,
+    391
+   ],
+   "detail": "comparison 6.35% is below advertised 6.49%",
+   "fix": "Fix the displayed figure or its sort"
+  },
+  {
+   "check": "accuracy",
+   "severity": "minor",
+   "screen": "back to rates",
+   "text": "Owner Occupier P&I No Offset Mortgage, MoveBank",
+   "at": [
+    384,
+    535
+   ],
+   "detail": "comparison 6.39% is below advertised 6.64%",
+   "fix": "Fix the displayed figure or its sort"
+  },
+  {
+   "check": "accuracy",
+   "severity": "minor",
+   "screen": "back to rates",
+   "text": "Owner Occupier P&I With Offset Mortgage, MoveBank",
+   "at": [
+    384,
+    607
+   ],
+   "detail": "comparison 6.39% is below advertised 6.69%",
+   "fix": "Fix the displayed figure or its sort"
+  },
+  {
+   "check": "accuracy",
+   "severity": "minor",
+   "screen": "back to rates",
+   "text": "CLASSIC HOME LOAN VARIABLE >90 LVR PI, Cairns bank",
+   "at": [
+    384,
+    789
+   ],
+   "detail": "comparison 6.4% is below advertised 6.94%",
+   "fix": "Fix the displayed figure or its sort"
+  },
+  {
+   "check": "jargon",
+   "severity": "minor",
+   "screen": "back from lenders",
+   "text": "Save, Momentum Home Loan 60-80LVR - Owner Occupier - Variable - P&I SO, Unity Ba",
+   "at": [
+    640,
+    671
+   ],
+   "detail": "unexpanded P&I",
+   "fix": "Replace the abbreviation with a plain label"
+  },
+  {
+   "check": "jargon",
+   "severity": "minor",
+   "screen": "back from lenders",
+   "text": "Variable · Cairns · CLASSIC HOME LOAN VARIABLE >90 LVR PI",
+   "at": [
+    384,
+    748
+   ],
+   "detail": "unexpanded LVR",
+   "fix": "Replace the abbreviation with a plain label"
+  },
+  {
+   "check": "crowded-targets",
+   "severity": "minor",
+   "screen": "back from lenders",
+   "text": "View Unity Bank · History · Freshness · Unknown / Momentum Home Loan 60-80LVR - Owner Occupier - Variable - P&I SO, Unity Bank, Co",
+   "at": [
+    104,
+    679
+   ],
+   "detail": "4 dp apart",
+   "fix": "Add at least 8 dp between adjacent controls"
+  },
+  {
+   "check": "crowded-targets",
+   "severity": "minor",
+   "screen": "back from lenders",
+   "text": "Momentum Home Loan 60-80LVR - Owner Occupier - Variable - P&I SO, Unity Bank, Co / Save, Momentum Home Loan 60-80LVR - Owner Occupier - Variable - P&I SO, Unity Ba",
+   "at": [
+    384,
+    679
+   ],
+   "detail": "4 dp apart",
+   "fix": "Add at least 8 dp between adjacent controls"
+  },
+  {
+   "check": "accuracy",
+   "severity": "minor",
+   "screen": "back from lenders",
+   "text": "Owner Occupier P&I With Offset Mortgage, MoveBank",
+   "at": [
+    384,
+    391
+   ],
+   "detail": "comparison 6.35% is below advertised 6.49%",
+   "fix": "Fix the displayed figure or its sort"
+  },
+  {
+   "check": "accuracy",
+   "severity": "minor",
+   "screen": "back from lenders",
+   "text": "Owner Occupier P&I No Offset Mortgage, MoveBank",
+   "at": [
+    384,
+    535
+   ],
+   "detail": "comparison 6.39% is below advertised 6.64%",
+   "fix": "Fix the displayed figure or its sort"
+  },
+  {
+   "check": "accuracy",
+   "severity": "minor",
+   "screen": "back from lenders",
+   "text": "Owner Occupier P&I With Offset Mortgage, MoveBank",
+   "at": [
+    384,
+    607
+   ],
+   "detail": "comparison 6.39% is below advertised 6.69%",
+   "fix": "Fix the displayed figure or its sort"
+  },
+  {
+   "check": "accuracy",
+   "severity": "minor",
+   "screen": "back from lenders",
+   "text": "CLASSIC HOME LOAN VARIABLE >90 LVR PI, Cairns bank",
+   "at": [
+    384,
+    789
+   ],
+   "detail": "comparison 6.4% is below advertised 6.94%",
+   "fix": "Fix the displayed figure or its sort"
+  },
+  {
+   "check": "jargon",
+   "severity": "minor",
+   "screen": "switch to home loans",
+   "text": "Save, Owner Occupier P&I With Offset Mortgage, MoveBank, Comparison rate 6.39%",
+   "at": [
+    640,
+    651
+   ],
+   "detail": "unexpanded P&I",
+   "fix": "Replace the abbreviation with a plain label"
+  },
+  {
+   "check": "jargon",
+   "severity": "minor",
+   "screen": "switch to home loans",
+   "text": "Variable · Cairns · CLASSIC HOME LOAN VARIABLE >90 LVR PI",
+   "at": [
+    384,
+    852
+   ],
+   "detail": "unexpanded LVR",
+   "fix": "Replace the abbreviation with a plain label"
+  },
+  {
+   "check": "crowded-targets",
+   "severity": "minor",
+   "screen": "switch to home loans",
+   "text": "View MoveBank · History · Freshness · Unknown / Owner Occupier P&I With Offset Mortgage, MoveBank, Comparison rate 6.39%, Advert",
+   "at": [
+    104,
+    659
+   ],
+   "detail": "4 dp apart",
+   "fix": "Add at least 8 dp between adjacent controls"
+  },
+  {
+   "check": "crowded-targets",
+   "severity": "minor",
+   "screen": "switch to home loans",
+   "text": "Owner Occupier P&I With Offset Mortgage, MoveBank, Comparison rate 6.39%, Advert / Save, Owner Occupier P&I With Offset Mortgage, MoveBank, Comparison rate 6.39%",
+   "at": [
+    384,
+    659
+   ],
+   "detail": "4 dp apart",
+   "fix": "Add at least 8 dp between adjacent controls"
+  },
+  {
+   "check": "accuracy",
+   "severity": "minor",
+   "screen": "switch to home loans",
+   "text": "Owner Occupier P&I No Offset Mortgage, MoveBank",
+   "at": [
+    384,
+    371
+   ],
+   "detail": "comparison 6.35% is below advertised 6.49%",
+   "fix": "Fix the displayed figure or its sort"
+  },
+  {
+   "check": "accuracy",
+   "severity": "minor",
+   "screen": "switch to home loans",
+   "text": "Owner Occupier P&I With Offset Mortgage, MoveBank",
+   "at": [
+    384,
+    443
+   ],
+   "detail": "comparison 6.35% is below advertised 6.49%",
+   "fix": "Fix the displayed figure or its sort"
+  },
+  {
+   "check": "accuracy",
+   "severity": "minor",
+   "screen": "switch to home loans",
+   "text": "Owner Occupier P&I No Offset Mortgage, MoveBank",
+   "at": [
+    384,
+    587
+   ],
+   "detail": "comparison 6.39% is below advertised 6.64%",
+   "fix": "Fix the displayed figure or its sort"
+  },
+  {
+   "check": "accuracy",
+   "severity": "minor",
+   "screen": "switch to home loans",
+   "text": "Owner Occupier P&I With Offset Mortgage, MoveBank",
+   "at": [
+    384,
+    659
+   ],
+   "detail": "comparison 6.39% is below advertised 6.69%",
+   "fix": "Fix the displayed figure or its sort"
+  },
+  {
+   "check": "accuracy",
+   "severity": "minor",
+   "screen": "switch to home loans",
+   "text": "CLASSIC HOME LOAN VARIABLE >90 LVR PI, Cairns bank",
+   "at": [
+    384,
+    893
+   ],
+   "detail": "comparison 6.4% is below advertised 6.94%",
+   "fix": "Fix the displayed figure or its sort"
+  },
+  {
+   "check": "jargon",
+   "severity": "minor",
+   "screen": "close filters",
+   "text": "Save, Owner Occupier P&I With Offset Mortgage, MoveBank, Comparison rate 6.39%",
+   "at": [
+    640,
+    651
+   ],
+   "detail": "unexpanded P&I",
+   "fix": "Replace the abbreviation with a plain label"
+  },
+  {
+   "check": "jargon",
+   "severity": "minor",
+   "screen": "close filters",
+   "text": "Variable · Cairns · CLASSIC HOME LOAN VARIABLE >90 LVR PI",
+   "at": [
+    384,
+    852
+   ],
+   "detail": "unexpanded LVR",
+   "fix": "Replace the abbreviation with a plain label"
+  },
+  {
+   "check": "crowded-targets",
+   "severity": "minor",
+   "screen": "close filters",
+   "text": "View MoveBank · History · Freshness · Unknown / Owner Occupier P&I With Offset Mortgage, MoveBank, Comparison rate 6.39%, Advert",
+   "at": [
+    104,
+    659
+   ],
+   "detail": "4 dp apart",
+   "fix": "Add at least 8 dp between adjacent controls"
+  },
+  {
+   "check": "crowded-targets",
+   "severity": "minor",
+   "screen": "close filters",
+   "text": "Owner Occupier P&I With Offset Mortgage, MoveBank, Comparison rate 6.39%, Advert / Save, Owner Occupier P&I With Offset Mortgage, MoveBank, Comparison rate 6.39%",
+   "at": [
+    384,
+    659
+   ],
+   "detail": "4 dp apart",
+   "fix": "Add at least 8 dp between adjacent controls"
+  },
+  {
+   "check": "accuracy",
+   "severity": "minor",
+   "screen": "close filters",
+   "text": "Owner Occupier P&I No Offset Mortgage, MoveBank",
+   "at": [
+    384,
+    371
+   ],
+   "detail": "comparison 6.35% is below advertised 6.49%",
+   "fix": "Fix the displayed figure or its sort"
+  },
+  {
+   "check": "accuracy",
+   "severity": "minor",
+   "screen": "close filters",
+   "text": "Owner Occupier P&I With Offset Mortgage, MoveBank",
+   "at": [
+    384,
+    443
+   ],
+   "detail": "comparison 6.35% is below advertised 6.49%",
+   "fix": "Fix the displayed figure or its sort"
+  },
+  {
+   "check": "accuracy",
+   "severity": "minor",
+   "screen": "close filters",
+   "text": "Owner Occupier P&I No Offset Mortgage, MoveBank",
+   "at": [
+    384,
+    587
+   ],
+   "detail": "comparison 6.39% is below advertised 6.64%",
+   "fix": "Fix the displayed figure or its sort"
+  },
+  {
+   "check": "accuracy",
+   "severity": "minor",
+   "screen": "close filters",
+   "text": "Owner Occupier P&I With Offset Mortgage, MoveBank",
+   "at": [
+    384,
+    659
+   ],
+   "detail": "comparison 6.39% is below advertised 6.69%",
+   "fix": "Fix the displayed figure or its sort"
+  },
+  {
+   "check": "accuracy",
+   "severity": "minor",
+   "screen": "close filters",
+   "text": "CLASSIC HOME LOAN VARIABLE >90 LVR PI, Cairns bank",
+   "at": [
+    384,
+    893
+   ],
+   "detail": "comparison 6.4% is below advertised 6.94%",
+   "fix": "Fix the displayed figure or its sort"
+  },
+  {
+   "check": "jargon",
+   "severity": "minor",
+   "screen": "return to rates",
+   "text": "Save, Momentum Home Loan 60-80LVR - Owner Occupier - Variable - P&I SO, Unity Ba",
+   "at": [
+    640,
+    678
+   ],
+   "detail": "unexpanded P&I",
+   "fix": "Replace the abbreviation with a plain label"
+  },
+  {
+   "check": "jargon",
+   "severity": "minor",
+   "screen": "return to rates",
+   "text": "Variable · Cairns · CLASSIC HOME LOAN VARIABLE >90 LVR PI",
+   "at": [
+    384,
+    762
+   ],
+   "detail": "unexpanded LVR",
+   "fix": "Replace the abbreviation with a plain label"
+  },
+  {
+   "check": "crowded-targets",
+   "severity": "minor",
+   "screen": "return to rates",
+   "text": "View Unity Bank · History · Freshness · Unknown / Momentum Home Loan 60-80LVR - Owner Occupier - Variable - P&I SO, Unity Bank, Co",
+   "at": [
+    104,
+    686
+   ],
+   "detail": "4 dp apart",
+   "fix": "Add at least 8 dp between adjacent controls"
+  },
+  {
+   "check": "crowded-targets",
+   "severity": "minor",
+   "screen": "return to rates",
+   "text": "Momentum Home Loan 60-80LVR - Owner Occupier - Variable - P&I SO, Unity Bank, Co / Save, Momentum Home Loan 60-80LVR - Owner Occupier - Variable - P&I SO, Unity Ba",
+   "at": [
+    384,
+    686
+   ],
+   "detail": "4 dp apart",
+   "fix": "Add at least 8 dp between adjacent controls"
+  },
+  {
+   "check": "accuracy",
+   "severity": "minor",
+   "screen": "return to rates",
+   "text": "Owner Occupier P&I No Offset Mortgage, MoveBank",
+   "at": [
+    384,
+    326
+   ],
+   "detail": "comparison 6.35% is below advertised 6.49%",
+   "fix": "Fix the displayed figure or its sort"
+  },
+  {
+   "check": "accuracy",
+   "severity": "minor",
+   "screen": "return to rates",
+   "text": "Owner Occupier P&I With Offset Mortgage, MoveBank",
+   "at": [
+    384,
+    398
+   ],
+   "detail": "comparison 6.35% is below advertised 6.49%",
+   "fix": "Fix the displayed figure or its sort"
+  },
+  {
+   "check": "accuracy",
+   "severity": "minor",
+   "screen": "return to rates",
+   "text": "Owner Occupier P&I No Offset Mortgage, MoveBank",
+   "at": [
+    384,
+    542
+   ],
+   "detail": "comparison 6.39% is below advertised 6.64%",
+   "fix": "Fix the displayed figure or its sort"
+  },
+  {
+   "check": "accuracy",
+   "severity": "minor",
+   "screen": "return to rates",
+   "text": "Owner Occupier P&I With Offset Mortgage, MoveBank",
+   "at": [
+    384,
+    614
+   ],
+   "detail": "comparison 6.39% is below advertised 6.69%",
+   "fix": "Fix the displayed figure or its sort"
+  },
+  {
+   "check": "accuracy",
+   "severity": "minor",
+   "screen": "return to rates",
+   "text": "CLASSIC HOME LOAN VARIABLE >90 LVR PI, Cairns bank",
+   "at": [
+    384,
+    803
+   ],
+   "detail": "comparison 6.4% is below advertised 6.94%",
+   "fix": "Fix the displayed figure or its sort"
+  },
+  {
+   "check": "jargon",
+   "severity": "minor",
+   "screen": "start category switch",
+   "text": "Save, Momentum Home Loan 60-80LVR - Owner Occupier - Variable - P&I SO, Unity Ba",
+   "at": [
+    640,
+    678
+   ],
+   "detail": "unexpanded P&I",
+   "fix": "Replace the abbreviation with a plain label"
+  },
+  {
+   "check": "jargon",
+   "severity": "minor",
+   "screen": "start category switch",
+   "text": "Variable · Cairns · CLASSIC HOME LOAN VARIABLE >90 LVR PI",
+   "at": [
+    384,
+    762
+   ],
+   "detail": "unexpanded LVR",
+   "fix": "Replace the abbreviation with a plain label"
+  },
+  {
+   "check": "crowded-targets",
+   "severity": "minor",
+   "screen": "start category switch",
+   "text": "View Unity Bank · History · Freshness · Unknown / Momentum Home Loan 60-80LVR - Owner Occupier - Variable - P&I SO, Unity Bank, Co",
+   "at": [
+    104,
+    686
+   ],
+   "detail": "4 dp apart",
+   "fix": "Add at least 8 dp between adjacent controls"
+  },
+  {
+   "check": "crowded-targets",
+   "severity": "minor",
+   "screen": "start category switch",
+   "text": "Momentum Home Loan 60-80LVR - Owner Occupier - Variable - P&I SO, Unity Bank, Co / Save, Momentum Home Loan 60-80LVR - Owner Occupier - Variable - P&I SO, Unity Ba",
+   "at": [
+    384,
+    686
+   ],
+   "detail": "4 dp apart",
+   "fix": "Add at least 8 dp between adjacent controls"
+  },
+  {
+   "check": "accuracy",
+   "severity": "minor",
+   "screen": "start category switch",
+   "text": "Owner Occupier P&I No Offset Mortgage, MoveBank",
+   "at": [
+    384,
+    326
+   ],
+   "detail": "comparison 6.35% is below advertised 6.49%",
+   "fix": "Fix the displayed figure or its sort"
+  },
+  {
+   "check": "accuracy",
+   "severity": "minor",
+   "screen": "start category switch",
+   "text": "Owner Occupier P&I With Offset Mortgage, MoveBank",
+   "at": [
+    384,
+    398
+   ],
+   "detail": "comparison 6.35% is below advertised 6.49%",
+   "fix": "Fix the displayed figure or its sort"
+  },
+  {
+   "check": "accuracy",
+   "severity": "minor",
+   "screen": "start category switch",
+   "text": "Owner Occupier P&I No Offset Mortgage, MoveBank",
+   "at": [
+    384,
+    542
+   ],
+   "detail": "comparison 6.39% is below advertised 6.64%",
+   "fix": "Fix the displayed figure or its sort"
+  },
+  {
+   "check": "accuracy",
+   "severity": "minor",
+   "screen": "start category switch",
+   "text": "Owner Occupier P&I With Offset Mortgage, MoveBank",
+   "at": [
+    384,
+    614
+   ],
+   "detail": "comparison 6.39% is below advertised 6.69%",
+   "fix": "Fix the displayed figure or its sort"
+  },
+  {
+   "check": "accuracy",
+   "severity": "minor",
+   "screen": "start category switch",
+   "text": "CLASSIC HOME LOAN VARIABLE >90 LVR PI, Cairns bank",
+   "at": [
+    384,
+    803
+   ],
+   "detail": "comparison 6.4% is below advertised 6.94%",
+   "fix": "Fix the displayed figure or its sort"
+  },
+  {
+   "check": "crowded-targets",
+   "severity": "minor",
+   "screen": "verify term deposit rates",
+   "text": "View Judo Bank · History · Freshness · Unknown / Personal Term Deposits, Judo Bank, Rate 5.70%, 7 mo · at maturity · Conditions: ",
+   "at": [
+    104,
+    658
+   ],
+   "detail": "4 dp apart",
+   "fix": "Add at least 8 dp between adjacent controls"
+  },
+  {
+   "check": "crowded-targets",
+   "severity": "minor",
+   "screen": "verify term deposit rates",
+   "text": "Personal Term Deposits, Judo Bank, Rate 5.70%, 7 mo · at maturity · Conditions:  / Save, Personal Term Deposits, Judo Bank, Rate 5.70%",
+   "at": [
+    384,
+    658
+   ],
+   "detail": "4 dp apart",
+   "fix": "Add at least 8 dp between adjacent controls"
+  },
+  {
+   "check": "crowded-targets",
+   "severity": "minor",
+   "screen": "return from term deposit quote",
+   "text": "View Judo Bank · History · Freshness · Unknown / Personal Term Deposits, Judo Bank, Rate 5.70%, 7 mo · at maturity · Conditions: ",
+   "at": [
+    104,
+    658
+   ],
+   "detail": "4 dp apart",
+   "fix": "Add at least 8 dp between adjacent controls"
+  },
+  {
+   "check": "crowded-targets",
+   "severity": "minor",
+   "screen": "return from term deposit quote",
+   "text": "Personal Term Deposits, Judo Bank, Rate 5.70%, 7 mo · at maturity · Conditions:  / Save, Personal Term Deposits, Judo Bank, Rate 5.70%",
+   "at": [
+    384,
+    658
+   ],
+   "detail": "4 dp apart",
+   "fix": "Add at least 8 dp between adjacent controls"
+  },
+  {
+   "check": "jargon",
+   "severity": "minor",
+   "screen": "restore home loans",
+   "text": "Save, Owner Occupier P&I With Offset Mortgage, MoveBank, Comparison rate 6.39%",
+   "at": [
+    640,
+    651
+   ],
+   "detail": "unexpanded P&I",
+   "fix": "Replace the abbreviation with a plain label"
+  },
+  {
+   "check": "jargon",
+   "severity": "minor",
+   "screen": "restore home loans",
+   "text": "Variable · Cairns · CLASSIC HOME LOAN VARIABLE >90 LVR PI",
+   "at": [
+    384,
+    852
+   ],
+   "detail": "unexpanded LVR",
+   "fix": "Replace the abbreviation with a plain label"
+  },
+  {
+   "check": "crowded-targets",
+   "severity": "minor",
+   "screen": "restore home loans",
+   "text": "View MoveBank · History · Freshness · Unknown / Owner Occupier P&I With Offset Mortgage, MoveBank, Comparison rate 6.39%, Advert",
+   "at": [
+    104,
+    659
+   ],
+   "detail": "4 dp apart",
+   "fix": "Add at least 8 dp between adjacent controls"
+  },
+  {
+   "check": "crowded-targets",
+   "severity": "minor",
+   "screen": "restore home loans",
+   "text": "Owner Occupier P&I With Offset Mortgage, MoveBank, Comparison rate 6.39%, Advert / Save, Owner Occupier P&I With Offset Mortgage, MoveBank, Comparison rate 6.39%",
+   "at": [
+    384,
+    659
+   ],
+   "detail": "4 dp apart",
+   "fix": "Add at least 8 dp between adjacent controls"
+  },
+  {
+   "check": "accuracy",
+   "severity": "minor",
+   "screen": "restore home loans",
+   "text": "Owner Occupier P&I No Offset Mortgage, MoveBank",
+   "at": [
+    384,
+    371
+   ],
+   "detail": "comparison 6.35% is below advertised 6.49%",
+   "fix": "Fix the displayed figure or its sort"
+  },
+  {
+   "check": "accuracy",
+   "severity": "minor",
+   "screen": "restore home loans",
+   "text": "Owner Occupier P&I With Offset Mortgage, MoveBank",
+   "at": [
+    384,
+    443
+   ],
+   "detail": "comparison 6.35% is below advertised 6.49%",
+   "fix": "Fix the displayed figure or its sort"
+  },
+  {
+   "check": "accuracy",
+   "severity": "minor",
+   "screen": "restore home loans",
+   "text": "Owner Occupier P&I No Offset Mortgage, MoveBank",
+   "at": [
+    384,
+    587
+   ],
+   "detail": "comparison 6.39% is below advertised 6.64%",
+   "fix": "Fix the displayed figure or its sort"
+  },
+  {
+   "check": "accuracy",
+   "severity": "minor",
+   "screen": "restore home loans",
+   "text": "Owner Occupier P&I With Offset Mortgage, MoveBank",
+   "at": [
+    384,
+    659
+   ],
+   "detail": "comparison 6.39% is below advertised 6.69%",
+   "fix": "Fix the displayed figure or its sort"
+  },
+  {
+   "check": "accuracy",
+   "severity": "minor",
+   "screen": "restore home loans",
+   "text": "CLASSIC HOME LOAN VARIABLE >90 LVR PI, Cairns bank",
+   "at": [
+    384,
+    893
+   ],
+   "detail": "comparison 6.4% is below advertised 6.94%",
+   "fix": "Fix the displayed figure or its sort"
+  },
+  {
+   "check": "jargon",
+   "severity": "minor",
+   "screen": "start search from rates",
+   "text": "Save, Owner Occupier P&I With Offset Mortgage, MoveBank, Comparison rate 6.39%",
+   "at": [
+    640,
+    651
+   ],
+   "detail": "unexpanded P&I",
+   "fix": "Replace the abbreviation with a plain label"
+  },
+  {
+   "check": "jargon",
+   "severity": "minor",
+   "screen": "start search from rates",
+   "text": "Variable · Cairns · CLASSIC HOME LOAN VARIABLE >90 LVR PI",
+   "at": [
+    384,
+    852
+   ],
+   "detail": "unexpanded LVR",
+   "fix": "Replace the abbreviation with a plain label"
+  },
+  {
+   "check": "crowded-targets",
+   "severity": "minor",
+   "screen": "start search from rates",
+   "text": "View MoveBank · History · Freshness · Unknown / Owner Occupier P&I With Offset Mortgage, MoveBank, Comparison rate 6.39%, Advert",
+   "at": [
+    104,
+    659
+   ],
+   "detail": "4 dp apart",
+   "fix": "Add at least 8 dp between adjacent controls"
+  },
+  {
+   "check": "crowded-targets",
+   "severity": "minor",
+   "screen": "start search from rates",
+   "text": "Owner Occupier P&I With Offset Mortgage, MoveBank, Comparison rate 6.39%, Advert / Save, Owner Occupier P&I With Offset Mortgage, MoveBank, Comparison rate 6.39%",
+   "at": [
+    384,
+    659
+   ],
+   "detail": "4 dp apart",
+   "fix": "Add at least 8 dp between adjacent controls"
+  },
+  {
+   "check": "accuracy",
+   "severity": "minor",
+   "screen": "start search from rates",
+   "text": "Owner Occupier P&I No Offset Mortgage, MoveBank",
+   "at": [
+    384,
+    371
+   ],
+   "detail": "comparison 6.35% is below advertised 6.49%",
+   "fix": "Fix the displayed figure or its sort"
+  },
+  {
+   "check": "accuracy",
+   "severity": "minor",
+   "screen": "start search from rates",
+   "text": "Owner Occupier P&I With Offset Mortgage, MoveBank",
+   "at": [
+    384,
+    443
+   ],
+   "detail": "comparison 6.35% is below advertised 6.49%",
+   "fix": "Fix the displayed figure or its sort"
+  },
+  {
+   "check": "accuracy",
+   "severity": "minor",
+   "screen": "start search from rates",
+   "text": "Owner Occupier P&I No Offset Mortgage, MoveBank",
+   "at": [
+    384,
+    587
+   ],
+   "detail": "comparison 6.39% is below advertised 6.64%",
+   "fix": "Fix the displayed figure or its sort"
+  },
+  {
+   "check": "accuracy",
+   "severity": "minor",
+   "screen": "start search from rates",
+   "text": "Owner Occupier P&I With Offset Mortgage, MoveBank",
+   "at": [
+    384,
+    659
+   ],
+   "detail": "comparison 6.39% is below advertised 6.69%",
+   "fix": "Fix the displayed figure or its sort"
+  },
+  {
+   "check": "accuracy",
+   "severity": "minor",
+   "screen": "start search from rates",
+   "text": "CLASSIC HOME LOAN VARIABLE >90 LVR PI, Cairns bank",
+   "at": [
+    384,
+    893
+   ],
+   "detail": "comparison 6.4% is below advertised 6.94%",
+   "fix": "Fix the displayed figure or its sort"
+  },
+  {
+   "check": "jargon",
+   "severity": "minor",
+   "screen": "return from savings search",
+   "text": "Save, Owner Occupier P&I With Offset Mortgage, MoveBank, Comparison rate 6.39%",
+   "at": [
+    640,
+    651
+   ],
+   "detail": "unexpanded P&I",
+   "fix": "Replace the abbreviation with a plain label"
+  },
+  {
+   "check": "jargon",
+   "severity": "minor",
+   "screen": "return from savings search",
+   "text": "Variable · Cairns · CLASSIC HOME LOAN VARIABLE >90 LVR PI",
+   "at": [
+    384,
+    852
+   ],
+   "detail": "unexpanded LVR",
+   "fix": "Replace the abbreviation with a plain label"
+  },
+  {
+   "check": "crowded-targets",
+   "severity": "minor",
+   "screen": "return from savings search",
+   "text": "View MoveBank · History · Freshness · Unknown / Owner Occupier P&I With Offset Mortgage, MoveBank, Comparison rate 6.39%, Advert",
+   "at": [
+    104,
+    659
+   ],
+   "detail": "4 dp apart",
+   "fix": "Add at least 8 dp between adjacent controls"
+  },
+  {
+   "check": "crowded-targets",
+   "severity": "minor",
+   "screen": "return from savings search",
+   "text": "Owner Occupier P&I With Offset Mortgage, MoveBank, Comparison rate 6.39%, Advert / Save, Owner Occupier P&I With Offset Mortgage, MoveBank, Comparison rate 6.39%",
+   "at": [
+    384,
+    659
+   ],
+   "detail": "4 dp apart",
+   "fix": "Add at least 8 dp between adjacent controls"
+  },
+  {
+   "check": "accuracy",
+   "severity": "minor",
+   "screen": "return from savings search",
+   "text": "Owner Occupier P&I No Offset Mortgage, MoveBank",
+   "at": [
+    384,
+    371
+   ],
+   "detail": "comparison 6.35% is below advertised 6.49%",
+   "fix": "Fix the displayed figure or its sort"
+  },
+  {
+   "check": "accuracy",
+   "severity": "minor",
+   "screen": "return from savings search",
+   "text": "Owner Occupier P&I With Offset Mortgage, MoveBank",
+   "at": [
+    384,
+    443
+   ],
+   "detail": "comparison 6.35% is below advertised 6.49%",
+   "fix": "Fix the displayed figure or its sort"
+  },
+  {
+   "check": "accuracy",
+   "severity": "minor",
+   "screen": "return from savings search",
+   "text": "Owner Occupier P&I No Offset Mortgage, MoveBank",
+   "at": [
+    384,
+    587
+   ],
+   "detail": "comparison 6.39% is below advertised 6.64%",
+   "fix": "Fix the displayed figure or its sort"
+  },
+  {
+   "check": "accuracy",
+   "severity": "minor",
+   "screen": "return from savings search",
+   "text": "Owner Occupier P&I With Offset Mortgage, MoveBank",
+   "at": [
+    384,
+    659
+   ],
+   "detail": "comparison 6.39% is below advertised 6.69%",
+   "fix": "Fix the displayed figure or its sort"
+  },
+  {
+   "check": "accuracy",
+   "severity": "minor",
+   "screen": "return from savings search",
+   "text": "CLASSIC HOME LOAN VARIABLE >90 LVR PI, Cairns bank",
+   "at": [
+    384,
+    893
+   ],
+   "detail": "comparison 6.4% is below advertised 6.94%",
+   "fix": "Fix the displayed figure or its sort"
+  },
+  {
+   "check": "jargon",
+   "severity": "minor",
+   "screen": "start filter rollback",
+   "text": "Save, Owner Occupier P&I With Offset Mortgage, MoveBank, Comparison rate 6.39%",
+   "at": [
+    640,
+    651
+   ],
+   "detail": "unexpanded P&I",
+   "fix": "Replace the abbreviation with a plain label"
+  },
+  {
+   "check": "jargon",
+   "severity": "minor",
+   "screen": "start filter rollback",
+   "text": "Variable · Cairns · CLASSIC HOME LOAN VARIABLE >90 LVR PI",
+   "at": [
+    384,
+    852
+   ],
+   "detail": "unexpanded LVR",
+   "fix": "Replace the abbreviation with a plain label"
+  },
+  {
+   "check": "crowded-targets",
+   "severity": "minor",
+   "screen": "start filter rollback",
+   "text": "View MoveBank · History · Freshness · Unknown / Owner Occupier P&I With Offset Mortgage, MoveBank, Comparison rate 6.39%, Advert",
+   "at": [
+    104,
+    659
+   ],
+   "detail": "4 dp apart",
+   "fix": "Add at least 8 dp between adjacent controls"
+  },
+  {
+   "check": "crowded-targets",
+   "severity": "minor",
+   "screen": "start filter rollback",
+   "text": "Owner Occupier P&I With Offset Mortgage, MoveBank, Comparison rate 6.39%, Advert / Save, Owner Occupier P&I With Offset Mortgage, MoveBank, Comparison rate 6.39%",
+   "at": [
+    384,
+    659
+   ],
+   "detail": "4 dp apart",
+   "fix": "Add at least 8 dp between adjacent controls"
+  },
+  {
+   "check": "accuracy",
+   "severity": "minor",
+   "screen": "start filter rollback",
+   "text": "Owner Occupier P&I No Offset Mortgage, MoveBank",
+   "at": [
+    384,
+    371
+   ],
+   "detail": "comparison 6.35% is below advertised 6.49%",
+   "fix": "Fix the displayed figure or its sort"
+  },
+  {
+   "check": "accuracy",
+   "severity": "minor",
+   "screen": "start filter rollback",
+   "text": "Owner Occupier P&I With Offset Mortgage, MoveBank",
+   "at": [
+    384,
+    443
+   ],
+   "detail": "comparison 6.35% is below advertised 6.49%",
+   "fix": "Fix the displayed figure or its sort"
+  },
+  {
+   "check": "accuracy",
+   "severity": "minor",
+   "screen": "start filter rollback",
+   "text": "Owner Occupier P&I No Offset Mortgage, MoveBank",
+   "at": [
+    384,
+    587
+   ],
+   "detail": "comparison 6.39% is below advertised 6.64%",
+   "fix": "Fix the displayed figure or its sort"
+  },
+  {
+   "check": "accuracy",
+   "severity": "minor",
+   "screen": "start filter rollback",
+   "text": "Owner Occupier P&I With Offset Mortgage, MoveBank",
+   "at": [
+    384,
+    659
+   ],
+   "detail": "comparison 6.39% is below advertised 6.69%",
+   "fix": "Fix the displayed figure or its sort"
+  },
+  {
+   "check": "accuracy",
+   "severity": "minor",
+   "screen": "start filter rollback",
+   "text": "CLASSIC HOME LOAN VARIABLE >90 LVR PI, Cairns bank",
+   "at": [
+    384,
+    893
+   ],
+   "detail": "comparison 6.4% is below advertised 6.94%",
+   "fix": "Fix the displayed figure or its sort"
+  },
+  {
+   "check": "jargon",
+   "severity": "minor",
+   "screen": "discard unsaved filter draft",
+   "text": "Save, Owner Occupier P&I With Offset Mortgage, MoveBank, Comparison rate 6.39%",
+   "at": [
+    640,
+    651
+   ],
+   "detail": "unexpanded P&I",
+   "fix": "Replace the abbreviation with a plain label"
+  },
+  {
+   "check": "jargon",
+   "severity": "minor",
+   "screen": "discard unsaved filter draft",
+   "text": "Variable · Cairns · CLASSIC HOME LOAN VARIABLE >90 LVR PI",
+   "at": [
+    384,
+    852
+   ],
+   "detail": "unexpanded LVR",
+   "fix": "Replace the abbreviation with a plain label"
+  },
+  {
+   "check": "crowded-targets",
+   "severity": "minor",
+   "screen": "discard unsaved filter draft",
+   "text": "View MoveBank · History · Freshness · Unknown / Owner Occupier P&I With Offset Mortgage, MoveBank, Comparison rate 6.39%, Advert",
+   "at": [
+    104,
+    659
+   ],
+   "detail": "4 dp apart",
+   "fix": "Add at least 8 dp between adjacent controls"
+  },
+  {
+   "check": "crowded-targets",
+   "severity": "minor",
+   "screen": "discard unsaved filter draft",
+   "text": "Owner Occupier P&I With Offset Mortgage, MoveBank, Comparison rate 6.39%, Advert / Save, Owner Occupier P&I With Offset Mortgage, MoveBank, Comparison rate 6.39%",
+   "at": [
+    384,
+    659
+   ],
+   "detail": "4 dp apart",
+   "fix": "Add at least 8 dp between adjacent controls"
+  },
+  {
+   "check": "accuracy",
+   "severity": "minor",
+   "screen": "discard unsaved filter draft",
+   "text": "Owner Occupier P&I No Offset Mortgage, MoveBank",
+   "at": [
+    384,
+    371
+   ],
+   "detail": "comparison 6.35% is below advertised 6.49%",
+   "fix": "Fix the displayed figure or its sort"
+  },
+  {
+   "check": "accuracy",
+   "severity": "minor",
+   "screen": "discard unsaved filter draft",
+   "text": "Owner Occupier P&I With Offset Mortgage, MoveBank",
+   "at": [
+    384,
+    443
+   ],
+   "detail": "comparison 6.35% is below advertised 6.49%",
+   "fix": "Fix the displayed figure or its sort"
+  },
+  {
+   "check": "accuracy",
+   "severity": "minor",
+   "screen": "discard unsaved filter draft",
+   "text": "Owner Occupier P&I No Offset Mortgage, MoveBank",
+   "at": [
+    384,
+    587
+   ],
+   "detail": "comparison 6.39% is below advertised 6.64%",
+   "fix": "Fix the displayed figure or its sort"
+  },
+  {
+   "check": "accuracy",
+   "severity": "minor",
+   "screen": "discard unsaved filter draft",
+   "text": "Owner Occupier P&I With Offset Mortgage, MoveBank",
+   "at": [
+    384,
+    659
+   ],
+   "detail": "comparison 6.39% is below advertised 6.69%",
+   "fix": "Fix the displayed figure or its sort"
+  },
+  {
+   "check": "accuracy",
+   "severity": "minor",
+   "screen": "discard unsaved filter draft",
+   "text": "CLASSIC HOME LOAN VARIABLE >90 LVR PI, Cairns bank",
+   "at": [
+    384,
+    893
+   ],
+   "detail": "comparison 6.4% is below advertised 6.94%",
+   "fix": "Fix the displayed figure or its sort"
+  },
+  {
+   "check": "jargon",
+   "severity": "minor",
+   "screen": "close verified filter draft",
+   "text": "Save, Owner Occupier P&I With Offset Mortgage, MoveBank, Comparison rate 6.39%",
+   "at": [
+    640,
+    651
+   ],
+   "detail": "unexpanded P&I",
+   "fix": "Replace the abbreviation with a plain label"
+  },
+  {
+   "check": "jargon",
+   "severity": "minor",
+   "screen": "close verified filter draft",
+   "text": "Variable · Cairns · CLASSIC HOME LOAN VARIABLE >90 LVR PI",
+   "at": [
+    384,
+    852
+   ],
+   "detail": "unexpanded LVR",
+   "fix": "Replace the abbreviation with a plain label"
+  },
+  {
+   "check": "crowded-targets",
+   "severity": "minor",
+   "screen": "close verified filter draft",
+   "text": "View MoveBank · History · Freshness · Unknown / Owner Occupier P&I With Offset Mortgage, MoveBank, Comparison rate 6.39%, Advert",
+   "at": [
+    104,
+    659
+   ],
+   "detail": "4 dp apart",
+   "fix": "Add at least 8 dp between adjacent controls"
+  },
+  {
+   "check": "crowded-targets",
+   "severity": "minor",
+   "screen": "close verified filter draft",
+   "text": "Owner Occupier P&I With Offset Mortgage, MoveBank, Comparison rate 6.39%, Advert / Save, Owner Occupier P&I With Offset Mortgage, MoveBank, Comparison rate 6.39%",
+   "at": [
+    384,
+    659
+   ],
+   "detail": "4 dp apart",
+   "fix": "Add at least 8 dp between adjacent controls"
+  },
+  {
+   "check": "accuracy",
+   "severity": "minor",
+   "screen": "close verified filter draft",
+   "text": "Owner Occupier P&I No Offset Mortgage, MoveBank",
+   "at": [
+    384,
+    371
+   ],
+   "detail": "comparison 6.35% is below advertised 6.49%",
+   "fix": "Fix the displayed figure or its sort"
+  },
+  {
+   "check": "accuracy",
+   "severity": "minor",
+   "screen": "close verified filter draft",
+   "text": "Owner Occupier P&I With Offset Mortgage, MoveBank",
+   "at": [
+    384,
+    443
+   ],
+   "detail": "comparison 6.35% is below advertised 6.49%",
+   "fix": "Fix the displayed figure or its sort"
+  },
+  {
+   "check": "accuracy",
+   "severity": "minor",
+   "screen": "close verified filter draft",
+   "text": "Owner Occupier P&I No Offset Mortgage, MoveBank",
+   "at": [
+    384,
+    587
+   ],
+   "detail": "comparison 6.39% is below advertised 6.64%",
+   "fix": "Fix the displayed figure or its sort"
+  },
+  {
+   "check": "accuracy",
+   "severity": "minor",
+   "screen": "close verified filter draft",
+   "text": "Owner Occupier P&I With Offset Mortgage, MoveBank",
+   "at": [
+    384,
+    659
+   ],
+   "detail": "comparison 6.39% is below advertised 6.69%",
+   "fix": "Fix the displayed figure or its sort"
+  },
+  {
+   "check": "accuracy",
+   "severity": "minor",
+   "screen": "close verified filter draft",
+   "text": "CLASSIC HOME LOAN VARIABLE >90 LVR PI, Cairns bank",
+   "at": [
+    384,
+    893
+   ],
+   "detail": "comparison 6.4% is below advertised 6.94%",
+   "fix": "Fix the displayed figure or its sort"
+  },
+  {
+   "check": "jargon",
+   "severity": "minor",
+   "screen": "start save from rates",
+   "text": "Save, Owner Occupier P&I With Offset Mortgage, MoveBank, Comparison rate 6.39%",
+   "at": [
+    640,
+    651
+   ],
+   "detail": "unexpanded P&I",
+   "fix": "Replace the abbreviation with a plain label"
+  },
+  {
+   "check": "jargon",
+   "severity": "minor",
+   "screen": "start save from rates",
+   "text": "Variable · Cairns · CLASSIC HOME LOAN VARIABLE >90 LVR PI",
+   "at": [
+    384,
+    852
+   ],
+   "detail": "unexpanded LVR",
+   "fix": "Replace the abbreviation with a plain label"
+  },
+  {
+   "check": "crowded-targets",
+   "severity": "minor",
+   "screen": "start save from rates",
+   "text": "View MoveBank · History · Freshness · Unknown / Owner Occupier P&I With Offset Mortgage, MoveBank, Comparison rate 6.39%, Advert",
+   "at": [
+    104,
+    659
+   ],
+   "detail": "4 dp apart",
+   "fix": "Add at least 8 dp between adjacent controls"
+  },
+  {
+   "check": "crowded-targets",
+   "severity": "minor",
+   "screen": "start save from rates",
+   "text": "Owner Occupier P&I With Offset Mortgage, MoveBank, Comparison rate 6.39%, Advert / Save, Owner Occupier P&I With Offset Mortgage, MoveBank, Comparison rate 6.39%",
+   "at": [
+    384,
+    659
+   ],
+   "detail": "4 dp apart",
+   "fix": "Add at least 8 dp between adjacent controls"
+  },
+  {
+   "check": "accuracy",
+   "severity": "minor",
+   "screen": "start save from rates",
+   "text": "Owner Occupier P&I No Offset Mortgage, MoveBank",
+   "at": [
+    384,
+    371
+   ],
+   "detail": "comparison 6.35% is below advertised 6.49%",
+   "fix": "Fix the displayed figure or its sort"
+  },
+  {
+   "check": "accuracy",
+   "severity": "minor",
+   "screen": "start save from rates",
+   "text": "Owner Occupier P&I With Offset Mortgage, MoveBank",
+   "at": [
+    384,
+    443
+   ],
+   "detail": "comparison 6.35% is below advertised 6.49%",
+   "fix": "Fix the displayed figure or its sort"
+  },
+  {
+   "check": "accuracy",
+   "severity": "minor",
+   "screen": "start save from rates",
+   "text": "Owner Occupier P&I No Offset Mortgage, MoveBank",
+   "at": [
+    384,
+    587
+   ],
+   "detail": "comparison 6.39% is below advertised 6.64%",
+   "fix": "Fix the displayed figure or its sort"
+  },
+  {
+   "check": "accuracy",
+   "severity": "minor",
+   "screen": "start save from rates",
+   "text": "Owner Occupier P&I With Offset Mortgage, MoveBank",
+   "at": [
+    384,
+    659
+   ],
+   "detail": "comparison 6.39% is below advertised 6.69%",
+   "fix": "Fix the displayed figure or its sort"
+  },
+  {
+   "check": "accuracy",
+   "severity": "minor",
+   "screen": "start save from rates",
+   "text": "CLASSIC HOME LOAN VARIABLE >90 LVR PI, Cairns bank",
+   "at": [
+    384,
+    893
+   ],
+   "detail": "comparison 6.4% is below advertised 6.94%",
+   "fix": "Fix the displayed figure or its sort"
+  },
+  {
+   "check": "jargon",
+   "severity": "minor",
+   "screen": "open unsaved rate",
+   "text": "Save, Owner Occupier P&I With Offset Mortgage, MoveBank, Comparison rate 6.39%",
+   "at": [
+    640,
+    651
+   ],
+   "detail": "unexpanded P&I",
+   "fix": "Replace the abbreviation with a plain label"
+  },
+  {
+   "check": "jargon",
+   "severity": "minor",
+   "screen": "open unsaved rate",
+   "text": "Variable · Cairns · CLASSIC HOME LOAN VARIABLE >90 LVR PI",
+   "at": [
+    384,
+    852
+   ],
+   "detail": "unexpanded LVR",
+   "fix": "Replace the abbreviation with a plain label"
+  },
+  {
+   "check": "crowded-targets",
+   "severity": "minor",
+   "screen": "open unsaved rate",
+   "text": "View MoveBank · History · Freshness · Unknown / Owner Occupier P&I With Offset Mortgage, MoveBank, Comparison rate 6.39%, Advert",
+   "at": [
+    104,
+    659
+   ],
+   "detail": "4 dp apart",
+   "fix": "Add at least 8 dp between adjacent controls"
+  },
+  {
+   "check": "crowded-targets",
+   "severity": "minor",
+   "screen": "open unsaved rate",
+   "text": "Owner Occupier P&I With Offset Mortgage, MoveBank, Comparison rate 6.39%, Advert / Save, Owner Occupier P&I With Offset Mortgage, MoveBank, Comparison rate 6.39%",
+   "at": [
+    384,
+    659
+   ],
+   "detail": "4 dp apart",
+   "fix": "Add at least 8 dp between adjacent controls"
+  },
+  {
+   "check": "accuracy",
+   "severity": "minor",
+   "screen": "open unsaved rate",
+   "text": "Owner Occupier P&I No Offset Mortgage, MoveBank",
+   "at": [
+    384,
+    371
+   ],
+   "detail": "comparison 6.35% is below advertised 6.49%",
+   "fix": "Fix the displayed figure or its sort"
+  },
+  {
+   "check": "accuracy",
+   "severity": "minor",
+   "screen": "open unsaved rate",
+   "text": "Owner Occupier P&I With Offset Mortgage, MoveBank",
+   "at": [
+    384,
+    443
+   ],
+   "detail": "comparison 6.35% is below advertised 6.49%",
+   "fix": "Fix the displayed figure or its sort"
+  },
+  {
+   "check": "accuracy",
+   "severity": "minor",
+   "screen": "open unsaved rate",
+   "text": "Owner Occupier P&I No Offset Mortgage, MoveBank",
+   "at": [
+    384,
+    587
+   ],
+   "detail": "comparison 6.39% is below advertised 6.64%",
+   "fix": "Fix the displayed figure or its sort"
+  },
+  {
+   "check": "accuracy",
+   "severity": "minor",
+   "screen": "open unsaved rate",
+   "text": "Owner Occupier P&I With Offset Mortgage, MoveBank",
+   "at": [
+    384,
+    659
+   ],
+   "detail": "comparison 6.39% is below advertised 6.69%",
+   "fix": "Fix the displayed figure or its sort"
+  },
+  {
+   "check": "accuracy",
+   "severity": "minor",
+   "screen": "open unsaved rate",
+   "text": "CLASSIC HOME LOAN VARIABLE >90 LVR PI, Cairns bank",
+   "at": [
+    384,
+    893
+   ],
+   "detail": "comparison 6.4% is below advertised 6.94%",
+   "fix": "Fix the displayed figure or its sort"
+  },
+  {
+   "check": "jargon",
+   "severity": "minor",
+   "screen": "start compare from rates",
+   "text": "Save, Owner Occupier P&I With Offset Mortgage, MoveBank, Comparison rate 6.39%",
+   "at": [
+    640,
+    651
+   ],
+   "detail": "unexpanded P&I",
+   "fix": "Replace the abbreviation with a plain label"
+  },
+  {
+   "check": "jargon",
+   "severity": "minor",
+   "screen": "start compare from rates",
+   "text": "Variable · Cairns · CLASSIC HOME LOAN VARIABLE >90 LVR PI",
+   "at": [
+    384,
+    852
+   ],
+   "detail": "unexpanded LVR",
+   "fix": "Replace the abbreviation with a plain label"
+  },
+  {
+   "check": "crowded-targets",
+   "severity": "minor",
+   "screen": "start compare from rates",
+   "text": "View MoveBank · History · Freshness · Unknown / Owner Occupier P&I With Offset Mortgage, MoveBank, Comparison rate 6.39%, Advert",
+   "at": [
+    104,
+    659
+   ],
+   "detail": "4 dp apart",
+   "fix": "Add at least 8 dp between adjacent controls"
+  },
+  {
+   "check": "crowded-targets",
+   "severity": "minor",
+   "screen": "start compare from rates",
+   "text": "Owner Occupier P&I With Offset Mortgage, MoveBank, Comparison rate 6.39%, Advert / Save, Owner Occupier P&I With Offset Mortgage, MoveBank, Comparison rate 6.39%",
+   "at": [
+    384,
+    659
+   ],
+   "detail": "4 dp apart",
+   "fix": "Add at least 8 dp between adjacent controls"
+  },
+  {
+   "check": "accuracy",
+   "severity": "minor",
+   "screen": "start compare from rates",
+   "text": "Owner Occupier P&I No Offset Mortgage, MoveBank",
+   "at": [
+    384,
+    371
+   ],
+   "detail": "comparison 6.35% is below advertised 6.49%",
+   "fix": "Fix the displayed figure or its sort"
+  },
+  {
+   "check": "accuracy",
+   "severity": "minor",
+   "screen": "start compare from rates",
+   "text": "Owner Occupier P&I With Offset Mortgage, MoveBank",
+   "at": [
+    384,
+    443
+   ],
+   "detail": "comparison 6.35% is below advertised 6.49%",
+   "fix": "Fix the displayed figure or its sort"
+  },
+  {
+   "check": "accuracy",
+   "severity": "minor",
+   "screen": "start compare from rates",
+   "text": "Owner Occupier P&I No Offset Mortgage, MoveBank",
+   "at": [
+    384,
+    587
+   ],
+   "detail": "comparison 6.39% is below advertised 6.64%",
+   "fix": "Fix the displayed figure or its sort"
+  },
+  {
+   "check": "accuracy",
+   "severity": "minor",
+   "screen": "start compare from rates",
+   "text": "Owner Occupier P&I With Offset Mortgage, MoveBank",
+   "at": [
+    384,
+    659
+   ],
+   "detail": "comparison 6.39% is below advertised 6.69%",
+   "fix": "Fix the displayed figure or its sort"
+  },
+  {
+   "check": "accuracy",
+   "severity": "minor",
+   "screen": "start compare from rates",
+   "text": "CLASSIC HOME LOAN VARIABLE >90 LVR PI, Cairns bank",
+   "at": [
+    384,
+    893
+   ],
+   "detail": "comparison 6.4% is below advertised 6.94%",
+   "fix": "Fix the displayed figure or its sort"
+  },
+  {
+   "check": "jargon",
+   "severity": "minor",
+   "screen": "enter selection mode",
+   "text": "Variable · Unity Bank · Momentum Home Loan 60-80LVR - Owner Occupier - Variable ",
+   "at": [
+    384,
+    708
+   ],
+   "detail": "unexpanded P&I",
+   "fix": "Replace the abbreviation with a plain label"
+  },
+  {
+   "check": "jargon",
+   "severity": "minor",
+   "screen": "enter selection mode",
+   "text": "Variable · Cairns · CLASSIC HOME LOAN VARIABLE >90 LVR PI",
+   "at": [
+    384,
+    852
+   ],
+   "detail": "unexpanded LVR",
+   "fix": "Replace the abbreviation with a plain label"
+  },
+  {
+   "check": "accuracy",
+   "severity": "minor",
+   "screen": "enter selection mode",
+   "text": "Owner Occupier P&I No Offset Mortgage, MoveBank",
+   "at": [
+    384,
+    371
+   ],
+   "detail": "comparison 6.35% is below advertised 6.49%",
+   "fix": "Fix the displayed figure or its sort"
+  },
+  {
+   "check": "accuracy",
+   "severity": "minor",
+   "screen": "enter selection mode",
+   "text": "Owner Occupier P&I With Offset Mortgage, MoveBank",
+   "at": [
+    384,
+    443
+   ],
+   "detail": "comparison 6.35% is below advertised 6.49%",
+   "fix": "Fix the displayed figure or its sort"
+  },
+  {
+   "check": "accuracy",
+   "severity": "minor",
+   "screen": "enter selection mode",
+   "text": "Owner Occupier P&I No Offset Mortgage, MoveBank",
+   "at": [
+    384,
+    587
+   ],
+   "detail": "comparison 6.39% is below advertised 6.64%",
+   "fix": "Fix the displayed figure or its sort"
+  },
+  {
+   "check": "accuracy",
+   "severity": "minor",
+   "screen": "enter selection mode",
+   "text": "Owner Occupier P&I With Offset Mortgage, MoveBank",
+   "at": [
+    384,
+    659
+   ],
+   "detail": "comparison 6.39% is below advertised 6.69%",
+   "fix": "Fix the displayed figure or its sort"
+  },
+  {
+   "check": "accuracy",
+   "severity": "minor",
+   "screen": "enter selection mode",
+   "text": "CLASSIC HOME LOAN VARIABLE >90 LVR PI, Cairns bank",
+   "at": [
+    384,
+    893
+   ],
+   "detail": "comparison 6.4% is below advertised 6.94%",
+   "fix": "Fix the displayed figure or its sort"
+  },
+  {
+   "check": "jargon",
+   "severity": "minor",
+   "screen": "select first comparison rate",
+   "text": "Variable · Unity Bank · Momentum Home Loan 60-80LVR - Owner Occupier - Variable ",
+   "at": [
+    384,
+    708
+   ],
+   "detail": "unexpanded P&I",
+   "fix": "Replace the abbreviation with a plain label"
+  },
+  {
+   "check": "jargon",
+   "severity": "minor",
+   "screen": "select first comparison rate",
+   "text": "Variable · Cairns · CLASSIC HOME LOAN VARIABLE >90 LVR PI",
+   "at": [
+    384,
+    852
+   ],
+   "detail": "unexpanded LVR",
+   "fix": "Replace the abbreviation with a plain label"
+  },
+  {
+   "check": "accuracy",
+   "severity": "minor",
+   "screen": "select first comparison rate",
+   "text": "Owner Occupier P&I No Offset Mortgage, MoveBank",
+   "at": [
+    384,
+    371
+   ],
+   "detail": "comparison 6.35% is below advertised 6.49%",
+   "fix": "Fix the displayed figure or its sort"
+  },
+  {
+   "check": "accuracy",
+   "severity": "minor",
+   "screen": "select first comparison rate",
+   "text": "Owner Occupier P&I With Offset Mortgage, MoveBank",
+   "at": [
+    384,
+    443
+   ],
+   "detail": "comparison 6.35% is below advertised 6.49%",
+   "fix": "Fix the displayed figure or its sort"
+  },
+  {
+   "check": "accuracy",
+   "severity": "minor",
+   "screen": "select first comparison rate",
+   "text": "Owner Occupier P&I No Offset Mortgage, MoveBank",
+   "at": [
+    384,
+    587
+   ],
+   "detail": "comparison 6.39% is below advertised 6.64%",
+   "fix": "Fix the displayed figure or its sort"
+  },
+  {
+   "check": "accuracy",
+   "severity": "minor",
+   "screen": "select first comparison rate",
+   "text": "Owner Occupier P&I With Offset Mortgage, MoveBank",
+   "at": [
+    384,
+    659
+   ],
+   "detail": "comparison 6.39% is below advertised 6.69%",
+   "fix": "Fix the displayed figure or its sort"
+  },
+  {
+   "check": "accuracy",
+   "severity": "minor",
+   "screen": "select first comparison rate",
+   "text": "CLASSIC HOME LOAN VARIABLE >90 LVR PI, Cairns bank",
+   "at": [
+    384,
+    893
+   ],
+   "detail": "comparison 6.4% is below advertised 6.94%",
+   "fix": "Fix the displayed figure or its sort"
+  },
+  {
+   "check": "jargon",
+   "severity": "minor",
+   "screen": "select second comparison rate",
+   "text": "Variable · Unity Bank · Momentum Home Loan 60-80LVR - Owner Occupier - Variable ",
+   "at": [
+    384,
+    708
+   ],
+   "detail": "unexpanded P&I",
+   "fix": "Replace the abbreviation with a plain label"
+  },
+  {
+   "check": "jargon",
+   "severity": "minor",
+   "screen": "select second comparison rate",
+   "text": "Variable · Cairns · CLASSIC HOME LOAN VARIABLE >90 LVR PI",
+   "at": [
+    384,
+    852
+   ],
+   "detail": "unexpanded LVR",
+   "fix": "Replace the abbreviation with a plain label"
+  },
+  {
+   "check": "crowded-targets",
+   "severity": "minor",
+   "screen": "select second comparison rate",
+   "text": "Page 2 / Page 3",
+   "at": [
+    242,
+    1231
+   ],
+   "detail": "4 dp apart",
+   "fix": "Add at least 8 dp between adjacent controls"
+  },
+  {
+   "check": "crowded-targets",
+   "severity": "minor",
+   "screen": "select second comparison rate",
+   "text": "Page 3 / Page 4",
+   "at": [
+    346,
+    1231
+   ],
+   "detail": "4 dp apart",
+   "fix": "Add at least 8 dp between adjacent controls"
+  },
+  {
+   "check": "accuracy",
+   "severity": "minor",
+   "screen": "select second comparison rate",
+   "text": "Owner Occupier P&I No Offset Mortgage, MoveBank",
+   "at": [
+    384,
+    371
+   ],
+   "detail": "comparison 6.35% is below advertised 6.49%",
+   "fix": "Fix the displayed figure or its sort"
+  },
+  {
+   "check": "accuracy",
+   "severity": "minor",
+   "screen": "select second comparison rate",
+   "text": "Owner Occupier P&I With Offset Mortgage, MoveBank",
+   "at": [
+    384,
+    443
+   ],
+   "detail": "comparison 6.35% is below advertised 6.49%",
+   "fix": "Fix the displayed figure or its sort"
+  },
+  {
+   "check": "accuracy",
+   "severity": "minor",
+   "screen": "select second comparison rate",
+   "text": "Owner Occupier P&I No Offset Mortgage, MoveBank",
+   "at": [
+    384,
+    587
+   ],
+   "detail": "comparison 6.39% is below advertised 6.64%",
+   "fix": "Fix the displayed figure or its sort"
+  },
+  {
+   "check": "accuracy",
+   "severity": "minor",
+   "screen": "select second comparison rate",
+   "text": "Owner Occupier P&I With Offset Mortgage, MoveBank",
+   "at": [
+    384,
+    659
+   ],
+   "detail": "comparison 6.39% is below advertised 6.69%",
+   "fix": "Fix the displayed figure or its sort"
+  },
+  {
+   "check": "accuracy",
+   "severity": "minor",
+   "screen": "select second comparison rate",
+   "text": "CLASSIC HOME LOAN VARIABLE >90 LVR PI, Cairns bank",
+   "at": [
+    384,
+    893
+   ],
+   "detail": "comparison 6.4% is below advertised 6.94%",
+   "fix": "Fix the displayed figure or its sort"
+  },
+  {
+   "check": "jargon",
+   "severity": "minor",
+   "screen": "open two-rate comparison",
+   "text": "MoveBank · Owner Occupier P&I With Offset Mortgage · 1 / 2",
+   "at": [
+    360,
+    951
+   ],
+   "detail": "unexpanded P&I",
+   "fix": "Replace the abbreviation with a plain label"
+  },
+  {
+   "check": "jargon",
+   "severity": "minor",
+   "screen": "open two-rate comparison",
+   "text": "Listed LVR",
+   "at": [
+    360,
+    1013
+   ],
+   "detail": "unexpanded LVR",
+   "fix": "Replace the abbreviation with a plain label"
+  },
+  {
+   "check": "jargon",
+   "severity": "minor",
+   "screen": "return from two-rate comparison",
+   "text": "Variable · Unity Bank · Momentum Home Loan 60-80LVR - Owner Occupier - Variable ",
+   "at": [
+    384,
+    708
+   ],
+   "detail": "unexpanded P&I",
+   "fix": "Replace the abbreviation with a plain label"
+  },
+  {
+   "check": "jargon",
+   "severity": "minor",
+   "screen": "return from two-rate comparison",
+   "text": "Variable · Cairns · CLASSIC HOME LOAN VARIABLE >90 LVR PI",
+   "at": [
+    384,
+    852
+   ],
+   "detail": "unexpanded LVR",
+   "fix": "Replace the abbreviation with a plain label"
+  },
+  {
+   "check": "crowded-targets",
+   "severity": "minor",
+   "screen": "return from two-rate comparison",
+   "text": "Page 2 / Page 3",
+   "at": [
+    242,
+    1231
+   ],
+   "detail": "4 dp apart",
+   "fix": "Add at least 8 dp between adjacent controls"
+  },
+  {
+   "check": "crowded-targets",
+   "severity": "minor",
+   "screen": "return from two-rate comparison",
+   "text": "Page 3 / Page 4",
+   "at": [
+    346,
+    1231
+   ],
+   "detail": "4 dp apart",
+   "fix": "Add at least 8 dp between adjacent controls"
+  },
+  {
+   "check": "accuracy",
+   "severity": "minor",
+   "screen": "return from two-rate comparison",
+   "text": "Owner Occupier P&I No Offset Mortgage, MoveBank",
+   "at": [
+    384,
+    371
+   ],
+   "detail": "comparison 6.35% is below advertised 6.49%",
+   "fix": "Fix the displayed figure or its sort"
+  },
+  {
+   "check": "accuracy",
+   "severity": "minor",
+   "screen": "return from two-rate comparison",
+   "text": "Owner Occupier P&I With Offset Mortgage, MoveBank",
+   "at": [
+    384,
+    443
+   ],
+   "detail": "comparison 6.35% is below advertised 6.49%",
+   "fix": "Fix the displayed figure or its sort"
+  },
+  {
+   "check": "accuracy",
+   "severity": "minor",
+   "screen": "return from two-rate comparison",
+   "text": "Owner Occupier P&I No Offset Mortgage, MoveBank",
+   "at": [
+    384,
+    587
+   ],
+   "detail": "comparison 6.39% is below advertised 6.64%",
+   "fix": "Fix the displayed figure or its sort"
+  },
+  {
+   "check": "accuracy",
+   "severity": "minor",
+   "screen": "return from two-rate comparison",
+   "text": "Owner Occupier P&I With Offset Mortgage, MoveBank",
+   "at": [
+    384,
+    659
+   ],
+   "detail": "comparison 6.39% is below advertised 6.69%",
+   "fix": "Fix the displayed figure or its sort"
+  },
+  {
+   "check": "accuracy",
+   "severity": "minor",
+   "screen": "return from two-rate comparison",
+   "text": "CLASSIC HOME LOAN VARIABLE >90 LVR PI, Cairns bank",
+   "at": [
+    384,
+    893
+   ],
+   "detail": "comparison 6.4% is below advertised 6.94%",
+   "fix": "Fix the displayed figure or its sort"
+  },
+  {
+   "check": "jargon",
+   "severity": "minor",
+   "screen": "leave savings profile",
+   "text": "Variable · Cairns · CLASSIC HOME LOAN VARIABLE 60-80 LVR PI",
+   "at": [
+    384,
+    840
+   ],
+   "detail": "unexpanded LVR",
+   "fix": "Replace the abbreviation with a plain label"
+  },
+  {
+   "check": "jargon",
+   "severity": "minor",
+   "screen": "leave savings profile",
+   "text": "Variable · MoveBank · Owner Occupier P&I No Offset Mortgage",
+   "at": [
+    384,
+    984
+   ],
+   "detail": "unexpanded P&I",
+   "fix": "Replace the abbreviation with a plain label"
+  },
+  {
+   "check": "accuracy",
+   "severity": "minor",
+   "screen": "leave savings profile",
+   "text": "CLASSIC HOME LOAN VARIABLE 60-80 LVR PI, Cairns bank",
+   "at": [
+    384,
+    881
+   ],
+   "detail": "comparison 6% is below advertised 6.54%",
+   "fix": "Fix the displayed figure or its sort"
+  },
+  {
+   "check": "accuracy",
+   "severity": "minor",
+   "screen": "leave savings profile",
+   "text": "Owner Occupier P&I No Offset Mortgage, MoveBank",
+   "at": [
+    384,
+    1025
+   ],
+   "detail": "comparison 6.15% is below advertised 6.29%",
+   "fix": "Fix the displayed figure or its sort"
+  },
+  {
+   "check": "accuracy",
+   "severity": "minor",
+   "screen": "leave savings profile",
+   "text": "Owner Occupier P&I No Offset Mortgage, MoveBank",
+   "at": [
+    384,
+    1169
+   ],
+   "detail": "comparison 6.19% is below advertised 6.49%",
+   "fix": "Fix the displayed figure or its sort"
+  },
+  {
+   "check": "accuracy",
+   "severity": "minor",
+   "screen": "leave savings profile",
+   "text": "CLASSIC HOME LOAN VARIABLE 80-90 LVR PI, Cairns bank",
+   "at": [
+    384,
+    1248
+   ],
+   "detail": "comparison 6.2% is below advertised 6.74%",
+   "fix": "Fix the displayed figure or its sort"
+  },
+  {
+   "check": "slow-first-value",
+   "severity": "major",
+   "screen": "cold start",
+   "text": "",
+   "at": [
+    0,
+    0
+   ],
+   "detail": "57.3 s from launch to rates showing",
+   "fix": "Show cached rates on launch before the refresh"
+  }
+ ],
+ "sampleChecked": false,
+ "contrastMeasured": true,
+ "summaryLines": [
+  "UX review: 2 major, 215 minor across 74 screens. Weakest: Appropriateness 1.1/5, Frustration and abandonment risk 1.3/5, Comfort 4.9/5.",
+  "Product details: duplicate source records removed across audited payload: unmeasured; confirmed extra rows visible in captured disclosures: 0 (5 measured captures).",
+  "First value 57.3 s, 0 gate taps. Taps: find the best rate 0, compare unknown, open a lender unknown, open a product 1, save a rate unknown.",
+  "",
+  "Frustration and abandonment risk 1.3/5: 2 major, 101 minor.",
+  "- major | open app: slow, 52.3 s to settle | Fix: Show content first and defer the slow work",
+  "- major | cold start: slow-first-value, 57.3 s from launch to rates showing | Fix: Show cached rates on launch before the refresh",
+  "- minor | open app: jargon \"Variable · Cairns · CLASSIC HOME LOAN VARIABLE 60-\", unexpanded LVR | Fix: Replace the abbreviation with a plain label",
+  "- minor | scroll rates 1: jargon \"Save, PLUS HOME LOAN FIXED 2YR 60-80 LVR PI, Cairn\", unexpanded LVR | Fix: Replace the abbreviation with a plain label",
+  "- minor | scroll rates 1: crowded-targets \"View Cairns bank · History · Freshness · Unknown /\", 4 dp apart | Fix: Add at least 8 dp between adjacent controls",
+  "- minor | scroll rates back: jargon \"Save, Momentum Home Loan 60-80LVR - Owner Occupier\", unexpanded P&I | Fix: Replace the abbreviation with a plain label"
+ ]
+}

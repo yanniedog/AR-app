@@ -1,0 +1,312 @@
+[
+ {
+  "label": "Market",
+  "at": [
+   360,
+   149
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   672,
+   149
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   803
+  ]
+ },
+ {
+  "label": "Cash rate",
+  "at": [
+   182,
+   281
+  ]
+ },
+ {
+  "label": "4.85%",
+  "at": [
+   182,
+   333
+  ]
+ },
+ {
+  "label": "Next decision",
+  "at": [
+   526,
+   333
+  ]
+ },
+ {
+  "label": "4 Nov 2026",
+  "at": [
+   182,
+   385
+  ]
+ },
+ {
+  "label": "8 Dec 2026",
+  "at": [
+   526,
+   381
+  ]
+ },
+ {
+  "label": "Bank response",
+  "flags": "tap",
+  "at": [
+   360,
+   485
+  ]
+ },
+ {
+  "label": "Bank response",
+  "at": [
+   360,
+   486
+  ]
+ },
+ {
+  "label": "Bank rates",
+  "flags": "tap",
+  "at": [
+   136,
+   618
+  ]
+ },
+ {
+  "label": "Bank rates",
+  "at": [
+   136,
+   618
+  ]
+ },
+ {
+  "label": "RBA",
+  "flags": "tap",
+  "at": [
+   360,
+   618
+  ]
+ },
+ {
+  "label": "RBA",
+  "at": [
+   361,
+   618
+  ]
+ },
+ {
+  "label": "Trends",
+  "flags": "tap",
+  "at": [
+   584,
+   618
+  ]
+ },
+ {
+  "label": "Trends",
+  "at": [
+   585,
+   618
+  ]
+ },
+ {
+  "label": "Home loans",
+  "flags": "tap,sel",
+  "at": [
+   134,
+   782
+  ]
+ },
+ {
+  "label": "Home loans",
+  "at": [
+   133,
+   780
+  ]
+ },
+ {
+  "label": "Savings",
+  "flags": "tap",
+  "at": [
+   360,
+   782
+  ]
+ },
+ {
+  "label": "Savings",
+  "at": [
+   360,
+   780
+  ]
+ },
+ {
+  "label": "Term deposits",
+  "flags": "tap",
+  "at": [
+   587,
+   782
+  ]
+ },
+ {
+  "label": "Term deposits",
+  "at": [
+   586,
+   780
+  ]
+ },
+ {
+  "label": "Hide 30-day movers",
+  "flags": "tap",
+  "at": [
+   360,
+   975
+  ]
+ },
+ {
+  "label": "30-day movers",
+  "at": [
+   328,
+   975
+  ]
+ },
+ {
+  "label": "Decrease · 30 days",
+  "at": [
+   360,
+   1075
+  ]
+ },
+ {
+  "label": "Macquarie Bank Limited · −20.0 bps · 4 Dec 2026 · 6.64%",
+  "flags": "tap",
+  "at": [
+   360,
+   1159
+  ]
+ },
+ {
+  "label": "Macquarie Bank Limited",
+  "at": [
+   60,
+   1159
+  ]
+ },
+ {
+  "label": "Macquarie Bank Limited",
+  "at": [
+   324,
+   1139
+  ]
+ },
+ {
+  "label": "Changes · 4 Dec 2026 · 6.64%",
+  "at": [
+   324,
+   1179
+  ]
+ },
+ {
+  "label": "−20.0 bps",
+  "at": [
+   624,
+   1159
+  ]
+ },
+ {
+  "label": "Increase · 30 days",
+  "at": [
+   360,
+   1251
+  ]
+ },
+ {
+  "label": "Greater Bank · +20.0 bps · 13 Nov 2026 · 6.74%",
+  "flags": "tap",
+  "at": [
+   360,
+   1335
+  ]
+ },
+ {
+  "label": "Greater Bank",
+  "at": [
+   60,
+   1335
+  ]
+ },
+ {
+  "label": "Greater Bank",
+  "at": [
+   324,
+   1315
+  ]
+ },
+ {
+  "label": "Changes · 13 Nov 2026 · 6.74%",
+  "at": [
+   324,
+   1355
+  ]
+ },
+ {
+  "label": "+20.0 bps",
+  "at": [
+   624,
+   1335
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap,sel",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "sel",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]
