@@ -9,6 +9,8 @@ import { normalizeRatesPageSize } from './ratesPagination';
 import { normalizeCalcInputs } from './calc';
 import { migrateLegacyCalculatorInputs } from './userRateScenario';
 import { openMortgageComparisonProfile } from './mortgageComparisonProfile';
+import { openProviderBrowseStorage } from './providerBrowseStorage';
+import { openRatesSessionStorage } from './ratesSessionStorage';
 import { bootstrapInitialState, createBootstrapActions } from './storeBootstrap';
 import { createRefreshActions } from './storeRefresh';
 import { createEnsureActions } from './storeEnsure';
@@ -152,6 +154,17 @@ export const useStore = create<AppState>()(
             const savedRatesBeforeLoad = state.savedRates;
             const trackedRatesBeforeLoad = state.trackedRates;
             const comparisonLoad = openMortgageComparisonProfile();
+            // Warm durable Rates/lender list filters before UI initializes so an
+            // APK upgrade cannot drop variable/fixed and peer facet choices.
+            // Bound the wait so a hung AsyncStorage read cannot block hydration.
+            const sessionLoads = Promise.all([
+              openRatesSessionStorage(),
+              openProviderBrowseStorage(),
+            ]);
+            const sessionWarm = Promise.race([
+              sessionLoads,
+              new Promise<void>((resolve) => setTimeout(resolve, 1500)),
+            ]);
             let secureLoad = await loadTrackedRatesSecureResult(state.savedRates);
             if (secureLoad.status === 'unavailable') {
               // WHEN_UNLOCKED storage can be temporarily unavailable during a
@@ -169,7 +182,7 @@ export const useStore = create<AppState>()(
             ) {
               useStore.setState({ trackedRates: secureLoad.trackedRates });
             }
-            await comparisonLoad;
+            await Promise.all([comparisonLoad, sessionWarm]);
           })
           .catch((error) => {
             debugLog.error(

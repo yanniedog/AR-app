@@ -1,11 +1,17 @@
 import { DEFAULT_PREFS } from '../src/data/storeTypes';
 import { EMPTY_FILTERS } from '../src/data/selectors';
 import { captureRatesSession, restoreRatesSession, initializeRatesSession, syncRatesPreferences, changeRatesSection, updateRatesSection, recordRatesScroll, useRatesSession } from '../src/data/ratesSession';
+import { resetRatesSessionStorageForTests } from '../src/data/ratesSessionStorage';
 import { resolveRatesIntent, ratesIntentKey } from '../src/lib/ratesIntent';
 import { rowsForSearchScope } from '../src/data/taxonomy';
 import type { RateRow } from '../src/types';
+jest.mock('@react-native-async-storage/async-storage', () =>
+  jest.requireActual('@react-native-async-storage/async-storage/jest/async-storage-mock'));
 const original = captureRatesSession();
-beforeEach(() => restoreRatesSession(original));
+beforeEach(async () => {
+  await resetRatesSessionStorageForTests();
+  restoreRatesSession(original);
+});
 
 test('changing page size clears saved offsets and pages while preserving temporary choices and selections', () => {
   initializeRatesSession({ ...DEFAULT_PREFS, ratesPageSize: 20 }, 'Mortgage');

@@ -15,6 +15,7 @@ import { buildBrowseRouteParams } from './browseRoute';
 import { effectiveBankInsights, effectiveDeepSearch, effectiveHistoryRibbon } from './proAccess';
 import { deriveDeepAuditInputs, type DeepPerformanceAuditPlan, type DeepAuditSelectionOptions, type DeepAuditDerivedInputs } from './performanceAuditPlan';
 import { capturePreAuditApplicationJournal } from './auditApplicationJournal';
+import { setPerformanceAuditGate } from './performanceAuditGate';
 
 export { PERFORMANCE_AUDIT_SCHEMA_VERSION } from './performanceAuditSchema';
 
@@ -318,6 +319,7 @@ let pauseCount = 0;
 
 function emit(next: PerformanceAuditState): void {
   auditState = next;
+  setPerformanceAuditGate(next.status === 'queued' || next.status === 'running');
   for (const listener of listeners) listener();
 }
 
