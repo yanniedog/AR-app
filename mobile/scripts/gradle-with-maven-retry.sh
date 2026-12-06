@@ -3,8 +3,10 @@
 # Usage: gradle-with-maven-retry.sh ./gradlew [gradle args...]
 set -uo pipefail
 
-MAX_ATTEMPTS="${GRADLE_MAVEN_RETRY_ATTEMPTS:-3}"
-BACKOFF_BASE_SECONDS="${GRADLE_MAVEN_RETRY_BACKOFF_SECONDS:-30}"
+# Maven Central rate limits can persist beyond a single minute; keep trying with
+# growing waits before failing Mobile / nativeRelease on a transient 429.
+MAX_ATTEMPTS="${GRADLE_MAVEN_RETRY_ATTEMPTS:-5}"
+BACKOFF_BASE_SECONDS="${GRADLE_MAVEN_RETRY_BACKOFF_SECONDS:-45}"
 
 if [[ $# -lt 1 ]]; then
   echo "usage: $0 <gradlew> [args...]" >&2
