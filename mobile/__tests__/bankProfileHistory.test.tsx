@@ -84,10 +84,6 @@ jest.mock('../src/components/BankInsights', () => ({ BankMoveRow: 'BankMoveRow' 
 jest.mock('../src/components/ChartErrorBoundary', () => ({ ChartErrorBoundary: 'ChartErrorBoundary' }));
 jest.mock('../src/components/feedback', () => ({ EmptyState: 'EmptyState', ScreenSkeleton: 'ScreenSkeleton' }));
 jest.mock('../src/components/ProductCard', () => ({ ProductCard: 'ProductCard' }));
-jest.mock('../src/components/rates/RateObservationChips', () => ({
-  RatesObservationHeaderChips: 'RatesObservationHeaderChips',
-  RateRowObservationChips: 'RateRowObservationChips',
-}));
 jest.mock('@shopify/flash-list', () => ({ FlashList: ({ data, renderItem, ListHeaderComponent, ListFooterComponent, ...props }: any) =>
   mockReact.createElement('FlashList', { ...props, data }, ListHeaderComponent,
     ...data.map((item: any, index: number) => mockReact.createElement(mockReact.Fragment,

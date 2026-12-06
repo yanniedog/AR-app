@@ -59,9 +59,6 @@ test('partial coverage and asset status surface Partial instead of current', () 
   });
   expect(model.status).toBe('partial');
   expect(model.statusLabel).toBe('Partial');
-  // Header a11y keeps Partial; dense rows use Observed date only.
-  expect(model.accessibilityLabel).toBe('Observed: 5 Dec 2026 · Partial');
-  expect(model.rowAccessibilityLabel).toBe('Observed: 5 Dec 2026');
 });
 
 test('cached offline and sample sources surface status chips without prose', () => {

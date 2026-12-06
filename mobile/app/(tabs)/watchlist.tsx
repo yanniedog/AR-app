@@ -10,7 +10,6 @@ import { Alert, Pressable, ScrollView, View } from 'react-native';
 
 import { EmptyState, ScreenSkeleton } from '../../src/components/feedback';
 import { ProductCard } from '../../src/components/ProductCard';
-import { RatesObservationHeaderChips } from '../../src/components/rates/RateObservationChips';
 import { Screen, ScreenScrollView } from '../../src/components/Screen';
 import { UndoSnackbar } from '../../src/components/Snackbar';
 import { SwipeableRow } from '../../src/components/SwipeableRow';
@@ -682,7 +681,6 @@ export default function MyRates() {
             />
           ) : undefined}
         />
-        <RatesObservationHeaderChips testID="saved-observation-header" />
         {unavailableRefs.length ? (
           <View style={{ gap: 8 }}>
             <AppText variant="small" color="textMuted">
