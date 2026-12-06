@@ -214,6 +214,11 @@ test('command edits and vendor replies advance the review window and completed l
   assert.deepEqual(reviewBlockers(pr,[old],start,now),[]);
   assert.match(reviewBlockers(pr,[{...old,body:old.body.replace('Completed','In progress')}],start,now).join(),/unreadable/);
   assert.match(reviewBlockers(pr,[comment('cursor[bot]','One finding',now-100)],start,now).join(),/quiet/);
+  assert.deepEqual(reviewBlockers(pr,[comment('cursor[bot]','## Ship bar\nRequesting refresh',now-100)],start,now),[]);
+  assert.deepEqual(reviewBlockers(pr,[comment('cursor[bot]','## Feedback plan\n| Thread | Disposition |',now-100)],start,now),[]);
+  assert.deepEqual(reviewBlockers(pr,[comment('cursor[bot]','implemented in abcdef1',now-100)],start,now),[]);
+  assert.deepEqual(reviewBlockers(pr,[comment('cursor[bot]','deferred — out of scope for this PR',now-100)],start,now),[]);
+  assert.deepEqual(reviewBlockers(pr,[comment('cursor[bot]','declined — intentional',now-100)],start,now),[]);
 });
 
 

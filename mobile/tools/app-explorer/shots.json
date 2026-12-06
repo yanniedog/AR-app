@@ -3,7 +3,7 @@
     "name": "browse",
     "open": "/browse",
     "scroll": 0,
-    "why": "home rates list, incl. early first page after eligibility is ready, then the settled page (rows must not shift); stacked product rows sit 8 dp apart; Fixed and Variable mortgage labels use distinct readable rose and olive text; Mortgage, Savings and TD result cards omit unresolved-condition triangles and the Mortgage header omits the eligibility warning; every visible rate row and the Rates header show Observed date chips (and Stale/Cached/Sample/Offline when applicable); mortgage estimates show the repayment basis and P&I term beside the amount, with P&I and Interest only in dedicated cyan and lavender label colours respectively (check both appear, neither reuses blue action or amber warning colours, and the amount and term stay neutral; a selected P&I filter must exclude every interest-only row, including eligibility-unverified rows, while results update); TD term and payment frequency, and recovery of saved Savings matches after resetting an empty search, are checked in the real-use session"
+    "why": "home rates list, incl. early first page after eligibility is ready, then the settled page (rows must not shift); stacked product rows sit 8 dp apart; Fixed and Variable mortgage labels use distinct readable rose and olive text; Mortgage, Savings and TD result cards omit unresolved-condition triangles and the Mortgage header omits the eligibility warning; every visible rate row shows an Observed date chip; the Rates header alone shows payload status chips (Partial/Stale/Cached/Sample/Offline when applicable) so dense rows do not advertise coverage gaps; mortgage estimates show the repayment basis and P&I term beside the amount, with P&I and Interest only in dedicated cyan and lavender label colours respectively (check both appear, neither reuses blue action or amber warning colours, and the amount and term stay neutral; a selected P&I filter must exclude every interest-only row, including eligibility-unverified rows, while results update); Moved toolbar control shows a count badge when exact_rate_moves are newer than the device last-visit run_date and toggles a since-last-visit filter (facts only); TD term and payment frequency, and recovery of saved Savings matches after resetting an empty search, are checked in the real-use session"
   },
   {
     "name": "watchlist",
@@ -44,10 +44,10 @@
     "why": "Trends charts and window selector; check source and cadence on historical CPI observations"
   },
   {
-    "name": "search",
-    "open": "/search?section=Savings",
+    "name": "published-savings",
+    "open": "/catalogue?view=tiers&section=Savings",
     "scroll": 0,
-    "why": "Check that saved Savings accounts excluded from the standard view are labelled and can open their exact rate. Savings list, saved requirement and visible counts, Clear all filters under the toolbar whenever any filter, search, scope or saved requirement is active, Clear Savings requirements action, rows limited to products with a lender rate page by default; Show saved matches / Reset Rates view recovery when only 0.00% matches remain, and selected Chip / IconAction contrast on primaryMuted"
+    "why": "Verify the first Savings rates page shows product names, banks, advertised rates and tier conditions. The paired ordinary-phone product detail capture compares each rate requiring more than three significant digits with its exact source tier."
   },
   {
     "name": "save-alert",
@@ -89,13 +89,13 @@
     "open": "/market",
     "scroll": 0,
     "visibleText": "Bank response",
-    "why": "Behaviour-first Market: primary Bank response CTA and open 30-day movers (who moved) ahead of the recent-movements feed; Bank rates remains secondary infrastructure. Retires prior rba-scrolled slot to keep the 20-shot capture budget."
+    "why": "Behaviour-first Market: primary Bank response CTA and open 30-day movers (who moved) ahead of the recent-movements feed; Bank rates remains secondary infrastructure; recent-movements feed shows Moved \u00b7 N / Since last visit when the bank-event ledger is complete and events are newer than the device last-visit run_date. Retires prior rba-scrolled slot to keep the 20-shot capture budget."
   },
   {
     "name": "rba-response",
     "open": "/rba-response",
     "scroll": 0,
-    "why": "Bank response pass-through timing: first move, after days, full/partial/none/lag status"
+    "why": "Bank response pass-through timing (first move, after days, full/partial/none/lag) plus Share fact sheet for bank, \u0394 bp, daysAfter and source date"
   },
   {
     "name": "market-customer-benefit",
