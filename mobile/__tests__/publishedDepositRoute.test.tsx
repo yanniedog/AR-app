@@ -10,7 +10,7 @@ jest.mock('expo-router', () => ({
   router: { push: jest.fn(), replace: jest.fn() },
   Stack: { Screen: 'StackScreen' },
   useLocalSearchParams: () => mockParams,
-  usePathname: () => '/catalogue',
+  useFocusEffect: (effect: () => undefined | (() => void)) => { effect(); },
 }));
 jest.mock('../src/data/store', () => ({ useStore: (select: (state: unknown) => unknown) =>
   select({ core: { run_date: '2026-12-02', sections: { [mockParams.section]: { rates: mockRows } } }, prefs: { profileFilters: require('../src/data/profile').EMPTY_PROFILE } }) }));

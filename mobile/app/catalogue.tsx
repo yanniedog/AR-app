@@ -1,6 +1,6 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import { BackHandler, FlatList, ScrollView, View } from 'react-native';
-import { router, Stack, useLocalSearchParams, usePathname } from 'expo-router';
+import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { LegacyRatesRoute } from '../src/components/LegacyRatesRoute';
 import { Screen } from '../src/components/Screen';
 import { AppText, Button } from '../src/components/ui';
@@ -42,12 +42,11 @@ function PublishedDeposits({ section, productKey, allRates }: { section: 'Saving
   const [requestedPage, setPage] = useState(1);
   const pageSize = useStore(state => normalizeRatesPageSize(state.prefs.ratesPageSize));
   useSuitabilityRevision();
-  const pathname = usePathname();
   // Same /catalogue path with different view params does not push a stack entry, so
-  // the hardware back key would skip groups or Rates. Intercept both hops only while
-  // this catalogue screen is focused — otherwise Product details Back is stolen.
-  useEffect(() => {
-    if (productKey || pathname !== '/catalogue') return undefined;
+  // the hardware back key would skip groups or Rates. Register only while focused —
+  // otherwise an unfocused catalogue steals Product details Back.
+  useFocusEffect(useCallback(() => {
+    if (productKey) return undefined;
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
       if (allRates) {
         router.replace({ pathname: '/catalogue', params: { view: 'published', section } });
@@ -57,7 +56,7 @@ function PublishedDeposits({ section, productKey, allRates }: { section: 'Saving
       return true;
     });
     return () => sub.remove();
-  }, [allRates, pathname, productKey, section]);
+  }, [allRates, productKey, section]));
   const rows = core?.sections[section].rates ?? noRows;
   const products = useMemo(() => depositProducts(rows), [rows]);
   const results = useMemo(() => {
