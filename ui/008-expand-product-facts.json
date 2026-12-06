@@ -1,0 +1,221 @@
+[
+ {
+  "label": "Navigate up",
+  "flags": "tap",
+  "at": [
+   56,
+   141
+  ]
+ },
+ {
+  "label": "CLASSIC HOME LOAN VARIABLE >90 LVR PI",
+  "at": [
+   318,
+   142
+  ]
+ },
+ {
+  "label": "Share",
+  "flags": "tap",
+  "at": [
+   540,
+   141
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   640,
+   141
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   795
+  ]
+ },
+ {
+  "label": "RBA cash rate · 4.85%",
+  "at": [
+   360,
+   204
+  ]
+ },
+ {
+  "label": "Missing observations: 15 · Unknown",
+  "at": [
+   360,
+   230
+  ]
+ },
+ {
+  "label": "Product rate",
+  "at": [
+   165,
+   286
+  ]
+ },
+ {
+  "label": "Market rate range",
+  "at": [
+   430,
+   286
+  ]
+ },
+ {
+  "label": "Market median",
+  "at": [
+   181,
+   350
+  ]
+ },
+ {
+  "label": "Market mean",
+  "at": [
+   436,
+   350
+  ]
+ },
+ {
+  "label": "RBA cash rate",
+  "at": [
+   175,
+   414
+  ]
+ },
+ {
+  "label": "Hide Product facts",
+  "flags": "tap",
+  "at": [
+   360,
+   643
+  ]
+ },
+ {
+  "label": "Product facts",
+  "at": [
+   328,
+   643
+  ]
+ },
+ {
+  "label": "Features",
+  "at": [
+   360,
+   743
+  ]
+ },
+ {
+  "label": "Early / extra repayments",
+  "at": [
+   190,
+   799
+  ]
+ },
+ {
+  "label": "Conditions apply · Conditions: Unverified",
+  "at": [
+   530,
+   819
+  ]
+ },
+ {
+  "label": "Redraw facility",
+  "at": [
+   190,
+   899
+  ]
+ },
+ {
+  "label": "Conditions apply · Conditions: Unverified",
+  "at": [
+   530,
+   919
+  ]
+ },
+ {
+  "label": "Show Documents",
+  "flags": "tap",
+  "at": [
+   360,
+   1168
+  ]
+ },
+ {
+  "label": "Documents",
+  "at": [
+   328,
+   1168
+  ]
+ },
+ {
+  "label": "Conditions",
+  "at": [
+   360,
+   1332
+  ]
+ },
+ {
+  "label": "Conditions",
+  "at": [
+   286,
+   1378
+  ]
+ },
+ {
+  "label": "Unverified",
+  "at": [
+   626,
+   1378
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap,sel",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]

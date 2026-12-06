@@ -1,0 +1,10 @@
+{
+  "kind": "live",
+  "url": null,
+  "outcome": "stalled at 127 / 2,771",
+  "elapsedMs": 956027,
+  "visibleOutcome": [],
+  "debugLog": {
+    "error": "Upload and copy link not found"
+  }
+}
