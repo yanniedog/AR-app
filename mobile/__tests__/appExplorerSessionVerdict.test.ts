@@ -445,3 +445,10 @@ console.log(JSON.stringify(JSON.parse(process.argv[1]).map(auditScreenState)));`
     { results: false },
   ]);
 });
+
+it('reports the measured keyboard reopening after filter rollback in run 47593568316', () => {
+  const capture = JSON.parse(fs.readFileSync(path.join(dir, 'testdata', '47593568316-filter-keyboard.json'), 'utf8'));
+  const result = verdict(capture, null);
+  expect(result.findings.filter((finding: {kind: string}) => finding.kind === 'unexpected-keyboard').map((finding: {step: number}) => finding.step)).toEqual([50, 52]);
+  expect(result.outcome).toBe('fail');
+});
