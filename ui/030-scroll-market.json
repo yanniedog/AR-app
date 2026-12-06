@@ -1,0 +1,311 @@
+[
+ {
+  "label": "Verified · 1.0.504",
+  "at": [
+   384,
+   117
+  ]
+ },
+ {
+  "label": "Install verified update",
+  "flags": "tap",
+  "at": [
+   304,
+   201
+  ]
+ },
+ {
+  "label": "Install",
+  "at": [
+   304,
+   201
+  ]
+ },
+ {
+  "label": "Dismiss update banner",
+  "flags": "tap",
+  "at": [
+   644,
+   201
+  ]
+ },
+ {
+  "label": "Market",
+  "at": [
+   360,
+   331
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   672,
+   331
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   894
+  ]
+ },
+ {
+  "label": "Hide 30-day movers",
+  "flags": "tap",
+  "at": [
+   360,
+   407
+  ]
+ },
+ {
+  "label": "30-day movers",
+  "at": [
+   328,
+   387
+  ]
+ },
+ {
+  "label": "Decrease · 30 days",
+  "at": [
+   360,
+   454
+  ]
+ },
+ {
+  "label": "Macquarie Bank Limited · −20.0 bps · 4 Dec 2026 · 6.64%",
+  "flags": "tap",
+  "at": [
+   360,
+   538
+  ]
+ },
+ {
+  "label": "Macquarie Bank Limited",
+  "at": [
+   60,
+   538
+  ]
+ },
+ {
+  "label": "Macquarie Bank Limited",
+  "at": [
+   324,
+   518
+  ]
+ },
+ {
+  "label": "Changes · 4 Dec 2026 · 6.64%",
+  "at": [
+   324,
+   558
+  ]
+ },
+ {
+  "label": "−20.0 bps",
+  "at": [
+   624,
+   538
+  ]
+ },
+ {
+  "label": "Increase · 30 days",
+  "at": [
+   360,
+   630
+  ]
+ },
+ {
+  "label": "Greater Bank · +20.0 bps · 13 Nov 2026 · 6.74%",
+  "flags": "tap",
+  "at": [
+   360,
+   714
+  ]
+ },
+ {
+  "label": "Greater Bank",
+  "at": [
+   60,
+   714
+  ]
+ },
+ {
+  "label": "Greater Bank",
+  "at": [
+   324,
+   694
+  ]
+ },
+ {
+  "label": "Changes · 13 Nov 2026 · 6.74%",
+  "at": [
+   324,
+   734
+  ]
+ },
+ {
+  "label": "+20.0 bps",
+  "at": [
+   624,
+   714
+  ]
+ },
+ {
+  "label": "Northern Inland Credit Union Limited · +15.0 bps · 3 Dec 2026 · 6.54%",
+  "flags": "tap",
+  "at": [
+   360,
+   842
+  ]
+ },
+ {
+  "label": "Northern Inland Credit Union Limited",
+  "at": [
+   60,
+   842
+  ]
+ },
+ {
+  "label": "Northern Inland Credit Union Limited",
+  "at": [
+   324,
+   822
+  ]
+ },
+ {
+  "label": "Changes · 3 Dec 2026 · 6.54%",
+  "at": [
+   324,
+   862
+  ]
+ },
+ {
+  "label": "+15.0 bps",
+  "at": [
+   624,
+   842
+  ]
+ },
+ {
+  "label": "MoveBank · +10.0 bps · 2 Dec 2026 · 6.69%",
+  "flags": "tap",
+  "at": [
+   360,
+   970
+  ]
+ },
+ {
+  "label": "MoveBank",
+  "at": [
+   60,
+   970
+  ]
+ },
+ {
+  "label": "MoveBank",
+  "at": [
+   324,
+   950
+  ]
+ },
+ {
+  "label": "Changes · 2 Dec 2026 · 6.69%",
+  "at": [
+   324,
+   990
+  ]
+ },
+ {
+  "label": "+10.0 bps",
+  "at": [
+   624,
+   970
+  ]
+ },
+ {
+  "label": "Hide Customer benefit",
+  "flags": "tap",
+  "at": [
+   360,
+   1235
+  ]
+ },
+ {
+  "label": "Customer benefit",
+  "at": [
+   328,
+   1235
+  ]
+ },
+ {
+  "label": "Home loans · 90 days · Lower rates · Timing · Magnitude",
+  "at": [
+   360,
+   1335
+  ]
+ },
+ {
+  "label": "Rank 1 · Northern Inland Credit Union Limited · 4,251.8 bp·days · Magnitude · −15.0 bps · Favourable 0 · Adverse 2 · Tim",
+  "flags": "tap",
+  "at": [
+   360,
+   1378
+  ]
+ },
+ {
+  "label": "Northern Inland Credit Union Limited",
+  "at": [
+   326,
+   1386
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap,sel",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "sel",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]
