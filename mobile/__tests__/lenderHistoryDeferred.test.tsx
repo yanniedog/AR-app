@@ -84,6 +84,10 @@ jest.mock('@shopify/flash-list', () => ({
 jest.mock('../src/components/ProductCard', () => ({
   ProductCard: (props: any) => mockReact.createElement('ProductCard', props),
 }));
+jest.mock('../src/components/rates/RateObservationChips', () => ({
+  RatesObservationHeaderChips: 'RatesObservationHeaderChips',
+  RateRowObservationChips: 'RateRowObservationChips',
+}));
 jest.mock('../src/components/BankAvatar', () => ({ BankAvatar: 'BankAvatar' }));
 jest.mock('../src/components/BankHistoryChart', () => ({ BankHistoryChart: 'BankHistoryChart' }));
 jest.mock('../src/components/BankInsights', () => ({ BankMoveRow: 'BankMoveRow' }));
