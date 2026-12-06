@@ -1,0 +1,169 @@
+[
+ {
+  "label": "Verified · 1.0.509",
+  "at": [
+   384,
+   117
+  ]
+ },
+ {
+  "label": "Install verified update",
+  "flags": "tap",
+  "at": [
+   304,
+   201
+  ]
+ },
+ {
+  "label": "Install",
+  "at": [
+   304,
+   201
+  ]
+ },
+ {
+  "label": "Dismiss update banner",
+  "flags": "tap",
+  "at": [
+   644,
+   201
+  ]
+ },
+ {
+  "label": "Back",
+  "flags": "tap",
+  "at": [
+   70,
+   331
+  ]
+ },
+ {
+  "label": "Compare",
+  "at": [
+   238,
+   331
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   672,
+   331
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   998
+  ]
+ },
+ {
+  "label": "Differences",
+  "at": [
+   360,
+   451
+  ]
+ },
+ {
+  "label": "MoveBank · Owner Occupier P&I With Offset Mortgage · 1 / 2",
+  "at": [
+   360,
+   1050
+  ]
+ },
+ {
+  "label": "MoveBank · Owner Occupier P&I With Offset Mortgage",
+  "flags": "tap",
+  "at": [
+   360,
+   602
+  ]
+ },
+ {
+  "label": "MoveBank",
+  "at": [
+   68,
+   568
+  ]
+ },
+ {
+  "label": "Owner Occupier P&I With Offset Mortgage",
+  "at": [
+   324,
+   580
+  ]
+ },
+ {
+  "label": "Lowest rate",
+  "at": [
+   616,
+   559
+  ]
+ },
+ {
+  "label": "MoveBank",
+  "at": [
+   324,
+   652
+  ]
+ },
+ {
+  "label": "Comparison rate",
+  "at": [
+   360,
+   720
+  ]
+ },
+ {
+  "label": "6.35%",
+  "at": [
+   360,
+   784
+  ]
+ },
+ {
+  "label": "Payable rate",
+  "at": [
+   360,
+   872
+  ]
+ },
+ {
+  "label": "6.49%",
+  "at": [
+   360,
+   912
+  ]
+ },
+ {
+  "label": "Listed LVR",
+  "at": [
+   360,
+   985
+  ]
+ },
+ {
+  "label": "≤80.0%",
+  "at": [
+   360,
+   1025
+  ]
+ },
+ {
+  "label": "Fees",
+  "at": [
+   360,
+   1098
+  ]
+ },
+ {
+  "label": "Event fee: $300 · Conditions: Unverified · Event fee: $250 · Conditions: Unverified · Upfront fee: $132 · Conditions: Un",
+  "at": [
+   360,
+   1359
+  ]
+ }
+]

@@ -1,0 +1,230 @@
+[
+ {
+  "label": "Verified · 1.0.509",
+  "at": [
+   384,
+   117
+  ]
+ },
+ {
+  "label": "Install verified update",
+  "flags": "tap",
+  "at": [
+   304,
+   201
+  ]
+ },
+ {
+  "label": "Install",
+  "at": [
+   304,
+   201
+  ]
+ },
+ {
+  "label": "Dismiss update banner",
+  "flags": "tap",
+  "at": [
+   644,
+   201
+  ]
+ },
+ {
+  "label": "Back",
+  "flags": "tap",
+  "at": [
+   70,
+   331
+  ]
+ },
+ {
+  "label": "Virgin Money",
+  "at": [
+   276,
+   331
+  ]
+ },
+ {
+  "label": "Share",
+  "flags": "tap",
+  "at": [
+   572,
+   331
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   672,
+   331
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   894
+  ]
+ },
+ {
+  "label": "Listed LVR",
+  "at": [
+   256,
+   335
+  ]
+ },
+ {
+  "label": ">70.0%–80.0%",
+  "at": [
+   596,
+   335
+  ]
+ },
+ {
+  "label": "Annual fee",
+  "at": [
+   291,
+   361
+  ]
+ },
+ {
+  "label": "Unknown",
+  "at": [
+   631,
+   361
+  ]
+ },
+ {
+  "label": "$750 · Conditions: Unverified · $350 · Conditions: Unverified",
+  "at": [
+   372,
+   407
+  ]
+ },
+ {
+  "label": "Offset account",
+  "at": [
+   291,
+   810
+  ]
+ },
+ {
+  "label": "Unknown",
+  "at": [
+   631,
+   810
+  ]
+ },
+ {
+  "label": "Availability",
+  "at": [
+   228,
+   862
+  ]
+ },
+ {
+  "label": "Eligibility unverified",
+  "at": [
+   568,
+   862
+  ]
+ },
+ {
+  "label": "Eligibility",
+  "at": [
+   268,
+   914
+  ]
+ },
+ {
+  "label": "Published · 8",
+  "at": [
+   608,
+   914
+  ]
+ },
+ {
+  "label": "Eligibility unverified",
+  "at": [
+   360,
+   1066
+  ]
+ },
+ {
+  "label": "Negotiation summary",
+  "flags": "tap",
+  "at": [
+   360,
+   1184
+  ]
+ },
+ {
+  "label": "Negotiation summary",
+  "at": [
+   386,
+   1184
+  ]
+ },
+ {
+  "label": "Hide Fees",
+  "flags": "tap",
+  "at": [
+   360,
+   1369
+  ]
+ },
+ {
+  "label": "Fees",
+  "at": [
+   328,
+   1389
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap,sel",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]

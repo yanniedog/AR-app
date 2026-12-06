@@ -1,0 +1,329 @@
+[
+ {
+  "label": "Verified · 1.0.509",
+  "at": [
+   384,
+   117
+  ]
+ },
+ {
+  "label": "Install verified update",
+  "flags": "tap",
+  "at": [
+   304,
+   201
+  ]
+ },
+ {
+  "label": "Install",
+  "at": [
+   304,
+   201
+  ]
+ },
+ {
+  "label": "Dismiss update banner",
+  "flags": "tap",
+  "at": [
+   644,
+   201
+  ]
+ },
+ {
+  "label": "Back",
+  "flags": "tap",
+  "at": [
+   70,
+   331
+  ]
+ },
+ {
+  "label": "Bank response",
+  "at": [
+   293,
+   331
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   672,
+   331
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   894
+  ]
+ },
+ {
+  "label": "Response",
+  "at": [
+   360,
+   471
+  ]
+ },
+ {
+  "label": "Share",
+  "flags": "tap",
+  "at": [
+   340,
+   573
+  ]
+ },
+ {
+  "label": "Share",
+  "at": [
+   366,
+   573
+  ]
+ },
+ {
+  "label": "Bank rates",
+  "flags": "tap",
+  "at": [
+   575,
+   573
+  ]
+ },
+ {
+  "label": "Bank rates",
+  "at": [
+   575,
+   573
+  ]
+ },
+ {
+  "label": "Previous date",
+  "flags": "tap",
+  "at": [
+   80,
+   718
+  ]
+ },
+ {
+  "label": "3 Nov 2026",
+  "at": [
+   360,
+   674
+  ]
+ },
+ {
+  "label": "+0.25 pp · 4.85%",
+  "at": [
+   360,
+   718
+  ]
+ },
+ {
+  "label": "Tracked to 6 Dec 2026",
+  "at": [
+   360,
+   762
+  ]
+ },
+ {
+  "label": "Next date",
+  "flags": "tap,off",
+  "at": [
+   640,
+   718
+  ]
+ },
+ {
+  "label": "Home loans",
+  "flags": "tap,sel",
+  "at": [
+   134,
+   862
+  ]
+ },
+ {
+  "label": "Home loans",
+  "at": [
+   133,
+   860
+  ]
+ },
+ {
+  "label": "Savings",
+  "flags": "tap",
+  "at": [
+   360,
+   862
+  ]
+ },
+ {
+  "label": "Savings",
+  "at": [
+   360,
+   860
+  ]
+ },
+ {
+  "label": "Term deposits",
+  "flags": "tap",
+  "at": [
+   587,
+   862
+  ]
+ },
+ {
+  "label": "Term deposits",
+  "at": [
+   586,
+   860
+  ]
+ },
+ {
+  "label": "Search banks",
+  "flags": "tap",
+  "at": [
+   386,
+   1000
+  ]
+ },
+ {
+  "label": "Bank",
+  "at": [
+   199,
+   1134
+  ]
+ },
+ {
+  "label": "First move",
+  "at": [
+   467,
+   1134
+  ]
+ },
+ {
+  "label": "After",
+  "at": [
+   629,
+   1134
+  ]
+ },
+ {
+  "label": "360 MMS · First move · Baseline unavailable · After · Timing unknown",
+  "flags": "tap",
+  "at": [
+   360,
+   1261
+  ]
+ },
+ {
+  "label": "360 MMS",
+  "at": [
+   60,
+   1260
+  ]
+ },
+ {
+  "label": "360 MMS",
+  "at": [
+   162,
+   1260
+  ]
+ },
+ {
+  "label": "Baseline unavailable",
+  "at": [
+   467,
+   1260
+  ]
+ },
+ {
+  "label": "Timing unknown",
+  "at": [
+   629,
+   1260
+  ]
+ },
+ {
+  "label": "AAA Financial Corporation · First move · Baseline unavailable · After · Timing unknown",
+  "flags": "tap",
+  "at": [
+   360,
+   1359
+  ]
+ },
+ {
+  "label": "AAA Financial Corporation",
+  "at": [
+   60,
+   1377
+  ]
+ },
+ {
+  "label": "AAA Financial Corporation",
+  "at": [
+   233,
+   1381
+  ]
+ },
+ {
+  "label": "Baseline unavailable",
+  "at": [
+   467,
+   1371
+  ]
+ },
+ {
+  "label": "Timing unknown",
+  "at": [
+   629,
+   1371
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap,sel",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "sel",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]
