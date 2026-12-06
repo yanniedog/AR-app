@@ -15,6 +15,7 @@ import { buildBrowseRouteParams } from './browseRoute';
 import { effectiveBankInsights, effectiveDeepSearch, effectiveHistoryRibbon } from './proAccess';
 import { deriveDeepAuditInputs, type DeepPerformanceAuditPlan, type DeepAuditSelectionOptions, type DeepAuditDerivedInputs } from './performanceAuditPlan';
 import { capturePreAuditApplicationJournal } from './auditApplicationJournal';
+import { setPerformanceAuditGate } from './performanceAuditGate';
 
 export { PERFORMANCE_AUDIT_SCHEMA_VERSION } from './performanceAuditSchema';
 
@@ -225,8 +226,23 @@ export interface AuditJourneyOptionalData {
   productHistory: boolean;
 }
 
+/** Optional assets the active dataset can populate; the store loads them only from a remote manifest that lists them. */
+export interface AuditOptionalAssetAvailability {
+  bankInsights: boolean;
+  bankHistory: boolean;
+}
+
+export function auditOptionalAssetAvailability(
+  source: string | null | undefined,
+  files: { bank_history?: unknown; history_banks?: unknown } | null | undefined,
+): AuditOptionalAssetAvailability {
+  const remote = source === 'remote';
+  return { bankInsights: remote && !!files?.bank_history, bankHistory: remote && !!files?.history_banks };
+}
+
 export interface PerformanceAuditPreferenceRestoration {
-  setPrefs: (prefs: Partial<Prefs>) => void;
+  setPrefs: (prefs: Partial<Prefs>, options?: { warmAssets?: boolean }) => void;
+  ensureDetails: () => Promise<unknown>;
   ensureSearchIndex: () => Promise<unknown>;
   ensureHistoryBanks: () => Promise<unknown>;
   ensureBankInsights: () => Promise<unknown>;
@@ -237,8 +253,9 @@ export async function restorePerformanceAuditPreferences(
   snapshot: Prefs,
   restoration: PerformanceAuditPreferenceRestoration,
 ): Promise<void> {
-  restoration.setPrefs(snapshot);
+  restoration.setPrefs(snapshot, { warmAssets: false });
   await Promise.all([
+    snapshot.enableDeepSearch || snapshot.profileFilters.accountFeatures.length ? restoration.ensureDetails() : Promise.resolve(),
     snapshot.enableDeepSearch ? restoration.ensureSearchIndex() : Promise.resolve(),
     snapshot.showHistoryRibbon ? restoration.ensureHistoryBanks() : Promise.resolve(),
     snapshot.showHistoryRibbon ? restoration.ensureBankInsights() : Promise.resolve(),
@@ -256,17 +273,20 @@ export function resolveAuditJourneyOptionalData(
     | 'includeNonStandard'
   >,
   hasSearchIndex: boolean,
+  assets: AuditOptionalAssetAvailability = { bankInsights: true, bankHistory: true },
 ): AuditJourneyOptionalData {
   const historyEnabled = effectiveHistoryRibbon(prefs);
   return {
     deepSearch: (journeyId === 'rates' || journeyId.startsWith('rates-')) && hasSearchIndex && effectiveDeepSearch(prefs),
     bankInsights:
+      assets.bankInsights &&
       effectiveBankInsights() &&
       ['market', 'response', 'outlook', 'product', 'lender'].includes(journeyId),
     // Product and lender screens intentionally suppress their deferred history
     // fan-out while an audit is active. Waiting for that suppressed work caused
     // deterministic 30-second false failures on a cold product-history cache.
     bankHistory:
+      assets.bankHistory &&
       historyEnabled &&
       prefs.includeNonStandard &&
       journeyId === 'outlook',
@@ -299,6 +319,7 @@ let pauseCount = 0;
 
 function emit(next: PerformanceAuditState): void {
   auditState = next;
+  setPerformanceAuditGate(next.status === 'queued' || next.status === 'running');
   for (const listener of listeners) listener();
 }
 

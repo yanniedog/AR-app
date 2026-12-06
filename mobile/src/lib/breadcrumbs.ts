@@ -69,6 +69,7 @@ export function buildBreadcrumbs({
   product,
   catalogueProductName,
   rateIndex,
+  catalogueView,
 }: {
   pathname: string;
   section: SectionKey;
@@ -79,12 +80,15 @@ export function buildBreadcrumbs({
   // Only pass display identity from the verified, eligible details catalogue.
   catalogueProductName?: string | null;
   rateIndex?: string;
+  catalogueView?: string;
 }): Breadcrumb[] {
   const route = normalizeAppPath(pathname);
   let trail: Breadcrumb[];
   if (route === '/categories' || route === '/node' || route === '/search') {
     trail = categoryTrail(section, path);
     if (route === '/search') trail.push({ label: 'Search' });
+  } else if (route === '/catalogue' && section === 'Savings' && (catalogueView === 'published' || catalogueView === 'tiers')) {
+    trail = [rates, { label: uiLabel(catalogueView === 'tiers' ? 'All published rates' : 'All published products') }];
   } else if (route.startsWith('/bank/')) {
     trail = [rates, { label: provider ? uiProviderName({ provider }) : uiLabel('Bank') }];
   } else if (route.startsWith('/product/') || route === '/rate-receipt') {

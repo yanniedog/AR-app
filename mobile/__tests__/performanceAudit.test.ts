@@ -40,6 +40,7 @@ import {
   PERFORMANCE_AUDIT_SCHEMA_VERSION,
   requestPerformanceAudit,
   resolveAuditJourneyOptionalData,
+  auditOptionalAssetAvailability,
   restorePerformanceAuditPreferences,
   requiresPerformanceAuditRouteRecovery,
   resumePerformanceAudit,
@@ -73,6 +74,7 @@ describe('performance audit preference restoration', () => {
     const pending: (() => void)[] = [];
     const wait = () => new Promise<void>((resolve) => pending.push(resolve));
     const setPrefs = jest.fn();
+    const ensureDetails = jest.fn(wait);
     const ensureSearchIndex = jest.fn(wait);
     const ensureHistoryBanks = jest.fn(wait);
     const ensureBankInsights = jest.fn(wait);
@@ -82,14 +84,16 @@ describe('performance audit preference restoration', () => {
         enableDeepSearch: true,
         showHistoryRibbon: true,
       },
-      { setPrefs, ensureSearchIndex, ensureHistoryBanks, ensureBankInsights },
+      { setPrefs, ensureDetails, ensureSearchIndex, ensureHistoryBanks, ensureBankInsights },
     );
 
     expect(setPrefs).toHaveBeenCalledTimes(1);
+    expect(ensureDetails).toHaveBeenCalledTimes(1);
+    expect(setPrefs).toHaveBeenCalledWith(expect.objectContaining({ enableDeepSearch: true }), { warmAssets: false });
     expect(ensureSearchIndex).toHaveBeenCalledTimes(1);
     expect(ensureHistoryBanks).toHaveBeenCalledTimes(1);
     expect(ensureBankInsights).toHaveBeenCalledTimes(1);
-    expect(pending).toHaveLength(3);
+    expect(pending).toHaveLength(4);
     let settled = false;
     void restoration.then(() => { settled = true; });
     await Promise.resolve();
@@ -380,6 +384,30 @@ describe('performance audit optional data', () => {
       bankInsights: false,
       bankHistory: false,
       productHistory: false,
+    });
+  });
+
+  it('omits remote-only requirements for bundled, cached or asset-less datasets', () => {
+    const prefs = { ...freeBetaPrefs, includeNonStandard: true };
+    const files = { bank_history: {}, history_banks: {} };
+    for (const unavailable of [
+      auditOptionalAssetAvailability('sample', files),
+      auditOptionalAssetAvailability('cache', files),
+      auditOptionalAssetAvailability('remote', {}),
+      auditOptionalAssetAvailability('remote', null),
+    ]) {
+      expect(unavailable).toEqual({ bankInsights: false, bankHistory: false });
+      expect(resolveAuditJourneyOptionalData('outlook', prefs, true, unavailable)).toEqual(
+        expect.objectContaining({ bankInsights: false, bankHistory: false }),
+      );
+    }
+    const remote = auditOptionalAssetAvailability('remote', files);
+    expect(resolveAuditJourneyOptionalData('outlook', prefs, true, remote)).toEqual(
+      expect.objectContaining({ bankInsights: true, bankHistory: true }),
+    );
+    expect(auditOptionalAssetAvailability('remote', { bank_history: {} })).toEqual({
+      bankInsights: true,
+      bankHistory: false,
     });
   });
 });
