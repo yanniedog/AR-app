@@ -475,6 +475,21 @@ export function reconcileCheckboxRetry(first, retry) {
   }
 }
 
+/** Recover a failed checkbox assertion only from a new observation or verified retry. */
+export async function recoverCheckboxAssertion(step, record, freshNodes, { retain, retry }) {
+  if (uiConditions(freshNodes, [step.then], [step.gone ?? []].flat()).matched) {
+    record.recoveredAssertion = record.error;
+    delete record.error;
+    await retain(freshNodes);
+    return record;
+  }
+  const original = findNode(freshNodes.filter(n => n.pkg === PKG && n.enabled && n.clickable), step.tap);
+  if (!original) return record;
+  const retried = await retry(original);
+  reconcileCheckboxRetry(record, retried);
+  return retried;
+}
+
 export function processSurvivedBoundaryProbe(beforePid, afterPid) {
   return Boolean(beforePid && afterPid && beforePid === afterPid);
 }
@@ -1045,17 +1060,21 @@ class Explorer {
       const saveRetry = step.tap?.label === 'Save' && thenSel?.label === 'Saved' && thenSel?.selected === true;
       if ((checkboxRetry || saveRetry) && rec.error?.startsWith('UI assertion failed:')) {
         const fresh = await dumpUi(Date.now() + 5000);
-        const original = findNode(fresh.nodes.filter(n => n.pkg === PKG && n.enabled && n.clickable), step.tap);
-        if (original) {
-          this.current = fresh;
-          const next = centre(original);
-          const t1 = Date.now();
-          sh(`input tap ${next.join(' ')}`);
-          const retry = await this.record(`${label} again`, { tapped: rec.tapped, retapped: true, at: next }, undefined, t1);
-          await this.postconditions(step, retry);
-          reconcileCheckboxRetry(rec, retry);
-          return retry;
-        }
+        return recoverCheckboxAssertion(step, rec, fresh.nodes, {
+          retain: async nodes => {
+            await this.postconditions(step, rec, nodes);
+            this.current = fresh;
+          },
+          retry: async original => {
+            this.current = fresh;
+            const next = centre(original);
+            const t1 = Date.now();
+            sh(`input tap ${next.join(' ')}`);
+            const retry = await this.record(`${label} again`, { tapped: rec.tapped, retapped: true, at: next }, undefined, t1);
+            await this.postconditions(step, retry);
+            return retry;
+          },
+        });
       }
       return rec;
     }
@@ -1158,13 +1177,13 @@ class Explorer {
   }
 
   /** Observe all conditions in the same hierarchy, including recovery from asynchronous updates. */
-  async postconditions(step, rec) {
+  async postconditions(step, rec, observedNodes) {
     if ((!step.then && !step.gone) || rec.error || !rec.alive) return;
     const required = [step.then ?? []].flat();
     const forbidden = [step.gone ?? []].flat();
     const deadline = Date.now() + (step.thenTimeoutMs ?? 8000);
     const initialNodes = this.current.nodes;
-    let nodes = initialNodes;
+    let nodes = observedNodes ?? initialNodes;
     let lastAvailable;
     let verifiedAfterInitialCapture = false;
     while (true) {
