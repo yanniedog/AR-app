@@ -1,0 +1,502 @@
+[
+ {
+  "label": "Verified · 1.0.506",
+  "at": [
+   384,
+   117
+  ]
+ },
+ {
+  "label": "Install verified update",
+  "flags": "tap",
+  "at": [
+   304,
+   201
+  ]
+ },
+ {
+  "label": "Install",
+  "at": [
+   304,
+   201
+  ]
+ },
+ {
+  "label": "Dismiss update banner",
+  "flags": "tap",
+  "at": [
+   644,
+   201
+  ]
+ },
+ {
+  "label": "Rates",
+  "at": [
+   361,
+   331
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   673,
+   331
+  ]
+ },
+ {
+  "label": "Home loans",
+  "flags": "tap",
+  "at": [
+   134,
+   459
+  ]
+ },
+ {
+  "label": "Home loans",
+  "at": [
+   133,
+   457
+  ]
+ },
+ {
+  "label": "Savings",
+  "flags": "tap",
+  "at": [
+   360,
+   459
+  ]
+ },
+ {
+  "label": "Savings",
+  "at": [
+   360,
+   457
+  ]
+ },
+ {
+  "label": "Term deposits",
+  "flags": "tap,sel",
+  "at": [
+   587,
+   459
+  ]
+ },
+ {
+  "label": "Term deposits",
+  "flags": "sel",
+  "at": [
+   586,
+   457
+  ]
+ },
+ {
+  "label": "Observed: 6 Dec 2026 · Partial",
+  "id": "rates-observation-header",
+  "at": [
+   360,
+   547
+  ]
+ },
+ {
+  "label": "Search",
+  "flags": "tap",
+  "at": [
+   386,
+   645
+  ]
+ },
+ {
+  "label": "Temporary filters",
+  "flags": "tap",
+  "at": [
+   80,
+   767
+  ]
+ },
+ {
+  "label": "Filter",
+  "at": [
+   80,
+   789
+  ]
+ },
+ {
+  "label": "Sort · Advertised rate",
+  "flags": "tap",
+  "at": [
+   218,
+   767
+  ]
+ },
+ {
+  "label": "Advertised",
+  "at": [
+   218,
+   789
+  ]
+ },
+ {
+  "label": "Compare",
+  "flags": "tap",
+  "at": [
+   378,
+   767
+  ]
+ },
+ {
+  "label": "Compare",
+  "at": [
+   378,
+   789
+  ]
+ },
+ {
+  "label": "Lenders",
+  "flags": "tap",
+  "at": [
+   520,
+   767
+  ]
+ },
+ {
+  "label": "Lenders",
+  "at": [
+   520,
+   789
+  ]
+ },
+ {
+  "label": "Search actions",
+  "flags": "tap",
+  "at": [
+   640,
+   767
+  ]
+ },
+ {
+  "label": "More",
+  "at": [
+   640,
+   789
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   1112
+  ]
+ },
+ {
+  "label": "View AMP Bank GO · History · Freshness · Unknown",
+  "flags": "tap",
+  "at": [
+   104,
+   579
+  ]
+ },
+ {
+  "label": "AMP Bank GO 12 Month Term Deposit, AMP Bank GO, Rate 5.70%, 1 yr · at maturity, Tier #1, Observed: 6 Dec 2026, Freshness",
+  "id": "rate-card-TD",
+  "flags": "tap",
+  "at": [
+   384,
+   579
+  ]
+ },
+ {
+  "label": "Save, AMP Bank GO 12 Month Term Deposit, AMP Bank GO, Rate 5.70%",
+  "id": "rate-save:AMP%20Bank%20GO%7C282bc819-b61b-4233-b53b-290808bcb9f3%7CTERM_DEPOSITS%7CAMP%20Bank%20GO%2012%20Month%20Term%20Deposit:1",
+  "flags": "tap",
+  "at": [
+   640,
+   572
+  ]
+ },
+ {
+  "label": "View Australian Military Bank · History · Freshness · Unknown",
+  "flags": "tap",
+  "at": [
+   104,
+   651
+  ]
+ },
+ {
+  "label": "Investment Plus, Australian Military Bank, Rate 5.70%, 6 mo · $1k+ · at maturity, Tier #32, Advertised rate ↑ 25 bps · 2",
+  "id": "rate-card-TD",
+  "flags": "tap",
+  "at": [
+   384,
+   651
+  ]
+ },
+ {
+  "label": "AMB · Investment Plus",
+  "id": "compact-product-name",
+  "at": [
+   384,
+   609
+  ]
+ },
+ {
+  "label": "Save, Investment Plus, Australian Military Bank, Rate 5.70%",
+  "id": "rate-save:Australian%20Military%20Bank%7Cc70ea9ac-cf01-49ff-a100-b59a953ff33a%7CTERM_DEPOSITS%7CInvestment%20Plus:32",
+  "flags": "tap",
+  "at": [
+   640,
+   644
+  ]
+ },
+ {
+  "label": "View Heartland · History · Freshness · Unknown",
+  "flags": "tap",
+  "at": [
+   104,
+   795
+  ]
+ },
+ {
+  "label": "Term Deposit, Heartland, Rate 5.70%, 9 mo · $5k+ · Unknown · Conditions: Unverified, Tier #8, Observed: 6 Dec 2026, Fres",
+  "id": "rate-card-TD",
+  "flags": "tap",
+  "at": [
+   384,
+   795
+  ]
+ },
+ {
+  "label": "Heart · Term Deposit",
+  "id": "compact-product-name",
+  "at": [
+   384,
+   753
+  ]
+ },
+ {
+  "label": "Save, Term Deposit, Heartland, Rate 5.70%, 9 mo",
+  "id": "rate-save:Heartland%7CTD01.1%7CTERM_DEPOSITS%7CTerm%20Deposit:8",
+  "flags": "tap",
+  "at": [
+   640,
+   788
+  ]
+ },
+ {
+  "label": "View Judo Bank · History · Freshness · Unknown",
+  "flags": "tap",
+  "at": [
+   104,
+   867
+  ]
+ },
+ {
+  "label": "Personal Term Deposits, Judo Bank, Rate 5.70%, 7 mo · at maturity · Conditions: Unverified, Tier #30, Advertised rate ↑ ",
+  "id": "rate-card-TD",
+  "flags": "tap",
+  "at": [
+   384,
+   867
+  ]
+ },
+ {
+  "label": "Judo · Personal Term Deposits",
+  "id": "compact-product-name",
+  "at": [
+   384,
+   825
+  ]
+ },
+ {
+  "label": "Save, Personal Term Deposits, Judo Bank, Rate 5.70%",
+  "id": "rate-save:Judo%20Bank%7C09c281bb-27cb-4daf-88f4-067e28d37ea4%7CTERM_DEPOSITS%7CPersonal%20Term%20Deposits:30",
+  "flags": "tap",
+  "at": [
+   640,
+   860
+  ]
+ },
+ {
+  "label": "View Southern Cross Credit Union · History · Freshness · Unknown",
+  "flags": "tap",
+  "at": [
+   104,
+   984
+  ]
+ },
+ {
+  "label": "TERM DEPOSIT, Southern Cross Credit Union, Rate 5.70%, 1 yr · $5k–$20m · at maturity · Conditions: Unverified, Tier #18,",
+  "id": "rate-card-TD",
+  "flags": "tap",
+  "at": [
+   384,
+   984
+  ]
+ },
+ {
+  "label": "SCCU · TERM DEPOSIT",
+  "id": "compact-product-name",
+  "at": [
+   384,
+   943
+  ]
+ },
+ {
+  "label": "Save, TERM DEPOSIT, Southern Cross Credit Union, Rate 5.70%, Rate index 18",
+  "id": "rate-save:Southern%20Cross%20Credit%20Union%7CSTANDARD_TERM_DEPOSIT%7CTERM_DEPOSITS%7CTERM%20DEPOSIT:18",
+  "flags": "tap",
+  "at": [
+   640,
+   984
+  ]
+ },
+ {
+  "label": "View Southern Cross Credit Union · History · Freshness · Unknown",
+  "flags": "tap",
+  "at": [
+   104,
+   1128
+  ]
+ },
+ {
+  "label": "TERM DEPOSIT, Southern Cross Credit Union, Rate 5.70%, 1 yr · $5k–$20m · Monthly · Conditions: Unverified, Tier #19, Adv",
+  "id": "rate-card-TD",
+  "flags": "tap",
+  "at": [
+   384,
+   1128
+  ]
+ },
+ {
+  "label": "SCCU · TERM DEPOSIT",
+  "id": "compact-product-name",
+  "at": [
+   384,
+   1087
+  ]
+ },
+ {
+  "label": "Save, TERM DEPOSIT, Southern Cross Credit Union, Rate 5.70%, Rate index 19",
+  "id": "rate-save:Southern%20Cross%20Credit%20Union%7CSTANDARD_TERM_DEPOSIT%7CTERM_DEPOSITS%7CTERM%20DEPOSIT:19",
+  "flags": "tap",
+  "at": [
+   640,
+   1128
+  ]
+ },
+ {
+  "label": "View Bank First · History · Freshness · Unknown",
+  "flags": "tap",
+  "at": [
+   104,
+   1272
+  ]
+ },
+ {
+  "label": "270 Day Term Deposit, Bank First, Rate 5.65%, 270 days · $500–$10m · at maturity, Tier #1, Advertised rate ↑ 25 bps · 18",
+  "id": "rate-card-TD",
+  "flags": "tap",
+  "at": [
+   384,
+   1272
+  ]
+ },
+ {
+  "label": "BFirst · 270 Day Term Deposit",
+  "id": "compact-product-name",
+  "at": [
+   384,
+   1231
+  ]
+ },
+ {
+  "label": "Save, 270 Day Term Deposit, Bank First, Rate 5.65%",
+  "id": "rate-save:Bank%20First%7Cf5ff9e62-493b-47e6-9c13-62cc0a829aa7%7CTERM_DEPOSITS%7C270%20Day%20Term%20Deposit:1",
+  "flags": "tap",
+  "at": [
+   640,
+   1272
+  ]
+ },
+ {
+  "label": "View Australian Military Bank · History · Freshness · Unknown",
+  "flags": "tap",
+  "at": [
+   104,
+   1372
+  ]
+ },
+ {
+  "label": "Income Plus, Australian Military Bank, Rate 5.60%, 6 mo · $1k+ · Monthly, Tier #9, Observed: 6 Dec 2026, Freshness · Unk",
+  "id": "rate-card-TD",
+  "flags": "tap",
+  "at": [
+   384,
+   1372
+  ]
+ },
+ {
+  "label": "AMB · Income Plus",
+  "id": "compact-product-name",
+  "at": [
+   384,
+   1374
+  ]
+ },
+ {
+  "label": "Save, Income Plus, Australian Military Bank, Rate 5.60%",
+  "id": "rate-save:Australian%20Military%20Bank%7C3b2158a8-34ee-4cb2-870d-1b741ad6e77e%7CTERM_DEPOSITS%7CIncome%20Plus:9",
+  "flags": "tap",
+  "at": [
+   640,
+   1380
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap,sel",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "sel",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]
