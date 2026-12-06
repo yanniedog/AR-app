@@ -1,0 +1,333 @@
+[
+ {
+  "label": "",
+  "flags": "tap",
+  "at": [
+   360,
+   800
+  ]
+ },
+ {
+  "label": "Temporary filters",
+  "at": [
+   300,
+   224
+  ]
+ },
+ {
+  "label": "Close Temporary filters",
+  "flags": "tap",
+  "at": [
+   640,
+   224
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   859
+  ]
+ },
+ {
+  "label": "Availability",
+  "at": [
+   360,
+   341
+  ]
+ },
+ {
+  "label": "Listed rate",
+  "flags": "tap,sel",
+  "at": [
+   190,
+   425
+  ]
+ },
+ {
+  "label": "Listed rate",
+  "at": [
+   190,
+   423
+  ]
+ },
+ {
+  "label": "No listed rate",
+  "flags": "tap",
+  "at": [
+   530,
+   425
+  ]
+ },
+ {
+  "label": "No listed rate",
+  "at": [
+   530,
+   423
+  ]
+ },
+ {
+  "label": "Only rates on lender website",
+  "flags": "tap,on",
+  "at": [
+   360,
+   537
+  ]
+ },
+ {
+  "label": "Only rates on lender website",
+  "at": [
+   303,
+   537
+  ]
+ },
+ {
+  "label": "Account type",
+  "at": [
+   360,
+   653
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   741
+  ]
+ },
+ {
+  "label": "Ongoing",
+  "flags": "tap",
+  "at": [
+   108,
+   741
+  ]
+ },
+ {
+  "label": "Ongoing",
+  "at": [
+   108,
+   741
+  ]
+ },
+ {
+  "label": "Bonus rate",
+  "flags": "tap",
+  "at": [
+   290,
+   741
+  ]
+ },
+ {
+  "label": "Bonus rate",
+  "at": [
+   290,
+   741
+  ]
+ },
+ {
+  "label": "Introductory",
+  "flags": "tap",
+  "at": [
+   495,
+   741
+  ]
+ },
+ {
+  "label": "Introductory",
+  "at": [
+   495,
+   741
+  ]
+ },
+ {
+  "label": "Account features",
+  "at": [
+   360,
+   857
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   945
+  ]
+ },
+ {
+  "label": "Bill payment",
+  "flags": "tap",
+  "at": [
+   133,
+   945
+  ]
+ },
+ {
+  "label": "Bill payment",
+  "at": [
+   133,
+   945
+  ]
+ },
+ {
+  "label": "Card access",
+  "flags": "tap",
+  "at": [
+   350,
+   945
+  ]
+ },
+ {
+  "label": "Card access",
+  "at": [
+   350,
+   945
+  ]
+ },
+ {
+  "label": "Digital banking",
+  "flags": "tap",
+  "at": [
+   577,
+   945
+  ]
+ },
+ {
+  "label": "Digital banking",
+  "at": [
+   582,
+   945
+  ]
+ },
+ {
+  "label": "Early / extra repayments",
+  "flags": "tap",
+  "at": [
+   701,
+   945
+  ]
+ },
+ {
+  "label": "Eligibility",
+  "at": [
+   360,
+   1061
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   1149
+  ]
+ },
+ {
+  "label": "Business applicants",
+  "flags": "tap",
+  "at": [
+   180,
+   1149
+  ]
+ },
+ {
+  "label": "Business applicants",
+  "at": [
+   180,
+   1149
+  ]
+ },
+ {
+  "label": "Employment status",
+  "flags": "tap",
+  "at": [
+   487,
+   1149
+  ]
+ },
+ {
+  "label": "Employment status",
+  "at": [
+   487,
+   1149
+  ]
+ },
+ {
+  "label": "Individual applicants",
+  "flags": "tap",
+  "at": [
+   668,
+   1149
+  ]
+ },
+ {
+  "label": "Individual applicants",
+  "at": [
+   680,
+   1149
+  ]
+ },
+ {
+  "label": "Show Published details",
+  "flags": "tap",
+  "at": [
+   360,
+   1342
+  ]
+ },
+ {
+  "label": "Published details",
+  "at": [
+   328,
+   1342
+  ]
+ },
+ {
+  "label": "Lenders",
+  "at": [
+   360,
+   1458
+  ]
+ },
+ {
+  "label": "Search lenders",
+  "flags": "tap",
+  "at": [
+   386,
+   1493
+  ]
+ },
+ {
+  "label": "Reset",
+  "flags": "tap",
+  "at": [
+   154,
+   1502
+  ]
+ },
+ {
+  "label": "Reset",
+  "at": [
+   154,
+   1503
+  ]
+ },
+ {
+  "label": "Show 338 rates",
+  "flags": "tap",
+  "at": [
+   494,
+   1502
+  ]
+ },
+ {
+  "label": "Show 338 rates",
+  "at": [
+   494,
+   1503
+  ]
+ }
+]
