@@ -1,0 +1,446 @@
+[
+ {
+  "label": "Rates",
+  "at": [
+   361,
+   149
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   673,
+   149
+  ]
+ },
+ {
+  "label": "Home loans",
+  "flags": "tap",
+  "at": [
+   134,
+   277
+  ]
+ },
+ {
+  "label": "Home loans",
+  "at": [
+   133,
+   275
+  ]
+ },
+ {
+  "label": "Savings",
+  "flags": "tap",
+  "at": [
+   360,
+   277
+  ]
+ },
+ {
+  "label": "Savings",
+  "at": [
+   360,
+   275
+  ]
+ },
+ {
+  "label": "Term deposits",
+  "flags": "tap,sel",
+  "at": [
+   587,
+   277
+  ]
+ },
+ {
+  "label": "Term deposits",
+  "flags": "sel",
+  "at": [
+   586,
+   275
+  ]
+ },
+ {
+  "label": "Observed: 6 Dec 2026 · Partial",
+  "id": "rates-observation-header",
+  "at": [
+   360,
+   365
+  ]
+ },
+ {
+  "label": "Search",
+  "flags": "tap",
+  "at": [
+   386,
+   463
+  ]
+ },
+ {
+  "label": "Temporary filters",
+  "flags": "tap",
+  "at": [
+   80,
+   585
+  ]
+ },
+ {
+  "label": "Filter",
+  "at": [
+   80,
+   607
+  ]
+ },
+ {
+  "label": "Sort · Advertised rate",
+  "flags": "tap",
+  "at": [
+   218,
+   585
+  ]
+ },
+ {
+  "label": "Advertised",
+  "at": [
+   218,
+   607
+  ]
+ },
+ {
+  "label": "Compare",
+  "flags": "tap",
+  "at": [
+   378,
+   585
+  ]
+ },
+ {
+  "label": "Compare",
+  "at": [
+   378,
+   607
+  ]
+ },
+ {
+  "label": "Lenders",
+  "flags": "tap",
+  "at": [
+   520,
+   585
+  ]
+ },
+ {
+  "label": "Lenders",
+  "at": [
+   520,
+   607
+  ]
+ },
+ {
+  "label": "Search actions",
+  "flags": "tap",
+  "at": [
+   640,
+   585
+  ]
+ },
+ {
+  "label": "More",
+  "at": [
+   640,
+   607
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   1021
+  ]
+ },
+ {
+  "label": "View Heartland · History · Freshness · Unknown",
+  "flags": "tap",
+  "at": [
+   104,
+   594
+  ]
+ },
+ {
+  "label": "Term Deposit, Heartland, Rate 5.70%, 6 mo · $5k+ · Unknown · Conditions: Unverified, Tier #3, Observed: 6 Dec 2026 · Par",
+  "id": "rate-card-TD",
+  "flags": "tap",
+  "at": [
+   384,
+   594
+  ]
+ },
+ {
+  "label": "Heart · Term Deposit",
+  "id": "compact-product-name",
+  "at": [
+   384,
+   552
+  ]
+ },
+ {
+  "label": "Save, Term Deposit, Heartland, Rate 5.70%, 6 mo",
+  "id": "rate-save:Heartland%7CTD01.1%7CTERM_DEPOSITS%7CTerm%20Deposit:3",
+  "flags": "tap",
+  "at": [
+   640,
+   586
+  ]
+ },
+ {
+  "label": "View Heartland · History · Freshness · Unknown",
+  "flags": "tap",
+  "at": [
+   104,
+   666
+  ]
+ },
+ {
+  "label": "Term Deposit, Heartland, Rate 5.70%, 9 mo · $5k+ · Unknown · Conditions: Unverified, Tier #8, Observed: 6 Dec 2026 · Par",
+  "id": "rate-card-TD",
+  "flags": "tap",
+  "at": [
+   384,
+   666
+  ]
+ },
+ {
+  "label": "Heart · Term Deposit",
+  "id": "compact-product-name",
+  "at": [
+   384,
+   624
+  ]
+ },
+ {
+  "label": "Save, Term Deposit, Heartland, Rate 5.70%, 9 mo",
+  "id": "rate-save:Heartland%7CTD01.1%7CTERM_DEPOSITS%7CTerm%20Deposit:8",
+  "flags": "tap",
+  "at": [
+   640,
+   658
+  ]
+ },
+ {
+  "label": "View Judo Bank · History · Freshness · Unknown",
+  "flags": "tap",
+  "at": [
+   104,
+   763
+  ]
+ },
+ {
+  "label": "Personal Term Deposits, Judo Bank, Rate 5.70%, 7 mo · at maturity · Conditions: Unverified, Tier #30, Advertised rate ↑ ",
+  "id": "rate-card-TD",
+  "flags": "tap",
+  "at": [
+   384,
+   763
+  ]
+ },
+ {
+  "label": "Judo · Personal Term Deposits",
+  "id": "compact-product-name",
+  "at": [
+   384,
+   722
+  ]
+ },
+ {
+  "label": "Save, Personal Term Deposits, Judo Bank, Rate 5.70%",
+  "id": "rate-save:Judo%20Bank%7C09c281bb-27cb-4daf-88f4-067e28d37ea4%7CTERM_DEPOSITS%7CPersonal%20Term%20Deposits:30",
+  "flags": "tap",
+  "at": [
+   640,
+   763
+  ]
+ },
+ {
+  "label": "View Southern Cross Credit Union · History · Freshness · Unknown",
+  "flags": "tap",
+  "at": [
+   104,
+   907
+  ]
+ },
+ {
+  "label": "TERM DEPOSIT, Southern Cross Credit Union, Rate 5.70%, 1 yr · $5k–$20m · at maturity · Conditions: Unverified, Tier #18,",
+  "id": "rate-card-TD",
+  "flags": "tap",
+  "at": [
+   384,
+   907
+  ]
+ },
+ {
+  "label": "SCCU · TERM DEPOSIT",
+  "id": "compact-product-name",
+  "at": [
+   384,
+   866
+  ]
+ },
+ {
+  "label": "Save, TERM DEPOSIT, Southern Cross Credit Union, Rate 5.70%, Rate index 18",
+  "id": "rate-save:Southern%20Cross%20Credit%20Union%7CSTANDARD_TERM_DEPOSIT%7CTERM_DEPOSITS%7CTERM%20DEPOSIT:18",
+  "flags": "tap",
+  "at": [
+   640,
+   907
+  ]
+ },
+ {
+  "label": "View Southern Cross Credit Union · History · Freshness · Unknown",
+  "flags": "tap",
+  "at": [
+   104,
+   1051
+  ]
+ },
+ {
+  "label": "TERM DEPOSIT, Southern Cross Credit Union, Rate 5.70%, 1 yr · $5k–$20m · Monthly · Conditions: Unverified, Tier #19, Adv",
+  "id": "rate-card-TD",
+  "flags": "tap",
+  "at": [
+   384,
+   1051
+  ]
+ },
+ {
+  "label": "SCCU · TERM DEPOSIT",
+  "id": "compact-product-name",
+  "at": [
+   384,
+   1010
+  ]
+ },
+ {
+  "label": "Save, TERM DEPOSIT, Southern Cross Credit Union, Rate 5.70%, Rate index 19",
+  "id": "rate-save:Southern%20Cross%20Credit%20Union%7CSTANDARD_TERM_DEPOSIT%7CTERM_DEPOSITS%7CTERM%20DEPOSIT:19",
+  "flags": "tap",
+  "at": [
+   640,
+   1051
+  ]
+ },
+ {
+  "label": "View Bank First · History · Freshness · Unknown",
+  "flags": "tap",
+  "at": [
+   104,
+   1195
+  ]
+ },
+ {
+  "label": "270 Day Term Deposit, Bank First, Rate 5.65%, 270 days · $500–$10m · at maturity, Tier #1, Advertised rate ↑ 25 bps · 18",
+  "id": "rate-card-TD",
+  "flags": "tap",
+  "at": [
+   384,
+   1195
+  ]
+ },
+ {
+  "label": "BFirst · 270 Day Term Deposit",
+  "id": "compact-product-name",
+  "at": [
+   384,
+   1154
+  ]
+ },
+ {
+  "label": "Save, 270 Day Term Deposit, Bank First, Rate 5.65%",
+  "id": "rate-save:Bank%20First%7Cf5ff9e62-493b-47e6-9c13-62cc0a829aa7%7CTERM_DEPOSITS%7C270%20Day%20Term%20Deposit:1",
+  "flags": "tap",
+  "at": [
+   640,
+   1195
+  ]
+ },
+ {
+  "label": "View Australian Military Bank · History · Freshness · Unknown",
+  "flags": "tap",
+  "at": [
+   104,
+   1334
+  ]
+ },
+ {
+  "label": "Income Plus, Australian Military Bank, Rate 5.60%, 6 mo · $1k+ · Monthly, Tier #9, Observed: 6 Dec 2026 · Partial, Fresh",
+  "id": "rate-card-TD",
+  "flags": "tap",
+  "at": [
+   384,
+   1334
+  ]
+ },
+ {
+  "label": "AMB · Income Plus",
+  "id": "compact-product-name",
+  "at": [
+   384,
+   1298
+  ]
+ },
+ {
+  "label": "Save, Income Plus, Australian Military Bank, Rate 5.60%",
+  "id": "rate-save:Australian%20Military%20Bank%7C3b2158a8-34ee-4cb2-870d-1b741ad6e77e%7CTERM_DEPOSITS%7CIncome%20Plus:9",
+  "flags": "tap",
+  "at": [
+   640,
+   1339
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap,sel",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "sel",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]

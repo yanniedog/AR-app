@@ -1,0 +1,139 @@
+[
+ {
+  "label": "Navigate up",
+  "flags": "tap",
+  "at": [
+   56,
+   141
+  ]
+ },
+ {
+  "label": "Compare",
+  "at": [
+   234,
+   141
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   640,
+   141
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   899
+  ]
+ },
+ {
+  "label": "Differences",
+  "at": [
+   360,
+   253
+  ]
+ },
+ {
+  "label": "MoveBank · Owner Occupier P&I No Offset Mortgage · 1 / 2",
+  "at": [
+   360,
+   951
+  ]
+ },
+ {
+  "label": "MoveBank · Owner Occupier P&I No Offset Mortgage",
+  "flags": "tap",
+  "at": [
+   360,
+   404
+  ]
+ },
+ {
+  "label": "MoveBank",
+  "at": [
+   68,
+   370
+  ]
+ },
+ {
+  "label": "Owner Occupier P&I No Offset Mortgage",
+  "at": [
+   324,
+   382
+  ]
+ },
+ {
+  "label": "Lowest rate",
+  "at": [
+   616,
+   361
+  ]
+ },
+ {
+  "label": "MoveBank",
+  "at": [
+   324,
+   454
+  ]
+ },
+ {
+  "label": "Comparison rate",
+  "at": [
+   360,
+   522
+  ]
+ },
+ {
+  "label": "6.39%",
+  "at": [
+   360,
+   586
+  ]
+ },
+ {
+  "label": "Payable rate",
+  "at": [
+   360,
+   674
+  ]
+ },
+ {
+  "label": "6.64%",
+  "at": [
+   360,
+   714
+  ]
+ },
+ {
+  "label": "Term",
+  "at": [
+   360,
+   787
+  ]
+ },
+ {
+  "label": "5 yrs",
+  "at": [
+   360,
+   827
+  ]
+ },
+ {
+  "label": "Fees",
+  "at": [
+   360,
+   900
+  ]
+ },
+ {
+  "label": "Upfront fee: $132 · Conditions: Unverified · Valuation fee · Other fee: Unknown · Conditions: Unverified · Other fee: Un",
+  "at": [
+   360,
+   1260
+  ]
+ }
+]
