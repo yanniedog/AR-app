@@ -1,0 +1,257 @@
+[
+ {
+  "label": "Navigate up",
+  "flags": "tap",
+  "at": [
+   56,
+   141
+  ]
+ },
+ {
+  "label": "Momentum Home Loan 60-80LVR - Owner Occupier - Variable - P&I SO",
+  "at": [
+   318,
+   142
+  ]
+ },
+ {
+  "label": "Share",
+  "flags": "tap",
+  "at": [
+   540,
+   141
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   640,
+   141
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   795
+  ]
+ },
+ {
+  "label": "Hide Eligibility",
+  "flags": "tap",
+  "at": [
+   360,
+   241
+  ]
+ },
+ {
+  "label": "Eligibility",
+  "at": [
+   328,
+   221
+  ]
+ },
+ {
+  "label": "Individual applicants",
+  "at": [
+   190,
+   321
+  ]
+ },
+ {
+  "label": "Required",
+  "at": [
+   530,
+   321
+  ]
+ },
+ {
+  "label": "Minimum age",
+  "at": [
+   190,
+   381
+  ]
+ },
+ {
+  "label": "18 years",
+  "at": [
+   530,
+   381
+  ]
+ },
+ {
+  "label": "Employment status",
+  "at": [
+   190,
+   441
+  ]
+ },
+ {
+  "label": "Unknown",
+  "at": [
+   530,
+   441
+  ]
+ },
+ {
+  "label": "Residency status",
+  "at": [
+   190,
+   501
+  ]
+ },
+ {
+  "label": "Permanent resident",
+  "at": [
+   530,
+   501
+  ]
+ },
+ {
+  "label": "Other criterion · 2",
+  "at": [
+   190,
+   561
+  ]
+ },
+ {
+  "label": "Unknown",
+  "at": [
+   530,
+   561
+  ]
+ },
+ {
+  "label": "Hide Constraints",
+  "flags": "tap",
+  "at": [
+   360,
+   790
+  ]
+ },
+ {
+  "label": "Constraints",
+  "at": [
+   328,
+   790
+  ]
+ },
+ {
+  "label": "Opening balance",
+  "at": [
+   190,
+   890
+  ]
+ },
+ {
+  "label": "100,000",
+  "at": [
+   530,
+   890
+  ]
+ },
+ {
+  "label": "Maximum balance",
+  "at": [
+   190,
+   950
+  ]
+ },
+ {
+  "label": "$5,000k",
+  "at": [
+   530,
+   950
+  ]
+ },
+ {
+  "label": "Minimum LVR",
+  "at": [
+   190,
+   1010
+  ]
+ },
+ {
+  "label": "60.0%",
+  "at": [
+   530,
+   1010
+  ]
+ },
+ {
+  "label": "Maximum LVR",
+  "at": [
+   190,
+   1070
+  ]
+ },
+ {
+  "label": "80.0%",
+  "at": [
+   530,
+   1070
+  ]
+ },
+ {
+  "label": "Show Terms",
+  "flags": "tap",
+  "at": [
+   360,
+   1299
+  ]
+ },
+ {
+  "label": "Terms",
+  "at": [
+   328,
+   1299
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap,sel",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]
