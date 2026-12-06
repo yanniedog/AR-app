@@ -1,0 +1,585 @@
+[
+ {
+  "label": "Verified · 1.0.509",
+  "at": [
+   384,
+   117
+  ]
+ },
+ {
+  "label": "Install verified update",
+  "flags": "tap",
+  "at": [
+   304,
+   201
+  ]
+ },
+ {
+  "label": "Install",
+  "at": [
+   304,
+   201
+  ]
+ },
+ {
+  "label": "Dismiss update banner",
+  "flags": "tap",
+  "at": [
+   644,
+   201
+  ]
+ },
+ {
+  "label": "Rates",
+  "at": [
+   361,
+   331
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   673,
+   331
+  ]
+ },
+ {
+  "label": "Home loans",
+  "flags": "tap,sel",
+  "at": [
+   134,
+   459
+  ]
+ },
+ {
+  "label": "Home loans",
+  "at": [
+   133,
+   457
+  ]
+ },
+ {
+  "label": "Savings",
+  "flags": "tap",
+  "at": [
+   360,
+   459
+  ]
+ },
+ {
+  "label": "Savings",
+  "at": [
+   360,
+   457
+  ]
+ },
+ {
+  "label": "Term deposits",
+  "flags": "tap",
+  "at": [
+   587,
+   459
+  ]
+ },
+ {
+  "label": "Term deposits",
+  "at": [
+   586,
+   457
+  ]
+ },
+ {
+  "label": "Observed: 6 Dec 2026 · Partial",
+  "id": "rates-observation-header",
+  "at": [
+   360,
+   547
+  ]
+ },
+ {
+  "label": "Search",
+  "flags": "tap",
+  "at": [
+   386,
+   645
+  ]
+ },
+ {
+  "label": "Temporary filters",
+  "flags": "tap",
+  "at": [
+   80,
+   767
+  ]
+ },
+ {
+  "label": "Filter",
+  "at": [
+   80,
+   789
+  ]
+ },
+ {
+  "label": "Sort",
+  "flags": "tap,off",
+  "at": [
+   200,
+   767
+  ]
+ },
+ {
+  "label": "Sort",
+  "at": [
+   200,
+   789
+  ]
+ },
+ {
+  "label": "Compare",
+  "flags": "tap,off",
+  "at": [
+   340,
+   767
+  ]
+ },
+ {
+  "label": "Compare",
+  "at": [
+   340,
+   789
+  ]
+ },
+ {
+  "label": "Lenders",
+  "flags": "tap",
+  "at": [
+   495,
+   767
+  ]
+ },
+ {
+  "label": "Lenders",
+  "at": [
+   495,
+   789
+  ]
+ },
+ {
+  "label": "Moved · Since last visit",
+  "id": "rates-moved-since-visit",
+  "flags": "tap,off",
+  "at": [
+   634,
+   767
+  ]
+ },
+ {
+  "label": "Moved",
+  "at": [
+   634,
+   789
+  ]
+ },
+ {
+  "label": "Search actions",
+  "flags": "tap",
+  "at": [
+   80,
+   867
+  ]
+ },
+ {
+  "label": "More",
+  "at": [
+   80,
+   889
+  ]
+ },
+ {
+  "label": "311 products",
+  "at": [
+   360,
+   951
+  ]
+ },
+ {
+  "label": "Clear all filters",
+  "flags": "tap",
+  "at": [
+   360,
+   1037
+  ]
+ },
+ {
+  "label": "Clear all filters",
+  "at": [
+   386,
+   1037
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   1247
+  ]
+ },
+ {
+  "label": "Better Home Loan 80% LVR P&I - Investment, Police Credit Union Limited, RESIDENTIAL_MORTGAGES, No listed rate",
+  "flags": "tap",
+  "at": [
+   360,
+   701
+  ]
+ },
+ {
+  "label": "No listed rate",
+  "at": [
+   384,
+   695
+  ]
+ },
+ {
+  "label": "Better Home Loan 90% LVR - Owner Occupied, Police Credit Union Limited, RESIDENTIAL_MORTGAGES, No listed rate",
+  "flags": "tap",
+  "at": [
+   360,
+   773
+  ]
+ },
+ {
+  "label": "Better Home Loan 90% LVR - Owner Occupied",
+  "at": [
+   384,
+   727
+  ]
+ },
+ {
+  "label": "RESIDENTIAL_MORTGAGES",
+  "at": [
+   384,
+   747
+  ]
+ },
+ {
+  "label": "No listed rate",
+  "at": [
+   384,
+   767
+  ]
+ },
+ {
+  "label": "Better Home Loan 90% LVR IO - Investment, Police Credit Union Limited, RESIDENTIAL_MORTGAGES, No listed rate",
+  "flags": "tap",
+  "at": [
+   360,
+   845
+  ]
+ },
+ {
+  "label": "Better Home Loan 90% LVR IO - Investment",
+  "at": [
+   384,
+   799
+  ]
+ },
+ {
+  "label": "RESIDENTIAL_MORTGAGES",
+  "at": [
+   384,
+   819
+  ]
+ },
+ {
+  "label": "No listed rate",
+  "at": [
+   384,
+   839
+  ]
+ },
+ {
+  "label": "Better Home Loan 90% LVR P&I - Investment, Police Credit Union Limited, RESIDENTIAL_MORTGAGES, No listed rate",
+  "flags": "tap",
+  "at": [
+   360,
+   917
+  ]
+ },
+ {
+  "label": "Better Home Loan 90% LVR P&I - Investment",
+  "at": [
+   384,
+   871
+  ]
+ },
+ {
+  "label": "RESIDENTIAL_MORTGAGES",
+  "at": [
+   384,
+   891
+  ]
+ },
+ {
+  "label": "No listed rate",
+  "at": [
+   384,
+   911
+  ]
+ },
+ {
+  "label": "Better Home Loan 95% LVR - First Home Buyer, Police Credit Union Limited, RESIDENTIAL_MORTGAGES, No listed rate",
+  "flags": "tap",
+  "at": [
+   360,
+   989
+  ]
+ },
+ {
+  "label": "Better Home Loan 95% LVR - First Home Buyer",
+  "at": [
+   384,
+   943
+  ]
+ },
+ {
+  "label": "RESIDENTIAL_MORTGAGES",
+  "at": [
+   384,
+   963
+  ]
+ },
+ {
+  "label": "No listed rate",
+  "at": [
+   384,
+   983
+  ]
+ },
+ {
+  "label": "Bills account, ubank, TRANS_AND_SAVINGS_ACCOUNTS, No listed rate",
+  "flags": "tap",
+  "at": [
+   360,
+   1061
+  ]
+ },
+ {
+  "label": "Bills account",
+  "at": [
+   384,
+   1015
+  ]
+ },
+ {
+  "label": "TRANS_AND_SAVINGS_ACCOUNTS",
+  "at": [
+   384,
+   1035
+  ]
+ },
+ {
+  "label": "No listed rate",
+  "at": [
+   384,
+   1055
+  ]
+ },
+ {
+  "label": "1–20 / 311 products",
+  "at": [
+   161,
+   1093
+  ]
+ },
+ {
+  "label": "Products per page",
+  "at": [
+   146,
+   1121
+  ]
+ },
+ {
+  "label": "10",
+  "flags": "tap",
+  "at": [
+   190,
+   1203
+  ]
+ },
+ {
+  "label": "10",
+  "at": [
+   190,
+   1201
+  ]
+ },
+ {
+  "label": "20",
+  "flags": "tap,sel",
+  "at": [
+   530,
+   1203
+  ]
+ },
+ {
+  "label": "20",
+  "at": [
+   530,
+   1201
+  ]
+ },
+ {
+  "label": "Page 1",
+  "flags": "tap,sel,off",
+  "at": [
+   138,
+   1317
+  ]
+ },
+ {
+  "label": "1",
+  "at": [
+   138,
+   1317
+  ]
+ },
+ {
+  "label": "Page 2",
+  "flags": "tap",
+  "at": [
+   242,
+   1317
+  ]
+ },
+ {
+  "label": "2",
+  "at": [
+   242,
+   1318
+  ]
+ },
+ {
+  "label": "Page 3",
+  "flags": "tap",
+  "at": [
+   346,
+   1317
+  ]
+ },
+ {
+  "label": "3",
+  "at": [
+   346,
+   1318
+  ]
+ },
+ {
+  "label": "Page 4",
+  "flags": "tap",
+  "at": [
+   450,
+   1317
+  ]
+ },
+ {
+  "label": "4",
+  "at": [
+   450,
+   1318
+  ]
+ },
+ {
+  "label": "Page 16",
+  "flags": "tap",
+  "at": [
+   583,
+   1317
+  ]
+ },
+ {
+  "label": "16",
+  "at": [
+   583,
+   1318
+  ]
+ },
+ {
+  "label": "First page",
+  "flags": "tap,off",
+  "at": [
+   84,
+   1387
+  ]
+ },
+ {
+  "label": "Previous page",
+  "flags": "tap,off",
+  "at": [
+   279,
+   1387
+  ]
+ },
+ {
+  "label": "Next page",
+  "flags": "tap",
+  "at": [
+   474,
+   1387
+  ]
+ },
+ {
+  "label": "Last page",
+  "flags": "tap",
+  "at": [
+   638,
+   1387
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap,sel",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]
