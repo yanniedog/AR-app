@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import test from 'node:test';
 import { appCrashEvent, evaluate, journey, runWalkthrough } from './candidate-journey.mjs';
 
@@ -49,6 +50,16 @@ test('first Save dismisses Enable alerts before asserting Saved', () => {
   assert.equal(dismiss.tap.label, 'Not now');
   assert.deepEqual(dismiss.then, { label: 'Saved', cls: 'Button', selected: true, clickable: true });
   assert.equal(dismiss.thenTimeoutMs, 30000);
+});
+
+test('explorer Saved rate lifecycle also dismisses Enable alerts before Saved', () => {
+  const steps = JSON.parse(fs.readFileSync(new URL('../tools/app-explorer/scripts/journeys.json', import.meta.url), 'utf8'));
+  const save = steps.find(s => s.name === 'save a rate');
+  const dismiss = steps.find(s => s.name === 'keep alerts off');
+  assert.equal(save.journey, 'Saved rate lifecycle');
+  assert.deepEqual(save.then, { label: 'Not now', clickable: true });
+  assert.equal(dismiss.tap.label, 'Not now');
+  assert.deepEqual(dismiss.then, { label: 'Saved', cls: 'Button', clickable: true, selected: true });
 });
 
 test('retries a capture gap exactly once and preserves the second outcome', () => {
