@@ -18,7 +18,7 @@ const paths = {
 // The Android census exercises the reviewed Savings changes. Enroll those source
 // hunks only, even if a different implementation has the same AST projection.
 const reviewedPatches = {
-  [paths.route]: '5493abab5d6c6853e7f32c1f53de55d726a864e18f922a77bbed9eff771300ac',
+  [paths.route]: '1c23cb618c2272c4bb41d596d77c708b27f704214507cded3b65983cb4eab175',
   [paths.hero]: '41c93458d390fb1fa45cbeeaa18c1e919b8b94d3dae0155920016878822963a1',
   [paths.crumbBar]: 'c46ba54c8888002514bc7de11f032ed99b2ef426d9a3d79bcfd9b8ae1d191759',
   [paths.workspace]: '99c987e1633c8fbb2807120a7b58c9dbb9a4f752795fd472876156231b16c54d',
