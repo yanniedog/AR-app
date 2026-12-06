@@ -3,9 +3,10 @@ name: Pre-merge review status
 on:
   issue_comment:
     types: [created, edited, deleted]
-  check_run:
-    types: [created, rerequested, completed]
-  status:
+  # check_run/status wakes were removed: they flooded this workflow (~10k runs)
+  # and caused GitHub to skip the schedule that refreshes every open PR. Vendor
+  # completion still reaches us via pr-bot-feedback-check workflow_run, and
+  # pr-review-settled-on-pr.yml republishes from the PR head when needed.
   # The read-only feedback workflow receives PR lifecycle and review events on
   # the PR ref. Its requested/in_progress/completed events wake this
   # default-branch writer without using pull_request_target.
@@ -25,8 +26,7 @@ permissions: {}
 jobs:
   select:
     if: >-
-      (github.event_name != 'issue_comment' || github.event.issue.pull_request && github.event.issue.state == 'open')
-      && (github.event_name != 'check_run' || github.event.check_run.app.slug != 'github-actions')
+      github.event_name != 'issue_comment' || github.event.issue.pull_request && github.event.issue.state == 'open'
     # All selectors in a group discover the same PRs. Keep the newest queued
     # notification while the running one finishes, including on a busy runner pool.
     concurrency:

@@ -1,0 +1,55 @@
+name: PR review-settled publisher
+
+# Same-repo pull_request workflows run from the PR head, so this job can use a
+# fixed quiet-window policy before that fix reaches main. It also republishes
+# review-settled when the default-branch schedule is starved by check_run load.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+
+permissions: {}
+
+jobs:
+  publish:
+    if: github.event.pull_request.base.ref == 'main' && github.event.pull_request.draft == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    concurrency:
+      group: pr-review-settled-on-pr-${{ github.event.pull_request.number }}
+      cancel-in-progress: true
+    permissions:
+      contents: read
+      actions: read
+      pull-requests: read
+      issues: read
+      statuses: read
+      checks: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          sparse-checkout: scripts
+          persist-credentials: false
+      - name: Publish review-settled when quiet
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+          deadline=$((SECONDS + 2400))
+          while (( SECONDS < deadline )); do
+            set +e
+            out="$(node scripts/pr-auto-merge-reconcile.mjs review --pr "$PR" 2>&1)"
+            code=$?
+            set -e
+            printf '%s\n' "$out"
+            if [[ "$out" == *"Review work settled on this commit"* ]]; then
+              exit 0
+            fi
+            if (( code != 0 )); then
+              echo "publisher exited $code; retrying"
+            fi
+            sleep 120
+          done
+          echo "::error::review-settled did not settle within the retry window"
+          exit 1
