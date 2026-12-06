@@ -1,0 +1,267 @@
+[
+ {
+  "label": "Rates",
+  "at": [
+   361,
+   149
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   673,
+   149
+  ]
+ },
+ {
+  "label": "Home loans",
+  "flags": "tap,sel",
+  "at": [
+   134,
+   277
+  ]
+ },
+ {
+  "label": "Home loans",
+  "at": [
+   133,
+   275
+  ]
+ },
+ {
+  "label": "Savings",
+  "flags": "tap",
+  "at": [
+   360,
+   277
+  ]
+ },
+ {
+  "label": "Savings",
+  "at": [
+   360,
+   275
+  ]
+ },
+ {
+  "label": "Term deposits",
+  "flags": "tap",
+  "at": [
+   587,
+   277
+  ]
+ },
+ {
+  "label": "Term deposits",
+  "at": [
+   586,
+   275
+  ]
+ },
+ {
+  "label": "Observed: 7 Dec 2026 · Partial",
+  "id": "rates-observation-header",
+  "at": [
+   360,
+   365
+  ]
+ },
+ {
+  "label": "Search",
+  "flags": "tap",
+  "at": [
+   386,
+   463
+  ]
+ },
+ {
+  "label": "Temporary filters",
+  "flags": "tap",
+  "at": [
+   80,
+   585
+  ]
+ },
+ {
+  "label": "Filter",
+  "at": [
+   80,
+   607
+  ]
+ },
+ {
+  "label": "Sort",
+  "flags": "tap,off",
+  "at": [
+   200,
+   585
+  ]
+ },
+ {
+  "label": "Sort",
+  "at": [
+   200,
+   607
+  ]
+ },
+ {
+  "label": "Compare",
+  "flags": "tap,off",
+  "at": [
+   340,
+   585
+  ]
+ },
+ {
+  "label": "Compare",
+  "at": [
+   340,
+   607
+  ]
+ },
+ {
+  "label": "Lenders",
+  "flags": "tap",
+  "at": [
+   495,
+   585
+  ]
+ },
+ {
+  "label": "Lenders",
+  "at": [
+   495,
+   607
+  ]
+ },
+ {
+  "label": "Moved · Since last visit",
+  "id": "rates-moved-since-visit",
+  "flags": "tap,off",
+  "at": [
+   634,
+   585
+  ]
+ },
+ {
+  "label": "Moved",
+  "at": [
+   634,
+   607
+  ]
+ },
+ {
+  "label": "Search actions",
+  "flags": "tap",
+  "at": [
+   80,
+   685
+  ]
+ },
+ {
+  "label": "More",
+  "at": [
+   80,
+   707
+  ]
+ },
+ {
+  "label": "0 products",
+  "at": [
+   360,
+   769
+  ]
+ },
+ {
+  "label": "Clear all filters",
+  "flags": "tap",
+  "at": [
+   360,
+   855
+  ]
+ },
+ {
+  "label": "Clear all filters",
+  "at": [
+   386,
+   855
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   1156
+  ]
+ },
+ {
+  "label": "No matching products",
+  "at": [
+   360,
+   1180
+  ]
+ },
+ {
+  "label": "Clear all filters",
+  "flags": "tap",
+  "at": [
+   360,
+   1358
+  ]
+ },
+ {
+  "label": "Clear all filters",
+  "at": [
+   360,
+   1372
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap,sel",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "sel",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]

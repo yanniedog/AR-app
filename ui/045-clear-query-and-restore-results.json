@@ -1,0 +1,410 @@
+[
+ {
+  "label": "Rates",
+  "at": [
+   361,
+   149
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   673,
+   149
+  ]
+ },
+ {
+  "label": "Home loans",
+  "flags": "tap",
+  "at": [
+   134,
+   277
+  ]
+ },
+ {
+  "label": "Home loans",
+  "at": [
+   133,
+   275
+  ]
+ },
+ {
+  "label": "Savings",
+  "flags": "tap,sel",
+  "at": [
+   360,
+   277
+  ]
+ },
+ {
+  "label": "Savings",
+  "flags": "sel",
+  "at": [
+   360,
+   275
+  ]
+ },
+ {
+  "label": "Term deposits",
+  "flags": "tap",
+  "at": [
+   587,
+   277
+  ]
+ },
+ {
+  "label": "Term deposits",
+  "at": [
+   586,
+   275
+  ]
+ },
+ {
+  "label": "Observed: 7 Dec 2026 · Partial",
+  "id": "rates-observation-header",
+  "at": [
+   360,
+   365
+  ]
+ },
+ {
+  "label": "Search",
+  "flags": "tap",
+  "at": [
+   221,
+   463
+  ]
+ },
+ {
+  "label": "All published products · 747",
+  "id": "open-deposit-catalogue",
+  "flags": "tap",
+  "at": [
+   531,
+   463
+  ]
+ },
+ {
+  "label": "All published products · 747",
+  "at": [
+   531,
+   464
+  ]
+ },
+ {
+  "label": "Temporary filters",
+  "flags": "tap",
+  "at": [
+   80,
+   585
+  ]
+ },
+ {
+  "label": "Filter",
+  "at": [
+   80,
+   607
+  ]
+ },
+ {
+  "label": "Sort · Ongoing rate",
+  "flags": "tap",
+  "at": [
+   208,
+   585
+  ]
+ },
+ {
+  "label": "Ongoing",
+  "at": [
+   208,
+   607
+  ]
+ },
+ {
+  "label": "Compare",
+  "flags": "tap",
+  "at": [
+   356,
+   585
+  ]
+ },
+ {
+  "label": "Compare",
+  "at": [
+   356,
+   607
+  ]
+ },
+ {
+  "label": "Lenders",
+  "flags": "tap",
+  "at": [
+   503,
+   585
+  ]
+ },
+ {
+  "label": "Lenders",
+  "at": [
+   503,
+   607
+  ]
+ },
+ {
+  "label": "Moved · Since last visit",
+  "id": "rates-moved-since-visit",
+  "flags": "tap,off",
+  "at": [
+   634,
+   585
+  ]
+ },
+ {
+  "label": "Moved",
+  "at": [
+   634,
+   607
+  ]
+ },
+ {
+  "label": "Search actions",
+  "flags": "tap",
+  "at": [
+   80,
+   685
+  ]
+ },
+ {
+  "label": "More",
+  "at": [
+   80,
+   707
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   1071
+  ]
+ },
+ {
+  "label": "View Bank First · History · Freshness · Unknown",
+  "flags": "tap",
+  "at": [
+   104,
+   821
+  ]
+ },
+ {
+  "label": "Strong Start Saver, Bank First, Rate 5.90%, Ongoing · $0–$50k, Tier #1, Advertised rate ↑ 25 bps · 25 Nov 2026, Observed",
+  "id": "rate-card-Savings",
+  "flags": "tap",
+  "at": [
+   384,
+   821
+  ]
+ },
+ {
+  "label": "BFirst · Strong Start Saver",
+  "id": "compact-product-name",
+  "at": [
+   384,
+   780
+  ]
+ },
+ {
+  "label": "Save, Strong Start Saver, Bank First, Rate 5.90%",
+  "id": "rate-save:Bank%20First%7Cf1d7c8a4-9e63-4b2f-8a71-c5e904d2b6ef%7CTRANS_AND_SAVINGS_ACCOUNTS%7CStrong%20Start%20Saver:1",
+  "flags": "tap",
+  "at": [
+   640,
+   821
+  ]
+ },
+ {
+  "label": "View AMP Bank GO · History · Freshness · Unknown",
+  "flags": "tap",
+  "at": [
+   104,
+   965
+  ]
+ },
+ {
+  "label": "AMP Bank GO Save, AMP Bank GO, Rate 5.75%, Ongoing · $0–$50k, Tier #1, Observed: 7 Dec 2026 · Partial, Freshness · Unkno",
+  "id": "rate-card-Savings",
+  "flags": "tap",
+  "at": [
+   384,
+   965
+  ]
+ },
+ {
+  "label": "AMP Go · AMP Bank GO Save",
+  "id": "compact-product-name",
+  "at": [
+   384,
+   924
+  ]
+ },
+ {
+  "label": "Save, AMP Bank GO Save, AMP Bank GO, Rate 5.75%",
+  "id": "rate-save:AMP%20Bank%20GO%7C3886c579-2875-4c1d-99ae-03ab10b2d4ae%7CTRANS_AND_SAVINGS_ACCOUNTS%7CAMP%20Bank%20GO%20Save:1",
+  "flags": "tap",
+  "at": [
+   640,
+   965
+  ]
+ },
+ {
+  "label": "View Easy Street · History · Freshness · Unknown",
+  "flags": "tap",
+  "at": [
+   104,
+   1109
+  ]
+ },
+ {
+  "label": "Flex Saver, Easy Street, Rate 5.55%, Ongoing · $0–$3m · Conditions: Unverified, Tier #1, Advertised rate ↑ 25 bps · 20 N",
+  "id": "rate-card-Savings",
+  "flags": "tap",
+  "at": [
+   384,
+   1109
+  ]
+ },
+ {
+  "label": "Easy Street · Flex Saver",
+  "id": "compact-product-name",
+  "at": [
+   384,
+   1068
+  ]
+ },
+ {
+  "label": "Save, Flex Saver, Easy Street, Rate 5.55%",
+  "id": "rate-save:Easy%20Street%7CS37-FS%7CTRANS_AND_SAVINGS_ACCOUNTS%7CFlex%20Saver:1",
+  "flags": "tap",
+  "at": [
+   640,
+   1109
+  ]
+ },
+ {
+  "label": "View Revolut · History · Freshness · Unknown",
+  "flags": "tap",
+  "at": [
+   104,
+   1253
+  ]
+ },
+ {
+  "label": "Revolut Instant Access Savings, Revolut, Rate 5.55%, Ongoing · $0–$250k · Conditions: Unverified, Tier #7, Observed: 7 D",
+  "id": "rate-card-Savings",
+  "flags": "tap",
+  "at": [
+   384,
+   1253
+  ]
+ },
+ {
+  "label": "Revolut · Revolut Instant Access Savings",
+  "id": "compact-product-name",
+  "at": [
+   384,
+   1212
+  ]
+ },
+ {
+  "label": "Save, Revolut Instant Access Savings, Revolut, Rate 5.55%",
+  "id": "rate-save:Revolut%7C550e8400-e29b-41d4-a716-446655440003%7CTRANS_AND_SAVINGS_ACCOUNTS%7CRevolut%20Instant%20Access%20Savings:7",
+  "flags": "tap",
+  "at": [
+   640,
+   1253
+  ]
+ },
+ {
+  "label": "View Bankwest · History · Freshness · Unknown",
+  "flags": "tap",
+  "at": [
+   104,
+   1363
+  ]
+ },
+ {
+  "label": "Bankwest Easy Saver, Bankwest, Rate 5.50%, Ongoing · $0–$250k · Conditions: Unverified, Tier #4, Observed: 7 Dec 2026 · ",
+  "id": "rate-card-Savings",
+  "flags": "tap",
+  "at": [
+   384,
+   1363
+  ]
+ },
+ {
+  "label": "BW · Bankwest Easy Saver",
+  "id": "compact-product-name",
+  "at": [
+   384,
+   1356
+  ]
+ },
+ {
+  "label": "Save, Bankwest Easy Saver, Bankwest, Rate 5.50%",
+  "id": "rate-save:Bankwest%7Cd10438974ab8417bab388149da5053bb%7CTRANS_AND_SAVINGS_ACCOUNTS%7CBankwest%20Easy%20Saver:4",
+  "flags": "tap",
+  "at": [
+   640,
+   1371
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap,sel",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "sel",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]

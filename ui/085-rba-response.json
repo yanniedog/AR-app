@@ -1,0 +1,343 @@
+[
+ {
+  "label": "Navigate up",
+  "flags": "tap",
+  "at": [
+   56,
+   141
+  ]
+ },
+ {
+  "label": "Bank response",
+  "at": [
+   289,
+   141
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   640,
+   141
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   795
+  ]
+ },
+ {
+  "label": "Response",
+  "at": [
+   360,
+   273
+  ]
+ },
+ {
+  "label": "Share",
+  "flags": "tap",
+  "at": [
+   340,
+   375
+  ]
+ },
+ {
+  "label": "Share",
+  "at": [
+   366,
+   375
+  ]
+ },
+ {
+  "label": "Bank rates",
+  "flags": "tap",
+  "at": [
+   575,
+   375
+  ]
+ },
+ {
+  "label": "Bank rates",
+  "at": [
+   575,
+   375
+  ]
+ },
+ {
+  "label": "Previous date",
+  "flags": "tap",
+  "at": [
+   80,
+   520
+  ]
+ },
+ {
+  "label": "3 Nov 2026",
+  "at": [
+   360,
+   476
+  ]
+ },
+ {
+  "label": "+0.25 pp · 4.85%",
+  "at": [
+   360,
+   520
+  ]
+ },
+ {
+  "label": "Tracked to 7 Dec 2026",
+  "at": [
+   360,
+   564
+  ]
+ },
+ {
+  "label": "Next date",
+  "flags": "tap,off",
+  "at": [
+   640,
+   520
+  ]
+ },
+ {
+  "label": "Home loans",
+  "flags": "tap,sel",
+  "at": [
+   134,
+   664
+  ]
+ },
+ {
+  "label": "Home loans",
+  "at": [
+   133,
+   662
+  ]
+ },
+ {
+  "label": "Savings",
+  "flags": "tap",
+  "at": [
+   360,
+   664
+  ]
+ },
+ {
+  "label": "Savings",
+  "at": [
+   360,
+   662
+  ]
+ },
+ {
+  "label": "Term deposits",
+  "flags": "tap",
+  "at": [
+   587,
+   664
+  ]
+ },
+ {
+  "label": "Term deposits",
+  "at": [
+   586,
+   662
+  ]
+ },
+ {
+  "label": "Search banks",
+  "flags": "tap",
+  "at": [
+   386,
+   802
+  ]
+ },
+ {
+  "label": "Bank",
+  "at": [
+   199,
+   936
+  ]
+ },
+ {
+  "label": "First move",
+  "at": [
+   467,
+   936
+  ]
+ },
+ {
+  "label": "After",
+  "at": [
+   629,
+   936
+  ]
+ },
+ {
+  "label": "360 MMS · First move · Baseline unavailable · After · Timing unknown",
+  "flags": "tap",
+  "at": [
+   360,
+   1063
+  ]
+ },
+ {
+  "label": "360 MMS",
+  "at": [
+   60,
+   1062
+  ]
+ },
+ {
+  "label": "360 MMS",
+  "at": [
+   162,
+   1062
+  ]
+ },
+ {
+  "label": "Baseline unavailable",
+  "at": [
+   467,
+   1062
+  ]
+ },
+ {
+  "label": "Timing unknown",
+  "at": [
+   629,
+   1062
+  ]
+ },
+ {
+  "label": "AAA Financial Corporation · First move · Baseline unavailable · After · Timing unknown",
+  "flags": "tap",
+  "at": [
+   360,
+   1193
+  ]
+ },
+ {
+  "label": "AAA Financial Corporation",
+  "at": [
+   60,
+   1192
+  ]
+ },
+ {
+  "label": "AAA Financial Corporation",
+  "at": [
+   233,
+   1192
+  ]
+ },
+ {
+  "label": "Baseline unavailable",
+  "at": [
+   467,
+   1192
+  ]
+ },
+ {
+  "label": "Timing unknown",
+  "at": [
+   629,
+   1192
+  ]
+ },
+ {
+  "label": "Abacus Home Loans · First move · Baseline unavailable · After · Timing unknown",
+  "flags": "tap",
+  "at": [
+   360,
+   1323
+  ]
+ },
+ {
+  "label": "Abacus Home Loans",
+  "at": [
+   60,
+   1322
+  ]
+ },
+ {
+  "label": "Abacus Home Loans",
+  "at": [
+   231,
+   1322
+  ]
+ },
+ {
+  "label": "Baseline unavailable",
+  "at": [
+   467,
+   1322
+  ]
+ },
+ {
+  "label": "Timing unknown",
+  "at": [
+   629,
+   1322
+  ]
+ },
+ {
+  "label": "AFG Home Loans - Retro · First move · Baseline unavailable · After · Timing unknown",
+  "flags": "tap",
+  "at": [
+   360,
+   1390
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap,sel",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "sel",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]

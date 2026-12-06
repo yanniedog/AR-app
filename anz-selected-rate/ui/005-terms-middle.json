@@ -1,0 +1,259 @@
+[
+ {
+  "label": "Navigate up",
+  "flags": "tap",
+  "at": [
+   56,
+   141
+  ]
+ },
+ {
+  "label": "ANZ Advance Notice Term Deposit",
+  "at": [
+   318,
+   142
+  ]
+ },
+ {
+  "label": "Share",
+  "flags": "tap",
+  "at": [
+   540,
+   141
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   640,
+   141
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   795
+  ]
+ },
+ {
+  "label": "Rate",
+  "at": [
+   360,
+   239
+  ]
+ },
+ {
+  "label": "1.75%",
+  "id": "selected-offer-rate",
+  "at": [
+   360,
+   307
+  ]
+ },
+ {
+  "label": "Bank updated 23 Sept 2026 · Checked 7 Dec 2026",
+  "at": [
+   360,
+   387
+  ]
+ },
+ {
+  "label": "Save",
+  "flags": "tap",
+  "at": [
+   190,
+   537
+  ]
+ },
+ {
+  "label": "Save",
+  "at": [
+   217,
+   538
+  ]
+ },
+ {
+  "label": "Calculate",
+  "flags": "tap",
+  "at": [
+   530,
+   537
+  ]
+ },
+ {
+  "label": "Calculate",
+  "at": [
+   531,
+   537
+  ]
+ },
+ {
+  "label": "Hide Rate details",
+  "flags": "tap",
+  "at": [
+   360,
+   763
+  ]
+ },
+ {
+  "label": "Rate details",
+  "at": [
+   328,
+   763
+  ]
+ },
+ {
+  "label": "Rate type",
+  "at": [
+   315,
+   863
+  ]
+ },
+ {
+  "label": "Fixed",
+  "at": [
+   655,
+   863
+  ]
+ },
+ {
+  "label": "Term",
+  "at": [
+   316,
+   915
+  ]
+ },
+ {
+  "label": "2 mo",
+  "at": [
+   656,
+   915
+  ]
+ },
+ {
+  "label": "Balance",
+  "at": [
+   291,
+   967
+  ]
+ },
+ {
+  "label": "Unknown",
+  "at": [
+   631,
+   967
+  ]
+ },
+ {
+  "label": "Interest paid",
+  "at": [
+   299,
+   1019
+  ]
+ },
+ {
+  "label": "Monthly",
+  "at": [
+   639,
+   1019
+  ]
+ },
+ {
+  "label": "Availability",
+  "at": [
+   228,
+   1071
+  ]
+ },
+ {
+  "label": "Eligibility unverified",
+  "at": [
+   568,
+   1071
+  ]
+ },
+ {
+  "label": "Eligibility",
+  "at": [
+   268,
+   1123
+  ]
+ },
+ {
+  "label": "Published · 4",
+  "at": [
+   608,
+   1123
+  ]
+ },
+ {
+  "label": "Eligibility unverified",
+  "at": [
+   360,
+   1275
+  ]
+ },
+ {
+  "label": "Negotiation summary",
+  "flags": "tap",
+  "at": [
+   360,
+   1368
+  ]
+ },
+ {
+  "label": "Negotiation summary",
+  "at": [
+   386,
+   1382
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap,sel",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]
