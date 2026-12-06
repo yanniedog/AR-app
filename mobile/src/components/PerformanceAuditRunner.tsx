@@ -2191,7 +2191,8 @@ export async function runLogIoCheck(
   try {
     assertSessionActive(watchdog);
     let at = now();
-    await awaitAuditWork(debugLog.flushToFile(), watchdog, 'Debug-log benchmark flush');
+    debugLog.info('perf-audit', 'Debug-log I/O probe');
+    await awaitAuditWork(debugLog.flushToFile(Platform.OS !== 'web'), watchdog, 'Debug-log benchmark flush');
     flushMs = now() - at;
     assertSessionActive(watchdog);
     at = now();
