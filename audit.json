@@ -1,0 +1,32 @@
+{
+  "kind": "live",
+  "url": null,
+  "outcome": "result upload failed",
+  "elapsedMs": 876585,
+  "visibleOutcome": [
+    "Navigate up",
+    "App health audit",
+    "Account",
+    "HTTP redirects",
+    "543",
+    "Rejected addresses",
+    "174",
+    "HTTP not attempted",
+    "174",
+    "HTTP attempt evidence missing",
+    "0",
+    "Unverified links",
+    "825",
+    "Executed",
+    "2,790 / 2,798",
+    "Upload uncertain",
+    "Upload uncertain",
+    "Upload uncertain",
+    "Upload uncertain",
+    "Public copy: Unverified · Duplicate public copy possible"
+  ],
+  "debugLog": {
+    "url": null,
+    "uploadMs": 304686
+  }
+}
