@@ -305,7 +305,7 @@ export const UI_LABELS = [
   'Tied dates', 'First equality', 'Advantage', 'Due', 'Cleared', 'Obligations',
   'Comparison amount (AUD)', 'Comparison funding date', 'Maturity payout',
   'Last 7 days', 'Recent movements', '30-day movers', 'Bank response', 'Last confirmed cash rate',
-  'Operator',
+  'Moved', 'Since last visit', 'Operator',
   'Awaiting decision', 'Movements unavailable', 'Listed rate', 'No listed rate', 'Name search',
   'Retry search', 'Catalogue unavailable', 'Rates unavailable', 'Products unavailable',
   'No matching products', 'Clear filters', 'Alert on', 'Alert off', 'All product types · No listed rate',
