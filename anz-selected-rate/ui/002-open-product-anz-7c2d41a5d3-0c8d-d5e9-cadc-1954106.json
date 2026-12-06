@@ -1,0 +1,432 @@
+[
+ {
+  "label": "Verified · 1.0.505",
+  "at": [
+   384,
+   117
+  ]
+ },
+ {
+  "label": "Install verified update",
+  "flags": "tap",
+  "at": [
+   304,
+   201
+  ]
+ },
+ {
+  "label": "Install",
+  "at": [
+   304,
+   201
+  ]
+ },
+ {
+  "label": "Dismiss update banner",
+  "flags": "tap",
+  "at": [
+   644,
+   201
+  ]
+ },
+ {
+  "label": "Rates",
+  "at": [
+   361,
+   331
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   673,
+   331
+  ]
+ },
+ {
+  "label": "Home loans",
+  "flags": "tap,sel",
+  "at": [
+   134,
+   459
+  ]
+ },
+ {
+  "label": "Home loans",
+  "at": [
+   133,
+   457
+  ]
+ },
+ {
+  "label": "Savings",
+  "flags": "tap",
+  "at": [
+   360,
+   459
+  ]
+ },
+ {
+  "label": "Savings",
+  "at": [
+   360,
+   457
+  ]
+ },
+ {
+  "label": "Term deposits",
+  "flags": "tap",
+  "at": [
+   587,
+   459
+  ]
+ },
+ {
+  "label": "Term deposits",
+  "at": [
+   586,
+   457
+  ]
+ },
+ {
+  "label": "Observed: 6 Dec 2026 · Partial",
+  "id": "rates-observation-header",
+  "at": [
+   360,
+   547
+  ]
+ },
+ {
+  "label": "Search",
+  "flags": "tap",
+  "at": [
+   386,
+   645
+  ]
+ },
+ {
+  "label": "Temporary filters",
+  "flags": "tap",
+  "at": [
+   80,
+   767
+  ]
+ },
+ {
+  "label": "Filter",
+  "at": [
+   80,
+   789
+  ]
+ },
+ {
+  "label": "Sort",
+  "flags": "tap,off",
+  "at": [
+   203,
+   767
+  ]
+ },
+ {
+  "label": "Sort",
+  "at": [
+   203,
+   789
+  ]
+ },
+ {
+  "label": "Compare",
+  "flags": "tap,off",
+  "at": [
+   347,
+   767
+  ]
+ },
+ {
+  "label": "Compare",
+  "at": [
+   347,
+   789
+  ]
+ },
+ {
+  "label": "Lenders",
+  "flags": "tap",
+  "at": [
+   504,
+   767
+  ]
+ },
+ {
+  "label": "Lenders",
+  "at": [
+   504,
+   789
+  ]
+ },
+ {
+  "label": "Search actions",
+  "flags": "tap",
+  "at": [
+   640,
+   767
+  ]
+ },
+ {
+  "label": "More",
+  "at": [
+   640,
+   789
+  ]
+ },
+ {
+  "label": "311 products",
+  "at": [
+   360,
+   851
+  ]
+ },
+ {
+  "label": "Clear all filters",
+  "flags": "tap",
+  "at": [
+   360,
+   937
+  ]
+ },
+ {
+  "label": "Clear all filters",
+  "at": [
+   386,
+   937
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   1197
+  ]
+ },
+ {
+  "label": "ANZ Business Extra, ANZ, TRANS_AND_SAVINGS_ACCOUNTS, No listed rate",
+  "flags": "tap",
+  "at": [
+   360,
+   844
+  ]
+ },
+ {
+  "label": "ANZ Business Extra",
+  "at": [
+   384,
+   798
+  ]
+ },
+ {
+  "label": "TRANS_AND_SAVINGS_ACCOUNTS",
+  "at": [
+   384,
+   818
+  ]
+ },
+ {
+  "label": "No listed rate",
+  "at": [
+   384,
+   838
+  ]
+ },
+ {
+  "label": "ANZ One Offset Account, ANZ, TRANS_AND_SAVINGS_ACCOUNTS, No listed rate",
+  "flags": "tap",
+  "at": [
+   360,
+   916
+  ]
+ },
+ {
+  "label": "ANZ One Offset Account",
+  "at": [
+   384,
+   870
+  ]
+ },
+ {
+  "label": "TRANS_AND_SAVINGS_ACCOUNTS",
+  "at": [
+   384,
+   890
+  ]
+ },
+ {
+  "label": "No listed rate",
+  "at": [
+   384,
+   910
+  ]
+ },
+ {
+  "label": "ANZ Plus Everyday, ANZ Plus, TRANS_AND_SAVINGS_ACCOUNTS, No listed rate",
+  "flags": "tap",
+  "at": [
+   360,
+   988
+  ]
+ },
+ {
+  "label": "ANZ Plus Everyday",
+  "at": [
+   384,
+   942
+  ]
+ },
+ {
+  "label": "TRANS_AND_SAVINGS_ACCOUNTS",
+  "at": [
+   384,
+   962
+  ]
+ },
+ {
+  "label": "No listed rate",
+  "at": [
+   384,
+   982
+  ]
+ },
+ {
+  "label": "Bankwest Offset Transaction Account, Bankwest, TRANS_AND_SAVINGS_ACCOUNTS, No listed rate",
+  "flags": "tap",
+  "at": [
+   360,
+   1060
+  ]
+ },
+ {
+  "label": "Bankwest Offset Transaction Account",
+  "at": [
+   384,
+   1014
+  ]
+ },
+ {
+  "label": "TRANS_AND_SAVINGS_ACCOUNTS",
+  "at": [
+   384,
+   1046
+  ]
+ },
+ {
+  "label": "No listed rate",
+  "at": [
+   384,
+   1086
+  ]
+ },
+ {
+  "label": "Basic Account, MyState, TRANS_AND_SAVINGS_ACCOUNTS, No listed rate",
+  "flags": "tap",
+  "at": [
+   360,
+   1190
+  ]
+ },
+ {
+  "label": "Basic Account",
+  "at": [
+   384,
+   1150
+  ]
+ },
+ {
+  "label": "TRANS_AND_SAVINGS_ACCOUNTS",
+  "at": [
+   384,
+   1190
+  ]
+ },
+ {
+  "label": "No listed rate",
+  "at": [
+   384,
+   1230
+  ]
+ },
+ {
+  "label": "Better Home Loan 80% LVR - Owner Occupied, Police Credit Union Limited, RESIDENTIAL_MORTGAGES, No listed rate",
+  "flags": "tap",
+  "at": [
+   360,
+   1327
+  ]
+ },
+ {
+  "label": "Better Home Loan 80% LVR - Owner Occupied",
+  "at": [
+   384,
+   1294
+  ]
+ },
+ {
+  "label": "RESIDENTIAL_MORTGAGES",
+  "at": [
+   384,
+   1334
+  ]
+ },
+ {
+  "label": "No listed rate",
+  "at": [
+   384,
+   1373
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap,sel",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]

@@ -1,0 +1,209 @@
+[
+ {
+  "label": "Verified · 1.0.505",
+  "at": [
+   384,
+   117
+  ]
+ },
+ {
+  "label": "Install verified update",
+  "flags": "tap",
+  "at": [
+   304,
+   201
+  ]
+ },
+ {
+  "label": "Install",
+  "at": [
+   304,
+   201
+  ]
+ },
+ {
+  "label": "Dismiss update banner",
+  "flags": "tap",
+  "at": [
+   644,
+   201
+  ]
+ },
+ {
+  "label": "Back",
+  "flags": "tap",
+  "at": [
+   70,
+   331
+  ]
+ },
+ {
+  "label": "About",
+  "at": [
+   207,
+   331
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   672,
+   331
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   894
+  ]
+ },
+ {
+  "label": "Australian Rates",
+  "at": [
+   364,
+   463
+  ]
+ },
+ {
+  "label": "Name",
+  "at": [
+   360,
+   563
+  ]
+ },
+ {
+  "label": "Unknown",
+  "at": [
+   360,
+   611
+  ]
+ },
+ {
+  "label": "Legal",
+  "at": [
+   360,
+   691
+  ]
+ },
+ {
+  "label": "Unknown",
+  "at": [
+   360,
+   739
+  ]
+ },
+ {
+  "label": "Version",
+  "at": [
+   360,
+   819
+  ]
+ },
+ {
+  "label": "1.0.504 (560)",
+  "at": [
+   360,
+   867
+  ]
+ },
+ {
+  "label": "Operator",
+  "at": [
+   360,
+   947
+  ]
+ },
+ {
+  "label": "EyeX Pty Ltd",
+  "at": [
+   360,
+   995
+  ]
+ },
+ {
+  "label": "Share app",
+  "flags": "tap",
+  "at": [
+   360,
+   1091
+  ]
+ },
+ {
+  "label": "Share app",
+  "at": [
+   362,
+   1091
+  ]
+ },
+ {
+  "label": "Legal",
+  "at": [
+   364,
+   1283
+  ]
+ },
+ {
+  "label": "Terms",
+  "flags": "tap",
+  "at": [
+   360,
+   1372
+  ]
+ },
+ {
+  "label": "Terms",
+  "at": [
+   362,
+   1384
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap,sel",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "sel",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]
