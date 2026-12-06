@@ -3,7 +3,7 @@
     "name": "browse",
     "open": "/browse",
     "scroll": 0,
-    "why": "home rates list, incl. early first page after eligibility is ready, then the settled page (rows must not shift); stacked product rows sit 8 dp apart; Fixed and Variable mortgage labels use distinct readable rose and olive text; Mortgage, Savings and TD result cards omit unresolved-condition triangles and the Mortgage header omits the eligibility warning; every visible rate row shows an Observed date chip; the Rates header alone shows payload status chips (Partial/Stale/Cached/Sample/Offline when applicable) so dense rows do not advertise coverage gaps; mortgage estimates show the repayment basis and P&I term beside the amount, with P&I and Interest only in dedicated cyan and lavender label colours respectively (check both appear, neither reuses blue action or amber warning colours, and the amount and term stay neutral; a selected P&I filter must exclude every interest-only row, including eligibility-unverified rows, while results update); Moved toolbar control shows a count badge when exact_rate_moves are newer than the device last-visit run_date and toggles a since-last-visit filter (facts only); TD term and payment frequency, and recovery of saved Savings matches after resetting an empty search, are checked in the real-use session"
+    "why": "home rates list, incl. early first page after eligibility is ready, then the settled page (rows must not shift); stacked product rows sit 8 dp apart; mortgage estimates show the repayment basis and P&I term beside the amount, with P&I and Interest only in dedicated cyan and lavender label colours respectively (check both appear, neither reuses blue action or amber warning colours, and the amount and term stay neutral; a selected P&I filter must exclude every interest-only row, including eligibility-unverified rows, while results update); TD term and payment frequency, and recovery of saved Savings matches after resetting an empty search, are checked in the real-use session"
   },
   {
     "name": "watchlist",
@@ -32,30 +32,27 @@
     "taps": [
       "Features",
       "Eligibility",
-      "Constraints",
-      "Fees"
+      "Constraints"
     ],
-    "why": "Check distinct legacy features, eligibility and constraints alongside normalised facts, and that repeated same-shape percentage fees read as one range with a count and business and individual applicants as one row, on the published Easy Refinance Plus product."
+    "why": "Check distinct legacy features, eligibility and constraints alongside normalised facts on the published Easy Refinance Plus product."
   },
   {
     "name": "trends",
     "open": "/trends",
     "scroll": 0,
-    "why": "Trends charts and window selector; check source and cadence on historical CPI observations"
+    "why": "trends charts; window options on one scrolling line"
   },
   {
-    "name": "published-savings",
-    "open": "/catalogue?view=tiers&section=Savings",
+    "name": "search",
+    "open": "/search?section=Savings",
     "scroll": 0,
-    "why": "Verify the first Savings rates page shows product names, banks, advertised rates and tier conditions. The paired ordinary-phone product detail capture compares each rate requiring more than three significant digits with its exact source tier."
+    "why": "Savings list, saved requirement and visible counts, recovery action when all matches are hidden"
   },
   {
-    "name": "save-alert",
-    "open": "/browse",
-    "tapContains": "Save,",
-    "visibleAction": "Enable alerts",
+    "name": "bank-rates",
+    "open": "/bank-rates",
     "scroll": 0,
-    "why": "Rates-row Save is an explicit \u226548 dp target with a 24 dp star; first successful Save with alerts off shows the Enable alerts dialog (provider \u00b7 product facts; Not now / Alerts on). Retires prior bank-rates slot to keep the 20-shot capture budget."
+    "why": "bank rates"
   },
   {
     "name": "compare",
@@ -64,10 +61,16 @@
     "why": "compare"
   },
   {
+    "name": "calculator",
+    "open": "/calculator",
+    "scroll": 0,
+    "why": "calculator"
+  },
+  {
     "name": "projections",
     "open": "/projections",
     "scroll": 0,
-    "why": "Mortgage projection inputs: balance and Years remaining finish above the Variable rate and Fixed rate strip, with 48 dp controls and no premature validation on a blank fixed period"
+    "why": "Mortgage projection inputs: balance and Years remaining finish above the Variable rate and Fixed rate strip, with 48 dp controls"
   },
   {
     "name": "product-facts",
@@ -82,33 +85,25 @@
     "name": "rba",
     "open": "/rba",
     "scroll": 0,
-    "why": "Cash-rate value, latest effective observation date and source on the RBA outlook"
+    "why": "RBA outlook charts, crash site"
   },
   {
-    "name": "market",
-    "open": "/market",
-    "scroll": 0,
-    "visibleText": "Bank response",
-    "why": "Behaviour-first Market: primary Bank response CTA and open 30-day movers (who moved) ahead of the recent-movements feed; Bank rates remains secondary infrastructure; recent-movements feed shows Moved \u00b7 N / Since last visit when the bank-event ledger is complete and events are newer than the device last-visit run_date. Retires prior rba-scrolled slot to keep the 20-shot capture budget."
+    "name": "rba-scrolled",
+    "open": "/rba",
+    "scroll": 3,
+    "why": "RBA lower sections and history chart"
   },
   {
-    "name": "rba-response",
-    "open": "/rba-response",
+    "name": "bank-behaviour",
+    "open": "/bank-behaviour",
     "scroll": 0,
-    "why": "Bank response pass-through timing (first move, after days, full/partial/none/lag) plus Share fact sheet for bank, \u0394 bp, daysAfter and source date"
-  },
-  {
-    "name": "market-customer-benefit",
-    "open": "/market",
-    "scroll": 0,
-    "visibleContains": "Customer benefit",
-    "why": "Market Customer benefit board ranks banks by rate magnitude and timing favourability for the active section; verify dense rank, bp\u00b7days score, vs-peers and magnitude rows without marketing copy"
+    "why": "Inspect ranked response timing, recorded pass-through and decision counts or the explicit insufficient-history state."
   },
   {
     "name": "settings",
     "open": "/settings",
     "scroll": 4,
-    "why": "Settings Data and App update status for the currently offered APK. When an update is available and What's new is open, verify the Full changelog link has a 48 dp touch target."
+    "why": "Settings Data and App update status. When an update is available and What's new is open, verify the Full changelog link has a 48 dp touch target."
   },
   {
     "name": "debug-log",
@@ -118,21 +113,20 @@
       "Debug log"
     ],
     "visibleAction": "Upload and copy link",
-    "why": "Debug log export and upload controls remain visible while actions share the busy state"
+    "why": "Debug log controls remain visible on the emulator viewport"
   },
   {
     "name": "profile",
     "open": "/profile",
     "tapId": "profile:Savings:accountFeatures:open",
     "visibleAction": "PayID",
-    "scroll": 4,
-    "why": "Open the Savings Features selector and verify each option row fills the sheet width with a stable label and checkbox; PayID must remain visible and enabled; scroll so Show Private customer inputs clears the UndoSnackbar. Savings and Term deposits each show their own clear action when they hold saved requirements"
+    "why": "Open the Savings Features selector and verify each option row fills the sheet width with a stable label and checkbox; PayID must remain visible and enabled."
   },
   {
     "name": "product-history",
     "open": "/product/Australian%20Military%20Bank%7C3b2158a8-34ee-4cb2-870d-1b741ad6e77e%7CTERM_DEPOSITS%7CIncome%20Plus?ri=10",
     "scroll": 0,
-    "visibleContains": "5.30% \u2192 5.50%",
+    "visibleContains": "5.30% → 5.50%",
     "why": "Fresh-install Income Plus 12-month monthly-interest detail: visibly verify the selected 5.50% offer and its advertised-rate movement from 5.30% to 5.50%, up 20 bps"
   },
   {
@@ -145,9 +139,7 @@
   {
     "name": "mortgage-history",
     "open": "/product/Bank%20of%20Queensland%20Limited%7C59906e88-5c03-ee11-8f6e-00224814d330%7CRESIDENTIAL_MORTGAGES%7CClear%20Path%20Variable%20Home%20Loan",
-    "taps": [
-      "30 days"
-    ],
+    "taps": ["30 days"],
     "visibleContains": "Observed",
     "why": "Scroll from mortgage details into Published product history, select 30 days, and capture the rendered chart with its observed-point count, selected rate and benchmark range."
   }

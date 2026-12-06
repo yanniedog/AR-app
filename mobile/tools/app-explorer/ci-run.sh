@@ -9,6 +9,13 @@ adb shell wm density 320
 adb install -r -g app.apk
 args=(--mode "${MODE:-crawl}" --out explorer-out)
 if [ "${FRESH:-true}" = true ]; then args+=(--fresh); fi
+# A released binary follows the navigation contract published with that version.
+# PR runs always start fresh, including the journeys marked freshOnly.
+if [[ "${GITHUB_EVENT_NAME:-}" == pull_request ]]; then
+  test "${FRESH:-true}" = true
+  test -s release-walkthrough.json
+  args+=(--session-script release-walkthrough.json)
+fi
 if [ -f baseline.json ]; then args+=(--baseline baseline.json); fi
 if [ -f session-baseline.json ]; then args+=(--session-baseline session-baseline.json); fi
 if [ "${MODE:-crawl}" = audit ] || [ "${MODE:-crawl}" = full ]; then args+=(--audit "${AUDIT:-live}" --audit-timeout-min 120); fi

@@ -1,3 +1,4 @@
+import { ProductBankBehaviour } from '../passthrough/BankBehaviour';
 import { useProductCriteria } from '../../hooks/useProductCriteria';
 import { ProductDocuments } from './ProductDocuments';
 import { ProductPageLinks, ProductWebLink } from './ProductPageLink';
@@ -8,7 +9,6 @@ import { ActivityPeriodCalculation } from './ActivityPeriodCalculation';
 import { MortgagePeriodCalculation } from './MortgagePeriodCalculation';
 import { SavingsPeriodCalculation } from './SavingsPeriodCalculation';
 import { detailsDisplayIdentity } from '../../data/detailsCatalogue';
-import { getStandardizedDetail, isValidStandardizedFact } from '../../data/standardizedProductDetail';
 import { humanizeEnum } from '../../data/format';
 import { EligibilityAssessment } from './EligibilityAssessment';
 import React from 'react';
@@ -27,12 +27,13 @@ export function DetailsOnlyProduct({ productKey, programmeId, rateScenario }: { 
   const detail = details && Object.hasOwn(details.products, productKey) ? details.products[productKey] : null;
   const productCriteria = useProductCriteria(manifest, details?.products, true, [productKey]);
   const descriptiveDetail = productCriteria.lookup?.[productKey] ?? detail;
-  const standardized = getStandardizedDetail(descriptiveDetail);
-  const validFacts = standardized ? standardized.facts.filter(isValidStandardizedFact) : null;
   const identity = detailsDisplayIdentity(detail);
   const catalogue = usePublicRateCatalogue(manifest);
   const product = catalogue.getProduct(productKey);
   const provider = identity.provider || product?.providerName;
+  const category = identity.productCategory;
+  const section = product?.section ?? (category === 'RESIDENTIAL_MORTGAGES' ? 'Mortgage'
+    : category === 'TERM_DEPOSITS' ? 'TD' : category === 'TRANS_AND_SAVINGS_ACCOUNTS' ? 'Savings' : null);
   const hasProgrammes = (product?.programmeIds.length ?? 0) > 0;
   return <ProductPageLinks overview={detail?.links?.overview} productDetails={descriptiveDetail} fallbackUrl={product?.sourceEvidence?.url}><ScreenScrollView><Stack.Screen options={{ title: 'Product details' }} /><View style={{ gap: 12 }}>
     <AppText weight="700">{product ? uiPublicProductName(product) : identity.name ? uiProductName({ product_name: identity.name }) : uiLabel('Product')}
@@ -47,8 +48,8 @@ export function DetailsOnlyProduct({ productKey, programmeId, rateScenario }: { 
     {!hasProgrammes && product?.freshness && <DiscoveryRateStatus freshness={product.freshness} />}
     {detail ? <>
       <AppText variant="small">{uiLabel('No listed rate')}</AppText>
-      <DetailGroup loading={false} icon="cash-outline" title="Fees" items={detail.fees} standardizedFacts={validFacts?.filter(f => f.kind === 'fee')} /><DetailGroup loading={false} icon="person-outline" title="Eligibility" items={detail.eligibility} standardizedFacts={validFacts?.filter(f => f.kind === 'eligibility')} />
-      <DetailGroup loading={false} icon="information-circle-outline" title="Features" items={detail.features} standardizedFacts={validFacts?.filter(f => f.kind === 'feature')} /><DetailGroup loading={false} icon="information-circle-outline" title="Constraints" items={detail.constraints} standardizedFacts={validFacts?.filter(f => f.kind === 'constraint')} />
+      <DetailGroup loading={false} icon="cash-outline" title="Fees" items={detail.fees} /><DetailGroup loading={false} icon="person-outline" title="Eligibility" items={detail.eligibility} />
+      <DetailGroup loading={false} icon="information-circle-outline" title="Features" items={detail.features} /><DetailGroup loading={false} icon="information-circle-outline" title="Constraints" items={detail.constraints} />
       <ProductFacts productDetails={descriptiveDetail} />
       <ProductDocuments productDetails={descriptiveDetail} />
       <EligibilityAssessment productKey={productKey} />
@@ -58,6 +59,7 @@ export function DetailsOnlyProduct({ productKey, programmeId, rateScenario }: { 
       <AppText variant="small">{uiLabel(details ? 'Unavailable' : 'Unverified')}</AppText>
       <Button title="Retry" variant="secondary" onPress={retry} />
     </>}
+    {provider && section ? <ProductBankBehaviour product={identity.name ?? product?.name} provider={provider} section={section} /> : null}
     <ProductEvidenceDisclosure productKey={productKey} />
   </View></ScreenScrollView></ProductPageLinks>;
 }
