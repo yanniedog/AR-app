@@ -268,7 +268,7 @@ function ProductCardView({
     qualifier.conditional ? uiJoin(', ', qualifier.label) : null,
     rateChangeText ? uiJoin(', ', rateChangeText) : null,
     comparisonUnverified ? uiJoin(', ', 'Eligibility unverified') : null,
-    uiJoin(', ', observation.accessibilityLabel),
+    uiJoin(', ', observation.rowAccessibilityLabel),
     uiJoin(', ', 'Freshness', ' · ', freshnessLabel));
   const saveIdentity = React.useMemo(() => productSaveIdentity(row, section, mortgageRateMetric,
     { core, details, manifest, coreIntegrity },
@@ -294,7 +294,7 @@ function ProductCardView({
   const availableTextWidth = measuredWidth - lenderWidth - COMPACT_ROW.action - (lenderWidth ? 4 : 3) * COMPACT_ROW.gap;
   const detailWidths = compactProductRowLayout(measuredWidth, fontScale, rateText, secondaryText,
     facet, statusIcons.length, 0, 0, tierIndex);
-  const observationWidth = observationChipRailWidth(observation, fontScale);
+  const observationWidth = observationChipRailWidth(observation, fontScale, { showStatus: false });
   const scrollFacts = !enlargedText && Math.max(
     detailWidths.primary + detailWidths.secondary + (secondaryText ? 6 : 0),
     detailWidths.facet + 4 + observationWidth + COMPACT_ROW.gap,
@@ -314,8 +314,10 @@ function ProductCardView({
   const facetIcon = facet.kind === 'LVR' ? 'home' : facet.kind === 'Term' ? 'calendar-outline' : 'wallet';
   const statusWord = (icon: keyof typeof Ionicons.glyphMap): IconWord => icon === 'help-circle-outline' ? 'Unknown'
     : icon === 'flash-outline' ? 'Conditional' : 'Eligibility';
+  // Observed day affects visible chip width; payload status is omitted from dense
+  // rows (shown on list headers) so status-only changes must not reset facts scroll.
   const geometryKey = JSON.stringify([row.product_key, row.rate_index, fontScale, facet.kind, facet.value,
-    rateLabel, secondaryLabel, statusIcons, tierIndex !== null, observation.observedDay, observation.status,
+    rateLabel, secondaryLabel, statusIcons, tierIndex !== null, observation.observedDay,
     scrollFacts, selectMode, repaymentText !== null]);
   type RegionRect = { x: number; y: number; width: number; height: number };
   const bubbleRegions = React.useRef<{ key: string; regions: Record<string, RegionRect> }>({ key: geometryKey, regions: {} });

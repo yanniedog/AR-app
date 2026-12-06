@@ -66,7 +66,7 @@ test('header chips show Observed date for the payload run_date', () => {
   expect(pillText(tree, 'rates-observation-header-date')).toBe('Observed · 5 Dec 2026');
 });
 
-test('row chips append Stale when overdue and show Partial for coverage gaps', () => {
+test('row chips keep Observed date and omit Partial status plastered on every product', () => {
   mockState = {
     core: {
       run_date: '2026-12-01',
@@ -81,16 +81,25 @@ test('row chips append Stale when overdue and show Partial for coverage gaps', (
     coreAssetState: { status: 'partial', data: {}, reason: 'partial providers' },
     manifest: { schedule: { label: 'daily', next_due_utc: '2026-12-03T01:00:00Z' } },
   };
-  let tree!: Tree;
+  let rowTree!: Tree;
+  let headerTree!: Tree;
   act(() => {
-    tree = TestRenderer.create(
+    rowTree = TestRenderer.create(
       <RateRowObservationChips now={new Date('2026-12-05T12:00:00Z')} />,
     ) as Tree;
+    headerTree = TestRenderer.create(
+      <RatesObservationHeaderChips now={new Date('2026-12-05T12:00:00Z')} />,
+    ) as Tree;
   });
-  // Partial wins over overdue in displayEvidenceFacts ordering when coverage is partial.
-  expect(hostByTestId(tree, 'rate-row-observation').props.accessibilityLabel)
-    .toContain('Observed: 1 Dec 2026');
-  expect(pillText(tree, 'rate-row-observation-status')).toBe('Partial');
+  // Dense rows: Observed date only — no Partial chip repeated per product.
+  expect(hostByTestId(rowTree, 'rate-row-observation').props.accessibilityLabel)
+    .toBe('Observed: 1 Dec 2026');
+  expect(pillText(rowTree, 'rate-row-observation-date')).toBe('Observed · 1 Dec 2026');
+  expect(rowTree.root.findAllByProps({ testID: 'rate-row-observation-status' })).toHaveLength(0);
+  // Header retains Partial so completeness is still disclosed once.
+  expect(hostByTestId(headerTree, 'rates-observation-header').props.accessibilityLabel)
+    .toBe('Observed: 1 Dec 2026 · Partial');
+  expect(pillText(headerTree, 'rates-observation-header-status')).toBe('Partial');
 });
 
 test('strip renders visible date and status pill text from a closed model', () => {

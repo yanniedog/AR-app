@@ -19,7 +19,14 @@ export interface RateObservationChipModel {
   readonly dateLabel: UiText;
   readonly dateChipLabel: UiText;
   readonly statusLabel: UiText | null;
+  /** Full disclosure including payload status (Rates header). */
   readonly accessibilityLabel: UiText;
+  /**
+   * Dense product-list rows: Observed date only. Payload completeness /
+   * staleness status is disclosed once on the Rates header, not repeated
+   * as a "Partial" (etc.) chip on every row.
+   */
+  readonly rowAccessibilityLabel: UiText;
 }
 
 /** Complete calendar day or ISO instant; reject malformed suffixes. */
@@ -108,6 +115,7 @@ export function rateObservationChips(input: RateObservationChipInput): RateObser
   const dateLabel = observedDay ? uiDate(observedDay) : uiLabel('Unknown');
   const dateChipLabel = uiJoin(uiLabel('Observed'), ' · ', dateLabel);
   const statusText = status ? statusLabel(status) : null;
+  const observedAccessibility = uiJoin('Observed', ': ', dateLabel);
   return {
     observedDay,
     status,
@@ -115,11 +123,10 @@ export function rateObservationChips(input: RateObservationChipInput): RateObser
     dateChipLabel,
     statusLabel: statusText,
     accessibilityLabel: uiJoin(
-      'Observed',
-      ': ',
-      dateLabel,
+      observedAccessibility,
       statusText ? uiJoin(' · ', statusText) : null,
     ),
+    rowAccessibilityLabel: observedAccessibility,
   };
 }
 

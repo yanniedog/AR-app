@@ -66,10 +66,15 @@ export function useObservationNow(nextDueUtc: string | null | undefined, nowOver
 }
 
 /** Conservative width budget so compact rows enable horizontal scroll before clipping. */
-export function observationChipRailWidth(model: RateObservationChipModel, fontScale: number): number {
+export function observationChipRailWidth(
+  model: RateObservationChipModel,
+  fontScale: number,
+  options: { showStatus?: boolean } = {},
+): number {
+  const showStatus = options.showStatus !== false;
   const scale = Math.max(1, fontScale);
   const dateWidth = compactFactWidth(model.dateChipLabel, scale) + COMPACT_ROW.icon + 6 + 12;
-  const statusWidth = model.statusLabel
+  const statusWidth = showStatus && model.statusLabel
     ? compactFactWidth(model.statusLabel, scale) + 12 + 4
     : 0;
   return dateWidth + statusWidth;
@@ -113,16 +118,21 @@ function ObservationPill({
 export function RateObservationChipStrip({
   model,
   testID = 'rate-observation-chips',
+  /** Header keeps status; dense product rows omit payload-level Partial/Stale chips. */
+  showStatus = true,
 }: {
   model: RateObservationChipModel;
   testID?: string;
+  showStatus?: boolean;
 }) {
+  const statusLabel = showStatus ? model.statusLabel : null;
+  const status = showStatus ? model.status : null;
   return (
     <View
       testID={testID}
       accessible
       accessibilityRole="text"
-      accessibilityLabel={model.accessibilityLabel}
+      accessibilityLabel={showStatus ? model.accessibilityLabel : model.rowAccessibilityLabel}
       style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 4 }}
     >
       <ObservationPill
@@ -131,11 +141,11 @@ export function RateObservationChipStrip({
         label={model.dateChipLabel}
         tone="textMuted"
       />
-      {model.statusLabel && model.status ? (
+      {statusLabel && status ? (
         <ObservationPill
           testID={`${testID}-status`}
-          label={model.statusLabel}
-          tone={STATUS_TONE[model.status]}
+          label={statusLabel}
+          tone={STATUS_TONE[status]}
         />
       ) : null}
     </View>
@@ -170,14 +180,27 @@ function useRateObservationModel(nowOverride?: Date): RateObservationChipModel {
   });
 }
 
-/** Payload-level observation chips for Rates headers. */
-export function RatesObservationHeaderChips({ now }: { now?: Date } = {}) {
+/**
+ * Payload-level observation chips for product-list headers (Rates, Saved,
+ * lender). Shows Observed date plus Partial/Stale/Cached/… once per list.
+ */
+export function RatesObservationHeaderChips({
+  now,
+  testID = 'rates-observation-header',
+}: {
+  now?: Date;
+  testID?: string;
+} = {}) {
   const model = useRateObservationModel(now);
-  return <RateObservationChipStrip model={model} testID="rates-observation-header" />;
+  return <RateObservationChipStrip model={model} testID={testID} />;
 }
 
-/** Per-row observation chips — same payload observation date as the header. */
+/**
+ * Per-row observation chips — Observed date only.
+ * Payload status lives on list headers (`RatesObservationHeaderChips`) so
+ * dense Saved / Rates / lender rows do not advertise coverage gaps.
+ */
 export function RateRowObservationChips({ now }: { now?: Date } = {}) {
   const model = useRateObservationModel(now);
-  return <RateObservationChipStrip model={model} testID="rate-row-observation" />;
+  return <RateObservationChipStrip model={model} testID="rate-row-observation" showStatus={false} />;
 }
