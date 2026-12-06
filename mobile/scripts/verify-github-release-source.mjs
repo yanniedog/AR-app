@@ -57,6 +57,12 @@ export function validateReleaseSourceSnapshot({ mainSha, requestedSha, sourceIsA
   return { pull, missingChecks };
 }
 
+/** Rate-limit / secondary-rate 403 and explicit 429s are retryable mid-release. */
+export function isTransientGithubError(error) {
+  const message = error instanceof Error ? error.message : String(error);
+  return /HTTP (403|429)\b/.test(message);
+}
+
 async function githubJson(repo, path) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 15_000);
@@ -88,61 +94,74 @@ export async function verifyGithubReleaseSource({
 
   let lastMissing = REQUIRED_PR_CHECKS;
   let lastAssociationError = null;
+  let lastTransientError = null;
   for (let attempt = 0; attempt < attempts; attempt += 1) {
-    // Later merges do not invalidate this reviewed source. A force-reset that
-    // removes it from main still fails closed.
-    const ref = await readJson(repo, '/git/ref/heads/main');
-    const mainSha = ref?.object?.sha;
-    let sourceIsAncestor = false;
-    if (mainSha !== requestedSha) {
-      if (!allowAncestor) throw new Error('Release checkout is not the current main commit');
-      const comparison = await readJson(repo, `/compare/${requestedSha}...${mainSha}`);
-      sourceIsAncestor = comparison?.merge_base_commit?.sha === requestedSha
-        && ['ahead', 'identical'].includes(comparison?.status);
-      if (!sourceIsAncestor) throw new Error('Release checkout is not a reviewed commit in main');
-    }
-    // GitHub's commit-to-PR association can lag immediately after a squash
-    // merge. Fetch and validate it inside the same retry window as check runs.
-    const pulls = await readJson(repo, `/commits/${requestedSha}/pulls`);
-    let preliminary;
     try {
-      preliminary = validateReleaseSourceSnapshot({
+      // Later merges do not invalidate this reviewed source. A force-reset that
+      // removes it from main still fails closed.
+      const ref = await readJson(repo, '/git/ref/heads/main');
+      const mainSha = ref?.object?.sha;
+      let sourceIsAncestor = false;
+      if (mainSha !== requestedSha) {
+        if (!allowAncestor) throw new Error('Release checkout is not the current main commit');
+        const comparison = await readJson(repo, `/compare/${requestedSha}...${mainSha}`);
+        sourceIsAncestor = comparison?.merge_base_commit?.sha === requestedSha
+          && ['ahead', 'identical'].includes(comparison?.status);
+        if (!sourceIsAncestor) throw new Error('Release checkout is not a reviewed commit in main');
+      }
+      // GitHub's commit-to-PR association can lag immediately after a squash
+      // merge. Fetch and validate it inside the same retry window as check runs.
+      const pulls = await readJson(repo, `/commits/${requestedSha}/pulls`);
+      let preliminary;
+      try {
+        preliminary = validateReleaseSourceSnapshot({
+          mainSha: ref?.object?.sha,
+          requestedSha,
+          sourceIsAncestor,
+          pulls,
+          checkRuns: [],
+        });
+        lastAssociationError = null;
+      } catch (error) {
+        lastAssociationError = error instanceof Error ? error : new Error(String(error));
+        if (attempt < attempts - 1) {
+          await sleep(20_000);
+          continue;
+        }
+        break;
+      }
+      const result = await readJson(
+        repo,
+        `/commits/${preliminary.pull.head.sha}/check-runs?per_page=100&filter=all`,
+      );
+      const validated = validateReleaseSourceSnapshot({
         mainSha: ref?.object?.sha,
         requestedSha,
         sourceIsAncestor,
         pulls,
-        checkRuns: [],
+        checkRuns: result?.check_runs ?? [],
       });
-      lastAssociationError = null;
+      lastMissing = validated.missingChecks;
+      lastTransientError = null;
+      if (!lastMissing.length) {
+        console.log(
+          `verify-github-release-source: reviewed main source ${requestedSha.slice(0, 12)} from merged PR #${validated.pull.number}; required PR checks passed`,
+        );
+        return validated;
+      }
+      if (attempt < attempts - 1) await sleep(20_000);
     } catch (error) {
-      lastAssociationError = error instanceof Error ? error : new Error(String(error));
+      if (!isTransientGithubError(error)) throw error;
+      lastTransientError = error instanceof Error ? error : new Error(String(error));
       if (attempt < attempts - 1) {
         await sleep(20_000);
         continue;
       }
-      break;
+      throw lastTransientError;
     }
-    const result = await readJson(
-      repo,
-      `/commits/${preliminary.pull.head.sha}/check-runs?per_page=100&filter=all`,
-    );
-    const validated = validateReleaseSourceSnapshot({
-      mainSha: ref?.object?.sha,
-      requestedSha,
-      sourceIsAncestor,
-      pulls,
-      checkRuns: result?.check_runs ?? [],
-    });
-    lastMissing = validated.missingChecks;
-    if (!lastMissing.length) {
-      console.log(
-        `verify-github-release-source: reviewed main source ${requestedSha.slice(0, 12)} from merged PR #${validated.pull.number}; required PR checks passed`,
-      );
-      return validated;
-    }
-    if (attempt < attempts - 1) await sleep(20_000);
   }
   if (lastAssociationError) throw lastAssociationError;
+  if (lastTransientError) throw lastTransientError;
   throw new Error(`Required pull-request checks did not pass: ${lastMissing.join(', ')}`);
 }
 

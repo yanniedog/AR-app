@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import {
+  isTransientGithubError,
   latestCheckRunsByName,
   validateReleaseSourceSnapshot,
   verifyGithubReleaseSource,
@@ -159,4 +160,40 @@ test('EAS and other callers retain strict current-main verification by default',
       assert.equal(path, '/git/ref/heads/main');
       return { object: { sha: 'c'.repeat(40) } };
     } }), /not the current main/);
+});
+
+test('retries transient GitHub 403/429 while reading main before failing closed', async () => {
+  assert.equal(isTransientGithubError(new Error('GitHub /git/ref/heads/main returned HTTP 403')), true);
+  assert.equal(isTransientGithubError(new Error('GitHub /git/ref/heads/main returned HTTP 429')), true);
+  assert.equal(isTransientGithubError(new Error('not a reviewed commit in main')), false);
+
+  let refReads = 0;
+  let sleeps = 0;
+  const result = await verifyGithubReleaseSource({
+    repo: 'owner/repo',
+    requestedSha: sha,
+    attempts: 3,
+    sleep: async () => { sleeps += 1; },
+    readJson: async (_repo, path) => {
+      if (path === '/git/ref/heads/main') {
+        refReads += 1;
+        if (refReads < 3) throw new Error('GitHub /git/ref/heads/main returned HTTP 403');
+        return { object: { sha } };
+      }
+      if (path === `/commits/${sha}/pulls`) return [pull];
+      if (path === `/commits/${headSha}/check-runs?per_page=100&filter=all`) {
+        return {
+          check_runs: [
+            { name: 'mobile-ci', status: 'completed', conclusion: 'success' },
+            { name: 'bot-feedback-gate', status: 'completed', conclusion: 'success' },
+          ],
+        };
+      }
+      throw new Error(`Unexpected path: ${path}`);
+    },
+  });
+
+  assert.equal(result.pull.number, 42);
+  assert.equal(refReads, 3);
+  assert.equal(sleeps, 2);
 });
