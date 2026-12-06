@@ -72,8 +72,10 @@ jobs:
           node scripts/ensure-firebase-config.mjs
           npx expo prebuild --platform android --no-install
           chmod +x android/gradlew
+          chmod +x scripts/gradle-with-maven-retry.sh
           cd android
-          ./gradlew :ar-apk-identity-verifier:compileReleaseKotlin :ar-history-codec:compileReleaseKotlin :ar-history-codec:compileReleaseJavaWithJavac :ar-audit-screen-awake:compileReleaseKotlin :ar-audit-frame-metrics:compileReleaseKotlin :expo-task-manager:compileReleaseJavaWithJavac :expo-background-task:compileReleaseKotlin --no-daemon
+          # Maven Central / plugin portal can 429 mid-resolve (e.g. gson 2.9.1); retry with backoff.
+          ../scripts/gradle-with-maven-retry.sh ./gradlew :ar-apk-identity-verifier:compileReleaseKotlin :ar-history-codec:compileReleaseKotlin :ar-history-codec:compileReleaseJavaWithJavac :ar-audit-screen-awake:compileReleaseKotlin :ar-audit-frame-metrics:compileReleaseKotlin :expo-task-manager:compileReleaseJavaWithJavac :expo-background-task:compileReleaseKotlin --no-daemon
       - name: Mobile CI (doctor - typecheck - lint - test - export)
         run: npm run ci
 
@@ -204,9 +206,11 @@ jobs:
           NODE_ENV: production
         run: |
           set -euo pipefail
+          chmod +x scripts/gradle-with-maven-retry.sh
           cd android
           chmod +x gradlew
-          ./gradlew :app:assembleRelease -PreactNativeArchitectures=x86_64 --no-daemon --max-workers=2
+          # Same Maven 429 retry as Mobile native compile (plugin/dep resolve).
+          ../scripts/gradle-with-maven-retry.sh ./gradlew :app:assembleRelease -PreactNativeArchitectures=x86_64 --no-daemon --max-workers=2
       - name: Verify APK and record immutable artifact facts
         run: |
           set -euo pipefail
