@@ -3,8 +3,10 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import {
+  GithubHttpError,
   isTransientGithubError,
   latestCheckRunsByName,
+  retryDelayMs,
   validateReleaseSourceSnapshot,
   verifyGithubReleaseSource,
 } from './verify-github-release-source.mjs';
@@ -162,22 +164,37 @@ test('EAS and other callers retain strict current-main verification by default',
     } }), /not the current main/);
 });
 
-test('retries transient GitHub 403/429 while reading main before failing closed', async () => {
-  assert.equal(isTransientGithubError(new Error('GitHub /git/ref/heads/main returned HTTP 403')), true);
-  assert.equal(isTransientGithubError(new Error('GitHub /git/ref/heads/main returned HTTP 429')), true);
+test('classifies rate-limit 403/429 and 5xx as transient; permanent 403 is not', () => {
+  assert.equal(isTransientGithubError(new GithubHttpError('HTTP 429', { status: 429, rateLimited: true })), true);
+  assert.equal(isTransientGithubError(new GithubHttpError('HTTP 403 (rate limited)', {
+    status: 403, rateLimited: true, retryAfterMs: 45_000,
+  })), true);
+  assert.equal(isTransientGithubError(new GithubHttpError('HTTP 403', { status: 403, rateLimited: false })), false);
+  assert.equal(isTransientGithubError(new GithubHttpError('HTTP 503', { status: 503 })), true);
+  assert.equal(isTransientGithubError(new Error('fetch failed')), true);
   assert.equal(isTransientGithubError(new Error('not a reviewed commit in main')), false);
+  assert.equal(retryDelayMs(new GithubHttpError('HTTP 429', { status: 429, retryAfterMs: 45_000 })), 45_000);
+  assert.equal(retryDelayMs(new GithubHttpError('HTTP 429', { status: 429, retryAfterMs: 5_000 })), 20_000);
+});
 
+test('retries rate-limited 403 while reading main and honors Retry-After delay', async () => {
   let refReads = 0;
-  let sleeps = 0;
+  const sleeps = [];
   const result = await verifyGithubReleaseSource({
     repo: 'owner/repo',
     requestedSha: sha,
     attempts: 3,
-    sleep: async () => { sleeps += 1; },
+    sleep: async (ms) => { sleeps.push(ms); },
     readJson: async (_repo, path) => {
       if (path === '/git/ref/heads/main') {
         refReads += 1;
-        if (refReads < 3) throw new Error('GitHub /git/ref/heads/main returned HTTP 403');
+        if (refReads < 3) {
+          throw new GithubHttpError('GitHub /git/ref/heads/main returned HTTP 403 (rate limited)', {
+            status: 403,
+            rateLimited: true,
+            retryAfterMs: 45_000,
+          });
+        }
         return { object: { sha } };
       }
       if (path === `/commits/${sha}/pulls`) return [pull];
@@ -195,5 +212,27 @@ test('retries transient GitHub 403/429 while reading main before failing closed'
 
   assert.equal(result.pull.number, 42);
   assert.equal(refReads, 3);
-  assert.equal(sleeps, 2);
+  assert.deepEqual(sleeps, [45_000, 45_000]);
+});
+
+test('permanent permission 403 fails immediately without burning the retry window', async () => {
+  let refReads = 0;
+  await assert.rejects(
+    () => verifyGithubReleaseSource({
+      repo: 'owner/repo',
+      requestedSha: sha,
+      attempts: 5,
+      sleep: async () => { throw new Error('should not sleep'); },
+      readJson: async (_repo, path) => {
+        assert.equal(path, '/git/ref/heads/main');
+        refReads += 1;
+        throw new GithubHttpError('GitHub /git/ref/heads/main returned HTTP 403', {
+          status: 403,
+          rateLimited: false,
+        });
+      },
+    }),
+    /HTTP 403/,
+  );
+  assert.equal(refReads, 1);
 });

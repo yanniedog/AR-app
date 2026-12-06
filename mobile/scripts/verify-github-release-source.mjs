@@ -3,6 +3,8 @@
 import { setTimeout as delay } from 'node:timers/promises';
 
 const REQUIRED_PR_CHECKS = ['mobile-ci', 'bot-feedback-gate'];
+const DEFAULT_RETRY_MS = 20_000;
+const MAX_RETRY_MS = 120_000;
 
 function checkRunRecency(run) {
   const timestamp = Date.parse(
@@ -57,10 +59,63 @@ export function validateReleaseSourceSnapshot({ mainSha, requestedSha, sourceIsA
   return { pull, missingChecks };
 }
 
-/** Rate-limit / secondary-rate 403 and explicit 429s are retryable mid-release. */
+export class GithubHttpError extends Error {
+  constructor(message, { status, rateLimited = false, retryAfterMs = null } = {}) {
+    super(message);
+    this.name = 'GithubHttpError';
+    this.status = status;
+    this.rateLimited = Boolean(rateLimited);
+    this.retryAfterMs = Number.isFinite(retryAfterMs) ? retryAfterMs : null;
+  }
+}
+
+function parseRetryAfterMs(response, nowMs = Date.now()) {
+  const retryAfter = response.headers.get('retry-after');
+  if (retryAfter) {
+    const asSeconds = Number(retryAfter);
+    if (Number.isFinite(asSeconds) && asSeconds >= 0) return Math.ceil(asSeconds * 1000);
+    const asDate = Date.parse(retryAfter);
+    if (Number.isFinite(asDate)) return Math.max(0, asDate - nowMs);
+  }
+  const reset = response.headers.get('x-ratelimit-reset');
+  if (reset) {
+    const resetSec = Number(reset);
+    if (Number.isFinite(resetSec) && resetSec > 0) return Math.max(0, Math.ceil(resetSec * 1000 - nowMs));
+  }
+  return null;
+}
+
+function responseLooksRateLimited(response, bodyText) {
+  if (response.status === 429) return true;
+  if (response.status !== 403) return false;
+  const remaining = response.headers.get('x-ratelimit-remaining');
+  if (remaining === '0') return true;
+  return /rate.?limit|secondary rate|exceeded a secondary/i.test(bodyText || '');
+}
+
+/** Transient mid-release: rate-limit 429/403, HTTP 5xx, and network/abort failures. */
 export function isTransientGithubError(error) {
+  if (error instanceof GithubHttpError) {
+    if (error.status === 429) return true;
+    if (error.status === 403) return error.rateLimited;
+    return error.status >= 500 && error.status <= 599;
+  }
   const message = error instanceof Error ? error.message : String(error);
-  return /HTTP (403|429)\b/.test(message);
+  if (/HTTP 429\b/.test(message)) return true;
+  if (/HTTP 403\b/.test(message) && /rate.?limit|secondary rate|exceeded a secondary/i.test(message)) {
+    return true;
+  }
+  if (/HTTP 5\d\d\b/.test(message)) return true;
+  if (error?.name === 'AbortError' || /aborted|network|fetch failed|ECONNRESET|ETIMEDOUT|ENOTFOUND/i.test(message)) {
+    return true;
+  }
+  return false;
+}
+
+export function retryDelayMs(error, fallbackMs = DEFAULT_RETRY_MS) {
+  const hinted = error instanceof GithubHttpError ? error.retryAfterMs : null;
+  const delayMs = Math.max(fallbackMs, Number.isFinite(hinted) ? hinted : 0);
+  return Math.min(MAX_RETRY_MS, delayMs);
 }
 
 async function githubJson(repo, path) {
@@ -75,7 +130,15 @@ async function githubJson(repo, path) {
       },
       signal: controller.signal,
     });
-    if (!response.ok) throw new Error(`GitHub ${path} returned HTTP ${response.status}`);
+    if (!response.ok) {
+      const bodyText = await response.text().catch(() => '');
+      const rateLimited = responseLooksRateLimited(response, bodyText);
+      const retryAfterMs = parseRetryAfterMs(response);
+      throw new GithubHttpError(
+        `GitHub ${path} returned HTTP ${response.status}${rateLimited ? ' (rate limited)' : ''}`,
+        { status: response.status, rateLimited, retryAfterMs },
+      );
+    }
     return response.json();
   } finally {
     clearTimeout(timer);
@@ -125,7 +188,7 @@ export async function verifyGithubReleaseSource({
       } catch (error) {
         lastAssociationError = error instanceof Error ? error : new Error(String(error));
         if (attempt < attempts - 1) {
-          await sleep(20_000);
+          await sleep(DEFAULT_RETRY_MS);
           continue;
         }
         break;
@@ -149,12 +212,12 @@ export async function verifyGithubReleaseSource({
         );
         return validated;
       }
-      if (attempt < attempts - 1) await sleep(20_000);
+      if (attempt < attempts - 1) await sleep(DEFAULT_RETRY_MS);
     } catch (error) {
       if (!isTransientGithubError(error)) throw error;
       lastTransientError = error instanceof Error ? error : new Error(String(error));
       if (attempt < attempts - 1) {
-        await sleep(20_000);
+        await sleep(retryDelayMs(error));
         continue;
       }
       throw lastTransientError;
