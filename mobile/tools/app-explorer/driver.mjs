@@ -406,7 +406,14 @@ function normalizeSelector(sel) {
 
 function findNode(nodes, rawSel) {
   const sel = normalizeSelector(rawSel);
-  const hits = nodes.filter(n => matches(n, sel) && n.bounds[2] > n.bounds[0] && n.bounds[3] > n.bounds[1]);
+  let hits = nodes.filter(n => matches(n, sel) && n.bounds[2] > n.bounds[0] && n.bounds[3] > n.bounds[1]);
+  // FlashList can leave recycled rate rows with a few-pixel clip. Prefer a
+  // real touch target so taps and UI assertions do not stick on a sliver.
+  const rateNeedle = [sel.contains, ...(sel.containsAny || [])].filter(Boolean).join(' ');
+  if (/comparison rate|tier #/i.test(rateNeedle)) {
+    const sized = hits.filter(n => (n.bounds[3] - n.bounds[1]) >= 48 && !/^save,/i.test((n.desc || '').trim()));
+    if (sized.length) hits = sized;
+  }
   return hits[sel.index ?? 0] ?? null;
 }
 
