@@ -30,7 +30,6 @@ import {
 import { ChartErrorBoundary } from '../../src/components/ChartErrorBoundary';
 import { EmptyState, ScreenSkeleton } from '../../src/components/feedback';
 import { ProductCard } from '../../src/components/ProductCard';
-import { RatesObservationHeaderChips } from '../../src/components/rates/RateObservationChips';
 import { DataHealthBannerStrip, responsiveScreenContentStyle, Screen } from '../../src/components/Screen';
 import { SegmentedControl } from '../../src/components/controls';
 import { AppText, Button, Card, Chip, Row } from '../../src/components/ui';
@@ -914,9 +913,6 @@ export default function BankDetail() {
   const statisticsAndControls = <>
         {activeChartSection ? <BankHistoryStatistics point={chartModel ? selectedStatistics : null} section={activeChartSection}
           onLayout={event => setStatisticsHeight(event.nativeEvent.layout.height)} /> : null}
-          <View style={{ paddingHorizontal: 16, paddingTop: 4 }}>
-            <RatesObservationHeaderChips testID="lender-observation-header" />
-          </View>
           <Row testID="provider-browse-controls" onLayout={event => setBrowseControlsHeight(event.nativeEvent.layout.height)} gap={8} style={{ flexShrink: 0, paddingVertical: 4, paddingHorizontal: 16 }}>
             <View style={{ flex: 1, minWidth: 0 }}>
               {activeChartSection === 'Mortgage' ? <ProviderRateFilters rows={mortgageFilterRows} profile={providerProfile} onChange={changeProviderProfile} />
