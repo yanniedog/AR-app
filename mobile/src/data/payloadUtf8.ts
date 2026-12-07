@@ -2,6 +2,13 @@ import { strFromU8 } from 'fflate';
 
 export const MAX_PAYLOAD_INFLATED_BYTES = 192 * 1024 * 1024;
 
+/** Cache writes and SHA-256 receipts must encode both halves of each code point together. */
+export function payloadTextChunkEnd(text: string, start: number): number {
+  const end = Math.min(text.length, start + 128 * 1024);
+  const last = text.charCodeAt(end - 1);
+  return end < text.length && last >= 0xd800 && last <= 0xdbff ? end - 1 : end;
+}
+
 /** Consistent strict UTF-8 on older runtimes without a fatal TextDecoder. */
 export function decodePayloadUtf8(bytes: Uint8Array): string {
   for (let i = 0; i < bytes.length;) {

@@ -68,6 +68,18 @@ test('validation binds ID, source-pointer family and UTF8 bounds while retaining
   original.rateFamily = 'deposit'; original.sourcePointer += '/unexpected'; original.id = rateConditionId(e.sourceSha256, original.sourcePointer);
   expect(validRateConditions(e)).toBe(false);
 });
+test('large details receipts match the UTF-8 wire digest across chunk boundaries without a full native string', async () => {
+  const text = ('x'.repeat(128 * 1024 - 1) + '😀').repeat(9);
+  const asset = 'f'.repeat(64);
+  jest.mocked(Crypto.digestStringAsync).mockClear();
+  const receipt = await detailsCacheIdentity(text, asset);
+  expect(receipt.contentSha256).toBe(createHash('sha256').update(text).digest('hex'));
+  const details = rateConditionFixture().details;
+  await bindCachedDetails(details, text, receipt, asset);
+  expect(verifiedDetailsSha(details)).toBe(asset);
+  expect(Crypto.digestStringAsync).not.toHaveBeenCalled();
+});
+
 test('cached valid JSON needs a matching stored content digest, not just adjacent metadata', async () => {
   const f = rateConditionFixture(), text = JSON.stringify(f.details), identity = await detailsCacheIdentity(text, f.manifest.files.details.sha256);
   const matching = JSON.parse(text); await bindCachedDetails(matching, text, identity, f.manifest.files.details.sha256);
