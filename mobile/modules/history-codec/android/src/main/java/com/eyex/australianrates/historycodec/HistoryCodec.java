@@ -176,6 +176,15 @@ public final class HistoryCodec {
    * bounded chunks and removes this file before handing the text to the parser. */
   public static File inflatePayloadToFile(byte[] compressed, double maximumBytes, double expectedBytes, File cacheDir) throws IOException {
     validatePayloadBounds(compressed, maximumBytes, expectedBytes);
+    // A killed process cannot run the JS cleanup. Leave recent files alone
+    // because another refresh may still be reading them.
+    long staleBefore = System.currentTimeMillis() - 24L * 60 * 60 * 1000;
+    File[] stale = cacheDir.listFiles((dir, name) -> name.startsWith("ar-inflate-") && name.endsWith(".tmp"));
+    if (stale != null) {
+      for (File spool : stale) {
+        if (spool.isFile() && spool.lastModified() < staleBefore) spool.delete();
+      }
+    }
     File file = File.createTempFile("ar-inflate-", ".tmp", cacheDir);
     boolean complete = false;
     try {

@@ -39,7 +39,9 @@ export async function inflatePayloadOffThread(bytes: Uint8Array, limit: number, 
     try {
       return await readDetailsCacheText(path, FileSystem.readAsStringAsync);
     } finally {
-      await FileSystem.deleteAsync(path, { idempotent: true });
+      // Android can reclaim the spool itself. A cleanup error must preserve
+      // the decoded result or the original read failure.
+      await FileSystem.deleteAsync(path, { idempotent: true }).catch(() => undefined);
     }
   }
   // Bounded text chunks avoid retaining a full decoded byte buffer plus a giant

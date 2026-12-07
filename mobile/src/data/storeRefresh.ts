@@ -343,7 +343,7 @@ export function createRefreshActions(set: StoreSet, get: StoreGet) {
       let deferWarm = false;
       let historyWork: Promise<void> | null = null;
       let notifyCtx: NotifyContext | null = null;
-      let pendingIngestRunDate: string | null = null;
+      let pendingIngestRunDate = get().pendingIngestRunDate;
       let optionalWork: OptionalRefreshWork = {
         historyBanks: false,
         bankInsights: false,
