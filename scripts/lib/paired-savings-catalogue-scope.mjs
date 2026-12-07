@@ -23,8 +23,8 @@ const reporters = new Map([
   ['mobile/tools/app-explorer/deposit-candidate-census.sh', '223dbdeacb99aa24bf0b88ba7609cc399deda617'],
   ['mobile/tools/app-explorer/deposit_public_release.py', '2c02f540ba7da423a0d676dd4149178be5b13c18'],
   ['mobile/tools/app-explorer/deposit_unpriced_display.py', '30bb389d9b331c8c18cd7a0d8c1f80c608c51060'],
-  ['mobile/tools/app-explorer/savings_display.py', '4c330e7af032bb4e391e1aa4ef1b4ad53a9bd5f5'],
-  ['mobile/tools/app-explorer/test_savings_display.py', 'e92d8aaf2c4148a0a680e98dfe4e9813044a5442'],
+  ['mobile/tools/app-explorer/savings_display.py', 'e857c75195e5377a5da1f1bf2feb9556c47f5466'],
+  ['mobile/tools/app-explorer/test_savings_display.py', 'c918af464a8c2b1d6cf431430af7665547021d4b'],
 ]);
 function shotOnly(file) {
   const changes = file.patch.split('\n').filter((l) => l.startsWith('+') || l.startsWith('-'));

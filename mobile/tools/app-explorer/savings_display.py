@@ -184,26 +184,66 @@ def verify_catalogue_return(section, archive):
             raise ValueError('Back did not return to ' + stage)
 
 
-def enter_search(query, prefix, products, tiers, archive):
-    if not re.fullmatch(r'[A-Za-z0-9 ]+', query):
-        raise ValueError('Android search input requires letters, digits and spaces')
-    deadline = time.monotonic() + 60
-    while time.monotonic() < deadline:
-        xml, nodes = hierarchy()
-        if not any(resource(n).startswith(prefix) for n in nodes):
+def clear_published_search(nodes):
+    clear = next((n for n in nodes if n.get('content-desc') == 'Clear search'
+                  and n.get('clickable') == 'true' and n.get('enabled') == 'true'), None)
+    if clear:
+        tap(clear)
+        time.sleep(0.4)
+        return True
+    return False
+
+
+def enter_search(query, prefix, products, tiers, archive, alternatives=()):
+    """Type a query the in-app catalogue can match and wait for frozen product/tier counts.
+
+    `alternatives` are fallback (query, products, tiers) triples tried after a typed
+    query settles on zero hits or never reaches the expected counts.
+    """
+    attempts = [(query, products, tiers), *[option for option in alternatives if option[0] != query]]
+    overall = time.monotonic() + 90
+    last_xml = b''
+    for attempt, (query, products, tiers) in enumerate(attempts, start=1):
+        if not re.fullmatch(r'[A-Za-z0-9 ]+', query):
+            raise ValueError('Android search input requires letters, digits and spaces')
+        deadline = min(overall, time.monotonic() + 45)
+        typed = False
+        while time.monotonic() < deadline:
+            xml, nodes = hierarchy()
+            last_xml = xml
+            if not any(resource(n).startswith(prefix) for n in nodes):
+                time.sleep(0.3)
+                continue
+            field = next((n for n in nodes if n['class'] == 'android.widget.EditText'), None)
+            count = next((n['text'] for n in nodes if resource(n) == 'published-deposit-count'), '')
+            counts = re.fullmatch(r'([\d,]+) / [\d,]+ products · ([\d,]+) rates', count)
+            observed = tuple(int(v.replace(',', '')) for v in counts.groups()) if counts else None
+            settled = observed == (products, tiers)
+            if field and field['text'] == query and settled:
+                archive.writestr(f'search-ready-{attempt:02}.xml' if attempt > 1 else 'search-ready.xml', xml)
+                return query, products, tiers
+            if field and field['text'] == query and observed == (0, 0) and typed:
+                # Punctuation-stripped queries can type cleanly but match nothing in-app.
+                archive.writestr(f'search-empty-{attempt:02}.xml', xml)
+                clear_published_search(nodes)
+                break
+            if field and field['text'] not in ('', 'Search', query):
+                if not clear_published_search(nodes):
+                    tap(field)
+                    adb('shell', 'input', 'keycombination', '113', '29')
+                    adb('shell', 'input', 'keyevent', '67')
+                typed = False
+                time.sleep(0.3)
+                continue
+            if field and field['text'] in ('', 'Search'):
+                tap(field)
+                adb('shell', 'input', 'text', query.replace(' ', '%s'))
+                adb('shell', 'input', 'keyevent', 'KEYCODE_ENTER')
+                typed = True
+                time.sleep(0.5)
+        else:
             continue
-        field = next((n for n in nodes if n['class'] == 'android.widget.EditText'), None)
-        count = next((n['text'] for n in nodes if resource(n) == 'published-deposit-count'), '')
-        counts = re.fullmatch(r'([\d,]+) / [\d,]+ products · ([\d,]+) rates', count)
-        settled = counts and tuple(int(v.replace(',', '')) for v in counts.groups()) == (products, tiers)
-        if field and field['text'] == query and settled:
-            archive.writestr('search-ready.xml', xml)
-            return
-        if field and field['text'] in ('', 'Search'):
-            tap(field)
-            adb('shell', 'input', 'text', query.replace(' ', '%s'))
-            adb('shell', 'input', 'keyevent', 'KEYCODE_ENTER')
-    archive.writestr('search-timeout.xml', xml)
+    archive.writestr('search-timeout.xml', last_xml)
     raise RuntimeError('Search did not settle on the published tier list')
 
 
@@ -242,28 +282,46 @@ def matches_text(text, row):
     return bool(re.fullmatch(r'[0-9]+(?:\.[0-9]+)?%', amount)) and Decimal(amount[:-1]) == expected
 
 
-def selection_search(row, rows):
-    # Use the most selective typeable substring of the published name or provider.
-    # The result is only a navigation aid; the chosen button and selected hero
-    # still have to match the full immutable product key and tier occurrence.
+def selection_search_options(row, rows):
+    """Rank typeable queries that are literal substrings of the published name/provider.
+
+    In-app search matches raw catalogue text. Punctuation-stripped phrases such as
+    "Foreign Currency Account Business" are not substrings of
+    "Foreign Currency Account (Business)" and settle on zero hits.
+    """
     terms = set(re.findall(r"[A-Za-z0-9]+(?: [A-Za-z0-9]+)*", row["product_name"]))
     terms.update(re.findall(r"[A-Za-z0-9]+(?: [A-Za-z0-9]+)*", row["provider"]))
     for value in (row["product_name"], row["provider"]):
         cleaned = norm_search_text(value)
-        if cleaned:
-            terms.add(cleaned)
+        raw = value.casefold()
+        # Keep the longest cleaned prefix that the live search box can still match.
+        parts = cleaned.split()
+        for length in range(len(parts), 0, -1):
+            candidate = ' '.join(parts[:length])
+            if candidate.casefold() in raw:
+                terms.add(candidate)
+                break
     def population(term):
         query = term.casefold()
-        cleaned = norm_search_text(term).casefold()
-        return [r for r in rows if query in r["product_name"].casefold() or query in r["provider"].casefold()
-                or cleaned in norm_search_text(r["product_name"]).casefold()
-                or cleaned in norm_search_text(r["provider"]).casefold()]
-    if not terms:
-        return None
-    # Prefer the fewest products, then fewest tiers, then the longest typeable term.
-    term = min(terms, key=lambda t: (len({r["product_key"] for r in population(t)}), len(population(t)), -len(t), t))
-    matches = population(term)
-    return term, len({r["product_key"] for r in matches}), len(matches)
+        return [r for r in rows if query in r["product_name"].casefold() or query in r["provider"].casefold()]
+    ranked = []
+    for term in terms:
+        if not re.fullmatch(r'[A-Za-z0-9 ]+', term):
+            continue
+        matches = population(term)
+        if not matches:
+            continue
+        ranked.append((term, len({r["product_key"] for r in matches}), len(matches)))
+    ranked.sort(key=lambda item: (item[1], item[2], -len(item[0]), item[0]))
+    return ranked
+
+
+def selection_search(row, rows):
+    # Use the most selective typeable substring of the published name or provider.
+    # The result is only a navigation aid; the chosen button and selected hero
+    # still have to match the full immutable product key and tier occurrence.
+    options = selection_search_options(row, rows)
+    return options[0] if options else None
 
 
 def select_precise_tier(row, rows, source, stem):
@@ -271,10 +329,11 @@ def select_precise_tier(row, rows, source, stem):
     prefix = 'published-deposit-tiers-Savings-' + source['sha256'] + '-'
     with ZipFile(stem.with_suffix('.navigation.zip'), 'w', ZIP_DEFLATED) as archive:
         open_tiers('Savings', prefix, archive)
-        search = selection_search(row, rows)
-        if search:
-            query, products, tiers = search
-            enter_search(query, prefix, products, tiers, archive)
+        options = selection_search_options(row, rows)
+        search = None
+        if options:
+            primary, *fallback = options
+            search = enter_search(primary[0], prefix, primary[1], primary[2], archive, alternatives=fallback)
         keyboard_hidden()
         wanted = ['published-deposit-details', row['product_key'], row['rate_index']]
         deadline = time.monotonic() + 150

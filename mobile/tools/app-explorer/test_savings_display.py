@@ -55,8 +55,36 @@ class SavingsPageCensus(TestCase):
             ('fx', 'FX Account (Business)', 'Bank'), ('fx', 'FX Account (Business)', 'Bank'),
             ('other', 'Business', 'Bank'), ('other2', 'Deposit', 'Bank'),
             ('retail', 'FX Account (Retail)', 'Bank')]]
-        # Prefer the punctuation-stripped full name so Business does not also pull Retail.
-        self.assertEqual(census.selection_search(rows[0], rows), ('FX Account Business', 1, 2))
+        # Only literal in-app substrings are typeable. "FX Account Business" is not a
+        # substring of "FX Account (Business)", so the query stays "FX Account".
+        self.assertEqual(census.selection_search(rows[0], rows), ('FX Account', 2, 3))
+        self.assertTrue(all('Business' not in term or term == 'Business'
+                            for term, _, _ in census.selection_search_options(rows[0], rows)))
+
+    def test_enter_search_clears_zero_hit_queries_and_tries_literal_fallback(self):
+        bad = 'FX Account Business'
+        good = 'FX Account'
+        prefix = 'published-deposit-tiers-Savings-core-'
+        tier = node(f'{prefix}1-1')
+        empty = node('published-deposit-count', text='0 / 747 products · 0 rates')
+        ready = node('published-deposit-count', text='2 / 747 products · 3 rates')
+        field = node(text='Search', **{'class': 'android.widget.EditText', 'clickable': 'true'})
+        typed = dict(field, text=bad)
+        cleared = dict(field, text='Search')
+        matched = dict(field, text=good)
+        clear = node(**{'content-desc': 'Clear search', 'class': 'android.widget.Button', 'clickable': 'true'})
+        archives = Mock()
+        with patch.object(census, 'adb'), patch.object(census, 'tap') as tap, patch.object(census.time, 'sleep'), \
+             patch.object(census, 'hierarchy', side_effect=[
+                 (b'', [tier, field, empty]),
+                 (b'', [tier, typed, empty, clear]),
+                 (b'', [tier, cleared, empty]),
+                 (b'', [tier, matched, ready]),
+             ]):
+            settled = census.enter_search(bad, prefix, 1, 2, archives, alternatives=[(good, 2, 3)])
+        self.assertEqual(settled, (good, 2, 3))
+        self.assertEqual(tap.call_args_list[0].args[0], field)
+        self.assertEqual(tap.call_args_list[1].args[0], clear)
 
     def test_open_tiers_prefers_catalogue_over_sticky_update_banner(self):
         dismiss = node(**{'content-desc': 'Dismiss update banner', 'class': 'android.widget.Button', 'clickable': 'true'})
