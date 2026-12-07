@@ -926,6 +926,7 @@ export default function ProductDetail() {
         <MemoSelectedRateConditions row={row} section={section} />
 
         <DetailGroup
+          key={`${productKey}:fees`}
           title="Fees"
           icon="cash-outline"
           items={attributeFacts.fees.items}
@@ -934,6 +935,7 @@ export default function ProductDetail() {
           loading={detailsLoading}
         />
         <DetailGroup
+          key={`${productKey}:features`}
           title="Features"
           icon="checkmark-circle-outline"
           items={attributeFacts.features.items}
@@ -942,6 +944,7 @@ export default function ProductDetail() {
           loading={detailsLoading && !attributeFacts.features.standardizedFacts && !attributeFacts.features.items && !attributeFacts.features.normalizedFacts?.length}
         />
         <DetailGroup
+          key={`${productKey}:eligibility`}
           title="Eligibility"
           icon="person-outline"
           items={attributeFacts.eligibility.items}
@@ -950,6 +953,7 @@ export default function ProductDetail() {
           loading={detailsLoading && !attributeFacts.eligibility.standardizedFacts && !attributeFacts.eligibility.items && !attributeFacts.eligibility.normalizedFacts?.length}
         />
         <DetailGroup
+          key={`${productKey}:constraints`}
           title="Constraints"
           icon="lock-closed-outline"
           items={attributeFacts.constraints.items}
@@ -957,8 +961,8 @@ export default function ProductDetail() {
           standardizedFacts={attributeFacts.constraints.standardizedFacts}
           loading={detailsLoading && !attributeFacts.constraints.standardizedFacts && !attributeFacts.constraints.items && !attributeFacts.constraints.normalizedFacts?.length}
         />
-        <MemoProductFacts productDetails={descriptiveDetail} />
-        <ProductDocuments productDetails={descriptiveDetail} />
+        <MemoProductFacts key={`${productKey}:facts`} productDetails={descriptiveDetail} />
+        <ProductDocuments key={`${productKey}:documents`} productDetails={descriptiveDetail} />
 
         <SavedRateActions key={`${productKey}:${row.rate_index ?? 'product'}`} row={row} section={section} />
         <Button

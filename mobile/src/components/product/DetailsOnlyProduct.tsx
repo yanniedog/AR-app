@@ -53,12 +53,12 @@ export function DetailsOnlyProduct({ productKey, programmeId, rateScenario }: { 
     {!hasProgrammes && product?.freshness && <DiscoveryRateStatus freshness={product.freshness} />}
     {detail ? <>
       <AppText variant="small">{uiLabel('No listed rate')}</AppText>
-      <DetailGroup loading={false} icon="cash-outline" title="Fees" items={attributeFacts.fees.items} normalizedFacts={attributeFacts.fees.normalizedFacts} standardizedFacts={attributeFacts.fees.standardizedFacts} />
-      <DetailGroup loading={false} icon="checkmark-circle-outline" title="Features" items={attributeFacts.features.items} normalizedFacts={attributeFacts.features.normalizedFacts} standardizedFacts={attributeFacts.features.standardizedFacts} />
-      <DetailGroup loading={false} icon="person-outline" title="Eligibility" items={attributeFacts.eligibility.items} normalizedFacts={attributeFacts.eligibility.normalizedFacts} standardizedFacts={attributeFacts.eligibility.standardizedFacts} />
-      <DetailGroup loading={false} icon="lock-closed-outline" title="Constraints" items={attributeFacts.constraints.items} normalizedFacts={attributeFacts.constraints.normalizedFacts} standardizedFacts={attributeFacts.constraints.standardizedFacts} />
-      <ProductFacts productDetails={descriptiveDetail} />
-      <ProductDocuments productDetails={descriptiveDetail} />
+      <DetailGroup key={`${productKey}:fees`} loading={false} icon="cash-outline" title="Fees" items={attributeFacts.fees.items} normalizedFacts={attributeFacts.fees.normalizedFacts} standardizedFacts={attributeFacts.fees.standardizedFacts} />
+      <DetailGroup key={`${productKey}:features`} loading={false} icon="checkmark-circle-outline" title="Features" items={attributeFacts.features.items} normalizedFacts={attributeFacts.features.normalizedFacts} standardizedFacts={attributeFacts.features.standardizedFacts} />
+      <DetailGroup key={`${productKey}:eligibility`} loading={false} icon="person-outline" title="Eligibility" items={attributeFacts.eligibility.items} normalizedFacts={attributeFacts.eligibility.normalizedFacts} standardizedFacts={attributeFacts.eligibility.standardizedFacts} />
+      <DetailGroup key={`${productKey}:constraints`} loading={false} icon="lock-closed-outline" title="Constraints" items={attributeFacts.constraints.items} normalizedFacts={attributeFacts.constraints.normalizedFacts} standardizedFacts={attributeFacts.constraints.standardizedFacts} />
+      <ProductFacts key={`${productKey}:facts`} productDetails={descriptiveDetail} />
+      <ProductDocuments key={`${productKey}:documents`} productDetails={descriptiveDetail} />
       <EligibilityAssessment productKey={productKey} />
       {identity.productCategory === 'TRANS_AND_SAVINGS_ACCOUNTS' && <><SavingsPeriodCalculation productKey={productKey} /><ActivityPeriodCalculation productKey={productKey} /></>}
       {identity.productCategory === 'RESIDENTIAL_MORTGAGES' && <MortgagePeriodCalculation productKey={productKey} />}<ProductTermsDisclosure productKey={productKey} />

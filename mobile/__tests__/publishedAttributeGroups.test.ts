@@ -27,3 +27,45 @@ test('normalized fees fill Fees when CDR fees are absent', () => {
   expect(groups.fees.items).toBeUndefined();
   expect(groups.fees.normalizedFacts?.map(fact => fact.id)).toEqual(['fee-1']);
 });
+
+test('partial standardized v2 falls back per kind to legacy rows', () => {
+  const detail: ProductDetail = {
+    fees: [{ label: 'ANNUAL_FEE', amount: 99 }],
+    features: [{ label: 'OFFSET', value: 'true' }],
+    standardized: {
+      schemaVersion: 2,
+      identity: {
+        provider: 'Bank',
+        productId: 'product',
+        productCategory: 'RESIDENTIAL_MORTGAGES',
+        name: 'Loan',
+        accountClass: 'standard',
+      },
+      access: {
+        status: 'open',
+        categories: [],
+        verify: false,
+        structuredConfirmed: true,
+        broadlyAvailable: true,
+      },
+      links: {},
+      documents: [],
+      filterFacets: { featureKeys: [], eligibilityKeys: [], constraintKeys: [] },
+      facts: [{
+        id: 'std-feature',
+        canonicalKey: 'feature.OFFSET',
+        kind: 'feature',
+        label: 'Offset account',
+        labelStatus: 'reviewed',
+        valueType: 'boolean',
+        value: true,
+        conditionStatus: 'none',
+        evidenceState: 'observed',
+      }],
+    },
+  };
+  const groups = publishedAttributeGroups(detail);
+  expect(groups.features.standardizedFacts?.map(fact => fact.id)).toEqual(['std-feature']);
+  expect(groups.fees.standardizedFacts).toBeUndefined();
+  expect(groups.fees.items).toEqual(detail.fees);
+});

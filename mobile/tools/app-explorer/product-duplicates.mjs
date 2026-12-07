@@ -1,6 +1,6 @@
 // Work from the captured Android viewport. A product disclosure can be captured
 // repeatedly while scrolling or opening the next disclosure.
-const DISCLOSURE = /^Hide (Fees|Eligibility|Features|Constraints|Product facts)$/;
+const DISCLOSURE = /^Hide (Fees|Eligibility|Features|Constraints|Product facts)(?: · \d+)?$/;
 const FACT_KIND = /^(Rates|Tiers|Eligibility|Constraints|Fees|Features|Conditions|Bundles|Attributes)$/;
 const OFF_SCREEN = 'Heading off screen';
 const APP = 'com.eyex.australianrates';

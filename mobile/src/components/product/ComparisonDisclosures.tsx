@@ -41,13 +41,13 @@ export function ComparisonDisclosures({
         <AppText variant="small" color="textMuted">{uiProviderName({ provider })}</AppText>
       </View>
       <AppText variant="small" color="textMuted">{uiJoin('Coverage', ' · ', 'Unverified', ' · ', 'Eligibility unverified')}</AppText>
-      <DetailGroup title="Fees" icon="cash-outline" items={attributeFacts.fees.items} normalizedFacts={attributeFacts.fees.normalizedFacts} standardizedFacts={attributeFacts.fees.standardizedFacts} loading={loading} />
-      <DetailGroup title="Eligibility" icon="person-outline" items={attributeFacts.eligibility.items} normalizedFacts={attributeFacts.eligibility.normalizedFacts} standardizedFacts={attributeFacts.eligibility.standardizedFacts} loading={loading} />
-      <DetailGroup title="Features" icon="information-circle-outline" items={attributeFacts.features.items} normalizedFacts={attributeFacts.features.normalizedFacts} standardizedFacts={attributeFacts.features.standardizedFacts} loading={loading} />
-      <DetailGroup title="Constraints" icon="information-circle-outline" items={attributeFacts.constraints.items} normalizedFacts={attributeFacts.constraints.normalizedFacts} standardizedFacts={attributeFacts.constraints.standardizedFacts} loading={loading} />
+      <DetailGroup key={`${productKey}:fees`} title="Fees" icon="cash-outline" items={attributeFacts.fees.items} normalizedFacts={attributeFacts.fees.normalizedFacts} standardizedFacts={attributeFacts.fees.standardizedFacts} loading={loading} />
+      <DetailGroup key={`${productKey}:eligibility`} title="Eligibility" icon="person-outline" items={attributeFacts.eligibility.items} normalizedFacts={attributeFacts.eligibility.normalizedFacts} standardizedFacts={attributeFacts.eligibility.standardizedFacts} loading={loading} />
+      <DetailGroup key={`${productKey}:features`} title="Features" icon="information-circle-outline" items={attributeFacts.features.items} normalizedFacts={attributeFacts.features.normalizedFacts} standardizedFacts={attributeFacts.features.standardizedFacts} loading={loading} />
+      <DetailGroup key={`${productKey}:constraints`} title="Constraints" icon="information-circle-outline" items={attributeFacts.constraints.items} normalizedFacts={attributeFacts.constraints.normalizedFacts} standardizedFacts={attributeFacts.constraints.standardizedFacts} loading={loading} />
       {!loading && !productDetails ? <AppText variant="small">{uiLabel("Product details unavailable")}</AppText> : null}
-      <ProductFacts productDetails={descriptiveDetail ?? null} />
-      <ProductDocuments productDetails={descriptiveDetail} />
+      <ProductFacts key={`${productKey}:facts`} productDetails={descriptiveDetail ?? null} />
+      <ProductDocuments key={`${productKey}:documents`} productDetails={descriptiveDetail} />
       <ProductTermsDisclosure productKey={productKey} />
       <ProductEvidenceDisclosure productKey={productKey} />
     </Card></ProductPageLinks>

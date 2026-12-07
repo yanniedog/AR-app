@@ -51,10 +51,10 @@ export function ProductDocuments({ productDetails }: { productDetails: ProductDe
   const actions = productDocumentActions(productDetails).filter(action => action.specificity !== 'background');
   const selectedPage = Math.min(page, Math.max(0, Math.ceil(actions.length / 12) - 1));
   useAuditExternalLinks(actions.flatMap(action => action.url ? [{ url: action.url, purpose: 'lender_source' as const, label: 'Source' }] : []));
-  return <Disclosure title="Documents" open={open} onToggle={() => setOpen(value => !value)}><View style={{ gap: 12 }}>
+  if (!actions.length) return null;
+  return <Disclosure title={uiJoin('Documents', ' · ', uiCount(actions.length))} open={open} onToggle={() => setOpen(value => !value)}><View style={{ gap: 12 }}>
     <AppText variant="small">{uiJoin('Sources', ' · ', uiCount(actions.length))}</AppText>
-    {actions.length ? actions.slice(selectedPage * 12, (selectedPage + 1) * 12).map((action, index) => <DocumentRow key={`${selectedPage}:${index}`} action={action} />)
-      : <AppText variant="small">{uiLabel('Unavailable')}</AppText>}
+    {actions.slice(selectedPage * 12, (selectedPage + 1) * 12).map((action, index) => <DocumentRow key={`${selectedPage}:${index}`} action={action} />)}
     {actions.length > 12 ? <Row style={{ gap: 8 }}>
       <Button title="Previous page" variant="secondary" disabled={selectedPage === 0} onPress={() => setPage(selectedPage - 1)} />
       <Button title="Next page" variant="secondary" disabled={(selectedPage + 1) * 12 >= actions.length} onPress={() => setPage(selectedPage + 1)} />

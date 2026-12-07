@@ -72,6 +72,8 @@ export function DetailGroup({
   defaultOpen?: boolean;
 }) {
   const [open, setOpen] = useState(defaultOpen);
+  const [page, setPage] = useState(0);
+  const factLink = useProductFactLink();
   const rows = useMemo(() => {
     if (standardizedFacts !== undefined || title !== 'Fees') return undefined;
     if (!published?.length) return undefined;
@@ -93,13 +95,22 @@ export function DetailGroup({
     const extras = leftoverLegacy.filter(fact => !seen.has(presentationFactKey(fact)));
     return mergeApplicantPresentation(groupUnlinkedGenericFacts(
       [...fromNormalized, ...extras],
-      () => false,
+      fact => Boolean(factLink(fact)),
     ));
-  }, [rows, published, standardizedFacts, normalizedFacts, title]);
+  }, [rows, published, standardizedFacts, normalizedFacts, title, factLink]);
   if (!facts.length && !loading) return null;
+  const at = Math.min(page, Math.max(0, Math.ceil(facts.length / 24) - 1));
+  const visibleFacts = facts.slice(at * 24, (at + 1) * 24);
+  const visibleFees = fees?.slice(at * 24, (at + 1) * 24);
   const heading = facts.length ? uiJoin(title, ' · ', uiCount(facts.length)) : title;
   return <Disclosure title={heading} open={open} onToggle={() => setOpen(v => !v)}>
-    {loading && !published && !normalizedFacts?.length && !standardizedFacts ? <DetailLoadingLines /> : <PublishedFacts facts={facts} fees={fees} />}
+    {loading && !published && !normalizedFacts?.length && !standardizedFacts ? <DetailLoadingLines /> : <View style={{ gap: 12 }}>
+      <PublishedFacts facts={visibleFacts} fees={visibleFees} />
+      {facts.length > 24 ? <Row style={{ gap: 8 }}>
+        <Button title="Previous page" disabled={at === 0} variant="secondary" onPress={() => setPage(at - 1)} />
+        <Button title="Next page" disabled={(at + 1) * 24 >= facts.length} variant="secondary" onPress={() => setPage(at + 1)} />
+      </Row> : null}
+    </View>}
   </Disclosure>;
 }
 
