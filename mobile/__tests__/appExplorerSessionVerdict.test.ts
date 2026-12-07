@@ -126,6 +126,22 @@ console.log(JSON.stringify(first));`;
     expect(v.outcome).toBe(outcome);
   });
 
+  it('clears a late checkbox assertion without retapping', () => {
+    const error = 'UI assertion failed: missing [{"label":"PayID","checked":true}], still visible []';
+    const first = step(1, 'require PayID', { error });
+    const code = `import { recoverLateCheckboxAssertion } from ${JSON.stringify(driverUrl)};
+const [rec] = JSON.parse(process.argv[1]);
+recoverLateCheckboxAssertion(rec);
+console.log(JSON.stringify(rec));`;
+    const recovered = JSON.parse(execFileSync(process.execPath, [
+      '--input-type=module', '-e', code, JSON.stringify([first]),
+    ], { encoding: 'utf8' }));
+    expect(recovered.error).toBeUndefined();
+    expect(recovered.recoveredAssertion).toBe(error);
+    expect(recovered.lateCheckbox).toBe('late-checked');
+    expect(verdict(report([recovered]), null).outcome).toBe('pass');
+  });
+
   it('flags what frustrates people as friction, not a crash', () => {
     const v = verdict(report([
       step(1, 'slow tap', { responseMs: 3500, responseLowerBoundMs: 2500 }),

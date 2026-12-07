@@ -414,6 +414,13 @@ function findNode(nodes, rawSel) {
     const sized = hits.filter(n => (n.bounds[3] - n.bounds[1]) >= 48 && !/^save,/i.test((n.desc || '').trim()));
     if (sized.length) hits = sized;
   }
+  // Profile/filter checkboxes expose the label on both a clickable CheckBox
+  // (content-desc + checked) and a non-clickable TextView. Prefer the control
+  // that actually toggles and carries the checked state.
+  if (sel.checked !== undefined) {
+    const controls = hits.filter(n => n.clickable);
+    if (controls.length) hits = controls;
+  }
   return hits[sel.index ?? 0] ?? null;
 }
 
@@ -480,6 +487,15 @@ export function reconcileCheckboxRetry(first, retry) {
     first.recoveredAssertion = first.error;
     delete first.error;
   }
+}
+
+/** Clear a checkbox assertion when a late hierarchy update already shows checked. */
+export function recoverLateCheckboxAssertion(rec, reason = 'late-checked') {
+  if (!rec?.error) return false;
+  rec.recoveredAssertion = rec.error;
+  rec.lateCheckbox = reason;
+  delete rec.error;
+  return true;
 }
 
 export function processSurvivedBoundaryProbe(beforePid, afterPid) {
@@ -1051,10 +1067,27 @@ class Explorer {
       const thenSel = step.then == null ? null : [step.then].flat()[0];
       const saveRetry = step.tap?.label === 'Save' && thenSel?.label === 'Saved' && thenSel?.selected === true;
       if ((checkboxRetry || saveRetry) && rec.error?.startsWith('UI assertion failed:')) {
-        const fresh = await dumpUi(Date.now() + 5000);
-        const original = findNode(fresh.nodes.filter(n => n.pkg === PKG && n.enabled && n.clickable), step.tap);
+        let fresh = await dumpUi(Date.now() + 5000);
+        // Emulator dumps can flake empty right when the assertion deadline hits.
+        if (!fresh.nodes.length) {
+          await sleep(400);
+          fresh = await dumpUi(Date.now() + 5000);
+        }
+        this.current = fresh;
+        const appNodes = fresh.nodes.filter(n => n.pkg === PKG && n.enabled);
+        // A late checked update can land after the assertion deadline; accept it
+        // instead of failing the journey and blocking Done / Clear all.
+        if (checkboxRetry && thenSel && findNode(appNodes, thenSel)) {
+          recoverLateCheckboxAssertion(rec);
+          const screen = summarize(fresh.nodes);
+          fs.writeFileSync(path.join(this.out, 'ui', `${rec.slug}.json`), JSON.stringify(screen, null, 1));
+          fs.writeFileSync(path.join(this.out, 'ui', `${rec.slug}.nodes.json`), JSON.stringify(rawNodes(fresh.nodes, this.size)));
+          rec.visible = screen.slice(0, 40).map(item => item.label).filter(Boolean);
+          Object.assign(rec, this.captureScreen(rec.slug));
+          return rec;
+        }
+        const original = findNode(appNodes.filter(n => n.clickable), step.tap);
         if (original) {
-          this.current = fresh;
           const next = centre(original);
           const t1 = Date.now();
           sh(`input tap ${next.join(' ')}`);

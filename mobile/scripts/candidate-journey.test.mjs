@@ -81,6 +81,16 @@ test('explorer reveals Show saved matches before empty search and priced open', 
   assert.equal(steps.indexOf(narrow) < steps.indexOf(open), true);
 });
 
+test('explorer gives Features checkboxes think + longer then timeout', () => {
+  const steps = JSON.parse(fs.readFileSync(new URL('../tools/app-explorer/scripts/journeys.json', import.meta.url), 'utf8'));
+  for (const name of ['require Card access', 'require PayID', 'require Unlimited transactions', 'require Bill payment']) {
+    const step = steps.find(s => s.name === name);
+    assert.equal(step.think, 500);
+    assert.equal(step.thenTimeoutMs, 12000);
+    assert.equal(step.then.checked, true);
+  }
+});
+
 test('retries a capture gap exactly once and preserves the second outcome', () => {
   const gap = replay({ saved: [] });
   assert.equal(gap.status, 'verification incomplete');
