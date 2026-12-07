@@ -73,6 +73,10 @@ class RegisteredProducts(unittest.TestCase):
                          "source_payment_unverified")
         self.assertEqual(payment_state({**period, "applicationFrequency": "P01M"}, "monthly", "P119D"), "value_present")
         self.assertEqual(payment_state(period, "unknown", "P119D"), "source_payment_unverified")
+        compound = {**period, "applicationFrequency": "P18M", "additionalValue": "P1Y6M"}
+        self.assertEqual(payment_state(compound, "at_maturity", "P1Y6M"), "value_present")
+        self.assertEqual(payment_state({**compound, "applicationFrequency": "P1Y12M"}, "at_maturity", "P1Y6M"),
+                         "source_payment_unverified")
 
     def test_term_payment_cannot_borrow_another_balance_or_currency(self):
         from rate_sources import matching_rates

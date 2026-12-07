@@ -35,6 +35,16 @@ _MONTH_DAYS = ((0, 0), (28, 31), (59, 62), (89, 92), (120, 123), (150, 153),
                (181, 184), (212, 215), (242, 245), (273, 276), (303, 306), (334, 337))
 
 
+def _term_units(value):
+    match = _PARTS.fullmatch(value) if isinstance(value, str) else None
+    if not match or not any(match.groups()) or any(len(n) > 4 for n in match.groups() if n):
+        return None
+    years, months, weeks, days = (int(x or 0) for x in match.groups())
+    if (match[1] and match[2] and months >= 12) or not (years or months or weeks or days):
+        return None
+    return (years * 12 + months, weeks * 7 + days)
+
+
 def _lump_sum(payment, term):
     """Can the first periodic payment only fall on or after maturity at every term/date?"""
     if payment == "at_maturity":
@@ -73,9 +83,9 @@ def payment_agrees(source, payment, term):
     interval = _interval(source)
     # Unnamed periodic intervals such as P119D can pay once at the end of
     # this exact term. Keep the bank's raw frequency in the receipt.
-    if (bank is None and source.get("applicationType") == "PERIODIC" and interval
-            and re.fullmatch(r"P[1-9]\d{0,3}[DMWY]", interval)
-            and interval == source.get("additionalValue") == term):
+    units = _term_units(interval)
+    if (bank is None and source.get("applicationType") == "PERIODIC" and units
+            and units == _term_units(source.get("additionalValue")) == _term_units(term)):
         bank = "at_maturity"
     if bank is None or payment in (None, "", "unknown"):
         return None
