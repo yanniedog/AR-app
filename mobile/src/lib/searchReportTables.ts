@@ -101,7 +101,10 @@ export function searchReportTables(snapshot: FilteredSearchSnapshot): ReportShee
   const metadata: readonly [UiLabel, UiCopy][] = [['Published', uiDate(snapshot.publicationDate)], ['Publication revision', uiCount(snapshot.publicationRevision)], ['Generated', uiIdentifier(snapshot.generatedAt)], ['Australian date', uiDate(snapshot.australianDate)], ['Product count', uiCount(snapshot.products.length)], ['Matching rates', uiCount(snapshot.rows.length)], ['Query length', uiCount(snapshot.request.query.length)]];
   metadata.forEach(([label, value]) => record(summary, [], label, value));
   record(summary, [], 'Search', snapshot.request.query ? 'Entered' : 'None');
-  record(summary, [], 'Sort', snapshot.request.sort === 'bank' ? 'Bank' : snapshot.request.sort === 'comparison' ? 'Comparison rate' : 'Advertised rate');
+  record(summary, [], 'Sort', snapshot.request.sort === 'bank' ? 'Bank'
+    : snapshot.request.sort === 'comparison' ? 'Comparison rate'
+      : snapshot.request.sort === 'moved' ? 'Recent move'
+        : 'Advertised rate');
   record(filterSheet, [], 'Section', uiSectionName(snapshot.request.section));
   record(filterSheet, [], 'Hierarchy scope', yesNo(snapshot.request.hierarchyScoped));
   record(filterSheet, [], 'Path', uiJoin(...snapshot.request.path.flatMap((part, index) => index ? [uiLabel(' / '), uiIdentifier(part)] : [uiIdentifier(part)])));

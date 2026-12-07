@@ -719,6 +719,7 @@ function templatesFor(inputs: DeepAuditDerivedInputs): StepTemplate[] {
     { depth: 1, semanticActionId: 'changes.section.next', stateImpact: 'restorable' },
     { depth: 1, semanticActionId: 'changes.favourability.toggle', stateImpact: 'local-only' },
     { depth: 1, semanticActionId: 'changes.movers.toggle', stateImpact: 'local-only' },
+    { depth: 1, semanticActionId: 'changes.share', stateImpact: 'local-only' },
     { depth: 1, semanticActionId: 'market.outlook.open', expectedPath: '/research', expectedSurface: 'outlook.dashboard', readiness: ['data'], skipReason: missingCore, stateImpact: 'local-only' },
     { depth: 1, semanticActionId: 'market.history.open', expectedPath: '/bank-rates', expectedSurface: 'bank-rates.dashboard', readiness: ['graphics'], skipReason: missingCore, stateImpact: 'local-only' },
     { depth: 1, semanticActionId: 'market.rba.open', expectedPath: '/rba', expectedSurface: 'rba.dashboard', readiness: ['rba-calendar'], stateImpact: 'local-only' },
