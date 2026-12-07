@@ -30,6 +30,7 @@ import {
 } from './lib/pr-gate-exempt.mjs';
 
 const BOT = { login: 'gemini-code-assist[bot]', __typename: 'Bot' };
+const CURSOR = { login: 'cursor', __typename: 'Bot' };
 const HUMAN = { login: 'yanniedog', __typename: 'User' };
 const T0 = '2026-06-06T00:00:00Z';
 const T1 = '2026-06-06T01:00:00Z';
@@ -48,6 +49,10 @@ const cases = [
     thread(true, [c(BOT, FINDING)]), 1],
   ['resolved bot thread with disposition -> pass',
     thread(true, [c(BOT, FINDING), c(HUMAN, 'Implemented in 6f3f466', T1)]), 0],
+  ['resolved bot thread with cursor declined disposition -> pass',
+    thread(true, [c(BOT, FINDING), c(CURSOR, 'declined — live-CDR twin of advisory rate-evidence', T1)]), 0],
+  ['resolved bot thread with cursor deferred disposition -> pass',
+    thread(true, [c(BOT, FINDING), c(CURSOR, 'deferred — follow-up after paired financial enrollment', T1)]), 0],
   ['unresolved bot thread, no reply -> 1 violation',
     thread(false, [c(BOT, FINDING)]), 1],
   // LIVE gate: an unresolved thread fails even WITH a disposition reply, because
