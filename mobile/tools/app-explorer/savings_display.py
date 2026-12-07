@@ -338,6 +338,7 @@ def select_precise_tier(row, rows, source, stem):
         wanted = ['published-deposit-details', row['product_key'], row['rate_index']]
         deadline = time.monotonic() + 150
         attempt = 0
+        saw_tiers = False
         while time.monotonic() < deadline:
             attempt += 1
             xml, nodes = hierarchy()
@@ -345,6 +346,15 @@ def select_precise_tier(row, rows, source, stem):
                 continue
             bodies = [n for n in nodes if resource(n).startswith(prefix)]
             inputs = [n for n in nodes if n['class'] == 'android.widget.EditText' and n['text'] == (search[0] if search else 'Search')]
+            if bodies:
+                saw_tiers = True
+            elif saw_tiers:
+                # A swipe can open Product details. Back out and keep hunting the
+                # exact tier button in the filtered catalogue list.
+                archive.writestr(f'select-recover-{attempt:03}.xml', xml)
+                adb('shell', 'input', 'keyevent', 'KEYCODE_BACK')
+                time.sleep(0.6)
+                continue
             if len(bodies) != 1 or (search and not inputs):
                 time.sleep(0.4)
                 continue
@@ -367,7 +377,9 @@ def select_precise_tier(row, rows, source, stem):
                 tap(forward)
                 time.sleep(0.7)
             else:
-                x = str((left + right) // 2)
+                # Keep the gesture on the left gutter so Product details buttons
+                # on the right of each row are not treated as taps.
+                x = str(left + max(24, (right - left) // 8))
                 height = bottom - top
                 adb('shell', 'input', 'swipe', x, str(top + height * 3 // 4), x, str(top + height // 2), '600')
         archive.writestr('timeout.xml', xml)

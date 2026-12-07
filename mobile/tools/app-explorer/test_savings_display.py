@@ -86,6 +86,35 @@ class SavingsPageCensus(TestCase):
         self.assertEqual(tap.call_args_list[0].args[0], field)
         self.assertEqual(tap.call_args_list[1].args[0], clear)
 
+    def test_precise_tier_backs_out_of_accidental_product_detail(self):
+        from tempfile import TemporaryDirectory
+        from pathlib import Path
+        row = dict(product_key='fx', product_name='FX Account (Business)', provider='Bank', rate_index=4)
+        rows = [row, dict(product_key='other', product_name='Deposit', provider='Bank', rate_index=1)]
+        prefix = 'published-deposit-tiers-Savings-core-'
+        viewport = node(f'{prefix}1-1', bounds='[0,100][100,500]')
+        field = node(text='FX Account', **{'class': 'android.widget.EditText'})
+        detail = node(json.dumps(['published-deposit-details', 'fx', 4], separators=(',', ':')),
+                      **{'content-desc': 'Product details', 'clickable': 'true', 'bounds': '[10,200][90,240]'})
+        wrong_screen = node('selected-offer-rate', text='0%')
+        with TemporaryDirectory() as tmp, \
+             patch.object(census, 'open_tiers'), \
+             patch.object(census, 'selection_search_options', return_value=[('FX Account', 1, 1)]), \
+             patch.object(census, 'enter_search', return_value=('FX Account', 1, 1)), \
+             patch.object(census, 'keyboard_hidden', return_value=b'visible=false'), \
+             patch.object(census, 'adb', return_value=b'png') as adb, \
+             patch.object(census, 'tap') as tap, \
+             patch.object(census.time, 'sleep'), \
+             patch.object(census, 'hierarchy', side_effect=[
+                 (b'<list/>', [viewport, field]),  # saw tiers, target not visible yet -> swipe
+                 (b'<detail/>', [wrong_screen]),  # accidental product detail -> BACK
+                 (b'<list/>', [viewport, field, detail]),  # recovered, tap exact tier
+             ]):
+            census.select_precise_tier(row, rows, {'sha256': 'core'}, Path(tmp) / '001')
+        self.assertTrue(any(call.args[:2] == ('shell', 'input') and 'KEYCODE_BACK' in call.args
+                            for call in adb.call_args_list))
+        self.assertEqual(tap.call_args_list[-1].args[0], detail)
+
     def test_open_tiers_prefers_catalogue_over_sticky_update_banner(self):
         dismiss = node(**{'content-desc': 'Dismiss update banner', 'class': 'android.widget.Button', 'clickable': 'true'})
         products = node('open-deposit-catalogue', clickable='true')
