@@ -1386,6 +1386,7 @@ export default function RatesWorkspace() {
   const sourceObservation: 'complete' | 'partial' | 'unverified' = observationState === 'complete' || observationState === 'partial' ? observationState : 'unverified';
   const depositPopulation = useMemo(() => captureDeposits ? {
     depositSection: section as 'Savings' | 'TD', sourceObservation: sourceObservation as typeof sourceObservation,
+    catalogueStatus: catalogue.status,
     sourceProvidersFailed: core?.coverage?.counts?.providers_failed,
     sourceProvidersPartial: core?.coverage?.counts?.providers_partial,
     publishedProducts: depositProductCount!, coreProducts: depositInventory!.coreProducts,
@@ -1394,7 +1395,8 @@ export default function RatesWorkspace() {
     matchingRateRows: rows.length, savedRequirementCount: profileSectionCount(prefs.profileFilters, section),
     temporaryFilterCount: activeFilterCount(effectiveFilters), searchApplied: Boolean(debouncedQuery.trim()),
     hierarchyApplied: !!path.length || hierarchyScoped, includeRestricted: effectiveIncludeNonStandard,
-  } : {}, [captureDeposits, core, sourceObservation, section, depositInventory, depositProductCount, resolvedCatalogueRows, baseRows, rows, prefs.profileFilters,
+    mandatoryEligibilityApplied: hasMandatoryRequirements(),
+  } : {}, [captureDeposits, core, sourceObservation, catalogue.status, section, depositInventory, depositProductCount, resolvedCatalogueRows, baseRows, rows, prefs.profileFilters,
     effectiveFilters, debouncedQuery, path.length, hierarchyScoped, effectiveIncludeNonStandard]);
   usePerformanceAuditSurface({
     id: 'rates.results',

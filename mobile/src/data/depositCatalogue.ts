@@ -29,7 +29,8 @@ export function publishedDepositInventory(rows: readonly RateRow[], section: Sec
   const coreProducts = keys.size;
   const publicOnly: PublicProduct[] = [];
   if (catalogue.status === 'ready') for (const product of catalogue.products) {
-    if (product.section === section && product.status !== 'legacy' && !keys.has(product.productKey)) {
+    // Only current public catalogue membership can enlarge the published total.
+    if (product.section === section && product.status === 'current' && !keys.has(product.productKey)) {
       keys.add(product.productKey);
       publicOnly.push(product);
     }

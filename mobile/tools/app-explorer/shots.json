@@ -38,16 +38,16 @@
     "why": "Check distinct legacy features, eligibility and constraints alongside normalised facts, and that repeated same-shape percentage fees read as one range with a count and business and individual applicants as one row, on the published Easy Refinance Plus product."
   },
   {
-    "name": "trends",
-    "open": "/trends",
-    "scroll": 0,
-    "why": "Trends charts and window selector; check source and cadence on historical CPI observations"
-  },
-  {
     "name": "published-savings",
     "open": "/catalogue?view=tiers&section=Savings",
     "scroll": 0,
-    "why": "Verify the first Savings rates page shows product names, banks, advertised rates and tier conditions. The paired ordinary-phone product detail capture compares each rate requiring more than three significant digits with its exact source tier."
+    "why": "Verify the first Savings rates page shows product names, banks, advertised rates and tier conditions; the Rates All published products count includes ready public-only Savings members with a Public products entry when present. The paired ordinary-phone product detail capture compares each rate requiring more than three significant digits with its exact source tier."
+  },
+  {
+    "name": "published-td",
+    "open": "/catalogue?view=published&section=TD",
+    "scroll": 0,
+    "why": "TD All published products opens the published catalogue (not unlisted LegacyRates); verify product rows, term/payment facts on a selected tier, and that the Rates catalogue entry destination matches the counted inventory. Retires prior trends slot to keep the 20-shot capture budget."
   },
   {
     "name": "save-alert",
