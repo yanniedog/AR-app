@@ -19,6 +19,8 @@
   { "think": 1500, "tap": "Home loans", "then": [{"label": "Home loans", "selected": true}, {"contains": ", Comparison rate", "clickable": true}], "name": "switch to home loans" },
   { "think": 1500, "tap": { "contains": "Temporary filters" }, "name": "open filters" },
   { "think": 1500, "back": true, "then": { "contains": "Temporary filters" }, "gone": { "label": "Close Temporary filters" }, "name": "close filters" },
+  { "think": 1500, "tap": "Changes", "then": [{ "label": "Bank response" }, { "label": "Bank rates" }, { "label": "Bank behaviour" }, { "label": "Hide 30-day movers" }], "name": "open market from rates changes" },
+  { "think": 1000, "tap": "Rates", "then": { "contains": "Temporary filters" }, "name": "return to rates after changes" },
   { "think": 1500, "tap": "Market", "then": [{ "label": "Bank response" }, { "label": "Bank rates" }, { "label": "Bank behaviour" }, { "label": "Hide 30-day movers" }], "name": "open market" },
   { "think": 1000, "tap": "Bank behaviour", "then": { "label": "RBA cuts" }, "name": "open bank behaviour" },
   { "think": 1000, "tap": "RBA cuts", "then": { "label": "RBA cuts", "selected": true }, "name": "compare responses to cuts" },

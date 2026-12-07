@@ -496,6 +496,7 @@ export const AUDIT_REGISTERED_ACTION_IDS = new Set<string>([
   "changes.favourability.toggle",
   "changes.movers.toggle",
   "changes.section.next",
+  "changes.share",
   "compare.dismiss",
   "compare.open",
   "compare.scroll.last-column",
