@@ -126,6 +126,17 @@ describe('scoreBankResponseIndex', () => {
       expect(scored.parts).toBeNull();
     }
   });
+
+  test('leaves partialHistory windows unscored', () => {
+    const scored = scoreBankResponseIndex(
+      row('LateLedger', -0.25, 0),
+      { ...window, partialHistory: true, observationStart: '2026-05-12' },
+      'Mortgage',
+      payload.events,
+    );
+    expect(scored.status).toBe('full');
+    expect(scored.index).toBeNull();
+  });
 });
 
 describe('rankBankResponseIndex', () => {

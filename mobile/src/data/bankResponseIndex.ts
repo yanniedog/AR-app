@@ -124,7 +124,12 @@ export function scoreBankResponseIndex(
   // Holds and incomplete evidence cannot establish a Response Index.
   // bankResponseStatus can still classify a move when collection days are
   // missing; refuse those rows so an earlier unobserved move cannot rank.
-  if (!decisionBps || status == null || !SCORABLE_REASONS.has(row.evidence.reason)) {
+  if (
+    !decisionBps
+    || status == null
+    || !SCORABLE_REASONS.has(row.evidence.reason)
+    || window.partialHistory
+  ) {
     return { ...base, index: null, parts: null };
   }
 
