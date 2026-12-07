@@ -96,6 +96,22 @@ test('explorer gives Features checkboxes think + longer then timeout', () => {
   }
 });
 
+test('Restore Savings profile backs out of Profile before opening Home loans', () => {
+  const steps = JSON.parse(fs.readFileSync(new URL('../tools/app-explorer/scripts/journeys.json', import.meta.url), 'utf8'));
+  const leave = steps.find(s => s.name === 'leave savings profile');
+  const restore = steps.find(s => s.name === 'restore home loans rates');
+  assert.equal(leave.journey, 'Restore Savings profile');
+  assert.equal(leave.back, true);
+  assert.deepEqual(leave.gone, { label: 'Profile' });
+  assert.equal(leave.open, undefined);
+  assert.equal(restore.open, '/browse?section=Mortgage');
+  assert.deepEqual(restore.then, [
+    { label: 'Home loans', selected: true },
+    { contains: ', Comparison rate', clickable: true },
+  ]);
+  assert.equal(steps.indexOf(leave) < steps.indexOf(restore), true);
+});
+
 test('retries a capture gap exactly once and preserves the second outcome', () => {
   const gap = replay({ saved: [] });
   assert.equal(gap.status, 'verification incomplete');

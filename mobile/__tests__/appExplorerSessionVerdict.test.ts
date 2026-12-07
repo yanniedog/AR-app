@@ -100,6 +100,37 @@ describe('real-use session verdict', () => {
     expect(v.outcome).toBe('pass');
   });
 
+  it('treats a recovered cold-launch spinner as friction, not a freeze', () => {
+    const v = verdict(report([step(1, 'open app', {
+      activityStartMs: 8000,
+      responseMs: 18000,
+      firstContentMs: 78000,
+      maxLoadingMs: 60000,
+      settleMs: 130000,
+    })]), null);
+    expect(v.outcome).toBe('attention');
+    expect(v.findings).toEqual(expect.arrayContaining([
+      expect.objectContaining({ severity: 'friction', kind: 'stuck-spinner' }),
+      expect.objectContaining({ severity: 'friction', kind: 'no-content' }),
+    ]));
+    expect(v.findings.some((f: { severity: string }) => f.severity === 'fail')).toBe(false);
+  });
+
+  it('still fails a launch spinner that never yields content', () => {
+    const stuck = verdict(report([step(1, 'open app', {
+      activityStartMs: 8000,
+      maxLoadingMs: 60000,
+      settleTimedOut: true,
+    })]), null);
+    expect(stuck.outcome).toBe('fail');
+    expect(stuck.findings.map((f: { kind: string }) => f.kind)).toEqual(['stuck-spinner']);
+    const unsettled = verdict(report([step(1, 'open app', {
+      activityStartMs: 8000,
+      settleTimedOut: true,
+    })]), null);
+    expect(unsettled.findings.map((f: { kind: string }) => f.kind)).toEqual(['never-settled']);
+  });
+
   it('keeps failed steps recorded after an exception in the session', () => {
     const v = verdict(report([step(1, 'ok'), step(2, 'boom', { error: 'adb failed' })]), null);
     expect(v.findings.map((f: { name: string }) => f.name)).toEqual(['boom']);

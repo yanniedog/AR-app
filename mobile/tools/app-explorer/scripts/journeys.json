@@ -52,5 +52,6 @@
   {"journey": "Saved Savings matches", "name": "open a priced matching account", "freshOnly": true, "tap": {"id": "rate-card-Savings", "contains": "%"}, "scroll": true, "then": "Savings accounts", "gone": {"id": "rate-card-Savings"}, "thenTimeoutMs": 15000},
   {"journey": "Restore Savings profile", "name": "restore audit profile", "freshOnly": true, "open": "/profile"},
   {"journey": "Restore Savings profile", "name": "clear audit requirements", "freshOnly": true, "tap": {"contains": "Clear all saved requirements"}, "scroll": true, "gone": {"contains": "Clear all saved requirements"}},
-  {"journey": "Restore Savings profile", "name": "leave savings profile", "freshOnly": true, "open": "/browse?section=Mortgage", "then": {"label": "Home loans", "selected": true}, "thenTimeoutMs": 15000}
+  {"journey": "Restore Savings profile", "name": "leave savings profile", "freshOnly": true, "back": true, "gone": {"label": "Profile"}, "thenTimeoutMs": 10000},
+  {"journey": "Restore Savings profile", "name": "restore home loans rates", "freshOnly": true, "open": "/browse?section=Mortgage", "then": [{"label": "Home loans", "selected": true}, {"contains": ", Comparison rate", "clickable": true}], "thenTimeoutMs": 15000}
 ]
