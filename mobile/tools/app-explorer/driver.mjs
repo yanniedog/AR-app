@@ -397,7 +397,16 @@ export function backDestination(step, before) {
   const forbidden = [step.gone ?? []].flat();
   if (!required.length && !forbidden.length) return undefined;
   const source = uiConditions(before, required, forbidden);
-  return nodes => source.available && !source.matched && uiConditions(nodes, required, forbidden).matched;
+  const beforeFp = fingerprint(before || []);
+  return nodes => {
+    const next = uiConditions(nodes, required, forbidden);
+    if (!source.available || !next.available || !next.matched) return false;
+    // Destination was not already true before the gesture (typical Back / Rates).
+    if (!source.matched) return true;
+    // Persistent chrome can already match a short then (tab label "Saved") before
+    // the tap. A changed hierarchy that still matches is the real landing.
+    return fingerprint(nodes) !== beforeFp;
+  };
 }
 
 function normalizeSelector(sel) {
@@ -1048,9 +1057,14 @@ class Explorer {
       if (!node) return this.record(label, step.optional ? { skipped: `absent: ${JSON.stringify(sel)}` } : { error: `not found: ${JSON.stringify(sel)}` });
       const [x, y] = centre(node);
       const t0 = Date.now();
+      // When the step names a destination, settle on that landing — not on a
+      // quiet hierarchy. Market→Rates can keep reshuffling rows for tens of
+      // seconds after Temporary filters is already on screen.
+      const until = backDestination(step, this.current.nodes);
+      const settleTimeout = Number.isFinite(step.settleTimeoutMs) ? step.settleTimeoutMs : undefined;
       if (step.longPress) sh(`input swipe ${x} ${y} ${x} ${y} 900`);
       else sh(`input tap ${x} ${y}`);
-      let rec = await this.record(label, { tapped: node.text || node.desc || node.id, at: [x, y] }, undefined, t0);
+      let rec = await this.record(label, { tapped: node.text || node.desc || node.id, at: [x, y] }, settleTimeout, t0, until);
       if (step.session && !step.then && !step.gone && rec.responseMs == null && rec.alive) {
         // A person whose tap did nothing taps again; record that as friction.
         const t1 = Date.now();
@@ -1172,8 +1186,9 @@ class Explorer {
     if (step.back !== undefined) {
       const until = backDestination(step, this.current.nodes);
       const t0 = Date.now();
+      const settleTimeout = Number.isFinite(step.settleTimeoutMs) ? step.settleTimeoutMs : undefined;
       for (let i = 0; i < (step.times ?? 1); i += 1) sh('input keyevent 4');
-      const rec = await this.record(label, { expectKeyboardHidden: step.expectKeyboardHidden === true || undefined }, undefined, t0, until);
+      const rec = await this.record(label, { expectKeyboardHidden: step.expectKeyboardHidden === true || undefined }, settleTimeout, t0, until);
       const destinationObserved = until?.(this.current.nodes);
       if (rec.alive && until && !destinationObserved) {
         rec.error = this.current.xml ? 'Back destination was not observed' : 'UI hierarchy unavailable while verifying back destination';

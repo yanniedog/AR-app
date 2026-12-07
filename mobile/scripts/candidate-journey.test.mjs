@@ -12,7 +12,8 @@ const savedStar = { ...star, selected: true };
 
 function replay({ source = [row, star], saved = [savedRows, savedStar], offer = [], afterSave = [], edit = () => {} } = {}) {
   const steps = journey.map(({ name }) => ({ name, alive: true }));
-  Object.assign(steps[1], { tapped: row.desc, at: [50, 38] });
+  const offerStep = steps.find(s => s.name === 'Offer');
+  Object.assign(offerStep, { tapped: row.desc, at: [50, 38] });
   const report = { steps, freshness: { shown: '2026-11-28' } };
   edit(report);
   return evaluate(report, s => s.name === 'Rates' ? source : s.name === 'Offer' ? offer
@@ -32,11 +33,12 @@ test('binds the tap to the saved product and tier, with overlapping visible row 
 
 test('fails on product evidence regardless of capture-gap order', () => {
   const error = 'UI assertion failed: missing Market';
+  const idx = name => journey.findIndex(s => s.name === name);
   for (const edit of [
-    r => { r.steps[4].error = error; r.steps[5].error = 'app hierarchy unavailable'; },
-    r => { r.steps[0].error = 'app hierarchy unavailable'; r.steps[4].error = 'UI assertion failed: missing Saved rates'; },
-    r => { r.steps[0].error = 'app hierarchy unavailable'; r.steps[1].anr = true; },
-    r => { r.steps[1].alive = false; },
+    r => { r.steps[idx('Saved rates')].error = error; r.steps[idx('Market')].error = 'app hierarchy unavailable'; },
+    r => { r.steps[idx('Market home')].error = 'app hierarchy unavailable'; r.steps[idx('Saved rates')].error = 'UI assertion failed: missing Saved rates'; },
+    r => { r.steps[idx('Market home')].error = 'app hierarchy unavailable'; r.steps[idx('Rates')].anr = true; },
+    r => { r.steps[idx('Rates')].alive = false; },
     r => { r.freshness.shown = '2026-12-01'; },
   ]) assert.equal(replay({ edit }).status, 'failed');
 });
@@ -60,6 +62,14 @@ test('explorer Saved rate lifecycle also dismisses Enable alerts before Saved', 
   assert.deepEqual(save.then, { label: 'Not now', clickable: true });
   assert.equal(dismiss.tap.label, 'Not now');
   assert.deepEqual(dismiss.then, { label: 'Saved', cls: 'Button', clickable: true, selected: true });
+});
+
+test('verify saved rate after restart lands on Saved content, not the tab chrome', () => {
+  const steps = JSON.parse(fs.readFileSync(new URL('../tools/app-explorer/scripts/journeys.json', import.meta.url), 'utf8'));
+  const verify = steps.find(s => s.name === 'verify saved rate after restart');
+  assert.deepEqual(verify.then, [{ contains: 'Saved rates' }, { contains: ', Comparison rate' }]);
+  assert.deepEqual(verify.gone, ['No saved rates', 'No saved tiers']);
+  assert.equal(verify.settleTimeoutMs, 60000);
 });
 
 test('explorer opens priced matches from Outside standard view without Show saved matches', () => {
@@ -142,14 +152,23 @@ test('the Saved tab step allows the slow emulator transition from product detail
 test('Save offer / Keep alerts off retries a missed Save tap', () => {
   const dismiss = journey.find(s => s.name === 'Keep alerts off');
   assert.equal(dismiss.then.cls, 'Button');
+  const idx = name => journey.findIndex(s => s.name === name);
   assert.equal(replay({
-    edit: r => { r.steps[2].error = 'UI assertion failed: missing [{"label":"Not now","clickable":true}]'; },
+    edit: r => { r.steps[idx('Save offer')].error = 'UI assertion failed: missing [{"label":"Not now","clickable":true}]'; },
     afterSave: [{ pkg, desc: 'Save', clickable: true, selected: false, bounds: [10, 10, 40, 40] }],
   }).status, 'verification incomplete');
   assert.equal(replay({
-    edit: r => { r.steps[3].error = 'UI assertion failed: missing [{"label":"Saved","selected":true}]'; },
+    edit: r => { r.steps[idx('Keep alerts off')].error = 'UI assertion failed: missing [{"label":"Saved","selected":true}]'; },
     afterSave: [{ pkg, desc: 'Save', clickable: true, selected: false, bounds: [10, 10, 40, 40] }],
   }).status, 'verification incomplete');
+});
+
+test('cold start is Market home before Rates offer evidence', () => {
+  const home = journey.find(s => s.name === 'Market home');
+  assert.equal(home.launch, true);
+  assert.deepEqual(home.then, [{ label: 'Bank response' }, { label: 'Bank rates' }, { label: 'Bank behaviour' }]);
+  assert.equal(journey.find(s => s.name === 'Rates').tap.label, 'Rates');
+  assert.equal(journey[0].name, 'Market home');
 });
 
 test('Market lands on behaviour-first Bank response with rates and behaviour still available', () => {

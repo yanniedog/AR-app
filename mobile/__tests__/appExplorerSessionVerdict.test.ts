@@ -51,6 +51,14 @@ console.log(JSON.stringify(combineBoundaryProbeResults(...JSON.parse(process.arg
   return JSON.parse(execFileSync(process.execPath, ['--input-type=module', '-e', code, JSON.stringify(probes)], { encoding: 'utf8' }));
 }
 
+function destinationReached(step: unknown, before: unknown[], after: unknown[]) {
+  const code = `import { backDestination } from ${JSON.stringify(driverUrl)};
+const [step, before, after] = JSON.parse(process.argv[1]);
+const until = backDestination(step, before);
+console.log(JSON.stringify(Boolean(until?.(after))));`;
+  return JSON.parse(execFileSync(process.execPath, ['--input-type=module', '-e', code, JSON.stringify([step, before, after])], { encoding: 'utf8' }));
+}
+
 const step = (n: number, name: string, extra: Record<string, unknown> = {}) => ({
   n, name, session: true, alive: true, settleMs: 1200, firstContentMs: 900, responseMs: 300,
   frames: { frames: 100, janky: 10 }, visible: ['Rates'], ...extra,
@@ -449,18 +457,55 @@ describe('scroll-boundary probe liveness', () => {
 describe('session script', () => {
   const steps = JSON.parse(fs.readFileSync(path.join(dir, 'scripts', 'session.json'), 'utf8')) as Record<string, unknown>[];
 
-  it('walks rates, product, lenders, market, rba and back with human pauses', () => {
+  it('cold-starts on Market, then walks rates, product, lenders, market, rba and back with human pauses', () => {
     const names = steps.map(s => s.name);
-    for (const n of ['open app', 'open product', 'open lenders', 'open market', 'open rba', 'return to rates']) expect(names).toContain(n);
+    for (const n of ['open app', 'open Rates from Market', 'open product', 'open lenders', 'open market', 'open rba', 'return to rates']) expect(names).toContain(n);
+    const launch = steps.find(s => s.launch !== undefined) as Record<string, unknown>;
+    expect(launch?.name).toBe('open app');
+    expect(JSON.stringify(launch?.then ?? '')).toContain('Bank response');
+    expect(JSON.stringify(launch?.then ?? '')).not.toContain('Hide 30-day movers');
     expect(steps.filter(s => s.launch !== undefined)).toHaveLength(1);
     for (const s of steps.slice(1)) expect(Number(s.think)).toBeGreaterThanOrEqual(800);
   });
 
   it('asserts where each main navigation lands', () => {
-    for (const n of ['open product', 'back to rates', 'open market', 'open rba', 'back from rba', 'return to rates']) {
+    for (const n of ['open Rates from Market', 'open product', 'back to rates', 'back from lenders', 'open market', 'open rba', 'back from rba', 'return to rates']) {
       const s = steps.find(x => x.name === n) as Record<string, unknown>;
       expect(Boolean(s.then || s.gone)).toBe(true);
     }
+    const ratesFromMarket = steps.find(x => x.name === 'open Rates from Market') as Record<string, unknown>;
+    expect(ratesFromMarket.settleTimeoutMs).toBe(60000);
+    const backFromLenders = steps.find(x => x.name === 'back from lenders') as Record<string, unknown>;
+    expect(JSON.stringify(backFromLenders.gone ?? '')).toContain('Close Temporary filters');
+  });
+});
+
+describe('destination settle', () => {
+  const pkg = 'com.eyex.australianrates';
+  const node = (text: string, extra: Record<string, unknown> = {}) => ({
+    text, desc: '', id: '', cls: 'TextView', clickable: false, scrollable: false, checked: false,
+    selected: false, enabled: true, pkg, bounds: [0, 0, 100, 40], ...extra,
+  });
+
+  it('accepts a newly matched destination after Back or Rates', () => {
+    expect(destinationReached(
+      { then: { contains: 'Temporary filters' } },
+      [node('Market'), node('Bank response')],
+      [node('Rates'), node('Temporary filters')],
+    )).toBe(true);
+  });
+
+  it('treats a changed hierarchy as landing when tab chrome already matched then', () => {
+    expect(destinationReached(
+      { then: 'Saved', gone: ['No saved rates'] },
+      [node('Market'), node('Saved', { cls: 'Button', clickable: true })],
+      [node('Saved', { cls: 'Button', clickable: true }), node('Saved rates'), node('Choice Home Loan, Comparison rate 5.99%')],
+    )).toBe(true);
+    expect(destinationReached(
+      { then: 'Saved', gone: ['No saved rates'] },
+      [node('Market'), node('Saved', { cls: 'Button', clickable: true })],
+      [node('Market'), node('Saved', { cls: 'Button', clickable: true })],
+    )).toBe(false);
   });
 });
 

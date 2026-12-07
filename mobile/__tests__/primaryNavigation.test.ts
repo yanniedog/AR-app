@@ -41,7 +41,7 @@ it('uses the same section-return behavior for menu and breadcrumb destinations',
 });
 
 it.each(['watchlist', 'market', 'browse'] as const)('returns from product details to %s using only the active stack', route => {
-  const tabs = TabRouter({ initialRouteName: 'browse', backBehavior: 'initialRoute' });
+  const tabs = TabRouter({ initialRouteName: 'market', backBehavior: 'initialRoute' });
   const options = { routeNames: ['browse', 'watchlist', 'market'], routeParamList: {}, routeGetIdList: {} };
   const tabState = tabs.getInitialState(options);
   const stack = StackRouter({});
