@@ -22,6 +22,10 @@ class HistoryCodecModule : Module() {
     AsyncFunction("inflatePayloadAsync") { compressed: ByteArray, maxBytes: Double, expectedBytes: Double ->
       HistoryCodec.inflatePayload(compressed, maxBytes, expectedBytes)
     }
+    AsyncFunction("inflatePayloadToFileAsync") { compressed: ByteArray, maxBytes: Double, expectedBytes: Double ->
+      val context = appContext.reactContext ?: throw IllegalStateException("Missing application context")
+      android.net.Uri.fromFile(HistoryCodec.inflatePayloadToFile(compressed, maxBytes, expectedBytes, context.cacheDir)).toString()
+    }
     AsyncFunction("inflateCachedPayloadAsync") { encoded: String, compressedBytes: Double, sha256: String, maxBytes: Double ->
       HistoryCodec.inflateCachedPayload(encoded, compressedBytes, sha256, maxBytes)
     }

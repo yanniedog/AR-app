@@ -1,5 +1,8 @@
 import com.eyex.australianrates.historycodec.HistoryCodec;
 import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.FileInputStream;
+import java.nio.file.Files;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.util.Arrays;
@@ -84,6 +87,26 @@ public final class HistoryCatalogueMemoryTest {
       throw new AssertionError("Oversized payload should not be retained");
     } catch (IllegalArgumentException expectedBudget) {
       if (!expectedBudget.getMessage().contains("heap budget")) throw expectedBudget;
+    }
+    // The identical payload must still be installable through the bounded file path.
+    File directory = Files.createTempDirectory("ar-inflate-test").toFile();
+    try {
+      File file = HistoryCodec.inflatePayloadToFile(largeBytes, oversizedLength, -1, directory);
+      try (FileInputStream input = new FileInputStream(file)) {
+        MessageDigest fileHash = MessageDigest.getInstance("SHA-256");
+        int n;
+        while ((n = input.read(block)) != -1) fileHash.update(block, 0, n);
+        if (file.length() != oversizedLength || !largeDigest.equals(hex(fileHash.digest())))
+          throw new AssertionError("Spooled payload differs from the original bytes");
+      } finally { Files.delete(file.toPath()); }
+      rejects(() -> HistoryCodec.inflatePayloadToFile(largeBytes, 100, -1, directory));
+      rejects(() -> HistoryCodec.inflatePayloadToFile(largeBytes, oversizedLength + 1, oversizedLength + 1, directory));
+      byte[] corrupt = largeBytes.clone();
+      corrupt[corrupt.length - 8] ^= 1;
+      rejects(() -> HistoryCodec.inflatePayloadToFile(corrupt, oversizedLength, -1, directory));
+    } finally {
+      // Also asserts that every failed decode removed its partial output file.
+      Files.delete(directory.toPath());
     }
     System.out.println("history catalogue memory assertions passed: " + count + " characters; Unicode and 9 rejection cases");
   }

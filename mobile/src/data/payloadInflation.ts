@@ -1,7 +1,8 @@
 import { Platform } from 'react-native';
-export { decodePayloadUtf8 } from './payloadUtf8';
-
-export const MAX_PAYLOAD_INFLATED_BYTES = 192 * 1024 * 1024;
+import * as FileSystem from 'expo-file-system/legacy';
+import { readDetailsCacheText } from './detailsCacheText';
+import { MAX_PAYLOAD_INFLATED_BYTES } from './payloadUtf8';
+export { decodePayloadUtf8, MAX_PAYLOAD_INFLATED_BYTES } from './payloadUtf8';
 
 export async function inflatePayloadOnWeb(bytes: Uint8Array, limit: number, expected?: number): Promise<string | null> {
   if (typeof DecompressionStream === 'undefined' || typeof Blob === 'undefined' ||
@@ -33,6 +34,14 @@ export async function inflatePayloadOffThread(bytes: Uint8Array, limit: number, 
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   const { getNativeHistoryCodec } = require('../../modules/history-codec') as typeof import('../../modules/history-codec');
   const codec = getNativeHistoryCodec();
+  if (codec?.inflatePayloadToFileAsync) {
+    const path = await codec.inflatePayloadToFileAsync(bytes, limit, expected ?? -1);
+    try {
+      return await readDetailsCacheText(path, FileSystem.readAsStringAsync);
+    } finally {
+      await FileSystem.deleteAsync(path, { idempotent: true });
+    }
+  }
   // Bounded text chunks avoid retaining a full decoded byte buffer plus a giant
   // Java UTF-16 allocation at once. Joining happens once in the JS heap.
   return codec?.inflatePayloadAsync ? (await codec.inflatePayloadAsync(bytes, limit, expected ?? -1)).join('') : null;

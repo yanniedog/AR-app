@@ -343,6 +343,7 @@ export function createRefreshActions(set: StoreSet, get: StoreGet) {
       let deferWarm = false;
       let historyWork: Promise<void> | null = null;
       let notifyCtx: NotifyContext | null = null;
+      let pendingIngestRunDate: string | null = null;
       let optionalWork: OptionalRefreshWork = {
         historyBanks: false,
         bankInsights: false,
@@ -377,7 +378,6 @@ export function createRefreshActions(set: StoreSet, get: StoreGet) {
           phaseComplete: true,
         });
         let remote: Manifest = rolling;
-        let pendingIngestRunDate: string | null = null;
 
         if (resolution.status === 'finalized') {
           remote = resolution.manifest;
@@ -838,7 +838,7 @@ export function createRefreshActions(set: StoreSet, get: StoreGet) {
           coreAssetState: { status: 'error', data: retainedIntegrity, error: msg },
           lastCheckedAt: attemptedAt,
           refreshOutcome: 'failure',
-          ...(get().manifest?.payload_revision ? { pendingIngestRunDate: get().manifest?.run_date } : {}),
+          pendingIngestRunDate,
         });
         return false;
       } finally {
