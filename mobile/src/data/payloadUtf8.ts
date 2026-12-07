@@ -1,5 +1,7 @@
 import { strFromU8 } from 'fflate';
 
+export const MAX_PAYLOAD_INFLATED_BYTES = 192 * 1024 * 1024;
+
 /** Consistent strict UTF-8 on older runtimes without a fatal TextDecoder. */
 export function decodePayloadUtf8(bytes: Uint8Array): string {
   for (let i = 0; i < bytes.length;) {

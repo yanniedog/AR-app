@@ -1284,6 +1284,14 @@ describe('store refresh lifecycle', () => {
     });
   });
 
+  it('does not label the installed revision as pending after a failed refresh', async () => {
+    const installed = revisionManifest(1);
+    useStore.setState({ source: 'remote', manifest: installed });
+    mockFetchManifest.mockRejectedValueOnce(new Error('network error'));
+    await expect(useStore.getState().refresh({})).resolves.toBe(false);
+    expect(useStore.getState()).toMatchObject({ manifest: installed, pendingIngestRunDate: null, refreshOutcome: 'failure' });
+  });
+
   it('clears refreshing without claiming offline on a non-network downloadCore failure', async () => {
     mockDownloadCore.mockRejectedValueOnce(new Error('download failure'));
 

@@ -1,11 +1,30 @@
 import { gzipSync, strToU8 } from 'fflate';
 import { Platform } from 'react-native';
+import * as FileSystem from 'expo-file-system/legacy';
+import { readDetailsCacheText } from '../src/data/detailsCacheText';
 import { getNativeHistoryCodec } from '../modules/history-codec';
 import { decodePayloadUtf8, inflateCachedPayloadOffThread, inflatePayloadOffThread, inflatePayloadOnWeb } from '../src/data/payloadInflation';
 
 jest.mock('react-native', () => ({ Platform: { OS: 'android' } }));
+jest.mock('expo-file-system/legacy', () => ({ deleteAsync: jest.fn(), readAsStringAsync: jest.fn() }));
+jest.mock('../src/data/detailsCacheText', () => ({ readDetailsCacheText: jest.fn() }));
 jest.mock('../modules/history-codec', () => ({ getNativeHistoryCodec: jest.fn() }));
 const getCodec = jest.mocked(getNativeHistoryCodec);
+
+it('reads a spooled payload in chunks and cleans up after both success and a decoding error', async () => {
+  const bytes = gzipSync(strToU8('{"ready":true}'));
+  const path = 'file:///private/cache/ar-inflate-123.tmp';
+  const inflatePayloadToFileAsync = jest.fn().mockResolvedValue(path);
+  const inflatePayloadAsync = jest.fn();
+  getCodec.mockReturnValue({ inflatePayloadAsync, inflatePayloadToFileAsync } as unknown as ReturnType<typeof getNativeHistoryCodec>);
+  jest.mocked(readDetailsCacheText).mockResolvedValueOnce('{"ready":true}').mockRejectedValueOnce(new Error('Invalid UTF-8'));
+  await expect(inflatePayloadOffThread(bytes, 100, 14)).resolves.toBe('{"ready":true}');
+  expect(inflatePayloadToFileAsync).toHaveBeenCalledWith(bytes, 100, 14);
+  await expect(inflatePayloadOffThread(bytes, 100)).rejects.toThrow('Invalid UTF-8');
+  expect(FileSystem.deleteAsync).toHaveBeenCalledTimes(2);
+  expect(FileSystem.deleteAsync).toHaveBeenCalledWith(path, { idempotent: true });
+  expect(inflatePayloadAsync).not.toHaveBeenCalled();
+});
 
 it('delegates cached compressed receipt verification and inflation to the optional native worker', async () => {
   const raw = gzipSync(strToU8('{"ready":true}')), encoded = Buffer.from(raw).toString('base64'), hash = 'c'.repeat(64);

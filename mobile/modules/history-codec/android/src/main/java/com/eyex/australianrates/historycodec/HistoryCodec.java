@@ -4,6 +4,8 @@ import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.FilterInputStream;
+import java.io.File;
+import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.io.OutputStream;
@@ -163,13 +165,40 @@ public final class HistoryCodec {
     return output;
   }
 
-  /** Verified compressed payloads use the background module queue for both gzip
-   * and strict UTF-8 decoding. Bound each read before retaining output bytes. */
-  public static List<String> inflatePayload(byte[] compressed, double maximumBytes, double expectedBytes) throws IOException {
+  private static void validatePayloadBounds(byte[] compressed, double maximumBytes, double expectedBytes) {
     if (compressed == null || compressed.length < 18 || compressed.length > 64 * 1024 * 1024 ||
         !Double.isFinite(maximumBytes) || maximumBytes != Math.floor(maximumBytes) || maximumBytes < 1 || maximumBytes > 192 * 1024 * 1024 ||
         !Double.isFinite(expectedBytes) || expectedBytes != Math.floor(expectedBytes) || expectedBytes < -1 || expectedBytes > maximumBytes)
       throw new IllegalArgumentException("Invalid payload inflation bounds");
+  }
+
+  /** Spool verified transport to private cache. The caller reads strict UTF-8 in
+   * bounded chunks and removes this file before handing the text to the parser. */
+  public static File inflatePayloadToFile(byte[] compressed, double maximumBytes, double expectedBytes, File cacheDir) throws IOException {
+    validatePayloadBounds(compressed, maximumBytes, expectedBytes);
+    File file = File.createTempFile("ar-inflate-", ".tmp", cacheDir);
+    boolean complete = false;
+    try {
+      int limit = (int) (expectedBytes >= 0 ? expectedBytes : maximumBytes);
+      try (BoundedDecodedInput decoded = new BoundedDecodedInput(
+          new GZIPInputStream(new ByteArrayInputStream(compressed), 65536), limit);
+          OutputStream out = new FileOutputStream(file)) {
+        byte[] block = new byte[65536];
+        int length;
+        while ((length = decoded.read(block, 0, block.length)) != -1) out.write(block, 0, length);
+        if (expectedBytes >= 0 && decoded.count != (int) expectedBytes)
+          throw new IllegalArgumentException("Payload inflated size mismatch");
+      }
+      complete = true;
+      return file;
+    } finally {
+      if (!complete) file.delete();
+    }
+  }
+
+  /** Bounded in-memory path for cached historical payloads and older callers. */
+  public static List<String> inflatePayload(byte[] compressed, double maximumBytes, double expectedBytes) throws IOException {
+    validatePayloadBounds(compressed, maximumBytes, expectedBytes);
     long footer = 0;
     for (int i = 0; i < 4; i++) footer |= ((long) compressed[compressed.length - 4 + i] & 255) << (8 * i);
     long retained = expectedBytes >= 0 ? (long) expectedBytes : Math.min((long) maximumBytes, footer);
