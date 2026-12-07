@@ -13,11 +13,70 @@ from zipfile import ZipFile
 
 WORKFLOW = 'paired-financial-candidate.yml'
 REPO = 'yanniedog/AR-app'
+# Bounded waits after installation rate-limit responses so native financial
+# prequalification completes instead of skipping Android jobs.
+API_RATE_LIMIT_BACKOFF_SECONDS = (5, 15, 45, 90)
+API_RATE_LIMIT_BUDGET_SECONDS = 600
+
+
+class GitHubApiError(subprocess.CalledProcessError):
+    """Preserve gh stderr in the exception text for workflow logs."""
+
+    def __str__(self):
+        base = super().__str__()
+        detail = (self.stderr or b'').decode('utf-8', 'replace').strip()
+        return f'{base}: {detail}' if detail else base
+
+
+def response_text(stdout=b'', stderr=b''):
+    return b'\n'.join(part for part in (stderr, stdout) if part).decode('utf-8', 'replace')
+
+
+def rate_limited_response(returncode, stdout=b'', stderr=b''):
+    if returncode == 0:
+        return False
+    lowered = response_text(stdout, stderr).lower()
+    # Permission/access HTTP 403s must fail immediately; only rate-limit text retries.
+    return 'rate limit' in lowered or 'api rate limit exceeded' in lowered
+
+
+def rate_limit_wait_seconds(text, attempt, remaining):
+    remaining = max(1, int(remaining))
+    retry_after = re.search(r'retry-after[:\s]+(\d+)', text, re.I)
+    if retry_after:
+        return min(int(retry_after.group(1)), remaining)
+    reset = re.search(r'x-ratelimit-reset[:\s]+(\d+)', text, re.I)
+    if reset:
+        wait = int(reset.group(1)) - int(time.time())
+        if wait > 0:
+            return min(wait, remaining)
+    ladder = API_RATE_LIMIT_BACKOFF_SECONDS
+    return min(ladder[min(attempt, len(ladder) - 1)], remaining)
 
 
 def api(path, binary=False):
-    data = subprocess.check_output(['gh', 'api', f'repos/{REPO}/{path}'], timeout=180)
-    return data if binary else json.loads(data)
+    # Reject unexpected endpoint shapes before argv assembly. Executable and
+    # subcommand stay fixed literals; shell=False keeps this off the shell path.
+    if not isinstance(path, str) or not re.fullmatch(r'[A-Za-z0-9_./?=&\-%]+', path):
+        raise ValueError('Refusing unexpected GitHub API path')
+    endpoint = f'repos/{REPO}/{path}'
+    deadline = time.monotonic() + API_RATE_LIMIT_BUDGET_SECONDS
+    attempt = 0
+    while True:
+        proc = subprocess.run(
+            ['gh', 'api', endpoint], capture_output=True, timeout=180, shell=False)
+        if proc.returncode == 0:
+            return proc.stdout if binary else json.loads(proc.stdout)
+        cmd = ['gh', 'api', endpoint]
+        if not rate_limited_response(proc.returncode, proc.stdout, proc.stderr):
+            raise GitHubApiError(proc.returncode, cmd, output=proc.stdout, stderr=proc.stderr)
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            raise GitHubApiError(proc.returncode, cmd, output=proc.stdout, stderr=proc.stderr)
+        wait = rate_limit_wait_seconds(
+            response_text(proc.stdout, proc.stderr), attempt, remaining)
+        time.sleep(wait)
+        attempt += 1
 
 
 def source_run(run, pr, base, head):

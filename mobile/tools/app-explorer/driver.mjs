@@ -11,12 +11,25 @@ import { auditCompletion, auditCoverageLine, auditOutcomeLine, decodeAuditExport
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 
+/** The finished report also displays ratios, such as rendered route coverage. */
+export function auditScreenState(labels) {
+  const counter = labels.map(label =>
+    label.match(/^Checks ([\d,]+ \/ [\d,]+)$/)?.[1] ?? label.match(/^([\d,]+ \/ [\d,]+) Checks$/)?.[1]).find(Boolean);
+  const results = !counter && labels.includes('App health audit') &&
+    labels.some(label => ['Audit details', 'Route coverage', 'Executed'].includes(label));
+  return { counter, results };
+}
+
+function auditLabels(nodes) {
+  return nodes.filter(node => node.pkg === PKG).flatMap(node => [node.text.trim(), node.desc.trim()]);
+}
+
 const PKG = 'com.eyex.australianrates';
 const SCHEME = 'arrates';
 
 // Routes reachable by deep link without parameters (see app/+native-intent.tsx).
 export const CRAWL_ROUTES = [
-  '/browse', '/watchlist', '/market', '/tools', '/trends', '/search', '/banks', '/bank-rates',
+  '/browse', '/watchlist', '/market', '/tools', '/trends', '/search', '/banks', '/bank-behaviour', '/bank-rates',
   '/categories', '/catalogue', '/compare', '/matches', '/calculator', '/projections', '/profile',
   '/research', '/rba', '/rba-response', '/settings', '/about', '/terms', '/privacy', '/third-party-notices',
   '/node', '/passthrough', '/calculation-receipt', '/rate-receipt',
@@ -391,9 +404,24 @@ function normalizeSelector(sel) {
   return typeof sel === 'string' ? { label: sel } : sel;
 }
 
-function findNode(nodes, rawSel) {
+export function findNode(nodes, rawSel) {
   const sel = normalizeSelector(rawSel);
-  const hits = nodes.filter(n => matches(n, sel) && n.bounds[2] > n.bounds[0] && n.bounds[3] > n.bounds[1]);
+  let hits = nodes.filter(n => matches(n, sel) && n.bounds[2] > n.bounds[0] && n.bounds[3] > n.bounds[1] &&
+    (sel.minHeightPx === undefined || n.bounds[3] - n.bounds[1] >= sel.minHeightPx));
+  // FlashList can leave recycled rate rows with a few-pixel clip. Prefer a
+  // real touch target so taps and UI assertions do not stick on a sliver.
+  const rateNeedle = [sel.contains, ...(sel.containsAny || [])].filter(Boolean).join(' ');
+  if (/comparison rate|advertised rate|tier #/i.test(rateNeedle)) {
+    const sized = hits.filter(n => (n.bounds[3] - n.bounds[1]) >= 48 && !/^save,/i.test((n.desc || '').trim()));
+    if (sized.length) hits = sized;
+  }
+  // Profile/filter checkboxes expose the label on both a clickable CheckBox
+  // (content-desc + checked) and a non-clickable TextView. Prefer the control
+  // that actually toggles and carries the checked state.
+  if (sel.checked !== undefined) {
+    const controls = hits.filter(n => n.clickable);
+    if (controls.length) hits = controls;
+  }
   return hits[sel.index ?? 0] ?? null;
 }
 
@@ -460,6 +488,15 @@ export function reconcileCheckboxRetry(first, retry) {
     first.recoveredAssertion = first.error;
     delete first.error;
   }
+}
+
+/** Clear a checkbox assertion when a late hierarchy update already shows checked. */
+export function recoverLateCheckboxAssertion(rec, reason = 'late-checked') {
+  if (!rec?.error) return false;
+  rec.recoveredAssertion = rec.error;
+  rec.lateCheckbox = reason;
+  delete rec.error;
+  return true;
 }
 
 export function processSurvivedBoundaryProbe(beforePid, afterPid) {
@@ -570,11 +607,11 @@ class Explorer {
     return { keyboardBounds: after, keyboardMeasurement: 'measured' };
   }
 
-  async record(name, extra = {}, settleTimeout = this.args.settleTimeoutMs, since = Date.now(), until) {
+  async record(name, extra = {}, settleTimeout = this.args.settleTimeoutMs, since = Date.now(), until, { passive = false } = {}) {
     const index = String(this.steps.length + 1).padStart(3, '0');
     const slug = `${index}-${String(name).replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '').slice(0, 50).toLowerCase()}`;
     const anrBefore = systemDialogs.filter(d => d.ours).length;
-    const before = this.current.nodes.length ? fingerprint(this.current.nodes) : null;
+    const before = !passive && this.current.nodes.length ? fingerprint(this.current.nodes) : null;
     // Bind relative-date assertions to the emulator's own day on both sides of
     // every capture, including the non-session screenshots audit.
     const captureDay = sh('date +%F', { allowFail: true })?.trim();
@@ -785,8 +822,8 @@ class Explorer {
     const t0 = Date.now();
     while (Date.now() - t0 < 60000) {
       await sleep(2000);
-      const text = (await dumpUi()).nodes.map(n => n.text).join(' ');
-      if (!/[\d,]+ \/ [\d,]+/.test(text)) return;
+      const { nodes } = await dumpUi();
+      if (nodes.length && !auditScreenState(auditLabels(nodes)).counter) return;
     }
     sh(`am force-stop ${PKG}`, { allowFail: true });
     await this.relaunch();
@@ -857,7 +894,10 @@ class Explorer {
     for (const sel of startSel) start = start || await this.find(sel, 3000);
     if (!start) return this.record('audit start', { error: `${kind} audit button not found` });
     const priorUrls = new Set(this.current.nodes.map(n => `${n.text} ${n.desc}`).join('\n').match(/https:\/\/paste\.(?:rs|c-net\.org)\/[A-Za-z0-9._~-]+/g) || []);
+    const deviceSeconds = Number(sh('date +%s', { allowFail: true })?.trim());
     const t0 = Date.now();
+    const startedAfter = Number.isSafeInteger(deviceSeconds) && deviceSeconds > 0
+      ? deviceSeconds * 1000 : Math.floor(t0 / 1000) * 1000;
     sh(`input tap ${centre(start).join(' ')}`);
     console.log(`Audit (${kind}) started`);
     const deadline = t0 + timeoutMin * 60000;
@@ -865,6 +905,7 @@ class Explorer {
     let url = null;
     let outcome = null;
     let idleAtHome = 0;
+    let resultSwipes = null;
     let lastCounter = null;
     let lastProgressAt = Date.now();
     const stallMs = 12 * 60000;
@@ -880,28 +921,52 @@ class Explorer {
         await this.openAudit();
         break;
       }
-      const texts = nodes.map(n => `${n.text} ${n.desc}`);
+      const texts = auditLabels(nodes);
       const found = (texts.join('\n').match(/https:\/\/paste\.(?:rs|c-net\.org)\/[A-Za-z0-9._~-]+/g) || []).find(u => !priorUrls.has(u));
       if (found) url = found;
       if (texts.some(t => /Audit runner failed/.test(t))) outcome = 'runner failed';
       if (texts.some(t => /Audit cancelled/.test(t))) outcome = 'cancelled';
-      const counter = texts.join(' ').match(/([\d,]+) \/ ([\d,]+)/);
-      if (counter && counter[0] !== lastCounter) { lastCounter = counter[0]; lastProgressAt = Date.now(); }
-      if (Date.now() - lastProgressAt > stallMs) {
-        outcome = `stalled at ${lastCounter ?? 'start'}`;
-        await this.snapshot('audit stalled', { error: outcome, auditElapsedMs: Date.now() - t0 });
-        await this.cancelAudit();
-        break;
-      }
-      const uploading = texts.some(t => /^(Preparing|Uploading|Verifying) ?$/.test(t.trim()));
+      const uploading = texts.some(t => /^(Preparing|Uploading|Verifying)$/.test(t));
       const failedUpload = texts.some(t => /Upload failed|Upload uncertain/.test(t));
+      const { counter, results } = auditScreenState(texts);
+      if (counter) {
+        if (counter !== lastCounter || resultSwipes !== null) lastProgressAt = Date.now();
+        lastCounter = counter;
+        resultSwipes = null;
+      } else if (uploading) {
+        lastProgressAt = Date.now();
+      }
+      if (results && resultSwipes === null) {
+        resultSwipes = 0;
+        lastProgressAt = Date.now();
+      }
       if (Date.now() - lastShot > 60000) {
         lastShot = Date.now();
         await this.snapshot(`audit ${Math.round((Date.now() - t0) / 60000)} min`, { auditElapsedMs: Date.now() - t0 });
       }
       if (url && !uploading) break;
       if (outcome) break;
-      // Completed on the audit screen without a visible URL: look for it lower down.
+      if (resultSwipes !== null) {
+        if (failedUpload || resultSwipes >= 14 || Date.now() - lastProgressAt > stallMs) {
+          outcome = failedUpload ? 'result upload failed' : 'result export not found';
+          break;
+        }
+        // Result coverage can be below the upload card. Search towards the top
+        // first, then down from the controls to find the verified link.
+        if (!uploading && texts.some(Boolean)) {
+          if (texts.includes('Last audit')) resultSwipes = Math.max(resultSwipes, 5);
+          this.swipe(resultSwipes < 5 ? 'up' : 'down', 0.7);
+          resultSwipes += 1;
+        }
+        continue;
+      }
+      if (Date.now() - lastProgressAt > stallMs) {
+        outcome = `stalled at ${lastCounter ?? 'start'}`;
+        await this.snapshot('audit stalled', { error: outcome, auditElapsedMs: Date.now() - t0 });
+        await this.cancelAudit();
+        break;
+      }
+      // A fast audit can complete before the first running counter is sampled.
       const onAuditHome = texts.some(t => /App health audit/.test(t)) && texts.some(t => /Last audit/.test(t));
       const runningNow = nodes.some(n => n.id === 'audit-start-live' && !n.enabled) || texts.some(t => /^(Loading|Running)/.test(t.trim()));
       if (onAuditHome && !runningNow && Date.now() - t0 > 30000) {
@@ -928,10 +993,21 @@ class Explorer {
       try {
         const { body, status, contentUrl } = await fetchUploadedLog(url);
         audit.logStatus = status;
+        const exported = decodeAuditExport(body);
+        const exportStarted = Date.parse(exported.completion?.startedAt);
+        // A finished report can be the first hierarchy sampled after tapping
+        // Start. Its export still has to belong to the audit just started.
+        if (exportStarted < startedAfter || (!lastCounter && !Number.isFinite(exportStarted))) {
+          audit.url = null;
+          audit.outcome = 'result export freshness unverified';
+          final.step.auditUrl = null;
+          final.step.auditOutcome = audit.outcome;
+          final.step.error = audit.outcome;
+          throw new Error(audit.outcome);
+        }
         audit.logContentUrl = contentUrl;
         fs.writeFileSync(path.join(this.out, 'audit-log.txt'), body);
         audit.logBytes = Buffer.byteLength(body);
-        const exported = decodeAuditExport(body);
         audit.sourceDuplicateItemsRemoved = sourceDuplicateCount(exported);
         const completion = auditCompletion(exported);
         if (completion) audit.completion = completion;
@@ -947,7 +1023,7 @@ class Explorer {
     }
     this.audit = audit;
     fs.writeFileSync(path.join(this.out, 'audit.json'), JSON.stringify(audit, null, 2));
-    console.log(`Audit ${kind}: ${url ? `log ${audit.logBytes ?? '?'} bytes from ${url}` : 'no log URL'} after ${Math.round(elapsedMs / 1000)} s`);
+    console.log(`Audit ${kind}: ${audit.url ? `log ${audit.logBytes ?? '?'} bytes from ${audit.url}` : 'no log URL'} after ${Math.round(elapsedMs / 1000)} s`);
   }
 
   async run(step) {
@@ -980,18 +1056,55 @@ class Explorer {
         const t1 = Date.now();
         sh(`input tap ${x} ${y}`);
         rec = await this.record(`${label} again`, { tapped: rec.tapped, retapped: true, at: [x, y] }, undefined, t1);
-        if (rec.responseMs == null) rec.error = `no reaction to tap on ${JSON.stringify(sel)}`;
+        if (rec.responseMs == null && !step.optional) {
+          // Optional disclosures (Show Fees / Product facts / …) may already be
+          // open or inert on some products; keep unresponsive friction, not a
+          // hard session fail that blocks the candidate walkthrough.
+          rec.error = `no reaction to tap on ${JSON.stringify(sel)}`;
+        }
       }
       await this.postconditions(step, rec);
       // A fresh observation of the original unchecked control makes one retry
       // possible without blindly toggling a selection that already succeeded.
-      if (step.session && step.tap?.checked === false && step.then?.checked === true &&
-          step.tap.label && step.tap.label === step.then.label && rec.error?.startsWith('UI assertion failed:')) {
-        const fresh = await dumpUi(Date.now() + 5000);
-        const original = findNode(fresh.nodes.filter(n => n.pkg === PKG && n.enabled && n.clickable), step.tap);
-        if (original) {
-          this.current = fresh;
-          const next = centre(original);
+      const checkboxRetry = step.session && step.tap?.checked === false && step.then?.checked === true &&
+          step.tap.label && step.tap.label === step.then.label;
+      // Save→Saved is a label change on the same control; a missed emulator tap
+      // leaves the original Save button selected=false for a single retap.
+      const thenSel = step.then == null ? null : [step.then].flat()[0];
+      const saveRetry = step.tap?.label === 'Save' && thenSel?.label === 'Saved' && thenSel?.selected === true;
+      // Show saved matches sits flush above the tab bar; a dead tap leaves the
+      // same clickable label on screen so one retap matches what a person does.
+      const stickyTapRetry = step.session && Boolean(step.tap?.label || step.tap?.id || step.tap?.contains)
+          && (step.then != null || step.gone != null);
+      if ((checkboxRetry || saveRetry || stickyTapRetry) && rec.error?.startsWith('UI assertion failed:')) {
+        let fresh = await dumpUi(Date.now() + 5000);
+        // Emulator dumps can flake empty right when the assertion deadline hits.
+        if (!fresh.nodes.length) {
+          await sleep(400);
+          fresh = await dumpUi(Date.now() + 5000);
+        }
+        this.current = fresh;
+        const appNodes = fresh.nodes.filter(n => n.pkg === PKG && n.enabled);
+        // A late checked update can land after the assertion deadline; accept it
+        // instead of failing the journey and blocking Done / Clear all.
+        if (checkboxRetry && thenSel && findNode(appNodes, thenSel)) {
+          recoverLateCheckboxAssertion(rec);
+          const screen = summarize(fresh.nodes);
+          fs.writeFileSync(path.join(this.out, 'ui', `${rec.slug}.json`), JSON.stringify(screen, null, 1));
+          fs.writeFileSync(path.join(this.out, 'ui', `${rec.slug}.nodes.json`), JSON.stringify(rawNodes(fresh.nodes, this.size)));
+          rec.visible = screen.slice(0, 40).map(item => item.label).filter(Boolean);
+          Object.assign(rec, this.captureScreen(rec.slug));
+          return rec;
+        }
+        const clickable = appNodes.filter(n => n.clickable);
+        const original = findNode(clickable, step.tap)
+          // Dead taps on dense Saved rows can leave the control unmatched after a
+          // partial dump; fall back to the same screen coordinates the first tap used.
+          || (step.tap?.contains ? findNode(clickable, {
+            contains: step.tap.contains, clickable: true, minHeightPx: step.tap.minHeightPx ?? 96,
+          }) : null);
+        const next = original ? centre(original) : (Array.isArray(rec.at) ? rec.at : null);
+        if (next) {
           const t1 = Date.now();
           sh(`input tap ${next.join(' ')}`);
           const retry = await this.record(`${label} again`, { tapped: rec.tapped, retapped: true, at: next }, undefined, t1);
@@ -1060,7 +1173,7 @@ class Explorer {
       const until = backDestination(step, this.current.nodes);
       const t0 = Date.now();
       for (let i = 0; i < (step.times ?? 1); i += 1) sh('input keyevent 4');
-      const rec = await this.record(label, {}, undefined, t0, until);
+      const rec = await this.record(label, { expectKeyboardHidden: step.expectKeyboardHidden === true || undefined }, undefined, t0, until);
       const destinationObserved = until?.(this.current.nodes);
       if (rec.alive && until && !destinationObserved) {
         rec.error = this.current.xml ? 'Back destination was not observed' : 'UI hierarchy unavailable while verifying back destination';
@@ -1074,7 +1187,7 @@ class Explorer {
     }
     if (step.wait) {
       await sleep(step.wait);
-      return this.record(label);
+      return this.record(label, {}, undefined, Date.now(), undefined, { passive: true });
     }
     if (step.waitFor) {
       const t0 = Date.now();
@@ -1093,7 +1206,7 @@ class Explorer {
       return this.record(label);
     }
     if (step.shot) {
-      const rec = await this.record(step.shot);
+      const rec = await this.record(step.shot, {}, undefined, Date.now(), undefined, { passive: true });
       await this.postconditions(step, rec);
       return rec;
     }

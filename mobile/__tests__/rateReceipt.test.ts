@@ -9,7 +9,7 @@ import {
   rateReceiptShareText,
 } from '../src/data/rateReceipt';
 import { EMPTY_USER_RATE_SCENARIO, normalizeUserRateScenario } from '../src/data/userRateScenario';
-import type { ProductDetail, RateRow } from '../src/types';
+import type { ProductDetail, RateRow, StandardizedProductDetail, StandardizedProductFact } from '../src/types';
 
 function row(overrides: Partial<RateRow> = {}): RateRow {
   return {
@@ -409,4 +409,129 @@ test('known zero savings rate remains zero in a receipt illustration', () => {
   expect(brief.scenario).toContainEqual({ label: 'Current entered rate', value: '0%' });
   expect(brief.illustration?.currentRate).toBe('0%');
   expect(brief.illustration?.annualDifference).toBe(55);
+});
+
+describe('rate receipt fact condensing', () => {
+  const upfront = (balanceRate: string) => ({ label: 'UPFRONT', name: 'Upfront fee', balanceRate });
+  const built = buildRateReceipt({
+    row: row(), section: 'Mortgage', evidenceDate: '2026-12-04',
+    detail: {
+      eligibility: [{ label: 'BUSINESS' }, { label: 'NATURAL_PERSON' }, { label: 'OTHER' }, { label: 'OTHER' }],
+      fees: [upfront('0.055'), upfront('0.0025'), upfront('0.06'), upfront('0.055'), { label: 'UPFRONT', name: 'Upfront fee', amount: '750' }],
+    } as ProductDetail,
+  });
+
+  it('collapses same-shape percentage fees into one range and keeps fixed amounts', () => {
+    const upfrontFees = built.fees.filter(fact => fact.label === 'Upfront fee');
+    expect(upfrontFees).toHaveLength(2);
+    expect(upfrontFees[0].value).toMatch(/^0\.250% – 6\.00%.* · 4$/);
+    expect(upfrontFees[1].value).toContain('$750');
+  });
+
+  it('merges applicant types and removes repeated unknown criteria', () => {
+    expect(built.conditions.filter(fact => /applicants/.test(fact.label))).toEqual([{ label: 'Business applicants · Individual applicants', value: 'Conditions: Unverified' }]);
+    expect(built.conditions.filter(fact => fact.label === 'Other criterion · 2')).toHaveLength(1);
+  });
+});
+
+describe('standardized receipt fee scope', () => {
+  const percentageFee = (
+    id: string,
+    value: string,
+    scope: NonNullable<StandardizedProductFact['scope']>,
+  ): StandardizedProductFact => ({
+    id,
+    canonicalKey: 'fee.upfront',
+    kind: 'fee',
+    sourceType: 'UPFRONT',
+    label: 'Upfront fee',
+    labelStatus: 'reviewed',
+    valueType: 'rate',
+    value,
+    unit: 'fraction',
+    fee: {
+      category: 'UPFRONT',
+      isAnnual: false,
+      isUpfront: true,
+      amountStatus: 'rate',
+      method: 'balance_rate',
+      rateBasis: 'BALANCE',
+    },
+    scope,
+    conditionStatus: 'none',
+    evidenceState: 'observed',
+  });
+
+  const standardizedDetail = (facts: StandardizedProductFact[]): ProductDetail => ({
+    standardized: {
+      schemaVersion: 2,
+      identity: {
+        provider: 'Example Bank',
+        productId: 'HL-1',
+        productCategory: 'RESIDENTIAL_MORTGAGES',
+        dataset: 'Mortgage',
+        name: 'Clear Variable Loan',
+        accountClass: 'standard',
+        lastUpdated: '2026-12-04',
+      },
+      access: {
+        status: 'open',
+        categories: [],
+        verify: false,
+        structuredConfirmed: true,
+        broadlyAvailable: true,
+      },
+      links: {},
+      documents: [],
+      facts,
+      filterFacets: { featureKeys: [], eligibilityKeys: [], constraintKeys: [] },
+    } satisfies StandardizedProductDetail,
+  });
+
+  it('keeps differently scoped percentage fees separate and still ranges same-scope ones', () => {
+    const receipt = buildRateReceipt({
+      row: row(),
+      section: 'Mortgage',
+      evidenceDate: '2026-12-04',
+      detail: standardizedDetail([
+        percentageFee('fee-a1', '0.01', { rateIndices: [1], appliesTo: ['OWNER_OCCUPIED'] }),
+        percentageFee('fee-a2', '0.03', { rateIndices: [1], appliesTo: ['OWNER_OCCUPIED'] }),
+        percentageFee('fee-b1', '0.02', { rateIndices: [2], appliesTo: ['INVESTMENT'] }),
+      ]),
+    });
+    const upfront = receipt.fees.filter(fact => fact.label === 'Upfront fee');
+    expect(upfront).toHaveLength(2);
+    expect(upfront.some(fact => /^1\.00% – 3\.00%/.test(fact.value) && / · 2$/.test(fact.value))).toBe(true);
+    expect(upfront.some(fact => fact.value.startsWith('2.00%') && !fact.value.includes('–'))).toBe(true);
+  });
+});
+
+describe('shared fact condensing', () => {
+  it('condenses detail-page percentage fees and applicants in every product section', () => {
+    const { condenseRateFacts, uiDetailItem, uiLegacyDetailFacts } = jest.requireActual('../src/lib/productUiFacts');
+    const fees = ['0.01', '0.03', '0.02'].map(balanceRate => ({ label: 'UPFRONT', name: 'Upfront fee', balanceRate }));
+    const rows = fees.map((item, index) => ({ item, fact: uiDetailItem(item, index, 'Fees'), label: 'Upfront fee' }));
+    const out = condenseRateFacts(rows, (r: any) => r.fact.value, (h: any, value: string) => ({ ...h, fact: { ...h.fact, value } }));
+    expect(out).toHaveLength(1);
+    expect(out[0].fact.value).toMatch(/^1\.00% – 3\.00%.* · 3$/);
+    const legacy = uiLegacyDetailFacts([{ label: 'BUSINESS' }, { label: 'NATURAL_PERSON' }], 'Eligibility');
+    expect(legacy).toHaveLength(1);
+    expect(legacy[0].value).toBe('Conditions: Unverified');
+  });
+});
+
+describe('receipt condensing keeps published values', () => {
+  const receiptFor = (detail: ProductDetail) => buildRateReceipt({ row: row(), section: 'Mortgage', evidenceDate: '2026-12-04', detail });
+  it('keeps explicit applicant values and residency qualifiers', () => {
+    const explicit = receiptFor({ eligibility: [{ label: 'BUSINESS', value: 'false' }, { label: 'NATURAL_PERSON', value: 'true' }] } as ProductDetail);
+    expect(explicit.conditions.map(fact => [fact.label, fact.value])).toEqual([['Business applicants', 'No'], ['Individual applicants', 'Yes']]);
+  });
+  it('merges every repeated presence-only applicant row', () => {
+    const repeated = receiptFor({ eligibility: [{ label: 'BUSINESS' }, { label: 'NATURAL_PERSON' }, { label: 'NATURAL_PERSON', info: 'x' }] } as ProductDetail);
+    expect(repeated.conditions.filter(fact => /applicants/.test(fact.label))).toHaveLength(1);
+  });
+  it('never collapses distinct percentage constraints', () => {
+    const lvrs = receiptFor({ constraints: ['0.8', '0.9', '0.95'].map(value => ({ label: 'MAX_LVR', value })) } as ProductDetail);
+    expect(lvrs.conditions).toHaveLength(3);
+  });
 });

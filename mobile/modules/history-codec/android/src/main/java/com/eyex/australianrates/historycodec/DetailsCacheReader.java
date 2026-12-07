@@ -22,9 +22,7 @@ public final class DetailsCacheReader {
     if (!Double.isFinite(position) || position != Math.floor(position) || position < 0 || position > MAX_FILE ||
         !Double.isFinite(length) || length != Math.floor(length) || length < 4 || length > MAX_CHUNK)
       throw new IllegalArgumentException("Invalid details chunk bounds");
-    File file = new File(new URI(uri)).getCanonicalFile();
-    if (!inside(file, filesRoot) && !inside(file, cacheRoot)) throw new IllegalArgumentException("Invalid details cache path");
-    if (!file.isFile()) throw new IOException("Missing details cache file");
+    File file = privateFile(uri, filesRoot, cacheRoot);
     try (RandomAccessFile input = new RandomAccessFile(file, "r")) {
       long size = input.length();
       if (size > MAX_FILE || position >= size) throw new IllegalArgumentException("Invalid details cache size or offset");
@@ -49,6 +47,13 @@ public final class DetailsCacheReader {
         .onUnmappableCharacter(CodingErrorAction.REPORT).decode(ByteBuffer.wrap(bytes, 0, end)).toString();
       return new Chunk(text, end);
     }
+  }
+
+  static File privateFile(String uri, File filesRoot, File cacheRoot) throws Exception {
+    File file = new File(new URI(uri)).getCanonicalFile();
+    if (!inside(file, filesRoot) && !inside(file, cacheRoot)) throw new IllegalArgumentException("Invalid details cache path");
+    if (!file.isFile()) throw new IOException("Missing details cache file");
+    return file;
   }
 
   private static boolean inside(File file, File root) throws IOException {

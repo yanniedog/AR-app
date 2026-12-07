@@ -46,13 +46,13 @@ import {
 } from '../../src/components/product/ProductDetailParts';
 import { ScreenScrollView } from '../../src/components/Screen';
 import { AppText, Button, Card, IconButton, Row } from '../../src/components/ui';
+import { ProductBankBehaviour } from '../../src/components/passthrough/BankBehaviour';
 import { filterBankInsightsForSuitability, filterBankInsightsForSuitabilityCooperatively } from '../../src/data/bankInsights';
-import { uiDate, uiJoin, uiLabel, uiProductName, uiProviderName, uiSectionName } from '../../src/lib/uiCopy';
+import { uiDate, uiJoin, uiLabel, uiProductName, uiProviderName, uiPublishedDepositRate, uiSectionName } from '../../src/lib/uiCopy';
 import { selectedTargetConstraint, targetConstraintContradicted } from '../../src/lib/selectedTargetConstraints';
 import { uiTargetConstraint } from '../../src/lib/financialUiCopy';
 import { formatRate, isNonStandard, toFraction } from '../../src/data/format';
-import { normalizedProductFacts } from '../../src/data/productFacts';
-import { mergeLegacyDetailItems } from '../../src/lib/productUiFacts';
+import { publishedAttributeGroups } from '../../src/data/publishedAttributeGroups';
 import { verifiedDetailsSha } from '../../src/data/detailsIdentity';
 import { isPublicProductEligible } from '../../src/data/publicProductEligibility';
 import { isMandatoryEligibilityReady, mandatoryProductAllowed } from '../../src/data/eligibilityGate';
@@ -73,6 +73,7 @@ import { usePerformanceAuditSurface } from '../../src/hooks/usePerformanceAuditR
 import { useLogoReadiness } from '../../src/hooks/useLogoReadiness';
 import { useSuitabilityRevision } from '../../src/hooks/useSuitabilityRevision';
 import { useBankRateHistory } from '../../src/hooks/useBankRateHistory';
+import { useProductHistoryViewport } from '../../src/hooks/useProductHistoryViewport';
 import { useDeferredHistorySurface } from '../../src/hooks/useDeferredHistorySurface';
 import { useUserRateScenario } from '../../src/hooks/useUserRateScenario';
 import { StaySwitchChart } from '../../src/components/scenario/StaySwitchChart';
@@ -95,7 +96,7 @@ import {
 } from '../../src/lib/performanceAuditActionParams';
 import { ratePresentation } from '../../src/data/ratePresentation';
 import { usePublicRateCatalogue } from '../../src/data/publicRateCatalogue';
-import { matchesPublishedRate, rateEvidenceId } from '../../src/data/exactRateMove';
+import { selectedOfferIdentityIds } from '../../src/data/exactRateMove';
 import { sourceRowForPublicRow, bindCurrentPublicRow, publicOfferDedupKey, publicProductOfferRows, publicRateScenario, publicScenarioForRow, resolveLocalCurrentRate, resolveRowPublicRate, scenarioWithLocalCurrentRate } from '../../src/data/publicRateIntegration';
 import { publicRateOriginLabel, publicRateText } from '../../src/data/publicRatePresentation';
 import { PublicRateEvidence } from '../../src/components/scenario/PublicRateEvidence';
@@ -122,6 +123,32 @@ const MemoFixedDepositCalculation = React.memo(FixedDepositCalculation);
 const MemoSavingsPeriodCalculation = React.memo(SavingsPeriodCalculation);
 const MemoActivityPeriodCalculation = React.memo(ActivityPeriodCalculation);
 const MemoMortgagePeriodCalculation = React.memo(MortgagePeriodCalculation);
+
+function SaveOfferButton({ row, exactSaveEligible }: { row: RateRow; exactSaveEligible: boolean }) {
+  const toggleSavedRate = useStore(s => s.toggleSavedRate);
+  const favorite = useStore(s => isSavedRate(s.savedRates, row.product_key,
+    exactSaveEligible ? row.rate_index ?? null : null, row.public_offer_id));
+  return <Button
+    title={favorite ? 'Saved' : 'Save'}
+    icon={favorite ? 'star' : 'star-outline'}
+    style={{ flex: 1 }}
+    accessibilityState={{ selected: favorite }}
+    onPress={() => toggleSavedRate(row, exactSaveEligible ? 'rate' : 'product')}
+  />;
+}
+
+function SaveAllRatesButton({ row }: { row: RateRow }) {
+  const toggleSavedRate = useStore(s => s.toggleSavedRate);
+  const productWideSaved = useStore(s => s.savedRates.some(ref =>
+    ref.scope === 'product' && ref.productKey === row.product_key));
+  return <Button
+    title={productWideSaved ? 'Remove all rates' : 'Save all rates'}
+    icon={productWideSaved ? 'star' : 'star-outline'}
+    variant="ghost"
+    style={{ marginBottom: 16 }}
+    onPress={() => toggleSavedRate(row, 'product')}
+  />;
+}
 
 export default function ProductDetail() {
   const suitabilityRevision = useSuitabilityRevision();
@@ -199,37 +226,23 @@ export default function ProductDetail() {
   const detail = detailsPayload?.products[productKey] ?? null;
   const productCriteria = useProductCriteria(manifest, detailsPayload?.products, true, [productKey]);
   const descriptiveDetail = productCriteria.lookup?.[productKey] ?? detail;
-  const normalizedFacts = useMemo(() => normalizedProductFacts(descriptiveDetail), [descriptiveDetail]);
-  const legacyDetailItems = useMemo(() => ({
-    features: mergeLegacyDetailItems(
-      detail?.features,
-      normalizedFacts.filter((fact) => fact.kind === 'feature'),
-      'Features',
-    ),
-    eligibility: mergeLegacyDetailItems(
-      detail?.eligibility,
-      normalizedFacts.filter((fact) => fact.kind === 'eligibility'),
-      'Eligibility',
-    ),
-    constraints: mergeLegacyDetailItems(
-      detail?.constraints,
-      normalizedFacts.filter((fact) => fact.kind === 'constraint'),
-      'Constraints',
-    ),
-  }), [detail, normalizedFacts]);
+  const attributeFacts = useMemo(
+    () => publishedAttributeGroups(detail, descriptiveDetail),
+    [detail, descriptiveDetail],
+  );
   const detailsProducts = useStore((s) => s.details?.products ?? null);
   const detailsLoading = useStore((s) => s.detailsLoading);
   const detailsRequestIdentity = `${core?.run_date ?? ''}|${coreSha ?? ''}|${detailsSha ?? ''}|${productKey}`;
   const [settledDetailsRequest, setSettledDetailsRequest] = useState<string | null>(null);
-  const savedRates = useStore((s) => s.savedRates);
-  const toggleSavedRate = useStore((s) => s.toggleSavedRate);
   const setPref = useStore((s) => s.setPref);
   const includeNonStandard = useStore((s) => s.prefs.includeNonStandard);
   const mortgageRateMetric = useStore((s) => s.prefs.mortgageRateMetric);
   const historyEnabled = useStore((s) => effectiveHistoryRibbon(s.prefs));
   // Keep rich history prep + BankHistoryChart off the first product paint so
   // catalogue product.open / product.lender.open chains stay under lag limits.
-  const historySurfaceReady = useDeferredHistorySurface(productKey || null);
+  const historyViewport = useProductHistoryViewport(productKey);
+  const { scrollToHistory } = historyViewport;
+  const historySurfaceReady = useDeferredHistorySurface(historyViewport.near ? productKey : null);
   const showBankInsights = effectiveBankInsights();
   const historyBanks = useStore((s) => (historySurfaceReady ? s.historyBanks : null));
   const bankInsights = useStore((s) => (historySurfaceReady ? s.bankInsights : null));
@@ -566,6 +579,10 @@ export default function ProductDetail() {
         return { expectedPath: `/bank/${encodeURIComponent(provider)}` };
       },
       'calculator.candidate.back': () => router.back(),
+      'product.history.open': async () => {
+        if (!scrollToHistory()) return { unavailableReason: 'Published product history has no measured scroll destination' };
+        await yieldToPaintFrames(2);
+      },
       'product.history.window.30d': () => {
         if (!historyAuditActionsRef.current) {
           return { unavailableReason: 'The mounted product has no rendered history window control' };
@@ -578,7 +595,7 @@ export default function ProductDetail() {
         : { unavailableReason: 'The mounted product has no multi-date history chart' },
     };
     return actions;
-  }, [historyGraphicEvidence?.window, productKey, row, openCalculate, fromRatesComparison]);
+  }, [historyGraphicEvidence?.window, productKey, row, openCalculate, fromRatesComparison, scrollToHistory]);
   const productLogoIds = useMemo(
     () => row ? [`product:${row.rate_index ?? 'default'}#${row.product_key}`] : [],
     [row],
@@ -662,7 +679,7 @@ export default function ProductDetail() {
         kind: 'graphic',
         required: false,
         status: !historySurfaceReady
-          ? 'ready'
+          ? historyViewport.near && historyEnabled ? 'pending' : 'ready'
           : rateHistory.failed
             ? 'error'
             : historyPreparing || historyWaitingForInsights || rateHistory.updating
@@ -730,11 +747,6 @@ export default function ProductDetail() {
     );
   }
   const exactSaveEligible = row.exact_alert_eligible !== false && (!!row.public_offer_id || Number.isInteger(row.rate_index));
-  const saveScope = exactSaveEligible ? 'rate' : 'product';
-  const favorite = isSavedRate(savedRates, productKey, exactSaveEligible ? row.rate_index ?? null : null, row.public_offer_id);
-  const productWideSaved = savedRates.some(
-    (ref) => ref.scope === 'product' && ref.productKey === productKey,
-  );
   const qualifier = rateQualifier(row, section);
   const presentation = ratePresentation(row, section, mortgageRateMetric);
   const displayedAdvertisedRate = publicResolution ? row.rate : presentation.primaryLabel === 'Comparison rate' ? null : presentation.primary;
@@ -743,11 +755,22 @@ export default function ProductDetail() {
     : 'rate';
   const displayedRateForChange = displayedRateMetric === 'comparison_rate' ? presentation.primary
     : displayedAdvertisedRate;
-  const priceEvidenceId = matchesPublishedRate(core, section, sourceRowForPublicRow(boundRow ?? row), displayedAdvertisedRate)
-    ? rateEvidenceId('rate-evidence', manifest, section, row) : undefined;
-  const selectedOfferRateId = exactRateRequested && rateIndex === row.rate_index
-    ? 'selected-offer-rate'
-    : priceEvidenceId;
+  const { heroId: selectedOfferRateId, structuredParentId: selectedOfferStructuredId } = selectedOfferIdentityIds({
+    exactRateRequested,
+    requestedRateIndex: rateIndex,
+    row,
+    section,
+    manifest,
+    core,
+    sourceRow: sourceRowForPublicRow(boundRow ?? row),
+    displayedForMatch: publicResolution
+      ? row.rate
+      : presentation.primaryLabel === 'Comparison rate' ? row.rate : presentation.primary,
+  });
+  const formattedHero = publicResolution ? publicRateText(publicResolution) : formatRate(presentation.primary);
+  const heroRate = exactRateRequested && section === 'Savings' && row.rate !== '' && (!publicResolution || publicResolution.status === 'exact')
+    ? uiPublishedDepositRate(row, formattedHero)
+    : formattedHero;
 
   const observedProductPoints = countFiniteSeriesPoints(seededProductValues);
   const selectedHistoryContext = !plotSelectedOnly && currentBest !== null && toFraction(row.rate) !== currentBest
@@ -803,7 +826,10 @@ export default function ProductDetail() {
         }}
       />
       <ProductPageLinks overview={detail?.links?.overview} productDetails={descriptiveDetail} fallbackUrl={publicProduct?.sourceEvidence?.url}><ScreenScrollView
-        onLayout={() => setLayoutReady(true)}
+        ref={historyViewport.scrollRef}
+        onScroll={historyViewport.onScroll}
+        scrollEventThrottle={80}
+        onLayout={event => { setLayoutReady(true); historyViewport.onLayout(event); }}
         contentContainerStyle={{ padding: 16, paddingBottom: 40 }}
       >
         <Row gap={14} style={{ marginBottom: 16 }}>
@@ -825,9 +851,9 @@ export default function ProductDetail() {
           <AppText variant="small" color="textMuted">
             {publicResolution ? publicRateOriginLabel(publicResolution) : presentation.primaryLabel}
           </AppText>
-          <View testID={exactRateRequested ? priceEvidenceId : undefined} collapsable={false}>
+          <View testID={selectedOfferStructuredId} collapsable={false}>
             <AppText testID={selectedOfferRateId} variant="rateHero" weight="700" style={{ color: theme.colors.text }}>
-              {publicResolution ? publicRateText(publicResolution) : formatRate(presentation.primary)}
+              {heroRate}
             </AppText>
           </View>
           {presentation.secondary !== null && presentation.secondaryLabel ? (
@@ -879,13 +905,7 @@ export default function ProductDetail() {
         </View>
 
         <Row gap={12} style={{ marginBottom: 16 }}>
-          <Button
-            title={favorite ? 'Saved' : 'Save'}
-            icon={favorite ? 'star' : 'star-outline'}
-            style={{ flex: 1 }}
-            accessibilityState={{ selected: favorite }}
-            onPress={() => toggleSavedRate(row, saveScope)}
-          />
+          <SaveOfferButton row={row} exactSaveEligible={exactSaveEligible} />
           <Button
             title="Calculate"
             variant="secondary"
@@ -893,7 +913,7 @@ export default function ProductDetail() {
             onPress={openCalculate}
           />
         </Row>
-        <MemoProductSpecs row={row} section={section} productDetails={detail} />
+        <MemoProductSpecs row={row} section={section} productDetails={descriptiveDetail} />
         {publicCatalogue.status !== 'unavailable' && publicProduct ? (
           <PublicRateEvidence productKey={productKey} row={row} programmeId={requestedProgramme}
             scenario={fromRatesComparison ? scenarioFor(section, row) : undefined} />
@@ -901,7 +921,57 @@ export default function ProductDetail() {
         <PublicCostComparison section={section} target={row} scenario={calculationScenario}
           rateScenario={fromRatesComparison ? scenarioFor(section, row) : undefined} />
 
+        <AccessNotice name={row.product_name} provider={row.provider} productDetails={descriptiveDetail} loading={detailsLoading} />
+        <AppText variant="small" color="textMuted">{selectedConstraint ? uiTargetConstraint(selectedConstraint) : uiLabel('Eligibility unverified')}</AppText>
+        <MemoSelectedRateConditions row={row} section={section} />
+
+        <DetailGroup
+          key={`${productKey}:fees`}
+          title="Fees"
+          icon="cash-outline"
+          items={attributeFacts.fees.items}
+          normalizedFacts={attributeFacts.fees.normalizedFacts}
+          standardizedFacts={attributeFacts.fees.standardizedFacts}
+          loading={detailsLoading}
+        />
+        <DetailGroup
+          key={`${productKey}:features`}
+          title="Features"
+          icon="checkmark-circle-outline"
+          items={attributeFacts.features.items}
+          normalizedFacts={attributeFacts.features.normalizedFacts}
+          standardizedFacts={attributeFacts.features.standardizedFacts}
+          loading={detailsLoading && !attributeFacts.features.standardizedFacts && !attributeFacts.features.items && !attributeFacts.features.normalizedFacts?.length}
+        />
+        <DetailGroup
+          key={`${productKey}:eligibility`}
+          title="Eligibility"
+          icon="person-outline"
+          items={attributeFacts.eligibility.items}
+          normalizedFacts={attributeFacts.eligibility.normalizedFacts}
+          standardizedFacts={attributeFacts.eligibility.standardizedFacts}
+          loading={detailsLoading && !attributeFacts.eligibility.standardizedFacts && !attributeFacts.eligibility.items && !attributeFacts.eligibility.normalizedFacts?.length}
+        />
+        <DetailGroup
+          key={`${productKey}:constraints`}
+          title="Constraints"
+          icon="lock-closed-outline"
+          items={attributeFacts.constraints.items}
+          normalizedFacts={attributeFacts.constraints.normalizedFacts}
+          standardizedFacts={attributeFacts.constraints.standardizedFacts}
+          loading={detailsLoading && !attributeFacts.constraints.standardizedFacts && !attributeFacts.constraints.items && !attributeFacts.constraints.normalizedFacts?.length}
+        />
+        <MemoProductFacts key={`${productKey}:facts`} productDetails={descriptiveDetail} />
+        <ProductDocuments key={`${productKey}:documents`} productDetails={descriptiveDetail} />
+
         <SavedRateActions key={`${productKey}:${row.rate_index ?? 'product'}`} row={row} section={section} />
+        <Button
+          title="Negotiation summary"
+          icon="receipt-outline"
+          variant="secondary"
+          style={{ marginBottom: 16 }}
+          onPress={() => openRateReceipt(productKey, row.rate_index, row.public_programme_id, fromRatesComparison ? 'rates-comparison' : undefined)}
+        />
 
         {staySwitchProjection?.ready ? (
           <View style={{ marginBottom: 16, gap: 4 }}>
@@ -921,19 +991,13 @@ export default function ProductDetail() {
           </View>
         ) : null}
 
-        <AccessNotice name={row.product_name} provider={row.provider} productDetails={detail} loading={detailsLoading} />
-        <AppText variant="small" color="textMuted">{selectedConstraint ? uiTargetConstraint(selectedConstraint) : uiLabel('Eligibility unverified')}</AppText>
+        {section === 'TD' ? <MemoFixedDepositCalculation row={row} /> : null}
+        <MemoEligibilityAssessment productKey={productKey} row={row} section={section} /><MemoSavingsPeriodCalculation productKey={row.product_key} row={row} section={section} /><MemoActivityPeriodCalculation productKey={row.product_key} row={row} section={section} /><MemoMortgagePeriodCalculation productKey={row.product_key} row={row} section={section} />
 
-        <Button
-          title="Negotiation summary"
-          icon="receipt-outline"
-          variant="secondary"
-          style={{ marginBottom: 16 }}
-          onPress={() => openRateReceipt(productKey, row.rate_index, row.public_programme_id, fromRatesComparison ? 'rates-comparison' : undefined)}
-        />
-
-        <DetailGroup title="Fees" icon="cash-outline" items={detail?.fees} loading={detailsLoading} />
-        <SectionTitle text="Published product history" icon="trending-up-outline" />
+        {historySurfaceReady ? <ProductBankBehaviour rateType={row.rate_type} product={row.product_name} provider={row.provider} section={section} /> : null}
+        <View key={productKey} collapsable={false} onLayout={historyViewport.onMarkerLayout}>
+          <SectionTitle text="Published product history" icon="trending-up-outline" />
+        </View>
         <Card style={{ marginBottom: 16 }}>
           <AppText variant="tiny" color="textFaint" style={{ marginBottom: 8 }}>
             {uiJoin('Leading advertised', ' · ', 'All tiers', ' · ', 'Conditional rate', ' / ', 'Restricted')}
@@ -1011,24 +1075,10 @@ export default function ProductDetail() {
           )}
         </Card>
 
-        <MemoProductFacts productDetails={descriptiveDetail} />
-        <ProductDocuments productDetails={descriptiveDetail} />
-        <MemoSelectedRateConditions row={row} section={section} />
-        {section === 'TD' ? <MemoFixedDepositCalculation row={row} /> : null}
-        <MemoEligibilityAssessment productKey={productKey} row={row} section={section} /><MemoSavingsPeriodCalculation productKey={row.product_key} row={row} section={section} /><MemoActivityPeriodCalculation productKey={row.product_key} row={row} section={section} /><MemoMortgagePeriodCalculation productKey={row.product_key} row={row} section={section} />
-        <DetailGroup title="Features" icon="checkmark-circle-outline" items={legacyDetailItems.features} loading={detailsLoading && !legacyDetailItems.features} />
-        <DetailGroup title="Eligibility" icon="person-outline" items={legacyDetailItems.eligibility} loading={detailsLoading && !legacyDetailItems.eligibility} />
-        <DetailGroup title="Constraints" icon="lock-closed-outline" items={legacyDetailItems.constraints} loading={detailsLoading && !legacyDetailItems.constraints} />
         <ProductTermsDisclosure productKey={productKey} />
         <ProductEvidenceDisclosure productKey={productKey} />
 
-        {exactSaveEligible ? <Button
-          title={productWideSaved ? 'Remove all rates' : 'Save all rates'}
-          icon={productWideSaved ? 'star' : 'star-outline'}
-          variant="ghost"
-          style={{ marginBottom: 16 }}
-          onPress={() => toggleSavedRate(row, 'product')}
-        /> : null}
+        {exactSaveEligible ? <SaveAllRatesButton row={row} /> : null}
 
       </ScreenScrollView></ProductPageLinks>
     </>

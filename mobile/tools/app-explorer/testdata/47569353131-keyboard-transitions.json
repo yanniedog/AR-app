@@ -1,0 +1,57 @@
+{
+  "runId": 47569353131,
+  "tag": "app-v1.0.501",
+  "steps": [
+    {
+      "n": 43,
+      "name": "search Macquarie",
+      "keyboardBounds": [
+        0,
+        1002,
+        720,
+        1600
+      ],
+      "keyboardMeasurement": "measured",
+      "error": null,
+      "responseMs": 5188,
+      "responseLowerBoundMs": 0
+    },
+    {
+      "n": 45,
+      "name": "clear query and restore results",
+      "keyboardBounds": [
+        0,
+        1002,
+        720,
+        1600
+      ],
+      "keyboardMeasurement": "measured",
+      "error": null,
+      "responseMs": 2912,
+      "responseLowerBoundMs": 0
+    },
+    {
+      "n": 53,
+      "name": "start save from rates",
+      "keyboardBounds": [
+        0,
+        1002,
+        720,
+        1600
+      ],
+      "keyboardMeasurement": "measured",
+      "error": null,
+      "responseMs": null,
+      "responseLowerBoundMs": 4339
+    },
+    {
+      "n": 54,
+      "name": "open unsaved rate",
+      "keyboardBounds": null,
+      "keyboardMeasurement": "measured",
+      "error": "UI assertion failed: missing [{\"label\":\"Save\",\"clickable\":true},\"Calculate\"], still visible []",
+      "responseMs": null,
+      "responseLowerBoundMs": 4514
+    }
+  ]
+}

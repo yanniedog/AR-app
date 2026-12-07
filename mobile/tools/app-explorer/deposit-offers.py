@@ -10,6 +10,8 @@ import re
 import subprocess
 import sys
 
+from cdr_rate_terms import published_term, structured_payment
+
 SERVICE = "https://ar-app-data.jkokavec.workers.dev/v1/release"
 SITE = "https://www.macquarie.com.au/everyday-banking/term-deposits.html"
 API = "https://api.macquariebank.io/cds-au/v1/banking/products/"
@@ -149,21 +151,20 @@ def audit(report):
             band = { "For balances of 1 million dollars and under": "under", "For balances over 1 million dollars": "over",
                      "For balances of over 1 million dollars": "over"}[
                 raw["applicabilityConditions"][0]["additionalInfo"]]
-            duration = re.fullmatch(r"P(\d+)([MY])", raw["additionalValue"])
+            duration = re.fullmatch(r"P(\d+)([MY])", published_term(raw.get("additionalValue")) or "")
+            payment = structured_payment(raw)
+            row = product_rows.pop(index, None)
+            report["bankRows"] += 1
+            if not duration or not payment:
+                reason = "provider term unavailable" if not duration else "provider payment period unavailable"
+                report["unverified"].append(dict(product=product, index=index, reason=reason))
+                continue
             months = int(duration[1]) * (12 if duration[2] == "Y" else 1)
-            if raw.get("applicationType") == "MATURITY":
-                payment = "at_maturity"
-            elif raw.get("applicationType") == "PERIODIC":
-                payment = {"P1M": "monthly", "P3M": "quarterly", "P6M": "semi_annually", "P12M": "annually", "P1Y": "annually"}[raw["applicationFrequency"]]
-            else:
-                raise ValueError("provider application type unavailable")
             key = (product, band, months, payment)
             if key in represented:
                 raise ValueError("ambiguous CDR offer")
             represented.add(key)
             bank_rate = website.get(key)
-            row = product_rows.pop(index, None)
-            report["bankRows"] += 1
             # A stable CDR revision is needed to attach today's occurrence index.
             # A changed feed or absent occurrence is an unverified join.
             if row is None:
@@ -176,7 +177,7 @@ def audit(report):
                 report["unverified"].append(dict(product=product, index=index, reason="offer rate unavailable"))
                 continue
             app_rate = decimal.Decimal(row["rate"])
-            if bank_rate != decimal.Decimal(raw["rate"]) or app_rate != bank_rate or row.get("term") != raw["additionalValue"] or row.get("interest_payment") != payment:
+            if bank_rate != decimal.Decimal(raw["rate"]) or app_rate != bank_rate or published_term(row.get("term")) != published_term(raw.get("additionalValue")) or row.get("interest_payment") != payment:
                 report["discrepancies"].append(dict(source="Bank website and CDR", product=product, index=index, balance=band, termMonths=months,
                     bankPayment=payment, appPayment=row.get("interest_payment"), bankRate=str(bank_rate), cdrRate=raw["rate"], appRate=row.get("rate")))
         for index in product_rows:

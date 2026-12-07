@@ -11,10 +11,13 @@ export function verifiedDetailsSha(details: DetailsPayload): string | null { ret
 export async function detailsCacheIdentity(text: string, assetSha256: string) {
   return { schemaVersion: 1, assetSha256, contentSha256: await Crypto.digestStringAsync(Crypto.CryptoDigestAlgorithm.SHA256, text) };
 }
-export async function bindCachedDetails(details: DetailsPayload, text: string, identity: unknown, expectedSha?: string | null): Promise<DetailsPayload> {
+export function cachedContentSha(identity: unknown, expectedSha?: string | null): string | null {
   const saved = identity as { schemaVersion?: unknown; assetSha256?: unknown; contentSha256?: unknown } | null;
-  if (expectedSha && saved?.schemaVersion === 1 && saved.assetSha256 === expectedSha &&
-      typeof saved.contentSha256 === 'string' && /^[a-f0-9]{64}$/.test(saved.contentSha256) &&
-      saved.contentSha256 === await Crypto.digestStringAsync(Crypto.CryptoDigestAlgorithm.SHA256, text)) bindVerifiedDetails(details, expectedSha);
+  return expectedSha && saved?.schemaVersion === 1 && saved.assetSha256 === expectedSha &&
+      typeof saved.contentSha256 === 'string' && /^[a-f0-9]{64}$/.test(saved.contentSha256) ? saved.contentSha256 : null;
+}
+export async function bindCachedDetails(details: DetailsPayload, text: string, identity: unknown, expectedSha?: string | null): Promise<DetailsPayload> {
+  const contentSha = cachedContentSha(identity, expectedSha);
+  if (contentSha && contentSha === await Crypto.digestStringAsync(Crypto.CryptoDigestAlgorithm.SHA256, text)) bindVerifiedDetails(details, expectedSha);
   return details;
 }

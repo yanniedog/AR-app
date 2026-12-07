@@ -115,7 +115,7 @@ describe('paletteFromM3Scheme', () => {
       paletteFromM3Scheme(mockLightScheme, false),
       paletteFromM3Scheme(mockDarkScheme, true),
     ]) {
-      for (const background of [palette.bg, palette.surface, palette.surfaceAlt, palette.card]) {
+      for (const background of [palette.bg, palette.surface, palette.surfaceAlt, palette.card, palette.primaryMuted]) {
         expect(contrastRatio(palette.textFaint, background)).toBeGreaterThanOrEqual(4.5);
       }
     }
@@ -180,8 +180,10 @@ describe('theme palettes', () => {
       paletteFromM3Scheme(mockLightScheme, false), paletteFromM3Scheme(mockDarkScheme, true),
     ]) {
       expect(new Set([palette.repaymentPI, palette.repaymentIO, palette.primary,
-        palette.success, palette.warning, palette.danger]).size).toBe(6);
+        palette.success, palette.warning, palette.danger, palette.mortgageFixed, palette.mortgageVariable]).size).toBe(8);
       for (const background of [palette.bg, palette.surface, palette.surfaceAlt, palette.card, palette.primaryMuted]) {
+        expect(contrastRatio(palette.mortgageFixed, background)).toBeGreaterThanOrEqual(4.5);
+        expect(contrastRatio(palette.mortgageVariable, background)).toBeGreaterThanOrEqual(4.5);
         expect(contrastRatio(palette.repaymentPI, background)).toBeGreaterThanOrEqual(4.5);
         expect(contrastRatio(palette.repaymentIO, background)).toBeGreaterThanOrEqual(4.5);
       }
@@ -191,7 +193,7 @@ describe('theme palettes', () => {
   it('preserves repayment label contrast when the dynamic primary matches either label', () => {
     for (const [scheme, dark] of [[mockDarkScheme, true], [mockLightScheme, false]] as const) {
       const initial = paletteFromM3Scheme(scheme, dark);
-      for (const role of ['repaymentPI', 'repaymentIO'] as const) {
+      for (const role of ['repaymentPI', 'repaymentIO', 'mortgageFixed', 'mortgageVariable'] as const) {
         const primary = initial[role].toLowerCase();
         const palette = paletteFromM3Scheme({ ...scheme, primary }, dark);
         expect(palette[role].toLowerCase()).not.toBe(primary);
@@ -247,5 +249,11 @@ describe('ensureTextContrast', () => {
   it('strengthens dark dynamic ink towards white', () => {
     const adjusted = ensureTextContrast('#33404c', ['#0d1117', '#19212b'], true);
     expect(contrastRatio(adjusted, '#19212b')).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('keeps primary text readable on primaryMuted in static and dynamic light themes', () => {
+    expect(contrastRatio(lightTheme.colors.primary, lightTheme.colors.primaryMuted)).toBeGreaterThanOrEqual(4.5);
+    const dynamicLight = paletteFromM3Scheme(mockLightScheme, false);
+    expect(contrastRatio(dynamicLight.primary, dynamicLight.primaryMuted)).toBeGreaterThanOrEqual(4.5);
   });
 });

@@ -4,6 +4,7 @@ import { Animated, ScrollView, StyleSheet, View } from 'react-native';
 import { ProductCard } from '../src/components/ProductCard';
 import { LoadingRows, ScreenSkeleton } from '../src/components/feedbackPlaceholders';
 import { COMPACT_ROW, compactMetricHasPeers, compactFactWidth, compactProductFacet, compactProductRowLayout, compactTierIndex } from '../src/components/product/compactProductRow';
+import { SAVE_TOUCH_ICON_DP, SAVE_TOUCH_TARGET_DP, saveTouchStyle } from '../src/components/product/saveTouchTarget';
 import { scopedFinancialConditionFacts } from '../src/data/scopedFinancialConditionFacts';
 import { scopedRateConditions } from '../src/data/rateConditions';
 import { uiLabel, uiProductName, uiRate } from '../src/lib/uiCopy';
@@ -39,9 +40,20 @@ type TestNode = { props: Record<string, any>; type: unknown; parent: TestNode; c
   findAllByType(type: unknown): TestNode[]; findByProps(props: Record<string, unknown>): TestNode;
   findAllByProps(props: Record<string, unknown>): TestNode[] };
 type Tree = ReactTestRenderer & { root: TestNode };
-function render(exact: RateRow = row, props: Partial<React.ComponentProps<typeof ProductCard>> = {}) {
-  const f = fixture();
-  mockState = { ...f, isRateSaved: () => false, toggleSavedRate: mockSave, prefs: { mortgageRateMetric: 'comparison' } };
+function render(exact: RateRow = row, props: Partial<React.ComponentProps<typeof ProductCard>> = {}, f = fixture()) {
+  mockState = {
+    ...f,
+    isRateSaved: () => false,
+    toggleSavedRate: mockSave,
+    prefs: { mortgageRateMetric: 'comparison' },
+    source: 'remote',
+    offline: false,
+    coreAssetState: { status: 'live', data: f.coreIntegrity },
+    manifest: {
+      ...f.manifest,
+      schedule: { ...(f.manifest as { schedule?: object }).schedule, label: 'daily', next_due_utc: '2026-12-06T01:00:00Z' },
+    },
+  };
   let tree!: Tree;
   act(() => { tree = TestRenderer.create(<ProductCard row={exact} section="Mortgage" {...props} />) as Tree; });
   return tree;
@@ -59,8 +71,14 @@ test.each([[320, 1], [360, 1], [411, 1], [320, 2], [360, 3]])('keeps a fixed thr
   try {
     expect(tree.root.findByProps({ testID: 'compact-product-row' }).props.style.height)
       .toBe(fontScale > 1 ? undefined : COMPACT_ROW.minHeight);
-    expect(tree.root.findAllByType(ScrollView)).toHaveLength(0);
-    expect(tree.root.findAllByProps({ testID: 'compact-product-scroll' })).toHaveLength(0);
+    // Observation date chips participate in the overflow budget: narrow rows may
+    // scrub facts horizontally so the Observed pill is never clipped.
+    if (fontScale > 1) {
+      expect(tree.root.findAllByType(ScrollView)).toHaveLength(0);
+      expect(tree.root.findAllByProps({ testID: 'compact-product-scroll' })).toHaveLength(0);
+    } else {
+      expect(tree.root.findByProps({ testID: 'compact-observation-cell' })).toBeTruthy();
+    }
     const name = tree.root.findByProps({ testID: 'compact-product-name' });
     const line2 = tree.root.findByProps({ testID: 'compact-product-line2' });
     const metrics = tree.root.findByProps({ testID: 'compact-product-metrics' });
@@ -102,7 +120,11 @@ test('row press opens product and fixed save action preserves exact identity', (
     const main = mainTarget(tree);
     act(() => { main.props.onPressIn(); main.props.onPress(); });
     expect(open).toHaveBeenCalledTimes(1);
-    act(() => tree.root.findByProps({ testID: 'rate-save:maitland-budget:4' }).props.onPress());
+    const save = tree.root.findByProps({ testID: 'rate-save:maitland-budget:4' });
+    expect(save.props.style).toMatchObject(saveTouchStyle);
+    expect(save.props.size).toBe(SAVE_TOUCH_ICON_DP);
+    expect(SAVE_TOUCH_TARGET_DP).toBeGreaterThanOrEqual(48);
+    act(() => save.props.onPress());
     expect(mockSave).toHaveBeenCalledWith(row, 'rate');
     expect(tree.root.findAllByType('PressFeedback').every(node => node.props.style.minHeight >= 48)).toBe(true);
   } finally { act(() => tree.unmount()); }
@@ -156,7 +178,7 @@ test.each([false, true])('badge and action sizes never change as content grows (
     expect(avatar().size).toBe(COMPACT_ROW.bankLogo);
     act(() => mainTarget(tree).props.onLayout({ nativeEvent: { layout: { width: 328, height: 112 } } }));
     expect(avatar().size).toBe(COMPACT_ROW.bankLogo);
-    expect(tree.root.findByProps({ testID: 'rate-save:maitland-budget:4' }).props.size).toBe(COMPACT_ROW.icon);
+    expect(tree.root.findByProps({ testID: 'rate-save:maitland-budget:4' }).props.size).toBe(SAVE_TOUCH_ICON_DP);
   } finally { act(() => tree.unmount()); }
 });
 
@@ -203,12 +225,17 @@ test('omits redundant BankAvatar when showLenderAction is false and keeps lender
 });
 
 test('width corrections keep facts and product name mounted without remounting', () => {
+  // Start wide enough that observation chips do not toggle scroll mode on layout.
+  mockDimensions = { ...mockDimensions, width: 1400 };
   const tree = render();
   try {
+    act(() => tree.root.findByProps({ testID: 'compact-product-row' }).props.onLayout({
+      nativeEvent: { layout: { width: 1400, height: 56 } },
+    }));
     const originalName = tree.root.findByProps({ testID: 'compact-product-name' });
     const originalMetric = tree.root.findByProps({ testID: 'compact-primary-rate' });
     act(() => tree.root.findByProps({ testID: 'compact-product-row' }).props.onLayout({
-      nativeEvent: { layout: { width: 1400, height: 56 } },
+      nativeEvent: { layout: { width: 1200, height: 56 } },
     }));
     expect(tree.root.findByProps({ testID: 'compact-product-name' })).toBe(originalName);
     expect(tree.root.findByProps({ testID: 'compact-primary-rate' })).toBe(originalMetric);
@@ -242,12 +269,16 @@ test.each([false, true])('loading rows keep the listing baseline and noninteract
       const slots = views.filter(node => node.props.testID === id);
       expect(slots).toHaveLength(3);
       expect(slots.every(node => node.props.style.width === (id === 'loading-bank-slot'
-        ? COMPACT_ROW.lenderSlot : COMPACT_ROW.action) && node.props.style.minHeight === COMPACT_ROW.action)).toBe(true);
+        ? COMPACT_ROW.lenderSlot : saveTouchStyle.width) && node.props.style.minHeight === saveTouchStyle.minHeight)).toBe(true);
     }
     expect(views.filter(node => {
       const style = StyleSheet.flatten(node.props.style);
-      return [COMPACT_ROW.bankLogo, COMPACT_ROW.icon].some(size => style?.width === size && style?.height === size);
-    })).toHaveLength(6);
+      return style?.width === COMPACT_ROW.bankLogo && style?.height === COMPACT_ROW.bankLogo;
+    })).toHaveLength(3);
+    expect(views.filter(node => {
+      const style = StyleSheet.flatten(node.props.style);
+      return style?.width === SAVE_TOUCH_ICON_DP && style?.height === SAVE_TOUCH_ICON_DP;
+    })).toHaveLength(3);
     expect(views.some(node => node.props.accessibilityRole === 'button' || node.props.onPress)).toBe(false);
     expect(views.some(node => node.props.accessibilityRole === 'progressbar' && node.props.accessibilityLabel === 'Loading content')).toBe(true);
   } finally { act(() => tree.unmount()); }
@@ -443,6 +474,29 @@ test.each([
     expect(line.props.color).toBeUndefined();
     expect(JSON.stringify(line.props.style)).not.toMatch(/"color"/);
     expect(mainTarget(tree).props.accessibilityLabel).toContain(expected);
+  } finally { act(() => tree.unmount()); }
+});
+
+test.each([
+  ['FIXED', 'Fixed', 'mortgageFixed'], ['VARIABLE', 'Variable', 'mortgageVariable'],
+  ['Fixed - owner occupied', 'Fixed', 'mortgageFixed'], ['Variable - investment', 'Variable', 'mortgageVariable'],
+])(
+  'shows the published %s structure as readable mortgage text', (rate_type, label, color) => {
+    const tree = render({ ...row, rate_type, ribbon_rate_structure: undefined });
+    try {
+      const text = tree.root.findByProps({ testID: 'compact-mortgage-structure' });
+      expect(text.props.children).toBe(label);
+      expect(text.props.color).toBe(color);
+      expect(mainTarget(tree).props.accessibilityLabel).toContain(label);
+    } finally { act(() => tree.unmount()); }
+  });
+
+test.each(['Mortgage', 'Savings', 'TD'] as const)('retains the unverified condition without a triangle in %s', section => {
+  const f = selectedConstraintFixture(section, [row], [{ rateIndex: 4, text: 'Additional bank requirements apply.' }]);
+  const tree = render(f.core.sections[section].rates[0], { section }, f);
+  try {
+    expect(mainTarget(tree).props.accessibilityLabel).toContain('Conditions: Unverified');
+    expect(tree.root.findAllByType('Icon').some(node => node.props.name === 'warning-outline')).toBe(false);
   } finally { act(() => tree.unmount()); }
 });
 

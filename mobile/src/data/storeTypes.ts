@@ -54,7 +54,11 @@ export interface Prefs {
   enableDeepSearch: boolean;
   /** Section market-history charts in Outlook (off by default). */
   showHistoryRibbon: boolean;
-  /** Rate Intelligence Pro — local stub until store IAP is wired. */
+  /**
+   * Dormant thin Play Pro stub (secondary monetisation sketch only).
+   * Not persisted, not an entitlement, and does not gate shipped features.
+   * No Play Billing / Stripe without owner approval — see docs/MONETISATION_STUB.md.
+   */
   rateIntelligencePro: boolean;
   interests: SectionKey[];
   rateMoveThresholdBps: number;
@@ -250,7 +254,7 @@ export interface AppState {
     filters: FilterSnapshot;
   }) => Subscription | undefined;
   setPref: <K extends keyof Prefs>(key: K, value: Prefs[K]) => void;
-  setPrefs: (values: Partial<Prefs>) => void;
+  setPrefs: (values: Partial<Prefs>, options?: { warmAssets?: boolean }) => void;
   setActiveSection: (section: SectionKey) => void;
   clearCache: () => Promise<void>;
   clearRefreshOutcome: () => void;

@@ -1,5 +1,5 @@
 import { BOT_ALIASES } from './bot-wait-config.mjs';
-import { isQuotaBotMessage } from './bot-noise.mjs';
+import { isOperationalBotComment, isQuotaBotMessage } from './bot-noise.mjs';
 
 export const REVIEW_WINDOW = 10 * 60_000;
 const TERMINAL = new Set(['completed', 'failed', 'cancelled', 'canceled', 'skipped', 'error', 'rate_limited']);
@@ -49,6 +49,10 @@ export function reviewBlockers(pr, timeline, headSince, now, requestedSince = Da
       unavailable.push({key, at:created});
       continue;
     }
+    // Ship-bar / feedback-plan / disposition replies are process traffic, not
+    // review activity. Counting them restarts quiet and can stall review-settled
+    // when the schedule publisher is starved.
+    if (key && isOperationalBotComment(body)) continue;
     if (key) lastActivity = Math.max(lastActivity, updated);
     // Only actual commands from trusted participants (including the retry workflow).
     if (['OWNER', 'MEMBER', 'COLLABORATOR'].includes(event.author_association) ||

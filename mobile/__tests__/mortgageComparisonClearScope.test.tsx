@@ -16,7 +16,7 @@ test('restored custom scope leaves room for rates and can be edited and hidden',
   useMortgageComparison.setState({ loanAmount: '500000', lvr: '80' });
   const custom = { ...EMPTY_FILTERS, loanPurposes: ['OO'], repaymentTypes: ['PI'] };
   const header = (filters: typeof custom) => (
-    <MortgageComparisonControls rows={[]} filters={filters} unverified={0} invalid={false} collapsible />
+    <MortgageComparisonControls rows={[]} filters={filters} invalid={false} collapsible />
   );
   let tree!: ReactTestRenderer & {
     root: {
@@ -47,7 +47,7 @@ test('clearing numerical comparison inputs preserves selected purpose, repayment
   updateRatesSection('Mortgage', { filters, page: 3 });
   useMortgageComparison.setState({ loanAmount: '500000', lvr: '80' });
   let tree!: ReactTestRenderer & { root: { findByProps: (props: any) => { props: { onPress: () => void } } } };
-  act(() => { tree = TestRenderer.create(<MortgageComparisonControls rows={[]} filters={filters} unverified={0} invalid={false} />) as typeof tree; });
+  act(() => { tree = TestRenderer.create(<MortgageComparisonControls rows={[]} filters={filters} invalid={false} />) as typeof tree; });
   try {
     act(() => tree.root.findByProps({ accessibilityLabel: 'Clear comparison inputs' }).props.onPress());
     expect(useMortgageComparison.getState()).toEqual({ loanAmount: '500000', lvr: '' });
@@ -63,7 +63,7 @@ test('fast typing keeps the latest draft and unmount flushes without committing 
   let tree!: ReactTestRenderer & { root: { findByProps: (props: object) => { props: { onChangeText: (text: string) => void } } } };
   act(() => {
     tree = TestRenderer.create(
-      <MortgageComparisonControls rows={[]} filters={EMPTY_FILTERS} unverified={0} invalid={false} />,
+      <MortgageComparisonControls rows={[]} filters={EMPTY_FILTERS} invalid={false} />,
     ) as typeof tree;
   });
   try {
@@ -92,7 +92,7 @@ test('external store clear discards a pending typed draft instead of restoring i
   let tree!: ReactTestRenderer & { root: { findByProps: (props: object) => { props: { onChangeText: (text: string) => void; value?: string } } } };
   act(() => {
     tree = TestRenderer.create(
-      <MortgageComparisonControls rows={[]} filters={EMPTY_FILTERS} unverified={0} invalid={false} />,
+      <MortgageComparisonControls rows={[]} filters={EMPTY_FILTERS} invalid={false} />,
     ) as typeof tree;
   });
   try {
@@ -118,7 +118,7 @@ test('selecting the final facet flushes the latest amount and offset inputs befo
   const rows = [{ product_key: 'loan', provider: 'Bank', product_name: 'Loan', rate: '0.06',
     loan_purpose: 'OWNER_OCCUPIED', ribbon_repayment_type: 'PRINCIPAL_AND_INTEREST' }];
   let tree!: ReactTestRenderer & { root: { findByProps(props: object): { props: { onChangeText(text: string): void; onPress(): void } }; findAllByType(type: any): { props: { label: string; onPress(): void } }[] } };
-  act(() => { tree = TestRenderer.create(<MortgageComparisonControls rows={rows} filters={filters} unverified={0} invalid={false} />) as typeof tree; });
+  act(() => { tree = TestRenderer.create(<MortgageComparisonControls rows={rows} filters={filters} invalid={false} />) as typeof tree; });
   try {
     act(() => tree.root.findByProps({ accessibilityLabel: 'Loan amount, thousands of dollars' }).props.onChangeText('650'));
     act(() => tree.root.findByProps({ accessibilityLabel: 'Offset balance, thousands of dollars' }).props.onChangeText('100'));
@@ -145,11 +145,11 @@ test('loan purpose and repayment take one choice each: another chip replaces it 
     { product_key: 'b', provider: 'Bank', product_name: 'B', rate: '0.07', loan_purpose: 'INVESTMENT', ribbon_repayment_type: 'INTEREST_ONLY' },
   ];
   let tree!: ReactTestRenderer & { root: { findAllByType(type: any): { props: { label: string; onPress(): void } }[] } };
-  act(() => { tree = TestRenderer.create(<MortgageComparisonControls rows={rows} filters={{ ...EMPTY_FILTERS }} unverified={0} invalid={false} />) as typeof tree; });
+  act(() => { tree = TestRenderer.create(<MortgageComparisonControls rows={rows} filters={{ ...EMPTY_FILTERS }} invalid={false} />) as typeof tree; });
   const facets = () => useRatesSession.getState().sections.Mortgage.filters;
   const press = (pattern: RegExp) => {
     act(() => tree.root.findAllByType('Chip' as any).find(item => pattern.test(String(item.props.label)))!.props.onPress());
-    act(() => tree.update(<MortgageComparisonControls rows={rows} filters={facets()} unverified={0} invalid={false} />));
+    act(() => tree.update(<MortgageComparisonControls rows={rows} filters={facets()} invalid={false} />));
   };
   try {
     press(/interest only/i);

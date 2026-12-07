@@ -1,0 +1,39 @@
+// Rewrite Maven Central repository URLs to Google's public GCS mirror so CI
+// resolve (e.g. gson:2.9.1) does not hit repo.maven.apache.org HTTP 429.
+// Applied automatically by gradle-with-maven-retry.sh via --init-script.
+def mirrorUrl = 'https://maven-central.storage-download.googleapis.com/maven2/'
+
+def isMavenCentral = { String url ->
+  url.contains('repo.maven.apache.org') || url.contains('repo1.maven.org')
+}
+
+def rewriteHandler = { RepositoryHandler handler ->
+  handler.whenObjectAdded { repo ->
+    if (repo instanceof MavenArtifactRepository) {
+      def url = repo.url?.toString() ?: ''
+      if (isMavenCentral(url)) {
+        repo.setUrl(uri(mirrorUrl))
+      }
+    }
+  }
+  handler.findAll { it instanceof MavenArtifactRepository }.each { repo ->
+    def url = repo.url?.toString() ?: ''
+    if (isMavenCentral(url)) {
+      repo.setUrl(uri(mirrorUrl))
+    }
+  }
+}
+
+settingsEvaluated { settings ->
+  rewriteHandler(settings.pluginManagement.repositories)
+  try {
+    rewriteHandler(settings.dependencyResolutionManagement.repositories)
+  } catch (Exception ignored) {
+    // Expo templates without DRM repositories still resolve via project repos.
+  }
+}
+
+allprojects {
+  rewriteHandler(buildscript.repositories)
+  rewriteHandler(repositories)
+}

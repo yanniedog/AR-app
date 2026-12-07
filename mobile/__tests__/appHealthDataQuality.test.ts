@@ -39,6 +39,12 @@ describe('app-health data quality', () => {
     const result = byCode(evaluateAppHealthDataQuality(snapshot, contract, FIXTURE_NOW_MS), APP_HEALTH_CHECK_CODES.ASSET_AVAILABILITY);
     expect(result).toMatchObject({ status: 'pass', metrics: { optionalNotObserved: 1, rba_calendarState: 'not-requested', requiredUnavailable: 0 } });
   });
+  it.each(['1e308', '0x10', ' '])('rejects malformed published rate %j', rate => {
+    const { snapshot, contract } = makeHealthyDataFixture();
+    snapshot.core!.sections.Savings.rates[0].rate = rate;
+    expect(byCode(evaluateAppHealthDataQuality(snapshot, contract, FIXTURE_NOW_MS), APP_HEALTH_CHECK_CODES.RATE_VALUES).status).toBe('fail');
+  });
+
   it.each(retainedNegativeRates.observations)(
     'accepts retained CommBank foreign currency rates from $source',
     ({ records }) => {

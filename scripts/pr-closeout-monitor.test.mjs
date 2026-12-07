@@ -56,7 +56,9 @@ test('checks: queued rerun is the newest run; red labelled at or after merge; gr
   const merged = '2026-11-29T02:00:00Z';
   const judge = (...runs) => redChecks(runs.map((r) => ({ ...r, workflow: 'wf' })), cfg.ignored, merged).map((c) => `${c.name}:${c.result}:${c.phase}`);
   assert.deepEqual(judge(run('ci', 'SUCCESS', '2026-11-29T01:00:00Z'), run('ci', null, null, 'QUEUED')), ['wf / ci:queued:after merge']);
-  assert.deepEqual(judge(run('rate-evidence', 'FAILURE', '2026-11-29T02:15:00Z')), ['wf / rate-evidence:failure:after merge']);
+  assert.deepEqual(judge(run('rate-evidence', 'FAILURE', '2026-11-29T02:15:00Z')), [], 'advisory live-data evidence never raises a closeout finding');
+  assert.deepEqual(judge(run('candidate-rate-evidence', 'FAILURE', '2026-11-29T02:15:00Z')), [], 'candidate live-data evidence is advisory like rate-evidence');
+  assert.deepEqual(judge(run('explore', 'FAILURE', '2026-11-29T02:15:00Z')), ['wf / explore:failure:after merge']);
   assert.deepEqual(judge(run('ci', 'FAILURE', '2026-11-29T01:50:00Z')), ['wf / ci:failure:at merge']);
   assert.deepEqual(judge(run('ci', 'FAILURE', '2026-11-29T01:50:00Z'), run('ci', 'SUCCESS', '2026-11-29T03:00:00Z')), []);
   assert.deepEqual(judge(run('ci', 'SUCCESS', '2026-11-29T01:30:00Z'), run('ci', 'CANCELLED', '2026-11-29T01:40:00Z')), ['wf / ci:cancelled:at merge']);

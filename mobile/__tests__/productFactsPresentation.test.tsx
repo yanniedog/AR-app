@@ -20,11 +20,13 @@ jest.mock('../src/components/icons/AppIcon', () => 'AppIcon');
 jest.mock('../src/hooks/useAuditExternalLinks', () => ({ useAuditExternalLinks: jest.fn() }));
 jest.mock('../src/components/ui', () => {
   const R = jest.requireActual<typeof import('react')>('react');
-  return { AppText: 'AppText', Button: 'Button', Row: 'Row', Disclosure: ({ children, open, ...props }: any) => R.createElement('Disclosure', { ...props, open }, open ? children : null) };
+  return { AppText: 'AppText', Button: 'Button', Row: 'Row', Disclosure: ({ children, open, title, ...props }: any) => R.createElement('Disclosure', { ...props, title, open }, open ? children : null) };
 });
 type Node = { props: Record<string, any>; findAllByType(type: unknown): Node[]; findByProps(props: Record<string, unknown>): Node };
 type Tree = ReactTestRenderer & { root: Node };
 const bodyText = (tree: Tree) => tree.root.findAllByType('AppText').map(node => String(node.props.children));
+const disclosureTitle = (tree: Tree, prefix: string) =>
+  tree.root.findAllByType('Disclosure').find(node => String(node.props.title).startsWith(prefix))!;
 
 test.each([
   ['https://www.bankwest.com.au/savings-accounts/high-interest?s=ba', false],
@@ -46,7 +48,7 @@ test.each([
     ]} loading={false} />
   </ProductPageLinks>) as Tree; });
   try {
-    act(() => tree.root.findAllByType('Disclosure').find(node => node.props.title === 'Eligibility')!.props.onToggle());
+    expect(String(disclosureTitle(tree, 'Eligibility').props.title)).toContain('Eligibility · 3');
     expect(bodyText(tree)).toEqual(['Minimum age', '18 years', 'Residency status', 'Unknown', 'Other criterion', 'Unknown']);
     if (!linked) {
       expect(() => tree.root.findByProps({ accessibilityRole: 'link' })).toThrow();
@@ -70,18 +72,21 @@ const facts: NormalizedProductFact[] = [
   { id: 'fee-2', kind: 'fee', canonicalKey: 'ANNUAL_FEE', value: 0, unit: 'AUD', condition: 'With package' },
 ];
 
-test('legacy Fees retains conditions without an overview while Product facts omits normalized fee copies', () => {
+test('Fees owns rich legacy charges and Features owns normalized attributes without Product-facts duplication', () => {
   const detail: ProductDetail = { facts, fees: [
     { label: 'ANNUAL_FEE', amount: 100 },
     { label: 'ANNUAL_FEE', amount: 0, info: 'With package', discounts: [{ amount: 5, eligibility: [{ additionalInfo: 'With bundle' }] }] },
   ] };
   const original = JSON.stringify(detail);
   let tree!: Tree;
-  act(() => { tree = TestRenderer.create(<><DetailGroup title="Fees" icon="cash-outline" items={detail.fees} loading={false} /><ProductFacts productDetails={detail} /></>) as Tree; });
+  act(() => { tree = TestRenderer.create(<>
+    <DetailGroup title="Fees" icon="cash-outline" items={detail.fees} loading={false} />
+    <DetailGroup title="Features" icon="checkmark-circle-outline" normalizedFacts={[facts[0]]} loading={false} />
+    <ProductFacts productDetails={detail} />
+  </>) as Tree; });
   try {
-    act(() => tree.root.findAllByType('Disclosure').find(node => node.props.title === 'Fees')!.props.onToggle());
-    act(() => tree.root.findByProps({ title: 'Product facts' }).props.onToggle());
     const text = bodyText(tree);
+    expect(String(disclosureTitle(tree, 'Fees').props.title)).toContain('Fees · 2');
     expect(text.filter(value => value === '$100')).toHaveLength(1);
     expect(text.filter(value => value === '$0 · Conditions: Unverified')).toHaveLength(1);
     expect(text).toContain('Discount: $5 · Conditions: Unverified');
@@ -90,15 +95,15 @@ test('legacy Fees retains conditions without an overview while Product facts omi
     expect(text).toContain('Offset account');
     expect(text).not.toContain('With package');
     expect(text).not.toContain('With bundle');
+    expect(tree.root.findAllByType('Disclosure').some(node => String(node.props.title).startsWith('Product facts'))).toBe(false);
     expect(JSON.stringify(detail)).toBe(original);
   } finally { act(() => tree.unmount()); }
 });
 
-test.each([undefined, []])('normalized fee-only payload preserves both variants when legacy fees=%j', fees => {
+test.each([undefined, []])('normalized fee-only payload preserves both variants on Fees when legacy fees=%j', fees => {
   let tree!: Tree;
-  act(() => { tree = TestRenderer.create(<ProductFacts productDetails={{ facts: facts.slice(1), fees }} />) as Tree; });
+  act(() => { tree = TestRenderer.create(<DetailGroup title="Fees" icon="cash-outline" items={fees} normalizedFacts={facts.slice(1)} loading={false} />) as Tree; });
   try {
-    act(() => tree.root.findByProps({ title: 'Product facts' }).props.onToggle());
     expect(bodyText(tree)).toContain('$100');
     expect(bodyText(tree)).toContain('$0 · Conditions: Unverified');
     expect(bodyText(tree)).not.toContain('Source fee-2');
@@ -114,12 +119,10 @@ test('unlinked published facts preserve caps, discounts, tier and conditions wit
         label: 'ANNUAL_FEE', amount: 0, info: 'With package', feeCap: 25, feeCapPeriod: 'P1Y',
         discounts: [{ amount: 5, eligibility: [{ additionalInfo: 'With bundle' }] }],
       }]} />
-      <ProductFacts productDetails={{ facts: [{ ...facts[2], appliesTo: ['OWNER_OCCUPIED'] }] }} />
+      <DetailGroup title="Features" icon="checkmark-circle-outline" loading={false} normalizedFacts={[{ ...facts[2], kind: 'feature', canonicalKey: 'OFFSET', appliesTo: ['OWNER_OCCUPIED'] }]} />
     </ProductPageLinks>) as Tree;
   });
   try {
-    act(() => tree.root.findAllByType('Disclosure').find(node => node.props.title === 'Fees')!.props.onToggle());
-    act(() => tree.root.findByProps({ title: 'Product facts' }).props.onToggle());
     expect(bodyText(tree)).toContain('Fee cap: $25 · per year');
     expect(bodyText(tree)).toContain('Discount: $5 · Conditions: Unverified');
     expect(() => tree.root.findByProps({ accessibilityRole: 'link' })).toThrow();
@@ -135,10 +138,30 @@ test('a fact with verified raw-source applicability opens its exact document pag
     specificity: 'exact-product', relevance: 'verified', citations: [{ page: 4 }],
   }] };
   let tree!: Tree;
-  act(() => { tree = TestRenderer.create(<ProductPageLinks overview="https://up.com.au/" productDetails={detail}><ProductFacts productDetails={detail} /></ProductPageLinks>) as Tree; });
+  act(() => { tree = TestRenderer.create(<ProductPageLinks overview="https://up.com.au/" productDetails={detail}>
+    <DetailGroup title="Features" icon="checkmark-circle-outline" normalizedFacts={[fact]} loading={false} />
+  </ProductPageLinks>) as Tree; });
   try {
-    act(() => tree.root.findByProps({ title: 'Product facts' }).props.onToggle());
     act(() => tree.root.findByProps({ accessibilityRole: 'link' }).props.onPress());
     expect(mockRequestExternalUrl).toHaveBeenCalledWith({ url: detail.sourceDocuments![0].url, purpose: 'lender_source', label: 'Source', page: 4 });
+  } finally { act(() => tree.unmount()); }
+});
+
+test('Product facts keeps residual attribute kinds open by default without repeating Fees', () => {
+  const detail: ProductDetail = {
+    facts: [
+      { id: 'bundle-1', kind: 'bundle', canonicalKey: 'BUNDLE.PACKAGE', label: 'Package', value: true, valueType: 'boolean' },
+      { id: 'fee-only', kind: 'fee', canonicalKey: 'ANNUAL_FEE', value: 99, unit: 'AUD' },
+    ],
+    fees: [{ label: 'ANNUAL_FEE', amount: 99 }],
+  };
+  let tree!: Tree;
+  act(() => { tree = TestRenderer.create(<ProductFacts productDetails={detail} />) as Tree; });
+  try {
+    expect(String(disclosureTitle(tree, 'Product facts').props.title)).toBe('Product facts · 1');
+    expect(disclosureTitle(tree, 'Product facts').props.open).toBe(true);
+    expect(bodyText(tree)).toEqual(expect.arrayContaining(['Bundles']));
+    expect(bodyText(tree)).not.toContain('$99');
+    expect(bodyText(tree)).not.toContain('Annual fee');
   } finally { act(() => tree.unmount()); }
 });

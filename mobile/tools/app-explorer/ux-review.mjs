@@ -4,6 +4,7 @@
 import fs from 'node:fs';
 import { visibleProductDuplicates } from './product-duplicates.mjs';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { checkScreen, contrastFindings, decodePng, FIXES } from './ux-checks.mjs';
 
 export const PKG = 'com.eyex.australianrates';
@@ -297,7 +298,7 @@ export function renderMarkdown(r) {
   return out.join('\n') + '\n';
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const dir = process.argv[2];
   if (!dir) { console.error('usage: node ux-review.mjs <explorer-out dir> [published-sample.json]'); process.exit(2); }
   const sample = process.argv[3] ? readJson(process.argv[3], null) : readJson(path.join(dir, 'published-sample.json'), null);

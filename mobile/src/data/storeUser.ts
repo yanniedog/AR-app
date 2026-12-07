@@ -33,6 +33,25 @@ import {
   queueTrackedRatesSecureSave,
   setTrackedRateDate,
 } from './trackedRates';
+import { maybeOfferFirstSaveAlertNudge } from '../lib/firstSaveAlertNudge';
+
+/** Deferred Save subscribe/nudge work until prefs rehydrate. */
+const pendingAfterHydrate: Array<() => void> = [];
+
+/** Run queued Save follow-ups once `hydrated` becomes true (store subscribe). */
+export function flushPendingAfterHydrate(): void {
+  const runs = pendingAfterHydrate.splice(0);
+  for (const run of runs) run();
+}
+
+/** Wait until persisted prefs/favorites rehydrate before subscribe-or-nudge. */
+function afterHydrated(get: StoreGet, run: () => void): void {
+  if (get().hydrated) {
+    run();
+    return;
+  }
+  pendingAfterHydrate.push(run);
+}
 
 function persistTrackedRates(value: AppState['trackedRates']): void {
   void queueTrackedRatesSecureSave(value).catch((error) => {
@@ -60,6 +79,7 @@ function setPreferences(
   set: StoreSet,
   get: StoreGet,
   values: Partial<Prefs>,
+  warmAssets = true,
 ): void {
   const current = get().prefs;
   const changed = new Set(
@@ -90,6 +110,7 @@ function setPreferences(
   }
   set(partial);
 
+  if (!warmAssets) return;
   if (changed.has('enableDeepSearch') && prefs.enableDeepSearch) {
     void get().ensureSearchIndex();
     void get().ensureDetails();
@@ -137,10 +158,20 @@ export function createUserActions(set: StoreSet, get: StoreGet) {
     toggleSavedRate(row: Parameters<AppState['toggleSavedRate']>[0], scope: Parameters<AppState['toggleSavedRate']>[1] = 'rate') {
       const catalogue = get().manifest?.public_rate_catalogue ? getPublicRateCatalogueSnapshot(get().manifest) : undefined;
       const bound = catalogue ? bindCurrentPublicRow(row, catalogue) : row;
-      // Discovery alone is not evidence that an indexed tier has no public offer.
-      const selectedScope = scope === 'rate' && catalogue?.status === 'ready' && catalogue.allLoaded && !bound.public_offer_id ? 'product' : scope;
-      const previousIds = new Set(get().savedRates.map((item) => item.id));
-      const savedRates = toggleSavedRateRefs(get().savedRates, bound, selectedScope);
+      const currentSaved = get().savedRates;
+      const alreadySavedExact = scope === 'rate' && currentSaved.some(
+        (ref) =>
+          ref.productKey === bound.product_key &&
+          ref.scope === 'rate' &&
+          (bound.public_offer_id
+            ? ref.offerId === bound.public_offer_id
+            : !ref.offerId && bound.rate_index != null && ref.rateIndex === bound.rate_index),
+      );
+      // Discovery alone is not evidence that an indexed tier has no public offer,
+      // and tapping an already-saved exact rate must remove it rather than convert it.
+      const selectedScope = scope === 'rate' && !alreadySavedExact && catalogue?.status === 'ready' && catalogue.allLoaded && !bound.public_offer_id ? 'product' : scope;
+      const previousIds = new Set(currentSaved.map((item) => item.id));
+      const savedRates = toggleSavedRateRefs(currentSaved, bound, selectedScope);
       const trackedRates = normalizeTrackedRates(get().trackedRates, savedRates);
       set({
         savedRates,
@@ -148,9 +179,48 @@ export function createUserActions(set: StoreSet, get: StoreGet) {
         favorites: [...new Set(savedRates.map((item) => item.productKey))],
       });
       persistTrackedRates(trackedRates);
-      // Saving watches the rate: with alerts already allowed, subscribe as well.
-      if (get().prefs.notificationsEnabled && savedRates.some((item) => !previousIds.has(item.id))) {
-        get().subscribeProduct(bound.product_key, selectedScope === 'product' ? null : bound.rate_index ?? null, bound, selectedScope);
+      const added = savedRates.some((item) => !previousIds.has(item.id));
+      if (added) {
+        const rateIndex = selectedScope === 'product' ? null : bound.rate_index ?? null;
+        const savedId = savedRates.find((item) => !previousIds.has(item.id))?.id;
+        afterHydrated(get, () => {
+          // Re-check live prefs and that this exact save is still present.
+          if (savedId && !get().savedRates.some((item) => item.id === savedId)) return;
+          if (get().prefs.notificationsEnabled) {
+            get().subscribeProduct(bound.product_key, rateIndex, bound, selectedScope);
+            return;
+          }
+          // Retention: one facts-only Enable-alerts nudge after the first successful Save.
+          maybeOfferFirstSaveAlertNudge(
+            { row: bound, scope: selectedScope },
+            {
+              notificationsAlreadyEnabled: false,
+              enableAlertsForSaved: () => {
+                const offerId = selectedScope === 'product' ? undefined : bound.public_offer_id;
+                if (!savedRateExists(get().savedRates, bound.product_key, rateIndex, offerId)) return 'gone';
+                const catalogue = get().manifest?.public_rate_catalogue
+                  ? getPublicRateCatalogueSnapshot(get().manifest) : undefined;
+                const row = selectedScope === 'product'
+                  ? { ...bound, public_offer_id: undefined, public_programme_id: undefined }
+                  : catalogue ? bindCurrentPublicRow(bound, catalogue) : bound;
+                if (catalogue && rateIndex != null && !row.public_offer_id) return false;
+                if (productIsSubscribed(get().subscriptions, bound.product_key, rateIndex, row.public_offer_id)) {
+                  setPreferences(set, get, { notificationsEnabled: true });
+                  return true;
+                }
+                // Prefs + subscription in one mutation so a crash cannot enable alerts alone.
+                set({
+                  prefs: { ...get().prefs, notificationsEnabled: true },
+                  subscriptions: addSubscription(
+                    get().subscriptions,
+                    makeProductSubscription(row, rateIndex),
+                  ),
+                });
+                return true;
+              },
+            },
+          );
+        });
       }
       hapticSelection();
     },
@@ -272,8 +342,8 @@ export function createUserActions(set: StoreSet, get: StoreGet) {
       setPreferences(set, get, { [key]: value } as Partial<Prefs>);
     },
 
-    setPrefs(values: Partial<Prefs>) {
-      setPreferences(set, get, values);
+    setPrefs(values: Partial<Prefs>, options?: { warmAssets?: boolean }) {
+      setPreferences(set, get, values, options?.warmAssets);
     },
 
     async clearCache() {

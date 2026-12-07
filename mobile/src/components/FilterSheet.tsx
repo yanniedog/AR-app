@@ -352,6 +352,7 @@ export const FilterSheet = React.memo(FilterSheetInner);
 
 function resetFilters() {
   return {
+    includeUnlinkedProducts: undefined,
     providers: [],
     rateTypes: [],
     lvrTiers: [],

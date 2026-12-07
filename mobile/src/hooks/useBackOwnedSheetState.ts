@@ -26,6 +26,10 @@ export function useBackOwnedSheetState(navigation: SheetFocusOwner): [boolean, D
     const intentGeneration = ++generation.current;
     release();
     if (next) {
+      // Android Back can hide the IME while leaving the underlying search
+      // TextInput focused. Blur it before native Modal steals window focus,
+      // otherwise dismissing the sheet can reopen the search keyboard.
+      Keyboard.dismiss();
       backSubscription.current = BackHandler.addEventListener('hardwareBackPress', () => {
         if (!alive.current || generation.current !== intentGeneration || !intended.current) return false;
         if (!navigationRef.current.isFocused()) { setVisible(false); return false; }

@@ -12,8 +12,9 @@ import {
   Section,
   SettingsGap,
 } from '../src/components/settings/settingsUi';
-import { uiIdentifier, uiJoin, uiLabel } from '../src/lib/uiCopy';
+import { APP_OPERATOR, uiAppOperatorLegalName, uiIdentifier, uiJoin, uiLabel } from '../src/lib/uiCopy';
 import { markAuditEntryScreenOpenPressed } from '../src/lib/auditEntryTrace';
+import { PUBLISHER_IDENTITY } from '../src/lib/privacyPolicy';
 
 export default function AboutScreen() {
   const [shareOpen, setShareOpen] = useState(false);
@@ -32,9 +33,21 @@ export default function AboutScreen() {
     <ScreenScrollView onContentSizeChange={measureAuditContent} contentContainerStyle={{ padding: 16, paddingBottom: 40 }}>
       <Section title="Australian Rates">
         <InfoRow
+          label="Name"
+          value={uiIdentifier(PUBLISHER_IDENTITY.operatingAs)}
+        />
+        <SettingsGap size={4} />
+        <InfoRow
+          label="Legal"
+          value={uiIdentifier(PUBLISHER_IDENTITY.legalName)}
+        />
+        <SettingsGap size={4} />
+        <InfoRow
           label="Version"
           value={versionValue}
         />
+        <SettingsGap size={4} />
+        <InfoRow label="Operator" value={uiAppOperatorLegalName(APP_OPERATOR)} />
         <SettingsGap size={4} />
         <NavRow icon="share-social-outline" label="Share app" onPress={() => setShareOpen(true)} />
       </Section>

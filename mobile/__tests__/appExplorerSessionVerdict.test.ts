@@ -100,6 +100,37 @@ describe('real-use session verdict', () => {
     expect(v.outcome).toBe('pass');
   });
 
+  it('treats a recovered cold-launch spinner as friction, not a freeze', () => {
+    const v = verdict(report([step(1, 'open app', {
+      activityStartMs: 8000,
+      responseMs: 18000,
+      firstContentMs: 78000,
+      maxLoadingMs: 60000,
+      settleMs: 130000,
+    })]), null);
+    expect(v.outcome).toBe('attention');
+    expect(v.findings).toEqual(expect.arrayContaining([
+      expect.objectContaining({ severity: 'friction', kind: 'stuck-spinner' }),
+      expect.objectContaining({ severity: 'friction', kind: 'no-content' }),
+    ]));
+    expect(v.findings.some((f: { severity: string }) => f.severity === 'fail')).toBe(false);
+  });
+
+  it('still fails a launch spinner that never yields content', () => {
+    const stuck = verdict(report([step(1, 'open app', {
+      activityStartMs: 8000,
+      maxLoadingMs: 60000,
+      settleTimedOut: true,
+    })]), null);
+    expect(stuck.outcome).toBe('fail');
+    expect(stuck.findings.map((f: { kind: string }) => f.kind)).toEqual(['stuck-spinner']);
+    const unsettled = verdict(report([step(1, 'open app', {
+      activityStartMs: 8000,
+      settleTimedOut: true,
+    })]), null);
+    expect(unsettled.findings.map((f: { kind: string }) => f.kind)).toEqual(['never-settled']);
+  });
+
   it('keeps failed steps recorded after an exception in the session', () => {
     const v = verdict(report([step(1, 'ok'), step(2, 'boom', { error: 'adb failed' })]), null);
     expect(v.findings.map((f: { name: string }) => f.name)).toEqual(['boom']);
@@ -124,6 +155,22 @@ console.log(JSON.stringify(first));`;
     const v = verdict(report([reconciled, retry]), null);
     expect(v.findings).toContainEqual(expect.objectContaining({ kind: 'repeated-tap' }));
     expect(v.outcome).toBe(outcome);
+  });
+
+  it('clears a late checkbox assertion without retapping', () => {
+    const error = 'UI assertion failed: missing [{"label":"PayID","checked":true}], still visible []';
+    const first = step(1, 'require PayID', { error });
+    const code = `import { recoverLateCheckboxAssertion } from ${JSON.stringify(driverUrl)};
+const [rec] = JSON.parse(process.argv[1]);
+recoverLateCheckboxAssertion(rec);
+console.log(JSON.stringify(rec));`;
+    const recovered = JSON.parse(execFileSync(process.execPath, [
+      '--input-type=module', '-e', code, JSON.stringify([first]),
+    ], { encoding: 'utf8' }));
+    expect(recovered.error).toBeUndefined();
+    expect(recovered.recoveredAssertion).toBe(error);
+    expect(recovered.lateCheckbox).toBe('late-checked');
+    expect(verdict(report([recovered]), null).outcome).toBe('pass');
   });
 
   it('flags what frustrates people as friction, not a crash', () => {
@@ -232,6 +279,81 @@ console.log(JSON.stringify(first));`;
     // A short burst of dropped frames on a near-instant step is not sustained jank.
     expect(verdict(report([step(1, 'discard draft', { frames: { frames: 21, janky: 20 } })]), null).outcome).toBe('pass');
   });
+
+  it('treats emulator IME inset animation jank as friction when the step still completed', () => {
+    const v = verdict(report([step(1, 'search Macquarie', {
+      frames: { frames: 83, janky: 79, p50: 85, p90: 150, p99: 350 },
+      log: { errors: ['E/FrameTracker: force finish cuj, time out: J<IME_INSETS_ANIMATION::0@0@com.eyex.australianrates>'], warnings: 8 },
+    })]), null);
+    expect(v.outcome).toBe('attention');
+    expect(v.findings).toEqual([
+      expect.objectContaining({ severity: 'friction', kind: 'jank', name: 'search Macquarie' }),
+    ]);
+  });
+});
+
+describe('crawl loading summary', () => {
+  const renderCoverage = (steps: unknown[]) => {
+    const code = `import { renderSessionCoverage } from ${JSON.stringify(pathToFileURL(path.join(dir, 'session-verdict.mjs')).href)};
+const lines = renderSessionCoverage(JSON.parse(process.argv[1]));
+console.log(JSON.stringify(lines.slice(lines.findIndex(line => line.startsWith('**Loading outside')))));`;
+    return JSON.parse(execFileSync(process.execPath, ['--input-type=module', '-e', code, JSON.stringify({ steps })], { encoding: 'utf8' }));
+  };
+
+  it('reports loading in descending duration with or without a scripted session', () => {
+    // Project the launch step and five long loading observations from the published
+    // app-v1.0.435 full/live report on explorer/run-46440499962.
+    const crawlSteps = [
+      { n: 73, name: 'cold start', maxLoadingMs: 232376 },
+      { n: 74, name: '/browse', maxLoadingMs: 17900 },
+      { n: 75, name: '/watchlist', maxLoadingMs: 15261 },
+      { n: 102, name: 'cold relaunch', maxLoadingMs: 233961 },
+      { n: 103, name: 'about', maxLoadingMs: 17781 },
+    ];
+    const expected = [
+      '**Loading outside the scripted session:** 5 observed for at least 15 s, 0 with incomplete hierarchy evidence',
+      '',
+      '- #102 cold relaunch: 234.0 s observed loading',
+      '- #73 cold start: 232.4 s observed loading',
+      '- #74 /browse: 17.9 s observed loading',
+      '- #103 about: 17.8 s observed loading',
+      '- #75 /watchlist: 15.3 s observed loading',
+      '',
+    ];
+    for (const steps of [crawlSteps, [{ n: 1, name: 'open app', session: true }, ...crawlSteps]]) {
+      expect(renderCoverage(steps)).toEqual(expected);
+    }
+  });
+
+  it('formats same-step dual evidence, ignores session loading, and truncates past eight steps', () => {
+    const steps = [
+      { n: 1, name: 'session step', session: true, maxLoadingMs: 99000, loadingUnverifiedMs: 99000 },
+      { n: 2, name: 'fast crawl', maxLoadingMs: 14999, loadingUnverifiedMs: 14999 },
+      { n: 3, name: 'dual step', maxLoadingMs: 25000, loadingUnverifiedMs: 18000 },
+      { n: 4, name: 'gap only', loadingUnverifiedMs: 30000 },
+      { n: 5, name: 'step five', maxLoadingMs: 22000 },
+      { n: 6, name: 'step six', maxLoadingMs: 21000 },
+      { n: 7, name: 'step seven', loadingUnverifiedMs: 20000 },
+      { n: 8, name: 'step eight', maxLoadingMs: 19000 },
+      { n: 9, name: 'step nine', maxLoadingMs: 17000 },
+      { n: 10, name: 'step ten', loadingUnverifiedMs: 16000 },
+      { n: 11, name: 'step eleven', maxLoadingMs: 15000 },
+    ];
+    expect(renderCoverage(steps)).toEqual([
+      '**Loading outside the scripted session:** 6 observed for at least 15 s, 4 with incomplete hierarchy evidence',
+      '',
+      '- #4 gap only: 30.0 s without confirming that loading cleared',
+      '- #3 dual step: 25.0 s observed loading · 18.0 s without confirming that loading cleared',
+      '- #5 step five: 22.0 s observed loading',
+      '- #6 step six: 21.0 s observed loading',
+      '- #7 step seven: 20.0 s without confirming that loading cleared',
+      '- #8 step eight: 19.0 s observed loading',
+      '- #9 step nine: 17.0 s observed loading',
+      '- #10 step ten: 16.0 s without confirming that loading cleared',
+      '- Further observations are in report.json.',
+      '',
+    ]);
+  });
 });
 
 describe('session empty states', () => {
@@ -339,5 +461,121 @@ describe('session script', () => {
       const s = steps.find(x => x.name === n) as Record<string, unknown>;
       expect(Boolean(s.then || s.gone)).toBe(true);
     }
+  });
+});
+
+it('distinguishes live audit progress from the completed report’s coverage ratio', () => {
+  // Published v1.0.452 evidence, explorer/run-46949755443.
+  const captures = [
+    [
+      "App health audit", "100%", "Estimated time: 00:15", "Checking",
+      "Elapsed: 16:19", "Checks 2,819 / 2,820", "App health audit", "2,819 / 2,820 Checks",
+      "Pause", "Pause", "Cancel", "Cancel",
+    ],
+    [
+      "Navigate up", "App health audit", "Account", "206 / 306",
+      "Show Route coverage", "Route coverage", "Historical publications", "History days",
+      "205", "Daily gaps", "12", "Data",
+      "Available", "Rendered coverage", "Unverified", "Show",
+      "Show", "Show Failure positions", "Failure positions", "Show Audit details",
+      "Audit details", "Rates", "Rates", "Saved",
+      "Saved", "Market", "Market",
+    ],
+    [
+      "Rates", "Account", "Home loans", "Home loans",
+      "Savings", "Savings", "Term deposits", "Term deposits",
+      "NoMatchingSavingsAccount by by by by by by by by by", "Clear search", "Temporary filters", "Filter",
+      "Sort · Ongoing rate", "Ongoing", "Compare", "Compare",
+      "Lenders", "Lenders", "Search actions", "More",
+      "Saved requirements · 5", "Scope: All screens", "Catalogue: 711 products · 98 banks · 2,098 rates", "After saved requirements: 4 products · 1 banks · 4 rates",
+      "Visible rates: 0", "Show saved matches", "Show saved matches", "Edit saved requirements",
+      "Edit saved requirements", "No matching products", "Rates", "Rates",
+      "Saved", "Saved", "Market", "Market",
+    ],
+  ];
+  const code = `import { auditScreenState } from ${JSON.stringify(path.join(dir, 'driver.mjs'))};
+console.log(JSON.stringify(JSON.parse(process.argv[1]).map(auditScreenState)));`;
+  const states = JSON.parse(execFileSync(process.execPath,
+    ['--input-type=module', '-e', code, JSON.stringify(captures)], { encoding: 'utf8' }));
+  expect(states).toEqual([
+    { counter: '2,819 / 2,820', results: false },
+    { results: true },
+    { results: false },
+  ]);
+});
+
+function recordedFilterRollback() {
+  const capture = JSON.parse(fs.readFileSync(path.join(dir, 'testdata', '47593568316-filter-keyboard.json'), 'utf8'));
+  const journey = JSON.parse(fs.readFileSync(path.join(dir, 'scripts', 'journeys.json'), 'utf8'));
+  // The old report predates the explicit marker. Replay the expectation declared
+  // by the current journey against its original measured step records.
+  const steps = capture.steps.map((step: {name: string}) => ({
+    ...step, expectKeyboardHidden: journey.find((action: {name: string}) => action.name === step.name)?.expectKeyboardHidden,
+  }));
+  return { ...capture, steps };
+}
+
+it('reports the measured keyboard reopening after filter rollback independently of display names', () => {
+  const capture = recordedFilterRollback();
+  const marked = capture.steps.filter((step: {expectKeyboardHidden?: boolean}) => step.expectKeyboardHidden);
+  expect(marked.map((step: {n: number}) => step.n)).toEqual([50, 52]);
+  // Retain the actual measured bounds, but demonstrate that changing the label
+  // does not disable the explicit expectation.
+  for (const step of marked) step.name = 'Renamed rollback';
+  const result = verdict(capture, null);
+  expect(result.findings.filter((finding: {kind: string}) => finding.kind === 'unexpected-keyboard').map((finding: {step: number}) => finding.step)).toEqual([50, 52]);
+  expect(result.outcome).toBe('fail');
+});
+
+it('reports missing keyboard measurement as an evidence gap rather than a verified reopening', () => {
+  const capture = recordedFilterRollback();
+  // Withhold the measured fields from the original rollback captures to
+  // exercise the absent-evidence contract without inventing a device result.
+  for (const step of capture.steps) {
+    if (step.expectKeyboardHidden) {
+      delete step.keyboardMeasurement;
+      delete step.keyboardBounds;
+    }
+  }
+  const result = verdict(capture, null);
+  expect(result.findings.filter((finding: {kind: string}) => finding.kind === 'keyboard-evidence-gap').map((finding: {step: number}) => finding.step)).toEqual([50, 52]);
+  expect(result.findings.some((finding: {kind: string}) => finding.kind === 'unexpected-keyboard')).toBe(false);
+});
+
+describe('visible rate selection', () => {
+  it('selects a fully accessible rate rather than the clipped row from run 47548052527', () => {
+    const capture = JSON.parse(fs.readFileSync(path.join(dir, 'testdata', '47548052527-step54-rate-controls.json'), 'utf8'));
+    const journey = JSON.parse(fs.readFileSync(path.join(dir, 'scripts', 'journeys.json'), 'utf8'));
+    const action = journey.find((entry: {name: string}) => entry.name === 'open unsaved rate');
+    const code = `import { findNode } from ${JSON.stringify(driverUrl)};
+const [nodes, tap] = JSON.parse(process.argv[1]);
+const old = findNode(nodes, { contains: ', Comparison rate ', clickable: true, index: 0 });
+const picked = findNode(nodes, tap);
+console.log(JSON.stringify({ old, picked, clippedOnly: findNode(nodes.slice(0, 10), tap) }));`;
+    const result = JSON.parse(execFileSync(process.execPath, ['--input-type=module', '-e', code, JSON.stringify([capture.nodes, action.tap])], { encoding: 'utf8' }));
+    // The first eight captured nodes are above the sticky header and have
+    // inverted vertical bounds. Do not normalise them into tappable nodes.
+    expect(capture.nodes.slice(0, 8).every((node: {bounds: number[]}) => node.bounds[3] <= node.bounds[1])).toBe(true);
+    // A 30 px Comparison-rate sliver sits above the real row; both the
+    // Advertised-rate minHeight selector and Comparison-rate sizing skip it.
+    expect(result.old.desc).toContain('Unity Bank');
+    expect(result.old.bounds).toEqual([184, 696, 584, 823]);
+    expect(result.picked.desc).toContain('Unity Bank');
+    expect(result.picked.bounds).toEqual([184, 696, 584, 823]);
+    expect(result.clippedOnly).toBeNull();
+    expect(action.then).toEqual([{ label: 'Save', clickable: true }, 'Calculate']);
+  });
+});
+
+it('dismisses the search keyboard before the Saved journey that it blocked in run 47569353131', () => {
+  const capture = JSON.parse(fs.readFileSync(path.join(dir, 'testdata', '47569353131-keyboard-transitions.json'), 'utf8'));
+  const steps = capture.steps;
+  expect(steps.map((step: {keyboardBounds: number[] | null}) => step.keyboardBounds)).toEqual([
+    [0, 1002, 720, 1600], [0, 1002, 720, 1600], [0, 1002, 720, 1600], null,
+  ]);
+  expect(steps[3].error).toContain('UI assertion failed');
+  const journey = JSON.parse(fs.readFileSync(path.join(dir, 'scripts', 'journeys.json'), 'utf8'));
+  expect(journey.find((entry: {name: string}) => entry.name === steps[0].name)).toMatchObject({
+    type: 'Macquarie', dismissKeyboard: true, then: { label: 'Clear search', clickable: true },
   });
 });

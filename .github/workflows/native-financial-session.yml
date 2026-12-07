@@ -6,6 +6,7 @@ on:
       - '.github/workflows/native-financial-session.yml'
       - '.github/workflows/paired-financial-evidence.yml'
       - 'mobile/tools/rate_movement_claims.py'
+      - 'mobile/tools/app-explorer/rate_evidence.py'
       - 'mobile/tools/paired-financial/paired_financial_measure.py'
       - 'mobile/tools/paired-financial/test_financial_rate_movement.py'
       - 'mobile/tools/paired-financial/paired_financial_capture.sh'
@@ -16,6 +17,8 @@ on:
       - 'mobile/tools/paired-financial/paired_financial_viewport.py'
       - 'mobile/tools/paired-financial/test_financial_anchor*.py'
       - 'mobile/tools/paired-financial/paired_financial_reference.py'
+      - 'scripts/rate_movement_observations.py'
+      - 'mobile/tools/paired-financial/test_released_movement_witness.py'
 permissions:
   contents: read
   actions: read

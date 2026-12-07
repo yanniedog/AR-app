@@ -24,7 +24,13 @@ describe('format', () => {
     expect(toFraction('')).toBeNull();
     expect(toFraction('0')).toBe(0);
     expect(toFraction('  ')).toBeNull();
-    expect(toFraction('-0.01')).toBeNull();
+    expect(toFraction('-0.01')).toBe(-0.01);
+    expect(toFraction('-1.234567')).toBe(-1.234567);
+    expect(toFraction(String(0.04 + 3 / 1000))).toBe(0.04 + 3 / 1000);
+    expect(toFraction('0.05\n')).toBeNull();
+    expect(formatRate('-0.01')).toBe('-1.00%');
+    expect(toFraction('1e308')).toBeNull();
+    expect(toFraction('0x10')).toBeNull();
     expect(toFraction(undefined)).toBeNull();
   });
 
@@ -66,7 +72,7 @@ describe('format', () => {
     expect(formatRankedFraction(0)).toBe('0%');
     expect(formatRankedFraction(0.045)).toBe('4.50%');
     expect(formatRankedFraction(null)).toBe('—');
-    expect(formatRankedFraction(-0.01)).toBe('—');
+    expect(formatRankedFraction(-0.01)).toBe('-1.00%');
   });
 
   test('formatRateDigits omits percent suffix', () => {

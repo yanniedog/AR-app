@@ -1,10 +1,11 @@
-import type { DetailItem, FeeDiscount, NormalizedProductFact } from '../types';
+import type { DetailItem, FeeDiscount, NormalizedProductFact, StandardizedFactUnit, StandardizedProductFact } from '../types';
 import { humanizeEnum, toFraction } from '../data/format';
 import { descriptiveValue } from '../data/descriptiveValue';
-import { uiCount, uiDuration, uiExactFactDecimal, uiFeeTypeLabel, uiIdentifier, uiJoin, uiLabel, uiMoney, uiNumber, uiPublishedFeeName, uiRate, type UiCopy, type UiLabel, type UiText } from './uiCopy';
+import { uiCount, uiDuration, uiExactFactDecimal, uiFeeTypeLabel, uiIdentifier, uiJoin, uiLabel, uiMoney, uiNumber, uiPercentage, uiPublishedFeeName, uiRate, uiStandardizedEnumList, uiStandardizedFactLabel, type UiCopy, type UiLabel, type UiText } from './uiCopy';
 
 export interface ProductPresentationFact {
   sourceFact?: NormalizedProductFact;
+  standardizedFact?: StandardizedProductFact;
   label: UiCopy;
   value: UiText;
   reference: UiText;
@@ -69,6 +70,11 @@ const NON_ESTABLISHING_VALUE = /^(?:true|false|yes|no|n\/?a|nil|not (?:offered|a
 const PRESENCE_ONLY_CODES = new Set(['NATURAL_PERSON', 'BUSINESS', 'STAFF', 'STUDENT', 'PENSION_RECIPIENT', 'FIRST_HOME_BUYER', 'MIN_RESIDENCY']);
 
 export function uiProductFactValue(fact: ProductPresentationFact): UiText {
+  if (fact.standardizedFact) {
+    if (fact.standardizedFact.evidenceState === 'unverified') return uiLabel('Unknown');
+    if (fact.standardizedFact.evidenceState === 'conditional') return uiJoin(fact.value, ' · ', 'Conditional');
+    return uiJoin(fact.value, fact.conditionsUnverified ? uiJoin(' · ', 'Conditions', ': ', 'Unverified') : null);
+  }
   if (fact.sourceFact?.evidenceState === 'unknown') return uiLabel('Unknown');
   if (fact.sourceFact?.evidenceState === 'conflicting') return uiLabel('Conflicting');
   if (fact.sourceFact?.evidenceState === 'conditional') return uiJoin(fact.value, ' · ', 'Conditional');
@@ -104,13 +110,55 @@ export function groupUnlinkedGenericFacts(facts: readonly ProductPresentationFac
   return rows.map(({ fact, count }) => count === 1 ? fact : { ...fact, label: uiJoin(fact.label, ' · ', uiCount(count)) });
 }
 
+const LEADING_PERCENT = /^(\d+(?:\.\d+)?)%/;
+/** Same-shape percentage rows (same label, basis and scope) become one range with a count, so a tier matrix reads as one fact.
+ * Rows that cannot collapse (caps, discounts) and rows of any other shape are returned unchanged and in order. */
+export function condenseRateFacts<T extends { label: UiCopy }>(items: readonly T[], read: (item: T) => UiText,
+  rebuild: (high: T, value: UiText) => T, shapeKey: (item: T) => string = () => '', eligible: (item: T) => boolean = () => true): T[] {
+  const groups = new Map<string, { first: number; members: { item: T; pct: number }[] }>();
+  items.forEach((item, index) => {
+    const match = eligible(item) ? LEADING_PERCENT.exec(read(item)) : null;
+    if (!match) return;
+    const key = JSON.stringify([item.label, read(item).slice(match[0].length), shapeKey(item)]);
+    const group = groups.get(key) ?? { first: index, members: [] };
+    group.members.push({ item, pct: Number(match[1]) });
+    groups.set(key, group);
+  });
+  const replaced = new Map<number, T>();
+  const removed = new Set<T>();
+  for (const group of groups.values()) {
+    if (group.members.length < 2) continue;
+    const sorted = [...group.members].sort((a, b) => a.pct - b.pct);
+    const high = sorted[sorted.length - 1].item;
+    group.members.forEach(member => removed.add(member.item));
+    replaced.set(group.first, rebuild(high, uiJoin(uiPercentage(sorted[0].pct), ' – ', read(high), ' · ', uiCount(group.members.length))));
+  }
+  return items.flatMap((item, index) => replaced.get(index) ?? (removed.has(item) ? [] : [item]));
+}
+/** Business and individual applicant codes list who may apply, so neither reads as individually Required.
+ * Only presence-only rows merge: an explicit Yes/No or residency qualifier is a published value and stays as it is. */
+export function mergeApplicantFacts<T extends { label: UiCopy }>(items: readonly T[], merge: (business: T, individual: T) => T,
+  presenceOnly: (item: T) => boolean): T[] {
+  const business = items.filter(item => item.label === 'Business applicants');
+  const individual = items.filter(item => item.label === 'Individual applicants');
+  if (!business.length || !individual.length || ![...business, ...individual].every(presenceOnly)) return [...items];
+  const drop = new Set<T>([...business, ...individual]);
+  return items.flatMap(item => item === business[0] ? [merge(business[0], individual[0])] : drop.has(item) ? [] : [item]);
+}
+export const APPLICANT_CONDITIONS_UNVERIFIED: UiText = uiJoin('Conditions', ': ', 'Unverified');
+export function mergeApplicantPresentation(facts: readonly ProductPresentationFact[]): ProductPresentationFact[] {
+  return mergeApplicantFacts(facts, (business, individual) => ({ ...business, sourceFact: undefined,
+    label: uiJoin(business.label, ' · ', individual.label), value: APPLICANT_CONDITIONS_UNVERIFIED, conditionsUnverified: false,
+    scope: business.scope.length ? business.scope : individual.scope }), fact => fact.value === 'Required');
+}
+
 export function uiLegacyDetailFacts(items: readonly DetailItem[] | undefined, group: 'Eligibility' | 'Features' | 'Constraints') {
   const distinctItems = new Set(dedupeDetailItems(items));
   const facts = (items ?? []).flatMap((item, index) => {
     const fact = uiDetailItem(item, index, group);
     return isGenericProductFact(fact) || distinctItems.delete(item) ? [fact] : [];
   });
-  return groupUnlinkedGenericFacts(facts, () => false);
+  return mergeApplicantPresentation(groupUnlinkedGenericFacts(facts, () => false));
 }
 
 const CASHBACK_VALUE_MAX_LENGTH = 80;
@@ -212,6 +260,157 @@ function factValue(value: unknown, unit?: string): UiText {
   if (unit === 'day' || unit === 'month' || unit === 'year') return uiDuration(n, unit === 'day' ? 'days' : unit === 'month' ? 'months' : 'years');
   return unit === 'count' || !unit ? uiNumber(n, precision(n)) : uiLabel('Unverified');
 }
+function standardizedScalarValue(value: unknown, unit?: StandardizedFactUnit, currency?: string): UiText {
+  if (unit === 'boolean' || typeof value === 'boolean') return value === true ? uiLabel('Yes') : value === false ? uiLabel('No') : uiLabel('Unknown');
+  if (unit === 'enum' && typeof value === 'string') return humanizeEnum(value);
+  if ((unit === 'text' || !unit) && typeof value === 'string' && number(value) === null) {
+    return humanizeEnum(value);
+  }
+  if ((unit === 'days' || unit === 'months' || unit === 'years') && typeof value === 'string' && /^P/i.test(value.trim())) {
+    return isoDurationText(value) ?? uiLabel('Unknown');
+  }
+  const n = number(value);
+  if (n === null) return typeof value === 'string' ? isoDurationText(value) ?? uiLabel('Unknown') : uiLabel('Unknown');
+  if (unit === 'percent') return uiPercentage(n);
+  if (unit === 'fraction') return uiRate(toFraction(n));
+  if (unit === 'AUD' || currency) return money(n, currency ?? 'AUD');
+  if (unit === 'days' || unit === 'months' || unit === 'years') {
+    return uiDuration(n, unit === 'days' ? 'days' : unit === 'months' ? 'months' : 'years');
+  }
+  return unit === 'count' || !unit ? uiNumber(n, precision(n)) : uiLabel('Unverified');
+}
+
+function standardizedRangeValue(fact: StandardizedProductFact): UiText {
+  const range = fact.range;
+  if (!range) return uiLabel('Unknown');
+  const unit = fact.unit;
+  const currency = unit && /^[A-Z]{3}$/.test(unit) ? unit : undefined;
+  const minVal = range.min !== undefined ? standardizedScalarValue(range.min, unit, currency) : null;
+  const maxVal = range.max !== undefined ? standardizedScalarValue(range.max, unit, currency) : null;
+  if (minVal && minVal !== 'Unknown' && minVal !== 'Unverified' && maxVal && maxVal !== 'Unknown' && maxVal !== 'Unverified') {
+    if (range.min === range.max && range.minInclusive !== false && range.maxInclusive !== false) return minVal;
+    return uiJoin(range.minInclusive === false ? '>' : '', minVal, '–', range.maxInclusive === false ? '<' : '', maxVal);
+  }
+  if (minVal && minVal !== 'Unknown' && minVal !== 'Unverified') {
+    return uiJoin(range.minInclusive === false ? '>' : '≥', minVal);
+  }
+  if (maxVal && maxVal !== 'Unknown' && maxVal !== 'Unverified') {
+    return uiJoin(range.maxInclusive === false ? '<' : '≤', maxVal);
+  }
+  return uiLabel('Unknown');
+}
+
+function standardizedFeeValue(fact: StandardizedProductFact): UiText {
+  const fee = fact.fee;
+  if (!fee) return uiLabel('Unknown');
+  const currency = fact.unit && /^[A-Z]{3}$/.test(fact.unit) ? fact.unit : 'AUD';
+  const cadence = fact.cadence ? uiCadence(fact.cadence) : null;
+  if (fee.amountStatus === 'variable') {
+    return uiJoin(
+      amountRange(fact.range?.min, fact.range?.max, currency),
+      cadence && cadence !== 'Unverified' ? uiJoin(' · ', cadence) : null,
+    );
+  }
+  if (fee.amountStatus === 'rate') {
+    const rate = ratePart(typeof fact.value === 'string' ? fact.value : undefined);
+    if (!rate) return uiLabel('Unknown');
+    return uiJoin(
+      rate,
+      fee.rateBasis ? uiJoin(' · ', humanizeEnum(fee.rateBasis)) : null,
+      cadence && cadence !== 'Unverified' ? uiJoin(' · ', cadence) : null,
+      fact.range?.min !== undefined || fact.range?.max !== undefined
+        ? uiJoin(' · ', amountRange(fact.range?.min, fact.range?.max, currency))
+        : null,
+    );
+  }
+  if (fee.amountStatus === 'fixed') {
+    const amount = number(typeof fact.value === 'string' ? fact.value : undefined);
+    if (amount === null) {
+      return cadence && cadence !== 'Unverified' ? uiJoin('Unknown', ' · ', cadence) : uiLabel('Unknown');
+    }
+    return uiJoin(
+      money(amount, currency),
+      cadence && cadence !== 'Unverified' ? uiJoin(' · ', cadence) : null,
+    );
+  }
+  return cadence && cadence !== 'Unverified' ? uiJoin('Unknown', ' · ', cadence) : uiLabel('Unknown');
+}
+
+export function standardizedFeeCap(fact: StandardizedProductFact): UiText | null {
+  const cap = fact.fee?.cap;
+  if (!cap || number(cap.amount) === null) return null;
+  return uiJoin(
+    'Fee cap',
+    ': ',
+    money(cap.amount, cap.currency),
+    cap.period ? uiJoin(' · ', uiCadence(cap.period)) : null,
+  );
+}
+
+export function standardizedFeeDiscounts(fact: StandardizedProductFact): UiText[] {
+  return (fact.fee?.discounts ?? []).map(uiFeeDiscount);
+}
+
+export function uiStandardizedProductFact(fact: StandardizedProductFact): ProductPresentationFact {
+  const leaf = fact.canonicalKey.split(/[.:/]/).at(-1);
+  const fallback = humanizeEnum(
+    fact.sourceType?.toUpperCase() !== 'OTHER' ? fact.sourceType ?? leaf : leaf,
+  );
+  const categoryLabel = fact.kind === 'fee'
+    ? uiFeeTypeLabel(fact.fee?.category ?? fact.sourceType ?? leaf?.toUpperCase())
+    : null;
+  const label = uiStandardizedFactLabel(fact, fallback, { categoryLabel });
+
+  let value: UiText;
+  if (fact.evidenceState === 'unverified') {
+    value = uiLabel('Unknown');
+  } else if (fact.kind === 'fee' && fact.fee) {
+    value = standardizedFeeValue(fact);
+  } else if (fact.enumValues?.length) {
+    value = uiStandardizedEnumList(fact.enumValues, fact.enumCombinator === 'all' ? 'and' : 'or', humanizeEnum);
+  } else if (fact.range && (fact.range.min !== undefined || fact.range.max !== undefined)) {
+    value = standardizedRangeValue(fact);
+  } else if (fact.presenceOnly) {
+    value = fact.kind === 'feature' || fact.kind === 'bundle'
+      ? uiLabel(fact.condition?.trim() || fact.conditionStatus === 'conditional' ? 'Conditions apply' : 'Included')
+      : uiLabel('Required');
+  } else if (fact.valueType === 'boolean' || typeof fact.value === 'boolean') {
+    value = uiLabel(fact.value === true ? 'Yes' : fact.value === false ? 'No' : 'Unknown');
+  } else if (fact.valueType === 'duration' && typeof fact.value === 'string') {
+    value = isoDurationText(fact.value) ?? standardizedScalarValue(fact.value, fact.unit);
+  } else if (fact.value !== undefined) {
+    const currency = fact.unit && /^[A-Z]{3}$/.test(fact.unit) ? fact.unit : undefined;
+    value = (fact.kind === 'feature' && typeof fact.value === 'string' ? reviewedFeatureValues(fact.value) : null)
+      ?? standardizedScalarValue(fact.value, fact.unit, currency);
+  } else if (fact.kind === 'feature' || fact.kind === 'bundle') {
+    value = uiLabel(fact.condition?.trim() || fact.conditionStatus === 'conditional' ? 'Conditions apply' : 'Included');
+  } else {
+    value = uiLabel('Unknown');
+  }
+
+  const conditionsUnverified = Boolean(
+    fact.condition?.trim() ||
+    fact.conditionStatus === 'conditional' ||
+    fact.conditionStatus === 'unparsed' ||
+    fact.evidenceState !== 'observed' ||
+    (fact.kind === 'fee' && fact.labelStatus === 'unreviewed'),
+  );
+  const scope = [
+    ...(fact.scope?.appliesTo?.map(humanizeEnum) ?? []),
+    ...(fact.applicantRole === 'alternative' ? [uiLabel('Alternative')] : []),
+  ];
+
+  return {
+    standardizedFact: fact,
+    label,
+    value,
+    reference: uiIdentifier(fact.id),
+    conditions: conditionsUnverified ? 'source-review-required' : 'none',
+    conditionsUnverified,
+    scope,
+  };
+}
+
 export function uiNormalizedProductFact(fact: NormalizedProductFact): ProductPresentationFact {
   const lower = fact.minValue, upper = fact.maxValue;
   const declaredWithoutValue = (fact.kind === 'feature' || fact.kind === 'bundle') && fact.value === undefined && lower === undefined

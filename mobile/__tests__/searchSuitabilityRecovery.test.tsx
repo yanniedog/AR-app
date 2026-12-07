@@ -9,6 +9,7 @@ import Search from '../src/components/rates/RatesWorkspace';
 import { captureRatesSession, restoreRatesSession, initializeRatesSession, updateRatesSection, recordRatesScroll, useRatesSession } from '../src/data/ratesSession';
 import { DEFAULT_PREFS } from '../src/data/storeTypes';
 import { setSuitabilityAllowed } from '../src/data/suitabilityGate';
+import { selectMandatoryEligibility } from '../src/data/mandatoryEligibility';
 import { installMandatoryEligibility } from '../src/data/eligibilityGate';
 import { rateConditionFixture } from '../testUtils/rateConditions';
 import { router } from 'expo-router';
@@ -115,9 +116,11 @@ jest.mock('../src/components/FilterSheet', () => ({ FilterSheet: 'FilterSheet' }
 jest.mock('../src/components/ProductCard', () => ({ ProductCard: 'ProductCard' }));
 jest.mock('../src/components/Screen', () => ({ Screen: 'Screen', screenEdgeStyle: () => ({}), screenScrollContentStyle: () => ({}) }));
 jest.mock('../src/components/IconAction', () => ({ IconAction: 'IconAction' }));
+// Fixture products carry no lender links; rate-page gating is covered in ratesWorkspacePaging.
+jest.mock('../src/lib/productPageUrl', () => ({ ...jest.requireActual('../src/lib/productPageUrl'), ratePageRowFilter: () => null }));
 jest.mock('../src/components/controls', () => {
   const React = jest.requireActual('react');
-  return { SegmentedControl: 'SegmentedControl', SearchBar: (props: any) => {
+  return { SegmentedControl: 'SegmentedControl', CompactToggle: 'CompactToggle', SearchBar: (props: any) => {
     const [focused, setFocused] = React.useState(false);
     React.useEffect(() => { mockSearchMount(); return () => mockSearchUnmount(); }, []);
     return React.createElement('SearchBar', { ...props, focused, onFocus: () => setFocused(true), onBlur: () => setFocused(false) });
@@ -147,7 +150,8 @@ beforeEach(() => {
   jest.spyOn(globalThis, 'requestAnimationFrame').mockImplementation(callback => { callback(0); return 0; });
   const fixture = rateConditionFixture();
   mockState = { ...fixture, prefs: { ...DEFAULT_PREFS, enableDeepSearch: false }, subscriptions: [], hydrated: true, activeSection: 'TD', setActiveSection: jest.fn(),
-    detailsLoading: false, ensureDetails: mockEnsureDetails, searchIndexStatus: 'idle' };
+    detailsLoading: false, ensureDetails: mockEnsureDetails, searchIndexStatus: 'idle',
+    source: 'remote', offline: false, coreAssetState: { status: 'live', data: fixture.coreIntegrity } };
   setSuitabilityAllowed(new Set(), { rebuildClosed: true });
   installMandatoryEligibility({ active: false, loading: false, rows: new WeakSet(), productKeys: new Set() });
 });
@@ -178,17 +182,56 @@ test('a closed suitability gate defers pricing and row preparation and offers re
     expect(pricingHook.mock.calls.every(([request]) => !request.focused && request.candidates?.length === 0)).toBe(true);
     expect(mockSurfaces.get('rates.results').work).toMatchObject({ pricingStage: 'queued', candidateCount: null, pricedRowCount: null });
     expect(tree.root.findByType('EmptyState' as any).props.title).toBe('Rates unavailable');
-    expect(tree.root.findAllByProps({ title: 'Reset Rates view' })).toHaveLength(0);
+    expect(tree.root.findAllByProps({ title: 'Clear all filters' })).toHaveLength(0);
     expect(tree.root.findByType('SearchReportExport' as any).props.disabled).toBe(true);
     expect(mockSurfaces.get('rates.results').probes.find((probe: any) => probe.id === 'search.list').status).toBe('pending');
     act(() => tree.root.findByProps({ title: 'Retry' }).props.onPress());
     expect(mockEnsureDetails).toHaveBeenCalledWith({ force: true, abandonInFlight: true });
     act(() => setSuitabilityAllowed(new Set([mockState.productKey])));
     expect(pricingHook.mock.calls.some(([request]) => request.focused && !!request.sourceRows?.length && request.candidates === null)).toBe(true);
-    expect(preparer.mock.lastCall?.[0].length).toBeGreaterThan(0);
-    expect(preparer.mock.lastCall?.[9]).toBe(true);
+    expect(preparer.mock.calls.some(args => args[9] && args[0].length > 0)).toBe(true);
+    expect(preparer.mock.calls.filter(args => !args[9]).every(args => args[0].length === 0)).toBe(true);
     expect(tree.root.findByType('FlashList' as any).props.data.length).toBeGreaterThan(0);
     expect(tree.root.findAllByType('EmptyState' as any)).toHaveLength(0);
+  } finally { act(() => tree.unmount()); }
+});
+
+test.each([4, 5])('an empty standard Savings view previews only the first four of %i restricted profile matches', count => {
+  mockParams = { section: 'Savings' };
+  const profile = { ...DEFAULT_PREFS.profileFilters, depositKinds: ['base'] };
+  mockState.prefs.profileFilters = profile;
+  const matches: RateRow[] = Array.from({ length: count }, (_, index) => ({
+    provider: 'Fixture Bank', product_key: `savings-${index}`, product_name: `Restricted ${index}`,
+    rate_type: 'VARIABLE', rate: '0.0001', rate_index: index + 1, ribbon_deposit_kind: 'base',
+    public_programme_id: index ? `programme-${index}` : undefined, public_offer_id: index ? `offer-${index}` : undefined,
+  }));
+  // A higher-rate bonus offer would take a preview slot if recovery lost the saved profile.
+  mockState.core.sections.Savings.rates = [
+    { ...matches[0], product_key: 'bonus', ribbon_deposit_kind: 'bonus', rate: '0.09' }, ...matches,
+  ];
+  installMandatoryEligibility(selectMandatoryEligibility(mockState.core, profile, null));
+  setSuitabilityAllowed(new Set());
+  let tree: any;
+  act(() => { tree = TestRenderer.create(<Search />); });
+  try {
+    const list = tree.root.findByType('FlashList' as any);
+    expect(list.props.data).toHaveLength(0);
+    const cards = tree.root.findAllByType('ProductCard' as any);
+    expect(cards.map((card: any) => card.props.row.product_key)).toEqual(matches.slice(0, 4).map(row => row.product_key));
+    act(() => cards[0].props.onPress());
+    expect(router.push).toHaveBeenLastCalledWith({ pathname: '/product/[key]', params: {
+      key: matches[0].product_key, ri: String(matches[0].rate_index), origin: 'rates-comparison',
+    } });
+    act(() => cards[2].props.onPress());
+    expect(router.push).toHaveBeenLastCalledWith({ pathname: '/product/[key]', params: {
+      key: matches[2].product_key, programme: matches[2].public_programme_id, origin: 'rates-comparison',
+    } });
+    const fullList = tree.root.findAllByProps({ title: 'Show saved matches' });
+    expect(fullList).toHaveLength(count > 4 ? 1 : 0);
+    if (count > 4) {
+      act(() => fullList[0].props.onPress());
+      expect(list.props.data.map((row: RateRow) => row.product_key)).toEqual(matches.map(row => row.product_key));
+    }
   } finally { act(() => tree.unmount()); }
 });
 
@@ -221,7 +264,7 @@ test('a verified empty result still offers the normal filter controls', () => {
   act(() => { tree = TestRenderer.create(<Search />); });
   try {
     expect(tree.root.findByType('EmptyState' as any).props.title).toBe('No matching products');
-    expect(tree.root.findAllByProps({ title: 'Reset Rates view' })).toHaveLength(1);
+    expect(tree.root.findAllByProps({ title: 'Clear all filters' })).toHaveLength(1);
     expect(tree.root.findAllByProps({ title: 'Retry' })).toHaveLength(0);
   } finally { act(() => tree.unmount()); }
 });
@@ -625,6 +668,55 @@ test('unlisted entries stay verified product identities without fabricated rates
   } finally { act(() => tree.unmount()); }
 });
 
+test('the Savings catalogue opens beside search without adding a row above ranked results', () => {
+  mockParams = { section: 'Savings' };
+  let tree: any;
+  act(() => { tree = TestRenderer.create(<Search />); });
+  try {
+    const open = tree.root.findByProps({ testID: 'open-deposit-catalogue' });
+    expect(open.parent.type).toBe('Row');
+    expect(open.parent.findByType('SearchBar').props.accessibilityLabel).toBe('Search rates or banks');
+    const products = new Set(mockState.core.sections.Savings.rates.map((rate: RateRow) => rate.product_key));
+    expect(open.props.title).toBe(`All published products · ${products.size}`);
+    act(() => open.props.onPress());
+    expect(router.push).toHaveBeenCalledWith({ pathname: '/catalogue', params: { section: 'Savings', view: 'published' } });
+  } finally { act(() => tree.unmount()); }
+});
+
+test('a new unlisted page mounts its own native list of product identities', () => {
+  mockParams = { section: 'Savings' };
+  mockState.details.products.mortgage = { displayIdentity: { name: 'Mortgage', productCategory: 'RESIDENTIAL_MORTGAGES' } };
+  mockState.details.products.unknown = { displayIdentity: { name: 'Unknown' } };
+  mockState.prefs.includeNonStandard = true;
+  for (let i = 0; i < 24; i++) {
+    const key = 'unlisted-' + String(i).padStart(2, '0');
+    mockState.details.products[key] = { displayIdentity: { name: key, provider: 'Bank', productCategory: 'TRANS_AND_SAVINGS_ACCOUNTS' } };
+  }
+  let tree: any;
+  act(() => { tree = TestRenderer.create(<Search />); });
+  try {
+    act(() => mockSurfaces.get('rates.results').actions['search.filters.open']());
+    const availability = tree.root.findAllByType('SegmentedControl' as any).find((node: any) => node.props.options.some((option: any) => option.value === 'unlisted'));
+    act(() => availability.props.onChange('unlisted'));
+    act(() => mockSurfaces.get('rates.results').actions['search.filters.apply']());
+    const first = tree.root.findByType('FlashList' as any);
+    const binding = (page: number) => JSON.stringify(['unlisted-catalogue', mockState.manifest.tag,
+      mockState.manifest.files.core.sha256, mockState.manifest.files.details.sha256, 'Savings', page]);
+    expect(tree.root.findAllByProps({ testID: binding(1) }).length).toBeGreaterThan(0);
+    const firstKeys = new Set(first.props.data.map((row: { key: string }) => row.key));
+    expect(tree.root.findAllByProps({ testID: 'product-unlisted:unlisted-00' }).length).toBeGreaterThan(0);
+    expect(firstKeys.size).toBe(20);
+    act(() => first.props.ListFooterComponent.props.onPage(2));
+    const second = tree.root.findByType('FlashList' as any);
+    expect(tree.root.findAllByProps({ testID: binding(2) }).length).toBeGreaterThan(0);
+    expect(tree.root.findAllByProps({ testID: binding(1) })).toHaveLength(0);
+    expect(second).not.toBe(first);
+    expect(second.props.ListFooterComponent.props).toMatchObject({ page: 2, total: 24 });
+    expect(second.props.data).toHaveLength(4);
+    expect(second.props.data.every((row: { key: string }) => !firstKeys.has(row.key))).toBe(true);
+  } finally { act(() => tree.unmount()); }
+});
+
 test('listed-rate draft counts are available before applying the catalogue mode switch', async () => {
   mockState.prefs.includeNonStandard = true;
   let tree: any; act(() => { tree = TestRenderer.create(<Search />); });
@@ -703,7 +795,10 @@ test.each([
     expect(actions.props.icon).toBe('ellipsis-horizontal');
     // Every toolbar action carries a short visible label; the sort label lives on Sort.
     expect(controls.map(control => control.props.label)).toEqual(['Filter', 'Advertised', 'Compare', 'Lenders', 'More']);
-    expect(tree.root.findByProps({ testID: 'rates-task-controls' }).findAllByType('AppText' as any)).toHaveLength(0);
+    const taskControls = tree.root.findByProps({ testID: 'rates-task-controls' });
+    // Observation chips may render AppText facts; toolbar actions remain IconAction-only.
+    expect(taskControls.findByProps({ testID: 'rates-observation-header' })).toBeTruthy();
+    expect(controls.every(control => control.type === 'IconAction')).toBe(true);
     expect(tree.root.findByType('FlashList' as any).props.contentContainerStyle.paddingTop).toBe(0);
     act(() => controls[0].props.onPress());
     const filter = tree.root.findByType('FilterSheet' as any);
@@ -824,8 +919,9 @@ test('the Rates icon key describes Home loan symbols without replacing the resul
     expect(menu.props.title).toBe('Icon key');
     const labels = menu.findAllByType('AppText' as any).map((node: any) => node.props.children);
     expect(labels).toEqual(expect.arrayContaining([
-      'Advertised or quoted rate', 'Comparison rate', 'Loan-to-value ratio (LVR)', 'Unresolved conditions', 'Lenders',
+      'Advertised or quoted rate', 'Comparison rate', 'Loan-to-value ratio (LVR)', 'Lenders',
     ]));
+    expect(labels).not.toContain('Unresolved conditions');
     // No row carries a freshness receipt, so the key omits symbols that never vary.
     expect(labels).not.toContain('Freshness');
     act(() => menu.props.onClose());

@@ -109,7 +109,13 @@ test('one release workflow builds both artifacts then publishes without generate
   assert.match(workflow, /android-apk-pair\.mjs publish/);
   assert.match(workflow, /gh run download "\$GITHUB_RUN_ID"/);
   assert.match(workflow, /name: signed-apk-pair-\$\{\{ github\.run_attempt \}\}/);
-  assert.doesNotMatch(workflow, /gh workflow run|publish-readme|follow_with_arm|pull-requests: write|actions: write/);
+  assert.doesNotMatch(workflow, /gh workflow run|publish-readme|follow_with_arm|pull-requests: write/);
+  const auditJob = workflow.match(/^  audit:\n(?:^ +.*\n|^\n)*/m)?.[0] ?? '';
+  assert.doesNotMatch(workflow.replace(auditJob, ''), /actions:\s+write/);
+  assert.match(auditJob, /^    permissions:\n      actions: write\n    env:/m);
+  assert.match(auditJob, /needs: \[build, publish\]/);
+  assert.match(auditJob, /needs\.publish\.outputs\.publication == 'success'/);
+  assert.match(auditJob, /actions\/workflows\/app-explorer\.yml\/dispatches/);
   assert.match(workflow, /paths:[\s\S]*'mobile\/\*\*'/);
   assert.match(workflow, /cancel-in-progress: false/);
   await assert.rejects(access(new URL('../../.github/workflows/mobile-auto-release-on-queue-drain.yml', import.meta.url)), { code: 'ENOENT' });
@@ -135,18 +141,20 @@ test('EAS submission validates an environment-delivered build UUID', async () =>
   assert.doesNotMatch(buildWorkflow, /EAS_NO_VCS/);
   assert.match(
     buildWorkflow,
-    /inputs\.profile == 'preview' &&[\s\S]*bump-android-version-code\.mjs[\s\S]*--github-env "\$GITHUB_ENV"/,
+    /\(inputs\.profile == 'preview' \|\| inputs\.profile == 'production'\) &&[\s\S]*bump-android-version-code\.mjs[\s\S]*--github-env "\$GITHUB_ENV"/,
   );
   assert.match(buildWorkflow, /git diff --exit-code/);
   assert.match(buildWorkflow, /git diff --cached --exit-code/);
-  assert.match(buildWorkflow, /eas env:set preview --name AR_APP_EAS_RELEASE_VERSION/);
-  assert.match(buildWorkflow, /eas env:set preview --name AR_APP_EAS_ANDROID_VERSION_CODE/);
   assert.match(
     buildWorkflow,
-    /EAS_PROFILE" = preview[\s\S]*EAS_PLATFORM" = android[\s\S]*EAS_PLATFORM" = all/,
+    /EAS_PROFILE" = preview[\s\S]*EAS_PROFILE" = production[\s\S]*EAS_PLATFORM" = android[\s\S]*EAS_PLATFORM" = all/,
   );
-  assert.match(buildWorkflow, /eas env:delete preview --variable-name AR_APP_EAS_RELEASE_VERSION/);
-  assert.match(buildWorkflow, /eas env:delete preview --variable-name AR_APP_EAS_ANDROID_VERSION_CODE/);
+  assert.match(buildWorkflow, /eas env:set "\$EAS_PROFILE" --name AR_APP_EAS_RELEASE_VERSION/);
+  assert.match(buildWorkflow, /eas env:set "\$EAS_PROFILE" --name AR_APP_EAS_ANDROID_VERSION_CODE/);
+  assert.match(buildWorkflow, /eas env:delete "\$release_env_profile" --variable-name AR_APP_EAS_RELEASE_VERSION/);
+  assert.match(buildWorkflow, /eas env:delete "\$release_env_profile" --variable-name AR_APP_EAS_ANDROID_VERSION_CODE/);
+  assert.match(buildWorkflow, /group: mobile-eas-build/);
+  assert.doesNotMatch(buildWorkflow, /--env "AR_APP_EAS_/);
   assert.doesNotMatch(buildWorkflow, /inject-eas-release-env\.mjs/);
   assert.doesNotMatch(buildWorkflow, /git restore --source=HEAD -- eas\.json/);
 });

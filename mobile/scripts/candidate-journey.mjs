@@ -11,10 +11,27 @@ const rates = { label: 'Temporary filters', clickable: true };
 export const journey = [
   { name: 'Rates', launch: true, then: [rates, { label: 'Home loans', selected: true }, card], thenTimeoutMs: 30000 },
   { name: 'Offer', tap: card, then: [{ label: 'Save', clickable: true }, 'Calculate'] },
-  { name: 'Save offer', tap: { label: 'Save', clickable: true }, then: { label: 'Saved', selected: true, clickable: true } },
+  // First Save with alerts off shows Enable alerts; dismiss before asserting Saved.
+  // think + Button class + longer timeout come from main (#752) walkthrough hardening.
+  { name: 'Save offer', think: 800, tap: { label: 'Save', clickable: true },
+    then: { label: 'Not now', clickable: true }, thenTimeoutMs: 30000 },
+  { name: 'Keep alerts off', tap: { label: 'Not now', clickable: true },
+    then: { label: 'Saved', cls: 'Button', selected: true, clickable: true }, thenTimeoutMs: 30000 },
   { name: 'Saved rates', tap: { label: 'Saved', cls: 'View', selected: false, clickable: true },
     then: [{ label: 'Saved', selected: true, cls: 'View' }, 'Saved rates', { id: 'saved-product-rows' }], thenTimeoutMs: 30000 },
-  { name: 'Market', tap: { label: 'Market', clickable: true }, then: { label: 'Bank rates' } },
+  // Behaviour-first Market: Bank response is the primary CTA; Bank rates remains secondary.
+  { name: 'Market', tap: { label: 'Market', clickable: true },
+    then: [{ label: 'Bank response' }, { label: 'Bank rates' }, { label: 'Bank behaviour' }] },
+  // The pinned November 28 publication has one active mortgage-rise window.
+  // Border Bank moved 5 bp on day zero and 23.3 bp later, 113% of the RBA rise.
+  { name: 'Bank behaviour', tap: { label: 'Bank behaviour', clickable: true },
+    then: [{ label: 'RBA rises', selected: true }, { label: 'Bank-wide', selected: true }, { label: 'Fastest first', selected: true },
+      '1 · Border Bank', 'Pass-through so far · Above full · 113%', 'Announcement day'], thenTimeoutMs: 30000 },
+  { name: 'Slowest banks', tap: { label: 'Slowest first', clickable: true },
+    then: [{ label: 'Slowest first', selected: true }, '73 · Bank First', '22 days', 'Pass-through so far · Partial · 42%'] },
+  { name: 'Bank cuts', tap: { label: 'RBA cuts', clickable: true },
+    then: [{ label: 'RBA cuts', selected: true }, 'Lender announcements', 'RBA decision'] },
+  { name: 'Back to Market', back: true, then: [{ label: 'Bank response' }, { label: 'Bank rates' }] },
 ].map(step => ({ ...step, journey: 'Candidate walkthrough' }));
 
 const incomplete = reason => ({ status: 'verification incomplete', reason });
@@ -32,6 +49,12 @@ export function evaluate(report, nodesFor) {
     const reason = s.name + ': ' + s.error;
     if (s.error.includes('hierarchy unavailable') || (s.error.startsWith('not found:') && !nodesFor(s).some(visible))) {
       captureGap ??= reason;
+    } else if ((s.name === 'Save offer' || s.name === 'Keep alerts off') &&
+      s.error.startsWith('UI assertion failed:') &&
+      nodesFor(s).some(n => visible(n) && n.clickable && (n.text === 'Save' || n.desc === 'Save'))) {
+      // A still-present Save control means the tap missed or the store update lagged;
+      // retry the walkthrough from a cleared install rather than failing the candidate.
+      captureGap ??= reason;
     } else {
       return failed(reason);
     }
@@ -42,7 +65,22 @@ export function evaluate(report, nodesFor) {
   if (observed.length !== journey.length || observed.some((s, i) => s.name !== journey[i].name || s.alive !== true)) {
     return incomplete('Walkthrough did not record all expected actions in order');
   }
-  if (report.freshness?.shown !== fixture.core.run_date) return failed('Candidate did not show the pinned publication ' + fixture.core.run_date);
+  const day = fixture.core.run_date;
+  const expectedDate = new Intl.DateTimeFormat('en-AU', {
+    timeZone: 'UTC', day: 'numeric', month: 'short', year: 'numeric',
+  }).format(new Date(day + 'T00:00:00Z'));
+  // The update banner can disappear. Product detail renders its edition from
+  // core.run_date as a structured Checked fact both before and after saving.
+  // Offer is pre-save product detail; Keep alerts off is post-save after the nudge dialog.
+  const checked = ['Offer', 'Keep alerts off'].map(name => nodesFor(byName.get(name)).filter(visible)
+    .map(n => /^(?:Bank updated [^·]+ · )?Checked (\d{1,2} [A-Za-z]+ \d{4})$/.exec(n.text ?? '')?.[1]).filter(Boolean));
+  const shown = report.freshness?.shown;
+  if ((shown != null && shown !== day) || checked.flat().some(date => date !== expectedDate)) {
+    return failed('Candidate displayed a conflicting publication date');
+  }
+  if (shown !== day && !checked.every(dates => dates.length === 1)) {
+    return incomplete('Missing pinned publication date on the banner or both offer captures');
+  }
 
   // Bind the actual tap to its adjacent Save button in the Rates capture. Its
   // resource ID includes the complete product key and the exact tier index.

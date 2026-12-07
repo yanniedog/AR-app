@@ -1,15 +1,25 @@
 /** Reviewed feature contracts for comparisons measured by the protected main workflow. */
 import { createHash } from 'node:crypto';
 import { savingsCatalogueFiles, savingsCataloguePath } from './paired-savings-catalogue-scope.mjs';
-import { balanceSource, balanceFiles, balanceScopeVerified } from './paired-tcu-scope.mjs';
+import { balanceSource, balanceFiles, balanceScopeVerified, matchesReviewedChanges } from './paired-tcu-scope.mjs';
 import { lenderWebsiteScope, lenderWebsitePath } from './paired-lender-website-scope.mjs';
+import { rateLegendFiles, rateLegendScopeVerified } from './paired-rate-legend-scope.mjs';
 import { historyFiles } from './paired-history-identity.mjs';
 
 const rates = 'mobile/src/components/rates/RatesWorkspace.tsx';
 const shots = 'mobile/tools/app-explorer/shots.json';
 const copy = 'mobile/src/lib/uiCopy.ts';
 
+const releasedMovementReader = {
+  '.github/workflows/app-explorer.yml': '1d33117707762272ae872886181ee11debee9ae207c4a261fdd6c8a76e4d5884',
+  '.github/workflows/native-financial-session.yml': 'dda7c5c7cb86d8040ea22e0b942d760c93dfa55228dee4b4af05125307ece90c',
+  'mobile/tools/app-explorer/rate_evidence.py': '78137f8c66c8377206c57e9a22fe89e2fbf4c33fbb67b93dbe6fc323c108e35b',
+  'mobile/tools/app-explorer/test_rate_evidence.py': '1bb73e358f8930b597479d7f4e65012b37e9a4bc270e14ffdb2cb8c07b6625b0',
+};
+
 const contracts = [
+  {id: 'released-movement-reader', source: ['mobile/tools/app-explorer/rate_evidence.py'], shared: Object.keys(releasedMovementReader)},
+  {id: 'rate-card-legend', source: ['mobile/src/theme/colors.ts'], shared: rateLegendFiles},
   {id: 'tcu-balance-scope', source: [balanceSource], shared: balanceFiles},
   {
     id: 'rates-filter-paging',
@@ -38,6 +48,8 @@ const contracts = [
 // These jobs are already applicable exact-head gates. Enrolling a PR must not
 // grant a modified runner/permission/condition/command authority over its gate.
 function supplementalWorkflow(file) {
+  if (file.filename.startsWith('.github/workflows/') && Object.hasOwn(releasedMovementReader, file.filename) &&
+      matchesReviewedChanges([file], {[file.filename]: releasedMovementReader[file.filename]})) return true;
   if (!file.filename.startsWith('.github/workflows/')) return true;
   if (file.status !== 'modified' || !file.patch || file.deletions !== 0) return false;
   const added = file.patch.split('\n').filter(line => line.startsWith('+')).map(line => line.slice(1));
@@ -151,9 +163,13 @@ export function pairedScope(files, identity, read) {
     c.source.includes(file.filename) || c.shared.includes(file.filename)
     || (c.id === 'rates-filter-paging' && pagingSearchAssertion(file))))) return null;
   const behaviors = selected.map(c => c.id).sort();
+  if (behaviors.includes('released-movement-reader') && (behaviors.length !== 1 ||
+      files.length !== Object.keys(releasedMovementReader).length || !matchesReviewedChanges(files, releasedMovementReader))) return null;
   if (behaviors.includes('tcu-balance-scope') && !balanceScopeVerified(files, identity, read)) return null;
+  const legend = behaviors.includes('rate-card-legend');
+  if (legend && (behaviors.length !== 1 || !rateLegendScopeVerified(files))) return null;
   const workspace = files.find(file => file.filename === rates);
-  if (workspace && !workspaceHunks(workspace, behaviors)) return null;
+  if (workspace && !legend && !workspaceHunks(workspace, behaviors)) return null;
   return bindScope(files, behaviors);
 }
 

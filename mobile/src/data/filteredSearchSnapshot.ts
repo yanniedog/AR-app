@@ -1,12 +1,14 @@
 import type { CorePayload, DetailsPayload, Manifest, ProductDetail, RateRow, SectionKey } from '../types';
 import type { ProfileFilters } from './profile';
 import type { Filters, MortgageRateMetric, RankMetric, SortKey } from './selectors';
-import { filterRows, sortRows } from './selectors';
+import { filterRows, pipelineSortKey, sortRows } from './selectors';
+import { sortRateRowsByRecentExactMove } from './movedSinceVisit';
 import { rowsForSearchScope } from './taxonomy';
 import { getMandatoryEligibilityRevision, isMandatoryEligibilityReady, mandatoryEligibleRows } from './eligibilityGate';
 import type { SearchIndexPayload } from './detailSearch';
 import type { CoreIntegrityContext } from './sectionIntegrity';
 import { scopedRateConditions, type ScopedRateConditions } from './rateConditions';
+import { ratePageRowFilter } from '../lib/productPageUrl';
 
 export type SearchCoverageFact =
   | { kind: 'matching-set'; state: 'complete'; variants: 'matching'; ranking: 'selected' }
@@ -47,13 +49,22 @@ function freezeDeep<T>(value: T): T {
 export function captureFilteredSearchSnapshot(input: {
   core: CorePayload; manifest: Manifest; details: DetailsPayload; profile: ProfileFilters;
   request: SearchReportRequest; searchIndex?: SearchIndexPayload | null; now?: Date; coreIntegrity?: CoreIntegrityContext | null;
+  /** Page a public rate was read from, as Rates uses for its lender-page check. */
+  sourceUrl?: (productKey: string) => string | null | undefined;
 }): FilteredSearchSnapshot {
   const { core, manifest, details, request } = input;
   if (!isMandatoryEligibilityReady() || core.run_date !== manifest.run_date || details.run_date !== core.run_date) throw Error('Required publication evidence is not ready.');
   if (request.deepSearch && manifest.files.search_index && input.searchIndex?.run_date !== core.run_date) throw Error('The search index is not ready for this publication.');
   const scoped = rowsForSearchScope(core.sections[request.section].rates, request.section, request.path, request.hierarchyScoped);
-  const ordered = sortRows(scoped, request.sort, request.section, request.depositMetric, request.mortgageMetric);
-  const rows = filterRows(ordered, { ...request.filters, query: request.query }, details.products, request.deepSearch ? input.searchIndex : null, request.section);
+  const rankingSort = pipelineSortKey(request.sort);
+  const ordered = sortRows(scoped, rankingSort, request.section, request.depositMetric, request.mortgageMetric);
+  const matched = filterRows(ordered, { ...request.filters, query: request.query }, details.products, request.deepSearch ? input.searchIndex : null, request.section);
+  const ratePage = request.filters.includeUnlinkedProducts ? null : ratePageRowFilter(details.products, input.sourceUrl);
+  const pageMatched = ratePage ? matched.filter(ratePage) : matched;
+  const integrity = input.coreIntegrity ?? null;
+  const rows = request.sort === 'moved'
+    ? sortRateRowsByRecentExactMove(pageMatched, core, integrity, request.section)
+    : pageMatched;
   if (mandatoryEligibleRows(rows).length !== rows.length) throw Error('Requirements changed. Retry export.');
   const keys = [...new Set(rows.map(row => row.product_key))];
   const now = input.now ?? new Date();

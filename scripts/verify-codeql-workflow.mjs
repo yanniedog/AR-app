@@ -19,15 +19,18 @@ function verifyNativeAnalysis(workflow, sources) {
     assert.match(step, /working-directory: mobile\/android/);
     assert.match(step, /set -o pipefail/);
     assert.doesNotMatch(step, /continue-on-error|\|\|\s*true/);
+    assert.match(step, /gradle-with-maven-retry\.sh \.\/gradlew/);
     assert.match(step, /--no-daemon/);
     assert.match(step, /--no-build-cache/);
     assert.match(step, /--info/);
     assert.match(step, /--stacktrace/);
+    assert.match(step, /timeout-minutes: 25/);
   }
-  assert.match(prepare, /timeout-minutes: 10/);
-  assert.match(prepare, /timeout 8m \.\/gradlew help\s/);
+  assert.match(prepare, /gradle-with-maven-retry\.sh \.\/gradlew help\s/);
   assert.doesNotMatch(prepare, /:compile|:assemble|:build/);
   assert.match(compile, /--rerun-tasks/);
+  assert.match(workflow, /cache: gradle/);
+  assert.match(workflow, /chmod \+x scripts\/gradle-with-maven-retry\.sh/);
   assert(sources.length > 0, "native module inventory must not be empty");
   const tasks = new Set(compile.match(/:[\w-]+:compileRelease(?:Kotlin|JavaWithJavac)\b/g));
   // npm postinstall copies our HeadlessTaskController.java into expo-task-manager.
@@ -58,7 +61,8 @@ export function verifyCodeqlWorkflow() {
   assert.throws(() => verifyNativeAnalysis(workflow.replace(":expo-task-manager:compileReleaseJavaWithJavac", ""), sources));
   assert.throws(() => verifyNativeAnalysis(workflow.replace(":expo-background-task:compileReleaseKotlin", ""), sources));
   assert.throws(() => verifyNativeAnalysis(workflow.replace("set -o pipefail", "true"), sources));
-  assert.throws(() => verifyNativeAnalysis(workflow.replace("timeout-minutes: 10", "continue-on-error: true\n        timeout-minutes: 10"), sources));
+  assert.throws(() => verifyNativeAnalysis(workflow.replace("timeout-minutes: 25", "continue-on-error: true\n        timeout-minutes: 25"), sources));
+  assert.throws(() => verifyNativeAnalysis(workflow.replaceAll("gradle-with-maven-retry.sh ./gradlew", "./gradlew"), sources));
   const withoutPreparation = workflow.replace(/      - name: Prepare Android settings dependencies[\s\S]*?(?=      - name: Initialize CodeQL)/, "");
   assert.throws(() => verifyNativeAnalysis(withoutPreparation, sources));
   console.log(`CodeQL workflow verification passed (${sources.length} native module sources plus copied runtime Java and background lifecycle).`);

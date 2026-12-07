@@ -71,7 +71,7 @@ describe('home-loans-ux improvements', () => {
     let tree: any;
     act(() => {
       tree = TestRenderer.create(
-        <MortgageComparisonControls collapsible rows={[]} filters={EMPTY_FILTERS} unverified={0} invalid={false} />,
+        <MortgageComparisonControls collapsible rows={[]} filters={EMPTY_FILTERS} invalid={false} />,
       );
     });
     try {
@@ -94,7 +94,7 @@ describe('home-loans-ux improvements', () => {
     let tree: any;
     act(() => {
       tree = TestRenderer.create(
-        <MortgageComparisonControls collapsible rows={[]} filters={EMPTY_FILTERS} unverified={0} invalid={false} />,
+        <MortgageComparisonControls collapsible rows={[]} filters={EMPTY_FILTERS} invalid={false} />,
       );
     });
     try {

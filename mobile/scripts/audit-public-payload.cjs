@@ -99,7 +99,6 @@ function acquisitionError(message, cause) {
 function unavailableFile(error) {
   return ['ENOENT', 'ENOTDIR', 'EACCES', 'EPERM', 'EIO'].includes(error.code);
 }
-
 async function fetchBytes(source, maxBytes, repo = 'yanniedog/AR-local', transports = [], timeoutMs = 60000) {
   const url = publicationSource(source, repo);
   if (!Number.isSafeInteger(maxBytes) || maxBytes <= 0 || maxBytes > MAX_COMPRESSED) throw new Error('Invalid publication byte limit');
