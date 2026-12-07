@@ -10,11 +10,18 @@ def published_term(value):
     return (' '.join(value.split()) or None) if isinstance(value, str) else None
 
 
+def _interval(source):
+    value = source.get("applicationFrequency")
+    if not isinstance(value, str):
+        return None
+    return re.sub(r"^P0+(?=[1-9]\d*[DMWY]$)", "P", value)
+
+
 def structured_payment(source):
     if source.get("applicationType") == "MATURITY":
         return "at_maturity"
     if source.get("applicationType") == "PERIODIC":
-        return FREQUENCIES.get(source.get("applicationFrequency"))
+        return FREQUENCIES.get(_interval(source))
     return None
 
 
@@ -63,6 +70,13 @@ def payment_agrees(source, payment, term):
     """True when a CDR rate pays interest on the published cadence, False when it contradicts it,
     None when either side states no comparable cadence."""
     bank = structured_payment(source)
+    interval = _interval(source)
+    # Unnamed periodic intervals such as P119D can pay once at the end of
+    # this exact term. Keep the bank's raw frequency in the receipt.
+    if (bank is None and source.get("applicationType") == "PERIODIC" and interval
+            and re.fullmatch(r"P[1-9]\d{0,3}[DMWY]", interval)
+            and interval == source.get("additionalValue") == term):
+        bank = "at_maturity"
     if bank is None or payment in (None, "", "unknown"):
         return None
     if bank == payment:
@@ -77,7 +91,7 @@ def payment_agrees(source, payment, term):
 def payment_state(source, payment, term):
     """Compare explicit payment terms, retaining conflicts within the bank response."""
     bank = structured_payment(source)
-    period = FREQUENCIES.get(source.get('applicationFrequency'))
+    period = FREQUENCIES.get(_interval(source))
     relation = _lump_sum(period, term or source.get('additionalValue'))
     if bank == 'at_maturity' and period and relation is None:
         return 'source_payment_unverified'

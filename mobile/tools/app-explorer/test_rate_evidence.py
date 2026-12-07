@@ -65,6 +65,36 @@ class RegisteredProducts(unittest.TestCase):
                 self.assertEqual((result['payment'], result['paymentState']), (verdict, meaning))
                 self.assertEqual((result['cdrApplicationType'], result['cdrApplicationFrequency']), args[2:4])
 
+    def test_periodic_exact_term_and_zero_padded_frequency(self):
+        # Actual 8 Dec Australian Mutual and Unity Bank term-deposit periods.
+        period = {"applicationType": "PERIODIC", "applicationFrequency": "P119D", "additionalValue": "P119D"}
+        self.assertEqual(payment_state(period, "at_maturity", "P119D"), "value_present")
+        self.assertEqual(payment_state({**period, "applicationFrequency": "P118D"}, "at_maturity", "P119D"),
+                         "source_payment_unverified")
+        self.assertEqual(payment_state({**period, "applicationFrequency": "P01M"}, "monthly", "P119D"), "value_present")
+        self.assertEqual(payment_state(period, "unknown", "P119D"), "source_payment_unverified")
+
+    def test_term_payment_cannot_borrow_another_balance_or_currency(self):
+        from rate_sources import matching_rates
+        row = {"rate_type": "FIXED", "term": "P48M", "balance_min": "100000", "balance_max": "499999"}
+        rate = {"depositRateType": "FIXED", "additionalValue": "P48M", "applicationType": "MATURITY",
+                "applicationFrequency": "P12M", "tiers": [
+                    {"unitOfMeasure": "DOLLAR", "minimumValue": "100000.00", "maximumValue": "499999.00"}]}
+        self.assertEqual(matching_rates("TD", row, [rate], payment=False), [(0, rate)])
+        for other in ({**row, "balance_min": "10000"}, {**row, "currency": "USD"}):
+            self.assertEqual(matching_rates("TD", other, [rate], payment=False), [])
+
+    def test_same_price_cadences_require_unambiguous_source_evidence(self):
+        row = {"provider": "Bank", "product_key": "k", "product_id": "p", "category": "TERM_DEPOSITS",
+               "rate_type": "FIXED", "term": "P48M", "rate": "0.033", "rate_index": 1, "interest_payment": "monthly"}
+        base = {"depositRateType": "FIXED", "additionalValue": "P48M", "rate": "0.033", "applicationType": "PERIODIC"}
+        rates = [{**base, "applicationFrequency": frequency} for frequency in ("P1M", "P12M")]
+        body = json.dumps({"data": {"productId": "p", "productCategory": "TERM_DEPOSITS", "depositRates": rates}}).encode()
+        with patch("rate_sources.fetch", return_value=body):
+            receipt = bank_receipt(("TD", [row]), {"bank": [{"productBaseUri": "https://bank.example"}]})
+        self.assertEqual(receipt["counts"], {"source_payment_unverified": 1})
+        self.assertEqual(receipt["differences"][0]["paymentReason"], "same_price_candidates_disagree")
+
     def test_product_body_must_uniquely_resolve_every_registered_candidate(self):
         records = json.loads((Path(__file__).parent / 'testdata' / 'cdr-register-financial-excerpt-20261129.json').read_text())
         brands = financial_brands(records)

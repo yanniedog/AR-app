@@ -352,3 +352,21 @@ jobs:
           if ! node tools-src/mobile/tools/app-explorer/hide-outdated.mjs "$GITHUB_REPOSITORY" "$issue" "" "$report_id"; then
             echo '::warning::Explorer report posted. Archival will retry on the scheduled sweep.'
           fi
+
+  released-session-verdict:
+    needs: publish
+    if: >-
+      always() && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' &&
+      needs.publish.result == 'success' && contains(fromJSON('["session","full","audit"]'), inputs.mode)
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Verify archived session against the current released APK
+        env:
+          EXPLORER_PUBLISHED_RUN: 'true'
+        run: node mobile/tools/app-explorer/release-session-verdict.mjs >> "$GITHUB_STEP_SUMMARY"
