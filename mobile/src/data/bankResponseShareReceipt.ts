@@ -4,6 +4,8 @@ import {
   type CompactBankResponseWindow,
 } from './bankResponseModel';
 import type { BankResponseEvidence } from './bankResponseEvidence';
+import { rankBankResponseIndex } from './bankResponseIndex';
+import type { BankInsightsPayload } from './bankInsights';
 import { SECTION_ORDER } from '../constants';
 import type { SectionKey } from '../types';
 import {
@@ -15,9 +17,11 @@ import {
   uiChartSection,
 } from '../lib/chartUiCopy';
 import {
+  uiCount,
   uiDate,
   uiJoin,
   uiLabel,
+  uiNumber,
   uiProviderName,
   type UiText,
 } from '../lib/uiCopy';
@@ -39,6 +43,10 @@ export interface BankResponseShareRow {
   unverified: boolean;
   evidence: BankResponseEvidence;
   direction: CompactBankResponseRow['direction'];
+  /** Proprietary Response Index rank when scorable. */
+  rank: number | null;
+  /** Proprietary Response Index 0–100 when scorable. */
+  index: number | null;
 }
 
 /** Point-in-time RBA decision × section bank-response sheet for native share. */
@@ -67,6 +75,8 @@ function toShareRow(
   row: CompactBankResponseRow,
   decisionDate: string,
   decisionDeltaBps: number,
+  rank: number | null = null,
+  index: number | null = null,
 ): BankResponseShareRow {
   return {
     provider: row.provider,
@@ -77,6 +87,8 @@ function toShareRow(
     unverified: row.movePp != null && !row.evidence.firstMoveVerified,
     evidence: row.evidence,
     direction: row.direction,
+    rank,
+    index,
   };
 }
 
@@ -104,10 +116,13 @@ export function buildBankResponseShareReceipt(
   window: CompactBankResponseWindow,
   section: SectionKey,
   sourceDate: string,
+  payload?: Pick<BankInsightsPayload, 'events'> | null,
 ): BankResponseShareReceipt {
   assertShareContext(section, sourceDate, window);
   const decisionDate = window.decision.date;
   const decisionDeltaBps = window.decision.delta_bps;
+  const ranked = rankBankResponseIndex(window, section, payload);
+  const byProvider = new Map(ranked.map((row) => [row.provider, row]));
   return {
     version: 1,
     decisionDate,
@@ -120,7 +135,10 @@ export function buildBankResponseShareReceipt(
     observedThrough: window.observedThrough,
     partialHistory: window.partialHistory,
     open: window.open,
-    rows: window.rows.map((row) => toShareRow(row, decisionDate, decisionDeltaBps)),
+    rows: ranked.map((rankedRow) => {
+      const base = byProvider.get(rankedRow.provider)?.row ?? rankedRow.row;
+      return toShareRow(base, decisionDate, decisionDeltaBps, rankedRow.rank, rankedRow.index);
+    }),
   };
 }
 
@@ -144,7 +162,12 @@ function moveLabel(row: BankResponseShareRow): UiText {
 function shareRowLine(row: BankResponseShareRow, open: boolean, partialHistory: boolean): UiText {
   const compact = asCompactRow(row);
   return uiJoin(
+    row.rank != null ? uiJoin(uiLabel('Rank'), ' ', uiCount(row.rank), ' · ') : null,
     uiProviderName({ provider: row.provider }),
+    ' · ',
+    uiLabel('Response index'),
+    ': ',
+    row.index == null ? uiLabel('Unscored') : uiNumber(row.index),
     ' · ',
     'First move',
     ': ',
@@ -170,6 +193,8 @@ function shareRowLine(row: BankResponseShareRow, open: boolean, partialHistory: 
  */
 export function bankResponseShareText(receipt: BankResponseShareReceipt): UiText {
   const header = uiJoin(
+    uiLabel('Leaderboard'),
+    ' · ',
     'RBA',
     ' · ',
     uiDate(receipt.decisionDate),
@@ -197,6 +222,7 @@ export function bankResponseWindowShareText(
   window: CompactBankResponseWindow,
   section: SectionKey,
   sourceDate: string,
+  payload?: Pick<BankInsightsPayload, 'events'> | null,
 ): UiText {
-  return bankResponseShareText(buildBankResponseShareReceipt(window, section, sourceDate));
+  return bankResponseShareText(buildBankResponseShareReceipt(window, section, sourceDate, payload));
 }
