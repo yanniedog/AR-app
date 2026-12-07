@@ -1056,7 +1056,12 @@ class Explorer {
         const t1 = Date.now();
         sh(`input tap ${x} ${y}`);
         rec = await this.record(`${label} again`, { tapped: rec.tapped, retapped: true, at: [x, y] }, undefined, t1);
-        if (rec.responseMs == null) rec.error = `no reaction to tap on ${JSON.stringify(sel)}`;
+        if (rec.responseMs == null && !step.optional) {
+          // Optional disclosures (Show Fees / Product facts / …) may already be
+          // open or inert on some products; keep unresponsive friction, not a
+          // hard session fail that blocks the candidate walkthrough.
+          rec.error = `no reaction to tap on ${JSON.stringify(sel)}`;
+        }
       }
       await this.postconditions(step, rec);
       // A fresh observation of the original unchecked control makes one retry
