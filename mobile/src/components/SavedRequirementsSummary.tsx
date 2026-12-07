@@ -29,17 +29,18 @@ export const SavedRequirementsSummary = React.memo(function SavedRequirementsSum
   const count = profileSectionCount(profile, section);
   const impact = useMemo(() => count > 0 ? profileRequirementImpact(core, profile, section, products, catalogueRows) : null, [count, core, profile, products, section, catalogueRows]);
   if (count === 0) return null;
-  // Keep the matching fact and recovery actions under the heading so both
-  // "After saved requirements" and Show saved matches stay above the tab bar.
-  // Scope/Catalogue stay below as secondary context.
-  return <View style={{ gap: 6, paddingVertical: 8 }} testID="saved-requirements-summary">
+  // Keep matching facts and Show saved matches under the heading so both stay
+  // above the tab bar. Leave padding under the primary action — a flush hit
+  // target against the tab bar drops emulator taps. Scope/Catalogue stay below.
+  const showMatches = visibleRates === 0 && (impact?.matching?.rates ?? 0) > 0 && onShowMatches;
+  return <View style={{ gap: 6, paddingTop: 8, paddingBottom: showMatches ? 20 : 8 }} testID="saved-requirements-summary">
     <AppText variant="small" weight="700">{uiJoin('Saved requirements', ' · ', uiCount(count))}</AppText>
     {count > 0 ? <>
       <AppText variant="tiny" color="textMuted">{countFacts('After saved requirements', impact?.matching ?? null)}</AppText>
       {visibleRates !== undefined ? <AppText variant="tiny" color="textMuted">{uiJoin('Visible rates', ': ', uiCount(visibleRates))}</AppText> : null}
     </> : null}
     <Row gap={8} style={{ flexWrap: 'wrap' }}>
-      {visibleRates === 0 && (impact?.matching?.rates ?? 0) > 0 && onShowMatches
+      {showMatches
         ? <Button title="Show saved matches" android_ripple={null} onPress={onShowMatches} /> : null}
       {onResetView && visibleRates !== 0 ? <Button title="Reset Rates view" variant="ghost" android_ripple={null} onPress={onResetView} /> : null}
       <Button title="Edit saved requirements" variant="ghost" onPress={onEdit ?? (() => router.push('/profile'))} />

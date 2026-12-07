@@ -1015,6 +1015,7 @@ export default function RatesWorkspace() {
       intentError: null,
       filters: {
         ...EMPTY_FILTERS,
+        includeLowSavingsRates: true,
         ...(includeZeroSavingsRates ? { includeZeroSavingsRates: true } : {}),
       },
       includeNonStandardOverride: true,

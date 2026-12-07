@@ -75,7 +75,10 @@ test('explorer reveals Show saved matches before empty search and priced open', 
   ]);
   assert.equal(reveal.tap.label, 'Show saved matches');
   assert.equal(reveal.scroll, true);
+  assert.equal(reveal.think, 500);
+  assert.equal(reveal.thenTimeoutMs, 25000);
   assert.deepEqual(reveal.then, { id: 'rate-card-Savings', contains: '%' });
+  assert.deepEqual(reveal.gone, { label: 'Show saved matches' });
   assert.equal(steps.indexOf(reconcile) < steps.indexOf(reveal), true);
   assert.equal(steps.indexOf(reveal) < steps.indexOf(narrow), true);
   assert.equal(steps.indexOf(narrow) < steps.indexOf(open), true);

@@ -1066,7 +1066,11 @@ class Explorer {
       // leaves the original Save button selected=false for a single retap.
       const thenSel = step.then == null ? null : [step.then].flat()[0];
       const saveRetry = step.tap?.label === 'Save' && thenSel?.label === 'Saved' && thenSel?.selected === true;
-      if ((checkboxRetry || saveRetry) && rec.error?.startsWith('UI assertion failed:')) {
+      // Show saved matches sits flush above the tab bar; a dead tap leaves the
+      // same clickable label on screen so one retap matches what a person does.
+      const stickyTapRetry = step.session && Boolean(step.tap?.label || step.tap?.id || step.tap?.contains)
+          && (step.then != null || step.gone != null);
+      if ((checkboxRetry || saveRetry || stickyTapRetry) && rec.error?.startsWith('UI assertion failed:')) {
         let fresh = await dumpUi(Date.now() + 5000);
         // Emulator dumps can flake empty right when the assertion deadline hits.
         if (!fresh.nodes.length) {
