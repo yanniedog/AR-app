@@ -1,0 +1,238 @@
+name: deposit-candidate-evidence
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/deposit-candidate-evidence.yml'
+      - 'mobile/app/catalogue.tsx'
+      - 'mobile/src/data/depositCatalogue.ts'
+      - 'mobile/src/data/detailsCatalogue.ts'
+      - 'mobile/src/components/rates/RatesWorkspace.tsx'
+      - 'mobile/src/components/PerformanceAuditRunner.tsx'
+      - 'mobile/src/lib/depositPopulationAudit.ts'
+      - 'mobile/src/lib/auditAppCoverage.ts'
+      - 'mobile/src/lib/performanceAuditCompletion.ts'
+      - 'mobile/src/lib/performanceAuditWorkDiagnostic.ts'
+      - 'mobile/tools/app-explorer/savings_display.py'
+      - 'mobile/tools/app-explorer/deposit*.py'
+      - 'mobile/tools/app-explorer/deposit-candidate-census.sh'
+      - 'mobile/tools/app-explorer/test_savings_display.py'
+      - 'mobile/tools/app-explorer/scripts/session.json'
+      - 'mobile/tools/app-explorer/scripts/journeys.json'
+      - 'mobile/tools/app-explorer/shots.json'
+permissions:
+  contents: read
+concurrency:
+  group: deposit-candidate-evidence-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  candidate-apk:
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 2
+          persist-credentials: false
+      # A PR can change both a screen and its Explorer postcondition. Running
+      # the new journey against the previous release cannot verify that change.
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Build the candidate APK against the live publication
+        working-directory: mobile
+        env:
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          # GitHub selects this test merge. Prove its source tree is exactly
+          # the PR head before executing any candidate build code.
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^2)" = "$HEAD_SHA"
+          if [ "$(git rev-parse 'HEAD^{tree}')" != "$(git rev-parse 'HEAD^2^{tree}')" ]; then
+            echo '::error::Update the PR with the base branch before testing its exact source tree'
+            exit 1
+          fi
+          npm ci --omit=optional --no-audit --no-fund
+          node scripts/ensure-firebase-config.mjs
+          npx --no-install expo prebuild --platform android --no-install
+          cd android
+          chmod +x gradlew
+          chmod +x ../scripts/gradle-with-maven-retry.sh
+          NODE_ENV=production ../scripts/gradle-with-maven-retry.sh ./gradlew :app:assembleRelease -PreactNativeArchitectures=x86_64 --no-daemon --max-workers=2
+          cd "$GITHUB_WORKSPACE"
+          mkdir candidate
+          cp mobile/android/app/build/outputs/apk/release/app-release.apk candidate/app.apk
+          cd candidate
+          sha256sum app.apk > apk.sha256
+          printf '%s\n' "$HEAD_SHA" > source-sha.txt
+          git rev-parse HEAD > build-sha.txt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: explorer-apk-${{ github.event.pull_request.head.sha }}
+          path: candidate/
+          retention-days: 1
+          if-no-files-found: error
+
+  savings-display:
+    needs: candidate-apk
+    runs-on: ubuntu-latest
+    timeout-minutes: 110
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - section: Savings
+            query: ''
+            receipt: Savings
+          - section: TD
+            query: 'Notice Saver'
+            receipt: TD-notice-savers
+          - section: Savings
+            query: ''
+            receipt: Savings-unpriced
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: explorer-apk-${{ github.event.pull_request.head.sha }}
+          path: candidate
+      - name: Verify candidate and enable KVM
+        working-directory: candidate
+        env:
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          test "$(cat source-sha.txt)" = "$HEAD_SHA"
+          test "$(cat build-sha.txt)" = "$GITHUB_SHA"
+          sha256sum -c apk.sha256
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Install native hierarchy reader
+        run: python3 -m pip install --target "$RUNNER_TEMP/savings-census-python" uiautomator2==3.7.1
+      - name: Read each published Savings tier from its visible Android text
+        uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
+        env:
+          PYTHONPATH: ${{ runner.temp }}/savings-census-python
+          DISPLAY_SECTION: ${{ matrix.section }}
+          DISPLAY_RECEIPT: ${{ matrix.receipt }}
+          DISPLAY_QUERY: ${{ matrix.query }}
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          ram-size: 4096M
+          script: bash mobile/tools/app-explorer/deposit-candidate-census.sh
+      - name: Save on-screen evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: savings-display-${{ matrix.receipt }}-${{ github.event.pull_request.head.sha }}
+          path: savings-display/
+          retention-days: 7
+          if-no-files-found: error
+
+  candidate-session:
+    needs: candidate-apk
+    runs-on: ubuntu-latest
+    timeout-minutes: 65
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: explorer-apk-${{ github.event.pull_request.head.sha }}
+          path: candidate
+      - name: Verify live-data candidate and enable KVM
+        env:
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          test "$(cat candidate/source-sha.txt)" = "$HEAD_SHA"
+          test "$(cat candidate/build-sha.txt)" = "$GITHUB_SHA"
+          (cd candidate && sha256sum -c apk.sha256)
+          cp candidate/app.apk app.apk
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Prepare candidate walkthrough from this PR head
+        run: |
+          set -euo pipefail
+          # pull_request ci-run.sh requires release-walkthrough.json before the driver starts.
+          # Build it from this candidate's own session and journey fixtures.
+          cp mobile/tools/app-explorer/scripts/session.json release-session.json
+          cp mobile/tools/app-explorer/scripts/journeys.json release-journeys.json
+          jq -es 'all(.[]; type == "array" and length > 0)' release-session.json release-journeys.json >/dev/null
+          jq -s '.[0] + .[1]' release-session.json release-journeys.json > release-walkthrough.json
+          test -s release-walkthrough.json
+      - uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
+        env:
+          MODE: session
+          AUDIT: live
+          FRESH: true
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          ram-size: 4096M
+          disk-size: 6G
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-snapshot
+          disable-animations: true
+          emulator-boot-timeout: 900
+          script: bash mobile/tools/app-explorer/ci-run.sh
+      - name: Record and check the candidate session
+        env:
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          jq -n --argjson runId "$GITHUB_RUN_ID" --arg tag "candidate-$HEAD_SHA" --arg sourceSha "$HEAD_SHA" \
+            --arg buildSha "$GITHUB_SHA" --arg apkSha256 "$(sha256sum app.apk | cut -d' ' -f1)" \
+            '{ $runId, $tag, $sourceSha, $buildSha, $apkSha256, mode:"session", event:"pull_request" }' > explorer-out/run.json
+          # Match app-ci: friction-only "attention" is green when journeys stay intact.
+          # session-verdict.mjs only fails on crash/ANR/blank/hard jank; attention without a
+          # baseline is expected on a cold emulator and must not block the candidate gate.
+          jq -e '(.session.outcome == "pass" or .session.outcome == "attention") and .driverErrors == 0 and all(.journeyCoverage[]; .failed == 0 and .blocked == 0)' explorer-out/report.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: candidate-session-${{ github.event.pull_request.head.sha }}
+          path: explorer-out/
+          retention-days: 7
+          if-no-files-found: error
+
+  # Advisory in merge policy (scripts/lib/pr-auto-merge-policy.mjs): live CDR findings stay
+  # red here, same as rate-evidence, and never block merge. Matching-code breakage fails
+  # explore / candidate-session instead.
+  candidate-rate-evidence:
+    needs: candidate-session
+    if: always() && needs.candidate-session.result != 'skipped' && needs.candidate-session.result != 'cancelled'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: candidate-session-${{ github.event.pull_request.head.sha }}
+          path: measured
+      - name: Check the candidate against independent bank sources
+        run: |
+          jq '{outcome, error, shownDate, captureBinding, depositPopulation, rowStates, movementStates, bankProductStates, bankRowStates}' measured/rate-evidence.json
+          jq -e '.outcome == "sample_matched"' measured/rate-evidence.json

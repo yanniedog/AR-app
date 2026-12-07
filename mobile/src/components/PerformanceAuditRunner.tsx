@@ -152,6 +152,7 @@ import {
 } from '../lib/performanceAuditLog';
 import { yieldToPaintFrames, yieldToUi } from '../lib/yieldToUi';
 import { appendAuditReturnDiagnostic, captureAuditDiagnostic, scoreAuditTargetProbeEvidence, type AuditDiagnosticStage } from '../lib/performanceAuditDiagnostic';
+import { depositPopulationAudit } from '../lib/depositPopulationAudit';
 import { setPassiveAuditPaused } from '../lib/passiveAudit';
 import { publishPerformanceAuditAfterFinalization } from '../lib/performanceAuditFinalization';
 import { awaitPerformanceAuditWork } from '../lib/performanceAuditWork';
@@ -2787,9 +2788,10 @@ export async function runJourney(
     maxEventLoopLagMs: visibleResponsiveness.maxEventLoopLagMs,
     maxFrameGapMs: visibleResponsiveness.maxFrameGapMs,
   });
+  const population = depositPopulationAudit(journey.id, destinationDiagnostic);
   const status = routeError || errors.journey.length || !backContractMet || readinessStepExpired
     ? 'fail'
-    : worstStatus(latency, scoreAuditTargetProbeEvidence(destinationDiagnostic, journey.expectedSurface));
+    : worstStatus(latency, population?.status ?? 'pass', scoreAuditTargetProbeEvidence(destinationDiagnostic, journey.expectedSurface));
   return {
     id: `journey-${journey.id}-${iteration}`,
     label: `${journey.label} (${iteration})`,
@@ -2853,7 +2855,7 @@ export async function runJourney(
       incidentalRuntimeErrorMessages: errors.incidental.join(' | ') || null,
       // routeError covers navigation timeouts, which a pause can manufacture;
       // only the app's own logged errors count as clock-independent evidence.
-      nonTimingFailure: errors.journey.length > 0 || productDataFailure || (!backContractMet && routeError == null),
+      nonTimingFailure: population?.status === 'fail' || errors.journey.length > 0 || productDataFailure || (!backContractMet && routeError == null),
       stepBudgetOmittedMs: roundMetric((backgroundSettleMs ?? 0) + (originReadinessMs ?? 0)),
       ...responsivenessRecord(visibleResponsiveness),
       ...responsivenessRecord(forwardResponsiveness, 'forward'),

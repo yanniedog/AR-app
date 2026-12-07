@@ -1,12 +1,18 @@
 /** Bounded machine facts only. Financial inputs, queries, identifiers and free
  * text are deliberately outside this diagnostic contract. */
 export const AUDIT_WORK_BOOLEAN_FIELDS = ['catalogueAllLoaded', 'mortgageCriteriaReady', 'mortgageInputsInvalid',
-  'suitabilityReady', 'detailsLoading', 'searchIndexLoading', 'intentPending', 'filterReady', 'focused', 'pricingSnapshotReused', 'filterRowsReused', 'preparingMortgageDefaults', 'mortgageIndexReady'] as const;
+  'suitabilityReady', 'detailsLoading', 'searchIndexLoading', 'intentPending', 'filterReady', 'focused', 'pricingSnapshotReused', 'filterRowsReused', 'searchApplied', 'hierarchyApplied', 'includeRestricted', 'mandatoryEligibilityApplied', 'preparingMortgageDefaults', 'mortgageIndexReady'] as const;
 export const AUDIT_WORK_COUNT_FIELDS = ['pricingRequestRevision', 'workerStarts', 'workerRestarts', 'workerCancellations',
-  'mortgageIndexRows', 'pricingIndexHits', 'pricingIndexMisses', 'pricingIndexPrepared', 'sourceRowCount', 'candidateCount', 'pricedRowCount', 'catalogueProductCount', 'catalogueProgrammeCount', 'schedulerNativeScheduleAttempts', 'schedulerNativeCompleted', 'schedulerNativeFallbacks'] as const;
+  'mortgageIndexRows', 'pricingIndexHits', 'pricingIndexMisses', 'pricingIndexPrepared', 'publishedProducts', 'coreProducts', 'additionalPublicProducts', 'sourceProvidersFailed', 'sourceProvidersPartial', 'pricedProducts', 'scopedProducts', 'matchingProducts', 'matchingRateRows', 'savedRequirementCount', 'temporaryFilterCount', 'sourceRowCount', 'candidateCount', 'pricedRowCount', 'catalogueProductCount', 'catalogueProgrammeCount', 'schedulerNativeScheduleAttempts', 'schedulerNativeCompleted', 'schedulerNativeFallbacks'] as const;
 export const AUDIT_WORK_DURATION_FIELDS = ['candidatePreparationMs', 'pricingResolutionMs', 'mortgageScopeMs', 'pricingMaxSliceMs'] as const;
 export const AUDIT_WORK_STAGES = ['queued', 'candidates', 'resolution', 'scope', 'ready', 'error'] as const;
 export interface AuditWorkDiagnostic {
+  depositSection?: 'Savings' | 'TD';
+  sourceObservation?: 'complete' | 'partial' | 'unverified';
+  sourceProvidersFailed?: number; sourceProvidersPartial?: number;
+  publishedProducts?: number; coreProducts?: number; additionalPublicProducts?: number; pricedProducts?: number; scopedProducts?: number; matchingProducts?: number;
+  matchingRateRows?: number; savedRequirementCount?: number; temporaryFilterCount?: number;
+  searchApplied?: boolean; hierarchyApplied?: boolean; includeRestricted?: boolean; mandatoryEligibilityApplied?: boolean;
   pricingStage?: typeof AUDIT_WORK_STAGES[number];
   pricingErrorStage?: typeof AUDIT_WORK_STAGES[number];
   catalogueStatus?: 'unavailable' | 'loading' | 'ready' | 'error';
@@ -38,6 +44,8 @@ export function publicAuditWorkDiagnostic(value: unknown): AuditWorkDiagnostic |
     }
   }
   for (const field of ['pricingStage', 'pricingErrorStage'] as const) if (AUDIT_WORK_STAGES.includes(source[field] as typeof AUDIT_WORK_STAGES[number])) result[field] = source[field];
+  if (source.sourceObservation === 'complete' || source.sourceObservation === 'partial' || source.sourceObservation === 'unverified') result.sourceObservation = source.sourceObservation;
+  if (source.depositSection === 'Savings' || source.depositSection === 'TD') result.depositSection = source.depositSection;
   if (typeof source.catalogueStatus === 'string' && ['unavailable', 'loading', 'ready', 'error'].includes(source.catalogueStatus)) result.catalogueStatus = source.catalogueStatus;
   if (typeof source.mortgageIndexStatus === 'string' && ['preparing', 'ready', 'unsupported', 'error'].includes(source.mortgageIndexStatus)) result.mortgageIndexStatus = source.mortgageIndexStatus;
   return result as AuditWorkDiagnostic;
