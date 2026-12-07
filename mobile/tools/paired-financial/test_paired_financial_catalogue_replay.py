@@ -303,6 +303,18 @@ class NativePageArchives(unittest.TestCase):
                         census_unpriced(out, core, details, edition, "apk", "source")
 
 class PagerControlGeometry(unittest.TestCase):
+    def test_partially_observed_footer_preserves_full_page_requirement(self):
+        from paired_financial_catalogue_native import required_page_tiers
+        footer = (821, 840, 1996)
+        seen = set(range(1, 821))
+        bottom = set(range(829, 841))
+        self.assertEqual(required_page_tiers(footer, 820, 1996, bottom, seen), 20)
+        for invalid in (bottom | {820}, set(range(821, 842))):
+            with self.assertRaises(ValueError):
+                required_page_tiers(footer, 820, 1996, invalid, seen)
+        with self.assertRaises(ValueError):
+            required_page_tiers((820, 839, 1996), 820, 1996, bottom, seen)
+
     def test_partial_next_uses_fully_visible_numbered_target(self):
         from paired_financial_catalogue_native import page_control
         root = ET.Element("node", bounds="[24,626][1056,4590]")

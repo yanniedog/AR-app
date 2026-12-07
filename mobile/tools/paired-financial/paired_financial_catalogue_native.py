@@ -183,6 +183,15 @@ def observe_website_link(reader, out, targets):
     raise ValueError('Could not see an actual lender website action for the selected product')
 
 
+def required_page_tiers(footer, previous_last, total_expected, observed, seen):
+    first, last, total = footer
+    if (total != total_expected or first != previous_last + 1
+            or not first <= last <= total or len(observed) > last - first + 1
+            or not seen.isdisjoint(observed)):
+        raise ValueError("Native footer or observed tier identities disagree with the frozen catalogue")
+    return last - first + 1
+
+
 def page_control(body, target):
     left, top, right, bottom = rectangle(body)
     for label in ("Next page", f"Page {target}"):
@@ -580,6 +589,7 @@ def run(section, sources, apk, out, sha):
     page = 1
     pages = {}
     prev_range = 0
+    required = 0
     attempts = 0
     identical = 0
     consecutive_missing = 0
@@ -677,19 +687,17 @@ def run(section, sources, apk, out, sha):
                     footer = tuple(int(v.replace(",", "")) for v in m.groups())
                     break
             next_button = next((n for n in body_nodes if text(n) == "Next page"), None)
-            if footer and next_button is not None and rectangle(next_button)[3] <= b:
-                first, last, total = footer
-                if (
-                    total != len(expected)
-                    or first != prev_range + 1
-                    or last - first + 1 != len(keys)
-                    or seen.intersection(keys)
-                ):
-                    raise ValueError(
-                        "Native footer does not describe every unique observed tier on this page"
-                    )
+            at_footer = footer is not None and next_button is not None and rectangle(next_button)[3] <= b
+            if at_footer:
+                claimed = required_page_tiers(footer, prev_range, len(expected), keys, seen)
+                if required and claimed != required:
+                    raise ValueError("Native footer changed during page traversal")
+                required = claimed
+            if required and len(keys) > required:
+                raise ValueError("Native page exposed more tiers than its footer")
+            if at_footer and len(keys) == required:
                 seen.update(keys)
-                prev_range = last
+                prev_range = footer[1]
                 if page == total_pages:
                     if enabled(next_button) or seen != set(expected):
                         raise ValueError("Incomplete terminal catalogue page")
@@ -698,10 +706,14 @@ def run(section, sources, apk, out, sha):
                     raise ValueError("No usable Next control before last page")
                 tap_settled_page(reader, native_id(body), page + 1, evidence, attempts)
                 page += 1
+                required = 0
                 identical = 0
                 last_view = None
                 continue
-            signature = (active, tuple(footprint))
+            # A page switch may preserve the previous scroll offset. Read back
+            # toward the top until every claimed tier has actually been visible.
+            rewind = len(keys) < required
+            signature = (active, rewind, tuple(footprint))
             identical = identical + 1 if signature == last_view else 0
             if identical >= 4:
                 raise ValueError(
@@ -710,14 +722,17 @@ def run(section, sources, apk, out, sha):
             last_view = signature
             x = (l + r) // 2
             height = b - t
+            start, end = t + height * 4 // 5, t + height // 4
+            if rewind:
+                start, end = end, start
             adb(
                 "shell",
                 "input",
                 "swipe",
                 str(x),
-                str(t + height * 4 // 5),
+                str(start),
                 str(x),
-                str(t + height // 4),
+                str(end),
                 "900",
             )
         else:
