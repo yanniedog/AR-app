@@ -208,7 +208,10 @@ jobs:
           jq -n --argjson runId "$GITHUB_RUN_ID" --arg tag "candidate-$HEAD_SHA" --arg sourceSha "$HEAD_SHA" \
             --arg buildSha "$GITHUB_SHA" --arg apkSha256 "$(sha256sum app.apk | cut -d' ' -f1)" \
             '{ $runId, $tag, $sourceSha, $buildSha, $apkSha256, mode:"session", event:"pull_request" }' > explorer-out/run.json
-          jq -e '.session.outcome == "pass"' explorer-out/report.json
+          # Match app-ci: friction-only "attention" is green when journeys stay intact.
+          # session-verdict.mjs only fails on crash/ANR/blank/hard jank; attention without a
+          # baseline is expected on a cold emulator and must not block the candidate gate.
+          jq -e '(.session.outcome == "pass" or .session.outcome == "attention") and .driverErrors == 0 and all(.journeyCoverage[]; .failed == 0 and .blocked == 0)' explorer-out/report.json
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: always()
         with:
@@ -217,6 +220,9 @@ jobs:
           retention-days: 7
           if-no-files-found: error
 
+  # Advisory in merge policy (scripts/lib/pr-auto-merge-policy.mjs): live CDR findings stay
+  # red here, same as rate-evidence, and never block merge. Matching-code breakage fails
+  # explore / candidate-session instead.
   candidate-rate-evidence:
     needs: candidate-session
     if: always() && needs.candidate-session.result != 'skipped' && needs.candidate-session.result != 'cancelled'
