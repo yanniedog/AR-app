@@ -504,6 +504,44 @@ console.log(JSON.stringify(JSON.parse(process.argv[1]).map(auditScreenState)));`
   ]);
 });
 
+function recordedFilterRollback() {
+  const capture = JSON.parse(fs.readFileSync(path.join(dir, 'testdata', '47593568316-filter-keyboard.json'), 'utf8'));
+  const journey = JSON.parse(fs.readFileSync(path.join(dir, 'scripts', 'journeys.json'), 'utf8'));
+  // The old report predates the explicit marker. Replay the expectation declared
+  // by the current journey against its original measured step records.
+  const steps = capture.steps.map((step: {name: string}) => ({
+    ...step, expectKeyboardHidden: journey.find((action: {name: string}) => action.name === step.name)?.expectKeyboardHidden,
+  }));
+  return { ...capture, steps };
+}
+
+it('reports the measured keyboard reopening after filter rollback independently of display names', () => {
+  const capture = recordedFilterRollback();
+  const marked = capture.steps.filter((step: {expectKeyboardHidden?: boolean}) => step.expectKeyboardHidden);
+  expect(marked.map((step: {n: number}) => step.n)).toEqual([50, 52]);
+  // Retain the actual measured bounds, but demonstrate that changing the label
+  // does not disable the explicit expectation.
+  for (const step of marked) step.name = 'Renamed rollback';
+  const result = verdict(capture, null);
+  expect(result.findings.filter((finding: {kind: string}) => finding.kind === 'unexpected-keyboard').map((finding: {step: number}) => finding.step)).toEqual([50, 52]);
+  expect(result.outcome).toBe('fail');
+});
+
+it('reports missing keyboard measurement as an evidence gap rather than a verified reopening', () => {
+  const capture = recordedFilterRollback();
+  // Withhold the measured fields from the original rollback captures to
+  // exercise the absent-evidence contract without inventing a device result.
+  for (const step of capture.steps) {
+    if (step.expectKeyboardHidden) {
+      delete step.keyboardMeasurement;
+      delete step.keyboardBounds;
+    }
+  }
+  const result = verdict(capture, null);
+  expect(result.findings.filter((finding: {kind: string}) => finding.kind === 'keyboard-evidence-gap').map((finding: {step: number}) => finding.step)).toEqual([50, 52]);
+  expect(result.findings.some((finding: {kind: string}) => finding.kind === 'unexpected-keyboard')).toBe(false);
+});
+
 describe('visible rate selection', () => {
   it('selects a fully accessible rate rather than the clipped row from run 47548052527', () => {
     const capture = JSON.parse(fs.readFileSync(path.join(dir, 'testdata', '47548052527-step54-rate-controls.json'), 'utf8'));

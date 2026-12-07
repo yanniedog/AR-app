@@ -65,6 +65,15 @@ export function computeVerdict(report, baseline) {
     if (s.alive === false) add('fail', 'crash', s, `Crashed on "${s.name}"`);
     if (s.anr) add('fail', 'anr', s, `Stopped responding on "${s.name}"`);
     if (s.error) add('fail', 'journey', s, `"${s.name}" failed: ${s.error}`);
+    // The journey explicitly declares a keyboard-free destination, independent
+    // of the display name. Keep missing capture evidence distinct.
+    if (s.expectKeyboardHidden === true) {
+      if (s.keyboardMeasurement !== 'measured') {
+        add('friction', 'keyboard-evidence-gap', s, `Keyboard state unverified after "${s.name}"`);
+      } else if (Array.isArray(s.keyboardBounds) && s.keyboardBounds[3] > s.keyboardBounds[1]) {
+        add('fail', 'unexpected-keyboard', s, `Search keyboard reopened after "${s.name}"`);
+      }
+    }
     if (s.deadEnd) add('fail', 'dead-end', s, `No way back on "${s.name}"`);
     // Cold launch can hydrate the catalogue for well over 15 s and still finish
     // with real content. Treat that as friction; a spinner that never clears,
