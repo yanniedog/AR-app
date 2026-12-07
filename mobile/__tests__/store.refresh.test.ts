@@ -1284,12 +1284,12 @@ describe('store refresh lifecycle', () => {
     });
   });
 
-  it('does not label the installed revision as pending after a failed refresh', async () => {
+  it.each([null, '2026-12-08'])('preserves the known pending date %s when the manifest cannot be fetched', async pending => {
     const installed = revisionManifest(1);
-    useStore.setState({ source: 'remote', manifest: installed });
+    useStore.setState({ source: 'remote', manifest: installed, pendingIngestRunDate: pending });
     mockFetchManifest.mockRejectedValueOnce(new Error('network error'));
     await expect(useStore.getState().refresh({})).resolves.toBe(false);
-    expect(useStore.getState()).toMatchObject({ manifest: installed, pendingIngestRunDate: null, refreshOutcome: 'failure' });
+    expect(useStore.getState()).toMatchObject({ manifest: installed, pendingIngestRunDate: pending, refreshOutcome: 'failure' });
   });
 
   it('clears refreshing without claiming offline on a non-network downloadCore failure', async () => {

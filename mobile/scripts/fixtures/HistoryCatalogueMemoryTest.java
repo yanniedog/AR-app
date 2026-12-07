@@ -91,7 +91,14 @@ public final class HistoryCatalogueMemoryTest {
     // The identical payload must still be installable through the bounded file path.
     File directory = Files.createTempDirectory("ar-inflate-test").toFile();
     try {
+      File interrupted = File.createTempFile("ar-inflate-", ".tmp", directory);
+      File recent = File.createTempFile("ar-inflate-", ".tmp", directory);
+      File unrelated = File.createTempFile("other-", ".tmp", directory);
+      if (!interrupted.setLastModified(1) || !unrelated.setLastModified(1)) throw new AssertionError("test mtime");
       File file = HistoryCodec.inflatePayloadToFile(largeBytes, oversizedLength, -1, directory);
+      if (interrupted.exists() || !recent.exists() || !unrelated.exists()) throw new AssertionError("wrong spool cleanup");
+      Files.delete(recent.toPath());
+      Files.delete(unrelated.toPath());
       try (FileInputStream input = new FileInputStream(file)) {
         MessageDigest fileHash = MessageDigest.getInstance("SHA-256");
         int n;
