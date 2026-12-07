@@ -169,6 +169,7 @@ export default function Settings() {
     auditPreferenceSnapshot.current = null;
     await restorePerformanceAuditPreferences(snapshot, {
       setPrefs,
+      ensureDetails: () => useStore.getState().ensureDetails(),
       ensureSearchIndex: () => useStore.getState().ensureSearchIndex(),
       ensureHistoryBanks: () => useStore.getState().ensureHistoryBanks(),
       ensureBankInsights: () => useStore.getState().ensureBankInsights(),

@@ -77,6 +77,8 @@ test('empty catalogue still exposes hidden saved values, unrecognised features a
     expect(onChange.mock.calls[0][0].accountFeatures).toEqual(['OFFSET', 'CARD_ACCESS']);
     act(() => tree.root.findAllByType('Button').find((n: any) => n.props.title === 'Clear Home loans requirements').props.onPress());
     expect(onChange.mock.calls[1][0]).toMatchObject({ rateTypes: [], lvrTiers: [], depositKinds: ['BONUS'], accountFeatures: ['CARD_ACCESS', 'LEGACY_FEATURE'] });
+    act(() => tree.root.findAllByType('Button').find((n: any) => n.props.title === 'Clear Savings requirements').props.onPress());
+    expect(onChange.mock.calls[2][0]).toMatchObject({ rateTypes: ['OLD_TYPE'], depositKinds: [], accountFeatures: ['OFFSET', 'LEGACY_FEATURE'] });
   } finally { act(() => tree.unmount()); }
 });
 
@@ -104,13 +106,13 @@ test.each([10, 20] as const)('pager %i exposes range, numbered selection and all
   } finally { act(() => tree.unmount()); }
 });
 
-test('shared features are edited once with both affected categories visible', () => {
+test('a stale Digital banking selection is removable and no longer offered as a shared requirement', () => {
   mockCore = core([]); let tree: any;
   act(() => { tree = TestRenderer.create(<ProfileEditor sections={['Mortgage', 'Savings', 'TD']}
     value={{ ...EMPTY_PROFILE, accountFeatures: ['DIGITAL_BANKING'] }} onChange={jest.fn()} />); });
   try {
     expect(chips(tree.root).filter((node: any) => node.props.label === 'Digital banking')).toHaveLength(1);
-    expect(tree.root.findAllByType('AppText').some((node: any) => String(node.props.children).includes('Savings accounts / Term deposits'))).toBe(true);
+    expect(tree.root.findAllByType('AppText').some((node: any) => String(node.props.children).includes('Savings accounts / Term deposits'))).toBe(false);
   } finally { act(() => tree.unmount()); }
 });
 

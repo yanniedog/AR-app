@@ -84,7 +84,7 @@ export async function prepareBankRateHistoryAfterPaint(
       const DETAILS_LOAD_MS = 60_000;
       while (get().detailsLoading && !detailsReadyForCore()
           && Date.now() - detailsLoadStarted < DETAILS_LOAD_MS) {
-        await yieldToUi(0);
+        await yieldToUi(25);
         if (!isCurrent()) return;
       }
     }

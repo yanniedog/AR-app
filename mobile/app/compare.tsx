@@ -15,7 +15,8 @@ import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native'
 import { BankAvatar } from '../src/components/BankAvatar';
 import { EmptyState, ScreenSkeleton } from '../src/components/feedback';
 import { ComparisonDisclosures, PersonalCostComparisonDisclosure, publishedItemCount } from '../src/components/product/ComparisonDisclosures';
-import { uiDetailItem, uiProductFactValue } from '../src/lib/productUiFacts';
+import { uiDetailItem, uiProductFactValue, uiStandardizedProductFact } from '../src/lib/productUiFacts';
+import { getStandardizedDetail, isValidStandardizedFact } from '../src/data/standardizedProductDetail';
 import { CanonicalTermsComparison } from '../src/components/product/CanonicalTermsComparison';
 import { ProductEvidenceCriteriaComparison } from '../src/components/product/ProductEvidenceCriteriaComparison';
 import { ComparableProductFacts } from '../src/components/product/ComparableProductFacts';
@@ -25,7 +26,9 @@ import { PortfolioComparison } from '../src/components/product/PortfolioComparis
 import { rateMovesForCore } from '../src/data/exactRateMove';
 import { ProductRateChangeLine } from '../src/components/product/ProductRateChangeLine';
 import { Screen } from '../src/components/Screen';
+import { PressFeedback } from '../src/components/PressFeedback';
 import { AppText, Badge, Button, Card, Divider, Row } from '../src/components/ui';
+import { openProduct } from '../src/lib/nav';
 import { SECTIONS } from '../src/constants';
 import {
   formatBalanceRange,
@@ -90,6 +93,31 @@ function publishedItemValues(items: DetailItem[] | undefined, group: 'Fees' | 'E
     const part = value === 'Included' ? fact.label : uiJoin(fact.label, ': ', value);
     return index ? [uiLabel(' · '), part] : [part];
   }));
+}
+
+function compareDetailValues(detail: ProductDetail | undefined, legacyField: 'fees' | 'eligibility' | 'features', group: 'Fees' | 'Eligibility' | 'Features'): UiCopy {
+  const standardized = getStandardizedDetail(detail);
+  if (standardized) {
+    const kind = group === 'Fees' ? 'fee' : group === 'Eligibility' ? 'eligibility' : 'feature';
+    const matching = standardized.facts.filter(fact => isValidStandardizedFact(fact) && fact.kind === kind);
+    if (!matching.length) return uiLabel('Unknown');
+    return uiJoin(...matching.flatMap((item, index) => {
+      const fact = uiStandardizedProductFact(item);
+      const value = uiProductFactValue(fact);
+      const part = value === 'Included' ? fact.label : uiJoin(fact.label, ': ', value);
+      return index ? [uiLabel(' · '), part] : [part];
+    }));
+  }
+  return publishedItemValues(detail?.[legacyField], group);
+}
+
+function compareConstraintsCount(detail: ProductDetail | undefined): UiCopy {
+  const standardized = getStandardizedDetail(detail);
+  if (standardized) {
+    const count = standardized.facts.filter(fact => isValidStandardizedFact(fact) && fact.kind === 'constraint').length;
+    return count ? uiCount(count) : uiLabel('Unknown');
+  }
+  return publishedItemCount(detail?.constraints);
 }
 
 function comparisonIssueCopy(issue: CompareSelectionIssue): { title: UiCopy } {
@@ -298,10 +326,10 @@ export default function Compare() {
       ? (['Listed balance', 'CDR balance', 'Bank brochure balance', 'Balance scope'] as const).filter(label => entries.some(e => balanceScopeFacts(e.row).some(fact => fact.label === label))).map(label => ({
         label: uiLabel(label), get: (e: Entry) => balanceScopeFacts(e.row).find(fact => fact.label === label)?.value ?? uiLabel('Unknown'),
       })) : []),
-    { label: uiLabel("Fees"), get: (e) => publishedItemValues(detailFor(e)?.fees, 'Fees'), tall: true },
-    { label: uiLabel("Eligibility"), get: (e) => publishedItemValues(detailFor(e)?.eligibility, 'Eligibility'), tall: true },
-    { label: uiLabel("Features"), get: (e) => publishedItemValues(detailFor(e)?.features, 'Features'), tall: true },
-    { label: uiLabel("Constraints"), get: (e) => publishedItemCount(detailFor(e)?.constraints) },
+    { label: uiLabel("Fees"), get: (e) => compareDetailValues(detailFor(e), 'fees', 'Fees'), tall: true },
+    { label: uiLabel("Eligibility"), get: (e) => compareDetailValues(detailFor(e), 'eligibility', 'Eligibility'), tall: true },
+    { label: uiLabel("Features"), get: (e) => compareDetailValues(detailFor(e), 'features', 'Features'), tall: true },
+    { label: uiLabel("Constraints"), get: (e) => compareConstraintsCount(detailFor(e)) },
     // Calendar-day formatting: UTC-midnight parsing shows the previous day west of UTC.
     { label: uiLabel("Last updated"), get: (e) => uiDate(e.row.last_updated?.slice(0, 10) || core.run_date) },
   ];
@@ -394,19 +422,26 @@ export default function Compare() {
                   accessibilityLabel={uiJoin(uiProviderName(entry.row), ' · ', uiProductName(entry.row), ' · ', uiCount(idx + 1), ' / ', uiCount(entries.length))}
                   style={styles.compactCard}
                 >
-                  <Row gap={12} style={styles.compactProductHeader}>
-                    <BankAvatar
-                      provider={entry.row.provider}
-                      size={36}
-                      renderStateId={logoIds[idx]}
-                      onRenderStateChange={logoReadiness.onLogoRenderStateChange}
-                    />
-                    <View style={styles.compactProductTitle}>
-                      <AppText variant="body" weight="700">{uiProductName(entry.row)}</AppText>
-                      <AppText variant="small" color="textMuted">{uiProviderName(entry.row)}</AppText>
-                    </View>
-                    {isBest ? <Badge label={uiLabel(lowerIsBetter ? "Lowest rate" : "Highest rate")} tone={bestTone} /> : null}
-                  </Row>
+                  <PressFeedback
+                    accessibilityRole="button"
+                    accessibilityLabel={uiJoin(uiProviderName(entry.row), ' · ', uiProductName(entry.row))}
+                    onPress={() => openProduct(entry.row.product_key, entry.row.rate_index, entry.row.public_programme_id)}
+                    style={{ minHeight: 48, justifyContent: 'center' }}
+                  >
+                    <Row gap={12} style={styles.compactProductHeader}>
+                      <BankAvatar
+                        provider={entry.row.provider}
+                        size={36}
+                        renderStateId={logoIds[idx]}
+                        onRenderStateChange={logoReadiness.onLogoRenderStateChange}
+                      />
+                      <View style={styles.compactProductTitle}>
+                        <AppText variant="body" weight="700">{uiProductName(entry.row)}</AppText>
+                        <AppText variant="small" color="textMuted">{uiProviderName(entry.row)}</AppText>
+                      </View>
+                      {isBest ? <Badge label={uiLabel(lowerIsBetter ? "Lowest rate" : "Highest rate")} tone={bestTone} /> : null}
+                    </Row>
+                  </PressFeedback>
 
                   <View style={styles.compactRateBlock}>
                     <AppText variant="tiny" color="textFaint">

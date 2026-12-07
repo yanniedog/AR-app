@@ -40,7 +40,7 @@ const ROUTE_OWNERS: Record<string, PrimaryTabRouteName> = {
   catalogue: 'browse', compare: 'browse', 'rate-receipt': 'browse',
   watchlist: 'watchlist', saved: 'watchlist',
   market: 'market', 'bank-rates': 'market', passthrough: 'market',
-  research: 'market', trends: 'market', 'rba-response': 'market', rba: 'market',
+  research: 'market', trends: 'market', 'bank-behaviour': 'market', 'rba-response': 'market', rba: 'market',
   tools: 'browse', calculator: 'browse', projections: 'browse',
   'calculation-receipt': 'browse', profile: 'browse', settings: 'browse',
   about: 'browse', terms: 'browse', 'third-party-notices': 'browse',
@@ -50,12 +50,12 @@ const ROUTE_OWNERS: Record<string, PrimaryTabRouteName> = {
 /** Ownership is independent of the journey; stack Back still returns to the caller. */
 export function resolveActiveTab(pathname: string): PrimaryTabRouteName | null {
   const path = normalizeAppPath(pathname);
-  if (path === '/') return 'browse';
+  if (path === '/') return 'market';
   const root = path.split('/')[1];
   return Object.hasOwn(ROUTE_OWNERS, root) ? ROUTE_OWNERS[root] : null;
 }
 
 export function isPrimaryTabRootPath(pathname: string, route: PrimaryTabRouteName): boolean {
   const path = normalizeAppPath(pathname);
-  return path === `/${route}` || (route === 'browse' && path === '/');
+  return path === `/${route}` || (route === 'market' && path === '/');
 }

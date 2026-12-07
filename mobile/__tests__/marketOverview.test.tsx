@@ -19,6 +19,9 @@ jest.mock('../src/components/BankInsights', () => ({ BankMovesFeed: jest.require
   mockFeedRenders();
   return jest.requireActual('react').createElement('BankMovesFeed', props);
 }), MoversLeaderboard: 'MoversLeaderboard' }));
+jest.mock('../src/components/market/BankFavourabilityBoard', () => ({
+  BankFavourabilityBoard: 'BankFavourabilityBoard',
+}));
 jest.mock('../src/components/Screen', () => ({ ScreenScrollView: 'ScreenScrollView' }));
 jest.mock('../src/components/controls', () => ({ SegmentedControl: 'SegmentedControl' }));
 jest.mock('../src/components/feedback', () => ({ ScreenSkeleton: 'ScreenSkeleton' }));
@@ -179,7 +182,9 @@ test('movements data probe stays pending until cooperative suitability filtering
   try {
     const pendingProbe = mockSurfaces.get('market.overview').probes.find((item: any) => item.id === 'market.movements.data');
     expect(pendingProbe.status).toBe('pending');
-    expect(tree.root.findAllByType('AppText').map((n: any) => String(n.props.children)).join(' ')).not.toContain('No movements');
+    const pendingCopy = tree.root.findAllByType('AppText').map((n: any) => String(n.props.children)).join(' ');
+    expect(pendingCopy).not.toContain('No observations');
+    expect(pendingCopy).not.toContain('No movements');
     await act(async () => { resolveFilter(mockState.bankInsights); });
     const readyProbe = mockSurfaces.get('market.overview').probes.find((item: any) => item.id === 'market.movements.data');
     expect(readyProbe.status).toBe('ready');
@@ -202,8 +207,33 @@ test('Bank response navigation is available while overview filtering is still pe
     expect(surface.probes.find((probe: any) => probe.id === 'market.movements.data').status).toBe('pending');
     const response = tree.root.findAllByType('Button').find((node: any) => node.props.title === 'Bank response')!;
     expect((response.props as any).disabled).not.toBe(true);
-    act(() => surface.actions['market.response.open']());
+    expect((response.props as any).variant).toBe('primary');
+    expect(typeof (response.props as any).onPress).toBe('function');
+    act(() => (response.props as any).onPress());
     expect(router.push).toHaveBeenCalledWith({ pathname: '/rba-response', params: { section: expect.any(String) } });
     expect(mockSurfaces.get('market.overview').probes.find((probe: any) => probe.id === 'market.movements.data').status).toBe('pending');
+    expect(surface.actions['market.response.open']).toBeDefined();
   } finally { act(() => tree.unmount()); ready.mockRestore(); cooperative.mockRestore(); }
+});
+
+test('Market leads with open movers ahead of the recent-movements feed', async () => {
+  readyCalendarState();
+  const ready = jest.spyOn(navigationReady, 'useNavigationContentReady').mockReturnValue(true);
+  const projection = jest.spyOn(bankData, 'filterBankInsightsForSuitabilityCooperatively').mockImplementation(async payload => payload ?? null);
+  let tree!: MarketTestRenderer;
+  await act(async () => { tree = TestRenderer.create(<Market />) as MarketTestRenderer; });
+  try {
+    await act(async () => { await Promise.resolve(); });
+    const response = tree.root.findAllByType('Button').find((node: any) => node.props.title === 'Bank response')!;
+    expect((response.props as any).variant).toBe('primary');
+    const movers = tree.root.findAllByType('Disclosure').find((node: any) => node.props.title === '30-day movers')!;
+    expect((movers.props as any).open).toBe(true);
+    expect(tree.root.findAllByType('MoversLeaderboard')).toHaveLength(1);
+    const headings = tree.root.findAllByType('SectionHeading').map((node: any) => node.props.title);
+    expect(headings).toEqual(['Recent movements']);
+    // Source order: open movers disclosure is declared before the movements feed section.
+    const source = require('fs').readFileSync(require.resolve('../src/components/market/MarketOverview'), 'utf8');
+    expect(source.indexOf('title="30-day movers"')).toBeLessThan(source.indexOf('title="Recent movements"'));
+    expect(source).toMatch(/useState\(true\)/);
+  } finally { act(() => tree.unmount()); ready.mockRestore(); projection.mockRestore(); }
 });

@@ -153,18 +153,33 @@ describe('filter matching helpers', () => {
     expect(rowsForSearchSubscription(core(rows), sub)).toHaveLength(1);
   });
 
-  test('does not apply the installed edition to old search eligibility', () => {
+test('does not apply the installed edition to old search eligibility', () => {
     const rows = [mk({ product_key: 'A|1', provider: 'Bank A' })];
     const filters = normalizeFilterSnapshot({} as Parameters<typeof normalizeFilterSnapshot>[0]);
     const sub = makeSearchSubscription({ section: 'Mortgage', query: '', path: [], hierarchyScoped: false, filters });
     setSuitabilityAllowed(new Set(['A|1']));
     try {
       expect(rowsForSearchSubscription(core(rows), sub, { 'A|1': { eligibility: [{ label: 'STAFF' }] } })).toEqual([]);
-      expect(rowsForSearchSubscription(core(rows), sub, {})).toEqual(rows);
+      // null details leave the lender-page filter off so this asserts eligibility only.
+      expect(rowsForSearchSubscription(core(rows), sub, null)).toEqual(rows);
       expect(rowsForSearchSubscription(core(rows), sub, null, new Set())).toEqual([]);
     } finally {
       setSuitabilityAllowed(null);
     }
+  });
+
+  test('search alerts keep the lender-page restriction unless the saved search opted out', () => {
+    const rows = [mk({ product_key: 'A|1', provider: 'Bank A' }), mk({ product_key: 'B|1', provider: 'Bank B' })];
+    const details = { 'A|1': { links: { overview: 'https://www.anz.com.au/personal/bank-accounts/savings-accounts/online-saver/' } }, 'B|1': { links: {} } };
+    const snapshot = { providers: [], rateTypes: [], lvrTiers: [], repaymentTypes: [], loanPurposes: [], depositKinds: [],
+      interestPayments: [], accountFeatures: [], eligibilityCriteria: [], includeNonStandard: true };
+    const sub = (filters: typeof snapshot & { includeUnlinkedProducts?: boolean }) => makeSearchSubscription({
+      section: 'Mortgage', path: [], hierarchyScoped: false, query: '', filters: normalizeFilterSnapshot(filters) });
+    expect(rowsForSearchSubscription(core(rows), sub(snapshot), details).map(row => row.product_key)).toEqual(['A|1']);
+    expect(rowsForSearchSubscription(core(rows), sub({ ...snapshot, includeUnlinkedProducts: true }), details)).toHaveLength(2);
+    expect(rowsForSearchSubscription(core(rows), sub(snapshot), null)).toHaveLength(2);
+    expect(rowsForSearchSubscription(core(rows), sub(snapshot), details, null, key => key === 'B|1' ? 'https://www.anz.com.au/rates/' : undefined)).toHaveLength(2);
+    expect(normalizeFilterSnapshot({ ...snapshot, includeUnlinkedProducts: true }).includeUnlinkedProducts).toBe(true);
   });
 
   test('saved search stores display sort without duplicating alert identity', () => {

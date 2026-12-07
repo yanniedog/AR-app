@@ -1,6 +1,7 @@
+import { decimalText, publicDecimal, PUBLIC_ONE, PUBLIC_ZERO } from '../data/publicRateDecimal';
 import { useCallback, useEffect, useState, type ReactElement } from 'react';
 import type { Subscription } from '../data/subscriptions';
-import type { CorePayload, DetailItem, DetailsPayload, ProductSourceDocument, NormalizedProductFact } from '../types';
+import type { CorePayload, DetailItem, DetailsPayload, ProductSourceDocument, NormalizedProductFact, StandardizedProductFact } from '../types';
 import { SECTION_KEYS } from '../types';
 import { StandardUrl } from './standardUrl';
 import type { EligibilityScenario, ScenarioRole } from '../data/eligibilityContracts/facts';
@@ -11,7 +12,7 @@ import type { MortgageInputs } from '../data/mortgageContracts/types';
 import type { RateRow, SectionKey } from '../types';
 import { validFact, validDefinition, validProvenance, safeId, type CustomerAnswer, type InputDefinition, type NegotiatedTerm } from '../data/customerProfile';
 import { THIRD_PARTY_NOTICES } from '../content/thirdPartyNotices';
-import { LENDER_ARTWORK_TERMS, OPTIONAL_DIAGNOSTICS_TERMS } from './privacyPolicy';
+import { LENDER_ARTWORK_TERMS, OPERATOR_TERMS, OPTIONAL_DIAGNOSTICS_TERMS } from './privacyPolicy';
 import { Decimal } from './productTermsEngine/decimal';
 import type { CustomerQuestionBinding } from './customerQuestionBinding';
 import type { BackgroundWorkSnapshot } from './backgroundPayloadWork';
@@ -22,7 +23,11 @@ import type { CurrentProductOption } from '../data/scenarioCatalog';
 
 /** Reviewed actions, field names, statuses and fact units. Never explanatory prose. */
 export const UI_LABELS = [
-  'Balance unverified', 'Listed balance', 'CDR balance', 'Bank brochure balance', 'Balance scope', 'No upper limit', 'No lower limit',
+  'Listed balance', 'CDR balance', 'Bank brochure balance', 'Balance scope', 'No upper limit', 'No lower limit',
+  'RBA decision', 'Lender announcements', 'Lender announcement', 'Variable home loans', 'Standard variable home loans', 'Westpac Life · Bonus rate included', 'Westpac eSaver · New online customers · Five-month introductory rate', 'RBA cut', '25 bp', 'Effective date',
+  'Pass-through so far', 'Through', 'Decision in progress',
+  'Bank behaviour', '28-day estimates', 'Bank-wide', 'Bank-wide advertised rates', 'Near full', 'Timing rank', 'Latest decision', 'RBA rises', 'RBA cuts', 'Fastest first', 'Slowest first', 'Sustained responses', 'No sustained move', 'No typical delay', 'Pass-through', 'Announcement day', 'Above full', 'No material change', 'Advertised rates', 'Insufficient history', 'Opposite direction', 'Same day', 'Full', 'Partial',
+  'All published products', 'All published rates', 'Matches saved requirements', 'Outside saved requirements', 'Saved match unverified', 'Balance unverified',
   'Reference product', 'Exact scope',
   'Any', 'Timeframe', 'Scenarios', '3M', '1Y', '5Y', '10Y', '20Y', '30Y', '40Y', '50Y',
   'Source criteria', 'Selected products only', 'Search selected products', 'Matching records', 'Typed records', 'Source-only records',
@@ -49,8 +54,8 @@ export const UI_LABELS = [
   'Unverified details', 'Quarantined tiers', 'History days', 'Daily gaps', 'Rendered coverage', 'Chart gaps', 'Processing gaps', 'Source unavailable',
   '', '—', '·', ':', '/', '→', '↑', '↓', '%', '$', '#', '(', ')', '+', '−', '–', ' ', ' · ', ', ', ' — ', ' / ', ': ', '<', '>', '≤', '≥',
   'Rates', 'Saved', 'Market', 'Account', 'Profile', 'Settings', 'About',
-  'Show saved matches', 'Visible rates', 'Include low savings rates', 'Saved requirements', 'Temporary filters', 'After saved requirements', 'All screens', 'Catalogue',
-  'Edit saved requirements', 'Clear Home loans requirements', 'Clear all saved requirements',
+  'Outside standard view', 'Show saved matches', 'Visible rates', 'Include low savings rates', 'Include zero savings rates', 'Includes zero rates', 'Saved requirements', 'Temporary filters', 'After saved requirements', 'All screens', 'Catalogue',
+  'Edit saved requirements', 'Clear Home loans requirements', 'Clear Savings requirements', 'Clear all filters', 'Clear all filters and saved requirements', 'Clear Term deposits requirements', 'Only rates on lender website', 'Clear all saved requirements',
   'Reset temporary filters', 'Reset Rates view', 'Other saved selections',
   'Updating', 'Previous results',
   'Rates per page', 'Products per page', 'Page', 'First', 'Previous', 'Next', 'Last',
@@ -86,7 +91,7 @@ export const UI_LABELS = [
   'results', 'rates', 'banks', 'products', 'Selected', 'All', 'Matches', 'Bank', 'Product',
   'Banks', 'Products', 'Rate details', 'Terms', 'Conditions', 'Source',
   'Source unverified', 'Published', 'Observed', 'Checked', 'As at', 'Cached', 'Offline',
-  'Online', 'Live', 'Local', 'Partial', 'Complete', 'Coverage', 'Core', 'Details', 'History', 'Data',
+  'Online', 'Live', 'Local', 'Partial', 'Complete', 'Omitted', 'Coverage', 'Core', 'Details', 'History', 'Data',
   'LVR', 'Balance', 'Minimum', 'Maximum', 'Term', 'Months', 'Years', 'months', 'years',
   'month', 'year', 'mo', 'yr', 'days', 'bps', 'AUD', 'per month', 'per year', 'at maturity',
   'Variable', 'Fixed', 'P&I', 'Principal & interest', 'Interest only', 'Owner occupied', 'Investor',
@@ -129,6 +134,8 @@ export const UI_LABELS = [
   'Lender profile', 'Lenders', 'Average', 'Movers', 'Basis', 'Median advertised',
   'Leading advertised', 'Advertised spread', 'Response', 'Response window', 'Window',
   'Open window', 'Closed window', 'Full pass-through', 'No observed move', 'Fastest response',
+  'Response index', 'Leaderboard', 'Unscored', 'Products moved', 'After decision',
+  'Customer benefit', 'Magnitude', 'Timing', 'vs peers', 'bp·days', 'Favourable', 'Adverse',
   'Delayed', 'Timing unknown', 'Zoom in', 'Zoom out', 'Reset zoom', 'Clear selection',
   'Inflation expectations', 'Underlying inflation', 'Headline CPI', 'Unemployment',
   'Participation', 'Jobs growth', 'Wages', 'Market 1Y expectations', 'Consumer expectations',
@@ -160,7 +167,7 @@ export const UI_LABELS = [
   'Lender quote / approval', 'Limits', 'Loan growth · Interest exceeds repayment',
   'Lower / base / higher', 'Lower scenario', 'LVR · Balance · Repayment · Term · Bonus · Package',
   'Market research', 'Market rate range', 'Market median', 'Market mean', 'Match / gap basis', 'Matched observed rate', 'Matching details unavailable',
-  'Matching rates', 'Missing details', 'Model facts', 'Monthly', 'Monthly nominal / maturity',
+  'Matching rates', 'Missing details', 'Model facts', 'Monthly', 'Quarterly', 'Monthly nominal / maturity',
   'Monthly repayment', 'Monthly household allocation', 'Refinancing timing', 'Not published', 'Net offset difference', 'No comparable rates observed',
   'No other differences', 'No saved tiers', 'Observed dataset', 'Offset as repayment',
   'Offset basis', 'Offset boost', 'Offset contribution', 'Offset fees', 'Open-source notices',
@@ -305,6 +312,7 @@ export const UI_LABELS = [
   'Tied dates', 'First equality', 'Advantage', 'Due', 'Cleared', 'Obligations',
   'Comparison amount (AUD)', 'Comparison funding date', 'Maturity payout',
   'Last 7 days', 'Recent movements', '30-day movers', 'Bank response', 'Last confirmed cash rate',
+  'Moved', 'Since last visit', 'Operator',
   'Awaiting decision', 'Movements unavailable', 'Listed rate', 'No listed rate', 'Name search',
   'Retry search', 'Catalogue unavailable', 'Rates unavailable', 'Products unavailable',
   'No matching products', 'Clear filters', 'Alert on', 'Alert off', 'All product types · No listed rate',
@@ -320,7 +328,7 @@ export const UI_LABELS = [
   'Research views', 'Current / ongoing', '/month', '/week', '/fortnight', 'Regular withdrawal',
   'Reinvest modelled interest', 'Actual future rate changes',
   'Minimum age', 'Maximum age', 'Australian resident', 'Permanent resident', 'Australian citizen', 'Citizen', 'Resident',
-  'Australian permanent resident', 'or', 'Minimum limit',
+  'Australian permanent resident', 'Australian tax resident', 'NZ citizen', 'Eligible visa holder', 'or', 'and', 'Alternative', 'Minimum limit',
   'Maximum limit', 'Minimum balance', 'Maximum balance', 'Annual fee', 'Monthly fee',
   'Saved scenario reset', 'Minimum LVR', 'Maximum LVR', 'Minimum term', 'Maximum term',
   'day', 'week', 'Savings balance', 'Savings rate', 'Term deposit balance', 'Term deposit rate',
@@ -556,6 +564,17 @@ export function uiPercentageDigits(value: number | null | undefined): UiText {
 export function uiRate(value: number | null | undefined, _digits = 2): UiText {
   return finite(value) ? uiPercentage(value * 100) : uiLabel('Unknown');
 }
+/** Preserve the advertised deposit tier's exact decimal while retaining an existing equally precise display. */
+export function uiPublishedDepositRate(row: Pick<RateRow, 'rate'>, formatted?: UiText): UiText {
+  try {
+    const value = publicDecimal(String(row.rate).trim());
+    if (value.compare(PUBLIC_ZERO) < 0) return uiLabel('Unknown');
+    const percent = value.compare(PUBLIC_ONE) > 0 ? value : value.mul(publicDecimal('100'));
+    if (formatted && /^\d+(?:\.\d+)?%$/.test(formatted)
+      && publicDecimal(formatted.slice(0, -1)).compare(percent) === 0) return formatted;
+    return known(decimalText(percent) + '%');
+  } catch { return formatted ?? uiLabel('Unknown'); }
+}
 const NUMBER_FORMATTERS = new Map<number, Intl.NumberFormat>();
 export function uiNumber(value: number | null | undefined, digits = 0): UiText {
   if (!finite(value)) return uiLabel('Unknown');
@@ -615,6 +634,68 @@ export function uiLoadFailureStatus(failure: Pick<import('../data/loadFailure').
 export function uiIdentifier(value: string | null | undefined): UiText {
   return known(value && /^[A-Za-z0-9_./:@%+\-=#?&]{1,512}$/.test(value) ? value : 'Unknown');
 }
+/** Reviewed or generic label admission for schemaVersion 2 standardized facts. */
+export function uiStandardizedFactLabel(
+  fact: StandardizedProductFact,
+  fallbackLabel: UiText,
+  options?: { includeCount?: boolean; categoryLabel?: UiText | null },
+): UiText {
+  let base: UiText;
+  if (fact.labelStatus === 'generic') {
+    base = uiLabel(fact.kind === 'fee' ? 'Other fee' : fact.kind === 'feature' ? 'Other feature' : 'Other criterion');
+  } else if (fact.labelStatus === 'reviewed') {
+    const candidate = uiPublishedText(fact.label, 120);
+    if (candidate && candidate.split(' ').length <= 14 && !/[.!?;]\s|[.!?]$/.test(candidate)) {
+      base = candidate;
+    } else {
+      base = fact.kind === 'fee'
+        ? uiFeeTypeLabel(fact.fee?.category) ?? uiFeeTypeLabel(fact.sourceType) ?? uiLabel('Other fee')
+        : fallbackLabel;
+    }
+  } else {
+    base = fact.kind === 'fee'
+      ? uiFeeTypeLabel(fact.fee?.category) ?? uiFeeTypeLabel(fact.sourceType) ?? uiLabel('Other fee')
+      : fallbackLabel;
+  }
+  const cat = options?.categoryLabel;
+  if (fact.kind === 'fee' && fact.labelStatus === 'reviewed' && cat && cat !== 'Unknown'
+    && base.trim().toLowerCase() !== cat.trim().toLowerCase()) {
+    base = uiJoin(base, ' · ', cat);
+  }
+  if (options?.includeCount !== false && typeof fact.occurrenceCount === 'number'
+    && Number.isSafeInteger(fact.occurrenceCount) && fact.occurrenceCount >= 2) {
+    return uiJoin(base, ' · ', uiCount(fact.occurrenceCount));
+  }
+  return base;
+}
+
+const RESIDENCY_ENUM_LABELS: Readonly<Record<string, UiLabel>> = {
+  AU_CITIZEN: 'Australian citizen',
+  AU_PERMANENT_RESIDENT: 'Australian permanent resident',
+  AU_RESIDENT: 'Australian resident',
+  AU_TAX_RESIDENT: 'Australian tax resident',
+  NZ_CITIZEN: 'NZ citizen',
+  ELIGIBLE_VISA_HOLDER: 'Eligible visa holder',
+};
+
+export function uiStandardizedEnumList(
+  values: readonly string[] | undefined,
+  combinator: 'and' | 'or' = 'or',
+  fallbackMap?: (token: string) => UiText,
+): UiText {
+  if (!values?.length) return uiLabel('Unknown');
+  const labels: UiText[] = [];
+  for (const raw of values) {
+    const mapped = RESIDENCY_ENUM_LABELS[raw];
+    const label = mapped ? uiLabel(mapped) : fallbackMap ? fallbackMap(raw) : uiLabel('Unknown');
+    if (label === 'Unknown') return uiLabel('Unknown');
+    if (!labels.includes(label)) labels.push(label);
+  }
+  if (!labels.length) return uiLabel('Unknown');
+  const sep = combinator === 'and' ? uiJoin(' ', 'and', ' ') : uiJoin(' ', 'or', ' ');
+  return uiJoin(...labels.flatMap((label, i) => !i ? [label] : [i === labels.length - 1 ? sep : uiLabel(', '), label]));
+}
+
 /** Exact source decimals never pass through IEEE-754 formatting. */
 export function uiExactFactDecimal(fact: NormalizedProductFact, field: 'value' | 'minValue' | 'maxValue'): UiText {
   const value = fact[field];
@@ -705,6 +786,14 @@ export function uiBackgroundWorkStage(job: BackgroundWorkSnapshot, index?: numbe
 }
 function identity(value: string | null | undefined): UiText {
   return known(value?.replace(/[\r\n\t]/g, ' ').trim() || 'Unknown');
+}
+
+/** Legal operator of the Australian Rates consumer app. */
+export const APP_OPERATOR = { legalName: 'EyeX Pty Ltd' } as const;
+export type AppOperatorIdentity = typeof APP_OPERATOR;
+/** Operator legal name from the bound operator identity model only. */
+export function uiAppOperatorLegalName(operator: AppOperatorIdentity): UiText {
+  return identity(operator.legalName);
 }
 const PUBLISHED_TEXT_CONTROL = /[\u0000-\u001f\u007f-\u009f\u2028\u2029]/;
 const PUBLISHED_TEXT_URL = /(?:https?:\/\/|www\.|:\/\/)/i;
@@ -898,11 +987,12 @@ export function uiNoticeMetadata(index: number, field: 'name' | 'licence' | 'rev
   return identity(field === 'revision' ? notice.pinnedRevision : field === 'source' ? notice.sourceUrl : notice[field]);
 }
 
-export type LegalDocumentId = 'general' | 'data-sources' | 'affiliation' | 'diagnostics' | 'artwork' | 'licence';
+export type LegalDocumentId = 'general' | 'operator' | 'data-sources' | 'affiliation' | 'diagnostics' | 'artwork' | 'licence';
 /** Fixed document registry. Its text may render only through DocumentText. */
 export function legalDocumentText(document: LegalDocumentId, index?: number): string {
   switch (document) {
     case 'general': return 'General information only. Rate and product figures are indicative; confirm all terms with the lender before applying. Nothing in this app is financial advice.';
+    case 'operator': return OPERATOR_TERMS;
     case 'data-sources': return 'Rate information is compiled from publicly available Australian banking product disclosures made available under applicable open data licences, including materials published under Australia\'s Consumer Data Right regime and the Consumer Data Standards maintained by the Data Standards Body (Treasury).';
     case 'affiliation': return 'This application is not an accredited Consumer Data Right participant, does not use the CDR trade mark, and is not affiliated with the ACCC, OAIC, Treasury, or any data holder.';
     case 'diagnostics': return OPTIONAL_DIAGNOSTICS_TERMS;

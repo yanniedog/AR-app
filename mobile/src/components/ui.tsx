@@ -153,12 +153,12 @@ export function Chip({
           <Ionicons
             name={icon}
             size={14}
-            color={selected ? theme.colors.primary : theme.colors.textMuted}
+            color={selected ? theme.ledger.eucalyptusDeep : theme.colors.textMuted}
           />
         ) : null}
         <Text
           style={{
-            color: selected ? theme.colors.primary : theme.colors.textMuted,
+            color: selected ? theme.ledger.eucalyptusDeep : theme.colors.textMuted,
             ...fontStyle(selected ? '600' : '500'),
             fontSize: theme.font.small,
             flexShrink: 1,
@@ -185,6 +185,7 @@ export function Button({
   accessibilityLabel,
   testID,
   auditControlId,
+  android_ripple,
 }: {
   title: UiCopy;
   onPress?: () => void;
@@ -199,6 +200,7 @@ export function Button({
   accessibilityLabel?: UiCopy;
   testID?: string;
   auditControlId?: string;
+  android_ripple?: PressableProps['android_ripple'] | null;
 }) {
   const theme = useTheme();
   const bg = variant === 'primary' ? theme.ledger.primary : variant === 'secondary' ? theme.colors.surfaceAlt : 'transparent';
@@ -221,7 +223,9 @@ export function Button({
         onPress?.();
       }}
       disabled={disabled || loading}
-      android_ripple={androidRipple(rippleColor, variant === 'ghost')}
+      android_ripple={android_ripple === undefined
+        ? androidRipple(rippleColor, variant === 'ghost')
+        : android_ripple}
       style={[
         {
           flexDirection: 'row',

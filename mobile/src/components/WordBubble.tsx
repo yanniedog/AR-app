@@ -11,6 +11,7 @@ export const ICON_WORDS = [
   'Search', 'Clear', 'Bank', 'Comparison', 'Advertised', 'Ongoing', 'LVR',
   'Term', 'Balance', 'Variable', 'Fixed', 'Eligibility', 'Unknown', 'Sources',
   'Details', 'Selected', 'Calculate', 'Alerts', 'Fees', 'Bonus', 'Conditional', 'More', 'Tier', 'Lenders',
+  'Moved', 'Changes',
 ] as const;
 export type IconWord = typeof ICON_WORDS[number];
 type Owner = object;

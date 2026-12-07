@@ -4,6 +4,7 @@ const PUBLIC_ROUTES = new Set([
   'about',
   'bank',
   'banks',
+  'bank-behaviour',
   'bank-rates',
   'browse',
   'categories',

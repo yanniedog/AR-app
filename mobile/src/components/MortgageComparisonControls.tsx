@@ -142,9 +142,9 @@ function mergeFacetOptions(
   return merged;
 }
 
-export function MortgageComparisonControls({ rows, catalogue, filters, unverified, invalid, collapsible = false, profile = false,
+export function MortgageComparisonControls({ rows, catalogue, filters, invalid, collapsible = false, profile = false,
   open, onOpenChange, onPendingChange }: {
-  rows: RateRow[]; catalogue?: PublicCatalogueView; filters: Filters; unverified: number; invalid: boolean;
+  rows: RateRow[]; catalogue?: PublicCatalogueView; filters: Filters; invalid: boolean;
   collapsible?: boolean; profile?: boolean;
   /** Controlled expansion for collapsible controls (e.g. opened from an empty state). */
   onPendingChange?: (pending: boolean) => void;
@@ -339,7 +339,7 @@ export function MortgageComparisonControls({ rows, catalogue, filters, unverifie
     : uiJoin(facetText('loanPurposes'), ' · ', facetText('repaymentTypes'), ' · ', lvrText);
   const scopeStatus = (profile || pending ? values.invalid : invalid)
     ? <AppText color="danger">{uiLabel('Invalid comparison inputs')}</AppText>
-    : unverified > 0 ? <AppText variant="small">{uiJoin('Eligibility unverified', ' · ', uiCount(unverified))}</AppText> : null;
+    : null;
   if (!isExpanded) {
     const chips = [
       facetText('loanPurposes'),

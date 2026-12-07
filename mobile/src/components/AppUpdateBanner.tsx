@@ -1,6 +1,6 @@
 import type { UiChild } from '../lib/uiCopy';
 import Ionicons from './icons/AppIcon';
-import { createContext, useContext, useEffect, useState, useSyncExternalStore } from 'react';
+import { createContext, useContext, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Alert, AppState, Platform, Pressable, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -17,7 +17,7 @@ import {
   type ApkManifest,
   type UpdateCheckResult,
 } from '../lib/appUpdate';
-import { IDLE_APK_DOWNLOAD, updateBannerCopy } from '../lib/appUpdateDownloadLogic';
+import { IDLE_APK_DOWNLOAD, isApkDownloadForManifest, updateBannerCopy } from '../lib/appUpdateDownloadLogic';
 import { getPerformanceAuditState, isPerformanceAuditActive, subscribePerformanceAudit } from '../lib/performanceAudit';
 import { shouldShowUpdateBanner } from '../lib/updateBanner';
 import { useTheme } from '../theme/ThemeProvider';
@@ -63,6 +63,7 @@ export function useAppUpdateBanner(enabled = true): AppUpdateBannerState {
     isPerformanceAuditActive,
     isPerformanceAuditActive,
   );
+  const lastAvailable = useRef<ApkManifest | null>(null);
   const [result, setResult] = useState<UpdateCheckResult | null>(null);
   const [download, setDownload] = useState<ApkDownloadSnapshot>(() => ({
     ...IDLE_APK_DOWNLOAD,
@@ -73,7 +74,6 @@ export function useAppUpdateBanner(enabled = true): AppUpdateBannerState {
   useEffect(() => {
     if (!enabled || auditOwnsNetwork || Platform.OS !== 'android') return;
     let cancelled = false;
-    let availableManifest: ApkManifest | null = null;
     const checkAndDownload = () =>
       checkForAppUpdate()
         .then((r) => {
@@ -83,8 +83,9 @@ export function useAppUpdateBanner(enabled = true): AppUpdateBannerState {
             currentAudit.status === 'queued' ||
             currentAudit.status === 'running'
           ) return;
+          if (r.status === 'error' && lastAvailable.current) return;
           setResult(r);
-          availableManifest = r.status === 'available' ? r.remote : null;
+          lastAvailable.current = r.status === 'available' ? r.remote : null;
           if (r.status === 'available') {
             void ensureApkBackgroundDownload(r.remote).catch(() => {
               // ensureApkBackgroundDownload persists phase=error for Retry.
@@ -93,11 +94,12 @@ export function useAppUpdateBanner(enabled = true): AppUpdateBannerState {
         })
         .catch(() => {});
     const reconcileActiveDownload = () => {
+      const availableManifest = lastAvailable.current;
       if (!availableManifest || AppState.currentState !== 'active') return;
       // A terminal error for this build waits for Retry or the next foreground
       // check; the periodic timer must not restart full downloads every 30 s.
       const current = getApkDownloadSnapshot();
-      if (current.phase === 'error' && String(current.buildNumber) === String(availableManifest.build_number)) return;
+      if (current.phase === 'error' && isApkDownloadForManifest(current, availableManifest)) return;
       void ensureApkBackgroundDownload(availableManifest, { activeOnly: true }).catch(() => {
         // Reconciliation persists an actionable error state for Retry.
       });
@@ -117,7 +119,7 @@ export function useAppUpdateBanner(enabled = true): AppUpdateBannerState {
 
   const available = result?.status === 'available' ? result : null;
   const readyManifest = download.phase === 'ready' && available &&
-    String(download.buildNumber) === String(available.remote.build_number) ? available.remote : null;
+    isApkDownloadForManifest(download, available.remote) ? available.remote : null;
   useEffect(() => {
     if (!enabled || auditOwnsNetwork || !readyManifest || Platform.OS !== 'android') return;
     let cancelled = false;
@@ -152,8 +154,7 @@ export function AppUpdateBanner({
   const messageOwnLine = width - 28 < 360 * Math.max(1, fontScale);
   const insets = useSafeAreaInsets();
   const [busy, setBusy] = useState(false);
-  const forThisBuild =
-    download.buildNumber != null && String(download.buildNumber) === String(remote.build_number);
+  const forThisBuild = isApkDownloadForManifest(download, remote);
   const phase = forThisBuild ? download.phase : 'idle';
   const pct = forThisBuild ? getApkDownloadPercent(download) : null;
   const copy = updateBannerCopy(phase, remote.version, pct);

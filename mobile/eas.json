@@ -30,12 +30,12 @@
       }
     },
     "production": {
-      "autoIncrement": true,
       "environment": "production",
       "node": "24.16.0",
       "env": {
         "NPM_CONFIG_OMIT": "optional",
-        "AR_APP_DISTRIBUTION_CHANNEL": "play"
+        "AR_APP_DISTRIBUTION_CHANNEL": "play",
+        "REQUIRE_REAL_FIREBASE": "1"
       },
       "android": {
         "buildType": "app-bundle"

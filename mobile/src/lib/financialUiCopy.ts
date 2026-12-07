@@ -3,9 +3,9 @@ import { rowRepaymentType } from '../data/mortgageFacets';
 import type { ConditionalRateFact, ConditionalRatePresentation } from '../data/rateConditionalFacts';
 import type { EvidenceFact, EvidencePresentation } from '../data/displayEvidenceFacts';
 import type { NumericConditionBoundary, PublishedNumericConditionFact } from '../data/scopedFinancialConditionFacts';
-import { advertisedTermMonths } from '../data/calc';
+import { advertisedTermMonths, isPublishedFixedRate } from '../data/calc';
 import { formatMoneyShort, formatTerm } from '../data/format';
-import { parseLvrRange } from '../data/lvrRange';
+import { lvrRangeForRow } from '../data/lvrRange';
 import type { RateRow } from '../types';
 import type { SelectedTargetConstraint } from './selectedTargetConstraints';
 import type { AccessAssessment, AccessCategory } from '../data/access';
@@ -98,20 +98,29 @@ export function uiConditionFact(fact: PublishedNumericConditionFact): FinancialF
 export function uiConditionTag(fact: PublishedNumericConditionFact): UiText {
   const row = uiConditionFact(fact); return uiJoin(row.label, ' ', row.value);
 }
-export function uiListedLvrRange(row: Pick<RateRow, 'lvr_tier'>): UiText {
+export function uiListedLvrRange(row: Pick<RateRow, 'lvr_tier' | 'lvr_min' | 'lvr_min_inclusive' | 'lvr_max' | 'lvr_max_inclusive'>): UiText {
+  const hasNumericLvr = typeof row.lvr_min === 'number' || typeof row.lvr_max === 'number';
   const value = row.lvr_tier?.trim() ?? '';
-  // Keep malformed percent placement out of structured display facts.
-  if (/%(?!\s*(?:[-–_]|$))/.test(value)) return uiLabel('Unverified');
-  const range = parseLvrRange(value);
+  // Keep malformed percent placement out of structured display facts when falling back to string tier.
+  if (!hasNumericLvr && /%(?!\s*(?:[-–_]|$))/.test(value)) return uiLabel('Unverified');
+  const range = lvrRangeForRow(row);
   if (!range) return uiLabel('Unverified');
   return numericRange(range.lo > 0 ? { state: 'known', value: range.lo, inclusive: range.inclusive } : { state: 'unspecified' },
     Number.isFinite(range.hi) ? { state: 'known', value: range.hi, inclusive: range.hiInclusive !== false } : { state: 'unspecified' }, 'percent');
 }
-export function uiListedLvr(row: Pick<RateRow, 'lvr_tier'>): UiText { return uiJoin('Listed LVR', ' ', uiListedLvrRange(row)); }
+export function uiListedLvr(row: Pick<RateRow, 'lvr_tier' | 'lvr_min' | 'lvr_min_inclusive' | 'lvr_max' | 'lvr_max_inclusive'>): UiText { return uiJoin('Listed LVR', ' ', uiListedLvrRange(row)); }
 export function uiPublishedTerm(row: RateRow): UiText { const months = advertisedTermMonths(row); return months === null ? formatTerm(row) || uiJoin('Term', ' ', 'Unknown') : uiDuration(months, 'months'); }
 export function uiRateStructure(row: RateRow): UiText {
-  const value = (row.ribbon_rate_structure ?? row.rate_type ?? '').toLowerCase().trim();
+  const value = (row.rate_structure ?? row.ribbon_rate_structure ?? row.rate_type ?? '').toLowerCase().trim();
   return uiLabel(value === 'fixed' ? 'Fixed' : value === 'variable' ? 'Variable' : value === 'base' ? 'Ongoing' : value === 'bonus' ? 'Bonus rate' : ['intro', 'introductory'].includes(value) ? 'Introductory' : 'Unknown');
+}
+/** A structured ribbon is authoritative; older Mortgage rows can instead publish a qualified rate type. */
+export function uiMortgageStructure(row: RateRow): UiText {
+  const structure = uiRateStructure(row);
+  if (structure !== 'Unknown' || row.ribbon_rate_structure?.trim()) return structure;
+  const type = row.rate_type?.trim() ?? '';
+  if (/^fixed\b/i.test(type) && isPublishedFixedRate(row)) return uiLabel('Fixed');
+  return /^variable\b/i.test(type) ? uiLabel('Variable') : structure;
 }
 export function uiRepayment(row: RateRow): UiText {
   const value = (rowRepaymentType(row) ?? '').toUpperCase();

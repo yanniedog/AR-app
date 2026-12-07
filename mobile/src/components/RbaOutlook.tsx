@@ -66,7 +66,7 @@ const OutlookContent = React.memo(function OutlookContent({
   );
   const pressureLine = uiJoin('Signals', ' · ', 'Higher', ' ', uiCount(counts.higher), ' · ',
     'Lower', ' ', uiCount(counts.lower), ' · ', 'Balanced', ' ', uiCount(counts.balanced));
-  const usesAbsCpi = data.indicators.some((indicator) => indicator.sourceAgency === 'abs');
+  const usesAbsCpi = data.indicators.some((indicator) => indicator.sourceAgency === 'abs' || indicator.points.some(point => point.cpiSource === 'abs-monthly'));
   useAuditExternalLinks([
     { url: RBA_ECONOMIC_TABLE_URL, purpose: 'official_economic_source', label: uiLabel('RBA source') },
     ...(usesAbsCpi ? [{ url: ABS_CPI_RELEASE_URL, purpose: 'official_economic_source' as const, label: uiLabel('ABS CPI') }] : []),

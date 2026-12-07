@@ -1,6 +1,6 @@
 import { router, type Href } from 'expo-router';
 import { Keyboard } from 'react-native';
-import { CommonActions, type NavigationContainerRef, type NavigationState, type ParamListBase, type PartialState } from '@react-navigation/native';
+import { CommonActions, TabRouter, type NavigationContainerRef, type NavigationState, type ParamListBase, type PartialState, type TabNavigationState } from '@react-navigation/native';
 
 import {
   isPrimaryTabRootPath,
@@ -8,6 +8,9 @@ import {
   tabHref,
   type PrimaryTabRouteName,
 } from './tabRouting';
+
+// Match the mounted primary navigator's Back behavior (Market = cold-start home).
+const primaryTabs = TabRouter({ initialRouteName: 'market', backBehavior: 'initialRoute' });
 
 /** Keep the mounted primary navigator and its tab history when leaving detail. */
 export function navigateToPrimaryTab(
@@ -24,12 +27,17 @@ export function navigateToPrimaryTab(
   let state: NavigationState | PartialState<NavigationState> | undefined = navigation?.getRootState();
   while (state) {
     const active: number = state.index ?? 0;
-    const tabs = state.routes.slice(0, active + 1).reverse().find(entry => entry.name === '(tabs)')?.state;
-    if (navigation && tabs?.stale === false && tabs.type === 'tab' && tabs.routes.some(entry => entry.name === route)) {
-      // NAVIGATE selects the child, then focuses its existing route in each
-      // parent stack in the same dispatch. POP_TO would first focus the
-      // previously selected tab before delivering the requested child screen.
-      navigation.dispatch({ ...CommonActions.navigate({ name: route, merge: true }), target: tabs.key });
+    const tabIndex = state.routes.slice(0, active + 1).map(entry => entry.name).lastIndexOf('(tabs)');
+    const retained = state.routes[tabIndex];
+    const tabs = retained?.state;
+    const destination = tabs?.routes.find(entry => entry.name === route);
+    if (navigation && state.stale === false && state.type === 'stack' &&
+        tabs?.stale === false && tabs.type === 'tab' && destination?.key) {
+      // The product is on the active stack. Return through that stack in one
+      // action, even while the retained tab navigator is frozen behind it.
+      const focused = primaryTabs.getStateForRouteFocus(tabs as TabNavigationState<ParamListBase>, destination.key);
+      const routes = [...state.routes.slice(0, tabIndex), { ...retained, state: focused }];
+      navigation.dispatch({ ...CommonActions.reset({ ...state, routes, index: tabIndex }), target: state.key });
       return;
     }
     state = state.routes[active]?.state;

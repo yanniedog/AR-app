@@ -1,0 +1,245 @@
+import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from types import SimpleNamespace
+from unittest import TestCase
+from unittest.mock import Mock, patch
+
+import savings_display as census
+
+
+def node(identifier='', text='', **attributes):
+    return {'resource-id': identifier, 'text': text, 'content-desc': '', 'enabled': 'true', 'clickable': 'false',
+            'class': 'android.widget.TextView', 'bounds': '[1,10][99,20]', **attributes}
+
+
+def viewport(page, total_pages, indexes, count, first, last):
+    bounds = node(f'published-deposit-tiers-Savings-core-{page}-{total_pages}', bounds='[0,0][100,100]')
+    rows = [node(json.dumps(['published-deposit-tier', 'product', i], separators=(',', ':')),
+                 'Account · Bank · Advertised rate · 2.225%') for i in indexes]
+    return b'<hierarchy/>', [bounds, *rows, node(text=f'{first}–{last} / {count} rates'),
+        node(**{'content-desc': 'Next page', 'enabled': 'true' if page < total_pages else 'false'})]
+
+
+class SavingsPageCensus(TestCase):
+    def verify(self, count, screens, directory):
+        rows = [dict(product_key='product', rate_index=i, product_name='Account', provider='Bank', rate='0.02225')
+                for i in range(1, count + 1)]
+        apk = directory / 'app.apk'
+        apk.write_bytes(b'apk')
+        args = SimpleNamespace(section='Savings', query='', day='edition', source_sha='head', out=directory, apk=apk)
+        with patch.object(census, 'fetch', return_value=b'{}'), \
+             patch.object(census, 'edition', return_value=({'sections': {'Savings': {'rates': rows}}}, {'sha256': 'core'})), \
+             patch.object(census, 'adb', return_value=b'apk'), patch.object(census, 'diagnostic', return_value=b''), \
+             patch.object(census, 'open_tiers'), patch.object(census, 'keyboard_hidden', return_value=b'visible=false'), \
+             patch.object(census, 'hierarchy', side_effect=screens):
+            census.verify(args)
+        return json.loads((directory / 'summary.json').read_text(encoding='utf-8'))
+
+    def test_terminal_page_with_a_single_tier(self):
+        with TemporaryDirectory() as tmp:
+            proof = self.verify(1, [viewport(1, 1, [1], 1, 1, 1)], Path(tmp))
+            self.assertEqual((proof['status'], proof['observedTiers']), ('matched', 1))
+
+    def test_next_page_may_take_one_frame(self):
+        first = viewport(1, 2, range(1, 21), 21, 1, 20)
+        with TemporaryDirectory() as tmp:
+            proof = self.verify(21, [first, first, (b'', [node('published-deposit-count')]),
+                                     viewport(2, 2, [21], 21, 21, 21)], Path(tmp))
+            self.assertEqual(proof['pageTransitions'], [3])
+            self.assertEqual([p['observed'] for p in proof['pages']], [20, 1])
+            self.assertEqual(proof['observedTiers'], 21)
+
+    def test_precise_selection_queries_use_regular_search_input_and_frozen_counts(self):
+        rows = [dict(product_key=k, product_name=n, provider=b) for k, n, b in [
+            ('fx', 'FX Account (Business)', 'Bank'), ('fx', 'FX Account (Business)', 'Bank'),
+            ('other', 'Business', 'Bank'), ('other2', 'Deposit', 'Bank'),
+            ('retail', 'FX Account (Retail)', 'Bank')]]
+        # Only literal in-app substrings are typeable. "FX Account Business" is not a
+        # substring of "FX Account (Business)", so the query stays "FX Account".
+        self.assertEqual(census.selection_search(rows[0], rows), ('FX Account', 2, 3))
+        self.assertTrue(all('Business' not in term or term == 'Business'
+                            for term, _, _ in census.selection_search_options(rows[0], rows)))
+
+    def test_enter_search_clears_zero_hit_queries_and_tries_literal_fallback(self):
+        bad = 'FX Account Business'
+        good = 'FX Account'
+        prefix = 'published-deposit-tiers-Savings-core-'
+        tier = node(f'{prefix}1-1')
+        empty = node('published-deposit-count', text='0 / 747 products · 0 rates')
+        ready = node('published-deposit-count', text='2 / 747 products · 3 rates')
+        field = node(text='Search', **{'class': 'android.widget.EditText', 'clickable': 'true'})
+        typed = dict(field, text=bad)
+        cleared = dict(field, text='Search')
+        matched = dict(field, text=good)
+        clear = node(**{'content-desc': 'Clear search', 'class': 'android.widget.Button', 'clickable': 'true'})
+        archives = Mock()
+        with patch.object(census, 'adb'), patch.object(census, 'tap') as tap, patch.object(census.time, 'sleep'), \
+             patch.object(census, 'hierarchy', side_effect=[
+                 (b'', [tier, field, empty]),
+                 (b'', [tier, typed, empty, clear]),
+                 (b'', [tier, cleared, empty]),
+                 (b'', [tier, matched, ready]),
+             ]):
+            settled = census.enter_search(bad, prefix, 1, 2, archives, alternatives=[(good, 2, 3)])
+        self.assertEqual(settled, (good, 2, 3))
+        self.assertEqual(tap.call_args_list[0].args[0], field)
+        self.assertEqual(tap.call_args_list[1].args[0], clear)
+
+    def test_precise_tier_backs_out_of_accidental_product_detail(self):
+        from tempfile import TemporaryDirectory
+        from pathlib import Path
+        row = dict(product_key='fx', product_name='FX Account (Business)', provider='Bank', rate_index=4)
+        rows = [row, dict(product_key='other', product_name='Deposit', provider='Bank', rate_index=1)]
+        prefix = 'published-deposit-tiers-Savings-core-'
+        viewport = node(f'{prefix}1-1', bounds='[0,100][100,500]')
+        field = node(text='FX Account', **{'class': 'android.widget.EditText'})
+        detail = node(json.dumps(['published-deposit-details', 'fx', 4], separators=(',', ':')),
+                      **{'content-desc': 'Product details', 'clickable': 'true', 'bounds': '[10,200][90,240]'})
+        wrong_screen = node('selected-offer-rate', text='0%')
+        with TemporaryDirectory() as tmp, \
+             patch.object(census, 'open_tiers'), \
+             patch.object(census, 'selection_search_options', return_value=[('FX Account', 1, 1)]), \
+             patch.object(census, 'enter_search', return_value=('FX Account', 1, 1)), \
+             patch.object(census, 'keyboard_hidden', return_value=b'visible=false'), \
+             patch.object(census, 'adb', return_value=b'png') as adb, \
+             patch.object(census, 'tap') as tap, \
+             patch.object(census.time, 'sleep'), \
+             patch.object(census, 'hierarchy', side_effect=[
+                 (b'<list/>', [viewport, field]),  # saw tiers, target not visible yet -> swipe
+                 (b'<detail/>', [wrong_screen]),  # accidental product detail -> BACK
+                 (b'<list/>', [viewport, field, detail]),  # recovered, tap exact tier
+             ]):
+            census.select_precise_tier(row, rows, {'sha256': 'core'}, Path(tmp) / '001')
+        self.assertTrue(any(call.args[:2] == ('shell', 'input') and 'KEYCODE_BACK' in call.args
+                            for call in adb.call_args_list))
+        self.assertEqual(tap.call_args_list[-1].args[0], detail)
+
+    def test_open_tiers_prefers_catalogue_over_sticky_update_banner(self):
+        dismiss = node(**{'content-desc': 'Dismiss update banner', 'class': 'android.widget.Button', 'clickable': 'true'})
+        products = node('open-deposit-catalogue', clickable='true')
+        tiers = node('open-published-deposit-tiers', clickable='true')
+        tier_list = node('published-deposit-tiers-Savings-core-1-1')
+        archives = Mock()
+        with patch.object(census, 'adb'), patch.object(census, 'tap') as tap, patch.object(census.time, 'sleep'), \
+             patch.object(census, 'hierarchy', side_effect=[(b'', [dismiss, products]), (b'', [tiers]), (b'', [tier_list])]):
+            census.open_tiers('Savings', 'published-deposit-tiers-Savings-core-', archives)
+        # Do not loop dismiss while All published products is already on screen.
+        self.assertEqual([call.args[0] for call in tap.call_args_list], [products, tiers])
+
+    def test_open_tiers_dismisses_update_banner_only_when_catalogue_is_absent(self):
+        dismiss = node(**{'content-desc': 'Dismiss update banner', 'class': 'android.widget.Button', 'clickable': 'true'})
+        products = node('open-deposit-catalogue', clickable='true')
+        tiers = node('open-published-deposit-tiers', clickable='true')
+        tier_list = node('published-deposit-tiers-Savings-core-1-1')
+        archives = Mock()
+        with patch.object(census, 'adb'), patch.object(census, 'tap') as tap, patch.object(census.time, 'sleep'), \
+             patch.object(census, 'hierarchy', side_effect=[(b'', [dismiss]), (b'', [products]), (b'', [tiers]), (b'', [tier_list])]):
+            census.open_tiers('Savings', 'published-deposit-tiers-Savings-core-', archives)
+        self.assertEqual([call.args[0] for call in tap.call_args_list], [dismiss, products, tiers])
+
+    def test_hidden_native_tier_cannot_complete_a_visually_contained_page(self):
+        xml, nodes = viewport(1, 1, [1, 2], 2, 1, 2)
+        nodes[1]['visible-to-user'] = 'false'
+        with TemporaryDirectory() as tmp, self.assertRaisesRegex(ValueError, '1 distinct tiers'):
+            self.verify(2, [(xml, nodes)], Path(tmp))
+
+    def test_rejects_a_footer_with_an_unseen_tier(self):
+        with TemporaryDirectory() as tmp, self.assertRaisesRegex(ValueError, '1 distinct tiers'):
+            self.verify(2, [viewport(1, 1, [1], 2, 1, 2)], Path(tmp))
+
+
+class CatalogueNavigation(TestCase):
+    def test_startup_recovery_only_closes_the_identified_launcher_alert(self):
+        alert = b"""<hierarchy><node package="android" resource-id="android:id/alertTitle" text="Pixel Launcher isn't responding"/><node package="android" resource-id="android:id/aerr_close" text="Close app"/></hierarchy>"""
+        self.assertEqual(census.launcher_alert(alert)['resource-id'], 'android:id/aerr_close')
+        for altered in [alert.replace(b'Pixel Launcher', b'Australian Rates'), alert.replace(b'Pixel Launcher', b'System UI'),
+                        alert.replace(b'Close app', b'Wait'), alert.replace(b'android:id/alertTitle', b'title')]:
+            self.assertIsNone(census.launcher_alert(altered))
+
+    def test_an_ignored_all_rates_tap_keeps_the_search_on_the_proper_screen(self):
+        products = node('open-published-deposit-tiers', clickable='true')
+        tier_list = node('published-deposit-tiers-Savings-core-1-1')
+        field = node(text='Search', **{'class': 'android.widget.EditText'})
+        count = node('published-deposit-count', text='12 / 595 products · 60 rates')
+        archives = Mock()
+        with patch.object(census, 'adb'), patch.object(census, 'tap') as tap, patch.object(census.time, 'sleep'), \
+             patch.object(census, 'hierarchy', side_effect=[(b'', [products, field]), (b'', [products, field]),
+                 (b'', [tier_list]), (b'', [tier_list,field]), (b'', [tier_list, dict(field, text='Notice Saver')]), (b'', [tier_list, count, dict(field, text='Notice Saver')])]):
+            census.open_tiers('Savings', 'published-deposit-tiers-Savings-core-', archives)
+            census.enter_search('Notice Saver', 'published-deposit-tiers-Savings-core-', 12, 60, archives)
+        self.assertEqual([call.args[0] for call in tap.call_args_list], [products, products, field])
+
+    def test_open_tiers_closes_temporary_filters_before_catalogue_controls(self):
+        close = node(**{'content-desc': 'Close Temporary filters', 'class': 'android.widget.Button', 'clickable': 'true'})
+        products = node('open-deposit-catalogue', clickable='true')
+        tiers = node('open-published-deposit-tiers', clickable='true')
+        tier_list = node('published-deposit-tiers-Savings-core-1-1')
+        archives = Mock()
+        with patch.object(census, 'adb'), patch.object(census, 'tap') as tap, patch.object(census.time, 'sleep'), \
+             patch.object(census, 'hierarchy', side_effect=[(b'', [close]), (b'', [products]), (b'', [tiers]), (b'', [tier_list])]):
+            census.open_tiers('Savings', 'published-deposit-tiers-Savings-core-', archives)
+        self.assertEqual([call.args[0] for call in tap.call_args_list], [close, products, tiers])
+        self.assertTrue(any(call.args[0] == 'open-001-close-filters.xml' for call in archives.writestr.call_args_list))
+
+    def test_open_tiers_closes_account_sheet_before_catalogue_controls(self):
+        close = node(**{'content-desc': 'Close Account', 'class': 'android.widget.Button', 'clickable': 'true'})
+        products = node('open-deposit-catalogue', clickable='true')
+        tiers = node('open-published-deposit-tiers', clickable='true')
+        tier_list = node('published-deposit-tiers-Savings-core-1-1')
+        archives = Mock()
+        with patch.object(census, 'adb'), patch.object(census, 'tap') as tap, patch.object(census.time, 'sleep'), \
+             patch.object(census, 'hierarchy', side_effect=[(b'', [close]), (b'', [products]), (b'', [tiers]), (b'', [tier_list])]):
+            census.open_tiers('Savings', 'published-deposit-tiers-Savings-core-', archives)
+        self.assertEqual([call.args[0] for call in tap.call_args_list], [close, products, tiers])
+        self.assertTrue(any(call.args[0] == 'open-001-close-account.xml' for call in archives.writestr.call_args_list))
+
+
+class UnpricedSavingsIdentity(TestCase):
+    def test_wrong_or_unrendered_edition_cannot_supply_unpriced_cards(self):
+        from deposit_unpriced_display import edition_view
+        from xml.etree import ElementTree as ET
+        root = ET.Element('hierarchy')
+        group = ET.SubElement(root, 'node', {'package': census.PACKAGE, 'resource-id': 'source-page-2'})
+        ET.SubElement(group, 'node', {'package': census.PACKAGE, 'resource-id': 'product-unlisted:included'})
+        ET.SubElement(root, 'node', {'package': census.PACKAGE, 'resource-id': 'product-unlisted:outside'})
+        self.assertEqual([n['resource-id'] for n in edition_view(ET.tostring(root),'source-page-2')],
+                         ['source-page-2', 'product-unlisted:included'])
+        with self.assertRaisesRegex(ValueError,'verified edition'):
+            edition_view(ET.tostring(root), 'source-page-1')
+
+    def test_expected_keys_exclude_other_categories_and_any_already_priced_product(self):
+        from deposit_unpriced_display import published_keys
+        category = 'TRANS_AND_SAVINGS_ACCOUNTS'
+        core = {'run_date': '2026-12-03', 'sections': {'TD': {'rates': [{'product_key': 'elsewhere-priced'}]}}}
+        details = {'run_date': core['run_date'], 'products': {
+            key: {'displayIdentity': {'productCategory': group, 'name': key, 'provider': 'Bank'}}
+            for key, group in [('unpriced', category), ('elsewhere-priced', category), ('mortgage', 'RESIDENTIAL_MORTGAGES')]}}
+        self.assertEqual(set(published_keys(core, details)), {'unpriced'})
+
+    def test_key_label_and_uniqueness_are_verified_together(self):
+        from deposit_unpriced_display import check_rows
+        wanted = {'K|A': {'name': 'Account', 'provider': 'Bank'}}
+        card = node('product-unlisted:K%7CA', **{'content-desc': 'Account, Bank, No listed rate', 'clickable': 'true'})
+        self.assertEqual(set(check_rows([card], wanted)), {'K|A'})
+        with self.assertRaisesRegex(ValueError, 'duplicate'):
+            check_rows([card, card], wanted)
+        with self.assertRaisesRegex(ValueError, 'wrong lender'):
+            check_rows([{**card, 'content-desc': 'Account, Another, No listed rate'}], wanted)
+
+
+class PublicReleaseCensus(TestCase):
+    def test_refuses_different_or_rolling_editions_before_install(self):
+        import deposit_public_release as release
+        manifest = dict(tag='app-payload-2026-12-03-r000002', run_date='2026-12-03',
+                        files={'core': {'sha256': 'c' * 64}, 'details': {'sha256': 'd' * 64}})
+        body = json.dumps(manifest).encode()
+        import hashlib
+        sha = hashlib.sha256(body).hexdigest()
+        index = json.dumps({'latest_date': '2026-12-03', 'revision_heads': {'2026-12-03': {
+            'revision': 2, 'manifest_sha256': sha}}}).encode()
+        with patch.object(release, 'fetch', side_effect=[index, body]):
+            self.assertEqual(release.edition_identity(manifest['tag'], sha)['coreSha256'], 'c' * 64)
+        for tag, expected in [(manifest['tag'], 'a' * 64), ('app-payload-latest', sha)]:
+            with patch.object(release, 'fetch', return_value=index), self.assertRaisesRegex(ValueError, 'frozen edition'):
+                release.edition_identity(tag, expected)

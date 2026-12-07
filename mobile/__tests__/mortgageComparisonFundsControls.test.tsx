@@ -25,7 +25,7 @@ jest.mock('../src/lib/haptics', () => ({ hapticSelection: jest.fn() }));
 
 type TestNode = { props: Record<string, any>; findAllByType(type: any): TestNode[]; findByProps(props: object): TestNode; findAllByProps(props: object): TestNode[] };
 type Tree = ReactTestRenderer & { root: TestNode };
-const screen = () => <MortgageComparisonControls rows={[]} filters={EMPTY_FILTERS} unverified={0} invalid={false} />;
+const screen = () => <MortgageComparisonControls rows={[]} filters={EMPTY_FILTERS} invalid={false} />;
 function mount(): Tree {
   let tree!: Tree;
   act(() => { tree = TestRenderer.create(screen()) as Tree; });
@@ -58,7 +58,7 @@ test.each([1, 49])('widely available facets exclude placeholders from rows, sele
   const filters = { ...EMPTY_FILTERS, loanPurposes: ['UNKNOWN'], repaymentTypes: ['UNSPECIFIED'] };
   const render = (includeNonStandard: boolean) => <MortgageComparisonControls
     rows={[row, { ...row, loan_purpose: 'OTHER', ribbon_repayment_type: 'UNKNOWN' }]}
-    catalogue={view} filters={{ ...filters, includeNonStandard }} unverified={0} invalid={false} />;
+    catalogue={view} filters={{ ...filters, includeNonStandard }} invalid={false} />;
   let tree!: Tree;
   await act(async () => { tree = TestRenderer.create(render(true)) as Tree; });
   await act(async () => { await jest.runAllTimersAsync(); });

@@ -208,3 +208,18 @@ test('bundle-rate chip labels preserve the exact raw selections and filter membe
     expect(JSON.stringify(rows)).toBe(original);
   } finally { act(() => tree.unmount()); }
 });
+
+test('Reset restores the lender-page restriction after an applied opt-out', async () => {
+  const options = (await prepareSearchFilterOptions([], null, 'Mortgage', { yieldControl: async () => {} }))!;
+  const onApply = jest.fn();
+  const filters = { ...EMPTY_FILTERS, includeUnlinkedProducts: true };
+  let tree!: InspectableRenderer;
+  await act(async () => { tree = TestRenderer.create(<FilterSheet visible onClose={jest.fn()} onApply={onApply} options={options} filters={filters} />) as InspectableRenderer; });
+  try {
+    const button = (title: string) => tree.root.findAll(node => node.type === 'Button' && node.props.title === title)[0];
+    await act(async () => button('Reset').props.onPress!());
+    const footer = tree.root.findAll(node => node.type === 'Button');
+    await act(async () => footer[footer.indexOf(button('Reset')) + 1].props.onPress!());
+    expect(onApply.mock.calls.at(-1)[0].includeUnlinkedProducts).toBeFalsy();
+  } finally { act(() => tree.unmount()); }
+});

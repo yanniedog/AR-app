@@ -30,7 +30,7 @@ const FIXED_CHECK_IDS = new Set([
   'external-link-unverified',
 ]);
 const JOURNEY_IDS = [
-  'rates', 'rates-mortgage', 'rates-savings', 'rates-td', 'market', 'bank-rates',
+  'rates', 'rates-mortgage', 'rates-savings', 'rates-td', 'market', 'bank-rates', 'bank-behaviour',
   'home', 'response', 'outlook', 'rba', 'rba-redirect', 'watchlist', 'settings', 'search',
   'calculator', 'projections', 'lenders', 'profile', 'product', 'rate-receipt',
   'lender', 'compare', 'terms', 'debug-log',

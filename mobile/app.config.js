@@ -45,6 +45,19 @@ module.exports = ({ config }) => {
   if (releaseVersionCode != null && (!Number.isInteger(releaseVersionCode) || releaseVersionCode < 1)) {
     throw new Error('AR_APP_ANDROID_VERSION_CODE must be a positive integer');
   }
+  // Android versionCode is Play-AAB specific. iOS production builds keep
+  // AR_APP_DISTRIBUTION_CHANNEL=play but must not require Android release vars.
+  const easPlatform = String(process.env.EAS_BUILD_PLATFORM ?? '').trim().toLowerCase();
+  if (
+    playManaged
+    && easPlatform === 'android'
+    && (!releaseVersion || releaseVersionCode == null)
+  ) {
+    throw new Error(
+      'Play Android builds require AR_APP_EAS_RELEASE_VERSION and AR_APP_EAS_ANDROID_VERSION_CODE '
+      + '(seeded ≥ sideload head). Do not invoke the production EAS Android profile without them.',
+    );
+  }
   const permissions = new Set(config.android?.permissions ?? []);
   if (playManaged) permissions.delete('REQUEST_INSTALL_PACKAGES');
   else permissions.add('REQUEST_INSTALL_PACKAGES');

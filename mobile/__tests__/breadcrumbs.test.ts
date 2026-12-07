@@ -107,3 +107,11 @@ it('gates the breadcrumb bar by width in both layouts', () => {
     expect(navigator).not.toContain('usePathname');
   }
 });
+
+test('the deposit catalogue breadcrumb identifies its current mode', () => {
+  for (const [catalogueView, label] of [['tiers', 'All published rates'], ['published', 'All published products'],
+    [undefined, 'No listed rate']]) {
+    const trail = buildBreadcrumbs({ pathname: '/catalogue', section: 'Savings', catalogueView });
+    expect(trail[trail.length - 1].label).toBe(label);
+  }
+});

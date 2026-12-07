@@ -1,3 +1,4 @@
+import { isRateString } from '../../data/rateNumbers';
 import type { ManifestFile, ProductDetail, RateRow, SectionData, SectionKey } from '../../types';
 import { evaluateAppHealthCatalogueCoverage } from './catalogueCoverage';
 import { evaluateBankResponseCoverage } from './bankResponseCoverage';
@@ -380,9 +381,7 @@ function evaluateRequiredSections(
 
 function invalidRate(value: unknown, required: boolean): boolean {
   if (value == null || value === '') return required;
-  const parsed = Number(value);
-  // CDR RateString permits negative rates and rates above 100%.
-  return !Number.isFinite(parsed);
+  return !isRateString(value);
 }
 
 function evaluateRateValues(snapshot: AppHealthDataSnapshot): AppHealthCheck {
@@ -617,7 +616,11 @@ function evaluateRibbonReconciliation(
     } else if (declared !== actual) {
       const positiveDelta = declared - actual;
       const sourceExclusion = accounting.valid
-        ? name === 'rates' ? accounting.excludedRates : name === 'products' ? accounting.productsWithoutRates : 0
+        ? name === 'rates'
+          ? accounting.excludedRates
+          : name === 'products'
+            ? accounting.productsWithoutRates
+            : accounting.providersWithoutRates
         : 0;
       if (positiveDelta > 0 && positiveDelta === sourceExclusion + (quarantineImpacts?.[name] ?? 0)) {
         declaredCountAdjustments += 1;
@@ -644,6 +647,7 @@ function evaluateRibbonReconciliation(
       accountingValid: accounting.valid,
       explainedSourceRateExclusions: accounting.excludedRates,
       explainedProductsWithoutRates: accounting.productsWithoutRates,
+      explainedProvidersWithoutRates: accounting.providersWithoutRates,
       declaredCountComparisons,
       declaredCountAdjustments,
       declaredCountMismatches,

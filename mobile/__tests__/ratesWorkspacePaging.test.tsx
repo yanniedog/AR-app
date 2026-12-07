@@ -5,7 +5,7 @@ import React from 'react';
 import TestRenderer, { act } from 'react-test-renderer';
 import { DEFAULT_PREFS } from '../src/data/storeTypes';
 import { EMPTY_FILTERS } from '../src/data/selectors';
-import { captureRatesSession, restoreRatesSession, initializeRatesSession, updateRatesSection, recordRatesScroll, useRatesSession } from '../src/data/ratesSession';
+import { captureRatesSession, restoreRatesSession, initializeRatesSession, changeRatesSection, updateRatesSection, recordRatesScroll, useRatesSession } from '../src/data/ratesSession';
 import * as mortgageComparisonModule from '../src/data/mortgageComparison';
 import { clearMortgageComparison, setMortgageComparisonInputs, useMortgageComparison } from '../src/data/mortgageComparison';
 
@@ -59,7 +59,11 @@ jest.mock('../src/components/ProductCard', () => ({ ProductCard: 'ProductCard' }
 jest.mock('../src/components/SearchReportExport', () => ({ SearchReportExport: 'SearchReportExport' }));
 jest.mock('../src/components/TouchTarget', () => ({ TouchTarget: 'TouchTarget' }));
 jest.mock('../src/components/IconAction', () => ({ IconAction: 'IconAction' }));
-jest.mock('../src/components/controls', () => ({ SearchBar: 'SearchBar', SegmentedControl: 'SegmentedControl' }));
+const mockRatePage = { linked: (_links?: { overview?: string }) => true };
+jest.mock('../src/lib/productPageUrl', () => ({ ...jest.requireActual('../src/lib/productPageUrl'),
+  ratePageRowFilter: (products?: Record<string, { links?: { overview?: string } }> | null) => products
+    ? (row: { product_key: string }) => mockRatePage.linked(products[row.product_key]?.links) : null }));
+jest.mock('../src/components/controls', () => ({ SearchBar: 'SearchBar', SegmentedControl: 'SegmentedControl', CompactToggle: 'CompactToggle' }));
 jest.mock('../src/components/icons/AppIcon', () => ({ __esModule: true, default: 'Icon' }));
 jest.mock('../src/components/feedback', () => ({ EmptyState: 'EmptyState', LoadingRows: 'LoadingRows', ScreenSkeleton: 'ScreenSkeleton', IndeterminateProgressBar: 'Progress' }));
 jest.mock('../src/components/ui', () => ({ AppText: 'AppText', Row: 'Row', Button: 'Button', Chip: 'Chip', Card: 'Card', Disclosure: 'Disclosure' }));
@@ -128,6 +132,7 @@ jest.mock('@shopify/flash-list', () => ({ FlashList: jest.requireActual('react')
 }) }));
 // eslint-disable-next-line import/first -- route uses the controlled native/store harness above
 import RatesWorkspace from '../src/components/rates/RatesWorkspace';
+import * as detailsCatalogue from '../src/data/detailsCatalogue';
 const mockStore = jest.requireMock('../src/data/store').useStore;
 const original = captureRatesSession();
 const rows = Array.from({ length: 45 }, (_, i) => ({ product_key: `p-${i}`, product_name: `Loan ${i}`, provider: i % 2 ? 'B' : 'A',
@@ -334,13 +339,91 @@ test('a pending change to repayment, provider or rate type never displays the pr
   } finally { act(() => tree.unmount()); spy.mockRestore(); }
 });
 
-test('comparison uncertainty counts the complete filtered result set, not the pre-filter catalogue or current page', () => {
+test('products without an external rate page are hidden by default and return when opted in', () => {
+  const linkedKey = rows.find(row => row.rate_type === 'VARIABLE')!.product_key;
+  mockStore.setState({ details: { products: Object.fromEntries(rows.map(row => [row.product_key,
+    { links: row.product_key === linkedKey ? { overview: 'https://lender.example/rate' } : {} }])) } });
+  mockRatePage.linked = links => Boolean(links?.overview);
+  jest.spyOn(detailsCatalogue, 'verifiedCatalogueDetails').mockImplementation((_core, _integrity, _manifest, details) => details);
+  const tree = mount(), list = () => tree.root.findByType('FlashList').props;
+  try {
+    act(() => updateRatesSection('Mortgage', { filters: { ...MORTGAGE_CRITERIA_FILTERS, includeNonStandard: true } }));
+    expect(list().data.length).toBeGreaterThan(0);
+    expect(list().data.every((row: any) => row.product_key === linkedKey)).toBe(true);
+    act(() => updateRatesSection('Mortgage', { filters: { ...MORTGAGE_CRITERIA_FILTERS, includeNonStandard: true, includeUnlinkedProducts: true } }));
+    expect(list().data.some((row: any) => row.product_key !== linkedKey)).toBe(true);
+  } finally { mockRatePage.linked = () => true; act(() => tree.unmount()); }
+});
+
+test('Outside standard view Savings recovery keeps priced matches without a lender rate page', () => {
+  const linked = { provider: 'Bank A', product_key: 'sav-linked', product_name: 'Linked saver', rate_type: 'VARIABLE',
+    rate: '0.0001', rate_index: 1, ribbon_deposit_kind: 'base', account_class: 'standard' };
+  const unlinked = { provider: 'Bank B', product_key: 'sav-unlinked', product_name: 'Unlinked saver', rate_type: 'VARIABLE',
+    rate: '0.0002', rate_index: 2, ribbon_deposit_kind: 'base', account_class: 'standard' };
+  const profile = { ...DEFAULT_PREFS.profileFilters, depositKinds: ['base'] };
+  mockStore.setState((state: any) => ({
+    activeSection: 'Savings',
+    prefs: { ...state.prefs, includeNonStandard: false, profileFilters: profile },
+    core: { run_date: '2026-10-16', sections: { Mortgage: { rates: rows }, Savings: { rates: [linked, unlinked] }, TD: { rates: [] } } },
+    details: { products: {
+      'sav-linked': { links: { overview: 'https://lender.example/linked' }, eligibility: [{ label: 'STAFF' }] },
+      'sav-unlinked': { links: {}, eligibility: [{ label: 'STAFF' }] },
+    } },
+  }));
+  mockRatePage.linked = links => Boolean(links?.overview);
+  jest.spyOn(detailsCatalogue, 'verifiedCatalogueDetails').mockImplementation((_core, _integrity, _manifest, details) => details);
+  setSuitabilityAllowed(null);
+  install(profile);
+  act(() => {
+    initializeRatesSession(mockStore.getState().prefs, 'Savings');
+    changeRatesSection('Savings');
+    updateRatesSection('Savings', { filters: { ...EMPTY_FILTERS }, includeNonStandardOverride: null });
+  });
+  const tree = mount();
+  try {
+    expect(useRatesSession.getState().section).toBe('Savings');
+    expect(tree.root.findByType('FlashList').props.data).toHaveLength(0);
+    const headerElement = tree.root.findByType('FlashList').props.ListHeaderComponent;
+    expect(headerElement).toBeTruthy();
+    let header: any = null;
+    act(() => { header = TestRenderer.create(headerElement); });
+    try {
+      expect(header!.root.findAllByType('ProductCard').map((card: any) => card.props.row.product_key).sort())
+        .toEqual(['sav-linked', 'sav-unlinked']);
+      expect(header!.root.findAllByType('AppText').some((node: any) =>
+        String(node.props.children).includes('Outside standard view'))).toBe(true);
+      expect(header!.root.findAllByType('AppText').some((node: any) =>
+        String(node.props.children).includes('After saved requirements'))).toBe(true);
+    } finally { act(() => header!.unmount()); }
+  } finally {
+    mockRatePage.linked = () => true;
+    setSuitabilityAllowed(null);
+    act(() => tree.unmount());
+  }
+});
+
+test('Clear all filters removes temporary filters, search, scope and saved requirements in one tap', () => {
+  mockStore.getState().setPref('profileFilters', { ...DEFAULT_PREFS.profileFilters, rateTypes: ['VARIABLE'] });
+  const tree = mount(), clearAll = () => tree.root.findAllByType('Button').filter((node: any) => ['Clear all filters', 'Clear all filters and saved requirements'].includes(node.props.title));
+  try {
+    act(() => updateRatesSection('Mortgage', { query: 'Loan', filters: { ...MORTGAGE_CRITERIA_FILTERS, includeNonStandard: true, providers: ['B'] } }));
+    expect(clearAll().length).toBeGreaterThan(0);
+    expect(clearAll().every((node: any) => node.props.title === 'Clear all filters and saved requirements')).toBe(true);
+    act(() => clearAll()[0].props.onPress());
+    const task = useRatesSession.getState().sections.Mortgage;
+    expect(task.query).toBe(''); expect(task.filters.providers).toEqual([]);
+    expect(mockStore.getState().prefs.profileFilters.rateTypes).toEqual([]);
+    expect(clearAll()).toHaveLength(0);
+  } finally { act(() => tree.unmount()); }
+});
+
+test('mortgage results retain the filtered page without a summary eligibility warning', () => {
   const tree = mount();
   try {
     act(() => useMortgageComparison.setState({ loanAmount: '300000', lvr: '80' }));
     act(() => updateRatesSection('Mortgage', { filters: { ...MORTGAGE_CRITERIA_FILTERS, includeNonStandard: true, providers: ['B'] } }));
     expect(tree.root.findByType('FlashList').props.data).toHaveLength(20);
-    expect(tree.root.findAllByType('AppText').some((node: any) => node.props.children === 'Eligibility unverified · 22')).toBe(true);
+    expect(tree.root.findAllByType('AppText').some((node: any) => String(node.props.children).startsWith('Eligibility unverified'))).toBe(false);
   } finally { act(() => tree.unmount()); }
 });
 

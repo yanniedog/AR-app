@@ -12,6 +12,7 @@ import struct
 import subprocess
 from urllib.parse import urlsplit
 import threading
+import time
 from pathlib import Path
 from unittest.mock import patch
 
@@ -66,13 +67,27 @@ def verify_captures(directory, report, result):
             raise ValueError('Missing or mismatched native screenshot for ' + slug)
 
 
+class EmptyBankTimeout(ValueError):
+    """Curl timed out before receiving an HTTP status or any response bytes."""
+
+
+class TemporaryBankDnsError(ValueError):
+    """The resolver requested another attempt before a connection was opened."""
+
+
 def capture_http(url, *headers, public_bank=False):
     """One bounded HTTPS request, retaining error-response bytes and verified status."""
     cmd = ['curl', '--silent', '--show-error', '--proto', '=https', '--connect-timeout', '12',
            '--max-time', '25', '--max-filesize', str(rate_sources.MAX_BYTES), '--write-out', '%{http_code}']
     if public_bank:
         host = urlsplit(url).hostname
-        addresses = [ipaddress.ip_address(item[4][0]) for item in socket.getaddrinfo(host, 443, type=socket.SOCK_STREAM)]
+        try:
+            endpoints = socket.getaddrinfo(host, 443, type=socket.SOCK_STREAM)
+        except socket.gaierror as error:
+            if error.errno == socket.EAI_AGAIN:
+                raise TemporaryBankDnsError(str(error)) from error
+            raise
+        addresses = [ipaddress.ip_address(item[4][0]) for item in endpoints]
         if not addresses or any(not ip.is_global or ip.is_multicast for ip in addresses):
             raise ValueError('Register endpoint is not exclusively public')
         address = next((ip for ip in addresses if ip.version == 4), addresses[0])
@@ -81,6 +96,8 @@ def capture_http(url, *headers, public_bank=False):
     for header in headers:
         cmd.extend(['-H', header])
     response = subprocess.run([*cmd, '--', url], capture_output=True, timeout=30)
+    if public_bank and response.returncode == 28 and response.stdout == b'000':
+        raise EmptyBankTimeout(response.stderr.decode(errors='replace')[:220] or 'Bank request timed out')
     status = response.stdout[-3:]
     if response.returncode or not re.fullmatch(rb'[1-5][0-9]{2}', status):
         raise ValueError(response.stderr.decode(errors='replace')[:220] or 'No complete HTTP response')
@@ -101,8 +118,10 @@ class SourceArchive:
         self.missing = set()
         self.used = set()
 
-    def fetch(self, url, *headers, public_bank=False):
+    def fetch(self, url, *headers, public_bank=False, product_probe=False):
         request = dict(url=url, headers=list(headers), publicBank=public_bank)
+        if product_probe:
+            request['productProbe'] = True
         request_key = digest(canonical(request))
         with self.lock:
             # Two independent observations of one registered CDR endpoint may
@@ -119,8 +138,24 @@ class SourceArchive:
                 if not self.recording:
                     self.missing.add(key)
                     raise ValueError('Missing frozen request: ' + url)
+                attempts = []
                 try:
-                    status, body = self.fetch_live(url, *headers, public_bank=public_bank)
+                    for attempt in range(1, 4):
+                        try:
+                            status, body = self.fetch_live(url, *headers, public_bank=public_bank)
+                            break
+                        except (EmptyBankTimeout, TemporaryBankDnsError) as error:
+                            failure = dict(attempt=attempt, capturedAt=datetime.now(timezone.utc).isoformat(),
+                                           receivedBytes=0, error=str(error))
+                            if isinstance(error, TemporaryBankDnsError):
+                                failure.update(phase='dns', dnsError='EAI_AGAIN')
+                            else:
+                                failure.update(phase='transfer', curlExitCode=28)
+                            attempts.append(failure)
+                            if attempt == 3:
+                                raise
+                            if isinstance(error, TemporaryBankDnsError):
+                                time.sleep(attempt)
                     sha = digest(body)
                     path = self.directory / 'bodies' / sha
                     path.parent.mkdir(parents=True, exist_ok=True)
@@ -128,6 +163,8 @@ class SourceArchive:
                     self.index[key] = dict(request=request, httpStatus=status, sha256=sha, bytes=len(body))
                 except (OSError, ValueError, TimeoutError, rate_sources.subprocess.TimeoutExpired) as error:
                     self.index[key] = dict(request=request, error=str(error))
+                if attempts:
+                    self.index[key]['transportFailures'] = attempts
                 self.index[key]['capturedAt'] = datetime.now(timezone.utc).isoformat()
             record = self.index[key]
             if record['request'] != request:
@@ -136,6 +173,11 @@ class SourceArchive:
                 raise ValueError(record['error'])
             body = (self.directory / 'bodies' / record['sha256']).read_bytes()
             rate_sources.verified(body, record['sha256'])
+            if product_probe:
+                if record['httpStatus'] == 404:
+                    return None
+                if record['httpStatus'] != 200:
+                    raise ValueError(f"HTTP {record['httpStatus']} body {record['sha256']}")
             if not 200 <= record['httpStatus'] < 300:
                 raise ValueError(f"HTTP {record['httpStatus']} body {record['sha256']}")
             return body
@@ -251,6 +293,10 @@ def validate_coverage(result, products, archive):
         groups.setdefault((section, rows[0]['provider']), []).append(key)
     ordinal = datetime.fromisoformat(result['shownDate']).date().toordinal()
     expected_banks.update((section, sorted(keys)[ordinal % len(keys)]) for (section, _), keys in groups.items())
+    disclosure_products = {'TCU001', 'TCU002', 'TCU003', 'TCU004', 'TCU006', 'TCU009', 'TCU0024', 'TCU0028'}
+    expected_banks.update(key for key, rows in products.items() if key[0] == 'Savings'
+                          and rows[0]['provider'] == 'Traditional Credit Union'
+                          and rows[0].get('product_id') in disclosure_products)
     if sorted(expected_banks) != sorted((b['section'], b['product']) for b in result['banks']):
         raise ValueError('Incomplete independent registered-bank product denominator')
     for section in rate_evidence.SECTIONS:
@@ -426,7 +472,7 @@ def native_data(directory, sources, scope, candidate):
     bind_cache()
     if not candidate:
         return
-    modules = {'rates-filter-paging': 'paired_financial_paging', 'savings-ime-reset': 'paired_financial_ime',
+    modules = {'rate-card-legend': 'paired_financial_rate_legend', 'rates-filter-paging': 'paired_financial_paging', 'savings-ime-reset': 'paired_financial_ime',
                'restricted-savings-profile': 'paired_financial_behavior', 'tcu-balance-scope': 'paired_financial_behavior'}
     proofs = []
     for behavior in load(scope)['behaviors']:
@@ -436,11 +482,15 @@ def native_data(directory, sources, scope, candidate):
             continue
         online = {'bank-behaviour-ranking': ('online-rankings', 'rankings.json'),
                   'saved-product-navigation': ('online-navigation', 'saved-navigation.json')}
-        if behavior not in modules and behavior not in online and behavior != 'bank-rate-comparator':
+        if behavior not in modules and behavior not in online and behavior not in ('bank-rate-comparator','released-movement-reader'):
             raise ValueError('No protected native proof for ' + behavior)
         path = directory / 'behaviors' / behavior
         path.mkdir(parents=True)
-        if behavior in online:
+        if behavior == 'released-movement-reader':
+            sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'scripts'))
+            from rate_movement_observations import native_witnesses
+            observed = native_witnesses(directory, path, CHECKPOINTS)
+        elif behavior in online:
             folder, receipt = online[behavior]
             captures = directory / folder
             observed = load(captures / receipt)

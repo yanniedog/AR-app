@@ -709,6 +709,7 @@ export function RateCheckWorkspace() {
     borderRadius: theme.radius.md,
     backgroundColor: theme.colors.surfaceAlt,
     color: theme.colors.text,
+    minHeight: 48,
     paddingHorizontal: 12,
     paddingVertical: 10,
     fontSize: theme.font.body,
@@ -793,7 +794,7 @@ export function RateCheckWorkspace() {
           ) : null}
         </Card>
       ) : (
-      <Card style={{ marginBottom: 16 }}>
+      <Card style={{ marginBottom: 16, gap: 8 }}>
         <LocalRateEditor section={section} scenario={scenario} editable={scenarioStorageStatus === 'ready'} onChange={patch => updateScenario(previous => ({ ...previous, localRates: { ...previous.localRates, [scenarioSectionKey]: { ...previous.localRates[scenarioSectionKey], ...patch } } }))}>
           {field('Current rate (%)', (section === 'Mortgage' ? inputs.currentRate : depositInputs.currentRate), currentRate => section === 'Mortgage' ? upd({ currentRate }) : updateScenario(previous => ({ ...previous, [scenarioSectionKey]: { ...previous[scenarioSectionKey], currentRate } })), CALCULATOR_FIELDS.currentRate)}
         </LocalRateEditor>

@@ -44,6 +44,7 @@ function filters(sheet: ReportSheet, model: ProfileFilters | Filters, scope: UiL
   record(sheet, prefix, 'Eligibility', enums(model.eligibilityCriteria));
   record(sheet, prefix, 'Include non-standard', yesNo(model.includeNonStandard));
   if (model.includeLowSavingsRates) record(sheet, prefix, 'Include low savings rates', yesNo(true));
+  if (model.includeZeroSavingsRates) record(sheet, prefix, 'Include zero savings rates', yesNo(true));
   model.factCriteria.forEach(criterion => {
     const operators: Readonly<Record<typeof criterion.operator, UiLabel>> = { exists: 'Included', eq: 'Equal', gte: 'Greater or equal', lte: 'Less or equal' };
     record(sheet, prefix, 'Predicate', uiJoin(uiIdentifier(criterion.canonicalKey ?? criterion.sourceType), ' · ', operators[criterion.operator], ' · ', criterion.operator === 'exists' ? 'Not applicable' : typeof criterion.value === 'boolean' ? yesNo(criterion.value) : criterion.unit === 'enum' || criterion.unit === 'text' ? humanizeEnum(String(criterion.value)) : decimal(criterion.value)), criterion.unit ? humanizeEnum(criterion.unit.toUpperCase()) : 'Unknown');
@@ -102,7 +103,10 @@ export function searchReportTables(snapshot: FilteredSearchSnapshot): ReportShee
   const metadata: readonly [UiLabel, UiCopy][] = [['Published', uiDate(snapshot.publicationDate)], ['Publication revision', uiCount(snapshot.publicationRevision)], ['Generated', uiIdentifier(snapshot.generatedAt)], ['Australian date', uiDate(snapshot.australianDate)], ['Product count', uiCount(snapshot.products.length)], ['Matching rates', uiCount(snapshot.rows.length)], ['Query length', uiCount(snapshot.request.query.length)]];
   metadata.forEach(([label, value]) => record(summary, [], label, value));
   record(summary, [], 'Search', snapshot.request.query ? 'Entered' : 'None');
-  record(summary, [], 'Sort', snapshot.request.sort === 'bank' ? 'Bank' : snapshot.request.sort === 'comparison' ? 'Comparison rate' : 'Advertised rate');
+  record(summary, [], 'Sort', snapshot.request.sort === 'bank' ? 'Bank'
+    : snapshot.request.sort === 'comparison' ? 'Comparison rate'
+      : snapshot.request.sort === 'moved' ? 'Recent move'
+        : 'Advertised rate');
   record(filterSheet, [], 'Section', uiSectionName(snapshot.request.section));
   record(filterSheet, [], 'Hierarchy scope', yesNo(snapshot.request.hierarchyScoped));
   record(filterSheet, [], 'Path', uiJoin(...snapshot.request.path.flatMap((part, index) => index ? [uiLabel(' / '), uiIdentifier(part)] : [uiIdentifier(part)])));

@@ -16,6 +16,8 @@ const SEMANTIC = {
     rateLoan: DARK.rateLoan,
     rateDeposit: DARK.rateDeposit,
     favorite: DARK.favorite,
+    mortgageFixed: DARK.mortgageFixed,
+    mortgageVariable: DARK.mortgageVariable,
     repaymentPI: DARK.repaymentPI,
     repaymentIO: DARK.repaymentIO,
   },
@@ -28,6 +30,8 @@ const SEMANTIC = {
     rateLoan: LIGHT.rateLoan,
     rateDeposit: LIGHT.rateDeposit,
     favorite: LIGHT.favorite,
+    mortgageFixed: LIGHT.mortgageFixed,
+    mortgageVariable: LIGHT.mortgageVariable,
     repaymentPI: LIGHT.repaymentPI,
     repaymentIO: LIGHT.repaymentIO,
   },
@@ -44,9 +48,10 @@ export function paletteFromM3Scheme(scheme: Material3Scheme, dark: boolean): Pal
     scheme.surface,
     scheme.surfaceContainerLow,
     scheme.surfaceContainerHigh,
+    scheme.primaryContainer,
   ];
   const labelSurfaces = [...appSurfaces, scheme.primaryContainer];
-  function repaymentInk(preferred: string, alternate: string, accent: string): string {
+  function labelInk(preferred: string, alternate: string, accent: string): string {
     for (const shade of [preferred, alternate]) {
       const ink = ensureTextContrast(shade, labelSurfaces, dark);
       if (!similarInk(ink, scheme.primary)) return ink;
@@ -62,7 +67,7 @@ export function paletteFromM3Scheme(scheme: Material3Scheme, dark: boolean): Pal
     text: scheme.onSurface,
     textMuted: scheme.onSurfaceVariant,
     textFaint: ensureTextContrast(scheme.outline, appSurfaces, dark),
-    primary: scheme.primary,
+    primary: ensureTextContrast(scheme.primary, labelSurfaces, dark),
     primaryMuted: scheme.primaryContainer,
     onPrimary: scheme.onPrimary,
     success: semantic.success,
@@ -78,7 +83,9 @@ export function paletteFromM3Scheme(scheme: Material3Scheme, dark: boolean): Pal
     rateLoan: semantic.rateLoan,
     rateDeposit: semantic.rateDeposit,
     favorite: semantic.favorite,
-    repaymentPI: repaymentInk(semantic.repaymentPI, dark ? '#C4FAFF' : '#003B49', dark ? '#4EE1FA' : '#001B24'),
-    repaymentIO: repaymentInk(semantic.repaymentIO, dark ? '#F0DDFF' : '#49216D', dark ? '#D77BFF' : '#30104F'),
+    mortgageFixed: labelInk(semantic.mortgageFixed, dark ? '#FFDCED' : '#602444', dark ? '#FF8CC2' : '#3E1330'),
+    mortgageVariable: labelInk(semantic.mortgageVariable, dark ? '#EBF6BB' : '#354800', dark ? '#D8EB67' : '#253500'),
+    repaymentPI: labelInk(semantic.repaymentPI, dark ? '#C4FAFF' : '#003B49', dark ? '#4EE1FA' : '#001B24'),
+    repaymentIO: labelInk(semantic.repaymentIO, dark ? '#F0DDFF' : '#49216D', dark ? '#D77BFF' : '#30104F'),
   };
 }

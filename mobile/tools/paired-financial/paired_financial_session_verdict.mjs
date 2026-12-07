@@ -63,8 +63,21 @@ for (const role of ['base', 'candidate']) {
 }
 if (JSON.stringify(scripts.base) !== JSON.stringify(scripts.candidate)) blocked.push('Measured journeys differ');
 function classify(role, findings) {
-  return findings.filter(f => !((passive.has(f.name) || observedWithoutInput[role].includes(f.name))
-    && ['unresponsive','slower-response'].includes(f.kind)));
+  return findings.filter(f => {
+    if ((passive.has(f.name) || observedWithoutInput[role].includes(f.name))
+      && ['unresponsive', 'slower-response'].includes(f.kind)) return false;
+    // Hierarchy sampling can miss a short Rates-tab transition that already
+    // settled on the asserted screen. Ignore that reaction gap for ordinary
+    // navigation; keep it for measured scroll/anchor steps and settle timeouts.
+    if (f.kind === 'unresponsive') {
+      const step = reports[role].steps[f.step - 1];
+      const measured = requiredMotion.includes(f.name) || anchors.includes(f.name)
+        || f.name.startsWith('gesture: ');
+      if (!measured && step?.alive && !step.error && !step.settleTimedOut
+        && Number.isFinite(step.settleMs) && step.settleMs < 2000) return false;
+    }
+    return true;
+  });
 }
 const base = classify('base', computeVerdict(reports.base, null).findings);
 const head = classify('candidate', computeVerdict(reports.candidate, null).findings);

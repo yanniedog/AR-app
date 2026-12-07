@@ -2,6 +2,7 @@ import type { UiChild } from '../lib/uiCopy';
 import Ionicons from './icons/AppIcon';
 import React, { useEffect, useRef, useState } from 'react';
 import {
+  Pressable,
   Switch,
   TextInput,
   type StyleProp,
@@ -181,7 +182,7 @@ export function SearchBar({
           onPress={() => onChangeText('')}
           accessibilityRole="button"
           accessibilityLabel="Clear search"
-          android_ripple={androidRipple(theme.colors.primaryMuted, true)}
+          android_ripple={null}
           style={{
             width: 48,
             minHeight: 48,
@@ -209,7 +210,11 @@ export function CompactToggle({
 }) {
   const theme = useTheme();
   return (
-    <View
+    <Pressable
+      onPress={() => onChange(!value)}
+      accessibilityRole="switch"
+      accessibilityLabel={label}
+      accessibilityState={{ checked: value }}
       style={{
         flexDirection: 'row',
         alignItems: 'center',
@@ -222,13 +227,13 @@ export function CompactToggle({
       <AppText variant="small" weight="600" color="textMuted" style={{ flex: 1 }}>
         {label}
       </AppText>
-      <Switch
-        value={value}
-        onValueChange={onChange}
-        trackColor={{ true: theme.colors.primary, false: theme.colors.border }}
-        thumbColor={value ? theme.colors.card : undefined}
-        accessibilityLabel={label}
-      />
-    </View>
+      <View pointerEvents="none" importantForAccessibility="no-hide-descendants" accessible={false}>
+        <Switch
+          value={value}
+          trackColor={{ true: theme.colors.primary, false: theme.colors.border }}
+          thumbColor={value ? theme.colors.card : undefined}
+        />
+      </View>
+    </Pressable>
   );
 }

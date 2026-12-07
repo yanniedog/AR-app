@@ -4,7 +4,7 @@ import type { NavigationState } from '@react-navigation/native';
 import { measureAuditBackNavigation, PerformanceAuditNavigationAnchor } from '../src/lib/performanceAuditNavigation';
 import { PerformanceAuditMutationBarrier } from '../src/lib/performanceAuditTiming';
 
-function tabBackFixture(destination: 'browse' | 'watchlist' | 'market', initial: 'browse' | 'index' = 'browse') {
+function tabBackFixture(destination: 'browse' | 'watchlist' | 'market', initial: 'market' | 'browse' | 'index' = 'market') {
   const tabs = TabRouter({ initialRouteName: initial, backBehavior: 'initialRoute' });
   const tabOptions = { routeNames: ['browse', 'watchlist', 'market', 'index'], routeParamList: {}, routeGetIdList: {} };
   let tabState = tabs.getInitialState(tabOptions);
@@ -36,15 +36,15 @@ function tabBackFixture(destination: 'browse' | 'watchlist' | 'market', initial:
       matchesPath: (actual, expected) => actual === expected }) };
 }
 
-test.each(['watchlist', 'market'] as const)('measures both genuine %s Back transitions through canonical Rates', async destination => {
+test.each(['watchlist', 'browse'] as const)('measures both genuine %s Back transitions through Market home', async destination => {
   const f = tabBackFixture(destination);
   const result = await f.measure();
   expect(f.back).toHaveBeenCalledTimes(2);
-  expect(f.recordFirst).toHaveBeenCalledWith({ destination: '/browse', durationMs: 25,
+  expect(f.recordFirst).toHaveBeenCalledWith({ destination: '/market', durationMs: 25,
     changedPath: true, returnedToAudit: false });
   expect(result).toMatchObject({ destination: '/performance-audit', durationMs: 50,
     secondBackMs: 25, changedPath: true, returnedToAudit: true,
-    first: { destination: '/browse', durationMs: 25, returnedToAudit: false } });
+    first: { destination: '/market', durationMs: 25, returnedToAudit: false } });
   expect(f.rootState()).toEqual(f.origin);
 });
 
@@ -79,8 +79,8 @@ test('path commit is the measured Back and the following settle is bookkeeping',
   expect(result.returnedToAudit).toBe(true);
 });
 
-test('Rates returns directly to the saved audit origin with one measured Back', async () => {
-  const f = tabBackFixture('browse');
+test('Market home returns directly to the saved audit origin with one measured Back', async () => {
+  const f = tabBackFixture('market');
   const result = await f.measure();
   expect(result).toMatchObject({ destination: '/performance-audit', durationMs: 25,
     secondBackMs: null, returnedToAudit: true });

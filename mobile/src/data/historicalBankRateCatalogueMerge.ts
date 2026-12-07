@@ -145,7 +145,8 @@ function* upsertDaySteps(catalogue: HistoricalBankRateCatalogue | null, core: Co
     for (const row of core.sections[section].rates) {
       yield;
       const value = toFraction(row.rate);
-      if (value === null) continue;
+      // These historical wire formats admit only nonnegative observations.
+      if (value === null || value < 0) continue;
       const signature = rateTierSignature(row);
       let id = tierIds.get(signature);
       if (id === undefined) {

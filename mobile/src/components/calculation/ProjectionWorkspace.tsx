@@ -126,6 +126,7 @@ function NumericField({
   date,
   editable = true,
   error,
+  deferBlankError,
   style,
 }: {
   label: UiCopy;
@@ -137,9 +138,12 @@ function NumericField({
   date?: boolean;
   editable?: boolean;
   error?: UiCopy;
+  deferBlankError?: boolean;
   style?: ViewStyle;
 }) {
   const theme = useTheme();
+  const [didBlur, setDidBlur] = useState(false);
+  const showError = !deferBlankError || value.trim() || didBlur;
   if (prefix === '$') return <View style={[{ flexGrow: 1, flexShrink: 1, flexBasis: 160, minWidth: 0 }, style]}>
     <CurrencyInput label={label} value={value} onChangeText={onChangeText} editable={editable} error={error} />
     {suffix ? <AppText variant="small" color="textMuted">{suffix}</AppText> : null}
@@ -163,6 +167,8 @@ function NumericField({
         <TextInput
           value={uiInputNumber(value)}
           onChangeText={onChangeText}
+          onFocus={deferBlankError ? () => setDidBlur(false) : undefined}
+          onBlur={deferBlankError ? () => setDidBlur(true) : undefined}
           placeholder={placeholder}
           placeholderTextColor={theme.colors.textFaint}
           keyboardType={date ? 'numbers-and-punctuation' : 'decimal-pad'}
@@ -177,6 +183,7 @@ function NumericField({
             ...fontStyle('400'),
             flex: 1,
             minWidth: 0,
+            minHeight: 48,
             color: theme.colors.text,
             fontSize: theme.font.body,
             paddingVertical: Platform.OS === 'android' ? 8 : 12,
@@ -184,7 +191,7 @@ function NumericField({
         />
         {suffix ? <AppText variant="small" color="textMuted">{suffix}</AppText> : null}
       </View>
-      {error ? (
+      {error && showError ? (
         <AppText variant="tiny" color="danger" accessibilityLiveRegion="polite">{error}</AppText>
       ) : null}
     </View>
@@ -501,15 +508,15 @@ export function ProjectionWorkspace() {
   };
   const coreRevision = core ? `${core.run_date}:${coreSha}` : null;
   const activeBaseScenario = section === 'Mortgage'
-    ? scenario.mortgage
+    ? deferredScenario.mortgage
     : section === 'TD'
-      ? scenario.termDeposit
-      : scenario.savings;
+      ? deferredScenario.termDeposit
+      : deferredScenario.savings;
   const projectionStateRevision = auditRenderRevisionTracker.current.update([
     advanced,
     section,
     activeBaseScenario,
-    projectionInputs,
+    deferredScenario.projections[projectionKey],
     params.target,
     params.ri,
   ]);
@@ -854,6 +861,7 @@ export function ProjectionWorkspace() {
               suffix="months"
               editable={inputsEditable}
               error={errors.fixedPeriod}
+              deferBlankError
             />
           ) : null}
           <FrequencyField

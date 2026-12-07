@@ -2,7 +2,8 @@
 // functions we use (documentDirectory, read/write/move/delete) live under /legacy.
 import * as FileSystem from 'expo-file-system/legacy';
 import { strToU8 } from 'fflate';
-import { bindCachedDetails, detailsCacheIdentity, verifiedDetailsSha } from './detailsIdentity';
+import { bindCachedDetails, bindVerifiedDetails, cachedContentSha, detailsCacheIdentity, verifiedDetailsSha } from './detailsIdentity';
+import { readVerifiedDetailsPages } from './detailsCachePages';
 import { readDetailsCacheText } from './detailsCacheText';
 import { Platform } from 'react-native';
 
@@ -18,6 +19,7 @@ import { normalizeRbaMarketOutlook } from './rbaMarketOutlookParse';
 import type { PersistedSuitabilityIndex } from './suitabilityIndex';
 import { normalizeCoreWithIntegrity, sealCoreHistoryAsync, type CoreIntegrityContext } from './sectionIntegrity';
 import { createV3GenerationCache } from './v3GenerationCache';
+import { debugLog } from '../lib/debugLog';
 import { createBankSpreadContentCache } from './bankSpreadContentCache';
 import { assertNoRevisionRollback, samePayloadIdentity } from './payloadRevision';
 import type { DatesIndex } from './datesIndex';
@@ -523,11 +525,24 @@ export const cache = {
     const file = versionedAsset(DETAILS, meta?.manifest.payload_revision ? meta.detailsSha ?? undefined : undefined);
     try {
       progress?.stage('read');
+      const receipt = await readJson(`${file}.verified`);
+      const contentSha = cachedContentSha(receipt, meta?.detailsSha);
+      if (contentSha && Platform.OS === 'android') {
+        try {
+          const paged = await readVerifiedDetailsPages(file, contentSha, progress);
+          if (paged) return bindVerifiedDetails(paged, meta?.detailsSha);
+        } catch (error) {
+          // A paged-read failure (native bug, invalid page plan, transient
+          // read error) falls through to the whole-file reader below; record
+          // it so a silently degraded optimization stays visible.
+          debugLog.warn('details-cache', `Paged read failed; using whole-file reader: ${String((error as Error)?.message ?? error).slice(0, 300)}`);
+        }
+      }
       const text = await readDetailsCacheText(file, readText, progress?.checkpoint);
       progress?.stage('parse');
       const details = await parseJsonHeavy<DetailsPayload>(text);
       progress?.stage('verify');
-      await bindCachedDetails(details, text, await readJson(`${file}.verified`), meta?.detailsSha);
+      await bindCachedDetails(details, text, receipt, meta?.detailsSha);
       // A same-size replacement can span chunk reads. Only the assembled text's
       // verified receipt may satisfy a known publication, including legacy paths.
       return meta?.detailsSha && verifiedDetailsSha(details) !== meta.detailsSha ? null : details;

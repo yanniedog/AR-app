@@ -165,7 +165,8 @@ function coreRates(core: CorePayload, section: SectionKey): Map<string, number[]
   const result = new Map<string, number[]>();
   for (const row of core.sections[section].rates) {
     const value = toFraction(row.rate);
-    if (value === null) continue;
+    // These historical wire formats admit only nonnegative observations.
+    if (value === null || value < 0) continue;
     const id = portableRateTierId(row), rates = result.get(id) ?? [];
     rates.push(value * 100); result.set(id, rates);
   }

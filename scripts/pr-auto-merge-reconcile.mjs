@@ -13,7 +13,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { EXPLORE_AUTO_RUN_NAMES, EXPLORE_RETRY_COOLDOWN_MS, pendingReviewerChecks, currentReviewReceipt, productCheckRuns, blockingCommitStatuses, expectedProductChecks, decideExploreDispatch, decidePullRequest, decideReleaseCatchUp, isBaseSyncCommit, isReleasePath, needsBranchUpdate } from './lib/pr-auto-merge-policy.mjs';
 
 import { reviewBlockers } from './lib/premerge-review.mjs';
-import { fetchRequiredCheckState } from './lib/required-ci-checks.mjs';
+import { fetchRequiredCheckState, REVIEW_SETTLED_CHECK } from './lib/required-ci-checks.mjs';
 import { candidateHeadChecks } from './lib/released-apk-evidence.mjs';
 
 const REPO = process.env.GITHUB_REPOSITORY || 'yanniedog/AR-app';
@@ -312,7 +312,7 @@ function exploreNewRelease() {
 // Only the protected status workflow uses this mode. A separate job per PR
 // serializes writers; the merge path independently repeats its live reads.
 function publishReviewCheck(number) {
-  const name = 'review-settled';
+  const name = REVIEW_SETTLED_CHECK;
   const externalId = `review-settled-pr-${number}`;
   let sha = process.env.EVENT_HEAD;
   let own;
@@ -355,6 +355,21 @@ function publishReviewCheck(number) {
   if (process.env.REVIEW_STATUS_DRY_RUN === 'true') { console.log(details); return; }
   const status = blockers.length ? 'in_progress' : 'completed';
   console.log(`#${number} ${sha}: ${details}`);
+  // Classic branch protection still requires a commit *status* context named
+  // review-settled. The Actions check_run alone leaves mergeable_state=blocked.
+  const commitState = blockers.length ? 'pending' : 'success';
+  try {
+    const latestStatus = paginate(`repos/${REPO}/commits/${sha}/statuses?per_page=100`)
+      .find(row => row.context === name);
+    if (latestStatus?.state !== commitState || latestStatus?.description !== details.slice(0, 140)) {
+      execFileSync('gh', ['api', '-X', 'POST', `repos/${REPO}/statuses/${sha}`,
+        '-f', `state=${commitState}`, '-f', `context=${name}`,
+        '-f', `description=${details.slice(0, 140)}`],
+        { stdio: ['pipe', 'ignore', 'inherit'] });
+    }
+  } catch (error) {
+    console.error(`#${number}: commit status ${name} failed: ${error.message}`);
+  }
   if (own?.status === status && own.output?.summary === details && (status !== 'completed' || own.conclusion === 'success')) return;
   const payload = {name, external_id:externalId, status, output:{title:name, summary:details}};
   if (status === 'completed') payload.conclusion = 'success';

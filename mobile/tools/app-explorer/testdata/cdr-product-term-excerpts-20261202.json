@@ -1,0 +1,354 @@
+{
+  "publication": "app-payload-2026-12-02-r000001",
+  "coreSha256": "1baf20d0cd403c207127a7d6aae910e7c277fd1a2386827362e8a3b97318bb08",
+  "products": [
+    {
+      "section": "TD",
+      "url": "https://od1.open-banking.business.greatsouthernbank.com.au/api/cds-au/v1/banking/products/ab31d327-63fe-4a34-a6cc-56513d79736d",
+      "bankResponseSha256": "3a7e85150f3ca256e10a53fec90b9da070fc04e93bd0e0ddc302a8cd8bec2b72",
+      "bank": {
+        "productId": "ab31d327-63fe-4a34-a6cc-56513d79736d",
+        "productCategory": "TRANS_AND_SAVINGS_ACCOUNTS",
+        "lastUpdated": "2026-11-26T05:34:41.81675Z",
+        "name": "Term Deposit 5 months",
+        "description": "Term deposit maturing in 5 months",
+        "depositRates": [
+          {
+            "applicationType": "MATURITY",
+            "calculationFrequency": "P1D",
+            "depositRateType": "VARIABLE",
+            "rate": "0.053"
+          }
+        ],
+        "constraints": [
+          {
+            "additionalValue": "5000.00",
+            "constraintType": "MIN_BALANCE"
+          }
+        ]
+      },
+      "rows": [
+        {
+          "provider": "Great Southern Bank Business+",
+          "product_key": "Great Southern Bank Business+|ab31d327-63fe-4a34-a6cc-56513d79736d|TRANS_AND_SAVINGS_ACCOUNTS|Term Deposit 5 months",
+          "product_id": "ab31d327-63fe-4a34-a6cc-56513d79736d",
+          "product_name": "Term Deposit 5 months",
+          "category": "TRANS_AND_SAVINGS_ACCOUNTS",
+          "term_months": "5",
+          "interest_payment": "at_maturity",
+          "rate_index": 1,
+          "rate_type": "VARIABLE",
+          "rate": "0.053",
+          "last_updated": "2026-11-26T05:34:41.81675Z"
+        }
+      ]
+    },
+    {
+      "section": "TD",
+      "url": "https://openbanking.api.rabobank.com.au/public/cds-au/v1/banking/products/811658cb-c242-4a9b-97a4-b525ba39ee78",
+      "bankResponseSha256": "0bf2ccc751f2dfcbc11a6d372d230a4fd5ede2b5111d89b061f8bfb5b52d02ea",
+      "bank": {
+        "productId": "811658cb-c242-4a9b-97a4-b525ba39ee78",
+        "productCategory": "TERM_DEPOSITS",
+        "lastUpdated": "2026-11-16T23:47:27Z",
+        "name": "90 day Notice Saver (Trust)",
+        "description": "Our award winning Notice Saver accounts offer rewarding rates for planning ahead, helping you stay focused on your savings goals and smart about your spending.",
+        "depositRates": [
+          {
+            "depositRateType": "VARIABLE",
+            "rate": "0.045",
+            "calculationFrequency": "P1D",
+            "applicationType": "PERIODIC",
+            "applicationFrequency": "P1M",
+            "tiers": [
+              {
+                "name": "Balance",
+                "unitOfMeasure": "DOLLAR",
+                "minimumValue": "0.00",
+                "maximumValue": "250000.00",
+                "rateApplicationMethod": "PER_TIER"
+              }
+            ],
+            "additionalInfo": "90 days notice period",
+            "additionalInfoUri": "https://www.rabobank.com.au/rates/trust-rates/"
+          },
+          {
+            "depositRateType": "VARIABLE",
+            "rate": "0.0405",
+            "calculationFrequency": "P1D",
+            "applicationType": "PERIODIC",
+            "applicationFrequency": "P1M",
+            "tiers": [
+              {
+                "name": "Balance",
+                "unitOfMeasure": "DOLLAR",
+                "minimumValue": "250000.01",
+                "maximumValue": "2000000.00",
+                "rateApplicationMethod": "PER_TIER"
+              }
+            ],
+            "additionalInfo": "90 days notice period",
+            "additionalInfoUri": "https://www.rabobank.com.au/rates/trust-rates/"
+          },
+          {
+            "depositRateType": "VARIABLE",
+            "rate": "0.0405",
+            "calculationFrequency": "P1D",
+            "applicationType": "PERIODIC",
+            "applicationFrequency": "P1M",
+            "tiers": [
+              {
+                "name": "Balance",
+                "unitOfMeasure": "DOLLAR",
+                "minimumValue": "2000000.01",
+                "maximumValue": "3000000.00",
+                "rateApplicationMethod": "PER_TIER"
+              }
+            ],
+            "additionalInfo": "90 days notice period",
+            "additionalInfoUri": "https://www.rabobank.com.au/rates/trust-rates/"
+          },
+          {
+            "depositRateType": "VARIABLE",
+            "rate": "0.0405",
+            "calculationFrequency": "P1D",
+            "applicationType": "PERIODIC",
+            "applicationFrequency": "P1M",
+            "tiers": [
+              {
+                "name": "Balance",
+                "unitOfMeasure": "DOLLAR",
+                "minimumValue": "3000000.01",
+                "maximumValue": "4000000.00",
+                "rateApplicationMethod": "PER_TIER"
+              }
+            ],
+            "additionalInfo": "90 days notice period",
+            "additionalInfoUri": "https://www.rabobank.com.au/rates/trust-rates/"
+          },
+          {
+            "depositRateType": "VARIABLE",
+            "rate": "0.0405",
+            "calculationFrequency": "P1D",
+            "applicationType": "PERIODIC",
+            "applicationFrequency": "P1M",
+            "tiers": [
+              {
+                "name": "Balance",
+                "unitOfMeasure": "DOLLAR",
+                "minimumValue": "4000000.01",
+                "rateApplicationMethod": "PER_TIER"
+              }
+            ],
+            "additionalInfo": "90 days notice period",
+            "additionalInfoUri": "https://www.rabobank.com.au/rates/trust-rates/"
+          }
+        ],
+        "constraints": [
+          {
+            "constraintType": "MIN_BALANCE",
+            "additionalValue": "0.00"
+          },
+          {
+            "constraintType": "OTHER",
+            "additionalInfo": "New customers are required to open and maintain a High Interest Savings Account (HISA) which is a variable rate at-call savings account which does not charge fees and has no minimum balance requirement."
+          },
+          {
+            "constraintType": "OTHER",
+            "additionalInfo": "Funds can only be transferred externally to the nominated linked account."
+          }
+        ]
+      },
+      "rows": [
+        {
+          "provider": "Rabobank",
+          "product_key": "Rabobank|811658cb-c242-4a9b-97a4-b525ba39ee78|TERM_DEPOSITS|90 day Notice Saver (Trust)",
+          "product_id": "811658cb-c242-4a9b-97a4-b525ba39ee78",
+          "product_name": "90 day Notice Saver (Trust)",
+          "category": "TERM_DEPOSITS",
+          "term_months": "3",
+          "interest_payment": "monthly",
+          "balance_min": "0",
+          "balance_max": "250000",
+          "rate_index": 1,
+          "rate_type": "VARIABLE",
+          "rate": "0.045",
+          "last_updated": "2026-11-16T23:47:27Z"
+        },
+        {
+          "provider": "Rabobank",
+          "product_key": "Rabobank|811658cb-c242-4a9b-97a4-b525ba39ee78|TERM_DEPOSITS|90 day Notice Saver (Trust)",
+          "product_id": "811658cb-c242-4a9b-97a4-b525ba39ee78",
+          "product_name": "90 day Notice Saver (Trust)",
+          "category": "TERM_DEPOSITS",
+          "term_months": "3",
+          "interest_payment": "monthly",
+          "balance_min": "250000.01",
+          "balance_max": "2000000",
+          "rate_index": 2,
+          "rate_type": "VARIABLE",
+          "rate": "0.0405",
+          "last_updated": "2026-11-16T23:47:27Z"
+        },
+        {
+          "provider": "Rabobank",
+          "product_key": "Rabobank|811658cb-c242-4a9b-97a4-b525ba39ee78|TERM_DEPOSITS|90 day Notice Saver (Trust)",
+          "product_id": "811658cb-c242-4a9b-97a4-b525ba39ee78",
+          "product_name": "90 day Notice Saver (Trust)",
+          "category": "TERM_DEPOSITS",
+          "term_months": "3",
+          "interest_payment": "monthly",
+          "balance_min": "2000000.01",
+          "balance_max": "3000000",
+          "rate_index": 3,
+          "rate_type": "VARIABLE",
+          "rate": "0.0405",
+          "last_updated": "2026-11-16T23:47:27Z"
+        },
+        {
+          "provider": "Rabobank",
+          "product_key": "Rabobank|811658cb-c242-4a9b-97a4-b525ba39ee78|TERM_DEPOSITS|90 day Notice Saver (Trust)",
+          "product_id": "811658cb-c242-4a9b-97a4-b525ba39ee78",
+          "product_name": "90 day Notice Saver (Trust)",
+          "category": "TERM_DEPOSITS",
+          "term_months": "3",
+          "interest_payment": "monthly",
+          "balance_min": "3000000.01",
+          "balance_max": "4000000",
+          "rate_index": 4,
+          "rate_type": "VARIABLE",
+          "rate": "0.0405",
+          "last_updated": "2026-11-16T23:47:27Z"
+        },
+        {
+          "provider": "Rabobank",
+          "product_key": "Rabobank|811658cb-c242-4a9b-97a4-b525ba39ee78|TERM_DEPOSITS|90 day Notice Saver (Trust)",
+          "product_id": "811658cb-c242-4a9b-97a4-b525ba39ee78",
+          "product_name": "90 day Notice Saver (Trust)",
+          "category": "TERM_DEPOSITS",
+          "term_months": "3",
+          "interest_payment": "monthly",
+          "balance_min": "4000000.01",
+          "rate_index": 5,
+          "rate_type": "VARIABLE",
+          "rate": "0.0405",
+          "last_updated": "2026-11-16T23:47:27Z"
+        }
+      ]
+    },
+    {
+      "section": "TD",
+      "url": "https://prd.tcu.com.au/cds-au/v1/banking/products/TCU0030",
+      "bankResponseSha256": "9d2135fc2e1f7dbc4d813d21ee70e93c01f2eb1dafe883c89bfdbce35f058e09",
+      "bank": {
+        "productId": "TCU0030",
+        "productCategory": "TERM_DEPOSITS",
+        "lastUpdated": "2025-10-31T00:00:00.000+11:00",
+        "name": "Term Deposit",
+        "description": "Fixed Term Investment",
+        "depositRates": [
+          {
+            "depositRateType": "FIXED",
+            "rate": "0",
+            "tiers": [],
+            "additionalInfo": "Early withdrawal of a Term Deposit may incur an interest rate penalty. Daily market interest rate."
+          }
+        ],
+        "constraints": [
+          {
+            "constraintType": "MIN_BALANCE",
+            "additionalValue": "500.00"
+          }
+        ]
+      },
+      "rows": [
+        {
+          "provider": "Traditional Credit Union",
+          "product_key": "Traditional Credit Union|TCU0030|TERM_DEPOSITS|Term Deposit",
+          "product_id": "TCU0030",
+          "product_name": "Term Deposit",
+          "category": "TERM_DEPOSITS",
+          "term_months": "12",
+          "interest_payment": "at_maturity",
+          "rate_index": 1,
+          "rate_type": "FIXED",
+          "rate": "0",
+          "last_updated": "2025-10-31T00:00:00.000+11:00"
+        }
+      ]
+    },
+    {
+      "section": "Savings",
+      "url": "https://prd.tcu.com.au/cds-au/v1/banking/products/TCU001",
+      "bankResponseSha256": "a9448c49cb9f94f1cc23ea228065ba2ef3de385282eddb19e8bdf9e672d7165a",
+      "bank": {
+        "productId": "TCU001",
+        "productCategory": "TRANS_AND_SAVINGS_ACCOUNTS",
+        "lastUpdated": "2025-10-31T00:00:00.000+11:00",
+        "name": "S1 Everyday Account",
+        "description": "Everyday transaction and savings account.for members who utilse branch and online banknig channels",
+        "depositRates": [
+          {
+            "depositRateType": "VARIABLE",
+            "rate": "0.01",
+            "calculationFrequency": "P1D",
+            "applicationFrequency": "P1M",
+            "tiers": [
+              {
+                "name": "S1 Interest Rate Tier 1",
+                "unitOfMeasure": "DOLLAR",
+                "minimumValue": 1.0,
+                "maximumValue": 999.99,
+                "rateApplicationMethod": "PER_TIER"
+              }
+            ]
+          },
+          {
+            "depositRateType": "VARIABLE",
+            "rate": "2.00",
+            "calculationFrequency": "P1D",
+            "applicationFrequency": "P1M",
+            "tiers": [
+              {
+                "name": "S1 Interest Rate Tier 2",
+                "unitOfMeasure": "DOLLAR",
+                "minimumValue": 1000.0,
+                "maximumValue": 0.0,
+                "rateApplicationMethod": "PER_TIER"
+              }
+            ]
+          }
+        ],
+        "constraints": []
+      },
+      "rows": [
+        {
+          "provider": "Traditional Credit Union",
+          "product_key": "Traditional Credit Union|TCU001|TRANS_AND_SAVINGS_ACCOUNTS|S1 Everyday Account",
+          "product_id": "TCU001",
+          "product_name": "S1 Everyday Account",
+          "category": "TRANS_AND_SAVINGS_ACCOUNTS",
+          "balance_min": "1",
+          "balance_max": "999.99",
+          "rate_index": 1,
+          "rate_type": "VARIABLE",
+          "rate": "0.0001",
+          "last_updated": "2025-10-31T00:00:00.000+11:00"
+        },
+        {
+          "provider": "Traditional Credit Union",
+          "product_key": "Traditional Credit Union|TCU001|TRANS_AND_SAVINGS_ACCOUNTS|S1 Everyday Account",
+          "product_id": "TCU001",
+          "product_name": "S1 Everyday Account",
+          "category": "TRANS_AND_SAVINGS_ACCOUNTS",
+          "balance_min": "1000",
+          "balance_max": "0",
+          "rate_index": 2,
+          "rate_type": "VARIABLE",
+          "rate": "0.02",
+          "last_updated": "2025-10-31T00:00:00.000+11:00"
+        }
+      ]
+    }
+  ]
+}

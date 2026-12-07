@@ -75,6 +75,24 @@ export function isTrivialBotMessage(bodyRaw) {
 }
 
 /**
+ * Ship-bar / feedback-plan / disposition traffic from cursor[bot] (and similar)
+ * must not restart the pre-merge quiet window. Substantive findings still do.
+ *
+ * @param {string} bodyRaw
+ * @returns {boolean}
+ */
+export function isOperationalBotComment(bodyRaw) {
+  const body = String(bodyRaw || '').trim();
+  if (!body) return false;
+  if (/^##\s*Ship bar\b/i.test(body)) return true;
+  if (/^##\s*Feedback plan\b/i.test(body)) return true;
+  if (/^implemented in [0-9a-f]{7,40}\b/i.test(body)) return true;
+  if (/^deferred —/i.test(body)) return true;
+  if (/^declined —/i.test(body)) return true;
+  return false;
+}
+
+/**
  * True when a bot comment body should not hold the merge gates open —
  * either it's a quota / API-limit notice, or a trivial inconsequential reply.
  *

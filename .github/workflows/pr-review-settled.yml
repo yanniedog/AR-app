@@ -1,16 +1,15 @@
 name: Pre-merge review status
 
 on:
-  pull_request_target:
-    types: [opened, synchronize, reopened, ready_for_review, review_requested, review_request_removed]
-    branches: [main]
   issue_comment:
     types: [created, edited, deleted]
-  check_run:
-    types: [created, rerequested, completed]
-  status:
-  # The read-only feedback workflow receives reviews on the PR ref. Its requested
-  # event wakes this default-branch writer before the feedback job even starts.
+  # check_run/status wakes were removed: they flooded this workflow (~10k runs)
+  # and caused GitHub to skip the schedule that refreshes every open PR. Vendor
+  # completion still reaches us via pr-bot-feedback-check workflow_run, and
+  # pr-review-settled-on-pr.yml republishes from the PR head when needed.
+  # The read-only feedback workflow receives PR lifecycle and review events on
+  # the PR ref. Its requested/in_progress/completed events wake this
+  # default-branch writer without using pull_request_target.
   workflow_run:
     workflows: [pr-bot-feedback-check]
     types: [requested, in_progress, completed]
@@ -27,12 +26,11 @@ permissions: {}
 jobs:
   select:
     if: >-
-      (github.event_name != 'issue_comment' || github.event.issue.pull_request && github.event.issue.state == 'open')
-      && (github.event_name != 'check_run' || github.event.check_run.app.slug != 'github-actions')
+      github.event_name != 'issue_comment' || github.event.issue.pull_request && github.event.issue.state == 'open'
     # All selectors in a group discover the same PRs. Keep the newest queued
     # notification while the running one finishes, including on a busy runner pool.
     concurrency:
-      group: review-status-select-${{ github.event_name }}-${{ github.event.pull_request.number || github.event.issue.number || inputs.pr_number || github.event.workflow_run.id || github.event.check_run.head_sha || github.event.sha || 'all' }}
+      group: review-status-select-${{ github.event_name }}-${{ github.event.issue.number || inputs.pr_number || github.event.workflow_run.id || github.event.check_run.head_sha || github.event.sha || 'all' }}
       cancel-in-progress: false
     runs-on: ubuntu-latest
     permissions:
@@ -43,7 +41,7 @@ jobs:
       - id: select
         env:
           GH_TOKEN: ${{ github.token }}
-          PR: ${{ github.event.pull_request.number || github.event.issue.number || inputs.pr_number }}
+          PR: ${{ github.event.issue.number || inputs.pr_number }}
           HEAD: ${{ github.event.check_run.head_sha || github.event.sha || github.event.workflow_run.head_sha }}
           LINKED: ${{ toJSON(github.event.workflow_run.pull_requests) }}
         run: |
@@ -81,7 +79,7 @@ jobs:
       actions: read
       pull-requests: read
       issues: read
-      statuses: read
+      statuses: write
       checks: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -92,6 +90,6 @@ jobs:
       - name: Publish review status on the PR head
         env:
           GH_TOKEN: ${{ github.token }}
-          EVENT_HEAD: ${{ github.event.pull_request.head.sha || github.event.check_run.head_sha || github.event.sha || github.event.workflow_run.head_sha }}
+          EVENT_HEAD: ${{ github.event.check_run.head_sha || github.event.sha || github.event.workflow_run.head_sha }}
           PR: ${{ matrix.pr }}
         run: node scripts/pr-auto-merge-reconcile.mjs review --pr "$PR"

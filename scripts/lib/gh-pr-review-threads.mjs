@@ -2,7 +2,7 @@
  * Fetch and classify PR review threads via GitHub GraphQL (gh api).
  */
 import { spawnSync } from 'node:child_process';
-import { isBotNoise } from './bot-noise.mjs';
+import { isBotNoise, isOperationalBotComment } from './bot-noise.mjs';
 
 const BOT_LOGIN_RE =
   /^(?:qwen(?:-code-review)?(?:\[bot\])?|cursor(?:-auto-review)?(?:\[bot\])?|gemini-code-assist(?:\[bot\])?|chatgpt-codex-connector(?:\[bot\])?|codex(?:\[bot\])?|sourcery-ai(?:\[bot\])?|coderabbitai(?:\[bot\])?|github-copilot(?:\[bot\])?|copilot-pull-request-reviewer(?:\[bot\])?|greptile-apps(?:\[bot\])?|chatgpt(?:\[bot\])?|github-actions\[bot\])$/i;
@@ -165,7 +165,11 @@ const BOT_SELF_ADDRESSED_RE = /\b(addressed|fixed|implemented|resolved|done|appl
 function threadHasBotSelfAddressed(comments) {
   for (const c of comments) {
     if (!isBotLogin(c.author?.login || '')) continue;
-    if (BOT_SELF_ADDRESSED_RE.test(c.body || '')) return true;
+    const body = c.body || '';
+    // cursor[bot] ship-bar dispositions (`implemented in <sha>`, `declined —`,
+    // `deferred —`) are trusted replies; owner/collaborator human replies are
+    // handled by threadHasOwnerClosure.
+    if (BOT_SELF_ADDRESSED_RE.test(body) || isOperationalBotComment(body)) return true;
   }
   return false;
 }

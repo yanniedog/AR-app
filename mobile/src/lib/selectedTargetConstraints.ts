@@ -1,6 +1,6 @@
 import { hasBalanceScope, sourcedBalanceMatch, verifiedBalanceScope } from '../data/balanceScopeEvidence';
 import { calculatorAmount, computeLvr, MAX_CALCULATOR_DEPOSIT_AMOUNT } from '../data/calc';
-import { lvrRangeContains, parseLvrRange } from '../data/lvrRange';
+import { lvrRangeContains, lvrRangeForRow } from '../data/lvrRange';
 import { scopedRateConditions, type RateConditionContext } from '../data/rateConditions';
 import { scopedFinancialConditionFacts, type NumericConditionBoundary } from '../data/scopedFinancialConditionFacts';
 import { isScenarioResolvedPublicRow, sourceRowForPublicRow } from '../data/publicRateIntegration';
@@ -94,7 +94,7 @@ export function selectedTargetConstraint(
   // display tier. Its absence of recognized bounds is not permission to guess.
   if (source.state === 'admitted') return result('unverified', 'source-condition');
   if (section === 'Mortgage') {
-    const tier = parseLvrRange(row.lvr_tier);
+    const tier = lvrRangeForRow(row);
     if (!tier) return result('unverified', 'unknown');
     return result(lvrRangeContains(tier, actual) ? 'not-contradicted' : 'outside-lvr', 'listed-tier');
   }

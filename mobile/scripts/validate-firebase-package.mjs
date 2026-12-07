@@ -8,7 +8,7 @@ import { dirname, join } from 'node:path';
 
 import { fileURLToPath } from 'node:url';
 
-import { parseGoogleServicesJson } from './firebase-json-utils.mjs';
+import { assertRealGoogleServices, parseGoogleServicesJson } from './firebase-json-utils.mjs';
 
 
 
@@ -61,6 +61,13 @@ try {
 }
 
 
+
+try {
+  assertRealGoogleServices(gs, 'google-services.json');
+} catch (err) {
+  console.error(err instanceof Error ? err.message : String(err));
+  process.exit(1);
+}
 
 const packages = (gs.client ?? [])
 

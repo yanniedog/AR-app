@@ -13,6 +13,8 @@ Evidence: code in `mobile/src` and `mobile/app`, and explorer run 44750639332 (b
 | Offline-capable verified cache | Payload validators, fallback data, signed prepared fallback | Medium. Reliability moat, invisible until the network fails. |
 | Market context | RBA decisions and calendar, Trends, bank gap views | Low to medium. Available elsewhere; value is having it next to the rates. |
 
+Monetisation sketch (not live): primary cash = B2B Bank Response Ledger; secondary = thin Play Pro. See `docs/MONETISATION_STUB.md`. No paid ranking or affiliate.
+
 Weakest point: the defensible parts (history, provenance) sit behind taps, while the first screen is a rate list that any comparison site also shows.
 
 ## What stops a new user getting value

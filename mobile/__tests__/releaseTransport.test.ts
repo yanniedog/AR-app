@@ -59,10 +59,12 @@ test.each(['ARE1', 'ARE2'])('rejects authenticated nested %s transport', async p
 test('shared loader unwraps transport before unchanged domain bounds and hash checks', async () => {
   const previous = globalThis.XMLHttpRequest;
   let body = wire();
+  const opened: string[] = [];
   class Response {
     status = 200; response = body.slice().buffer;
     onload?: () => void;
-    open() {} send() { this.onload?.(); }
+    open(_method: string, url: string) { opened.push(String(url)); }
+    send() { this.onload?.(); }
   }
   Object.defineProperty(globalThis, 'XMLHttpRequest', { configurable: true, value: Response });
   (SecureStore.getItemAsync as jest.Mock).mockResolvedValue(vector.key_hex);
@@ -79,6 +81,12 @@ test('shared loader unwraps transport before unchanged domain bounds and hash ch
     await expect(fetchManifest('https://example.test/manifest', undefined, hash)).resolves.toMatchObject({ run_date: '2026-09-16' });
     body = encrypted(JSON.stringify({ dates: ['2026-09-16'] }));
     await expect(fetchDatesIndexJson('https://example.test/dates-index')).resolves.toMatchObject({ dates: ['2026-09-16'] });
+    // Cold-start manifest/dates-index must hit stable URLs (no Date.now cache-bust).
+    expect(opened).toEqual(expect.arrayContaining([
+      'https://example.test/manifest',
+      'https://example.test/dates-index',
+    ]));
+    expect(opened.every((url) => !/[?&]_=\d+/.test(url))).toBe(true);
   } finally {
     Object.defineProperty(globalThis, 'XMLHttpRequest', { configurable: true, value: previous });
     (SecureStore.getItemAsync as jest.Mock).mockReset();

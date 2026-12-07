@@ -1,6 +1,7 @@
 import type { DetailItem, ProductDetail, RateRow } from '../types';
 import { sortByDisplayLabel } from './format';
 import { curatedEligibilityFactKey, normalizedProductFacts } from './productFactsCore';
+import { getStandardizedDetail } from './standardizedProductDetail';
 
 /** CDR eligibilityType code from a details payload eligibility row (label or name). */
 export function eligibilityTypeKey(item: DetailItem): string {
@@ -8,6 +9,13 @@ export function eligibilityTypeKey(item: DetailItem): string {
 }
 
 export function productEligibilityTypes(detail: ProductDetail | null | undefined): Set<string> {
+  const standardized = getStandardizedDetail(detail);
+  if (standardized) {
+    return new Set([
+      ...standardized.filterFacets.eligibilityKeys,
+      ...standardized.filterFacets.constraintKeys,
+    ]);
+  }
   const out = new Set<string>();
   const facts = normalizedProductFacts(detail).filter(
     (fact) => fact.kind === 'eligibility' || fact.kind === 'constraint',

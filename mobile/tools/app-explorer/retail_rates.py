@@ -1,7 +1,7 @@
 """Retail term-deposit tables with explicit product, term and payment-frequency bindings."""
 import hashlib
 import re
-from collections import Counter
+from collections import Counter, defaultdict
 from html.parser import HTMLParser
 from decimal import Decimal
 from rate_sources import fetch, number
@@ -123,3 +123,35 @@ def retail_checks(products):
         except Exception as error:
             receipts.append(dict(url=url, productKeys=keys, error=str(error)))
     return receipts
+
+
+def corroborate_payment_conflicts(banks, retail):
+    """Record independent retail proof of the disputed field on the same priced TD tier."""
+    witnesses = defaultdict(list)
+    for page in retail:
+        if page.get('error') or not re.fullmatch(r'[a-f0-9]{64}', page.get('sha256', '')):
+            continue
+        allowed = {AMB: {AMB_INCOME, AMB_INVEST}, JUDO: {JUDO_PERSONAL}}.get(page.get('url'), set())
+        for quote in page.get('rows', []):
+            if quote['state'] != 'rate_and_frequency_match' or quote['product'] not in allowed:
+                continue
+            payment = quote['coreFrequency']
+            percent = number(quote['retailPercentByFrequency'].get(payment))
+            if percent is not None and percent == number(quote['corePercent']):
+                key = (quote['product'], quote['tier'], quote['termMonths'], payment, percent)
+                witnesses[key].append({'url': page['url'], 'sha256': page['sha256'], 'termMonths': quote['termMonths'],
+                                       'frequency': payment, 'percent': str(percent)})
+    for bank in banks:
+        if bank.get('section') != 'TD' or bank.get('state') != 'read':
+            continue
+        for issue in bank.get('differences', []):
+            rate = number(issue['published'])
+            if issue['state'] != 'source_payment_conflict' or 'retailPaymentEvidence' in issue or rate is None:
+                continue
+            key = (bank['product'], issue['tier'], str(issue.get('termMonths')), issue['payment'], rate * 100)
+            matches = witnesses.get(key, [])
+            if len(matches) == 1:
+                issue['retailPaymentEvidence'] = matches[0]
+                bank.setdefault('cdrCounts', bank['counts'].copy())
+                bank['counts']['source_payment_conflict'] -= 1
+                bank['counts']['retail_payment_corroborated'] = bank['counts'].get('retail_payment_corroborated', 0) + 1
