@@ -1,9 +1,9 @@
 import { useProductCriteria } from '../../hooks/useProductCriteria';
 import { useStore } from '../../data/store';
-import { getStandardizedDetail, isValidStandardizedFact } from '../../data/standardizedProductDetail';
+import { publishedAttributeGroups } from '../../data/publishedAttributeGroups';
 import { ProductDocuments } from './ProductDocuments';
 import { ProductPageLinks } from './ProductPageLink';
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { View } from 'react-native';
 import type { ProductDetail } from '../../types';
 import { AppText, Card, Disclosure } from '../ui';
@@ -30,8 +30,10 @@ export function ComparisonDisclosures({
   const details = useStore(state => state.details);
   const productCriteria = useProductCriteria(manifest, details?.products, true, [productKey]);
   const descriptiveDetail = productCriteria.lookup?.[productKey] ?? productDetails;
-  const standardized = getStandardizedDetail(descriptiveDetail);
-  const validFacts = standardized ? standardized.facts.filter(isValidStandardizedFact) : null;
+  const attributeFacts = useMemo(
+    () => publishedAttributeGroups(productDetails, descriptiveDetail),
+    [descriptiveDetail, productDetails],
+  );
   return (
     <ProductPageLinks overview={productDetails?.links?.overview} productDetails={descriptiveDetail}><Card variant="outlined" style={{ gap: 12 }}>
       <View>
@@ -39,13 +41,13 @@ export function ComparisonDisclosures({
         <AppText variant="small" color="textMuted">{uiProviderName({ provider })}</AppText>
       </View>
       <AppText variant="small" color="textMuted">{uiJoin('Coverage', ' · ', 'Unverified', ' · ', 'Eligibility unverified')}</AppText>
-      <DetailGroup title="Fees" icon="cash-outline" items={productDetails?.fees} standardizedFacts={validFacts?.filter(f => f.kind === 'fee')} loading={loading} />
-      <DetailGroup title="Eligibility" icon="person-outline" items={productDetails?.eligibility} standardizedFacts={validFacts?.filter(f => f.kind === 'eligibility')} loading={loading} />
-      <DetailGroup title="Features" icon="information-circle-outline" items={productDetails?.features} standardizedFacts={validFacts?.filter(f => f.kind === 'feature')} loading={loading} />
-      <DetailGroup title="Constraints" icon="information-circle-outline" items={productDetails?.constraints} standardizedFacts={validFacts?.filter(f => f.kind === 'constraint')} loading={loading} />
+      <DetailGroup key={`${productKey}:fees`} title="Fees" icon="cash-outline" items={attributeFacts.fees.items} normalizedFacts={attributeFacts.fees.normalizedFacts} standardizedFacts={attributeFacts.fees.standardizedFacts} loading={loading} />
+      <DetailGroup key={`${productKey}:eligibility`} title="Eligibility" icon="person-outline" items={attributeFacts.eligibility.items} normalizedFacts={attributeFacts.eligibility.normalizedFacts} standardizedFacts={attributeFacts.eligibility.standardizedFacts} loading={loading} />
+      <DetailGroup key={`${productKey}:features`} title="Features" icon="information-circle-outline" items={attributeFacts.features.items} normalizedFacts={attributeFacts.features.normalizedFacts} standardizedFacts={attributeFacts.features.standardizedFacts} loading={loading} />
+      <DetailGroup key={`${productKey}:constraints`} title="Constraints" icon="information-circle-outline" items={attributeFacts.constraints.items} normalizedFacts={attributeFacts.constraints.normalizedFacts} standardizedFacts={attributeFacts.constraints.standardizedFacts} loading={loading} />
       {!loading && !productDetails ? <AppText variant="small">{uiLabel("Product details unavailable")}</AppText> : null}
-      <ProductFacts productDetails={descriptiveDetail ?? null} />
-      <ProductDocuments productDetails={descriptiveDetail} />
+      <ProductFacts key={`${productKey}:facts`} productDetails={descriptiveDetail ?? null} />
+      <ProductDocuments key={`${productKey}:documents`} productDetails={descriptiveDetail} />
       <ProductTermsDisclosure productKey={productKey} />
       <ProductEvidenceDisclosure productKey={productKey} />
     </Card></ProductPageLinks>
