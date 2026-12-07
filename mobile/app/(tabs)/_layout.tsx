@@ -15,9 +15,10 @@ import { useTheme } from '../../src/theme/ThemeProvider';
 import { HEADER_TYPOGRAPHY } from '../../src/theme/typography';
 import { LedgerIcon } from '../../src/components/icons/LedgerIcon';
 
-// Cold links retain the canonical Rates destination for native Back.
+// Behaviour-first (N5 / P0.9): cold start opens Market (movers / Bank response).
+// Tab bar display order stays Rates / Saved / Market. Native Back returns here.
 export const unstable_settings = {
-  initialRouteName: 'browse',
+  initialRouteName: 'market',
 };
 
 export default function TabsLayout() {
@@ -33,7 +34,7 @@ export default function TabsLayout() {
     <>
       <BreadcrumbRouteProbe hydrated={hydrated} enabled={breadcrumbsFitWidth(width)} onChange={setBreadcrumbRoute} />
       <Tabs
-        initialRouteName="browse"
+        initialRouteName="market"
         backBehavior="initialRoute"
         tabBar={() => null}
         screenOptions={{

@@ -8,8 +8,11 @@ const driver = fileURLToPath(new URL('../tools/app-explorer/driver.mjs', import.
 const fixture = JSON.parse(fs.readFileSync(new URL('../test-support/selected-rate/28.json', import.meta.url)));
 const card = { cls: 'Button', contains: ', Tier #', clickable: true };
 const rates = { label: 'Temporary filters', clickable: true };
+const marketHome = [{ label: 'Bank response' }, { label: 'Bank rates' }, { label: 'Bank behaviour' }];
 export const journey = [
-  { name: 'Rates', launch: true, then: [rates, { label: 'Home loans', selected: true }, card], thenTimeoutMs: 30000 },
+  // Cold start is Market (N5); navigate to Rates before offer evidence.
+  { name: 'Market home', launch: true, then: marketHome, thenTimeoutMs: 30000 },
+  { name: 'Rates', tap: { label: 'Rates', clickable: true }, then: [rates, { label: 'Home loans', selected: true }, card], thenTimeoutMs: 30000 },
   { name: 'Offer', tap: card, then: [{ label: 'Save', clickable: true }, 'Calculate'] },
   // First Save with alerts off shows Enable alerts; dismiss before asserting Saved.
   // think + Button class + longer timeout come from main (#752) walkthrough hardening.

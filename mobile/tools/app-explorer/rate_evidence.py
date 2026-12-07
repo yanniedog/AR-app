@@ -359,7 +359,8 @@ def run(directory, result):
         checkpoints['switch to term deposits and see a priced offer'] = ('TD', 'Term deposits')
     # Other known Rates destinations supply extra visible products and movement
     # claims. A skipped optional destination cannot replace a required capture.
-    for name in ('open app', 'scroll rates 1', 'scroll rates 2', 'scroll rates back', 'switch to home loans'):
+    for name in ('open app', 'open Rates from Market', 'scroll rates 1', 'scroll rates 2', 'scroll rates back',
+                 'switch to home loans', 'restore rates list after scrolls'):
         if name in steps:
             checkpoints[name] = ('Mortgage', 'Home loans')
     for name, (section, tab) in checkpoints.items():

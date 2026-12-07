@@ -92,8 +92,9 @@ def released_witnesses(evidence, steps, read_capture):
     # Independently identify measured destinations from the native session. An
     # omitted checkpoint must not erase its claims from the audit denominator.
     sections = {
-        **dict.fromkeys(("open app", "scroll rates 1", "scroll rates 2",
-                        "scroll rates back", "switch to home loans", "restore home loans"), "Mortgage"),
+        **dict.fromkeys(("open app", "open Rates from Market", "scroll rates 1", "scroll rates 2",
+                        "scroll rates back", "switch to home loans", "restore home loans",
+                        "restore rates list after scrolls"), "Mortgage"),
         **dict.fromkeys(("switch to savings", "switch to savings and see a priced account",
                         "open savings search", "verify Macquarie result",
                         "clear query and restore results"), "Savings"),
