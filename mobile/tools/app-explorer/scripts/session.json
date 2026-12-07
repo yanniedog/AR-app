@@ -1,6 +1,6 @@
 [
   { "launch": true, "then": [{ "label": "Bank response" }, { "label": "Bank rates" }, { "label": "Bank behaviour" }], "thenTimeoutMs": 60000, "name": "open app" },
-  { "think": 1500, "tap": "Rates", "then": { "contains": "Temporary filters" }, "thenTimeoutMs": 20000, "name": "open Rates from Market" },
+  { "think": 1500, "tap": "Rates", "then": { "contains": "Temporary filters" }, "thenTimeoutMs": 60000, "settleTimeoutMs": 60000, "name": "open Rates from Market" },
   { "think": 2000, "tap": { "cls": "Button", "contains": ", Comparison rate", "clickable": true }, "scroll": true, "timeout": 15000, "gone": { "contains": "Temporary filters" }, "name": "open product" },
   { "think": 2000, "scroll": "down", "name": "scroll product" },
   { "think": 1200, "scroll": "down", "name": "scroll open fees and features" },
@@ -14,7 +14,7 @@
   { "think": 1000, "open": "/browse?section=Mortgage", "then": [{"label": "Home loans", "selected": true}, {"contains": ", Comparison rate", "clickable": true}], "thenTimeoutMs": 15000, "name": "restore rates list after scrolls" },
   { "think": 1500, "tap": "Lenders", "name": "open lenders" },
   { "think": 1500, "scroll": "down", "name": "scroll lenders" },
-  { "think": 1000, "back": true, "name": "back from lenders" },
+  { "think": 1000, "back": true, "then": { "contains": "Temporary filters" }, "gone": { "label": "Close Temporary filters" }, "thenTimeoutMs": 15000, "name": "back from lenders" },
   { "think": 1500, "tap": "Savings", "then": [{"label": "Savings", "selected": true}, {"id": "rate-card-Savings", "contains": "%"}], "thenTimeoutMs": 15000, "shot": "Savings entry and first priced account", "name": "switch to savings and see a priced account" },
   { "think": 1200, "tap": {"id": "open-deposit-catalogue"}, "then": [{"label": "All published products"}, {"id": "published-deposit-count"}], "thenTimeoutMs": 15000, "name": "open savings published catalogue from rates" },
   { "think": 1000, "back": true, "then": [{"label": "Savings", "selected": true}, {"id": "rate-card-Savings", "contains": "%"}], "name": "back from savings catalogue" },

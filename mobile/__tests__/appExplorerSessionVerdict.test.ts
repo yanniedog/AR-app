@@ -461,10 +461,14 @@ describe('session script', () => {
   });
 
   it('asserts where each main navigation lands', () => {
-    for (const n of ['open product', 'back to rates', 'open market', 'open rba', 'back from rba', 'return to rates']) {
+    for (const n of ['open Rates from Market', 'open product', 'back to rates', 'back from lenders', 'open market', 'open rba', 'back from rba', 'return to rates']) {
       const s = steps.find(x => x.name === n) as Record<string, unknown>;
       expect(Boolean(s.then || s.gone)).toBe(true);
     }
+    const ratesFromMarket = steps.find(x => x.name === 'open Rates from Market') as Record<string, unknown>;
+    expect(ratesFromMarket.settleTimeoutMs).toBe(60000);
+    const backFromLenders = steps.find(x => x.name === 'back from lenders') as Record<string, unknown>;
+    expect(JSON.stringify(backFromLenders.gone ?? '')).toContain('Close Temporary filters');
   });
 });
 
