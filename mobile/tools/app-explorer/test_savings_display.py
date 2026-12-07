@@ -53,8 +53,21 @@ class SavingsPageCensus(TestCase):
     def test_precise_selection_queries_use_regular_search_input_and_frozen_counts(self):
         rows = [dict(product_key=k, product_name=n, provider=b) for k, n, b in [
             ('fx', 'FX Account (Business)', 'Bank'), ('fx', 'FX Account (Business)', 'Bank'),
-            ('other', 'Business', 'Bank'), ('other2', 'Deposit', 'Bank')]]
-        self.assertEqual(census.selection_search(rows[0], rows), ('FX Account', 1, 2))
+            ('other', 'Business', 'Bank'), ('other2', 'Deposit', 'Bank'),
+            ('retail', 'FX Account (Retail)', 'Bank')]]
+        # Prefer the punctuation-stripped full name so Business does not also pull Retail.
+        self.assertEqual(census.selection_search(rows[0], rows), ('FX Account Business', 1, 2))
+
+    def test_open_tiers_dismisses_update_banner_before_catalogue_controls(self):
+        dismiss = node(**{'content-desc': 'Dismiss update banner', 'class': 'android.widget.Button', 'clickable': 'true'})
+        products = node('open-deposit-catalogue', clickable='true')
+        tiers = node('open-published-deposit-tiers', clickable='true')
+        tier_list = node('published-deposit-tiers-Savings-core-1-1')
+        archives = Mock()
+        with patch.object(census, 'adb'), patch.object(census, 'tap') as tap, patch.object(census.time, 'sleep'), \
+             patch.object(census, 'hierarchy', side_effect=[(b'', [dismiss]), (b'', [products]), (b'', [tiers]), (b'', [tier_list])]):
+            census.open_tiers('Savings', 'published-deposit-tiers-Savings-core-', archives)
+        self.assertEqual([call.args[0] for call in tap.call_args_list], [dismiss, products, tiers])
 
     def test_hidden_native_tier_cannot_complete_a_visually_contained_page(self):
         xml, nodes = viewport(1, 1, [1, 2], 2, 1, 2)

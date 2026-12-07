@@ -69,6 +69,33 @@ def launcher_alert(xml):
     return close.attrib if close is not None and close.get('text') == 'Close app' else None
 
 
+def norm_search_text(value):
+    return re.sub(r'\s+', ' ', re.sub(r'[^A-Za-z0-9 ]+', ' ', value or '')).strip()
+
+
+def dismiss_blocking_chrome(nodes, xml, archive, attempt, prefix='open'):
+    """Clear update banners, filter sheets and the unknown-apps install settings page."""
+    controls = [node for node in nodes if node.get('clickable') == 'true' and node.get('enabled') == 'true']
+    dismiss_update = next((n for n in controls if n.get('content-desc') == 'Dismiss update banner'), None)
+    if dismiss_update:
+        archive.writestr(f'{prefix}-{attempt:03}-dismiss-update.xml', xml)
+        tap(dismiss_update)
+        time.sleep(0.4)
+        return True
+    close_filters = next((n for n in controls if n.get('content-desc') == 'Close Temporary filters'), None)
+    if close_filters:
+        archive.writestr(f'{prefix}-{attempt:03}-close-filters.xml', xml)
+        tap(close_filters)
+        time.sleep(0.4)
+        return True
+    if b'Install unknown apps' in xml or b'Allow from this source' in xml:
+        archive.writestr(f'{prefix}-{attempt:03}-leave-unknown-apps.xml', xml)
+        adb('shell', 'input', 'keyevent', 'KEYCODE_BACK')
+        time.sleep(0.6)
+        return True
+    return False
+
+
 def open_tiers(tab, prefix, archive):
     deadline = time.monotonic() + 180
     adb('shell', 'am', 'start', '-S', '-W', '-a', 'android.intent.action.VIEW', '-d', 'arrates://browse', PACKAGE)
@@ -80,18 +107,9 @@ def open_tiers(tab, prefix, archive):
         if any(resource(node).startswith(prefix) for node in nodes):
             archive.writestr('tiers-ready.xml', xml)
             return
-        controls = [node for node in nodes if node['clickable'] == 'true' and node['enabled'] == 'true']
-        # Precision re-entry after a long census can leave Temporary filters covering
-        # Rates. Close that sheet before looking for catalogue controls.
-        close_filters = next(
-            (n for n in controls if n.get('content-desc') == 'Close Temporary filters'),
-            None,
-        )
-        if close_filters:
-            archive.writestr(f'open-{attempt:03}-close-filters.xml', xml)
-            tap(close_filters)
-            time.sleep(0.4)
+        if dismiss_blocking_chrome(nodes, xml, archive, attempt):
             continue
+        controls = [node for node in nodes if node['clickable'] == 'true' and node['enabled'] == 'true']
         target_tab = next((n for n in controls if tab in (n['content-desc'], n['text'])), None)
         if target_tab and target_tab.get('selected') != 'true':
             archive.writestr(f'open-{attempt:03}-section.xml', xml)
@@ -207,12 +225,20 @@ def selection_search(row, rows):
     # still have to match the full immutable product key and tier occurrence.
     terms = set(re.findall(r"[A-Za-z0-9]+(?: [A-Za-z0-9]+)*", row["product_name"]))
     terms.update(re.findall(r"[A-Za-z0-9]+(?: [A-Za-z0-9]+)*", row["provider"]))
+    for value in (row["product_name"], row["provider"]):
+        cleaned = norm_search_text(value)
+        if cleaned:
+            terms.add(cleaned)
     def population(term):
         query = term.casefold()
-        return [r for r in rows if query in r["product_name"].casefold() or query in r["provider"].casefold()]
+        cleaned = norm_search_text(term).casefold()
+        return [r for r in rows if query in r["product_name"].casefold() or query in r["provider"].casefold()
+                or cleaned in norm_search_text(r["product_name"]).casefold()
+                or cleaned in norm_search_text(r["provider"]).casefold()]
     if not terms:
         return None
-    term = min(terms, key=lambda t: (len(population(t)), -len(t), t))
+    # Prefer the fewest products, then fewest tiers, then the longest typeable term.
+    term = min(terms, key=lambda t: (len({r["product_key"] for r in population(t)}), len(population(t)), -len(t), t))
     matches = population(term)
     return term, len({r["product_key"] for r in matches}), len(matches)
 
@@ -229,8 +255,12 @@ def select_precise_tier(row, rows, source, stem):
         keyboard_hidden()
         wanted = ['published-deposit-details', row['product_key'], row['rate_index']]
         deadline = time.monotonic() + 150
+        attempt = 0
         while time.monotonic() < deadline:
+            attempt += 1
             xml, nodes = hierarchy()
+            if dismiss_blocking_chrome(nodes, xml, archive, attempt, prefix='select'):
+                continue
             bodies = [n for n in nodes if resource(n).startswith(prefix)]
             inputs = [n for n in nodes if n['class'] == 'android.widget.EditText' and n['text'] == (search[0] if search else 'Search')]
             if len(bodies) != 1 or (search and not inputs):

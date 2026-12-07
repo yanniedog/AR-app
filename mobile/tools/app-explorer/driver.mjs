@@ -1091,9 +1091,15 @@ class Explorer {
           Object.assign(rec, this.captureScreen(rec.slug));
           return rec;
         }
-        const original = findNode(appNodes.filter(n => n.clickable), step.tap);
-        if (original) {
-          const next = centre(original);
+        const clickable = appNodes.filter(n => n.clickable);
+        const original = findNode(clickable, step.tap)
+          // Dead taps on dense Saved rows can leave the control unmatched after a
+          // partial dump; fall back to the same screen coordinates the first tap used.
+          || (step.tap?.contains ? findNode(clickable, {
+            contains: step.tap.contains, clickable: true, minHeightPx: step.tap.minHeightPx ?? 96,
+          }) : null);
+        const next = original ? centre(original) : (Array.isArray(rec.at) ? rec.at : null);
+        if (next) {
           const t1 = Date.now();
           sh(`input tap ${next.join(' ')}`);
           const retry = await this.record(`${label} again`, { tapped: rec.tapped, retapped: true, at: next }, undefined, t1);
