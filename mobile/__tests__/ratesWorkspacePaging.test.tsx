@@ -392,6 +392,8 @@ test('Outside standard view Savings recovery keeps priced matches without a lend
         .toEqual(['sav-linked', 'sav-unlinked']);
       expect(header!.root.findAllByType('AppText').some((node: any) =>
         String(node.props.children).includes('Outside standard view'))).toBe(true);
+      expect(header!.root.findAllByType('AppText').some((node: any) =>
+        String(node.props.children).includes('After saved requirements'))).toBe(true);
     } finally { act(() => header!.unmount()); }
   } finally {
     mockRatePage.linked = () => true;

@@ -16,8 +16,10 @@ function countFacts(label: UiLabel, counts: ReturnType<typeof catalogueCounts> |
 }
 
 /** Saved scope stays visible even when temporary filters return zero products. */
-export const SavedRequirementsSummary = React.memo(function SavedRequirementsSummary({ section, onEdit, catalogueRows, visibleRates, onShowMatches, onResetView }: {
+export const SavedRequirementsSummary = React.memo(function SavedRequirementsSummary({ section, onEdit, catalogueRows, visibleRates, onShowMatches, onResetView, factsOnly }: {
   visibleRates?: number; onShowMatches?: () => void; onResetView?: () => void;
+  /** When Outside standard view cards follow, keep only the matching facts on-screen. */
+  factsOnly?: boolean;
   section: SectionKey; onEdit?: () => void; catalogueRows?: readonly RateRow[] | null;
 }) {
   const core = useStore(state => state.core);
@@ -33,30 +35,32 @@ export const SavedRequirementsSummary = React.memo(function SavedRequirementsSum
   // above the tab bar. Leave padding under the primary action — a flush hit
   // target against the tab bar drops emulator taps. Scope/Catalogue stay below.
   const showMatches = visibleRates === 0 && (impact?.matching?.rates ?? 0) > 0 && onShowMatches;
-  return <View style={{ gap: 6, paddingTop: 8, paddingBottom: showMatches ? 20 : 8 }} testID="saved-requirements-summary">
+  return <View style={{ gap: factsOnly ? 4 : 6, paddingTop: factsOnly ? 4 : 8, paddingBottom: showMatches ? 20 : factsOnly ? 4 : 8 }} testID="saved-requirements-summary">
     <AppText variant="small" weight="700">{uiJoin('Saved requirements', ' · ', uiCount(count))}</AppText>
     {count > 0 ? <>
       <AppText variant="tiny" color="textMuted">{countFacts('After saved requirements', impact?.matching ?? null)}</AppText>
       {visibleRates !== undefined ? <AppText variant="tiny" color="textMuted">{uiJoin('Visible rates', ': ', uiCount(visibleRates))}</AppText> : null}
     </> : null}
-    <Row gap={8} style={{ flexWrap: 'wrap' }}>
-      {showMatches
-        ? <Button title="Show saved matches" android_ripple={null} onPress={onShowMatches} /> : null}
-      {onResetView && visibleRates !== 0 ? <Button title="Reset Rates view" variant="ghost" android_ripple={null} onPress={onResetView} /> : null}
-      <Button title="Edit saved requirements" variant="ghost" onPress={onEdit ?? (() => router.push('/profile'))} />
-      <Button title={section === 'Mortgage' ? 'Clear Home loans requirements' : section === 'Savings' ? 'Clear Savings requirements' : 'Clear Term deposits requirements'}
-        variant="ghost" onPress={() => {
-          // Keep native ripple on press; defer the unmounting clear until after the press frame.
-          requestAnimationFrame(() => {
-            const state = useStore.getState();
-            state.setPref('profileFilters', section === 'Mortgage' ? clearHomeLoanRequirements(state.prefs.profileFilters)
-              : clearDepositRequirements(state.prefs.profileFilters, section));
-          });
-        }} />
-    </Row>
-    {count > 0 ? <>
-      <AppText variant="tiny" color="textMuted">{uiJoin('Scope', ': ', 'All screens')}</AppText>
-      <AppText variant="tiny" color="textMuted">{countFacts('Catalogue', impact?.catalogue ?? null)}</AppText>
-    </> : null}
+    {factsOnly ? null : <>
+      <Row gap={8} style={{ flexWrap: 'wrap' }}>
+        {showMatches
+          ? <Button title="Show saved matches" android_ripple={null} onPress={onShowMatches} /> : null}
+        {onResetView && visibleRates !== 0 ? <Button title="Reset Rates view" variant="ghost" android_ripple={null} onPress={onResetView} /> : null}
+        <Button title="Edit saved requirements" variant="ghost" onPress={onEdit ?? (() => router.push('/profile'))} />
+        <Button title={section === 'Mortgage' ? 'Clear Home loans requirements' : section === 'Savings' ? 'Clear Savings requirements' : 'Clear Term deposits requirements'}
+          variant="ghost" onPress={() => {
+            // Keep native ripple on press; defer the unmounting clear until after the press frame.
+            requestAnimationFrame(() => {
+              const state = useStore.getState();
+              state.setPref('profileFilters', section === 'Mortgage' ? clearHomeLoanRequirements(state.prefs.profileFilters)
+                : clearDepositRequirements(state.prefs.profileFilters, section));
+            });
+          }} />
+      </Row>
+      {count > 0 ? <>
+        <AppText variant="tiny" color="textMuted">{uiJoin('Scope', ': ', 'All screens')}</AppText>
+        <AppText variant="tiny" color="textMuted">{countFacts('Catalogue', impact?.catalogue ?? null)}</AppText>
+      </> : null}
+    </>}
   </View>;
 });

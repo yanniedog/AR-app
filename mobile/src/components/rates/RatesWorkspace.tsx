@@ -1548,17 +1548,19 @@ export default function RatesWorkspace() {
           keyboardDismissMode="on-drag"
           data={displayedPageRows}
           ListHeaderComponent={availability === 'listed' ? <View style={{ gap: 8 }}>
+            <SavedRequirementsSummary section={section} catalogueRows={summaryCatalogueRows}
+              visibleRates={section === 'Savings' && !excludedSavings.length && !searchPending && !preparedResults.error && !publicPricing.error && !task.intentError ? rows.length : undefined}
+              onShowMatches={savedSavingsScope && !excludedSavings.length ? showSavedSavingsMatches : undefined}
+              onResetView={section === 'Savings' && (filters.includeLowSavingsRates || filters.includeZeroSavingsRates || task.includeNonStandardOverride === true) ? resetRatesView : undefined}
+              factsOnly={excludedSavings.length > 0 && !searchPending} />
             {excludedSavings.length && !searchPending ? <View style={{ gap: 8 }}>
+              {/* Facts stay above so After saved requirements and a rate card share the viewport. */}
               <AppText weight="700">{uiJoin('Outside standard view', ' · ', uiCount(excludedSavings.length))}</AppText>
               {excludedSavings.slice(0, 4).map((row, index) =>
                 <React.Fragment key={ratesResultRowKey(row, index)}>{renderProduct({ item: row })}</React.Fragment>)}
               {excludedSavings.length > 4
                 ? <Button title="Show saved matches" android_ripple={null} onPress={showSavedSavingsMatches} /> : null}
             </View> : null}
-            <SavedRequirementsSummary section={section} catalogueRows={summaryCatalogueRows}
-              visibleRates={section === 'Savings' && !searchPending && !preparedResults.error && !publicPricing.error && !task.intentError ? rows.length : undefined}
-              onShowMatches={savedSavingsScope && !excludedSavings.length ? showSavedSavingsMatches : undefined}
-              onResetView={section === 'Savings' && (filters.includeLowSavingsRates || filters.includeZeroSavingsRates || task.includeNonStandardOverride === true) ? resetRatesView : undefined} />
             {section === 'Mortgage' ? <MortgageComparisonControls onPendingChange={setMortgageDraftPending} collapsible open={scenarioOpen} onOpenChange={setScenarioOpen}
               catalogue={catalogue} rows={core.sections.Mortgage.rates} filters={effectiveFilters}
               invalid={mortgageScope.invalid} /> : null}
