@@ -25,6 +25,8 @@ export interface Palette {
   rateDeposit: string;
   favorite: string;
   /** Repayment categories, not financial status or action roles. */
+  mortgageFixed: string;
+  mortgageVariable: string;
   repaymentPI: string;
   repaymentIO: string;
 }
@@ -218,6 +220,8 @@ export const DARK: Palette = {
   rateLoan: LEDGER_DARK.clay,
   rateDeposit: LEDGER_DARK.success,
   favorite: LEDGER_DARK.wattle,
+  mortgageFixed: '#F7B4D8',
+  mortgageVariable: '#CDDC8B',
   repaymentPI: '#80D8E9',
   repaymentIO: '#C4A5F4',
 };
@@ -248,6 +252,8 @@ export const LIGHT: Palette = {
   rateLoan: LEDGER_LIGHT.clay,
   rateDeposit: LEDGER_LIGHT.success,
   favorite: LEDGER_LIGHT.wattle,
+  mortgageFixed: '#873761',
+  mortgageVariable: '#4B6014',
   repaymentPI: '#006579',
   repaymentIO: '#7044A3',
 };

@@ -11,7 +11,14 @@ import { ChipStrip } from '../../src/components/selectors';
 import { BankHistoryStatistics } from '../../src/components/BankHistoryStatistics';
 import { ProviderRateFilters } from '../../src/components/ProviderRateFilters';
 import { normalizeProfileFilters, profileFeaturesForSection, profileFilterRows, type ProfileFilters } from '../../src/data/profile';
+import {
+  isProviderBrowseStorageWritable,
+  openProviderBrowseStorage,
+  readProviderBrowseEntry,
+  scheduleProviderBrowsePersist,
+} from '../../src/data/providerBrowseStorage';
 import { providerRowIdentity, providerTierSeries } from '../../src/data/providerRateWorkspace';
+import { isPerformanceAuditGateActive } from '../../src/lib/performanceAuditGate';
 import { uiProductName as selectedProductName } from '../../src/lib/uiCopy';
 import { bankRateScope } from '../../src/data/bankRateOverview';
 import { packedBankRateSnapshots } from '../../src/data/bankRateHistory';
@@ -63,7 +70,41 @@ import {
 } from '../../src/lib/historyGraphicEvidence';
 import type { BankHistoryPoint, RateRow, SectionKey } from '../../src/types';
 import { SECTION_KEYS } from '../../src/types';
-const providerSessions = new Map<string, { profile: ProfileFilters; view: 'carousel' | 'list'; selected: string | null; offset: number }>();
+type ProviderSession = {
+  profile: ProfileFilters;
+  view: 'carousel' | 'list';
+  selected: string | null;
+  offset: number;
+  profileOverridden: boolean;
+};
+
+const providerSessions = new Map<string, ProviderSession>();
+
+function initialProviderSession(provider: string, savedProfile: ProfileFilters): ProviderSession {
+  const memory = providerSessions.get(provider);
+  if (memory) return memory;
+  const stored = readProviderBrowseEntry(provider);
+  const next: ProviderSession = stored
+    ? {
+      profile: stored.profile
+        ? normalizeProfileFilters(stored.profile)
+        : normalizeProfileFilters(savedProfile),
+      view: stored.view,
+      selected: null,
+      offset: 0,
+      profileOverridden: stored.profile != null,
+    }
+    : {
+      profile: normalizeProfileFilters(savedProfile),
+      view: 'list',
+      selected: null,
+      offset: 0,
+      profileOverridden: false,
+    };
+  providerSessions.set(provider, next);
+  return next;
+}
+
 interface LenderProductItem { row: RateRow; section: SectionKey; firstInSection: boolean; id: string }
 
 const LenderProductRow = React.memo(function LenderProductRow({ item, selected, onSelect }: {
@@ -151,15 +192,58 @@ export default function BankDetail() {
   // Keep rich history prep + BankHistoryChart off the synchronous lender mount
   // that product.lender.open measures as actionMs / event-loop lag.
   const historySurfaceReady = useDeferredHistorySurface(provider);
+  const hydrated = useStore(s => s.hydrated);
   const savedProfile = useStore(s => s.prefs.profileFilters);
-  const [providerProfile, setProviderProfile] = useState(() => providerSessions.get(provider)?.profile ?? normalizeProfileFilters(savedProfile));
-  const [productView, setProductView] = useState<'carousel' | 'list'>(() => providerSessions.get(provider)?.view ?? 'list');
-  const [selectedProduct, setSelectedProduct] = useState<string | null>(() => providerSessions.get(provider)?.selected ?? null);
-  const listOffset = useRef(providerSessions.get(provider)?.offset ?? 0);
+  const [providerProfile, setProviderProfile] = useState(() => normalizeProfileFilters(savedProfile));
+  const [productView, setProductView] = useState<'carousel' | 'list'>('list');
+  const [selectedProduct, setSelectedProduct] = useState<string | null>(null);
+  const [browseReady, setBrowseReady] = useState(false);
+  const listOffset = useRef(0);
+  const profileOverridden = useRef(false);
+  const boundProvider = useRef(provider);
+
   useEffect(() => {
-    providerSessions.set(provider, { profile: providerProfile, view: productView, selected: selectedProduct, offset: listOffset.current });
+    if (!hydrated) return;
+    let cancelled = false;
+    setBrowseReady(false);
+    void (async () => {
+      await openProviderBrowseStorage();
+      if (cancelled) return;
+      const next = initialProviderSession(provider, useStore.getState().prefs.profileFilters);
+      profileOverridden.current = next.profileOverridden;
+      boundProvider.current = provider;
+      setProviderProfile(next.profile);
+      setProductView(next.view);
+      setSelectedProduct(next.selected);
+      listOffset.current = next.offset;
+      setBrowseReady(true);
+    })();
+    return () => { cancelled = true; };
+  }, [hydrated, provider]);
+
+  useEffect(() => {
+    if (!hydrated || !browseReady) return;
+    if (boundProvider.current !== provider) return;
+    if (isPerformanceAuditGateActive()) return;
+    providerSessions.set(provider, {
+      profile: providerProfile,
+      view: productView,
+      selected: selectedProduct,
+      offset: listOffset.current,
+      profileOverridden: profileOverridden.current,
+    });
     if (providerSessions.size > 32) providerSessions.delete(providerSessions.keys().next().value!);
-  }, [provider, providerProfile, productView, selectedProduct]);
+    if (!isProviderBrowseStorageWritable()) return;
+    scheduleProviderBrowsePersist(provider, {
+      profile: profileOverridden.current ? providerProfile : null,
+      view: productView,
+    });
+  }, [hydrated, browseReady, provider, providerProfile, productView, selectedProduct]);
+
+  const changeProviderProfile = useCallback((next: ProfileFilters) => {
+    profileOverridden.current = true;
+    setProviderProfile(next);
+  }, []);
   const rateHistory = useBankRateHistory(showBankInsights && historySurfaceReady, undefined, providerProfile);
   const detailsProducts = useStore((s) => s.details?.products ?? null);
   const suitabilityRevision = useSuitabilityRevision();
@@ -831,11 +915,11 @@ export default function BankDetail() {
           onLayout={event => setStatisticsHeight(event.nativeEvent.layout.height)} /> : null}
           <Row testID="provider-browse-controls" onLayout={event => setBrowseControlsHeight(event.nativeEvent.layout.height)} gap={8} style={{ flexShrink: 0, paddingVertical: 4, paddingHorizontal: 16 }}>
             <View style={{ flex: 1, minWidth: 0 }}>
-              {activeChartSection === 'Mortgage' ? <ProviderRateFilters rows={mortgageFilterRows} profile={providerProfile} onChange={setProviderProfile} />
+              {activeChartSection === 'Mortgage' ? <ProviderRateFilters rows={mortgageFilterRows} profile={providerProfile} onChange={changeProviderProfile} />
                 : <Row gap={8}>
                   <AppText variant="tiny">{uiJoin(uiCount(productCount), ' ', 'Products')}</AppText>
                   {activeChartSection && sectionFiltered(providerProfile, activeChartSection)
-                    ? <Chip label="Clear filters" selected onPress={() => setProviderProfile(clearSectionFilters(providerProfile, activeChartSection))} /> : null}
+                    ? <Chip label="Clear filters" selected onPress={() => changeProviderProfile(clearSectionFilters(providerProfile, activeChartSection))} /> : null}
                 </Row>}
             </View>
             <Chip label={productView === 'carousel' ? 'List' : 'Carousel'} onPress={() => setProductView(productView === 'carousel' ? 'list' : 'carousel')} />

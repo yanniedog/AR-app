@@ -36,13 +36,21 @@ import { PressFeedback } from './PressFeedback';
 import { IconAction } from './IconAction';
 import { useWordBubble, type IconWord } from './WordBubble';
 import { COMPACT_ROW, compactProductFacet, compactProductRowLayout, compactTierIndex } from './product/compactProductRow';
+import { SAVE_TOUCH_ICON_DP, saveTouchStyle } from './product/saveTouchTarget';
 import { rateEvidenceId } from '../data/exactRateMove';
 import { sourceRowForPublicRow } from '../data/publicRateIntegration';
 import { scopedRateConditions } from '../data/rateConditions';
 import { scopedFinancialConditionFacts, type ScopedFinancialConditionPresentation } from '../data/scopedFinancialConditionFacts';
-import { uiAccessBadge, uiConditionTag, uiListedLvr, uiLoanPurpose } from '../lib/financialUiCopy';
+import { uiAccessBadge, uiConditionTag, uiListedLvr, uiLoanPurpose, uiMortgageStructure } from '../lib/financialUiCopy';
 import { uiCount, uiJoin, uiLabel, uiMoney, uiProductName, uiProviderName, uiProviderShort, type UiChild, type UiCopy, type UiText } from '../lib/uiCopy';
 import { productSaveIdentity } from '../lib/productSaveIdentity';
+import {
+  observationChipRailWidth,
+  RateRowObservationChips,
+  useObservationNow,
+} from './rates/RateObservationChips';
+import { rateObservationChips } from '../data/rateObservationChips';
+import type { EvidenceAssetStatus } from '../data/displayEvidenceFacts';
 
 function chips(row: RateRow, section: SectionKey, conditional: boolean, conditions: ScopedFinancialConditionPresentation): UiText[] {
   const out: UiText[] = [];
@@ -50,7 +58,7 @@ function chips(row: RateRow, section: SectionKey, conditional: boolean, conditio
   const sourceBalance = conditions.facts.filter(f => f.kind === 'published-balance-range' && (section === 'Mortgage' || f.subject === 'balance' || f.subject === 'deposit-balance'));
   const sourceTerm = conditions.facts.filter(f => f.kind === 'published-term-range');
   if (section === 'Mortgage') {
-    if (row.ribbon_rate_structure) out.push(humanizeEnum(row.ribbon_rate_structure));
+    if (row.ribbon_rate_structure || row.rate_type) out.push(uiMortgageStructure(row));
     const term = formatTerm(row);
     if (term) out.push(term);
     if (row.repayment_type ?? row.ribbon_repayment_type)
@@ -222,6 +230,31 @@ function ProductCardView({
   const receipt = rowVerificationReceipt(row);
   const freshnessLabel = ({ current: 'Current', overdue: 'Overdue', stale: 'Stale', unknown: 'Unknown' } as const)
   [rateFreshness(row, receipt, Date.now())];
+  const source = useStore(state => state.source);
+  const offline = useStore(state => state.offline);
+  const runDate = useStore(state => state.core?.run_date ?? null);
+  const nextDueUtc = useStore(state => state.manifest?.schedule?.next_due_utc ?? null);
+  const coverage = useStore(state => state.core?.coverage ?? null);
+  const assetStatus = useStore(state => state.coreAssetState?.status ?? undefined) as EvidenceAssetStatus | undefined;
+  const assetReason = useStore(state => {
+    const asset = state.coreAssetState;
+    if (!asset) return null;
+    return asset.status === 'partial' ? asset.reason
+      : asset.status === 'unavailable' ? asset.reason
+        : asset.status === 'error' ? asset.error
+          : null;
+  });
+  const observationNow = useObservationNow(nextDueUtc);
+  const observation = rateObservationChips({
+    runDate,
+    source,
+    offline,
+    nextDueUtc,
+    coverage,
+    assetStatus,
+    assetReason,
+    now: observationNow,
+  });
   const openLender = onLongPress ?? (() => openBank(row.provider, { section }));
   const joinFacts = (facts: readonly UiText[]) => uiJoin(...facts.flatMap((fact, index) => index ? [uiLabel(' · '), fact] : [fact]));
   const exactTier = compactTierIndex(row);
@@ -235,6 +268,7 @@ function ProductCardView({
     qualifier.conditional ? uiJoin(', ', qualifier.label) : null,
     rateChangeText ? uiJoin(', ', rateChangeText) : null,
     comparisonUnverified ? uiJoin(', ', 'Eligibility unverified') : null,
+    uiJoin(', ', observation.accessibilityLabel),
     uiJoin(', ', 'Freshness', ' · ', freshnessLabel));
   const saveIdentity = React.useMemo(() => productSaveIdentity(row, section, mortgageRateMetric,
     { core, details, manifest, coreIntegrity },
@@ -245,21 +279,25 @@ function ProductCardView({
     : favorite ? 'Remove all rates' : 'Save all rates',
     ', ', saveIdentity.name);
 
+  const productTitle = showLenderAction ? uiJoin(uiProviderShort(row), ' · ', uiProductName(row)) : uiProductName(row);
+  const structure = section === 'Mortgage' ? uiMortgageStructure(row) : null;
+  const structureColor = structure === 'Fixed' ? 'mortgageFixed' : structure === 'Variable' ? 'mortgageVariable' : null;
   const facet = React.useMemo(() => compactProductFacet(row, section, conditions), [row, section, conditions]);
   const unknown = comparisonUnverified || !facet.known || qualifier.facts.some(fact => 'state' in fact && fact.state === 'unknown');
   const statusIcons: (keyof typeof Ionicons.glyphMap)[] = [
     ...(qualifier.conditional ? ['flash-outline' as const] : []),
     ...(unknown ? ['help-circle-outline' as const] : []),
-    ...(conditions.unresolved.length ? ['warning-outline' as const]
-      : access.restricted || access.verify || nonStandard ? ['people-outline' as const] : []),
+    ...(access.restricted || access.verify || nonStandard ? ['people-outline' as const] : []),
   ];
   const enlargedText = fontScale > 1;
   const lenderWidth = showLenderAction ? COMPACT_ROW.lenderSlot : selectMode ? COMPACT_ROW.action : 0;
   const availableTextWidth = measuredWidth - lenderWidth - COMPACT_ROW.action - (lenderWidth ? 4 : 3) * COMPACT_ROW.gap;
   const detailWidths = compactProductRowLayout(measuredWidth, fontScale, rateText, secondaryText,
     facet, statusIcons.length, 0, 0, tierIndex);
+  const observationWidth = observationChipRailWidth(observation, fontScale);
   const scrollFacts = !enlargedText && Math.max(
-    detailWidths.primary + detailWidths.secondary + (secondaryText ? 6 : 0), detailWidths.facet + 4,
+    detailWidths.primary + detailWidths.secondary + (secondaryText ? 6 : 0),
+    detailWidths.facet + 4 + observationWidth + COMPACT_ROW.gap,
   ) > availableTextWidth;
   const factsOffset = React.useRef(0);
   const onRowLayout = (event: LayoutChangeEvent) => {
@@ -275,11 +313,10 @@ function ProductCardView({
   const metricColor = (label: UiCopy) => label === 'Comparison rate' ? theme.colors.primary : theme.colors.success;
   const facetIcon = facet.kind === 'LVR' ? 'home' : facet.kind === 'Term' ? 'calendar-outline' : 'wallet';
   const statusWord = (icon: keyof typeof Ionicons.glyphMap): IconWord => icon === 'help-circle-outline' ? 'Unknown'
-    : icon === 'flash-outline' ? 'Conditional' : icon === 'people-outline' ? 'Eligibility'
-      : conditions.unresolved.length ? 'Sources' : access.restricted || access.verify || nonStandard ? 'Eligibility'
-        : qualifier.conditional ? 'Conditional' : 'Details';
+    : icon === 'flash-outline' ? 'Conditional' : 'Eligibility';
   const geometryKey = JSON.stringify([row.product_key, row.rate_index, fontScale, facet.kind, facet.value,
-    rateLabel, secondaryLabel, statusIcons, tierIndex !== null, scrollFacts, selectMode, repaymentText !== null]);
+    rateLabel, secondaryLabel, statusIcons, tierIndex !== null, observation.observedDay, observation.status,
+    scrollFacts, selectMode, repaymentText !== null]);
   type RegionRect = { x: number; y: number; width: number; height: number };
   const bubbleRegions = React.useRef<{ key: string; regions: Record<string, RegionRect> }>({ key: geometryKey, regions: {} });
   const mainBounds = React.useRef<{ width: number; height: number } | null>(null);
@@ -311,6 +348,7 @@ function ProductCardView({
         { id: 'facet', parents: ['line2', 'facts'], word: facet.kind },
         ...statusIcons.map((icon, index) => ({ id: `status:${index}`, parents: ['line2', 'facts'], word: statusWord(icon) })),
         ...(tierIndex ? [{ id: 'tier', parents: ['line2', 'facts'], word: 'Tier' as const }] : []),
+        { id: 'observed', parents: ['line2', 'facts'], word: 'Details' as const },
       ];
       for (const candidate of candidates) {
         const region = regions[candidate.id];
@@ -403,7 +441,8 @@ function ProductCardView({
           }}
         >
           <AppText testID="compact-product-name" variant="small" weight="600" numberOfLines={enlargedText ? 2 : 1}
-            onLayout={recordRegion('name')} style={{ minHeight: COMPACT_ROW.lineHeight }}>{showLenderAction ? uiJoin(uiProviderShort(row), ' · ', uiProductName(row)) : uiProductName(row)}</AppText>
+            onLayout={recordRegion('name')} style={{ minHeight: COMPACT_ROW.lineHeight }}>{structureColor ? <><AppText testID="compact-mortgage-structure" variant="small"
+              weight="600" color={structureColor}>{structure}</AppText>{uiLabel(' · ')}{productTitle}</> : productTitle}</AppText>
           <View key={geometryKey} testID="compact-product-line2" pointerEvents={scrollFacts ? 'auto' : 'none'} accessible={false}
             accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
             onLayout={recordRegion('line2')} style={{ flexDirection: 'column' }}>
@@ -434,6 +473,10 @@ function ProductCardView({
                   <Ionicons name="layers-outline" size={COMPACT_ROW.icon} color={theme.colors.textMuted} />
                   <AppText testID="compact-tier-index" variant="small" color="textMuted" style={{ flexShrink: enlargedText ? 1 : 0 }}>{tierIndex}</AppText>
                 </View> : null}
+                <View testID="compact-observation-cell" onLayout={recordRegion('observed')}
+                  style={{ flexShrink: enlargedText ? 1 : 0, maxWidth: enlargedText ? '100%' : undefined }}>
+                  <RateRowObservationChips />
+                </View>
               </View>
             </ProductFactViewport>
           </View>
@@ -444,15 +487,15 @@ function ProductCardView({
             </>}</AppText> : null}
         </PressFeedback>
       </View>
-      <View style={{ width: COMPACT_ROW.action }}>
+      <View style={{ width: saveTouchStyle.width, minHeight: saveTouchStyle.minHeight, justifyContent: 'center', alignItems: 'center' }}>
         {selectMode ? showLenderAction ? <PressFeedback testID="compact-select-cell" onPress={onPress} accessibilityElementsHidden
           importantForAccessibility="no-hide-descendants"
-          style={{ width: COMPACT_ROW.action, minHeight: COMPACT_ROW.action, justifyContent: 'center', alignItems: 'center' }}>
+          style={{ ...saveTouchStyle, justifyContent: 'center', alignItems: 'center' }}>
           <Ionicons name={selected ? 'checkbox' : 'square-outline'} size={COMPACT_ROW.icon} color={theme.colors.primary} />
         </PressFeedback> : null : <IconAction icon={favorite ? 'star' : 'star-outline'} word={favorite ? 'Remove' : 'Save'}
           onPress={() => toggleSavedRate(boundRow, boundRow.public_offer_id || Number.isInteger(row.rate_index) ? 'rate' : 'product')}
-          size={COMPACT_ROW.icon} active={favorite} accessibilityLabel={saveA11yLabel} testID={saveIdentity.testID}
-          accessibilityState={{ selected: favorite }} style={{ width: COMPACT_ROW.action }} />}
+          size={SAVE_TOUCH_ICON_DP} active={favorite} accessibilityLabel={saveA11yLabel} testID={saveIdentity.testID}
+          accessibilityState={{ selected: favorite }} style={saveTouchStyle} />}
       </View>
       {detailsBubble.overlay}
       {historyBubble.overlay}

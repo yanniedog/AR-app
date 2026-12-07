@@ -1052,8 +1052,13 @@ class Explorer {
       await this.postconditions(step, rec);
       // A fresh observation of the original unchecked control makes one retry
       // possible without blindly toggling a selection that already succeeded.
-      if (step.session && step.tap?.checked === false && step.then?.checked === true &&
-          step.tap.label && step.tap.label === step.then.label && rec.error?.startsWith('UI assertion failed:')) {
+      const checkboxRetry = step.session && step.tap?.checked === false && step.then?.checked === true &&
+          step.tap.label && step.tap.label === step.then.label;
+      // Save→Saved is a label change on the same control; a missed emulator tap
+      // leaves the original Save button selected=false for a single retap.
+      const thenSel = step.then == null ? null : [step.then].flat()[0];
+      const saveRetry = step.tap?.label === 'Save' && thenSel?.label === 'Saved' && thenSel?.selected === true;
+      if ((checkboxRetry || saveRetry) && rec.error?.startsWith('UI assertion failed:')) {
         const fresh = await dumpUi(Date.now() + 5000);
         return recoverCheckboxAssertion(step, rec, fresh.nodes, {
           retain: async nodes => {

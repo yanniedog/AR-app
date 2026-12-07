@@ -1,3 +1,4 @@
+import { decimalText, publicDecimal, PUBLIC_ONE, PUBLIC_ZERO } from '../data/publicRateDecimal';
 import { useCallback, useEffect, useState, type ReactElement } from 'react';
 import type { Subscription } from '../data/subscriptions';
 import type { CorePayload, DetailItem, DetailsPayload, ProductSourceDocument, NormalizedProductFact, StandardizedProductFact } from '../types';
@@ -11,7 +12,7 @@ import type { MortgageInputs } from '../data/mortgageContracts/types';
 import type { RateRow, SectionKey } from '../types';
 import { validFact, validDefinition, validProvenance, safeId, type CustomerAnswer, type InputDefinition, type NegotiatedTerm } from '../data/customerProfile';
 import { THIRD_PARTY_NOTICES } from '../content/thirdPartyNotices';
-import { LENDER_ARTWORK_TERMS, OPTIONAL_DIAGNOSTICS_TERMS } from './privacyPolicy';
+import { LENDER_ARTWORK_TERMS, OPERATOR_TERMS, OPTIONAL_DIAGNOSTICS_TERMS } from './privacyPolicy';
 import { Decimal } from './productTermsEngine/decimal';
 import type { CustomerQuestionBinding } from './customerQuestionBinding';
 import type { BackgroundWorkSnapshot } from './backgroundPayloadWork';
@@ -22,6 +23,7 @@ import type { CurrentProductOption } from '../data/scenarioCatalog';
 
 /** Reviewed actions, field names, statuses and fact units. Never explanatory prose. */
 export const UI_LABELS = [
+  'All published products', 'All published rates', 'Matches saved requirements', 'Outside saved requirements', 'Saved match unverified', 'Balance unverified',
   'Reference product', 'Exact scope',
   'Any', 'Timeframe', 'Scenarios', '3M', '1Y', '5Y', '10Y', '20Y', '30Y', '40Y', '50Y',
   'Source criteria', 'Selected products only', 'Search selected products', 'Matching records', 'Typed records', 'Source-only records',
@@ -48,8 +50,8 @@ export const UI_LABELS = [
   'Unverified details', 'Quarantined tiers', 'History days', 'Daily gaps', 'Rendered coverage', 'Chart gaps', 'Processing gaps', 'Source unavailable',
   '', '—', '·', ':', '/', '→', '↑', '↓', '%', '$', '#', '(', ')', '+', '−', '–', ' ', ' · ', ', ', ' — ', ' / ', ': ', '<', '>', '≤', '≥',
   'Rates', 'Saved', 'Market', 'Account', 'Profile', 'Settings', 'About',
-  'Show saved matches', 'Visible rates', 'Include low savings rates', 'Saved requirements', 'Temporary filters', 'After saved requirements', 'All screens', 'Catalogue',
-  'Edit saved requirements', 'Clear Home loans requirements', 'Clear all saved requirements',
+  'Outside standard view', 'Show saved matches', 'Visible rates', 'Include low savings rates', 'Include zero savings rates', 'Includes zero rates', 'Saved requirements', 'Temporary filters', 'After saved requirements', 'All screens', 'Catalogue',
+  'Edit saved requirements', 'Clear Home loans requirements', 'Clear Savings requirements', 'Clear all filters', 'Clear all filters and saved requirements', 'Clear Term deposits requirements', 'Only rates on lender website', 'Clear all saved requirements',
   'Reset temporary filters', 'Reset Rates view', 'Other saved selections',
   'Updating', 'Previous results',
   'Rates per page', 'Products per page', 'Page', 'First', 'Previous', 'Next', 'Last',
@@ -128,6 +130,7 @@ export const UI_LABELS = [
   'Lender profile', 'Lenders', 'Average', 'Movers', 'Basis', 'Median advertised',
   'Leading advertised', 'Advertised spread', 'Response', 'Response window', 'Window',
   'Open window', 'Closed window', 'Full pass-through', 'No observed move', 'Fastest response',
+  'Customer benefit', 'Magnitude', 'Timing', 'vs peers', 'bp·days', 'Favourable', 'Adverse',
   'Delayed', 'Timing unknown', 'Zoom in', 'Zoom out', 'Reset zoom', 'Clear selection',
   'Inflation expectations', 'Underlying inflation', 'Headline CPI', 'Unemployment',
   'Participation', 'Jobs growth', 'Wages', 'Market 1Y expectations', 'Consumer expectations',
@@ -304,6 +307,7 @@ export const UI_LABELS = [
   'Tied dates', 'First equality', 'Advantage', 'Due', 'Cleared', 'Obligations',
   'Comparison amount (AUD)', 'Comparison funding date', 'Maturity payout',
   'Last 7 days', 'Recent movements', '30-day movers', 'Bank response', 'Last confirmed cash rate',
+  'Moved', 'Since last visit', 'Operator',
   'Awaiting decision', 'Movements unavailable', 'Listed rate', 'No listed rate', 'Name search',
   'Retry search', 'Catalogue unavailable', 'Rates unavailable', 'Products unavailable',
   'No matching products', 'Clear filters', 'Alert on', 'Alert off', 'All product types · No listed rate',
@@ -555,6 +559,17 @@ export function uiPercentageDigits(value: number | null | undefined): UiText {
 export function uiRate(value: number | null | undefined, _digits = 2): UiText {
   return finite(value) ? uiPercentage(value * 100) : uiLabel('Unknown');
 }
+/** Preserve the advertised deposit tier's exact decimal while retaining an existing equally precise display. */
+export function uiPublishedDepositRate(row: Pick<RateRow, 'rate'>, formatted?: UiText): UiText {
+  try {
+    const value = publicDecimal(String(row.rate).trim());
+    if (value.compare(PUBLIC_ZERO) < 0) return uiLabel('Unknown');
+    const percent = value.compare(PUBLIC_ONE) > 0 ? value : value.mul(publicDecimal('100'));
+    if (formatted && /^\d+(?:\.\d+)?%$/.test(formatted)
+      && publicDecimal(formatted.slice(0, -1)).compare(percent) === 0) return formatted;
+    return known(decimalText(percent) + '%');
+  } catch { return formatted ?? uiLabel('Unknown'); }
+}
 const NUMBER_FORMATTERS = new Map<number, Intl.NumberFormat>();
 export function uiNumber(value: number | null | undefined, digits = 0): UiText {
   if (!finite(value)) return uiLabel('Unknown');
@@ -767,6 +782,14 @@ export function uiBackgroundWorkStage(job: BackgroundWorkSnapshot, index?: numbe
 function identity(value: string | null | undefined): UiText {
   return known(value?.replace(/[\r\n\t]/g, ' ').trim() || 'Unknown');
 }
+
+/** Legal operator of the Australian Rates consumer app. */
+export const APP_OPERATOR = { legalName: 'EyeX Pty Ltd' } as const;
+export type AppOperatorIdentity = typeof APP_OPERATOR;
+/** Operator legal name from the bound operator identity model only. */
+export function uiAppOperatorLegalName(operator: AppOperatorIdentity): UiText {
+  return identity(operator.legalName);
+}
 const PUBLISHED_TEXT_CONTROL = /[\u0000-\u001f\u007f-\u009f\u2028\u2029]/;
 const PUBLISHED_TEXT_URL = /(?:https?:\/\/|www\.|:\/\/)/i;
 /** Bank-published text admitted as a fact value: bounded, single line, no links. Never a label for prose. */
@@ -959,11 +982,12 @@ export function uiNoticeMetadata(index: number, field: 'name' | 'licence' | 'rev
   return identity(field === 'revision' ? notice.pinnedRevision : field === 'source' ? notice.sourceUrl : notice[field]);
 }
 
-export type LegalDocumentId = 'general' | 'data-sources' | 'affiliation' | 'diagnostics' | 'artwork' | 'licence';
+export type LegalDocumentId = 'general' | 'operator' | 'data-sources' | 'affiliation' | 'diagnostics' | 'artwork' | 'licence';
 /** Fixed document registry. Its text may render only through DocumentText. */
 export function legalDocumentText(document: LegalDocumentId, index?: number): string {
   switch (document) {
     case 'general': return 'General information only. Rate and product figures are indicative; confirm all terms with the lender before applying. Nothing in this app is financial advice.';
+    case 'operator': return OPERATOR_TERMS;
     case 'data-sources': return 'Rate information is compiled from publicly available Australian banking product disclosures made available under applicable open data licences, including materials published under Australia\'s Consumer Data Right regime and the Consumer Data Standards maintained by the Data Standards Body (Treasury).';
     case 'affiliation': return 'This application is not an accredited Consumer Data Right participant, does not use the CDR trade mark, and is not affiliated with the ACCC, OAIC, Treasury, or any data holder.';
     case 'diagnostics': return OPTIONAL_DIAGNOSTICS_TERMS;

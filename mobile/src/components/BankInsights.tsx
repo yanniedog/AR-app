@@ -1,5 +1,5 @@
 import Ionicons from './icons/AppIcon';
-import React, { useCallback, useEffect, useMemo, useRef } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import {
@@ -11,6 +11,11 @@ import {
   type BankInsightsPayload,
   type BankRateEvent,
 } from '../data/bankInsights';
+import type { LastVisitState } from '../data/lastVisit';
+import {
+  bankEventsSinceVisit,
+  countBankEventsSinceVisit,
+} from '../data/movedSinceVisit';
 import { uiCount, uiDate, uiDuration, uiJoin, uiLabel, uiProviderName, uiRate, type UiText } from '../lib/uiCopy';
 import { uiChartBps, uiChartMove, uiChartSection } from '../lib/chartUiCopy';
 import { buildFeedRowRevision } from '../lib/feedRenderEvidence';
@@ -25,7 +30,7 @@ import { openBank } from '../lib/nav';
 import type { SectionKey } from '../types';
 import { useTheme } from '../theme/ThemeProvider';
 import { BankAvatar } from './BankAvatar';
-import { AppText, Badge, Divider, Row } from './ui';
+import { AppText, Badge, Chip, Divider, Row } from './ui';
 
 /** Arrow shows the actual direction; colour reflects what it means for the section's customer. */
 function MoveArrow({ section, bps, size = 14 }: { section: SectionKey; bps: number; size?: number }) {
@@ -175,6 +180,7 @@ export const BankMovesFeed = React.memo(function BankMovesFeed({
   limit = 8,
   contentRevision,
   onRenderEvidence,
+  lastVisitBaseline = null,
 }: {
   payload: BankInsightsPayload | null;
   error?: string | null;
@@ -186,11 +192,23 @@ export const BankMovesFeed = React.memo(function BankMovesFeed({
     actualCount: number;
     emptyStateRendered: boolean;
   }) => void;
+  /** Frozen device last-visit baseline from the parent Market surface. */
+  lastVisitBaseline?: LastVisitState | null;
 }) {
-  const events = useMemo(
-    () => recentBankEvents(payload, { sections, limit }),
-    [payload, sections, limit],
+  const baseline = lastVisitBaseline;
+  const [movedOnly, setMovedOnly] = useState(false);
+  // Absence of a complete event ledger must not be presented as a total move count.
+  const ledgerComplete = payload?.eventLedgerComplete === true;
+  const sinceCount = useMemo(
+    () => ledgerComplete ? countBankEventsSinceVisit(payload?.events, baseline, sections) : 0,
+    [ledgerComplete, payload?.events, baseline, sections],
   );
+  const events = useMemo(() => {
+    if (movedOnly && baseline && ledgerComplete) {
+      return bankEventsSinceVisit(payload?.events, baseline, sections).slice(0, limit);
+    }
+    return recentBankEvents(payload, { sections, limit });
+  }, [payload, sections, limit, movedOnly, baseline, ledgerComplete]);
   const rows = useMemo(
     () =>
       events.map((event) => ({
@@ -201,8 +219,8 @@ export const BankMovesFeed = React.memo(function BankMovesFeed({
   );
   const rowRevision = useMemo(() => buildFeedRowRevision(
     contentRevision ?? payload?.run_date ?? 'no-content-revision',
-    events.map((event) => `${event.date}:${event.provider}:${event.section}`),
-  ), [contentRevision, events, payload?.run_date]);
+    events.map((event) => `${event.date}:${event.provider}:${event.section}:${movedOnly ? 'since' : 'all'}`),
+  ), [contentRevision, events, payload?.run_date, movedOnly]);
   const measuredRows = useRef(new Set<string>());
   useEffect(() => {
     measuredRows.current = new Set();
@@ -229,6 +247,9 @@ export const BankMovesFeed = React.memo(function BankMovesFeed({
   const reportEmptyLayout = useCallback(() => {
     onRenderEvidence?.({ expectedCount: 0, actualCount: 0, emptyStateRendered: true });
   }, [onRenderEvidence]);
+  useEffect(() => {
+    if (!sinceCount && movedOnly) setMovedOnly(false);
+  }, [sinceCount, movedOnly]);
   if (!payload) {
     if (error) return null;
     return (
@@ -236,14 +257,28 @@ export const BankMovesFeed = React.memo(function BankMovesFeed({
         {uiLabel("Loading")}</AppText>
     );
   }
+  const sinceControl = sinceCount > 0 ? (
+    <Row gap={8} style={{ flexWrap: 'wrap', alignItems: 'center' }}>
+      <Chip
+        label={uiJoin('Moved', ' · ', uiCount(sinceCount))}
+        selected={movedOnly}
+        onPress={() => setMovedOnly((value) => !value)}
+      />
+      <AppText variant="tiny" color="textMuted">{uiLabel('Since last visit')}</AppText>
+    </Row>
+  ) : null;
   if (!rows.length) {
     return (
-      <AppText key={rowRevision} variant="small" color="textMuted" onLayout={reportEmptyLayout}>
-        {uiLabel("No observations")}</AppText>
+      <View style={{ gap: 8 }}>
+        {sinceControl}
+        <AppText key={rowRevision} variant="small" color="textMuted" onLayout={reportEmptyLayout}>
+          {uiLabel("No observations")}</AppText>
+      </View>
     );
   }
   return (
     <View style={{ gap: 8 }}>
+      {sinceControl}
       {rows.map(({ event, rateContext }, i) => {
         const key = `${rowRevision}:${event.date}-${event.provider}-${event.section}-${i}`;
         return (

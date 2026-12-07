@@ -4,11 +4,10 @@ import { View } from 'react-native';
 import { humanizeEnum } from '../data/format';
 import { chooseFilterValue, isSingleChoiceFilter } from '../data/filterChoice';
 import {
-  PROFILE_FEATURE_OPTIONS,
   PROFILE_GROUPS,
   type ProfileFilters,
 } from '../data/profile';
-import { clearHomeLoanRequirements, otherProfileFeatures, profileAttributeOptions, sharedProfileFeatures } from '../data/profileRequirements';
+import { clearDepositRequirements, clearHomeLoanRequirements, offeredProfileFeatures, otherProfileFeatures, profileAttributeOptions, sharedProfileFeatures } from '../data/profileRequirements';
 import { profileSectionCount } from '../data/profile';
 import { useStore } from '../data/store';
 import type { SectionKey } from '../types';
@@ -50,12 +49,12 @@ export function ProfileEditor({
       }));
 
     const featureGroups: EditorGroup[] = sections
-      .filter((section) => (PROFILE_FEATURE_OPTIONS[section] ?? []).length > 0)
+      .filter((section) => offeredProfileFeatures(section).length > 0)
       .map((section) => ({
         section,
         title: 'Account features',
         key: 'accountFeatures' as const,
-        options: PROFILE_FEATURE_OPTIONS[section].filter(feature => !sharedProfileFeatures(sections).some(item => item.feature === feature)),
+        options: offeredProfileFeatures(section).filter(feature => !sharedProfileFeatures(sections).some(item => item.feature === feature)),
       }));
 
     // Keep section blocks contiguous: attributes for a section, then its features.
@@ -77,9 +76,10 @@ export function ProfileEditor({
       {sections.map(section => <View key={section} style={{ gap: 12 }}>
         <AppText variant="small" weight="700">{uiJoin(section === 'Mortgage' ? 'Home loans' : section === 'Savings' ? 'Savings' : 'Term deposits',
           ' · ', 'Saved requirements', ' ', uiCount(profileSectionCount(value, section)))}</AppText>
-        {section === 'Mortgage' && profileSectionCount(value, section) > 0 ? <Button
-          title="Clear Home loans requirements" variant="ghost"
-          onPress={() => onChange(clearHomeLoanRequirements(value))} /> : null}
+        {profileSectionCount(value, section) > 0 ? <Button
+          title={section === 'Mortgage' ? 'Clear Home loans requirements' : section === 'Savings' ? 'Clear Savings requirements' : 'Clear Term deposits requirements'}
+          variant="ghost"
+          onPress={() => onChange(section === 'Mortgage' ? clearHomeLoanRequirements(value) : clearDepositRequirements(value, section))} /> : null}
         <View>
           {groups.filter(group => group.section === section).map((g, index, sectionGroups) => {
             // Saved values remain removable even if absent from this catalogue.

@@ -19,7 +19,7 @@ function acceptOlder(date: string, signal: AbortSignal): Promise<boolean> {
   });
 }
 
-export function SearchReportExport({ request, disabled = false }: { request: SearchReportRequest; disabled?: boolean }) {
+export function SearchReportExport({ request, sourceUrl, disabled = false }: { request: SearchReportRequest; sourceUrl?: (productKey: string) => string | null | undefined; disabled?: boolean }) {
   const [opened, setOpened] = useState(false), [progress, setProgress] = useState<UiCopy>('');
   const controller = useRef<AbortController | null>(null);
   const requestIdentity = JSON.stringify(request);
@@ -36,7 +36,7 @@ export function SearchReportExport({ request, disabled = false }: { request: Sea
       const state = useStore.getState();
       const details = verifiedCatalogueDetails(state.core, state.coreIntegrity, state.manifest, state.details);
       if (!state.core || !state.manifest || !details || !verifiedCoreContents(state.coreIntegrity)) throw Error('The publication could not be verified. Retry when evidence is available.');
-      const snapshot = captureFilteredSearchSnapshot({ core: state.core, manifest: state.manifest, details, profile: state.prefs.profileFilters, request, searchIndex: state.searchIndex, coreIntegrity: state.coreIntegrity });
+      const snapshot = captureFilteredSearchSnapshot({ core: state.core, manifest: state.manifest, details, profile: state.prefs.profileFilters, request, searchIndex: state.searchIndex, coreIntegrity: state.coreIntegrity, sourceUrl });
       if (snapshot.publicationDate !== australianPublicationDate() && !await acceptOlder(snapshot.publicationDate, abort.signal)) throw new ReportCancelled();
       check();
       await exportSearchReport(snapshot, format, abort.signal, setProgress);

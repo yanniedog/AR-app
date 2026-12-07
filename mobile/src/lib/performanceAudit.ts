@@ -15,6 +15,7 @@ import { buildBrowseRouteParams } from './browseRoute';
 import { effectiveBankInsights, effectiveDeepSearch, effectiveHistoryRibbon } from './proAccess';
 import { deriveDeepAuditInputs, type DeepPerformanceAuditPlan, type DeepAuditSelectionOptions, type DeepAuditDerivedInputs } from './performanceAuditPlan';
 import { capturePreAuditApplicationJournal } from './auditApplicationJournal';
+import { setPerformanceAuditGate } from './performanceAuditGate';
 
 export { PERFORMANCE_AUDIT_SCHEMA_VERSION } from './performanceAuditSchema';
 
@@ -240,7 +241,8 @@ export function auditOptionalAssetAvailability(
 }
 
 export interface PerformanceAuditPreferenceRestoration {
-  setPrefs: (prefs: Partial<Prefs>) => void;
+  setPrefs: (prefs: Partial<Prefs>, options?: { warmAssets?: boolean }) => void;
+  ensureDetails: () => Promise<unknown>;
   ensureSearchIndex: () => Promise<unknown>;
   ensureHistoryBanks: () => Promise<unknown>;
   ensureBankInsights: () => Promise<unknown>;
@@ -251,8 +253,9 @@ export async function restorePerformanceAuditPreferences(
   snapshot: Prefs,
   restoration: PerformanceAuditPreferenceRestoration,
 ): Promise<void> {
-  restoration.setPrefs(snapshot);
+  restoration.setPrefs(snapshot, { warmAssets: false });
   await Promise.all([
+    snapshot.enableDeepSearch || snapshot.profileFilters.accountFeatures.length ? restoration.ensureDetails() : Promise.resolve(),
     snapshot.enableDeepSearch ? restoration.ensureSearchIndex() : Promise.resolve(),
     snapshot.showHistoryRibbon ? restoration.ensureHistoryBanks() : Promise.resolve(),
     snapshot.showHistoryRibbon ? restoration.ensureBankInsights() : Promise.resolve(),
@@ -316,6 +319,7 @@ let pauseCount = 0;
 
 function emit(next: PerformanceAuditState): void {
   auditState = next;
+  setPerformanceAuditGate(next.status === 'queued' || next.status === 'running');
   for (const listener of listeners) listener();
 }
 

@@ -2,7 +2,7 @@ import { rowRepaymentType } from '../data/mortgageFacets';
 import type { ConditionalRateFact, ConditionalRatePresentation } from '../data/rateConditionalFacts';
 import type { EvidenceFact, EvidencePresentation } from '../data/displayEvidenceFacts';
 import type { NumericConditionBoundary, PublishedNumericConditionFact } from '../data/scopedFinancialConditionFacts';
-import { advertisedTermMonths } from '../data/calc';
+import { advertisedTermMonths, isPublishedFixedRate } from '../data/calc';
 import { formatMoneyShort, formatTerm } from '../data/format';
 import { lvrRangeForRow } from '../data/lvrRange';
 import type { RateRow } from '../types';
@@ -111,6 +111,14 @@ export function uiPublishedTerm(row: RateRow): UiText { const months = advertise
 export function uiRateStructure(row: RateRow): UiText {
   const value = (row.rate_structure ?? row.ribbon_rate_structure ?? row.rate_type ?? '').toLowerCase().trim();
   return uiLabel(value === 'fixed' ? 'Fixed' : value === 'variable' ? 'Variable' : value === 'base' ? 'Ongoing' : value === 'bonus' ? 'Bonus rate' : ['intro', 'introductory'].includes(value) ? 'Introductory' : 'Unknown');
+}
+/** A structured ribbon is authoritative; older Mortgage rows can instead publish a qualified rate type. */
+export function uiMortgageStructure(row: RateRow): UiText {
+  const structure = uiRateStructure(row);
+  if (structure !== 'Unknown' || row.ribbon_rate_structure?.trim()) return structure;
+  const type = row.rate_type?.trim() ?? '';
+  if (/^fixed\b/i.test(type) && isPublishedFixedRate(row)) return uiLabel('Fixed');
+  return /^variable\b/i.test(type) ? uiLabel('Variable') : structure;
 }
 export function uiRepayment(row: RateRow): UiText {
   const value = (rowRepaymentType(row) ?? '').toUpperCase();

@@ -6,6 +6,7 @@ import { useReducedMotion } from '../hooks/useReducedMotion';
 import { AppText } from './ui';
 import type { UiCopy } from '../lib/uiCopy';
 import { COMPACT_ROW } from './product/compactProductRow';
+import { SAVE_TOUCH_ICON_DP, saveTouchStyle } from './product/saveTouchTarget';
 import { FirstLoadProgress } from './FirstLoadProgress';
 
 export function EmptyState({
@@ -145,8 +146,8 @@ function ProductCardSkeleton() {
           </View>
         ))}
       </View>
-      <View testID="loading-save-slot" style={{ width: COMPACT_ROW.action, minHeight: COMPACT_ROW.action, alignItems: 'center', justifyContent: 'center' }}>
-        <ShimmerBox height={COMPACT_ROW.icon} width={COMPACT_ROW.icon} borderRadius={theme.radius.sm} />
+      <View testID="loading-save-slot" style={{ width: saveTouchStyle.width, minHeight: saveTouchStyle.minHeight, alignItems: 'center', justifyContent: 'center' }}>
+        <ShimmerBox height={SAVE_TOUCH_ICON_DP} width={SAVE_TOUCH_ICON_DP} borderRadius={theme.radius.sm} />
       </View>
     </View>
   );

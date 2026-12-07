@@ -46,6 +46,7 @@ export default function TermsScreen() {
       onContentSizeChange={() => setContentReady(true)}
     >
       <DocumentText document="general" />
+      <DocumentText document="operator" />
 
       <AppText variant="h3" style={{ marginTop: 24, marginBottom: 8 }}>{uiLabel("Data sources")}</AppText>
       <DocumentText document="data-sources" />

@@ -71,3 +71,31 @@ test('published fortnightly and four-weekly schedules remain distinct from month
     expect(publicInterestPayment(cadence)).toBe('unknown');
   }
 });
+
+test('explicit zero-rate recovery includes 0.00% Savings accounts while includeLowSavingsRates alone still excludes them', async () => {
+  const zeroRow = {
+    ...core.sections.Savings.rates[0],
+    product_key: 'test-bank::zero-savings',
+    provider: 'Test Bank',
+    product_name: 'Zero Transaction Account',
+    rate: '0',
+    ribbon_deposit_kind: 'base',
+    account_class: 'standard' as const,
+  };
+  const rows = [zeroRow, ...core.sections.Savings.rates];
+  const coreWithZero: CorePayload = {
+    ...core,
+    sections: {
+      ...core.sections,
+      Savings: { ...core.sections.Savings, rates: rows },
+    },
+  };
+  installMandatoryEligibility(selectMandatoryEligibility(coreWithZero, profile, null));
+  const lowOnly = await prepareSearchRows(rows, { ...EMPTY_FILTERS, includeLowSavingsRates: true },
+    'rate', 'Savings', null, null, 'base', 'comparison', { yieldControl: async () => {} });
+  expect(lowOnly?.some(r => r.product_key === zeroRow.product_key)).toBe(false);
+
+  const zeroIncluded = await prepareSearchRows(rows, { ...EMPTY_FILTERS, includeLowSavingsRates: true, includeZeroSavingsRates: true },
+    'rate', 'Savings', null, null, 'base', 'comparison', { yieldControl: async () => {} });
+  expect(zeroIncluded?.some(r => r.product_key === zeroRow.product_key)).toBe(true);
+});

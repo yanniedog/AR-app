@@ -62,7 +62,9 @@ export function createBootstrapActions(
         const prefs = get().prefs;
         const cachedBundle = await cache.readBundle();
         bootMark('cache-read');
-        // Retain old sample bytes on disk, but require a verified downloaded dataset.
+        // P0.7 first paint: prefer last-good verified remote/cache. APK privacy
+        // forbids shipping product datasets, so sample bytes stay on disk only
+        // and never become the painted edition.
         const bundle = cachedBundle?.meta.source === 'sample' ? null : cachedBundle;
         const [rawCachedSearch, cachedOptionalMeta, cachedHistory, cachedProductHistory, cachedPreviousRateEdition] = await Promise.all([
           effectiveDeepSearch(prefs) ? cache.readSearchIndex() : Promise.resolve(null),

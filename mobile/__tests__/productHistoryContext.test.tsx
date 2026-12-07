@@ -180,6 +180,21 @@ describe('product-wide history context on an exact-tier page', () => {
     mockSelectLegacyHistory.mockClear();
   });
 
+  it.each([['0.02225', '2.225%'], ['0.03225', '3.225%'], ['0.04225', '4.225%'], ['0.05', '5.00%']])(
+    'shows the exact selected deposit tier %s on the product screen', async (rate, shown) => {
+      const original = row.rate;
+      row.rate = rate;
+      let tree: InspectableRenderer | undefined;
+      try {
+        tree = await renderProduct();
+        expect(tree.root.findByProps({ testID: 'selected-offer-rate' }).props.children).toBe(shown);
+      } finally {
+        if (tree) act(() => tree!.unmount());
+        row.rate = original;
+      }
+    },
+  );
+
   it('opens the provider from its name while showing only the selected product', async () => {
     const tree = await renderProduct();
     try {
@@ -197,7 +212,7 @@ describe('product-wide history context on an exact-tier page', () => {
     try {
       const chart = tree.root.findAllByType('BankHistoryChart')[0];
       const values = chart.props.highlightSeries;
-      act(() => tree.root.findAllByType('ScreenScrollView')[0].props.onLayout());
+      act(() => tree.root.findAllByType('ScreenScrollView')[0].props.onLayout({ nativeEvent: { layout: { x: 0, y: 0, width: 360, height: 720 } } }));
       expect(tree.root.findAllByType('BankHistoryChart')[0].props.highlightSeries).toBe(values);
       expect(tree.root.findAllByType('BankHistoryChart')[0].props.points).toBe(chart.props.points);
     } finally { act(() => tree.unmount()); }
