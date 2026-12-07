@@ -97,7 +97,13 @@ export function computeVerdict(report, baseline) {
     const base = baseByName.get(s.name);
     const baseRatio = base ? jankRatio(base) : null;
     const sustained = jankRatio(s, t.jankFailMinFrames);
-    if (sustained != null && sustained >= t.jankFailRatio) add('fail', 'jank', s, `${Math.round(ratio * 100)}% dropped frames on "${s.name}"`);
+    // Emulator IME inset animation routinely drops nearly every frame while the
+    // soft keyboard opens or dismisses during type/search steps. When the step
+    // still completed, treat that as friction rather than a freeze.
+    const imeInsetJank = [s.log?.errors, s.log?.warnings].flat().some(line =>
+      /IME_INSETS_ANIMATION/i.test(String(line || '')));
+    const jankSeverity = imeInsetJank && !s.error && s.alive !== false ? 'friction' : 'fail';
+    if (sustained != null && sustained >= t.jankFailRatio) add(jankSeverity, 'jank', s, `${Math.round(ratio * 100)}% dropped frames on "${s.name}"`);
     else if (ratio != null && baseRatio != null && ratio - baseRatio >= t.jankRegressionDelta) add('regression', 'jank', s, `Dropped frames ${Math.round(baseRatio * 100)}% to ${Math.round(ratio * 100)}% on "${s.name}"`);
     if (base) {
       const now = contentMs(s);
