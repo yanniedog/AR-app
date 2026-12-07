@@ -88,6 +88,18 @@ class CatalogueNavigation(TestCase):
             census.enter_search('Notice Saver', 'published-deposit-tiers-Savings-core-', 12, 60, archives)
         self.assertEqual([call.args[0] for call in tap.call_args_list], [products, products, field])
 
+    def test_open_tiers_closes_temporary_filters_before_catalogue_controls(self):
+        close = node(**{'content-desc': 'Close Temporary filters', 'class': 'android.widget.Button', 'clickable': 'true'})
+        products = node('open-deposit-catalogue', clickable='true')
+        tiers = node('open-published-deposit-tiers', clickable='true')
+        tier_list = node('published-deposit-tiers-Savings-core-1-1')
+        archives = Mock()
+        with patch.object(census, 'adb'), patch.object(census, 'tap') as tap, patch.object(census.time, 'sleep'), \
+             patch.object(census, 'hierarchy', side_effect=[(b'', [close]), (b'', [products]), (b'', [tiers]), (b'', [tier_list])]):
+            census.open_tiers('Savings', 'published-deposit-tiers-Savings-core-', archives)
+        self.assertEqual([call.args[0] for call in tap.call_args_list], [close, products, tiers])
+        self.assertTrue(any(call.args[0] == 'open-001-close-filters.xml' for call in archives.writestr.call_args_list))
+
 
 class UnpricedSavingsIdentity(TestCase):
     def test_wrong_or_unrendered_edition_cannot_supply_unpriced_cards(self):

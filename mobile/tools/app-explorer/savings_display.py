@@ -81,6 +81,17 @@ def open_tiers(tab, prefix, archive):
             archive.writestr('tiers-ready.xml', xml)
             return
         controls = [node for node in nodes if node['clickable'] == 'true' and node['enabled'] == 'true']
+        # Precision re-entry after a long census can leave Temporary filters covering
+        # Rates. Close that sheet before looking for catalogue controls.
+        close_filters = next(
+            (n for n in controls if n.get('content-desc') == 'Close Temporary filters'),
+            None,
+        )
+        if close_filters:
+            archive.writestr(f'open-{attempt:03}-close-filters.xml', xml)
+            tap(close_filters)
+            time.sleep(0.4)
+            continue
         target_tab = next((n for n in controls if tab in (n['content-desc'], n['text'])), None)
         if target_tab and target_tab.get('selected') != 'true':
             archive.writestr(f'open-{attempt:03}-section.xml', xml)
