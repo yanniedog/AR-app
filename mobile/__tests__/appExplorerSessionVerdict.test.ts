@@ -445,3 +445,39 @@ console.log(JSON.stringify(JSON.parse(process.argv[1]).map(auditScreenState)));`
     { results: false },
   ]);
 });
+
+describe('visible rate selection', () => {
+  it('selects a fully accessible rate rather than the clipped row from run 47548052527', () => {
+    const capture = JSON.parse(fs.readFileSync(path.join(dir, 'testdata', '47548052527-step54-rate-controls.json'), 'utf8'));
+    const journey = JSON.parse(fs.readFileSync(path.join(dir, 'scripts', 'journeys.json'), 'utf8'));
+    const action = journey.find((entry: {name: string}) => entry.name === 'open unsaved rate');
+    const code = `import { findNode } from ${JSON.stringify(driverUrl)};
+const [nodes, tap] = JSON.parse(process.argv[1]);
+const old = findNode(nodes, { contains: ', Comparison rate ', clickable: true, index: 0 });
+const picked = findNode(nodes, tap);
+console.log(JSON.stringify({ old, picked, clippedOnly: findNode(nodes.slice(0, 10), tap) }));`;
+    const result = JSON.parse(execFileSync(process.execPath, ['--input-type=module', '-e', code, JSON.stringify([capture.nodes, action.tap])], { encoding: 'utf8' }));
+    // The first eight captured nodes are above the sticky header and have
+    // inverted vertical bounds. Do not normalise them into tappable nodes.
+    expect(capture.nodes.slice(0, 8).every((node: {bounds: number[]}) => node.bounds[3] <= node.bounds[1])).toBe(true);
+    // The next captured row is genuinely visible, but only 30 px high.
+    expect(result.old.bounds).toEqual([184, 649, 584, 679]);
+    expect(result.picked.desc).toContain('Unity Bank');
+    expect(result.picked.bounds).toEqual([184, 696, 584, 823]);
+    expect(result.clippedOnly).toBeNull();
+    expect(action.then).toEqual([{ label: 'Save', clickable: true }, 'Calculate']);
+  });
+});
+
+it('dismisses the search keyboard before the Saved journey that it blocked in run 47569353131', () => {
+  const capture = JSON.parse(fs.readFileSync(path.join(dir, 'testdata', '47569353131-keyboard-transitions.json'), 'utf8'));
+  const steps = capture.steps;
+  expect(steps.map((step: {keyboardBounds: number[] | null}) => step.keyboardBounds)).toEqual([
+    [0, 1002, 720, 1600], [0, 1002, 720, 1600], [0, 1002, 720, 1600], null,
+  ]);
+  expect(steps[3].error).toContain('UI assertion failed');
+  const journey = JSON.parse(fs.readFileSync(path.join(dir, 'scripts', 'journeys.json'), 'utf8'));
+  expect(journey.find((entry: {name: string}) => entry.name === steps[0].name)).toMatchObject({
+    type: 'Macquarie', dismissKeyboard: true, then: { label: 'Clear search', clickable: true },
+  });
+});

@@ -404,9 +404,10 @@ function normalizeSelector(sel) {
   return typeof sel === 'string' ? { label: sel } : sel;
 }
 
-function findNode(nodes, rawSel) {
+export function findNode(nodes, rawSel) {
   const sel = normalizeSelector(rawSel);
-  const hits = nodes.filter(n => matches(n, sel) && n.bounds[2] > n.bounds[0] && n.bounds[3] > n.bounds[1]);
+  const hits = nodes.filter(n => matches(n, sel) && n.bounds[2] > n.bounds[0] && n.bounds[3] > n.bounds[1] &&
+    (sel.minHeightPx === undefined || n.bounds[3] - n.bounds[1] >= sel.minHeightPx));
   return hits[sel.index ?? 0] ?? null;
 }
 
