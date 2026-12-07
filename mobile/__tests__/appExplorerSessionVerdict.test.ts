@@ -449,9 +449,13 @@ describe('scroll-boundary probe liveness', () => {
 describe('session script', () => {
   const steps = JSON.parse(fs.readFileSync(path.join(dir, 'scripts', 'session.json'), 'utf8')) as Record<string, unknown>[];
 
-  it('walks rates, product, lenders, market, rba and back with human pauses', () => {
+  it('cold-starts on Market, then walks rates, product, lenders, market, rba and back with human pauses', () => {
     const names = steps.map(s => s.name);
-    for (const n of ['open app', 'open product', 'open lenders', 'open market', 'open rba', 'return to rates']) expect(names).toContain(n);
+    for (const n of ['open app', 'open Rates from Market', 'open product', 'open lenders', 'open market', 'open rba', 'return to rates']) expect(names).toContain(n);
+    const launch = steps.find(s => s.launch !== undefined) as Record<string, unknown>;
+    expect(launch?.name).toBe('open app');
+    expect(JSON.stringify(launch?.then ?? '')).toContain('Bank response');
+    expect(JSON.stringify(launch?.then ?? '')).not.toContain('Hide 30-day movers');
     expect(steps.filter(s => s.launch !== undefined)).toHaveLength(1);
     for (const s of steps.slice(1)) expect(Number(s.think)).toBeGreaterThanOrEqual(800);
   });

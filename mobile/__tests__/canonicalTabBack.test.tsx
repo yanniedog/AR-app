@@ -5,7 +5,7 @@ import TabsLayout from '../app/(tabs)/_layout';
 
 jest.mock('expo-router', () => {
   const React = jest.requireActual('react');
-  return { usePathname: () => '/browse', Tabs: Object.assign((props: object) => React.createElement('Tabs', props), { Screen: 'TabScreen' }) };
+  return { usePathname: () => '/market', Tabs: Object.assign((props: object) => React.createElement('Tabs', props), { Screen: 'TabScreen' }) };
 });
 jest.mock('../src/components/AppUpdateBanner', () => ({ useAppUpdateBannerVisible: () => false }));
 jest.mock('../src/components/AppNavigationMenu', () => ({ NavigationMenuButton: 'NavigationMenuButton' }));
@@ -21,20 +21,20 @@ function config() {
   act(() => tree.unmount());
   return { props, options: { routeNames, routeParamList: Object.fromEntries(routeNames.map(name => [name, undefined])), routeGetIdList: {} } };
 }
-test('the actual prior firstRoute behavior reaches hidden index from Rates', () => {
+test('legacy Rates still reaches hidden index when Rates is focused without Market as initial', () => {
   const { options } = config(); const router = TabRouter({});
   let state = router.getInitialState(options);
   state = router.getRehydratedState(router.getStateForAction(state, CommonActions.navigate('browse'), options)!, options);
   const back = router.getRehydratedState(router.getStateForAction(state, CommonActions.goBack(), options)!, options);
   expect(back.routes[back.index].name).toBe('index');
 });
-test.each(['watchlist', 'market', 'index', 'tools', 'trends'])('configured native Back returns %s to canonical Rates and never to a hidden tab', name => {
+test.each(['watchlist', 'browse', 'index', 'tools', 'trends'])('configured native Back returns %s to Market and never to a hidden tab', name => {
   const { props, options } = config();
-  expect(props.initialRouteName).toBe('browse'); expect(props.backBehavior).toBe('initialRoute');
+  expect(props.initialRouteName).toBe('market'); expect(props.backBehavior).toBe('initialRoute');
   const router = TabRouter({ initialRouteName: props.initialRouteName, backBehavior: props.backBehavior });
-  let state = router.getInitialState(options); expect(state.routes[state.index].name).toBe('browse');
+  let state = router.getInitialState(options); expect(state.routes[state.index].name).toBe('market');
   state = router.getRehydratedState(router.getStateForAction(state, CommonActions.navigate(name), options)!, options);
   const back = router.getRehydratedState(router.getStateForAction(state, CommonActions.goBack(), options)!, options);
-  expect(back.routes[back.index].name).toBe('browse');
+  expect(back.routes[back.index].name).toBe('market');
   expect(router.getStateForAction(back, CommonActions.goBack(), options)).toBeNull();
 });

@@ -50,7 +50,10 @@ export async function measureAuditBackNavigation(options: {
   const withoutSettle = ({ settleMs: _settleMs, ...transition }: AuditBackTransition & { settleMs: number }): AuditBackTransition => transition;
   const first = await measure();
   options.recordFirst(withoutSettle(first));
-  const atTabOrigin = options.matchesPath(first.destination, '/browse') || options.matchesPath(first.destination, '/');
+  // Market is the cold-start tab home; Rates (`/browse`) and legacy `/` remain valid origins.
+  const atTabOrigin = options.matchesPath(first.destination, '/market')
+    || options.matchesPath(first.destination, '/browse')
+    || options.matchesPath(first.destination, '/');
   if (!first.returnedToAudit && options.tabJourney && atTabOrigin) {
     options.recordSecondStart?.();
     const second = await measure();

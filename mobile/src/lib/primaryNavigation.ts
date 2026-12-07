@@ -9,8 +9,8 @@ import {
   type PrimaryTabRouteName,
 } from './tabRouting';
 
-// Match the mounted primary navigator's Back behavior.
-const primaryTabs = TabRouter({ initialRouteName: 'browse', backBehavior: 'initialRoute' });
+// Match the mounted primary navigator's Back behavior (Market = cold-start home).
+const primaryTabs = TabRouter({ initialRouteName: 'market', backBehavior: 'initialRoute' });
 
 /** Keep the mounted primary navigator and its tab history when leaving detail. */
 export function navigateToPrimaryTab(
