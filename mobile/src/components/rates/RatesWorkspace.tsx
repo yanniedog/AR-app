@@ -82,6 +82,7 @@ import {
   EMPTY_FILTERS,
   filterRows,
   filterRowsCooperatively,
+  pipelineSortKey,
   sortRows,
   type Filters,
   type SortKey,
@@ -94,6 +95,8 @@ import { useStore } from '../../data/store';
 import {
   countExactMovesSinceVisit,
   filterRateRowsMovedSinceVisit,
+  sortRateRowsByRecentExactMove,
+  sortRateRowsByRecentExactMoveCooperatively,
 } from '../../data/movedSinceVisit';
 import { useLastVisitBaseline } from '../../hooks/useLastVisitBaseline';
 import { useSuitabilityRevision } from '../../hooks/useSuitabilityRevision';
@@ -121,18 +124,21 @@ function availableSortOptions(
   mortgageMetric: 'headline' | 'comparison',
   depositMetric: 'base' | 'max',
 ): { key: SortKey; label: UiCopy }[] {
+  const moved: { key: SortKey; label: UiCopy } = { key: 'moved', label: uiLabel('Recent move') };
   if (section === 'Mortgage') {
     return mortgageMetric === 'comparison'
-      ? [{ key: 'rate', label: uiLabel("Comparison rate") }, { key: 'bank', label: uiLabel("Bank A–Z") }]
+      ? [{ key: 'rate', label: uiLabel("Comparison rate") }, { key: 'bank', label: uiLabel("Bank A–Z") }, moved]
       : [
           { key: 'rate', label: uiLabel("Advertised rate") },
           { key: 'comparison', label: uiLabel("Comparison rate") },
           { key: 'bank', label: uiLabel("Bank A–Z") },
+          moved,
         ];
   }
   return [
     { key: 'rate', label: section === 'TD' ? 'Advertised rate' : depositMetric === 'base' ? 'Ongoing rate' : 'Headline rate' },
     { key: 'bank', label: uiLabel("Bank A–Z") },
+    moved,
   ];
 }
 
@@ -641,12 +647,13 @@ export default function RatesWorkspace() {
   // Background index warming must not invalidate that result preparation or its viewport.
   const queryNeedsSearchIndex = deepSearchActive && debouncedQuery.trim().length > 0;
   const resultSearchIndex = queryNeedsSearchIndex ? searchIndex : null;
+  const rankingSortKey = pipelineSortKey(sortKey);
   const indexedRows = useMemo(() => indexedPricing && !path.length && !hierarchyScoped
-    ? indexedPricing.filtered(resultFilters, sortKey, mortgageRateMetric) : null,
-  [indexedPricing, path.length, hierarchyScoped, resultFilters, sortKey, mortgageRateMetric]);
+    ? indexedPricing.filtered(resultFilters, rankingSortKey, mortgageRateMetric) : null,
+  [indexedPricing, path.length, hierarchyScoped, resultFilters, rankingSortKey, mortgageRateMetric]);
   const criteriaPending = effectiveFilters.factCriteria.length > 0 && (productCriteria.status === 'idle' || productCriteria.status === 'loading');
   const resultPreparationBlocked = !suitabilityReady || criteriaPending;
-  const cooperativeResults = usePreparedSearchRows(resultPreparationBlocked || indexedRows ? EMPTY_RATE_ROWS : mortgageScope.rows, resultFilters, sortKey, section,
+  const cooperativeResults = usePreparedSearchRows(resultPreparationBlocked || indexedRows ? EMPTY_RATE_ROWS : mortgageScope.rows, resultFilters, rankingSortKey, section,
     filterDetails, resultSearchIndex, depositRankMetric, mortgageRateMetric,
     suitabilityRevision, isFocused && !indexedRows && !resultPreparationBlocked);
   const preparedResults = resultPreparationBlocked ? { ...cooperativeResults, rows: EMPTY_RATE_ROWS, ready: false, error: null }
@@ -660,10 +667,47 @@ export default function RatesWorkspace() {
   useEffect(() => {
     if ((!movedSinceCount || availability === 'unlisted') && movedSinceOnly) setMovedSinceOnly(false);
   }, [movedSinceCount, movedSinceOnly, availability]);
-  const rows = useMemo(() => {
+  const MOVE_SORT_SYNC_LIMIT = 128;
+  const moveScopedRows = useMemo(() => {
     if (!movedSinceOnly || !lastVisitBaseline) return listedRows;
     return filterRateRowsMovedSinceVisit(listedRows, core, coreIntegrity, section, lastVisitBaseline);
   }, [movedSinceOnly, lastVisitBaseline, listedRows, core, coreIntegrity, section]);
+  const moveSortKey = useMemo(() => (
+    sortKey === 'moved'
+      ? JSON.stringify([
+        section,
+        core?.run_date ?? null,
+        coreIntegrity?.coreSha256 ?? null,
+        moveScopedRows.map((row) => `${row.product_key}:${row.rate_index ?? ''}`),
+      ])
+      : null
+  ), [sortKey, section, core?.run_date, coreIntegrity?.coreSha256, moveScopedRows]);
+  const [cooperativeMoveRows, setCooperativeMoveRows] = useState<{ key: string; rows: RateRow[] } | null>(null);
+  useEffect(() => {
+    if (!moveSortKey || moveScopedRows.length <= MOVE_SORT_SYNC_LIMIT) {
+      setCooperativeMoveRows(null);
+      return;
+    }
+    let cancelled = false;
+    void sortRateRowsByRecentExactMoveCooperatively(
+      moveScopedRows,
+      core,
+      coreIntegrity,
+      section,
+      { cancelled: () => cancelled },
+    ).then((sorted) => {
+      if (cancelled || !sorted) return;
+      setCooperativeMoveRows({ key: moveSortKey, rows: sorted });
+    });
+    return () => { cancelled = true; };
+  }, [moveSortKey, moveScopedRows, core, coreIntegrity, section]);
+  const rows = useMemo(() => {
+    if (sortKey !== 'moved') return moveScopedRows;
+    if (moveScopedRows.length <= MOVE_SORT_SYNC_LIMIT) {
+      return sortRateRowsByRecentExactMove(moveScopedRows, core, coreIntegrity, section);
+    }
+    return cooperativeMoveRows?.key === moveSortKey ? cooperativeMoveRows.rows : moveScopedRows;
+  }, [sortKey, moveScopedRows, core, coreIntegrity, section, cooperativeMoveRows, moveSortKey]);
   // Ancillary facet inventories must not compete with the matching-result
   // pipeline while the current pricing/filter request is still unresolved, and on a first
   // install they wait for the suitability gate so they run once, over the final details.
@@ -690,16 +734,19 @@ export default function RatesWorkspace() {
   // baseRows is already profile-scoped. The common search path checks mandatory eligibility again,
   // even with non-standard accounts included, and yields during large scans.
   const excludedResults = usePreparedSearchRows(prepareExcludedSavings ? baseRows : EMPTY_RATE_ROWS,
-    { ...resultFilters, includeNonStandard: true }, sortKey, section, filterDetails, resultSearchIndex,
+    { ...resultFilters, includeNonStandard: true }, rankingSortKey, section, filterDetails, resultSearchIndex,
     depositRankMetric, mortgageRateMetric, suitabilityRevision, isFocused && prepareExcludedSavings);
   // Profile-matched Savings recovery must stay openable from Outside standard
   // view even when the lender rate page is missing — otherwise Show saved
   // matches is the only path and a dead tab-bar tap leaves Visible rates at 0.
   const excludedSavings = useMemo(() => {
     if (!prepareExcludedSavings) return EMPTY_RATE_ROWS;
-    if (savedSavingsScope) return excludedResults.rows;
-    return ratePageFilter ? excludedResults.rows.filter(ratePageFilter) : excludedResults.rows;
-  }, [prepareExcludedSavings, excludedResults.rows, ratePageFilter, savedSavingsScope]);
+    const scoped = savedSavingsScope
+      ? excludedResults.rows
+      : ratePageFilter ? excludedResults.rows.filter(ratePageFilter) : excludedResults.rows;
+    if (sortKey !== 'moved') return scoped;
+    return sortRateRowsByRecentExactMove(scoped, core, coreIntegrity, section);
+  }, [prepareExcludedSavings, excludedResults.rows, ratePageFilter, savedSavingsScope, sortKey, core, coreIntegrity, section]);
   const unlistedRows = useMemo(() => {
     const term = debouncedQuery.trim().toLocaleLowerCase();
     return unlistedEntries.filter(item => (!term || [item.key, item.name, item.provider, item.productCategory, item.description]
@@ -1481,7 +1528,8 @@ export default function RatesWorkspace() {
     || profileSectionCount(prefs.profileFilters, section) > 0 || task.includeNonStandardOverride != null
     || !!filters.includeLowSavingsRates || !!filters.includeUnlinkedProducts || movedSinceOnly;
   const sortLabel = availability === 'unlisted' ? 'All product types · No listed rate' : sortOptions.find(option => option.key === sortKey)?.label ?? 'Rate';
-  const compactSortLabel = sortLabel === 'Comparison rate' ? uiLabel('Comparison')
+  const compactSortLabel = sortKey === 'moved' ? uiLabel('Recent move')
+    : sortLabel === 'Comparison rate' ? uiLabel('Comparison')
     : sortLabel === 'Advertised rate' ? uiLabel('Advertised')
       : sortLabel === 'Ongoing rate' ? uiLabel('Ongoing')
         : sortLabel === 'Headline rate' ? uiLabel('Headline')
@@ -1535,6 +1583,10 @@ export default function RatesWorkspace() {
                   updateRatesSection(section, { page: 1, scrollOffset: 0 }, true);
                 }}
                 testID="rates-moved-since-visit" />
+              <IconAction icon="pulse-outline" word="Changes" label={uiLabel('Changes')}
+                accessibilityLabel={uiJoin('Changes', ' · ', 'Market')}
+                onPress={() => router.push({ pathname: '/(tabs)/market', params: { section } })}
+                testID="rates-open-market-changes" />
               <IconAction icon="ellipsis-horizontal" word="More" label={uiLabel('More')} onPress={() => { setShowIconKey(false); setToolsOpen(true); }}
                 accessibilityLabel="Search actions" accessibilityState={{ expanded: toolsOpen }} />
             </Row>
@@ -1782,6 +1834,29 @@ export default function RatesWorkspace() {
               {uiLabel("Bank A–Z")}
             </AppText>
             {sortKey === 'bank' ? <Ionicons name="checkmark-circle" size={18} color={theme.colors.primary} /> : null}
+          </TouchTarget>
+          <TouchTarget
+            fill
+            accessibilityRole="button"
+            accessibilityLabel="Recent move"
+            accessibilityState={{ selected: sortKey === 'moved' }}
+            onPress={() => { setSortKey('moved'); setSortOpen(false); }}
+            style={{
+              minHeight: 48,
+              paddingHorizontal: 14,
+              paddingVertical: 12,
+              borderRadius: theme.radius?.sm ?? 6,
+              backgroundColor: sortKey === 'moved' ? theme.colors.primaryMuted : 'transparent',
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+            }}
+            testID="rates-sort-recent-move"
+          >
+            <AppText variant="body" weight="600" color={sortKey === 'moved' ? 'primary' : 'text'}>
+              {uiLabel('Recent move')}
+            </AppText>
+            {sortKey === 'moved' ? <Ionicons name="checkmark-circle" size={18} color={theme.colors.primary} /> : null}
           </TouchTarget>
         </ScrollView>
       </SheetSurface>

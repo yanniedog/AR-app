@@ -90,7 +90,7 @@ export const UI_LABELS = [
   'results', 'rates', 'banks', 'products', 'Selected', 'All', 'Matches', 'Bank', 'Product',
   'Banks', 'Products', 'Rate details', 'Terms', 'Conditions', 'Source',
   'Source unverified', 'Published', 'Observed', 'Checked', 'As at', 'Cached', 'Offline',
-  'Online', 'Live', 'Local', 'Partial', 'Complete', 'Coverage', 'Core', 'Details', 'History', 'Data',
+  'Online', 'Live', 'Local', 'Partial', 'Complete', 'Omitted', 'Coverage', 'Core', 'Details', 'History', 'Data',
   'LVR', 'Balance', 'Minimum', 'Maximum', 'Term', 'Months', 'Years', 'months', 'years',
   'month', 'year', 'mo', 'yr', 'days', 'bps', 'AUD', 'per month', 'per year', 'at maturity',
   'Variable', 'Fixed', 'P&I', 'Principal & interest', 'Interest only', 'Owner occupied', 'Investor',
