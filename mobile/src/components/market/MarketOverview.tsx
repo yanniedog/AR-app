@@ -319,6 +319,14 @@ export default function MarketOverview() {
           </View>
         </View>
         <View style={{ gap: 8 }}>
+          <View style={{ flexDirection: 'row', gap: 8 }}>
+            <Button
+              title="Bank behaviour"
+              variant="secondary"
+              style={{ flex: 1 }}
+              onPress={() => router.push({ pathname: '/bank-behaviour', params: { section: activeSection } })}
+            />
+          </View>
           <Button
             auditControlId="market-bank-response"
             title="Bank response"

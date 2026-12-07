@@ -54,6 +54,7 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+          cache: gradle
       - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
         with:
           packages: platform-tools
@@ -72,8 +73,10 @@ jobs:
           node scripts/ensure-firebase-config.mjs
           npx expo prebuild --platform android --no-install
           chmod +x android/gradlew
+          chmod +x scripts/gradle-with-maven-retry.sh
           cd android
-          ./gradlew :ar-apk-identity-verifier:compileReleaseKotlin :ar-history-codec:compileReleaseKotlin :ar-history-codec:compileReleaseJavaWithJavac :ar-audit-screen-awake:compileReleaseKotlin :ar-audit-frame-metrics:compileReleaseKotlin :expo-task-manager:compileReleaseJavaWithJavac :expo-background-task:compileReleaseKotlin --no-daemon
+          # Maven Central / plugin portal can 429 mid-resolve (e.g. gson 2.9.1); retry with backoff.
+          ../scripts/gradle-with-maven-retry.sh ./gradlew :ar-apk-identity-verifier:compileReleaseKotlin :ar-history-codec:compileReleaseKotlin :ar-history-codec:compileReleaseJavaWithJavac :ar-audit-screen-awake:compileReleaseKotlin :ar-audit-frame-metrics:compileReleaseKotlin :expo-task-manager:compileReleaseJavaWithJavac :expo-background-task:compileReleaseKotlin --no-daemon
       - name: Mobile CI (doctor - typecheck - lint - test - export)
         run: npm run ci
 
@@ -81,6 +84,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       run: ${{ steps.scope.outputs.run }}
+      session_changed: ${{ steps.scope.outputs.session_changed }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: github.event_name == 'pull_request'
@@ -93,8 +97,16 @@ jobs:
           MANUAL_CANDIDATE: ${{ inputs.candidate_only || false }}
         run: |
           set -euo pipefail
+          session_changed=false
           run=$MANUAL_CANDIDATE
           if [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then
+            if git diff --quiet HEAD^1 HEAD -- mobile/tools/app-explorer/scripts/{session,journeys}.json; then
+              session_changed=false
+            else
+              status=$?
+              [[ $status == 1 ]] || exit "$status"
+              session_changed=true
+            fi
             # Compare the PR merge tree with its exact base parent, including deletions.
             if git diff --quiet --no-renames HEAD^1 HEAD -- mobile ':(exclude,glob)mobile/**/*.md' .github/workflows/{app-ci,android-emulator-validation}.yml; then
               run=false
@@ -104,6 +116,7 @@ jobs:
               run=true
             fi
           fi
+          echo "session_changed=$session_changed" >> "$GITHUB_OUTPUT"
           echo "run=$run" >> "$GITHUB_OUTPUT"
 
   native-release:
@@ -136,6 +149,7 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+          cache: gradle
       - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
         with:
           packages: platform-tools
@@ -194,9 +208,11 @@ jobs:
           NODE_ENV: production
         run: |
           set -euo pipefail
+          chmod +x scripts/gradle-with-maven-retry.sh
           cd android
           chmod +x gradlew
-          ./gradlew :app:assembleRelease -PreactNativeArchitectures=x86_64 --no-daemon --max-workers=2
+          # Same Maven 429 retry as Mobile native compile (plugin/dep resolve).
+          ../scripts/gradle-with-maven-retry.sh ./gradlew :app:assembleRelease -PreactNativeArchitectures=x86_64 --no-daemon --max-workers=2
       - name: Verify APK and record immutable artifact facts
         run: |
           set -euo pipefail
@@ -283,6 +299,27 @@ jobs:
             node mobile/tools/app-explorer/driver.mjs --mode script --script /tmp/savings-selector.json --out explorer-out/savings-selector --fresh
             test -s explorer-out/savings-selector/screens/*-require-payid.png
             jq -e '.journeyCoverage["Saved Savings matches"] == {"passed":4,"failed":0,"blocked":0} and .driverErrors == 0' explorer-out/savings-selector/report.json
+      - name: Exercise changed real-use sessions and journeys on the candidate APK
+        if: needs.candidate-scope.outputs.session_changed == 'true'
+        uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          script: |
+            adb shell wm size 720x1600
+            adb shell wm density 320
+            adb install -r -g mobile/android-emulator-artifact/validation.apk
+            node mobile/tools/app-explorer/driver.mjs --mode session --fresh --out explorer-out/candidate-session
+            jq -e '(.session.outcome == "pass" or .session.outcome == "attention") and .driverErrors == 0 and all(.journeyCoverage[]; .failed == 0 and .blocked == 0)' explorer-out/candidate-session/report.json
+      - name: Preserve candidate session evidence
+        if: always() && needs.candidate-scope.outputs.session_changed == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: candidate-session
+          path: explorer-out/candidate-session/
+          retention-days: 3
       - name: Save selected-offer Android evidence
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9

@@ -100,6 +100,37 @@ describe('real-use session verdict', () => {
     expect(v.outcome).toBe('pass');
   });
 
+  it('treats a recovered cold-launch spinner as friction, not a freeze', () => {
+    const v = verdict(report([step(1, 'open app', {
+      activityStartMs: 8000,
+      responseMs: 18000,
+      firstContentMs: 78000,
+      maxLoadingMs: 60000,
+      settleMs: 130000,
+    })]), null);
+    expect(v.outcome).toBe('attention');
+    expect(v.findings).toEqual(expect.arrayContaining([
+      expect.objectContaining({ severity: 'friction', kind: 'stuck-spinner' }),
+      expect.objectContaining({ severity: 'friction', kind: 'no-content' }),
+    ]));
+    expect(v.findings.some((f: { severity: string }) => f.severity === 'fail')).toBe(false);
+  });
+
+  it('still fails a launch spinner that never yields content', () => {
+    const stuck = verdict(report([step(1, 'open app', {
+      activityStartMs: 8000,
+      maxLoadingMs: 60000,
+      settleTimedOut: true,
+    })]), null);
+    expect(stuck.outcome).toBe('fail');
+    expect(stuck.findings.map((f: { kind: string }) => f.kind)).toEqual(['stuck-spinner']);
+    const unsettled = verdict(report([step(1, 'open app', {
+      activityStartMs: 8000,
+      settleTimedOut: true,
+    })]), null);
+    expect(unsettled.findings.map((f: { kind: string }) => f.kind)).toEqual(['never-settled']);
+  });
+
   it('keeps failed steps recorded after an exception in the session', () => {
     const v = verdict(report([step(1, 'ok'), step(2, 'boom', { error: 'adb failed' })]), null);
     expect(v.findings.map((f: { name: string }) => f.name)).toEqual(['boom']);
@@ -124,6 +155,22 @@ console.log(JSON.stringify(first));`;
     const v = verdict(report([reconciled, retry]), null);
     expect(v.findings).toContainEqual(expect.objectContaining({ kind: 'repeated-tap' }));
     expect(v.outcome).toBe(outcome);
+  });
+
+  it('clears a late checkbox assertion without retapping', () => {
+    const error = 'UI assertion failed: missing [{"label":"PayID","checked":true}], still visible []';
+    const first = step(1, 'require PayID', { error });
+    const code = `import { recoverLateCheckboxAssertion } from ${JSON.stringify(driverUrl)};
+const [rec] = JSON.parse(process.argv[1]);
+recoverLateCheckboxAssertion(rec);
+console.log(JSON.stringify(rec));`;
+    const recovered = JSON.parse(execFileSync(process.execPath, [
+      '--input-type=module', '-e', code, JSON.stringify([first]),
+    ], { encoding: 'utf8' }));
+    expect(recovered.error).toBeUndefined();
+    expect(recovered.recoveredAssertion).toBe(error);
+    expect(recovered.lateCheckbox).toBe('late-checked');
+    expect(verdict(report([recovered]), null).outcome).toBe('pass');
   });
 
   it('flags what frustrates people as friction, not a crash', () => {
@@ -231,6 +278,17 @@ console.log(JSON.stringify(first));`;
     expect(verdict(report([step(1, 'scroll', { frames: { frames: 5, janky: 5 } })]), null).outcome).toBe('pass');
     // A short burst of dropped frames on a near-instant step is not sustained jank.
     expect(verdict(report([step(1, 'discard draft', { frames: { frames: 21, janky: 20 } })]), null).outcome).toBe('pass');
+  });
+
+  it('treats emulator IME inset animation jank as friction when the step still completed', () => {
+    const v = verdict(report([step(1, 'search Macquarie', {
+      frames: { frames: 83, janky: 79, p50: 85, p90: 150, p99: 350 },
+      log: { errors: ['E/FrameTracker: force finish cuj, time out: J<IME_INSETS_ANIMATION::0@0@com.eyex.australianrates>'], warnings: 8 },
+    })]), null);
+    expect(v.outcome).toBe('attention');
+    expect(v.findings).toEqual([
+      expect.objectContaining({ severity: 'friction', kind: 'jank', name: 'search Macquarie' }),
+    ]);
   });
 });
 
@@ -460,8 +518,10 @@ console.log(JSON.stringify({ old, picked, clippedOnly: findNode(nodes.slice(0, 1
     // The first eight captured nodes are above the sticky header and have
     // inverted vertical bounds. Do not normalise them into tappable nodes.
     expect(capture.nodes.slice(0, 8).every((node: {bounds: number[]}) => node.bounds[3] <= node.bounds[1])).toBe(true);
-    // The next captured row is genuinely visible, but only 30 px high.
-    expect(result.old.bounds).toEqual([184, 649, 584, 679]);
+    // A 30 px Comparison-rate sliver sits above the real row; both the
+    // Advertised-rate minHeight selector and Comparison-rate sizing skip it.
+    expect(result.old.desc).toContain('Unity Bank');
+    expect(result.old.bounds).toEqual([184, 696, 584, 823]);
     expect(result.picked.desc).toContain('Unity Bank');
     expect(result.picked.bounds).toEqual([184, 696, 584, 823]);
     expect(result.clippedOnly).toBeNull();

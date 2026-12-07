@@ -7,6 +7,7 @@ import socket
 import json
 import re
 import subprocess
+import time
 from collections import defaultdict
 from decimal import Decimal
 from urllib.parse import quote, urlsplit
@@ -18,6 +19,23 @@ DELIVERY = 'https://ar-app-data.jkokavec.workers.dev/v1/release/'
 REGISTER = 'https://api.cdr.gov.au/cdr-register/v1/all/data-holders/brands/summary'
 MAX_BYTES = 8 * 1024 * 1024
 MAX_REGISTER_CANDIDATES = 3
+FETCH_ATTEMPTS = 3
+TRANSIENT_HTTP = frozenset({429, 502, 503})
+
+
+def _curl_http_status(stderr):
+    for line in reversed(stderr.splitlines()):
+        if line.startswith(b'http_status='):
+            try:
+                return int(line.split(b'=', 1)[1])
+            except ValueError:
+                return None
+    return None
+
+
+def _curl_error(stderr):
+    lines = [line.decode(errors='replace') for line in stderr.splitlines() if not line.startswith(b'http_status=')]
+    return '\n'.join(lines).strip()[:220]
 
 
 def published_source_digest(detail):
@@ -40,20 +58,25 @@ def fetch(url, *headers, public_bank=False, product_probe=False):
         ip = next((ip for ip in addresses if ip.version == 4), addresses[0])
         address = str(ip) if ip.version == 4 else f'[{ip}]'
         cmd.extend(['--noproxy', '*', '--resolve', f'{host}:443:{address}'])
-    if product_probe:
-        cmd.extend(['--write-out', '%{stderr}\nhttp_status=%{http_code}'])
+    # Always record the HTTP status so DELIVERY 502/503/429 can be retried and
+    # product probes can distinguish a confirmed 404 from other curl failures.
+    cmd.extend(['--write-out', '%{stderr}\nhttp_status=%{http_code}'])
     for header in headers:
         cmd.extend(['-H', header])
-    result = subprocess.run([*cmd, '--', url], capture_output=True, timeout=30)
-    if product_probe:
-        status = result.stderr.splitlines()[-1:]  # Machine-readable curl status, independent of diagnostic text.
-        if result.returncode == 22 and status == [b'http_status=404']:
-            return None
-        if result.returncode == 0 and status != [b'http_status=200']:
-            raise ValueError('Unexpected product response status')
-    if result.returncode:
-        raise ValueError(result.stderr.decode(errors='replace').strip()[:220] or f'curl {result.returncode}')
-    return result.stdout
+    for attempt in range(FETCH_ATTEMPTS):
+        result = subprocess.run([*cmd, '--', url], capture_output=True, timeout=30)
+        status = _curl_http_status(result.stderr)
+        if product_probe:
+            if result.returncode == 22 and status == 404:
+                return None
+            if result.returncode == 0 and status != 200:
+                raise ValueError('Unexpected product response status')
+        if result.returncode == 0:
+            return result.stdout
+        if status in TRANSIENT_HTTP and attempt + 1 < FETCH_ATTEMPTS:
+            time.sleep(0.5 * (2 ** attempt))
+            continue
+        raise ValueError(_curl_error(result.stderr) or f'curl {result.returncode}')
 
 
 def verified(data, digest):

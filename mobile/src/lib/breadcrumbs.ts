@@ -38,6 +38,7 @@ const ROUTES: Record<string, Breadcrumb[]> = {
   '/research': [market, { label: 'Market research' }],
   '/trends': [market, { label: 'Market research' }],
   '/rba': [market, { label: 'Outlook' }],
+  '/bank-behaviour': [market, { label: 'Bank behaviour' }],
   '/rba-response': [market, { label: 'Bank response' }],
   '/profile': [rates, { label: 'Profile' }],
   '/settings': [rates, { label: 'Settings' }],

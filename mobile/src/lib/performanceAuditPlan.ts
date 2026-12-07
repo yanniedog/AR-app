@@ -8,7 +8,6 @@ import { rowRepaymentType, canonicalPurpose, canonicalRepayment } from '../data/
 import { parseLvrRange } from '../data/lvrRange';
 import { mortgageComparisonRows } from '../data/mortgageComparison';
 import type { RateConditionContext } from '../data/rateConditions';
-import { depositBalanceFitsListedTier } from './selectedTargetConstraints';
 import { SECTION_KEYS, type CorePayload, type ProductDetail, type RateRow, type SectionKey } from '../types';
 import { MAXIMUM_PERFORMANCE_AUDIT_PROFILE_ID } from './performanceAuditProfile';
 
@@ -122,8 +121,6 @@ export interface DeepAuditSelectionOptions {
   depositRankMetric?: RankMetric;
   mortgageRateMetric?: MortgageRateMetric;
   sourceConditionContext?: RateConditionContext;
-  /** Active deposit balances so Savings/TD samples match listed tier bounds. */
-  depositBalances?: { savings?: number | null; termDeposit?: number | null };
 }
 
 export interface DeepAuditSkipSafety {
@@ -413,21 +410,13 @@ export function deriveDeepAuditInputs(
   const eligibleProviders = new Set<string>();
   const samples = new Map<SectionKey, DeepAuditExactProduct[]>();
   for (const section of SECTION_KEYS) {
-    const rawRows = core && filterReady ? filterRows(
+    const rows = core && filterReady ? filterRows(
       core.sections[section]?.rates ?? [],
       { ...EMPTY_FILTERS, includeNonStandard: options.includeNonStandard ?? false },
       options.detailsProducts,
       null,
       section,
     ).filter(row => row.product_key.trim() && row.provider.trim()) : [];
-    const depositBalance = section === 'Savings'
-      ? options.depositBalances?.savings ?? null
-      : section === 'TD'
-        ? options.depositBalances?.termDeposit ?? null
-        : null;
-    const rows = (section === 'Savings' || section === 'TD') && depositBalance != null && options.sourceConditionContext
-      ? rawRows.filter(row => depositBalanceFitsListedTier(row, depositBalance, section, options.sourceConditionContext))
-      : rawRows;
     for (const row of rows) {
       eligibleProducts.add(row.product_key);
       eligibleProviders.add(row.provider);
@@ -1035,6 +1024,15 @@ function templatesFor(inputs: DeepAuditDerivedInputs): StepTemplate[] {
     { depth: 3, semanticActionId: 'projections.chart.next', readiness: ['graphics'], stateImpact: 'local-only' },
     { depth: 3, semanticActionId: 'projections.chart.previous', readiness: ['graphics'], stateImpact: 'local-only' },
     { depth: 1, semanticActionId: 'projections.section.next', readiness: ['graphics'], stateImpact: 'local-only' },
+  ]);
+
+  scenario(templates, 'route.bank-behaviour', {
+    expectedPath: '/bank-behaviour',
+    expectedSurface: 'bank-behaviour.rankings',
+    readiness: ['app', 'data', 'bank-insights', 'rba-calendar'],
+  }, [
+    { depth: 0, semanticActionId: 'bank-behaviour.open' },
+    { depth: 1, semanticActionId: 'bank-behaviour.direction', stateImpact: 'local-only' },
   ]);
 
   scenario(templates, 'route.moves', {

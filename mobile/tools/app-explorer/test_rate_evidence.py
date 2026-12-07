@@ -195,6 +195,29 @@ class RegisteredProducts(unittest.TestCase):
                 else:
                     self.assertEqual(fetch('https://example.com/', product_probe=True), expected)
 
+    def test_retries_transient_delivery_http_statuses(self):
+        responses = [
+            subprocess.CompletedProcess([], 22, b'', b'curl: (22) The requested URL returned error: 502\nhttp_status=502'),
+            subprocess.CompletedProcess([], 22, b'', b'curl: (22) The requested URL returned error: 503\nhttp_status=503'),
+            subprocess.CompletedProcess([], 0, b'{"ok":true}', b'http_status=200'),
+        ]
+        with patch('rate_sources.subprocess.run', side_effect=responses) as run, \
+                patch('rate_sources.time.sleep') as slept:
+            self.assertEqual(fetch('https://example.com/dates-index.json'), b'{"ok":true}')
+        self.assertEqual(run.call_count, 3)
+        self.assertEqual([call.args[0] for call in slept.call_args_list], [0.5, 1.0])
+
+    def test_transient_http_retries_are_bounded(self):
+        response = subprocess.CompletedProcess(
+            [], 22, b'', b'curl: (22) The requested URL returned error: 429\nhttp_status=429')
+        with patch('rate_sources.subprocess.run', return_value=response) as run, \
+                patch('rate_sources.time.sleep') as slept:
+            with self.assertRaises(ValueError) as raised:
+                fetch('https://example.com/dates-index.json')
+        self.assertIn('429', str(raised.exception))
+        self.assertEqual(run.call_count, 3)
+        self.assertEqual(slept.call_count, 2)
+
     def test_product_scoped_maturity_and_unproven_scopes(self):
         fixture = json.loads((Path(__file__).parent / 'testdata' / 'cdr-product-term-excerpts-20261202.json').read_text())
         expected = {
