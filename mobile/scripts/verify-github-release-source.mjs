@@ -56,7 +56,7 @@ export function validateReleaseSourceSnapshot({ mainSha, requestedSha, sourceIsA
   const mergedAt = Date.parse(pull.merged_at);
   const latestChecks = latestCheckRunsByName((checkRuns ?? []).filter(run =>
     !(run?.name === 'bot-feedback-gate' && run.status === 'completed' && run.conclusion === 'skipped'
-      && Date.parse(run.started_at) > mergedAt)));
+      && Date.parse(run.started_at ?? run.created_at) > mergedAt)));
   const missingChecks = REQUIRED_PR_CHECKS.filter((name) => {
     const latest = latestChecks.get(name);
     return latest?.status !== 'completed' || latest?.conclusion !== 'success';

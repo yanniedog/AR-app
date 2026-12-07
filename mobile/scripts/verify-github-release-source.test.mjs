@@ -128,6 +128,8 @@ test('post-merge skipped feedback jobs preserve the last actual check verdict', 
     mainSha: sha, requestedSha: sha, pulls: [pull], checkRuns: [ci, ...checks],
   }).missingChecks;
   assert.deepEqual(missing({ ...prior, conclusion: 'success' }, skipped), []);
+  assert.deepEqual(missing({ ...prior, conclusion: 'success' },
+    { ...skipped, started_at: null, created_at: skipped.started_at }), []);
   assert.deepEqual(missing({ ...prior, conclusion: 'failure' }, skipped), ['bot-feedback-gate']);
   assert.deepEqual(missing(skipped), ['bot-feedback-gate']);
   assert.deepEqual(missing({ ...prior, conclusion: 'success' }, { ...skipped, conclusion: 'failure' }), ['bot-feedback-gate']);
