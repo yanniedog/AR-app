@@ -96,11 +96,14 @@ test('rate-evidence is advisory once finished and only blocks when listed as req
   const green = [check('mobile-ci', 'success', 1), check('bot-feedback-gate', 'success', 2), check('review-settled', 'success', 3)];
   for (const conclusion of ['failure', 'cancelled', 'timed_out']) {
     assert.deepEqual(blockingHeadChecks([...green, check('rate-evidence', conclusion, 4)], sha), []);
+    assert.deepEqual(blockingHeadChecks([...green, check('candidate-rate-evidence', conclusion, 5)], sha), []);
   }
   assert.ok(blockingHeadChecks([...green, check('rate-evidence', null, 4)], sha).length, 'a running audit is awaited, not ignored');
+  assert.ok(blockingHeadChecks([...green, check('candidate-rate-evidence', null, 5)], sha).length, 'a running candidate audit is awaited');
   assert.ok(blockingHeadChecks([...green, check('rate-evidence', 'failure', 4, 'other-app')], sha).length, 'only the GitHub Actions job is advisory');
   assert.ok(blockingHeadChecks([...green, check('rate-evidence', 'failure', 4)], sha, [...DEFAULT_REQUIRED_CHECKS, 'rate-evidence']).length);
   assert.ok(blockingHeadChecks([...green, check('explore', 'failure', 4)], sha).length, 'evidence-matching code and test failures still block through explore');
+  assert.ok(blockingHeadChecks([...green, check('candidate-session', 'failure', 6)], sha).length, 'candidate session still blocks on hard failure');
 });
 
 test('a successful review receipt supersedes only cancelled jobs from its publisher workflow', () => {
