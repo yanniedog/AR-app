@@ -690,9 +690,14 @@ export default function RatesWorkspace() {
   const excludedResults = usePreparedSearchRows(prepareExcludedSavings ? baseRows : EMPTY_RATE_ROWS,
     { ...resultFilters, includeNonStandard: true }, sortKey, section, filterDetails, resultSearchIndex,
     depositRankMetric, mortgageRateMetric, suitabilityRevision, isFocused && prepareExcludedSavings);
-  const excludedSavings = useMemo(() => !prepareExcludedSavings ? EMPTY_RATE_ROWS
-    : ratePageFilter ? excludedResults.rows.filter(ratePageFilter) : excludedResults.rows,
-  [prepareExcludedSavings, excludedResults.rows, ratePageFilter]);
+  // Profile-matched Savings recovery must stay openable from Outside standard
+  // view even when the lender rate page is missing — otherwise Show saved
+  // matches is the only path and a dead tab-bar tap leaves Visible rates at 0.
+  const excludedSavings = useMemo(() => {
+    if (!prepareExcludedSavings) return EMPTY_RATE_ROWS;
+    if (savedSavingsScope) return excludedResults.rows;
+    return ratePageFilter ? excludedResults.rows.filter(ratePageFilter) : excludedResults.rows;
+  }, [prepareExcludedSavings, excludedResults.rows, ratePageFilter, savedSavingsScope]);
   const unlistedRows = useMemo(() => {
     const term = debouncedQuery.trim().toLocaleLowerCase();
     return unlistedEntries.filter(item => (!term || [item.key, item.name, item.provider, item.productCategory, item.description]
@@ -1016,6 +1021,9 @@ export default function RatesWorkspace() {
       filters: {
         ...EMPTY_FILTERS,
         includeLowSavingsRates: true,
+        // Saved matches are priced CDR rows; a missing lender rate-page link
+        // must not keep Visible rates at 0 after Show saved matches.
+        includeUnlinkedProducts: true,
         ...(includeZeroSavingsRates ? { includeZeroSavingsRates: true } : {}),
       },
       includeNonStandardOverride: true,
@@ -1540,9 +1548,16 @@ export default function RatesWorkspace() {
           keyboardDismissMode="on-drag"
           data={displayedPageRows}
           ListHeaderComponent={availability === 'listed' ? <View style={{ gap: 8 }}>
+            {excludedSavings.length && !searchPending ? <View style={{ gap: 8 }}>
+              <AppText weight="700">{uiJoin('Outside standard view', ' · ', uiCount(excludedSavings.length))}</AppText>
+              {excludedSavings.slice(0, 4).map((row, index) =>
+                <React.Fragment key={ratesResultRowKey(row, index)}>{renderProduct({ item: row })}</React.Fragment>)}
+              {excludedSavings.length > 4
+                ? <Button title="Show saved matches" android_ripple={null} onPress={showSavedSavingsMatches} /> : null}
+            </View> : null}
             <SavedRequirementsSummary section={section} catalogueRows={summaryCatalogueRows}
-              visibleRates={section === 'Savings' && !excludedSavings.length && !searchPending && !preparedResults.error && !publicPricing.error && !task.intentError ? rows.length : undefined}
-              onShowMatches={savedSavingsScope ? showSavedSavingsMatches : undefined}
+              visibleRates={section === 'Savings' && !searchPending && !preparedResults.error && !publicPricing.error && !task.intentError ? rows.length : undefined}
+              onShowMatches={savedSavingsScope && !excludedSavings.length ? showSavedSavingsMatches : undefined}
               onResetView={section === 'Savings' && (filters.includeLowSavingsRates || filters.includeZeroSavingsRates || task.includeNonStandardOverride === true) ? resetRatesView : undefined} />
             {section === 'Mortgage' ? <MortgageComparisonControls onPendingChange={setMortgageDraftPending} collapsible open={scenarioOpen} onOpenChange={setScenarioOpen}
               catalogue={catalogue} rows={core.sections.Mortgage.rates} filters={effectiveFilters}
@@ -1632,12 +1647,9 @@ export default function RatesWorkspace() {
             ) : searchPending ? (
               <LoadingRows />
             ) : excludedSavings.length ? (
-              <View style={{ gap: 8 }}>
-                <AppText weight="700">{uiJoin('Outside standard view', ' · ', uiCount(excludedSavings.length))}</AppText>
-                {excludedSavings.slice(0, 4).map((row, index) =>
-                  <React.Fragment key={ratesResultRowKey(row, index)}>{renderProduct({ item: row })}</React.Fragment>)}
-                {excludedSavings.length > 4 ? <Button title="Show saved matches" onPress={showSavedSavingsMatches} /> : null}
-              </View>
+              // Cards render in ListHeader so they stay above the tab bar; keep a
+              // zero-height placeholder so FlashList still measures the empty state.
+              <View style={{ height: 1 }} />
             ) : (
               <View style={{ gap: theme.spacing(3), paddingTop: theme.spacing(4) }}>
                 <EmptyState

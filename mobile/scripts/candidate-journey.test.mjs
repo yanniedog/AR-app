@@ -62,26 +62,28 @@ test('explorer Saved rate lifecycle also dismisses Enable alerts before Saved', 
   assert.deepEqual(dismiss.then, { label: 'Saved', cls: 'Button', clickable: true, selected: true });
 });
 
-test('explorer reveals Show saved matches before empty search and priced open', () => {
+test('explorer opens priced matches from Outside standard view without Show saved matches', () => {
   const steps = JSON.parse(fs.readFileSync(new URL('../tools/app-explorer/scripts/journeys.json', import.meta.url), 'utf8'));
   const reconcile = steps.find(s => s.name === 'reconcile saved savings matches');
   const reveal = steps.find(s => s.name === 'reveal saved savings matches');
   const narrow = steps.find(s => s.name === 'narrow saved accounts to an empty search');
+  const reset = steps.find(s => s.name === 'reset empty savings view');
   const open = steps.find(s => s.name === 'open a priced matching account');
+  assert.equal(reveal, undefined);
   assert.deepEqual(reconcile.then, [
     { label: 'Savings', selected: true },
     { contains: 'After saved requirements:' },
-    { label: 'Show saved matches', clickable: true },
+    { contains: 'Outside standard view' },
+    { id: 'rate-card-Savings', contains: '%' },
   ]);
-  assert.equal(reveal.tap.label, 'Show saved matches');
-  assert.equal(reveal.scroll, true);
-  assert.equal(reveal.think, 500);
-  assert.equal(reveal.thenTimeoutMs, 25000);
-  assert.deepEqual(reveal.then, { id: 'rate-card-Savings', contains: '%' });
-  assert.deepEqual(reveal.gone, { label: 'Show saved matches' });
-  assert.equal(steps.indexOf(reconcile) < steps.indexOf(reveal), true);
-  assert.equal(steps.indexOf(reveal) < steps.indexOf(narrow), true);
-  assert.equal(steps.indexOf(narrow) < steps.indexOf(open), true);
+  assert.deepEqual(reset.then, [
+    'Saved requirements · 5',
+    { contains: 'Outside standard view' },
+    { id: 'rate-card-Savings', contains: '%' },
+  ]);
+  assert.equal(steps.indexOf(reconcile) < steps.indexOf(narrow), true);
+  assert.equal(steps.indexOf(narrow) < steps.indexOf(reset), true);
+  assert.equal(steps.indexOf(reset) < steps.indexOf(open), true);
 });
 
 test('explorer gives Features checkboxes think + longer then timeout', () => {

@@ -355,7 +355,7 @@ test('products without an external rate page are hidden by default and return wh
   } finally { mockRatePage.linked = () => true; act(() => tree.unmount()); }
 });
 
-test('Outside standard view Savings recovery hides products without a lender rate page', () => {
+test('Outside standard view Savings recovery keeps priced matches without a lender rate page', () => {
   const linked = { provider: 'Bank A', product_key: 'sav-linked', product_name: 'Linked saver', rate_type: 'VARIABLE',
     rate: '0.0001', rate_index: 1, ribbon_deposit_kind: 'base', account_class: 'standard' };
   const unlinked = { provider: 'Bank B', product_key: 'sav-unlinked', product_name: 'Unlinked saver', rate_type: 'VARIABLE',
@@ -383,15 +383,16 @@ test('Outside standard view Savings recovery hides products without a lender rat
   try {
     expect(useRatesSession.getState().section).toBe('Savings');
     expect(tree.root.findByType('FlashList').props.data).toHaveLength(0);
-    const emptyElement = tree.root.findByType('FlashList').props.ListEmptyComponent;
-    expect(emptyElement).toBeTruthy();
-    let empty: any = null;
-    act(() => { empty = TestRenderer.create(emptyElement); });
+    const headerElement = tree.root.findByType('FlashList').props.ListHeaderComponent;
+    expect(headerElement).toBeTruthy();
+    let header: any = null;
+    act(() => { header = TestRenderer.create(headerElement); });
     try {
-      expect(empty!.root.findAllByType('ProductCard').map((card: any) => card.props.row.product_key)).toEqual(['sav-linked']);
-      expect(empty!.root.findAllByType('AppText').some((node: any) =>
+      expect(header!.root.findAllByType('ProductCard').map((card: any) => card.props.row.product_key).sort())
+        .toEqual(['sav-linked', 'sav-unlinked']);
+      expect(header!.root.findAllByType('AppText').some((node: any) =>
         String(node.props.children).includes('Outside standard view'))).toBe(true);
-    } finally { act(() => empty!.unmount()); }
+    } finally { act(() => header!.unmount()); }
   } finally {
     mockRatePage.linked = () => true;
     setSuitabilityAllowed(null);
