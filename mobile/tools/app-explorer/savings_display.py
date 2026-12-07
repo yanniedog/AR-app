@@ -141,6 +141,45 @@ def establish_website_mode(mode, out):
         (out / 'website-relaunch.json').write_text(json.dumps(dict(beforePid=before_pid, afterPid=after_pid)))
 
 
+def norm_search_text(value):
+    return re.sub(r'\s+', ' ', re.sub(r'[^A-Za-z0-9 ]+', ' ', value or '')).strip()
+
+
+def dismiss_covering_overlay(nodes, xml, archive, attempt, prefix='open'):
+    """Clear sheets/settings that cover Rates/catalogue controls.
+
+    Update banners are intentionally not handled here: a sticky downloading banner
+    must not starve catalogue navigation when open-deposit-catalogue is already visible.
+    """
+    controls = [node for node in nodes if node.get('clickable') == 'true' and node.get('enabled') == 'true']
+    close_account = next((n for n in controls if n.get('content-desc') == 'Close Account'), None)
+    if close_account:
+        archive.writestr(f'{prefix}-{attempt:03}-close-account.xml', xml)
+        tap(close_account)
+        time.sleep(0.4)
+        return True
+    close_filters = next((n for n in controls if n.get('content-desc') == 'Close Temporary filters'), None)
+    if close_filters:
+        archive.writestr(f'{prefix}-{attempt:03}-close-filters.xml', xml)
+        tap(close_filters)
+        time.sleep(0.4)
+        return True
+    if b'Install unknown apps' in xml or b'Allow from this source' in xml:
+        archive.writestr(f'{prefix}-{attempt:03}-leave-unknown-apps.xml', xml)
+        adb('shell', 'input', 'keyevent', 'KEYCODE_BACK')
+        time.sleep(0.6)
+        return True
+    return False
+
+
+def catalogue_destination_available(controls):
+    return any(
+        resource(n) in ('open-published-deposit-tiers', 'open-deposit-catalogue')
+        or (n.get('content-desc') == 'All published products' and n.get('class') == 'android.widget.Button')
+        for n in controls
+    )
+
+
 def open_tiers(tab, prefix, archive):
     deadline = time.monotonic() + 180
     mode = os.environ.get('DISPLAY_WEBSITE')
@@ -149,6 +188,7 @@ def open_tiers(tab, prefix, archive):
     attempt = 0
     recovered_launcher = False
     pushed, previous = set(), None
+    update_dismissals = 0
     while time.monotonic() < deadline:
         attempt += 1
         xml, nodes = hierarchy()
@@ -169,7 +209,19 @@ def open_tiers(tab, prefix, archive):
         if any(resource(node).startswith(prefix) for node in nodes):
             archive.writestr('tiers-ready.xml', xml)
             return
+        if dismiss_covering_overlay(nodes, xml, archive, attempt):
+            continue
         controls = [node for node in nodes if node['clickable'] == 'true' and node['enabled'] == 'true']
+        dismiss_update = next((n for n in controls if n.get('content-desc') == 'Dismiss update banner'), None)
+        # Only clear an update banner when it is the only thing to do. A sticky
+        # "Downloading…" banner previously looped dismiss forever and never tapped
+        # All published products even though that control stayed on screen.
+        if dismiss_update and update_dismissals < 2 and not catalogue_destination_available(controls):
+            archive.writestr(f'open-{attempt:03}-dismiss-update.xml', xml)
+            tap(dismiss_update)
+            update_dismissals += 1
+            time.sleep(0.4)
+            continue
         target_tab = next((n for n in controls if tab in (n['content-desc'], n['text'])), None)
         if target_tab and target_tab.get('selected') != 'true':
             archive.writestr(f'open-{attempt:03}-section.xml', xml)
@@ -242,26 +294,66 @@ def verify_catalogue_return(section, archive):
             raise ValueError('Back did not return to ' + stage)
 
 
-def enter_search(query, prefix, products, tiers, archive):
-    if not re.fullmatch(r'[A-Za-z0-9 ]+', query):
-        raise ValueError('Android search input requires letters, digits and spaces')
-    deadline = time.monotonic() + 60
-    while time.monotonic() < deadline:
-        xml, nodes = hierarchy()
-        if not any(resource(n).startswith(prefix) for n in nodes):
+def clear_published_search(nodes):
+    clear = next((n for n in nodes if n.get('content-desc') == 'Clear search'
+                  and n.get('clickable') == 'true' and n.get('enabled') == 'true'), None)
+    if clear:
+        tap(clear)
+        time.sleep(0.4)
+        return True
+    return False
+
+
+def enter_search(query, prefix, products, tiers, archive, alternatives=()):
+    """Type a query the in-app catalogue can match and wait for frozen product/tier counts.
+
+    `alternatives` are fallback (query, products, tiers) triples tried after a typed
+    query settles on zero hits or never reaches the expected counts.
+    """
+    attempts = [(query, products, tiers), *[option for option in alternatives if option[0] != query]]
+    overall = time.monotonic() + 90
+    last_xml = b''
+    for attempt, (query, products, tiers) in enumerate(attempts, start=1):
+        if not re.fullmatch(r'[A-Za-z0-9 ]+', query):
+            raise ValueError('Android search input requires letters, digits and spaces')
+        deadline = min(overall, time.monotonic() + 45)
+        typed = False
+        while time.monotonic() < deadline:
+            xml, nodes = hierarchy()
+            last_xml = xml
+            if not any(resource(n).startswith(prefix) for n in nodes):
+                time.sleep(0.3)
+                continue
+            field = next((n for n in nodes if n['class'] == 'android.widget.EditText'), None)
+            count = next((n['text'] for n in nodes if resource(n) == 'published-deposit-count'), '')
+            counts = re.fullmatch(r'([\d,]+) / [\d,]+ products · ([\d,]+) rates', count)
+            observed = tuple(int(v.replace(',', '')) for v in counts.groups()) if counts else None
+            settled = observed == (products, tiers)
+            if field and field['text'] == query and settled:
+                archive.writestr(f'search-ready-{attempt:02}.xml' if attempt > 1 else 'search-ready.xml', xml)
+                return query, products, tiers
+            if field and field['text'] == query and observed == (0, 0) and typed:
+                # Punctuation-stripped queries can type cleanly but match nothing in-app.
+                archive.writestr(f'search-empty-{attempt:02}.xml', xml)
+                clear_published_search(nodes)
+                break
+            if field and field['text'] not in ('', 'Search', query):
+                if not clear_published_search(nodes):
+                    tap(field)
+                    adb('shell', 'input', 'keycombination', '113', '29')
+                    adb('shell', 'input', 'keyevent', '67')
+                typed = False
+                time.sleep(0.3)
+                continue
+            if field and field['text'] in ('', 'Search'):
+                tap(field)
+                adb('shell', 'input', 'text', query.replace(' ', '%s'))
+                adb('shell', 'input', 'keyevent', 'KEYCODE_ENTER')
+                typed = True
+                time.sleep(0.5)
+        else:
             continue
-        field = next((n for n in nodes if n['class'] == 'android.widget.EditText'), None)
-        count = next((n['text'] for n in nodes if resource(n) == 'published-deposit-count'), '')
-        counts = re.fullmatch(r'([\d,]+) / [\d,]+ products · ([\d,]+) rates', count)
-        settled = counts and tuple(int(v.replace(',', '')) for v in counts.groups()) == (products, tiers)
-        if field and field['text'] == query and settled:
-            archive.writestr('search-ready.xml', xml)
-            return
-        if field and field['text'] in ('', 'Search'):
-            tap(field)
-            adb('shell', 'input', 'text', query.replace(' ', '%s'))
-            adb('shell', 'input', 'keyevent', 'KEYCODE_ENTER')
-    archive.writestr('search-timeout.xml', xml)
+    archive.writestr('search-timeout.xml', last_xml)
     raise RuntimeError('Search did not settle on the published tier list')
 
 
@@ -300,20 +392,46 @@ def matches_text(text, row):
     return bool(re.fullmatch(r'[0-9]+(?:\.[0-9]+)?%', amount)) and Decimal(amount[:-1]) == expected
 
 
+def selection_search_options(row, rows):
+    """Rank typeable queries that are literal substrings of the published name/provider.
+
+    In-app search matches raw catalogue text. Punctuation-stripped phrases such as
+    "Foreign Currency Account Business" are not substrings of
+    "Foreign Currency Account (Business)" and settle on zero hits.
+    """
+    terms = set(re.findall(r"[A-Za-z0-9]+(?: [A-Za-z0-9]+)*", row["product_name"]))
+    terms.update(re.findall(r"[A-Za-z0-9]+(?: [A-Za-z0-9]+)*", row["provider"]))
+    for value in (row["product_name"], row["provider"]):
+        cleaned = norm_search_text(value)
+        raw = value.casefold()
+        # Keep the longest cleaned prefix that the live search box can still match.
+        parts = cleaned.split()
+        for length in range(len(parts), 0, -1):
+            candidate = ' '.join(parts[:length])
+            if candidate.casefold() in raw:
+                terms.add(candidate)
+                break
+    def population(term):
+        query = term.casefold()
+        return [r for r in rows if query in r["product_name"].casefold() or query in r["provider"].casefold()]
+    ranked = []
+    for term in terms:
+        if not re.fullmatch(r'[A-Za-z0-9 ]+', term):
+            continue
+        matches = population(term)
+        if not matches:
+            continue
+        ranked.append((term, len({r["product_key"] for r in matches}), len(matches)))
+    ranked.sort(key=lambda item: (item[1], item[2], -len(item[0]), item[0]))
+    return ranked
+
+
 def selection_search(row, rows):
     # Use the most selective typeable substring of the published name or provider.
     # The result is only a navigation aid; the chosen button and selected hero
     # still have to match the full immutable product key and tier occurrence.
-    terms = set(re.findall(r"[A-Za-z0-9]+(?: [A-Za-z0-9]+)*", row["product_name"]))
-    terms.update(re.findall(r"[A-Za-z0-9]+(?: [A-Za-z0-9]+)*", row["provider"]))
-    def population(term):
-        query = term.casefold()
-        return [r for r in rows if query in r["product_name"].casefold() or query in r["provider"].casefold()]
-    if not terms:
-        return None
-    term = min(terms, key=lambda t: (len(population(t)), -len(t), t))
-    matches = population(term)
-    return term, len({r["product_key"] for r in matches}), len(matches)
+    options = selection_search_options(row, rows)
+    return options[0] if options else None
 
 
 def select_precise_tier(row, rows, source, stem):
@@ -321,17 +439,32 @@ def select_precise_tier(row, rows, source, stem):
     prefix = 'published-deposit-tiers-Savings-' + source['sha256'] + '-'
     with ZipFile(stem.with_suffix('.navigation.zip'), 'w', ZIP_DEFLATED) as archive:
         open_tiers('Savings', prefix, archive)
-        search = selection_search(row, rows)
-        if search:
-            query, products, tiers = search
-            enter_search(query, prefix, products, tiers, archive)
+        options = selection_search_options(row, rows)
+        search = None
+        if options:
+            primary, *fallback = options
+            search = enter_search(primary[0], prefix, primary[1], primary[2], archive, alternatives=fallback)
         keyboard_hidden()
         wanted = ['published-deposit-details', row['product_key'], row['rate_index']]
         deadline = time.monotonic() + 150
+        attempt = 0
+        saw_tiers = False
         while time.monotonic() < deadline:
+            attempt += 1
             xml, nodes = hierarchy()
+            if dismiss_covering_overlay(nodes, xml, archive, attempt, prefix='select'):
+                continue
             bodies = [n for n in nodes if resource(n).startswith(prefix)]
             inputs = [n for n in nodes if n['class'] == 'android.widget.EditText' and n['text'] == (search[0] if search else 'Search')]
+            if bodies:
+                saw_tiers = True
+            elif saw_tiers:
+                # A swipe can open Product details. Back out and keep hunting the
+                # exact tier button in the filtered catalogue list.
+                archive.writestr(f'select-recover-{attempt:03}.xml', xml)
+                adb('shell', 'input', 'keyevent', 'KEYCODE_BACK')
+                time.sleep(0.6)
+                continue
             if len(bodies) != 1 or (search and not inputs):
                 time.sleep(0.4)
                 continue
@@ -354,7 +487,9 @@ def select_precise_tier(row, rows, source, stem):
                 tap(forward)
                 time.sleep(0.7)
             else:
-                x = str((left + right) // 2)
+                # Keep the gesture on the left gutter so Product details buttons
+                # on the right of each row are not treated as taps.
+                x = str(left + max(24, (right - left) // 8))
                 height = bottom - top
                 adb('shell', 'input', 'swipe', x, str(top + height * 3 // 4), x, str(top + height // 2), '600')
         archive.writestr('timeout.xml', xml)
