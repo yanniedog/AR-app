@@ -397,7 +397,16 @@ export function backDestination(step, before) {
   const forbidden = [step.gone ?? []].flat();
   if (!required.length && !forbidden.length) return undefined;
   const source = uiConditions(before, required, forbidden);
-  return nodes => source.available && !source.matched && uiConditions(nodes, required, forbidden).matched;
+  const beforeFp = fingerprint(before || []);
+  return nodes => {
+    const next = uiConditions(nodes, required, forbidden);
+    if (!source.available || !next.available || !next.matched) return false;
+    // Destination was not already true before the gesture (typical Back / Rates).
+    if (!source.matched) return true;
+    // Persistent chrome can already match a short then (tab label "Saved") before
+    // the tap. A changed hierarchy that still matches is the real landing.
+    return fingerprint(nodes) !== beforeFp;
+  };
 }
 
 function normalizeSelector(sel) {

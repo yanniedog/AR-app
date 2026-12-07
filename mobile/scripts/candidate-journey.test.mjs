@@ -64,6 +64,14 @@ test('explorer Saved rate lifecycle also dismisses Enable alerts before Saved', 
   assert.deepEqual(dismiss.then, { label: 'Saved', cls: 'Button', clickable: true, selected: true });
 });
 
+test('verify saved rate after restart lands on Saved content, not the tab chrome', () => {
+  const steps = JSON.parse(fs.readFileSync(new URL('../tools/app-explorer/scripts/journeys.json', import.meta.url), 'utf8'));
+  const verify = steps.find(s => s.name === 'verify saved rate after restart');
+  assert.deepEqual(verify.then, [{ contains: 'Saved rates' }, { contains: ', Comparison rate' }]);
+  assert.deepEqual(verify.gone, ['No saved rates', 'No saved tiers']);
+  assert.equal(verify.settleTimeoutMs, 60000);
+});
+
 test('explorer opens priced matches from Outside standard view without Show saved matches', () => {
   const steps = JSON.parse(fs.readFileSync(new URL('../tools/app-explorer/scripts/journeys.json', import.meta.url), 'utf8'));
   const reconcile = steps.find(s => s.name === 'reconcile saved savings matches');
