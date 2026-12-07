@@ -29,10 +29,15 @@ export const SavedRequirementsSummary = React.memo(function SavedRequirementsSum
   const count = profileSectionCount(profile, section);
   const impact = useMemo(() => count > 0 ? profileRequirementImpact(core, profile, section, products, catalogueRows) : null, [count, core, profile, products, section, catalogueRows]);
   if (count === 0) return null;
-  // Keep recovery actions under the heading so Show saved matches stays above the
-  // tab bar when Visible rates is 0 and the fact lines would otherwise push it off-screen.
+  // Keep the matching fact and recovery actions under the heading so both
+  // "After saved requirements" and Show saved matches stay above the tab bar.
+  // Scope/Catalogue stay below as secondary context.
   return <View style={{ gap: 6, paddingVertical: 8 }} testID="saved-requirements-summary">
     <AppText variant="small" weight="700">{uiJoin('Saved requirements', ' · ', uiCount(count))}</AppText>
+    {count > 0 ? <>
+      <AppText variant="tiny" color="textMuted">{countFacts('After saved requirements', impact?.matching ?? null)}</AppText>
+      {visibleRates !== undefined ? <AppText variant="tiny" color="textMuted">{uiJoin('Visible rates', ': ', uiCount(visibleRates))}</AppText> : null}
+    </> : null}
     <Row gap={8} style={{ flexWrap: 'wrap' }}>
       {visibleRates === 0 && (impact?.matching?.rates ?? 0) > 0 && onShowMatches
         ? <Button title="Show saved matches" android_ripple={null} onPress={onShowMatches} /> : null}
@@ -51,8 +56,6 @@ export const SavedRequirementsSummary = React.memo(function SavedRequirementsSum
     {count > 0 ? <>
       <AppText variant="tiny" color="textMuted">{uiJoin('Scope', ': ', 'All screens')}</AppText>
       <AppText variant="tiny" color="textMuted">{countFacts('Catalogue', impact?.catalogue ?? null)}</AppText>
-      <AppText variant="tiny" color="textMuted">{countFacts('After saved requirements', impact?.matching ?? null)}</AppText>
-      {visibleRates !== undefined ? <AppText variant="tiny" color="textMuted">{uiJoin('Visible rates', ': ', uiCount(visibleRates))}</AppText> : null}
     </> : null}
   </View>;
 });
