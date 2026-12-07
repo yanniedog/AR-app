@@ -1,7 +1,10 @@
 import React from 'react';
 import TestRenderer, { act, type ReactTestRenderer } from 'react-test-renderer';
 
-import { BankResponseDashboard } from '../src/components/passthrough/BankResponseDashboard';
+import {
+  BankResponseDashboard,
+  bankResponseDrillWidth,
+} from '../src/components/passthrough/BankResponseDashboard';
 import type { CompactBankResponseRow, CompactBankResponseWindow } from '../src/data/bankResponseModel';
 import type { BankResponseReason } from '../src/data/bankResponseEvidence';
 import { uiLabel } from '../src/lib/uiCopy';
@@ -91,6 +94,11 @@ jest.mock('../src/hooks/usePerformanceAuditReadiness', () => ({
   usePerformanceAuditSurface: () => null,
   usePerformanceAuditProbe: jest.fn(),
 }));
+
+it('sizes the drill-down chart from the reading measure, not raw window width', () => {
+  expect(bankResponseDrillWidth(1024)).toBe(628);
+  expect(bankResponseDrillWidth(360)).toBe(276);
+});
 
 it('renders distinct structured statuses visibly when a bank has no observed move', () => {
   const payload = { run_date: '2026-08-20', run_dates: [], banks: {}, events: [] } as any;

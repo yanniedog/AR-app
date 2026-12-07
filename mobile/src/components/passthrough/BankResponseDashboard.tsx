@@ -37,7 +37,17 @@ import {
   uiBankResponseStatus,
   uiBankResponseTiming,
 } from '../../lib/chartUiCopy';
+import { ledgerContentMaxWidth, ledgerHorizontalGutter } from '../../theme/layout';
 import { BankResponseProductMoves } from './BankResponseProductMoves';
+
+const EXPAND_PAD_LEFT = 52;
+
+/** Chart width inside the reading measure after gutters and expand inset. */
+export function bankResponseDrillWidth(windowWidth: number, expandPadLeft = EXPAND_PAD_LEFT): number {
+  const gutter = ledgerHorizontalGutter(windowWidth);
+  const frame = Math.min(windowWidth, ledgerContentMaxWidth('reading') + gutter * 2);
+  return Math.max(220, frame - gutter * 2 - expandPadLeft);
+}
 
 function DecisionArrow({ newer, disabled, onPress }: { newer: boolean; disabled: boolean; onPress: () => void }) {
   const theme = useTheme();
@@ -88,6 +98,7 @@ const LeaderboardRow = memo(function LeaderboardRow({
   drillModel: ReturnType<typeof buildBankResponseDrillDown> | null;
 }) {
   const theme = useTheme();
+  const [measuredDrillWidth, setMeasuredDrillWidth] = useState<number | null>(null);
   const statusLabel = item.status ? uiBankResponseStatus(item.status, open) : null;
   const indexLabel = item.index == null ? uiLabel('Unscored') : uiNumber(item.index);
   const move = uiBankResponseMove(item.row);
@@ -96,6 +107,9 @@ const LeaderboardRow = memo(function LeaderboardRow({
   const openProfile = useCallback(() => openBank(item.provider, item.daysAfter != null
     ? { date: new Date(Date.parse(`${decisionDate}T00:00:00Z`) + item.daysAfter! * 86_400_000).toISOString().slice(0, 10), section }
     : { section }), [decisionDate, item.daysAfter, item.provider, section]);
+  useEffect(() => {
+    if (!expanded) setMeasuredDrillWidth(null);
+  }, [expanded]);
 
   return (
     <View style={{ borderBottomWidth: 1, borderColor: theme.colors.border }}>
@@ -177,7 +191,13 @@ const LeaderboardRow = memo(function LeaderboardRow({
         </View>
       </Pressable>
       {expanded ? (
-        <View style={{ gap: 12, paddingBottom: 16, paddingLeft: 52 }}>
+        <View
+          style={{ gap: 12, paddingBottom: 16, paddingLeft: EXPAND_PAD_LEFT }}
+          onLayout={(event) => {
+            const next = Math.max(220, Math.floor(event.nativeEvent.layout.width));
+            if (next !== measuredDrillWidth) setMeasuredDrillWidth(next);
+          }}
+        >
           {item.parts ? (
             <AppText variant="tiny" color="textMuted" numberOfLines={2}>
               {uiJoin(
@@ -197,7 +217,11 @@ const LeaderboardRow = memo(function LeaderboardRow({
             </AppText>
           ) : null}
           {drillModel ? (
-            <BankResponseProductMoves model={drillModel} width={drillWidth} loading={drillLoading} />
+            <BankResponseProductMoves
+              model={drillModel}
+              width={measuredDrillWidth ?? drillWidth}
+              loading={drillLoading}
+            />
           ) : (
             <AppText variant="small" color="textMuted">{uiLabel(drillLoading ? 'Loading' : 'No observed move')}</AppText>
           )}
@@ -464,7 +488,7 @@ export function BankResponseDashboard({
     </View>
   </View>;
 
-  const drillWidth = Math.max(220, width - 88);
+  const drillWidth = bankResponseDrillWidth(width);
 
   return <View style={{ ...responsiveScreenContentStyle(width), flex: 1 }}><FlashList
     data={rows}

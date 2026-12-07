@@ -1,10 +1,17 @@
 import type { BankInsightsPayload, BankRateEvent } from './bankInsights';
+import type { BankResponseReason } from './bankResponseEvidence';
 import {
   bankResponseStatus,
   type CompactBankResponseRow,
   type CompactBankResponseWindow,
 } from './bankResponseModel';
 import type { SectionKey } from '../types';
+
+/** Only complete absence/presence observations may enter the Response Index. */
+const SCORABLE_REASONS: ReadonlySet<BankResponseReason> = new Set([
+  'recorded-move',
+  'no-recorded-move',
+]);
 
 /** Maximum contribution of each Response Index component. */
 export const RESPONSE_INDEX_ALIGNMENT_MAX = 50;
@@ -117,7 +124,9 @@ export function scoreBankResponseIndex(
   };
 
   // Holds and incomplete evidence cannot establish a Response Index.
-  if (!decisionBps || status == null) {
+  // bankResponseStatus can still classify a move when collection days are
+  // missing; refuse those rows so an earlier unobserved move cannot rank.
+  if (!decisionBps || status == null || !SCORABLE_REASONS.has(row.evidence.reason)) {
     return { ...base, index: null, parts: null };
   }
 

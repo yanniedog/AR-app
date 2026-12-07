@@ -101,6 +101,30 @@ describe('scoreBankResponseIndex', () => {
     expect(scored.parts).toBeNull();
     expect(scored.status).toBeNull();
   });
+
+  test('leaves moves with deficient evidence unscored even when status classifies', () => {
+    for (const reason of ['history-gap', 'missing-baseline', 'filtered-history'] as const) {
+      const scored = scoreBankResponseIndex(
+        row('Incomplete', -0.25, 0, reason, false),
+        window,
+        'Mortgage',
+        [
+          {
+            date: '2026-05-10',
+            provider: 'Incomplete',
+            section: 'Mortgage',
+            dir: 'cut',
+            moved: 10,
+            total: 10,
+            avg_bps: -25,
+          },
+        ],
+      );
+      expect(scored.status).toBe('full');
+      expect(scored.index).toBeNull();
+      expect(scored.parts).toBeNull();
+    }
+  });
 });
 
 describe('rankBankResponseIndex', () => {
