@@ -276,21 +276,12 @@ export function BankResponseDashboard({
     () => (active ? rankBankResponseIndex(active, section, payload) : []),
     [active, payload, section],
   );
-  const rows = useMemo(() => {
-    const filtered = queryText.trim()
+  // Keep Response Index order intact — saved is a badge, not a rank override.
+  const rows = useMemo(() => (
+    queryText.trim()
       ? ranked.filter((row) => providerMatchesSearch(row.provider, queryText))
-      : ranked;
-    return [...filtered].sort((a, b) => {
-      const savedDelta = Number(saved.has(b.provider)) - Number(saved.has(a.provider));
-      if (savedDelta) return savedDelta;
-      const ai = a.index;
-      const bi = b.index;
-      if (ai == null && bi == null) return a.provider.localeCompare(b.provider);
-      if (ai == null) return 1;
-      if (bi == null) return -1;
-      return bi - ai || (a.daysAfter ?? Infinity) - (b.daysAfter ?? Infinity) || a.provider.localeCompare(b.provider);
-    });
-  }, [queryText, ranked, saved]);
+      : ranked
+  ), [queryText, ranked]);
   const [listMounted, setListMounted] = useState(false);
   const [listReadyRevision, setListReadyRevision] = useState<string | null>(null);
   const [layoutReadyRevision, setLayoutReadyRevision] = useState<string | null>(null);

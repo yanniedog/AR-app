@@ -88,7 +88,8 @@ describe('scoreBankResponseIndex', () => {
     expect(scored.index).toBeLessThan(70);
     expect(scored.parts?.alignment).toBe(20);
     expect(scored.unverified).toBe(true);
-    expect(scored.parts!.breadth).toBeLessThan(15);
+    // 15 × (2/8) × 0.5 unverified penalty
+    expect(scored.parts!.breadth).toBe(1.9);
   });
 
   test('leaves filtered history unscored', () => {

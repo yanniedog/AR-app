@@ -116,7 +116,8 @@ describe('bank response share receipt', () => {
     expect(text).toContain(`Tracked to ${uiDate('2026-05-20')}`);
     expect(text).toContain(`Source: ${uiDate('2026-05-20')}`);
     expect(text).toContain('Response index');
-    expect(text).toContain(`Rank 1 · Alpha · Response index:`);
+    expect(text).toContain('Rank 1 · Alpha · Response index: 85');
+    expect(text).toContain('Rank 2 · Beta · Response index: 58');
     expect(text).toContain(`First move: −25.0 bps · After: 0 days · Source: ${uiDate('2026-05-10')} · Full`);
     expect(text).toContain(`First move: −15.0 bps · After: 2 days · Source: ${uiDate('2026-05-12')} · Partial · Unverified`);
     expect(text).toContain('First move: No recorded move · After: — · Source: Unknown · None');

@@ -97,4 +97,22 @@ describe('buildBankResponseDrillDown', () => {
       }),
     ]);
   });
+
+  test('marks products unavailable when history exists but no product bars reconstruct', () => {
+    const emptyCore = {
+      ...core,
+      sections: { Mortgage: { rates: [] }, Savings: { rates: [] }, TD: { rates: [] } },
+    } as unknown as CorePayload;
+    const model = buildBankResponseDrillDown({
+      payload,
+      window,
+      provider: 'Alpha',
+      section: 'Mortgage',
+      core: emptyCore,
+      productHistory: history,
+    });
+    expect(model.products).toEqual([]);
+    expect(model.events.length).toBeGreaterThan(0);
+    expect(model.productsUnavailable).toBe(true);
+  });
 });

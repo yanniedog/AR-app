@@ -85,7 +85,9 @@ const ProductBars = memo(function ProductBars({
           strokeWidth={1}
         />
         {bars.slice(0, 12).map((bar, index) => {
-          const x = PAD_L + (bar.daysAfter / days) * plotW;
+          const barW = Math.max(4, plotW * 0.04);
+          const center = PAD_L + (bar.daysAfter / days) * plotW;
+          const x = Math.min(PAD_L + plotW - barW, Math.max(PAD_L, center - barW / 2));
           const h = Math.max(3, (Math.abs(bar.bps) / peak) * (lane - 2));
           const y = PAD_T + index * lane + (lane - h) / 2;
           return (
@@ -93,7 +95,7 @@ const ProductBars = memo(function ProductBars({
               key={`${bar.productKey}:${bar.date}:${bar.rateIndex ?? 'x'}`}
               x={x}
               y={y}
-              width={Math.max(4, plotW * 0.04)}
+              width={barW}
               height={h}
               rx={2}
               fill={toneColor(model.section, bar.bps, theme)}
@@ -115,14 +117,15 @@ const ProductBars = memo(function ProductBars({
         strokeWidth={1}
       />
       {model.events.map((event) => {
-        const x = PAD_L + (event.daysAfter / days) * plotW;
+        const w = Math.max(10, (event.moved / Math.max(1, event.total)) * 28);
+        const center = PAD_L + (event.daysAfter / days) * plotW;
+        const x = Math.min(PAD_L + plotW - w, Math.max(PAD_L, center - w / 2));
         const h = Math.max(8, (Math.abs(event.avgBps) / peak) * plotH);
         const y = PAD_T + plotH - h;
-        const w = Math.max(10, (event.moved / Math.max(1, event.total)) * 28);
         return (
           <Rect
             key={`${event.date}:${event.avgBps}`}
-            x={x - w / 2}
+            x={x}
             y={y}
             width={w}
             height={h}
@@ -225,18 +228,10 @@ export const BankResponseProductMoves = memo(function BankResponseProductMoves({
     ];
   }, [model.events, model.products]);
 
-  if (loading) {
-    return (
-      <AppText variant="small" color="textMuted">
-        {uiLabel('Loading')}
-      </AppText>
-    );
-  }
-
   if (!model.events.length && !model.products.length) {
     return (
       <AppText variant="small" color="textMuted">
-        {uiJoin(uiChartSection(model.section), ' · ', uiLabel('No observed move'))}
+        {uiLabel(loading ? 'Loading' : 'No observed move')}
       </AppText>
     );
   }
@@ -284,7 +279,10 @@ export const BankResponseProductMoves = memo(function BankResponseProductMoves({
             </View>
           ))}
       </View>
-      {model.productsUnavailable && model.events.length ? (
+      {loading && !model.products.length ? (
+        <AppText variant="tiny" color="textFaint">{uiLabel('Loading')}</AppText>
+      ) : null}
+      {model.productsUnavailable && model.events.length && !model.products.length ? (
         <AppText variant="tiny" color="textFaint">
           {uiJoin(uiLabel('Average'), ' · ', uiNumber(model.events[0]?.moved ?? 0), '/', uiNumber(model.events[0]?.total ?? 0), ' ', uiLabel('products'))}
         </AppText>

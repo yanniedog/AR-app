@@ -71,14 +71,12 @@ function matchingEvent(
   const targetMs = Date.parse(`${decisionDate}T00:00:00Z`) + daysAfter * 86_400_000;
   if (!Number.isFinite(targetMs)) return null;
   const target = new Date(targetMs).toISOString().slice(0, 10);
-  let best: BankRateEvent | null = null;
   for (const event of events) {
     if (event.provider !== provider || event.section !== section) continue;
     if (event.date < decisionDate || event.date > windowEnd) continue;
     if (event.date === target) return event;
-    if (!best || event.date < best.date) best = event;
   }
-  return best && best.date >= decisionDate && best.date <= windowEnd ? best : null;
+  return null;
 }
 
 /**
@@ -144,12 +142,10 @@ export function scoreBankResponseIndex(
   }
 
   let breadth = 0;
-  if (status === 'full' || status === 'partial') {
-    if (moved != null && total != null && total > 0) {
-      breadth = RESPONSE_INDEX_BREADTH_MAX * clamp01(moved / total);
-    } else if (moveBps != null) {
-      breadth = RESPONSE_INDEX_BREADTH_MAX * clamp01(Math.abs(moveBps) / absDecision);
-    }
+  // Breadth is only from the exact first-move day's moved/total — never a
+  // pass-through magnitude substitute when product counts are unavailable.
+  if ((status === 'full' || status === 'partial') && moved != null && total != null && total > 0) {
+    breadth = RESPONSE_INDEX_BREADTH_MAX * clamp01(moved / total);
     if (unverified) breadth *= 0.5;
   }
 

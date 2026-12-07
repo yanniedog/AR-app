@@ -136,13 +136,14 @@ describe('bank list', () => {
   };
   const rows = (tree: Renderer) => (tree.root as any).findAll((node: any) => node.props.accessibilityRole === 'button' && typeof node.props.onPress === 'function' && node.props.style?.minHeight === 72);
 
-  it('puts saved banks first, filters by search and shows pass-through status chips', () => {
+  it('keeps Response Index order with saved as a badge, filters by search and shows status chips', () => {
     mockSaved = new Set(['Gamma']);
     const tree = render();
     try {
       expect(rows(tree).map((row: any) => row.props.accessibilityLabel)).toEqual([
-        expect.stringContaining('Gamma'), expect.stringContaining('Alpha'), expect.stringContaining('Beta'),
+        expect.stringContaining('Alpha'), expect.stringContaining('Gamma'), expect.stringContaining('Beta'),
       ]);
+      expect(rows(tree)[1].props.accessibilityLabel).toContain('Saved');
       const badges = tree.root.findAllByType('Badge').map(node => node.props.label);
       expect(badges).toEqual(expect.arrayContaining([uiLabel('Full'), uiLabel('Partial'), uiLabel('Unverified')]));
       act(() => { (tree.root.findAllByType('SearchBar')[0].props.onChangeText as (text: string) => void)('bet'); });
@@ -177,7 +178,8 @@ describe('bank list', () => {
         message: expect.stringContaining('Leaderboard'),
       }));
       const message = String(share.mock.calls[0]?.[0]?.message ?? '');
-      expect(message).toContain('Response index');
+      expect(message).toContain('Response index: 85');
+      expect(message).toContain('Rank 1 · Alpha · Response index: 85');
       expect(message).toContain('Source:');
       expect(message).toContain('Tracked to');
       expect(message).not.toContain('Here is');

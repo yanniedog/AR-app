@@ -133,6 +133,7 @@ export function buildBankResponseDrillDown(args: {
     );
   }
 
+  const attemptedProducts = Boolean(core && productHistory && eventRows.length);
   return {
     provider,
     section,
@@ -140,6 +141,7 @@ export function buildBankResponseDrillDown(args: {
     windowEnd: window.windowEnd,
     events,
     products,
-    productsUnavailable: !productHistory || !core,
+    // True when product bars could not be shown (missing inputs or empty reconstruction).
+    productsUnavailable: !attemptedProducts || products.length === 0,
   };
 }
