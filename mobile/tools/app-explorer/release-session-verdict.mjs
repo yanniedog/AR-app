@@ -28,11 +28,14 @@ async function fetchJson(url) {
 
 async function main() {
   const event = JSON.parse(await readFile(process.env.GITHUB_EVENT_PATH, 'utf8'));
-  const id = String(event.workflow_run?.id || event.inputs?.explorer_run || '');
+  // A bot-dispatched Explorer can publish a report without triggering a
+  // downstream workflow_run. Its read-only verdict job follows publication.
+  const embedded = process.env.EXPLORER_PUBLISHED_RUN === 'true';
+  const id = embedded ? process.env.GITHUB_RUN_ID : String(event.workflow_run?.id || event.inputs?.explorer_run || '');
   const repo = process.env.GITHUB_REPOSITORY;
   if (repo !== 'yanniedog/AR-app' || !/^\d+$/.test(id)) throw Error('Missing App Explorer run identity');
   const runApi = await fetchJson('https://api.github.com/repos/' + repo + '/actions/runs/' + id);
-  if (runApi.path !== '.github/workflows/app-explorer.yml' || String(runApi.id) !== id || runApi.status !== 'completed') {
+  if (runApi.path !== '.github/workflows/app-explorer.yml' || String(runApi.id) !== id || (embedded ? runApi.event !== 'workflow_dispatch' : runApi.status !== 'completed')) {
     throw Error('Expected a completed App Explorer run');
   }
   if (runApi.event === 'pull_request') {
@@ -40,6 +43,9 @@ async function main() {
     return;
   }
   const jobs = await fetchJson('https://api.github.com/repos/' + repo + '/actions/runs/' + id + '/jobs?per_page=100');
+  if (embedded && !jobs.jobs?.some(job => job.name === 'publish' && job.conclusion === 'success')) {
+    throw Error('App Explorer publication has not completed');
+  }
   const explore = jobs.jobs?.find(job => job.name === 'explore');
   if (explore?.conclusion === 'skipped' || explore?.conclusion === 'cancelled') {
     console.log('Diagnostic · No completed emulator exploration for this run');
