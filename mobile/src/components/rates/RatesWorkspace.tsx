@@ -4,6 +4,7 @@ import { PreparedProductCard } from './PreparedProductCard';
 import { useFocusMeasurement } from '../../hooks/useFocusMeasurement';
 import { isWidelyAvailableMortgageFacet, scopeMortgageFacets } from '../../data/mortgageFacetScope';
 import { useMortgageResultsIndex } from '../../hooks/useMortgageResultsIndex';
+import { distinctRateProducts, publishedDepositInventory } from '../../data/depositCatalogue';
 import { profileFilterRows, profileSectionCount } from '../../data/profile';
 import { clearDepositRequirements, clearHomeLoanRequirements } from '../../data/profileRequirements';
 import { bootMark } from '../../lib/bootTrace';
@@ -413,8 +414,9 @@ export default function RatesWorkspace() {
   const mortgageContext = useMemo(() => ({ core, details, manifest, coreIntegrity }),
     [core, details, manifest, coreIntegrity]);
   const sourceRates = core?.sections[section]?.rates ?? EMPTY_RATE_ROWS;
-  const depositProductCount = useMemo(() => section === 'Savings' && core
-    ? new Set(sourceRates.map(row => row.product_key)).size : null, [section, core, sourceRates]);
+  const depositInventory = useMemo(() => section === 'Mortgage' ? null : publishedDepositInventory(sourceRates, section, catalogue),
+    [section, sourceRates, catalogue]);
+  const depositProductCount = depositInventory?.count ?? null;
   // Product discovery does not need pricing or a mortgage comparison index.
   const productCriteria = useProductCriteria(manifest, details?.products, filterOpen || filters.factCriteria.length > 0);
   const filterDetails = productCriteria.lookup;
@@ -1377,9 +1379,26 @@ export default function RatesWorkspace() {
       </View>
       <View style={{ width: COMPACT_ROW.action }} />
     </TouchTarget>}</View>, [physicalCellRef, measurePhysicalCells, auditTarget.onCellCommit, listRevision, section, handleLogoRenderStateChange, selectMode, selected, selectionTokenFor, toggleSelect, theme.ledger.rule, fontScale, displayedUnverified, displayedScenario, displayedProvisional, indexedPricing, searchPending, mortgageIndex.index, repaymentAmount]);
+  const captureDeposits = isPerformanceAuditActive() && isFocused && section !== 'Mortgage' && availability === 'listed'
+    && !!core && !searchPending && !task.intentError && !preparedResults.error && !publicPricing.error;
+  const observation = manifest?.source_observation;
+  const observationState = core && observation?.observation_date === core.run_date ? observation.observation_state : null;
+  const sourceObservation: 'complete' | 'partial' | 'unverified' = observationState === 'complete' || observationState === 'partial' ? observationState : 'unverified';
+  const depositPopulation = useMemo(() => captureDeposits ? {
+    depositSection: section as 'Savings' | 'TD', sourceObservation: sourceObservation as typeof sourceObservation,
+    sourceProvidersFailed: core?.coverage?.counts?.providers_failed,
+    sourceProvidersPartial: core?.coverage?.counts?.providers_partial,
+    publishedProducts: depositProductCount!, coreProducts: depositInventory!.coreProducts,
+    additionalPublicProducts: depositInventory!.publicOnly.length, pricedProducts: distinctRateProducts(resolvedCatalogueRows),
+    scopedProducts: distinctRateProducts(baseRows), matchingProducts: distinctRateProducts(rows),
+    matchingRateRows: rows.length, savedRequirementCount: profileSectionCount(prefs.profileFilters, section),
+    temporaryFilterCount: activeFilterCount(effectiveFilters), searchApplied: Boolean(debouncedQuery.trim()),
+    hierarchyApplied: !!path.length || hierarchyScoped, includeRestricted: effectiveIncludeNonStandard,
+  } : {}, [captureDeposits, core, sourceObservation, section, depositInventory, depositProductCount, resolvedCatalogueRows, baseRows, rows, prefs.profileFilters,
+    effectiveFilters, debouncedQuery, path.length, hierarchyScoped, effectiveIncludeNonStandard]);
   usePerformanceAuditSurface({
     id: 'rates.results',
-    work: { ...publicPricing.work, mortgageCriteriaReady, mortgageInputsInvalid, preparingMortgageDefaults,
+    work: { ...publicPricing.work, ...depositPopulation, mortgageCriteriaReady, mortgageInputsInvalid, preparingMortgageDefaults,
       mortgageIndexStatus: mortgageIndex.status, mortgageIndexReady: mortgageIndex.index != null,
       mortgageIndexRows: mortgageIndex.index?.count ?? 0,
       suitabilityReady: isSuitabilityFilterReady(effectiveFilters.includeNonStandard), detailsLoading, searchIndexLoading,
