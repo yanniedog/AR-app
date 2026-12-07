@@ -99,6 +99,20 @@ class RegisteredProducts(unittest.TestCase):
         self.assertEqual(receipt["counts"], {"source_payment_unverified": 1})
         self.assertEqual(receipt["differences"][0]["paymentReason"], "same_price_candidates_disagree")
 
+    def test_tcu_penalty_notice_is_unpriced_but_a_zero_offer_still_counts(self):
+        import importlib
+        inventory = importlib.import_module("deposit-inventory")
+        fixture = json.loads((Path(__file__).parent / "testdata" / "cdr-product-term-excerpts-20261202.json").read_text())
+        product = {**next(case["bank"] for case in fixture["products"] if case["bank"]["productId"] == "TCU0030"),
+                   "brand": "TCU"}
+        row = {"id": product["productId"], "category": product["productCategory"]}
+        def inspect(body):
+            return inventory.inspect_missing(row, "https://prd.tcu.com.au", lambda url: {"data": body})
+        self.assertEqual(inspect(product)["state"], "no published figure")
+        self.assertEqual(inspect({**product, "brand": "other"})["state"], "priced product absent")
+        with_offer = {**product, "depositRates": product["depositRates"] + [{"depositRateType": "FIXED", "rate": "0"}]}
+        self.assertEqual(inspect(with_offer)["figures"], ["0"])
+
     def test_product_body_must_uniquely_resolve_every_registered_candidate(self):
         records = json.loads((Path(__file__).parent / 'testdata' / 'cdr-register-financial-excerpt-20261129.json').read_text())
         brands = financial_brands(records)
