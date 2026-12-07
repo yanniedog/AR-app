@@ -7,6 +7,7 @@ import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 const script = fileURLToPath(new URL('./gradle-with-maven-retry.sh', import.meta.url));
+const mirrorInit = fileURLToPath(new URL('./maven-central-gcs-mirror.init.gradle', import.meta.url));
 
 function run(fake, env = {}) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gradle-maven-retry-'));
@@ -21,7 +22,7 @@ function run(fake, env = {}) {
       ...env,
     },
   });
-  return { ...result, dir };
+  return { ...result, dir, fakePath };
 }
 
 test('succeeds on first attempt without retry noise', () => {
@@ -32,6 +33,23 @@ exit 0
   assert.equal(result.status, 0);
   assert.match(result.stdout, /^ok$/m);
   assert.doesNotMatch(result.stderr + result.stdout, /HTTP 429/);
+});
+
+test('passes the Maven Central GCS mirror init script to Gradle', () => {
+  const result = run(`#!/usr/bin/env bash
+for arg in "$@"; do echo "ARG:$arg"; done
+exit 0
+`);
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stderr, /Using Maven Central GCS mirror init script/);
+  assert.match(result.stdout, new RegExp(`ARG:--init-script\\nARG:${mirrorInit.replaceAll('.', '\\.')}`));
+});
+
+test('defaults raise the Maven 429 budget to 8 attempts with 60s backoff base', () => {
+  const source = fs.readFileSync(script, 'utf8');
+  assert.match(source, /GRADLE_MAVEN_RETRY_ATTEMPTS:-\s*8/);
+  assert.match(source, /GRADLE_MAVEN_RETRY_BACKOFF_SECONDS:-\s*60/);
+  assert.match(fs.readFileSync(mirrorInit, 'utf8'), /maven-central\.storage-download\.googleapis\.com/);
 });
 
 test('retries Maven Central 429 then succeeds', () => {
