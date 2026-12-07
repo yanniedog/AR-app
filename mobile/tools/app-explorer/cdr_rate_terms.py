@@ -45,6 +45,11 @@ def _term_units(value):
     return (years * 12 + months, weeks * 7 + days)
 
 
+def payment_identity(source):
+    interval = _interval(source)
+    return (source.get("applicationType"), _term_units(interval) or interval)
+
+
 def _lump_sum(payment, term):
     """Can the first periodic payment only fall on or after maturity at every term/date?"""
     if payment == "at_maturity":

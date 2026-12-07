@@ -85,6 +85,9 @@ class RegisteredProducts(unittest.TestCase):
                 "applicationFrequency": "P12M", "tiers": [
                     {"unitOfMeasure": "DOLLAR", "minimumValue": "100000.00", "maximumValue": "499999.00"}]}
         self.assertEqual(matching_rates("TD", row, [rate], payment=False), [(0, rate)])
+        empty = {**row, "balance_min": "", "balance_max": None}
+        no_tier = {**rate, "tiers": []}
+        self.assertEqual(matching_rates("TD", empty, [no_tier], payment=False), [(0, no_tier)])
         for other in ({**row, "balance_min": "10000"}, {**row, "currency": "USD"}):
             self.assertEqual(matching_rates("TD", other, [rate], payment=False), [])
 
@@ -97,6 +100,12 @@ class RegisteredProducts(unittest.TestCase):
         with patch("rate_sources.fetch", return_value=body):
             receipt = bank_receipt(("TD", [row]), {"bank": [{"productBaseUri": "https://bank.example"}]})
         self.assertEqual(receipt["counts"], {"source_payment_unverified": 1})
+        self.assertEqual(receipt["differences"][0]["paymentReason"], "same_price_candidates_disagree")
+        short = {**row, "term": "P6M", "interest_payment": "at_maturity"}
+        rates = [{**base, "additionalValue": short["term"], "applicationFrequency": f} for f in ("P6M", "P12M")]
+        body = json.dumps({"data": {"productId": "p", "productCategory": "TERM_DEPOSITS", "depositRates": rates}}).encode()
+        with patch("rate_sources.fetch", return_value=body):
+            receipt = bank_receipt(("TD", [short]), {"bank": [{"productBaseUri": "https://bank.example"}]})
         self.assertEqual(receipt["differences"][0]["paymentReason"], "same_price_candidates_disagree")
 
     def test_tcu_penalty_notice_is_unpriced_but_a_zero_offer_still_counts(self):
