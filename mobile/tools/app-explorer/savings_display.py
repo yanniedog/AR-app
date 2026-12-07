@@ -73,13 +73,17 @@ def norm_search_text(value):
     return re.sub(r'\s+', ' ', re.sub(r'[^A-Za-z0-9 ]+', ' ', value or '')).strip()
 
 
-def dismiss_blocking_chrome(nodes, xml, archive, attempt, prefix='open'):
-    """Clear update banners, filter sheets and the unknown-apps install settings page."""
+def dismiss_covering_overlay(nodes, xml, archive, attempt, prefix='open'):
+    """Clear sheets/settings that cover Rates/catalogue controls.
+
+    Update banners are intentionally not handled here: a sticky downloading banner
+    must not starve catalogue navigation when open-deposit-catalogue is already visible.
+    """
     controls = [node for node in nodes if node.get('clickable') == 'true' and node.get('enabled') == 'true']
-    dismiss_update = next((n for n in controls if n.get('content-desc') == 'Dismiss update banner'), None)
-    if dismiss_update:
-        archive.writestr(f'{prefix}-{attempt:03}-dismiss-update.xml', xml)
-        tap(dismiss_update)
+    close_account = next((n for n in controls if n.get('content-desc') == 'Close Account'), None)
+    if close_account:
+        archive.writestr(f'{prefix}-{attempt:03}-close-account.xml', xml)
+        tap(close_account)
         time.sleep(0.4)
         return True
     close_filters = next((n for n in controls if n.get('content-desc') == 'Close Temporary filters'), None)
@@ -96,20 +100,39 @@ def dismiss_blocking_chrome(nodes, xml, archive, attempt, prefix='open'):
     return False
 
 
+def catalogue_destination_available(controls):
+    return any(
+        resource(n) in ('open-published-deposit-tiers', 'open-deposit-catalogue')
+        or (n.get('content-desc') == 'All published products' and n.get('class') == 'android.widget.Button')
+        for n in controls
+    )
+
+
 def open_tiers(tab, prefix, archive):
     deadline = time.monotonic() + 180
     adb('shell', 'am', 'start', '-S', '-W', '-a', 'android.intent.action.VIEW', '-d', 'arrates://browse', PACKAGE)
     attempt = 0
     recovered_launcher = False
+    update_dismissals = 0
     while time.monotonic() < deadline:
         attempt += 1
         xml, nodes = hierarchy()
         if any(resource(node).startswith(prefix) for node in nodes):
             archive.writestr('tiers-ready.xml', xml)
             return
-        if dismiss_blocking_chrome(nodes, xml, archive, attempt):
+        if dismiss_covering_overlay(nodes, xml, archive, attempt):
             continue
         controls = [node for node in nodes if node['clickable'] == 'true' and node['enabled'] == 'true']
+        dismiss_update = next((n for n in controls if n.get('content-desc') == 'Dismiss update banner'), None)
+        # Only clear an update banner when it is the only thing to do. A sticky
+        # "Downloading…" banner previously looped dismiss forever and never tapped
+        # All published products even though that control stayed on screen.
+        if dismiss_update and update_dismissals < 2 and not catalogue_destination_available(controls):
+            archive.writestr(f'open-{attempt:03}-dismiss-update.xml', xml)
+            tap(dismiss_update)
+            update_dismissals += 1
+            time.sleep(0.4)
+            continue
         target_tab = next((n for n in controls if tab in (n['content-desc'], n['text'])), None)
         if target_tab and target_tab.get('selected') != 'true':
             archive.writestr(f'open-{attempt:03}-section.xml', xml)
@@ -259,7 +282,7 @@ def select_precise_tier(row, rows, source, stem):
         while time.monotonic() < deadline:
             attempt += 1
             xml, nodes = hierarchy()
-            if dismiss_blocking_chrome(nodes, xml, archive, attempt, prefix='select'):
+            if dismiss_covering_overlay(nodes, xml, archive, attempt, prefix='select'):
                 continue
             bodies = [n for n in nodes if resource(n).startswith(prefix)]
             inputs = [n for n in nodes if n['class'] == 'android.widget.EditText' and n['text'] == (search[0] if search else 'Search')]

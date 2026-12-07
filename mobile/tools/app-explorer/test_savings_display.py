@@ -58,7 +58,19 @@ class SavingsPageCensus(TestCase):
         # Prefer the punctuation-stripped full name so Business does not also pull Retail.
         self.assertEqual(census.selection_search(rows[0], rows), ('FX Account Business', 1, 2))
 
-    def test_open_tiers_dismisses_update_banner_before_catalogue_controls(self):
+    def test_open_tiers_prefers_catalogue_over_sticky_update_banner(self):
+        dismiss = node(**{'content-desc': 'Dismiss update banner', 'class': 'android.widget.Button', 'clickable': 'true'})
+        products = node('open-deposit-catalogue', clickable='true')
+        tiers = node('open-published-deposit-tiers', clickable='true')
+        tier_list = node('published-deposit-tiers-Savings-core-1-1')
+        archives = Mock()
+        with patch.object(census, 'adb'), patch.object(census, 'tap') as tap, patch.object(census.time, 'sleep'), \
+             patch.object(census, 'hierarchy', side_effect=[(b'', [dismiss, products]), (b'', [tiers]), (b'', [tier_list])]):
+            census.open_tiers('Savings', 'published-deposit-tiers-Savings-core-', archives)
+        # Do not loop dismiss while All published products is already on screen.
+        self.assertEqual([call.args[0] for call in tap.call_args_list], [products, tiers])
+
+    def test_open_tiers_dismisses_update_banner_only_when_catalogue_is_absent(self):
         dismiss = node(**{'content-desc': 'Dismiss update banner', 'class': 'android.widget.Button', 'clickable': 'true'})
         products = node('open-deposit-catalogue', clickable='true')
         tiers = node('open-published-deposit-tiers', clickable='true')
@@ -112,6 +124,18 @@ class CatalogueNavigation(TestCase):
             census.open_tiers('Savings', 'published-deposit-tiers-Savings-core-', archives)
         self.assertEqual([call.args[0] for call in tap.call_args_list], [close, products, tiers])
         self.assertTrue(any(call.args[0] == 'open-001-close-filters.xml' for call in archives.writestr.call_args_list))
+
+    def test_open_tiers_closes_account_sheet_before_catalogue_controls(self):
+        close = node(**{'content-desc': 'Close Account', 'class': 'android.widget.Button', 'clickable': 'true'})
+        products = node('open-deposit-catalogue', clickable='true')
+        tiers = node('open-published-deposit-tiers', clickable='true')
+        tier_list = node('published-deposit-tiers-Savings-core-1-1')
+        archives = Mock()
+        with patch.object(census, 'adb'), patch.object(census, 'tap') as tap, patch.object(census.time, 'sleep'), \
+             patch.object(census, 'hierarchy', side_effect=[(b'', [close]), (b'', [products]), (b'', [tiers]), (b'', [tier_list])]):
+            census.open_tiers('Savings', 'published-deposit-tiers-Savings-core-', archives)
+        self.assertEqual([call.args[0] for call in tap.call_args_list], [close, products, tiers])
+        self.assertTrue(any(call.args[0] == 'open-001-close-account.xml' for call in archives.writestr.call_args_list))
 
 
 class UnpricedSavingsIdentity(TestCase):
