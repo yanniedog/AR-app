@@ -29,13 +29,8 @@
   {
     "name": "product-disclosures",
     "open": "/product/360%20MMS%7CEasy_Refinance_Plus%7CRESIDENTIAL_MORTGAGES%7CEasy_Refinance_Plus",
-    "taps": [
-      "Features",
-      "Eligibility",
-      "Constraints",
-      "Fees"
-    ],
-    "why": "Check distinct legacy features, eligibility and constraints alongside normalised facts, and that repeated same-shape percentage fees read as one range with a count and business and individual applicants as one row, on the published Easy Refinance Plus product."
+    "scroll": 1,
+    "why": "Open-by-default Fees/Features/Eligibility/Constraints with counts in the headings; check distinct published attributes without Product-facts duplication, condensed same-shape percentage fees, and merged business/individual applicants on Easy Refinance Plus before history."
   },
   {
     "name": "trends",
@@ -72,11 +67,8 @@
   {
     "name": "product-facts",
     "open": "/product/Virgin%20Money%7Cd52579cd-508e-ee11-be36-000d3a79efd0%7CRESIDENTIAL_MORTGAGES%7CVirgin%20Money%20Loaded%20Home%20Loan",
-    "taps": [
-      "Product facts"
-    ],
     "scroll": 1,
-    "why": "Expanded mortgage facts: check grouped generic rows, their occurrence counts, and linked source rows"
+    "why": "Glanceable mortgage attribute stack: open Fees/Features/Eligibility/Constraints with heading counts, residual Product facts only for non-attribute kinds, and linked source rows without duplicate fee/feature surfaces."
   },
   {
     "name": "rba",
