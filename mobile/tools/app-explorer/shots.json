@@ -98,11 +98,10 @@
     "why": "Bank response pass-through timing (first move, after days, full/partial/none/lag) plus Share fact sheet for bank, \u0394 bp, daysAfter and source date"
   },
   {
-    "name": "market-customer-benefit",
-    "open": "/market",
+    "name": "bank-behaviour",
+    "open": "/bank-behaviour",
     "scroll": 0,
-    "visibleContains": "Customer benefit",
-    "why": "Market Customer benefit board ranks banks by rate magnitude and timing favourability for the active section; verify dense rank, bp\u00b7days score, vs-peers and magnitude rows without marketing copy"
+    "why": "Inspect ranked response timing, recorded pass-through and decision counts or the explicit insufficient-history state."
   },
   {
     "name": "settings",

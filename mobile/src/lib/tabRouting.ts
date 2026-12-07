@@ -40,7 +40,7 @@ const ROUTE_OWNERS: Record<string, PrimaryTabRouteName> = {
   catalogue: 'browse', compare: 'browse', 'rate-receipt': 'browse',
   watchlist: 'watchlist', saved: 'watchlist',
   market: 'market', 'bank-rates': 'market', passthrough: 'market',
-  research: 'market', trends: 'market', 'rba-response': 'market', rba: 'market',
+  research: 'market', trends: 'market', 'bank-behaviour': 'market', 'rba-response': 'market', rba: 'market',
   tools: 'browse', calculator: 'browse', projections: 'browse',
   'calculation-receipt': 'browse', profile: 'browse', settings: 'browse',
   about: 'browse', terms: 'browse', 'third-party-notices': 'browse',

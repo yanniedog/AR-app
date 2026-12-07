@@ -46,13 +46,13 @@ import {
 } from '../../src/components/product/ProductDetailParts';
 import { ScreenScrollView } from '../../src/components/Screen';
 import { AppText, Button, Card, IconButton, Row } from '../../src/components/ui';
+import { ProductBankBehaviour } from '../../src/components/passthrough/BankBehaviour';
 import { filterBankInsightsForSuitability, filterBankInsightsForSuitabilityCooperatively } from '../../src/data/bankInsights';
 import { uiDate, uiJoin, uiLabel, uiProductName, uiProviderName, uiPublishedDepositRate, uiSectionName } from '../../src/lib/uiCopy';
 import { selectedTargetConstraint, targetConstraintContradicted } from '../../src/lib/selectedTargetConstraints';
 import { uiTargetConstraint } from '../../src/lib/financialUiCopy';
 import { formatRate, isNonStandard, toFraction } from '../../src/data/format';
 import { normalizedProductFacts } from '../../src/data/productFacts';
-import { getStandardizedDetail, isValidStandardizedFact } from '../../src/data/standardizedProductDetail';
 import { mergeLegacyDetailItems } from '../../src/lib/productUiFacts';
 import { verifiedDetailsSha } from '../../src/data/detailsIdentity';
 import { isPublicProductEligible } from '../../src/data/publicProductEligibility';
@@ -227,26 +227,8 @@ export default function ProductDetail() {
   const detail = detailsPayload?.products[productKey] ?? null;
   const productCriteria = useProductCriteria(manifest, detailsPayload?.products, true, [productKey]);
   const descriptiveDetail = productCriteria.lookup?.[productKey] ?? detail;
-  const standardizedDetail = useMemo(() => getStandardizedDetail(descriptiveDetail), [descriptiveDetail]);
-  const standardizedByKind = useMemo(() => {
-    if (!standardizedDetail) return null;
-    const valid = standardizedDetail.facts.filter(isValidStandardizedFact);
-    return {
-      fees: valid.filter((fact) => fact.kind === 'fee'),
-      features: valid.filter((fact) => fact.kind === 'feature'),
-      eligibility: valid.filter((fact) => fact.kind === 'eligibility'),
-      constraints: valid.filter((fact) => fact.kind === 'constraint'),
-    };
-  }, [standardizedDetail]);
-  const normalizedFacts = useMemo(
-    () => (standardizedDetail ? [] : normalizedProductFacts(descriptiveDetail)),
-    [descriptiveDetail, standardizedDetail],
-  );
-  const legacyDetailItems = useMemo(() => (standardizedDetail ? {
-    features: undefined,
-    eligibility: undefined,
-    constraints: undefined,
-  } : {
+  const normalizedFacts = useMemo(() => normalizedProductFacts(descriptiveDetail), [descriptiveDetail]);
+  const legacyDetailItems = useMemo(() => ({
     features: mergeLegacyDetailItems(
       detail?.features,
       normalizedFacts.filter((fact) => fact.kind === 'feature'),
@@ -262,7 +244,7 @@ export default function ProductDetail() {
       normalizedFacts.filter((fact) => fact.kind === 'constraint'),
       'Constraints',
     ),
-  }), [detail, normalizedFacts, standardizedDetail]);
+  }), [detail, normalizedFacts]);
   const detailsProducts = useStore((s) => s.details?.products ?? null);
   const detailsLoading = useStore((s) => s.detailsLoading);
   const detailsRequestIdentity = `${core?.run_date ?? ''}|${coreSha ?? ''}|${detailsSha ?? ''}|${productKey}`;
@@ -801,7 +783,9 @@ export default function ProductDetail() {
       : presentation.primaryLabel === 'Comparison rate' ? row.rate : presentation.primary,
   });
   const formattedHero = publicResolution ? publicRateText(publicResolution) : formatRate(presentation.primary);
-  const heroRate = exactRateRequested && section === 'Savings' && row.rate !== '' && (!publicResolution || publicResolution.status === 'exact') ? uiPublishedDepositRate(row, formattedHero) : formattedHero;
+  const heroRate = exactRateRequested && section === 'Savings' && row.rate !== '' && (!publicResolution || publicResolution.status === 'exact')
+    ? uiPublishedDepositRate(row, formattedHero)
+    : formattedHero;
 
   const observedProductPoints = countFiniteSeriesPoints(seededProductValues);
   const selectedHistoryContext = !plotSelectedOnly && currentBest !== null && toFraction(row.rate) !== currentBest
@@ -983,7 +967,8 @@ export default function ProductDetail() {
           onPress={() => openRateReceipt(productKey, row.rate_index, row.public_programme_id, fromRatesComparison ? 'rates-comparison' : undefined)}
         />
 
-        <DetailGroup title="Fees" icon="cash-outline" items={detail?.fees} standardizedFacts={standardizedByKind?.fees} loading={detailsLoading} />
+        <DetailGroup title="Fees" icon="cash-outline" items={detail?.fees} loading={detailsLoading} />
+        {historySurfaceReady ? <ProductBankBehaviour rateType={row.rate_type} product={row.product_name} provider={row.provider} section={section} /> : null}
         <View key={productKey} collapsable={false} onLayout={historyViewport.onMarkerLayout}>
           <SectionTitle text="Published product history" icon="trending-up-outline" />
         </View>
@@ -1069,9 +1054,9 @@ export default function ProductDetail() {
         <MemoSelectedRateConditions row={row} section={section} />
         {section === 'TD' ? <MemoFixedDepositCalculation row={row} /> : null}
         <MemoEligibilityAssessment productKey={productKey} row={row} section={section} /><MemoSavingsPeriodCalculation productKey={row.product_key} row={row} section={section} /><MemoActivityPeriodCalculation productKey={row.product_key} row={row} section={section} /><MemoMortgagePeriodCalculation productKey={row.product_key} row={row} section={section} />
-        <DetailGroup title="Features" icon="checkmark-circle-outline" items={legacyDetailItems.features} standardizedFacts={standardizedByKind?.features} loading={detailsLoading && !legacyDetailItems.features && !standardizedByKind} />
-        <DetailGroup title="Eligibility" icon="person-outline" items={legacyDetailItems.eligibility} standardizedFacts={standardizedByKind?.eligibility} loading={detailsLoading && !legacyDetailItems.eligibility && !standardizedByKind} />
-        <DetailGroup title="Constraints" icon="lock-closed-outline" items={legacyDetailItems.constraints} standardizedFacts={standardizedByKind?.constraints} loading={detailsLoading && !legacyDetailItems.constraints && !standardizedByKind} />
+        <DetailGroup title="Features" icon="checkmark-circle-outline" items={legacyDetailItems.features} loading={detailsLoading && !legacyDetailItems.features} />
+        <DetailGroup title="Eligibility" icon="person-outline" items={legacyDetailItems.eligibility} loading={detailsLoading && !legacyDetailItems.eligibility} />
+        <DetailGroup title="Constraints" icon="lock-closed-outline" items={legacyDetailItems.constraints} loading={detailsLoading && !legacyDetailItems.constraints} />
         <ProductTermsDisclosure productKey={productKey} />
         <ProductEvidenceDisclosure productKey={productKey} />
 

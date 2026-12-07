@@ -18,6 +18,7 @@ export const AUDIT_APP_ROUTES = {
   '(tabs)/tools.tsx': { scenario: 'redirect.tools' },
   '(tabs)/trends.tsx': { scenario: 'redirect.tab-trends' },
   'about.tsx': { scenario: 'route.about' },
+  'bank-behaviour.tsx': { scenario: 'route.bank-behaviour' },
   'bank-rates.tsx': { scenario: 'route.bank-rates' },
   'bank/[provider].tsx': { scenario: 'route.lender' },
   'banks.tsx': { scenario: 'redirect.banks' },
