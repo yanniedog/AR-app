@@ -11,7 +11,7 @@ import { useStore } from '../../data/store';
 import { uiAccessBadge, uiConditionFact, uiListedLvrRange, uiLoanPurpose, uiRateStructure, uiRepayment, type FinancialFactRow } from '../../lib/financialUiCopy';
 import { scopedRateConditions } from '../../data/rateConditions';
 import { scopedFinancialConditionFacts } from '../../data/scopedFinancialConditionFacts';
-import { condenseRateFacts, dedupeDetailItems, dedupeFacts, groupUnlinkedGenericFacts, isAnnualFee, isUpfrontFee, standardizedFeeCap, standardizedFeeDiscounts, uiDetailItem, uiFeeCap, uiFeeDiscount, uiLegacyDetailFacts, uiNormalizedProductFact, uiProductFactValue, uiStandardizedProductFact, type ProductPresentationFact } from '../../lib/productUiFacts';
+import { condenseRateFacts, dedupeDetailItems, dedupeFacts, groupUnlinkedGenericFacts, isAnnualFee, isUpfrontFee, mergeApplicantPresentation, standardizedFeeCap, standardizedFeeDiscounts, uiDetailItem, uiFeeCap, uiFeeDiscount, uiLegacyDetailFacts, uiNormalizedProductFact, uiProductFactValue, uiStandardizedProductFact, type ProductPresentationFact } from '../../lib/productUiFacts';
 import { curatedFeatureIdentityKey, featureEvidenceScope, normalizedProductFacts } from '../../data/productFacts';
 import { getStandardizedDetail, isValidStandardizedFact } from '../../data/standardizedProductDetail';
 import { uiCount, uiJoin, uiLabel, type UiCopy, type UiLabel, type UiText } from '../../lib/uiCopy';
@@ -48,10 +48,33 @@ function PublishedFacts({ facts, fees }: { facts: readonly ProductPresentationFa
     </ProductPageLink>;
   })}</View>;
 }
-export function DetailGroup({ title, items: published, standardizedFacts, loading }: { title: 'Fees' | 'Eligibility' | 'Features' | 'Constraints'; icon: keyof typeof Ionicons.glyphMap; items?: DetailItem[]; standardizedFacts?: readonly StandardizedProductFact[]; loading: boolean }) {
-  const [open, setOpen] = useState(false);
+const ATTRIBUTE_KINDS = new Set<NormalizedProductFact['kind']>(['fee', 'feature', 'eligibility', 'constraint']);
+
+function presentationFactKey(fact: ProductPresentationFact): string {
+  return JSON.stringify([fact.label, uiProductFactValue(fact), fact.scope]);
+}
+
+/** Attribute groups own fee/feature/eligibility/constraint rows; open by default for glanceable published facts. */
+export function DetailGroup({
+  title,
+  items: published,
+  normalizedFacts,
+  standardizedFacts,
+  loading,
+  defaultOpen = true,
+}: {
+  title: 'Fees' | 'Eligibility' | 'Features' | 'Constraints';
+  icon: keyof typeof Ionicons.glyphMap;
+  items?: DetailItem[];
+  normalizedFacts?: readonly NormalizedProductFact[];
+  standardizedFacts?: readonly StandardizedProductFact[];
+  loading: boolean;
+  defaultOpen?: boolean;
+}) {
+  const [open, setOpen] = useState(defaultOpen);
   const rows = useMemo(() => {
     if (standardizedFacts !== undefined || title !== 'Fees') return undefined;
+    if (!published?.length) return undefined;
     return condenseRateFacts(dedupeDetailItems(published).map((item, index) => ({ item, fact: uiDetailItem(item, index, title), label: uiDetailItem(item, index, title).label })),
       row => row.fact.value, (high, value) => ({ ...high, label: high.fact.label, fact: { ...high.fact, value, sourceFact: undefined } }),
       row => JSON.stringify([row.fact.scope, row.fact.conditionsUnverified]), row => !uiFeeCap(row.item) && !row.item.discounts?.length);
@@ -59,24 +82,36 @@ export function DetailGroup({ title, items: published, standardizedFacts, loadin
   const fees = useMemo(() => standardizedFacts !== undefined ? undefined : rows?.map(row => row.item), [rows, standardizedFacts]);
   const facts = useMemo(() => {
     if (standardizedFacts !== undefined) return standardizedFacts.map(uiStandardizedProductFact);
-    return rows ? rows.map(row => row.fact) : uiLegacyDetailFacts(published, title as Exclude<typeof title, 'Fees'>);
-  }, [rows, published, standardizedFacts, title]);
+    if (rows) return rows.map(row => row.fact);
+    const fromNormalized = dedupeFacts(normalizedFacts ?? []).map(uiNormalizedProductFact);
+    if (title === 'Fees') {
+      // Prefer rich legacy fee rows (caps/discounts). Normalized fees fill the gap when CDR fees are absent.
+      return fromNormalized;
+    }
+    const leftoverLegacy = uiLegacyDetailFacts(published, title);
+    const seen = new Set(fromNormalized.map(presentationFactKey));
+    const extras = leftoverLegacy.filter(fact => !seen.has(presentationFactKey(fact)));
+    return mergeApplicantPresentation(groupUnlinkedGenericFacts(
+      [...fromNormalized, ...extras],
+      () => false,
+    ));
+  }, [rows, published, standardizedFacts, normalizedFacts, title]);
   if (!facts.length && !loading) return null;
-  return <Disclosure title={title} open={open} onToggle={() => setOpen(v => !v)}>
-    {loading && !published && !standardizedFacts ? <DetailLoadingLines /> : <PublishedFacts facts={facts} fees={fees} />}
+  const heading = facts.length ? uiJoin(title, ' · ', uiCount(facts.length)) : title;
+  return <Disclosure title={heading} open={open} onToggle={() => setOpen(v => !v)}>
+    {loading && !published && !normalizedFacts?.length && !standardizedFacts ? <DetailLoadingLines /> : <PublishedFacts facts={facts} fees={fees} />}
   </Disclosure>;
 }
 
-const PRODUCT_FACT_GROUPS: readonly [NormalizedProductFact['kind'], UiLabel][] = [['rate', 'Rates'], ['tier', 'Tiers'], ['eligibility', 'Eligibility'],
-  ['constraint', 'Constraints'], ['fee', 'Fees'], ['feature', 'Features'], ['condition', 'Conditions'], ['bundle', 'Bundles'], ['attribute', 'Attributes']];
+const PRODUCT_FACT_GROUPS: readonly [NormalizedProductFact['kind'], UiLabel][] = [['rate', 'Rates'], ['tier', 'Tiers'],
+  ['condition', 'Conditions'], ['bundle', 'Bundles'], ['attribute', 'Attributes']];
 const DISCLOSURE_KINDS = new Set<StandardizedProductFact['kind']>(['fee', 'feature', 'eligibility', 'constraint']);
 
 export function ProductFacts({ productDetails: detail }: { productDetails: ProductDetailData | null }) {
-  const [open, setOpen] = useState(false), [page, setPage] = useState(0);
+  const [open, setOpen] = useState(true), [page, setPage] = useState(0);
   const factLink = useProductFactLink();
-  // Rich legacy fee occurrences have their own Fees surface, including caps,
-  // discounts and condition references. Transitional normalized copies must
-  // not present the same charge a second time.
+  // Fees/Features/Eligibility/Constraints render in DetailGroup. Keep only the
+  // residual kinds here so the sheet is dense and non-duplicative.
   const ordered = useMemo(() => {
     const standardized = getStandardizedDetail(detail);
     if (standardized) {
@@ -89,7 +124,7 @@ export function ProductFacts({ productDetails: detail }: { productDetails: Produ
           .map((fact) => ({ kind, fact: uiStandardizedProductFact(fact) })),
       );
     }
-    const raw = dedupeFacts(normalizedProductFacts(detail)).filter(fact => !detail?.fees?.length || fact.kind !== 'fee');
+    const raw = dedupeFacts(normalizedProductFacts(detail)).filter(fact => !ATTRIBUTE_KINDS.has(fact.kind));
     return PRODUCT_FACT_GROUPS.flatMap(([kind]) => groupUnlinkedGenericFacts(
       raw.filter(fact => fact.kind === kind).map(uiNormalizedProductFact),
       fact => Boolean(factLink(fact)),
@@ -98,7 +133,8 @@ export function ProductFacts({ productDetails: detail }: { productDetails: Produ
   if (!ordered.length) return null;
   const at = Math.min(page, Math.max(0, Math.ceil(ordered.length / 24) - 1));
   const selected = ordered.slice(at * 24, (at + 1) * 24);
-  return <Disclosure title="Product facts" open={open} onToggle={() => setOpen(v => !v)}><View style={{ gap: 12 }}>
+  const heading = uiJoin('Product facts', ' · ', uiCount(ordered.length));
+  return <Disclosure title={heading} open={open} onToggle={() => setOpen(v => !v)}><View style={{ gap: 12 }}>
     {PRODUCT_FACT_GROUPS.map(([kind, title]) => {
       const facts = selected.filter(row => row.kind === kind).map(row => row.fact);
       return facts.length ? <View key={kind} style={{ gap: 8 }}><AppText variant="small" weight="600">{uiLabel(title)}</AppText>

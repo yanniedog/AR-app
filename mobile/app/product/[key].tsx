@@ -52,8 +52,7 @@ import { uiDate, uiJoin, uiLabel, uiProductName, uiProviderName, uiPublishedDepo
 import { selectedTargetConstraint, targetConstraintContradicted } from '../../src/lib/selectedTargetConstraints';
 import { uiTargetConstraint } from '../../src/lib/financialUiCopy';
 import { formatRate, isNonStandard, toFraction } from '../../src/data/format';
-import { normalizedProductFacts } from '../../src/data/productFacts';
-import { mergeLegacyDetailItems } from '../../src/lib/productUiFacts';
+import { publishedAttributeGroups } from '../../src/data/publishedAttributeGroups';
 import { verifiedDetailsSha } from '../../src/data/detailsIdentity';
 import { isPublicProductEligible } from '../../src/data/publicProductEligibility';
 import { isMandatoryEligibilityReady, mandatoryProductAllowed } from '../../src/data/eligibilityGate';
@@ -227,24 +226,10 @@ export default function ProductDetail() {
   const detail = detailsPayload?.products[productKey] ?? null;
   const productCriteria = useProductCriteria(manifest, detailsPayload?.products, true, [productKey]);
   const descriptiveDetail = productCriteria.lookup?.[productKey] ?? detail;
-  const normalizedFacts = useMemo(() => normalizedProductFacts(descriptiveDetail), [descriptiveDetail]);
-  const legacyDetailItems = useMemo(() => ({
-    features: mergeLegacyDetailItems(
-      detail?.features,
-      normalizedFacts.filter((fact) => fact.kind === 'feature'),
-      'Features',
-    ),
-    eligibility: mergeLegacyDetailItems(
-      detail?.eligibility,
-      normalizedFacts.filter((fact) => fact.kind === 'eligibility'),
-      'Eligibility',
-    ),
-    constraints: mergeLegacyDetailItems(
-      detail?.constraints,
-      normalizedFacts.filter((fact) => fact.kind === 'constraint'),
-      'Constraints',
-    ),
-  }), [detail, normalizedFacts]);
+  const attributeFacts = useMemo(
+    () => publishedAttributeGroups(detail, descriptiveDetail),
+    [detail, descriptiveDetail],
+  );
   const detailsProducts = useStore((s) => s.details?.products ?? null);
   const detailsLoading = useStore((s) => s.detailsLoading);
   const detailsRequestIdentity = `${core?.run_date ?? ''}|${coreSha ?? ''}|${detailsSha ?? ''}|${productKey}`;
@@ -928,7 +913,7 @@ export default function ProductDetail() {
             onPress={openCalculate}
           />
         </Row>
-        <MemoProductSpecs row={row} section={section} productDetails={detail} />
+        <MemoProductSpecs row={row} section={section} productDetails={descriptiveDetail} />
         {publicCatalogue.status !== 'unavailable' && publicProduct ? (
           <PublicRateEvidence productKey={productKey} row={row} programmeId={requestedProgramme}
             scenario={fromRatesComparison ? scenarioFor(section, row) : undefined} />
@@ -936,7 +921,53 @@ export default function ProductDetail() {
         <PublicCostComparison section={section} target={row} scenario={calculationScenario}
           rateScenario={fromRatesComparison ? scenarioFor(section, row) : undefined} />
 
+        <AccessNotice name={row.product_name} provider={row.provider} productDetails={descriptiveDetail} loading={detailsLoading} />
+        <AppText variant="small" color="textMuted">{selectedConstraint ? uiTargetConstraint(selectedConstraint) : uiLabel('Eligibility unverified')}</AppText>
+        <MemoSelectedRateConditions row={row} section={section} />
+
+        <DetailGroup
+          title="Fees"
+          icon="cash-outline"
+          items={attributeFacts.fees.items}
+          normalizedFacts={attributeFacts.fees.normalizedFacts}
+          standardizedFacts={attributeFacts.fees.standardizedFacts}
+          loading={detailsLoading}
+        />
+        <DetailGroup
+          title="Features"
+          icon="checkmark-circle-outline"
+          items={attributeFacts.features.items}
+          normalizedFacts={attributeFacts.features.normalizedFacts}
+          standardizedFacts={attributeFacts.features.standardizedFacts}
+          loading={detailsLoading && !attributeFacts.features.standardizedFacts && !attributeFacts.features.items && !attributeFacts.features.normalizedFacts?.length}
+        />
+        <DetailGroup
+          title="Eligibility"
+          icon="person-outline"
+          items={attributeFacts.eligibility.items}
+          normalizedFacts={attributeFacts.eligibility.normalizedFacts}
+          standardizedFacts={attributeFacts.eligibility.standardizedFacts}
+          loading={detailsLoading && !attributeFacts.eligibility.standardizedFacts && !attributeFacts.eligibility.items && !attributeFacts.eligibility.normalizedFacts?.length}
+        />
+        <DetailGroup
+          title="Constraints"
+          icon="lock-closed-outline"
+          items={attributeFacts.constraints.items}
+          normalizedFacts={attributeFacts.constraints.normalizedFacts}
+          standardizedFacts={attributeFacts.constraints.standardizedFacts}
+          loading={detailsLoading && !attributeFacts.constraints.standardizedFacts && !attributeFacts.constraints.items && !attributeFacts.constraints.normalizedFacts?.length}
+        />
+        <MemoProductFacts productDetails={descriptiveDetail} />
+        <ProductDocuments productDetails={descriptiveDetail} />
+
         <SavedRateActions key={`${productKey}:${row.rate_index ?? 'product'}`} row={row} section={section} />
+        <Button
+          title="Negotiation summary"
+          icon="receipt-outline"
+          variant="secondary"
+          style={{ marginBottom: 16 }}
+          onPress={() => openRateReceipt(productKey, row.rate_index, row.public_programme_id, fromRatesComparison ? 'rates-comparison' : undefined)}
+        />
 
         {staySwitchProjection?.ready ? (
           <View style={{ marginBottom: 16, gap: 4 }}>
@@ -956,18 +987,9 @@ export default function ProductDetail() {
           </View>
         ) : null}
 
-        <AccessNotice name={row.product_name} provider={row.provider} productDetails={detail} loading={detailsLoading} />
-        <AppText variant="small" color="textMuted">{selectedConstraint ? uiTargetConstraint(selectedConstraint) : uiLabel('Eligibility unverified')}</AppText>
+        {section === 'TD' ? <MemoFixedDepositCalculation row={row} /> : null}
+        <MemoEligibilityAssessment productKey={productKey} row={row} section={section} /><MemoSavingsPeriodCalculation productKey={row.product_key} row={row} section={section} /><MemoActivityPeriodCalculation productKey={row.product_key} row={row} section={section} /><MemoMortgagePeriodCalculation productKey={row.product_key} row={row} section={section} />
 
-        <Button
-          title="Negotiation summary"
-          icon="receipt-outline"
-          variant="secondary"
-          style={{ marginBottom: 16 }}
-          onPress={() => openRateReceipt(productKey, row.rate_index, row.public_programme_id, fromRatesComparison ? 'rates-comparison' : undefined)}
-        />
-
-        <DetailGroup title="Fees" icon="cash-outline" items={detail?.fees} loading={detailsLoading} />
         {historySurfaceReady ? <ProductBankBehaviour rateType={row.rate_type} product={row.product_name} provider={row.provider} section={section} /> : null}
         <View key={productKey} collapsable={false} onLayout={historyViewport.onMarkerLayout}>
           <SectionTitle text="Published product history" icon="trending-up-outline" />
@@ -1049,14 +1071,6 @@ export default function ProductDetail() {
           )}
         </Card>
 
-        <MemoProductFacts productDetails={descriptiveDetail} />
-        <ProductDocuments productDetails={descriptiveDetail} />
-        <MemoSelectedRateConditions row={row} section={section} />
-        {section === 'TD' ? <MemoFixedDepositCalculation row={row} /> : null}
-        <MemoEligibilityAssessment productKey={productKey} row={row} section={section} /><MemoSavingsPeriodCalculation productKey={row.product_key} row={row} section={section} /><MemoActivityPeriodCalculation productKey={row.product_key} row={row} section={section} /><MemoMortgagePeriodCalculation productKey={row.product_key} row={row} section={section} />
-        <DetailGroup title="Features" icon="checkmark-circle-outline" items={legacyDetailItems.features} loading={detailsLoading && !legacyDetailItems.features} />
-        <DetailGroup title="Eligibility" icon="person-outline" items={legacyDetailItems.eligibility} loading={detailsLoading && !legacyDetailItems.eligibility} />
-        <DetailGroup title="Constraints" icon="lock-closed-outline" items={legacyDetailItems.constraints} loading={detailsLoading && !legacyDetailItems.constraints} />
         <ProductTermsDisclosure productKey={productKey} />
         <ProductEvidenceDisclosure productKey={productKey} />
 

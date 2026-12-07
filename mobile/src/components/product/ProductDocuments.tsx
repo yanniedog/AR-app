@@ -47,7 +47,7 @@ function DocumentRow({ action }: { action: ProductDocumentAction }) {
   </View>;
 }
 export function ProductDocuments({ productDetails }: { productDetails: ProductDetail | null | undefined }) {
-  const [open, setOpen] = useState(false), [page, setPage] = useState(0);
+  const [open, setOpen] = useState(true), [page, setPage] = useState(0);
   const actions = productDocumentActions(productDetails).filter(action => action.specificity !== 'background');
   const selectedPage = Math.min(page, Math.max(0, Math.ceil(actions.length / 12) - 1));
   useAuditExternalLinks(actions.flatMap(action => action.url ? [{ url: action.url, purpose: 'lender_source' as const, label: 'Source' }] : []));
