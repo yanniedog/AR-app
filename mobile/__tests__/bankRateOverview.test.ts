@@ -1,9 +1,22 @@
-import { bankRateScope, buildBankRateChart, snapshotBankRates, summarizeBankRates, MAX_BANK_RATE_PERCENT } from '../src/data/bankRateOverview';
+import { bankRateScope, buildBankRateChart, rateTierSignature, RATE_OBSERVATION_FIELDS, snapshotBankRates, summarizeBankRates, MAX_BANK_RATE_PERCENT } from '../src/data/bankRateOverview';
 import { EMPTY_PROFILE, profileFilterRows } from '../src/data/profile';
 import type { CorePayload, RateRow } from '../src/types';
 
 const row = (rate: string, extra: Partial<RateRow> = {}): RateRow => ({ provider: 'Alpha', product_key: 'a', product_name: 'Loan', rate, rate_type: 'VARIABLE', ...extra });
 const core = (rows: RateRow[]) => ({ run_date: '2026-09-22', sections: { Mortgage: { rates: rows }, Savings: { rates: [] }, TD: { rates: [] } } }) as unknown as CorePayload;
+
+test('tier identity retains its bytes across row layouts without per-comparison ICU allocations', () => {
+  const first = { ...row('0.06'), source_note: 'café' };
+  const other = { ...row('0.07'), balance_min: 0 };
+  const rows = [first, { ...first, source_note: '' }, other, Object.fromEntries(Object.entries(first).reverse())];
+  const expected = rows.map(item => JSON.stringify(Object.entries(item)
+    .filter(([key]) => !RATE_OBSERVATION_FIELDS.has(key)).sort(([a], [b]) => a.localeCompare(b))));
+  const compare = jest.spyOn(String.prototype, 'localeCompare');
+  try {
+    expect(rows.map(item => rateTierSignature(item as RateRow))).toEqual(expected);
+    expect(compare).not.toHaveBeenCalled();
+  } finally { compare.mockRestore(); }
+});
 
 test('all four statistics use eligible tiers, including zero; odd and even medians', () => {
   const rates = [row('0'), row('0.02'), row('0.06'), row('0.12'), row('invalid')];
