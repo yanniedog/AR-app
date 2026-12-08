@@ -254,8 +254,8 @@ export function errorStateOf(nodes) {
   // navigation and live bank movements. An exact adjacent label in the same
   // column identifies a contextual fact rather than a page-level dead end.
   const market = nodes.some(n => n.pkg === PKG && n.text === 'Market' && n.cls === 'View' && !n.clickable);
-  const marketNavigation = body.some(n => n.clickable && n.desc === 'Bank response') &&
-    body.some(n => n.clickable && n.desc === 'Bank rates');
+  const marketNavigation = body.some(n => n.clickable && n.enabled && n.desc === 'Bank response') &&
+    body.some(n => n.clickable && n.enabled && n.desc === 'Bank rates');
   const contextualCalendar = n => market && marketNavigation && n.text.trim() === 'Unavailable' &&
     body.some(label => /^(?:Next decision|Awaiting decision)$/.test(label.text) &&
       label.bounds[0] === n.bounds[0] && label.bounds[2] === n.bounds[2] &&
