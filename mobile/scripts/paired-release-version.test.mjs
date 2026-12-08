@@ -37,7 +37,12 @@ test('both APKs share one allocation and publication restores that exact identit
   const workflow = yaml.load(readFileSync(new URL('../../.github/workflows/mobile-android-apk.yml', import.meta.url), 'utf8'));
   const step = workflow.jobs.build.steps.find(row => row.id === 'release');
   assert.equal(step.run.match(/bump-android-version-code\.mjs/g).length, 1);
-  assert.equal(workflow.jobs.publish.needs, 'build');
+  assert.deepEqual(workflow.jobs.publish.needs, ['build', 'upgrade']);
+  assert.equal(workflow.jobs.upgrade.needs, 'build');
+  const upgradeSteps = workflow.jobs.upgrade.steps;
+  assert.ok(upgradeSteps.some(step => step.with?.name === '${{ needs.build.outputs.artifact_name }}'));
+  assert.ok(upgradeSteps.some(step => step.with?.script?.includes('adb install -g apk-pair/universal/app-preview.apk')
+    && step.with.script.includes('android-payload-upgrade.py')));
   const restore = workflow.jobs.publish.steps.find(row => row.env?.RELEASE_VERSION);
   assert.equal(restore.env.RELEASE_VERSION, '${{ needs.build.outputs.version }}');
   assert.equal(restore.env.RELEASE_CODE, '${{ needs.build.outputs.version_code }}');

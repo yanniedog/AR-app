@@ -229,13 +229,14 @@ export function createEnsureActions(set: StoreSet, get: StoreGet) {
           if (source === 'remote' && manifest) {
             work.stage('Downloading and decoding product details');
             bootMark('details-start');
-            const { text, details: fresh } = await downloadDetails(
+            const downloaded = await downloadDetails(
               manifest.files.details.url,
               manifest.files.details.sha256,
               { expectedBytes: manifest.files.details.bytes, requireExactBytes: !!manifest.payload_revision,
                 maxCompressedBytes: 64 * 1024 * 1024, maxInflatedBytes: 192 * 1024 * 1024 },
             );
             bootMark('details-fetched');
+            const fresh = downloaded.details;
             if (!datasetUnchanged()) return;
             // Open the suitability gate first: the first Rates paint waits for it, while
             // hashing and writing the multi-megabyte details cache does not need to.
@@ -262,7 +263,8 @@ export function createEnsureActions(set: StoreSet, get: StoreGet) {
             if (builtFresh) bootMark('suitability-built');
             if (!datasetUnchanged()) return;
             const persist = async (stillCurrent: () => boolean): Promise<boolean> => {
-              await cache.writeDetails(text, manifest.payload_revision ? manifest.files.details.sha256 : undefined, manifest.files.details.sha256);
+              await cache.writeDetails(downloaded.compressed ?? downloaded.text,
+                manifest.payload_revision ? manifest.files.details.sha256 : undefined, manifest.files.details.sha256);
               if (!stillCurrent()) return false;
               await cache.updateMeta({
                 // Optional manifest entries may have been refreshed since this ensure began.

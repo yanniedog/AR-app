@@ -32,6 +32,7 @@ on:
         type: string
 
 permissions:
+  actions: read
   checks: read
   contents: read
   pull-requests: read
@@ -110,6 +111,7 @@ jobs:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
           GH_TOKEN: ${{ github.token }}
         run: |
+          if [[ "$EAS_PLATFORM" == android ]]; then bash scripts/require-android-upgrade-check.sh; fi
           node scripts/verify-github-release-source.mjs
           eas submit \
             --non-interactive \
