@@ -6,6 +6,7 @@ from pathlib import Path
 import re
 import shlex
 import subprocess
+import sys
 import time
 
 PACKAGE = "com.eyex.australianrates"
@@ -21,8 +22,10 @@ class Device:
         self.prefix = [os.environ.get("ADB", "adb"), "-s", serial]
 
     def adb(self, *args, check=True):
-        return subprocess.run([*self.prefix, *args], capture_output=True, text=True,
-                              timeout=60, check=check).stdout.strip()
+        result = subprocess.run([*self.prefix, *args], capture_output=True, text=True, timeout=60)
+        if check and result.returncode:
+            raise RuntimeError(f"adb {args} exited {result.returncode}: {(result.stderr or result.stdout)[-500:]}")
+        return result.stdout.strip()
 
     def shell(self, *args, check=True):
         # adb shell passes a command string to Android's shell even when the
@@ -31,9 +34,21 @@ class Device:
 
     def network(self, online):
         switch = "enable" if online else "disable"
-        self.shell("cmd", "connectivity", "airplane-mode", "disable" if online else "enable")
-        self.shell("svc", "wifi", switch)
-        self.shell("svc", "data", switch)
+        airplane = "disabled" if online else "enabled"
+        deadline = time.monotonic() + 120
+        while time.monotonic() < deadline:
+            # System services can start after PackageManager. Some emulator
+            # profiles have only a mobile radio, others retain Wi-Fi in airplane mode.
+            self.shell("cmd", "connectivity", "airplane-mode", "disable" if online else "enable", check=False)
+            self.shell("svc", "wifi", switch, check=False)
+            self.shell("svc", "data", switch, check=False)
+            mode = self.shell("cmd", "connectivity", "airplane-mode", check=False)
+            status = self.shell("dumpsys", "connectivity", check=False)
+            active = re.search(r"(?m)^\s*Active default network:\s*(\d+|none)\s*$", status)
+            if mode == airplane and active and (active[1] != "none") == online:
+                return
+            time.sleep(2)
+        raise TimeoutError(f"Expected network {switch}: airplane={mode!r}, default={active[1] if active else 'unknown'}")
 
     def start(self):
         self.shell("am", "start", "-W", "-n", PACKAGE + "/.MainActivity")
@@ -76,9 +91,10 @@ def run(device, fixture, result):
         raise RuntimeError("Requires a userdebug system image")
     if device.shell("ls", "-A", CACHE, check=False) or device.shell("cat", LOG, check=False):
         raise RuntimeError("Expected an unused test installation")
-    device.shell("setprop", "dalvik.vm.heapgrowthlimit", "128m")
-    device.shell("stop")
-    device.shell("start")
+    if device.shell("getprop", "dalvik.vm.heapgrowthlimit") != "128m":
+        device.shell("setprop", "dalvik.vm.heapgrowthlimit", "128m")
+        device.shell("stop")
+        device.shell("start")
     end = time.monotonic() + 100
     while device.shell("getprop", "init.svc.bootanim") != "stopped" or not device.shell("pm", "path", PACKAGE, check=False).startswith("package:"):
         if time.monotonic() >= end:
@@ -125,10 +141,16 @@ def run(device, fixture, result):
         device.start()
         device.wait_for_app("offline", [f"cache hit run_date={today}", shown,
             f"details-cache: verified gzip run_date={today} sha={meta['detailsSha']}"], result)
-        result["passed"] = True
     finally:
-        device.stop()
-        device.network(True)
+        primary_error = sys.exc_info()[1]
+        try:
+            device.stop()
+            device.network(True)
+        except (RuntimeError, TimeoutError, subprocess.SubprocessError) as cleanup_error:
+            if primary_error is None:
+                raise
+            print(f"Emulator cleanup also failed: {cleanup_error}", file=sys.stderr)
+    result["passed"] = True
 
 
 if __name__ == "__main__":
