@@ -4,6 +4,7 @@ import json
 import os
 from pathlib import Path
 import re
+import shlex
 import subprocess
 import time
 
@@ -24,7 +25,9 @@ class Device:
                               timeout=60, check=check).stdout.strip()
 
     def shell(self, *args, check=True):
-        return self.adb("shell", *args, check=check)
+        # adb shell passes a command string to Android's shell even when the
+        # host process was launched with an argv list.
+        return self.adb("shell", shlex.join(args), check=check)
 
     def network(self, online):
         switch = "enable" if online else "disable"

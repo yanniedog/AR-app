@@ -2,8 +2,16 @@ package com.eyex.australianrates.historycodec
 
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
+import java.io.File
+import java.security.MessageDigest
 
 class HistoryCodecModule : Module() {
+  private fun verifiedSpool(write: (MessageDigest) -> File): Map<String, String> {
+    val digest = MessageDigest.getInstance("SHA-256")
+    val file = write(digest)
+    return mapOf("uri" to android.net.Uri.fromFile(file).toString(), "contentSha" to digest.digest().joinToString("") { "%02x".format(it) })
+  }
+
   override fun definition() = ModuleDefinition {
     Name("ArHistoryCodec")
 
@@ -28,16 +36,12 @@ class HistoryCodecModule : Module() {
     }
     AsyncFunction("inflateDetailsAsync") { compressed: ByteArray, sha: String, maxBytes: Double, expectedBytes: Double ->
       val context = appContext.reactContext ?: throw IllegalStateException("Missing application context")
-      val digest = java.security.MessageDigest.getInstance("SHA-256")
-      val file = HistoryCodec.inflateDetails(compressed, maxBytes, expectedBytes, context.cacheDir, sha, digest)
-      mapOf("uri" to android.net.Uri.fromFile(file).toString(), "contentSha" to digest.digest().joinToString("") { "%02x".format(it) })
+      verifiedSpool { HistoryCodec.inflateDetails(compressed, maxBytes, expectedBytes, context.cacheDir, sha, it) }
     }
     AsyncFunction("inflateDetailsFileAsync") { uri: String, sha: String, size: Double ->
       val context = appContext.reactContext ?: throw IllegalStateException("Missing application context")
       val source = DetailsCacheReader.privateFile(uri, context.filesDir, context.cacheDir)
-      val digest = java.security.MessageDigest.getInstance("SHA-256")
-      val file = HistoryCodec.inflateDetailsFile(source, sha, size, context.cacheDir, digest)
-      mapOf("uri" to android.net.Uri.fromFile(file).toString(), "contentSha" to digest.digest().joinToString("") { "%02x".format(it) })
+      verifiedSpool { HistoryCodec.inflateDetailsFile(source, sha, size, context.cacheDir, it) }
     }
     AsyncFunction("inflateCachedPayloadAsync") { encoded: String, compressedBytes: Double, sha256: String, maxBytes: Double ->
       HistoryCodec.inflateCachedPayload(encoded, compressedBytes, sha256, maxBytes)

@@ -107,6 +107,9 @@ jobs:
   upgrade:
     name: Upgrade yesterday's cache on a 128 MiB Android heap
     needs: build
+    permissions:
+      actions: read
+      contents: read
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
