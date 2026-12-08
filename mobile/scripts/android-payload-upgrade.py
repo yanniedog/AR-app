@@ -51,18 +51,22 @@ class Device:
         raise TimeoutError(f"Expected network {switch}: airplane={mode!r}, default={active[1] if active else 'unknown'}")
 
     def start(self):
-        self.shell("am", "start", "-W", "-n", PACKAGE + "/.MainActivity")
+        launch = self.shell("am", "start", "-W", "--user", "0", "-n", PACKAGE + "/.MainActivity")
+        if not re.search(r"(?m)^Status:\s*ok\s*$", launch):
+            raise RuntimeError(f"Activity launch failed: {launch}")
 
     def stop(self):
         self.shell("am", "force-stop", PACKAGE)
 
     def wait_for_app(self, stage, markers, metrics, timeout=600):
         deadline = time.monotonic() + timeout
-        pid = self.shell("pidof", "-s", PACKAGE)
+        pid = self.shell("pidof", "-s", PACKAGE, check=False)
         peak = metrics[stage] = {"sampled_peak_pss_kib": 0, "sampled_peak_disk_kib": 0}
         while time.monotonic() < deadline:
-            if self.shell("pidof", "-s", PACKAGE, check=False) != pid:
-                raise RuntimeError(f"{stage}: app process died or restarted")
+            if not pid or self.shell("pidof", "-s", PACKAGE, check=False) != pid:
+                crash = self.shell("logcat", "-d", "-b", "crash", "-t", "50", check=False)
+                exits = self.shell("dumpsys", "activity", "exit-info", PACKAGE, check=False)
+                raise RuntimeError(f"{stage}: app process died or restarted. {crash[-2000:]} {exits[:1800]}")
             log = self.shell("tail", "-n", "500", LOG, check=False)
             memory = self.shell("dumpsys", "meminfo", pid)
             match = re.search(r"TOTAL PSS:\s*(\d+)", memory)
@@ -94,9 +98,12 @@ def run(device, fixture, result):
     if device.shell("getprop", "dalvik.vm.heapgrowthlimit") != "128m":
         device.shell("setprop", "dalvik.vm.heapgrowthlimit", "128m")
         device.shell("stop")
+        device.shell("setprop", "sys.boot_completed", "0")
         device.shell("start")
-    end = time.monotonic() + 100
-    while device.shell("getprop", "init.svc.bootanim") != "stopped" or not device.shell("pm", "path", PACKAGE, check=False).startswith("package:"):
+    end = time.monotonic() + 150
+    while (device.shell("getprop", "sys.boot_completed") != "1"
+           or device.shell("am", "get-started-user-state", "0", check=False) != "RUNNING_UNLOCKED"
+           or not device.shell("pm", "path", PACKAGE, check=False).startswith("package:")):
         if time.monotonic() >= end:
             raise TimeoutError("Android runtime did not restart")
         time.sleep(2)
