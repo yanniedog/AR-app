@@ -1,4 +1,5 @@
-import { bankRateScope, buildBankRateChart, rateTierSignature, RATE_OBSERVATION_FIELDS, snapshotBankRates, summarizeBankRates, MAX_BANK_RATE_PERCENT } from '../src/data/bankRateOverview';
+import { bankRateScope, buildBankRateChart, rateTierSignature as referenceSignature, snapshotBankRates, summarizeBankRates, MAX_BANK_RATE_PERCENT } from '../src/data/bankRateOverview';
+import { rateTierSignature } from '../src/data/deviceRateTierSignature';
 import { EMPTY_PROFILE, profileFilterRows } from '../src/data/profile';
 import type { CorePayload, RateRow } from '../src/types';
 
@@ -9,8 +10,7 @@ test('tier identity retains its bytes across row layouts without per-comparison 
   const first = { ...row('0.06'), source_note: 'café' };
   const other = { ...row('0.07'), balance_min: 0 };
   const rows = [first, { ...first, source_note: '' }, other, Object.fromEntries(Object.entries(first).reverse())];
-  const expected = rows.map(item => JSON.stringify(Object.entries(item)
-    .filter(([key]) => !RATE_OBSERVATION_FIELDS.has(key)).sort(([a], [b]) => a.localeCompare(b))));
+  const expected = rows.map(item => referenceSignature(item as RateRow));
   const compare = jest.spyOn(String.prototype, 'localeCompare');
   try {
     expect(rows.map(item => rateTierSignature(item as RateRow))).toEqual(expected);

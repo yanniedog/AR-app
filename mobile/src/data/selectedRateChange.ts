@@ -3,7 +3,7 @@ import { bytesToHex, utf8ToBytes } from '@noble/hashes/utils';
 
 import type { NormalizedProductFact, RateRow, SectionKey } from '../types';
 import { SECTION_KEYS } from '../types';
-import { rateTierSignature } from './bankRateOverview';
+import { rateTierSignature } from './deviceRateTierSignature';
 import { scopedRateConditions, type RateConditionContext } from './rateConditions';
 import { toFraction } from './rateNumbers';
 import { summarizeProductBestRateSeries } from './productHistoryModel';

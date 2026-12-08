@@ -4,7 +4,7 @@ import { sha256 } from '@noble/hashes/sha256';
 import { SECTION_KEYS, type CorePayload, type RateRow, type SectionKey } from '../types';
 import { isValidCalendarDate } from '../lib/calendarDate';
 import { toFraction } from './rateNumbers';
-import { rateTierSignature } from './bankRateOverview';
+import { rateTierSignature } from './deviceRateTierSignature';
 import { parseDatesIndex, type DatesIndex } from './datesIndex';
 import type { BankRateSpan, PackedBankRateHistory } from './bankRateHistoryWire';
 import * as bundled from './portableBankRateHistory.snapshot.json';

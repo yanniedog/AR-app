@@ -1,5 +1,6 @@
 import type { CorePayload, RateRow, SectionKey } from '../types';
-import { bankRateScope, rateTierSignature } from './bankRateOverview';
+import { bankRateScope } from './bankRateOverview';
+import { rateTierSignature } from './deviceRateTierSignature';
 import { packedBankRateSnapshots } from './bankRateHistory';
 import { toFraction } from './format';
 

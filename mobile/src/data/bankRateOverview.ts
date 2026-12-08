@@ -24,22 +24,13 @@ export interface BankRateChartModel {
   max: number;
 }
 
-// Hermes creates an Android ICU collator for each String.localeCompare call.
-// Adjacent publisher rows usually share their fields. Retain just one layout.
-const fieldCollator = new Intl.Collator();
-let previousFields: string[] = [];
-let signatureFields: string[] = [];
-
 /** Match exact currently eligible tiers, never a product's unfiltered best rate.
  * Descriptive changes break continuity conservatively; only rate/observation
  * metadata may change without changing the tier's scope. */
 export function rateTierSignature(row: RateRow): string {
-  const fields = Object.keys(row);
-  if (fields.length !== previousFields.length || fields.some((field, i) => field !== previousFields[i])) {
-    signatureFields = fields.filter(key => !RATE_OBSERVATION_FIELDS.has(key)).sort(fieldCollator.compare);
-    previousFields = fields;
-  }
-  return JSON.stringify(signatureFields.map(key => [key, row[key as keyof RateRow]]));
+  return JSON.stringify(Object.entries(row)
+    .filter(([key]) => !RATE_OBSERVATION_FIELDS.has(key))
+    .sort(([a], [b]) => a.localeCompare(b)));
 }
 
 export function bankRateScope(rows: Record<SectionKey, RateRow[]>): BankRateScope {
