@@ -8,6 +8,10 @@ export interface DetailsReadProgress {
 type Read = Promise<DetailsPayload | null>;
 const pending = new Map<string, { result: Read; observers: Set<DetailsReadProgress> }>();
 
+export async function finishPendingDetailsRead(sha: string) {
+  await pending.get(sha)?.result;
+}
+
 /** Bootstrap and refresh may request the same verified catalogue concurrently.
  * Release the parsed object as soon as the callers receive it. */
 export function shareDetailsRead(sha: string, progress: DetailsReadProgress | undefined,

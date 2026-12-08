@@ -7,7 +7,7 @@ import { bindCachedDetails, bindVerifiedDetails, cachedContentSha, detailsCacheI
 import { readVerifiedDetailsPages } from './detailsCachePages';
 import { readDetailsCacheText } from './detailsCacheText';
 import { readCompressedDetails, writeCompressedDetails } from './compressedDetails';
-import { shareDetailsRead, type DetailsReadProgress } from './sharedDetailsRead';
+import { finishPendingDetailsRead, shareDetailsRead, type DetailsReadProgress } from './sharedDetailsRead';
 import { Platform } from 'react-native';
 
 import type { CorePayload, DetailsPayload, Manifest, PayloadSource } from '../types';
@@ -456,7 +456,11 @@ async function readDetailsFile(meta: CacheMeta | null, progress?: DetailsReadPro
   try {
     progress?.stage('read');
     if (Platform.OS === 'android' && meta?.manifest.payload_revision && meta.detailsSha) {
-      const compressed = await readCompressedDetails(`${file}.gz`, meta.detailsSha, meta.manifest.files.details.bytes, progress);
+      const compressed = await readCompressedDetails(`${file}.gz`, meta.detailsSha, meta.manifest.files.details.bytes, progress)
+        .catch(error => {
+          debugLog.warn('details-cache', `Compressed read failed: ${String(error).slice(0, 240)}`);
+          return null;
+        });
       if (compressed) {
         debugLog.debug('details-cache', `verified gzip run_date=${compressed.run_date} sha=${meta.detailsSha}`);
         return compressed;
@@ -617,9 +621,18 @@ export const cache = {
     await ensureDir();
     if (typeof json !== 'string') {
       if (!sha || sha !== verifiedAssetSha) throw new Error('Missing compressed details revision');
-      const file = `${versionedAsset(DETAILS, sha)}.gz`;
+      const expanded = versionedAsset(DETAILS, sha);
+      const file = `${expanded}.gz`;
       await writeCompressedDetails(file, json);
       await writeText(`${file}.created`, String(Date.now()));
+      if (await pathExists(expanded)) {
+        // A legacy reader might still be opening pages of this file. New
+        // readers now select the complete gzip at its immutable location.
+        await finishPendingDetailsRead(sha);
+        for (const path of [expanded, `${expanded}.verified`, `${expanded}.created`]) {
+          await deletePath(path).catch(() => undefined);
+        }
+      }
       return;
     }
     await writeVersionedAsset(DETAILS, json, sha);
