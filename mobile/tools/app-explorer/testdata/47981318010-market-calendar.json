@@ -1,0 +1,258 @@
+{
+  "runId": 47981318010,
+  "step": 1,
+  "nodes": [
+    {
+      "text": "",
+      "desc": "",
+      "id": "",
+      "cls": "FrameLayout",
+      "clickable": false,
+      "scrollable": false,
+      "checked": false,
+      "selected": false,
+      "enabled": true,
+      "pkg": "com.eyex.australianrates",
+      "bounds": [
+        0,
+        0,
+        720,
+        1600
+      ]
+    },
+    {
+      "text": "",
+      "desc": "",
+      "id": "app-lock-private-content",
+      "cls": "ViewGroup",
+      "clickable": false,
+      "scrollable": false,
+      "checked": false,
+      "selected": false,
+      "enabled": true,
+      "pkg": "com.eyex.australianrates",
+      "bounds": [
+        0,
+        0,
+        720,
+        1600
+      ]
+    },
+    {
+      "text": "",
+      "desc": "",
+      "id": "word-bubble-host",
+      "cls": "ViewGroup",
+      "clickable": false,
+      "scrollable": false,
+      "checked": false,
+      "selected": false,
+      "enabled": true,
+      "pkg": "com.eyex.australianrates",
+      "bounds": [
+        0,
+        0,
+        720,
+        1600
+      ]
+    },
+    {
+      "text": "Market",
+      "desc": "",
+      "id": "",
+      "cls": "View",
+      "clickable": false,
+      "scrollable": false,
+      "checked": false,
+      "selected": false,
+      "enabled": true,
+      "pkg": "com.eyex.australianrates",
+      "bounds": [
+        292,
+        119,
+        428,
+        178
+      ]
+    },
+    {
+      "text": "Cash rate",
+      "desc": "",
+      "id": "",
+      "cls": "TextView",
+      "clickable": false,
+      "scrollable": false,
+      "checked": false,
+      "selected": false,
+      "enabled": true,
+      "pkg": "com.eyex.australianrates",
+      "bounds": [
+        32,
+        261,
+        330,
+        301
+      ]
+    },
+    {
+      "text": "Next decision",
+      "desc": "",
+      "id": "",
+      "cls": "TextView",
+      "clickable": false,
+      "scrollable": false,
+      "checked": false,
+      "selected": false,
+      "enabled": true,
+      "pkg": "com.eyex.australianrates",
+      "bounds": [
+        362,
+        313,
+        688,
+        353
+      ]
+    },
+    {
+      "text": "Unavailable",
+      "desc": "",
+      "id": "",
+      "cls": "TextView",
+      "clickable": false,
+      "scrollable": false,
+      "checked": false,
+      "selected": false,
+      "enabled": true,
+      "pkg": "com.eyex.australianrates",
+      "bounds": [
+        362,
+        357,
+        688,
+        405
+      ]
+    },
+    {
+      "text": "",
+      "desc": "Bank response",
+      "id": "",
+      "cls": "Button",
+      "clickable": true,
+      "scrollable": false,
+      "checked": false,
+      "selected": false,
+      "enabled": true,
+      "pkg": "com.eyex.australianrates",
+      "bounds": [
+        32,
+        552,
+        688,
+        648
+      ]
+    },
+    {
+      "text": "Bank response",
+      "desc": "",
+      "id": "",
+      "cls": "TextView",
+      "clickable": false,
+      "scrollable": false,
+      "checked": false,
+      "selected": false,
+      "enabled": true,
+      "pkg": "com.eyex.australianrates",
+      "bounds": [
+        254,
+        579,
+        466,
+        622
+      ]
+    },
+    {
+      "text": "",
+      "desc": "Bank rates",
+      "id": "",
+      "cls": "Button",
+      "clickable": true,
+      "scrollable": false,
+      "checked": false,
+      "selected": false,
+      "enabled": true,
+      "pkg": "com.eyex.australianrates",
+      "bounds": [
+        32,
+        664,
+        240,
+        801
+      ]
+    },
+    {
+      "text": "Bank rates",
+      "desc": "",
+      "id": "",
+      "cls": "TextView",
+      "clickable": false,
+      "scrollable": false,
+      "checked": false,
+      "selected": false,
+      "enabled": true,
+      "pkg": "com.eyex.australianrates",
+      "bounds": [
+        70,
+        692,
+        202,
+        773
+      ]
+    },
+    {
+      "text": "30-day movers",
+      "desc": "",
+      "id": "",
+      "cls": "TextView",
+      "clickable": false,
+      "scrollable": false,
+      "checked": false,
+      "selected": false,
+      "enabled": true,
+      "pkg": "com.eyex.australianrates",
+      "bounds": [
+        32,
+        1066,
+        624,
+        1114
+      ]
+    },
+    {
+      "text": "",
+      "desc": "Market",
+      "id": "",
+      "cls": "View",
+      "clickable": true,
+      "scrollable": false,
+      "checked": false,
+      "selected": true,
+      "enabled": true,
+      "pkg": "com.eyex.australianrates",
+      "bounds": [
+        480,
+        1393,
+        720,
+        1552
+      ]
+    },
+    {
+      "text": "Market",
+      "desc": "",
+      "id": "",
+      "cls": "TextView",
+      "clickable": false,
+      "scrollable": false,
+      "checked": false,
+      "selected": false,
+      "enabled": true,
+      "pkg": "com.eyex.australianrates",
+      "bounds": [
+        480,
+        1492,
+        720,
+        1518
+      ]
+    }
+  ]
+}
