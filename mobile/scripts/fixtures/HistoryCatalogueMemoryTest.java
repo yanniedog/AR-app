@@ -106,6 +106,17 @@ public final class HistoryCatalogueMemoryTest {
         if (file.length() != oversizedLength || !largeDigest.equals(hex(fileHash.digest())))
           throw new AssertionError("Spooled payload differs from the original bytes");
       } finally { Files.delete(file.toPath()); }
+      File stored = new File(directory, "details.json.gz");
+      Files.write(stored.toPath(), largeBytes);
+      String assetSha = hex(MessageDigest.getInstance("SHA-256").digest(largeBytes));
+      MessageDigest content = MessageDigest.getInstance("SHA-256");
+      File cached = HistoryCodec.inflateDetailsFile(stored, assetSha, largeBytes.length, directory, content);
+      if (cached.length() != oversizedLength || !largeDigest.equals(hex(content.digest())))
+        throw new AssertionError("Cached gzip content digest mismatch");
+      Files.delete(cached.toPath());
+      rejects(() -> HistoryCodec.inflateDetailsFile(stored, largeDigest, largeBytes.length, directory, content));
+      rejects(() -> HistoryCodec.inflateDetailsFile(stored, assetSha, largeBytes.length - 1, directory, content));
+      Files.delete(stored.toPath());
       rejects(() -> HistoryCodec.inflatePayloadToFile(largeBytes, 100, -1, directory));
       rejects(() -> HistoryCodec.inflatePayloadToFile(largeBytes, oversizedLength + 1, oversizedLength + 1, directory));
       byte[] corrupt = largeBytes.clone();

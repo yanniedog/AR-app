@@ -1,0 +1,142 @@
+"""Run only on a fresh, disposable userdebug emulator with the signed APK installed."""
+import argparse
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+import time
+
+PACKAGE = "com.eyex.australianrates"
+ROOT = f"/data/user/0/{PACKAGE}"
+CACHE = f"{ROOT}/files/payload"
+LOG = f"{ROOT}/files/logs/ar-local.log"
+
+
+class Device:
+    def __init__(self, serial):
+        if not re.fullmatch(r"emulator-\d+", serial):
+            raise ValueError("An explicit local emulator serial is required")
+        self.prefix = [os.environ.get("ADB", "adb"), "-s", serial]
+
+    def adb(self, *args, check=True):
+        return subprocess.run([*self.prefix, *args], capture_output=True, text=True,
+                              timeout=60, check=check).stdout.strip()
+
+    def shell(self, *args, check=True):
+        return self.adb("shell", *args, check=check)
+
+    def network(self, online):
+        switch = "enable" if online else "disable"
+        self.shell("cmd", "connectivity", "airplane-mode", "disable" if online else "enable")
+        self.shell("svc", "wifi", switch)
+        self.shell("svc", "data", switch)
+
+    def start(self):
+        self.shell("am", "start", "-W", "-n", PACKAGE + "/.MainActivity")
+
+    def stop(self):
+        self.shell("am", "force-stop", PACKAGE)
+
+    def wait_for_app(self, stage, markers, metrics, timeout=600):
+        deadline = time.monotonic() + timeout
+        pid = self.shell("pidof", "-s", PACKAGE)
+        peak = metrics[stage] = {"sampled_peak_pss_kib": 0, "sampled_peak_disk_kib": 0}
+        while time.monotonic() < deadline:
+            if self.shell("pidof", "-s", PACKAGE, check=False) != pid:
+                raise RuntimeError(f"{stage}: app process died or restarted")
+            log = self.shell("tail", "-n", "500", LOG, check=False)
+            memory = self.shell("dumpsys", "meminfo", pid)
+            match = re.search(r"TOTAL PSS:\s*(\d+)", memory)
+            if match:
+                peak["sampled_peak_pss_kib"] = max(peak["sampled_peak_pss_kib"], int(match[1]))
+            disk = self.shell("du", "-sk", CACHE, f"{ROOT}/cache", check=False)
+            used = sum(int(line.split()[0]) for line in disk.splitlines() if re.match(r"^\d+\s", line))
+            peak["sampled_peak_disk_kib"] = max(peak["sampled_peak_disk_kib"], used)
+            if stage == "refresh" and "store: refresh failed:" in log:
+                raise RuntimeError(next(line for line in log.splitlines() if "store: refresh failed:" in line))
+            if all(marker in log for marker in markers):
+                if not peak["sampled_peak_pss_kib"] or not used:
+                    raise RuntimeError(f"{stage}: missing device memory or storage measurements")
+                return
+            time.sleep(4)
+        raise TimeoutError(f"{stage}: missing log evidence: {[marker for marker in markers if marker not in log]}")
+
+
+def run(device, fixture, result):
+    expected = json.loads((fixture / "expected.json").read_text())
+    if device.shell("getprop", "ro.kernel.qemu") != "1":
+        raise RuntimeError("Requires a disposable emulator")
+    device.adb("root")
+    device.adb("wait-for-device")
+    if device.shell("id", "-u") != "0":
+        raise RuntimeError("Requires a userdebug system image")
+    if device.shell("ls", "-A", CACHE, check=False) or device.shell("cat", LOG, check=False):
+        raise RuntimeError("Expected an unused test installation")
+    device.shell("setprop", "dalvik.vm.heapgrowthlimit", "128m")
+    device.shell("stop")
+    device.shell("start")
+    end = time.monotonic() + 100
+    while device.shell("getprop", "init.svc.bootanim") != "stopped" or not device.shell("pm", "path", PACKAGE, check=False).startswith("package:"):
+        if time.monotonic() >= end:
+            raise TimeoutError("Android runtime did not restart")
+        time.sleep(2)
+    heap = device.shell("getprop", "dalvik.vm.heapgrowthlimit")
+    if heap != "128m" or "LARGE_HEAP" in device.shell("dumpsys", "package", PACKAGE):
+        raise RuntimeError("Candidate must run with a 128 MiB app heap")
+    device.stop()
+    uid = device.shell("stat", "-c", "%u", ROOT)
+    label = re.search(r"u:object_r:app_data_file:s0(?::c\d+(?:,c\d+)*)?", device.shell("ls", "-ldZ", ROOT))
+    if not uid.isdecimal() or not label:
+        raise RuntimeError("Unknown test package owner or label")
+    device.shell("mkdir", "-p", CACHE)
+    device.adb("push", str(fixture / "payload") + "/.", CACHE + "/")
+    device.shell("chown", "-R", f"{uid}:{uid}", ROOT + "/files")
+    device.shell("chcon", "-R", label[0], ROOT + "/files")
+    result.update(expected, heap_limit=heap)
+    today, prior = expected["today"], expected["yesterday"]
+    shown = f"payload-run-date: shown={today} core={expected['coreSha']}"
+    try:
+        device.network(True)
+        device.start()
+        device.wait_for_app("refresh", [
+            f"cache hit run_date={prior}", f"payload-run-date: shown={prior} core={expected['previousCoreSha']}",
+            f"refresh ok run_date={today} changed=true pending=none", shown,
+        ], result)
+        device.stop()
+        meta = json.loads(device.shell("cat", CACHE + "/core-meta.json"))
+        if (meta["coreSha"], meta["detailsSha"], meta["manifest"]["payload_revision"]["generation_id"]) != (
+                expected["coreSha"], expected["detailsSha"], expected["generation"]):
+            raise RuntimeError("Committed edition differs from selected immutable revision")
+        compact = f"{CACHE}/details.json.{meta['detailsSha']}.gz"
+        if device.shell("sha256sum", compact).split()[0] != meta["detailsSha"]:
+            raise RuntimeError("On-disk gzip differs from published asset")
+        result["installed_details_bytes"] = int(device.shell("stat", "-c", "%s", compact))
+        if result["installed_details_bytes"] != expected["detailsBytes"]:
+            raise RuntimeError("Unexpected retained details size")
+        if device.shell("ls", compact[:-3], check=False):
+            raise RuntimeError("Both expanded and compressed copies were retained")
+        # Force a real details-cache read on cold start, independent of the precomputed filter index.
+        device.shell("rm", "-f", CACHE + "/suitability-index.json", LOG)
+        device.network(False)
+        device.start()
+        device.wait_for_app("offline", [f"cache hit run_date={today}", shown,
+            f"details-cache: verified gzip run_date={today} sha={meta['detailsSha']}"], result)
+        result["passed"] = True
+    finally:
+        device.stop()
+        device.network(True)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--serial", required=True)
+    parser.add_argument("--fixture", required=True, type=Path)
+    parser.add_argument("--receipt", required=True, type=Path)
+    args = parser.parse_args()
+    receipt = {"passed": False}
+    try:
+        run(Device(args.serial), args.fixture, receipt)
+    finally:
+        args.receipt.write_text(json.dumps(receipt, indent=2))
+        print(json.dumps(receipt))

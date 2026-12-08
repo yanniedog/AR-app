@@ -6,6 +6,7 @@ import { payloadTextChunkEnd } from './payloadUtf8';
 import { bindCachedDetails, bindVerifiedDetails, cachedContentSha, detailsCacheIdentity, verifiedDetailsSha } from './detailsIdentity';
 import { readVerifiedDetailsPages } from './detailsCachePages';
 import { readDetailsCacheText } from './detailsCacheText';
+import { readCompressedDetails, writeCompressedDetails } from './compressedDetails';
 import { Platform } from 'react-native';
 
 import type { CorePayload, DetailsPayload, Manifest, PayloadSource } from '../types';
@@ -90,9 +91,9 @@ async function pruneRevisionAssets(current: Manifest, previous?: Manifest): Prom
   }
   const before = Date.now() - 24 * 60 * 60 * 1000;
   for (const name of await listPath(DIR)) {
-    if (!/^(details|search-index|history-banks|bank-history)\.json\.[a-f0-9]{64}$/.test(name)) continue;
+    if (!/^(details|search-index|history-banks|bank-history)\.json\.[a-f0-9]{64}(?:\.gz)?$/.test(name)) continue;
     const path = DIR + name;
-    if (keep.has(path)) continue;
+    if (keep.has(path.replace(/\.gz$/, ''))) continue;
     try {
       const created = Number(await readText(`${path}.created`));
       if (!Number.isFinite(created) || created <= 0 || created >= before) continue;
@@ -522,6 +523,13 @@ export const cache = {
     const file = versionedAsset(DETAILS, meta?.manifest.payload_revision ? meta.detailsSha ?? undefined : undefined);
     try {
       progress?.stage('read');
+      if (Platform.OS === 'android' && meta?.manifest.payload_revision && meta.detailsSha) {
+        const compressed = await readCompressedDetails(`${file}.gz`, meta.detailsSha, meta.manifest.files.details.bytes);
+        if (compressed) {
+          debugLog.debug('details-cache', `verified gzip run_date=${compressed.run_date} sha=${meta.detailsSha}`);
+          return compressed;
+        }
+      }
       const receipt = await readJson(`${file}.verified`);
       const contentSha = cachedContentSha(receipt, meta?.detailsSha);
       if (contentSha && Platform.OS === 'android') {
@@ -597,8 +605,15 @@ export const cache = {
     });
   },
 
-  async writeDetails(json: string, sha?: string, verifiedAssetSha = sha): Promise<void> {
+  async writeDetails(json: string | Uint8Array, sha?: string, verifiedAssetSha = sha): Promise<void> {
     await ensureDir();
+    if (typeof json !== 'string') {
+      if (!sha || sha !== verifiedAssetSha) throw new Error('Missing compressed details revision');
+      const file = `${versionedAsset(DETAILS, sha)}.gz`;
+      await writeCompressedDetails(file, json);
+      await writeText(`${file}.created`, String(Date.now()));
+      return;
+    }
     await writeVersionedAsset(DETAILS, json, sha);
     if (verifiedAssetSha) await writeText(`${versionedAsset(DETAILS, sha)}.verified`, JSON.stringify(await detailsCacheIdentity(json, verifiedAssetSha)));
   },

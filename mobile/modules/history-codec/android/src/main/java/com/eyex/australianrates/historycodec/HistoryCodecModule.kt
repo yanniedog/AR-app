@@ -26,6 +26,19 @@ class HistoryCodecModule : Module() {
       val context = appContext.reactContext ?: throw IllegalStateException("Missing application context")
       android.net.Uri.fromFile(HistoryCodec.inflatePayloadToFile(compressed, maxBytes, expectedBytes, context.cacheDir)).toString()
     }
+    AsyncFunction("inflateDetailsAsync") { compressed: ByteArray, sha: String, maxBytes: Double, expectedBytes: Double ->
+      val context = appContext.reactContext ?: throw IllegalStateException("Missing application context")
+      val digest = java.security.MessageDigest.getInstance("SHA-256")
+      val file = HistoryCodec.inflateDetails(compressed, maxBytes, expectedBytes, context.cacheDir, sha, digest)
+      mapOf("uri" to android.net.Uri.fromFile(file).toString(), "contentSha" to digest.digest().joinToString("") { "%02x".format(it) })
+    }
+    AsyncFunction("inflateDetailsFileAsync") { uri: String, sha: String, size: Double ->
+      val context = appContext.reactContext ?: throw IllegalStateException("Missing application context")
+      val source = DetailsCacheReader.privateFile(uri, context.filesDir, context.cacheDir)
+      val digest = java.security.MessageDigest.getInstance("SHA-256")
+      val file = HistoryCodec.inflateDetailsFile(source, sha, size, context.cacheDir, digest)
+      mapOf("uri" to android.net.Uri.fromFile(file).toString(), "contentSha" to digest.digest().joinToString("") { "%02x".format(it) })
+    }
     AsyncFunction("inflateCachedPayloadAsync") { encoded: String, compressedBytes: Double, sha256: String, maxBytes: Double ->
       HistoryCodec.inflateCachedPayload(encoded, compressedBytes, sha256, maxBytes)
     }
