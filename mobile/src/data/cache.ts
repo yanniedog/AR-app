@@ -7,6 +7,7 @@ import { bindCachedDetails, bindVerifiedDetails, cachedContentSha, detailsCacheI
 import { readVerifiedDetailsPages } from './detailsCachePages';
 import { readDetailsCacheText } from './detailsCacheText';
 import { readCompressedDetails, writeCompressedDetails } from './compressedDetails';
+import { shareDetailsRead, type DetailsReadProgress } from './sharedDetailsRead';
 import { Platform } from 'react-native';
 
 import type { CorePayload, DetailsPayload, Manifest, PayloadSource } from '../types';
@@ -450,6 +451,41 @@ async function atomicWriteBundle(contents: string): Promise<void> {
   await movePath(BUNDLE_TMP, BUNDLE);
 }
 
+async function readDetailsFile(meta: CacheMeta | null, progress?: DetailsReadProgress): Promise<DetailsPayload | null> {
+  const file = versionedAsset(DETAILS, meta?.manifest.payload_revision ? meta.detailsSha ?? undefined : undefined);
+  try {
+    progress?.stage('read');
+    if (Platform.OS === 'android' && meta?.manifest.payload_revision && meta.detailsSha) {
+      const compressed = await readCompressedDetails(`${file}.gz`, meta.detailsSha, meta.manifest.files.details.bytes, progress);
+      if (compressed) {
+        debugLog.debug('details-cache', `verified gzip run_date=${compressed.run_date} sha=${meta.detailsSha}`);
+        return compressed;
+      }
+    }
+    const receipt = await readJson(`${file}.verified`);
+    const contentSha = cachedContentSha(receipt, meta?.detailsSha);
+    if (contentSha && Platform.OS === 'android') {
+      try {
+        const paged = await readVerifiedDetailsPages(file, contentSha, progress);
+        if (paged) return bindVerifiedDetails(paged, meta?.detailsSha);
+      } catch (error) {
+        // A paged-read failure (native bug, invalid page plan, transient
+        // read error) falls through to the whole-file reader below; record
+        // it so a silently degraded optimization stays visible.
+        debugLog.warn('details-cache', `Paged read failed; using whole-file reader: ${String((error as Error)?.message ?? error).slice(0, 300)}`);
+      }
+    }
+    const text = await readDetailsCacheText(file, readText, progress?.checkpoint);
+    progress?.stage('parse');
+    const details = await parseJsonHeavy<DetailsPayload>(text);
+    progress?.stage('verify');
+    await bindCachedDetails(details, text, receipt, meta?.detailsSha);
+    // A same-size replacement can span chunk reads. Only the assembled text's
+    // verified receipt may satisfy a known publication, including legacy paths.
+    return meta?.detailsSha && verifiedDetailsSha(details) !== meta.detailsSha ? null : details;
+  } catch { return null; }
+}
+
 const bankSpreadContentCache = createBankSpreadContentCache(
   {
     async read(path) {
@@ -517,41 +553,13 @@ export const cache = {
     return (await cache.readBundle())?.core ?? null;
   },
 
-  async readDetails(progress?: { stage: (stage: 'read' | 'parse' | 'verify') => void; checkpoint: () => void }): Promise<DetailsPayload | null> {
+  async readDetails(progress?: DetailsReadProgress): Promise<DetailsPayload | null> {
     const meta = await cache.readMeta();
     if (meta?.manifest.payload_revision && !meta.detailsSha) return null;
-    const file = versionedAsset(DETAILS, meta?.manifest.payload_revision ? meta.detailsSha ?? undefined : undefined);
-    try {
-      progress?.stage('read');
-      if (Platform.OS === 'android' && meta?.manifest.payload_revision && meta.detailsSha) {
-        const compressed = await readCompressedDetails(`${file}.gz`, meta.detailsSha, meta.manifest.files.details.bytes);
-        if (compressed) {
-          debugLog.debug('details-cache', `verified gzip run_date=${compressed.run_date} sha=${meta.detailsSha}`);
-          return compressed;
-        }
-      }
-      const receipt = await readJson(`${file}.verified`);
-      const contentSha = cachedContentSha(receipt, meta?.detailsSha);
-      if (contentSha && Platform.OS === 'android') {
-        try {
-          const paged = await readVerifiedDetailsPages(file, contentSha, progress);
-          if (paged) return bindVerifiedDetails(paged, meta?.detailsSha);
-        } catch (error) {
-          // A paged-read failure (native bug, invalid page plan, transient
-          // read error) falls through to the whole-file reader below; record
-          // it so a silently degraded optimization stays visible.
-          debugLog.warn('details-cache', `Paged read failed; using whole-file reader: ${String((error as Error)?.message ?? error).slice(0, 300)}`);
-        }
-      }
-      const text = await readDetailsCacheText(file, readText, progress?.checkpoint);
-      progress?.stage('parse');
-      const details = await parseJsonHeavy<DetailsPayload>(text);
-      progress?.stage('verify');
-      await bindCachedDetails(details, text, receipt, meta?.detailsSha);
-      // A same-size replacement can span chunk reads. Only the assembled text's
-      // verified receipt may satisfy a known publication, including legacy paths.
-      return meta?.detailsSha && verifiedDetailsSha(details) !== meta.detailsSha ? null : details;
-    } catch { return null; }
+    if (meta?.manifest.payload_revision && meta.detailsSha) {
+      return shareDetailsRead(meta.detailsSha, progress, observer => readDetailsFile(meta, observer));
+    }
+    return readDetailsFile(meta, progress);
   },
 
   async writeBundle(meta: CacheMeta, coreText: string): Promise<void> {

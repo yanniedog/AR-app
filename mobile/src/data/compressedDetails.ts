@@ -5,7 +5,8 @@ import { parseJsonHeavy } from '../lib/yieldToUi';
 import { readVerifiedDetailsPages } from './detailsCachePages';
 import { readDetailsCacheText } from './detailsCacheText';
 import { MAX_PAYLOAD_INFLATED_BYTES } from './payloadUtf8';
-import { bindVerifiedDetails } from './detailsIdentity';
+import { bindVerifiedDetails, detailsCacheIdentity } from './detailsIdentity';
+import type { DetailsReadProgress } from './sharedDetailsRead';
 
 function androidCodec() {
   if (Platform.OS !== 'android') return null;
@@ -14,12 +15,14 @@ function androidCodec() {
   return getNativeHistoryCodec();
 }
 
-async function parseSpool({ uri, contentSha }: { uri: string; contentSha: string }, sha: string) {
+async function parseSpool({ uri, contentSha }: { uri: string; contentSha: string }, sha: string, progress?: DetailsReadProgress) {
   try {
     // Some valid legacy JSON layouts cannot be split on product boundaries.
-    const details = await readVerifiedDetailsPages(uri, contentSha)
-      ?? await parseJsonHeavy<DetailsPayload>(await readDetailsCacheText(uri, FileSystem.readAsStringAsync));
-    return bindVerifiedDetails(details, sha);
+    const paged = await readVerifiedDetailsPages(uri, contentSha, progress);
+    if (paged) return bindVerifiedDetails(paged, sha);
+    const text = await readDetailsCacheText(uri, FileSystem.readAsStringAsync, progress?.checkpoint);
+    if ((await detailsCacheIdentity(text, sha)).contentSha256 !== contentSha) throw new Error('Details content digest mismatch');
+    return bindVerifiedDetails(await parseJsonHeavy<DetailsPayload>(text), sha);
   } finally {
     await FileSystem.deleteAsync(uri, { idempotent: true }).catch(() => undefined);
   }
@@ -32,12 +35,12 @@ export async function decodeCompressedDetails(bytes: Uint8Array, sha: string,
   return parseSpool(await codec.inflateDetailsAsync(bytes, sha, limit, expected), sha);
 }
 
-export async function readCompressedDetails(path: string, sha: string, expectedBytes: number) {
+export async function readCompressedDetails(path: string, sha: string, expectedBytes: number, progress?: DetailsReadProgress) {
   const info = await FileSystem.getInfoAsync(path);
   if (!info.exists || info.isDirectory || info.size !== expectedBytes) return null;
   const codec = androidCodec();
   if (!codec?.inflateDetailsFileAsync) return null;
-  return parseSpool(await codec.inflateDetailsFileAsync(path, sha, expectedBytes), sha);
+  return parseSpool(await codec.inflateDetailsFileAsync(path, sha, expectedBytes), sha, progress);
 }
 
 let nextWrite = 0;
