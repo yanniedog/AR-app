@@ -1,0 +1,6 @@
+Starting: Intent { cmp=com.eyex.australianrates/.MainActivity }
+Status: timeout
+LaunchState: UNKNOWN (-1)
+Activity: com.eyex.australianrates/.MainActivity
+WaitTime: 10667
+Complete

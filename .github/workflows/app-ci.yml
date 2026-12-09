@@ -302,6 +302,7 @@ jobs:
             test -s explorer-out/savings-selector/screens/*-require-payid.png
             jq -e '.journeyCoverage["Saved Savings matches"] == {"passed":4,"failed":0,"blocked":0} and .driverErrors == 0' explorer-out/savings-selector/report.json
             adb shell pm clear com.eyex.australianrates
+            python3 -B mobile/scripts/test_android_payload_upgrade.py
             python3 mobile/scripts/android-payload-upgrade.py --serial emulator-5554 --fixture "$RUNNER_TEMP/edition-upgrade" --receipt candidate-upgrade.json
       - name: Save candidate low-memory upgrade measurements
         if: always()
