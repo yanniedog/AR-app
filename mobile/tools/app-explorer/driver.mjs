@@ -221,10 +221,15 @@ export const nonScrollableContent = nodes => contentful(nodes) && !bodyOf(nodes)
 
 const ERROR_TEXT = /\b(failed|couldn.t|could not|unable to|something went wrong|unavailable|no results|nothing (saved|here|to show)|no saved|no data|error)\b/i;
 const ERROR_ACTION = /retry|try again|refresh|reload|clear|reset|edit|change|add /i;
+/** Exact status facts on Market/RBA (unknown schedule / next decision), not recoverable errors. */
+const STATUS_FACT = /^(?:Unavailable|Schedule unavailable)$/i;
 /** A visible error or empty state, and whether the screen offers a way to act on it. */
 export function errorStateOf(nodes) {
   const body = bodyOf(nodes);
-  const hit = body.find(n => n.text && n.text.length < 120 && !/^No saved (?:rates|tiers)(?: yet)?$/i.test(n.text.trim()) && ERROR_TEXT.test(n.text));
+  const hit = body.find(n => n.text && n.text.length < 120
+    && !/^No saved (?:rates|tiers)(?: yet)?$/i.test(n.text.trim())
+    && !STATUS_FACT.test(n.text.trim())
+    && ERROR_TEXT.test(n.text));
   if (!hit) return null;
   const action = body.some(n => n.clickable && ERROR_ACTION.test(`${n.text} ${n.desc}`));
   return { text: hit.text.slice(0, 80), action };

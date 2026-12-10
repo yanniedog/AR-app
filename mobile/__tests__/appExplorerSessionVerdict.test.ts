@@ -380,6 +380,20 @@ describe('session empty states', () => {
     expect(errorState([screen, node(text), node('Saved'), node('Rates'), node('Market')])).toBeNull();
   });
 
+  it.each(['Unavailable', 'Schedule unavailable'])('accepts %s as a Market/RBA status fact', text => {
+    expect(errorState([
+      screen, node('Market'), node('Cash rate'), node('4.85%'), node('Next decision'), node(text),
+      node('Bank behaviour'), node('Bank response'), node('RBA'),
+    ])).toBeNull();
+  });
+
+  it('still treats longer unavailable copy as an error state', () => {
+    expect(errorState([screen, node('Forecast unavailable'), node('Rates'), node('Market')])).toEqual({
+      text: 'Forecast unavailable',
+      action: false,
+    });
+  });
+
   it('recognises a contentful surface with no accessibility scroll action', () => {
     const nodes = [screen, ...['Market', 'No movements', 'RBA', 'Bank rates', 'Updated today', 'Rates'].map(node)];
     expect(nonScrollableContent(nodes)).toBe(true);
