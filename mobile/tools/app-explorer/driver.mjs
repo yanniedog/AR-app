@@ -250,7 +250,18 @@ const ERROR_ACTION = /retry|try again|refresh|reload|clear|reset|edit|change|add
 /** A visible error or empty state, and whether the screen offers a way to act on it. */
 export function errorStateOf(nodes) {
   const body = bodyOf(nodes);
-  const hit = body.find(n => n.text && n.text.length < 120 && !/^No saved (?:rates|tiers)(?: yet)?$/i.test(n.text.trim()) && ERROR_TEXT.test(n.text));
+  // Market can render an unavailable calendar fact alongside working
+  // navigation and live bank movements. An exact adjacent label in the same
+  // column identifies a contextual fact rather than a page-level dead end.
+  const market = nodes.some(n => n.pkg === PKG && n.text === 'Market' && n.cls === 'View' && !n.clickable);
+  const marketNavigation = body.some(n => n.clickable && n.enabled && n.desc === 'Bank response') &&
+    body.some(n => n.clickable && n.enabled && n.desc === 'Bank rates');
+  const contextualCalendar = n => market && marketNavigation && n.text.trim() === 'Unavailable' &&
+    body.some(label => /^(?:Next decision|Awaiting decision)$/.test(label.text) &&
+      label.bounds[0] === n.bounds[0] && label.bounds[2] === n.bounds[2] &&
+      label.bounds[3] <= n.bounds[1] && n.bounds[1] - label.bounds[3] <= 24);
+  const hit = body.find(n => n.text && n.text.length < 120 && !contextualCalendar(n) &&
+    !/^No saved (?:rates|tiers)(?: yet)?$/i.test(n.text.trim()) && ERROR_TEXT.test(n.text));
   if (!hit) return null;
   const action = body.some(n => n.clickable && ERROR_ACTION.test(`${n.text} ${n.desc}`));
   return { text: hit.text.slice(0, 80), action };
