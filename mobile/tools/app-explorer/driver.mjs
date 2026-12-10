@@ -46,6 +46,7 @@ const CRAWL_TAB_DESTINATIONS = {
 const tabHeader = text => ({ text, cls: 'View', clickable: false, enabled: true });
 
 export function crawlRouteStep(route) {
+  route = route.startsWith('/') ? route : '/' + route;
   const header = Object.hasOwn(CRAWL_TAB_DESTINATIONS, route) ? CRAWL_TAB_DESTINATIONS[route] : null;
   return header ? { open: route, name: route, expectedRouteHeader: header,
     then: tabHeader(header), gone: PRIMARY_HEADERS.filter(text => text !== header).map(tabHeader) }
@@ -57,6 +58,14 @@ export function crawlDestinationEvidence(step, nodes) {
   const observedHeaders = PRIMARY_HEADERS.filter(text => findNode(nodes.filter(n => n.pkg === PKG), tabHeader(text)));
   return { expectedHeader: step.expectedRouteHeader, observedHeaders,
     verified: observedHeaders.length === 1 && observedHeaders[0] === step.expectedRouteHeader };
+}
+
+export function crawlCaptureEvidence(step, beforeNodes, afterNodes, settleTimedOut) {
+  const before = crawlDestinationEvidence(step, beforeNodes);
+  if (!before) return null;
+  const after = crawlDestinationEvidence(step, afterNodes);
+  return { ...before, observedAfterHeaders: after.observedHeaders, settleTimedOut: Boolean(settleTimedOut),
+    verified: before.verified && after.verified && !settleTimedOut };
 }
 
 function parseArgs(argv) {
@@ -652,6 +661,12 @@ class Explorer {
     const appAnr = systemDialogs.filter(d => d.ours).length > anrBefore;
     this.current = settled.latestDumpUsable ? settled : { nodes: [] };
     const keyboard = this.captureScreen(slug);
+    // Bracket the screenshot with independent destination observations. The
+    // second dump is evidence only, never a second settle budget.
+    const routeAfter = extra.expectedRouteHeader
+      ? await dumpUi(Date.now() + 5000).catch(() => ({ nodes: [] })) : null;
+    const destination = routeAfter
+      ? crawlCaptureEvidence(extra, this.current.nodes, routeAfter.nodes, settled.timedOut) : null;
     const screen = summarize(this.current.nodes);
     fs.writeFileSync(path.join(this.out, 'ui', `${slug}.json`), JSON.stringify(screen, null, 1));
     fs.writeFileSync(path.join(this.out, 'ui', `${slug}.nodes.json`), JSON.stringify(rawNodes(this.current.nodes, this.size)));
@@ -697,6 +712,11 @@ class Explorer {
           (hero && /[↑↓].*bps.*→/.test(label) && !label.endsWith('→ ' + hero.text))) {
         step.error ??= 'Rate change does not match the selected offer: ' + label;
       }
+    }
+    if (destination) {
+      step.routeDestination = { ...destination, verified: destination.verified && step.alive };
+      if (!step.routeDestination.verified) step.error ??= 'Crawl destination not verified: ' + destination.expectedHeader;
+      this.current = routeAfter;
     }
     this.steps.push(step);
     const flag = step.alive ? '' : ' CRASHED';
@@ -749,7 +769,7 @@ class Explorer {
     // A same-destination intent may legitimately keep the same hierarchy.
     const until = required.length || forbidden.length
       ? nodes => uiConditions(nodes, required, forbidden).matched : undefined;
-    return this.record(name || `open ${route}`, { route, intentMs: Date.now() - t0 },
+    return this.record(name || `open ${route}`, { route, intentMs: Date.now() - t0, expectedRouteHeader: step.expectedRouteHeader },
       Number.isFinite(step.settleTimeoutMs) ? step.settleTimeoutMs : undefined, t0, until);
   }
 
@@ -1077,12 +1097,9 @@ class Explorer {
     const label = step.name || Object.entries(step).map(([k, v]) => `${k} ${typeof v === 'object' ? JSON.stringify(v) : v}`).join(' ');
     if (step.launch !== undefined || step.open) {
       const rec = step.open ? await this.open(step.open, label, step) : await this.launch(label, { warm: step.launch === 'warm' });
-      await this.postconditions(step, rec);
-      const destination = crawlDestinationEvidence(step, this.current.nodes);
-      if (destination) {
-        rec.routeDestination = { ...destination, verified: destination.verified && rec.alive };
-        if (!rec.routeDestination.verified) rec.error ??= 'Crawl destination not verified: ' + destination.expectedHeader;
-      }
+      // Crawl destinations are verified inside record, against the captured
+      // evidence. Do not replace a failed capture with a later observation.
+      if (!step.expectedRouteHeader) await this.postconditions(step, rec);
       return rec;
     }
     if (step.tap || step.longPress) {
