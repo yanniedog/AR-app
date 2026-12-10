@@ -156,6 +156,9 @@ function adb(args, { allowFail = false, timeout = 60000, encoding = 'utf8' } = {
 }
 const sh = (cmd, opts) => adb(['shell', cmd], opts);
 export const shellQuote = value => `'${String(value).replaceAll("'", "'\\''")}'`;
+/** Soft VIEW start — clear-task wiped mid-session journeys that still needed store state. */
+export const deepLinkAmStart = (uri, pkg = PKG) =>
+  `am start -W -a android.intent.action.VIEW -d ${shellQuote(uri)} ${shellQuote(pkg)}`;
 
 // ---------- UI hierarchy ----------
 
@@ -267,7 +270,7 @@ export function errorStateOf(nodes) {
     body.some(label => /^(?:Next decision|Awaiting decision)$/.test(label.text) &&
       label.bounds[0] === n.bounds[0] && label.bounds[2] === n.bounds[2] &&
       label.bounds[3] <= n.bounds[1] && n.bounds[1] - label.bounds[3] <= 24);
-  // RBA shows the same unknown schedule as an exact status fact.
+  // RBA shows the same unknown schedule as an exact status fact (#721).
   const hit = body.find(n => n.text && n.text.length < 120 && !contextualCalendar(n)
     && !/^Schedule unavailable$/i.test(n.text.trim())
     && !/^No saved (?:rates|tiers)(?: yet)?$/i.test(n.text.trim()) && ERROR_TEXT.test(n.text));
@@ -423,6 +426,12 @@ function matches(node, sel) {
   const norm = s => s.toLowerCase().replace(/\s+/g, ' ').trim();
   if (sel.id && node.id !== sel.id) return false;
   if (sel.cls && node.cls !== sel.cls) return false;
+  // Product card, not the adjacent Save or sort control. Both rates must
+  // be numeric, and a clipped or disabled control is not a usable card.
+  if (sel.mortgageQuote && (node.cls !== 'Button' || !node.clickable || !node.enabled ||
+      node.bounds[3] - node.bounds[1] < 48 ||
+      !/, Comparison rate \d+(?:\.\d+)?%/.test(node.desc || '') ||
+      !/, Advertised rate \d+(?:\.\d+)?%/.test(node.desc || '') || /^Save,/i.test(node.desc || ''))) return false;
   for (const property of ['clickable', 'selected', 'checked', 'enabled']) {
     if (sel[property] !== undefined && node[property] !== sel[property]) return false;
   }
@@ -485,6 +494,12 @@ export function findNode(nodes, rawSel) {
     if (controls.length) hits = controls;
   }
   return hits[sel.index ?? 0] ?? null;
+}
+
+/** Nested product/detail still showing after a browse/tab VIEW — the intent was ignored. */
+export function deepLinkSwallowedByDetail(nodes) {
+  return Boolean(findNode(nodes, 'Navigate up') && findNode(nodes, 'Calculate') &&
+    !findNode(nodes, { contains: 'Temporary filters' }));
 }
 
 const centre = n => [Math.round((n.bounds[0] + n.bounds[2]) / 2), Math.round((n.bounds[1] + n.bounds[3]) / 2)];
@@ -645,7 +660,7 @@ function classifyLog(text) {
 
 // ---------- runner ----------
 
-class Explorer {
+export class Explorer {
   constructor(args) {
     this.args = args;
     this.out = path.resolve(args.out);
@@ -783,7 +798,17 @@ class Explorer {
   async open(route, name, step = {}) {
     const uri = `${SCHEME}://${route.replace(/^\//, '')}`;
     const t0 = Date.now();
-    sh(`am start -W -a android.intent.action.VIEW -d ${shellQuote(uri)} ${shellQuote(PKG)}`, { allowFail: true });
+    sh(deepLinkAmStart(uri), { allowFail: true });
+    // Nested product screens can ignore VIEW while MainActivity stays top.
+    // One force-stop + re-open recovers without clear-task on every open.
+    await sleep(400);
+    let nodes = (await dumpUi()).nodes;
+    this.current = { nodes };
+    if (deepLinkSwallowedByDetail(nodes)) {
+      sh(`am force-stop ${PKG}`, { allowFail: true });
+      await sleep(400);
+      sh(deepLinkAmStart(uri), { allowFail: true });
+    }
     const required = [step.then ?? []].flat(), forbidden = [step.gone ?? []].flat();
     // ActivityManager completing does not establish that Expo Router landed.
     // A same-destination intent may legitimately keep the same hierarchy.
@@ -1149,7 +1174,7 @@ class Explorer {
           rec.error = `no reaction to tap on ${JSON.stringify(sel)}`;
         }
       }
-      await this.postconditions(step, rec);
+      await this.postconditions(step, rec, t0);
       // A fresh observation of the original unchecked control makes one retry
       // possible without blindly toggling a selection that already succeeded.
       const checkboxRetry = step.session && step.tap?.checked === false && step.then?.checked === true &&
@@ -1194,7 +1219,7 @@ class Explorer {
           const t1 = Date.now();
           sh(`input tap ${next.join(' ')}`);
           const retry = await this.record(`${label} again`, { tapped: rec.tapped, retapped: true, at: next }, undefined, t1);
-          await this.postconditions(step, retry);
+          await this.postconditions(step, retry, t0, t1);
           reconcileCheckboxRetry(rec, retry);
           return retry;
         }
@@ -1301,7 +1326,7 @@ class Explorer {
   }
 
   /** Observe all conditions in the same hierarchy, including recovery from asynchronous updates. */
-  async postconditions(step, rec) {
+  async postconditions(step, rec, since, captureSince = since) {
     if ((!step.then && !step.gone) || rec.error || !rec.alive) return;
     const required = [step.then ?? []].flat();
     const forbidden = [step.gone ?? []].flat();
@@ -1317,6 +1342,13 @@ class Explorer {
         if (nodes !== initialNodes) verifiedAfterInitialCapture = true;
       }
       if (matched) {
+        if (step.measureFirstRateQuote && Number.isFinite(since)) {
+          // The retained capture's clock is relative to its own tap.
+          // A retap must include the entire interval since the first tap.
+          const observed = nodes === initialNodes
+            ? rec.waitedMs + (captureSince - since) : Date.now() - since;
+          if (Number.isFinite(observed) && observed >= 0) rec.firstRateQuoteMs = observed;
+        }
         // Retain the exact hierarchy that satisfied a delayed assertion.
         if (nodes !== initialNodes) {
           if (rec.deviceDay !== sh('date +%F', { allowFail: true })?.trim()) delete rec.deviceDay;

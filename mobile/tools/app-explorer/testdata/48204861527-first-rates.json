@@ -1,0 +1,272 @@
+{
+  "runId": 48204861527,
+  "apk": "app-v1.0.522",
+  "nodes": [
+    {
+      "text": "",
+      "desc": "Home loans",
+      "id": "",
+      "cls": "View",
+      "clickable": true,
+      "scrollable": false,
+      "checked": false,
+      "selected": true,
+      "enabled": true,
+      "pkg": "com.eyex.australianrates",
+      "bounds": [
+        32,
+        229,
+        235,
+        325
+      ]
+    },
+    {
+      "text": "",
+      "desc": "Temporary filters",
+      "id": "",
+      "cls": "Button",
+      "clickable": true,
+      "scrollable": false,
+      "checked": false,
+      "selected": false,
+      "enabled": true,
+      "pkg": "com.eyex.australianrates",
+      "bounds": [
+        32,
+        537,
+        128,
+        633
+      ]
+    },
+    {
+      "text": "",
+      "desc": "Sort · Comparison rate",
+      "id": "",
+      "cls": "Button",
+      "clickable": true,
+      "scrollable": false,
+      "checked": false,
+      "selected": false,
+      "enabled": true,
+      "pkg": "com.eyex.australianrates",
+      "bounds": [
+        169,
+        537,
+        344,
+        633
+      ]
+    },
+    {
+      "text": "",
+      "desc": "CLASSIC HOME LOAN VARIABLE 60-80 LVR PI, Cairns bank, Comparison rate 6.00%, Advertised rate 6.79% · Variable · Principal & interest · Owner occupied · Listed LVR >60.0%–80.0% · Conditions: Unverified, Tier #1, Eligibility unverified, Observed: 9 Dec 2026 · Partial, Freshness · Unknown",
+      "id": "",
+      "cls": "Button",
+      "clickable": true,
+      "scrollable": false,
+      "checked": false,
+      "selected": false,
+      "enabled": true,
+      "pkg": "com.eyex.australianrates",
+      "bounds": [
+        184,
+        917,
+        584,
+        1044
+      ]
+    },
+    {
+      "text": "",
+      "desc": "Save, CLASSIC HOME LOAN VARIABLE 60-80 LVR PI, Cairns bank, Comparison rate 6.00%",
+      "id": "rate-save:Cairns%20bank%7CL21_CLASSIC_PI_60_80%7CRESIDENTIAL_MORTGAGES%7CCLASSIC%20HOME%20LOAN%20VARIABLE%2060-80%20LVR%20PI:1",
+      "cls": "Button",
+      "clickable": true,
+      "scrollable": false,
+      "checked": false,
+      "selected": false,
+      "enabled": true,
+      "pkg": "com.eyex.australianrates",
+      "bounds": [
+        592,
+        933,
+        688,
+        1029
+      ]
+    },
+    {
+      "text": "",
+      "desc": "Owner Occupier P&I No Offset Mortgage, MoveBank, Comparison rate 6.15%, Advertised rate 6.29% · Variable · Principal & interest · Owner occupied · Listed LVR ≤80.0% · Conditions: Unverified, Tier #3, Eligibility unverified, Observed: 9 Dec 2026 · Partial, Freshness · Unknown",
+      "id": "",
+      "cls": "Button",
+      "clickable": true,
+      "scrollable": false,
+      "checked": false,
+      "selected": false,
+      "enabled": true,
+      "pkg": "com.eyex.australianrates",
+      "bounds": [
+        184,
+        1061,
+        584,
+        1188
+      ]
+    },
+    {
+      "text": "",
+      "desc": "Save, Owner Occupier P&I No Offset Mortgage, MoveBank, Comparison rate 6.15%",
+      "id": "rate-save:MoveBank%7Cc97be183-2fcb-4743-954a-91d9e7fe461c%7CRESIDENTIAL_MORTGAGES%7COwner%20Occupier%20P%26I%20No%20Offset%20Mortgage:3",
+      "cls": "Button",
+      "clickable": true,
+      "scrollable": false,
+      "checked": false,
+      "selected": false,
+      "enabled": true,
+      "pkg": "com.eyex.australianrates",
+      "bounds": [
+        592,
+        1077,
+        688,
+        1173
+      ]
+    },
+    {
+      "text": "",
+      "desc": "Owner Occupier P&I No Offset Mortgage, MoveBank, Comparison rate 6.19%, Advertised rate 6.49% · Fixed · 1 yr · Principal & interest · Owner occupied · Listed LVR ≤95.0% · Conditions: Unverified, Tier #14, Eligibility unverified, Observed: 9 Dec 2026 · Partial, Freshness · Unknown",
+      "id": "",
+      "cls": "Button",
+      "clickable": true,
+      "scrollable": false,
+      "checked": false,
+      "selected": false,
+      "enabled": true,
+      "pkg": "com.eyex.australianrates",
+      "bounds": [
+        184,
+        1205,
+        584,
+        1332
+      ]
+    },
+    {
+      "text": "",
+      "desc": "Save, Owner Occupier P&I No Offset Mortgage, MoveBank, Comparison rate 6.19%",
+      "id": "rate-save:MoveBank%7Cc97be183-2fcb-4743-954a-91d9e7fe461c%7CRESIDENTIAL_MORTGAGES%7COwner%20Occupier%20P%26I%20No%20Offset%20Mortgage:14",
+      "cls": "Button",
+      "clickable": true,
+      "scrollable": false,
+      "checked": false,
+      "selected": false,
+      "enabled": true,
+      "pkg": "com.eyex.australianrates",
+      "bounds": [
+        592,
+        1221,
+        688,
+        1317
+      ]
+    },
+    {
+      "text": "",
+      "desc": "CLASSIC HOME LOAN VARIABLE 80-90 LVR PI, Cairns bank, Comparison rate 6.20%, Advertised rate 6.99% · Variable · Principal & interest · Owner occupied · Listed LVR >80.0%–90.0% · Conditions: Unverified, Tier #1, Eligibility unverified, Observed: 9 Dec 2026 · Partial, Freshness · Unknown",
+      "id": "",
+      "cls": "Button",
+      "clickable": true,
+      "scrollable": false,
+      "checked": false,
+      "selected": false,
+      "enabled": true,
+      "pkg": "com.eyex.australianrates",
+      "bounds": [
+        184,
+        1349,
+        584,
+        1392
+      ]
+    },
+    {
+      "text": "",
+      "desc": "Save, CLASSIC HOME LOAN VARIABLE 80-90 LVR PI, Cairns bank, Comparison rate 6.20%",
+      "id": "rate-save:Cairns%20bank%7CL21_CLASSIC_PI_80_90%7CRESIDENTIAL_MORTGAGES%7CCLASSIC%20HOME%20LOAN%20VARIABLE%2080-90%20LVR%20PI:1",
+      "cls": "Button",
+      "clickable": true,
+      "scrollable": false,
+      "checked": false,
+      "selected": false,
+      "enabled": true,
+      "pkg": "com.eyex.australianrates",
+      "bounds": [
+        592,
+        1365,
+        688,
+        1392
+      ]
+    }
+  ],
+  "steps": [
+    {
+      "n": 1,
+      "name": "open app",
+      "waitedMs": 21870,
+      "session": true,
+      "alive": true,
+      "activityStartMs": 2578
+    },
+    {
+      "n": 2,
+      "name": "open Rates from Market",
+      "waitedMs": 5756,
+      "session": true,
+      "alive": true
+    },
+    {
+      "n": 9,
+      "name": "back to rates",
+      "waitedMs": 3074,
+      "session": true,
+      "alive": true,
+      "boot": {
+        "js-start": 880690,
+        "layout-mounted": 881230,
+        "cache-read": 881681,
+        "hydrated": 881800,
+        "splash-hide": 881800,
+        "manifest": 882888,
+        "resolved": 883332,
+        "core-fetched": 888276,
+        "core-saved": 889035,
+        "details-start": 889244,
+        "details-fetched": 892654,
+        "suitability-built": 893769,
+        "post-refresh-wait": 894870,
+        "rows-prepared": 903257,
+        "search-index-idle": 903257,
+        "detail-filters-idle": 903257,
+        "leading-requested": 903257,
+        "last-intent": 903257,
+        "last-pricing": 903709,
+        "leading-scoped": 906465,
+        "leading-page": 906465,
+        "pricing-ready": 913119,
+        "last-rows": 913119,
+        "details-saved": 914110,
+        "refresh-done": 915886,
+        "rates-ready": 963954,
+        "pricing-starts": 1,
+        "pricing-cand-ms": 0,
+        "pricing-resolve-ms": 0,
+        "pricing-yields": 155,
+        "pricing-tier-scan": 1,
+        "pricing-tier-scan-reused": 1,
+        "pricing-scope-ms": 8731,
+        "filter-runs": 3,
+        "filter-rows": 50529,
+        "filter-yields": 15,
+        "filter-cancels": 1,
+        "filter-ms": 979,
+        "sort-runs": 1,
+        "sort-rows": 2155,
+        "sort-yields": 1,
+        "sort-ms": 46
+      }
+    }
+  ]
+}

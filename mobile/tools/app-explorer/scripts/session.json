@@ -1,6 +1,6 @@
 [
   { "launch": true, "then": [{ "label": "Bank response" }, { "label": "Bank rates" }, { "label": "Bank behaviour" }], "thenTimeoutMs": 60000, "name": "open app" },
-  { "think": 1500, "tap": "Rates", "then": { "contains": "Temporary filters" }, "thenTimeoutMs": 60000, "settleTimeoutMs": 60000, "name": "open Rates from Market" },
+  { "think": 1500, "tap": "Rates", "then": [{ "contains": "Temporary filters" }, { "label": "Home loans", "selected": true }, { "cls": "Button", "mortgageQuote": true, "clickable": true, "enabled": true, "minHeightPx": 48 }], "measureFirstRateQuote": true, "thenTimeoutMs": 60000, "settleTimeoutMs": 60000, "name": "open Rates from Market" },
   { "think": 2000, "tap": { "cls": "Button", "contains": ", Comparison rate", "clickable": true }, "scroll": true, "timeout": 15000, "gone": { "contains": "Temporary filters" }, "name": "open product" },
   { "think": 2000, "scroll": "down", "name": "scroll product" },
   { "think": 1200, "scroll": "down", "name": "scroll open fees and features" },
