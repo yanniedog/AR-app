@@ -155,8 +155,15 @@ export async function reviewRun(dir, { sample } = {}) {
   const defaultSize = (report.device && report.device.size) || [720, 1600];
   const density = 320;
   const screens = [];
+  const unverifiedRouteCaptures = [];
   // Only the screens this run's steps produced; files left by an earlier run are ignored.
   for (const step of report.steps || []) {
+    if (step.routeDestination && !step.routeDestination.verified) {
+      unverifiedRouteCaptures.push({ route: step.route ?? step.name, ...step.routeDestination });
+      // The raw artifact remains available, but do not attribute it or its
+      // contrast, row accuracy or layout to the unverified destination.
+      continue;
+    }
     if (!step.slug) continue;
     const saved = readJson(path.join(dir, 'ui', `${step.slug}.nodes.json`), null);
     if (!saved) continue;
@@ -254,7 +261,7 @@ export async function reviewRun(dir, { sample } = {}) {
   const tasks = taskMetrics(report, screens);
   const counts = {};
   for (const f of findings) counts[f.check] = (counts[f.check] || 0) + 1;
-  const result = { schemaVersion: 1, productDuplicates, screens: reviewed, findingsTotal: findings.length, major: findings.filter(f => f.severity === 'major').length, counts, rubric, tasks, firstRun, hooks, perScreen, findings, sampleChecked: !!sample, contrastMeasured: contrastMeasured > 0 };
+  const result = { schemaVersion: 1, productDuplicates, unverifiedRouteCaptures, screens: reviewed, findingsTotal: findings.length, major: findings.filter(f => f.severity === 'major').length, counts, rubric, tasks, firstRun, hooks, perScreen, findings, sampleChecked: !!sample, contrastMeasured: contrastMeasured > 0 };
   result.summaryLines = summaryLines(result);
   return result;
 }
@@ -265,9 +272,12 @@ const sec = ms => (ms == null ? 'unknown' : `${(ms / 1000).toFixed(1)} s`);
 export function summaryLines(r) {
   const duplicates = r.productDuplicates;
   const duplicateLine = duplicates && `Product details: duplicate source records removed across audited payload: ${duplicates.sourceRecordsRemoved ?? 'unmeasured'}; confirmed extra rows visible in captured disclosures: ${duplicates.visible.extraRows ?? 'unmeasured'} (${duplicates.visible.captures} measured captures).`;
-  if (!r.screens) return ['UX review: no raw screen data in this run', ...(duplicateLine ? [duplicateLine] : [])];
+  const gaps = r.unverifiedRouteCaptures || [];
+  const gapLine = gaps.length ? `UX coverage incomplete: ${gaps.length} unverified crawl destination(s); captures not attributed to those routes: ${gaps.map(g => g.route).join(', ')}.` : null;
+  if (!r.screens) return [gaps.length ? 'UX review: no verified raw screen data in this run' : 'UX review: no raw screen data in this run', ...(gapLine ? [gapLine] : []), ...(duplicateLine ? [duplicateLine] : [])];
   const worst = [...r.rubric].filter(x => x.score != null).sort((a, b) => a.score - b.score).slice(0, 3);
   const lines = [`UX review: ${r.major} major, ${r.findingsTotal - r.major} minor across ${r.screens} screens. Weakest: ${worst.map(w => `${w.title} ${w.score}/5`).join(', ')}.`];
+  if (gapLine) lines.push(gapLine);
   if (duplicateLine) lines.push(duplicateLine);
   if (!r.contrastMeasured) lines.push('Contrast not measured.');
   lines.push(`First value ${sec(r.firstRun.firstValueMs)}${r.firstRun.relaunchValueMs !== undefined ? `, relaunch ${sec(r.firstRun.relaunchValueMs)}` : ''}, ${r.firstRun.gates.length} gate taps. Taps: ${r.tasks.map(t => `${t.task.toLowerCase()} ${t.taps == null ? 'unknown' : t.taps}`).join(', ')}.`);

@@ -35,6 +35,39 @@ export const CRAWL_ROUTES = [
   '/node', '/passthrough', '/calculation-receipt', '/rate-receipt',
 ];
 
+// The current primary tab headers are distinct from the persistent bottom
+// navigation labels. An adjacent tab's hierarchy is not evidence of landing.
+const PRIMARY_HEADERS = ['Rates', 'Saved', 'Market'];
+const CRAWL_TAB_DESTINATIONS = {
+  '/browse': 'Rates', '/watchlist': 'Saved', '/market': 'Market',
+  '/search': 'Rates', '/banks': 'Rates', '/categories': 'Rates',
+  '/catalogue': 'Rates', '/matches': 'Rates', '/node': 'Rates',
+};
+const tabHeader = text => ({ text, cls: 'View', clickable: false, enabled: true });
+
+export function crawlRouteStep(route) {
+  route = route.startsWith('/') ? route : '/' + route;
+  const header = Object.hasOwn(CRAWL_TAB_DESTINATIONS, route) ? CRAWL_TAB_DESTINATIONS[route] : null;
+  return header ? { open: route, name: route, expectedRouteHeader: header,
+    then: tabHeader(header), gone: PRIMARY_HEADERS.filter(text => text !== header).map(tabHeader) }
+    : { open: route, name: route };
+}
+
+export function crawlDestinationEvidence(step, nodes) {
+  if (!step.expectedRouteHeader) return null;
+  const observedHeaders = PRIMARY_HEADERS.filter(text => findNode(nodes.filter(n => n.pkg === PKG), tabHeader(text)));
+  return { expectedHeader: step.expectedRouteHeader, observedHeaders,
+    verified: observedHeaders.length === 1 && observedHeaders[0] === step.expectedRouteHeader };
+}
+
+export function crawlCaptureEvidence(step, beforeNodes, afterNodes, settleTimedOut) {
+  const before = crawlDestinationEvidence(step, beforeNodes);
+  if (!before) return null;
+  const after = crawlDestinationEvidence(step, afterNodes);
+  return { ...before, observedAfterHeaders: after.observedHeaders, settleTimedOut: Boolean(settleTimedOut),
+    verified: before.verified && after.verified && !settleTimedOut };
+}
+
 function parseArgs(argv) {
   const args = { mode: 'crawl', out: 'explorer-out', settleTimeoutMs: 20000, coldTimeoutMs: 240000 };
   for (let i = 0; i < argv.length; i += 1) {
@@ -221,15 +254,23 @@ export const nonScrollableContent = nodes => contentful(nodes) && !bodyOf(nodes)
 
 const ERROR_TEXT = /\b(failed|couldn.t|could not|unable to|something went wrong|unavailable|no results|nothing (saved|here|to show)|no saved|no data|error)\b/i;
 const ERROR_ACTION = /retry|try again|refresh|reload|clear|reset|edit|change|add /i;
-/** Exact status facts on Market/RBA (unknown schedule / next decision), not recoverable errors. */
-const STATUS_FACT = /^(?:Unavailable|Schedule unavailable)$/i;
 /** A visible error or empty state, and whether the screen offers a way to act on it. */
 export function errorStateOf(nodes) {
   const body = bodyOf(nodes);
-  const hit = body.find(n => n.text && n.text.length < 120
-    && !/^No saved (?:rates|tiers)(?: yet)?$/i.test(n.text.trim())
-    && !STATUS_FACT.test(n.text.trim())
-    && ERROR_TEXT.test(n.text));
+  // Market can render an unavailable calendar fact alongside working
+  // navigation and live bank movements. An exact adjacent label in the same
+  // column identifies a contextual fact rather than a page-level dead end.
+  const market = nodes.some(n => n.pkg === PKG && n.text === 'Market' && n.cls === 'View' && !n.clickable);
+  const marketNavigation = body.some(n => n.clickable && n.enabled && n.desc === 'Bank response') &&
+    body.some(n => n.clickable && n.enabled && n.desc === 'Bank rates');
+  const contextualCalendar = n => market && marketNavigation && n.text.trim() === 'Unavailable' &&
+    body.some(label => /^(?:Next decision|Awaiting decision)$/.test(label.text) &&
+      label.bounds[0] === n.bounds[0] && label.bounds[2] === n.bounds[2] &&
+      label.bounds[3] <= n.bounds[1] && n.bounds[1] - label.bounds[3] <= 24);
+  // RBA shows the same unknown schedule as an exact status fact.
+  const hit = body.find(n => n.text && n.text.length < 120 && !contextualCalendar(n)
+    && !/^Schedule unavailable$/i.test(n.text.trim())
+    && !/^No saved (?:rates|tiers)(?: yet)?$/i.test(n.text.trim()) && ERROR_TEXT.test(n.text));
   if (!hit) return null;
   const action = body.some(n => n.clickable && ERROR_ACTION.test(`${n.text} ${n.desc}`));
   return { text: hit.text.slice(0, 80), action };
@@ -640,6 +681,12 @@ class Explorer {
     const appAnr = systemDialogs.filter(d => d.ours).length > anrBefore;
     this.current = settled.latestDumpUsable ? settled : { nodes: [] };
     const keyboard = this.captureScreen(slug);
+    // Bracket the screenshot with independent destination observations. The
+    // second dump is evidence only, never a second settle budget.
+    const routeAfter = extra.expectedRouteHeader
+      ? await dumpUi(Date.now() + 5000).catch(() => ({ nodes: [] })) : null;
+    const destination = routeAfter
+      ? crawlCaptureEvidence(extra, this.current.nodes, routeAfter.nodes, settled.timedOut) : null;
     const screen = summarize(this.current.nodes);
     fs.writeFileSync(path.join(this.out, 'ui', `${slug}.json`), JSON.stringify(screen, null, 1));
     fs.writeFileSync(path.join(this.out, 'ui', `${slug}.nodes.json`), JSON.stringify(rawNodes(this.current.nodes, this.size)));
@@ -686,6 +733,11 @@ class Explorer {
         step.error ??= 'Rate change does not match the selected offer: ' + label;
       }
     }
+    if (destination) {
+      step.routeDestination = { ...destination, verified: destination.verified && step.alive };
+      if (!step.routeDestination.verified) step.error ??= 'Crawl destination not verified: ' + destination.expectedHeader;
+      this.current = routeAfter;
+    }
     this.steps.push(step);
     const flag = step.alive ? '' : ' CRASHED';
     console.log(`[${slug}] settle ${step.settleMs}ms${settled.timedOut ? ' (timeout)' : ''} jank ${frames.janky}/${frames.frames}${flag}`);
@@ -728,11 +780,17 @@ class Explorer {
     await this.record('retry after data unavailable', { recovered, waitedMs: Date.now() - t0, error: recovered ? undefined : 'data still unavailable after retry' }, this.args.coldTimeoutMs);
   }
 
-  async open(route, name) {
+  async open(route, name, step = {}) {
     const uri = `${SCHEME}://${route.replace(/^\//, '')}`;
     const t0 = Date.now();
     sh(`am start -W -a android.intent.action.VIEW -d ${shellQuote(uri)} ${shellQuote(PKG)}`, { allowFail: true });
-    return this.record(name || `open ${route}`, { route, intentMs: Date.now() - t0 }, undefined, t0);
+    const required = [step.then ?? []].flat(), forbidden = [step.gone ?? []].flat();
+    // ActivityManager completing does not establish that Expo Router landed.
+    // A same-destination intent may legitimately keep the same hierarchy.
+    const until = required.length || forbidden.length
+      ? nodes => uiConditions(nodes, required, forbidden).matched : undefined;
+    return this.record(name || `open ${route}`, { route, intentMs: Date.now() - t0, expectedRouteHeader: step.expectedRouteHeader },
+      Number.isFinite(step.settleTimeoutMs) ? step.settleTimeoutMs : undefined, t0, until);
   }
 
   async find(sel, timeoutMs = 8000) {
@@ -1058,8 +1116,10 @@ class Explorer {
     if (step.audit) return this.runAudit(step.audit === true ? 'live' : step.audit, step.timeoutMin ?? 90);
     const label = step.name || Object.entries(step).map(([k, v]) => `${k} ${typeof v === 'object' ? JSON.stringify(v) : v}`).join(' ');
     if (step.launch !== undefined || step.open) {
-      const rec = step.open ? await this.open(step.open, label) : await this.launch(label, { warm: step.launch === 'warm' });
-      await this.postconditions(step, rec);
+      const rec = step.open ? await this.open(step.open, label, step) : await this.launch(label, { warm: step.launch === 'warm' });
+      // Crawl destinations are verified inside record, against the captured
+      // evidence. Do not replace a failed capture with a later observation.
+      if (!step.expectedRouteHeader) await this.postconditions(step, rec);
       return rec;
     }
     if (step.tap || step.longPress) {
@@ -1409,11 +1469,11 @@ async function main() {
   } else if (args.mode === 'audit') {
     script = [...(args.noSession ? [] : sessionScript(args)), { launch: true, name: 'cold start' }, { audit: args.audit || 'live', timeoutMin: args.auditTimeoutMin || 90 }];
   } else if (args.mode === 'full') {
-    script = [...(args.noSession ? [] : sessionScript(args)), { launch: true, name: 'cold start' }, ...(args.routes || CRAWL_ROUTES).map(r => ({ open: r, name: r })),
+    script = [...(args.noSession ? [] : sessionScript(args)), { launch: true, name: 'cold start' }, ...(args.routes || CRAWL_ROUTES).map(crawlRouteStep),
       { launch: 'warm', name: 'warm resume' }, { launch: true, name: 'cold relaunch' },
       { audit: args.audit || 'live', timeoutMin: args.auditTimeoutMin || 90 }];
   } else {
-    script = [{ launch: true, name: 'cold start' }, ...(args.routes || CRAWL_ROUTES).map(r => ({ open: r, name: r }))];
+    script = [{ launch: true, name: 'cold start' }, ...(args.routes || CRAWL_ROUTES).map(crawlRouteStep)];
     script.push({ launch: 'warm', name: 'warm resume' }, { launch: true, name: 'cold relaunch' });
   }
   const blockedJourneys = new Set();
@@ -1445,6 +1505,7 @@ async function main() {
   const bad = report.steps.filter(s => !s.alive).length;
   if (driverErrors) process.exitCode = 1;
   console.log(`Done: ${report.steps.length} steps, ${bad} crashes. Report at ${path.join(ex.out, 'report.md')}`);
+  if (report.steps.some(step => step.routeDestination && !step.routeDestination.verified)) process.exitCode = 1;
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {

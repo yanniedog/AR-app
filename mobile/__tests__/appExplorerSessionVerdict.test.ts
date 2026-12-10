@@ -380,10 +380,10 @@ describe('session empty states', () => {
     expect(errorState([screen, node(text), node('Saved'), node('Rates'), node('Market')])).toBeNull();
   });
 
-  it.each(['Unavailable', 'Schedule unavailable'])('accepts %s as a Market/RBA status fact', text => {
+  it('accepts Schedule unavailable as an RBA status fact', () => {
     expect(errorState([
-      screen, node('Market'), node('Cash rate'), node('4.85%'), node('Next decision'), node(text),
-      node('Bank behaviour'), node('Bank response'), node('RBA'),
+      screen, node('RBA'), node('Last confirmed cash rate'), node('4.85%'),
+      node('Next RBA decision'), node('Schedule unavailable'), node('Source'),
     ])).toBeNull();
   });
 
