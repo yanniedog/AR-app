@@ -31,14 +31,29 @@ def github(path, paginate=False):
 
 
 def choose(files):
-    shared = {'.github/workflows/financial-driver-prequalification.yml', *(PREFIX + n for n in (
-        'paired_financial_android.py', 'paired_financial_measure.py', 'paired_financial_public_seed.py',
-        'paired_financial_prequal.py', 'paired_financial_capture.sh'))}
+    shared = {'.github/workflows/financial-driver-prequalification.yml',
+              'scripts/lib/paired-financial-plan.mjs',
+              'scripts/lib/paired-financial-scope.mjs',
+              'scripts/lib/financial-prequalification.mjs',
+              'scripts/lib/paired-savings-candidate.mjs',
+              *(PREFIX + n for n in (
+                  'paired_financial_android.py', 'paired_financial_measure.py', 'paired_financial_public_seed.py',
+                  'paired_financial_prequal.py', 'paired_financial_capture.sh'))}
     if shared.intersection(files):
         return list(CASES)
-    return [pr for pr, (_, module) in CASES.items() if PREFIX + module + '.py' in files or
-            (pr == 721 and any(f == 'scripts/lib/paired-tcu-scope.mjs' or
-                               f.startswith((PREFIX+'tcu-fixtures/',PREFIX+'paired_financial_tcu_')) for f in files))]
+    selected = [pr for pr, (_, module) in CASES.items() if PREFIX + module + '.py' in files or
+                (pr == 721 and any(f == 'scripts/lib/paired-tcu-scope.mjs' or
+                                   f.startswith((PREFIX + 'tcu-fixtures/', PREFIX + 'paired_financial_tcu_'))
+                                   for f in files))]
+    # Unclassified paired-financial tooling can change evidence helpers without
+    # matching a case module. Require the full reference matrix instead of an
+    # empty plan that the protected receipt would treat as success.
+    tooling = [f for f in files if f.startswith(PREFIX)
+               and Path(f).name != 'README.md'
+               and not Path(f).name.startswith('test_')]
+    if tooling and not selected:
+        return list(CASES)
+    return selected
 
 
 WORKFLOW = '.github/workflows/financial-driver-prequalification.yml'

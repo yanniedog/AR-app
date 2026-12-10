@@ -163,7 +163,7 @@ def inspect_rows(frame, core_rows, mode, section):
             if n.get("class") == "android.widget.ScrollView"
             and n.get("scrollable") == "true"
             and bounds(n)[0] <= box[0] < box[2] <= bounds(n)[2]
-            and bounds(n)[1] < box[1] < box[3] < bounds(n)[3]
+            and bounds(n)[1] < box[1] < box[3] <= bounds(n)[3]
         ]
         if len(title) != 1 or len(bodies) != 1 or box[3] - box[1] < 110:
             continue
@@ -360,7 +360,7 @@ def run(behavior, directory, core):
                     for r in core["sections"][section]["rates"]
                 }
                 seen = {}
-                for page in range(12):
+                for page in range(18):
                     frame = wait_rows(native, section, label, core_rows, mode)
                     if section == "Mortgage" and any(
                         (n.get("text") or "").startswith("Eligibility unverified")

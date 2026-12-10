@@ -65,3 +65,6 @@ class DriverReference(unittest.TestCase):
         for path in ('scripts/lib/paired-tcu-scope.mjs', prequal.PREFIX + 'paired_financial_tcu_render.cjs',
                      prequal.PREFIX + 'paired_financial_tcu_expected.json'):
             self.assertEqual(prequal.choose([path]), [721])
+        self.assertEqual(prequal.choose([prequal.PREFIX + 'paired_financial_candidate.py']), list(prequal.CASES))
+        self.assertEqual(prequal.choose([prequal.PREFIX + 'test_paired_financial_measure.py']), [])
+        self.assertEqual(prequal.choose(['scripts/lib/paired-financial-plan.mjs']), list(prequal.CASES))

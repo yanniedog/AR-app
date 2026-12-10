@@ -215,7 +215,10 @@ test.each([4, 5])('an empty standard Savings view previews only the first four o
   act(() => { tree = TestRenderer.create(<Search />); });
   try {
     const list = tree.root.findByType('FlashList' as any);
-    expect(list.props.data).toHaveLength(0);
+    // Outside-standard preview rows mount as FlashList data so native scrolling
+    // can bring each card into the accessibility tree.
+    expect(list.props.data.map((row: RateRow) => row.product_key))
+      .toEqual(matches.slice(0, 4).map(row => row.product_key));
     const cards = tree.root.findAllByType('ProductCard' as any);
     expect(cards.map((card: any) => card.props.row.product_key)).toEqual(matches.slice(0, 4).map(row => row.product_key));
     act(() => cards[0].props.onPress());

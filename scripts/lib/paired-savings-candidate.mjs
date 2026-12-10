@@ -3,15 +3,12 @@ const workflow = 'savings-catalogue-candidate.yml';
 const positive = (value) => Number.isSafeInteger(value) && value > 0;
 const complete = (list, field) => Array.isArray(list?.[field]) && list.total_count === list[field].length;
 
-export function savingsCandidateVerified(identity, read) {
-  const { sha, baseSha, repo, number } = identity;
+export function latestPullRequestWorkflow({ sha, baseSha, repo, number, headRef }, workflow, read) {
   const path = '.github/workflows/' + workflow;
-  const file = read('contents/' + path + '?ref=' + sha);
-  if (file?.sha !== recipe) return false;
   const listing = read(
     'actions/workflows/' + workflow + '/runs?event=pull_request&head_sha=' + sha + '&per_page=100',
   );
-  if (!complete(listing, 'workflow_runs')) return false;
+  if (!complete(listing, 'workflow_runs')) return null;
   const runs = listing.workflow_runs.filter(
     (r) =>
       r.head_sha === sha &&
@@ -19,9 +16,20 @@ export function savingsCandidateVerified(identity, read) {
       r.path === path &&
       r.head_repository?.full_name === repo &&
       r.repository?.full_name === repo &&
-      r.pull_requests?.some((pr) => pr.number === number && pr.head?.sha === sha && pr.base?.sha === baseSha),
+      (!headRef || r.head_branch === headRef) &&
+      r.pull_requests?.some(pr => pr.number === number && pr.head?.sha === sha && pr.base?.sha === baseSha),
   );
-  const run = runs.reduce((latest, next) => !latest || next.run_number > latest.run_number ? next : latest, null);
+  // Exact PR/base/head identity is required before picking the latest run so a
+  // newer attempt for another base cannot hide a still-valid qualification.
+  return runs.reduce((prior, next) => !prior || next.run_number > prior.run_number ? next : prior, null);
+}
+
+export function savingsCandidateVerified(identity, read) {
+  const { sha } = identity;
+  const path = '.github/workflows/' + workflow;
+  const file = read('contents/' + path + '?ref=' + sha);
+  if (file?.sha !== recipe) return false;
+  const run = latestPullRequestWorkflow(identity, workflow, read);
   if (
     !run ||
     !positive(run.id) ||

@@ -5,6 +5,10 @@ on:
     paths:
       - '.github/workflows/financial-driver-prequalification.yml'
       - 'scripts/lib/paired-tcu-scope.mjs'
+      - 'scripts/lib/paired-financial-plan.mjs'
+      - 'scripts/lib/paired-financial-scope.mjs'
+      - 'scripts/lib/financial-prequalification.mjs'
+      - 'scripts/lib/paired-savings-candidate.mjs'
       - 'mobile/tools/paired-financial/**'
 permissions:
   contents: read
@@ -16,6 +20,7 @@ concurrency:
 
 jobs:
   inputs:
+    name: Plan financial driver prequalification
     if: github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     outputs:
@@ -25,7 +30,7 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.sha }}
           persist-credentials: false
-      - name: Select the exact feature commits and freeze the public edition once
+      - name: Select the exact feature commits
         id: plan
         env:
           GH_TOKEN: ${{ github.token }}
@@ -36,7 +41,9 @@ jobs:
           mkdir evidence
           python3 mobile/tools/paired-financial/paired_financial_prequal.py plan evidence
           echo "matrix=$(jq -c . evidence/plan.json)" >> "$GITHUB_OUTPUT"
-          python3 mobile/tools/paired-financial/paired_financial_measure.py prepare evidence/sources
+      - name: Freeze the public edition for the selected feature commits
+        if: steps.plan.outputs.matrix != '{"include":[]}'
+        run: python3 mobile/tools/paired-financial/paired_financial_measure.py prepare evidence/sources
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: driver-prequalification-inputs-${{ github.run_attempt }}
@@ -82,7 +89,16 @@ jobs:
           npx --no-install expo prebuild --platform android --no-install
           cd android
           chmod +x gradlew
-          NODE_ENV=production ./gradlew :app:assembleRelease -PreactNativeArchitectures=x86_64 --no-daemon --max-workers=2
+          # Parallel reference builds can hit Maven Central 429s for shared
+          # Gradle plugin deps. Retry the assemble without changing inputs.
+          for attempt in 1 2 3 4; do
+            if NODE_ENV=production ./gradlew :app:assembleRelease -PreactNativeArchitectures=x86_64 --no-daemon --max-workers=2; then
+              exit 0
+            fi
+            echo "assembleRelease failed on attempt ${attempt}; waiting before retry"
+            sleep $((attempt * 25))
+          done
+          exit 1
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         if: matrix.cacheId != 0
         with:

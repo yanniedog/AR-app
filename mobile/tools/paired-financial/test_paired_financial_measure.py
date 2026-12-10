@@ -72,6 +72,46 @@ class FrozenSources(unittest.TestCase):
                 observe(replay)
                 replay.fetch_live.assert_not_called()
 
+    def test_delivery_gateway_failures_are_retained_before_offline_replay(self):
+        url = measure.rate_sources.DELIVERY + 'app-payload-latest/dates-index.json'
+        for final_status in (200, 504):
+            with self.subTest(final_status=final_status), tempfile.TemporaryDirectory() as directory:
+                path = Path(directory)
+                archive = measure.SourceArchive(path, True)
+                archive.fetch_live = Mock(side_effect=[(502, b'first'), (503, b'second'), (final_status, b'last')])
+
+                def observe(current):
+                    if final_status == 200:
+                        self.assertEqual(current.fetch(url), b'last')
+                    else:
+                        with self.assertRaisesRegex(ValueError, 'HTTP 504 body'):
+                            current.fetch(url)
+
+                with patch.object(measure.time, 'sleep') as sleep:
+                    observe(archive)
+                self.assertEqual([call.args for call in sleep.call_args_list], [(1,), (2,)])
+                record, = archive.index.values()
+                retries = record['transportFailures']
+                self.assertEqual([r['httpStatus'] for r in retries], [502, 503])
+                self.assertEqual([(path / 'bodies' / r['sha256']).read_bytes() for r in retries], [b'first', b'second'])
+                measure.write(path / 'requests.json', archive.index)
+                replay = measure.SourceArchive(path, False)
+                replay.fetch_live = Mock(side_effect=AssertionError('unexpected request'))
+                observe(replay)
+                replay.fetch_live.assert_not_called()
+
+    def test_other_http_responses_remain_single_observations(self):
+        for url, status, public_bank in [
+                (measure.rate_sources.DELIVERY + 'asset', 403, False),
+                ('https://bank.example/rate', 502, True),
+                ('https://provider.example/rate', 503, False)]:
+            with self.subTest(url=url), tempfile.TemporaryDirectory() as directory:
+                archive = measure.SourceArchive(Path(directory), True)
+                archive.fetch_live = Mock(return_value=(status, b'refused'))
+                with self.assertRaisesRegex(ValueError, f'HTTP {status} body'):
+                    archive.fetch(url, public_bank=public_bank)
+                archive.fetch_live.assert_called_once()
+
     def test_only_temporary_dns_retries_and_revalidates_all_addresses_before_connecting(self):
         getaddr = measure.socket.getaddrinfo
         timeout = measure.socket.gaierror(measure.socket.EAI_AGAIN, 'Temporary failure in name resolution')

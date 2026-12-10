@@ -27,6 +27,22 @@ class SavingsEvidenceTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             visible_quotes(frame, rows)
 
+    def test_clipped_rate_card_attributes_without_rate_save(self):
+        card = ET.Element("node", {
+            "resource-id": "rate-card-Savings",
+            "content-desc": "Affinity Savers, Geelong Bank, Rate 4.85%, Ongoing · $2k–$100k, Tier #2",
+        })
+        frame = Frame(card, [card], 720, 1600, False, None, None, None)
+        rows = {
+            ("Geelong|Affinity", 1): {"product_name": "Affinity Savers", "rate": "0.01"},
+            ("Geelong|Affinity", 2): {"product_name": "Affinity Savers", "rate": "0.0485"},
+            ("Other|Account", 1): {"product_name": "Other", "rate": "0.01"},
+        }
+        self.assertEqual(visible_quotes(frame, rows)[("Geelong|Affinity", 2)]["percent"], "4.85")
+        card.set("content-desc", "Affinity Savers, Geelong Bank, Rate 4.84%, Ongoing")
+        with self.assertRaises(ValueError):
+            visible_quotes(frame, rows)
+
 
 if __name__ == "__main__":
     unittest.main()

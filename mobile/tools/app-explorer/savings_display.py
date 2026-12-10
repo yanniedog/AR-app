@@ -76,8 +76,10 @@ def norm_search_text(value):
 def dismiss_covering_overlay(nodes, xml, archive, attempt, prefix='open'):
     """Clear sheets/settings that cover Rates/catalogue controls.
 
-    Update banners are intentionally not handled here: a sticky downloading banner
-    must not starve catalogue navigation when open-deposit-catalogue is already visible.
+    Update banners are intentionally not handled here during open_tiers: a sticky
+    downloading banner must not starve catalogue navigation when
+    open-deposit-catalogue is already visible. During select_precise_tier the
+    banner is dismissed separately so Install cannot cover the tier list.
     A finished native Alert ("Update failed" / OK) does block the catalogue and must
     be cleared; KEYCODE_BACK alone leaves that dialog up during precision selection.
     """
@@ -356,6 +358,15 @@ def select_precise_tier(row, rows, source, stem):
             attempt += 1
             xml, nodes = hierarchy()
             if dismiss_covering_overlay(nodes, xml, archive, attempt, prefix='select'):
+                continue
+            # Keep Install from opening the package-installer permission screen
+            # while this loop is hunting a specific tier under a live update banner.
+            dismiss_update = next((n for n in nodes if n.get('content-desc') == 'Dismiss update banner'
+                                   and n.get('clickable') == 'true' and n.get('enabled') == 'true'), None)
+            if dismiss_update:
+                archive.writestr(f'select-{attempt:03}-dismiss-update.xml', xml)
+                tap(dismiss_update)
+                time.sleep(0.4)
                 continue
             bodies = [n for n in nodes if resource(n).startswith(prefix)]
             inputs = [n for n in nodes if n['class'] == 'android.widget.EditText' and n['text'] == (search[0] if search else 'Search')]
