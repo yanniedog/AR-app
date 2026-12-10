@@ -194,6 +194,16 @@ class CatalogueNavigation(TestCase):
         self.assertEqual([call.args[0] for call in tap.call_args_list], [close, products, tiers])
         self.assertTrue(any(call.args[0] == 'open-001-close-account.xml' for call in archives.writestr.call_args_list))
 
+    def test_dismiss_covering_overlay_clears_update_failed_alert(self):
+        title = node('com.eyex.australianrates:id/alert_title', text='Update failed')
+        ok = node('android:id/button1', text='OK', clickable='true')
+        archives = Mock()
+        with patch.object(census, 'tap') as tap, patch.object(census.time, 'sleep'):
+            cleared = census.dismiss_covering_overlay([title, ok], b'<alert/>', archives, 5, prefix='select')
+        self.assertTrue(cleared)
+        self.assertEqual(tap.call_args_list[0].args[0], ok)
+        self.assertTrue(any(call.args[0] == 'select-005-update-failed.xml' for call in archives.writestr.call_args_list))
+
 
 class UnpricedSavingsIdentity(TestCase):
     def test_wrong_or_unrendered_edition_cannot_supply_unpriced_cards(self):

@@ -187,6 +187,13 @@ function looksLoading(nodes) {
 const systemDialogs = [];
 /** Dismiss system "isn't responding" dialogs; an ANR in this app is recorded as a finding. */
 function dismissSystemDialog(nodes) {
+  const updateFailed = nodes.find(n => n.text === 'Update failed' && n.id === 'alert_title');
+  if (updateFailed) {
+    const ok = findNode(nodes, { id: 'button1' }) || findNode(nodes, 'OK');
+    systemDialogs.push({ at: new Date().toISOString(), text: updateFailed.text, ours: true });
+    if (ok) sh(`input tap ${centre(ok).join(' ')}`);
+    return true;
+  }
   const anr = nodes.find(n => /isn.t responding/i.test(n.text));
   if (!anr) return false;
   const ours = /australian ?rates|ar app/i.test(anr.text);
