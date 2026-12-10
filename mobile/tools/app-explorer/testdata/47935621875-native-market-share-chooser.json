@@ -1,0 +1,42 @@
+{
+  "runId": 47935621875,
+  "step": 130,
+  "nodes": [
+    {
+      "text": "Sharing text",
+      "desc": "",
+      "id": "headline",
+      "cls": "TextView",
+      "clickable": false,
+      "scrollable": false,
+      "checked": false,
+      "selected": false,
+      "enabled": true,
+      "pkg": "com.android.intentresolver",
+      "bounds": [
+        32,
+        822,
+        224,
+        871
+      ]
+    },
+    {
+      "text": "Changes · Savings · 7 days · 1 Dec 2026 – 8 Dec 2026 · Banks · 29 · Increase 26 · Decrease 0 · Mixed 3 · Omitted 33 · Source: 8 Dec 2026 · 8 Dec 2026 · CommBank · Savings · Increase · Average +150.0 bps · 2 products · 8 Dec 2026 · Fire Service Credit Union · Savings · Increase · Average +25.0 bps · 3 products · 8 Dec 2026 · First Option Bank · Savings · Increase · Average +180.0 bps · 1 products · 7 Dec 2026 · First Option Bank · Savings · Mixed · Average −77.5 bps · 2 products · 6 Dec 2026 · First Option Bank · Savings · Decrease · Average −25.0 bps · 1 products · 6 Dec 2026 · Police Credit Union Ltd · Savings · Increase · Average +25.0 bps · 1 products · 5 Dec 2026 · CommBank · Savings · Decrease · Average −150.0 bps · 2 products · 5 Dec 2026 · First Option Bank · Savings · Increase · Average +180.0 bps · 1 products",
+      "desc": "",
+      "id": "content_preview_text",
+      "cls": "TextView",
+      "clickable": false,
+      "scrollable": false,
+      "checked": false,
+      "selected": false,
+      "enabled": true,
+      "pkg": "com.android.intentresolver",
+      "bounds": [
+        48,
+        919,
+        576,
+        1023
+      ]
+    }
+  ]
+}

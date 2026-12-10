@@ -406,6 +406,13 @@ describe('session empty states', () => {
       action: false,
     });
   });
+
+  it('still detects the Data unavailable overlay', () => {
+    expect(errorState([screen, node('Data unavailable'), node('Rates'), node('Market')])).toEqual({
+      text: 'Data unavailable',
+      action: false,
+    });
+  });
 });
 
 describe('scroll-boundary probe liveness', () => {
@@ -482,6 +489,24 @@ describe('session script', () => {
     for (const s of steps.slice(1)) expect(Number(s.think)).toBeGreaterThanOrEqual(800);
   });
 
+  it('checks the Market navigation journeys before scrolling to the share control', () => {
+    // Candidate run 47961975872: a failed scroll search left the top-level
+    // Market controls offscreen, and reopening /market retained that offset.
+    const names = steps.map(s => s.name);
+    const shareIndex = names.indexOf('verify and dismiss native Market changes share');
+    expect(shareIndex).toBeGreaterThan(names.indexOf('return from bank response fact sheet'));
+    expect(shareIndex).toBeGreaterThan(names.indexOf('back from rba'));
+    expect(names.slice(shareIndex - 2, shareIndex)).toEqual([
+      'collapse market movers before sharing', 'collapse customer benefit before sharing',
+    ]);
+    expect(steps[shareIndex]).toMatchObject({
+      scroll: true, scrollFraction: 0.25,
+      tap: { id: 'market-changes-share', clickable: true },
+      then: { id: 'market-changes-share', clickable: true },
+    });
+    expect(names.slice(shareIndex + 1)).not.toContain('return to Market overview after share');
+  });
+
   it('asserts where each main navigation lands', () => {
     for (const n of ['open Rates from Market', 'open product', 'back to rates', 'back from lenders', 'open market', 'open rba', 'back from rba', 'return to rates']) {
       const s = steps.find(x => x.name === n) as Record<string, unknown>;
@@ -520,6 +545,36 @@ describe('destination settle', () => {
       [node('Market'), node('Saved', { cls: 'Button', clickable: true })],
       [node('Market'), node('Saved', { cls: 'Button', clickable: true })],
     )).toBe(false);
+  });
+
+  it('gives empty Saved Savings search a destination settle budget after IME work', () => {
+    // nativeRelease on #784 twice timed out settle on this type step under slow
+    // UI dumps while the same-head candidate-session passed when dumps were fast.
+    const journey = JSON.parse(fs.readFileSync(path.join(dir, 'scripts', 'journeys.json'), 'utf8'));
+    const emptySearch = journey.find((entry: {name: string}) => entry.name === 'narrow saved accounts to an empty search');
+    expect(emptySearch).toMatchObject({
+      type: 'NoMatchingSavingsAccount',
+      dismissKeyboard: true,
+      settleTimeoutMs: 60000,
+      then: [{ contains: 'Visible rates: 0' }, { label: 'Clear search', clickable: true }],
+    });
+    expect(destinationReached(
+      emptySearch,
+      [node('Search rates or banks', { clickable: true }), node('After saved requirements:')],
+      [node('Visible rates: 0'), node('Clear search', { clickable: true, cls: 'Button' })],
+    )).toBe(true);
+  });
+
+  it('gives restore home loans rates a settle budget after deep-link recovery', () => {
+    // After empty-search settle was fixed, nativeRelease timed out the next open
+    // step under slow dumps (default 20s) even though Home loans + Comparison
+    // rate were already on the final hierarchy.
+    const journey = JSON.parse(fs.readFileSync(path.join(dir, 'scripts', 'journeys.json'), 'utf8'));
+    expect(journey.find((entry: {name: string}) => entry.name === 'restore home loans rates')).toMatchObject({
+      open: '/browse?section=Mortgage',
+      settleTimeoutMs: 60000,
+      then: [{ label: 'Home loans', selected: true }, { contains: ', Comparison rate', clickable: true }],
+    });
   });
 });
 
@@ -637,4 +692,87 @@ it('dismisses the search keyboard before the Saved journey that it blocked in ru
   expect(journey.find((entry: {name: string}) => entry.name === steps[0].name)).toMatchObject({
     type: 'Macquarie', dismissKeyboard: true, then: { label: 'Clear search', clickable: true },
   });
+});
+
+it('recognises the real Android share chooser and receipt that interrupted run 47777959091', () => {
+  const capture = JSON.parse(fs.readFileSync(path.join(dir, 'testdata', '47777959091-native-share-chooser.json'), 'utf8'));
+  const code = `import { nativeShareChooserEvidence } from ${JSON.stringify(driverUrl)};
+const nodes = JSON.parse(process.argv[1]);
+console.log(JSON.stringify([nativeShareChooserEvidence(nodes), nativeShareChooserEvidence(nodes.filter(node => node.id !== 'content_preview_text')), nativeShareChooserEvidence(nodes.filter(node => node.id !== 'headline'))]));`;
+  const result = JSON.parse(execFileSync(process.execPath, ['--input-type=module', '-e', code, JSON.stringify(capture.nodes)], { encoding: 'utf8' }));
+  expect(result).toEqual([
+    { package: 'com.android.intentresolver', headline: 'Sharing text', receiptVerified: true },
+    { package: 'com.android.intentresolver', headline: 'Sharing text', receiptVerified: false },
+    null,
+  ]);
+});
+
+it('recognises the actual Market changes Sharesheet from run 47935621875 without retaining recipient data', () => {
+  const capture = JSON.parse(fs.readFileSync(path.join(dir, 'testdata', '47935621875-native-market-share-chooser.json'), 'utf8'));
+  const code = `import { nativeShareChooserEvidence } from ${JSON.stringify(driverUrl)};
+const nodes = JSON.parse(process.argv[1]);
+console.log(JSON.stringify([nativeShareChooserEvidence(nodes, 'market-changes'), nativeShareChooserEvidence(nodes, 'bank-response')]));`;
+  const result = JSON.parse(execFileSync(process.execPath, ['--input-type=module', '-e', code, JSON.stringify(capture.nodes)], { encoding: 'utf8' }));
+  expect(result).toEqual([
+    { package: 'com.android.intentresolver', headline: 'Sharing text', receiptVerified: true },
+    { package: 'com.android.intentresolver', headline: 'Sharing text', receiptVerified: false },
+  ]);
+});
+
+
+it('renders a capture-free native share return failure without inventing diagnostics', () => {
+  // The real Android chooser in run 47935621875 supplies the receipt facts;
+  // the failure path deliberately withholds screenshot/hierarchy/log/frame data.
+  const capture = JSON.parse(fs.readFileSync(path.join(dir, 'testdata', '47935621875-native-market-share-chooser.json'), 'utf8'));
+  const code = `import { nativeShareChooserEvidence, renderMarkdown } from ${JSON.stringify(driverUrl)};
+const evidence = nativeShareChooserEvidence(JSON.parse(process.argv[1]), 'market-changes');
+const name = 'verify and dismiss native Market changes share';
+const step = { n: 40, name, session: true, alive: true, nativeShareEvidence: evidence,
+  captureWithheld: true, error: 'Native share return screen not verified' };
+console.log(renderMarkdown({ mode: 'session', steps: [step] }, { version: '1.0.521', byName: new Map([[name, { settleMs: 16 }]]) }));`;
+  const markdown = execFileSync(process.execPath, ['--input-type=module', '-e', code, JSON.stringify(capture.nodes)], { encoding: 'utf8' });
+  expect(markdown).toContain('step failures 1');
+  expect(markdown).toContain('Native share return screen not verified');
+  expect(markdown).toContain('capture withheld: return screen unverified');
+  expect(markdown).not.toMatch(/undefined|NaN|CRASH|Sharing text/);
+});
+
+
+it('blocks every remaining real session, journey, crawl and audit step after a withheld share capture', () => {
+  // Use the actual Market share receipt from released run 47935621875 and
+  // the checked-in walkthrough. Only the recovery outcome is varied.
+  const chooser = JSON.parse(fs.readFileSync(path.join(dir, 'testdata', '47935621875-native-market-share-chooser.json'), 'utf8'));
+  const session = JSON.parse(fs.readFileSync(path.join(dir, 'scripts', 'session.json'), 'utf8'));
+  const journeys = JSON.parse(fs.readFileSync(path.join(dir, 'scripts', 'journeys.json'), 'utf8'));
+  const shareIndex = session.findIndex((step: {nativeShare?: {kind: string}}) => step.nativeShare?.kind === 'market-changes');
+  const script = [...session.slice(shareIndex), ...journeys, { open: '/search', name: '/search' }, { audit: 'live' }];
+  const code = `import { executeScript, nativeShareChooserEvidence, renderMarkdown } from ${JSON.stringify(driverUrl)};
+const [nodes, script] = JSON.parse(process.argv[1]);
+const evidence = nativeShareChooserEvidence(nodes, 'market-changes');
+const result = [];
+for (const throws of [false, true]) {
+  const visited = [];
+  const ex = { steps: [], captureBlocked: false, run(step) {
+    visited.push(step.name);
+    if (visited.length !== 1) throw new Error('Unexpected subsequent execution');
+    this.captureBlocked = true;
+    if (throws) throw new Error('Native share return screen not verified');
+    const record = { n: 1, name: step.name, alive: true, nativeShareEvidence: evidence,
+      captureWithheld: true, error: 'Native share return screen not verified' };
+    this.steps.push(record);
+    return record;
+  }};
+  const coverage = await executeScript(ex, script, () => true);
+  result.push({ ...coverage, visited, steps: ex.steps, markdown: renderMarkdown({mode:'full', steps:ex.steps, ...coverage}) });
+}
+console.log(JSON.stringify(result));`;
+  const results = JSON.parse(execFileSync(process.execPath, ['--input-type=module', '-e', code, JSON.stringify([chooser.nodes, script])], { encoding: 'utf8' }));
+  for (const result of results) {
+    expect(result.visited).toEqual(['verify and dismiss native Market changes share']);
+    expect(result.steps).toHaveLength(1);
+    expect(result.steps[0]).toMatchObject({ captureWithheld: true });
+    expect(result.abort.skippedSteps).toBe(script.length - 1);
+    expect(Object.values(result.journeyCoverage).reduce((sum: number, v: unknown) => sum + (v as {blocked: number}).blocked, 0)).toBe(journeys.length);
+    expect(result.markdown).toContain('Run aborted: Native share return screen not verified');
+  }
 });

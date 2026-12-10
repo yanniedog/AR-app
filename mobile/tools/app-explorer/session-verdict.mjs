@@ -152,6 +152,7 @@ export function renderOutcome(verdict) {
 
 export function renderSessionCoverage(report) {
   const lines = [];
+  if (report.abort) lines.push(`**Run aborted: ${report.abort.reason} on ${report.abort.step}; ${report.abort.skippedSteps} remaining script steps not executed**`, '');
   const steps = report.steps || [];
   const launch = steps.findIndex(step => step.session && step.name === 'open app');
   if (launch >= 0) {
