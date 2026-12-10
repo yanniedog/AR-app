@@ -1,5 +1,6 @@
 """Run only on a fresh, disposable userdebug emulator with the signed APK installed."""
 import argparse
+from decimal import Decimal
 import json
 import os
 from pathlib import Path
@@ -13,6 +14,49 @@ PACKAGE = "com.eyex.australianrates"
 ROOT = f"/data/user/0/{PACKAGE}"
 CACHE = f"{ROOT}/files/payload"
 LOG = f"{ROOT}/files/logs/ar-local.log"
+
+
+def activity_launch_observation(output):
+    """Android's -W timeout is an incomplete observation, not a launch verdict."""
+    status = re.search(r"(?m)^Status:\s*(\S+)\s*$", output)
+    activity = re.search(r"(?m)^Activity:\s*(\S+)\s*$", output)
+    wait = re.search(r"(?m)^WaitTime:\s*(\d+)\s*$", output)
+    if not status or status[1] not in ("ok", "timeout") or not activity or activity[1] != PACKAGE + "/.MainActivity":
+        raise RuntimeError(f"Activity launch failed: {output}")
+    return {"status": status[1], "activity": activity[1],
+            "activity_wait_ms": int(wait[1]) if wait else None}
+
+
+def precise_epoch(value):
+    # Android date and logcat must use at least microsecond resolution. Do not
+    # round to a whole second or use binary floating-point timestamps.
+    if not re.fullmatch(r"\d+\.\d{6,9}", value):
+        raise RuntimeError(f"Expected a subsecond Android epoch timestamp: {value!r}")
+    return Decimal(value)
+
+
+def event_at_or_after(timestamp, started_after):
+    return precise_epoch(timestamp) >= precise_epoch(started_after)
+
+
+def fresh_app_failure(events, started_after):
+    """Only post-launch Android crash/ANR events for this package count."""
+    for line in events.splitlines():
+        if not re.search(r"\bam_(?:anr|crash)\s*:", line) or not re.search(
+                rf"(?<![\w.]){re.escape(PACKAGE)}(?=[:,\s\]])", line):
+            continue
+        timestamp = re.match(r"^\s*(\d+(?:\.\d+)?)\s", line)
+        if not timestamp:
+            raise RuntimeError("Could not establish the timestamp of an app crash/ANR event")
+        if event_at_or_after(timestamp[1], started_after):
+            return line
+    return None
+
+
+def foreground_activity(output):
+    return bool(re.search(
+        rf"(?m)^\s*(?:topResumedActivity|mResumedActivity)\s*[:=].*?{re.escape(PACKAGE)}/\.MainActivity(?:\s|}})",
+        output))
 
 
 class Device:
@@ -51,19 +95,39 @@ class Device:
         raise TimeoutError(f"Expected network {switch}: airplane={mode!r}, default={active[1] if active else 'unknown'}")
 
     def start(self):
+        started_after = self.shell("date", "+%s.%N")
+        precise_epoch(started_after)
         launch = self.shell("am", "start", "-W", "--user", "0", "-n", PACKAGE + "/.MainActivity")
-        if not re.search(r"(?m)^Status:\s*ok\s*$", launch):
-            raise RuntimeError(f"Activity launch failed: {launch}")
+        return {**activity_launch_observation(launch), "started_after_epoch_seconds": started_after}
+
+    def app_failure(self, started_after):
+        events = self.shell("logcat", "-d", "-b", "events", "-v", "epoch", "-v", "usec",
+                            "-s", "am_anr:I", "am_crash:I")
+        return fresh_app_failure(events, started_after)
 
     def stop(self):
         self.shell("am", "force-stop", PACKAGE)
 
-    def wait_for_app(self, stage, markers, metrics, timeout=600):
+    def wait_for_app(self, stage, markers, metrics, launch, timeout=600):
         deadline = time.monotonic() + timeout
-        pid = self.shell("pidof", "-s", PACKAGE, check=False)
-        peak = metrics[stage] = {"sampled_peak_pss_kib": 0, "sampled_peak_disk_kib": 0}
+        pid = None
+        log = ""
+        peak = metrics[stage] = {"sampled_peak_pss_kib": 0, "sampled_peak_disk_kib": 0,
+                                 "launch": launch, "foreground_verified": False}
         while time.monotonic() < deadline:
-            if not pid or self.shell("pidof", "-s", PACKAGE, check=False) != pid:
+            failure = self.app_failure(launch["started_after_epoch_seconds"])
+            if failure:
+                raise RuntimeError(f"{stage}: Android reported app crash or ANR: {failure}")
+            observed_pid = self.shell("pidof", "-s", PACKAGE, check=False)
+            if pid is None and not observed_pid:
+                # -W may return timeout before the runtime establishes a PID.
+                # Require actual evidence within the same existing stage budget.
+                time.sleep(4)
+                continue
+            if pid is None:
+                pid = observed_pid
+                peak["pid"] = pid
+            elif observed_pid != pid:
                 crash = self.shell("logcat", "-d", "-b", "crash", "-t", "50", check=False)
                 exits = self.shell("dumpsys", "activity", "exit-info", PACKAGE, check=False)
                 raise RuntimeError(f"{stage}: app process died or restarted. {crash[-2000:]} {exits[:1800]}")
@@ -80,9 +144,17 @@ class Device:
             if all(marker in log for marker in markers):
                 if not peak["sampled_peak_pss_kib"] or not used:
                     raise RuntimeError(f"{stage}: missing device memory or storage measurements")
-                return
+                # The native wait receipt alone cannot stand in for the actual
+                # resumed app plus all original publication and resource proofs.
+                if foreground_activity(self.shell("dumpsys", "activity", "activities")):
+                    failure = self.app_failure(launch["started_after_epoch_seconds"])
+                    if failure or self.shell("pidof", "-s", PACKAGE, check=False) != pid:
+                        raise RuntimeError(f"{stage}: app failed before foreground verification: {failure or 'PID changed'}")
+                    peak["foreground_verified"] = True
+                    return
             time.sleep(4)
-        raise TimeoutError(f"{stage}: missing log evidence: {[marker for marker in markers if marker not in log]}")
+        raise TimeoutError(f"{stage}: incomplete launch evidence: pid={pid}, foreground={peak['foreground_verified']}, "
+                           f"missing log evidence={[marker for marker in markers if marker not in log]}")
 
 
 def run(device, fixture, result):
@@ -124,11 +196,11 @@ def run(device, fixture, result):
     shown = f"payload-run-date: shown={today} core={expected['coreSha']}"
     try:
         device.network(True)
-        device.start()
+        launch = device.start()
         device.wait_for_app("refresh", [
             f"cache hit run_date={prior}", f"payload-run-date: shown={prior} core={expected['previousCoreSha']}",
             f"refresh ok run_date={today} changed=true pending=none", shown,
-        ], result)
+        ], result, launch)
         device.stop()
         meta = json.loads(device.shell("cat", CACHE + "/core-meta.json"))
         if (meta["coreSha"], meta["detailsSha"], meta["manifest"]["payload_revision"]["generation_id"]) != (
@@ -145,9 +217,9 @@ def run(device, fixture, result):
         # Force a real details-cache read on cold start, independent of the precomputed filter index.
         device.shell("rm", "-f", CACHE + "/suitability-index.json", LOG)
         device.network(False)
-        device.start()
+        launch = device.start()
         device.wait_for_app("offline", [f"cache hit run_date={today}", shown,
-            f"details-cache: verified gzip run_date={today} sha={meta['detailsSha']}"], result)
+            f"details-cache: verified gzip run_date={today} sha={meta['detailsSha']}"], result, launch)
     finally:
         primary_error = sys.exc_info()[1]
         try:
@@ -169,6 +241,9 @@ if __name__ == "__main__":
     receipt = {"passed": False}
     try:
         run(Device(args.serial), args.fixture, receipt)
+    except (RuntimeError, ValueError, OSError, subprocess.SubprocessError) as error:
+        receipt["failure_reason"] = str(error)[:3000]
+        raise
     finally:
         args.receipt.write_text(json.dumps(receipt, indent=2))
         print(json.dumps(receipt))
