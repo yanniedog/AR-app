@@ -1,5 +1,6 @@
 """Run only on a fresh, disposable userdebug emulator with the signed APK installed."""
 import argparse
+from decimal import Decimal
 import json
 import os
 from pathlib import Path
@@ -26,6 +27,18 @@ def activity_launch_observation(output):
             "activity_wait_ms": int(wait[1]) if wait else None}
 
 
+def precise_epoch(value):
+    # Android date and logcat must use at least microsecond resolution. Do not
+    # round to a whole second or use binary floating-point timestamps.
+    if not re.fullmatch(r"\d+\.\d{6,9}", value):
+        raise RuntimeError(f"Expected a subsecond Android epoch timestamp: {value!r}")
+    return Decimal(value)
+
+
+def event_at_or_after(timestamp, started_after):
+    return precise_epoch(timestamp) >= precise_epoch(started_after)
+
+
 def fresh_app_failure(events, started_after):
     """Only post-launch Android crash/ANR events for this package count."""
     for line in events.splitlines():
@@ -33,7 +46,9 @@ def fresh_app_failure(events, started_after):
                 rf"(?<![\w.]){re.escape(PACKAGE)}(?=[:,\s\]])", line):
             continue
         timestamp = re.match(r"^\s*(\d+(?:\.\d+)?)\s", line)
-        if not timestamp or float(timestamp[1]) >= started_after:
+        if not timestamp:
+            raise RuntimeError("Could not establish the timestamp of an app crash/ANR event")
+        if event_at_or_after(timestamp[1], started_after):
             return line
     return None
 
@@ -80,12 +95,13 @@ class Device:
         raise TimeoutError(f"Expected network {switch}: airplane={mode!r}, default={active[1] if active else 'unknown'}")
 
     def start(self):
-        started_after = int(self.shell("date", "+%s"))
+        started_after = self.shell("date", "+%s.%N")
+        precise_epoch(started_after)
         launch = self.shell("am", "start", "-W", "--user", "0", "-n", PACKAGE + "/.MainActivity")
         return {**activity_launch_observation(launch), "started_after_epoch_seconds": started_after}
 
     def app_failure(self, started_after):
-        events = self.shell("logcat", "-d", "-b", "events", "-v", "epoch",
+        events = self.shell("logcat", "-d", "-b", "events", "-v", "epoch", "-v", "usec",
                             "-s", "am_anr:I", "am_crash:I")
         return fresh_app_failure(events, started_after)
 
@@ -225,7 +241,7 @@ if __name__ == "__main__":
     receipt = {"passed": False}
     try:
         run(Device(args.serial), args.fixture, receipt)
-    except (RuntimeError, ValueError, TimeoutError, subprocess.SubprocessError) as error:
+    except (RuntimeError, ValueError, OSError, subprocess.SubprocessError) as error:
         receipt["failure_reason"] = str(error)[:3000]
         raise
     finally:
