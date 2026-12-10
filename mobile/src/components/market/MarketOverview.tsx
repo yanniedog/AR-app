@@ -230,16 +230,17 @@ export default function MarketOverview() {
   const openResponse = useCallback(() => {
     router.push({ pathname: '/rba-response', params: { section: activeSection } });
   }, [activeSection]);
+  const prepareShareChanges = useCallback(() => payload ? marketChangesWindowShareText(payload, activeSection) : null, [activeSection, payload]);
   const shareChanges = useCallback(() => {
-    if (!payload) return { unavailableReason: 'Bank observations unavailable' };
     try {
-      const message = marketChangesWindowShareText(payload, activeSection);
+      const message = prepareShareChanges();
+      if (!message) return { unavailableReason: 'Bank observations unavailable' };
       Share.share({ message }).catch((err) => logSwallowedError('market.changes.share', err));
     } catch (err) {
       logSwallowedError('market.changes.share.build', err);
       return { unavailableReason: 'Bank observations unavailable' };
     }
-  }, [activeSection, payload]);
+  }, [prepareShareChanges]);
   const toggleMovers = useCallback(() => {
     if (!payload) return { unavailableReason: 'Bank observations unavailable' };
     setMoversOpen(open => !open);
@@ -253,12 +254,15 @@ export default function MarketOverview() {
     'changes.section.next': changeSection,
     'changes.movers.toggle': toggleMovers,
     'changes.favourability.toggle': toggleFavourability,
-    'changes.share': shareChanges,
+    'changes.share.prepare': () => {
+      if (!prepareShareChanges()) return { unavailableReason: 'Bank observations unavailable' };
+      return undefined;
+    },
     'market.history.open': openHistory,
     'market.outlook.open': openTrends,
     'market.rba.open': openRba,
     'market.response.open': openResponse,
-  }), [changeSection, openHistory, openRba, openResponse, openTrends, shareChanges, toggleFavourability, toggleMovers]);
+  }), [changeSection, openHistory, openRba, openResponse, openTrends, prepareShareChanges, toggleFavourability, toggleMovers]);
   const observation = latestCashRateObservation(calendar, core?.rba ?? [], now);
   const cashRate = observation?.rate ?? null;
   const cashRateDate = observation?.date;

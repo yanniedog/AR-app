@@ -341,12 +341,14 @@ export function BankResponseDashboard({
   }, [active, listMounted, listRevision]);
 
   const openBankRates = useCallback(() => router.push({ pathname: '/bank-rates', params: { section } }), [section]);
-  const shareResponse = useCallback(() => {
-    if (!active) return;
-    Share.share({
-      message: bankResponseWindowShareText(active, section, active.observedThrough, payload),
-    }).catch((err) => logSwallowedError('bank-response.share', err));
+  const prepareShareResponse = useCallback(() => {
+    return active ? bankResponseWindowShareText(active, section, active.observedThrough, payload) : null;
   }, [active, payload, section]);
+  const shareResponse = useCallback(() => {
+    const message = prepareShareResponse();
+    if (!message) return;
+    Share.share({ message }).catch((err) => logSwallowedError('bank-response.share', err));
+  }, [prepareShareResponse]);
   const onToggle = useCallback((provider: string) => {
     setExpandedProvider((current) => current === provider ? null : provider);
   }, []);
@@ -370,14 +372,17 @@ export function BankResponseDashboard({
       setSection(sectionOptions[(index + 1) % sectionOptions.length].value);
     },
     'moves.bank-rates.open': openBankRates,
-    'moves.response.share': shareResponse,
-  }), [decisionIndex, openBankRates, section, sectionOptions, shareResponse, windows]);
+    'moves.response.share.prepare': () => {
+      if (!prepareShareResponse()) return { unavailableReason: 'Bank response share receipt unavailable' };
+      return undefined;
+    },
+  }), [decisionIndex, openBankRates, prepareShareResponse, section, sectionOptions, windows]);
   const auditSurface = usePerformanceAuditSurface({
     id: 'moves.response-chart',
     routeKey: '/rba-response',
     datasetRevision: payload.run_date,
     renderRevision,
-    actions,
+    actions: actions,
   });
   usePerformanceAuditProbe(auditSurface, {
     id: 'bank-response-data',

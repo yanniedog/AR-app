@@ -85,6 +85,12 @@ case "${MODE:-crawl}" in
     node mobile/tools/app-explorer/rate-summary.mjs explorer-out >> explorer-out/report.md
     ;;
 esac
+# The main driver already retained the failure and blocked subsequent captures.
+# Do not start another device-driving test on an unverified chooser foreground.
+if jq -e '.abort != null' explorer-out/report.json >/dev/null 2>&1; then
+  echo "App Explorer aborted; subsequent device checks not executed" >&2
+  exit 1
+fi
 if [[ "${AUDIT:-live}" == live && ( "${MODE:-crawl}" == full || "${MODE:-crawl}" == audit ) ]]; then
   CHECK_LIVE_ANZ_DISCLOSURE=1 REQUIRE_LIVE_ANZ_DISCLOSURE=1 \
     node mobile/tools/app-explorer/selected-rate-audit.mjs || status=1

@@ -74,6 +74,15 @@ class ActivityLaunchEvidenceTest(unittest.TestCase):
                 with self.assertRaises(RuntimeError):
                     upgrade.activity_launch_observation(incomplete)
 
+    def test_stale_native_crash_for_other_pid_is_ignored_once_live_pid_is_known(self):
+        # Real am_crash from candidate job 48573352646 (#784 d3236cf2).
+        start = "1796916389.217988452"
+        crash = ("         1796916405.635048 10725 13504 I am_crash: "
+                 "[10725,0,com.eyex.australianrates,549994052,Native crash,Trap,unknown,0,0]")
+        self.assertIsNotNone(upgrade.fresh_app_failure(crash, start))
+        self.assertIsNone(upgrade.fresh_app_failure(crash, start, pid="12383"))
+        self.assertIsNotNone(upgrade.fresh_app_failure(crash, start, pid="10725"))
+
     def test_become_root_retries_closed_transport_then_confirms_uid(self):
         device = upgrade.Device("emulator-5554")
         calls = []

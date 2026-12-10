@@ -39,8 +39,13 @@ def event_at_or_after(timestamp, started_after):
     return precise_epoch(timestamp) >= precise_epoch(started_after)
 
 
-def fresh_app_failure(events, started_after):
-    """Only post-launch Android crash/ANR events for this package count."""
+def fresh_app_failure(events, started_after, pid=None):
+    """Only post-launch Android crash/ANR events for this package count.
+
+    Once the live PID is known, ignore crash/ANR lines for other PIDs. A timed-out
+    am start -W can leave a native crash for the previous process while a later
+    PID is healthy (candidate job 48573352646: crash pid 10725 vs live 12383).
+    """
     for line in events.splitlines():
         if not re.search(r"\bam_(?:anr|crash)\s*:", line) or not re.search(
                 rf"(?<![\w.]){re.escape(PACKAGE)}(?=[:,\s\]])", line):
@@ -48,6 +53,8 @@ def fresh_app_failure(events, started_after):
         timestamp = re.match(r"^\s*(\d+(?:\.\d+)?)\s", line)
         if not timestamp:
             raise RuntimeError("Could not establish the timestamp of an app crash/ANR event")
+        if pid is not None and not re.search(rf"\bam_(?:anr|crash)\s*:\s*\[{re.escape(str(pid))},", line):
+            continue
         if event_at_or_after(timestamp[1], started_after):
             return line
     return None
@@ -112,15 +119,17 @@ class Device:
         raise TimeoutError(f"Expected network {switch}: airplane={mode!r}, default={active[1] if active else 'unknown'}")
 
     def start(self):
+        # Drop pre-probe crash/ANR lines so only this launch's events remain.
+        self.shell("logcat", "-b", "events", "-c", check=False)
         started_after = self.shell("date", "+%s.%N")
         precise_epoch(started_after)
         launch = self.shell("am", "start", "-W", "--user", "0", "-n", PACKAGE + "/.MainActivity")
         return {**activity_launch_observation(launch), "started_after_epoch_seconds": started_after}
 
-    def app_failure(self, started_after):
+    def app_failure(self, started_after, pid=None):
         events = self.shell("logcat", "-d", "-b", "events", "-v", "epoch", "-v", "usec",
                             "-s", "am_anr:I", "am_crash:I")
-        return fresh_app_failure(events, started_after)
+        return fresh_app_failure(events, started_after, pid)
 
     def stop(self):
         self.shell("am", "force-stop", PACKAGE)
@@ -132,10 +141,12 @@ class Device:
         peak = metrics[stage] = {"sampled_peak_pss_kib": 0, "sampled_peak_disk_kib": 0,
                                  "launch": launch, "foreground_verified": False}
         while time.monotonic() < deadline:
-            failure = self.app_failure(launch["started_after_epoch_seconds"])
+            observed_pid = self.shell("pidof", "-s", PACKAGE, check=False)
+            # Prefer the live PID when filtering crash/ANR lines so a previous
+            # process's native crash cannot fail a healthy successor.
+            failure = self.app_failure(launch["started_after_epoch_seconds"], observed_pid or pid)
             if failure:
                 raise RuntimeError(f"{stage}: Android reported app crash or ANR: {failure}")
-            observed_pid = self.shell("pidof", "-s", PACKAGE, check=False)
             if pid is None and not observed_pid:
                 # -W may return timeout before the runtime establishes a PID.
                 # Require actual evidence within the same existing stage budget.
@@ -164,8 +175,9 @@ class Device:
                 # The native wait receipt alone cannot stand in for the actual
                 # resumed app plus all original publication and resource proofs.
                 if foreground_activity(self.shell("dumpsys", "activity", "activities")):
-                    failure = self.app_failure(launch["started_after_epoch_seconds"])
-                    if failure or self.shell("pidof", "-s", PACKAGE, check=False) != pid:
+                    live = self.shell("pidof", "-s", PACKAGE, check=False)
+                    failure = self.app_failure(launch["started_after_epoch_seconds"], live or pid)
+                    if failure or live != pid:
                         raise RuntimeError(f"{stage}: app failed before foreground verification: {failure or 'PID changed'}")
                     peak["foreground_verified"] = True
                     return

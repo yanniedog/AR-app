@@ -91,7 +91,7 @@ jest.mock('../src/components/passthrough/BankResponseProductMoves', () => ({
   BankResponseProductMoves: 'BankResponseProductMoves',
 }));
 jest.mock('../src/hooks/usePerformanceAuditReadiness', () => ({
-  usePerformanceAuditSurface: () => null,
+  usePerformanceAuditSurface: jest.fn(() => null),
   usePerformanceAuditProbe: jest.fn(),
 }));
 
@@ -171,6 +171,11 @@ describe('bank list', () => {
     const share = jest.spyOn(Share, 'share').mockResolvedValue({ action: Share.sharedAction });
     const tree = render();
     try {
+      const { usePerformanceAuditSurface } = require('../src/hooks/usePerformanceAuditReadiness') as { usePerformanceAuditSurface: jest.Mock };
+      const surface = usePerformanceAuditSurface.mock.calls.at(-1)?.[0];
+      expect(surface.actions['moves.response.share']).toBeUndefined();
+      act(() => { expect(surface.actions['moves.response.share.prepare']()).toBeUndefined(); });
+      expect(share).not.toHaveBeenCalled();
       const shareButton = tree.root.findAllByType('Button').find((node) => node.props.title === 'Share');
       expect(shareButton).toBeTruthy();
       act(() => { (shareButton!.props.onPress as () => void)(); });

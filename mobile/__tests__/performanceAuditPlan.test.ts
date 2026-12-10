@@ -267,6 +267,10 @@ describe('deep performance audit plan', () => {
     ]) expect(step(id)).toMatchObject({ depth: 1, expectedPath, expectedSurface });
     expect(step('market.response.open')?.readiness).not.toContain('graphics');
     expect(step('moves.bank-rates.open')).toMatchObject({ expectedPath: '/bank-rates', expectedSurface: 'bank-rates.dashboard', readiness: expect.arrayContaining(['graphics']) });
+    expect(step('moves.response.share.prepare')).toMatchObject({ safety: { stateImpact: 'none', unsafeActionsExcluded: expect.arrayContaining(['share.open']) } });
+    expect(step('moves.response.share')).toBeUndefined();
+    expect(step('changes.share.prepare')).toMatchObject({ safety: { stateImpact: 'none', unsafeActionsExcluded: expect.arrayContaining(['share.open']) } });
+    expect(step('changes.share')).toBeUndefined();
     expect(step('calculator.projections.open')).toMatchObject({ expectedPath: '/calculator', expectedSurface: 'projections.inputs' });
     expect(step('redirect.projections.verify')).toMatchObject({ expectedPath: '/calculator', expectedSurface: 'projections.inputs' });
   });

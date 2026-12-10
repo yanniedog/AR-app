@@ -220,6 +220,28 @@ function looksLoading(nodes) {
   return nodes.some(n => n.cls === 'ProgressBar' || LOADING.test(n.text) || LOADING.test(n.desc));
 }
 
+/** Only retain non-sensitive proof flags; never persist chooser recipient nodes or screenshots. */
+export function nativeShareChooserEvidence(nodes, kind = 'bank-response') {
+  const chooser = nodes.filter(node => node.pkg === 'com.android.intentresolver' || node.pkg === 'android');
+  const headline = chooser.find(node => node.id === 'headline' && node.text === 'Sharing text');
+  if (!headline) return null;
+  const preview = chooser.find(node => node.pkg === headline.pkg && node.id === 'content_preview_text');
+  const text = preview?.text || '';
+  const source = / · Source: \d{1,2} [A-Za-z]{3} \d{4}/.exec(text);
+  const rest = source ? text.slice(source.index + source[0].length).trim() : '';
+  const header = kind === 'market-changes'
+    ? text.startsWith('Changes ·') && text.includes(' · Banks · ')
+    : /^(?:Leaderboard · )?RBA · /.test(text) && / · Tracked (?:to|from) /.test(text);
+  const rowsValid = kind === 'market-changes' || !rest || (rest.includes('First move: ') && rest.includes('After: ') && rest.includes('Source: '));
+  return { package: headline.pkg, headline: headline.text, receiptVerified: Boolean(header && source && rowsValid) };
+}
+
+function nativeShareForeground(nodes) {
+  if (nodes.some(node => node.pkg === 'com.android.intentresolver')) return true;
+  const focus = sh('dumpsys window windows', { allowFail: true, timeout: 3000 }) || '';
+  return /mCurrentFocus[^\n]*(?:com\.android\.intentresolver|android[^\n]*ChooserActivity)/.test(focus);
+}
+
 const systemDialogs = [];
 /** Dismiss system "isn't responding" dialogs; an ANR in this app is recorded as a finding. */
 function dismissSystemDialog(nodes) {
@@ -266,10 +288,11 @@ export function errorStateOf(nodes) {
   const market = nodes.some(n => n.pkg === PKG && n.text === 'Market' && n.cls === 'View' && !n.clickable);
   const marketNavigation = body.some(n => n.clickable && n.enabled && n.desc === 'Bank response') &&
     body.some(n => n.clickable && n.enabled && n.desc === 'Bank rates');
+  const sameColumnFact = (n, labelRe) => body.some(label => labelRe.test(label.text) &&
+    label.bounds[0] === n.bounds[0] && label.bounds[2] === n.bounds[2] &&
+    label.bounds[3] <= n.bounds[1] && n.bounds[1] - label.bounds[3] <= 24);
   const contextualCalendar = n => market && marketNavigation && n.text.trim() === 'Unavailable' &&
-    body.some(label => /^(?:Next decision|Awaiting decision)$/.test(label.text) &&
-      label.bounds[0] === n.bounds[0] && label.bounds[2] === n.bounds[2] &&
-      label.bounds[3] <= n.bounds[1] && n.bounds[1] - label.bounds[3] <= 24);
+    sameColumnFact(n, /^(?:Next decision|Awaiting decision)$/);
   // RBA shows the same unknown schedule as an exact status fact (#721).
   const hit = body.find(n => n.text && n.text.length < 120 && !contextualCalendar(n)
     && !/^Schedule unavailable$/i.test(n.text.trim())
@@ -797,7 +820,7 @@ export class Explorer {
 
   async open(route, name, step = {}) {
     const uri = `${SCHEME}://${route.replace(/^\//, '')}`;
-    const t0 = Date.now();
+    const intentStarted = Date.now();
     sh(deepLinkAmStart(uri), { allowFail: true });
     // Nested product screens can ignore VIEW while MainActivity stays top.
     // One force-stop + re-open recovers without clear-task on every open.
@@ -809,12 +832,15 @@ export class Explorer {
       await sleep(400);
       sh(deepLinkAmStart(uri), { allowFail: true });
     }
+    // Start settle after intent/recovery so soft-retry dumps do not consume the
+    // quiet budget that destination `then`/`gone` still need under slow UI dumps.
+    const t0 = Date.now();
     const required = [step.then ?? []].flat(), forbidden = [step.gone ?? []].flat();
     // ActivityManager completing does not establish that Expo Router landed.
     // A same-destination intent may legitimately keep the same hierarchy.
     const until = required.length || forbidden.length
       ? nodes => uiConditions(nodes, required, forbidden).matched : undefined;
-    return this.record(name || `open ${route}`, { route, intentMs: Date.now() - t0, expectedRouteHeader: step.expectedRouteHeader },
+    return this.record(name || `open ${route}`, { route, intentMs: t0 - intentStarted, expectedRouteHeader: step.expectedRouteHeader },
       Number.isFinite(step.settleTimeoutMs) ? step.settleTimeoutMs : undefined, t0, until);
   }
 
@@ -832,13 +858,13 @@ export class Explorer {
     }
   }
 
-  async scrollUntil(sel, maxSwipes = 8) {
+  async scrollUntil(sel, maxSwipes = 8, fraction = 0.55) {
     for (let i = 0; i <= maxSwipes; i += 1) {
       const nodes = (await dumpUi()).nodes;
       this.current = { nodes };
       const hit = findNode(nodes, sel);
       if (hit) return hit;
-      this.swipe('down');
+      this.swipe('down', fraction);
       await sleep(500);
     }
     return null;
@@ -1149,7 +1175,7 @@ export class Explorer {
     }
     if (step.tap || step.longPress) {
       const sel = step.tap || step.longPress;
-      const node = (step.scroll ? await this.scrollUntil(sel) : null) || await this.find(sel, step.timeout ?? 8000);
+      const node = (step.scroll ? await this.scrollUntil(sel, 8, step.scrollFraction) : null) || await this.find(sel, step.timeout ?? 8000);
       // An optional step covers UI that only some products render, such as legacy disclosure groups.
       if (!node) return this.record(label, step.optional ? { skipped: `absent: ${JSON.stringify(sel)}` } : { error: `not found: ${JSON.stringify(sel)}` });
       const [x, y] = centre(node);
@@ -1159,8 +1185,48 @@ export class Explorer {
       // seconds after Temporary filters is already on screen.
       const until = backDestination(step, this.current.nodes);
       const settleTimeout = Number.isFinite(step.settleTimeoutMs) ? step.settleTimeoutMs : undefined;
+      if (step.nativeShare) this.captureBlocked = true;
       if (step.longPress) sh(`input swipe ${x} ${y} ${x} ${y} 900`);
       else sh(`input tap ${x} ${y}`);
+      if (step.nativeShare) {
+        let evidence = null, nodes = [], responseMs;
+        const deadline = Date.now() + 15000;
+        try {
+          while (Date.now() < deadline && !evidence) {
+            await sleep(300);
+            nodes = (await dumpUi(deadline)).nodes;
+            evidence = nativeShareChooserEvidence(nodes, step.nativeShare.kind);
+          }
+          if (evidence) responseMs = Date.now() - t0;
+        } finally {
+          // No screenshot or raw chooser capture, including on failure.
+          if (evidence || nativeShareForeground(nodes)) sh('input keyevent KEYCODE_BACK', { allowFail: true, timeout: 3000 });
+        }
+        const required = [step.then ?? []].flat();
+        const forbidden = [step.gone ?? []].flat();
+        let fresh = await dumpUi(Date.now() + 5000);
+        let restored = uiConditions(fresh.nodes, required, forbidden).matched && !nativeShareForeground(fresh.nodes);
+        let error = !evidence ? 'Native share chooser not verified' : !evidence.receiptVerified ? 'Native share receipt facts not verified' : undefined;
+        if (!restored) {
+          error ??= 'Native share did not return to its original screen';
+          const uri = `${SCHEME}://${step.nativeShare.restoreRoute.replace(/^\//, '')}`;
+          sh(`am start -W -a android.intent.action.VIEW -d ${shellQuote(uri)} ${shellQuote(PKG)}`, { allowFail: true, timeout: 5000 });
+          fresh = await dumpUi(Date.now() + 5000);
+          restored = uiConditions(fresh.nodes, required, forbidden).matched && !nativeShareForeground(fresh.nodes);
+        }
+        this.current = fresh;
+        if (!restored) {
+          // Preserve the failure but do not capture an unverified foreground
+          // screen that might contain personal share suggestions.
+          const rec = { n: this.steps.length + 1, name: label, session: this.sessionFlag || undefined,
+            alive: Boolean(appPid()), nativeShareEvidence: evidence, responseMs, captureWithheld: true,
+            error: 'Native share return screen not verified' };
+          this.steps.push(rec);
+          return rec;
+        }
+        this.captureBlocked = false;
+        return this.record(label, { nativeShareEvidence: evidence, responseMs, error }, undefined, Date.now(), undefined, { passive: true });
+      }
       let rec = await this.record(label, { tapped: node.text || node.desc || node.id, at: [x, y] }, settleTimeout, t0, until);
       if (step.session && !step.then && !step.gone && rec.responseMs == null && rec.alive) {
         // A person whose tap did nothing taps again; record that as friction.
@@ -1238,7 +1304,6 @@ export class Explorer {
         sh(`input tap ${x} ${y}`);
         await sleep(300);
       }
-      const t0 = Date.now();
       if (step.clear) sh('input keycombination 113 29 && input keyevent 67', { allowFail: true });
       const quoted = `'${String(step.type).replace(/ /g, '%s').replace(/'/g, `'\\''`)}'`;
       sh(`input text ${quoted}`);
@@ -1257,7 +1322,13 @@ export class Explorer {
         }
         if (bounds !== null) return this.record(label, { error: 'Could not verify keyboard dismissal' });
       }
-      const rec = await this.record(label, {}, undefined, t0);
+      // Start settle after typing and IME dismissal so keyboard work does not
+      // consume the quiet budget. Destination `then`/`gone` finish settle the
+      // same way taps do, even when the list keeps reshuffling under a slow dump.
+      const t0 = Date.now();
+      const until = backDestination(step, this.current.nodes);
+      const settleTimeout = Number.isFinite(step.settleTimeoutMs) ? step.settleTimeoutMs : undefined;
+      const rec = await this.record(label, {}, settleTimeout, t0, until);
       await this.postconditions(step, rec);
       return rec;
     }
@@ -1405,7 +1476,7 @@ function loadBaseline(file) {
   }
 }
 
-function renderMarkdown(report, baseline) {
+export function renderMarkdown(report, baseline) {
   const debugLog = report.audit?.debugLog;
   const debugLogSummary = debugLog?.url && debugLog.bytes
     ? `${debugLog.bytes} bytes read from host ${debugLog.contentUrl ?? debugLog.url}`
@@ -1414,7 +1485,7 @@ function renderMarkdown(report, baseline) {
   const crashed = report.steps.filter(s => !s.alive);
   const failed = report.steps.filter(s => s.error);
   const slow = report.steps.filter(s => s.settleTimedOut);
-  const withErrors = report.steps.filter(s => s.log.errors.length);
+  const withErrors = report.steps.filter(s => s.log?.errors?.length);
   const unavailable = report.steps.filter(s => s.visible?.some(v => /Data unavailable/.test(v)));
   const lines = [
     `# App explorer: ${report.app?.versionName ?? '?'} (${report.app?.versionCode ?? '?'})`,
@@ -1434,20 +1505,21 @@ function renderMarkdown(report, baseline) {
   ];
   for (const s of report.steps) {
     const base = baseline?.byName.get(s.name);
-    const delta = base ? s.settleMs - base.settleMs : null;
+    const delta = Number.isFinite(base?.settleMs) && Number.isFinite(s.settleMs) ? s.settleMs - base.settleMs : null;
     const notes = [
       !s.alive && 'CRASH',
       s.anr && 'ANR',
       s.settleTimedOut && 'no settle',
       s.failedUiDumps && `${s.failedUiDumps} UI dump failures`,
       s.error,
-      s.log.errors.length && `${s.log.errors.length} errors`,
+      s.captureWithheld && 'capture withheld: return screen unverified',
+      s.log?.errors?.length && `${s.log.errors.length} errors`,
       s.activityStartMs && `start ${s.activityStartMs}ms`,
       s.boot && `boot ${Object.entries(s.boot).map(([k, v]) => `${k} ${v}`).join(', ')}`,
     ].filter(Boolean).join('; ');
-    lines.push(`| ${s.n} | ${s.name} | ${s.settleMs} | ${delta == null ? '' : (delta > 0 ? '+' : '') + delta} | ${s.frames.frames ? `${s.frames.janky}/${s.frames.frames}` : ''} | ${s.frames.frames ? s.frames.p90 : ''} | ${s.memKb ? Math.round(s.memKb / 1024) : ''} | ${notes} |`);
+    lines.push(`| ${s.n} | ${s.name} | ${s.settleMs ?? ''} | ${delta == null ? '' : (delta > 0 ? '+' : '') + delta} | ${s.frames?.frames ? `${s.frames.janky}/${s.frames.frames}` : ''} | ${s.frames?.frames ? s.frames.p90 : ''} | ${s.memKb ? Math.round(s.memKb / 1024) : ''} | ${notes} |`);
   }
-  const fatal = report.steps.flatMap(st => st.log.errors.filter(l => /FATAL EXCEPTION|Caused by|IllegalStateException|Error:/.test(l)).map(l => `${st.n} ${l.replace(/^\S+ \S+ /, '')}`));
+  const fatal = report.steps.flatMap(st => (st.log?.errors ?? []).filter(l => /FATAL EXCEPTION|Caused by|IllegalStateException|Error:/.test(l)).map(l => `${st.n} ${l.replace(/^\S+ \S+ /, '')}`));
   if (fatal.length) lines.push('', '## Fatal lines', '```', ...[...new Set(fatal)].slice(0, 15), '```');
   if (withErrors.length) {
     lines.push('', '## Errors');
@@ -1471,6 +1543,52 @@ function sessionScript(args) {
   const journeys = args.sessionScript ? [] : JSON.parse(fs.readFileSync(
     path.join(path.dirname(fileURLToPath(import.meta.url)), 'scripts', 'journeys.json'), 'utf8'));
   return [{ animations: 1 }, ...[...steps, ...journeys.filter(step => args.fresh || !step.freshOnly)].map(st => ({ ...st, session: true })), { animations: 0 }];
+}
+
+// Never execute another step after a native chooser return is unverified.
+// Count the unexecuted journeys without creating capture records for them.
+export async function executeScript(ex, script, isAlive = () => Boolean(appPid())) {
+  const blockedJourneys = new Set();
+  const journeyCoverage = {};
+  let driverErrors = 0;
+  let abort = null;
+  for (const step of script) {
+    const coverage = step.journey
+      ? (journeyCoverage[step.journey] ??= { passed: 0, failed: 0, blocked: 0 }) : null;
+    if (abort) {
+      abort.skippedSteps += 1;
+      if (coverage) coverage.blocked += 1;
+      continue;
+    }
+    if (coverage && blockedJourneys.has(step.journey)) {
+      coverage.blocked += 1;
+      continue;
+    }
+    let result;
+    try {
+      result = await ex.run(step);
+    } catch (error) {
+      driverErrors += 1;
+      result = {
+        n: ex.steps.length + 1, name: step.name || JSON.stringify(step),
+        error: ex.captureBlocked ? 'Native share return screen not verified' : String(error.message || error),
+        alive: isAlive(),
+        ...(ex.captureBlocked ? { captureWithheld: true } : { settleMs: 0, frames: {}, log: { errors: [], warnings: 0 }, visible: [] }),
+        session: step.session || undefined,
+      };
+      ex.steps.push(result);
+    }
+    if (ex.captureBlocked || result?.captureWithheld) {
+      abort = { step: result?.name ?? step.name, reason: 'Native share return screen not verified', skippedSteps: 0 };
+    }
+    if (coverage) {
+      if (result?.error || !result?.alive || result?.anr || result?.deadEnd || result?.settleTimedOut) {
+        coverage.failed += 1;
+        blockedJourneys.add(step.journey);
+      } else coverage.passed += 1;
+    }
+  }
+  return { journeyCoverage, driverErrors, abort };
 }
 
 async function main() {
@@ -1508,34 +1626,10 @@ async function main() {
     script = [{ launch: true, name: 'cold start' }, ...(args.routes || CRAWL_ROUTES).map(crawlRouteStep)];
     script.push({ launch: 'warm', name: 'warm resume' }, { launch: true, name: 'cold relaunch' });
   }
-  const blockedJourneys = new Set();
-  const journeyCoverage = {};
-  let driverErrors = 0;
-  for (const step of script) {
-    const coverage = step.journey
-      ? (journeyCoverage[step.journey] ??= { passed: 0, failed: 0, blocked: 0 }) : null;
-    if (coverage && blockedJourneys.has(step.journey)) {
-      coverage.blocked += 1;
-      continue;
-    }
-    let result;
-    try {
-      result = await ex.run(step);
-    } catch (error) {
-      driverErrors += 1;
-      result = { n: ex.steps.length + 1, name: step.name || JSON.stringify(step), error: String(error.message || error), alive: Boolean(appPid()), settleMs: 0, frames: {}, log: { errors: [], warnings: 0 }, visible: [], session: step.session || undefined };
-      ex.steps.push(result);
-    }
-    if (coverage) {
-      if (result?.error || !result?.alive || result?.anr || result?.deadEnd || result?.settleTimedOut) {
-        coverage.failed += 1;
-        blockedJourneys.add(step.journey);
-      } else coverage.passed += 1;
-    }
-  }
-  const report = ex.finish({ ...meta, journeyCoverage, driverErrors });
+  const { journeyCoverage, driverErrors, abort } = await executeScript(ex, script);
+  const report = ex.finish({ ...meta, journeyCoverage, driverErrors, abort: abort ?? undefined });
   const bad = report.steps.filter(s => !s.alive).length;
-  if (driverErrors) process.exitCode = 1;
+  if (driverErrors || abort) process.exitCode = 1;
   console.log(`Done: ${report.steps.length} steps, ${bad} crashes. Report at ${path.join(ex.out, 'report.md')}`);
   if (report.steps.some(step => step.routeDestination && !step.routeDestination.verified)) process.exitCode = 1;
 }
