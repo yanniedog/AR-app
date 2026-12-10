@@ -1,7 +1,7 @@
 import * as FileSystem from 'expo-file-system/legacy';
 import { Platform } from 'react-native';
 import { yieldToUi } from '../lib/yieldToUi';
-import { decodePayloadUtf8, MAX_PAYLOAD_INFLATED_BYTES } from './payloadInflation';
+import { decodePayloadUtf8, MAX_PAYLOAD_INFLATED_BYTES } from './payloadUtf8';
 
 export const DETAILS_CACHE_READ_CHUNK_BYTES = 256 * 1024;
 const BASE64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';

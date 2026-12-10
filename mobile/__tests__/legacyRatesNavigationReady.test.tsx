@@ -62,7 +62,7 @@ test('cold legacy Home waits for actual container readiness without an intermedi
     // A root state notification alone does not imply a mounted container.
     act(() => emit('state')); expect(mockNavigate).not.toHaveBeenCalled();
     act(() => { mockReady = true; emit('ready'); });
-    expect(mockNavigate).toHaveBeenCalledWith({ pathname: '/(tabs)/browse', params: {} });
+    expect(mockNavigate).toHaveBeenCalledWith('/(tabs)/market');
     act(() => { emit('ready'); emit('state'); tree.update(<LegacyHome />); });
     expect(mockNavigate).toHaveBeenCalledTimes(1);
   } finally { act(() => tree.unmount()); }
@@ -75,6 +75,7 @@ test('root entry requires hydration as well as navigation readiness', () => {
     act(() => { mockReady = true; emit('ready'); }); expect(mockDismissTo).not.toHaveBeenCalled();
     mockHydrated = true; act(() => tree.update(<Index />));
     expect(mockDismissTo).toHaveBeenCalledTimes(1);
+    expect(mockDismissTo).toHaveBeenCalledWith('/(tabs)/market');
   } finally { act(() => tree.unmount()); }
 });
 

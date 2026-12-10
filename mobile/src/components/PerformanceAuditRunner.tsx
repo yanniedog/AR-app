@@ -9,7 +9,6 @@ import type { PublicCatalogueView } from '../data/publicRateIntegration';
 import { validatePublicRateCapability } from '../data/publicRateWire';
 import { beginPublicRateCatalogueAudit, preparePublicRateCatalogueForAudit, getPublicRateCatalogueSnapshot } from '../data/publicRateCatalogue';
 import { normalizeUserRateScenario, type UserRateScenario } from '../data/userRateScenario';
-import { calculatorAmount, MAX_CALCULATOR_DEPOSIT_AMOUNT } from '../data/calc';
 import { buildLifecycleProjection } from '../data/projections';
 import { buildProjectionAuditJourneyScenario } from '../lib/performanceAuditScenario';
 import { auditSearchUsesBasicFallback, canPrepareAuditBankInsights, canPrepareAuditSearchIndex } from '../lib/performanceAuditProfile';
@@ -127,7 +126,6 @@ import {
   updatePerformanceAuditEstimate,
   ResponsivenessMonitor,
   resolveAuditJourneyOptionalData,
-  auditOptionalAssetAvailability,
   requiresPerformanceAuditRouteRecovery,
   resumePerformanceAudit,
   roundMetric,
@@ -154,6 +152,7 @@ import {
 } from '../lib/performanceAuditLog';
 import { yieldToPaintFrames, yieldToUi } from '../lib/yieldToUi';
 import { appendAuditReturnDiagnostic, captureAuditDiagnostic, scoreAuditTargetProbeEvidence, type AuditDiagnosticStage } from '../lib/performanceAuditDiagnostic';
+import { depositPopulationAudit } from '../lib/depositPopulationAudit';
 import { setPassiveAuditPaused } from '../lib/passiveAudit';
 import { publishPerformanceAuditAfterFinalization } from '../lib/performanceAuditFinalization';
 import { awaitPerformanceAuditWork } from '../lib/performanceAuditWork';
@@ -553,6 +552,7 @@ export function routeEntryHref(step: DeepAuditStep): Href | null {
         pathname: '/calculator',
         params: { mode: 'project', ...(section ? { section } : {}) },
       } as unknown as Href;
+    case 'bank-behaviour.open': return '/bank-behaviour' as Href;
     case 'moves.open': return '/rba-response' as Href;
     case 'rba.open': return '/rba' as Href;
     case 'outlook.open': return '/research' as Href;
@@ -2360,7 +2360,6 @@ function journeyDataRequirements(
     journey.id,
     prefs,
     !!manifest?.files.search_index,
-    auditOptionalAssetAvailability(source, manifest?.files),
   );
   const requirements: JourneyDataRequirement[] = [];
   const add = (
@@ -2789,9 +2788,10 @@ export async function runJourney(
     maxEventLoopLagMs: visibleResponsiveness.maxEventLoopLagMs,
     maxFrameGapMs: visibleResponsiveness.maxFrameGapMs,
   });
+  const population = depositPopulationAudit(journey.id, destinationDiagnostic);
   const status = routeError || errors.journey.length || !backContractMet || readinessStepExpired
     ? 'fail'
-    : worstStatus(latency, scoreAuditTargetProbeEvidence(destinationDiagnostic, journey.expectedSurface));
+    : worstStatus(latency, population?.status ?? 'pass', scoreAuditTargetProbeEvidence(destinationDiagnostic, journey.expectedSurface));
   return {
     id: `journey-${journey.id}-${iteration}`,
     label: `${journey.label} (${iteration})`,
@@ -2855,7 +2855,7 @@ export async function runJourney(
       incidentalRuntimeErrorMessages: errors.incidental.join(' | ') || null,
       // routeError covers navigation timeouts, which a pause can manufacture;
       // only the app's own logged errors count as clock-independent evidence.
-      nonTimingFailure: errors.journey.length > 0 || productDataFailure || (!backContractMet && routeError == null),
+      nonTimingFailure: population?.status === 'fail' || errors.journey.length > 0 || productDataFailure || (!backContractMet && routeError == null),
       stepBudgetOmittedMs: roundMetric((backgroundSettleMs ?? 0) + (originReadinessMs ?? 0)),
       ...responsivenessRecord(visibleResponsiveness),
       ...responsivenessRecord(forwardResponsiveness, 'forward'),
@@ -3368,10 +3368,6 @@ export function PerformanceAuditRunner() {
             { seed: sessionId, includeNonStandard: true, detailsProducts: initialStore.details?.products,
               sourceConditionContext: { core: initialStore.core, details: initialStore.details,
                 manifest: initialStore.manifest, coreIntegrity: initialStore.coreIntegrity },
-              depositBalances: {
-                savings: calculatorAmount(publicScenario.savings.balance, MAX_CALCULATOR_DEPOSIT_AMOUNT),
-                termDeposit: calculatorAmount(publicScenario.termDeposit.balance, MAX_CALCULATOR_DEPOSIT_AMOUNT),
-              },
               depositRankMetric: auditPrefs.depositRankMetric,
               mortgageRateMetric: auditPrefs.mortgageRateMetric }, SECTION_ORDER);
           plan = prepared.plan;
@@ -3668,33 +3664,7 @@ export function PerformanceAuditRunner() {
 
         for (const pass of plan.passes) {
           const reentryGate = new ScenarioReentryGate();
-          let scenarioSnapshotForPass: UserRateScenario | null = null;
-          let scenarioSnapshotScenarioId: string | null = null;
-          const restorePassScenarioIfNeeded = async () => {
-            if (!scenarioSnapshotForPass) return;
-            const snapshot = scenarioSnapshotForPass;
-            scenarioSnapshotForPass = null;
-            scenarioSnapshotScenarioId = null;
-            try {
-              await restoreUserRateScenarioForAudit(snapshot);
-            } catch (restoreError) {
-              const message = restoreError instanceof Error ? restoreError.message : String(restoreError);
-              debugLog.warn(
-                PERFORMANCE_AUDIT_LOG_TAG,
-                `Failed to restore deep scenario: ${message}`,
-              );
-              throw new Error(`Failed to restore deep scenario: ${message}`);
-            }
-          };
-          try {
           for (const step of pass.steps) {
-            if (scenarioSnapshotScenarioId && step.scenarioId !== scenarioSnapshotScenarioId) {
-              await restorePassScenarioIfNeeded();
-            }
-            if (!scenarioSnapshotForPass && (step.scenarioId === 'route.calculator' || step.scenarioId === 'route.projections')) {
-              scenarioSnapshotScenarioId = step.scenarioId;
-              scenarioSnapshotForPass = captureUserRateScenarioForAudit();
-            }
             await yieldToUi();
             assertSessionActive(watchdog);
             assertDatasetRevision(datasetRevision);
@@ -3751,9 +3721,6 @@ export function PerformanceAuditRunner() {
             } else if (entersRouteDirectly && !step.skipReason && pathMatches(pathnameRef.current, step.expectedPath)) {
               reentryGate.markRouteMounted();
             }
-          }
-          } finally {
-            await restorePassScenarioIfNeeded();
           }
           await recoverToAudit();
         }
@@ -4121,7 +4088,7 @@ export function PerformanceAuditRunner() {
             complete:
               checks.length === total &&
               checks.every((check) => check.status !== 'skipped') &&
-              checks.every((check) => check.metrics.availabilityFailure !== true && check.metrics.executionAttempted !== false) &&
+              checks.every((check) => check.metrics.availabilityFailure !== true) &&
               journeyChecks.every((check) =>
                 check.metrics.executionAttempted === true &&
                 check.metrics.actionInvoked === true &&

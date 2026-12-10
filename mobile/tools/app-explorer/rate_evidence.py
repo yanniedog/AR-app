@@ -359,7 +359,8 @@ def run(directory, result):
         checkpoints['switch to term deposits and see a priced offer'] = ('TD', 'Term deposits')
     # Other known Rates destinations supply extra visible products and movement
     # claims. A skipped optional destination cannot replace a required capture.
-    for name in ('open app', 'scroll rates 1', 'scroll rates 2', 'scroll rates back', 'switch to home loans'):
+    for name in ('open app', 'open Rates from Market', 'scroll rates 1', 'scroll rates 2', 'scroll rates back',
+                 'switch to home loans', 'restore rates list after scrolls'):
         if name in steps:
             checkpoints[name] = ('Mortgage', 'Home loans')
     for name, (section, tab) in checkpoints.items():
@@ -424,15 +425,15 @@ def log_bank_findings(banks):
         counts = bank.get('counts', {}) if bank['state'] == 'read' else {bank['state']: 1}
         providers[key].update({name: n for name, n in counts.items() if n and name != 'value_present'})
         for diff in bank.get('differences', []):
-            label = (*key, diff['state'])
+            label = (*key, diff['state'], diff.get('paymentReason'))
             occurrences[label] += 1
             examples.setdefault(label, {field: diff.get(field) for field in ('published', 'payment', 'term')})
     for (section, provider), counts in sorted(providers.items(), key=lambda item: -sum(item[1].values()))[:40]:
         if counts:
             print(json.dumps(dict(section=section, provider=provider, states=counts)))
-    for (section, provider, state), n in occurrences.most_common(30):
+    for (section, provider, state, reason), n in occurrences.most_common(30):
         print(json.dumps(dict(section=section, provider=provider, state=state, rows=n,
-                              **examples[section, provider, state])))
+                              paymentReason=reason, **examples[section, provider, state, reason])))
 
 
 if __name__ == '__main__':

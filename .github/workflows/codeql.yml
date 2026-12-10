@@ -40,7 +40,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         if: matrix.language == 'java-kotlin'
         with:
           node-version: 24
@@ -51,6 +51,7 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+          cache: gradle
       - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
         if: matrix.language == 'java-kotlin'
         with:
@@ -63,14 +64,16 @@ jobs:
           node scripts/ensure-firebase-config.mjs
           npx expo prebuild --platform android --no-install
           chmod +x android/gradlew
+          chmod +x scripts/gradle-with-maven-retry.sh
       - name: Prepare Android settings dependencies
         if: matrix.language == 'java-kotlin'
         working-directory: mobile/android
-        timeout-minutes: 10
+        # Retry budget covers Maven Central 429 (GCS mirror + 8×60s backoff).
+        timeout-minutes: 25
         # Resolve settings plugins before tracing; help does not compile app modules.
         run: |
           set -o pipefail
-          timeout 8m ./gradlew help --no-daemon --no-build-cache --info --stacktrace 2>&1 | tee "$RUNNER_TEMP/codeql-gradle-prepare.log"
+          ../scripts/gradle-with-maven-retry.sh ./gradlew help --no-daemon --no-build-cache --info --stacktrace 2>&1 | tee "$RUNNER_TEMP/codeql-gradle-prepare.log"
       - name: Initialize CodeQL
         uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
         with:
@@ -79,10 +82,11 @@ jobs:
       - name: Compile native modules for CodeQL
         if: matrix.language == 'java-kotlin'
         working-directory: mobile/android
+        timeout-minutes: 25
         # Force compilation under the tracer, even if Gradle has cached outputs.
         run: |
           set -o pipefail
-          ./gradlew \
+          ../scripts/gradle-with-maven-retry.sh ./gradlew \
             :ar-apk-identity-verifier:compileReleaseKotlin \
             :ar-history-codec:compileReleaseKotlin \
             :ar-history-codec:compileReleaseJavaWithJavac \

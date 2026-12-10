@@ -23,15 +23,20 @@ export function detailsDisplayIdentity(detail: ProductDetail | null): NonNullabl
   if (typeof id.productCategory === 'string' && id.productCategory.trim() && [...id.productCategory].length <= 80) out.productCategory = id.productCategory;
   return out;
 }
-export function detailsOnlyCatalogue(core: CorePayload, details: DetailsPayload) {
-  const rated = new Set(SECTION_KEYS.flatMap(section => core.sections[section].rates.map(row => row.product_key)));
-  return Object.entries(details.products).filter(([key]) => !rated.has(key) && mandatoryProductAllowed(key)).map(([key, detail]) => {
+export function detailsOnlyCatalogue(core: CorePayload, details: DetailsPayload, section?: 'Savings') {
+  const rated = new Set(SECTION_KEYS.flatMap(sectionKey => core.sections[sectionKey].rates.map(row => row.product_key)));
+  const entries = [];
+  for (const [key, detail] of Object.entries(details.products)) {
+    if (rated.has(key) || !mandatoryProductAllowed(key)) continue;
+    const identity = detailsDisplayIdentity(detail);
+    if (section && identity.productCategory !== 'TRANS_AND_SAVINGS_ACCOUNTS') continue;
     const standardized = getStandardizedDetail(detail);
     const description = typeof standardized?.identity.description === 'string'
       ? standardized.identity.description
       : typeof detail.description === 'string'
         ? detail.description
         : '';
-    return { key, description, ...detailsDisplayIdentity(detail) };
-  }).sort((a, b) => (a.name ?? a.key).localeCompare(b.name ?? b.key));
+    entries.push({ key, description, ...identity });
+  }
+  return entries.sort((a, b) => (a.name ?? a.key).localeCompare(b.name ?? b.key));
 }

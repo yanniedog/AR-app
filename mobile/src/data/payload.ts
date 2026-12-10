@@ -1,5 +1,6 @@
 import { hasAppHealthFetchGuard } from '../lib/appHealthTransportGuard';
 import { bindVerifiedDetails } from './detailsIdentity';
+import { decodeCompressedDetails } from './compressedDetails';
 import * as Application from 'expo-application';
 import * as Crypto from 'expo-crypto';
 import { Gunzip, strFromU8 } from 'fflate';
@@ -369,11 +370,11 @@ function toHex(buf: ArrayBuffer): string {
  * When `expectedSha` is given, the raw bytes are verified against it before inflating —
  * so a stale asset served during a same-URL clobber can't be cached under a new hash.
  */
-export async function downloadInflate(
+async function downloadInflationInput(
   url: string,
   expectedSha?: string,
   opts: DownloadOpts = {},
-): Promise<string> {
+) {
   const fileName = opts.fileName ?? fileNameFromUrl(url);
   const buf = await downloadBytes(url, { ...opts, fileName, phase: 'download' });
   const byteLen = buf.byteLength;
@@ -443,6 +444,15 @@ export async function downloadInflate(
   if (opts.expectedEncoding === 'identity' && looksGzipped) {
     throw new Error('asset encoding mismatch (expected identity)');
   }
+  return { bytes, looksGzipped, originalBytes: bytes.buffer === buf, fileName, byteLen, inflateStarted };
+}
+
+export async function downloadInflate(url: string, expectedSha?: string, opts: DownloadOpts = {}): Promise<string> {
+  return inflateText(await downloadInflationInput(url, expectedSha, opts), opts);
+}
+
+async function inflateText(input: Awaited<ReturnType<typeof downloadInflationInput>>, opts: DownloadOpts): Promise<string> {
+  const { bytes, looksGzipped, fileName, byteLen, inflateStarted } = input;
   if (!looksGzipped) {
     if (opts.maxInflatedBytes != null && bytes.length > opts.maxInflatedBytes) {
       throw new Error(`inflated asset exceeds ${opts.maxInflatedBytes} byte limit`);
@@ -521,10 +531,9 @@ export async function downloadCore(
   return { text, core: normalized.core, integrity: normalized.integrity };
 }
 
-export interface DetailsResult {
-  text: string;
-  details: DetailsPayload;
-}
+export type DetailsResult = { details: DetailsPayload } & (
+  { text: string; compressed?: never } | { compressed: Uint8Array; text?: never }
+);
 
 export async function downloadDetails(
   url: string,
@@ -532,7 +541,17 @@ export async function downloadDetails(
   opts: DownloadOpts = {},
 ): Promise<DetailsResult> {
   const fileName = opts.fileName ?? fileNameFromUrl(url);
-  const text = await downloadInflate(url, expectedSha, opts);
+  const input = await downloadInflationInput(url, expectedSha, opts);
+  if (expectedSha && opts.requireExactBytes && input.looksGzipped && input.originalBytes) {
+    const details = await decodeCompressedDetails(input.bytes, expectedSha,
+      Math.min(opts.maxInflatedBytes ?? MAX_PAYLOAD_INFLATED_BYTES, MAX_PAYLOAD_INFLATED_BYTES), opts.expectedInflatedBytes);
+    if (details) {
+      emit(opts.onProgress, { phase: 'parse', fileName, bytesReceived: input.byteLen, totalBytes: input.byteLen,
+        startedAt: input.inflateStarted, phaseComplete: true });
+      return { details, compressed: input.bytes };
+    }
+  }
+  const text = await inflateText(input, opts);
   const parseStarted = Date.now();
   emit(opts.onProgress, {
     phase: 'parse',

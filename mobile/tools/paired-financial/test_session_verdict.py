@@ -34,6 +34,11 @@ class SessionComparison(unittest.TestCase):
                         data = dict(n=i+1, slug=str(i), name=step['name'], session=True, alive=True, settleMs=10)
                         if step['name'] == 'read result' and role == 'candidate' or (step['name'] == 'return to rates' and (case == 'pass' or (case == 'new delay' and role == 'candidate'))):
                             data['responseLowerBoundMs'] = 4500
+                        # Real hang: settle timeout. A fast settle with a missed
+                        # reaction sample is ignored by the paired verdict.
+                        if case == 'new delay' and role == 'candidate' and step['name'] == 'return to rates':
+                            data['settleTimedOut'] = True
+                            data['settleMs'] = 20000
                         if role == 'candidate' and (
                             step['name'] == 'scroll rates back' and case in ('no input','actual correction','missing geometry','wrong role')
                             or step['name'] == 'gesture: scroll rates back' and case == 'original gesture delayed'):

@@ -109,15 +109,19 @@ describe('bank response share receipt', () => {
 
   test('share text lists fact columns without marketing prose', () => {
     const text = bankResponseWindowShareText(window, 'Mortgage', '2026-05-20');
+    expect(text).toContain('Leaderboard');
     expect(text).toContain('RBA');
     expect(text).toContain('−25.0 bps');
     expect(text).toContain('Home loans');
     expect(text).toContain(`Tracked to ${uiDate('2026-05-20')}`);
     expect(text).toContain(`Source: ${uiDate('2026-05-20')}`);
-    expect(text).toContain(`Alpha · First move: −25.0 bps · After: 0 days · Source: ${uiDate('2026-05-10')} · Full`);
-    expect(text).toContain(`Beta · First move: −15.0 bps · After: 2 days · Source: ${uiDate('2026-05-12')} · Partial · Unverified`);
-    expect(text).toContain('Gamma · First move: No recorded move · After: — · Source: Unknown · None');
-    expect(text).toContain('Delta · First move: Filtered history');
+    expect(text).toContain('Response index');
+    expect(text).toContain('Rank 1 · Alpha · Response index: 85');
+    expect(text).toContain('Rank 2 · Beta · Response index: 58');
+    expect(text).toContain(`First move: −25.0 bps · After: 0 days · Source: ${uiDate('2026-05-10')} · Full`);
+    expect(text).toContain(`First move: −15.0 bps · After: 2 days · Source: ${uiDate('2026-05-12')} · Partial · Unverified`);
+    expect(text).toContain('First move: No recorded move · After: — · Source: Unknown · None');
+    expect(text).toContain('Delta · Response index: Unscored · First move: Filtered history');
     expect(text).not.toContain('paragraph');
     expect(text).not.toContain('Compare rates');
     expect(text).not.toContain('Download');
@@ -127,7 +131,7 @@ describe('bank response share receipt', () => {
   test('receipt text keeps filtered-history reasons without compact rows', () => {
     const receipt = buildBankResponseShareReceipt(window, 'Mortgage', '2026-05-20');
     const text = bankResponseShareText(receipt);
-    expect(text).toContain('Delta · First move: Filtered history');
+    expect(text).toContain('Delta · Response index: Unscored · First move: Filtered history');
     expect(text).not.toContain('Delta · First move: No recorded move');
     expect(text).not.toContain('Delta · First move: Unknown');
   });
@@ -145,7 +149,8 @@ describe('bank response share receipt', () => {
     expect(text).toContain('Held');
     expect(text).toContain('Savings');
     expect(text).toContain(`Source: ${uiDate('2026-04-15')}`);
-    expect(text).toContain(`Alpha · First move: +10.0 bps · After: 1 day · Source: ${uiDate('2026-04-02')}`);
+    expect(text).toContain('Alpha · Response index: Unscored · First move: +10.0 bps · After: 1 day · Source:');
+    expect(text).toContain(String(uiDate('2026-04-02')));
   });
 
   test('rejects a catalogue as-at that does not match the window', () => {
@@ -173,7 +178,7 @@ describe('bank response share receipt', () => {
     const text = bankResponseWindowShareText(older, 'Mortgage', '2026-05-20');
     expect(text).toContain(`Tracked to ${uiDate('2026-05-09')}`);
     expect(text).toContain(`Source: ${uiDate('2026-05-20')}`);
-    expect(text).toContain('Gamma · First move: No recorded move');
+    expect(text).toContain('Gamma · Response index: Unscored · First move: No recorded move');
     expect(text).not.toContain(`Tracked to ${uiDate('2026-05-20')}`);
 
     const partial: CompactBankResponseWindow = {
@@ -185,7 +190,7 @@ describe('bank response share receipt', () => {
     const partialText = bankResponseWindowShareText(partial, 'Mortgage', '2026-05-20');
     expect(partialText).toContain(`Tracked from ${uiDate('2026-05-01')}`);
     expect(partialText).toContain(`Source: ${uiDate('2026-05-20')}`);
-    expect(partialText).toContain('Alpha · First move: −10.0 bps');
+    expect(partialText).toContain('Alpha · Response index: Unscored · First move: −10.0 bps');
     expect(partialText).toContain('Unverified');
   });
 });

@@ -49,20 +49,13 @@ on:
     paths:
       - '.github/workflows/app-explorer.yml'
       - 'mobile/tools/app-explorer/**'
-      - 'mobile/tools/rate_movement_claims.py'
 
 permissions:
   contents: read
 
 concurrency:
-  # Hold the queue through publication of the tested marker. Later runs can
-  # then recheck the marker before starting another emulator for the same APK.
-  group: >-
-    app-explorer-${{ (github.event_name == 'schedule' || github.event_name == 'workflow_run'
-      || (github.event_name == 'workflow_dispatch' && github.actor == 'github-actions[bot]'
-        && inputs.nonce == 'auto' && inputs.mode == 'full' && inputs.audit == 'live'))
-      && 'automatic' || github.run_id }}
-  queue: max
+  group: app-explorer-${{ github.event.pull_request.number || ((github.event_name == 'schedule' || github.event_name == 'workflow_run') && 'scheduled') || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   archive-old-reports:
@@ -91,36 +84,23 @@ jobs:
             node mobile/tools/app-explorer/hide-outdated.mjs "$GITHUB_REPOSITORY" "$issue" "$PUBLISHED_TAG"
           fi
 
-  # Automatic runs use the exact requested APK, or look up the newest release.
+  # Scheduled and post-release runs only proceed when the newest release has no tested marker yet.
   pending:
-    if: >-
-      github.event_name == 'schedule' || (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success')
-      || (github.event_name == 'workflow_dispatch' && github.actor == 'github-actions[bot]'
-        && inputs.nonce == 'auto' && inputs.mode == 'full' && inputs.audit == 'live')
+    if: github.event_name == 'schedule' || (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success')
     runs-on: ubuntu-latest
     timeout-minutes: 3
     outputs:
       tag: ${{ steps.check.outputs.tag }}
     env:
       GH_TOKEN: ${{ github.token }}
-      REQUESTED_TAG: ${{ inputs.tag }}
     steps:
       - id: check
         run: |
           set -euo pipefail
-          tag=$REQUESTED_TAG
-          if [[ -z "$tag" || "$tag" == latest ]]; then
-            tag=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=30" \
-              -q '[.[] | select(.draft|not) | select(.tag_name|startswith("app-v")) | select(any(.assets[]; .name=="app-preview.apk"))][0].tag_name')
-          fi
-          if [ -z "$tag" ]; then
+          tag=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=30" \
+            -q '[.[] | select(.draft|not) | select(.tag_name|startswith("app-v")) | select(any(.assets[]; .name=="app-preview.apk"))][0].tag_name')
+          if [ -z "$tag" ] || git ls-remote --exit-code "https://github.com/$GITHUB_REPOSITORY" "refs/heads/explorer/tested/$tag" >/dev/null 2>&1; then
             echo "Nothing new"; exit 0
-          fi
-          if git ls-remote --exit-code "https://github.com/$GITHUB_REPOSITORY" "refs/heads/explorer/tested/$tag" >/dev/null; then
-            echo "$tag already audited"; exit 0
-          else
-            status=$?
-            [ "$status" -eq 2 ] || exit "$status"
           fi
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
 
@@ -129,11 +109,8 @@ jobs:
     if: >-
       always() && (
       ((github.event_name == 'schedule' || github.event_name == 'workflow_run') && needs.pending.outputs.tag != '') ||
-      (github.event_name == 'workflow_dispatch' && (needs.pending.result == 'skipped' || needs.pending.outputs.tag != '')) ||
+      github.event_name == 'workflow_dispatch' ||
       (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository))
-    concurrency:
-      group: app-explorer-emulator-${{ github.event.pull_request.number || github.run_id }}
-      cancel-in-progress: ${{ github.event_name == 'pull_request' }}
     runs-on: ubuntu-latest
     timeout-minutes: 150
     env:
@@ -162,6 +139,16 @@ jobs:
           gh release download "$TAG" -R "$GITHUB_REPOSITORY" -p app-preview.apk -O app.apk
           test -s app.apk
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          if [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then
+            [[ "$TAG" =~ ^app-v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+            git fetch --no-tags --depth=1 origin "refs/tags/$TAG"
+            commit=$(git rev-parse 'FETCH_HEAD^{commit}')
+            git show "$commit:mobile/tools/app-explorer/scripts/session.json" > release-session.json
+            git show "$commit:mobile/tools/app-explorer/scripts/journeys.json" > release-journeys.json
+            jq -es 'all(.[]; type == "array" and length > 0)' release-session.json release-journeys.json >/dev/null
+            jq -s '.[0] + .[1]' release-session.json release-journeys.json > release-walkthrough.json
+            printf 'Public APK %s follows the session and journeys at %s\n' "$TAG" "$commit"
+          fi
       - name: Previous run baselines
         env:
           APK_TAG: ${{ steps.apk.outputs.tag }}
@@ -306,6 +293,7 @@ jobs:
           AUTO_ACTOR: ${{ github.actor }}
           AUTO_MODE: ${{ inputs.mode }}
           AUTO_KIND: ${{ inputs.audit }}
+          EXPLORE_RESULT: ${{ needs.explore.result }}
         run: |
           set -euo pipefail
           remote="https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
@@ -326,21 +314,10 @@ jobs:
           # The marker records verified collection for this APK. Check failures are findings
           # to investigate; only a collection failure should trigger a scheduled retry.
           # Recognise the dispatcher by the bot actor plus full/live mode, never by nonce alone.
-          finished=$(node -e '
-            try {
-              const audit = require("./audit.json");
-              const run = require("./run.json");
-              const report = require("./report.json");
-              console.log(run.mode === "full" && /^app-v\d+\.\d+\.\d+$/.test(run.tag)
-                && report.app?.versionName === run.tag.slice(5) && audit.kind === "live"
-                && audit.url && !audit.outcome && !audit.logError
-                && audit.completion?.collectionComplete === true && audit.logBytes > 0
-                && require("node:fs").statSync("audit-log.txt").size === audit.logBytes ? "yes" : "no");
-            } catch { console.log("no"); }
-          ')
+          finished=$(node -e 'try{const a=require("./audit.json");console.log(a.url&&!a.outcome&&!a.logError&&a.completion?.collectionComplete===true?"yes":"no")}catch{console.log("no")}')
           auto=no
           if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ] && [ "$AUTO_NONCE" = auto ] && [ "$AUTO_ACTOR" = 'github-actions[bot]' ] && [ "$AUTO_MODE" = full ] && [ "$AUTO_KIND" = live ]; then auto=yes; fi
-          if { [ "$GITHUB_EVENT_NAME" = schedule ] || [ "$GITHUB_EVENT_NAME" = workflow_run ] || [ "$auto" = yes ]; } && [ "$finished" = yes ]; then
+          if { [ "$GITHUB_EVENT_NAME" = schedule ] || [ "$GITHUB_EVENT_NAME" = workflow_run ] || [ "$auto" = yes ]; } && [ "$EXPLORE_RESULT" = success ] && [ "$finished" = yes ] && [ -n "$tag" ]; then
             marker="refs/heads/explorer/tested/$tag"
             if ! git push -q "$remote" "HEAD:$marker"; then
               # A concurrent audit can publish the marker first. Keep its marker and post this report.
@@ -375,3 +352,21 @@ jobs:
           if ! node tools-src/mobile/tools/app-explorer/hide-outdated.mjs "$GITHUB_REPOSITORY" "$issue" "" "$report_id"; then
             echo '::warning::Explorer report posted. Archival will retry on the scheduled sweep.'
           fi
+
+  released-session-verdict:
+    needs: publish
+    if: >-
+      always() && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' &&
+      needs.publish.result == 'success' && contains(fromJSON('["session","full","audit"]'), inputs.mode)
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Verify archived session against the current released APK
+        env:
+          EXPLORER_PUBLISHED_RUN: 'true'
+        run: node mobile/tools/app-explorer/release-session-verdict.mjs >> "$GITHUB_STEP_SUMMARY"

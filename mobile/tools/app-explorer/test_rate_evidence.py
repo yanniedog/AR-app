@@ -65,6 +65,63 @@ class RegisteredProducts(unittest.TestCase):
                 self.assertEqual((result['payment'], result['paymentState']), (verdict, meaning))
                 self.assertEqual((result['cdrApplicationType'], result['cdrApplicationFrequency']), args[2:4])
 
+    def test_periodic_exact_term_and_zero_padded_frequency(self):
+        # Actual 8 Dec Australian Mutual and Unity Bank term-deposit periods.
+        period = {"applicationType": "PERIODIC", "applicationFrequency": "P119D", "additionalValue": "P119D"}
+        self.assertEqual(payment_state(period, "at_maturity", "P119D"), "value_present")
+        self.assertEqual(payment_state({**period, "applicationFrequency": "P118D"}, "at_maturity", "P119D"),
+                         "source_payment_unverified")
+        self.assertEqual(payment_state({**period, "applicationFrequency": "P01M"}, "monthly", "P119D"), "value_present")
+        self.assertEqual(payment_state(period, "unknown", "P119D"), "source_payment_unverified")
+        compound = {**period, "applicationFrequency": "P18M", "additionalValue": "P1Y6M"}
+        self.assertEqual(payment_state(compound, "at_maturity", "P1Y6M"), "value_present")
+        self.assertEqual(payment_state({**compound, "applicationFrequency": "P1Y12M"}, "at_maturity", "P1Y6M"),
+                         "source_payment_unverified")
+
+    def test_term_payment_cannot_borrow_another_balance_or_currency(self):
+        from rate_sources import matching_rates
+        row = {"rate_type": "FIXED", "term": "P48M", "balance_min": "100000", "balance_max": "499999"}
+        rate = {"depositRateType": "FIXED", "additionalValue": "P48M", "applicationType": "MATURITY",
+                "applicationFrequency": "P12M", "tiers": [
+                    {"unitOfMeasure": "DOLLAR", "minimumValue": "100000.00", "maximumValue": "499999.00"}]}
+        self.assertEqual(matching_rates("TD", row, [rate], payment=False), [(0, rate)])
+        empty = {**row, "balance_min": "", "balance_max": None}
+        no_tier = {**rate, "tiers": []}
+        self.assertEqual(matching_rates("TD", empty, [no_tier], payment=False), [(0, no_tier)])
+        for other in ({**row, "balance_min": "10000"}, {**row, "currency": "USD"}):
+            self.assertEqual(matching_rates("TD", other, [rate], payment=False), [])
+
+    def test_same_price_cadences_require_unambiguous_source_evidence(self):
+        row = {"provider": "Bank", "product_key": "k", "product_id": "p", "category": "TERM_DEPOSITS",
+               "rate_type": "FIXED", "term": "P48M", "rate": "0.033", "rate_index": 1, "interest_payment": "monthly"}
+        base = {"depositRateType": "FIXED", "additionalValue": "P48M", "rate": "0.033", "applicationType": "PERIODIC"}
+        rates = [{**base, "applicationFrequency": frequency} for frequency in ("P1M", "P12M")]
+        body = json.dumps({"data": {"productId": "p", "productCategory": "TERM_DEPOSITS", "depositRates": rates}}).encode()
+        with patch("rate_sources.fetch", return_value=body):
+            receipt = bank_receipt(("TD", [row]), {"bank": [{"productBaseUri": "https://bank.example"}]})
+        self.assertEqual(receipt["counts"], {"source_payment_unverified": 1})
+        self.assertEqual(receipt["differences"][0]["paymentReason"], "same_price_candidates_disagree")
+        short = {**row, "term": "P6M", "interest_payment": "at_maturity"}
+        rates = [{**base, "additionalValue": short["term"], "applicationFrequency": f} for f in ("P6M", "P12M")]
+        body = json.dumps({"data": {"productId": "p", "productCategory": "TERM_DEPOSITS", "depositRates": rates}}).encode()
+        with patch("rate_sources.fetch", return_value=body):
+            receipt = bank_receipt(("TD", [short]), {"bank": [{"productBaseUri": "https://bank.example"}]})
+        self.assertEqual(receipt["differences"][0]["paymentReason"], "same_price_candidates_disagree")
+
+    def test_tcu_penalty_notice_is_unpriced_but_a_zero_offer_still_counts(self):
+        import importlib
+        inventory = importlib.import_module("deposit-inventory")
+        fixture = json.loads((Path(__file__).parent / "testdata" / "cdr-product-term-excerpts-20261202.json").read_text())
+        product = {**next(case["bank"] for case in fixture["products"] if case["bank"]["productId"] == "TCU0030"),
+                   "brand": "TCU"}
+        row = {"id": product["productId"], "category": product["productCategory"]}
+        def inspect(body):
+            return inventory.inspect_missing(row, "https://prd.tcu.com.au", lambda url: {"data": body})
+        self.assertEqual(inspect(product)["state"], "no published figure")
+        self.assertEqual(inspect({**product, "brand": "other"})["state"], "priced product absent")
+        with_offer = {**product, "depositRates": product["depositRates"] + [{"depositRateType": "FIXED", "rate": "0"}]}
+        self.assertEqual(inspect(with_offer)["figures"], ["0"])
+
     def test_product_body_must_uniquely_resolve_every_registered_candidate(self):
         records = json.loads((Path(__file__).parent / 'testdata' / 'cdr-register-financial-excerpt-20261129.json').read_text())
         brands = financial_brands(records)
@@ -194,6 +251,29 @@ class RegisteredProducts(unittest.TestCase):
                         fetch('https://example.com/', product_probe=True)
                 else:
                     self.assertEqual(fetch('https://example.com/', product_probe=True), expected)
+
+    def test_retries_transient_delivery_http_statuses(self):
+        responses = [
+            subprocess.CompletedProcess([], 22, b'', b'curl: (22) The requested URL returned error: 502\nhttp_status=502'),
+            subprocess.CompletedProcess([], 22, b'', b'curl: (22) The requested URL returned error: 503\nhttp_status=503'),
+            subprocess.CompletedProcess([], 0, b'{"ok":true}', b'http_status=200'),
+        ]
+        with patch('rate_sources.subprocess.run', side_effect=responses) as run, \
+                patch('rate_sources.time.sleep') as slept:
+            self.assertEqual(fetch('https://example.com/dates-index.json'), b'{"ok":true}')
+        self.assertEqual(run.call_count, 3)
+        self.assertEqual([call.args[0] for call in slept.call_args_list], [0.5, 1.0])
+
+    def test_transient_http_retries_are_bounded(self):
+        response = subprocess.CompletedProcess(
+            [], 22, b'', b'curl: (22) The requested URL returned error: 429\nhttp_status=429')
+        with patch('rate_sources.subprocess.run', return_value=response) as run, \
+                patch('rate_sources.time.sleep') as slept:
+            with self.assertRaises(ValueError) as raised:
+                fetch('https://example.com/dates-index.json')
+        self.assertIn('429', str(raised.exception))
+        self.assertEqual(run.call_count, 3)
+        self.assertEqual(slept.call_count, 2)
 
     def test_product_scoped_maturity_and_unproven_scopes(self):
         fixture = json.loads((Path(__file__).parent / 'testdata' / 'cdr-product-term-excerpts-20261202.json').read_text())

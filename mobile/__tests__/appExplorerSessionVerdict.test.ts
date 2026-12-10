@@ -51,6 +51,14 @@ console.log(JSON.stringify(combineBoundaryProbeResults(...JSON.parse(process.arg
   return JSON.parse(execFileSync(process.execPath, ['--input-type=module', '-e', code, JSON.stringify(probes)], { encoding: 'utf8' }));
 }
 
+function destinationReached(step: unknown, before: unknown[], after: unknown[]) {
+  const code = `import { backDestination } from ${JSON.stringify(driverUrl)};
+const [step, before, after] = JSON.parse(process.argv[1]);
+const until = backDestination(step, before);
+console.log(JSON.stringify(Boolean(until?.(after))));`;
+  return JSON.parse(execFileSync(process.execPath, ['--input-type=module', '-e', code, JSON.stringify([step, before, after])], { encoding: 'utf8' }));
+}
+
 const step = (n: number, name: string, extra: Record<string, unknown> = {}) => ({
   n, name, session: true, alive: true, settleMs: 1200, firstContentMs: 900, responseMs: 300,
   frames: { frames: 100, janky: 10 }, visible: ['Rates'], ...extra,
@@ -100,6 +108,37 @@ describe('real-use session verdict', () => {
     expect(v.outcome).toBe('pass');
   });
 
+  it('treats a recovered cold-launch spinner as friction, not a freeze', () => {
+    const v = verdict(report([step(1, 'open app', {
+      activityStartMs: 8000,
+      responseMs: 18000,
+      firstContentMs: 78000,
+      maxLoadingMs: 60000,
+      settleMs: 130000,
+    })]), null);
+    expect(v.outcome).toBe('attention');
+    expect(v.findings).toEqual(expect.arrayContaining([
+      expect.objectContaining({ severity: 'friction', kind: 'stuck-spinner' }),
+      expect.objectContaining({ severity: 'friction', kind: 'no-content' }),
+    ]));
+    expect(v.findings.some((f: { severity: string }) => f.severity === 'fail')).toBe(false);
+  });
+
+  it('still fails a launch spinner that never yields content', () => {
+    const stuck = verdict(report([step(1, 'open app', {
+      activityStartMs: 8000,
+      maxLoadingMs: 60000,
+      settleTimedOut: true,
+    })]), null);
+    expect(stuck.outcome).toBe('fail');
+    expect(stuck.findings.map((f: { kind: string }) => f.kind)).toEqual(['stuck-spinner']);
+    const unsettled = verdict(report([step(1, 'open app', {
+      activityStartMs: 8000,
+      settleTimedOut: true,
+    })]), null);
+    expect(unsettled.findings.map((f: { kind: string }) => f.kind)).toEqual(['never-settled']);
+  });
+
   it('keeps failed steps recorded after an exception in the session', () => {
     const v = verdict(report([step(1, 'ok'), step(2, 'boom', { error: 'adb failed' })]), null);
     expect(v.findings.map((f: { name: string }) => f.name)).toEqual(['boom']);
@@ -124,6 +163,22 @@ console.log(JSON.stringify(first));`;
     const v = verdict(report([reconciled, retry]), null);
     expect(v.findings).toContainEqual(expect.objectContaining({ kind: 'repeated-tap' }));
     expect(v.outcome).toBe(outcome);
+  });
+
+  it('clears a late checkbox assertion without retapping', () => {
+    const error = 'UI assertion failed: missing [{"label":"PayID","checked":true}], still visible []';
+    const first = step(1, 'require PayID', { error });
+    const code = `import { recoverLateCheckboxAssertion } from ${JSON.stringify(driverUrl)};
+const [rec] = JSON.parse(process.argv[1]);
+recoverLateCheckboxAssertion(rec);
+console.log(JSON.stringify(rec));`;
+    const recovered = JSON.parse(execFileSync(process.execPath, [
+      '--input-type=module', '-e', code, JSON.stringify([first]),
+    ], { encoding: 'utf8' }));
+    expect(recovered.error).toBeUndefined();
+    expect(recovered.recoveredAssertion).toBe(error);
+    expect(recovered.lateCheckbox).toBe('late-checked');
+    expect(verdict(report([recovered]), null).outcome).toBe('pass');
   });
 
   it('flags what frustrates people as friction, not a crash', () => {
@@ -231,6 +286,17 @@ console.log(JSON.stringify(first));`;
     expect(verdict(report([step(1, 'scroll', { frames: { frames: 5, janky: 5 } })]), null).outcome).toBe('pass');
     // A short burst of dropped frames on a near-instant step is not sustained jank.
     expect(verdict(report([step(1, 'discard draft', { frames: { frames: 21, janky: 20 } })]), null).outcome).toBe('pass');
+  });
+
+  it('treats emulator IME inset animation jank as friction when the step still completed', () => {
+    const v = verdict(report([step(1, 'search Macquarie', {
+      frames: { frames: 83, janky: 79, p50: 85, p90: 150, p99: 350 },
+      log: { errors: ['E/FrameTracker: force finish cuj, time out: J<IME_INSETS_ANIMATION::0@0@com.eyex.australianrates>'], warnings: 8 },
+    })]), null);
+    expect(v.outcome).toBe('attention');
+    expect(v.findings).toEqual([
+      expect.objectContaining({ severity: 'friction', kind: 'jank', name: 'search Macquarie' }),
+    ]);
   });
 });
 
@@ -391,18 +457,55 @@ describe('scroll-boundary probe liveness', () => {
 describe('session script', () => {
   const steps = JSON.parse(fs.readFileSync(path.join(dir, 'scripts', 'session.json'), 'utf8')) as Record<string, unknown>[];
 
-  it('walks rates, product, lenders, market, rba and back with human pauses', () => {
+  it('cold-starts on Market, then walks rates, product, lenders, market, rba and back with human pauses', () => {
     const names = steps.map(s => s.name);
-    for (const n of ['open app', 'open product', 'open lenders', 'open market', 'open rba', 'return to rates']) expect(names).toContain(n);
+    for (const n of ['open app', 'open Rates from Market', 'open product', 'open lenders', 'open market', 'open rba', 'return to rates']) expect(names).toContain(n);
+    const launch = steps.find(s => s.launch !== undefined) as Record<string, unknown>;
+    expect(launch?.name).toBe('open app');
+    expect(JSON.stringify(launch?.then ?? '')).toContain('Bank response');
+    expect(JSON.stringify(launch?.then ?? '')).not.toContain('Hide 30-day movers');
     expect(steps.filter(s => s.launch !== undefined)).toHaveLength(1);
     for (const s of steps.slice(1)) expect(Number(s.think)).toBeGreaterThanOrEqual(800);
   });
 
   it('asserts where each main navigation lands', () => {
-    for (const n of ['open product', 'back to rates', 'open market', 'open rba', 'back from rba', 'return to rates']) {
+    for (const n of ['open Rates from Market', 'open product', 'back to rates', 'back from lenders', 'open market', 'open rba', 'back from rba', 'return to rates']) {
       const s = steps.find(x => x.name === n) as Record<string, unknown>;
       expect(Boolean(s.then || s.gone)).toBe(true);
     }
+    const ratesFromMarket = steps.find(x => x.name === 'open Rates from Market') as Record<string, unknown>;
+    expect(ratesFromMarket.settleTimeoutMs).toBe(60000);
+    const backFromLenders = steps.find(x => x.name === 'back from lenders') as Record<string, unknown>;
+    expect(JSON.stringify(backFromLenders.gone ?? '')).toContain('Close Temporary filters');
+  });
+});
+
+describe('destination settle', () => {
+  const pkg = 'com.eyex.australianrates';
+  const node = (text: string, extra: Record<string, unknown> = {}) => ({
+    text, desc: '', id: '', cls: 'TextView', clickable: false, scrollable: false, checked: false,
+    selected: false, enabled: true, pkg, bounds: [0, 0, 100, 40], ...extra,
+  });
+
+  it('accepts a newly matched destination after Back or Rates', () => {
+    expect(destinationReached(
+      { then: { contains: 'Temporary filters' } },
+      [node('Market'), node('Bank response')],
+      [node('Rates'), node('Temporary filters')],
+    )).toBe(true);
+  });
+
+  it('treats a changed hierarchy as landing when tab chrome already matched then', () => {
+    expect(destinationReached(
+      { then: 'Saved', gone: ['No saved rates'] },
+      [node('Market'), node('Saved', { cls: 'Button', clickable: true })],
+      [node('Saved', { cls: 'Button', clickable: true }), node('Saved rates'), node('Choice Home Loan, Comparison rate 5.99%')],
+    )).toBe(true);
+    expect(destinationReached(
+      { then: 'Saved', gone: ['No saved rates'] },
+      [node('Market'), node('Saved', { cls: 'Button', clickable: true })],
+      [node('Market'), node('Saved', { cls: 'Button', clickable: true })],
+    )).toBe(false);
   });
 });
 
@@ -444,4 +547,80 @@ console.log(JSON.stringify(JSON.parse(process.argv[1]).map(auditScreenState)));`
     { results: true },
     { results: false },
   ]);
+});
+
+function recordedFilterRollback() {
+  const capture = JSON.parse(fs.readFileSync(path.join(dir, 'testdata', '47593568316-filter-keyboard.json'), 'utf8'));
+  const journey = JSON.parse(fs.readFileSync(path.join(dir, 'scripts', 'journeys.json'), 'utf8'));
+  // The old report predates the explicit marker. Replay the expectation declared
+  // by the current journey against its original measured step records.
+  const steps = capture.steps.map((step: {name: string}) => ({
+    ...step, expectKeyboardHidden: journey.find((action: {name: string}) => action.name === step.name)?.expectKeyboardHidden,
+  }));
+  return { ...capture, steps };
+}
+
+it('reports the measured keyboard reopening after filter rollback independently of display names', () => {
+  const capture = recordedFilterRollback();
+  const marked = capture.steps.filter((step: {expectKeyboardHidden?: boolean}) => step.expectKeyboardHidden);
+  expect(marked.map((step: {n: number}) => step.n)).toEqual([50, 52]);
+  // Retain the actual measured bounds, but demonstrate that changing the label
+  // does not disable the explicit expectation.
+  for (const step of marked) step.name = 'Renamed rollback';
+  const result = verdict(capture, null);
+  expect(result.findings.filter((finding: {kind: string}) => finding.kind === 'unexpected-keyboard').map((finding: {step: number}) => finding.step)).toEqual([50, 52]);
+  expect(result.outcome).toBe('fail');
+});
+
+it('reports missing keyboard measurement as an evidence gap rather than a verified reopening', () => {
+  const capture = recordedFilterRollback();
+  // Withhold the measured fields from the original rollback captures to
+  // exercise the absent-evidence contract without inventing a device result.
+  for (const step of capture.steps) {
+    if (step.expectKeyboardHidden) {
+      delete step.keyboardMeasurement;
+      delete step.keyboardBounds;
+    }
+  }
+  const result = verdict(capture, null);
+  expect(result.findings.filter((finding: {kind: string}) => finding.kind === 'keyboard-evidence-gap').map((finding: {step: number}) => finding.step)).toEqual([50, 52]);
+  expect(result.findings.some((finding: {kind: string}) => finding.kind === 'unexpected-keyboard')).toBe(false);
+});
+
+describe('visible rate selection', () => {
+  it('selects a fully accessible rate rather than the clipped row from run 47548052527', () => {
+    const capture = JSON.parse(fs.readFileSync(path.join(dir, 'testdata', '47548052527-step54-rate-controls.json'), 'utf8'));
+    const journey = JSON.parse(fs.readFileSync(path.join(dir, 'scripts', 'journeys.json'), 'utf8'));
+    const action = journey.find((entry: {name: string}) => entry.name === 'open unsaved rate');
+    const code = `import { findNode } from ${JSON.stringify(driverUrl)};
+const [nodes, tap] = JSON.parse(process.argv[1]);
+const old = findNode(nodes, { contains: ', Comparison rate ', clickable: true, index: 0 });
+const picked = findNode(nodes, tap);
+console.log(JSON.stringify({ old, picked, clippedOnly: findNode(nodes.slice(0, 10), tap) }));`;
+    const result = JSON.parse(execFileSync(process.execPath, ['--input-type=module', '-e', code, JSON.stringify([capture.nodes, action.tap])], { encoding: 'utf8' }));
+    // The first eight captured nodes are above the sticky header and have
+    // inverted vertical bounds. Do not normalise them into tappable nodes.
+    expect(capture.nodes.slice(0, 8).every((node: {bounds: number[]}) => node.bounds[3] <= node.bounds[1])).toBe(true);
+    // A 30 px Comparison-rate sliver sits above the real row; both the
+    // Advertised-rate minHeight selector and Comparison-rate sizing skip it.
+    expect(result.old.desc).toContain('Unity Bank');
+    expect(result.old.bounds).toEqual([184, 696, 584, 823]);
+    expect(result.picked.desc).toContain('Unity Bank');
+    expect(result.picked.bounds).toEqual([184, 696, 584, 823]);
+    expect(result.clippedOnly).toBeNull();
+    expect(action.then).toEqual([{ label: 'Save', clickable: true }, 'Calculate']);
+  });
+});
+
+it('dismisses the search keyboard before the Saved journey that it blocked in run 47569353131', () => {
+  const capture = JSON.parse(fs.readFileSync(path.join(dir, 'testdata', '47569353131-keyboard-transitions.json'), 'utf8'));
+  const steps = capture.steps;
+  expect(steps.map((step: {keyboardBounds: number[] | null}) => step.keyboardBounds)).toEqual([
+    [0, 1002, 720, 1600], [0, 1002, 720, 1600], [0, 1002, 720, 1600], null,
+  ]);
+  expect(steps[3].error).toContain('UI assertion failed');
+  const journey = JSON.parse(fs.readFileSync(path.join(dir, 'scripts', 'journeys.json'), 'utf8'));
+  expect(journey.find((entry: {name: string}) => entry.name === steps[0].name)).toMatchObject({
+    type: 'Macquarie', dismissKeyboard: true, then: { label: 'Clear search', clickable: true },
+  });
 });

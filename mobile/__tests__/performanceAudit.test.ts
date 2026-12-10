@@ -232,7 +232,7 @@ describe('performance audit journeys', () => {
   it('covers canonical tasks and all three available Rates sections without retired directories', () => {
     const journeys = buildPerformanceAuditJourneys(core);
     expect(journeys.map(item => item.id)).toEqual([
-      'rates', 'market', 'bank-rates', 'rates-mortgage', 'rates-savings', 'rates-td',
+      'rates', 'market', 'bank-rates', 'bank-behaviour', 'rates-mortgage', 'rates-savings', 'rates-td',
       'response', 'outlook', 'rba', 'watchlist', 'settings', 'calculator',
       'projections', 'profile', 'product', 'rate-receipt', 'lender', 'compare', 'terms', 'debug-log',
     ]);

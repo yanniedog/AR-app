@@ -1,7 +1,8 @@
 import { SECTION_KEYS, type CorePayload, type DetailsPayload, type ProductDetail, type RateRow, type SectionKey } from '../types';
 import { isValidCalendarDate } from '../lib/calendarDate';
 import { toFraction } from './rateNumbers';
-import { RATE_OBSERVATION_FIELDS, rateTierSignature } from './bankRateOverview';
+import { RATE_OBSERVATION_FIELDS } from './bankRateOverview';
+import { rateTierSignature } from './deviceRateTierSignature';
 import { prepareHistoricalBankRateCatalogue, prepareHistoricalBankRateCatalogueAsync } from './historicalBankRateCatalogue';
 import { HISTORICAL_CATALOGUE_LIMITS, validateHistoricalCatalogueEvidence, validateHistoricalCatalogueSource,
   type HistoricalBankRateCatalogue, type HistoricalCatalogueEvidence, type HistoricalCatalogueSource,

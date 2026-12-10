@@ -343,6 +343,7 @@ export function createRefreshActions(set: StoreSet, get: StoreGet) {
       let deferWarm = false;
       let historyWork: Promise<void> | null = null;
       let notifyCtx: NotifyContext | null = null;
+      let pendingIngestRunDate = get().pendingIngestRunDate;
       let optionalWork: OptionalRefreshWork = {
         historyBanks: false,
         bankInsights: false,
@@ -377,7 +378,6 @@ export function createRefreshActions(set: StoreSet, get: StoreGet) {
           phaseComplete: true,
         });
         let remote: Manifest = rolling;
-        let pendingIngestRunDate: string | null = null;
 
         if (resolution.status === 'finalized') {
           remote = resolution.manifest;
@@ -683,6 +683,8 @@ export function createRefreshActions(set: StoreSet, get: StoreGet) {
             maxCompressedBytes: 64 * 1024 * 1024, maxInflatedBytes: 192 * 1024 * 1024,
           });
           if (downloaded.details.run_date !== remote.run_date) throw new Error('Details publication date mismatch');
+          await cache.writeDetails(downloaded.compressed ?? downloaded.text, remote.files.details.sha256);
+          stagedDetails = downloaded.details;
           for (const [key, file] of Object.entries(remote.files)) {
             if (key === 'core' || key === 'details') continue;
             const assetText = await downloadInflate(file.url, file.sha256, {
@@ -701,8 +703,6 @@ export function createRefreshActions(set: StoreSet, get: StoreGet) {
             if (key === 'history_banks') await cache.writeHistoryBanks(JSON.stringify(stagedOptional.historyBanks), file.sha256);
             if (key === 'bank_history') await cache.writeBankInsights(JSON.stringify(stagedOptional.bankInsights), file.sha256);
           }
-          await cache.writeDetails(downloaded.text, remote.files.details.sha256);
-          stagedDetails = downloaded.details;
         }
         const detailsUnchanged = !!meta && meta.detailsSha === remote.files.details.sha256;
         onProgress({
@@ -838,7 +838,7 @@ export function createRefreshActions(set: StoreSet, get: StoreGet) {
           coreAssetState: { status: 'error', data: retainedIntegrity, error: msg },
           lastCheckedAt: attemptedAt,
           refreshOutcome: 'failure',
-          ...(get().manifest?.payload_revision ? { pendingIngestRunDate: get().manifest?.run_date } : {}),
+          pendingIngestRunDate,
         });
         return false;
       } finally {

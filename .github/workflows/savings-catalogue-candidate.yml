@@ -1,0 +1,140 @@
+name: savings-catalogue-candidate
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/savings-catalogue-candidate.yml'
+      - 'mobile/app/catalogue.tsx'
+      - 'mobile/app/product/**'
+      - 'mobile/src/lib/uiCopy.ts'
+      - 'mobile/src/data/depositCatalogue.ts'
+      - 'mobile/src/data/detailsCatalogue.ts'
+      - 'mobile/src/components/rates/RatesWorkspace.tsx'
+      - 'mobile/tools/app-explorer/savings_display.py'
+      - 'mobile/tools/app-explorer/deposit*.py'
+      - 'mobile/tools/app-explorer/deposit-candidate-census.sh'
+      - 'mobile/tools/app-explorer/test_savings_display.py'
+permissions:
+  contents: read
+concurrency:
+  group: savings-catalogue-candidate-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  candidate-apk:
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 2
+          persist-credentials: false
+      # A PR can change both a screen and its Explorer postcondition. Running
+      # the new journey against the previous release cannot verify that change.
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Build the candidate APK against the live publication
+        working-directory: mobile
+        env:
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          # GitHub selects this test merge. Prove its source tree is exactly
+          # the PR head before executing any candidate build code.
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^2)" = "$HEAD_SHA"
+          if [ "$(git rev-parse 'HEAD^{tree}')" != "$(git rev-parse 'HEAD^2^{tree}')" ]; then
+            echo '::error::Update the PR with the base branch before testing its exact source tree'
+            exit 1
+          fi
+          npm ci --omit=optional --no-audit --no-fund
+          node scripts/ensure-firebase-config.mjs
+          npx --no-install expo prebuild --platform android --no-install
+          cd android
+          chmod +x gradlew
+          NODE_ENV=production ./gradlew :app:assembleRelease -PreactNativeArchitectures=x86_64 --no-daemon --max-workers=2
+          cd "$GITHUB_WORKSPACE"
+          mkdir candidate
+          cp mobile/android/app/build/outputs/apk/release/app-release.apk candidate/app.apk
+          cd candidate
+          sha256sum app.apk > apk.sha256
+          printf '%s\n' "$HEAD_SHA" > source-sha.txt
+          git rev-parse HEAD > build-sha.txt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: explorer-apk-${{ github.event.pull_request.head.sha }}
+          path: candidate/
+          retention-days: 7
+          if-no-files-found: error
+
+  savings-display:
+    needs: candidate-apk
+    runs-on: ubuntu-latest
+    timeout-minutes: 110
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - section: Savings
+            query: ''
+            receipt: Savings
+          - section: Savings
+            query: ''
+            receipt: Savings-unpriced
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: explorer-apk-${{ github.event.pull_request.head.sha }}
+          path: candidate
+      - name: Verify candidate and enable KVM
+        working-directory: candidate
+        env:
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          test "$(cat source-sha.txt)" = "$HEAD_SHA"
+          test "$(cat build-sha.txt)" = "$GITHUB_SHA"
+          sha256sum -c apk.sha256
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Install native hierarchy reader
+        run: python3 -m pip install --target "$RUNNER_TEMP/savings-census-python" uiautomator2==3.7.1
+      - name: Read each published Savings tier from its visible Android text
+        uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
+        env:
+          PYTHONPATH: ${{ runner.temp }}/savings-census-python
+          DISPLAY_SECTION: ${{ matrix.section }}
+          DISPLAY_RECEIPT: ${{ matrix.receipt }}
+          DISPLAY_QUERY: ${{ matrix.query }}
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          ram-size: 4096M
+          script: bash mobile/tools/app-explorer/deposit-candidate-census.sh
+      - name: Save on-screen evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: savings-display-${{ matrix.receipt }}-${{ github.event.pull_request.head.sha }}
+          path: savings-display/
+          retention-days: 7
+          if-no-files-found: error

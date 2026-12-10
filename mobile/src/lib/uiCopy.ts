@@ -1,3 +1,4 @@
+import { decimalText, publicDecimal, PUBLIC_ONE, PUBLIC_ZERO } from '../data/publicRateDecimal';
 import { useCallback, useEffect, useState, type ReactElement } from 'react';
 import type { Subscription } from '../data/subscriptions';
 import type { CorePayload, DetailItem, DetailsPayload, ProductSourceDocument, NormalizedProductFact, StandardizedProductFact } from '../types';
@@ -22,6 +23,10 @@ import type { CurrentProductOption } from '../data/scenarioCatalog';
 
 /** Reviewed actions, field names, statuses and fact units. Never explanatory prose. */
 export const UI_LABELS = [
+  'RBA decision', 'Lender announcements', 'Lender announcement', 'Variable home loans', 'Standard variable home loans', 'Westpac Life · Bonus rate included', 'Westpac eSaver · New online customers · Five-month introductory rate', 'RBA cut', '25 bp', 'Effective date',
+  'Pass-through so far', 'Through', 'Decision in progress',
+  'Bank behaviour', '28-day estimates', 'Bank-wide', 'Bank-wide advertised rates', 'Near full', 'Timing rank', 'Latest decision', 'RBA rises', 'RBA cuts', 'Fastest first', 'Slowest first', 'Sustained responses', 'No sustained move', 'No typical delay', 'Pass-through', 'Announcement day', 'Above full', 'No material change', 'Advertised rates', 'Insufficient history', 'Opposite direction', 'Same day', 'Full', 'Partial',
+  'All published products', 'All published rates', 'Matches saved requirements', 'Outside saved requirements', 'Saved match unverified', 'Balance unverified',
   'Reference product', 'Exact scope',
   'Any', 'Timeframe', 'Scenarios', '3M', '1Y', '5Y', '10Y', '20Y', '30Y', '40Y', '50Y',
   'Source criteria', 'Selected products only', 'Search selected products', 'Matching records', 'Typed records', 'Source-only records',
@@ -85,7 +90,7 @@ export const UI_LABELS = [
   'results', 'rates', 'banks', 'products', 'Selected', 'All', 'Matches', 'Bank', 'Product',
   'Banks', 'Products', 'Rate details', 'Terms', 'Conditions', 'Source',
   'Source unverified', 'Published', 'Observed', 'Checked', 'As at', 'Cached', 'Offline',
-  'Online', 'Live', 'Local', 'Partial', 'Complete', 'Coverage', 'Core', 'Details', 'History', 'Data',
+  'Online', 'Live', 'Local', 'Partial', 'Complete', 'Omitted', 'Coverage', 'Core', 'Details', 'History', 'Data',
   'LVR', 'Balance', 'Minimum', 'Maximum', 'Term', 'Months', 'Years', 'months', 'years',
   'month', 'year', 'mo', 'yr', 'days', 'bps', 'AUD', 'per month', 'per year', 'at maturity',
   'Variable', 'Fixed', 'P&I', 'Principal & interest', 'Interest only', 'Owner occupied', 'Investor',
@@ -128,6 +133,7 @@ export const UI_LABELS = [
   'Lender profile', 'Lenders', 'Average', 'Movers', 'Basis', 'Median advertised',
   'Leading advertised', 'Advertised spread', 'Response', 'Response window', 'Window',
   'Open window', 'Closed window', 'Full pass-through', 'No observed move', 'Fastest response',
+  'Response index', 'Leaderboard', 'Unscored', 'Products moved', 'After decision',
   'Customer benefit', 'Magnitude', 'Timing', 'vs peers', 'bp·days', 'Favourable', 'Adverse',
   'Delayed', 'Timing unknown', 'Zoom in', 'Zoom out', 'Reset zoom', 'Clear selection',
   'Inflation expectations', 'Underlying inflation', 'Headline CPI', 'Unemployment',
@@ -556,6 +562,17 @@ export function uiPercentageDigits(value: number | null | undefined): UiText {
 /** Fractions use one app-wide display precision; the legacy argument is retained for callers. */
 export function uiRate(value: number | null | undefined, _digits = 2): UiText {
   return finite(value) ? uiPercentage(value * 100) : uiLabel('Unknown');
+}
+/** Preserve the advertised deposit tier's exact decimal while retaining an existing equally precise display. */
+export function uiPublishedDepositRate(row: Pick<RateRow, 'rate'>, formatted?: UiText): UiText {
+  try {
+    const value = publicDecimal(String(row.rate).trim());
+    if (value.compare(PUBLIC_ZERO) < 0) return uiLabel('Unknown');
+    const percent = value.compare(PUBLIC_ONE) > 0 ? value : value.mul(publicDecimal('100'));
+    if (formatted && /^\d+(?:\.\d+)?%$/.test(formatted)
+      && publicDecimal(formatted.slice(0, -1)).compare(percent) === 0) return formatted;
+    return known(decimalText(percent) + '%');
+  } catch { return formatted ?? uiLabel('Unknown'); }
 }
 const NUMBER_FORMATTERS = new Map<number, Intl.NumberFormat>();
 export function uiNumber(value: number | null | undefined, digits = 0): UiText {

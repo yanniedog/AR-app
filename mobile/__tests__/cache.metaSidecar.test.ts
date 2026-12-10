@@ -1,5 +1,8 @@
 import * as FileSystem from 'expo-file-system/legacy';
 import * as Crypto from 'expo-crypto';
+import { Platform } from 'react-native';
+import * as compactDetails from '../src/data/compressedDetails';
+import * as cachedText from '../src/data/detailsCacheText';
 import { verifiedDetailsSha } from '../src/data/detailsIdentity';
 
 import { cache, v3GenerationCache, type CacheMeta } from '../src/data/cache';
@@ -505,6 +508,33 @@ describe('cache core-meta sidecar', () => {
       files.set(file, JSON.stringify(details)); files.delete(`${file}.verified`);
       expect(await cache.readDetails()).toBeNull();
     } finally { digest.mockRestore(); }
+  });
+
+  it('keeps a verified legacy fallback on gzip failure and removes it only after a successful compact write', async () => {
+    const platform = Platform.OS;
+    const digest = jest.spyOn(Crypto, 'digestStringAsync').mockImplementation(async (_algorithm, text) =>
+      jest.requireActual('crypto').createHash('sha256').update(text).digest('hex'));
+    const gzipRead = jest.spyOn(compactDetails, 'readCompressedDetails').mockRejectedValue(new Error('bad gzip'));
+    const textRead = jest.spyOn(cachedText, 'readDetailsCacheText').mockImplementation(async (file, read) => read(file));
+    const gzipWrite = jest.spyOn(compactDetails, 'writeCompressedDetails').mockRejectedValueOnce(new Error('disk full'))
+      .mockResolvedValue(undefined);
+    try {
+      const manifest = revisionManifest(1), sha = manifest.files.details.sha256;
+      const file = `${FileSystem.documentDirectory}payload/details.json.${sha}`;
+      await cache.writeDetails(JSON.stringify({ run_date: manifest.run_date, products: {} }), sha);
+      await cache.writeBundle({ manifest, source: 'remote', savedAt: manifest.generated_at,
+        coreSha: manifest.files.core.sha256, detailsSha: sha }, JSON.stringify(sampleCore));
+      Object.assign(Platform, { OS: 'android' });
+      expect(verifiedDetailsSha((await cache.readDetails())!)).toBe(sha);
+      await expect(cache.writeDetails(Uint8Array.of(1), sha)).rejects.toThrow('disk full');
+      expect(files.has(file)).toBe(true);
+      await cache.writeDetails(Uint8Array.of(1), sha);
+      expect([file, file + '.verified', file + '.created'].some(path => files.has(path))).toBe(false);
+      expect(files.has(file + '.gz.created')).toBe(true);
+    } finally {
+      Object.assign(Platform, { OS: platform });
+      digest.mockRestore(); gzipRead.mockRestore(); textRead.mockRestore(); gzipWrite.mockRestore();
+    }
   });
 
   it('retains installed revision details while a new edition is staged', async () => {

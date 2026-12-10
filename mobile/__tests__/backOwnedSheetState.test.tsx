@@ -39,6 +39,8 @@ test('open owns Back synchronously before React/native commit, then cancellation
   mount();
   act(() => {
     setOpen(true);
+    // Even a hidden keyboard can have a focused TextInput on Android.
+    expect(Keyboard.dismiss).toHaveBeenCalledTimes(1);
     expect(backListeners).toHaveLength(1);
     expect(tree!.root.findByType(Modal).props.visible).toBe(false);
     pressBack();
@@ -49,7 +51,7 @@ test('open owns Back synchronously before React/native commit, then cancellation
 
 test('keyboard-first Back retains the sheet, then a second Back closes it', () => {
   mount(); act(() => setOpen(true)); jest.mocked(Keyboard.isVisible).mockReturnValue(true);
-  act(() => pressBack()); expect(Keyboard.dismiss).toHaveBeenCalledTimes(1); expect(visible).toBe(true);
+  act(() => pressBack()); expect(Keyboard.dismiss).toHaveBeenCalledTimes(2); expect(visible).toBe(true);
   jest.mocked(Keyboard.isVisible).mockReturnValue(false); act(() => pressBack());
   expect(visible).toBe(false); expect(navigateBack).not.toHaveBeenCalled();
 });
