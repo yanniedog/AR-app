@@ -34,7 +34,7 @@ jobs:
           persist-credentials: false
       # A PR can change both a screen and its Explorer postcondition. Running
       # the new journey against the previous release cannot verify that change.
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version: 24
           package-manager-cache: false
