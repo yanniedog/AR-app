@@ -198,5 +198,17 @@ export function renderSessionCoverage(report) {
     if (crawlLoading.length > 8) lines.push('- Further observations are in report.json.');
     lines.push('');
   }
+  const routeChecks = steps.filter(step => step.routeDestination);
+  if (routeChecks.length) {
+    const failed = routeChecks.filter(step => !step.routeDestination.verified);
+    lines.push(`**Crawl destination verification:** ${routeChecks.length - failed.length} verified, ${failed.length} unverified`, '');
+    for (const step of failed) {
+      const dest = step.routeDestination;
+      const after = dest.observedAfterHeaders ? `; after screenshot ${dest.observedAfterHeaders.join(', ') || 'no primary header'}` : '';
+      const timeout = dest.settleTimedOut ? '; settle budget exceeded' : '';
+      lines.push(`- #${step.n} ${step.name}: expected ${dest.expectedHeader}; observed ${dest.observedHeaders.join(', ') || 'no primary header'}${after}${timeout} (audit coverage gap)`);
+    }
+    if (failed.length) lines.push('');
+  }
   return lines;
 }
