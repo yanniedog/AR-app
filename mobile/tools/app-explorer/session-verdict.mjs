@@ -167,6 +167,17 @@ export function renderSessionCoverage(report) {
     } else {
       lines.push('**Initial Rates readiness:** no complete boot trace captured');
     }
+    const launchSteps = steps.slice(launch, nextLaunch < 0 ? steps.length : nextLaunch);
+    const entry = launchSteps.find(step => step.session && step.name === 'open Rates from Market');
+    if (entry) {
+      const verified = step => Number.isFinite(step?.firstRateQuoteMs) && step.firstRateQuoteMs >= 0 && step.alive && !step.error && !step.anr;
+      const retry = launchSteps[launchSteps.indexOf(entry) + 1];
+      const quote = verified(entry) ? entry : retry?.session && retry.retapped && retry.name === `${entry.name} again` && verified(retry) ? retry : null;
+      const observed = quote?.firstRateQuoteMs;
+      lines.push(quote
+        ? `**First verified priced Rates card:** ${ms(observed)} from first Rates tap${quote.retapped ? ' (retap required)' : ''} (capture upper bound ${observed < 3000 ? 'under 3 s' : 'at or above 3 s; exact latency unverified'}; distinct from full launch readiness)`
+        : '**First verified priced Rates card:** not verified or not measured');
+    }
     lines.push('');
   }
   const journeys = Object.entries(report.journeyCoverage || {});
