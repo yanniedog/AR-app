@@ -88,6 +88,37 @@ test('only a completely inspected unsupported diff can skip a candidate build', 
   assert.throws(() => unchangedHistory(changed,identity,()=>{ throw new Error('HTTP 403'); }), /HTTP 403/);
 });
 
+test('a superseded comparison stops before reading files and cannot qualify either candidate mode', () => {
+  for (const merged of [true, false]) {
+    for (const candidate of [true, false]) {
+      const read = path => {
+        assert.equal(path, 'pulls/726');
+        return { state: 'closed', merged };
+      };
+      assert.throws(() => planFinancialScope('owner/repo', '726', candidate, read),
+        merged ? /PR #726 is merged/ : /PR #726 is closed/);
+    }
+  }
+});
+
+test('the file census is bound to the original open PR revision', () => {
+  const pr = {state:'open', changed_files:1, base:{ref:'main',sha:'a'.repeat(40)}, head:{repo:{full_name:'owner/repo'},sha:'b'.repeat(40)}};
+  for (const fresh of [{ ...pr, state: 'closed' }, { ...pr, head: { ...pr.head, sha: 'c'.repeat(40) } }]) {
+    const responses = [pr, [[{ filename: 'docs/note.md' }]], fresh];
+    assert.throws(() => planFinancialScope('owner/repo', '726', true, () => responses.shift()),
+      /changed while reading its files/);
+  }
+});
+
+test('a force-push after scope reads rejects the superseded plan', () => {
+  const pr = {state:'open', changed_files:1, base:{ref:'main',sha:'a'.repeat(40)}, head:{repo:{full_name:'owner/repo'},sha:'b'.repeat(40)}};
+  const file = {filename:'docs/note.md', status:'modified', additions:1, deletions:0, patch:'@@ -1 +1 @@\n-a\n+b'};
+  // Unsupported candidate path returns after scope and must still re-check the live PR.
+  const responses = [pr, [[file]], pr, { ...pr, head: { ...pr.head, sha: 'c'.repeat(40) } }];
+  assert.throws(() => planFinancialScope('owner/repo', '726', true, () => responses.shift()),
+    /changed while planning its financial scope/);
+});
+
 test('missing or truncated evidence for a classifiable path fails the plan', () => {
   const pr = {state:'open', changed_files:1, base:{ref:'main',sha:'a'.repeat(40)}, head:{repo:{full_name:'owner/repo'},sha:'b'.repeat(40)}};
   for (const patch of [undefined, '@@ -1 +1 @@\n-old']) {

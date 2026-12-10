@@ -6,19 +6,71 @@ const crypto = require('node:crypto');
 const Module = require('node:module');
 const [mobile, output] = process.argv.slice(2);
 if (!path.isAbsolute(mobile) || !output) throw new Error('Expected candidate mobile path and output file');
+// Metro defines __DEV__ for app sources; Node createRequire does not.
+if (typeof globalThis.__DEV__ === 'undefined') globalThis.__DEV__ = false;
 const local = Module.createRequire(path.join(mobile, 'package.json'));
 const ts = local('typescript');
-require.extensions['.ts'] = (module, file) => module._compile(ts.transpileModule(fs.readFileSync(file, 'utf8'), {
-  compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS, esModuleInterop: true },
-}).outputText, file);
+const appRoot = mobile.endsWith(path.sep) ? mobile : mobile + path.sep;
+const appTypeScript = file => file.startsWith(appRoot) &&
+  !file.slice(appRoot.length).split(path.sep).includes('node_modules');
+// Only transpile the candidate app tree. expo-modules-core publishes .ts entry
+// points that must not run through this Node host.
+require.extensions['.ts'] = (module, file) => {
+  if (!appTypeScript(file)) {
+    throw Object.assign(new Error(`Refusing vendor TypeScript under Node: ${file}`), { code: 'MODULE_NOT_FOUND' });
+  }
+  module._compile(ts.transpileModule(fs.readFileSync(file, 'utf8'), {
+    compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS, esModuleInterop: true },
+  }).outputText, file);
+};
 // Metro normally resolves these bank logos and Expo provides the native cryptographic primitive.
 require.extensions['.png'] = module => { module.exports = 0; };
+const secureStore = new Map();
+const noopSubscription = { remove() {} };
+const ExpoNative = {
+  EventEmitter: class EventEmitter {
+    addListener() { return noopSubscription; }
+    removeListener() {}
+    removeAllListeners() {}
+    emit() {}
+  },
+  NativeModule: class NativeModule {},
+  SharedObject: class SharedObject {},
+  SharedRef: class SharedRef {},
+  requireNativeModule: () => ({}),
+  requireOptionalNativeModule: () => null,
+};
+const expoStub = new Proxy({ __esModule: true, default: {} }, {
+  get(target, prop) {
+    if (prop in target) return target[prop];
+    if (prop === 'then') return undefined;
+    if (typeof prop === 'string' && /^[A-Z]/.test(prop)) return class {};
+    return () => null;
+  },
+});
 const originalLoad = Module._load;
 Module._load = function(request, parent, main) {
   if (request === 'expo-crypto') return {
     CryptoDigestAlgorithm: { SHA256: 'SHA-256' },
     digestStringAsync: async (algorithm, text) => crypto.createHash(algorithm.replace('-', '').toLowerCase()).update(text).digest('hex'),
   };
+  // expo-secure-store ships ESM with extensionless relative imports; Node's
+  // createRequire path cannot load ExpoSecureStore.js. Keep an in-memory stand-in
+  // so reference sources that transitively import SecureStore still probe.
+  if (request === 'expo-secure-store') return {
+    AFTER_FIRST_UNLOCK: 'afterFirstUnlock',
+    WHEN_UNLOCKED_THIS_DEVICE_ONLY: 'whenUnlockedThisDeviceOnly',
+    getItemAsync: async key => secureStore.get(key) ?? null,
+    setItemAsync: async (key, value) => { secureStore.set(key, value); },
+    deleteItemAsync: async key => { secureStore.delete(key); },
+  };
+  if (request === 'expo-modules-core' || request.startsWith('expo-modules-core/')) return ExpoNative;
+  // Other Expo packages publish TypeScript/native entry points that this Node
+  // probe must not execute while rendering candidate screens.
+  if (request === 'expo' || request.startsWith('expo/') ||
+      /^expo-[a-z0-9-]+(\/|$)/.test(request) || /^@expo\//.test(request)) {
+    return expoStub;
+  }
   return originalLoad.call(this, request, parent, main);
 };
 const source = name => local('./src/' + name + '.ts');

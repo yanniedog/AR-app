@@ -84,7 +84,35 @@ def run(behavior, directory, core):
     if not all(r['repayment'] in ('PRINCIPAL_AND_INTEREST', 'PRINCIPAL_INTEREST', 'PI', 'P&I') for r in before):
         raise ValueError('Baseline has no unambiguous P&I scope')
 
-    frame, next_page = scroll_to(ui, 'Next page', 'down')
+    # Leading-page cards can paint while results still say Updating; the pager
+    # lives in the list footer below the fold. Hunt it with scrolls, and retry a
+    # transient Refresh failed once so resultRows can settle.
+    deadline = time.monotonic() + 180
+    next_page = None
+    while time.monotonic() < deadline:
+        frame = ui.snapshot('mortgage-pagination')
+        next_page = locate(frame, 'Next page')
+        if next_page is not None or frame.find(rid='rates-pagination') is not None:
+            break
+        retry = next(
+            (
+                node for node in frame.nodes
+                if node.get('text') == 'Retry' and node.get('clickable') == 'true'
+                and any((n.get('text') or '').startswith('Refresh failed') for n in frame.nodes)
+            ),
+            None,
+        )
+        if retry is not None:
+            ui.tap(retry)
+            continue
+        if any((node.get('text') or '') == 'Updating' for node in frame.nodes):
+            time.sleep(0.5)
+            continue
+        ui.scroll(frame, 'down')
+    else:
+        raise RuntimeError('Android did not show mortgage-pagination: observed views did not match')
+    if next_page is None:
+        frame, next_page = scroll_to(ui, 'Next page', 'down')
     if next_page.get('enabled') != 'true' or locate(frame, 'Page 1') is None:
         raise ValueError('Expected page 1 with an enabled Next')
     ui.tap(next_page)

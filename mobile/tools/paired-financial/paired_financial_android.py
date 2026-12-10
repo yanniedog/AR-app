@@ -31,6 +31,54 @@ def bounds(node: ET.Element) -> tuple[int, int, int, int]:
     return tuple(map(int, match.groups()))
 
 
+def scroll_swipe(frame, direction="down", span=None):
+    """Return (x, start_y, end_y) for a list swipe that stays below fixed task controls.
+
+    Portrait Rates keeps rates-task-controls in the upper half. A mid-screen fine
+    swipe then never touches FlashList, so Outside-standard and Visible rates
+    rows stay stuck off-screen.
+    """
+    if direction not in ("down", "up"):
+        raise ValueError("Unknown scroll direction")
+    available = frame.ime_top if frame.ime_visible else frame.height
+    region_top = 0
+    region_bottom = available
+    for node in frame.nodes:
+        rid = node.get("resource-id") or ""
+        if rid == "rates-task-controls" or rid.endswith(":id/rates-task-controls"):
+            region_top = max(region_top, bounds(node)[3])
+        # Bottom Rates/Saved/Market tabs sit under the list. Starting a swipe
+        # inside that chrome never moves FlashList (pagination + legend stuck).
+        label = node.get("content-desc") or node.get("text") or ""
+        top = bounds(node)[1]
+        if label in ("Rates", "Saved", "Market") and top > available * 2 // 3:
+            region_bottom = min(region_bottom, top)
+    if region_bottom - region_top < 200:
+        region_top = 0
+        region_bottom = available
+    region = region_bottom - region_top
+    if span is None:
+        if region_top > 0:
+            # Rates list under fixed task controls: long travel inside the list
+            # viewport so footers and multi-page Mortgage hunts still move.
+            start = region_bottom - max(24, region // 8)
+            end = region_top + max(24, region // 8)
+        else:
+            # Product/detail screens have no task-controls band; keep the
+            # historical mid-screen travel so balance-scope rows are not skipped.
+            start, end = available * 3 // 4, available * 2 // 5
+    else:
+        fraction = max(0.08, min(0.45, float(span)))
+        mid = region_top + region // 2
+        half = max(48, int(region * fraction / 2))
+        start, end = mid + half, mid - half
+        start = min(start, region_bottom - 8)
+        end = max(end, region_top + 8)
+    if direction == "up":
+        start, end = end, start
+    return frame.width // 2, start, end
+
+
 def keyboard(display: str) -> tuple[bool, int | None, str]:
     # Android 35 InsetsSource is independent of the app's accessibility tree.
     states = set()
@@ -135,14 +183,9 @@ class Native:
         left, top, right, bottom = bounds(node)
         shell("input", "tap", str((left + right) // 2), str((top + bottom) // 2))
 
-    def scroll(self, frame, direction="down"):
-        if direction not in ("down", "up"):
-            raise ValueError("Unknown scroll direction")
-        available = frame.ime_top if frame.ime_visible else frame.height
-        start, end = available * 3 // 4, available * 2 // 5
-        if direction == "up":
-            start, end = end, start
-        shell("input", "swipe", str(frame.width // 2), str(start), str(frame.width // 2), str(end), "420")
+    def scroll(self, frame, direction="down", span=None):
+        x, start, end = scroll_swipe(frame, direction, span)
+        shell("input", "swipe", str(x), str(start), str(x), str(end), "420")
 
     def open(self, route):
         if not route.startswith("/") or route.startswith("//"):

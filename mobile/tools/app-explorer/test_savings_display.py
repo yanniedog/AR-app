@@ -204,6 +204,33 @@ class CatalogueNavigation(TestCase):
         self.assertEqual(tap.call_args_list[0].args[0], ok)
         self.assertTrue(any(call.args[0] == 'select-005-update-failed.xml' for call in archives.writestr.call_args_list))
 
+    def test_select_precise_tier_dismisses_update_banner_before_tier_hunt(self):
+        row = dict(product_key='product', rate_index=1, product_name='Account', provider='Bank', rate='0.02225')
+        rows = [row]
+        dismiss = node(**{'content-desc': 'Dismiss update banner', 'class': 'android.widget.Button',
+                          'clickable': 'true', 'enabled': 'true'})
+        viewport_node = node('published-deposit-tiers-Savings-core-1-1', bounds='[0,100][100,400]')
+        field = node(text='Account', **{'class': 'android.widget.EditText'})
+        detail = node(json.dumps(['published-deposit-details', 'product', 1], separators=(',', ':')),
+                      **{'content-desc': 'Product details', 'clickable': 'true', 'enabled': 'true',
+                         'bounds': '[10,150][90,200]', 'visible-to-user': 'true'})
+        with TemporaryDirectory() as tmp, \
+             patch.object(census, 'open_tiers'), \
+             patch.object(census, 'selection_search_options', return_value=[('Account', 1, 1)]), \
+             patch.object(census, 'enter_search', return_value=('Account', 1, 1)), \
+             patch.object(census, 'keyboard_hidden', return_value=b'visible=false'), \
+             patch.object(census, 'adb', return_value=b'png') as adb, \
+             patch.object(census, 'tap') as tap, \
+             patch.object(census.time, 'sleep'), \
+             patch.object(census, 'hierarchy', side_effect=[
+                 (b'<banner/>', [dismiss, viewport_node, field]),
+                 (b'<list/>', [viewport_node, field, detail]),
+             ]):
+            census.select_precise_tier(row, rows, {'sha256': 'core'}, Path(tmp) / '001')
+        self.assertEqual([call.args[0] for call in tap.call_args_list], [dismiss, detail])
+        self.assertFalse(any(call.args[:2] == ('shell', 'input') and 'KEYCODE_BACK' in call.args
+                             for call in adb.call_args_list))
+
 
 class UnpricedSavingsIdentity(TestCase):
     def test_wrong_or_unrendered_edition_cannot_supply_unpriced_cards(self):

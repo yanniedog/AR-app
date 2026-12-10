@@ -382,14 +382,15 @@ test('Outside standard view Savings recovery keeps priced matches without a lend
   const tree = mount();
   try {
     expect(useRatesSession.getState().section).toBe('Savings');
-    expect(tree.root.findByType('FlashList').props.data).toHaveLength(0);
-    const headerElement = tree.root.findByType('FlashList').props.ListHeaderComponent;
+    const list = tree.root.findByType('FlashList');
+    expect(list.props.data.map((row: any) => row.product_key).sort())
+      .toEqual(['sav-linked', 'sav-unlinked']);
+    const headerElement = list.props.ListHeaderComponent;
     expect(headerElement).toBeTruthy();
     let header: any = null;
     act(() => { header = TestRenderer.create(headerElement); });
     try {
-      expect(header!.root.findAllByType('ProductCard').map((card: any) => card.props.row.product_key).sort())
-        .toEqual(['sav-linked', 'sav-unlinked']);
+      expect(header!.root.findAllByType('ProductCard')).toHaveLength(0);
       expect(header!.root.findAllByType('AppText').some((node: any) =>
         String(node.props.children).includes('Outside standard view'))).toBe(true);
       expect(header!.root.findAllByType('AppText').some((node: any) =>

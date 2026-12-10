@@ -118,6 +118,13 @@ class SourceArchive:
         self.missing = set()
         self.used = set()
 
+    def store_body(self, body):
+        sha = digest(body)
+        path = self.directory / 'bodies' / sha
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(body)
+        return sha
+
     def fetch(self, url, *headers, public_bank=False, product_probe=False):
         request = dict(url=url, headers=list(headers), publicBank=public_bank)
         if product_probe:
@@ -143,6 +150,13 @@ class SourceArchive:
                     for attempt in range(1, 4):
                         try:
                             status, body = self.fetch_live(url, *headers, public_bank=public_bank)
+                            if (attempt < 3 and not public_bank and url.startswith(rate_sources.DELIVERY)
+                                    and status in (502, 503, 504)):
+                                attempts.append(dict(attempt=attempt, phase='http', httpStatus=status,
+                                                     capturedAt=datetime.now(timezone.utc).isoformat(),
+                                                     receivedBytes=len(body), sha256=self.store_body(body)))
+                                time.sleep(attempt)
+                                continue
                             break
                         except (EmptyBankTimeout, TemporaryBankDnsError) as error:
                             failure = dict(attempt=attempt, capturedAt=datetime.now(timezone.utc).isoformat(),
@@ -156,10 +170,7 @@ class SourceArchive:
                                 raise
                             if isinstance(error, TemporaryBankDnsError):
                                 time.sleep(attempt)
-                    sha = digest(body)
-                    path = self.directory / 'bodies' / sha
-                    path.parent.mkdir(parents=True, exist_ok=True)
-                    path.write_bytes(body)
+                    sha = self.store_body(body)
                     self.index[key] = dict(request=request, httpStatus=status, sha256=sha, bytes=len(body))
                 except (OSError, ValueError, TimeoutError, rate_sources.subprocess.TimeoutExpired) as error:
                     self.index[key] = dict(request=request, error=str(error))

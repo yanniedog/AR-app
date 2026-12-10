@@ -6,12 +6,12 @@ on:
   # check_run/status wakes were removed: they flooded this workflow (~10k runs)
   # and caused GitHub to skip the schedule that refreshes every open PR. Vendor
   # completion still reaches us via pr-bot-feedback-check workflow_run, and
-  # pr-review-settled-on-pr.yml republishes from the PR head when needed.
+  # the delayed PR lifecycle signal wakes this trusted publisher after the review window.
   # The read-only feedback workflow receives PR lifecycle and review events on
   # the PR ref. Its requested/in_progress/completed events wake this
   # default-branch writer without using pull_request_target.
   workflow_run:
-    workflows: [pr-bot-feedback-check]
+    workflows: [pr-bot-feedback-check, PR review-settled publisher, financial-driver-prequalification, savings-catalogue-candidate]
     types: [requested, in_progress, completed]
   schedule:
     - cron: '4,19,34,49 * * * *'
@@ -26,7 +26,8 @@ permissions: {}
 jobs:
   select:
     if: >-
-      github.event_name != 'issue_comment' || github.event.issue.pull_request && github.event.issue.state == 'open'
+      (github.event_name != 'issue_comment' || github.event.issue.pull_request && github.event.issue.state == 'open') &&
+      (github.event.workflow_run.name != 'PR review-settled publisher' || github.event.action == 'completed')
     # All selectors in a group discover the same PRs. Keep the newest queued
     # notification while the running one finishes, including on a busy runner pool.
     concurrency:

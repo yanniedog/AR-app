@@ -28,6 +28,12 @@ describe('TCU probe fixture clock', () => {
       'utf8',
     );
     assert.match(probe, /require\('\.\/paired_financial_tcu_probe_clock\.cjs'\)\.installFixtureClock\(AS_OF\)/);
+    assert.match(probe, /request === 'expo-secure-store'/);
+    assert.match(probe, /request === 'expo-crypto'/);
+    assert.match(probe, /request === 'expo-modules-core'/);
+    assert.match(probe, /\^expo-\[a-z0-9-\]\+\(\\\/\|\$\)/);
+    assert.match(probe, /Refusing vendor TypeScript under Node/);
+    assert.match(probe, /globalThis\.__DEV__/);
     assert.match(preload, /installFixtureClock/);
     assert.match(workflow, /paired_financial_tcu_probe_clock_preload\.cjs/);
   });

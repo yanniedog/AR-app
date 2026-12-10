@@ -1107,6 +1107,15 @@ export default function RatesWorkspace() {
   const showingLeadingPage = searchPending && !intentPending && !detailFiltersPending && !searchIndexLoading && leadingPage != null;
   useEffect(() => { if (core != null && showingLeadingPage) bootMark('leading-page'); }, [core, showingLeadingPage]);
   const displayedPageRows = showingLeadingPage ? leadingPage.rows : searchPending ? EMPTY_RATE_ROWS : pageRows;
+  // Outside-standard recovery used to mount its priced cards only inside
+  // ListHeaderComponent with a 1px list body. FlashList then clipped mid-header
+  // rows (notably WAW Disability Support) out of the accessibility tree.
+  // Keep the heading in the header; put the preview cards in `data` so each
+  // occurrence scrolls into view like an ordinary result row.
+  const excludedPreviewRows = excludedSavings.length && !searchPending
+    ? excludedSavings.slice(0, 4)
+    : EMPTY_RATE_ROWS;
+  const listRows = excludedPreviewRows.length ? excludedPreviewRows : displayedPageRows;
   const displayedScenario = rowScenario;
   const displayedUnverified = showingLeadingPage ? leadingPage.unverified : mortgageScope.unverifiedRows;
   const displayedProvisional = showingLeadingPage;
@@ -1619,7 +1628,7 @@ export default function RatesWorkspace() {
           maintainVisibleContentPosition={{ disabled: true }}
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="on-drag"
-          data={displayedPageRows}
+          data={listRows}
           ListHeaderComponent={availability === 'listed' ? <View style={{ gap: 8 }}>
             <SavedRequirementsSummary section={section} catalogueRows={summaryCatalogueRows}
               visibleRates={section === 'Savings' && !excludedSavings.length && !searchPending && !preparedResults.error && !publicPricing.error && !task.intentError ? rows.length : undefined}
@@ -1629,8 +1638,6 @@ export default function RatesWorkspace() {
             {excludedSavings.length && !searchPending ? <View style={{ gap: 8 }}>
               {/* Facts stay above so After saved requirements and a rate card share the viewport. */}
               <AppText weight="700">{uiJoin('Outside standard view', ' · ', uiCount(excludedSavings.length))}</AppText>
-              {excludedSavings.slice(0, 4).map((row, index) =>
-                <React.Fragment key={ratesResultRowKey(row, index)}>{renderProduct({ item: row })}</React.Fragment>)}
               {excludedSavings.length > 4
                 ? <Button title="Show saved matches" android_ripple={null} onPress={showSavedSavingsMatches} /> : null}
             </View> : null}

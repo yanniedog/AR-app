@@ -6,9 +6,15 @@ const Module = require('node:module');
 
 module.exports = async function renderCases({mobile,local,source,core,view,unavailable,scenario,rows,control,key,day}) {
   const React=local('react'), renderer=local('react-test-renderer'), ts=local('typescript');
-  require.extensions['.tsx']=(m,file)=>m._compile(ts.transpileModule(require('node:fs').readFileSync(file,'utf8'),{
-    compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX,esModuleInterop:true}
-  }).outputText,file);
+  const appRoot=mobile.endsWith(path.sep)?mobile:mobile+path.sep;
+  require.extensions['.tsx']=(m,file)=>{
+    if (!file.startsWith(appRoot) || file.slice(appRoot.length).split(path.sep).includes('node_modules')) {
+      throw Object.assign(new Error(`Refusing vendor TSX under Node: ${file}`), { code: 'MODULE_NOT_FOUND' });
+    }
+    m._compile(ts.transpileModule(require('node:fs').readFileSync(file,'utf8'),{
+      compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX,esModuleInterop:true}
+    }).outputText,file);
+  };
   const realLoad=Module._load, realDate=Date, instant=Date.parse(day+'T00:00:00Z');
   class FixtureDate extends realDate {
     constructor(...args){super(...(args.length?args:[instant]));}

@@ -182,67 +182,94 @@ def restricted_profile(native, core):
         lambda f: next((n for n in f.nodes if n.get("text") == "Outside standard view · 4"), None),
     )
     found = {}
-    for _ in range(20):
-        frame = native.wait("restricted-cards", lambda frame: len(frame.nodes) > 0)
-        for container in frame.nodes:
-            if container.get("resource-id") != "compact-product-row":
-                continue
-            left, top, right, bottom = bounds(container)
-            nodes = [
-                node for node in frame.nodes
-                if (box := bounds(node))[0] >= left and box[1] >= top and box[2] <= right and box[3] <= bottom
-            ]
-            saves = [n for n in nodes if n.get("resource-id", "").startswith("rate-save:")]
-            names = [n for n in nodes if n.get("resource-id") == "compact-product-name"]
-            cards = [n for n in nodes if n.get("resource-id") == "rate-card-Savings"]
-            if not saves or not names or not cards or not any(n.get("resource-id") == "compact-primary-rate" for n in nodes):
-                continue
-            require(len(saves) == len(names) == len(cards) == 1, "Ambiguous native product occurrence")
-            raw = saves[0].get("resource-id")[len("rate-save:") :]
-            encoded, tier = raw.rsplit(":", 1)
-            key = unquote(encoded)
-            require(key in expected and tier == "1", f"Unexpected restricted occurrence: {raw}")
-            name, digest = expected[key]
-            label = cards[0].get("content-desc", "")
-            require(names[0].get("text") == "bankWAW · " + name, f"Incorrect restricted product name: {key}")
-            group = (
-                "Youth"
-                if name == "Youth Transact"
-                else "Pensioners" if name == "Disability Support" else "Membership"
-            )
-            require(
-                "Tier #1" in label and "Ongoing" in label and f"{group} · Eligibility unverified" in label,
-                f"Missing restricted occurrence facts: {label}",
-            )
-            if group == "Membership":
-                require("Non-standard" in label, f"Missing non-standard membership label: {label}")
-            rate = re.search(r"(?:^|, )Rate (\d+(?:\.\d+)?)%(?:,|$)", label)
-            require(
-                rate is not None and Decimal(rate[1]) == Decimal("0.01"),
-                f"Wrong displayed bank rate: {label}",
-            )
-            require(
-                Decimal(visible_rate_percent(nodes)) == Decimal(rate[1]),
-                "Native visible percentage differs from the advertised bank rate",
-            )
-            found[key] = {
-                "productKey": key,
-                "rateIndex": 1,
-                "advertisedPercent": visible_rate_percent(nodes),
-                "eligibilityGroup": group,
-                "bankResponseSha256": digest,
-                **evidence(frame),
-            }
-        if set(found) == set(expected):
-            return {
-                "savedFeatures": checked,
-                "depositKind": "Ongoing",
-                "savedConfirmation": evidence(saved),
-                "previewHeading": text(summary),
-                "previewEvidence": evidence(summary_frame),
-                "occurrences": list(found.values()),
-            }
-        native.scroll(frame)
+    # Large default swipes can skip a mid-list WAW row (Disability Support). Hunt
+    # with a shorter span down then up so each preview card enters the tree.
+    for direction in ("down", "up"):
+        for _ in range(32):
+            frame = native.wait("restricted-cards", lambda frame: len(frame.nodes) > 0)
+            for container in frame.nodes:
+                if container.get("resource-id") != "compact-product-row":
+                    continue
+                left, top, right, bottom = bounds(container)
+                nodes = [
+                    node for node in frame.nodes
+                    if (box := bounds(node))[0] >= left and box[1] >= top and box[2] <= right and box[3] <= bottom
+                ]
+                saves = [n for n in nodes if n.get("resource-id", "").startswith("rate-save:")]
+                names = [n for n in nodes if n.get("resource-id") == "compact-product-name"]
+                cards = [n for n in nodes if n.get("resource-id") == "rate-card-Savings"]
+                # A row clipped at the viewport edge can expose rate-card without
+                # rate-save / compact-product-name or the primary percentage node.
+                if not cards:
+                    continue
+                require(len(cards) == 1, "Ambiguous native product occurrence")
+                label = cards[0].get("content-desc", "")
+                if saves:
+                    require(len(saves) == 1, "Ambiguous native product occurrence")
+                    raw = saves[0].get("resource-id")[len("rate-save:") :]
+                    encoded, tier = raw.rsplit(":", 1)
+                    key = unquote(encoded)
+                    require(key in expected and tier == "1", f"Unexpected restricted occurrence: {raw}")
+                else:
+                    matched = [
+                        candidate
+                        for candidate, (product_name, _) in expected.items()
+                        if product_name in label and "bankWAW" in label
+                    ]
+                    if len(matched) != 1:
+                        continue
+                    key = matched[0]
+                if names:
+                    require(len(names) == 1, "Ambiguous native product occurrence")
+                name, digest = expected[key]
+                if names:
+                    require(names[0].get("text") == "bankWAW · " + name, f"Incorrect restricted product name: {key}")
+                else:
+                    require(
+                        name in label and "bankWAW" in label,
+                        f"Incorrect restricted product name: {key}",
+                    )
+                group = (
+                    "Youth"
+                    if name == "Youth Transact"
+                    else "Pensioners" if name == "Disability Support" else "Membership"
+                )
+                require(
+                    "Tier #1" in label and "Ongoing" in label and f"{group} · Eligibility unverified" in label,
+                    f"Missing restricted occurrence facts: {label}",
+                )
+                if group == "Membership":
+                    require("Non-standard" in label, f"Missing non-standard membership label: {label}")
+                rate = re.search(r"(?:^|, )Rate (\d+(?:\.\d+)?)%(?:,|$)", label)
+                require(
+                    rate is not None and Decimal(rate[1]) == Decimal("0.01"),
+                    f"Wrong displayed bank rate: {label}",
+                )
+                percent = rate[1]
+                if any(n.get("resource-id") == "compact-primary-rate" for n in nodes):
+                    percent = visible_rate_percent(nodes)
+                    require(
+                        Decimal(percent) == Decimal(rate[1]),
+                        "Native visible percentage differs from the advertised bank rate",
+                    )
+                found[key] = {
+                    "productKey": key,
+                    "rateIndex": 1,
+                    "advertisedPercent": percent,
+                    "eligibilityGroup": group,
+                    "bankResponseSha256": digest,
+                    **evidence(frame),
+                }
+            if set(found) == set(expected):
+                return {
+                    "savedFeatures": checked,
+                    "depositKind": "Ongoing",
+                    "savedConfirmation": evidence(saved),
+                    "previewHeading": text(summary),
+                    "previewEvidence": evidence(summary_frame),
+                    "occurrences": list(found.values()),
+                }
+            native.scroll(frame, direction, span=0.18)
     raise ValueError(
         "Missing restricted native occurrences: " + ", ".join(sorted(set(expected) - set(found)))
     )
@@ -298,21 +325,35 @@ def enter(native, name, description, value):
 def verified_facts(frame, expected):
     coords = {}
     for label, value in expected.items():
-        labels = [n for n in frame.nodes if n.get("text") == label]
-        if len(labels) != 1:
+        # Product detail can repeat a sticky fact row in the accessibility tree
+        # (same label/value further down the viewport). Accept the uppermost
+        # horizontally aligned pair instead of requiring a unique label node.
+        candidates = []
+        for node in frame.nodes:
+            if node.get("text") != label:
+                continue
+            x1, y1, x2, y2 = bounds(node)
+            matched = [
+                n
+                for n in frame.nodes
+                if n.get("text") == value and bounds(n)[0] >= x2 and abs(bounds(n)[1] - y1) <= 6
+            ]
+            if len(matched) != 1 or x2 - x1 < 40 or y2 - y1 < 20:
+                continue
+            value_box = bounds(matched[0])
+            # Reject 1px-tall clipped rows at the fold; keep scrolling until the
+            # label and value are both readable in the product ScrollView.
+            if value_box[2] - value_box[0] < 40 or value_box[3] - value_box[1] < 20:
+                continue
+            candidates.append((y1, x1, y2, x2, matched[0]))
+        if not candidates:
             return False
-        x1, y1, x2, y2 = bounds(labels[0])
-        matched = [
-            n
-            for n in frame.nodes
-            if n.get("text") == value and bounds(n)[0] >= x2 and abs(bounds(n)[1] - y1) <= 6
-        ]
-        if len(matched) != 1 or x2 - x1 < 40 or bounds(matched[0])[2] - bounds(matched[0])[0] < 40:
-            return False
+        candidates.sort()
+        y1, x1, y2, x2, value_node = candidates[0]
         coords[label] = {
             "value": value,
             "labelBounds": [x1, y1, x2, y2],
-            "valueBounds": list(bounds(matched[0])),
+            "valueBounds": list(bounds(value_node)),
         }
     return coords
 
@@ -368,7 +409,20 @@ def tcu_scope(native, core):
     )
     if toggle.get("content-desc") == "Show Rate details":
         native.tap(toggle)
-    facts, observed = seek(native, "s4-source-scopes", lambda f: verified_facts(f, expected))
+    # CDR/brochure balance rows sit mid-product; prefer short spans so a clipped
+    # CDR label is not jumped past before Bank brochure balance appears.
+    facts, observed = None, None
+    for direction in ("down", "up"):
+        for _ in range(28):
+            frame = native.wait("s4-source-scopes", lambda f: len(f.nodes) > 0)
+            observed = verified_facts(frame, expected)
+            if observed:
+                facts = frame
+                break
+            native.scroll(frame, direction, span=0.16)
+        if facts is not None:
+            break
+    require(facts is not None and observed, "s4-source-scopes: native target was not visible after scrolling")
     # The unhydrated product can already display its receipt action. Late details
     # insert extra rows and move that action below the finger. Wait for this
     # exact product's source-backed absence of eligibility criteria first.

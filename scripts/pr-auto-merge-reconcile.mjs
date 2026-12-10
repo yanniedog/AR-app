@@ -12,6 +12,7 @@ import { appendFileSync } from 'node:fs';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { EXPLORE_AUTO_RUN_NAMES, EXPLORE_RETRY_COOLDOWN_MS, pendingReviewerChecks, currentReviewReceipt, productCheckRuns, blockingCommitStatuses, expectedProductChecks, decideExploreDispatch, decidePullRequest, decideReleaseCatchUp, isBaseSyncCommit, isReleasePath, needsBranchUpdate } from './lib/pr-auto-merge-policy.mjs';
 
+import { financialPrequalificationBlockers } from './lib/financial-prequalification.mjs';
 import { reviewBlockers } from './lib/premerge-review.mjs';
 import { fetchRequiredCheckState, REVIEW_SETTLED_CHECK } from './lib/required-ci-checks.mjs';
 import { candidateHeadChecks } from './lib/released-apk-evidence.mjs';
@@ -317,6 +318,7 @@ function publishReviewCheck(number) {
   let sha = process.env.EVENT_HEAD;
   let own;
   let blockers;
+  let verifiedBaseSha;
   try {
     const pr = api(`repos/${REPO}/pulls/${number}`);
     if (pr.state !== 'open' || pr.base.ref !== 'main') return;
@@ -336,8 +338,21 @@ function publishReviewCheck(number) {
       const finalTimeline = reviewTimeline(number);
       const fresh = api(`repos/${REPO}/pulls/${number}`);
       if (fresh.head.sha !== sha || fresh.state !== 'open' || fresh.base.ref !== 'main') return;
+      if (fresh.base.sha !== pr.base.sha) blockers.push('Protected base changed during verification');
       if (fresh.updated_at !== pr.updated_at) blockers.push('Review activity changed during verification');
       blockers.push(...reviewBlockers(fresh, finalTimeline, anchor, Date.now(), since), ...pendingReviewerChecks(headRuns('all'), statuses(), sha));
+      if (!blockers.length) {
+        const files = paginate(`repos/${REPO}/pulls/${number}/files?per_page=100`);
+        const identity = { sha, baseSha: fresh.base.sha, headRef: fresh.head.ref, repo: REPO, number };
+        verifiedBaseSha = identity.baseSha;
+        blockers.push(...financialPrequalificationBlockers(identity, files, fresh.changed_files,
+          route => api(`repos/${REPO}/${route}`)));
+        const final = api(`repos/${REPO}/pulls/${number}`);
+        if (final.state !== 'open' || final.head.sha !== sha || final.base.ref !== 'main') return;
+        if (final.base.sha !== identity.baseSha || final.updated_at !== fresh.updated_at) {
+          blockers.push('PR or protected base changed during financial verification');
+        }
+      }
     }
   } catch (error) {
     blockers = ['GitHub review data unavailable'];
@@ -349,6 +364,21 @@ function publishReviewCheck(number) {
       const line = execFileSync('git', ['ls-remote','--exit-code','origin',ref], {encoding:'utf8', timeout:30000});
       sha = line.trim().split(/\s+/)[0];
       if (!/^[0-9a-f]{40}$/.test(sha)) throw new Error('Unable to identify the PR head');
+    }
+  }
+  // A protected-base advance after the final comparison and before the write
+  // would otherwise leave a success receipt for the old base on this head.
+  if (!blockers.length && verifiedBaseSha) {
+    try {
+      const live = api(`repos/${REPO}/pulls/${number}`);
+      if (live.state !== 'open' || live.head.sha !== sha || live.base.ref !== 'main') return;
+      if (live.base.sha !== verifiedBaseSha) {
+        blockers = ['Protected base changed before publishing review status'];
+      }
+    } catch (error) {
+      blockers = ['GitHub review data unavailable'];
+      console.error(error.message);
+      process.exitCode = 1;
     }
   }
   const details = blockers.length ? blockers.join('; ') : 'Review work settled on this commit';
