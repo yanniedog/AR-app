@@ -5,6 +5,7 @@ import type { PublicFreshness, PublicProgramme, RateScenario } from '../../data/
 import { publicRateScenario, resolveProductPublicRate, resolveRowPublicRate } from '../../data/publicRateIntegration';
 import { publicComponentFact, publicConditionFact, publicRateOriginLabel, publicRateReason, publicRateText } from '../../data/publicRatePresentation';
 import { publicRateFreshness } from '../../data/publicRateResolver';
+import { rowsForProductKey } from '../../data/rateRowIndex';
 import { useStore } from '../../data/store';
 import type { RateRow } from '../../types';
 import { useUserRateScenario } from '../../hooks/useUserRateScenario';
@@ -36,6 +37,7 @@ export function PublicRateEvidence({ productKey, programmeId, row, scenario: sup
 }) {
   const theme = useTheme();
   const manifest = useStore(state => state.manifest);
+  const core = useStore(state => state.core);
   const profile = useStore(state => state.prefs?.profileFilters);
   const catalogue = usePublicRateCatalogue(manifest);
   const { scenario } = useUserRateScenario();
@@ -55,7 +57,8 @@ export function PublicRateEvidence({ productKey, programmeId, row, scenario: sup
   const asOf = new Date().toISOString();
   const resolve = (allowHistorical: boolean) => row && !selected
     ? resolveRowPublicRate(row, catalogue, { ...applicable, allowHistorical }, asOf)
-    : resolveProductPublicRate(product, catalogue, { ...applicable, allowHistorical }, selected, asOf);
+    : resolveProductPublicRate(product, catalogue, { ...applicable, allowHistorical }, selected, asOf,
+      core && applicable.balance != null ? rowsForProductKey(core.sections[product.section].rates, productKey) : []);
   const resolution = resolve(historical);
   if (!resolution) return null;
   const discovery = !programmes.length ? product.freshness : undefined;

@@ -220,6 +220,13 @@ function looksLoading(nodes) {
 const systemDialogs = [];
 /** Dismiss system "isn't responding" dialogs; an ANR in this app is recorded as a finding. */
 function dismissSystemDialog(nodes) {
+  const updateFailed = nodes.find(n => n.text === 'Update failed' && n.id === 'alert_title');
+  if (updateFailed) {
+    const ok = findNode(nodes, { id: 'button1' }) || findNode(nodes, 'OK');
+    systemDialogs.push({ at: new Date().toISOString(), text: updateFailed.text, ours: true });
+    if (ok) sh(`input tap ${centre(ok).join(' ')}`);
+    return true;
+  }
   const anr = nodes.find(n => /isn.t responding/i.test(n.text));
   if (!anr) return false;
   const ours = /australian ?rates|ar app/i.test(anr.text);
@@ -260,8 +267,10 @@ export function errorStateOf(nodes) {
     body.some(label => /^(?:Next decision|Awaiting decision)$/.test(label.text) &&
       label.bounds[0] === n.bounds[0] && label.bounds[2] === n.bounds[2] &&
       label.bounds[3] <= n.bounds[1] && n.bounds[1] - label.bounds[3] <= 24);
-  const hit = body.find(n => n.text && n.text.length < 120 && !contextualCalendar(n) &&
-    !/^No saved (?:rates|tiers)(?: yet)?$/i.test(n.text.trim()) && ERROR_TEXT.test(n.text));
+  // RBA shows the same unknown schedule as an exact status fact.
+  const hit = body.find(n => n.text && n.text.length < 120 && !contextualCalendar(n)
+    && !/^Schedule unavailable$/i.test(n.text.trim())
+    && !/^No saved (?:rates|tiers)(?: yet)?$/i.test(n.text.trim()) && ERROR_TEXT.test(n.text));
   if (!hit) return null;
   const action = body.some(n => n.clickable && ERROR_ACTION.test(`${n.text} ${n.desc}`));
   return { text: hit.text.slice(0, 80), action };

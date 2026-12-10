@@ -1,3 +1,4 @@
+import { hasBalanceScope, verifiedBalanceScope } from './balanceScopeEvidence';
 import { sha256 } from '@noble/hashes/sha256';
 import { bytesToHex, utf8ToBytes } from '@noble/hashes/utils';
 
@@ -100,6 +101,7 @@ function observation(
   section: SectionKey,
   memo: Map<string, string>,
 ): SelectedRateObservation | null {
+  if (hasBalanceScope(row) && !verifiedBalanceScope(row)) return null;
   if (row.exact_alert_eligible === false) return null;
   if (section === 'TD' && (!(row.term || row.term_months) || !row.interest_payment)) return null;
   // A missing bound is not proof that two deposit amounts qualify for the same tier.

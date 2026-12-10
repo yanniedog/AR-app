@@ -2,7 +2,7 @@ import type { LegacyProductAliasMap } from '../contracts/v3/canonicalCoreAdapter
 import type { CorePayload, RateRow, SectionKey } from '../types';
 import { toFraction } from './format';
 import { rowsForProductKey } from './rateRowIndex';
-import { bindCurrentPublicRow, payableRateForRow, publicRecommendationRowsForProduct, resolveRowPublicRate,
+import { bindCurrentPublicRow, payableRateForRow, publicRecommendationRowsForProduct, publishedRowsForBalance, resolveRowPublicRate,
   rowWithPublicResolution, type PublicCatalogueView } from './publicRateIntegration';
 import type { RateScenario } from './publicRateModel';
 import { publicOfferRefId } from './publicOfferIdentity';
@@ -198,7 +198,7 @@ export function resolveSavedRates(core: CorePayload, refs: readonly SavedRateRef
       if (!rows) {
         rows = catalogue && catalogue.status !== 'unavailable'
           ? publicRecommendationRowsForProduct(data?.rates ?? [], catalogue, section, sectionScenario, ref.productKey, true)
-          : rowsForProductKey(data?.rates ?? [], ref.productKey);
+          : publishedRowsForBalance(rowsForProductKey(data?.rates ?? [], ref.productKey), sectionScenario.balance);
         sectionCandidates.set(ref.productKey, rows);
       }
       for (const original of rows) {

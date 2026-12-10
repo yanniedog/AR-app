@@ -23,6 +23,7 @@ import type { CurrentProductOption } from '../data/scenarioCatalog';
 
 /** Reviewed actions, field names, statuses and fact units. Never explanatory prose. */
 export const UI_LABELS = [
+  'Listed balance', 'CDR balance', 'Bank brochure balance', 'Balance scope', 'No upper limit', 'No lower limit',
   'RBA decision', 'Lender announcements', 'Lender announcement', 'Variable home loans', 'Standard variable home loans', 'Westpac Life · Bonus rate included', 'Westpac eSaver · New online customers · Five-month introductory rate', 'RBA cut', '25 bp', 'Effective date',
   'Pass-through so far', 'Through', 'Decision in progress',
   'Bank behaviour', '28-day estimates', 'Bank-wide', 'Bank-wide advertised rates', 'Near full', 'Timing rank', 'Latest decision', 'RBA rises', 'RBA cuts', 'Fastest first', 'Slowest first', 'Sustained responses', 'No sustained move', 'No typical delay', 'Pass-through', 'Announcement day', 'Above full', 'No material change', 'Advertised rates', 'Insufficient history', 'Opposite direction', 'Same day', 'Full', 'Partial',

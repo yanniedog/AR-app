@@ -49,7 +49,7 @@ import { AppText, Button, Card, IconButton, Row } from '../../src/components/ui'
 import { ProductBankBehaviour } from '../../src/components/passthrough/BankBehaviour';
 import { filterBankInsightsForSuitability, filterBankInsightsForSuitabilityCooperatively } from '../../src/data/bankInsights';
 import { uiDate, uiJoin, uiLabel, uiProductName, uiProviderName, uiPublishedDepositRate, uiSectionName } from '../../src/lib/uiCopy';
-import { selectedTargetConstraint, targetConstraintContradicted } from '../../src/lib/selectedTargetConstraints';
+import { selectedTargetConstraint, targetConstraintBlocksCalculation } from '../../src/lib/selectedTargetConstraints';
 import { uiTargetConstraint } from '../../src/lib/financialUiCopy';
 import { formatRate, isNonStandard, toFraction } from '../../src/data/format';
 import { publishedAttributeGroups } from '../../src/data/publishedAttributeGroups';
@@ -57,6 +57,7 @@ import { verifiedDetailsSha } from '../../src/data/detailsIdentity';
 import { isPublicProductEligible } from '../../src/data/publicProductEligibility';
 import { isMandatoryEligibilityReady, mandatoryProductAllowed } from '../../src/data/eligibilityGate';
 import { findEligibleByKey } from '../../src/data/selectors';
+import { hasBalanceScope, sourcedBalanceMatch } from '../../src/data/balanceScopeEvidence';
 import { rowsForProductKey } from '../../src/data/rateRowIndex';
 import { selectBankHistoryChartModel, selectBankHistoryChartModelCooperatively } from '../../src/data/historySelectors';
 import { mortgageHistoryLvr, mortgageHistoryLvrLabel, profileLvrPercent, userLvrPercent } from '../../src/data/mortgageHistoryLvr';
@@ -186,20 +187,23 @@ export default function ProductDetail() {
       const offers = publicProductOfferRows(
         publicProduct,
         publicCatalogue,
-        scenarioFor(publicProduct.section),
+        scenarioFor(publicProduct.section), undefined, rowsForProductKey(core.sections[publicProduct.section].rates, productKey),
       );
       if (!offers.length) return fromCore;
       const section = publicProduct.section;
       const coreProductRates = rowsForProductKey(core.sections[section].rates, productKey)
         .map((row) => bindCurrentPublicRow(row, publicCatalogue));
       const seen = new Set<string>();
-      const mergedProductRates = [...coreProductRates, ...offers].filter((row) => {
+      const firstOffer = (row: RateRow) => {
         if (!row.public_offer_id) return true;
         const dedupeKey = publicOfferDedupKey(row.product_key, row.public_offer_id);
         if (seen.has(dedupeKey)) return false;
         seen.add(dedupeKey);
         return true;
-      });
+      };
+      // A single public offer can bind several distinct published balance tiers.
+      const published = coreProductRates.filter(row => firstOffer(row) || hasBalanceScope(row));
+      const mergedProductRates = [...published, ...offers.filter(firstOffer)];
       // Lookup only this product. Copying the rest of the section rebuilt a
       // full-catalogue index on every product open.
       return findEligibleByKey(
@@ -326,7 +330,11 @@ export default function ProductDetail() {
   ]);
 
   const unboundRow = found
-    ? requestedProgramme ? found.siblings.find(candidate => bindCurrentPublicRow(candidate, publicCatalogue).public_programme_id === requestedProgramme) ?? null
+    ? requestedProgramme ? found.siblings.find(candidate => {
+      const balance = scenarioFor(found.section, candidate).balance;
+      return (balance == null || sourcedBalanceMatch(candidate, balance) !== false)
+        && bindCurrentPublicRow(candidate, publicCatalogue).public_programme_id === requestedProgramme;
+    }) ?? null
     : exactRateRequested
       ? rateIndex == null
         ? null
@@ -336,7 +344,11 @@ export default function ProductDetail() {
   const boundRow = useMemo(() => unboundRow ? bindCurrentPublicRow(unboundRow, publicCatalogue) : null, [unboundRow, publicCatalogue]);
   const publicResolution = useMemo(() => boundRow && found ? resolveRowPublicRate(boundRow, publicCatalogue, scenarioFor(found.section, boundRow)) : undefined,
     [boundRow, found, publicCatalogue, scenarioFor]);
-  const row = useMemo(() => boundRow && publicResolution ? { ...boundRow, rate: publicResolution.status === 'exact' && publicResolution.verifiedCurrent ? publicResolution.payableRate ?? '' : '' } : boundRow,
+  const row = useMemo(() => {
+    if (!boundRow || !publicResolution) return boundRow;
+    if (hasBalanceScope(boundRow)) return boundRow;
+    return { ...boundRow, rate: publicResolution.status === 'exact' && publicResolution.verifiedCurrent ? publicResolution.payableRate ?? '' : '' };
+  },
     [boundRow, publicResolution]);
   // The saved scenario sets the benchmark LVR whether or not the public catalogue lists this product.
   const benchmarkScenarioLvr = useMemo(() => {
@@ -371,7 +383,7 @@ export default function ProductDetail() {
     // This legacy model compares the persisted current account and principal.
     // Its assumptions cannot consume a target priced for exploratory inputs.
     if (fromRatesComparison || !row || found?.section !== 'Mortgage' || !detail || !detailsProducts) return null;
-    if (selectedConstraint && targetConstraintContradicted(selectedConstraint)) return null;
+    if (selectedConstraint && targetConstraintBlocksCalculation(selectedConstraint)) return null;
     const currentRef = scenario.currentProducts.mortgage;
     const horizonScenario = switchHorizon == null ? calculationScenario : {
       ...calculationScenario,
@@ -568,7 +580,7 @@ export default function ProductDetail() {
       'product.open': () => undefined,
       'product.calculate.open': openCalculate,
       'product.receipt.open': () => {
-        if (row) openRateReceipt(productKey, row.rate_index, row.public_programme_id, fromRatesComparison ? 'rates-comparison' : undefined);
+        if (row) openRateReceipt(productKey, row.rate_index, hasBalanceScope(row) ? undefined : row.public_programme_id, fromRatesComparison ? 'rates-comparison' : undefined);
       },
       'product.lender.open': (...args: unknown[]) => {
         const provider = auditActionString(args, 'provider') || row?.provider || null;
@@ -719,7 +731,7 @@ export default function ProductDetail() {
   });
 
   const publicProductAllowed = !!publicProduct && isPublicProductEligible(
-    publicCatalogue, publicProduct, scenarioFor(publicProduct.section),
+    publicCatalogue, publicProduct, scenarioFor(publicProduct.section), core ? rowsForProductKey(core.sections[publicProduct.section].rates, productKey) : [],
   );
   if (!isMandatoryEligibilityReady() || (!mandatoryProductAllowed(productKey) && !publicProductAllowed)) {
     return <><Stack.Screen options={{ title: 'Product unavailable' }} /><EmptyState icon="alert-circle-outline" title={!isMandatoryEligibilityReady() ? 'Loading' : 'Unavailable'} /></>;
@@ -749,7 +761,8 @@ export default function ProductDetail() {
   const exactSaveEligible = row.exact_alert_eligible !== false && (!!row.public_offer_id || Number.isInteger(row.rate_index));
   const qualifier = rateQualifier(row, section);
   const presentation = ratePresentation(row, section, mortgageRateMetric);
-  const displayedAdvertisedRate = publicResolution ? row.rate : presentation.primaryLabel === 'Comparison rate' ? null : presentation.primary;
+  const publishedBalanceRow = boundRow && hasBalanceScope(boundRow) ? boundRow : null;
+  const displayedAdvertisedRate = publishedBalanceRow ? publishedBalanceRow.rate : publicResolution ? row.rate : presentation.primaryLabel === 'Comparison rate' ? null : presentation.primary;
   const displayedRateMetric = !publicResolution && presentation.primaryLabel === 'Comparison rate'
     ? 'comparison_rate'
     : 'rate';
@@ -768,9 +781,9 @@ export default function ProductDetail() {
       : presentation.primaryLabel === 'Comparison rate' ? row.rate : presentation.primary,
   });
   const formattedHero = publicResolution ? publicRateText(publicResolution) : formatRate(presentation.primary);
-  const heroRate = exactRateRequested && section === 'Savings' && row.rate !== '' && (!publicResolution || publicResolution.status === 'exact')
-    ? uiPublishedDepositRate(row, formattedHero)
-    : formattedHero;
+  const exactSavingsRate = exactRateRequested && section === 'Savings' && row.rate !== '' && (!publicResolution || publicResolution.status === 'exact');
+  const depositRateRow = publishedBalanceRow ?? (exactSavingsRate ? row : null);
+  const heroRate = depositRateRow ? uiPublishedDepositRate(depositRateRow, formattedHero) : formattedHero;
 
   const observedProductPoints = countFiniteSeriesPoints(seededProductValues);
   const selectedHistoryContext = !plotSelectedOnly && currentBest !== null && toFraction(row.rate) !== currentBest
@@ -849,7 +862,7 @@ export default function ProductDetail() {
 
         <View style={{ marginBottom: 16, gap: 4 }}>
           <AppText variant="small" color="textMuted">
-            {publicResolution ? publicRateOriginLabel(publicResolution) : presentation.primaryLabel}
+            {publishedBalanceRow ? uiLabel('Advertised rate') : publicResolution ? publicRateOriginLabel(publicResolution) : presentation.primaryLabel}
           </AppText>
           <View testID={selectedOfferStructuredId} collapsable={false}>
             <AppText testID={selectedOfferRateId} variant="rateHero" weight="700" style={{ color: theme.colors.text }}>
@@ -970,7 +983,7 @@ export default function ProductDetail() {
           icon="receipt-outline"
           variant="secondary"
           style={{ marginBottom: 16 }}
-          onPress={() => openRateReceipt(productKey, row.rate_index, row.public_programme_id, fromRatesComparison ? 'rates-comparison' : undefined)}
+          onPress={() => openRateReceipt(productKey, row.rate_index, hasBalanceScope(row) ? undefined : row.public_programme_id, fromRatesComparison ? 'rates-comparison' : undefined)}
         />
 
         {staySwitchProjection?.ready ? (

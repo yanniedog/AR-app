@@ -5,7 +5,7 @@ import { isMandatoryEligibilityReady } from '../data/eligibilityGate';
 import type { UserRateScenario } from '../data/userRateScenario';
 import type { CorePayload, RateRow, SectionKey } from '../types';
 import type { RateConditionContext } from '../data/rateConditions';
-import { selectedTargetConstraint, targetConstraintContradicted, type SelectedTargetConstraint } from './selectedTargetConstraints';
+import { selectedTargetConstraint, targetConstraintBlocksCalculation, type SelectedTargetConstraint } from './selectedTargetConstraints';
 
 type Param = string | string[] | undefined;
 export interface CalculationTargetParams { target?: Param; ri?: Param; programme?: Param }
@@ -74,7 +74,7 @@ export function selectedDepositCalculation(row: RateRow, section: 'Savings' | 'T
   const balance = calculatorAmount(inputs.balance, MAX_CALCULATOR_DEPOSIT_AMOUNT);
   const currentRate = calculatorRateFraction(inputs.currentRate);
   if (balance === null || balance <= 0 || currentRate === null) return { ...unavailable, status: 'inputs-required' };
-  if (targetConstraintContradicted(constraint)) return unavailable;
+  if (targetConstraintBlocksCalculation(constraint)) return unavailable;
   const difference = section === 'TD'
     ? termDepositInterestDifference(balance, currentRate, targetRate, months!)
     : balance * (targetRate - currentRate);

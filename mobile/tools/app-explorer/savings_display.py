@@ -78,8 +78,21 @@ def dismiss_covering_overlay(nodes, xml, archive, attempt, prefix='open'):
 
     Update banners are intentionally not handled here: a sticky downloading banner
     must not starve catalogue navigation when open-deposit-catalogue is already visible.
+    A finished native Alert ("Update failed" / OK) does block the catalogue and must
+    be cleared; KEYCODE_BACK alone leaves that dialog up during precision selection.
     """
     controls = [node for node in nodes if node.get('clickable') == 'true' and node.get('enabled') == 'true']
+    update_failed = any(
+        (n.get('resource-id') or '').endswith('id/alert_title') and n.get('text') == 'Update failed'
+        for n in nodes
+    )
+    if update_failed:
+        ok = next((n for n in controls if n.get('resource-id') == 'android:id/button1' and n.get('text') == 'OK'), None)
+        if ok:
+            archive.writestr(f'{prefix}-{attempt:03}-update-failed.xml', xml)
+            tap(ok)
+            time.sleep(0.4)
+            return True
     close_account = next((n for n in controls if n.get('content-desc') == 'Close Account'), None)
     if close_account:
         archive.writestr(f'{prefix}-{attempt:03}-close-account.xml', xml)

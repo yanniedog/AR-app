@@ -1,3 +1,4 @@
+import { hasBalanceScope, balanceScopeForRow, verifiedBalanceScope, type BalanceBoundKind } from '../data/balanceScopeEvidence';
 import { rowRepaymentType } from '../data/mortgageFacets';
 import type { ConditionalRateFact, ConditionalRatePresentation } from '../data/rateConditionalFacts';
 import type { EvidenceFact, EvidencePresentation } from '../data/displayEvidenceFacts';
@@ -8,7 +9,7 @@ import { lvrRangeForRow } from '../data/lvrRange';
 import type { RateRow } from '../types';
 import type { SelectedTargetConstraint } from './selectedTargetConstraints';
 import type { AccessAssessment, AccessCategory } from '../data/access';
-import { uiCount, uiDate, uiDuration, uiJoin, uiLabel, uiMoney, uiPercentage, uiProviderName, uiRate, type UiLabel, type UiText } from './uiCopy';
+import { uiCount, uiDate, uiDecimal, uiDuration, uiJoin, uiLabel, uiMoney, uiPercentage, uiProviderName, uiRate, type UiLabel, type UiText } from './uiCopy';
 
 export interface FinancialFactRow { readonly label: UiLabel; readonly value: UiText }
 const ACCESS_LABELS: Readonly<Record<AccessCategory, UiLabel>> = {
@@ -21,6 +22,7 @@ export function uiAccessBadge(model: AccessAssessment): UiText {
     model.categories.length ? uiLabel(' · ') : null, 'Eligibility unverified');
 }
 export function uiTargetConstraint(model: SelectedTargetConstraint): UiText {
+  if (model.status === 'unverified-balance') return uiLabel('Balance unverified');
   return uiLabel(model.status === 'outside-lvr' ? model.basis === 'source-condition' ? 'Outside published LVR' : 'Outside listed LVR tier'
     : model.status === 'outside-balance' ? model.basis === 'source-condition' ? 'Outside published balance' : 'Outside listed balance tier'
       : 'Eligibility unverified');
@@ -129,7 +131,30 @@ export function uiLoanPurpose(row: Pick<RateRow, 'loan_purpose' | 'security_purp
   const value = (row.loan_purpose ?? row.security_purpose ?? '').trim().toUpperCase();
   return uiLabel(['OO', 'OWNER_OCCUPIED', 'OWNER_OCCUPIER'].includes(value) ? 'Owner occupied' : ['INV', 'INVESTOR', 'INVESTMENT'].includes(value) ? 'Investor' : value === 'UNCONSTRAINED' ? 'Unspecified purpose' : value === 'OTHER' ? 'Other purpose' : 'Unknown');
 }
+function sourceEndpoint(raw: string | null | undefined, kind: BalanceBoundKind | undefined, lower: boolean): UiText {
+  if (kind === 'open' && raw === null) return uiLabel(lower ? 'No lower limit' : 'No upper limit');
+  if (typeof raw !== 'string' || !/^\d+(?:\.\d+)?$/.test(raw)) return uiLabel('Unverified');
+  if (kind === 'inclusive') return uiJoin(lower ? '≥' : '≤', uiDecimal(raw));
+  if (kind === 'exclusive') return uiJoin(lower ? '>' : '<', uiDecimal(raw));
+  return uiJoin(lower ? 'Minimum balance' : 'Maximum balance', ' ', uiDecimal(raw), ' · ', 'Unverified');
+}
+
+export function balanceScopeFacts(row: RateRow): FinancialFactRow[] {
+  const scope = balanceScopeForRow(row);
+  if (scope === undefined) return [];
+  const range = (low: UiText, high: UiText) => uiJoin(low, ' · ', high);
+  return [
+    { label: row.balance_scope_evidence === undefined ? 'Listed balance' : 'CDR balance', value: scope?.cdr ? range(sourceEndpoint(scope.cdr.minimum, scope.cdr.minimumKind, true),
+      sourceEndpoint(scope.cdr.maximum, scope.cdr.maximumKind, false)) : uiLabel('Unverified') },
+    { label: 'Bank brochure balance', value: scope?.retail ? range(sourceEndpoint(scope.retail.minimum, 'inclusive', true),
+      sourceEndpoint(scope.retail.maximum, scope.retail.maximumKind, false)) : uiLabel('Unverified') },
+    { label: 'Balance scope', value: uiLabel(verifiedBalanceScope(row) ? 'Verified' : 'Unverified') },
+  ];
+}
+
 export function uiBalanceTier(row: RateRow): UiText {
+  if (hasBalanceScope(row)) return verifiedBalanceScope(row)
+    ? balanceScopeFacts(row)[0].value : uiJoin('Balance', ' ', 'Unverified');
   const parse = (value: RateRow['balance_min']): NumericConditionBoundary => value !== undefined && String(value).trim() !== '' && /^(?:\d+(?:\.\d+)?|\.\d+)$/.test(String(value).trim()) && Number.isFinite(Number(value))
     ? { state: 'known', value: Number(value), inclusive: true } : { state: 'unspecified' };
   const lower = parse(row.balance_min), upper = parse(row.balance_max);

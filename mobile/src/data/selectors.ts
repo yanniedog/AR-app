@@ -1,3 +1,4 @@
+import { hasBalanceScope, verifiedBalanceScope } from './balanceScopeEvidence';
 import { rowRepaymentType, matchesMortgageFacet } from './mortgageFacets';
 import { SECTIONS } from '../constants';
 import { getMandatoryEligibilityRevision, mandatoryEligibleRows } from './eligibilityGate';
@@ -25,7 +26,7 @@ import {
 import { rateConditionality } from './rateConditionalFacts';
 import {
   featureEvidenceScope,
-  productFactCriteriaState,
+  productFactCriterionState,
   type FactCriterion,
 } from './productFactsCore';
 
@@ -586,6 +587,20 @@ export function filterRows(
   return visibleRows.filter(prepareRowFilter(filters, detailsProducts, searchIndex, section));
 }
 
+function rowFactCriteriaState(row: RateRow, section: SectionKey | null | undefined, criteria: readonly FactCriterion[], detail?: ProductDetail) {
+  const scope = featureEvidenceScope(row.product_key, row, section ?? undefined);
+  let unknown = false;
+  for (const criterion of criteria) {
+    const balanceCriterion = [criterion.canonicalKey, criterion.sourceType].some(key =>
+      /(?:^|[.:/])(?:MIN|MAX)_(?:BALANCE|AMOUNT)$/i.test(key ?? ''));
+    const state = balanceCriterion && hasBalanceScope(row) && !verifiedBalanceScope(row)
+      ? 'unknown' : productFactCriterionState(detail, criterion, scope);
+    if (state === 'no-match') return state;
+    if (state === 'unknown') unknown = true;
+  }
+  return unknown ? 'unknown' : 'match';
+}
+
 export function prepareRowFilter(
   filters: Filters,
   detailsProducts?: Record<string, ProductDetail> | null,
@@ -618,8 +633,7 @@ export function prepareRowFilter(
     }
     if (
       filters.factCriteria?.length > 0 &&
-      productFactCriteriaState(detailsProducts?.[row.product_key], filters.factCriteria,
-        featureEvidenceScope(row.product_key, row, section ?? undefined)) !== (filters.factMatchMode === 'unknown' ? 'unknown' : 'match')
+      rowFactCriteriaState(row, section, filters.factCriteria, detailsProducts?.[row.product_key]) !== (filters.factMatchMode === 'unknown' ? 'unknown' : 'match')
     ) {
       return false;
     }

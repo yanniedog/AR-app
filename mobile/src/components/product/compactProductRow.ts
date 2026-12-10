@@ -1,3 +1,5 @@
+import { uiBalanceTier } from '../../lib/financialUiCopy';
+import { hasBalanceScope, verifiedBalanceScope } from '../../data/balanceScopeEvidence';
 import { formatMoneyShort, formatRate, formatTerm, humanizeEnum } from '../../data/format';
 import type { ScopedFinancialConditionPresentation } from '../../data/scopedFinancialConditionFacts';
 import { uiConditionRange, uiListedLvrRange } from '../../lib/financialUiCopy';
@@ -55,6 +57,9 @@ function balanceValue(row: RateRow): UiText {
 /** Exact admitted source bounds take precedence over the normalized catalogue tier. */
 export function compactProductFacet(row: RateRow, section: SectionKey,
   conditions: ScopedFinancialConditionPresentation): CompactProductFacet {
+  if (section === 'Savings' && hasBalanceScope(row)) return {
+    kind: 'Balance', value: uiBalanceTier(row), known: verifiedBalanceScope(row),
+  };
   const kind = section === 'Mortgage' ? 'LVR' : section === 'TD' ? 'Term' : 'Balance';
   const source = conditions.facts.filter(fact => kind === 'LVR' ? fact.kind === 'published-lvr-range'
     : kind === 'Term' ? fact.kind === 'published-term-range' : fact.kind === 'published-balance-range'

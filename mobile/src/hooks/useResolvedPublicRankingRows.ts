@@ -8,7 +8,7 @@ import type { MortgageComparisonInputs, MortgageComparisonScope } from '../data/
 import { mortgageComparisonRows, mortgageComparisonRowsCooperatively } from '../data/mortgageComparison';
 import type { RateConditionContext } from '../data/rateConditions';
 import {
-  publicCataloguePricingKey,
+  publicCataloguePricingKey, publishedRowsForBalance,
   publicRecommendationRows,
   publicRecommendationRowsCooperatively,
   resolvedPublicRankingRows,
@@ -220,7 +220,7 @@ export function useResolvedPublicRankingRows(options: {
     // A missing public catalogue leaves every published row unchanged. Avoid
     // copying the section twice or queueing a pricing job before list filtering.
     if (view.status === 'unavailable' && request.section !== 'Mortgage' && request.providedCandidates == null && !request.applyMortgageScope) {
-      const rows = request.sourceRows as RateRow[];
+      const rows = publishedRowsForBalance(request.sourceRows as RateRow[], sectionScenarioRef.current.balance);
       clock.current.until = Infinity;
       return { candidates: rows, resolution: { rows, priced: rows.length, unresolved: 0, complete: false },
         mortgage: { ...EMPTY_MORTGAGE, rows } };
@@ -289,7 +289,7 @@ export function useResolvedPublicRankingRows(options: {
           // deposit path does. Copying it twice retained 49,736 redundant row
           // slots for the audit's mortgage book, preventing bounded warm reuse.
           const publishedOnly = view.status === 'unavailable' && req.providedCandidates == null;
-          const candidates = await timing.measure('candidatePreparationMs', async () => publishedOnly ? req.sourceRows as RateRow[] : req.providedCandidates
+          const candidates = await timing.measure('candidatePreparationMs', async () => publishedOnly ? publishedRowsForBalance(req.sourceRows as RateRow[], sectionScenarioRef.current.balance) : req.providedCandidates
             ? [...req.providedCandidates]
             : await publicRecommendationRowsCooperatively(
               req.sourceRows, view, req.section, sectionScenarioRef.current, control, false, validity.asOf, resolve));

@@ -1,3 +1,5 @@
+import { hasBalanceScope } from '../data/balanceScopeEvidence';
+import { uiBalanceTier } from '../lib/financialUiCopy';
 import type { RateScenario } from '../data/publicRateModel';
 import { usePublicRateCatalogue } from '../data/publicRateCatalogue';
 import { bindCurrentPublicRow, publicRateScenario, resolveRowPublicRate } from '../data/publicRateIntegration';
@@ -77,12 +79,12 @@ function chips(row: RateRow, section: SectionKey, conditional: boolean, conditio
     if (row.ribbon_deposit_kind && !conditional) {
       out.push(humanizeEnum(row.ribbon_deposit_kind));
     }
-    const bal = formatBalanceRange(row.balance_min, row.balance_max);
-    if (bal && !sourceBalance.length) out.push(bal);
+    const bal = hasBalanceScope(row) ? uiBalanceTier(row) : formatBalanceRange(row.balance_min, row.balance_max);
+    if (bal && (hasBalanceScope(row) || !sourceBalance.length)) out.push(bal);
     const term = formatTerm(row);
     if (term) out.push(term);
   }
-  out.push(...sourceBalance.map(uiConditionTag), ...sourceTerm.map(uiConditionTag));
+  out.push(...(!hasBalanceScope(row) ? sourceBalance.map(uiConditionTag) : []), ...sourceTerm.map(uiConditionTag));
   if (conditions.unresolved.length) out.push(uiJoin('Conditions', ': ', 'Unverified'));
   return [...new Set(out)];
 }

@@ -1,3 +1,5 @@
+import { hasBalanceScope } from '../src/data/balanceScopeEvidence';
+import { balanceScopeFacts, uiBalanceTier } from '../src/lib/financialUiCopy';
 import { rowRepaymentType } from '../src/data/mortgageFacets';
 import { publicScenarioForRow } from '../src/data/publicRateIntegration';
 import { useRatesSession } from '../src/data/ratesSession';
@@ -319,7 +321,11 @@ export default function Compare() {
       get: (e) => humanizeEnum(rowRepaymentType(e.row)) || 'Unknown',
     },
     { label: uiLabel("Listed LVR"), get: (e) => uiListedLvrRange(e.row) },
-    { label: uiLabel("Balance"), get: (e) => formatBalanceRange(e.row.balance_min, e.row.balance_max) || 'Unknown' },
+    { label: uiLabel("Balance"), get: (e) => hasBalanceScope(e.row) ? uiBalanceTier(e.row) : formatBalanceRange(e.row.balance_min, e.row.balance_max) || 'Unknown' },
+    ...(entries.some(e => hasBalanceScope(e.row))
+      ? (['Listed balance', 'CDR balance', 'Bank brochure balance', 'Balance scope'] as const).filter(label => entries.some(e => balanceScopeFacts(e.row).some(fact => fact.label === label))).map(label => ({
+        label: uiLabel(label), get: (e: Entry) => balanceScopeFacts(e.row).find(fact => fact.label === label)?.value ?? uiLabel('Unknown'),
+      })) : []),
     { label: uiLabel("Fees"), get: (e) => compareDetailValues(detailFor(e), 'fees', 'Fees'), tall: true },
     { label: uiLabel("Eligibility"), get: (e) => compareDetailValues(detailFor(e), 'eligibility', 'Eligibility'), tall: true },
     { label: uiLabel("Features"), get: (e) => compareDetailValues(detailFor(e), 'features', 'Features'), tall: true },

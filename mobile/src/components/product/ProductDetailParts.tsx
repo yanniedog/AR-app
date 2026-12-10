@@ -1,3 +1,4 @@
+import { hasBalanceScope } from '../../data/balanceScopeEvidence';
 import React, { useMemo, useState } from 'react';
 import { View } from 'react-native';
 import type Ionicons from '../icons/AppIcon';
@@ -8,7 +9,7 @@ import { formatBalanceRange, formatTerm, humanizeEnum } from '../../data/format'
 import { accessExcludesFromStandard, assessAccess } from '../../data/access';
 import { isNonStandard } from '../../data/format';
 import { useStore } from '../../data/store';
-import { uiAccessBadge, uiConditionFact, uiListedLvrRange, uiLoanPurpose, uiRateStructure, uiRepayment, type FinancialFactRow } from '../../lib/financialUiCopy';
+import { balanceScopeFacts, uiAccessBadge, uiConditionFact, uiListedLvrRange, uiLoanPurpose, uiRateStructure, uiRepayment, type FinancialFactRow } from '../../lib/financialUiCopy';
 import { scopedRateConditions } from '../../data/rateConditions';
 import { scopedFinancialConditionFacts } from '../../data/scopedFinancialConditionFacts';
 import { condenseRateFacts, dedupeDetailItems, dedupeFacts, groupUnlinkedGenericFacts, isAnnualFee, isUpfrontFee, mergeApplicantPresentation, standardizedFeeCap, standardizedFeeDiscounts, uiDetailItem, uiFeeCap, uiFeeDiscount, uiLegacyDetailFacts, uiNormalizedProductFact, uiProductFactValue, uiStandardizedProductFact, type ProductPresentationFact } from '../../lib/productUiFacts';
@@ -239,7 +240,7 @@ export function ProductSpecs({ row, section, productDetails }: { row: RateRow; s
       ...(section === 'Mortgage' ? [...(structure === rateType ? [] : [{ label: 'Rate structure' as const, value: structure }]), { label: 'Repayment' as const, value: uiRepayment(row) },
         { label: 'Loan purpose' as const, value: uiLoanPurpose(row) }, ...(sourceLvr.length ? sourceLvr.map(uiConditionFact) : [{ label: 'Listed LVR' as const, value: uiListedLvrRange(row) }]),
         ...(productDetails ? mortgageHeadlineFacts(productDetails, row) : [])]
-        : [{ label: 'Balance' as const, value: formatBalanceRange(row.balance_min, row.balance_max) || uiLabel('Unknown') }, { label: 'Interest paid' as const, value: humanizeEnum(row.interest_payment) || uiLabel('Unknown') }]),
+        : [...(!hasBalanceScope(row) ? [{ label: 'Balance' as const, value: formatBalanceRange(row.balance_min, row.balance_max) || uiLabel('Unknown') }] : balanceScopeFacts(row)), { label: 'Interest paid' as const, value: humanizeEnum(row.interest_payment) || uiLabel('Unknown') }]),
       { label: 'Availability', value: availability }, { label: 'Eligibility', value: eligibility }]} />
   </Disclosure>;
 }

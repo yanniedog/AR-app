@@ -50,7 +50,7 @@ import { useTheme } from '../../theme/ThemeProvider';
 import { openBrowse } from '../../lib/nav';
 import { buildStaySwitchProjection } from '../../data/staySwitchProjection';
 import { resolveCalculationTarget } from '../../lib/calculationTarget';
-import { selectedTargetConstraint, targetConstraintContradicted } from '../../lib/selectedTargetConstraints';
+import { selectedTargetConstraint, targetConstraintBlocksCalculation } from '../../lib/selectedTargetConstraints';
 import { SelectedCalculationTarget } from './SelectedCalculationTarget';
 import { ProjectionFactRows } from './ProjectionFactRows';
 import { NOT_LISTED_PROVIDER } from '../../data/userRateScenario';
@@ -348,14 +348,14 @@ export function ProjectionWorkspace() {
   const targetConstraint = useMemo(() => target.status === 'available'
     ? selectedTargetConstraint(target.row, section, scenario, rateConditionContext) : undefined,
   [target, section, scenario, rateConditionContext]);
-  const targetContradicted = targetConstraintContradicted(targetConstraint);
+  const targetContradicted = targetConstraintBlocksCalculation(targetConstraint);
   useEffect(() => {
     if (!params.target || detailsProducts) return;
     void ensureDetails({ forProductView: true });
   }, [detailsProducts, ensureDetails, params.target]);
   const staySwitch = useMemo(() => {
     if (!targetRow || targetContradicted
-      || targetConstraintContradicted(selectedTargetConstraint(targetRow, 'Mortgage', deferredScenario, rateConditionContext))) return null;
+      || targetConstraintBlocksCalculation(selectedTargetConstraint(targetRow, 'Mortgage', deferredScenario, rateConditionContext))) return null;
     const currentRef = deferredScenario.currentProducts.mortgage;
     return buildStaySwitchProjection({
       scenario: deferredScenario,
