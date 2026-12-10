@@ -479,6 +479,8 @@ export const AUDIT_PRODUCER_SCALARS = new Set<string>([
 ]);
 export const AUDIT_REGISTERED_ACTION_IDS = new Set<string>([
   "audit.pass.complete",
+  "bank-behaviour.direction",
+  "bank-behaviour.open",
   "calculator.candidate.back",
   "calculator.candidate.first",
   "calculator.mode.next",
@@ -494,6 +496,7 @@ export const AUDIT_REGISTERED_ACTION_IDS = new Set<string>([
   "changes.favourability.toggle",
   "changes.movers.toggle",
   "changes.section.next",
+  "changes.share",
   "compare.dismiss",
   "compare.open",
   "compare.scroll.last-column",

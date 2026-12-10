@@ -136,9 +136,15 @@ def audit(report):
                 values.add(explicit[match[1].lower()])
         if values:
             report["sourceTextRows"] += 1
-            if values != {row.get("interest_payment")}:
-                report["discrepancies"].append(dict(source="Published rate condition", product=row["product_key"], index=row.get("rate_index"),
-                                                    app=row.get("interest_payment"), provider=sorted(values)))
+            payment = row.get("interest_payment")
+            if values != {payment}:
+                detail = dict(source="Published rate condition", product=row["product_key"], index=row.get("rate_index"),
+                              app=payment, provider=sorted(values))
+                if payment in (None, "", "unknown") or len(values) > 1:
+                    report["unverified"].append({**detail, "reason": "Published cadence unknown" if len(values) == 1
+                                                 else "Competing source statements"})
+                else:
+                    report["discrepancies"].append(detail)
     website = bank_table()
     represented = set()
     for product in PRODUCTS.values():

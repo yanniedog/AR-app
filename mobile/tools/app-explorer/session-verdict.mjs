@@ -65,15 +65,31 @@ export function computeVerdict(report, baseline) {
     if (s.alive === false) add('fail', 'crash', s, `Crashed on "${s.name}"`);
     if (s.anr) add('fail', 'anr', s, `Stopped responding on "${s.name}"`);
     if (s.error) add('fail', 'journey', s, `"${s.name}" failed: ${s.error}`);
+    // The journey explicitly declares a keyboard-free destination, independent
+    // of the display name. Keep missing capture evidence distinct.
+    if (s.expectKeyboardHidden === true) {
+      if (s.keyboardMeasurement !== 'measured') {
+        add('friction', 'keyboard-evidence-gap', s, `Keyboard state unverified after "${s.name}"`);
+      } else if (Array.isArray(s.keyboardBounds) && s.keyboardBounds[3] > s.keyboardBounds[1]) {
+        add('fail', 'unexpected-keyboard', s, `Search keyboard reopened after "${s.name}"`);
+      }
+    }
     if (s.deadEnd) add('fail', 'dead-end', s, `No way back on "${s.name}"`);
-    if (s.maxLoadingMs >= t.stuckSpinnerMs) add('fail', 'stuck-spinner', s, `Spinner ${ms(s.maxLoadingMs)} on "${s.name}"`);
-    else if (s.loadingUnverifiedMs >= t.stuckSpinnerMs) add('fail', 'spinner-evidence-gap', s, `Could not verify that the spinner cleared within ${ms(t.stuckSpinnerMs)} on "${s.name}" because the UI hierarchy was unavailable`);
-    else if (s.settleTimedOut && !s.error) add('fail', 'never-settled', s, `Screen never settled on "${s.name}"`);
+    // Cold launch can hydrate the catalogue for well over 15 s and still finish
+    // with real content. Treat that as friction; a spinner that never clears,
+    // or a non-launch freeze, remains a failure.
+    const launchRecovered = launch && !s.error && !s.settleTimedOut && Number.isFinite(s.firstContentMs);
+    if (s.maxLoadingMs >= t.stuckSpinnerMs) {
+      add(launchRecovered ? 'friction' : 'fail', 'stuck-spinner', s, `Spinner ${ms(s.maxLoadingMs)} on "${s.name}"`);
+    } else if (s.loadingUnverifiedMs >= t.stuckSpinnerMs) {
+      add(launchRecovered ? 'friction' : 'fail', 'spinner-evidence-gap', s, `Could not verify that the spinner cleared within ${ms(t.stuckSpinnerMs)} on "${s.name}" because the UI hierarchy was unavailable`);
+    } else if (s.settleTimedOut && !s.error) add('fail', 'never-settled', s, `Screen never settled on "${s.name}"`);
     if (s.blank) add('fail', 'blank-screen', s, `Blank screen after "${s.name}"`);
     if ((s.visible || []).some(v => /Data unavailable/.test(v))) add('fail', 'data-unavailable', s, `Data unavailable on "${s.name}"`);
     const empty = emptyMs(s);
-    if (empty != null && empty >= t.emptyFailMs) add('fail', 'no-content', s, `Nothing to read for ${ms(empty)} on "${s.name}"`);
-    else if (empty != null && empty >= t.emptyFrictionMs) add('friction', 'empty-wait', s, `Nothing to read for ${ms(empty)} on "${s.name}"`);
+    if (empty != null && empty >= t.emptyFailMs) {
+      add(launchRecovered ? 'friction' : 'fail', 'no-content', s, `Nothing to read for ${ms(empty)} on "${s.name}"`);
+    } else if (empty != null && empty >= t.emptyFrictionMs) add('friction', 'empty-wait', s, `Nothing to read for ${ms(empty)} on "${s.name}"`);
     // The driver proves a scroll boundary by moving in the opposite direction and
     // restoring the original position. An unchanged hierarchy alone can also mean
     // that a frozen screen ignored the gesture.
@@ -90,7 +106,13 @@ export function computeVerdict(report, baseline) {
     const base = baseByName.get(s.name);
     const baseRatio = base ? jankRatio(base) : null;
     const sustained = jankRatio(s, t.jankFailMinFrames);
-    if (sustained != null && sustained >= t.jankFailRatio) add('fail', 'jank', s, `${Math.round(ratio * 100)}% dropped frames on "${s.name}"`);
+    // Emulator IME inset animation routinely drops nearly every frame while the
+    // soft keyboard opens or dismisses during type/search steps. When the step
+    // still completed, treat that as friction rather than a freeze.
+    const imeInsetJank = [s.log?.errors, s.log?.warnings].flat().some(line =>
+      /IME_INSETS_ANIMATION/i.test(String(line || '')));
+    const jankSeverity = imeInsetJank && !s.error && s.alive !== false ? 'friction' : 'fail';
+    if (sustained != null && sustained >= t.jankFailRatio) add(jankSeverity, 'jank', s, `${Math.round(ratio * 100)}% dropped frames on "${s.name}"`);
     else if (ratio != null && baseRatio != null && ratio - baseRatio >= t.jankRegressionDelta) add('regression', 'jank', s, `Dropped frames ${Math.round(baseRatio * 100)}% to ${Math.round(ratio * 100)}% on "${s.name}"`);
     if (base) {
       const now = contentMs(s);

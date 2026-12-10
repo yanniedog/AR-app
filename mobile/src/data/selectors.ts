@@ -31,10 +31,15 @@ import {
 
 export type { FactCriterion, FactCriterionOperator, FactCriterionScalar } from './productFactsCore';
 
-export type SortKey = 'rate' | 'comparison' | 'bank';
+export type SortKey = 'rate' | 'comparison' | 'bank' | 'moved';
 
 export function normalizeSortKey(value?: string): SortKey {
-  return value === 'comparison' || value === 'bank' ? value : 'rate';
+  return value === 'comparison' || value === 'bank' || value === 'moved' ? value : 'rate';
+}
+
+/** Cooperative / indexed ranking still uses rate|comparison|bank. Recent-move order is applied after. */
+export function pipelineSortKey(sortKey: SortKey): Exclude<SortKey, 'moved'> {
+  return sortKey === 'moved' ? 'rate' : sortKey;
 }
 
 export interface Filters {

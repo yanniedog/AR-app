@@ -7,17 +7,35 @@ import socket
 import json
 import re
 import subprocess
+import time
 from collections import defaultdict
 from decimal import Decimal
 from urllib.parse import quote, urlsplit
 
 from tcu_disclosures import compare_tier
-from cdr_rate_terms import payment_agrees, payment_state, published_term, structured_payment
+from cdr_rate_terms import payment_agrees, payment_identity, payment_state, published_term, structured_payment
 
 DELIVERY = 'https://ar-app-data.jkokavec.workers.dev/v1/release/'
 REGISTER = 'https://api.cdr.gov.au/cdr-register/v1/all/data-holders/brands/summary'
 MAX_BYTES = 8 * 1024 * 1024
 MAX_REGISTER_CANDIDATES = 3
+FETCH_ATTEMPTS = 3
+TRANSIENT_HTTP = frozenset({429, 502, 503})
+
+
+def _curl_http_status(stderr):
+    for line in reversed(stderr.splitlines()):
+        if line.startswith(b'http_status='):
+            try:
+                return int(line.split(b'=', 1)[1])
+            except ValueError:
+                return None
+    return None
+
+
+def _curl_error(stderr):
+    lines = [line.decode(errors='replace') for line in stderr.splitlines() if not line.startswith(b'http_status=')]
+    return '\n'.join(lines).strip()[:220]
 
 
 def published_source_digest(detail):
@@ -40,20 +58,25 @@ def fetch(url, *headers, public_bank=False, product_probe=False):
         ip = next((ip for ip in addresses if ip.version == 4), addresses[0])
         address = str(ip) if ip.version == 4 else f'[{ip}]'
         cmd.extend(['--noproxy', '*', '--resolve', f'{host}:443:{address}'])
-    if product_probe:
-        cmd.extend(['--write-out', '%{stderr}\nhttp_status=%{http_code}'])
+    # Always record the HTTP status so DELIVERY 502/503/429 can be retried and
+    # product probes can distinguish a confirmed 404 from other curl failures.
+    cmd.extend(['--write-out', '%{stderr}\nhttp_status=%{http_code}'])
     for header in headers:
         cmd.extend(['-H', header])
-    result = subprocess.run([*cmd, '--', url], capture_output=True, timeout=30)
-    if product_probe:
-        status = result.stderr.splitlines()[-1:]  # Machine-readable curl status, independent of diagnostic text.
-        if result.returncode == 22 and status == [b'http_status=404']:
-            return None
-        if result.returncode == 0 and status != [b'http_status=200']:
-            raise ValueError('Unexpected product response status')
-    if result.returncode:
-        raise ValueError(result.stderr.decode(errors='replace').strip()[:220] or f'curl {result.returncode}')
-    return result.stdout
+    for attempt in range(FETCH_ATTEMPTS):
+        result = subprocess.run([*cmd, '--', url], capture_output=True, timeout=30)
+        status = _curl_http_status(result.stderr)
+        if product_probe:
+            if result.returncode == 22 and status == 404:
+                return None
+            if result.returncode == 0 and status != 200:
+                raise ValueError('Unexpected product response status')
+        if result.returncode == 0:
+            return result.stdout
+        if status in TRANSIENT_HTTP and attempt + 1 < FETCH_ATTEMPTS:
+            time.sleep(0.5 * (2 ** attempt))
+            continue
+        raise ValueError(_curl_error(result.stderr) or f'curl {result.returncode}')
 
 
 def verified(data, digest):
@@ -145,6 +168,21 @@ def single_product_term_months(product, rows, entries):
     return None
 
 
+def same_deposit_band(item, entry):
+    bank = [tier for tier in entry.get('tiers') or [] if tier.get('unitOfMeasure') == 'DOLLAR']
+    def bound(value):
+        return None if value == '' else value
+    bounds = (bound(item.get('balance_min')), bound(item.get('balance_max')))
+    if not bank and not any(value is not None for value in bounds):
+        return True
+    if len(bank) != 1:
+        return False
+    source = (bound(bank[0].get('minimumValue')), bound(bank[0].get('maximumValue')))
+    return (any(value is not None for value in bounds)
+            and all((a is None and b is None) or (number(a) is not None and number(a) == number(b))
+                    for a, b in zip(bounds, source)))
+
+
 def matching_rates(section, item, entries, payment=True, product_term_months=None):
     """Bank rates in the published row's rate family and term. With payment, a term deposit
     rate must also not contradict the published interest cadence."""
@@ -159,6 +197,9 @@ def matching_rates(section, item, entries, payment=True, product_term_months=Non
                for key, field in [('loan_purpose', 'loanPurpose'), ('repayment_type', 'repaymentType')]):
             continue
         if term and published_term(entry.get('additionalValue')) != term:
+            continue
+        if section == 'TD' and (not same_deposit_band(item, entry)
+                                or item.get('currency') != entry.get('currency')):
             continue
         payment_term = term or (f'P{product_term_months}M' if product_term_months is not None else None)
         if payment and section == 'TD' and payment_agrees(entry, item.get('interest_payment'), payment_term) is False:
@@ -305,8 +346,18 @@ def bank_receipt(job, brands, source_digest=None, details_sha=None, disclosures=
             else:
                 term = item.get('term') or (f'P{product_term}M' if product_term else None)
                 states = {payment_state(entry, item.get('interest_payment'), term) for entry in prices}
-                state = next(name for name in ('value_present', 'source_payment_conflict',
-                                               'source_payment_unverified', 'payment_frequency_differs') if name in states)
+                if len(states) > 1 or ('value_present' in states and
+                                       len({payment_identity(entry) for entry in prices}) > 1):
+                    state = 'source_payment_unverified'
+                    payment_reason = 'same_price_candidates_disagree'
+                else:
+                    state = states.pop()
+                    if state == 'source_payment_conflict':
+                        payment_reason = 'bank_maturity_type_conflicts_with_interval'
+                    elif item.get('interest_payment') in (None, '', 'unknown'):
+                        payment_reason = 'published_cadence_unknown'
+                    else:
+                        payment_reason = 'bank_cadence_unresolved'
             cdr_state = state
             cdr_counts[cdr_state] = cdr_counts.get(cdr_state, 0) + 1
             if unit_proof:
@@ -316,6 +367,10 @@ def bank_receipt(job, brands, source_digest=None, details_sha=None, disclosures=
                 differences.append({'state': state, 'tier': item.get('rate_index'), 'published': item['rate'],
                                     'comparison': comparison, 'term': item.get('term'), 'termMonths': item.get('term_months'),
                                     'payment': item.get('interest_payment'), 'coreUpdated': item.get('last_updated'),
+                                    'balanceMin': item.get('balance_min'), 'balanceMax': item.get('balance_max'),
+                                    'currency': item.get('currency'),
+                                    **({'paymentReason': payment_reason} if state in
+                                       ('source_payment_conflict', 'source_payment_unverified') else {}),
                                     'bankValues': [[i, x.get('rate'), x.get('comparisonRate'), structured_payment(x),
                                                     x.get('applicationType'), x.get('applicationFrequency')] for i, x in scope]})
             observations.append({

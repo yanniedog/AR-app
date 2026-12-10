@@ -4,19 +4,21 @@ import { latestCashRateObservation, nextMeeting, rbaCalendarCoverage } from '../
 import { OpaquePerformanceAuditRenderRevision } from '../../lib/performanceAuditReadiness';
 import { router, useLocalSearchParams } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AppState, View } from 'react-native';
+import { AppState, Share, View } from 'react-native';
 
 import { BankMovesFeed, MoversLeaderboard } from '../../components/BankInsights';
 import { BankFavourabilityBoard } from '../../components/market/BankFavourabilityBoard';
 import { ScreenScrollView } from '../../components/Screen';
 import { SegmentedControl } from '../../components/controls';
 import { ScreenSkeleton } from '../../components/feedback';
-import { AppText, Button, Disclosure, SectionHeading } from '../../components/ui';
+import { AppText, Button, Disclosure, Row, SectionHeading } from '../../components/ui';
 import {
   filterBankInsightsForSuitabilityCooperatively,
   marketPulse,
   recentBankEvents,
 } from '../../data/bankInsights';
+import { marketChangesWindowShareText } from '../../data/marketChangesShareReceipt';
+import { logSwallowedError } from '../../lib/degradationLog';
 import { resolveInterestSection, sectionSegmentOptions } from '../../data/interests';
 import { useStore } from '../../data/store';
 import { isSuitabilityFilterReady } from '../../data/suitabilityGate';
@@ -101,8 +103,11 @@ export default function MarketOverview() {
     return () => { clearInterval(timer); listener.remove(); };
   }, [ensureRbaCalendar, focused]);
   useEffect(() => {
-    if (requestedSection === 'Mortgage' || requestedSection === 'Savings' || requestedSection === 'TD') setActiveSection(requestedSection);
-  }, [requestedSection]);
+    if (!requestedSection) return;
+    const matched = sectionOptions.find((option) => option.value === requestedSection);
+    if (!matched) return;
+    setActiveSection(matched.value);
+  }, [requestedSection, sectionOptions]);
 
   const suitabilityReady = useMemo(() => {
     void suitabilityRevision;
@@ -225,6 +230,16 @@ export default function MarketOverview() {
   const openResponse = useCallback(() => {
     router.push({ pathname: '/rba-response', params: { section: activeSection } });
   }, [activeSection]);
+  const shareChanges = useCallback(() => {
+    if (!payload) return { unavailableReason: 'Bank observations unavailable' };
+    try {
+      const message = marketChangesWindowShareText(payload, activeSection);
+      Share.share({ message }).catch((err) => logSwallowedError('market.changes.share', err));
+    } catch (err) {
+      logSwallowedError('market.changes.share.build', err);
+      return { unavailableReason: 'Bank observations unavailable' };
+    }
+  }, [activeSection, payload]);
   const toggleMovers = useCallback(() => {
     if (!payload) return { unavailableReason: 'Bank observations unavailable' };
     setMoversOpen(open => !open);
@@ -238,11 +253,12 @@ export default function MarketOverview() {
     'changes.section.next': changeSection,
     'changes.movers.toggle': toggleMovers,
     'changes.favourability.toggle': toggleFavourability,
+    'changes.share': shareChanges,
     'market.history.open': openHistory,
     'market.outlook.open': openTrends,
     'market.rba.open': openRba,
     'market.response.open': openResponse,
-  }), [changeSection, openHistory, openRba, openResponse, openTrends, toggleFavourability, toggleMovers]);
+  }), [changeSection, openHistory, openRba, openResponse, openTrends, shareChanges, toggleFavourability, toggleMovers]);
   const observation = latestCashRateObservation(calendar, core?.rba ?? [], now);
   const cashRate = observation?.rate ?? null;
   const cashRateDate = observation?.date;
@@ -319,6 +335,14 @@ export default function MarketOverview() {
           </View>
         </View>
         <View style={{ gap: 8 }}>
+          <View style={{ flexDirection: 'row', gap: 8 }}>
+            <Button
+              title="Bank behaviour"
+              variant="secondary"
+              style={{ flex: 1 }}
+              onPress={() => router.push({ pathname: '/bank-behaviour', params: { section: activeSection } })}
+            />
+          </View>
           <Button
             auditControlId="market-bank-response"
             title="Bank response"
@@ -344,7 +368,23 @@ export default function MarketOverview() {
         </>
       ) : null}
       <View style={{ gap: 12 }}>
-        <SectionHeading title="Recent movements" action={<AppText variant="small" color="textMuted">{payload ? uiDate(payload.run_date) : uiLabel("Unavailable")}</AppText>} />
+        <SectionHeading
+          title="Recent movements"
+          action={(
+            <Row gap={8} style={{ alignItems: 'center', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+              <AppText variant="small" color="textMuted">{payload ? uiDate(payload.run_date) : uiLabel("Unavailable")}</AppText>
+              {payload ? (
+                <Button
+                  title="Share"
+                  variant="ghost"
+                  icon="share-outline"
+                  onPress={shareChanges}
+                  testID="market-changes-share"
+                />
+              ) : null}
+            </Row>
+          )}
+        />
         {pulse ? <AppText variant="small" color="textMuted" testID="market-pulse">
           {uiJoin('Last 7 days', ' · ', uiCount(pulse.banksMoved), ' ', 'banks', ' · ', '↑', ' ', uiCount(pulse.banksUp), ' · ', '↓', ' ', uiCount(pulse.banksDown), pulse.banksMixed ? uiJoin(' · ', 'Mixed', ' ', uiCount(pulse.banksMixed)) : null)}
         </AppText> : null}

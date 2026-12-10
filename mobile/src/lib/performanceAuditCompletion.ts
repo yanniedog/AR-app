@@ -1,6 +1,7 @@
 import { sha256 } from '@noble/hashes/sha256';
 import { bytesToHex, utf8ToBytes } from '@noble/hashes/utils';
 import type { PerformanceAuditReport } from './performanceAudit';
+import { depositPopulationAudit } from './depositPopulationAudit';
 import { auditOutcome } from './auditPresentation';
 import { APP_HEALTH_CHECK_CODES, APP_HEALTH_DOMAINS } from './appHealth';
 import { publicAuditDiagnosticStage } from './performanceAuditDiagnostic';
@@ -196,7 +197,13 @@ export function buildPerformanceAuditCompletion(report: PerformanceAuditReport,
       && Array.isArray(readiness.blockers) && Array.isArray(readiness.surfaces)
       && readiness.surfaces.every(surface => surface != null && Array.isArray(surface.probes));
   };
+  const populationGaps = new Set(report.checks.filter(check => {
+    const journey = /^journey-(rates-(?:savings|td))-(?:cold|warm)$/.exec(check.id);
+    if (!journey || check.status === 'skipped') return false;
+    return depositPopulationAudit(journey[1], check.diagnostic)?.status !== 'pass';
+  }));
   const gaps = {
+    depositPopulationGaps: populationGaps.size,
     missingChecks: Math.max(missingPerformanceIds.length, (coverage?.plannedChecks ?? 0) - actualIds.size)
       + Math.max(health?.coverage.missingPlannedCheckIds.length ?? 0, (health?.coverage.plannedChecks ?? 0) - healthActualIds.size),
     duplicateChecks: Math.max(coverage?.duplicateStoredCheckIds.length ?? 0, report.checks.length - actualIds.size)
@@ -238,7 +245,7 @@ export function buildPerformanceAuditCompletion(report: PerformanceAuditReport,
   const coverageComplete = collectionComplete && health?.coverage.complete !== false
     && gaps.skippedChecks === 0 && gaps.unavailableChecks === 0 && gaps.notRunChecks === 0 && gaps.pendingProbes === 0
     && gaps.targetProbeDefects === 0 && gaps.unverifiedLinks === 0 && gaps.unavailableResponsivenessChecks === 0 && gaps.missingHealthReports === 0 && gaps.invalidHistoryEvidenceChecks === 0
-    && gaps.bankResponseCoverageGaps === 0
+    && gaps.bankResponseCoverageGaps === 0 && gaps.depositPopulationGaps === 0
     && gaps.uxNativeFrameCaptureIncomplete !== true && gaps.uxControlLayoutSampleIncomplete !== true
     && (report.auditEvidenceVersion !== 2 || gaps.missingReadinessChecks === 0);
   const startedAt = publicAuditTimestamp(report.startedAt);
@@ -269,7 +276,7 @@ export function buildPerformanceAuditCompletion(report: PerformanceAuditReport,
     ...(health?.coverage.missingPlannedCheckIds ?? []).map(id => ({ source: 'health' as const, checkId: healthId(id) })),
   ];
   type GapPosition = { source: 'performance' | 'health'; position: number; checkId: string | null;
-    reason: 'unavailable' | 'skipped' | 'unverified-link' | 'not-run' | 'pending-probe' | 'missing-readiness' | 'duplicate' | 'unexpected' | 'invalid-history-evidence' | 'missing-responsiveness' | 'probe-error' | 'probe-revision-mismatch' | 'bank-response-coverage-gap';
+    reason: 'unavailable' | 'skipped' | 'unverified-link' | 'not-run' | 'pending-probe' | 'missing-readiness' | 'duplicate' | 'unexpected' | 'invalid-history-evidence' | 'missing-responsiveness' | 'probe-error' | 'probe-revision-mismatch' | 'bank-response-coverage-gap' | 'deposit-population-gap';
     surfaceId?: string; probeId?: string };
   const gapPositions: GapPosition[] = [
     ...report.checks.flatMap((check, index) => {
@@ -312,6 +319,8 @@ export function buildPerformanceAuditCompletion(report: PerformanceAuditReport,
   addIdentityGaps('performance', report.checks, coverage?.duplicateStoredCheckIds ?? [], coverage?.unexpectedStoredCheckIds ?? [], safeCheckId);
   addIdentityGaps('health', healthChecks, health?.coverage.duplicateStoredCheckIds ?? [], health?.coverage.unexpectedStoredCheckIds ?? [], healthId);
   report.checks.forEach((check, index) => {
+    if (populationGaps.has(check)) gapPositions.push({ source: 'performance', position: index + 1,
+      checkId: safeCheckId(check.id), reason: 'deposit-population-gap' });
     for (const defect of targetProbeDefects(check)) gapPositions.push({ source: 'performance', position: index + 1,
       checkId: safeCheckId(check.id), reason: defect.reason, surfaceId: defect.surfaceId,
       ...(defect.probeId ? { probeId: defect.probeId } : {}) });

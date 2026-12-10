@@ -66,7 +66,7 @@ const ROUTE_TITLES: readonly (readonly [string,UiLabel])[] = [
   ['rate-receipt','Bank-call brief'],['calculation-receipt','Open calculation receipt'],
   ['profile','Profile'],['settings','Settings'],['about','About'],['terms','Terms and privacy'],
   ['third-party-notices','Third-party notices'],['research','Trends'],['rba','RBA'],
-  ['rba-response','Bank response'],['bank-rates','Bank rates'],['debug-log','Debug log'],
+  ['bank-behaviour','Bank behaviour'],['rba-response','Bank response'],['bank-rates','Bank rates'],['debug-log','Debug log'],
   ['performance-audit','Performance audit'],['+not-found','Screen unavailable'],
 ];
 function routeTitle(name:string,path:string) {
@@ -315,6 +315,7 @@ function RootNavigator() {
               <Stack.Screen name="calculator" options={{ title: 'Calculate', animation: 'fade' }} />
               <Stack.Screen name="calculation-receipt" options={{ title: 'Open calculation receipt', animation: 'fade' }} />
               <Stack.Screen name="projections" options={{ title: 'Calculate' }} />
+              <Stack.Screen name="bank-behaviour" options={{ title: 'Bank behaviour' }} />
               <Stack.Screen name="rba-response" options={{ title: 'Bank response', animation: 'fade' }} />
               <Stack.Screen
                 name="rate-receipt"

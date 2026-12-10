@@ -1,0 +1,141 @@
+{
+  "app": {
+    "versionName": "1.0.502",
+    "versionCode": 558
+  },
+  "steps": [
+    {
+      "n": 43,
+      "name": "search Macquarie",
+      "session": true,
+      "alive": true,
+      "keyboardBounds": null,
+      "keyboardMeasurement": "measured",
+      "responseMs": 5204,
+      "responseLowerBoundMs": 0
+    },
+    {
+      "n": 44,
+      "name": "verify Macquarie result",
+      "session": true,
+      "alive": true,
+      "keyboardBounds": null,
+      "keyboardMeasurement": "measured",
+      "responseMs": 2092,
+      "responseLowerBoundMs": 0
+    },
+    {
+      "n": 45,
+      "name": "clear query and restore results",
+      "session": true,
+      "alive": true,
+      "keyboardBounds": null,
+      "keyboardMeasurement": "measured",
+      "responseMs": 3023,
+      "responseLowerBoundMs": 0
+    },
+    {
+      "n": 46,
+      "name": "return from savings search",
+      "session": true,
+      "alive": true,
+      "keyboardBounds": null,
+      "keyboardMeasurement": "measured",
+      "responseMs": 2889,
+      "responseLowerBoundMs": 0
+    },
+    {
+      "n": 47,
+      "name": "start filter rollback",
+      "session": true,
+      "alive": true,
+      "keyboardBounds": null,
+      "keyboardMeasurement": "measured",
+      "responseLowerBoundMs": 4711
+    },
+    {
+      "n": 48,
+      "name": "open mortgage filter draft",
+      "session": true,
+      "alive": true,
+      "keyboardBounds": null,
+      "keyboardMeasurement": "measured",
+      "responseMs": 2704,
+      "responseLowerBoundMs": 0
+    },
+    {
+      "n": 49,
+      "name": "select fixed in draft",
+      "session": true,
+      "alive": true,
+      "keyboardBounds": null,
+      "keyboardMeasurement": "measured",
+      "responseMs": 2532,
+      "responseLowerBoundMs": 0
+    },
+    {
+      "n": 50,
+      "name": "discard unsaved filter draft",
+      "session": true,
+      "alive": true,
+      "keyboardBounds": [
+        0,
+        1002,
+        720,
+        1600
+      ],
+      "keyboardMeasurement": "measured",
+      "responseMs": 2638,
+      "responseLowerBoundMs": 0
+    },
+    {
+      "n": 51,
+      "name": "verify fixed was not applied",
+      "session": true,
+      "alive": true,
+      "keyboardBounds": null,
+      "keyboardMeasurement": "measured",
+      "responseMs": 3346,
+      "responseLowerBoundMs": 0
+    },
+    {
+      "n": 52,
+      "name": "close verified filter draft",
+      "session": true,
+      "alive": true,
+      "keyboardBounds": [
+        0,
+        1002,
+        720,
+        1600
+      ],
+      "keyboardMeasurement": "measured",
+      "responseMs": 2537,
+      "responseLowerBoundMs": 0
+    },
+    {
+      "n": 53,
+      "name": "start save from rates",
+      "session": true,
+      "alive": true,
+      "keyboardBounds": [
+        0,
+        1002,
+        720,
+        1600
+      ],
+      "keyboardMeasurement": "measured",
+      "responseLowerBoundMs": 4608
+    },
+    {
+      "n": 54,
+      "name": "open unsaved rate",
+      "session": true,
+      "alive": true,
+      "keyboardBounds": null,
+      "keyboardMeasurement": "measured",
+      "error": "UI assertion failed: missing [{\"label\":\"Save\",\"clickable\":true},\"Calculate\"], still visible []",
+      "responseLowerBoundMs": 4607
+    }
+  ]
+}

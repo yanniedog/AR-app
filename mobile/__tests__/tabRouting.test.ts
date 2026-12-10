@@ -34,7 +34,7 @@ it.each([
 });
 
 it.each([
-  ['/', 'browse'], ['/product/x', 'browse'], ['/search', 'browse'],
+  ['/', 'market'], ['/product/x', 'browse'], ['/search', 'browse'],
   ['/categories', 'browse'], ['/matches', 'browse'], ['/catalogue', 'browse'],
   ['/banks', 'browse'], ['/bank/a', 'browse'], ['/rate-receipt', 'browse'],
   ['/watchlist', 'watchlist'], ['/market', 'market'], ['/passthrough', 'market'],
@@ -54,12 +54,14 @@ it.each(['/unknown', '/constructor', '/__proto__', '/banking', '/rba-other'])(
 );
 
 it('makes only exact section roots tab reselect no-ops', () => {
-  expect(isPrimaryTabRootPath('/(tabs)', 'browse')).toBe(true);
+  expect(isPrimaryTabRootPath('/(tabs)', 'market')).toBe(true);
+  expect(isPrimaryTabRootPath('/', 'market')).toBe(true);
   expect(isPrimaryTabRootPath('/browse/', 'browse')).toBe(true);
   expect(isPrimaryTabRootPath('/(tabs)/market', 'market')).toBe(true);
   expect(isPrimaryTabRootPath('/tools?from=menu', 'browse')).toBe(false);
   expect(isPrimaryTabRootPath('/passthrough', 'market')).toBe(false);
   expect(isPrimaryTabRootPath('/product/x', 'browse')).toBe(false);
+  expect(isPrimaryTabRootPath('/', 'browse')).toBe(false);
 });
 
 it('tab navigation retains the existing results task instead of clearing scope', () => {
@@ -72,7 +74,9 @@ it('retains native Back history on cold-start links and explicitly registers mov
   const root = read('../app/_layout.tsx');
   const tabs = read('../app/(tabs)/_layout.tsx');
   expect(root).toMatch(/initialRouteName:\s*'\(tabs\)'/);
-  expect(tabs).toMatch(/initialRouteName:\s*'browse'/);
+  // Executable export + Tabs prop — not a comment-only match.
+  expect(tabs).toMatch(/export const unstable_settings\s*=\s*\{\s*initialRouteName:\s*'market'\s*,/);
+  expect(tabs).toMatch(/<Tabs[\s\S]*?initialRouteName="market"/);
   expect(tabs).toContain('name="index" options={{ href: null');
   expect(tabs).toContain('name="tools" options={{ href: null');
   for (const route of [

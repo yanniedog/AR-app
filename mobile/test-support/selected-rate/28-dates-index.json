@@ -1,13 +1,21 @@
 {
   "schema_version": 1,
   "dates": [
+    "2026-11-27",
     "2026-11-28"
   ],
-  "count": 1,
-  "min_date": "2026-11-28",
+  "count": 2,
+  "min_date": "2026-11-27",
   "latest_date": "2026-11-28",
   "revision_protocol": 1,
   "revision_heads": {
+    "2026-11-27": {
+      "bundle_sha256": "6bcf15024f7be89b98c5ad5d0072d16d900ca4dd2d4725544e8cc5a2e4636b83",
+      "generation_id": "sha256-6bcf15024f7be89b98c5ad5d0072d16d900ca4dd2d4725544e8cc5a2e4636b83",
+      "manifest_sha256": "20583c5bceac803cf8c7257b889e5297abdea743a3d74dd478838405083aaabb",
+      "manifest_url": "https://github.com/yanniedog/AR-local/releases/download/app-payload-2026-11-27-r000001/manifest.json",
+      "revision": 1
+    },
     "2026-11-28": {
       "bundle_sha256": "a5d80d543d986485b643794aad72f669e7dbde0fa716f35d19e5873728e8e334",
       "generation_id": "sha256-a5d80d543d986485b643794aad72f669e7dbde0fa716f35d19e5873728e8e334",

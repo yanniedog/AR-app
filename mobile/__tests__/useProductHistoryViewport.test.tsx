@@ -19,34 +19,17 @@ test('offscreen history waits for a measured approach and a different product ne
     expect(view.near).toBe(false);
     const scrollTo = jest.fn();
     view.scrollRef.current = { scrollTo } as unknown as ScrollView;
-    act(() => { expect(view.scrollToHistory()).toBe(true); });
+    expect(view.scrollToHistory()).toBe(true);
     expect(scrollTo).toHaveBeenCalledWith({ y: 2400, animated: false });
+    expect(view.near).toBe(false);
+    act(() => view.onScroll(scroll(1500)));
     expect(view.near).toBe(true);
     act(() => view.onScroll(scroll(0)));
     expect(view.near).toBe(true);
     act(() => tree.update(<Probe product="B" />));
     expect(view.near).toBe(false);
     expect(view.scrollToHistory()).toBe(false);
-    act(() => {
-      view.onMarkerLayout(layout(300, 40));
-      view.onScroll(scroll(0));
-    });
-    expect(view.near).toBe(true);
-  } finally { act(() => tree.unmount()); }
-});
-
-test('layout alone does not arm history while Save remains on the first screen', () => {
-  let view!: ReturnType<typeof useProductHistoryViewport>;
-  function Probe() {
-    view = useProductHistoryViewport('loan');
-    return null;
-  }
-  let tree!: ReactTestRenderer;
-  act(() => { tree = TestRenderer.create(<Probe />); });
-  try {
-    act(() => { view.onLayout(layout(0, 600)); view.onMarkerLayout(layout(300, 40)); });
-    expect(view.near).toBe(false);
-    act(() => view.onScroll(scroll(0)));
+    act(() => view.onMarkerLayout(layout(300, 40)));
     expect(view.near).toBe(true);
   } finally { act(() => tree.unmount()); }
 });

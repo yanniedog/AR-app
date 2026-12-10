@@ -355,6 +355,21 @@ function publishReviewCheck(number) {
   if (process.env.REVIEW_STATUS_DRY_RUN === 'true') { console.log(details); return; }
   const status = blockers.length ? 'in_progress' : 'completed';
   console.log(`#${number} ${sha}: ${details}`);
+  // Classic branch protection still requires a commit *status* context named
+  // review-settled. The Actions check_run alone leaves mergeable_state=blocked.
+  const commitState = blockers.length ? 'pending' : 'success';
+  try {
+    const latestStatus = paginate(`repos/${REPO}/commits/${sha}/statuses?per_page=100`)
+      .find(row => row.context === name);
+    if (latestStatus?.state !== commitState || latestStatus?.description !== details.slice(0, 140)) {
+      execFileSync('gh', ['api', '-X', 'POST', `repos/${REPO}/statuses/${sha}`,
+        '-f', `state=${commitState}`, '-f', `context=${name}`,
+        '-f', `description=${details.slice(0, 140)}`],
+        { stdio: ['pipe', 'ignore', 'inherit'] });
+    }
+  } catch (error) {
+    console.error(`#${number}: commit status ${name} failed: ${error.message}`);
+  }
   if (own?.status === status && own.output?.summary === details && (status !== 'completed' || own.conclusion === 'success')) return;
   const payload = {name, external_id:externalId, status, output:{title:name, summary:details}};
   if (status === 'completed') payload.conclusion = 'success';

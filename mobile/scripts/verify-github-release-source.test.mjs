@@ -120,6 +120,22 @@ function expectLatest(runs, name, id) {
   assert.equal(latestCheckRunsByName(runs).get(name)?.id, id);
 }
 
+test('post-merge skipped feedback jobs preserve the last actual check verdict', () => {
+  const prior = { name: 'bot-feedback-gate', status: 'completed', started_at: '2026-09-02T23:59:00Z' };
+  const skipped = { ...prior, started_at: '2026-09-03T00:05:00Z', conclusion: 'skipped' };
+  const ci = { name: 'mobile-ci', status: 'completed', conclusion: 'success' };
+  const missing = (...checks) => validateReleaseSourceSnapshot({
+    mainSha: sha, requestedSha: sha, pulls: [pull], checkRuns: [ci, ...checks],
+  }).missingChecks;
+  assert.deepEqual(missing({ ...prior, conclusion: 'success' }, skipped), []);
+  assert.deepEqual(missing({ ...prior, conclusion: 'success' },
+    { ...skipped, started_at: null, created_at: skipped.started_at }), []);
+  assert.deepEqual(missing({ ...prior, conclusion: 'failure' }, skipped), ['bot-feedback-gate']);
+  assert.deepEqual(missing(skipped), ['bot-feedback-gate']);
+  assert.deepEqual(missing({ ...prior, conclusion: 'success' }, { ...skipped, conclusion: 'failure' }), ['bot-feedback-gate']);
+  assert.deepEqual(missing({ ...prior, conclusion: 'success' }, { ...skipped, started_at: pull.merged_at }), ['bot-feedback-gate']);
+});
+
 test('rejects a source removed from main before reading PR checks', async () => {
   let reads = 0;
   await assert.rejects(

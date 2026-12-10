@@ -452,7 +452,7 @@ export const APP_HEALTH_PUBLIC_METRIC_ALLOWLIST: Readonly<
 // Source-authored display roles only. Never publish arbitrary contract IDs.
 const PUBLIC_DISPLAY_SURFACES = new Set([
   'rates.results', 'browse.hierarchy', 'search.results', 'lenders.list',
-  'market.overview', 'bank-rates.dashboard', 'moves.response-chart',
+  'market.overview', 'bank-behaviour.rankings', 'bank-rates.dashboard', 'moves.response-chart',
   'outlook.dashboard', 'outlook.economy', 'rba.dashboard', 'saved.list', 'settings.sections',
   'calculator.results', 'projections.lifecycle-chart', 'profile.filters',
   'product.details', 'receipt.evidence', 'lender.details', 'compare.table',

@@ -44,6 +44,7 @@ on:
         default: false
 
 permissions:
+  actions: read
   checks: read
   contents: write
   pull-requests: read
@@ -252,6 +253,7 @@ jobs:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
           GH_TOKEN: ${{ github.token }}
         run: |
+          bash scripts/require-android-upgrade-check.sh
           node scripts/verify-github-release-source.mjs
           node scripts/publish-apk-manifest.mjs --eas-build-id "${{ steps.eas_build.outputs.eas_build_id }}" \
             --repo "${{ github.repository }}" \

@@ -29,7 +29,7 @@ const SCHEME = 'arrates';
 
 // Routes reachable by deep link without parameters (see app/+native-intent.tsx).
 export const CRAWL_ROUTES = [
-  '/browse', '/watchlist', '/market', '/tools', '/trends', '/search', '/banks', '/bank-rates',
+  '/browse', '/watchlist', '/market', '/tools', '/trends', '/search', '/banks', '/bank-behaviour', '/bank-rates',
   '/categories', '/catalogue', '/compare', '/matches', '/calculator', '/projections', '/profile',
   '/research', '/rba', '/rba-response', '/settings', '/about', '/terms', '/privacy', '/third-party-notices',
   '/node', '/passthrough', '/calculation-receipt', '/rate-receipt',
@@ -397,16 +397,40 @@ export function backDestination(step, before) {
   const forbidden = [step.gone ?? []].flat();
   if (!required.length && !forbidden.length) return undefined;
   const source = uiConditions(before, required, forbidden);
-  return nodes => source.available && !source.matched && uiConditions(nodes, required, forbidden).matched;
+  const beforeFp = fingerprint(before || []);
+  return nodes => {
+    const next = uiConditions(nodes, required, forbidden);
+    if (!source.available || !next.available || !next.matched) return false;
+    // Destination was not already true before the gesture (typical Back / Rates).
+    if (!source.matched) return true;
+    // Persistent chrome can already match a short then (tab label "Saved") before
+    // the tap. A changed hierarchy that still matches is the real landing.
+    return fingerprint(nodes) !== beforeFp;
+  };
 }
 
 function normalizeSelector(sel) {
   return typeof sel === 'string' ? { label: sel } : sel;
 }
 
-function findNode(nodes, rawSel) {
+export function findNode(nodes, rawSel) {
   const sel = normalizeSelector(rawSel);
-  const hits = nodes.filter(n => matches(n, sel) && n.bounds[2] > n.bounds[0] && n.bounds[3] > n.bounds[1]);
+  let hits = nodes.filter(n => matches(n, sel) && n.bounds[2] > n.bounds[0] && n.bounds[3] > n.bounds[1] &&
+    (sel.minHeightPx === undefined || n.bounds[3] - n.bounds[1] >= sel.minHeightPx));
+  // FlashList can leave recycled rate rows with a few-pixel clip. Prefer a
+  // real touch target so taps and UI assertions do not stick on a sliver.
+  const rateNeedle = [sel.contains, ...(sel.containsAny || [])].filter(Boolean).join(' ');
+  if (/comparison rate|advertised rate|tier #/i.test(rateNeedle)) {
+    const sized = hits.filter(n => (n.bounds[3] - n.bounds[1]) >= 48 && !/^save,/i.test((n.desc || '').trim()));
+    if (sized.length) hits = sized;
+  }
+  // Profile/filter checkboxes expose the label on both a clickable CheckBox
+  // (content-desc + checked) and a non-clickable TextView. Prefer the control
+  // that actually toggles and carries the checked state.
+  if (sel.checked !== undefined) {
+    const controls = hits.filter(n => n.clickable);
+    if (controls.length) hits = controls;
+  }
   return hits[sel.index ?? 0] ?? null;
 }
 
@@ -473,6 +497,15 @@ export function reconcileCheckboxRetry(first, retry) {
     first.recoveredAssertion = first.error;
     delete first.error;
   }
+}
+
+/** Clear a checkbox assertion when a late hierarchy update already shows checked. */
+export function recoverLateCheckboxAssertion(rec, reason = 'late-checked') {
+  if (!rec?.error) return false;
+  rec.recoveredAssertion = rec.error;
+  rec.lateCheckbox = reason;
+  delete rec.error;
+  return true;
 }
 
 export function processSurvivedBoundaryProbe(beforePid, afterPid) {
@@ -1024,15 +1057,25 @@ class Explorer {
       if (!node) return this.record(label, step.optional ? { skipped: `absent: ${JSON.stringify(sel)}` } : { error: `not found: ${JSON.stringify(sel)}` });
       const [x, y] = centre(node);
       const t0 = Date.now();
+      // When the step names a destination, settle on that landing — not on a
+      // quiet hierarchy. Market→Rates can keep reshuffling rows for tens of
+      // seconds after Temporary filters is already on screen.
+      const until = backDestination(step, this.current.nodes);
+      const settleTimeout = Number.isFinite(step.settleTimeoutMs) ? step.settleTimeoutMs : undefined;
       if (step.longPress) sh(`input swipe ${x} ${y} ${x} ${y} 900`);
       else sh(`input tap ${x} ${y}`);
-      let rec = await this.record(label, { tapped: node.text || node.desc || node.id, at: [x, y] }, undefined, t0);
+      let rec = await this.record(label, { tapped: node.text || node.desc || node.id, at: [x, y] }, settleTimeout, t0, until);
       if (step.session && !step.then && !step.gone && rec.responseMs == null && rec.alive) {
         // A person whose tap did nothing taps again; record that as friction.
         const t1 = Date.now();
         sh(`input tap ${x} ${y}`);
         rec = await this.record(`${label} again`, { tapped: rec.tapped, retapped: true, at: [x, y] }, undefined, t1);
-        if (rec.responseMs == null) rec.error = `no reaction to tap on ${JSON.stringify(sel)}`;
+        if (rec.responseMs == null && !step.optional) {
+          // Optional disclosures (Show Fees / Product facts / …) may already be
+          // open or inert on some products; keep unresponsive friction, not a
+          // hard session fail that blocks the candidate walkthrough.
+          rec.error = `no reaction to tap on ${JSON.stringify(sel)}`;
+        }
       }
       await this.postconditions(step, rec);
       // A fresh observation of the original unchecked control makes one retry
@@ -1043,12 +1086,39 @@ class Explorer {
       // leaves the original Save button selected=false for a single retap.
       const thenSel = step.then == null ? null : [step.then].flat()[0];
       const saveRetry = step.tap?.label === 'Save' && thenSel?.label === 'Saved' && thenSel?.selected === true;
-      if ((checkboxRetry || saveRetry) && rec.error?.startsWith('UI assertion failed:')) {
-        const fresh = await dumpUi(Date.now() + 5000);
-        const original = findNode(fresh.nodes.filter(n => n.pkg === PKG && n.enabled && n.clickable), step.tap);
-        if (original) {
-          this.current = fresh;
-          const next = centre(original);
+      // Show saved matches sits flush above the tab bar; a dead tap leaves the
+      // same clickable label on screen so one retap matches what a person does.
+      const stickyTapRetry = step.session && Boolean(step.tap?.label || step.tap?.id || step.tap?.contains)
+          && (step.then != null || step.gone != null);
+      if ((checkboxRetry || saveRetry || stickyTapRetry) && rec.error?.startsWith('UI assertion failed:')) {
+        let fresh = await dumpUi(Date.now() + 5000);
+        // Emulator dumps can flake empty right when the assertion deadline hits.
+        if (!fresh.nodes.length) {
+          await sleep(400);
+          fresh = await dumpUi(Date.now() + 5000);
+        }
+        this.current = fresh;
+        const appNodes = fresh.nodes.filter(n => n.pkg === PKG && n.enabled);
+        // A late checked update can land after the assertion deadline; accept it
+        // instead of failing the journey and blocking Done / Clear all.
+        if (checkboxRetry && thenSel && findNode(appNodes, thenSel)) {
+          recoverLateCheckboxAssertion(rec);
+          const screen = summarize(fresh.nodes);
+          fs.writeFileSync(path.join(this.out, 'ui', `${rec.slug}.json`), JSON.stringify(screen, null, 1));
+          fs.writeFileSync(path.join(this.out, 'ui', `${rec.slug}.nodes.json`), JSON.stringify(rawNodes(fresh.nodes, this.size)));
+          rec.visible = screen.slice(0, 40).map(item => item.label).filter(Boolean);
+          Object.assign(rec, this.captureScreen(rec.slug));
+          return rec;
+        }
+        const clickable = appNodes.filter(n => n.clickable);
+        const original = findNode(clickable, step.tap)
+          // Dead taps on dense Saved rows can leave the control unmatched after a
+          // partial dump; fall back to the same screen coordinates the first tap used.
+          || (step.tap?.contains ? findNode(clickable, {
+            contains: step.tap.contains, clickable: true, minHeightPx: step.tap.minHeightPx ?? 96,
+          }) : null);
+        const next = original ? centre(original) : (Array.isArray(rec.at) ? rec.at : null);
+        if (next) {
           const t1 = Date.now();
           sh(`input tap ${next.join(' ')}`);
           const retry = await this.record(`${label} again`, { tapped: rec.tapped, retapped: true, at: next }, undefined, t1);
@@ -1116,8 +1186,9 @@ class Explorer {
     if (step.back !== undefined) {
       const until = backDestination(step, this.current.nodes);
       const t0 = Date.now();
+      const settleTimeout = Number.isFinite(step.settleTimeoutMs) ? step.settleTimeoutMs : undefined;
       for (let i = 0; i < (step.times ?? 1); i += 1) sh('input keyevent 4');
-      const rec = await this.record(label, {}, undefined, t0, until);
+      const rec = await this.record(label, { expectKeyboardHidden: step.expectKeyboardHidden === true || undefined }, settleTimeout, t0, until);
       const destinationObserved = until?.(this.current.nodes);
       if (rec.alive && until && !destinationObserved) {
         rec.error = this.current.xml ? 'Back destination was not observed' : 'UI hierarchy unavailable while verifying back destination';

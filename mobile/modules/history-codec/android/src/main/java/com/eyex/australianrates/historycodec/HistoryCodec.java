@@ -4,6 +4,9 @@ import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.FilterInputStream;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.io.OutputStream;
@@ -163,13 +166,80 @@ public final class HistoryCodec {
     return output;
   }
 
-  /** Verified compressed payloads use the background module queue for both gzip
-   * and strict UTF-8 decoding. Bound each read before retaining output bytes. */
-  public static List<String> inflatePayload(byte[] compressed, double maximumBytes, double expectedBytes) throws IOException {
-    if (compressed == null || compressed.length < 18 || compressed.length > 64 * 1024 * 1024 ||
+  private static void validatePayloadBounds(long compressedSize, double maximumBytes, double expectedBytes) {
+    if (compressedSize < 18 || compressedSize > 64 * 1024 * 1024 ||
         !Double.isFinite(maximumBytes) || maximumBytes != Math.floor(maximumBytes) || maximumBytes < 1 || maximumBytes > 192 * 1024 * 1024 ||
         !Double.isFinite(expectedBytes) || expectedBytes != Math.floor(expectedBytes) || expectedBytes < -1 || expectedBytes > maximumBytes)
       throw new IllegalArgumentException("Invalid payload inflation bounds");
+  }
+
+  /** Spool verified transport to private cache. The caller reads strict UTF-8 in
+   * bounded chunks and removes this file before handing the text to the parser. */
+  public static File inflatePayloadToFile(byte[] compressed, double maximumBytes, double expectedBytes, File cacheDir) throws IOException {
+    validatePayloadBounds(compressed == null ? 0 : compressed.length, maximumBytes, expectedBytes);
+    return spoolGzip(new ByteArrayInputStream(compressed), maximumBytes, expectedBytes, cacheDir, null, null);
+  }
+
+  /** Verify cached wire bytes before inflation and hash decoded bytes as they are written. */
+  public static File inflateDetails(byte[] compressed, double maximumBytes, double expectedBytes, File cacheDir,
+      String expectedSha, MessageDigest contentHash) throws IOException {
+    validatePayloadBounds(compressed == null ? 0 : compressed.length, maximumBytes, expectedBytes);
+    return spoolGzip(new ByteArrayInputStream(compressed), maximumBytes, expectedBytes, cacheDir, expectedSha, contentHash);
+  }
+
+  public static File inflateDetailsFile(File source, String sha, double compressedSize, File cacheDir,
+      MessageDigest contentHash) throws IOException {
+    long size = source.length();
+    validatePayloadBounds(size, 192 * 1024 * 1024, -1);
+    if (size != compressedSize) throw new IOException("Details asset size mismatch");
+    try (InputStream input = new BoundedDecodedInput(new FileInputStream(source), (int) size)) {
+      return spoolGzip(input, 192 * 1024 * 1024, -1, cacheDir, sha, contentHash);
+    }
+  }
+
+  private static File spoolGzip(InputStream input, double maximumBytes, double expectedBytes, File cacheDir,
+      String expectedSha, MessageDigest contentHash) throws IOException {
+    // A killed process cannot run the JS cleanup. Leave recent files alone
+    // because another refresh may still be reading them.
+    long staleBefore = System.currentTimeMillis() - 24L * 60 * 60 * 1000;
+    File[] stale = cacheDir.listFiles((dir, name) -> name.startsWith("ar-inflate-") && name.endsWith(".tmp"));
+    if (stale != null) {
+      for (File spool : stale) {
+        if (spool.isFile() && spool.lastModified() < staleBefore) spool.delete();
+      }
+    }
+    File file = File.createTempFile("ar-inflate-", ".tmp", cacheDir);
+    boolean complete = false;
+    try {
+      int limit = (int) (expectedBytes >= 0 ? expectedBytes : maximumBytes);
+      MessageDigest wireHash = expectedSha == null ? null : digest();
+      InputStream wire = wireHash == null ? input : new DigestInputStream(input, wireHash);
+      try (BoundedDecodedInput decoded = new BoundedDecodedInput(new GZIPInputStream(wire, 65536), limit);
+          OutputStream out = new FileOutputStream(file)) {
+        byte[] block = new byte[65536];
+        int length;
+        while ((length = decoded.read(block, 0, block.length)) != -1) {
+          out.write(block, 0, length);
+          if (contentHash != null) contentHash.update(block, 0, length);
+        }
+        if (expectedBytes >= 0 && decoded.count != (int) expectedBytes)
+          throw new IllegalArgumentException("Payload inflated size mismatch");
+        if (wireHash != null) {
+          // GZIPInputStream can leave trailing bytes unread. Authenticate the complete asset.
+          while (wire.read(block) != -1) { /* DigestInputStream updates the hash. */ }
+          if (!hex(wireHash.digest()).equals(expectedSha)) throw new IOException("Details asset digest mismatch");
+        }
+      }
+      complete = true;
+      return file;
+    } finally {
+      if (!complete) file.delete();
+    }
+  }
+
+  /** Bounded in-memory path for cached historical payloads and older callers. */
+  public static List<String> inflatePayload(byte[] compressed, double maximumBytes, double expectedBytes) throws IOException {
+    validatePayloadBounds(compressed == null ? 0 : compressed.length, maximumBytes, expectedBytes);
     long footer = 0;
     for (int i = 0; i < 4; i++) footer |= ((long) compressed[compressed.length - 4 + i] & 255) << (8 * i);
     long retained = expectedBytes >= 0 ? (long) expectedBytes : Math.min((long) maximumBytes, footer);

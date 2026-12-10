@@ -3,7 +3,7 @@
     "name": "browse",
     "open": "/browse",
     "scroll": 0,
-    "why": "home rates list, incl. early first page after eligibility is ready, then the settled page (rows must not shift); stacked product rows sit 8 dp apart; Fixed and Variable mortgage labels use distinct readable rose and olive text; Mortgage, Savings and TD result cards omit unresolved-condition triangles and the Mortgage header omits the eligibility warning; every visible rate row shows an Observed date chip; the Rates header alone shows payload status chips (Partial/Stale/Cached/Sample/Offline when applicable) so dense rows do not advertise coverage gaps; mortgage estimates show the repayment basis and P&I term beside the amount, with P&I and Interest only in dedicated cyan and lavender label colours respectively (check both appear, neither reuses blue action or amber warning colours, and the amount and term stay neutral; a selected P&I filter must exclude every interest-only row, including eligibility-unverified rows, while results update); Moved toolbar control shows a count badge when exact_rate_moves are newer than the device last-visit run_date and toggles a since-last-visit filter (facts only); TD term and payment frequency, and recovery of saved Savings matches after resetting an empty search, are checked in the real-use session"
+    "why": "home rates list, incl. early first page after eligibility is ready, then the settled page (rows must not shift); stacked product rows sit 8 dp apart; Fixed and Variable mortgage labels use distinct readable rose and olive text; Mortgage, Savings and TD result cards omit unresolved-condition triangles and the Mortgage header omits the eligibility warning; every visible rate row shows an Observed date chip; the Rates header alone shows payload status chips (Partial/Stale/Cached/Sample/Offline when applicable) so dense rows do not advertise coverage gaps; mortgage estimates show the repayment basis and P&I term beside the amount, with P&I and Interest only in dedicated cyan and lavender label colours respectively (check both appear, neither reuses blue action or amber warning colours, and the amount and term stay neutral; a selected P&I filter must exclude every interest-only row, including eligibility-unverified rows, while results update); Moved toolbar control shows a count badge when exact_rate_moves are newer than the device last-visit run_date and toggles a since-last-visit filter (facts only); Sort includes Recent move (exact move |bps| then newest observed day); Changes toolbar control opens Market; TD term and payment frequency, and recovery of saved Savings matches after resetting an empty search, are checked in the real-use session; closing a temporary filter draft must not reopen the search keyboard (measured in both rollback captures)"
   },
   {
     "name": "watchlist",
@@ -29,25 +29,20 @@
   {
     "name": "product-disclosures",
     "open": "/product/360%20MMS%7CEasy_Refinance_Plus%7CRESIDENTIAL_MORTGAGES%7CEasy_Refinance_Plus",
-    "taps": [
-      "Features",
-      "Eligibility",
-      "Constraints",
-      "Fees"
-    ],
-    "why": "Check distinct legacy features, eligibility and constraints alongside normalised facts, and that repeated same-shape percentage fees read as one range with a count and business and individual applicants as one row, on the published Easy Refinance Plus product."
+    "scroll": 1,
+    "why": "Open-by-default Fees/Features/Eligibility/Constraints with counts in the headings; check distinct published attributes without Product-facts duplication, condensed same-shape percentage fees, and merged business/individual applicants on Easy Refinance Plus before history."
   },
   {
-    "name": "trends",
-    "open": "/trends",
+    "name": "published-savings",
+    "open": "/catalogue?view=tiers&section=Savings",
     "scroll": 0,
-    "why": "Trends charts and window selector; check source and cadence on historical CPI observations"
+    "why": "Verify the first Savings rates page shows product names, banks, advertised rates and tier conditions; the Rates All published products count includes ready public-only Savings members with a Public products entry when present. The paired ordinary-phone product detail capture compares each rate requiring more than three significant digits with its exact source tier."
   },
   {
-    "name": "search",
-    "open": "/search?section=Savings",
+    "name": "published-td",
+    "open": "/catalogue?view=published&section=TD",
     "scroll": 0,
-    "why": "Check that saved Savings accounts excluded from the standard view are labelled and can open their exact rate. Savings list, saved requirement and visible counts, Clear all filters under the toolbar whenever any filter, search, scope or saved requirement is active, Clear Savings requirements action, rows limited to products with a lender rate page by default; Show saved matches / Reset Rates view recovery when only 0.00% matches remain, and selected Chip / IconAction contrast on primaryMuted"
+    "why": "TD All published products opens the published catalogue (not unlisted LegacyRates); verify product rows, term/payment facts on a selected tier, and that the Rates catalogue entry destination matches the counted inventory. Retires prior trends slot to keep the 20-shot capture budget."
   },
   {
     "name": "save-alert",
@@ -72,11 +67,8 @@
   {
     "name": "product-facts",
     "open": "/product/Virgin%20Money%7Cd52579cd-508e-ee11-be36-000d3a79efd0%7CRESIDENTIAL_MORTGAGES%7CVirgin%20Money%20Loaded%20Home%20Loan",
-    "taps": [
-      "Product facts"
-    ],
     "scroll": 1,
-    "why": "Expanded mortgage facts: check grouped generic rows, their occurrence counts, and linked source rows"
+    "why": "Glanceable mortgage attribute stack: open Fees/Features/Eligibility/Constraints with heading counts, residual Product facts only for non-attribute kinds, and linked source rows without duplicate fee/feature surfaces."
   },
   {
     "name": "rba",
@@ -89,20 +81,19 @@
     "open": "/market",
     "scroll": 0,
     "visibleText": "Bank response",
-    "why": "Behaviour-first Market: primary Bank response CTA and open 30-day movers (who moved) ahead of the recent-movements feed; Bank rates remains secondary infrastructure; recent-movements feed shows Moved \u00b7 N / Since last visit when the bank-event ledger is complete and events are newer than the device last-visit run_date. Retires prior rba-scrolled slot to keep the 20-shot capture budget."
+    "why": "Cold-start home (N5): primary Bank response CTA and open 30-day movers (who moved) ahead of the recent-movements feed; Bank rates remains secondary infrastructure; recent-movements feed shows Moved \u00b7 N / Since last visit when the bank-event ledger is complete and events are newer than the device last-visit run_date; Recent movements header Share exports a 7-day changes fact sheet (banks, increases, decreases, dated events). Retires prior rba-scrolled slot to keep the 20-shot capture budget."
   },
   {
     "name": "rba-response",
     "open": "/rba-response",
     "scroll": 0,
-    "why": "Bank response pass-through timing (first move, after days, full/partial/none/lag) plus Share fact sheet for bank, \u0394 bp, daysAfter and source date"
+    "why": "Bank Response Index leaderboard: ranked screenshottable scores, hero #1, Share receipt with ranks/index, and tap-to-expand product-move timeframe graphics"
   },
   {
-    "name": "market-customer-benefit",
-    "open": "/market",
+    "name": "bank-behaviour",
+    "open": "/bank-behaviour",
     "scroll": 0,
-    "visibleContains": "Customer benefit",
-    "why": "Market Customer benefit board ranks banks by rate magnitude and timing favourability for the active section; verify dense rank, bp\u00b7days score, vs-peers and magnitude rows without marketing copy"
+    "why": "Inspect ranked response timing, recorded pass-through and decision counts or the explicit insufficient-history state."
   },
   {
     "name": "settings",
