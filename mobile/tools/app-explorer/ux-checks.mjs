@@ -26,7 +26,7 @@ export const FIXES = {
   'slow-first-value': 'Show cached rates on launch before the refresh',
   'slow-relaunch': 'Draw the cached rates first, then refresh in the background',
   'first-run-gate': 'Remove the gate; land on rates',
-  'no-first-value': 'Show cached rates on launch instead of an error screen',
+  'no-first-value': 'Show usable Market facts or priced rates on launch; recover explicitly from errors',
   'intimidating-first-run': 'Remove the input or permission request from first launch',
   'nav-inconsistent': 'Use the same top-level destinations on every screen',
   'no-return-reason': 'Show what changed since the last visit',

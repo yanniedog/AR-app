@@ -484,3 +484,23 @@ test('distinguishes repeated visible rows from collapsed, clipped and overlappin
   expect(result.visible.evidence.map(group => group.occurrences)).toEqual([4, 3]);
   expect(result.visible.extraRows).toBe(5);
 });
+
+it('recognises the actual Market launch and relaunch without inventing a priced Rates latency', () => {
+  const retained = JSON.parse(fs.readFileSync(path.join(dir, 'testdata', '48635708470-market-launch.json'), 'utf8'));
+  const [launch, relaunch] = retained.captures;
+  const r = review({ 'open-app': launch.hierarchy.nodes, 'cold-start': relaunch.hierarchy.nodes },
+    [{ ...launch.step, slug: '001-open-app' }, { ...relaunch.step, slug: '002-cold-start' }], { size: launch.hierarchy.size });
+  expect(retained.apk).toBe('app-v1.0.531');
+  expect(r.firstRun).toMatchObject({
+    ratesShown: false, marketShown: true, firstValueMs: null,
+    marketValueObservedByMs: launch.step.waitedMs,
+    relaunchMarketShown: true, relaunchMarketValueObservedByMs: relaunch.step.waitedMs,
+  });
+  expect(checks(r)).not.toContain('no-first-value');
+  expect(r.summaryLines.join('\n')).toContain('Market fact observed by 22.7 s (capture upper bound)');
+  // A real Market header/tab without its captured fact nodes is insufficient.
+  // This verifies the predicate still fails closed when fact evidence is absent.
+  const headerOnly = launch.hierarchy.nodes.filter((n: N) => (n.text || n.desc) === 'Market');
+  const missing = review({ 'open-app': headerOnly }, [launch.step]);
+  expect(checks(missing)).toContain('no-first-value');
+});

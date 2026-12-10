@@ -119,13 +119,44 @@ function loadPng(file) {
 const errorScreen = nodes => nodes.some(n => n.pkg === PKG && /^Data unavailable/i.test((n.text || n.desc || '').trim()));
 const LAUNCH = /open[ -]app|cold[ -]start|launch/i;
 
-/** Time from launch to rates showing: only when the driver measured it and the settled screen holds rate rows. */
+// Market is now the intentional launch destination. A selected bottom tab
+// alone (or a heading on an empty Market screen) is not useful content.
+function marketValueShown(nodes) {
+  const own = nodes.filter(n => n.pkg === PKG);
+  const marketHeader = own.some(n => n.cls === 'View' && !n.clickable && n.enabled && n.text === 'Market');
+  const marketTab = own.some(n => n.clickable && n.selected && (n.desc || n.text) === 'Market');
+  if (!marketHeader || !marketTab) return false;
+  const cashLabels = own.filter(n => /^(Cash rate|Last confirmed cash rate)$/.test(n.text));
+  // Associate the numeric value with the cash-rate label, not an unrelated
+  // percentage elsewhere on the screen.
+  const cashRate = cashLabels.some(label => own.some(n =>
+    /^\d+(?:\.\d+)?%$/.test(n.text) && n.bounds[1] >= label.bounds[3] &&
+    n.bounds[1] - label.bounds[3] <= label.bounds[3] - label.bounds[1] &&
+    n.bounds[0] < label.bounds[2] && n.bounds[2] > label.bounds[0]));
+  const mover = own.some(n => n.clickable && / · [−+-]?\d+(?:\.\d+)? bps · .+ · \d+(?:\.\d+)?%$/.test(n.desc || ''));
+  return cashRate || mover;
+}
+
+function launchValue(screen) {
+  const { nodes, step } = screen;
+  const usable = !errorScreen(nodes) && step.alive !== false && !step.anr && !step.error;
+  const ratesShown = usable && parseRows(nodes).length > 0;
+  const marketShown = usable && marketValueShown(nodes);
+  return {
+    ratesShown,
+    marketShown,
+    // The first-content clock cannot establish precisely when a specific
+    // Market fact appeared. The matching retained capture supplies only an
+    // upper bound; keep it distinct from Rates readiness and quote timings.
+    firstValueMs: ratesShown && Number.isFinite(step.firstContentMs) ? step.firstContentMs : null,
+    marketValueObservedByMs: marketShown && Number.isFinite(step.waitedMs) && step.waitedMs >= 0 ? step.waitedMs : null,
+  };
+}
+
 function firstRunMetrics(report, screens) {
   const first = screens[0] || { nodes: [], step: {} };
-  const rows = parseRows(first.nodes).length;
-  const ms = first.step.firstContentMs;
   const gates = first.nodes.filter(n => n.pkg === PKG && n.clickable && FIRST_RUN_GATE.test((n.text || n.desc || '').trim())).map(n => (n.text || n.desc).trim());
-  return { firstValueMs: Number.isFinite(ms) && rows > 0 && !errorScreen(first.nodes) ? ms : null, ratesShown: rows > 0, gates };
+  return { ...launchValue(first), gates };
 }
 
 /** Tap counts and times come from named report steps. Anything the driver did not record, or that ended on an error screen, is null (unknown). */
@@ -202,8 +233,8 @@ export async function reviewRun(dir, { sample } = {}) {
   }
 
   const firstRun = firstRunMetrics(report, screens);
-  if (screens[0] && LAUNCH.test(screens[0].name) && !firstRun.ratesShown) {
-    findings.push({ check: 'no-first-value', severity: 'major', screen: 'cold start', text: '', at: [0, 0], detail: errorScreen(screens[0].nodes) ? 'launch ended on the data unavailable screen' : 'no rate rows on the first screen' });
+  if (screens[0] && LAUNCH.test(screens[0].name) && !firstRun.ratesShown && !firstRun.marketShown) {
+    findings.push({ check: 'no-first-value', severity: 'major', screen: 'cold start', text: '', at: [0, 0], detail: errorScreen(screens[0].nodes) ? 'launch ended on the data unavailable screen' : 'no priced rates or usable Market fact on the first screen' });
   }
   if (firstRun.firstValueMs != null && firstRun.firstValueMs >= FIRST_VALUE_MINOR_MS) {
     findings.push({ check: 'slow-first-value', severity: firstRun.firstValueMs >= FIRST_VALUE_MAJOR_MS ? 'major' : 'minor', screen: 'cold start', text: '', at: [0, 0], detail: `${(firstRun.firstValueMs / 1000).toFixed(1)} s from launch to rates showing` });
@@ -211,8 +242,10 @@ export async function reviewRun(dir, { sample } = {}) {
   // A returning user has cached data, so a relaunch is held to the same limits and reported separately from the first install.
   const relaunch = screens.slice(1).find(s => /cold[ -]start|relaunch/i.test(s.name));
   if (relaunch) {
-    const ms = relaunch.step.firstContentMs;
-    firstRun.relaunchValueMs = Number.isFinite(ms) && parseRows(relaunch.nodes).length > 0 && !errorScreen(relaunch.nodes) ? ms : null;
+    const value = launchValue(relaunch);
+    firstRun.relaunchValueMs = value.firstValueMs;
+    firstRun.relaunchMarketShown = value.marketShown;
+    firstRun.relaunchMarketValueObservedByMs = value.marketValueObservedByMs;
     if (firstRun.relaunchValueMs != null && firstRun.relaunchValueMs >= FIRST_VALUE_MINOR_MS) {
       findings.push({ check: 'slow-relaunch', severity: firstRun.relaunchValueMs >= FIRST_VALUE_MAJOR_MS ? 'major' : 'minor', screen: relaunch.name, text: '', at: [0, 0], detail: `${(firstRun.relaunchValueMs / 1000).toFixed(1)} s from relaunch to rates showing` });
     }
@@ -280,7 +313,14 @@ export function summaryLines(r) {
   if (gapLine) lines.push(gapLine);
   if (duplicateLine) lines.push(duplicateLine);
   if (!r.contrastMeasured) lines.push('Contrast not measured.');
-  lines.push(`First value ${sec(r.firstRun.firstValueMs)}${r.firstRun.relaunchValueMs !== undefined ? `, relaunch ${sec(r.firstRun.relaunchValueMs)}` : ''}, ${r.firstRun.gates.length} gate taps. Taps: ${r.tasks.map(t => `${t.task.toLowerCase()} ${t.taps == null ? 'unknown' : t.taps}`).join(', ')}.`);
+  const marketValue = ms => ms == null ? 'Market fact observed (latency unmeasured)' : `Market fact observed by ${sec(ms)} (capture upper bound)`;
+  const firstValue = r.firstRun.marketShown
+    ? marketValue(r.firstRun.marketValueObservedByMs)
+    : sec(r.firstRun.firstValueMs);
+  const relaunchValue = r.firstRun.relaunchMarketShown
+    ? marketValue(r.firstRun.relaunchMarketValueObservedByMs)
+    : sec(r.firstRun.relaunchValueMs);
+  lines.push(`First value ${firstValue}${r.firstRun.relaunchValueMs !== undefined ? `, relaunch ${relaunchValue}` : ''}, ${r.firstRun.gates.length} gate taps. Taps: ${r.tasks.map(t => `${t.task.toLowerCase()} ${t.taps == null ? 'unknown' : t.taps}`).join(', ')}.`);
   const line = f => `- ${f.severity} | ${f.screen}: ${f.check}${f.text ? ` "${f.text.slice(0, 50)}"` : ''}, ${f.detail} | Fix: ${f.fix}`;
   for (const f of r.findings.filter(f => f.severity === 'major' && !FRUSTRATION.has(f.check)).slice(0, 4)) lines.push(line(f));
   const fr = r.findings.filter(f => FRUSTRATION.has(f.check));
