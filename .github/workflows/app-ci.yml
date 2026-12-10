@@ -279,6 +279,8 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
+      - name: Reconstruct the prior cached edition from its immutable release
+        run: node scripts/prepare-android-upgrade.cjs "$RUNNER_TEMP/edition-upgrade" test-support/selected-rate/28-dates-index.json
       - name: Verify core navigation and the ANZ selected rate on the candidate APK
         env:
           PINNED_SELECTED_RATE_PUBLICATION: '1'
@@ -299,6 +301,15 @@ jobs:
             node mobile/tools/app-explorer/driver.mjs --mode script --script /tmp/savings-selector.json --out explorer-out/savings-selector --fresh
             test -s explorer-out/savings-selector/screens/*-require-payid.png
             jq -e '.journeyCoverage["Saved Savings matches"] == {"passed":4,"failed":0,"blocked":0} and .driverErrors == 0' explorer-out/savings-selector/report.json
+            adb shell pm clear com.eyex.australianrates
+            python3 mobile/scripts/android-payload-upgrade.py --serial emulator-5554 --fixture "$RUNNER_TEMP/edition-upgrade" --receipt candidate-upgrade.json
+      - name: Save candidate low-memory upgrade measurements
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: candidate-payload-upgrade
+          path: candidate-upgrade.json
+          retention-days: 7
       - name: Exercise changed real-use sessions and journeys on the candidate APK
         if: needs.candidate-scope.outputs.session_changed == 'true'
         uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d

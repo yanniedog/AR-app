@@ -2,9 +2,12 @@
 // functions we use (documentDirectory, read/write/move/delete) live under /legacy.
 import * as FileSystem from 'expo-file-system/legacy';
 import { strToU8 } from 'fflate';
+import { payloadTextChunkEnd } from './payloadUtf8';
 import { bindCachedDetails, bindVerifiedDetails, cachedContentSha, detailsCacheIdentity, verifiedDetailsSha } from './detailsIdentity';
 import { readVerifiedDetailsPages } from './detailsCachePages';
 import { readDetailsCacheText } from './detailsCacheText';
+import { readCompressedDetails, writeCompressedDetails } from './compressedDetails';
+import { finishPendingDetailsRead, shareDetailsRead, type DetailsReadProgress } from './sharedDetailsRead';
 import { Platform } from 'react-native';
 
 import type { CorePayload, DetailsPayload, Manifest, PayloadSource } from '../types';
@@ -89,9 +92,9 @@ async function pruneRevisionAssets(current: Manifest, previous?: Manifest): Prom
   }
   const before = Date.now() - 24 * 60 * 60 * 1000;
   for (const name of await listPath(DIR)) {
-    if (!/^(details|search-index|history-banks|bank-history)\.json\.[a-f0-9]{64}$/.test(name)) continue;
+    if (!/^(details|search-index|history-banks|bank-history)\.json\.[a-f0-9]{64}(?:\.gz)?$/.test(name)) continue;
     const path = DIR + name;
-    if (keep.has(path)) continue;
+    if (keep.has(path.replace(/\.gz$/, ''))) continue;
     try {
       const created = Number(await readText(`${path}.created`));
       if (!Number.isFinite(created) || created <= 0 || created >= before) continue;
@@ -257,7 +260,6 @@ async function readText(path: string): Promise<string> {
   return FileSystem.readAsStringAsync(path);
 }
 
-const ANDROID_CACHE_WRITE_CHUNK = 128 * 1024;
 let nextCacheWrite = 0;
 
 /** Keep native UTF-8 allocations bounded and publish only a complete file. */
@@ -273,10 +275,7 @@ async function writeLargeAndroidCacheText(path: string, value: string): Promise<
     try {
       let written = 0;
       for (let start = 0; start < value.length;) {
-        let end = Math.min(value.length, start + ANDROID_CACHE_WRITE_CHUNK);
-        const finalCodeUnit = value.charCodeAt(end - 1);
-        // UTF-8 encoding must see both halves of a surrogate pair.
-        if (end < value.length && finalCodeUnit >= 0xd800 && finalCodeUnit <= 0xdbff) end--;
+        const end = payloadTextChunkEnd(value, start);
         const bytes = strToU8(value.slice(start, end));
         handle.writeBytes(bytes);
         written += bytes.byteLength;
@@ -452,6 +451,45 @@ async function atomicWriteBundle(contents: string): Promise<void> {
   await movePath(BUNDLE_TMP, BUNDLE);
 }
 
+async function readDetailsFile(meta: CacheMeta | null, progress?: DetailsReadProgress): Promise<DetailsPayload | null> {
+  const file = versionedAsset(DETAILS, meta?.manifest.payload_revision ? meta.detailsSha ?? undefined : undefined);
+  try {
+    progress?.stage('read');
+    if (Platform.OS === 'android' && meta?.manifest.payload_revision && meta.detailsSha) {
+      const compressed = await readCompressedDetails(`${file}.gz`, meta.detailsSha, meta.manifest.files.details.bytes, progress)
+        .catch(error => {
+          debugLog.warn('details-cache', `Compressed read failed: ${String(error).slice(0, 240)}`);
+          return null;
+        });
+      if (compressed) {
+        debugLog.debug('details-cache', `verified gzip run_date=${compressed.run_date} sha=${meta.detailsSha}`);
+        return compressed;
+      }
+    }
+    const receipt = await readJson(`${file}.verified`);
+    const contentSha = cachedContentSha(receipt, meta?.detailsSha);
+    if (contentSha && Platform.OS === 'android') {
+      try {
+        const paged = await readVerifiedDetailsPages(file, contentSha, progress);
+        if (paged) return bindVerifiedDetails(paged, meta?.detailsSha);
+      } catch (error) {
+        // A paged-read failure (native bug, invalid page plan, transient
+        // read error) falls through to the whole-file reader below; record
+        // it so a silently degraded optimization stays visible.
+        debugLog.warn('details-cache', `Paged read failed; using whole-file reader: ${String((error as Error)?.message ?? error).slice(0, 300)}`);
+      }
+    }
+    const text = await readDetailsCacheText(file, readText, progress?.checkpoint);
+    progress?.stage('parse');
+    const details = await parseJsonHeavy<DetailsPayload>(text);
+    progress?.stage('verify');
+    await bindCachedDetails(details, text, receipt, meta?.detailsSha);
+    // A same-size replacement can span chunk reads. Only the assembled text's
+    // verified receipt may satisfy a known publication, including legacy paths.
+    return meta?.detailsSha && verifiedDetailsSha(details) !== meta.detailsSha ? null : details;
+  } catch { return null; }
+}
+
 const bankSpreadContentCache = createBankSpreadContentCache(
   {
     async read(path) {
@@ -519,34 +557,13 @@ export const cache = {
     return (await cache.readBundle())?.core ?? null;
   },
 
-  async readDetails(progress?: { stage: (stage: 'read' | 'parse' | 'verify') => void; checkpoint: () => void }): Promise<DetailsPayload | null> {
+  async readDetails(progress?: DetailsReadProgress): Promise<DetailsPayload | null> {
     const meta = await cache.readMeta();
     if (meta?.manifest.payload_revision && !meta.detailsSha) return null;
-    const file = versionedAsset(DETAILS, meta?.manifest.payload_revision ? meta.detailsSha ?? undefined : undefined);
-    try {
-      progress?.stage('read');
-      const receipt = await readJson(`${file}.verified`);
-      const contentSha = cachedContentSha(receipt, meta?.detailsSha);
-      if (contentSha && Platform.OS === 'android') {
-        try {
-          const paged = await readVerifiedDetailsPages(file, contentSha, progress);
-          if (paged) return bindVerifiedDetails(paged, meta?.detailsSha);
-        } catch (error) {
-          // A paged-read failure (native bug, invalid page plan, transient
-          // read error) falls through to the whole-file reader below; record
-          // it so a silently degraded optimization stays visible.
-          debugLog.warn('details-cache', `Paged read failed; using whole-file reader: ${String((error as Error)?.message ?? error).slice(0, 300)}`);
-        }
-      }
-      const text = await readDetailsCacheText(file, readText, progress?.checkpoint);
-      progress?.stage('parse');
-      const details = await parseJsonHeavy<DetailsPayload>(text);
-      progress?.stage('verify');
-      await bindCachedDetails(details, text, receipt, meta?.detailsSha);
-      // A same-size replacement can span chunk reads. Only the assembled text's
-      // verified receipt may satisfy a known publication, including legacy paths.
-      return meta?.detailsSha && verifiedDetailsSha(details) !== meta.detailsSha ? null : details;
-    } catch { return null; }
+    if (meta?.manifest.payload_revision && meta.detailsSha) {
+      return shareDetailsRead(meta.detailsSha, progress, observer => readDetailsFile(meta, observer));
+    }
+    return readDetailsFile(meta, progress);
   },
 
   async writeBundle(meta: CacheMeta, coreText: string): Promise<void> {
@@ -600,8 +617,24 @@ export const cache = {
     });
   },
 
-  async writeDetails(json: string, sha?: string, verifiedAssetSha = sha): Promise<void> {
+  async writeDetails(json: string | Uint8Array, sha?: string, verifiedAssetSha = sha): Promise<void> {
     await ensureDir();
+    if (typeof json !== 'string') {
+      if (!sha || sha !== verifiedAssetSha) throw new Error('Missing compressed details revision');
+      const expanded = versionedAsset(DETAILS, sha);
+      const file = `${expanded}.gz`;
+      await writeCompressedDetails(file, json);
+      await writeText(`${file}.created`, String(Date.now()));
+      if (await pathExists(expanded)) {
+        // A legacy reader might still be opening pages of this file. New
+        // readers now select the complete gzip at its immutable location.
+        await finishPendingDetailsRead(sha);
+        for (const path of [expanded, `${expanded}.verified`, `${expanded}.created`]) {
+          await deletePath(path).catch(() => undefined);
+        }
+      }
+      return;
+    }
     await writeVersionedAsset(DETAILS, json, sha);
     if (verifiedAssetSha) await writeText(`${versionedAsset(DETAILS, sha)}.verified`, JSON.stringify(await detailsCacheIdentity(json, verifiedAssetSha)));
   },

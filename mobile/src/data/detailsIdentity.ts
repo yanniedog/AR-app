@@ -1,5 +1,10 @@
 import type { DetailsPayload } from '../types';
 import * as Crypto from 'expo-crypto';
+import { sha256 } from '@noble/hashes/sha256';
+import { bytesToHex } from '@noble/hashes/utils';
+import { strToU8 } from 'fflate';
+import { yieldToUi } from '../lib/yieldToUi';
+import { payloadTextChunkEnd } from './payloadUtf8';
 
 // Provenance belongs to the parsed object, not merely the current store manifest.
 const identities = new WeakMap<DetailsPayload, string>();
@@ -8,8 +13,23 @@ export function bindVerifiedDetails(details: DetailsPayload, assetSha256?: strin
   return details;
 }
 export function verifiedDetailsSha(details: DetailsPayload): string | null { return identities.get(details) ?? null; }
+
+async function detailsContentSha(text: string): Promise<string> {
+  if (text.length < 1024 * 1024) return Crypto.digestStringAsync(Crypto.CryptoDigestAlgorithm.SHA256, text);
+  // Sending a whole daily catalogue through Expo Crypto adds a full-size Java
+  // string and byte array after the download has already been verified.
+  const digest = sha256.create();
+  for (let start = 0; start < text.length;) {
+    const end = payloadTextChunkEnd(text, start);
+    digest.update(strToU8(text.slice(start, end)));
+    start = end;
+    if (start < text.length) await yieldToUi(0);
+  }
+  return bytesToHex(digest.digest());
+}
+
 export async function detailsCacheIdentity(text: string, assetSha256: string) {
-  return { schemaVersion: 1, assetSha256, contentSha256: await Crypto.digestStringAsync(Crypto.CryptoDigestAlgorithm.SHA256, text) };
+  return { schemaVersion: 1, assetSha256, contentSha256: await detailsContentSha(text) };
 }
 export function cachedContentSha(identity: unknown, expectedSha?: string | null): string | null {
   const saved = identity as { schemaVersion?: unknown; assetSha256?: unknown; contentSha256?: unknown } | null;
@@ -18,6 +38,6 @@ export function cachedContentSha(identity: unknown, expectedSha?: string | null)
 }
 export async function bindCachedDetails(details: DetailsPayload, text: string, identity: unknown, expectedSha?: string | null): Promise<DetailsPayload> {
   const contentSha = cachedContentSha(identity, expectedSha);
-  if (contentSha && contentSha === await Crypto.digestStringAsync(Crypto.CryptoDigestAlgorithm.SHA256, text)) bindVerifiedDetails(details, expectedSha);
+  if (contentSha && contentSha === await detailsContentSha(text)) bindVerifiedDetails(details, expectedSha);
   return details;
 }

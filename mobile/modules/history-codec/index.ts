@@ -8,6 +8,9 @@ export interface NativeHistoryCodec {
   decompressChunksAsync?(gzipBase64: string, bytes: number, sha256: string): Promise<string[]>;
   /** Generic payload gzip, after the caller verifies the compressed receipt. */
   inflatePayloadAsync?(bytes: Uint8Array, maxOutputBytes: number, expectedOutputBytes: number): Promise<string[]>;
+  inflatePayloadToFileAsync?(bytes: Uint8Array, maxOutputBytes: number, expectedOutputBytes: number): Promise<string>;
+  inflateDetailsAsync?(bytes: Uint8Array, sha: string, maxBytes: number, expectedBytes: number): Promise<{ uri: string; contentSha: string }>;
+  inflateDetailsFileAsync?(uri: string, sha: string, size: number): Promise<{ uri: string; contentSha: string }>;
   /** Exact cached base64 bytes, authenticated before any inflated text returns. */
   inflateCachedPayloadAsync?(base64: string, compressedBytes: number, sha256: string, maxOutputBytes: number): Promise<string[]>;
   planDetailsPagesAsync?(uri: string, expectedContentSha256: string): Promise<DetailsPage[] | null>;

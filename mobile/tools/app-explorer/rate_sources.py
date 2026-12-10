@@ -13,7 +13,7 @@ from decimal import Decimal
 from urllib.parse import quote, urlsplit
 
 from tcu_disclosures import compare_tier
-from cdr_rate_terms import payment_agrees, payment_state, published_term, structured_payment
+from cdr_rate_terms import payment_agrees, payment_identity, payment_state, published_term, structured_payment
 
 DELIVERY = 'https://ar-app-data.jkokavec.workers.dev/v1/release/'
 REGISTER = 'https://api.cdr.gov.au/cdr-register/v1/all/data-holders/brands/summary'
@@ -168,6 +168,21 @@ def single_product_term_months(product, rows, entries):
     return None
 
 
+def same_deposit_band(item, entry):
+    bank = [tier for tier in entry.get('tiers') or [] if tier.get('unitOfMeasure') == 'DOLLAR']
+    def bound(value):
+        return None if value == '' else value
+    bounds = (bound(item.get('balance_min')), bound(item.get('balance_max')))
+    if not bank and not any(value is not None for value in bounds):
+        return True
+    if len(bank) != 1:
+        return False
+    source = (bound(bank[0].get('minimumValue')), bound(bank[0].get('maximumValue')))
+    return (any(value is not None for value in bounds)
+            and all((a is None and b is None) or (number(a) is not None and number(a) == number(b))
+                    for a, b in zip(bounds, source)))
+
+
 def matching_rates(section, item, entries, payment=True, product_term_months=None):
     """Bank rates in the published row's rate family and term. With payment, a term deposit
     rate must also not contradict the published interest cadence."""
@@ -182,6 +197,9 @@ def matching_rates(section, item, entries, payment=True, product_term_months=Non
                for key, field in [('loan_purpose', 'loanPurpose'), ('repayment_type', 'repaymentType')]):
             continue
         if term and published_term(entry.get('additionalValue')) != term:
+            continue
+        if section == 'TD' and (not same_deposit_band(item, entry)
+                                or item.get('currency') != entry.get('currency')):
             continue
         payment_term = term or (f'P{product_term_months}M' if product_term_months is not None else None)
         if payment and section == 'TD' and payment_agrees(entry, item.get('interest_payment'), payment_term) is False:
@@ -328,8 +346,18 @@ def bank_receipt(job, brands, source_digest=None, details_sha=None, disclosures=
             else:
                 term = item.get('term') or (f'P{product_term}M' if product_term else None)
                 states = {payment_state(entry, item.get('interest_payment'), term) for entry in prices}
-                state = next(name for name in ('value_present', 'source_payment_conflict',
-                                               'source_payment_unverified', 'payment_frequency_differs') if name in states)
+                if len(states) > 1 or ('value_present' in states and
+                                       len({payment_identity(entry) for entry in prices}) > 1):
+                    state = 'source_payment_unverified'
+                    payment_reason = 'same_price_candidates_disagree'
+                else:
+                    state = states.pop()
+                    if state == 'source_payment_conflict':
+                        payment_reason = 'bank_maturity_type_conflicts_with_interval'
+                    elif item.get('interest_payment') in (None, '', 'unknown'):
+                        payment_reason = 'published_cadence_unknown'
+                    else:
+                        payment_reason = 'bank_cadence_unresolved'
             cdr_state = state
             cdr_counts[cdr_state] = cdr_counts.get(cdr_state, 0) + 1
             if unit_proof:
@@ -339,6 +367,10 @@ def bank_receipt(job, brands, source_digest=None, details_sha=None, disclosures=
                 differences.append({'state': state, 'tier': item.get('rate_index'), 'published': item['rate'],
                                     'comparison': comparison, 'term': item.get('term'), 'termMonths': item.get('term_months'),
                                     'payment': item.get('interest_payment'), 'coreUpdated': item.get('last_updated'),
+                                    'balanceMin': item.get('balance_min'), 'balanceMax': item.get('balance_max'),
+                                    'currency': item.get('currency'),
+                                    **({'paymentReason': payment_reason} if state in
+                                       ('source_payment_conflict', 'source_payment_unverified') else {}),
                                     'bankValues': [[i, x.get('rate'), x.get('comparisonRate'), structured_payment(x),
                                                     x.get('applicationType'), x.get('applicationFrequency')] for i, x in scope]})
             observations.append({
