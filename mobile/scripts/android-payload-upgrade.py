@@ -71,6 +71,23 @@ class Device:
             raise RuntimeError(f"adb {args} exited {result.returncode}: {(result.stderr or result.stdout)[-500:]}")
         return result.stdout.strip()
 
+    def become_root(self, timeout=90):
+        # `adb root` restarts adbd; the transport often closes mid-command after a
+        # long candidate walkthrough. Wait for the device and confirm uid 0.
+        deadline = time.monotonic() + timeout
+        last = None
+        while time.monotonic() < deadline:
+            try:
+                self.adb("root", check=False)
+                self.adb("wait-for-device")
+                if self.shell("id", "-u", check=False) == "0":
+                    return
+                last = RuntimeError("adb root did not elevate to uid 0")
+            except (RuntimeError, subprocess.TimeoutExpired) as err:
+                last = err
+            time.sleep(2)
+        raise RuntimeError(f"Could not become root: {last}")
+
     def shell(self, *args, check=True):
         # adb shell passes a command string to Android's shell even when the
         # host process was launched with an argv list.
@@ -161,8 +178,7 @@ def run(device, fixture, result):
     expected = json.loads((fixture / "expected.json").read_text())
     if device.shell("getprop", "ro.kernel.qemu") != "1":
         raise RuntimeError("Requires a disposable emulator")
-    device.adb("root")
-    device.adb("wait-for-device")
+    device.become_root()
     if device.shell("id", "-u") != "0":
         raise RuntimeError("Requires a userdebug system image")
     if device.shell("ls", "-A", CACHE, check=False) or device.shell("cat", LOG, check=False):

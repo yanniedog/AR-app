@@ -1,3 +1,4 @@
+import { distinctRateProducts } from '../../src/data/depositCatalogue';
 import { selectedRateChange } from '../../src/data/selectedRateChange';
 import { uiCount, uiDate, uiJoin, uiLabel, uiNumber, uiProviderName, uiSectionName, type UiCopy, type UiText } from "../../src/lib/uiCopy";
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
@@ -9,7 +10,7 @@ import { InteractionManager, ScrollView, useWindowDimensions, View } from 'react
 import { ChipStrip } from '../../src/components/selectors';
 
 import { BankHistoryStatistics } from '../../src/components/BankHistoryStatistics';
-import { ProviderRateFilters } from '../../src/components/ProviderRateFilters';
+import { ProviderProductsEmpty, ProviderRateFilters } from '../../src/components/ProviderRateFilters';
 import { normalizeProfileFilters, profileFeaturesForSection, profileFilterRows, type ProfileFilters } from '../../src/data/profile';
 import {
   isProviderBrowseStorageWritable,
@@ -28,7 +29,7 @@ import {
   type BankHistoryChartAuditActions,
 } from '../../src/components/BankHistoryChart';
 import { ChartErrorBoundary } from '../../src/components/ChartErrorBoundary';
-import { EmptyState, ScreenSkeleton } from '../../src/components/feedback';
+import { ScreenSkeleton } from '../../src/components/feedback';
 import { ProductCard } from '../../src/components/ProductCard';
 import { DataHealthBannerStrip, responsiveScreenContentStyle, Screen } from '../../src/components/Screen';
 import { SegmentedControl } from '../../src/components/controls';
@@ -46,6 +47,8 @@ import {
   type ProductRateMove,
 } from '../../src/data/productHistory';
 import { lenderProductRows } from '../../src/data/selectors';
+import { verifiedDetailsSha } from '../../src/data/detailsIdentity';
+import { isSuitabilityFilterReady } from '../../src/data/suitabilityGate';
 import { hasRateHistoryChartSection, rateHistoryChartModel } from '../../src/data/rateHistoryCharts';
 import { stableRowsForProvider } from '../../src/data/rateRowIndex';
 import { useStore } from '../../src/data/store';
@@ -106,6 +109,12 @@ function initialProviderSession(provider: string, savedProfile: ProfileFilters):
 }
 
 interface LenderProductItem { row: RateRow; section: SectionKey; firstInSection: boolean; id: string }
+
+function productListItems(section: SectionKey, rows: RateRow[]): LenderProductItem[] {
+  return rows.map((row, index) => ({
+    id: providerRowIdentity(section, row), row, section, firstInSection: index === 0,
+  }));
+}
 
 const LenderProductRow = React.memo(function LenderProductRow({ item, selected, onSelect }: {
   item: LenderProductItem; selected: boolean; onSelect: (id: string) => void;
@@ -184,6 +193,7 @@ export default function BankDetail() {
   const core = useStore((s) => s.core);
   const coreIntegrity = useStore((s) => s.coreIntegrity);
   const coreSha = useStore((s) => s.manifest?.files.core.sha256 ?? null);
+  const detailsSha = useStore((s) => s.manifest?.files.details.sha256 ?? null);
   const bankInsightsSha = useStore((s) => s.manifest?.files.bank_history?.sha256 ?? null);
   const depositRankMetric = useStore((s) => s.prefs.depositRankMetric);
   const mortgageRateMetric = useStore((s) => s.prefs.mortgageRateMetric);
@@ -246,6 +256,8 @@ export default function BankDetail() {
   }, []);
   const rateHistory = useBankRateHistory(showBankInsights && historySurfaceReady, undefined, providerProfile);
   const detailsProducts = useStore((s) => s.details?.products ?? null);
+  const detailsLoading = useStore(s => s.detailsLoading);
+  const ensureDetails = useStore(s => s.ensureDetails);
   const suitabilityRevision = useSuitabilityRevision();
   const bankInsights = useStore((s) => s.bankInsights);
   const ensureBankInsights = useStore((s) => s.ensureBankInsights);
@@ -335,22 +347,18 @@ export default function BankDetail() {
     showBankInsights,
   ]);
 
-  const rateGroups = useCallback((allTiers: boolean) => {
+  const sectionRows = useCallback((section: SectionKey, allTiers: boolean, showNonStandard: boolean) => {
     void suitabilityRevision;
-    const out: { section: SectionKey; rows: RateRow[] }[] = [];
-    if (!core) return out;
-    for (const section of SECTION_ORDER) {
-      // Stable input identity: the ranked list is cached per edition and lender,
-      // so reopening a lender does not filter and rank its whole book again.
-      const sectionRates = core.sections[section]?.rates;
-      const rows = profileFilterRows(lenderProductRows(
-        sectionRates ? stableRowsForProvider(sectionRates, provider) : [],
-        section, depositRankMetric, mortgageRateMetric, includeNonStandard, detailsProducts, allTiers,
-      ), providerProfile, section, detailsProducts);
-      if (rows.length) out.push({ section, rows });
-    }
-    return out;
-  }, [core, provider, depositRankMetric, mortgageRateMetric, includeNonStandard, detailsProducts, suitabilityRevision, providerProfile]);
+    const source = core?.sections[section]?.rates;
+    if (!source) return [];
+    const ranked = lenderProductRows(stableRowsForProvider(source, provider), section,
+      depositRankMetric, mortgageRateMetric, showNonStandard, detailsProducts, allTiers);
+    return profileFilterRows(ranked, providerProfile, section, detailsProducts);
+  }, [core, provider, depositRankMetric, mortgageRateMetric, detailsProducts, suitabilityRevision, providerProfile]);
+
+  const rateGroups = useCallback((allTiers: boolean) => SECTION_ORDER
+    .map(section => ({ section, rows: sectionRows(section, allTiers, includeNonStandard) }))
+    .filter(group => group.rows.length > 0), [sectionRows, includeNonStandard]);
 
   const previousEdition = useStore(s => s.previousRateEdition);
   const details = useStore(s => s.details);
@@ -607,11 +615,33 @@ export default function BankDetail() {
   );
 
 
-  const allProductItems = useMemo(() => rateGroups(true).flatMap(({ section, rows }) => rows.map((row, index) => ({
-    id: providerRowIdentity(section, row), row, section, firstInSection: index === 0,
-  }))), [rateGroups]);
-  const productItems = useMemo(() => activeChartSection ? allProductItems.filter(item => item.section === activeChartSection) : allProductItems,
-    [allProductItems, activeChartSection]);
+  const matchedItems = useMemo(() => activeChartSection
+    ? productListItems(activeChartSection, sectionRows(activeChartSection, true, includeNonStandard))
+    : [], [activeChartSection, sectionRows, includeNonStandard]);
+  const publishedRows = core && activeChartSection ? stableRowsForProvider(core.sections[activeChartSection].rates, provider) : null;
+  const publishedProductCount = useMemo(() => !matchedItems.length && publishedRows ? distinctRateProducts(publishedRows) : 0,
+    [matchedItems, publishedRows]);
+  const featureKeys = activeChartSection ? profileFeaturesForSection(providerProfile, activeChartSection) : [];
+  const detailsEditionReady = !!(details && core && detailsProducts
+    && details.run_date === core.run_date
+    && (!detailsSha || verifiedDetailsSha(details) === detailsSha));
+  const publishedFeatureEvidenceReady = !!(detailsEditionReady && publishedRows
+    && [...new Set(publishedRows.map(row => row.product_key))]
+      .every(key => Object.prototype.hasOwnProperty.call(detailsProducts, key)));
+  const needsFeatureDetails = !!publishedProductCount && featureKeys.length > 0 && !detailsEditionReady;
+  useEffect(() => {
+    if (needsFeatureDetails) void ensureDetails({ forProductView: true });
+  }, [needsFeatureDetails, ensureDetails, coreSha, detailsSha]);
+  const filtersReady = (!featureKeys.length || publishedFeatureEvidenceReady)
+    && isSuitabilityFilterReady(includeNonStandard);
+  const emptyStatus = detailsLoading ? 'Loading' : filtersReady ? 'No matching products' : 'Unverified';
+  const [expandedScope, setExpandedScope] = useState<{ provider: string; section: SectionKey } | null>(null);
+  const expanded = !includeNonStandard && expandedScope?.provider === provider && expandedScope.section === activeChartSection;
+  const expandedItems = useMemo(() => {
+    if (!activeChartSection || !publishedRows?.length || !filtersReady || includeNonStandard || (!expanded && matchedItems.length)) return [];
+    return productListItems(activeChartSection, sectionRows(activeChartSection, true, true));
+  }, [activeChartSection, publishedRows, filtersReady, includeNonStandard, expanded, matchedItems, sectionRows]);
+  const productItems = expanded ? expandedItems : matchedItems;
   const activeProduct = productItems.find(item => item.id === selectedProduct) ?? productItems[0];
   const selectedSeries = useMemo(() => core && activeProduct ? {
     values: providerTierSeries(core, activeProduct.row, activeProduct.section), label: selectedProductName(activeProduct.row),
@@ -921,6 +951,7 @@ export default function BankDetail() {
                   {activeChartSection && sectionFiltered(providerProfile, activeChartSection)
                     ? <Chip label="Clear filters" selected onPress={() => changeProviderProfile(clearSectionFilters(providerProfile, activeChartSection))} /> : null}
                 </Row>}
+              {expanded ? <Chip label="Widely available products" onPress={() => setExpandedScope(null)} /> : null}
             </View>
             <Chip label={productView === 'carousel' ? 'List' : 'Carousel'} onPress={() => setProductView(productView === 'carousel' ? 'list' : 'carousel')} />
           </Row>
@@ -961,7 +992,8 @@ export default function BankDetail() {
           keyExtractor={item => item.id}
           contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 4, paddingBottom: 12 + insets.bottom }}
           renderItem={renderProductItem}
-          ListEmptyComponent={<EmptyState title="No current products" />}
+          ListEmptyComponent={<ProviderProductsEmpty publishedCount={publishedProductCount} status={emptyStatus}
+            includeNonStandard={expandedItems.length > 0 && activeChartSection ? () => setExpandedScope({ provider, section: activeChartSection }) : undefined} />}
           ListHeaderComponent={productView === 'list' ? <View testID="provider-list-header" style={{ marginHorizontal: -16, paddingBottom: 8 }}>
             <View style={{ paddingHorizontal: 16 }}>{chartContent}</View>
             {statisticsAndControls}

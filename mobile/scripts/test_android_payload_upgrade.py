@@ -74,6 +74,28 @@ class ActivityLaunchEvidenceTest(unittest.TestCase):
                 with self.assertRaises(RuntimeError):
                     upgrade.activity_launch_observation(incomplete)
 
+    def test_become_root_retries_closed_transport_then_confirms_uid(self):
+        device = upgrade.Device("emulator-5554")
+        calls = []
+
+        def fake_adb(*args, check=True):
+            calls.append((args, check))
+            root_attempts = len([c for c in calls if c[0] == ("root",)])
+            if args == ("root",):
+                return ""
+            if args == ("wait-for-device",):
+                if root_attempts == 1:
+                    raise RuntimeError("adb ('wait-for-device',) exited 1: adb: unable to connect for root: closed")
+                return ""
+            if args[:2] == ("shell", "id -u"):
+                return "0"
+            raise AssertionError(args)
+
+        device.adb = fake_adb
+        device.become_root(timeout=5)
+        self.assertEqual([args for args, _ in calls if args == ("root",)], [("root",), ("root",)])
+        self.assertFalse(any(check for args, check in calls if args == ("root",)))
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -53,10 +53,10 @@
     "why": "Rates-row Save is an explicit \u226548 dp target with a 24 dp star; first successful Save with alerts off shows the Enable alerts dialog (provider \u00b7 product facts; Not now / Alerts on). Retires prior bank-rates slot to keep the 20-shot capture budget."
   },
   {
-    "name": "compare",
-    "open": "/compare",
-    "scroll": 0,
-    "why": "compare"
+    "name": "filtered-lender-mortgages",
+    "open": "/bank/UniBank?section=Mortgage",
+    "scroll": 1,
+    "why": "Check the lender's filtered Mortgage state and the local Include non-standard action when published rows fall outside Widely available products. Compare remains covered by the Saved screenshot."
   },
   {
     "name": "projections",
