@@ -4,8 +4,9 @@ import { Modal, ScrollView, View } from 'react-native';
 import type { RateRow } from '../types';
 import { humanizeEnum } from '../data/format';
 import type { ProfileFilters } from '../data/profile';
-import { uiJoin, type UiCopy } from '../lib/uiCopy';
+import { uiCount, uiJoin, type UiCopy } from '../lib/uiCopy';
 import { useTheme } from '../theme/ThemeProvider';
+import { EmptyState } from './feedback';
 import { AppText, Button, Chip, Row } from './ui';
 
 type Dimension = 'loanPurposes' | 'repaymentTypes' | 'rateTypes';
@@ -48,4 +49,17 @@ export function ProviderRateFilters({ rows, profile, onChange }: {
       </View>
     </Modal>
   </>;
+}
+
+export function ProviderProductsEmpty({ publishedCount, status, includeNonStandard }: {
+  publishedCount: number; status: 'Loading' | 'Unverified' | 'No matching products'; includeNonStandard?: () => void;
+}) {
+  if (!publishedCount) return <EmptyState title="No current products" />;
+  return <View>
+    <EmptyState title={status} />
+    <AppText variant="small" style={{ textAlign: 'center' }}>
+      {uiJoin('All published products', ' \u00b7 ', uiCount(publishedCount))}
+    </AppText>
+    {includeNonStandard ? <Button title="Include non-standard" variant="secondary" onPress={includeNonStandard} /> : null}
+  </View>;
 }

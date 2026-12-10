@@ -5,9 +5,10 @@ import BankDetail from '../app/bank/[provider]';
 import { usePerformanceAuditSurface } from '../src/hooks/usePerformanceAuditReadiness';
 import { openProduct } from '../src/lib/nav';
 import { EMPTY_PROFILE } from '../src/data/profile';
+import { setSuitabilityAllowed } from '../src/data/suitabilityGate';
 import { installMandatoryEligibility } from '../src/data/eligibilityGate';
 import { selectMandatoryEligibility } from '../src/data/mandatoryEligibility';
-import type { CorePayload, RateRow } from '../src/types';
+import type { CorePayload, DetailsPayload, RateRow } from '../src/types';
 
 type TestNode = { props: Record<string, any>; findByType: (type: any) => TestNode; findAllByType: (type: any) => TestNode[] };
 type InspectableRenderer = ReactTestRenderer & { root: TestNode };
@@ -17,17 +18,20 @@ const mockRows: RateRow[] = Array.from({ length: 31 }, (_, index) => ({ provider
 mockRows.push({ ...mockRows[0], rate: '0.0405', rate_index: 99, public_programme_id: 'programme-99' });
 const mockCore = { run_date: '2026-10-13', sections: { Mortgage: { rates: mockRows },
   Savings: { rates: [] }, TD: { rates: [] } }, rba: [] } as unknown as CorePayload;
-const mockState = { core: mockCore, coreIntegrity: null, manifest: null, details: null,
+const mockState = { core: mockCore, coreIntegrity: null, manifest: null, details: null as DetailsPayload | null,
+  detailsLoading: false, ensureDetails: jest.fn(),
   prefs: { includeNonStandard: true, depositRankMetric: 'base', mortgageRateMetric: 'headline' },
   bankInsights: null, ensureBankInsights: jest.fn(), productHistoryError: null,
   productHistory: null, ensureProductHistory: jest.fn() };
 let mockStart = 0;
+let mockProvider = 'A';
 const mockMountedProducts = jest.fn();
 jest.mock('../src/data/store', () => ({ useStore: (select: (state: typeof mockState) => unknown) => select(mockState) }));
 jest.mock('expo-router', () => ({ Stack: { Screen: 'StackScreen' },
-  useRouter: () => ({ setParams: jest.fn() }), useLocalSearchParams: () => ({ provider: 'A' }) }));
-jest.mock('@shopify/flash-list', () => ({ FlashList: ({ data, renderItem, ListHeaderComponent, ListFooterComponent, ...props }: any) =>
+  useRouter: () => ({ setParams: jest.fn() }), useLocalSearchParams: () => ({ provider: mockProvider }) }));
+jest.mock('@shopify/flash-list', () => ({ FlashList: ({ data, renderItem, ListEmptyComponent, ListHeaderComponent, ListFooterComponent, ...props }: any) =>
   mockReact.createElement('FlashList', { ...props, data }, ListHeaderComponent,
+    data.length ? null : ListEmptyComponent,
     ...data.slice(mockStart, mockStart + 4).map((item: any, index: number) =>
       mockReact.createElement(mockReact.Fragment, { key: props.keyExtractor(item) }, renderItem({ item, index }))),
     ListFooterComponent) }));
@@ -89,4 +93,106 @@ test('retains every lender tier while mounting viewport cards and measuring the 
   expect(openProduct).toHaveBeenLastCalledWith('loan-30', 30);
   act(() => tree.unmount());
   installMandatoryEligibility(selectMandatoryEligibility(null, EMPTY_PROFILE, null));
+});
+
+
+test('a filtered lender can show its non-standard tiers locally, and a different lender stays filtered', () => {
+  const first = { ...mockRows[0], provider: 'Scoped', account_class: 'non_standard' };
+  const second = { ...first, provider: 'Other', product_key: 'other' };
+  mockCore.sections.Mortgage.rates = [first, second];
+  mockCore.sections.Savings.rates = [{ ...first, product_key: 'savings', rate: '0.04' }];
+  mockState.prefs.includeNonStandard = false;
+  mockStart = 0;
+  mockProvider = 'Scoped';
+  let tree!: InspectableRenderer;
+  act(() => { tree = TestRenderer.create(<BankDetail />) as InspectableRenderer; });
+  const list = () => tree.root.findByType('FlashList' as any);
+  const title = () => tree.root.findByType('EmptyState' as any).props.title;
+  const toggle = () => tree.root.findAllByType('Button' as any).find(node => node.props.title === 'Include non-standard');
+  try {
+    expect(title()).toBe('No matching products');
+    expect(tree.root.findAllByType('AppText' as any).some(node => node.props.children === 'All published products \u00b7 1')).toBe(true);
+    setSuitabilityAllowed(new Set(), { rebuildClosed: true });
+    mockState.detailsLoading = true;
+    act(() => tree.update(<BankDetail />));
+    expect(title()).toBe('Loading');
+    expect(toggle()).toBeUndefined();
+    mockState.detailsLoading = false;
+    act(() => tree.update(<BankDetail />));
+    expect(title()).toBe('Unverified');
+    expect(toggle()).toBeUndefined();
+    setSuitabilityAllowed(null);
+    act(() => tree.update(<BankDetail />));
+    act(() => toggle()!.props.onPress());
+    expect(list().props.data.map((item: { row: RateRow }) => item.row)).toEqual([first]);
+    expect(mockState.prefs.includeNonStandard).toBe(false);
+    act(() => tree.root.findAllByType('Button' as any).find(node => node.props.title === 'Product details')!.props.onPress());
+    expect(openProduct).toHaveBeenLastCalledWith(first.product_key, first.rate_index);
+    const sections = () => tree.root.findByType('SegmentedControl' as any);
+    act(() => sections().props.onChange('Savings'));
+    expect(title()).toBe('No matching products');
+    act(() => sections().props.onChange('Mortgage'));
+    act(() => tree.root.findAllByType('Chip' as any).find(node => node.props.label === 'Widely available products')!.props.onPress());
+    expect(title()).toBe('No matching products');
+    act(() => toggle()!.props.onPress());
+    mockProvider = 'Other';
+    act(() => tree.update(<BankDetail />));
+    expect(title()).toBe('No matching products');
+    expect(toggle()).toBeDefined();
+    mockProvider = 'No published rows';
+    act(() => tree.update(<BankDetail />));
+    expect(title()).toBe('No current products');
+    expect(toggle()).toBeUndefined();
+    mockProvider = 'Scoped';
+    installMandatoryEligibility(selectMandatoryEligibility(mockCore, { ...EMPTY_PROFILE, rateTypes: ['FIXED'] }, null));
+    act(() => tree.update(<BankDetail />));
+    expect(title()).toBe('No matching products');
+    expect(toggle()).toBeUndefined();
+  } finally {
+    act(() => tree.unmount());
+    installMandatoryEligibility(selectMandatoryEligibility(null, EMPTY_PROFILE, null));
+    setSuitabilityAllowed(null);
+    mockProvider = 'A';
+    mockState.detailsLoading = false;
+    mockState.prefs.includeNonStandard = true;
+    mockCore.sections.Mortgage.rates = mockRows;
+    mockCore.sections.Savings.rates = [];
+  }
+});
+
+
+test('a local feature waits for lender details before reporting no matching products', () => {
+  let tree!: InspectableRenderer;
+  mockStart = 0;
+  act(() => { tree = TestRenderer.create(<BankDetail />) as InspectableRenderer; });
+  const status = () => tree.root.findByType('EmptyState' as any).props.title;
+  try {
+    expect(mockState.ensureDetails).not.toHaveBeenCalled();
+    mockState.detailsLoading = true;
+    act(() => tree.root.findAllByType('Chip' as any).find(node => node.props.label === 'Offset')!.props.onPress());
+    expect(status()).toBe('Loading');
+    expect(mockState.ensureDetails).toHaveBeenCalledWith({ forProductView: true });
+    mockState.detailsLoading = false;
+    act(() => tree.update(<BankDetail />));
+    expect(status()).toBe('Unverified');
+    mockState.details = { schema_version: 1, products: {} } as DetailsPayload;
+    mockState.detailsLoading = true;
+    act(() => tree.update(<BankDetail />));
+    expect(status()).toBe('Loading');
+    mockState.detailsLoading = false;
+    act(() => tree.update(<BankDetail />));
+    expect(status()).toBe('Unverified');
+    mockState.details = {
+      schema_version: 1,
+      run_date: mockCore.run_date,
+      products: Object.fromEntries(mockRows.map(row => [row.product_key, { facts: [] }])),
+    };
+    act(() => tree.update(<BankDetail />));
+    expect(status()).toBe('No matching products');
+  } finally {
+    act(() => tree.unmount());
+    mockState.details = null;
+    mockState.detailsLoading = false;
+    mockState.ensureDetails.mockClear();
+  }
 });
