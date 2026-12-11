@@ -1,0 +1,237 @@
+[
+ {
+  "label": "Navigate up",
+  "flags": "tap",
+  "at": [
+   56,
+   141
+  ]
+ },
+ {
+  "label": "CLASSIC HOME LOAN VARIABLE 60-80 LVR PI",
+  "at": [
+   318,
+   142
+  ]
+ },
+ {
+  "label": "Share",
+  "flags": "tap",
+  "at": [
+   540,
+   141
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   640,
+   141
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   795
+  ]
+ },
+ {
+  "label": "Maximum balance",
+  "at": [
+   190,
+   217
+  ]
+ },
+ {
+  "label": "$50k",
+  "at": [
+   530,
+   217
+  ]
+ },
+ {
+  "label": "Hide Documents · 6",
+  "flags": "tap",
+  "at": [
+   360,
+   446
+  ]
+ },
+ {
+  "label": "Documents · 6",
+  "at": [
+   328,
+   446
+  ]
+ },
+ {
+  "label": "Sources · 6",
+  "at": [
+   360,
+   546
+  ]
+ },
+ {
+  "label": "how-to-apply",
+  "at": [
+   360,
+   610
+  ]
+ },
+ {
+  "label": "Specificity unknown · Unverified",
+  "at": [
+   360,
+   658
+  ]
+ },
+ {
+  "label": "Document type: eligibility",
+  "at": [
+   360,
+   706
+  ]
+ },
+ {
+  "label": "Retrieval: Unknown",
+  "at": [
+   360,
+   754
+  ]
+ },
+ {
+  "label": "Checked: Unknown",
+  "at": [
+   360,
+   802
+  ]
+ },
+ {
+  "label": "Open document",
+  "flags": "tap",
+  "at": [
+   184,
+   880
+  ]
+ },
+ {
+  "label": "Open document",
+  "at": [
+   184,
+   880
+  ]
+ },
+ {
+  "label": "fees-and-charges",
+  "at": [
+   360,
+   973
+  ]
+ },
+ {
+  "label": "Specificity unknown · Unverified",
+  "at": [
+   360,
+   1021
+  ]
+ },
+ {
+  "label": "Document type: fees",
+  "at": [
+   360,
+   1069
+  ]
+ },
+ {
+  "label": "Retrieval: Unknown",
+  "at": [
+   360,
+   1117
+  ]
+ },
+ {
+  "label": "Checked: Unknown",
+  "at": [
+   360,
+   1165
+  ]
+ },
+ {
+  "label": "Open document",
+  "flags": "tap",
+  "at": [
+   184,
+   1243
+  ]
+ },
+ {
+  "label": "Open document",
+  "at": [
+   184,
+   1243
+  ]
+ },
+ {
+  "label": "classic-vs-plus",
+  "at": [
+   360,
+   1336
+  ]
+ },
+ {
+  "label": "Specificity unknown · Unverified",
+  "at": [
+   360,
+   1378
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap,sel",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "sel",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]

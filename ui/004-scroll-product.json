@@ -1,0 +1,300 @@
+[
+ {
+  "label": "Navigate up",
+  "flags": "tap",
+  "at": [
+   56,
+   141
+  ]
+ },
+ {
+  "label": "CLASSIC HOME LOAN VARIABLE 60-80 LVR PI",
+  "at": [
+   318,
+   142
+  ]
+ },
+ {
+  "label": "Share",
+  "flags": "tap",
+  "at": [
+   540,
+   141
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   640,
+   141
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   795
+  ]
+ },
+ {
+  "label": "Save",
+  "flags": "tap",
+  "at": [
+   190,
+   281
+  ]
+ },
+ {
+  "label": "Save",
+  "at": [
+   217,
+   282
+  ]
+ },
+ {
+  "label": "Calculate",
+  "flags": "tap",
+  "at": [
+   530,
+   281
+  ]
+ },
+ {
+  "label": "Calculate",
+  "at": [
+   531,
+   281
+  ]
+ },
+ {
+  "label": "Hide Rate details",
+  "flags": "tap",
+  "at": [
+   360,
+   507
+  ]
+ },
+ {
+  "label": "Rate details",
+  "at": [
+   328,
+   507
+  ]
+ },
+ {
+  "label": "Rate type",
+  "at": [
+   164,
+   607
+  ]
+ },
+ {
+  "label": "Variable",
+  "at": [
+   504,
+   607
+  ]
+ },
+ {
+  "label": "Term",
+  "at": [
+   164,
+   659
+  ]
+ },
+ {
+  "label": "Not applicable",
+  "at": [
+   504,
+   659
+  ]
+ },
+ {
+  "label": "Repayment",
+  "at": [
+   164,
+   711
+  ]
+ },
+ {
+  "label": "Principal & interest",
+  "at": [
+   504,
+   711
+  ]
+ },
+ {
+  "label": "Loan purpose",
+  "at": [
+   164,
+   763
+  ]
+ },
+ {
+  "label": "Owner occupied",
+  "at": [
+   504,
+   763
+  ]
+ },
+ {
+  "label": "Listed LVR",
+  "at": [
+   164,
+   815
+  ]
+ },
+ {
+  "label": ">60.0%–80.0%",
+  "at": [
+   504,
+   815
+  ]
+ },
+ {
+  "label": "Annual fee",
+  "at": [
+   164,
+   867
+  ]
+ },
+ {
+  "label": "Unknown",
+  "at": [
+   504,
+   867
+  ]
+ },
+ {
+  "label": "Upfront fee",
+  "at": [
+   164,
+   919
+  ]
+ },
+ {
+  "label": "$200",
+  "at": [
+   504,
+   919
+  ]
+ },
+ {
+  "label": "Offset account",
+  "at": [
+   164,
+   971
+  ]
+ },
+ {
+  "label": "Unknown",
+  "at": [
+   504,
+   971
+  ]
+ },
+ {
+  "label": "Availability",
+  "at": [
+   164,
+   1023
+  ]
+ },
+ {
+  "label": "Eligibility unverified",
+  "at": [
+   504,
+   1023
+  ]
+ },
+ {
+  "label": "Eligibility",
+  "at": [
+   164,
+   1075
+  ]
+ },
+ {
+  "label": "Published · 6",
+  "at": [
+   504,
+   1075
+  ]
+ },
+ {
+  "label": "Eligibility unverified",
+  "at": [
+   360,
+   1227
+  ]
+ },
+ {
+  "label": "Conditions",
+  "at": [
+   360,
+   1315
+  ]
+ },
+ {
+  "label": "Conditions",
+  "at": [
+   164,
+   1367
+  ]
+ },
+ {
+  "label": "Unverified",
+  "at": [
+   504,
+   1367
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap,sel",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "sel",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]

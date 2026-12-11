@@ -1,0 +1,186 @@
+[
+ {
+  "label": "Navigate up",
+  "flags": "tap",
+  "at": [
+   56,
+   141
+  ]
+ },
+ {
+  "label": "RBA",
+  "at": [
+   186,
+   141
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   640,
+   141
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   795
+  ]
+ },
+ {
+  "label": "Last confirmed cash rate",
+  "at": [
+   360,
+   265
+  ]
+ },
+ {
+  "label": "4.85%",
+  "at": [
+   360,
+   333
+  ]
+ },
+ {
+  "label": "Checked 11 Dec 2026",
+  "at": [
+   360,
+   401
+  ]
+ },
+ {
+  "label": "Next RBA decision",
+  "at": [
+   360,
+   489
+  ]
+ },
+ {
+  "label": "Schedule unavailable",
+  "at": [
+   360,
+   545
+  ]
+ },
+ {
+  "label": "Decision",
+  "at": [
+   360,
+   661
+  ]
+ },
+ {
+  "label": "8 Dec 2026",
+  "at": [
+   360,
+   709
+  ]
+ },
+ {
+  "label": "Source",
+  "at": [
+   360,
+   829
+  ]
+ },
+ {
+  "label": "Decisions",
+  "at": [
+   360,
+   877
+  ]
+ },
+ {
+  "label": "Market expectations",
+  "at": [
+   360,
+   1026
+  ]
+ },
+ {
+  "label": "View ASX market expectations",
+  "flags": "tap",
+  "at": [
+   360,
+   1126
+  ]
+ },
+ {
+  "label": "View ASX market expectations",
+  "at": [
+   361,
+   1126
+  ]
+ },
+ {
+  "label": "Outlook",
+  "at": [
+   360,
+   1291
+  ]
+ },
+ {
+  "label": "Refresh outlook",
+  "flags": "tap",
+  "at": [
+   177,
+   1368
+  ]
+ },
+ {
+  "label": "Refresh outlook",
+  "at": [
+   177,
+   1380
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap,sel",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "sel",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]
