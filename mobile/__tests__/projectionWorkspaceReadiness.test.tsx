@@ -3,6 +3,7 @@ import { PerformanceAuditReadinessRegistry } from '../src/lib/performanceAuditRe
 import { buildProjectionAuditJourneyScenario } from '../src/lib/performanceAuditScenario';
 import { buildLifecycleProjection } from '../src/data/projections';
 import React from 'react';
+import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import TestRenderer, { act, type ReactTestRenderer } from 'react-test-renderer';
 import { normalizeUserRateScenario } from '../src/data/userRateScenario';
 import { usePerformanceAuditSurface } from '../src/hooks/usePerformanceAuditReadiness';
@@ -10,6 +11,8 @@ import { publicComparisonCore } from '../src/data/publicRateIntegration';
 
 const mockScenario = normalizeUserRateScenario({ mortgage: { mode: 'refi', loanBalance: '600000', currentRate: '6.4', years: '28' } });
 mockScenario.projections.mortgage.holdVariableRate = true;
+const mockDimensions = { width: 360, height: 800, scale: 2, fontScale: 1 };
+jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({ default: () => mockDimensions }));
 const mockCore = { run_date: '2026-10-21', sections: {} };
 jest.mock('../src/data/store', () => ({ useStore: (select: (value: unknown) => unknown) => select({ core: mockCore, prefs: {}, activeSection: 'Mortgage' }) }));
 jest.mock('expo-router', () => ({ router: { setParams: jest.fn() }, useLocalSearchParams: () => ({}) }));
@@ -43,7 +46,7 @@ jest.mock('../src/components/calculation/ProjectionFactRows', () => ({ Projectio
 jest.mock('../src/components/projections/LifecycleChart', () => ({ LifecycleChart: () => null }));
 jest.mock('../src/components/scenario/ProjectionSummary', () => ({ ProjectionSummary: () => null }));
 jest.mock('../src/components/scenario/StaySwitchChart', () => ({ StaySwitchChart: () => null }));
-jest.mock('../src/components/scenario/LocalRateEditor', () => ({ LocalRateEditor: () => null }));
+jest.mock('../src/components/scenario/LocalRateEditor', () => ({ LocalRateEditor: ({ children }: { children: React.ReactNode }) => children }));
 jest.mock('../src/components/scenario/PublicRateEvidence', () => ({ PublicRateEvidence: () => null }));
 jest.mock('../src/components/scenario/PublicCostComparison', () => ({ PublicCostComparison: () => null }));
 jest.mock('../src/components/scenario/SavingsQualificationEditor', () => ({ SavingsQualificationEditor: () => null }));
@@ -93,4 +96,49 @@ test('buildProjectionAuditJourneyScenario produces a ready Mortgage projection f
   expect(buildLifecycleProjection('Mortgage', empty).ready).toBe(false);
   const seeded = buildProjectionAuditJourneyScenario(empty);
   expect(buildLifecycleProjection('Mortgage', seeded).ready).toBe(true);
+});
+
+
+type LayoutNode = {
+  type: unknown;
+  props: { label?: string; style?: StyleProp<ViewStyle> };
+  findAll(predicate: (node: LayoutNode) => boolean): LayoutNode[];
+  findAllByType(type: unknown): LayoutNode[];
+};
+type LayoutTree = ReactTestRenderer & { root: LayoutNode };
+
+// The 360 dp device in App Explorer 48810099330 showed the rate field and
+// repayment amount collapsing into the next control. Ensure their vertical
+// layout cannot use the horizontal 160 dp width allocation.
+test.each([360, 1024])('projection fields keep intrinsic height at %s dp', async width => {
+  const oldWidth = mockDimensions.width;
+  mockDimensions.width = width;
+  let tree!: LayoutTree;
+  try {
+    await act(async () => { tree = TestRenderer.create(<ProjectionWorkspace />) as LayoutTree; });
+    const fields = tree.root.findAll(node => typeof node.type === 'function' && node.type.name === 'NumericField');
+    expect(fields.map(field => field.props.label)).toEqual(expect.arrayContaining([
+      'Current interest rate', 'Current loan balance', 'Years remaining', 'Regular repayment', 'Current offset balance',
+    ]));
+    for (const field of fields) {
+      const container = field.findAllByType(View)[0];
+      expect(StyleSheet.flatten(container.props.style)).toMatchObject({ flexBasis: 'auto', flexGrow: 0, flexShrink: 0 });
+    }
+    const groups = tree.root.findAll(node => typeof node.type === 'function' && node.type.name === 'ProjectionFieldGroup');
+    expect(groups).toHaveLength(2);
+    for (const group of groups) {
+      const views = group.findAllByType(View);
+      const layout = StyleSheet.flatten(views[0].props.style) ?? {};
+      if (width === 360) {
+        expect(layout.flexDirection).not.toBe('row');
+        expect(layout.flexWrap).toBeUndefined();
+      } else {
+        expect(layout).toMatchObject({ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-start' });
+        expect(StyleSheet.flatten(views[1].props.style)).toMatchObject({ flexBasis: 160, flexGrow: 1 });
+      }
+    }
+  } finally {
+    mockDimensions.width = oldWidth;
+    if (tree) act(() => tree.unmount());
+  }
 });

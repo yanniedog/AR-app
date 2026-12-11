@@ -198,12 +198,17 @@ function offscreen({ screen, app, size }) {
 
 function overlap({ screen, app }) {
   const out = [];
-  const items = app.filter(n => (n.text || (n.clickable && n.desc)) && area(n.bounds) > 0);
+  // Private EditText values and descriptions are redacted from the hierarchy.
+  // Their geometry still proves whether distinct enabled touch areas collide.
+  const input = n => n.cls === 'EditText' && n.clickable && n.enabled;
+  const labelled = n => n.text || (n.clickable && n.desc);
+  const items = app.filter(n => (labelled(n) || input(n)) && area(n.bounds) > 0);
   for (let i = 0; i < items.length; i++) {
     for (let j = i + 1; j < items.length; j++) {
       const a = items[i];
       const b = items[j];
-      if (a.text === b.text && a.desc === b.desc) continue;
+      const inputCollision = (input(a) || input(b)) && a.clickable && a.enabled && b.clickable && b.enabled;
+      if (!inputCollision && (!labelled(a) || !labelled(b) || (a.text === b.text && a.desc === b.desc))) continue;
       if (contains(a.bounds, b.bounds) || contains(b.bounds, a.bounds)) continue;
       const x = inter(a.bounds, b.bounds);
       const ia = area(x);
@@ -211,8 +216,8 @@ function overlap({ screen, app }) {
       const ratio = ia / Math.min(area(a.bounds), area(b.bounds));
       if (ratio >= LIMITS.overlapRatio) {
         out.push({
-          check: 'overlap', severity: 'major', screen, text: `${label(a)} / ${label(b)}`, at: centre(x),
-          detail: `${Math.round(ratio * 100)}% of the smaller box overlaps`,
+          check: 'overlap', severity: 'major', screen, text: `${input(a) ? 'EditText' : label(a)} / ${input(b) ? 'EditText' : label(b)}`, at: centre(x),
+          detail: `${Math.round(ratio * 100)}% of the smaller box overlaps${inputCollision ? ' (input touch target)' : ''}`,
         });
       }
     }

@@ -116,6 +116,19 @@ function validPastIsoDate(value: string, now = new Date()): boolean {
     && parsed.getTime() < utcTodayMs(now);
 }
 
+const intrinsicFieldStyle: ViewStyle = { flexGrow: 0, flexShrink: 0, flexBasis: 'auto', minWidth: 0 };
+
+// Only the horizontal wrappers participate in width allocation. The fields
+// within them, and every stacked field, keep their content-defined height.
+function ProjectionFieldGroup({ wide, children }: { wide: boolean; children: React.ReactElement[] }) {
+  if (!wide) return <View style={{ gap: 10 }}>{children}</View>;
+  return <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-start', gap: 10 }}>
+    {React.Children.map(children, child => (
+      <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: 160, minWidth: 0 }}>{child}</View>
+    ))}
+  </View>;
+}
+
 function NumericField({
   label,
   value,
@@ -127,7 +140,6 @@ function NumericField({
   editable = true,
   error,
   deferBlankError,
-  style,
 }: {
   label: UiCopy;
   value: string;
@@ -139,17 +151,18 @@ function NumericField({
   editable?: boolean;
   error?: UiCopy;
   deferBlankError?: boolean;
-  style?: ViewStyle;
 }) {
   const theme = useTheme();
   const [didBlur, setDidBlur] = useState(false);
   const showError = !deferBlankError || value.trim() || didBlur;
-  if (prefix === '$') return <View style={[{ flexGrow: 1, flexShrink: 1, flexBasis: 160, minWidth: 0 }, style]}>
+  // A standalone field is a vertical child (including inside LocalRateEditor
+  // and FrequencyField). Reserve its intrinsic height, not a width-like basis.
+  if (prefix === '$') return <View style={intrinsicFieldStyle}>
     <CurrencyInput label={label} value={value} onChangeText={onChangeText} editable={editable} error={error} />
     {suffix ? <AppText variant="small" color="textMuted">{suffix}</AppText> : null}
   </View>;
   return (
-    <View style={[{ flexGrow: 1, flexShrink: 1, flexBasis: 160, minWidth: 0, gap: 5 }, style]}>
+    <View style={[intrinsicFieldStyle, { gap: 5 }]}>
       <AppText variant="tiny" color="textMuted" weight="700">{label}</AppText>
       <View
         style={{
@@ -818,9 +831,6 @@ export function ProjectionWorkspace() {
     ],
   });
 
-  // A wrapped horizontal pair reported less height than its contents on
-  // Android. Let the fields take their intrinsic height when stacked.
-  const mortgageFieldStyle: ViewStyle | undefined = wide ? undefined : { flexBasis: 'auto', flexGrow: 0, flexShrink: 0 };
   const basicFields = (
     <Card style={{ gap: 14 }}>
       <AppText variant="h3">{uiLabel("Current values")}</AppText>
@@ -830,7 +840,7 @@ export function ProjectionWorkspace() {
       </LocalRateEditor>
       {section === 'Mortgage' ? (
         <>
-          <View style={{ flexDirection: wide ? 'row' : 'column', alignItems: wide ? 'flex-start' : 'stretch', gap: 10 }}>
+          <ProjectionFieldGroup wide={wide}>
             <NumericField
               label={uiLabel(scenario.mortgage.mode === 'buy' ? 'Calculated loan amount' : 'Current loan balance')}
               value={currentMortgageBalance}
@@ -838,11 +848,10 @@ export function ProjectionWorkspace() {
               prefix="$"
               editable={inputsEditable && scenario.mortgage.mode !== 'buy'}
               error={errors.mortgageBalance}
-              style={mortgageFieldStyle}
             />
             <NumericField label="Years remaining" value={scenario.mortgage.years} onChangeText={(years) => updateMortgage({ years })}
-              suffix="years" editable={inputsEditable} error={errors.years} style={mortgageFieldStyle} />
-          </View>
+              suffix="years" editable={inputsEditable} error={errors.years} />
+          </ProjectionFieldGroup>
           {scenario.mortgage.mode === 'buy' ? (
             <Button title="Purchase details" variant="secondary" onPress={() => {
               void flush().then(saved => { if (saved) router.setParams({ mode: 'check' }); });
@@ -873,10 +882,10 @@ export function ProjectionWorkspace() {
             editable={inputsEditable}
             error={errors.periodicAmount}
           />
-          <Row gap={10} style={{ flexWrap: 'wrap', alignItems: 'flex-start' }}>
+          <ProjectionFieldGroup wide={wide}>
             <NumericField label="Current offset balance" value={projectionInputs.offsetBalance} onChangeText={(offsetBalance) => updateProjection({ offsetBalance })} prefix="$" editable={inputsEditable} error={errors.offsetBalance} />
             <NumericField label="Amount added to offset" value={projectionInputs.offsetContributionAmount} onChangeText={(offsetContributionAmount) => updateProjection({ offsetContributionAmount })} prefix="$" editable={inputsEditable} error={errors.offsetContributionAmount} />
-          </Row>
+          </ProjectionFieldGroup>
           <OptionStrip
             options={FREQUENCY_OPTIONS}
             value={projectionInputs.offsetContributionFrequency}
@@ -885,9 +894,7 @@ export function ProjectionWorkspace() {
         </>
       ) : section === 'Savings' ? (
         <>
-          <Row gap={10} style={{ flexWrap: 'wrap', alignItems: 'flex-start' }}>
-            <NumericField label="Current balance" value={scenario.savings.balance} onChangeText={(balance) => updateDeposit({ balance })} prefix="$" editable={inputsEditable} error={errors.savingsBalance} />
-          </Row>
+          <NumericField label="Current balance" value={scenario.savings.balance} onChangeText={(balance) => updateDeposit({ balance })} prefix="$" editable={inputsEditable} error={errors.savingsBalance} />
           <OptionStrip
             options={[{ label: uiLabel('Ongoing rate'), value: 'ongoing' }, { label: uiLabel('Conditional bonus'), value: 'conditional-bonus' }] as const}
             value={projectionInputs.savingsRateStructure}
@@ -895,10 +902,10 @@ export function ProjectionWorkspace() {
           />
           {projectionInputs.savingsRateStructure === 'conditional-bonus' ? (
             <>
-              <Row gap={10} style={{ flexWrap: 'wrap', alignItems: 'flex-start' }}>
+              <ProjectionFieldGroup wide={wide}>
                 <NumericField label="Ongoing rate" value={projectionInputs.ongoingRate} onChangeText={(ongoingRate) => updateProjection({ ongoingRate })} suffix="%" editable={inputsEditable} error={errors.ongoingRate} />
                 <NumericField label="Bonus period remaining" value={projectionInputs.bonusMonthsRemaining} onChangeText={(bonusMonthsRemaining) => updateProjection({ bonusMonthsRemaining })} suffix="months" editable={inputsEditable} error={errors.bonusMonths} />
-              </Row>
+              </ProjectionFieldGroup>
               <SavingsQualificationEditor inputs={projectionInputs} editable={inputsEditable} onChange={updateProjection} />
             </>
           ) : null}
@@ -914,10 +921,10 @@ export function ProjectionWorkspace() {
         </>
       ) : (
         <>
-          <Row gap={10} style={{ flexWrap: 'wrap', alignItems: 'flex-start' }}>
+          <ProjectionFieldGroup wide={wide}>
             <NumericField label="Deposit amount" value={scenario.termDeposit.balance} onChangeText={(balance) => updateDeposit({ balance })} prefix="$" editable={inputsEditable} error={errors.tdBalance} />
             <NumericField label="Term" value={projectionInputs.termMonths} onChangeText={(termMonths) => updateProjection({ termMonths })} suffix="months" editable={inputsEditable} error={errors.termMonths} />
-          </Row>
+          </ProjectionFieldGroup>
         </>
       )}
       {section !== 'TD' && (section === 'Savings' || projectionInputs.mortgageRateStructure === 'variable') ? <CompactToggle label="Variable rate held" value={projectionInputs.holdVariableRate} onChange={holdVariableRate => { if (inputsEditable) updateProjection({ holdVariableRate }); }} /> : null}
@@ -943,11 +950,11 @@ export function ProjectionWorkspace() {
           <Badge label="Optional" tone="muted" />
         </Row>
       </View>
-      <Row gap={10} style={{ flexWrap: 'wrap', alignItems: 'flex-start' }}>
+      <ProjectionFieldGroup wide={wide}>
         <NumericField label="Starting date" value={projectionInputs.startDate} onChangeText={(startDate) => updateProjection({ startDate })} placeholder="YYYY-MM-DD" date editable={inputsEditable} error={errors.startDate} />
         <NumericField label="Starting balance" value={projectionInputs.startBalance} onChangeText={(startBalance) => updateProjection({ startBalance })} prefix="$" editable={inputsEditable} error={errors.startBalance} />
         <NumericField label="Starting rate" value={projectionInputs.startRate} onChangeText={(startRate) => updateProjection({ startRate })} suffix="%" editable={inputsEditable} error={errors.startRate} />
-      </Row>
+      </ProjectionFieldGroup>
       {section === 'Mortgage' ? (
         <>
           <NumericField label="Starting offset balance" value={projectionInputs.startOffsetBalance} onChangeText={(startOffsetBalance) => updateProjection({ startOffsetBalance })} prefix="$" editable={inputsEditable} error={errors.startOffsetBalance} />
@@ -993,10 +1000,10 @@ export function ProjectionWorkspace() {
         <AppText variant="body" weight="700">{uiLabel("Rate range")}</AppText>
         <AppText variant="tiny" color="textMuted">{uiLabel("Default ±1 pp")}</AppText>
       </Row>
-      <Row gap={10} style={{ flexWrap: 'wrap', alignItems: 'flex-start' }}>
+      <ProjectionFieldGroup wide={wide}>
         <NumericField label="Lower scenario" value={projectionInputs.lowerRate} onChangeText={(lowerRate) => updateProjection({ lowerRate })} placeholder="Automatic" suffix="%" editable={inputsEditable} error={errors.lowerRate} />
         <NumericField label="Higher scenario" value={projectionInputs.higherRate} onChangeText={(higherRate) => updateProjection({ higherRate })} placeholder="Automatic" suffix="%" editable={inputsEditable} error={errors.higherRate} />
-      </Row>
+      </ProjectionFieldGroup>
     </Card>
   ) : null;
 
