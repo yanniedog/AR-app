@@ -45,11 +45,12 @@ def verify(sources, apk, output):
                   'Full' if percent == 100 else 'Near full' if abs(percent - 100) <= 4 else
                   'Partial' if percent < 100 else 'Above full')
         if days is None:
-            speed = 'No move' if row['responses'] == 0 else 'Mixed'
+            speed = 'No sustained move' if row['responses'] == 0 else 'Mixed'
         else:
             speed = 'Same day' if days == 0 else f'{days:g} day' + ('' if days == 1 else 's')
         prefix = 'Passed on so far' if row['partialWindow'] else 'Passed on'
-        return ['Time to move', speed, prefix, f'{percent}% · {amount}']
+        return ['Time to move', speed, prefix, f'{percent}% · {amount}',
+                'Decisions followed', f"{row['responses']} of {row['decisions']}"]
 
     checked = []
     for direction, control in [('hike', 'RBA rises'), ('cut', 'RBA cuts')]:

@@ -48,7 +48,7 @@ const amountTone = (amount: BankBehaviour['amount']): Tone =>
   amount === 'Full' || amount === 'Near full' ? 'primary' : amount === 'Above full' ? 'warning' : amount === 'Opposite direction' ? 'danger' : 'muted';
 
 export function behaviourDelay(row: Pick<BankBehaviour, 'days' | 'responses'>): UiText {
-  if (row.days === null) return uiLabel(row.responses === 0 ? 'No move' : 'Mixed');
+  if (row.days === null) return uiLabel(row.responses === 0 ? 'No sustained move' : 'Mixed');
   if (row.days === 0) return uiLabel('Same day');
   return uiJoin(uiNumber(row.days, Number.isInteger(row.days) ? 0 : 1), ' ', row.days === 1 ? 'day' : 'days');
 }
@@ -65,6 +65,7 @@ function Fact({ label, children }: { label: UiText; children: React.ReactElement
   </View>;
 }
 
+/** sharedDecision: the list header already states the latest decision and observation window. */
 export function BehaviourFacts({ row, sharedDecision }: { row: BankBehaviour; sharedDecision?: string }) {
   return <View>
     <Fact label={uiLabel('Time to move')}>
@@ -78,6 +79,9 @@ export function BehaviourFacts({ row, sharedDecision }: { row: BankBehaviour; sh
     </Fact>
     {row.latestDecision && row.latestDecision !== sharedDecision ? <Fact label={uiLabel('Latest RBA decision')}>
       <AppText variant="small" weight="600">{uiDate(row.latestDecision)}</AppText>
+    </Fact> : null}
+    {row.observedThrough && sharedDecision === undefined ? <Fact label={uiLabel('Through')}>
+      <AppText variant="small" weight="600">{uiDate(row.observedThrough)}</AppText>
     </Fact> : null}
   </View>;
 }
