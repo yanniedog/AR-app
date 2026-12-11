@@ -1244,7 +1244,7 @@ function templatesFor(inputs: DeepAuditDerivedInputs): StepTemplate[] {
   for (const legacy of ['root', 'tab-index']) {
     scenario(templates, `redirect.${legacy}`, {
       expectedPath: '/market', expectedSurface: 'market.overview',
-      readiness: ['app', 'redirect', 'local-state'],
+      readiness: ['app', 'redirect', 'data', 'bank-insights', 'list', 'local-state'],
     }, [{ depth: 1, semanticActionId: `redirect.${legacy}.verify` }]);
   }
 

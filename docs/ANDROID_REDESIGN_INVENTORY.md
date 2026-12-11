@@ -259,7 +259,8 @@ Source: `lib/performanceAudit.ts`, `performanceAuditPlan.ts`,
 
 | Current route / surface / action | Required migration evidence |
 | --- | --- |
-| `/` / `home.hub` / `home.open`, `home.rates.open`, `redirect.root.verify`, `not-found.home` | Retarget launch/recovery to actual Rates path+surface; remove obsolete Home journey |
+| `/` and tabs index / `redirect.root.verify`, `redirect.tab-index.verify` | LegacyHomeRoute lands on `/market` / `market.overview`; require actual Market data, list and layout readiness; remove obsolete Home journey |
+| Not-found / `not-found.home` and Rates legacy adapters | Retain explicit `/browse` / `rates.results` recovery; measure the first priced Rates quote separately from Market launch |
 | `/browse` / `rates.hub` / `rates.open`, `rates.categories.open` | Actual full result model, eligibility, native list layout/commit/measured visible rows and logos; remove category-directory journey |
 | `/search` / `search.results` / query, sort, filters, comparison actions | Reuse `search.data/list/layout/filters/logos` probes on canonical Rates; legacy adapter must not register a phantom successful surface |
 | `/tools` / `tools.hub` / `tools.open`, `tools.calculator.open` | Replace with contextual calculator action and real `calculator.results` probes |

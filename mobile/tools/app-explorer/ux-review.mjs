@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import { visibleProductDuplicates } from './product-duplicates.mjs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { checkScreen, contrastFindings, decodePng, FIXES } from './ux-checks.mjs';
+import { bottomBarTop, checkScreen, contrastFindings, decodePng, FIXES } from './ux-checks.mjs';
 
 export const PKG = 'com.eyex.australianrates';
 const LEGAL = /^\/?(about|terms|privacy|third-party-notices|licen[cs]es?)$/i;
@@ -119,32 +119,51 @@ function loadPng(file) {
 const errorScreen = nodes => nodes.some(n => n.pkg === PKG && /^Data unavailable/i.test((n.text || n.desc || '').trim()));
 const LAUNCH = /open[ -]app|cold[ -]start|launch/i;
 
-// Market is now the intentional launch destination. A selected bottom tab
-// alone (or a heading on an empty Market screen) is not useful content.
-function marketValueShown(nodes) {
+// Market is now the intentional launch destination. A selected tab or
+// heading alone is not useful content. Preserve distinct fact observations
+// instead of conflating the initial value with complete Market coverage.
+function marketFactEvidence(nodes, size) {
+  if (!size) return null;
   const own = nodes.filter(n => n.pkg === PKG);
-  const marketHeader = own.some(n => n.cls === 'View' && !n.clickable && n.enabled && n.text === 'Market');
-  const marketTab = own.some(n => n.clickable && n.selected && (n.desc || n.text) === 'Market');
-  if (!marketHeader || !marketTab) return false;
-  const cashLabels = own.filter(n => /^(Cash rate|Last confirmed cash rate)$/.test(n.text));
-  // Associate the numeric value with the cash-rate label, not an unrelated
-  // percentage elsewhere on the screen.
-  const cashRate = cashLabels.some(label => own.some(n =>
-    /^\d+(?:\.\d+)?%$/.test(n.text) && n.bounds[1] >= label.bounds[3] &&
+  const [width, height] = size;
+  const inViewport = (n, bottom = height) => n.enabled && Array.isArray(n.bounds) &&
+    n.bounds.every(Number.isFinite) && n.bounds[0] >= 0 && n.bounds[1] >= 0 &&
+    n.bounds[2] > n.bounds[0] && n.bounds[3] > n.bounds[1] &&
+    n.bounds[2] <= width && n.bounds[3] <= bottom;
+  const barTop = bottomBarTop(own, size);
+  const content = own.filter(n => inViewport(n, Math.min(height, barTop - 2)));
+  const marketHeader = content.some(n => n.cls === 'View' && !n.clickable && n.text === 'Market');
+  const marketTab = own.some(n => inViewport(n) && n.clickable && n.selected && (n.desc || n.text) === 'Market');
+  if (!marketHeader || !marketTab) return null;
+
+  // Associate each fact with its own label, not unrelated text in a different
+  // column or a row whose accessibility bounds are clipped at the tab bar.
+  const paired = (labels, predicate) => content.some(label => labels.test(label.text) && content.some(n =>
+    predicate(n.text) && n.bounds[1] >= label.bounds[3] &&
     n.bounds[1] - label.bounds[3] <= label.bounds[3] - label.bounds[1] &&
     n.bounds[0] < label.bounds[2] && n.bounds[2] > label.bounds[0]));
-  const mover = own.some(n => n.clickable && / · [−+-]?\d+(?:\.\d+)? bps · .+ · \d+(?:\.\d+)?%$/.test(n.desc || ''));
-  return cashRate || mover;
+  const state = (labels, observed) => paired(labels, observed) ? 'observed'
+    : paired(labels, text => /^(Unavailable|Unknown)$/.test(text)) ? 'unavailable'
+    : paired(labels, text => text === 'Loading') ? 'loading' : 'unobserved';
+  const cashRate = state(/^(Cash rate|Last confirmed cash rate)$/, text => /^\d+(?:\.\d+)?%$/.test(text));
+  const nextDecision = state(/^(Next decision|Awaiting decision)$/, text => /^\d{1,2} [A-Za-z]{3,4} \d{4}$/.test(text));
+  const movements = content.some(n => n.clickable && / · [−+-]?\d+(?:\.\d+)? bps · .+ · \d+(?:\.\d+)?%$/.test(n.desc || ''))
+    ? 'observed' : content.some(n => /^(Movements unavailable)$/.test(n.text)) ? 'unavailable'
+      : content.some(n => /^(No observations|(?:Home loans|Savings|Term deposits) · No observations · \d+ days)$/.test(n.text))
+        ? 'empty' : 'unobserved';
+  return { cashRate, nextDecision, movements };
 }
 
 function launchValue(screen) {
-  const { nodes, step } = screen;
+  const { nodes, step, size } = screen;
   const usable = !errorScreen(nodes) && step.alive !== false && !step.anr && !step.error;
   const ratesShown = usable && parseRows(nodes).length > 0;
-  const marketShown = usable && marketValueShown(nodes);
+  const marketFacts = usable ? marketFactEvidence(nodes, size) : null;
+  const marketShown = Boolean(marketFacts && (marketFacts.cashRate === 'observed' || marketFacts.nextDecision === 'observed' || marketFacts.movements === 'observed'));
   return {
     ratesShown,
     marketShown,
+    marketFacts,
     // The first-content clock cannot establish precisely when a specific
     // Market fact appeared. The matching retained capture supplies only an
     // upper bound; keep it distinct from Rates readiness and quote timings.
@@ -245,6 +264,7 @@ export async function reviewRun(dir, { sample } = {}) {
     const value = launchValue(relaunch);
     firstRun.relaunchValueMs = value.firstValueMs;
     firstRun.relaunchMarketShown = value.marketShown;
+    firstRun.relaunchMarketFacts = value.marketFacts;
     firstRun.relaunchMarketValueObservedByMs = value.marketValueObservedByMs;
     if (firstRun.relaunchValueMs != null && firstRun.relaunchValueMs >= FIRST_VALUE_MINOR_MS) {
       findings.push({ check: 'slow-relaunch', severity: firstRun.relaunchValueMs >= FIRST_VALUE_MAJOR_MS ? 'major' : 'minor', screen: relaunch.name, text: '', at: [0, 0], detail: `${(firstRun.relaunchValueMs / 1000).toFixed(1)} s from relaunch to rates showing` });
@@ -321,6 +341,9 @@ export function summaryLines(r) {
     ? marketValue(r.firstRun.relaunchMarketValueObservedByMs)
     : sec(r.firstRun.relaunchValueMs);
   lines.push(`First value ${firstValue}${r.firstRun.relaunchValueMs !== undefined ? `, relaunch ${relaunchValue}` : ''}, ${r.firstRun.gates.length} gate taps. Taps: ${r.tasks.map(t => `${t.task.toLowerCase()} ${t.taps == null ? 'unknown' : t.taps}`).join(', ')}.`);
+  const describeFacts = facts => `cash rate ${facts.cashRate}; next decision ${facts.nextDecision}; movements ${facts.movements}`;
+  if (r.firstRun.marketFacts) lines.push(`Market launch facts: ${describeFacts(r.firstRun.marketFacts)}.`);
+  if (r.firstRun.relaunchMarketFacts) lines.push(`Market relaunch facts: ${describeFacts(r.firstRun.relaunchMarketFacts)}.`);
   const line = f => `- ${f.severity} | ${f.screen}: ${f.check}${f.text ? ` "${f.text.slice(0, 50)}"` : ''}, ${f.detail} | Fix: ${f.fix}`;
   for (const f of r.findings.filter(f => f.severity === 'major' && !FRUSTRATION.has(f.check)).slice(0, 4)) lines.push(line(f));
   const fr = r.findings.filter(f => FRUSTRATION.has(f.check));

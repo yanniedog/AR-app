@@ -259,7 +259,7 @@ describe('deep performance audit plan', () => {
     }
     for (const id of ['redirect.root.verify', 'redirect.tab-index.verify']) {
       expect(step(id)).toMatchObject({ expectedPath: '/market', expectedSurface: 'market.overview',
-        readiness: expect.arrayContaining(['app', 'redirect', 'local-state']) });
+        readiness: expect.arrayContaining(['app', 'redirect', 'data', 'bank-insights', 'list', 'local-state']) });
     }
     expect(step('search.open')?.readiness).toEqual(expect.arrayContaining(['data', 'suitability', 'list']));
     expect(step('market.open')).toMatchObject({ expectedPath: '/market', expectedSurface: 'market.overview', readiness: expect.arrayContaining(['bank-insights', 'rba-calendar', 'list']) });
