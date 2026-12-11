@@ -1,0 +1,222 @@
+[
+ {
+  "label": "Navigate up",
+  "flags": "tap",
+  "at": [
+   56,
+   141
+  ]
+ },
+ {
+  "label": "Term deposits",
+  "at": [
+   285,
+   141
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   640,
+   141
+  ]
+ },
+ {
+  "label": "All published products",
+  "at": [
+   360,
+   221
+  ]
+ },
+ {
+  "label": "Observed · 11 Dec 2026",
+  "at": [
+   360,
+   281
+  ]
+ },
+ {
+  "label": "Search",
+  "flags": "tap",
+  "at": [
+   386,
+   375
+  ]
+ },
+ {
+  "label": "All published rates · 6,232",
+  "id": "open-published-deposit-tiers",
+  "flags": "tap",
+  "at": [
+   360,
+   499
+  ]
+ },
+ {
+  "label": "All published rates · 6,232",
+  "at": [
+   361,
+   499
+  ]
+ },
+ {
+  "label": "591 / 591 products · 6,232 rates",
+  "id": "published-deposit-count",
+  "at": [
+   360,
+   584
+  ]
+ },
+ {
+  "label": "",
+  "id": "published-deposit-data-b3d4e5ee1bf9beb561045f3e9516a4a284c7ae6cfeb5e3b0abf062029a866aaf",
+  "flags": "scroll",
+  "at": [
+   360,
+   1006
+  ]
+ },
+ {
+  "label": "Term Deposit - Direct · Alex.Bank · 14 rates",
+  "id": "published-deposit-product",
+  "flags": "tap",
+  "at": [
+   360,
+   687
+  ]
+ },
+ {
+  "label": "Term Deposit - Direct · Alex.Bank · 14 rates",
+  "at": [
+   360,
+   687
+  ]
+ },
+ {
+  "label": "Term Deposit - Intermediary · Alex.Bank · 15 rates",
+  "id": "published-deposit-product",
+  "flags": "tap",
+  "at": [
+   360,
+   820
+  ]
+ },
+ {
+  "label": "Term Deposit - Intermediary · Alex.Bank · 15 rates",
+  "at": [
+   360,
+   820
+  ]
+ },
+ {
+  "label": "Term Deposit - Partners · Alex.Bank · 14 rates",
+  "id": "published-deposit-product",
+  "flags": "tap",
+  "at": [
+   360,
+   953
+  ]
+ },
+ {
+  "label": "Term Deposit - Partners · Alex.Bank · 14 rates",
+  "at": [
+   360,
+   953
+  ]
+ },
+ {
+  "label": "AMP Bank GO 12 Month Business Term Deposit · AMP Bank GO · 1 rates",
+  "id": "published-deposit-product",
+  "flags": "tap",
+  "at": [
+   360,
+   1086
+  ]
+ },
+ {
+  "label": "AMP Bank GO 12 Month Business Term Deposit · AMP Bank GO · 1 rates",
+  "at": [
+   360,
+   1086
+  ]
+ },
+ {
+  "label": "AMP Bank GO 12 Month Term Deposit · AMP Bank GO · 1 rates",
+  "id": "published-deposit-product",
+  "flags": "tap",
+  "at": [
+   360,
+   1219
+  ]
+ },
+ {
+  "label": "AMP Bank GO 12 Month Term Deposit · AMP Bank GO · 1 rates",
+  "at": [
+   360,
+   1219
+  ]
+ },
+ {
+  "label": "AMP Bank GO 6 Month Business Term Deposit · AMP Bank GO · 1 rates",
+  "id": "published-deposit-product",
+  "flags": "tap",
+  "at": [
+   360,
+   1339
+  ]
+ },
+ {
+  "label": "AMP Bank GO 6 Month Business Term Deposit · AMP Bank GO · 1 rates",
+  "at": [
+   360,
+   1352
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap,sel",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "sel",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]

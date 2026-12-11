@@ -1,0 +1,222 @@
+[
+ {
+  "label": "Navigate up",
+  "flags": "tap",
+  "at": [
+   56,
+   141
+  ]
+ },
+ {
+  "label": "CLASSIC HOME LOAN VARIABLE 60-80 LVR PI",
+  "at": [
+   318,
+   142
+  ]
+ },
+ {
+  "label": "Share",
+  "flags": "tap",
+  "at": [
+   540,
+   141
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   640,
+   141
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   795
+  ]
+ },
+ {
+  "label": "$200 · Conditions: Unverified",
+  "at": [
+   530,
+   200
+  ]
+ },
+ {
+  "label": "Event fee",
+  "at": [
+   190,
+   242
+  ]
+ },
+ {
+  "label": "$200 · Conditions: Unverified",
+  "at": [
+   530,
+   262
+  ]
+ },
+ {
+  "label": "Event fee",
+  "at": [
+   190,
+   342
+  ]
+ },
+ {
+  "label": "$200 · Conditions: Unverified",
+  "at": [
+   530,
+   362
+  ]
+ },
+ {
+  "label": "Hide Features · 2",
+  "flags": "tap",
+  "at": [
+   360,
+   611
+  ]
+ },
+ {
+  "label": "Features · 2",
+  "at": [
+   328,
+   611
+  ]
+ },
+ {
+  "label": "Early / extra repayments",
+  "at": [
+   190,
+   711
+  ]
+ },
+ {
+  "label": "Conditions apply · Conditions: Unverified",
+  "at": [
+   530,
+   731
+  ]
+ },
+ {
+  "label": "Redraw facility",
+  "at": [
+   190,
+   811
+  ]
+ },
+ {
+  "label": "Conditions apply · Conditions: Unverified",
+  "at": [
+   530,
+   831
+  ]
+ },
+ {
+  "label": "Hide Eligibility · 3",
+  "flags": "tap",
+  "at": [
+   360,
+   1080
+  ]
+ },
+ {
+  "label": "Eligibility · 3",
+  "at": [
+   328,
+   1080
+  ]
+ },
+ {
+  "label": "Minimum age",
+  "at": [
+   190,
+   1180
+  ]
+ },
+ {
+  "label": "18 years",
+  "at": [
+   530,
+   1180
+  ]
+ },
+ {
+  "label": "Individual applicants",
+  "at": [
+   190,
+   1240
+  ]
+ },
+ {
+  "label": "Required",
+  "at": [
+   530,
+   1240
+  ]
+ },
+ {
+  "label": "Residency status",
+  "at": [
+   190,
+   1300
+  ]
+ },
+ {
+  "label": "Australian citizen",
+  "at": [
+   530,
+   1300
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap,sel",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "sel",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]
