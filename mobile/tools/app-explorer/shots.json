@@ -93,7 +93,7 @@
     "name": "bank-behaviour",
     "open": "/bank-behaviour",
     "scroll": 0,
-    "why": "Inspect ranked response timing, recorded pass-through and decision counts or the explicit insufficient-history state."
+    "why": "Labelled bank behaviour cards: name with #rank of total, Time to move, Passed on, Decisions followed; shared latest RBA decision and 28-day window in the header; All products / Matching products scope."
   },
   {
     "name": "settings",
