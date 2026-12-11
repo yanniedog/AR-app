@@ -5,13 +5,13 @@ import { Screen, ScreenContent } from '../src/components/Screen';
 import { AppText, Card } from '../src/components/ui';
 import { SegmentedControl } from '../src/components/controls';
 import { BankCutAnnouncements } from '../src/components/passthrough/BankCutAnnouncements';
-import { BehaviourFacts, useBankBehaviour } from '../src/components/passthrough/BankBehaviour';
+import { BehaviourFacts, latestBehaviourDecision, useBankBehaviour } from '../src/components/passthrough/BankBehaviour';
 import { sectionSegmentOptions } from '../src/data/interests';
 import { useStore } from '../src/data/store';
 import { scalarRouteParam } from '../src/lib/nav';
 import { usePerformanceAuditSurface } from '../src/hooks/usePerformanceAuditReadiness';
 import { isSectionKey } from '../src/lib/sectionKey';
-import { uiLabel, uiJoin, uiProviderName } from '../src/lib/uiCopy';
+import { uiCount, uiDate, uiLabel, uiJoin, uiProviderName } from '../src/lib/uiCopy';
 
 export default function BankBehaviourScreen() {
   const requested = scalarRouteParam(useLocalSearchParams<{ section?: string }>().section);
@@ -27,6 +27,9 @@ export default function BankBehaviourScreen() {
     // A bank without a sustained move has no measured delay.
     return [...ranked].sort((a, b) => (b.days ?? -1) - (a.days ?? -1));
   }, [model, direction, order]);
+  const latest = latestBehaviourDecision(model[direction]);
+  const through = model[direction][0]?.observedThrough ?? null;
+  const ranked = model[direction].filter(row => row.rank != null).length;
   const [laidOut, setLaidOut] = useState(false);
   const edition = useStore(s => s.manifest?.files.bank_history?.sha256 ?? null);
   const revision = [edition, section, direction, scope, order, model.status, model[direction].length].join(':');
@@ -50,15 +53,20 @@ export default function BankBehaviourScreen() {
     ListHeaderComponent={<ScreenContent style={{ paddingBottom: 16 }}><View style={{ gap: 12 }}>
       <SegmentedControl value={section} onChange={setSection} options={sectionSegmentOptions()} />
       <SegmentedControl value={direction} onChange={setDirection} options={[{ value: 'hike', label: 'RBA rises' }, { value: 'cut', label: 'RBA cuts' }]} />
-      <SegmentedControl value={scope} onChange={setScope} options={[{ value: 'bank', label: 'Bank-wide' }, { value: 'matching', label: 'Matching products' }]} />
+      <SegmentedControl value={scope} onChange={setScope} options={[{ value: 'bank', label: 'All products' }, { value: 'matching', label: 'Matching products' }]} />
       {rows.length > 0 ? <><SegmentedControl value={order} onChange={setOrder} options={[
         { value: 'first', label: 'Fastest first' }, { value: 'last', label: 'Slowest first' },
       ]} />
-      <AppText variant="small" color="textMuted">{uiJoin('Advertised rates', ' · ', model[direction][0]?.observedThrough ? 'Decision in progress' : '28-day estimates')}</AppText></> : null}
+      <AppText variant="small" color="textMuted">{through
+        ? uiJoin('Decision in progress', ' · ', uiDate(latest), ' · ', 'Through', ' ', uiDate(through))
+        : uiJoin('Latest RBA decision', ' · ', uiDate(latest), ' · ', '28-day window')}</AppText></> : null}
     </View></ScreenContent>}
     renderItem={({ item }) => <View style={{ paddingHorizontal: 16, paddingBottom: 8 }}><Card variant="outlined" style={{ gap: 6 }}>
-      <AppText weight="700">{uiJoin(item.rank == null ? null : uiJoin(item.rank, ' · '), uiProviderName(item))}</AppText>
-      <BehaviourFacts row={item} />
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
+        <AppText weight="700" style={{ flexShrink: 1 }}>{uiProviderName(item)}</AppText>
+        {item.rank == null ? null : <AppText variant="small" color="textMuted">{uiJoin('#', uiCount(item.rank), ' ', 'of', ' ', uiCount(ranked))}</AppText>}
+      </View>
+      <BehaviourFacts row={item} sharedDecision={latest} />
     </Card></View>}
     ListFooterComponent={model[direction].length > 0 && direction === 'cut' && scope === 'bank' ? <ScreenContent><BankCutAnnouncements section={section} /></ScreenContent> : null}
     ListEmptyComponent={<ScreenContent>{direction === 'cut' && scope === 'bank' ? <BankCutAnnouncements section={section} /> : null}<AppText variant="small" color="textMuted">{uiLabel('Advertised rates')}{uiLabel(' · ')}{uiLabel(model.status === 'loading' ? 'Loading' : model.status === 'unavailable' ? 'Observations unavailable' : 'Insufficient history')}</AppText></ScreenContent>}
