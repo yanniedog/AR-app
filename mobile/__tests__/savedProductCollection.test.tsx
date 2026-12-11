@@ -21,6 +21,8 @@ import { EMPTY_PROFILE } from '../src/data/profile';
 import { installMandatoryEligibility } from '../src/data/eligibilityGate';
 import { setSuitabilityAllowed } from '../src/data/suitabilityGate';
 import { ensurePermissions } from '../src/data/notifications';
+import { useLogoReadiness } from '../src/hooks/useLogoReadiness';
+import { isVerifiedSavedComparisonSelection } from '../src/lib/savedAuditSelection';
 import { usePerformanceAuditSurface } from '../src/hooks/usePerformanceAuditReadiness';
 import { openProduct, openCompare } from '../src/lib/nav';
 import { useMortgageComparison, clearMortgageComparison } from '../src/data/mortgageComparison';
@@ -55,8 +57,8 @@ jest.mock('../src/hooks/useSuitabilityRevision', () => ({ useSuitabilityRevision
 jest.mock('../src/hooks/useUserRateScenario', () => ({ useUserRateScenario: () => ({ scenario: mockScenario, storageStatus: 'ready' }) }));
 jest.mock('../src/hooks/useUndoSnackbar', () => ({ useUndoSnackbar: () => ({ snack: null, showUndo: jest.fn(), undo: jest.fn() }) }));
 jest.mock('../src/hooks/usePerformanceAuditReadiness', () => ({ usePerformanceAuditSurface: jest.fn() }));
-jest.mock('../src/hooks/useLogoReadiness', () => ({ useLogoReadiness: (_revision: string, ids: string[]) => ({ ready: true,
-  expectedCount: ids.length, terminalCount: ids.length, fallbackCount: 0, onLogoRenderStateChange: jest.fn() }) }));
+jest.mock('../src/hooks/useLogoReadiness', () => ({ useLogoReadiness: jest.fn((_revision: string, ids: string[]) => ({ ready: true,
+  expectedCount: ids.length, terminalCount: ids.length, fallbackCount: 0, onLogoRenderStateChange: jest.fn() })) }));
 jest.mock('../src/components/ui', () => ({ AppText: 'AppText', Button: 'Button', Card: 'Card', Row: 'Row',
   Disclosure: 'Disclosure', SectionHeading: 'SectionHeading', androidRipple: () => undefined }));
 jest.mock('../src/components/Screen', () => ({ Screen: 'Screen', ScreenScrollView: 'ScreenScrollView' }));
@@ -574,28 +576,45 @@ test('Saved compare readiness follows the rendered exact cards and selection cha
   mockState.trackedRates = mockState.savedRates.map((ref: SavedRateRef) => makeTrackedRate(ref));
   const tree = mount(<MyRates />);
   const surface = () => jest.mocked(usePerformanceAuditSurface).mock.calls.map(call => call[0]).filter(value => value.id === 'saved.list').at(-1)!;
+  const logoScope = () => jest.mocked(useLogoReadiness).mock.calls.at(-1)![0];
   const probe = (id: string) => surface().probes!.find(p => p.id === id);
   const [firstToken, secondToken] = [first, second].map(row => `${row.rate_index}#${row.product_key}`);
   try {
     expect(probe('saved.logos')).toMatchObject({ expectedCount: 3, actualCount: 3, status: 'ready' });
     const normalRevision = surface().renderRevision;
-    act(() => { surface().actions!['saved.compare.mode'](); });
+    let receipt: unknown;
+    act(() => { receipt = surface().actions!['saved.compare.mode'](); });
+    expect(isVerifiedSavedComparisonSelection('saved.compare.mode', undefined, receipt)).toBe(false);
     expect(surface().renderRevision).not.toBe(normalRevision);
     expect(tree.root.findAllByType('SwipeableRow').flatMap(cardsIn)).toHaveLength(2);
     expect(probe('saved.items')).toMatchObject({ expectedCount: 2, actualCount: 2 });
     expect(probe('saved.logos')).toMatchObject({ expectedCount: 2, actualCount: 2, status: 'ready' });
     const selectionRevision = surface().renderRevision;
+    const selectionLogoScope = logoScope();
     const refused = surface().actions!['saved.compare.select.0']({ selectionToken: `${productOnly.rate_index}#${productOnly.product_key}` });
     expect(refused).toHaveProperty('unavailableReason');
     expect(surface().renderRevision).toBe(selectionRevision);
-    act(() => { surface().actions!['saved.compare.select.0']({ selectionToken: firstToken }); });
+    act(() => { receipt = surface().actions!['saved.compare.select.0']({ selectionToken: firstToken }); });
+    expect(isVerifiedSavedComparisonSelection('saved.compare.select.0', firstToken, receipt)).toBe(false);
     expect(surface().renderRevision).not.toBe(selectionRevision);
+    expect(logoScope()).toBe(selectionLogoScope);
     const firstSelected = surface().renderRevision;
     act(() => { surface().actions!['saved.compare.select.1']({ selectionToken: secondToken }); });
     expect(surface().renderRevision).not.toBe(firstSelected);
+    const bothSelected = surface().renderRevision;
+    expect(logoScope()).toBe(selectionLogoScope);
+    act(() => { receipt = surface().actions!['saved.compare.mode'](); });
+    expect(isVerifiedSavedComparisonSelection('saved.compare.mode', undefined, receipt)).toBe(true);
+    for (const [index, token] of [firstToken, secondToken].entries()) {
+      const action = 'saved.compare.select.' + index;
+      act(() => { receipt = surface().actions![action]({ selectionToken: token }); });
+      expect(isVerifiedSavedComparisonSelection(action, token, receipt)).toBe(true);
+      expect(surface().renderRevision).toBe(bothSelected);
+      expect(logoScope()).toBe(selectionLogoScope);
+    }
     act(() => { surface().actions!['saved.compare.open'](); });
     expect(openCompare).toHaveBeenCalledWith([firstToken, secondToken]);
-    act(() => { surface().actions!['saved.compare.mode'](); });
+    act(() => tree.root.findAllByType('SectionHeading').find(node => node.props.title === 'Saved rates')!.props.action.props.onPress());
     expect(probe('saved.logos')).toMatchObject({ expectedCount: 3, actualCount: 3, status: 'ready' });
   } finally { act(() => tree.unmount()); }
 });
@@ -621,4 +640,28 @@ test('Saved audit cannot invoke a comparison control hidden by an insufficient e
     expect(surface().actions!['saved.compare.open']()).toHaveProperty('unavailableReason');
     expect(openCompare).not.toHaveBeenCalled();
   } finally { act(() => tree.unmount()); }
+});
+
+
+test('Saved audit explicitly rejects mixed categories without showing a blocking alert', () => {
+  const first = retainedCoverage.examples.find(example => example.section === 'TD')!.row as RateRow;
+  const second = retainedCoverage.examples.find(example => example.section === 'Mortgage')!.row as RateRow;
+  mockState.core.sections.TD.rates = [first];
+  mockState.core.sections.Mortgage.rates = [second];
+  mockState.savedRates = [makeSavedRateRef(first), makeSavedRateRef(second)];
+  mockState.trackedRates = mockState.savedRates.map((ref: SavedRateRef) => makeTrackedRate(ref));
+  const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+  const tree = mount(<MyRates />);
+  const surface = () => jest.mocked(usePerformanceAuditSurface).mock.calls.map(call => call[0]).filter(value => value.id === 'saved.list').at(-1)!;
+  const [firstToken, secondToken] = [first, second].map(row => `${row.rate_index}#${row.product_key}`);
+  try {
+    act(() => { surface().actions!['saved.compare.mode'](); });
+    act(() => { surface().actions!['saved.compare.select.0']({ selectionToken: firstToken }); });
+    const revision = surface().renderRevision;
+    expect(surface().actions!['saved.compare.select.1']({ selectionToken: secondToken }))
+      .toMatchObject({ unavailableReason: 'Saved comparison selection rejected: category_mismatch' });
+    expect(surface().renderRevision).toBe(revision);
+    expect(alert).not.toHaveBeenCalled();
+    expect(surface().actions!['saved.compare.open']()).toHaveProperty('unavailableReason');
+  } finally { act(() => tree.unmount()); alert.mockRestore(); }
 });
