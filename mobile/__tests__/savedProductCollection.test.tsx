@@ -13,7 +13,7 @@ import { SegmentedControl } from '../src/components/controls';
 import { SavedRateActions } from '../src/components/product/SavedRateActions';
 import { COMPACT_ROW } from '../src/components/product/compactProductRow';
 import { WordBubbleProvider } from '../src/components/WordBubble';
-import { makeSavedRateRef } from '../src/data/savedRates';
+import { makeSavedRateRef, type SavedRateRef } from '../src/data/savedRates';
 import { formatRate } from '../src/data/format';
 import { loadTrackedRatesSecure, makeTrackedRate, queueTrackedRatesSecureSave } from '../src/data/trackedRates';
 import { normalizeUserRateScenario } from '../src/data/userRateScenario';
@@ -26,6 +26,7 @@ import { openProduct, openCompare } from '../src/lib/nav';
 import { useMortgageComparison, clearMortgageComparison } from '../src/data/mortgageComparison';
 import { rateConditionFixture } from '../testUtils/rateConditions';
 import retainedBankRates from './fixtures/public_rates/history-rich-producer-6d33142.json';
+import retainedCoverage from './fixtures/product-coverage-20260929.json';
 import type { HistoricalBankRateCatalogue } from '../src/data/historicalBankRateCatalogueWire';
 import type { RateRow } from '../src/types';
 
@@ -103,8 +104,7 @@ function retainedDepositRow(section: 'Savings' | 'TD', productName: string) {
 }
 
 test.each([false, true])('Saved audit fixture restores date storage when an edit was queued (%s)', async (editWhileMounted) => {
-  const original = retainedDepositRow('TD', 'AMP Bank Term Deposit');
-  const offer = retainedDepositRow('TD', 'AMP Bank GO 12 Month Term Deposit');
+  const [original, offer] = retainedCoverage.examples.filter(example => example.section === 'TD').map(example => example.row as RateRow);
   mockState.core.sections.TD.rates = [original, offer];
   const ref = makeSavedRateRef(original, 'product');
   const date = retainedBankRates.run_dates.at(-1)!;
@@ -117,7 +117,9 @@ test.each([false, true])('Saved audit fixture restores date storage when an edit
   const actions = jest.mocked(usePerformanceAuditSurface).mock.calls.at(-1)![0].actions!;
   try {
     const beforeInstall = writes.mock.calls.length;
-    act(() => { actions['saved.fixture.ensure-exact-pair']({ selectionTokens: [original.product_key, offer.product_key] }); });
+    let fixtureReceipt: unknown;
+    act(() => { fixtureReceipt = actions['saved.fixture.ensure-exact-pair']({ selectionTokens: [original, offer].map(row => `${row.rate_index}#${row.product_key}`) }); });
+    expect(fixtureReceipt).toMatchObject({ fixtureReady: true });
     expect(mockState.savedRates.map((saved: { productKey: string }) => saved.productKey)).toEqual([original.product_key, offer.product_key]);
     expect(writes.mock.calls).toHaveLength(beforeInstall);
     if (editWhileMounted) await queueTrackedRatesSecureSave([]);
@@ -561,4 +563,62 @@ test('product-scoped save on an indexed offer row toggles the product-wide alert
     expect(tree.root.findByType(IconAction).props.active).toBe(true);
     expect(alert).not.toHaveBeenCalled();
   } finally { act(() => tree.unmount()); alert.mockRestore(); }
+});
+
+
+test('Saved compare readiness follows the rendered exact cards and selection changes on retained published rates', () => {
+  const retained = retainedCoverage.examples.filter(example => example.section === 'TD').slice(0, 3).map(example => example.row as RateRow);
+  const [first, second, productOnly] = retained;
+  mockState.core.sections.TD.rates = retained;
+  mockState.savedRates = [makeSavedRateRef(first), makeSavedRateRef(second), makeSavedRateRef(productOnly, 'product')];
+  mockState.trackedRates = mockState.savedRates.map((ref: SavedRateRef) => makeTrackedRate(ref));
+  const tree = mount(<MyRates />);
+  const surface = () => jest.mocked(usePerformanceAuditSurface).mock.calls.map(call => call[0]).filter(value => value.id === 'saved.list').at(-1)!;
+  const probe = (id: string) => surface().probes!.find(p => p.id === id);
+  const [firstToken, secondToken] = [first, second].map(row => `${row.rate_index}#${row.product_key}`);
+  try {
+    expect(probe('saved.logos')).toMatchObject({ expectedCount: 3, actualCount: 3, status: 'ready' });
+    const normalRevision = surface().renderRevision;
+    act(() => { surface().actions!['saved.compare.mode'](); });
+    expect(surface().renderRevision).not.toBe(normalRevision);
+    expect(tree.root.findAllByType('SwipeableRow').flatMap(cardsIn)).toHaveLength(2);
+    expect(probe('saved.items')).toMatchObject({ expectedCount: 2, actualCount: 2 });
+    expect(probe('saved.logos')).toMatchObject({ expectedCount: 2, actualCount: 2, status: 'ready' });
+    const selectionRevision = surface().renderRevision;
+    const refused = surface().actions!['saved.compare.select.0']({ selectionToken: `${productOnly.rate_index}#${productOnly.product_key}` });
+    expect(refused).toHaveProperty('unavailableReason');
+    expect(surface().renderRevision).toBe(selectionRevision);
+    act(() => { surface().actions!['saved.compare.select.0']({ selectionToken: firstToken }); });
+    expect(surface().renderRevision).not.toBe(selectionRevision);
+    const firstSelected = surface().renderRevision;
+    act(() => { surface().actions!['saved.compare.select.1']({ selectionToken: secondToken }); });
+    expect(surface().renderRevision).not.toBe(firstSelected);
+    act(() => { surface().actions!['saved.compare.open'](); });
+    expect(openCompare).toHaveBeenCalledWith([firstToken, secondToken]);
+    act(() => { surface().actions!['saved.compare.mode'](); });
+    expect(probe('saved.logos')).toMatchObject({ expectedCount: 3, actualCount: 3, status: 'ready' });
+  } finally { act(() => tree.unmount()); }
+});
+
+test('Saved audit cannot invoke a comparison control hidden by an insufficient exact pair', () => {
+  const [first, second] = retainedCoverage.examples.filter(example => example.section === 'TD').map(example => example.row as RateRow);
+  mockState.core.sections.TD.rates = [first, second];
+  mockState.savedRates = [makeSavedRateRef(first), makeSavedRateRef(second, 'product')];
+  mockState.trackedRates = mockState.savedRates.map((ref: SavedRateRef) => makeTrackedRate(ref));
+  const tree = mount(<MyRates />);
+  const surface = () => jest.mocked(usePerformanceAuditSurface).mock.calls.map(call => call[0]).filter(value => value.id === 'saved.list').at(-1)!;
+  try {
+    const heading = tree.root.findAllByType('SectionHeading').find(node => node.props.title === 'Saved rates')!;
+    expect(heading.props.action).toBeUndefined();
+    const revision = surface().renderRevision;
+    const before = mockState.savedRates;
+    expect(surface().actions!['saved.fixture.ensure-exact-pair']({
+      selectionTokens: [`${first.rate_index}#${first.product_key}`, second.product_key],
+    })).toHaveProperty('unavailableReason');
+    expect(mockState.savedRates).toBe(before);
+    expect(surface().actions!['saved.compare.mode']()).toHaveProperty('unavailableReason');
+    expect(surface().renderRevision).toBe(revision);
+    expect(surface().actions!['saved.compare.open']()).toHaveProperty('unavailableReason');
+    expect(openCompare).not.toHaveBeenCalled();
+  } finally { act(() => tree.unmount()); }
 });

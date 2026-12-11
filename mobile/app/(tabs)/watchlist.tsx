@@ -51,6 +51,7 @@ import { useSuitabilityRevision } from '../../src/hooks/useSuitabilityRevision';
 import { useUndoSnackbar } from '../../src/hooks/useUndoSnackbar';
 import { useUserRateScenario } from '../../src/hooks/useUserRateScenario';
 import { openCompare, openProduct } from '../../src/lib/nav';
+import { OpaquePerformanceAuditRenderRevision } from '../../src/lib/performanceAuditReadiness';
 import { scheduleAfterInteractions } from '../../src/lib/yieldToUi';
 import {
   auditActionString,
@@ -170,15 +171,25 @@ export default function MyRates() {
     () => ({ core, details, manifest, coreIntegrity }),
     [core, coreIntegrity, details, manifest],
   );
-  const comparisonTokens = useMemo(() => new Set(items.flatMap(item => {
+  const eligibleComparisonToken = useCallback((item: ResolvedSavedRate): string | null => {
     const token = savedComparisonToken(item);
-    if (!token) return [];
-    if (item.section === 'Mortgage') return [token];
+    if (!token) return null;
+    if (item.section === 'Mortgage') return token;
     const balance = item.section === 'TD' ? termDepositBalance : savingsBalance;
-    if (!depositInputValid[item.section]) return [];
+    if (!depositInputValid[item.section]) return null;
     return balance === null || depositBalanceFitsListedTier(item.row, balance, item.section, rateConditionContext)
-      ? [token] : [];
-  })), [depositInputValid, items, rateConditionContext, savingsBalance, termDepositBalance]);
+      ? token : null;
+  }, [depositInputValid, rateConditionContext, savingsBalance, termDepositBalance]);
+  const comparisonTokens = useMemo(() => new Set(items.flatMap(item => {
+    const token = eligibleComparisonToken(item);
+    return token ? [token] : [];
+  })), [eligibleComparisonToken, items]);
+  // Comparison mode intentionally omits product-only and ineligible saves.
+  // The rendered list and its audit denominator must use the same membership.
+  const visibleItems = useMemo(() => selectMode ? items.filter(item => {
+    const token = savedComparisonToken(item);
+    return token !== null && comparisonTokens.has(token);
+  }) : items, [comparisonTokens, items, selectMode]);
   const activeSelection = useMemo(() => selected.filter(token => comparisonTokens.has(token)), [comparisonTokens, selected]);
   useEffect(() => {
     setSelected(current => current.every(token => comparisonTokens.has(token))
@@ -415,8 +426,21 @@ export default function MyRates() {
   const ensureExactPair = useCallback((...args: unknown[]) => {
     const tokens = auditActionStrings(args, 'selectionTokens');
     const rows = mandatoryEligibleRows(tokens.map(findExactRow).filter((row): row is RateRow => row != null));
-    if (rows.length < 2 || rows.length !== tokens.length) {
+    if (!core || tokens.length !== 2 || new Set(tokens).size !== 2 || rows.length !== 2 ||
+      rows.some(row => row.exact_alert_eligible === false || (!row.public_offer_id && !Number.isInteger(row.rate_index)))) {
       return { unavailableReason: 'The selected exact comparison pair is absent from the eligible current catalogue' };
+    }
+    const additions = rows.map(row => makeSavedRateRef(row, 'rate'));
+    // Validate what this device will actually resolve and render before
+    // changing Saved. A product-only or out-of-balance fixture must not claim
+    // to provide the two exact controls required by the following journey.
+    const resolved = resolveSavedRates(core, additions, publicCatalogue,
+      section => publicRateScenario(section, scenario, profileFilters));
+    const comparable = resolved.map(eligibleComparisonToken);
+    if (resolved.length !== 2 || resolved[0].section !== resolved[1].section ||
+      mandatoryEligibleRows(resolved.map(item => item.row)).length !== 2 ||
+      !tokens.every(token => comparable.includes(token))) {
+      return { unavailableReason: 'The selected exact comparison pair is not available in Saved under the current criteria' };
     }
     auditSavedFixtureSnapshot ??= {
       savedRates: JSON.parse(JSON.stringify(useStore.getState().savedRates)) as SavedRateRef[],
@@ -427,10 +451,6 @@ export default function MyRates() {
     useStore.setState((state) => {
       const fixtureKeys = new Set(rows.map((row) => row.product_key));
       const retained = state.savedRates.filter((ref) => !fixtureKeys.has(ref.productKey));
-      const additions = rows.map((row) => makeSavedRateRef(
-        row,
-        row.public_offer_id || Number.isInteger(row.rate_index) ? 'rate' : 'product',
-      ));
       const next = [...retained, ...additions];
       return {
         savedRates: next,
@@ -442,7 +462,7 @@ export default function MyRates() {
     // store state. User-entered dates stay in SecureStore; the run's durable
     // rollback journal restores the real Saved state even after interruption.
     return { fixtureReady: true, selectionTokens: tokens };
-  }, [findExactRow]);
+  }, [core, eligibleComparisonToken, findExactRow, profileFilters, publicCatalogue, scenario]);
   const restoreSavedFixture = useCallback(() => {
     const snapshot = auditSavedFixtureSnapshot;
     if (!snapshot) return;
@@ -460,22 +480,39 @@ export default function MyRates() {
       return queueTrackedRatesSecureSave(snapshot.trackedRates);
     }
   }, []);
+  const toggleAuditCompareMode = useCallback(() => {
+    if (!selectMode && comparisonTokens.size < 2) {
+      return { unavailableReason: 'Fewer than two comparable saved rates are available' };
+    }
+    toggleCompareMode();
+  }, [comparisonTokens, selectMode, toggleCompareMode]);
   const selectAuditToken = useCallback((...args: unknown[]) => {
     const token = auditActionString(args, 'selectionToken');
-    if (token) toggleSelection(token);
-  }, [toggleSelection]);
+    if (!selectMode || !token || !comparisonTokens.has(token)) {
+      return { unavailableReason: 'The exact saved rate is not available in comparison selection' };
+    }
+    toggleSelection(token);
+  }, [comparisonTokens, selectMode, toggleSelection]);
   const openSelectedCompare = useCallback(() => {
-    if (activeSelection.length < 2) return undefined;
+    if (!selectMode || activeSelection.length < 2) {
+      return { unavailableReason: 'Fewer than two exact saved rates are selected' };
+    }
     openCompare(activeSelection);
     return { expectedPath: '/compare' };
-  }, [activeSelection]);
+  }, [activeSelection, selectMode]);
   const coreRevision = core ? `${core.run_date}:${coreSha}` : null;
-  const savedRenderRevision = `${coreRevision ?? 'none'}:${positions.length}:${items.length}:${unavailableRefs.length}:${subscriptions.length}`;
+  const savedRenderTracker = useRef(new OpaquePerformanceAuditRenderRevision());
+  // Selection changes are real rendered state changes even when the number
+  // of saved rows is unchanged. Keep saved identities private in the tracker.
+  const savedRenderRevision = savedRenderTracker.current.update([coreRevision,
+    positions.length, visibleItems.map(({ ref }) => ref.id), unavailableRefs.map(ref => ref.id),
+    subscriptions.length, selectMode, activeSelection]);
   const savedLogoIds = useMemo(
-    () => items.map(({ ref }) => `saved:${ref.id}`),
-    [items],
+    () => visibleItems.map(({ ref }) => `saved:${ref.id}`),
+    [visibleItems],
   );
-  const savedLogos = useLogoReadiness(savedRenderRevision, savedLogoIds);
+  // Selection-only changes do not invalidate already measured logo identities.
+  const savedLogos = useLogoReadiness(JSON.stringify([coreRevision, savedLogoIds]), savedLogoIds);
   const openSavedProduct = useCallback(({ ref, row }: ResolvedSavedRate) => {
     if (ref.scope === 'product') openProduct(row.product_key);
     else if (row.public_programme_id) openProduct(row.product_key, row.rate_index, row.public_programme_id);
@@ -493,12 +530,12 @@ export default function MyRates() {
     'saved.open': () => undefined,
     'saved.product.open': openSavedProductForAudit,
     'saved.fixture.ensure-exact-pair': ensureExactPair,
-    'saved.compare.mode': toggleCompareMode,
+    'saved.compare.mode': toggleAuditCompareMode,
     'saved.compare.select.0': selectAuditToken,
     'saved.compare.select.1': selectAuditToken,
     'saved.compare.open': openSelectedCompare,
     'saved.fixture.restore': restoreSavedFixture,
-  }), [openSavedProductForAudit, ensureExactPair, openSelectedCompare, restoreSavedFixture, selectAuditToken, toggleCompareMode]);
+  }), [openSavedProductForAudit, ensureExactPair, openSelectedCompare, restoreSavedFixture, selectAuditToken, toggleAuditCompareMode]);
   usePerformanceAuditSurface({
     id: 'saved.list',
     routeKey: '/watchlist',
@@ -519,8 +556,8 @@ export default function MyRates() {
         id: 'saved.items',
         kind: 'list',
         status: core && contentReady ? 'ready' : 'pending',
-        expectedCount: items.length,
-        actualCount: items.length,
+        expectedCount: visibleItems.length,
+        actualCount: visibleItems.length,
       },
       {
         id: 'saved.logos',
@@ -705,10 +742,7 @@ export default function MyRates() {
           </Card>
         ) : null}
         {SECTION_ORDER.map((groupSection) => {
-          const sectionItems = items.filter(item => {
-            const token = savedComparisonToken(item);
-            return item.section === groupSection && (!selectMode || token !== null && comparisonTokens.has(token));
-          });
+          const sectionItems = visibleItems.filter(item => item.section === groupSection);
           if (!sectionItems.length) return null;
           return (
             <View key={groupSection} style={{ gap: 8 }}>
