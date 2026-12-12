@@ -61,8 +61,8 @@
   {
     "name": "projections",
     "open": "/projections",
-    "scroll": 0,
-    "why": "Mortgage projection inputs: balance and Years remaining finish above the Variable rate and Fixed rate strip, with 48 dp controls and no premature validation on a blank fixed period"
+    "scroll": 1,
+    "why": "Mortgage projection inputs: the route crawl captures Current interest rate and Current loan balance separately; this scrolled shot verifies Years remaining, Variable/Fixed and Regular repayment are separate from their next controls, with 48 dp targets, no premature validation on a blank fixed period, and no overlapping private input touch areas"
   },
   {
     "name": "product-facts",
