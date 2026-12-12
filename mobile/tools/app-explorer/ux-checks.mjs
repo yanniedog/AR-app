@@ -200,14 +200,18 @@ function overlap({ screen, app }) {
   const out = [];
   // Private EditText values and descriptions are redacted from the hierarchy.
   // Their geometry still proves whether distinct enabled touch areas collide.
-  const input = n => n.cls === 'EditText' && n.clickable && n.enabled;
+  const touchable = n => n.clickable && n.enabled;
+  const input = n => n.cls === 'EditText' && touchable(n);
   const labelled = n => n.text || (n.clickable && n.desc);
-  const items = app.filter(n => (labelled(n) || input(n)) && area(n.bounds) > 0);
+  // An anonymous native control is still a touch target. Only use its
+  // geometry for input collisions; do not expand ordinary text overlaps.
+  const items = app.filter(n => (labelled(n) || touchable(n)) && area(n.bounds) > 0);
+  const overlapLabel = n => n.cls === 'EditText' ? 'EditText' : labelled(n) ? label(n) : (n.cls || 'Control');
   for (let i = 0; i < items.length; i++) {
     for (let j = i + 1; j < items.length; j++) {
       const a = items[i];
       const b = items[j];
-      const inputCollision = (input(a) || input(b)) && a.clickable && a.enabled && b.clickable && b.enabled;
+      const inputCollision = (input(a) || input(b)) && touchable(a) && touchable(b);
       if (!inputCollision && (!labelled(a) || !labelled(b) || (a.text === b.text && a.desc === b.desc))) continue;
       if (contains(a.bounds, b.bounds) || contains(b.bounds, a.bounds)) continue;
       const x = inter(a.bounds, b.bounds);
@@ -216,7 +220,7 @@ function overlap({ screen, app }) {
       const ratio = ia / Math.min(area(a.bounds), area(b.bounds));
       if (ratio >= LIMITS.overlapRatio) {
         out.push({
-          check: 'overlap', severity: 'major', screen, text: `${input(a) ? 'EditText' : label(a)} / ${input(b) ? 'EditText' : label(b)}`, at: centre(x),
+          check: 'overlap', severity: 'major', screen, text: `${overlapLabel(a)} / ${overlapLabel(b)}`, at: centre(x),
           detail: `${Math.round(ratio * 100)}% of the smaller box overlaps${inputCollision ? ' (input touch target)' : ''}`,
         });
       }

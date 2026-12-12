@@ -3,7 +3,7 @@ import { PerformanceAuditReadinessRegistry } from '../src/lib/performanceAuditRe
 import { buildProjectionAuditJourneyScenario } from '../src/lib/performanceAuditScenario';
 import { buildLifecycleProjection } from '../src/data/projections';
 import React from 'react';
-import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { StyleSheet, TextInput, View, type StyleProp, type ViewStyle } from 'react-native';
 import TestRenderer, { act, type ReactTestRenderer } from 'react-test-renderer';
 import { normalizeUserRateScenario } from '../src/data/userRateScenario';
 import { usePerformanceAuditSurface } from '../src/hooks/usePerformanceAuditReadiness';
@@ -101,7 +101,7 @@ test('buildProjectionAuditJourneyScenario produces a ready Mortgage projection f
 
 type LayoutNode = {
   type: unknown;
-  props: { label?: string; style?: StyleProp<ViewStyle> };
+  props: { label?: string; style?: StyleProp<ViewStyle>; accessibilityLabel?: string; accessibilityValue?: { text?: string }; onPress?: () => void; value?: string };
   findAll(predicate: (node: LayoutNode) => boolean): LayoutNode[];
   findAllByType(type: unknown): LayoutNode[];
 };
@@ -132,10 +132,42 @@ test.each([360, 1024])('projection fields keep intrinsic height at %s dp', async
       if (width === 360) {
         expect(layout.flexDirection).not.toBe('row');
         expect(layout.flexWrap).toBeUndefined();
+        expect(StyleSheet.flatten(views[1].props.style)).toMatchObject({ flexBasis: 'auto', flexGrow: 0, flexShrink: 0 });
       } else {
         expect(layout).toMatchObject({ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-start' });
         expect(StyleSheet.flatten(views[1].props.style)).toMatchObject({ flexBasis: 160, flexGrow: 1 });
       }
+    }
+  } finally {
+    mockDimensions.width = oldWidth;
+    if (tree) act(() => tree.unmount());
+  }
+});
+
+
+// Regression for both the group wrapper and the workspace's responsive
+// columns: their style may change, but the mounted CurrencyInput must not.
+test('currency unit and displayed balance survive crossing the wide breakpoint in both directions', async () => {
+  const oldWidth = mockDimensions.width;
+  mockDimensions.width = 360;
+  let tree!: LayoutTree;
+  try {
+    await act(async () => { tree = TestRenderer.create(<ProjectionWorkspace />) as LayoutTree; });
+    const balanceField = () => tree.root.findAll(node => typeof node.type === 'function' && node.type.name === 'NumericField')
+      .find(node => node.props.label === 'Current loan balance')!;
+    const unit = () => balanceField().findAll(node => node.props.accessibilityLabel === 'Amount unit' && typeof node.props.onPress === 'function')[0]!;
+    const input = () => balanceField().findAllByType(TextInput)[0];
+    expect(unit().props.accessibilityValue?.text).toBe('K');
+    expect(input().props.value).toBe('600');
+    await act(async () => { unit().props.onPress!(); });
+    expect(unit().props.accessibilityValue?.text).toBe('M');
+    const amountInMillions = input().props.value;
+    expect(amountInMillions).toBe('0.6');
+    for (const width of [1024, 360]) {
+      mockDimensions.width = width;
+      await act(async () => { tree.update(<ProjectionWorkspace />); });
+      expect(unit().props.accessibilityValue?.text).toBe('M');
+      expect(input().props.value).toBe(amountInMillions);
     }
   } finally {
     mockDimensions.width = oldWidth;

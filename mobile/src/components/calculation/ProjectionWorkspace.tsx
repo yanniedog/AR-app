@@ -121,10 +121,9 @@ const intrinsicFieldStyle: ViewStyle = { flexGrow: 0, flexShrink: 0, flexBasis: 
 // Only the horizontal wrappers participate in width allocation. The fields
 // within them, and every stacked field, keep their content-defined height.
 function ProjectionFieldGroup({ wide, children }: { wide: boolean; children: React.ReactElement[] }) {
-  if (!wide) return <View style={{ gap: 10 }}>{children}</View>;
-  return <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-start', gap: 10 }}>
+  return <View style={wide ? { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-start', gap: 10 } : { gap: 10 }}>
     {React.Children.map(children, child => (
-      <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: 160, minWidth: 0 }}>{child}</View>
+      <View style={wide ? { flexGrow: 1, flexShrink: 1, flexBasis: 160, minWidth: 0 } : intrinsicFieldStyle}>{child}</View>
     ))}
   </View>;
 }
@@ -1105,14 +1104,12 @@ export function ProjectionWorkspace() {
         </Card>
       ) : null}
       {target.status !== 'available' ? <SegmentedControl options={SECTION_OPTIONS} value={section} onChange={changeSection} /> : null}
-      {wide ? (
-        <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 16 }}>
-          <View style={{ flex: 0.9, gap: 12 }}>{basicFields}{advancedFields}</View>
-          <View style={{ flex: 1.25 }}>{chartCard}</View>
-        </View>
-      ) : (
-        <View style={{ gap: 12 }}>{basicFields}{advancedFields}{chartCard}</View>
-      )}
+      {/* Keep the field and chart instances mounted when the layout changes
+          width. Currency units, draft text and blur state belong to them. */}
+      <View style={wide ? { flexDirection: 'row', alignItems: 'flex-start', gap: 16 } : { gap: 12 }}>
+        <View style={wide ? { flex: 0.9, gap: 12 } : { gap: 12 }}>{basicFields}{advancedFields}</View>
+        <View style={wide ? { flex: 1.25 } : undefined}>{chartCard}</View>
+      </View>
       {target.status === 'available' && section !== 'Mortgage' ? (
         <Card style={{ gap: 8 }}>
           <SelectedCalculationTarget target={target} scenario={scenario} constraint={targetConstraint} rateConditionContext={rateConditionContext} />
