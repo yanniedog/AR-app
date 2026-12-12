@@ -126,6 +126,7 @@ export interface CoverageFailure {
 export interface PayloadCoverage {
   /** Producer's exhaustive source-to-published exclusions; verified by app health. */
   payload_accounting?: unknown;
+  provider_observations?: readonly { provider_uid?: string; state?: string; prd_availability?: string }[];
   schema_version?: number;
   /** Canonical producer observation date. */
   observed_on?: string;
@@ -139,6 +140,15 @@ export interface PayloadCoverage {
   failures?: CoverageFailure[];
   counts?: {
     brands_observed?: number;
+    provider_counts_source?: string;
+    providers_registered?: number;
+    providers_attempted?: number;
+    providers_succeeded?: number;
+    providers_complete?: number;
+    providers_empty?: number;
+    providers_prd_unavailable?: number;
+    providers_with_products?: number;
+    providers_with_published_rates?: number;
     providers_failed?: number;
     providers_partial?: number;
     products?: number;
