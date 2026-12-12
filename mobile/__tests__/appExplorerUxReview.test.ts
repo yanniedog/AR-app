@@ -41,7 +41,14 @@ function review(screens: Record<string, N[]>, steps: Record<string, unknown>[] =
     productDuplicates: { sourceRecordsRemoved: number | null; visible: { extraRows: number | null; evidence: { occurrences: number }[] } };
     findings: { check: string; severity: string; detail: string; fix: string; text: string }[];
     rubric: { key: string; score: number }[]; summaryLines: string[]; screens: number;
-    tasks: { task: string; taps: number | null; ms: number | null }[]; firstRun: { firstValueMs: number | null };
+    tasks: { task: string; taps: number | null; ms: number | null }[]; firstRun: {
+      firstValueMs: number | null; ratesShown: boolean; marketShown: boolean;
+      marketValueObservedByMs: number | null;
+      marketFacts: { cashRate: string; nextDecision: string; movements: string } | null;
+      relaunchValueMs?: number | null; relaunchMarketShown?: boolean;
+      relaunchMarketValueObservedByMs?: number | null;
+      relaunchMarketFacts?: { cashRate: string; nextDecision: string; movements: string } | null;
+    };
   };
 }
 
@@ -483,4 +490,34 @@ test('distinguishes repeated visible rows from collapsed, clipped and overlappin
   // seen in two successive captures. Count the extras once for each group.
   expect(result.visible.evidence.map(group => group.occurrences)).toEqual([4, 3]);
   expect(result.visible.extraRows).toBe(5);
+});
+
+it('recognises the actual Market launch and relaunch without inventing a priced Rates latency', () => {
+  const retained = JSON.parse(fs.readFileSync(path.join(dir, 'testdata', '48635708470-market-launch.json'), 'utf8'));
+  const [launch, relaunch] = retained.captures;
+  const r = review({ 'open-app': launch.hierarchy.nodes, 'cold-start': relaunch.hierarchy.nodes },
+    [{ ...launch.step, slug: '001-open-app' }, { ...relaunch.step, slug: '002-cold-start' }], { size: launch.hierarchy.size });
+  expect(retained.apk).toBe('app-v1.0.531');
+  expect(r.firstRun).toMatchObject({
+    ratesShown: false, marketShown: true, firstValueMs: null,
+    marketValueObservedByMs: launch.step.waitedMs,
+    relaunchMarketShown: true, relaunchValueMs: null, relaunchMarketValueObservedByMs: relaunch.step.waitedMs,
+    marketFacts: { cashRate: 'observed', nextDecision: 'unavailable', movements: 'observed' },
+    relaunchMarketFacts: { cashRate: 'observed', nextDecision: 'unavailable', movements: 'observed' },
+  });
+  expect(checks(r)).not.toContain('no-first-value');
+  expect(r.summaryLines.join('\n')).toContain('Market fact observed by 22.7 s (capture upper bound)');
+  expect(r.summaryLines.join('\n')).toContain('Market launch facts: cash rate observed; next decision unavailable; movements observed.');
+  // A real Market header/tab without its captured fact nodes is insufficient.
+  // This verifies the predicate still fails closed when fact evidence is absent.
+  const headerOnly = launch.hierarchy.nodes.filter((n: N) => (n.text || n.desc) === 'Market');
+  const missing = review({ 'open-app': headerOnly }, [launch.step]);
+  expect(checks(missing)).toContain('no-first-value');
+  // The second mover's actual captured bounds end immediately above the tab
+  // bar. Its accessible description includes a rate, but it is a clipped row.
+  const clippedMover = launch.hierarchy.nodes.find((n: N) => n.clickable && n.desc?.includes('ME Bank - ME Go ·'));
+  expect(clippedMover.bounds[3]).toBe(1392);
+  const clipped = review({ 'open-app': [...headerOnly, clippedMover] }, [launch.step], { size: launch.hierarchy.size });
+  expect(clipped.firstRun.marketFacts).toEqual({ cashRate: 'unobserved', nextDecision: 'unobserved', movements: 'unobserved' });
+  expect(checks(clipped)).toContain('no-first-value');
 });
