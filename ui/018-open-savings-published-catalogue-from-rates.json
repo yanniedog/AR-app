@@ -1,0 +1,231 @@
+[
+ {
+  "label": "Navigate up",
+  "flags": "tap",
+  "at": [
+   56,
+   141
+  ]
+ },
+ {
+  "label": "Savings accounts",
+  "at": [
+   317,
+   141
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   640,
+   141
+  ]
+ },
+ {
+  "label": "All published products",
+  "at": [
+   360,
+   221
+  ]
+ },
+ {
+  "label": "Observed · 11 Dec 2026",
+  "at": [
+   360,
+   281
+  ]
+ },
+ {
+  "label": "Search",
+  "flags": "tap",
+  "at": [
+   386,
+   375
+  ]
+ },
+ {
+  "label": "All published rates · 2,165",
+  "id": "open-published-deposit-tiers",
+  "flags": "tap",
+  "at": [
+   360,
+   499
+  ]
+ },
+ {
+  "label": "All published rates · 2,165",
+  "at": [
+   361,
+   499
+  ]
+ },
+ {
+  "label": "729 / 729 products · 2,165 rates",
+  "id": "published-deposit-count",
+  "at": [
+   360,
+   584
+  ]
+ },
+ {
+  "label": "",
+  "id": "published-deposit-data-358b8558aac557cff8f0488be44da9415e8dd1e79b89eb1540b65b723f638e00",
+  "flags": "scroll",
+  "at": [
+   360,
+   1006
+  ]
+ },
+ {
+  "label": "AFG Alpha Offset Account · AFG Home Loans Alpha · 1 rates",
+  "id": "published-deposit-product",
+  "flags": "tap",
+  "at": [
+   360,
+   687
+  ]
+ },
+ {
+  "label": "AFG Alpha Offset Account · AFG Home Loans Alpha · 1 rates",
+  "at": [
+   360,
+   687
+  ]
+ },
+ {
+  "label": "Savings · Alex.Bank · 1 rates",
+  "id": "published-deposit-product",
+  "flags": "tap",
+  "at": [
+   360,
+   801
+  ]
+ },
+ {
+  "label": "Savings · Alex.Bank · 1 rates",
+  "at": [
+   360,
+   802
+  ]
+ },
+ {
+  "label": "AMP Cash Manager · AMP - My AMP · 4 rates",
+  "id": "published-deposit-product",
+  "flags": "tap",
+  "at": [
+   360,
+   916
+  ]
+ },
+ {
+  "label": "AMP Cash Manager · AMP - My AMP · 4 rates",
+  "at": [
+   360,
+   916
+  ]
+ },
+ {
+  "label": "AMP Offset Deposit Account · AMP - My AMP · 1 rates",
+  "id": "published-deposit-product",
+  "flags": "tap",
+  "at": [
+   360,
+   1049
+  ]
+ },
+ {
+  "label": "AMP Offset Deposit Account · AMP - My AMP · 1 rates",
+  "at": [
+   360,
+   1049
+  ]
+ },
+ {
+  "label": "AMP Bank GO Business Save · AMP Bank GO · 3 rates",
+  "id": "published-deposit-product",
+  "flags": "tap",
+  "at": [
+   360,
+   1182
+  ]
+ },
+ {
+  "label": "AMP Bank GO Business Save · AMP Bank GO · 3 rates",
+  "at": [
+   360,
+   1182
+  ]
+ },
+ {
+  "label": "AMP Bank GO Everyday Account · AMP Bank GO · 1 rates",
+  "id": "published-deposit-product",
+  "flags": "tap",
+  "at": [
+   360,
+   1315
+  ]
+ },
+ {
+  "label": "AMP Bank GO Everyday Account · AMP Bank GO · 1 rates",
+  "at": [
+   360,
+   1315
+  ]
+ },
+ {
+  "label": "AMP Bank GO Everyday Business Account · AMP Bank GO · 1 rates",
+  "id": "published-deposit-product",
+  "flags": "tap",
+  "at": [
+   360,
+   1387
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap,sel",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "sel",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]

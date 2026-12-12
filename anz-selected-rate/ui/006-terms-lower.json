@@ -1,0 +1,264 @@
+[
+ {
+  "label": "Navigate up",
+  "flags": "tap",
+  "at": [
+   56,
+   141
+  ]
+ },
+ {
+  "label": "ANZ Advance Notice Term Deposit",
+  "at": [
+   318,
+   142
+  ]
+ },
+ {
+  "label": "Share",
+  "flags": "tap",
+  "at": [
+   540,
+   141
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   640,
+   141
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   795
+  ]
+ },
+ {
+  "label": "Hide Rate details",
+  "flags": "tap",
+  "at": [
+   360,
+   226
+  ]
+ },
+ {
+  "label": "Rate details",
+  "at": [
+   328,
+   206
+  ]
+ },
+ {
+  "label": "Rate type",
+  "at": [
+   164,
+   291
+  ]
+ },
+ {
+  "label": "Fixed",
+  "at": [
+   504,
+   291
+  ]
+ },
+ {
+  "label": "Term",
+  "at": [
+   164,
+   343
+  ]
+ },
+ {
+  "label": "2 mo",
+  "at": [
+   504,
+   343
+  ]
+ },
+ {
+  "label": "Balance",
+  "at": [
+   164,
+   395
+  ]
+ },
+ {
+  "label": "Unknown",
+  "at": [
+   504,
+   395
+  ]
+ },
+ {
+  "label": "Interest paid",
+  "at": [
+   164,
+   447
+  ]
+ },
+ {
+  "label": "Monthly",
+  "at": [
+   504,
+   447
+  ]
+ },
+ {
+  "label": "Availability",
+  "at": [
+   164,
+   499
+  ]
+ },
+ {
+  "label": "Eligibility unverified",
+  "at": [
+   504,
+   499
+  ]
+ },
+ {
+  "label": "Eligibility",
+  "at": [
+   164,
+   551
+  ]
+ },
+ {
+  "label": "Published · 4",
+  "at": [
+   504,
+   551
+  ]
+ },
+ {
+  "label": "Eligibility unverified",
+  "at": [
+   360,
+   703
+  ]
+ },
+ {
+  "label": "Conditions",
+  "at": [
+   360,
+   791
+  ]
+ },
+ {
+  "label": "Conditions",
+  "at": [
+   164,
+   843
+  ]
+ },
+ {
+  "label": "Unverified",
+  "at": [
+   504,
+   843
+  ]
+ },
+ {
+  "label": "Eligibility",
+  "at": [
+   164,
+   895
+  ]
+ },
+ {
+  "label": "Unassessed",
+  "at": [
+   504,
+   895
+  ]
+ },
+ {
+  "label": "Hide Fees · 1",
+  "flags": "tap",
+  "at": [
+   360,
+   1060
+  ]
+ },
+ {
+  "label": "Fees · 1",
+  "at": [
+   328,
+   1060
+  ]
+ },
+ {
+  "label": "Withdrawal fee",
+  "at": [
+   190,
+   1160
+  ]
+ },
+ {
+  "label": "$30 · Conditions: Unverified",
+  "at": [
+   530,
+   1180
+  ]
+ },
+ {
+  "label": "Hide Features · 1",
+  "flags": "tap",
+  "at": [
+   360,
+   1379
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap,sel",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]

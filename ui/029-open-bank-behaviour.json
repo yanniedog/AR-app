@@ -1,0 +1,333 @@
+[
+ {
+  "label": "Navigate up",
+  "flags": "tap",
+  "at": [
+   56,
+   141
+  ]
+ },
+ {
+  "label": "Bank behaviour",
+  "at": [
+   294,
+   141
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   640,
+   141
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   795
+  ]
+ },
+ {
+  "label": "Home loans",
+  "flags": "tap,sel",
+  "at": [
+   134,
+   293
+  ]
+ },
+ {
+  "label": "Home loans",
+  "at": [
+   133,
+   291
+  ]
+ },
+ {
+  "label": "Savings",
+  "flags": "tap",
+  "at": [
+   360,
+   293
+  ]
+ },
+ {
+  "label": "Savings",
+  "at": [
+   360,
+   291
+  ]
+ },
+ {
+  "label": "Term deposits",
+  "flags": "tap",
+  "at": [
+   587,
+   293
+  ]
+ },
+ {
+  "label": "Term deposits",
+  "at": [
+   586,
+   291
+  ]
+ },
+ {
+  "label": "RBA rises",
+  "flags": "tap,sel",
+  "at": [
+   190,
+   413
+  ]
+ },
+ {
+  "label": "RBA rises",
+  "at": [
+   190,
+   411
+  ]
+ },
+ {
+  "label": "RBA cuts",
+  "flags": "tap",
+  "at": [
+   530,
+   413
+  ]
+ },
+ {
+  "label": "RBA cuts",
+  "at": [
+   530,
+   411
+  ]
+ },
+ {
+  "label": "All products",
+  "flags": "tap,sel",
+  "at": [
+   190,
+   533
+  ]
+ },
+ {
+  "label": "All products",
+  "at": [
+   190,
+   531
+  ]
+ },
+ {
+  "label": "Matching products",
+  "flags": "tap",
+  "at": [
+   530,
+   533
+  ]
+ },
+ {
+  "label": "Matching products",
+  "at": [
+   530,
+   531
+  ]
+ },
+ {
+  "label": "Fastest first",
+  "flags": "tap,sel",
+  "at": [
+   190,
+   653
+  ]
+ },
+ {
+  "label": "Fastest first",
+  "at": [
+   190,
+   651
+  ]
+ },
+ {
+  "label": "Slowest first",
+  "flags": "tap",
+  "at": [
+   530,
+   653
+  ]
+ },
+ {
+  "label": "Slowest first",
+  "at": [
+   530,
+   651
+  ]
+ },
+ {
+  "label": "Latest RBA decision · 3 Nov 2026 · 28-day window",
+  "at": [
+   360,
+   745
+  ]
+ },
+ {
+  "label": "Border Bank",
+  "at": [
+   121,
+   854
+  ]
+ },
+ {
+  "label": "#1 of 74",
+  "at": [
+   636,
+   854
+  ]
+ },
+ {
+  "label": "Time to move",
+  "at": [
+   119,
+   914
+  ]
+ },
+ {
+  "label": "Same day",
+  "at": [
+   618,
+   914
+  ]
+ },
+ {
+  "label": "Passed on",
+  "at": [
+   97,
+   973
+  ]
+ },
+ {
+  "label": "113% · Above full",
+  "at": [
+   581,
+   973
+  ]
+ },
+ {
+  "label": "Decisions followed",
+  "at": [
+   150,
+   1022
+  ]
+ },
+ {
+  "label": "1 of 1",
+  "at": [
+   652,
+   1022
+  ]
+ },
+ {
+  "label": "Bank of China",
+  "at": [
+   132,
+   1163
+  ]
+ },
+ {
+  "label": "#2 of 74",
+  "at": [
+   636,
+   1163
+  ]
+ },
+ {
+  "label": "Time to move",
+  "at": [
+   119,
+   1223
+  ]
+ },
+ {
+  "label": "2 days",
+  "at": [
+   642,
+   1223
+  ]
+ },
+ {
+  "label": "Passed on",
+  "at": [
+   97,
+   1282
+  ]
+ },
+ {
+  "label": "111% · Above full",
+  "at": [
+   581,
+   1282
+  ]
+ },
+ {
+  "label": "Decisions followed",
+  "at": [
+   150,
+   1331
+  ]
+ },
+ {
+  "label": "1 of 1",
+  "at": [
+   652,
+   1331
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap,sel",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "sel",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]

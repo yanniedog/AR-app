@@ -1,0 +1,492 @@
+
+===== 001-cold-start =====
+12-12 04:19:29.041 W/australianrates( 5158): Known variants: atom, sandybridge, silvermont, goldmont, goldmont-plus, tremont, kabylake, default
+12-12 04:19:29.041 W/australianrates( 5158): Unexpected CPU variant for x86: x86_64.
+12-12 04:19:29.042 E/australianrates( 5158): Not starting debugger since process cannot load the jdwp agent.
+12-12 04:19:29.422 W/SoLoader( 5158): Initializing SoLoader: 0
+12-12 04:19:29.422 W/SoLoader( 5158): Previously recorded 0 base apk paths.
+12-12 04:19:29.422 W/SoLoader( 5158): Recording new base apk path: /data/app/~~Wyof68O2Q9cUtYOatuv84w==/com.eyex.australianrates-4lkmypKxaD-YhUMJnrreyw==/base.apk
+12-12 04:19:29.427 W/SoLoader( 5158): SoLoader initialized: 8
+12-12 04:19:29.507 W/unknown:BridgelessReact( 5158): ReactHost{0}.attachSurface(surfaceId = 0)
+12-12 04:19:29.507 W/unknown:BridgelessReact( 5158): ReactHost{0}.getJSBundleLoader()
+12-12 04:19:29.507 W/unknown:BridgelessReact( 5158): ReactHost{0}.getOrCreateReactContext(): Creating BridgelessReactContext
+12-12 04:19:29.507 W/unknown:BridgelessReact( 5158): ReactHost{0}.getOrCreateReactInstanceTask()
+12-12 04:19:29.507 W/unknown:BridgelessReact( 5158): ReactHost{0}.getOrCreateReactInstanceTask(): Start
+12-12 04:19:29.507 W/unknown:BridgelessReact( 5158): ReactHost{0}.startSurface(surfaceId = 0): Schedule
+12-12 04:19:29.508 W/unknown:BridgelessReact( 5158): ReactHost{0}.getOrCreateReactInstanceTask(): Creating ReactInstance
+12-12 04:19:29.529 W/unknown:BridgelessReact( 5158): ReactHost{0}.onHostResume(activity)
+12-12 04:19:29.530 W/unknown:BridgelessReact( 5158): ReactContext.onHostResume()
+12-12 04:19:29.544 W/OpenGLRenderer( 5158): Unknown dataspace 0
+12-12 04:19:29.581 W/OpenGLRenderer( 5158): Failed to initialize 101010-2 format, error = EGL_SUCCESS
+12-12 04:19:29.593 W/unknown:BridgelessReact( 5158): ReactHost{0}.getOrCreateReactInstanceTask(): Loading JS Bundle
+12-12 04:19:29.644 W/unknown:ViewManagerPropertyUpdater( 5158): Could not find generated setter for class com.th3rdwave.safeareacontext.SafeAreaProviderManager
+12-12 04:19:29.645 W/unknown:BridgelessReact( 5158): ReactHost{0}.getOrCreateReactInstanceTask(): Calling DevSupportManagerBase.onNewReactContextCreated(reactContext)
+12-12 04:19:29.646 W/unknown:BridgelessReact( 5158): ReactHost{0}.startSurface(surfaceId = 0): Execute
+12-12 04:19:29.647 W/unknown:ViewManagerPropertyUpdater( 5158): Could not find generated setter for class com.facebook.react.uimanager.U
+12-12 04:19:29.647 W/unknown:ViewManagerPropertyUpdater( 5158): Could not find generated setter for class com.swmansion.rnscreens.ScreenFooterManager
+12-12 04:19:29.647 W/unknown:ViewManagerPropertyUpdater( 5158): Could not find generated setter for class com.swmansion.rnscreens.SearchBarManager
+12-12 04:19:29.648 W/unknown:ViewManagerPropertyUpdater( 5158): Could not find generated setter for class com.swmansion.rnscreens.ModalScreenViewManager
+12-12 04:19:29.648 W/unknown:ViewManagerPropertyUpdater( 5158): Could not find generated setter for class com.swmansion.rnscreens.ScreenContainerViewManager
+12-12 04:19:29.648 W/unknown:ViewManagerPropertyUpdater( 5158): Could not find generated setter for class com.swmansion.rnscreens.gamma.tabs.TabScreenViewManager
+12-12 04:19:29.648 W/unknown:ViewManagerPropertyUpdater( 5158): Could not find generated setter for class com.swmansion.rnscreens.gamma.tabs.TabsHostViewManager
+12-12 04:19:29.649 W/unknown:ViewManagerPropertyUpdater( 5158): Could not find generated setter for class com.swmansion.rnscreens.ScreenContentWrapperManager
+12-12 04:19:29.649 W/unknown:ViewManagerPropertyUpdater( 5158): Could not find generated setter for class com.swmansion.rnscreens.ScreenStackHeaderConfigViewManager
+12-12 04:19:29.649 W/unknown:ViewManagerPropertyUpdater( 5158): Could not find generated setter for class com.th3rdwave.safeareacontext.SafeAreaViewManager
+12-12 04:19:29.649 W/unknown:ViewManagerPropertyUpdater( 5158): Could not find generated setter for class expo.modules.kotlin.views.GroupViewManagerWrapper
+12-12 04:19:29.650 W/unknown:ViewManagerPropertyUpdater( 5158): Could not find generated setter for class com.swmansion.rnscreens.ScreenStackHeaderSubviewManager
+12-12 04:19:29.650 W/unknown:ViewManagerPropertyUpdater( 5158): Could not find generated setter for class com.swmansion.rnscreens.ScreenStackViewManager
+12-12 04:19:29.650 W/unknown:ViewManagerPropertyUpdater( 5158): Could not find generated setter for class com.swmansion.rnscreens.ScreenViewManager
+12-12 04:19:29.650 W/unknown:ViewManagerPropertyUpdater( 5158): Could not find generated setter for class com.th3rdwave.safeareacontext.p
+12-12 04:19:29.653 W/unknown:BridgelessReact( 5158): ReactContext.onHostResume()
+12-12 04:19:29.654 W/unknown:BridgelessReact( 5158): ReactHost{0}.getOrCreateReactInstanceTask(): Executing ReactInstanceEventListeners
+12-12 04:19:29.656 W/unknown:ViewManagerPropertyUpdater( 5158): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$DefsViewManager
+12-12 04:19:29.656 W/unknown:ViewManagerPropertyUpdater( 5158): Could not find generated setter for class com.horcrux.svg.VirtualViewManager$c
+12-12 04:19:29.658 W/unknown:ViewManagerPropertyUpdater( 5158): Could not find generated setter for class com.facebook.react.views.safeareaview.ReactSafeAreaViewManager
+12-12 04:19:29.658 W/unknown:ViewManagerPropertyUpdater( 5158): Could not find generated setter for class com.facebook.react.views.safeareaview.c
+12-12 04:19:29.658 W/unknown:ViewManagerPropertyUpdater( 5158): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$FeMergeManager
+12-12 04:19:29.659 W/unknown:ViewManagerPropertyUpdater( 5158): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$FeGaussianBlurManager
+12-12 04:19:29.659 W/unknown:ViewManagerPropertyUpdater( 5158): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$LinearGradientManager
+12-12 04:19:29.660 W/unknown:ViewManagerPropertyUpdater( 5158): Could not find generated setter for class com.facebook.react.views.progressbar.ReactProgressBarViewManager
+12-12 04:19:29.660 W/unknown:ViewManagerPropertyUpdater( 5158): Could not find generated setter for class com.facebook.react.views.progressbar.b
+12-12 04:19:29.660 W/unknown:ViewManagerPropertyUpdater( 5158): Could not find generated setter for class com.facebook.react.views.scroll.ReactHorizontalScrollViewManager
+12-12 04:19:29.661 W/unknown:ViewManagerPropertyUpdater( 5158): Could not find generated setter for class com.facebook.react.views.text.ReactTextViewManager
+12-12 04:19:29.661 W/unknown:ViewManagerPropertyUpdater( 5158): Could not find generated setter for class com.facebook.react.views.text.k
+12-12 04:19:29.661 W/unknown:ViewManagerPropertyUpdater( 5158): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$FeColorMatrixManager
+12-12 04:19:29.662 W/unknown:ViewManagerPropertyUpdater( 5158): Could not find generated setter for class com.facebook.react.views.scroll.ReactHorizontalScrollContainerViewManager
+12-12 04:19:29.662 W/unknown:ViewManagerPropertyUpdater( 5158): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$ClipPathViewManager
+12-12 04:19:29.663 W/unknown:ViewManagerPropertyUpdater( 5158): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$PatternManager
+12-12 04:19:29.663 W/unknown:ViewManagerPropertyUpdater( 5158): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$SymbolManager
+12-12 04:19:29.664 W/unknown:ViewManagerPropertyUpdater( 5158): Could not find generated setter for class com.facebook.react.views.view.ReactViewManager
+12-12 04:19:29.664 W/unknown:ViewManagerPropertyUpdater( 5158): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$FeBlendManager
+12-12 04:19:29.664 W/unknown:ViewManagerPropertyUpdater( 5158): Could not find generated setter for class com.horcrux.svg.SvgViewManager
+12-12 04:19:29.665 W/unknown:ViewManagerPropertyUpdater( 5158): Could not find generated setter for class com.facebook.react.views.switchview.ReactSwitchManager
+12-12 04:19:29.665 W/unknown:ViewManagerPropertyUpdater( 5158): Could not find generated setter for class com.facebook.react.views.switchview.d
+12-12 04:19:29.665 W/unknown:ViewManagerPropertyUpdater( 5158): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$UseViewManager
+12-12 04:19:29.666 W/unknown:ViewManagerPropertyUpdater( 5158): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$CircleViewManager
+12-12 04:19:29.666 W/unknown:ViewManagerPropertyUpdater( 5158): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$TSpanViewManager
+12-12 04:19:29.667 W/unknown:ViewManagerPropertyUpdater( 5158): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$FilterManager
+12-12 04:19:29.667 W/unknown:ViewManagerPropertyUpdater( 5158): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$MarkerManager
+12-12 04:19:29.668 W/unknown:ViewManagerPropertyUpdater( 5158): Could not find generated setter for class com.swmansion.gesturehandler.react.RNGestureHandlerButtonViewManager
+12-12 04:19:29.669 W/unknown:ViewManagerPropertyUpdater( 5158): Could not find generated setter for class com.facebook.react.views.modal.ReactModalHostManager
+12-12 04:19:29.669 W/unknown:ViewManagerPropertyUpdater( 5158): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$ForeignObjectManager
+12-12 04:19:29.671 W/unknown:ViewManagerPropertyUpdater( 5158): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$EllipseViewManager
+12-12 04:19:29.671 W/unknown:ViewManagerPropertyUpdater( 5158): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$LineViewManager
+12-12 04:19:29.672 W/unknown:ViewManagerPropertyUpdater( 5158): Could not find generated setter for class com.facebook.react.views.text.frescosupport.FrescoBasedReactTextInlineImageViewManager
+12-12 04:19:29.672 W/unknown:ViewManagerPropertyUpdater( 5158): Could not find generated setter for class com.facebook.react.views.text.frescosupport.a
+12-12 04:19:29.672 W/unknown:ViewManagerPropertyUpdater( 5158): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$FeFloodManager
+12-12 04:19:29.672 W/unknown:ViewManagerPropertyUpdater( 5158): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$GroupViewManager
+12-12 04:19:29.673 W/unknown:ViewManagerPropertyUpdater( 5158): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$ImageViewManager
+12-12 04:19:29.673 W/unknown:ViewManagerPropertyUpdater( 5158): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$TextViewManager
+12-12 04:19:29.674 W/unknown:ViewManagerPropertyUpdater( 5158): Could not find generated setter for class com.facebook.react.views.image.ReactImageManager
+12-12 04:19:29.674 W/unknown:ViewManagerPropertyUpdater( 5158): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$FeCompositeManager
+12-12 04:19:29.674 W/unknown:ViewManagerPropertyUpdater( 5158): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$RadialGradientManager
+12-12 04:19:29.675 W/unknown:ViewManagerPropertyUpdater( 5158): Could not find generated setter for class com.facebook.react.views.unimplementedview.ReactUnimplementedViewManager
+12-12 04:19:29.675 W/unknown:ViewManagerPropertyUpdater( 5158): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$MaskManager
+12-12 04:19:29.676 W/unknown:ViewManagerPropertyUpdater( 5158): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$RectViewManager
+12-12 04:19:29.676 W/unknown:ViewManagerPropertyUpdater( 5158): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$TextPathViewManager
+12-12 04:19:29.677 W/unknown:ViewManagerPropertyUpdater( 5158): Could not find generated setter for class com.facebook.react.views.scroll.ReactScrollViewManager
+12-12 04:19:29.677 W/unknown:ViewManagerPropertyUpdater( 5158): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$FeOffsetManager
+12-12 04:19:29.678 W/unknown:ViewManagerPropertyUpdater( 5158): Could not find generated setter for class com.facebook.react.views.drawer.ReactDrawerLayoutManager
+12-12 04:19:29.678 W/unknown:ViewManagerPropertyUpdater( 5158): Could not find generated setter for class com.facebook.react.views.text.ReactVirtualTextViewManager
+12-12 04:19:29.678 W/unknown:ViewManagerPropertyUpdater( 5158): Could not find generated setter for class com.facebook.react.views.text.t
+12-12 04:19:29.678 W/unknown:ViewManagerPropertyUpdater( 5158): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$PathViewManager
+12-12 04:19:29.679 W/unknown:ViewManagerPropertyUpdater( 5158): Could not find generated setter for class com.facebook.react.views.swiperefresh.SwipeRefreshLayoutManager
+12-12 04:19:29.679 W/unknown:ViewManagerPropertyUpdater( 5158): Could not find generated setter for class com.facebook.react.views.text.ReactRawTextManager
+12-12 04:19:29.679 W/unknown:ViewManagerPropertyUpdater( 5158): Could not find generated setter for class com.facebook.react.views.text.f
+12-12 04:19:29.679 W/unknown:ViewManagerPropertyUpdater( 5158): Could not find generated setter for class com.facebook.react.views.textinput.ReactTextInputManager
+12-12 04:19:29.680 W/unknown:ViewManagerPropertyUpdater( 5158): Could not find generated setter for class com.facebook.react.views.textinput.F
+12-12 04:19:29.681 W/unknown:ViewManagerPropertyUpdater( 5158): Could not find generated setter for class com.swmansion.gesturehandler.react.RNGestureHandlerRootViewManager
+12-12 04:19:29.683 W/b       ( 5158): [WARNING] Bridgeless doesn't support CatalystInstance. Accessing an API that's not part of the new architecture is not encouraged usage.
+12-12 04:19:29.759 I/ReactNativeJS( 5158): Running "main"
+12-12 04:19:29.906 W/[RNScreens]( 5158): backTitle prop is not available on Android
+12-12 04:19:29.906 W/[RNScreens]( 5158): backTitleFontFamily prop is not available on Android
+12-12 04:19:29.906 W/[RNScreens]( 5158): backTitleVisible prop is not available on Android
+12-12 04:19:29.906 W/[RNScreens]( 5158): disableBackButtonMenu prop is not available on Android
+12-12 04:19:29.906 W/[RNScreens]( 5158): largeTitleFontFamily prop is not available on Android
+12-12 04:19:29.906 W/[RNScreens]( 5158): largeTitleFontWeight prop is not available on Android
+12-12 04:19:29.906 W/[RNScreens]( 5158): largeTitleHideShadow prop is not available on Android
+12-12 04:19:29.907 W/[RNScreens]( 5158): backTitleVisible prop is not available on Android
+12-12 04:19:29.907 W/[RNScreens]( 5158): largeTitleFontWeight prop is not available on Android
+12-12 04:19:29.907 W/[RNScreens]( 5158): largeTitleHideShadow prop is not available on Android
+12-12 04:19:29.911 W/unknown:ReactNative( 5158): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-12 04:19:29.942 W/unknown:ReactNative( 5158): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-12 04:19:29.972 W/ReactNativeJS( 5158): `new NativeEventEmitter()` was called with a non-null argument without the required `addListener` method.
+12-12 04:19:29.972 W/ReactNativeJS( 5158): `new NativeEventEmitter()` was called with a non-null argument without the required `removeListeners` method.
+12-12 04:19:30.107 W/unknown:ReactNative( 5158): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-12 04:19:30.118 W/australianrates( 5158): Entry not found
+12-12 04:19:30.118 W/ziparchive( 5158): Unable to open '/data/app/~~LZPT4WNqal3FapWEmOPLBQ==/com.google.android.trichromelibrary_567263637-d-WX5G-ibrtB8uQJZN3KgQ==/TrichromeLibrary.dm': No such file or directory
+12-12 04:19:30.210 W/unknown:ReactNative( 5158): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-12 04:19:32.128 W/australianrates( 5158): Cleared Reference was only reachable from finalizer (only reported once)
+12-12 04:19:32.142 W/System  ( 5158): A resource failed to call release. 
+12-12 04:19:33.942 W/ReactNativeJS( 5158): [AR info] payload-run-date: shown=2026-12-11 core=29125221865aa1163f87e22fc701259bb6f2e75b4adbc6b64b03e7be6e156e3f
+12-12 04:19:34.069 W/unknown:ReactNative( 5158): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-12 04:19:35.014 W/System  ( 5158): A resource failed to call close. 
+12-12 04:19:36.258 W/unknown:ReactNative( 5158): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-12 04:19:41.355 W/System  ( 5158): A resource failed to call close. 
+12-12 04:19:41.358 W/System  ( 5158): A resource failed to call close. 
+12-12 04:19:41.455 W/unknown:WrappingUtils( 5158): Don't know how to round that drawable: com.facebook.react.views.image.g$b@564fc94
+12-12 04:19:41.456 W/unknown:WrappingUtils( 5158): Don't know how to round that drawable: com.facebook.react.views.image.g$b@f6cd33d
+12-12 04:19:41.458 W/unknown:WrappingUtils( 5158): Don't know how to round that drawable: com.facebook.react.views.image.g$b@7e0b732
+12-12 04:19:41.459 W/unknown:WrappingUtils( 5158): Don't know how to round that drawable: com.facebook.react.views.image.g$b@52b6c83
+12-12 04:19:41.460 W/unknown:WrappingUtils( 5158): Don't know how to round that drawable: com.facebook.react.views.image.g$b@edf4e00
+12-12 04:19:41.571 W/unknown:WrappingUtils( 5158): Don't know how to round that drawable: com.facebook.react.views.image.g$b@2d86639
+12-12 04:19:41.572 W/unknown:WrappingUtils( 5158): Don't know how to round that drawable: com.facebook.react.views.image.g$b@e5f147e
+12-12 04:19:41.573 W/unknown:WrappingUtils( 5158): Don't know how to round that drawable: com.facebook.react.views.image.g$b@e2e4ddf
+12-12 04:19:41.588 W/unknown:WrappingUtils( 5158): Don't know how to round that drawable: com.facebook.react.views.image.g$b@eeb4a2c
+12-12 04:19:41.590 W/unknown:WrappingUtils( 5158): Don't know how to round that drawable: com.facebook.react.views.image.g$b@4d02cf5
+12-12 04:19:41.591 W/unknown:WrappingUtils( 5158): Don't know how to round that drawable: com.facebook.react.views.image.g$b@4d3fa8a
+12-12 04:19:41.591 W/unknown:WrappingUtils( 5158): Don't know how to round that drawable: com.facebook.react.views.image.g$b@553e8fb
+12-12 04:19:41.592 W/unknown:WrappingUtils( 5158): Don't know how to round that drawable: com.facebook.react.views.image.g$b@2d8dd18
+12-12 04:19:41.594 W/unknown:WrappingUtils( 5158): Don't know how to round that drawable: com.facebook.react.views.image.g$b@243a371
+12-12 04:19:41.604 W/unknown:WrappingUtils( 5158): Don't know how to round that drawable: com.facebook.react.views.image.g$b@cff3556
+12-12 04:19:41.605 W/unknown:WrappingUtils( 5158): Don't know how to round that drawable: com.facebook.react.views.image.g$b@16e19d7
+12-12 04:19:41.606 W/unknown:WrappingUtils( 5158): Don't know how to round that drawable: com.facebook.react.views.image.g$b@549bc48
+12-12 04:19:41.608 W/unknown:WrappingUtils( 5158): Don't know how to round that drawable: com.facebook.react.views.image.g$b@8d15433
+12-12 04:19:41.611 W/unknown:WrappingUtils( 5158): Don't know how to round that drawable: com.facebook.react.views.image.g$b@abafce8
+12-12 04:19:41.621 W/unknown:WrappingUtils( 5158): Don't know how to round that drawable: com.facebook.react.views.image.g$b@ba1e67
+12-12 04:19:41.622 W/unknown:WrappingUtils( 5158): Don't know how to round that drawable: com.facebook.react.views.image.g$b@f2c8414
+12-12 04:19:41.625 W/unknown:WrappingUtils( 5158): Don't know how to round that drawable: com.facebook.react.views.image.g$b@403a03
+===== 002-browse-open =====
+12-12 04:19:49.372 W/System  ( 5158): A resource failed to call close. 
+12-12 04:19:49.424 W/unknown:BridgelessReact( 5158): ReactContext.onHostPause()
+12-12 04:19:49.424 W/unknown:BridgelessReact( 5158): ReactHost{0}.onHostPause(activity)
+12-12 04:19:49.428 W/unknown:BridgelessReact( 5158): ReactContext.onHostResume()
+12-12 04:19:49.428 W/unknown:BridgelessReact( 5158): ReactHost{0}.onHostResume(activity)
+12-12 04:19:49.519 W/unknown:ReactNative( 5158): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-12 04:19:50.471 W/unknown:WrappingUtils( 5158): Don't know how to round that drawable: com.facebook.react.views.image.g$b@ff69546
+12-12 04:19:50.475 W/unknown:WrappingUtils( 5158): Don't know how to round that drawable: com.facebook.react.views.image.g$b@79d1307
+12-12 04:19:50.654 W/unknown:WrappingUtils( 5158): Don't know how to round that drawable: com.facebook.react.views.image.g$b@9771794
+12-12 04:19:50.662 W/unknown:WrappingUtils( 5158): Don't know how to round that drawable: com.facebook.react.views.image.g$b@8255373
+12-12 04:19:50.854 W/unknown:WrappingUtils( 5158): Don't know how to round that drawable: com.facebook.react.views.image.g$b@9ae1ab3
+12-12 04:19:50.874 W/unknown:WrappingUtils( 5158): Don't know how to round that drawable: com.facebook.react.views.image.g$b@4b61870
+12-12 04:19:50.887 W/unknown:WrappingUtils( 5158): Don't know how to round that drawable: com.facebook.react.views.image.g$b@489cfd5
+12-12 04:19:50.893 W/unknown:WrappingUtils( 5158): Don't know how to round that drawable: com.facebook.react.views.image.g$b@fbe93ea
+12-12 04:19:54.483 W/System  ( 5158): A resource failed to call close. 
+12-12 04:19:54.486 W/System  ( 5158): A resource failed to call close. 
+12-12 04:19:57.631 W/ReactNativeJS( 5158): [AR warn] boot: launch ms js-start=61989 layout-mounted=62185 cache-read=62274 hydrated=62473 splash-hide=62473 manifest=63479 resolved=63874 core-fetched=65745 core-saved=66205 details-start=66591 details-fetched=72128 suitability-built=73249 post-refresh-wait=74488 rows-prepared=81754 search-index-idle=81754 detail-filters-idle=81754 leading-requested=81754 last-intent=81754 last-pricing=81905 leading-scoped=82766 leading-page=82766 pricing-ready=89481 last-rows=89481 rates-ready=89901 pricing-starts=1 pricing-cand-ms=0 pricing-resolve-ms=0 pricing-yields=135 pricing-tier-scan=1 pricing-tier-scan-reused=1 pricing-scope-ms=7252 filter-runs=2 filter-rows=37601 filter-yields=7 filter-ms=165 sort-runs=1 sort-rows=2122 sort-yields=1 sort-ms=28
+12-12 04:19:58.240 W/System  ( 5158): A resource failed to call close. 
+12-12 04:19:58.241 W/System  ( 5158): A resource failed to call close. 
+12-12 04:19:59.454 W/System  ( 5158): A resource failed to call close. 
+===== 003-browse =====
+
+===== 004-watchlist-seed-open =====
+12-12 04:20:11.885 W/unknown:BridgelessReact( 5158): ReactContext.onHostPause()
+12-12 04:20:11.885 W/unknown:BridgelessReact( 5158): ReactHost{0}.onHostPause(activity)
+12-12 04:20:11.887 W/unknown:BridgelessReact( 5158): ReactContext.onHostResume()
+12-12 04:20:11.887 W/unknown:BridgelessReact( 5158): ReactHost{0}.onHostResume(activity)
+12-12 04:20:11.930 W/unknown:ReactNative( 5158): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+===== 005-watchlist-seed-1 =====
+12-12 04:20:23.261 W/WindowOnBackDispatcher( 5158): OnBackInvokedCallback is not enabled for the application.
+12-12 04:20:23.261 W/WindowOnBackDispatcher( 5158): Set 'android:enableOnBackInvokedCallback="true"' in the application manifest.
+===== 006-watchlist-seed-2 =====
+
+===== 007-watchlist-open =====
+12-12 04:21:10.466 W/unknown:BridgelessReact( 5158): ReactContext.onHostPause()
+12-12 04:21:10.466 W/unknown:BridgelessReact( 5158): ReactHost{0}.onHostPause(activity)
+12-12 04:21:10.471 W/unknown:BridgelessReact( 5158): ReactContext.onHostResume()
+12-12 04:21:10.471 W/unknown:BridgelessReact( 5158): ReactHost{0}.onHostResume(activity)
+12-12 04:21:10.535 W/unknown:ReactNative( 5158): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-12 04:21:10.657 W/unknown:WrappingUtils( 5158): Don't know how to round that drawable: com.facebook.react.views.image.g$b@8181800
+12-12 04:21:10.865 W/unknown:ReactNative( 5158): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+===== 008-watchlist-tap-1 =====
+
+===== 009-watchlist =====
+
+===== 010-research-policy-path-open =====
+12-12 04:22:15.559 W/unknown:BridgelessReact( 5158): ReactContext.onHostPause()
+12-12 04:22:15.559 W/unknown:BridgelessReact( 5158): ReactHost{0}.onHostPause(activity)
+12-12 04:22:15.562 W/unknown:BridgelessReact( 5158): ReactContext.onHostResume()
+12-12 04:22:15.562 W/unknown:BridgelessReact( 5158): ReactHost{0}.onHostResume(activity)
+12-12 04:22:15.604 W/[RNScreens]( 5158): backTitle prop is not available on Android
+12-12 04:22:15.604 W/[RNScreens]( 5158): backTitleFontFamily prop is not available on Android
+12-12 04:22:15.604 W/[RNScreens]( 5158): backTitleVisible prop is not available on Android
+12-12 04:22:15.604 W/[RNScreens]( 5158): disableBackButtonMenu prop is not available on Android
+12-12 04:22:15.604 W/[RNScreens]( 5158): largeTitleFontFamily prop is not available on Android
+12-12 04:22:15.604 W/[RNScreens]( 5158): largeTitleFontWeight prop is not available on Android
+12-12 04:22:15.604 W/[RNScreens]( 5158): largeTitleHideShadow prop is not available on Android
+12-12 04:22:15.628 W/unknown:ReactNative( 5158): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-12 04:22:16.367 W/unknown:ReactNative( 5158): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+===== 011-research-policy-path-tap-1 =====
+12-12 04:22:24.445 W/System  ( 5158): A resource failed to call close. 
+===== 012-research-policy-path-tap-2 =====
+
+===== 013-research-policy-path =====
+
+===== 014-product-disclosures-open =====
+12-12 04:24:01.032 W/unknown:BridgelessReact( 5158): ReactContext.onHostPause()
+12-12 04:24:01.032 W/unknown:BridgelessReact( 5158): ReactHost{0}.onHostPause(activity)
+12-12 04:24:01.036 W/unknown:BridgelessReact( 5158): ReactContext.onHostResume()
+12-12 04:24:01.036 W/unknown:BridgelessReact( 5158): ReactHost{0}.onHostResume(activity)
+12-12 04:24:01.171 W/unknown:WrappingUtils( 5158): Don't know how to round that drawable: com.facebook.react.views.image.g$b@3d7b83
+12-12 04:24:01.207 W/[RNScreens]( 5158): backTitle prop is not available on Android
+12-12 04:24:01.207 W/[RNScreens]( 5158): backTitleFontFamily prop is not available on Android
+12-12 04:24:01.207 W/[RNScreens]( 5158): backTitleVisible prop is not available on Android
+12-12 04:24:01.207 W/[RNScreens]( 5158): disableBackButtonMenu prop is not available on Android
+12-12 04:24:01.207 W/[RNScreens]( 5158): largeTitleFontFamily prop is not available on Android
+12-12 04:24:01.207 W/[RNScreens]( 5158): largeTitleFontWeight prop is not available on Android
+12-12 04:24:01.207 W/[RNScreens]( 5158): largeTitleHideShadow prop is not available on Android
+12-12 04:24:01.520 W/unknown:ReactNative( 5158): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-12 04:24:01.521 W/unknown:ReactNative( 5158): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-12 04:24:02.248 W/unknown:ReactNative( 5158): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+===== 015-product-disclosures =====
+12-12 04:24:10.121 W/System  ( 5158): A resource failed to call close. 
+===== 016-published-savings-open =====
+12-12 04:24:17.322 W/unknown:BridgelessReact( 5158): ReactContext.onHostPause()
+12-12 04:24:17.322 W/unknown:BridgelessReact( 5158): ReactHost{0}.onHostPause(activity)
+12-12 04:24:17.325 W/unknown:BridgelessReact( 5158): ReactContext.onHostResume()
+12-12 04:24:17.325 W/unknown:BridgelessReact( 5158): ReactHost{0}.onHostResume(activity)
+12-12 04:24:17.446 W/[RNScreens]( 5158): backTitle prop is not available on Android
+12-12 04:24:17.446 W/[RNScreens]( 5158): backTitleFontFamily prop is not available on Android
+12-12 04:24:17.446 W/[RNScreens]( 5158): backTitleVisible prop is not available on Android
+12-12 04:24:17.446 W/[RNScreens]( 5158): disableBackButtonMenu prop is not available on Android
+12-12 04:24:17.446 W/[RNScreens]( 5158): largeTitleFontFamily prop is not available on Android
+12-12 04:24:17.446 W/[RNScreens]( 5158): largeTitleFontWeight prop is not available on Android
+12-12 04:24:17.446 W/[RNScreens]( 5158): largeTitleHideShadow prop is not available on Android
+12-12 04:24:17.579 W/unknown:ReactNative( 5158): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+===== 017-published-savings =====
+
+===== 018-published-td-open =====
+12-12 04:24:33.564 W/unknown:BridgelessReact( 5158): ReactContext.onHostPause()
+12-12 04:24:33.564 W/unknown:BridgelessReact( 5158): ReactHost{0}.onHostPause(activity)
+12-12 04:24:33.569 W/unknown:BridgelessReact( 5158): ReactContext.onHostResume()
+12-12 04:24:33.569 W/unknown:BridgelessReact( 5158): ReactHost{0}.onHostResume(activity)
+12-12 04:24:33.728 W/unknown:ReactNative( 5158): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+===== 019-published-td =====
+
+===== 020-save-alert-open =====
+12-12 04:24:49.605 W/unknown:BridgelessReact( 5158): ReactContext.onHostPause()
+12-12 04:24:49.605 W/unknown:BridgelessReact( 5158): ReactHost{0}.onHostPause(activity)
+12-12 04:24:49.611 W/unknown:BridgelessReact( 5158): ReactContext.onHostResume()
+12-12 04:24:49.611 W/unknown:BridgelessReact( 5158): ReactHost{0}.onHostResume(activity)
+12-12 04:24:49.693 W/unknown:ReactNative( 5158): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-12 04:24:49.694 W/unknown:ReactNative( 5158): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+===== 021-save-alert-tap-contains =====
+12-12 04:24:59.096 W/System  ( 5158): A resource failed to call close. 
+===== 022-save-alert =====
+
+===== 023-filtered-lender-mortgages-open =====
+12-12 04:25:55.123 W/unknown:BridgelessReact( 5158): ReactContext.onHostPause()
+12-12 04:25:55.123 W/unknown:BridgelessReact( 5158): ReactHost{0}.onHostPause(activity)
+12-12 04:25:55.125 W/unknown:BridgelessReact( 5158): ReactContext.onHostResume()
+12-12 04:25:55.125 W/unknown:BridgelessReact( 5158): ReactHost{0}.onHostResume(activity)
+12-12 04:25:55.187 W/unknown:WrappingUtils( 5158): Don't know how to round that drawable: com.facebook.react.views.image.g$b@a43d3e1
+12-12 04:25:55.206 W/[RNScreens]( 5158): backTitle prop is not available on Android
+12-12 04:25:55.206 W/[RNScreens]( 5158): backTitleFontFamily prop is not available on Android
+12-12 04:25:55.206 W/[RNScreens]( 5158): backTitleVisible prop is not available on Android
+12-12 04:25:55.206 W/[RNScreens]( 5158): disableBackButtonMenu prop is not available on Android
+12-12 04:25:55.206 W/[RNScreens]( 5158): largeTitleFontFamily prop is not available on Android
+12-12 04:25:55.206 W/[RNScreens]( 5158): largeTitleFontWeight prop is not available on Android
+12-12 04:25:55.206 W/[RNScreens]( 5158): largeTitleHideShadow prop is not available on Android
+12-12 04:25:55.270 W/unknown:ReactNative( 5158): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-12 04:25:55.272 W/unknown:ReactNative( 5158): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-12 04:25:56.033 W/unknown:ReactNative( 5158): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+===== 024-filtered-lender-mortgages =====
+12-12 04:26:04.004 W/System  ( 5158): A resource failed to call close. 
+===== 025-projections-open =====
+12-12 04:26:11.223 W/unknown:BridgelessReact( 5158): ReactHost{0}.onHostPause(activity)
+12-12 04:26:11.224 W/unknown:BridgelessReact( 5158): ReactContext.onHostPause()
+12-12 04:26:11.225 W/unknown:BridgelessReact( 5158): ReactContext.onHostResume()
+12-12 04:26:11.225 W/unknown:BridgelessReact( 5158): ReactHost{0}.onHostResume(activity)
+12-12 04:26:11.288 W/[RNScreens]( 5158): backTitle prop is not available on Android
+12-12 04:26:11.288 W/[RNScreens]( 5158): backTitleFontFamily prop is not available on Android
+12-12 04:26:11.288 W/[RNScreens]( 5158): backTitleVisible prop is not available on Android
+12-12 04:26:11.288 W/[RNScreens]( 5158): disableBackButtonMenu prop is not available on Android
+12-12 04:26:11.288 W/[RNScreens]( 5158): largeTitleFontFamily prop is not available on Android
+12-12 04:26:11.288 W/[RNScreens]( 5158): largeTitleFontWeight prop is not available on Android
+12-12 04:26:11.288 W/[RNScreens]( 5158): largeTitleHideShadow prop is not available on Android
+12-12 04:26:11.476 W/[RNScreens]( 5158): backTitle prop is not available on Android
+12-12 04:26:11.478 W/[RNScreens]( 5158): backTitleFontFamily prop is not available on Android
+12-12 04:26:11.478 W/[RNScreens]( 5158): disableBackButtonMenu prop is not available on Android
+12-12 04:26:11.478 W/[RNScreens]( 5158): largeTitleFontFamily prop is not available on Android
+12-12 04:26:11.481 W/[RNScreens]( 5158): backTitleVisible prop is not available on Android
+12-12 04:26:11.481 W/[RNScreens]( 5158): largeTitleHideShadow prop is not available on Android
+12-12 04:26:11.482 W/[RNScreens]( 5158): largeTitleFontWeight prop is not available on Android
+12-12 04:26:11.618 W/unknown:ReactNative( 5158): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+===== 026-projections =====
+
+===== 027-product-facts-open =====
+12-12 04:26:27.593 W/unknown:BridgelessReact( 5158): ReactContext.onHostPause()
+12-12 04:26:27.593 W/unknown:BridgelessReact( 5158): ReactHost{0}.onHostPause(activity)
+12-12 04:26:27.600 W/unknown:BridgelessReact( 5158): ReactContext.onHostResume()
+12-12 04:26:27.600 W/unknown:BridgelessReact( 5158): ReactHost{0}.onHostResume(activity)
+12-12 04:26:27.638 W/unknown:WrappingUtils( 5158): Don't know how to round that drawable: com.facebook.react.views.image.g$b@6f63d6c
+12-12 04:26:27.675 W/[RNScreens]( 5158): backTitle prop is not available on Android
+12-12 04:26:27.675 W/[RNScreens]( 5158): backTitleFontFamily prop is not available on Android
+12-12 04:26:27.675 W/[RNScreens]( 5158): backTitleVisible prop is not available on Android
+12-12 04:26:27.675 W/[RNScreens]( 5158): disableBackButtonMenu prop is not available on Android
+12-12 04:26:27.675 W/[RNScreens]( 5158): largeTitleFontFamily prop is not available on Android
+12-12 04:26:27.675 W/[RNScreens]( 5158): largeTitleFontWeight prop is not available on Android
+12-12 04:26:27.675 W/[RNScreens]( 5158): largeTitleHideShadow prop is not available on Android
+12-12 04:26:27.805 W/unknown:ReactNative( 5158): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+===== 028-product-facts =====
+12-12 04:26:36.564 W/System  ( 5158): A resource failed to call close. 
+===== 029-rba-open =====
+12-12 04:26:43.758 W/unknown:BridgelessReact( 5158): ReactContext.onHostPause()
+12-12 04:26:43.758 W/unknown:BridgelessReact( 5158): ReactHost{0}.onHostPause(activity)
+12-12 04:26:43.760 W/unknown:BridgelessReact( 5158): ReactContext.onHostResume()
+12-12 04:26:43.760 W/unknown:BridgelessReact( 5158): ReactHost{0}.onHostResume(activity)
+12-12 04:26:43.825 W/[RNScreens]( 5158): backTitle prop is not available on Android
+12-12 04:26:43.825 W/[RNScreens]( 5158): backTitleFontFamily prop is not available on Android
+12-12 04:26:43.825 W/[RNScreens]( 5158): backTitleVisible prop is not available on Android
+12-12 04:26:43.825 W/[RNScreens]( 5158): disableBackButtonMenu prop is not available on Android
+12-12 04:26:43.825 W/[RNScreens]( 5158): largeTitleFontFamily prop is not available on Android
+12-12 04:26:43.825 W/[RNScreens]( 5158): largeTitleFontWeight prop is not available on Android
+12-12 04:26:43.825 W/[RNScreens]( 5158): largeTitleHideShadow prop is not available on Android
+12-12 04:26:43.859 W/unknown:ReactNative( 5158): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+===== 030-rba =====
+
+===== 031-market-open =====
+12-12 04:26:59.857 W/unknown:BridgelessReact( 5158): ReactContext.onHostPause()
+12-12 04:26:59.857 W/unknown:BridgelessReact( 5158): ReactHost{0}.onHostPause(activity)
+12-12 04:26:59.861 W/unknown:BridgelessReact( 5158): ReactContext.onHostResume()
+12-12 04:26:59.861 W/unknown:BridgelessReact( 5158): ReactHost{0}.onHostResume(activity)
+12-12 04:26:59.949 W/unknown:ReactNative( 5158): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-12 04:27:00.683 W/unknown:ReactNative( 5158): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+===== 032-market =====
+12-12 04:27:08.676 W/System  ( 5158): A resource failed to call close. 
+===== 033-rba-response-open =====
+12-12 04:27:24.196 W/unknown:BridgelessReact( 5158): ReactContext.onHostPause()
+12-12 04:27:24.196 W/unknown:BridgelessReact( 5158): ReactHost{0}.onHostPause(activity)
+12-12 04:27:24.199 W/unknown:BridgelessReact( 5158): ReactContext.onHostResume()
+12-12 04:27:24.199 W/unknown:BridgelessReact( 5158): ReactHost{0}.onHostResume(activity)
+12-12 04:27:24.237 W/[RNScreens]( 5158): backTitle prop is not available on Android
+12-12 04:27:24.237 W/[RNScreens]( 5158): backTitleFontFamily prop is not available on Android
+12-12 04:27:24.237 W/[RNScreens]( 5158): backTitleVisible prop is not available on Android
+12-12 04:27:24.237 W/[RNScreens]( 5158): disableBackButtonMenu prop is not available on Android
+12-12 04:27:24.237 W/[RNScreens]( 5158): largeTitleFontFamily prop is not available on Android
+12-12 04:27:24.237 W/[RNScreens]( 5158): largeTitleFontWeight prop is not available on Android
+12-12 04:27:24.237 W/[RNScreens]( 5158): largeTitleHideShadow prop is not available on Android
+12-12 04:27:24.240 W/unknown:ReactNative( 5158): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-12 04:27:24.311 W/unknown:WrappingUtils( 5158): Don't know how to round that drawable: com.facebook.react.views.image.g$b@f77bf7f
+12-12 04:27:24.312 W/unknown:WrappingUtils( 5158): Don't know how to round that drawable: com.facebook.react.views.image.g$b@69b1844
+12-12 04:27:24.363 W/unknown:WrappingUtils( 5158): Don't know how to round that drawable: com.facebook.react.views.image.g$b@f4cf9c4
+12-12 04:27:24.366 W/unknown:WrappingUtils( 5158): Don't know how to round that drawable: com.facebook.react.views.image.g$b@97840ad
+12-12 04:27:24.367 W/unknown:WrappingUtils( 5158): Don't know how to round that drawable: com.facebook.react.views.image.g$b@eb66fe2
+12-12 04:27:24.368 W/unknown:WrappingUtils( 5158): Don't know how to round that drawable: com.facebook.react.views.image.g$b@490af73
+12-12 04:27:24.370 W/unknown:WrappingUtils( 5158): Don't know how to round that drawable: com.facebook.react.views.image.g$b@d01ee30
+===== 034-rba-response =====
+12-12 04:27:33.093 W/System  ( 5158): A resource failed to call close. 
+===== 035-bank-behaviour-open =====
+12-12 04:27:40.194 W/unknown:BridgelessReact( 5158): ReactContext.onHostPause()
+12-12 04:27:40.194 W/unknown:BridgelessReact( 5158): ReactHost{0}.onHostPause(activity)
+12-12 04:27:40.197 W/unknown:BridgelessReact( 5158): ReactContext.onHostResume()
+12-12 04:27:40.197 W/unknown:BridgelessReact( 5158): ReactHost{0}.onHostResume(activity)
+12-12 04:27:40.256 W/[RNScreens]( 5158): backTitle prop is not available on Android
+12-12 04:27:40.256 W/[RNScreens]( 5158): backTitleFontFamily prop is not available on Android
+12-12 04:27:40.256 W/[RNScreens]( 5158): backTitleVisible prop is not available on Android
+12-12 04:27:40.256 W/[RNScreens]( 5158): disableBackButtonMenu prop is not available on Android
+12-12 04:27:40.256 W/[RNScreens]( 5158): largeTitleFontFamily prop is not available on Android
+12-12 04:27:40.256 W/[RNScreens]( 5158): largeTitleFontWeight prop is not available on Android
+12-12 04:27:40.256 W/[RNScreens]( 5158): largeTitleHideShadow prop is not available on Android
+12-12 04:27:40.279 W/unknown:ReactNative( 5158): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+===== 036-bank-behaviour =====
+12-12 04:27:49.508 W/System  ( 5158): A resource failed to call close. 
+===== 037-settings-open =====
+12-12 04:27:56.580 W/unknown:BridgelessReact( 5158): ReactContext.onHostPause()
+12-12 04:27:56.580 W/unknown:BridgelessReact( 5158): ReactHost{0}.onHostPause(activity)
+12-12 04:27:56.581 W/unknown:BridgelessReact( 5158): ReactContext.onHostResume()
+12-12 04:27:56.581 W/unknown:BridgelessReact( 5158): ReactHost{0}.onHostResume(activity)
+12-12 04:27:56.659 W/[RNScreens]( 5158): backTitle prop is not available on Android
+12-12 04:27:56.659 W/[RNScreens]( 5158): backTitleFontFamily prop is not available on Android
+12-12 04:27:56.659 W/[RNScreens]( 5158): backTitleVisible prop is not available on Android
+12-12 04:27:56.659 W/[RNScreens]( 5158): disableBackButtonMenu prop is not available on Android
+12-12 04:27:56.659 W/[RNScreens]( 5158): largeTitleFontFamily prop is not available on Android
+12-12 04:27:56.660 W/[RNScreens]( 5158): largeTitleFontWeight prop is not available on Android
+12-12 04:27:56.660 W/[RNScreens]( 5158): largeTitleHideShadow prop is not available on Android
+12-12 04:27:56.759 W/unknown:ReactNative( 5158): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+===== 038-settings =====
+
+===== 039-debug-log-open =====
+12-12 04:28:14.558 W/unknown:BridgelessReact( 5158): ReactContext.onHostPause()
+12-12 04:28:14.558 W/unknown:BridgelessReact( 5158): ReactHost{0}.onHostPause(activity)
+12-12 04:28:14.562 W/unknown:BridgelessReact( 5158): ReactContext.onHostResume()
+12-12 04:28:14.562 W/unknown:BridgelessReact( 5158): ReactHost{0}.onHostResume(activity)
+12-12 04:28:14.641 W/[RNScreens]( 5158): backTitle prop is not available on Android
+12-12 04:28:14.641 W/[RNScreens]( 5158): backTitleFontFamily prop is not available on Android
+12-12 04:28:14.641 W/[RNScreens]( 5158): backTitleVisible prop is not available on Android
+12-12 04:28:14.641 W/[RNScreens]( 5158): disableBackButtonMenu prop is not available on Android
+12-12 04:28:14.641 W/[RNScreens]( 5158): largeTitleFontFamily prop is not available on Android
+12-12 04:28:14.641 W/[RNScreens]( 5158): largeTitleHideShadow prop is not available on Android
+12-12 04:28:14.642 W/[RNScreens]( 5158): largeTitleFontWeight prop is not available on Android
+12-12 04:28:14.668 W/unknown:ReactNative( 5158): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-12 04:28:15.384 W/unknown:ReactNative( 5158): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+===== 040-debug-log-tap-1 =====
+
+===== 041-debug-log-tap-2 =====
+
+===== 042-debug-log =====
+
+===== 043-profile-open =====
+12-12 04:29:59.796 W/unknown:BridgelessReact( 5158): ReactContext.onHostPause()
+12-12 04:29:59.796 W/unknown:BridgelessReact( 5158): ReactHost{0}.onHostPause(activity)
+12-12 04:29:59.799 W/unknown:BridgelessReact( 5158): ReactContext.onHostResume()
+12-12 04:29:59.799 W/unknown:BridgelessReact( 5158): ReactHost{0}.onHostResume(activity)
+12-12 04:29:59.838 W/[RNScreens]( 5158): backTitle prop is not available on Android
+12-12 04:29:59.838 W/[RNScreens]( 5158): backTitleFontFamily prop is not available on Android
+12-12 04:29:59.838 W/[RNScreens]( 5158): disableBackButtonMenu prop is not available on Android
+12-12 04:29:59.838 W/[RNScreens]( 5158): largeTitleFontFamily prop is not available on Android
+12-12 04:29:59.839 W/[RNScreens]( 5158): backTitleVisible prop is not available on Android
+12-12 04:29:59.839 W/[RNScreens]( 5158): largeTitleFontWeight prop is not available on Android
+12-12 04:29:59.839 W/[RNScreens]( 5158): largeTitleHideShadow prop is not available on Android
+12-12 04:29:59.868 W/unknown:ReactNative( 5158): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-12 04:30:00.597 W/unknown:ReactNative( 5158): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+===== 044-profile-tap-id =====
+
+===== 045-profile-scroll =====
+
+===== 046-profile =====
+
+===== 047-product-history-open =====
+12-12 04:31:13.649 W/unknown:BridgelessReact( 5158): ReactContext.onHostPause()
+12-12 04:31:13.649 W/unknown:BridgelessReact( 5158): ReactHost{0}.onHostPause(activity)
+12-12 04:31:13.656 W/unknown:BridgelessReact( 5158): ReactContext.onHostResume()
+12-12 04:31:13.656 W/unknown:BridgelessReact( 5158): ReactHost{0}.onHostResume(activity)
+12-12 04:31:13.705 W/unknown:WrappingUtils( 5158): Don't know how to round that drawable: com.facebook.react.views.image.g$b@4aca3a5
+12-12 04:31:13.739 W/[RNScreens]( 5158): backTitle prop is not available on Android
+12-12 04:31:13.739 W/[RNScreens]( 5158): backTitleFontFamily prop is not available on Android
+12-12 04:31:13.739 W/[RNScreens]( 5158): backTitleVisible prop is not available on Android
+12-12 04:31:13.739 W/[RNScreens]( 5158): disableBackButtonMenu prop is not available on Android
+12-12 04:31:13.739 W/[RNScreens]( 5158): largeTitleFontFamily prop is not available on Android
+12-12 04:31:13.739 W/[RNScreens]( 5158): largeTitleFontWeight prop is not available on Android
+12-12 04:31:13.739 W/[RNScreens]( 5158): largeTitleHideShadow prop is not available on Android
+12-12 04:31:13.947 W/unknown:ReactNative( 5158): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-12 04:31:14.731 W/unknown:ReactNative( 5158): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+===== 048-product-history =====
+12-12 04:31:22.472 W/System  ( 5158): A resource failed to call close. 
+===== 049-bank-history-open =====
+12-12 04:31:37.929 W/unknown:BridgelessReact( 5158): ReactContext.onHostPause()
+12-12 04:31:37.929 W/unknown:BridgelessReact( 5158): ReactHost{0}.onHostPause(activity)
+12-12 04:31:37.933 W/unknown:BridgelessReact( 5158): ReactContext.onHostResume()
+12-12 04:31:37.933 W/unknown:BridgelessReact( 5158): ReactHost{0}.onHostResume(activity)
+12-12 04:31:37.987 W/unknown:WrappingUtils( 5158): Don't know how to round that drawable: com.facebook.react.views.image.g$b@4574eec
+12-12 04:31:38.004 W/[RNScreens]( 5158): backTitle prop is not available on Android
+12-12 04:31:38.004 W/[RNScreens]( 5158): backTitleFontFamily prop is not available on Android
+12-12 04:31:38.004 W/[RNScreens]( 5158): backTitleVisible prop is not available on Android
+12-12 04:31:38.004 W/[RNScreens]( 5158): disableBackButtonMenu prop is not available on Android
+12-12 04:31:38.004 W/[RNScreens]( 5158): largeTitleFontFamily prop is not available on Android
+12-12 04:31:38.004 W/[RNScreens]( 5158): largeTitleFontWeight prop is not available on Android
+12-12 04:31:38.004 W/[RNScreens]( 5158): largeTitleHideShadow prop is not available on Android
+12-12 04:31:38.505 W/unknown:ReactNative( 5158): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-12 04:31:38.506 W/unknown:ReactNative( 5158): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-12 04:31:41.710 W/System  ( 5158): A resource failed to call close. 
+12-12 04:31:41.711 W/System  ( 5158): A resource failed to call close. 
+===== 050-bank-history =====
+
+===== 051-mortgage-history-open =====
+12-12 04:32:09.120 W/unknown:BridgelessReact( 5158): ReactHost{0}.onHostPause(activity)
+12-12 04:32:09.121 W/unknown:BridgelessReact( 5158): ReactContext.onHostPause()
+12-12 04:32:09.123 W/unknown:BridgelessReact( 5158): ReactContext.onHostResume()
+12-12 04:32:09.123 W/unknown:BridgelessReact( 5158): ReactHost{0}.onHostResume(activity)
+12-12 04:32:09.204 W/unknown:WrappingUtils( 5158): Don't know how to round that drawable: com.facebook.react.views.image.g$b@acb9fa4
+12-12 04:32:09.277 W/[RNScreens]( 5158): backTitle prop is not available on Android
+12-12 04:32:09.277 W/[RNScreens]( 5158): backTitleFontFamily prop is not available on Android
+12-12 04:32:09.277 W/[RNScreens]( 5158): backTitleVisible prop is not available on Android
+12-12 04:32:09.277 W/[RNScreens]( 5158): disableBackButtonMenu prop is not available on Android
+12-12 04:32:09.277 W/[RNScreens]( 5158): largeTitleFontFamily prop is not available on Android
+12-12 04:32:09.277 W/[RNScreens]( 5158): largeTitleFontWeight prop is not available on Android
+12-12 04:32:09.277 W/[RNScreens]( 5158): largeTitleHideShadow prop is not available on Android
+12-12 04:32:09.675 W/unknown:ReactNative( 5158): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-12 04:32:16.860 W/System  ( 5158): A resource failed to call close. 
+===== 052-mortgage-history-tap-1 =====
+
+===== 053-mortgage-history =====
