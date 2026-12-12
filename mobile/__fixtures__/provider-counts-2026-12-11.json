@@ -1,0 +1,1313 @@
+{
+  "tag": "app-payload-2026-12-11-r000001",
+  "coreSha256": "29125221865aa1163f87e22fc701259bb6f2e75b4adbc6b64b03e7be6e156e3f",
+  "coverage": {
+    "providers_attempted": 262,
+    "providers_succeeded": 259,
+    "counts": {
+      "brands_observed": 179,
+      "products": 3388,
+      "rates": 33433,
+      "failure_records": 7,
+      "providers_failed": 3,
+      "providers_partial": 4,
+      "providers_attempted": 262,
+      "providers_succeeded": 259,
+      "providers_registered": 306,
+      "providers_prd_unavailable": 44,
+      "provider_counts_source": "export_contract_v2",
+      "providers_with_products": 179,
+      "providers_with_published_rates": 151,
+      "providers_complete": 255
+    },
+    "provider_observations": [
+      {
+        "provider_uid": "legacy-prd:48f205fd6bfaae6b8f1911b0cedae3dc7b540e90a595f0d980e3c37435a7b194",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:b76b2d8fe0c1dc577693d1308b39ddffe928254eaad9fa14f841d556c3258464",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:7c423baf7b7956352d8c6acf87e4fd094f5a5d7d25dcebf7a942dd25b0665627",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:1b2663e57d995b1917899d5818e52862a18e46000c73be70055bd9318ee92528",
+        "state": "not_attempted",
+        "prd_availability": "UNAVAILABLE"
+      },
+      {
+        "provider_uid": "legacy-prd:72976393932f36258fb843214be6f0c7b3d78e08bceae208f054455dbb08f051",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:d40f07845b52a53a3799f8f64ad2e557b770e123355d7c2b8a6588e91f123dcb",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:4276503ce5dd63a0835a583050cb99ff2e895bd843c9018c6c01bc48691b9943",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:f50f0356f5c1d79e701abb5abf66ab1aa2b3259ce4db873e4c132d6ffa97befc",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:967e022919efc74adb0534e0009bb487ce501d0d86363741346fcf2cb3adc9c2",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:1f34d9216a63e6424de6b90a9d3c114bfa50ef3de03add0f2cdf8a52950a440d",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:36a835f6f358d6dc235d27db48b5f7d24911319d4eec19a82be88e55c4f335ce",
+        "state": "partial"
+      },
+      {
+        "provider_uid": "legacy-prd:4d9af1c60d59eb3d80dd59e61beefd6362190bb7809ecc6b1f7569876319d094",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:cdc58eb6bde9c2378d57a62cb9f7f2a94b10e319959c0572656ceaa4630c8fb6",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:a316a8c1a3c1f7b84ae5e03ea14c916d059ee8b403ecc8847361dbc16a37097a",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:86fffb6e2ee97cdca731c124c8b98dc9f20df5cffe0c7e3acb6008d11cef85b1",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:7987438b7e202cb790aaefaf9d7f0bac38c4a514f772ddeddea659fe26914efa",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:3951fc3aba9587fd7f64c524e7c215b21661e0a2dec5dd1d66b7b6613d6be693",
+        "state": "not_attempted",
+        "prd_availability": "UNAVAILABLE"
+      },
+      {
+        "provider_uid": "legacy-prd:d6d875fd304ed62b07852afe33013cdf404d11df0d6c523f4a1e92d48b5544ec",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:72ab71474a60f4b1f89da73843b7aa37080dcfe7574993e1fe3eedca69721a89",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:f150b17cf9f4946e38c9c001eb56b33c240ed9f69480a035aa5a653bb6bd6518",
+        "state": "not_attempted",
+        "prd_availability": "UNAVAILABLE"
+      },
+      {
+        "provider_uid": "legacy-prd:0e9d2186c14b4443da6d3b869f6cba532736c608d2eed80c6e99da01a8623d14",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:06f249ce6d9213e29f51b1752f7b8e8374781543dcab5dd11f0ed60eb2ca8437",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:bd5ba6144fd7de32b7d5a8d815924846213dd224ca91d955f1e3cb4f07cfabf7",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:cc422ca62b6099543a05175b2b80ae5f85eca9640fe7cfc5c7aa4bdcfe37c1b9",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:183e4f46a5052a3b3440f81637f0d80c8cfe7e54391b3a683b1f0e456ced661e",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:0521de745ab4996bb0ca3dc5c5baf6508e7075aef93b8e8641900f0265af3c69",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:a61c997a84cc368ac67c6423ef9c7beeff610bc41a89f1caf3a58b1ddf2aa212",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:162121db25c320029b2bf3b95f669580bf4a60708347732104d5ab00d77aa7ce",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:70a6510dae203dc3bfd346c49c6f53054ca0d38c3afcfd0834402aaafc3eac2d",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:663859294f9d18ea523c8732ce8c8394b69d6142f1f1fa7db10580be472c7156",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:ddadcf61441fe25089a7040ca0dca12f9d1abc832f67046ab50bfccfd0f9546d",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:72ade9f2104ba868b45bcb6e42f412ca78ef6459c3d2f2451e41602cf607dfb6",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:226112a4639dcad35d13cfecdbdaec52c79b35126dd9b1da804cbb197f177751",
+        "state": "not_attempted",
+        "prd_availability": "UNAVAILABLE"
+      },
+      {
+        "provider_uid": "legacy-prd:85fa2787d6da6674ba39f9fc3e25ab9cc2ceb132e641dd32ce23d4621ddb3ab8",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:5554a4ec7bf82969e4be9c6b7c361613c29b915eff28ddebc1a32e532893ce78",
+        "state": "not_attempted",
+        "prd_availability": "UNAVAILABLE"
+      },
+      {
+        "provider_uid": "legacy-prd:fe429d855f8b824f311275707785849e226d090e8f13727223f2035013e6eaee",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:aa5d19bc470b7b7169d995557ee46f07c4ed4fc30df730e6f94b6e4babebd20f",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:d9bbfd0fe90f48a46f70f0478d24a65bd50665dc81d4cbf53d7e040df26ceb85",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:b62b10f7e3fdb8f7e8713506273e2e97d84a2373d617b9556ce020e95f48c92f",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:627ee62151fa5accc3d1e0544f692da8fc38a02ba0997b7145a5ccd3a985d105",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:6a8b4c41dabf13c09a466977678af7c6f127a2106e13e04c60fca4fb9bb8b4b4",
+        "state": "not_attempted",
+        "prd_availability": "UNAVAILABLE"
+      },
+      {
+        "provider_uid": "legacy-prd:b00eea63d32d0874d7449360b460b0108fbc9a5ae8ea87a61a3c7ac1f4732325",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:87a2037ca3872ec7e29c24604b907bb0ba67026715febad8f3dda3493365bba0",
+        "state": "not_attempted",
+        "prd_availability": "UNAVAILABLE"
+      },
+      {
+        "provider_uid": "legacy-prd:2d9c53eb8eaa1fc262ff8f140a86c908d1a734b2436b365664ce487d3eb76170",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:8a801dcf61f0976056a71e7d1c243c1cc32affdc7ca7df31e733b7884fcbc3c5",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:eac2f9ef15d094bc445c16b51891a27aa7b376ee4e1dad51a945c3123ca72a97",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:d8d579f5016e5282f7e3ec987bc79637462456e8385aae9ddeab6229a1eb608b",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:bd616870cb02cc215be57de414b6645f10f9c8e9420bd957be84893b4f282b36",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:36b79e4ddf94d60e3ea7ffce7c0f4afe31ddd8e686e6263772063d343b26ea75",
+        "state": "partial"
+      },
+      {
+        "provider_uid": "legacy-prd:7f44b5634d891cc69e69fdb55abaab844dc68207332efb4d92c7e34ce1d00f81",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:e8afdb80008c534c6b2a9a82cbd5eec3c4ab52e334807350bd8158202b6eb3a3",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:eeef2d4bfd6ea700cfdb393e322ad170934d232a4725042f3eacca1d63ba494e",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:e0e5c3738a1602c98db72980fefcfc340345db9aa3dae523c52636983ee378de",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:0bfc595c94cd562ae787cb3c9dac0765a2cd38729bbb7b18ecd300dc56f6aae5",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:74040339af6cd9151973eb1e1359f73ad1dc0fe2186238a0eda1745f76df72eb",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:3a2a0b80d6e38949fd4d1e88888fd5dfcda5a21643e29344d22370fcf17ae2c9",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:ac2ad8b7bb16f1492331b38956148a64a5fb8b4627ff73c0fd67f675882a2e03",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:5bc9ffab9a313b4a06fb071565438724695ed02b6ea4146a546b69fe39b49ec2",
+        "state": "not_attempted",
+        "prd_availability": "UNAVAILABLE"
+      },
+      {
+        "provider_uid": "legacy-prd:9eb873da80e38534e26bafe4a30424ded72b74edb9fc5030d2f40eecb9e2e042",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:1f36edfd12ee9fe1ea7dff4e685756edd1de95906709668f73ef07f18db5bc6d",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:88227bb57dbe84f6de84d59ab62ce856427d53f0e430e995fbb320278b42ad88",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:673f7c9deb6acb00d6b09c76a88d67e17d90f2fb7276a51bd6a2f7e752f9bcec",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:b1d6a255e8cdf3e8696fb9d955b00e0595d68a7c675f791d1e9b07916ebbf93d",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:dd408a1d730767760d1dd76570b3bc46ce4b08c0641c478d251f272c3fca65d2",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:d172d05d8763108bca2fa06159d44ccbb28831f6ad7befdac35ea0e580f34c4f",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:70e4ce269a55f8af7cd68d643275f8c1cea9ad0037c9bd5a861c7736e04506f1",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:1c1ba95aadc436c60b02f4ce5c73fb0941e8e209f604cf5028f0b0fb0766aebc",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:3859ac97e1e5378246b6de50e35feaa0719e696705fb507fbec88ea53caf90c8",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:13f48fb09408436f8a5858aab8a05f681522b1f14b0673576f028b8f1c51d960",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:2bd75d76646cd9901b519606aad86b108176b33b5352fe39e3b64007743dc650",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:7371866cdf818e87a7fe04132f46e5a1685649fc93b464066406eeef39e7349a",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:3ffdfe577c11c8ae8530a1d6a1df31368c2b201bc1f56f08ecf84923d811dce8",
+        "state": "failed"
+      },
+      {
+        "provider_uid": "legacy-prd:2077c2d568bda24ddb0d39dc2d395c67baed45539be4f4c0428ac1154a3611b8",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:5957d9a89628a50c2e73f9d3a2d747dc0f590abef6311e76d1f0d8698e47975d",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:65f357b5114f3f24567934abf9310beb2de54d9c0c7c0b128943cee0e7be848f",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:9cb48cc1fae7874fad6f92703b57ee914815fbd600397b1c021dd620b3f91dea",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:03920523cb2a5e21c94148dfe823df0e2f4fa7d95d086d09f965887348355fa3",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:6f51d5d3c9614e42111d8acaa31e77eaf09ce58cfe1fd0d52997385fadfdcd60",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:9cca351cad0852406c960debb0b373dac002dda9fa52ec18db5d4fe398508c1a",
+        "state": "not_attempted",
+        "prd_availability": "UNAVAILABLE"
+      },
+      {
+        "provider_uid": "legacy-prd:a063aba9d54a495ae9527e54cd277fbdf652835e068bf5947c39b9cc38087f72",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:46087b310196f512a78e467092561868c35f3b12bf04625cddd617b0fabebef1",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:db48d2df89eb799978045494ff07a9bcf14a6f99669daec6e70b38a0d7c24789",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:7eba7a57e3441a10ed5efcd22a1313c7520027e36391e2fa2fb75ab34f3e2611",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:dceb55657ba8d75c46a36c6b554600fc5d672ef72536f258bc4d28519e942fb5",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:422d693465e4d4869e4a88c3f7cfe886dfa5cd2204e384f654dcee0e51a3aeaf",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:87c9c23d80b47cb994fc4692e4217f9bf6d83b9c9c2daebf45b156a082a3575f",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:d8e72c77f049521522deab22ff5ec86050f8d468a247be4dd2c0d3c85bfe93a6",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:2b962fcb4f5365f12527f855d5d3718be509a224cfa946cbd1ef4b2474b170db",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:0b8aa0f83a8cac8319fd3c128108f44e09d9db81169eb6f9d2cc1eaeddbbe121",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:2389c5a41a4429851e7ba8c6eba57b6fbdf3569c5bfc3cd0134f3d674df92a77",
+        "state": "not_attempted",
+        "prd_availability": "UNAVAILABLE"
+      },
+      {
+        "provider_uid": "legacy-prd:71ef971d4c7ffbd21350d1b0ca3280fa0dcf0d968c89cd05f451ec728e17be56",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:5a9df46ba4e68ffbbefb2e49e7eef257b74bde3fde7773eba1304a0c8fff7290",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:b108f137850b675d19580de7edfd48022efb4bdef98734b00560bf3056cbb299",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:6532b7fedfa145423a682f1932baf86a0858d840ead8d705a66737ba0800dd8f",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:a79b57d5f07baff7e068fe493bd53f314241b82fbce03d44d98127abb7392c05",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:4f87309febca878db26ccef6703a54178bda1fa46ca1d0069d603688f790af2c",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:f21e930e2e4427afc1f37ded366e32f8c26b7c7a5d53d6271922ea6fbc0ee9f6",
+        "state": "not_attempted",
+        "prd_availability": "UNAVAILABLE"
+      },
+      {
+        "provider_uid": "legacy-prd:97865cfb9608e6fa7ca47418d5f5fa9fe2d385ba9af3a600666a29f72790f2bf",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:258b9776d8e64819c181bc4bd832e0d15bc606838c4f0ed22fe515a2e21b28e8",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:a355df743d48744fc786c47ebb2d4ac84dfcb44f6e7594d0381d423a5689900f",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:6455f422c17ecbfd688a6eaec6536727ad819c0e1340b98bf9ae95315339649e",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:4ebdbb20a287345f8d64b349cf36a38771e4376d1da320dba07c7b4ccba40f5c",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:4fd8978867b60c911954e2fd92c5d13aff5fc0335437b5cecfaaa8119f7617c7",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:328eac04365c10052f833e7a9f451dedf63ee760aeedc9c606498f0d3b998dba",
+        "state": "not_attempted",
+        "prd_availability": "UNAVAILABLE"
+      },
+      {
+        "provider_uid": "legacy-prd:9a16d4c2fa65039af425f06e7beb97d2815a676a0eb9790e5af05ad0939735e7",
+        "state": "not_attempted",
+        "prd_availability": "UNAVAILABLE"
+      },
+      {
+        "provider_uid": "legacy-prd:24819de075ce008b9260a2752390233db50f27a91d9a4e873c990fb768f86e0f",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:040f128a0042e915949b55c85c0137fb46255d36791737dc18b30f9b3dfadbad",
+        "state": "not_attempted",
+        "prd_availability": "UNAVAILABLE"
+      },
+      {
+        "provider_uid": "legacy-prd:1fb2356e847b4ad28debcc2b0608429a93ccb8d3f79f1ce65d35900dbdf9d184",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:6f66db8f9aca152b0d775dd848beb969b1a1b36009e4171e1e9853152e706734",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:16658ad251586fbaf0ae7301d488409f1b8bf1f26d57ee49be4e50f3348ba947",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:9838900c999faf6cb0faafa0df4178bc5b2d3ba77df222e43d017d492b4f0d35",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:66e257e8e359b7e7a2d9d857a4d90139a5a3c26e29c96f83994b96a9fecf003b",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:3df556dafefbbe2642fdec1ad7cb13986317568b3dc04c10ffc05f744d6679c0",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:36bb248da890fcebef580a589e093bb3e66c6e52b8cf43314d8e624b8d749f0b",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:5f09183335d7076eca23589e709d73b1bdc6ebf8985f2ffedd4b3625450de75d",
+        "state": "not_attempted",
+        "prd_availability": "UNAVAILABLE"
+      },
+      {
+        "provider_uid": "legacy-prd:2f288c63e420b79a7e6d32f3d269e7d9528c447e04eea93e8cbc6b2b0162fa59",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:2312839081f9c6d6b80211bbfcb205a8126a42314da31f9e18f63969a9721622",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:4ca174bec857b48778559dd552e16e5ed791d88617c82fede4886a63ba27771e",
+        "state": "not_attempted",
+        "prd_availability": "UNAVAILABLE"
+      },
+      {
+        "provider_uid": "legacy-prd:479ff970994eb4a2cae3a7fefa208adf8fdb427223a4bbc87836e84a7edb09e7",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:40adcdbdca980d89c28d8f75c2fe4072ff92c16bd8c5e9cc6059ac0d1d678503",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:dd20fd6eac1b95959ae7df39bb2d5796b4c8c265c344e7d327b2ca150e693995",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:48ae67461598ee56e8e94d429ab597d505ea8c839ad9c87b182e7a7985b55a95",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:1b1b230996bba8ea91c8db60698ae0da0caa3d23a7dc3b7fad5310e459d44389",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:77a9f09c07d1b3ce582e6d3d319288554f220a757ffcbe1e7e2a8cd7b7e6d4e0",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:69173ea024a728917f78ad7cf4ea84c7166c3d5090c503637c4a81802254d1d0",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:b8915253fe3aeb4cf6385c05a19779e82abca8924efb2bf855e7fbd9849b854a",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:1e43d57e7264a33ea043ad2a14c859a51413ce9549c185d909c1547ab753cc57",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:ce76be70079d9bd0f715163b31415b70c6a171e7d319b74ba816be1a20a0e708",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:ed55661192c26f8e215858af14e6fe5e87bb6da0501f4977a3b056b5286b3ee3",
+        "state": "not_attempted",
+        "prd_availability": "UNAVAILABLE"
+      },
+      {
+        "provider_uid": "legacy-prd:3138dce304e57529e704eaf333f71be34e0caf02aa8e58f08ddf140e8a472667",
+        "state": "not_attempted",
+        "prd_availability": "UNAVAILABLE"
+      },
+      {
+        "provider_uid": "legacy-prd:895b9ec5b8a18774806000f19dc989b1b3d7174a14fc5fa734f59b696fdca24d",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:81dea829c118679582f6fe17e1cdc019d3d22ea80f7b440d41cc04809eb34fad",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:b1a5610261b5ce55da53a2b88aea1afb6e404eec74d12c476eef9941951aa187",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:4bf46f1d92fbd8eaabe20cf9c360d4df828850fc56a7bc898086b2235e87fa49",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:10faa58f3047636289f7fb8fe9174fb97e8d333edfd57665c11d2c012834ffd9",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:ee1a642d3d613a17c836c712ff6e9f563713c45bbbd3065c2d70b4a3e01bdadb",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:a9c8ce65a8fc48a4537f69dd278e47f7eb6ec1b0779707b6a43dba69d30d6ddb",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:d78ded2e0ae2195e21ff71b46d4a079377907892b95a0069626522b8cbe85561",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:73f8910e1d6f152c50e2bd6a06f203580cc52682d97cdf05cbde055b812aac52",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:a6c02e08d87f1a07c58ba98efe05d4d7948d06fceccdd8bc9b5f8627ddd756a7",
+        "state": "failed"
+      },
+      {
+        "provider_uid": "legacy-prd:81d587222d97dfb6839cf740222a777a28e066e51f5d26b2162f7a3862760ac9",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:04ca8c926900260dd4ec57f4d6d25557a1083f2fcdce69c2d5edc470d479f47c",
+        "state": "not_attempted",
+        "prd_availability": "UNAVAILABLE"
+      },
+      {
+        "provider_uid": "legacy-prd:86d07c37f177dcdec678a382b23e513807ad014675cc465205e01f069e6ac918",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:7b4b8827b31882ebafab46e7f73178aa891da91e3c9eb6cc3ebec4f3fbfabd1d",
+        "state": "not_attempted",
+        "prd_availability": "UNAVAILABLE"
+      },
+      {
+        "provider_uid": "legacy-prd:9366ae9b72ced807aee4dc565d9942fce318c737e80e28c912c3aebaf06527f8",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:faefdbd3aee01284ccad1fc10b3075eb037b60eb25d46c2d916619f09e5c269e",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:baec78967095f2a9b488987dc21c9b2d5a55b2ee45919716ec29c55a4a268b5d",
+        "state": "not_attempted",
+        "prd_availability": "UNAVAILABLE"
+      },
+      {
+        "provider_uid": "legacy-prd:a103c469cc660d97c1edb6798981fbf2f902932ea95205f016d5b238ccc927cb",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:dfd8f3500b9dbc5ae452691a2e82924c6d72e3d36e479fdc778ac19ffbadb788",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:2a75bb1d1245204fc6c628598ce696e14628c03fed8ce79dab28d07af261239f",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:d9fe1c7cb7931c26ae4ab4fe835e2b9327efd759bac40b41eb10e89d9b66763d",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:17e79fcc7f40e5b80e66320d6add077df5d496fb6da176d827d3a52b7fd9dfff",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:67b073a0b56a144a4f87b61ab5967a1014da607931d049c68bb260910ae1fd55",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:aeeba74b08a072218aa45d4fdd653125b0aa9f24c0862ae8ec588ededf431085",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:649b50aeacfabd66cc18e646e1977037477d5e3992e6c5d34a97a3471f2baeda",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:40f0d6deb42ce42ac6b857598f120a5c9999f80f1ecbea3db76142ad5111e8f8",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:0b7942379218adddbea74c546e3e568c511cf9874cffcc770e1094cfccd1f784",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:9dc96a452ffaf73b8ec71602fa479d79ae3754ffc3b4899dfdbf90eb567d4d0f",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:d4bdaed577cf9d64c86ad0e3d70e1cfb27d658433f24fcf0846994394edc4c60",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:c27c9dd443c46c04ad49ba7eee9f5d58dc56f7b91cc2c2a6d46a980b3408deeb",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:1861ebd42c56a8d70fa85fd243b9b08ee81dab0eafe1efcfa5d0c078c74781aa",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:2954889e8c2e18133be597202d7db5a1f1a811ec1a368ee788df12cd6919b895",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:3d3e22839493acf145e19539f59b1b516d489408c8e2b13adaf74f2d9866706e",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:a365b0cc9a68b93b49d80f7d90cb732f7c9bb1e5884f04d53c217c22ac68f087",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:57c16c667c7bffb39be23c8e4d94b38fdc17b29cc6b4cafb3b1d31f8332d5172",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:6353da7b55642e866b720405f6f67a7e54fb4061a4d9157adf51f07a2294ef97",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:d5af7d4defd0e6b46113fb9d72bc03ca429c4da30a8bf7fe3680496c603d5905",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:065d5441c27aad60679be696b24ad2f406a7c5bf455ae56a46cc3d50b4f17e57",
+        "state": "not_attempted",
+        "prd_availability": "UNAVAILABLE"
+      },
+      {
+        "provider_uid": "legacy-prd:eed4b7acab1aebe77fa3291374c905037f030cfbd2f7321312b388dc97590794",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:0a7e3e282f4068ec1f0db577895433c82b854682d1aeb5613b2e65bbd6f95192",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:9b601b475acb91a931512955fbb2b54dd63a3aae5dbef2d4d0952107831d0082",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:b64547ae3603bc998026a83703f903144ed4d7a565a62b137776d040a0c4c08b",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:9b0ce3db814b578db502b6d24ee5d5478fb1303a40e43204cecb43a7f5c42621",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:0685112725bf4ffebee436250af915d74ead0ef63a1c17ac2f80697339b29038",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:b308d495fd27317d20cc1f95da060b6502f2579b33054d28a5820d3effd23d23",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:75412f027e7f847106a4514d6da00f14628001ae2aef52f94ddf7ed4436ae81f",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:6fca1168f2e15493a47d69b510004b6e57297377388fb3194195d27675e1084b",
+        "state": "not_attempted",
+        "prd_availability": "UNAVAILABLE"
+      },
+      {
+        "provider_uid": "legacy-prd:b949593450039e76ff9e7f982eac85f908c5df56eddc606969df21eefb530698",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:ec780fc62e0a28bee61162818f2134b9c9d3c1baa99087d2fa4534af7ddb52c4",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:00728bff52f23051f9981d34f5d52f22dd78dcf67f488af5cf5b4b0a0eb8d5df",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:246a25771883d39ef2d32c032a8e06c5295778ada2a518357ab7f14dd1337174",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:29e9712e2e0cee1af54e1ea5ae19aeaad87c7de11212fe6381e85517bffb2369",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:8800ce7d6506b8f7e1b571a64a60bb1fb683e9d596a791d213078118fd0a5a86",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:c6db65f944bfe7fbae0d72c429dec091edeb4b7e6aa8646b7363ce0da211b0bd",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:a2c71083acab16d1d63140425d57760fe20cfdfbe7a8390b9f21bbdfa332bca1",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:256547c4dd003bd1f2727c6563b940f37542506f27db443569d473675d96c4a0",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:475ff813ff516c439fb783070186323d36de5997469f69570c6e3b6bdfbd93ab",
+        "state": "not_attempted",
+        "prd_availability": "UNAVAILABLE"
+      },
+      {
+        "provider_uid": "legacy-prd:8f888bbc9037a46219f36a1852ce19368430ea6718256af5224ae028d1bddec8",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:f32685792c889f8f3f6a6d6feadd684da63a197148d227ee9a2fe070402be2ec",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:61a500bf3b6fce0a208ada486473a8f21f3aec010bfb91172e013435d60889c6",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:f3c6dca1da30215c8009b6f47d5fb7f9799e3cb90f991b0b795ec61e0770c50e",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:ff411c92fc56484711e1c32e8e18ae0776a06068eb4cdd5b096ff0c2663129e8",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:89489c3541f91c14c8ae00f7fde5360c38a31e9e953b7a3f573a2029a4c5575c",
+        "state": "not_attempted",
+        "prd_availability": "UNAVAILABLE"
+      },
+      {
+        "provider_uid": "legacy-prd:df370566483ea30288a0e48ce2bd3b11fc5819ae569f311fe5b79830e421bf07",
+        "state": "not_attempted",
+        "prd_availability": "UNAVAILABLE"
+      },
+      {
+        "provider_uid": "legacy-prd:1a512331bded992b4bb6abcf13146ef51a6756ee3b446157e630517357dd0d88",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:e7d59c4ccb027370a125680910d5307d784e5f2212ee2aa1dab164ee3aa72bd2",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:918977e4219819198656a9c9dfe98976cb64f4505c43e9489261bb99c42f230f",
+        "state": "partial"
+      },
+      {
+        "provider_uid": "legacy-prd:db928937be54993bad23b1e51d23ae7f63f0697c124ab6ac1554b2b353c3f83e",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:4d2d691f1f65796eee75b0bc32a5ccc1726167ae4913a685195b07cc22e4f5a9",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:ce84e458b6b3ce16e795346f044c97f6e80d493a9ab188dfa905c909b1438ea8",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:9b95e1ea750bd76f073bda1ff6127c3501f895e326ad6651a325e70583d8e59b",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:170d9a39a64ab12d5320fcbf74308e9a7915b28cfe4d1f1bb33155c4ff7d9f95",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:01d420e0340b69b46ec4f4e434afafdae11ff1532311cbdf6ff75c0fe09d0ac0",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:098ae2e188b6f096e9d9c8f7ba49f512ab2a71e86cd3809214085b67b6be5427",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:9aca8393aaedb3453571a97e5110616779d40519739c1bad73f94f108526343f",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:b16c7bd3853158841e05326e5fabbf3e548659336f993db56a9fee19dfe5b890",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:ee5fe1b6dc11faf28d209c76dc73797bde08ecd1151b8d76b2bc289b1f095ecd",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:df8b7ffca36102585b5dbba971085bdcc80556edebff5da742202cbe3cffc00b",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:43d5a14aa95f22eb62bd4f699c7689dafe8cbec3911b594b6e6fdf69e9882ed8",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:727bdf0aa0e0c4a7f54a6f11fd62cfdc7b82cc0a4e0b3ffe366442448d565c6c",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:f5da7e0df6775659c4445310bc7ec6ee234e39115ae6fbefed1434367342ca54",
+        "state": "not_attempted",
+        "prd_availability": "UNAVAILABLE"
+      },
+      {
+        "provider_uid": "legacy-prd:fd7cd64651ab52e0819811f5c6df77fbbb8233e4fdd237ebe7686d3618ee465b",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:86b64cd651db04f3d74b04d479b363ae0c79b9f1ec23948c87c1a46528416c16",
+        "state": "not_attempted",
+        "prd_availability": "UNAVAILABLE"
+      },
+      {
+        "provider_uid": "legacy-prd:d30dfe68949f4c77fb78e2513bc1993f1a1cda606232cce9077a57e6bdccf219",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:92312389167581bef77e199d815a8e7ecad83448b7a5468dcfb3ac0d98992604",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:913d6310358efdb7744732c03d8f6d61990ffa25df2f4fddfb15591ae74f479c",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:44dc7afd61be03fe1d4602120a6f843e7c69d2fcc9268a2be1882ef656c13f61",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:4afcb093e38df890e3a4fe89e12d1a2537ab3939c5e1ea9b3325d7c457962989",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:b050346ee4b52be6b52980c42cb6a9b83177fc1de8160655fb070ad756e30cb2",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:c47b1aaa78b1c8dd9959c031a08d783c17d704cbd562e7e5f4bf46bb5e93d6ec",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:7e69e387d820cb7a05f033f7fbe17274b628ef622be6a23bd3b9ba33c9dc00c7",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:a7b16372f75fd47ca1ae766022e6c0d9da1156dc92043afd0b3949c337015538",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:92470729c8a4880f12d10c003783ffdbef2dd84bccf61fe566df8d7c822798f9",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:cb878c3e099c3b0f481c3d406411fcbbca42c0a3f388eb868b36399d26afbbfa",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:915dbfd0764f877928df2c1e575a0b155f745300fa45d1ea34f893c61d3e41ed",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:3875a89c210b5ab19bfc23b659334c195b9869b890fb0f1e5ecbb58103f0974e",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:d8b61cdc71cfd33ea2adf0c8f5ed0c59d751a6516ea1ff994b7ec0cf894fc84f",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:dccc6b041ddad8d92adcc2e64af1dfee05c959d7893a4116572abf78c9789a19",
+        "state": "not_attempted",
+        "prd_availability": "UNAVAILABLE"
+      },
+      {
+        "provider_uid": "legacy-prd:11d5d87ea94886d062a4ad220502916741c49c61a4af5e8431152ac3cf5e1de6",
+        "state": "not_attempted",
+        "prd_availability": "UNAVAILABLE"
+      },
+      {
+        "provider_uid": "legacy-prd:a159e4778eaa90cec3199077586ace49efb89cd9819fdb86ed92b294410a7209",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:37b43209b036193610684b6afdfb33e2be2df560b6859332da5e20d7e19142c7",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:8e3350e8e9cb8320acdd81205b90733114e138395f0fafd9c433024ac6ef1d91",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:70ac09eb08cffbd313fba54e1e65b70f2ec2ed98de0b0159359b34eeca58399f",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:2d8d7bc0505da441f3694a4210dbb753694781eb0cc316ba765f5ae01f5b5e11",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:11678ecf5b322d34372880ef81613587ef165607571d5ed9502160191b878cb4",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:57697de1bb4b631a3577e21aa62b5a2844770b5d5b42e476cd28d029847700f1",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:134ba47317969f1eff0001ea284b0215a9a60c96480cfd782e64d63f26e7620f",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:6dabdbe53bc1a6efaa08b8752a262fdf4ae4057a4b74595f809845db53c5fbde",
+        "state": "not_attempted",
+        "prd_availability": "UNAVAILABLE"
+      },
+      {
+        "provider_uid": "legacy-prd:d68d6fa61209b3254be0fc887ffc0be0e91780143ccd7613cde065396f99ab8a",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:0f6dad982ea2cc748648cf727e5600ab855c45ddbfa06397193ec7b19c235c01",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:9d48a710bbbad79f54a7c52a0b913b049b67ead9f3b172a6032de188d930ad60",
+        "state": "not_attempted",
+        "prd_availability": "UNAVAILABLE"
+      },
+      {
+        "provider_uid": "legacy-prd:905bb437b8f28c968a0351b2f630cc0b7921176d61c55472072bf391e5793301",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:5d3ccdceb1511aca0f451a7e084ede1a83d990a2d1f1924729227352de7d909c",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:61641d4baecda028b1e731349fbd316b032d7506db1aec70033e864ae7aeed50",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:46fd37c475b9c973cd5c35daf1db4ff315b13c203c26b583dac4726e567fa39e",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:2eefa28c7328b600dcda64c124580825a99b6b4590938ffcdcc69e7adaccf40f",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:564fd7dfd483d5188691aebd8db7df45f3a81a48d0495660998f79509415f273",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:a0fabfd8f6a9eda3f5e1ad1553ddad2c728201e0e663423c77732541ce69cca7",
+        "state": "not_attempted",
+        "prd_availability": "UNAVAILABLE"
+      },
+      {
+        "provider_uid": "legacy-prd:ce3c32df74119631f5467250119cb184057ffc89e7b4951b4287edadacab92e7",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:669e7ca0d6b81911e1dc203d096407b41f9211bd3ec2cdd5c48c40ec07d0b26f",
+        "state": "failed"
+      },
+      {
+        "provider_uid": "legacy-prd:26cbf5ae1aa415f06e2ea64d663eb46840808782fd9e66b6437ecd09acf0bfbf",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:212f2cd3ffabb5bdb1d6f1d56068b9086bc8d7e2f07ba761ac94e5c41275c283",
+        "state": "not_attempted",
+        "prd_availability": "UNAVAILABLE"
+      },
+      {
+        "provider_uid": "legacy-prd:e15b4f2e2460ab2b5d8d93a62e1bb613d12dc2ffd88839533daeea0862feaec1",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:5414f00f0768a110137301203a8879f0352af75ff4d951ad720390bcb8921300",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:3bb896f72103013aef94a15937ce06b731f018cc75f6a0eff15e72ebfcd808b2",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:729c8bc35ff26bdc923c046d0a643f951bbd330821ae303e0c3ebb91ce0c46b2",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:7550ea2dee1180e76466e32a321deaf686519ec24cc26ff180700d04ec9dcc57",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:34937d401f2b14e3de71b05133ea0d8827ef8c00ce510cf28fe4b1fe83877175",
+        "state": "not_attempted",
+        "prd_availability": "UNAVAILABLE"
+      },
+      {
+        "provider_uid": "legacy-prd:af8ab9cbe0bc75f3a2cd31314d0df5bf672e2dffbfd00f3fb4eb07ca97d147da",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:412674a39d5aa5db64206c6356b989894885d5e3bcd6ae159da2b3a40011fdd4",
+        "state": "not_attempted",
+        "prd_availability": "UNAVAILABLE"
+      },
+      {
+        "provider_uid": "legacy-prd:6c6753c285df41e50529df8680b01f0e2845cb678e57c82128aeffc08061ac60",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:6740d1a95ff9eecdf1be5646a323a66a1ab86f75cb82208ff03dc63bb5462c93",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:cf3311c1e7c8a470239ecf91884bb3537e085093bb69604f075a4f344d9783bc",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:0240274fe478e2a431d06aa0e31d757c094a7b7e1749b29b46080f055b7f2c31",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:dd4cd2948335ee856978e01edad5597340da4038a4f4f251ed1282d879e4705a",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:4343433ccccdb96a8e157d6f636973f98d19cfaddd661e086447dd34c38d9db0",
+        "state": "not_attempted",
+        "prd_availability": "UNAVAILABLE"
+      },
+      {
+        "provider_uid": "legacy-prd:fdbb37594a7c4788909eb8cc76a5e5070b0c53451d4ba037c924a78b2f688203",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:9ea426ce29cba19c5d05081df875e0272b4a11ae715a5a6e6759aeea912df459",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:28163daff0bcfa16d52ed34b7a1a4df5df610907d3a21332394a7728cf03fdc3",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:894c896cdc29d5ee48705b5a2238af72db9fe65e247adb1449d9e79d991e1dee",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:e88a5dc41723ade3b18e0b6e09dad000dd5eca47ea8f766b794ec1a53dd4eadc",
+        "state": "not_attempted",
+        "prd_availability": "UNAVAILABLE"
+      },
+      {
+        "provider_uid": "legacy-prd:d8c886f2c9f25c96d83ac6526467b7d79e8476d13234552b9de5b6f030ee41b2",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:3d8f308b5bb84168a37522096feae996794c8a81c5a7af5c16300db22920fec8",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:23901fcec27dc2a1760487e9f3ec09c9781fab3d4521d926e89820d6564e5fba",
+        "state": "partial"
+      },
+      {
+        "provider_uid": "legacy-prd:3958e53dbdb580f439e61baf30d4f9942103aef01baa8c5ec9a45362c2088c84",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:932073ac5ab399ca66f0e116762180e507e2584febcc195a3dcc4d0eb8fdc60a",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:37fa0ed3c0171c8688a79e95afeb3cef1a7ab1c28e421b15b589c431580c8d5c",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:824ff739655838a85edf806402d0db49f7abc065004dcda202e63db98ce8ebdb",
+        "state": "not_attempted",
+        "prd_availability": "UNAVAILABLE"
+      },
+      {
+        "provider_uid": "legacy-prd:ba4a5092c32721830fc849e68d5b455f3e2dc31a9545614c7947122fd1ca387f",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:59f93e16ae69dd41740cf76c033839bf38b6408cd53b254146f5e35dca135e7b",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:f3a1804ae491abd04d90128a70607366080923aa90e13330cddd0489b29ea6f8",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:fcfa6e30151e0349d589e165f1fe5de293c8432b6bc6a9046f271e2f16c769e5",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:fb01492809c35709db0f0736e690ffb7ead7491e06cf58eca8acbba7efff0e96",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:e2dd90ba01ae8c926c8f22bb24be0856dc9762a9ef295a6568ea376101d58191",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:3e3389d5a7b25385602c0a2b10ddbcd18682de972d4b1cb447e48f56b8d9f48f",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:7fc5887510381a876d1d5aa3751585f834edb448421611a0d70b1ebd6c7ad755",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:fb5facc9cf6389e4f7da9de062500348243c1b131cddbea196784ffb21630411",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:5ba30c2a8ce93907655fb806d0fd4294ea0fae3560f14accb51f788ed1958c03",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:859f22f05d92d492805f773f571727cd241a2de4da424e404d3ad602a9a74538",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:73ee63fcc0db472ac1e5b199aeba14d883564766331b665a26be0fa5eb4037ae",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:31c203a0e18389fc8b2bc41fec32bfe71c532753e55c8eb2a1209e1f13f7cf50",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:01e89341d1b42ef1651dbe25ccc71a7e637dd458a06fb637bbad3736e500e98a",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:1c8de6564996f76544638859c9ec6dbcae94e8ef7da375f9cdda73aed7df385d",
+        "state": "not_attempted",
+        "prd_availability": "UNAVAILABLE"
+      },
+      {
+        "provider_uid": "legacy-prd:3e46f6d5b355f9636b1d5de1f74df1dd080cfc972af49fc59c50ef141d4efb9b",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:9f09cc64f0d4f69e86ce9cacb594c5853959cc1eb35ba55f36e8a7c8dd40a4c4",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:69bb0a1ea4a5854eb2c08d95b2d842ae57344600fdf4c4c5e9529765c98dbec7",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:e6f3d948bba20db5086d6a54c0751fe51f73c676eb9e1360627460c71310cf29",
+        "state": "not_attempted",
+        "prd_availability": "UNAVAILABLE"
+      },
+      {
+        "provider_uid": "legacy-prd:ffc854ca0d2345688c6804787bc0f007c144b47e22e93bfc67e48555530d1804",
+        "state": "not_attempted",
+        "prd_availability": "UNAVAILABLE"
+      },
+      {
+        "provider_uid": "legacy-prd:3973adcc0f02a4e31f3cf104471f08964df89d1a099ae2c8d022f1331166a904",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:176c77e47b0d34c93f7b2b8e8d2a83c176024727677f44750dd1f702d694331b",
+        "state": "not_attempted",
+        "prd_availability": "UNAVAILABLE"
+      },
+      {
+        "provider_uid": "legacy-prd:9bcc1036aa75c12758cf2e1bc9092dbc96d77b960bcfbeaaeb8fb5cffc10fe23",
+        "state": "not_attempted",
+        "prd_availability": "UNAVAILABLE"
+      },
+      {
+        "provider_uid": "legacy-prd:57db18d03f322f78ff96dbd5ad04dfa2a99c183e3deb9c81c692e742b0d72e31",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:93af7fd97158f1c2132ec893164bea9049e4a615479877bb1be9df51b0a3a01a",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:b805efb02c937252ee40fb20ff7c3d87f127ce885e6c6d7c182e4e1846678bc8",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:5295b9209d8ee9334f7fcbf55046d9c6cd2f98d8f0e467a5f353bdb83ea6c3e3",
+        "state": "complete"
+      },
+      {
+        "provider_uid": "legacy-prd:a88e142227e1e6b66e50de4c89ed4011c5e71a2203ea1ab5fefa2b6a86b3a97b",
+        "state": "complete"
+      }
+    ]
+  },
+  "manifestCounts": {
+    "constraints": 6522,
+    "eligibility": 11021,
+    "failures": 7,
+    "features": 21007,
+    "fees": 33456,
+    "holder_attempts": 262,
+    "prd_unavailable": 44,
+    "product_changes": 6180,
+    "product_facts": 1091389,
+    "products": 3388,
+    "providers": 306,
+    "rates": 33433
+  },
+  "accounting": {
+    "source_products": 3388,
+    "providers_with_products": 179,
+    "providers_with_published_rates": 151
+  }
+}

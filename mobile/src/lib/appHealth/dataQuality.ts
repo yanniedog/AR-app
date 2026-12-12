@@ -4,6 +4,7 @@ import { evaluateAppHealthCatalogueCoverage } from './catalogueCoverage';
 import { evaluateBankResponseCoverage } from './bankResponseCoverage';
 import { versionLt } from '../versionCompare';
 import { isValidCalendarDate } from '../calendarDate';
+import { registeredProviderCount } from './registeredProviders';
 import { validatePayloadAccounting } from './payloadAccounting';
 import { revisionTag } from '../../data/payloadRevision';
 import {
@@ -606,13 +607,25 @@ function evaluateRibbonReconciliation(
   );
   const quarantineImpacts = snapshot.quarantine?.countImpacts;
   const accounting = validatePayloadAccounting(snapshot);
+  const coverage = snapshot.core?.coverage;
+  // Older exports carried attempted counts but no registration ledger.
+  const usesRegister = coverage?.provider_observations !== undefined ||
+    coverage?.counts?.providers_with_products !== undefined ||
+    snapshot.manifest?.counts.prd_unavailable !== undefined;
+  const registered = registeredProviderCount(coverage, snapshot.manifest?.counts, accounting);
   for (const [name, actual] of Object.entries(actualManifestCounts) as
     ['rates' | 'products' | 'providers', number][]) {
-    if (!snapshot.manifest || !(name in snapshot.manifest.counts)) continue;
+    if (!snapshot.manifest || (!(name in snapshot.manifest.counts) &&
+        !(usesRegister && name === 'providers'))) continue;
     declaredCountComparisons += 1;
     const declared = snapshot.manifest.counts[name];
     if (!Number.isInteger(declared) || declared < 0) {
       declaredCountMismatches += 1;
+    } else if (name === 'providers' && usesRegister) {
+      // The register is independent of quarantined or unpriced product rows.
+      // Never fall back to a smaller row count on broken register evidence.
+      if (registered === null || declared !== registered) declaredCountMismatches += 1;
+      else if (declared !== actual) declaredCountAdjustments += 1;
     } else if (declared !== actual) {
       const positiveDelta = declared - actual;
       const sourceExclusion = accounting.valid
@@ -648,6 +661,9 @@ function evaluateRibbonReconciliation(
       explainedSourceRateExclusions: accounting.excludedRates,
       explainedProductsWithoutRates: accounting.productsWithoutRates,
       explainedProvidersWithoutRates: accounting.providersWithoutRates,
+      registeredProviders: registered,
+      productProviders: accounting.valid ? accounting.providersWithRates + accounting.providersWithoutRates : null,
+      pricedProviders: accounting.valid ? accounting.providersWithRates : null,
       declaredCountComparisons,
       declaredCountAdjustments,
       declaredCountMismatches,
@@ -707,8 +723,11 @@ function evaluateCoverage(snapshot: AppHealthDataSnapshot): AppHealthCheck {
     failedCount < 0 ||
     !Number.isInteger(partialCount) ||
     partialCount < 0 ||
+    (coverage.counts?.provider_counts_source === 'export_contract_v2' && partialCount > succeeded) ||
     (attempted != null && succeeded != null && succeeded + failedCount > attempted);
-  const unaccountedProviders = Math.max(0, attempted - succeeded - failedCount - partialCount);
+  // AR-local includes partially observed providers in v2 successes.
+  const v2 = coverage.counts?.provider_counts_source === 'export_contract_v2';
+  const unaccountedProviders = Math.max(0, attempted - succeeded - failedCount - (v2 ? 0 : partialCount));
   // Disclosed producer failures, partials and limitations that reconcile with
   // attempted totals are informational data facts, not app warnings.
   const degraded = unaccountedProviders > 0;
