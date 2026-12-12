@@ -1,0 +1,32 @@
+{
+  "kind": "live",
+  "url": null,
+  "outcome": "result export not found",
+  "elapsedMs": 1182100,
+  "visibleOutcome": [
+    "Navigate up",
+    "App health audit",
+    "Account",
+    "App health audit",
+    "Last audit",
+    "Failed · 12 Dec 2026",
+    "Estimated time",
+    "15:50",
+    "Local audit",
+    "Local audit",
+    "Live audit",
+    "Live audit",
+    "Public upload",
+    "Next destination",
+    "Public hosting",
+    "Show Upload details",
+    "Upload details",
+    "Show Audit settings",
+    "Audit settings",
+    "Rates"
+  ],
+  "debugLog": {
+    "url": null,
+    "uploadMs": 303517
+  }
+}

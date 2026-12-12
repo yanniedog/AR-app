@@ -1,0 +1,209 @@
+[
+ {
+  "label": "Navigate up",
+  "flags": "tap",
+  "at": [
+   56,
+   141
+  ]
+ },
+ {
+  "label": "App health audit",
+  "at": [
+   304,
+   141
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   640,
+   141
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   795
+  ]
+ },
+ {
+  "label": "197 / 318",
+  "at": [
+   360,
+   216
+  ]
+ },
+ {
+  "label": "Show Route coverage",
+  "flags": "tap",
+  "at": [
+   360,
+   355
+  ]
+ },
+ {
+  "label": "Route coverage",
+  "at": [
+   328,
+   355
+  ]
+ },
+ {
+  "label": "Historical publications",
+  "at": [
+   360,
+   499
+  ]
+ },
+ {
+  "label": "History days",
+  "at": [
+   121,
+   563
+  ]
+ },
+ {
+  "label": "214",
+  "at": [
+   252,
+   563
+  ]
+ },
+ {
+  "label": "Daily gaps",
+  "at": [
+   106,
+   627
+  ]
+ },
+ {
+  "label": "17",
+  "at": [
+   213,
+   627
+  ]
+ },
+ {
+  "label": "Data",
+  "at": [
+   65,
+   691
+  ]
+ },
+ {
+  "label": "Available",
+  "at": [
+   178,
+   691
+  ]
+ },
+ {
+  "label": "Rendered coverage",
+  "at": [
+   169,
+   755
+  ]
+ },
+ {
+  "label": "Unverified",
+  "at": [
+   394,
+   755
+  ]
+ },
+ {
+  "label": "Show",
+  "flags": "tap",
+  "at": [
+   360,
+   845
+  ]
+ },
+ {
+  "label": "Show",
+  "at": [
+   361,
+   845
+  ]
+ },
+ {
+  "label": "Show Failure positions",
+  "flags": "tap",
+  "at": [
+   360,
+   1015
+  ]
+ },
+ {
+  "label": "Failure positions",
+  "at": [
+   328,
+   1015
+  ]
+ },
+ {
+  "label": "Show Audit details",
+  "flags": "tap",
+  "at": [
+   360,
+   1232
+  ]
+ },
+ {
+  "label": "Audit details",
+  "at": [
+   328,
+   1232
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap,sel",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "sel",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]
