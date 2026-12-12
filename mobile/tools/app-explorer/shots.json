@@ -11,7 +11,7 @@
     "tapContains": "Save,",
     "visibleText": "Enable alerts",
     "scroll": 0,
-    "why": "Rates-row Save is an explicit \u226548 dp target with a 24 dp star; first successful Save with alerts off shows the Enable alerts dialog (provider \u00b7 product facts; Not now / Alerts on). Retires prior bank-rates slot to keep the 20-shot capture budget."
+    "why": "Rates-row Save is an explicit \u226548 dp target with a 24 dp star; first successful Save with alerts off shows the Enable alerts dialog (provider \u00b7 product facts; Not now / Alerts on). This successful first Save supplies the first of the two exact Saved fixture offers. Retires prior bank-rates slot to keep the 20-shot capture budget."
   },
   {
     "name": "watchlist",
@@ -22,7 +22,7 @@
     ],
     "visibleAction": "Done",
     "scroll": 0,
-    "why": "Saved tab is selected and its exact saved offers are visible; only rates that match the entered balance remain selectable for comparison, Compare changes to Done, and selected rows remain stable"
+    "why": "Saved tab is selected and its two distinct exact saved offers (first-save prompt plus one additional Save) are visible; only rates that match the entered balance remain selectable for comparison, Compare changes to Done, and selected rows remain stable"
   },
   {
     "name": "research-policy-path",

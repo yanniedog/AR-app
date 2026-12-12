@@ -1,20 +1,31 @@
+// The intentional first-save prompt is itself one real Save. Reuse it as
+// member 1 of the pair, rather than leave three rates in a fresh fixture.
+export function savedPairSeeds(manifest, shot) {
+  const earlierAlert = manifest.slice(0, manifest.indexOf(shot))
+    .some(s => s.name === 'save-alert' && s.tapContains === 'Save,');
+  return [1, 2].map(number => number === 1 && earlierAlert
+    ? { number, tap: 'save-alert-tap-contains', dismissal: 'save-alert-dismiss-alert', prompt: 'save-alert' }
+    : { number, tap: `${shot.name}-seed-${number}`, dismissal: `${shot.name}-seed-${number}-dismiss-alert` });
+}
+
 // Build the targeted screenshot steps in manifest order.
 export function buildShotScript(manifest) {
   const script = [{ launch: true, name: 'cold start' }];
   for (const s of manifest) {
     if (s.seedSavedPair) {
       script.push({ open: '/browse', name: `${s.name}-seed-open` });
-      for (let i = 0; i < 2; i += 1) {
-        script.push({ tap: { contains: 'Save,', clickable: true, enabled: true }, scroll: true, name: `${s.name}-seed-${i + 1}` });
-        // Recover if the first-save capture missed the one-shot prompt.
-        script.push({ dismissSaveAlert: true, optional: true, name: `${s.name}-seed-${i + 1}-dismiss-alert` });
+      for (const seed of savedPairSeeds(manifest, s)) {
+        if (seed.prompt) continue; // That exact Save was already attempted.
+        script.push({ tap: { contains: 'Save,', clickable: true, enabled: true, selected: false, minHeightPx: 95 }, scroll: true, saveFixture: true, name: seed.tap });
+        // A missed first-save capture can leave its async prompt pending.
+        script.push({ dismissSaveAlert: true, optional: true, name: seed.dismissal });
       }
     }
     script.push({ open: s.open, name: `${s.name}-open` });
     for (const [i, tap] of (s.taps || []).entries()) {
       script.push({ tap: { label: tap }, scroll: true, name: `${s.name}-tap-${i + 1}` });
     }
-    if (s.tapContains) script.push({ tap: { contains: s.tapContains, clickable: true, enabled: true }, scroll: true, name: `${s.name}-tap-contains` });
+    if (s.tapContains) script.push({ tap: { contains: s.tapContains, clickable: true, enabled: true, ...(s.name === 'save-alert' ? { selected: false, minHeightPx: 95 } : {}) }, scroll: true, ...(s.name === 'save-alert' ? { saveFixture: true } : {}), name: `${s.name}-tap-contains` });
     if (s.tapId) script.push({ tap: { id: s.tapId, clickable: true }, scroll: true, name: `${s.name}-tap-id` });
     if (s.scroll) script.push({ scroll: 'down', times: s.scroll, name: s.visibleAction || s.visibleText || s.visibleContains ? `${s.name}-scroll` : s.name });
     if (s.visibleAction) script.push({ waitFor: { label: s.visibleAction, clickable: true, enabled: true }, timeout: 8000, name: s.name });

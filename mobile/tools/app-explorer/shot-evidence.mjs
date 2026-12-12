@@ -12,12 +12,37 @@ const boundsInside = (node, [width, height], minWidth = 1, minHeight = 1) => {
     && right - left >= minWidth && bottom - top >= minHeight;
 };
 
+// Android status/navigation bars and the IME are not modal windows. Detect
+// external permission/chooser/install windows and dialog-specific system nodes
+// even when the app's hierarchy remains visible underneath.
+export function systemDialogPresent(nodes) {
+  return appNodes(nodes).some(n => {
+    if (n.pkg === PKG) return false;
+    if (/(?:^|\.)(?:permissioncontroller|intentresolver|packageinstaller)$/.test(n.pkg || '')) return true;
+    return (n.pkg === 'android' || n.pkg === 'com.android.systemui')
+      && (/dialog|alert_?title|^button[123]$|buttonPanel|^permission_/i.test(n.id || '')
+        || /Dialog$/.test(n.cls || '') || (n.id === 'headline' && n.text === 'Sharing text'));
+  });
+}
+
+// Match the exact native Save marker, rather than the product label (which
+// can be shared by several rate tiers). The audit must never tap a system
+// control or an already-saved rate to seed the fixture.
+export function shotSaveIdentity(node, nodes, size) {
+  const viewport = [size[0], Math.min(size[1], bottomBarTop(appNodes(nodes, PKG), size), keyboardTop(nodes, size))];
+  return node?.pkg === PKG && node.clickable && node.enabled && !node.selected
+    && /^rate-save:.+:\d+$/.test(node.id || '') && /^Save,/i.test(node.desc || node.text || '')
+    && boundsInside(node, viewport, MIN_TARGET_PX, MIN_TARGET_PX)
+    ? node.id : null;
+}
+
 // The native Alert title is not a clickable control. Only the exact negative
 // button within this app's first-save dialog may be tapped by the shot driver.
 export function saveAlertEvidence(nodes, size) {
   const app = appNodes(nodes, PKG);
+  const systemDialog = systemDialogPresent(nodes);
   const nativeTitles = app.filter(n => n.id === 'alert_title');
-  const title = nativeTitles.length === 1 && matchesLabel(nativeTitles[0], 'Enable alerts')
+  const title = !systemDialog && nativeTitles.length === 1 && matchesLabel(nativeTitles[0], 'Enable alerts')
     ? nativeTitles[0] : null;
   const button = (id, label) => {
     if (!title) return null;
@@ -25,12 +50,28 @@ export function saveAlertEvidence(nodes, size) {
       && matchesLabel(n, label) && boundsInside(n, size));
     return hits.length === 1 ? hits[0] : null;
   };
-  return { available: app.length > 0, nativeDialog: nativeTitles.length > 0, title,
+  return { available: app.length > 0, nativeDialog: systemDialog || nativeTitles.length > 0, systemDialog, title,
     notNow: button('button2', 'Not now'), alertsOn: button('button1', 'Alerts on') };
+}
+
+// A settled Save may still be waiting for the app's asynchronous storage
+// check. Do not declare absence based on one hierarchy. Bound the wait and
+// accept absence only from a usable hierarchy at or after the grace period.
+export async function observeSaveAlert(readNodes, size, { graceMs = 5000, timeoutMs = 8000, intervalMs = 300 } = {}) {
+  const graceEnd = Date.now() + graceMs;
+  const deadline = graceEnd + timeoutMs;
+  let evidence;
+  do {
+    evidence = saveAlertEvidence(await readNodes(deadline), size);
+    if (evidence.nativeDialog || (evidence.available && Date.now() >= graceEnd)) return evidence;
+    if (Date.now() < deadline) await new Promise(resolve => setTimeout(resolve, Math.min(intervalMs, deadline - Date.now())));
+  } while (Date.now() < deadline);
+  return evidence;
 }
 
 export function shotCaptureFlags(shot, { nodes, size }) {
   const app = appNodes(nodes, PKG);
+  if (systemDialogPresent(nodes)) return ['unexpected system dialog obscures screenshot'];
   if (!app.length || !Array.isArray(size) || size.length !== 2 || !size.every(n => Number.isFinite(n) && n > 0)) {
     return ['could not verify screenshot from UI capture'];
   }

@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { shotCaptureFlags } from './shot-evidence.mjs';
-import { buildShotScript } from './shot-plan.mjs';
+import { buildShotScript, savedPairSeeds } from './shot-plan.mjs';
 import { isShotRoute } from './shot-route.cjs';
 
 const out = process.argv[2] || 'explorer-out/shots';
@@ -68,12 +68,28 @@ for (const s of manifest) {
     if (nav.log?.errors?.length) r.flags.push(`${nav.log.errors.length} log errors opening`);
   }
   if (s.seedSavedPair) {
-    for (let i = 0; i < 2; i += 1) {
-      const seed = report.steps.find(st => st.name === `${s.name}-seed-${i + 1}`);
-      if (!seed || !seed.alive || seed.error) r.flags.push(`could not seed saved rate ${i + 1}`);
-      const recovery = report.steps.find(st => st.name === `${s.name}-seed-${i + 1}-dismiss-alert`);
-      if (!recovery || !recovery.alive || recovery.error || recovery.settleTimedOut || recovery.anr) r.flags.push(`could not clear first-save prompt after seed ${i + 1}`);
+    const ids = [];
+    for (const source of savedPairSeeds(manifest, s)) {
+      const seed = report.steps.find(st => st.name === source.tap);
+      if (!seed || !seed.alive || seed.error || !seed.savedOfferId) r.flags.push(`could not verify exact saved rate ${source.number}`);
+      else ids.push(seed.savedOfferId);
+      const recovery = report.steps.find(st => st.name === source.dismissal);
+      if (!recovery || !recovery.alive || recovery.error || recovery.settleTimedOut || recovery.anr) r.flags.push(`could not clear first-save prompt after seed ${source.number}`);
+      if (source.prompt) {
+        const prompt = manifest.find(shot => shot.name === source.prompt);
+        const capture = report.steps.find(st => st.name === source.prompt);
+        try {
+          if (!capture?.alive || capture.error || capture.settleTimedOut || capture.anr
+            || shotCaptureFlags(prompt, JSON.parse(fs.readFileSync(path.join(out, 'ui', `${capture.slug}.nodes.json`), 'utf8'))).length) {
+            r.flags.push('first saved offer not verified by its prompt');
+          }
+        } catch {
+          r.flags.push('first saved offer not verified by its prompt');
+        }
+      }
     }
+    if (new Set(ids).size !== 2) r.flags.push('two distinct exact saved offers not verified');
+    if (process.env.FRESH === 'false') r.flags.push('exact saved pair not verified with retained data');
   }
   for (const [i, tap] of (s.taps || []).entries()) {
     const navigation = report.steps.find(st => st.name === `${s.name}-tap-${i + 1}`);
