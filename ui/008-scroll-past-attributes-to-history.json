@@ -1,0 +1,189 @@
+[
+ {
+  "label": "Navigate up",
+  "flags": "tap",
+  "at": [
+   56,
+   141
+  ]
+ },
+ {
+  "label": "CLASSIC HOME LOAN VARIABLE 60-80 LVR PI",
+  "at": [
+   318,
+   142
+  ]
+ },
+ {
+  "label": "Share",
+  "flags": "tap",
+  "at": [
+   540,
+   141
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   640,
+   141
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   795
+  ]
+ },
+ {
+  "label": "Specificity unknown · Unverified",
+  "at": [
+   360,
+   207
+  ]
+ },
+ {
+  "label": "Document type: supporting",
+  "at": [
+   360,
+   245
+  ]
+ },
+ {
+  "label": "Retrieval: Unknown",
+  "at": [
+   360,
+   293
+  ]
+ },
+ {
+  "label": "Checked: Unknown",
+  "at": [
+   360,
+   341
+  ]
+ },
+ {
+  "label": "Open document",
+  "flags": "tap",
+  "at": [
+   184,
+   419
+  ]
+ },
+ {
+  "label": "Open document",
+  "at": [
+   184,
+   419
+  ]
+ },
+ {
+  "label": "Negotiation summary",
+  "flags": "tap",
+  "at": [
+   360,
+   630
+  ]
+ },
+ {
+  "label": "Negotiation summary",
+  "at": [
+   386,
+   630
+  ]
+ },
+ {
+  "label": "Show Recorded criteria",
+  "flags": "tap",
+  "at": [
+   360,
+   856
+  ]
+ },
+ {
+  "label": "Recorded criteria",
+  "at": [
+   328,
+   856
+  ]
+ },
+ {
+  "label": "Show Mortgage · History",
+  "flags": "tap",
+  "at": [
+   360,
+   1097
+  ]
+ },
+ {
+  "label": "Mortgage · History",
+  "at": [
+   328,
+   1097
+  ]
+ },
+ {
+  "label": "Bank behaviour",
+  "at": [
+   360,
+   1298
+  ]
+ },
+ {
+  "label": "Home loans · All products",
+  "at": [
+   360,
+   1366
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap,sel",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "sel",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]
