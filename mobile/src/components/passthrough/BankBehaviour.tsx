@@ -6,7 +6,7 @@ import { isSuitabilityFilterReady } from '../../data/suitabilityGate';
 import { useSuitabilityRevision } from '../../hooks/useSuitabilityRevision';
 import { useStore } from '../../data/store';
 import { bankBehaviourForSection, type BankBehaviour } from '../../data/bankBehaviourRanking';
-import { uiCount, uiDate, uiJoin, uiLabel, uiNumber, uiSectionName } from '../../lib/uiCopy';
+import { uiCount, uiDate, uiJoin, uiLabel, uiNumber, uiSectionName, type UiText } from '../../lib/uiCopy';
 import { BankCutAnnouncements } from './BankCutAnnouncements';
 import { AppText, Badge, Card } from '../ui';
 
@@ -43,27 +43,63 @@ export function useBankBehaviour(section: SectionKey, scope: 'bank' | 'matching'
   }, [raw, ready, payload, calendar, calendarCurrent, date, section, error]);
 }
 
-export function BehaviourFacts({ row }: { row: BankBehaviour }) {
-  const tone = row.amount === 'Full' || row.amount === 'Near full' ? 'primary' : row.amount === 'Above full' ? 'warning' : row.amount === 'Opposite direction' ? 'danger' : 'muted';
-  return <View style={{ gap: 5 }}>
-    <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
-      <Badge tone={tone} label={uiJoin(row.observedThrough ? 'Pass-through so far' : 'Pass-through', ' · ', row.amount, ' · ', uiNumber(row.percent), '%')} />
-      <AppText weight="600" variant="small" color={row.days === 0 ? 'primary' : row.days === null ? 'textMuted' : 'text'}>{row.days === null ? uiLabel(row.responses === 0 ? 'No sustained move' : 'No typical delay') : row.days === 0 ? uiLabel('Announcement day') : uiJoin(uiNumber(row.days, Number.isInteger(row.days) ? 0 : 1), ' ', row.days === 1 ? 'day' : 'days')}</AppText>
-    </View>
-    <AppText variant="tiny" color="textMuted">{uiJoin('Sustained responses', ' · ', uiCount(row.responses), ' / ', uiCount(row.decisions), ' · ', 'Latest decision', ' ', uiDate(row.latestDecision), row.observedThrough ? uiJoin(' · ', 'Through', ' ', uiDate(row.observedThrough)) : null)}</AppText>
+type Tone = 'muted' | 'warning' | 'danger' | 'primary';
+const amountTone = (amount: BankBehaviour['amount']): Tone =>
+  amount === 'Full' || amount === 'Near full' ? 'primary' : amount === 'Above full' ? 'warning' : amount === 'Opposite direction' ? 'danger' : 'muted';
+
+export function behaviourDelay(row: Pick<BankBehaviour, 'days' | 'responses'>): UiText {
+  if (row.days === null) return uiLabel(row.responses === 0 ? 'No sustained move' : 'Mixed');
+  if (row.days === 0) return uiLabel('Same day');
+  return uiJoin(uiNumber(row.days, Number.isInteger(row.days) ? 0 : 1), ' ', row.days === 1 ? 'day' : 'days');
+}
+
+/** Latest measured RBA decision across a ranking; rows that end earlier show their own date. */
+export function latestBehaviourDecision(rows: readonly BankBehaviour[]) {
+  return rows.reduce((latest, row) => row.latestDecision > latest ? row.latestDecision : latest, '');
+}
+
+function Fact({ label, children }: { label: UiText; children: React.ReactElement }) {
+  return <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', columnGap: 12, rowGap: 2, minHeight: 28 }}>
+    <AppText variant="small" color="textMuted" style={{ flexShrink: 1 }}>{label}</AppText>
+    {children}
+  </View>;
+}
+
+/** sharedDecision: the list header already states the latest decision and observation window. */
+export function BehaviourFacts({ row, sharedDecision }: { row: BankBehaviour; sharedDecision?: string }) {
+  return <View>
+    <Fact label={uiLabel('Time to move')}>
+      <AppText weight="700" color={row.days === 0 ? 'primary' : row.days === null ? 'textMuted' : 'text'}>{behaviourDelay(row)}</AppText>
+    </Fact>
+    <Fact label={uiLabel(row.observedThrough ? 'Passed on so far' : 'Passed on')}>
+      <Badge tone={amountTone(row.amount)} label={uiJoin(uiNumber(row.percent), '%', ' · ', row.amount)} />
+    </Fact>
+    <Fact label={uiLabel('Decisions followed')}>
+      <AppText variant="small" weight="600">{uiJoin(uiCount(row.responses), ' ', 'of', ' ', uiCount(row.decisions))}</AppText>
+    </Fact>
+    {row.latestDecision && row.latestDecision !== sharedDecision ? <Fact label={uiLabel('Latest RBA decision')}>
+      <AppText variant="small" weight="600">{uiDate(row.latestDecision)}</AppText>
+    </Fact> : null}
+    {row.observedThrough && sharedDecision === undefined ? <Fact label={uiLabel('Through')}>
+      <AppText variant="small" weight="600">{uiDate(row.observedThrough)}</AppText>
+    </Fact> : null}
   </View>;
 }
 
 export function ProductBankBehaviour({ section, provider, product, rateType }: { section: SectionKey; provider: string; product?: string; rateType?: string | null }) {
   const model = useBankBehaviour(section);
-  return <Card variant="outlined" style={{ gap: 10, marginBottom: 16 }}>
+  return <Card variant="outlined" style={{ gap: 12, marginBottom: 16 }}>
     <AppText variant="h3" accessibilityRole="header">{uiLabel('Bank behaviour')}</AppText>
-    <AppText variant="small" color="textMuted">{uiJoin(uiSectionName(section), ' · ', 'Bank-wide advertised rates')}</AppText>
+    <AppText variant="small" color="textMuted">{uiJoin(uiSectionName(section), ' · ', 'All products')}</AppText>
     {(['hike', 'cut'] as const).map(direction => {
-      const row = model[direction].find(r => r.provider === provider);
-      return <View key={direction} style={{ gap: 4 }}>
-        <AppText variant="small" weight="700">{uiLabel(direction === 'hike' ? 'RBA rises' : 'RBA cuts')}</AppText>
-        {row?.rank != null ? <AppText variant="tiny" color="textMuted">{uiJoin('Timing rank', ' · ', uiCount(row.rank))}</AppText> : null}
+      const rows = model[direction];
+      const row = rows.find(r => r.provider === provider);
+      const ranked = rows.filter(r => r.rank != null).length;
+      return <View key={direction} style={{ gap: 2 }}>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
+          <AppText variant="small" weight="700">{uiLabel(direction === 'hike' ? 'RBA rises' : 'RBA cuts')}</AppText>
+          {row?.rank != null ? <AppText variant="small" color="textMuted">{uiJoin('#', uiCount(row.rank), ' ', 'of', ' ', uiCount(ranked))}</AppText> : null}
+        </View>
         {row ? <BehaviourFacts row={row} /> : <AppText variant="small" color="textMuted">{uiLabel(model.status === 'loading' ? 'Loading' : model.status === 'unavailable' ? 'Observations unavailable' : 'Insufficient history')}</AppText>}
       </View>;
     })}

@@ -25,8 +25,8 @@ import type { CurrentProductOption } from '../data/scenarioCatalog';
 export const UI_LABELS = [
   'Listed balance', 'CDR balance', 'Bank brochure balance', 'Balance scope', 'No upper limit', 'No lower limit',
   'RBA decision', 'Lender announcements', 'Lender announcement', 'Variable home loans', 'Standard variable home loans', 'Westpac Life · Bonus rate included', 'Westpac eSaver · New online customers · Five-month introductory rate', 'RBA cut', '25 bp', 'Effective date',
-  'Pass-through so far', 'Through', 'Decision in progress',
-  'Bank behaviour', '28-day estimates', 'Bank-wide', 'Bank-wide advertised rates', 'Near full', 'Timing rank', 'Latest decision', 'RBA rises', 'RBA cuts', 'Fastest first', 'Slowest first', 'Sustained responses', 'No sustained move', 'No typical delay', 'Pass-through', 'Announcement day', 'Above full', 'No material change', 'Advertised rates', 'Insufficient history', 'Opposite direction', 'Same day', 'Full', 'Partial',
+  'Through', 'Decision in progress',
+  'Bank behaviour', '28-day window', 'All products', 'Near full', 'Latest decision', 'Latest RBA decision', 'RBA rises', 'RBA cuts', 'Fastest first', 'Slowest first', 'Time to move', 'Passed on', 'Passed on so far', 'Decisions followed', 'No sustained move', 'Pass-through', 'Above full', 'No material change', 'Advertised rates', 'Insufficient history', 'Opposite direction', 'Same day', 'Full', 'Partial',
   'All published products', 'All published rates', 'Matches saved requirements', 'Outside saved requirements', 'Saved match unverified', 'Balance unverified',
   'Reference product', 'Exact scope',
   'Any', 'Timeframe', 'Scenarios', '3M', '1Y', '5Y', '10Y', '20Y', '30Y', '40Y', '50Y',
