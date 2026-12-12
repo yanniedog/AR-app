@@ -5,7 +5,7 @@ import { gunzipSync } from 'node:zlib';
 import type { CorePayload, Manifest } from '../src/types';
 import { evaluateAppHealthDataQuality } from '../src/lib/appHealth/dataQuality';
 import { validatePayloadAccounting } from '../src/lib/appHealth/payloadAccounting';
-import { registeredProviderCount } from '../src/lib/appHealth/registeredProviders';
+import { registeredProviderCount, type ProviderRegisterCoverage } from '../src/lib/appHealth/registeredProviders';
 import { CURRENT_V1_APP_HEALTH_SOURCE_CONTRACT } from '../src/lib/appHealth/sourceContract';
 import { APP_HEALTH_CHECK_CODES, type AppHealthDataSnapshot } from '../src/lib/appHealth/types';
 
@@ -16,7 +16,7 @@ const manifest: Manifest = JSON.parse(readFileSync(join(dir, 'manifest.json'), '
 const core: CorePayload = JSON.parse(gunzipSync(bytes).toString('utf8'));
 const snapshot: AppHealthDataSnapshot = { source: 'remote', core, manifest };
 const published = validatePayloadAccounting(snapshot);
-const coverage = core.coverage!;
+const coverage: ProviderRegisterCoverage = core.coverage!;
 const manifestCounts = manifest.counts;
 const checks = evaluateAppHealthDataQuality(snapshot, CURRENT_V1_APP_HEALTH_SOURCE_CONTRACT);
 

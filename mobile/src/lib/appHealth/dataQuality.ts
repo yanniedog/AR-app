@@ -4,7 +4,7 @@ import { evaluateAppHealthCatalogueCoverage } from './catalogueCoverage';
 import { evaluateBankResponseCoverage } from './bankResponseCoverage';
 import { versionLt } from '../versionCompare';
 import { isValidCalendarDate } from '../calendarDate';
-import { registeredProviderCount } from './registeredProviders';
+import { registeredProviderCount, type ProviderRegisterCoverage } from './registeredProviders';
 import { validatePayloadAccounting } from './payloadAccounting';
 import { revisionTag } from '../../data/payloadRevision';
 import {
@@ -607,7 +607,7 @@ function evaluateRibbonReconciliation(
   );
   const quarantineImpacts = snapshot.quarantine?.countImpacts;
   const accounting = validatePayloadAccounting(snapshot);
-  const coverage = snapshot.core?.coverage;
+  const coverage: ProviderRegisterCoverage | undefined = snapshot.core?.coverage;
   // The retained September export already used export_contract_v2 but had
   // neither per-holder observations nor the modern disposition totals.
   const usesRegister = coverage?.provider_observations !== undefined ||
@@ -681,7 +681,7 @@ function evaluateRibbonReconciliation(
 }
 
 function evaluateCoverage(snapshot: AppHealthDataSnapshot): AppHealthCheck {
-  const coverage = snapshot.core?.coverage;
+  const coverage: ProviderRegisterCoverage | undefined = snapshot.core?.coverage;
   if (!coverage) {
     return check(
       APP_HEALTH_CHECK_CODES.COVERAGE,

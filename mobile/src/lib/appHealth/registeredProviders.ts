@@ -1,12 +1,30 @@
 import type { PayloadCoverage } from '../../types';
 import type { AccountingResult } from './payloadAccounting';
 
+// These are optional fields from the live provider-register receipt, consumed
+// only by app-health checks. Keep this diagnostic view separate from the
+// shipping history compiler's pinned PayloadCoverage source.
+export type ProviderRegisterCoverage = PayloadCoverage & {
+  provider_observations?: readonly { provider_uid?: string; state?: string; prd_availability?: string }[];
+  counts?: NonNullable<PayloadCoverage['counts']> & {
+    provider_counts_source?: string;
+    providers_registered?: number;
+    providers_attempted?: number;
+    providers_succeeded?: number;
+    providers_complete?: number;
+    providers_empty?: number;
+    providers_prd_unavailable?: number;
+    providers_with_products?: number;
+    providers_with_published_rates?: number;
+  };
+};
+
 /** The v2 export counts registered holder IDs, including providers without
  * a PRD endpoint. Published rate rows and product counts use provider names.
  * A name can be shared by several registered IDs. Reconcile each population
  * against its own evidence before comparing the manifest with the register. */
 export function registeredProviderCount(
-  coverage: PayloadCoverage | undefined,
+  coverage: ProviderRegisterCoverage | undefined,
   manifestCounts: Record<string, number> | undefined,
   accounting: Pick<AccountingResult, 'valid' | 'providersWithRates' | 'providersWithoutRates' | 'sourceProducts'>,
 ): number | null {
