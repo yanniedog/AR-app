@@ -1,0 +1,41 @@
+[
+  {
+    "n": 92,
+    "name": "open a priced matching account",
+    "slug": "092-open-a-priced-matching-account",
+    "settleTimedOut": false,
+    "deviceDay": "2026-12-12",
+    "session": true,
+    "alive": true,
+    "tapped": "Club and Community Transact, bankWAW, Rate 0.0100%, Ongoing, Tier #1, Membership \u00b7 Eligibility unverified, Non-standard, Observed: 11 Dec 2026 \u00b7 Partial, Freshness \u00b7 Unknown"
+  },
+  {
+    "n": 93,
+    "name": "restore audit profile",
+    "slug": "093-restore-audit-profile",
+    "settleTimedOut": false,
+    "deviceDay": "2026-12-12",
+    "session": true,
+    "alive": true,
+    "route": "/profile"
+  },
+  {
+    "n": 94,
+    "name": "clear audit requirements",
+    "slug": "094-clear-audit-requirements",
+    "settleTimedOut": false,
+    "deviceDay": "2026-12-12",
+    "session": true,
+    "alive": true,
+    "tapped": "Clear all saved requirements (5)"
+  },
+  {
+    "n": 95,
+    "name": "leave savings profile",
+    "slug": "095-leave-savings-profile",
+    "settleTimedOut": false,
+    "deviceDay": "2026-12-12",
+    "session": true,
+    "alive": true
+  }
+]

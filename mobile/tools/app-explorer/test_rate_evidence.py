@@ -558,6 +558,31 @@ class ExactSavedMatchTap(unittest.TestCase):
                     self.verifier.audit(str(directory))
         movement_lookup.get.assert_called_once_with(expected)
 
+    def test_profile_back_requires_the_exact_preceding_savings_hierarchy(self):
+        data = Path(__file__).parent / "testdata"
+        steps = json.loads((data / "48959380715-profile-return.json").read_text())
+        # Both captures in this run have the same Git blob as the retained detail.
+        original = (data / "48883093116-matching-detail.nodes.json").read_bytes()
+        self.assertEqual(hashlib.sha1(b"blob %d\0" % len(original) + original).hexdigest(),
+                         "b180038ac9d30fb8104fe32bb9ac2e883bbc29fd")
+        key, tier = self.capture["save"]["id"].removeprefix("rate-save:").rsplit(":", 1)
+        expected = {(self.tag, self.digest, "Savings", unquote(key), int(tier))}
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp).resolve()
+            (root / "ui").mkdir()
+            identities = {(root, steps[0]["slug"]): expected}
+            for step in (steps[0], steps[-1]):
+                path = root / "ui" / (step["slug"] + ".nodes.json")
+                path.write_bytes(original)
+            resolve = self.verifier.profile_return_identity
+            self.assertEqual(resolve(root, steps, identities), expected)
+            self.assertFalse(resolve(root, steps[1:], identities))
+            self.assertFalse(resolve(root, steps, {}))
+            path.write_bytes((data / "48959380715-profile-return.json").read_bytes())
+            self.assertFalse(resolve(root, steps, identities))
+            path.unlink()
+            self.assertFalse(resolve(root, steps, identities))
+
     def test_ambiguous_real_published_labels_do_not_resolve(self):
         # The earlier real core contains two distinct Central Murray Bank
         # AT CALL SAVINGS products with the same tier number. Use the

@@ -155,6 +155,36 @@ def exact_detail_tap_fallback(step, tag, digest):
     return identity
 
 
+def profile_return_identity(parent, steps, identities):
+    """Back from Profile may reveal the exact Savings detail already verified here."""
+    if [s.get("name") for s in steps] != [
+        "open a priced matching account", "restore audit profile",
+        "clear audit requirements", "leave savings profile",
+    ]:
+        return set()
+    opened, profile, cleared, returned = steps
+    if (profile.get("route") != "/profile" or cleared.get("route") or returned.get("route")
+            or returned.get("tapped") or not (cleared.get("tapped") or "").startswith("Clear all saved requirements")
+            or any(s.get("activityStartMs") is not None or s.get("error") or s.get("skipped")
+                   or s.get("settleTimedOut") or s.get("alive") is not True for s in steps)):
+        return set()
+    origin = opened.get("slug")
+    candidates = identities.get((parent, origin), set())
+    if len(candidates) != 1 or next(iter(candidates))[2] != "Savings":
+        return set()
+    # Never infer identity from a similar label, rate, or Back alone. The
+    # original and returning native hierarchies must be byte-for-byte equal.
+    paths = []
+    for slug in (origin, returned.get("slug")):
+        if not re.fullmatch(r"[0-9]+-[a-z0-9-]+", slug or ""):
+            return set()
+        path = parent / "ui" / (slug + ".nodes.json")
+        if not path.is_file() or path.resolve().parent != parent / "ui":
+            return set()
+        paths.append(path)
+    return candidates if paths[0] != paths[1] and paths[0].read_bytes() == paths[1].read_bytes() else set()
+
+
 def audit(directory):
     capture_days = {}
     reports = []
@@ -199,7 +229,8 @@ def audit(directory):
         if not tag or not digest:
             continue
         active_detail = set()
-        for step in report.get("steps", []):
+        steps = report.get("steps", [])
+        for position, step in enumerate(steps):
             capture = step.get("slug")
             route = step.get("route") or ""
             if step.get("activityStartMs") is not None:
@@ -224,6 +255,13 @@ def audit(directory):
                 fallback = exact_detail_tap_fallback(step, tag, digest)
                 if fallback is not None:
                     active_detail = fallback
+            if step.get("name") == "leave savings profile":
+                # Bind this one return only. Do not revive stale detail state.
+                returned = profile_return_identity(report_parent, steps[max(0, position - 3):position + 1],
+                                                   detail_identities)
+                if returned and capture:
+                    detail_identities[report_parent, capture] = returned.copy()
+                active_detail = set()
             if capture and active_detail:
                 detail_identities.setdefault((report_parent, capture), set()).update(active_detail)
     for file in Path(directory).rglob("*.nodes.json"):
