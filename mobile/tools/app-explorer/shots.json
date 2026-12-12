@@ -102,14 +102,11 @@
     "why": "Settings Data and App update status for the currently offered APK. When an update is available and What's new is open, verify the Full changelog link has a 48 dp touch target."
   },
   {
-    "name": "debug-log",
-    "open": "/about",
-    "taps": [
-      "Diagnostics",
-      "Debug log"
-    ],
-    "visibleAction": "Upload and copy link",
-    "why": "Debug log export and upload controls remain visible while actions share the busy state"
+    "name": "td-after-scroll",
+    "open": "/browse?section=TD",
+    "scroll": 1,
+    "visibleContains": "%",
+    "why": "After a fling the list must still show an enabled, priced term deposit. Check for an empty results area beneath the fixed toolbar as seen in run 48959380715."
   },
   {
     "name": "profile",

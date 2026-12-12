@@ -1,3 +1,5 @@
+import { FLASH_LIST_DRAW_DISTANCE } from '../src/lib/flashListDefaults';
+import { COMPACT_ROW } from '../src/components/product/compactProductRow';
 import { catalogue as publicCatalogueFixture, programme as publicProgramme, product as publicProduct, row as publicRow } from '../testUtils/publicRateJourney';
 import { publicOfferSelectionToken } from '../src/data/publicOfferIdentity';
 import { selectedConstraintFixture } from '../testUtils/selectedTargetConstraints';
@@ -1365,5 +1367,23 @@ test('cold-launch Mortgage browses standard OO+PI <=80% LVR rates, omits paginat
     // Search tools sheet has paddingBottom: 20.
     const scrollViews = tree.root.findAll((node: any) => node.props?.contentContainerStyle?.paddingBottom === 20);
     expect(scrollViews.length).toBeGreaterThanOrEqual(1);
+  } finally { act(() => tree.unmount()); }
+});
+
+test('only listed TD expands its compact-page buffer to the measured content height', () => {
+  const tree = mount();
+  const list = () => tree.root.findByType('FlashList').props;
+  try {
+    expect(list().drawDistance).toBe(FLASH_LIST_DRAW_DISTANCE);
+    act(() => changeRatesSection('TD'));
+    const minimum = DEFAULT_PREFS.ratesPageSize * COMPACT_ROW.minHeight;
+    expect(list().drawDistance).toBeGreaterThanOrEqual(minimum);
+    const measured = list().drawDistance + COMPACT_ROW.minHeight;
+    act(() => list().onContentSizeChange(0, measured));
+    expect(list().drawDistance).toBe(measured);
+    act(() => changeRatesSection('Savings'));
+    expect(list().drawDistance).toBe(FLASH_LIST_DRAW_DISTANCE);
+    act(() => list().onContentSizeChange(0, measured));
+    expect(list().drawDistance).toBe(FLASH_LIST_DRAW_DISTANCE);
   } finally { act(() => tree.unmount()); }
 });
