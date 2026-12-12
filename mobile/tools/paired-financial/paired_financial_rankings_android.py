@@ -26,8 +26,9 @@ def verify(sources, apk, output):
         values = labels(frame)
         if identity not in values:
             return False
-        following = [v for v in values[values.index(identity) + 1:] if v and v != identity]
-        return len(following) >= 2 and set(following[:2]) == facts
+        # A list card shows its '#rank of total' beside the bank name; skip it.
+        following = [v for v in values[values.index(identity) + 1:] if v and v != identity and not v.startswith('#')]
+        return following[:len(facts)] == facts
 
     def tap(value):
         def button(frame):
@@ -44,11 +45,12 @@ def verify(sources, apk, output):
                   'Full' if percent == 100 else 'Near full' if abs(percent - 100) <= 4 else
                   'Partial' if percent < 100 else 'Above full')
         if days is None:
-            speed = 'No sustained move' if row['responses'] == 0 else 'No typical delay'
+            speed = 'No sustained move' if row['responses'] == 0 else 'Mixed'
         else:
-            speed = 'Announcement day' if days == 0 else f'{days:g} day' + ('' if days == 1 else 's')
-        prefix = 'Pass-through so far' if row['partialWindow'] else 'Pass-through'
-        return {speed, f'{prefix} · {amount} · {percent}%'}
+            speed = 'Same day' if days == 0 else f'{days:g} day' + ('' if days == 1 else 's')
+        prefix = 'Passed on so far' if row['partialWindow'] else 'Passed on'
+        return ['Time to move', speed, prefix, f'{percent}% · {amount}',
+                'Decisions followed', f"{row['responses']} of {row['decisions']}"]
 
     checked = []
     for direction, control in [('hike', 'RBA rises'), ('cut', 'RBA cuts')]:
@@ -71,9 +73,7 @@ def verify(sources, apk, output):
             checked.append(dict(direction=direction, coverage='insufficient', announcement=announcement))
             continue
         measured = [row for row in rows if row['days'] is not None]
-        titles = {
-            (f"{r['rank']} · {r['bank']}" if 'rank' in r else r['bank']): r for r in rows
-        }
+        titles = {r['bank']: r for r in rows}
         if not measured:
             def untimed(frame):
                 return next((r for title, r in titles.items() if facts_below(frame, title, expected(r))), None)
@@ -100,7 +100,7 @@ def verify(sources, apk, output):
         native.wait('product', lambda f: 'Calculate' in labels(f), timeout=120)
         for _ in range(60):
             frame = native.snapshot('detail')
-            if facts_below(frame, f"Timing rank · {row['rank']}", expected(row)):
+            if facts_below(frame, f"#{row['rank']} of {len(measured)}", expected(row)):
                 break
             native.scroll(frame)
         else:
