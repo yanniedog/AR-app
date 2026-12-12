@@ -1,0 +1,255 @@
+[
+ {
+  "label": "Navigate up",
+  "flags": "tap",
+  "at": [
+   56,
+   141
+  ]
+ },
+ {
+  "label": "CLASSIC HOME LOAN VARIABLE 60-80 LVR PI",
+  "at": [
+   318,
+   142
+  ]
+ },
+ {
+  "label": "Share",
+  "flags": "tap",
+  "at": [
+   540,
+   141
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   640,
+   141
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   795
+  ]
+ },
+ {
+  "label": "Show Mortgage · History",
+  "flags": "tap",
+  "at": [
+   360,
+   246
+  ]
+ },
+ {
+  "label": "Mortgage · History",
+  "at": [
+   328,
+   231
+  ]
+ },
+ {
+  "label": "Bank behaviour",
+  "at": [
+   360,
+   432
+  ]
+ },
+ {
+  "label": "Home loans · All products",
+  "at": [
+   360,
+   500
+  ]
+ },
+ {
+  "label": "RBA rises",
+  "at": [
+   93,
+   564
+  ]
+ },
+ {
+  "label": "Insufficient history",
+  "at": [
+   360,
+   608
+  ]
+ },
+ {
+  "label": "RBA cuts",
+  "at": [
+   90,
+   672
+  ]
+ },
+ {
+  "label": "Insufficient history",
+  "at": [
+   360,
+   716
+  ]
+ },
+ {
+  "label": "Published product history",
+  "at": [
+   360,
+   868
+  ]
+ },
+ {
+  "label": "Leading advertised · All tiers · Conditional rate / Restricted",
+  "at": [
+   360,
+   1008
+  ]
+ },
+ {
+  "label": "CLASSIC HOME LOAN VARIABLE 60-80 LVR PI · Home loans",
+  "at": [
+   360,
+   1104
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   1208
+  ]
+ },
+ {
+  "label": "30 days",
+  "flags": "tap",
+  "at": [
+   105,
+   1208
+  ]
+ },
+ {
+  "label": "30 days",
+  "at": [
+   105,
+   1208
+  ]
+ },
+ {
+  "label": "90 days",
+  "flags": "tap",
+  "at": [
+   266,
+   1208
+  ]
+ },
+ {
+  "label": "90 days",
+  "at": [
+   266,
+   1208
+  ]
+ },
+ {
+  "label": "1 year",
+  "flags": "tap,sel",
+  "at": [
+   416,
+   1208
+  ]
+ },
+ {
+  "label": "1 year",
+  "at": [
+   416,
+   1208
+  ]
+ },
+ {
+  "label": "All",
+  "flags": "tap",
+  "at": [
+   541,
+   1208
+  ]
+ },
+ {
+  "label": "All",
+  "at": [
+   541,
+   1208
+  ]
+ },
+ {
+  "label": "Benchmarks · LVR ≥80.0%",
+  "flags": "tap,sel",
+  "at": [
+   217,
+   1316
+  ]
+ },
+ {
+  "label": "Benchmarks · LVR ≥80.0%",
+  "at": [
+   217,
+   1316
+  ]
+ },
+ {
+  "label": "Home loans · 1 year · 198 Observed · 11 Dec 2026 · CLASSIC HOME LOAN VARIABLE 60-80 LVR PI 6.79% · Leading advertised · ",
+  "at": [
+   360,
+   1386
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap,sel",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "sel",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]
