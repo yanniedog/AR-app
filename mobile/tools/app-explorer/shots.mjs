@@ -5,7 +5,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { appNodes, bottomBarTop, keyboardTop } from './ux-checks.mjs';
+import { shotCaptureFlags } from './shot-evidence.mjs';
+import { buildShotScript } from './shot-plan.mjs';
 import { isShotRoute } from './shot-route.cjs';
 
 const out = process.argv[2] || 'explorer-out/shots';
@@ -30,32 +31,11 @@ for (const s of manifest) {
   }
   if (s.seedSavedPair !== undefined && s.seedSavedPair !== true) throw new Error(`bad saved fixture: ${s.name}`);
 }
-const PKG = 'com.eyex.australianrates';
 const DIAGNOSTIC_FIELD = 'Device / network / rate / product / receipt / error';
-const MIN_ACTION_HEIGHT_PX = 95; // 48 dp at the audit's 320 dpi, allowing one rounding pixel.
 const FLAG_TEXT = /unavailable|went wrong|something|error|failed|retry|no data|crash/i;
 
 if (!process.argv.includes('--analyze-only')) {
-  const script = [{ launch: true, name: 'cold start' }];
-  for (const s of manifest) {
-    if (s.seedSavedPair) {
-      script.push({ open: '/browse', name: `${s.name}-seed-open` });
-      for (let i = 0; i < 2; i += 1) {
-        script.push({ tap: { contains: 'Save,', clickable: true, enabled: true }, scroll: true, name: `${s.name}-seed-${i + 1}` });
-      }
-    }
-    script.push({ open: s.open, name: `${s.name}-open` });
-    for (const [i, tap] of (s.taps || []).entries()) {
-      script.push({ tap: { label: tap }, scroll: true, name: `${s.name}-tap-${i + 1}` });
-    }
-    if (s.tapContains) script.push({ tap: { contains: s.tapContains, clickable: true, enabled: true }, scroll: true, name: `${s.name}-tap-contains` });
-    if (s.tapId) script.push({ tap: { id: s.tapId, clickable: true }, scroll: true, name: `${s.name}-tap-id` });
-    if (s.scroll) script.push({ scroll: 'down', times: s.scroll, name: s.visibleAction || s.visibleText || s.visibleContains ? `${s.name}-scroll` : s.name });
-    if (s.visibleAction) script.push({ waitFor: { label: s.visibleAction, clickable: true, enabled: true }, timeout: 8000, name: s.name });
-    else if (s.visibleText) script.push({ waitFor: { label: s.visibleText }, timeout: 8000, name: s.name });
-    else if (s.visibleContains) script.push({ waitFor: { contains: s.visibleContains }, timeout: 8000, name: s.name });
-    else if (!s.scroll) script.push({ wait: 600, name: s.name });
-  }
+  const script = buildShotScript(manifest);
   fs.mkdirSync(out, { recursive: true });
   const scriptPath = path.join(out, 'shots-script.json');
   fs.writeFileSync(scriptPath, JSON.stringify(script));
@@ -91,6 +71,8 @@ for (const s of manifest) {
     for (let i = 0; i < 2; i += 1) {
       const seed = report.steps.find(st => st.name === `${s.name}-seed-${i + 1}`);
       if (!seed || !seed.alive || seed.error) r.flags.push(`could not seed saved rate ${i + 1}`);
+      const recovery = report.steps.find(st => st.name === `${s.name}-seed-${i + 1}-dismiss-alert`);
+      if (!recovery || !recovery.alive || recovery.error || recovery.settleTimedOut || recovery.anr) r.flags.push(`could not clear first-save prompt after seed ${i + 1}`);
     }
   }
   for (const [i, tap] of (s.taps || []).entries()) {
@@ -105,6 +87,10 @@ for (const s of manifest) {
     const navigation = report.steps.find(st => st.name === `${s.name}-tap-id`);
     if (!navigation || !navigation.alive || navigation.error) r.flags.push(`could not tap ${s.tapId}`);
   }
+  if (s.name === 'save-alert') {
+    const dismissal = report.steps.find(st => st.name === 'save-alert-dismiss-alert');
+    if (!dismissal || !dismissal.alive || dismissal.error || dismissal.settleTimedOut || dismissal.anr) r.flags.push('first-save prompt dismissal not verified');
+  }
   if (!step) r.flags.push('not captured');
   else {
     if (!step.alive) r.flags.push('app dead');
@@ -115,18 +101,11 @@ for (const s of manifest) {
     const bad = (step.visible || []).find(v => v !== DIAGNOSTIC_FIELD && FLAG_TEXT.test(v));
     if (bad) r.flags.push(`text: ${bad.slice(0, 50)}`);
     if (!(step.visible || []).length) r.flags.push('no visible text');
-    if (s.visibleAction) {
-      try {
-        const { nodes, size } = JSON.parse(fs.readFileSync(path.join(out, 'ui', `${step.slug}.nodes.json`), 'utf8'));
-        const app = appNodes(nodes, PKG);
-        const bottomEdge = Math.min(size[1], bottomBarTop(app, size), keyboardTop(nodes, size));
-        const reachable = app.some(({ text, desc, clickable, enabled, bounds: [left, top, right, bottom] }) =>
-          (text === s.visibleAction || desc === s.visibleAction) && clickable && enabled
-          && left >= 0 && right <= size[0] && top >= 0 && bottom <= bottomEdge && bottom - top >= MIN_ACTION_HEIGHT_PX);
-        if (!reachable) r.flags.push(`action unavailable: ${s.visibleAction}`);
-      } catch {
-        r.flags.push('could not verify action from UI capture');
-      }
+    try {
+      const capture = JSON.parse(fs.readFileSync(path.join(out, 'ui', `${step.slug}.nodes.json`), 'utf8'));
+      r.flags.push(...shotCaptureFlags(s, capture));
+    } catch {
+      r.flags.push('could not verify screenshot from UI capture');
     }
     const png = path.join(out, 'screens', `${step.slug}.png`);
     if (!fs.existsSync(png)) r.flags.push('no screenshot file');

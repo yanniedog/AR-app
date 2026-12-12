@@ -10,6 +10,7 @@ import { computeVerdict, renderOutcome, renderSessionCoverage } from './session-
 import { auditCompletion, auditCoverageLine, auditOutcomeLine, decodeAuditExport, sourceDuplicateCount, MAX_ENVELOPE_BYTES } from './audit-export.mjs';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
+import { saveAlertEvidence } from './shot-evidence.mjs';
 
 /** The finished report also displays ratios, such as rendered route coverage. */
 export function auditScreenState(labels) {
@@ -1171,6 +1172,25 @@ export class Explorer {
       // Crawl destinations are verified inside record, against the captured
       // evidence. Do not replace a failed capture with a later observation.
       if (!step.expectedRouteHeader) await this.postconditions(step, rec);
+      return rec;
+    }
+    if (step.dismissSaveAlert === true) {
+      const observed = await dumpUi(Date.now() + 8000);
+      const evidence = saveAlertEvidence(observed.nodes, this.size);
+      if (!evidence.available) return this.record(label, { error: 'UI unavailable while checking first-save prompt' });
+      if (!evidence.title) {
+        return this.record(label, step.optional && !evidence.nativeDialog
+          ? { skipped: 'first-save prompt absent' } : { error: 'expected first-save prompt not found' });
+      }
+      if (!evidence.notNow) return this.record(label, { error: 'first-save Not now action unavailable' });
+      const t0 = Date.now();
+      sh(`input tap ${centre(evidence.notNow).join(' ')}`);
+      const cleared = nodes => {
+        const next = saveAlertEvidence(nodes, this.size);
+        return next.available && !next.nativeDialog;
+      };
+      const rec = await this.record(label, {}, undefined, t0, cleared);
+      if (!cleared(this.current.nodes)) rec.error ??= 'first-save prompt dismissal not verified';
       return rec;
     }
     if (step.tap || step.longPress) {
