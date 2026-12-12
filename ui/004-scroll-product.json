@@ -1,0 +1,284 @@
+[
+ {
+  "label": "Navigate up",
+  "flags": "tap",
+  "at": [
+   56,
+   141
+  ]
+ },
+ {
+  "label": "CLASSIC HOME LOAN VARIABLE 60-80 LVR PI",
+  "at": [
+   318,
+   142
+  ]
+ },
+ {
+  "label": "Share",
+  "flags": "tap",
+  "at": [
+   540,
+   141
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   640,
+   141
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   795
+  ]
+ },
+ {
+  "label": "Upfront fee",
+  "at": [
+   164,
+   210
+  ]
+ },
+ {
+  "label": "$200",
+  "at": [
+   504,
+   210
+  ]
+ },
+ {
+  "label": "Offset account",
+  "at": [
+   164,
+   255
+  ]
+ },
+ {
+  "label": "Unknown",
+  "at": [
+   504,
+   255
+  ]
+ },
+ {
+  "label": "Availability",
+  "at": [
+   164,
+   307
+  ]
+ },
+ {
+  "label": "Eligibility unverified",
+  "at": [
+   504,
+   307
+  ]
+ },
+ {
+  "label": "Eligibility",
+  "at": [
+   164,
+   359
+  ]
+ },
+ {
+  "label": "Published · 6",
+  "at": [
+   504,
+   359
+  ]
+ },
+ {
+  "label": "Eligibility unverified",
+  "at": [
+   360,
+   511
+  ]
+ },
+ {
+  "label": "Conditions",
+  "at": [
+   360,
+   599
+  ]
+ },
+ {
+  "label": "Conditions",
+  "at": [
+   164,
+   651
+  ]
+ },
+ {
+  "label": "Unverified",
+  "at": [
+   504,
+   651
+  ]
+ },
+ {
+  "label": "Eligibility",
+  "at": [
+   164,
+   703
+  ]
+ },
+ {
+  "label": "Unassessed",
+  "at": [
+   504,
+   703
+  ]
+ },
+ {
+  "label": "Hide Fees · 11",
+  "flags": "tap",
+  "at": [
+   360,
+   868
+  ]
+ },
+ {
+  "label": "Fees · 11",
+  "at": [
+   328,
+   868
+  ]
+ },
+ {
+  "label": "Ongoing fee",
+  "at": [
+   190,
+   968
+  ]
+ },
+ {
+  "label": "$12",
+  "at": [
+   530,
+   968
+  ]
+ },
+ {
+  "label": "Event fee",
+  "at": [
+   190,
+   1028
+  ]
+ },
+ {
+  "label": "$20 · Conditions: Unverified",
+  "at": [
+   530,
+   1048
+  ]
+ },
+ {
+  "label": "Ongoing fee",
+  "at": [
+   190,
+   1128
+  ]
+ },
+ {
+  "label": "$25 · Conditions: Unverified",
+  "at": [
+   530,
+   1148
+  ]
+ },
+ {
+  "label": "Event fee",
+  "at": [
+   190,
+   1228
+  ]
+ },
+ {
+  "label": "$12 · Conditions: Unverified",
+  "at": [
+   530,
+   1248
+  ]
+ },
+ {
+  "label": "Event fee",
+  "at": [
+   190,
+   1328
+  ]
+ },
+ {
+  "label": "$10",
+  "at": [
+   530,
+   1328
+  ]
+ },
+ {
+  "label": "Event fee",
+  "at": [
+   190,
+   1380
+  ]
+ },
+ {
+  "label": "$60 · Conditions: Unverified",
+  "at": [
+   530,
+   1380
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap,sel",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "sel",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]

@@ -1,0 +1,248 @@
+[
+ {
+  "label": "Navigate up",
+  "flags": "tap",
+  "at": [
+   56,
+   141
+  ]
+ },
+ {
+  "label": "CLASSIC HOME LOAN VARIABLE 60-80 LVR PI",
+  "at": [
+   318,
+   142
+  ]
+ },
+ {
+  "label": "Share",
+  "flags": "tap",
+  "at": [
+   540,
+   141
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   640,
+   141
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   795
+  ]
+ },
+ {
+  "label": "Show Recorded criteria",
+  "flags": "tap",
+  "at": [
+   360,
+   222
+  ]
+ },
+ {
+  "label": "Recorded criteria",
+  "at": [
+   328,
+   202
+  ]
+ },
+ {
+  "label": "Show Mortgage · History",
+  "flags": "tap",
+  "at": [
+   360,
+   423
+  ]
+ },
+ {
+  "label": "Mortgage · History",
+  "at": [
+   328,
+   423
+  ]
+ },
+ {
+  "label": "Bank behaviour",
+  "at": [
+   360,
+   624
+  ]
+ },
+ {
+  "label": "Home loans · All products",
+  "at": [
+   360,
+   692
+  ]
+ },
+ {
+  "label": "RBA rises",
+  "at": [
+   93,
+   756
+  ]
+ },
+ {
+  "label": "Insufficient history",
+  "at": [
+   360,
+   800
+  ]
+ },
+ {
+  "label": "RBA cuts",
+  "at": [
+   90,
+   864
+  ]
+ },
+ {
+  "label": "Insufficient history",
+  "at": [
+   360,
+   908
+  ]
+ },
+ {
+  "label": "Published product history",
+  "at": [
+   360,
+   1060
+  ]
+ },
+ {
+  "label": "Leading advertised · All tiers · Conditional rate / Restricted",
+  "at": [
+   360,
+   1200
+  ]
+ },
+ {
+  "label": "CLASSIC HOME LOAN VARIABLE 60-80 LVR PI · Home loans",
+  "at": [
+   360,
+   1296
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   1372
+  ]
+ },
+ {
+  "label": "30 days",
+  "flags": "tap",
+  "at": [
+   105,
+   1372
+  ]
+ },
+ {
+  "label": "30 days",
+  "at": [
+   105,
+   1386
+  ]
+ },
+ {
+  "label": "90 days",
+  "flags": "tap",
+  "at": [
+   266,
+   1372
+  ]
+ },
+ {
+  "label": "90 days",
+  "at": [
+   266,
+   1386
+  ]
+ },
+ {
+  "label": "1 year",
+  "flags": "tap,sel",
+  "at": [
+   416,
+   1372
+  ]
+ },
+ {
+  "label": "1 year",
+  "at": [
+   416,
+   1386
+  ]
+ },
+ {
+  "label": "All",
+  "flags": "tap",
+  "at": [
+   541,
+   1372
+  ]
+ },
+ {
+  "label": "All",
+  "at": [
+   541,
+   1386
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap,sel",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "sel",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]
