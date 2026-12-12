@@ -1,0 +1,353 @@
+[
+ {
+  "label": "Market",
+  "at": [
+   360,
+   149
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   672,
+   149
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   803
+  ]
+ },
+ {
+  "label": "Show Customer benefit",
+  "flags": "tap",
+  "at": [
+   360,
+   146
+  ]
+ },
+ {
+  "label": "Customer benefit",
+  "at": [
+   328,
+   126
+  ]
+ },
+ {
+  "label": "Recent movements",
+  "at": [
+   150,
+   242
+  ]
+ },
+ {
+  "label": "11 Dec 2026",
+  "at": [
+   387,
+   220
+  ]
+ },
+ {
+  "label": "Share",
+  "id": "market-changes-share",
+  "flags": "tap",
+  "at": [
+   585,
+   234
+  ]
+ },
+ {
+  "label": "Share",
+  "at": [
+   611,
+   221
+  ]
+ },
+ {
+  "label": "Last 7 days · 7 banks · ↑ 2 · ↓ 4 · Mixed 1",
+  "id": "market-pulse",
+  "at": [
+   360,
+   315
+  ]
+ },
+ {
+  "label": "Northern Inland Credit Union Limited · Mixed · Home loans · Average +10.7 bps · 7/14 products · 11 Dec 2026 · Median 6.5",
+  "flags": "tap",
+  "at": [
+   360,
+   463
+  ]
+ },
+ {
+  "label": "Northern Inland Credit Union Limited",
+  "at": [
+   314,
+   399
+  ]
+ },
+ {
+  "label": "Northern Inland Credit Union Limited",
+  "at": [
+   66,
+   463
+  ]
+ },
+ {
+  "label": "Mixed · Home loans · 7/14 products · 11 Dec 2026",
+  "at": [
+   314,
+   463
+  ]
+ },
+ {
+  "label": "+10.7 bps",
+  "at": [
+   626,
+   441
+  ]
+ },
+ {
+  "label": "Average",
+  "at": [
+   638,
+   485
+  ]
+ },
+ {
+  "label": "Median 6.54% → 6.59%",
+  "at": [
+   314,
+   527
+  ]
+ },
+ {
+  "label": "Greater Bank · Increase · Home loans · Average +5.0 bps · 2/56 products · 10 Dec 2026 · Median 6.74% → 6.74%",
+  "flags": "tap",
+  "at": [
+   360,
+   704
+  ]
+ },
+ {
+  "label": "Greater Bank",
+  "at": [
+   322,
+   640
+  ]
+ },
+ {
+  "label": "Greater Bank",
+  "at": [
+   66,
+   704
+  ]
+ },
+ {
+  "label": "Increase · Home loans · 2/56 products · 10 Dec 2026",
+  "at": [
+   322,
+   704
+  ]
+ },
+ {
+  "label": "+5.0 bps",
+  "at": [
+   634,
+   682
+  ]
+ },
+ {
+  "label": "Average",
+  "at": [
+   638,
+   726
+  ]
+ },
+ {
+  "label": "Median 6.74% → 6.74%",
+  "at": [
+   322,
+   768
+  ]
+ },
+ {
+  "label": "ING BANK (Australia) Ltd · Decrease · Home loans · Average −5.0 bps · 2/3 products · 8 Dec 2026 · Median 6.94% → 6.89%",
+  "flags": "tap",
+  "at": [
+   360,
+   945
+  ]
+ },
+ {
+  "label": "ING BANK (Australia) Ltd",
+  "at": [
+   322,
+   881
+  ]
+ },
+ {
+  "label": "ING BANK (Australia) Ltd",
+  "at": [
+   66,
+   945
+  ]
+ },
+ {
+  "label": "Decrease · Home loans · 2/3 products · 8 Dec 2026",
+  "at": [
+   322,
+   945
+  ]
+ },
+ {
+  "label": "−5.0 bps",
+  "at": [
+   634,
+   923
+  ]
+ },
+ {
+  "label": "Average",
+  "at": [
+   638,
+   967
+  ]
+ },
+ {
+  "label": "Median 6.94% → 6.89%",
+  "at": [
+   322,
+   1009
+  ]
+ },
+ {
+  "label": "Easy Street · Decrease · Home loans · Average −55.0 bps · 3/13 products · 5 Dec 2026 · Median 6.69% → 6.54%",
+  "flags": "tap",
+  "at": [
+   360,
+   1186
+  ]
+ },
+ {
+  "label": "Easy Street",
+  "at": [
+   314,
+   1122
+  ]
+ },
+ {
+  "label": "Easy Street",
+  "at": [
+   66,
+   1186
+  ]
+ },
+ {
+  "label": "Decrease · Home loans · 3/13 products · 5 Dec 2026",
+  "at": [
+   314,
+   1186
+  ]
+ },
+ {
+  "label": "−55.0 bps",
+  "at": [
+   626,
+   1164
+  ]
+ },
+ {
+  "label": "Average",
+  "at": [
+   638,
+   1208
+  ]
+ },
+ {
+  "label": "Median 6.69% → 6.54%",
+  "at": [
+   314,
+   1250
+  ]
+ },
+ {
+  "label": "Regional Australia Bank · Decrease · Home loans · Average −19.0 bps · 2/4 products · 5 Dec 2026 · Median 6.85% → 6.85%",
+  "flags": "tap",
+  "at": [
+   360,
+   1358
+  ]
+ },
+ {
+  "label": "Regional Australia Bank",
+  "at": [
+   314,
+   1363
+  ]
+ },
+ {
+  "label": "Decrease · Home loans · 2/4 products · 5 Dec 2026",
+  "at": [
+   314,
+   1390
+  ]
+ },
+ {
+  "label": "−19.0 bps",
+  "at": [
+   626,
+   1389
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap,sel",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "sel",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]

@@ -1,0 +1,357 @@
+[
+ {
+  "label": "Rates",
+  "at": [
+   361,
+   149
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   673,
+   149
+  ]
+ },
+ {
+  "label": "Home loans",
+  "flags": "tap",
+  "at": [
+   134,
+   277
+  ]
+ },
+ {
+  "label": "Home loans",
+  "at": [
+   133,
+   275
+  ]
+ },
+ {
+  "label": "Savings",
+  "flags": "tap",
+  "at": [
+   360,
+   277
+  ]
+ },
+ {
+  "label": "Savings",
+  "at": [
+   360,
+   275
+  ]
+ },
+ {
+  "label": "Term deposits",
+  "flags": "tap,sel",
+  "at": [
+   587,
+   277
+  ]
+ },
+ {
+  "label": "Term deposits",
+  "flags": "sel",
+  "at": [
+   586,
+   275
+  ]
+ },
+ {
+  "label": "Observed: 11 Dec 2026 · Partial",
+  "id": "rates-observation-header",
+  "at": [
+   360,
+   365
+  ]
+ },
+ {
+  "label": "Search",
+  "flags": "tap",
+  "at": [
+   221,
+   463
+  ]
+ },
+ {
+  "label": "All published products · 591",
+  "id": "open-deposit-catalogue",
+  "flags": "tap",
+  "at": [
+   531,
+   463
+  ]
+ },
+ {
+  "label": "All published products · 591",
+  "at": [
+   531,
+   464
+  ]
+ },
+ {
+  "label": "Temporary filters",
+  "flags": "tap",
+  "at": [
+   80,
+   585
+  ]
+ },
+ {
+  "label": "Filter",
+  "at": [
+   80,
+   607
+  ]
+ },
+ {
+  "label": "Sort · Advertised rate",
+  "flags": "tap",
+  "at": [
+   215,
+   585
+  ]
+ },
+ {
+  "label": "Advertised",
+  "at": [
+   215,
+   607
+  ]
+ },
+ {
+  "label": "Compare",
+  "flags": "tap",
+  "at": [
+   371,
+   585
+  ]
+ },
+ {
+  "label": "Compare",
+  "at": [
+   371,
+   607
+  ]
+ },
+ {
+  "label": "Lenders",
+  "flags": "tap",
+  "at": [
+   510,
+   585
+  ]
+ },
+ {
+  "label": "Lenders",
+  "at": [
+   510,
+   607
+  ]
+ },
+ {
+  "label": "Moved · Since last visit",
+  "id": "rates-moved-since-visit",
+  "flags": "tap,off",
+  "at": [
+   634,
+   585
+  ]
+ },
+ {
+  "label": "Moved",
+  "at": [
+   634,
+   607
+  ]
+ },
+ {
+  "label": "Changes · Market",
+  "id": "rates-open-market-changes",
+  "flags": "tap",
+  "at": [
+   98,
+   685
+  ]
+ },
+ {
+  "label": "Changes",
+  "at": [
+   98,
+   707
+  ]
+ },
+ {
+  "label": "Search actions",
+  "flags": "tap",
+  "at": [
+   640,
+   685
+  ]
+ },
+ {
+  "label": "More",
+  "at": [
+   640,
+   707
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   1071
+  ]
+ },
+ {
+  "label": "View Suncorp Bank · History · Freshness · Unknown",
+  "flags": "tap",
+  "at": [
+   104,
+   446
+  ]
+ },
+ {
+  "label": "Term Deposit, Suncorp Bank, Rate 5.75%, 1 yr · $1m–$2m · at maturity · Conditions: Unverified, Tier #45, Advertised rate",
+  "id": "rate-card-TD",
+  "flags": "tap",
+  "at": [
+   384,
+   446
+  ]
+ },
+ {
+  "label": "Sun · Term Deposit",
+  "id": "compact-product-name",
+  "at": [
+   384,
+   404
+  ]
+ },
+ {
+  "label": "Save, Term Deposit, Suncorp Bank, Rate 5.75%, Balance $1,000k–$2,000k",
+  "id": "rate-save:Suncorp%20Bank%7CTD%7CTERM_DEPOSITS%7CTerm%20Deposit:45",
+  "flags": "tap",
+  "at": [
+   640,
+   438
+  ]
+ },
+ {
+  "label": "View AMP Bank GO · History · Freshness · Unknown",
+  "flags": "tap",
+  "at": [
+   104,
+   518
+  ]
+ },
+ {
+  "label": "AMP Bank GO 12 Month Term Deposit, AMP Bank GO, Rate 5.70%, 1 yr · at maturity, Tier #1, Observed: 11 Dec 2026 · Partial",
+  "id": "rate-card-TD",
+  "flags": "tap",
+  "at": [
+   384,
+   518
+  ]
+ },
+ {
+  "label": "AMP Go · AMP Bank GO 12 Month Term Deposit",
+  "id": "compact-product-name",
+  "at": [
+   384,
+   476
+  ]
+ },
+ {
+  "label": "Save, AMP Bank GO 12 Month Term Deposit, AMP Bank GO, Rate 5.70%",
+  "id": "rate-save:AMP%20Bank%20GO%7C282bc819-b61b-4233-b53b-290808bcb9f3%7CTERM_DEPOSITS%7CAMP%20Bank%20GO%2012%20Month%20Term%20Deposit:1",
+  "flags": "tap",
+  "at": [
+   640,
+   510
+  ]
+ },
+ {
+  "label": "View Australian Military Bank · History · Freshness · Unknown",
+  "flags": "tap",
+  "at": [
+   104,
+   590
+  ]
+ },
+ {
+  "label": "Investment Plus, Australian Military Bank, Rate 5.70%, 6 mo · $1k+ · at maturity, Tier #32, Advertised rate ↑ 25 bps · 2",
+  "id": "rate-card-TD",
+  "flags": "tap",
+  "at": [
+   384,
+   590
+  ]
+ },
+ {
+  "label": "AMB · Investment Plus",
+  "id": "compact-product-name",
+  "at": [
+   384,
+   548
+  ]
+ },
+ {
+  "label": "Save, Investment Plus, Australian Military Bank, Rate 5.70%",
+  "id": "rate-save:Australian%20Military%20Bank%7Cc70ea9ac-cf01-49ff-a100-b59a953ff33a%7CTERM_DEPOSITS%7CInvestment%20Plus:32",
+  "flags": "tap",
+  "at": [
+   640,
+   582
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap,sel",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]
