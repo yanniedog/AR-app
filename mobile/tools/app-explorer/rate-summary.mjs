@@ -19,6 +19,15 @@ export function rateSummary(dir) {
     `Direct bank CDR product checks: ${counts(r.bankProductStates)}`,
     `CDR values within rate type and published term: ${counts(r.bankRowStates)}`,
     `Retail website tables (Judo Bank personal TD and Australian Military Bank Income Plus / Investment Plus): ${counts(r.retailStates)}`, '');
+  if (r.missingBalanceBandCount) {
+    lines.push(`Bank TD balance bands without an exact published range: ${r.missingBalanceBandCount}`);
+    for (const bank of r.banks ?? []) {
+      if (!bank.missingBalanceBands?.length) continue;
+      const ranges = bank.missingBalanceBands.slice(0, 10).map(b =>
+        `${b.term} ${b.balanceMin}–${b.balanceMax}`);
+      lines.push(`- ${bank.provider} · ${bank.product.split('|').at(-1)} · ${bank.missingBalanceBands.length} gaps · ${ranges.join(', ')}`);
+    }
+  }
   for (const page of r.retail ?? []) {
     if (page.error) lines.push(`- Retail page unavailable: ${page.url} (${page.error})`);
     const diff = page.rows?.find(row => ['payment_frequency_differs', 'retail_rate_differs'].includes(row.state));

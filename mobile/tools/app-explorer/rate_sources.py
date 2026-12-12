@@ -168,6 +168,49 @@ def single_product_term_months(product, rows, entries):
     return None
 
 
+def _deposit_bounds(low, high):
+    lower, upper = number(low), number(high)
+    if lower is None or upper is None or lower > upper:
+        return None
+    return lower, upper
+
+
+def missing_whole_balance_bands(rows, entries):
+    """Describe missing exact bands without granting a successful price match.
+
+    A bank may give one rate several ranges. A single matching range never
+    demonstrates that the remaining ranges made it into the app. This checks
+    only bounded, disjoint whole-balance tiers of the same product and term.
+    """
+    published = set()
+    for row in rows:
+        band = _deposit_bounds(row.get('balance_min'), row.get('balance_max'))
+        if band and row.get('term') and row.get('rate_type'):
+            published.add((row['rate_type'], row['term'], row.get('currency'), band))
+
+    missing = []
+    for index, entry in enumerate(entries, 1):
+        tiers = entry.get('tiers')
+        term = entry.get('additionalValue')
+        if (not isinstance(tiers, list) or len(tiers) < 2 or not isinstance(term, str)
+                or not term.strip() or entry.get('depositRateType') != 'FIXED'):
+            continue
+        bands = [_deposit_bounds(t.get('minimumValue'), t.get('maximumValue')) for t in tiers
+                 if isinstance(t, dict) and t.get('unitOfMeasure') == 'DOLLAR'
+                 and t.get('rateApplicationMethod') == 'WHOLE_BALANCE']
+        if len(bands) != len(tiers) or None in bands:
+            continue
+        ordered = sorted(bands)
+        if any(left[1] >= right[0] for left, right in zip(ordered, ordered[1:])):
+            continue
+        for position, band in enumerate(bands, 1):
+            if ('FIXED', term, entry.get('currency'), band) not in published:
+                missing.append(dict(sourceRate=index, sourceBand=position, term=term,
+                                    currency=entry.get('currency'), balanceMin=str(band[0]),
+                                    balanceMax=str(band[1])))
+    return missing
+
+
 def same_deposit_band(item, entry):
     bank = [tier for tier in entry.get('tiers') or [] if tier.get('unitOfMeasure') == 'DOLLAR']
     def bound(value):
@@ -380,6 +423,10 @@ def bank_receipt(job, brands, source_digest=None, details_sha=None, disclosures=
                 'samePrice': source_tier_set((i + 1 for i, _ in priced_scope), known_sets, tier_sets),
             })
             counts[state] = counts.get(state, 0) + 1
+        if section == 'TD':
+            gaps = missing_whole_balance_bands(rows, entries)
+            if gaps:
+                receipt['missingBalanceBands'] = gaps
         if counts != cdr_counts:
             receipt['cdrCounts'] = cdr_counts
         return {**receipt, 'state': 'read', 'counts': counts, 'differences': differences,

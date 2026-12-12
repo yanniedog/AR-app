@@ -397,6 +397,7 @@ def run(directory, result):
     bank_counts = Counter()
     for b in result['banks']:
         bank_counts.update(b.get('counts', {}))
+    result['missingBalanceBandCount'] = sum(len(bank.get('missingBalanceBands', [])) for bank in result['banks'])
     states = Counter(m['state'] for m in result['movements'])
     result.update(rowStates=dict(Counter(r['state'] for r in rows)), movementStates=dict(states),
                   bankRowStates=dict(bank_counts), bankProductStates=dict(Counter(b['state'] for b in result['banks'])))
@@ -407,7 +408,7 @@ def run(directory, result):
     if retail['retail_rate_differs'] or retail['payment_frequency_differs'] or any(c['errors'] for c in result['checkpoints']) or (bound and states['movement_differs']) or bank_counts['value_absent'] or bank_counts['payment_frequency_differs'] or bank_counts['retail_scope_differs'] or any(
             q['state'] == 'detail_differs' for q in result['quotes']):
         result['outcome'] = 'findings'
-    elif (not bound or not result['banks'] or retail['unverified'] or any(p.get('error') or p.get('missingProducts') for p in result['retail']) or
+    elif (result['missingBalanceBandCount'] or not bound or not result['banks'] or retail['unverified'] or any(p.get('error') or p.get('missingProducts') for p in result['retail']) or
           any(q['state'] != 'matched' for q in result['quotes']) or any(r['state'] != 'matched' for r in rows) or any(b['state'] != 'read' for b in result['banks']) or
           bank_counts['unmatched_scope'] or bank_counts['source_unit_unverified'] or bank_counts['source_payment_conflict'] or
           bank_counts['source_payment_unverified'] or bank_counts['retail_scope_unverified'] or states['history_unavailable'] or states['best_tier_conditions_changed']):
