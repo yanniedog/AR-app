@@ -449,14 +449,12 @@ function matches(node, sel) {
   const norm = s => s.toLowerCase().replace(/\s+/g, ' ').trim();
   if (sel.id && node.id !== sel.id) return false;
   if (sel.cls && node.cls !== sel.cls) return false;
-  // Product card, not the adjacent Save or sort control. Both rates must
-  // be numeric, and a clipped or disabled control is not a usable card.
   // The adjacent Save also announces the rate. Only the actual enabled
   // quote can take the user to terms, and a clipped sliver is not tappable.
   if (sel.termDepositQuote && (node.id !== 'rate-card-TD' || node.cls !== 'Button' ||
       !node.clickable || !node.enabled || node.bounds[3] - node.bounds[1] < 95 ||
-      !/, (?:Rate|Public payable rate|Calculated payable rate|Last verified pricing) \d+(?:\.\d+)?%/.test(node.desc || '') ||
-      !/, Tier #\d+/.test(node.desc || ''))) return false;
+      !/, (?:Rate|Public payable rate|Calculated payable rate|Last verified pricing) \d+(?:\.\d+)?%/.test(node.desc || ''))) return false;
+  // Both mortgage rates must be numeric.
   if (sel.mortgageQuote && (node.cls !== 'Button' || !node.clickable || !node.enabled ||
       node.bounds[3] - node.bounds[1] < 48 ||
       !/, Comparison rate \d+(?:\.\d+)?%/.test(node.desc || '') ||
@@ -508,6 +506,13 @@ export function findNode(nodes, rawSel) {
   const sel = normalizeSelector(rawSel);
   let hits = nodes.filter(n => matches(n, sel) && n.bounds[2] > n.bounds[0] && n.bounds[3] > n.bounds[1] &&
     (sel.minHeightPx === undefined || n.bounds[3] - n.bounds[1] >= sel.minHeightPx));
+  if (sel.termDepositQuote) {
+    // Android clamps partially hidden buttons to their scroll container.
+    // A TD button has insets, so either shared vertical edge is suspect.
+    const lists = nodes.filter(n => n.pkg === PKG && n.scrollable && n.cls === 'ScrollView');
+    hits = hits.filter(({ bounds: [l, t, r, b] }) => lists.some(({ bounds }) =>
+      l >= bounds[0] && t > bounds[1] && r <= bounds[2] && b < bounds[3]));
+  }
   // FlashList can leave recycled rate rows with a few-pixel clip. Prefer a
   // real touch target so taps and UI assertions do not stick on a sliver.
   const rateNeedle = [sel.contains, ...(sel.containsAny || [])].filter(Boolean).join(' ');

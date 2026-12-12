@@ -15,9 +15,9 @@ test('TD verification and the next tap require the same visible priced offer aft
     const priced = read('testdata/48929839008-td-scroll.json');
     const clipped = priced.filter(n => n.id !== 'rate-card-TD' || n.bounds[3] - n.bounds[1] < 95);
     console.log(JSON.stringify([verify, tap].map(sel =>
-      [blank, clipped, priced].map(nodes => findNode(nodes, sel)?.desc ?? null))));`;
+      [blank, clipped, priced.filter(n => !n.scrollable), priced].map(nodes => findNode(nodes, sel)?.desc ?? null))));`;
   const results = JSON.parse(execFileSync(process.execPath, ['--input-type=module', '-e', replay],
     { cwd: dir, encoding: 'utf8' }));
-  expect(results[0]).toEqual([null, null, expect.stringContaining('Southern Cross Credit Union, Rate 5.70%')]);
+  expect(results[0]).toEqual([null, null, null, expect.stringContaining('Southern Cross Credit Union, Rate 5.70%')]);
   expect(results[1]).toEqual(results[0]);
 });
