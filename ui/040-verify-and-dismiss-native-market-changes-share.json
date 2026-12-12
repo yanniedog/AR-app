@@ -1,0 +1,310 @@
+[
+ {
+  "label": "Market",
+  "at": [
+   360,
+   149
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   672,
+   149
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   803
+  ]
+ },
+ {
+  "label": "Bank behaviour",
+  "flags": "tap",
+  "at": [
+   360,
+   112
+  ]
+ },
+ {
+  "label": "Bank response",
+  "flags": "tap",
+  "at": [
+   360,
+   168
+  ]
+ },
+ {
+  "label": "Bank response",
+  "at": [
+   360,
+   155
+  ]
+ },
+ {
+  "label": "Bank rates",
+  "flags": "tap",
+  "at": [
+   136,
+   245
+  ]
+ },
+ {
+  "label": "Bank rates",
+  "at": [
+   136,
+   231
+  ]
+ },
+ {
+  "label": "RBA",
+  "flags": "tap",
+  "at": [
+   360,
+   245
+  ]
+ },
+ {
+  "label": "RBA",
+  "at": [
+   361,
+   221
+  ]
+ },
+ {
+  "label": "Trends",
+  "flags": "tap",
+  "at": [
+   584,
+   245
+  ]
+ },
+ {
+  "label": "Trends",
+  "at": [
+   585,
+   221
+  ]
+ },
+ {
+  "label": "Home loans",
+  "flags": "tap,sel",
+  "at": [
+   134,
+   372
+  ]
+ },
+ {
+  "label": "Home loans",
+  "at": [
+   133,
+   370
+  ]
+ },
+ {
+  "label": "Savings",
+  "flags": "tap",
+  "at": [
+   360,
+   372
+  ]
+ },
+ {
+  "label": "Savings",
+  "at": [
+   360,
+   370
+  ]
+ },
+ {
+  "label": "Term deposits",
+  "flags": "tap",
+  "at": [
+   587,
+   372
+  ]
+ },
+ {
+  "label": "Term deposits",
+  "at": [
+   586,
+   370
+  ]
+ },
+ {
+  "label": "Show 30-day movers",
+  "flags": "tap",
+  "at": [
+   360,
+   565
+  ]
+ },
+ {
+  "label": "30-day movers",
+  "at": [
+   328,
+   565
+  ]
+ },
+ {
+  "label": "Show Customer benefit",
+  "flags": "tap",
+  "at": [
+   360,
+   806
+  ]
+ },
+ {
+  "label": "Customer benefit",
+  "at": [
+   328,
+   806
+  ]
+ },
+ {
+  "label": "Recent movements",
+  "at": [
+   150,
+   1006
+  ]
+ },
+ {
+  "label": "11 Dec 2026",
+  "at": [
+   387,
+   998
+  ]
+ },
+ {
+  "label": "Share",
+  "id": "market-changes-share",
+  "flags": "tap",
+  "at": [
+   585,
+   998
+  ]
+ },
+ {
+  "label": "Share",
+  "at": [
+   611,
+   999
+  ]
+ },
+ {
+  "label": "Last 7 days · 7 banks · ↑ 2 · ↓ 4 · Mixed 1",
+  "id": "market-pulse",
+  "at": [
+   360,
+   1106
+  ]
+ },
+ {
+  "label": "Northern Inland Credit Union Limited · Mixed · Home loans · Average +10.7 bps · 7/14 products · 11 Dec 2026 · Median 6.5",
+  "flags": "tap",
+  "at": [
+   360,
+   1254
+  ]
+ },
+ {
+  "label": "Northern Inland Credit Union Limited",
+  "at": [
+   314,
+   1190
+  ]
+ },
+ {
+  "label": "Northern Inland Credit Union Limited",
+  "at": [
+   66,
+   1254
+  ]
+ },
+ {
+  "label": "Mixed · Home loans · 7/14 products · 11 Dec 2026",
+  "at": [
+   314,
+   1254
+  ]
+ },
+ {
+  "label": "+10.7 bps",
+  "at": [
+   626,
+   1232
+  ]
+ },
+ {
+  "label": "Average",
+  "at": [
+   638,
+   1276
+  ]
+ },
+ {
+  "label": "Median 6.54% → 6.59%",
+  "at": [
+   314,
+   1318
+  ]
+ },
+ {
+  "label": "Greater Bank · Increase · Home loans · Average +5.0 bps · 2/56 products · 10 Dec 2026 · Median 6.74% → 6.74%",
+  "flags": "tap",
+  "at": [
+   360,
+   1392
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap,sel",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "sel",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]
