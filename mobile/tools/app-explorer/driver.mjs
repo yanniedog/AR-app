@@ -451,6 +451,12 @@ function matches(node, sel) {
   if (sel.cls && node.cls !== sel.cls) return false;
   // Product card, not the adjacent Save or sort control. Both rates must
   // be numeric, and a clipped or disabled control is not a usable card.
+  // The adjacent Save also announces the rate. Only the actual enabled
+  // quote can take the user to terms, and a clipped sliver is not tappable.
+  if (sel.termDepositQuote && (node.id !== 'rate-card-TD' || node.cls !== 'Button' ||
+      !node.clickable || !node.enabled || node.bounds[3] - node.bounds[1] < 95 ||
+      !/, (?:Rate|Public payable rate|Calculated payable rate|Last verified pricing) \d+(?:\.\d+)?%/.test(node.desc || '') ||
+      !/, Tier #\d+/.test(node.desc || ''))) return false;
   if (sel.mortgageQuote && (node.cls !== 'Button' || !node.clickable || !node.enabled ||
       node.bounds[3] - node.bounds[1] < 48 ||
       !/, Comparison rate \d+(?:\.\d+)?%/.test(node.desc || '') ||

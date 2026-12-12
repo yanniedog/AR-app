@@ -1622,7 +1622,12 @@ export default function RatesWorkspace() {
           // page so a new footer never labels native cards from the preceding page.
           key={section === 'Savings' && availability === 'unlisted' ? `unlisted-${section}-${pagination.page}-${pageSize}` : undefined}
           ref={attachList}
-          drawDistance={FLASH_LIST_DRAW_DISTANCE}
+          // The TD page is capped at 10 or 20 rows. Keep that page within
+          // the draw buffer: a fling can otherwise leave only recycled cells
+          // above the viewport until the next scroll event (run 48959380715).
+          drawDistance={section === 'TD' && availability === 'listed'
+            ? pageSize * COMPACT_ROW.minHeight * Math.max(1, fontScale)
+            : FLASH_LIST_DRAW_DISTANCE}
           // Keep the list mounted while the fixed task controls change results.
           // Session state owns offsets; automatic item anchoring would compete.
           maintainVisibleContentPosition={{ disabled: true }}
@@ -1670,7 +1675,7 @@ export default function RatesWorkspace() {
             if (restoration.current.applied && restoration.current.revision === restorationKey
               && useRatesSession.getState().section === section) recordRatesScroll(section, event.nativeEvent.contentOffset.y);
           }}
-          scrollEventThrottle={64}
+          scrollEventThrottle={section === 'TD' ? 16 : 64}
           contentContainerStyle={{
             ...screenScrollContentStyle(theme, 0, landscape ? contentWidth - controlsWidth : width),
             // Fixed task controls own their spacing; rows stay adjacent.
