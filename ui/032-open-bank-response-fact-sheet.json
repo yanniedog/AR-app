@@ -1,0 +1,341 @@
+[
+ {
+  "label": "Navigate up",
+  "flags": "tap",
+  "at": [
+   56,
+   141
+  ]
+ },
+ {
+  "label": "Bank response",
+  "at": [
+   289,
+   141
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   640,
+   141
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   795
+  ]
+ },
+ {
+  "label": "Leaderboard",
+  "at": [
+   360,
+   273
+  ]
+ },
+ {
+  "label": "Share",
+  "flags": "tap",
+  "at": [
+   340,
+   375
+  ]
+ },
+ {
+  "label": "Share",
+  "at": [
+   366,
+   375
+  ]
+ },
+ {
+  "label": "Bank rates",
+  "flags": "tap",
+  "at": [
+   575,
+   375
+  ]
+ },
+ {
+  "label": "Bank rates",
+  "at": [
+   575,
+   375
+  ]
+ },
+ {
+  "label": "Previous date",
+  "flags": "tap",
+  "at": [
+   80,
+   520
+  ]
+ },
+ {
+  "label": "8 Dec 2026",
+  "at": [
+   360,
+   476
+  ]
+ },
+ {
+  "label": "Held · 4.85%",
+  "at": [
+   360,
+   520
+  ]
+ },
+ {
+  "label": "Tracked to 11 Dec 2026",
+  "at": [
+   360,
+   564
+  ]
+ },
+ {
+  "label": "Next date",
+  "flags": "tap,off",
+  "at": [
+   640,
+   520
+  ]
+ },
+ {
+  "label": "Home loans",
+  "flags": "tap,sel",
+  "at": [
+   134,
+   664
+  ]
+ },
+ {
+  "label": "Home loans",
+  "at": [
+   133,
+   662
+  ]
+ },
+ {
+  "label": "Savings",
+  "flags": "tap",
+  "at": [
+   360,
+   664
+  ]
+ },
+ {
+  "label": "Savings",
+  "at": [
+   360,
+   662
+  ]
+ },
+ {
+  "label": "Term deposits",
+  "flags": "tap",
+  "at": [
+   587,
+   664
+  ]
+ },
+ {
+  "label": "Term deposits",
+  "at": [
+   586,
+   662
+  ]
+ },
+ {
+  "label": "Search banks",
+  "flags": "tap",
+  "at": [
+   386,
+   802
+  ]
+ },
+ {
+  "label": "Rank",
+  "at": [
+   72,
+   936
+  ]
+ },
+ {
+  "label": "Bank",
+  "at": [
+   302,
+   936
+  ]
+ },
+ {
+  "label": "Response index",
+  "at": [
+   590,
+   936
+  ]
+ },
+ {
+  "label": "360 MMS · Response index Unscored · First move · Filtered history · After · Timing unknown · Expand",
+  "flags": "tap",
+  "at": [
+   360,
+   1125
+  ]
+ },
+ {
+  "label": "360 MMS",
+  "at": [
+   301,
+   1046
+  ]
+ },
+ {
+  "label": "—",
+  "at": [
+   72,
+   1125
+  ]
+ },
+ {
+  "label": "360 MMS",
+  "at": [
+   172,
+   1125
+  ]
+ },
+ {
+  "label": "Unscored",
+  "at": [
+   291,
+   1105
+  ]
+ },
+ {
+  "label": "Unscored",
+  "at": [
+   593,
+   1103
+  ]
+ },
+ {
+  "label": "Filtered history",
+  "at": [
+   350,
+   1160
+  ]
+ },
+ {
+  "label": "Response index",
+  "at": [
+   590,
+   1155
+  ]
+ },
+ {
+  "label": "After · Timing unknown",
+  "at": [
+   350,
+   1208
+  ]
+ },
+ {
+  "label": "AAA Financial Corporation · Response index Unscored · First move · Filtered history · After · Timing unknown · Expand",
+  "flags": "tap",
+  "at": [
+   360,
+   1323
+  ]
+ },
+ {
+  "label": "AAA Financial Corporation",
+  "at": [
+   350,
+   1302
+  ]
+ },
+ {
+  "label": "—",
+  "at": [
+   72,
+   1375
+  ]
+ },
+ {
+  "label": "AAA Financial Corporation",
+  "at": [
+   172,
+   1369
+  ]
+ },
+ {
+  "label": "Unscored",
+  "at": [
+   291,
+   1361
+  ]
+ },
+ {
+  "label": "Unscored",
+  "at": [
+   593,
+   1359
+  ]
+ },
+ {
+  "label": "Response index",
+  "at": [
+   590,
+   1392
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap,sel",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "sel",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]
