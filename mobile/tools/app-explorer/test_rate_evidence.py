@@ -21,6 +21,19 @@ ROW = DATA['sourceRow']
 
 
 class RegisteredProducts(unittest.TestCase):
+    def test_real_bank_of_sydney_multi_band_gbp_terms(self):
+        from rate_sources import missing_whole_balance_bands
+        sample = json.loads((Path(__file__).parent / 'testdata' / '48959380715-gbp-bands.json').read_text())
+        gaps = missing_whole_balance_bands(sample['rows'], sample['entries'])
+        self.assertEqual([(g['sourceRate'], g['term'], g['balanceMin'], g['balanceMax']) for g in gaps], [
+            (1, 'P2M', '5000', '49999'), (4, 'P12M', '5000', '49999'),
+            (6, 'P3M', '50000', '99999'), (9, 'P6M', '50000', '99999'),
+            (11, 'P1M', '50000', '99999'),
+        ])
+        self.assertTrue(all(g['sourceBand'] == 2 for g in gaps))
+        self.assertEqual(len(missing_whole_balance_bands([], sample['entries'])), 10)
+
+
     def test_equal_reported_update_times_do_not_identify_the_source_response(self):
         catalogue = importlib.import_module('deposit-catalogue')
         row = dict(product_id='SAVE_ACCOUNT', product_key='First Option|SAVE_ACCOUNT', provider='First Option',
