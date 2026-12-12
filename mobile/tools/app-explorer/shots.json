@@ -6,6 +6,14 @@
     "why": "home rates list, incl. early first page after eligibility is ready, then the settled page (rows must not shift); stacked product rows sit 8 dp apart; Fixed and Variable mortgage labels use distinct readable rose and olive text; Mortgage, Savings and TD result cards omit unresolved-condition triangles and the Mortgage header omits the eligibility warning; every visible rate row shows an Observed date chip; the Rates header alone shows payload status chips (Partial/Stale/Cached/Sample/Offline when applicable) so dense rows do not advertise coverage gaps; mortgage estimates show the repayment basis and P&I term beside the amount, with P&I and Interest only in dedicated cyan and lavender label colours respectively (check both appear, neither reuses blue action or amber warning colours, and the amount and term stay neutral; a selected P&I filter must exclude every interest-only row, including eligibility-unverified rows, while results update); Moved toolbar control shows a count badge when exact_rate_moves are newer than the device last-visit run_date and toggles a since-last-visit filter (facts only); Sort includes Recent move (exact move |bps| then newest observed day); Changes toolbar control opens Market; TD term and payment frequency, and recovery of saved Savings matches after resetting an empty search, are checked in the real-use session; closing a temporary filter draft must not reopen the search keyboard (measured in both rollback captures)"
   },
   {
+    "name": "save-alert",
+    "open": "/browse",
+    "tapContains": "Save,",
+    "visibleText": "Enable alerts",
+    "scroll": 0,
+    "why": "Rates-row Save is an explicit \u226548 dp target with a 24 dp star; first successful Save with alerts off shows the Enable alerts dialog (provider \u00b7 product facts; Not now / Alerts on). This successful first Save supplies the first of the two exact Saved fixture offers. Retires prior bank-rates slot to keep the 20-shot capture budget."
+  },
+  {
     "name": "watchlist",
     "open": "/watchlist",
     "seedSavedPair": true,
@@ -14,7 +22,7 @@
     ],
     "visibleAction": "Done",
     "scroll": 0,
-    "why": "Saved tab is selected and its exact saved offers are visible; only rates that match the entered balance remain selectable for comparison, Compare changes to Done, and selected rows remain stable"
+    "why": "Saved tab is selected and its two distinct exact saved offers (first-save prompt plus one additional Save) are visible; only rates that match the entered balance remain selectable for comparison, Compare changes to Done, and selected rows remain stable"
   },
   {
     "name": "research-policy-path",
@@ -45,14 +53,6 @@
     "why": "TD All published products opens the published catalogue (not unlisted LegacyRates); verify product rows, term/payment facts on a selected tier, and that the Rates catalogue entry destination matches the counted inventory. Retires prior trends slot to keep the 20-shot capture budget."
   },
   {
-    "name": "save-alert",
-    "open": "/browse",
-    "tapContains": "Save,",
-    "visibleAction": "Enable alerts",
-    "scroll": 0,
-    "why": "Rates-row Save is an explicit \u226548 dp target with a 24 dp star; first successful Save with alerts off shows the Enable alerts dialog (provider \u00b7 product facts; Not now / Alerts on). Retires prior bank-rates slot to keep the 20-shot capture budget."
-  },
-  {
     "name": "filtered-lender-mortgages",
     "open": "/bank/UniBank?section=Mortgage",
     "scroll": 1,
@@ -62,6 +62,7 @@
     "name": "projections",
     "open": "/projections",
     "scroll": 1,
+    "visibleText": "Regular repayment",
     "why": "Mortgage projection inputs: the route crawl captures Current interest rate and Current loan balance separately; this scrolled shot verifies Years remaining, Variable/Fixed and Regular repayment are separate from their next controls, with 48 dp targets, no premature validation on a blank fixed period, and no overlapping private input touch areas"
   },
   {

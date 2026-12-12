@@ -10,6 +10,7 @@ import { computeVerdict, renderOutcome, renderSessionCoverage } from './session-
 import { auditCompletion, auditCoverageLine, auditOutcomeLine, decodeAuditExport, sourceDuplicateCount, MAX_ENVELOPE_BYTES } from './audit-export.mjs';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
+import { observeSaveAlert, saveAlertEvidence, shotSaveIdentity } from './shot-evidence.mjs';
 
 /** The finished report also displays ratios, such as rendered route coverage. */
 export function auditScreenState(labels) {
@@ -1173,11 +1174,45 @@ export class Explorer {
       if (!step.expectedRouteHeader) await this.postconditions(step, rec);
       return rec;
     }
+    if (step.dismissSaveAlert === true) {
+      // The alert is gated by asynchronous storage, so a single usable
+      // hierarchy does not prove that an optional prompt is absent. Allow
+      // five seconds for it to appear, plus time for the final hierarchy.
+      const evidence = await observeSaveAlert(async deadline => (await dumpUi(deadline)).nodes, this.size);
+      if (evidence.systemDialog) return this.record(label, { error: 'system dialog obscures first-save prompt' });
+      if (!evidence.available) return this.record(label, { error: 'UI unavailable while checking first-save prompt' });
+      if (!evidence.title) {
+        if (step.optional && !evidence.nativeDialog) {
+          const rec = await this.record(label, { skipped: 'first-save prompt absent after grace period' }, undefined, Date.now(), undefined, { passive: true });
+          const final = saveAlertEvidence(this.current.nodes, this.size);
+          if (!final.available || final.nativeDialog) {
+            delete rec.skipped;
+            rec.error ??= 'first-save prompt absence not verified in final capture';
+          }
+          return rec;
+        }
+        return this.record(label, { error: 'expected first-save prompt not found' });
+      }
+      if (!evidence.notNow) return this.record(label, { error: 'first-save Not now action unavailable' });
+      const t0 = Date.now();
+      sh(`input tap ${centre(evidence.notNow).join(' ')}`);
+      const cleared = nodes => {
+        const next = saveAlertEvidence(nodes, this.size);
+        return next.available && !next.nativeDialog;
+      };
+      const rec = await this.record(label, {}, undefined, t0, cleared);
+      if (!cleared(this.current.nodes)) rec.error ??= 'first-save prompt dismissal not verified';
+      return rec;
+    }
     if (step.tap || step.longPress) {
       const sel = step.tap || step.longPress;
       const node = (step.scroll ? await this.scrollUntil(sel, 8, step.scrollFraction) : null) || await this.find(sel, step.timeout ?? 8000);
       // An optional step covers UI that only some products render, such as legacy disclosure groups.
       if (!node) return this.record(label, step.optional ? { skipped: `absent: ${JSON.stringify(sel)}` } : { error: `not found: ${JSON.stringify(sel)}` });
+      const savedOfferId = step.saveFixture ? shotSaveIdentity(node, this.current.nodes, this.size) : null;
+      if (step.saveFixture && (!savedOfferId || saveAlertEvidence(this.current.nodes, this.size).nativeDialog)) {
+        return this.record(label, { error: 'exact unsaved rate control not verified' });
+      }
       const [x, y] = centre(node);
       const t0 = Date.now();
       // When the step names a destination, settle on that landing — not on a
@@ -1227,7 +1262,7 @@ export class Explorer {
         this.captureBlocked = false;
         return this.record(label, { nativeShareEvidence: evidence, responseMs, error }, undefined, Date.now(), undefined, { passive: true });
       }
-      let rec = await this.record(label, { tapped: node.text || node.desc || node.id, at: [x, y] }, settleTimeout, t0, until);
+      let rec = await this.record(label, { tapped: node.text || node.desc || node.id, at: [x, y], ...(savedOfferId ? { savedOfferId } : {}) }, settleTimeout, t0, until);
       if (step.session && !step.then && !step.gone && rec.responseMs == null && rec.alive) {
         // A person whose tap did nothing taps again; record that as friction.
         const t1 = Date.now();
