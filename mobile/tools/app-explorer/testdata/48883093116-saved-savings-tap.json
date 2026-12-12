@@ -1,0 +1,76 @@
+{
+  "runId": 48883093116,
+  "apk": {
+    "versionName": "1.0.533",
+    "versionCode": 589
+  },
+  "source": {
+    "tag": "app-payload-2026-12-11-r000001",
+    "sha256": "29125221865aa1163f87e22fc701259bb6f2e75b4adbc6b64b03e7be6e156e3f",
+    "url": "https://github.com/yanniedog/AR-local/releases/download/app-payload-2026-12-11-r000001/core-2026-12-11-29125221865a.json.gz"
+  },
+  "selectedStep": {
+    "name": "open a priced matching account",
+    "slug": "095-open-a-priced-matching-account",
+    "tapped": "Club and Community Transact, bankWAW, Rate 0.0100%, Ongoing, Tier #1, Membership · Eligibility unverified, Non-standard, Observed: 11 Dec 2026 · Partial, Freshness · Unknown"
+  },
+  "precedingStep": {
+    "name": "reset empty savings view",
+    "slug": "094-reset-empty-savings-view",
+    "tapped": "Clear search"
+  },
+  "card": {
+    "text": "",
+    "desc": "Club and Community Transact, bankWAW, Rate 0.0100%, Ongoing, Tier #1, Membership · Eligibility unverified, Non-standard, Observed: 11 Dec 2026 · Partial, Freshness · Unknown",
+    "id": "rate-card-Savings",
+    "cls": "Button",
+    "clickable": true,
+    "scrollable": false,
+    "checked": false,
+    "selected": false,
+    "enabled": true,
+    "pkg": "com.eyex.australianrates",
+    "bounds": [
+      184,
+      1118,
+      584,
+      1245
+    ]
+  },
+  "save": {
+    "text": "",
+    "desc": "Save, Club and Community Transact, bankWAW, Rate 0.0100%",
+    "id": "rate-save:bankWAW%7CS18_Inactive%7CTRANS_AND_SAVINGS_ACCOUNTS%7CClub%20and%20Community%20Transact:1",
+    "cls": "Button",
+    "clickable": true,
+    "scrollable": false,
+    "checked": false,
+    "selected": false,
+    "enabled": true,
+    "pkg": "com.eyex.australianrates",
+    "bounds": [
+      592,
+      1134,
+      688,
+      1230
+    ]
+  },
+  "hero": {
+    "text": "0.0100%",
+    "desc": "",
+    "id": "selected-offer-rate",
+    "cls": "TextView",
+    "clickable": false,
+    "scrollable": false,
+    "checked": false,
+    "selected": false,
+    "enabled": true,
+    "pkg": "com.eyex.australianrates",
+    "bounds": [
+      32,
+      557,
+      688,
+      637
+    ]
+  }
+}

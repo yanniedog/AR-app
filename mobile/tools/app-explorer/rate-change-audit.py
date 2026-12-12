@@ -16,6 +16,10 @@ from urllib.parse import parse_qs, unquote, urlsplit
 BASE = "https://ar-app-data.jkokavec.workers.dev/v1/release/"
 OBSERVATIONS = {"rate", "comparison_rate", "ongoing_rate", "last_updated", "rate_index",
                 "exact_alert_eligible", "bank_rate_tier"}
+DETAIL_TAP_SECTIONS = {
+    "open product from saved rates": ("Mortgage", "Savings", "TD"),
+    "open a priced matching account": ("Savings",),
+}
 
 
 def percent(value):
@@ -115,8 +119,8 @@ def publication(tag, digest):
     return moves, core
 
 
-def saved_offer_identities(step, tag, digest):
-    """Resolve a Saved card tap that has no Rates checkpoint or native offer marker.
+def tapped_offer_identities(step, tag, digest, sections):
+    """Resolve an exact card tap without a Rates checkpoint or native offer marker.
 
     The app shows the lender through displayProviderName, which only changes letter
     case, so the label is matched to the published row case-insensitively."""
@@ -128,13 +132,27 @@ def saved_offer_identities(step, tag, digest):
     _, core = publication(tag, digest)
     matches = [
         (tag, digest, section, row["product_key"], index)
-        for section in ("Mortgage", "Savings", "TD")
+        for section in sections
         for row in core["sections"][section]["rates"]
         if type(row.get("rate_index")) is int and row["rate_index"] == index
         and row.get("product_name") and row.get("provider")
         and label.casefold().startswith(f"{row['product_name']}, {row['provider']},".casefold())
     ]
     return set(matches) if len(matches) == 1 else set()
+
+
+def exact_detail_tap_fallback(step, tag, digest):
+    # Both journeys can open an exact offer outside the ordinary Rates
+    # checkpoints. Resolve the recorded tap against the checksum-bound core;
+    # never carry an earlier, unrelated detail identity into this screen.
+    name = step.get("name")
+    sections = DETAIL_TAP_SECTIONS.get(name)
+    if step.get("route") or not sections:
+        return None
+    identity = tapped_offer_identities(step, tag, digest, sections)
+    if not identity and not step.get("skipped"):
+        raise ValueError(f"{step.get('slug') or name}: {name} tap does not resolve to one published offer")
+    return identity
 
 
 def audit(directory):
@@ -197,14 +215,15 @@ def audit(directory):
                     active_detail = {(tag, digest, section, product, int(indices[0]))}
             tapped = step.get("tapped")
             tapped_identity = identities_by_label.get((report_parent, tapped), set()) if tapped else set()
+            sections = DETAIL_TAP_SECTIONS.get(step.get("name"))
+            if sections:
+                tapped_identity = {identity for identity in tapped_identity if identity[2] in sections}
             if len(tapped_identity) == 1:
                 active_detail = tapped_identity
-            elif step.get("name") == "open product from saved rates" and not route:
-                # A Saved reopen never inherits the previous offer: it binds only to a
-                # uniquely resolved tapped offer even if Android saved no hero or hierarchy.
-                active_detail = saved_offer_identities(step, tag, digest)
-                if not active_detail and not step.get("skipped"):
-                    raise ValueError(f"{capture or step['name']}: Saved tap does not resolve to one published offer")
+            else:
+                fallback = exact_detail_tap_fallback(step, tag, digest)
+                if fallback is not None:
+                    active_detail = fallback
             if capture and active_detail:
                 detail_identities.setdefault((report_parent, capture), set()).update(active_detail)
     for file in Path(directory).rglob("*.nodes.json"):

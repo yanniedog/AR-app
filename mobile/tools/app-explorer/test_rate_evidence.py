@@ -1,3 +1,4 @@
+import gzip
 import hashlib
 import importlib
 import json
@@ -6,6 +7,7 @@ import subprocess
 import unittest
 from copy import deepcopy
 from unittest.mock import patch
+from urllib.parse import unquote
 
 from cdr_rate_terms import published_term
 from rate_evidence import checkpoint, normal, edition_product_sources
@@ -492,6 +494,53 @@ class ReleasedTermDeposit(unittest.TestCase):
         page = compare_page(AMB, DATA['tableExcerpt'].encode(), {('TD', AMB_INCOME): [ROW]}, [AMB_INCOME])
         self.assertEqual(page['counts'], {'payment_frequency_differs': 1})
         self.assertEqual(page['rows'][0]['retailPercentByFrequency'], {'monthly': '5.60'})
+
+
+class ExactSavedMatchTap(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.verifier = importlib.import_module('rate-change-audit')
+        cls.capture = json.loads((Path(__file__).parent / 'testdata' / '48883093116-saved-savings-tap.json').read_text())
+        # A real, retained earlier publication tests the resolver; this is NOT
+        # a claim to have replayed the December 11 source or its movement ledger.
+        publication_dir = Path(__file__).resolve().parents[2] / '__fixtures__' / 'public-2026-09-11'
+        compressed = (publication_dir / 'core.json.gz').read_bytes()
+        manifest = json.loads((publication_dir / 'manifest.json').read_text())
+        cls.digest = manifest['files']['core']['sha256']
+        if hashlib.sha256(compressed).hexdigest() != cls.digest:
+            raise ValueError('Retained publication checksum mismatch')
+        cls.core = json.loads(gzip.decompress(compressed))
+        cls.tag = 'app-payload-latest'  # original tag of the retained publication
+
+    def test_actual_saved_matches_tap_resolves_to_exact_published_tier(self):
+        capture = self.capture
+        step = capture['selectedStep']
+        self.assertEqual(step['tapped'], capture['card']['desc'])
+        self.assertEqual(capture['card']['id'], 'rate-card-Savings')
+        self.assertEqual(capture['hero']['id'], 'selected-offer-rate')
+        save_key, index = capture['save']['id'].removeprefix('rate-save:').rsplit(':', 1)
+        expected = (self.tag, self.digest, 'Savings', unquote(save_key), int(index))
+        with patch.object(self.verifier, 'publication', return_value=({}, self.core)) as source:
+            self.assertEqual(self.verifier.exact_detail_tap_fallback(step, self.tag, self.digest), {expected})
+            source.assert_called_once_with(self.tag, self.digest)
+            self.assertEqual(self.verifier.tapped_offer_identities(step, self.tag, self.digest, ('Mortgage',)), set())
+            self.assertIsNone(self.verifier.exact_detail_tap_fallback(capture['precedingStep'], self.tag, self.digest))
+
+    def test_ambiguous_real_published_labels_do_not_resolve(self):
+        # The earlier real core contains two distinct Central Murray Bank
+        # AT CALL SAVINGS products with the same tier number. Use the
+        # observed product names and index, without inventing bank data.
+        actual = [row for row in self.core['sections']['Savings']['rates']
+                  if row['provider'] == 'Central Murray Bank' and row['product_name'] == 'AT CALL SAVINGS'
+                  and row['rate_index'] == 1]
+        self.assertGreater(len({row['product_key'] for row in actual}), 1)
+        row = actual[0]
+        label = f"{row['product_name']}, {row['provider']}, Tier #{row['rate_index']}"
+        with patch.object(self.verifier, 'publication', return_value=({}, self.core)):
+            self.assertEqual(self.verifier.tapped_offer_identities({'tapped': label}, self.tag, self.digest, ('Savings',)), set())
+            with self.assertRaisesRegex(ValueError, 'does not resolve to one published offer'):
+                self.verifier.exact_detail_tap_fallback(
+                    {**self.capture['selectedStep'], 'tapped': label}, self.tag, self.digest)
 
 
 if __name__ == '__main__':
