@@ -1,0 +1,45 @@
+{
+  "kind": "live",
+  "url": "https://paste.c-net.org/256acf39-7e0b-bd6e-a1da-857da506e09c",
+  "outcome": null,
+  "elapsedMs": 962237,
+  "visibleOutcome": [
+    "Navigate up",
+    "App health audit",
+    "Account",
+    "https://paste.c-net.org/256acf39-7e0b-bd6e-a1da-857da506e09c",
+    "Copy link",
+    "Copy link",
+    "Audit history",
+    "Retained runs",
+    "1 / 120",
+    "Live checks",
+    "Live checks",
+    "Performance",
+    "Performance",
+    "UX & fluidity",
+    "UX & fluidity",
+    "Coverage",
+    "Coverage",
+    "Failures",
+    "Failures",
+    "Check completion"
+  ],
+  "logStatus": 200,
+  "logContentUrl": "https://paste.c-net.org/256acf39-7e0b-bd6e-a1da-857da506e09c",
+  "logBytes": 883729,
+  "sourceDuplicateItemsRemoved": 134,
+  "completion": {
+    "outcome": "failed",
+    "collectionComplete": true,
+    "coverageComplete": false,
+    "detailsComplete": true
+  },
+  "debugLog": {
+    "url": "https://paste.c-net.org/befa37d2-9bbb-d976-b766-dbd20250e6a5",
+    "uploadMs": 20636,
+    "status": 200,
+    "contentUrl": "https://paste.c-net.org/befa37d2-9bbb-d976-b766-dbd20250e6a5",
+    "bytes": 5843014
+  }
+}
