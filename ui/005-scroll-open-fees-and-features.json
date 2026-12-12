@@ -1,0 +1,256 @@
+[
+ {
+  "label": "Navigate up",
+  "flags": "tap",
+  "at": [
+   56,
+   141
+  ]
+ },
+ {
+  "label": "CLASSIC HOME LOAN VARIABLE 60-80 LVR PI",
+  "at": [
+   318,
+   142
+  ]
+ },
+ {
+  "label": "Share",
+  "flags": "tap",
+  "at": [
+   540,
+   141
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   640,
+   141
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   795
+  ]
+ },
+ {
+  "label": "Event fee",
+  "at": [
+   190,
+   203
+  ]
+ },
+ {
+  "label": "$20 · Conditions: Unverified",
+  "at": [
+   530,
+   223
+  ]
+ },
+ {
+  "label": "Ongoing fee",
+  "at": [
+   190,
+   289
+  ]
+ },
+ {
+  "label": "$25 · Conditions: Unverified",
+  "at": [
+   530,
+   309
+  ]
+ },
+ {
+  "label": "Event fee",
+  "at": [
+   190,
+   389
+  ]
+ },
+ {
+  "label": "$12 · Conditions: Unverified",
+  "at": [
+   530,
+   409
+  ]
+ },
+ {
+  "label": "Event fee",
+  "at": [
+   190,
+   489
+  ]
+ },
+ {
+  "label": "$10",
+  "at": [
+   530,
+   489
+  ]
+ },
+ {
+  "label": "Event fee",
+  "at": [
+   190,
+   549
+  ]
+ },
+ {
+  "label": "$60 · Conditions: Unverified",
+  "at": [
+   530,
+   569
+  ]
+ },
+ {
+  "label": "Event fee",
+  "at": [
+   190,
+   649
+  ]
+ },
+ {
+  "label": "$100 · Conditions: Unverified",
+  "at": [
+   530,
+   669
+  ]
+ },
+ {
+  "label": "Upfront fee",
+  "at": [
+   190,
+   749
+  ]
+ },
+ {
+  "label": "$200",
+  "at": [
+   530,
+   749
+  ]
+ },
+ {
+  "label": "Event fee",
+  "at": [
+   190,
+   809
+  ]
+ },
+ {
+  "label": "$200 · Conditions: Unverified",
+  "at": [
+   530,
+   829
+  ]
+ },
+ {
+  "label": "Event fee",
+  "at": [
+   190,
+   909
+  ]
+ },
+ {
+  "label": "$200 · Conditions: Unverified",
+  "at": [
+   530,
+   929
+  ]
+ },
+ {
+  "label": "Event fee",
+  "at": [
+   190,
+   1009
+  ]
+ },
+ {
+  "label": "$200 · Conditions: Unverified",
+  "at": [
+   530,
+   1029
+  ]
+ },
+ {
+  "label": "Hide Features · 2",
+  "flags": "tap",
+  "at": [
+   360,
+   1278
+  ]
+ },
+ {
+  "label": "Features · 2",
+  "at": [
+   328,
+   1278
+  ]
+ },
+ {
+  "label": "Early / extra repayments",
+  "at": [
+   190,
+   1375
+  ]
+ },
+ {
+  "label": "Conditions apply · Conditions: Unverified",
+  "at": [
+   530,
+   1375
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap,sel",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "sel",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]
