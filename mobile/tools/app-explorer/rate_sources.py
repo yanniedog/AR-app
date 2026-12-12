@@ -185,15 +185,16 @@ def missing_whole_balance_bands(rows, entries):
     published = set()
     for row in rows:
         band = _deposit_bounds(row.get('balance_min'), row.get('balance_max'))
-        if band and row.get('term') and row.get('rate_type'):
-            published.add((row['rate_type'], row['term'], row.get('currency'), band))
+        term = published_term(row.get('term'))
+        if band and term and row.get('rate_type'):
+            published.add((row['rate_type'], term, row.get('currency'), band))
 
     missing = []
     for index, entry in enumerate(entries, 1):
         tiers = entry.get('tiers')
-        term = entry.get('additionalValue')
-        if (not isinstance(tiers, list) or len(tiers) < 2 or not isinstance(term, str)
-                or not term.strip() or entry.get('depositRateType') != 'FIXED'):
+        term = published_term(entry.get('additionalValue'))
+        if (not isinstance(tiers, list) or len(tiers) < 2 or not term
+                or entry.get('depositRateType') != 'FIXED'):
             continue
         bands = [_deposit_bounds(t.get('minimumValue'), t.get('maximumValue')) for t in tiers
                  if isinstance(t, dict) and t.get('unitOfMeasure') == 'DOLLAR'
