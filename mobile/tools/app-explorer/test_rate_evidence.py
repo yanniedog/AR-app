@@ -4,9 +4,10 @@ import importlib
 import json
 from pathlib import Path
 import subprocess
+import tempfile
 import unittest
 from copy import deepcopy
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 from urllib.parse import unquote
 
 from cdr_rate_terms import published_term
@@ -525,6 +526,37 @@ class ExactSavedMatchTap(unittest.TestCase):
             source.assert_called_once_with(self.tag, self.digest)
             self.assertEqual(self.verifier.tapped_offer_identities(step, self.tag, self.digest, ('Mortgage',)), set())
             self.assertIsNone(self.verifier.exact_detail_tap_fallback(capture['precedingStep'], self.tag, self.digest))
+
+    def test_audit_binds_the_original_detail_hierarchy_and_reaches_the_completeness_guard(self):
+        capture = self.capture
+        step = capture['selectedStep']
+        save_key, index = capture['save']['id'].removeprefix('rate-save:').rsplit(':', 1)
+        expected = ('Savings', unquote(save_key), int(index))
+        original = Path(__file__).parent / 'testdata' / '48883093116-matching-detail.nodes.json'
+        # Exercise the full audit integration using the unmodified Android
+        # hierarchy and recorded tap. This isolated excerpt is explicitly
+        # paired with the retained September core, NOT December's archive.
+        # No movements are inferred from that unavailable archive.
+        movement_lookup = Mock(wraps={})
+        with tempfile.TemporaryDirectory() as temp:
+            directory = Path(temp)
+            (directory / 'ui').mkdir()
+            (directory / 'ui' / (step['slug'] + '.nodes.json')).write_bytes(original.read_bytes())
+            (directory / 'report.json').write_text(json.dumps({
+                'steps': [capture['precedingStep'], step],
+            }))
+            (directory / 'rate-evidence.json').write_text(json.dumps({
+                'captureBinding': 'core_sha256',
+                'source': {'tag': self.tag, 'sha256': self.digest},
+                'checkpoints': [],
+            }))
+            with patch.object(self.verifier, 'publication', return_value=(movement_lookup, self.core)):
+                # The single retained capture cannot satisfy the separate
+                # required Income Plus proof. An earlier identity error would
+                # fail this regression, not accidentally pass it.
+                with self.assertRaisesRegex(ValueError, '^Income Plus regression screen was not verified$'):
+                    self.verifier.audit(str(directory))
+        movement_lookup.get.assert_called_once_with(expected)
 
     def test_ambiguous_real_published_labels_do_not_resolve(self):
         # The earlier real core contains two distinct Central Murray Bank
