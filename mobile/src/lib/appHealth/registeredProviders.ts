@@ -17,13 +17,14 @@ export function registeredProviderCount(
       observations.length !== counts.providers_registered) return null;
 
   const ids = new Set<string>();
-  let complete = 0, partial = 0, failed = 0, unavailable = 0;
+  let complete = 0, empty = 0, partial = 0, failed = 0, unavailable = 0;
   for (const entry of observations) {
     if (typeof entry?.provider_uid !== 'string' || !entry.provider_uid.trim() ||
         entry.provider_uid !== entry.provider_uid.trim() || ids.has(entry.provider_uid)) return null;
+    if (entry.state !== 'not_attempted' && entry.prd_availability === 'UNAVAILABLE') return null;
     ids.add(entry.provider_uid);
     switch (entry.state) {
-      case 'empty':
+      case 'empty': empty++; break;
       case 'complete': complete++; break;
       case 'partial': partial++; break;
       case 'failed': failed++; break;
@@ -34,17 +35,18 @@ export function registeredProviderCount(
       default: return null;
     }
   }
-  const succeeded = complete + partial;
+  const succeeded = complete + empty + partial;
   const attempted = succeeded + failed;
   const withProducts = accounting.providersWithRates + accounting.providersWithoutRates;
   if (manifestCounts.providers !== ids.size || manifestCounts.holder_attempts !== attempted ||
       manifestCounts.prd_unavailable !== unavailable ||
       counts.providers_complete !== complete || counts.providers_partial !== partial ||
+      (counts.providers_empty !== undefined && counts.providers_empty !== empty) ||
       counts.providers_failed !== failed || counts.providers_prd_unavailable !== unavailable ||
       counts.providers_attempted !== attempted || coverage.providers_attempted !== attempted ||
       counts.providers_succeeded !== succeeded || coverage.providers_succeeded !== succeeded ||
       counts.providers_with_products !== withProducts || counts.brands_observed !== withProducts ||
       counts.providers_with_published_rates !== accounting.providersWithRates ||
-      withProducts > succeeded || withProducts > accounting.sourceProducts) return null;
+      withProducts > succeeded - empty || withProducts > accounting.sourceProducts) return null;
   return ids.size;
 }

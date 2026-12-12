@@ -608,10 +608,13 @@ function evaluateRibbonReconciliation(
   const quarantineImpacts = snapshot.quarantine?.countImpacts;
   const accounting = validatePayloadAccounting(snapshot);
   const coverage = snapshot.core?.coverage;
-  // Older exports carried attempted counts but no registration ledger.
+  // The retained September export already used export_contract_v2 but had
+  // neither per-holder observations nor the modern disposition totals.
   const usesRegister = coverage?.provider_observations !== undefined ||
-    coverage?.counts?.providers_with_products !== undefined ||
-    snapshot.manifest?.counts.prd_unavailable !== undefined;
+    (coverage?.counts?.provider_counts_source === 'export_contract_v2' &&
+      (coverage.counts.providers_complete !== undefined ||
+       coverage.counts.providers_prd_unavailable !== undefined ||
+       snapshot.manifest?.counts.prd_unavailable !== undefined));
   const registered = registeredProviderCount(coverage, snapshot.manifest?.counts, accounting);
   for (const [name, actual] of Object.entries(actualManifestCounts) as
     ['rates' | 'products' | 'providers', number][]) {

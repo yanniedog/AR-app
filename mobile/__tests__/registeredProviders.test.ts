@@ -27,3 +27,13 @@ test('missing, duplicated or unaccounted observations cannot explain a provider 
   expect(registeredProviderCount(coverage, incomplete, published)).toBeNull();
   expect(registeredProviderCount(coverage, manifestCounts, { ...published, valid: false })).toBeNull();
 });
+
+test('a product count cannot stand in for the registered total', () => {
+  const counts = { ...manifestCounts, providers: accounting.providers_with_products };
+  expect(registeredProviderCount(coverage, counts, published)).toBeNull();
+});
+
+test('failure to supply the released register never validates the provider total', () => {
+  const { provider_observations: _observations, ...withoutLedger } = coverage;
+  expect(registeredProviderCount(withoutLedger, manifestCounts, published)).toBeNull();
+});

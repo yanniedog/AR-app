@@ -145,6 +145,7 @@ export interface PayloadCoverage {
     providers_attempted?: number;
     providers_succeeded?: number;
     providers_complete?: number;
+    providers_empty?: number;
     providers_prd_unavailable?: number;
     providers_with_products?: number;
     providers_with_published_rates?: number;
