@@ -84,3 +84,23 @@ console.log(JSON.stringify({elapsed:retry.firstRateQuoteMs,lines:renderSessionCo
   expect(result.elapsed).toBe(5756 * 2);
   expect(result.lines).toContain('11.5 s from first Rates tap (retap required)');
 });
+
+// Two unmodified step excerpts from v1.0.535 build 591, full/live runs
+// 49085606047 and 49084395733. The first leaves the provisional Rates
+// list before full pricing settles; the second receives the boot log
+// while opening the product. Neither is a continuous cold Rates sample.
+test('distinguishes an interrupted initial Rates trace from the first usable quote', () => {
+  const captured = JSON.parse(fs.readFileSync(path.join(dir, 'testdata', '49085606047-49084395733-initial-rates.json'), 'utf8'));
+  const result = JSON.parse(execFileSync(process.execPath, ['--input-type=module', '-e', `import { renderSessionCoverage } from ${JSON.stringify(verdict)};
+const captures=JSON.parse(process.argv[1]);
+console.log(JSON.stringify(captures.map(report=>({runId:report.runId,summary:renderSessionCoverage(report).join('\\n')}))));`, JSON.stringify(captured)], { encoding: 'utf8' }));
+  expect(captured.map((run: {app: unknown}) => run.app)).toEqual([
+    {versionName:'1.0.535',versionCode:591}, {versionName:'1.0.535',versionCode:591},
+  ]);
+  expect(result[0].summary).toContain('104.6 s from JS start (at or above the 3 s target)');
+  expect(result[0].summary).toContain('captured after first product-open attempt; uninterrupted cold readiness unverified (3 s target not demonstrated)');
+  expect(result[0].summary).toContain('7.6 s from first Rates tap');
+  expect(result[1].summary).toContain('31.8 s from JS start (at or above the 3 s target)');
+  expect(result[1].summary).toContain('captured during first product-open attempt; uninterrupted cold readiness unverified (3 s target not demonstrated)');
+  expect(result[1].summary).toContain('5.5 s from first Rates tap');
+});
