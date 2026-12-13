@@ -1,0 +1,358 @@
+[
+ {
+  "label": "Rates",
+  "at": [
+   361,
+   149
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   673,
+   149
+  ]
+ },
+ {
+  "label": "Home loans",
+  "flags": "tap",
+  "at": [
+   134,
+   277
+  ]
+ },
+ {
+  "label": "Home loans",
+  "at": [
+   133,
+   275
+  ]
+ },
+ {
+  "label": "Savings",
+  "flags": "tap,sel",
+  "at": [
+   360,
+   277
+  ]
+ },
+ {
+  "label": "Savings",
+  "at": [
+   360,
+   275
+  ]
+ },
+ {
+  "label": "Term deposits",
+  "flags": "tap",
+  "at": [
+   587,
+   277
+  ]
+ },
+ {
+  "label": "Term deposits",
+  "at": [
+   586,
+   275
+  ]
+ },
+ {
+  "label": "Observed: 11 Dec 2026 · Partial",
+  "id": "rates-observation-header",
+  "at": [
+   360,
+   365
+  ]
+ },
+ {
+  "label": "Search",
+  "flags": "tap",
+  "at": [
+   221,
+   463
+  ]
+ },
+ {
+  "label": "All published products · 729",
+  "id": "open-deposit-catalogue",
+  "flags": "tap",
+  "at": [
+   531,
+   463
+  ]
+ },
+ {
+  "label": "All published products · 729",
+  "at": [
+   531,
+   464
+  ]
+ },
+ {
+  "label": "Temporary filters",
+  "flags": "tap",
+  "at": [
+   80,
+   585
+  ]
+ },
+ {
+  "label": "Filter",
+  "at": [
+   80,
+   607
+  ]
+ },
+ {
+  "label": "Sort · Ongoing rate",
+  "flags": "tap",
+  "at": [
+   208,
+   585
+  ]
+ },
+ {
+  "label": "Ongoing",
+  "at": [
+   208,
+   607
+  ]
+ },
+ {
+  "label": "Compare",
+  "flags": "tap",
+  "at": [
+   356,
+   585
+  ]
+ },
+ {
+  "label": "Compare",
+  "at": [
+   356,
+   607
+  ]
+ },
+ {
+  "label": "Lenders",
+  "flags": "tap",
+  "at": [
+   503,
+   585
+  ]
+ },
+ {
+  "label": "Lenders",
+  "at": [
+   503,
+   607
+  ]
+ },
+ {
+  "label": "Moved · Since last visit",
+  "id": "rates-moved-since-visit",
+  "flags": "tap,off",
+  "at": [
+   634,
+   585
+  ]
+ },
+ {
+  "label": "Moved",
+  "at": [
+   634,
+   607
+  ]
+ },
+ {
+  "label": "Changes · Market",
+  "id": "rates-open-market-changes",
+  "flags": "tap",
+  "at": [
+   98,
+   685
+  ]
+ },
+ {
+  "label": "Changes",
+  "at": [
+   98,
+   707
+  ]
+ },
+ {
+  "label": "Search actions",
+  "flags": "tap",
+  "at": [
+   640,
+   685
+  ]
+ },
+ {
+  "label": "More",
+  "at": [
+   640,
+   707
+  ]
+ },
+ {
+  "label": "Clear all filters and saved requirements",
+  "flags": "tap",
+  "at": [
+   360,
+   818
+  ]
+ },
+ {
+  "label": "Clear all filters and saved requirements",
+  "at": [
+   386,
+   818
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   1147
+  ]
+ },
+ {
+  "label": "Saved requirements · 5",
+  "at": [
+   360,
+   930
+  ]
+ },
+ {
+  "label": "After saved requirements: 5 products · 2 banks · 6 rates",
+  "at": [
+   360,
+   998
+  ]
+ },
+ {
+  "label": "Outside standard view · 4",
+  "at": [
+   360,
+   1086
+  ]
+ },
+ {
+  "label": "View bankWAW · History · Freshness · Unknown",
+  "flags": "tap",
+  "at": [
+   104,
+   1182
+  ]
+ },
+ {
+  "label": "Club and Community Transact, bankWAW, Rate 0.0100%, Ongoing, Tier #1, Membership · Eligibility unverified, Non-standard,",
+  "id": "rate-card-Savings",
+  "flags": "tap",
+  "at": [
+   384,
+   1182
+  ]
+ },
+ {
+  "label": "bankWAW · Club and Community Transact",
+  "id": "compact-product-name",
+  "at": [
+   384,
+   1141
+  ]
+ },
+ {
+  "label": "Save, Club and Community Transact, bankWAW, Rate 0.0100%",
+  "id": "rate-save:bankWAW%7CS18_Inactive%7CTRANS_AND_SAVINGS_ACCOUNTS%7CClub%20and%20Community%20Transact:1",
+  "flags": "tap",
+  "at": [
+   640,
+   1182
+  ]
+ },
+ {
+  "label": "View bankWAW · History · Freshness · Unknown",
+  "flags": "tap",
+  "at": [
+   104,
+   1326
+  ]
+ },
+ {
+  "label": "Disability Support, bankWAW, Rate 0.0100%, Ongoing, Tier #1, Pensioners · Eligibility unverified, Observed: 11 Dec 2026 ",
+  "id": "rate-card-Savings",
+  "flags": "tap",
+  "at": [
+   384,
+   1326
+  ]
+ },
+ {
+  "label": "bankWAW · Disability Support",
+  "id": "compact-product-name",
+  "at": [
+   384,
+   1285
+  ]
+ },
+ {
+  "label": "Save, Disability Support, bankWAW, Rate 0.0100%",
+  "id": "rate-save:bankWAW%7CWAW_Disability_Support%7CTRANS_AND_SAVINGS_ACCOUNTS%7CDisability%20Support:1",
+  "flags": "tap",
+  "at": [
+   640,
+   1326
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap,sel",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]
