@@ -97,10 +97,12 @@ console.log(JSON.stringify(captures.map(report=>({runId:report.runId,summary:ren
   expect(captured.map((run: {app: unknown}) => run.app)).toEqual([
     {versionName:'1.0.535',versionCode:591}, {versionName:'1.0.535',versionCode:591},
   ]);
-  expect(result[0].summary).toContain('104.6 s from JS start (at or above the 3 s target)');
-  expect(result[0].summary).toContain('captured after first product-open attempt; uninterrupted cold readiness unverified (3 s target not demonstrated)');
-  expect(result[0].summary).toContain('7.6 s from first Rates tap');
-  expect(result[1].summary).toContain('31.8 s from JS start (at or above the 3 s target)');
-  expect(result[1].summary).toContain('captured during first product-open attempt; uninterrupted cold readiness unverified (3 s target not demonstrated)');
-  expect(result[1].summary).toContain('5.5 s from first Rates tap');
+  expect(result[0].summary.split('\n').slice(0,2)).toEqual([
+    '**Initial Rates readiness:** 104.6 s from JS start (at or above the 3 s target) · last blocker: rows · full-ready trace captured after first product-open attempt; uninterrupted cold readiness unverified (3 s target not demonstrated)',
+    '**First verified priced Rates card:** 7.6 s from first Rates tap (capture upper bound at or above 3 s; exact latency unverified; distinct from full launch readiness)',
+  ]);
+  expect(result[1].summary.split('\n').slice(0,2)).toEqual([
+    '**Initial Rates readiness:** 31.8 s from JS start (at or above the 3 s target) · last blocker: rows · full-ready trace captured on first product-open step (timing relative to navigation unknown); uninterrupted cold readiness unverified (3 s target not demonstrated)',
+    '**First verified priced Rates card:** 5.5 s from first Rates tap (capture upper bound at or above 3 s; exact latency unverified; distinct from full launch readiness)',
+  ]);
 });

@@ -178,7 +178,9 @@ export function renderSessionCoverage(report) {
       // Retain the actual launch interval and threshold comparison, but
       // do not certify an uninterrupted cold Rates measurement from it.
       const interrupted = productAttempt >= 0 && bootIndex >= productAttempt
-        ? ` · full-ready trace captured ${bootIndex === productAttempt ? 'during' : 'after'} first product-open attempt; uninterrupted cold readiness unverified (3 s target not demonstrated)`
+        ? ` · full-ready trace captured ${bootIndex === productAttempt
+          ? 'on first product-open step (timing relative to navigation unknown)'
+          : 'after first product-open attempt'}; uninterrupted cold readiness unverified (3 s target not demonstrated)`
         : '';
       lines.push(`**Initial Rates readiness:** ${ms(elapsed)} from JS start (${elapsed < 3000 ? 'under' : 'at or above'} the 3 s target)${lastBlocker ? ` · last blocker: ${lastBlocker.slice(5)}` : ''}${interrupted}`);
     } else {
