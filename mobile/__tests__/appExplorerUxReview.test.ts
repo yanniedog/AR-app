@@ -86,7 +86,7 @@ function encodePng(width: number, height: number, rgba: Buffer, bpp: 3 | 4, filt
   return Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), chunk('IHDR', ihdr), chunk('IDAT', zlib.deflateSync(Buffer.concat(rows))), chunk('IEND', Buffer.alloc(0))]);
 }
 
-const keyboardHidden = [{ keyboardMeasurement: 'measured', keyboardBounds: null }];
+const keyboardHidden = [{ keyboardMeasurement: 'measured', keyboardBounds: null, contrastHierarchy: 'stable' }];
 const checks = (r: ReturnType<typeof review>) => r.findings.map(f => f.check);
 
 describe('app explorer UX review', () => {
@@ -121,7 +121,7 @@ describe('app explorer UX review', () => {
     ];
     const hiddenRow = { text: 'Macq Account hidden below', bounds: [200, 1100, 600, 1140] };
     const blank = () => [240, 240, 244];
-    const r = review({ search: [keyboard, ...hiddenTabs, hiddenRow] }, [{ keyboardMeasurement: 'measured', keyboardBounds: keyboard.bounds }], { png: { search: blank } });
+    const r = review({ search: [keyboard, ...hiddenTabs, hiddenRow] }, [{ keyboardMeasurement: 'measured', keyboardBounds: keyboard.bounds, contrastHierarchy: 'stable' }], { png: { search: blank } });
     expect(r.findings.filter(f => f.check === 'contrast')).toEqual([]);
     // The same text with no keyboard up is still measured.
     const open = review({ search: [...hiddenTabs, hiddenRow] }, keyboardHidden, { png: { search: blank } });
