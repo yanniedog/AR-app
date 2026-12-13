@@ -35,6 +35,20 @@ if (fs.existsSync(path.join(dir, 'audit-log.txt'))) {
 const completion = auditCompletion(decoded);
 out.push(audit.kind ? `**${auditOutcomeLine({ ...audit, completion })}**` : auditLine, '');
 if (completion) out.push(auditCoverageLine(completion), '');
+else if (audit.kind) {
+  // A finished visible result is not a checksum-verified export. Keep
+  // each completeness dimension explicitly unknown if collection failed.
+  out.push(auditCoverageLine({}), '');
+  const progress = (reportData.steps ?? []).filter(step => /^audit \d+ min$/.test(step.name)
+    && step.alive === true && !step.anr).flatMap(step => (step.visible ?? []).flatMap(label => {
+      const match = /^Checks ([\d,]+) \/ ([\d,]+)$/.exec(label);
+      if (!match) return [];
+      const [done, total] = match.slice(1).map(value => Number(value.replaceAll(',', '')));
+      return Number.isSafeInteger(done) && Number.isSafeInteger(total) && done >= 0 && total > 0 && done <= total
+        ? [label] : [];
+    })).at(-1);
+  if (progress) out.push(`Last observed audit progress: ${progress} (screen observation only; final counts unverified)`, '');
+}
 
 function reportAuditStop(completed, planned, error) {
   const text = typeof error === 'string' ? error : typeof error?.message === 'string' ? error.message : '';
@@ -82,6 +96,14 @@ if (audit.debugLog?.url) {
   out.push(`Debug log: ${audit.debugLog.url}${audit.debugLog.error ? ` (fetch failed: ${audit.debugLog.error})` : ''}`, '');
 } else if (audit.debugLog?.error) {
   out.push(`Debug log: ${audit.debugLog.error}`, '');
+} else if (audit.kind || audit.debugLog) {
+  // A missing URL is not evidence that no upload was attempted. Preserve
+  // the final visible status, without claiming a public copy or host fault.
+  const step = (reportData.steps ?? []).findLast(step => step.name === 'debug log uploaded');
+  const visible = step?.alive === true && !step.anr && step.visible?.includes('Debug log') ? step.visible : [];
+  const status = visible.includes('Upload uncertain') ? 'Upload uncertain'
+    : visible.includes('Upload failed') ? 'Upload failed' : null;
+  out.push(`Debug log: no verified URL${status ? ` (device reported ${status})` : ' (upload outcome unverified)'}`, '');
 }
 if (audit.url) out.push(`Audit log: ${audit.url}`, '');
 if (audit.logContentUrl && audit.logContentUrl !== audit.url) out.push(`Audit log (full file): ${audit.logContentUrl}`, '');
