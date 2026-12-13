@@ -254,8 +254,12 @@ describe('deep performance audit plan', () => {
   test('waits on real canonical destinations for controls and compatibility entries', () => {
     const steps = buildDeepPerformanceAuditPlan(corePayload()).passes[0].steps;
     const step = (id: string) => steps.find(item => item.semanticActionId === id);
-    for (const id of ['search.open', 'redirect.root.verify', 'redirect.node.verify', 'redirect.search.verify', 'redirect.categories.verify', 'redirect.banks.verify', 'redirect.matches.verify', 'redirect.catalogue.verify', 'redirect.onboarding.verify', 'not-found.home']) {
+    for (const id of ['search.open', 'redirect.node.verify', 'redirect.search.verify', 'redirect.categories.verify', 'redirect.banks.verify', 'redirect.matches.verify', 'redirect.catalogue.verify', 'redirect.onboarding.verify', 'not-found.home']) {
       expect(step(id)).toMatchObject({ expectedPath: '/browse', expectedSurface: 'rates.results' });
+    }
+    for (const id of ['redirect.root.verify', 'redirect.tab-index.verify']) {
+      expect(step(id)).toMatchObject({ expectedPath: '/market', expectedSurface: 'market.overview',
+        readiness: expect.arrayContaining(['app', 'redirect', 'data', 'bank-insights', 'list', 'local-state']) });
     }
     expect(step('search.open')?.readiness).toEqual(expect.arrayContaining(['data', 'suitability', 'list']));
     expect(step('market.open')).toMatchObject({ expectedPath: '/market', expectedSurface: 'market.overview', readiness: expect.arrayContaining(['bank-insights', 'rba-calendar', 'list']) });
