@@ -10,7 +10,7 @@ import { computeVerdict, renderOutcome, renderSessionCoverage } from './session-
 import { auditCompletion, auditCoverageLine, auditOutcomeLine, decodeAuditExport, sourceDuplicateCount, MAX_ENVELOPE_BYTES } from './audit-export.mjs';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
-import { contrastHierarchyEvidence } from './contrast-evidence.mjs';
+import { contrastHierarchyEvidence, contrastCaptureEvidence } from './contrast-evidence.mjs';
 
 /** The finished report also displays ratios, such as rendered route coverage. */
 export function auditScreenState(labels) {
@@ -708,11 +708,24 @@ export class Explorer {
     return { keyboardBounds: after, keyboardMeasurement: 'measured' };
   }
 
-  async contrastAlignment(nodes, observedAfter = null) {
-    // This is evidence only, never a second settle or action budget. Do not
-    // replace the hierarchy that supplied the original semantic assertions.
+  async contrastAlignment(slug, nodes, observedAfter = null) {
+    // This is evidence only, not a second settle. Do not replace the
+    // hierarchy that supplied the original semantic assertions.
+    const started = Date.now();
     const after = observedAfter ?? await dumpUi(Date.now() + 5000).catch(() => ({ nodes: [] }));
-    return contrastHierarchyEvidence(nodes, after.nodes, this.size);
+    let contrastHierarchy = contrastHierarchyEvidence(nodes, after.nodes, this.size);
+    if (contrastHierarchy === 'stable') {
+      // A second screenshot after the second dump corroborates the retained
+      // capture. Do not store this extra screenshot or score it separately.
+      try {
+        const first = fs.readFileSync(path.join(this.out, 'screens', `${slug}.png`));
+        const second = adb(['exec-out', 'screencap', '-p'], { encoding: 'buffer', timeout: 5000 });
+        contrastHierarchy = contrastCaptureEvidence(nodes, after.nodes, this.size, first, second);
+      } catch {
+        contrastHierarchy = 'unavailable';
+      }
+    }
+    return { contrastHierarchy, contrastProbeMs: Date.now() - started };
   }
 
   async record(name, extra = {}, settleTimeout = this.args.settleTimeoutMs, since = Date.now(), until, { passive = false } = {}) {
@@ -742,9 +755,7 @@ export class Explorer {
     const frames = frameStats();
     // Reuse the existing crawl bracket; for other captures collect alignment
     // after the frame sample so this extra observation cannot inflate it.
-    const contrastStarted = Date.now();
-    const contrastHierarchy = await this.contrastAlignment(this.current.nodes, routeAfter);
-    const contrastProbeMs = routeAfter ? 0 : Date.now() - contrastStarted;
+    const contrast = await this.contrastAlignment(slug, this.current.nodes, routeAfter);
     sh(`dumpsys gfxinfo ${PKG} reset`, { allowFail: true });
     const step = {
       n: this.steps.length + 1,
@@ -752,8 +763,7 @@ export class Explorer {
       slug,
       settleMs: settled.settleMs,
       ...keyboard,
-      contrastHierarchy,
-      contrastProbeMs,
+      ...contrast,
       settleTimedOut: settled.timedOut,
       responseMs: settled.responseMs ?? undefined,
       responseLowerBoundMs: settled.responseLowerBoundMs ?? undefined,
@@ -940,7 +950,7 @@ export class Explorer {
     this.logAll += `\n===== ${slug} =====\n${log}`;
     const step = { n: this.steps.length + 1, name, slug, settleMs: 0, ...keyboard, alive: Boolean(appPid()), frames: frameStats(), memKb: memoryKb(), log: classifyLog(log), visible: screen.slice(0, 40).map(i => i.label).filter(Boolean), ...extra };
     // Audit progress screenshots are deliberately not scored by UX review.
-    if (!/^audit (\d|finished|result)/.test(name)) step.contrastHierarchy = await this.contrastAlignment(nodes);
+    if (!/^audit (\d|finished|result)/.test(name)) Object.assign(step, await this.contrastAlignment(slug, nodes));
     sh(`dumpsys gfxinfo ${PKG} reset`, { allowFail: true });
     this.steps.push(step);
     console.log(`[${slug}] snapshot${step.alive ? '' : ' CRASHED'}`);
@@ -1289,7 +1299,7 @@ export class Explorer {
           rec.visible = screen.slice(0, 40).map(item => item.label).filter(Boolean);
           delete rec.keyboardBounds;
           Object.assign(rec, this.captureScreen(rec.slug));
-          rec.contrastHierarchy = await this.contrastAlignment(fresh.nodes);
+          Object.assign(rec, await this.contrastAlignment(rec.slug, fresh.nodes));
           return rec;
         }
         const clickable = appNodes.filter(n => n.clickable);
@@ -1420,9 +1430,9 @@ export class Explorer {
     if ((!step.then && !step.gone) || rec.error || !rec.alive) return;
     const required = [step.then ?? []].flat();
     const forbidden = [step.gone ?? []].flat();
-    // The additional contrast-only dump must not grant postconditions more
-    // time to succeed. Route brackets were already part of the old capture.
-    const deadline = Date.now() + Math.max(0, (step.thenTimeoutMs ?? 8000) - (rec.contrastProbeMs ?? 0));
+    // The capture probe already completed. Keep its measured duration
+    // separate from the configured semantic assertion observation budget.
+    const deadline = Date.now() + (step.thenTimeoutMs ?? 8000);
     const initialNodes = this.current.nodes;
     let nodes = initialNodes;
     let lastAvailable;
@@ -1446,7 +1456,7 @@ export class Explorer {
           if (rec.deviceDay !== sh('date +%F', { allowFail: true })?.trim()) delete rec.deviceDay;
           delete rec.keyboardBounds;
           Object.assign(rec, this.captureScreen(rec.slug));
-          rec.contrastHierarchy = await this.contrastAlignment(nodes);
+          Object.assign(rec, await this.contrastAlignment(rec.slug, nodes));
           const screen = summarize(nodes);
           fs.writeFileSync(path.join(this.out, 'ui', `${rec.slug}.json`), JSON.stringify(screen, null, 1));
           fs.writeFileSync(path.join(this.out, 'ui', `${rec.slug}.nodes.json`), JSON.stringify(rawNodes(nodes, this.size)));

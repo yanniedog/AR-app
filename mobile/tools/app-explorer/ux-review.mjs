@@ -300,8 +300,8 @@ export async function reviewRun(dir, { sample } = {}) {
   }
   if (changedHierarchies || unverifiedHierarchies) {
     findings.push({ check: 'contrast-not-measured', severity: 'minor', screen: 'all', text: '', at: [0, 0],
-      detail: `Screenshot hierarchy changed on ${changedHierarchies} captures; bracket unavailable on ${unverifiedHierarchies}`,
-      fix: 'Verify matching text and geometry before and after screenshot capture' });
+      detail: `Screenshot geometry or label pixels changed on ${changedHierarchies} captures; alignment evidence unavailable on ${unverifiedHierarchies}`,
+      fix: 'Verify unobscured matching text geometry and corroborating screenshot pixels' });
   }
   if (unreadableScreenshots) findings.push({ check: 'contrast-not-measured', severity: 'minor', screen: 'all', text: '', at: [0, 0], detail: `${unreadableScreenshots} screenshots could not be read for contrast scoring`, fix: FIXES['contrast-not-measured'] });
   const productDuplicates = { sourceRecordsRemoved: report.audit?.sourceDuplicateItemsRemoved ?? null,
@@ -345,7 +345,7 @@ export function summaryLines(r) {
   if (!r.contrastMeasured) lines.push('Contrast not measured.');
   const contrast = r.contrastCoverage;
   if (contrast && contrast.measured < contrast.eligible) {
-    lines.push(`Contrast coverage incomplete: ${contrast.measured}/${contrast.eligible} screens measured; hierarchy changed ${contrast.changedHierarchies}, bracket unavailable ${contrast.unverifiedHierarchies}, keyboard measurement gaps ${contrast.keyboardMeasurementGaps}, unreadable screenshots ${contrast.unreadableScreenshots} (gaps may overlap).`);
+    lines.push(`Contrast coverage incomplete: ${contrast.measured}/${contrast.eligible} screens measured; geometry or pixels changed ${contrast.changedHierarchies}, alignment unavailable ${contrast.unverifiedHierarchies}, keyboard measurement gaps ${contrast.keyboardMeasurementGaps}, unreadable screenshots ${contrast.unreadableScreenshots} (gaps may overlap).`);
   }
   const marketValue = ms => ms == null ? 'Market fact observed (latency unmeasured)' : `Market fact observed by ${sec(ms)} (capture upper bound)`;
   const firstValue = r.firstRun.marketShown
