@@ -60,7 +60,11 @@ def main():
             'source': {key: evidence.get('source', {}).get(key) for key in ('sha256', 'tag')},
             'captureBinding': evidence.get('captureBinding'),
             'completeCheckpoints': bool(evidence.get('checkpoints')) and all(
-                check.get('errors') == [] and bool(check.get('rows')) for check in evidence['checkpoints']),
+                check.get('errors') == [] and bool(check.get('rows')) for check in evidence['checkpoints'])
+                and ('marketLaunch' not in evidence or (
+                    evidence['marketLaunch'].get('errors') == [] and
+                    evidence['marketLaunch'].get('observedHeaders') == ['Market'] and
+                    evidence['marketLaunch'].get('missingActions') == [])),
         })))
 
 

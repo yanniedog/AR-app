@@ -4,6 +4,7 @@ import importlib
 import json
 from pathlib import Path
 import subprocess
+import sys
 import tempfile
 import unittest
 from copy import deepcopy
@@ -598,6 +599,54 @@ class ExactSavedMatchTap(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'does not resolve to one published offer'):
                 self.verifier.exact_detail_tap_fallback(
                     {**self.capture['selectedStep'], 'tapped': label}, self.tag, self.digest)
+
+
+class MarketLaunchCheckpoint(unittest.TestCase):
+    def setUp(self):
+        self.directory = Path(__file__).parent / 'testdata' / '49222117879-market-launch'
+        report = json.loads((self.directory / 'steps.json').read_text())
+        self.steps = {step['name']: step for step in report['steps']}
+
+    def test_market_startup_is_a_verified_route_not_a_mortgage_quote(self):
+        from rate_evidence import market_launch_checkpoint, rate_checkpoint_plan
+        market = json.loads((self.directory / 'ui/001-open-app.nodes.json').read_text())
+        # The former checkpoint reports no products even though the expected
+        # startup Market route, cash rate and bank actions were all rendered.
+        old = checkpoint(market, self.steps['open app'], 'Mortgage', 'Home loans', {})
+        self.assertEqual(old['errors'], ['No visible product rows'])
+        observed = market_launch_checkpoint(self.directory, self.steps)
+        self.assertEqual((observed['observedHeaders'], observed['missingActions'], observed['errors']),
+                         (['Market'], [], []))
+        plan = rate_checkpoint_plan(self.steps)
+        self.assertNotIn('open app', plan)
+        self.assertEqual(plan['open Rates from Market'], ('Mortgage', 'Home loans'))
+        rates = json.loads((self.directory / 'ui/002-open-rates-from-market.nodes.json').read_text())
+        captured = checkpoint(rates, self.steps['open Rates from Market'], *plan['open Rates from Market'], {})
+        self.assertTrue(captured['rows'])
+        self.assertNotIn('No visible product rows', captured['errors'])
+
+    def test_wrong_actual_route_and_missing_hierarchy_are_not_verified(self):
+        from rate_evidence import market_launch_observation, market_launch_checkpoint
+        rates = json.loads((self.directory / 'ui/002-open-rates-from-market.nodes.json').read_text())
+        observed = market_launch_observation(rates, self.steps['open Rates from Market'])
+        self.assertEqual(observed['observedHeaders'], ['Rates'])
+        self.assertIn('Market launch destination differs or is absent', observed['errors'])
+        self.assertTrue(observed['missingActions'])
+        # Use the real step receipt without its hierarchy.
+        self.assertEqual(market_launch_checkpoint(self.directory / 'ui', self.steps)['errors'],
+                         ['Market launch hierarchy missing'])
+
+    def test_protected_paired_financial_session_retains_real_open_app_rates_checkpoint(self):
+        from rate_evidence import market_launch_checkpoint, rate_checkpoint_plan
+        paired = Path(__file__).parent.parent / 'paired-financial' / 'paired_financial_session.py'
+        with tempfile.TemporaryDirectory() as folder:
+            script = Path(folder) / 'session.json'
+            subprocess.run([sys.executable, str(paired), str(script)], check=True)
+            steps = {step['name']: step for step in json.loads(script.read_text())}
+            self.assertNotIn('open Rates from Market', steps)
+            self.assertEqual(steps['open app']['tap'], 'Rates')
+            self.assertEqual(rate_checkpoint_plan(steps)['open app'], ('Mortgage', 'Home loans'))
+            self.assertIsNone(market_launch_checkpoint(self.directory, steps))
 
 
 if __name__ == '__main__':

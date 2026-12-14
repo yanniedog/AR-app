@@ -27,6 +27,10 @@ export function rateSummary(dir) {
   for (const c of r.checkpoints ?? []) {
     if (c.errors.length) lines.push(`- ${c.step}: ${c.errors.join(', ')}`);
   }
+  if (r.marketLaunch) {
+    if (r.marketLaunch.errors.length) lines.push(`- Market launch: ${r.marketLaunch.errors.join(', ')}`);
+    else lines.push('- Market launch: destination and actions verified (first priced Rates checkpoint measured separately).');
+  }
   return [...lines, ''];
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) console.log(rateSummary(process.argv[2]).join('\n'));

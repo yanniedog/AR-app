@@ -37,6 +37,53 @@ def visible(node, size, keyboard):
             max(x, 0) < min(right, size[0]) and max(y, 0) < min(bottom, size[1]))
 
 
+
+def rate_checkpoint_plan(steps):
+    checkpoints = dict(CHECKPOINTS)
+    if 'switch to savings and see a priced account' in steps:
+        checkpoints['switch to savings and see a priced account'] = checkpoints.pop('switch to savings')
+        checkpoints['switch to term deposits and see a priced offer'] = ('TD', 'Term deposits')
+    # The normal session opens Market first; its explicit next action opens
+    # Rates. Older captures and protected paired sessions instead use the
+    # historical open-app name for a real priced Mortgage checkpoint.
+    for name in ('open app', 'open Rates from Market', 'scroll rates 1', 'scroll rates 2', 'scroll rates back',
+                 'switch to home loans', 'restore rates list after scrolls'):
+        if name in steps and not (name == 'open app' and 'open Rates from Market' in steps):
+            checkpoints[name] = ('Mortgage', 'Home loans')
+    return checkpoints
+
+
+def market_launch_checkpoint(directory, steps):
+    # Do not infer this mode from a missing product or a Market-like label.
+    # It is selected only for the explicitly named Market-to-Rates journey.
+    if 'open Rates from Market' not in steps:
+        return None
+    step = steps.get('open app', {})
+    path = directory / 'ui' / (step.get('slug', '') + '.nodes.json')
+    capture = json.loads(path.read_text()) if path.is_file() else None
+    return market_launch_observation(capture, step)
+
+
+def market_launch_observation(capture, step):
+    receipt = dict(step=step.get('name', 'open app'), capture=step.get('slug'), expectedHeader='Market',
+                   observedHeaders=[], missingActions=[], errors=[])
+    if capture is None:
+        receipt['errors'].append('Market launch hierarchy missing')
+        return receipt
+    nodes = [n for n in capture['nodes'] if visible(n, capture['size'], step.get('keyboardBounds'))]
+    receipt['observedHeaders'] = sorted({n['text'] for n in nodes
+        if n['cls'] == 'View' and not n['clickable'] and n['text'] in ('Rates', 'Saved', 'Market')})
+    if receipt['observedHeaders'] != ['Market']:
+        receipt['errors'].append('Market launch destination differs or is absent')
+    actions = {n['desc'] for n in nodes if n['cls'] == 'Button' and n['clickable']}
+    receipt['missingActions'] = sorted({'Bank response', 'Bank rates', 'Bank behaviour'} - actions)
+    if receipt['missingActions']:
+        receipt['errors'].append('Market launch actions missing')
+    if step.get('error'):
+        receipt['errors'].append(step['error'])
+    return receipt
+
+
 def catalog(core):
     by_label = defaultdict(list)
     products = defaultdict(list)
@@ -353,16 +400,10 @@ def run(directory, result):
     result.update(checkpoints=[], sectionCoverage={})
     steps = {s['name']: s for s in report['steps'] if s.get('session')}
     observed = set()
-    checkpoints = dict(CHECKPOINTS)
-    if 'switch to savings and see a priced account' in steps:
-        checkpoints['switch to savings and see a priced account'] = checkpoints.pop('switch to savings')
-        checkpoints['switch to term deposits and see a priced offer'] = ('TD', 'Term deposits')
-    # Other known Rates destinations supply extra visible products and movement
-    # claims. A skipped optional destination cannot replace a required capture.
-    for name in ('open app', 'open Rates from Market', 'scroll rates 1', 'scroll rates 2', 'scroll rates back',
-                 'switch to home loans', 'restore rates list after scrolls'):
-        if name in steps:
-            checkpoints[name] = ('Mortgage', 'Home loans')
+    launch = market_launch_checkpoint(directory, steps)
+    if launch is not None:
+        result['marketLaunch'] = launch
+    checkpoints = rate_checkpoint_plan(steps)
     for name, (section, tab) in checkpoints.items():
         step = steps.get(name, {})
         path = directory / 'ui' / (step.get('slug', '') + '.nodes.json')
@@ -414,6 +455,9 @@ def run(directory, result):
         result['outcome'] = 'incomplete'
     else:
         result['outcome'] = 'sample_matched'
+    if launch is not None and launch['errors']:
+        # A bad initial route must remain a finding, not a skipped quote.
+        result['outcome'] = 'findings'
 
 
 def log_bank_findings(banks):
