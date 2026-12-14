@@ -1,0 +1,252 @@
+[
+ {
+  "label": "Navigate up",
+  "flags": "tap",
+  "at": [
+   56,
+   141
+  ]
+ },
+ {
+  "label": "Club and Community Transact",
+  "at": [
+   318,
+   142
+  ]
+ },
+ {
+  "label": "Share",
+  "flags": "tap",
+  "at": [
+   540,
+   141
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   640,
+   141
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   795
+  ]
+ },
+ {
+  "label": "Club and Community Transact",
+  "at": [
+   414,
+   269
+  ]
+ },
+ {
+  "label": "bankWAW",
+  "at": [
+   72,
+   337
+  ]
+ },
+ {
+  "label": "bankWAW",
+  "flags": "tap",
+  "at": [
+   204,
+   341
+  ]
+ },
+ {
+  "label": "bankWAW",
+  "at": [
+   204,
+   313
+  ]
+ },
+ {
+  "label": "Savings accounts",
+  "at": [
+   414,
+   409
+  ]
+ },
+ {
+  "label": "Rate",
+  "at": [
+   360,
+   529
+  ]
+ },
+ {
+  "label": "0.0100%",
+  "id": "selected-offer-rate",
+  "at": [
+   360,
+   597
+  ]
+ },
+ {
+  "label": "Bank updated 30 Apr 2026 · Checked 11 Dec 2026",
+  "at": [
+   360,
+   677
+  ]
+ },
+ {
+  "label": "Non-standard",
+  "at": [
+   360,
+   749
+  ]
+ },
+ {
+  "label": "Save",
+  "flags": "tap",
+  "at": [
+   190,
+   907
+  ]
+ },
+ {
+  "label": "Save",
+  "at": [
+   217,
+   908
+  ]
+ },
+ {
+  "label": "Calculate",
+  "flags": "tap",
+  "at": [
+   530,
+   907
+  ]
+ },
+ {
+  "label": "Calculate",
+  "at": [
+   531,
+   907
+  ]
+ },
+ {
+  "label": "Hide Rate details",
+  "flags": "tap",
+  "at": [
+   360,
+   1133
+  ]
+ },
+ {
+  "label": "Rate details",
+  "at": [
+   328,
+   1133
+  ]
+ },
+ {
+  "label": "Rate type",
+  "at": [
+   164,
+   1233
+  ]
+ },
+ {
+  "label": "Variable",
+  "at": [
+   504,
+   1233
+  ]
+ },
+ {
+  "label": "Term",
+  "at": [
+   164,
+   1285
+  ]
+ },
+ {
+  "label": "Not applicable",
+  "at": [
+   504,
+   1285
+  ]
+ },
+ {
+  "label": "Balance",
+  "at": [
+   164,
+   1337
+  ]
+ },
+ {
+  "label": "Unknown",
+  "at": [
+   504,
+   1337
+  ]
+ },
+ {
+  "label": "Interest paid",
+  "at": [
+   164,
+   1381
+  ]
+ },
+ {
+  "label": "Unknown",
+  "at": [
+   504,
+   1381
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap,sel",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]

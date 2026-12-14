@@ -1,0 +1,11 @@
+{
+ "schema": 1,
+ "outcome": "binding_verified",
+ "source": {
+  "tag": "app-payload-2026-12-11-r000001",
+  "sha256": "29125221865aa1163f87e22fc701259bb6f2e75b4adbc6b64b03e7be6e156e3f",
+  "url": "https://github.com/yanniedog/AR-local/releases/download/app-payload-2026-12-11-r000001/core-2026-12-11-29125221865a.json.gz"
+ },
+ "shownDate": "2026-12-11",
+ "captureBinding": "core_sha256"
+}

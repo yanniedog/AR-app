@@ -1,0 +1,256 @@
+[
+ {
+  "label": "Market",
+  "at": [
+   360,
+   149
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   672,
+   149
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   803
+  ]
+ },
+ {
+  "label": "Cash rate",
+  "at": [
+   181,
+   281
+  ]
+ },
+ {
+  "label": "4.85%",
+  "at": [
+   181,
+   333
+  ]
+ },
+ {
+  "label": "Next decision",
+  "at": [
+   525,
+   333
+  ]
+ },
+ {
+  "label": "8 Dec 2026",
+  "at": [
+   181,
+   385
+  ]
+ },
+ {
+  "label": "Unavailable",
+  "at": [
+   525,
+   381
+  ]
+ },
+ {
+  "label": "Bank behaviour",
+  "flags": "tap",
+  "at": [
+   360,
+   487
+  ]
+ },
+ {
+  "label": "Bank behaviour",
+  "at": [
+   360,
+   487
+  ]
+ },
+ {
+  "label": "Bank response",
+  "flags": "tap",
+  "at": [
+   360,
+   600
+  ]
+ },
+ {
+  "label": "Bank response",
+  "at": [
+   360,
+   601
+  ]
+ },
+ {
+  "label": "Bank rates",
+  "flags": "tap",
+  "at": [
+   136,
+   733
+  ]
+ },
+ {
+  "label": "Bank rates",
+  "at": [
+   136,
+   733
+  ]
+ },
+ {
+  "label": "RBA",
+  "flags": "tap",
+  "at": [
+   360,
+   733
+  ]
+ },
+ {
+  "label": "RBA",
+  "at": [
+   361,
+   733
+  ]
+ },
+ {
+  "label": "Trends",
+  "flags": "tap",
+  "at": [
+   584,
+   733
+  ]
+ },
+ {
+  "label": "Trends",
+  "at": [
+   585,
+   733
+  ]
+ },
+ {
+  "label": "Home loans",
+  "flags": "tap,sel",
+  "at": [
+   134,
+   897
+  ]
+ },
+ {
+  "label": "Home loans",
+  "at": [
+   133,
+   895
+  ]
+ },
+ {
+  "label": "Savings",
+  "flags": "tap",
+  "at": [
+   360,
+   897
+  ]
+ },
+ {
+  "label": "Savings",
+  "at": [
+   360,
+   895
+  ]
+ },
+ {
+  "label": "Term deposits",
+  "flags": "tap",
+  "at": [
+   587,
+   897
+  ]
+ },
+ {
+  "label": "Term deposits",
+  "at": [
+   586,
+   895
+  ]
+ },
+ {
+  "label": "Show 30-day movers",
+  "flags": "tap",
+  "at": [
+   360,
+   1090
+  ]
+ },
+ {
+  "label": "30-day movers",
+  "at": [
+   328,
+   1090
+  ]
+ },
+ {
+  "label": "Show Customer benefit",
+  "flags": "tap",
+  "at": [
+   360,
+   1330
+  ]
+ },
+ {
+  "label": "Customer benefit",
+  "at": [
+   328,
+   1331
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap,sel",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "sel",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]
