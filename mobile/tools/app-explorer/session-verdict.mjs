@@ -157,19 +157,35 @@ export function renderSessionCoverage(report) {
   const launch = steps.findIndex(step => step.session && step.name === 'open app');
   if (launch >= 0) {
     const nextLaunch = steps.findIndex((step, index) => index > launch && step.activityStartMs != null);
-    // Rates can finish after the launch screenshot. Attribute the trace to the same process launch.
-    const boot = steps.slice(launch, nextLaunch < 0 ? steps.length : nextLaunch).find(step => step.boot)?.boot;
+    const launchSteps = steps.slice(launch, nextLaunch < 0 ? steps.length : nextLaunch);
+    // Rates can finish after the launch screenshot. Attribute the trace to
+    // the same process launch, but don't mistake time spent inspecting a
+    // product for time continuously waiting on the first Rates screen.
+    const bootIndex = launchSteps.findIndex(step => step.boot);
+    const boot = launchSteps[bootIndex]?.boot;
+    const entryIndex = launchSteps.findIndex(step => step.session && step.name === 'open Rates from Market');
+    const entry = launchSteps[entryIndex];
+    const productAttempt = entryIndex >= 0 ? launchSteps.findIndex((step, index) =>
+      index > entryIndex && step.session && !step.skipped && /^open product(?: again)?$/.test(step.name)) : -1;
     const start = boot?.['js-start'];
     const ready = boot?.['rates-ready'];
     if (Number.isFinite(start) && Number.isFinite(ready) && ready >= start) {
       const elapsed = ready - start;
       const lastBlocker = Object.keys(boot).reverse().find(mark => mark.startsWith('last-'));
-      lines.push(`**Initial Rates readiness:** ${ms(elapsed)} from JS start (${elapsed < 3000 ? 'under' : 'at or above'} the 3 s target)${lastBlocker ? ` · last blocker: ${lastBlocker.slice(5)}` : ''}`);
+      // Logcat is drained after the action, so a boot trace on the product
+      // step could have been emitted before or during navigation. A later
+      // trace may include time off Rates (the scoped worker cancels on blur).
+      // Retain the actual launch interval and threshold comparison, but
+      // do not certify an uninterrupted cold Rates measurement from it.
+      const interrupted = productAttempt >= 0 && bootIndex >= productAttempt
+        ? ` · full-ready trace captured ${bootIndex === productAttempt
+          ? 'on first product-open step (timing relative to navigation unknown)'
+          : 'after first product-open attempt'}; uninterrupted cold readiness unverified (3 s target not demonstrated)`
+        : '';
+      lines.push(`**Initial Rates readiness:** ${ms(elapsed)} from JS start (${elapsed < 3000 ? 'under' : 'at or above'} the 3 s target)${lastBlocker ? ` · last blocker: ${lastBlocker.slice(5)}` : ''}${interrupted}`);
     } else {
       lines.push('**Initial Rates readiness:** no complete boot trace captured');
     }
-    const launchSteps = steps.slice(launch, nextLaunch < 0 ? steps.length : nextLaunch);
-    const entry = launchSteps.find(step => step.session && step.name === 'open Rates from Market');
     if (entry) {
       const verified = step => Number.isFinite(step?.firstRateQuoteMs) && step.firstRateQuoteMs >= 0 && step.alive && !step.error && !step.anr;
       const retry = launchSteps[launchSteps.indexOf(entry) + 1];
