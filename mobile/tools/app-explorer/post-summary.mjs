@@ -18,6 +18,15 @@ const report = read('report.md');
 const logcat = read('logcat.txt');
 const out = [];
 const reportData = json('report.json');
+const steps = reportData.steps ?? [];
+// audit.json is assigned after the finished snapshot. Bind observation
+// windows to that specific elapsed time and never borrow an earlier audit.
+const finishIndex = steps.findLastIndex(step => step.name === 'audit finished'
+  && Number.isFinite(audit.elapsedMs) && step.auditElapsedMs === audit.elapsedMs);
+const priorFinishIndex = finishIndex < 0 ? -1 : steps.slice(0, finishIndex).findLastIndex(step => step.name === 'audit finished');
+const auditProgressSteps = finishIndex < 0 ? [] : steps.slice(priorFinishIndex + 1, finishIndex);
+const nextAuditIndex = finishIndex < 0 ? -1 : steps.findIndex((step, index) => index > finishIndex && step.name === 'audit screen');
+const auditDeliverySteps = finishIndex < 0 ? [] : steps.slice(finishIndex + 1, nextAuditIndex < 0 ? undefined : nextAuditIndex);
 const sessionVerdict = reportData.session;
 const auditLine = (report.match(/^\*\*Audit.*$/m) || report.match(/^Mode .*$/m) || ['no run summary'])[0];
 out.push(`explorer run ${runId} on ${run.tag || '?'} (${run.mode || '?'})`, '');
@@ -27,7 +36,13 @@ out.push(...renderSessionCoverage(reportData));
 let decoded;
 if (fs.existsSync(path.join(dir, 'audit-log.txt'))) {
   try {
-    decoded = decodeAuditExport(read('audit-log.txt'));
+    const body = read('audit-log.txt');
+    // A multi-audit script can retain an earlier export file if a later
+    // upload fails. Only the current attempt's recorded receipt binds it.
+    if (!audit.url || !Number.isSafeInteger(audit.logBytes) || audit.logBytes !== Buffer.byteLength(body)) {
+      throw new Error('Retained export is not bound to the current audit upload');
+    }
+    decoded = decodeAuditExport(body);
   } catch (error) {
     out.push(`Audit log could not be verified: ${error.message}`, '');
   }
@@ -39,13 +54,14 @@ else if (audit.kind) {
   // A finished visible result is not a checksum-verified export. Keep
   // each completeness dimension explicitly unknown if collection failed.
   out.push(auditCoverageLine({}), '');
-  const progress = (reportData.steps ?? []).filter(step => /^audit \d+ min$/.test(step.name)
+  const progress = auditProgressSteps.filter(step => /^audit \d+ min$/.test(step.name)
     && step.alive === true && !step.anr).flatMap(step => (step.visible ?? []).flatMap(label => {
-      const match = /^Checks ([\d,]+) \/ ([\d,]+)$/.exec(label);
+      const match = /^Checks ([\d,]+) \/ ([\d,]+)$/.exec(label)
+        ?? /^([\d,]+) \/ ([\d,]+) Checks$/.exec(label);
       if (!match) return [];
       const [done, total] = match.slice(1).map(value => Number(value.replaceAll(',', '')));
       return Number.isSafeInteger(done) && Number.isSafeInteger(total) && done >= 0 && total > 0 && done <= total
-        ? [label] : [];
+        ? [`Checks ${match[1]} / ${match[2]}`] : [];
     })).at(-1);
   if (progress) out.push(`Last observed audit progress: ${progress} (screen observation only; final counts unverified)`, '');
 }
@@ -94,16 +110,14 @@ if (network?.policyViolations > 0) {
 }
 if (audit.debugLog?.url) {
   out.push(`Debug log: ${audit.debugLog.url}${audit.debugLog.error ? ` (fetch failed: ${audit.debugLog.error})` : ''}`, '');
-} else if (audit.debugLog?.error) {
-  out.push(`Debug log: ${audit.debugLog.error}`, '');
 } else if (audit.kind || audit.debugLog) {
   // A missing URL is not evidence that no upload was attempted. Preserve
   // the final visible status, without claiming a public copy or host fault.
-  const step = (reportData.steps ?? []).findLast(step => step.name === 'debug log uploaded');
+  const step = auditDeliverySteps.findLast(step => step.name === 'debug log uploaded');
   const visible = step?.alive === true && !step.anr && step.visible?.includes('Debug log') ? step.visible : [];
   const status = visible.includes('Upload uncertain') ? 'Upload uncertain'
     : visible.includes('Upload failed') ? 'Upload failed' : null;
-  out.push(`Debug log: no verified URL${status ? ` (device reported ${status})` : ' (upload outcome unverified)'}`, '');
+  out.push(`Debug log: no verified URL${status ? ` (device reported ${status})` : ' (upload outcome unverified)'}${audit.debugLog?.error ? ` · ${audit.debugLog.error}` : ''}`, '');
 }
 if (audit.url) out.push(`Audit log: ${audit.url}`, '');
 if (audit.logContentUrl && audit.logContentUrl !== audit.url) out.push(`Audit log (full file): ${audit.logContentUrl}`, '');
@@ -131,17 +145,19 @@ if (ux.summaryLines) out.push(...ux.summaryLines, '');
 else if (read('ux-review-failed')) out.push(`UX review failed (status ${read('ux-review-failed').trim()}), no rubric for this run`, '');
 
 if (decoded) {
+  const finalCounts = completion?.collectionComplete === true && completion.detailsComplete === true;
+  if (!finalCounts) out.push('Exported results below are partial observations; final counts unverified.', '');
   const checks = decoded.checks || [];
   const count = s => checks.filter(c => c.status === s).length;
-  out.push(`Checks: ${checks.length} | pass ${count('pass')} | warn ${count('warn')} | fail ${count('fail')}`, '');
+  out.push(`${finalCounts ? 'Checks' : 'Checks present in export (final counts unverified)'}: ${checks.length} | pass ${count('pass')} | warn ${count('warn')} | fail ${count('fail')}`, '');
   const failed = checks.filter(c => c.status === 'fail');
   const byCode = {};
   for (const c of failed) byCode[c.failureCode || 'none'] = (byCode[c.failureCode || 'none'] || 0) + 1;
-  out.push('Failures by code: ' + JSON.stringify(byCode), '');
+  out.push((finalCounts ? 'Failures by code: ' : 'Exported failures by code: ') + JSON.stringify(byCode), '');
   const positions = decoded.completion?.failurePositions ?? [];
   if (positions.length) {
     const timing = positions.filter(position => position.category === 'timing').length;
-    out.push(`Failure positions: ${positions.length - timing} non-timing | ${timing} timing`, '');
+    out.push(`${finalCounts ? 'Failure positions' : 'Exported failure positions'}: ${positions.length - timing} non-timing | ${timing} timing`, '');
   }
   const timingPositions = new Set(positions.filter(position => position.source === 'performance'
     && position.category === 'timing').map(position => position.position));
