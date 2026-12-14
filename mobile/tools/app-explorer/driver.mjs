@@ -27,6 +27,24 @@ function auditLabels(nodes) {
 const PKG = 'com.eyex.australianrates';
 const SCHEME = 'arrates';
 
+/** Restrict report gestures to the scrollable app viewport, not the navigation bars. */
+export function auditReportSwipeCoordinates(nodes, [width, height], direction) {
+  if (!['up', 'down'].includes(direction) || !auditLabels(nodes).includes('App health audit')) return null;
+  const viewports = nodes.filter(n => n.pkg === PKG && n.cls === 'ScrollView' && n.enabled && n.scrollable)
+    .map(n => {
+      const [x1, y1, x2, y2] = n.bounds;
+      return [Math.max(0, x1), Math.max(0, y1), Math.min(width, x2), Math.min(height, y2)];
+    })
+    .filter(([x1, y1, x2, y2]) => x2 - x1 >= 48 && y2 - y1 >= 96)
+    .sort((a, b) => (b[2] - b[0]) * (b[3] - b[1]) - (a[2] - a[0]) * (a[3] - a[1]));
+  if (!viewports.length) return null;
+  const [left, top, right, bottom] = viewports[0];
+  const x = Math.round((left + right) / 2);
+  const upper = Math.round(top + (bottom - top) * 0.15);
+  const lower = Math.round(bottom - (bottom - top) * 0.15);
+  return direction === 'up' ? [x, upper, x, lower] : [x, lower, x, upper];
+}
+
 // Routes reachable by deep link without parameters (see app/+native-intent.tsx).
 export const CRAWL_ROUTES = [
   '/browse', '/watchlist', '/market', '/tools', '/trends', '/search', '/banks', '/bank-behaviour', '/bank-rates',
@@ -885,6 +903,13 @@ export class Explorer {
     sh(`input swipe ${x} ${y1} ${x} ${y2} 300`);
   }
 
+  swipeAuditReport(nodes, direction) {
+    const coordinates = auditReportSwipeCoordinates(nodes, this.size, direction);
+    if (!coordinates) return false;
+    sh(`input swipe ${coordinates.join(' ')} 300`);
+    return true;
+  }
+
   /** Prove an unchanged scroll was a boundary, then restore the captured position. */
   async verifyScrollEnd(direction) {
     try {
@@ -1034,7 +1059,6 @@ export class Explorer {
     let lastShot = 0;
     let url = null;
     let outcome = null;
-    let idleAtHome = 0;
     let resultSwipes = null;
     let lastCounter = null;
     let lastProgressAt = Date.now();
@@ -1057,7 +1081,8 @@ export class Explorer {
       if (texts.some(t => /Audit runner failed/.test(t))) outcome = 'runner failed';
       if (texts.some(t => /Audit cancelled/.test(t))) outcome = 'cancelled';
       const uploading = texts.some(t => /^(Preparing|Uploading|Verifying)$/.test(t));
-      const failedUpload = texts.some(t => /Upload failed|Upload uncertain/.test(t));
+      const uploadOutcome = texts.includes('Upload uncertain') ? 'result upload uncertain'
+        : texts.includes('Upload failed') ? 'result upload failed' : null;
       const { counter, results } = auditScreenState(texts);
       if (counter) {
         if (counter !== lastCounter || resultSwipes !== null) lastProgressAt = Date.now();
@@ -1077,15 +1102,15 @@ export class Explorer {
       if (url && !uploading) break;
       if (outcome) break;
       if (resultSwipes !== null) {
-        if (failedUpload || resultSwipes >= 14 || Date.now() - lastProgressAt > stallMs) {
-          outcome = failedUpload ? 'result upload failed' : 'result export not found';
+        if (uploadOutcome || resultSwipes >= 14 || Date.now() - lastProgressAt > stallMs) {
+          outcome = uploadOutcome || 'result export not found';
           break;
         }
         // Result coverage can be below the upload card. Search towards the top
         // first, then down from the controls to find the verified link.
         if (!uploading && texts.some(Boolean)) {
           if (texts.includes('Last audit')) resultSwipes = Math.max(resultSwipes, 5);
-          this.swipe(resultSwipes < 5 ? 'up' : 'down', 0.7);
+          this.swipeAuditReport(nodes, resultSwipes < 5 ? 'up' : 'down');
           resultSwipes += 1;
         }
         continue;
@@ -1100,22 +1125,26 @@ export class Explorer {
       const onAuditHome = texts.some(t => /App health audit/.test(t)) && texts.some(t => /Last audit/.test(t));
       const runningNow = nodes.some(n => n.id === 'audit-start-live' && !n.enabled) || texts.some(t => /^(Loading|Running)/.test(t.trim()));
       if (onAuditHome && !runningNow && Date.now() - t0 > 30000) {
-        idleAtHome += 1;
-        const hit = await this.scrollUntil({ contains: 'paste.' }, 10);
-        const candidate = hit ? (hit.text.match(/https:\/\/\S+/) || [])[0] : null;
-        if (candidate && !priorUrls.has(candidate)) url = candidate;
-        if (url) break;
-        if (failedUpload || idleAtHome > 6) break;
-        this.swipe('up', 0.9); this.swipe('up', 0.9);
+        // Apply the same bounded viewport scan as an observed finished report.
+        // A home hierarchy alone is not proof of a result or a failed upload.
+        resultSwipes = 5;
+        lastProgressAt = Date.now();
       }
     }
     const elapsedMs = Date.now() - t0;
     const final = await this.snapshot('audit finished', { auditElapsedMs: elapsedMs, auditUrl: url, auditOutcome: outcome, error: url ? undefined : `no uploaded log URL (${outcome || 'timeout or upload failure'})` });
     // Capture the result screen top to bottom.
-    this.swipe('up', 0.9); this.swipe('up', 0.9);
+    let reportNodes = final.nodes;
+    // The search may have ended well below the controls. Reset using fresh
+    // viewport bounds and stop at the observed top or the bounded gesture limit.
+    for (let i = 0; i < 14 && !auditLabels(reportNodes).includes('Last audit'); i += 1) {
+      if (!this.swipeAuditReport(reportNodes, 'up')) break;
+      await sleep(400);
+      reportNodes = (await dumpUi()).nodes;
+    }
     for (let i = 0; i < 12; i += 1) {
-      await this.snapshot(`audit result ${i + 1}`);
-      this.swipe('down', 0.7);
+      const capture = await this.snapshot(`audit result ${i + 1}`);
+      if (!this.swipeAuditReport(capture.nodes, 'down')) break;
       await sleep(400);
     }
     const audit = { kind, url, outcome, elapsedMs, visibleOutcome: final.step.visible.slice(0, 20) };
