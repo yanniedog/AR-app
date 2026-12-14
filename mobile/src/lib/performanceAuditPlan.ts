@@ -1239,10 +1239,12 @@ function templatesFor(inputs: DeepAuditDerivedInputs): StepTemplate[] {
       skipWhen: ['Core data is unavailable'],
     }, [{ depth: 1, semanticActionId: `redirect.${legacy}.verify` }]);
   }
+  // LegacyHomeRoute intentionally lands on Market; the Rates compatibility
+  // routes above retain their separate /browse assertions.
   for (const legacy of ['root', 'tab-index']) {
     scenario(templates, `redirect.${legacy}`, {
-      expectedPath: '/browse', expectedSurface: 'rates.results',
-      readiness: ['app', 'redirect', 'local-state'],
+      expectedPath: '/market', expectedSurface: 'market.overview',
+      readiness: ['app', 'redirect', 'data', 'bank-insights', 'list', 'local-state'],
     }, [{ depth: 1, semanticActionId: `redirect.${legacy}.verify` }]);
   }
 
