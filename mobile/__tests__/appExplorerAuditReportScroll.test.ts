@@ -35,3 +35,32 @@ it('does not scroll a different real route even when it has a valid app ScrollVi
   expect(rates.nodes.some((n: {cls: string; scrollable: boolean}) => n.cls === 'ScrollView' && n.scrollable)).toBe(true);
   expect(gestures(rates)).toEqual([null, null]);
 });
+
+function reportScreenState(capture: unknown) {
+  const code = `import { auditReportScreenState } from ${JSON.stringify(driver)};
+const { nodes, size } = JSON.parse(process.argv[1]);
+console.log(JSON.stringify(auditReportScreenState(nodes, size)));`;
+  return JSON.parse(execFileSync(process.execPath, ['--input-type=module', '-e', code, JSON.stringify(capture)], { encoding: 'utf8' }));
+}
+
+const latestCapture = (slug: string) => JSON.parse(fs.readFileSync(path.join(dir, 'testdata', `49222117879-${slug}.nodes.json`), 'utf8'));
+
+it('recognises the captured native audit header and actual visible controls, not an arbitrary About scroll view', () => {
+  const about = latestCapture('131-about');
+  const home = latestCapture('132-audit-screen');
+  expect(gestures(about)).toEqual([null, null]);
+  expect(reportScreenState(about)).toMatchObject({ viewport: null, home: false, results: false });
+  expect(reportScreenState(home)).toMatchObject({ viewport: [0, 197, 720, 1392], home: true, running: false });
+});
+
+it('recognises the real URL and metric-history viewport while still requiring a reset to the controls', () => {
+  const middle = latestCapture('148-audit-finished');
+  expect(reportScreenState(middle)).toMatchObject({ viewport: [0, 197, 720, 1392], home: false, running: false, results: true });
+  expect(gestures(middle)).toEqual([[360, 376, 360, 1213], [360, 1213, 360, 376]]);
+});
+
+it('retains genuine running progress from the final captured overlay', () => {
+  const overlay = latestCapture('147-audit-18-min');
+  expect(reportScreenState(overlay)).toMatchObject({ viewport: null, home: false, running: true, counter: '2,841 / 2,842', results: false });
+  expect(gestures(overlay)).toEqual([null, null]);
+});
