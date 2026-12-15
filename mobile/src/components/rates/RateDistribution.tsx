@@ -4,7 +4,7 @@ import {
   rankFraction, rankedRateLabelForRow, rankedRateLabelForSection,
   type MortgageRateMetric, type RankMetric,
 } from '../../data/selectors';
-import { uiCount, uiJoin, uiLabel, uiPublishedDepositRate, uiRate } from '../../lib/uiCopy';
+import { uiCount, uiJoin, uiLabel, uiRateRangeEndpoint } from '../../lib/uiCopy';
 import { useTheme } from '../../theme/ThemeProvider';
 import type { RateRow, SectionKey } from '../../types';
 import { TouchTarget } from '../TouchTarget';
@@ -25,12 +25,15 @@ type Band = { count: number; low: number; high: number };
 export function rateBands({ rows, section, deposit, mortgage, unverified }: Props) {
   const label = rankedRateLabelForSection(section, deposit, mortgage);
   const values: number[] = [];
-  let low = Infinity, high = -Infinity;
+  let low = Infinity, high = -Infinity, unverifiedCount = 0;
   for (const row of rows) {
-    if (label === 'Comparison rate' && unverified.has(row)) continue;
     if (rankedRateLabelForRow(row, section, deposit, mortgage) !== label) continue;
     const value = rankFraction(row, section, deposit, mortgage);
     if (value == null || !Number.isFinite(value)) continue;
+    if (label === 'Comparison rate' && unverified.has(row)) {
+      unverifiedCount++;
+      continue;
+    }
     values.push(value);
     low = Math.min(low, value);
     high = Math.max(high, value);
@@ -44,16 +47,11 @@ export function rateBands({ rows, section, deposit, mortgage, unverified }: Prop
     band.low = Math.min(value, band.low);
     band.high = Math.max(value, band.high);
   }
-  return { label, bands, count: values.length, missing: rows.length - values.length, low, high };
-}
-
-function endpoint(value: number) {
-  // Remove division noise when a percent was normalized to a fraction.
-  return uiPublishedDepositRate({ rate: String(Number(value.toPrecision(15))) }, uiRate(value));
+  return { label, bands, count: values.length, unverifiedCount, missing: rows.length - values.length - unverifiedCount, low, high };
 }
 
 function observedRange({ low, high }: Pick<Band, 'low' | 'high'>) {
-  return low === high ? endpoint(low) : uiJoin(endpoint(low), ' – ', endpoint(high));
+  return low === high ? uiRateRangeEndpoint(low) : uiJoin(uiRateRangeEndpoint(low), ' – ', uiRateRangeEndpoint(high));
 }
 
 /** Reuse the Sort target. Unrelated renders and scrolls do not scan the results. */
@@ -76,16 +74,16 @@ export function RateDistribution(props: Props) {
   const [selection, setSelection] = useState<Band | null>(null);
   const { fontScale } = useWindowDimensions();
   const { colors, radius } = useTheme();
-  if (!model.count) return null;
+  if (!rows.length) return null;
   const active = selection && model.bands.includes(selection) ? selection : null;
   const peak = Math.max(...model.bands.map(b => b.count));
   const summary = active ?? model;
   return (
     <View testID="rates-distribution" style={{ borderRadius: radius.md, backgroundColor: colors.surfaceAlt, padding: 12, gap: 8 }}>
       <AppText weight="700">{uiJoin('Rate range', ' · ', model.label)}</AppText>
-      <AppText variant="small" accessibilityLiveRegion="polite">
+      {model.count ? <AppText variant="small" accessibilityLiveRegion="polite">
         {uiJoin(observedRange(summary), ' · ', uiCount(summary.count), ' ', summary.count === 1 ? 'Rate' : 'rates')}
-      </AppText>
+      </AppText> : null}
       {model.bands.length > 1 ? <ScrollView horizontal contentContainerStyle={{ flexGrow: 1 }} showsHorizontalScrollIndicator={false}>
         {model.bands.map((band, index) => (
           <TouchTarget key={index} disabled={!band.count} accessibilityRole="button"
@@ -101,10 +99,11 @@ export function RateDistribution(props: Props) {
         ))}
       </ScrollView> : null}
       {model.bands.length > 1 ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: 8 }}>
-        <AppText variant="tiny" color="textMuted">{endpoint(model.low)}</AppText>
-        <AppText variant="tiny" color="textMuted">{endpoint(model.high)}</AppText>
+        <AppText variant="tiny" color="textMuted">{uiRateRangeEndpoint(model.low)}</AppText>
+        <AppText variant="tiny" color="textMuted">{uiRateRangeEndpoint(model.high)}</AppText>
       </View> : null}
-      {model.missing ? <AppText variant="tiny" color="textMuted">{uiJoin('Unverified', ' · ', uiCount(model.missing))}</AppText> : null}
+      {model.missing ? <AppText variant="tiny" color="textMuted">{uiJoin('Unavailable', ' · ', uiCount(model.missing))}</AppText> : null}
+      {model.unverifiedCount ? <AppText variant="tiny" color="textMuted">{uiJoin('Unverified', ' · ', uiCount(model.unverifiedCount))}</AppText> : null}
     </View>
   );
 }

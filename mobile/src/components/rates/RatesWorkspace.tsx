@@ -163,7 +163,7 @@ const SearchProductRow = React.memo(function SearchProductRow({ row, section, se
     [auditCell, auditRevision, onAuditCellCommit, row]);
   const onPress = useCallback(() => selectMode ? onToggleSelect(selectionToken) : openProduct(row.product_key, row.rate_index, row.public_programme_id, 'rates-comparison'),
     [selectMode, onToggleSelect, row, selectionToken]);
-  return <PreparedProductCard quoteOwner={quoteOwner} row={row} section={section} comparisonUnverified={comparisonUnverified} rateScenario={rateScenario} repaymentAmount={repaymentAmount}
+  return <PreparedProductCard sharedObservationHeader quoteOwner={quoteOwner} row={row} section={section} comparisonUnverified={comparisonUnverified} rateScenario={rateScenario} repaymentAmount={repaymentAmount}
     logoRenderStateId={`search:${row.rate_index ?? 'default'}#${row.product_key}`}
     onLogoRenderStateChange={onLogoRenderStateChange} selectMode={selectMode} selected={selected} onPress={onPress} />;
 });
@@ -1135,8 +1135,6 @@ export default function RatesWorkspace() {
   // A closed eligibility gate keeps rows and exports blocked even after the
   // download stops. Match the status line to the list's Retry state.
   const detailsUnavailable = !detailsLoading && (availability === 'unlisted' ? !catalogueDetails : detailFiltersPending);
-  const searchStatus = detailsUnavailable ? null : searchPending ? uiLabel('Updating')
-    : availability !== 'listed' ? uiJoin(uiCount(resultRows.length), ' ', 'products') : null;
   const ratesSettled = core != null && !searchPending;
   // Mirrors the searchPending branches above so the last-blocker mark names the real condition.
   const blockers = (intentPending ? ['intent'] : queryPending ? ['query']
@@ -1150,6 +1148,10 @@ export default function RatesWorkspace() {
   // During preparation only the pricing hook's verified prefix can be displayed.
   // It is bound to the current request and expires at the pricing boundary.
   const showingLeadingPage = searchPending && !intentPending && !detailFiltersPending && !searchIndexLoading && leadingPage != null;
+  // Keep the first tappable row still as the provisional page becomes final.
+  // Its status fits below the observed date within the Changes target height.
+  const searchStatus = detailsUnavailable || showingLeadingPage ? null : searchPending ? uiLabel('Updating')
+    : availability !== 'listed' ? uiJoin(uiCount(resultRows.length), ' ', 'products') : null;
   useEffect(() => { if (core != null && showingLeadingPage) bootMark('leading-page'); }, [core, showingLeadingPage]);
   const displayedPageRows = showingLeadingPage ? leadingPage.rows : searchPending ? EMPTY_RATE_ROWS : pageRows;
   // Outside-standard recovery used to mount its priced cards only inside
@@ -1620,7 +1622,7 @@ export default function RatesWorkspace() {
   const distribution = !searchPending && availability === 'listed' && resultRows.length > 0
     && !task.intentError && !publicPricing.error && !preparedResults.error
     ? { rows, section, deposit: depositRankMetric, mortgage: sortKey === 'comparison' ? 'comparison' as const : mortgageRateMetric,
-        unverified: displayedUnverified } : null;
+        unverified: mortgageScope.unverifiedRows } : null;
   return (
     <Screen>
       <Stack.Screen options={{ title: 'Rates' }} />
@@ -1636,7 +1638,10 @@ export default function RatesWorkspace() {
           <View testID="rates-task-controls" style={{ gap: 8 }}>
             <SegmentedControl options={sectionOptions} value={section} onChange={changeSection} />
             <Row style={{ flexWrap: 'wrap', justifyContent: 'space-between' }}>
-              <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: 176 * Math.max(1, fontScale) }}><RatesObservationHeaderChips /></View>
+              <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: 176 * Math.max(1, fontScale) }}>
+                <RatesObservationHeaderChips />
+                {showingLeadingPage ? <AppText variant="tiny" color="textMuted">{uiLabel('Updating')}</AppText> : null}
+              </View>
               <TouchTarget accessibilityRole="button" accessibilityLabel={uiJoin('Changes', ' · ', 'Market')}
                 contentStyle={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}
                 style={{ justifyContent: 'center' }}
@@ -1857,13 +1862,13 @@ export default function RatesWorkspace() {
         resultNoun={draftAvailability === 'listed' ? 'rates' : 'products'}
         resultCount={draftAvailability === 'listed' ? draftResultCount : unlistedResultCount}
       >
-        {filterOpen && draftAvailability === 'listed' ? <SavedRequirementsSummary section={section} catalogueRows={summaryCatalogueRows}
-          onEdit={() => { setFilterOpen(false); router.push('/profile'); }} /> : null}
         <View style={{ gap: 8 }}><AppText variant="small" weight="700">{uiLabel("Availability")}</AppText>
           <SegmentedControl value={draftAvailability} options={[{ value: 'listed', label: uiLabel("Listed rate") }, { value: 'unlisted', label: uiLabel("No listed rate") }]} onChange={setDraftAvailability} />
           {draftAvailability === 'listed' ? <CompactToggle label={uiLabel('Only rates on lender website')} value={!draftFilters.includeUnlinkedProducts}
             onChange={only => setDraftFilters(current => ({ ...current, includeUnlinkedProducts: only ? undefined : true }))} /> : null}
         </View>
+        {filterOpen && draftAvailability === 'listed' ? <SavedRequirementsSummary section={section} catalogueRows={summaryCatalogueRows}
+          onEdit={() => { setFilterOpen(false); router.push('/profile'); }} /> : null}
       </FilterSheet>
       <SheetSurface onAuditStateChange={physicalVisibility.active ? sortEvidence : undefined} visible={sortOpen} title="Sort" onClose={() => setSortOpen(false)}>
         <ScrollView contentContainerStyle={{ padding: 16, gap: 8 }}>

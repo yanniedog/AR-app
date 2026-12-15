@@ -564,6 +564,14 @@ export function uiPercentageDigits(value: number | null | undefined): UiText {
 export function uiRate(value: number | null | undefined, _digits = 2): UiText {
   return finite(value) ? uiPercentage(value * 100) : uiLabel('Unknown');
 }
+// Distribution endpoints are already normalized fractions. Preserve distinct
+// observed values and the sign, even below -100%, without guessing the unit.
+const RANGE_PERCENT = new Intl.NumberFormat('en-AU', {
+  style: 'percent', minimumSignificantDigits: 3, maximumSignificantDigits: 15, useGrouping: false,
+});
+export function uiRateRangeEndpoint(fraction: number): UiText {
+  return finite(fraction) ? known(fraction === 0 ? '0%' : RANGE_PERCENT.format(fraction)) : uiLabel('Unknown');
+}
 /** Preserve the advertised deposit tier's exact decimal while retaining an existing equally precise display. */
 export function uiPublishedDepositRate(row: Pick<RateRow, 'rate'>, formatted?: UiText): UiText {
   try {

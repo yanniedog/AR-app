@@ -6,6 +6,7 @@ import { MarketBankRow } from '../src/components/market/MarketBankRow';
 import { TouchTarget } from '../src/components/TouchTarget';
 import type { RateRow } from '../src/types';
 import { openBank } from '../src/lib/nav';
+import { uiRateRangeEndpoint } from '../src/lib/uiCopy';
 
 jest.mock('../src/theme/ThemeProvider', () => ({ useTheme: () => jest.requireActual('../src/theme/theme').lightTheme }));
 jest.mock('../src/hooks/useReducedMotion', () => ({ useReducedMotion: () => true }));
@@ -64,19 +65,42 @@ test('a mortgage comparison distribution excludes fallbacks and unverified quote
   const rows = [{rate: '0.01'}, {comparison_rate: '0.065'}, {comparison_rate: '0.07'}, {comparison_rate: '0.09'}] as RateRow[];
   const props = { rows, section: 'Mortgage', mortgage: 'comparison', deposit: 'base', unverified: new WeakSet([rows[3]!]) } as const;
   const model = rateBands(props);
-  expect(model).toMatchObject({ label: 'Comparison rate', count: 2, missing: 2, low: 0.065, high: 0.07 });
+  expect(model).toMatchObject({ label: 'Comparison rate', count: 2, missing: 1, unverifiedCount: 1, low: 0.065, high: 0.07 });
   expect(model.bands.map(band => band.count)).toEqual([1, 0, 0, 0, 1]);
   let tree: any;
   act(() => { tree = TestRenderer.create(<RatePreview {...props} />); });
   try {
     expect(tree.toJSON().children.map((node: any) => node.props.style.height)).toEqual([18, 0, 0, 0, 18]);
     act(() => tree.update(<RateDistribution {...props} />));
+    expect(JSON.stringify(tree.toJSON())).toContain('Unavailable · 1');
+    expect(JSON.stringify(tree.toJSON())).toContain('Unverified · 1');
     const targets = () => tree.root.findAllByType(TouchTarget);
     expect(targets()[1].props.disabled).toBe(true);
     act(() => targets()[4].props.onPress());
     expect(targets()[4].props.accessibilityState.selected).toBe(true);
     act(() => targets()[4].props.onPress());
     expect(targets().every((button: any) => !button.props.accessibilityState.selected)).toBe(true);
+  } finally { act(() => tree.unmount()); }
+});
+
+test('signed normalized endpoints keep the unit and published precision', () => {
+  expect(uiRateRangeEndpoint(-1.234567)).toBe('-123.4567%');
+  expect(uiRateRangeEndpoint(-0.003125)).toBe('-0.3125%');
+  expect(uiRateRangeEndpoint(0.042075)).toBe('4.2075%');
+  expect(uiRateRangeEndpoint(0)).toBe('0%');
+});
+
+test('missing ongoing Savings rates stay unavailable even with no chartable rates', () => {
+  const rows = [{rate: '0.055', ribbon_deposit_kind: 'bonus'}] as RateRow[];
+  const props = { rows, section: 'Savings', mortgage: 'headline', deposit: 'base', unverified: new WeakSet(rows) } as const;
+  expect(rateBands(props)).toMatchObject({ count: 0, missing: 1, unverifiedCount: 0 });
+  expect(rateBands({ ...props, deposit: 'max' })).toMatchObject({ count: 1, missing: 0, unverifiedCount: 0 });
+  let tree: any;
+  act(() => { tree = TestRenderer.create(<RateDistribution {...props} />); });
+  try {
+    expect(JSON.stringify(tree.toJSON())).toContain('Unavailable · 1');
+    expect(JSON.stringify(tree.toJSON())).not.toMatch(/Unverified|Infinity|NaN/);
+    expect(tree.root.findAllByType(TouchTarget)).toHaveLength(0);
   } finally { act(() => tree.unmount()); }
 });
 
