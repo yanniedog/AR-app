@@ -1,6 +1,5 @@
-import Ionicons from './icons/AppIcon';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 
 import {
   bankEventMedianContext,
@@ -24,34 +23,11 @@ import {
   LOAN_SECTIONS,
   isLoanSection,
   moveTone,
-  type MoveTone,
 } from '../lib/moveSemantics';
 import { openBank } from '../lib/nav';
 import type { SectionKey } from '../types';
-import { useTheme } from '../theme/ThemeProvider';
-import { BankAvatar } from './BankAvatar';
+import { MarketBankRow } from './market/MarketBankRow';
 import { AppText, Badge, Chip, Divider, Row } from './ui';
-
-/** Arrow shows the actual direction; colour reflects what it means for the section's customer. */
-function MoveArrow({ section, bps, size = 14 }: { section: SectionKey; bps: number; size?: number }) {
-  const theme = useTheme();
-  if (bps === 0) return null;
-  return (
-    <Ionicons
-      name={bps > 0 ? 'arrow-up' : 'arrow-down'}
-      size={size}
-      color={moveTone(section, bps) === 'danger' ? theme.colors.danger : theme.colors.success}
-    />
-  );
-}
-
-function toneColor(tone: MoveTone, theme: ReturnType<typeof useTheme>): string {
-  return tone === 'danger'
-    ? theme.colors.danger
-    : tone === 'success'
-      ? theme.colors.success
-      : theme.colors.textMuted;
-}
 
 function eventA11yLabel(event: BankRateEvent, rateCtx: BankEventRateContext | null): UiText {
   return uiJoin(uiProviderName(event), ' · ', uiChartMove(event.section, event.dir), ' · ', uiChartSection(event.section),
@@ -78,61 +54,34 @@ export const BankMoveRow = React.memo(function BankMoveRow({
   /** Stable select handler (keeps React.memo effective across parent renders). */
   onSelect?: (event: BankRateEvent) => void;
 }) {
-  const theme = useTheme();
   const verb = uiChartMove(event.section, event.dir);
-  const tone = moveTone(event.section, event.avg_bps);
+  const products = uiJoin(uiCount(event.moved), '/', uiCount(event.total), ' ', 'products');
   return (
-    <Pressable
-      onPress={
-        onSelect
-          ? () => onSelect(event)
-          : () => openBank(event.provider, { date: event.date, section: event.section })
-      }
-      accessibilityRole="button"
+    <MarketBankRow
+      provider={event.provider}
+      focused={focused}
+      value={uiJoin('Average', ' ', uiChartBps(event.avg_bps))}
+      tone={moveTone(event.section, event.avg_bps)}
       accessibilityLabel={eventA11yLabel(event, rateContext)}
+      onPress={() => onSelect ? onSelect(event) : openBank(event.provider, { date: event.date, section: event.section })}
     >
-      <Row
-        gap={10}
-        style={{
-          paddingVertical: 10,
-          paddingHorizontal: focused ? 8 : 0,
-          marginHorizontal: focused ? -8 : 0,
-          borderRadius: focused ? theme.radius.md : 0,
-          backgroundColor: focused ? theme.colors.primaryMuted : undefined,
-        }}
-      >
-        <BankAvatar provider={event.provider} size={34} />
-        <View style={{ flex: 1, gap: 2 }}>
-          <AppText variant="small" weight="700" numberOfLines={1}>
-            {uiProviderName(event)}
+      <AppText variant="small" color="textMuted">
+        {uiJoin(verb, ' · ', uiChartSection(event.section), showDate ? uiJoin(' · ', uiDate(event.date)) : null)}
+      </AppText>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 12, rowGap: 4, justifyContent: 'space-between' }}>
+        <AppText variant="small" color="textMuted">{products}</AppText>
+        {rateContext ? (
+          <AppText variant="small" weight="600" style={{ fontVariant: ['tabular-nums'] }}>
+            {uiJoin('Median', ' ', uiRate(rateContext.before), ' → ', uiRate(rateContext.after))}
           </AppText>
-          <AppText variant="tiny" color="textFaint" numberOfLines={2}>
-            {uiJoin(verb, ' · ', uiChartSection(event.section), ' · ', uiCount(event.moved), '/', uiCount(event.total), ' ', 'products', showDate ? uiJoin(' · ', uiDate(event.date)) : null)}
-          </AppText>
-          {rateContext ? (
-            <AppText variant="tiny" weight="600" numberOfLines={1}>
-              {uiJoin('Median', ' ', uiRate(rateContext.before), ' → ', uiRate(rateContext.after))}
-            </AppText>
-          ) : null}
-          {showProductHint ? (
-            <AppText variant="tiny" weight="700" style={{ color: theme.colors.primary }}>
-              {uiJoin('Changes', ' · ', uiCount(event.moved))}
-            </AppText>
-          ) : null}
-        </View>
-        <View style={{ alignItems: 'flex-end', gap: 2 }}>
-          <Row gap={4}>
-            <MoveArrow section={event.section} bps={event.avg_bps} />
-            <AppText variant="small" weight="800" style={{ color: toneColor(tone, theme) }}>
-              {uiChartBps(event.avg_bps)}
-            </AppText>
-          </Row>
-          <AppText variant="tiny" color="textFaint">
-            {uiLabel('Average')}
-          </AppText>
-        </View>
-      </Row>
-    </Pressable>
+        ) : null}
+      </View>
+      {showProductHint ? (
+        <AppText variant="small" weight="700" color="primary">
+          {uiJoin('Changes', ' · ', uiCount(event.moved))}
+        </AppText>
+      ) : null}
+    </MarketBankRow>
   );
 });
 
@@ -303,7 +252,6 @@ export const MoversLeaderboard = React.memo(function MoversLeaderboard({
   windowDays?: number;
   perSide?: number;
 }) {
-  const theme = useTheme();
   const movers = useMemo(() => topMovers(payload, section, windowDays), [payload, section, windowDays]);
   const moved = movers.filter((m) => m.netBps !== 0);
   if (!moved.length) {
@@ -332,34 +280,19 @@ export const MoversLeaderboard = React.memo(function MoversLeaderboard({
   const renderRow = (provider: string, netBps: number, current: number, movedOn: string | null) => {
     const movedLabel = movedOn ? uiDate(movedOn) : uiDuration(windowDays, 'days');
     return (
-      <Pressable
+      <MarketBankRow
         key={provider}
-        onPress={() =>
-          openBank(provider, movedOn ? { date: movedOn, section } : { section })
-        }
-        accessibilityRole="button"
-        accessibilityLabel={uiJoin(uiProviderName({ provider }), ' · ', uiChartBps(netBps), ' · ', movedLabel, ' · ', uiRate(current))}
-        style={{ minHeight: 48, justifyContent: 'center' }}
+        provider={provider}
+        value={uiChartBps(netBps)}
+        tone={moveTone(section, netBps)}
+        onPress={() => openBank(provider, movedOn ? { date: movedOn, section } : { section })}
+        accessibilityLabel={uiJoin(uiProviderName({ provider }), ' · ', uiChartBps(netBps), ' · ', movedLabel, ' · ', 'Median', ' ', uiRate(current))}
       >
-        <Row gap={10} style={{ paddingVertical: 8 }}>
-          <BankAvatar provider={provider} size={28} />
-          <View style={{ flex: 1 }}>
-            <AppText variant="small" weight="600" numberOfLines={1}>
-              {uiProviderName({ provider })}
-            </AppText>
-            <AppText variant="tiny" color="textFaint" numberOfLines={1}>
-              {uiJoin('Changes', ' · ', movedLabel, ' · ', uiRate(current))}
-            </AppText>
-          </View>
-          <AppText
-            variant="small"
-            weight="800"
-            style={{ color: toneColor(moveTone(section, netBps), theme), minWidth: 64, textAlign: 'right' }}
-          >
-            {uiChartBps(netBps)}
-          </AppText>
-        </Row>
-      </Pressable>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 12, rowGap: 4, justifyContent: 'space-between' }}>
+          <AppText variant="small" color="textMuted">{movedLabel}</AppText>
+          <AppText variant="small" color="textMuted">{uiJoin('Median', ' ', uiRate(current))}</AppText>
+        </View>
+      </MarketBankRow>
     );
   };
   return (
@@ -375,9 +308,12 @@ export const MoversLeaderboard = React.memo(function MoversLeaderboard({
             >
               {uiJoin(group.heading, ' · ', uiDuration(windowDays, 'days'))}
             </AppText>
-            <View style={{ gap: 8 }}>
-              {group.rows.map((m) => renderRow(m.provider, m.netBps, m.current, m.movedOn))}
-            </View>
+            {group.rows.map((m, index) => (
+              <React.Fragment key={m.provider}>
+                {index > 0 ? <Divider /> : null}
+                {renderRow(m.provider, m.netBps, m.current, m.movedOn)}
+              </React.Fragment>
+            ))}
           </React.Fragment>
         ) : null,
       )}

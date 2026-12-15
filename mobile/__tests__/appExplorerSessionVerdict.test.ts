@@ -607,7 +607,7 @@ it('distinguishes live audit progress from the completed report’s coverage rat
       "Saved", "Saved", "Market", "Market",
     ],
   ];
-  const code = `import { auditScreenState } from ${JSON.stringify(path.join(dir, 'driver.mjs'))};
+  const code = `import { auditScreenState } from ${JSON.stringify(driverUrl)};
 console.log(JSON.stringify(JSON.parse(process.argv[1]).map(auditScreenState)));`;
   const states = JSON.parse(execFileSync(process.execPath,
     ['--input-type=module', '-e', code, JSON.stringify(captures)], { encoding: 'utf8' }));

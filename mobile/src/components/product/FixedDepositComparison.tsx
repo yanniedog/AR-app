@@ -1,3 +1,4 @@
+import { productViewIdentity } from './productViewIdentity';
 import { tdReopenItem, privateTdExport } from '../../data/receiptReplay/tdExport';
 import React, { useEffect, useState } from 'react';
 import { View } from 'react-native';
@@ -11,7 +12,7 @@ import { useCustomerProfile } from '../../hooks/useCustomerProfile';
 import { useStore } from '../../data/store';
 import type { RateRow } from '../../types';
 import { EVALUATOR_VERSION } from '../../lib/productTermsEngine/types';
-import { canonical, hashText } from '../../lib/productTermsEngine/validation';
+import { canonical } from '../../lib/productTermsEngine/validation';
 import { loadExecutableSelections, type ApprovedSelection, type ContractContext } from '../../data/executableContracts/transport';
 import { compareDeposits, type DepositComparisonResult } from '../../data/executableContracts/depositComparison';
 import type { DepositInputs } from '../../data/executableContracts/instantiate';
@@ -70,7 +71,7 @@ function ComparisonForm({ rows, candidates, context }: { rows: RateRow[]; candid
 export function FixedDepositComparison({ rows }: { rows: RateRow[] }) {
   const manifest = useStore(s => s.manifest), core = useStore(s => s.core), coreIntegrity = useStore(s => s.coreIntegrity);
   const [open, setOpen] = useState(false);
-  const identity = hashText(canonical([manifest, rows]));
+  const identity = productViewIdentity(manifest, rows);
   const [loaded, setLoaded] = useState<{ identity: string; core: typeof core; integrity: typeof coreIntegrity; selections: ApprovedSelection[][] } | null>(null);
   const selected = loaded?.identity === identity && loaded.core === core && loaded.integrity === coreIntegrity ? loaded : null;
   useEffect(() => {

@@ -182,11 +182,19 @@ test('a closed suitability gate defers pricing and row preparation and offers re
     expect(pricingHook.mock.calls.every(([request]) => !request.focused && request.candidates?.length === 0)).toBe(true);
     expect(mockSurfaces.get('rates.results').work).toMatchObject({ pricingStage: 'queued', candidateCount: null, pricedRowCount: null });
     expect(tree.root.findByType('EmptyState' as any).props.title).toBe('Rates unavailable');
+    const updating = () => tree.root.findAllByType('AppText')
+      .some((node: { props: { children: unknown } }) => String(node.props.children).includes('Updating'));
+    expect(updating()).toBe(false);
     expect(tree.root.findAllByProps({ title: 'Clear all filters' })).toHaveLength(0);
     expect(tree.root.findByType('SearchReportExport' as any).props.disabled).toBe(true);
     expect(mockSurfaces.get('rates.results').probes.find((probe: any) => probe.id === 'search.list').status).toBe('pending');
     act(() => tree.root.findByProps({ title: 'Retry' }).props.onPress());
     expect(mockEnsureDetails).toHaveBeenCalledWith({ force: true, abandonInFlight: true });
+    mockState.detailsLoading = true;
+    act(() => tree.update(<Search />));
+    expect(updating()).toBe(true);
+    expect(tree.root.findByType('FlashList').props.data).toHaveLength(0);
+    mockState.detailsLoading = false;
     act(() => setSuitabilityAllowed(new Set([mockState.productKey])));
     expect(pricingHook.mock.calls.some(([request]) => request.focused && !!request.sourceRows?.length && request.candidates === null)).toBe(true);
     expect(preparer.mock.calls.some(args => args[9] && args[0].length > 0)).toBe(true);

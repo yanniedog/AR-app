@@ -1,3 +1,4 @@
+import { productViewIdentity } from './productViewIdentity';
 import { tdReopenItem, privateTdExport } from '../../data/receiptReplay/tdExport';
 import React, { useEffect, useState } from 'react';
 import * as Clipboard from 'expo-clipboard';
@@ -9,7 +10,6 @@ import { useCustomerProfile } from '../../hooks/useCustomerProfile';
 import { useStore } from '../../data/store';
 import type { RateRow } from '../../types';
 import { EVALUATOR_VERSION } from '../../lib/productTermsEngine/types';
-import { canonical, hashText } from '../../lib/productTermsEngine/validation';
 import { loadExecutableSelections, type ApprovedSelection, type ContractContext } from '../../data/executableContracts/transport';
 import { calculateDeposit, type DepositInputs } from '../../data/executableContracts/instantiate';
 import { uiJoin, uiLabel, type UiLabel } from '../../lib/uiCopy';
@@ -51,8 +51,7 @@ function DepositForm({ candidates, context, row }: { candidates: ApprovedSelecti
 export function FixedDepositCalculation({ row }: { row: RateRow }) {
   const manifest = useStore(s => s.manifest), core = useStore(s => s.core), coreIntegrity = useStore(s => s.coreIntegrity);
   const [open, setOpen] = useState(false), [retry, setRetry] = useState(0);
-  const edition = open && manifest ? hashText(canonical(manifest)) : '';
-  const identity = open ? `${edition}:${hashText(canonical(row))}` : '';
+  const identity = open ? productViewIdentity(manifest, row) : '';
   const [loaded, setLoaded] = useState<{ identity: string; selections?: ApprovedSelection[]; error?: string } | null>(null);
   const selected = loaded?.identity === identity ? loaded : null;
   const published = Boolean(manifest?.files && Object.hasOwn(manifest.files as Record<string, unknown>, 'executable_index'));

@@ -4,14 +4,15 @@ import { latestCashRateObservation, nextMeeting, rbaCalendarCoverage } from '../
 import { OpaquePerformanceAuditRenderRevision } from '../../lib/performanceAuditReadiness';
 import { router, useLocalSearchParams } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AppState, Share, View } from 'react-native';
+import { AppState, Share, useWindowDimensions, View } from 'react-native';
 
 import { BankMovesFeed, MoversLeaderboard } from '../../components/BankInsights';
 import { BankFavourabilityBoard } from '../../components/market/BankFavourabilityBoard';
 import { ScreenScrollView } from '../../components/Screen';
 import { SegmentedControl } from '../../components/controls';
 import { ScreenSkeleton } from '../../components/feedback';
-import { AppText, Button, Disclosure, Row, SectionHeading } from '../../components/ui';
+import { AppText, Button, Disclosure, SectionHeading } from '../../components/ui';
+import { useTheme } from '../../theme/ThemeProvider';
 import {
   filterBankInsightsForSuitabilityCooperatively,
   marketPulse,
@@ -41,6 +42,8 @@ const FEED_FULL = 14;
 
 export default function MarketOverview() {
   const focused = useIsFocused();
+  const theme = useTheme();
+  const { fontScale } = useWindowDimensions();
   // Latch so blur does not clear payload / unmount feeds and clamp scroll offset.
   const contentReady = useNavigationContentReady(focused, { latchAfterReady: true });
   const [now, setNow] = useState(Date.now);
@@ -61,6 +64,7 @@ export default function MarketOverview() {
   const ensureBankInsights = useStore((state) => state.ensureBankInsights);
   const retryBankInsights = useStore((state) => state.retryBankInsights);
   const ensureDetails = useStore((state) => state.ensureDetails);
+  const detailsLoading = useStore((state) => state.detailsLoading);
   const ensureRbaCalendar = useStore((state) => state.ensureRbaCalendar);
   const detailsProducts = useStore((state) => state.details?.products ?? null);
   const includeNonStandard = useStore((state) => state.prefs.includeNonStandard);
@@ -129,11 +133,26 @@ export default function MarketOverview() {
     payload: Awaited<ReturnType<typeof filterBankInsightsForSuitabilityCooperatively>>;
   } | null>(null);
 
+  const filterMatchesCurrent =
+    contentReady &&
+    rawPayload !== null &&
+    core !== null &&
+    filteredInsights !== null &&
+    filteredInsights.rawPayload === rawPayload &&
+    filteredInsights.core === core &&
+    filteredInsights.coreIntegrity === coreIntegrity &&
+    filteredInsights.detailsProducts === detailsProducts &&
+    filteredInsights.includeNonStandard === includeNonStandard &&
+    filteredInsights.suitabilityRevision === suitabilityRevision;
+
   useEffect(() => {
     if (!contentReady || !rawPayload || !core) {
       setFilteredInsights(null);
       return;
     }
+    // Profile edits advance the eligibility revision on every tap. Leave
+    // unchanged feeds mounted and only project the latest revision on return.
+    if (!focused || filterMatchesCurrent) return;
     let cancelled = false;
     void filterBankInsightsForSuitabilityCooperatively(
       rawPayload,
@@ -158,35 +177,23 @@ export default function MarketOverview() {
     return () => {
       cancelled = true;
     };
-  }, [contentReady, core, coreIntegrity, detailsProducts, includeNonStandard, rawPayload, suitabilityRevision]);
+  }, [contentReady, core, coreIntegrity, detailsProducts, filterMatchesCurrent, focused, includeNonStandard, rawPayload, suitabilityRevision]);
 
-  const filterMatchesCurrent =
-    contentReady &&
-    rawPayload !== null &&
-    core !== null &&
-    filteredInsights !== null &&
-    filteredInsights.rawPayload === rawPayload &&
-    filteredInsights.core === core &&
-    filteredInsights.coreIntegrity === coreIntegrity &&
-    filteredInsights.detailsProducts === detailsProducts &&
-    filteredInsights.includeNonStandard === includeNonStandard &&
-    filteredInsights.suitabilityRevision === suitabilityRevision;
   const payload = filterMatchesCurrent ? filteredInsights.payload : null;
   const filteringPending = contentReady && rawPayload !== null && core !== null && !filterMatchesCurrent;
   const pulse = useMemo(() => marketPulse(payload, 7, feedSections), [feedSections, payload]);
   const visitRunDate = payload?.run_date ?? core?.run_date ?? null;
   const { baseline: lastVisitBaseline } = useLastVisitBaseline(focused, visitRunDate);
-  const suitabilityWarming = rawPayload !== null && payload === null && !error && (!suitabilityReady || !contentReady);
+  const waitingForSuitability = rawPayload !== null && payload === null && !error && (!suitabilityReady || !contentReady);
+  const detailsUnavailable = waitingForSuitability && contentReady && !detailsLoading && !filteringPending;
   const filteredEmpty = rawPayload !== null && payload === null && !error && suitabilityReady && contentReady && !filteringPending;
-  const feedExpectedCount = useMemo(
-    () => payload ? recentBankEvents(payload, { sections: feedSections, limit: feedLimit }).length : 0,
-    [feedLimit, feedSections, payload],
-  );
-  const feedRenderRevision = `${payload?.run_date ?? core?.run_date ?? 'none'}:${bankInsightsSha ?? 'no-bank-history'}:${activeSection}:${suitabilityRevision}:${feedLimit}`;
-  const feedHasMore = useMemo(
-    () => payload ? recentBankEvents(payload, { sections: feedSections, limit: FEED_PREVIEW + 1 }).length > FEED_PREVIEW : false,
+  const recentCount = useMemo(
+    () => recentBankEvents(payload, { sections: feedSections, limit: FEED_FULL }).length,
     [feedSections, payload],
   );
+  const feedExpectedCount = Math.min(recentCount, feedLimit);
+  const feedRenderRevision = `${payload?.run_date ?? core?.run_date ?? 'none'}:${bankInsightsSha ?? 'no-bank-history'}:${activeSection}:${suitabilityRevision}:${feedLimit}`;
+  const feedHasMore = recentCount > FEED_PREVIEW;
 
   const activeFeedIdentity = useRef({ revision: feedRenderRevision, count: feedExpectedCount });
   activeFeedIdentity.current = { revision: feedRenderRevision, count: feedExpectedCount };
@@ -213,7 +220,7 @@ export default function MarketOverview() {
   const feedProbe = resolveFeedRenderProbe({
     hasPayload: Boolean(payload),
     settledEmpty: filteredEmpty,
-    dataError: Boolean(error),
+    dataError: Boolean(error) || detailsUnavailable,
     renderReady: feedReady,
   });
 
@@ -293,8 +300,8 @@ export default function MarketOverview() {
       {
         id: 'market.movements.data',
         kind: 'data',
-        status: payload || filteredEmpty ? 'ready' : error ? 'error' : 'pending',
-        error: error && !payload ? 'Observed rate changes could not be prepared' : null,
+        status: payload || filteredEmpty ? 'ready' : error || detailsUnavailable ? 'error' : 'pending',
+        error: (error || detailsUnavailable) && !payload ? 'Observed rate changes could not be prepared' : null,
         datasetRevision: coreSha ?? core?.run_date ?? null,
         expectedCount: feedExpectedCount,
         actualCount: payload || filteredEmpty ? feedExpectedCount : 0,
@@ -320,45 +327,45 @@ export default function MarketOverview() {
 
   if (!core) return <ScreenSkeleton />;
 
+  // Let pairs move onto separate lines before their labels are squeezed.
+  const scale = Math.max(1, fontScale);
+  const fact = { flexBasis: 120 * scale, flexGrow: 1, flexShrink: 1, gap: 4 };
+  const action = { flexBasis: 140 * scale, flexGrow: 1, flexShrink: 1, paddingHorizontal: 8 };
+  const shortcut = { flexGrow: 1, flexShrink: 1, paddingHorizontal: 4, paddingVertical: 8 };
   return (
-    <ScreenScrollView onLayout={event => { if (event.nativeEvent.layout.width > 0 && event.nativeEvent.layout.height > 0) setLayoutReady(true); }} contentContainerStyle={{ gap: 24 }}>
+    <ScreenScrollView onLayout={event => { if (event.nativeEvent.layout.width > 0 && event.nativeEvent.layout.height > 0) setLayoutReady(true); }} contentContainerStyle={{ paddingTop: 12, gap: 8 }}>
       <View key={factsRevision} onLayout={event => {
         if (event.nativeEvent.layout.width > 0 && event.nativeEvent.layout.height > 0) setFactsLayout(current => activeFactsRevision.current === factsRevision ? factsRevision : current);
-      }} style={{ gap: 16 }}>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 16, alignItems: 'flex-end' }}>
-          <View style={{ flexGrow: 1, gap: 2 }}>
-            <AppText variant="small" color="textMuted">{uiLabel(observation?.source !== 'decision' || coverage.unresolvedMeeting ? 'Last confirmed cash rate' : 'Cash rate')}</AppText>
-            <AppText variant="h1">{cashRate == null ? uiLabel("Unavailable") : uiPercentage(cashRate)}</AppText>
-            {cashRate != null ? <AppText variant="tiny" color="textMuted">
-              {uiJoin(uiDate(cashRateDate),source==='cache'||offline?uiJoin(' · ','Cached'):null,coverage.unresolvedMeeting?uiJoin(' · ','Awaiting decision'):null)}
-            </AppText> : null}
-          </View>
-          <View style={{ flexGrow: 1, gap: 2 }}>
-            <AppText variant="small" color="textMuted">{uiLabel(coverage.unresolvedMeeting ? 'Awaiting decision' : 'Next decision')}</AppText>
-            <AppText variant="body" weight="600">{meeting ? uiDate(meeting.date) : calendarAttempted ? uiLabel("Unavailable") : uiLabel("Loading")}</AppText>
+      }} style={{
+        flexDirection: 'row', flexWrap: 'wrap', gap: 16, padding: 16,
+        backgroundColor: theme.colors.surfaceAlt, borderRadius: theme.radius.md,
+      }}>
+        <View style={fact}>
+          <AppText variant="small" weight="500" color="textMuted">{uiLabel(observation?.source !== 'decision' || coverage.unresolvedMeeting ? 'Last confirmed cash rate' : 'Cash rate')}</AppText>
+          <AppText variant={cashRate == null ? 'h3' : 'rateHero'}>{cashRate == null ? uiLabel('Unavailable') : uiPercentage(cashRate)}</AppText>
+          {cashRate != null ? <AppText variant="small" color="textMuted">
+            {uiJoin(uiDate(cashRateDate), source === 'cache' || offline ? uiJoin(' · ', 'Cached') : null, coverage.unresolvedMeeting ? uiJoin(' · ', 'Awaiting decision') : null)}
+          </AppText> : null}
+        </View>
+        <View style={fact}>
+          <AppText variant="small" weight="500" color="textMuted">{uiLabel(coverage.unresolvedMeeting ? 'Awaiting decision' : 'Next decision')}</AppText>
+          <View style={{ minHeight: 40, justifyContent: 'center' }}>
+            <AppText variant="h3">{meeting ? uiDate(meeting.date) : calendarAttempted ? uiLabel('Unavailable') : uiLabel('Loading')}</AppText>
           </View>
         </View>
-        <View style={{ gap: 8 }}>
-          <View style={{ flexDirection: 'row', gap: 8 }}>
-            <Button
-              title="Bank behaviour"
-              variant="secondary"
-              style={{ flex: 1 }}
-              onPress={() => router.push({ pathname: '/bank-behaviour', params: { section: activeSection } })}
-            />
-          </View>
-          <Button
-            auditControlId="market-bank-response"
-            title="Bank response"
-            variant="primary"
-            onPress={openResponse}
-          />
-          <View style={{ flexDirection: 'row', gap: 8 }}>
-            <Button auditControlId="market-history" title="Bank rates" variant="secondary" style={{ flex: 1 }} onPress={openHistory} />
-            <Button auditControlId="market-rba" title="RBA" variant="secondary" style={{ flex: 1 }} onPress={openRba} />
-            <Button auditControlId="market-outlook" title="Trends" variant="secondary" style={{ flex: 1 }} onPress={openTrends} />
-          </View>
-        </View>
+      </View>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 4 }}>
+        <Button auditControlId="market-bank-response" title="Bank response" variant="primary" style={action} onPress={openResponse} />
+        <Button title="Bank behaviour" variant="secondary" style={action}
+          onPress={() => router.push({ pathname: '/bank-behaviour', params: { section: activeSection } })} />
+      </View>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 4 }}>
+        <Button auditControlId="market-history" title="Bank rates" icon="business-outline" variant="ghost"
+          style={{ ...shortcut, flexBasis: 114 * scale }} onPress={openHistory} />
+        <Button auditControlId="market-rba" title="RBA" icon="calendar-outline" variant="ghost"
+          style={{ ...shortcut, flexBasis: 76 * scale }} onPress={openRba} />
+        <Button auditControlId="market-outlook" title="Trends" icon="analytics-outline" variant="ghost"
+          style={{ ...shortcut, flexBasis: 90 * scale }} onPress={openTrends} />
       </View>
       <SegmentedControl options={sectionOptions} value={activeSection} onChange={setActiveSection} />
       {payload ? (
@@ -371,31 +378,25 @@ export default function MarketOverview() {
           </Disclosure>
         </>
       ) : null}
-      <View style={{ gap: 12 }}>
-        <SectionHeading
-          title="Recent movements"
-          action={(
-            <Row gap={8} style={{ alignItems: 'center', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
-              <AppText variant="small" color="textMuted">{payload ? uiDate(payload.run_date) : uiLabel("Unavailable")}</AppText>
-              {payload ? (
-                <Button
-                  title="Share"
-                  variant="ghost"
-                  icon="share-outline"
-                  onPress={shareChanges}
-                  testID="market-changes-share"
-                />
-              ) : null}
-            </Row>
-          )}
-        />
+      <View style={{ gap: 8, marginTop: 16 }}>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
+          <View style={{ flexBasis: 214 * scale, flexGrow: 1, flexShrink: 1, gap: 4 }}>
+            <SectionHeading title="Recent movements" />
+            {payload ? <AppText variant="small" color="textMuted">{uiDate(payload.run_date)}</AppText> : null}
+          </View>
+          {payload ? <Button title="Share" variant="ghost" icon="share-outline" style={{ paddingHorizontal: 8 }}
+            onPress={shareChanges} testID="market-changes-share" /> : null}
+        </View>
         {pulse ? <AppText variant="small" color="textMuted" testID="market-pulse">
           {uiJoin('Last 7 days', ' · ', uiCount(pulse.banksMoved), ' ', 'banks', ' · ', '↑', ' ', uiCount(pulse.banksUp), ' · ', '↓', ' ', uiCount(pulse.banksDown), pulse.banksMixed ? uiJoin(' · ', 'Mixed', ' ', uiCount(pulse.banksMixed)) : null)}
         </AppText> : null}
         {payload ? <BankMovesFeed payload={payload} error={error} sections={feedSections} limit={feedLimit}
           contentRevision={feedRenderRevision} onRenderEvidence={recordFeedEvidence}
-          lastVisitBaseline={lastVisitBaseline} /> : suitabilityWarming ? (
-          <View style={{ gap: 8 }}><AppText variant="small">{uiLabel("Loading")}</AppText><Button title="Retry" variant="secondary" onPress={() => void ensureDetails({ force: true, abandonInFlight: true })} /></View>
+          lastVisitBaseline={lastVisitBaseline} /> : waitingForSuitability ? (
+          <View style={{ gap: 8 }}>
+            <AppText variant="small">{uiLabel(detailsUnavailable ? 'Movements unavailable' : 'Loading')}</AppText>
+            <Button title="Retry" variant="secondary" onPress={() => void ensureDetails({ force: true, abandonInFlight: true })} />
+          </View>
         ) : filteredEmpty ? (
           <View key={'empty:' + feedRenderRevision} onLayout={event => {
             if (event.nativeEvent.layout.width > 0 && event.nativeEvent.layout.height > 0) recordFeedEvidence({ expectedCount: 0, actualCount: 0, emptyStateRendered: true });

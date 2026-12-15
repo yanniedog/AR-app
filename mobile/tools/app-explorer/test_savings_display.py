@@ -30,10 +30,11 @@ class SavingsPageCensus(TestCase):
         args = SimpleNamespace(section='Savings', query='', day='edition', source_sha='head', out=directory, apk=apk)
         with patch.object(census, 'fetch', return_value=b'{}'), \
              patch.object(census, 'edition', return_value=({'sections': {'Savings': {'rates': rows}}}, {'sha256': 'core'})), \
-             patch.object(census, 'adb', return_value=b'apk'), patch.object(census, 'diagnostic', return_value=b''), \
+             patch.object(census, 'adb', return_value=b'apk') as adb, patch.object(census, 'diagnostic', return_value=b''), \
              patch.object(census, 'open_tiers'), patch.object(census, 'keyboard_hidden', return_value=b'visible=false'), \
              patch.object(census, 'hierarchy', side_effect=screens):
             census.verify(args)
+            self.device_calls = adb.call_args_list
         return json.loads((directory / 'summary.json').read_text(encoding='utf-8'))
 
     def test_terminal_page_with_a_single_tier(self):
@@ -49,6 +50,56 @@ class SavingsPageCensus(TestCase):
             self.assertEqual(proof['pageTransitions'], [3])
             self.assertEqual([p['observed'] for p in proof['pages']], [20, 1])
             self.assertEqual(proof['observedTiers'], 21)
+
+    def test_late_conditions_move_footer_below_viewport_without_adding_tier_credit(self):
+        first = viewport(1, 2, range(1, 21), 21, 1, 20)
+        shifted = (b'', first[1][:-1])
+        with TemporaryDirectory() as tmp, patch.object(census.time, 'sleep'):
+            proof = self.verify(21, [first, shifted, shifted, first, first, viewport(2, 2, [21], 21, 21, 21)], Path(tmp))
+        self.assertEqual([p['observed'] for p in proof['pages']], [20, 1])
+        self.assertEqual([call.args[2] for call in self.device_calls if call.args[:2] == ('shell', 'input')],
+                         ['tap', 'swipe', 'tap'])
+
+    def test_retry_requires_same_visible_tier_and_never_taps_through_a_detail_view(self):
+        page = node('published-deposit-tiers-Savings-core-1-1', bounds='[0,100][100,500]')
+        detail = node('["published-deposit-details","key",2]', **{
+            'content-desc': 'Product details', 'clickable': 'true', 'bounds': '[10,200][90,240]'})
+        origin = census.resource(page), census.resource(detail), detail['bounds']
+        self.assertIs(census.unchanged_tier_button([page, detail], origin), detail)
+        for screen in [[page], [page, detail, detail], [page, detail, node('selected-offer-rate')],
+                       [node('published-deposit-tiers-Savings-other-1-1'), detail],
+                       [page, {**detail, 'resource-id': '["published-deposit-details","key",1]'}],
+                       [page, {**detail, 'bounds': '[10,190][90,230]'}],
+                       [page, {**detail, 'visible-to-user': 'false'}], [page, {**detail, 'enabled': 'false'}]]:
+            with self.subTest(screen=screen):
+                self.assertIsNone(census.unchanged_tier_button(screen, origin))
+
+    def test_missed_precision_tap_still_requires_exact_visible_price(self):
+        import xml.etree.ElementTree as ET
+        row = dict(product_key='key', rate_index=2, rate='0.042075')
+        source = dict(tag='tag', sha256='core')
+        page = node('published-deposit-tiers-Savings-core-1-1', bounds='[0,100][100,500]')
+        detail = node('["published-deposit-details","key",2]', **{
+            'content-desc': 'Product details', 'clickable': 'true', 'bounds': '[10,200][90,240]'})
+        origin = census.resource(page), census.resource(detail), detail['bounds']
+        for price in ('4.2075%', '4.21%'):
+            group = ET.Element('node', {'package': census.PACKAGE,
+                               'resource-id': '["rate-evidence","tag","core","Savings","key",2]'})
+            ET.SubElement(group, 'node', node('selected-offer-rate', text=price))
+            with self.subTest(price=price), TemporaryDirectory() as tmp, \
+                    patch.object(census, 'select_precise_tier', return_value=origin), \
+                    patch.object(census, 'keyboard_hidden'), patch.object(census, 'tap') as tap, \
+                    patch.object(census, 'adb', return_value=b'png'), patch.object(census.time, 'sleep'), \
+                    patch.object(census.time, 'monotonic', side_effect=[0, 5, 5, 6]), \
+                    patch.object(census, 'hierarchy', side_effect=[(b'<list/>', [page, detail]), (ET.tostring(group), [])]):
+                if price == '4.21%':
+                    with self.assertRaisesRegex(ValueError, 'differs from the published precise rate'):
+                        census.verify_selected_precision([row], source, Path(tmp))
+                else:
+                    census.verify_selected_precision([row], source, Path(tmp))
+                    proof = json.loads((Path(tmp) / 'selected-precision' / 'observed.json').read_text())
+                    self.assertEqual((proof[0]['rate'], proof[0]['tapRetries']), (price, 1))
+                tap.assert_called_once_with(detail)
 
     def test_precise_selection_queries_use_regular_search_input_and_frozen_counts(self):
         rows = [dict(product_key=k, product_name=n, provider=b) for k, n, b in [

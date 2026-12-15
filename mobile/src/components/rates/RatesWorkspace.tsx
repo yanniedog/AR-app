@@ -1092,6 +1092,11 @@ export default function RatesWorkspace() {
   // Which link of the early-page chain holds on a cold start: requested, scoped, shown.
   useEffect(() => { if (core != null && leadingScope && isFocused && needsCooperativePricing) bootMark('leading-requested'); }, [core, leadingScope, isFocused, needsCooperativePricing]);
   useEffect(() => { if (core != null && cooperativePricing.leadingScope) bootMark('leading-scoped'); }, [core, cooperativePricing.leadingScope]);
+  // A closed eligibility gate keeps rows and exports blocked even after the
+  // download stops. Match the status line to the list's Retry state.
+  const detailsUnavailable = !detailsLoading && (availability === 'unlisted' ? !catalogueDetails : detailFiltersPending);
+  const searchStatus = detailsUnavailable ? null : searchPending ? uiLabel('Updating')
+    : availability !== 'listed' ? uiJoin(uiCount(resultRows.length), ' ', 'products') : null;
   const ratesSettled = core != null && !searchPending;
   // Mirrors the searchPending branches above so the last-blocker mark names the real condition.
   const blockers = (intentPending ? ['intent'] : queryPending ? ['query']
@@ -1599,11 +1604,10 @@ export default function RatesWorkspace() {
               <IconAction icon="ellipsis-horizontal" word="More" label={uiLabel('More')} onPress={() => { setShowIconKey(false); setToolsOpen(true); }}
                 accessibilityLabel="Search actions" accessibilityState={{ expanded: toolsOpen }} />
             </Row>
-            {searchPending || availability !== 'listed' || searchSub ? (
+            {searchStatus || searchSub ? (
               <AppText variant="tiny" color="textMuted">{uiJoin(
-                searchPending ? 'Updating'
-                  : availability !== 'listed' ? uiJoin(uiCount(resultRows.length), ' ', 'products') : null,
-                searchSub ? uiJoin(searchPending || availability !== 'listed' ? ' · ' : null, 'Alert on') : null,
+                searchStatus,
+                searchSub ? uiJoin(searchStatus ? ' · ' : null, 'Alert on') : null,
               )}</AppText>
             ) : null}
             {anyFilterActive ? <Button title={clearAllTitle} variant="secondary" icon="close-circle-outline" onPress={clearAllFilters} /> : null}
