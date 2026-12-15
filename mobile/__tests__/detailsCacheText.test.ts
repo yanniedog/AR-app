@@ -252,9 +252,9 @@ it('verifies the assembled native text against the current receipt and reports e
   }
 });
 
-it('publishes one verified object after all native product pages and keeps special keys and financial precision', async () => {
+it.each(['', '"detail_schema_version":2,'])('preserves schema %s, special keys and financial precision across verified native pages', async marker => {
   const manifest = revisionManifest(1), sha = manifest.files.details.sha256;
-  const head = '{"schema_version":1,"run_date":"' + manifest.run_date + '","products":{';
+  const head = '{"schema_version":1,' + marker + '"run_date":"' + manifest.run_date + '","products":{';
   const chunks = [head + '"first":{"rate":0.02225},"duplicate":"old",',
     '"__proto__":{"minimum":"10000.00"},"duplicate":"new",', '"final":{"condition":"a,}\\\"b"}}}'];
   const whole = chunks.join('');
