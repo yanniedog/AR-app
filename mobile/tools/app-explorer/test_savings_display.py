@@ -128,8 +128,10 @@ class SavingsPageCensus(TestCase):
         with patch.object(census, 'adb'), patch.object(census, 'tap') as tap, patch.object(census.time, 'sleep'), \
              patch.object(census, 'hierarchy', side_effect=[
                  (b'', [tier, field, empty]),
+                 (b'', [tier, dict(field, focused='true'), empty]),
                  (b'', [tier, typed, empty, clear]),
                  (b'', [tier, cleared, empty]),
+                 (b'', [tier, dict(cleared, focused='true'), empty]),
                  (b'', [tier, matched, ready]),
              ]):
             settled = census.enter_search(bad, prefix, 1, 2, archives, alternatives=[(good, 2, 3)])
@@ -201,6 +203,27 @@ class SavingsPageCensus(TestCase):
 
 
 class CatalogueNavigation(TestCase):
+    def test_tier_search_dismisses_install_and_confirms_text_focus_without_enter(self):
+        prefix = 'published-deposit-tiers-Savings-core-'
+        tier = node(prefix + '1-1')
+        field = node(text='Search', **{'class': 'android.widget.EditText'})
+        install = node(**{'content-desc': 'Install verified update', 'clickable': 'true'})
+        dismiss = node(**{'content-desc': 'Dismiss update banner', 'clickable': 'true'})
+        count = node('published-deposit-count', text='1 / 708 products · 3 rates')
+        archive = Mock()
+        with patch.object(census, 'adb') as adb, patch.object(census, 'tap') as tap, patch.object(census.time, 'sleep'), \
+             patch.object(census, 'hierarchy', side_effect=[
+                 (b'<update/>', [tier, install, dismiss, field]),
+                 (b'', [tier, field]),
+                 (b'', [tier, dict(field, focused='false')]),
+                 (b'', [tier, dict(field, focused='true')]),
+                 (b'<settled/>', [tier, dict(field, text='Everyday Saver'), count]),
+             ]):
+            self.assertEqual(census.enter_search('Everyday Saver', prefix, 1, 3, archive), ('Everyday Saver', 1, 3))
+        self.assertEqual([call.args[0] for call in tap.call_args_list], [dismiss, field, dict(field, focused='false')])
+        adb.assert_called_once_with('shell', 'input', 'text', 'Everyday%sSaver')
+        archive.writestr.assert_any_call('search-ready.xml', b'<settled/>')
+
     def test_startup_recovery_only_closes_the_identified_launcher_alert(self):
         alert = b"""<hierarchy><node package="android" resource-id="android:id/alertTitle" text="Pixel Launcher isn't responding"/><node package="android" resource-id="android:id/aerr_close" text="Close app"/></hierarchy>"""
         self.assertEqual(census.launcher_alert(alert)['resource-id'], 'android:id/aerr_close')
@@ -216,7 +239,8 @@ class CatalogueNavigation(TestCase):
         archives = Mock()
         with patch.object(census, 'adb'), patch.object(census, 'tap') as tap, patch.object(census.time, 'sleep'), \
              patch.object(census, 'hierarchy', side_effect=[(b'', [products, field]), (b'', [products, field]),
-                 (b'', [tier_list]), (b'', [tier_list,field]), (b'', [tier_list, dict(field, text='Notice Saver')]), (b'', [tier_list, count, dict(field, text='Notice Saver')])]):
+                 (b'', [tier_list]), (b'', [tier_list, field]), (b'', [tier_list, dict(field, focused='true')]),
+                 (b'', [tier_list, dict(field, text='Notice Saver')]), (b'', [tier_list, count, dict(field, text='Notice Saver')])]):
             census.open_tiers('Savings', 'published-deposit-tiers-Savings-core-', archives)
             census.enter_search('Notice Saver', 'published-deposit-tiers-Savings-core-', 12, 60, archives)
         self.assertEqual([call.args[0] for call in tap.call_args_list], [products, products, field])
