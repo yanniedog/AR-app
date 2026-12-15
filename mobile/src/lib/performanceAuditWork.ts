@@ -4,7 +4,13 @@ import { PerformanceAuditStepTimeoutError } from './performanceAuditTiming';
 /** Resolve on actual work completion, without imposing a control-poll delay. */
 export async function awaitPerformanceAuditWork<T>(
   work: Promise<T> | (() => Promise<T>),
-  options: { assertActive: () => void; label: string; timeoutMs: number; clock?: () => number },
+  options: {
+    assertActive: () => void;
+    label: string;
+    timeoutMs: number;
+    clock?: () => number;
+    onLateCompletion?: (foregroundMs: number) => void;
+  },
 ): Promise<T> {
   options.assertActive();
   let timer: ReturnType<typeof setInterval> | null = null;
@@ -35,7 +41,10 @@ export async function awaitPerformanceAuditWork<T>(
     options.assertActive();
     // A blocked JS thread can settle before its timeout callback gets to run.
     if (elapsed.foregroundMs > options.timeoutMs) {
-      throw new PerformanceAuditStepTimeoutError(options.label, elapsed.foregroundMs);
+      if (!options.onLateCompletion) {
+        throw new PerformanceAuditStepTimeoutError(options.label, elapsed.foregroundMs);
+      }
+      options.onLateCompletion(elapsed.foregroundMs);
     }
     return result;
   } finally {

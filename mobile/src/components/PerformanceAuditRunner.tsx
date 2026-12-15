@@ -360,10 +360,11 @@ async function awaitAuditWorkWithTimeout<T>(
   watchdog: PerformanceAuditInactivityWatchdog,
   label: string,
   timeoutMs: number,
+  onLateCompletion?: (foregroundMs: number) => void,
 ): Promise<T> {
   try {
     return await awaitPerformanceAuditWork(work, {
-      assertActive: () => assertSessionActive(watchdog), label, timeoutMs,
+      assertActive: () => assertSessionActive(watchdog), label, timeoutMs, onLateCompletion,
     });
   } catch (error) {
     rethrowAuditControl(error);
@@ -3117,11 +3118,18 @@ export function PerformanceAuditRunner() {
       };
 
       const awaitStoredCheckFlush = async (): Promise<void> => {
+        const requirePhysical = Platform.OS !== 'web';
         await awaitAuditWorkWithTimeout(
-          () => debugLog.flushToFile(Platform.OS !== 'web'),
+          () => debugLog.flushToFile(requirePhysical),
           watchdog,
           'Completed check log persistence',
           PERFORMANCE_AUDIT_STEP_LIMIT_MS,
+          requirePhysical ? (foregroundMs) => {
+            // The strict flush already committed the pending checks. Keep the
+            // timing finding without treating it as a missing durable write.
+            debugLog.warn(PERFORMANCE_AUDIT_LOG_TAG,
+              `Completed check log persistence took ${Math.round(foregroundMs)}ms foreground time`);
+          } : undefined,
         );
       };
 

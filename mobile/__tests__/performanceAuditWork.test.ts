@@ -73,6 +73,38 @@ it('fails synchronous work beyond ten seconds before a timer gets to run', async
   expect(jest.getTimerCount()).toBe(0);
 });
 
+it('retains a confirmed late log write when the audit records the timing separately', async () => {
+  const options = controls();
+  const timings: number[] = [];
+  let now = 0;
+  await awaitPerformanceAuditWork(() => {
+    // Completed native flush from App Explorer run 49642856553, build 595.
+    now = 10_675;
+    return Promise.resolve();
+  }, { ...options, clock: () => now, onLateCompletion: elapsed => timings.push(elapsed) });
+  options.watchdog.recordStoredCheck();
+  expect(timings).toEqual([10_675]);
+  expect(options.watchdog.storedCheckCount).toBe(1);
+  expect(jest.getTimerCount()).toBe(0);
+});
+
+it('still rejects a pending log write at the deadline when late completion is observed', async () => {
+  const options = controls();
+  let finish!: () => void;
+  const timings: number[] = [];
+  const write = new Promise<void>(resolve => { finish = resolve; });
+  const pending = awaitPerformanceAuditWork(write, {
+    ...options, onLateCompletion: elapsed => timings.push(elapsed),
+  }).then(() => options.watchdog.recordStoredCheck());
+  const failed = expect(pending).rejects.toThrow('timed out after 10000ms');
+  await jest.advanceTimersByTimeAsync(10_000);
+  await failed;
+  finish();
+  await Promise.resolve();
+  expect(timings).toEqual([]);
+  expect(options.watchdog.storedCheckCount).toBe(0);
+});
+
 it('excludes an offscreen pause while retaining the foreground deadline', async () => {
   let finish!: () => void;
   const pending = awaitPerformanceAuditWork(new Promise<void>(resolve => { finish = resolve; }), controls());
