@@ -128,12 +128,14 @@ test('benefit rows distinguish missing move evidence from a verified zero, inclu
 });
 
 test('the preview expands and collapses without losing ranks or the lender destination', () => {
-  const banks = Object.fromEntries(['Alpha', 'Beta', 'Gamma', 'Delta', 'Epsilon'].map((name, i) => [
-    name, { Mortgage: { ...payload.banks.GoodBank!.Mortgage!, median: Array(3).fill(0.05 + i * 0.001) } },
-  ]));
+  const banks = Object.fromEntries(['Alpha', 'Beta', 'Gamma', 'Delta', 'Epsilon'].map((name, i) => {
+    const series = { ...payload.banks.GoodBank!.Mortgage!, median: Array(3).fill(0.05 + i * 0.001) };
+    return [name, { Mortgage: series, Savings: series }];
+  }));
+  const edition = { ...payload, banks };
   let tree!: Renderer;
   act(() => {
-    tree = TestRenderer.create(<BankFavourabilityBoard payload={{ ...payload, banks }} section="Mortgage" />) as Renderer;
+    tree = TestRenderer.create(<BankFavourabilityBoard payload={edition} section="Mortgage" />) as Renderer;
   });
   try {
     const rows = () => tree.root.findAllByType(MarketBankRow);
@@ -144,6 +146,15 @@ test('the preview expands and collapses without losing ranks or the lender desti
     act(() => (rows()[4]!.props.onPress as () => void)());
     expect(openBank).toHaveBeenCalledWith('Epsilon', { section: 'Mortgage' });
     toggle();
+    expect(rows()).toHaveLength(3);
+    toggle();
+    act(() => { tree.update(<BankFavourabilityBoard payload={edition} section="Mortgage" />); });
+    expect(rows()).toHaveLength(5);
+    act(() => { tree.update(<BankFavourabilityBoard payload={edition} section="Savings" />); });
+    expect(rows()).toHaveLength(3);
+    toggle();
+    expect(rows()).toHaveLength(5);
+    act(() => { tree.update(<BankFavourabilityBoard payload={{ ...edition }} section="Savings" />); });
     expect(rows()).toHaveLength(3);
   } finally {
     act(() => tree.unmount());

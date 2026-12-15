@@ -55,7 +55,7 @@ function FavourabilityRow({ row, section, complete }: {
     >
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 12, rowGap: 8, marginTop: 4 }}>
         {facts.map(([name, value]) => (
-          <View key={name} style={{ flexBasis: 132 * Math.max(1, fontScale), flexGrow: 1, flexShrink: 1 }}>
+          <View key={name} style={{ flexBasis: 116 * Math.max(1, fontScale), flexGrow: 1, flexShrink: 1 }}>
             <AppText variant="small" color="textMuted">{name}</AppText>
             <AppText variant="small" weight="600" style={{ fontVariant: ['tabular-nums'] }}>{value}</AppText>
           </View>
@@ -77,11 +77,14 @@ export const BankFavourabilityBoard = React.memo(function BankFavourabilityBoard
   windowDays?: number;
   limit?: number;
 }) {
-  const [expanded, setExpanded] = useState(false);
   const rows = useMemo(
     () => bankFavourabilityRanking(payload, section, windowDays).slice(0, limit),
     [payload, section, windowDays, limit],
   );
+  // Expansion belongs to this particular result. A new section or edition
+  // starts at the preview without briefly mounting the entire next ranking.
+  const [expandedRows, setExpandedRows] = useState<typeof rows | null>(null);
+  const expanded = expandedRows === rows;
   if (!payload) {
     return (
       <AppText variant="small" color="textMuted">
@@ -127,7 +130,7 @@ export const BankFavourabilityBoard = React.memo(function BankFavourabilityBoard
           accessibilityLabel={uiJoin(expanded ? 'Show fewer' : 'Show more', ' · ', 'Customer benefit')}
           accessibilityState={{ expanded }}
           variant="ghost"
-          onPress={() => setExpanded(current => !current)}
+          onPress={() => setExpandedRows(current => current === rows ? null : rows)}
         />
       ) : null}
     </View>

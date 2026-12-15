@@ -327,7 +327,7 @@ export default function MarketOverview() {
 
   // Let pairs move onto separate lines before their labels are squeezed.
   const scale = Math.max(1, fontScale);
-  const fact = { flexBasis: 130 * scale, flexGrow: 1, flexShrink: 1, gap: 4 };
+  const fact = { flexBasis: 120 * scale, flexGrow: 1, flexShrink: 1, gap: 4 };
   const action = { flexBasis: 140 * scale, flexGrow: 1, flexShrink: 1, paddingHorizontal: 8 };
   const shortcut = { flexGrow: 1, flexShrink: 1, paddingHorizontal: 4, paddingVertical: 8 };
   return (
