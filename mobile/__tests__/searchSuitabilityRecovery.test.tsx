@@ -1,6 +1,6 @@
 import * as drillDiagnostics from '../src/lib/degradationLog';
 import React from 'react';
-import { Platform, ScrollView, StyleSheet } from 'react-native';
+import { Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { EMPTY_FILTERS } from '../src/data/selectors';
 import type { RateRow } from '../src/types';
 import TestRenderer, { act } from 'react-test-renderer';
@@ -36,11 +36,11 @@ let mockNavigationReady = true;
 let mockCommittedQuery: string | null = null;
 let mockDimensions = { width: 411, height: 914, scale: 1, fontScale: 1 };
 let mockBottomInset = 0;
-const mockNavigationListeners = { ready: new Set<() => void>(), state: new Set<() => void>(), blur: new Set<() => void>() };
+const mockNavigationListeners = { ready: new Set<() => void>(), state: new Set<() => void>(), blur: new Set<() => void>(), focus: new Set<() => void>() };
 const mockNavigation = {
   isReady: () => mockNavigationReady,
-  isFocused: () => true,
-  addListener: (event: 'ready' | 'state' | 'blur', listener: () => void) => {
+  isFocused: () => mockIsFocused,
+  addListener: (event: keyof typeof mockNavigationListeners, listener: () => void) => {
     mockNavigationListeners[event].add(listener); return () => mockNavigationListeners[event].delete(listener);
   },
 };
@@ -136,7 +136,8 @@ jest.mock('../src/components/TouchTarget', () => ({ TouchTarget: 'TouchTarget' }
 beforeEach(() => {
   mockDimensions = { width: 411, height: 914, scale: 1, fontScale: 1 };
   mockBottomInset = 0;
-  mockNavigationReady = true; mockNavigationListeners.ready.clear(); mockNavigationListeners.state.clear(); mockNavigationListeners.blur.clear();
+  mockNavigationReady = true;
+  for (const listeners of Object.values(mockNavigationListeners)) listeners.clear();
   mockIsFocused = true;
   mockCommittedQuery = null;
   (router.setParams as jest.Mock).mockClear();
@@ -891,6 +892,10 @@ test.each([[360, 2], [320, 2], [360, 1.3]])('the sort control names the active o
 
 test('rotating Android keeps the results and search input mounted beside scrollable controls', () => {
   const platform = jest.replaceProperty(Platform, 'OS', 'android');
+  const measurements: Parameters<View['measure']>[0][] = [];
+  jest.spyOn(View.prototype, 'measure').mockImplementation(function (this: View, callback) {
+    if (this.props.testID === 'rates-workspace') measurements.push(callback);
+  });
   let tree: any;
   try {
     act(() => { tree = TestRenderer.create(<Search />); });
@@ -927,8 +932,24 @@ test('rotating Android keeps the results and search input mounted beside scrolla
     expect(tree.root.findByType('FlashList' as any)).toBe(list);
     expect(tree.root.findByType('SearchBar' as any)).toBe(input);
 
+    // A frozen tab receives blur and focus events without a render in between.
+    const revisit = () => {
+      act(() => {
+        mockIsFocused = false;
+        mockNavigationListeners.blur.forEach(listener => listener());
+        mockIsFocused = true;
+        mockNavigationListeners.focus.forEach(listener => listener());
+      });
+      stacked();
+    };
+    revisit();
+    act(() => measurements.shift()!(0, 0, 914, 278, 0, 0));
+    expect(frame().style.flexDirection).toBe('row'); // Same size, no new onLayout.
+    revisit();
+
     // Rotate back with stale landscape dimensions and then open the keyboard.
     measure(575, 1280);
+    act(() => measurements.shift()!(0, 0, 914, 278, 0, 0)); // Late measurement loses to layout.
     stacked();
     expect(controlsScroll.props.scrollEnabled).toBe(false);
     measure(411, 250);

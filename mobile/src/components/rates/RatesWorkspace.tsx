@@ -178,11 +178,13 @@ export default function RatesWorkspace() {
   // The Android window can still describe the previous orientation when this
   // tab is reattached. Only the laid-out workspace can grant a second column.
   const [frame, setFrame] = useState<{ width: number; height: number } | null>(null);
+  const workspace = useRef<View>(null);
+  const frameRevision = useRef(0);
   const [controlsHeight, setControlsHeight] = useState(0);
   const width = frame?.width ?? windowWidth;
   const availableWidth = width - insets.left - insets.right;
   // At 600 dp the controls get 264 dp and the results retain at least 336 dp.
-  const split = Platform.OS === 'android' && frame !== null && availableWidth >= 600 && availableWidth > frame.height;
+  const split = Platform.OS === 'android' && isFocused && frame !== null && availableWidth >= 600 && availableWidth > frame.height;
   const controlsWidth = split ? Math.min(360, availableWidth * 0.44) : width;
   const resultsWidth = split ? availableWidth - controlsWidth : width;
   const scrollControls = split || (frame !== null && controlsHeight > frame.height * STACKED_CONTROLS_PERCENT / 100);
@@ -1157,14 +1159,34 @@ export default function RatesWorkspace() {
   }, [emptyCommit, listRevision, pageRows.length, searchPending]);
   const listReadiness = useVirtualizedListReadiness(listRevision, pageRows.length);
   const { onRevisionLayout } = listReadiness;
-  const measureWorkspace = useCallback((event: LayoutChangeEvent) => {
-    const { width, height } = event.nativeEvent.layout;
+  const recordFrame = useCallback((width: number, height: number) => {
+    frameRevision.current++;
+    if (sheetNavigation.isFocused?.() === false) return;
     setFrame(previous => {
       if (!(width > 0 && height > 0)) return null;
       return previous?.width === width && previous.height === height ? previous : { width, height };
     });
+  }, [sheetNavigation]);
+  // Frozen tabs can miss the blur render. Invalidate the old split immediately,
+  // then measure on return even if the size hasn't changed enough for onLayout.
+  useLayoutEffect(() => {
+    if (Platform.OS !== 'android') return;
+    return sheetNavigation.addListener?.('blur', () => {
+      frameRevision.current++;
+      setFrame(null);
+    });
+  }, [sheetNavigation]);
+  useFocusMeasurement(sheetNavigation, Platform.OS === 'android', () => {
+    const revision = ++frameRevision.current;
+    workspace.current?.measure((_x, _y, width, height) => {
+      if (revision === frameRevision.current && workspace.current) recordFrame(width, height);
+    });
+  });
+  const measureWorkspace = useCallback((event: LayoutChangeEvent) => {
+    const { width, height } = event.nativeEvent.layout;
+    recordFrame(width, height);
     onRevisionLayout();
-  }, [onRevisionLayout]);
+  }, [recordFrame, onRevisionLayout]);
   const measuredVisibility = useRef(listReadiness.measuredVisibleCount);
   measuredVisibility.current = listReadiness.measuredVisibleCount;
   const { onCommitLayoutEffect: markListCommit, onLoad: markListLoad, onViewableItemsChanged: markListViewability } = listReadiness;
@@ -1569,7 +1591,7 @@ export default function RatesWorkspace() {
   return (
     <Screen>
       <Stack.Screen options={{ title: 'Rates' }} />
-      <View testID="rates-workspace" onLayout={measureWorkspace}
+      <View ref={workspace} testID="rates-workspace" onLayout={measureWorkspace}
         style={{ flex: 1, flexDirection: split ? 'row' : 'column',
           paddingLeft: split ? insets.left : 0, paddingRight: split ? insets.right : 0 }}>
         <ScrollView testID="rates-controls-scroll"
@@ -1590,7 +1612,7 @@ export default function RatesWorkspace() {
                 title={uiJoin('All published products', ' · ', uiCount(depositProductCount))}
                 onPress={() => router.push({ pathname: '/catalogue', params: { section, view: 'published' } })} /> : null}
             </Row>
-            <Row gap={2} style={{ flexWrap: 'wrap', justifyContent: 'space-between' }}>
+            <Row gap={2} style={{ flexWrap: 'wrap', columnGap: controlsWidth >= 360 ? 16 : 6, justifyContent: 'space-evenly' }}>
               <IconAction icon="options" word="Filter" label={uiLabel('Filter')} badge={filterCount || undefined}
                 accessibilityLabel={filterCount ? uiJoin('Temporary filters', ' (', uiCount(filterCount), ')') : uiLabel('Temporary filters')}
                 accessibilityState={{ expanded: filterOpen }} active={filterCount > 0} onPress={() => openFilters(false)} />
