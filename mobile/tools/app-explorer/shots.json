@@ -81,7 +81,7 @@
     "open": "/market",
     "scroll": 0,
     "visibleText": "Bank response",
-    "why": "Cold-start home (N5): primary Bank response CTA and open 30-day movers (who moved) ahead of the recent-movements feed; Bank rates remains secondary infrastructure; recent-movements feed shows Moved \u00b7 N / Since last visit when the bank-event ledger is complete and events are newer than the device last-visit run_date; Recent movements header Share exports a 7-day changes fact sheet (banks, increases, decreases, dated events). Retires prior rba-scrolled slot to keep the 20-shot capture budget."
+    "why": "Market home shows the dated cash rate and next decision status, primary Bank response beside Bank behaviour when space permits, Bank rates, RBA and Trends. Verify open 30-day movers with full bank names, dated changes, labelled medians and signed basis points. During the real-use session check Customer benefit ranks and the three-row preview, then Recent movements, the Moved count for a complete ledger since last visit, and the seven-day Share action."
   },
   {
     "name": "rba-response",

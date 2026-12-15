@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import React from 'react';
 import * as bankData from '../src/data/bankInsights';
 import * as navigationReady from '../src/hooks/useNavigationContentReady';
@@ -7,13 +8,15 @@ import { DEFAULT_PREFS } from '../src/data/storeTypes';
 import { View } from 'react-native';
 import { PerformanceAuditReadinessRegistry } from '../src/lib/performanceAuditReadiness';
 let mockState: any;
+let mockFocused = true;
+let mockEligibilityRevision = 0;
 const mockSurfaces = new Map<string, any>();
 const mockFeedRenders = jest.fn();
 jest.mock('../src/data/store', () => ({ useStore: (selector: any) => selector(mockState) }));
 jest.mock('expo-router', () => ({ router: { push: jest.fn() }, useLocalSearchParams: () => ({}) }));
-jest.mock('@react-navigation/native', () => ({ useIsFocused: () => true }));
+jest.mock('@react-navigation/native', () => ({ useIsFocused: () => mockFocused }));
 jest.mock('../src/theme/ThemeProvider', () => ({ useTheme: () => jest.requireActual('../src/theme/theme').lightTheme }));
-jest.mock('../src/hooks/useSuitabilityRevision', () => ({ useSuitabilityRevision: () => 0 }));
+jest.mock('../src/hooks/useSuitabilityRevision', () => ({ useSuitabilityRevision: () => mockEligibilityRevision }));
 jest.mock('../src/hooks/usePerformanceAuditReadiness', () => ({ usePerformanceAuditSurface: (surface: any) => mockSurfaces.set(surface.id, surface) }));
 jest.mock('../src/components/BankInsights', () => ({ BankMovesFeed: jest.requireActual('react').memo((props: any) => {
   mockFeedRenders();
@@ -27,6 +30,8 @@ jest.mock('../src/components/controls', () => ({ SegmentedControl: 'SegmentedCon
 jest.mock('../src/components/feedback', () => ({ ScreenSkeleton: 'ScreenSkeleton' }));
 jest.mock('../src/components/ui', () => ({ AppText: 'AppText', Button: 'Button', Disclosure: 'Disclosure', SectionHeading: 'SectionHeading' }));
 beforeEach(() => {
+  mockFocused = true;
+  mockEligibilityRevision = 0;
   mockSurfaces.clear(); mockState = { core: { run_date: '2026-10-14', rba: [{ date: '2026-09-01', rate: 4.1 }], sections: { Mortgage: { rates: [] }, Savings: { rates: [] }, TD: { rates: [] } } },
     prefs: { ...DEFAULT_PREFS, includeNonStandard: true }, source: 'cache', offline: true, bankInsights: null, bankInsightsError: 'Offline',
     rbaCalendar: null, rbaCalendarError: 'Offline', ensureBankInsights: jest.fn(async () => undefined), ensureRbaCalendar: jest.fn(async () => undefined) };
@@ -54,6 +59,8 @@ function readyCalendarState(coreSha: string | null = 'a'.repeat(64)) {
 }
 
 type MarketTestNode = { props: {
+  title?: string;
+  onPress?: () => void;
   onLayout?: (event: { nativeEvent: { layout: { width: number; height: number } } }) => void;
   value?: unknown;
   onRenderEvidence?: (evidence: { expectedCount: number; actualCount: number; emptyStateRendered: boolean }) => void;
@@ -88,6 +95,34 @@ test('layout and focus-style renders preserve the movement feed, while changing 
     act(() => mockSurfaces.get('market.overview').actions['changes.section.next']());
     expect(mockFeedRenders).toHaveBeenCalledTimes(initial + 1);
   } finally { act(() => tree.unmount()); ready.mockRestore(); projection.mockRestore(); }
+});
+
+test('Market keeps an unchanged feed mounted but skips intermediate eligibility work behind Profile', async () => {
+  readyCalendarState();
+  const ready = jest.spyOn(navigationReady, 'useNavigationContentReady').mockReturnValue(true);
+  const project = jest.spyOn(bankData, 'filterBankInsightsForSuitabilityCooperatively').mockImplementation(async payload => payload ?? null);
+  let tree!: MarketTestRenderer;
+  await act(async () => { tree = TestRenderer.create(<Market />) as MarketTestRenderer; });
+  const update = async (focused: boolean, revision: number) => {
+    mockFocused = focused;
+    mockEligibilityRevision = revision;
+    await act(async () => { tree.update(<Market />); });
+  };
+  try {
+    const original = tree.root.findByType('BankMovesFeed');
+    await update(false, 0);
+    expect(tree.root.findByType('BankMovesFeed')).toBe(original);
+    await update(true, 0);
+    expect(project).toHaveBeenCalledTimes(1);
+    await update(false, 1);
+    await update(false, 2);
+    expect(project).toHaveBeenCalledTimes(1);
+    expect(tree.root.findAllByType('BankMovesFeed')).toHaveLength(0);
+    await update(true, 2);
+    expect(project).toHaveBeenCalledTimes(2);
+    expect(project.mock.calls[1]![4]).toBe(2);
+    expect(tree.root.findAllByType('BankMovesFeed')).toHaveLength(1);
+  } finally { act(() => tree.unmount()); ready.mockRestore(); project.mockRestore(); }
 });
 
 test.each(['a'.repeat(64), null])('calendar data uses publication identity for the real pre-action wait (%s)', async coreSha => {
@@ -198,7 +233,7 @@ test('Bank response navigation is available while overview filtering is still pe
   const cooperative = jest.spyOn(bankData, 'filterBankInsightsForSuitabilityCooperatively').mockImplementation(
     () => new Promise(() => undefined),
   );
-  const { router } = require('expo-router');
+  const { router } = jest.requireMock('expo-router');
   router.push.mockClear();
   let tree!: MarketTestRenderer;
   await act(async () => { tree = TestRenderer.create(<Market />) as MarketTestRenderer; });
@@ -232,8 +267,30 @@ test('Market leads with open movers ahead of the recent-movements feed', async (
     const headings = tree.root.findAllByType('SectionHeading').map((node: any) => node.props.title);
     expect(headings).toEqual(['Recent movements']);
     // Source order: open movers disclosure is declared before the movements feed section.
-    const source = require('fs').readFileSync(require.resolve('../src/components/market/MarketOverview'), 'utf8');
+    const source = readFileSync(require.resolve('../src/components/market/MarketOverview'), 'utf8');
     expect(source.indexOf('title="30-day movers"')).toBeLessThan(source.indexOf('title="Recent movements"'));
     expect(source).toMatch(/useState\(true\)/);
   } finally { act(() => tree.unmount()); ready.mockRestore(); projection.mockRestore(); }
+});
+
+test('all five Market actions stay direct and carry the selected section where applicable', async () => {
+  const { router } = jest.requireMock('expo-router');
+  router.push.mockClear();
+  let tree!: MarketTestRenderer;
+  await act(async () => { tree = TestRenderer.create(<Market />) as MarketTestRenderer; });
+  try {
+    act(() => mockSurfaces.get('market.overview').actions['changes.section.next']());
+    const actions = tree.root.findAllByType('Button').slice(0, 5);
+    expect(actions.map(node => node.props.title)).toEqual([
+      'Bank response', 'Bank behaviour', 'Bank rates', 'RBA', 'Trends',
+    ]);
+    for (const action of actions) act(() => action.props.onPress?.());
+    expect(router.push.mock.calls).toEqual([
+      [{ pathname: '/rba-response', params: { section: 'Savings' } }],
+      [{ pathname: '/bank-behaviour', params: { section: 'Savings' } }],
+      [{ pathname: '/bank-rates', params: { section: 'Savings' } }],
+      ['/rba'],
+      [{ pathname: '/research', params: { section: 'Savings' } }],
+    ]);
+  } finally { act(() => tree.unmount()); }
 });
