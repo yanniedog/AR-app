@@ -1,11 +1,11 @@
 import type { Manifest } from '../types';
 import { canonical, hashText } from '../lib/productTermsEngine/validation';
 
-function sortedObject(value: Record<string, unknown>, encode: (key: string, field: unknown) => string): string {
-  return '{' + Object.keys(value).sort().map(key => JSON.stringify(key) + ':' + encode(key, value[key])).join(',') + '}';
+function sortedObject(value: object, encode: (key: string, field: unknown) => string): string {
+  return '{' + Object.keys(value).sort().map(key => JSON.stringify(key) + ':' + encode(key, Reflect.get(value, key))).join(',') + '}';
 }
 
-function canonicalBundle(value: Record<string, unknown>): string {
+function canonicalManifest(value: object): string {
   return sortedObject(value, (name, field) => {
     if (name !== 'core_budget' || !field || typeof field !== 'object' || Array.isArray(field)) {
       return canonical(field, 1);
@@ -13,7 +13,7 @@ function canonicalBundle(value: Record<string, unknown>): string {
     // The publisher rounds these ratios to four places. Python JSON retains
     // the .0 on whole floats, which JSON.parse loses. Every other field keeps
     // the strict integer rules shared with financial receipts.
-    return sortedObject(field as Record<string, unknown>, (key, entry) => {
+    return sortedObject(field, (key, entry) => {
       if ((key === 'core_utilization' || key === 'utilization_target') &&
           typeof entry === 'number' && entry >= 0 && entry <= 1) {
         return Number.isInteger(entry) ? entry.toFixed(1) : String(entry);
@@ -21,6 +21,12 @@ function canonicalBundle(value: Record<string, unknown>): string {
       return canonical(entry, 2);
     });
   });
+}
+
+/** Full adopted edition, including revision, timestamps and every routing URL. */
+export function payloadManifestIdentity(manifest: Manifest | null): string {
+  if (manifest === null) return hashText(canonical(null));
+  return hashText(canonicalManifest(manifest));
 }
 
 /** Producer preimage: byte identities stay bound when publication URLs change. */
@@ -45,5 +51,5 @@ export function payloadBundleIdentity(manifest: Manifest): string {
     value.public_rate_catalogue = { ...publicRates, index: withoutUrls(publicRates.index),
       shards: Array.isArray(publicRates.shards) ? publicRates.shards.map(withoutUrls) : publicRates.shards };
   }
-  return hashText(canonicalBundle(value));
+  return hashText(canonicalManifest(value));
 }

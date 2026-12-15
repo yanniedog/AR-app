@@ -1,6 +1,6 @@
 import historyManifest from './fixtures/detached-history-manifest-20260926.json';
 import type { Manifest } from '../src/types';
-import { payloadBundleIdentity } from '../src/data/payloadBundleIdentity';
+import { payloadBundleIdentity, payloadManifestIdentity } from '../src/data/payloadBundleIdentity';
 import { canonical, hashText } from '../src/lib/productTermsEngine/validation';
 import { eligibilityTransportHarness } from '../test-support/eligibilityHarness';
 import { savingsHarness } from '../test-support/savingsMonetaryHarness';
@@ -29,6 +29,20 @@ test.each([
   expect(payloadBundleIdentity(manifest)).not.toBe(expected);
 });
 
+test('full edition fingerprints include routing, preserve legacy hashes and bind decimal ratios', () => {
+  const manifest = structuredClone(historyManifest) as Manifest;
+  expect(payloadManifestIdentity(manifest)).toBe(hashText(canonical(manifest)));
+  const core_budget = { core_utilization: 0.6921, utilization_target: 0.8 };
+  Object.assign(manifest, { core_budget });
+  const full = payloadManifestIdentity(manifest), bundle = payloadBundleIdentity(manifest);
+  manifest.files.core.url += '?different-route';
+  expect(payloadManifestIdentity(manifest)).not.toBe(full);
+  expect(payloadBundleIdentity(manifest)).toBe(bundle);
+  const changed = payloadManifestIdentity(manifest);
+  core_budget.core_utilization = 0.6922;
+  expect(payloadManifestIdentity(manifest)).not.toBe(changed);
+});
+
 test('only the two core budget ratios admit decimals', () => {
   for (const extra of [
     { core_budget: { core_bytes: 1.5 } },
@@ -38,6 +52,7 @@ test('only the two core budget ratios admit decimals', () => {
   ]) {
     const manifest = Object.assign(structuredClone(historyManifest), extra) as Manifest;
     expect(() => payloadBundleIdentity(manifest)).toThrow('non_json_input');
+    expect(() => payloadManifestIdentity(manifest)).toThrow('non_json_input');
   }
   expect(() => canonical({ core_utilization: 0.8 })).toThrow('non_json_input');
 });
@@ -83,6 +98,17 @@ const capabilities = [
   { name: 'mortgage', create: () => mortgageHarness() },
 ];
 describe.each(capabilities)('$name publication identity', ({ create }) => {
+  test('accepts a verified decimal budget while still binding the exact edition', async () => {
+    const h = await create(), manifest = h.context.manifest;
+    const core_budget = { core_utilization: 0.6921, utilization_target: 0.8 };
+    Object.assign(manifest, { core_budget });
+    const bundle = payloadBundleIdentity(manifest);
+    Object.assign(manifest.payload_revision!, { bundle_sha256: bundle, generation_id: `sha256-${bundle}` });
+    expect(await h.load()).toHaveLength(1);
+    core_budget.core_utilization = 0.691;
+    await expect(h.load()).rejects.toThrow();
+  });
+
   test.each(malformed.slice(0, 2))('remains independently verified with $label history', async ({ namespace }) => {
     const h = await create(), manifest = h.context.manifest;
     Object.assign(manifest, { bank_rate_history_catalogue: namespace });
