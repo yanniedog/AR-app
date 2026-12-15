@@ -496,8 +496,8 @@ describe('session script', () => {
     const shareIndex = names.indexOf('verify and dismiss native Market changes share');
     expect(shareIndex).toBeGreaterThan(names.indexOf('return from bank response fact sheet'));
     expect(shareIndex).toBeGreaterThan(names.indexOf('back from rba'));
-    expect(names.slice(shareIndex - 2, shareIndex)).toEqual([
-      'collapse market movers before sharing', 'collapse customer benefit before sharing',
+    expect(names.slice(shareIndex - 3, shareIndex)).toEqual([
+      'collapse market movers before sharing', 'open customer benefit ranks', 'collapse customer benefit before sharing',
     ]);
     expect(steps[shareIndex]).toMatchObject({
       scroll: true, scrollFraction: 0.25,

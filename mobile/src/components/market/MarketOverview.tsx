@@ -8,6 +8,7 @@ import { AppState, Share, useWindowDimensions, View } from 'react-native';
 
 import { BankMovesFeed, MoversLeaderboard } from '../../components/BankInsights';
 import { BankFavourabilityBoard } from '../../components/market/BankFavourabilityBoard';
+import { CashRateTrace, MovementMix } from './MarketCharts';
 import { ScreenScrollView } from '../../components/Screen';
 import { SegmentedControl } from '../../components/controls';
 import { ScreenSkeleton } from '../../components/feedback';
@@ -37,7 +38,7 @@ import {
   type FeedRenderEvidence,
 } from '../../lib/feedRenderEvidence';
 
-const FEED_PREVIEW = 5;
+const FEED_PREVIEW = 2;
 const FEED_FULL = 14;
 
 export default function MarketOverview() {
@@ -74,7 +75,7 @@ export default function MarketOverview() {
   const [retrying, setRetrying] = useState(false);
   // Behaviour-first: movers visible on first paint (who moved / magnitude).
   const [moversOpen, setMoversOpen] = useState(true);
-  const [favourabilityOpen, setFavourabilityOpen] = useState(true);
+  const [favourabilityOpen, setFavourabilityOpen] = useState(false);
   const [feedLimit, setFeedLimit] = useState(FEED_PREVIEW);
   const [layoutReady, setLayoutReady] = useState(false);
   const [feedEvidence, setFeedEvidence] = useState<FeedRenderEvidence>(() =>
@@ -337,7 +338,7 @@ export default function MarketOverview() {
       <View key={factsRevision} onLayout={event => {
         if (event.nativeEvent.layout.width > 0 && event.nativeEvent.layout.height > 0) setFactsLayout(current => activeFactsRevision.current === factsRevision ? factsRevision : current);
       }} style={{
-        flexDirection: 'row', flexWrap: 'wrap', gap: 16, padding: 16,
+        flexDirection: 'row', flexWrap: 'wrap', columnGap: 16, rowGap: 8, padding: 16,
         backgroundColor: theme.colors.surfaceAlt, borderRadius: theme.radius.md,
       }}>
         <View style={fact}>
@@ -353,6 +354,7 @@ export default function MarketOverview() {
             <AppText variant="h3">{meeting ? uiDate(meeting.date) : calendarAttempted ? uiLabel('Unavailable') : uiLabel('Loading')}</AppText>
           </View>
         </View>
+        <CashRateTrace history={core?.rba ?? []} calendar={calendar} through={cashRateDate} />
       </View>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 4 }}>
         <Button auditControlId="market-bank-response" title="Bank response" variant="primary" style={action} onPress={openResponse} />
@@ -387,6 +389,7 @@ export default function MarketOverview() {
           {payload ? <Button title="Share" variant="ghost" icon="share-outline" style={{ paddingHorizontal: 8 }}
             onPress={shareChanges} testID="market-changes-share" /> : null}
         </View>
+        {pulse ? <MovementMix pulse={pulse} section={activeSection} /> : null}
         {pulse ? <AppText variant="small" color="textMuted" testID="market-pulse">
           {uiJoin('Last 7 days', ' · ', uiCount(pulse.banksMoved), ' ', 'banks', ' · ', '↑', ' ', uiCount(pulse.banksUp), ' · ', '↓', ' ', uiCount(pulse.banksDown), pulse.banksMixed ? uiJoin(' · ', 'Mixed', ' ', uiCount(pulse.banksMixed)) : null)}
         </AppText> : null}

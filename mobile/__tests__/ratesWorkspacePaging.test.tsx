@@ -339,6 +339,27 @@ test('a pending change to repayment, provider or rate type never displays the pr
   } finally { act(() => tree.unmount()); spy.mockRestore(); }
 });
 
+test('the first page excludes explicit no-website rows from the matching core while preserving unknowns and the opt-in', () => {
+  const state = mockStore.getState();
+  const core = { ...state.core, sections: { ...state.core.sections, Mortgage: {
+    rates: rows.map(row => row.product_key === 'p-0' ? { ...row, has_lender_website: false } : row),
+  } } };
+  const sha256 = 'a'.repeat(64);
+  mockStore.setState({ core, manifest: { run_date: core.run_date, files: { core: { sha256 }, details: { sha256 } } },
+    coreIntegrity: { core, coreSha256: sha256, runDate: core.run_date }, detailsLoading: true });
+  install();
+  const tree = mount(), first = () => tree.root.findByType('FlashList').props.data[0]?.product_key;
+  try {
+    expect(first()).toBe('p-1');
+    act(() => mockStore.setState({ coreIntegrity: null }));
+    expect(first()).toBe('p-0');
+    act(() => mockStore.setState({ coreIntegrity: { core, coreSha256: sha256, runDate: core.run_date } }));
+    expect(first()).toBe('p-1');
+    act(() => updateRatesSection('Mortgage', { filters: { ...MORTGAGE_CRITERIA_FILTERS, includeNonStandard: true, includeUnlinkedProducts: true } }));
+    expect(first()).toBe('p-0');
+  } finally { act(() => tree.unmount()); }
+});
+
 test('products without an external rate page are hidden by default and return when opted in', () => {
   const linkedKey = rows.find(row => row.rate_type === 'VARIABLE')!.product_key;
   mockStore.setState({ details: { products: Object.fromEntries(rows.map(row => [row.product_key,
