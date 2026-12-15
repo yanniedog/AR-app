@@ -31,19 +31,42 @@ async function expanded(file) {
   return gunzipSync(gzip, { maxOutputLength: 192 * 1024 * 1024 });
 }
 
-async function prepare(output, pinnedIndex) {
-  const indexBytes = pinnedIndex ? await fs.readFile(pinnedIndex) : await fetchBytes(indexUrl, 4 * 1024 * 1024);
-  const index = parseDatesIndex(JSON.parse(indexBytes), repo);
+function upgradeEditions(raw, { pinned }) {
+  const index = parseDatesIndex(raw, repo);
   const dates = index?.dates;
   if (!dates || dates.length < 2) throw new Error('Two published dates required');
-  const today = dates.at(-1), yesterday = dates.at(-2);
-  if (Date.parse(today) - Date.parse(yesterday) !== 86400000) throw new Error('Latest published editions are not consecutive days');
-  const prior = await manifestFor(index, yesterday);
+  const today = dates.at(-1), previousDate = dates.at(-2);
+  // Do not let the app parser's sorting or normalization hide a broken index,
+  // or fall back past a listed date with a missing or invalid revision.
+  if (raw.count !== dates.length || raw.latest_date !== today || raw.dates.length !== dates.length ||
+      raw.dates.some((date, i) => date !== dates[i]) || !index.revision_heads?.[previousDate] ||
+      !index.revision_heads[today]) throw new Error('Inconsistent published upgrade index');
+  const elapsedDays = (Date.parse(today) - Date.parse(previousDate)) / 86400000;
+  // The candidate fixture always exercises a one-day upgrade. Signed builds
+  // must exercise the newest real publication even when a day was missed.
+  if (pinned && elapsedDays !== 1) throw new Error('Pinned upgrade requires consecutive days');
+  return { index, previousDate, today, elapsedDays };
+}
+
+async function prepare(output, pinnedIndex) {
+  const indexBytes = pinnedIndex ? await fs.readFile(pinnedIndex) : await fetchBytes(indexUrl, 4 * 1024 * 1024);
+  const { index, previousDate, today, elapsedDays } = upgradeEditions(JSON.parse(indexBytes), { pinned: !!pinnedIndex });
+  if (elapsedDays > 1) {
+    console.warn('::warning::Publication gap from ' + previousDate + ' to ' + today +
+      '. Testing the adjacent published editions ' + elapsedDays + ' days apart.');
+  }
+  const prior = await manifestFor(index, previousDate);
   const current = await manifestFor(index, today);
-  const priorDates = dates.slice(0, -1);
+  if (process.env.GITHUB_STEP_SUMMARY) {
+    const interval = elapsedDays === 1 ? 'Consecutive days' : 'Publication gap of ' + (elapsedDays - 1) +
+      (elapsedDays === 2 ? ' day' : ' days');
+    await fs.appendFile(process.env.GITHUB_STEP_SUMMARY,
+      '### Android upgrade editions\n\n' + previousDate + ' → ' + today + ' · ' + interval + '\n\n');
+  }
+  const priorDates = index.dates.slice(0, -1);
   const meta = { manifest: prior, source: 'remote', savedAt: prior.generated_at,
     coreSha: prior.files.core.sha256, detailsSha: prior.files.details.sha256,
-    historyDatesIndex: { ...index, dates: priorDates, count: priorDates.length, latest_date: yesterday,
+    historyDatesIndex: { ...index, dates: priorDates, count: priorDates.length, latest_date: previousDate,
       revision_heads: Object.fromEntries(Object.entries(index.revision_heads).filter(([day]) => day < today)) } };
   const dir = path.join(output, 'payload');
   await fs.mkdir(dir, { recursive: true });
@@ -59,9 +82,12 @@ async function prepare(output, pinnedIndex) {
     schemaVersion: 1, assetSha256: meta.detailsSha, contentSha256: sha(details),
   }));
   await fs.writeFile(path.join(output, 'expected.json'), JSON.stringify({
-    yesterday, previousCoreSha: meta.coreSha, today, coreSha: current.files.core.sha256,
+    previousDate, elapsedDays, previousCoreSha: meta.coreSha, today, coreSha: current.files.core.sha256,
     detailsSha: current.files.details.sha256, detailsBytes: current.files.details.bytes,
     generation: current.payload_revision.generation_id,
   }));
 }
-prepare(process.argv[2], process.argv[3]).catch(error => { console.error(error.message); process.exitCode = 1; });
+module.exports = { upgradeEditions };
+if (require.main === module) {
+  prepare(process.argv[2], process.argv[3]).catch(error => { console.error(error.message); process.exitCode = 1; });
+}
