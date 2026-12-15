@@ -81,7 +81,7 @@
     "open": "/market",
     "scroll": 0,
     "visibleText": "Bank response",
-    "why": "Market home shows the dated cash rate and next decision status, primary Bank response beside Bank behaviour when space permits, Bank rates, RBA and Trends. Verify open 30-day movers with full bank names, dated changes, labelled medians and signed basis points. A failed eligibility download shows Movements unavailable and Retry. During the real-use session check Customer benefit ranks and the three-row preview, then Recent movements, the Moved count for a complete ledger since last visit, and the seven-day Share action."
+    "why": "Market home shows the dated cash rate and next decision status, primary Bank response beside Bank behaviour when space permits, Bank rates, RBA and Trends. Verify open 30-day movers with full bank names, matching bank logos in place of generated letter tiles for bundled lenders, dated changes, labelled medians and signed basis points. A failed eligibility download shows Movements unavailable and Retry. During the real-use session check Customer benefit ranks and the three-row preview, then Recent movements, the Moved count for a complete ledger since last visit, and the seven-day Share action."
   },
   {
     "name": "rba-response",
