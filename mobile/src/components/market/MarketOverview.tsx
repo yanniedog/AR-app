@@ -64,6 +64,7 @@ export default function MarketOverview() {
   const ensureBankInsights = useStore((state) => state.ensureBankInsights);
   const retryBankInsights = useStore((state) => state.retryBankInsights);
   const ensureDetails = useStore((state) => state.ensureDetails);
+  const detailsLoading = useStore((state) => state.detailsLoading);
   const ensureRbaCalendar = useStore((state) => state.ensureRbaCalendar);
   const detailsProducts = useStore((state) => state.details?.products ?? null);
   const includeNonStandard = useStore((state) => state.prefs.includeNonStandard);
@@ -183,7 +184,8 @@ export default function MarketOverview() {
   const pulse = useMemo(() => marketPulse(payload, 7, feedSections), [feedSections, payload]);
   const visitRunDate = payload?.run_date ?? core?.run_date ?? null;
   const { baseline: lastVisitBaseline } = useLastVisitBaseline(focused, visitRunDate);
-  const suitabilityWarming = rawPayload !== null && payload === null && !error && (!suitabilityReady || !contentReady);
+  const waitingForSuitability = rawPayload !== null && payload === null && !error && (!suitabilityReady || !contentReady);
+  const detailsUnavailable = waitingForSuitability && contentReady && !detailsLoading && !filteringPending;
   const filteredEmpty = rawPayload !== null && payload === null && !error && suitabilityReady && contentReady && !filteringPending;
   const recentCount = useMemo(
     () => recentBankEvents(payload, { sections: feedSections, limit: FEED_FULL }).length,
@@ -218,7 +220,7 @@ export default function MarketOverview() {
   const feedProbe = resolveFeedRenderProbe({
     hasPayload: Boolean(payload),
     settledEmpty: filteredEmpty,
-    dataError: Boolean(error),
+    dataError: Boolean(error) || detailsUnavailable,
     renderReady: feedReady,
   });
 
@@ -298,8 +300,8 @@ export default function MarketOverview() {
       {
         id: 'market.movements.data',
         kind: 'data',
-        status: payload || filteredEmpty ? 'ready' : error ? 'error' : 'pending',
-        error: error && !payload ? 'Observed rate changes could not be prepared' : null,
+        status: payload || filteredEmpty ? 'ready' : error || detailsUnavailable ? 'error' : 'pending',
+        error: (error || detailsUnavailable) && !payload ? 'Observed rate changes could not be prepared' : null,
         datasetRevision: coreSha ?? core?.run_date ?? null,
         expectedCount: feedExpectedCount,
         actualCount: payload || filteredEmpty ? feedExpectedCount : 0,
@@ -390,8 +392,11 @@ export default function MarketOverview() {
         </AppText> : null}
         {payload ? <BankMovesFeed payload={payload} error={error} sections={feedSections} limit={feedLimit}
           contentRevision={feedRenderRevision} onRenderEvidence={recordFeedEvidence}
-          lastVisitBaseline={lastVisitBaseline} /> : suitabilityWarming ? (
-          <View style={{ gap: 8 }}><AppText variant="small">{uiLabel("Loading")}</AppText><Button title="Retry" variant="secondary" onPress={() => void ensureDetails({ force: true, abandonInFlight: true })} /></View>
+          lastVisitBaseline={lastVisitBaseline} /> : waitingForSuitability ? (
+          <View style={{ gap: 8 }}>
+            <AppText variant="small">{uiLabel(detailsUnavailable ? 'Movements unavailable' : 'Loading')}</AppText>
+            <Button title="Retry" variant="secondary" onPress={() => void ensureDetails({ force: true, abandonInFlight: true })} />
+          </View>
         ) : filteredEmpty ? (
           <View key={'empty:' + feedRenderRevision} onLayout={event => {
             if (event.nativeEvent.layout.width > 0 && event.nativeEvent.layout.height > 0) recordFeedEvidence({ expectedCount: 0, actualCount: 0, emptyStateRendered: true });

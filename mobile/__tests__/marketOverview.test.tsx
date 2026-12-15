@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import React from 'react';
 import * as bankData from '../src/data/bankInsights';
+import * as suitability from '../src/data/suitabilityGate';
 import * as navigationReady from '../src/hooks/useNavigationContentReady';
 import TestRenderer, { act, type ReactTestRenderer } from 'react-test-renderer';
 import Market from '../src/components/market/MarketOverview';
@@ -59,6 +60,7 @@ function readyCalendarState(coreSha: string | null = 'a'.repeat(64)) {
 }
 
 type MarketTestNode = { props: {
+  children?: unknown;
   title?: string;
   onPress?: () => void;
   onLayout?: (event: { nativeEvent: { layout: { width: number; height: number } } }) => void;
@@ -226,6 +228,47 @@ test('movements data probe stays pending until cooperative suitability filtering
   } finally { act(() => tree.unmount()); ready.mockRestore(); cooperative.mockRestore(); }
 });
 
+
+test('a failed eligibility download stops loading and Retry restores only a verified feed', async () => {
+  readyCalendarState();
+  const ready = jest.spyOn(navigationReady, 'useNavigationContentReady').mockReturnValue(true);
+  const gate = jest.spyOn(suitability, 'isSuitabilityFilterReady').mockReturnValue(false);
+  const project = jest.spyOn(bankData, 'filterBankInsightsForSuitabilityCooperatively').mockResolvedValue(null);
+  mockState.prefs.includeNonStandard = false;
+  mockState.ensureDetails = jest.fn(async () => undefined);
+  mockState.detailsLoading = true;
+  let tree!: MarketTestRenderer;
+  await act(async () => { tree = TestRenderer.create(<Market />) as MarketTestRenderer; });
+  try {
+    const copy = () => tree.root.findAllByType('AppText').map(node => String(node.props.children));
+    const movementStatus = () => mockSurfaces.get('market.overview').probes
+      .filter((probe: { id: string }) => probe.id.startsWith('market.movements.'))
+      .map((probe: { status: string }) => probe.status);
+    const update = async (loading: boolean) => {
+      mockState.detailsLoading = loading;
+      await act(async () => { tree.update(<Market />); });
+    };
+    expect(copy()).toContain('Loading');
+    await update(false);
+    expect(copy()).toContain('Movements unavailable');
+    expect(copy()).not.toContain('Loading');
+    expect(movementStatus()).toEqual(['error', 'error']);
+    expect(tree.root.findAllByType('BankMovesFeed')).toHaveLength(0);
+    const retry = tree.root.findAllByType('Button').find(node => node.props.title === 'Retry');
+    act(() => retry!.props.onPress!());
+    expect(mockState.ensureDetails).toHaveBeenLastCalledWith({ force: true, abandonInFlight: true });
+    await update(true);
+    expect(copy()).toContain('Loading');
+    expect(movementStatus()).toEqual(['pending', 'pending']);
+    expect(copy()).not.toContain('Movements unavailable');
+    gate.mockReturnValue(true);
+    project.mockResolvedValue(mockState.bankInsights);
+    mockEligibilityRevision++;
+    await update(false);
+    expect(tree.root.findAllByType('BankMovesFeed')).toHaveLength(1);
+    expect(copy()).not.toContain('Loading');
+  } finally { act(() => tree.unmount()); ready.mockRestore(); gate.mockRestore(); project.mockRestore(); }
+});
 
 test('Bank response navigation is available while overview filtering is still pending', async () => {
   readyCalendarState();
