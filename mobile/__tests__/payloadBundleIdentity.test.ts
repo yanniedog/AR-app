@@ -11,6 +11,37 @@ import { downloadInflate } from '../src/data/payload';
 jest.mock('../src/data/payload', () => ({ downloadInflate: jest.fn() }));
 beforeEach(() => (downloadInflate as jest.Mock).mockReset());
 
+// Independent Python json.dumps(sort_keys=True, separators=(',', ':')) vectors.
+// The producer uses floats even when a utilisation ratio rounds to a whole number.
+test.each([
+  [0.7999, '1013306778b5745df9e11fc7a992a9da005933406c0017fef751ca10b2499490'],
+  [1, 'cb07d2a5d194bbc4f02b6e7b70bc8a2ce4fd6c513746dca59760e4087f06a9e9'],
+  [0, '845efd6fe6d2ffa80e992a2837f3955b8cdbb5227af37e16de36cbfea4b6d556'],
+  [0.0001, '4f6c92ef8f9493d8be4e7c6eec4aab94bdd7abb6d57b082e38eb009cf1ee8ec7'],
+] as const)('binds published core budget ratios at %s', (ratio, expected) => {
+  const core_budget = {
+    utilization_target: 0.8, core_utilization: ratio, core_bytes: 838758,
+    within_utilization_target: ratio <= 0.8,
+  };
+  const manifest = Object.assign(structuredClone(historyManifest), { core_budget }) as Manifest;
+  expect(payloadBundleIdentity(manifest)).toBe(expected);
+  core_budget.utilization_target = 0.75;
+  expect(payloadBundleIdentity(manifest)).not.toBe(expected);
+});
+
+test('only the two core budget ratios admit decimals', () => {
+  for (const extra of [
+    { core_budget: { core_bytes: 1.5 } },
+    { core_budget: { core_utilization: Infinity } },
+    { core_budget: { utilization_target: NaN } },
+    { counts: { core_utilization: 0.8 } },
+  ]) {
+    const manifest = Object.assign(structuredClone(historyManifest), extra) as Manifest;
+    expect(() => payloadBundleIdentity(manifest)).toThrow('non_json_input');
+  }
+  expect(() => canonical({ core_utilization: 0.8 })).toThrow('non_json_input');
+});
+
 // Independent Python hashlib/json vectors over the existing real manifest's
 // canonical preimage. Malformed history remains verbatim; producer publication
 // rejects it, but it must not crash other independently validated capabilities.
