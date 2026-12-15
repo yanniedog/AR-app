@@ -360,6 +360,25 @@ test('the first page excludes explicit no-website rows from the matching core wh
   } finally { act(() => tree.unmount()); }
 });
 
+test('a browsable page does not publish a distribution until its catalogue is verified', () => {
+  const state = mockStore.getState();
+  const sha256 = 'a'.repeat(64);
+  mockStore.setState({ manifest: { run_date: state.core.run_date, files: { core: { sha256 }, details: { sha256 } } },
+    coreIntegrity: { core: state.core, coreSha256: sha256, runDate: state.core.run_date }, detailsLoading: true });
+  const verified = jest.spyOn(detailsCatalogue, 'verifiedCatalogueDetails').mockReturnValue(null);
+  const tree = mount();
+  try {
+    const preview = () => tree.root.findByProps({ word: 'Sort' }).props.graphic;
+    expect(tree.root.findByType('FlashList').props.data.length).toBeGreaterThan(0);
+    expect(preview()).toBeUndefined();
+    act(() => mockStore.setState({ details: { products: {} }, detailsLoading: false }));
+    expect(preview()).toBeUndefined();
+    verified.mockImplementation((_core, _integrity, _manifest, details) => details);
+    act(() => mockStore.setState({ details: { products: {} } }));
+    expect(preview()?.props.rows.length).toBeGreaterThan(0);
+  } finally { act(() => tree.unmount()); }
+});
+
 test('products without an external rate page are hidden by default and return when opted in', () => {
   const linkedKey = rows.find(row => row.rate_type === 'VARIABLE')!.product_key;
   mockStore.setState({ details: { products: Object.fromEntries(rows.map(row => [row.product_key,

@@ -1619,7 +1619,9 @@ export default function RatesWorkspace() {
       : sortLabel === 'Ongoing rate' ? uiLabel('Ongoing')
         : sortLabel === 'Headline rate' ? uiLabel('Headline')
           : sortLabel === 'Bank A–Z' ? uiLabel('Bank') : sortLabel;
-  const distribution = !searchPending && availability === 'listed' && resultRows.length > 0
+  // The first browsable page may precede the verified catalogue. Its lender
+  // page hints and comparison coverage cannot describe the full distribution.
+  const distribution = ratePageProducts && !searchPending && availability === 'listed' && resultRows.length > 0
     && !task.intentError && !publicPricing.error && !preparedResults.error
     ? { rows, section, deposit: depositRankMetric, mortgage: sortKey === 'comparison' ? 'comparison' as const : mortgageRateMetric,
         unverified: mortgageScope.unverifiedRows } : null;
