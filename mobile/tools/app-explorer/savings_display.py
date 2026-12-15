@@ -394,7 +394,7 @@ def select_precise_tier(row, rows, source, stem):
                     archive.writestr('button.xml', xml)
                     archive.writestr('button.png', adb('exec-out', 'screencap', '-p'))
                     tap(n)
-                    return
+                    return resource(bodies[0]), resource(n), n['bounds']
             forward = next((n for n in nodes if n.get('content-desc') == 'Next page' and
                             n.get('enabled') == 'true' and top < rect(n)[1] < rect(n)[3] < bottom), None)
             if forward:
@@ -408,6 +408,26 @@ def select_precise_tier(row, rows, source, stem):
                 adb('shell', 'input', 'swipe', x, str(top + height * 3 // 4), x, str(top + height // 2), '600')
         archive.writestr('timeout.xml', xml)
     raise ValueError('Could not select the exact published Savings product and tier: ' + repr(wanted))
+
+
+def unchanged_tier_button(nodes, origin):
+    """Retry a missed Android tap only on the original visible page, key, tier and bounds."""
+    page_id, button_id, bounds = origin
+    pages = [n for n in nodes if resource(n).startswith('published-deposit-tiers-')]
+    if len(pages) != 1 or resource(pages[0]) != page_id or pages[0].get('visible-to-user') == 'false':
+        return None
+    if any(resource(n).startswith('["rate-evidence",') or resource(n) == 'selected-offer-rate' for n in nodes):
+        return None
+    buttons = [n for n in nodes if resource(n) == button_id]
+    if len(buttons) != 1:
+        return None
+    button = buttons[0]
+    if (button.get('content-desc') != 'Product details' or button.get('clickable') != 'true' or
+            button.get('enabled') != 'true' or button.get('visible-to-user') == 'false' or button['bounds'] != bounds):
+        return None
+    left, top, right, bottom = rect(pages[0])
+    x, y, r, b = rect(button)
+    return button if left <= x < r <= right and top < y < b < bottom else None
 
 
 def verify_selected_precision(rows, source, out):
@@ -424,11 +444,23 @@ def verify_selected_precision(rows, source, out):
         key, tier = row['product_key'], row['rate_index']
         identity = ['rate-evidence', source['tag'], source['sha256'], 'Savings', key, tier]
         stem = evidence / f'{len(ledger) + 1:03d}'
-        select_precise_tier(row, rows, source, stem)
-        deadline = time.monotonic() + 90
+        origin = select_precise_tier(row, rows, source, stem)
+        start = time.monotonic()
+        deadline, retries = start + 90, 0
         while time.monotonic() < deadline:
             keyboard_hidden()
-            xml, _ = hierarchy()
+            xml, nodes = hierarchy()
+            if origin and retries < 2:
+                button = unchanged_tier_button(nodes, origin)
+                if button is None:
+                    # Once the source screen changes, never tap through to another route.
+                    origin = None
+                elif time.monotonic() - start >= 4 * (retries + 1):
+                    retries += 1
+                    stem.with_suffix(f'.retry-{retries}.xml').write_bytes(xml)
+                    tap(button)
+                    time.sleep(0.4)
+                    continue
             candidates = [n for n in ET.fromstring(xml).iter('node') if n.get('package') == PACKAGE and
                           n.get('resource-id', '').startswith('["rate-evidence",') and
                           json.loads(n.get('resource-id')) == identity]
@@ -449,7 +481,7 @@ def verify_selected_precision(rows, source, out):
         text = node.get('text', '')
         if not re.fullmatch(r'\d+(?:\.\d+)?%', text) or Decimal(text[:-1]) != amount:
             raise ValueError('Selected deposit differs from the published precise rate: ' + repr((identity, text, amount)))
-        ledger.append(dict(identity=identity, rate=text, expected=str(amount)))
+        ledger.append(dict(identity=identity, rate=text, expected=str(amount), tapRetries=retries))
     (evidence / 'observed.json').write_text(json.dumps(ledger, indent=2), encoding='utf-8')
 
 
@@ -515,11 +547,19 @@ def verify(args):
                     transition_waits += 1
                     labels = ('Next page', 'Page ' + str(next_page))
                     label = labels[transition_waits % 2]
-                    control = next((n for n in nodes if n['content-desc'] == label and n['enabled'] == 'true'), None)
+                    left, top, right, bottom = rect(lists[0])
+                    controls = [n for n in nodes if n['content-desc'] in labels and n['enabled'] == 'true'
+                                and n.get('visible-to-user') != 'false' and top <= rect(n)[1] < rect(n)[3] <= bottom]
+                    control = next((n for n in controls if n['content-desc'] == label), None)
                     if control:
-                        x, y, r, b = rect(control)
-                        adb('shell', 'input', 'tap', str((x + r) // 2), str((y + b) // 2))
-                        time.sleep(min(4, transition_waits))
+                        tap(control)
+                    elif not controls and transition_waits >= 2:
+                        # Late balance and term facts can push the footer below the viewport.
+                        # Reacquire it on this same page without crediting a single new tier.
+                        x, height = (left + right) // 2, bottom - top
+                        adb('shell', 'input', 'swipe', str(x), str(top + height * 4 // 5),
+                            str(x), str(top + height // 4), '1000')
+                    time.sleep(min(4, transition_waits))
                     continue
                 if current_page != next_page:
                     raise ValueError(f'Expected page {next_page}, observed {current_page}')
