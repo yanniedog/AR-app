@@ -53,7 +53,7 @@ import { FLASH_LIST_DRAW_DISTANCE, FLASH_LIST_VIEWABILITY_CONFIG } from '../../l
 import { useIsFocused, useNavigation } from '@react-navigation/native';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Alert, Platform, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Alert, Keyboard, Platform, ScrollView, StyleSheet, useWindowDimensions, View, type LayoutChangeEvent } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { FilterSheet } from '../../components/FilterSheet';
@@ -167,16 +167,50 @@ const SearchProductRow = React.memo(function SearchProductRow({ row, section, se
     onLogoRenderStateChange={onLogoRenderStateChange} selectMode={selectMode} selected={selected} onPress={onPress} />;
 });
 
+const STACKED_CONTROLS_PERCENT = 60;
+
 export default function RatesWorkspace() {
   const theme = useTheme();
   const isFocused = useIsFocused();
   const sheetNavigation = useNavigation();
-  const { width, height, fontScale } = useWindowDimensions();
+  const { width: windowWidth, fontScale } = useWindowDimensions();
   const insets = useSafeAreaInsets();
-  const landscape = Platform.OS === 'android' && width > height;
-  const contentWidth = landscape ? width - insets.left - insets.right : width;
-  // In landscape, give the controls their own scroll area beside the results.
-  const controlsWidth = landscape ? Math.min(360, Math.round(contentWidth * 0.44)) : width;
+  // The Android window can still describe the previous orientation when this
+  // tab is reattached. Only the laid-out workspace can grant a second column.
+  const [frame, setFrame] = useState<{ width: number; height: number } | null>(null);
+  const workspace = useRef<View>(null);
+  const frameRevision = useRef(0);
+  const [keyboardOverlap, setKeyboardOverlap] = useState(0);
+  // Edge-to-edge Android may overlay the list without resizing the tab.
+  // Subtract only the covered part of this workspace, excluding the tab bar
+  // and any space Android already removed when it resized the window.
+  useLayoutEffect(() => {
+    if (Platform.OS !== 'android' || !frame || !isFocused) {
+      setKeyboardOverlap(0);
+      return;
+    }
+    let revision = 0;
+    const update = (top?: number) => {
+      const current = ++revision;
+      if (!top) { setKeyboardOverlap(0); return; }
+      workspace.current?.measure((_x, _y, _width, height, _pageX, pageY) => {
+        if (revision !== current) return;
+        setKeyboardOverlap(top > pageY ? Math.max(0, pageY + height - top) : 0);
+      });
+    };
+    const show = Keyboard.addListener('keyboardDidShow', event => update(event.endCoordinates.screenY));
+    const hide = Keyboard.addListener('keyboardDidHide', () => update());
+    update(Keyboard.metrics()?.screenY);
+    return () => { revision++; show.remove(); hide.remove(); };
+  }, [frame, isFocused]);
+  const [controlsHeight, setControlsHeight] = useState(0);
+  const width = frame?.width ?? windowWidth;
+  const availableWidth = width - insets.left - insets.right;
+  // At 600 dp the controls get 264 dp and the results retain at least 336 dp.
+  const split = Platform.OS === 'android' && isFocused && frame !== null && availableWidth >= 600 && availableWidth > frame.height;
+  const controlsWidth = split ? Math.min(360, availableWidth * 0.44) : width;
+  const resultsWidth = split ? availableWidth - controlsWidth : width;
+  const scrollControls = split || (frame !== null && controlsHeight > (frame.height - keyboardOverlap) * STACKED_CONTROLS_PERCENT / 100);
   const params = useLocalSearchParams() as RatesRouteParams;
   const intentKey = ratesIntentKey(params);
   const session = useRatesSession();
@@ -1147,6 +1181,35 @@ export default function RatesWorkspace() {
     }
   }, [emptyCommit, listRevision, pageRows.length, searchPending]);
   const listReadiness = useVirtualizedListReadiness(listRevision, pageRows.length);
+  const { onRevisionLayout } = listReadiness;
+  const recordFrame = useCallback((width: number, height: number) => {
+    frameRevision.current++;
+    if (sheetNavigation.isFocused?.() === false) return;
+    setFrame(previous => {
+      if (!(width > 0 && height > 0)) return null;
+      return previous?.width === width && previous.height === height ? previous : { width, height };
+    });
+  }, [sheetNavigation]);
+  // Frozen tabs can miss the blur render. Invalidate the old split immediately,
+  // then measure on return even if the size hasn't changed enough for onLayout.
+  useLayoutEffect(() => {
+    if (Platform.OS !== 'android') return;
+    return sheetNavigation.addListener?.('blur', () => {
+      frameRevision.current++;
+      setFrame(null);
+    });
+  }, [sheetNavigation]);
+  useFocusMeasurement(sheetNavigation, Platform.OS === 'android', () => {
+    const revision = ++frameRevision.current;
+    workspace.current?.measure((_x, _y, width, height) => {
+      if (revision === frameRevision.current && workspace.current) recordFrame(width, height);
+    });
+  });
+  const measureWorkspace = useCallback((event: LayoutChangeEvent) => {
+    const { width, height } = event.nativeEvent.layout;
+    recordFrame(width, height);
+    onRevisionLayout();
+  }, [recordFrame, onRevisionLayout]);
   const measuredVisibility = useRef(listReadiness.measuredVisibleCount);
   measuredVisibility.current = listReadiness.measuredVisibleCount;
   const { onCommitLayoutEffect: markListCommit, onLoad: markListLoad, onViewableItemsChanged: markListViewability } = listReadiness;
@@ -1551,9 +1614,14 @@ export default function RatesWorkspace() {
   return (
     <Screen>
       <Stack.Screen options={{ title: 'Rates' }} />
-      <View style={landscape ? { flex: 1, flexDirection: 'row', paddingLeft: insets.left, paddingRight: insets.right } : { flex: 1 }} onLayout={listReadiness.onRevisionLayout}>
-        <ScrollView style={landscape ? { flexGrow: 0, width: controlsWidth } : { flexGrow: 0, flexShrink: 0 }}
-          scrollEnabled={landscape} keyboardShouldPersistTaps="handled"
+      <View ref={workspace} testID="rates-workspace" onLayout={measureWorkspace}
+        style={{ flex: 1, flexDirection: split ? 'row' : 'column', paddingBottom: keyboardOverlap,
+          paddingLeft: split ? insets.left : 0, paddingRight: split ? insets.right : 0 }}>
+        <ScrollView testID="rates-controls-scroll"
+          style={{ flexGrow: 0, flexShrink: 0, width: split ? '44%' : '100%',
+            maxWidth: split ? 360 : '100%', maxHeight: split ? '100%' : `${STACKED_CONTROLS_PERCENT}%` }}
+          scrollEnabled={scrollControls} onContentSizeChange={(_, height) => setControlsHeight(height)}
+          alwaysBounceVertical={false} keyboardShouldPersistTaps="handled"
           contentContainerStyle={{ ...screenScrollContentStyle(theme, 0, controlsWidth), paddingTop: 8, paddingBottom: 8 }}>
           <View testID="rates-task-controls" style={{ gap: 8 }}>
             <SegmentedControl options={sectionOptions} value={section} onChange={changeSection} />
@@ -1567,7 +1635,7 @@ export default function RatesWorkspace() {
                 title={uiJoin('All published products', ' · ', uiCount(depositProductCount))}
                 onPress={() => router.push({ pathname: '/catalogue', params: { section, view: 'published' } })} /> : null}
             </Row>
-            <Row gap={2} style={{ flexWrap: 'wrap', justifyContent: 'space-between' }}>
+            <Row gap={2} style={{ flexWrap: 'wrap', columnGap: controlsWidth >= 360 ? 16 : 6, justifyContent: 'space-evenly' }}>
               <IconAction icon="options" word="Filter" label={uiLabel('Filter')} badge={filterCount || undefined}
                 accessibilityLabel={filterCount ? uiJoin('Temporary filters', ' (', uiCount(filterCount), ')') : uiLabel('Temporary filters')}
                 accessibilityState={{ expanded: filterOpen }} active={filterCount > 0} onPress={() => openFilters(false)} />
@@ -1676,7 +1744,7 @@ export default function RatesWorkspace() {
           }}
           scrollEventThrottle={64}
           contentContainerStyle={{
-            ...screenScrollContentStyle(theme, 0, landscape ? contentWidth - controlsWidth : width),
+            ...screenScrollContentStyle(theme, 0, resultsWidth),
             // Fixed task controls own their spacing; rows stay adjacent.
             gap: 0,
             paddingTop: 0,
