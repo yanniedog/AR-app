@@ -13,6 +13,9 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from rate_movement_claims import CHANGE, verify_advertised_metric
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'scripts'))
+from market_launch_evidence import RATES_FROM_MARKET, market_launch_observation
+
 from retail_rates import corroborate_payment_conflicts, retail_checks
 from tcu_disclosures import ACCOUNTS as TCU_ACCOUNTS, current_disclosures
 from rate_sources import DELIVERY, REGISTER, bank_receipt, edition, fetch, financial_brands, normal, number, published_source_digest
@@ -46,9 +49,9 @@ def rate_checkpoint_plan(steps):
     # The normal session opens Market first; its explicit next action opens
     # Rates. Older captures and protected paired sessions instead use the
     # historical open-app name for a real priced Mortgage checkpoint.
-    for name in ('open app', 'open Rates from Market', 'scroll rates 1', 'scroll rates 2', 'scroll rates back',
+    for name in ('open app', RATES_FROM_MARKET, 'scroll rates 1', 'scroll rates 2', 'scroll rates back',
                  'switch to home loans', 'restore rates list after scrolls'):
-        if name in steps and not (name == 'open app' and 'open Rates from Market' in steps):
+        if name in steps and not (name == 'open app' and RATES_FROM_MARKET in steps):
             checkpoints[name] = ('Mortgage', 'Home loans')
     return checkpoints
 
@@ -56,32 +59,12 @@ def rate_checkpoint_plan(steps):
 def market_launch_checkpoint(directory, steps):
     # Do not infer this mode from a missing product or a Market-like label.
     # It is selected only for the explicitly named Market-to-Rates journey.
-    if 'open Rates from Market' not in steps:
+    if RATES_FROM_MARKET not in steps:
         return None
     step = steps.get('open app', {})
     path = directory / 'ui' / (step.get('slug', '') + '.nodes.json')
     capture = json.loads(path.read_text()) if path.is_file() else None
     return market_launch_observation(capture, step)
-
-
-def market_launch_observation(capture, step):
-    receipt = dict(step=step.get('name', 'open app'), capture=step.get('slug'), expectedHeader='Market',
-                   observedHeaders=[], missingActions=[], errors=[])
-    if capture is None:
-        receipt['errors'].append('Market launch hierarchy missing')
-        return receipt
-    nodes = [n for n in capture['nodes'] if visible(n, capture['size'], step.get('keyboardBounds'))]
-    receipt['observedHeaders'] = sorted({n['text'] for n in nodes
-        if n['cls'] == 'View' and not n['clickable'] and n['text'] in ('Rates', 'Saved', 'Market')})
-    if receipt['observedHeaders'] != ['Market']:
-        receipt['errors'].append('Market launch destination differs or is absent')
-    actions = {n['desc'] for n in nodes if n['cls'] == 'Button' and n['clickable']}
-    receipt['missingActions'] = sorted({'Bank response', 'Bank rates', 'Bank behaviour'} - actions)
-    if receipt['missingActions']:
-        receipt['errors'].append('Market launch actions missing')
-    if step.get('error'):
-        receipt['errors'].append(step['error'])
-    return receipt
 
 
 def catalog(core):

@@ -1,5 +1,6 @@
 import gzip
 import hashlib
+import io
 import importlib
 import json
 from pathlib import Path
@@ -7,6 +8,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import zipfile
 from copy import deepcopy
 from unittest.mock import Mock, patch
 from urllib.parse import unquote
@@ -631,10 +633,68 @@ class MarketLaunchCheckpoint(unittest.TestCase):
         observed = market_launch_observation(rates, self.steps['open Rates from Market'])
         self.assertEqual(observed['observedHeaders'], ['Rates'])
         self.assertIn('Market launch destination differs or is absent', observed['errors'])
-        self.assertTrue(observed['missingActions'])
-        # Use the real step receipt without its hierarchy.
-        self.assertEqual(market_launch_checkpoint(self.directory / 'ui', self.steps)['errors'],
-                         ['Market launch hierarchy missing'])
+        self.assertEqual(observed['missingActions'], ['Bank behaviour', 'Bank rates', 'Bank response', 'Trends'])
+        with tempfile.TemporaryDirectory() as folder:
+            # Mirror the report layout while retaining only the real Rates capture.
+            directory = Path(folder)
+            (directory / 'ui').mkdir()
+            source = self.directory / 'ui/002-open-rates-from-market.nodes.json'
+            (directory / 'ui' / source.name).write_bytes(source.read_bytes())
+            self.assertEqual(market_launch_checkpoint(directory, self.steps)['errors'],
+                             ['Market launch hierarchy missing'])
+
+    def test_release_readers_require_the_native_market_receipt_and_keep_priced_rates(self):
+        from rate_evidence import market_launch_checkpoint, market_launch_observation
+        fixture = json.loads((self.directory / 'priced-evidence.json').read_text())
+        evidence = {key: fixture[key] for key in ('checkpoints', 'movements')}
+        evidence['marketLaunch'] = market_launch_checkpoint(self.directory, self.steps)
+        reader = Path(__file__).resolve().parents[3] / 'scripts/read-released-apk-evidence.py'
+        launch_name = 'ui/001-open-app.nodes.json'
+        launch = json.loads((self.directory / launch_name).read_text())
+        rates = (self.directory / 'ui/002-open-rates-from-market.nodes.json').read_bytes()
+        report = (self.directory / 'steps.json').read_bytes()
+
+        def run(capture, *mode, retained_evidence=evidence):
+            raw = io.BytesIO()
+            with zipfile.ZipFile(raw, 'w') as archive:
+                archive.writestr('run.json', json.dumps(fixture['run']))
+                archive.writestr('report.json', report)
+                archive.writestr('rate-evidence.json', json.dumps(retained_evidence))
+                for name in ('002-open-rates-from-market', '056-verify-macquarie-result'):
+                    member = 'ui/' + name + '.nodes.json'
+                    archive.write(self.directory / member, member)
+                if capture is not None:
+                    archive.writestr(launch_name, capture)
+            data = raw.getvalue()
+            return subprocess.run([sys.executable, str(reader), 'sha256:' + hashlib.sha256(data).hexdigest(), *mode],
+                                  input=data, capture_output=True)
+
+        actual = (self.directory / launch_name).read_bytes()
+        result = run(actual, 'released-movement')
+        self.assertEqual(result.returncode, 0, result.stderr.decode())
+        proof = json.loads(result.stdout)['evidence']
+        self.assertTrue(proof['completeCheckpoints'])
+        self.assertGreater(proof['movementProof']['historicalMovements'], 0)
+
+        bad_captures = [None, rates]
+        for action in ('Bank behaviour', 'Bank rates', 'Bank response', 'Trends'):
+            # Withhold one observed action from the original hierarchy.
+            filtered = {**launch, 'nodes': [n for n in launch['nodes'] if n['desc'] != action]}
+            observed = market_launch_observation(filtered, self.steps['open app'])
+            self.assertEqual(observed['missingActions'], [action])
+            self.assertIn('Market launch actions missing', observed['errors'])
+            bad_captures.append(json.dumps(filtered))
+        for capture in bad_captures:
+            result = run(capture)
+            self.assertEqual(result.returncode, 0, result.stderr.decode())
+            self.assertFalse(json.loads(result.stdout)['evidence']['completeCheckpoints'])
+            self.assertNotEqual(run(capture, 'released-movement').returncode, 0)
+        missing_rates = {**evidence, 'checkpoints': [
+            c for c in evidence['checkpoints'] if c['step'] != 'open Rates from Market'
+        ]}
+        result = run(actual, retained_evidence=missing_rates)
+        self.assertEqual(result.returncode, 0, result.stderr.decode())
+        self.assertFalse(json.loads(result.stdout)['evidence']['completeCheckpoints'])
 
     def test_protected_paired_financial_session_retains_real_open_app_rates_checkpoint(self):
         from rate_evidence import market_launch_checkpoint, rate_checkpoint_plan

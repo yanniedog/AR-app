@@ -29,7 +29,7 @@ export function rateSummary(dir) {
   }
   if (r.marketLaunch) {
     if (r.marketLaunch.errors.length) lines.push(`- Market launch: ${r.marketLaunch.errors.join(', ')}`);
-    else lines.push('- Market launch: destination and actions verified (first priced Rates checkpoint measured separately).');
+    else lines.push('- Market launch: destination and launch controls verified (first priced Rates checkpoint measured separately).');
   }
   return [...lines, ''];
 }

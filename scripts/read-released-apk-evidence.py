@@ -6,6 +6,7 @@ import sys
 import zipfile
 from collections import Counter
 
+from market_launch_evidence import verified_market_launch
 from rate_movement_observations import released_witnesses
 
 MAX_ARCHIVE = 64 * 1024 * 1024
@@ -40,10 +41,13 @@ def main():
             return
         receipt = report('run.json')
         evidence = report('rate-evidence.json')
+        steps = report('report.json')['steps'] if 'report.json' in archive.namelist() else []
+        def read_capture(slug):
+            return report('ui/' + slug + '.nodes.json')
+
         movement_proof = None
         if len(sys.argv) > 2 and sys.argv[2] == 'released-movement':
-            movement_proof = released_witnesses(evidence, report('report.json')['steps'],
-                                                lambda slug: report('ui/' + slug + '.nodes.json'))
+            movement_proof = released_witnesses(evidence, steps, read_capture)
         summaries = ('rowStates', 'movementStates', 'bankProductStates', 'bankRowStates', 'retailStates')
         coverage = {key: evidence.get(key) for key in summaries}
         coverage['quoteStates'] = dict(Counter(quote.get('state', 'unknown') for quote in evidence.get('quotes', [])))
@@ -61,10 +65,7 @@ def main():
             'captureBinding': evidence.get('captureBinding'),
             'completeCheckpoints': bool(evidence.get('checkpoints')) and all(
                 check.get('errors') == [] and bool(check.get('rows')) for check in evidence['checkpoints'])
-                and ('marketLaunch' not in evidence or (
-                    evidence['marketLaunch'].get('errors') == [] and
-                    evidence['marketLaunch'].get('observedHeaders') == ['Market'] and
-                    evidence['marketLaunch'].get('missingActions') == [])),
+                and verified_market_launch(evidence, steps, read_capture),
         })))
 
 
