@@ -899,17 +899,49 @@ test('rotating Android keeps the results and search input mounted beside scrolla
     const controlsScroll = tree.root.findAllByType(ScrollView).find((node: any) =>
       node.findAllByProps({ testID: 'rates-task-controls' }).length > 0,
     );
-    expect(controlsScroll?.props.scrollEnabled).toBe(false);
+    const frame = () => tree.root.findByProps({ testID: 'rates-workspace' }).props;
+    const measure = (width: number, height: number) => act(() => {
+      frame().onLayout({ nativeEvent: { layout: { x: 0, y: 0, width, height } } });
+    });
+    const stacked = () => {
+      expect(frame().style.flexDirection).toBe('column');
+      expect(StyleSheet.flatten(controlsScroll.props.style)).toMatchObject({
+        width: '100%', maxWidth: '100%', maxHeight: '60%',
+      });
+      expect(tree.root.findByType('FlashList' as any)).toBe(list);
+      expect(tree.root.findByType('SearchBar' as any)).toBe(input);
+    };
+    expect(controlsScroll.props.scrollEnabled).toBe(false);
+    stacked();
+    measure(411, 780);
+    act(() => controlsScroll.props.onContentSizeChange(411, 280));
+    stacked();
 
     mockDimensions = { ...mockDimensions, width: 914, height: 411 };
     act(() => tree.update(<Search />));
+    stacked(); // A window event alone cannot consume the list's width.
+    measure(914, 278);
+    expect(frame().style.flexDirection).toBe('row');
     expect(controlsScroll?.props.scrollEnabled).toBe(true);
-    expect(StyleSheet.flatten(controlsScroll?.props.style).width).toBeLessThan(mockDimensions.width);
+    expect(StyleSheet.flatten(controlsScroll.props.style)).toMatchObject({ width: '44%', maxWidth: 360 });
     expect(tree.root.findByType('FlashList' as any)).toBe(list);
     expect(tree.root.findByType('SearchBar' as any)).toBe(input);
 
+    // Rotate back with stale landscape dimensions and then open the keyboard.
+    measure(575, 1280);
+    stacked();
+    expect(controlsScroll.props.scrollEnabled).toBe(false);
+    measure(411, 250);
+    stacked();
+    expect(controlsScroll.props.scrollEnabled).toBe(true);
+    measure(720, 380);
+    expect(frame().style.flexDirection).toBe('row');
+    measure(0, 0);
+    stacked();
+    measure(411, 780);
     mockDimensions = { ...mockDimensions, width: 411, height: 914 };
     act(() => tree.update(<Search />));
+    stacked();
     expect(controlsScroll?.props.scrollEnabled).toBe(false);
     expect(tree.root.findByType('FlashList' as any)).toBe(list);
   } finally {
