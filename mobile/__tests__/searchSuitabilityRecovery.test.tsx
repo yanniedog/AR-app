@@ -1,6 +1,6 @@
 import * as drillDiagnostics from '../src/lib/degradationLog';
 import React from 'react';
-import { Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { DeviceEventEmitter, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { EMPTY_FILTERS } from '../src/data/selectors';
 import type { RateRow } from '../src/types';
 import TestRenderer, { act } from 'react-test-renderer';
@@ -965,6 +965,49 @@ test('rotating Android keeps the results and search input mounted beside scrolla
     stacked();
     expect(controlsScroll?.props.scrollEnabled).toBe(false);
     expect(tree.root.findByType('FlashList' as any)).toBe(list);
+  } finally {
+    if (tree) act(() => tree.unmount());
+    platform.restore();
+  }
+});
+
+test('a 320 dp Android phone reserves visible price space above an overlaid keyboard', () => {
+  const platform = jest.replaceProperty(Platform, 'OS', 'android');
+  const measurements: Parameters<View['measure']>[0][] = [];
+  jest.spyOn(View.prototype, 'measure').mockImplementation(function (this: View, callback) {
+    if (this.props.testID === 'rates-workspace') measurements.push(callback);
+  });
+  let tree: any;
+  try {
+    act(() => { tree = TestRenderer.create(<Search />); });
+    const list = tree.root.findByType('FlashList' as any);
+    const input = tree.root.findByType('SearchBar' as any);
+    const frame = () => tree.root.findByProps({ testID: 'rates-workspace' }).props;
+    const controls = () => tree.root.findByProps({ testID: 'rates-controls-scroll' }).props;
+    const show = () => act(() => {
+      DeviceEventEmitter.emit('keyboardDidShow', { endCoordinates: { screenY: 419, height: 294, width: 320, screenX: 0 } });
+    });
+    const hide = () => act(() => { DeviceEventEmitter.emit('keyboardDidHide', {}); });
+    act(() => {
+      frame().onLayout({ nativeEvent: { layout: { width: 320, height: 498 } } });
+      controls().onContentSizeChange(320, 283);
+    });
+    expect(controls().scrollEnabled).toBe(false);
+    show();
+    act(() => measurements.shift()!(0, 0, 320, 498, 0, 88));
+    expect(frame().style).toMatchObject({ flexDirection: 'column', paddingBottom: 167 });
+    expect(controls().scrollEnabled).toBe(true);
+    // If Android has already resized the viewport, there is no overlap.
+    show();
+    act(() => measurements.shift()!(0, 0, 320, 331, 0, 88));
+    expect(frame().style.paddingBottom).toBe(0);
+    show();
+    hide();
+    act(() => measurements.shift()!(0, 0, 320, 498, 0, 88));
+    expect(frame().style.paddingBottom).toBe(0);
+    expect(controls().scrollEnabled).toBe(false);
+    expect(tree.root.findByType('FlashList' as any)).toBe(list);
+    expect(tree.root.findByType('SearchBar' as any)).toBe(input);
   } finally {
     if (tree) act(() => tree.unmount());
     platform.restore();

@@ -53,7 +53,7 @@ import { FLASH_LIST_DRAW_DISTANCE, FLASH_LIST_VIEWABILITY_CONFIG } from '../../l
 import { useIsFocused, useNavigation } from '@react-navigation/native';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Alert, Platform, ScrollView, StyleSheet, useWindowDimensions, View, type LayoutChangeEvent } from 'react-native';
+import { Alert, Keyboard, Platform, ScrollView, StyleSheet, useWindowDimensions, View, type LayoutChangeEvent } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { FilterSheet } from '../../components/FilterSheet';
@@ -180,6 +180,29 @@ export default function RatesWorkspace() {
   const [frame, setFrame] = useState<{ width: number; height: number } | null>(null);
   const workspace = useRef<View>(null);
   const frameRevision = useRef(0);
+  const [keyboardOverlap, setKeyboardOverlap] = useState(0);
+  // Edge-to-edge Android may overlay the list without resizing the tab.
+  // Subtract only the covered part of this workspace, excluding the tab bar
+  // and any space Android already removed when it resized the window.
+  useLayoutEffect(() => {
+    if (Platform.OS !== 'android' || !frame || !isFocused) {
+      setKeyboardOverlap(0);
+      return;
+    }
+    let revision = 0;
+    const update = (top?: number) => {
+      const current = ++revision;
+      if (!top) { setKeyboardOverlap(0); return; }
+      workspace.current?.measure((_x, _y, _width, height, _pageX, pageY) => {
+        if (revision !== current) return;
+        setKeyboardOverlap(top > pageY ? Math.max(0, pageY + height - top) : 0);
+      });
+    };
+    const show = Keyboard.addListener('keyboardDidShow', event => update(event.endCoordinates.screenY));
+    const hide = Keyboard.addListener('keyboardDidHide', () => update());
+    update(Keyboard.metrics()?.screenY);
+    return () => { revision++; show.remove(); hide.remove(); };
+  }, [frame, isFocused]);
   const [controlsHeight, setControlsHeight] = useState(0);
   const width = frame?.width ?? windowWidth;
   const availableWidth = width - insets.left - insets.right;
@@ -187,7 +210,7 @@ export default function RatesWorkspace() {
   const split = Platform.OS === 'android' && isFocused && frame !== null && availableWidth >= 600 && availableWidth > frame.height;
   const controlsWidth = split ? Math.min(360, availableWidth * 0.44) : width;
   const resultsWidth = split ? availableWidth - controlsWidth : width;
-  const scrollControls = split || (frame !== null && controlsHeight > frame.height * STACKED_CONTROLS_PERCENT / 100);
+  const scrollControls = split || (frame !== null && controlsHeight > (frame.height - keyboardOverlap) * STACKED_CONTROLS_PERCENT / 100);
   const params = useLocalSearchParams() as RatesRouteParams;
   const intentKey = ratesIntentKey(params);
   const session = useRatesSession();
@@ -1592,7 +1615,7 @@ export default function RatesWorkspace() {
     <Screen>
       <Stack.Screen options={{ title: 'Rates' }} />
       <View ref={workspace} testID="rates-workspace" onLayout={measureWorkspace}
-        style={{ flex: 1, flexDirection: split ? 'row' : 'column',
+        style={{ flex: 1, flexDirection: split ? 'row' : 'column', paddingBottom: keyboardOverlap,
           paddingLeft: split ? insets.left : 0, paddingRight: split ? insets.right : 0 }}>
         <ScrollView testID="rates-controls-scroll"
           style={{ flexGrow: 0, flexShrink: 0, width: split ? '44%' : '100%',
