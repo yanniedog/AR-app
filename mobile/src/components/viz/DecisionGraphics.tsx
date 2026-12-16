@@ -132,7 +132,34 @@ export function SwitchTrace({ result }: { result: NonNullable<ReturnType<typeof 
 }
 
 type Route = NonNullable<NonNullable<ReturnType<typeof bestCycle>>['best']>;
-type TransferEvent = { title: UiCopy; date: string; figure: UiCopy; earning?: string; deadline?: string; returned?: boolean };
+type TransferEvent = { title: UiCopy; date: string; figure: UiCopy; earning?: string; deadline?: string; returned?: boolean; gain?: number };
+
+// Keep every trip and cost fixed. Only remove the selected reward. At a
+// reserve or transit event show the downside if no reward qualifies.
+function RewardExposure({ plan, gain }: { plan: Route; gain?: number }) {
+  const missed = plan.net - (gain ?? plan.gross);
+  const left = plan.net - plan.gross;
+  const span = Math.max(1, plan.gross);
+  const zero = -left / span;
+  const bars = [
+    { label: 'Full net', value: plan.net, color: ink.marker },
+    { label: gain == null ? 'Net without bonuses' : 'Net without this bonus', value: missed, color: ink.primary },
+  ] as const;
+  return <View style={{ gap: 4, marginTop: 6 }}>
+    {bars.map(bar => <View key={bar.label} style={{ gap: 4 }}>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', flexWrap: 'wrap', gap: 4 }}>
+        <AppText variant="tiny" style={{ color: ink.helper }}>{uiLabel(bar.label)}</AppText>
+        <AppText variant="small" weight="700" style={{ color: bar.color }}>{money(bar.value)}</AppText>
+      </View>
+      <View style={{ height: 6, backgroundColor: ink.rail, borderRadius: 3 }}>
+        <View style={{ height: 6, position: 'absolute', borderRadius: 3, backgroundColor: bar.color,
+          left: `${100 * (Math.min(0, bar.value) - left) / span}%`, width: `${100 * Math.abs(bar.value) / span}%` }} />
+        <View style={{ height: 10, width: 2, position: 'absolute', left: `${100 * zero}%`, top: -2, marginLeft: -1, backgroundColor: ink.helper }} />
+      </View>
+    </View>)}
+    <AppText variant="tiny" style={{ color: ink.helper }}>{uiLabel('Costs unchanged')}</AppText>
+  </View>;
+}
 
 /** A full month, including the unused days. Land only on actual settlements.
  * Adjacent trips share a return and departure day. No phantom day in between. */
@@ -145,7 +172,8 @@ function SettlementMonth({ plan, route }: { plan: Route; route: TransferEvent[] 
   const x = (day: number) => 9 + 302 * (day - 1) / (days - 1);
   const points = route.map(event => x(Number(event.date.slice(-2))));
   const cursor = points[index]!;
-  const value = uiJoin(uiDate(selected.date), ' · ', selected.title, ' · ', selected.figure);
+  const value = uiJoin(uiDate(selected.date), ' · ', selected.title, ' · ', selected.figure, ' · ',
+    selected.gain == null ? 'Net without bonuses' : 'Net without this bonus', ' · ', money(plan.net - (selected.gain ?? plan.gross)));
   return <View style={{ backgroundColor: ink.fill, borderRadius: 14, padding: 12, gap: 4 }}>
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: 4 }}>
       <AppText variant="small" style={{ color: ink.helper }}>{uiLabel('Transfer plan')}</AppText>
@@ -169,6 +197,7 @@ function SettlementMonth({ plan, route }: { plan: Route; route: TransferEvent[] 
     </View>
     <AppText weight="700" style={{ color: ink.primary }}>{selected.title}</AppText>
     <AppText variant="small" style={{ color: ink.primary }}>{selected.figure}</AppText>
+    <RewardExposure plan={plan} gain={selected.gain} />
   </View>;
 }
 
@@ -178,7 +207,7 @@ export function TransferTrace({ plan }: { plan: Route }) {
   const route: TransferEvent[] = [
     { title: uiLabel('External reserve'), date: plan.out, figure: money(plan.schedule[0]!.amount) },
     ...plan.schedule.flatMap(s => [{ title: linkedAccount(s.bank),
-      date: s.arrival, figure: uiJoin(money(s.amount), ' · ', 'Gross bonus', ' ', money(s.gain)), earning: s.earning, deadline: s.deadline },
+      date: s.arrival, figure: uiJoin(money(s.amount), ' · ', 'Gross bonus', ' ', money(s.gain)), earning: s.earning, deadline: s.deadline, gain: s.gain },
       ...(s.via ? [{ title: uiLabel('MyState Glide'), date: s.via, figure: uiJoin('Internal transfer', ' · ', money(s.amount)) }] : []),
       ...(s.returnOn ? [{ title: uiLabel(s.bank === 'judo' ? 'Nominated reserve' : 'Return transfer'),
         date: s.returnOn, figure: money(s.amount), returned: true }] : [])]),

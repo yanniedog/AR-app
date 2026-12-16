@@ -23,6 +23,8 @@ import type { CurrentProductOption } from '../data/scenarioCatalog';
 
 /** Reviewed actions, field names, statuses and fact units. Never explanatory prose. */
 export const UI_LABELS = [
+  'Use both rates', 'Use bonus only', 'With bonus (%)', 'Without bonus (%)', 'No increase',
+  'Net without this bonus', 'Net without bonuses', 'Full net', 'Costs unchanged',
   'Terms and conditions', 'Bundle', 'Supporting document', 'Show checks', 'Hide checks', 'Document',
   'Rate references', 'Split loan', 'Lenders mortgage insurance', 'Loan top-up',
   'No monthly account keeping fee', 'No account keeping fee', 'Weekly, fortnightly or monthly',

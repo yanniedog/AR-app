@@ -161,8 +161,23 @@ test('the monthly route needs explicit confirmation and five transactions, and t
     const calendar = () => tree.root.findAllByProps({ testID: 'settlement-month' })
       .find(node => node.props.accessibilityRole === 'adjustable')!.props;
     expect(calendar().accessibilityValue.text).toMatch(/5 Jan 2027.*Return transfer/);
+    expect(calendar().accessibilityValue.text).toContain('Net without bonuses · -$0.44');
     act(() => calendar().onAccessibilityAction({ nativeEvent: { actionName: 'decrement' } }));
     expect(calendar().accessibilityValue.text).toMatch(/3 Jan 2027.*BOQ Everyday/);
+    expect(calendar().accessibilityValue.text).toContain('Net without this bonus · -$0.44');
+    const original = calendar().accessibilityValue.text;
+    press('Use both rates');
+    edit('With bonus (%)', '5.125');
+    expect(route()).toHaveLength(0);
+    edit('Without bonus (%)', '5.125');
+    expect(route()).toHaveLength(0);
+    edit('Without bonus (%)', '6');
+    expect(route()).toHaveLength(0);
+    edit('Without bonus (%)', '0.125');
+    act(() => calendar().onAccessibilityAction({ nativeEvent: { actionName: 'decrement' } }));
+    expect(calendar().accessibilityValue.text).toBe(original);
+    press('Use bonus only');
+    expect(calendar().accessibilityValue.text).toBe(original);
     edit('Slowest transfer (days)', '3');
     expect(calendar().accessibilityValue.text).toMatch(/7 Jan 2027.*Return transfer/);
     edit('Extra account costs', '500');

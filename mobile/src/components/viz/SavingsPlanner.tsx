@@ -9,7 +9,7 @@ import { amountUnits, bestCycle, missedBonusRange, switchEstimate, type BonusSto
 import { makeSavedRateRef, type ResolvedSavedRate } from '../../data/savedRates';
 import { openProduct } from '../../lib/nav';
 import { useHobartDay } from '../../hooks/useHobartDay';
-import { uiCount, uiDate, uiInputNumber, uiJoin, uiLabel, uiProductName, uiProviderName, type UiCopy } from '../../lib/uiCopy';
+import { uiCount, uiDate, uiInputNumber, uiJoin, uiLabel, uiProductName, uiProviderName, uiRateRangeEndpoint, type UiCopy } from '../../lib/uiCopy';
 import { useTheme } from '../../theme/ThemeProvider';
 import { CompactToggle } from '../controls';
 import { LedgerField } from '../ledger/LedgerField';
@@ -98,7 +98,17 @@ function SwitchPanel({ balance, current }: { balance: string; current?: number }
 }
 
 type Choice = { balance: string; rate: string; settled: string; costs: string; checked: boolean;
-  verified?: boolean; reward?: boolean };
+  verified?: boolean; reward?: boolean; paired?: boolean; rewardedRate?: string; fallbackRate?: string };
+
+// Only an additional interest rate can be applied to the no-bonus baseline.
+// Never guess whether a provider's BONUS row includes its ordinary rate.
+function bonusUnits(choice: Choice) {
+  if (!choice.paired) return amountUnits(choice.rate, 3, 100);
+  const withReward = amountUnits(choice.rewardedRate ?? '', 3, 100);
+  const withoutReward = amountUnits(choice.fallbackRate ?? '', 3, 100);
+  if (withReward == null || withoutReward == null) return null;
+  return Math.max(0, withReward - withoutReward);
+}
 type Candidate = { item: ResolvedSavedRate; rule: NonNullable<ReturnType<typeof currentTemplate>> };
 type PlanProps = { items: ResolvedSavedRate[]; context: RateConditionContext; today: string };
 const empty: Choice = { balance: '', rate: '', settled: '', costs: '', checked: false };
@@ -151,7 +161,7 @@ function BonusPanel({ items, context, today, load }: PlanProps & { load: () => v
     const { item, rule } = candidate;
     const c = choices[item.ref.id] ?? empty;
     const balance = amountUnits(c.balance) ?? 0;
-    const bonus = amountUnits(c.rate, 3, 100) ?? 0;
+    const bonus = bonusUnits(c) ?? 0;
     return { key: item.ref.id, bank: rule.bank, minimum: rule.minimum, cap: rule.cap, balance, bonus,
       costs: amountUnits(c.costs) ?? -1,
       lag: rule.bank === 'boq' || rule.bank === 'me' ? 1 : 0, early: rule.bank === 'gsb',
@@ -208,6 +218,7 @@ function BonusPanel({ items, context, today, load }: PlanProps & { load: () => v
         const patch = (change: Partial<Choice>) => update(old => ({ ...old, [ref.id]: { ...(old[ref.id] ?? empty), ...change } }));
         const title = uiJoin(uiProviderName(row), ' · ', uiProductName(row));
         const balance = amountUnits(c.balance);
+        const increment = bonusUnits(c);
         const reserveShort = reserve != null && reserve < rule.minimum;
         const lowerLimit = limit != null && limit < rule.minimum;
         return <View key={ref.id} style={{ gap: 8 }}>
@@ -239,13 +250,21 @@ function BonusPanel({ items, context, today, load }: PlanProps & { load: () => v
             result={money(Math.max(0, rule.cap - balance))} /> : null}
           <Button title="Check bank terms" variant="ghost" onPress={() => openProduct(row.product_key, row.rate_index)} />
           {permittedAge(candidate) ? <>
+            <Button title={c.paired ? 'Use bonus only' : 'Use both rates'} variant="secondary"
+              accessibilityLabel={uiJoin(title, ' · ', c.paired ? 'Use bonus only' : 'Use both rates')}
+              onPress={() => patch({ paired: !c.paired })} />
             <View style={grid}>
               <Numeric label="Bonus balance" prefix={title} value={c.balance} change={value => patch({ balance: value })} />
-              <Numeric label="Bonus only (%)" prefix={title} value={c.rate} digits={3} max={100} change={value => patch({ rate: value })} />
+              {c.paired ? <>
+                <Numeric label="With bonus (%)" prefix={title} value={c.rewardedRate ?? ''} digits={3} max={100} change={value => patch({ rewardedRate: value })} />
+                <Numeric label="Without bonus (%)" prefix={title} value={c.fallbackRate ?? ''} digits={3} max={100} change={value => patch({ fallbackRate: value })} />
+              </> : <Numeric label="Bonus only (%)" prefix={title} value={c.rate} digits={3} max={100} change={value => patch({ rate: value })} />}
               {needsActivity ? <Numeric label={rule.bank === 'boq' ? 'Planned settled transactions' : 'Planned settled purchases'} prefix={title} value={c.settled}
                 digits={0} max={9999} change={value => patch({ settled: value })} /> : null}
               <Numeric label="Extra account costs" prefix={title} value={c.costs} change={value => patch({ costs: value })} />
             </View>
+            {c.paired ? <Fact label="Bonus only (%)" result={increment == null ? 'Unknown' :
+              increment === 0 ? 'No increase' : uiRateRangeEndpoint(increment / 100_000)} /> : null}
             {balance != null && (balance + (intoSaver ? rule.minimum : 0) > rule.cap || balance < (judo ? 100_000 : 100))
               ? <AppText color="danger">{uiLabel('Invalid input')}</AppText> : null}
             {judo ? <>
