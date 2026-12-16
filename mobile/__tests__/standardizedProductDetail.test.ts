@@ -1,3 +1,5 @@
+import { selectProfileRows } from '../src/data/profileSelection';
+import { EMPTY_PROFILE } from '../src/data/profile';
 import { assessAccess } from '../src/data/access';
 import { conditionStrips } from '../src/components/product/ConditionStrip';
 import { detailsDisplayIdentity, detailsOnlyCatalogue } from '../src/data/detailsCatalogue';
@@ -329,6 +331,42 @@ describe('standardized product detail v2 support', () => {
     expect(getStandardizedDetail(valid)).not.toBeNull();
     expect(getStandardizedDetail({ standardized: { schemaVersion: 1 } as unknown as StandardizedProductDetail })).toBeNull();
     expect(getStandardizedDetail({ standardized: { schemaVersion: 2 } as unknown as StandardizedProductDetail })).toBeNull();
+  });
+
+  test('observed boolean features without units match only explicit saved requirements', () => {
+    const features = ['CARD_ACCESS', 'NPP_PAYID', 'UNLIMITED_TXNS', 'BILL_PAYMENT'];
+    const profile = { ...EMPTY_PROFILE, accountFeatures: features, depositKinds: ['base'] };
+    const row = makeRow({ product_key: 'bankWAW|S18_Inactive', ribbon_deposit_kind: 'base' });
+    const template = makeStandardizedDetail().facts[2]!;
+    const facts = features.map((sourceType, i) => ({ ...template, sourceType, id: 'feature-' + i,
+      canonicalKey: 'feature.' + sourceType.toLowerCase(), value: true }));
+    const select = (index: number, change: Partial<typeof template>, duplicate = false) => {
+      const variant = { ...facts[index]!, ...change };
+      const standardized = makeStandardizedDetail({ facts: duplicate
+        ? [...facts, { ...variant, id: 'extra-variant' }]
+        : facts.map((fact, i) => i === index ? variant : fact) });
+      const detail = { standardized };
+      expect(getStandardizedDetail(detail)).not.toBeNull();
+      return selectProfileRows([row], profile, 'Savings', { [row.product_key]: detail });
+    };
+    expect(select(0, {})).toEqual([row]);
+    const parsedCondition = { kind: 'balance_range', subject: 'balance', unit: 'AUD',
+      lower: { value: 1000, inclusive: true } } as const;
+    for (const i of features.keys()) {
+      expect(select(i, { value: false })).toEqual([]);
+      expect(select(i, { value: undefined })).toEqual([]);
+      expect(select(i, { value: 'true' })).toEqual([]);
+      expect(select(i, { evidenceState: 'unverified' })).toEqual([]);
+      expect(select(i, { conditionStatus: 'unparsed' })).toEqual([]);
+      expect(select(i, { condition: 'Membership required', conditionStatus: 'conditional' })).toEqual([]);
+      expect(select(i, { unit: 'count' })).toEqual([]);
+      expect(select(i, { parsedCondition })).toEqual([]);
+      for (const duplicate of [false, true]) {
+        expect(select(i, { unit: 'boolean', parsedCondition }, duplicate)).toEqual([]);
+        expect(select(i, { unit: 'boolean', evidenceState: 'unverified' }, duplicate)).toEqual([]);
+        expect(select(i, { unit: 'boolean', evidenceState: 'conditional' }, duplicate)).toEqual([]);
+      }
+    }
   });
 
   test('malformed nested data, missing account class, duration units and lvr_min above 100 are rejected or preserved', () => {
