@@ -330,6 +330,52 @@ function shiftedBetween(prevNodes, nodes) {
  * Explicit back actions finish when a usable hierarchy confirms the requested
  * destination without a loading indicator. Other actions wait for stability.
  */
+function mergeLoadingEvidence(target, source) {
+  if (Number.isFinite(source?.maxLoadingMs) && source.maxLoadingMs > (target.maxLoadingMs || 0)) {
+    target.maxLoadingMs = source.maxLoadingMs;
+    if (source.loadingObservedLowerBoundMs == null) delete target.loadingObservedLowerBoundMs;
+    else target.loadingObservedLowerBoundMs = source.loadingObservedLowerBoundMs;
+  }
+  if (Number.isFinite(source?.loadingUnverifiedMs) && source.loadingUnverifiedMs > (target.loadingUnverifiedMs || 0)) {
+    target.loadingUnverifiedMs = source.loadingUnverifiedMs;
+  }
+}
+
+export function createLoadingSamples() {
+  const best = { maxLoadingMs: 0, loadingObservedLowerBoundMs: 0, loadingUnverifiedMs: 0 };
+  let first = null;
+  let span = 0;
+  let uncertain = null;
+  function observe(end) {
+    mergeLoadingEvidence(best, { maxLoadingMs: end - first, loadingObservedLowerBoundMs: span });
+  }
+  return {
+    sample(kind, start, end) {
+      if (kind === 'loading') {
+        first ??= end;
+        // Acquisition time cannot establish when the hierarchy was observed.
+        span = Math.max(span, start - first);
+        observe(end);
+        return;
+      }
+      if (kind === 'clear') {
+        if (first != null) observe(end);
+        if (uncertain != null) best.loadingUnverifiedMs = Math.max(best.loadingUnverifiedMs, end - uncertain);
+        uncertain = null;
+      } else {
+        // Failed captures and system dialogs interrupt the verified sequence.
+        uncertain ??= first;
+      }
+      first = null;
+      span = 0;
+    },
+    metrics(now) {
+      return { ...best, loadingUnverifiedMs: uncertain == null ? best.loadingUnverifiedMs
+        : Math.max(best.loadingUnverifiedMs, now - uncertain) };
+    },
+  };
+}
+
 async function settle(timeoutMs, since = Date.now(), before = null, { scrolling = false, until } = {}) {
   const start = since;
   const deadline = start + timeoutMs;
@@ -340,13 +386,7 @@ async function settle(timeoutMs, since = Date.now(), before = null, { scrolling 
   let responseMs = null;
   let responseLowerBoundMs = 0;
   let firstContentMs = null;
-  let loadStart = null;
-  let lastObservedLoadingAt = null;
-  let maxLoadingMs = 0;
-  let firstLoadingSampleFinished = null;
-  let loadingObservedLowerBoundMs = 0;
-  let unverifiedLoadStart = null;
-  let loadingUnverifiedMs = 0;
+  const loadingSamples = createLoadingSamples();
   let shifts = 0;
   let dumps = 0;
   let dumpTotal = 0;
@@ -354,15 +394,11 @@ async function settle(timeoutMs, since = Date.now(), before = null, { scrolling 
   let latestDumpUsable = false;
   let finalBackSample = false;
   const metrics = () => {
-    if (loadStart != null) maxLoadingMs = Math.max(maxLoadingMs, lastObservedLoadingAt - loadStart);
     return {
       responseMs,
       responseLowerBoundMs,
       firstContentMs,
-      maxLoadingMs,
-      loadingObservedLowerBoundMs,
-      loadingUnverifiedMs: unverifiedLoadStart == null ? loadingUnverifiedMs
-        : Math.max(loadingUnverifiedMs, Date.now() - unverifiedLoadStart),
+      ...loadingSamples.metrics(Date.now()),
       shifts,
       blank: latestDumpUsable && isBlank(last.nodes),
       errorState: latestDumpUsable ? errorStateOf(last.nodes) : null,
@@ -385,14 +421,7 @@ async function settle(timeoutMs, since = Date.now(), before = null, { scrolling 
     latestDumpUsable = Boolean(sample.xml && sample.nodes.length);
     if (!latestDumpUsable) {
       failedDumps += 1;
-      firstLoadingSampleFinished = null;
-      if (loadStart != null) {
-        maxLoadingMs = Math.max(maxLoadingMs, lastObservedLoadingAt - loadStart);
-        // The spinner may continue through a failed capture. Only a usable,
-        // non-loading hierarchy closes the period that could not be verified.
-        unverifiedLoadStart ??= loadStart;
-        loadStart = null;
-      }
+      loadingSamples.sample('failed', dumpStarted, dumpFinished);
       prev = null;
       stableSince = null;
       if (!late) await sleep(150);
@@ -401,7 +430,7 @@ async function settle(timeoutMs, since = Date.now(), before = null, { scrolling 
     const prevNodes = last.nodes;
     last = sample;
     if (dismissSystemDialog(last.nodes)) {
-      firstLoadingSampleFinished = null;
+      loadingSamples.sample('dialog', dumpStarted, dumpFinished);
       prev = null;
       await sleep(800);
       continue;
@@ -417,27 +446,7 @@ async function settle(timeoutMs, since = Date.now(), before = null, { scrolling 
     }
     if (changed && firstContentMs == null && contentful(last.nodes)) firstContentMs = Date.now() - start;
     else if (!scrolling && firstContentMs != null && prevNodes.length && fp !== prev && shiftedBetween(prevNodes, last.nodes) > 0) shifts += 1;
-    if (loading) {
-      // A hierarchy can represent any instant during the dump. The end of
-      // the first usable loading dump and start of the last bound the span
-      // between observations without charging hierarchy acquisition time.
-      if (firstLoadingSampleFinished != null) {
-        loadingObservedLowerBoundMs = Math.max(loadingObservedLowerBoundMs, dumpStarted - firstLoadingSampleFinished);
-      }
-      firstLoadingSampleFinished ??= dumpFinished;
-      lastObservedLoadingAt = Date.now();
-      loadStart ??= lastObservedLoadingAt;
-    } else {
-      firstLoadingSampleFinished = null;
-      if (loadStart != null) {
-        maxLoadingMs = Math.max(maxLoadingMs, Date.now() - loadStart);
-        loadStart = null;
-      }
-      if (unverifiedLoadStart != null) {
-        loadingUnverifiedMs = Math.max(loadingUnverifiedMs, Date.now() - unverifiedLoadStart);
-        unverifiedLoadStart = null;
-      }
-    }
+    loadingSamples.sample(loading ? 'loading' : 'clear', dumpStarted, dumpFinished);
     if (fp !== prev) firstSeen = dumpStarted;
     if (until && !loading && until(last.nodes)) {
       responseMs ??= Date.now() - start;
@@ -626,9 +635,7 @@ export function combineBoundaryProbeResults(...probes) {
   for (const probe of probes) {
     if (probe?.blank) final.blank = true;
     if (probe?.timedOut) final.timedOut = true;
-    for (const key of ['maxLoadingMs', 'loadingUnverifiedMs', 'loadingObservedLowerBoundMs']) {
-      if (Number.isFinite(probe?.[key]) && probe[key] > (final[key] || 0)) final[key] = probe[key];
-    }
+    mergeLoadingEvidence(final, probe);
     if (probe?.errorState && !final.errorState) final.errorState = probe.errorState;
   }
   return final;
@@ -638,9 +645,7 @@ export function applyBoundaryProbeEvidence(record, probe, beforePid, afterPid) {
   record.alive = processSurvivedBoundaryProbe(beforePid, afterPid);
   if (probe?.blank) record.blank = true;
   if (probe?.timedOut) record.settleTimedOut = true;
-  for (const key of ['maxLoadingMs', 'loadingUnverifiedMs', 'loadingObservedLowerBoundMs']) {
-    if (Number.isFinite(probe?.[key]) && probe[key] > (record[key] || 0)) record[key] = probe[key];
-  }
+  mergeLoadingEvidence(record, probe);
   if (probe?.errorState) record.errorState = probe.errorState;
   return record;
 }

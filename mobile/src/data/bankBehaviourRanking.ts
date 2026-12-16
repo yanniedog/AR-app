@@ -1,4 +1,4 @@
-import type { BankInsightsPayload } from './bankInsightsTypes';
+import { bankEventWindowCovered, type BankInsightsPayload } from './bankInsightsTypes';
 import type { RbaCalendar } from './rbaCalendar';
 import type { SectionKey } from '../types';
 
@@ -29,7 +29,6 @@ function median(values: number[]) {
 // of matched products so a single repriced offer does not represent a whole bank.
 // Zero means no recorded material move. Product changes below 5bp are unobserved.
 export function rankBankBehaviour(payload: BankInsightsPayload, calendar: RbaCalendar, section: SectionKey, direction: Direction): BankBehaviour[] {
-  if (!payload.eventLedgerComplete) return [];
   const dates = new Map(payload.run_dates.map((date, index) => [date, index]));
   const events = new Map<string, Map<string, number>>();
   for (const event of payload.events) {
@@ -48,6 +47,7 @@ export function rankBankBehaviour(payload: BankInsightsPayload, calendar: RbaCal
     const observedDays = days.filter(date => date <= payload.run_date);
     if (observedDays.length < 3) return [];
     const end = observedDays[observedDays.length - 1];
+    if (!bankEventWindowCovered(payload, d.date, end)) return [];
     if (decisions[index + 1]?.date <= end || calendar.schedule.some(m => m.date >= d.date && m.date <= end && !calendar.decisions.some(result => result.date === m.date))) return [];
     const indices = observedDays.map(date => dates.get(date) ?? -1);
     return indices.includes(-1) ? [] : [{ indices, days: observedDays, ongoing: observedDays.length <= WINDOW, delta: Math.abs(d.delta_bps) * (direction === 'hike' ? 1 : -1) }];

@@ -31,6 +31,7 @@ import {
   visibleAccountRows,
 } from './format';
 import type { UserRateScenario } from './userRateScenario';
+import { scopedOfferEvidence, type OfferEvidence } from './offerEvidence';
 import { scopedRateConditions, type RateConditionContext, type ScopedRateConditions } from './rateConditions';
 import { getStandardizedDetail, isValidStandardizedFact } from './standardizedProductDetail';
 import { APPLICANT_CONDITIONS_UNVERIFIED, condenseRateFacts, mergeApplicantFacts, uiDetailItem, uiProductFactValue, uiStandardizedProductFact } from '../lib/productUiFacts';
@@ -78,6 +79,7 @@ export interface RateReceipt {
   tier: ReceiptFact[];
   conditions: ReceiptFact[];
   rateConditions: ScopedRateConditions;
+  offerEvidence?: OfferEvidence | null;
   fees: ReceiptFact[];
   officialSources: OfficialReceiptSource[];
   facts: readonly ReceiptStatusFact[];
@@ -316,6 +318,8 @@ export function buildRateReceipt(input: {
     tier,
     conditions: condenseFacts(mergeReceiptApplicants(conditions), false),
     rateConditions,
+    offerEvidence: evidenceDate === input.rateConditionContext?.core?.run_date
+      ? scopedOfferEvidence(row, section, input.rateConditionContext) : null,
     fees: condenseFacts(validStandardizedFacts
       ? validStandardizedFacts
           .filter((fact) => fact.kind === 'fee')

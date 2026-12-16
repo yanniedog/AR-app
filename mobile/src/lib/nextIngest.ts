@@ -125,6 +125,12 @@ export function nextDailyDueUtcMs(nowMs: number): number {
   return hobartLocalToUtcMs(next.year, next.month, next.day, DAILY_INGEST_LOCAL_HOUR, 0);
 }
 
+export function nextHobartMidnightUtcMs(nowMs: number): number {
+  const today = hobartParts(nowMs);
+  const tomorrow = addDays(today.year, today.month, today.day, 1);
+  return hobartLocalToUtcMs(tomorrow.year, tomorrow.month, tomorrow.day, 0);
+}
+
 export function formatCountdown(ms: number): string {
   const totalSeconds = Math.max(0, Math.floor(ms / 1000));
   const days = Math.floor(totalSeconds / 86400);

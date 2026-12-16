@@ -788,3 +788,27 @@ console.log(JSON.stringify(result));`;
     expect(result.markdown).toContain('Run aborted: Native share return screen not verified');
   }
 });
+
+it('only reports repeated samples within the longest uninterrupted capture window', () => {
+  const code = `import { createLoadingSamples } from ${JSON.stringify(driverUrl)};
+    const results = ['failed', 'dialog', 'clear'].map(kind => {
+      const tracker = createLoadingSamples();
+      tracker.sample('loading', 0, 100);
+      tracker.sample('loading', 600, 800);
+      const before = tracker.metrics(800);
+      tracker.sample(kind, 900, 1000);
+      tracker.sample('loading', 3000, 3100);
+      tracker.sample('clear', 3200, 5000);
+      return [before, tracker.metrics(5000)];
+    });
+    console.log(JSON.stringify(results));`;
+  const results = JSON.parse(execFileSync(process.execPath, ['--input-type=module', '-e', code], { encoding: 'utf8' }));
+  for (const [index, [before, after]] of results.entries()) {
+    expect(before).toEqual({ maxLoadingMs: 700, loadingObservedLowerBoundMs: 500, loadingUnverifiedMs: 0 });
+    expect(after).toEqual({ maxLoadingMs: 1900, loadingObservedLowerBoundMs: 0, loadingUnverifiedMs: index < 2 ? 4900 : 0 });
+  }
+  const long = { maxLoadingMs: 18000, loadingObservedLowerBoundMs: 0 };
+  const short = { maxLoadingMs: 5000, loadingObservedLowerBoundMs: 3000 };
+  expect(combineBoundaryProbeResults(long, short)).toEqual(long);
+  expect(boundaryProbeEvidence(short, long, '1234', '1234')).toMatchObject(long);
+});
