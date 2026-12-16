@@ -224,6 +224,19 @@ test('omits redundant BankAvatar when showLenderAction is false and keeps lender
   } finally { act(() => selectingWithLender.unmount()); }
 });
 
+test('switching to Compare keeps the native rate and fact touch targets mounted', () => {
+  const tree = render(row, { sharedObservationHeader: true });
+  try {
+    const metrics = tree.root.findByProps({ testID: 'compact-product-metrics' });
+    const facts = tree.root.findByProps({ testID: 'compact-product-facts' });
+    for (const selectMode of [true, false]) {
+      act(() => tree.update(<ProductCard row={row} section="Mortgage" sharedObservationHeader selectMode={selectMode} />));
+      expect(tree.root.findByProps({ testID: 'compact-product-metrics' }) === metrics).toBe(true);
+      expect(tree.root.findByProps({ testID: 'compact-product-facts' }) === facts).toBe(true);
+    }
+  } finally { act(() => tree.unmount()); }
+});
+
 test('width corrections keep facts and product name mounted without remounting', () => {
   // Start wide enough that observation chips do not toggle scroll mode on layout.
   mockDimensions = { ...mockDimensions, width: 1400 };
