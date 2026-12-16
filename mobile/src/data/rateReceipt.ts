@@ -33,7 +33,7 @@ import {
 import type { UserRateScenario } from './userRateScenario';
 import { scopedOfferEvidence, type OfferEvidence } from './offerEvidence';
 import { scopedRateConditions, type RateConditionContext, type ScopedRateConditions } from './rateConditions';
-import { getStandardizedDetail, isValidStandardizedFact } from './standardizedProductDetail';
+import { getProductDisclosure, isValidStandardizedFact } from './standardizedProductDetail';
 import { APPLICANT_CONDITIONS_UNVERIFIED, condenseRateFacts, mergeApplicantFacts, uiDetailItem, uiProductFactValue, uiStandardizedProductFact } from '../lib/productUiFacts';
 import { scopedFinancialConditionFacts } from './scopedFinancialConditionFacts';
 import { uiConditionTag, uiConditionalRateFact, uiListedLvrRange } from '../lib/financialUiCopy';
@@ -242,7 +242,7 @@ export function buildRateReceipt(input: {
   const tier: ReceiptFact[] = [];
   addFact(tier, 'Rate index', row.rate_index == null ? uiLabel('Unknown') : uiCount(row.rate_index));
   addFact(tier, 'Rate type', humanizeEnum(row.rate_type));
-  const standardized = getStandardizedDetail(detail);
+  const standardized = getProductDisclosure(detail);
   if (section === 'Mortgage') {
     addFact(tier, 'Rate structure', humanizeEnum(row.rate_structure ?? row.ribbon_rate_structure));
     addFact(tier, 'Repayment', humanizeEnum(rowRepaymentType(row)));

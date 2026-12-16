@@ -4,14 +4,19 @@ import { hasValidPublicationContext, type RateConditionContext, validRateConditi
 import { isPublishedRateRow, rowsForProductKey } from './rateRowIndex';
 import { sourceRowForPublicRow } from './publicRateIntegration';
 import { productGuide, safeClues, withinReview, type DecisionGuide } from './disclosureGuide';
+import { readMeasurements } from './bonusMeasurements';
+import { mandatoryEligibleRows, isMandatoryEligibilityReady } from './eligibilityGate';
 
 export type DecisionFacts = {
   version: 1;
+  measurementVersion?: number;
   guideVersion?: number;
   coverage: Record<string, 'observed' | 'missing' | 'linked' | 'document' | 'row'>;
   feeRefs: Record<string, number[]>;
   bonus: { rateIndex: number | null; state: 'unscoped' | 'conflict' | 'missing' | 'review';
-    sources: (string | number)[]; signals: string[]; depositCents: number[] }[];
+    sources: (string | number)[]; signals: string[]; depositCents: number[]; measurements?: unknown;
+    unparsedSources?: unknown; unparsedReasons?: unknown;
+    rateOnly?: { measurements?: unknown; unparsedSources?: unknown; unparsedReasons?: unknown } }[];
 };
 
 // This optional wire extension is specific to live disclosures. It never
@@ -27,10 +32,12 @@ export type DecisionCoverage = PayloadCoverage & {
 
 export function bonusEvidence(detail: DecisionDetail | undefined, row: RateRow) {
   const inventory = detail?.decisionFacts;
-  if (inventory?.version !== 1 || !Array.isArray(inventory.bonus)) return null;
+  if (inventory?.version !== 1 || (inventory.measurementVersion !== undefined && inventory.measurementVersion !== 1) ||
+      !Array.isArray(inventory.bonus)) return null;
   const matched = inventory.bonus.filter(item => item?.rateIndex === row.rate_index);
   const evidence = matched[0];
   return matched.length === 1 && evidence && Array.isArray(evidence.signals) &&
+    evidence.signals.every(v => typeof v === 'string') &&
     Array.isArray(evidence.depositCents) && evidence.depositCents.every(n => Number.isSafeInteger(n) && n >= 0)
     ? evidence : null;
 }
@@ -42,6 +49,8 @@ const banks = {
   pn: { name: 'P&N Bank', host: 'www.pnbank.com.au' },
   mystate: { name: 'MyState Bank', host: 'mystate.com.au' },
   geelong: { name: 'Geelong Bank', host: 'geelongbank.com.au' },
+  me: { name: 'ME Bank - ME Go', host: 'www.mebank.com.au' },
+  judo: { name: 'Judo Bank', host: 'www.judo.bank' },
 };
 
 export type BonusBank = keyof typeof banks;
@@ -56,6 +65,12 @@ type Template = {
 // https://www.boq.com.au/personal/bank-and-save/{smart-saver,future-saver}
 // https://www.greatsouthernbank.com.au/banking/savings-accounts/{home-saver,goal-saver}
 const templates: Template[] = [
+  { bank: 'me', productId: '98f3781e-102c-ee11-9966-002248e1d7d5', name: 'HomeME', index: 3,
+    cap: 10_000_000, minimum: 200_000, from: 18, digest: '4d9f9c4770f81763b8bf9c2c6fa670df957c53c56d8aa72d3d4c773d7ec8a824',
+    identityDigest: 'c218e04a1fd922d195968486591386f000e080b2c3da611a9f7f323ae002722e' },
+  { bank: 'judo', productId: '63e5a9e5-f73c-434a-9221-f6f1574e4554', name: 'Personal Savings Account', index: 2,
+    cap: 25_000_000, minimum: 30_000, from: 18, digest: 'edeedb63a20929b2f47ca736c0ea3a24cac67d449fcc91aa010986fe0403d4a0',
+    identityDigest: 'b22524e2a1ba9c71ee0e2defe14342f504a7ebfd6f0f4534a8128644c268e882' },
   // Deposit into the saver itself. Pin the bank's membership/linked-account
   // disclosures and every overview/terms link as well as the exact bonus.
   { bank: 'mystate', productId: 'f2c94853-abb7-4c8e-ae43-66427d186380', name: 'Bonus Saver', index: 2,
@@ -91,11 +106,20 @@ export function bonusTemplate(row: RateRow, detail: DecisionDetail) {
       row.product_name !== rule.name ||
       row.product_key !== [row.provider, rule.productId, 'TRANS_AND_SAVINGS_ACCOUNTS', rule.name].join('|') ||
       detail.standardized?.identity?.productId !== rule.productId || detail.standardized.productKey !== row.product_key ||
-      typeof detail.links?.terms !== 'string' || !detail.links.terms.startsWith('https://' + banks[rule.bank].host + '/') ||
+      !detail.links ||
       !Array.isArray(detail.eligibility)) return null;
+  // HomeME publishes an eligibility page but no separate CDR terms link.
+  // Require that exact link in both representations and the reviewed PDF.
+  if (rule.bank === 'me') {
+    if (detail.links.terms !== undefined ||
+        detail.links.eligibility !== 'https://www.mebank.com.au/banking/home-deposit-savings-account/' ||
+        detail.standardized.links?.eligibility !== detail.links.eligibility) return null;
+  } else if (typeof detail.links.terms !== 'string' ||
+      !detail.links.terms.startsWith('https://' + banks[rule.bank].host + '/')) return null;
   if (rule.identityDigest) {
     if (row.rate_type !== (rule.bank === 'mystate' ? 'BUNDLE_BONUS' : 'BONUS') ||
-        String(row.balance_min) !== '0' || String(row.balance_max) !== String(rule.cap / 100)) return null;
+        String(row.balance_min) !== (rule.bank === 'judo' ? '1' : '0') ||
+        String(row.balance_max) !== String(rule.cap / 100)) return null;
     try {
       if (canonicalSha256([detail.eligibility, detail.links]) !== rule.identityDigest) return null;
     } catch { return null; }
@@ -104,7 +128,7 @@ export function bonusTemplate(row: RateRow, detail: DecisionDetail) {
   } else if (row.rate_type !== 'BONUS' || String(row.balance_min) !== (rule.from === 14 ? '0' : '1') ||
       String(row.balance_max) !== String(rule.cap / 100)) return null;
   const age = (label: string) => detail.eligibility!.filter(e => e?.label === label).map(e => e.value);
-  if (JSON.stringify(age('MIN_AGE')) !== JSON.stringify(rule.bank === 'geelong' ? [] : [String(rule.from)]) ||
+  if (JSON.stringify(age('MIN_AGE')) !== JSON.stringify(['geelong', 'me'].includes(rule.bank) ? [] : [String(rule.from)]) ||
       JSON.stringify(age('MAX_AGE')) !== JSON.stringify(rule.to ? [String(rule.to)] : [])) return null;
   if (detail.rateConditions !== undefined && !validRateConditions(detail.rateConditions)) return null;
   const clauses = detail.rateConditions?.entries.filter(e => e.rateFamily === 'deposit' && e.rateIndex === rule.index) ?? [];
@@ -138,6 +162,13 @@ export function bonusTemplate(row: RateRow, detail: DecisionDetail) {
     const facts = bonusEvidence(detail, row);
     if (facts?.state !== 'review' || facts.depositCents.length !== 1 || facts.depositCents[0] !== rule.minimum ||
         facts.signals.some(s => ['growth', 'withdrawals', 'newFunds', 'salary', 'restricted'].includes(s))) return null;
+    // A newer edition can contradict an older reviewed path. Never broaden
+    // a path in response to a parsed amount, absent metric or unknown kind.
+    if (facts.rateOnly !== undefined) return null;
+    if (facts.measurements !== undefined || facts.unparsedSources !== undefined || facts.unparsedReasons !== undefined) {
+      const metrics = readMeasurements(facts, detail, row);
+      if (!metrics || metrics.some(m => !matchesReviewedMetric(rule, m))) return null;
+    }
   }
   const guide = detail.decisionGuide;
   // The shared P&N / BCU description explicitly permits withdrawals.
@@ -154,6 +185,23 @@ export function bonusTemplate(row: RateRow, detail: DecisionDetail) {
   return rule;
 }
 
+// Compatible measurements may accompany the exact signed-off wording
+// above. Any new restriction or conflicting value needs another review.
+function matchesReviewedMetric(rule: Template, m: NonNullable<ReturnType<typeof readMeasurements>>[number]) {
+  switch (m.kind) {
+    case 'spendMeCents': return rule.bank === 'me' && m.value === rule.minimum;
+    case 'baseMilliPercent':
+      return (rule.bank === 'me' || (rule.bank === 'boq' && rule.index === 2)) && m.value === 50;
+    case 'activity': return !['me', 'judo', 'geelong'].includes(rule.bank) && m.value === 5;
+    case 'dailyMonthly': case 'tiered': return rule.bank === 'judo';
+    case 'glideOrBasic': return rule.bank === 'mystate';
+    case 'bonusCapCents': return (rule.bank === 'bcu' || rule.bank === 'pn') && m.value === rule.cap;
+    case 'existingCustomers': case 'newCustomers': case 'newAccounts': case 'standardAbove':
+      return rule.bank === 'bcu' || rule.bank === 'pn';
+    default: return false;
+  }
+}
+
 function currentSaver(context: RateConditionContext, selection: RateRow, today: string) {
   const row = sourceRowForPublicRow(selection);
   const { core, details } = context;
@@ -168,6 +216,8 @@ function currentSaver(context: RateConditionContext, selection: RateRow, today: 
   if (providers.length !== 1 || providers[0]?.state !== 'complete') return null;
   const detail = details.products[row.product_key];
   if (!detail || !withinReview(today)) return null;
+  const marker = (details as { decision_measurement_version?: unknown }).decision_measurement_version;
+  if (marker !== undefined && (marker !== 1 || (detail as DecisionDetail).decisionFacts?.measurementVersion !== 1)) return null;
   return { row, detail, day: core.run_date };
 }
 
@@ -187,6 +237,24 @@ export function currentTemplate(context: RateConditionContext, selection: RateRo
     const guide = productGuide(detail, row, 'Savings', day, today);
     if (!guide?.rule || guide.conflict || guide.rule.deposit !== rule.minimum ||
         guide.rule.withdrawals !== undefined) return null;
+    if (rule.bank === 'me' && (!guide.rule.spendMe || !guide.rule.terms)) return null;
+    if (rule.bank === 'judo' && (!guide.rule.nominatedOnly || guide.rule.minimumHeld !== 100_000 ||
+        guide.rule.dailyWithdrawal !== 2_000_000)) return null;
   }
   return rule;
+}
+
+/** Identity picker for existing account holders. Same mandatory profile
+ * gate as Saved, with no suggested rates, new applications or auto-selection. */
+export function heldAccountOptions(context: RateConditionContext, today: string) {
+  const rows = context.core?.sections.Savings?.rates;
+  if (!rows || !context.details || context.core?.run_date !== today || !isMandatoryEligibilityReady()) return [];
+  const matches = templates.flatMap(rule => {
+    const key = [banks[rule.bank].name, rule.productId, 'TRANS_AND_SAVINGS_ACCOUNTS', rule.name].join('|');
+    return rowsForProductKey(rows, key).filter(row => row.rate_index === rule.index && row.exact_alert_eligible !== false);
+  });
+  return mandatoryEligibleRows(matches).flatMap(row => {
+    const rule = currentTemplate(context, row, today);
+    return rule ? [{ row, rule }] : [];
+  }).sort((a, b) => a.rule.minimum - b.rule.minimum || a.row.product_key.localeCompare(b.row.product_key));
 }

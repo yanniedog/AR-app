@@ -29,9 +29,12 @@ export function disclosureCoverage(detail: DecisionDetail, groups: PublishedAttr
 export type AccountRule = {
   url: string; overview: string; terms?: string; deposit?: number; withdrawals?: number; depositRequired?: boolean;
   minimumBalance?: number; cutoff?: string; linkedVisa?: number; internalExit?: boolean; maxAge?: number;
-  transfersIncluded?: boolean; cap?: number;
+  transfersIncluded?: boolean; cap?: number; spendMe?: boolean; nominatedOnly?: boolean;
+  minimumHeld?: number; dailyWithdrawal?: number;
+  reviewed?: string; memberLimit?: number;
 };
-type Clues = { depositCents: number[]; signals: string[]; withdrawalLimits?: number[] };
+type Clues = { depositCents: number[]; signals: string[]; withdrawalLimits?: number[]; measurements?: unknown;
+  unparsedSources?: unknown; unparsedReasons?: unknown };
 export type DecisionGuide = {
   version: 1; reviewed?: string; reviewBy?: string; productRule?: AccountRule;
   context?: Clues & { source: 'description' }; providerReference?: string; conflict?: boolean;
@@ -67,7 +70,8 @@ export function productGuide(detail: DecisionDetail, row: RateRow, section: Sect
   const url = source?.all ?? (section === 'Mortgage' ? source?.Mortgage : source?.deposit);
   const library = url && (!guide || (dated && guide.providerReference === url)) ? url : undefined;
   const rule = section === 'Savings' ? rules[row.product_key] : undefined;
-  if (!rule || rule.overview !== detail.links?.overview || rule.overview !== standard.links?.overview) {
+  if (!rule || (rule.reviewed && day < rule.reviewed) || rule.overview !== detail.links?.overview ||
+      rule.overview !== standard.links?.overview) {
     return library ? { library } : null;
   }
   try {

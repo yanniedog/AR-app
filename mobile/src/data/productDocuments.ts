@@ -2,7 +2,7 @@ import type { NormalizedProductFact, ProductDetail, ProductSourceDocument, Stand
 import { trustedExternalUrl } from '../lib/trustedExternalUrl';
 import { StandardUrl } from '../lib/standardUrl';
 import type { ProductTerms } from './productTerms';
-import { getStandardizedDetail, isValidStandardizedDocument, isValidStandardizedFact } from './standardizedProductDetail';
+import { getProductDisclosure, isValidStandardizedDocument, isValidStandardizedFact } from './standardizedProductDetail';
 
 export interface ProductDocumentAction {
   document: ProductSourceDocument;
@@ -23,7 +23,7 @@ function declaredPage(url: string | undefined): number | undefined {
 /** Specificity and applicability are different claims. A CDR pointer alone is
  * only a candidate, and a provider homepage never verifies a product fact. */
 export function productDocumentActions(detail: ProductDetail | null | undefined): ProductDocumentAction[] {
-  const standardized = getStandardizedDetail(detail);
+  const standardized = getProductDisclosure(detail);
   if (standardized) {
     const actions: ProductDocumentAction[] = [];
     for (const doc of standardized.documents) {
@@ -154,7 +154,7 @@ export type FactWithDocumentLinks = NormalizedProductFact | StandardizedProductF
 
 /** Share admitted document actions and path matches across facts in one product. */
 export function prepareFactDocumentActions(detail: ProductDetail | null | undefined) {
-  const standardized = getStandardizedDetail(detail);
+  const standardized = getProductDisclosure(detail);
   if (standardized) {
     let byDocId: Map<string, ProductDocumentAction> | undefined;
     let factDocIdsByFactId: Map<string, readonly string[]> | undefined;

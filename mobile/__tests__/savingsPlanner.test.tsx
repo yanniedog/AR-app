@@ -100,6 +100,41 @@ test('an admitted new v2 condition vetoes the exact legacy template', () => {
   expect(currentTemplate(context, row, context.core.run_date)).toBeNull();
 });
 
+test('an existing holder can model an exact account without saving it or carrying over permissions', () => {
+  const props = fixture();
+  let tree!: Tree;
+  const pick = (id: string) => act(() => tree.root.findAllByProps({ testID: id })[0]!.props.onPress());
+  const checks = () => tree.root.findAllByType(CompactToggle);
+  act(() => { tree = TestRenderer.create(<SavingsPlanner {...props} items={[]} balance="" load={jest.fn()} />) as Tree; });
+  try {
+    pick('saved-monthly-bonus');
+    pick('choose-held');
+    const id = 'held-tier-boq-3';
+    expect(tree.root.findAllByProps({ testID: id })[0]!.props.accessibilityLabel).toContain('$1,000.00');
+    expect(checks()).toHaveLength(0);
+    pick(id);
+    expect(checks()).toHaveLength(2);
+    act(() => checks().forEach(c => c.props.onChange(true)));
+    pick(id);
+    expect(checks()).toHaveLength(0);
+    pick(id);
+    expect(checks().every(c => c.props.value === false)).toBe(true);
+    pick('choose-held');
+    expect(checks()).toHaveLength(2);
+  } finally { act(() => tree.unmount()); }
+});
+
+test('unknown or mismatched measurement editions cannot be used for a transfer', () => {
+  const { context, items } = fixture();
+  const row = items[0]!.row;
+  const selected = () => currentTemplate(context, row, context.core.run_date);
+  expect(selected()).toBeTruthy();
+  Object.assign(context.details, { decision_measurement_version: 1 });
+  expect(selected()).toBeNull();
+  Object.assign(context.details, { decision_measurement_version: 2 });
+  expect(selected()).toBeNull();
+});
+
 test('the monthly route needs explicit confirmation and five transactions, and the cost comparison needs explicit costs', () => {
   const props = fixture();
   let tree!: Tree;
@@ -123,6 +158,13 @@ test('the monthly route needs explicit confirmation and five transactions, and t
     expect(route()).toHaveLength(0);
     edit('Planned settled transactions', '5');
     expect(route().length).toBeGreaterThan(0);
+    const calendar = () => tree.root.findAllByProps({ testID: 'settlement-month' })
+      .find(node => node.props.accessibilityRole === 'adjustable')!.props;
+    expect(calendar().accessibilityValue.text).toMatch(/5 Jan 2027.*Return transfer/);
+    act(() => calendar().onAccessibilityAction({ nativeEvent: { actionName: 'decrement' } }));
+    expect(calendar().accessibilityValue.text).toMatch(/3 Jan 2027.*BOQ Everyday/);
+    edit('Slowest transfer (days)', '3');
+    expect(calendar().accessibilityValue.text).toMatch(/7 Jan 2027.*Return transfer/);
     edit('Extra account costs', '500');
     expect(route()).toHaveLength(0);
     const facts = tree.root.findAllByType(Fact);
@@ -136,6 +178,28 @@ test('the monthly route needs explicit confirmation and five transactions, and t
     expect(tree.root.findAllByProps({ testID: 'switch-trace' }).length).toBeGreaterThan(0);
     edit('Opening costs', '');
     expect(tree.root.findAllByProps({ testID: 'switch-trace' })).toHaveLength(0);
+    edit('Moving costs', '20');
+    edit('Switching costs', '45');
+    edit('Closing costs', '15');
+    edit('Current fees / month', '1');
+    edit('New fees / month', '3');
+    edit('Moving costs', '20.001');
+    press('Set blank costs to $0');
+    const find = (label: string) => tree.root.findAllByType(LedgerField).find(field => field.props.label === label)!;
+    expect(find('Opening costs').props.value).toBe('0');
+    expect(find('Moving costs').props.value).toBe('20.001');
+    expect(tree.root.findAllByType(Button).find(b => b.props.title === 'Invalid input')?.props.disabled).toBe(true);
+    expect(tree.root.findAllByProps({ testID: 'switch-trace' })).toHaveLength(0);
+    edit('Savings balance', '50000');
+    edit('Days without interest', '2');
+    edit('Moving costs', '20');
+    edit('Opening costs', '50');
+    expect(tree.root.findAllByType(Fact).find(f => f.props.label === 'First year · Net after costs')?.props.result)
+      .toBe('$332.30');
+    const breakEven = tree.root.findAllByProps({ testID: 'switch-at-4' })[0]!;
+    expect(breakEven.props.accessibilityLabel).toContain('$15.43');
+    act(() => breakEven.props.onPress());
+    expect(breakEven.props.accessibilityState.selected).toBe(true);
   } finally { act(() => tree.unmount()); }
 });
 

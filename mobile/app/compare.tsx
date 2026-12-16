@@ -18,7 +18,7 @@ import { ComparisonDisclosures, PersonalCostComparisonDisclosure, publishedItemC
 import { comparisonExtent, RateAxis, RatePoint } from '../src/components/viz/RateGraphics';
 import { ComparisonMap } from '../src/components/product/ComparisonMap';
 import { mortgageHeadlineFacts } from '../src/components/product/ProductDetailParts';
-import { getStandardizedDetail, isValidStandardizedFact } from '../src/data/standardizedProductDetail';
+import { getProductDisclosure, isValidStandardizedFact } from '../src/data/standardizedProductDetail';
 import { CanonicalTermsComparison } from '../src/components/product/CanonicalTermsComparison';
 import { ProductEvidenceCriteriaComparison } from '../src/components/product/ProductEvidenceCriteriaComparison';
 import { ComparableProductFacts } from '../src/components/product/ComparableProductFacts';
@@ -88,7 +88,7 @@ interface AttrRow {
 }
 
 function compareConstraintsCount(detail: ProductDetail | undefined): UiCopy {
-  const standardized = getStandardizedDetail(detail);
+  const standardized = getProductDisclosure(detail);
   if (standardized) {
     const count = standardized.facts.filter(fact => isValidStandardizedFact(fact) && fact.kind === 'constraint').length;
     return count ? uiCount(count) : uiLabel('Unknown');

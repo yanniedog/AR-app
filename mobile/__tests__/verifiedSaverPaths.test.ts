@@ -46,9 +46,20 @@ test('a product-level withdrawal restriction cannot become a transfer template',
       productKey: key, schemaVersion: 2, links: { overview: rule.overview },
       identity: { provider, productId: product_id, name: product_name, productCategory: category, dataset: 'Savings', isTailored: false },
     } } as unknown as DecisionDetail;
-    expect(productGuide(detail, row, 'Savings', date, date)?.rule?.withdrawals).toBe(rule.withdrawals);
+    const review = 'reviewed' in rule ? rule.reviewed : date;
+    expect(productGuide(detail, row, 'Savings', review, review)?.rule?.withdrawals).toBe(rule.withdrawals);
+    if (review > date) {
+      expect(productGuide(detail, row, 'Savings', date, review)).toBeNull();
+      expect(productGuide(detail, row, 'Savings', review, review)?.rule).toMatchObject({
+        deposit: 20000, withdrawals: 0, cap: 100000000, memberLimit: 1,
+      });
+    }
     expect(bonusTemplate(row, detail)).toBeNull();
-    expect(productGuide({ ...detail, links: {} }, row, 'Savings', date, date)).toBeNull();
+    const missing = productGuide({ ...detail, links: {} }, row, 'Savings', date, date);
+    expect(missing?.rule).toBeUndefined();
+    // A general directory can still be opened, never as an account rule.
+    if (provider === 'bankWAW') expect(missing).toEqual({ library: registry.libraries.bankWAW.all });
+    else expect(missing).toBeNull();
   }
 });
 
@@ -60,7 +71,12 @@ test('internal exit has its own settlement, cost and overnight exposure before t
   expect(bestCycle([a], { ...input, days: 11 }, date)!.best).toBeNull();
   expect(bestCycle([b], { ...input, days: 11 }, date)!.best!.legs).toBe(2);
   expect(bestCycle([a, { ...b, balance: b.cap - 19999 }], input, date)!.widest!.cash).toBe(2000);
-  expect(bestCycle([{ ...a, balance: a.cap - 3000 }, b], input, date)!.widest!.schedule).toHaveLength(1);
+  const separate = bestCycle([{ ...a, balance: a.cap - 3000 }, b], input, date)!.widest!;
+  expect(separate.schedule.map(s => [s.amount, s.via, s.returnOn])).toEqual([
+    [2000, '2027-01-05', '2027-01-07'], [20000, undefined, '2027-01-11'],
+  ]);
+  expect(separate).toMatchObject({ trips: 2, legs: 5, fees: 500 });
+  expect(bestCycle([{ ...a, balance: a.cap - 3000 }, b], { ...input, days: 7 }, date)!.widest!.schedule).toHaveLength(1);
   expect(bestCycle([a, { ...b, costs: 5000 }], input, date)!.widest!.schedule).toHaveLength(2);
   expect(bestCycle([a, { ...b, costs: 5000 }], input, date)!.best!.schedule).toHaveLength(1);
   expect(bestCycle([a, { ...b, costs: 10000 }], input, date)!.widest!.schedule).toHaveLength(1);
@@ -68,7 +84,7 @@ test('internal exit has its own settlement, cost and overnight exposure before t
 });
 
 test('required rate is the smallest enterable rate after all charges, even with delayed settlement', () => {
-  const values = { current: '4', target: '5', open: '10', move: '5', switchFee: '7', close: '3',
+  const values = { current: '4', target: '5', open: '10', move: '5', switchFee: '7', close: '3', forfeit: '0',
     oldMonthly: '1', newMonthly: '2', lostDays: '2', balance: '10000' };
   const floor = switchEstimate(values)!.rateFloor!;
   const net = (rate: number) => switchEstimate({ ...values, target: String(rate / 1000) })!.net;

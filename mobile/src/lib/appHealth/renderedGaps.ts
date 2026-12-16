@@ -1,7 +1,7 @@
 import type { DetailItem, Manifest, ProductDetail } from '../../types';
 import { dedupeDetailItems, dedupeFacts, detailValuePresent, isAnnualFee, isUpfrontFee, uiDetailItem, uiNormalizedProductFact, uiProductFactValue, uiStandardizedProductFact } from '../productUiFacts';
 import { normalizedProductFacts } from '../../data/productFactsCore';
-import { getStandardizedDetail, isValidStandardizedFact } from '../../data/standardizedProductDetail';
+import { getProductDisclosure, isValidStandardizedFact } from '../../data/standardizedProductDetail';
 import { uiFeeTypeLabel, uiPublishedFeeName } from '../uiCopy';
 import { humanizeEnum } from '../../data/format';
 
@@ -24,10 +24,16 @@ export function auditRenderedProductDetails(products: Record<string, ProductDeta
   const perGroup: Record<Group, number> = { Fees: 0, Eligibility: 0, Features: 0, Constraints: 0 };
   // The public report never carries bank wording, so the breakdown names only CDR codes; fee names are counted, not listed.
   let sourceAbsent = 0;
+  let standardizedPresent = 0, standardizedReadable = 0;
+  let readableFacts = 0, readableReferences = 0;
   const unknownByCode = new Map<string, [number, number, number]>(), hiddenNames = new Set<string>();
   for (const detail of Object.values(products)) {
-    const standardized = getStandardizedDetail(detail);
+    const standardized = getProductDisclosure(detail);
+    if (detail?.standardized !== undefined) standardizedPresent++;
     if (standardized) {
+      standardizedReadable++;
+      readableFacts += standardized.facts.length;
+      readableReferences += standardized.documents.length;
       const valid = standardized.facts.filter(isValidStandardizedFact);
       const feeFacts = valid.filter((fact) => fact.kind === 'fee');
       for (const fact of valid) {
@@ -120,6 +126,11 @@ export function auditRenderedProductDetails(products: Record<string, ProductDeta
   const channels = [declared(files?.terms_index), declared(manifest?.product_evidence_v1), declared(manifest?.product_response_evidence_v1)];
   const published = channels.filter(Boolean).length;
   return {
+    standardizedPresent,
+    standardizedReadable,
+    standardizedRejected: standardizedPresent - standardizedReadable,
+    readableFacts,
+    readableReferences,
     renderedUnknownValues: unknownValues,
     renderedUnknownSourceAbsent: sourceAbsent,
     renderedUnknownByCode: topJson([...unknownByCode].sort((a, b) => b[1][0] - a[1][0]).slice(0, 40).map(([key, [n, withValue, withInfo]]) => [key, n, withValue, withInfo])),

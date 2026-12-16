@@ -4,6 +4,8 @@ import { bonusEvidence, currentTemplate, type DecisionDetail } from '../../data/
 import { hasValidPublicationContext, scopedRateConditions, type RateConditionContext } from '../../data/rateConditions';
 import { disclosureCoverage, productGuide, safeClues, type DecisionGuide } from '../../data/disclosureGuide';
 import { BankReference, BankRule } from './BankRule';
+import { readMeasurements } from '../../data/bonusMeasurements';
+import { BonusMeasures } from './BonusMeasures';
 import { FeeStages } from './FeeStages';
 import { isPublishedRateRow } from '../../data/rateRowIndex';
 import { sourceRowForPublicRow } from '../../data/publicRateIntegration';
@@ -54,34 +56,53 @@ export function DisclosureMap({ context, row: selection, section, attributes }: 
   const contextHints = bonus && guide?.version === 1 && guide.context?.source === 'description' &&
     safeClues(guide.context) ? guide.context : null;
   const tiers = bonus && guide?.version === 1 && Array.isArray(guide.tiers)
-    ? tierNotes(row, detail, guide.tiers, context) : [];
+    ? tierNotes(row, detail, guide.tiers, context).map(t => ({ ...t, items: readMeasurements(t, detail, row) })) : [];
+  const parent = evidence?.state === 'unscoped' && tiers.length > 0 &&
+    Array.isArray(evidence.rateOnly?.measurements) ? evidence.rateOnly : null;
+  const scoped = evidence?.state === 'review' || evidence?.state === 'conflict' ? evidence :
+    parent && evidence ? { ...evidence, measurements: parent.measurements,
+      unparsedSources: parent.unparsedSources, unparsedReasons: parent.unparsedReasons } : null;
+  const measured = scoped ? readMeasurements(scoped, detail, row, !!parent) : [];
+  const bank = source?.rule;
+  // Suppress an identical value only. Keep both observations visible when
+  // wording, scope or amounts differ, even on a reviewed product.
+  const extra = !measured || source?.conflict || new Set(measured.map(m => m.kind)).size < measured.length
+    ? measured : measured.filter(({ kind, value }) => {
+      if (kind === 'activity') return value !== bank?.linkedVisa;
+      if (kind === 'spendMeCents') return !bank?.spendMe || value !== bank.deposit;
+      if (kind === 'withdrawals') return value !== bank?.withdrawals;
+      return true;
+    });
   const library = source?.library && cells.slice(2, 5).some(c => !c.seen) ? source.library : null;
   return <View testID="disclosure-map" style={{ gap: 8, marginVertical: 12 }}>
     {bonus ? <View style={{ backgroundColor: colors.surfaceAlt, padding: 12, borderRadius: 12, gap: 6 }}>
       <AppText weight="700">{uiLabel('Bonus requirements')}</AppText>
-      {source?.rule ? <BankRule rule={source.rule} conflict={source.conflict} /> : rule ? <>
+      {parent ? <Fact label="Rate evidence" result="Unresolved tier" /> : null}
+      {source?.rule ? <BankRule rule={source.rule} conflict={source.conflict || scoped?.state === 'conflict'} /> : rule ? <>
         <Fact label={linkedAccount(rule.bank)} result={uiMoney(rule.minimum / 100)} prominent />
         <Fact label={rule.bank === 'boq' ? 'Qualifying transactions' : 'Visa Debit purchases'} result={uiCount(5)} />
         {rule.bank === 'bcu' || rule.bank === 'pn' ? <Fact label="Primary member" result="Linked at month end" /> : null}
         {rule.from === 14 ? <Fact label="Ages 14–17" result="Monthly criteria waived" /> : null}
         <Fact label={rule.bank === 'gsb' ? 'Before final day' : 'Month end'} result={rule.bank === 'boq' ? 'Following month' : 'Same month'} />
-      </> : evidence?.state === 'review' ? <>
-        {evidence.depositCents.length === 1 ? <Fact label="Deposit evidence" result={uiMoney(evidence.depositCents[0]! / 100, 2)} /> : null}
-        {signals.filter(([key]) => evidence.signals.includes(key)).map(([key, label]) =>
+      </> : scoped ? <>
+        {signals.filter(([key]) => scoped.signals.includes(key) && !covered(key, measured)).map(([key, label]) =>
           <Fact key={key} label={label} result="Review required" />)}
       </> : contextHints ? <>
         <Fact label="Product only" result="Review required" />
         {signals.filter(([key]) => contextHints.signals.includes(key)).map(([key, label]) =>
           <Fact key={key} label={label} result="Unverified" />)}
       </> : null}
+      {measured && scoped ? <ClauseStatus scope={scoped} duplicate={bank?.deposit ?? rule?.minimum} /> : null}
+      <BonusMeasures items={extra} />
       {contextHints?.withdrawalLimits?.length && (source?.conflict || !source?.rule) ?
         <Fact label={uiJoin('Product only', ' · ', 'Maximum withdrawals')}
           result={contextHints.withdrawalLimits.length === 1 ?
             uiJoin(uiCount(contextHints.withdrawalLimits[0]!), ' · ', 'Unverified') : 'Rule conflict'} /> : null}
       {tiers.map(t => <View key={t.tierSourcePointer} style={{ gap: 4 }}>
         <Fact label={uiJoin('Tier evidence', ' · ', uiCount(Number(t.tierSourcePointer.split('/').pop()) + 1))} result="Unresolved tier" />
-        {t.depositCents.length === 1 ? <Fact label="Deposit evidence" result={uiMoney(t.depositCents[0]! / 100, 2)} /> : null}
-        {signals.filter(([key]) => t.signals.includes(key)).map(([key, label]) =>
+        {t.items ? <ClauseStatus scope={t} /> : null}
+        <BonusMeasures items={t.items} />
+        {signals.filter(([key]) => t.signals.includes(key) && !covered(key, t.items)).map(([key, label]) =>
           <Fact key={key} label={label} result="Review required" />)}
       </View>)}
       {rule && source?.rule?.cap && rule.cap !== source.rule.cap ?
@@ -107,6 +128,28 @@ export function DisclosureMap({ context, row: selection, section, attributes }: 
     {active === 2 && feeRefs && cells[2]?.seen ?
       <FeeStages key={row.product_key} fees={detail.fees} refs={feeRefs} /> : null}
   </View>;
+}
+
+function ClauseStatus({ scope, duplicate }: {
+  scope: { sources: (number | string)[]; depositCents: number[]; unparsedSources?: unknown; unparsedReasons?: unknown };
+  duplicate?: number;
+}) {
+  const amounts = [...new Set(scope.depositCents)];
+  const reasons = Array.isArray(scope.unparsedReasons) ? scope.unparsedReasons : null;
+  const missing = reasons ? reasons.filter(r => r !== 'label' && r !== 'periodCode' && r !== 'website').length :
+    Array.isArray(scope.unparsedSources) ? scope.unparsedSources.length : 0;
+  return <>
+    {amounts.length > 1 ? <AppText color="warning" weight="700">{uiLabel('Rule conflict')}</AppText> : null}
+    {amounts.map(n => amounts.length > 1 || n !== duplicate ?
+      <Fact key={n} label="Deposit evidence" result={money(n)} /> : null)}
+    {reasons?.includes('website') ? <Fact label="Bank website" result="Review required" /> : null}
+    {missing ? <Fact label="Unmeasured sources" result={uiJoin(uiCount(missing), ' / ', uiCount(scope.sources.length))} /> : null}
+  </>;
+}
+
+function covered(signal: string, items: ReturnType<typeof readMeasurements>) {
+  return items?.some(m => (signal === 'growth' && m.kind.startsWith('growth')) ||
+    (signal === 'withdrawals' && m.kind === 'withdrawals') || (signal === 'purchases' && m.kind === 'activity'));
 }
 
 function tierNotes(row: RateRow, detail: DecisionDetail, tiers: NonNullable<DecisionGuide['tiers']>,

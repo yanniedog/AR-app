@@ -9,14 +9,14 @@ import { Fact, money } from './DecisionGraphics';
 import { ChartInk } from './ChartInk';
 
 type Result = NonNullable<ReturnType<typeof switchEstimate>>;
-const labels = ['Opening costs', 'Moving costs', 'Switching costs', 'Closing costs'] as const;
+const labels = ['Opening costs', 'Moving costs', 'Switching costs', 'Closing costs', 'Accrued bonus lost at closure'] as const;
 
 export function SwitchThreshold({ result }: { result: Result }) {
   const [pick, choose] = useState<number | null>(null);
   const { colors } = useTheme();
   const { target, rateFloor, current, components, once } = result;
   const selected = pick ?? components.indexOf(Math.max(...components));
-  const tones = [colors.primary, colors.repaymentPI, colors.repaymentIO, colors.mortgageFixed];
+  const tones = [colors.primary, colors.repaymentPI, colors.repaymentIO, colors.mortgageFixed, colors.danger];
   const high = Math.max(current, target, rateFloor ?? 0, 1);
   const at = (n: number): `${number}%` => `${n * 100 / high}%`;
   const ink = result.net < 0 ? colors.danger : colors.success;

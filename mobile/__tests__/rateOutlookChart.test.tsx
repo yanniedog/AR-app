@@ -182,6 +182,26 @@ test('an out-of-range selection remains usable after the source shortens', () =>
   }
 });
 
+test('outlook taps use elapsed time and suppress overlapping month labels', () => {
+  const onSelect = jest.fn();
+  const sparse = [{ date: '2027-01-01', value: 4 }, { date: '2027-02-01', value: 5 }, { date: '2028-01-01', value: 6 }];
+  const tree = render(<RateOutlookChart label="Forecast" points={sparse} cashRate={4.35}
+    selectedIndex={0} onSelect={onSelect} />);
+  try {
+    layout(tree, 320);
+    const cursor = tree.root.findAll(node => node.props.testID === 'outlook-cursor')[0];
+    const tap = cursor.props.onPress as (e: { nativeEvent: { locationX: number } }) => void;
+    tap({ nativeEvent: { locationX: 69 } });
+    expect(onSelect).toHaveBeenCalledWith(1);
+    tap({ nativeEvent: { locationX: 317 } });
+    expect(onSelect).toHaveBeenCalledWith(2);
+    const labels = tree.root.findAllByType(SvgText).map(content).filter(value => !value.endsWith('%'));
+    expect(labels).toEqual(['Jan 27', 'Jan 28']);
+    expect(buttons(tree)).toHaveLength(3);
+    expect(tree.root.findAll(node => node.props.testID === 'outlook-spread').length).toBeGreaterThan(0);
+  } finally { act(() => tree.unmount()); }
+});
+
 test('a dense monthly series keeps sparse axis labels while all points stay accessible', () => {
   const monthly = Array.from({ length: 12 }, (_, index) => ({ date: `2027-${String(index + 1).padStart(2, '0')}-01`, value: 4 + index * 0.05 }));
   const tree = render(<RateOutlookChart label="Forecast" points={monthly} cashRate={4.35}

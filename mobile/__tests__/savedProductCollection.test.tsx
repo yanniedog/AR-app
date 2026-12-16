@@ -329,6 +329,10 @@ test('fresh Saved supports both planner actions and keeps switch edits when a sa
     expect(tree.root.findByType('EmptyState').props.title).toBe('No saved rates');
     expect(button(tree, 'Browse rates')).toBeDefined();
     const tap = (id: string) => act(() => tree.root.findAllByProps({ testID: id })[0]!.props.onPress());
+    expect(tree.root.findAllByProps({ testID: 'impact-25' })[0]!.props.accessibilityState.selected).toBe(true);
+    tap('impact-50');
+    expect(tree.root.findAllByProps({ testID: 'impact-50' })[0]!.props.accessibilityState.selected).toBe(true);
+    expect(tree.root.findAllByProps({ testID: 'impact-25' })[0]!.props.accessibilityState.selected).toBe(false);
     tap('saved-monthly-bonus');
     expect(copy(tree)).toContain('No saved bonus rates');
     tap('saved-switch-costs');
@@ -337,6 +341,7 @@ test('fresh Saved supports both planner actions and keeps switch edits when a sa
     mockState.savedRates = refs;
     act(() => tree.update(<WordBubbleProvider><MyRates /></WordBubbleProvider>));
     expect(tree.root.findAllByType('EmptyState')).toHaveLength(0);
+    expect(tree.root.findAllByProps({ testID: 'rate-impact' })).toHaveLength(0);
     expect(delay().props.value).toBe('3');
   } finally { act(() => tree.unmount()); }
 });

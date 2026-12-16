@@ -7,6 +7,7 @@ import {
 import { uiCount, uiJoin, uiLabel, uiRateRangeEndpoint } from '../../lib/uiCopy';
 import { useTheme } from '../../theme/ThemeProvider';
 import { TYPOGRAPHY } from '../../theme/typography';
+import { chartPanel } from '../../theme/chartPanel';
 import type { RateRow, SectionKey } from '../../types';
 import { TouchTarget } from '../TouchTarget';
 import { AppText } from '../ui';
@@ -72,7 +73,6 @@ const previewGap = 10;
 export function RatePreviewSlot({ distribution, width, fontScale, updating, onPress }: {
   distribution: Props | null; width: number; fontScale: number; updating: boolean; onPress: () => void;
 }) {
-  const { colors } = useTheme();
   const scale = Math.max(1, fontScale);
   const stacked = width < 320 * scale;
   const lines = width < 160 * scale ? 6 : 4;
@@ -80,8 +80,8 @@ export function RatePreviewSlot({ distribution, width, fontScale, updating, onPr
     + 2 * previewPadding + 2 + (stacked ? barHeight + previewGap : 0);
   if (distribution) return <RatePreview {...distribution} onPress={onPress} minHeight={minHeight} stacked={stacked} />;
   return <View testID="rate-preview-placeholder" style={{ minHeight, paddingHorizontal: 12, justifyContent: 'center',
-    backgroundColor: colors.surfaceAlt, borderRadius: 12 }}>
-    <AppText variant="tiny" color="textMuted">{uiJoin('Rate range', ' · ', updating ? 'Updating' : 'Unavailable')}</AppText>
+    backgroundColor: chartPanel.fill, borderRadius: 16 }}>
+    <AppText variant="tiny" style={{ color: chartPanel.helper }}>{uiJoin('Rate range', ' · ', updating ? 'Updating' : 'Unavailable')}</AppText>
   </View>;
 }
 
@@ -90,7 +90,6 @@ export function RatePreviewSlot({ distribution, width, fontScale, updating, onPr
 export const RatePreview = React.memo(function RatePreview({ onPress, minHeight = 48, stacked = false, ...props }: Props & {
   onPress: () => void; minHeight?: number; stacked?: boolean;
 }) {
-  const { colors } = useTheme();
   const { rows, section, mortgage, deposit, unverified } = props;
   const model = useMemo(() => rateBands({ rows, section, mortgage, deposit, unverified }, 12),
     [rows, section, mortgage, deposit, unverified]);
@@ -102,23 +101,25 @@ export const RatePreview = React.memo(function RatePreview({ onPress, minHeight 
     accessibilityLabel={uiJoin('Rate range', ' · ', model.label, ' · ', visible, ' · ', summary,
       model.missing ? uiJoin(' · ', 'Unavailable', ' ', uiCount(model.missing)) : null,
       model.unverifiedCount ? uiJoin(' · ', 'Unverified', ' ', uiCount(model.unverifiedCount)) : null)}
-    testID="rate-preview" fill style={{ minHeight, backgroundColor: colors.surfaceAlt, borderRadius: 12, justifyContent: 'center' }}
+    testID="rate-preview" fill style={{ minHeight, backgroundColor: chartPanel.fill, borderRadius: 16, justifyContent: 'center' }}
     contentStyle={{ flexDirection: stacked ? 'column' : 'row', alignItems: stacked ? 'stretch' : 'center',
       flexWrap: stacked ? 'nowrap' : 'wrap', paddingHorizontal: 12, paddingVertical: previewPadding, gap: previewGap }}>
-    <View style={stacked ? { gap: 1 } : { flex: 1, flexBasis: 148, gap: 1 }}>
-      <AppText variant="tiny" color="textMuted">{uiJoin(model.label, ' · ', model.count && model.count < rows.length
+    <View style={stacked ? { gap: 1 } : { flex: 1, flexBasis: 158, gap: 1 }}>
+      <AppText variant="tiny" style={{ color: chartPanel.helper }}>{uiJoin(model.label, ' · ', model.count && model.count < rows.length
         ? uiJoin(uiCount(model.count), ' / ', uiCount(rows.length)) : summary)}</AppText>
-      {model.count ? <AppText variant="small" weight="700">{visible}</AppText> : null}
-      {model.unverifiedCount > 0 ? <AppText variant="tiny" color="textMuted">{uiJoin('Unverified', ' · ', uiCount(model.unverifiedCount))}</AppText> : null}
+      {model.count ? <AppText variant="small" weight="700" style={{ color: chartPanel.primary, fontVariant: ['tabular-nums'] }}>{visible}</AppText> : null}
+      {model.unverifiedCount > 0 ? <AppText variant="tiny" style={{ color: chartPanel.helper }}>{uiJoin('Unverified', ' · ', uiCount(model.unverifiedCount))}</AppText> : null}
     </View>
     {model.bands.length > 1 ? <View style={{ flex: stacked ? undefined : 1, flexBasis: stacked ? undefined : 98 }}>
       <ChartInk revision={section + model.count + model.label} height={barHeight}>
       <View testID="rate-preview-bars" style={{ height: barHeight, flexDirection: 'row',
       alignItems: 'flex-end', gap: 2 }}>
       {model.bands.map((band, i) => <View key={i} style={{ flex: 1, height: barHeight * band.count / peak,
-        borderRadius: 3, backgroundColor: colors.primary, opacity: 0.5 + 0.5 * band.count / peak }} />)}
+        borderTopLeftRadius: 3, borderTopRightRadius: 3,
+        backgroundColor: band.count === peak ? chartPanel.marker : chartPanel.area }} />)}
       </View>
       </ChartInk>
+      <View style={{ height: 1, backgroundColor: chartPanel.axis }} />
     </View> : null}
   </TouchTarget>;
 });

@@ -26,9 +26,12 @@ export function BankRule({ rule, conflict }: { rule: AccountRule; conflict?: boo
   if (rule.minimumBalance) tiles.push(['Minimum monthly balance', money(rule.minimumBalance)]);
   if (rule.linkedVisa) tiles.push(['Visa Debit purchases', uiCount(rule.linkedVisa)]);
   if (rule.cap) tiles.push(['Reviewed product cap', money(rule.cap)]);
+  if (rule.minimumHeld) tiles.push(['Minimum retained balance', money(rule.minimumHeld)]);
+  if (rule.dailyWithdrawal) tiles.push(['Daily withdrawal limit', money(rule.dailyWithdrawal)]);
+  if (rule.memberLimit) tiles.push(['Accounts per member', uiCount(rule.memberLimit)]);
   if (rule.maxAge) tiles.push(['Maximum age', uiCount(rule.maxAge)]);
   return <View style={{ gap: 8 }} testID="bank-rule">
-    <Fact label={uiJoin('Bank rule', ' · ', 'Product only')} result={uiJoin('Reviewed', ' · ', uiDate(evidenceReview))} />
+    <Fact label={uiJoin('Bank rule', ' · ', 'Product only')} result={uiJoin('Reviewed', ' · ', uiDate(rule.reviewed ?? evidenceReview))} />
     {conflict ? <AppText color="warning" weight="700">{uiLabel('Rule conflict')}</AppText> : null}
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
       {tiles.map(([label, number]) => <View key={label} accessible accessibilityLabel={uiJoin(label, ' · ', number)}
@@ -43,6 +46,13 @@ export function BankRule({ rule, conflict }: { rule: AccountRule; conflict?: boo
       </View>)}
     </View>
     {rule.transfersIncluded ? <AppText variant="small">{uiLabel('Transfers included')}</AppText> : null}
+    {rule.spendMe ? <>
+      <Fact label="External funds" result="SpendME" />
+      <Fact label="Account holder" result="Same name · Individual" />
+      <Fact label="Projected bonus" result="Following month" />
+      <Fact label="Opening month" result="Monthly criteria waived" />
+    </> : null}
+    {rule.nominatedOnly ? <Fact label="Transfers" result="Nominated account only" /> : null}
     {rule.cutoff ? <Fact label="Deposit cutoff" result={rule.cutoff === 'lastDay1700' ? '5 pm on final day' :
       uiJoin('Last business day', ' · ', 'Before processing')} /> : null}
     {rule.internalExit ? <>
