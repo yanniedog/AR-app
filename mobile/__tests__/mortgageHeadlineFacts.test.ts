@@ -3,6 +3,14 @@ import type { ProductDetail, RateRow } from '../src/types';
 
 const facts = (detail: ProductDetail | null, rateType?: string) => Object.fromEntries(mortgageHeadlineFacts(detail, rateType ? { rate_type: rateType } as RateRow : undefined).map(row => [row.label, row.value]));
 
+test('repeated fee conditions appear once when shared and stay with the qualified amount when mixed', () => {
+  const first = { label: 'UPFRONT', name: 'Application fee', amount: 132, info: 'Package' };
+  const other = { label: 'UPFRONT', name: 'Valuation fee', amount: 700 };
+  const upfront = (fee: unknown) => facts({ fees: [first, fee] } as unknown as ProductDetail)['Upfront fee'];
+  expect(upfront({ ...other, info: 'Case by case' })).toBe('$132 · $700 · Conditions: Unverified');
+  expect(upfront(other)).toBe('$132 · Conditions: Unverified · $700');
+});
+
 test('headline fees keep condition status and recognise legacy ANNUAL_FEE', () => {
   const detail = { fees: [
     { label: 'ANNUAL_FEE', amount: 100 },

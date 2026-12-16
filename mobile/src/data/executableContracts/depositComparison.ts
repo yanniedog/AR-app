@@ -1,3 +1,4 @@
+import { payloadManifestIdentity } from '../payloadBundleIdentity';
 import type { CustomerProfile } from '../customerProfile';
 import type { RateRow } from '../../types';
 import { Decimal } from '../../lib/productTermsEngine/decimal';
@@ -30,7 +31,7 @@ export function compareDeposits(context: ContractContext, alternatives: DepositA
   // Export exactly what is hashed. Capture a snapshot so later input/source mutation
   // cannot silently change the receipt's identity. Only scoped calculation facts enter it.
   const comparisonInputs: DepositComparisonInputs = JSON.parse(canonical({ evaluatorVersion: EVALUATOR_VERSION, referenceId,
-    adoptedEdition: { manifestSha256: hashText(canonical(context.manifest)), repo: context.manifest?.repo ?? null,
+    adoptedEdition: { manifestSha256: payloadManifestIdentity(context.manifest), repo: context.manifest?.repo ?? null,
       tag: context.manifest?.tag ?? null, runDate: context.manifest?.run_date ?? null, coreSha256: context.manifest?.files.core.sha256 ?? null },
     alternatives: alternatives.map((a, i) => ({ id: a.id, row: a.row, inputs: a.inputs, templateId: a.selection?.template.id ?? null,
       calculation: results[i].data?.calculationInputs ?? null,

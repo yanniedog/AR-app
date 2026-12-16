@@ -1,3 +1,5 @@
+import { productViewIdentity } from './productViewIdentity';
+import { payloadManifestIdentity } from '../../data/payloadBundleIdentity';
 import React, { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
@@ -6,7 +8,7 @@ import { LedgerField } from '../ledger/LedgerField';
 import { useStore } from '../../data/store';
 import { useCustomerProfile } from '../../hooks/useCustomerProfile';
 import type { RateRow, SectionKey } from '../../types';
-import { canonical, hashText } from '../../lib/productTermsEngine/validation';
+import { canonical } from '../../lib/productTermsEngine/validation';
 import { loadSavingsSelections, type SavingsContext, type SavingsTarget } from '../../data/monetaryContracts/transport';
 import { compareSavingsHoldings, type HoldingsDraft } from '../../data/portfolioContracts/adapter';
 import { emptyHolding, holdingInput, PortfolioAccountEditor, type HoldingOption, type HoldingEditorValue } from './PortfolioAccountEditor';
@@ -40,7 +42,7 @@ export function HoldingsForm({ context, options }: { context: SavingsContext; op
   const [metric, setMetric] = useState<HoldingsDraft['metric']>('terminal_net_worth');
   const [result, setResult] = useState<{ identity: string; value?: ReturnType<typeof compareSavingsHoldings>; error?: string } | null>(null);
   const [copyStatus, setCopyStatus] = useState<UiLabel>('');
-  const identity = canonical([start, end, sets, referenceId, confirmed, metric, customer.profile?.revision, context.manifest]);
+  const identity = canonical([start, end, sets, referenceId, confirmed, metric, customer.profile?.revision ?? null, payloadManifestIdentity(context.manifest)]);
   const current = result?.identity === identity ? result : null;
   function assemble() {
     if (!customer.profile) throw new Error('Local customer inputs are unavailable.');
@@ -76,7 +78,7 @@ export function HoldingsForm({ context, options }: { context: SavingsContext; op
 export function PortfolioComparison({ rows }: { rows: { row: RateRow; section: SectionKey }[] }) {
   const manifest = useStore(s => s.manifest), core = useStore(s => s.core), coreIntegrity = useStore(s => s.coreIntegrity), details = useStore(s => s.details), ensureDetails = useStore(s => s.ensureDetails);
   const [open, setOpen] = useState(false), [retry, setRetry] = useState(0);
-  const identity = hashText(canonical([manifest, rows]));
+  const identity = productViewIdentity(manifest, rows);
   const [loaded, setLoaded] = useState<{ identity: string; context: SavingsContext; options: HoldingOption[]; error?: string } | null>(null);
   const current = loaded?.identity === identity && loaded.context.core === core && loaded.context.coreIntegrity === coreIntegrity && loaded.context.details === details ? loaded : null;
   useEffect(() => {

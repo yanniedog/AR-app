@@ -579,12 +579,15 @@ describe('leading scope', () => {
       const early = renders.find(value => !value.ready && value.leadingScope != null);
       expect(early).toBeDefined();
       expect(early!.work.pricingStage).toBe('scope');
+      expect(early!.candidates).toHaveLength(0);
+      expect(early!.leadingCandidates).toHaveLength(source.length);
       act(() => releaseAll());
       await settle(() => renders.some(value => value.ready));
       const final = renders[renders.length - 1];
       expect(final.ready).toBe(true);
       // The prefix stays available after the full scope so the caller can keep showing it until its own results land.
       expect(final.leadingScope).toBe(early!.leadingScope);
+      expect(early!.leadingCandidates).toBe(final.candidates);
       expect(early!.leadingScope!.rows.length).toBeLessThanOrEqual(lead.limit);
       for (const item of early!.leadingScope!.rows) expect(final.mortgageScope.rows).toContain(item);
       const page = (rows: RateRow[]) => sortRows(rows, 'rate', 'Mortgage', 'base', 'headline').slice(0, 25);
@@ -606,6 +609,7 @@ describe('leading scope', () => {
       expect(renders[renders.length - 1].leadingScope).not.toBeNull();
       act(() => tree.update(<Probe leadingScope={{ ...lead, limit: 61 }} />));
       expect(renders[renders.length - 1].leadingScope).toBeNull();
+      expect(renders[renders.length - 1].leadingCandidates).toBeNull();
       act(() => tree.update(<Probe />));
       expect(renders[renders.length - 1].leadingScope).not.toBeNull();
       act(() => tree.update(<Probe leadingScope={{ ...lead, sortKey: 'bank' }} />));

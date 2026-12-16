@@ -1,0 +1,247 @@
+import React, { useMemo, useState } from 'react';
+import { View } from 'react-native';
+
+import { currentTemplate } from '../../data/bonusEvidence';
+import type { RateConditionContext } from '../../data/rateConditions';
+import { amountUnits, bestCycle, missedBonusRange, switchEstimate, type BonusStop, type SwitchInputs } from '../../data/savingsDecisions';
+import type { ResolvedSavedRate } from '../../data/savedRates';
+import { openProduct } from '../../lib/nav';
+import { useHobartDay } from '../../hooks/useHobartDay';
+import { uiCount, uiDate, uiInputNumber, uiJoin, uiLabel, uiProductName, uiProviderName, type UiCopy } from '../../lib/uiCopy';
+import { useTheme } from '../../theme/ThemeProvider';
+import { CompactToggle } from '../controls';
+import { LedgerField } from '../ledger/LedgerField';
+import { AppText, Button } from '../ui';
+import { CostBridge, Fact, linkedAccount, money, SwitchTrace, TransferTrace } from './DecisionGraphics';
+import { RouteComparison } from './RouteComparison';
+import { MissedBonusChart } from './MissedBonusChart';
+
+function Numeric({ label, value, change, digits = 2, max, prefix }: {
+  label: UiCopy; value: string; change: (text: string) => void;
+  digits?: number; max?: number; prefix?: UiCopy;
+}) {
+  return <View style={{ flexGrow: 1, flexBasis: 132 }}>
+    <LedgerField label={label} value={uiInputNumber(value)} accessibilityLabel={prefix ? uiJoin(prefix, ' · ', label) : label}
+      error={value && amountUnits(value, digits, max) == null ? 'Invalid input' : undefined}
+      placeholder="Unknown" maxLength={16} keyboardType={digits ? 'decimal-pad' : 'number-pad'}
+      onChangeText={change} />
+  </View>;
+}
+
+const grid = { flexDirection: 'row', flexWrap: 'wrap', gap: 10 } as const;
+const costs: [keyof SwitchInputs, UiCopy][] = [
+  ['open', 'Opening costs'], ['move', 'Moving costs'], ['switchFee', 'Switching costs'], ['close', 'Closing costs'],
+  ['oldMonthly', 'Current fees / month'], ['newMonthly', 'New fees / month'],
+];
+
+function SwitchPanel({ balance, current }: { balance: string; current?: number }) {
+  const [overrides, set] = useState<Partial<SwitchInputs>>({});
+  const [showMissed, toggleMissed] = useState(false);
+  const [base, setBase] = useState('');
+  const values: SwitchInputs = {
+    balance, current: current == null ? '' : String(Number((current * 100).toFixed(3))), target: '',
+    open: '', move: '', switchFee: '', close: '', oldMonthly: '', newMonthly: '', lostDays: '',
+    ...overrides,
+  };
+  const field = (key: keyof SwitchInputs, label: UiCopy, digits = 2, max?: number) =>
+    <Numeric key={key} label={label} value={values[key]} change={value => set(prev => ({ ...prev, [key]: value }))}
+      digits={digits} max={max} />;
+  const result = switchEstimate(values);
+  const sensitivity = showMissed && result ? missedBonusRange(values, base) : null;
+  return <View style={{ gap: 12 }}>
+    <View style={grid}>
+      {field('balance', 'Savings balance')}
+      {field('lostDays', 'Days without interest', 0, 365)}
+      {field('current', 'Current effective rate (%)', 3, 100)}
+      {field('target', 'New effective rate (%)', 3, 100)}
+    </View>
+    <Fact label="Account costs" result="AUD" />
+    <View style={grid}>{costs.map(([key, label]) => field(key, label))}</View>
+    {costs.every(([key]) => values[key] === '') ?
+      <Button title="Confirm zero costs" variant="secondary" onPress={() => set(v => ({ ...v,
+        open: '0', move: '0', switchFee: '0', close: '0', oldMonthly: '0', newMonthly: '0' }))} /> : null}
+    {result ? <>
+      {showMissed ? <AppText variant="small">{uiLabel('All bonuses earned')}</AppText> : null}
+      <SwitchTrace result={result} />
+      <CostBridge steps={[['Annual interest gap', result.gross], ['One-off costs', -result.once],
+        ['Fee difference', -result.recurring], ['Interest forgone', -result.lost]]} />
+      <Fact label={uiJoin('First year', ' · ', 'Net after costs')} result={money(result.net)} prominent />
+      <CompactToggle label="Missed bonus months" value={showMissed} onChange={toggleMissed} />
+      {showMissed ? <>
+        <View style={grid}>
+          <Numeric label="New rate without bonus (%)" value={base} change={setBase} digits={3} max={100} />
+        </View>
+        {sensitivity ? <MissedBonusChart model={sensitivity} /> :
+          <Fact label="Net after costs" result={base ? 'Invalid input' : 'Unknown'} />}
+      </> : null}
+    </> : <Fact label="Net after costs" result="Unknown" />}
+    <AppText color="textMuted" variant="tiny">{uiJoin('Entered assumptions', ' · ', 'Rates unchanged', ' · ', 'Flat balances',
+      ' · ', 'Simple interest', ' · ', 'Before tax')}</AppText>
+  </View>;
+}
+
+type Choice = { balance: string; rate: string; settled: string; costs: string; checked: boolean };
+type Candidate = { item: ResolvedSavedRate; rule: NonNullable<ReturnType<typeof currentTemplate>> };
+type PlanProps = { items: ResolvedSavedRate[]; context: RateConditionContext; today: string };
+const empty: Choice = { balance: '', rate: '', settled: '', costs: '', checked: false };
+
+function BonusPanel({ items, context, today }: PlanProps) {
+  const [inputs, set] = useState({ reserve: '', limit: '', days: '', fee: '', reserveRate: '', age: '' });
+  const [choices, update] = useState<Record<string, Choice>>({});
+  const [permitted, permit] = useState(false);
+  const [eligible, confirm] = useState(false);
+  const candidates = useMemo(() => items.flatMap(item => {
+    if (item.ref.scope !== 'rate') return [];
+    const rule = currentTemplate(context, item.row, today);
+    return rule ? [{ item, rule }] : [];
+  }), [items, context, today]);
+  const field = (key: keyof typeof inputs, label: UiCopy, digits = 2, max?: number) =>
+    <Numeric label={label} value={inputs[key]} change={value => set(prev => ({ ...prev, [key]: value }))} digits={digits} max={max} />;
+  if (!items.length) return <AppText color="textMuted">{uiLabel('No saved bonus rates')}</AppText>;
+  const age = amountUnits(inputs.age, 0, 120);
+  // BOQ Future Saver is available at 14. Monthly conditions are waived
+  // through age 17, so an extra transfer has no incremental benefit.
+  const permittedAge = ({ rule }: Candidate) => age != null && age >= Math.max(18, rule.from) && age <= (rule.to ?? 120);
+  const stops: BonusStop[] = candidates.map(candidate => {
+    const { item, rule } = candidate;
+    const c = choices[item.ref.id] ?? empty;
+    const balance = amountUnits(c.balance) ?? 0;
+    const bonus = amountUnits(c.rate, 3, 100) ?? 0;
+    return { key: item.ref.id, bank: rule.bank, minimum: rule.minimum, cap: rule.cap, balance, bonus,
+      costs: amountUnits(c.costs) ?? -1,
+      lag: rule.bank === 'boq' ? 1 : 0, early: rule.bank === 'gsb',
+      confirmed: c.checked && permittedAge(candidate) && (amountUnits(c.settled, 0, 9999) ?? 0) >= 5 };
+  });
+  const reserve = amountUnits(inputs.reserve), limit = amountUnits(inputs.limit), days = amountUnits(inputs.days, 0, 31);
+  const fee = amountUnits(inputs.fee), reserveRate = amountUnits(inputs.reserveRate, 3, 100);
+  const result = permitted && eligible && reserve != null && limit != null && days && fee != null && reserveRate != null
+    ? bestCycle(stops, { reserve, limit, days, fee, reserveRate }, today) : null;
+  return <View style={{ gap: 12 }}>
+    <Fact label="Saved bonus rates" result={uiJoin(uiCount(candidates.length), ' / ', uiCount(items.length))} />
+    {items.filter(i => !candidates.some(c => c.item.ref.id === i.ref.id)).map(i =>
+      <Button key={i.ref.id} variant="ghost" title={uiJoin(uiProductName(i.row), ' · ', 'Transfer rules unverified')}
+        onPress={() => openProduct(i.row.product_key, i.row.rate_index, i.row.public_programme_id)} />)}
+    {candidates.length ? <>
+      <Fact label="Next full month" result={uiDate(nextMonth(today))} />
+      <AppText variant="tiny" color="textMuted">{uiJoin('Existing individual accounts', ' · ', 'Independent reserve', ' · ', 'Calendar days')}</AppText>
+      <View style={grid}>
+        {field('age', 'Age at qualification', 0, 120)}
+        {field('reserve', 'External reserve')}
+        {field('limit', 'Lowest transfer limit')}
+        {field('days', 'Slowest transfer (days)', 0, 31)}
+        {field('fee', 'Cost per transfer')}
+        {field('reserveRate', 'Reserve rate (%)', 3, 100)}
+      </View>
+      {candidates.map(candidate => {
+        const { item: { row, ref }, rule } = candidate;
+        const c = choices[ref.id] ?? empty;
+        const gsb = rule.bank === 'gsb';
+        const patch = (change: Partial<Choice>) => update(old => ({ ...old, [ref.id]: { ...(old[ref.id] ?? empty), ...change } }));
+        const title = uiJoin(uiProviderName(row), ' · ', uiProductName(row));
+        const balance = amountUnits(c.balance);
+        const reserveShort = reserve != null && reserve < rule.minimum;
+        const lowerLimit = limit != null && limit < rule.minimum;
+        return <View key={ref.id} style={{ gap: 8 }}>
+          <AppText variant="h3">{title}</AppText>
+          <Fact label="Linked account" result={linkedAccount(rule.bank)} />
+          {rule.bank === 'bcu' || rule.bank === 'pn' ? <Fact label="Primary member" result="Linked at month end" /> : null}
+          <Fact label="Deposit target" result={money(rule.minimum)} prominent />
+          <ThresholdBands target={rule.minimum} reserve={reserve} limit={limit} count={amountUnits(c.settled, 0, 9999)} />
+          {reserveShort || lowerLimit ? <AppText color="warning" variant="small">{uiJoin(
+            reserveShort ? 'External reserve' : 'Daily limit', ' ', '<', ' ', money(rule.minimum))}</AppText> : null}
+          <Fact label={rule.bank === 'boq' ? 'Qualifying transactions' : 'Visa Debit purchases'} result={uiJoin(uiCount(5), ' · ', gsb ? 'Before final day' : 'Month end')} />
+          <Fact label="Projected bonus" result={rule.bank === 'boq' ? 'Following month' : 'Same month'} />
+          <Fact label="Qualifying ages" result={uiJoin(uiCount(Math.max(18, rule.from)), rule.to ? uiJoin(' – ', uiCount(rule.to)) : '+')} />
+          {rule.from === 14 ? <Fact label="Ages 14–17" result="Monthly criteria waived" /> : null}
+          <Fact label="Balance cap" result={money(rule.cap)} />
+          <Button title="Check bank terms" variant="ghost" onPress={() => openProduct(row.product_key, row.rate_index)} />
+          {permittedAge(candidate) ? <>
+            <View style={grid}>
+              <Numeric label="Bonus balance" prefix={title} value={c.balance} change={value => patch({ balance: value })} />
+              <Numeric label="Bonus only (%)" prefix={title} value={c.rate} digits={3} max={100} change={value => patch({ rate: value })} />
+              <Numeric label={rule.bank === 'boq' ? 'Planned settled transactions' : 'Planned settled purchases'} prefix={title} value={c.settled}
+                digits={0} max={9999} change={value => patch({ settled: value })} />
+              <Numeric label="Extra account costs" prefix={title} value={c.costs} change={value => patch({ costs: value })} />
+            </View>
+            {balance != null && (balance > rule.cap || balance < 100)
+              ? <AppText color="danger">{uiLabel('Invalid input')}</AppText> : null}
+            <CompactToggle label={uiJoin('Include account', ' · ', 'Deposit outstanding')} value={c.checked}
+              onChange={checked => patch({ checked })} />
+          </> : null}
+        </View>;
+      })}
+      <CompactToggle label="Own transfers and returns permitted" value={permitted} onChange={permit} />
+      <CompactToggle label={uiJoin('Current terms checked', ' · ', 'Other conditions met')} value={eligible} onChange={confirm} />
+      {result ? <>
+        <RouteComparison result={result} />
+        <Fact label="Included accounts" result={uiJoin(uiCount(result.keep ? 0 : result.best?.schedule.length), ' / ', uiCount(items.length))} />
+        {!result.best ? <AppText color="warning">{uiLabel('No eligible route')}</AppText> :
+          result.keep ? <>
+            <Fact label="No transfer" result={money(0)} prominent />
+            <Fact label="Net if transferred" result={money(result.best.net)} />
+          </> :
+            <TransferTrace plan={result.best} />}
+      </> : <Fact label="Transfer plan" result="Unconfirmed" />}
+      <AppText color="textMuted" variant="tiny">{uiJoin('Entered assumptions', ' · ', 'No bonus baseline',
+        ' · ', 'Linked accounts only', ' · ', 'One account per institution', ' · ', 'Savings unchanged', ' · ', 'Single pass', ' · ', 'Before tax')}</AppText>
+    </> : null}
+  </View>;
+}
+
+function nextMonth(today: string) {
+  const start = new Date(today + 'T00:00:00Z');
+  return new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth() + 1, 1)).toISOString().slice(0, 10);
+}
+
+function ThresholdBands({ reserve, limit, target, count }: {
+  reserve: number | null; limit: number | null; target: number; count: number | null;
+}) {
+  const { colors } = useTheme();
+  const available = reserve != null && limit != null ? Math.min(reserve, limit) : null;
+  return <View style={{ gap: 8 }}>
+    <View style={{ height: 10, borderRadius: 5, backgroundColor: colors.border, overflow: 'hidden' }}>
+      {available != null ? <View style={{ height: 10, width: `${Math.min(100, 100 * available / target)}%`,
+        backgroundColor: available >= target ? colors.success : colors.primary }} /> : null}
+    </View>
+    <View style={{ flexDirection: 'row', gap: 4, alignItems: 'center' }}>
+      {[1, 2, 3, 4, 5].map(i => <View key={i} style={{ flex: 1, height: 8, borderRadius: 4,
+        backgroundColor: count != null && i <= count ? colors.success : colors.border }} />)}
+      <AppText variant="tiny">{uiJoin(uiCount(count), ' / ', uiCount(5))}</AppText>
+    </View>
+  </View>;
+}
+
+export function SavingsPlanner({ items, context, balance, current, load }: Omit<PlanProps, 'today'> & {
+  balance: string; current?: number; load: () => void;
+}) {
+  const [mode, setMode] = useState<'bonus' | 'switch' | 'off'>('off');
+  const [visited, visit] = useState({ bonus: false, switch: false });
+  const today = useHobartDay(visited.bonus);
+  const { colors } = useTheme();
+  const saved = useMemo(() => items.filter(i => i.section === 'Savings' &&
+    (i.row.rate_type === 'BONUS' || i.row.ribbon_deposit_kind === 'bonus')), [items]);
+  return <View testID="savings-planner" style={{ gap: 10 }}>
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+      {(['bonus', 'switch'] as const).map(id => <Button key={id} variant={mode === id ? 'primary' : 'secondary'}
+        testID={id === 'bonus' ? 'saved-monthly-bonus' : 'saved-switch-costs'}
+        style={{ flexGrow: 1, flexBasis: 132 }} title={id === 'bonus' ? uiJoin('Monthly bonus', ' · ', uiCount(saved.length)) : 'Switch accounts'}
+        accessibilityState={{ expanded: mode === id }} onPress={() => {
+          if (id === 'bonus' && mode !== 'bonus' && saved.length && !context.details) load();
+          visit(state => ({ ...state, [id]: true }));
+          setMode(mode === id ? 'off' : id);
+        }} />)}
+    </View>
+    {visited.bonus || visited.switch ? <View style={{ display: mode === 'off' ? 'none' : 'flex',
+      padding: 12, backgroundColor: colors.surface, borderRadius: 16, gap: 12 }}>
+      <Fact label="Savings planner" result={uiJoin('Session only', ' · ', 'AUD')} />
+      {visited.bonus ? <View style={{ display: mode === 'bonus' ? 'flex' : 'none' }}>
+        {saved.length && !context.details ? <Button title="Retry matching" variant="secondary" onPress={load} /> : null}
+        <BonusPanel key={JSON.stringify([today, context.manifest?.files.core?.sha256, context.manifest?.files.details?.sha256,
+          ...saved.map(i => i.ref.id)])} items={saved} today={today} context={context} />
+      </View> : null}
+      {visited.switch ? <View style={{ display: mode === 'switch' ? 'flex' : 'none' }}>
+        <SwitchPanel balance={balance} current={current} />
+      </View> : null}
+    </View> : null}
+  </View>;
+}
