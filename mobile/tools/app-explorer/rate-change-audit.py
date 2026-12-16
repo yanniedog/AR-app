@@ -6,6 +6,7 @@ import json
 import math
 import re
 import subprocess
+from collections import Counter
 from datetime import date
 from decimal import Decimal, ROUND_HALF_UP
 import sys
@@ -38,7 +39,8 @@ def signature(row):
 def archive_moves(core, catalogue):
     days = catalogue["run_dates"]
     calendar = [date.fromisoformat(day) for day in days]
-    if any((right - left).days != 1 for left, right in zip(calendar, calendar[1:])):
+    if (not days or any(parsed.isoformat() != raw for parsed, raw in zip(calendar, days))
+            or any((right - left).days != 1 for left, right in zip(calendar, calendar[1:]))):
         raise ValueError("Rate history requires an explicit calendar including missing days")
     result = {}
     for section, tiers in catalogue["sections"].items():
@@ -46,11 +48,17 @@ def archive_moves(core, catalogue):
         for tier in tiers:
             descriptor = signature(tier["row"])
             indexed[descriptor] = [] if descriptor in indexed else tier["spans"]
-        for row in core["sections"][section]["rates"]:
-            spans = indexed.get(signature(row), [])
+        observed = [(row, signature(row)) for row in core["sections"][section]["rates"]]
+        multiplicity = Counter(descriptor for _, descriptor in observed)
+        for row, descriptor in observed:
+            spans = indexed.get(descriptor, []) if multiplicity[descriptor] == 1 else []
             last = move = None
             next_position = 0
             for start, count, values, _ in spans:
+                if (type(start) is not int or type(count) is not int or start < next_position or count < 1
+                        or start + count > len(days) or not isinstance(values, list) or not values
+                        or any(type(n) not in (int, float) or not math.isfinite(n) or n < 0 for n in values)):
+                    raise ValueError("Invalid or overlapping historical rate observations")
                 if start != next_position or len(values) != 1:
                     last = move = None
                 next_position = start + count

@@ -5,7 +5,7 @@ import type {
   SectionKey,
 } from '../types';
 import { SECTION_KEYS } from '../types';
-import { normalizeTimelineDates, parseYmd } from './bankHistoryTransform';
+import { consecutiveDays, isValidCalendarDate } from '../lib/calendarDate';
 import { toFraction, visibleAccountRows } from './format';
 import { yieldToUi } from '../lib/yieldToUi';
 import { getSuitabilityAllowed, getSuitabilityRevision } from './suitabilityGate';
@@ -494,12 +494,15 @@ export function normalizeBankInsightsPayload(raw: unknown, options: { fromCache?
   const run_date = typeof obj.run_date === 'string' ? obj.run_date.slice(0, 10) : '';
   if (!run_date) return null;
 
-  const run_dates = normalizeTimelineDates(
-    Array.isArray(obj.run_dates)
-      ? obj.run_dates.map((d) => (typeof d === 'string' ? d.slice(0, 10) : ''))
-      : [],
-  );
-  if (!run_dates.length) return null;
+  // Sorting or deduplicating dates alone would reassign the aligned rate series.
+  const run_dates = Array.isArray(obj.run_dates)
+    ? obj.run_dates.map(d => (typeof d === 'string' ? d.slice(0, 10) : '')) : [];
+  if (!run_dates.length || !run_dates.every((day, i) =>
+    isValidCalendarDate(day) && (!i || day > run_dates[i - 1]))) return null;
+  const daily = new Map<string, number>();
+  run_dates.forEach((day, i) => {
+    if (i > 0 && consecutiveDays(run_dates[i - 1], day)) daily.set(day, i);
+  });
 
   const banksRaw = obj.banks;
   if (!banksRaw || typeof banksRaw !== 'object') return null;
@@ -541,15 +544,11 @@ export function normalizeBankInsightsPayload(raw: unknown, options: { fromCache?
           !Number.isSafeInteger(e.total) || Number(e.total) <= 0 || Number(e.moved) > Number(e.total)) {
         eventCountsComplete = false;
       }
-      if (
-        !parseYmd(date) ||
-        !provider ||
-        !section ||
-        !dir ||
-        avg_bps == null
-      ) {
-        continue;
-      }
+      const index = daily.get(date);
+      if (index === undefined || !provider || !section || !dir || avg_bps == null) continue;
+      const series = banks[provider]?.[section];
+      if (!series || [index - 1, index].some(i => series.count[i] === 0 ||
+          (series.median[i] == null && series.best[i] == null))) continue;
       events.push({
         date,
         provider,

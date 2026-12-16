@@ -271,7 +271,14 @@ describe('forwardFillSeriesRecord / productSeriesRecordForChart / productMovesFo
       schema_version: 1, run_date: '2026-06-10', run_dates: ['2026-05-13', '2026-06-10'],
       products: { 'P|cut': [0.06, 0.055] },
     };
-    const catalog = core('2026-06-10', { Mortgage: [rateRow('P|cut', '0.055')] });
+    const catalog = core('2026-06-10', { Mortgage: [rateRow('P|cut', '0.055', 'AlphaBank')] });
+    const entries = [{ productKey: 'P|cut', productName: 'P|cut', rateIndex: 0 }];
+    expect(productMoveBreakdownForCatalog(history, entries, { date: history.run_date }))
+      .toEqual({ matched: 0, moves: [] });
+    expect(productMoveBreakdownForCatalog({ ...history, run_dates: ['2026-06-09', '2026-06-10'] },
+      entries, { date: history.run_date })).toMatchObject({ matched: 1, moves: [{ bps: -50 }] });
+    expect(productMoveBreakdownForCatalog({ ...history, run_dates: ['2026-06-09', '2026-06-10', '2026-06-10'] },
+      entries, { date: history.run_date })).toEqual({ matched: 0, moves: [] });
     expect(productMovesForBankEvent(catalog, history, {
       provider: 'AlphaBank', section: 'Mortgage', date: '2026-06-10',
     })).toEqual([]);

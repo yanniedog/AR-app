@@ -4,10 +4,11 @@ import { bytesToHex, utf8ToBytes } from '@noble/hashes/utils';
 
 import type { NormalizedProductFact, RateRow, SectionKey } from '../types';
 import { SECTION_KEYS } from '../types';
-import { rateTierSignature } from './deviceRateTierSignature';
+import { legacyRateTierSignature, rateTierSignature } from './deviceRateTierSignature';
 import { scopedRateConditions, type RateConditionContext } from './rateConditions';
 import { toFraction } from './rateNumbers';
-import { consecutiveDays, summarizeProductBestRateSeries } from './productHistoryModel';
+import { consecutiveDays } from '../lib/calendarDate';
+import { summarizeProductBestRateSeries } from './productHistoryModel';
 import { getStandardizedDetail } from './standardizedProductDetail';
 
 export type SelectedRateMetric = 'rate' | 'comparison_rate' | 'ongoing_rate';
@@ -21,6 +22,8 @@ export interface SelectedRateObservation {
 
 export interface SelectedRateEdition {
   schemaVersion: 3;
+  /** Older cached editions predate the versioned projection. */
+  tierIdentityVersion?: 1;
   runDate: string;
   /** Exact immutable revision selected for this publication date. */
   sourceIdentity: string;
@@ -150,7 +153,7 @@ export function buildSelectedRateEdition(
       if (value) offers[key] = value;
     }
   }
-  return { schemaVersion: 3, runDate: context.core.run_date, sourceIdentity, successorRunDate: null, offers };
+  return { schemaVersion: 3, tierIdentityVersion: 1, runDate: context.core.run_date, sourceIdentity, successorRunDate: null, offers };
 }
 
 export async function buildSelectedRateEditionCooperatively(
@@ -194,7 +197,7 @@ export async function buildSelectedRateEditionCooperatively(
     }
   }
   if (!options.shouldContinue()) return null;
-  return { schemaVersion: 3, runDate: context.core.run_date, sourceIdentity, successorRunDate: null, offers };
+  return { schemaVersion: 3, tierIdentityVersion: 1, runDate: context.core.run_date, sourceIdentity, successorRunDate: null, offers };
 }
 
 export function previousRateEditionForRefresh(
@@ -206,6 +209,7 @@ export function previousRateEditionForRefresh(
   selectedPreviousSourceIdentity: string | undefined,
 ): SelectedRateEdition | undefined {
   if (previousRunDate === incomingRunDate) {
+    // The retained sidecar holds yesterday's offers. Its successor is the installed edition.
     return retained?.successorRunDate === incomingRunDate && consecutiveDays(retained.runDate, incomingRunDate) &&
       retained.sourceIdentity === selectedPreviousSourceIdentity ? retained : undefined;
   }
@@ -218,7 +222,8 @@ export function previousRateEditionForRefresh(
 export function validSelectedRateEdition(value: unknown): value is SelectedRateEdition {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
   const edition = value as Partial<SelectedRateEdition>;
-  if (edition.schemaVersion !== 3 || typeof edition.runDate !== 'string' ||
+  if (edition.schemaVersion !== 3 || (edition.tierIdentityVersion !== undefined && edition.tierIdentityVersion !== 1) ||
+      typeof edition.runDate !== 'string' ||
       !/^\d{4}-\d{2}-\d{2}/.test(edition.runDate) || !edition.offers ||
       typeof edition.offers !== 'object' || Array.isArray(edition.offers)) return false;
   if (typeof edition.sourceIdentity !== 'string' ||
@@ -254,7 +259,10 @@ export function selectedRateChange(
     row.product_key === selected.product_key && rateTierSignature(row) === signature);
   if (matches.length !== 1 || matches[0] !== selected) return null;
   const after = observation(current, selected, section, new Map());
-  const before = previous.offers[offerKey(section, selected)];
+  const key = previous.tierIdentityVersion === undefined
+    ? JSON.stringify([section, selected.product_key, legacyRateTierSignature(selected)])
+    : offerKey(section, selected);
+  const before = previous.offers[key];
   const beforeRate = before?.[metric];
   const afterRate = after?.[metric];
   const displayedRate = toFraction(displayed);

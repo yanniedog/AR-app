@@ -1,13 +1,11 @@
 import { HISTORY_DERIVATION_VERSION, historyDateStatuses, type HistoryDateStatus } from './historyDerivation';
 import { SECTIONS } from '../constants';
-import { isValidCalendarDate } from '../lib/calendarDate';
+import { consecutiveDays, dailyPredecessor, isValidCalendarDate } from '../lib/calendarDate';
 import type { CorePayload, RateRow, SectionKey } from '../types';
 import { SECTION_KEYS } from '../types';
 import { normalizeTimelineDates } from './bankHistoryTransform';
 import { toFraction } from './rateNumbers';
 import { historicalRevisionHighWater, normalizeHistoryIdentities } from './historyIdentity';
-
-const YMD = /^\d{4}-\d{2}-\d{2}$/;
 
 /**
  * Compact per-product rate history, derived on-device from the immutable dated `core`
@@ -57,11 +55,6 @@ export type ProductBestRateSummary =
 export interface CurrentProductBestRate {
   date: string | null | undefined;
   rate: number | null | undefined;
-}
-
-export function consecutiveDays(before: string, after: string): boolean {
-  return isValidCalendarDate(before) && isValidCalendarDate(after) &&
-    Date.parse(after) - Date.parse(before) === 86_400_000;
 }
 
 function validObservedRate(value: number | null | undefined): value is number {
@@ -477,8 +470,8 @@ export function productMoveBreakdownForCatalog(
   const date = String(opts.date || '').slice(0, 10);
   if (!date) return { matched: 0, moves: [] };
   const thresholdBps = opts.thresholdBps ?? 5;
-  const dateIndex = history.run_dates.indexOf(date);
-  if (dateIndex < 1 || !consecutiveDays(history.run_dates[dateIndex - 1], date)) {
+  const dateIndex = dailyPredecessor(history.run_dates, date) + 1;
+  if (dateIndex < 1) {
     return { matched: 0, moves: [] };
   }
 
@@ -528,7 +521,8 @@ export function normalizeProductHistoryPayload(raw: unknown): ProductHistoryPayl
   if (!run_date) return null;
   const run_dates = Array.isArray(obj.run_dates) ? obj.run_dates.map((d) => String(d).slice(0, 10)) : [];
   // Strict: every date valid so `products` arrays stay index-aligned to `run_dates`.
-  if (!run_dates.length || !run_dates.every((d) => YMD.test(d))) return null;
+  if (!run_dates.length || !run_dates.every((d, i) =>
+    isValidCalendarDate(d) && (!i || d > run_dates[i - 1]))) return null;
   const productsRaw = obj.products;
   if (!productsRaw || typeof productsRaw !== 'object') return null;
 
