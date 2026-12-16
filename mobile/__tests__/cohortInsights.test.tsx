@@ -2,6 +2,8 @@ import React from 'react';
 import { Animated, StyleSheet, View } from 'react-native';
 import Renderer, { act } from 'react-test-renderer';
 import { rateCohorts, type DistributionInputs } from '../src/data/rateCohorts';
+import { marketPulse } from '../src/data/bankInsightsQuery';
+import { buildMarketChangesShareReceipt } from '../src/data/marketChangesShareReceipt';
 import { MovementCalendar, movementWeeks } from '../src/components/market/MovementCalendar';
 import { rateBands } from '../src/components/rates/RateDistribution';
 import { CohortPlot } from '../src/components/rates/CohortPlot';
@@ -94,6 +96,10 @@ test('the repeating bank count is per calendar day with missing observations pre
   expect(weeks[3]).toMatchObject({ banks: 2, repeat: 1, complete: 1 });
   expect(weeks[3]!.days.at(-2)).toMatchObject({ down: 1, complete: false });
   expect(weeks[0]!.observed).toBe(false);
+  const quiet = movementWeeks({ ...payload, events: [] }, 'Savings').at(-1)!;
+  expect(quiet).toMatchObject({ observed: false, complete: 1 });
+  expect(quiet.days.at(-1)).toMatchObject({ known: true, up: 0, down: 0 });
+  expect(quiet.days.at(-2)).toMatchObject({ known: false });
   let tree: any;
   act(() => { tree = Renderer.create(<MovementCalendar payload={payload} section="Savings" />); });
   try {
@@ -104,6 +110,24 @@ test('the repeating bank count is per calendar day with missing observations pre
     for (const target of weekTargets) expect(target.props.contentStyle.alignItems).toBe('stretch');
     expect(targets.at(-1).props.contentStyle.alignItems).toBe('center');
   } finally { act(() => tree.unmount()); }
+});
+
+test('the pulse, calendar and share use the same seven dates and distinct providers across a month boundary', () => {
+  const dates = ['2026-11-28', '2026-11-29', '2026-11-30', '2026-12-01', '2026-12-02',
+    '2026-12-03', '2026-12-04', '2026-12-05'];
+  const payload: BankInsightsPayload = { schema_version: 1, banks: {}, run_date: dates[7]!, run_dates: dates,
+    eventLedgerComplete: true,
+    events: [dates[0]!, dates[1]!, dates[5]!, dates[7]!, '2026-12-06'].map((date, i) => ({
+      date, provider: ['Before', 'A', 'A', 'B', 'After'][i]!, section: 'Savings', dir: i === 2 ? 'hike' : 'cut',
+      moved: 1, total: 2, avg_bps: i === 2 ? 5 : -5,
+    })) };
+  const weekly = movementWeeks(payload, 'Savings').at(-1)!;
+  expect(weekly).toMatchObject({ start: dates[1], end: dates[7], complete: 7, banks: 2, repeat: 1 });
+  const pulse = marketPulse(payload, 7, ['Savings']);
+  expect(pulse).toMatchObject({ banksMoved: weekly.banks, banksMixed: 1, banksDown: 1, banksUp: 0, windowComplete: true });
+  expect(buildMarketChangesShareReceipt(payload, 'Savings')).toMatchObject({
+    pulse, windowStart: weekly.start, windowEnd: weekly.end, eventTotal: 3,
+  });
 });
 
 test('sensitivity excludes historical interest and hides incomplete or zero differences', () => {

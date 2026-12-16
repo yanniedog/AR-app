@@ -78,7 +78,8 @@ export const CashRateTrace = React.memo(function CashRateTrace({ history, calend
   );
 });
 
-export function MovementMix({ pulse, section }: { pulse: MarketPulse; section: SectionKey }) {
+type MovementCounts = Pick<MarketPulse, 'banksUp' | 'banksDown' | 'banksMixed' | 'banksMoved'>;
+export function MovementMix({ pulse, section }: { pulse: MovementCounts; section: SectionKey }) {
   const { colors } = useTheme();
   const parts = [
     [pulse.banksUp, moveTone(section, 1) === 'success' ? colors.success : colors.danger],

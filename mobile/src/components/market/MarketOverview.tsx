@@ -392,7 +392,10 @@ export default function MarketOverview() {
         </View>
         {pulse ? <MovementMix pulse={pulse} section={activeSection} /> : null}
         {pulse ? <AppText variant="small" color="textMuted" testID="market-pulse">
-          {uiJoin('Last 7 days', ' · ', uiCount(pulse.banksMoved), ' ', 'banks', ' · ', '↑', ' ', uiCount(pulse.banksUp), ' · ', '↓', ' ', uiCount(pulse.banksDown), pulse.banksMixed ? uiJoin(' · ', 'Mixed', ' ', uiCount(pulse.banksMixed)) : null)}
+          {uiJoin('Last 7 days', ' · ', pulse.windowComplete || pulse.banksMoved
+            ? uiJoin(uiCount(pulse.banksMoved), ' ', 'banks', ' · ', '↑', ' ', uiCount(pulse.banksUp), ' · ', '↓', ' ',
+              uiCount(pulse.banksDown), pulse.banksMixed ? uiJoin(' · ', 'Mixed', ' ', uiCount(pulse.banksMixed)) : null)
+            : uiLabel('Unavailable'), pulse.windowComplete ? null : uiJoin(' · ', 'Partial'))}
         </AppText> : null}
         {payload ? <MovementCalendar key={activeSection} payload={payload} section={activeSection} /> : null}
         {payload ? <BankMovesFeed payload={payload} error={error} sections={feedSections} limit={feedLimit}

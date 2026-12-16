@@ -1,7 +1,7 @@
 import React, { useMemo, useRef, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { DAY_MS, type BankInsightsPayload, type BankMoveDir } from '../../data/bankInsightsTypes';
-import { parseYmd } from '../../data/bankHistoryTransform';
+import { movementWindow } from '../../data/bankInsightsQuery';
 import { moveTone } from '../../lib/moveSemantics';
 import { uiCount, uiDate, uiJoin, uiLabel } from '../../lib/uiCopy';
 import { useTheme } from '../../theme/ThemeProvider';
@@ -14,12 +14,11 @@ import { AppText } from '../ui';
 /** Calendar slots are real dates. No event on a partial ledger is unknown.
  * A bank changing in both directions is counted once as mixed that day. */
 export function movementDays(payload: BankInsightsPayload, section: SectionKey, days: 7 | 28 = 7) {
-  const anchor = payload.run_dates.at(-1) ?? '';
-  const end = parseYmd(anchor);
-  if (end == null || new Date(end).toISOString().slice(0, 10) !== anchor) return [];
-  const observed = new Set(payload.run_dates);
+  const window = movementWindow(payload, days);
+  if (!window) return [];
+  const start = Date.parse(window.windowStart);
   const slots = new Map(Array.from({ length: days }, (_, i) => [
-    new Date(end - DAY_MS * (days - 1 - i)).toISOString().slice(0, 10), new Map<string, BankMoveDir>(),
+    new Date(start + DAY_MS * i).toISOString().slice(0, 10), new Map<string, BankMoveDir>(),
   ] as const));
   for (const e of payload.events) {
     const day = slots.get(e.date);
@@ -33,8 +32,7 @@ export function movementDays(payload: BankInsightsPayload, section: SectionKey, 
       if (dir === 'hike') up++;
       if (dir === 'cut') down++;
     }
-    const previous = new Date(Date.parse(date) - DAY_MS).toISOString().slice(0, 10);
-    const complete = payload.eventLedgerComplete === true && observed.has(date) && observed.has(previous);
+    const complete = window.completeDays.has(date);
     return { date, up, down, mixed: banks.size - up - down, providers: [...banks.keys()], complete, known: complete || banks.size > 0 };
   });
 }
@@ -56,7 +54,7 @@ export function movementWeeks(payload: BankInsightsPayload, section: SectionKey)
     const complete = days.filter(day => day.complete).length;
     const repeat = [...counts.values()].filter(n => n > 1).length;
     return { days, start: days[0]!.date, end: days[6]!.date, banks: counts.size, repeat,
-      complete, observed: days.some(day => day.known) };
+      complete, observed: complete === 7 || counts.size > 0 };
   });
 }
 
@@ -85,8 +83,9 @@ export const MovementCalendar = React.memo(function MovementCalendar({ payload, 
   const range = uiJoin(uiDate(week.start), ' – ', uiDate(week.end));
   return <View testID="market-calendar" style={{ gap: 8, backgroundColor: colors.surfaceAlt, padding: 12, borderRadius: 18 }}>
     <Fact label="Daily movements" result={range} />
-    {weeks.some(w => w.observed) ? <>
-      <Fact label="Distinct banks" result={week.observed ? uiCount(week.banks) : 'Unavailable'} prominent />
+    {weeks.some(w => w.observed || w.complete > 0) ? <>
+      <Fact label="Distinct banks" result={week.observed ? uiJoin(uiCount(week.banks),
+        week.complete < 7 ? uiJoin(' · ', 'Partial') : null) : 'Unavailable'} prominent />
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 5 }}>
         {weeks.map((w, index) => {
           const selected = week === w;

@@ -1,5 +1,5 @@
 import type { BankHistoryPoint, SectionKey } from '../types';
-import { consecutiveDays, dailyPredecessor } from '../lib/calendarDate';
+import { consecutiveDays, dailyPredecessor, isValidCalendarDate } from '../lib/calendarDate';
 import { parseYmd } from './bankHistoryTransform';
 import {
   DAY_MS,
@@ -299,7 +299,36 @@ export function bankSnapshotAt(
   return rows;
 }
 
-export interface MarketPulse {
+type MovementBounds = { windowStart: string; windowEnd: string };
+
+/** The preceding observation establishes the first day's comparison. It is
+ * outside the movement count, even across DST and month boundaries. */
+export function movementWindow(payload: BankInsightsPayload, days: number) {
+  const windowEnd = payload.run_dates.at(-1);
+  if (!isValidCalendarDate(windowEnd) || !Number.isSafeInteger(days) || days < 1) return null;
+  const first = new Date(Date.parse(windowEnd) - (days - 1) * DAY_MS);
+  if (!Number.isFinite(first.getTime())) return null;
+  const windowStart = first.toISOString().slice(0, 10);
+  if (!isValidCalendarDate(windowStart)) return null;
+  const completeDays = new Set<string>();
+  if (payload.eventLedgerComplete === true) {
+    const dates = payload.run_dates;
+    for (let i = Math.max(1, dates.length - days); i < dates.length; i++) {
+      const date = dates[i]!;
+      if (date >= windowStart && date <= windowEnd && consecutiveDays(dates[i - 1]!, date)) completeDays.add(date);
+    }
+  }
+  return { windowStart, windowEnd, completeDays };
+}
+
+export function inMovementWindow(event: BankRateEvent, bounds: MovementBounds) {
+  return !!event.provider && event.date >= bounds.windowStart && event.date <= bounds.windowEnd &&
+    isValidCalendarDate(event.date);
+}
+
+export interface MarketPulse extends MovementBounds {
+  /** Includes continuous daily coverage and the previous day's baseline. */
+  windowComplete: boolean;
   /** Distinct providers that moved rates in the window. */
   banksMoved: number;
   cuts: number;
@@ -321,18 +350,16 @@ export function marketPulse(
   sections?: readonly SectionKey[],
 ): MarketPulse | null {
   if (!payload?.run_dates?.length) return null;
-  const anchor = parseYmd(payload.run_dates[payload.run_dates.length - 1]);
-  if (anchor == null) return null;
-  const cutoffTs = anchor - sinceDays * DAY_MS;
+  const window = movementWindow(payload, sinceDays);
+  if (!window) return null;
   const movers = new Map<string, BankMoveDir>();
   let cuts = 0;
   let hikes = 0;
   let mixed = 0;
-  let sinceDate = payload.run_dates[payload.run_dates.length - 1];
+  let sinceDate = window.windowEnd;
   for (const event of payload.events) {
     if (sections && !sections.includes(event.section)) continue;
-    const ts = parseYmd(event.date);
-    if (ts == null || ts < cutoffTs) continue;
+    if (!inMovementWindow(event, window)) continue;
     const previous = movers.get(event.provider);
     movers.set(event.provider, previous && previous !== event.dir ? 'mixed' : event.dir);
     if (event.dir === 'cut') cuts += 1;
@@ -347,6 +374,7 @@ export function marketPulse(
     else if (dir === 'cut') banksDown += 1;
   }
   return {
+    windowStart: window.windowStart, windowEnd: window.windowEnd, windowComplete: window.completeDays.size === sinceDays,
     banksMoved: movers.size, cuts, hikes, mixed,
     banksUp, banksDown, banksMixed: movers.size - banksUp - banksDown, sinceDate,
   };
