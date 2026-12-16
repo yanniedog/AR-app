@@ -47,7 +47,17 @@ export function switchEstimate(values: SwitchInputs) {
   // Report sustained recovery at month ends, not a transient crossing.
   let recovery: number | null = null;
   for (let m = 12; m >= 1 && series[m]! >= 0; m--) recovery = m;
-  return { once, recurring, lost, gross, series, net: series[12]!, recovery };
+  // Smallest enterable annual rate that actually recovers all costs,
+  // using exactly the same final-cent rounding as the month-end trace.
+  const needed = keep + once + recurring;
+  let lo = 0, hi = 100_001;
+  while (lo < hi) {
+    const mid = Math.floor((lo + hi) / 2);
+    if (interest(balance, mid, 365 - lostDays) >= needed) hi = mid;
+    else lo = mid + 1;
+  }
+  return { once, recurring, lost, gross, series, net: series[12]!, recovery,
+    rateFloor: lo > 100_000 ? null : lo, current, target, components: [open, move, change, close] };
 }
 
 /** Compare every possible placement of n missed reward months, without
@@ -113,12 +123,20 @@ function cycle(stops: BonusStop[], input: RouteInputs, start: Date) {
   const y = start.getUTCFullYear(), m = start.getUTCMonth();
   const day = (d: number) => new Date(Date.UTC(y, m, d));
   const monthDays = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
-  const legs = stops.length + 1;
+  // MyState allows an incoming NPP credit to the saver. Money leaving the
+  // saver must first reach the holder's linked MyState account. The second
+  // movement incurs time and cost even when it stays at one bank.
+  const legs = stops.length + 1 + Number(stops.some(s => s.bank === 'mystate'));
   const cash = Math.max(...stops.map(stop => stop.minimum));
   if (cash > input.reserve || cash > input.limit || 1 + input.days * legs > monthDays) return null;
-  const schedule = stops.map((stop, i) => {
+  if (stops.some(stop => (stop.bank === 'mystate' || stop.bank === 'geelong') &&
+      stop.balance + cash > stop.cap)) return null;
+  let leg = 0;
+  const schedule = stops.map(stop => {
     const earningDays = new Date(Date.UTC(y, m + stop.lag + 1, 0)).getUTCDate();
-    return { ...stop, arrival: ymd(day(1 + input.days * (i + 1))),
+    const arrival = ymd(day(1 + input.days * ++leg));
+    const via = stop.bank === 'mystate' ? ymd(day(1 + input.days * ++leg)) : undefined;
+    return { ...stop, arrival, via,
       deadline: ymd(day(monthDays - Number(stop.early))),
       earning: ymd(new Date(Date.UTC(y, m + stop.lag, 1))),
       gain: interest(stop.balance, stop.bonus, earningDays) };
@@ -128,6 +146,7 @@ function cycle(stops: BonusStop[], input: RouteInputs, start: Date) {
   const lost = interest(cash, input.reserveRate, input.days * legs);
   const gross = schedule.reduce((sum, account) => sum + account.gain, 0);
   return { cash, legs, schedule, out: ymd(start), back: ymd(day(1 + input.days * legs)),
+    spareDays: monthDays - 1 - input.days * legs,
     fees, costs, lost, gross, net: gross - fees - costs - lost };
 }
 
@@ -144,12 +163,13 @@ export function bestCycle(stops: BonusStop[], input: RouteInputs, asOf: string) 
       !bounded(input.fee, 1e10) || !bounded(input.days, 31, 1) ||
       !bounded(input.reserveRate, 100000) || stops.length > 10) return null;
   const start = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth() + 1, 1));
-  const eligible = stops.filter(s => s.confirmed && s.bank && s.key &&
+  const eligible = stops.filter(s => s.confirmed === true && s.bank && s.key &&
     bounded(s.cap, 1e10, 1) && bounded(s.balance, s.cap, 100) &&
     bounded(s.minimum, 1e10, 1) && bounded(s.bonus, 100000, 1) && bounded(s.costs, 1e10) &&
     (s.lag === 0 || s.lag === 1) && typeof s.early === 'boolean');
   type Route = NonNullable<ReturnType<typeof cycle>>;
   const byLegs = new Map<number, Route>();
+  let widest: Route | null = null;
   for (let mask = 1; mask < 2 ** eligible.length; mask++) {
     const subset = eligible.filter((_, i) => mask & (1 << i));
     // BCU and P&N are two divisions of Police & Nurses Limited.
@@ -158,6 +178,11 @@ export function bestCycle(stops: BonusStop[], input: RouteInputs, asOf: string) 
     subset.sort((a, b) => Number(b.early) - Number(a.early) || a.key.localeCompare(b.key));
     const result = cycle(subset, input, start);
     if (!result) continue;
+    // A via account can make a shorter list cost as many transfers as a
+    // longer one. Compute coverage over all subsets, before grouping by effort.
+    if (result.net > 0 && (!widest || result.schedule.length > widest.schedule.length ||
+        (result.schedule.length === widest.schedule.length &&
+          (result.net > widest.net || (result.net === widest.net && result.legs < widest.legs))))) widest = result;
     const previous = byLegs.get(result.legs);
     if (!previous || result.net > previous.net || (result.net === previous.net && result.cash < previous.cash)) {
       byLegs.set(result.legs, result);
@@ -167,5 +192,5 @@ export function bestCycle(stops: BonusStop[], input: RouteInputs, asOf: string) 
   // the shorter plan. An infeasible length has no entry, even at zero.
   const alternatives = [...byLegs.values()].sort((a, b) => a.legs - b.legs);
   const best = alternatives.reduce<Route | null>((top, r) => !top || r.net > top.net ? r : top, null);
-  return { eligible: eligible.length, best, keep: !best || best.net <= 0, alternatives };
+  return { eligible: eligible.length, best, widest, keep: !best || best.net <= 0, alternatives };
 }

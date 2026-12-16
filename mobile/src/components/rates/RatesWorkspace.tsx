@@ -19,6 +19,7 @@ import { ratesResultRowKey } from '../../data/ratesResultRowKey';
 import { publicOfferSelectionToken } from '../../data/publicOfferIdentity';
 import { PublicPricingCoverage, PublicProductDiscovery } from '../scenario/PublicPricingCoverage';
 import { RateDistribution, RatePreview, RatePreviewSlot } from './RateDistribution';
+import { CohortPlot } from './CohortPlot';
 import { usePublicRateCatalogue } from '../../data/publicRateCatalogue';
 import { publicRateScenario, resolvedPublicRankingRows } from '../../data/publicRateIntegration';
 import { useUserRateScenario } from '../../hooks/useUserRateScenario';
@@ -1968,6 +1969,7 @@ export default function RatesWorkspace() {
             </AppText>
             {sortKey === 'moved' ? <Ionicons name="checkmark-circle" size={18} color={theme.colors.primary} /> : null}
           </TouchTarget>
+          {sortOpen && distribution ? <CohortPlot {...distribution} /> : null}
         </ScrollView>
       </SheetSurface>
       <SheetSurface onAuditStateChange={physicalVisibility.active ? toolsEvidence : undefined} visible={toolsOpen} title={showIconKey ? 'Icon key' : 'Search'} onClose={() => setToolsOpen(false)}>

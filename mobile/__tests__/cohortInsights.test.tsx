@@ -1,0 +1,83 @@
+import React from 'react';
+import Renderer, { act } from 'react-test-renderer';
+import { rateCohorts, type DistributionInputs } from '../src/data/rateCohorts';
+import { movementWeeks } from '../src/components/market/MovementCalendar';
+import { CohortPlot } from '../src/components/rates/CohortPlot';
+import { ProjectionSensitivity, interestSensitivity } from '../src/components/scenario/ProjectionSensitivity';
+import { SegmentedControl } from '../src/components/controls';
+import { TouchTarget } from '../src/components/TouchTarget';
+import type { BankInsightsPayload } from '../src/data/bankInsightsTypes';
+import type { LifecycleProjection } from '../src/data/projections';
+import type { RateRow } from '../src/types';
+
+jest.mock('../src/theme/ThemeProvider', () => ({ useTheme: () => jest.requireActual('../src/theme/theme').lightTheme }));
+jest.mock('../src/hooks/useReducedMotion', () => ({ useReducedMotion: () => true }));
+
+const row = (provider: string, rate: string, term: string, extras: Partial<RateRow> = {}) =>
+  ({ provider, rate, term, rate_type: 'FIXED', ...extras }) as RateRow;
+const props: DistributionInputs = { rows: [
+  row('A', '0.02', 'P1Y'), row('A', '0.02', 'P12M'), row('A', '0.02', 'P12M'), row('B', '0.06', 'P12M'),
+  row('C', '0.05', 'P3M'), row('D', '0.09', 'P90D'), row('E', '0.07', 'P6M', { term_months: '7' }),
+  row('F', '0.05', 'P9M', { currency: 'USD' }),
+], unverified: new WeakSet(), section: 'TD', deposit: 'base', mortgage: 'headline' };
+
+test('a provider with many price rows cannot dominate the bank-weighted median', () => {
+  const result = rateCohorts(props);
+  expect(result.excluded).toBe(2);
+  expect(result.bands.map(b => b.key)).toEqual([3, 12, 'days:90']);
+  expect(result.bands[1]).toMatchObject({ banks: 2, offers: 4, byOffer: { median: .02 } });
+  expect(result.bands[1]?.byBank.median).toBeCloseTo(.04, 12);
+  let tree: any;
+  act(() => { tree = Renderer.create(<CohortPlot {...props} />); });
+  try {
+    act(() => tree.root.findAllByType(TouchTarget).find((n: any) => n.props.accessibilityRole === 'button' &&
+      n.props.accessibilityLabel.includes('2 banks')).props.onPress());
+    expect(JSON.stringify(tree.toJSON())).toContain('200.00');
+    const switches = () => tree.root.findAllByType(SegmentedControl);
+    act(() => switches()[1].props.onChange('byOffer'));
+    expect(switches()[1].props.value).toBe('byOffer');
+    act(() => switches()[0].props.onChange('days'));
+    expect(JSON.stringify(tree.toJSON())).toContain('90 days');
+  } finally { act(() => tree.unmount()); }
+});
+
+test('day offers stay separate from the approximate month count and from each other', () => {
+  const rows = ['P1Y', 'P365D', 'P364D'].map(term => row('A', '0.04', term, { term_months: 12 }));
+  expect(rateCohorts({ ...props, rows }).bands.map(b => b.key)).toEqual([12, 'days:364', 'days:365']);
+});
+
+test('comparison cohorts omit fallback, unverified numbers and mixed maturity evidence', () => {
+  const first = row('A', '0.045', 'P2Y', { comparison_rate: '0.05' });
+  const second = row('B', '0.05', 'P2Y', { comparison_rate: '0.084' });
+  const result = rateCohorts({ ...props, mortgage: 'comparison', section: 'Mortgage',
+    rows: [first, second, row('Z', '0.045', 'P2Y')], unverified: new WeakSet([second]) });
+  expect(result).toMatchObject({ excluded: 2, bands: [{ key: 24, banks: 1, byOffer: { median: .05 } }] });
+});
+
+test('the repeating bank count is per calendar day with missing observations preserved', () => {
+  const days = ['2026-12-13', '2026-12-15', '2026-12-16'];
+  const event = (date: string, provider = 'A') => ({ section: 'Savings', date, provider, dir: 'cut' });
+  const payload = { run_dates: days, eventLedgerComplete: true,
+    events: [event(days[1]), event(days[1]), event(days[2]), event(days[2], 'B')] } as unknown as BankInsightsPayload;
+  const weeks = movementWeeks(payload, 'Savings');
+  expect(weeks).toHaveLength(4);
+  expect(weeks[3]).toMatchObject({ banks: 2, repeat: 1, complete: 1 });
+  expect(weeks[3]!.days.at(-2)).toMatchObject({ down: 1, complete: false });
+  expect(weeks[0]!.observed).toBe(false);
+});
+
+test('sensitivity excludes historical interest and hides incomplete or zero differences', () => {
+  const points = [40, 55, 65].map((projectedInterest, i) => ({
+    label: 'Projected interest', annualRate: .04 + i / 100, projectedInterest, totalInterest: 100 + 2 * projectedInterest,
+  }));
+  const result = { ready: true, section: 'Mortgage', rateSeries: points } as unknown as LifecycleProjection;
+  expect(interestSensitivity(result)?.scenarios.map(s => s.delta)).toEqual([-15, 0, 10]);
+  expect(interestSensitivity({ ...result, ready: false })).toBeNull();
+  expect(interestSensitivity({ ...result, rateSeries: Array(3).fill(points[0]) })).toBeNull();
+  let tree: any;
+  act(() => { tree = Renderer.create(<ProjectionSensitivity result={result} />); });
+  try {
+    act(() => tree.root.findAllByType(TouchTarget)[2].props.onPress());
+    expect(JSON.stringify(tree.toJSON())).toContain('$65.00');
+  } finally { act(() => tree.unmount()); }
+});

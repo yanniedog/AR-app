@@ -14,7 +14,8 @@ import { useStore } from '../../data/store';
 import { balanceScopeFacts, uiAccessBadge, uiConditionFact, uiListedLvrRange, uiLoanPurpose, uiRateStructure, uiRepayment, type FinancialFactRow } from '../../lib/financialUiCopy';
 import { scopedRateConditions } from '../../data/rateConditions';
 import { scopedFinancialConditionFacts } from '../../data/scopedFinancialConditionFacts';
-import { condenseRateFacts, dedupeDetailItems, dedupeFacts, groupUnlinkedGenericFacts, isAnnualFee, isUpfrontFee, mergeApplicantPresentation, standardizedFeeCap, standardizedFeeDiscounts, uiDetailItem, uiFeeCap, uiFeeDiscount, uiLegacyDetailFacts, uiNormalizedProductFact, uiProductFactValue, uiStandardizedProductFact, type ProductPresentationFact } from '../../lib/productUiFacts';
+import { condenseRateFacts, dedupeDetailItems, dedupeFacts, groupUnlinkedGenericFacts, isAnnualFee, isUpfrontFee, mergeApplicantPresentation, uiDetailItem, uiFeeCap, uiLegacyDetailFacts, uiNormalizedProductFact, uiProductFactValue, uiStandardizedProductFact, type ProductPresentationFact } from '../../lib/productUiFacts';
+import { PublishedFacts } from './PublishedFacts';
 import { curatedFeatureIdentityKey, featureEvidenceScope, normalizedProductFacts } from '../../data/productFacts';
 import { getStandardizedDetail, isValidStandardizedFact } from '../../data/standardizedProductDetail';
 import { uiCount, uiJoin, uiLabel, type UiCopy, type UiLabel, type UiText } from '../../lib/uiCopy';
@@ -22,35 +23,6 @@ import type { DetailItem, NormalizedProductFact, ProductDetail as ProductDetailD
 import { FinancialFactRows } from './FinancialFactRows';
 export { SelectedRateConditions } from './RateConditionsDisclosure';
 
-function PublishedFacts({ facts, fees }: { facts: readonly ProductPresentationFact[]; fees?: DetailItem[] }) {
-  return <View style={{ gap: 10 }}>{facts.map((fact, index) => {
-    const standardizedFact = fact.standardizedFact;
-    const fee = fees?.[index];
-    const cap = standardizedFact ? standardizedFeeCap(standardizedFact) : (fee ? uiFeeCap(fee) : null);
-    const value = uiProductFactValue(fact);
-    const tier = fact.scope.length
-      ? uiJoin('Tier', ': ', ...fact.scope.flatMap((scope, i) => i ? [uiLabel(' · '), scope] : [scope]))
-      : null;
-    const discounts = standardizedFact
-      ? standardizedFeeDiscounts(standardizedFact)
-      : (fee?.discounts?.map(uiFeeDiscount) ?? []);
-    const label = uiJoin(fact.label, ', ', value,
-      tier ? uiJoin(', ', tier) : null,
-      cap ? uiJoin(', ', cap) : null,
-      ...discounts.map(discount => uiJoin(', ', discount)));
-    return <ProductPageLink key={`${fact.reference}:${index}`} label={label} fact={standardizedFact ?? fact.sourceFact}>
-      <View style={{ flex: 1, gap: 4 }}>
-        <Row style={{ justifyContent: 'space-between', alignItems: 'flex-start', gap: 12 }}>
-          <AppText variant="small" weight="600" style={{ flex: 1 }}>{fact.label}</AppText>
-          <AppText variant="small" color="textMuted" style={{ flex: 1, textAlign: 'right' }}>{value}</AppText>
-        </Row>
-        {tier ? <AppText variant="tiny" color="textMuted">{tier}</AppText> : null}
-        {cap ? <AppText variant="tiny">{cap}</AppText> : null}
-        {discounts.map((discount, d) => <AppText key={d} variant="tiny">{discount}</AppText>)}
-      </View>
-    </ProductPageLink>;
-  })}</View>;
-}
 const ATTRIBUTE_KINDS = new Set<NormalizedProductFact['kind']>(['fee', 'feature', 'eligibility', 'constraint']);
 
 function presentationFactKey(fact: ProductPresentationFact): string {

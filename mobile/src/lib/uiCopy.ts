@@ -23,6 +23,19 @@ import type { CurrentProductOption } from '../data/scenarioCatalog';
 
 /** Reviewed actions, field names, statuses and fact units. Never explanatory prose. */
 export const UI_LABELS = [
+  'Break-even rate', 'New effective rate', 'Above input range', 'One-off cost mix', 'After one year', 'Cost share',
+  'Median by term', 'Median by rate type', 'Median by structure', 'Each bank once', 'All rate rows',
+  'Bank medians', 'Included rows', 'Not grouped', 'Projected interest', 'Days',
+  'Median gap', 'Banks with 2+ move days', 'Full days', 'Distinct banks', 'Most accounts', 'Highest net', 'CDR',
+  'No withdrawals', 'Transfer permission required', 'Reviewed product cap', 'Tier maximum',
+  'Geelong iSaver', 'MyState Bonus Saver', 'MyState Glide', 'Internal transfer', 'Days remaining',
+  'NPP credit', 'Outgoing transfers', 'MyState accounts only', 'No returned payments',
+  'At-call account', 'Online banking', 'Transfer only', 'Reserve included', 'Available tier space',
+  'Deposit account', 'Membership confirmed', 'Cleared digital deposit accepted', 'Linked Glide confirmed',
+  'Bank rule', 'Bank documents', 'Maximum withdrawals', 'Deposit cutoff', 'Deposit required',
+  '5 pm on final day', 'Last business day', 'Before processing', 'Transfers included', 'Product only',
+  'Tier evidence', 'Unresolved tier', 'Rule conflict', 'Product reference', 'Deposit minimum',
+  'Salary', 'New funds', 'Restrictions', 'Qualifying deposit', 'Minimum monthly balance',
   'BCU Access', 'P&N & Transaction', 'Primary member', 'Linked at month end', 'One account per institution',
   'Existing individual accounts', 'Monthly criteria waived', 'Ages 14–17', 'Qualifying ages',
   'Extra account costs', 'Planned settled purchases', 'Planned settled transactions', 'Independent reserve',
@@ -623,8 +636,9 @@ export function uiDuration(value: number | null | undefined, unit: 'months' | 'y
   return finite(value) ? uiJoin(uiCount(value), ' ', label) : uiLabel('Unknown');
 }
 let publicationDateFormatter: Intl.DateTimeFormat | undefined;
+let monthDayFormatter: Intl.DateTimeFormat | undefined;
 /** Invalid dates stay unknown, never a raw source message. */
-export function uiDate(value: string | null | undefined): UiText {
+export function uiDate(value: string | null | undefined, format: 'full' | 'day-month' = 'full'): UiText {
   if (!value || !/^\d{4}-\d{2}-\d{2}(?:T[\d:.+\-Z]+)?$/.test(value)) return uiLabel('Unknown');
   const date = new Date(value);
   const [year, month, day] = value.slice(0, 10).split('-').map(Number);
@@ -636,6 +650,12 @@ export function uiDate(value: string | null | undefined): UiText {
   // Timestamps remain local and resolve the device zone on every call, so a
   // timezone change while the app is running cannot leave them stale.
   if (value.length === 10) {
+    if (format === 'day-month') {
+      monthDayFormatter ??= new Intl.DateTimeFormat('en-AU', {
+        day: 'numeric', month: 'short', timeZone: 'UTC',
+      });
+      return known(monthDayFormatter.format(date));
+    }
     publicationDateFormatter ??= new Intl.DateTimeFormat('en-AU', {
       day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC',
     });

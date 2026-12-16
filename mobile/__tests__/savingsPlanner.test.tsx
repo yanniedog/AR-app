@@ -2,6 +2,9 @@ import React from 'react';
 import TestRenderer, { act, type ReactTestRenderer } from 'react-test-renderer';
 import { SavingsPlanner } from '../src/components/viz/SavingsPlanner';
 import { DisclosureMap } from '../src/components/product/DisclosureMap';
+import { ComparisonMap } from '../src/components/product/ComparisonMap';
+import { FeeStages } from '../src/components/product/FeeStages';
+import { PublishedFacts } from '../src/components/product/PublishedFacts';
 import { Button } from '../src/components/ui';
 import { CompactToggle } from '../src/components/controls';
 import { LedgerField } from '../src/components/ledger/LedgerField';
@@ -188,6 +191,46 @@ test('coverage follows the product page when fees and features come from admitte
     expect(cells[2]!.props.accessibilityLabel).toBe('Fees · Observed');
     expect(cells[5]!.props.accessibilityLabel).toBe('Features · Observed');
     expect(cells[1]!.props.accessibilityLabel).toBe('Constraints · Missing evidence');
+  } finally { act(() => tree.unmount()); }
+});
+
+test('fee stage selection follows original indexes, never totals duplicate references and rejects a broken group', () => {
+  let tree!: Tree;
+  const fees = [{ name: 'Annual Fee', amount: '120.00' }, { name: 'Establishment Fee', amount: '300.00' }];
+  act(() => { tree = TestRenderer.create(<FeeStages fees={fees}
+    refs={{ open: [1, 1, 0], keep: [0], move: [1, 20] }} />) as Tree; });
+  try {
+    const cells = tree.root.findAllByType(TouchTarget);
+    expect(cells[0]!.props.accessibilityLabel).toBe('Opening costs · 2');
+    expect(cells[1]!.props.accessibilityLabel).toBe('Moving costs · Unknown');
+    expect(cells[1]!.props.disabled).toBe(true);
+    act(() => cells[0]!.props.onPress());
+    const fee = () => tree.root.findAllByType(PublishedFacts)[0]!.props.fees[0];
+    expect(fee()).toBe(fees[1]);
+    act(() => tree.root.findAllByType(Button).find(b => b.props.title === 'Next')!.props.onPress());
+    expect(fee()).toBe(fees[0]);
+  } finally { act(() => tree.unmount()); }
+});
+
+test('comparison keeps missing fees distinct from a document and rejects an unbound rate copy', () => {
+  const { context, items } = fixture();
+  const row = items[0]!.row;
+  const detail: DecisionDetail = context.details.products[row.product_key]!;
+  detail.decisionFacts = {
+    version: 1, coverage: { fees: 'missing', terms: 'document', pricing: 'linked', constraints: 'missing' }, feeRefs: {}, bonus: [],
+  };
+  let tree!: Tree;
+  const render = (other: RateRow) => <ComparisonMap rows={[row, other]} context={context} section="Savings" />;
+  act(() => { tree = TestRenderer.create(render(row)) as Tree; });
+  try {
+    const cells = tree.root.findAllByType(TouchTarget);
+    expect(cells).toHaveLength(10);
+    expect(cells[0]!.props.accessibilityLabel).toBe('1 · Fees · Missing evidence');
+    expect(cells[7]!.props.accessibilityLabel).toBe('2 · Terms link · Observed');
+    act(() => cells[7]!.props.onPress());
+    expect(tree.root.findAllByType(TouchTarget)[2]!.props.accessibilityState.selected).toBe(true);
+    act(() => tree.update(render({ ...row })));
+    expect(tree.root.findAllByType(TouchTarget)).toHaveLength(0);
   } finally { act(() => tree.unmount()); }
 });
 

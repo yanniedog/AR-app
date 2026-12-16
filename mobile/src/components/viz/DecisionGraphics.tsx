@@ -19,6 +19,8 @@ export function linkedAccount(bank: BonusBank) {
     case 'boq': return uiLabel('BOQ Everyday');
     case 'bcu': return uiLabel('BCU Access');
     case 'pn': return uiLabel('P&N & Transaction');
+    case 'mystate': return uiLabel('MyState Bonus Saver');
+    case 'geelong': return uiLabel('Geelong iSaver');
   }
 }
 
@@ -118,16 +120,18 @@ type Route = NonNullable<NonNullable<ReturnType<typeof bestCycle>>['best']>;
 export function TransferTrace({ plan }: { plan: Route }) {
   const { colors } = useTheme();
   const progress = useProgress(plan.schedule.map(s => s.key + s.arrival).join('|'));
-  const route = [
+  const route: { title: UiCopy; date: string; figure: UiCopy; earning?: string; deadline?: string }[] = [
     { title: uiLabel('External reserve'), date: plan.out, figure: money(plan.cash) },
-    ...plan.schedule.map(s => ({ title: linkedAccount(s.bank),
-      date: s.arrival, figure: uiJoin('Gross bonus', ' · ', money(s.gain)), earning: s.earning, deadline: s.deadline })),
+    ...plan.schedule.flatMap(s => [{ title: linkedAccount(s.bank),
+      date: s.arrival, figure: uiJoin('Gross bonus', ' · ', money(s.gain)), earning: s.earning, deadline: s.deadline },
+      ...(s.via ? [{ title: uiLabel('MyState Glide'), date: s.via, figure: uiJoin('Internal transfer', ' · ', money(plan.cash)) }] : [])]),
     { title: uiLabel('Return transfer'), date: plan.back, figure: money(plan.cash) },
   ];
   return <View style={{ gap: 12, backgroundColor: colors.surfaceAlt, borderRadius: 16, padding: 14 }} testID="bonus-route">
     <Outcome label={uiJoin('Net bonus', ' · ', 'One cycle')} value={plan.net} />
     <Fact label="Reserve required" result={money(plan.cash)} prominent />
-    <Fact label="After settlement" result={uiJoin(uiCount(plan.legs), ' · ', 'External electronic transfers')} />
+    <Fact label="After settlement" result={uiJoin(uiCount(plan.legs), ' · ', plan.schedule.some(s => s.via) ? 'Transfers' : 'External electronic transfers')} />
+    <Fact label="Days remaining" result={uiCount(plan.spareDays)} />
     <View>{route.map((node, i) => <View key={i} style={{ flexDirection: 'row', gap: 12 }}>
       <View style={{ width: 18, alignItems: 'center' }}>
         {i < route.length - 1 ? <View style={{ position: 'absolute', top: 11, bottom: -11, width: 3, backgroundColor: colors.primaryMuted }}>
@@ -140,7 +144,7 @@ export function TransferTrace({ plan }: { plan: Route }) {
       <View style={{ flex: 1, paddingBottom: i < route.length - 1 ? 16 : 0, gap: 2 }}>
         <AppText weight="700">{node.title}</AppText>
         <Fact label={uiDate(node.date)} result={node.figure} />
-        {'earning' in node ? <>
+        {node.earning && node.deadline ? <>
           <Fact label="Transfer deadline" result={uiDate(node.deadline)} />
           <Fact label="Earned from" result={uiDate(node.earning)} />
         </> : null}

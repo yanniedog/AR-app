@@ -16,6 +16,7 @@ import { BankAvatar } from '../src/components/BankAvatar';
 import { EmptyState, ScreenSkeleton } from '../src/components/feedback';
 import { ComparisonDisclosures, PersonalCostComparisonDisclosure, publishedItemCount } from '../src/components/product/ComparisonDisclosures';
 import { comparisonExtent, RateAxis, RatePoint } from '../src/components/viz/RateGraphics';
+import { ComparisonMap } from '../src/components/product/ComparisonMap';
 import { mortgageHeadlineFacts } from '../src/components/product/ProductDetailParts';
 import { getStandardizedDetail, isValidStandardizedFact } from '../src/data/standardizedProductDetail';
 import { CanonicalTermsComparison } from '../src/components/product/CanonicalTermsComparison';
@@ -114,6 +115,7 @@ export default function Compare() {
   const { keys, origin } = useLocalSearchParams<{ keys: string; origin?: string }>();
   const fromRatesComparison = origin === 'rates-comparison';
   const core = useStore((s) => s.core);
+  const coreIntegrity = useStore(s => s.coreIntegrity);
   const manifest = useStore(state => state.manifest);
   const profile = useStore(state => state.prefs.profileFilters);
   const catalogue = usePublicRateCatalogue(manifest);
@@ -556,6 +558,8 @@ export default function Compare() {
           </View>
         )}
 
+        {!comparisonLoading ? <ComparisonMap rows={calculationRows} section={entries[0].section}
+          context={{ core, coreIntegrity, manifest, details }} /> : null}
         {entries.map((entry, index) => <Card key={`conditions:${entry.row.product_key}#${entry.row.rate_index ?? index}`} style={{ gap: 8 }}>
           <AppText weight="700">{uiProductName(entry.row)}</AppText>
           <SelectedRateConditions row={entry.row} section={entry.section} />

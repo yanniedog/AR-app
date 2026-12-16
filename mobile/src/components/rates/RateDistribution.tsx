@@ -10,6 +10,8 @@ import { TYPOGRAPHY } from '../../theme/typography';
 import type { RateRow, SectionKey } from '../../types';
 import { TouchTarget } from '../TouchTarget';
 import { AppText } from '../ui';
+import { quantiles } from '../../data/rateCohorts';
+import { ChartInk } from '../viz/ChartInk';
 
 type Props = {
   rows: readonly RateRow[];
@@ -28,6 +30,7 @@ export function rateBands({ rows, section, deposit, mortgage, unverified }: Prop
   const values: number[] = [];
   let low = Infinity, high = -Infinity, unverifiedCount = 0;
   for (const row of rows) {
+    if (row.currency != null && row.currency !== 'AUD') continue;
     if (rankedRateLabelForRow(row, section, deposit, mortgage) !== label) continue;
     const value = rankFraction(row, section, deposit, mortgage);
     if (value == null || !Number.isFinite(value)) continue;
@@ -50,18 +53,8 @@ export function rateBands({ rows, section, deposit, mortgage, unverified }: Prop
   }
   // Only the expanded sheet needs order statistics. Keep the inline preview
   // linear even on an unfiltered mortgage catalogue.
-  const quartiles = divisions === 5 && values.length >= 4 && high > low ? rateQuartiles(values) : null;
+  const quartiles = divisions === 5 && values.length >= 4 && high > low ? quantiles(values) : null;
   return { label, bands, count: values.length, unverifiedCount, missing: rows.length - values.length - unverifiedCount, low, high, quartiles };
-}
-
-function rateQuartiles(values: number[]) {
-  values.sort((a, b) => a - b);
-  const at = (p: number) => {
-    const index = p * (values.length - 1);
-    const lower = Math.floor(index);
-    return values[lower]! + (values[Math.ceil(index)]! - values[lower]!) * (index - lower);
-  };
-  return { q1: at(.25), median: at(.5), q3: at(.75) };
 }
 
 function observedRange({ low, high }: Pick<Band, 'low' | 'high'>) {
@@ -118,11 +111,14 @@ export const RatePreview = React.memo(function RatePreview({ onPress, minHeight 
       {model.count ? <AppText variant="small" weight="700">{visible}</AppText> : null}
       {model.unverifiedCount > 0 ? <AppText variant="tiny" color="textMuted">{uiJoin('Unverified', ' · ', uiCount(model.unverifiedCount))}</AppText> : null}
     </View>
-    {model.bands.length > 1 ? <View testID="rate-preview-bars" style={{ flex: stacked ? undefined : 1,
-      flexBasis: stacked ? undefined : 98, height: barHeight, flexDirection: 'row',
+    {model.bands.length > 1 ? <View style={{ flex: stacked ? undefined : 1, flexBasis: stacked ? undefined : 98 }}>
+      <ChartInk revision={section + model.count + model.label} height={barHeight}>
+      <View testID="rate-preview-bars" style={{ height: barHeight, flexDirection: 'row',
       alignItems: 'flex-end', gap: 2 }}>
       {model.bands.map((band, i) => <View key={i} style={{ flex: 1, height: barHeight * band.count / peak,
-        borderTopLeftRadius: 3, borderTopRightRadius: 3, backgroundColor: colors.primary }} />)}
+        borderRadius: 3, backgroundColor: colors.primary, opacity: 0.5 + 0.5 * band.count / peak }} />)}
+      </View>
+      </ChartInk>
     </View> : null}
   </TouchTarget>;
 });

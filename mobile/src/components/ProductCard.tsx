@@ -395,7 +395,8 @@ function ProductCardView({
         gap: COMPACT_ROW.gap,
         paddingVertical: COMPACT_ROW.rowInset,
         paddingHorizontal: 0,
-        backgroundColor: selected ? theme.colors.primaryMuted : 'transparent',
+        backgroundColor: selected ? theme.colors.primaryMuted : embedded ? 'transparent' : theme.colors.surface,
+        borderRadius: embedded ? 0 : theme.radius.md,
         borderBottomWidth: embedded ? 0 : StyleSheet.hairlineWidth,
         borderBottomColor: theme.ledger.rule,
       }}
