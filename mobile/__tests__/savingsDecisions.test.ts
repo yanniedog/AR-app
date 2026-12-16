@@ -1,5 +1,6 @@
 import { amountUnits, bestCycle, switchEstimate, type BonusStop } from '../src/data/savingsDecisions';
 import { bonusTemplate } from '../src/data/bonusEvidence';
+import { rateConditionId } from '../src/data/rateConditions';
 import { movementDays } from '../src/components/market/MovementCalendar';
 import type { BankInsightsPayload } from '../src/data/bankInsightsTypes';
 import type { ProductDetail, RateRow } from '../src/types';
@@ -59,7 +60,8 @@ test('reviewed first tier is unavailable if the source wording, cap or inventory
     account_class: 'standard', rate_index: 1, rate_type: 'BONUS', ribbon_deposit_kind: 'bonus', rate: '0.0525',
     balance_min: '1', balance_max: '100000',
     term: 'Receive bonus interest on balances up to $100,000 when you deposit $2,000 or more each month into your Everyday Edge Account from a non-Great Southern Bank account and make five or more Visa Debit Card purchases.' } as RateRow;
-  const detail = { standardized: { productKey: product_key, identity: { productId: row.product_id } },
+  const detail = { standardized: { schemaVersion: 2, productKey: product_key, identity: { productId: row.product_id, accountClass: 'standard' },
+    facts: [], links: { terms: 'https://www.greatsouthernbank.com.au/gitc' } },
     links: { terms: 'https://www.greatsouthernbank.com.au/gitc' }, eligibility: [{ label: 'MIN_AGE', value: '18' }] } as unknown as ProductDetail;
   expect(bonusTemplate(row, detail)?.minimum).toBe(200000);
   expect(bonusTemplate({ ...row, term: row.term + ' Net growth required.' }, detail)).toBeNull();
@@ -77,6 +79,29 @@ test('both bundled savers match their exact disclosures but share one issuer', (
   });
   expect(bestCycle(stops, input, start)?.best?.schedule).toHaveLength(1);
   expect(bestCycle([...stops, a, b], input, start)?.best?.schedule).toHaveLength(3);
+});
+
+test.each(bundles)('rejects v2 clause drift without pinning prices, generated IDs or source dates for $row.product_name', ({ row, detail }) => {
+  const standard = detail.standardized;
+  const facts = standard.facts;
+  const first = facts[0]!;
+  const check = (changed: unknown) => bonusTemplate(row, { ...detail, standardized: { ...standard, facts: changed } } as unknown as ProductDetail);
+  expect(check([...facts, { ...first, id: 'aaaa1111bbbb', value: 'Net balance must grow' }])).toBeNull();
+  expect(check([{ ...first, condition: 'Net balance must grow' }, ...facts.slice(1)])).toBeNull();
+  expect(check([{ ...first, scope: { ...first.scope, rateIndices: [2, 3] } }, ...facts.slice(1)])).toBeNull();
+  expect(check([{ ...first, provenance: { ...first.provenance, rateSourcePointer: '/data/depositRates/2' } }, ...facts.slice(1)])).toBeNull();
+  expect(check([{ ...first, parsedCondition: { kind: 'balance', lower: { value: '1000' } } }, ...facts.slice(1)])).toBeNull();
+  expect(check([null, ...facts.slice(1)])).toBeNull();
+  expect(check([])).toBeNull();
+  const sourceSha256 = 'e'.repeat(64);
+  const next = { ...detail, rateConditions: { ...detail.rateConditions, sourceSha256,
+    entries: detail.rateConditions.entries.map(e => ({ ...e, id: rateConditionId(sourceSha256, e.sourcePointer) })) } };
+  expect(bonusTemplate(row, next as unknown as ProductDetail)).toBeNull();
+  const refreshed = { ...next, standardized: { ...standard, sourceProvenance: { sourceSha256 },
+    facts: facts.map((fact, i) => ({ ...fact, id: 'new-id-' + i,
+      scope: { rateIndices: fact.scope.rateIndices, rateFamily: fact.scope.rateFamily } })) } };
+  expect(bonusTemplate({ ...row, rate: '0.04', last_updated: '2026-12-17T01:00:00Z' },
+    refreshed as unknown as ProductDetail)?.minimum).toBe(50_000);
 });
 
 test('daily view distinguishes missing evidence, zero moves, mixed directions and other sections', () => {

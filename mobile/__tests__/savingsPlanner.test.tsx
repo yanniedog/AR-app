@@ -9,6 +9,7 @@ import { TouchTarget } from '../src/components/TouchTarget';
 import { makeSavedRateRef } from '../src/data/savedRates';
 import { normalizeCoreWithIntegrity } from '../src/data/sectionIntegrity';
 import { bindVerifiedDetails } from '../src/data/detailsIdentity';
+import { scopedRateConditions } from '../src/data/rateConditions';
 import { currentTemplate, type DecisionCoverage, type DecisionDetail } from '../src/data/bonusEvidence';
 import { rowWithPublicResolution } from '../src/data/publicRateIntegration';
 import { publishedAttributeGroups } from '../src/data/publishedAttributeGroups';
@@ -45,7 +46,9 @@ function fixture() {
     ...base.core, run_date: day, coverage,
     sections: { ...base.core.sections, Savings: { ...base.core.sections.Savings, rates: [row] } },
   }, { coreSha256: manifest.files.core.sha256 });
-  const detail = { standardized: { productKey: row.product_key, identity: { productId: row.product_id } },
+  const detail = { standardized: { schemaVersion: 2, productKey: row.product_key,
+    identity: { productId: row.product_id, accountClass: 'standard' }, facts: [],
+    links: { terms: 'https://www.boq.com.au/personal/bank-and-save/future-saver' } },
     links: { terms: 'https://www.boq.com.au/personal/bank-and-save/future-saver' },
     eligibility: [{ label: 'MIN_AGE', value: '14' }, { label: 'MAX_AGE', value: '35' }] } as unknown as ProductDetail;
   const details = bindVerifiedDetails({ schema_version: 1, run_date: day, products: { [row.product_key]: detail } },
@@ -70,6 +73,28 @@ test('exact edition, provider observation and core row identity are all required
   expect(currentTemplate({ ...context, details: { ...context.details } }, row, context.core.run_date)).toBeNull();
   const core = { ...context.core, coverage: { ...context.core.coverage, provider_observations: [{ brand_name: row.provider, state: 'partial' }] } };
   expect(currentTemplate({ ...context, core, coreIntegrity: { ...context.coreIntegrity, core } }, row, core.run_date)).toBeNull();
+});
+
+test('an admitted new v2 condition vetoes the exact legacy template', () => {
+  const { context, items } = fixture();
+  const row = items[0]!.row;
+  const detail = context.details.products[row.product_key]!;
+  const wording = 'Grow the closing balance each month.';
+  detail.standardized = {
+    ...detail.standardized!,
+    access: { status: 'open', categories: [], verify: false, structuredConfirmed: true, broadlyAvailable: true },
+    documents: [], filterFacets: { featureKeys: [], eligibilityKeys: [], constraintKeys: [] },
+    sourceProvenance: { sourceSha256: 'b'.repeat(64) },
+    facts: [{
+      kind: 'condition', id: '111122223333', canonicalKey: 'condition.growth', label: 'Balance growth',
+      labelStatus: 'reviewed', valueType: 'text', value: wording, conditionStatus: 'unparsed', evidenceState: 'conditional',
+      scope: { rateFamily: 'deposit', rateIndices: [row.rate_index!] },
+      provenance: { sourcePathBasis: 'raw-cdr', rateSourcePointer: '/data/depositRates/2',
+        sourcePointer: '/data/depositRates/2/additionalInfo' },
+    }],
+  };
+  expect(scopedRateConditions(row, 'Savings', context).entries[0]?.text).toBe(wording);
+  expect(currentTemplate(context, row, context.core.run_date)).toBeNull();
 });
 
 test('the monthly route needs explicit confirmation and five transactions, and the cost comparison needs explicit costs', () => {

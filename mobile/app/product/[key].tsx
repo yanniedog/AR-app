@@ -928,8 +928,8 @@ export default function ProductDetail() {
           />
         </Row>
         <MemoProductSpecs row={row} section={section} productDetails={descriptiveDetail} />
-        <DisclosureMap key={productKey} context={{ core, manifest, details: detailsPayload, coreIntegrity }}
-          row={row} section={section} attributes={attributeFacts} />
+        {boundRow ? <DisclosureMap key={`${productKey}:disclosures`} context={{ core, manifest, details: detailsPayload, coreIntegrity }}
+          row={boundRow} section={section} attributes={attributeFacts} /> : null}
         {publicCatalogue.status !== 'unavailable' && publicProduct ? (
           <PublicRateEvidence productKey={productKey} row={row} programmeId={requestedProgramme}
             scenario={fromRatesComparison ? scenarioFor(section, row) : undefined} />

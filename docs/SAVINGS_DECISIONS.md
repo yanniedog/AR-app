@@ -33,7 +33,9 @@ BCU and P&N require the primary member and a qualifying link at month end. Cash,
 
 [BOQ’s deposit and activity definitions](https://www.boq.com.au/personal/help-and-support/faqs/myboq-saver-faqs) distinguish external transfers from eligible transactions. A transfer never increments the purchase count. Great Southern Bank excludes telegraphic transfers. Its card activity test excludes cash withdrawals. Do not use the route for payroll-only, fresh-funds, net-growth, restricted withdrawal or unknown conditions.
 
-Templates require the current Hobart edition, exact verified publication and row identity, one complete provider observation, exact product and tier, matching age bounds, bank terms link, and a SHA-256 fingerprint over JSON of the row term followed by scoped deposit wording in order. Changed or ambiguous evidence stops the route. A new inventory must agree. Links can change without a CDR wording change, so user confirmation remains necessary. Expanding the register requires bank evidence, boundary tests and replay of the actual immutable publication.
+Templates require the current Hobart edition, exact verified publication and row identity, one complete provider observation, exact product and tier, matching age bounds and a bank terms link. The SHA-256 fingerprint covers the row term, legacy deposit wording and source pointers, and the corresponding standardized conditions, including scope, parsed bounds, wording and provenance. Object keys are canonicalized. The two representations must agree on the current source hash when clauses exist. Collection dates, quoted rates, generated IDs and the source hash itself stay outside the fingerprint.
+
+The planner checks these standardized conditions even if the general product reader cannot admit other parts of the record. They can block a scenario. They never establish transfer eligibility on their own. Changed or ambiguous evidence stops the route. A new inventory must agree. Links can change without a CDR wording change, so user confirmation remains necessary. Expanding the register requires bank evidence, boundary tests and replay of the actual immutable publication.
 
 ## Switching
 

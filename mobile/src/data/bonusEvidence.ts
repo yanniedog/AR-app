@@ -1,6 +1,4 @@
-import { sha256 } from '@noble/hashes/sha256';
-import { bytesToHex, utf8ToBytes } from '@noble/hashes/utils';
-
+import { canonicalSha256 } from '../contracts/v3/contractPrimitives';
 import type { PayloadCoverage, ProductDetail, RateRow, StandardizedProductDetail } from '../types';
 import { hasValidPublicationContext, type RateConditionContext, validRateConditions } from './rateConditions';
 import { isPublishedRateRow, rowsForProductKey } from './rateRowIndex';
@@ -56,15 +54,15 @@ const templates: Template[] = [
   // Bundle caps are in both the exact term and scoped deposit wording,
   // instead of balance_max. Added or changed bounds need another review.
   { bank: 'bcu', id: '281', name: 'Boss Saver', index: 1, cap: 10_000_000, minimum: 50_000,
-    from: 18, digest: '3830199e576a76855c47d40646039597873ce42b38ac5823c38a4c8c6ebbc11b' },
+    from: 18, digest: '5db5f9cc8bf063af0c8f232c2b230c1db62d4bdd4d2a6155e696cbfa72ad7e6e' },
   { bank: 'pn', id: '280', name: 'Savvy Saver Account', index: 1, cap: 10_000_000, minimum: 50_000,
-    from: 18, digest: 'eed95bdaca239607fe9859f2f4e5f7bb3e7c5c4aef041bfb579ec40bb7481353' },
+    from: 18, digest: 'eedd68b4f5674d7d951bf7bf76834a19ae40288f47b98efa18c5733e3b74fda2' },
   { bank: 'gsb', id: '2000-3100', name: 'Home Saver', index: 1, cap: 10_000_000,
     minimum: 200_000, from: 18, digest: '97213a53ff4b1020c20162ffc18338abb57592ef239b557981763ed0e2ba35ba' },
   { bank: 'gsb', id: '2000-3200', name: 'Goal Saver', index: 1, cap: 5_000_000,
     minimum: 50_000, from: 18, to: 24, digest: '5c263493871e2618bea6d8d5d80aa07ecfbb5e51de52c36ff1189f4dffaaafb4' },
   { bank: 'boq', id: '19906e88-5c03-ee11-8f6e-00224814d330', name: 'Smart Saver Account', index: 2,
-    cap: 25_000_000, minimum: 100_000, from: 36, digest: '15589c72e5f475b0966875ca91017f6789bbaff8d4acc9e65b4fbb62afe04c04' },
+    cap: 25_000_000, minimum: 100_000, from: 36, digest: 'b1761396425bd9b28c1e84c563facf3f3c7ed058d2dd98a00085c47a7a24ff53' },
   { bank: 'boq', id: '1c906e88-5c03-ee11-8f6e-00224814d330', name: 'Future Saver Account', index: 3,
     cap: 5_000_000, minimum: 100_000, from: 14, to: 35, digest: '1b2f52832f702c2e0eec139950711f38455b32f77e50e53176d8ba97219aa0fd' },
 ];
@@ -90,8 +88,31 @@ export function bonusTemplate(row: RateRow, detail: DecisionDetail) {
   if (detail.rateConditions !== undefined && !validRateConditions(detail.rateConditions)) return null;
   const clauses = detail.rateConditions?.entries.filter(e => e.rateFamily === 'deposit' && e.rateIndex === rule.index) ?? [];
   if (clauses.some(e => e.tierSourcePointer)) return null;
-  const digest = bytesToHex(sha256(utf8ToBytes(JSON.stringify([row.term, ...clauses.map(e => e.text)]))));
-  if (rule.digest !== digest) return null;
+  // A v2 clause can veto a reviewed route even when unrelated document
+  // metadata prevents admitting the entire standardized product. Never
+  // infer a qualification from its parsed fields or a generated fact ID.
+  const standard = detail.standardized;
+  if (standard.schemaVersion !== 2 || !Array.isArray(standard.facts) ||
+      standard.identity.accountClass !== 'standard' || standard.links?.terms !== detail.links.terms ||
+      standard.facts.some(f => !f || typeof f.kind !== 'string')) return null;
+  const conditions = standard.facts.filter(f => f.kind === 'condition');
+  if (conditions.some(f => f.scope?.rateFamily !== 'deposit' || !Array.isArray(f.scope.rateIndices) ||
+      !f.scope.rateIndices.length || !f.scope.rateIndices.every(i => Number.isSafeInteger(i) && i > 0))) return null;
+  const scoped = conditions.filter(f => f.scope!.rateIndices!.includes(rule.index));
+  if (scoped.length !== clauses.length ||
+      (scoped.length && standard.sourceProvenance?.sourceSha256 !== detail.rateConditions?.sourceSha256) ||
+      scoped.some(f => typeof f.id !== 'string' || !f.id.trim()) ||
+      new Set(scoped.map(f => f.id)).size !== scoped.length) return null;
+  try {
+    const digest = canonicalSha256([row.term,
+      ...clauses.map(e => [e.rateSourcePointer, e.sourcePointer, e.text]),
+      ...scoped.map(f => [f.canonicalKey, f.scope, f.provenance?.sourcePathBasis ?? null,
+        f.provenance?.rateSourcePointer ?? null, f.provenance?.sourcePointer ?? null, f.provenance?.tierSourcePointer ?? null,
+        f.conditionStatus, f.evidenceState, f.valueType, f.value ?? null, f.condition ?? null,
+        f.parsedCondition ?? null, f.range ?? null, f.unit ?? null]),
+    ]);
+    if (rule.digest !== digest) return null;
+  } catch { return null; }
   if (detail.decisionFacts !== undefined) {
     const facts = bonusEvidence(detail, row);
     if (facts?.state !== 'review' || facts.depositCents.length !== 1 || facts.depositCents[0] !== rule.minimum ||
