@@ -1,10 +1,12 @@
+import { productViewIdentity } from './productViewIdentity';
+import { payloadManifestIdentity } from '../../data/payloadBundleIdentity';
 import React, { useCallback, useEffect, useState } from 'react';
 import { View } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
 import { useStore } from '../../data/store';
 import { useCustomerProfile } from '../../hooks/useCustomerProfile';
 import type { RateRow, SectionKey } from '../../types';
-import { canonical, hashText } from '../../lib/productTermsEngine/validation';
+import { canonical } from '../../lib/productTermsEngine/validation';
 import { loadMortgageSelections, assertMortgageSelection, type MortgageContext, type MortgageSelection, type MortgageTarget } from '../../data/mortgageContracts/transport';
 import { compareMortgagePeriods, type MortgageComparisonDraft } from '../../data/portfolioContracts/mortgageAdapter';
 import { MortgagePeriodForm, MortgageResultDetails, type MortgageFormInput } from './MortgagePeriodForm';
@@ -20,7 +22,7 @@ export function MortgageComparisonForm({ context, options }: { context: Mortgage
   const [metric, setMetric] = useState<MortgageComparisonDraft['metric']>('net_interest_fee_cost'), [copy, setCopy] = useState<UiLabel>('');
   const change = useCallback((n: number, value: MortgageFormInput | null) => { setInputs(old => old.map((v, i) => i === n ? value : v)); setConfirmed(false); setCopy(''); }, []);
   const first = useCallback((v: MortgageFormInput | null) => change(0, v), [change]), second = useCallback((v: MortgageFormInput | null) => change(1, v), [change]);
-  const identity = canonical([inputs, confirmed, referenceId, metric, customer.profile?.revision, context.manifest]);
+  const identity = canonical([inputs, confirmed, referenceId, metric, customer.profile?.revision ?? null, payloadManifestIdentity(context.manifest)]);
   const [result, setResult] = useState<{ identity: string; value?: ReturnType<typeof compareMortgagePeriods>; error?: string } | null>(null);
   const current = result?.identity === identity ? result : null;
   function calculate() {
@@ -51,7 +53,7 @@ export function MortgageComparisonForm({ context, options }: { context: Mortgage
 
 export function MortgageComparison({ rows }: { rows: { row: RateRow; section: SectionKey }[] }) {
   const manifest = useStore(s => s.manifest), core = useStore(s => s.core), coreIntegrity = useStore(s => s.coreIntegrity), details = useStore(s => s.details), ensureDetails = useStore(s => s.ensureDetails);
-  const [open, setOpen] = useState(false), [retry, setRetry] = useState(0), identity = hashText(canonical([manifest, rows]));
+  const [open, setOpen] = useState(false), [retry, setRetry] = useState(0), identity = productViewIdentity(manifest, rows);
   const [loaded, setLoaded] = useState<{ identity: string; context: MortgageContext; options: MortgageComparisonOption[]; error?: string } | null>(null);
   const current = loaded?.identity === identity && loaded.context.core === core && loaded.context.coreIntegrity === coreIntegrity && loaded.context.details === details ? loaded : null;
   useEffect(() => {

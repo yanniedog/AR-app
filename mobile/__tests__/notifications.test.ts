@@ -34,6 +34,10 @@ function core(rate: string, rbaRate = 4.35, rbaDate = '2026-05-06'): CorePayload
   };
 }
 
+function nextCore(rate: string): CorePayload {
+  return { ...core(rate), run_date: '2026-05-20' };
+}
+
 function emptyRibbon() {
   return {
     counts: { rates: 0, products: 0, providers: 0 },
@@ -48,7 +52,7 @@ describe('computeChanges', () => {
   });
 
   test('best-rate move beyond threshold notifies', () => {
-    const msgs = computeChanges(core('0.0579'), core('0.0574'), [], 5);
+    const msgs = computeChanges(core('0.0579'), nextCore('0.0574'), [], 5);
     expect(msgs.length).toBeGreaterThanOrEqual(1);
     expect(msgs[0].title).toContain('Home loans');
   });
@@ -58,7 +62,7 @@ describe('computeChanges', () => {
     previous.sections.Mortgage.rates.push(mk({ product_key: 'removed', rate: '0.04' }));
     setSuitabilityAllowed(new Set(['A|1']));
     try {
-      expect(computeChanges(previous, core('0.05'), [], 5)).toContainEqual(expect.objectContaining({
+      expect(computeChanges(previous, nextCore('0.05'), [], 5)).toContainEqual(expect.objectContaining({
         body: expect.stringContaining('4.00% → 5.00%'),
       }));
     } finally {
@@ -68,7 +72,7 @@ describe('computeChanges', () => {
 
   test('standard-only comparisons respect edition-specific allowlists when details are absent', () => {
     const previous = core('0.05');
-    const current = core('0.04');
+    const current = nextCore('0.04');
     expect(computeChanges(previous, current, [], 5, [], null, null, 'base', 'comparison',
       { previous: new Set(['A|1']), current: new Set() })).toEqual([]);
     expect(computeChanges(previous, current, [], 5, [], null, null, 'base', 'comparison',
@@ -76,7 +80,21 @@ describe('computeChanges', () => {
   });
 
   test('move below threshold is ignored', () => {
-    expect(computeChanges(core('0.0576'), core('0.0574'), [], 5)).toEqual([]);
+    expect(computeChanges(core('0.0576'), nextCore('0.0574'), [], 5)).toEqual([]);
+  });
+
+  test.each(['2026-05-18', '2026-05-19', '2026-05-21', '2026-05-32'])(
+    'daily alerts require a valid next date, received %s', run_date => {
+      expect(computeChanges(core('0.0579'), { ...core('0.0574'), run_date }, ['A|1'], 5)).toEqual([]);
+    },
+  );
+
+  test('RBA changes survive an edition gap independently of daily rate alerts', () => {
+    const before = core('0.05', 4.35, '2026-05-06');
+    const after = { ...core('0.04', 4.6, '2026-06-10'), run_date: '2026-06-11' };
+    expect(computeChanges(before, after, ['A|1'], 5)).toEqual([
+      expect.objectContaining({ rbaAlert: { date: '2026-06-10', rate: 4.6, previousRate: 4.35 } }),
+    ]);
   });
 
   test('RBA change notifies', () => {
@@ -121,13 +139,13 @@ describe('computeChanges', () => {
   });
 
   test('watchlisted product change notifies', () => {
-    const msgs = computeChanges(core('0.0579'), core('0.0574'), ['A|1'], 5);
+    const msgs = computeChanges(core('0.0579'), nextCore('0.0574'), ['A|1'], 5);
     expect(msgs.some((m) => m.body.includes('→'))).toBe(true);
   });
 
   test('mortgage watchlist alerts follow comparison rate by default', () => {
     const before = core('0.0600');
-    const after = core('0.0600');
+    const after = nextCore('0.0600');
     before.sections.Mortgage.rates[0].comparison_rate = '0.0650';
     after.sections.Mortgage.rates[0].comparison_rate = '0.0640';
     expect(computeChanges(before, after, ['A|1'], 5).some((m) => m.body.includes('→'))).toBe(true);
@@ -135,7 +153,7 @@ describe('computeChanges', () => {
 
   test('mortgage watchlist does not announce an advertised move when comparison is unchanged', () => {
     const before = core('0.0600');
-    const after = core('0.0550');
+    const after = nextCore('0.0550');
     before.sections.Mortgage.rates[0].comparison_rate = '0.0650';
     after.sections.Mortgage.rates[0].comparison_rate = '0.0650';
     expect(computeChanges(before, after, ['A|1'], 5)).toEqual([]);
@@ -146,18 +164,18 @@ describe('computeChanges', () => {
     ['stops', '0.0650', undefined],
   ])('mortgage comparison-rate publication %s without creating a false rate move', (_label, oldComparison, newComparison) => {
     const before = core('0.0600');
-    const after = core('0.0600');
+    const after = nextCore('0.0600');
     before.sections.Mortgage.rates[0].comparison_rate = oldComparison;
     after.sections.Mortgage.rates[0].comparison_rate = newComparison;
     expect(computeChanges(before, after, ['A|1'], 5)).toEqual([]);
   });
 
-  function multiRowCore(rates: { rate_index: number; rate: string }[]): CorePayload {
+  function multiRowCore(rates: { rate_index: number; rate: string }[], run_date = '2026-05-19'): CorePayload {
     return {
       schema_version: 1,
-      run_date: '2026-05-19',
+      run_date,
       sections: {
-        Mortgage: { rates: rates.map((r) => mk({ product_key: 'M|1', ...r })), ribbon: emptyRibbon() },
+        Mortgage: { rates: rates.map((r) => mk({ product_key: 'M|1', term_months: r.rate_index * 12, ...r })), ribbon: emptyRibbon() },
         Savings: { rates: [], ribbon: emptyRibbon() },
         TD: { rates: [], ribbon: emptyRibbon() },
       },
@@ -174,7 +192,7 @@ describe('computeChanges', () => {
     const after = multiRowCore([
       { rate_index: 1, rate: '0.0600' },
       { rate_index: 2, rate: '0.0650' },
-    ]);
+    ], '2026-05-20');
     expect(computeChanges(before, after, ['M|1'], 5).some((m) => m.body.includes('→'))).toBe(true);
   });
 
@@ -186,13 +204,13 @@ describe('computeChanges', () => {
     const after = multiRowCore([
       { rate_index: 1, rate: '0.0600' },
       { rate_index: 2, rate: '0.0650' },
-    ]);
+    ], '2026-05-20');
     const exact = makeSavedRateRef(before.sections.Mortgage.rates[0]);
     expect(computeChanges(before, after, [exact], 5)).toEqual([]);
   });
 
   test('watchlist message includes productKey for tap routing', () => {
-    const msgs = computeChanges(core('0.0579'), core('0.0574'), ['A|1'], 5);
+    const msgs = computeChanges(core('0.0579'), nextCore('0.0574'), ['A|1'], 5);
     const hit = msgs.find((m) => m.productKey === 'A|1');
     expect(hit?.productKey).toBe('A|1');
   });
@@ -205,11 +223,20 @@ describe('computeChanges', () => {
     const after = multiRowCore([
       { rate_index: 1, rate: '0.0550' },
       { rate_index: 2, rate: '0.0500' },
-    ]);
+    ], '2026-05-20');
     const exact = makeSavedRateRef(before.sections.Mortgage.rates[0]);
     before.sections.Mortgage.rates[0].exact_alert_eligible = false;
     after.sections.Mortgage.rates[0].exact_alert_eligible = false;
     expect(computeChanges(before, after, [exact], 5)).toEqual([]);
+  });
+
+  test('watchlist requires unambiguous matching terms even if an index is recycled', () => {
+    const before = core('0.06'), after = nextCore('0.05');
+    after.sections.Mortgage.rates[0].term_months = 24;
+    expect(computeChanges(before, after, ['A|1'], 5).some(m => m.productKey)).toBe(false);
+    delete after.sections.Mortgage.rates[0].term_months;
+    after.sections.Mortgage.rates.push({ ...after.sections.Mortgage.rates[0], rate_index: 7 });
+    expect(computeChanges(before, after, ['A|1'], 5).some(m => m.productKey)).toBe(false);
   });
 
   test('watchlist ignores pure row-order changes', () => {
@@ -220,7 +247,7 @@ describe('computeChanges', () => {
     const after = multiRowCore([
       { rate_index: 2, rate: '0.0700' },
       { rate_index: 1, rate: '0.0600' },
-    ]);
+    ], '2026-05-20');
     expect(computeChanges(before, after, ['M|1'], 5)).toEqual([]);
   });
 });

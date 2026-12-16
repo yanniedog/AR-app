@@ -496,8 +496,8 @@ describe('session script', () => {
     const shareIndex = names.indexOf('verify and dismiss native Market changes share');
     expect(shareIndex).toBeGreaterThan(names.indexOf('return from bank response fact sheet'));
     expect(shareIndex).toBeGreaterThan(names.indexOf('back from rba'));
-    expect(names.slice(shareIndex - 2, shareIndex)).toEqual([
-      'collapse market movers before sharing', 'collapse customer benefit before sharing',
+    expect(names.slice(shareIndex - 3, shareIndex)).toEqual([
+      'collapse market movers before sharing', 'open customer benefit ranks', 'collapse customer benefit before sharing',
     ]);
     expect(steps[shareIndex]).toMatchObject({
       scroll: true, scrollFraction: 0.25,
@@ -607,7 +607,7 @@ it('distinguishes live audit progress from the completed report’s coverage rat
       "Saved", "Saved", "Market", "Market",
     ],
   ];
-  const code = `import { auditScreenState } from ${JSON.stringify(path.join(dir, 'driver.mjs'))};
+  const code = `import { auditScreenState } from ${JSON.stringify(driverUrl)};
 console.log(JSON.stringify(JSON.parse(process.argv[1]).map(auditScreenState)));`;
   const states = JSON.parse(execFileSync(process.execPath,
     ['--input-type=module', '-e', code, JSON.stringify(captures)], { encoding: 'utf8' }));
