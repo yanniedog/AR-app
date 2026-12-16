@@ -1,5 +1,6 @@
 import { normalizedProductFacts } from './productFacts';
-import { getProductDisclosure, isValidStandardizedFact } from './standardizedProductDetail';
+import { getProductDisclosure } from './productDisclosure';
+import { isValidStandardizedFact } from './standardizedProductDetail';
 import { mergeLegacyDetailItems } from '../lib/productUiFacts';
 import type { DetailItem, NormalizedProductFact, ProductDetail, StandardizedProductFact } from '../types';
 

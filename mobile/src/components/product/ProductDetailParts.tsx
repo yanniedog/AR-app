@@ -18,7 +18,8 @@ import { condenseRateFacts, dedupeDetailItems, dedupeFacts, groupUnlinkedGeneric
 import { PublishedFacts } from './PublishedFacts';
 import { conditionStrips } from './ConditionStrip';
 import { curatedFeatureIdentityKey, featureEvidenceScope, normalizedProductFacts } from '../../data/productFacts';
-import { getProductDisclosure, isValidStandardizedFact } from '../../data/standardizedProductDetail';
+import { getProductDisclosure } from '../../data/productDisclosure';
+import { isValidStandardizedFact } from '../../data/standardizedProductDetail';
 import { uiCount, uiJoin, uiLabel, type UiCopy, type UiLabel, type UiText } from '../../lib/uiCopy';
 import type { DetailItem, NormalizedProductFact, ProductDetail as ProductDetailData, RateRow, SectionKey, StandardizedProductFact } from '../../types';
 import { FinancialFactRows } from './FinancialFactRows';

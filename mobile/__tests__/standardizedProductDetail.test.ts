@@ -15,7 +15,8 @@ import { isBroadlyAvailable, isConditionalDepositRate } from '../src/data/rateCl
 import { scopedRateConditions } from '../src/data/rateConditions';
 import { buildRateReceipt } from '../src/data/rateReceipt';
 import { scopedFinancialConditionFacts } from '../src/data/scopedFinancialConditionFacts';
-import { getProductDisclosure, getStandardizedDetail, standardizedFactSearchTokens, standardizedFactToNormalized } from '../src/data/standardizedProductDetail';
+import { getProductDisclosure } from '../src/data/productDisclosure';
+import { getStandardizedDetail, standardizedFactSearchTokens, standardizedFactToNormalized } from '../src/data/standardizedProductDetail';
 import { publishedAttributeGroups } from '../src/data/publishedAttributeGroups';
 import { bindVerifiedDetails, verifiedDetailsSha } from '../src/data/detailsIdentity';
 import { normalizeCoreWithIntegrity } from '../src/data/sectionIntegrity';
@@ -289,6 +290,21 @@ test.each(['member', 'residency', 'restricted_other'])('reads dated v2 disclosur
   expect(auditRenderedProductDetails({ one: detail, two: dailyDisclosure('bad'), three: {} }, null))
     .toMatchObject({ standardizedPresent: 2, standardizedReadable: 1, standardizedRejected: 1, readableFacts: 2, readableReferences: 1 });
   expect(JSON.stringify(detail)).toBe(original);
+});
+
+test('a display projection cannot carry account access or relax the browse classifier', () => {
+  const detail = { standardized: makeStandardizedDetail() };
+  const view = getProductDisclosure(detail);
+  expect(view).toEqual({ facts: detail.standardized.facts, documents: detail.standardized.documents,
+    links: detail.standardized.links });
+  expect(getProductDisclosure(detail)).toBe(view);
+  expect(getStandardizedDetail(detail)).toBe(detail.standardized);
+  for (const change of [{ status: 'open' }, { broadlyAvailable: true }, { categories: ['member', 'new-access'] }]) {
+    const unsupported = dailyDisclosure();
+    Object.assign(unsupported.standardized!.access, change);
+    expect(getProductDisclosure(unsupported)).toBeNull();
+    expect(getStandardizedDetail(unsupported)).toBeNull();
+  }
 });
 
 test('exclusive LVR thresholds preserve decimal precision, and feature labels require the entire value', () => {

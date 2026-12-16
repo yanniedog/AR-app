@@ -1,5 +1,6 @@
 import type { EconomicOutlookPayload } from '../data/economicOutlookTypes';
-import { getProductDisclosure, isValidStandardizedDocument } from '../data/standardizedProductDetail';
+import { getProductDisclosure } from '../data/productDisclosure';
+import { isValidStandardizedDocument } from '../data/standardizedProductDetail';
 import type { DetailsPayload, ProductLinks } from '../types';
 import type { VersionChangelogSummary } from './changelog';
 import { trustedExternalUrl, type TrustedExternalUrlRequest } from './trustedExternalUrl';

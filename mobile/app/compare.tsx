@@ -18,7 +18,8 @@ import { ComparisonDisclosures, PersonalCostComparisonDisclosure, publishedItemC
 import { comparisonExtent, RateAxis, RatePoint } from '../src/components/viz/RateGraphics';
 import { ComparisonMap } from '../src/components/product/ComparisonMap';
 import { mortgageHeadlineFacts } from '../src/components/product/ProductDetailParts';
-import { getProductDisclosure, isValidStandardizedFact } from '../src/data/standardizedProductDetail';
+import { getProductDisclosure } from '../src/data/productDisclosure';
+import { isValidStandardizedFact } from '../src/data/standardizedProductDetail';
 import { CanonicalTermsComparison } from '../src/components/product/CanonicalTermsComparison';
 import { ProductEvidenceCriteriaComparison } from '../src/components/product/ProductEvidenceCriteriaComparison';
 import { ComparableProductFacts } from '../src/components/product/ComparableProductFacts';

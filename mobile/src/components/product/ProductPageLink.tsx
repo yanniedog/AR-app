@@ -9,7 +9,7 @@ import { TOUCH_TARGET_MIN } from '../TouchTarget';
 import { AppText, Button, Row } from '../ui';
 import type { ProductDetail } from '../../types';
 import { prepareFactDocumentActions, type FactWithDocumentLinks, type ProductDocumentAction } from '../../data/productDocuments';
-import { getProductDisclosure } from '../../data/standardizedProductDetail';
+import { getProductDisclosure } from '../../data/productDisclosure';
 import { uiJoin, type UiLabel } from '../../lib/uiCopy';
 
 const ProductPageContext = createContext<(fact: FactWithDocumentLinks) => ProductDocumentAction | undefined>(() => undefined);

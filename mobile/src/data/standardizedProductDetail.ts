@@ -205,41 +205,30 @@ export function getStandardizedDetail(detail: ProductDetail | null | undefined):
   return result;
 }
 
-function hasDetailHeader(raw: Record<string, unknown>, disclosure: boolean): raw is Record<string, unknown> & {
-  facts: unknown[]; documents: unknown[]; links: StandardizedProductDetail['links'];
-} {
-  if (raw.schemaVersion !== 2) return false;
-  if (!isRecord(raw.identity) || !isRecord(raw.access) || !isRecord(raw.links)) return false;
-  if (raw.identity.accountClass !== 'standard' && raw.identity.accountClass !== 'non_standard') return false;
+function admitStandardizedDetail(raw: Record<string, unknown>): StandardizedProductDetail | null {
+  if (raw.schemaVersion !== 2) return null;
+  if (!isRecord(raw.identity) || !isRecord(raw.access) || !isRecord(raw.links)) return null;
+  if (raw.identity.accountClass !== 'standard' && raw.identity.accountClass !== 'non_standard') return null;
   if ((raw.identity.provider !== undefined && typeof raw.identity.provider !== 'string')
     || (raw.identity.productId !== undefined && typeof raw.identity.productId !== 'string')
     || (raw.identity.productCategory !== undefined && typeof raw.identity.productCategory !== 'string')
     || (raw.identity.name !== undefined && typeof raw.identity.name !== 'string')
     || (raw.identity.lastUpdated !== undefined && typeof raw.identity.lastUpdated !== 'string')
-    || (raw.identity.description !== undefined && typeof raw.identity.description !== 'string')) return false;
+    || (raw.identity.description !== undefined && typeof raw.identity.description !== 'string')) return null;
   const links = raw.links;
   for (const key in links) {
-    if (Object.prototype.hasOwnProperty.call(links, key) && links[key] !== undefined && typeof links[key] !== 'string') return false;
+    if (Object.prototype.hasOwnProperty.call(links, key) && links[key] !== undefined && typeof links[key] !== 'string') return null;
   }
-  if (raw.sourceProvenance !== undefined && !isRecord(raw.sourceProvenance)) return false;
-  if (!Array.isArray(raw.documents) || !Array.isArray(raw.facts) || !isRecord(raw.filterFacets)) return false;
-  if (!ACCESS_STATUSES.has(raw.access.status as AccessStatus)) return false;
+  if (raw.sourceProvenance !== undefined && !isRecord(raw.sourceProvenance)) return null;
+  if (!Array.isArray(raw.documents) || !Array.isArray(raw.facts) || !isRecord(raw.filterFacets)) return null;
+  if (!ACCESS_STATUSES.has(raw.access.status as AccessStatus)) return null;
   const categories = raw.access.categories;
-  if (!Array.isArray(categories)) return false;
+  if (!Array.isArray(categories)) return null;
   for (let i = 0; i < categories.length; i++) {
-    if (ACCESS_CATEGORIES.has(categories[i] as AccessCategory)) continue;
-    // Producer-only access codes can accompany a disclosure. They cannot
-    // supply a new "open" classification or populate the eligibility index.
-    if (!disclosure || raw.access.broadlyAvailable !== false || raw.access.status === 'open' ||
-        !['member', 'residency', 'restricted_other'].includes(categories[i])) return false;
+    if (!ACCESS_CATEGORIES.has(categories[i] as AccessCategory)) return null;
   }
-  if (typeof raw.access.verify !== 'boolean' || typeof raw.access.structuredConfirmed !== 'boolean' || typeof raw.access.broadlyAvailable !== 'boolean') return false;
-  if (!isStringArray(raw.filterFacets.featureKeys) || !isStringArray(raw.filterFacets.eligibilityKeys) || !isStringArray(raw.filterFacets.constraintKeys)) return false;
-  return true;
-}
-
-function admitStandardizedDetail(raw: Record<string, unknown>): StandardizedProductDetail | null {
-  if (!hasDetailHeader(raw, false)) return null;
+  if (typeof raw.access.verify !== 'boolean' || typeof raw.access.structuredConfirmed !== 'boolean' || typeof raw.access.broadlyAvailable !== 'boolean') return null;
+  if (!isStringArray(raw.filterFacets.featureKeys) || !isStringArray(raw.filterFacets.eligibilityKeys) || !isStringArray(raw.filterFacets.constraintKeys)) return null;
   for (let i = 0; i < raw.facts.length; i++) {
     if (!isValidStandardizedFact(raw.facts[i])) return null;
   }
@@ -247,79 +236,6 @@ function admitStandardizedDetail(raw: Record<string, unknown>): StandardizedProd
     if (!isValidStandardizedDocument(raw.documents[i])) return null;
   }
   return raw as unknown as StandardizedProductDetail;
-}
-
-// The dated v2 wire format uses a second vocabulary for references and
-// parsed conditions. Expose the common display fields only. Neither a
-// normalized string bound nor a general reference authorizes a rate match.
-type Disclosure = Pick<StandardizedProductDetail, 'facts' | 'documents' | 'links'>;
-const disclosures = new WeakMap<object, Disclosure | null>();
-
-function publishedBound(value: unknown) {
-  if (!isRecord(value) || typeof value.inclusive !== 'boolean' || typeof value.value !== 'string' ||
-      !/^(?:0|[1-9]\d{0,14})(?:\.\d{1,12})?$/.test(value.value)) return null;
-  const n = Number(value.value);
-  const exact = value.value.includes('.') ? value.value.replace(/0+$/, '').replace(/\.$/, '') : value.value;
-  if (!Number.isFinite(n) || String(n) !== exact) return null;
-  return { value: n, inclusive: value.inclusive };
-}
-
-function disclosureFact(raw: unknown): StandardizedProductFact | null {
-  if (isValidStandardizedFact(raw)) return raw;
-  if (!isRecord(raw)) return null;
-  const fact = { ...raw };
-  if (raw.evidenceState === 'unknown') fact.evidenceState = 'unverified';
-  const parsed = raw.parsedCondition;
-  if (isRecord(parsed) && raw.kind === 'condition' && raw.conditionStatus === 'parsed') {
-    const { kind, subject, unit } = parsed;
-    const shape = kind === 'lvr' && subject === 'lvr' && unit === 'percent' ? ['lvr_range', 'lvr']
-      : kind === 'balance' && subject === 'balance' && unit === 'AUD' ? ['balance_range', 'balance']
-        : kind === 'amount' && subject === 'loan-amount' && unit === 'AUD' ? ['loan_amount_range', 'loan_amount']
-          : kind === 'term' && (subject === 'fixed-term' || subject === 'term') &&
-            (unit === 'days' || unit === 'months' || unit === 'years') ? ['term_range', 'term'] : null;
-    if (!shape || raw.canonicalKey !== 'condition.' + kind) return null;
-    const lower = parsed.lower === undefined ? undefined : publishedBound(parsed.lower);
-    const upper = parsed.upper === undefined ? undefined : publishedBound(parsed.upper);
-    if (lower === null || upper === null || (!lower && !upper) || (upper && lower &&
-      (lower.value > upper.value || (lower.value === upper.value && !(lower.inclusive && upper.inclusive))))) return null;
-    fact.parsedCondition = { kind: shape[0], subject: shape[1], unit,
-      ...(lower ? { lower } : {}), ...(upper ? { upper } : {}) };
-  }
-  return isValidStandardizedFact(fact) ? fact : null;
-}
-
-function disclosureReference(raw: unknown): StandardizedSourceDocument | null {
-  if (isValidStandardizedDocument(raw)) return raw;
-  if (!isRecord(raw) || raw.specificity !== 'product' || raw.relevance !== 'general' ||
-      raw.verification !== 'unverified' || raw.contentSha256 !== undefined || raw.finalUrl !== undefined ||
-      raw.capturedAt !== undefined) return null;
-  const doc = { ...raw, specificity: 'unknown', relevance: 'candidate', verification: 'declared-reference' };
-  return isValidStandardizedDocument(doc) ? doc : null;
-}
-
-function readDisclosure(raw: Record<string, unknown>): Disclosure | null {
-  if (!hasDetailHeader(raw, true)) return null;
-  const result: Disclosure = { facts: [], documents: [], links: raw.links };
-  for (const candidate of raw.facts) {
-    const fact = disclosureFact(candidate);
-    if (!fact) return null;
-    result.facts.push(fact);
-  }
-  for (const candidate of raw.documents) {
-    const doc = disclosureReference(candidate);
-    if (!doc) return null;
-    result.documents.push(doc);
-  }
-  return result;
-}
-
-export function getProductDisclosure(detail: ProductDetail | null | undefined): Disclosure | null {
-  const admitted = getStandardizedDetail(detail);
-  if (admitted) return admitted;
-  const raw = detail?.standardized;
-  if (!isRecord(raw)) return null;
-  if (!disclosures.has(raw)) disclosures.set(raw, readDisclosure(raw));
-  return disclosures.get(raw) ?? null;
 }
 
 export function standardizedFacts(detail: ProductDetail | null | undefined): StandardizedProductFact[] | null {

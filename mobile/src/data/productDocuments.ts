@@ -2,7 +2,8 @@ import type { NormalizedProductFact, ProductDetail, ProductSourceDocument, Stand
 import { trustedExternalUrl } from '../lib/trustedExternalUrl';
 import { StandardUrl } from '../lib/standardUrl';
 import type { ProductTerms } from './productTerms';
-import { getProductDisclosure, isValidStandardizedDocument, isValidStandardizedFact } from './standardizedProductDetail';
+import { getProductDisclosure } from './productDisclosure';
+import { isValidStandardizedDocument, isValidStandardizedFact } from './standardizedProductDetail';
 
 export interface ProductDocumentAction {
   document: ProductSourceDocument;

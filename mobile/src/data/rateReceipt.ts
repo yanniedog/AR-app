@@ -33,7 +33,8 @@ import {
 import type { UserRateScenario } from './userRateScenario';
 import { scopedOfferEvidence, type OfferEvidence } from './offerEvidence';
 import { scopedRateConditions, type RateConditionContext, type ScopedRateConditions } from './rateConditions';
-import { getProductDisclosure, isValidStandardizedFact } from './standardizedProductDetail';
+import { getProductDisclosure } from './productDisclosure';
+import { isValidStandardizedFact } from './standardizedProductDetail';
 import { APPLICANT_CONDITIONS_UNVERIFIED, condenseRateFacts, mergeApplicantFacts, uiDetailItem, uiProductFactValue, uiStandardizedProductFact } from '../lib/productUiFacts';
 import { scopedFinancialConditionFacts } from './scopedFinancialConditionFacts';
 import { uiConditionTag, uiConditionalRateFact, uiListedLvrRange } from '../lib/financialUiCopy';

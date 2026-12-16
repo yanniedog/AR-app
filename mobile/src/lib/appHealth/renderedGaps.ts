@@ -1,7 +1,8 @@
 import type { DetailItem, Manifest, ProductDetail } from '../../types';
 import { dedupeDetailItems, dedupeFacts, detailValuePresent, isAnnualFee, isUpfrontFee, uiDetailItem, uiNormalizedProductFact, uiProductFactValue, uiStandardizedProductFact } from '../productUiFacts';
 import { normalizedProductFacts } from '../../data/productFactsCore';
-import { getProductDisclosure, isValidStandardizedFact } from '../../data/standardizedProductDetail';
+import { getProductDisclosure } from '../../data/productDisclosure';
+import { isValidStandardizedFact } from '../../data/standardizedProductDetail';
 import { uiFeeTypeLabel, uiPublishedFeeName } from '../uiCopy';
 import { humanizeEnum } from '../../data/format';
 
