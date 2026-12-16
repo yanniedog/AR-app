@@ -13,6 +13,8 @@ import { MovementCalendar } from './MovementCalendar';
 import { ScreenScrollView } from '../../components/Screen';
 import { SegmentedControl } from '../../components/controls';
 import { ScreenSkeleton } from '../../components/feedback';
+import { markFirstValue } from '../../lib/firstValue';
+import { bootMark } from '../../lib/bootTrace';
 import { AppText, Button, Disclosure, SectionHeading } from '../../components/ui';
 import { useTheme } from '../../theme/ThemeProvider';
 import {
@@ -93,6 +95,10 @@ export default function MarketOverview() {
 
   useEffect(() => {
     if (!core || !focused || !contentReady) return;
+    // Market is also a launch destination. Its cash-rate chart is available
+    // from the core without waiting for the optional movement ledger.
+    bootMark('market-core');
+    markFirstValue();
     void ensureBankInsights();
     let current = true;
     setCalendarAttempted(false);
@@ -327,7 +333,14 @@ export default function MarketOverview() {
     ],
   }, focused);
 
-  if (!core) return <ScreenSkeleton />;
+  if (!core) return <View style={{ flex: 1 }}>
+    <View style={{ padding: 16, gap: 12 }}>
+      <SegmentedControl options={sectionOptions} value={activeSection} onChange={setActiveSection} />
+      <Button title="Search rates or banks" icon="search-outline"
+        onPress={() => router.navigate({ pathname: '/(tabs)/browse', params: { section: activeSection } })} />
+    </View>
+    <ScreenSkeleton rows={2} />
+  </View>;
 
   // Let pairs move onto separate lines before their labels are squeezed.
   const scale = Math.max(1, fontScale);
