@@ -1,0 +1,185 @@
+[
+ {
+  "label": "Saved",
+  "at": [
+   361,
+   149
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   673,
+   149
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   803
+  ]
+ },
+ {
+  "label": "Monthly bonus · 0",
+  "id": "saved-monthly-bonus",
+  "flags": "tap",
+  "at": [
+   192,
+   330
+  ]
+ },
+ {
+  "label": "Monthly bonus · 0",
+  "at": [
+   192,
+   330
+  ]
+ },
+ {
+  "label": "Switch accounts",
+  "id": "saved-switch-costs",
+  "flags": "tap",
+  "at": [
+   528,
+   330
+  ]
+ },
+ {
+  "label": "Switch accounts",
+  "at": [
+   528,
+   330
+  ]
+ },
+ {
+  "label": "No saved rates",
+  "at": [
+   360,
+   658
+  ]
+ },
+ {
+  "label": "Home loans",
+  "flags": "tap,sel",
+  "at": [
+   134,
+   850
+  ]
+ },
+ {
+  "label": "Home loans",
+  "at": [
+   133,
+   848
+  ]
+ },
+ {
+  "label": "Savings",
+  "flags": "tap",
+  "at": [
+   360,
+   850
+  ]
+ },
+ {
+  "label": "Savings",
+  "at": [
+   360,
+   848
+  ]
+ },
+ {
+  "label": "Term deposits",
+  "flags": "tap",
+  "at": [
+   587,
+   850
+  ]
+ },
+ {
+  "label": "Term deposits",
+  "at": [
+   586,
+   848
+  ]
+ },
+ {
+  "label": "Add my rate",
+  "flags": "tap",
+  "at": [
+   360,
+   962
+  ]
+ },
+ {
+  "label": "Add my rate",
+  "at": [
+   361,
+   963
+  ]
+ },
+ {
+  "label": "Browse rates",
+  "flags": "tap",
+  "at": [
+   360,
+   1084
+  ]
+ },
+ {
+  "label": "Browse rates",
+  "at": [
+   361,
+   1084
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap,sel",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "sel",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]

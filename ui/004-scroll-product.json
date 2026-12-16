@@ -1,0 +1,304 @@
+[
+ {
+  "label": "Navigate up",
+  "flags": "tap",
+  "at": [
+   56,
+   141
+  ]
+ },
+ {
+  "label": "CLASSIC HOME LOAN VARIABLE 60-80 LVR PI",
+  "at": [
+   318,
+   142
+  ]
+ },
+ {
+  "label": "Share",
+  "flags": "tap",
+  "at": [
+   540,
+   141
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   640,
+   141
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   795
+  ]
+ },
+ {
+  "label": "Loan purpose",
+  "at": [
+   164,
+   221
+  ]
+ },
+ {
+  "label": "Owner occupied",
+  "at": [
+   504,
+   221
+  ]
+ },
+ {
+  "label": "Annual fee",
+  "at": [
+   164,
+   273
+  ]
+ },
+ {
+  "label": "Unknown",
+  "at": [
+   504,
+   273
+  ]
+ },
+ {
+  "label": "Upfront fee",
+  "at": [
+   164,
+   325
+  ]
+ },
+ {
+  "label": "$200",
+  "at": [
+   504,
+   325
+  ]
+ },
+ {
+  "label": "Offset account",
+  "at": [
+   164,
+   377
+  ]
+ },
+ {
+  "label": "Unknown",
+  "at": [
+   504,
+   377
+  ]
+ },
+ {
+  "label": "Availability",
+  "at": [
+   164,
+   429
+  ]
+ },
+ {
+  "label": "Eligibility unverified",
+  "at": [
+   504,
+   429
+  ]
+ },
+ {
+  "label": "Eligibility",
+  "at": [
+   164,
+   481
+  ]
+ },
+ {
+  "label": "Published · 6",
+  "at": [
+   504,
+   481
+  ]
+ },
+ {
+  "label": "Evidence coverage · 6 / 6",
+  "at": [
+   360,
+   657
+  ]
+ },
+ {
+  "label": "Evidence coverage",
+  "at": [
+   149,
+   657
+  ]
+ },
+ {
+  "label": "6 / 6",
+  "at": [
+   660,
+   657
+  ]
+ },
+ {
+  "label": "Eligibility · Observed",
+  "flags": "tap,sel",
+  "at": [
+   84,
+   741
+  ]
+ },
+ {
+  "label": "Constraints · Observed",
+  "flags": "tap",
+  "at": [
+   194,
+   741
+  ]
+ },
+ {
+  "label": "Fees · Observed",
+  "flags": "tap",
+  "at": [
+   305,
+   741
+  ]
+ },
+ {
+  "label": "Terms link · Observed",
+  "flags": "tap",
+  "at": [
+   416,
+   741
+  ]
+ },
+ {
+  "label": "Pricing link · Observed",
+  "flags": "tap",
+  "at": [
+   526,
+   741
+  ]
+ },
+ {
+  "label": "Features · Observed",
+  "flags": "tap",
+  "at": [
+   637,
+   741
+  ]
+ },
+ {
+  "label": "Eligibility · Observed",
+  "at": [
+   360,
+   825
+  ]
+ },
+ {
+  "label": "Eligibility unverified",
+  "at": [
+   360,
+   937
+  ]
+ },
+ {
+  "label": "Conditions",
+  "at": [
+   360,
+   1025
+  ]
+ },
+ {
+  "label": "Conditions",
+  "at": [
+   164,
+   1077
+  ]
+ },
+ {
+  "label": "Unverified",
+  "at": [
+   504,
+   1077
+  ]
+ },
+ {
+  "label": "Eligibility",
+  "at": [
+   164,
+   1129
+  ]
+ },
+ {
+  "label": "Unassessed",
+  "at": [
+   504,
+   1129
+  ]
+ },
+ {
+  "label": "Show Fees · 11",
+  "flags": "tap",
+  "at": [
+   360,
+   1294
+  ]
+ },
+ {
+  "label": "Fees · 11",
+  "at": [
+   328,
+   1294
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap,sel",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "sel",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]
