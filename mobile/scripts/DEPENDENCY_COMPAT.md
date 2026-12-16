@@ -71,7 +71,7 @@ Istanbul configuration loader and both Oclif consumers' YAML table output.
 ## Pinned advisory overrides (2026-10-24)
 
 Mobile pins `fast-uri@3.1.9` and `undici@6.29.1` via npm overrides so the
-Dependabot patches from #440â€“#442 cannot regress. The isolated EAS toolchain
+Dependabot patches from #440–#442 cannot regress. The isolated EAS toolchain
 pins `fast-uri@3.1.9` the same way. These clear GHSA-w74x-v6f9-j3xg,
 GHSA-xhq7-xmqj-769h, GHSA-wjr9-j795-jxcr, GHSA-333x-w4r6-6crp,
 GHSA-xjj6-f33q-929c, and GHSA-4qv8-2p9j-2685 once Dependabot re-scans
