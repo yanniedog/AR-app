@@ -144,9 +144,18 @@ function groupedWording(fact: Fact, family: Family, originals: Map<string, RateC
   return occurrenceKey(anchor);
 }
 
-function matchesGroupedOccurrences(entries: RateConditionEntry[], expected: Set<string>) {
-  const observed = new Set(entries.map(occurrenceKey));
-  return observed.size === expected.size && Array.from(observed).every(key => expected.has(key));
+function matchGroupedOccurrences(entries: RateConditionEntry[], expected: Map<string, Fact['conditionStatus']>) {
+  const observed = new Set<string>();
+  const matched: RateConditionEntry[] = [];
+  for (const entry of entries) {
+    const key = occurrenceKey(entry);
+    const status = expected.get(key);
+    if (!status) return null;
+    observed.add(key);
+    // An explicit unresolved projection must not enter legacy numeric parsing.
+    matched.push(status === 'unparsed' ? { ...entry, conditionStatus: status } : entry);
+  }
+  return observed.size === expected.size ? matched : null;
 }
 
 function indexGroupedConditions(
@@ -165,14 +174,14 @@ function indexGroupedConditions(
       else byRateIndex.set(entry.rateIndex, [entry]);
     }
   }
-  const expected = new Map<number, Set<string>>();
+  const expected = new Map<number, Map<string, Fact['conditionStatus']>>();
   const validGroup = new Set(facts.map(fact => fact.id)).size === facts.length && orderedSources(byRateIndex);
   for (const fact of facts) {
     const key = validGroup && groupedWording(fact, family, originals);
     for (const index of fact.scope!.rateIndices!) {
-      const keys = expected.get(index) ?? new Set<string>();
+      const keys = expected.get(index) ?? new Map<string, Fact['conditionStatus']>();
       if (!key || keys.has(key)) invalidIndices.add(index);
-      else keys.add(key);
+      else keys.set(key, fact.conditionStatus);
       expected.set(index, keys);
     }
   }
@@ -180,7 +189,9 @@ function indexGroupedConditions(
   // separate occurrences with identical wording and distinct original IDs.
   for (const [index, entries] of byRateIndex) {
     const expectedKeys = expected.get(index);
-    if (!expectedKeys || !matchesGroupedOccurrences(entries, expectedKeys)) invalidIndices.add(index);
+    const matched = expectedKeys && matchGroupedOccurrences(entries, expectedKeys);
+    if (!matched) invalidIndices.add(index);
+    else byRateIndex.set(index, matched);
   }
   for (const index of expected.keys()) if (!byRateIndex.has(index)) invalidIndices.add(index);
   return { sourceSha256, byRateIndex, invalidIndices };

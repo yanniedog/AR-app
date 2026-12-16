@@ -1,13 +1,16 @@
 import real from './fixtures/rateConditions/mcca-grouped-2026-12-16.json';
 import linked from './fixtures/linked-bonus-2026-12-16-r000002.json';
 import { selectedConstraintFixture } from '../testUtils/selectedTargetConstraints';
-import type { RateConditions, RateRow, StandardizedProductDetail } from '../src/types';
+import type { RateConditionEntry, RateConditions, RateRow, StandardizedProductDetail } from '../src/types';
 import {
   rateConditionId, scopedRateConditions, scopedRateConditionsForRows, scopedRateConditionsForRowsCooperatively,
 } from '../src/data/rateConditions';
 import { getStandardizedDetail } from '../src/data/standardizedProductDetail';
+import { scopedFinancialConditionFacts } from '../src/data/scopedFinancialConditionFacts';
 
 jest.mock('expo-crypto', () => ({}));
+
+const unparsed = (entry: RateConditionEntry) => ({ ...entry, conditionStatus: 'unparsed' });
 
 // Projected from immutable r000002. Only the condition facts are needed.
 function publication() {
@@ -29,12 +32,33 @@ async function read({ context }: ReturnType<typeof publication>) {
   return single;
 }
 
+test('explicitly unparsed grouped clauses cannot become numeric eligibility bounds', async () => {
+  const value = publication();
+  const [fact] = value.standardized.facts;
+  const text = 'LVR up to 80%.';
+  fact.condition = fact.value = text;
+  for (const entry of value.rateConditions.entries) entry.text = text;
+  const results = await read(value);
+  results.forEach((result, i) => {
+    const original = value.rateConditions.entries[i];
+    const legacy = scopedFinancialConditionFacts({ ...result, entries: [original] });
+    expect(legacy.facts[0]?.kind).toBe('published-lvr-range');
+    const projected = scopedFinancialConditionFacts(result);
+    expect(projected.facts).toEqual([]);
+    expect(projected.unresolved).toEqual([expect.objectContaining({
+      state: 'source-review-required',
+      source: expect.objectContaining({ conditionId: original.id, sourcePointer: original.sourcePointer }),
+    })]);
+    expect(result.entries).toEqual([{ ...original, conditionStatus: 'unparsed' }]);
+  });
+});
+
 test('a shared MCCA condition keeps two distinct original occurrence IDs and citations', async () => {
   const value = publication();
   const results = await read(value);
   expect(results).toHaveLength(2);
   expect(results.map(result => result.status)).toEqual(['available', 'available']);
-  expect(results.map(result => result.entries)).toEqual(value.rateConditions.entries.map(entry => [entry]));
+  expect(results.map(result => result.entries)).toEqual(value.rateConditions.entries.map(entry => [unparsed(entry)]));
   expect(results[0].entries[0].id).not.toBe(results[1].entries[0].id);
   expect(results[1].entries[0].rateSourcePointer).toBe('/data/lendingRates/1');
   expect(results[1].entries[0].parsedCondition).toBeUndefined();
@@ -60,7 +84,7 @@ test('a non-object source entry can create a gap without changing the flattened 
   second.rateSourcePointer = '/data/lendingRates/2';
   second.sourcePointer = second.sourcePointer.replace('/lendingRates/1/', '/lendingRates/2/');
   second.id = rateConditionId(value.rateConditions.sourceSha256, second.sourcePointer);
-  expect((await read(value))[1].entries).toEqual([second]);
+  expect((await read(value))[1].entries).toEqual([unparsed(second)]);
 });
 
 test('a tier-only clause cannot attest to a shared rate-level group', async () => {
@@ -89,7 +113,7 @@ test.each([true, false])('identical tier wording requires its own matching fact,
   }
   const [one, two] = await read(value);
   expect(one.status).toBe(attested ? 'available' : 'unavailable');
-  expect(one.entries).toEqual(attested ? value.rateConditions.entries.filter(entry => entry.rateIndex === 1) : []);
+  expect(one.entries).toEqual(attested ? value.rateConditions.entries.filter(entry => entry.rateIndex === 1).map(unparsed) : []);
   expect(two.status).toBe('available');
 });
 
@@ -118,9 +142,9 @@ test('editing one result never changes another receipt or the original envelope'
   const [first, second] = scopedRateConditionsForRows([row, row], 'Mortgage', context);
   const original = { ...rateConditions.entries[0] };
   first.entries[0].text += '!';
-  expect(second.entries[0]).toEqual(original);
+  expect(second.entries[0]).toEqual(unparsed(original));
   expect(rateConditions.entries[0]).toEqual(original);
-  expect(scopedRateConditions(row, 'Mortgage', context).entries[0]).toEqual(original);
+  expect(scopedRateConditions(row, 'Mortgage', context).entries[0]).toEqual(unparsed(original));
 });
 
 test('a returned bound is independent of its legacy parsed fact', async () => {
@@ -214,7 +238,10 @@ test('BCU retains all six original clauses in both legacy and mixed single-rate/
   };
   expect(getStandardizedDetail(detail)).toBe(detail.standardized);
   const result = scopedRateConditions(context.rows[0], 'Savings', context);
-  expect(result.entries).toEqual(original);
+  expect(result.entries).toEqual(original.map(entry => {
+    const projection = facts.find(fact => fact.provenance?.sourcePointer === entry.sourcePointer);
+    return projection?.conditionStatus === 'unparsed' ? unparsed(entry) : entry;
+  }));
   expect(scopedRateConditionsForRows(context.rows, 'Savings', context)).toEqual([result]);
   expect(await scopedRateConditionsForRowsCooperatively(context.rows, 'Savings', context)).toEqual([result]);
   const balance = facts.find(fact => fact.canonicalKey === 'condition.balance')!;
