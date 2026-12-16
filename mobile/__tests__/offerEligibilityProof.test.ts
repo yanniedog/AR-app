@@ -1,6 +1,9 @@
 import capture from './fixtures/nab_lvr_app_contract_2026-10-14.json';
 import compiler from '../contracts/history-ready/compiler-manifest.json';
 import type { RateRow } from '../src/types';
+import { rateConditionalFacts, rateConditionality } from '../src/data/rateConditionalFacts';
+import { quickEstimateUnavailableReason } from '../src/data/calc';
+import { rankFraction } from '../src/data/selectors';
 import { historyLvrTier, lvrRangeForRow, matchesLvrRow, matchesLvrTier, parseLvrRange } from '../src/data/lvrRange';
 import { hasUnspecifiedMortgageLvr } from '../src/data/accountClass';
 import { isBroadlyAvailable, isConditionalDepositRate } from '../src/data/rateClassification';
@@ -57,4 +60,29 @@ test.each([
   expect(isConditionalDepositRate(rate)).toBe(true);
   expect(isBroadlyAvailable(rate)).toBe(false);
   expect(isConditionalDepositRate({ ...mortgage, ...flags })).toBe(false);
+});
+
+test.each([
+  ['Savings', { ribbon_deposit_kind: 'base', rate_structure: 'bonus' }, 'bonus'],
+  ['Savings', { rate_structure: 'base', ribbon_rate_structure: ' INTRO ' }, 'intro'],
+  ['Savings', { ribbon_deposit_kind: 'base', taxonomy_path: 'SAVINGS.BONUS' }, 'bonus'],
+  ['TD', { rate_structure: 'fixed', ribbon_rate_structure: 'introductory' }, 'intro'],
+  ['TD', { rate_structure: 'base', ribbon_deposit_kind: 'bonus' }, 'bonus'],
+  ['TD', { rate_structure: 'base', taxonomy_path: 'TERM_DEPOSIT.INTRO.FLAT' }, 'intro'],
+] as const)('conditional %s ranks only on documented ongoing rates %#', (section, flags, expected) => {
+  const row: RateRow = { provider: 'Bank', product_key: 'k', product_name: 'P', term: 'P6M',
+    account_class: 'standard', rate: '0.05', ...flags };
+  expect(isConditionalDepositRate(row)).toBe(true);
+  expect(rateConditionality(row, section)).toBe(expected);
+  expect(rateConditionalFacts(row, section).conditional).toBe(true);
+  expect(quickEstimateUnavailableReason(row, section)).toContain('conditions');
+  expect(rankFraction(row, section, 'max')).toBe(0.05);
+  for (const ongoing_rate of [undefined, null, '', ' ', '0x0', '-0.01', 'bad']) {
+    const offer = { ...row, ongoing_rate } as RateRow;
+    expect(rankFraction(offer, section, 'base')).toBeNull();
+    expect(rateConditionalFacts(offer, section).facts).toContainEqual({ kind: 'ongoing-rate', state: 'unknown' });
+  }
+  expect(rankFraction({ ...row, ongoing_rate: '0' }, section, 'base')).toBe(0);
+  expect(rankFraction({ ...row, ongoing_rate: '0.011' }, section, 'base')).toBe(0.011);
+  expect(rateConditionality({ ...mortgage, ...flags }, 'Mortgage')).toBe('none');
 });

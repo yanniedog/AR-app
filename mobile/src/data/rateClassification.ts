@@ -9,23 +9,23 @@ export function isNonStandard(row: RateRow): boolean {
   return isKnownNonStandardProduct(row);
 }
 
-/**
- * Whether a deposit row's advertised rate depends on bonus actions or an
- * introductory window. These remain available in the opt-in full catalogue,
- * but are not unconditional rates that broadly apply without further steps.
- */
-export function isConditionalDepositRate(row: RateRow): boolean {
-  // Mortgage introductory/discounted rates are loan structures, not savings
-  // bonus actions. The producer also uses ribbon_rate_structure for home loans.
-  if (row.category === 'RESIDENTIAL_MORTGAGES' || row.taxonomy_path === 'HOME_LOAN' || row.taxonomy_path?.startsWith('HOME_LOAN.')) return false;
-  for (const field of [row.ribbon_deposit_kind, row.rate_structure, row.ribbon_rate_structure]) {
+type DepositSignals = Pick<RateRow,
+  'category' | 'taxonomy_path' | 'ribbon_deposit_kind' | 'rate_structure' | 'ribbon_rate_structure'>;
+
+/** One positive signal takes precedence over any base/ordinary label. */
+export function conditionalDepositKind(row: DepositSignals): 'bonus' | 'intro' | null {
+  const tokens = typeof row.taxonomy_path === 'string' ? row.taxonomy_path.toLowerCase().split('.') : [];
+  if (row.category === 'RESIDENTIAL_MORTGAGES' || tokens[0] === 'home_loan') return null;
+  for (const field of [row.ribbon_deposit_kind, row.rate_structure, row.ribbon_rate_structure, ...tokens]) {
     const value = typeof field === 'string' ? field.toLowerCase().trim() : '';
-    if (value === 'bonus' || value === 'introductory' || value === 'intro') return true;
+    if (value === 'bonus') return 'bonus';
+    if (value === 'introductory' || value === 'intro') return 'intro';
   }
-  const pathTokens = (row.taxonomy_path ?? '').toUpperCase().split('.');
-  return pathTokens.some(
-    (token) => token === 'BONUS' || token === 'INTRO' || token === 'INTRODUCTORY',
-  );
+  return null;
+}
+
+export function isConditionalDepositRate(row: RateRow): boolean {
+  return conditionalDepositKind(row) !== null;
 }
 
 /**
