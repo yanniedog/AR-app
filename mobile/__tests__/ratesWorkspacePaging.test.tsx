@@ -626,6 +626,32 @@ test('list readiness remeasures native geometry when unchanged viewability event
   } finally { act(() => tree.unmount()); }
 });
 
+test('queued presses after Compare use the current mode and accumulate both quotes before repaint', () => {
+  const tree = mount();
+  const surface = () => jest.mocked(usePerformanceAuditSurface).mock.calls.at(-1)![0];
+  try {
+    const cards = tree.root.findAllByType('ProductCard');
+    const taps = cards.slice(0, 2).map((node: any) => node.props.onPress);
+    const tokens = cards.slice(0, 2).map((node: any) => `${node.props.row.rate_index}#${node.props.row.product_key}`);
+    expect(taps).toHaveLength(2);
+    jest.mocked(openProduct).mockClear();
+    act(() => {
+      surface().actions!['search.compare.mode']();
+      taps[0]();
+      taps[1]();
+    });
+    expect(openProduct).not.toHaveBeenCalled();
+    expect(useRatesSession.getState().sections.Mortgage.selected).toEqual(tokens);
+    const staleTap = tree.root.findAllByType('ProductCard')[0].props.onPress;
+    act(() => {
+      surface().actions!['search.compare.mode']();
+      staleTap();
+    });
+    expect(useRatesSession.getState().sections.Mortgage.selected).toEqual([]);
+    expect(openProduct).not.toHaveBeenCalled();
+  } finally { act(() => tree.unmount()); }
+});
+
 test('same-page preparation activates visible controls before selection without resetting scroll or selections', async () => {
   updateRatesSection('Mortgage', { selected: ['0#p-0'], selectMode: false });
   recordRatesScroll('Mortgage', 137);

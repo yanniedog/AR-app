@@ -161,8 +161,14 @@ const SearchProductRow = React.memo(function SearchProductRow({ row, section, se
 }) {
   useLayoutEffect(() => auditCell ? onAuditCellCommit(row, auditRevision) : undefined,
     [auditCell, auditRevision, onAuditCellCommit, row]);
-  const onPress = useCallback(() => selectMode ? onToggleSelect(selectionToken) : openProduct(row.product_key, row.rate_index, row.public_programme_id, 'rates-comparison'),
-    [selectMode, onToggleSelect, row, selectionToken]);
+  const onPress = useCallback(() => {
+    // Android can deliver a batch of presses before list cells repaint. Read
+    // the mode committed by Compare, even on a still-mounted browse row.
+    const session = useRatesSession.getState();
+    if (session.section !== section) return;
+    if (session.sections[section].selectMode) onToggleSelect(selectionToken);
+    else if (!selectMode) openProduct(row.product_key, row.rate_index, row.public_programme_id, 'rates-comparison');
+  }, [section, selectMode, onToggleSelect, row, selectionToken]);
   return <PreparedProductCard sharedObservationHeader quoteOwner={quoteOwner} row={row} section={section} comparisonUnverified={comparisonUnverified} rateScenario={rateScenario} repaymentAmount={repaymentAmount}
     logoRenderStateId={`search:${row.rate_index ?? 'default'}#${row.product_key}`}
     onLogoRenderStateChange={onLogoRenderStateChange} selectMode={selectMode} selected={selected} onPress={onPress} />;
@@ -968,7 +974,9 @@ export default function RatesWorkspace() {
 
   const toggleSelect = useCallback((key: string) => {
     if (!core) return;
-    const update = toggleCompareSelection(comparisonCore!, selected, key);
+    const session = useRatesSession.getState();
+    if (session.section !== section || !session.sections[section].selectMode) return;
+    const update = toggleCompareSelection(comparisonCore!, session.sections[section].selected, key);
     if (update.rejection === 'limit_reached') {
       Alert.alert('Four-rate limit');
       return;
@@ -982,7 +990,7 @@ export default function RatesWorkspace() {
       return;
     }
     setSelected(update.tokens);
-  }, [core, comparisonCore, selected, setSelected]);
+  }, [core, comparisonCore, section, setSelected]);
 
   const toggleCompareMode = useCallback(() => {
     hapticSelection();
