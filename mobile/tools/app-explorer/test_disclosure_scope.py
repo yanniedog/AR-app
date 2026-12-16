@@ -6,7 +6,7 @@ import unittest
 from unittest.mock import patch
 from subprocess import CompletedProcess
 
-from deposit_offer_evidence import decode
+from deposit_offer_evidence import bindings, decode
 from cdr_rate_terms import payment_identity, payment_state
 
 inventory = importlib.import_module("deposit-inventory")
@@ -192,6 +192,27 @@ class DepositBindingTests(unittest.TestCase):
             "Savings": {"rates": []}, "TD": {"rates": [self.row] * copies}}}
         with patch.object(catalogue, "product_url", return_value="https://example.org"):
             return catalogue.report(core, [], lambda url: wire or self.wire, {self.row["product_key"]: detail})
+
+    def test_additive_qualifiers_bind_both_formats_and_their_tiers(self):
+        digest = self.packed["sourceSha256"]
+        rates = self.product["depositRates"]
+        for evidence in (self.explicit, self.packed):
+            _, quotes = decode(evidence)
+            terms = {"schemaVersion": 1, "sourceSha256": digest, "slots": list(range(len(quotes))),
+                     "values": [[{}, [{} for _ in row["tiers"]]] for _, row in quotes]}
+            for target, rate in zip(terms["values"], rates):
+                for projection, item in zip([target[0], *target[1]], [rate, *rate.get("tiers", [])]):
+                    if "applicabilityConditions" in item:
+                        projection["applicabilityConditions"] = item["applicabilityConditions"]
+            detail = dict(offerEvidence=evidence, offerTerms=terms)
+            self.assertEqual(bindings(detail, None, self.product, digest)[1][1]["state"], "matches")
+            terms["values"][0][1][0]["paymentFrequency"] = "P1Y"
+            self.assertEqual(bindings(detail, None, self.product, digest)[1][1]["state"], "differs")
+            for mutation in (dict(sourceSha256="0" * 64), dict(slots=[0]), dict(values=[]), dict(schemaVersion=True)):
+                changed = dict(detail, offerTerms=dict(terms, **mutation))
+                self.assertEqual(bindings(changed, None, self.product, digest), (None, {}))
+        for orphan in (dict(offerTerms=terms), dict(offerEvidenceStatus="retained_source_unavailable")):
+            self.assertEqual(bindings(orphan, digest, self.product, digest), (None, {}))
 
     def test_explicit_and_dense_receipts_bind_the_actual_response(self):
         self.assertEqual(decode(self.explicit), decode(self.packed))

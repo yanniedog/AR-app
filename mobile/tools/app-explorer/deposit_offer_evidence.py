@@ -128,29 +128,82 @@ def _key(quote):
             tuple(tuple((k, _band_field(k, band[k])) for k in BAND if k in band) for band in quote["tiers"]))
 
 
-def _live_index(product):
+TERMS = ("repaymentType", "loanPurpose", "interestPaymentDue", "interestPaymentFrequency",
+         "paymentTiming", "paymentFrequency", "interestPayment", "repaymentFrequency")
+CONDITION = ("rateApplicabilityType", "additionalValue", "additionalInfo", "additionalInfoUri")
+
+
+def _text(value):
+    _require(value is None or isinstance(value, str) and len(value) <= 16384)
+    return value
+
+
+def _condition(value):
+    _require(isinstance(value, dict) and not set(value).difference(CONDITION))
+    return tuple((key, _text(value[key])) for key in CONDITION if key in value)
+
+
+def _qualifiers(row, *, live=False):
+    _require(isinstance(row, dict) and (live or not set(row).difference(TERMS, ("applicabilityConditions",))))
+    fields = tuple((key, _text(row[key])) for key in TERMS if key in row)
+    if "applicabilityConditions" not in row:
+        return fields
+    value = row["applicabilityConditions"]
+    if isinstance(value, list):
+        value = ("list", tuple(_condition(item) for item in value))
+    elif value is not None:
+        value = ("object", _condition(value))
+    return fields + (("applicabilityConditions", value),)
+
+
+def _terms_index(terms, digest, quotes):
+    _require(isinstance(terms, dict) and set(terms) == {"schemaVersion", "sourceSha256", "values", "slots"})
+    _position(terms["schemaVersion"], 1)
+    _require(terms["sourceSha256"] == digest)
+    slots, values = terms["slots"], terms["values"]
+    _require(isinstance(slots, list) and isinstance(values, list) and len(slots) == len(quotes))
+    decoded, result = [], []
+    for index, (_, quote) in zip(slots, quotes):
+        _require(type(index) is int and 0 <= index < len(values) and index <= len(decoded))
+        if index == len(decoded):
+            pair = values[index]
+            _require(isinstance(pair, list) and len(pair) == 2 and isinstance(pair[1], list))
+            decoded.append((_qualifiers(pair[0]), tuple(_qualifiers(band) for band in pair[1])))
+        _require(len(decoded[index][1]) == len(quote["tiers"]))
+        result.append(decoded[index])
+    _require(len(decoded) == len(values))
+    return result
+
+
+def _live_index(product, qualified):
     groups = defaultdict(list)
     for index, entry in enumerate(product.get("depositRates", []), 1):
         bands = [_live_fields(t, BAND) for t in entry.get("tiers", [])]
-        groups[_key(dict(_live_fields(entry, RATE), tiers=bands))].append(index)
+        terms = (_qualifiers(entry, live=True), tuple(_qualifiers(band, live=True)
+                                                     for band in entry.get("tiers", []))) if qualified else None
+        groups[_key(dict(_live_fields(entry, RATE), tiers=bands)), terms].append(index)
     return groups
 
 
 def bindings(detail, legacy_digest, product, live_digest):
     """A differing response never supplies the original occurrence by array offset."""
+    if isinstance(detail, dict) and ("offerEvidenceStatus" in detail
+                                     or "offerTerms" in detail and "offerEvidence" not in detail):
+        return None, {}
     if not isinstance(detail, dict) or "offerEvidence" not in detail:
         return legacy_digest, None
     try:
         digest, quotes = decode(detail["offerEvidence"])
         if "rateConditions" in detail:
             _require(legacy_digest == digest)
-        groups = _live_index(product) if product is not None else {}
+        terms = _terms_index(detail["offerTerms"], digest, quotes) if "offerTerms" in detail else None
+        groups = _live_index(product, terms is not None) if product is not None else {}
     except (ValueError, TypeError, AttributeError):
         return None, {}
     receipts = {}
     same = product is not None and digest == live_digest
     for ordinal, (pointer, quote) in enumerate(quotes, 1):
-        positions = groups.get(_key(quote), [])
+        positions = groups.get((_key(quote), terms[ordinal - 1] if terms else None), [])
         exact = same and len(quotes) == len(product.get("depositRates", [])) and ordinal in positions
         exact = exact and pointer == f"/data/depositRates/{ordinal - 1}"
         receipts[ordinal] = dict(state=("matches" if exact else "differs") if same else "unverified",
