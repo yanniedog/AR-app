@@ -18,6 +18,7 @@ import type { RateScenario } from '../../data/publicRateModel';
 import { ratesResultRowKey } from '../../data/ratesResultRowKey';
 import { publicOfferSelectionToken } from '../../data/publicOfferIdentity';
 import { PublicPricingCoverage, PublicProductDiscovery } from '../scenario/PublicPricingCoverage';
+import { RateDistribution, RatePreview } from './RateDistribution';
 import { usePublicRateCatalogue } from '../../data/publicRateCatalogue';
 import { publicRateScenario, resolvedPublicRankingRows } from '../../data/publicRateIntegration';
 import { useUserRateScenario } from '../../hooks/useUserRateScenario';
@@ -53,7 +54,7 @@ import { FLASH_LIST_DRAW_DISTANCE, FLASH_LIST_VIEWABILITY_CONFIG } from '../../l
 import { useIsFocused, useNavigation } from '@react-navigation/native';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Alert, Platform, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Alert, Keyboard, Platform, ScrollView, StyleSheet, useWindowDimensions, View, type LayoutChangeEvent } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { FilterSheet } from '../../components/FilterSheet';
@@ -162,21 +163,55 @@ const SearchProductRow = React.memo(function SearchProductRow({ row, section, se
     [auditCell, auditRevision, onAuditCellCommit, row]);
   const onPress = useCallback(() => selectMode ? onToggleSelect(selectionToken) : openProduct(row.product_key, row.rate_index, row.public_programme_id, 'rates-comparison'),
     [selectMode, onToggleSelect, row, selectionToken]);
-  return <PreparedProductCard quoteOwner={quoteOwner} row={row} section={section} comparisonUnverified={comparisonUnverified} rateScenario={rateScenario} repaymentAmount={repaymentAmount}
+  return <PreparedProductCard sharedObservationHeader quoteOwner={quoteOwner} row={row} section={section} comparisonUnverified={comparisonUnverified} rateScenario={rateScenario} repaymentAmount={repaymentAmount}
     logoRenderStateId={`search:${row.rate_index ?? 'default'}#${row.product_key}`}
     onLogoRenderStateChange={onLogoRenderStateChange} selectMode={selectMode} selected={selected} onPress={onPress} />;
 });
+
+const STACKED_CONTROLS_PERCENT = 60;
 
 export default function RatesWorkspace() {
   const theme = useTheme();
   const isFocused = useIsFocused();
   const sheetNavigation = useNavigation();
-  const { width, height, fontScale } = useWindowDimensions();
+  const { width: windowWidth, fontScale } = useWindowDimensions();
   const insets = useSafeAreaInsets();
-  const landscape = Platform.OS === 'android' && width > height;
-  const contentWidth = landscape ? width - insets.left - insets.right : width;
-  // In landscape, give the controls their own scroll area beside the results.
-  const controlsWidth = landscape ? Math.min(360, Math.round(contentWidth * 0.44)) : width;
+  // The Android window can still describe the previous orientation when this
+  // tab is reattached. Only the laid-out workspace can grant a second column.
+  const [frame, setFrame] = useState<{ width: number; height: number } | null>(null);
+  const workspace = useRef<View>(null);
+  const frameRevision = useRef(0);
+  const [keyboardOverlap, setKeyboardOverlap] = useState(0);
+  // Edge-to-edge Android may overlay the list without resizing the tab.
+  // Subtract only the covered part of this workspace, excluding the tab bar
+  // and any space Android already removed when it resized the window.
+  useLayoutEffect(() => {
+    if (Platform.OS !== 'android' || !frame || !isFocused) {
+      setKeyboardOverlap(0);
+      return;
+    }
+    let revision = 0;
+    const update = (top?: number) => {
+      const current = ++revision;
+      if (!top) { setKeyboardOverlap(0); return; }
+      workspace.current?.measure((_x, _y, _width, height, _pageX, pageY) => {
+        if (revision !== current) return;
+        setKeyboardOverlap(top > pageY ? Math.max(0, pageY + height - top) : 0);
+      });
+    };
+    const show = Keyboard.addListener('keyboardDidShow', event => update(event.endCoordinates.screenY));
+    const hide = Keyboard.addListener('keyboardDidHide', () => update());
+    update(Keyboard.metrics()?.screenY);
+    return () => { revision++; show.remove(); hide.remove(); };
+  }, [frame, isFocused]);
+  const [controlsHeight, setControlsHeight] = useState(0);
+  const width = frame?.width ?? windowWidth;
+  const availableWidth = width - insets.left - insets.right;
+  // At 600 dp the controls get 264 dp and the results retain at least 336 dp.
+  const split = Platform.OS === 'android' && isFocused && frame !== null && availableWidth >= 600 && availableWidth > frame.height;
+  const controlsWidth = split ? Math.min(360, availableWidth * 0.44) : width;
+  const resultsWidth = split ? availableWidth - controlsWidth : width;
+  const scrollControls = split || (frame !== null && controlsHeight > (frame.height - keyboardOverlap) * STACKED_CONTROLS_PERCENT / 100);
   const params = useLocalSearchParams() as RatesRouteParams;
   const intentKey = ratesIntentKey(params);
   const session = useRatesSession();
@@ -516,9 +551,10 @@ export default function RatesWorkspace() {
   const resolvedCatalogueRows = publicPricing.resolution.rows;
   // Reuse cooperative candidates for compare selection — never re-expand the
   // full-day catalogue on the render path (that stalled search.data readiness).
+  const comparisonCandidates = publicPricing.ready ? fullPricingCandidates : cooperativePricing.leadingCandidates;
   const comparisonCore = useMemo((): CorePayload | null => {
     if (!core) return null;
-    if (catalogue.status === 'unavailable' || !publicPricing.ready) return core;
+    if (catalogue.status === 'unavailable' || !comparisonCandidates) return core;
     if (section === 'Mortgage' && !mortgageCriteriaReady && !isDefaultMortgageBrowse) return core;
     return {
       ...core,
@@ -526,11 +562,11 @@ export default function RatesWorkspace() {
         ...core.sections,
         [section]: {
           ...core.sections[section],
-          rates: fullPricingCandidates,
+          rates: comparisonCandidates,
         },
       },
     };
-  }, [core, catalogue.status, section, fullPricingCandidates, publicPricing.ready, mortgageCriteriaReady, isDefaultMortgageBrowse]);
+  }, [core, catalogue.status, section, comparisonCandidates, mortgageCriteriaReady, isDefaultMortgageBrowse]);
   const pricingCandidates = useMemo(() => {
     void suitabilityRevision;
     return task.intentError || !pricingActive ? []
@@ -635,10 +671,15 @@ export default function RatesWorkspace() {
     [temporaryFilters, savedSavingsScope]);
 
   // Products without an approved external page showing the rate are hidden unless opted in.
-  // Links come only from details verified against the current publication.
+  // A verified core can rule out products before details arrive. A positive
+  // flag never grants permission to open a URL. Full validation supersedes it.
   const ratePageProducts = verifiedCatalogueDetails(core, coreIntegrity, manifest, details)?.products ?? null;
   const ratePageSourceUrl = useCallback((productKey: string) => catalogue.getProduct(productKey)?.sourceEvidence?.url, [catalogue]);
-  const ratePageRow = useMemo(() => ratePageRowFilter(ratePageProducts, ratePageSourceUrl), [ratePageProducts, ratePageSourceUrl]);
+  const currentCore = !!core && !!coreSha && coreIntegrity?.core === core && coreIntegrity.coreSha256 === coreSha
+    && coreIntegrity.runDate === core.run_date && core.run_date === manifest?.run_date;
+  const ratePageRow = useMemo(() => ratePageRowFilter(ratePageProducts, ratePageSourceUrl)
+    ?? (currentCore ? (row: RateRow) => row.has_lender_website !== false || !!ratePageSourceUrl(row.product_key) : null),
+  [ratePageProducts, ratePageSourceUrl, currentCore]);
   const ratePageFilter = effectiveFilters.includeUnlinkedProducts ? null : ratePageRow;
   const resultFilters = useMemo(() => ({ ...effectiveFilters, query: debouncedQuery,
     ...(preparingMortgageDefaults ? { loanPurposes: pricingMortgageFilters.loanPurposes, repaymentTypes: pricingMortgageFilters.repaymentTypes } : {}) }),
@@ -1095,8 +1136,6 @@ export default function RatesWorkspace() {
   // A closed eligibility gate keeps rows and exports blocked even after the
   // download stops. Match the status line to the list's Retry state.
   const detailsUnavailable = !detailsLoading && (availability === 'unlisted' ? !catalogueDetails : detailFiltersPending);
-  const searchStatus = detailsUnavailable ? null : searchPending ? uiLabel('Updating')
-    : availability !== 'listed' ? uiJoin(uiCount(resultRows.length), ' ', 'products') : null;
   const ratesSettled = core != null && !searchPending;
   // Mirrors the searchPending branches above so the last-blocker mark names the real condition.
   const blockers = (intentPending ? ['intent'] : queryPending ? ['query']
@@ -1110,6 +1149,10 @@ export default function RatesWorkspace() {
   // During preparation only the pricing hook's verified prefix can be displayed.
   // It is bound to the current request and expires at the pricing boundary.
   const showingLeadingPage = searchPending && !intentPending && !detailFiltersPending && !searchIndexLoading && leadingPage != null;
+  // Keep the first tappable row still as the provisional page becomes final.
+  // Its status fits below the observed date within the Changes target height.
+  const searchStatus = detailsUnavailable || showingLeadingPage ? null : searchPending ? uiLabel('Updating')
+    : availability !== 'listed' ? uiJoin(uiCount(resultRows.length), ' ', 'products') : null;
   useEffect(() => { if (core != null && showingLeadingPage) bootMark('leading-page'); }, [core, showingLeadingPage]);
   const displayedPageRows = showingLeadingPage ? leadingPage.rows : searchPending ? EMPTY_RATE_ROWS : pageRows;
   // Outside-standard recovery used to mount its priced cards only inside
@@ -1147,6 +1190,35 @@ export default function RatesWorkspace() {
     }
   }, [emptyCommit, listRevision, pageRows.length, searchPending]);
   const listReadiness = useVirtualizedListReadiness(listRevision, pageRows.length);
+  const { onRevisionLayout } = listReadiness;
+  const recordFrame = useCallback((width: number, height: number) => {
+    frameRevision.current++;
+    if (sheetNavigation.isFocused?.() === false) return;
+    setFrame(previous => {
+      if (!(width > 0 && height > 0)) return null;
+      return previous?.width === width && previous.height === height ? previous : { width, height };
+    });
+  }, [sheetNavigation]);
+  // Frozen tabs can miss the blur render. Invalidate the old split immediately,
+  // then measure on return even if the size hasn't changed enough for onLayout.
+  useLayoutEffect(() => {
+    if (Platform.OS !== 'android') return;
+    return sheetNavigation.addListener?.('blur', () => {
+      frameRevision.current++;
+      setFrame(null);
+    });
+  }, [sheetNavigation]);
+  useFocusMeasurement(sheetNavigation, Platform.OS === 'android', () => {
+    const revision = ++frameRevision.current;
+    workspace.current?.measure((_x, _y, width, height) => {
+      if (revision === frameRevision.current && workspace.current) recordFrame(width, height);
+    });
+  });
+  const measureWorkspace = useCallback((event: LayoutChangeEvent) => {
+    const { width, height } = event.nativeEvent.layout;
+    recordFrame(width, height);
+    onRevisionLayout();
+  }, [recordFrame, onRevisionLayout]);
   const measuredVisibility = useRef(listReadiness.measuredVisibleCount);
   measuredVisibility.current = listReadiness.measuredVisibleCount;
   const { onCommitLayoutEffect: markListCommit, onLoad: markListLoad, onViewableItemsChanged: markListViewability } = listReadiness;
@@ -1420,7 +1492,7 @@ export default function RatesWorkspace() {
       quoteOwner={indexedPricing && !searchPending && !displayedProvisional ? mortgageIndex.index : null}
       rateScenario={displayedScenario(item)} comparisonUnverified={section === 'Mortgage' && displayedUnverified.has(item)}
       auditCell={target === 'Cell' && !displayedProvisional} auditRevision={listRevision} onAuditCellCommit={auditTarget.onCellCommit}
-      selectMode={selectMode && !displayedProvisional} selectionToken={selectionTokenFor(item)} selected={selected.includes(selectionTokenFor(item))} onToggleSelect={toggleSelect} />
+      selectMode={selectMode} selectionToken={selectionTokenFor(item)} selected={selected.includes(selectionTokenFor(item))} onToggleSelect={toggleSelect} />
   ) : <TouchTarget fill onPress={() => openProduct(item.key)} accessibilityRole="button"
       testID={section === 'Savings' ? 'product-unlisted:' + encodeURIComponent(item.key) : undefined}
       accessibilityLabel={uiJoin(uiProductName({ product_name: item.name ?? '' }),
@@ -1548,16 +1620,40 @@ export default function RatesWorkspace() {
       : sortLabel === 'Ongoing rate' ? uiLabel('Ongoing')
         : sortLabel === 'Headline rate' ? uiLabel('Headline')
           : sortLabel === 'Bank A–Z' ? uiLabel('Bank') : sortLabel;
+  // The first browsable page may precede the verified catalogue. Its lender
+  // page hints and comparison coverage cannot describe the full distribution.
+  const distribution = ratePageProducts && !searchPending && availability === 'listed' && resultRows.length > 0
+    && !task.intentError && !publicPricing.error && !preparedResults.error
+    ? { rows, section, deposit: depositRankMetric, mortgage: sortKey === 'comparison' ? 'comparison' as const : mortgageRateMetric,
+        unverified: mortgageScope.unverifiedRows } : null;
   return (
     <Screen>
       <Stack.Screen options={{ title: 'Rates' }} />
-      <View style={landscape ? { flex: 1, flexDirection: 'row', paddingLeft: insets.left, paddingRight: insets.right } : { flex: 1 }} onLayout={listReadiness.onRevisionLayout}>
-        <ScrollView style={landscape ? { flexGrow: 0, width: controlsWidth } : { flexGrow: 0, flexShrink: 0 }}
-          scrollEnabled={landscape} keyboardShouldPersistTaps="handled"
+      <View ref={workspace} testID="rates-workspace" onLayout={measureWorkspace}
+        style={{ flex: 1, flexDirection: split ? 'row' : 'column', paddingBottom: keyboardOverlap,
+          paddingLeft: split ? insets.left : 0, paddingRight: split ? insets.right : 0 }}>
+        <ScrollView testID="rates-controls-scroll"
+          style={{ flexGrow: 0, flexShrink: 0, width: split ? '44%' : '100%',
+            maxWidth: split ? 360 : '100%', maxHeight: split ? '100%' : `${STACKED_CONTROLS_PERCENT}%` }}
+          scrollEnabled={scrollControls} onContentSizeChange={(_, height) => setControlsHeight(height)}
+          alwaysBounceVertical={false} keyboardShouldPersistTaps="handled"
           contentContainerStyle={{ ...screenScrollContentStyle(theme, 0, controlsWidth), paddingTop: 8, paddingBottom: 8 }}>
           <View testID="rates-task-controls" style={{ gap: 8 }}>
             <SegmentedControl options={sectionOptions} value={section} onChange={changeSection} />
-            <RatesObservationHeaderChips />
+            <Row style={{ flexWrap: 'wrap', justifyContent: 'space-between' }}>
+              <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: 176 * Math.max(1, fontScale) }}>
+                <RatesObservationHeaderChips />
+                {showingLeadingPage ? <AppText variant="tiny" color="textMuted">{uiLabel('Updating')}</AppText> : null}
+              </View>
+              <TouchTarget accessibilityRole="button" accessibilityLabel={uiJoin('Changes', ' · ', 'Market')}
+                contentStyle={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}
+                style={{ justifyContent: 'center' }}
+                onPress={() => router.push({ pathname: '/(tabs)/market', params: { section } })}
+                testID="rates-open-market-changes">
+                <Ionicons name="pulse-outline" size={16} color={theme.colors.primary} />
+                <AppText variant="tiny" color="primary" weight="600">{uiLabel('Changes')}</AppText>
+              </TouchTarget>
+            </Row>
             <Row>
               <View style={{ flex: 1 }}>
                 <SearchBar value={uiRatesQuery(task)} onChangeText={setQuery} placeholder="Search" accessibilityLabel="Search rates or banks" />
@@ -1572,6 +1668,7 @@ export default function RatesWorkspace() {
                 accessibilityLabel={filterCount ? uiJoin('Temporary filters', ' (', uiCount(filterCount), ')') : uiLabel('Temporary filters')}
                 accessibilityState={{ expanded: filterOpen }} active={filterCount > 0} onPress={() => openFilters(false)} />
               <IconAction icon="swap-vertical" word="Sort" label={availability === 'unlisted' ? uiLabel('Sort') : compactSortLabel}
+                graphic={distribution && (sortKey === 'rate' || sortKey === 'comparison') ? <RatePreview {...distribution} /> : undefined}
                 accessibilityLabel={availability === 'unlisted' ? uiLabel('Sort') : uiJoin('Sort', ' · ', sortLabel)} onPress={() => setSortOpen(true)}
                 accessibilityState={{ expanded: sortOpen }} disabled={availability === 'unlisted'} />
               <IconAction icon={selectMode ? 'checkmark-circle' : 'git-compare'} word={selectMode ? 'Done' : 'Compare'}
@@ -1581,26 +1678,16 @@ export default function RatesWorkspace() {
               <IconAction icon="business-outline" word="Lenders" label={uiLabel('Lenders')} accessibilityLabel="Lenders"
                 badge={filters.providers.length || undefined} active={filters.providers.length > 0}
                 accessibilityState={{ expanded: filterOpen && filterFocusLenders }} onPress={() => openFilters(true)} />
-              <IconAction icon="trending-up-outline" word="Moved" label={uiLabel('Moved')}
-                accessibilityLabel={movedSinceCount
-                  ? uiJoin('Moved', ' · ', uiCount(movedSinceCount), ' · ', 'Since last visit')
-                  : uiJoin('Moved', ' · ', 'Since last visit')}
-                badge={availability === 'listed' ? (movedSinceCount || undefined) : undefined}
+              {movedSinceCount && availability === 'listed' ? <IconAction icon="trending-up-outline" word="Moved" label={uiLabel('Moved')}
+                accessibilityLabel={uiJoin('Moved', ' · ', uiCount(movedSinceCount), ' · ', 'Since last visit')}
+                badge={movedSinceCount}
                 active={movedSinceOnly}
-                disabled={!movedSinceCount || availability === 'unlisted'}
-                accessibilityState={{
-                  selected: movedSinceOnly,
-                  disabled: !movedSinceCount || availability === 'unlisted',
-                }}
+                accessibilityState={{ selected: movedSinceOnly }}
                 onPress={() => {
                   setMovedSinceOnly((value) => !value);
                   updateRatesSection(section, { page: 1, scrollOffset: 0 }, true);
                 }}
-                testID="rates-moved-since-visit" />
-              <IconAction icon="pulse-outline" word="Changes" label={uiLabel('Changes')}
-                accessibilityLabel={uiJoin('Changes', ' · ', 'Market')}
-                onPress={() => router.push({ pathname: '/(tabs)/market', params: { section } })}
-                testID="rates-open-market-changes" />
+                testID="rates-moved-since-visit" /> : null}
               <IconAction icon="ellipsis-horizontal" word="More" label={uiLabel('More')} onPress={() => { setShowIconKey(false); setToolsOpen(true); }}
                 accessibilityLabel="Search actions" accessibilityState={{ expanded: toolsOpen }} />
             </Row>
@@ -1655,7 +1742,7 @@ export default function RatesWorkspace() {
                 complete: publicPricing.resolution.complete,
               } : null} />
               {/* Mount after pricing so catalogue re-expansion cannot stall search.data. */}
-              {publicPricing.ready ? <PublicProductDiscovery eligibleProductKeys={discoveryKeys} section={section} rateScenario={sectionScenario} pricingOrigin="rates-comparison" rows={baseRows} query={debouncedQuery} /> : null}</> : null}
+              {publicPricing.ready ? <PublicProductDiscovery key={section} secondary={resultRows.length > 0} eligibleProductKeys={discoveryKeys} section={section} rateScenario={sectionScenario} pricingOrigin="rates-comparison" rows={baseRows} query={debouncedQuery} /> : null}</> : null}
           </View> : null}
           ListFooterComponent={resultRows.length === 0 ? null : <RatesPagination total={resultRows.length} page={pagination.page} size={pageSize}
             noun={availability === 'listed' ? 'rates' : 'products'} pending={searchPending}
@@ -1676,7 +1763,7 @@ export default function RatesWorkspace() {
           }}
           scrollEventThrottle={64}
           contentContainerStyle={{
-            ...screenScrollContentStyle(theme, 0, landscape ? contentWidth - controlsWidth : width),
+            ...screenScrollContentStyle(theme, 0, resultsWidth),
             // Fixed task controls own their spacing; rows stay adjacent.
             gap: 0,
             paddingTop: 0,
@@ -1778,16 +1865,17 @@ export default function RatesWorkspace() {
         resultNoun={draftAvailability === 'listed' ? 'rates' : 'products'}
         resultCount={draftAvailability === 'listed' ? draftResultCount : unlistedResultCount}
       >
-        {filterOpen && draftAvailability === 'listed' ? <SavedRequirementsSummary section={section} catalogueRows={summaryCatalogueRows}
-          onEdit={() => { setFilterOpen(false); router.push('/profile'); }} /> : null}
         <View style={{ gap: 8 }}><AppText variant="small" weight="700">{uiLabel("Availability")}</AppText>
           <SegmentedControl value={draftAvailability} options={[{ value: 'listed', label: uiLabel("Listed rate") }, { value: 'unlisted', label: uiLabel("No listed rate") }]} onChange={setDraftAvailability} />
           {draftAvailability === 'listed' ? <CompactToggle label={uiLabel('Only rates on lender website')} value={!draftFilters.includeUnlinkedProducts}
             onChange={only => setDraftFilters(current => ({ ...current, includeUnlinkedProducts: only ? undefined : true }))} /> : null}
         </View>
+        {filterOpen && draftAvailability === 'listed' ? <SavedRequirementsSummary section={section} catalogueRows={summaryCatalogueRows}
+          onEdit={() => { setFilterOpen(false); router.push('/profile'); }} /> : null}
       </FilterSheet>
       <SheetSurface onAuditStateChange={physicalVisibility.active ? sortEvidence : undefined} visible={sortOpen} title="Sort" onClose={() => setSortOpen(false)}>
         <ScrollView contentContainerStyle={{ padding: 16, gap: 8 }}>
+          {sortOpen && distribution ? <RateDistribution {...distribution} /> : null}
           {(section === 'Mortgage' ? [{ label: uiLabel("Advertised rate"), metric: 'headline' }, { label: uiLabel("Comparison rate"), metric: 'comparison' }]
             : section === 'Savings' ? [{ label: uiLabel("Ongoing rate"), metric: 'base' }, { label: uiLabel("Headline rate"), metric: 'max' }]
             : [{ label: uiLabel("Advertised rate"), metric: 'base' }] as const).map(option => {

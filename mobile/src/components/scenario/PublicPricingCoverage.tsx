@@ -74,15 +74,17 @@ export const PublicPricingCoverage = React.memo(function PublicPricingCoverage({
 });
 
 /** Discovery identities never become synthetic zero-price rows. */
-export const PublicProductDiscovery = React.memo(function PublicProductDiscovery({ section, query = '', rows = [], rateScenario, pricingOrigin, eligibleProductKeys = null }: {
+export const PublicProductDiscovery = React.memo(function PublicProductDiscovery({ section, query = '', rows = [], rateScenario, pricingOrigin, eligibleProductKeys = null, secondary = false }: {
   section: SectionKey; query?: string; rows?: readonly RateRow[]; rateScenario?: RateScenario; pricingOrigin?: ProductPricingOrigin;
+  secondary?: boolean;
   /** Prefer parent-priced candidate keys so Rates does not re-expand the catalogue. */
   eligibleProductKeys?: ReadonlySet<string> | null;
 }) {
   const manifest = useStore(state => state.manifest);
   const catalogue = usePublicRateCatalogue(manifest);
   const sourceRows = useStore(state => state.core?.sections[section].rates);
-  const [limit, setLimit] = useState(20);
+  const [limit, setLimit] = useState(5);
+  const [expanded, setExpanded] = useState(false);
   const suitabilityRevision = useSuitabilityRevision();
   const profile = useStore(state => state.prefs?.profileFilters);
   const { scenario } = useUserRateScenario();
@@ -99,14 +101,17 @@ export const PublicProductDiscovery = React.memo(function PublicProductDiscovery
     && (!needle || publicProductMatches(product, needle))),
   [catalogue.products, section, eligible, represented, needle]);
   if (!products.length) return null;
-  return <Card style={{ marginVertical: 12, gap: 8 }}>
-    <AppText variant="h3">{uiJoin('Other products', ': ', uiCount(products.length))}</AppText>
+  const title = uiJoin('Other products', ' · ', uiCount(products.length));
+  const contents = !secondary || expanded ? <>
     {products.slice(0, limit).map(product => <View key={product.productId} style={{ gap: 2 }}>
       <Button title={uiJoin(uiPublicProviderName(product), ' · ', uiPublicProductName(product))} variant="ghost" onPress={() => pricingOrigin ? openProduct(product.productKey, undefined, undefined, pricingOrigin) : openProduct(product.productKey)} />
       {product.aliases.length ? <AppText variant="tiny" color="textMuted">{uiJoin('Aliases', ': ', ...product.aliases.flatMap<UiCopy>((alias, i) => i ? [', ', uiPublicAliasName(alias)] : [uiPublicAliasName(alias)]))}</AppText> : null}
       {product.status === 'legacy' ? <AppText variant="tiny" color="textMuted">{uiJoin('New applications', ': ', 'Unavailable')}</AppText> : null}
     </View>)}
-    {products.length > limit ? <Button title="More" variant="secondary" onPress={() => setLimit(value => value + 20)} /> : null}
-  </Card>;
+    {products.length > limit ? <Button title="More" variant="secondary" onPress={() => setLimit(value => value + 10)} /> : null}
+  </> : null;
+  return secondary
+    ? <Disclosure title={title} open={expanded} onToggle={() => setExpanded(value => !value)}>{contents}</Disclosure>
+    : <Card style={{ marginVertical: 12, gap: 8 }}><AppText variant="h3">{title}</AppText>{contents}</Card>;
 });
 

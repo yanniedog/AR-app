@@ -14,6 +14,8 @@ import { logTabNoOp } from '../../src/lib/degradationLog';
 import { useTheme } from '../../src/theme/ThemeProvider';
 import { HEADER_TYPOGRAPHY } from '../../src/theme/typography';
 import { LedgerIcon } from '../../src/components/icons/LedgerIcon';
+import { useReducedMotion } from '../../src/hooks/useReducedMotion';
+import { ledgerMotionDuration } from '../../src/theme/motion';
 
 // Behaviour-first (N5 / P0.9): cold start opens Market (movers / Bank response).
 // Tab bar display order stays Rates / Saved / Market. Native Back returns here.
@@ -23,6 +25,7 @@ export const unstable_settings = {
 
 export default function TabsLayout() {
   const theme = useTheme();
+  const duration = ledgerMotionDuration(useReducedMotion(), 'state');
   const showUpdateBanner = useAppUpdateBannerVisible();
   const hydrated = useStore((state) => state.hydrated);
   const { width } = useWindowDimensions();
@@ -39,6 +42,8 @@ export default function TabsLayout() {
         tabBar={() => null}
         screenOptions={{
           freezeOnBlur: true,
+          animation: duration ? 'fade' : 'none',
+          transitionSpec: { animation: 'timing', config: { duration } },
           ...(showUpdateBanner || breadcrumbVisible ? { headerStatusBarHeight: 0 } : {}),
           headerStyle: { backgroundColor: theme.ledger.raised, borderBottomColor: theme.ledger.rule },
           headerTitleStyle: { color: theme.colors.text, ...HEADER_TYPOGRAPHY },
