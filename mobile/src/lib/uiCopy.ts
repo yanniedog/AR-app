@@ -37,6 +37,8 @@ export const UI_LABELS = [
   'No transfer', 'Transfer fees', 'After settlement', 'Next full month', 'Check bank terms', 'No eligible route',
   'Included accounts', 'Savings unchanged', 'Linked account', 'Transfer plan', 'Bonus requirements',
   'Highest net by transfer count', 'Difference from highest net',
+  'Missed bonus months', 'New rate without bonus (%)', 'First possible loss', 'Loss in every case',
+  'All bonuses earned', 'Evenly spaced month ends', 'No loss',
   'Evidence coverage', 'Growth condition', 'Withdrawal condition', 'External funds', 'Deposit evidence',
   'Review required', 'Transfer rules unverified', 'Deposit target', 'Current terms checked', 'Middle 50%',
   'Daily movements', 'Other conditions met', 'Projected bonus', 'Lowest transfer limit', 'Earned from',

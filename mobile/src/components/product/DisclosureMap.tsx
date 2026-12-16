@@ -4,6 +4,7 @@ import { bonusEvidence, currentTemplate, type DecisionDetail } from '../../data/
 import { hasValidPublicationContext, type RateConditionContext } from '../../data/rateConditions';
 import { isPublishedRateRow } from '../../data/rateRowIndex';
 import { sourceRowForPublicRow } from '../../data/publicRateIntegration';
+import { publishedAttributeGroups, type PublishedAttributeBundle, type PublishedAttributeGroups } from '../../data/publishedAttributeGroups';
 import { useHobartDay } from '../../hooks/useHobartDay';
 import { uiCount, uiJoin, uiLabel, uiMoney, type UiCopy } from '../../lib/uiCopy';
 import { useTheme } from '../../theme/ThemeProvider';
@@ -25,10 +26,14 @@ const signals: [string, UiCopy][] = [
   ['linked', 'Linked account'], ['purchases', 'Qualifying transactions'],
 ];
 
+function hasFacts(group: PublishedAttributeBundle) {
+  return !!(group.items?.length || group.normalizedFacts?.length || group.standardizedFacts?.length);
+}
+
 /** Compact, selectable evidence coverage across all product families.
  * Source presence is distinct from eligibility, completeness or a zero fee. */
-export function DisclosureMap({ context, row: selection, section }: {
-  context: RateConditionContext; row: RateRow; section: SectionKey;
+export function DisclosureMap({ context, row: selection, section, attributes }: {
+  context: RateConditionContext; row: RateRow; section: SectionKey; attributes?: PublishedAttributeGroups;
 }) {
   const { colors } = useTheme();
   const row = sourceRowForPublicRow(selection);
@@ -40,9 +45,10 @@ export function DisclosureMap({ context, row: selection, section }: {
   const detail: DecisionDetail | undefined = context.details.products[row.product_key];
   if (!detail) return null;
   const coverage = detail.decisionFacts?.version === 1 ? detail.decisionFacts.coverage : undefined;
+  const groups = attributes ?? publishedAttributeGroups(detail);
   const present = [
-    !!detail.eligibility?.length, !!detail.constraints?.length, !!detail.fees?.length,
-    !!detail.links?.terms, !!detail.links?.fees, !!detail.features?.length,
+    hasFacts(groups.eligibility), hasFacts(groups.constraints), hasFacts(groups.fees),
+    !!detail.links?.terms, !!detail.links?.fees, hasFacts(groups.features),
   ];
   const cells = axes.map(([key, label], i) => {
     const state = coverage?.[key];

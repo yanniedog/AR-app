@@ -50,6 +50,42 @@ export function switchEstimate(values: SwitchInputs) {
   return { once, recurring, lost, gross, series, net: series[12]!, recovery };
 }
 
+/** Compare every possible placement of n missed reward months, without
+ * making the user specify which months. Only the earning days of each
+ * month matter for a constant balance. Count the initial delay once. */
+export function missedBonusRange(values: SwitchInputs, floor: string) {
+  const result = switchEstimate(values);
+  const balance = amountUnits(values.balance);
+  const delay = amountUnits(values.lostDays, 0, 365);
+  const rate = amountUnits(values.target, 3, 100);
+  const base = amountUnits(floor, 3, 100);
+  if (!result || !balance || delay == null || rate == null || base == null || base > rate) return null;
+  const after = (month: number) => Math.max(0, Math.round(365 * month / 12) - delay);
+  const months = Array.from({ length: 12 }, (_, n) => after(n + 1) - after(n)).sort((a, b) => a - b);
+  const full = interest(balance, rate, after(12));
+  const net = (missedDays: number) => {
+    // Round combined interest once. Retain exact integer products even
+    // for a $100m principal at the input ceiling of 100 percent.
+    const denominator = 36_500_000;
+    const atBonus = balance * rate, atBase = balance * base;
+    const bonusDays = after(12) - missedDays;
+    const cents = Math.floor(atBonus / denominator) * bonusDays + Math.floor(atBase / denominator) * missedDays
+      + Math.round(((atBonus % denominator) * bonusDays + (atBase % denominator) * missedDays) / denominator);
+    return result.net - full + cents;
+  };
+  let shortest = 0, longest = 0;
+  const range = Array.from({ length: 13 }, (_, n) => {
+    if (n) {
+      shortest += months[n - 1]!;
+      longest += months[12 - n]!;
+    }
+    return { low: net(longest), high: net(shortest) };
+  });
+  const possible = range.findIndex(m => m.low < 0);
+  const certain = range.findIndex(m => m.high < 0);
+  return { range, possible, certain };
+}
+
 export type BonusStop = {
   key: string;
   bank: BonusBank;

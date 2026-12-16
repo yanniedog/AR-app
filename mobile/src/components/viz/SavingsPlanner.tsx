@@ -3,7 +3,7 @@ import { View } from 'react-native';
 
 import { currentTemplate } from '../../data/bonusEvidence';
 import type { RateConditionContext } from '../../data/rateConditions';
-import { amountUnits, bestCycle, switchEstimate, type BonusStop, type SwitchInputs } from '../../data/savingsDecisions';
+import { amountUnits, bestCycle, missedBonusRange, switchEstimate, type BonusStop, type SwitchInputs } from '../../data/savingsDecisions';
 import type { ResolvedSavedRate } from '../../data/savedRates';
 import { openProduct } from '../../lib/nav';
 import { useHobartDay } from '../../hooks/useHobartDay';
@@ -14,6 +14,7 @@ import { LedgerField } from '../ledger/LedgerField';
 import { AppText, Button } from '../ui';
 import { CostBridge, Fact, linkedAccount, money, SwitchTrace, TransferTrace } from './DecisionGraphics';
 import { RouteComparison } from './RouteComparison';
+import { MissedBonusChart } from './MissedBonusChart';
 
 function Numeric({ label, value, change, digits = 2, max, prefix }: {
   label: UiCopy; value: string; change: (text: string) => void;
@@ -35,6 +36,8 @@ const costs: [keyof SwitchInputs, UiCopy][] = [
 
 function SwitchPanel({ balance, current }: { balance: string; current?: number }) {
   const [overrides, set] = useState<Partial<SwitchInputs>>({});
+  const [showMissed, toggleMissed] = useState(false);
+  const [base, setBase] = useState('');
   const values: SwitchInputs = {
     balance, current: current == null ? '' : String(Number((current * 100).toFixed(3))), target: '',
     open: '', move: '', switchFee: '', close: '', oldMonthly: '', newMonthly: '', lostDays: '',
@@ -44,6 +47,7 @@ function SwitchPanel({ balance, current }: { balance: string; current?: number }
     <Numeric key={key} label={label} value={values[key]} change={value => set(prev => ({ ...prev, [key]: value }))}
       digits={digits} max={max} />;
   const result = switchEstimate(values);
+  const sensitivity = showMissed && result ? missedBonusRange(values, base) : null;
   return <View style={{ gap: 12 }}>
     <View style={grid}>
       {field('balance', 'Savings balance')}
@@ -57,10 +61,19 @@ function SwitchPanel({ balance, current }: { balance: string; current?: number }
       <Button title="Confirm zero costs" variant="secondary" onPress={() => set(v => ({ ...v,
         open: '0', move: '0', switchFee: '0', close: '0', oldMonthly: '0', newMonthly: '0' }))} /> : null}
     {result ? <>
+      {showMissed ? <AppText variant="small">{uiLabel('All bonuses earned')}</AppText> : null}
       <SwitchTrace result={result} />
       <CostBridge steps={[['Annual interest gap', result.gross], ['One-off costs', -result.once],
         ['Fee difference', -result.recurring], ['Interest forgone', -result.lost]]} />
       <Fact label={uiJoin('First year', ' · ', 'Net after costs')} result={money(result.net)} prominent />
+      <CompactToggle label="Missed bonus months" value={showMissed} onChange={toggleMissed} />
+      {showMissed ? <>
+        <View style={grid}>
+          <Numeric label="New rate without bonus (%)" value={base} change={setBase} digits={3} max={100} />
+        </View>
+        {sensitivity ? <MissedBonusChart model={sensitivity} /> :
+          <Fact label="Net after costs" result={base ? 'Invalid input' : 'Unknown'} />}
+      </> : null}
     </> : <Fact label="Net after costs" result="Unknown" />}
     <AppText color="textMuted" variant="tiny">{uiJoin('Entered assumptions', ' · ', 'Rates unchanged', ' · ', 'Flat balances',
       ' · ', 'Simple interest', ' · ', 'Before tax')}</AppText>

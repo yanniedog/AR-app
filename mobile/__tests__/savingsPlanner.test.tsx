@@ -11,6 +11,7 @@ import { normalizeCoreWithIntegrity } from '../src/data/sectionIntegrity';
 import { bindVerifiedDetails } from '../src/data/detailsIdentity';
 import { currentTemplate, type DecisionCoverage, type DecisionDetail } from '../src/data/bonusEvidence';
 import { rowWithPublicResolution } from '../src/data/publicRateIntegration';
+import { publishedAttributeGroups } from '../src/data/publishedAttributeGroups';
 import { Fact } from '../src/components/viz/DecisionGraphics';
 import { hobartCalendarDate } from '../src/lib/nextIngest';
 import { rateConditionFixture } from '../testUtils/rateConditions';
@@ -145,6 +146,24 @@ test('a mounted disclosure expires the previous edition at Hobart midnight', () 
     day.mockReturnValue('2026-12-16');
     jest.useRealTimers();
   }
+});
+
+test('coverage follows the product page when fees and features come from admitted facts', () => {
+  const { context, items } = fixture();
+  const row = items[0]!.row;
+  const detail = context.details.products[row.product_key]!;
+  const attributes = publishedAttributeGroups(detail, { facts: [
+    { id: 'fee-1', kind: 'fee', canonicalKey: 'UPFRONT', value: 250, unit: 'AUD' },
+    { id: 'feature-1', kind: 'feature', canonicalKey: 'CARD', value: true },
+  ] });
+  let tree!: Tree;
+  act(() => { tree = TestRenderer.create(<DisclosureMap context={context} row={row} section="Savings" attributes={attributes} />) as Tree; });
+  try {
+    const cells = tree.root.findAllByType(TouchTarget);
+    expect(cells[2]!.props.accessibilityLabel).toBe('Fees · Observed');
+    expect(cells[5]!.props.accessibilityLabel).toBe('Features · Observed');
+    expect(cells[1]!.props.accessibilityLabel).toBe('Constraints · Missing evidence');
+  } finally { act(() => tree.unmount()); }
 });
 
 test('product evidence cells distinguish a missing fee list from eligibility evidence', () => {
