@@ -694,8 +694,8 @@ export default function MyRates() {
               accessibilityState={{ selected: active }} onPress={() => setFocusSection(active ? null : section)}
               style={{ flex: 1, borderRadius: 10, justifyContent: 'flex-end',
                 backgroundColor: active ? theme.colors.primaryMuted : theme.colors.surfaceAlt }}
-              contentStyle={{ alignSelf: 'stretch', gap: 6, padding: 8 }}>
-              <AppText variant="tiny" weight="700">{label}</AppText>
+              contentStyle={{ alignSelf: 'stretch', alignItems: 'stretch', gap: 6, padding: 8 }}>
+              <AppText variant="tiny" weight="700" style={{ textAlign: 'center' }}>{label}</AppText>
               <View style={{ height: 6, borderRadius: 3, backgroundColor: theme.colors.border }}>
                 <View style={{ height: 6, borderRadius: 3, backgroundColor: theme.colors.primary, width: `${100 * count / items.length}%` }} />
               </View>

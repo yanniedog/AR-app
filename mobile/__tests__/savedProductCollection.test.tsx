@@ -161,6 +161,7 @@ test('the Saved category mix narrows the visible list and restores every saved q
   try {
     const rows = () => tree.root.findAllByType('SwipeableRow').flatMap(cardsIn);
     const group = () => tree.root.findAllByProps({ accessibilityLabel: 'Savings · 1' })[0];
+    expect(group().props.contentStyle.alignItems).toBe('stretch');
     expect(rows()).toHaveLength(4);
     expect(group().props.accessibilityState.selected).toBe(false);
     act(() => group().props.onPress());
