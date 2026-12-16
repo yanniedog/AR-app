@@ -15,13 +15,18 @@ const asOf = '2026-12-16';
 
 test('only the best feasible route at each effort level appears, with no transfer as the floor', () => {
   const result = bestCycle([b, a], input, asOf)!;
-  expect(result.alternatives.map(r => [r.legs, r.net])).toEqual([[2, 8205], [3, 11897]]);
+  expect(result.alternatives.map(r => [r.legs, r.net])).toEqual([[2, 8205], [3, 11897], [4, 11797]]);
+  // Sending $2,000 for six days and sending $2,000 then $1,000 for
+  // four days each have equal interest exposure. Two trips add one fee.
+  expect(result.alternatives[1]).toMatchObject({ trips: 1, fees: 300, lost: 132, gross: 12329 });
+  expect(result.alternatives[2]).toMatchObject({ trips: 2, fees: 400, lost: 132, gross: 12329,
+    schedule: [{ amount: 200000, returnOn: '2027-01-05' }, { amount: 100000, returnOn: '2027-01-09' }] });
   expect(result.best?.legs).toBe(3);
   expect(bestCycle([a,b], { ...input, days: 12 }, asOf)?.alternatives.map(r => r.legs)).toEqual([2]);
   expect(bestCycle([a,b], { ...input, days: 16 }, asOf)?.alternatives).toEqual([]);
   expect(bestCycle([a,b], { ...input, fee: 5000 }, asOf)?.keep).toBe(true);
   const tie = bestCycle([a, { ...b, costs: 3692 }], input, asOf)!;
-  expect(tie.alternatives.map(r => r.net)).toEqual([8205, 8205]);
+  expect(tie.alternatives.map(r => r.net)).toEqual([8205, 8205, 8105]);
   expect(tie.best?.legs).toBe(2);
 });
 
@@ -41,6 +46,8 @@ test('inspecting the cheaper route reveals opportunity cost without changing the
     }
     pick(2);
     expect(gap()).toContain('36.92');
+    pick(4);
+    expect(gap()).toContain('1.00');
     pick(0);
     expect(gap()).toContain('118.97');
     expect(result.best?.legs).toBe(3);
