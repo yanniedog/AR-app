@@ -72,6 +72,89 @@ test('a tier-only clause cannot attest to a shared rate-level group', async () =
   expect((await read(value)).map(result => result.status)).toEqual(['available', 'unavailable']);
 });
 
+test.each([true, false])('identical tier wording requires its own matching fact, second tier attested = %s', async attested => {
+  const value = publication();
+  const [first] = value.rateConditions.entries;
+  const [original] = value.standardized.facts;
+  for (const tier of [0, 1]) {
+    const tierSourcePointer = first.rateSourcePointer + '/tiers/' + tier;
+    const sourcePointer = tierSourcePointer + '/additionalInfo';
+    value.rateConditions.entries.push({
+      ...first, tierSourcePointer, sourcePointer, id: rateConditionId(value.rateConditions.sourceSha256, sourcePointer),
+    });
+    if (tier === 0 || attested) value.standardized.facts.push({
+      ...original, id: 'condition-000000000' + tier, scope: { rateFamily: 'lending', rateIndices: [1] },
+      provenance: { ...original.provenance, tierSourcePointer, sourcePointer },
+    });
+  }
+  const [one, two] = await read(value);
+  expect(one.status).toBe(attested ? 'available' : 'unavailable');
+  expect(one.entries).toEqual(attested ? value.rateConditions.entries.filter(entry => entry.rateIndex === 1) : []);
+  expect(two.status).toBe('available');
+});
+
+test('a rate-level match cannot mask an additional unclaimed tier with the same wording', async () => {
+  const value = publication();
+  const [first] = value.rateConditions.entries;
+  const tierSourcePointer = first.rateSourcePointer + '/tiers/0';
+  const sourcePointer = tierSourcePointer + '/additionalInfo';
+  value.rateConditions.entries.push({
+    ...first, tierSourcePointer, sourcePointer, id: rateConditionId(value.rateConditions.sourceSha256, sourcePointer),
+  });
+  expect((await read(value)).map(result => result.status)).toEqual(['unavailable', 'available']);
+});
+
+test.each(['group', 'scope'] as const)('a legacy ID cannot expand a shared %s from its first pointer', async variant => {
+  const value = publication();
+  const [fact] = value.standardized.facts;
+  fact.id = value.rateConditions.entries[0].id;
+  if (variant === 'scope') delete fact.groupId;
+  expect((await read(value)).map(result => result.status)).toEqual(['unavailable', 'unavailable']);
+});
+
+test('editing one result never changes another receipt or the original envelope', () => {
+  const { context, rateConditions } = publication();
+  const [row] = context.rows;
+  const [first, second] = scopedRateConditionsForRows([row, row], 'Mortgage', context);
+  const original = { ...rateConditions.entries[0] };
+  first.entries[0].text += '!';
+  expect(second.entries[0]).toEqual(original);
+  expect(rateConditions.entries[0]).toEqual(original);
+  expect(scopedRateConditions(row, 'Mortgage', context).entries[0]).toEqual(original);
+});
+
+test('a returned bound is independent of its legacy parsed fact', async () => {
+  const value = publication();
+  const [fact] = value.standardized.facts;
+  fact.id = value.rateConditions.entries[0].id;
+  delete fact.groupId;
+  fact.scope!.rateIndices = [1];
+  fact.canonicalKey = 'condition.rate.lvr';
+  fact.conditionStatus = 'parsed';
+  fact.parsedCondition = { kind: 'lvr_range', unit: 'percent', subject: 'lvr', upper: { value: 80, inclusive: true } };
+  const [one] = await read(value);
+  one.entries[0].parsedCondition!.upper!.inclusive = false;
+  expect(fact.parsedCondition.upper!.inclusive).toBe(true);
+});
+
+test.each(['entry', 'fact', 'id', 'malformed', 'source', 'publication'] as const)('a cooperative pause rechecks changed %s data', async fault => {
+  const { context, rateConditions, standardized } = publication();
+  let pauses = 0, time = 0;
+  const results = await scopedRateConditionsForRowsCooperatively(context.rows, 'Mortgage', context, {
+    now: () => time += 1_000,
+    yieldControl: async () => {
+      if (++pauses !== 2) return;
+      if (fault === 'entry') rateConditions.entries[1].text += '!';
+      if (fault === 'fact') standardized.facts[0].condition += '!';
+      if (fault === 'id') rateConditions.entries[1].id = '0'.repeat(64);
+      if (fault === 'malformed') Reflect.deleteProperty(standardized.facts[0], 'id');
+      if (fault === 'source') delete standardized.sourceProvenance!.sourceSha256;
+      if (fault === 'publication') context.details.run_date = '2026-12-01';
+    },
+  });
+  expect(results?.map(result => result.status)).toEqual(['available', 'unavailable']);
+});
+
 test('BCU retains all six original clauses in both legacy and mixed single-rate/group projections', async () => {
   const { row, detail } = JSON.parse(JSON.stringify(linked[0])) as {
     row: RateRow; detail: { standardized: StandardizedProductDetail; rateConditions: RateConditions };
