@@ -175,7 +175,10 @@ test('published Mortgage repayment edits reuse only the completed comparison bef
     expect(latest.mortgageScope).toBe(original);
     act(() => tree.update(<Probe repayment="INTEREST_ONLY" lvr="85" />));
     expect(latest.ready).toBe(false);
-    act(() => tree.update(<Probe repayment="INTEREST_ONLY" balance="500" />));
+    act(() => tree.update(<Probe repayment="INTEREST_ONLY" lvr="70" />));
+    expect(latest.ready).toBe(true);
+    expect(latest.mortgageScope).toBe(original);
+    act(() => tree.update(<Probe repayment="INTEREST_ONLY" lvr="70" balance="500" />));
     expect(latest.ready).toBe(false);
   } finally { act(() => tree.unmount()); }
 });
