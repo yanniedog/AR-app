@@ -5,6 +5,7 @@ const fs = require('node:fs/promises');
 const path = require('node:path');
 const { createHash } = require('node:crypto');
 const { gunzipSync } = require('node:zlib');
+const { setTimeout: delay } = require('node:timers/promises');
 const { fetchBytes } = require('./audit-public-payload.cjs');
 const { parseDatesIndex } = require('../src/data/datesIndex.ts');
 const { assertRevisionManifest } = require('../src/data/payloadRevision.ts');
@@ -14,10 +15,46 @@ const repo = 'yanniedog/AR-local';
 const indexUrl = `https://github.com/${repo}/releases/download/app-payload-latest/dates-index.json`;
 const sha = bytes => createHash('sha256').update(bytes).digest('hex');
 
+function retryDelay(error, attempt) {
+  if (error.code !== 'acquisition_unavailable') return null;
+  if (error.status !== undefined) {
+    if (![408, 429, 500, 502, 503, 504].includes(error.status)) return null;
+  } else {
+    const code = error.cause?.cause?.code ?? error.cause?.code;
+    if (!['ECONNRESET', 'EAI_AGAIN', 'ETIMEDOUT', 'UND_ERR_SOCKET', 'UND_ERR_CONNECT_TIMEOUT'].includes(code)) return null;
+  }
+  const backoff = 500 * 2 ** attempt;
+  if (error.retryAfter == null) return backoff;
+  const value = error.retryAfter.trim();
+  const wait = /^\d+$/.test(value) ? Number(value) * 1000 : Date.parse(value) - Date.now();
+  return Number.isFinite(wait) ? Math.max(backoff, wait) : null;
+}
+
+// Retry only the pinned release request, never reselect the pair or retry
+// validation. All attempts, redirects and delays share one per-file budget.
+async function immutableBytes(url, limit) {
+  const deadline = performance.now() + 60_000;
+  let failure;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const remaining = Math.floor(deadline - performance.now());
+    if (remaining < 1) break;
+    try {
+      return await fetchBytes(url, limit, repo, [], remaining);
+    } catch (error) {
+      failure = error;
+      const wait = retryDelay(error, attempt);
+      if (attempt === 2 || wait === null || performance.now() + wait >= deadline) break;
+      console.warn(`Upgrade request delayed (${error.status ?? 'transport'}). Retrying the same revision.`);
+      await delay(wait);
+    }
+  }
+  throw failure ?? new Error('Upgrade request deadline exceeded');
+}
+
 async function manifestFor(index, date) {
   const head = index.revision_heads?.[date];
   if (!head) throw new Error(`Missing immutable head for ${date}`);
-  const bytes = await fetchBytes(head.manifest_url, 4 * 1024 * 1024);
+  const bytes = await immutableBytes(head.manifest_url, 4 * 1024 * 1024);
   if (sha(bytes) !== head.manifest_sha256) throw new Error('Immutable manifest SHA mismatch');
   const manifest = JSON.parse(bytes);
   assertRevisionManifest(manifest, head, date, repo);
@@ -26,7 +63,7 @@ async function manifestFor(index, date) {
 }
 
 async function expanded(file) {
-  const gzip = await fetchBytes(file.url, file.bytes);
+  const gzip = await immutableBytes(file.url, file.bytes);
   if (gzip.length !== file.bytes || sha(gzip) !== file.sha256) throw new Error('Fixture asset mismatch');
   return gunzipSync(gzip, { maxOutputLength: 192 * 1024 * 1024 });
 }
@@ -87,7 +124,7 @@ async function prepare(output, pinnedIndex) {
     generation: current.payload_revision.generation_id,
   }));
 }
-module.exports = { upgradeEditions };
+module.exports = { upgradeEditions, expanded };
 if (require.main === module) {
   prepare(process.argv[2], process.argv[3]).catch(error => { console.error(error.message); process.exitCode = 1; });
 }
