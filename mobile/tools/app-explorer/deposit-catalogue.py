@@ -32,6 +32,22 @@ def numeric(value):
     return number
 
 
+def deposit_rates(product):
+    """Validate one disclosure before indexing rates or counting a missing product."""
+    if not isinstance(product, dict) or not isinstance(product.get("depositRates", []), list):
+        raise ValueError("invalid deposit rates")
+    rates = product.get("depositRates", [])
+    for rate in rates:
+        if not isinstance(rate, dict) or not all(isinstance(rate.get(k), str) and rate[k].strip()
+                                                for k in ("depositRateType", "rate")):
+            raise ValueError("invalid deposit rate entry")
+        numeric(rate["rate"])  # Require a finite quoted value, including genuine zero.
+        tiers = rate.get("tiers", [])
+        if not isinstance(tiers, list) or not all(isinstance(t, dict) for t in tiers):
+            raise ValueError("invalid deposit tiers")
+    return rates
+
+
 def displayed_offer_key(row, section, *, source):
     # Only the displayed dimensions identify a candidate. Other eligibility,
     # access and pricing conditions remain outside this public CDR comparison.
@@ -130,13 +146,13 @@ def compare(row, product, section, revision=None):
     tiers = [t for t in source.get("tiers") or [] if t.get("unitOfMeasure") == "DOLLAR"]
     # Multiple tiers require a tier-specific binding, unavailable on the v1 rate row.
     if len(tiers) == 1:
-        def amount(value):
-            return Decimal(str(value)) if value is not None else None
         try:
             bounds = (tiers[0].get("minimumValue"), tiers[0].get("maximumValue"))
             result.update(cdrMin=bounds[0], cdrMax=bounds[1])
-            if any(v is not None for v in bounds):
-                result["balance"] = "matches" if tuple(map(amount, bounds)) == (amount(row.get("balance_min")), amount(row.get("balance_max"))) else "differs"
+            amounts = tuple(map(numeric, bounds))
+            if any(v is not None for v in amounts):
+                app = (numeric(row.get("balance_min")), numeric(row.get("balance_max")))
+                result["balance"] = "matches" if amounts == app else "differs"
         except InvalidOperation:
             pass
     return result
@@ -163,9 +179,10 @@ def collect(core, registry, read, details=None):
                 if isinstance(response, bytes):
                     bank_digest = hashlib.sha256(response).hexdigest()
                     response = json.loads(response)
+                deposit_rates(response["data"])
                 product = response["data"]
                 reason = None
-            except (OSError, ValueError, KeyError, TypeError, RuntimeError) as exc:
+            except (OSError, ArithmeticError, ValueError, KeyError, TypeError, RuntimeError) as exc:
                 reason = str(exc)[:200]
         offers = defaultdict(lambda: defaultdict(list))
         for section in {section for section, _ in rows}:

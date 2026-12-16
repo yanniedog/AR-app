@@ -78,21 +78,15 @@ def inspect_missing(candidate, source, read):
     result = {**candidate, "source": source, "state": "unverified"}
     try:
         product = read(source)["data"]
+        rates = catalogue.deposit_rates(product)
         if product.get("productId") != candidate["id"] or product.get("productCategory") != candidate["category"]:
             raise ValueError("product detail disagrees with indexed identity")
-        rates = product.get("depositRates", [])
-        if not isinstance(rates, list):
-            raise ValueError("invalid deposit rates")
         figures = []
         for rate in rates:
-            if not isinstance(rate, dict):
-                raise ValueError("invalid deposit rate entry")
             if withdrawal_penalty_only(product, rate, source):
                 result["excludedDisclosure"] = "withdrawal_penalty_disclosure"
                 continue
-            value = catalogue.numeric(rate.get("rate"))
-            if value is not None:
-                figures.append(rate["rate"])
+            figures.append(rate["rate"])
         result.update(state="priced product absent" if figures else "no published figure",
                       figures=figures, lastUpdated=product.get("lastUpdated"))
     except (OSError, KeyError, TypeError, ArithmeticError, ValueError, RuntimeError) as exc:

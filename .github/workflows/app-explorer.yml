@@ -127,6 +127,12 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
+      - name: Test deposit and archived verdict checks
+        if: github.event_name == 'pull_request'
+        working-directory: mobile/tools/app-explorer
+        run: |
+          python3 -B -m unittest test_disclosure_scope
+          node --test release-session-verdict.test.mjs
       - name: Resolve and download APK
         id: apk
         run: |
@@ -310,7 +316,7 @@ jobs:
             git fetch --depth 1 "$remote" "refs/heads/$branch"
             git reset --soft FETCH_HEAD
           fi
-          git commit --allow-empty -qm "app-explorer run $GITHUB_RUN_ID"
+          git commit --allow-empty -qm "app-explorer run $GITHUB_RUN_ID attempt $GITHUB_RUN_ATTEMPT"
           git push -q "$remote" "HEAD:refs/heads/$branch"
           echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
           echo "Results: branch $branch"
@@ -329,8 +335,28 @@ jobs:
               echo "Audit marker already exists for $tag"
             fi
           fi
-          git ls-remote --heads "$remote" 'explorer/run-*' | awk '{print $2}' | sed 's#refs/heads/##' \
-            | sort -t- -k2 -n | head -n -20 | while read -r b; do git push -q "$remote" --delete "$b" || true; done
+          # An old run ID can have a fresh archive. Leave at least one day
+          # for both verdict jobs and retain the branch on lookup failure.
+          # A rerun can advance an old branch while the pruning loop runs.
+          # Check the server-advertised tip before sending the deletion.
+          hooks=$(mktemp -d)
+          cat > "$hooks/pre-push" <<'CHECK'
+          #!/bin/sh
+          read -r local_ref local_sha remote_ref remote_sha &&
+            [ "$remote_ref" = "$PRUNE_REF" ] && [ "$remote_sha" = "$PRUNE_SHA" ]
+          CHECK
+          chmod +x "$hooks/pre-push"
+          cutoff=$(( $(date -u +%s) - 86400 ))
+          git ls-remote --heads "$remote" 'explorer/run-*' | awk '{print $2, $1}' | sed 's#refs/heads/##' \
+            | sort -t- -k2,2n | head -n -20 | while read -r b oid; do
+                [[ "$b" =~ ^explorer/run-[0-9]+$ && "$b" != "$branch" ]] || continue
+                created=$(gh api "repos/$GITHUB_REPOSITORY/git/commits/$oid" --jq '.committer.date') || continue
+                [[ -n "$created" && "$created" != null ]] || continue
+                stamp=$(date -u -d "$created" +%s) || continue
+                [ "$stamp" -lt "$cutoff" ] || continue
+                PRUNE_REF="refs/heads/$b" PRUNE_SHA="$oid" \
+                  git -c core.hooksPath="$hooks" push -q "$remote" --delete "$b" || true
+              done
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: always()
         with:
