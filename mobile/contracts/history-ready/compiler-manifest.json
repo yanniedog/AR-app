@@ -1,6 +1,6 @@
 {
-  "sha256": "501075bd1bf6b2cc2e61a649d166a2d5bd0630661e0c3a7c268838cafaa33e2c",
-  "compiler_sha256": "501075bd1bf6b2cc2e61a649d166a2d5bd0630661e0c3a7c268838cafaa33e2c",
+  "sha256": "fa6b19d00028396e1222f8436ea75d68a4da7791e0f888569ddd650e7a63b5ba",
+  "compiler_sha256": "fa6b19d00028396e1222f8436ea75d68a4da7791e0f888569ddd650e7a63b5ba",
   "semantic_revision": "ar-history-ready-v1",
   "source_files": {
     "node_modules/@noble/hashes/_md.js": "4eaf0ae8f8191c50acdab7c3de7f335bf24845e4b562bdbc3e9f61cb7a873831",
@@ -25,7 +25,7 @@
     "src/data/historicalBankRateReadyWire.ts": "03d3152b0104347d32a182cbef7a37994029c77c00228b072f9365a383b72e26",
     "src/data/lvrRange.ts": "f8eee47f50bc59ee88574dbb3a7fb26df4172c8d0572bd89ffdb48a964d6a368",
     "src/data/mortgageFacets.ts": "cc4afe4b8859f9ba7ec366182cd74a02f5a6c532322f042f6bfa3d69b389ebc3",
-    "src/data/productFactsCore.ts": "75bbbf67837fef4f297fd3feb176c5539ee16a51f3ee0b9e6a2b4562831f110a",
+    "src/data/productFactsCore.ts": "15ac9a692324d0fdefa2844f4ca6921ae0252cb2a589732ecea62c5fc04ed2b6",
     "src/data/profile.ts": "14989cd138b69b952623f992225702ffc0df1c93abd51e2a83e069086d8bf77a",
     "src/data/rateClassification.ts": "de8bc903adbb33adc749b8b9a70c8e5c3d6df42b38b5d476f234adcf4f75b6f9",
     "src/data/rateNumbers.ts": "07911881d992de300309dd40f1eac19fee398f9d33dff238baed2170f6d900b0",
