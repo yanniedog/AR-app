@@ -1,5 +1,6 @@
 /* global __dirname */
-// The producer uses this standalone module with no install or app dependencies.
+// The producer joins both source fragments and checks their combined SHA
+// before loading the standalone module. Neither fragment runs independently.
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
@@ -60,13 +61,21 @@ function compileBrowse(core, details) {
 module.exports = compiler;
 if (require.main === module) {
   const code = compiler();
+  const boundary = code.indexOf('modules["./registeredLenderHosts"] = {};');
+  if (boundary < 1) throw Error('Missing rate-page compiler boundary');
+  const parts = [code.slice(0, boundary), code.slice(boundary)];
+  if (parts.some(part => part.trimEnd().split('\n').length > 1000)) throw Error('Split the browse compiler along a module boundary');
   const sha = crypto.createHash('sha256').update(code).digest('hex');
   if (process.argv[2] === '--check') {
     const target = fs.readFileSync(path.join(__dirname, '../src/data/browseProjection.ts'), 'utf8');
     if (!target.includes("BROWSE_COMPILER_SHA = '" + sha + "'")) throw Error('Update the reviewed browse compiler pin with AR-local');
   } else {
-    if (!process.argv[2]) throw Error('Specify a destination module or --check');
-    fs.writeFileSync(process.argv[2], code);
+    const destination = process.argv[2];
+    if (!destination || path.basename(destination) !== 'browse-compiler.cjs') {
+      throw Error('Specify a destination ending in browse-compiler.cjs or --check');
+    }
+    fs.writeFileSync(destination, parts[0]);
+    fs.writeFileSync(path.join(path.dirname(destination), 'browse-pages.cjs'), parts[1]);
   }
   process.stdout.write(sha + '\n');
 }

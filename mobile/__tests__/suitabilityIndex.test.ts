@@ -87,10 +87,13 @@ describe('suitabilityIndex', () => {
     expect(openProjectedBrowseGate({ ...core }, integrity, manifest)).toBe(false);
     expect(openProjectedBrowseGate(core, integrity, { ...manifest, browse_v1: undefined })).toBe(false);
     for (const patch of [{ bits: '81' }, { bits: '01ff' }, { bits: 'fg' }, { count: 4 }, { count: 1 },
-      { page_bits: undefined }, { page_bits: '80' }, { page_bits: '0' }, { page_bits: 'gg' },
+      { page_bits: '80' }, { page_bits: '0' }, { page_bits: 'gg' },
       { compiler_sha256: 'e'.repeat(64) }, { details_sha256: 'a'.repeat(64) }]) {
       expect(openProjectedBrowseGate(core, integrity, { ...manifest, browse_v1: { ...manifest.browse_v1!, ...patch } })).toBe(false);
     }
+    const incomplete = { ...manifest.browse_v1! };
+    Reflect.deleteProperty(incomplete, 'page_bits');
+    expect(openProjectedBrowseGate(core, integrity, { ...manifest, browse_v1: incomplete })).toBe(false);
     expect(isSuitabilityFilterReady()).toBe(false);
   });
 
