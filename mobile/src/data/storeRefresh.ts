@@ -662,8 +662,13 @@ export function createRefreshActions(set: StoreSet, get: StoreGet) {
         // A corrected publication for the current date must keep the adjacent
         // earlier-dated observations. Replacing them with same-date values would
         // make every comparison inadmissible and persist that loss across restart.
+        // A manual correction can beat deferred sidecar hydration. Recover
+        // yesterday's evidence directly before replacing the same day's core.
+        const retained = get().previousRateEdition ?? (previousCore?.run_date === remote.run_date && selectedPredecessorIdentity
+          ? await cache.readPreviousRateEdition().catch(() => null) : null);
+        if (!canAdopt()) return false;
         const previousRateEdition = previousRateEditionForRefresh(
-          get().previousRateEdition,
+          get().previousRateEdition ?? retained ?? undefined,
           previousCore?.run_date,
           remote.run_date,
           adjacentRateEdition,

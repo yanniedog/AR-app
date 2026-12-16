@@ -12,7 +12,7 @@ import { yieldToPaintFrames, yieldToUi } from '../lib/yieldToUi';
 import { countSuitabilityExclusions } from './access';
 import { noDataErrorMessage, readValidatedHistoryBanks } from './storeHelpers';
 import { SECTION_ORDER } from '../constants';
-import type { CorePayload } from '../types';
+import type { CorePayload, Manifest } from '../types';
 import { normalizeProductHistoryPayload } from './productHistory';
 import { afterFirstValue } from '../lib/firstValue';
 import { bootMark } from '../lib/bootTrace';
@@ -35,6 +35,39 @@ function deferSuitabilityReport(core: CorePayload, get: StoreGet): void {
   if (process.env.NODE_ENV === 'test') return;
   void afterFirstValue().then(() => yieldToUi()).then(() => {
     if (get().core?.run_date === core.run_date) reportSuitabilityExclusions(core);
+  });
+}
+
+function restoreOptionalCaches(set: StoreSet, get: StoreGet, core: CorePayload, manifest: Manifest, coreSha: string) {
+  const current = () => get().core === core && get().manifest === manifest;
+  const restore = (read: () => Promise<void>) => {
+    void read().catch(error => debugLog.warn('store', `optional startup cache unavailable: ${String(error)}`));
+  };
+  restore(async () => {
+    const previous = await cache.readPreviousRateEdition();
+    if (previous && previous.runDate < core.run_date && get().core === core && !get().previousRateEdition) {
+      set({ previousRateEdition: previous });
+    }
+  });
+  const search = manifest.files.search_index;
+  if (effectiveDeepSearch(get().prefs) && search) restore(async () => {
+    const [index, meta] = await Promise.all([cache.readSearchIndex(), cache.readOptionalMeta()]);
+    if (!current() || !effectiveDeepSearch(get().prefs) || get().searchIndex || get().searchIndexStatus !== 'idle') return;
+    if (index && index.run_date === core.run_date && meta?.coreSha === coreSha && meta.searchIndexSha === search.sha256) {
+      set({ searchIndex: index, searchIndexStatus: 'ready', searchIndexError: null });
+    }
+  });
+  if (!effectiveHistoryRibbon(get().prefs)) return;
+  restore(async () => {
+    // This speculative read cannot own cleanup. A concurrent refresh may
+    // already have written a replacement file before committing its manifest.
+    const history = await readValidatedHistoryBanks(() => false);
+    if (history && current() && effectiveHistoryRibbon(get().prefs) && !get().historyBanks) set({ historyBanks: history });
+  });
+  restore(async () => {
+    const history = normalizeProductHistoryPayload(await cache.readProductHistory());
+    if (history && current() && effectiveHistoryRibbon(get().prefs) && !get().productHistory && coreSha &&
+        history.run_date === core.run_date && history.core_sha === coreSha) set({ productHistory: history });
   });
 }
 
@@ -61,7 +94,6 @@ export function createBootstrapActions(
       }
 
       try {
-        const prefs = get().prefs;
         const cachedBundle = await cache.readBundle();
         bootMark('cache-read');
         // P0.7 first paint: prefer last-good verified remote/cache. APK privacy
@@ -122,59 +154,11 @@ export function createBootstrapActions(
           // Defer diagnostics so the first paint is not blocked by ~3.6k regex scans.
           deferSuitabilityReport(bundle.core, get);
 
-          // Make the current edition interactive before reading any optional
-          // cache. Keep refresh behind the predecessor read so it cannot drop
-          // an adjacent edition's movement evidence.
+          // This wait is bounded even off the main tabs. None of the optional
+          // reads own refresh, and one stuck file cannot starve the others.
           await afterFirstValue(2500);
           if (get().core !== bundle.core || get().manifest !== bundle.meta.manifest) return;
-          try {
-            const [rawCachedSearch, cachedOptionalMeta, cachedHistory, cachedProductHistory, cachedPreviousRateEdition] = await Promise.all([
-              effectiveDeepSearch(prefs) ? cache.readSearchIndex() : Promise.resolve(null),
-              effectiveDeepSearch(prefs) ? cache.readOptionalMeta() : Promise.resolve(null),
-              effectiveHistoryRibbon(prefs) ? readValidatedHistoryBanks(() =>
-                get().core === bundle.core && get().manifest === bundle.meta.manifest && !get().historyBanks) : Promise.resolve(null),
-              // Bank insights are free, but remain screen-lazy so first paint does
-              // not hydrate product history unless the user enabled history charts.
-              effectiveHistoryRibbon(prefs)
-                ? cache.readProductHistory().then((raw) => {
-                    const normalized = normalizeProductHistoryPayload(raw);
-                    if (!normalized) return null;
-                    // Only hydrate when the cache matches today's core — a killed
-                    // mid-refresh must not show yesterday's product series.
-                    const coreSha = bundle.meta.coreSha ?? '';
-                    const runOk = normalized.run_date === bundle.core.run_date;
-                    const shaOk = !!coreSha && normalized.core_sha === coreSha;
-                    return runOk && shaOk ? normalized : null;
-                  })
-                : Promise.resolve(null),
-              cache.readPreviousRateEdition(),
-            ]);
-            const searchAsset = bundle.meta.manifest.files.search_index;
-            const cachedSearch =
-              rawCachedSearch &&
-              searchAsset &&
-              rawCachedSearch.run_date === bundle.core.run_date &&
-              cachedOptionalMeta?.coreSha === bundle.meta.coreSha &&
-              cachedOptionalMeta.searchIndexSha === searchAsset.sha256
-                ? rawCachedSearch
-                : null;
-            if (rawCachedSearch && !cachedSearch) {
-              debugLog.warn('store', 'ignoring search index that does not match the cached core revision');
-            }
-            const live = get();
-            if (live.core !== bundle.core || live.manifest !== bundle.meta.manifest) return;
-            set({
-              ...(cachedPreviousRateEdition && cachedPreviousRateEdition.runDate < bundle.core.run_date &&
-                !live.previousRateEdition ? { previousRateEdition: cachedPreviousRateEdition } : {}),
-              ...(cachedSearch && !live.searchIndex && live.searchIndexStatus === 'idle' && effectiveDeepSearch(live.prefs)
-                ? { searchIndex: cachedSearch, searchIndexStatus: 'ready' as const, searchIndexError: null } : {}),
-              ...(cachedHistory && !live.historyBanks && effectiveHistoryRibbon(live.prefs) ? { historyBanks: cachedHistory } : {}),
-              ...(cachedProductHistory && !live.productHistory && effectiveHistoryRibbon(live.prefs)
-                ? { productHistory: cachedProductHistory } : {}),
-            });
-          } catch (error) {
-            debugLog.warn('store', `optional startup cache unavailable: ${String(error)}`);
-          }
+          restoreOptionalCaches(set, get, bundle.core, bundle.meta.manifest, bundle.meta.coreSha);
         } else {
           set({ status: 'idle', error: null });
           if (!opts.skipRefresh) {
