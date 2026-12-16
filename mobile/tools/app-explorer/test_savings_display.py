@@ -51,6 +51,28 @@ class SavingsPageCensus(TestCase):
             self.assertEqual([p['observed'] for p in proof['pages']], [20, 1])
             self.assertEqual(proof['observedTiers'], 21)
 
+    def test_disappearing_footer_does_not_scroll_the_incoming_page(self):
+        # A prior tap can complete between the last footer-free hierarchy and
+        # the next input. Earlier frames with controls are not reflow evidence.
+        first = viewport(1, 2, range(1, 21), 21, 1, 20)
+        shifted = (b'', first[1][:-1])
+        last = viewport(2, 2, [21], 21, 21, 21)
+        with TemporaryDirectory() as tmp, patch.object(census.time, 'sleep'):
+            proof = self.verify(21, [first, first, first, first, shifted, last], Path(tmp))
+        self.assertEqual(proof['observedTiers'], 21)
+        self.assertFalse(any(call.args[:3] == ('shell', 'input', 'swipe') for call in self.device_calls))
+
+    def test_changing_tiers_or_blank_transition_restart_reflow_confirmation(self):
+        first = viewport(1, 2, range(1, 21), 21, 1, 20)
+        shifted = (b'', first[1][:-1])
+        moving = (b'', first[1][:-3] + first[1][-2:-1])
+        remount = (b'', [node('published-deposit-count')])
+        last = viewport(2, 2, [21], 21, 21, 21)
+        with TemporaryDirectory() as tmp, patch.object(census.time, 'sleep'):
+            proof = self.verify(21, [first, first, shifted, moving, remount, moving, last], Path(tmp))
+        self.assertEqual(proof['observedTiers'], 21)
+        self.assertFalse(any(call.args[:3] == ('shell', 'input', 'swipe') for call in self.device_calls))
+
     def test_late_conditions_move_footer_below_viewport_without_adding_tier_credit(self):
         first = viewport(1, 2, range(1, 21), 21, 1, 20)
         shifted = (b'', first[1][:-1])

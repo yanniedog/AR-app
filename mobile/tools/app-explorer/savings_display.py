@@ -516,6 +516,22 @@ def verify_selected_precision(rows, source, out):
     (evidence / 'observed.json').write_text(json.dumps(ledger, indent=2), encoding='utf-8')
 
 
+def _stationary_tiers(container, nodes):
+    """Two frames may prove reflow only while the same old page stays still."""
+    if container.get('visible-to-user') == 'false':
+        return None
+    box = rect(container)
+    left, top, right, bottom = box
+    visible = []
+    for node in nodes:
+        if node.get('visible-to-user') == 'false' or not resource(node).startswith('["published-deposit-tier",'):
+            continue
+        x, y, r, b = rect(node)
+        if left <= x < r <= right and top < y < b < bottom:
+            visible.append((resource(node), x, y, r, b))
+    return (resource(container), box, tuple(visible)) if visible else None
+
+
 def verify(args):
     index = json.loads(fetch(DELIVERY + 'app-payload-latest/dates-index.json'))
     core, source = edition(index, args.day or index['latest_date'])
@@ -552,6 +568,7 @@ def verify(args):
             receipt['pages'] = []
             receipt['pageTransitions'] = []
             blank_frames = 0
+            footer_frame = None
             previous, same, transition_waits = None, 0, 0
             # Include room for short pages and asynchronous page transitions.
             for page in range(1, 6 * len(expected) + 8):
@@ -567,6 +584,7 @@ def verify(args):
                     # Keep those transient frames as evidence and never credit any row in them.
                     if not any(resource(n).startswith('published-deposit-tiers-') for n in nodes) and blank_frames < 5:
                         blank_frames += 1
+                        footer_frame = None
                         receipt['pageTransitions'].append(page)
                         time.sleep(0.4)
                         continue
@@ -582,16 +600,21 @@ def verify(args):
                     controls = [n for n in nodes if n['content-desc'] in labels and n['enabled'] == 'true'
                                 and n.get('visible-to-user') != 'false' and top <= rect(n)[1] < rect(n)[3] <= bottom]
                     control = next((n for n in controls if n['content-desc'] == label), None)
+                    # Controls can vanish while the incoming list mounts. A swipe
+                    # then skips its first tiers. Only reacquire a displaced footer
+                    # after two consecutive stationary frames without controls.
+                    frame = None if controls else _stationary_tiers(lists[0], nodes)
+                    stable = frame is not None and frame == footer_frame
+                    footer_frame = None if stable else frame
                     if control:
                         tap(control)
-                    elif not controls and transition_waits >= 2:
-                        # Late balance and term facts can push the footer below the viewport.
-                        # Reacquire it on this same page without crediting a single new tier.
+                    elif stable:
                         x, height = (left + right) // 2, bottom - top
                         adb('shell', 'input', 'swipe', str(x), str(top + height * 4 // 5),
                             str(x), str(top + height // 4), '1000')
                     time.sleep(min(4, transition_waits))
                     continue
+                footer_frame = None
                 if current_page != next_page:
                     raise ValueError(f'Expected page {next_page}, observed {current_page}')
                 left, top, right, bottom = rect(lists[0])

@@ -11,7 +11,7 @@ import sys
 import threading
 from urllib.parse import quote, urlsplit
 
-from cdr_rate_terms import payment_state, published_term, structured_payment
+from cdr_rate_terms import displayed_payment, payment_state, published_term, structured_payment
 from rate_sources import REGISTER, financial_brands, published_source_digest, registered_product_index
 
 transport = importlib.import_module("deposit-offers")
@@ -45,32 +45,59 @@ def deposit_rates(product):
         tiers = rate.get("tiers", [])
         if not isinstance(tiers, list) or not all(isinstance(t, dict) for t in tiers):
             raise ValueError("invalid deposit tiers")
+        for tier in tiers:
+            if not isinstance(tier.get("unitOfMeasure"), str) or not tier["unitOfMeasure"].strip():
+                raise ValueError("invalid tier unit")
+            try:
+                for key in ("minimumValue", "maximumValue"):
+                    numeric(tier.get(key))
+            except InvalidOperation as exc:
+                raise ValueError("invalid tier amount") from exc
     return rates
 
 
-def displayed_offer_key(row, section, *, source):
-    # Only the displayed dimensions identify a candidate. Other eligibility,
-    # access and pricing conditions remain outside this public CDR comparison.
+def quoted_currency(rate, product=None):
+    """A product, rate or tier may identify currency. Never default to AUD."""
+    codes = set()
+    for item in (product or {}, rate, *(rate.get("tiers") or [])):
+        code = item.get("currency")
+        if code in (None, ""):
+            continue
+        if not isinstance(code, str) or not re.fullmatch("[A-Z]{3}", code):
+            raise ValueError("invalid deposit currency")
+        codes.add(code)
+    if len(codes) > 1:
+        raise ValueError("conflicting deposit currencies")
+    return next(iter(codes), None)
+
+
+def displayed_offer_key(row, section, *, source, product=None):
+    # A scalar balance cannot disambiguate multiple bank tiers. A savings
+    # term may contain a qualifying condition even for otherwise equal bands.
     try:
         if source:
-            tiers = [t for t in row.get("tiers") or [] if t.get("unitOfMeasure") == "DOLLAR"]
+            tiers = [t for t in row.get("tiers") or [] if t.get("unitOfMeasure") in ("DOLLAR", "AMOUNT")]
             if len(tiers) > 1:
                 return None
             tier = tiers[0] if tiers else {}
             bounds = (numeric(tier.get("minimumValue")), numeric(tier.get("maximumValue")))
-            kind, term, payment = row.get("depositRateType"), row.get("additionalValue"), structured_payment(row)
+            if tiers and bounds == (None, None):
+                return None
+            kind, term = row.get("depositRateType"), row.get("additionalValue")
         else:
             bounds = (numeric(row.get("balance_min")), numeric(row.get("balance_max")))
-            kind, term, payment = row.get("rate_type"), row.get("term"), row.get("interest_payment")
-        if not kind:
+            kind, term = row.get("rate_type"), row.get("term")
+        if not isinstance(kind, str) or not kind.strip() or (term is not None and not isinstance(term, str)):
             return None
+        currency = quoted_currency(row, product)
+        term = published_term(term)
         if section == "TD":
-            term = published_term(term)
+            payment = displayed_payment(row, term, source=source)
             if kind != "FIXED" or not term or not payment:
                 return None
-            return kind, term, payment, bounds
-        return kind, bounds
-    except InvalidOperation:
+            return kind, term, payment, bounds, currency
+        return kind, term, bounds, currency
+    except (InvalidOperation, ValueError):
         return None
 
 
@@ -96,6 +123,11 @@ def matched_displayed_offer(row, product, section, candidates, revision=None):
     if len(matches) != 1:
         return {**evidence, "reason": "no unique combination of displayed fields", "candidates": len(matches)}
     index, src = matches[0]
+    position = row.get("rate_index")
+    if type(position) is not int or position < 1:
+        return {**evidence, "reason": "occurrence unavailable"}
+    if evidence["revision"] == "same" and position != index:
+        return {**evidence, "reason": "different occurrence in same response", "candidateIndex": index}
     evidence.update(bankIndex=index, bankRate=src.get("rate"))
     try:
         lhs, rhs = numeric(row.get("rate")), numeric(src.get("rate"))
@@ -107,7 +139,7 @@ def matched_displayed_offer(row, product, section, candidates, revision=None):
 
 
 def compare(row, product, section, revision=None):
-    result = {"rate": "unverified", "payment": "unverified" if section == "TD" else "not applicable", "term": "unverified" if section == "TD" else "not applicable", "balance": "unverified"}
+    result = {"currency": "unspecified", "rate": "unverified", "payment": "unverified" if section == "TD" else "not applicable", "term": "unverified" if section == "TD" else "not applicable", "balance": "unverified"}
     if not product or product.get("productId") != row.get("product_id"):
         return {**result, "identity": "product unavailable"}
     revision = revision or source_revision(row, product)
@@ -115,11 +147,20 @@ def compare(row, product, section, revision=None):
         return {**result, "identity": "reported update times differ or missing"}
     index = row.get("rate_index")
     variants = product.get("depositRates") or []
-    if not isinstance(index, int) or not 1 <= index <= len(variants):
+    if type(index) is not int or not 1 <= index <= len(variants):
         return {**result, "identity": "occurrence unavailable"}
     source = variants[index - 1]
     identity = "same source response and occurrence" if revision["revision"] == "same" else "same product, reported update time and occurrence"
     result.update(identity=identity, cdrRate=source.get("rate"), cdrRateType=source.get("depositRateType"))
+    try:
+        published, bank = quoted_currency(row), quoted_currency(source, product)
+    except ValueError as exc:
+        return {**result, "currency": "unverified", "currencyReason": str(exc)}
+    result.update(appCurrency=published, cdrCurrency=bank)
+    if published != bank:
+        return {**result, "currency": "differs" if published and bank else "unverified"}
+    if published:
+        result["currency"] = "matches"
     if source.get("rate") is not None and row.get("rate") is not None:
         try:
             result["rate"] = "matches" if Decimal(str(source["rate"])) == Decimal(str(row["rate"])) else "differs"
@@ -143,7 +184,7 @@ def compare(row, product, section, revision=None):
             result.update(cdrTerm=term, term="matches" if app_term == term else "differs")
         else:
             result["term"] = "unverified"
-    tiers = [t for t in source.get("tiers") or [] if t.get("unitOfMeasure") == "DOLLAR"]
+    tiers = [t for t in source.get("tiers") or [] if t.get("unitOfMeasure") in ("DOLLAR", "AMOUNT")]
     # Multiple tiers require a tier-specific binding, unavailable on the v1 rate row.
     if len(tiers) == 1:
         try:
@@ -178,6 +219,9 @@ def collect(core, registry, read, details=None):
                     response = read(url)
                 if isinstance(response, bytes):
                     bank_digest = hashlib.sha256(response).hexdigest()
+                    prefix = response[:256].removeprefix(b"\xef\xbb\xbf").lstrip().lower()
+                    if prefix.startswith((b"<!doctype html", b"<html")):
+                        raise ValueError("CDR returned HTML instead of product JSON")
                     response = json.loads(response)
                 deposit_rates(response["data"])
                 product = response["data"]
@@ -187,7 +231,7 @@ def collect(core, registry, read, details=None):
         offers = defaultdict(lambda: defaultdict(list))
         for section in {section for section, _ in rows}:
             for index, source in enumerate((product or {}).get("depositRates") or [], 1):
-                key = displayed_offer_key(source, section, source=True)
+                key = displayed_offer_key(source, section, source=True, product=product)
                 if key is not None:
                     offers[section][key].append((index, source))
         def inspect_row(section, row):
@@ -228,6 +272,11 @@ def live_bytes(url, versions=(7, 6, 5, 4, 3, 2, 1)):
             time.sleep(1)
         if response.returncode or code not in (b"400", b"406", b"422"):
             break
+    if response.returncode:
+        reason = {6: "DNS", 7: "connection", 18: "partial response", 28: "timeout",
+                  35: "TLS handshake", 52: "empty response", 56: "receive", 60: "certificate"}.get(
+                      response.returncode, "transport")
+        raise RuntimeError(f"CDR {reason} failure (curl {response.returncode})")
     raise RuntimeError(f"CDR HTTP {code.decode(errors='replace')}")
 
 
@@ -246,13 +295,13 @@ def report(core, registry, read, details=None):
         label = "displayed offer " + offer["state"] + " (" + offer.get("revision", "unavailable") + ")"
         counts[label] += 1
         displayed[label] += 1
-        for field in ("rate", "term", "payment", "balance"):
+        for field in ("rate", "term", "payment", "balance", "currency"):
             counts[field + " " + row[field]] += 1
-    differences = sum(any(row[k] == "differs" for k in ("rate", "term", "payment", "balance"))
+    differences = sum(any(row[k] == "differs" for k in ("rate", "term", "payment", "balance", "currency"))
                       or (row["matchedDisplayedOffer"]["state"] == "differs" and
                           (row["matchedDisplayedOffer"].get("revision") == "same" or row["matchedDisplayedOffer"].get("reportedUpdateTime") == "same")) for row in observations)
     unverified_rates = sum(row["rate"] == "unverified" for row in observations)
-    incomplete = sum(any(row[field] == "unverified" for field in ("rate", "term", "payment", "balance"))
+    incomplete = sum(any(row[field] == "unverified" for field in ("rate", "term", "payment", "balance", "currency"))
                      or row["matchedDisplayedOffer"]["state"] == "unverified" for row in observations)
     unconfirmed_revision = sum(row["matchedDisplayedOffer"]["revision"] != "same" for row in observations)
     return dict(edition=core["run_date"], unconfirmedSourceRevisionRows=unconfirmed_revision, status="FAIL" if differences else "INCOMPLETE" if incomplete or unconfirmed_revision or not observations else "CHECKED",

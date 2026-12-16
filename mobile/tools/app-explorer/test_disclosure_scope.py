@@ -51,6 +51,18 @@ class DisclosureScopeTests(unittest.TestCase):
         self.assertTrue(all(r["error"] == "invalid deposit tiers" and r["rate"] == "unverified" for r in savings))
         self.assertTrue(any(r["section"] == "TD" and not r["error"] for r in report["observations"]))
 
+    def test_html_response_keeps_digest_and_cannot_confirm_price(self):
+        catalogue = importlib.import_module("deposit-catalogue")
+        fixture = Path(__file__).parent / "testdata/cdr-product-term-excerpts-20261202.json"
+        row = json.loads(fixture.read_bytes())["products"][0]["rows"][0]
+        core = {"run_date": "2026-12-02", "sections": {"Savings": {"rates": [row]}, "TD": {"rates": []}}}
+        with patch.object(catalogue, "product_url", return_value="https://example.org"):
+            report = catalogue.report(core, [], lambda url: b"\xef\xbb\xbf<!DOCTYPE html>")
+        observed, = report["observations"]
+        self.assertIn("HTML", observed["error"])
+        self.assertEqual((report["status"], observed["rate"]), ("INCOMPLETE", "unverified"))
+        self.assertIsNotNone(observed["matchedDisplayedOffer"]["bankResponseSha256"])
+
     def test_blank_upper_bound_matches_only_an_open_upper_bound(self):
         catalogue = importlib.import_module("deposit-catalogue")
         fixture = Path(__file__).parent / "testdata/cdr-product-term-excerpts-20261202.json"
@@ -82,6 +94,61 @@ class DisclosureScopeTests(unittest.TestCase):
                 self.assertEqual(payment_state(source, "at_maturity", "P121D"), expected)
                 self.assertEqual(payment_identity(source) == payment_identity(fixed), expected == "value_present")
 
+    def test_same_maturity_cannot_select_a_conflicting_monthly_sibling(self):
+        # Alex.Bank Term Deposit - Direct, Dec 17. The second quote explicitly
+        # contradicts its own application type and cannot stand for the first.
+        catalogue = importlib.import_module("deposit-catalogue")
+        term = dict(depositRateType="FIXED", additionalValue="P1Y")
+        yearly = dict(term, applicationType="PERIODIC", applicationFrequency="P1Y", rate="0.05")
+        conflict = dict(term, applicationType="MATURITY", applicationFrequency="P1M", rate="0.049")
+        row = dict(rate_type="FIXED", term="P1Y", interest_payment="at_maturity")
+        key = catalogue.displayed_offer_key
+        expected = key(row, "TD", source=False)
+        self.assertIsNotNone(expected)
+        self.assertEqual(key(yearly, "TD", source=True), expected)
+        self.assertEqual(key(dict(row, interest_payment="annually"), "TD", source=False), expected)
+        self.assertIsNone(key(conflict, "TD", source=True))
+        self.assertNotEqual(key(dict(yearly, applicationFrequency="P6M"), "TD", source=True), expected)
+
+    def test_bonus_conditions_and_source_occurrence_are_not_interchangeable(self):
+        catalogue = importlib.import_module("deposit-catalogue")
+        key = catalogue.displayed_offer_key
+        row = dict(product_id="p", rate_type="BONUS", term="5 purchases", rate_index=3, rate="0.0575")
+        src = dict(depositRateType="BONUS", additionalValue="5  purchases", rate="0.005")
+        offer = key(row, "Savings", source=False)
+        self.assertEqual(key(src, "Savings", source=True), offer)
+        self.assertNotEqual(key(dict(src, additionalValue="Lock Saver"), "Savings", source=True), offer)
+        product = {"productId": "p"}
+        for index in (3, True, 2.0):
+            result = catalogue.matched_displayed_offer(dict(row, rate_index=index), product, "Savings",
+                                                       {offer: [(2, src)]}, {"revision": "same"})
+            self.assertEqual(result["state"], "unverified")
+        for index in (True, 1.0):
+            result = catalogue.compare(dict(row, rate_index=index), dict(product, depositRates=[src]), "Savings",
+                                       {"reportedUpdateTime": "same", "revision": "same"})
+            self.assertEqual(result["identity"], "occurrence unavailable")
+
+    def test_currency_proof_and_unparseable_bounds(self):
+        catalogue = importlib.import_module("deposit-catalogue")
+        row = dict(product_id="p", rate_type="VARIABLE", rate="0.05", currency="AUD",
+                   rate_index=1, last_updated="t", balance_min="0")
+        tier = dict(unitOfMeasure="DOLLAR", minimumValue="0")
+        source = dict(depositRateType="VARIABLE", rate="0.05", tiers=[tier])
+        product = dict(productId="p", lastUpdated="t", depositRates=[source])
+        for level in (product, source, tier):
+            with self.subTest(level=list(level)):
+                level["currency"] = "USD"
+                result = catalogue.compare(row, product, "Savings")
+                self.assertEqual((result["currency"], result["rate"]), ("differs", "unverified"))
+                level["currency"] = "AUD"
+                self.assertEqual(catalogue.compare(row, product, "Savings")["currency"], "matches")
+                del level["currency"]
+        self.assertEqual(catalogue.compare(row, product, "Savings")["currency"], "unverified")
+        for invalid in ("NaN", {}, True, "not an amount"):
+            tier["minimumValue"] = invalid
+            with self.assertRaises(ValueError):
+                catalogue.deposit_rates(product)
+
     def test_transient_retry_is_bounded_across_version_negotiation(self):
         catalogue = importlib.import_module("deposit-catalogue")
         def result(code, body=b""):
@@ -89,6 +156,11 @@ class DisclosureScopeTests(unittest.TestCase):
         source = (Path(__file__).parent / "testdata/cdr-product-term-excerpts-20261202.json").read_bytes()
         with patch("time.sleep"), patch("subprocess.run", side_effect=[result(502, b"failure"), result(200, source)]):
             self.assertEqual(catalogue.live_bytes("https://prd.tcu.com.au"), source)
+        with patch("time.sleep"), patch("subprocess.run", return_value=CompletedProcess(
+                [], 6, stdout=b"\n000")) as fetch:
+            with self.assertRaisesRegex(RuntimeError, "CDR DNS failure"):
+                catalogue.live_bytes("https://prd.tcu.com.au")
+            self.assertEqual(fetch.call_count, 2)
         for codes in ([502, 406, 502], [404], [429]):
             with patch("time.sleep"), patch("subprocess.run", side_effect=[result(c) for c in codes]) as fetch:
                 with self.assertRaises(RuntimeError):

@@ -45,6 +45,23 @@ def _term_units(value):
     return (years * 12 + months, weeks * 7 + days)
 
 
+def displayed_payment(row, term, *, source):
+    """Only combine a displayed cadence and maturity for one exact payment."""
+    if source:
+        payment = structured_payment(row)
+        if payment is None and payment_state(row, "at_maturity", term) == "value_present":
+            payment = "at_maturity"
+        if payment_state(row, payment, term) != "value_present":
+            return None
+    else:
+        payment = row.get("interest_payment")
+    if payment == "at_maturity":
+        return payment
+    if not isinstance(payment, str) or payment not in _CADENCE:
+        return None
+    return "at_maturity" if _CADENCE[payment] == _term_units(term) else payment
+
+
 def payment_identity(source):
     interval = _interval(source)
     mode = source.get("applicationType")
