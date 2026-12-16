@@ -551,9 +551,10 @@ export default function RatesWorkspace() {
   const resolvedCatalogueRows = publicPricing.resolution.rows;
   // Reuse cooperative candidates for compare selection — never re-expand the
   // full-day catalogue on the render path (that stalled search.data readiness).
+  const comparisonCandidates = publicPricing.ready ? fullPricingCandidates : cooperativePricing.leadingCandidates;
   const comparisonCore = useMemo((): CorePayload | null => {
     if (!core) return null;
-    if (catalogue.status === 'unavailable' || !publicPricing.ready) return core;
+    if (catalogue.status === 'unavailable' || !comparisonCandidates) return core;
     if (section === 'Mortgage' && !mortgageCriteriaReady && !isDefaultMortgageBrowse) return core;
     return {
       ...core,
@@ -561,11 +562,11 @@ export default function RatesWorkspace() {
         ...core.sections,
         [section]: {
           ...core.sections[section],
-          rates: fullPricingCandidates,
+          rates: comparisonCandidates,
         },
       },
     };
-  }, [core, catalogue.status, section, fullPricingCandidates, publicPricing.ready, mortgageCriteriaReady, isDefaultMortgageBrowse]);
+  }, [core, catalogue.status, section, comparisonCandidates, mortgageCriteriaReady, isDefaultMortgageBrowse]);
   const pricingCandidates = useMemo(() => {
     void suitabilityRevision;
     return task.intentError || !pricingActive ? []
@@ -1491,7 +1492,7 @@ export default function RatesWorkspace() {
       quoteOwner={indexedPricing && !searchPending && !displayedProvisional ? mortgageIndex.index : null}
       rateScenario={displayedScenario(item)} comparisonUnverified={section === 'Mortgage' && displayedUnverified.has(item)}
       auditCell={target === 'Cell' && !displayedProvisional} auditRevision={listRevision} onAuditCellCommit={auditTarget.onCellCommit}
-      selectMode={selectMode && !displayedProvisional} selectionToken={selectionTokenFor(item)} selected={selected.includes(selectionTokenFor(item))} onToggleSelect={toggleSelect} />
+      selectMode={selectMode} selectionToken={selectionTokenFor(item)} selected={selected.includes(selectionTokenFor(item))} onToggleSelect={toggleSelect} />
   ) : <TouchTarget fill onPress={() => openProduct(item.key)} accessibilityRole="button"
       testID={section === 'Savings' ? 'product-unlisted:' + encodeURIComponent(item.key) : undefined}
       accessibilityLabel={uiJoin(uiProductName({ product_name: item.name ?? '' }),
