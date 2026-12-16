@@ -4,7 +4,7 @@ import type { CorePayload, DetailsPayload, Manifest, ProductDetail, RateRow, Sec
 import type { CoreIntegrityContext } from '../sectionIntegrity';
 import { verifiedCatalogueDetails } from '../detailsCatalogue';
 import { revisionTag } from '../payloadRevision';
-import { payloadBundleIdentity } from '../payloadBundleIdentity';
+import { payloadBundleIdentity, payloadManifestIdentity } from '../payloadBundleIdentity';
 import { isValidCalendarDate } from '../../lib/calendarDate';
 import { downloadInflate } from '../payload';
 import { canonical, hashText } from '../../lib/productTermsEngine/validation';
@@ -61,7 +61,7 @@ export async function loadEligibilitySelections(context: EligibilityContext, tar
   const { m } = verifyContext(context, target);
   if (Object.keys(m.files).some(key => key.startsWith('executable_v2_'))) throw new Error('Misplaced eligibility descriptors');
   if (!Object.hasOwn(m, 'executable_v2')) return [];
-  const n = namespace(m), manifestSha256 = hashText(canonical(m)), index = await acquire(m, n.index); envelope(index, m, 'index');
+  const n = namespace(m), manifestSha256 = payloadManifestIdentity(m), index = await acquire(m, n.index); envelope(index, m, 'index');
   if (Object.keys(index.products).some(key => !Object.hasOwn(context.details!.products, key))) throw new Error('Eligibility index product not in verified details');
   const referenced = new Set(Object.values(index.products));
   if (referenced.size !== Object.keys(n.shards).length || [...referenced].some(key => typeof key !== 'string' || !Object.hasOwn(n.shards, key))) throw new Error('Eligibility shard inventory mismatch');
@@ -75,7 +75,7 @@ export async function loadEligibilitySelections(context: EligibilityContext, tar
     for (const entry of asset.subjects) verifySubject(entry.subject, context, { kind: 'product', productKey: key, detail: context.details!.products[key] });
   }
   const asset = validateEligibilityAsset(shard.products[target.productKey]);
-  if (hashText(canonical(m)) !== manifestSha256) throw new Error('Eligibility edition changed');
+  if (payloadManifestIdentity(m) !== manifestSha256) throw new Error('Eligibility edition changed');
   return asset.subjects.filter(({ subject: s }) => target.kind === 'product' ? s.scope.coverage === 'product' : s.scope.family === target.section && (s.scope.coverage === 'product' || s.scope.rateIndexes.includes(target.row.rate_index!))).map(({ subject, approval }) => {
     verifySubject(subject, context, target);
     const handle = { subject, approval, edition: m.payload_revision!.bundle_sha256 };
@@ -85,7 +85,7 @@ export async function loadEligibilitySelections(context: EligibilityContext, tar
 }
 export function assertEligibilitySelection(selection: EligibilitySelection, context: EligibilityContext, target: EligibilityTarget) {
   const b = bindings.get(selection); verifyContext(context, target);
-  if (!b || b.context.core !== context.core || b.context.coreIntegrity !== context.coreIntegrity || b.context.details !== context.details || b.context.manifest !== context.manifest || b.target.kind !== target.kind || b.target.productKey !== target.productKey || b.target.detail !== target.detail || target.kind === 'rate_variant' && (b.target.kind !== 'rate_variant' || b.target.row !== target.row || b.target.section !== target.section) || hashText(canonical(context.manifest)) !== b.manifestSha256 || hashText(canonical(selection)) !== b.contentSha256) throw new Error('Eligibility selection is stale or unverified');
+  if (!b || b.context.core !== context.core || b.context.coreIntegrity !== context.coreIntegrity || b.context.details !== context.details || b.context.manifest !== context.manifest || b.target.kind !== target.kind || b.target.productKey !== target.productKey || b.target.detail !== target.detail || target.kind === 'rate_variant' && (b.target.kind !== 'rate_variant' || b.target.row !== target.row || b.target.section !== target.section) || payloadManifestIdentity(context.manifest) !== b.manifestSha256 || hashText(canonical(selection)) !== b.contentSha256) throw new Error('Eligibility selection is stale or unverified');
   verifySubject(selection.subject, context, target);
   return { manifestSha256: b.manifestSha256, edition: selection.edition, indexSha256: b.indexSha256, shardSha256: b.shardSha256, assetSha256: b.assetSha256, coreSha256: context.manifest!.files.core.sha256, detailsSha256: context.manifest!.files.details.sha256 };
 }

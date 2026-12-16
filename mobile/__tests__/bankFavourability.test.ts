@@ -358,6 +358,45 @@ describe('bankFavourabilityRanking', () => {
     expect(levelOnly.every((row) => row.favourableEvents === 0)).toBe(true);
   });
 
+  test.each([
+    [0.07, 0.05, 0.06, 0.05, 0.08],
+    [0.06, 0.04, 0.06, 0.08],
+    [0.05, 0.05],
+    [0.06],
+  ].map(rates => ({ rates })))('peer median excludes only the bank being ranked for $rates', ({ rates }) => {
+    const payload: BankInsightsPayload = {
+      ...mortgagePayload(),
+      run_dates: ['2026-05-31', '2026-06-01'],
+      banks: Object.fromEntries(rates.map((rate, i) => [String(i), {
+        Mortgage: { median: [rate, rate], best: [rate, rate], count: [1, 1] },
+      }])),
+      events: [],
+    };
+    const rows = bankFavourabilityRanking(payload, 'Mortgage');
+    expect(rows).toHaveLength(rates.length === 1 ? 0 : rates.length);
+    for (const row of rows) {
+      const index = Number(row.provider);
+      const peers = rates.filter((_, i) => i !== index).sort((a, b) => a - b);
+      const median = (peers[Math.floor((peers.length - 1) / 2)]! + peers[Math.floor(peers.length / 2)]!) / 2;
+      expect(row.score).toBeCloseTo((median - rates[index]!) * 10_000, 9);
+    }
+  });
+
+  test('a sole observation falls back to the next date, excluding the new rate on that date', () => {
+    const payload: BankInsightsPayload = {
+      ...mortgagePayload(),
+      run_dates: ['2026-05-31', '2026-06-01'],
+      banks: {
+        A: { Mortgage: { median: [0.05, 0.08], best: [0.05, 0.08], count: [1, 1] } },
+        B: { Mortgage: { median: [null, 0.06], best: [null, 0.06], count: [null, 1] } },
+      },
+      events: [],
+    };
+    expect(bankFavourabilityRanking(payload, 'Mortgage')).toMatchObject([
+      { provider: 'A', observationDays: 1, levelBpsDays: 100 },
+    ]);
+  });
+
   test('excludes snapshot-only providers without comparable history', () => {
     const payload: BankInsightsPayload = {
       schema_version: 1,

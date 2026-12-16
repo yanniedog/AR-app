@@ -6,10 +6,48 @@ import { strToU8 } from 'fflate';
 import { yieldToUi } from '../lib/yieldToUi';
 import { payloadTextChunkEnd } from './payloadUtf8';
 
+import type { OfferProductDetail } from './offerEvidence';
+import { jsonContentHash } from '../lib/jsonContentHash';
+
+// Native code already verified the compressed asset. Bind just the fields used
+// to join each product's source evidence. Never serialize the whole catalogue.
+const offerIdentities = new WeakMap<DetailsPayload, Map<string, string>>();
+function offerDigest(detail: OfferProductDetail): string | null {
+  if (!detail?.offerEvidence) return null;
+  const { standardized } = detail;
+  try {
+    return jsonContentHash({
+      offerEvidence: detail.offerEvidence,
+      rateConditions: detail.rateConditions,
+      provenance: standardized?.sourceProvenance,
+      conditions: Array.isArray(standardized?.facts)
+        ? standardized.facts.filter(fact => fact?.kind === 'condition') : undefined,
+    });
+  } catch { return null; }
+}
+
+function bindOffers(details: DetailsPayload) {
+  const proofs = new Map<string, string>();
+  for (const key of Object.keys(details.products ?? {})) {
+    const digest = offerDigest(details.products[key]);
+    if (digest) proofs.set(key, digest);
+  }
+  offerIdentities.set(details, proofs);
+}
+
+export function verifiedOfferDetail(details: DetailsPayload, key: string): OfferProductDetail | null {
+  const proof = offerIdentities.get(details)?.get(key);
+  const detail = details.products[key];
+  return proof && proof === offerDigest(detail) ? detail : null;
+}
+
 // Provenance belongs to the parsed object, not merely the current store manifest.
 const identities = new WeakMap<DetailsPayload, string>();
 export function bindVerifiedDetails(details: DetailsPayload, assetSha256?: string | null): DetailsPayload {
-  if (assetSha256 && /^[a-f0-9]{64}$/.test(assetSha256)) identities.set(details, assetSha256);
+  if (assetSha256 && /^[a-f0-9]{64}$/.test(assetSha256)) {
+    identities.set(details, assetSha256);
+    bindOffers(details);
+  }
   return details;
 }
 export function verifiedDetailsSha(details: DetailsPayload): string | null { return identities.get(details) ?? null; }
