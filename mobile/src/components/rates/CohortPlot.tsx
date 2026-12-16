@@ -58,12 +58,12 @@ export function CohortPlot(props: DistributionInputs) {
           accessibilityRole="button" accessibilityState={{ selected }}
           accessibilityLabel={uiJoin(name, ' · ', 'Median', ' ', median, ' · ', 'Middle 50%', ' ', range(band), ' · ', detail(band))}
           style={{ borderRadius: 12, backgroundColor: selected ? colors.primaryMuted : colors.surface }}
-          contentStyle={{ paddingHorizontal: 10, paddingVertical: 6, minHeight: 50 }}>
+          contentStyle={{ alignItems: 'stretch', paddingHorizontal: 10, paddingVertical: 6, minHeight: 50 }}>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: 4 }}>
             <AppText variant="small" weight="600">{name}</AppText>
             <AppText variant="small" weight="700">{median}</AppText>
           </View>
-          <View style={{ marginHorizontal: 7 }}>
+          <View style={{ alignSelf: 'stretch', marginHorizontal: 7 }}>
             <ChartInk revision={mode + band.key} height={20}>
               <View style={{ height: 1, backgroundColor: colors.border }} />
               <View style={{ position: 'absolute', left: at(stats.q1), width: `${high === low ? 0 : (stats.q3 - stats.q1) * 100 / (high - low)}%`,

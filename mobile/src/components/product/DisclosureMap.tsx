@@ -94,7 +94,7 @@ export function DisclosureMap({ context, row: selection, section, attributes }: 
         accessibilityRole="button" accessibilityState={{ selected: index === active }}
         accessibilityLabel={uiJoin(label, ' · ', seen ? 'Observed' : 'Missing evidence')}
         style={{ flex: 1, minWidth: 48, borderRadius: 8, backgroundColor: active === index ? colors.primaryMuted : colors.surfaceAlt }}
-        contentStyle={{ minHeight: 48, justifyContent: 'center', paddingHorizontal: 6, gap: 4 }}>
+        contentStyle={{ alignItems: 'stretch', minHeight: 48, justifyContent: 'center', paddingHorizontal: 6, gap: 4 }}>
         <View style={{ alignSelf: 'center' }}><AppIcon name={icons[index]!} size={20} color={seen ? colors.primary : colors.textMuted} /></View>
         <View style={{ height: 10, borderRadius: 5, backgroundColor: seen ? colors.primary : colors.surface,
           borderColor: seen ? colors.primary : colors.textMuted, borderWidth: 1, borderStyle: seen ? 'solid' : 'dashed' }} />

@@ -18,7 +18,7 @@ export function ChartInk({ revision, children, height }: { revision: string; chi
     return () => transition.stop();
   }, [duration, revision, reveal]);
   return <Animated.View pointerEvents="none" accessible={false} accessibilityElementsHidden
-    importantForAccessibility="no-hide-descendants" style={{ height, justifyContent: 'center',
+    importantForAccessibility="no-hide-descendants" style={{ alignSelf: 'stretch', height, justifyContent: 'center',
       opacity: reveal.interpolate({ inputRange: [0, 1], outputRange: [.6, 1] }),
       transform: [{ translateY: reveal.interpolate({ inputRange: [0, 1], outputRange: [3, 0] }) }] }}>
     {children}

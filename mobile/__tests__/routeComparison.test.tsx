@@ -36,6 +36,9 @@ test('inspecting the cheaper route reveals opportunity cost without changing the
       .find(node => node.props.testID === 'route-count-' + n)!.props.onPress());
     const gap = () => tree.root.findAllByType(Fact).find(node => node.props.label === 'Difference from highest net')!.props.result;
     expect(gap()).toBe('$0.00');
+    for (const target of tree.root.findAllByType(TouchTarget)) {
+      expect(target.props.contentStyle.alignItems).toBe('stretch');
+    }
     pick(2);
     expect(gap()).toContain('36.92');
     pick(0);

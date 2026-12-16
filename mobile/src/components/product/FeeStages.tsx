@@ -35,7 +35,7 @@ export function FeeStages({ fees, refs }: { fees: DecisionDetail['fees']; refs: 
           accessibilityLabel={uiJoin(g.title, ' · ', count)} accessibilityState={{ selected: current, disabled: !seen }}
           disabled={!seen} onPress={() => inspect({ group: current ? '' : g.key, index: 0 })}
           style={{ flexBasis: 126, flexGrow: 1, borderRadius: 12, backgroundColor: current ? colors.primaryMuted : colors.surfaceAlt }}
-          contentStyle={{ padding: 10, minHeight: 60, gap: 5 }}>
+          contentStyle={{ alignItems: 'stretch', padding: 10, minHeight: 60, gap: 5 }}>
           <AppText variant="small" weight="600">{g.title}</AppText>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             {seen ? <View style={{ height: 7, borderRadius: 4, flex: 1, backgroundColor: colors.border }}>

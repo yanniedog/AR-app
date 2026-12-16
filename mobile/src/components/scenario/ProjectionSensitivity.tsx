@@ -39,7 +39,7 @@ export function ProjectionSensitivity({ result }: { result: LifecycleProjection 
       return <TouchTarget key={i} accessibilityRole="button" accessibilityState={{ selected: current }}
         accessibilityLabel={uiJoin(item.label, ' · ', uiRate(item.rate), ' · ', 'Interest difference', ' ', difference)}
         onPress={() => pick(i)} style={{ borderRadius: 12, backgroundColor: current ? colors.primaryMuted : colors.surface }}
-        contentStyle={{ minHeight: 52, paddingHorizontal: 10, paddingVertical: 6, gap: 2 }}>
+        contentStyle={{ alignItems: 'stretch', minHeight: 52, paddingHorizontal: 10, paddingVertical: 6, gap: 2 }}>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, justifyContent: 'space-between' }}>
           <AppText weight="600" variant="small">{uiRate(item.rate)}</AppText>
           <AppText weight="700" variant="small">{difference}</AppText>

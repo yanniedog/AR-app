@@ -96,13 +96,13 @@ export const MovementCalendar = React.memo(function MovementCalendar({ payload, 
             onPress={() => select(w.days.slice().reverse().find(d => d.known)?.date ?? w.end)}
             testID={'movement-week-' + index}
             style={{ flexGrow: 1, flexBasis: 58, borderRadius: 12, backgroundColor: selected ? colors.primaryMuted : colors.surface }}
-            contentStyle={{ paddingHorizontal: 6, paddingVertical: 7, gap: 4 }}>
-            <AppText variant="tiny" color="textMuted">{uiDate(w.start, 'day-month')}</AppText>
+            contentStyle={{ alignItems: 'stretch', paddingHorizontal: 6, paddingVertical: 7, gap: 4 }}>
+            <AppText variant="tiny" color="textMuted" style={{ textAlign: 'center' }}>{uiDate(w.start, 'day-month')}</AppText>
             <View style={{ height: 8, borderRadius: 4, overflow: 'hidden', backgroundColor: colors.border }}>
               {w.observed ? <View style={{ height: 8, borderRadius: 4, width: `${100 * w.banks / peak}%`,
                 backgroundColor: selected ? colors.primary : colors.textMuted }} /> : null}
             </View>
-            <AppText weight="700" variant="small">{w.observed ? uiJoin(uiCount(w.banks), w.complete < 7 ? '+' : null) : uiLabel('–')}</AppText>
+            <AppText weight="700" variant="small" style={{ textAlign: 'center' }}>{w.observed ? uiJoin(uiCount(w.banks), w.complete < 7 ? '+' : null) : uiLabel('–')}</AppText>
           </TouchTarget>;
         })}
       </View>
@@ -121,7 +121,7 @@ export const MovementCalendar = React.memo(function MovementCalendar({ payload, 
             <View style={{ height: 35, justifyContent: 'flex-end', alignItems: 'center' }}>
               <View style={{ width: 17, borderTopLeftRadius: 6, borderTopRightRadius: 6, height: day.up / max * 35, backgroundColor: up }} />
             </View>
-            <View style={{ width: 32, height: 16, alignItems: 'center', justifyContent: 'center' }}>
+            <View style={{ alignSelf: 'center', width: 32, height: 16, alignItems: 'center', justifyContent: 'center' }}>
               <View style={{ height: 1, width: 32, backgroundColor: colors.textMuted }} />
               {day.mixed ? <View style={{ position: 'absolute', width: 30 * day.mixed / max, height: 6, borderRadius: 3,
                 backgroundColor: colors.text }} /> : null}

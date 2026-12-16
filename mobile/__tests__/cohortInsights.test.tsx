@@ -1,4 +1,5 @@
 import React from 'react';
+import { Animated, StyleSheet, View } from 'react-native';
 import Renderer, { act } from 'react-test-renderer';
 import { rateCohorts, type DistributionInputs } from '../src/data/rateCohorts';
 import { MovementCalendar, movementWeeks } from '../src/components/market/MovementCalendar';
@@ -7,6 +8,7 @@ import { CohortPlot } from '../src/components/rates/CohortPlot';
 import { ProjectionSensitivity, interestSensitivity } from '../src/components/scenario/ProjectionSensitivity';
 import { SegmentedControl } from '../src/components/controls';
 import { TouchTarget } from '../src/components/TouchTarget';
+import { ChartInk } from '../src/components/viz/ChartInk';
 import type { BankInsightsPayload } from '../src/data/bankInsightsTypes';
 import type { LifecycleProjection } from '../src/data/projections';
 import type { RateRow } from '../src/types';
@@ -39,6 +41,26 @@ test('a provider with many price rows cannot dominate the bank-weighted median',
     expect(switches()[1].props.value).toBe('byOffer');
     act(() => switches()[0].props.onChange('days'));
     expect(JSON.stringify(tree.toJSON())).toContain('90 days');
+  } finally { act(() => tree.unmount()); }
+});
+
+test('the press layer gives quartiles and distinct term medians a horizontal scale', () => {
+  let tree: any;
+  act(() => { tree = Renderer.create(<CohortPlot {...props} />); });
+  try {
+    const targets = tree.root.findAllByType(TouchTarget).filter((node: any) => node.findAllByType(ChartInk).length);
+    expect(targets).toHaveLength(2);
+    // Absolute children contribute no intrinsic width. A centred press
+    // layer collapses their percentages to the centre on Android.
+    const markers = targets.map((target: any) => {
+      const press = target.findAllByType(Animated.View)[0];
+      expect(StyleSheet.flatten(press.props.style)).toMatchObject({ alignItems: 'stretch', alignSelf: 'stretch' });
+      const plot = target.findByType(ChartInk);
+      expect(StyleSheet.flatten(plot.findByType(Animated.View).props.style).alignSelf).toBe('stretch');
+      const styles = plot.findAllByType(View).map((n: any) => StyleSheet.flatten(n.props.style));
+      return styles.find((style: any) => typeof style?.left === 'string' && typeof style.width === 'number').left;
+    });
+    expect(new Set(markers).size).toBe(2);
   } finally { act(() => tree.unmount()); }
 });
 
@@ -76,6 +98,11 @@ test('the repeating bank count is per calendar day with missing observations pre
   act(() => { tree = Renderer.create(<MovementCalendar payload={payload} section="Savings" />); });
   try {
     expect(JSON.stringify(tree.toJSON())).toContain('Distinct banks');
+    const targets = tree.root.findAllByType(TouchTarget);
+    const weekTargets = targets.filter((node: any) => node.props.testID?.startsWith('movement-week-'));
+    expect(weekTargets).toHaveLength(4);
+    for (const target of weekTargets) expect(target.props.contentStyle.alignItems).toBe('stretch');
+    expect(targets.at(-1).props.contentStyle.alignItems).toBe('center');
   } finally { act(() => tree.unmount()); }
 });
 
@@ -90,7 +117,9 @@ test('sensitivity excludes historical interest and hides incomplete or zero diff
   let tree: any;
   act(() => { tree = Renderer.create(<ProjectionSensitivity result={result} />); });
   try {
-    act(() => tree.root.findAllByType(TouchTarget)[2].props.onPress());
+    const targets = tree.root.findAllByType(TouchTarget);
+    for (const target of targets) expect(target.props.contentStyle.alignItems).toBe('stretch');
+    act(() => targets[2].props.onPress());
     expect(JSON.stringify(tree.toJSON())).toContain('$65.00');
   } finally { act(() => tree.unmount()); }
 });

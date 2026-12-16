@@ -189,6 +189,7 @@ test('coverage follows the product page when fees and features come from admitte
   try {
     const cells = tree.root.findAllByType(TouchTarget);
     expect(cells[2]!.props.accessibilityLabel).toBe('Fees · Observed');
+    for (const cell of cells) expect(cell.props.contentStyle.alignItems).toBe('stretch');
     expect(cells[5]!.props.accessibilityLabel).toBe('Features · Observed');
     expect(cells[1]!.props.accessibilityLabel).toBe('Constraints · Missing evidence');
   } finally { act(() => tree.unmount()); }
@@ -202,6 +203,7 @@ test('fee stage selection follows original indexes, never totals duplicate refer
   try {
     const cells = tree.root.findAllByType(TouchTarget);
     expect(cells[0]!.props.accessibilityLabel).toBe('Opening costs · 2');
+    for (const cell of cells) expect(cell.props.contentStyle.alignItems).toBe('stretch');
     expect(cells[1]!.props.accessibilityLabel).toBe('Moving costs · Unknown');
     expect(cells[1]!.props.disabled).toBe(true);
     act(() => cells[0]!.props.onPress());
