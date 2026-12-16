@@ -1,0 +1,259 @@
+[
+ {
+  "label": "Navigate up",
+  "flags": "tap",
+  "at": [
+   56,
+   141
+  ]
+ },
+ {
+  "label": "Disability Support",
+  "at": [
+   318,
+   142
+  ]
+ },
+ {
+  "label": "Share",
+  "flags": "tap",
+  "at": [
+   540,
+   141
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   640,
+   141
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   795
+  ]
+ },
+ {
+  "label": "Disability Support",
+  "at": [
+   414,
+   269
+  ]
+ },
+ {
+  "label": "bankWAW",
+  "at": [
+   72,
+   337
+  ]
+ },
+ {
+  "label": "bankWAW",
+  "flags": "tap",
+  "at": [
+   204,
+   341
+  ]
+ },
+ {
+  "label": "bankWAW",
+  "at": [
+   204,
+   313
+  ]
+ },
+ {
+  "label": "Savings accounts",
+  "at": [
+   414,
+   409
+  ]
+ },
+ {
+  "label": "Rate",
+  "at": [
+   360,
+   529
+  ]
+ },
+ {
+  "label": "0.0100%",
+  "id": "selected-offer-rate",
+  "at": [
+   360,
+   597
+  ]
+ },
+ {
+  "label": "Bank updated 17 Nov 2025 · Checked 16 Dec 2026",
+  "at": [
+   360,
+   677
+  ]
+ },
+ {
+  "label": "Save",
+  "flags": "tap",
+  "at": [
+   190,
+   827
+  ]
+ },
+ {
+  "label": "Save",
+  "at": [
+   217,
+   828
+  ]
+ },
+ {
+  "label": "Calculate",
+  "flags": "tap",
+  "at": [
+   530,
+   827
+  ]
+ },
+ {
+  "label": "Calculate",
+  "at": [
+   531,
+   827
+  ]
+ },
+ {
+  "label": "Hide Rate details",
+  "flags": "tap",
+  "at": [
+   360,
+   1053
+  ]
+ },
+ {
+  "label": "Rate details",
+  "at": [
+   328,
+   1053
+  ]
+ },
+ {
+  "label": "Rate type",
+  "at": [
+   164,
+   1153
+  ]
+ },
+ {
+  "label": "Variable",
+  "at": [
+   504,
+   1153
+  ]
+ },
+ {
+  "label": "Term",
+  "at": [
+   164,
+   1205
+  ]
+ },
+ {
+  "label": "Not applicable",
+  "at": [
+   504,
+   1205
+  ]
+ },
+ {
+  "label": "Balance",
+  "at": [
+   164,
+   1257
+  ]
+ },
+ {
+  "label": "Unknown",
+  "at": [
+   504,
+   1257
+  ]
+ },
+ {
+  "label": "Interest paid",
+  "at": [
+   164,
+   1309
+  ]
+ },
+ {
+  "label": "Unknown",
+  "at": [
+   504,
+   1309
+  ]
+ },
+ {
+  "label": "Availability",
+  "at": [
+   164,
+   1361
+  ]
+ },
+ {
+  "label": "Restricted · Pensioners · Eligibility unverified",
+  "at": [
+   504,
+   1367
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap,sel",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]

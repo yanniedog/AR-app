@@ -1,0 +1,394 @@
+[
+ {
+  "label": "Market",
+  "at": [
+   360,
+   149
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   672,
+   149
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   803
+  ]
+ },
+ {
+  "label": "Show Customer benefit",
+  "flags": "tap",
+  "at": [
+   360,
+   108
+  ]
+ },
+ {
+  "label": "Recent movements",
+  "at": [
+   269,
+   176
+  ]
+ },
+ {
+  "label": "16 Dec 2026",
+  "at": [
+   269,
+   200
+  ]
+ },
+ {
+  "label": "Share",
+  "id": "market-changes-share",
+  "flags": "tap",
+  "at": [
+   605,
+   198
+  ]
+ },
+ {
+  "label": "Share",
+  "at": [
+   631,
+   185
+  ]
+ },
+ {
+  "label": "Last 7 days · 2 banks · ↑ 1 · ↓ 0 · Mixed 1",
+  "id": "market-pulse",
+  "at": [
+   360,
+   255
+  ]
+ },
+ {
+  "label": "Daily movements",
+  "at": [
+   360,
+   315
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   461
+  ]
+ },
+ {
+  "label": "10 Dec 2026 · ↑ 1 · ↓ 0 · Mixed 0 · Partial",
+  "flags": "tap",
+  "at": [
+   80,
+   461
+  ]
+ },
+ {
+  "label": "10",
+  "at": [
+   80,
+   531
+  ]
+ },
+ {
+  "label": "11 Dec 2026 · ↑ 0 · ↓ 0 · Mixed 1 · Partial",
+  "flags": "tap,sel",
+  "at": [
+   176,
+   461
+  ]
+ },
+ {
+  "label": "11",
+  "at": [
+   176,
+   531
+  ]
+ },
+ {
+  "label": "12 Dec 2026 · Unavailable",
+  "flags": "tap",
+  "at": [
+   272,
+   461
+  ]
+ },
+ {
+  "label": "–",
+  "at": [
+   273,
+   475
+  ]
+ },
+ {
+  "label": "12",
+  "at": [
+   272,
+   531
+  ]
+ },
+ {
+  "label": "13 Dec 2026 · Unavailable",
+  "flags": "tap",
+  "at": [
+   368,
+   461
+  ]
+ },
+ {
+  "label": "–",
+  "at": [
+   369,
+   475
+  ]
+ },
+ {
+  "label": "13",
+  "at": [
+   368,
+   531
+  ]
+ },
+ {
+  "label": "14 Dec 2026 · Unavailable",
+  "flags": "tap",
+  "at": [
+   464,
+   461
+  ]
+ },
+ {
+  "label": "–",
+  "at": [
+   465,
+   475
+  ]
+ },
+ {
+  "label": "14",
+  "at": [
+   464,
+   531
+  ]
+ },
+ {
+  "label": "15 Dec 2026 · Unavailable",
+  "flags": "tap",
+  "at": [
+   560,
+   461
+  ]
+ },
+ {
+  "label": "–",
+  "at": [
+   561,
+   475
+  ]
+ },
+ {
+  "label": "15",
+  "at": [
+   560,
+   531
+  ]
+ },
+ {
+  "label": "16 Dec 2026 · Unavailable",
+  "flags": "tap",
+  "at": [
+   648,
+   461
+  ]
+ },
+ {
+  "label": "–",
+  "at": [
+   657,
+   475
+  ]
+ },
+ {
+  "label": "16",
+  "at": [
+   656,
+   531
+  ]
+ },
+ {
+  "label": "11 Dec 2026 · ↑ 0 · ↓ 0 · Mixed 1 · Partial",
+  "at": [
+   360,
+   603
+  ]
+ },
+ {
+  "label": "Northern Inland Credit Union Limited · Mixed · Home loans · Average +10.7 bps · 7/14 products · 11 Dec 2026 · Median 6.5",
+  "flags": "tap",
+  "at": [
+   360,
+   779
+  ]
+ },
+ {
+  "label": "Northern Inland Credit Union Limited",
+  "at": [
+   64,
+   691
+  ]
+ },
+ {
+  "label": "Northern Inland Credit Union Limited",
+  "at": [
+   263,
+   731
+  ]
+ },
+ {
+  "label": "Average +10.7 bps",
+  "at": [
+   555,
+   683
+  ]
+ },
+ {
+  "label": "Mixed · Home loans · 11 Dec 2026",
+  "at": [
+   404,
+   831
+  ]
+ },
+ {
+  "label": "7/14 products",
+  "at": [
+   209,
+   879
+  ]
+ },
+ {
+  "label": "Median 6.54% → 6.59%",
+  "at": [
+   542,
+   879
+  ]
+ },
+ {
+  "label": "Greater Bank · Increase · Home loans · Average +5.0 bps · 2/56 products · 10 Dec 2026 · Median 6.74% → 6.74%",
+  "flags": "tap",
+  "at": [
+   360,
+   1044
+  ]
+ },
+ {
+  "label": "Greater Bank",
+  "at": [
+   64,
+   1004
+  ]
+ },
+ {
+  "label": "Greater Bank",
+  "at": [
+   272,
+   996
+  ]
+ },
+ {
+  "label": "Average +5.0 bps",
+  "at": [
+   564,
+   996
+  ]
+ },
+ {
+  "label": "Increase · Home loans · 10 Dec 2026",
+  "at": [
+   404,
+   1048
+  ]
+ },
+ {
+  "label": "2/56 products",
+  "at": [
+   209,
+   1096
+  ]
+ },
+ {
+  "label": "Median 6.74% → 6.74%",
+  "at": [
+   542,
+   1096
+  ]
+ },
+ {
+  "label": "Show more",
+  "flags": "tap",
+  "at": [
+   360,
+   1200
+  ]
+ },
+ {
+  "label": "Show more",
+  "at": [
+   361,
+   1201
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap,sel",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "sel",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]
