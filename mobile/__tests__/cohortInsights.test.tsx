@@ -112,6 +112,17 @@ test('the repeating bank count is per calendar day with missing observations pre
   } finally { act(() => tree.unmount()); }
 });
 
+test('an older excluded gap leaves subsequent complete weeks measurable', () => {
+  const dates = ['2026-11-26', '2026-11-28', '2026-11-29', '2026-11-30', '2026-12-01',
+    '2026-12-02', '2026-12-03', '2026-12-04', '2026-12-05'];
+  const payload: BankInsightsPayload = { schema_version: 1, banks: {}, run_date: dates[8]!, run_dates: dates,
+    events: [], eventLedgerComplete: false, excludedGapEventDates: ['2026-11-28'] };
+  expect(movementWeeks(payload, 'Savings').at(-1)).toMatchObject({ complete: 7, banks: 0 });
+  expect(marketPulse(payload, 7, ['Savings'])).toMatchObject({ windowComplete: true, banksMoved: 0 });
+  expect(marketPulse(payload, 8, ['Savings'])).toMatchObject({ windowComplete: false });
+  expect(movementWeeks({ ...payload, excludedGapEventDates: [] }, 'Savings').at(-1)).toMatchObject({ complete: 0 });
+});
+
 test('the pulse, calendar and share use the same seven dates and distinct providers across a month boundary', () => {
   const dates = ['2026-11-28', '2026-11-29', '2026-11-30', '2026-12-01', '2026-12-02',
     '2026-12-03', '2026-12-04', '2026-12-05'];

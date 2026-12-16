@@ -2,6 +2,7 @@ import type { BankHistoryPoint, SectionKey } from '../types';
 import { consecutiveDays, dailyPredecessor, isValidCalendarDate } from '../lib/calendarDate';
 import { parseYmd } from './bankHistoryTransform';
 import {
+  bankEventWindowCovered,
   DAY_MS,
   type BankInsightsPayload,
   type BankMoveDir,
@@ -311,12 +312,11 @@ export function movementWindow(payload: BankInsightsPayload, days: number) {
   const windowStart = first.toISOString().slice(0, 10);
   if (!isValidCalendarDate(windowStart)) return null;
   const completeDays = new Set<string>();
-  if (payload.eventLedgerComplete === true) {
-    const dates = payload.run_dates;
-    for (let i = Math.max(1, dates.length - days); i < dates.length; i++) {
-      const date = dates[i]!;
-      if (date >= windowStart && date <= windowEnd && consecutiveDays(dates[i - 1]!, date)) completeDays.add(date);
-    }
+  const dates = payload.run_dates;
+  for (let i = Math.max(1, dates.length - days); i < dates.length; i++) {
+    const date = dates[i]!;
+    if (date >= windowStart && date <= windowEnd && consecutiveDays(dates[i - 1]!, date) &&
+        bankEventWindowCovered(payload, date, date)) completeDays.add(date);
   }
   return { windowStart, windowEnd, completeDays };
 }
