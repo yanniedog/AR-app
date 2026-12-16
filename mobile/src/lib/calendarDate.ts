@@ -13,3 +13,17 @@ export function isValidCalendarDate(value: unknown): value is string {
     && parsed.getUTCMonth() === month - 1
     && parsed.getUTCDate() === day;
 }
+
+/** Publication dates are calendar days, independent of local DST offsets. */
+export function consecutiveDays(before: string, after: string): boolean {
+  return isValidCalendarDate(before) && isValidCalendarDate(after) &&
+    Date.parse(after) - Date.parse(before) === 86_400_000;
+}
+
+/** Ambiguous or unordered dates cannot identify a unique preceding observation. */
+export function dailyPredecessor(dates: readonly string[], target: string): number {
+  const i = dates.indexOf(target);
+  return i > 0 && consecutiveDays(dates[i - 1], target) &&
+    dates.lastIndexOf(target) === i && dates.indexOf(dates[i - 1]) === i - 1 &&
+    dates.lastIndexOf(dates[i - 1]) === i - 1 ? i - 1 : -1;
+}

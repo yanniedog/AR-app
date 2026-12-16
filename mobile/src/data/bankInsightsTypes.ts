@@ -55,8 +55,19 @@ export interface BankInsightsPayload {
   events: BankRateEvent[];
   /** False/absent means absence of a move cannot establish a complete event ledger. */
   eventLedgerComplete?: boolean;
+  /** Only present when all excluded events ended at confirmed calendar gaps. */
+  excludedGapEventDates?: string[];
   /** Optional precomputed pass-through summaries (may be empty early in the ledger). */
   behaviour?: Partial<Record<SectionKey, BehaviourSectionSummary>>;
+}
+
+/** Window callers also prove their own baseline and daily provider coverage.
+ * Never grant whole-ledger completeness for an excluded comparison. */
+export function bankEventWindowCovered(payload: BankInsightsPayload, start: string, end: string): boolean {
+  if (payload.eventLedgerComplete === true) return true;
+  const excluded = payload.excludedGapEventDates;
+  return payload.eventLedgerComplete === false && !!excluded?.length &&
+    excluded.every(date => date < start || date > end);
 }
 
 /** Shared constants for bank-history move / pass-through scoring. */
