@@ -84,10 +84,11 @@ export function DisclosureMap({ context, row: selection, section, attributes }: 
         {rule.bank === 'bcu' || rule.bank === 'pn' ? <Fact label="Primary member" result="Linked at month end" /> : null}
         {rule.from === 14 ? <Fact label="Ages 14–17" result="Monthly criteria waived" /> : null}
         <Fact label={rule.bank === 'gsb' ? 'Before final day' : 'Month end'} result={rule.bank === 'boq' ? 'Following month' : 'Same month'} />
-      </> : scoped ? <>
+      </> : null}
+      {scoped && (source?.rule || !rule) ? <>
         {signals.filter(([key]) => scoped.signals.includes(key) && !covered(key, measured)).map(([key, label]) =>
           <Fact key={key} label={label} result="Review required" />)}
-      </> : contextHints ? <>
+      </> : !source?.rule && !rule && contextHints ? <>
         <Fact label="Product only" result="Review required" />
         {signals.filter(([key]) => contextHints.signals.includes(key)).map(([key, label]) =>
           <Fact key={key} label={label} result="Unverified" />)}

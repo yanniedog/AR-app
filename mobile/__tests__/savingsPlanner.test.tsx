@@ -29,10 +29,11 @@ type Tree = ReactTestRenderer & { root: {
 
 jest.mock('../src/theme/ThemeProvider', () => ({ useTheme: () => jest.requireActual('../src/theme/theme').lightTheme }));
 jest.mock('../src/hooks/useReducedMotion', () => ({ useReducedMotion: () => true }));
+jest.mock('../src/components/ExternalLinkConfirmation', () => ({ useTrustedExternalUrl: () => ({ requestExternalUrl: jest.fn() }) }));
 jest.mock('../src/lib/nav', () => ({ openProduct: jest.fn() }));
 jest.mock('../src/lib/nextIngest', () => ({ ...jest.requireActual('../src/lib/nextIngest'), hobartCalendarDate: jest.fn(() => '2026-12-16') }));
 
-function fixture() {
+function fixture(myState = false) {
   const base = rateConditionFixture();
   const day = '2026-12-16';
   const row: RateRow = {
@@ -43,6 +44,11 @@ function fixture() {
     balance_min: '0', balance_max: '50000',
     term: 'If Bonus Criteria ($1000 deposited per month + 5 eligible transactions) met. Otherwise only base rate (0.05%) will apply.',
   };
+  if (myState) Object.assign(row, {
+    provider: 'MyState Bank', product_name: 'Bonus Saver', product_id: 'f2c94853-abb7-4c8e-ae43-66427d186380',
+    product_key: 'MyState Bank|f2c94853-abb7-4c8e-ae43-66427d186380|TRANS_AND_SAVINGS_ACCOUNTS|Bonus Saver',
+    term: 'Growing balance',
+  });
   const manifest = { ...base.manifest, run_date: day };
   const coverage: DecisionCoverage = { observed_on: day, provider_observations: [{ brand_name: row.provider, state: 'complete' }] };
   const { core, integrity: coreIntegrity } = normalizeCoreWithIntegrity({
@@ -54,6 +60,15 @@ function fixture() {
     links: { terms: 'https://www.boq.com.au/personal/bank-and-save/future-saver' } },
     links: { terms: 'https://www.boq.com.au/personal/bank-and-save/future-saver' },
     eligibility: [{ label: 'MIN_AGE', value: '14' }, { label: 'MAX_AGE', value: '35' }] } as unknown as ProductDetail;
+  if (myState) {
+    const links = { overview: 'https://mystate.com.au/bank-accounts/saving-accounts/bonus-saver-account/' };
+    Object.assign(detail.standardized!, { links, identity: { name: row.product_name, productId: row.product_id,
+      provider: row.provider, productCategory: 'TRANS_AND_SAVINGS_ACCOUNTS', isTailored: false, dataset: 'Savings' } });
+    Object.assign(detail, { links, eligibility: [], decisionFacts: {
+      version: 1, coverage: {}, feeRefs: {}, bonus: [{ rateIndex: row.rate_index, state: 'review',
+        signals: ['growth'], sources: [], depositCents: [] }],
+    } });
+  }
   const details = bindVerifiedDetails({ schema_version: 1, run_date: day, products: { [row.product_key]: detail } },
     manifest.files.details.sha256);
   const exact = core.sections.Savings.rates[0]!;
@@ -329,5 +344,16 @@ test('product evidence cells distinguish a missing fee list from eligibility evi
     expect(cells[2]!.props.accessibilityLabel).toBe('Fees · Missing evidence');
     act(() => cells[2]!.props.onPress());
     expect(tree.root.findAllByType(TouchTarget)[2]!.props.accessibilityState.selected).toBe(true);
+  } finally { act(() => tree.unmount()); }
+});
+
+test('a reviewed MyState rule keeps the unmeasured rate-specific growth condition visible', () => {
+  const { context, items } = fixture(true);
+  let tree!: Tree;
+  act(() => { tree = TestRenderer.create(<DisclosureMap context={context} row={items[0]!.row} section="Savings" />) as Tree; });
+  try {
+    expect(tree.root.findAllByProps({ testID: 'bank-rule' }).length).toBeGreaterThan(0);
+    expect(tree.root.findAllByType(Fact).map(f => f.props)).toContainEqual(
+      expect.objectContaining({ label: 'Growth condition', result: 'Review required' }));
   } finally { act(() => tree.unmount()); }
 });
