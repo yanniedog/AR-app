@@ -6,6 +6,7 @@ import unittest
 from unittest.mock import patch
 from subprocess import CompletedProcess
 
+from deposit_offer_evidence import decode
 from cdr_rate_terms import payment_identity, payment_state
 
 inventory = importlib.import_module("deposit-inventory")
@@ -166,3 +167,108 @@ class DisclosureScopeTests(unittest.TestCase):
                 with self.assertRaises(RuntimeError):
                     catalogue.live_bytes("https://prd.tcu.com.au")
                 self.assertEqual(fetch.call_count, len(codes))
+
+
+class DepositBindingTests(unittest.TestCase):
+    def setUp(self):
+        directory = Path(__file__).parents[2] / "__tests__/fixtures/rateConditions"
+        prefix = "macquarie-digital-2026-09-15"
+        self.wire = (directory / (prefix + ".json")).read_bytes()
+        self.product = json.loads(self.wire)["data"]
+        self.explicit, self.packed, self.conditions = (
+            json.loads((directory / f"{prefix}.{name}.json").read_bytes())
+            for name in ("offers", "packed", "rate-conditions"))
+        first = self.product["depositRates"][0]
+        self.row = dict(product_key=self.product["productId"], product_id=self.product["productId"],
+                        product_name=self.product["name"], provider=self.product["brand"],
+                        last_updated=self.product["lastUpdated"], rate_index=1,
+                        rate=first["rate"], term=first["additionalValue"],
+                        interest_payment="at_maturity", rate_type=first["depositRateType"])
+
+    def report(self, evidence, *, wire=None, copies=1):
+        catalogue = importlib.import_module("deposit-catalogue")
+        detail = {"offerEvidence": evidence, "rateConditions": self.conditions}
+        core = {"run_date": "2026-09-15", "sections": {
+            "Savings": {"rates": []}, "TD": {"rates": [self.row] * copies}}}
+        with patch.object(catalogue, "product_url", return_value="https://example.org"):
+            return catalogue.report(core, [], lambda url: wire or self.wire, {self.row["product_key"]: detail})
+
+    def test_explicit_and_dense_receipts_bind_the_actual_response(self):
+        self.assertEqual(decode(self.explicit), decode(self.packed))
+        explicit = self.report(self.explicit)
+        self.assertEqual(explicit, self.report(self.packed))
+        row, = explicit["observations"]
+        self.assertEqual((row["binding"], row["rate"]), ("matches", "matches"))
+        self.assertEqual(row["sourceBinding"]["rateSourcePointer"], "/data/depositRates/0")
+        self.assertEqual(row["sourceBinding"]["tierCount"], 1)
+        self.assertEqual(row["matchedDisplayedOffer"]["revision"], "same")
+
+    def test_reordered_or_invalid_data_cannot_use_the_legacy_digest(self):
+        entries = self.packed["entries"]
+        band = entries[0][3][0]
+        for target, key, value in (
+            (self.packed, "schemaVersion", True), (self.packed, "count", len(entries) - 1),
+            (self.packed, "sourceSha256", "0"*64), (self.packed, "path", "/data/lendingRates"),
+            (entries[0], 0, False), (entries[0], 2, True), (band, 0, 1), (band, 1, 32),
+            (entries[0][1], 0, 512), (entries, 0, entries[1]),
+            (self.explicit["entries"][0], "tiers", None),
+            (self.explicit["entries"][0], "rateIndex", True),
+            (self.explicit["entries"][0]["tiers"][0], "tierSourcePointer", "/data/depositRates/1/tiers/0"),
+        ):
+            with self.subTest(key=key, value=value):
+                envelope = self.explicit if key in ("tiers", "rateIndex", "tierSourcePointer") else self.packed
+                old, target[key] = target[key], value
+                try:
+                    observed, = self.report(envelope)["observations"]
+                    self.assertEqual(observed["binding"], "unverified")
+                    self.assertEqual(observed["rate"], "unverified")
+                    self.assertEqual(observed["matchedDisplayedOffer"]["revision"], "unverified")
+                finally:
+                    target[key] = old
+
+    def test_inconsistent_sibling_disclosure_blocks_the_whole_mapping(self):
+        self.packed["entries"][-1][3][0][2] = self.packed["entries"][0][3][0][2]
+        report = self.report(self.packed)
+        self.assertEqual(report["status"], "FAIL")
+        row, = report["observations"]
+        self.assertEqual(row["binding"], "differs")
+        self.assertEqual(row["matchedDisplayedOffer"]["state"], "unverified")
+
+    def test_agreeing_metadata_cannot_hide_an_altered_rate(self):
+        self.packed["entries"][0][1][1] = self.packed["entries"][-1][1][1]
+        report = self.report(self.packed)
+        self.assertEqual(report["differences"], 1)
+        self.assertEqual(report["unverifiedRateRows"], 1)
+
+    def test_original_index_is_not_the_filtered_ordinal(self):
+        root = "/data/depositRates"
+        self.explicit["invalidRatePointers"] = [root + "/0"]
+        for i, entry in enumerate(self.explicit["entries"], 1):
+            entry["rateSourcePointer"] = f"{root}/{i}"
+            entry["tiers"][0]["tierSourcePointer"] = f"{root}/{i}/tiers/0"
+        self.assertEqual(decode(self.explicit)[1][0][0], root + "/1")
+        self.assertEqual(self.report(self.explicit)["differences"], 1)
+
+    def test_reused_ordinal_never_confirms_duplicate_rows(self):
+        report = self.report(self.packed, copies=2)
+        self.assertEqual(report["unconfirmedSourceRevisionRows"], 2)
+        self.assertEqual(report["unverifiedRateRows"], 2)
+
+    def test_changed_order_reports_both_new_position_and_conflicting_terms(self):
+        self.product["depositRates"].reverse()
+        wire = json.dumps({"data": self.product}).encode()
+        report = self.report(self.packed, wire=wire)
+        row, = report["observations"]
+        self.assertEqual(report["differences"], 1)
+        self.assertEqual(row["binding"], "unverified")
+        self.assertEqual(row["matchedDisplayedOffer"]["revision"], "different")
+        self.assertIn("term", row["positionDifferences"])
+        self.assertEqual(row["sourceBinding"]["projectedIndex"], len(self.product["depositRates"]))
+
+    def test_same_numeric_amount_preserves_significant_digits_and_missing_fields(self):
+        first = self.packed["entries"][0][3][0]
+        first[2] += ".00"
+        self.assertEqual(self.report(self.packed)["observations"][0]["binding"], "matches")
+        for changed in (first[2] + "000000000001", "", None):
+            first[2] = changed
+            self.assertEqual(self.report(self.packed)["observations"][0]["binding"], "differs")
