@@ -14,11 +14,13 @@ import { noDataErrorMessage, readValidatedHistoryBanks } from './storeHelpers';
 import { SECTION_ORDER } from '../constants';
 import type { CorePayload } from '../types';
 import { normalizeProductHistoryPayload } from './productHistory';
+import { afterFirstValue } from '../lib/firstValue';
 import { bootMark } from '../lib/bootTrace';
 import {
   clearSuitabilityIndex,
   closeSuitabilityGateUntilRebuild,
   hydrateSuitabilityIndex,
+  openProjectedBrowseGate,
 } from './suitabilityIndex';
 
 function reportSuitabilityExclusions(core: CorePayload | null | undefined): void {
@@ -31,7 +33,7 @@ function deferSuitabilityReport(core: CorePayload, get: StoreGet): void {
   // Jest tears its RN module registry down immediately after assertions; do
   // not leave a diagnostic-only InteractionManager continuation behind.
   if (process.env.NODE_ENV === 'test') return;
-  void yieldToUi().then(() => {
+  void afterFirstValue().then(() => yieldToUi()).then(() => {
     if (get().core?.run_date === core.run_date) reportSuitabilityExclusions(core);
   });
 }
@@ -66,39 +68,6 @@ export function createBootstrapActions(
         // forbids shipping product datasets, so sample bytes stay on disk only
         // and never become the painted edition.
         const bundle = cachedBundle?.meta.source === 'sample' ? null : cachedBundle;
-        const [rawCachedSearch, cachedOptionalMeta, cachedHistory, cachedProductHistory, cachedPreviousRateEdition] = await Promise.all([
-          effectiveDeepSearch(prefs) ? cache.readSearchIndex() : Promise.resolve(null),
-          effectiveDeepSearch(prefs) ? cache.readOptionalMeta() : Promise.resolve(null),
-          effectiveHistoryRibbon(prefs) ? readValidatedHistoryBanks() : Promise.resolve(null),
-          // Bank insights are free, but remain screen-lazy so first paint does
-          // not hydrate product history unless the user enabled history charts.
-          effectiveHistoryRibbon(prefs)
-            ? cache.readProductHistory().then((raw) => {
-                const normalized = normalizeProductHistoryPayload(raw);
-                if (!normalized) return null;
-                // Only hydrate when the cache matches today's core — a killed
-                // mid-refresh must not show yesterday's product series.
-                const coreSha = bundle?.meta.coreSha ?? '';
-                const runOk = normalized.run_date === bundle?.core.run_date;
-                const shaOk = !!coreSha && normalized.core_sha === coreSha;
-                return runOk && shaOk ? normalized : null;
-              })
-            : Promise.resolve(null),
-          cache.readPreviousRateEdition(),
-        ]);
-        const searchAsset = bundle?.meta.manifest.files.search_index;
-        const cachedSearch =
-          rawCachedSearch &&
-          bundle &&
-          searchAsset &&
-          rawCachedSearch.run_date === bundle.core.run_date &&
-          cachedOptionalMeta?.coreSha === bundle.meta.coreSha &&
-          cachedOptionalMeta.searchIndexSha === searchAsset.sha256
-            ? rawCachedSearch
-            : null;
-        if (rawCachedSearch && !cachedSearch) {
-          debugLog.warn('store', 'ignoring search index that does not match the cached core revision');
-        }
         if (bundle) {
           debugLog.info('store', `cache hit run_date=${bundle.core.run_date} source=${bundle.meta.source}`);
           clearSuitabilityIndex();
@@ -107,12 +76,11 @@ export function createBootstrapActions(
             bundle.meta.coreSha,
             bundle.meta.manifest.files.details.sha256,
           );
+          const selectedHead = selectedProductEvidenceHead(bundle.meta.historyDatesIndex, bundle.meta.manifest);
           if (!suitabilityIndex) {
-            // A fresh core can reach disk before its exact details-derived
-            // suitability index. Never expose the core-only fallback during
-            // that startup window: eligibility-only restrictions would appear
-            // on Home until the background details warm completed.
             closeSuitabilityGateUntilRebuild();
+            if (selectedHead && bundle.meta.coreSha === bundle.meta.manifest.files.core.sha256 &&
+                openProjectedBrowseGate(bundle.core, bundle.integrity, bundle.meta.manifest)) bootMark('browse-ready');
           }
           set({
             core: bundle.core,
@@ -121,19 +89,17 @@ export function createBootstrapActions(
               ? { status: 'sample', data: bundle.integrity }
               : { status: 'cached', data: bundle.integrity },
             manifest: bundle.meta.manifest,
-            productEvidenceHead: selectedProductEvidenceHead(bundle.meta.historyDatesIndex, bundle.meta.manifest),
-            previousRateEdition: cachedPreviousRateEdition && cachedPreviousRateEdition.runDate < bundle.core.run_date
-              ? cachedPreviousRateEdition
-              : undefined,
+            productEvidenceHead: selectedHead,
+            previousRateEdition: undefined,
             source: bundle.meta.source,
             status: 'ready',
             error: null,
             bankRateHistoryLoading: true,
-            ...(cachedSearch
-              ? { searchIndex: cachedSearch, searchIndexStatus: 'ready' as const, searchIndexError: null }
-              : { searchIndexStatus: 'idle' as const, searchIndexError: null }),
-            ...(cachedHistory ? { historyBanks: cachedHistory } : {}),
-            productHistory: cachedProductHistory,
+            searchIndexStatus: 'idle',
+            searchIndex: null,
+            searchIndexError: null,
+            historyBanks: null,
+            productHistory: null,
           });
           bootMark('core-ready');
           debugLog.info('store', `cached core ready elapsed_ms=${Date.now() - started}`);
@@ -149,12 +115,66 @@ export function createBootstrapActions(
             // so the normal refresh warm safely coalesces.
             void (async () => {
               await yieldToPaintFrames(2);
-              if (get().core?.run_date !== bundle.core.run_date) return;
+              if (get().core !== bundle.core || get().manifest !== bundle.meta.manifest) return;
               await get().ensureDetails({ force: true });
             })();
           }
           // Defer diagnostics so the first paint is not blocked by ~3.6k regex scans.
           deferSuitabilityReport(bundle.core, get);
+
+          // Make the current edition interactive before reading any optional
+          // cache. Keep refresh behind the predecessor read so it cannot drop
+          // an adjacent edition's movement evidence.
+          await afterFirstValue(2500);
+          if (get().core !== bundle.core || get().manifest !== bundle.meta.manifest) return;
+          try {
+            const [rawCachedSearch, cachedOptionalMeta, cachedHistory, cachedProductHistory, cachedPreviousRateEdition] = await Promise.all([
+              effectiveDeepSearch(prefs) ? cache.readSearchIndex() : Promise.resolve(null),
+              effectiveDeepSearch(prefs) ? cache.readOptionalMeta() : Promise.resolve(null),
+              effectiveHistoryRibbon(prefs) ? readValidatedHistoryBanks(() =>
+                get().core === bundle.core && get().manifest === bundle.meta.manifest && !get().historyBanks) : Promise.resolve(null),
+              // Bank insights are free, but remain screen-lazy so first paint does
+              // not hydrate product history unless the user enabled history charts.
+              effectiveHistoryRibbon(prefs)
+                ? cache.readProductHistory().then((raw) => {
+                    const normalized = normalizeProductHistoryPayload(raw);
+                    if (!normalized) return null;
+                    // Only hydrate when the cache matches today's core — a killed
+                    // mid-refresh must not show yesterday's product series.
+                    const coreSha = bundle.meta.coreSha ?? '';
+                    const runOk = normalized.run_date === bundle.core.run_date;
+                    const shaOk = !!coreSha && normalized.core_sha === coreSha;
+                    return runOk && shaOk ? normalized : null;
+                  })
+                : Promise.resolve(null),
+              cache.readPreviousRateEdition(),
+            ]);
+            const searchAsset = bundle.meta.manifest.files.search_index;
+            const cachedSearch =
+              rawCachedSearch &&
+              searchAsset &&
+              rawCachedSearch.run_date === bundle.core.run_date &&
+              cachedOptionalMeta?.coreSha === bundle.meta.coreSha &&
+              cachedOptionalMeta.searchIndexSha === searchAsset.sha256
+                ? rawCachedSearch
+                : null;
+            if (rawCachedSearch && !cachedSearch) {
+              debugLog.warn('store', 'ignoring search index that does not match the cached core revision');
+            }
+            const live = get();
+            if (live.core !== bundle.core || live.manifest !== bundle.meta.manifest) return;
+            set({
+              ...(cachedPreviousRateEdition && cachedPreviousRateEdition.runDate < bundle.core.run_date &&
+                !live.previousRateEdition ? { previousRateEdition: cachedPreviousRateEdition } : {}),
+              ...(cachedSearch && !live.searchIndex && live.searchIndexStatus === 'idle' && effectiveDeepSearch(live.prefs)
+                ? { searchIndex: cachedSearch, searchIndexStatus: 'ready' as const, searchIndexError: null } : {}),
+              ...(cachedHistory && !live.historyBanks && effectiveHistoryRibbon(live.prefs) ? { historyBanks: cachedHistory } : {}),
+              ...(cachedProductHistory && !live.productHistory && effectiveHistoryRibbon(live.prefs)
+                ? { productHistory: cachedProductHistory } : {}),
+            });
+          } catch (error) {
+            debugLog.warn('store', `optional startup cache unavailable: ${String(error)}`);
+          }
         } else {
           set({ status: 'idle', error: null });
           if (!opts.skipRefresh) {

@@ -1614,7 +1614,7 @@ export default function RatesWorkspace() {
   }, isFocused);
 
   const invalidMortgageField = section === 'Mortgage' ? invalidMortgageComparisonField(mortgageInputs) : null;
-  if (!core || intentPending) return <ScreenSkeleton />;
+  if (intentPending) return <ScreenSkeleton />;
   const filterCount = availability === 'unlisted' ? filters.providers.length : activeFilterCount(effectiveFilters);
   // Home-loan purpose and repayment are comparison criteria, restored by Clear all, so they never count here.
   const clearableCount = section === 'Mortgage' && availability === 'listed'
@@ -1649,7 +1649,7 @@ export default function RatesWorkspace() {
           contentContainerStyle={{ ...screenScrollContentStyle(theme, 0, controlsWidth), paddingTop: 8, paddingBottom: 8 }}>
           <View testID="rates-task-controls" style={{ gap: 8 }}>
             <SegmentedControl options={sectionOptions} value={section} onChange={changeSection} />
-            <Row style={{ flexWrap: 'wrap', justifyContent: 'space-between' }}>
+            {core ? <Row style={{ flexWrap: 'wrap', justifyContent: 'space-between' }}>
               <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: 176 * Math.max(1, fontScale) }}>
                 <RatesObservationHeaderChips />
               </View>
@@ -1661,7 +1661,7 @@ export default function RatesWorkspace() {
                 <Ionicons name="pulse-outline" size={16} color={theme.colors.primary} />
                 <AppText variant="tiny" color="primary" weight="600">{uiLabel('Changes')}</AppText>
               </TouchTarget>
-            </Row>
+            </Row> : null}
             <Row>
               <View style={{ flex: 1 }}>
                 <SearchBar value={uiRatesQuery(task)} onChangeText={setQuery} placeholder="Search" accessibilityLabel="Search rates or banks" />
@@ -1671,6 +1671,7 @@ export default function RatesWorkspace() {
                 title={uiJoin('All published products', ' · ', uiCount(depositProductCount))}
                 onPress={() => router.push({ pathname: '/catalogue', params: { section, view: 'published' } })} /> : null}
             </Row>
+            {core ? <>
             <Row gap={2} style={{ flexWrap: 'wrap', justifyContent: 'space-between' }}>
               <IconAction icon="options" word="Filter" label={uiLabel('Filter')} badge={filterCount || undefined}
                 accessibilityLabel={filterCount ? uiJoin('Temporary filters', ' (', uiCount(filterCount), ')') : uiLabel('Temporary filters')}
@@ -1707,6 +1708,7 @@ export default function RatesWorkspace() {
             {anyFilterActive ? <Button title={clearAllTitle} variant="secondary" icon="close-circle-outline" onPress={clearAllFilters} /> : null}
             {searchIndexUnavailable ? <Row><AppText variant="tiny" color="textMuted">{uiLabel("Name search")}</AppText>
               {searchIndexStatus === 'error' ? <Button title="Retry search" variant="ghost" onPress={() => void ensureSearchIndex()} /> : null}</Row> : null}
+            </> : null}
           </View>
         </ScrollView>
         {/* Keep the recycler's native measurement origin at zero beneath the
@@ -1715,7 +1717,7 @@ export default function RatesWorkspace() {
           testID={section === 'Savings' && availability === 'unlisted' && catalogueDetails && manifest
             ? JSON.stringify(['unlisted-catalogue', manifest.tag, manifest.files.core.sha256, manifest.files.details.sha256, section, pagination.page])
             : undefined}>
-        <FlashList
+        {!core ? <ScreenSkeleton rows={2} /> : <FlashList
           // A details-only page is bounded to 10 or 20 cards. Recycle within that
           // page so a new footer never labels native cards from the preceding page.
           key={section === 'Savings' && availability === 'unlisted' ? `unlisted-${section}-${pagination.page}-${pageSize}` : undefined}
@@ -1845,7 +1847,7 @@ export default function RatesWorkspace() {
               </View>
             )
           }</View>}
-        />
+        />}
         </View>
       </View>
 

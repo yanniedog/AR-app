@@ -1,4 +1,5 @@
 import { cache } from './cache';
+import { fetchDatesIndexJson } from './historyDaily';
 import { prepareBankRateHistoryAfterPaint } from './storeBankRateHistory';
 import { parseHistoryDatesIndex, selectedProductEvidenceHead } from './historyDatesIndex';
 import type { PayloadProgressSnapshot } from './downloadProgress';
@@ -28,10 +29,11 @@ import type { AppState, StoreGet, StoreSet } from './storeTypes';
 import {
   closeSuitabilityGateUntilRebuild,
   getSuitabilityIndex,
+  openProjectedBrowseGate,
   rebuildAndInstallSuitabilityIndex,
   suitabilityIndexMatches,
 } from './suitabilityIndex';
-import { mergeOptionalManifestFiles, OPTIONAL_MANIFEST_KEYS, resolveFinalizedManifest } from './ingestFinalized';
+import { mergeOptionalManifestFiles, OPTIONAL_MANIFEST_KEYS, resolveFinalizedManifest, selectedRevisionManifest } from './ingestFinalized';
 import type { CorePayload, DetailsPayload, Manifest } from '../types';
 import { rbaCalendarCoverage } from './rbaCalendar';
 import { savedRatesWithAlerts } from './subscriptions';
@@ -351,7 +353,14 @@ export function createRefreshActions(set: StoreSet, get: StoreGet) {
         rbaCalendar: false,
       };
       try {
-        const rolling = await fetchManifest(undefined, onProgress);
+        const selection = await Promise.resolve().then(() => fetchDatesIndexJson()).then(
+          value => ({ value }), (error: unknown) => ({ error }),
+        );
+        const selected = 'value' in selection && selection.value?.revision_protocol === 1 ? selection.value : null;
+        // Only legacy feeds need the mutable alias. A slow or failed alias
+        // must not block an independently verified immutable edition.
+        const rolling = selected ? await selectedRevisionManifest(selected, get().manifest)
+          : await fetchManifest(undefined, onProgress);
         bootMark('manifest');
         set({ offline: false, lastCheckedAt: new Date().toISOString() });
 
@@ -365,7 +374,12 @@ export function createRefreshActions(set: StoreSet, get: StoreGet) {
           phaseComplete: false,
         });
         if (!background) await yieldToUi();
-        const resolution = await resolveFinalizedManifest(rolling, {
+        const resolution = selected ? { status: 'finalized' as const, manifest: rolling, datesIndex: selected,
+          pendingIngestRunDate: null } : await resolveFinalizedManifest(rolling, {
+          fetchIndex: async () => {
+            if ('error' in selection) throw selection.error;
+            return selection.value;
+          },
           verifiedDated: get().manifest,
         });
         bootMark('resolved');
@@ -595,6 +609,7 @@ export function createRefreshActions(set: StoreSet, get: StoreGet) {
           !!details && details.run_date === previousCore?.run_date &&
           (!previousDetailsSha || verifiedDetailsSha(details) === previousDetailsSha);
         let previousDetails = get().details;
+        let verifiedOnDisk = false;
         let previousDetailsProducts = matchesPreviousDetails(previousDetails) ? previousDetails.products ?? null : null;
         const previousIndexAllowed = notificationAllowed(previousCore, adoptionOwner, true);
         // Adjacent-offer comparisons are a product guarantee, not a notification
@@ -602,6 +617,7 @@ export function createRefreshActions(set: StoreSet, get: StoreGet) {
         if (!previousDetailsProducts && previousCore && previousSource === 'remote') {
           const cachedDetails = await cache.readDetails();
           if (matchesPreviousDetails(cachedDetails)) {
+            verifiedOnDisk = true;
             previousDetails = cachedDetails;
             previousDetailsProducts = cachedDetails.products ?? null;
             if (canAdopt() && !get().details) set({ details: cachedDetails });
@@ -678,13 +694,22 @@ export function createRefreshActions(set: StoreSet, get: StoreGet) {
         // failure cannot leave the first run without rates.
         const coldInstall = !previousCore;
         if (remote.payload_revision && !coldInstall) {
-          const downloaded = await downloadDetails(remote.files.details.url, remote.files.details.sha256, {
-            expectedBytes: remote.files.details.bytes, requireExactBytes: true,
-            maxCompressedBytes: 64 * 1024 * 1024, maxInflatedBytes: 192 * 1024 * 1024,
-          });
-          if (downloaded.details.run_date !== remote.run_date) throw new Error('Details publication date mismatch');
-          await cache.writeDetails(downloaded.compressed ?? downloaded.text, remote.files.details.sha256);
-          stagedDetails = downloaded.details;
+          // Same-day corrections often change only the core or an optional
+          // asset. Reuse verified details only with a completed disk receipt.
+          if (!repairCache && verifiedOnDisk && previousDetails && previousDetails.run_date === remote.run_date &&
+              verifiedDetailsSha(previousDetails) === remote.files.details.sha256 &&
+              meta?.detailsSha === remote.files.details.sha256 && adoptionOwner?.payload_revision &&
+              adoptionOwner.files.details.bytes === remote.files.details.bytes) {
+            stagedDetails = previousDetails;
+          } else {
+            const downloaded = await downloadDetails(remote.files.details.url, remote.files.details.sha256, {
+              expectedBytes: remote.files.details.bytes, requireExactBytes: true,
+              maxCompressedBytes: 64 * 1024 * 1024, maxInflatedBytes: 192 * 1024 * 1024,
+            });
+            if (downloaded.details.run_date !== remote.run_date) throw new Error('Details publication date mismatch');
+            await cache.writeDetails(downloaded.compressed ?? downloaded.text, remote.files.details.sha256);
+            stagedDetails = downloaded.details;
+          }
           for (const [key, file] of Object.entries(remote.files)) {
             if (key === 'core' || key === 'details') continue;
             const assetText = await downloadInflate(file.url, file.sha256, {
@@ -772,6 +797,7 @@ export function createRefreshActions(set: StoreSet, get: StoreGet) {
           // replacement core. Keep standard-only surfaces closed until the
           // post-refresh details rebuild installs the exact matching index.
           closeSuitabilityGateUntilRebuild();
+          if (coldInstall && selected && openProjectedBrowseGate(core, integrity, remote)) bootMark('browse-ready');
         }
         set({
           previousRateEdition,

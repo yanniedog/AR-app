@@ -6,8 +6,22 @@ import { selectedConstraintFixture } from '../testUtils/selectedTargetConstraint
 import type { HistoricalBankRateCatalogue } from '../src/data/historicalBankRateCatalogueWire';
 import type { RateRow } from '../src/types';
 import retainedBankRates from './fixtures/public_rates/history-rich-producer-6d33142.json';
+import { sampleCore } from '../src/data/sample';
 const row: RateRow = { product_key: 'loan', provider: 'Bank', product_name: 'Loan', rate_index: 4,
   rate: '0.05', lvr_tier: 'lvr_=80%', balance_min: 100000, balance_max: 900000 };
+
+test('a core-only page keeps the same bounds and unverified decisions as the full matcher', async () => {
+  const rows = [row, { ...row, lvr_tier: 'lvr_=50%' }, { ...row, balance_min: 700000 }];
+  for (const lvr of ['50', '65', '80', '81']) {
+    const inputs = { loanAmount: '500000', lvr };
+    const expected = mortgageComparisonRows(rows, inputs);
+    const actual = await mortgageComparisonRowsCooperatively(rows, inputs,
+      { core: sampleCore, details: null, manifest: null, coreIntegrity: null }, { yieldControl: async () => {} });
+    expect(actual?.rows).toEqual(expected.rows);
+    expect(actual?.unverified).toBe(expected.unverified);
+    for (const value of rows) expect(actual?.unverifiedRows.has(value)).toBe(expected.unverifiedRows.has(value));
+  }
+});
 
 test('full mortgage pricing reuses the leading decisions without changing published row order', async () => {
   const book = retainedBankRates as unknown as HistoricalBankRateCatalogue;

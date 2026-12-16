@@ -162,6 +162,20 @@ beforeEach(() => {
 afterEach(() => { jest.restoreAllMocks(); restoreRatesSession(original); clearMortgageComparison(); installMandatoryEligibility(selectMandatoryEligibility(null, DEFAULT_PREFS.profileFilters, null)); });
 function mount() { let tree: any; act(() => { tree = TestRenderer.create(<RatesWorkspace />); }); return tree; }
 
+test('accepts a query before the core arrives and keeps the field mounted', () => {
+  const core = mockStore.getState().core;
+  mockStore.setState({ core: null });
+  const tree = mount();
+  try {
+    const field = tree.root.findByType('SearchBar');
+    act(() => field.props.onChangeText('Loan 4'));
+    expect(tree.root.findByType('ScreenSkeleton')).toBeTruthy();
+    act(() => mockStore.setState({ core }));
+    expect(tree.root.findByType('SearchBar')).toBe(field);
+    expect(field.props.value).toBe('Loan 4');
+  } finally { act(() => tree.unmount()); }
+});
+
 test.each([false, true])('cleanup preserves render-to-effect filter updates and live full-catalogue override=%s', override => {
   mockStore.getState().setPref('includeNonStandard', false);
   updateRatesSection('Mortgage', { filters: { ...MORTGAGE_CRITERIA_FILTERS, loanPurposes: ['OO', 'OTHER'] } });
