@@ -369,6 +369,8 @@ test('a browsable page does not publish a distribution until its catalogue is ve
   const tree = mount();
   try {
     const preview = () => tree.root.findAllByProps({ testID: 'rate-preview' })[0];
+    const reserved = tree.root.findAllByProps({ testID: 'rate-preview-placeholder' })[0]?.props.style.minHeight;
+    expect(reserved).toBeGreaterThanOrEqual(94);
     expect(tree.root.findByType('FlashList').props.data.length).toBeGreaterThan(0);
     expect(preview()).toBeUndefined();
     act(() => mockStore.setState({ details: { products: {} }, detailsLoading: false }));
@@ -376,6 +378,7 @@ test('a browsable page does not publish a distribution until its catalogue is ve
     verified.mockImplementation((_core, _integrity, _manifest, details) => details);
     act(() => mockStore.setState({ details: { products: {} } }));
     expect(preview()?.props.accessibilityLabel).toContain('Rate range');
+    expect(preview()?.props.style.minHeight).toBe(reserved);
   } finally { act(() => tree.unmount()); }
 });
 

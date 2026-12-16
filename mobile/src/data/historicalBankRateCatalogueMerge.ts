@@ -1,7 +1,7 @@
 import { SECTION_KEYS, type CorePayload, type DetailsPayload, type ProductDetail, type RateRow, type SectionKey } from '../types';
 import { isValidCalendarDate } from '../lib/calendarDate';
 import { toFraction } from './rateNumbers';
-import { RATE_OBSERVATION_FIELDS } from './bankRateOverview';
+import { balanceDescriptorMatches, tierObservationFields } from './rateTierIdentity';
 import { rateTierSignature } from './deviceRateTierSignature';
 import { prepareHistoricalBankRateCatalogue, prepareHistoricalBankRateCatalogueAsync } from './historicalBankRateCatalogue';
 import { HISTORICAL_CATALOGUE_LIMITS, validateHistoricalCatalogueEvidence, validateHistoricalCatalogueSource,
@@ -147,12 +147,13 @@ function* upsertDaySteps(catalogue: HistoricalBankRateCatalogue | null, core: Co
       yield;
       const value = toFraction(row.rate);
       // These historical wire formats admit only nonnegative observations.
-      if (value === null || value < 0) continue;
+      if (value === null || value < 0 || !balanceDescriptorMatches(row)) continue;
       const signature = rateTierSignature(row);
       let id = tierIds.get(signature);
       if (id === undefined) {
         id = tiers.length; tierIds.set(signature, id);
-        tiers.push({ row: Object.fromEntries(Object.entries(row).filter(([key]) => !RATE_OBSERVATION_FIELDS.has(key))) as HistoricalRateDescriptor, spans: [] });
+        const observations = tierObservationFields(row);
+        tiers.push({ row: Object.fromEntries(Object.entries(row).filter(([key]) => !observations.has(key))) as HistoricalRateDescriptor, spans: [] });
       }
       let observation = observed.get(id);
       if (!observation) {

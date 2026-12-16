@@ -1,4 +1,5 @@
 import { RatePair } from '../../src/components/viz/RateGraphics';
+import { SavingsPlanner } from '../../src/components/viz/SavingsPlanner';
 import { TouchTarget } from '../../src/components/TouchTarget';
 import { usePublicRateCatalogue } from '../../src/data/publicRateCatalogue';
 import { publicOfferSelectionToken } from '../../src/data/publicOfferIdentity';
@@ -579,12 +580,22 @@ export default function MyRates() {
     );
   }
 
-  const hasAnyPrivateRate = positions.length > 0;
-  if (!items.length && !hasAnyPrivateRate && scenarioStatus === 'ready') {
-    const emptyState = savedEmptyState({ savedCount: savedRates.length, unavailableCount: unavailableRefs.length });
-    return (
-      <Screen onLayout={() => setLayoutReady(true)}>
-        <View style={{ flex: 1, justifyContent: 'center', padding: 24, gap: 12 }}>
+  const emptyState = !items.length && !positions.length && scenarioStatus === 'ready'
+    ? savedEmptyState({ savedCount: savedRates.length, unavailableCount: unavailableRefs.length })
+    : null;
+
+  return (
+    <Screen onLayout={() => setLayoutReady(true)}>
+      <ScreenScrollView
+        ref={scrollRef}
+        showDataHealthBanner={false}
+        contentContainerStyle={{ paddingBottom: snack ? 96 : 48, gap: 16 }}
+      >
+        <View style={selectMode && !emptyState ? { display: 'none' } : undefined}>
+          <SavingsPlanner items={items} context={rateConditionContext} balance={scenario.savings.balance}
+            current={positions.find(p => p.section === 'Savings')?.currentRate} load={() => void ensureDetails({ force: true })} />
+        </View>
+        {emptyState ? <View style={{ gap: 12 }}>
           <EmptyState icon="star-outline" title={uiLabel(emptyState === 'unavailable'
             ? 'Saved rate unavailable' : emptyState === 'hiddenByProfile' ? 'Hidden by profile' : 'No saved rates')} />
           {emptyState === 'unavailable' ? (
@@ -599,19 +610,7 @@ export default function MyRates() {
           ) : null}
           <AddMyRate initial={activeSection} onAdd={openRateEditor} />
           <Button title="Browse rates" variant="secondary" onPress={() => router.push('/(tabs)/browse')} />
-        </View>
-        <UndoSnackbar snack={snack} onUndo={undo} />
-      </Screen>
-    );
-  }
-
-  return (
-    <Screen onLayout={() => setLayoutReady(true)}>
-      <ScreenScrollView
-        ref={scrollRef}
-        showDataHealthBanner={false}
-        contentContainerStyle={{ paddingBottom: snack ? 96 : 48, gap: 16 }}
-      >
+        </View> : <>
         {profileDetailsPending && !detailsLoading ? (
           <Card variant="outlined" style={{ gap: theme.spacing(2) }}>
             <AppText variant="small" weight="700">{uiLabel("Matching details unavailable")}</AppText>
@@ -650,7 +649,9 @@ export default function MyRates() {
                       <AppText variant="h3">{formatRate(position.currentRate)}</AppText></View>}
                   {amount ? amount.unavailable
                     ? <AppText variant="tiny" color="textMuted">{amount.text}</AppText>
-                    : <AppText variant="h3" style={{ color: theme.colors.success }}>{amount.text}</AppText> : null}
+                    : <AppText variant="h3" style={{ color: theme.colors.success }}>
+                      {position.section === 'Savings' ? uiJoin('Before costs', ' · ', amount.text) : amount.text}
+                    </AppText> : null}
                   <AppText variant="body" weight="700">{positionHeadline(position)}</AppText>
                   {position.ready ? (
                     <AppText variant="tiny" color="textMuted">{uiJoin('Observed',': ',uiDate(core.run_date))}</AppText>
@@ -754,6 +755,7 @@ export default function MyRates() {
             </View>
           );
         })}
+        </>}
       </ScreenScrollView>
       <UndoSnackbar snack={snack} onUndo={undo} />
 
