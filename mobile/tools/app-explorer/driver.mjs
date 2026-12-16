@@ -343,6 +343,8 @@ async function settle(timeoutMs, since = Date.now(), before = null, { scrolling 
   let loadStart = null;
   let lastObservedLoadingAt = null;
   let maxLoadingMs = 0;
+  let firstLoadingSampleFinished = null;
+  let loadingObservedLowerBoundMs = 0;
   let unverifiedLoadStart = null;
   let loadingUnverifiedMs = 0;
   let shifts = 0;
@@ -358,6 +360,7 @@ async function settle(timeoutMs, since = Date.now(), before = null, { scrolling 
       responseLowerBoundMs,
       firstContentMs,
       maxLoadingMs,
+      loadingObservedLowerBoundMs,
       loadingUnverifiedMs: unverifiedLoadStart == null ? loadingUnverifiedMs
         : Math.max(loadingUnverifiedMs, Date.now() - unverifiedLoadStart),
       shifts,
@@ -376,11 +379,13 @@ async function settle(timeoutMs, since = Date.now(), before = null, { scrolling 
     const late = dumpStarted >= deadline;
     if (late) finalBackSample = true;
     const sample = await dumpUi(until ? (late ? dumpStarted + 5000 : deadline) : undefined);
+    const dumpFinished = Date.now();
     dumps += 1;
-    dumpTotal += Date.now() - dumpStarted;
+    dumpTotal += dumpFinished - dumpStarted;
     latestDumpUsable = Boolean(sample.xml && sample.nodes.length);
     if (!latestDumpUsable) {
       failedDumps += 1;
+      firstLoadingSampleFinished = null;
       if (loadStart != null) {
         maxLoadingMs = Math.max(maxLoadingMs, lastObservedLoadingAt - loadStart);
         // The spinner may continue through a failed capture. Only a usable,
@@ -396,6 +401,7 @@ async function settle(timeoutMs, since = Date.now(), before = null, { scrolling 
     const prevNodes = last.nodes;
     last = sample;
     if (dismissSystemDialog(last.nodes)) {
+      firstLoadingSampleFinished = null;
       prev = null;
       await sleep(800);
       continue;
@@ -412,9 +418,17 @@ async function settle(timeoutMs, since = Date.now(), before = null, { scrolling 
     if (changed && firstContentMs == null && contentful(last.nodes)) firstContentMs = Date.now() - start;
     else if (!scrolling && firstContentMs != null && prevNodes.length && fp !== prev && shiftedBetween(prevNodes, last.nodes) > 0) shifts += 1;
     if (loading) {
+      // A hierarchy can represent any instant during the dump. The end of
+      // the first usable loading dump and start of the last bound the span
+      // between observations without charging hierarchy acquisition time.
+      if (firstLoadingSampleFinished != null) {
+        loadingObservedLowerBoundMs = Math.max(loadingObservedLowerBoundMs, dumpStarted - firstLoadingSampleFinished);
+      }
+      firstLoadingSampleFinished ??= dumpFinished;
       lastObservedLoadingAt = Date.now();
       loadStart ??= lastObservedLoadingAt;
     } else {
+      firstLoadingSampleFinished = null;
       if (loadStart != null) {
         maxLoadingMs = Math.max(maxLoadingMs, Date.now() - loadStart);
         loadStart = null;
@@ -612,7 +626,7 @@ export function combineBoundaryProbeResults(...probes) {
   for (const probe of probes) {
     if (probe?.blank) final.blank = true;
     if (probe?.timedOut) final.timedOut = true;
-    for (const key of ['maxLoadingMs', 'loadingUnverifiedMs']) {
+    for (const key of ['maxLoadingMs', 'loadingUnverifiedMs', 'loadingObservedLowerBoundMs']) {
       if (Number.isFinite(probe?.[key]) && probe[key] > (final[key] || 0)) final[key] = probe[key];
     }
     if (probe?.errorState && !final.errorState) final.errorState = probe.errorState;
@@ -624,7 +638,7 @@ export function applyBoundaryProbeEvidence(record, probe, beforePid, afterPid) {
   record.alive = processSurvivedBoundaryProbe(beforePid, afterPid);
   if (probe?.blank) record.blank = true;
   if (probe?.timedOut) record.settleTimedOut = true;
-  for (const key of ['maxLoadingMs', 'loadingUnverifiedMs']) {
+  for (const key of ['maxLoadingMs', 'loadingUnverifiedMs', 'loadingObservedLowerBoundMs']) {
     if (Number.isFinite(probe?.[key]) && probe[key] > (record[key] || 0)) record[key] = probe[key];
   }
   if (probe?.errorState) record.errorState = probe.errorState;
@@ -744,6 +758,7 @@ export class Explorer {
       responseLowerBoundMs: settled.responseLowerBoundMs ?? undefined,
       firstContentMs: settled.firstContentMs ?? undefined,
       maxLoadingMs: settled.maxLoadingMs || undefined,
+      loadingObservedLowerBoundMs: settled.loadingObservedLowerBoundMs,
       loadingUnverifiedMs: settled.loadingUnverifiedMs || undefined,
       blank: settled.blank || undefined,
       waitedMs: settled.waitedMs,

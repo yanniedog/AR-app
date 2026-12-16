@@ -81,6 +81,18 @@ describe('real-use session verdict', () => {
     expect(v.findings.map((f: { kind: string }) => f.kind).sort()).toEqual(['anr', 'blank-screen', 'crash', 'dead-end', 'journey', 'stuck-spinner']);
   });
 
+  it('identifies the archived v1.0.542 startup window without claiming a continuous spinner', () => {
+    // Step 001-open-app from the published full/live run 49726814994.
+    const launch = { n: 1, name: 'open app', session: true, alive: true, settleTimedOut: false,
+      activityStartMs: 3249, firstContentMs: 16376, responseMs: 7978, maxLoadingMs: 17780 };
+    const v = verdict(report([launch], '1.0.542'), null);
+    expect(v.outcome).toBe('attention');
+    expect(v.findings).toContainEqual(expect.objectContaining({
+      kind: 'stuck-spinner',
+      text: '17.8 s loading capture window · loading duration unverified on "open app"',
+    }));
+  });
+
   it('fails when the app shows rates older than the newest published payload', () => {
     const base = report([step(1, 'open app')]);
     const stale = verdict({ ...base, freshness: { shown: '2026-11-22', latest: '2026-11-26' } }, null);
@@ -319,13 +331,13 @@ console.log(JSON.stringify(lines.slice(lines.findIndex(line => line.startsWith('
       { n: 103, name: 'about', maxLoadingMs: 17781 },
     ];
     const expected = [
-      '**Loading outside the scripted session:** 5 observed for at least 15 s, 0 with incomplete hierarchy evidence',
+      '**Loading outside the scripted session:** 5 capture windows of at least 15 s, 0 with incomplete hierarchy evidence',
       '',
-      '- #102 cold relaunch: 234.0 s observed loading',
-      '- #73 cold start: 232.4 s observed loading',
-      '- #74 /browse: 17.9 s observed loading',
-      '- #103 about: 17.8 s observed loading',
-      '- #75 /watchlist: 15.3 s observed loading',
+      '- #102 cold relaunch: 234.0 s loading capture window · loading duration unverified',
+      '- #73 cold start: 232.4 s loading capture window · loading duration unverified',
+      '- #74 /browse: 17.9 s loading capture window · loading duration unverified',
+      '- #103 about: 17.8 s loading capture window · loading duration unverified',
+      '- #75 /watchlist: 15.3 s loading capture window · loading duration unverified',
       '',
     ];
     for (const steps of [crawlSteps, [{ n: 1, name: 'open app', session: true }, ...crawlSteps]]) {
@@ -348,15 +360,15 @@ console.log(JSON.stringify(lines.slice(lines.findIndex(line => line.startsWith('
       { n: 11, name: 'step eleven', maxLoadingMs: 15000 },
     ];
     expect(renderCoverage(steps)).toEqual([
-      '**Loading outside the scripted session:** 6 observed for at least 15 s, 4 with incomplete hierarchy evidence',
+      '**Loading outside the scripted session:** 6 capture windows of at least 15 s, 4 with incomplete hierarchy evidence',
       '',
       '- #4 gap only: 30.0 s without confirming that loading cleared',
-      '- #3 dual step: 25.0 s observed loading · 18.0 s without confirming that loading cleared',
-      '- #5 step five: 22.0 s observed loading',
-      '- #6 step six: 21.0 s observed loading',
+      '- #3 dual step: 25.0 s loading capture window · loading duration unverified · 18.0 s without confirming that loading cleared',
+      '- #5 step five: 22.0 s loading capture window · loading duration unverified',
+      '- #6 step six: 21.0 s loading capture window · loading duration unverified',
       '- #7 step seven: 20.0 s without confirming that loading cleared',
-      '- #8 step eight: 19.0 s observed loading',
-      '- #9 step nine: 17.0 s observed loading',
+      '- #8 step eight: 19.0 s loading capture window · loading duration unverified',
+      '- #9 step nine: 17.0 s loading capture window · loading duration unverified',
       '- #10 step ten: 16.0 s without confirming that loading cleared',
       '- Further observations are in report.json.',
       '',
