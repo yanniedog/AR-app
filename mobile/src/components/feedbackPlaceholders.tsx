@@ -4,7 +4,7 @@ import { Animated as RNAnimated, Easing as RNEasing, StyleSheet, View, type Dime
 import { useTheme } from '../theme/ThemeProvider';
 import { useReducedMotion } from '../hooks/useReducedMotion';
 import { AppText } from './ui';
-import type { UiCopy } from '../lib/uiCopy';
+import type { UiChild, UiCopy } from '../lib/uiCopy';
 import { COMPACT_ROW } from './product/compactProductRow';
 import { SAVE_TOUCH_ICON_DP, saveTouchStyle } from './product/saveTouchTarget';
 import { FirstLoadProgress } from './FirstLoadProgress';
@@ -37,7 +37,7 @@ export function EmptyState({
 
 // One native pulse per block. The placeholders have known sizes, so they
 // need no layout callbacks, per-box animation nodes or interaction handles.
-function LoadingPulse({ children }: { children: React.ReactNode }) {
+function LoadingPulse({ children }: { children: UiChild }) {
   const motionAllowed = useReducedMotion() === false;
   const progress = useRef(new RNAnimated.Value(0)).current;
   const opacity = useMemo(() => progress.interpolate({
@@ -146,16 +146,18 @@ export function DetailLoadingLines({ lines = 3 }: { lines?: number }) {
       accessibilityRole="progressbar"
       accessibilityLabel="Loading product details"
     >
-      <LoadingPulse><View style={{ gap: 10 }}>
-      {Array.from({ length: lines }).map((_, i) => (
-        <PlaceholderBox
-          key={i}
-          height={14}
-          width={DETAIL_LINE_WIDTHS[i % DETAIL_LINE_WIDTHS.length]}
-          borderRadius={theme.radius.sm}
-        />
-      ))}
-      </View></LoadingPulse>
+      <LoadingPulse>
+        <View style={{ gap: 10 }}>
+          {Array.from({ length: lines }).map((_, i) => (
+            <PlaceholderBox
+              key={i}
+              height={14}
+              width={DETAIL_LINE_WIDTHS[i % DETAIL_LINE_WIDTHS.length]}
+              borderRadius={theme.radius.sm}
+            />
+          ))}
+        </View>
+      </LoadingPulse>
     </View>
   );
 }
