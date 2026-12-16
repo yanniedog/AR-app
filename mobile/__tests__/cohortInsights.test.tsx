@@ -1,7 +1,8 @@
 import React from 'react';
 import Renderer, { act } from 'react-test-renderer';
 import { rateCohorts, type DistributionInputs } from '../src/data/rateCohorts';
-import { movementWeeks } from '../src/components/market/MovementCalendar';
+import { MovementCalendar, movementWeeks } from '../src/components/market/MovementCalendar';
+import { rateBands } from '../src/components/rates/RateDistribution';
 import { CohortPlot } from '../src/components/rates/CohortPlot';
 import { ProjectionSensitivity, interestSensitivity } from '../src/components/scenario/ProjectionSensitivity';
 import { SegmentedControl } from '../src/components/controls';
@@ -41,6 +42,13 @@ test('a provider with many price rows cannot dominate the bank-weighted median',
   } finally { act(() => tree.unmount()); }
 });
 
+test('day cohorts preserve fractional terms and reject conflicting maturities', () => {
+  const rows = [row('A', '0.04', 'P7D', { term_months: 7 / 30 }),
+    row('B', '0.04', 'P90D', { term_months: 12 }), row('C', '0.04', 'P45D', { term_months: 2 })];
+  expect(rateCohorts({ ...props, rows }).bands.map(b => b.key)).toEqual(['days:7', 'days:45']);
+  expect(rateBands(props).missing).toBe(0);
+});
+
 test('day offers stay separate from the approximate month count and from each other', () => {
   const rows = ['P1Y', 'P365D', 'P364D'].map(term => row('A', '0.04', term, { term_months: 12 }));
   expect(rateCohorts({ ...props, rows }).bands.map(b => b.key)).toEqual([12, 'days:364', 'days:365']);
@@ -64,6 +72,11 @@ test('the repeating bank count is per calendar day with missing observations pre
   expect(weeks[3]).toMatchObject({ banks: 2, repeat: 1, complete: 1 });
   expect(weeks[3]!.days.at(-2)).toMatchObject({ down: 1, complete: false });
   expect(weeks[0]!.observed).toBe(false);
+  let tree: any;
+  act(() => { tree = Renderer.create(<MovementCalendar payload={payload} section="Savings" />); });
+  try {
+    expect(JSON.stringify(tree.toJSON())).toContain('Distinct banks');
+  } finally { act(() => tree.unmount()); }
 });
 
 test('sensitivity excludes historical interest and hides incomplete or zero differences', () => {

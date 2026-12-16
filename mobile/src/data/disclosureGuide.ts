@@ -47,8 +47,8 @@ export function withinReview(date: string) {
 }
 
 /** Never follow a URL from an arbitrary payload extension. The app and producer
- * pin the same review. Existing editions can still show the independent, dated
- * reference when identity and bank overview match. */
+ * pin the same review. Only editions inside the review window can
+ * use these rules, even when identity and bank overview match. */
 export function productGuide(detail: DecisionDetail, row: RateRow, section: SectionKey, day: string, today: string) {
   const standard = detail.standardized, identity = standard?.identity;
   const guide = detail.decisionGuide;

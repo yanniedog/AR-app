@@ -67,7 +67,14 @@ export const MovementCalendar = React.memo(function MovementCalendar({ payload, 
   const [pick, select] = useState<string | null>(null);
   const strip = useRef<ScrollView>(null);
   const weeks = useMemo(() => movementWeeks(payload, section), [payload, section]);
-  const week = weeks.find(w => w.days.some(d => d.date === pick)) ?? weeks.at(-1);
+  const pickedWeek = weeks.find(w => w.days.some(d => d.date === pick));
+  const week = pickedWeek ?? weeks.at(-1);
+  React.useEffect(() => {
+    if (pick && !pickedWeek) {
+      select(null);
+      strip.current?.scrollToEnd?.({ animated: false });
+    }
+  }, [pick, pickedWeek]);
   if (!week) return null;
   const days = week.days;
   const active = days.find(d => d.date === pick) ?? days.slice().reverse().find(d => d.known) ?? days[6]!;
@@ -78,7 +85,7 @@ export const MovementCalendar = React.memo(function MovementCalendar({ payload, 
   const range = uiJoin(uiDate(week.start), ' – ', uiDate(week.end));
   return <View testID="market-calendar" style={{ gap: 8, backgroundColor: colors.surfaceAlt, padding: 12, borderRadius: 18 }}>
     <Fact label="Daily movements" result={range} />
-    {weeks.slice(0, -1).some(w => w.observed) ? <>
+    {weeks.some(w => w.observed) ? <>
       <Fact label="Distinct banks" result={week.observed ? uiCount(week.banks) : 'Unavailable'} prominent />
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 5 }}>
         {weeks.map((w, index) => {
@@ -104,7 +111,7 @@ export const MovementCalendar = React.memo(function MovementCalendar({ payload, 
       <Fact label="Full days" result={uiJoin(uiCount(week.complete), ' / ', uiCount(7))} />
     </> : null}
     <ScrollView ref={strip} horizontal contentContainerStyle={{ flexGrow: 1 }} showsHorizontalScrollIndicator
-      onContentSizeChange={() => { if (!pick) strip.current?.scrollToEnd?.({ animated: false }); }}>
+      onContentSizeChange={() => { if (!pickedWeek) strip.current?.scrollToEnd?.({ animated: false }); }}>
       {days.map(day => <TouchTarget key={day.date} accessibilityRole="button" accessibilityLabel={caption(day)}
         onPress={() => select(day.date)} accessibilityState={{ selected: active === day }}
         style={{ minWidth: 48, flex: 1, borderRadius: 12, backgroundColor: active === day ? colors.primaryMuted : undefined }}

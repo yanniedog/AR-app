@@ -23,12 +23,12 @@ export function CohortPlot(props: DistributionInputs) {
     [rows, section, deposit, mortgage, unverified]);
   const [mode, setMode] = useState<'byBank' | 'byOffer'>('byBank');
   const [unit, pickUnit] = useState<'months' | 'days'>('months');
-  const [index, select] = useState(0);
+  const [key, select] = useState<Band['key'] | null>(null);
   const { colors } = useTheme();
   if (!all.length || (all.length === 1 && all[0]!.banks < 2)) return null;
   const both = section === 'TD' && typeof all[0]!.key === 'number' && typeof all.at(-1)!.key === 'string';
   const bands = both ? all.filter(b => (typeof b.key === 'number') === (unit === 'months')) : all;
-  const active = bands[index] ?? bands[0]!;
+  const active = bands.find(b => b.key === key) ?? bands[0]!;
   const first = Math.floor(bands.indexOf(active) / pageSize) * pageSize;
   // Every page and both weighting options share one axis. Never join
   // independent term points with a line or interpolate a missing term.
@@ -41,7 +41,7 @@ export function CohortPlot(props: DistributionInputs) {
   const headline = section === 'TD' ? 'Median by term' : section === 'Savings' ? 'Median by rate type' : 'Median by structure';
   return <View style={{ gap: 8 }} testID="cohort-plot">
     <Fact label={headline} result={label} />
-    {both ? <SegmentedControl value={unit} onChange={v => { pickUnit(v); select(0); }} options={[
+    {both ? <SegmentedControl value={unit} onChange={v => { pickUnit(v); select(null); }} options={[
       { value: 'months', label: 'Months' }, { value: 'days', label: 'Days' },
     ]} /> : null}
     <SegmentedControl value={mode} onChange={setMode} options={[
@@ -49,12 +49,12 @@ export function CohortPlot(props: DistributionInputs) {
     ]} />
     <Fact label={uiRateRangeEndpoint(low)} result={uiRateRangeEndpoint(high)} />
     <View style={{ gap: 3 }}>
-      {bands.slice(first, first + pageSize).map((band, i) => {
+      {bands.slice(first, first + pageSize).map(band => {
         const selected = active === band;
         const ink = selected ? colors.primary : colors.textMuted;
         const stats = band[mode];
         const name = groupName(band.key), median = uiRateRangeEndpoint(stats.median);
-        return <TouchTarget key={band.key} onPress={() => select(first + i)}
+        return <TouchTarget key={band.key} onPress={() => select(band.key)}
           accessibilityRole="button" accessibilityState={{ selected }}
           accessibilityLabel={uiJoin(name, ' · ', 'Median', ' ', median, ' · ', 'Middle 50%', ' ', range(band), ' · ', detail(band))}
           style={{ borderRadius: 12, backgroundColor: selected ? colors.primaryMuted : colors.surface }}
@@ -76,11 +76,11 @@ export function CohortPlot(props: DistributionInputs) {
       })}
     </View>
     {bands.length > pageSize ? <View style={{ flexDirection: 'row', justifyContent: 'space-between', flexWrap: 'wrap' }}>
-      <Button title="Previous" variant="ghost" disabled={!first} onPress={() => select(first - pageSize)} />
+      <Button title="Previous" variant="ghost" disabled={!first} onPress={() => select(bands[first - pageSize]!.key)} />
       <AppText variant="small" color="textMuted" style={{ alignSelf: 'center' }}>
         {uiJoin(uiCount(1 + first / pageSize), ' / ', uiCount(Math.ceil(bands.length / pageSize)))}
       </AppText>
-      <Button title="Next" variant="ghost" disabled={first + pageSize >= bands.length} onPress={() => select(first + pageSize)} />
+      <Button title="Next" variant="ghost" disabled={first + pageSize >= bands.length} onPress={() => select(bands[first + pageSize]!.key)} />
     </View> : null}
     <AppText accessibilityLiveRegion="polite" variant="small" weight="700">{uiJoin(groupName(active.key), ' · ', detail(active))}</AppText>
     <Fact label="Middle 50%" result={range(active)} />

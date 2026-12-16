@@ -22,7 +22,13 @@ function groupFor(row: RateRow, section: SectionKey): Group | null {
   // term_months is also populated for day terms by a rounded conversion.
   // Never place P364D and P365D in P12M, or even in the same day band.
   const days = section === 'TD' && /^P([1-9]\d{0,4})D$/.exec(row.term ?? '');
-  if (days) return `days:${Number(days[1])}`;
+  if (days) {
+    const count = Number(days[1]);
+    const expected = count < 30 ? count / 30 : Math.round(count / 30);
+    if (row.term_months != null && (!/^\d+(?:\.\d+)?$/.test(String(row.term_months)) ||
+      Number(row.term_months) !== expected)) return null;
+    return `days:${count}`;
+  }
   const match = /^P([1-9]\d{0,2})([YM])$/.exec(row.term ?? '');
   const duration = match ? Number(match[1]) * (match[2] === 'Y' ? 12 : 1) : null;
   const months = row.term_months;

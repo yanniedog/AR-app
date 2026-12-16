@@ -28,9 +28,9 @@ type Band = { count: number; low: number; high: number };
 export function rateBands({ rows, section, deposit, mortgage, unverified }: Props, divisions: 5 | 12 = 5) {
   const label = rankedRateLabelForSection(section, deposit, mortgage);
   const values: number[] = [];
-  let low = Infinity, high = -Infinity, unverifiedCount = 0;
+  let low = Infinity, high = -Infinity, unverifiedCount = 0, foreign = 0;
   for (const row of rows) {
-    if (row.currency != null && row.currency !== 'AUD') continue;
+    if (row.currency != null && row.currency !== 'AUD') { foreign++; continue; }
     if (rankedRateLabelForRow(row, section, deposit, mortgage) !== label) continue;
     const value = rankFraction(row, section, deposit, mortgage);
     if (value == null || !Number.isFinite(value)) continue;
@@ -54,7 +54,7 @@ export function rateBands({ rows, section, deposit, mortgage, unverified }: Prop
   // Only the expanded sheet needs order statistics. Keep the inline preview
   // linear even on an unfiltered mortgage catalogue.
   const quartiles = divisions === 5 && values.length >= 4 && high > low ? quantiles(values) : null;
-  return { label, bands, count: values.length, unverifiedCount, missing: rows.length - values.length - unverifiedCount, low, high, quartiles };
+  return { label, bands, count: values.length, unverifiedCount, missing: rows.length - foreign - values.length - unverifiedCount, low, high, quartiles };
 }
 
 function observedRange({ low, high }: Pick<Band, 'low' | 'high'>) {

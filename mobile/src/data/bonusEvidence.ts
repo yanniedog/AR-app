@@ -47,7 +47,7 @@ const banks = {
 export type BonusBank = keyof typeof banks;
 
 type Template = {
-  bank: BonusBank; name: string; id: string; index: number; cap: number; minimum: number;
+  bank: BonusBank; name: string; productId: string; index: number; cap: number; minimum: number;
   from: number; to?: number; digest: string; identityDigest?: string;
 };
 
@@ -58,39 +58,39 @@ type Template = {
 const templates: Template[] = [
   // Deposit into the saver itself. Pin the bank's membership/linked-account
   // disclosures and every overview/terms link as well as the exact bonus.
-  { bank: 'mystate', id: 'f2c94853-abb7-4c8e-ae43-66427d186380', name: 'Bonus Saver', index: 2,
+  { bank: 'mystate', productId: 'f2c94853-abb7-4c8e-ae43-66427d186380', name: 'Bonus Saver', index: 2,
     cap: 50_000_000, minimum: 2000, from: 13,
     identityDigest: '1dc8105d21bffd389c10c383c1a7e358aeab50bb7734151ec0646fbb4e5570ce',
     digest: '4f5889200b138c2d120bf0cb01cecd581b46518d728fc2d68a7d705a7b809b0e' },
-  { bank: 'geelong', id: 'S80', name: 'iSaver', index: 3,
+  { bank: 'geelong', productId: 'S80', name: 'iSaver', index: 3,
     cap: 24_999_999, minimum: 20000, from: 18,
     identityDigest: '530cef47c5b6631b878ea25a96a74c5311030bf68129b13654955907b2e0dad4',
     digest: 'c24eb44f774bf96cbe41982a5831bf983e2da9a3984baa465a7a13291bd64295' },
   // Bundle caps are in both the exact term and scoped deposit wording,
   // instead of balance_max. Added or changed bounds need another review.
-  { bank: 'bcu', id: '281', name: 'Boss Saver', index: 1, cap: 10_000_000, minimum: 50_000,
+  { bank: 'bcu', productId: '281', name: 'Boss Saver', index: 1, cap: 10_000_000, minimum: 50_000,
     from: 18, digest: '5db5f9cc8bf063af0c8f232c2b230c1db62d4bdd4d2a6155e696cbfa72ad7e6e' },
-  { bank: 'pn', id: '280', name: 'Savvy Saver Account', index: 1, cap: 10_000_000, minimum: 50_000,
+  { bank: 'pn', productId: '280', name: 'Savvy Saver Account', index: 1, cap: 10_000_000, minimum: 50_000,
     from: 18, digest: 'eedd68b4f5674d7d951bf7bf76834a19ae40288f47b98efa18c5733e3b74fda2' },
-  { bank: 'gsb', id: '2000-3100', name: 'Home Saver', index: 1, cap: 10_000_000,
+  { bank: 'gsb', productId: '2000-3100', name: 'Home Saver', index: 1, cap: 10_000_000,
     minimum: 200_000, from: 18, digest: '97213a53ff4b1020c20162ffc18338abb57592ef239b557981763ed0e2ba35ba' },
-  { bank: 'gsb', id: '2000-3200', name: 'Goal Saver', index: 1, cap: 5_000_000,
+  { bank: 'gsb', productId: '2000-3200', name: 'Goal Saver', index: 1, cap: 5_000_000,
     minimum: 50_000, from: 18, to: 24, digest: '5c263493871e2618bea6d8d5d80aa07ecfbb5e51de52c36ff1189f4dffaaafb4' },
-  { bank: 'boq', id: '19906e88-5c03-ee11-8f6e-00224814d330', name: 'Smart Saver Account', index: 2,
+  { bank: 'boq', productId: '19906e88-5c03-ee11-8f6e-00224814d330', name: 'Smart Saver Account', index: 2,
     cap: 25_000_000, minimum: 100_000, from: 36, digest: 'b1761396425bd9b28c1e84c563facf3f3c7ed058d2dd98a00085c47a7a24ff53' },
-  { bank: 'boq', id: '1c906e88-5c03-ee11-8f6e-00224814d330', name: 'Future Saver Account', index: 3,
+  { bank: 'boq', productId: '1c906e88-5c03-ee11-8f6e-00224814d330', name: 'Future Saver Account', index: 3,
     cap: 5_000_000, minimum: 100_000, from: 14, to: 35, digest: '1b2f52832f702c2e0eec139950711f38455b32f77e50e53176d8ba97219aa0fd' },
 ];
 
 /** Templates describe linked-account paths for a what-if only. No inference
  * that a customer or a return transfer qualifies. Drift disables the path. */
 export function bonusTemplate(row: RateRow, detail: DecisionDetail) {
-  const rule = templates.find(t => t.id === row.product_id && t.index === row.rate_index && banks[t.bank].name === row.provider);
+  const rule = templates.find(t => t.productId === row.product_id && t.index === row.rate_index && banks[t.bank].name === row.provider);
   if (!rule || row.ribbon_deposit_kind !== 'bonus' || !row.term ||
       row.account_class !== 'standard' || row.public_offer_id || row.balance_scope_evidence ||
       row.product_name !== rule.name ||
-      row.product_key !== [row.provider, rule.id, 'TRANS_AND_SAVINGS_ACCOUNTS', rule.name].join('|') ||
-      detail.standardized?.identity?.productId !== rule.id || detail.standardized.productKey !== row.product_key ||
+      row.product_key !== [row.provider, rule.productId, 'TRANS_AND_SAVINGS_ACCOUNTS', rule.name].join('|') ||
+      detail.standardized?.identity?.productId !== rule.productId || detail.standardized.productKey !== row.product_key ||
       typeof detail.links?.terms !== 'string' || !detail.links.terms.startsWith('https://' + banks[rule.bank].host + '/') ||
       !Array.isArray(detail.eligibility)) return null;
   if (rule.identityDigest) {

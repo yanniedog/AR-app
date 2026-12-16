@@ -28,6 +28,7 @@ test('the two saver paths require the reviewed exact tier and unchanged identity
     const foreign = { ...detail, standardized: { ...detail.standardized!,
       identity: { ...detail.standardized!.identity, provider: 'Different bank' } } };
     expect(productGuide(foreign, row, 'Savings', date, date)).toBeNull();
+    expect(productGuide(detail, row, 'Savings', '2025-01-01', date)).toBeNull();
     expect(productGuide(detail, row, 'Savings', date, '2027-02-15')).toBeNull();
     const untrusted = { ...detail, decisionGuide: { ...detail.decisionGuide!,
       productRule: { ...detail.decisionGuide!.productRule!, url: 'https://untrusted.invalid/' } } };
