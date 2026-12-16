@@ -44,9 +44,10 @@ test('tapping a signed mover switches the one bank detail and opens its dated hi
       act(() => columns[index].props.onPress());
       expect(detail().provider).toBe(rows[index].provider);
       // A delayed or interrupted native transition must never dim the quote.
-      for (let node = tree.root.findByType(MarketBankRow).parent; node; node = node.parent) {
-        expect(StyleSheet.flatten(node.props.style)?.opacity ?? 1).toBe(1);
-      }
+      const row = tree.root.findByType(MarketBankRow);
+      const quote = new Set<typeof row>(row.findAll(() => true));
+      for (let node = row; node; node = node.parent) quote.add(node);
+      for (const node of quote) expect(StyleSheet.flatten(node.props.style)?.opacity ?? 1).toBe(1);
     }
     expect(detail()).toMatchObject({ provider: 'MoveBank', tone: 'danger', value: '+10.0 bps' });
     act(() => detail().onPress());
