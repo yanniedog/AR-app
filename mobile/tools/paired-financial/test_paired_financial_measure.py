@@ -10,6 +10,20 @@ from paired_financial_paging import cards, capture_transition
 from xml.etree import ElementTree as ET
 
 
+class ProfileLayout(unittest.TestCase):
+    def test_static_feature_rows_do_not_prove_catalogue_readiness(self):
+        from paired_financial_android import Frame
+        from paired_financial_behavior import profile_catalogue_ready
+
+        nodes = [ET.Element("node", text="Profile")]
+        frame = Frame(ET.Element("hierarchy"), nodes, 720, 1600, False, None, Path("x"), Path("p"))
+        for section in ("Mortgage", "Savings"):
+            nodes.append(ET.Element("node", {"resource-id": f"profile:{section}:accountFeatures:open", "clickable": "true"}))
+        self.assertFalse(profile_catalogue_ready(frame))
+        nodes.append(ET.Element("node", {"resource-id": "profile:Mortgage:repaymentTypes:open", "clickable": "true"}))
+        self.assertTrue(profile_catalogue_ready(frame))
+
+
 class TransitionEvidence(unittest.TestCase):
     def test_only_duplicate_empty_pending_screens_skip_the_photo(self):
         device = Mock()

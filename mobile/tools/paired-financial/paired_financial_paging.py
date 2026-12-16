@@ -79,7 +79,6 @@ def scroll_to(ui, label, direction):
 
 
 def run(behavior, directory, core):
-    import uiautomator2 as u2
     if behavior != 'rates-filter-paging':
         raise ValueError('Unsupported paging behavior')
     by_identity = {}
@@ -141,7 +140,7 @@ def run(behavior, directory, core):
         raise ValueError('Counter still reports the stale prior scope')
     # Set up the fast native hierarchy reader before applying the new request.
     # Standard UIAutomator idle waits can entirely skip the asynchronous transition.
-    device = u2.connect()
+    device = ui.device
     device.jsonrpc.setConfigurator({'waitForIdleTimeout': 0, 'waitForSelectorTimeout': 0})
     device.dump_hierarchy(compressed=False)
     left, top, right, bottom = bounds(locate(frame, 'Apply'))
@@ -171,7 +170,13 @@ def run(behavior, directory, core):
     if not pending:
         raise ValueError(f'Missing pending Mortgage scope across {len(samples)} samples')
     if not samples[-1]['rows'] or samples[-1]['updating']:
-        raise ValueError(f'Mortgage scope still pending after 30s across {len(samples)} samples')
+        # Diagnostics only. A late result cannot rescue a failed transition.
+        time.sleep(15)
+        late = ui.snapshot('mortgage-after-timeout')
+        visible = len(cards(late.nodes, by_identity))
+        updating = any(caption(n) == 'Updating' for n in late.nodes)
+        raise ValueError(f'Mortgage scope still pending after 30s across {len(samples)} samples. '
+                         f'Follow-up after 15s: {visible} cards, Updating={updating}')
     ready = ui.wait('settled-interest-only-results', lambda f: bool(cards(f.nodes, by_identity)) and
                     not any(caption(n) == 'Updating' for n in f.nodes))
     fresh = cards(ready.nodes, by_identity)
