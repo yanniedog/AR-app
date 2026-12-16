@@ -124,7 +124,6 @@ export interface CoverageFailure {
 }
 
 export interface PayloadCoverage {
-  provider_observations?: readonly { brand_name?: string; provider_uid?: string; state?: string; prd_availability?: string }[];
   /** Producer's exhaustive source-to-published exclusions; verified by app health. */
   payload_accounting?: unknown;
   schema_version?: number;
@@ -430,7 +429,6 @@ export interface StandardizedProductFact {
 
 export interface StandardizedProductDetail {
   schemaVersion: 2;
-  productKey?: string;
   identity: {
     provider?: string;
     productId?: string;
@@ -470,8 +468,6 @@ export interface StandardizedProductDetail {
 }
 
 export interface ProductDetail {
-  /** Optional AR-local disclosure inventory. Never an eligibility decision. */
-  decisionFacts?: import('./data/bonusEvidence').DecisionFacts;
   displayIdentity?: { name?: string; provider?: string; productCategory?: string };
   /** Original per-rate wording; optional on older immutable payloads. */
   rateConditions?: RateConditions;

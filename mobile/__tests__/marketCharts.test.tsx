@@ -4,6 +4,7 @@ import TestRenderer, { act } from 'react-test-renderer';
 import { cashRateSteps, MovementMix, MoverChart } from '../src/components/market/MarketCharts';
 import { RateDistribution, RatePreview, rateBands } from '../src/components/rates/RateDistribution';
 import { MarketBankRow } from '../src/components/market/MarketBankRow';
+import { MovementCalendar } from '../src/components/market/MovementCalendar';
 import { TouchTarget } from '../src/components/TouchTarget';
 import type { RateRow } from '../src/types';
 import { openBank } from '../src/lib/nav';
@@ -13,6 +14,18 @@ jest.mock('../src/theme/ThemeProvider', () => ({ useTheme: () => jest.requireAct
 jest.mock('../src/hooks/useReducedMotion', () => ({ useReducedMotion: () => false }));
 jest.mock('../src/components/BankAvatar', () => ({ BankAvatar: 'BankAvatar' }));
 jest.mock('../src/lib/nav', () => ({ openBank: jest.fn() }));
+
+test('a week with no movement evidence keeps all seven dates visibly unavailable', () => {
+  const payload = { schema_version: 1, run_date: '2026-12-16', run_dates: ['2026-12-16'], banks: {}, events: [] };
+  let tree: any;
+  act(() => { tree = TestRenderer.create(<MovementCalendar payload={payload} section="Savings" />); });
+  try {
+    const dates = tree.root.findAllByType(TouchTarget);
+    expect(dates).toHaveLength(7);
+    for (const date of dates) expect(date.props.accessibilityLabel).toContain('Unavailable');
+    expect(dates[6].props.accessibilityState.selected).toBe(true);
+  } finally { act(() => tree.unmount()); }
+});
 
 test('cash target steps follow effective dates, retained holds and elapsed time', () => {
   const path = cashRateSteps([{ date: '2026-01-01', rate: 3.5 }, { date: '2026-01-03', rate: 4 }], {

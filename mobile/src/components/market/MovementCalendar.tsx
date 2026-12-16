@@ -12,8 +12,9 @@ import { AppText } from '../ui';
 /** Calendar slots are real dates. No event on a partial ledger is unknown.
  * A bank changing in both directions is counted once as mixed that day. */
 export function movementDays(payload: BankInsightsPayload, section: SectionKey) {
-  const end = parseYmd(payload.run_dates.at(-1) ?? '');
-  if (end == null) return [];
+  const anchor = payload.run_dates.at(-1) ?? '';
+  const end = parseYmd(anchor);
+  if (end == null || new Date(end).toISOString().slice(0, 10) !== anchor) return [];
   const observed = new Set(payload.run_dates);
   const slots = new Map(Array.from({ length: 7 }, (_, i) => [
     new Date(end - DAY_MS * (6 - i)).toISOString().slice(0, 10), new Map<string, BankMoveDir>(),
@@ -49,7 +50,7 @@ export const MovementCalendar = React.memo(function MovementCalendar({ payload, 
   const { colors } = useTheme();
   const [pick, select] = useState<string | null>(null);
   const days = useMemo(() => movementDays(payload, section), [payload, section]);
-  const active = days.find(d => d.date === pick) ?? days.slice().reverse().find(d => d.known);
+  const active = days.find(d => d.date === pick) ?? days.slice().reverse().find(d => d.known) ?? days.at(-1);
   if (!active) return null;
   const max = Math.max(1, ...days.map(d => d.up + d.down + d.mixed));
   const up = moveTone(section, 1) === 'success' ? colors.success : colors.danger;

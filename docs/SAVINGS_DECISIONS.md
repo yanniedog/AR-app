@@ -16,6 +16,8 @@ The schedule is conditional on the holder checking current terms, eligibility, c
 
 For every feasible subset, the shared reserve equals the largest monthly minimum. Each account has one inbound leg. The final leg returns the money. The model uses one bank per issuer, a uniform per-leg expense, a uniform days-per-leg allowance, a 365-day simple-interest convention, no earnings in transit and one reward month per stop. It deducts extra account costs, transfer charges and forgone reserve interest. The best positive result wins. Ties prefer fewer transfers and then less cash. The result compares with missing all selected bonuses. It is a scenario for one cycle, not a guaranteed rate, an optimisation of arbitrary split transfers, or a recommendation to open products.
 
+When more than one transfer count is feasible, the chart shows the highest net at each count and the zero-transfer baseline. Inspecting a bar shows the linked accounts, reserve and difference from the best feasible outcome. This does not change the proposed schedule. Missing counts indicate that no route of that length satisfies the inputs.
+
 ### Review register, 16 December 2026
 
 | Exact first tier | Destination | Calendar test | Reward period |
@@ -24,6 +26,10 @@ For every feasible subset, the shared reserve equals the largest monthly minimum
 | [BOQ Smart Saver](https://www.boq.com.au/personal/bank-and-save/smart-saver) | linked Everyday | $1,000 external Australian deposit and 5 qualifying settled transactions | following month |
 | [Great Southern Bank Home Saver](https://www.greatsouthernbank.com.au/banking/savings-accounts/home-saver) | Everyday Edge | $2,000 external electronic deposits and 5 processed Visa Debit purchases before the final day | same month |
 | [Great Southern Bank Goal Saver](https://www.greatsouthernbank.com.au/banking/savings-accounts/goal-saver) | Everyday Edge | $500 external electronic deposits and 5 settled Visa Debit purchases before the final day | same month |
+| [BCU Boss Saver](https://www.bcu.com.au/important-information/terms-and-conditions/savings-accounts--access-channels/) | BCU Access | $500 external deposit and 5 eligible cleared Visa transactions on the linked account | same month |
+| [P&N Savvy Saver](https://www.pnbank.com.au/important-information/terms-and-conditions/savings-accounts-and-access-channels/) | & Transaction | $500 external deposit and 5 eligible cleared Visa transactions on the linked account | same month |
+
+BCU and P&N require the primary member and a qualifying link at month end. Cash, SWIFT, telegraphic and same-institution transfers are excluded. Both [belong to Police & Nurses Limited](https://www.bcu.com.au/corporate-information/financial-claims-scheme/). Only one can be included in a route. Each bundle has a $100,000 bonus ceiling in the signed-off wording rather than a numeric tier in the feed. The row term and all six deposit clauses must match the reviewed fingerprint.
 
 [BOQ’s deposit and activity definitions](https://www.boq.com.au/personal/help-and-support/faqs/myboq-saver-faqs) distinguish external transfers from eligible transactions. A transfer never increments the purchase count. Great Southern Bank excludes telegraphic transfers. Its card activity test excludes cash withdrawals. Do not use the route for payroll-only, fresh-funds, net-growth, restricted withdrawal or unknown conditions.
 

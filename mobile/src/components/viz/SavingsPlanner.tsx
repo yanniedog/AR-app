@@ -1,18 +1,19 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { AppState, View } from 'react-native';
+import React, { useMemo, useState } from 'react';
+import { View } from 'react-native';
 
 import { currentTemplate } from '../../data/bonusEvidence';
 import type { RateConditionContext } from '../../data/rateConditions';
 import { amountUnits, bestCycle, switchEstimate, type BonusStop, type SwitchInputs } from '../../data/savingsDecisions';
 import type { ResolvedSavedRate } from '../../data/savedRates';
 import { openProduct } from '../../lib/nav';
-import { hobartCalendarDate } from '../../lib/nextIngest';
+import { useHobartDay } from '../../hooks/useHobartDay';
 import { uiCount, uiDate, uiInputNumber, uiJoin, uiLabel, uiProductName, uiProviderName, type UiCopy } from '../../lib/uiCopy';
 import { useTheme } from '../../theme/ThemeProvider';
 import { CompactToggle } from '../controls';
 import { LedgerField } from '../ledger/LedgerField';
 import { AppText, Button } from '../ui';
-import { CostBridge, Fact, money, SwitchTrace, TransferTrace } from './DecisionGraphics';
+import { CostBridge, Fact, linkedAccount, money, SwitchTrace, TransferTrace } from './DecisionGraphics';
+import { RouteComparison } from './RouteComparison';
 
 function Numeric({ label, value, change, digits = 2, max, prefix }: {
   label: UiCopy; value: string; change: (text: string) => void;
@@ -33,10 +34,12 @@ const costs: [keyof SwitchInputs, UiCopy][] = [
 ];
 
 function SwitchPanel({ balance, current }: { balance: string; current?: number }) {
-  const [values, set] = useState<SwitchInputs>(() => ({
+  const [overrides, set] = useState<Partial<SwitchInputs>>({});
+  const values: SwitchInputs = {
     balance, current: current == null ? '' : String(Number((current * 100).toFixed(3))), target: '',
     open: '', move: '', switchFee: '', close: '', oldMonthly: '', newMonthly: '', lostDays: '',
-  }));
+    ...overrides,
+  };
   const field = (key: keyof SwitchInputs, label: UiCopy, digits = 2, max?: number) =>
     <Numeric key={key} label={label} value={values[key]} change={value => set(prev => ({ ...prev, [key]: value }))}
       digits={digits} max={max} />;
@@ -127,13 +130,14 @@ function BonusPanel({ items, context, today }: PlanProps) {
         const lowerLimit = limit != null && limit < rule.minimum;
         return <View key={ref.id} style={{ gap: 8 }}>
           <AppText variant="h3">{title}</AppText>
-          <Fact label="Linked account" result={gsb ? 'Everyday Edge' : 'BOQ Everyday'} />
+          <Fact label="Linked account" result={linkedAccount(rule.bank)} />
+          {rule.bank === 'bcu' || rule.bank === 'pn' ? <Fact label="Primary member" result="Linked at month end" /> : null}
           <Fact label="Deposit target" result={money(rule.minimum)} prominent />
           <ThresholdBands target={rule.minimum} reserve={reserve} limit={limit} count={amountUnits(c.settled, 0, 9999)} />
           {reserveShort || lowerLimit ? <AppText color="warning" variant="small">{uiJoin(
             reserveShort ? 'External reserve' : 'Daily limit', ' ', '<', ' ', money(rule.minimum))}</AppText> : null}
-          <Fact label={gsb ? 'Visa Debit purchases' : 'Qualifying transactions'} result={uiJoin(uiCount(5), ' · ', gsb ? 'Before final day' : 'Month end')} />
-          <Fact label="Projected bonus" result={gsb ? 'Same month' : 'Following month'} />
+          <Fact label={rule.bank === 'boq' ? 'Qualifying transactions' : 'Visa Debit purchases'} result={uiJoin(uiCount(5), ' · ', gsb ? 'Before final day' : 'Month end')} />
+          <Fact label="Projected bonus" result={rule.bank === 'boq' ? 'Following month' : 'Same month'} />
           <Fact label="Qualifying ages" result={uiJoin(uiCount(Math.max(18, rule.from)), rule.to ? uiJoin(' – ', uiCount(rule.to)) : '+')} />
           {rule.from === 14 ? <Fact label="Ages 14–17" result="Monthly criteria waived" /> : null}
           <Fact label="Balance cap" result={money(rule.cap)} />
@@ -142,7 +146,7 @@ function BonusPanel({ items, context, today }: PlanProps) {
             <View style={grid}>
               <Numeric label="Bonus balance" prefix={title} value={c.balance} change={value => patch({ balance: value })} />
               <Numeric label="Bonus only (%)" prefix={title} value={c.rate} digits={3} max={100} change={value => patch({ rate: value })} />
-              <Numeric label={gsb ? 'Planned settled purchases' : 'Planned settled transactions'} prefix={title} value={c.settled}
+              <Numeric label={rule.bank === 'boq' ? 'Planned settled transactions' : 'Planned settled purchases'} prefix={title} value={c.settled}
                 digits={0} max={9999} change={value => patch({ settled: value })} />
               <Numeric label="Extra account costs" prefix={title} value={c.costs} change={value => patch({ costs: value })} />
             </View>
@@ -156,13 +160,17 @@ function BonusPanel({ items, context, today }: PlanProps) {
       <CompactToggle label="Own transfers and returns permitted" value={permitted} onChange={permit} />
       <CompactToggle label={uiJoin('Current terms checked', ' · ', 'Other conditions met')} value={eligible} onChange={confirm} />
       {result ? <>
+        <RouteComparison result={result} />
         <Fact label="Included accounts" result={uiJoin(uiCount(result.keep ? 0 : result.best?.schedule.length), ' / ', uiCount(items.length))} />
         {!result.best ? <AppText color="warning">{uiLabel('No eligible route')}</AppText> :
-          result.keep ? <Fact label="No transfer" result={uiJoin('Net if transferred', ' · ', money(result.best.net))} /> :
+          result.keep ? <>
+            <Fact label="No transfer" result={money(0)} prominent />
+            <Fact label="Net if transferred" result={money(result.best.net)} />
+          </> :
             <TransferTrace plan={result.best} />}
       </> : <Fact label="Transfer plan" result="Unconfirmed" />}
       <AppText color="textMuted" variant="tiny">{uiJoin('Entered assumptions', ' · ', 'No bonus baseline',
-        ' · ', 'Linked accounts only', ' · ', 'Savings unchanged', ' · ', 'Single pass', ' · ', 'Before tax')}</AppText>
+        ' · ', 'Linked accounts only', ' · ', 'One account per institution', ' · ', 'Savings unchanged', ' · ', 'Single pass', ' · ', 'Before tax')}</AppText>
     </> : null}
   </View>;
 }
@@ -195,28 +203,17 @@ export function SavingsPlanner({ items, context, balance, current, load }: Omit<
 }) {
   const [mode, setMode] = useState<'bonus' | 'switch' | 'off'>('off');
   const [visited, visit] = useState({ bonus: false, switch: false });
-  const [today, setToday] = useState('');
+  const today = useHobartDay(visited.bonus);
   const { colors } = useTheme();
   const saved = useMemo(() => items.filter(i => i.section === 'Savings' &&
     (i.row.rate_type === 'BONUS' || i.row.ribbon_deposit_kind === 'bonus')), [items]);
-  useEffect(() => {
-    if (mode !== 'bonus') return;
-    const refresh = () => setToday(hobartCalendarDate());
-    refresh();
-    const tick = setInterval(refresh, 30000);
-    const sub = AppState.addEventListener('change', refresh);
-    return () => { clearInterval(tick); sub.remove(); };
-  }, [mode]);
   return <View testID="savings-planner" style={{ gap: 10 }}>
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
       {(['bonus', 'switch'] as const).map(id => <Button key={id} variant={mode === id ? 'primary' : 'secondary'}
         testID={id === 'bonus' ? 'saved-monthly-bonus' : 'saved-switch-costs'}
         style={{ flexGrow: 1, flexBasis: 132 }} title={id === 'bonus' ? uiJoin('Monthly bonus', ' · ', uiCount(saved.length)) : 'Switch accounts'}
         accessibilityState={{ expanded: mode === id }} onPress={() => {
-          if (id === 'bonus') {
-            setToday(hobartCalendarDate());
-            if (mode !== 'bonus' && saved.length && !context.details) load();
-          }
+          if (id === 'bonus' && mode !== 'bonus' && saved.length && !context.details) load();
           visit(state => ({ ...state, [id]: true }));
           setMode(mode === id ? 'off' : id);
         }} />)}

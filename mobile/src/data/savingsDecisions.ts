@@ -1,3 +1,5 @@
+import type { BonusBank } from './bonusEvidence';
+
 /** Local what-if estimates only. Amounts in integer AUD cents, rates in
  * thousandths of one percentage point. Keep cash in transit independent
  * of the savings principal. Neither a transfer nor an estimate is executed. */
@@ -50,7 +52,7 @@ export function switchEstimate(values: SwitchInputs) {
 
 export type BonusStop = {
   key: string;
-  bank: string;
+  bank: BonusBank;
   minimum: number;
   cap: number;
   balance: number;
@@ -110,15 +112,24 @@ export function bestCycle(stops: BonusStop[], input: RouteInputs, asOf: string) 
     bounded(s.cap, 1e10, 1) && bounded(s.balance, s.cap, 100) &&
     bounded(s.minimum, 1e10, 1) && bounded(s.bonus, 100000, 1) && bounded(s.costs, 1e10) &&
     (s.lag === 0 || s.lag === 1) && typeof s.early === 'boolean');
-  let best: ReturnType<typeof cycle> = null;
+  type Route = NonNullable<ReturnType<typeof cycle>>;
+  const byLegs = new Map<number, Route>();
   for (let mask = 1; mask < 2 ** eligible.length; mask++) {
     const subset = eligible.filter((_, i) => mask & (1 << i));
-    if (new Set(subset.map(s => s.bank)).size !== subset.length ||
+    // BCU and P&N are two divisions of Police & Nurses Limited.
+    if (new Set(subset.map(s => s.bank === 'bcu' ? 'pn' : s.bank)).size !== subset.length ||
         new Set(subset.map(s => s.key)).size !== subset.length) continue;
     subset.sort((a, b) => Number(b.early) - Number(a.early) || a.key.localeCompare(b.key));
     const result = cycle(subset, input, start);
-    if (result && (!best || result.net > best.net || (result.net === best.net &&
-        (result.legs < best.legs || (result.legs === best.legs && result.cash < best.cash))))) best = result;
+    if (!result) continue;
+    const previous = byLegs.get(result.legs);
+    if (!previous || result.net > previous.net || (result.net === previous.net && result.cash < previous.cash)) {
+      byLegs.set(result.legs, result);
+    }
   }
-  return { eligible: eligible.length, best, keep: !best || best.net <= 0 };
+  // The best result at each level of effort. Ties across levels retain
+  // the shorter plan. An infeasible length has no entry, even at zero.
+  const alternatives = [...byLegs.values()].sort((a, b) => a.legs - b.legs);
+  const best = alternatives.reduce<Route | null>((top, r) => !top || r.net > top.net ? r : top, null);
+  return { eligible: eligible.length, best, keep: !best || best.net <= 0, alternatives };
 }

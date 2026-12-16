@@ -3,6 +3,7 @@ import { bonusTemplate } from '../src/data/bonusEvidence';
 import { movementDays } from '../src/components/market/MovementCalendar';
 import type { BankInsightsPayload } from '../src/data/bankInsightsTypes';
 import type { ProductDetail, RateRow } from '../src/types';
+import bundles from './fixtures/linked-bonus-2026-12-16-r000002.json';
 
 const start = '2026-12-16';
 const input = { reserve: 200_000, limit: 200_000, fee: 100, days: 2, reserveRate: 5000 };
@@ -19,6 +20,10 @@ test('preserves one reserve, all transfer legs and separate earning periods acro
     earning: '2027-02-01', gain: 3836 });
   expect(plan.lost).toBe(164);
   expect(plan.net).toBe(4459 + 3836 - 300 - 164);
+  const slower = bestCycle([b, a], { ...input, days: 3 }, start)!.best!;
+  expect(slower.gross).toBe(plan.gross);
+  expect(slower.lost).toBeGreaterThan(plan.lost);
+  expect(slower.net).toBeLessThan(plan.net);
 });
 
 test('omits uneconomic stops, avoids duplicate banks, honours limits, and considers no action', () => {
@@ -27,6 +32,7 @@ test('omits uneconomic stops, avoids duplicate banks, honours limits, and consid
   expect(bestCycle([a, b], { ...input, limit: 100_000 }, start)!.best!.cash).toBe(100_000);
   expect(bestCycle([a], { ...input, reserve: 199_999 }, start)!.best).toBeNull();
   expect(bestCycle([a, b], { ...input, fee: 5000 }, start)!.keep).toBe(true);
+  expect(bestCycle([a, b], input, start)!.keep).toBe(false);
   expect(bestCycle([a, { ...b, costs: 3800 }], input, start)!.best!.schedule.map(s => s.key)).toEqual(['a']);
   expect(bestCycle([a, { ...b, costs: 300 }], input, start)!.best!.net).toBe(7531);
   expect(bestCycle([a], { ...input, days: 14 }, '2027-01-02')!.best).toBeNull();
@@ -54,11 +60,23 @@ test('reviewed first tier is unavailable if the source wording, cap or inventory
     balance_min: '1', balance_max: '100000',
     term: 'Receive bonus interest on balances up to $100,000 when you deposit $2,000 or more each month into your Everyday Edge Account from a non-Great Southern Bank account and make five or more Visa Debit Card purchases.' } as RateRow;
   const detail = { standardized: { productKey: product_key, identity: { productId: row.product_id } },
-    links: { terms: 'https://www.greatsouthernbank.com.au/gitc' }, eligibility: [{ label: 'MIN_AGE', value: '18' }] } as ProductDetail;
+    links: { terms: 'https://www.greatsouthernbank.com.au/gitc' }, eligibility: [{ label: 'MIN_AGE', value: '18' }] } as unknown as ProductDetail;
   expect(bonusTemplate(row, detail)?.minimum).toBe(200000);
   expect(bonusTemplate({ ...row, term: row.term + ' Net growth required.' }, detail)).toBeNull();
   expect(bonusTemplate({ ...row, balance_max: '100001' }, detail)).toBeNull();
   expect(bonusTemplate(row, { ...detail, decisionFacts: { version: 1, coverage: {}, feeRefs: {}, bonus: [] } })).toBeNull();
+});
+
+test('both bundled savers match their exact disclosures but share one issuer', () => {
+  const stops = bundles.map(({ row, detail }) => {
+    const product = detail as unknown as ProductDetail;
+    const rule = bonusTemplate(row, product)!;
+    expect(rule).toMatchObject({ cap: 10_000_000, minimum: 50_000 });
+    expect(bonusTemplate({ ...row, balance_max: '50000' }, product)).toBeNull();
+    return { ...a, key: row.product_key, bank: rule.bank, minimum: rule.minimum, early: false };
+  });
+  expect(bestCycle(stops, input, start)?.best?.schedule).toHaveLength(1);
+  expect(bestCycle([...stops, a, b], input, start)?.best?.schedule).toHaveLength(3);
 });
 
 test('daily view distinguishes missing evidence, zero moves, mixed directions and other sections', () => {
@@ -71,4 +89,5 @@ test('daily view distinguishes missing evidence, zero moves, mixed directions an
   ]);
   expect(movementDays({ ...payload, eventLedgerComplete: true }, 'Savings').at(-1))
     .toMatchObject({ known: true, up: 0, down: 0, mixed: 0 });
+  expect(movementDays({ ...payload, run_dates: ['2026-02-31'] }, 'Savings')).toEqual([]);
 });

@@ -1,16 +1,17 @@
 import React, { useState } from 'react';
 import { View } from 'react-native';
-import { bonusEvidence, currentTemplate } from '../../data/bonusEvidence';
+import { bonusEvidence, currentTemplate, type DecisionDetail } from '../../data/bonusEvidence';
 import { hasValidPublicationContext, type RateConditionContext } from '../../data/rateConditions';
 import { isPublishedRateRow } from '../../data/rateRowIndex';
-import { hobartCalendarDate } from '../../lib/nextIngest';
+import { sourceRowForPublicRow } from '../../data/publicRateIntegration';
+import { useHobartDay } from '../../hooks/useHobartDay';
 import { uiCount, uiJoin, uiLabel, uiMoney, type UiCopy } from '../../lib/uiCopy';
 import { useTheme } from '../../theme/ThemeProvider';
 import type { RateRow, SectionKey } from '../../types';
 import { TouchTarget } from '../TouchTarget';
 import AppIcon from '../icons/AppIcon';
 import { AppText } from '../ui';
-import { Fact } from '../viz/DecisionGraphics';
+import { Fact, linkedAccount } from '../viz/DecisionGraphics';
 
 const axes: [string, UiCopy][] = [
   ['eligibility', 'Eligibility'], ['constraints', 'Constraints'], ['fees', 'Fees'],
@@ -26,14 +27,17 @@ const signals: [string, UiCopy][] = [
 
 /** Compact, selectable evidence coverage across all product families.
  * Source presence is distinct from eligibility, completeness or a zero fee. */
-export function DisclosureMap({ context, row, section }: {
+export function DisclosureMap({ context, row: selection, section }: {
   context: RateConditionContext; row: RateRow; section: SectionKey;
 }) {
   const { colors } = useTheme();
+  const row = sourceRowForPublicRow(selection);
   const [selected, setSelected] = useState<number | null>(null);
+  const bonus = section === 'Savings' && (row.rate_type === 'BONUS' || row.ribbon_deposit_kind === 'bonus');
+  const today = useHobartDay(bonus);
   if (!context.core || !context.details || !hasValidPublicationContext(section, context) ||
       !isPublishedRateRow(context.core.sections[section].rates, row)) return null;
-  const detail = context.details.products[row.product_key];
+  const detail: DecisionDetail | undefined = context.details.products[row.product_key];
   if (!detail) return null;
   const coverage = detail.decisionFacts?.version === 1 ? detail.decisionFacts.coverage : undefined;
   const present = [
@@ -42,21 +46,21 @@ export function DisclosureMap({ context, row, section }: {
   ];
   const cells = axes.map(([key, label], i) => {
     const state = coverage?.[key];
-    return { label, seen: coverage ? state === 'observed' || state === 'linked' || state === 'document' : present[i] };
+    return { label, seen: coverage ? state === 'observed' || state === 'linked' || state === 'document' || state === 'row' : present[i] };
   });
   const active = selected ?? Math.max(0, cells.findIndex(c => !c.seen));
   const feeRefs = coverage && detail.decisionFacts?.feeRefs;
-  const bonus = section === 'Savings' && row.rate_type === 'BONUS';
   const evidence = bonus ? bonusEvidence(detail, row) : null;
-  const rule = bonus ? currentTemplate(context, row, hobartCalendarDate()) : null;
+  const rule = bonus ? currentTemplate(context, row, today) : null;
   return <View testID="disclosure-map" style={{ gap: 8, marginVertical: 12 }}>
     {bonus ? <View style={{ backgroundColor: colors.surfaceAlt, padding: 12, borderRadius: 12, gap: 6 }}>
       <AppText weight="700">{uiLabel('Bonus requirements')}</AppText>
       {rule ? <>
-        <Fact label={rule.bank === 'gsb' ? 'Everyday Edge' : 'BOQ Everyday'} result={uiMoney(rule.minimum / 100)} prominent />
-        <Fact label={rule.bank === 'gsb' ? 'Visa Debit purchases' : 'Qualifying transactions'} result={uiCount(5)} />
+        <Fact label={linkedAccount(rule.bank)} result={uiMoney(rule.minimum / 100)} prominent />
+        <Fact label={rule.bank === 'boq' ? 'Qualifying transactions' : 'Visa Debit purchases'} result={uiCount(5)} />
+        {rule.bank === 'bcu' || rule.bank === 'pn' ? <Fact label="Primary member" result="Linked at month end" /> : null}
         {rule.from === 14 ? <Fact label="Ages 14–17" result="Monthly criteria waived" /> : null}
-        <Fact label={rule.bank === 'gsb' ? 'Before final day' : 'Month end'} result={rule.bank === 'gsb' ? 'Same month' : 'Following month'} />
+        <Fact label={rule.bank === 'gsb' ? 'Before final day' : 'Month end'} result={rule.bank === 'boq' ? 'Following month' : 'Same month'} />
       </> : evidence?.state === 'review' ? <>
         {evidence.depositCents.length === 1 ? <Fact label="Deposit evidence" result={uiMoney(evidence.depositCents[0]! / 100, 2)} /> : null}
         {signals.filter(([key]) => evidence.signals.includes(key)).map(([key, label]) =>

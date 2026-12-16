@@ -1,9 +1,10 @@
 import { sha256 } from '@noble/hashes/sha256';
 import { bytesToHex, utf8ToBytes } from '@noble/hashes/utils';
 
-import type { ProductDetail, RateRow } from '../types';
+import type { PayloadCoverage, ProductDetail, RateRow, StandardizedProductDetail } from '../types';
 import { hasValidPublicationContext, type RateConditionContext, validRateConditions } from './rateConditions';
 import { isPublishedRateRow, rowsForProductKey } from './rateRowIndex';
+import { sourceRowForPublicRow } from './publicRateIntegration';
 
 export type DecisionFacts = {
   version: 1;
@@ -13,7 +14,17 @@ export type DecisionFacts = {
     sources: (string | number)[]; signals: string[]; depositCents: number[] }[];
 };
 
-export function bonusEvidence(detail: ProductDetail | undefined, row: RateRow) {
+// This optional wire extension is specific to live disclosures. It never
+// participates in the separately pinned historical rate compiler.
+export type DecisionDetail = ProductDetail & {
+  standardized?: StandardizedProductDetail & { productKey?: string };
+  decisionFacts?: DecisionFacts;
+};
+export type DecisionCoverage = PayloadCoverage & {
+  provider_observations?: readonly { brand_name?: string; state?: string }[];
+};
+
+export function bonusEvidence(detail: DecisionDetail | undefined, row: RateRow) {
   const inventory = detail?.decisionFacts;
   if (inventory?.version !== 1 || !Array.isArray(inventory.bonus)) return null;
   const matched = inventory.bonus.filter(item => item?.rateIndex === row.rate_index);
@@ -23,8 +34,17 @@ export function bonusEvidence(detail: ProductDetail | undefined, row: RateRow) {
     ? evidence : null;
 }
 
+const banks = {
+  gsb: { name: 'Great Southern Bank', host: 'www.greatsouthernbank.com.au' },
+  boq: { name: 'Bank of Queensland Limited', host: 'www.boq.com.au' },
+  bcu: { name: 'BCU Bank', host: 'www.bcu.com.au' },
+  pn: { name: 'P&N Bank', host: 'www.pnbank.com.au' },
+};
+
+export type BonusBank = keyof typeof banks;
+
 type Template = {
-  bank: 'gsb' | 'boq'; name: string; id: string; index: number; cap: number; minimum: number;
+  bank: BonusBank; name: string; id: string; index: number; cap: number; minimum: number;
   from: number; to?: number; digest: string;
 };
 
@@ -33,6 +53,12 @@ type Template = {
 // https://www.boq.com.au/personal/bank-and-save/{smart-saver,future-saver}
 // https://www.greatsouthernbank.com.au/banking/savings-accounts/{home-saver,goal-saver}
 const templates: Template[] = [
+  // Bundle caps are in both the exact term and scoped deposit wording,
+  // instead of balance_max. Added or changed bounds need another review.
+  { bank: 'bcu', id: '281', name: 'Boss Saver', index: 1, cap: 10_000_000, minimum: 50_000,
+    from: 18, digest: '3830199e576a76855c47d40646039597873ce42b38ac5823c38a4c8c6ebbc11b' },
+  { bank: 'pn', id: '280', name: 'Savvy Saver Account', index: 1, cap: 10_000_000, minimum: 50_000,
+    from: 18, digest: 'eed95bdaca239607fe9859f2f4e5f7bb3e7c5c4aef041bfb579ec40bb7481353' },
   { bank: 'gsb', id: '2000-3100', name: 'Home Saver', index: 1, cap: 10_000_000,
     minimum: 200_000, from: 18, digest: '97213a53ff4b1020c20162ffc18338abb57592ef239b557981763ed0e2ba35ba' },
   { bank: 'gsb', id: '2000-3200', name: 'Goal Saver', index: 1, cap: 5_000_000,
@@ -45,16 +71,19 @@ const templates: Template[] = [
 
 /** Templates describe linked-account paths for a what-if only. No inference
  * that a customer or a return transfer qualifies. Drift disables the path. */
-export function bonusTemplate(row: RateRow, detail: ProductDetail) {
-  const rule = templates.find(t => t.id === row.product_id && t.index === row.rate_index);
-  if (!rule || row.rate_type !== 'BONUS' || row.ribbon_deposit_kind !== 'bonus' || !row.term ||
+export function bonusTemplate(row: RateRow, detail: DecisionDetail) {
+  const rule = templates.find(t => t.id === row.product_id && t.index === row.rate_index && banks[t.bank].name === row.provider);
+  if (!rule || row.ribbon_deposit_kind !== 'bonus' || !row.term ||
       row.account_class !== 'standard' || row.public_offer_id || row.balance_scope_evidence ||
-      row.product_name !== rule.name || row.provider !== (rule.bank === 'gsb' ? 'Great Southern Bank' : 'Bank of Queensland Limited') ||
+      row.product_name !== rule.name ||
       row.product_key !== [row.provider, rule.id, 'TRANS_AND_SAVINGS_ACCOUNTS', rule.name].join('|') ||
-      String(row.balance_min) !== (rule.from === 14 ? '0' : '1') || String(row.balance_max) !== String(rule.cap / 100) ||
       detail.standardized?.identity?.productId !== rule.id || detail.standardized.productKey !== row.product_key ||
-      !detail.links?.terms?.startsWith(rule.bank === 'gsb' ? 'https://www.greatsouthernbank.com.au/' : 'https://www.boq.com.au/') ||
+      typeof detail.links?.terms !== 'string' || !detail.links.terms.startsWith('https://' + banks[rule.bank].host + '/') ||
       !Array.isArray(detail.eligibility)) return null;
+  if (rule.bank === 'bcu' || rule.bank === 'pn') {
+    if (row.rate_type !== 'BUNDLE_BONUS' || row.balance_min != null || row.balance_max != null) return null;
+  } else if (row.rate_type !== 'BONUS' || String(row.balance_min) !== (rule.from === 14 ? '0' : '1') ||
+      String(row.balance_max) !== String(rule.cap / 100)) return null;
   const age = (label: string) => detail.eligibility!.filter(e => e?.label === label).map(e => e.value);
   if (JSON.stringify(age('MIN_AGE')) !== JSON.stringify([String(rule.from)]) ||
       JSON.stringify(age('MAX_AGE')) !== JSON.stringify(rule.to ? [String(rule.to)] : [])) return null;
@@ -71,13 +100,15 @@ export function bonusTemplate(row: RateRow, detail: ProductDetail) {
   return rule;
 }
 
-export function currentTemplate(context: RateConditionContext, row: RateRow, today: string) {
+export function currentTemplate(context: RateConditionContext, selection: RateRow, today: string) {
+  const row = sourceRowForPublicRow(selection);
   const { core, details } = context;
   if (!core || !details || core.run_date !== today || core.coverage?.observed_on !== today ||
       !hasValidPublicationContext('Savings', context) ||
       !isPublishedRateRow(core.sections.Savings.rates, row) ||
       rowsForProductKey(core.sections.Savings.rates, row.product_key).filter(r => r.rate_index === row.rate_index).length !== 1) return null;
-  const observations = core.coverage.provider_observations;
+  const coverage: DecisionCoverage = core.coverage;
+  const observations = coverage.provider_observations;
   if (!Array.isArray(observations)) return null;
   const providers = observations.filter(p => p?.brand_name === row.provider);
   if (providers.length !== 1 || providers[0]?.state !== 'complete') return null;

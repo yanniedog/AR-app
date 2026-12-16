@@ -3,6 +3,7 @@ import { Animated, Easing, View } from 'react-native';
 import Svg, { Circle, Defs, Line, LinearGradient, Path, Stop } from 'react-native-svg';
 
 import type { bestCycle, switchEstimate } from '../../data/savingsDecisions';
+import type { BonusBank } from '../../data/bonusEvidence';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
 import { uiCount, uiDate, uiDuration, uiJoin, uiLabel, uiMoney, type UiCopy } from '../../lib/uiCopy';
 import { useTheme } from '../../theme/ThemeProvider';
@@ -11,6 +12,15 @@ import { TouchTarget } from '../TouchTarget';
 import { AppText } from '../ui';
 
 export function money(cents: number) { return uiMoney(cents === 0 ? 0 : cents / 100, 2); }
+
+export function linkedAccount(bank: BonusBank) {
+  switch (bank) {
+    case 'gsb': return uiLabel('Everyday Edge');
+    case 'boq': return uiLabel('BOQ Everyday');
+    case 'bcu': return uiLabel('BCU Access');
+    case 'pn': return uiLabel('P&N & Transaction');
+  }
+}
 
 export function Fact({ label, result, prominent = false }: { label: UiCopy; result: UiCopy; prominent?: boolean }) {
   return <View accessible accessibilityLabel={uiJoin(label, ' · ', result)}
@@ -110,7 +120,7 @@ export function TransferTrace({ plan }: { plan: Route }) {
   const progress = useProgress(plan.schedule.map(s => s.key + s.arrival).join('|'));
   const route = [
     { title: uiLabel('External reserve'), date: plan.out, figure: money(plan.cash) },
-    ...plan.schedule.map(s => ({ title: uiLabel(s.bank === 'gsb' ? 'Everyday Edge' : 'BOQ Everyday'),
+    ...plan.schedule.map(s => ({ title: linkedAccount(s.bank),
       date: s.arrival, figure: uiJoin('Gross bonus', ' · ', money(s.gain)), earning: s.earning, deadline: s.deadline })),
     { title: uiLabel('Return transfer'), date: plan.back, figure: money(plan.cash) },
   ];

@@ -624,8 +624,10 @@ export default function MyRates() {
           </Card>
         ) : null}
 
-        {!selectMode ? <SavingsPlanner items={items} context={rateConditionContext} balance={scenario.savings.balance}
-          current={positions.find(p => p.section === 'Savings')?.currentRate} load={() => void ensureDetails()} /> : null}
+        <View style={selectMode ? { display: 'none' } : undefined}>
+          <SavingsPlanner items={items} context={rateConditionContext} balance={scenario.savings.balance}
+            current={positions.find(p => p.section === 'Savings')?.currentRate} load={() => void ensureDetails({ force: true })} />
+        </View>
         <View style={{ gap: 8 }}>
           <SectionHeading title="Your entered rates" />
           {positions.length ? positions.map((position) => {

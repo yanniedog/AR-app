@@ -9,7 +9,10 @@ import { TouchTarget } from '../src/components/TouchTarget';
 import { makeSavedRateRef } from '../src/data/savedRates';
 import { normalizeCoreWithIntegrity } from '../src/data/sectionIntegrity';
 import { bindVerifiedDetails } from '../src/data/detailsIdentity';
-import { currentTemplate } from '../src/data/bonusEvidence';
+import { currentTemplate, type DecisionCoverage, type DecisionDetail } from '../src/data/bonusEvidence';
+import { rowWithPublicResolution } from '../src/data/publicRateIntegration';
+import { Fact } from '../src/components/viz/DecisionGraphics';
+import { hobartCalendarDate } from '../src/lib/nextIngest';
 import { rateConditionFixture } from '../testUtils/rateConditions';
 import type { ProductDetail, RateRow, SectionKey } from '../src/types';
 
@@ -22,7 +25,7 @@ type Tree = ReactTestRenderer & { root: {
 jest.mock('../src/theme/ThemeProvider', () => ({ useTheme: () => jest.requireActual('../src/theme/theme').lightTheme }));
 jest.mock('../src/hooks/useReducedMotion', () => ({ useReducedMotion: () => true }));
 jest.mock('../src/lib/nav', () => ({ openProduct: jest.fn() }));
-jest.mock('../src/lib/nextIngest', () => ({ ...jest.requireActual('../src/lib/nextIngest'), hobartCalendarDate: () => '2026-12-16' }));
+jest.mock('../src/lib/nextIngest', () => ({ ...jest.requireActual('../src/lib/nextIngest'), hobartCalendarDate: jest.fn(() => '2026-12-16') }));
 
 function fixture() {
   const base = rateConditionFixture();
@@ -36,13 +39,14 @@ function fixture() {
     term: 'If Bonus Criteria ($1000 deposited per month + 5 eligible transactions) met. Otherwise only base rate (0.05%) will apply.',
   };
   const manifest = { ...base.manifest, run_date: day };
+  const coverage: DecisionCoverage = { observed_on: day, provider_observations: [{ brand_name: row.provider, state: 'complete' }] };
   const { core, integrity: coreIntegrity } = normalizeCoreWithIntegrity({
-    ...base.core, run_date: day, coverage: { observed_on: day, provider_observations: [{ brand_name: row.provider, state: 'complete' }] },
+    ...base.core, run_date: day, coverage,
     sections: { ...base.core.sections, Savings: { ...base.core.sections.Savings, rates: [row] } },
   }, { coreSha256: manifest.files.core.sha256 });
   const detail = { standardized: { productKey: row.product_key, identity: { productId: row.product_id } },
     links: { terms: 'https://www.boq.com.au/personal/bank-and-save/future-saver' },
-    eligibility: [{ label: 'MIN_AGE', value: '14' }, { label: 'MAX_AGE', value: '35' }] } as ProductDetail;
+    eligibility: [{ label: 'MIN_AGE', value: '14' }, { label: 'MAX_AGE', value: '35' }] } as unknown as ProductDetail;
   const details = bindVerifiedDetails({ schema_version: 1, run_date: day, products: { [row.product_key]: detail } },
     manifest.files.details.sha256);
   const exact = core.sections.Savings.rates[0]!;
@@ -55,6 +59,11 @@ test('exact edition, provider observation and core row identity are all required
   const { context, items } = fixture();
   const row = items[0]!.row;
   expect(currentTemplate(context, row, context.core.run_date)?.minimum).toBe(100000);
+  const derived = rowWithPublicResolution(row, { status: 'exact', verifiedCurrent: true, payableRate: '0.05',
+    origin: 'published', appliedComponents: [], phases: [], conditions: { met: [], unmet: [], unknown: [] },
+    reasonCodes: [], evidenceIds: [], freshness: { state: 'current', reasonCodes: [] } });
+  expect(currentTemplate(context, derived, context.core.run_date)?.minimum).toBe(100000);
+  expect(currentTemplate(context, { ...derived }, context.core.run_date)).toBeNull();
   expect(currentTemplate(context, { ...row }, context.core.run_date)).toBeNull();
   expect(currentTemplate(context, row, '2026-12-17')).toBeNull();
   expect(currentTemplate({ ...context, details: { ...context.details } }, row, context.core.run_date)).toBeNull();
@@ -87,6 +96,9 @@ test('the monthly route needs explicit confirmation and five transactions, and t
     expect(route().length).toBeGreaterThan(0);
     edit('Extra account costs', '500');
     expect(route()).toHaveLength(0);
+    const facts = tree.root.findAllByType(Fact);
+    expect(facts.find(f => f.props.label === 'No transfer')?.props.result).toBe('$0.00');
+    expect(facts.find(f => f.props.label === 'Net if transferred')?.props.result).toContain('-');
     press('Switch accounts');
     edit('Days without interest', '1');
     edit('New effective rate (%)', '5');
@@ -98,8 +110,49 @@ test('the monthly route needs explicit confirmation and five transactions, and t
   } finally { act(() => tree.unmount()); }
 });
 
+test('late scenario values fill untouched switch fields and preserve intentional edits', () => {
+  const props = { ...fixture(), load: jest.fn() };
+  let tree!: Tree;
+  act(() => { tree = TestRenderer.create(<SavingsPlanner {...props} balance="" />) as Tree; });
+  const field = (label: string) => tree.root.findAllByType(LedgerField).find(f => f.props.label === label)!.props;
+  try {
+    act(() => tree.root.findAllByType(Button).find(b => b.props.title === 'Switch accounts')!.props.onPress());
+    act(() => tree.update(<SavingsPlanner {...props} balance="500" current={.04} />));
+    expect(field('Savings balance').value).toBe('500');
+    expect(field('Current effective rate (%)').value).toBe('4');
+    act(() => field('Savings balance').onChangeText('250'));
+    act(() => tree.update(<SavingsPlanner {...props} balance="600" current={.045} />));
+    expect(field('Savings balance').value).toBe('250');
+    expect(field('Current effective rate (%)').value).toBe('4.5');
+  } finally { act(() => tree.unmount()); }
+});
+
+test('a mounted disclosure expires the previous edition at Hobart midnight', () => {
+  jest.useFakeTimers();
+  jest.setSystemTime(new Date('2026-12-16T12:59:59Z'));
+  const day = jest.mocked(hobartCalendarDate);
+  day.mockImplementation(jest.requireActual('../src/lib/nextIngest').hobartCalendarDate);
+  const { context, items } = fixture();
+  let tree!: Tree;
+  act(() => { tree = TestRenderer.create(<DisclosureMap context={context} row={items[0]!.row} section="Savings" />) as Tree; });
+  const linked = () => tree.root.findAllByType(Fact).some(f => f.props.label === 'BOQ Everyday');
+  try {
+    expect(linked()).toBe(true);
+    act(() => { jest.advanceTimersByTime(1000); });
+    expect(linked()).toBe(false);
+  } finally {
+    act(() => tree.unmount());
+    day.mockReturnValue('2026-12-16');
+    jest.useRealTimers();
+  }
+});
+
 test('product evidence cells distinguish a missing fee list from eligibility evidence', () => {
   const { context, items } = fixture();
+  const detail: DecisionDetail = context.details.products[items[0]!.row.product_key]!;
+  detail.decisionFacts = {
+    version: 1, coverage: { eligibility: 'row', fees: 'missing' }, feeRefs: {}, bonus: [],
+  };
   let tree!: Tree;
   act(() => { tree = TestRenderer.create(<DisclosureMap context={context} row={items[0]!.row} section="Savings" />) as Tree; });
   try {

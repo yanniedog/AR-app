@@ -23,6 +23,7 @@ import type { CurrentProductOption } from '../data/scenarioCatalog';
 
 /** Reviewed actions, field names, statuses and fact units. Never explanatory prose. */
 export const UI_LABELS = [
+  'BCU Access', 'P&N & Transaction', 'Primary member', 'Linked at month end', 'One account per institution',
   'Existing individual accounts', 'Monthly criteria waived', 'Ages 14–17', 'Qualifying ages',
   'Extra account costs', 'Planned settled purchases', 'Planned settled transactions', 'Independent reserve',
   'Daily limit', 'Net if transferred', 'Transfer deadline', 'Calendar days', 'Savings planner', 'Monthly bonus',
@@ -35,6 +36,7 @@ export const UI_LABELS = [
   'Before final day', 'Following month', 'Same month', 'Bonus only (%)', 'Bonus balance', 'Reserve required',
   'No transfer', 'Transfer fees', 'After settlement', 'Next full month', 'Check bank terms', 'No eligible route',
   'Included accounts', 'Savings unchanged', 'Linked account', 'Transfer plan', 'Bonus requirements',
+  'Highest net by transfer count', 'Difference from highest net',
   'Evidence coverage', 'Growth condition', 'Withdrawal condition', 'External funds', 'Deposit evidence',
   'Review required', 'Transfer rules unverified', 'Deposit target', 'Current terms checked', 'Middle 50%',
   'Daily movements', 'Other conditions met', 'Projected bonus', 'Lowest transfer limit', 'Earned from',
