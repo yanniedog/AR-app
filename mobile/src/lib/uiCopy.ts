@@ -23,6 +23,30 @@ import type { CurrentProductOption } from '../data/scenarioCatalog';
 
 /** Reviewed actions, field names, statuses and fact units. Never explanatory prose. */
 export const UI_LABELS = [
+  'BCU Access', 'P&N & Transaction', 'Primary member', 'Linked at month end', 'One account per institution',
+  'Existing individual accounts', 'Monthly criteria waived', 'Ages 14–17', 'Qualifying ages',
+  'Extra account costs', 'Planned settled purchases', 'Planned settled transactions', 'Independent reserve',
+  'Daily limit', 'Net if transferred', 'Transfer deadline', 'Calendar days', 'Savings planner', 'Monthly bonus',
+  'Switch accounts', 'Interest forgone', 'Current effective rate (%)', 'New effective rate (%)', 'Opening costs',
+  'Moving costs', 'Closing costs', 'Current fees / month', 'New fees / month', 'Days without interest',
+  'Net after costs', 'First year', 'One-off costs', 'Fee difference', 'Simple interest', 'Flat balances',
+  'Break-even month', 'No break-even', 'Confirm zero costs', 'Session only', 'Annual interest gap',
+  'Before costs', 'External reserve', 'Cost per transfer', 'Reserve rate (%)',
+  'Own transfers and returns permitted', 'Visa Debit purchases', 'BOQ Everyday', 'Everyday Edge',
+  'Before final day', 'Following month', 'Same month', 'Bonus only (%)', 'Bonus balance', 'Reserve required',
+  'No transfer', 'Transfer fees', 'After settlement', 'Next full month', 'Check bank terms', 'No eligible route',
+  'Included accounts', 'Savings unchanged', 'Linked account', 'Transfer plan', 'Bonus requirements',
+  'Highest net by transfer count', 'Difference from highest net',
+  'Missed bonus months', 'New rate without bonus (%)', 'First possible loss', 'Loss in every case',
+  'All bonuses earned', 'Evenly spaced month ends', 'No loss',
+  'Evidence coverage', 'Growth condition', 'Withdrawal condition', 'External funds', 'Deposit evidence',
+  'Review required', 'Transfer rules unverified', 'Deposit target', 'Current terms checked', 'Middle 50%',
+  'Daily movements', 'Other conditions met', 'Projected bonus', 'Lowest transfer limit', 'Earned from',
+  'Entered assumptions', 'Single pass', 'Net bonus', 'Before tax', 'Include account', 'Unconfirmed',
+  'No saved bonus rates', 'Deposit outstanding', 'Qualifying transactions', 'Terms link', 'Pricing link',
+  'Linked accounts only', 'External electronic transfers', 'Saved bonus rates', 'One cycle', 'Return transfer',
+  'Account costs', 'Gross bonus', 'No bonus baseline', 'Slowest transfer (days)', 'Age at qualification',
+  'Rates unchanged', 'Balance cap',
   'Listed balance', 'CDR balance', 'Bank brochure balance', 'Balance scope', 'No upper limit', 'No lower limit',
   'RBA decision', 'Lender announcements', 'Lender announcement', 'Variable home loans', 'Standard variable home loans', 'Westpac Life · Bonus rate included', 'Westpac eSaver · New online customers · Five-month introductory rate', 'RBA cut', '25 bp', 'Effective date',
   'Through', 'Decision in progress',
@@ -563,6 +587,14 @@ export function uiPercentageDigits(value: number | null | undefined): UiText {
 /** Fractions use one app-wide display precision; the legacy argument is retained for callers. */
 export function uiRate(value: number | null | undefined, _digits = 2): UiText {
   return finite(value) ? uiPercentage(value * 100) : uiLabel('Unknown');
+}
+// Distribution endpoints are already normalized fractions. Preserve distinct
+// observed values and the sign, even below -100%, without guessing the unit.
+const RANGE_PERCENT = new Intl.NumberFormat('en-AU', {
+  style: 'percent', minimumSignificantDigits: 3, maximumSignificantDigits: 15, useGrouping: false,
+});
+export function uiRateRangeEndpoint(fraction: number): UiText {
+  return finite(fraction) ? known(fraction === 0 ? '0%' : RANGE_PERCENT.format(fraction)) : uiLabel('Unknown');
 }
 /** Preserve the advertised deposit tier's exact decimal while retaining an existing equally precise display. */
 export function uiPublishedDepositRate(row: Pick<RateRow, 'rate'>, formatted?: UiText): UiText {

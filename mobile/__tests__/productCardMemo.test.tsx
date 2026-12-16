@@ -11,6 +11,7 @@ import type { MortgageRateMetric } from '../src/data/selectors';
 const mockCardRender = jest.fn();
 const mockToggleSavedRate = jest.fn();
 interface TestStoreState {
+  core?: { run_date: string; sections: { Mortgage: { rates: RateRow[] } } };
   favorite: boolean;
   isRateSaved: () => boolean;
   toggleSavedRate: typeof mockToggleSavedRate;
@@ -58,6 +59,20 @@ const row: RateRow = { product_key: 'loan', provider: 'Bank', product_name: 'Loa
   rate: '0.04', comparison_rate: '0.06', rate_index: 7 };
 type Node = { props: Record<string, any>; findAllByProps: (props: Record<string, unknown>) => Node[] };
 type Renderer = ReactTestRenderer & { root: Node; toJSON: () => unknown };
+
+test('a shared Rates header keeps the complete row date and observation accessibility fact', () => {
+  mockStore.setState({ core: { run_date: '2026-12-05', sections: { Mortgage: { rates: [row] } } } });
+  let tree!: Renderer;
+  act(() => { tree = TestRenderer.create(<ProductCard row={row} section="Mortgage" sharedObservationHeader />) as Renderer; });
+  try {
+    const date = tree.root.findAllByProps({ testID: 'compact-observation-date' })[0]!;
+    expect(date.props.children).toBe('5 Dec 2026');
+    expect(JSON.stringify(tree.toJSON())).toContain('Observed: 5 Dec 2026');
+  } finally {
+    act(() => tree.unmount());
+    mockStore.setState({ core: undefined });
+  }
+});
 
 test('unchanged list commits skip card work while saved/ranking/theme subscriptions remain live', () => {
   const onPress = jest.fn();

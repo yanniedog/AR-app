@@ -20,6 +20,17 @@ function pack(rows: HistoricalRateDescriptor[]): HistoricalBankRateCatalogue {
     unavailable_dates: {}, evidence: [{ status: 'unknown' }], sections: { Mortgage: [], TD: [],
       Savings: rows.map(descriptor => ({ row: descriptor, spans: [[0, 1, [Number(observed.rate) * 100], 0]] })) } };
 }
+test('descriptor vocabulary validates and distinguishes currency, independent lending bounds and structure', () => {
+  const variants = [{ ...row, currency: 'AUD' }, { ...row, currency: 'USD' },
+    { ...row, lvr_min: 60, lvr_min_inclusive: true }, { ...row, lvr_min: 60, lvr_min_inclusive: false },
+    { ...row, rate_structure: 'independent' }];
+  expect(validateHistoricalBankRateCatalogue(pack(variants))).toBe(true);
+  expect(new Set(variants.map(signature)).size).toBe(variants.length);
+  expect(validateHistoricalBankRateCatalogue(pack([...variants, variants[0]]))).toBe(false);
+  expect(validateHistoricalBankRateCatalogue(pack([{ ...row, lvr_min: NaN }]))).toBe(false);
+  expect(validateHistoricalBankRateCatalogue(pack([{ ...row, unsupported: { nested: 'input' } } as HistoricalRateDescriptor]))).toBe(false);
+});
+
 beforeEach(() => {
   jest.mocked(sha256).mockReset();
   jest.mocked(sha256).mockImplementation(jest.requireActual('@noble/hashes/sha256').sha256);
