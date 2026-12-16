@@ -137,6 +137,36 @@ test('a returned bound is independent of its legacy parsed fact', async () => {
   expect(fact.parsedCondition.upper!.inclusive).toBe(true);
 });
 
+test.each(['single', 'shared', 'unanchored'] as const)('winner projection requires one original occurrence (%s)', async kind => {
+  const value = publication();
+  const [fact] = value.standardized.facts;
+  // Vary metadata only. The original wording remains the sole display source.
+  fact.canonicalKey = 'condition.winner_rate';
+  fact.conditionStatus = 'parsed';
+  fact.parsedCondition = { kind: 'winner_rate', subject: 'rate_eligibility', unit: 'none' };
+  if (kind !== 'shared') fact.scope!.rateIndices = [1];
+  if (kind === 'unanchored') delete fact.provenance;
+  const [first, second] = await read(value);
+  expect(first.entries).toEqual(kind === 'single' ? [value.rateConditions.entries[0]] : []);
+  expect(second.status).toBe('unavailable');
+});
+
+test.each(['id', 'ordinal', 'replacement'] as const)('legacy lookup rechecks the %s on resume', async fault => {
+  const { context, detail, rateConditions } = publication();
+  delete detail.standardized;
+  let pauses = 0, time = 0;
+  const results = await scopedRateConditionsForRowsCooperatively(context.rows, 'Mortgage', context, {
+    now: () => time += 1_000,
+    yieldControl: async () => {
+      if (++pauses !== 2) return;
+      if (fault === 'id') rateConditions.entries[1].id = '0'.repeat(64);
+      if (fault === 'ordinal') rateConditions.entries[1].rateIndex = 1;
+      if (fault === 'replacement') rateConditions.entries = rateConditions.entries.slice(0, 1);
+    },
+  });
+  expect(results?.map(result => result.status)).toEqual(['available', 'unavailable']);
+});
+
 test.each(['entry', 'fact', 'id', 'malformed', 'source', 'publication'] as const)('a cooperative pause rechecks changed %s data', async fault => {
   const { context, rateConditions, standardized } = publication();
   let pauses = 0, time = 0;

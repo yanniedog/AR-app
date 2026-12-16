@@ -121,6 +121,7 @@ function supportedProjection(fact: Fact) {
     case 'loan_amount_range': return fact.canonicalKey === 'condition.amount';
     case 'lvr_range': return fact.canonicalKey === 'condition.lvr';
     case 'term_range': return fact.canonicalKey === 'condition.term';
+    case 'winner_rate': return fact.canonicalKey === 'condition.winner_rate';
     default: return false;
   }
 }
@@ -366,24 +367,28 @@ export function scopedRateConditions(row: RateRow, section: SectionKey, context?
  * pass validation again, and every row still proves its exact source identity. */
 export function scopedRateConditionsForRows(rows: readonly RateRow[], section: SectionKey,
   context?: RateConditionContext): ScopedRateConditions[] {
-  return rows.map(scopedRateConditionsReader(section, context).read);
+  return rows.map(scopedRateConditionsReader(section, context));
 }
 
-/** Cache lifetime is one preparation call, never a later publication/read. */
+/** Cache lifetime is one synchronous slice, never a later publication/read. */
 function scopedRateConditionsReader(section: SectionKey, context?: RateConditionContext) {
-  let publicationVerified = hasValidPublicationContext(section, context);
-  const validated = new Map<unknown, boolean>();
+  const publicationVerified = hasValidPublicationContext(section, context);
+  const validated = new Map<unknown, RateConditions | null>();
   const validate = (value: unknown): value is RateConditions => {
-    let result = validated.get(value);
-    if (result === undefined) { result = validRateConditions(value); validated.set(value, result); }
-    return result;
+    if (!validated.has(value)) {
+      // Validate and index the same entries array. Read the legacy envelope
+      // once per product in this slice, including when multiple tiers use it.
+      const snapshot = value && typeof value === 'object' && !Array.isArray(value) ? { ...value } : null;
+      validated.set(value, validRateConditions(snapshot) ? snapshot : null);
+    }
+    return Boolean(validated.get(value));
   };
   const byEnvelope = new WeakMap<RateConditions, Map<number, RateConditionEntry[]>>();
   const byTier = (value: RateConditions, family: RateConditionEntry['rateFamily'], index: number) => {
     let tiers = byEnvelope.get(value);
     if (!tiers) {
       tiers = new Map();
-      for (const entry of value.entries) {
+      for (const entry of validated.get(value)!.entries) {
         if (entry.rateFamily !== family) continue;
         const group = tiers.get(entry.rateIndex);
         if (group) group.push(entry);
@@ -401,7 +406,7 @@ function scopedRateConditionsReader(section: SectionKey, context?: RateCondition
     original?: RateConditions;
     index: StandardizedConditionIndex;
   };
-  let byStandardized = new WeakMap<StandardizedProductDetail, StandardizedCache>();
+  const byStandardized = new WeakMap<StandardizedProductDetail, StandardizedCache>();
   const lookupStandardized = (
     standardized: StandardizedProductDetail,
     family: RateConditionEntry['rateFamily'],
@@ -422,28 +427,22 @@ function scopedRateConditionsReader(section: SectionKey, context?: RateCondition
     }
     return readIndexedConditions(indexed ?? null, index);
   };
-  return {
-    read: (row: RateRow) => readScopedRateConditions(row, section, context, validate, byTier, lookupStandardized, publicationVerified),
-    resume() {
-      publicationVerified = hasValidPublicationContext(section, context);
-      byStandardized = new WeakMap();
-    },
-  };
+  return (row: RateRow) => readScopedRateConditions(row, section, context, validate, byTier, lookupStandardized, publicationVerified);
 }
 
-/** Yield within a large product and recheck standardized sources on resume. */
+/** Recheck publication, original occurrences and standardized facts after each yield. */
 export async function scopedRateConditionsForRowsCooperatively(rows: readonly RateRow[], section: SectionKey,
   context?: RateConditionContext, control: RowWorkControl = {}): Promise<ScopedRateConditions[] | null> {
   const work = rowWork(control);
   const result: ScopedRateConditions[] = [];
   await work.pause();
-  const reader = scopedRateConditionsReader(section, context);
+  let read = scopedRateConditionsReader(section, context);
   for (const row of rows) {
     if (work.cancelled()) return null;
-    result.push(reader.read(row));
+    result.push(read(row));
     if (work.expired()) {
       await work.pause();
-      reader.resume();
+      read = scopedRateConditionsReader(section, context);
     }
   }
   return work.cancelled() ? null : result;
