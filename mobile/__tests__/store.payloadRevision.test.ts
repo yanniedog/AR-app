@@ -170,7 +170,7 @@ describe('selected immutable payload refresh', () => {
   it('adopts a details-only same-day correction despite an unchanged core hash', async () => {
     expect(await useStore.getState().refresh({ manual: true })).toBe(true);
     expect(mockFetchManifest).toHaveBeenCalledTimes(1);
-    expect(mockFetchManifest).toHaveBeenCalledWith(revisionHead(next).manifest_url, undefined, revisionHead(next).manifest_sha256);
+    expect(mockFetchManifest).toHaveBeenCalledWith(revisionHead(next).manifest_url, undefined, revisionHead(next).manifest_sha256, 'selected-latest');
     expect(mockDownloadDetails).toHaveBeenCalledWith(next.files.details.url, next.files.details.sha256, expect.objectContaining({ requireExactBytes: true }));
     expect(mockWriteBundle).toHaveBeenCalledWith(expect.objectContaining({ manifest: next, detailsSha: next.files.details.sha256 }), expect.any(String));
     expect(useStore.getState().manifest).toEqual(next);

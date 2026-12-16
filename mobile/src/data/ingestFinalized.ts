@@ -132,7 +132,7 @@ export async function selectedRevisionManifest(
   index: DatesIndex,
   verifiedDated?: Manifest | null,
   fetchRevision: (head: PayloadRevisionHead) => Promise<Manifest> = selected =>
-    fetchManifest(selected.manifest_url, undefined, selected.manifest_sha256),
+    fetchManifest(selected.manifest_url, undefined, selected.manifest_sha256, 'selected-latest'),
 ): Promise<Manifest> {
   const date = index.latest_date;
   const head = index.revision_heads?.[date];
