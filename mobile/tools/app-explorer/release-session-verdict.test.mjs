@@ -20,6 +20,29 @@ test('prepares the matching SDK image before a single Explorer attempt', async (
   assert.ok(releaseInputs('upgrade').some(([name]) => name === image));
 });
 
+test('deposit candidate SDK preparation follows source and artifact verification', () => {
+  const workflow = readFileSync(new URL('../../../.github/workflows/deposit-candidate-evidence.yml', import.meta.url), 'utf8');
+  const job = name => workflow.split('\n  ' + name + ':\n')[1].split(/\n  \S+:\n/u)[0];
+  const apk = job('candidate-apk');
+  const expectOrdered = (source, steps) => {
+    let previous = -1;
+    for (const step of steps) {
+      const index = source.indexOf(step);
+      assert.ok(index > previous, 'missing or misplaced ' + step);
+      previous = index;
+    }
+  };
+  expectOrdered(apk, ['uses: android-actions/setup-android@', 'working-directory: mobile', 'HEAD^2^{tree}',
+    'npm ci', 'node scripts/prepare-android-sdk.mjs build', './gradlew :app:assembleRelease']);
+  for (const name of ['savings-display', 'candidate-session']) {
+    const run = job(name);
+    expectOrdered(run, ['sha256sum -c apk.sha256', 'uses: android-actions/setup-android@',
+      'run: node mobile/scripts/prepare-android-sdk.mjs upgrade', 'uses: ReactiveCircus/android-emulator-runner@',
+      'api-level: 34', 'target: google_apis', 'arch: x86_64']);
+    assert.equal(run.match(/android-emulator-runner@/gu)?.length, 1);
+  }
+});
+
 test('a successful push still requires a verdict after an issue delivery failure', async () => {
   const workflow = readFileSync(new URL('../../../.github/workflows/app-explorer.yml', import.meta.url), 'utf8');
   assert.ok(workflow.indexOf('echo "sha=$(git rev-parse HEAD)"') > workflow.indexOf('git push -q "$remote" "HEAD:refs/heads/$branch"'));

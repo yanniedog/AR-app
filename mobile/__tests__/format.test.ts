@@ -103,15 +103,33 @@ describe('format', () => {
 
   test('formatBalanceRange', () => {
     expect(formatBalanceRange('0', '50000')).toBe('$0–$50k');
-    expect(formatBalanceRange('0', '49999')).toBe('$0–$50k');
-    expect(formatBalanceRange('0.01', '49999.99')).toBe('$0–$50k');
-    expect(formatBalanceRange('0', '250000.99')).toBe('$0–$250k');
+    expect(formatBalanceRange('0', '49999')).toBe('$0–$49.999k');
+    expect(formatBalanceRange('0.01', '49999.99')).toBe('$0.01–$49,999.99');
+    expect(formatBalanceRange('0', '250000.99')).toBe('$0–$250,000.99');
     expect(formatBalanceRange('1', '1000000')).toBe('$1–$1m');
     expect(formatBalanceRange('0', '3000000')).toBe('$0–$3m');
     expect(formatBalanceRange('0', '1500000')).toBe('$0–$1.5m');
-    expect(formatBalanceRange('99.50', '12501.25')).toBe('$99.50–$12.50125k');
+    expect(formatBalanceRange('99.50', '12501.25')).toBe('$99.50–$12,501.25');
     expect(formatBalanceRange('250000', '')).toBe('$250k+');
     expect(formatBalanceRange('', '')).toBe('');
+  });
+
+  test('preserves adjacent thresholds and finite limits in deposit disclosures', () => {
+    expect(formatBalanceRange('4999.99', '999999999.99')).toBe('$4,999.99–$999,999,999.99');
+    expect(formatBalanceRange('5000', null)).toBe('$5k+');
+    expect(formatBalanceRange('0.00', 0)).toBe('$0–$0');
+    expect(formatBalanceRange(null, '999999999999.99')).toBe('Up to $999,999,999,999.99');
+    expect(formatBalanceRange('000.010', '.02')).toBe('$0.01–$0.02');
+    expect(formatBalanceRange('25000', '25000.01')).toBe('$25k–$25,000.01');
+  });
+
+  test.each([
+    ['1000', '0'], ['800000.01', '800000'], ['25000', '24999.99'],
+    ['1', 'invalid'], [' ', '10'], ['-1', '10'], ['0', '0x10'],
+    [NaN, 0], [0, Infinity], ['0', '9007199254740993'], ['0', '0.0000001'],
+    ['999999999999.99001', '999999999999.99'], ['0', '1e+12'],
+  ])('marks unusable deposit bounds %s to %s as unverified', (low, high) => {
+    expect(formatBalanceRange(low, high)).toBe('Unverified');
   });
 
   test('formatTerm', () => {
