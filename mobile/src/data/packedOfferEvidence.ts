@@ -1,12 +1,13 @@
 /** Lossless projection for dense CDR rate arrays only. Sparse or malformed
  * records retain v1 with explicit original and exported indices. In v2, a
- * zero-based array position is the original CDR position and the exported
+ * checked zero-based position is the original CDR position and the exported
  * index is exactly one higher. Column positions are part of the wire version.
  * A set bit consumes one value, including null or an empty string. */
 export type PackedOfferEvidence = {
   schemaVersion: 2;
   sourceSha256: string;
   path: string;
+  count: number;
   entries: unknown[];
   invalidRatePointers?: never;
 };
@@ -36,20 +37,24 @@ export function unpackSelectedOffer(input: Record<string, unknown>, index: numbe
   const { path, entries } = input;
   const collection = '/' + family + 'Rates';
   if (input.schemaVersion !== 2 || (path !== collection && path !== '/data' + collection)
-      || Object.keys(input).some(k => !['schemaVersion', 'sourceSha256', 'path', 'entries'].includes(k))
-      || !Array.isArray(entries) || entries.length > 2048
+      || Object.keys(input).some(k => !['schemaVersion', 'sourceSha256', 'path', 'count', 'entries'].includes(k))
+      || !Array.isArray(entries) || entries.length > 2048 || input.count !== entries.length
       || !Number.isSafeInteger(index) || index < 1 || index > entries.length) return null;
-  for (const pair of entries) {
-    if (!Array.isArray(pair) || pair.length !== 2 || !Array.isArray(pair[0])
-        || !Array.isArray(pair[1]) || pair[1].length > 2048) return null;
+  // A fresh transport digest alone cannot detect an upstream swap or omission.
+  for (const [position, row] of entries.entries()) {
+    if (!Array.isArray(row) || row.length !== 4 || row[0] !== position || !Array.isArray(row[1])
+        || !Array.isArray(row[3]) || row[3].length > 2048 || row[2] !== row[3].length) return null;
+    for (const [i, tier] of row[3].entries()) {
+      if (!Array.isArray(tier) || tier[0] !== i || tier.length < 2 || tier.length > band.length + 2) return null;
+    }
   }
-  const [rate, bands] = entries[index - 1];
+  const [, rate, , bands] = entries[index - 1];
   const values = fields(rate, quote);
   if (!values) return null;
   const rateSourcePointer = path + '/' + (index - 1);
   const tiers = [];
   for (let i = 0; i < bands.length; i++) {
-    const tier = fields(bands[i], band);
+    const tier = fields(bands[i].slice(1), band);
     if (!tier) return null;
     tiers.push({ tierSourcePointer: rateSourcePointer + '/tiers/' + i, ...tier });
   }

@@ -40,22 +40,30 @@ test('a different source, rate family, or mixed index contract cannot claim the 
   ]) expect(fixture(e => Object.assign(e, delta)).read()).toBeNull();
 });
 
+test('a fresh transport identity cannot excuse a shifted ordinal, duplicate or missing tail', () => {
+  const rows = packed.entries;
+  for (const entries of [rows.slice(1), rows.slice(0, -1), [rows[1], rows[0], ...rows.slice(2)],
+    [rows[0], rows[0], ...rows.slice(2)], [rows[0], ...rows.slice(2)]]) {
+    expect(fixture(input => { input.entries = entries; }).read()).toBeNull();
+  }
+});
+
 test('column masks require an exact count, known bits and original scalar types', () => {
-  const [, tiers] = packed.entries[0];
+  const [, , count, tiers] = packed.entries[0];
   for (const rate of [[1], [1, 0], [1, ''], [1, '0', ''], [1, false], [1, '0'.repeat(257)],
     [-1], [1.1, '0'], ['1', '0'], [513, '0'], [2 ** 32 + 1, '0'], [0], null]) {
-    expect(fixture(e => { e.entries = [[rate, tiers], ...packed.entries.slice(1)]; }).read()).toBeNull();
+    expect(fixture(e => { e.entries = [[0, rate, count, tiers], ...packed.entries.slice(1)]; }).read()).toBeNull();
   }
-  for (const bands of [null, [null], [[32]], [[1, {}]], [[2]], [[0, '']], Array(2049).fill([0])]) {
-    expect(fixture(e => { e.entries = [[packed.entries[0][0], bands], ...packed.entries.slice(1)]; }).read()).toBeNull();
+  for (const bands of [null, [null], [[0, 32]], [[0, 1, {}]], [[0, 2]], [[0, 0, '']], Array(2049).fill([0])]) {
+    expect(fixture(e => { e.entries = [[0, packed.entries[0][1], bands?.length, bands], ...packed.entries.slice(1)]; }).read()).toBeNull();
   }
 });
 
 test('preserve nulls, blank strings, exact zero, all currencies and multiple bands', () => {
   const input = {
-    ...packed, path: '/lendingRates', entries: [
-      [[511, '0', null, 'USD', 'PERIODIC', 'P1M', 'P1D', '', null, 'FIXED'],
-        [[31, '0', '', 'USD', 'DOLLAR', 'WHOLE_BALANCE'], [5, null, 'AUD'], [0]]],
+    ...packed, path: '/lendingRates', count: 1, entries: [
+      [0, [511, '0', null, 'USD', 'PERIODIC', 'P1M', 'P1D', '', null, 'FIXED'],
+        3, [[0, 31, '0', '', 'USD', 'DOLLAR', 'WHOLE_BALANCE'], [1, 5, null, 'AUD'], [2, 0]]],
     ],
   };
   expect(unpackSelectedOffer(input, 1, 'lending')).toStrictEqual({
@@ -70,6 +78,11 @@ test('preserve nulls, blank strings, exact zero, all currencies and multiple ban
       { tierSourcePointer: '/lendingRates/0/tiers/2' },
     ],
   });
+  const bands = input.entries[0][3] as unknown[][];
+  for (const moved of [bands.slice(1), bands.slice(0, -1), [...bands].reverse(), [bands[0], bands[0], bands[2]]]) {
+    const invalid = { ...input, entries: [[0, input.entries[0][1], 3, moved]] };
+    expect(unpackSelectedOffer(invalid, 1, 'lending')).toBeNull();
+  }
   for (const index of [0, 1.5, 2]) expect(unpackSelectedOffer(input, index, 'lending')).toBeNull();
-  expect(unpackSelectedOffer({ ...input, entries: Array(2049).fill(input.entries[0]) }, 1, 'lending')).toBeNull();
+  expect(unpackSelectedOffer({ ...input, count: 2049, entries: Array(2049).fill(input.entries[0]) }, 1, 'lending')).toBeNull();
 });
