@@ -87,24 +87,66 @@ type StandardizedConditionIndex =
 type Family = RateConditionEntry['rateFamily'];
 type Fact = StandardizedProductDetail['facts'][number];
 
+// The flattened ordinal skips non-objects in the raw array. As the ordinal
+// increases, the number of skipped slots cannot decrease or become negative.
+function orderedSources(byRateIndex: Map<number, RateConditionEntry[]>) {
+  let skipped = 0;
+  for (const index of Array.from(byRateIndex.keys()).sort((a, b) => a - b)) {
+    const pointer = byRateIndex.get(index)![0].rateSourcePointer;
+    const rawIndex = Number(pointer.slice(pointer.lastIndexOf('/') + 1));
+    const gap = rawIndex - (index - 1);
+    if (!Number.isSafeInteger(rawIndex) || gap < skipped) return false;
+    skipped = gap;
+  }
+  return true;
+}
+
+// Compare the producer's collapsed form, never rewrite the cited occurrence.
+const groupedText = (text: string) => text.trim().replace(/\s+/g, ' ');
+const relativeTier = (entry: RateConditionEntry) => entry.tierSourcePointer?.slice(entry.rateSourcePointer.length);
+
+function supportedProjection(fact: Fact) {
+  if (fact.conditionStatus === 'unparsed') {
+    return fact.canonicalKey === 'condition.rate_scope' && fact.parsedCondition === undefined;
+  }
+  // Parsed facts may accompany shared wording. A single rate can recover its
+  // own original citation, but a parsed bound is never copied to another rate.
+  if (fact.conditionStatus !== 'parsed' || fact.scope?.rateIndices?.length !== 1) return false;
+  switch (fact.parsedCondition?.kind) {
+    case 'balance_range': return fact.canonicalKey === 'condition.balance';
+    case 'loan_amount_range': return fact.canonicalKey === 'condition.amount';
+    case 'lvr_range': return fact.canonicalKey === 'condition.lvr';
+    case 'term_range': return fact.canonicalKey === 'condition.term';
+    default: return false;
+  }
+}
+
 // Producer v2 groups equal wording across rates and retains only the first
 // pointer. That pointer establishes the group, never another rate's citation.
 function groupedWording(fact: Fact, family: Family, originals: Map<string, RateConditionEntry>) {
   const provenance = fact.provenance;
   const anchor = originals.get(provenance?.sourcePointer ?? '');
-  // The projection trims outer whitespace (Firstmac SMSF index 7).
-  // Use it only for agreement and return the verbatim occurrence below.
-  const text = fact.condition?.trim();
-  if (!anchor || !text || anchor.rateFamily !== family || anchor.text.trim() !== text
+  const text = fact.condition;
+  if (!anchor || !text || anchor.rateFamily !== family || groupedText(anchor.text) !== text
       || !fact.scope?.rateIndices?.includes(anchor.rateIndex)
       || provenance?.sourcePathBasis !== 'raw-cdr'
       || provenance.rateSourcePointer !== anchor.rateSourcePointer
       || provenance.tierSourcePointer !== anchor.tierSourcePointer
+      || (fact.scope.tierSourcePointer !== undefined && fact.scope.tierSourcePointer !== anchor.tierSourcePointer)
       || (fact.value !== undefined && fact.value !== text)
-      || fact.canonicalKey !== 'condition.rate_scope' || fact.groupId !== `rate-scope:${family}`
-      || !/^condition-[a-f0-9]{10}$/.test(fact.id)
-      || fact.parsedCondition !== undefined || fact.conditionStatus !== 'unparsed') return null;
-  return text;
+      || !supportedProjection(fact) || fact.groupId !== `rate-scope:${family}`
+      || !/^condition-[a-f0-9]{10}$/.test(fact.id)) return null;
+  return { text, tier: relativeTier(anchor) };
+}
+
+function matchesGroupedOccurrences(entries: RateConditionEntry[], words: Map<string, string | undefined>) {
+  const matched = new Set<string>();
+  for (const entry of entries) {
+    const text = groupedText(entry.text);
+    if (!words.has(text)) return false;
+    if (words.get(text) === relativeTier(entry)) matched.add(text);
+  }
+  return matched.size === words.size;
 }
 
 function indexGroupedConditions(
@@ -123,15 +165,14 @@ function indexGroupedConditions(
       else byRateIndex.set(entry.rateIndex, [entry]);
     }
   }
-  const expected = new Map<number, Set<string>>();
-  const ids = new Set(facts.map(fact => fact.id));
+  const expected = new Map<number, Map<string, string | undefined>>();
+  const validGroup = new Set(facts.map(fact => fact.id)).size === facts.length && orderedSources(byRateIndex);
   for (const fact of facts) {
-    const text = groupedWording(fact, family, originals);
-    const duplicate = ids.size !== facts.length;
+    const wording = validGroup && groupedWording(fact, family, originals);
     for (const index of fact.scope!.rateIndices!) {
-      const words = expected.get(index) ?? new Set<string>();
-      if (!text || duplicate || words.has(text)) invalidIndices.add(index);
-      else words.add(text);
+      const words = expected.get(index) ?? new Map<string, string | undefined>();
+      if (!wording || words.has(wording.text)) invalidIndices.add(index);
+      else words.set(wording.text, wording.tier);
       expected.set(index, words);
     }
   }
@@ -139,8 +180,7 @@ function indexGroupedConditions(
   // separate occurrences with identical wording and distinct original IDs.
   for (const [index, entries] of byRateIndex) {
     const words = expected.get(index);
-    if (!words || entries.some(entry => !words.has(entry.text.trim()))
-        || words.size !== new Set(entries.map(entry => entry.text.trim())).size) invalidIndices.add(index);
+    if (!words || !matchesGroupedOccurrences(entries, words)) invalidIndices.add(index);
   }
   for (const index of expected.keys()) if (!byRateIndex.has(index)) invalidIndices.add(index);
   return { sourceSha256, byRateIndex, invalidIndices };
