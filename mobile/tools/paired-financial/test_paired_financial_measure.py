@@ -33,6 +33,21 @@ class PreferenceIsolation(unittest.TestCase):
 
 
 class FrozenSources(unittest.TestCase):
+    def test_only_canonical_edition_details_get_the_details_download_budget(self):
+        url = measure.rate_sources.DELIVERY + 'app-payload-2026-12-16-r000002/details-2026-12-16-6de4550d04be.json.gz'
+        for target, probe, mib, seconds in [
+                (url, False, 12, 60), (url, True, 8, 25),
+                (url.replace('details-', 'core-'), False, 8, 25),
+                (url.replace('details-2026-12-16', 'details-2026-12-15'), False, 8, 25),
+                (url + '?other', False, 8, 25)]:
+            with self.subTest(target=target, probe=probe), patch.object(measure.subprocess, 'run') as run:
+                run.return_value = Mock(returncode=0, stdout=b'body200')
+                self.assertEqual(measure.capture_http(target, product_probe=probe), (200, b'body'))
+                command = run.call_args.args[0]
+                self.assertEqual(command[command.index('--max-filesize') + 1], str(mib * 1024 * 1024))
+                self.assertEqual(command[command.index('--max-time') + 1], str(seconds))
+                self.assertEqual(run.call_args.kwargs['timeout'], seconds + 5)
+
     def test_retry_requires_a_public_bank_timeout_with_no_status_or_bytes(self):
         for public, code, output, retryable in [
                 (True, 28, b'000', True), (False, 28, b'000', False),
