@@ -3,9 +3,14 @@
   "semantic_revision": "ar-history-ready-v1",
   "compatible": [
     {
+      "sha256": "4d245467fa459c9960c0e9b9643a3d74d245b36a3859b6f4415f696e7e163d4b",
+      "pinned_by": "cb4b15d87aea3aea6a0381de7dab2b21ddffe781",
+      "note": "The dependency update preserves the ready wire and cohort logic. The bundled catalogue compiles identically apart from the compiler digest."
+    },
+    {
       "sha256": "24fd1d8db21f008c3c53c170fffc2795186f111aacf88706b2e1b6bdaad48cef",
       "pinned_by": "d91fa8e4e0d7d86e5048b479a3e970169946a895",
-      "note": "The dependency update preserves the ready wire and cohort logic. The bundled catalogue compiles identically apart from the compiler digest."
+      "note": "The successor checks explicit mortgage intervals and all conditional deposit signals. The previous wire format and prepared cohorts remain supported."
     },
     {
       "sha256": "e93ea8cc988985a2edf3c1167d6b8034eb1c04a7b336daf0caeb23aceea1791e",
