@@ -1,4 +1,5 @@
 /** Original source fields are audit evidence. They never replace a published payable rate. */
+import { type OfferTerms, withOfferTerms } from './offerTerms';
 import { type PackedOfferEvidence, unpackSelectedOffer } from './packedOfferEvidence';
 import type { ProductDetail, RateConditionEntry, RateRow, SectionKey, StandardizedProductFact } from '../types';
 import { jsonContentHash } from '../lib/jsonContentHash';
@@ -8,7 +9,7 @@ import { verifiedDetailsSha, verifiedOfferDetail } from './detailsIdentity';
 import { validRateConditions, type RateConditionContext } from './rateConditions';
 import { isPublishedRateRow, rowsForProductKey } from './rateRowIndex';
 
-export interface OriginalBand {
+export interface OriginalBand extends OfferTerms {
   tierSourcePointer: string;
   minimumValue?: string | null;
   maximumValue?: string | null;
@@ -17,7 +18,7 @@ export interface OriginalBand {
   currency?: string | null;
 }
 
-export interface OriginalOffer {
+export interface OriginalOffer extends OfferTerms {
   rateFamily: 'deposit' | 'lending';
   rateIndex: number;
   rateSourcePointer: string;
@@ -47,7 +48,11 @@ export type OfferEvidenceV1 = {
   invalidCollection?: string;
   collectionState?: 'null' | 'malformed';
 };
-export type OfferProductDetail = ProductDetail & { offerEvidence?: OfferEvidenceV1 | PackedOfferEvidence };
+export type OfferProductDetail = ProductDetail & {
+  offerEvidence?: OfferEvidenceV1 | PackedOfferEvidence;
+  offerTerms?: unknown;
+  offerEvidenceStatus?: unknown;
+};
 
 export interface OfferEvidence {
   sourceSha256: string;
@@ -209,13 +214,15 @@ function intactRow(core: CoreIntegrityContext, section: SectionKey, rows: RateRo
 // One warning per loaded edition, without retaining catalogues, source data
 // or selection details. Pure Node readers have no native log persistence.
 const warned = new WeakSet<object>();
-function reportInvalidPackedEvidence(details: object) {
+function reportInvalidEvidence(details: object, packed: boolean) {
   if (warned.has(details)) return;
   warned.add(details);
   try {
     // eslint-disable-next-line @typescript-eslint/no-require-imports -- Node audits have no native storage
     const { debugLog } = require('../lib/debugLog') as typeof import('../lib/debugLog');
-    debugLog.warn('offer-evidence', 'Rejected packed source evidence during validation.');
+    debugLog.warn('offer-evidence', packed
+      ? 'Rejected packed source evidence during validation.'
+      : 'Rejected explicit source terms during validation.');
   } catch {
     // Diagnostic storage must never change evidence admission.
   }
@@ -235,7 +242,11 @@ export function scopedOfferEvidence(row: RateRow, section: SectionKey, context?:
   if (!rows || !isPublishedRateRow(rows, row) || !intactRow(coreIntegrity, section, rows, row)
       || rowsForProductKey(rows, row.product_key).filter(r => r.rate_index === index).length !== 1) return null;
   const selected = selectedEntry(detail.offerEvidence, index, section);
-  if (selected && agreesWithDisclosures(detail, selected)) return selected;
-  if (detail.offerEvidence.schemaVersion === 2) reportInvalidPackedEvidence(details);
+  if (selected && agreesWithDisclosures(detail, selected)) {
+    const qualified = withOfferTerms(detail, selected);
+    if (qualified) return qualified;
+  }
+  const packed = detail.offerEvidence.schemaVersion === 2;
+  if (packed || 'offerTerms' in detail) reportInvalidEvidence(details, packed);
   return null;
 }
