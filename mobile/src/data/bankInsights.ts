@@ -5,7 +5,7 @@ import type {
   SectionKey,
 } from '../types';
 import { SECTION_KEYS } from '../types';
-import { normalizeTimelineDates, parseYmd } from './bankHistoryTransform';
+import { consecutiveDays, isValidCalendarDate } from '../lib/calendarDate';
 import { toFraction, visibleAccountRows } from './format';
 import { yieldToUi } from '../lib/yieldToUi';
 import { getSuitabilityAllowed, getSuitabilityRevision } from './suitabilityGate';
@@ -494,12 +494,19 @@ export function normalizeBankInsightsPayload(raw: unknown, options: { fromCache?
   const run_date = typeof obj.run_date === 'string' ? obj.run_date.slice(0, 10) : '';
   if (!run_date) return null;
 
-  const run_dates = normalizeTimelineDates(
-    Array.isArray(obj.run_dates)
-      ? obj.run_dates.map((d) => (typeof d === 'string' ? d.slice(0, 10) : ''))
-      : [],
-  );
-  if (!run_dates.length) return null;
+  // Sorting or deduplicating dates alone would reassign the aligned rate series.
+  const run_dates = Array.isArray(obj.run_dates)
+    ? obj.run_dates.map(d => (typeof d === 'string' ? d.slice(0, 10) : '')) : [];
+  if (!run_dates.length || !run_dates.every((day, i) =>
+    isValidCalendarDate(day) && (!i || day > run_dates[i - 1]))) return null;
+  const positions = new Map<string, number>();
+  const gapEnds = new Set<string>();
+  run_dates.forEach((day, i) => {
+    if (i > 0) {
+      positions.set(day, i);
+      if (!consecutiveDays(run_dates[i - 1], day)) gapEnds.add(day);
+    }
+  });
 
   const banksRaw = obj.banks;
   if (!banksRaw || typeof banksRaw !== 'object') return null;
@@ -527,6 +534,8 @@ export function normalizeBankInsightsPayload(raw: unknown, options: { fromCache?
   if (!Object.keys(banks).length) return null;
 
   const events: BankRateEvent[] = [];
+  const excluded = new Set<string>();
+  let excludedCount = 0;
   let eventCountsComplete = true;
   if (Array.isArray(obj.events)) {
     for (const item of obj.events) {
@@ -541,13 +550,14 @@ export function normalizeBankInsightsPayload(raw: unknown, options: { fromCache?
           !Number.isSafeInteger(e.total) || Number(e.total) <= 0 || Number(e.moved) > Number(e.total)) {
         eventCountsComplete = false;
       }
-      if (
-        !parseYmd(date) ||
-        !provider ||
-        !section ||
-        !dir ||
-        avg_bps == null
-      ) {
+      const index = positions.get(date);
+      if (index === undefined || !provider || !section || !dir || avg_bps == null) continue;
+      const series = banks[provider]?.[section];
+      if (!series || [index - 1, index].some(i => series.count[i] === 0 ||
+          (series.median[i] == null && series.best[i] == null))) continue;
+      if (gapEnds.has(date)) {
+        excluded.add(date);
+        excludedCount++;
         continue;
       }
       events.push({
@@ -562,14 +572,25 @@ export function normalizeBankInsightsPayload(raw: unknown, options: { fromCache?
     }
   }
 
+  // Only a complete, well-formed source may prove disjoint windows. A cache
+  // round trip can retain that proof only for gaps visible on the same axis.
+  const cached = obj.excludedGapEventDates;
+  const restored = options.fromCache && obj.eventLedgerComplete === false &&
+    Array.isArray(cached) && cached.length > 0 && cached.length <= gapEnds.size &&
+    cached.every(day => gapEnds.has(day)) && new Set(cached).size === cached.length;
+  if (restored) for (const day of cached) excluded.add(day);
+  const trusted = (cached === undefined && (obj.eventLedgerComplete === true ||
+    (!options.fromCache && obj.eventLedgerComplete === undefined))) || restored;
+  const accounted = trusted && eventCountsComplete && Array.isArray(obj.events) &&
+    events.length + excludedCount === obj.events.length;
   return {
     schema_version: typeof obj.schema_version === 'number' ? obj.schema_version : 1,
     run_date,
     run_dates,
     banks,
     events,
-    eventLedgerComplete: eventCountsComplete && Array.isArray(obj.events) && events.length === obj.events.length &&
-      (obj.eventLedgerComplete === undefined || obj.eventLedgerComplete === true) && (!options.fromCache || obj.eventLedgerComplete === true),
+    eventLedgerComplete: !!accounted && excluded.size === 0,
+    ...(accounted && excluded.size ? { excludedGapEventDates: [...excluded].sort() } : {}),
     behaviour: normalizeBehaviour(obj.behaviour),
   };
 }

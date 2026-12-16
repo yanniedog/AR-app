@@ -172,7 +172,7 @@ export function useResolvedPublicRankingRows(options: {
   };
   const [storedSnapshot, setSnapshot] = useState<Snapshot | null>(null);
   const [leadingSnapshot, setLeadingSnapshot] = useState<{ request: typeof request; attempt: number; key: string;
-    until: number; scope: typeof EMPTY_MORTGAGE } | null>(null);
+    until: number; scope: typeof EMPTY_MORTGAGE; candidates: RateRow[] } | null>(null);
   const completed = useRef<{ key: string; request: typeof request; catalogue: PublicCatalogueView;
     from: number; until: number; snapshot: Snapshot }[]>([]);
   const requestKey = JSON.stringify([request.section, request.sectionScenarioKey, request.mortgageInputs,
@@ -315,7 +315,7 @@ export function useResolvedPublicRankingRows(options: {
                 if (control.cancelled() || Date.now() >= until) return false;
                 // Arm expiry while the full scope is still being prepared.
                 clock.current.until = Math.min(clock.current.until, until);
-                setLeadingSnapshot({ request: req, attempt, key: leadingScopeKey(leading), until, scope });
+                setLeadingSnapshot({ request: req, attempt, key: leadingScopeKey(leading), until, scope, candidates });
                 return true;
               },
             }
@@ -404,6 +404,9 @@ export function useResolvedPublicRankingRows(options: {
     catalogueProgrammeCount: Number(catalogueKey.slice(catalogueKey.lastIndexOf(':') + 1)),
     catalogueAllLoaded: catalogue.allLoaded, catalogueStatus: catalogue.status,
   };
+  const prefix = leadingSnapshot?.request === request && leadingSnapshot.attempt === attempt
+    && leadingSnapshot.key === leadingScopeKey(leadingScope) && observedAt < leadingSnapshot.until
+    && !(current && snapshot!.error) ? leadingSnapshot : null;
   return {
     work,
     candidates: synchronous?.candidates ?? (current ? snapshot!.candidates : []),
@@ -411,8 +414,10 @@ export function useResolvedPublicRankingRows(options: {
     mortgageScope: synchronous?.mortgage ?? (current ? snapshot!.mortgage : EMPTY_MORTGAGE),
     /** Verified prefix of the ranked scope. It outlives the full pass so the caller can keep
      * showing it until its own result preparation lands; it never outlives its pricing validity. */
-    leadingScope: leadingSnapshot?.request === request && leadingSnapshot.attempt === attempt
-      && leadingSnapshot.key === leadingScopeKey(leadingScope) && observedAt < leadingSnapshot.until ? leadingSnapshot.scope : null,
+    leadingScope: prefix?.scope ?? null,
+    // Selection needs the complete identity lookup, including siblings outside
+    // the first page. Reuse this request's array without declaring pricing ready.
+    leadingCandidates: prefix?.candidates ?? null,
     ready,
     error: current ? snapshot!.error : null,
     retry: () => setAttempt(value => value + 1),

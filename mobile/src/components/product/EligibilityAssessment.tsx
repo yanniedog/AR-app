@@ -1,3 +1,4 @@
+import { productViewIdentity } from './productViewIdentity';
 import React, { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
@@ -5,7 +6,7 @@ import type { RateRow, SectionKey } from '../../types';
 import { useStore } from '../../data/store';
 import { useCustomerProfile } from '../../hooks/useCustomerProfile';
 import { localCustomerDate } from '../../data/customerInputRequirements';
-import { canonical, hashText } from '../../lib/productTermsEngine/validation';
+import { canonical } from '../../lib/productTermsEngine/validation';
 import { evaluateEligibility } from '../../lib/productTermsEngine/eligibility';
 import { loadEligibilitySelections, type EligibilityContext, type EligibilitySelection, type EligibilityTarget } from '../../data/eligibilityContracts/transport';
 import { assertAssessment, evaluateEligibilitySelection, reviewedEligibilityInputs } from '../../data/eligibilityContracts/adapter';
@@ -74,7 +75,7 @@ function EligibilityForm({ selections, context, target }: { selections: Eligibil
 export function EligibilityAssessment({ productKey, row, section }: { productKey: string; row?: RateRow; section?: SectionKey }) {
   const manifest = useStore(s => s.manifest), core = useStore(s => s.core), coreIntegrity = useStore(s => s.coreIntegrity), details = useStore(s => s.details), ensureDetails = useStore(s => s.ensureDetails);
   const [open, setOpen] = useState(false), [retry, setRetry] = useState(0);
-  const identity = open ? hashText(canonical([manifest, productKey, row ?? null, section ?? null])) : '';
+  const identity = open ? productViewIdentity(manifest, productKey, row, section) : '';
   const [loaded, setLoaded] = useState<{ identity: string; core: typeof core; details: typeof details; integrity: typeof coreIntegrity; selections?: EligibilitySelection[]; target?: EligibilityTarget; error?: string } | null>(null);
   const current = loaded?.identity === identity && loaded.core === core && loaded.details === details && loaded.integrity === coreIntegrity ? loaded : null;
   const published = Boolean(manifest?.executable_v2);

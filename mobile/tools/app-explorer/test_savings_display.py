@@ -30,10 +30,11 @@ class SavingsPageCensus(TestCase):
         args = SimpleNamespace(section='Savings', query='', day='edition', source_sha='head', out=directory, apk=apk)
         with patch.object(census, 'fetch', return_value=b'{}'), \
              patch.object(census, 'edition', return_value=({'sections': {'Savings': {'rates': rows}}}, {'sha256': 'core'})), \
-             patch.object(census, 'adb', return_value=b'apk'), patch.object(census, 'diagnostic', return_value=b''), \
+             patch.object(census, 'adb', return_value=b'apk') as adb, patch.object(census, 'diagnostic', return_value=b''), \
              patch.object(census, 'open_tiers'), patch.object(census, 'keyboard_hidden', return_value=b'visible=false'), \
              patch.object(census, 'hierarchy', side_effect=screens):
             census.verify(args)
+            self.device_calls = adb.call_args_list
         return json.loads((directory / 'summary.json').read_text(encoding='utf-8'))
 
     def test_terminal_page_with_a_single_tier(self):
@@ -44,11 +45,79 @@ class SavingsPageCensus(TestCase):
     def test_next_page_may_take_one_frame(self):
         first = viewport(1, 2, range(1, 21), 21, 1, 20)
         with TemporaryDirectory() as tmp:
-            proof = self.verify(21, [first, first, (b'', [node('published-deposit-count')]),
+            proof = self.verify(21, [first, first, first, (b'', [node('published-deposit-count')]),
                                      viewport(2, 2, [21], 21, 21, 21)], Path(tmp))
             self.assertEqual(proof['pageTransitions'], [3])
             self.assertEqual([p['observed'] for p in proof['pages']], [20, 1])
             self.assertEqual(proof['observedTiers'], 21)
+
+    def test_late_conditions_move_footer_below_viewport_without_adding_tier_credit(self):
+        first = viewport(1, 2, range(1, 21), 21, 1, 20)
+        shifted = (b'', first[1][:-1])
+        with TemporaryDirectory() as tmp, patch.object(census.time, 'sleep'):
+            proof = self.verify(21, [first, first, shifted, shifted, first, first, viewport(2, 2, [21], 21, 21, 21)], Path(tmp))
+        self.assertEqual([p['observed'] for p in proof['pages']], [20, 1])
+        self.assertEqual([call.args[2] for call in self.device_calls if call.args[:2] == ('shell', 'input')],
+                         ['tap', 'swipe', 'tap'])
+
+    def test_reflowed_footer_uses_fresh_next_instead_of_last_page_coordinates(self):
+        first = viewport(1, 2, [1], 2, 1, 1)
+        shifted = (b'', [*first[1][:-1], node(**{'content-desc': 'Page 106'}),
+                         {**first[1][-1], 'bounds': '[20,60][90,80]'}])
+        with TemporaryDirectory() as tmp, patch.object(census.time, 'sleep'):
+            proof = self.verify(2, [first, shifted, viewport(2, 2, [2], 2, 2, 2)], Path(tmp))
+        taps = [call.args[3:] for call in self.device_calls if call.args[:3] == ('shell', 'input', 'tap')]
+        self.assertEqual(taps, [('55', '70')])
+        self.assertEqual([p['observed'] for p in proof['pages']], [1, 1])
+
+    def test_never_reuse_coordinates_for_missing_ambiguous_or_offscreen_footer(self):
+        _, nodes = viewport(1, 2, [1], 2, 1, 1)
+        page_id = census.resource(nodes[0])
+        self.assertIsNone(census.page_forward_button(nodes, page_id + '-other'))
+        for screen in [nodes[:-1], [*nodes, nodes[-1]], [*nodes[:-1], {**nodes[-1], 'bounds': '[0,80][80,120]'}],
+                       [*nodes[:-1], {**nodes[-1], 'enabled': 'false'}]]:
+            self.assertIsNone(census.page_forward_button(screen, page_id))
+
+    def test_retry_requires_same_visible_tier_and_never_taps_through_a_detail_view(self):
+        page = node('published-deposit-tiers-Savings-core-1-1', bounds='[0,100][100,500]')
+        detail = node('["published-deposit-details","key",2]', **{
+            'content-desc': 'Product details', 'clickable': 'true', 'bounds': '[10,200][90,240]'})
+        origin = census.resource(page), census.resource(detail), detail['bounds']
+        self.assertIs(census.unchanged_tier_button([page, detail], origin), detail)
+        for screen in [[page], [page, detail, detail], [page, detail, node('selected-offer-rate')],
+                       [node('published-deposit-tiers-Savings-other-1-1'), detail],
+                       [page, {**detail, 'resource-id': '["published-deposit-details","key",1]'}],
+                       [page, {**detail, 'bounds': '[10,190][90,230]'}],
+                       [page, {**detail, 'visible-to-user': 'false'}], [page, {**detail, 'enabled': 'false'}]]:
+            with self.subTest(screen=screen):
+                self.assertIsNone(census.unchanged_tier_button(screen, origin))
+
+    def test_missed_precision_tap_still_requires_exact_visible_price(self):
+        import xml.etree.ElementTree as ET
+        row = dict(product_key='key', rate_index=2, rate='0.042075')
+        source = dict(tag='tag', sha256='core')
+        page = node('published-deposit-tiers-Savings-core-1-1', bounds='[0,100][100,500]')
+        detail = node('["published-deposit-details","key",2]', **{
+            'content-desc': 'Product details', 'clickable': 'true', 'bounds': '[10,200][90,240]'})
+        origin = census.resource(page), census.resource(detail), detail['bounds']
+        for price in ('4.2075%', '4.21%'):
+            group = ET.Element('node', {'package': census.PACKAGE,
+                               'resource-id': '["rate-evidence","tag","core","Savings","key",2]'})
+            ET.SubElement(group, 'node', node('selected-offer-rate', text=price))
+            with self.subTest(price=price), TemporaryDirectory() as tmp, \
+                    patch.object(census, 'select_precise_tier', return_value=origin), \
+                    patch.object(census, 'keyboard_hidden'), patch.object(census, 'tap') as tap, \
+                    patch.object(census, 'adb', return_value=b'png'), patch.object(census.time, 'sleep'), \
+                    patch.object(census.time, 'monotonic', side_effect=[0, 5, 5, 6]), \
+                    patch.object(census, 'hierarchy', side_effect=[(b'<list/>', [page, detail]), (ET.tostring(group), [])]):
+                if price == '4.21%':
+                    with self.assertRaisesRegex(ValueError, 'differs from the published precise rate'):
+                        census.verify_selected_precision([row], source, Path(tmp))
+                else:
+                    census.verify_selected_precision([row], source, Path(tmp))
+                    proof = json.loads((Path(tmp) / 'selected-precision' / 'observed.json').read_text())
+                    self.assertEqual((proof[0]['rate'], proof[0]['tapRetries']), (price, 1))
+                tap.assert_called_once_with(detail)
 
     def test_precise_selection_queries_use_regular_search_input_and_frozen_counts(self):
         rows = [dict(product_key=k, product_name=n, provider=b) for k, n, b in [
@@ -77,8 +146,10 @@ class SavingsPageCensus(TestCase):
         with patch.object(census, 'adb'), patch.object(census, 'tap') as tap, patch.object(census.time, 'sleep'), \
              patch.object(census, 'hierarchy', side_effect=[
                  (b'', [tier, field, empty]),
+                 (b'', [tier, dict(field, focused='true'), empty]),
                  (b'', [tier, typed, empty, clear]),
                  (b'', [tier, cleared, empty]),
+                 (b'', [tier, dict(cleared, focused='true'), empty]),
                  (b'', [tier, matched, ready]),
              ]):
             settled = census.enter_search(bad, prefix, 1, 2, archives, alternatives=[(good, 2, 3)])
@@ -150,6 +221,27 @@ class SavingsPageCensus(TestCase):
 
 
 class CatalogueNavigation(TestCase):
+    def test_tier_search_dismisses_install_and_confirms_text_focus_without_enter(self):
+        prefix = 'published-deposit-tiers-Savings-core-'
+        tier = node(prefix + '1-1')
+        field = node(text='Search', **{'class': 'android.widget.EditText'})
+        install = node(**{'content-desc': 'Install verified update', 'clickable': 'true'})
+        dismiss = node(**{'content-desc': 'Dismiss update banner', 'clickable': 'true'})
+        count = node('published-deposit-count', text='1 / 708 products · 3 rates')
+        archive = Mock()
+        with patch.object(census, 'adb') as adb, patch.object(census, 'tap') as tap, patch.object(census.time, 'sleep'), \
+             patch.object(census, 'hierarchy', side_effect=[
+                 (b'<update/>', [tier, install, dismiss, field]),
+                 (b'', [tier, field]),
+                 (b'', [tier, dict(field, focused='false')]),
+                 (b'', [tier, dict(field, focused='true')]),
+                 (b'<settled/>', [tier, dict(field, text='Everyday Saver'), count]),
+             ]):
+            self.assertEqual(census.enter_search('Everyday Saver', prefix, 1, 3, archive), ('Everyday Saver', 1, 3))
+        self.assertEqual([call.args[0] for call in tap.call_args_list], [dismiss, field, dict(field, focused='false')])
+        adb.assert_called_once_with('shell', 'input', 'text', 'Everyday%sSaver')
+        archive.writestr.assert_any_call('search-ready.xml', b'<settled/>')
+
     def test_startup_recovery_only_closes_the_identified_launcher_alert(self):
         alert = b"""<hierarchy><node package="android" resource-id="android:id/alertTitle" text="Pixel Launcher isn't responding"/><node package="android" resource-id="android:id/aerr_close" text="Close app"/></hierarchy>"""
         self.assertEqual(census.launcher_alert(alert)['resource-id'], 'android:id/aerr_close')
@@ -165,7 +257,8 @@ class CatalogueNavigation(TestCase):
         archives = Mock()
         with patch.object(census, 'adb'), patch.object(census, 'tap') as tap, patch.object(census.time, 'sleep'), \
              patch.object(census, 'hierarchy', side_effect=[(b'', [products, field]), (b'', [products, field]),
-                 (b'', [tier_list]), (b'', [tier_list,field]), (b'', [tier_list, dict(field, text='Notice Saver')]), (b'', [tier_list, count, dict(field, text='Notice Saver')])]):
+                 (b'', [tier_list]), (b'', [tier_list, field]), (b'', [tier_list, dict(field, focused='true')]),
+                 (b'', [tier_list, dict(field, text='Notice Saver')]), (b'', [tier_list, count, dict(field, text='Notice Saver')])]):
             census.open_tiers('Savings', 'published-deposit-tiers-Savings-core-', archives)
             census.enter_search('Notice Saver', 'published-deposit-tiers-Savings-core-', 12, 60, archives)
         self.assertEqual([call.args[0] for call in tap.call_args_list], [products, products, field])
