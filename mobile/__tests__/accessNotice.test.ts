@@ -21,17 +21,22 @@ function product(facts: unknown[], verify = true, categories: string[] = []) {
 test('conditional association criteria identify the unverified group without changing access', () => {
   const detail = product([association]);
   expect(uiAccessBadge(accessNotice('Club account', detail))).toBe('Membership · Eligibility unverified');
+  expect(accessNotice('Club account', detail)).toMatchObject({ verify: true, restricted: false });
   expect(assessAccess('Club account', detail).categories).toEqual([]);
-  expect(accessNotice('Club account', product([association], false)).categories).toEqual([]);
+  expect(accessNotice('Club account', product([association], false)).categories).toEqual(['membership']);
   expect(accessNotice('Club account', product([{ ...association, value: 'No association required' }])).categories).toEqual([]);
 });
 
 test('a youth name and observed age signal warrant verification, never an inferred age limit', () => {
   const detail = product([age, { ...age, id: 'c', value: '25' }], false);
   expect(uiAccessBadge(accessNotice('Youth Transact', detail))).toBe('Youth · Eligibility unverified');
+  expect(accessNotice('Youth Transact', detail)).toMatchObject({ verify: true, restricted: false });
+  expect(accessNotice('Youth Transact', detail)).not.toHaveProperty('summary');
+  expect(accessNotice('Youth Transact', product([{ ...age, unit: 'year' }], false)).categories).toEqual(['youth']);
+  expect(accessNotice('Youth Transact', product([age], false, ['youth'])).categories).toEqual(['youth']);
   expect(assessAccess('Youth Transact', detail)).toMatchObject({ restricted: false, verify: false });
   expect(accessNotice('Transact', detail).categories).toEqual([]);
   expect(accessNotice('Youth Transact', product([], false)).categories).toEqual([]);
   expect(uiAccessBadge(accessNotice('Youth Transact', product([age], false, ['pension']))))
-    .toBe('Pensioners · Eligibility unverified');
+    .toBe('Pensioners / Youth · Eligibility unverified');
 });
