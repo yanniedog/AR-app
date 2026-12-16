@@ -26,6 +26,7 @@ import {
 } from '../lib/moveSemantics';
 import { openBank } from '../lib/nav';
 import type { SectionKey } from '../types';
+import { MoverChart } from './market/MarketCharts';
 import { MarketBankRow } from './market/MarketBankRow';
 import { AppText, Badge, Chip, Divider, Row } from './ui';
 
@@ -268,55 +269,6 @@ export const MoversLeaderboard = React.memo(function MoversLeaderboard({
     .slice(Math.max(0, positiveMoves.length - perSide))
     .reverse();
   // Good news first: cuts for loans, increases for savings/TD.
-  const groups = loan
-    ? [
-        { heading: uiLabel('Decrease'), rows: downs },
-        { heading: uiLabel('Increase'), rows: ups },
-      ]
-    : [
-        { heading: uiLabel('Increase'), rows: ups },
-        { heading: uiLabel('Decrease'), rows: downs },
-      ];
-  const renderRow = (provider: string, netBps: number, current: number, movedOn: string | null) => {
-    const movedLabel = movedOn ? uiDate(movedOn) : uiDuration(windowDays, 'days');
-    return (
-      <MarketBankRow
-        key={provider}
-        provider={provider}
-        value={uiChartBps(netBps)}
-        tone={moveTone(section, netBps)}
-        onPress={() => openBank(provider, movedOn ? { date: movedOn, section } : { section })}
-        accessibilityLabel={uiJoin(uiProviderName({ provider }), ' · ', uiChartBps(netBps), ' · ', movedLabel, ' · ', 'Median', ' ', uiRate(current))}
-      >
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 12, rowGap: 4, justifyContent: 'space-between' }}>
-          <AppText variant="small" color="textMuted">{movedLabel}</AppText>
-          <AppText variant="small" color="textMuted">{uiJoin('Median', ' ', uiRate(current))}</AppText>
-        </View>
-      </MarketBankRow>
-    );
-  };
-  return (
-    <View>
-      {groups.map((group, gi) =>
-        group.rows.length ? (
-          <React.Fragment key={group.heading}>
-            <AppText
-              variant="tiny"
-              weight="700"
-              color="textFaint"
-              style={{ marginBottom: 4, marginTop: gi > 0 && groups[0].rows.length ? 8 : 0 }}
-            >
-              {uiJoin(group.heading, ' · ', uiDuration(windowDays, 'days'))}
-            </AppText>
-            {group.rows.map((m, index) => (
-              <React.Fragment key={m.provider}>
-                {index > 0 ? <Divider /> : null}
-                {renderRow(m.provider, m.netBps, m.current, m.movedOn)}
-              </React.Fragment>
-            ))}
-          </React.Fragment>
-        ) : null,
-      )}
-    </View>
-  );
+  const rows = loan ? [...downs, ...ups] : [...ups, ...downs];
+  return <MoverChart key={section} rows={rows} section={section} days={windowDays} />;
 });

@@ -19,7 +19,7 @@ jest.mock('../src/lib/yieldToUi', () => ({
 jest.mock('../src/components/controls', () => ({ SearchBar: 'SearchBar' }));
 jest.mock('../src/components/icons/AppIcon', () => 'AppIcon');
 jest.mock('../src/components/TouchTarget', () => ({ TouchTarget: 'TouchTarget' }));
-jest.mock('../src/components/SheetSurface', () => ({ SheetSurface: ({ children, footer }: any) => mockReact.createElement('SheetSurface', null, children, footer) }));
+jest.mock('../src/components/SheetSurface', () => ({ SheetSurface: ({ children, footer, style }: any) => mockReact.createElement('SheetSurface', { style }, children, footer) }));
 jest.mock('../src/components/ui', () => ({
   AppText: 'AppText', Button: 'Button', Chip: 'Chip', Disclosure: 'Disclosure', Divider: 'Divider', Row: 'Row',
 }));
@@ -36,7 +36,27 @@ type TestNode = {
   props: { label?: string; value?: string; title?: string; selected?: boolean; onPress?: () => void; onChangeText?: (value: string) => void };
   findAll: (predicate: (node: TestNode) => boolean) => TestNode[];
 };
-type InspectableRenderer = ReactTestRenderer & { root: TestNode };
+type InspectableRenderer = ReactTestRenderer & { root: TestNode; toJSON: () => unknown };
+
+test('late filter options do not move the availability control or resize the sheet', async () => {
+  const options = (await prepareSearchFilterOptions([], null, 'Savings', { yieldControl: async () => {} }))!;
+  const props = { visible: true, onClose: jest.fn(), onApply: jest.fn(), options, filters: { ...EMPTY_FILTERS } };
+  const screen = (pending: boolean) => <FilterSheet {...props} optionsPending={pending}>
+    {React.createElement('AvailabilityControl')}
+  </FilterSheet>;
+  let tree!: InspectableRenderer;
+  act(() => { tree = TestRenderer.create(screen(true)) as InspectableRenderer; });
+  try {
+    const layout = () => (tree.root as TestNode).findAll(node => node.type === 'SheetSurface')[0]?.props;
+    expect(layout()).toMatchObject({ style: { height: '90%' } });
+    const opening = JSON.stringify(tree.toJSON());
+    expect(opening).toContain('AvailabilityControl');
+    expect(opening.indexOf('AvailabilityControl')).toBeLessThan(opening.indexOf('Filter · Loading'));
+    act(() => tree.update(screen(false)));
+    expect(layout()).toMatchObject({ style: { height: '90%' } });
+    expect(JSON.stringify(tree.toJSON())).not.toContain('Filter · Loading');
+  } finally { act(() => tree.unmount()); }
+});
 
 test('a stale filter count cannot replace a newer draft or update a closed sheet', async () => {
   const options = (await prepareSearchFilterOptions([], null, 'Mortgage', { yieldControl: async () => {} }))!;

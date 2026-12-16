@@ -19,6 +19,7 @@ export interface IconActionProps {
   disabled?: boolean;
   active?: boolean;
   badge?: number;
+  graphic?: React.ReactElement;
   size?: number;
   color?: keyof Palette;
   style?: ViewStyle;
@@ -29,10 +30,11 @@ export interface IconActionProps {
 
 /** One short press acts; holding names the icon without performing its action. */
 export function IconAction({ icon, word, onPress, accessibilityLabel, accessibilityState,
-  testID, disabled, active, badge, size = 21, color, style, onLayout, label }: IconActionProps) {
+  testID, disabled, active, badge, graphic, size = 21, color, style, onLayout, label }: IconActionProps) {
   const theme = useTheme();
   const held = useRef(false);
   const bubble = useWordBubble(word);
+  const glyph = <AppIcon name={icon} size={size} color={color ? theme.colors[color] : active ? theme.ledger.eucalyptusDeep : theme.colors.textMuted} />;
   return <View ref={bubble.anchorRef} collapsable={false}>
     <PressFeedback testID={testID} accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? word}
@@ -44,7 +46,10 @@ export function IconAction({ icon, word, onPress, accessibilityLabel, accessibil
         minHeight: typeof style?.minHeight === 'number' ? Math.max(48, style.minHeight) : 48, alignItems: 'center', justifyContent: 'center',
         borderRadius: 12, overflow: 'hidden', backgroundColor: active ? theme.colors.primaryMuted : style?.backgroundColor,
         opacity: disabled ? 0.45 : 1, ...(label ? { paddingHorizontal: 6, gap: 1 } : null) }}>
-      <AppIcon name={icon} size={size} color={color ? theme.colors[color] : active ? theme.ledger.eucalyptusDeep : theme.colors.textMuted} />
+      {graphic ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}>
+        {graphic}
+        {glyph}
+      </View> : glyph}
       {label ? <AppText variant="tiny" numberOfLines={1} color="textMuted" style={active && !color ? { color: theme.ledger.eucalyptusDeep } : undefined}>{label}</AppText> : null}
       {typeof badge === 'number' && Number.isFinite(badge) && badge > 0 ? <View style={{ position: 'absolute', right: 1, top: 0,
         minWidth: 16, paddingHorizontal: 3, borderRadius: 8, backgroundColor: theme.colors.primary }}>

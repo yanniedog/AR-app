@@ -217,6 +217,7 @@ def enter_search(query, prefix, products, tiers, archive, alternatives=()):
     """
     attempts = [(query, products, tiers), *[option for option in alternatives if option[0] != query]]
     overall = time.monotonic() + 90
+    update_dismissals = 0
     last_xml = b''
     for attempt, (query, products, tiers) in enumerate(attempts, start=1):
         if not re.fullmatch(r'[A-Za-z0-9 ]+', query):
@@ -228,6 +229,16 @@ def enter_search(query, prefix, products, tiers, archive, alternatives=()):
             last_xml = xml
             if not any(resource(n).startswith(prefix) for n in nodes):
                 time.sleep(0.3)
+                continue
+            # The verified APK action can take hardware key focus as the
+            # banner changes state. Re-read bounds after closing the banner.
+            dismiss = next((n for n in nodes if n.get('content-desc') == 'Dismiss update banner'
+                            and n.get('clickable') == 'true' and n.get('enabled') == 'true'), None)
+            if dismiss and update_dismissals < 2:
+                update_dismissals += 1
+                archive.writestr(f'search-dismiss-update-{update_dismissals}.xml', xml)
+                tap(dismiss)
+                time.sleep(0.4)
                 continue
             field = next((n for n in nodes if n['class'] == 'android.widget.EditText'), None)
             count = next((n['text'] for n in nodes if resource(n) == 'published-deposit-count'), '')
@@ -244,16 +255,22 @@ def enter_search(query, prefix, products, tiers, archive, alternatives=()):
                 break
             if field and field['text'] not in ('', 'Search', query):
                 if not clear_published_search(nodes):
-                    tap(field)
-                    adb('shell', 'input', 'keycombination', '113', '29')
-                    adb('shell', 'input', 'keyevent', '67')
+                    if field.get('focused') == 'true':
+                        adb('shell', 'input', 'keycombination', '113', '29')
+                        adb('shell', 'input', 'keyevent', '67')
+                    else:
+                        tap(field)
                 typed = False
                 time.sleep(0.3)
                 continue
             if field and field['text'] in ('', 'Search'):
-                tap(field)
+                if field.get('focused') != 'true':
+                    tap(field)
+                    time.sleep(0.3)
+                    continue
+                # The catalogue filters on change. Enter can activate Install
+                # if focus moves. Callers verify the IME inset before reading.
                 adb('shell', 'input', 'text', query.replace(' ', '%s'))
-                adb('shell', 'input', 'keyevent', 'KEYCODE_ENTER')
                 typed = True
                 time.sleep(0.5)
         else:
