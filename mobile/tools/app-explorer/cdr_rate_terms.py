@@ -47,7 +47,15 @@ def _term_units(value):
 
 def payment_identity(source):
     interval = _interval(source)
-    return (source.get("applicationType"), _term_units(interval) or interval)
+    mode = source.get("applicationType")
+    # Only collapse a periodic quote whose first payment falls exactly on
+    # the fixed term. Longer, shorter or unknown intervals remain distinct.
+    duration = _term_units(source.get("additionalValue"))
+    units = _term_units(interval)
+    if duration and (mode == "MATURITY" and not interval or
+                     mode in ("MATURITY", "PERIODIC") and units == duration):
+        return ("MATURITY", duration)
+    return (mode if isinstance(mode, str) else None, units or interval)
 
 
 def _lump_sum(payment, term):
@@ -60,7 +68,7 @@ def _lump_sum(payment, term):
     results = []
     for endpoint in re.split(r"\s*[-–]\s*", term.strip()):
         match = _PARTS.fullmatch(endpoint)
-        if not match or not any(match.groups()):
+        if not match or not _term_units(endpoint):
             return None
         years, months, weeks, days = (int(x or 0) for x in match.groups())
         delta_months = cadence[0] - (12 * years + months)

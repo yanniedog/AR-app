@@ -189,15 +189,27 @@ def collect(core, registry, read, details=None):
 def live_bytes(url, versions=(7, 6, 5, 4, 3, 2, 1)):
     # Version negotiation is per data holder. Do not retry missing products.
     import subprocess
+    import time
+    # Retry a transient transport/gateway response once per product, never
+    # once per negotiated version. Fresh processes keep failed bodies separate.
+    retries_left = 1
+    code = b"000"
     for version in versions:
-        response = subprocess.run(["curl", "--silent", "--show-error", "--compressed",
-            "--proto", "=https", "--connect-timeout", "8",
-            "--max-time", "15", "--max-filesize", "8388608", "-H", f"x-v: {version}", "-H", "Accept: application/json",
-            "-A", "AustralianRates-Deposit-Audit/1.0", "-w", "\n%{response_code}", url], capture_output=True)
-        body, _, code = response.stdout.rpartition(b"\n")
-        if response.returncode == 0 and code == b"200":
-            return body
-        if code not in (b"400", b"406", b"422"):
+        while True:
+            response = subprocess.run(["curl", "--silent", "--show-error", "--compressed",
+                "--proto", "=https", "--connect-timeout", "8",
+                "--max-time", "15", "--max-filesize", "8388608", "-H", f"x-v: {version}", "-H", "Accept: application/json",
+                "-A", "AustralianRates-Deposit-Audit/1.0", "-w", "\n%{response_code}", "--", url], capture_output=True)
+            body, _, code = response.stdout.rpartition(b"\n")
+            if response.returncode == 0 and code == b"200":
+                return body
+            transient = response.returncode in (6, 7, 18, 28, 52, 56) or (
+                response.returncode == 0 and code in (b"408", b"500", b"502", b"503", b"504"))
+            if not retries_left or not transient:
+                break
+            retries_left -= 1
+            time.sleep(1)
+        if response.returncode or code not in (b"400", b"406", b"422"):
             break
     raise RuntimeError(f"CDR HTTP {code.decode(errors='replace')}")
 

@@ -61,10 +61,12 @@ def listed_products(base, read, check_budget):
     raise ValueError("index page budget exhausted")
 
 
-def withdrawal_penalty_only(product, rate):
+def withdrawal_penalty_only(product, rate, source=None):
     # This is TCU0030's exact unpriced early-withdrawal notice. Other zero
     # rates, extra offer dimensions and any additional rates still count.
-    return (product.get("productId") == "TCU0030" and product.get("brand") == "TCU"
+    registered = source == "https://prd.tcu.com.au/cds-au/v1/banking/products/TCU0030"
+    tcu = product.get("brand") == "TCU" or ("brand" not in product and registered)
+    return (product.get("productId") == "TCU0030" and tcu
             and product.get("productCategory") == "TERM_DEPOSITS"
             and rate.get("depositRateType") == "FIXED" and rate.get("rate") == "0"
             and rate.get("additionalInfo") == "Early withdrawal of a Term Deposit may incur an interest rate penalty. Daily market interest rate."
@@ -83,7 +85,9 @@ def inspect_missing(candidate, source, read):
             raise ValueError("invalid deposit rates")
         figures = []
         for rate in rates:
-            if withdrawal_penalty_only(product, rate):
+            if not isinstance(rate, dict):
+                raise ValueError("invalid deposit rate entry")
+            if withdrawal_penalty_only(product, rate, source):
                 result["excludedDisclosure"] = "withdrawal_penalty_disclosure"
                 continue
             value = catalogue.numeric(rate.get("rate"))

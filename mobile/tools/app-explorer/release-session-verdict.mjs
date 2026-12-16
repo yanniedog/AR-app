@@ -19,11 +19,34 @@ export function releaseSessionVerdict(run, report, currentTag, runId) {
 }
 
 async function fetchJson(url) {
-  const response = await fetch(url, { signal: AbortSignal.timeout(30000) });
+  const response = await fetch(url, { signal: AbortSignal.timeout(15000) });
   if (!response.ok) throw Error('Public evidence returned HTTP ' + response.status);
   const text = await response.text();
   if (text.length > 8_000_000) throw Error('Public report exceeds evidence size limit');
   return JSON.parse(text);
+}
+
+const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
+
+export function archiveReference(embedded, sha, id) {
+  if (!embedded) return 'explorer/run-' + id;
+  if (!/^[a-f0-9]{40}$/.test(sha || '')) throw Error('Missing immutable App Explorer archive');
+  return sha;
+}
+
+export async function completedExplore(url, embedded, read = fetchJson, sleep = pause) {
+  // The runner's push receipt is independent of subsequent issue, summary
+  // and pruning operations. The jobs listing can lag a completed runner.
+  for (let attempt = 0; attempt < 4; attempt++) {
+    const jobs = await read(url);
+    const explore = jobs.jobs?.find(job => job.name === 'explore');
+    const publish = jobs.jobs?.find(job => job.name === 'publish');
+    if (explore?.conclusion && (!embedded || ['success', 'failure'].includes(publish?.conclusion))) {
+      return explore;
+    }
+    if (attempt < 3) await sleep(1000 * 2 ** attempt);
+  }
+  throw Error('App Explorer jobs did not settle for this attempt');
 }
 
 async function main() {
@@ -42,17 +65,16 @@ async function main() {
     console.log('Diagnostic · PR self-test against an existing release');
     return;
   }
-  const jobs = await fetchJson('https://api.github.com/repos/' + repo + '/actions/runs/' + id + '/jobs?per_page=100');
-  if (embedded && !jobs.jobs?.some(job => job.name === 'publish' && job.conclusion === 'success')) {
-    throw Error('App Explorer publication has not completed');
-  }
-  const explore = jobs.jobs?.find(job => job.name === 'explore');
+  const reference = archiveReference(embedded, process.env.EXPLORER_ARCHIVE_SHA, id);
+  const attempt = embedded ? process.env.GITHUB_RUN_ATTEMPT : String(runApi.run_attempt);
+  if (!/^[1-9][0-9]*$/.test(attempt || '')) throw Error('Missing App Explorer attempt');
+  const explore = await completedExplore('https://api.github.com/repos/' + repo +
+    '/actions/runs/' + id + '/attempts/' + attempt + '/jobs?per_page=100', embedded);
   if (explore?.conclusion === 'skipped' || explore?.conclusion === 'cancelled') {
     console.log('Diagnostic · No completed emulator exploration for this run');
     return;
   }
-  if (!explore) throw Error('Expected App Explorer job missing from completed workflow');
-  const path = 'https://raw.githubusercontent.com/' + repo + '/explorer/run-' + id + '/';
+  const path = 'https://raw.githubusercontent.com/' + repo + '/' + reference + '/';
   const [run, report, releases] = await Promise.all([
     fetchJson(path + 'run.json'), fetchJson(path + 'report.json'),
     fetchJson('https://api.github.com/repos/' + repo + '/releases?per_page=30'),
