@@ -105,6 +105,16 @@ test('signed normalized endpoints keep the unit and published precision', () => 
   expect(uiRateRangeEndpoint(0)).toBe('0%');
 });
 
+test('quartiles use the same verified population and the compact range stays linear', () => {
+  const rows = ['0.02', '0.03', '0.04', '0.05', '0.14'].map(comparison_rate => ({ comparison_rate })) as RateRow[];
+  const props = { rows, section: 'Mortgage', mortgage: 'comparison', deposit: 'base', unverified: new WeakSet([rows[4]!]) } as const;
+  const q = rateBands(props).quartiles!;
+  expect(q.q1).toBeCloseTo(.0275);
+  expect(q.median).toBeCloseTo(.035);
+  expect(q.q3).toBeCloseTo(.0425);
+  expect(rateBands(props, 12).quartiles).toBeNull();
+});
+
 test('missing ongoing Savings rates stay unavailable even with no chartable rates', () => {
   const rows = [{rate: '0.055', ribbon_deposit_kind: 'bonus'}] as RateRow[];
   const props = { rows, section: 'Savings', mortgage: 'headline', deposit: 'base', unverified: new WeakSet(rows) } as const;

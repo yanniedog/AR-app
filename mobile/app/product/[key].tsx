@@ -1,5 +1,6 @@
 import { useProductCriteria } from '../../src/hooks/useProductCriteria';
 import { ProductDocuments } from '../../src/components/product/ProductDocuments';
+import { DisclosureMap } from '../../src/components/product/DisclosureMap';
 import { ProductPageLinks, ProductWebLink } from '../../src/components/product/ProductPageLink';
 import type { RateRow, SectionKey } from '../../src/types';
 import { useRatesSession } from '../../src/data/ratesSession';
@@ -927,6 +928,7 @@ export default function ProductDetail() {
           />
         </Row>
         <MemoProductSpecs row={row} section={section} productDetails={descriptiveDetail} />
+        <DisclosureMap key={productKey} context={{ core, manifest, details: detailsPayload, coreIntegrity }} row={row} section={section} />
         {publicCatalogue.status !== 'unavailable' && publicProduct ? (
           <PublicRateEvidence productKey={productKey} row={row} programmeId={requestedProgramme}
             scenario={fromRatesComparison ? scenarioFor(section, row) : undefined} />

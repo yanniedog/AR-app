@@ -1,4 +1,5 @@
 import { RatePair } from '../../src/components/viz/RateGraphics';
+import { SavingsPlanner } from '../../src/components/viz/SavingsPlanner';
 import { TouchTarget } from '../../src/components/TouchTarget';
 import { usePublicRateCatalogue } from '../../src/data/publicRateCatalogue';
 import { publicOfferSelectionToken } from '../../src/data/publicOfferIdentity';
@@ -623,6 +624,8 @@ export default function MyRates() {
           </Card>
         ) : null}
 
+        {!selectMode ? <SavingsPlanner items={items} context={rateConditionContext} balance={scenario.savings.balance}
+          current={positions.find(p => p.section === 'Savings')?.currentRate} load={() => void ensureDetails()} /> : null}
         <View style={{ gap: 8 }}>
           <SectionHeading title="Your entered rates" />
           {positions.length ? positions.map((position) => {
@@ -650,7 +653,9 @@ export default function MyRates() {
                       <AppText variant="h3">{formatRate(position.currentRate)}</AppText></View>}
                   {amount ? amount.unavailable
                     ? <AppText variant="tiny" color="textMuted">{amount.text}</AppText>
-                    : <AppText variant="h3" style={{ color: theme.colors.success }}>{amount.text}</AppText> : null}
+                    : <AppText variant="h3" style={{ color: theme.colors.success }}>
+                      {position.section === 'Savings' ? uiJoin('Before costs', ' · ', amount.text) : amount.text}
+                    </AppText> : null}
                   <AppText variant="body" weight="700">{positionHeadline(position)}</AppText>
                   {position.ready ? (
                     <AppText variant="tiny" color="textMuted">{uiJoin('Observed',': ',uiDate(core.run_date))}</AppText>

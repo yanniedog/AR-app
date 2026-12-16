@@ -47,7 +47,20 @@ export function rateBands({ rows, section, deposit, mortgage, unverified }: Prop
     band.low = Math.min(value, band.low);
     band.high = Math.max(value, band.high);
   }
-  return { label, bands, count: values.length, unverifiedCount, missing: rows.length - values.length - unverifiedCount, low, high };
+  // Only the expanded sheet needs order statistics. Keep the inline preview
+  // linear even on an unfiltered mortgage catalogue.
+  const quartiles = divisions === 5 && values.length >= 4 && high > low ? rateQuartiles(values) : null;
+  return { label, bands, count: values.length, unverifiedCount, missing: rows.length - values.length - unverifiedCount, low, high, quartiles };
+}
+
+function rateQuartiles(values: number[]) {
+  values.sort((a, b) => a - b);
+  const at = (p: number) => {
+    const index = p * (values.length - 1);
+    const lower = Math.floor(index);
+    return values[lower]! + (values[Math.ceil(index)]! - values[lower]!) * (index - lower);
+  };
+  return { q1: at(.25), median: at(.5), q3: at(.75) };
 }
 
 function observedRange({ low, high }: Pick<Band, 'low' | 'high'>) {
@@ -96,6 +109,8 @@ export function RateDistribution(props: Props) {
   const active = selection && model.bands.includes(selection) ? selection : null;
   const peak = Math.max(...model.bands.map(b => b.count));
   const summary = active ?? model;
+  const box = model.quartiles;
+  const offset = (n: number): `${number}%` => `${(n - model.low) * 100 / (model.high - model.low)}%`;
   return (
     <View testID="rates-distribution" style={{ borderRadius: radius.md, backgroundColor: colors.surfaceAlt, padding: 12, gap: 8 }}>
       <AppText weight="700">{uiJoin('Rate range', ' · ', model.label)}</AppText>
@@ -119,6 +134,19 @@ export function RateDistribution(props: Props) {
       {model.bands.length > 1 ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: 8 }}>
         <AppText variant="tiny" color="textMuted">{uiRateRangeEndpoint(model.low)}</AppText>
         <AppText variant="tiny" color="textMuted">{uiRateRangeEndpoint(model.high)}</AppText>
+      </View> : null}
+      {box ? <View style={{ gap: 6 }} testID="rate-quartiles">
+        <View style={{ height: 24, marginHorizontal: 4, justifyContent: 'center' }} accessible={false}>
+          <View style={{ height: 2, backgroundColor: colors.textMuted }} />
+          <View style={{ position: 'absolute', height: 14, borderRadius: 5, backgroundColor: colors.primaryMuted,
+            left: offset(box.q1), right: `${100 * (model.high - box.q3) / (model.high - model.low)}%`, borderWidth: 1, borderColor: colors.primary }} />
+          <View style={{ position: 'absolute', width: 4, height: 22, borderRadius: 2,
+            backgroundColor: colors.primary, left: offset(box.median), marginLeft: -2 }} />
+        </View>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: 8 }}>
+          <AppText variant="small" weight="700">{uiJoin('Median', ' · ', uiRateRangeEndpoint(box.median))}</AppText>
+          <AppText variant="small" color="textMuted">{uiJoin('Middle 50%', ' · ', observedRange({ low: box.q1, high: box.q3 }))}</AppText>
+        </View>
       </View> : null}
       {model.missing ? <AppText variant="tiny" color="textMuted">{uiJoin('Unavailable', ' · ', uiCount(model.missing))}</AppText> : null}
       {model.unverifiedCount ? <AppText variant="tiny" color="textMuted">{uiJoin('Unverified', ' · ', uiCount(model.unverifiedCount))}</AppText> : null}

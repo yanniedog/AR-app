@@ -42,5 +42,8 @@
   { "think": 1000, "tap": {"id":"market-changes-share","clickable":true}, "scroll":true, "scrollFraction":0.25, "nativeShare":{"kind":"market-changes","restoreRoute":"/market"}, "then":{"id":"market-changes-share","clickable":true}, "name":"verify and dismiss native Market changes share" },
   { "think": 1500, "scroll": "down", "name": "scroll market" },
   { "think": 1500, "tap": "Saved", "name": "open saved" },
+  { "think": 1200, "tap": {"id":"saved-monthly-bonus","clickable":true}, "then":{"contains":"Savings planner"}, "name":"open saved bonus planner" },
+  { "think": 1200, "tap": {"id":"saved-switch-costs","clickable":true}, "then":{"contains":"Days without interest"}, "name":"inspect savings switch costs" },
+  { "think": 1000, "tap": {"id":"saved-switch-costs","clickable":true}, "name":"collapse savings switch costs" },
   { "think": 1500, "tap": "Rates", "then": { "contains": "Temporary filters" }, "name": "return to rates" }
 ]
