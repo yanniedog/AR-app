@@ -6,6 +6,7 @@ import RateReceiptScreen from '../app/rate-receipt';
 import { openProduct } from '../src/lib/nav';
 import { buildStaySwitchProjection } from '../src/data/staySwitchProjection';
 import { catalogue, product, programme, core as emptyCore } from '../testUtils/publicRateJourney';
+import { rateConditionFixture } from '../testUtils/rateConditions';
 import { DEFAULT_PREFS } from '../src/data/storeTypes';
 import { normalizeUserRateScenario } from '../src/data/userRateScenario';
 import { clearMortgageComparison, setMortgageComparisonInputs } from '../src/data/mortgageComparison';
@@ -198,6 +199,34 @@ jest.mock('@shopify/flash-list', () => ({ FlashList: jest.requireActual('react')
 }) }));
 // eslint-disable-next-line import/first -- mount both routes against the same store/router harness
 import RatesWorkspace from '../src/components/rates/RatesWorkspace';
+
+test('a catalogue-priced product without balance tiers keeps its verified disclosure map', async () => {
+  const f = rateConditionFixture();
+  const source = f.rows[0]!;
+  const published = { ...product, productKey: source.product_key, providerName: source.provider, name: source.product_name, section: 'TD' as const };
+  const now = new Date().toISOString();
+  const p = programme({ section: 'TD', sourceBindings: [{ rateIndex: source.rate_index!, pointer: '/depositRates/0' }],
+    freshness: { state: 'current', lastSuccessAt: now, checkedAt: now, reasonCodes: [] } });
+  mockCatalogue = { ...catalogue([p], [published], []), coverage: [], evidence: [],
+    loadAll: async () => undefined, loadProduct: async () => undefined };
+  const store = jest.requireMock('../src/data/store').useStore;
+  store.setState({ ...mockState, ...f, hydrated: true, source: 'sample', activeSection: 'TD',
+    prefs: { ...DEFAULT_PREFS, includeNonStandard: true }, subscriptions: [] }, true);
+  installMandatoryEligibility(selectMandatoryEligibility(f.core, DEFAULT_PREFS.profileFilters, null));
+  mockRoute.key = source.product_key;
+  mockRoute.ri = String(source.rate_index);
+  let detail!: InspectableRenderer;
+  try {
+    await act(async () => { detail = TestRenderer.create(<ProductDetail />) as InspectableRenderer; });
+    expect(detail.root.findAllByType('PublicRateEvidence')[0].props.row.public_programme_id).toBe(p.programmeId);
+    expect(detail.root.findAllByProps({ testID: 'disclosure-map' }).length).toBeGreaterThan(0);
+  } finally {
+    act(() => detail?.unmount());
+    mockRoute.key = row.product_key;
+    delete mockRoute.ri;
+    installMandatoryEligibility(selectMandatoryEligibility(null, DEFAULT_PREFS.profileFilters, null));
+  }
+});
 
 test.each([false, true])('Rates opens a public-only mortgage with private pricing scope and OR facets=%s', async useOr => {
   const previous = captureRatesSession();

@@ -1,4 +1,5 @@
 import type { BankHistoryPoint, SectionKey } from '../types';
+import { consecutiveDays, dailyPredecessor } from '../lib/calendarDate';
 import { parseYmd } from './bankHistoryTransform';
 import {
   DAY_MS,
@@ -71,12 +72,10 @@ export function bankEventMedianContext(
 ): BankEventRateContext | null {
   const series = payload?.banks?.[event.provider]?.[event.section]?.median;
   if (!payload || !series?.length) return null;
-  const idx = payload.run_dates.indexOf(event.date);
-  if (idx < 0) return null;
-  const after = series[idx];
-  if (after == null) return null;
-  const before = lastNonNull(series, idx - 1);
-  if (before == null) return null;
+  const prior = dailyPredecessor(payload.run_dates, event.date);
+  if (prior < 0) return null;
+  const before = series[prior], after = series[prior + 1];
+  if (before == null || after == null || !Number.isFinite(before) || !Number.isFinite(after)) return null;
   return {
     before,
     after,
@@ -131,13 +130,11 @@ function lastMedianChangeDate(
   values: (number | null)[],
   start: number,
 ): string | null {
-  let prev = start > 0 ? lastNonNull(values, start - 1) : null;
   let changedOn: string | null = null;
-  for (let i = start; i < values.length; i += 1) {
-    const value = values[i];
-    if (value == null) continue;
-    if (prev != null && value !== prev) changedOn = run_dates[i];
-    prev = value;
+  for (let i = Math.max(start, 1); i < values.length; i += 1) {
+    const prev = values[i - 1], value = values[i];
+    if (prev != null && value != null && value !== prev &&
+        consecutiveDays(run_dates[i - 1], run_dates[i])) changedOn = run_dates[i];
   }
   return changedOn;
 }

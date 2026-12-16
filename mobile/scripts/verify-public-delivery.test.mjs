@@ -70,6 +70,18 @@ test('existing canonical publication verifies Cloudflare selectors and required 
   assert.ok(receipt.public_transport.every(item => item.route === 'cloudflare_service'));
 });
 
+test('the release check verifies the published budget and still requires both asset digests', async t => {
+  const data = fixture(manifest => {
+    manifest.core_budget = { core_utilization: 0.7999, utilization_target: 0.8 };
+  });
+  const calls = serve(t, data);
+  const receipt = await verifyPublicDelivery();
+  assert.equal(receipt.bundle_sha256, data.head.bundle_sha256);
+  assert.equal(receipt.assets.core.sha256, hash(data.assets.core));
+  assert.equal(receipt.assets.details.sha256, hash(data.assets.details));
+  assert.equal(calls.length, 5);
+});
+
 for (const key of ['core', 'details']) {
   test(`a corrupt ${key} domain asset holds publication`, async t => {
     const data = fixture();
