@@ -18,18 +18,19 @@ import {
   qrReleaseUrl,
   versionTagForApkChannel,
 } from './app-release-meta.mjs';
+import { readReleaseMetadata } from './release-metadata-read.mjs';
 import releaseVersion from './android-release-version-pure.cjs';
 
 export * from './app-release-meta.mjs';
 
 export async function fetchReleaseAssets(repo, tag, token, fetchImpl = fetch) {
-  const response = await fetchImpl(`https://api.github.com/repos/${repo}/releases/tags/${tag}?_=${Date.now()}`, {
-    headers: { Accept: 'application/vnd.github+json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
-    signal: AbortSignal.timeout(30000),
-  });
-  if (response.status === 404) return null;
-  if (!response.ok) throw new Error(`Release metadata HTTP ${response.status}`);
-  const release = await response.json();
+  const result = await readReleaseMetadata(
+    `https://api.github.com/repos/${repo}/releases/tags/${tag}?_=${Date.now()}`, 'Release metadata', {
+      fetchImpl,
+      headers: { Accept: 'application/vnd.github+json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+    });
+  if (!result) return null;
+  const release = result.value;
   if (!Array.isArray(release.assets)) throw new Error('Release asset metadata is missing');
   return release.assets;
 }
@@ -71,11 +72,11 @@ export function mergePublishedChangelogs(local, published) {
 
 export async function readPublishedChangelogs(repo, tag, version, fetchImpl = fetch) {
   const read = async (releaseTag, asset) => {
-    const response = await fetchImpl(`https://github.com/${repo}/releases/download/${releaseTag}/${asset}?_=${Date.now()}`,
-      { signal: AbortSignal.timeout(30000) });
-    if (response.status === 404) return null;
-    if (!response.ok) throw new Error(`Published changelog HTTP ${response.status}`);
-    const text = await response.text();
+    const result = await readReleaseMetadata(
+      `https://github.com/${repo}/releases/download/${releaseTag}/${asset}?_=${Date.now()}`,
+      'Published changelog', { fetchImpl, text: true });
+    if (!result) return null;
+    const text = result.value;
     if (Buffer.byteLength(text) > 2 * 1024 * 1024) throw new Error('Published changelog exceeds byte limit');
     const data = JSON.parse(text);
     if (!data || typeof data !== 'object' || Array.isArray(data)) throw new Error('Invalid published changelog JSON');
