@@ -6,6 +6,7 @@ import json
 import math
 import re
 import subprocess
+from collections import Counter
 from datetime import date
 from decimal import Decimal, ROUND_HALF_UP
 import sys
@@ -13,9 +14,14 @@ from functools import lru_cache
 from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlsplit
 
+from rate_tier_identity import tier_identity
+
 BASE = "https://ar-app-data.jkokavec.workers.dev/v1/release/"
-OBSERVATIONS = {"rate", "comparison_rate", "ongoing_rate", "last_updated", "rate_index",
-                "exact_alert_eligible", "bank_rate_tier"}
+
+DETAIL_TAP_SECTIONS = {
+    "open product from saved rates": ("Mortgage", "Savings", "TD"),
+    "open a priced matching account": ("Savings",),
+}
 
 
 def percent(value):
@@ -27,22 +33,32 @@ def percent(value):
 
 
 def signature(row):
-    return json.dumps({k: v for k, v in row.items() if k not in OBSERVATIONS}, sort_keys=True)
+    return json.dumps(tier_identity(row), sort_keys=True)
 
 
 def archive_moves(core, catalogue):
     days = catalogue["run_dates"]
+    calendar = [date.fromisoformat(day) for day in days]
+    if (not days or any(parsed.isoformat() != raw for parsed, raw in zip(calendar, days))
+            or any((right - left).days != 1 for left, right in zip(calendar, calendar[1:]))):
+        raise ValueError("Rate history requires an explicit calendar including missing days")
     result = {}
     for section, tiers in catalogue["sections"].items():
         indexed = {}
         for tier in tiers:
             descriptor = signature(tier["row"])
             indexed[descriptor] = [] if descriptor in indexed else tier["spans"]
-        for row in core["sections"][section]["rates"]:
-            spans = indexed.get(signature(row), [])
+        observed = [(row, signature(row)) for row in core["sections"][section]["rates"]]
+        multiplicity = Counter(descriptor for _, descriptor in observed)
+        for row, descriptor in observed:
+            spans = indexed.get(descriptor, []) if multiplicity[descriptor] == 1 else []
             last = move = None
             next_position = 0
             for start, count, values, _ in spans:
+                if (type(start) is not int or type(count) is not int or start < next_position or count < 1
+                        or start + count > len(days) or not isinstance(values, list) or not values
+                        or any(type(n) not in (int, float) or not math.isfinite(n) or n < 0 for n in values)):
+                    raise ValueError("Invalid or overlapping historical rate observations")
                 if start != next_position or len(values) != 1:
                     last = move = None
                 next_position = start + count
@@ -115,8 +131,8 @@ def publication(tag, digest):
     return moves, core
 
 
-def saved_offer_identities(step, tag, digest):
-    """Resolve a Saved card tap that has no Rates checkpoint or native offer marker.
+def tapped_offer_identities(step, tag, digest, sections):
+    """Resolve an exact card tap without a Rates checkpoint or native offer marker.
 
     The app shows the lender through displayProviderName, which only changes letter
     case, so the label is matched to the published row case-insensitively."""
@@ -128,13 +144,57 @@ def saved_offer_identities(step, tag, digest):
     _, core = publication(tag, digest)
     matches = [
         (tag, digest, section, row["product_key"], index)
-        for section in ("Mortgage", "Savings", "TD")
+        for section in sections
         for row in core["sections"][section]["rates"]
         if type(row.get("rate_index")) is int and row["rate_index"] == index
         and row.get("product_name") and row.get("provider")
         and label.casefold().startswith(f"{row['product_name']}, {row['provider']},".casefold())
     ]
     return set(matches) if len(matches) == 1 else set()
+
+
+def exact_detail_tap_fallback(step, tag, digest):
+    # Both journeys can open an exact offer outside the ordinary Rates
+    # checkpoints. Resolve the recorded tap against the checksum-bound core;
+    # never carry an earlier, unrelated detail identity into this screen.
+    name = step.get("name")
+    sections = DETAIL_TAP_SECTIONS.get(name)
+    if step.get("route") or not sections:
+        return None
+    identity = tapped_offer_identities(step, tag, digest, sections)
+    if not identity and not step.get("skipped"):
+        raise ValueError(f"{step.get('slug') or name}: {name} tap does not resolve to one published offer")
+    return identity
+
+
+def profile_return_identity(parent, steps, identities):
+    """Back from Profile may reveal the exact Savings detail already verified here."""
+    if [s.get("name") for s in steps] != [
+        "open a priced matching account", "restore audit profile",
+        "clear audit requirements", "leave savings profile",
+    ]:
+        return set()
+    opened, profile, cleared, returned = steps
+    if (profile.get("route") != "/profile" or cleared.get("route") or returned.get("route")
+            or returned.get("tapped") or not (cleared.get("tapped") or "").startswith("Clear all saved requirements")
+            or any(s.get("activityStartMs") is not None or s.get("error") or s.get("skipped")
+                   or s.get("settleTimedOut") or s.get("alive") is not True for s in steps)):
+        return set()
+    origin = opened.get("slug")
+    candidates = identities.get((parent, origin), set())
+    if len(candidates) != 1 or next(iter(candidates))[2] != "Savings":
+        return set()
+    # Never infer identity from a similar label, rate, or Back alone. The
+    # original and returning native hierarchies must be byte-for-byte equal.
+    paths = []
+    for slug in (origin, returned.get("slug")):
+        if not re.fullmatch(r"[0-9]+-[a-z0-9-]+", slug or ""):
+            return set()
+        path = parent / "ui" / (slug + ".nodes.json")
+        if not path.is_file() or path.resolve().parent != parent / "ui":
+            return set()
+        paths.append(path)
+    return candidates if paths[0] != paths[1] and paths[0].read_bytes() == paths[1].read_bytes() else set()
 
 
 def audit(directory):
@@ -181,7 +241,8 @@ def audit(directory):
         if not tag or not digest:
             continue
         active_detail = set()
-        for step in report.get("steps", []):
+        steps = report.get("steps", [])
+        for position, step in enumerate(steps):
             capture = step.get("slug")
             route = step.get("route") or ""
             if step.get("activityStartMs") is not None:
@@ -197,14 +258,22 @@ def audit(directory):
                     active_detail = {(tag, digest, section, product, int(indices[0]))}
             tapped = step.get("tapped")
             tapped_identity = identities_by_label.get((report_parent, tapped), set()) if tapped else set()
+            sections = DETAIL_TAP_SECTIONS.get(step.get("name"))
+            if sections:
+                tapped_identity = {identity for identity in tapped_identity if identity[2] in sections}
             if len(tapped_identity) == 1:
                 active_detail = tapped_identity
-            elif step.get("name") == "open product from saved rates" and not route:
-                # A Saved reopen never inherits the previous offer: it binds only to a
-                # uniquely resolved tapped offer even if Android saved no hero or hierarchy.
-                active_detail = saved_offer_identities(step, tag, digest)
-                if not active_detail and not step.get("skipped"):
-                    raise ValueError(f"{capture or step['name']}: Saved tap does not resolve to one published offer")
+            else:
+                fallback = exact_detail_tap_fallback(step, tag, digest)
+                if fallback is not None:
+                    active_detail = fallback
+            if step.get("name") == "leave savings profile":
+                # Bind this one return only. Do not revive stale detail state.
+                returned = profile_return_identity(report_parent, steps[max(0, position - 3):position + 1],
+                                                   detail_identities)
+                if returned and capture:
+                    detail_identities[report_parent, capture] = returned.copy()
+                active_detail = set()
             if capture and active_detail:
                 detail_identities.setdefault((report_parent, capture), set()).update(active_detail)
     for file in Path(directory).rglob("*.nodes.json"):

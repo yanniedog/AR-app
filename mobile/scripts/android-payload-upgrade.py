@@ -220,7 +220,7 @@ def run(device, fixture, result):
     device.shell("chown", "-R", f"{uid}:{uid}", ROOT + "/files")
     device.shell("chcon", "-R", label[0], ROOT + "/files")
     result.update(expected, heap_limit=heap)
-    today, prior = expected["today"], expected["yesterday"]
+    today, prior = expected["today"], expected["previousDate"]
     shown = f"payload-run-date: shown={today} core={expected['coreSha']}"
     try:
         device.network(True)

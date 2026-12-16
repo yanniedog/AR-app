@@ -1,0 +1,150 @@
+{
+  "detailsSha": "6de4550d04bedacda43b2bedfcb82b04ac02530351a9cc7875d1acb036359db4",
+  "coreSha": "d1dc12611c2b12c43d14421c777d1ff657d9473875825c24affe527e79c046e2",
+  "rows": [
+    {
+      "provider": "MCCA",
+      "product_id": "amlak-premium-package-no-offset",
+      "product_key": "MCCA|amlak-premium-package-no-offset|RESIDENTIAL_MORTGAGES|Amlak Premium Package (No Offset)",
+      "product_name": "Amlak Premium Package (No Offset)",
+      "category": "RESIDENTIAL_MORTGAGES",
+      "rate": "0.0674",
+      "comparison_rate": "0.0675",
+      "rate_type": "VARIABLE",
+      "repayment_type": "INTEREST_ONLY",
+      "loan_purpose": "OWNER_OCCUPIED",
+      "lvr_tier": "lvr_=80%",
+      "ribbon_normalized": true,
+      "security_purpose": "owner_occupied",
+      "ribbon_repayment_type": "interest_only",
+      "ribbon_rate_structure": "variable",
+      "feature_set": "premium",
+      "account_class": "standard",
+      "rate_index": 1,
+      "last_updated": "2026-11-26T02:23:21.839792Z",
+      "taxonomy_path": "HOME_LOAN.OO.IO.VARIABLE.LVR_LE80",
+      "broadly_available": true,
+      "has_lender_website": false,
+      "rate_structure": "variable",
+      "lvr_min": 0,
+      "lvr_min_inclusive": true,
+      "lvr_max": 80.0,
+      "lvr_max_inclusive": true
+    },
+    {
+      "provider": "MCCA",
+      "product_id": "amlak-premium-package-no-offset",
+      "product_key": "MCCA|amlak-premium-package-no-offset|RESIDENTIAL_MORTGAGES|Amlak Premium Package (No Offset)",
+      "product_name": "Amlak Premium Package (No Offset)",
+      "category": "RESIDENTIAL_MORTGAGES",
+      "rate": "0.0664",
+      "comparison_rate": "0.0671",
+      "rate_type": "VARIABLE",
+      "repayment_type": "PRINCIPAL_AND_INTEREST",
+      "loan_purpose": "OWNER_OCCUPIED",
+      "lvr_tier": "lvr_=80%",
+      "ribbon_normalized": true,
+      "security_purpose": "owner_occupied",
+      "ribbon_repayment_type": "principal_and_interest",
+      "ribbon_rate_structure": "variable",
+      "feature_set": "premium",
+      "account_class": "standard",
+      "rate_index": 2,
+      "last_updated": "2026-11-26T02:23:21.839792Z",
+      "taxonomy_path": "HOME_LOAN.OO.PI.VARIABLE.LVR_LE80",
+      "broadly_available": true,
+      "has_lender_website": false,
+      "rate_structure": "variable",
+      "lvr_min": 0,
+      "lvr_min_inclusive": true,
+      "lvr_max": 80.0,
+      "lvr_max_inclusive": true
+    }
+  ],
+  "standardized": {
+    "schemaVersion": 2,
+    "productKey": "MCCA|amlak-premium-package-no-offset|RESIDENTIAL_MORTGAGES|Amlak Premium Package (No Offset)",
+    "identity": {
+      "provider": "MCCA",
+      "productId": "amlak-premium-package-no-offset",
+      "productCategory": "RESIDENTIAL_MORTGAGES",
+      "name": "Amlak Premium Package (No Offset)",
+      "accountClass": "standard",
+      "dataset": "Mortgage",
+      "lastUpdated": "2026-11-26T02:23:21.839792Z",
+      "isTailored": false,
+      "description": "A home finance facility with a variable finance facility fee and a discount available when eligible owner occupier and investment facilities are bundled."
+    },
+    "access": {
+      "status": "open",
+      "categories": [],
+      "verify": false,
+      "structuredConfirmed": false,
+      "broadlyAvailable": true
+    },
+    "links": {},
+    "documents": [],
+    "facts": [
+      {
+        "kind": "condition",
+        "canonicalKey": "condition.rate_scope",
+        "groupId": "rate-scope:lending",
+        "label": "Rate condition",
+        "labelStatus": "generic",
+        "valueType": "none",
+        "scope": {
+          "rateFamily": "lending",
+          "rateIndices": [
+            1,
+            2
+          ]
+        },
+        "conditionStatus": "unparsed",
+        "evidenceState": "conditional",
+        "condition": "The Owner-Occupied Bundle Rental Facility Fee is available to customers who are applying for an owner-occupied home facility and either already have an investment facility with MCCA or are taking out a new investment facility with MCCA.",
+        "provenance": {
+          "sourcePathBasis": "raw-cdr",
+          "sourcePointer": "/data/lendingRates/0/applicabilityConditions/0/additionalInfo",
+          "rateSourcePointer": "/data/lendingRates/0"
+        },
+        "id": "condition-1a00ec7f3e"
+      }
+    ],
+    "filterFacets": {
+      "featureKeys": [],
+      "eligibilityKeys": [
+        "MIN_AGE",
+        "RESIDENCY_STATUS"
+      ],
+      "constraintKeys": [
+        "MAX_LIMIT",
+        "MIN_LIMIT"
+      ]
+    },
+    "sourceProvenance": {
+      "sourceSha256": "fabb3d0b840fc64a2171588e47b80196a1f28603c9fbd314a806e1dd4a138843"
+    }
+  },
+  "rateConditions": {
+    "schemaVersion": 1,
+    "sourceSha256": "fabb3d0b840fc64a2171588e47b80196a1f28603c9fbd314a806e1dd4a138843",
+    "entries": [
+      {
+        "id": "396b30e42d6527cbf6bb0af744d66279ca8969a8783dabb87f7dc228ed807af7",
+        "rateFamily": "lending",
+        "rateIndex": 1,
+        "rateSourcePointer": "/data/lendingRates/0",
+        "sourcePointer": "/data/lendingRates/0/applicabilityConditions/0/additionalInfo",
+        "text": "The Owner-Occupied Bundle Rental Facility Fee is available to customers who are applying for an owner-occupied home facility and either already have an investment facility with MCCA or are taking out a new investment facility with MCCA."
+      },
+      {
+        "id": "db89483876d95589731f3e0c5407be7061db96975962cf35dbb431d325e3fc0f",
+        "rateFamily": "lending",
+        "rateIndex": 2,
+        "rateSourcePointer": "/data/lendingRates/1",
+        "sourcePointer": "/data/lendingRates/1/applicabilityConditions/0/additionalInfo",
+        "text": "The Owner-Occupied Bundle Rental Facility Fee is available to customers who are applying for an owner-occupied home facility and either already have an investment facility with MCCA or are taking out a new investment facility with MCCA."
+      }
+    ]
+  }
+}
