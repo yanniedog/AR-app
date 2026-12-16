@@ -44,7 +44,7 @@
     "name": "published-savings",
     "open": "/catalogue?view=tiers&section=Savings",
     "scroll": 0,
-    "why": "Verify the first Savings rates page shows product names, banks, advertised rates and tier conditions; the Rates All published products count includes ready public-only Savings members with a Public products entry when present. The paired ordinary-phone product detail capture compares each rate requiring more than three significant digits with its exact source tier."
+    "why": "Verify the first Savings rates page shows product names, banks, advertised rates, tier conditions and unverified eligibility groups where present; the Rates All published products count includes ready public-only Savings members with a Public products entry when present. The paired ordinary-phone product detail capture compares each rate requiring more than three significant digits with its exact source tier."
   },
   {
     "name": "published-td",
@@ -69,7 +69,7 @@
     "name": "product-facts",
     "open": "/product/Traditional%20Credit%20Union%7CTCU001%7CTRANS_AND_SAVINGS_ACCOUNTS%7CS1%20Everyday%20Account?ri=2",
     "scroll": 1,
-    "why": "Inspect the selectable evidence map, unavailable sources and bonus requirements where present. Check the selected Savings rate, CDR and brochure balance thresholds and verification status. Also check the product attribute stack: expand Fees/Features/Eligibility/Constraints with heading counts, residual Product facts only for non-attribute kinds, and linked source rows without duplicate fee/feature surfaces."
+    "why": "Inspect the selectable evidence map, unavailable sources and bonus requirements where present. Check the unverified eligibility group against the rate card, the selected Savings rate, CDR and brochure balance thresholds and verification status. Also check the product attribute stack: expand Fees/Features/Eligibility/Constraints with heading counts, residual Product facts only for non-attribute kinds, and linked source rows without duplicate fee/feature surfaces."
   },
   {
     "name": "rba",
