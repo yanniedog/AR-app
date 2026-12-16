@@ -5,7 +5,7 @@ const fs = require('node:fs/promises');
 const path = require('node:path');
 const { createHash } = require('node:crypto');
 const { gunzipSync } = require('node:zlib');
-const { setTimeout: delay } = require('node:timers/promises');
+const timers = require('node:timers/promises');
 const { fetchBytes } = require('./audit-public-payload.cjs');
 const { parseDatesIndex } = require('../src/data/datesIndex.ts');
 const { assertRevisionManifest } = require('../src/data/payloadRevision.ts');
@@ -18,16 +18,21 @@ const sha = bytes => createHash('sha256').update(bytes).digest('hex');
 function retryDelay(error, attempt) {
   if (error.code !== 'acquisition_unavailable') return null;
   if (error.status !== undefined) {
-    if (![408, 429, 500, 502, 503, 504].includes(error.status)) return null;
+    if (![408, 429, 500, 502, 503, 504, 520, 521, 522, 523, 524].includes(error.status)) return null;
   } else {
     const code = error.cause?.cause?.code ?? error.cause?.code;
-    if (!['ECONNRESET', 'EAI_AGAIN', 'ETIMEDOUT', 'UND_ERR_SOCKET', 'UND_ERR_CONNECT_TIMEOUT'].includes(code)) return null;
+    if (!['ECONNRESET', 'ECONNREFUSED', 'ENETUNREACH', 'EHOSTUNREACH', 'EAI_AGAIN', 'ETIMEDOUT',
+      'UND_ERR_SOCKET', 'UND_ERR_CONNECT_TIMEOUT', 'UND_ERR_HEADERS_TIMEOUT', 'UND_ERR_BODY_TIMEOUT'].includes(code)) {
+      return null;
+    }
   }
   const backoff = 500 * 2 ** attempt;
   if (error.retryAfter == null) return backoff;
   const value = error.retryAfter.trim();
   const wait = /^\d+$/.test(value) ? Number(value) * 1000 : Date.parse(value) - Date.now();
-  return Number.isFinite(wait) ? Math.max(backoff, wait) : null;
+  // An invalid date carries no usable delay. A numeric overflow is a
+  // valid delay beyond our budget and must never fall back to a short wait.
+  return Number.isNaN(wait) ? backoff : Math.max(backoff, wait);
 }
 
 // Retry only the pinned release request, never reselect the pair or retry
@@ -45,7 +50,7 @@ async function immutableBytes(url, limit) {
       const wait = retryDelay(error, attempt);
       if (attempt === 2 || wait === null || performance.now() + wait >= deadline) break;
       console.warn(`Upgrade request delayed (${error.status ?? 'transport'}). Retrying the same revision.`);
-      await delay(wait);
+      await timers.setTimeout(wait);
     }
   }
   throw failure ?? new Error('Upgrade request deadline exceeded');

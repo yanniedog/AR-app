@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
+import timers from 'node:timers/promises';
+import { createRequire } from 'node:module';
 import { gunzipSync } from 'node:zlib';
 import fixture from './prepare-android-upgrade.cjs';
 
@@ -42,6 +44,7 @@ test('an inconsistent live index or a missing known revision cannot be treated a
 });
 
 const released = JSON.parse(readFileSync(new URL('../test-support/selected-rate/28.json', import.meta.url)));
+const { automaticDataUrl } = createRequire(import.meta.url)('../src/lib/automaticDataAccess.ts');
 const descriptor = released.manifest.files.bank_history;
 const compressed = readFileSync(new URL('../test-support/selected-rate/28-bank-history.json.gz', import.meta.url));
 
@@ -62,7 +65,26 @@ test('transient upgrade failure retries one immutable target and verifies the ca
   assert.deepEqual(await fixture.expanded(descriptor), gunzipSync(compressed));
   assert.equal(urls.length, 2);
   assert.equal(urls[1], urls[0]);
-  assert.match(urls[0], /app-payload-2026-11-28-r000001\/bank-history-/);
+  assert.equal(urls[0], automaticDataUrl(descriptor.url));
+});
+
+test('retry gateway and transport interruptions with bounded backoff on the original asset', async t => {
+  const waits = [];
+  t.mock.method(timers, 'setTimeout', async ms => { waits.push(ms); });
+  let retry = false;
+  let failure;
+  t.mock.method(globalThis, 'fetch', async url => {
+    assert.equal(url, automaticDataUrl(descriptor.url));
+    retry = !retry;
+    if (!retry) return transport(url, 200, compressed);
+    if (typeof failure === 'string') throw new TypeError('fetch failed', { cause: { code: failure } });
+    return transport(url, failure, null, { 'Retry-After': failure === 524 ? '2' : 'unparseable' });
+  });
+  for (failure of [520, 521, 522, 523, 524, 'ECONNREFUSED', 'ENETUNREACH', 'EHOSTUNREACH',
+    'UND_ERR_HEADERS_TIMEOUT', 'UND_ERR_BODY_TIMEOUT']) {
+    assert.deepEqual(await fixture.expanded(descriptor), gunzipSync(compressed));
+    assert.deepEqual(waits.splice(0), [failure === 524 ? 2000 : 500]);
+  }
 });
 
 test('transient failures stop at the third request', async t => {
@@ -77,13 +99,15 @@ test('transient failures stop at the third request', async t => {
 });
 
 test('reject permanent failures, oversized retry windows and integrity errors on first observation', async t => {
+  const timer = t.mock.method(timers, 'setTimeout', async () => {});
   const corrupted = Buffer.from(compressed);
   corrupted[0] ^= 1;
   const cases = [
     [url => transport(url, 404), /HTTP 404/],
     [url => transport(url, 403), /HTTP 403/],
     [url => transport(url, 429, null, { 'Retry-After': '65' }), /HTTP 429/],
-    [url => transport(url, 503, null, { 'Retry-After': 'invalid' }), /HTTP 503/],
+    [url => transport(url, 503, null, { 'Retry-After': '9'.repeat(350) }), /HTTP 503/],
+    [url => transport(url, 526), /HTTP 526/],
     [url => transport(url, 302, null, { location: descriptor.url }), /Unexpected publication redirect/],
     [url => transport(url, 200, corrupted), /Fixture asset mismatch/],
     [url => transport(url, 200, compressed.subarray(1)), /Fixture asset mismatch/],
@@ -95,5 +119,6 @@ test('reject permanent failures, oversized retry windows and integrity errors on
   for (const [, expected] of cases) {
     await assert.rejects(fixture.expanded(descriptor), expected);
     assert.equal(mock.mock.callCount(), ++index);
+    assert.equal(timer.mock.callCount(), 0);
   }
 });
