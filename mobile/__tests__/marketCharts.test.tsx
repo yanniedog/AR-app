@@ -77,9 +77,13 @@ test('a mortgage comparison distribution excludes fallbacks and unverified quote
   expect(model).toMatchObject({ label: 'Comparison rate', count: 2, missing: 1, unverifiedCount: 1, low: 0.065, high: 0.07 });
   expect(model.bands.map(band => band.count)).toEqual([1, 0, 0, 0, 1]);
   let tree: any;
-  act(() => { tree = TestRenderer.create(<RatePreview {...props} />); });
+  const open = jest.fn();
+  act(() => { tree = TestRenderer.create(<RatePreview {...props} onPress={open} />); });
   try {
-    expect(tree.toJSON().children.map((node: any) => node.props.style.height)).toEqual([18, 0, 0, 0, 18]);
+    const preview = tree.root.findByProps({ testID: 'rate-preview-bars' });
+    expect(preview.props.children.map((node: any) => node.props.style.height)).toEqual([30, ...Array(10).fill(0), 30]);
+    act(() => tree.root.findByType(TouchTarget).props.onPress());
+    expect(open).toHaveBeenCalledTimes(1);
     act(() => tree.update(<RateDistribution {...props} />));
     expect(JSON.stringify(tree.toJSON())).toContain('Unavailable · 1');
     expect(JSON.stringify(tree.toJSON())).toContain('Unverified · 1');

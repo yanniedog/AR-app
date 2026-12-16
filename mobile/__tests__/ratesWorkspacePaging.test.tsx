@@ -368,14 +368,14 @@ test('a browsable page does not publish a distribution until its catalogue is ve
   const verified = jest.spyOn(detailsCatalogue, 'verifiedCatalogueDetails').mockReturnValue(null);
   const tree = mount();
   try {
-    const preview = () => tree.root.findByProps({ word: 'Sort' }).props.graphic;
+    const preview = () => tree.root.findAllByProps({ testID: 'rate-preview' })[0];
     expect(tree.root.findByType('FlashList').props.data.length).toBeGreaterThan(0);
     expect(preview()).toBeUndefined();
     act(() => mockStore.setState({ details: { products: {} }, detailsLoading: false }));
     expect(preview()).toBeUndefined();
     verified.mockImplementation((_core, _integrity, _manifest, details) => details);
     act(() => mockStore.setState({ details: { products: {} } }));
-    expect(preview()?.props.rows.length).toBeGreaterThan(0);
+    expect(preview()?.props.accessibilityLabel).toContain('Rate range');
   } finally { act(() => tree.unmount()); }
 });
 

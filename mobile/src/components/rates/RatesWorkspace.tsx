@@ -413,6 +413,7 @@ export default function RatesWorkspace() {
     [depositRankMetric, mortgageRateMetric, section]);
   const [filterOpen, setFilterOpen] = useBackOwnedSheetState(sheetNavigation);
   const [sortOpen, setSortOpen] = useBackOwnedSheetState(sheetNavigation);
+  const openDistribution = useCallback(() => setSortOpen(true), [setSortOpen]);
   const [toolsOpen, setToolsOpen] = useBackOwnedSheetState(sheetNavigation);
   const [showIconKey, setShowIconKey] = useState(false);
   const [draftFilters, setDraftFilters] = useState<Filters>(filters);
@@ -1643,7 +1644,6 @@ export default function RatesWorkspace() {
             <Row style={{ flexWrap: 'wrap', justifyContent: 'space-between' }}>
               <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: 176 * Math.max(1, fontScale) }}>
                 <RatesObservationHeaderChips />
-                {showingLeadingPage ? <AppText variant="tiny" color="textMuted">{uiLabel('Updating')}</AppText> : null}
               </View>
               <TouchTarget accessibilityRole="button" accessibilityLabel={uiJoin('Changes', ' · ', 'Market')}
                 contentStyle={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}
@@ -1668,8 +1668,7 @@ export default function RatesWorkspace() {
                 accessibilityLabel={filterCount ? uiJoin('Temporary filters', ' (', uiCount(filterCount), ')') : uiLabel('Temporary filters')}
                 accessibilityState={{ expanded: filterOpen }} active={filterCount > 0} onPress={() => openFilters(false)} />
               <IconAction icon="swap-vertical" word="Sort" label={availability === 'unlisted' ? uiLabel('Sort') : compactSortLabel}
-                graphic={distribution && (sortKey === 'rate' || sortKey === 'comparison') ? <RatePreview {...distribution} /> : undefined}
-                accessibilityLabel={availability === 'unlisted' ? uiLabel('Sort') : uiJoin('Sort', ' · ', sortLabel)} onPress={() => setSortOpen(true)}
+                accessibilityLabel={availability === 'unlisted' ? uiLabel('Sort') : uiJoin('Sort', ' · ', sortLabel)} onPress={openDistribution}
                 accessibilityState={{ expanded: sortOpen }} disabled={availability === 'unlisted'} />
               <IconAction icon={selectMode ? 'checkmark-circle' : 'git-compare'} word={selectMode ? 'Done' : 'Compare'}
                 label={uiLabel(selectMode ? 'Done' : 'Compare')}
@@ -1721,6 +1720,10 @@ export default function RatesWorkspace() {
           keyboardDismissMode="on-drag"
           data={listRows}
           ListHeaderComponent={availability === 'listed' ? <View style={{ gap: 8 }}>
+            {distribution ? <RatePreview {...distribution} onPress={openDistribution} />
+              : showingLeadingPage ? <View style={{ height: 48, justifyContent: 'center' }}>
+                <AppText variant="tiny" color="textMuted">{uiJoin('Rate range', ' · ', 'Updating')}</AppText>
+              </View> : null}
             <SavedRequirementsSummary section={section} catalogueRows={summaryCatalogueRows}
               visibleRates={section === 'Savings' && !excludedSavings.length && !searchPending && !preparedResults.error && !publicPricing.error && !task.intentError ? rows.length : undefined}
               onShowMatches={savedSavingsScope && !excludedSavings.length ? showSavedSavingsMatches : undefined}

@@ -938,7 +938,7 @@ export default function ProductDetail() {
         <AppText variant="small" color="textMuted">{selectedConstraint ? uiTargetConstraint(selectedConstraint) : uiLabel('Eligibility unverified')}</AppText>
         <MemoSelectedRateConditions row={row} section={section} />
 
-        <DetailGroup
+        <DetailGroup defaultOpen={false}
           key={`${productKey}:fees`}
           title="Fees"
           icon="cash-outline"
@@ -947,7 +947,7 @@ export default function ProductDetail() {
           standardizedFacts={attributeFacts.fees.standardizedFacts}
           loading={detailsLoading}
         />
-        <DetailGroup
+        <DetailGroup defaultOpen={false}
           key={`${productKey}:features`}
           title="Features"
           icon="checkmark-circle-outline"
@@ -956,7 +956,7 @@ export default function ProductDetail() {
           standardizedFacts={attributeFacts.features.standardizedFacts}
           loading={detailsLoading && !attributeFacts.features.standardizedFacts && !attributeFacts.features.items && !attributeFacts.features.normalizedFacts?.length}
         />
-        <DetailGroup
+        <DetailGroup defaultOpen={false}
           key={`${productKey}:eligibility`}
           title="Eligibility"
           icon="person-outline"
@@ -965,7 +965,7 @@ export default function ProductDetail() {
           standardizedFacts={attributeFacts.eligibility.standardizedFacts}
           loading={detailsLoading && !attributeFacts.eligibility.standardizedFacts && !attributeFacts.eligibility.items && !attributeFacts.eligibility.normalizedFacts?.length}
         />
-        <DetailGroup
+        <DetailGroup defaultOpen={false}
           key={`${productKey}:constraints`}
           title="Constraints"
           icon="lock-closed-outline"
@@ -974,7 +974,7 @@ export default function ProductDetail() {
           standardizedFacts={attributeFacts.constraints.standardizedFacts}
           loading={detailsLoading && !attributeFacts.constraints.standardizedFacts && !attributeFacts.constraints.items && !attributeFacts.constraints.normalizedFacts?.length}
         />
-        <MemoProductFacts key={`${productKey}:facts`} productDetails={descriptiveDetail} />
+        <MemoProductFacts defaultOpen={false} key={`${productKey}:facts`} productDetails={descriptiveDetail} />
         <ProductDocuments key={`${productKey}:documents`} productDetails={descriptiveDetail} />
 
         <SavedRateActions key={`${productKey}:${row.rate_index ?? 'product'}`} row={row} section={section} />
