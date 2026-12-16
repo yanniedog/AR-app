@@ -17,7 +17,7 @@ import {
   toFraction,
 } from '../data/format';
 import { useStore } from '../data/store';
-import { assessAccess } from '../data/access';
+import { accessNotice } from '../data/accessNotice';
 import { ratePresentation } from '../data/ratePresentation';
 import { rateQualifier } from '../lib/rateQualifier';
 import { openBank } from '../lib/nav';
@@ -171,7 +171,7 @@ function ProductCardView({
   const nonStandard = React.useMemo(() => isNonStandard(row), [row]);
   const qualifier = React.useMemo(() => rateQualifier(row, section), [row, section]);
   const access = React.useMemo(
-    () => assessAccess(row.product_name, detail, row.provider),
+    () => accessNotice(row.product_name, detail, row.provider),
     [row.product_name, row.provider, detail],
   );
   const tags = React.useMemo(() => chips(row, section, qualifier.conditional, conditions),
