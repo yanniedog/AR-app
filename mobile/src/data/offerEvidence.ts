@@ -1,4 +1,5 @@
 /** Original source fields are audit evidence. They never replace a published payable rate. */
+import { type PackedOfferEvidence, unpackSelectedOffer } from './packedOfferEvidence';
 import type { ProductDetail, RateConditionEntry, RateRow, SectionKey, StandardizedProductFact } from '../types';
 import { jsonContentHash } from '../lib/jsonContentHash';
 import { getStandardizedDetail } from './standardizedProductDetail';
@@ -46,7 +47,7 @@ export type OfferEvidenceV1 = {
   invalidCollection?: string;
   collectionState?: 'null' | 'malformed';
 };
-export type OfferProductDetail = ProductDetail & { offerEvidence?: OfferEvidenceV1 };
+export type OfferProductDetail = ProductDetail & { offerEvidence?: OfferEvidenceV1 | PackedOfferEvidence };
 
 export interface OfferEvidence {
   sourceSha256: string;
@@ -91,11 +92,17 @@ function validMapping(entries: unknown[], skipped: unknown, family: OriginalOffe
 
 function selectedEntry(input: unknown, index: number, section: SectionKey): OfferEvidence | null {
   const family = section === 'Mortgage' ? 'lending' : 'deposit';
-  if (!object(input) || input.schemaVersion !== 1 || !hash(input.sourceSha256)
-      || Object.keys(input).some(key => !['schemaVersion', 'sourceSha256', 'entries', 'invalidRatePointers'].includes(key))
-      || !Array.isArray(input.entries)
-      || !validMapping(input.entries, input.invalidRatePointers === undefined ? [] : input.invalidRatePointers, family)) return null;
-  const entry: unknown = input.entries[index - 1];
+  if (!object(input) || !hash(input.sourceSha256)) return null;
+  let entry: unknown;
+  if (input.schemaVersion === 2) {
+    entry = unpackSelectedOffer(input, index, family);
+  } else {
+    if (input.schemaVersion !== 1
+        || Object.keys(input).some(key => !['schemaVersion', 'sourceSha256', 'entries', 'invalidRatePointers'].includes(key))
+        || !Array.isArray(input.entries)
+        || !validMapping(input.entries, input.invalidRatePointers === undefined ? [] : input.invalidRatePointers, family)) return null;
+    entry = input.entries[index - 1];
+  }
   if (!object(entry) || !validFields(entry, quoteFields, ['rateFamily', 'rateIndex', 'rateSourcePointer', 'tiers'])
       || typeof entry.rate !== 'string' || !entry.rate.trim()
       || !Array.isArray(entry.tiers) || entry.tiers.length > 2048) return null;
