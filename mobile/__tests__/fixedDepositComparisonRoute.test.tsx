@@ -5,6 +5,8 @@ import * as Clipboard from 'expo-clipboard';
 import { canonical, hashText } from '../src/lib/productTermsEngine/validation';
 import Compare from '../app/compare';
 import { FixedDepositComparison } from '../src/components/product/FixedDepositComparison';
+import { MortgageComparison } from '../src/components/product/MortgageComparison';
+import { PortfolioComparison } from '../src/components/product/PortfolioComparison';
 import { comparisonSetup, inputs, profile } from '../test-support/executableDepositHarness';
 import { downloadInflate } from '../src/data/payload';
 type Renderer = ReactTestRenderer & { root: any; toJSON: () => unknown };
@@ -25,6 +27,25 @@ jest.mock('../src/components/product/ProductRateChangeLine', () => ({ ProductRat
 jest.mock('../src/hooks/usePerformanceAuditReadiness', () => ({ usePerformanceAuditSurface: jest.fn() }));
 jest.mock('../src/components/ui', () => ({ AppText: 'AppText', Button: 'Button', Chip: 'Chip', Badge: 'Badge', Card: 'Card', Divider: 'Divider', Row: 'Row', Disclosure: ({ children, open, ...props }: any) => jest.requireActual('react').createElement('Disclosure', { ...props, open }, open ? children : null) }));
 beforeEach(() => { (downloadInflate as jest.Mock).mockReset(); (Clipboard.setStringAsync as jest.Mock).mockClear(); });
+test('each comparison renders with the decimal utilisation ratios from live publication metadata', () => {
+  const x = comparisonSetup();
+  const core_budget = { core_utilization: 0.6921, utilization_target: 0.8 };
+  mockState = { ...x.context, manifest: { ...x.context.manifest, core_budget } };
+  let tree!: Renderer;
+  act(() => {
+    tree = TestRenderer.create(<>
+      <MortgageComparison rows={x.rows.map(row => ({
+        row: { ...row, lvr_min: 70.01, lvr_max: 75, comparison_rate: undefined }, section: 'Mortgage',
+      }))} />
+      <PortfolioComparison rows={x.rows.map(row => ({ row, section: 'Savings' }))} />
+      <FixedDepositComparison rows={x.rows} />
+    </>) as Renderer;
+  });
+  try {
+    expect(tree.root.findAllByType('Disclosure')).toHaveLength(3);
+    expect(() => canonical(mockState.manifest)).toThrow('non_json_input');
+  } finally { act(() => tree.unmount()); }
+});
 async function render() {
   const x = comparisonSetup(); mockState = { ...x.context, details: { products: {} }, prefs: { depositRankMetric: 'advertised', mortgageRateMetric: 'advertised' }, ensureDetails: jest.fn() };
   mockKeys = JSON.stringify(x.rows.map(row => `${row.rate_index}#${row.product_key}`));

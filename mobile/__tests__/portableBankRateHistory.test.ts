@@ -57,6 +57,24 @@ test('portable IDs use the existing exact app signature, including descriptive s
   expect(portableRateTierId({ ...first, product_name: 'Renamed loan' })).not.toBe(portableRateTierId(first));
 });
 
+test('unmarked portable archives retain their exact legacy tier keys across offline projection and extension', () => {
+  const old = row('a', '0.06', { rate_structure: 'variable', broadly_available: true });
+  const legacy = fixture();
+  delete legacy.tier_identity_version;
+  const fields = Object.entries(old).filter(([key]) => key !== 'rate').sort(([a], [b]) => a.localeCompare(b));
+  const oldId = bytesToHex(sha256(JSON.stringify(fields)));
+  expect(oldId).not.toBe(portableRateTierId(old));
+  legacy.sections.Mortgage = { [oldId]: [[2, 1, [6]]] };
+  const next = core('2026-09-23', [{ ...old, rate: '0.07' }]);
+  const projected = projectPortableBankRateHistory(next, legacy, legacy.source_heads);
+  expect(projected.sections.Mortgage[0][0]).toEqual([2, 1, [6]]);
+  const merged = mergePortableBankRateHistory(legacy, next, C);
+  expect(merged.tier_identity_version).toBeUndefined();
+  expect(Object.keys(merged.sections.Mortgage)).toEqual([oldId]);
+  expect(merged.sections.Mortgage[oldId]).toHaveLength(2);
+  expect(validatePortableBankRateHistory({ ...legacy, tier_identity_version: 2 })).toBe(false);
+});
+
 test('all historical tiers survive, with a complete calendar and no invented unpublished observations', () => {
   const portable = fixture();
   expect(portable.run_dates).toEqual(['2026-09-20', '2026-09-21', '2026-09-22']);

@@ -1,0 +1,652 @@
+[
+  {
+    "row": {
+      "provider": "BCU Bank",
+      "product_id": "281",
+      "product_key": "BCU Bank|281|TRANS_AND_SAVINGS_ACCOUNTS|Boss Saver",
+      "product_name": "Boss Saver",
+      "category": "TRANS_AND_SAVINGS_ACCOUNTS",
+      "rate": "0.0555",
+      "rate_type": "BUNDLE_BONUS",
+      "term": "Bonus interest is applied on balances upto $100,000. When you deposit at least $500 into your eligible transaction account from an external source and make 5 eligible Visa Debit card transactions from your linked transaction account each month.",
+      "ribbon_normalized": true,
+      "account_type": "savings",
+      "ribbon_deposit_kind": "bonus",
+      "feature_set": "basic",
+      "account_class": "standard",
+      "rate_index": 1,
+      "last_updated": "2026-12-15T14:00:41.2143175Z",
+      "taxonomy_path": "SAVINGS.SAVINGS_ACCT.BONUS.FLAT",
+      "ongoing_rate": "0.002",
+      "broadly_available": false,
+      "has_lender_website": true,
+      "rate_structure": "bonus"
+    },
+    "detail": {
+      "links": {
+        "terms": "https://www.bcu.com.au/important-information/terms-and-conditions/savings-accounts--access-channels/"
+      },
+      "rateConditions": {
+        "schemaVersion": 1,
+        "sourceSha256": "5e5179ca2a828a8eee075badb04350936728181b508a5ee446ff61184c10b128",
+        "entries": [
+          {
+            "id": "8abc523eed5f835643fa7399b2b6fd32f012c9b69df09b462c132467a41a0b46",
+            "rateFamily": "deposit",
+            "rateIndex": 1,
+            "rateSourcePointer": "/data/depositRates/0",
+            "sourcePointer": "/data/depositRates/0/applicabilityConditions/0/additionalInfo",
+            "text": "Rate available to existing customers."
+          },
+          {
+            "id": "7b44cc0946fb30d2b314dca4a22b5c425c62695f3fa9ee7abf68a48e120db32c",
+            "rateFamily": "deposit",
+            "rateIndex": 1,
+            "rateSourcePointer": "/data/depositRates/0",
+            "sourcePointer": "/data/depositRates/0/applicabilityConditions/1/additionalInfo",
+            "text": "Rate is applied when you deposit at least $500 into your eligible transaction account from an external source."
+          },
+          {
+            "id": "11216c6121079b60af62183ee250d857fe70ef78cdb3c47c84ee7282eba5af03",
+            "rateFamily": "deposit",
+            "rateIndex": 1,
+            "rateSourcePointer": "/data/depositRates/0",
+            "sourcePointer": "/data/depositRates/0/applicabilityConditions/2/additionalInfo",
+            "text": "Rate is applied when you make 5 eligible Visa Debit card transactions from your linked transaction account.\r\n"
+          },
+          {
+            "id": "c458f14ed169ffc9e6bd8a5f578d1a3f2e610f41b2107efc0fa5748057a8000c",
+            "rateFamily": "deposit",
+            "rateIndex": 1,
+            "rateSourcePointer": "/data/depositRates/0",
+            "sourcePointer": "/data/depositRates/0/applicabilityConditions/3/additionalInfo",
+            "text": "Rate available for new accounts."
+          },
+          {
+            "id": "d0da25f62cf3ddc8a7ac8cc6c5a47db0c11338a1930c78ee06fda43f28d3a730",
+            "rateFamily": "deposit",
+            "rateIndex": 1,
+            "rateSourcePointer": "/data/depositRates/0",
+            "sourcePointer": "/data/depositRates/0/applicabilityConditions/4/additionalInfo",
+            "text": "Rate available to new customers."
+          },
+          {
+            "id": "04d5177510f8318fb668eea66493baedbac8ab3b776b26e20445ea64ac9053a6",
+            "rateFamily": "deposit",
+            "rateIndex": 1,
+            "rateSourcePointer": "/data/depositRates/0",
+            "sourcePointer": "/data/depositRates/0/applicabilityConditions/5/additionalInfo",
+            "text": "Bonus interest is paid on balances up to $100,000 with balances in excess of $100,000 receiving the standard rate."
+          },
+          {
+            "id": "a1f4e39404beac11398debb2066af46e3e07f87b463c50112ecaae52b44b64fe",
+            "rateFamily": "deposit",
+            "rateIndex": 2,
+            "rateSourcePointer": "/data/depositRates/1",
+            "sourcePointer": "/data/depositRates/1/applicabilityConditions/0/additionalInfo",
+            "text": "Rate available to existing customers."
+          },
+          {
+            "id": "8e7802ac42322fb121e447b6a015342cbf39d4791486d2656dba98835043eb67",
+            "rateFamily": "deposit",
+            "rateIndex": 2,
+            "rateSourcePointer": "/data/depositRates/1",
+            "sourcePointer": "/data/depositRates/1/applicabilityConditions/1/additionalInfo",
+            "text": "Rate available for new accounts."
+          },
+          {
+            "id": "7c7781d5a5ec274480e965a371660954e2da9dc4e4a59543402ed19135e1b17a",
+            "rateFamily": "deposit",
+            "rateIndex": 2,
+            "rateSourcePointer": "/data/depositRates/1",
+            "sourcePointer": "/data/depositRates/1/applicabilityConditions/2/additionalInfo",
+            "text": "Rate available to new customers."
+          },
+          {
+            "id": "ada5b6deae440d1f60e471e823e1f0990b9a7a0582bef138f246b5d6e67dfee1",
+            "rateFamily": "deposit",
+            "rateIndex": 3,
+            "rateSourcePointer": "/data/depositRates/2",
+            "sourcePointer": "/data/depositRates/2/additionalInfo",
+            "text": "Rate available to new customers."
+          },
+          {
+            "id": "5b79433c04d95f0f600425577c9d57f28dbe39cc0910553a11547db0e25e82d8",
+            "rateFamily": "deposit",
+            "rateIndex": 3,
+            "rateSourcePointer": "/data/depositRates/2",
+            "sourcePointer": "/data/depositRates/2/applicabilityConditions/0/additionalInfo",
+            "text": "Rate available to existing customers."
+          },
+          {
+            "id": "a4d6283fa444e053cf17eb23a8d46d1a3dd79a2a60a34b97bca405f64787a858",
+            "rateFamily": "deposit",
+            "rateIndex": 3,
+            "rateSourcePointer": "/data/depositRates/2",
+            "sourcePointer": "/data/depositRates/2/applicabilityConditions/1/additionalInfo",
+            "text": "Rate available for new accounts."
+          },
+          {
+            "id": "d032a1fc3bf7ff99506a210bc5c1f2615040813280dbbcf4eb5129f9ca18326f",
+            "rateFamily": "deposit",
+            "rateIndex": 3,
+            "rateSourcePointer": "/data/depositRates/2",
+            "sourcePointer": "/data/depositRates/2/applicabilityConditions/2/additionalInfo",
+            "text": "Rate available to new customers."
+          }
+        ]
+      },
+      "standardized": {
+        "schemaVersion": 2,
+        "identity": {
+          "productId": "281",
+          "accountClass": "standard"
+        },
+        "productKey": "BCU Bank|281|TRANS_AND_SAVINGS_ACCOUNTS|Boss Saver",
+        "links": {
+          "terms": "https://www.bcu.com.au/important-information/terms-and-conditions/savings-accounts--access-channels/"
+        },
+        "sourceProvenance": {
+          "sourceSha256": "5e5179ca2a828a8eee075badb04350936728181b508a5ee446ff61184c10b128"
+        },
+        "facts": [
+          {
+            "kind": "condition",
+            "canonicalKey": "condition.rate_scope",
+            "groupId": "rate-scope:deposit",
+            "label": "Rate condition",
+            "labelStatus": "generic",
+            "valueType": "text",
+            "scope": {
+              "rateFamily": "deposit",
+              "rateIndices": [
+                1,
+                2,
+                3
+              ]
+            },
+            "conditionStatus": "unparsed",
+            "evidenceState": "conditional",
+            "condition": "Rate available to existing customers.",
+            "value": "Rate available to existing customers.",
+            "provenance": {
+              "sourcePathBasis": "raw-cdr",
+              "sourcePointer": "/data/depositRates/0/applicabilityConditions/0/additionalInfo",
+              "rateSourcePointer": "/data/depositRates/0"
+            },
+            "id": "condition-2742bd3304"
+          },
+          {
+            "kind": "condition",
+            "canonicalKey": "condition.balance",
+            "groupId": "rate-scope:deposit",
+            "label": "Balance condition",
+            "labelStatus": "reviewed",
+            "valueType": "text",
+            "scope": {
+              "rateFamily": "deposit",
+              "rateIndices": [
+                1
+              ]
+            },
+            "conditionStatus": "parsed",
+            "evidenceState": "conditional",
+            "condition": "Rate is applied when you deposit at least $500 into your eligible transaction account from an external source.",
+            "value": "Rate is applied when you deposit at least $500 into your eligible transaction account from an external source.",
+            "parsedCondition": {
+              "kind": "balance",
+              "subject": "balance",
+              "unit": "AUD",
+              "lower": {
+                "value": "500",
+                "inclusive": true
+              }
+            },
+            "provenance": {
+              "sourcePathBasis": "raw-cdr",
+              "sourcePointer": "/data/depositRates/0/applicabilityConditions/1/additionalInfo",
+              "rateSourcePointer": "/data/depositRates/0"
+            },
+            "id": "condition-be8d892837"
+          },
+          {
+            "kind": "condition",
+            "canonicalKey": "condition.rate_scope",
+            "groupId": "rate-scope:deposit",
+            "label": "Rate condition",
+            "labelStatus": "generic",
+            "valueType": "text",
+            "scope": {
+              "rateFamily": "deposit",
+              "rateIndices": [
+                1
+              ]
+            },
+            "conditionStatus": "unparsed",
+            "evidenceState": "conditional",
+            "condition": "Rate is applied when you make 5 eligible Visa Debit card transactions from your linked transaction account.",
+            "value": "Rate is applied when you make 5 eligible Visa Debit card transactions from your linked transaction account.",
+            "provenance": {
+              "sourcePathBasis": "raw-cdr",
+              "sourcePointer": "/data/depositRates/0/applicabilityConditions/2/additionalInfo",
+              "rateSourcePointer": "/data/depositRates/0"
+            },
+            "id": "condition-dab9cb27e8"
+          },
+          {
+            "kind": "condition",
+            "canonicalKey": "condition.rate_scope",
+            "groupId": "rate-scope:deposit",
+            "label": "Rate condition",
+            "labelStatus": "generic",
+            "valueType": "text",
+            "scope": {
+              "rateFamily": "deposit",
+              "rateIndices": [
+                1,
+                2,
+                3
+              ]
+            },
+            "conditionStatus": "unparsed",
+            "evidenceState": "conditional",
+            "condition": "Rate available for new accounts.",
+            "value": "Rate available for new accounts.",
+            "provenance": {
+              "sourcePathBasis": "raw-cdr",
+              "sourcePointer": "/data/depositRates/0/applicabilityConditions/3/additionalInfo",
+              "rateSourcePointer": "/data/depositRates/0"
+            },
+            "id": "condition-ec9a4142ad"
+          },
+          {
+            "kind": "condition",
+            "canonicalKey": "condition.rate_scope",
+            "groupId": "rate-scope:deposit",
+            "label": "Rate condition",
+            "labelStatus": "generic",
+            "valueType": "text",
+            "scope": {
+              "rateFamily": "deposit",
+              "rateIndices": [
+                1,
+                2,
+                3
+              ]
+            },
+            "conditionStatus": "unparsed",
+            "evidenceState": "conditional",
+            "condition": "Rate available to new customers.",
+            "value": "Rate available to new customers.",
+            "provenance": {
+              "sourcePathBasis": "raw-cdr",
+              "sourcePointer": "/data/depositRates/0/applicabilityConditions/4/additionalInfo",
+              "rateSourcePointer": "/data/depositRates/0"
+            },
+            "id": "condition-55f10008a0"
+          },
+          {
+            "kind": "condition",
+            "canonicalKey": "condition.balance",
+            "groupId": "rate-scope:deposit",
+            "label": "Balance condition",
+            "labelStatus": "reviewed",
+            "valueType": "text",
+            "scope": {
+              "rateFamily": "deposit",
+              "rateIndices": [
+                1
+              ]
+            },
+            "conditionStatus": "parsed",
+            "evidenceState": "conditional",
+            "condition": "Bonus interest is paid on balances up to $100,000 with balances in excess of $100,000 receiving the standard rate.",
+            "value": "Bonus interest is paid on balances up to $100,000 with balances in excess of $100,000 receiving the standard rate.",
+            "parsedCondition": {
+              "kind": "balance",
+              "subject": "balance",
+              "unit": "AUD",
+              "upper": {
+                "value": "100000",
+                "inclusive": true
+              }
+            },
+            "provenance": {
+              "sourcePathBasis": "raw-cdr",
+              "sourcePointer": "/data/depositRates/0/applicabilityConditions/5/additionalInfo",
+              "rateSourcePointer": "/data/depositRates/0"
+            },
+            "id": "condition-b0b774d0c5"
+          }
+        ]
+      },
+      "eligibility": [
+        {
+          "label": "MIN_AGE",
+          "value": "18"
+        }
+      ]
+    }
+  },
+  {
+    "row": {
+      "provider": "P&N Bank",
+      "product_id": "280",
+      "product_key": "P&N Bank|280|TRANS_AND_SAVINGS_ACCOUNTS|Savvy Saver Account",
+      "product_name": "Savvy Saver Account",
+      "category": "TRANS_AND_SAVINGS_ACCOUNTS",
+      "rate": "0.0555",
+      "rate_type": "BUNDLE_BONUS",
+      "term": "Bonus interest is applied on balances upto $100,000. When you deposit at least $500 into your eligible transaction account from an external source and make 5 eligible Visa Debit card transactions from your linked transaction account each month.",
+      "ribbon_normalized": true,
+      "account_type": "savings",
+      "ribbon_deposit_kind": "bonus",
+      "feature_set": "basic",
+      "account_class": "standard",
+      "rate_index": 1,
+      "last_updated": "2026-12-15T14:00:22.5938522Z",
+      "taxonomy_path": "SAVINGS.SAVINGS_ACCT.BONUS.FLAT",
+      "ongoing_rate": "0.002",
+      "broadly_available": false,
+      "has_lender_website": true,
+      "rate_structure": "bonus"
+    },
+    "detail": {
+      "links": {
+        "terms": "https://www.pnbank.com.au/important-information/terms-and-conditions/savings-accounts-and-access-channels/"
+      },
+      "rateConditions": {
+        "schemaVersion": 1,
+        "sourceSha256": "cda7847209515172574da23e4b6aa680a5f52a6740ba5946f1fa69b7a60223ff",
+        "entries": [
+          {
+            "id": "16664ecaa47685307fd59017d339e1739491ca46f5bef4a6b4b8c0574ac5a792",
+            "rateFamily": "deposit",
+            "rateIndex": 1,
+            "rateSourcePointer": "/data/depositRates/0",
+            "sourcePointer": "/data/depositRates/0/applicabilityConditions/0/additionalInfo",
+            "text": "Rate available to existing customers."
+          },
+          {
+            "id": "da139ad2f7c9ad2c131509279e8ea78c29bcac5f79fef563ccc9a1dfcf2e9984",
+            "rateFamily": "deposit",
+            "rateIndex": 1,
+            "rateSourcePointer": "/data/depositRates/0",
+            "sourcePointer": "/data/depositRates/0/applicabilityConditions/1/additionalInfo",
+            "text": "Rate is applied when you deposit at least $500 into your eligible transaction account from an external source."
+          },
+          {
+            "id": "fd3244fef1ff1b1f140f46c12dc43eb4475dc9c9183039d4a29673f5c003cb79",
+            "rateFamily": "deposit",
+            "rateIndex": 1,
+            "rateSourcePointer": "/data/depositRates/0",
+            "sourcePointer": "/data/depositRates/0/applicabilityConditions/2/additionalInfo",
+            "text": "Rate is applied when you make 5 eligible Visa Debit card transactions from your linked transaction account."
+          },
+          {
+            "id": "8b8f9845886e602499aedd2aa06511af3e15734d295f94af6862d7fe34f66e13",
+            "rateFamily": "deposit",
+            "rateIndex": 1,
+            "rateSourcePointer": "/data/depositRates/0",
+            "sourcePointer": "/data/depositRates/0/applicabilityConditions/3/additionalInfo",
+            "text": "Rate available for new accounts."
+          },
+          {
+            "id": "a31a2e8c14835ad6555ba52b4de5eae1aa65f4682901f1ea94d20b0e430974bd",
+            "rateFamily": "deposit",
+            "rateIndex": 1,
+            "rateSourcePointer": "/data/depositRates/0",
+            "sourcePointer": "/data/depositRates/0/applicabilityConditions/4/additionalInfo",
+            "text": "Rate available to new customers.\r\n"
+          },
+          {
+            "id": "f6f4c142b99b2c9436a62edb40921161e59eaa867554b89a7de2c70287863f01",
+            "rateFamily": "deposit",
+            "rateIndex": 1,
+            "rateSourcePointer": "/data/depositRates/0",
+            "sourcePointer": "/data/depositRates/0/applicabilityConditions/5/additionalInfo",
+            "text": "Bonus interest is paid on balances up to $100,000 with balances in excess of $100,000 receiving the standard rate."
+          },
+          {
+            "id": "20f0015d45e329e13348339e85783a40efa7b4bef69cfe7a06373f7637a9b3d5",
+            "rateFamily": "deposit",
+            "rateIndex": 2,
+            "rateSourcePointer": "/data/depositRates/1",
+            "sourcePointer": "/data/depositRates/1/applicabilityConditions/0/additionalInfo",
+            "text": "Rate available to existing customers."
+          },
+          {
+            "id": "a06001f8d63cd653f14bf82b27790e20ce0972522227aa89f38be2761a54cc95",
+            "rateFamily": "deposit",
+            "rateIndex": 2,
+            "rateSourcePointer": "/data/depositRates/1",
+            "sourcePointer": "/data/depositRates/1/applicabilityConditions/1/additionalInfo",
+            "text": "Rate available for new accounts."
+          },
+          {
+            "id": "2ee2a281f286092aaf1689bcffc9de50e4d2ecc4940c8d0215793159f2b2f2eb",
+            "rateFamily": "deposit",
+            "rateIndex": 2,
+            "rateSourcePointer": "/data/depositRates/1",
+            "sourcePointer": "/data/depositRates/1/applicabilityConditions/2/additionalInfo",
+            "text": "Rate available to new customers.\r\n"
+          },
+          {
+            "id": "334b71aeabd121e838bb11b85764db6d1934f21a7bfecad4739306e26e7b4e31",
+            "rateFamily": "deposit",
+            "rateIndex": 3,
+            "rateSourcePointer": "/data/depositRates/2",
+            "sourcePointer": "/data/depositRates/2/applicabilityConditions/0/additionalInfo",
+            "text": "Rate available to existing customers."
+          },
+          {
+            "id": "dc6eb303392a5d97f9551e64eadf113bcaed5f9a13c4bc56866e6ae07ce3cbef",
+            "rateFamily": "deposit",
+            "rateIndex": 3,
+            "rateSourcePointer": "/data/depositRates/2",
+            "sourcePointer": "/data/depositRates/2/applicabilityConditions/1/additionalInfo",
+            "text": "Rate available for new accounts."
+          },
+          {
+            "id": "17c8c67f6a935cbed876ae3164e674ae7b98cb446c729646644bd74f1b7be77a",
+            "rateFamily": "deposit",
+            "rateIndex": 3,
+            "rateSourcePointer": "/data/depositRates/2",
+            "sourcePointer": "/data/depositRates/2/applicabilityConditions/2/additionalInfo",
+            "text": "Rate available to new customers.\r\n"
+          }
+        ]
+      },
+      "standardized": {
+        "schemaVersion": 2,
+        "identity": {
+          "productId": "280",
+          "accountClass": "standard"
+        },
+        "productKey": "P&N Bank|280|TRANS_AND_SAVINGS_ACCOUNTS|Savvy Saver Account",
+        "links": {
+          "terms": "https://www.pnbank.com.au/important-information/terms-and-conditions/savings-accounts-and-access-channels/"
+        },
+        "sourceProvenance": {
+          "sourceSha256": "cda7847209515172574da23e4b6aa680a5f52a6740ba5946f1fa69b7a60223ff"
+        },
+        "facts": [
+          {
+            "kind": "condition",
+            "canonicalKey": "condition.rate_scope",
+            "groupId": "rate-scope:deposit",
+            "label": "Rate condition",
+            "labelStatus": "generic",
+            "valueType": "text",
+            "scope": {
+              "rateFamily": "deposit",
+              "rateIndices": [
+                1,
+                2,
+                3
+              ]
+            },
+            "conditionStatus": "unparsed",
+            "evidenceState": "conditional",
+            "condition": "Rate available to existing customers.",
+            "value": "Rate available to existing customers.",
+            "provenance": {
+              "sourcePathBasis": "raw-cdr",
+              "sourcePointer": "/data/depositRates/0/applicabilityConditions/0/additionalInfo",
+              "rateSourcePointer": "/data/depositRates/0"
+            },
+            "id": "condition-2742bd3304"
+          },
+          {
+            "kind": "condition",
+            "canonicalKey": "condition.balance",
+            "groupId": "rate-scope:deposit",
+            "label": "Balance condition",
+            "labelStatus": "reviewed",
+            "valueType": "text",
+            "scope": {
+              "rateFamily": "deposit",
+              "rateIndices": [
+                1
+              ]
+            },
+            "conditionStatus": "parsed",
+            "evidenceState": "conditional",
+            "condition": "Rate is applied when you deposit at least $500 into your eligible transaction account from an external source.",
+            "value": "Rate is applied when you deposit at least $500 into your eligible transaction account from an external source.",
+            "parsedCondition": {
+              "kind": "balance",
+              "subject": "balance",
+              "unit": "AUD",
+              "lower": {
+                "value": "500",
+                "inclusive": true
+              }
+            },
+            "provenance": {
+              "sourcePathBasis": "raw-cdr",
+              "sourcePointer": "/data/depositRates/0/applicabilityConditions/1/additionalInfo",
+              "rateSourcePointer": "/data/depositRates/0"
+            },
+            "id": "condition-be8d892837"
+          },
+          {
+            "kind": "condition",
+            "canonicalKey": "condition.rate_scope",
+            "groupId": "rate-scope:deposit",
+            "label": "Rate condition",
+            "labelStatus": "generic",
+            "valueType": "text",
+            "scope": {
+              "rateFamily": "deposit",
+              "rateIndices": [
+                1
+              ]
+            },
+            "conditionStatus": "unparsed",
+            "evidenceState": "conditional",
+            "condition": "Rate is applied when you make 5 eligible Visa Debit card transactions from your linked transaction account.",
+            "value": "Rate is applied when you make 5 eligible Visa Debit card transactions from your linked transaction account.",
+            "provenance": {
+              "sourcePathBasis": "raw-cdr",
+              "sourcePointer": "/data/depositRates/0/applicabilityConditions/2/additionalInfo",
+              "rateSourcePointer": "/data/depositRates/0"
+            },
+            "id": "condition-dab9cb27e8"
+          },
+          {
+            "kind": "condition",
+            "canonicalKey": "condition.rate_scope",
+            "groupId": "rate-scope:deposit",
+            "label": "Rate condition",
+            "labelStatus": "generic",
+            "valueType": "text",
+            "scope": {
+              "rateFamily": "deposit",
+              "rateIndices": [
+                1,
+                2,
+                3
+              ]
+            },
+            "conditionStatus": "unparsed",
+            "evidenceState": "conditional",
+            "condition": "Rate available for new accounts.",
+            "value": "Rate available for new accounts.",
+            "provenance": {
+              "sourcePathBasis": "raw-cdr",
+              "sourcePointer": "/data/depositRates/0/applicabilityConditions/3/additionalInfo",
+              "rateSourcePointer": "/data/depositRates/0"
+            },
+            "id": "condition-ec9a4142ad"
+          },
+          {
+            "kind": "condition",
+            "canonicalKey": "condition.rate_scope",
+            "groupId": "rate-scope:deposit",
+            "label": "Rate condition",
+            "labelStatus": "generic",
+            "valueType": "text",
+            "scope": {
+              "rateFamily": "deposit",
+              "rateIndices": [
+                1,
+                2,
+                3
+              ]
+            },
+            "conditionStatus": "unparsed",
+            "evidenceState": "conditional",
+            "condition": "Rate available to new customers.",
+            "value": "Rate available to new customers.",
+            "provenance": {
+              "sourcePathBasis": "raw-cdr",
+              "sourcePointer": "/data/depositRates/0/applicabilityConditions/4/additionalInfo",
+              "rateSourcePointer": "/data/depositRates/0"
+            },
+            "id": "condition-55f10008a0"
+          },
+          {
+            "kind": "condition",
+            "canonicalKey": "condition.balance",
+            "groupId": "rate-scope:deposit",
+            "label": "Balance condition",
+            "labelStatus": "reviewed",
+            "valueType": "text",
+            "scope": {
+              "rateFamily": "deposit",
+              "rateIndices": [
+                1
+              ]
+            },
+            "conditionStatus": "parsed",
+            "evidenceState": "conditional",
+            "condition": "Bonus interest is paid on balances up to $100,000 with balances in excess of $100,000 receiving the standard rate.",
+            "value": "Bonus interest is paid on balances up to $100,000 with balances in excess of $100,000 receiving the standard rate.",
+            "parsedCondition": {
+              "kind": "balance",
+              "subject": "balance",
+              "unit": "AUD",
+              "upper": {
+                "value": "100000",
+                "inclusive": true
+              }
+            },
+            "provenance": {
+              "sourcePathBasis": "raw-cdr",
+              "sourcePointer": "/data/depositRates/0/applicabilityConditions/5/additionalInfo",
+              "rateSourcePointer": "/data/depositRates/0"
+            },
+            "id": "condition-b0b774d0c5"
+          }
+        ]
+      },
+      "eligibility": [
+        {
+          "label": "MIN_AGE",
+          "value": "18"
+        }
+      ]
+    }
+  }
+]

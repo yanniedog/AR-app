@@ -153,6 +153,24 @@ test.each([
   } finally { act(() => tree.unmount()); }
 });
 
+test('the Saved category mix narrows the visible list and restores every saved quote on a second tap', () => {
+  const savings = { ...retainedDepositRow('Savings', 'AMP Bank GO Save'), rate_index: 1 };
+  mockState.core.sections.Savings.rates = [savings];
+  mockState.savedRates.push(makeSavedRateRef(savings));
+  const tree = mount(<MyRates />);
+  try {
+    const rows = () => tree.root.findAllByType('SwipeableRow').flatMap(cardsIn);
+    const group = () => tree.root.findAllByProps({ accessibilityLabel: 'Savings · 1' })[0];
+    expect(rows()).toHaveLength(4);
+    expect(group().props.accessibilityState.selected).toBe(false);
+    act(() => group().props.onPress());
+    expect(group().props.accessibilityState.selected).toBe(true);
+    expect(rows().map(card => card.props.row.product_key)).toEqual([savings.product_key]);
+    act(() => group().props.onPress());
+    expect(rows()).toHaveLength(4);
+  } finally { act(() => tree.unmount()); }
+});
+
 test('Saved rejects malformed balances instead of presenting an unrestricted match', () => {
   mockState.core.sections.Savings.rates = [retainedDepositRow('Savings', 'AMP Bank GO Save')];
   mockState.savedRates = [];
@@ -299,6 +317,56 @@ test('a product-wide saved deposit opens its product and contributes no represen
     act(() => second.props.onPress());
     act(() => button(tree, 'Compare 2').props.onPress());
     expect(openCompare).toHaveBeenCalledWith(exactRefs.map((ref: { rateIndex: number; productKey: string }) => `${ref.rateIndex}#${ref.productKey}`));
+  } finally { act(() => tree.unmount()); }
+});
+
+test('fresh Saved supports both planner actions and keeps switch edits when a saved rate arrives', () => {
+  const refs = mockState.savedRates;
+  mockState.savedRates = [];
+  const tree = mount(<MyRates />);
+  try {
+    expect(tree.root.findByType('EmptyState').props.title).toBe('No saved rates');
+    expect(button(tree, 'Browse rates')).toBeDefined();
+    const tap = (id: string) => act(() => tree.root.findAllByProps({ testID: id })[0]!.props.onPress());
+    tap('saved-monthly-bonus');
+    expect(copy(tree)).toContain('No saved bonus rates');
+    tap('saved-switch-costs');
+    const delay = () => tree.root.findAllByType(TextInput).find(n => n.props.accessibilityLabel === 'Days without interest')!;
+    act(() => delay().props.onChangeText('3'));
+    mockState.savedRates = refs;
+    act(() => tree.update(<WordBubbleProvider><MyRates /></WordBubbleProvider>));
+    expect(tree.root.findAllByType('EmptyState')).toHaveLength(0);
+    expect(delay().props.value).toBe('3');
+  } finally { act(() => tree.unmount()); }
+});
+
+test('opening and retrying monthly bonus explicitly request missing product details', () => {
+  const savings = { ...retainedDepositRow('Savings', 'AMP Bank GO Save'), rate_index: 1, rate_type: 'BONUS' };
+  mockState.core.sections.Savings.rates = [savings];
+  mockState.savedRates.push(makeSavedRateRef(savings));
+  mockState.details = null;
+  const tree = mount(<MyRates />);
+  try {
+    mockState.ensureDetails.mockClear();
+    act(() => tree.root.findAllByProps({ testID: 'saved-monthly-bonus' })[0]!.props.onPress());
+    expect(mockState.ensureDetails).toHaveBeenCalledWith({ force: true });
+    mockState.ensureDetails.mockClear();
+    act(() => button(tree, 'Retry matching').props.onPress());
+    expect(mockState.ensureDetails).toHaveBeenCalledWith({ force: true });
+  } finally { act(() => tree.unmount()); }
+});
+
+test('Saved Compare and Done preserve in-progress savings costs', () => {
+  const tree = mount(<MyRates />);
+  try {
+    const heading = () => tree.root.findAllByType('SectionHeading').find(node => node.props.title === 'Saved rates')!;
+    act(() => button(tree, 'Switch accounts').props.onPress());
+    const cost = () => tree.root.findAllByType(TextInput).find(n => n.props.accessibilityLabel === 'Opening costs')!;
+    act(() => cost().props.onChangeText('42.50'));
+    act(() => heading().props.action.props.onPress());
+    expect(heading().props.action.props.title).toBe('Done');
+    act(() => heading().props.action.props.onPress());
+    expect(cost().props.value).toBe('42.50');
   } finally { act(() => tree.unmount()); }
 });
 

@@ -16,7 +16,7 @@ from urllib.parse import unquote
 from cdr_rate_terms import published_term
 from rate_evidence import checkpoint, normal, edition_product_sources
 from cdr_rate_terms import payment_agrees, payment_state
-from rate_sources import (bank_receipt, fetch, financial_brands, matching_rates, number,
+from rate_sources import (DELIVERY, bank_receipt, edition, fetch, financial_brands, matching_rates, number,
                           registered_product_index, single_product_term_months)
 from retail_rates import AMB, AMB_INCOME, compare_page, corroborate_payment_conflicts
 from tcu_disclosures import DOCUMENTS, compare_tier, current_disclosures
@@ -24,6 +24,45 @@ from tcu_disclosures import DOCUMENTS, compare_tier, current_disclosures
 # Exact native nodes, publication row and retail table cells from 28 November.
 DATA = json.loads((Path(__file__).parent / 'testdata' / 'amb-income-plus-20261128.json').read_text())
 ROW = DATA['sourceRow']
+
+
+class PublishedDetails(unittest.TestCase):
+    day = '2026-12-16'
+    tag = 'app-payload-2026-12-16-r000001'
+    name = 'details-2026-12-16-6de4550d04be.json.gz'
+
+    def test_only_immutable_delivery_details_get_the_larger_download_budget(self):
+        url = DELIVERY + self.tag + '/' + self.name
+        response = subprocess.CompletedProcess([], 0, b'ok', b'http_status=200')
+        for target, mib in [(url, 12), (url.replace('details-', 'core-'), 8),
+                            (url.replace(self.tag, 'app-payload-latest'), 8),
+                            (url.replace(DELIVERY, 'https://example.org/'), 8),
+                            (url.replace('details-2026-12-16', 'details-2026-12-15'), 8)]:
+            with self.subTest(target=target), patch('rate_sources.subprocess.run', return_value=response) as run:
+                self.assertEqual(fetch(target), b'ok')
+                args = run.call_args.args[0]
+                self.assertEqual(int(args[args.index('--max-filesize') + 1]), mib * 1024 * 1024)
+
+    def test_details_retain_manifest_digest_size_and_inflation_checks(self):
+        prefix = f'https://github.com/yanniedog/AR-local/releases/download/{self.tag}/'
+        data = json.dumps(dict(run_date=self.day, products={})).encode()
+        compressed = gzip.compress(data)
+        digest = hashlib.sha256(compressed).hexdigest()
+
+        def read(size=len(compressed), sha=digest, limit=len(data)):
+            asset = dict(name=self.name, url=prefix + self.name, bytes=size, sha256=sha)
+            manifest = json.dumps(dict(tag=self.tag, run_date=self.day, files=dict(details=asset))).encode()
+            head = dict(revision=1, manifest_url=prefix + 'manifest.json', manifest_sha256=hashlib.sha256(manifest).hexdigest())
+            with patch('rate_sources.fetch', side_effect=[manifest, compressed]), \
+                    patch('rate_sources.DETAILS_MAX_INFLATED_BYTES', limit):
+                return edition({'revision_heads': {self.day: head}}, self.day, 'details')
+
+        self.assertEqual(read(), (json.loads(data), dict(tag=self.tag, url=prefix + self.name, sha256=digest)))
+        with self.assertRaisesRegex(ValueError, 'SHA-256'):
+            read(sha='0' * 64)
+        for change in [dict(size=len(compressed) - 1), dict(size=12 * 1024 * 1024 + 1), dict(limit=len(data) - 1)]:
+            with self.subTest(change=change), self.assertRaisesRegex(ValueError, 'Invalid details size'):
+                read(**change)
 
 
 class RegisteredProducts(unittest.TestCase):

@@ -1,6 +1,5 @@
 """Read every visible unpriced Savings card and reconcile it to the same published details edition."""
 import argparse
-import gzip
 import hashlib
 import json
 import re
@@ -11,7 +10,7 @@ from pathlib import Path
 from urllib.parse import unquote
 from zipfile import ZIP_DEFLATED, ZipFile
 
-from rate_sources import DELIVERY, edition, fetch, verified
+from rate_sources import DELIVERY, edition, fetch
 from savings_display import PACKAGE, adb, hierarchy, keyboard_hidden, launcher_alert, rect, resource, tap
 
 
@@ -106,14 +105,9 @@ def run(args):
     index = json.loads(fetch(DELIVERY + 'app-payload-latest/dates-index.json'))
     day = index['latest_date']
     core, source = edition(index, day)
-    manifest = json.loads(verified(fetch(DELIVERY + source['tag'] + '/manifest.json'), index['revision_heads'][day]['manifest_sha256']))
-    asset = manifest['files']['details']
-    if not re.fullmatch(r'[\w.-]+\.json\.gz', asset['name']) or asset['url'] != source['url'].rsplit('/', 1)[0] + '/' + asset['name']:
-        raise ValueError('Invalid details asset identity')
-    compressed = verified(fetch(DELIVERY + source['tag'] + '/' + asset['name']), asset['sha256'])
-    if len(compressed) != asset['bytes']:
-        raise ValueError('Details size differs')
-    expected = published_keys(core, json.loads(gzip.decompress(compressed)))
+    details, asset = edition(index, day, 'details')
+    expected = published_keys(core, details)
+    del details
     installed = adb('shell', 'pm', 'path', PACKAGE).decode().strip().removeprefix('package:')
     apk_sha = hashlib.sha256(args.apk.read_bytes()).hexdigest()
     if apk_sha != hashlib.sha256(adb('exec-out', 'cat', installed)).hexdigest():

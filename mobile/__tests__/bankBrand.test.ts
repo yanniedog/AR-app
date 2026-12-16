@@ -57,12 +57,36 @@ describe('bankBrand', () => {
     )).toEqual([]);
   });
 
-  it.each(['artwork', 'monogram'] as const)('renders producer %s without bundle or network dependencies', (source) => {
+  it.each([false, true])('renders verified bank artwork ahead of generated tiles (audit: %s)', (audit) => {
     const embedded = 'data:image/png;base64,abc';
     const remote = 'https://register.test/logo.png';
-    expect(resolveBankLogoSourcesForRuntime('ANZ', embedded, remote, true, source)).toEqual([embedded]);
-    expect(resolveBankLogoSourcesForRuntime('New Lender', embedded, remote, false, source)).toEqual([embedded]);
-    expect(resolveBankLogoSourcesForRuntime('ANZ', remote, remote, false, source)).toEqual([]);
+    for (const [provider, key] of [
+      ['Macquarie Bank Limited', 'macquarie-bank-limited'],
+      ['Credit Union SA', 'credit-union-sa'],
+      ['ING BANK (Australia) Ltd', 'ing-bank-australia-ltd'],
+      ['Northern Inland Credit Union Limited', 'northern-inland-credit-union-limited'],
+      ['MoveBank', 'movebank'],
+      ['Maitland Mutual Limited', 'maitland-mutual-limited'],
+      ['Qudos Bank', 'qudos-bank'],
+      [' MOVE Bank ', 'move-bank'],
+    ]) {
+      expect(BUNDLED_BANK_LOGOS[key]).toBeDefined();
+      expect(resolveBankLogoSourcesForRuntime(provider, embedded, remote, audit, 'monogram'))
+        .toEqual([BUNDLED_BANK_LOGOS[key]]);
+    }
+    expect(resolveBankLogoSourcesForRuntime('ANZ', undefined, remote, audit, 'monogram'))
+      .toEqual([BUNDLED_BANK_LOGOS.anz]);
+    expect(resolveBankLogoSourcesForRuntime('BOQ Finance', embedded, remote, audit, 'monogram')).toEqual([embedded]);
+    expect(resolveBankLogoSourcesForRuntime('New Lender', embedded, remote, audit, 'monogram')).toEqual([embedded]);
+    expect(resolveBankLogoSourcesForRuntime('New Lender', remote, remote, audit, 'monogram')).toEqual([]);
+  });
+
+  it('keeps genuine producer artwork even for providers with bundled assets', () => {
+    const embedded = 'data:image/png;base64,abc';
+    const remote = 'https://register.test/logo.png';
+    expect(resolveBankLogoSourcesForRuntime('ANZ', embedded, remote, true, 'artwork')).toEqual([embedded]);
+    expect(resolveBankLogoSourcesForRuntime('New Lender', embedded, remote, false, 'artwork')).toEqual([embedded]);
+    expect(resolveBankLogoSourcesForRuntime('ANZ', remote, remote, false, 'artwork')).toEqual([]);
   });
 
   it('prefers verified bundled logos over stale payload artwork', () => {

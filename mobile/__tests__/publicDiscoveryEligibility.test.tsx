@@ -19,6 +19,22 @@ jest.mock('../src/components/ui', () => ({ AppText: 'AppText', Button: 'Button',
 beforeEach(() => { jest.useFakeTimers(); jest.setSystemTime(new Date(AS_OF)); jest.clearAllMocks(); });
 afterEach(() => { installMandatoryEligibility(selectMandatoryEligibility(null, null, null)); jest.useRealTimers(); });
 
+it('keeps additional products behind a single action when priced results are present', () => {
+  installMandatoryEligibility(selectMandatoryEligibility(core([]), { rateTypes: ['VARIABLE'] }, {}));
+  let tree!: InspectableRenderer;
+  act(() => { tree = TestRenderer.create(<PublicProductDiscovery section="Mortgage" secondary />) as InspectableRenderer; });
+  try {
+    const disclosure = () => tree.root.findByType('Disclosure').props;
+    expect(disclosure().open).toBe(false);
+    expect(tree.root.findAllByType('Button')).toHaveLength(0);
+    act(() => disclosure().onToggle());
+    act(() => tree.root.findByType('Button').props.onPress());
+    expect(openProduct).toHaveBeenCalledWith(product.productKey);
+    act(() => disclosure().onToggle());
+    expect(tree.root.findAllByType('Button')).toHaveLength(0);
+  } finally { act(() => tree.unmount()); }
+});
+
 it('opens a matching catalogue-only discovery product and removes it when a mandatory feature becomes unknown', () => {
   installMandatoryEligibility(selectMandatoryEligibility(core([]), { rateTypes: ['VARIABLE'] }, {}));
   let tree!: InspectableRenderer;
