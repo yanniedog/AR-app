@@ -1,0 +1,430 @@
+[
+ {
+  "label": "Navigate up",
+  "flags": "tap",
+  "at": [
+   56,
+   141
+  ]
+ },
+ {
+  "label": "Calculate",
+  "at": [
+   236,
+   141
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   640,
+   141
+  ]
+ },
+ {
+  "label": "Rate check",
+  "flags": "tap",
+  "at": [
+   190,
+   245
+  ]
+ },
+ {
+  "label": "Rate check",
+  "at": [
+   190,
+   243
+  ]
+ },
+ {
+  "label": "Projection",
+  "flags": "tap,sel",
+  "at": [
+   530,
+   245
+  ]
+ },
+ {
+  "label": "Projection",
+  "at": [
+   530,
+   243
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   843
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   257
+  ]
+ },
+ {
+  "label": "Weekly",
+  "flags": "tap",
+  "at": [
+   101,
+   257
+  ]
+ },
+ {
+  "label": "Fortnightly",
+  "flags": "tap",
+  "at": [
+   275,
+   257
+  ]
+ },
+ {
+  "label": "Monthly",
+  "flags": "tap,sel",
+  "at": [
+   455,
+   257
+  ]
+ },
+ {
+  "label": "Current offset balance",
+  "at": [
+   360,
+   291
+  ]
+ },
+ {
+  "label": "$",
+  "at": [
+   67,
+   349
+  ]
+ },
+ {
+  "label": "Current offset balance, thousands of dollars",
+  "flags": "tap",
+  "at": [
+   333,
+   349
+  ]
+ },
+ {
+  "label": "Amount unit, K",
+  "flags": "tap",
+  "at": [
+   638,
+   349
+  ]
+ },
+ {
+  "label": "K",
+  "at": [
+   638,
+   349
+  ]
+ },
+ {
+  "label": "Amount added to offset",
+  "at": [
+   360,
+   439
+  ]
+ },
+ {
+  "label": "$",
+  "at": [
+   67,
+   519
+  ]
+ },
+ {
+  "label": "Amount added to offset, thousands of dollars",
+  "flags": "tap",
+  "at": [
+   333,
+   519
+  ]
+ },
+ {
+  "label": "Amount unit, K",
+  "flags": "tap",
+  "at": [
+   638,
+   519
+  ]
+ },
+ {
+  "label": "K",
+  "at": [
+   638,
+   519
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   645
+  ]
+ },
+ {
+  "label": "Weekly",
+  "flags": "tap",
+  "at": [
+   101,
+   645
+  ]
+ },
+ {
+  "label": "Weekly",
+  "at": [
+   101,
+   645
+  ]
+ },
+ {
+  "label": "Fortnightly",
+  "flags": "tap",
+  "at": [
+   275,
+   645
+  ]
+ },
+ {
+  "label": "Fortnightly",
+  "at": [
+   275,
+   645
+  ]
+ },
+ {
+  "label": "Monthly",
+  "flags": "tap,sel",
+  "at": [
+   455,
+   645
+  ]
+ },
+ {
+  "label": "Monthly",
+  "at": [
+   455,
+   645
+  ]
+ },
+ {
+  "label": "Variable rate held",
+  "flags": "tap",
+  "at": [
+   360,
+   769
+  ]
+ },
+ {
+  "label": "Variable rate held",
+  "at": [
+   303,
+   769
+  ]
+ },
+ {
+  "label": "Show Assumptions",
+  "flags": "tap",
+  "at": [
+   360,
+   893
+  ]
+ },
+ {
+  "label": "Assumptions",
+  "at": [
+   340,
+   893
+  ]
+ },
+ {
+  "label": "Your rate scenario",
+  "at": [
+   288,
+   1053
+  ]
+ },
+ {
+  "label": "As at: 16 Dec 2026",
+  "at": [
+   288,
+   1097
+  ]
+ },
+ {
+  "label": "Illustrative",
+  "at": [
+   624,
+   1073
+  ]
+ },
+ {
+  "label": "Timeframe",
+  "at": [
+   101,
+   1193
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   439,
+   1193
+  ]
+ },
+ {
+  "label": "3M",
+  "flags": "tap",
+  "at": [
+   238,
+   1193
+  ]
+ },
+ {
+  "label": "3M",
+  "at": [
+   238,
+   1193
+  ]
+ },
+ {
+  "label": "1Y",
+  "flags": "tap",
+  "at": [
+   350,
+   1193
+  ]
+ },
+ {
+  "label": "1Y",
+  "at": [
+   350,
+   1193
+  ]
+ },
+ {
+  "label": "5Y",
+  "flags": "tap,sel",
+  "at": [
+   462,
+   1193
+  ]
+ },
+ {
+  "label": "5Y",
+  "at": [
+   462,
+   1193
+  ]
+ },
+ {
+  "label": "10Y",
+  "flags": "tap",
+  "at": [
+   575,
+   1193
+  ]
+ },
+ {
+  "label": "10Y",
+  "at": [
+   575,
+   1193
+  ]
+ },
+ {
+  "label": "20Y",
+  "flags": "tap",
+  "at": [
+   664,
+   1193
+  ]
+ },
+ {
+  "label": "20Y",
+  "at": [
+   676,
+   1193
+  ]
+ },
+ {
+  "label": "Inputs incomplete",
+  "at": [
+   360,
+   1293
+  ]
+ },
+ {
+  "label": "Rate check",
+  "flags": "tap",
+  "at": [
+   360,
+   1367
+  ]
+ },
+ {
+  "label": "Rate check",
+  "at": [
+   361,
+   1381
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap,sel",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]
