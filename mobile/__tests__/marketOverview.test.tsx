@@ -14,7 +14,7 @@ let mockEligibilityRevision = 0;
 const mockSurfaces = new Map<string, any>();
 const mockFeedRenders = jest.fn();
 jest.mock('../src/data/store', () => ({ useStore: (selector: any) => selector(mockState) }));
-jest.mock('expo-router', () => ({ router: { push: jest.fn() }, useLocalSearchParams: () => ({}) }));
+jest.mock('expo-router', () => ({ router: { push: jest.fn(), navigate: jest.fn() }, useLocalSearchParams: () => ({}) }));
 jest.mock('@react-navigation/native', () => ({ useIsFocused: () => mockFocused }));
 jest.mock('../src/theme/ThemeProvider', () => ({ useTheme: () => jest.requireActual('../src/theme/theme').lightTheme }));
 jest.mock('../src/hooks/useSuitabilityRevision', () => ({ useSuitabilityRevision: () => mockEligibilityRevision }));
@@ -36,6 +36,18 @@ beforeEach(() => {
   mockSurfaces.clear(); mockState = { core: { run_date: '2026-10-14', rba: [{ date: '2026-09-01', rate: 4.1 }], sections: { Mortgage: { rates: [] }, Savings: { rates: [] }, TD: { rates: [] } } },
     prefs: { ...DEFAULT_PREFS, includeNonStandard: true }, source: 'cache', offline: true, bankInsights: null, bankInsightsError: 'Offline',
     rbaCalendar: null, rbaCalendarError: 'Offline', ensureBankInsights: jest.fn(async () => undefined), ensureRbaCalendar: jest.fn(async () => undefined) };
+});
+test('starts a search for the selected section before downloading data', async () => {
+  mockState.core = null;
+  let tree: any; await act(async () => { tree = TestRenderer.create(<Market />); });
+  try {
+    act(() => tree.root.findByType('SegmentedControl').props.onChange('Savings'));
+    act(() => tree.root.findByType('Button').props.onPress());
+    expect(jest.requireMock('expo-router').router.navigate).toHaveBeenCalledWith({
+      pathname: '/(tabs)/browse', params: { section: 'Savings' },
+    });
+    expect(mockState.ensureBankInsights).not.toHaveBeenCalled();
+  } finally { act(() => tree.unmount()); }
 });
 test('a cached history fallback is dated and qualified, never an unqualified current rate', async () => {
   let tree: any; await act(async () => { tree = TestRenderer.create(<Market />); });

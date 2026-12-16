@@ -282,6 +282,23 @@ export async function prepareMortgageComparisonRowsCooperatively(rows: readonly 
   const now = control.now ?? (() => performance.now());
   await yieldControl();
   let checkpoint = now();
+  // There can be no admitted condition envelopes without details. Preserve
+  // the same unverified state and all listed bounds without building two
+  // intermediate arrays and an unavailable record for every mortgage tier.
+  if (context?.core && !context.details) {
+    const prepared = new WeakMap<RateRow, PreparedMortgageComparisonRow>();
+    for (let i = 0; i < rows.length; i++) {
+      if (cancelled()) return null;
+      const row = rows[i];
+      prepared.set(row, { source: UNVERIFIED_CONDITION_PRESENTATION, range: lvrRangeForRow(row),
+        amountBounds: listedAmountBounds(row), lvrBands: EMPTY_BANDS, amountBands: EMPTY_BANDS });
+      if (now() - checkpoint >= cooperativeSliceMs(8)) {
+        await yieldControl();
+        checkpoint = now();
+      }
+    }
+    return cancelled() ? null : prepared;
+  }
   const sources: RateRow[] = [];
   for (const row of rows) {
     if (cancelled()) return null;
