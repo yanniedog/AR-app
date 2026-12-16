@@ -400,12 +400,16 @@ async function audit(opts) {
     details: decoded.details ?? null, searchIndex: decoded.search_index ?? null, prefs: DEFAULT_PREFS,
     bankInsights: normalizeBankAuditAsset('bank_history', decoded, observations, evidence),
     rbaCalendar: normalizeBankAuditAsset('rba_calendar', decoded, observations, evidence) };
+  // The live identity check expects the last indexed edition. For --date, give
+  // it the published dates through the requested edition. Selection, history
+  // reconciliation and both index hashes above still use the complete index.
+  const identityDates = opts.date ? index?.dates.filter(day => day <= opts.date) : index?.dates;
   const snapshot = {
     source: 'remote', manifest, core: normalized?.core ?? null, appVersion: '1.0.0',
     catalogueAuditMode: 'headless_default_preferences',
     catalogue: appHealthCatalogueSnapshot(auditState),
     bankResponseCoverage: bankResponseAuditSnapshot(auditState),
-    datesIndex: index ? { dates: index.dates, latestRunDate: index.latest_date } : undefined,
+    datesIndex: identityDates ? { dates: identityDates, latestRunDate: identityDates.at(-1) } : undefined,
     assets: observations,
     details: decoded.details ? { runDate: decoded.details.run_date, productCount: detailKeys.length,
       matchedProductCount: detailKeys.filter((key) => coreKeys.has(key)).length,
@@ -415,6 +419,16 @@ async function audit(opts) {
       countImpacts: normalized.integrity.quarantines.countImpacts } : null,
   };
   const checks = evaluateAppHealthDataQuality(snapshot, contract);
+  if (index && opts.date && opts.date < index.latest_date && !evidence.dates_index) {
+    // Archive age is expected. Keep the live result and measured delay visible.
+    // Invalid timestamps, private candidates and the latest edition stay strict.
+    const age = checks.find(check => check.code === 'freshness-window');
+    if (age?.status === 'fail' && age.metrics.validNextDue && age.metrics.overdueMs > 0) {
+      age.metrics.liveStatus = age.status;
+      age.status = 'warn';
+      age.summary = `Historical edition ${opts.date} is past its due time. The index now selects ${index.latest_date}.`;
+    }
+  }
   if (optionalCriteria.advertised) checks.push({ id: 'optional-product-criteria', code: 'optional-product-criteria', label: 'Product criteria', domain: 'data-integrity',
     status: optionalCriteria.status === 'BLOCKED' ? 'unavailable' : optionalCriteria.status === 'PASS' ? 'pass' : 'fail', metrics: {
       productsExpected: optionalCriteria.products_expected, productsObserved: optionalCriteria.products_observed,

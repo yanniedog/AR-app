@@ -515,6 +515,70 @@ test('an unreadable private core blocks acquisition without claiming a validatio
   assert.equal(report.publication_verified, false);
 });
 
+function withNewerEdition(t, value, deliver) {
+  const date = value.manifest.run_date;
+  const later = new Date(Date.parse(date) + 86400000).toISOString().slice(0, 10);
+  let indexDigest;
+  const opts = publicCandidate(t, value, index => {
+    const head = index.revision_heads[date];
+    index.revision_heads[later] = { ...head, manifest_url: head.manifest_url.replace(date, later) };
+    index.dates.push(later);
+    index.latest_date = later;
+    index.count = index.dates.length;
+    indexDigest = hash(Buffer.from(JSON.stringify(index)));
+  }, undefined, deliver);
+  return { opts: { ...opts, date }, indexDigest };
+}
+
+test('a dated public audit verifies an older edition and reports its age against the full index', async t => {
+  const value = detachedCandidate(t);
+  value.manifest.schedule = { next_due_utc: '2020-01-02T12:00:00Z' };
+  const { opts, indexDigest } = withNewerEdition(t, value);
+  const report = await audit(opts);
+  assert.equal(report.run_date, value.manifest.run_date);
+  assert.equal(report.dates_index_sha256, indexDigest);
+  assert.equal(report.checks.find(c => c.code === 'payload-run-identity').status, 'pass');
+  const freshness = report.checks.find(c => c.code === 'freshness-window');
+  assert.equal(freshness.status, 'warn');
+  assert.equal(freshness.metrics.liveStatus, 'fail');
+  assert.ok(freshness.metrics.overdueMs > 0);
+  assert.equal(report.publication_verified, true);
+});
+
+test('the full index must stay unchanged during a dated audit', async t => {
+  let reads = 0;
+  const { opts } = withNewerEdition(t, detachedCandidate(t), (url, bytes) => {
+    if (!url.endsWith('/dates-index.json') || ++reads === 1) return bytes;
+    const index = JSON.parse(bytes);
+    index.revision_heads[index.latest_date].manifest_sha256 = 'b'.repeat(64);
+    return Buffer.from(JSON.stringify(index));
+  });
+  const report = await audit(opts);
+  assert.equal(reads, 2);
+  assert.equal(report.assets.dates_index.status, 'FAIL');
+  assert.equal(report.publication_verified, false);
+});
+
+test('an invalid historical schedule remains a failure', async t => {
+  const value = detachedCandidate(t);
+  value.manifest.schedule = { next_due_utc: 'invalid' };
+  const { opts } = withNewerEdition(t, value);
+  const report = await audit(opts);
+  assert.equal(report.checks.find(c => c.code === 'freshness-window').status, 'fail');
+  assert.equal(report.publication_verified, false);
+});
+
+test('latest freshness stays mandatory even when explicitly requested by date', async t => {
+  const value = detachedCandidate(t);
+  value.manifest.schedule = { next_due_utc: '2020-01-02T12:00:00Z' };
+  const opts = publicCandidate(t, value);
+  for (const date of [null, value.manifest.run_date]) {
+    const report = await audit({ ...opts, date });
+    assert.equal(report.checks.find(c => c.code === 'freshness-window').status, 'fail');
+    assert.equal(report.publication_verified, false);
+  }
+});
+
 test('a valid date absent from the public index is a validation failure', async t => {
   const opts = publicCandidate(t, detachedCandidate(t));
   await assert.rejects(audit({ ...opts, date: '2000-01-01' }), error =>
