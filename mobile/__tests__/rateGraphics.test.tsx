@@ -22,7 +22,11 @@ test('the labelled comparison plot shows the observed endpoints and gap in basis
   try {
     expect(JSON.stringify(tree.toJSON())).toContain('15.5 bps');
     expect(JSON.stringify(tree.toJSON())).toContain('6.155%');
+    const track = tree.root.findByProps({ testID: 'comparison-track' });
+    expect(track.props.style.alignSelf).toBe('stretch');
     expect(tree.root.findByProps({ testID: 'comparison-point' }).props.style.left).toBe('100%');
+    act(() => tree.update(<RatePoint range={range} value={range.low} ink="navy" />));
+    expect(tree.root.findByProps({ testID: 'comparison-point' }).props.style.left).toBe('0%');
   } finally { act(() => tree.unmount()); }
 });
 

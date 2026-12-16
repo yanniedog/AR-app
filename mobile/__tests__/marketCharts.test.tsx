@@ -80,6 +80,8 @@ test('a mortgage comparison distribution excludes fallbacks and unverified quote
   const open = jest.fn();
   act(() => { tree = TestRenderer.create(<RatePreview {...props} onPress={open} />); });
   try {
+    expect(JSON.stringify(tree.toJSON())).toContain('Comparison rate · 2 / 4');
+    expect(JSON.stringify(tree.toJSON())).toContain('Unverified · 1');
     const preview = tree.root.findByProps({ testID: 'rate-preview-bars' });
     expect(preview.props.children.map((node: any) => node.props.style.height)).toEqual([30, ...Array(10).fill(0), 30]);
     act(() => tree.root.findByType(TouchTarget).props.onPress());

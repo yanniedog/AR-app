@@ -82,7 +82,10 @@ export function LvrBand({ range, label }: { range: LvrRange; label: UiCopy }) {
       })}
     </View>
     <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-      {[0, 50, 100].map(n => <AppText key={n} variant="tiny" color="textMuted">{uiPercentage(n)}</AppText>)}
+      {[0, 50, 100].map(n => <AppText key={n} variant="tiny" color="textMuted"
+        style={{ flex: 1, textAlign: n === 0 ? 'left' : n === 50 ? 'center' : 'right' }}>
+        {uiPercentage(n)}
+      </AppText>)}
     </View>
   </View>;
 }
@@ -110,7 +113,7 @@ export function RatePoint({ range, value, ink }: { range: Extent; value: number;
   const at = (value - range.low) / (range.high - range.low);
   if (!Number.isFinite(at) || at < 0 || at > 1) return null;
   return <View accessible={false} importantForAccessibility="no-hide-descendants"
-    style={{ height: 16, justifyContent: 'center', marginHorizontal: 7 }}>
+    testID="comparison-track" style={{ alignSelf: 'stretch', height: 16, justifyContent: 'center', marginHorizontal: 7 }}>
     <View style={{ backgroundColor: colors.border, height: 2 }} />
     {[0, 25, 50, 75, 100].map(n => <View key={n} style={{ position: 'absolute', left: percent(n), width: 1, height: 8,
       backgroundColor: colors.textFaint }} />)}

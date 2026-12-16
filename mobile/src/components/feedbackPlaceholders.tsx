@@ -1,6 +1,6 @@
 import Ionicons from './icons/AppIcon';
-import React, { useEffect, useRef, useState } from 'react';
-import { Animated as RNAnimated, Easing as RNEasing, StyleSheet, View, type DimensionValue, type ViewStyle } from 'react-native';
+import React, { useEffect, useMemo, useRef } from 'react';
+import { Animated as RNAnimated, Easing as RNEasing, StyleSheet, View, type DimensionValue } from 'react-native';
 import { useTheme } from '../theme/ThemeProvider';
 import { useReducedMotion } from '../hooks/useReducedMotion';
 import { AppText } from './ui';
@@ -35,83 +35,35 @@ export function EmptyState({
   );
 }
 
-const SHIMMER_SWEEP = 120;
-
-function ShimmerBox({
-  height,
-  width = '100%',
-  borderRadius,
-  style,
-}: {
-  height: number;
-  width?: DimensionValue;
-  borderRadius: number;
-  style?: ViewStyle;
-}) {
-  const theme = useTheme();
-  const reducedMotion = useReducedMotion();
-  const motionAllowed = reducedMotion === false;
+// One native pulse per block. The placeholders have known sizes, so they
+// need no layout callbacks, per-box animation nodes or interaction handles.
+function LoadingPulse({ children }: { children: React.ReactNode }) {
+  const motionAllowed = useReducedMotion() === false;
   const progress = useRef(new RNAnimated.Value(0)).current;
-  const [trackWidth, setTrackWidth] = useState(0);
-
+  const opacity = useMemo(() => progress.interpolate({
+    inputRange: [0, 0.5, 1], outputRange: [1, 0.63, 1],
+  }), [progress]);
   useEffect(() => {
-    progress.setValue(0);
     if (!motionAllowed) return;
-    const loop = RNAnimated.loop(
-      RNAnimated.timing(progress, {
-        toValue: 1,
-        duration: 1500,
-        easing: RNEasing.linear,
-        useNativeDriver: true,
-      }),
-    );
+    progress.setValue(0);
+    const loop = RNAnimated.loop(RNAnimated.timing(progress, {
+      toValue: 1, duration: 1500, easing: RNEasing.linear, useNativeDriver: true, isInteraction: false,
+    }));
     loop.start();
     return () => {
       loop.stop();
       progress.stopAnimation();
     };
   }, [motionAllowed, progress]);
+  return <RNAnimated.View style={{ opacity: motionAllowed ? opacity : 1 }}>{children}</RNAnimated.View>;
+}
 
-  const shineColor = theme.dark ? 'rgba(255,255,255,0.09)' : 'rgba(255,255,255,0.55)';
-  const travel = Math.max(trackWidth, SHIMMER_SWEEP);
-
-  return (
-    <View
-      onLayout={(e) => {
-        setTrackWidth(e.nativeEvent.layout.width);
-      }}
-      style={[
-        {
-          height,
-          width,
-          borderRadius,
-          backgroundColor: theme.colors.skeleton,
-          overflow: 'hidden',
-        },
-        style,
-      ]}
-      accessibilityElementsHidden
-      importantForAccessibility="no-hide-descendants"
-    >
-      {motionAllowed ? <RNAnimated.View
-        style={{
-          position: 'absolute',
-          top: 0,
-          bottom: 0,
-          width: SHIMMER_SWEEP,
-          backgroundColor: shineColor,
-          transform: [
-            {
-              translateX: progress.interpolate({
-                inputRange: [0, 1],
-                outputRange: [-SHIMMER_SWEEP, travel],
-              }),
-            },
-          ],
-        }}
-      /> : null}
-    </View>
-  );
+function PlaceholderBox({ height, width, borderRadius }: {
+  height: number; width: DimensionValue; borderRadius: number;
+}) {
+  const theme = useTheme();
+  return <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
+    style={{ height, width, borderRadius, backgroundColor: theme.colors.skeleton }} />;
 }
 
 function ProductCardSkeleton() {
@@ -137,29 +89,27 @@ function ProductCardSkeleton() {
       }}
     >
       <View testID="loading-bank-slot" style={{ width: COMPACT_ROW.lenderSlot, minHeight: COMPACT_ROW.action, justifyContent: 'center' }}>
-        <ShimmerBox height={COMPACT_ROW.bankLogo} width={COMPACT_ROW.bankLogo} borderRadius={12} />
+        <PlaceholderBox height={COMPACT_ROW.bankLogo} width={COMPACT_ROW.bankLogo} borderRadius={12} />
       </View>
       <View style={{ flex: 1, minWidth: 0, paddingHorizontal: COMPACT_ROW.gap }}>
         {[128, 94, 72].map(width => (
           <View key={width} style={{ height: COMPACT_ROW.lineHeight, justifyContent: 'center' }}>
-            <ShimmerBox height={12} width={width} borderRadius={theme.radius.sm} />
+            <PlaceholderBox height={12} width={width} borderRadius={theme.radius.sm} />
           </View>
         ))}
       </View>
       <View testID="loading-save-slot" style={{ width: saveTouchStyle.width, minHeight: saveTouchStyle.minHeight, alignItems: 'center', justifyContent: 'center' }}>
-        <ShimmerBox height={SAVE_TOUCH_ICON_DP} width={SAVE_TOUCH_ICON_DP} borderRadius={theme.radius.sm} />
+        <PlaceholderBox height={SAVE_TOUCH_ICON_DP} width={SAVE_TOUCH_ICON_DP} borderRadius={theme.radius.sm} />
       </View>
     </View>
   );
 }
 
-/** Product-card-shaped shimmer placeholders for lists and browse remounts. */
+/** Product-card-shaped placeholders for lists and browse remounts. */
 export function LoadingRows({ count = 6 }: { count?: number }) {
   return (
     <View accessibilityRole="progressbar" accessibilityLabel="Loading content">
-      {Array.from({ length: count }).map((_, i) => (
-        <ProductCardSkeleton key={i} />
-      ))}
+      <LoadingPulse>{Array.from({ length: count }, (_, i) => <ProductCardSkeleton key={i} />)}</LoadingPulse>
     </View>
   );
 }
@@ -178,8 +128,8 @@ export function ScreenSkeleton({ rows = 4 }: { rows?: number }) {
       accessibilityLabel="Loading rates"
     >
       <FirstLoadProgress />
-      <ShimmerBox height={18} width="46%" borderRadius={theme.radius.sm} />
-      <ShimmerBox height={12} width="72%" borderRadius={theme.radius.sm} />
+      <PlaceholderBox height={18} width="46%" borderRadius={theme.radius.sm} />
+      <PlaceholderBox height={12} width="72%" borderRadius={theme.radius.sm} />
       <View style={{ height: 4 }} />
       <LoadingRows count={rows} />
     </View>
@@ -188,23 +138,24 @@ export function ScreenSkeleton({ rows = 4 }: { rows?: number }) {
 
 const DETAIL_LINE_WIDTHS: DimensionValue[] = ['68%', '52%', '44%'];
 
-/** Compact shimmer lines for product detail groups. */
+/** Compact loading lines for product detail groups. */
 export function DetailLoadingLines({ lines = 3 }: { lines?: number }) {
   const theme = useTheme();
   return (
     <View
-      style={{ gap: 10 }}
       accessibilityRole="progressbar"
       accessibilityLabel="Loading product details"
     >
+      <LoadingPulse><View style={{ gap: 10 }}>
       {Array.from({ length: lines }).map((_, i) => (
-        <ShimmerBox
+        <PlaceholderBox
           key={i}
           height={14}
           width={DETAIL_LINE_WIDTHS[i % DETAIL_LINE_WIDTHS.length]}
           borderRadius={theme.radius.sm}
         />
       ))}
+      </View></LoadingPulse>
     </View>
   );
 }

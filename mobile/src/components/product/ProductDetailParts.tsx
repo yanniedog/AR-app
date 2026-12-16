@@ -168,10 +168,19 @@ export function AccessNotice({ name, productDetails: detail, loading, provider }
   return <ProductPageLink label={badge}><AppText variant="small" color="warning">{badge}</AppText></ProductPageLink>;
 }
 export function SectionTitle({ text }: { text: UiCopy; icon?: keyof typeof Ionicons.glyphMap }) { return <AppText variant="small" weight="700">{text}</AppText>; }
+function headlineFees(facts: readonly ProductPresentationFact[]): UiText {
+  if (!facts.length) return uiLabel('Unknown');
+  // Share a qualifier only when the full rendering of every fee agrees.
+  // Conditional, conflicting and missing evidence keep their individual labels.
+  const values = facts.map(uiProductFactValue);
+  const qualifier = uiJoin(' · ', 'Conditions', ': ', 'Unverified');
+  const shared = facts.length > 1 && facts.every((fact, i) =>
+    fact.conditionsUnverified && values[i] === uiJoin(fact.value, qualifier));
+  const amounts = shared ? facts.map(fact => fact.value) : values;
+  return uiJoin(...amounts.flatMap((value, index) => index ? [uiLabel(' · '), value] : [value]), shared ? qualifier : null);
+}
 function feeValues(items: readonly DetailItem[]): UiText {
-  // The Fees surface's own facts, so conditions stay qualified (Conditions: Unverified).
-  const values = items.map((item, index) => uiProductFactValue(uiDetailItem(item, index, 'Fees')));
-  return values.length ? uiJoin(...values.flatMap((value, index) => index ? [uiLabel(' · '), value] : [value])) : uiLabel('Unknown');
+  return headlineFees(items.map((item, index) => uiDetailItem(item, index, 'Fees')));
 }
 function isOffset(key: string | undefined): boolean {
   return (key ?? '').trim().toUpperCase() === 'OFFSET';
@@ -207,10 +216,7 @@ export function mortgageHeadlineFacts(detail: ProductDetailData | null, row?: Ra
   const standardized = getStandardizedDetail(detail);
   if (standardized) {
     const feeFacts = standardized.facts.filter((fact) => isValidStandardizedFact(fact) && fact.kind === 'fee');
-    const formatStandardizedFees = (items: readonly StandardizedProductFact[]): UiText => {
-      const values = items.map((fact) => uiProductFactValue(uiStandardizedProductFact(fact)));
-      return values.length ? uiJoin(...values.flatMap((value, index) => index ? [uiLabel(' · '), value] : [value])) : uiLabel('Unknown');
-    };
+    const formatStandardizedFees = (items: readonly StandardizedProductFact[]) => headlineFees(items.map(uiStandardizedProductFact));
     return [
       { label: 'Annual fee', value: formatStandardizedFees(feeFacts.filter((fact) => fact.fee?.isAnnual)) },
       { label: 'Upfront fee', value: formatStandardizedFees(feeFacts.filter((fact) => fact.fee?.isUpfront)) },

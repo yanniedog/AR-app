@@ -391,7 +391,7 @@ export default function Compare() {
                   accessibilityLabel={uiJoin(uiProviderName(entry.row), ' · ', uiProductName(entry.row), ' · ',
                     ranked, ' ', fraction == null ? 'Unknown' : formatRankedFraction(fraction), ' · ', uiCount(idx + 1), ' / ', uiCount(entries.length))}
                   onPress={() => openProduct(entry.row.product_key, entry.row.rate_index, entry.row.public_programme_id)}
-                  contentStyle={{ gap: 6, paddingVertical: 6 }} style={{ minHeight: 48 }}>
+                  contentStyle={{ alignItems: 'stretch', gap: 6, paddingVertical: 6 }} style={{ minHeight: 48 }}>
                   <Row gap={10} style={{ flexWrap: 'wrap', alignItems: 'center' }}>
                     <BankAvatar provider={entry.row.provider} size={36} renderStateId={logoIds[idx]}
                       onRenderStateChange={logoReadiness.onLogoRenderStateChange} />

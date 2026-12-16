@@ -72,9 +72,10 @@ export const RatePreview = React.memo(function RatePreview({ onPress, ...props }
     testID="rate-preview" fill style={{ backgroundColor: colors.surfaceAlt, borderRadius: 12, justifyContent: 'center' }}
     contentStyle={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', paddingHorizontal: 12, paddingVertical: 6, gap: 10 }}>
     <View style={{ flex: 1, flexBasis: 148, gap: 1 }}>
-      <AppText variant="tiny" color="textMuted">{uiJoin(model.label, ' · ', summary)}</AppText>
+      <AppText variant="tiny" color="textMuted">{uiJoin(model.label, ' · ', model.count && model.count < rows.length
+        ? uiJoin(uiCount(model.count), ' / ', uiCount(rows.length)) : summary)}</AppText>
       {model.count ? <AppText variant="small" weight="700">{visible}</AppText> : null}
-      {!model.count && model.unverifiedCount > 0 ? <AppText variant="tiny">{uiJoin('Unverified', ' · ', uiCount(model.unverifiedCount))}</AppText> : null}
+      {model.unverifiedCount > 0 ? <AppText variant="tiny" color="textMuted">{uiJoin('Unverified', ' · ', uiCount(model.unverifiedCount))}</AppText> : null}
     </View>
     {model.bands.length > 1 ? <View testID="rate-preview-bars" style={{ flex: 1, flexBasis: 98, height: 30, flexDirection: 'row',
       alignItems: 'flex-end', gap: 2 }}>

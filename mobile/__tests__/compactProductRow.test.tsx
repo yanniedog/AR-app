@@ -284,7 +284,7 @@ test.each([false, true])('loading rows keep the listing baseline and noninteract
   } finally { act(() => tree.unmount()); }
 });
 
-test.each([true, null])('loading rows leave shimmer static while reduced motion is %s', preference => {
+test.each([true, null])('loading rows stay static while reduced motion is %s', preference => {
   mockReducedMotion = preference;
   const loop = jest.spyOn(Animated, 'loop');
   let tree!: Tree;
@@ -293,19 +293,20 @@ test.each([true, null])('loading rows leave shimmer static while reduced motion 
   finally { act(() => tree.unmount()); }
 });
 
-test('the compact skeleton retains native shimmer timing and stops each animation on unmount', () => {
+test.each([1, 6])('a %i row placeholder runs one nonblocking native pulse and stops it on unmount', count => {
   mockReducedMotion = false;
   const start = jest.fn(), stop = jest.fn();
   const timing = jest.spyOn(Animated, 'timing').mockImplementation(() => ({ start: jest.fn(), stop: jest.fn(), reset: jest.fn() }));
   const loop = jest.spyOn(Animated, 'loop').mockImplementation(() => ({ start, stop, reset: jest.fn() }));
   let tree!: Tree;
-  act(() => { tree = TestRenderer.create(<LoadingRows count={1} />) as Tree; });
+  act(() => { tree = TestRenderer.create(<LoadingRows count={count} />) as Tree; });
   try {
-    expect(loop).toHaveBeenCalledTimes(5);
-    expect(start).toHaveBeenCalledTimes(5);
-    expect(timing.mock.calls.every(call => call[1].duration === 1500 && call[1].useNativeDriver)).toBe(true);
+    expect(loop).toHaveBeenCalledTimes(1);
+    expect(start).toHaveBeenCalledTimes(1);
+    expect(timing).toHaveBeenCalledTimes(1);
+    expect(timing.mock.calls[0][1]).toMatchObject({ duration: 1500, useNativeDriver: true, isInteraction: false });
   } finally { act(() => tree.unmount()); }
-  expect(stop).toHaveBeenCalledTimes(5);
+  expect(stop).toHaveBeenCalledTimes(1);
 });
 
 test('has independent exact Save/History actions and holding the row only names Details', () => {
