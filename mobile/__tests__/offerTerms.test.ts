@@ -45,6 +45,9 @@ for (const evidence of [explicit, packed]) {
   });
 
   test(`v${evidence.schemaVersion} rejects missing, reordered, unbound and malformed scope`, () => {
+    const changed = terms();
+    changed.values[0][1][0].applicabilityConditions.additionalInfo = 'mismatched tier';
+    expect(fixture(evidence, changed)()).toBeNull();
     const good = terms();
     for (const bad of [null, {}, { ...good, sourceSha256: '0'.repeat(64) },
       { ...good, slots: good.slots.slice(1) }, { ...good, slots: [1, ...good.slots.slice(1)] },
@@ -59,3 +62,21 @@ for (const evidence of [explicit, packed]) {
     expect(fixture(evidence, good, { offerEvidenceStatus: 'retained_source_unavailable' })()).toBeNull();
   });
 }
+
+
+test('an explicitly null v1 sibling occupies its ordinal without invalidating other tier evidence', () => {
+  const input = terms();
+  const evidence = JSON.parse(JSON.stringify(explicit));
+  evidence.entries[1].tiers = null;
+  expect(fixture(evidence, input)()).toBeNull();
+  const slots = explicit.entries.map((_, i) => i);
+  const values = input.slots.map((slot: number) => input.values[slot]);
+  values[1] = [{}, null];
+  const scoped = { ...input, slots, values };
+  expect(fixture(explicit, scoped)()).toBeNull();
+  expect(fixture(packed, scoped)()).toBeNull();
+  const read = fixture(evidence, scoped);
+  expect(read()?.offer.rateIndex).toBe(1);
+  expect(read(1)).toBeNull();
+  expect(read(2)?.offer.rateIndex).toBe(3);
+});

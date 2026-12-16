@@ -38,6 +38,21 @@ function bandCount(row: unknown, packed: boolean): number {
   return object(row) && Array.isArray(row.tiers) ? row.tiers.length : -1;
 }
 
+function matchesDisclosures(terms: OfferTerms, pointer: string, disclosures: Map<string, string>) {
+  const conditions = terms.applicabilityConditions;
+  if (!conditions) return true;
+  const prefix = pointer + '/applicabilityConditions';
+  const items = Array.isArray(conditions) ? conditions : [conditions];
+  for (const [index, condition] of items.entries()) {
+    const text = condition.additionalInfo;
+    if (!text?.trim()) continue;
+    const key = prefix + (Array.isArray(conditions) ? '/' + index : '') + '/additionalInfo';
+    if (disclosures.get(key) !== text) return false;
+    disclosures.delete(key);
+  }
+  return true;
+}
+
 export function withOfferTerms(detail: OfferProductDetail, selected: OfferEvidence): OfferEvidence | null {
   if ('offerEvidenceStatus' in detail) return null;
   if (!('offerTerms' in detail)) return selected;
@@ -52,15 +67,30 @@ export function withOfferTerms(detail: OfferProductDetail, selected: OfferEviden
     const slot = slots[i];
     if (!Number.isSafeInteger(slot) || slot < 0 || slot > next || slot >= values.length) return null;
     const pair = values[slot];
-    if (!Array.isArray(pair) || pair.length !== 2 || !Array.isArray(pair[1])
+    if (!Array.isArray(pair) || pair.length !== 2) return null;
+    if (pair[1] === null) {
+      // A null tier array occupies an original v1 ordinal. It can never
+      // supply the selected offer or shift a valid sibling's terms.
+      if (evidence.schemaVersion !== 1 || evidence.entries[i]?.tiers !== null
+          || selected.offer.rateIndex === i + 1) return null;
+    } else if (!Array.isArray(pair[1])
         || pair[1].length !== bandCount(evidence.entries[i], evidence.schemaVersion === 2)) return null;
     if (slot === next) {
-      if (!qualifiers(pair[0]) || !pair[1].every(qualifiers)) return null;
+      if (!qualifiers(pair[0]) || (pair[1] !== null && !pair[1].every(qualifiers))) return null;
       next++;
     }
   }
   if (next !== values.length) return null;
   const { offer } = selected;
   const [rate, bands] = values[slots[offer.rateIndex - 1]] as [OfferTerms, OfferTerms[]];
+  const disclosures = new Map<string, string>();
+  for (const entry of detail.rateConditions?.entries ?? []) {
+    if (entry.rateIndex === offer.rateIndex && entry.sourcePointer.includes('/applicabilityConditions/')) {
+      disclosures.set(entry.sourcePointer, entry.text);
+    }
+  }
+  if (!matchesDisclosures(rate, offer.rateSourcePointer, disclosures)
+      || !offer.tiers.every((tier, i) => matchesDisclosures(bands[i], tier.tierSourcePointer, disclosures))
+      || disclosures.size) return null;
   return { ...selected, offer: { ...offer, ...rate, tiers: offer.tiers.map((tier, i) => ({ ...tier, ...bands[i] })) } };
 }
