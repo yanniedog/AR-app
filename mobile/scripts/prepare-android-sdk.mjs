@@ -32,7 +32,7 @@ function installed(name, marker) {
 }
 
 const permanent = /license.+not accepted|no space left|permission denied|checksum|signature mismatch|failed to find package|certificate|not writable/iu;
-const transient = /premature EOF|unexpected end of (?:file|stream)|not a ZIP archive|error on ZipFile|zip END header not found|connection (?:reset|timed out)|read timed out|HTTP(?: response code:| error:?)?\s*(?:429|50[0234])\b/iu;
+const transient = /premature EOF|unexpected end of (?:ZLIB input stream|file|stream)|invalid (?:CEN|LOC) header|not a ZIP archive|error on ZipFile|zip END header not found|connection (?:reset|timed out)|read timed out|HTTP(?: response code:| error:?)?\s*(?:429|50[0234])\b/iu;
 
 export async function prepareSdk(phase, {
   run = spawnSync, wait = delay, verify = installed, read = readFileSync, log = console.log,

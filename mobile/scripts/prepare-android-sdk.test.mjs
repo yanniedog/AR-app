@@ -24,7 +24,11 @@ function instrument(...results) {
 
 test('install the exact NDK selected by the locked React Native package', async () => {
   const matrix = releaseInputs('build');
-  assert.match(matrix[1][0], /^ndk;\d+\.\d+\.\d+$/u);
+  const catalogue = readFileSync(new URL('../node_modules/react-native/gradle/libs.versions.toml', import.meta.url), 'utf8');
+  const line = catalogue.split('\n').find(value => value.trim().split(/\s*=/u)[0] === 'ndkVersion');
+  const expected = JSON.parse(line.split('=')[1]);
+  assert.equal(matrix[1][0], 'ndk;' + expected);
+  assert.equal(releaseInputs('build', () => 'ndkVersion="28.0.1234567"')[1][0], 'ndk;28.0.1234567');
   const run = instrument({ status: 0 }, {
     status: 1, stderr: 'java.util.zip.ZipException: Archive is not a ZIP archive',
   });
@@ -41,6 +45,18 @@ test('only the selected image is retried and a persistent truncation fails the j
   assert.deepEqual(run.calls, Array(3).fill('system-images;android-34;google_apis;x86_64'));
   assert.deepEqual(run.waits, [10_000, 20_000]);
   assert.equal(run.checks.length, 0);
+});
+
+test('recognise Java archive truncation errors without overriding an integrity failure', async () => {
+  for (const diagnostic of ['Unexpected end of ZLIB input stream', 'invalid CEN header', 'invalid LOC header']) {
+    const run = instrument({ status: 1, stderr: diagnostic });
+    await prepareSdk('upgrade', run.options);
+    assert.deepEqual(run.waits, [10_000]);
+    assert.deepEqual(run.checks, releaseInputs('upgrade'));
+    const broken = instrument({ status: 1, stderr: diagnostic, stdout: 'checksum mismatch' });
+    await assert.rejects(prepareSdk('upgrade', broken.options), /after 1 attempt/);
+    assert.deepEqual(broken.waits, []);
+  }
 });
 
 test('permanent failures, process errors and bad receipts never turn into a pass', async () => {
@@ -73,7 +89,13 @@ test('SDK preparation precedes versioning, the pinned emulator and artifact publ
     ['publish', step => step.id === 'publish-apks'],
   ]) {
     const { steps } = jobs[phase];
-    const inputs = steps.findIndex(step => step.run?.endsWith('scripts/prepare-android-sdk.mjs ' + phase));
+    const prefix = phase === 'upgrade' ? 'mobile/' : '';
+    const command = 'node ' + prefix + 'scripts/prepare-android-sdk.mjs ' + phase;
+    const inputs = steps.findIndex(step => step.run === command);
+    const workingDirectory = steps[inputs]?.['working-directory']
+      ?? jobs[phase].defaults?.run?.['working-directory'] ?? '.';
+    assert.equal(workingDirectory, phase === 'upgrade' ? '.' : 'mobile');
+    assert.equal(steps.filter(step => step.run === command).length, 1);
     const use = steps.findIndex(consumer);
     assert.ok(inputs > 0 && inputs < use, phase);
     assert.ok(steps.slice(0, inputs).some(step => step.uses?.startsWith('android-actions/setup-android@')));
