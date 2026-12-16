@@ -149,6 +149,37 @@ test.each(['outputs', 'source owner'] as const)('oversized pricing %s still disp
   finally { act(() => tree.unmount()); }
 });
 
+test('published Mortgage repayment edits reuse only the completed comparison before result filtering', async () => {
+  const source = Array.from({ length: 256 }, (_, i) => ({ ...row, lvr_tier: 'lvr_60-80%',
+    repayment_type: i % 2 ? 'INTEREST_ONLY' : 'PRINCIPAL_AND_INTEREST' }));
+  const view = { ...catalogue(), status: 'unavailable' as const };
+  const core = { ...sample, sections: { ...sample.sections, Mortgage: { ...sample.sections.Mortgage, rates: source } } } as unknown as CorePayload;
+  const context: RateConditionContext = { core, details: null, manifest: null, coreIntegrity: null };
+  let latest!: ReturnType<typeof useResolvedPublicRankingRows>;
+  function Probe({ repayment, lvr = '70', balance }: { repayment: string; lvr?: string; balance?: string }) {
+    const scenario = { repayment, balance };
+    latest = useResolvedPublicRankingRows({ sourceRows: source, catalogue: view, section: 'Mortgage', sectionScenario: scenario,
+      mortgageContext: context, mortgageInputs: { loanAmount: '', lvr }, applyMortgageScope: true,
+      rowScenario: () => scenario, resolutionContextKey: repayment, focused: true, interactive: true, revision: 1 });
+    return null;
+  }
+  let tree!: ReactTestRenderer;
+  act(() => { tree = TestRenderer.create(<Probe repayment="PRINCIPAL_AND_INTEREST" />); });
+  try {
+    await act(async () => { await jest.advanceTimersByTimeAsync(10_000); });
+    expect(latest.ready).toBe(true);
+    const original = latest.mortgageScope;
+    expect(original.rows).toEqual(source);
+    act(() => tree.update(<Probe repayment="INTEREST_ONLY" />));
+    expect(latest.ready).toBe(true);
+    expect(latest.mortgageScope).toBe(original);
+    act(() => tree.update(<Probe repayment="INTEREST_ONLY" lvr="85" />));
+    expect(latest.ready).toBe(false);
+    act(() => tree.update(<Probe repayment="INTEREST_ONLY" balance="500" />));
+    expect(latest.ready).toBe(false);
+  } finally { act(() => tree.unmount()); }
+});
+
 test('a full published mortgage book shares unchanged candidates and ranking so scoped work survives remounts', async () => {
   const source = Array.from({ length: 24_868 }, (_, i) => ({ ...row, lvr_tier: i % 2 ? 'lvr_60-80%' : 'lvr_0-60%' }));
   const core = { ...sample, sections: { ...sample.sections, Mortgage: { ...sample.sections.Mortgage, rates: source } } } as unknown as CorePayload;
