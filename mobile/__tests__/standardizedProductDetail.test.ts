@@ -1,3 +1,5 @@
+import { selectProfileRows } from '../src/data/profileSelection';
+import { EMPTY_PROFILE } from '../src/data/profile';
 import { assessAccess } from '../src/data/access';
 import { detailsDisplayIdentity, detailsOnlyCatalogue } from '../src/data/detailsCatalogue';
 import { productDetailSearchText } from '../src/data/detailSearch';
@@ -257,6 +259,29 @@ describe('standardized product detail v2 support', () => {
     expect(getStandardizedDetail(valid)).not.toBeNull();
     expect(getStandardizedDetail({ standardized: { schemaVersion: 1 } as unknown as StandardizedProductDetail })).toBeNull();
     expect(getStandardizedDetail({ standardized: { schemaVersion: 2 } as unknown as StandardizedProductDetail })).toBeNull();
+  });
+
+  test('observed boolean features without units match only explicit saved requirements', () => {
+    const features = ['CARD_ACCESS', 'NPP_PAYID', 'UNLIMITED_TXNS', 'BILL_PAYMENT'];
+    const profile = { ...EMPTY_PROFILE, accountFeatures: features, depositKinds: ['base'] };
+    const row = makeRow({ product_key: 'bankWAW|S18_Inactive', ribbon_deposit_kind: 'base' });
+    const template = makeStandardizedDetail().facts[2]!;
+    const facts = features.map((sourceType, i) => ({ ...template, sourceType, id: 'feature-' + i,
+      canonicalKey: 'feature.' + sourceType.toLowerCase(), value: true }));
+    const select = (change: Partial<typeof template>) => {
+      const standardized = makeStandardizedDetail({ facts: [{ ...facts[0]!, ...change }, ...facts.slice(1)] });
+      const detail = { standardized };
+      expect(getStandardizedDetail(detail)).not.toBeNull();
+      return selectProfileRows([row], profile, 'Savings', { [row.product_key]: detail });
+    };
+    expect(select({})).toEqual([row]);
+    expect(select({ value: false })).toEqual([]);
+    expect(select({ value: undefined })).toEqual([]);
+    expect(select({ value: 'true' })).toEqual([]);
+    expect(select({ evidenceState: 'unverified' })).toEqual([]);
+    expect(select({ conditionStatus: 'unparsed' })).toEqual([]);
+    expect(select({ condition: 'Membership required', conditionStatus: 'conditional' })).toEqual([]);
+    expect(select({ unit: 'count' })).toEqual([]);
   });
 
   test('malformed nested data, missing account class, duration units and lvr_min above 100 are rejected or preserved', () => {

@@ -269,7 +269,12 @@ function mapStandardizedUnit(unit: StandardizedProductFact['unit']): NormalizedP
 }
 
 export function standardizedFactToNormalized(fact: StandardizedProductFact): NormalizedProductFact {
-  const unit = mapStandardizedUnit(fact.unit);
+  // The standardized feed encodes feature flags with valueType and a
+  // literal value. Presence alone cannot confirm a saved requirement.
+  const unit = fact.unit === undefined && fact.kind === 'feature' && fact.valueType === 'boolean'
+    && typeof fact.value === 'boolean' && fact.evidenceState === 'observed'
+    && fact.conditionStatus === 'none' && !fact.condition?.trim()
+    ? 'boolean' : mapStandardizedUnit(fact.unit);
   const valueType: NormalizedProductFact['valueType'] =
     fact.valueType === 'money' || fact.valueType === 'rate' || fact.valueType === 'range' || fact.valueType === 'decimal'
       ? 'decimal'
