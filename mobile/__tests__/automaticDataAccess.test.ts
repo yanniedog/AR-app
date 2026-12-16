@@ -55,12 +55,12 @@ it.each(['http://github.com/yanniedog/AR-local/releases/download/app-payload-lat
   expect(trustedPayloadReleaseUrl(url)).toBeNull();
 });
 
-function mockDownload(bytes: Uint8Array | Uint8Array[], status = 200) {
+function mockDownload(bytes: Uint8Array | Uint8Array[], status: number | number[] = 200) {
   const requests: string[] = [];
   const headers: [string, string][] = [];
   const previous = globalThis.XMLHttpRequest;
   class Download {
-    status = status;
+    status = Array.isArray(status) ? status[Math.min(requests.length, status.length - 1)] : status;
     response = (Array.isArray(bytes) ? bytes[Math.min(requests.length, bytes.length - 1)] : bytes).slice().buffer;
     onload?: () => void;
     open(_method: string, url: string) { requests.push(url); }
@@ -70,6 +70,28 @@ function mockDownload(bytes: Uint8Array | Uint8Array[], status = 200) {
   globalThis.XMLHttpRequest = Download as unknown as typeof XMLHttpRequest;
   return { requests, headers, restore: () => { globalThis.XMLHttpRequest = previous; } };
 }
+
+it.each(['exact', 'stale', 'missing', 'unavailable'] as const)('uses one bounded %s rolling mirror after a selected manifest 502', async mode => {
+  const selected = source.replace('app-payload-latest', 'app-payload-2026-09-18-r000002');
+  const current = strToU8(JSON.stringify({ schema_version: 1, run_date: '2026-09-18' }));
+  const stale = strToU8(JSON.stringify({ schema_version: 1, run_date: '2026-09-17' }));
+  const download = mockDownload([new Uint8Array(), mode === 'exact' ? current : stale, current],
+    [502, mode === 'missing' ? 404 : mode === 'unavailable' ? 502 : 200, 200]);
+  setPayloadRetrySleepForTests(async () => undefined);
+  try {
+    await expect(fetchManifest(selected, undefined, bytesToHex(sha256(current)), 'selected-latest')).resolves.toMatchObject({ run_date: '2026-09-18' });
+    expect(download.requests).toEqual([automaticDataUrl(selected), companion, ...(mode === 'exact' ? [] : [automaticDataUrl(selected)])]);
+  } finally { download.restore(); setPayloadRetrySleepForTests(null); }
+});
+
+it('rejects an immutable hash mismatch without touching the rolling alias', async () => {
+  const selected = source.replace('app-payload-latest', 'app-payload-2026-09-18-r000002');
+  const download = mockDownload(strToU8('{}'));
+  try {
+    await expect(fetchManifest(selected, undefined, 'a'.repeat(64), 'selected-latest')).rejects.toThrow('sha256 mismatch');
+    expect(download.requests).toEqual([automaticDataUrl(selected)]);
+  } finally { download.restore(); }
+});
 
 it('opens verified legacy ARE1 on the service without a device key and keeps native gzip processing', async () => {
   const encrypted = new Uint8Array(80); encrypted.set(strToU8('ARE1'));

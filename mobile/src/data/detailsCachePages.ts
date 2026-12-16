@@ -15,6 +15,7 @@ export async function readVerifiedDetailsPages(file: string, contentSha: string,
   progress?.stage('parse');
   let result: DetailsPayload | undefined;
   let size = 0;
+  let sliceStart = Date.now();
   for (const [index, page] of pages.entries()) {
     if (!Number.isSafeInteger(page.start) || page.start !== size || !Number.isSafeInteger(page.length) || page.length < 1) throw new Error('Invalid details page');
     size += page.length;
@@ -35,7 +36,12 @@ export async function readVerifiedDetailsPages(file: string, contentSha: string,
       }
     }
     progress?.checkpoint();
-    await yieldToUi(0);
+    // The native file read already crosses the scheduler. Keep input serviced
+    // without imposing a second scheduling round trip on every short page.
+    if (!last && Date.now() - sliceStart >= 6) {
+      await yieldToUi(0);
+      sliceStart = Date.now();
+    }
   }
   progress?.stage('verify');
   const after = await FileSystem.getInfoAsync(file);

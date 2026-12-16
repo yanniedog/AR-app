@@ -553,6 +553,28 @@ describe('optional feature prefs', () => {
     expect(mockSyncProductHistoryFromDailyPayloads).not.toHaveBeenCalled();
   });
 
+  it('refreshes independently of stalled optional reads and never clears history from a speculative read', async () => {
+    const { refresh, ensureDetails } = store.getState();
+    const refreshNow = jest.fn(async () => false);
+    let finish!: (value: null) => void;
+    mockReadProductHistory.mockReturnValueOnce(new Promise<null>(resolve => { finish = resolve; }));
+    mockReadHistoryBanks.mockResolvedValueOnce({ broken: true });
+    mockReadBundle.mockResolvedValueOnce({ core: remoteCore, meta: { source: 'remote', manifest: remoteManifest,
+      coreSha: remoteManifest.files.core.sha256 } });
+    store.setState({ status: 'idle', core: null, prefs: historyRibbonPrefs, refresh: refreshNow, ensureDetails: jest.fn() });
+    try {
+      await store.getState().bootstrap();
+      expect(mockReadProductHistory).toHaveBeenCalled();
+      expect(mockReadHistoryBanks).toHaveBeenCalled();
+      expect(store.getState().status).toBe('ready');
+      expect(refreshNow).toHaveBeenCalledTimes(1);
+      expect(mockClearHistoryBanks).not.toHaveBeenCalled();
+    } finally {
+      finish(null);
+      store.setState({ refresh, ensureDetails });
+    }
+  });
+
   it('never fans out dated cores during bootstrap, even with history on', async () => {
     // History is on by default, so the guarantee that matters is that the
     // expensive build stays screen-lazy rather than running at startup.
