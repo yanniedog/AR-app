@@ -1,0 +1,350 @@
+[
+ {
+  "label": "Verified · 1.0.545",
+  "at": [
+   384,
+   117
+  ]
+ },
+ {
+  "label": "Install verified update",
+  "flags": "tap",
+  "at": [
+   304,
+   201
+  ]
+ },
+ {
+  "label": "Install",
+  "at": [
+   304,
+   201
+  ]
+ },
+ {
+  "label": "Dismiss update banner",
+  "flags": "tap",
+  "at": [
+   644,
+   201
+  ]
+ },
+ {
+  "label": "Market",
+  "at": [
+   360,
+   331
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   672,
+   331
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   894
+  ]
+ },
+ {
+  "label": "Bank response",
+  "flags": "tap",
+  "at": [
+   192,
+   408
+  ]
+ },
+ {
+  "label": "Bank response",
+  "at": [
+   192,
+   394
+  ]
+ },
+ {
+  "label": "Bank behaviour",
+  "flags": "tap",
+  "at": [
+   528,
+   408
+  ]
+ },
+ {
+  "label": "Bank behaviour",
+  "at": [
+   528,
+   394
+  ]
+ },
+ {
+  "label": "Bank rates",
+  "flags": "tap",
+  "at": [
+   160,
+   485
+  ]
+ },
+ {
+  "label": "Bank rates",
+  "at": [
+   186,
+   486
+  ]
+ },
+ {
+  "label": "RBA",
+  "flags": "tap",
+  "at": [
+   384,
+   485
+  ]
+ },
+ {
+  "label": "RBA",
+  "at": [
+   411,
+   486
+  ]
+ },
+ {
+  "label": "Trends",
+  "flags": "tap",
+  "at": [
+   585,
+   485
+  ]
+ },
+ {
+  "label": "Trends",
+  "at": [
+   611,
+   486
+  ]
+ },
+ {
+  "label": "Home loans",
+  "flags": "tap,sel",
+  "at": [
+   134,
+   597
+  ]
+ },
+ {
+  "label": "Home loans",
+  "at": [
+   133,
+   595
+  ]
+ },
+ {
+  "label": "Savings",
+  "flags": "tap",
+  "at": [
+   360,
+   597
+  ]
+ },
+ {
+  "label": "Savings",
+  "at": [
+   360,
+   595
+  ]
+ },
+ {
+  "label": "Term deposits",
+  "flags": "tap",
+  "at": [
+   587,
+   597
+  ]
+ },
+ {
+  "label": "Term deposits",
+  "at": [
+   586,
+   595
+  ]
+ },
+ {
+  "label": "Show 30-day movers",
+  "flags": "tap",
+  "at": [
+   360,
+   758
+  ]
+ },
+ {
+  "label": "30-day movers",
+  "at": [
+   328,
+   758
+  ]
+ },
+ {
+  "label": "Hide Customer benefit",
+  "flags": "tap",
+  "at": [
+   360,
+   967
+  ]
+ },
+ {
+  "label": "Customer benefit",
+  "at": [
+   328,
+   967
+  ]
+ },
+ {
+  "label": "Home loans · 90 days · Lower rates",
+  "at": [
+   360,
+   1067
+  ]
+ },
+ {
+  "label": "Rank 1 · Northern Inland Credit Union Limited · Score 4,467.5 bp·days · vs peers 4,467.5 bp·days · Median advertised 6.5",
+  "flags": "tap",
+  "at": [
+   360,
+   1244
+  ]
+ },
+ {
+  "label": "Northern Inland Credit Union Limited",
+  "at": [
+   64,
+   1147
+  ]
+ },
+ {
+  "label": "#1",
+  "at": [
+   64,
+   1207
+  ]
+ },
+ {
+  "label": "Northern Inland Credit Union Limited",
+  "at": [
+   282,
+   1163
+  ]
+ },
+ {
+  "label": "4,467.5 bp·days",
+  "at": [
+   574,
+   1139
+  ]
+ },
+ {
+  "label": "vs peers",
+  "at": [
+   256,
+   1247
+  ]
+ },
+ {
+  "label": "Median advertised",
+  "at": [
+   552,
+   1247
+  ]
+ },
+ {
+  "label": "4,467.5 bp·days",
+  "at": [
+   256,
+   1287
+  ]
+ },
+ {
+  "label": "6.59%",
+  "at": [
+   552,
+   1287
+  ]
+ },
+ {
+  "label": "Magnitude",
+  "at": [
+   256,
+   1343
+  ]
+ },
+ {
+  "label": "Timing",
+  "at": [
+   552,
+   1343
+  ]
+ },
+ {
+  "label": "−20.0 bps",
+  "at": [
+   256,
+   1378
+  ]
+ },
+ {
+  "label": "Unknown",
+  "at": [
+   552,
+   1378
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap,sel",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "sel",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]

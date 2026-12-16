@@ -1,0 +1,393 @@
+[
+ {
+  "label": "Verified · 1.0.545",
+  "at": [
+   384,
+   117
+  ]
+ },
+ {
+  "label": "Install verified update",
+  "flags": "tap",
+  "at": [
+   304,
+   201
+  ]
+ },
+ {
+  "label": "Install",
+  "at": [
+   304,
+   201
+  ]
+ },
+ {
+  "label": "Dismiss update banner",
+  "flags": "tap",
+  "at": [
+   644,
+   201
+  ]
+ },
+ {
+  "label": "Rates",
+  "at": [
+   361,
+   331
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   673,
+   331
+  ]
+ },
+ {
+  "label": "",
+  "id": "rates-controls-scroll",
+  "flags": "scroll",
+  "at": [
+   360,
+   694
+  ]
+ },
+ {
+  "label": "Home loans",
+  "flags": "tap",
+  "at": [
+   134,
+   459
+  ]
+ },
+ {
+  "label": "Home loans",
+  "at": [
+   133,
+   457
+  ]
+ },
+ {
+  "label": "Savings",
+  "flags": "tap,sel",
+  "at": [
+   360,
+   459
+  ]
+ },
+ {
+  "label": "Savings",
+  "flags": "sel",
+  "at": [
+   360,
+   457
+  ]
+ },
+ {
+  "label": "Term deposits",
+  "flags": "tap",
+  "at": [
+   587,
+   459
+  ]
+ },
+ {
+  "label": "Term deposits",
+  "at": [
+   586,
+   457
+  ]
+ },
+ {
+  "label": "Observed: 16 Dec 2026 · Partial",
+  "id": "rates-observation-header",
+  "at": [
+   277,
+   571
+  ]
+ },
+ {
+  "label": "Changes · Market",
+  "id": "rates-open-market-changes",
+  "flags": "tap",
+  "at": [
+   613,
+   571
+  ]
+ },
+ {
+  "label": "Changes",
+  "at": [
+   634,
+   571
+  ]
+ },
+ {
+  "label": "Macquarie",
+  "flags": "tap",
+  "at": [
+   165,
+   693
+  ]
+ },
+ {
+  "label": "Clear search",
+  "flags": "tap",
+  "at": [
+   284,
+   693
+  ]
+ },
+ {
+  "label": "All published products · 708",
+  "id": "open-deposit-catalogue",
+  "flags": "tap",
+  "at": [
+   531,
+   693
+  ]
+ },
+ {
+  "label": "All published products · 708",
+  "at": [
+   531,
+   694
+  ]
+ },
+ {
+  "label": "Temporary filters",
+  "flags": "tap",
+  "at": [
+   80,
+   815
+  ]
+ },
+ {
+  "label": "Filter",
+  "at": [
+   80,
+   837
+  ]
+ },
+ {
+  "label": "Sort · Ongoing rate",
+  "flags": "tap",
+  "at": [
+   211,
+   815
+  ]
+ },
+ {
+  "label": "Ongoing",
+  "at": [
+   211,
+   837
+  ]
+ },
+ {
+  "label": "Compare",
+  "flags": "tap",
+  "at": [
+   363,
+   815
+  ]
+ },
+ {
+  "label": "Compare",
+  "at": [
+   363,
+   837
+  ]
+ },
+ {
+  "label": "Lenders",
+  "flags": "tap",
+  "at": [
+   512,
+   815
+  ]
+ },
+ {
+  "label": "Lenders",
+  "at": [
+   512,
+   837
+  ]
+ },
+ {
+  "label": "Search actions",
+  "flags": "tap",
+  "at": [
+   640,
+   815
+  ]
+ },
+ {
+  "label": "More",
+  "at": [
+   640,
+   837
+  ]
+ },
+ {
+  "label": "Clear all filters",
+  "flags": "tap",
+  "at": [
+   360,
+   929
+  ]
+ },
+ {
+  "label": "Clear all filters",
+  "at": [
+   386,
+   929
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   1193
+  ]
+ },
+ {
+  "label": "Rate range · Ongoing rate · 3.25% – 5.50% · 17 rates",
+  "id": "rate-preview",
+  "flags": "tap",
+  "at": [
+   360,
+   1046
+  ]
+ },
+ {
+  "label": "Ongoing rate · 17 rates",
+  "at": [
+   228,
+   1025
+  ]
+ },
+ {
+  "label": "3.25% – 5.50%",
+  "at": [
+   228,
+   1067
+  ]
+ },
+ {
+  "label": "View Macquarie Bank Limited · History · Freshness · Unknown",
+  "flags": "tap",
+  "at": [
+   104,
+   1171
+  ]
+ },
+ {
+  "label": "Macquarie Savings Account, Macquarie Bank Limited, Rate 5.50%, Ongoing · $0–$25k, Tier #1, Advertised rate ↑ 25 bps · 20",
+  "id": "rate-card-Savings",
+  "flags": "tap",
+  "at": [
+   384,
+   1171
+  ]
+ },
+ {
+  "label": "Macq · Macquarie Savings Account",
+  "id": "compact-product-name",
+  "at": [
+   384,
+   1130
+  ]
+ },
+ {
+  "label": "Save, Macquarie Savings Account, Macquarie Bank Limited, Rate 5.50%, Balance $0–$25k",
+  "id": "rate-save:Macquarie%20Bank%20Limited%7CSV001MBLSAV001%7CTRANS_AND_SAVINGS_ACCOUNTS%7CMacquarie%20Savings%20Account:1",
+  "flags": "tap",
+  "at": [
+   640,
+   1171
+  ]
+ },
+ {
+  "label": "View Macquarie Bank Limited · History · Freshness · Unknown",
+  "flags": "tap",
+  "at": [
+   104,
+   1315
+  ]
+ },
+ {
+  "label": "Macquarie Savings Account, Macquarie Bank Limited, Rate 5.50%, Ongoing · $25k–$50k, Tier #2, Advertised rate ↑ 25 bps · ",
+  "id": "rate-card-Savings",
+  "flags": "tap",
+  "at": [
+   384,
+   1315
+  ]
+ },
+ {
+  "label": "Macq · Macquarie Savings Account",
+  "id": "compact-product-name",
+  "at": [
+   384,
+   1274
+  ]
+ },
+ {
+  "label": "Save, Macquarie Savings Account, Macquarie Bank Limited, Rate 5.50%, Balance $25,000.01–$50k",
+  "id": "rate-save:Macquarie%20Bank%20Limited%7CSV001MBLSAV001%7CTRANS_AND_SAVINGS_ACCOUNTS%7CMacquarie%20Savings%20Account:2",
+  "flags": "tap",
+  "at": [
+   640,
+   1315
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap,sel",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "sel",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]

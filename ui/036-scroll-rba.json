@@ -1,0 +1,254 @@
+[
+ {
+  "label": "Verified · 1.0.545",
+  "at": [
+   384,
+   117
+  ]
+ },
+ {
+  "label": "Install verified update",
+  "flags": "tap",
+  "at": [
+   304,
+   201
+  ]
+ },
+ {
+  "label": "Install",
+  "at": [
+   304,
+   201
+  ]
+ },
+ {
+  "label": "Dismiss update banner",
+  "flags": "tap",
+  "at": [
+   644,
+   201
+  ]
+ },
+ {
+  "label": "Back",
+  "flags": "tap",
+  "at": [
+   70,
+   331
+  ]
+ },
+ {
+  "label": "RBA",
+  "at": [
+   190,
+   331
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   672,
+   331
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   894
+  ]
+ },
+ {
+  "label": "Economists’ cash-rate forecast",
+  "at": [
+   360,
+   332
+  ]
+ },
+ {
+  "label": "4.85%",
+  "at": [
+   118,
+   388
+  ]
+ },
+ {
+  "label": "Dec 26",
+  "at": [
+   343,
+   364
+  ]
+ },
+ {
+  "label": "Cash rate · 0.0 bps",
+  "at": [
+   343,
+   384
+  ]
+ },
+ {
+  "label": "Economists’ cash-rate forecast · Dec 26 · 4.85% · Jun 27 · 4.85% · Dec 27 · 4.60% · Jun 28 · 4.10% · Dec 28 · 4.10% · ",
+  "at": [
+   360,
+   625
+  ]
+ },
+ {
+  "label": "Cash rate · 4.85%",
+  "at": [
+   360,
+   889
+  ]
+ },
+ {
+  "label": "Economists’ cash-rate forecast · Dec 26 · 4.85%",
+  "flags": "tap,sel",
+  "at": [
+   96,
+   981
+  ]
+ },
+ {
+  "label": "Dec 26",
+  "at": [
+   96,
+   978
+  ]
+ },
+ {
+  "label": "Economists’ cash-rate forecast · Jun 27 · 4.85%",
+  "flags": "tap",
+  "at": [
+   240,
+   981
+  ]
+ },
+ {
+  "label": "Jun 27",
+  "at": [
+   240,
+   978
+  ]
+ },
+ {
+  "label": "Economists’ cash-rate forecast · Dec 27 · 4.60%",
+  "flags": "tap",
+  "at": [
+   384,
+   981
+  ]
+ },
+ {
+  "label": "Dec 27",
+  "at": [
+   384,
+   978
+  ]
+ },
+ {
+  "label": "Economists’ cash-rate forecast · Jun 28 · 4.10%",
+  "flags": "tap",
+  "at": [
+   528,
+   981
+  ]
+ },
+ {
+  "label": "Jun 28",
+  "at": [
+   528,
+   978
+  ]
+ },
+ {
+  "label": "Economists’ cash-rate forecast · Dec 28 · 4.10%",
+  "flags": "tap",
+  "at": [
+   96,
+   1093
+  ]
+ },
+ {
+  "label": "Dec 28",
+  "at": [
+   96,
+   1090
+  ]
+ },
+ {
+  "label": "RBA J1 · Survey 1 Nov 2026 · Published 6 Nov 2026",
+  "at": [
+   360,
+   1185
+  ]
+ },
+ {
+  "label": "Bond-market forward rates",
+  "at": [
+   360,
+   1322
+  ]
+ },
+ {
+  "label": "4.69%",
+  "at": [
+   118,
+   1387
+  ]
+ },
+ {
+  "label": "Jan 27",
+  "at": [
+   359,
+   1383
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap,sel",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "sel",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]

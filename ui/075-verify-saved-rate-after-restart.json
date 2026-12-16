@@ -1,0 +1,269 @@
+[
+ {
+  "label": "Verified · 1.0.545",
+  "at": [
+   384,
+   117
+  ]
+ },
+ {
+  "label": "Install verified update",
+  "flags": "tap",
+  "at": [
+   304,
+   201
+  ]
+ },
+ {
+  "label": "Install",
+  "at": [
+   304,
+   201
+  ]
+ },
+ {
+  "label": "Dismiss update banner",
+  "flags": "tap",
+  "at": [
+   644,
+   201
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   361,
+   331
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   673,
+   331
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   894
+  ]
+ },
+ {
+  "label": "Monthly bonus · 0",
+  "id": "saved-monthly-bonus",
+  "flags": "tap",
+  "at": [
+   192,
+   512
+  ]
+ },
+ {
+  "label": "Monthly bonus · 0",
+  "at": [
+   192,
+   512
+  ]
+ },
+ {
+  "label": "Switch accounts",
+  "id": "saved-switch-costs",
+  "flags": "tap",
+  "at": [
+   528,
+   512
+  ]
+ },
+ {
+  "label": "Switch accounts",
+  "at": [
+   528,
+   512
+  ]
+ },
+ {
+  "label": "Your entered rates",
+  "at": [
+   360,
+   640
+  ]
+ },
+ {
+  "label": "Home loans",
+  "flags": "tap,sel",
+  "at": [
+   134,
+   765
+  ]
+ },
+ {
+  "label": "Home loans",
+  "at": [
+   133,
+   763
+  ]
+ },
+ {
+  "label": "Savings",
+  "flags": "tap",
+  "at": [
+   360,
+   765
+  ]
+ },
+ {
+  "label": "Savings",
+  "at": [
+   360,
+   763
+  ]
+ },
+ {
+  "label": "Term deposits",
+  "flags": "tap",
+  "at": [
+   587,
+   765
+  ]
+ },
+ {
+  "label": "Term deposits",
+  "at": [
+   586,
+   763
+  ]
+ },
+ {
+  "label": "Add my rate",
+  "flags": "tap",
+  "at": [
+   360,
+   877
+  ]
+ },
+ {
+  "label": "Add my rate",
+  "at": [
+   361,
+   878
+  ]
+ },
+ {
+  "label": "Entered rates",
+  "at": [
+   114,
+   993
+  ]
+ },
+ {
+  "label": "This device",
+  "at": [
+   617,
+   993
+  ]
+ },
+ {
+  "label": "Saved rates",
+  "at": [
+   360,
+   1073
+  ]
+ },
+ {
+  "label": "Home loans",
+  "at": [
+   360,
+   1153
+  ]
+ },
+ {
+  "label": "View Cairns bank · History · Freshness · Unknown",
+  "flags": "tap",
+  "at": [
+   104,
+   1261
+  ]
+ },
+ {
+  "label": "CLASSIC HOME LOAN VARIABLE 60-80 LVR PI, Cairns bank, Comparison rate 6.00%, Advertised rate 6.79% · Variable · Principa",
+  "flags": "tap",
+  "at": [
+   328,
+   1261
+  ]
+ },
+ {
+  "label": "Variable · Cairns · CLASSIC HOME LOAN VARIABLE 60-80 LVR PI",
+  "id": "compact-product-name",
+  "at": [
+   328,
+   1220
+  ]
+ },
+ {
+  "label": "Remove, CLASSIC HOME LOAN VARIABLE 60-80 LVR PI, Cairns bank, Comparison rate 6.00%",
+  "id": "rate-save:Cairns%20bank%7CL21_CLASSIC_PI_60_80%7CRESIDENTIAL_MORTGAGES%7CCLASSIC%20HOME%20LOAN%20VARIABLE%2060-80%20LVR%20PI:1",
+  "flags": "tap,sel",
+  "at": [
+   528,
+   1261
+  ]
+ },
+ {
+  "label": "Enable alerts · Cairns bank · CLASSIC HOME LOAN VARIABLE 60-80 LVR PI",
+  "flags": "tap",
+  "at": [
+   640,
+   1261
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap,sel",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "sel",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]
