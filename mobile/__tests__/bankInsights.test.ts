@@ -363,12 +363,23 @@ describe('filterBankInsightsForSuitability', () => {
 });
 
 describe('normalizeBankInsightsPayload', () => {
+  const adjacent = {
+    ...payload, run_dates: ['2026-05-30', '2026-05-31', '2026-06-01'],
+    events: payload.events.map(event => ({ ...event, date: event.date === '2026-05-15' ? '2026-05-31' : event.date })),
+  };
   test('accepts a valid payload and keeps series aligned to run_dates', () => {
-    const normalized = normalizeBankInsightsPayload(JSON.parse(JSON.stringify(payload)));
+    const normalized = normalizeBankInsightsPayload(JSON.parse(JSON.stringify(adjacent)));
     expect(normalized).not.toBeNull();
-    expect(normalized!.run_dates).toEqual(payload.run_dates);
+    expect(normalized!.run_dates).toEqual(adjacent.run_dates);
     expect(normalized!.banks.BetaBank.Mortgage!.median).toEqual([0.062, null, 0.062]);
     expect(normalized!.events).toHaveLength(3);
+  });
+
+  test('drops legacy events across missing observations without claiming complete coverage', () => {
+    expect(normalizeBankInsightsPayload(payload)).toMatchObject({ events: [], eventLedgerComplete: false });
+    expect(normalizeBankInsightsPayload({ ...adjacent, events: [{ ...adjacent.events[1], provider: 'BetaBank' }] }))
+      .toMatchObject({ events: [], eventLedgerComplete: false });
+    expect(normalizeBankInsightsPayload({ ...adjacent, run_dates: [...adjacent.run_dates, '2026-06-01'] })).toBeNull();
   });
 
   test('pads short series and drops invalid events', () => {
@@ -442,9 +453,16 @@ describe('recentBankEvents', () => {
 });
 
 describe('bankEventMedianContext', () => {
+  const daily = { ...payload, run_dates: ['2026-05-30', '2026-05-31', '2026-06-01'] };
+  test('withholds daily context across omitted dates and missing medians', () => {
+    const event = { provider: 'AlphaBank', section: 'Mortgage' as const, date: '2026-06-01' };
+    expect(bankEventMedianContext(payload, event)).toBeNull();
+    expect(bankEventMedianContext(daily, { ...event, provider: 'BetaBank' })).toBeNull();
+    expect(topMovers(payload, 'Mortgage', 30)[0].movedOn).toBeNull();
+  });
   test('returns before→after median rates for a move date', () => {
     expect(
-      bankEventMedianContext(payload, {
+      bankEventMedianContext(daily, {
         provider: 'AlphaBank',
         section: 'Mortgage',
         date: '2026-06-01',
@@ -469,7 +487,7 @@ describe('bankEventMedianContext', () => {
 
 describe('topMovers', () => {
   test('computes net median change over the window, cuts first', () => {
-    const movers = topMovers(payload, 'Mortgage', 30);
+    const movers = topMovers({ ...payload, run_dates: ['2026-05-01', '2026-05-31', '2026-06-01'] }, 'Mortgage', 30);
     expect(movers[0]).toEqual({
       provider: 'AlphaBank',
       netBps: -25,

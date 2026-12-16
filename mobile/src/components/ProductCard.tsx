@@ -37,14 +37,14 @@ import { androidRipple, AppText } from './ui';
 import { PressFeedback } from './PressFeedback';
 import { IconAction } from './IconAction';
 import { useWordBubble, type IconWord } from './WordBubble';
-import { COMPACT_ROW, compactProductFacet, compactProductRowLayout, compactTierIndex } from './product/compactProductRow';
+import { COMPACT_ROW, compactFactWidth, compactProductFacet, compactProductRowLayout, compactTierIndex } from './product/compactProductRow';
 import { SAVE_TOUCH_ICON_DP, saveTouchStyle } from './product/saveTouchTarget';
 import { rateEvidenceId } from '../data/exactRateMove';
 import { sourceRowForPublicRow } from '../data/publicRateIntegration';
 import { scopedRateConditions } from '../data/rateConditions';
 import { scopedFinancialConditionFacts, type ScopedFinancialConditionPresentation } from '../data/scopedFinancialConditionFacts';
 import { uiAccessBadge, uiConditionTag, uiListedLvr, uiLoanPurpose, uiMortgageStructure } from '../lib/financialUiCopy';
-import { uiCount, uiJoin, uiLabel, uiMoney, uiProductName, uiProviderName, uiProviderShort, type UiChild, type UiCopy, type UiText } from '../lib/uiCopy';
+import { uiCount, uiDate, uiJoin, uiLabel, uiMoney, uiProductName, uiProviderName, uiProviderShort, type UiChild, type UiCopy, type UiText } from '../lib/uiCopy';
 import { productSaveIdentity } from '../lib/productSaveIdentity';
 import {
   observationChipRailWidth,
@@ -113,6 +113,7 @@ function ProductCardView({
   displayedRateLabel,
   showLenderAction = true,
   showTierIndex = false,
+  sharedObservationHeader = false,
   logoRenderStateId,
   onLogoRenderStateChange,
   comparisonUnverified = false,
@@ -136,6 +137,8 @@ function ProductCardView({
   /** Hide redundant lender navigation when already rendered on that lender's page. */
   showLenderAction?: boolean;
   showTierIndex?: boolean;
+  /** Rates already labels the observation date and publication status above the list. */
+  sharedObservationHeader?: boolean;
   logoRenderStateId?: string;
   onLogoRenderStateChange?: (id: string, state: LogoRenderState) => void;
   comparisonUnverified?: boolean;
@@ -296,7 +299,10 @@ function ProductCardView({
   const availableTextWidth = measuredWidth - lenderWidth - COMPACT_ROW.action - (lenderWidth ? 4 : 3) * COMPACT_ROW.gap;
   const detailWidths = compactProductRowLayout(measuredWidth, fontScale, rateText, secondaryText,
     facet, statusIcons.length, 0, 0, tierIndex);
-  const observationWidth = observationChipRailWidth(observation, fontScale);
+  const compactDate = sharedObservationHeader ? uiDate(observation.observedDay) : null;
+  const observationWidth = compactDate
+    ? compactFactWidth(compactDate, Math.max(1, fontScale)) + COMPACT_ROW.icon + 3
+    : observationChipRailWidth(observation, fontScale);
   const scrollFacts = !enlargedText && Math.max(
     detailWidths.primary + detailWidths.secondary + (secondaryText ? 6 : 0),
     detailWidths.facet + 4 + observationWidth + COMPACT_ROW.gap,
@@ -316,9 +322,12 @@ function ProductCardView({
   const facetIcon = facet.kind === 'LVR' ? 'home' : facet.kind === 'Term' ? 'calendar-outline' : 'wallet';
   const statusWord = (icon: keyof typeof Ionicons.glyphMap): IconWord => icon === 'help-circle-outline' ? 'Unknown'
     : icon === 'flash-outline' ? 'Conditional' : 'Eligibility';
+  // Compare swaps the trailing action in place. Replacing the rate view
+  // during that swap can cancel an Android tap already on the numbers.
+  // Only invalidate the measured positions when the lender slot changes.
   const geometryKey = JSON.stringify([row.product_key, row.rate_index, fontScale, facet.kind, facet.value,
     rateLabel, secondaryLabel, statusIcons, tierIndex !== null, observation.observedDay, observation.status,
-    scrollFacts, selectMode, repaymentText !== null]);
+    sharedObservationHeader, scrollFacts, lenderWidth, repaymentText !== null]);
   type RegionRect = { x: number; y: number; width: number; height: number };
   const bubbleRegions = React.useRef<{ key: string; regions: Record<string, RegionRect> }>({ key: geometryKey, regions: {} });
   const mainBounds = React.useRef<{ width: number; height: number } | null>(null);
@@ -477,7 +486,10 @@ function ProductCardView({
                 </View> : null}
                 <View testID="compact-observation-cell" onLayout={recordRegion('observed')}
                   style={{ flexShrink: enlargedText ? 1 : 0, maxWidth: enlargedText ? '100%' : undefined }}>
-                  <RateRowObservationChips />
+                  {compactDate ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}>
+                    <Ionicons name="calendar-outline" size={COMPACT_ROW.icon} color={theme.colors.textMuted} />
+                    <AppText testID="compact-observation-date" variant="tiny" color="textMuted">{compactDate}</AppText>
+                  </View> : <RateRowObservationChips />}
                 </View>
               </View>
             </ProductFactViewport>

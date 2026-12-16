@@ -1,3 +1,6 @@
+import { RatePair } from '../../src/components/viz/RateGraphics';
+import { SavingsPlanner } from '../../src/components/viz/SavingsPlanner';
+import { TouchTarget } from '../../src/components/TouchTarget';
 import { usePublicRateCatalogue } from '../../src/data/publicRateCatalogue';
 import { publicOfferSelectionToken } from '../../src/data/publicOfferIdentity';
 import { publicComparisonCoreForSelections, publicRateScenario, resolveLocalCurrentRate } from '../../src/data/publicRateIntegration';
@@ -470,10 +473,18 @@ export default function MyRates() {
     return { expectedPath: '/compare' };
   }, [activeSelection]);
   const coreRevision = core ? `${core.run_date}:${coreSha}` : null;
-  const savedRenderRevision = `${coreRevision ?? 'none'}:${positions.length}:${items.length}:${unavailableRefs.length}:${subscriptions.length}`;
+  const [focusSection, setFocusSection] = useState<SectionKey | null>(null);
+  const groups = useMemo(() => SECTION_ORDER.map(section => ({
+    section, count: items.filter(item => item.section === section).length,
+  })).filter(group => group.count > 0), [items]);
+  const showMix = !selectMode && groups.length > 1;
+  const activeGroup = showMix && groups.some(group => group.section === focusSection) ? focusSection : null;
+  const displayedItems = useMemo(() => activeGroup ? items.filter(item => item.section === activeGroup) : items,
+    [items, activeGroup]);
+  const savedRenderRevision = `${coreRevision ?? 'none'}:${positions.length}:${items.length}:${activeGroup ? SECTION_ORDER.indexOf(activeGroup) + 1 : 0}:${unavailableRefs.length}:${subscriptions.length}`;
   const savedLogoIds = useMemo(
-    () => items.map(({ ref }) => `saved:${ref.id}`),
-    [items],
+    () => displayedItems.map(({ ref }) => `saved:${ref.id}`),
+    [displayedItems],
   );
   const savedLogos = useLogoReadiness(savedRenderRevision, savedLogoIds);
   const openSavedProduct = useCallback(({ ref, row }: ResolvedSavedRate) => {
@@ -485,10 +496,10 @@ export default function MyRates() {
   const openSavedProductForAudit = useCallback((...args: unknown[]) => {
     if (selectMode) return { unavailableReason: 'Saved product is unavailable during comparison selection' };
     const id = auditActionString(args, 'savedId');
-    const item = id ? items.find(value => value.ref.id === id) : items[0];
+    const item = id ? displayedItems.find(value => value.ref.id === id) : displayedItems[0];
     if (!item) return { unavailableReason: 'Selected saved rate is unavailable' };
     return openSavedProduct(item);
-  }, [items, openSavedProduct, selectMode]);
+  }, [displayedItems, openSavedProduct, selectMode]);
   const auditActions = useMemo(() => ({
     'saved.open': () => undefined,
     'saved.product.open': openSavedProductForAudit,
@@ -519,8 +530,8 @@ export default function MyRates() {
         id: 'saved.items',
         kind: 'list',
         status: core && contentReady ? 'ready' : 'pending',
-        expectedCount: items.length,
-        actualCount: items.length,
+        expectedCount: activeGroup ? groups.find(group => group.section === activeGroup)?.count ?? 0 : items.length,
+        actualCount: displayedItems.length,
       },
       {
         id: 'saved.logos',
@@ -569,12 +580,22 @@ export default function MyRates() {
     );
   }
 
-  const hasAnyPrivateRate = positions.length > 0;
-  if (!items.length && !hasAnyPrivateRate && scenarioStatus === 'ready') {
-    const emptyState = savedEmptyState({ savedCount: savedRates.length, unavailableCount: unavailableRefs.length });
-    return (
-      <Screen onLayout={() => setLayoutReady(true)}>
-        <View style={{ flex: 1, justifyContent: 'center', padding: 24, gap: 12 }}>
+  const emptyState = !items.length && !positions.length && scenarioStatus === 'ready'
+    ? savedEmptyState({ savedCount: savedRates.length, unavailableCount: unavailableRefs.length })
+    : null;
+
+  return (
+    <Screen onLayout={() => setLayoutReady(true)}>
+      <ScreenScrollView
+        ref={scrollRef}
+        showDataHealthBanner={false}
+        contentContainerStyle={{ paddingBottom: snack ? 96 : 48, gap: 16 }}
+      >
+        <View style={selectMode && !emptyState ? { display: 'none' } : undefined}>
+          <SavingsPlanner items={items} context={rateConditionContext} balance={scenario.savings.balance}
+            current={positions.find(p => p.section === 'Savings')?.currentRate} load={() => void ensureDetails({ force: true })} />
+        </View>
+        {emptyState ? <View style={{ gap: 12 }}>
           <EmptyState icon="star-outline" title={uiLabel(emptyState === 'unavailable'
             ? 'Saved rate unavailable' : emptyState === 'hiddenByProfile' ? 'Hidden by profile' : 'No saved rates')} />
           {emptyState === 'unavailable' ? (
@@ -589,19 +610,7 @@ export default function MyRates() {
           ) : null}
           <AddMyRate initial={activeSection} onAdd={openRateEditor} />
           <Button title="Browse rates" variant="secondary" onPress={() => router.push('/(tabs)/browse')} />
-        </View>
-        <UndoSnackbar snack={snack} onUndo={undo} />
-      </Screen>
-    );
-  }
-
-  return (
-    <Screen onLayout={() => setLayoutReady(true)}>
-      <ScreenScrollView
-        ref={scrollRef}
-        showDataHealthBanner={false}
-        contentContainerStyle={{ paddingBottom: snack ? 96 : 48, gap: 16 }}
-      >
+        </View> : <>
         {profileDetailsPending && !detailsLoading ? (
           <Card variant="outlined" style={{ gap: theme.spacing(2) }}>
             <AppText variant="small" weight="700">{uiLabel("Matching details unavailable")}</AppText>
@@ -623,30 +632,26 @@ export default function MyRates() {
                 key={position.section}
                 onPress={() => openRateEditor(position.section)}
                 accessibilityRole="button"
-                accessibilityLabel={uiJoin('Calculate', ' · ', uiSectionName(position.section), amount ? uiJoin(' · ', amount.text) : null)}
+                accessibilityLabel={uiJoin('Calculate', ' · ', uiSectionName(position.section),
+                  ' · ', 'Current entered rate', ' ', formatRate(position.currentRate),
+                  position.matchedRate != null && position.ready ? uiJoin(' · ', 'Matched observed rate', ' ', formatRate(position.matchedRate)) : null,
+                  ' · ', positionHeadline(position), amount ? uiJoin(' · ', amount.text) : null)}
               >
                 <Card variant="outlined" style={{ gap: theme.spacing(3) }}>
                   <Row style={{ justifyContent: 'space-between', flexWrap: 'wrap' }}>
                     <AppText variant="small" weight="700">{uiSectionName(position.section)}</AppText>
                     <AppText variant="small" color="primary" weight="700">{uiLabel("Calculate")}</AppText>
                   </Row>
-                  <Row style={{ justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: theme.spacing(4) }}>
-                    <View>
-                      <AppText variant="tiny" color="textMuted">{uiLabel("Current entered rate")}</AppText>
-                      <AppText variant="h3">{formatRate(position.currentRate)}</AppText>
-                    </View>
-                    {position.matchedRate != null ? (
-                      <View style={{ alignItems: 'flex-end' }}>
-                        <AppText variant="tiny" color="textMuted">{uiLabel("Matched observed rate")}</AppText>
-                        <AppText variant="h3" style={{ color: meta.lowerIsBetter ? theme.colors.rateLoan : theme.colors.rateDeposit }}>
-                          {formatRate(position.matchedRate)}
-                        </AppText>
-                      </View>
-                    ) : null}
-                  </Row>
+                  {position.matchedRate != null && position.ready ?
+                    <RatePair current={position.currentRate} other={position.matchedRate}
+                      otherLabel="Matched observed rate" color={meta.lowerIsBetter ? theme.colors.rateLoan : theme.colors.rateDeposit} />
+                    : <View><AppText variant="tiny" color="textMuted">{uiLabel("Current entered rate")}</AppText>
+                      <AppText variant="h3">{formatRate(position.currentRate)}</AppText></View>}
                   {amount ? amount.unavailable
                     ? <AppText variant="tiny" color="textMuted">{amount.text}</AppText>
-                    : <AppText variant="h3" style={{ color: theme.colors.success }}>{amount.text}</AppText> : null}
+                    : <AppText variant="h3" style={{ color: theme.colors.success }}>
+                      {position.section === 'Savings' ? uiJoin('Before costs', ' · ', amount.text) : amount.text}
+                    </AppText> : null}
                   <AppText variant="body" weight="700">{positionHeadline(position)}</AppText>
                   {position.ready ? (
                     <AppText variant="tiny" color="textMuted">{uiJoin('Observed',': ',uiDate(core.run_date))}</AppText>
@@ -681,6 +686,22 @@ export default function MyRates() {
             />
           ) : undefined}
         />
+        {showMix ? <View style={{ flexDirection: 'row', gap: 6 }}>
+          {groups.map(({ section, count }) => {
+            const active = activeGroup === section;
+            const label = uiJoin(uiSectionName(section, true), ' · ', uiCount(count));
+            return <TouchTarget key={section} accessibilityRole="button" accessibilityLabel={label}
+              accessibilityState={{ selected: active }} onPress={() => setFocusSection(active ? null : section)}
+              style={{ flex: 1, borderRadius: 10, justifyContent: 'flex-end',
+                backgroundColor: active ? theme.colors.primaryMuted : theme.colors.surfaceAlt }}
+              contentStyle={{ alignSelf: 'stretch', gap: 6, padding: 8 }}>
+              <AppText variant="tiny" weight="700">{label}</AppText>
+              <View style={{ height: 6, borderRadius: 3, backgroundColor: theme.colors.border }}>
+                <View style={{ height: 6, borderRadius: 3, backgroundColor: theme.colors.primary, width: `${100 * count / items.length}%` }} />
+              </View>
+            </TouchTarget>;
+          })}
+        </View> : null}
         {unavailableRefs.length ? (
           <View style={{ gap: 8 }}>
             <AppText variant="small" color="textMuted">
@@ -705,7 +726,7 @@ export default function MyRates() {
           </Card>
         ) : null}
         {SECTION_ORDER.map((groupSection) => {
-          const sectionItems = items.filter(item => {
+          const sectionItems = displayedItems.filter(item => {
             const token = savedComparisonToken(item);
             return item.section === groupSection && (!selectMode || token !== null && comparisonTokens.has(token));
           });
@@ -734,6 +755,7 @@ export default function MyRates() {
             </View>
           );
         })}
+        </>}
       </ScreenScrollView>
       <UndoSnackbar snack={snack} onUndo={undo} />
 

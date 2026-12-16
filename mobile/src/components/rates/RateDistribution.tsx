@@ -1,0 +1,184 @@
+import React, { useMemo, useState } from 'react';
+import { ScrollView, View, useWindowDimensions } from 'react-native';
+import {
+  rankFraction, rankedRateLabelForRow, rankedRateLabelForSection,
+  type MortgageRateMetric, type RankMetric,
+} from '../../data/selectors';
+import { uiCount, uiJoin, uiLabel, uiRateRangeEndpoint } from '../../lib/uiCopy';
+import { useTheme } from '../../theme/ThemeProvider';
+import { TYPOGRAPHY } from '../../theme/typography';
+import type { RateRow, SectionKey } from '../../types';
+import { TouchTarget } from '../TouchTarget';
+import { AppText } from '../ui';
+
+type Props = {
+  rows: readonly RateRow[];
+  section: SectionKey;
+  deposit: RankMetric;
+  mortgage: MortgageRateMetric;
+  unverified: Pick<ReadonlySet<RateRow>, 'has'>;
+};
+
+type Band = { count: number; low: number; high: number };
+
+/** Count rate tiers across the filtered results, before pagination. Never mix
+ * advertised fallback quotes into a comparison-rate distribution. */
+export function rateBands({ rows, section, deposit, mortgage, unverified }: Props, divisions: 5 | 12 = 5) {
+  const label = rankedRateLabelForSection(section, deposit, mortgage);
+  const values: number[] = [];
+  let low = Infinity, high = -Infinity, unverifiedCount = 0;
+  for (const row of rows) {
+    if (rankedRateLabelForRow(row, section, deposit, mortgage) !== label) continue;
+    const value = rankFraction(row, section, deposit, mortgage);
+    if (value == null || !Number.isFinite(value)) continue;
+    if (label === 'Comparison rate' && unverified.has(row)) {
+      unverifiedCount++;
+      continue;
+    }
+    values.push(value);
+    low = Math.min(low, value);
+    high = Math.max(high, value);
+  }
+  const size = !values.length ? 0 : low === high ? 1 : divisions;
+  const bands: Band[] = Array.from({ length: size }, () => ({ count: 0, low: Infinity, high: -Infinity }));
+  for (const value of values) {
+    const i = size === 1 ? 0 : Math.min(size - 1, Math.floor((value - low) / (high - low) * size));
+    const band = bands[i]!;
+    band.count++;
+    band.low = Math.min(value, band.low);
+    band.high = Math.max(value, band.high);
+  }
+  // Only the expanded sheet needs order statistics. Keep the inline preview
+  // linear even on an unfiltered mortgage catalogue.
+  const quartiles = divisions === 5 && values.length >= 4 && high > low ? rateQuartiles(values) : null;
+  return { label, bands, count: values.length, unverifiedCount, missing: rows.length - values.length - unverifiedCount, low, high, quartiles };
+}
+
+function rateQuartiles(values: number[]) {
+  values.sort((a, b) => a - b);
+  const at = (p: number) => {
+    const index = p * (values.length - 1);
+    const lower = Math.floor(index);
+    return values[lower]! + (values[Math.ceil(index)]! - values[lower]!) * (index - lower);
+  };
+  return { q1: at(.25), median: at(.5), q3: at(.75) };
+}
+
+function observedRange({ low, high }: Pick<Band, 'low' | 'high'>) {
+  return low === high ? uiRateRangeEndpoint(low) : uiJoin(uiRateRangeEndpoint(low), ' – ', uiRateRangeEndpoint(high));
+}
+
+const previewPadding = 6;
+const barHeight = 30;
+const previewGap = 10;
+
+// The first mortgage quote is already tappable while the full population
+// is being priced. Reserve the same four text lines (two for the heading,
+// one for the range and one for unverified rows) on both sides of that swap.
+// Use a minimum so native accessibility text stays free to grow.
+export function RatePreviewSlot({ distribution, width, fontScale, updating, onPress }: {
+  distribution: Props | null; width: number; fontScale: number; updating: boolean; onPress: () => void;
+}) {
+  const { colors } = useTheme();
+  const scale = Math.max(1, fontScale);
+  const stacked = width < 320 * scale;
+  const lines = width < 160 * scale ? 6 : 4;
+  const minHeight = Math.ceil((TYPOGRAPHY.tiny.lineHeight * (lines - 1) + TYPOGRAPHY.small.lineHeight) * scale)
+    + 2 * previewPadding + 2 + (stacked ? barHeight + previewGap : 0);
+  if (distribution) return <RatePreview {...distribution} onPress={onPress} minHeight={minHeight} stacked={stacked} />;
+  return <View testID="rate-preview-placeholder" style={{ minHeight, paddingHorizontal: 12, justifyContent: 'center',
+    backgroundColor: colors.surfaceAlt, borderRadius: 12 }}>
+    <AppText variant="tiny" color="textMuted">{uiJoin('Rate range', ' · ', updating ? 'Updating' : 'Unavailable')}</AppText>
+  </View>;
+}
+
+/** A single touch target travels with the results. The same verified
+ * population powers the five touch-sized groups on the expanded sheet. */
+export const RatePreview = React.memo(function RatePreview({ onPress, minHeight = 48, stacked = false, ...props }: Props & {
+  onPress: () => void; minHeight?: number; stacked?: boolean;
+}) {
+  const { colors } = useTheme();
+  const { rows, section, mortgage, deposit, unverified } = props;
+  const model = useMemo(() => rateBands({ rows, section, mortgage, deposit, unverified }, 12),
+    [rows, section, mortgage, deposit, unverified]);
+  const peak = Math.max(1, ...model.bands.map(b => b.count));
+  const summary = model.count ? uiJoin(uiCount(model.count), ' ', model.count === 1 ? 'Rate' : 'rates') : uiLabel('Unavailable');
+  const visible = model.count ? observedRange(model) : uiLabel('Unavailable');
+
+  return <TouchTarget accessibilityRole="button" onPress={onPress}
+    accessibilityLabel={uiJoin('Rate range', ' · ', model.label, ' · ', visible, ' · ', summary,
+      model.missing ? uiJoin(' · ', 'Unavailable', ' ', uiCount(model.missing)) : null,
+      model.unverifiedCount ? uiJoin(' · ', 'Unverified', ' ', uiCount(model.unverifiedCount)) : null)}
+    testID="rate-preview" fill style={{ minHeight, backgroundColor: colors.surfaceAlt, borderRadius: 12, justifyContent: 'center' }}
+    contentStyle={{ flexDirection: stacked ? 'column' : 'row', alignItems: stacked ? 'stretch' : 'center',
+      flexWrap: stacked ? 'nowrap' : 'wrap', paddingHorizontal: 12, paddingVertical: previewPadding, gap: previewGap }}>
+    <View style={stacked ? { gap: 1 } : { flex: 1, flexBasis: 148, gap: 1 }}>
+      <AppText variant="tiny" color="textMuted">{uiJoin(model.label, ' · ', model.count && model.count < rows.length
+        ? uiJoin(uiCount(model.count), ' / ', uiCount(rows.length)) : summary)}</AppText>
+      {model.count ? <AppText variant="small" weight="700">{visible}</AppText> : null}
+      {model.unverifiedCount > 0 ? <AppText variant="tiny" color="textMuted">{uiJoin('Unverified', ' · ', uiCount(model.unverifiedCount))}</AppText> : null}
+    </View>
+    {model.bands.length > 1 ? <View testID="rate-preview-bars" style={{ flex: stacked ? undefined : 1,
+      flexBasis: stacked ? undefined : 98, height: barHeight, flexDirection: 'row',
+      alignItems: 'flex-end', gap: 2 }}>
+      {model.bands.map((band, i) => <View key={i} style={{ flex: 1, height: barHeight * band.count / peak,
+        borderTopLeftRadius: 3, borderTopRightRadius: 3, backgroundColor: colors.primary }} />)}
+    </View> : null}
+  </TouchTarget>;
+});
+
+export function RateDistribution(props: Props) {
+  const { rows, section, deposit, mortgage, unverified } = props;
+  const model = useMemo(() => rateBands({ rows, section, deposit, mortgage, unverified }),
+    [rows, section, deposit, mortgage, unverified]);
+  const [selection, setSelection] = useState<Band | null>(null);
+  const { fontScale } = useWindowDimensions();
+  const { colors, radius } = useTheme();
+  if (!rows.length) return null;
+  const active = selection && model.bands.includes(selection) ? selection : null;
+  const peak = Math.max(...model.bands.map(b => b.count));
+  const summary = active ?? model;
+  const box = model.quartiles;
+  const offset = (n: number): `${number}%` => `${(n - model.low) * 100 / (model.high - model.low)}%`;
+  return (
+    <View testID="rates-distribution" style={{ borderRadius: radius.md, backgroundColor: colors.surfaceAlt, padding: 12, gap: 8 }}>
+      <AppText weight="700">{uiJoin('Rate range', ' · ', model.label)}</AppText>
+      {model.count ? <AppText variant="small" accessibilityLiveRegion="polite">
+        {uiJoin(observedRange(summary), ' · ', uiCount(summary.count), ' ', summary.count === 1 ? 'Rate' : 'rates')}
+      </AppText> : null}
+      {model.bands.length > 1 ? <ScrollView horizontal contentContainerStyle={{ flexGrow: 1 }} showsHorizontalScrollIndicator={false}>
+        {model.bands.map((band, index) => (
+          <TouchTarget key={index} disabled={!band.count} accessibilityRole="button"
+            accessibilityState={{ selected: band === active, disabled: !band.count }}
+            accessibilityLabel={band.count ? uiJoin(observedRange(band), ' · ', uiCount(band.count), ' ', band.count === 1 ? 'Rate' : 'rates') : uiLabel('No observations')}
+            onPress={() => setSelection(band === active ? null : band)}
+            style={{ flex: 1, minWidth: 48 * Math.max(1, fontScale), justifyContent: 'flex-end' }}
+            contentStyle={{ alignSelf: 'stretch', justifyContent: 'flex-end', alignItems: 'center', paddingHorizontal: 3, gap: 5 }}>
+            <AppText variant="tiny" weight="600">{uiCount(band.count)}</AppText>
+            <View style={{ height: 58 * band.count / peak, width: '100%', borderTopLeftRadius: 5, borderTopRightRadius: 5,
+              backgroundColor: colors.primary, opacity: !active || active === band ? 1 : 0.4 }} />
+          </TouchTarget>
+        ))}
+      </ScrollView> : null}
+      {model.bands.length > 1 ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: 8 }}>
+        <AppText variant="tiny" color="textMuted">{uiRateRangeEndpoint(model.low)}</AppText>
+        <AppText variant="tiny" color="textMuted">{uiRateRangeEndpoint(model.high)}</AppText>
+      </View> : null}
+      {box ? <View style={{ gap: 6 }} testID="rate-quartiles">
+        <View style={{ height: 24, marginHorizontal: 4, justifyContent: 'center' }} accessible={false}>
+          <View style={{ height: 2, backgroundColor: colors.textMuted }} />
+          <View style={{ position: 'absolute', height: 14, borderRadius: 5, backgroundColor: colors.primaryMuted,
+            left: offset(box.q1), right: `${100 * (model.high - box.q3) / (model.high - model.low)}%`, borderWidth: 1, borderColor: colors.primary }} />
+          <View style={{ position: 'absolute', width: 4, height: 22, borderRadius: 2,
+            backgroundColor: colors.primary, left: offset(box.median), marginLeft: -2 }} />
+        </View>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: 8 }}>
+          <AppText variant="small" weight="700">{uiJoin('Median', ' · ', uiRateRangeEndpoint(box.median))}</AppText>
+          <AppText variant="small" color="textMuted">{uiJoin('Middle 50%', ' · ', observedRange({ low: box.q1, high: box.q3 }))}</AppText>
+        </View>
+      </View> : null}
+      {model.missing ? <AppText variant="tiny" color="textMuted">{uiJoin('Unavailable', ' · ', uiCount(model.missing))}</AppText> : null}
+      {model.unverifiedCount ? <AppText variant="tiny" color="textMuted">{uiJoin('Unverified', ' · ', uiCount(model.unverifiedCount))}</AppText> : null}
+    </View>
+  );
+}
