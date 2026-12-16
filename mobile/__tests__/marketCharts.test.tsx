@@ -2,7 +2,7 @@ import React from 'react';
 import { StyleSheet } from 'react-native';
 import TestRenderer, { act } from 'react-test-renderer';
 import { cashRateSteps, MovementMix, MoverChart } from '../src/components/market/MarketCharts';
-import { RateDistribution, RatePreview, rateBands } from '../src/components/rates/RateDistribution';
+import { RateDistribution, RatePreview, RatePreviewSlot, rateBands } from '../src/components/rates/RateDistribution';
 import { MarketBankRow } from '../src/components/market/MarketBankRow';
 import { MovementCalendar } from '../src/components/market/MovementCalendar';
 import { TouchTarget } from '../src/components/TouchTarget';
@@ -110,6 +110,29 @@ test('a mortgage comparison distribution excludes fallbacks and unverified quote
     expect(targets().every((button: any) => !button.props.accessibilityState.selected)).toBe(true);
   } finally { act(() => tree.unmount()); }
 });
+
+test.each([[360, 1, 94], [360, 2, 214], [300, 2, 294]])(
+  'mortgage quote targets stay below a stable preview at width %i and text scale %i',
+  (width, fontScale, minHeight) => {
+    const rows = Array.from({ length: 1198 }, (_, i) => ({ comparison_rate: i ? '0.1047' : '0.0599' })) as RateRow[];
+    const distribution = { rows, section: 'Mortgage', mortgage: 'comparison', deposit: 'base',
+      unverified: new WeakSet(rows.slice(176)) } as const;
+    const shared = { width, fontScale, onPress: jest.fn() };
+    let tree: any;
+    act(() => { tree = TestRenderer.create(<RatePreviewSlot {...shared} distribution={null} updating />); });
+    try {
+      const pending = tree.root.findByProps({ testID: 'rate-preview-placeholder' });
+      expect(pending.props.style.minHeight).toBe(minHeight);
+      expect(tree.root.findAllByType(TouchTarget)).toHaveLength(0);
+      act(() => tree.update(<RatePreviewSlot {...shared} distribution={distribution} updating={false} />));
+      const preview = tree.root.findByType(TouchTarget);
+      expect(preview.props.style.minHeight).toBe(minHeight);
+      expect(preview.props.style.height).toBeUndefined();
+      expect(preview.props.contentStyle.flexDirection).toBe(fontScale === 1 ? 'row' : 'column');
+      expect(preview.props.accessibilityLabel).toContain('176 rates');
+    } finally { act(() => tree.unmount()); }
+  },
+);
 
 test('signed normalized endpoints keep the unit and published precision', () => {
   expect(uiRateRangeEndpoint(-1.234567)).toBe('-123.4567%');

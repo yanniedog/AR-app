@@ -6,6 +6,7 @@ import {
 } from '../../data/selectors';
 import { uiCount, uiJoin, uiLabel, uiRateRangeEndpoint } from '../../lib/uiCopy';
 import { useTheme } from '../../theme/ThemeProvider';
+import { TYPOGRAPHY } from '../../theme/typography';
 import type { RateRow, SectionKey } from '../../types';
 import { TouchTarget } from '../TouchTarget';
 import { AppText } from '../ui';
@@ -67,9 +68,35 @@ function observedRange({ low, high }: Pick<Band, 'low' | 'high'>) {
   return low === high ? uiRateRangeEndpoint(low) : uiJoin(uiRateRangeEndpoint(low), ' – ', uiRateRangeEndpoint(high));
 }
 
-/** A single 48dp target travels with the results. The same verified
+const previewPadding = 6;
+const barHeight = 30;
+const previewGap = 10;
+
+// The first mortgage quote is already tappable while the full population
+// is being priced. Reserve the same four text lines (two for the heading,
+// one for the range and one for unverified rows) on both sides of that swap.
+// Use a minimum so native accessibility text stays free to grow.
+export function RatePreviewSlot({ distribution, width, fontScale, updating, onPress }: {
+  distribution: Props | null; width: number; fontScale: number; updating: boolean; onPress: () => void;
+}) {
+  const { colors } = useTheme();
+  const scale = Math.max(1, fontScale);
+  const stacked = width < 320 * scale;
+  const lines = width < 160 * scale ? 6 : 4;
+  const minHeight = Math.ceil((TYPOGRAPHY.tiny.lineHeight * (lines - 1) + TYPOGRAPHY.small.lineHeight) * scale)
+    + 2 * previewPadding + 2 + (stacked ? barHeight + previewGap : 0);
+  if (distribution) return <RatePreview {...distribution} onPress={onPress} minHeight={minHeight} stacked={stacked} />;
+  return <View testID="rate-preview-placeholder" style={{ minHeight, paddingHorizontal: 12, justifyContent: 'center',
+    backgroundColor: colors.surfaceAlt, borderRadius: 12 }}>
+    <AppText variant="tiny" color="textMuted">{uiJoin('Rate range', ' · ', updating ? 'Updating' : 'Unavailable')}</AppText>
+  </View>;
+}
+
+/** A single touch target travels with the results. The same verified
  * population powers the five touch-sized groups on the expanded sheet. */
-export const RatePreview = React.memo(function RatePreview({ onPress, ...props }: Props & { onPress: () => void }) {
+export const RatePreview = React.memo(function RatePreview({ onPress, minHeight = 48, stacked = false, ...props }: Props & {
+  onPress: () => void; minHeight?: number; stacked?: boolean;
+}) {
   const { colors } = useTheme();
   const { rows, section, mortgage, deposit, unverified } = props;
   const model = useMemo(() => rateBands({ rows, section, mortgage, deposit, unverified }, 12),
@@ -82,17 +109,19 @@ export const RatePreview = React.memo(function RatePreview({ onPress, ...props }
     accessibilityLabel={uiJoin('Rate range', ' · ', model.label, ' · ', visible, ' · ', summary,
       model.missing ? uiJoin(' · ', 'Unavailable', ' ', uiCount(model.missing)) : null,
       model.unverifiedCount ? uiJoin(' · ', 'Unverified', ' ', uiCount(model.unverifiedCount)) : null)}
-    testID="rate-preview" fill style={{ backgroundColor: colors.surfaceAlt, borderRadius: 12, justifyContent: 'center' }}
-    contentStyle={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', paddingHorizontal: 12, paddingVertical: 6, gap: 10 }}>
-    <View style={{ flex: 1, flexBasis: 148, gap: 1 }}>
+    testID="rate-preview" fill style={{ minHeight, backgroundColor: colors.surfaceAlt, borderRadius: 12, justifyContent: 'center' }}
+    contentStyle={{ flexDirection: stacked ? 'column' : 'row', alignItems: stacked ? 'stretch' : 'center',
+      flexWrap: stacked ? 'nowrap' : 'wrap', paddingHorizontal: 12, paddingVertical: previewPadding, gap: previewGap }}>
+    <View style={stacked ? { gap: 1 } : { flex: 1, flexBasis: 148, gap: 1 }}>
       <AppText variant="tiny" color="textMuted">{uiJoin(model.label, ' · ', model.count && model.count < rows.length
         ? uiJoin(uiCount(model.count), ' / ', uiCount(rows.length)) : summary)}</AppText>
       {model.count ? <AppText variant="small" weight="700">{visible}</AppText> : null}
       {model.unverifiedCount > 0 ? <AppText variant="tiny" color="textMuted">{uiJoin('Unverified', ' · ', uiCount(model.unverifiedCount))}</AppText> : null}
     </View>
-    {model.bands.length > 1 ? <View testID="rate-preview-bars" style={{ flex: 1, flexBasis: 98, height: 30, flexDirection: 'row',
+    {model.bands.length > 1 ? <View testID="rate-preview-bars" style={{ flex: stacked ? undefined : 1,
+      flexBasis: stacked ? undefined : 98, height: barHeight, flexDirection: 'row',
       alignItems: 'flex-end', gap: 2 }}>
-      {model.bands.map((band, i) => <View key={i} style={{ flex: 1, height: 30 * band.count / peak,
+      {model.bands.map((band, i) => <View key={i} style={{ flex: 1, height: barHeight * band.count / peak,
         borderTopLeftRadius: 3, borderTopRightRadius: 3, backgroundColor: colors.primary }} />)}
     </View> : null}
   </TouchTarget>;

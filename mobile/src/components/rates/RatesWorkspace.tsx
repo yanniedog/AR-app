@@ -18,7 +18,7 @@ import type { RateScenario } from '../../data/publicRateModel';
 import { ratesResultRowKey } from '../../data/ratesResultRowKey';
 import { publicOfferSelectionToken } from '../../data/publicOfferIdentity';
 import { PublicPricingCoverage, PublicProductDiscovery } from '../scenario/PublicPricingCoverage';
-import { RateDistribution, RatePreview } from './RateDistribution';
+import { RateDistribution, RatePreview, RatePreviewSlot } from './RateDistribution';
 import { usePublicRateCatalogue } from '../../data/publicRateCatalogue';
 import { publicRateScenario, resolvedPublicRankingRows } from '../../data/publicRateIntegration';
 import { useUserRateScenario } from '../../hooks/useUserRateScenario';
@@ -1728,10 +1728,10 @@ export default function RatesWorkspace() {
           keyboardDismissMode="on-drag"
           data={listRows}
           ListHeaderComponent={availability === 'listed' ? <View style={{ gap: 8 }}>
-            {distribution ? <RatePreview {...distribution} onPress={openDistribution} />
-              : showingLeadingPage ? <View style={{ height: 48, justifyContent: 'center' }}>
-                <AppText variant="tiny" color="textMuted">{uiJoin('Rate range', ' · ', 'Updating')}</AppText>
-              </View> : null}
+            {section === 'Mortgage' && (distribution || displayedPageRows.length > 0)
+              ? <RatePreviewSlot distribution={distribution} onPress={openDistribution} width={resultsWidth}
+                fontScale={fontScale} updating={showingLeadingPage || detailsLoading} />
+              : distribution ? <RatePreview {...distribution} onPress={openDistribution} /> : null}
             <SavedRequirementsSummary section={section} catalogueRows={summaryCatalogueRows}
               visibleRates={section === 'Savings' && !excludedSavings.length && !searchPending && !preparedResults.error && !publicPricing.error && !task.intentError ? rows.length : undefined}
               onShowMatches={savedSavingsScope && !excludedSavings.length ? showSavedSavingsMatches : undefined}
