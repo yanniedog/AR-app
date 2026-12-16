@@ -1,0 +1,194 @@
+[
+ {
+  "label": "Verified · 1.0.548",
+  "at": [
+   384,
+   117
+  ]
+ },
+ {
+  "label": "Install verified update",
+  "flags": "tap",
+  "at": [
+   304,
+   201
+  ]
+ },
+ {
+  "label": "Install",
+  "at": [
+   304,
+   201
+  ]
+ },
+ {
+  "label": "Dismiss update banner",
+  "flags": "tap",
+  "at": [
+   644,
+   201
+  ]
+ },
+ {
+  "label": "Back",
+  "flags": "tap",
+  "at": [
+   70,
+   331
+  ]
+ },
+ {
+  "label": "About",
+  "at": [
+   207,
+   331
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   672,
+   331
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   894
+  ]
+ },
+ {
+  "label": "Updated · Observed: 17 Dec 2026",
+  "at": [
+   387,
+   483
+  ]
+ },
+ {
+  "label": "Australian Rates",
+  "at": [
+   364,
+   617
+  ]
+ },
+ {
+  "label": "Name",
+  "at": [
+   360,
+   717
+  ]
+ },
+ {
+  "label": "Unknown",
+  "at": [
+   360,
+   765
+  ]
+ },
+ {
+  "label": "Legal",
+  "at": [
+   360,
+   845
+  ]
+ },
+ {
+  "label": "Unknown",
+  "at": [
+   360,
+   893
+  ]
+ },
+ {
+  "label": "Version",
+  "at": [
+   360,
+   973
+  ]
+ },
+ {
+  "label": "1.0.547 (603)",
+  "at": [
+   360,
+   1021
+  ]
+ },
+ {
+  "label": "Operator",
+  "at": [
+   360,
+   1101
+  ]
+ },
+ {
+  "label": "EyeX Pty Ltd",
+  "at": [
+   360,
+   1149
+  ]
+ },
+ {
+  "label": "Share app",
+  "flags": "tap",
+  "at": [
+   360,
+   1245
+  ]
+ },
+ {
+  "label": "Share app",
+  "at": [
+   362,
+   1245
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap,sel",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "sel",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]

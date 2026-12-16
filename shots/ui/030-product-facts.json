@@ -1,0 +1,275 @@
+[
+ {
+  "label": "Navigate up",
+  "flags": "tap",
+  "at": [
+   56,
+   141
+  ]
+ },
+ {
+  "label": "S1 Everyday Account",
+  "at": [
+   318,
+   142
+  ]
+ },
+ {
+  "label": "Share",
+  "flags": "tap",
+  "at": [
+   540,
+   141
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   640,
+   141
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   795
+  ]
+ },
+ {
+  "label": "Eligibility",
+  "at": [
+   164,
+   221
+  ]
+ },
+ {
+  "label": "Not published",
+  "at": [
+   504,
+   221
+  ]
+ },
+ {
+  "label": "Evidence coverage · 3 / 6",
+  "at": [
+   360,
+   397
+  ]
+ },
+ {
+  "label": "Evidence coverage",
+  "at": [
+   149,
+   397
+  ]
+ },
+ {
+  "label": "3 / 6",
+  "at": [
+   660,
+   397
+  ]
+ },
+ {
+  "label": "Eligibility · Missing evidence",
+  "flags": "tap,sel",
+  "at": [
+   84,
+   481
+  ]
+ },
+ {
+  "label": "Constraints · Missing evidence",
+  "flags": "tap",
+  "at": [
+   194,
+   481
+  ]
+ },
+ {
+  "label": "Fees · Missing evidence",
+  "flags": "tap",
+  "at": [
+   305,
+   481
+  ]
+ },
+ {
+  "label": "Terms link · Observed",
+  "flags": "tap",
+  "at": [
+   416,
+   481
+  ]
+ },
+ {
+  "label": "Pricing link · Observed",
+  "flags": "tap",
+  "at": [
+   526,
+   481
+  ]
+ },
+ {
+  "label": "Features · Observed",
+  "flags": "tap",
+  "at": [
+   637,
+   481
+  ]
+ },
+ {
+  "label": "Eligibility · Missing evidence",
+  "at": [
+   360,
+   565
+  ]
+ },
+ {
+  "label": "Eligibility unverified",
+  "at": [
+   360,
+   677
+  ]
+ },
+ {
+  "label": "Conditions",
+  "at": [
+   360,
+   765
+  ]
+ },
+ {
+  "label": "CDR balance",
+  "at": [
+   164,
+   817
+  ]
+ },
+ {
+  "label": "≥$1000 · Maximum balance $0 · Unverified",
+  "at": [
+   504,
+   837
+  ]
+ },
+ {
+  "label": "Bank brochure balance",
+  "at": [
+   164,
+   929
+  ]
+ },
+ {
+  "label": "≥$1000 · No upper limit",
+  "at": [
+   504,
+   909
+  ]
+ },
+ {
+  "label": "Balance scope",
+  "at": [
+   164,
+   1001
+  ]
+ },
+ {
+  "label": "Unverified",
+  "at": [
+   504,
+   1001
+  ]
+ },
+ {
+  "label": "Conditions",
+  "at": [
+   164,
+   1053
+  ]
+ },
+ {
+  "label": "Unverified",
+  "at": [
+   504,
+   1053
+  ]
+ },
+ {
+  "label": "Eligibility",
+  "at": [
+   164,
+   1105
+  ]
+ },
+ {
+  "label": "Unassessed",
+  "at": [
+   504,
+   1105
+  ]
+ },
+ {
+  "label": "Show Features · 4",
+  "flags": "tap",
+  "at": [
+   360,
+   1270
+  ]
+ },
+ {
+  "label": "Features · 4",
+  "at": [
+   328,
+   1270
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap,sel",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]
