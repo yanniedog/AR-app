@@ -5,6 +5,21 @@ import { archiveReference, completedExplore, releaseSessionVerdict } from './rel
 
 const explore = { name: 'explore', conclusion: 'success' };
 
+test('prepares the matching SDK image before a single Explorer attempt', async () => {
+  const { releaseInputs } = await import('../../scripts/prepare-android-sdk.mjs');
+  const workflow = readFileSync(new URL('../../../.github/workflows/app-explorer.yml', import.meta.url), 'utf8');
+  const job = workflow.split('\n  explore:\n')[1].split(/\n  \S+:\n/u)[0];
+  const setup = job.indexOf('uses: android-actions/setup-android@');
+  const prepare = job.indexOf('run: node mobile/scripts/prepare-android-sdk.mjs upgrade');
+  const runner = job.indexOf('uses: ReactiveCircus/android-emulator-runner@');
+  assert.ok(setup > 0 && prepare > setup && runner > prepare);
+  assert.equal(job.match(/android-emulator-runner@/gu)?.length, 1);
+  const config = job.slice(runner);
+  const value = key => config.match(new RegExp(key + ': (\\S+)', 'u'))[1];
+  const image = ['system-images', 'android-' + value('api-level'), value('target'), value('arch')].join(';');
+  assert.ok(releaseInputs('upgrade').some(([name]) => name === image));
+});
+
 test('a successful push still requires a verdict after an issue delivery failure', async () => {
   const workflow = readFileSync(new URL('../../../.github/workflows/app-explorer.yml', import.meta.url), 'utf8');
   assert.ok(workflow.indexOf('echo "sha=$(git rev-parse HEAD)"') > workflow.indexOf('git push -q "$remote" "HEAD:refs/heads/$branch"'));
