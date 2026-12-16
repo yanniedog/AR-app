@@ -1,15 +1,13 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, ScrollView, useWindowDimensions, View } from 'react-native';
+import React, { useMemo, useState } from 'react';
+import { ScrollView, useWindowDimensions, View } from 'react-native';
 import Svg, { Defs, LinearGradient, Path, Stop } from 'react-native-svg';
 
 import type { MarketPulse, MoverRow } from '../../data/bankInsights';
 import type { RbaCalendar } from '../../data/rbaCalendar';
-import { useReducedMotion } from '../../hooks/useReducedMotion';
 import { uiChartBps } from '../../lib/chartUiCopy';
 import { moveTone } from '../../lib/moveSemantics';
 import { openBank } from '../../lib/nav';
 import { uiDate, uiDuration, uiJoin, uiNumber, uiPercentage, uiProviderName, uiRate } from '../../lib/uiCopy';
-import { ledgerMotionDuration } from '../../theme/motion';
 import { useTheme } from '../../theme/ThemeProvider';
 import type { SectionKey } from '../../types';
 import { BankAvatar } from '../BankAvatar';
@@ -107,15 +105,6 @@ export function MoverChart({ rows, section, days }: { rows: MoverRow[]; section:
   const [choice, setChoice] = useState<string | null>(null);
   const selected = rows.find(row => row.provider === choice) ?? rows[0];
   const peak = Math.max(...rows.map(row => Math.abs(row.netBps)));
-  const duration = ledgerMotionDuration(useReducedMotion(), 'state');
-  const opacity = useRef(new Animated.Value(1)).current;
-  useEffect(() => {
-    if (!duration) { opacity.setValue(1); return; }
-    opacity.setValue(0.55);
-    const transition = Animated.timing(opacity, { toValue: 1, duration, useNativeDriver: true });
-    transition.start();
-    return () => transition.stop();
-  }, [duration, opacity, selected?.provider]);
   if (!selected || !peak) return null;
   const scale = Math.max(1, fontScale);
   const width = Math.ceil(Math.max(52, (String(Math.trunc(peak)).length + 3) * 9) * scale);
@@ -149,16 +138,15 @@ export function MoverChart({ rows, section, days }: { rows: MoverRow[]; section:
           );
         })}
       </ScrollView>
-      <Animated.View style={{ opacity }}>
-        <MarketBankRow provider={selected.provider} value={uiChartBps(selected.netBps)} tone={moveTone(section, selected.netBps)}
-          accessibilityLabel={focusLabel(selected, days)}
-          onPress={() => openBank(selected.provider, selected.movedOn ? { date: selected.movedOn, section } : { section })}>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 12, rowGap: 4, justifyContent: 'space-between' }}>
-            <AppText variant="small" color="textMuted">{selected.movedOn ? uiDate(selected.movedOn) : uiDuration(days, 'days')}</AppText>
-            <AppText variant="small" color="textMuted">{uiJoin('Median', ' ', uiRate(selected.current))}</AppText>
-          </View>
-        </MarketBankRow>
-      </Animated.View>
+      {/* Keep motion on the column press. The selected figures must remain fully legible. */}
+      <MarketBankRow provider={selected.provider} value={uiChartBps(selected.netBps)} tone={moveTone(section, selected.netBps)}
+        accessibilityLabel={focusLabel(selected, days)}
+        onPress={() => openBank(selected.provider, selected.movedOn ? { date: selected.movedOn, section } : { section })}>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 12, rowGap: 4, justifyContent: 'space-between' }}>
+          <AppText variant="small" color="textMuted">{selected.movedOn ? uiDate(selected.movedOn) : uiDuration(days, 'days')}</AppText>
+          <AppText variant="small" color="textMuted">{uiJoin('Median', ' ', uiRate(selected.current))}</AppText>
+        </View>
+      </MarketBankRow>
     </View>
   );
 }

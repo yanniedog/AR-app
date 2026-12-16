@@ -427,6 +427,20 @@ def select_precise_tier(row, rows, source, stem):
     raise ValueError('Could not select the exact published Savings product and tier: ' + repr(wanted))
 
 
+def page_forward_button(nodes, page_id):
+    """Require fresh bounds on the same visible catalogue page after a scroll."""
+    pages = [n for n in nodes if resource(n).startswith('published-deposit-tiers-')]
+    if len(pages) != 1 or resource(pages[0]) != page_id or pages[0].get('visible-to-user') == 'false':
+        return None
+    left, top, right, bottom = rect(pages[0])
+    controls = [n for n in nodes if n.get('content-desc') == 'Next page' and n.get('enabled') == 'true'
+                and n.get('visible-to-user') != 'false']
+    if len(controls) != 1:
+        return None
+    x, y, r, b = rect(controls[0])
+    return controls[0] if left <= x < r <= right and top <= y < b <= bottom else None
+
+
 def unchanged_tier_button(nodes, origin):
     """Retry a missed Android tap only on the original visible page, key, tier and bounds."""
     page_id, button_id, bounds = origin
@@ -623,8 +637,15 @@ def verify(args):
                         raise ValueError(f'Page {current_page} has no enabled next page')
                     # Let the final scroll release the footer before pressing Next.
                     time.sleep(1.5)
-                    x, y, r, b = rect(forward)
-                    adb('shell', 'input', 'tap', str((x + r) // 2), str((y + b) // 2))
+                    # Late facts can put the last page shortcut at the previous
+                    # Next coordinate. Never send a tap from the pre-wait tree.
+                    fresh_xml, fresh_nodes = hierarchy()
+                    archive.writestr(f'footer-{page:04}.xml', fresh_xml)
+                    fresh_forward = page_forward_button(fresh_nodes, resource(lists[0]))
+                    if fresh_forward:
+                        tap(fresh_forward)
+                    # Otherwise let the bounded transition loop reacquire the
+                    # footer. It grants no credit for tiers on the old page.
                     next_page, page_keys, shown_range = current_page + 1, set(), None
                     previous, same, transition_waits = None, 0, 0
                     continue
