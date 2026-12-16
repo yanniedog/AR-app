@@ -1,0 +1,244 @@
+[
+ {
+  "label": "Navigate up",
+  "flags": "tap",
+  "at": [
+   56,
+   141
+  ]
+ },
+ {
+  "label": "Savings accounts",
+  "at": [
+   317,
+   141
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   640,
+   141
+  ]
+ },
+ {
+  "label": "All published rates",
+  "at": [
+   360,
+   221
+  ]
+ },
+ {
+  "label": "Observed · 17 Dec 2026",
+  "at": [
+   360,
+   281
+  ]
+ },
+ {
+  "label": "Search",
+  "flags": "tap",
+  "at": [
+   386,
+   375
+  ]
+ },
+ {
+  "label": "740 / 740 products · 2,199 rates",
+  "id": "published-deposit-count",
+  "at": [
+   360,
+   469
+  ]
+ },
+ {
+  "label": "",
+  "id": "published-deposit-tiers-Savings-b2cf08a2cb7f0b36753616ad503468e977692c46a77c18d64751e8f2d01c9500-1-110",
+  "flags": "scroll",
+  "at": [
+   360,
+   949
+  ]
+ },
+ {
+  "label": "AFG Alpha Offset Account · AFG Home Loans Alpha · Advertised rate · 0%",
+  "at": [
+   360,
+   569
+  ]
+ },
+ {
+  "label": "Ongoing · Balance unverified",
+  "at": [
+   360,
+   645
+  ]
+ },
+ {
+  "label": "Conditions",
+  "at": [
+   360,
+   693
+  ]
+ },
+ {
+  "label": "Conditions",
+  "at": [
+   164,
+   745
+  ]
+ },
+ {
+  "label": "Unverified",
+  "at": [
+   504,
+   745
+  ]
+ },
+ {
+  "label": "Eligibility",
+  "at": [
+   164,
+   797
+  ]
+ },
+ {
+  "label": "Unassessed",
+  "at": [
+   504,
+   797
+  ]
+ },
+ {
+  "label": "Product details",
+  "flags": "tap",
+  "at": [
+   360,
+   873
+  ]
+ },
+ {
+  "label": "Product details",
+  "at": [
+   361,
+   874
+  ]
+ },
+ {
+  "label": "Savings · Alex.Bank · Advertised rate · 4.5%",
+  "at": [
+   360,
+   977
+  ]
+ },
+ {
+  "label": "Ongoing · Balance unverified",
+  "at": [
+   360,
+   1029
+  ]
+ },
+ {
+  "label": "Conditions",
+  "at": [
+   360,
+   1077
+  ]
+ },
+ {
+  "label": "Conditions",
+  "at": [
+   164,
+   1129
+  ]
+ },
+ {
+  "label": "Unverified",
+  "at": [
+   504,
+   1129
+  ]
+ },
+ {
+  "label": "Eligibility",
+  "at": [
+   164,
+   1181
+  ]
+ },
+ {
+  "label": "Unassessed",
+  "at": [
+   504,
+   1181
+  ]
+ },
+ {
+  "label": "Product details",
+  "flags": "tap",
+  "at": [
+   360,
+   1257
+  ]
+ },
+ {
+  "label": "Product details",
+  "at": [
+   361,
+   1258
+  ]
+ },
+ {
+  "label": "AMP Cash Manager · AMP - My AMP · Advertised rate · 0%",
+  "at": [
+   360,
+   1365
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap,sel",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]

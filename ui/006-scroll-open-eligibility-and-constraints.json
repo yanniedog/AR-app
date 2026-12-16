@@ -1,0 +1,259 @@
+[
+ {
+  "label": "Navigate up",
+  "flags": "tap",
+  "at": [
+   56,
+   141
+  ]
+ },
+ {
+  "label": "CLASSIC HOME LOAN VARIABLE 60-80 LVR PI",
+  "at": [
+   318,
+   142
+  ]
+ },
+ {
+  "label": "Share",
+  "flags": "tap",
+  "at": [
+   540,
+   141
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   640,
+   141
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   795
+  ]
+ },
+ {
+  "label": "Retrieval: Unknown",
+  "at": [
+   360,
+   214
+  ]
+ },
+ {
+  "label": "Checked: Unknown",
+  "at": [
+   360,
+   258
+  ]
+ },
+ {
+  "label": "Open document",
+  "flags": "tap",
+  "at": [
+   184,
+   336
+  ]
+ },
+ {
+  "label": "Open document",
+  "at": [
+   184,
+   336
+  ]
+ },
+ {
+  "label": "terms-and-conditions",
+  "at": [
+   360,
+   429
+  ]
+ },
+ {
+  "label": "Specificity unknown · Unverified",
+  "at": [
+   360,
+   477
+  ]
+ },
+ {
+  "label": "Document type: terms",
+  "at": [
+   360,
+   525
+  ]
+ },
+ {
+  "label": "Retrieval: Unknown",
+  "at": [
+   360,
+   573
+  ]
+ },
+ {
+  "label": "Checked: Unknown",
+  "at": [
+   360,
+   621
+  ]
+ },
+ {
+  "label": "Open document",
+  "flags": "tap",
+  "at": [
+   184,
+   699
+  ]
+ },
+ {
+  "label": "Open document",
+  "at": [
+   184,
+   699
+  ]
+ },
+ {
+  "label": "fees-and-charges",
+  "at": [
+   360,
+   792
+  ]
+ },
+ {
+  "label": "Specificity unknown · Unverified",
+  "at": [
+   360,
+   840
+  ]
+ },
+ {
+  "label": "Document type: fees",
+  "at": [
+   360,
+   888
+  ]
+ },
+ {
+  "label": "Retrieval: Unknown",
+  "at": [
+   360,
+   936
+  ]
+ },
+ {
+  "label": "Checked: Unknown",
+  "at": [
+   360,
+   984
+  ]
+ },
+ {
+  "label": "Open document",
+  "flags": "tap",
+  "at": [
+   184,
+   1062
+  ]
+ },
+ {
+  "label": "Open document",
+  "at": [
+   184,
+   1062
+  ]
+ },
+ {
+  "label": "interest-rates",
+  "at": [
+   360,
+   1155
+  ]
+ },
+ {
+  "label": "Specificity unknown · Unverified",
+  "at": [
+   360,
+   1203
+  ]
+ },
+ {
+  "label": "Document type: supporting",
+  "at": [
+   360,
+   1251
+  ]
+ },
+ {
+  "label": "Retrieval: Unknown",
+  "at": [
+   360,
+   1299
+  ]
+ },
+ {
+  "label": "Checked: Unknown",
+  "at": [
+   360,
+   1347
+  ]
+ },
+ {
+  "label": "Open document",
+  "flags": "tap",
+  "at": [
+   184,
+   1384
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap,sel",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "sel",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]

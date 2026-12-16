@@ -1,0 +1,442 @@
+[
+ {
+  "label": "Market",
+  "at": [
+   360,
+   149
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   672,
+   149
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   803
+  ]
+ },
+ {
+  "label": "3.60%",
+  "at": [
+   102,
+   114
+  ]
+ },
+ {
+  "label": "Cash rate · 13 Aug 2025 – 8 Dec 2026 · Min 3.60% · Max 4.85%",
+  "at": [
+   408,
+   114
+  ]
+ },
+ {
+  "label": "13 Aug 2025",
+  "at": [
+   144,
+   138
+  ]
+ },
+ {
+  "label": "8 Dec 2026",
+  "at": [
+   585,
+   138
+  ]
+ },
+ {
+  "label": "Bank response",
+  "flags": "tap",
+  "at": [
+   192,
+   216
+  ]
+ },
+ {
+  "label": "Bank response",
+  "at": [
+   192,
+   202
+  ]
+ },
+ {
+  "label": "Bank behaviour",
+  "flags": "tap",
+  "at": [
+   528,
+   216
+  ]
+ },
+ {
+  "label": "Bank behaviour",
+  "at": [
+   528,
+   202
+  ]
+ },
+ {
+  "label": "Bank rates",
+  "flags": "tap",
+  "at": [
+   160,
+   282
+  ]
+ },
+ {
+  "label": "Bank rates",
+  "at": [
+   186,
+   283
+  ]
+ },
+ {
+  "label": "RBA",
+  "flags": "tap",
+  "at": [
+   384,
+   282
+  ]
+ },
+ {
+  "label": "RBA",
+  "at": [
+   411,
+   283
+  ]
+ },
+ {
+  "label": "Trends",
+  "flags": "tap",
+  "at": [
+   585,
+   282
+  ]
+ },
+ {
+  "label": "Trends",
+  "at": [
+   611,
+   283
+  ]
+ },
+ {
+  "label": "Home loans",
+  "flags": "tap,sel",
+  "at": [
+   134,
+   394
+  ]
+ },
+ {
+  "label": "Home loans",
+  "at": [
+   133,
+   392
+  ]
+ },
+ {
+  "label": "Savings",
+  "flags": "tap",
+  "at": [
+   360,
+   394
+  ]
+ },
+ {
+  "label": "Savings",
+  "at": [
+   360,
+   392
+  ]
+ },
+ {
+  "label": "Term deposits",
+  "flags": "tap",
+  "at": [
+   587,
+   394
+  ]
+ },
+ {
+  "label": "Term deposits",
+  "at": [
+   586,
+   392
+  ]
+ },
+ {
+  "label": "Show 30-day movers",
+  "flags": "tap",
+  "at": [
+   360,
+   555
+  ]
+ },
+ {
+  "label": "30-day movers",
+  "at": [
+   328,
+   555
+  ]
+ },
+ {
+  "label": "Show Customer benefit",
+  "flags": "tap",
+  "at": [
+   360,
+   764
+  ]
+ },
+ {
+  "label": "Customer benefit",
+  "at": [
+   328,
+   764
+  ]
+ },
+ {
+  "label": "Recent movements",
+  "at": [
+   269,
+   936
+  ]
+ },
+ {
+  "label": "17 Dec 2026",
+  "at": [
+   269,
+   992
+  ]
+ },
+ {
+  "label": "Share",
+  "id": "market-changes-share",
+  "flags": "tap",
+  "at": [
+   605,
+   960
+  ]
+ },
+ {
+  "label": "Share",
+  "at": [
+   631,
+   961
+  ]
+ },
+ {
+  "label": "Last 7 days · 4 banks · ↑ 2 · ↓ 1 · Mixed 1",
+  "id": "market-pulse",
+  "at": [
+   360,
+   1080
+  ]
+ },
+ {
+  "label": "Daily movements",
+  "at": [
+   360,
+   1140
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   1286
+  ]
+ },
+ {
+  "label": "11 Dec 2026 · ↑ 0 · ↓ 0 · Mixed 1 · Partial",
+  "flags": "tap",
+  "at": [
+   80,
+   1286
+  ]
+ },
+ {
+  "label": "11",
+  "at": [
+   80,
+   1356
+  ]
+ },
+ {
+  "label": "12 Dec 2026 · Unavailable",
+  "flags": "tap",
+  "at": [
+   176,
+   1286
+  ]
+ },
+ {
+  "label": "–",
+  "at": [
+   177,
+   1300
+  ]
+ },
+ {
+  "label": "12",
+  "at": [
+   176,
+   1356
+  ]
+ },
+ {
+  "label": "13 Dec 2026 · Unavailable",
+  "flags": "tap",
+  "at": [
+   272,
+   1286
+  ]
+ },
+ {
+  "label": "–",
+  "at": [
+   273,
+   1300
+  ]
+ },
+ {
+  "label": "13",
+  "at": [
+   272,
+   1356
+  ]
+ },
+ {
+  "label": "14 Dec 2026 · Unavailable",
+  "flags": "tap",
+  "at": [
+   368,
+   1286
+  ]
+ },
+ {
+  "label": "–",
+  "at": [
+   369,
+   1300
+  ]
+ },
+ {
+  "label": "14",
+  "at": [
+   368,
+   1356
+  ]
+ },
+ {
+  "label": "15 Dec 2026 · Unavailable",
+  "flags": "tap",
+  "at": [
+   464,
+   1286
+  ]
+ },
+ {
+  "label": "–",
+  "at": [
+   465,
+   1300
+  ]
+ },
+ {
+  "label": "15",
+  "at": [
+   464,
+   1356
+  ]
+ },
+ {
+  "label": "16 Dec 2026 · Unavailable",
+  "flags": "tap",
+  "at": [
+   560,
+   1286
+  ]
+ },
+ {
+  "label": "–",
+  "at": [
+   561,
+   1300
+  ]
+ },
+ {
+  "label": "16",
+  "at": [
+   560,
+   1356
+  ]
+ },
+ {
+  "label": "17 Dec 2026 · ↑ 1 · ↓ 1 · Mixed 0 · Partial",
+  "flags": "tap,sel",
+  "at": [
+   648,
+   1286
+  ]
+ },
+ {
+  "label": "17",
+  "at": [
+   656,
+   1356
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap,sel",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "sel",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]

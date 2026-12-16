@@ -1,0 +1,287 @@
+[
+ {
+  "label": "Navigate up",
+  "flags": "tap",
+  "at": [
+   56,
+   141
+  ]
+ },
+ {
+  "label": "App health audit",
+  "at": [
+   304,
+   141
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   640,
+   141
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   795
+  ]
+ },
+ {
+  "label": "Uploaded",
+  "at": [
+   360,
+   207
+  ]
+ },
+ {
+  "label": "https://paste.c-net.org/c85ecf1c-29ea-f43b-dfec-211a58184886",
+  "at": [
+   360,
+   273
+  ]
+ },
+ {
+  "label": "Copy link",
+  "flags": "tap",
+  "at": [
+   360,
+   379
+  ]
+ },
+ {
+  "label": "Copy link",
+  "at": [
+   360,
+   379
+  ]
+ },
+ {
+  "label": "Audit history",
+  "at": [
+   360,
+   578
+  ]
+ },
+ {
+  "label": "Retained runs",
+  "at": [
+   360,
+   662
+  ]
+ },
+ {
+  "label": "1 / 120",
+  "at": [
+   360,
+   710
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   814
+  ]
+ },
+ {
+  "label": "Live checks",
+  "flags": "tap,sel",
+  "at": [
+   140,
+   814
+  ]
+ },
+ {
+  "label": "Live checks",
+  "at": [
+   140,
+   815
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   934
+  ]
+ },
+ {
+  "label": "Performance",
+  "flags": "tap,sel",
+  "at": [
+   149,
+   934
+  ]
+ },
+ {
+  "label": "Performance",
+  "at": [
+   149,
+   935
+  ]
+ },
+ {
+  "label": "UX & fluidity",
+  "flags": "tap",
+  "at": [
+   394,
+   934
+  ]
+ },
+ {
+  "label": "UX & fluidity",
+  "at": [
+   394,
+   935
+  ]
+ },
+ {
+  "label": "Coverage",
+  "flags": "tap",
+  "at": [
+   605,
+   934
+  ]
+ },
+ {
+  "label": "Coverage",
+  "at": [
+   615,
+   935
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   1054
+  ]
+ },
+ {
+  "label": "Failures",
+  "flags": "tap",
+  "at": [
+   113,
+   1054
+  ]
+ },
+ {
+  "label": "Failures",
+  "at": [
+   113,
+   1055
+  ]
+ },
+ {
+  "label": "Check completion",
+  "flags": "tap",
+  "at": [
+   363,
+   1054
+  ]
+ },
+ {
+  "label": "Check completion",
+  "at": [
+   363,
+   1055
+  ]
+ },
+ {
+  "label": "Duration",
+  "flags": "tap",
+  "at": [
+   610,
+   1054
+  ]
+ },
+ {
+  "label": "Duration",
+  "at": [
+   616,
+   1055
+  ]
+ },
+ {
+  "label": "Slowest check",
+  "flags": "tap,sel",
+  "at": [
+   702,
+   1054
+  ]
+ },
+ {
+  "label": "Slowest check",
+  "at": [
+   360,
+   1158
+  ]
+ },
+ {
+  "label": "10,018 ms",
+  "at": [
+   360,
+   1206
+  ]
+ },
+ {
+  "label": "10,018 ms",
+  "at": [
+   360,
+   1282
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap,sel",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "sel",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]
