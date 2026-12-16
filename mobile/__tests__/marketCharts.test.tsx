@@ -1,4 +1,5 @@
 import React from 'react';
+import { StyleSheet } from 'react-native';
 import TestRenderer, { act } from 'react-test-renderer';
 import { cashRateSteps, MovementMix, MoverChart } from '../src/components/market/MarketCharts';
 import { RateDistribution, RatePreview, rateBands } from '../src/components/rates/RateDistribution';
@@ -9,7 +10,7 @@ import { openBank } from '../src/lib/nav';
 import { uiRateRangeEndpoint } from '../src/lib/uiCopy';
 
 jest.mock('../src/theme/ThemeProvider', () => ({ useTheme: () => jest.requireActual('../src/theme/theme').lightTheme }));
-jest.mock('../src/hooks/useReducedMotion', () => ({ useReducedMotion: () => true }));
+jest.mock('../src/hooks/useReducedMotion', () => ({ useReducedMotion: () => false }));
 jest.mock('../src/components/BankAvatar', () => ({ BankAvatar: 'BankAvatar' }));
 jest.mock('../src/lib/nav', () => ({ openBank: jest.fn() }));
 
@@ -38,8 +39,15 @@ test('tapping a signed mover switches the one bank detail and opens its dated hi
   try {
     const detail = () => tree.root.findByType(MarketBankRow).props;
     expect(detail().provider).toBe('Macquarie');
-    const target = tree.root.findAllByType(TouchTarget).find((item: any) => item.props.accessibilityLabel.startsWith('MoveBank'));
-    act(() => target.props.onPress());
+    const columns = tree.root.findAllByType(TouchTarget).filter((item: any) => item.props.accessibilityState?.selected != null);
+    for (const index of [1, 0, 1]) {
+      act(() => columns[index].props.onPress());
+      expect(detail().provider).toBe(rows[index].provider);
+      // A delayed or interrupted native transition must never dim the quote.
+      for (let node = tree.root.findByType(MarketBankRow).parent; node; node = node.parent) {
+        expect(StyleSheet.flatten(node.props.style)?.opacity ?? 1).toBe(1);
+      }
+    }
     expect(detail()).toMatchObject({ provider: 'MoveBank', tone: 'danger', value: '+10.0 bps' });
     act(() => detail().onPress());
     expect(openBank).toHaveBeenCalledWith('MoveBank', { section: 'Mortgage', date: '2026-12-02' });
