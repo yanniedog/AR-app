@@ -161,6 +161,47 @@ test('a returned bound is independent of its legacy parsed fact', async () => {
   expect(fact.parsedCondition.upper!.inclusive).toBe(true);
 });
 
+function standalone() {
+  const value = publication();
+  const [fact] = value.standardized.facts;
+  fact.id = value.rateConditions.entries[0].id;
+  delete fact.groupId;
+  fact.scope!.rateIndices = [1];
+  fact.canonicalKey = 'condition.rate.lvr';
+  return value;
+}
+
+test.each(['absent', 'bad-id', 'missing', 'oversized', 'null'] as const)(
+  'independently cited single-rate facts ignore an optional %s envelope', async fault => {
+    const value = standalone();
+    const original = { ...value.rateConditions.entries[0] };
+    if (fault === 'absent') delete value.detail.rateConditions;
+    if (fault === 'bad-id') value.rateConditions.entries[0].id = '0'.repeat(64);
+    if (fault === 'missing') Reflect.deleteProperty(value.rateConditions, 'entries');
+    if (fault === 'oversized') value.rateConditions.entries = Array(1025).fill(original);
+    if (fault === 'null') Reflect.set(value.detail, 'rateConditions', null);
+    const [first, second] = await read(value);
+    expect(first.entries).toEqual([unparsed(original)]);
+    expect(second.status).toBe('unavailable');
+  },
+);
+
+test('an independent citation still requires the original projection after a pause', async () => {
+  const { context, rateConditions, standardized } = standalone();
+  rateConditions.entries = [];
+  const results = await scopedRateConditionsForRowsCooperatively(context.rows, 'Mortgage', context, {
+    yieldControl: async () => { standardized.facts[0].condition += '!'; },
+  });
+  expect(results?.[0].status).toBe('unavailable');
+});
+
+test.each(['grouped', 'legacy'] as const)('%s evidence cannot ignore an invalid required envelope', async kind => {
+  const value = publication();
+  if (kind === 'legacy') delete value.detail.standardized;
+  Reflect.deleteProperty(value.rateConditions, 'entries');
+  expect((await read(value)).map(result => result.status)).toEqual(['unavailable', 'unavailable']);
+});
+
 test.each(['single', 'shared', 'unanchored'] as const)('winner projection requires one original occurrence (%s)', async kind => {
   const value = publication();
   const [fact] = value.standardized.facts;

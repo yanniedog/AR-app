@@ -197,10 +197,7 @@ function indexGroupedConditions(
   return { sourceSha256, byRateIndex, invalidIndices };
 }
 
-function indexStandardizedRateConditions(
-  standardized: StandardizedProductDetail,
-  family: Family, original: RateConditions | undefined, validate: typeof validRateConditions,
-): StandardizedConditionIndex {
+function projectionScope(standardized: StandardizedProductDetail, family: Family) {
   const sourceSha256 = standardized.sourceProvenance?.sourceSha256;
   // Document admission is cached by identity. Recheck the facts themselves at
   // each index build in case a cooperative yield changed them in place.
@@ -212,6 +209,16 @@ function indexStandardizedRateConditions(
   const grouped = scoped.some(fact => fact.id.startsWith('condition-') || fact.groupId?.startsWith('rate-scope:')
       || fact.scope!.rateIndices!.length > 1);
   if (!hex(sourceSha256)) return grouped ? 'invalid' : null;
+  return { sourceSha256, scoped, grouped };
+}
+
+function indexStandardizedRateConditions(
+  standardized: StandardizedProductDetail,
+  family: Family, original: RateConditions | undefined, validate: typeof validRateConditions,
+): StandardizedConditionIndex {
+  const scope = projectionScope(standardized, family);
+  if (!scope || scope === 'invalid') return scope;
+  const { sourceSha256, scoped, grouped } = scope;
   if (grouped) {
     return indexGroupedConditions(scoped, family, sourceSha256, original, validate);
   }
@@ -399,7 +406,9 @@ function conditionSource(detail: DetailsPayload['products'][string] | undefined)
   if (projection === null) return null;
   if (original === undefined) return { projection };
   const entries = original?.entries;
-  if (!Array.isArray(entries) || entries.length > 1024) return null;
+  // Preserve the projection proof even when an unrelated v1 envelope cannot
+  // be captured. It must still fail closed if that envelope is required.
+  if (!Array.isArray(entries) || entries.length > 1024) return { projection, invalidEnvelope: true };
   // Each v1 entry has only scalar fields. Copy the records, sharing immutable
   // strings instead of serializing an entire catalogue of source wording.
   return { projection, schemaVersion: original.schemaVersion, sourceSha256: original.sourceSha256,
@@ -407,8 +416,10 @@ function conditionSource(detail: DetailsPayload['products'][string] | undefined)
 }
 
 function unchangedSource(before: ReturnType<typeof conditionSource>, original: RateConditions | undefined,
-  standardized: StandardizedProductDetail | undefined) {
+  standardized: StandardizedProductDetail | undefined, standalone = false) {
   if (!before || before.projection !== conditionProjection(standardized)) return false;
+  if (standalone) return true;
+  if (before.invalidEnvelope) return false;
   if (!before.entries || !original) return !before.entries && !original;
   return before.schemaVersion === original.schemaVersion && before.sourceSha256 === original.sourceSha256
     && before.entries.length === original.entries.length
@@ -467,8 +478,13 @@ function scopedRateConditionsReader(section: SectionKey, context?: RateCondition
     if (!checked.has(key)) {
       const detail = context!.details!.products[key];
       const original = detail?.rateConditions;
-      checked.set(key, (original === undefined || validate(original))
-        && unchangedSource(pinned.products.get(key) ?? null, original && validated.get(original)!, detail?.standardized));
+      // Use the same source selection as the synchronous reader. Only the
+      // non-grouped standardized path can cite occurrences independently.
+      const standardized = getStandardizedDetail(detail);
+      const scope = standardized && projectionScope(standardized, section === 'Mortgage' ? 'lending' : 'deposit');
+      const standalone = Boolean(scope && scope !== 'invalid' && !scope.grouped);
+      checked.set(key, (standalone || original === undefined || validate(original))
+        && unchangedSource(pinned.products.get(key) ?? null, validated.get(original) ?? undefined, detail?.standardized, standalone));
     }
     return checked.get(key)!;
   }
@@ -506,7 +522,7 @@ function scopedRateConditionsReader(section: SectionKey, context?: RateCondition
     let indexed = cached?.index;
     if (!cached || cached.facts !== standardized.facts || cached.sourceSha256 !== sourceSha256 || cached.original !== original) {
       // Index the exact entries checked against the pre-yield snapshot.
-      const source = original && validate(original) ? validated.get(original)! : original;
+      const source = validated.get(original) ?? original;
       indexed = indexStandardizedRateConditions(standardized, family, source, validRateConditions);
       byStandardized.set(standardized, {
         facts: standardized.facts,
