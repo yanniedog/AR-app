@@ -148,13 +148,21 @@ export function formatMoneyShort(value: Amount): UiText {
   return uiJoin('$', uiNumber(amount, digits ? Math.max(2, digits) : 0));
 }
 
-export function formatBalanceRange(min: Amount, max: Amount): UiText {
+export function parseBalanceBounds(min: Amount, max: Amount): { lo: number | null; hi: number | null } | null {
   const lo = depositAmount(min);
   const hi = depositAmount(max);
   if ((!absent(min) && lo === null) || (!absent(max) && hi === null)
-    || (lo !== null && hi !== null && lo > hi)) return uiLabel('Unverified');
-  if (lo === null && hi === null) return uiLabel('');
+    || (lo !== null && hi !== null && lo > hi)) return null;
+  return { lo, hi };
+}
+
+export function formatBalanceRange(min: Amount, max: Amount, mode: 'normal' | 'compact' = 'normal'): UiText {
+  const range = parseBalanceBounds(min, max);
+  if (!range) return uiLabel('Unverified');
+  const { lo, hi } = range;
+  if (lo === null && hi === null) return uiLabel(mode === 'compact' ? 'Unknown' : '');
   if (lo !== null && hi !== null) return uiJoin(formatMoneyShort(lo), '–', formatMoneyShort(hi));
+  if (mode === 'compact') return lo !== null ? uiJoin('≥', formatMoneyShort(lo)) : uiJoin('≤', formatMoneyShort(hi));
   if (lo !== null) return uiJoin(formatMoneyShort(lo), '+');
   return uiJoin('Up to', ' ', formatMoneyShort(hi));
 }
