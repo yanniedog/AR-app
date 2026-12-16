@@ -268,20 +268,33 @@ describe('standardized product detail v2 support', () => {
     const template = makeStandardizedDetail().facts[2]!;
     const facts = features.map((sourceType, i) => ({ ...template, sourceType, id: 'feature-' + i,
       canonicalKey: 'feature.' + sourceType.toLowerCase(), value: true }));
-    const select = (change: Partial<typeof template>) => {
-      const standardized = makeStandardizedDetail({ facts: [{ ...facts[0]!, ...change }, ...facts.slice(1)] });
+    const select = (index: number, change: Partial<typeof template>, duplicate = false) => {
+      const variant = { ...facts[index]!, ...change };
+      const standardized = makeStandardizedDetail({ facts: duplicate
+        ? [...facts, { ...variant, id: 'extra-variant' }]
+        : facts.map((fact, i) => i === index ? variant : fact) });
       const detail = { standardized };
       expect(getStandardizedDetail(detail)).not.toBeNull();
       return selectProfileRows([row], profile, 'Savings', { [row.product_key]: detail });
     };
-    expect(select({})).toEqual([row]);
-    expect(select({ value: false })).toEqual([]);
-    expect(select({ value: undefined })).toEqual([]);
-    expect(select({ value: 'true' })).toEqual([]);
-    expect(select({ evidenceState: 'unverified' })).toEqual([]);
-    expect(select({ conditionStatus: 'unparsed' })).toEqual([]);
-    expect(select({ condition: 'Membership required', conditionStatus: 'conditional' })).toEqual([]);
-    expect(select({ unit: 'count' })).toEqual([]);
+    expect(select(0, {})).toEqual([row]);
+    const parsedCondition = { kind: 'balance_range', subject: 'balance', unit: 'AUD',
+      lower: { value: 1000, inclusive: true } } as const;
+    for (const i of features.keys()) {
+      expect(select(i, { value: false })).toEqual([]);
+      expect(select(i, { value: undefined })).toEqual([]);
+      expect(select(i, { value: 'true' })).toEqual([]);
+      expect(select(i, { evidenceState: 'unverified' })).toEqual([]);
+      expect(select(i, { conditionStatus: 'unparsed' })).toEqual([]);
+      expect(select(i, { condition: 'Membership required', conditionStatus: 'conditional' })).toEqual([]);
+      expect(select(i, { unit: 'count' })).toEqual([]);
+      expect(select(i, { parsedCondition })).toEqual([]);
+      for (const duplicate of [false, true]) {
+        expect(select(i, { unit: 'boolean', parsedCondition }, duplicate)).toEqual([]);
+        expect(select(i, { unit: 'boolean', evidenceState: 'unverified' }, duplicate)).toEqual([]);
+        expect(select(i, { unit: 'boolean', evidenceState: 'conditional' }, duplicate)).toEqual([]);
+      }
+    }
   });
 
   test('malformed nested data, missing account class, duration units and lvr_min above 100 are rejected or preserved', () => {

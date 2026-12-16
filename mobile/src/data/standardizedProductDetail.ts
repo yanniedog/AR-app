@@ -271,9 +271,10 @@ function mapStandardizedUnit(unit: StandardizedProductFact['unit']): NormalizedP
 export function standardizedFactToNormalized(fact: StandardizedProductFact): NormalizedProductFact {
   // The standardized feed encodes feature flags with valueType and a
   // literal value. Presence alone cannot confirm a saved requirement.
+  const constrainedFeature = fact.kind === 'feature' && (fact.conditionStatus !== 'none' || !!fact.parsedCondition);
   const unit = fact.unit === undefined && fact.kind === 'feature' && fact.valueType === 'boolean'
     && typeof fact.value === 'boolean' && fact.evidenceState === 'observed'
-    && fact.conditionStatus === 'none' && !fact.condition?.trim()
+    && !constrainedFeature && !fact.condition?.trim()
     ? 'boolean' : mapStandardizedUnit(fact.unit);
   const valueType: NormalizedProductFact['valueType'] =
     fact.valueType === 'money' || fact.valueType === 'rate' || fact.valueType === 'range' || fact.valueType === 'decimal'
@@ -303,7 +304,8 @@ export function standardizedFactToNormalized(fact: StandardizedProductFact): Nor
     ...(unit ? { unit } : {}),
     ...(fact.cadence ? { cadence: fact.cadence } : {}),
     ...(fact.scope?.appliesTo?.length ? { appliesTo: fact.scope.appliesTo } : {}),
-    ...(fact.condition ? { condition: fact.condition } : fact.conditionStatus === 'conditional' ? { condition: 'Conditional' } : {}),
+    ...(fact.condition?.trim() ? { condition: fact.condition }
+      : constrainedFeature || fact.conditionStatus === 'conditional' ? { condition: 'Conditional' } : {}),
     ...(fact.searchTerms?.length ? { searchTerms: fact.searchTerms } : {}),
     evidenceState,
     ...(valueType ? { valueType } : {}),
