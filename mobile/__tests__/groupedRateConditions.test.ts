@@ -209,6 +209,57 @@ test.each(['entry', 'fact', 'id', 'malformed', 'source', 'publication'] as const
   expect(results?.map(result => result.status)).toEqual(['available', 'unavailable']);
 });
 
+test.each([1, 2])('consistent edits to both records during pause %i cannot become published wording', async at => {
+  const { context, rateConditions, standardized } = publication();
+  let pauses = 0, time = 0;
+  const results = await scopedRateConditionsForRowsCooperatively(context.rows, 'Mortgage', context, {
+    now: () => time += 1_000,
+    yieldControl: async () => {
+      if (++pauses !== at) return;
+      const replacement = 'LVR up to 80%.';
+      standardized.facts[0].condition = standardized.facts[0].value = replacement;
+      rateConditions.entries.forEach(entry => { entry.text = replacement; });
+    },
+  });
+  expect(results?.map(result => result.status)).toEqual([at === 1 ? 'unavailable' : 'available', 'unavailable']);
+  if (at === 2) expect(results![0].entries[0].text).toBe(real.rateConditions.entries[0].text);
+});
+
+test.each(['legacy', 'ordinal', 'context'] as const)('resumed reads reject a changed %s even if valid in isolation', async fault => {
+  const { context, detail, rateConditions } = publication();
+  delete detail.standardized;
+  let pauses = 0, time = 0;
+  const results = await scopedRateConditionsForRowsCooperatively(context.rows, 'Mortgage', context, {
+    now: () => time += 1_000,
+    yieldControl: async () => {
+      if (++pauses !== 2) return;
+      if (fault === 'legacy') rateConditions.entries[1].text = 'LVR up to 80%.';
+      if (fault === 'ordinal') context.rows[1].rate_index = 1;
+      if (fault === 'context') {
+        const next = publication();
+        delete next.detail.standardized;
+        next.rateConditions.entries[1].text = 'LVR up to 80%.';
+        context.details = next.context.details;
+      }
+    },
+  });
+  expect(results?.map(result => result.status)).toEqual(['available', 'unavailable']);
+});
+
+test('the second product is protected even before its first read', async () => {
+  const products = JSON.parse(JSON.stringify(linked)) as { row: RateRow; detail: { rateConditions: RateConditions } }[];
+  const context = selectedConstraintFixture('Savings', products.map(p => p.row), []);
+  products.forEach(({ row, detail }) => { context.details.products[row.product_key] = detail; });
+  let pauses = 0, time = 0;
+  const results = await scopedRateConditionsForRowsCooperatively(context.rows, 'Savings', context, {
+    now: () => time += 1_000,
+    yieldControl: async () => {
+      if (++pauses === 2) products[1].detail.rateConditions.entries[0].text += '!';
+    },
+  });
+  expect(results?.map(result => result.status)).toEqual(['available', 'unavailable']);
+});
+
 test('BCU retains all six original clauses in both legacy and mixed single-rate/group projections', async () => {
   const { row, detail } = JSON.parse(JSON.stringify(linked[0])) as {
     row: RateRow; detail: { standardized: StandardizedProductDetail; rateConditions: RateConditions };

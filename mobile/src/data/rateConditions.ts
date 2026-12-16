@@ -327,7 +327,7 @@ function readScopedRateConditions(row: RateRow, section: SectionKey, context: Ra
   validate: typeof validRateConditions,
   lookup?: (value: RateConditions, family: RateConditionEntry['rateFamily'], index: number) => RateConditionEntry[],
   lookupStandardized?: (standardized: StandardizedProductDetail, family: RateConditionEntry['rateFamily'], index: number, original?: RateConditions) => StandardizedConditionResult,
-  publicationVerified?: boolean): ScopedRateConditions {
+  publicationVerified?: boolean, conditionsVerified = true): ScopedRateConditions {
   const unavailable = (reason: string): ScopedRateConditions => ({ status: 'unavailable', reason, entries: [], sourceSha256: null, generationId: null, coreSha256: null, detailsSha256: null });
   if (!Number.isSafeInteger(row.rate_index) || row.rate_index! < 1) return unavailable('Rate conditions unavailable: an exact published rate index is required.');
   const { core, details, manifest } = context ?? {};
@@ -335,6 +335,7 @@ function readScopedRateConditions(row: RateRow, section: SectionKey, context: Ra
       || !core || !details || !manifest || !isPublishedRateRow(core.sections[section].rates, row)) {
     return unavailable('Rate conditions unavailable: this rate and details are not verified from the same publication.');
   }
+  if (!conditionsVerified) return unavailable('Rate conditions unavailable: the published condition record is invalid.');
   const productDetail = details.products[row.product_key];
   const family = section === 'Mortgage' ? 'lending' : 'deposit';
   const value = productDetail?.rateConditions;
@@ -381,9 +382,73 @@ export function scopedRateConditionsForRows(rows: readonly RateRow[], section: S
   return rows.map(scopedRateConditionsReader(section, context));
 }
 
+// The publication digest authenticates the installed object, but does not
+// change if its contents are edited while a cooperative reader is suspended.
+// Pin just the selected products' source fields before the first pause.
+function conditionProjection(value?: StandardizedProductDetail): string | null {
+  if (!value) return '';
+  if (!Array.isArray(value.facts)) return 'no-facts';
+  try {
+    return JSON.stringify([value.sourceProvenance, value.facts.filter(fact => fact?.kind === 'condition')]);
+  } catch { return null; }
+}
+
+function conditionSource(detail: DetailsPayload['products'][string] | undefined) {
+  const projection = conditionProjection(detail?.standardized);
+  const original = detail?.rateConditions;
+  if (projection === null) return null;
+  if (original === undefined) return { projection };
+  const entries = original?.entries;
+  if (!Array.isArray(entries) || entries.length > 1024) return null;
+  // Each v1 entry has only scalar fields. Copy the records, sharing immutable
+  // strings instead of serializing an entire catalogue of source wording.
+  return { projection, schemaVersion: original.schemaVersion, sourceSha256: original.sourceSha256,
+    entries: entries.map(entry => ({ ...entry })) };
+}
+
+function unchangedSource(before: ReturnType<typeof conditionSource>, original: RateConditions | undefined,
+  standardized: StandardizedProductDetail | undefined) {
+  if (!before || before.projection !== conditionProjection(standardized)) return false;
+  if (!before.entries || !original) return !before.entries && !original;
+  return before.schemaVersion === original.schemaVersion && before.sourceSha256 === original.sourceSha256
+    && before.entries.length === original.entries.length
+    && before.entries.every((entry, index) => {
+      const current = original.entries[index];
+      return entry.id === current.id && entry.rateFamily === current.rateFamily && entry.rateIndex === current.rateIndex
+        && entry.sourcePointer === current.sourcePointer && entry.rateSourcePointer === current.rateSourcePointer
+        && entry.tierSourcePointer === current.tierSourcePointer && entry.text === current.text;
+    });
+}
+
+function pinConditions(rows: readonly RateRow[], section: SectionKey, context?: RateConditionContext) {
+  const { core, details, manifest } = context ?? {};
+  if (!core || !details || !manifest || !hasValidPublicationContext(section, context)) return null;
+  const date = manifest.run_date, generation = manifest.payload_revision?.generation_id;
+  const coreSha = manifest.files.core.sha256, detailSha = manifest.files.details.sha256;
+  const products = new Map<string, ReturnType<typeof conditionSource>>();
+  const selected = new WeakMap<RateRow, Pick<RateRow, 'product_key' | 'rate_index' | 'rate'>>();
+  for (const row of rows) {
+    const { product_key, rate_index, rate } = row;
+    selected.set(row, { product_key, rate_index, rate });
+    if (!products.has(product_key)) products.set(product_key, conditionSource(details.products[product_key]));
+  }
+  return {
+    products,
+    samePublication: () => context?.core === core && context.details === details && context.manifest === manifest
+      && manifest.run_date === date && manifest.payload_revision?.generation_id === generation
+      && manifest.files.core.sha256 === coreSha && manifest.files.details.sha256 === detailSha,
+    sameRow(row: RateRow) {
+      const initial = selected.get(row);
+      return Boolean(initial && initial.product_key === row.product_key && initial.rate_index === row.rate_index && initial.rate === row.rate);
+    },
+  };
+}
+
 /** Cache lifetime is one synchronous slice, never a later publication/read. */
-function scopedRateConditionsReader(section: SectionKey, context?: RateConditionContext) {
-  const publicationVerified = hasValidPublicationContext(section, context);
+function scopedRateConditionsReader(section: SectionKey, context?: RateConditionContext,
+  pinned?: ReturnType<typeof pinConditions>) {
+  const publicationVerified = hasValidPublicationContext(section, context)
+    && (pinned === undefined || Boolean(pinned?.samePublication()));
   const validated = new Map<unknown, RateConditions | null>();
   const validate = (value: unknown): value is RateConditions => {
     if (!validated.has(value)) {
@@ -394,6 +459,19 @@ function scopedRateConditionsReader(section: SectionKey, context?: RateCondition
     }
     return Boolean(validated.get(value));
   };
+  const checked = new Map<string, boolean>();
+  function admitted(row: RateRow) {
+    if (!publicationVerified || !pinned) return publicationVerified;
+    if (!pinned.sameRow(row)) return false;
+    const key = row.product_key;
+    if (!checked.has(key)) {
+      const detail = context!.details!.products[key];
+      const original = detail?.rateConditions;
+      checked.set(key, (original === undefined || validate(original))
+        && unchangedSource(pinned.products.get(key) ?? null, original && validated.get(original)!, detail?.standardized));
+    }
+    return checked.get(key)!;
+  }
   const byEnvelope = new WeakMap<RateConditions, Map<number, RateConditionEntry[]>>();
   const byTier = (value: RateConditions, family: RateConditionEntry['rateFamily'], index: number) => {
     let tiers = byEnvelope.get(value);
@@ -427,9 +505,9 @@ function scopedRateConditionsReader(section: SectionKey, context?: RateCondition
     const cached = byStandardized.get(standardized);
     let indexed = cached?.index;
     if (!cached || cached.facts !== standardized.facts || cached.sourceSha256 !== sourceSha256 || cached.original !== original) {
-      // Recheck the matching envelope on each rebuild, bypassing the separate
-      // cache for legacy publications without standardized conditions.
-      indexed = indexStandardizedRateConditions(standardized, family, original, validRateConditions);
+      // Index the exact entries checked against the pre-yield snapshot.
+      const source = original && validate(original) ? validated.get(original)! : original;
+      indexed = indexStandardizedRateConditions(standardized, family, source, validRateConditions);
       byStandardized.set(standardized, {
         facts: standardized.facts,
         sourceSha256, original,
@@ -438,7 +516,8 @@ function scopedRateConditionsReader(section: SectionKey, context?: RateCondition
     }
     return readIndexedConditions(indexed ?? null, index);
   };
-  return (row: RateRow) => readScopedRateConditions(row, section, context, validate, byTier, lookupStandardized, publicationVerified);
+  return (row: RateRow) => readScopedRateConditions(row, section, context, validate, byTier, lookupStandardized,
+    publicationVerified, admitted(row));
 }
 
 /** Recheck publication, original occurrences and standardized facts after each yield. */
@@ -446,14 +525,17 @@ export async function scopedRateConditionsForRowsCooperatively(rows: readonly Ra
   context?: RateConditionContext, control: RowWorkControl = {}): Promise<ScopedRateConditions[] | null> {
   const work = rowWork(control);
   const result: ScopedRateConditions[] = [];
+  if (work.cancelled()) return null;
+  const selected = rows.slice();
+  const pinned = pinConditions(selected, section, context);
   await work.pause();
-  let read = scopedRateConditionsReader(section, context);
-  for (const row of rows) {
+  let read = scopedRateConditionsReader(section, context, pinned);
+  for (const row of selected) {
     if (work.cancelled()) return null;
     result.push(read(row));
     if (work.expired()) {
       await work.pause();
-      read = scopedRateConditionsReader(section, context);
+      read = scopedRateConditionsReader(section, context, pinned);
     }
   }
   return work.cancelled() ? null : result;

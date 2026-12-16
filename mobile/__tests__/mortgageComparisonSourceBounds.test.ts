@@ -181,7 +181,7 @@ test('large single-product preparation yields within the tier loop and honours c
   })).toBeNull();
 });
 
-test('cooperative scopes read one envelope per four-row slice and recheck it on resume', async () => {
+test('cooperative scopes pin a baseline and read one envelope per four-row slice', async () => {
   const rows = Array.from({ length: 80 }, (_, i) => ({ ...row, rate_index: i + 1 }));
   const fixture = selectedConstraintFixture('Mortgage', rows, rows.map(row => ({ rateIndex: row.rate_index!, text: 'LVR up to 80%.' })));
   const envelope = fixture.details.products[row.product_key].rateConditions!;
@@ -194,7 +194,7 @@ test('cooperative scopes read one envelope per four-row slice and recheck it on 
     yieldControl, now: () => clock += step,
   });
   expect(yieldControl).toHaveBeenCalledTimes(21); // Initial pause plus one per four rows.
-  expect(reads).toHaveBeenCalledTimes(20);
+  expect(reads).toHaveBeenCalledTimes(21); // Pre-pause proof plus 20 active slices.
   reads.mockClear();
   expect(scoped).toEqual(scopedRateConditionsForRows(fixture.rows, 'Mortgage', fixture));
   expect(reads).toHaveBeenCalledTimes(1);
