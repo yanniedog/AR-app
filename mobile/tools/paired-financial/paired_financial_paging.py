@@ -11,6 +11,17 @@ CARD = re.compile(r', (Comparison rate|Advertised rate|Rate) (\d+(?:\.\d+)?)%')
 TIER = re.compile(r', Tier #(\d+)(?:,|$)')
 
 
+def capture_transition(device, stem, raw, previous, updating, current):
+    """Keep every hierarchy and photograph changes without hammering the emulator."""
+    stem.with_suffix('.xml').write_text(raw, encoding='utf-8')
+    if current or (updating and raw != previous):
+        device.screenshot(str(stem.with_suffix('.png')))
+    elif updating:
+        # Leave time for native work once pending is proven. Keep checking
+        # every observed frame for stale repayments before deduplication.
+        time.sleep(0.2)
+
+
 def caption(node):
     return node.get('content-desc') or node.get('text') or ''
 
@@ -136,6 +147,7 @@ def run(behavior, directory, core):
     left, top, right, bottom = bounds(locate(frame, 'Apply'))
     device.click((left + right) // 2, (top + bottom) // 2)
     pending = False
+    previous = None
     samples = []
     deadline = time.monotonic() + 30
     while time.monotonic() < deadline:
@@ -150,15 +162,16 @@ def run(behavior, directory, core):
         if any(r['repayment'] not in ('INTEREST_ONLY', 'IO') for r in current):
             raise ValueError('Stale P&I card rendered after applying the IO draft')
         stem = directory / ('transition-' + str(len(samples)))
-        stem.with_suffix('.xml').write_text(raw, encoding='utf-8')
-        if updating or current:
-            device.screenshot(str(stem.with_suffix('.png')))
+        capture_transition(device, stem, raw, previous, updating, current)
+        previous = raw
         samples.append(dict(updating=updating, rows=current))
         pending |= updating and not current
         if current and not updating:
             break
-    if not pending or not samples or not samples[-1]['rows']:
-        raise ValueError('Did not observe both pending and completed Mortgage scopes')
+    if not pending:
+        raise ValueError(f'Missing pending Mortgage scope across {len(samples)} samples')
+    if not samples[-1]['rows'] or samples[-1]['updating']:
+        raise ValueError(f'Mortgage scope still pending after 30s across {len(samples)} samples')
     ready = ui.wait('settled-interest-only-results', lambda f: bool(cards(f.nodes, by_identity)) and
                     not any(caption(n) == 'Updating' for n in f.nodes))
     fresh = cards(ready.nodes, by_identity)

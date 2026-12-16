@@ -6,8 +6,23 @@ from pathlib import Path
 from unittest.mock import Mock, patch
 
 import paired_financial_measure as measure
-from paired_financial_paging import cards
+from paired_financial_paging import cards, capture_transition
 from xml.etree import ElementTree as ET
+
+
+class TransitionEvidence(unittest.TestCase):
+    def test_only_duplicate_empty_pending_screens_skip_the_photo(self):
+        device = Mock()
+        with tempfile.TemporaryDirectory() as directory, patch('paired_financial_paging.time.sleep') as pause:
+            root = Path(directory)
+            capture_transition(device, root / 'first', 'wait', None, True, [])
+            capture_transition(device, root / 'same', 'wait', 'wait', True, [])
+            capture_transition(device, root / 'changed', 'next', 'wait', True, [])
+            capture_transition(device, root / 'cards', 'next', 'next', False, [{'tier': 1}])
+            self.assertEqual((root / 'same.xml').read_text(), 'wait')
+            self.assertEqual([Path(c.args[0]).stem for c in device.screenshot.call_args_list],
+                             ['first', 'changed', 'cards'])
+            pause.assert_called_once_with(0.2)
 
 
 class PreferenceIsolation(unittest.TestCase):
