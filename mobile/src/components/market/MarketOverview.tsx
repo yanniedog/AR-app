@@ -9,6 +9,7 @@ import { AppState, Share, useWindowDimensions, View } from 'react-native';
 import { BankMovesFeed, MoversLeaderboard } from '../../components/BankInsights';
 import { BankFavourabilityBoard } from '../../components/market/BankFavourabilityBoard';
 import { CashRateTrace, MovementMix } from './MarketCharts';
+import { MovementCalendar } from './MovementCalendar';
 import { ScreenScrollView } from '../../components/Screen';
 import { SegmentedControl } from '../../components/controls';
 import { ScreenSkeleton } from '../../components/feedback';
@@ -393,6 +394,7 @@ export default function MarketOverview() {
         {pulse ? <AppText variant="small" color="textMuted" testID="market-pulse">
           {uiJoin('Last 7 days', ' · ', uiCount(pulse.banksMoved), ' ', 'banks', ' · ', '↑', ' ', uiCount(pulse.banksUp), ' · ', '↓', ' ', uiCount(pulse.banksDown), pulse.banksMixed ? uiJoin(' · ', 'Mixed', ' ', uiCount(pulse.banksMixed)) : null)}
         </AppText> : null}
+        {payload ? <MovementCalendar key={activeSection} payload={payload} section={activeSection} /> : null}
         {payload ? <BankMovesFeed payload={payload} error={error} sections={feedSections} limit={feedLimit}
           contentRevision={feedRenderRevision} onRenderEvidence={recordFeedEvidence}
           lastVisitBaseline={lastVisitBaseline} /> : waitingForSuitability ? (
