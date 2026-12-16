@@ -214,13 +214,15 @@ function intactRow(core: CoreIntegrityContext, section: SectionKey, rows: RateRo
 // One warning per loaded edition, without retaining catalogues, source data
 // or selection details. Pure Node readers have no native log persistence.
 const warned = new WeakSet<object>();
-function reportInvalidPackedEvidence(details: object) {
+function reportInvalidEvidence(details: object, packed: boolean) {
   if (warned.has(details)) return;
   warned.add(details);
   try {
     // eslint-disable-next-line @typescript-eslint/no-require-imports -- Node audits have no native storage
     const { debugLog } = require('../lib/debugLog') as typeof import('../lib/debugLog');
-    debugLog.warn('offer-evidence', 'Rejected packed source evidence during validation.');
+    debugLog.warn('offer-evidence', packed
+      ? 'Rejected packed source evidence during validation.'
+      : 'Rejected explicit source terms during validation.');
   } catch {
     // Diagnostic storage must never change evidence admission.
   }
@@ -244,6 +246,7 @@ export function scopedOfferEvidence(row: RateRow, section: SectionKey, context?:
     const qualified = withOfferTerms(detail, selected);
     if (qualified) return qualified;
   }
-  if (detail.offerEvidence.schemaVersion === 2) reportInvalidPackedEvidence(details);
+  const packed = detail.offerEvidence.schemaVersion === 2;
+  if (packed || 'offerTerms' in detail) reportInvalidEvidence(details, packed);
   return null;
 }

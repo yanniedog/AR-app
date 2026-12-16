@@ -1,5 +1,7 @@
 import { createHash } from 'node:crypto';
 import { gzipSync } from 'node:zlib';
+import { debugLog } from '../src/lib/debugLog';
+import { rateConditionId } from '../src/data/rateConditions';
 import { bindVerifiedDetails } from '../src/data/detailsIdentity';
 import { scopedOfferEvidence, type OfferProductDetail } from '../src/data/offerEvidence';
 import type { DetailsPayload } from '../src/types';
@@ -7,6 +9,8 @@ import { rateConditionFixture } from '../testUtils/rateConditions';
 import original from './fixtures/rateConditions/macquarie-digital-2026-09-15.json';
 import explicit from './fixtures/rateConditions/macquarie-digital-2026-09-15.offers.json';
 import packed from './fixtures/rateConditions/macquarie-digital-2026-09-15.packed.json';
+
+jest.mock('../src/lib/debugLog', () => ({ debugLog: { warn: jest.fn() } }));
 
 function terms() {
   const values: unknown[] = [];
@@ -79,4 +83,25 @@ test('an explicitly null v1 sibling occupies its ordinal without invalidating ot
   expect(read()?.offer.rateIndex).toBe(1);
   expect(read(1)).toBeNull();
   expect(read(2)?.offer.rateIndex).toBe(3);
+});
+
+test('a lending disclosure at the same ordinal cannot invalidate the selected deposit', () => {
+  const f = rateConditionFixture();
+  const disclosures = f.details.products[f.productKey].rateConditions!;
+  const rateSourcePointer = '/data/lendingRates/0';
+  const sourcePointer = rateSourcePointer + '/applicabilityConditions/additionalInfo';
+  const other = { rateFamily: 'lending', rateIndex: 1, rateSourcePointer, sourcePointer,
+    text: disclosures.entries[0].text, id: rateConditionId(disclosures.sourceSha256, sourcePointer) };
+  const rateConditions = { ...disclosures, entries: [...disclosures.entries, other] };
+  expect(fixture(explicit, terms(), { rateConditions })()?.offer.rateFamily).toBe('deposit');
+});
+
+test('an invalid v1 terms mapping emits one bounded warning per edition', () => {
+  const warn = jest.mocked(debugLog.warn);
+  warn.mockClear();
+  const read = fixture(explicit, { ...terms(), slots: [] });
+  expect(read()).toBeNull();
+  expect(read(1)).toBeNull();
+  expect(warn).toHaveBeenCalledTimes(1);
+  expect(warn).toHaveBeenCalledWith('offer-evidence', 'Rejected explicit source terms during validation.');
 });

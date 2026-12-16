@@ -85,7 +85,8 @@ export function withOfferTerms(detail: OfferProductDetail, selected: OfferEviden
   const [rate, bands] = values[slots[offer.rateIndex - 1]] as [OfferTerms, OfferTerms[]];
   const disclosures = new Map<string, string>();
   for (const entry of detail.rateConditions?.entries ?? []) {
-    if (entry.rateIndex === offer.rateIndex && entry.sourcePointer.includes('/applicabilityConditions/')) {
+    if (entry.rateFamily === offer.rateFamily && entry.rateIndex === offer.rateIndex
+        && entry.sourcePointer.includes('/applicabilityConditions/')) {
       disclosures.set(entry.sourcePointer, entry.text);
     }
   }
