@@ -84,19 +84,84 @@ type StandardizedConditionIndex =
   | { sourceSha256: string; byRateIndex: Map<number, RateConditionEntry[]>; invalidIndices: Set<number> }
   | null;
 
+type Family = RateConditionEntry['rateFamily'];
+type Fact = StandardizedProductDetail['facts'][number];
+
+// Producer v2 groups equal wording across rates and retains only the first
+// pointer. That pointer establishes the group, never another rate's citation.
+function groupedWording(fact: Fact, family: Family, originals: Map<string, RateConditionEntry>) {
+  const provenance = fact.provenance;
+  const anchor = originals.get(provenance?.sourcePointer ?? '');
+  // The projection trims outer whitespace (Firstmac SMSF index 7).
+  // Use it only for agreement and return the verbatim occurrence below.
+  const text = fact.condition?.trim();
+  if (!anchor || !text || anchor.rateFamily !== family || anchor.text.trim() !== text
+      || !fact.scope?.rateIndices?.includes(anchor.rateIndex)
+      || provenance?.sourcePathBasis !== 'raw-cdr'
+      || provenance.rateSourcePointer !== anchor.rateSourcePointer
+      || provenance.tierSourcePointer !== anchor.tierSourcePointer
+      || (fact.value !== undefined && fact.value !== text)
+      || fact.canonicalKey !== 'condition.rate_scope' || fact.groupId !== `rate-scope:${family}`
+      || !/^condition-[a-f0-9]{10}$/.test(fact.id)
+      || fact.parsedCondition !== undefined || fact.conditionStatus !== 'unparsed') return null;
+  return text;
+}
+
+function indexGroupedConditions(
+  facts: Fact[], family: Family, sourceSha256: string, original: RateConditions | undefined,
+  validate: typeof validRateConditions,
+): NonNullable<StandardizedConditionIndex> {
+  const invalidIndices = new Set<number>();
+  const byRateIndex = new Map<number, RateConditionEntry[]>();
+  const originals = new Map<string, RateConditionEntry>();
+  if (original?.sourceSha256 === sourceSha256 && validate(original)) {
+    for (const entry of original.entries) {
+      if (entry.rateFamily !== family) continue;
+      originals.set(entry.sourcePointer, entry);
+      const group = byRateIndex.get(entry.rateIndex);
+      if (group) group.push(entry);
+      else byRateIndex.set(entry.rateIndex, [entry]);
+    }
+  }
+  const expected = new Map<number, Set<string>>();
+  const ids = new Set(facts.map(fact => fact.id));
+  for (const fact of facts) {
+    const text = groupedWording(fact, family, originals);
+    const duplicate = ids.size !== facts.length;
+    for (const index of fact.scope!.rateIndices!) {
+      const words = expected.get(index) ?? new Set<string>();
+      if (!text || duplicate || words.has(text)) invalidIndices.add(index);
+      else words.add(text);
+      expected.set(index, words);
+    }
+  }
+  // Require agreement both ways, including additional tier conditions. Keep
+  // separate occurrences with identical wording and distinct original IDs.
+  for (const [index, entries] of byRateIndex) {
+    const words = expected.get(index);
+    if (!words || entries.some(entry => !words.has(entry.text.trim()))
+        || words.size !== new Set(entries.map(entry => entry.text.trim())).size) invalidIndices.add(index);
+  }
+  for (const index of expected.keys()) if (!byRateIndex.has(index)) invalidIndices.add(index);
+  return { sourceSha256, byRateIndex, invalidIndices };
+}
+
 function indexStandardizedRateConditions(
   standardized: StandardizedProductDetail,
-  family: RateConditionEntry['rateFamily'],
+  family: Family, original: RateConditions | undefined, validate: typeof validRateConditions,
 ): StandardizedConditionIndex {
   const sourceSha256 = standardized.sourceProvenance?.sourceSha256;
   if (!hex(sourceSha256)) return null;
+  const scoped = standardized.facts.filter(fact => fact.kind === 'condition'
+    && fact.scope?.rateFamily === family && fact.scope.rateIndices?.length);
+  if (scoped.some(fact => fact.id.startsWith('condition-'))) {
+    return indexGroupedConditions(scoped, family, sourceSha256, original, validate);
+  }
   const byRateIndex = new Map<number, RateConditionEntry[]>();
   const seenIdsByIndex = new Map<number, Set<string>>();
   const invalidIndices = new Set<number>();
-  for (const fact of standardized.facts) {
-    if (fact.kind !== 'condition') continue;
-    const rateIndices = fact.scope?.rateIndices;
-    if (fact.scope?.rateFamily !== family || !rateIndices?.length) continue;
+  for (const fact of scoped) {
+    const rateIndices = fact.scope!.rateIndices!;
     const rateSourcePointer = fact.provenance?.rateSourcePointer;
     const sourcePointer = fact.provenance?.sourcePointer;
     const tierSourcePointer = fact.provenance?.tierSourcePointer;
@@ -168,55 +233,10 @@ function indexStandardizedRateConditions(
   return { sourceSha256, byRateIndex, invalidIndices };
 }
 
-function readStandardizedRateConditions(
-  standardized: StandardizedProductDetail,
-  family: RateConditionEntry['rateFamily'],
-  rateIndex: number,
-): StandardizedConditionResult {
-  const sourceSha256 = standardized.sourceProvenance?.sourceSha256;
-  if (!hex(sourceSha256)) return null;
-  const entries: RateConditionEntry[] = [];
-  const seenIds = new Set<string>();
-  for (const fact of standardized.facts) {
-    if (fact.kind !== 'condition') continue;
-    if (fact.scope?.rateFamily !== family || !fact.scope.rateIndices?.includes(rateIndex)) continue;
-    const rateSourcePointer = fact.provenance?.rateSourcePointer;
-    const sourcePointer = fact.provenance?.sourcePointer;
-    const tierSourcePointer = fact.provenance?.tierSourcePointer;
-    // Product-level winner disclosures without rate source pointers are not row-scoped condition entries.
-    if (fact.parsedCondition?.kind === 'winner_rate' && !rateSourcePointer && !sourcePointer) continue;
-    if (!standardizedIdHex(fact.id) || seenIds.has(fact.id)) return { valid: false };
-    if (!pointer(rateSourcePointer) || !ratePointerPattern[family].test(rateSourcePointer)) return { valid: false };
-    let base = rateSourcePointer;
-    if (tierSourcePointer !== undefined) {
-      if (!pointer(tierSourcePointer) || !tierSourcePointer.startsWith(base) || !tierPointerSuffix.test(tierSourcePointer.slice(base.length))) {
-        return { valid: false };
-      }
-      base = tierSourcePointer;
-    }
-    if (!pointer(sourcePointer) || !sourcePointer.startsWith(`${base}/`) || !conditionPointerSuffix.test(sourcePointer.slice(base.length))) {
-      return { valid: false };
-    }
-    const rawText = (typeof fact.value === 'string' && fact.value.trim()
-      ? fact.value
-      : fact.condition?.trim()
-        ? fact.condition
-        : fact.label).trim();
-    if (!rawText || !utf8Fits(rawText, 16384)) return { valid: false };
-    seenIds.add(fact.id);
-    entries.push({
-      id: fact.id,
-      rateFamily: family,
-      rateIndex,
-      rateSourcePointer,
-      ...(tierSourcePointer !== undefined ? { tierSourcePointer } : {}),
-      sourcePointer,
-      text: rawText,
-      ...(fact.parsedCondition ? { parsedCondition: fact.parsedCondition } : {}),
-      conditionStatus: fact.conditionStatus,
-    });
-  }
-  return { valid: true, entries, sourceSha256 };
+function readIndexedConditions(indexed: StandardizedConditionIndex, index: number): StandardizedConditionResult {
+  if (!indexed) return null;
+  if (indexed.invalidIndices.has(index)) return { valid: false };
+  return { valid: true, entries: indexed.byRateIndex.get(index)?.slice() ?? [], sourceSha256: indexed.sourceSha256 };
 }
 
 export function hasValidPublicationContext(section: SectionKey, context: RateConditionContext | undefined): boolean {
@@ -238,7 +258,7 @@ export function hasValidPublicationContext(section: SectionKey, context: RateCon
 function readScopedRateConditions(row: RateRow, section: SectionKey, context: RateConditionContext | undefined,
   validate: typeof validRateConditions,
   lookup?: (value: RateConditions, family: RateConditionEntry['rateFamily'], index: number) => RateConditionEntry[],
-  lookupStandardized?: (standardized: StandardizedProductDetail, family: RateConditionEntry['rateFamily'], index: number) => StandardizedConditionResult,
+  lookupStandardized?: (standardized: StandardizedProductDetail, family: RateConditionEntry['rateFamily'], index: number, original?: RateConditions) => StandardizedConditionResult,
   publicationVerified?: boolean): ScopedRateConditions {
   const unavailable = (reason: string): ScopedRateConditions => ({ status: 'unavailable', reason, entries: [], sourceSha256: null, generationId: null, coreSha256: null, detailsSha256: null });
   if (!Number.isSafeInteger(row.rate_index) || row.rate_index! < 1) return unavailable('Rate conditions unavailable: an exact published rate index is required.');
@@ -249,11 +269,12 @@ function readScopedRateConditions(row: RateRow, section: SectionKey, context: Ra
   }
   const productDetail = details.products[row.product_key];
   const family = section === 'Mortgage' ? 'lending' : 'deposit';
+  const value = productDetail?.rateConditions;
   const standardized = getStandardizedDetail(productDetail);
   if (standardized) {
     const stdResult = lookupStandardized
-      ? lookupStandardized(standardized, family, row.rate_index!)
-      : readStandardizedRateConditions(standardized, family, row.rate_index!);
+      ? lookupStandardized(standardized, family, row.rate_index!, value)
+      : readIndexedConditions(indexStandardizedRateConditions(standardized, family, value, validate), row.rate_index!);
     if (stdResult) {
       if (!stdResult.valid) return unavailable('Rate conditions unavailable: the published condition record is invalid.');
       if (!stdResult.entries.length) {
@@ -270,7 +291,6 @@ function readScopedRateConditions(row: RateRow, section: SectionKey, context: Ra
       };
     }
   }
-  const value = productDetail?.rateConditions;
   if (value === undefined) return unavailable('Rate conditions unavailable in this publication. This does not mean the rate is unconditional.');
   if (!validate(value)) return unavailable('Rate conditions unavailable: the published condition record is invalid.');
   const entries = lookup ? lookup(value, family, row.rate_index!)
@@ -323,32 +343,27 @@ function scopedRateConditionsReader(section: SectionKey, context?: RateCondition
   type StandardizedCache = {
     facts: StandardizedProductDetail['facts'];
     sourceSha256: string | undefined;
+    original?: RateConditions;
     index: StandardizedConditionIndex;
   };
   const byStandardized = new WeakMap<StandardizedProductDetail, StandardizedCache>();
   const lookupStandardized = (
     standardized: StandardizedProductDetail,
     family: RateConditionEntry['rateFamily'],
-    index: number,
+    index: number, original?: RateConditions,
   ): StandardizedConditionResult => {
     const sourceSha256 = standardized.sourceProvenance?.sourceSha256;
     const cached = byStandardized.get(standardized);
     let indexed = cached?.index;
-    if (!cached || cached.facts !== standardized.facts || cached.sourceSha256 !== sourceSha256) {
-      indexed = indexStandardizedRateConditions(standardized, family);
+    if (!cached || cached.facts !== standardized.facts || cached.sourceSha256 !== sourceSha256 || cached.original !== original) {
+      indexed = indexStandardizedRateConditions(standardized, family, original, validate);
       byStandardized.set(standardized, {
         facts: standardized.facts,
-        sourceSha256,
+        sourceSha256, original,
         index: indexed,
       });
     }
-    if (!indexed) return null;
-    if (indexed.invalidIndices.has(index)) return { valid: false };
-    return {
-      valid: true,
-      entries: indexed.byRateIndex.get(index)?.slice() ?? [],
-      sourceSha256: indexed.sourceSha256,
-    };
+    return readIndexedConditions(indexed ?? null, index);
   };
   return (row: RateRow) => readScopedRateConditions(row, section, context, validate, byTier, lookupStandardized, publicationVerified);
 }
