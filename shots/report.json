@@ -1,0 +1,2070 @@
+{
+  "schemaVersion": 1,
+  "network": {
+    "manifestStatus": 200,
+    "manifestBytes": 3991,
+    "latestRunDate": "2026-12-17"
+  },
+  "mode": "script",
+  "app": {
+    "versionName": "1.0.546",
+    "versionCode": 602
+  },
+  "device": {
+    "size": [
+      720,
+      1600
+    ],
+    "sdk": "34"
+  },
+  "startedAt": "2026-12-16T15:38:03.923Z",
+  "journeyCoverage": {},
+  "driverErrors": 0,
+  "systemDialogs": [],
+  "finishedAt": "2026-12-16T15:52:01.307Z",
+  "steps": [
+    {
+      "n": 1,
+      "name": "cold start",
+      "slug": "001-cold-start",
+      "settleMs": 22152,
+      "keyboardBounds": null,
+      "keyboardMeasurement": "measured",
+      "settleTimedOut": false,
+      "responseMs": 6092,
+      "responseLowerBoundMs": 0,
+      "firstContentMs": 11849,
+      "maxLoadingMs": 18679,
+      "waitedMs": 29456,
+      "deviceDay": "2026-12-16",
+      "dumpMs": 2518,
+      "alive": true,
+      "frames": {
+        "frames": 70,
+        "janky": 49,
+        "p50": 38,
+        "p90": 200,
+        "p99": 400
+      },
+      "memKb": 492437,
+      "log": {
+        "errors": [
+          "12-16 15:38:04.214 E/australianrates( 5173): Not starting debugger since process cannot load the jdwp agent."
+        ],
+        "warnings": 138
+      },
+      "visible": [
+        "Market",
+        "Account",
+        "Cash rate",
+        "Next decision",
+        "4.85%",
+        "Unavailable",
+        "8 Dec 2026",
+        "4.85%",
+        "3.60%",
+        "Cash rate · 13 Aug 2025 – 8 Dec 2026 · Min 3.60% · Max 4.85%",
+        "13 Aug 2025",
+        "8 Dec 2026",
+        "Bank response",
+        "Bank response",
+        "Bank behaviour",
+        "Bank behaviour",
+        "Bank rates",
+        "Bank rates",
+        "RBA",
+        "RBA",
+        "Trends",
+        "Trends",
+        "Home loans",
+        "Home loans",
+        "Savings",
+        "Savings",
+        "Term deposits",
+        "Term deposits",
+        "Hide 30-day movers",
+        "30-day movers",
+        "Median · bps",
+        "Macquarie Bank Limited · −20.0 bps · 4 Dec 2026 · Median 6.64%",
+        "−20.0",
+        "Ubank · −9.0 bps · 17 Dec 2026 · Median 6.90%",
+        "−9.0",
+        "Credit Union SA · −5.0 bps · 25 Nov 2026 · Median 7.39%",
+        "−5.0",
+        "Northern Inland Credit Union Limited · +20.0 bps · 11 Dec 2026 · Median 6.59%"
+      ],
+      "activityStartMs": 2771,
+      "launchKind": "cold"
+    },
+    {
+      "n": 2,
+      "name": "browse-open",
+      "slug": "002-browse-open",
+      "settleMs": 4796,
+      "keyboardBounds": null,
+      "keyboardMeasurement": "measured",
+      "settleTimedOut": false,
+      "responseMs": 7084,
+      "responseLowerBoundMs": 2301,
+      "firstContentMs": 7084,
+      "waitedMs": 12052,
+      "deviceDay": "2026-12-16",
+      "dumpMs": 2286,
+      "alive": true,
+      "boot": {
+        "js-start": 64355,
+        "layout-mounted": 64966,
+        "cache-read": 65088,
+        "hydrated": 65392,
+        "splash-hide": 65392,
+        "manifest": 66925,
+        "resolved": 68337,
+        "core-fetched": 71427,
+        "core-saved": 71862,
+        "details-start": 72231,
+        "details-fetched": 83009,
+        "suitability-built": 84239,
+        "post-refresh-wait": 85635,
+        "rows-prepared": 93355,
+        "search-index-idle": 93355,
+        "detail-filters-idle": 93355,
+        "leading-requested": 93355,
+        "last-intent": 93355,
+        "last-pricing": 93503,
+        "leading-scoped": 94515,
+        "leading-page": 94515,
+        "pricing-ready": 101520,
+        "last-rows": 101520,
+        "rates-ready": 101886,
+        "pricing-starts": 1,
+        "pricing-cand-ms": 0,
+        "pricing-resolve-ms": 0,
+        "pricing-yields": 144,
+        "pricing-tier-scan": 1,
+        "pricing-tier-scan-reused": 1,
+        "pricing-scope-ms": 7691,
+        "filter-runs": 2,
+        "filter-rows": 37741,
+        "filter-yields": 6,
+        "filter-ms": 91,
+        "sort-runs": 1,
+        "sort-rows": 2167,
+        "sort-yields": 2,
+        "sort-ms": 50
+      },
+      "frames": {
+        "frames": 27,
+        "janky": 17,
+        "p50": 36,
+        "p90": 101,
+        "p99": 150
+      },
+      "memKb": 524834,
+      "log": {
+        "errors": [],
+        "warnings": 18
+      },
+      "visible": [
+        "Rates",
+        "Account",
+        "Home loans",
+        "Home loans",
+        "Savings",
+        "Savings",
+        "Term deposits",
+        "Term deposits",
+        "Observed: 17 Dec 2026 · Partial",
+        "Changes · Market",
+        "Changes",
+        "Search",
+        "Temporary filters",
+        "Filter",
+        "Sort · Comparison rate",
+        "Comparison",
+        "Compare",
+        "Compare",
+        "Lenders",
+        "Lenders",
+        "Search actions",
+        "More",
+        "Rate range · Comparison rate · 6.19% – 10.47% · 183 rates · Unavailable 13 · Unverified 1,014",
+        "Comparison rate · 183 / 1,210",
+        "6.19% – 10.47%",
+        "Unverified · 1,014",
+        "Edit",
+        "Edit",
+        "Owner occupied",
+        "Owner occupied",
+        "Principal & interest",
+        "Principal & interest",
+        "View Cairns bank · History · Freshness · Unknown",
+        "CLASSIC HOME LOAN VARIABLE 60-80 LVR PI, Cairns bank, Comparison rate 6.00%, Advertised rate 6.79% · Variable · Principa",
+        "Variable · Cairns · CLASSIC HOME LOAN VARIABLE 60-80 LVR PI",
+        "Save, CLASSIC HOME LOAN VARIABLE 60-80 LVR PI, Cairns bank, Comparison rate 6.00%",
+        "View MoveBank · History · Freshness · Unknown",
+        "Owner Occupier P&I No Offset Mortgage, MoveBank, Comparison rate 6.15%, Advertised rate 6.29% · Variable · Principal & i"
+      ],
+      "route": "/browse",
+      "intentMs": 3662
+    },
+    {
+      "n": 3,
+      "name": "browse",
+      "slug": "003-browse",
+      "settleMs": 16,
+      "keyboardBounds": null,
+      "keyboardMeasurement": "measured",
+      "settleTimedOut": false,
+      "responseMs": 1999,
+      "responseLowerBoundMs": 0,
+      "firstContentMs": 2000,
+      "waitedMs": 6367,
+      "deviceDay": "2026-12-16",
+      "dumpMs": 2016,
+      "alive": true,
+      "frames": {
+        "frames": 0,
+        "janky": 0,
+        "p50": 4950,
+        "p90": 4950,
+        "p99": 4950
+      },
+      "memKb": 531793,
+      "log": {
+        "errors": [],
+        "warnings": 0
+      },
+      "visible": [
+        "Rates",
+        "Account",
+        "Home loans",
+        "Home loans",
+        "Savings",
+        "Savings",
+        "Term deposits",
+        "Term deposits",
+        "Observed: 17 Dec 2026 · Partial",
+        "Changes · Market",
+        "Changes",
+        "Search",
+        "Temporary filters",
+        "Filter",
+        "Sort · Comparison rate",
+        "Comparison",
+        "Compare",
+        "Compare",
+        "Lenders",
+        "Lenders",
+        "Search actions",
+        "More",
+        "Rate range · Comparison rate · 6.19% – 10.47% · 183 rates · Unavailable 13 · Unverified 1,014",
+        "Comparison rate · 183 / 1,210",
+        "6.19% – 10.47%",
+        "Unverified · 1,014",
+        "Edit",
+        "Edit",
+        "Owner occupied",
+        "Owner occupied",
+        "Principal & interest",
+        "Principal & interest",
+        "View Cairns bank · History · Freshness · Unknown",
+        "CLASSIC HOME LOAN VARIABLE 60-80 LVR PI, Cairns bank, Comparison rate 6.00%, Advertised rate 6.79% · Variable · Principa",
+        "Variable · Cairns · CLASSIC HOME LOAN VARIABLE 60-80 LVR PI",
+        "Save, CLASSIC HOME LOAN VARIABLE 60-80 LVR PI, Cairns bank, Comparison rate 6.00%",
+        "View MoveBank · History · Freshness · Unknown",
+        "Owner Occupier P&I No Offset Mortgage, MoveBank, Comparison rate 6.15%, Advertised rate 6.29% · Variable · Principal & i"
+      ]
+    },
+    {
+      "n": 4,
+      "name": "watchlist-seed-open",
+      "slug": "004-watchlist-seed-open",
+      "settleMs": 14,
+      "keyboardBounds": null,
+      "keyboardMeasurement": "measured",
+      "settleTimedOut": false,
+      "responseLowerBoundMs": 4371,
+      "waitedMs": 6397,
+      "deviceDay": "2026-12-16",
+      "dumpMs": 2027,
+      "alive": true,
+      "frames": {
+        "frames": 0,
+        "janky": 0,
+        "p50": 4950,
+        "p90": 4950,
+        "p99": 4950
+      },
+      "memKb": 619533,
+      "log": {
+        "errors": [],
+        "warnings": 5
+      },
+      "visible": [
+        "Rates",
+        "Account",
+        "Home loans",
+        "Home loans",
+        "Savings",
+        "Savings",
+        "Term deposits",
+        "Term deposits",
+        "Observed: 17 Dec 2026 · Partial",
+        "Changes · Market",
+        "Changes",
+        "Search",
+        "Temporary filters",
+        "Filter",
+        "Sort · Comparison rate",
+        "Comparison",
+        "Compare",
+        "Compare",
+        "Lenders",
+        "Lenders",
+        "Search actions",
+        "More",
+        "Rate range · Comparison rate · 6.19% – 10.47% · 183 rates · Unavailable 13 · Unverified 1,014",
+        "Comparison rate · 183 / 1,210",
+        "6.19% – 10.47%",
+        "Unverified · 1,014",
+        "Edit",
+        "Edit",
+        "Owner occupied",
+        "Owner occupied",
+        "Principal & interest",
+        "Principal & interest",
+        "View Cairns bank · History · Freshness · Unknown",
+        "CLASSIC HOME LOAN VARIABLE 60-80 LVR PI, Cairns bank, Comparison rate 6.00%, Advertised rate 6.79% · Variable · Principa",
+        "Variable · Cairns · CLASSIC HOME LOAN VARIABLE 60-80 LVR PI",
+        "Save, CLASSIC HOME LOAN VARIABLE 60-80 LVR PI, Cairns bank, Comparison rate 6.00%",
+        "View MoveBank · History · Freshness · Unknown",
+        "Owner Occupier P&I No Offset Mortgage, MoveBank, Comparison rate 6.15%, Advertised rate 6.29% · Variable · Principal & i"
+      ],
+      "route": "/browse",
+      "intentMs": 2446
+    },
+    {
+      "n": 5,
+      "name": "watchlist-seed-1",
+      "slug": "005-watchlist-seed-1",
+      "settleMs": 32,
+      "keyboardBounds": null,
+      "keyboardMeasurement": "measured",
+      "settleTimedOut": false,
+      "responseMs": 2283,
+      "responseLowerBoundMs": 0,
+      "waitedMs": 6558,
+      "deviceDay": "2026-12-16",
+      "dumpMs": 2075,
+      "alive": true,
+      "frames": {
+        "frames": 18,
+        "janky": 14,
+        "p50": 48,
+        "p90": 73,
+        "p99": 101
+      },
+      "memKb": 651434,
+      "log": {
+        "errors": [],
+        "warnings": 2
+      },
+      "visible": [
+        "Enable alerts",
+        "Cairns bank · CLASSIC HOME LOAN VARIABLE 60-80 LVR PI",
+        "NOT NOW",
+        "ALERTS ON"
+      ],
+      "tapped": "Save, CLASSIC HOME LOAN VARIABLE 60-80 LVR PI, Cairns bank, Comparison rate 6.00%",
+      "at": [
+        640,
+        1077
+      ]
+    },
+    {
+      "n": 6,
+      "name": "watchlist-seed-2",
+      "slug": "006-watchlist-seed-2",
+      "settleMs": 10,
+      "keyboardBounds": null,
+      "keyboardMeasurement": "measured",
+      "settleTimedOut": false,
+      "responseLowerBoundMs": 4270,
+      "waitedMs": 6228,
+      "deviceDay": "2026-12-16",
+      "dumpMs": 1972,
+      "alive": true,
+      "frames": {
+        "frames": 0,
+        "janky": 0,
+        "p50": 4950,
+        "p90": 4950,
+        "p99": 4950
+      },
+      "memKb": 651705,
+      "log": {
+        "errors": [],
+        "warnings": 0
+      },
+      "visible": [
+        "Enable alerts",
+        "Cairns bank · CLASSIC HOME LOAN VARIABLE 60-80 LVR PI",
+        "NOT NOW",
+        "ALERTS ON"
+      ],
+      "error": "not found: {\"contains\":\"Save,\",\"clickable\":true,\"enabled\":true}"
+    },
+    {
+      "n": 7,
+      "name": "watchlist-open",
+      "slug": "007-watchlist-open",
+      "settleMs": 10,
+      "keyboardBounds": null,
+      "keyboardMeasurement": "measured",
+      "settleTimedOut": false,
+      "responseLowerBoundMs": 4262,
+      "waitedMs": 6222,
+      "deviceDay": "2026-12-16",
+      "dumpMs": 1970,
+      "alive": true,
+      "frames": {
+        "frames": 17,
+        "janky": 11,
+        "p50": 32,
+        "p90": 81,
+        "p99": 109
+      },
+      "memKb": 641347,
+      "log": {
+        "errors": [],
+        "warnings": 8
+      },
+      "visible": [
+        "Enable alerts",
+        "Cairns bank · CLASSIC HOME LOAN VARIABLE 60-80 LVR PI",
+        "NOT NOW",
+        "ALERTS ON"
+      ],
+      "route": "/watchlist",
+      "intentMs": 2431
+    },
+    {
+      "n": 8,
+      "name": "watchlist-tap-1",
+      "slug": "008-watchlist-tap-1",
+      "settleMs": 11,
+      "keyboardBounds": null,
+      "keyboardMeasurement": "measured",
+      "settleTimedOut": false,
+      "responseLowerBoundMs": 4339,
+      "waitedMs": 6316,
+      "deviceDay": "2026-12-16",
+      "dumpMs": 2001,
+      "alive": true,
+      "frames": {
+        "frames": 0,
+        "janky": 0,
+        "p50": 4950,
+        "p90": 4950,
+        "p99": 4950
+      },
+      "memKb": 650258,
+      "log": {
+        "errors": [],
+        "warnings": 0
+      },
+      "visible": [
+        "Enable alerts",
+        "Cairns bank · CLASSIC HOME LOAN VARIABLE 60-80 LVR PI",
+        "NOT NOW",
+        "ALERTS ON"
+      ],
+      "error": "not found: {\"label\":\"Compare\"}"
+    },
+    {
+      "n": 9,
+      "name": "watchlist",
+      "slug": "009-watchlist",
+      "settleMs": 11,
+      "keyboardBounds": null,
+      "keyboardMeasurement": "measured",
+      "settleTimedOut": false,
+      "responseLowerBoundMs": 4238,
+      "waitedMs": 9103,
+      "deviceDay": "2026-12-16",
+      "dumpMs": 1969,
+      "alive": true,
+      "frames": {
+        "frames": 0,
+        "janky": 0,
+        "p50": 4950,
+        "p90": 4950,
+        "p99": 4950
+      },
+      "memKb": 639114,
+      "log": {
+        "errors": [],
+        "warnings": 0
+      },
+      "visible": [
+        "Enable alerts",
+        "Cairns bank · CLASSIC HOME LOAN VARIABLE 60-80 LVR PI",
+        "NOT NOW",
+        "ALERTS ON"
+      ],
+      "error": "timeout waiting for {\"label\":\"Done\",\"clickable\":true,\"enabled\":true}"
+    },
+    {
+      "n": 10,
+      "name": "research-policy-path-open",
+      "slug": "010-research-policy-path-open",
+      "settleMs": 10,
+      "keyboardBounds": null,
+      "keyboardMeasurement": "measured",
+      "settleTimedOut": false,
+      "responseLowerBoundMs": 4248,
+      "waitedMs": 6227,
+      "deviceDay": "2026-12-16",
+      "dumpMs": 1972,
+      "alive": true,
+      "frames": {
+        "frames": 27,
+        "janky": 22,
+        "p50": 53,
+        "p90": 93,
+        "p99": 150
+      },
+      "memKb": 655787,
+      "log": {
+        "errors": [],
+        "warnings": 13
+      },
+      "visible": [
+        "Enable alerts",
+        "Cairns bank · CLASSIC HOME LOAN VARIABLE 60-80 LVR PI",
+        "NOT NOW",
+        "ALERTS ON"
+      ],
+      "route": "/research",
+      "intentMs": 2509
+    },
+    {
+      "n": 11,
+      "name": "research-policy-path-tap-1",
+      "slug": "011-research-policy-path-tap-1",
+      "settleMs": 11,
+      "keyboardBounds": null,
+      "keyboardMeasurement": "measured",
+      "settleTimedOut": false,
+      "responseLowerBoundMs": 4223,
+      "waitedMs": 6184,
+      "deviceDay": "2026-12-16",
+      "dumpMs": 1957,
+      "alive": true,
+      "frames": {
+        "frames": 0,
+        "janky": 0,
+        "p50": 4950,
+        "p90": 4950,
+        "p99": 4950
+      },
+      "memKb": 651095,
+      "log": {
+        "errors": [],
+        "warnings": 1
+      },
+      "visible": [
+        "Enable alerts",
+        "Cairns bank · CLASSIC HOME LOAN VARIABLE 60-80 LVR PI",
+        "NOT NOW",
+        "ALERTS ON"
+      ],
+      "error": "not found: {\"label\":\"Show Economy\"}"
+    },
+    {
+      "n": 12,
+      "name": "research-policy-path-tap-2",
+      "slug": "012-research-policy-path-tap-2",
+      "settleMs": 11,
+      "keyboardBounds": null,
+      "keyboardMeasurement": "measured",
+      "settleTimedOut": false,
+      "responseLowerBoundMs": 4220,
+      "waitedMs": 6194,
+      "deviceDay": "2026-12-16",
+      "dumpMs": 1961,
+      "alive": true,
+      "frames": {
+        "frames": 0,
+        "janky": 0,
+        "p50": 4950,
+        "p90": 4950,
+        "p99": 4950
+      },
+      "memKb": 651028,
+      "log": {
+        "errors": [],
+        "warnings": 0
+      },
+      "visible": [
+        "Enable alerts",
+        "Cairns bank · CLASSIC HOME LOAN VARIABLE 60-80 LVR PI",
+        "NOT NOW",
+        "ALERTS ON"
+      ],
+      "error": "not found: {\"label\":\"Previous date\"}"
+    },
+    {
+      "n": 13,
+      "name": "research-policy-path",
+      "slug": "013-research-policy-path",
+      "settleMs": 12,
+      "keyboardBounds": null,
+      "keyboardMeasurement": "measured",
+      "settleTimedOut": false,
+      "responseLowerBoundMs": 4241,
+      "waitedMs": 9057,
+      "deviceDay": "2026-12-16",
+      "dumpMs": 1971,
+      "alive": true,
+      "frames": {
+        "frames": 0,
+        "janky": 0,
+        "p50": 4950,
+        "p90": 4950,
+        "p99": 4950
+      },
+      "memKb": 650524,
+      "log": {
+        "errors": [],
+        "warnings": 0
+      },
+      "visible": [
+        "Enable alerts",
+        "Cairns bank · CLASSIC HOME LOAN VARIABLE 60-80 LVR PI",
+        "NOT NOW",
+        "ALERTS ON"
+      ],
+      "error": "timeout waiting for {\"label\":\"Previous date\",\"clickable\":true,\"enabled\":true}"
+    },
+    {
+      "n": 14,
+      "name": "product-disclosures-open",
+      "slug": "014-product-disclosures-open",
+      "settleMs": 12,
+      "keyboardBounds": null,
+      "keyboardMeasurement": "measured",
+      "settleTimedOut": false,
+      "responseLowerBoundMs": 4235,
+      "waitedMs": 6197,
+      "deviceDay": "2026-12-16",
+      "dumpMs": 1961,
+      "alive": true,
+      "frames": {
+        "frames": 22,
+        "janky": 14,
+        "p50": 48,
+        "p90": 93,
+        "p99": 133
+      },
+      "memKb": 672855,
+      "log": {
+        "errors": [],
+        "warnings": 14
+      },
+      "visible": [
+        "Enable alerts",
+        "Cairns bank · CLASSIC HOME LOAN VARIABLE 60-80 LVR PI",
+        "NOT NOW",
+        "ALERTS ON"
+      ],
+      "route": "/product/360%20MMS%7CEasy_Refinance_Plus%7CRESIDENTIAL_MORTGAGES%7CEasy_Refinance_Plus",
+      "intentMs": 2516
+    },
+    {
+      "n": 15,
+      "name": "product-disclosures",
+      "slug": "015-product-disclosures",
+      "settleMs": 688,
+      "keyboardBounds": null,
+      "keyboardMeasurement": "measured",
+      "settleTimedOut": false,
+      "responseLowerBoundMs": 4991,
+      "waitedMs": 6953,
+      "deviceDay": "2026-12-16",
+      "dumpMs": 1988,
+      "alive": true,
+      "frames": {
+        "frames": 0,
+        "janky": 0,
+        "p50": 4950,
+        "p90": 4950,
+        "p99": 4950
+      },
+      "memKb": 663575,
+      "log": {
+        "errors": [],
+        "warnings": 1
+      },
+      "visible": [
+        "Enable alerts",
+        "Cairns bank · CLASSIC HOME LOAN VARIABLE 60-80 LVR PI",
+        "NOT NOW",
+        "ALERTS ON"
+      ]
+    },
+    {
+      "n": 16,
+      "name": "published-savings-open",
+      "slug": "016-published-savings-open",
+      "settleMs": 12,
+      "keyboardBounds": null,
+      "keyboardMeasurement": "measured",
+      "settleTimedOut": false,
+      "responseLowerBoundMs": 4276,
+      "waitedMs": 6237,
+      "deviceDay": "2026-12-16",
+      "dumpMs": 1975,
+      "alive": true,
+      "frames": {
+        "frames": 27,
+        "janky": 19,
+        "p50": 57,
+        "p90": 113,
+        "p99": 133
+      },
+      "memKb": 688251,
+      "log": {
+        "errors": [],
+        "warnings": 12
+      },
+      "visible": [
+        "Enable alerts",
+        "Cairns bank · CLASSIC HOME LOAN VARIABLE 60-80 LVR PI",
+        "NOT NOW",
+        "ALERTS ON"
+      ],
+      "route": "/catalogue?view=tiers&section=Savings",
+      "intentMs": 2748
+    },
+    {
+      "n": 17,
+      "name": "published-savings",
+      "slug": "017-published-savings",
+      "settleMs": 13,
+      "keyboardBounds": null,
+      "keyboardMeasurement": "measured",
+      "settleTimedOut": false,
+      "responseMs": 1989,
+      "responseLowerBoundMs": 0,
+      "waitedMs": 6265,
+      "deviceDay": "2026-12-16",
+      "dumpMs": 1984,
+      "alive": true,
+      "frames": {
+        "frames": 0,
+        "janky": 0,
+        "p50": 4950,
+        "p90": 4950,
+        "p99": 4950
+      },
+      "memKb": 681987,
+      "log": {
+        "errors": [],
+        "warnings": 0
+      },
+      "visible": [
+        "Enable alerts",
+        "Cairns bank · CLASSIC HOME LOAN VARIABLE 60-80 LVR PI",
+        "NOT NOW",
+        "ALERTS ON"
+      ]
+    },
+    {
+      "n": 18,
+      "name": "published-td-open",
+      "slug": "018-published-td-open",
+      "settleMs": 12,
+      "keyboardBounds": null,
+      "keyboardMeasurement": "measured",
+      "settleTimedOut": false,
+      "responseLowerBoundMs": 4268,
+      "waitedMs": 6301,
+      "deviceDay": "2026-12-16",
+      "dumpMs": 1996,
+      "alive": true,
+      "frames": {
+        "frames": 21,
+        "janky": 12,
+        "p50": 27,
+        "p90": 61,
+        "p99": 93
+      },
+      "memKb": 696731,
+      "log": {
+        "errors": [],
+        "warnings": 5
+      },
+      "visible": [
+        "Enable alerts",
+        "Cairns bank · CLASSIC HOME LOAN VARIABLE 60-80 LVR PI",
+        "NOT NOW",
+        "ALERTS ON"
+      ],
+      "route": "/catalogue?view=published&section=TD",
+      "intentMs": 2472
+    },
+    {
+      "n": 19,
+      "name": "published-td",
+      "slug": "019-published-td",
+      "settleMs": 13,
+      "keyboardBounds": null,
+      "keyboardMeasurement": "measured",
+      "settleTimedOut": false,
+      "responseMs": 1999,
+      "responseLowerBoundMs": 0,
+      "waitedMs": 6244,
+      "deviceDay": "2026-12-16",
+      "dumpMs": 1976,
+      "alive": true,
+      "frames": {
+        "frames": 0,
+        "janky": 0,
+        "p50": 4950,
+        "p90": 4950,
+        "p99": 4950
+      },
+      "memKb": 691283,
+      "log": {
+        "errors": [],
+        "warnings": 0
+      },
+      "visible": [
+        "Enable alerts",
+        "Cairns bank · CLASSIC HOME LOAN VARIABLE 60-80 LVR PI",
+        "NOT NOW",
+        "ALERTS ON"
+      ]
+    },
+    {
+      "n": 20,
+      "name": "save-alert-open",
+      "slug": "020-save-alert-open",
+      "settleMs": 12,
+      "keyboardBounds": null,
+      "keyboardMeasurement": "measured",
+      "settleTimedOut": false,
+      "responseLowerBoundMs": 4254,
+      "waitedMs": 6229,
+      "deviceDay": "2026-12-16",
+      "dumpMs": 1972,
+      "alive": true,
+      "frames": {
+        "frames": 26,
+        "janky": 21,
+        "p50": 65,
+        "p90": 117,
+        "p99": 129
+      },
+      "memKb": 704307,
+      "log": {
+        "errors": [],
+        "warnings": 6
+      },
+      "visible": [
+        "Enable alerts",
+        "Cairns bank · CLASSIC HOME LOAN VARIABLE 60-80 LVR PI",
+        "NOT NOW",
+        "ALERTS ON"
+      ],
+      "route": "/browse",
+      "intentMs": 2962
+    },
+    {
+      "n": 21,
+      "name": "save-alert-tap-contains",
+      "slug": "021-save-alert-tap-contains",
+      "settleMs": 11,
+      "keyboardBounds": null,
+      "keyboardMeasurement": "measured",
+      "settleTimedOut": false,
+      "responseLowerBoundMs": 4256,
+      "waitedMs": 6207,
+      "deviceDay": "2026-12-16",
+      "dumpMs": 1965,
+      "alive": true,
+      "frames": {
+        "frames": 0,
+        "janky": 0,
+        "p50": 4950,
+        "p90": 4950,
+        "p99": 4950
+      },
+      "memKb": 694007,
+      "log": {
+        "errors": [],
+        "warnings": 1
+      },
+      "visible": [
+        "Enable alerts",
+        "Cairns bank · CLASSIC HOME LOAN VARIABLE 60-80 LVR PI",
+        "NOT NOW",
+        "ALERTS ON"
+      ],
+      "error": "not found: {\"contains\":\"Save,\",\"clickable\":true,\"enabled\":true}"
+    },
+    {
+      "n": 22,
+      "name": "save-alert",
+      "slug": "022-save-alert",
+      "settleMs": 11,
+      "keyboardBounds": null,
+      "keyboardMeasurement": "measured",
+      "settleTimedOut": false,
+      "responseLowerBoundMs": 4234,
+      "waitedMs": 9078,
+      "deviceDay": "2026-12-16",
+      "dumpMs": 1958,
+      "alive": true,
+      "frames": {
+        "frames": 0,
+        "janky": 0,
+        "p50": 4950,
+        "p90": 4950,
+        "p99": 4950
+      },
+      "memKb": 693919,
+      "log": {
+        "errors": [],
+        "warnings": 0
+      },
+      "visible": [
+        "Enable alerts",
+        "Cairns bank · CLASSIC HOME LOAN VARIABLE 60-80 LVR PI",
+        "NOT NOW",
+        "ALERTS ON"
+      ],
+      "error": "timeout waiting for {\"label\":\"Enable alerts\",\"clickable\":true,\"enabled\":true}"
+    },
+    {
+      "n": 23,
+      "name": "filtered-lender-mortgages-open",
+      "slug": "023-filtered-lender-mortgages-open",
+      "settleMs": 14,
+      "keyboardBounds": null,
+      "keyboardMeasurement": "measured",
+      "settleTimedOut": false,
+      "responseLowerBoundMs": 4322,
+      "waitedMs": 6291,
+      "deviceDay": "2026-12-16",
+      "dumpMs": 1992,
+      "alive": true,
+      "frames": {
+        "frames": 23,
+        "janky": 16,
+        "p50": 42,
+        "p90": 77,
+        "p99": 81
+      },
+      "memKb": 666888,
+      "log": {
+        "errors": [],
+        "warnings": 15
+      },
+      "visible": [
+        "Enable alerts",
+        "Cairns bank · CLASSIC HOME LOAN VARIABLE 60-80 LVR PI",
+        "NOT NOW",
+        "ALERTS ON"
+      ],
+      "route": "/bank/UniBank?section=Mortgage",
+      "intentMs": 2498
+    },
+    {
+      "n": 24,
+      "name": "filtered-lender-mortgages",
+      "slug": "024-filtered-lender-mortgages",
+      "settleMs": 683,
+      "keyboardBounds": null,
+      "keyboardMeasurement": "measured",
+      "settleTimedOut": false,
+      "responseLowerBoundMs": 4922,
+      "waitedMs": 6870,
+      "deviceDay": "2026-12-16",
+      "dumpMs": 1962,
+      "alive": true,
+      "frames": {
+        "frames": 0,
+        "janky": 0,
+        "p50": 4950,
+        "p90": 4950,
+        "p99": 4950
+      },
+      "memKb": 658728,
+      "log": {
+        "errors": [],
+        "warnings": 1
+      },
+      "visible": [
+        "Enable alerts",
+        "Cairns bank · CLASSIC HOME LOAN VARIABLE 60-80 LVR PI",
+        "NOT NOW",
+        "ALERTS ON"
+      ]
+    },
+    {
+      "n": 25,
+      "name": "projections-open",
+      "slug": "025-projections-open",
+      "settleMs": 11,
+      "keyboardBounds": null,
+      "keyboardMeasurement": "measured",
+      "settleTimedOut": false,
+      "responseLowerBoundMs": 4236,
+      "waitedMs": 6191,
+      "deviceDay": "2026-12-16",
+      "dumpMs": 1960,
+      "alive": true,
+      "frames": {
+        "frames": 25,
+        "janky": 19,
+        "p50": 48,
+        "p90": 69,
+        "p99": 97
+      },
+      "memKb": 666125,
+      "log": {
+        "errors": [],
+        "warnings": 19
+      },
+      "visible": [
+        "Enable alerts",
+        "Cairns bank · CLASSIC HOME LOAN VARIABLE 60-80 LVR PI",
+        "NOT NOW",
+        "ALERTS ON"
+      ],
+      "route": "/projections",
+      "intentMs": 2490
+    },
+    {
+      "n": 26,
+      "name": "projections",
+      "slug": "026-projections",
+      "settleMs": 689,
+      "keyboardBounds": null,
+      "keyboardMeasurement": "measured",
+      "settleTimedOut": false,
+      "responseLowerBoundMs": 4947,
+      "waitedMs": 6917,
+      "deviceDay": "2026-12-16",
+      "dumpMs": 1976,
+      "alive": true,
+      "frames": {
+        "frames": 0,
+        "janky": 0,
+        "p50": 4950,
+        "p90": 4950,
+        "p99": 4950
+      },
+      "memKb": 656125,
+      "log": {
+        "errors": [],
+        "warnings": 0
+      },
+      "visible": [
+        "Enable alerts",
+        "Cairns bank · CLASSIC HOME LOAN VARIABLE 60-80 LVR PI",
+        "NOT NOW",
+        "ALERTS ON"
+      ]
+    },
+    {
+      "n": 27,
+      "name": "product-facts-open",
+      "slug": "027-product-facts-open",
+      "settleMs": 11,
+      "keyboardBounds": null,
+      "keyboardMeasurement": "measured",
+      "settleTimedOut": false,
+      "responseLowerBoundMs": 4283,
+      "waitedMs": 6259,
+      "deviceDay": "2026-12-16",
+      "dumpMs": 1982,
+      "alive": true,
+      "frames": {
+        "frames": 23,
+        "janky": 20,
+        "p50": 46,
+        "p90": 85,
+        "p99": 133
+      },
+      "memKb": 669097,
+      "log": {
+        "errors": [],
+        "warnings": 14
+      },
+      "visible": [
+        "Enable alerts",
+        "Cairns bank · CLASSIC HOME LOAN VARIABLE 60-80 LVR PI",
+        "NOT NOW",
+        "ALERTS ON"
+      ],
+      "route": "/product/Traditional%20Credit%20Union%7CTCU001%7CTRANS_AND_SAVINGS_ACCOUNTS%7CS1%20Everyday%20Account?ri=2",
+      "intentMs": 2550
+    },
+    {
+      "n": 28,
+      "name": "product-facts",
+      "slug": "028-product-facts",
+      "settleMs": 679,
+      "keyboardBounds": null,
+      "keyboardMeasurement": "measured",
+      "settleTimedOut": false,
+      "responseLowerBoundMs": 4903,
+      "waitedMs": 6904,
+      "deviceDay": "2026-12-16",
+      "dumpMs": 1974,
+      "alive": true,
+      "frames": {
+        "frames": 0,
+        "janky": 0,
+        "p50": 4950,
+        "p90": 4950,
+        "p99": 4950
+      },
+      "memKb": 664525,
+      "log": {
+        "errors": [],
+        "warnings": 1
+      },
+      "visible": [
+        "Enable alerts",
+        "Cairns bank · CLASSIC HOME LOAN VARIABLE 60-80 LVR PI",
+        "NOT NOW",
+        "ALERTS ON"
+      ]
+    },
+    {
+      "n": 29,
+      "name": "rba-open",
+      "slug": "029-rba-open",
+      "settleMs": 12,
+      "keyboardBounds": null,
+      "keyboardMeasurement": "measured",
+      "settleTimedOut": false,
+      "responseLowerBoundMs": 4229,
+      "waitedMs": 6202,
+      "deviceDay": "2026-12-16",
+      "dumpMs": 1963,
+      "alive": true,
+      "frames": {
+        "frames": 19,
+        "janky": 10,
+        "p50": 42,
+        "p90": 97,
+        "p99": 109
+      },
+      "memKb": 685539,
+      "log": {
+        "errors": [],
+        "warnings": 12
+      },
+      "visible": [
+        "Enable alerts",
+        "Cairns bank · CLASSIC HOME LOAN VARIABLE 60-80 LVR PI",
+        "NOT NOW",
+        "ALERTS ON"
+      ],
+      "route": "/rba",
+      "intentMs": 2396
+    },
+    {
+      "n": 30,
+      "name": "rba",
+      "slug": "030-rba",
+      "settleMs": 12,
+      "keyboardBounds": null,
+      "keyboardMeasurement": "measured",
+      "settleTimedOut": false,
+      "responseMs": 2047,
+      "responseLowerBoundMs": 0,
+      "waitedMs": 6304,
+      "deviceDay": "2026-12-16",
+      "dumpMs": 1997,
+      "alive": true,
+      "frames": {
+        "frames": 0,
+        "janky": 0,
+        "p50": 4950,
+        "p90": 4950,
+        "p99": 4950
+      },
+      "memKb": 675963,
+      "log": {
+        "errors": [],
+        "warnings": 0
+      },
+      "visible": [
+        "Enable alerts",
+        "Cairns bank · CLASSIC HOME LOAN VARIABLE 60-80 LVR PI",
+        "NOT NOW",
+        "ALERTS ON"
+      ]
+    },
+    {
+      "n": 31,
+      "name": "market-open",
+      "slug": "031-market-open",
+      "settleMs": 11,
+      "keyboardBounds": null,
+      "keyboardMeasurement": "measured",
+      "settleTimedOut": false,
+      "responseLowerBoundMs": 4252,
+      "waitedMs": 6222,
+      "deviceDay": "2026-12-16",
+      "dumpMs": 1970,
+      "alive": true,
+      "frames": {
+        "frames": 18,
+        "janky": 11,
+        "p50": 34,
+        "p90": 81,
+        "p99": 89
+      },
+      "memKb": 679635,
+      "log": {
+        "errors": [
+          "12-16 15:45:53.618 E/ReactNativeJS( 5173): [AR error] app-update: check failed: APK manifest request timed out after 5000 ms",
+          "12-16 15:45:53.619 E/unknown:ReactNative( 5173): ?anon_0_@1:2810287",
+          "12-16 15:45:53.619 E/unknown:ReactNative( 5173): SyntheticError@1:165175",
+          "12-16 15:45:53.619 E/unknown:ReactNative( 5173): Wrapper@1:165690",
+          "12-16 15:45:53.619 E/unknown:ReactNative( 5173): _callSuper@1:150554",
+          "12-16 15:45:53.619 E/unknown:ReactNative( 5173): _construct@1:166038",
+          "12-16 15:45:53.619 E/unknown:ReactNative( 5173): _next@1:597175",
+          "12-16 15:45:53.619 E/unknown:ReactNative( 5173): append@1:866252",
+          "12-16 15:45:53.619 E/unknown:ReactNative( 5173): asyncGeneratorStep@1:596917",
+          "12-16 15:45:53.619 E/unknown:ReactNative( 5173): console.error: [AR error] app-update: check failed: APK manifest request timed out after 5000 ms, stack:",
+          "12-16 15:45:53.619 E/unknown:ReactNative( 5173): error@1:884085",
+          "12-16 15:45:53.619 E/unknown:ReactNative( 5173): mirrorToConsole@1:866012",
+          "12-16 15:45:53.619 E/unknown:ReactNative( 5173): reactConsoleErrorHandler@1:164740"
+        ],
+        "warnings": 6
+      },
+      "visible": [
+        "Enable alerts",
+        "Cairns bank · CLASSIC HOME LOAN VARIABLE 60-80 LVR PI",
+        "NOT NOW",
+        "ALERTS ON"
+      ],
+      "route": "/market",
+      "intentMs": 2388
+    },
+    {
+      "n": 32,
+      "name": "market",
+      "slug": "032-market",
+      "settleMs": 11,
+      "keyboardBounds": null,
+      "keyboardMeasurement": "measured",
+      "settleTimedOut": false,
+      "responseLowerBoundMs": 4212,
+      "waitedMs": 9063,
+      "deviceDay": "2026-12-16",
+      "dumpMs": 1950,
+      "alive": true,
+      "frames": {
+        "frames": 0,
+        "janky": 0,
+        "p50": 4950,
+        "p90": 4950,
+        "p99": 4950
+      },
+      "memKb": 673724,
+      "log": {
+        "errors": [],
+        "warnings": 1
+      },
+      "visible": [
+        "Enable alerts",
+        "Cairns bank · CLASSIC HOME LOAN VARIABLE 60-80 LVR PI",
+        "NOT NOW",
+        "ALERTS ON"
+      ],
+      "error": "timeout waiting for {\"label\":\"Bank response\"}"
+    },
+    {
+      "n": 33,
+      "name": "rba-response-open",
+      "slug": "033-rba-response-open",
+      "settleMs": 10,
+      "keyboardBounds": null,
+      "keyboardMeasurement": "measured",
+      "settleTimedOut": false,
+      "responseLowerBoundMs": 4216,
+      "waitedMs": 6161,
+      "deviceDay": "2026-12-16",
+      "dumpMs": 1950,
+      "alive": true,
+      "frames": {
+        "frames": 24,
+        "janky": 17,
+        "p50": 57,
+        "p90": 85,
+        "p99": 117
+      },
+      "memKb": 680491,
+      "log": {
+        "errors": [
+          "12-16 15:46:18.051 E/ReactNativeJS( 5173): [AR error] app-update: check failed: APK manifest request timed out after 5000 ms",
+          "12-16 15:46:18.052 E/unknown:ReactNative( 5173): ?anon_0_@1:2810287",
+          "12-16 15:46:18.052 E/unknown:ReactNative( 5173): SyntheticError@1:165175",
+          "12-16 15:46:18.052 E/unknown:ReactNative( 5173): Wrapper@1:165690",
+          "12-16 15:46:18.052 E/unknown:ReactNative( 5173): _callSuper@1:150554",
+          "12-16 15:46:18.052 E/unknown:ReactNative( 5173): _construct@1:166038",
+          "12-16 15:46:18.052 E/unknown:ReactNative( 5173): _next@1:597175",
+          "12-16 15:46:18.052 E/unknown:ReactNative( 5173): append@1:866252",
+          "12-16 15:46:18.052 E/unknown:ReactNative( 5173): asyncGeneratorStep@1:596917",
+          "12-16 15:46:18.052 E/unknown:ReactNative( 5173): console.error: [AR error] app-update: check failed: APK manifest request timed out after 5000 ms, stack:",
+          "12-16 15:46:18.052 E/unknown:ReactNative( 5173): error@1:884085",
+          "12-16 15:46:18.052 E/unknown:ReactNative( 5173): mirrorToConsole@1:866012",
+          "12-16 15:46:18.052 E/unknown:ReactNative( 5173): reactConsoleErrorHandler@1:164740"
+        ],
+        "warnings": 21
+      },
+      "visible": [
+        "Enable alerts",
+        "Cairns bank · CLASSIC HOME LOAN VARIABLE 60-80 LVR PI",
+        "NOT NOW",
+        "ALERTS ON"
+      ],
+      "route": "/rba-response",
+      "intentMs": 2435
+    },
+    {
+      "n": 34,
+      "name": "rba-response",
+      "slug": "034-rba-response",
+      "settleMs": 12,
+      "keyboardBounds": null,
+      "keyboardMeasurement": "measured",
+      "settleTimedOut": false,
+      "responseMs": 1984,
+      "responseLowerBoundMs": 0,
+      "waitedMs": 6201,
+      "deviceDay": "2026-12-16",
+      "dumpMs": 1963,
+      "alive": true,
+      "frames": {
+        "frames": 0,
+        "janky": 0,
+        "p50": 4950,
+        "p90": 4950,
+        "p99": 4950
+      },
+      "memKb": 672683,
+      "log": {
+        "errors": [],
+        "warnings": 1
+      },
+      "visible": [
+        "Enable alerts",
+        "Cairns bank · CLASSIC HOME LOAN VARIABLE 60-80 LVR PI",
+        "NOT NOW",
+        "ALERTS ON"
+      ]
+    },
+    {
+      "n": 35,
+      "name": "bank-behaviour-open",
+      "slug": "035-bank-behaviour-open",
+      "settleMs": 11,
+      "keyboardBounds": null,
+      "keyboardMeasurement": "measured",
+      "settleTimedOut": false,
+      "responseLowerBoundMs": 4230,
+      "waitedMs": 6172,
+      "deviceDay": "2026-12-16",
+      "dumpMs": 1954,
+      "alive": true,
+      "frames": {
+        "frames": 31,
+        "janky": 22,
+        "p50": 42,
+        "p90": 101,
+        "p99": 133
+      },
+      "memKb": 689075,
+      "log": {
+        "errors": [
+          "12-16 15:46:34.121 E/ReactNativeJS( 5173): [AR error] app-update: check failed: APK manifest request timed out after 5000 ms",
+          "12-16 15:46:34.121 E/unknown:ReactNative( 5173): ?anon_0_@1:2810287",
+          "12-16 15:46:34.121 E/unknown:ReactNative( 5173): SyntheticError@1:165175",
+          "12-16 15:46:34.121 E/unknown:ReactNative( 5173): Wrapper@1:165690",
+          "12-16 15:46:34.121 E/unknown:ReactNative( 5173): _callSuper@1:150554",
+          "12-16 15:46:34.121 E/unknown:ReactNative( 5173): _construct@1:166038",
+          "12-16 15:46:34.121 E/unknown:ReactNative( 5173): _next@1:597175",
+          "12-16 15:46:34.121 E/unknown:ReactNative( 5173): append@1:866252",
+          "12-16 15:46:34.121 E/unknown:ReactNative( 5173): asyncGeneratorStep@1:596917",
+          "12-16 15:46:34.121 E/unknown:ReactNative( 5173): console.error: [AR error] app-update: check failed: APK manifest request timed out after 5000 ms, stack:",
+          "12-16 15:46:34.121 E/unknown:ReactNative( 5173): error@1:884085",
+          "12-16 15:46:34.121 E/unknown:ReactNative( 5173): mirrorToConsole@1:866012",
+          "12-16 15:46:34.121 E/unknown:ReactNative( 5173): reactConsoleErrorHandler@1:164740"
+        ],
+        "warnings": 14
+      },
+      "visible": [
+        "Enable alerts",
+        "Cairns bank · CLASSIC HOME LOAN VARIABLE 60-80 LVR PI",
+        "NOT NOW",
+        "ALERTS ON"
+      ],
+      "route": "/bank-behaviour",
+      "intentMs": 2901
+    },
+    {
+      "n": 36,
+      "name": "bank-behaviour",
+      "slug": "036-bank-behaviour",
+      "settleMs": 12,
+      "keyboardBounds": null,
+      "keyboardMeasurement": "measured",
+      "settleTimedOut": false,
+      "responseMs": 1968,
+      "responseLowerBoundMs": 0,
+      "waitedMs": 6193,
+      "deviceDay": "2026-12-16",
+      "dumpMs": 1960,
+      "alive": true,
+      "frames": {
+        "frames": 0,
+        "janky": 0,
+        "p50": 4950,
+        "p90": 4950,
+        "p99": 4950
+      },
+      "memKb": 684079,
+      "log": {
+        "errors": [],
+        "warnings": 1
+      },
+      "visible": [
+        "Enable alerts",
+        "Cairns bank · CLASSIC HOME LOAN VARIABLE 60-80 LVR PI",
+        "NOT NOW",
+        "ALERTS ON"
+      ]
+    },
+    {
+      "n": 37,
+      "name": "settings-open",
+      "slug": "037-settings-open",
+      "settleMs": 12,
+      "keyboardBounds": null,
+      "keyboardMeasurement": "measured",
+      "settleTimedOut": false,
+      "responseLowerBoundMs": 4274,
+      "waitedMs": 6262,
+      "deviceDay": "2026-12-16",
+      "dumpMs": 1983,
+      "alive": true,
+      "frames": {
+        "frames": 24,
+        "janky": 16,
+        "p50": 42,
+        "p90": 85,
+        "p99": 97
+      },
+      "memKb": 691415,
+      "log": {
+        "errors": [
+          "12-16 15:46:50.651 E/ReactNativeJS( 5173): [AR error] app-update: check failed: APK manifest request timed out after 5000 ms",
+          "12-16 15:46:50.652 E/unknown:ReactNative( 5173): ?anon_0_@1:2810287",
+          "12-16 15:46:50.652 E/unknown:ReactNative( 5173): SyntheticError@1:165175",
+          "12-16 15:46:50.652 E/unknown:ReactNative( 5173): Wrapper@1:165690",
+          "12-16 15:46:50.652 E/unknown:ReactNative( 5173): _callSuper@1:150554",
+          "12-16 15:46:50.652 E/unknown:ReactNative( 5173): _construct@1:166038",
+          "12-16 15:46:50.652 E/unknown:ReactNative( 5173): _next@1:597175",
+          "12-16 15:46:50.652 E/unknown:ReactNative( 5173): append@1:866252",
+          "12-16 15:46:50.652 E/unknown:ReactNative( 5173): asyncGeneratorStep@1:596917",
+          "12-16 15:46:50.652 E/unknown:ReactNative( 5173): console.error: [AR error] app-update: check failed: APK manifest request timed out after 5000 ms, stack:",
+          "12-16 15:46:50.652 E/unknown:ReactNative( 5173): error@1:884085",
+          "12-16 15:46:50.652 E/unknown:ReactNative( 5173): mirrorToConsole@1:866012",
+          "12-16 15:46:50.652 E/unknown:ReactNative( 5173): reactConsoleErrorHandler@1:164740"
+        ],
+        "warnings": 13
+      },
+      "visible": [
+        "Enable alerts",
+        "Cairns bank · CLASSIC HOME LOAN VARIABLE 60-80 LVR PI",
+        "NOT NOW",
+        "ALERTS ON"
+      ],
+      "route": "/settings",
+      "intentMs": 2452
+    },
+    {
+      "n": 38,
+      "name": "settings",
+      "slug": "038-settings",
+      "settleMs": 2696,
+      "keyboardBounds": null,
+      "keyboardMeasurement": "measured",
+      "settleTimedOut": false,
+      "responseLowerBoundMs": 6900,
+      "waitedMs": 8849,
+      "deviceDay": "2026-12-16",
+      "dumpMs": 1951,
+      "alive": true,
+      "frames": {
+        "frames": 0,
+        "janky": 0,
+        "p50": 4950,
+        "p90": 4950,
+        "p99": 4950
+      },
+      "memKb": 687659,
+      "log": {
+        "errors": [],
+        "warnings": 0
+      },
+      "visible": [
+        "Enable alerts",
+        "Cairns bank · CLASSIC HOME LOAN VARIABLE 60-80 LVR PI",
+        "NOT NOW",
+        "ALERTS ON"
+      ]
+    },
+    {
+      "n": 39,
+      "name": "debug-log-open",
+      "slug": "039-debug-log-open",
+      "settleMs": 12,
+      "keyboardBounds": null,
+      "keyboardMeasurement": "measured",
+      "settleTimedOut": false,
+      "responseLowerBoundMs": 4249,
+      "waitedMs": 6202,
+      "deviceDay": "2026-12-16",
+      "dumpMs": 1963,
+      "alive": true,
+      "frames": {
+        "frames": 23,
+        "janky": 15,
+        "p50": 44,
+        "p90": 81,
+        "p99": 93
+      },
+      "memKb": 691851,
+      "log": {
+        "errors": [
+          "12-16 15:47:08.868 E/ReactNativeJS( 5173): [AR error] app-update: check failed: APK manifest request timed out after 5000 ms",
+          "12-16 15:47:08.869 E/unknown:ReactNative( 5173): ?anon_0_@1:2810287",
+          "12-16 15:47:08.869 E/unknown:ReactNative( 5173): SyntheticError@1:165175",
+          "12-16 15:47:08.869 E/unknown:ReactNative( 5173): Wrapper@1:165690",
+          "12-16 15:47:08.869 E/unknown:ReactNative( 5173): _callSuper@1:150554",
+          "12-16 15:47:08.869 E/unknown:ReactNative( 5173): _construct@1:166038",
+          "12-16 15:47:08.869 E/unknown:ReactNative( 5173): _next@1:597175",
+          "12-16 15:47:08.869 E/unknown:ReactNative( 5173): append@1:866252",
+          "12-16 15:47:08.869 E/unknown:ReactNative( 5173): asyncGeneratorStep@1:596917",
+          "12-16 15:47:08.869 E/unknown:ReactNative( 5173): console.error: [AR error] app-update: check failed: APK manifest request timed out after 5000 ms, stack:",
+          "12-16 15:47:08.869 E/unknown:ReactNative( 5173): error@1:884085",
+          "12-16 15:47:08.869 E/unknown:ReactNative( 5173): mirrorToConsole@1:866012",
+          "12-16 15:47:08.869 E/unknown:ReactNative( 5173): reactConsoleErrorHandler@1:164740"
+        ],
+        "warnings": 13
+      },
+      "visible": [
+        "Enable alerts",
+        "Cairns bank · CLASSIC HOME LOAN VARIABLE 60-80 LVR PI",
+        "NOT NOW",
+        "ALERTS ON"
+      ],
+      "route": "/about",
+      "intentMs": 2414
+    },
+    {
+      "n": 40,
+      "name": "debug-log-tap-1",
+      "slug": "040-debug-log-tap-1",
+      "settleMs": 10,
+      "keyboardBounds": null,
+      "keyboardMeasurement": "measured",
+      "settleTimedOut": false,
+      "responseLowerBoundMs": 4204,
+      "waitedMs": 6159,
+      "deviceDay": "2026-12-16",
+      "dumpMs": 1949,
+      "alive": true,
+      "frames": {
+        "frames": 0,
+        "janky": 0,
+        "p50": 4950,
+        "p90": 4950,
+        "p99": 4950
+      },
+      "memKb": 694630,
+      "log": {
+        "errors": [],
+        "warnings": 0
+      },
+      "visible": [
+        "Enable alerts",
+        "Cairns bank · CLASSIC HOME LOAN VARIABLE 60-80 LVR PI",
+        "NOT NOW",
+        "ALERTS ON"
+      ],
+      "error": "not found: {\"label\":\"Diagnostics\"}"
+    },
+    {
+      "n": 41,
+      "name": "debug-log-tap-2",
+      "slug": "041-debug-log-tap-2",
+      "settleMs": 10,
+      "keyboardBounds": null,
+      "keyboardMeasurement": "measured",
+      "settleTimedOut": false,
+      "responseLowerBoundMs": 4211,
+      "waitedMs": 6189,
+      "deviceDay": "2026-12-16",
+      "dumpMs": 1960,
+      "alive": true,
+      "frames": {
+        "frames": 0,
+        "janky": 0,
+        "p50": 4950,
+        "p90": 4950,
+        "p99": 4950
+      },
+      "memKb": 695580,
+      "log": {
+        "errors": [],
+        "warnings": 0
+      },
+      "visible": [
+        "Enable alerts",
+        "Cairns bank · CLASSIC HOME LOAN VARIABLE 60-80 LVR PI",
+        "NOT NOW",
+        "ALERTS ON"
+      ],
+      "error": "not found: {\"label\":\"Debug log\"}"
+    },
+    {
+      "n": 42,
+      "name": "debug-log",
+      "slug": "042-debug-log",
+      "settleMs": 10,
+      "keyboardBounds": null,
+      "keyboardMeasurement": "measured",
+      "settleTimedOut": false,
+      "responseLowerBoundMs": 4207,
+      "waitedMs": 8993,
+      "deviceDay": "2026-12-16",
+      "dumpMs": 1945,
+      "alive": true,
+      "frames": {
+        "frames": 0,
+        "janky": 0,
+        "p50": 4950,
+        "p90": 4950,
+        "p99": 4950
+      },
+      "memKb": 695680,
+      "log": {
+        "errors": [],
+        "warnings": 0
+      },
+      "visible": [
+        "Enable alerts",
+        "Cairns bank · CLASSIC HOME LOAN VARIABLE 60-80 LVR PI",
+        "NOT NOW",
+        "ALERTS ON"
+      ],
+      "error": "timeout waiting for {\"label\":\"Upload and copy link\",\"clickable\":true,\"enabled\":true}"
+    },
+    {
+      "n": 43,
+      "name": "profile-open",
+      "slug": "043-profile-open",
+      "settleMs": 11,
+      "keyboardBounds": null,
+      "keyboardMeasurement": "measured",
+      "settleTimedOut": false,
+      "responseLowerBoundMs": 4180,
+      "waitedMs": 6172,
+      "deviceDay": "2026-12-16",
+      "dumpMs": 1953,
+      "alive": true,
+      "frames": {
+        "frames": 21,
+        "janky": 14,
+        "p50": 36,
+        "p90": 69,
+        "p99": 77
+      },
+      "memKb": 699468,
+      "log": {
+        "errors": [],
+        "warnings": 14
+      },
+      "visible": [
+        "Enable alerts",
+        "Cairns bank · CLASSIC HOME LOAN VARIABLE 60-80 LVR PI",
+        "NOT NOW",
+        "ALERTS ON"
+      ],
+      "route": "/profile",
+      "intentMs": 2405
+    },
+    {
+      "n": 44,
+      "name": "profile-tap-id",
+      "slug": "044-profile-tap-id",
+      "settleMs": 9,
+      "keyboardBounds": null,
+      "keyboardMeasurement": "measured",
+      "settleTimedOut": false,
+      "responseLowerBoundMs": 4170,
+      "waitedMs": 6126,
+      "deviceDay": "2026-12-16",
+      "dumpMs": 1938,
+      "alive": true,
+      "frames": {
+        "frames": 0,
+        "janky": 0,
+        "p50": 4950,
+        "p90": 4950,
+        "p99": 4950
+      },
+      "memKb": 697480,
+      "log": {
+        "errors": [],
+        "warnings": 0
+      },
+      "visible": [
+        "Enable alerts",
+        "Cairns bank · CLASSIC HOME LOAN VARIABLE 60-80 LVR PI",
+        "NOT NOW",
+        "ALERTS ON"
+      ],
+      "error": "not found: {\"id\":\"profile:Savings:accountFeatures:open\",\"clickable\":true}"
+    },
+    {
+      "n": 45,
+      "name": "profile-scroll",
+      "slug": "045-profile-scroll",
+      "settleMs": 2683,
+      "keyboardBounds": null,
+      "keyboardMeasurement": "measured",
+      "settleTimedOut": false,
+      "responseLowerBoundMs": 6867,
+      "waitedMs": 8800,
+      "deviceDay": "2026-12-16",
+      "dumpMs": 1939,
+      "alive": true,
+      "frames": {
+        "frames": 0,
+        "janky": 0,
+        "p50": 4950,
+        "p90": 4950,
+        "p99": 4950
+      },
+      "memKb": 697408,
+      "log": {
+        "errors": [],
+        "warnings": 0
+      },
+      "visible": [
+        "Enable alerts",
+        "Cairns bank · CLASSIC HOME LOAN VARIABLE 60-80 LVR PI",
+        "NOT NOW",
+        "ALERTS ON"
+      ]
+    },
+    {
+      "n": 46,
+      "name": "profile",
+      "slug": "046-profile",
+      "settleMs": 10,
+      "keyboardBounds": null,
+      "keyboardMeasurement": "measured",
+      "settleTimedOut": false,
+      "responseLowerBoundMs": 4166,
+      "waitedMs": 8947,
+      "deviceDay": "2026-12-16",
+      "dumpMs": 1938,
+      "alive": true,
+      "frames": {
+        "frames": 0,
+        "janky": 0,
+        "p50": 4950,
+        "p90": 4950,
+        "p99": 4950
+      },
+      "memKb": 697031,
+      "log": {
+        "errors": [],
+        "warnings": 0
+      },
+      "visible": [
+        "Enable alerts",
+        "Cairns bank · CLASSIC HOME LOAN VARIABLE 60-80 LVR PI",
+        "NOT NOW",
+        "ALERTS ON"
+      ],
+      "error": "timeout waiting for {\"label\":\"PayID\",\"clickable\":true,\"enabled\":true}"
+    },
+    {
+      "n": 47,
+      "name": "product-history-open",
+      "slug": "047-product-history-open",
+      "settleMs": 10,
+      "keyboardBounds": null,
+      "keyboardMeasurement": "measured",
+      "settleTimedOut": false,
+      "responseLowerBoundMs": 4174,
+      "waitedMs": 6114,
+      "deviceDay": "2026-12-16",
+      "dumpMs": 1934,
+      "alive": true,
+      "frames": {
+        "frames": 27,
+        "janky": 19,
+        "p50": 48,
+        "p90": 73,
+        "p99": 101
+      },
+      "memKb": 713872,
+      "log": {
+        "errors": [
+          "12-16 15:50:08.085 E/ReactNativeJS( 5173): [AR error] app-update: check failed: APK manifest request timed out after 5000 ms",
+          "12-16 15:50:08.085 E/unknown:ReactNative( 5173): ?anon_0_@1:2810287",
+          "12-16 15:50:08.085 E/unknown:ReactNative( 5173): SyntheticError@1:165175",
+          "12-16 15:50:08.085 E/unknown:ReactNative( 5173): Wrapper@1:165690",
+          "12-16 15:50:08.085 E/unknown:ReactNative( 5173): _callSuper@1:150554",
+          "12-16 15:50:08.085 E/unknown:ReactNative( 5173): _construct@1:166038",
+          "12-16 15:50:08.085 E/unknown:ReactNative( 5173): _next@1:597175",
+          "12-16 15:50:08.085 E/unknown:ReactNative( 5173): append@1:866252",
+          "12-16 15:50:08.085 E/unknown:ReactNative( 5173): asyncGeneratorStep@1:596917",
+          "12-16 15:50:08.085 E/unknown:ReactNative( 5173): console.error: [AR error] app-update: check failed: APK manifest request timed out after 5000 ms, stack:",
+          "12-16 15:50:08.085 E/unknown:ReactNative( 5173): error@1:884085",
+          "12-16 15:50:08.085 E/unknown:ReactNative( 5173): mirrorToConsole@1:866012",
+          "12-16 15:50:08.085 E/unknown:ReactNative( 5173): reactConsoleErrorHandler@1:164740"
+        ],
+        "warnings": 14
+      },
+      "visible": [
+        "Enable alerts",
+        "Cairns bank · CLASSIC HOME LOAN VARIABLE 60-80 LVR PI",
+        "NOT NOW",
+        "ALERTS ON"
+      ],
+      "route": "/product/Australian%20Military%20Bank%7C3b2158a8-34ee-4cb2-870d-1b741ad6e77e%7CTERM_DEPOSITS%7CIncome%20Plus?ri=10",
+      "intentMs": 2497
+    },
+    {
+      "n": 48,
+      "name": "product-history",
+      "slug": "048-product-history",
+      "settleMs": 10,
+      "keyboardBounds": null,
+      "keyboardMeasurement": "measured",
+      "settleTimedOut": false,
+      "responseLowerBoundMs": 4213,
+      "waitedMs": 9000,
+      "deviceDay": "2026-12-16",
+      "dumpMs": 1952,
+      "alive": true,
+      "frames": {
+        "frames": 0,
+        "janky": 0,
+        "p50": 4950,
+        "p90": 4950,
+        "p99": 4950
+      },
+      "memKb": 709249,
+      "log": {
+        "errors": [],
+        "warnings": 1
+      },
+      "visible": [
+        "Enable alerts",
+        "Cairns bank · CLASSIC HOME LOAN VARIABLE 60-80 LVR PI",
+        "NOT NOW",
+        "ALERTS ON"
+      ],
+      "error": "timeout waiting for {\"contains\":\"5.30% → 5.50%\"}"
+    },
+    {
+      "n": 49,
+      "name": "bank-history-open",
+      "slug": "049-bank-history-open",
+      "settleMs": 10,
+      "keyboardBounds": null,
+      "keyboardMeasurement": "measured",
+      "settleTimedOut": false,
+      "responseLowerBoundMs": 4178,
+      "waitedMs": 6131,
+      "deviceDay": "2026-12-16",
+      "dumpMs": 1940,
+      "alive": true,
+      "frames": {
+        "frames": 65,
+        "janky": 50,
+        "p50": 48,
+        "p90": 97,
+        "p99": 113
+      },
+      "memKb": 792401,
+      "log": {
+        "errors": [],
+        "warnings": 16
+      },
+      "visible": [
+        "Enable alerts",
+        "Cairns bank · CLASSIC HOME LOAN VARIABLE 60-80 LVR PI",
+        "NOT NOW",
+        "ALERTS ON"
+      ],
+      "route": "/bank/ANZ?date=2026-11-28&section=TD",
+      "intentMs": 2902
+    },
+    {
+      "n": 50,
+      "name": "bank-history",
+      "slug": "050-bank-history",
+      "settleMs": 28,
+      "keyboardBounds": null,
+      "keyboardMeasurement": "measured",
+      "settleTimedOut": false,
+      "responseLowerBoundMs": 5337,
+      "waitedMs": 8402,
+      "deviceDay": "2026-12-16",
+      "dumpMs": 2465,
+      "alive": true,
+      "frames": {
+        "frames": 430,
+        "janky": 352,
+        "p50": 73,
+        "p90": 109,
+        "p99": 150
+      },
+      "memKb": 775515,
+      "log": {
+        "errors": [],
+        "warnings": 0
+      },
+      "visible": [
+        "Enable alerts",
+        "Cairns bank · CLASSIC HOME LOAN VARIABLE 60-80 LVR PI",
+        "NOT NOW",
+        "ALERTS ON"
+      ],
+      "error": "timeout waiting for {\"label\":\"Move detail\"}"
+    },
+    {
+      "n": 51,
+      "name": "mortgage-history-open",
+      "slug": "051-mortgage-history-open",
+      "settleMs": 11,
+      "keyboardBounds": null,
+      "keyboardMeasurement": "measured",
+      "settleTimedOut": false,
+      "responseLowerBoundMs": 4205,
+      "waitedMs": 6164,
+      "deviceDay": "2026-12-16",
+      "dumpMs": 1950,
+      "alive": true,
+      "frames": {
+        "frames": 49,
+        "janky": 32,
+        "p50": 57,
+        "p90": 89,
+        "p99": 97
+      },
+      "memKb": 811243,
+      "log": {
+        "errors": [],
+        "warnings": 14
+      },
+      "visible": [
+        "Enable alerts",
+        "Cairns bank · CLASSIC HOME LOAN VARIABLE 60-80 LVR PI",
+        "NOT NOW",
+        "ALERTS ON"
+      ],
+      "route": "/product/Bank%20of%20Queensland%20Limited%7C59906e88-5c03-ee11-8f6e-00224814d330%7CRESIDENTIAL_MORTGAGES%7CClear%20Path%20Variable%20Home%20Loan",
+      "intentMs": 2557
+    },
+    {
+      "n": 52,
+      "name": "mortgage-history-tap-1",
+      "slug": "052-mortgage-history-tap-1",
+      "settleMs": 10,
+      "keyboardBounds": null,
+      "keyboardMeasurement": "measured",
+      "settleTimedOut": false,
+      "responseLowerBoundMs": 4210,
+      "waitedMs": 6165,
+      "deviceDay": "2026-12-16",
+      "dumpMs": 1951,
+      "alive": true,
+      "frames": {
+        "frames": 0,
+        "janky": 0,
+        "p50": 4950,
+        "p90": 4950,
+        "p99": 4950
+      },
+      "memKb": 807634,
+      "log": {
+        "errors": [],
+        "warnings": 0
+      },
+      "visible": [
+        "Enable alerts",
+        "Cairns bank · CLASSIC HOME LOAN VARIABLE 60-80 LVR PI",
+        "NOT NOW",
+        "ALERTS ON"
+      ],
+      "error": "not found: {\"label\":\"30 days\"}"
+    },
+    {
+      "n": 53,
+      "name": "mortgage-history",
+      "slug": "053-mortgage-history",
+      "settleMs": 10,
+      "keyboardBounds": null,
+      "keyboardMeasurement": "measured",
+      "settleTimedOut": false,
+      "responseLowerBoundMs": 4206,
+      "waitedMs": 8974,
+      "deviceDay": "2026-12-16",
+      "dumpMs": 1954,
+      "alive": true,
+      "frames": {
+        "frames": 0,
+        "janky": 0,
+        "p50": 4950,
+        "p90": 4950,
+        "p99": 4950
+      },
+      "memKb": 792690,
+      "log": {
+        "errors": [],
+        "warnings": 0
+      },
+      "visible": [
+        "Enable alerts",
+        "Cairns bank · CLASSIC HOME LOAN VARIABLE 60-80 LVR PI",
+        "NOT NOW",
+        "ALERTS ON"
+      ],
+      "error": "timeout waiting for {\"contains\":\"Observed\"}"
+    }
+  ],
+  "freshness": {
+    "shown": "2026-12-17",
+    "latest": "2026-12-17"
+  }
+}
