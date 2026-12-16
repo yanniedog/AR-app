@@ -1,5 +1,6 @@
 import { useProductCriteria } from '../../src/hooks/useProductCriteria';
 import { ProductDocuments } from '../../src/components/product/ProductDocuments';
+import { DisclosureMap } from '../../src/components/product/DisclosureMap';
 import { ProductPageLinks, ProductWebLink } from '../../src/components/product/ProductPageLink';
 import type { RateRow, SectionKey } from '../../src/types';
 import { useRatesSession } from '../../src/data/ratesSession';
@@ -858,8 +859,6 @@ export default function ProductDetail() {
             <AppText variant="small" color="textMuted">{uiSectionName(section)}</AppText>
           </View>
         </Row>
-        <ProductWebLink />
-
         <View style={{ marginBottom: 16, gap: 4 }}>
           <AppText variant="small" color="textMuted">
             {publishedBalanceRow ? uiLabel('Advertised rate') : publicResolution ? publicRateOriginLabel(publicResolution) : presentation.primaryLabel}
@@ -926,7 +925,10 @@ export default function ProductDetail() {
             onPress={openCalculate}
           />
         </Row>
+        <ProductWebLink />
         <MemoProductSpecs row={row} section={section} productDetails={descriptiveDetail} />
+        {boundRow ? <DisclosureMap key={`${productKey}:disclosures`} context={{ core, manifest, details: detailsPayload, coreIntegrity }}
+          row={boundRow} section={section} attributes={attributeFacts} /> : null}
         {publicCatalogue.status !== 'unavailable' && publicProduct ? (
           <PublicRateEvidence productKey={productKey} row={row} programmeId={requestedProgramme}
             scenario={fromRatesComparison ? scenarioFor(section, row) : undefined} />

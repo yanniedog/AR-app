@@ -1,3 +1,4 @@
+import { consecutiveDays } from '../lib/calendarDate';
 import { deliverRbaAlerts, type RbaAlert } from './rbaDecisionNotificationReceipt';
 import { hasMandatoryRequirements, getMandatoryEligibilityRevision } from './eligibilityGate';
 import * as BackgroundTask from 'expo-background-task';
@@ -8,7 +9,7 @@ import { BACKGROUND_TASK } from '../background/taskNames';
 
 import { SECTIONS, SECTION_ORDER } from '../constants';
 import { debugLog } from '../lib/debugLog';
-import type { CorePayload, ProductDetail, RateRow, SectionKey } from '../types';
+import type { CorePayload, ProductDetail, SectionKey } from '../types';
 import type { SavedRateRef } from './savedRates';
 import { uiJoin, uiSectionName, uiProviderName, uiProductName, uiRate, type UiCopy } from '../lib/uiCopy';
 import { rateConditionalFacts } from './rateConditionalFacts';
@@ -18,7 +19,8 @@ import { bestRow, type MortgageRateMetric, type RankMetric } from './selectors';
 import {
   computeSubscriptionChanges,
   largestRateChange,
-  rowIdentity,
+  ratesMap,
+  trackedProductRates,
   rowsForSearchSubscription,
   trackedRateValue,
   type Subscription,
@@ -167,74 +169,6 @@ function bestTrackedRate(
   return best ? trackedRateValue(best, section, metric, mortgageMetric) : null;
 }
 
-/** All rate rows for a product, keyed by rate_index, so changes can be matched
- *  row-for-row (a product can have many rows; comparing only the first misses
- *  changes and a row-order change would create false alerts). */
-function ratesByIndex(
-  core: CorePayload,
-  productKey: string,
-  depositRankMetric: RankMetric = 'base',
-  mortgageRateMetric: MortgageRateMetric = 'comparison',
-): Map<number, TrackedRateValue> {
-  const out = new Map<number, TrackedRateValue>();
-  for (const section of SECTION_ORDER) {
-    for (const row of core.sections[section]?.rates ?? []) {
-      if (row.product_key !== productKey) continue;
-      out.set(row.rate_index ?? out.size, trackedRateValue(
-        row,
-        section,
-        depositRankMetric,
-        mortgageRateMetric,
-        'advertised',
-      ));
-    }
-  }
-  return out;
-}
-
-function productRatesByIndex(
-  core: CorePayload,
-  productKey: string,
-  rateIndex: number | null,
-  depositRankMetric: RankMetric = 'base',
-  mortgageRateMetric: MortgageRateMetric = 'comparison',
-): Map<number, TrackedRateValue> {
-  const out = new Map<number, TrackedRateValue>();
-  for (const section of Object.keys(core.sections) as SectionKey[]) {
-    for (const row of core.sections[section]?.rates ?? []) {
-      if (row.product_key !== productKey) continue;
-      if (rateIndex != null && row.exact_alert_eligible === false) continue;
-      if (rateIndex != null && row.rate_index !== rateIndex) continue;
-      out.set(row.rate_index ?? out.size, trackedRateValue(
-        row,
-        section,
-        depositRankMetric,
-        mortgageRateMetric,
-        'advertised',
-      ));
-    }
-  }
-  return out;
-}
-
-function ratesMap(
-  rows: RateRow[],
-  section: SectionKey,
-  depositRankMetric: RankMetric = 'base',
-  mortgageRateMetric: MortgageRateMetric = 'comparison',
-): Map<string, TrackedRateValue> {
-  const out = new Map<string, TrackedRateValue>();
-  for (const row of rows) {
-    out.set(rowIdentity(row), trackedRateValue(
-      row,
-      section,
-      depositRankMetric,
-      mortgageRateMetric,
-    ));
-  }
-  return out;
-}
-
 function subscriptionWouldNotify(
   sub: Subscription,
   oldCore: CorePayload,
@@ -247,10 +181,11 @@ function subscriptionWouldNotify(
   suitability?: NotificationSuitability,
 ): boolean {
   if (sub.kind === 'product') {
+    if (sub.offerId) return false;
     return (
       largestRateChange(
-        productRatesByIndex(oldCore, sub.productKey, sub.rateIndex, depositRankMetric, mortgageRateMetric),
-        productRatesByIndex(newCore, sub.productKey, sub.rateIndex, depositRankMetric, mortgageRateMetric),
+        trackedProductRates(oldCore, sub.productKey, sub.rateIndex, depositRankMetric, mortgageRateMetric),
+        trackedProductRates(newCore, sub.productKey, sub.rateIndex, depositRankMetric, mortgageRateMetric),
         thresholdBps,
       ) != null
     );
@@ -371,7 +306,8 @@ export function computeChanges(
   suitability?: NotificationSuitability,
 ): NotifyMessage[] {
   if (!oldCore) return [];
-  const subscriptionMessages = hasMandatoryRequirements() ? [] : computeSubscriptionChanges(
+  const compareRates = consecutiveDays(oldCore.run_date, newCore.run_date) && !hasMandatoryRequirements();
+  const subscriptionMessages = !compareRates ? [] : computeSubscriptionChanges(
     oldCore,
     newCore,
     subscriptions,
@@ -385,7 +321,7 @@ export function computeChanges(
   const messages: NotifyMessage[] = [];
 
   // Per-category best-rate moves.
-  for (const section of hasMandatoryRequirements() ? [] : SECTION_ORDER) {
+  for (const section of compareRates ? SECTION_ORDER : []) {
     const before = bestTrackedRate(oldCore, section, depositRankMetric, mortgageRateMetric, oldDetailsProducts, suitability?.previous);
     const after = bestTrackedRate(newCore, section, depositRankMetric, mortgageRateMetric, newDetailsProducts, suitability?.current);
     if (!before || !after || before.fraction === null || after.fraction === null) continue;
@@ -425,28 +361,18 @@ export function computeChanges(
     messages.push(rbaNotification({ date: newHold, rate: heldRate }));
   }
 
-  // Watchlisted products — compare row-for-row by rate_index and report the largest
-  // qualifying move (order-independent; catches changes to any rate row, not just the first).
-  for (const saved of hasMandatoryRequirements() ? [] : favorites) {
+  // RBA announcements are independently dated events. Never attach a suppressed
+  // rate subscription's route to an RBA notification.
+  if (!compareRates) return dedupeNotifyMessages(messages);
+  for (const saved of favorites) {
     if (typeof saved !== 'string' && saved.offerId) continue;
     const key = typeof saved === 'string' ? saved : saved.productKey;
     const exactIndex = typeof saved === 'string' || saved.scope === 'product' ? null : saved.rateIndex;
-    const before = exactIndex == null
-      ? ratesByIndex(oldCore, key, depositRankMetric, mortgageRateMetric)
-      : productRatesByIndex(oldCore, key, exactIndex, depositRankMetric, mortgageRateMetric);
-    const after = exactIndex == null
-      ? ratesByIndex(newCore, key, depositRankMetric, mortgageRateMetric)
-      : productRatesByIndex(newCore, key, exactIndex, depositRankMetric, mortgageRateMetric);
-    let biggest: { row: RateRow; from: number; to: number; bps: number } | null = null;
-    for (const [index, nw] of after) {
-      const od = before.get(index);
-      if (!od || od.fraction === null || nw.fraction === null) continue;
-      if (od.metric && nw.metric && od.metric !== nw.metric) continue;
-      const bps = Math.abs(bpsBetween(nw.fraction, od.fraction) ?? 0);
-      if (bps >= thresholdBps && (!biggest || bps > biggest.bps)) {
-        biggest = { row: nw.row, from: od.fraction, to: nw.fraction, bps };
-      }
-    }
+    const biggest = largestRateChange(
+      trackedProductRates(oldCore, key, exactIndex, depositRankMetric, mortgageRateMetric),
+      trackedProductRates(newCore, key, exactIndex, depositRankMetric, mortgageRateMetric),
+      thresholdBps,
+    );
     if (biggest) {
       const section = SECTION_ORDER.find((s) =>
         (newCore.sections[s]?.rates ?? []).some((r) => r === biggest!.row),

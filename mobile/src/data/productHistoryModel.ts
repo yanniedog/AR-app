@@ -1,12 +1,11 @@
 import { HISTORY_DERIVATION_VERSION, historyDateStatuses, type HistoryDateStatus } from './historyDerivation';
 import { SECTIONS } from '../constants';
+import { consecutiveDays, dailyPredecessor, isValidCalendarDate } from '../lib/calendarDate';
 import type { CorePayload, RateRow, SectionKey } from '../types';
 import { SECTION_KEYS } from '../types';
 import { normalizeTimelineDates } from './bankHistoryTransform';
 import { toFraction } from './rateNumbers';
 import { historicalRevisionHighWater, normalizeHistoryIdentities } from './historyIdentity';
-
-const YMD = /^\d{4}-\d{2}-\d{2}$/;
 
 /**
  * Compact per-product rate history, derived on-device from the immutable dated `core`
@@ -65,8 +64,8 @@ function validObservedRate(value: number | null | undefined): value is number {
 /**
  * Summarise a product's representative best-rate series.
  *
- * Null gaps are ignored: a dated snapshot proves when the new value was first
- * observed, not the lender's exact effective date. `current` is authoritative
+ * Only the uninterrupted run ending on the latest observation can establish
+ * a daily change or unchanged period. `current` is authoritative
  * for its date so an in-memory ledger retained across a same-day refresh cannot
  * report stale movement beside the newly installed core rate.
  */
@@ -78,14 +77,18 @@ export function summarizeProductBestRateSeries(
   if (!runDates?.length || !series?.length) return null;
 
   const observations: { date: string; rate: number }[] = [];
+  const seen = new Set<string>();
   runDates.forEach((rawDate, index) => {
     const date = String(rawDate || '').slice(0, 10);
     const rate = series[index];
-    if (YMD.test(date) && validObservedRate(rate)) observations.push({ date, rate });
+    if (seen.has(date)) return;
+    seen.add(date);
+    if (isValidCalendarDate(date) && validObservedRate(rate)) observations.push({ date, rate });
   });
 
   const currentDate = String(current?.date || '').slice(0, 10);
-  if (YMD.test(currentDate) && validObservedRate(current?.rate)) {
+  if (seen.size !== runDates.length) return null;
+  if (isValidCalendarDate(currentDate) && validObservedRate(current?.rate)) {
     const existingIndex = observations.findIndex((item) => item.date === currentDate);
     const currentObservation = { date: currentDate, rate: current.rate };
     if (existingIndex < 0) observations.push(currentObservation);
@@ -94,6 +97,11 @@ export function summarizeProductBestRateSeries(
 
   observations.sort((left, right) => left.date.localeCompare(right.date));
   if (!observations.length) return null;
+  // A missing latest observation cannot confirm an old movement for this product.
+  if ([...seen].some(day => day > observations.at(-1)!.date && isValidCalendarDate(day))) return null;
+  let first = observations.length - 1;
+  while (first > 0 && consecutiveDays(observations[first - 1].date, observations[first].date)) first--;
+  observations.splice(0, first);
 
   let latestChange:
     | {
@@ -462,8 +470,10 @@ export function productMoveBreakdownForCatalog(
   const date = String(opts.date || '').slice(0, 10);
   if (!date) return { matched: 0, moves: [] };
   const thresholdBps = opts.thresholdBps ?? 5;
-  const dateIndex = history.run_dates.indexOf(date);
-  if (dateIndex < 0) return { matched: 0, moves: [] };
+  const dateIndex = dailyPredecessor(history.run_dates, date) + 1;
+  if (dateIndex < 1) {
+    return { matched: 0, moves: [] };
+  }
 
   const moves: ProductRateMove[] = [];
   let matched = 0;
@@ -511,7 +521,8 @@ export function normalizeProductHistoryPayload(raw: unknown): ProductHistoryPayl
   if (!run_date) return null;
   const run_dates = Array.isArray(obj.run_dates) ? obj.run_dates.map((d) => String(d).slice(0, 10)) : [];
   // Strict: every date valid so `products` arrays stay index-aligned to `run_dates`.
-  if (!run_dates.length || !run_dates.every((d) => YMD.test(d))) return null;
+  if (!run_dates.length || !run_dates.every((d, i) =>
+    isValidCalendarDate(d) && (!i || d > run_dates[i - 1]))) return null;
   const productsRaw = obj.products;
   if (!productsRaw || typeof productsRaw !== 'object') return null;
 

@@ -174,6 +174,12 @@ test('mover and event rows keep full bank, median and movement facts and open th
     expect(row().props.tone).toBe('success');
     expect(row().props.accessibilityLabel).toContain('Median 5.00%');
     expect(textBlob(tree)).toContain(provider);
+    // The full-window comparison is valid, but sparse endpoints cannot date a daily change.
+    expect(textBlob(tree)).not.toContain('1 May 2026');
+    const consecutive = {
+      ...payload, banks, run_date: '2026-05-02', run_dates: ['2026-04-30', '2026-05-01', '2026-05-02'],
+    };
+    act(() => { tree.update(<MoversLeaderboard payload={consecutive} section="Mortgage" windowDays={90} />); });
     expect(textBlob(tree)).toContain('1 May 2026');
     act(() => (row().props.onPress as () => void)());
     expect(openBank).toHaveBeenCalledWith(provider, { section: 'Mortgage', date: '2026-05-01' });

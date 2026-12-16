@@ -219,7 +219,7 @@ function readStandardizedRateConditions(
   return { valid: true, entries, sourceSha256 };
 }
 
-function hasValidPublicationContext(section: SectionKey, context: RateConditionContext | undefined): boolean {
+export function hasValidPublicationContext(section: SectionKey, context: RateConditionContext | undefined): boolean {
   const { core, details, manifest, coreIntegrity } = context ?? {};
   return Boolean(
     core && details && manifest && coreIntegrity

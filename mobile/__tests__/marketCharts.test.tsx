@@ -2,8 +2,9 @@ import React from 'react';
 import { StyleSheet } from 'react-native';
 import TestRenderer, { act } from 'react-test-renderer';
 import { cashRateSteps, MovementMix, MoverChart } from '../src/components/market/MarketCharts';
-import { RateDistribution, RatePreview, rateBands } from '../src/components/rates/RateDistribution';
+import { RateDistribution, RatePreview, RatePreviewSlot, rateBands } from '../src/components/rates/RateDistribution';
 import { MarketBankRow } from '../src/components/market/MarketBankRow';
+import { MovementCalendar } from '../src/components/market/MovementCalendar';
 import { TouchTarget } from '../src/components/TouchTarget';
 import type { RateRow } from '../src/types';
 import { openBank } from '../src/lib/nav';
@@ -13,6 +14,18 @@ jest.mock('../src/theme/ThemeProvider', () => ({ useTheme: () => jest.requireAct
 jest.mock('../src/hooks/useReducedMotion', () => ({ useReducedMotion: () => false }));
 jest.mock('../src/components/BankAvatar', () => ({ BankAvatar: 'BankAvatar' }));
 jest.mock('../src/lib/nav', () => ({ openBank: jest.fn() }));
+
+test('a week with no movement evidence keeps all seven dates visibly unavailable', () => {
+  const payload = { schema_version: 1, run_date: '2026-12-16', run_dates: ['2026-12-16'], banks: {}, events: [] };
+  let tree: any;
+  act(() => { tree = TestRenderer.create(<MovementCalendar payload={payload} section="Savings" />); });
+  try {
+    const dates = tree.root.findAllByType(TouchTarget);
+    expect(dates).toHaveLength(7);
+    for (const date of dates) expect(date.props.accessibilityLabel).toContain('Unavailable');
+    expect(dates[6].props.accessibilityState.selected).toBe(true);
+  } finally { act(() => tree.unmount()); }
+});
 
 test('cash target steps follow effective dates, retained holds and elapsed time', () => {
   const path = cashRateSteps([{ date: '2026-01-01', rate: 3.5 }, { date: '2026-01-03', rate: 4 }], {
@@ -98,11 +111,44 @@ test('a mortgage comparison distribution excludes fallbacks and unverified quote
   } finally { act(() => tree.unmount()); }
 });
 
+test.each([[360, 1, 94], [360, 2, 214], [300, 2, 294]])(
+  'mortgage quote targets stay below a stable preview at width %i and text scale %i',
+  (width, fontScale, minHeight) => {
+    const rows = Array.from({ length: 1198 }, (_, i) => ({ comparison_rate: i ? '0.1047' : '0.0599' })) as RateRow[];
+    const distribution = { rows, section: 'Mortgage', mortgage: 'comparison', deposit: 'base',
+      unverified: new WeakSet(rows.slice(176)) } as const;
+    const shared = { width, fontScale, onPress: jest.fn() };
+    let tree: any;
+    act(() => { tree = TestRenderer.create(<RatePreviewSlot {...shared} distribution={null} updating />); });
+    try {
+      const pending = tree.root.findByProps({ testID: 'rate-preview-placeholder' });
+      expect(pending.props.style.minHeight).toBe(minHeight);
+      expect(tree.root.findAllByType(TouchTarget)).toHaveLength(0);
+      act(() => tree.update(<RatePreviewSlot {...shared} distribution={distribution} updating={false} />));
+      const preview = tree.root.findByType(TouchTarget);
+      expect(preview.props.style.minHeight).toBe(minHeight);
+      expect(preview.props.style.height).toBeUndefined();
+      expect(preview.props.contentStyle.flexDirection).toBe(fontScale === 1 ? 'row' : 'column');
+      expect(preview.props.accessibilityLabel).toContain('176 rates');
+    } finally { act(() => tree.unmount()); }
+  },
+);
+
 test('signed normalized endpoints keep the unit and published precision', () => {
   expect(uiRateRangeEndpoint(-1.234567)).toBe('-123.4567%');
   expect(uiRateRangeEndpoint(-0.003125)).toBe('-0.3125%');
   expect(uiRateRangeEndpoint(0.042075)).toBe('4.2075%');
   expect(uiRateRangeEndpoint(0)).toBe('0%');
+});
+
+test('quartiles use the same verified population and the compact range stays linear', () => {
+  const rows = ['0.02', '0.03', '0.04', '0.05', '0.14'].map(comparison_rate => ({ comparison_rate })) as RateRow[];
+  const props = { rows, section: 'Mortgage', mortgage: 'comparison', deposit: 'base', unverified: new WeakSet([rows[4]!]) } as const;
+  const q = rateBands(props).quartiles!;
+  expect(q.q1).toBeCloseTo(.0275);
+  expect(q.median).toBeCloseTo(.035);
+  expect(q.q3).toBeCloseTo(.0425);
+  expect(rateBands(props, 12).quartiles).toBeNull();
 });
 
 test('missing ongoing Savings rates stay unavailable even with no chartable rates', () => {
