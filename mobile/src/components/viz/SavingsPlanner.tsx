@@ -138,6 +138,7 @@ function BonusPanel({ items, context, today, load }: PlanProps & { load: () => v
   const additions: Candidate[] = options.filter(o => held.includes(o.row.product_key)).map(({ row, rule }) =>
     ({ item: { row, section: 'Savings', ref: makeSavedRateRef(row, 'rate', today) }, rule }));
   const candidates = [...savedCandidates, ...additions];
+  const startWithHeld = !items.length && !additions.length && !expanded;
   const changeSelection = (key: string) => {
     setHeld(prev => prev.includes(key) ? prev.filter(k => k !== key) : [...prev, key]);
     const removed = additions.find(c => c.item.row.product_key === key);
@@ -178,12 +179,13 @@ function BonusPanel({ items, context, today, load }: PlanProps & { load: () => v
     ? result.widest : null;
   const plan = coverage && wider ? wider : result?.best;
   return <View style={{ gap: 12 }}>
-    {items.length ? <Fact label="Saved bonus rates" result={uiJoin(uiCount(savedCandidates.length), ' / ', uiCount(items.length))} /> :
-      <AppText color="textMuted">{uiLabel('No saved bonus rates')}</AppText>}
+    <Fact label="Saved bonus rates" result={items.length
+      ? uiJoin(uiCount(savedCandidates.length), ' / ', uiCount(items.length)) : uiCount(0)} />
     {today !== context.core?.run_date ?
       <Fact label="Current edition required" result={context.core ? uiDate(context.core.run_date) : 'Unavailable'} /> :
-      <Button title={expanded ? 'Done' : additions.length ?
-        uiJoin('Choose existing accounts', ' · ', uiCount(additions.length)) : 'Choose existing accounts'} variant="secondary"
+      <Button title={expanded ? 'Done' : startWithHeld ? 'Add existing accounts' : additions.length ?
+        uiJoin('Choose existing accounts', ' · ', uiCount(additions.length)) : 'Choose existing accounts'}
+        variant={startWithHeld ? 'primary' : 'secondary'}
         accessibilityState={{ expanded }} testID="choose-held" onPress={() => {
           if (!expanded && !context.details) load();
           expand(!expanded);

@@ -123,6 +123,9 @@ test('an existing holder can model an exact account without saving it or carryin
   act(() => { tree = TestRenderer.create(<SavingsPlanner {...props} items={[]} balance="" load={jest.fn()} />) as Tree; });
   try {
     pick('saved-monthly-bonus');
+    expect(tree.root.findAllByProps({ testID: 'choose-held' })[0]!.props).toMatchObject({
+      title: 'Add existing accounts', variant: 'primary', accessibilityState: { expanded: false },
+    });
     pick('choose-held');
     const id = 'held-tier-boq-3';
     expect(tree.root.findAllByProps({ testID: id })[0]!.props.accessibilityLabel).toContain('$1,000.00');
@@ -136,6 +139,28 @@ test('an existing holder can model an exact account without saving it or carryin
     expect(checks().every(c => c.props.value === false)).toBe(true);
     pick('choose-held');
     expect(checks()).toHaveLength(2);
+    expect(tree.root.findAllByProps({ testID: 'choose-held' })[0]!.props.title).toBe('Choose existing accounts · 1');
+    expect(tree.root.findAllByType(Fact).find(node => node.props.label === 'Saved bonus rates')?.props.result).toBe('0');
+  } finally { act(() => tree.unmount()); }
+});
+
+test('starting a fresh plan loads missing details on demand and offers a retry without inferring a route', () => {
+  const { context } = fixture();
+  const load = jest.fn();
+  let tree!: Tree;
+  act(() => {
+    tree = TestRenderer.create(<SavingsPlanner context={{ ...context, details: null }} items={[]} balance="" load={load} />) as Tree;
+  });
+  const press = (title: string) => act(() => tree.root.findAllByType(Button).find(b => b.props.title === title)!.props.onPress());
+  try {
+    press('Monthly bonus');
+    expect(load).not.toHaveBeenCalled();
+    press('Add existing accounts');
+    expect(load).toHaveBeenCalledTimes(1);
+    press('Retry matching');
+    expect(load).toHaveBeenCalledTimes(2);
+    expect(tree.root.findAllByProps({ testID: 'bonus-route' })).toHaveLength(0);
+    expect(tree.root.findAllByType(CompactToggle)).toHaveLength(0);
   } finally { act(() => tree.unmount()); }
 });
 

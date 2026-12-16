@@ -87,7 +87,7 @@ export const UI_LABELS = [
   'Review required', 'Transfer rules unverified', 'Deposit target', 'Current terms checked', 'Middle 50%',
   'Daily movements', 'Other conditions met', 'Projected bonus', 'Lowest transfer limit', 'Earned from',
   'Entered assumptions', 'Single pass', 'Net bonus', 'Before tax', 'Include account', 'Unconfirmed',
-  'No saved bonus rates', 'Deposit outstanding', 'Qualifying transactions', 'Terms link', 'Pricing link',
+  'Add existing accounts', 'Deposit outstanding', 'Qualifying transactions', 'Terms link', 'Pricing link',
   'Linked accounts only', 'External electronic transfers', 'Saved bonus rates', 'One cycle', 'Return transfer',
   'Account costs', 'Gross bonus', 'No bonus baseline', 'Slowest transfer (days)', 'Age at qualification',
   'Rates unchanged', 'Balance cap',

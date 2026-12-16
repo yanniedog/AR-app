@@ -334,7 +334,8 @@ test('fresh Saved supports both planner actions and keeps switch edits when a sa
     expect(tree.root.findAllByProps({ testID: 'impact-50' })[0]!.props.accessibilityState.selected).toBe(true);
     expect(tree.root.findAllByProps({ testID: 'impact-25' })[0]!.props.accessibilityState.selected).toBe(false);
     tap('saved-monthly-bonus');
-    expect(copy(tree)).toContain('No saved bonus rates');
+    expect(tree.root.findAllByProps({ accessibilityLabel: 'Saved bonus rates · 0' }).length).toBeGreaterThan(0);
+    expect(button(tree, 'Browse rates')).toBeDefined();
     tap('saved-switch-costs');
     const delay = () => tree.root.findAllByType(TextInput).find(n => n.props.accessibilityLabel === 'Days without interest')!;
     act(() => delay().props.onChangeText('3'));
