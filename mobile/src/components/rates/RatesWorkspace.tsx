@@ -161,8 +161,14 @@ const SearchProductRow = React.memo(function SearchProductRow({ row, section, se
 }) {
   useLayoutEffect(() => auditCell ? onAuditCellCommit(row, auditRevision) : undefined,
     [auditCell, auditRevision, onAuditCellCommit, row]);
-  const onPress = useCallback(() => selectMode ? onToggleSelect(selectionToken) : openProduct(row.product_key, row.rate_index, row.public_programme_id, 'rates-comparison'),
-    [selectMode, onToggleSelect, row, selectionToken]);
+  const onPress = useCallback(() => {
+    // Android can deliver a batch of presses before list cells repaint. Read
+    // the mode committed by Compare, even on a still-mounted browse row.
+    const session = useRatesSession.getState();
+    if (session.section !== section) return;
+    if (session.sections[section].selectMode) onToggleSelect(selectionToken);
+    else if (!selectMode) openProduct(row.product_key, row.rate_index, row.public_programme_id, 'rates-comparison');
+  }, [section, selectMode, onToggleSelect, row, selectionToken]);
   return <PreparedProductCard sharedObservationHeader quoteOwner={quoteOwner} row={row} section={section} comparisonUnverified={comparisonUnverified} rateScenario={rateScenario} repaymentAmount={repaymentAmount}
     logoRenderStateId={`search:${row.rate_index ?? 'default'}#${row.product_key}`}
     onLogoRenderStateChange={onLogoRenderStateChange} selectMode={selectMode} selected={selected} onPress={onPress} />;
@@ -413,6 +419,7 @@ export default function RatesWorkspace() {
     [depositRankMetric, mortgageRateMetric, section]);
   const [filterOpen, setFilterOpen] = useBackOwnedSheetState(sheetNavigation);
   const [sortOpen, setSortOpen] = useBackOwnedSheetState(sheetNavigation);
+  const openDistribution = useCallback(() => setSortOpen(true), [setSortOpen]);
   const [toolsOpen, setToolsOpen] = useBackOwnedSheetState(sheetNavigation);
   const [showIconKey, setShowIconKey] = useState(false);
   const [draftFilters, setDraftFilters] = useState<Filters>(filters);
@@ -967,7 +974,9 @@ export default function RatesWorkspace() {
 
   const toggleSelect = useCallback((key: string) => {
     if (!core) return;
-    const update = toggleCompareSelection(comparisonCore!, selected, key);
+    const session = useRatesSession.getState();
+    if (session.section !== section || !session.sections[section].selectMode) return;
+    const update = toggleCompareSelection(comparisonCore!, session.sections[section].selected, key);
     if (update.rejection === 'limit_reached') {
       Alert.alert('Four-rate limit');
       return;
@@ -981,7 +990,7 @@ export default function RatesWorkspace() {
       return;
     }
     setSelected(update.tokens);
-  }, [core, comparisonCore, selected, setSelected]);
+  }, [core, comparisonCore, section, setSelected]);
 
   const toggleCompareMode = useCallback(() => {
     hapticSelection();
@@ -1643,7 +1652,6 @@ export default function RatesWorkspace() {
             <Row style={{ flexWrap: 'wrap', justifyContent: 'space-between' }}>
               <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: 176 * Math.max(1, fontScale) }}>
                 <RatesObservationHeaderChips />
-                {showingLeadingPage ? <AppText variant="tiny" color="textMuted">{uiLabel('Updating')}</AppText> : null}
               </View>
               <TouchTarget accessibilityRole="button" accessibilityLabel={uiJoin('Changes', ' · ', 'Market')}
                 contentStyle={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}
@@ -1668,8 +1676,7 @@ export default function RatesWorkspace() {
                 accessibilityLabel={filterCount ? uiJoin('Temporary filters', ' (', uiCount(filterCount), ')') : uiLabel('Temporary filters')}
                 accessibilityState={{ expanded: filterOpen }} active={filterCount > 0} onPress={() => openFilters(false)} />
               <IconAction icon="swap-vertical" word="Sort" label={availability === 'unlisted' ? uiLabel('Sort') : compactSortLabel}
-                graphic={distribution && (sortKey === 'rate' || sortKey === 'comparison') ? <RatePreview {...distribution} /> : undefined}
-                accessibilityLabel={availability === 'unlisted' ? uiLabel('Sort') : uiJoin('Sort', ' · ', sortLabel)} onPress={() => setSortOpen(true)}
+                accessibilityLabel={availability === 'unlisted' ? uiLabel('Sort') : uiJoin('Sort', ' · ', sortLabel)} onPress={openDistribution}
                 accessibilityState={{ expanded: sortOpen }} disabled={availability === 'unlisted'} />
               <IconAction icon={selectMode ? 'checkmark-circle' : 'git-compare'} word={selectMode ? 'Done' : 'Compare'}
                 label={uiLabel(selectMode ? 'Done' : 'Compare')}
@@ -1721,6 +1728,10 @@ export default function RatesWorkspace() {
           keyboardDismissMode="on-drag"
           data={listRows}
           ListHeaderComponent={availability === 'listed' ? <View style={{ gap: 8 }}>
+            {distribution ? <RatePreview {...distribution} onPress={openDistribution} />
+              : showingLeadingPage ? <View style={{ height: 48, justifyContent: 'center' }}>
+                <AppText variant="tiny" color="textMuted">{uiJoin('Rate range', ' · ', 'Updating')}</AppText>
+              </View> : null}
             <SavedRequirementsSummary section={section} catalogueRows={summaryCatalogueRows}
               visibleRates={section === 'Savings' && !excludedSavings.length && !searchPending && !preparedResults.error && !publicPricing.error && !task.intentError ? rows.length : undefined}
               onShowMatches={savedSavingsScope && !excludedSavings.length ? showSavedSavingsMatches : undefined}

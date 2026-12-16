@@ -45,7 +45,7 @@ class SavingsPageCensus(TestCase):
     def test_next_page_may_take_one_frame(self):
         first = viewport(1, 2, range(1, 21), 21, 1, 20)
         with TemporaryDirectory() as tmp:
-            proof = self.verify(21, [first, first, (b'', [node('published-deposit-count')]),
+            proof = self.verify(21, [first, first, first, (b'', [node('published-deposit-count')]),
                                      viewport(2, 2, [21], 21, 21, 21)], Path(tmp))
             self.assertEqual(proof['pageTransitions'], [3])
             self.assertEqual([p['observed'] for p in proof['pages']], [20, 1])
@@ -55,10 +55,28 @@ class SavingsPageCensus(TestCase):
         first = viewport(1, 2, range(1, 21), 21, 1, 20)
         shifted = (b'', first[1][:-1])
         with TemporaryDirectory() as tmp, patch.object(census.time, 'sleep'):
-            proof = self.verify(21, [first, shifted, shifted, first, first, viewport(2, 2, [21], 21, 21, 21)], Path(tmp))
+            proof = self.verify(21, [first, first, shifted, shifted, first, first, viewport(2, 2, [21], 21, 21, 21)], Path(tmp))
         self.assertEqual([p['observed'] for p in proof['pages']], [20, 1])
         self.assertEqual([call.args[2] for call in self.device_calls if call.args[:2] == ('shell', 'input')],
                          ['tap', 'swipe', 'tap'])
+
+    def test_reflowed_footer_uses_fresh_next_instead_of_last_page_coordinates(self):
+        first = viewport(1, 2, [1], 2, 1, 1)
+        shifted = (b'', [*first[1][:-1], node(**{'content-desc': 'Page 106'}),
+                         {**first[1][-1], 'bounds': '[20,60][90,80]'}])
+        with TemporaryDirectory() as tmp, patch.object(census.time, 'sleep'):
+            proof = self.verify(2, [first, shifted, viewport(2, 2, [2], 2, 2, 2)], Path(tmp))
+        taps = [call.args[3:] for call in self.device_calls if call.args[:3] == ('shell', 'input', 'tap')]
+        self.assertEqual(taps, [('55', '70')])
+        self.assertEqual([p['observed'] for p in proof['pages']], [1, 1])
+
+    def test_never_reuse_coordinates_for_missing_ambiguous_or_offscreen_footer(self):
+        _, nodes = viewport(1, 2, [1], 2, 1, 1)
+        page_id = census.resource(nodes[0])
+        self.assertIsNone(census.page_forward_button(nodes, page_id + '-other'))
+        for screen in [nodes[:-1], [*nodes, nodes[-1]], [*nodes[:-1], {**nodes[-1], 'bounds': '[0,80][80,120]'}],
+                       [*nodes[:-1], {**nodes[-1], 'enabled': 'false'}]]:
+            self.assertIsNone(census.page_forward_button(screen, page_id))
 
     def test_retry_requires_same_visible_tier_and_never_taps_through_a_detail_view(self):
         page = node('published-deposit-tiers-Savings-core-1-1', bounds='[0,100][100,500]')

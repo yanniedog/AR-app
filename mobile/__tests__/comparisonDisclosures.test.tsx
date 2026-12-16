@@ -35,12 +35,16 @@ test('real Bankwest detail exposes every published fee and eligibility condition
     productDetails={detail} loading={false} />) as Inspectable; });
   const root = tree.root as any;
   const titled = (prefix: string) => root.findAllByType('Disclosure').find((node: any) => String(node.props.title).startsWith(prefix));
+  expect(titled('Fees').props.open).toBe(false);
+  act(() => titled('Fees').props.onToggle());
   expect(titled('Fees').props.open).toBe(true);
   const rendered = JSON.stringify(tree.toJSON());
   expect(rendered).toContain('$0 · per month');
   expect(rendered).toContain('$40');
   expect(rendered).toContain('Eligibility unverified');
   for (const fee of detail.fees!) if (fee.info) expect(rendered).not.toContain(fee.info);
+  expect(titled('Eligibility').props.open).toBe(false);
+  act(() => titled('Eligibility').props.onToggle());
   expect(titled('Eligibility').props.open).toBe(true);
   const eligibility = JSON.stringify(tree.toJSON());
   expect(eligibility).toContain('16 years');
@@ -56,7 +60,11 @@ test('retained The Mac mortgage exposes all four fees and all three criteria', (
     provider="The Mac" productKey={mortgageFixture.product_key} productDetails={detail} loading={false} />) as Inspectable; });
   const root = tree.root as any;
   const titled = (prefix: string) => root.findAllByType('Disclosure').find((node: any) => String(node.props.title).startsWith(prefix));
+  expect(titled('Fees').props.open).toBe(false);
+  act(() => titled('Fees').props.onToggle());
   expect(titled('Fees').props.open).toBe(true);
+  expect(titled('Eligibility').props.open).toBe(false);
+  act(() => titled('Eligibility').props.onToggle());
   expect(titled('Eligibility').props.open).toBe(true);
   const text = root.findAllByType('AppText').map((node: any) => node.children.join('')).join('\n');
   expect(detail.fees).toHaveLength(4);
@@ -65,6 +73,18 @@ test('retained The Mac mortgage exposes all four fees and all three criteria', (
   expect(text).toContain('Unknown'); expect(text).not.toContain('Source review required');
   for (const item of [...detail.fees!, ...detail.eligibility!]) if (item.info) expect(text).not.toContain(item.info);
   act(() => tree.unmount());
+});
+
+test('missing groups are labelled unknown, never zero or a hidden empty disclosure', () => {
+  let tree!: Inspectable;
+  act(() => { tree = TestRenderer.create(<ComparisonDisclosures name="Saver" provider="Bankwest"
+    productKey="empty" productDetails={{}} loading={false} />) as Inspectable; });
+  try {
+    const rendered = JSON.stringify(tree.toJSON());
+    for (const title of ['Fees', 'Eligibility', 'Constraints', 'Features']) {
+      expect(rendered).toContain(`${title} · Unknown`);
+    }
+  } finally { act(() => tree.unmount()); }
 });
 
 test('original published descriptive placeholders are hidden while labels remain visible', () => {

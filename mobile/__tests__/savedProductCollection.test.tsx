@@ -153,6 +153,24 @@ test.each([
   } finally { act(() => tree.unmount()); }
 });
 
+test('the Saved category mix narrows the visible list and restores every saved quote on a second tap', () => {
+  const savings = { ...retainedDepositRow('Savings', 'AMP Bank GO Save'), rate_index: 1 };
+  mockState.core.sections.Savings.rates = [savings];
+  mockState.savedRates.push(makeSavedRateRef(savings));
+  const tree = mount(<MyRates />);
+  try {
+    const rows = () => tree.root.findAllByType('SwipeableRow').flatMap(cardsIn);
+    const group = () => tree.root.findAllByProps({ accessibilityLabel: 'Savings · 1' })[0];
+    expect(rows()).toHaveLength(4);
+    expect(group().props.accessibilityState.selected).toBe(false);
+    act(() => group().props.onPress());
+    expect(group().props.accessibilityState.selected).toBe(true);
+    expect(rows().map(card => card.props.row.product_key)).toEqual([savings.product_key]);
+    act(() => group().props.onPress());
+    expect(rows()).toHaveLength(4);
+  } finally { act(() => tree.unmount()); }
+});
+
 test('Saved rejects malformed balances instead of presenting an unrestricted match', () => {
   mockState.core.sections.Savings.rates = [retainedDepositRow('Savings', 'AMP Bank GO Save')];
   mockState.savedRates = [];

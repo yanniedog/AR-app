@@ -22,7 +22,7 @@ type Band = { count: number; low: number; high: number };
 
 /** Count rate tiers across the filtered results, before pagination. Never mix
  * advertised fallback quotes into a comparison-rate distribution. */
-export function rateBands({ rows, section, deposit, mortgage, unverified }: Props) {
+export function rateBands({ rows, section, deposit, mortgage, unverified }: Props, divisions: 5 | 12 = 5) {
   const label = rankedRateLabelForSection(section, deposit, mortgage);
   const values: number[] = [];
   let low = Infinity, high = -Infinity, unverifiedCount = 0;
@@ -38,7 +38,7 @@ export function rateBands({ rows, section, deposit, mortgage, unverified }: Prop
     low = Math.min(low, value);
     high = Math.max(high, value);
   }
-  const size = !values.length ? 0 : low === high ? 1 : 5;
+  const size = !values.length ? 0 : low === high ? 1 : divisions;
   const bands: Band[] = Array.from({ length: size }, () => ({ count: 0, low: Infinity, high: -Infinity }));
   for (const value of values) {
     const i = size === 1 ? 0 : Math.min(size - 1, Math.floor((value - low) / (high - low) * size));
@@ -54,17 +54,35 @@ function observedRange({ low, high }: Pick<Band, 'low' | 'high'>) {
   return low === high ? uiRateRangeEndpoint(low) : uiJoin(uiRateRangeEndpoint(low), ' – ', uiRateRangeEndpoint(high));
 }
 
-/** Reuse the Sort target. Unrelated renders and scrolls do not scan the results. */
-export const RatePreview = React.memo(function RatePreview(props: Props) {
+/** A single 48dp target travels with the results. The same verified
+ * population powers the five touch-sized groups on the expanded sheet. */
+export const RatePreview = React.memo(function RatePreview({ onPress, ...props }: Props & { onPress: () => void }) {
   const { colors } = useTheme();
-  const { bands } = rateBands(props);
-  if (bands.length < 2) return null;
-  const peak = Math.max(...bands.map(b => b.count));
-  return <View testID="rate-preview" accessible={false}
-    style={{ height: 18, flexDirection: 'row', alignItems: 'flex-end', gap: 2 }}>
-    {bands.map((band, i) => <View key={i} style={{ width: 4, height: 18 * band.count / peak,
-      borderTopLeftRadius: 2, borderTopRightRadius: 2, backgroundColor: colors.primary }} />)}
-  </View>;
+  const { rows, section, mortgage, deposit, unverified } = props;
+  const model = useMemo(() => rateBands({ rows, section, mortgage, deposit, unverified }, 12),
+    [rows, section, mortgage, deposit, unverified]);
+  const peak = Math.max(1, ...model.bands.map(b => b.count));
+  const summary = model.count ? uiJoin(uiCount(model.count), ' ', model.count === 1 ? 'Rate' : 'rates') : uiLabel('Unavailable');
+  const visible = model.count ? observedRange(model) : uiLabel('Unavailable');
+
+  return <TouchTarget accessibilityRole="button" onPress={onPress}
+    accessibilityLabel={uiJoin('Rate range', ' · ', model.label, ' · ', visible, ' · ', summary,
+      model.missing ? uiJoin(' · ', 'Unavailable', ' ', uiCount(model.missing)) : null,
+      model.unverifiedCount ? uiJoin(' · ', 'Unverified', ' ', uiCount(model.unverifiedCount)) : null)}
+    testID="rate-preview" fill style={{ backgroundColor: colors.surfaceAlt, borderRadius: 12, justifyContent: 'center' }}
+    contentStyle={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', paddingHorizontal: 12, paddingVertical: 6, gap: 10 }}>
+    <View style={{ flex: 1, flexBasis: 148, gap: 1 }}>
+      <AppText variant="tiny" color="textMuted">{uiJoin(model.label, ' · ', model.count && model.count < rows.length
+        ? uiJoin(uiCount(model.count), ' / ', uiCount(rows.length)) : summary)}</AppText>
+      {model.count ? <AppText variant="small" weight="700">{visible}</AppText> : null}
+      {model.unverifiedCount > 0 ? <AppText variant="tiny" color="textMuted">{uiJoin('Unverified', ' · ', uiCount(model.unverifiedCount))}</AppText> : null}
+    </View>
+    {model.bands.length > 1 ? <View testID="rate-preview-bars" style={{ flex: 1, flexBasis: 98, height: 30, flexDirection: 'row',
+      alignItems: 'flex-end', gap: 2 }}>
+      {model.bands.map((band, i) => <View key={i} style={{ flex: 1, height: 30 * band.count / peak,
+        borderTopLeftRadius: 3, borderTopRightRadius: 3, backgroundColor: colors.primary }} />)}
+    </View> : null}
+  </TouchTarget>;
 });
 
 export function RateDistribution(props: Props) {

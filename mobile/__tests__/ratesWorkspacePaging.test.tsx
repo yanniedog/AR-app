@@ -368,14 +368,14 @@ test('a browsable page does not publish a distribution until its catalogue is ve
   const verified = jest.spyOn(detailsCatalogue, 'verifiedCatalogueDetails').mockReturnValue(null);
   const tree = mount();
   try {
-    const preview = () => tree.root.findByProps({ word: 'Sort' }).props.graphic;
+    const preview = () => tree.root.findAllByProps({ testID: 'rate-preview' })[0];
     expect(tree.root.findByType('FlashList').props.data.length).toBeGreaterThan(0);
     expect(preview()).toBeUndefined();
     act(() => mockStore.setState({ details: { products: {} }, detailsLoading: false }));
     expect(preview()).toBeUndefined();
     verified.mockImplementation((_core, _integrity, _manifest, details) => details);
     act(() => mockStore.setState({ details: { products: {} } }));
-    expect(preview()?.props.rows.length).toBeGreaterThan(0);
+    expect(preview()?.props.accessibilityLabel).toContain('Rate range');
   } finally { act(() => tree.unmount()); }
 });
 
@@ -623,6 +623,32 @@ test('list readiness remeasures native geometry when unchanged viewability event
     await act(async () => { await Promise.resolve(); });
     expect(surface().probes!.find(probe => probe.id === 'search.list')).toMatchObject({ status: 'ready', visibleCount: 5 });
     expect(useRatesSession.getState().sections.Mortgage.selected).toEqual([]);
+  } finally { act(() => tree.unmount()); }
+});
+
+test('queued presses after Compare use the current mode and accumulate both quotes before repaint', () => {
+  const tree = mount();
+  const surface = () => jest.mocked(usePerformanceAuditSurface).mock.calls.at(-1)![0];
+  try {
+    const cards = tree.root.findAllByType('ProductCard');
+    const taps = cards.slice(0, 2).map((node: any) => node.props.onPress);
+    const tokens = cards.slice(0, 2).map((node: any) => `${node.props.row.rate_index}#${node.props.row.product_key}`);
+    expect(taps).toHaveLength(2);
+    jest.mocked(openProduct).mockClear();
+    act(() => {
+      surface().actions!['search.compare.mode']();
+      taps[0]();
+      taps[1]();
+    });
+    expect(openProduct).not.toHaveBeenCalled();
+    expect(useRatesSession.getState().sections.Mortgage.selected).toEqual(tokens);
+    const staleTap = tree.root.findAllByType('ProductCard')[0].props.onPress;
+    act(() => {
+      surface().actions!['search.compare.mode']();
+      staleTap();
+    });
+    expect(useRatesSession.getState().sections.Mortgage.selected).toEqual([]);
+    expect(openProduct).not.toHaveBeenCalled();
   } finally { act(() => tree.unmount()); }
 });
 

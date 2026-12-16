@@ -322,9 +322,12 @@ function ProductCardView({
   const facetIcon = facet.kind === 'LVR' ? 'home' : facet.kind === 'Term' ? 'calendar-outline' : 'wallet';
   const statusWord = (icon: keyof typeof Ionicons.glyphMap): IconWord => icon === 'help-circle-outline' ? 'Unknown'
     : icon === 'flash-outline' ? 'Conditional' : 'Eligibility';
+  // Compare swaps the trailing action in place. Replacing the rate view
+  // during that swap can cancel an Android tap already on the numbers.
+  // Only invalidate the measured positions when the lender slot changes.
   const geometryKey = JSON.stringify([row.product_key, row.rate_index, fontScale, facet.kind, facet.value,
     rateLabel, secondaryLabel, statusIcons, tierIndex !== null, observation.observedDay, observation.status,
-    sharedObservationHeader, scrollFacts, selectMode, repaymentText !== null]);
+    sharedObservationHeader, scrollFacts, lenderWidth, repaymentText !== null]);
   type RegionRect = { x: number; y: number; width: number; height: number };
   const bubbleRegions = React.useRef<{ key: string; regions: Record<string, RegionRect> }>({ key: geometryKey, regions: {} });
   const mainBounds = React.useRef<{ width: number; height: number } | null>(null);
