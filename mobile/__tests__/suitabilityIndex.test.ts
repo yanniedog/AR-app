@@ -5,11 +5,14 @@ import {
   getSuitabilityIndex,
   hydrateSuitabilityIndex,
   installSuitabilityIndex,
+  openProjectedBrowseGate,
   rebuildAndInstallSuitabilityIndex,
   SUITABILITY_INDEX_SCHEMA_VERSION,
 } from '../src/data/suitabilityIndex';
 import { cache } from '../src/data/cache';
-import { setSuitabilityAllowed, getSuitabilityAllowed } from '../src/data/suitabilityGate';
+import { setSuitabilityAllowed, getSuitabilityAllowed, isSuitabilityFilterReady } from '../src/data/suitabilityGate';
+import type { CoreIntegrityContext } from '../src/data/sectionIntegrity';
+import { BROWSE_COMPILER_SHA, projectedProducts, type BrowseManifest } from '../src/data/browseProjection';
 import { visibleAccountRows, isBroadlyAvailable } from '../src/data/format';
 import * as rateClassification from '../src/data/rateClassification';
 import { debugLog } from '../src/lib/debugLog';
@@ -42,6 +45,56 @@ describe('suitabilityIndex', () => {
   afterEach(() => {
     clearSuitabilityIndex();
     jest.restoreAllMocks();
+  });
+
+  function edition() {
+    closeSuitabilityGateUntilRebuild();
+    const open = row({ product_key: 'open', product_name: 'Everyday', broadly_available: true, has_lender_website: true });
+    const bonus = { ...open, ribbon_deposit_kind: 'bonus' };
+    const closed = { ...open, product_key: 'closed', broadly_available: false };
+    const rows = [bonus, open, closed, { ...open, product_key: 'special', account_class: 'non_standard' }];
+    const core = { schema_version: 1, run_date: '2026-12-15',
+      sections: { Mortgage: { rates: [] }, Savings: { rates: rows }, TD: { rates: [] } } } as unknown as CorePayload;
+    const sha = 'a'.repeat(64);
+    const manifest = { payload_revision: { schema_version: 1 }, run_date: core.run_date,
+      browse_v1: { compiler_sha256: BROWSE_COMPILER_SHA, core_sha256: sha, details_sha256: 'b'.repeat(64), count: 3, bits: '01', page_bits: '02' },
+      files: { core: { sha256: sha }, details: { sha256: 'b'.repeat(64) } } } as BrowseManifest;
+    const integrity = { core, runDate: core.run_date, coreSha256: sha, quarantines: { countImpacts: { rates: 0 } } } as CoreIntegrityContext;
+    return { core, integrity, manifest, open, rows: core.sections.Savings.rates };
+  }
+
+  it('admits projected rows before details without persisting or substituting the evidence index', async () => {
+    const { core, integrity, manifest, open, rows } = edition();
+    expect(openProjectedBrowseGate(core, integrity, manifest)).toBe(true);
+    expect(isSuitabilityFilterReady()).toBe(true);
+    expect(visibleAccountRows(rows)).toEqual([open]);
+    expect(projectedProducts(core, integrity, manifest)?.linked).toEqual(new Set(['closed']));
+    expect(getSuitabilityIndex()).toBeNull();
+    expect(cache.writeSuitabilityIndex).not.toHaveBeenCalled();
+    const details = { products: { open: { eligibility: [{ label: 'STAFF' }] } } } as unknown as DetailsPayload;
+    const rebuilt = await rebuildAndInstallSuitabilityIndex(core, details, manifest.files.details.sha256,
+      () => true, manifest.files.core.sha256);
+    expect(getSuitabilityIndex()).toBe(rebuilt);
+    expect(rebuilt?.allowed.has('open')).toBe(false);
+    expect(openProjectedBrowseGate(core, integrity, manifest)).toBe(false);
+    expect(visibleAccountRows(rows)).toEqual([]);
+  });
+
+  it('keeps incomplete, legacy and different-edition projections closed', () => {
+    const { core, integrity, manifest } = edition();
+    expect(openProjectedBrowseGate(core, integrity, { ...manifest, payload_revision: undefined })).toBe(false);
+    expect(openProjectedBrowseGate(core, { ...integrity, coreSha256: 'f'.repeat(64) }, manifest)).toBe(false);
+    expect(openProjectedBrowseGate({ ...core }, integrity, manifest)).toBe(false);
+    expect(openProjectedBrowseGate(core, integrity, { ...manifest, browse_v1: undefined })).toBe(false);
+    for (const patch of [{ bits: '81' }, { bits: '01ff' }, { bits: 'fg' }, { count: 4 }, { count: 1 },
+      { page_bits: '80' }, { page_bits: '0' }, { page_bits: 'gg' },
+      { compiler_sha256: 'e'.repeat(64) }, { details_sha256: 'a'.repeat(64) }]) {
+      expect(openProjectedBrowseGate(core, integrity, { ...manifest, browse_v1: { ...manifest.browse_v1!, ...patch } })).toBe(false);
+    }
+    const incomplete = { ...manifest.browse_v1! };
+    Reflect.deleteProperty(incomplete, 'page_bits');
+    expect(openProjectedBrowseGate(core, integrity, { ...manifest, browse_v1: incomplete })).toBe(false);
+    expect(isSuitabilityFilterReady()).toBe(false);
   });
 
   it('does not charge a timer per row chunk when classification fits the work budget', async () => {
