@@ -274,6 +274,8 @@ jobs:
   # Publishes results as data only: no repository code is checked out or run here.
   publish:
     needs: explore
+    outputs:
+      archive_sha: ${{ steps.archive.outputs.sha }}
     if: always() && needs.explore.result != 'skipped' && needs.explore.result != 'cancelled'
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -287,6 +289,7 @@ jobs:
           name: explorer-out
           path: explorer-out
       - name: Push results branch and prune old ones
+        id: archive
         env:
           GH_TOKEN: ${{ github.token }}
           AUTO_NONCE: ${{ inputs.nonce }}
@@ -309,6 +312,7 @@ jobs:
           fi
           git commit --allow-empty -qm "app-explorer run $GITHUB_RUN_ID"
           git push -q "$remote" "HEAD:refs/heads/$branch"
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
           echo "Results: branch $branch"
           tag=$(node -e 'try{console.log(require("./run.json").tag||"")}catch{console.log("")}')
           # The marker records verified collection for this APK. Check failures are findings
@@ -357,7 +361,7 @@ jobs:
     needs: publish
     if: >-
       always() && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' &&
-      needs.publish.result == 'success' && contains(fromJSON('["session","full","audit"]'), inputs.mode)
+      !cancelled() && needs.publish.outputs.archive_sha != '' && contains(fromJSON('["session","full","audit"]'), inputs.mode)
     runs-on: ubuntu-latest
     timeout-minutes: 3
     permissions:
@@ -369,4 +373,5 @@ jobs:
       - name: Verify archived session against the current released APK
         env:
           EXPLORER_PUBLISHED_RUN: 'true'
+          EXPLORER_ARCHIVE_SHA: ${{ needs.publish.outputs.archive_sha }}
         run: node mobile/tools/app-explorer/release-session-verdict.mjs >> "$GITHUB_STEP_SUMMARY"
