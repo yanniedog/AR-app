@@ -261,7 +261,7 @@ describe('selected immutable payload refresh', () => {
     const first = sampleCore.sections.Mortgage.rates[0].product_key;
     const manifest = { ...next, browse_v1: { compiler_sha256: BROWSE_COMPILER_SHA, count: keys.size,
       core_sha256: next.files.core.sha256, details_sha256: next.files.details.sha256,
-      bits: '01' + '00'.repeat(Math.ceil(keys.size / 8) - 1) } };
+      bits: '01' + '00'.repeat(Math.ceil(keys.size / 8) - 1), page_bits: '00'.repeat(Math.ceil(keys.size / 8)) } };
     let release!: () => void;
     const pending = new Promise<void>(resolve => { release = resolve; });
     let started!: () => void;

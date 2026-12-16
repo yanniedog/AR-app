@@ -12,7 +12,7 @@ import {
 import { cache } from '../src/data/cache';
 import { setSuitabilityAllowed, getSuitabilityAllowed, isSuitabilityFilterReady } from '../src/data/suitabilityGate';
 import type { CoreIntegrityContext } from '../src/data/sectionIntegrity';
-import { BROWSE_COMPILER_SHA, type BrowseManifest } from '../src/data/browseProjection';
+import { BROWSE_COMPILER_SHA, projectedProducts, type BrowseManifest } from '../src/data/browseProjection';
 import { visibleAccountRows, isBroadlyAvailable } from '../src/data/format';
 import * as rateClassification from '../src/data/rateClassification';
 import { debugLog } from '../src/lib/debugLog';
@@ -57,7 +57,7 @@ describe('suitabilityIndex', () => {
       sections: { Mortgage: { rates: [] }, Savings: { rates: rows }, TD: { rates: [] } } } as unknown as CorePayload;
     const sha = 'a'.repeat(64);
     const manifest = { payload_revision: { schema_version: 1 }, run_date: core.run_date,
-      browse_v1: { compiler_sha256: BROWSE_COMPILER_SHA, core_sha256: sha, details_sha256: 'b'.repeat(64), count: 3, bits: '01' },
+      browse_v1: { compiler_sha256: BROWSE_COMPILER_SHA, core_sha256: sha, details_sha256: 'b'.repeat(64), count: 3, bits: '01', page_bits: '02' },
       files: { core: { sha256: sha }, details: { sha256: 'b'.repeat(64) } } } as BrowseManifest;
     const integrity = { core, runDate: core.run_date, coreSha256: sha, quarantines: { countImpacts: { rates: 0 } } } as CoreIntegrityContext;
     return { core, integrity, manifest, open, rows: core.sections.Savings.rates };
@@ -68,6 +68,7 @@ describe('suitabilityIndex', () => {
     expect(openProjectedBrowseGate(core, integrity, manifest)).toBe(true);
     expect(isSuitabilityFilterReady()).toBe(true);
     expect(visibleAccountRows(rows)).toEqual([open]);
+    expect(projectedProducts(core, integrity, manifest)?.linked).toEqual(new Set(['closed']));
     expect(getSuitabilityIndex()).toBeNull();
     expect(cache.writeSuitabilityIndex).not.toHaveBeenCalled();
     const details = { products: { open: { eligibility: [{ label: 'STAFF' }] } } } as unknown as DetailsPayload;
@@ -86,6 +87,7 @@ describe('suitabilityIndex', () => {
     expect(openProjectedBrowseGate({ ...core }, integrity, manifest)).toBe(false);
     expect(openProjectedBrowseGate(core, integrity, { ...manifest, browse_v1: undefined })).toBe(false);
     for (const patch of [{ bits: '81' }, { bits: '01ff' }, { bits: 'fg' }, { count: 4 }, { count: 1 },
+      { page_bits: undefined }, { page_bits: '80' }, { page_bits: '0' }, { page_bits: 'gg' },
       { compiler_sha256: 'e'.repeat(64) }, { details_sha256: 'a'.repeat(64) }]) {
       expect(openProjectedBrowseGate(core, integrity, { ...manifest, browse_v1: { ...manifest.browse_v1!, ...patch } })).toBe(false);
     }

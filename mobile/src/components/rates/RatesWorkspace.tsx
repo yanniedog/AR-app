@@ -33,7 +33,8 @@ import { TouchTarget } from '../TouchTarget';
 import { BankAvatar } from '../BankAvatar';
 import { COMPACT_ROW } from '../product/compactProductRow';
 import { CompactToggle, SegmentedControl } from '../controls';
-import { ratePageRowFilter } from '../../lib/productPageUrl';
+import { productPageUrl, ratePageRowFilter } from '../../lib/productPageUrl';
+import { projectedProducts } from '../../data/browseProjection';
 import { sectionSegmentOptions } from '../../data/interests';
 import { verifiedCatalogueDetails, detailsOnlyCatalogue } from '../../data/detailsCatalogue';
 import { EMPTY_SEARCH_FILTER_OPTIONS } from '../../data/searchFilterOptions';
@@ -684,9 +685,17 @@ export default function RatesWorkspace() {
   const ratePageSourceUrl = useCallback((productKey: string) => catalogue.getProduct(productKey)?.sourceEvidence?.url, [catalogue]);
   const currentCore = !!core && !!coreSha && coreIntegrity?.core === core && coreIntegrity.coreSha256 === coreSha
     && coreIntegrity.runDate === core.run_date && core.run_date === manifest?.run_date;
-  const ratePageRow = useMemo(() => ratePageRowFilter(ratePageProducts, ratePageSourceUrl)
-    ?? (currentCore ? (row: RateRow) => row.has_lender_website !== false || !!ratePageSourceUrl(row.product_key) : null),
-  [ratePageProducts, ratePageSourceUrl, currentCore]);
+  const ratePageRow = useMemo(() => {
+    const verified = ratePageRowFilter(ratePageProducts, ratePageSourceUrl);
+    if (verified || !currentCore || !core || !manifest) return verified;
+    const linked = projectedProducts(core, coreIntegrity, manifest)?.linked;
+    if (!linked) return (row: RateRow) => row.has_lender_website !== false || !!ratePageSourceUrl(row.product_key);
+    return (row: RateRow) => {
+      if (linked.has(row.product_key)) return true;
+      const source = ratePageSourceUrl(row.product_key);
+      return !!source && !!productPageUrl(source, true);
+    };
+  }, [ratePageProducts, ratePageSourceUrl, currentCore, core, coreIntegrity, manifest]);
   const ratePageFilter = effectiveFilters.includeUnlinkedProducts ? null : ratePageRow;
   const resultFilters = useMemo(() => ({ ...effectiveFilters, query: debouncedQuery,
     ...(preparingMortgageDefaults ? { loanPurposes: pricingMortgageFilters.loanPurposes, repaymentTypes: pricingMortgageFilters.repaymentTypes } : {}) }),

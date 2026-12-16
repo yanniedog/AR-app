@@ -72,9 +72,9 @@ export function openProjectedBrowseGate(
   core: CorePayload, integrity: CoreIntegrityContext | null | undefined, manifest: BrowseManifest,
 ): boolean {
   if (installed) return false;
-  const allowed = projectedProducts(core, integrity, manifest);
-  if (!allowed) return false;
-  setSuitabilityAllowed(allowed);
+  const projected = projectedProducts(core, integrity, manifest);
+  if (!projected) return false;
+  setSuitabilityAllowed(projected.allowed);
   return true;
 }
 
