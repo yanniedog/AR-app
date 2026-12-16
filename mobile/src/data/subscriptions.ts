@@ -1,3 +1,5 @@
+import { consecutiveDays } from '../lib/calendarDate';
+import { rateTierSignature } from './deviceRateTierSignature';
 import { hasMandatoryRequirements } from './eligibilityGate';
 import { SECTIONS } from '../constants';
 import { uiJoin, uiProviderName, uiProductName } from '../lib/uiCopy';
@@ -43,10 +45,6 @@ export interface SearchSubscription {
 }
 
 export type Subscription = ProductSubscription | SearchSubscription;
-
-export function rowIdentity(row: RateRow): string {
-  return `${row.product_key}#${row.rate_index ?? 0}`;
-}
 
 export function productSubscriptionId(productKey: string, rateIndex: number | null, offerId?: string): string {
   if (offerId) return publicOfferRefId('product', productKey, offerId);
@@ -310,20 +308,28 @@ export function rowsForSearchSubscription(
   return ratePage ? rows.filter(ratePage) : rows;
 }
 
-function ratesMap(
+// An index addresses a saved selection in an edition. Only unique financial
+// descriptors can establish continuity between two editions.
+export function ratesMap(
   rows: RateRow[],
   section: SectionKey,
   depositRankMetric: RankMetric = 'base',
   mortgageRateMetric: MortgageRateMetric = 'comparison',
+  exactIndex?: number | null,
 ): Map<string, TrackedRateValue> {
   const out = new Map<string, TrackedRateValue>();
+  const seen = new Set<string>();
+  if (exactIndex != null && rows.filter(row => row.rate_index === exactIndex).length !== 1) return out;
   for (const row of rows) {
-    out.set(rowIdentity(row), trackedRateValue(
-      row,
-      section,
-      depositRankMetric,
-      mortgageRateMetric,
-    ));
+    const key = section + rateTierSignature(row);
+    if (seen.has(key)) {
+      out.delete(key);
+      continue;
+    }
+    seen.add(key);
+    if (exactIndex != null && (row.exact_alert_eligible === false || row.rate_index !== exactIndex)) continue;
+    out.set(key, trackedRateValue(row, section, depositRankMetric, mortgageRateMetric,
+      exactIndex === undefined ? 'ranked' : 'advertised'));
   }
   return out;
 }
@@ -362,29 +368,18 @@ export function trackedRateValue(
   };
 }
 
-function productRatesByIndex(
+export function trackedProductRates(
   core: CorePayload,
   productKey: string,
   rateIndex: number | null,
   depositRankMetric: RankMetric = 'base',
   mortgageRateMetric: MortgageRateMetric = 'comparison',
-): Map<number, TrackedRateValue> {
-  const out = new Map<number, TrackedRateValue>();
-  for (const sectionKey of Object.keys(core.sections)) {
-    const section = SECTION_KEYS.find(known => known === sectionKey);
-    if (!section) continue;
-    for (const row of core.sections[section]?.rates ?? []) {
-      if (row.product_key !== productKey) continue;
-      if (rateIndex != null && row.exact_alert_eligible === false) continue;
-      if (rateIndex != null && row.rate_index !== rateIndex) continue;
-      out.set(row.rate_index ?? out.size, trackedRateValue(
-        row,
-        section,
-        depositRankMetric,
-        mortgageRateMetric,
-        'advertised',
-      ));
-    }
+): Map<string, TrackedRateValue> {
+  const out = new Map<string, TrackedRateValue>();
+  for (const section of SECTION_KEYS) {
+    const rows = (core.sections[section]?.rates ?? []).filter(row => row.product_key === productKey);
+    if (!rows.length) continue;
+    for (const [key, value] of ratesMap(rows, section, depositRankMetric, mortgageRateMetric, rateIndex)) out.set(key, value);
   }
   return out;
 }
@@ -432,7 +427,7 @@ export function computeSubscriptionChanges(
   suitability?: NotificationSuitability,
 ): NotifyMessage[] {
   // Historical product eligibility needs independently verified dated details.
-  if (!oldCore || !subscriptions.length || hasMandatoryRequirements()) return [];
+  if (!oldCore || !subscriptions.length || !consecutiveDays(oldCore.run_date, newCore.run_date) || hasMandatoryRequirements()) return [];
   const messages: NotifyMessage[] = [];
   const oldDetails = oldDetailsProducts;
   const newDetails = newDetailsProducts;
@@ -441,8 +436,8 @@ export function computeSubscriptionChanges(
     if (sub.kind === 'product') {
       if (sub.offerId) continue; // Public semantic watches use the shared resolver path.
       const hit = largestRateChange(
-        productRatesByIndex(oldCore, sub.productKey, sub.rateIndex, depositRankMetric, mortgageRateMetric),
-        productRatesByIndex(newCore, sub.productKey, sub.rateIndex, depositRankMetric, mortgageRateMetric),
+        trackedProductRates(oldCore, sub.productKey, sub.rateIndex, depositRankMetric, mortgageRateMetric),
+        trackedProductRates(newCore, sub.productKey, sub.rateIndex, depositRankMetric, mortgageRateMetric),
         thresholdBps,
       );
       if (hit) {

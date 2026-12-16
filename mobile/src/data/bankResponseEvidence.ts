@@ -1,4 +1,4 @@
-import type { BankInsightsPayload, BankSectionSeries } from './bankInsightsTypes';
+import { bankEventWindowCovered, type BankInsightsPayload, type BankSectionSeries } from './bankInsightsTypes';
 import type { SectionKey } from '../types';
 
 const DAY = 86_400_000;
@@ -198,7 +198,8 @@ export function createBankResponseEvidenceReader(payload: BankInsightsPayload, s
     }
   }
   const missingDays = Math.max(0, Math.round((to - from) / DAY) + 1 - observedDays);
-  const complete = baselineAvailable && missingDays === 0 && !filtered && payload.eventLedgerComplete === true;
+  const ledgerCovered = bankEventWindowCovered(payload, start, toDate);
+  const complete = baselineAvailable && missingDays === 0 && !filtered && ledgerCovered;
   const reason: BankResponseReason = sourceDeficit
     ? sourceDeficit
     : filtered ? 'filtered-history'
@@ -206,7 +207,7 @@ export function createBankResponseEvidenceReader(payload: BankInsightsPayload, s
       : !baselineAvailable ? 'missing-baseline'
         : missingDays ? 'history-gap'
           : nonzeroDays === 0 && !eventDate ? 'no-products'
-            : payload.eventLedgerComplete !== true ? 'unverified-events'
+            : !ledgerCovered ? 'unverified-events'
               : eventDate ? 'recorded-move' : 'no-recorded-move';
   return { reason, observedDays, missingDays, baselineAvailable, firstMoveVerified: eventDate != null && complete };
   };
