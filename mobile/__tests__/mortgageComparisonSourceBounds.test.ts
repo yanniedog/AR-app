@@ -2,6 +2,7 @@ import { mortgageComparisonMatch, mortgageComparisonRows, mortgageComparisonRows
 import { catalogue, product, programme } from '../testUtils/publicRateJourney';
 import { publicRecommendationRows, resolvedPublicRankingRows, sourceRowForPublicRow } from '../src/data/publicRateIntegration';
 import { scopedRateConditions, scopedRateConditionsForRows, scopedRateConditionsForRowsCooperatively } from '../src/data/rateConditions';
+import { cooperativeSliceMs } from '../src/lib/firstValue';
 import { selectedConstraintFixture } from '../testUtils/selectedTargetConstraints';
 import type { HistoricalBankRateCatalogue } from '../src/data/historicalBankRateCatalogueWire';
 import type { RateRow } from '../src/types';
@@ -180,20 +181,23 @@ test('large single-product preparation yields within the tier loop and honours c
   })).toBeNull();
 });
 
-test('cooperative scopes yield inside one product and reuse its validated envelope only within the call', async () => {
+test('cooperative scopes pin a baseline and read one envelope per four-row slice', async () => {
   const rows = Array.from({ length: 80 }, (_, i) => ({ ...row, rate_index: i + 1 }));
   const fixture = selectedConstraintFixture('Mortgage', rows, rows.map(row => ({ rateIndex: row.rate_index!, text: 'LVR up to 80%.' })));
   const envelope = fixture.details.products[row.product_key].rateConditions!;
   const entries = envelope.entries, reads = jest.fn(() => entries);
   Object.defineProperty(envelope, 'entries', { get: reads, configurable: true });
   let clock = 0;
+  const step = cooperativeSliceMs() / 4;
   const yieldControl = jest.fn(async () => {});
   const scoped = await scopedRateConditionsForRowsCooperatively(fixture.rows, 'Mortgage', fixture, {
-    yieldControl, now: () => ++clock,
+    yieldControl, now: () => clock += step,
   });
-  expect(yieldControl.mock.calls.length).toBeGreaterThan(3);
-  expect(reads.mock.calls.length).toBeLessThan(10);
+  expect(yieldControl).toHaveBeenCalledTimes(21); // Initial pause plus one per four rows.
+  expect(reads).toHaveBeenCalledTimes(21); // Pre-pause proof plus 20 active slices.
+  reads.mockClear();
   expect(scoped).toEqual(scopedRateConditionsForRows(fixture.rows, 'Mortgage', fixture));
+  expect(reads).toHaveBeenCalledTimes(1);
   Object.defineProperty(envelope, 'entries', { value: [], configurable: true });
   const invalid = await scopedRateConditionsForRowsCooperatively(fixture.rows, 'Mortgage', fixture, { yieldControl });
   expect(invalid?.every(value => value.status === 'unavailable')).toBe(true);

@@ -16,7 +16,10 @@ import java.util.regex.Pattern;
 public final class DetailsCachePages {
   private static final int TARGET = 128 * 1024;
   private static final int LIMIT = 2 * 1024 * 1024;
-  private static final Pattern PREFIX = Pattern.compile("^\\{\"schema_version\":1,\"run_date\":\"[0-9]{4}-[0-9]{2}-[0-9]{2}\",\"products\":\\{");
+  // Both published layouts end in the products object. Keep the optional
+  // v2 marker in the first authenticated page and reject any unknown layout.
+  private static final Pattern PREFIX = Pattern.compile("^\\{\"schema_version\":1,(?:\"detail_schema_version\":2,)?"
+      + "\"run_date\":\"[0-9]{4}-[0-9]{2}-[0-9]{2}\",\"products\":\\{");
 
   public static final class Page {
     public final int start, length;

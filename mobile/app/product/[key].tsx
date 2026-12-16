@@ -1,5 +1,6 @@
 import { useProductCriteria } from '../../src/hooks/useProductCriteria';
 import { ProductDocuments } from '../../src/components/product/ProductDocuments';
+import { DisclosureMap } from '../../src/components/product/DisclosureMap';
 import { ProductPageLinks, ProductWebLink } from '../../src/components/product/ProductPageLink';
 import type { RateRow, SectionKey } from '../../src/types';
 import { useRatesSession } from '../../src/data/ratesSession';
@@ -858,8 +859,6 @@ export default function ProductDetail() {
             <AppText variant="small" color="textMuted">{uiSectionName(section)}</AppText>
           </View>
         </Row>
-        <ProductWebLink />
-
         <View style={{ marginBottom: 16, gap: 4 }}>
           <AppText variant="small" color="textMuted">
             {publishedBalanceRow ? uiLabel('Advertised rate') : publicResolution ? publicRateOriginLabel(publicResolution) : presentation.primaryLabel}
@@ -926,7 +925,10 @@ export default function ProductDetail() {
             onPress={openCalculate}
           />
         </Row>
+        <ProductWebLink />
         <MemoProductSpecs row={row} section={section} productDetails={descriptiveDetail} />
+        {boundRow ? <DisclosureMap key={`${productKey}:disclosures`} context={{ core, manifest, details: detailsPayload, coreIntegrity }}
+          row={boundRow} section={section} attributes={attributeFacts} /> : null}
         {publicCatalogue.status !== 'unavailable' && publicProduct ? (
           <PublicRateEvidence productKey={productKey} row={row} programmeId={requestedProgramme}
             scenario={fromRatesComparison ? scenarioFor(section, row) : undefined} />
@@ -938,7 +940,7 @@ export default function ProductDetail() {
         <AppText variant="small" color="textMuted">{selectedConstraint ? uiTargetConstraint(selectedConstraint) : uiLabel('Eligibility unverified')}</AppText>
         <MemoSelectedRateConditions row={row} section={section} />
 
-        <DetailGroup
+        <DetailGroup defaultOpen={false}
           key={`${productKey}:fees`}
           title="Fees"
           icon="cash-outline"
@@ -947,7 +949,7 @@ export default function ProductDetail() {
           standardizedFacts={attributeFacts.fees.standardizedFacts}
           loading={detailsLoading}
         />
-        <DetailGroup
+        <DetailGroup defaultOpen={false}
           key={`${productKey}:features`}
           title="Features"
           icon="checkmark-circle-outline"
@@ -956,7 +958,7 @@ export default function ProductDetail() {
           standardizedFacts={attributeFacts.features.standardizedFacts}
           loading={detailsLoading && !attributeFacts.features.standardizedFacts && !attributeFacts.features.items && !attributeFacts.features.normalizedFacts?.length}
         />
-        <DetailGroup
+        <DetailGroup defaultOpen={false}
           key={`${productKey}:eligibility`}
           title="Eligibility"
           icon="person-outline"
@@ -965,7 +967,7 @@ export default function ProductDetail() {
           standardizedFacts={attributeFacts.eligibility.standardizedFacts}
           loading={detailsLoading && !attributeFacts.eligibility.standardizedFacts && !attributeFacts.eligibility.items && !attributeFacts.eligibility.normalizedFacts?.length}
         />
-        <DetailGroup
+        <DetailGroup defaultOpen={false}
           key={`${productKey}:constraints`}
           title="Constraints"
           icon="lock-closed-outline"
@@ -974,7 +976,7 @@ export default function ProductDetail() {
           standardizedFacts={attributeFacts.constraints.standardizedFacts}
           loading={detailsLoading && !attributeFacts.constraints.standardizedFacts && !attributeFacts.constraints.items && !attributeFacts.constraints.normalizedFacts?.length}
         />
-        <MemoProductFacts key={`${productKey}:facts`} productDetails={descriptiveDetail} />
+        <MemoProductFacts defaultOpen={false} key={`${productKey}:facts`} productDetails={descriptiveDetail} />
         <ProductDocuments key={`${productKey}:documents`} productDetails={descriptiveDetail} />
 
         <SavedRateActions key={`${productKey}:${row.rate_index ?? 'product'}`} row={row} section={section} />

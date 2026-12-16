@@ -1,3 +1,5 @@
+import { lvrRangeForRow } from '../../data/lvrRange';
+import { LvrBand } from '../viz/RateGraphics';
 import { hasBalanceScope } from '../../data/balanceScopeEvidence';
 import React, { useMemo, useState } from 'react';
 import { View } from 'react-native';
@@ -63,6 +65,7 @@ export function DetailGroup({
   standardizedFacts,
   loading,
   defaultOpen = true,
+  showMissing = false,
 }: {
   title: 'Fees' | 'Eligibility' | 'Features' | 'Constraints';
   icon: keyof typeof Ionicons.glyphMap;
@@ -71,6 +74,7 @@ export function DetailGroup({
   standardizedFacts?: readonly StandardizedProductFact[];
   loading: boolean;
   defaultOpen?: boolean;
+  showMissing?: boolean;
 }) {
   const [open, setOpen] = useState(defaultOpen);
   const [page, setPage] = useState(0);
@@ -99,7 +103,8 @@ export function DetailGroup({
       fact => Boolean(factLink(fact)),
     ));
   }, [rows, published, standardizedFacts, normalizedFacts, title, factLink]);
-  if (!facts.length && !loading) return null;
+  if (!facts.length && !loading) return showMissing
+    ? <AppText variant="small" color="textMuted">{uiJoin(title, ' · ', 'Unknown')}</AppText> : null;
   const at = Math.min(page, Math.max(0, Math.ceil(facts.length / 24) - 1));
   const visibleFacts = facts.slice(at * 24, (at + 1) * 24);
   const visibleFees = fees?.slice(at * 24, (at + 1) * 24);
@@ -119,8 +124,8 @@ const PRODUCT_FACT_GROUPS: readonly [NormalizedProductFact['kind'], UiLabel][] =
   ['condition', 'Conditions'], ['bundle', 'Bundles'], ['attribute', 'Attributes']];
 const DISCLOSURE_KINDS = new Set<StandardizedProductFact['kind']>(['fee', 'feature', 'eligibility', 'constraint']);
 
-export function ProductFacts({ productDetails: detail }: { productDetails: ProductDetailData | null }) {
-  const [open, setOpen] = useState(true), [page, setPage] = useState(0);
+export function ProductFacts({ productDetails: detail, defaultOpen = true }: { productDetails: ProductDetailData | null; defaultOpen?: boolean }) {
+  const [open, setOpen] = useState(defaultOpen), [page, setPage] = useState(0);
   const factLink = useProductFactLink();
   // Fees/Features/Eligibility/Constraints render in DetailGroup. Keep only the
   // residual kinds here so the sheet is dense and non-duplicative.
@@ -163,10 +168,19 @@ export function AccessNotice({ name, productDetails: detail, loading, provider }
   return <ProductPageLink label={badge}><AppText variant="small" color="warning">{badge}</AppText></ProductPageLink>;
 }
 export function SectionTitle({ text }: { text: UiCopy; icon?: keyof typeof Ionicons.glyphMap }) { return <AppText variant="small" weight="700">{text}</AppText>; }
+function headlineFees(facts: readonly ProductPresentationFact[]): UiText {
+  if (!facts.length) return uiLabel('Unknown');
+  // Share a qualifier only when the full rendering of every fee agrees.
+  // Conditional, conflicting and missing evidence keep their individual labels.
+  const values = facts.map(uiProductFactValue);
+  const qualifier = uiJoin(' · ', 'Conditions', ': ', 'Unverified');
+  const shared = facts.length > 1 && facts.every((fact, i) =>
+    fact.conditionsUnverified && values[i] === uiJoin(fact.value, qualifier));
+  const amounts = shared ? facts.map(fact => fact.value) : values;
+  return uiJoin(...amounts.flatMap((value, index) => index ? [uiLabel(' · '), value] : [value]), shared ? qualifier : null);
+}
 function feeValues(items: readonly DetailItem[]): UiText {
-  // The Fees surface's own facts, so conditions stay qualified (Conditions: Unverified).
-  const values = items.map((item, index) => uiProductFactValue(uiDetailItem(item, index, 'Fees')));
-  return values.length ? uiJoin(...values.flatMap((value, index) => index ? [uiLabel(' · '), value] : [value])) : uiLabel('Unknown');
+  return headlineFees(items.map((item, index) => uiDetailItem(item, index, 'Fees')));
 }
 function isOffset(key: string | undefined): boolean {
   return (key ?? '').trim().toUpperCase() === 'OFFSET';
@@ -202,10 +216,7 @@ export function mortgageHeadlineFacts(detail: ProductDetailData | null, row?: Ra
   const standardized = getStandardizedDetail(detail);
   if (standardized) {
     const feeFacts = standardized.facts.filter((fact) => isValidStandardizedFact(fact) && fact.kind === 'fee');
-    const formatStandardizedFees = (items: readonly StandardizedProductFact[]): UiText => {
-      const values = items.map((fact) => uiProductFactValue(uiStandardizedProductFact(fact)));
-      return values.length ? uiJoin(...values.flatMap((value, index) => index ? [uiLabel(' · '), value] : [value])) : uiLabel('Unknown');
-    };
+    const formatStandardizedFees = (items: readonly StandardizedProductFact[]) => headlineFees(items.map(uiStandardizedProductFact));
     return [
       { label: 'Annual fee', value: formatStandardizedFees(feeFacts.filter((fact) => fact.fee?.isAnnual)) },
       { label: 'Upfront fee', value: formatStandardizedFees(feeFacts.filter((fact) => fact.fee?.isUpfront)) },
@@ -235,10 +246,25 @@ export function ProductSpecs({ row, section, productDetails }: { row: RateRow; s
   const eligibility = productDetails ? criteria ? uiJoin('Published', ' · ', uiCount(criteria)) : uiLabel('Not published') : uiLabel('Unverified');
   const structure = uiRateStructure(row), rateType = humanizeEnum(row.rate_type);
   const variable = (row.rate_type ?? '').toUpperCase() === 'VARIABLE';
+  // Use the same scope as the published text. Multiple alternatives, an
+  // unspecified upper bound or an invalid tier have no single drawable band.
+  const only = sourceLvr.length === 1 ? sourceLvr[0] : null;
+  const label = only ? uiConditionFact(only).value : uiListedLvrRange(row);
+  const band = section !== 'Mortgage' || label === 'Unverified' ? null
+    : !sourceLvr.length ? lvrRangeForRow(row)
+    : only && only.upper.state === 'known' ? {
+      lo: only.lower.state === 'known' ? only.lower.value : 0,
+      inclusive: only.lower.state === 'known' && only.lower.inclusive,
+      hi: only.upper.value, hiInclusive: only.upper.inclusive,
+    } : null;
+  const drawBand = band && band.lo >= 0 && band.hi <= 100 && band.lo < band.hi;
   return <Disclosure title="Rate details" open={open} onToggle={() => setOpen(v => !v)}>
+    {drawBand && band ? <ProductPageLink label={uiJoin('Listed LVR', ' · ', label)}>
+      <LvrBand range={band} label={label} />
+    </ProductPageLink> : null}
     <FinancialFactRows linkToProduct rows={[{ label: 'Rate type', value: rateType }, { label: 'Term', value: formatTerm(row) || uiLabel(variable ? 'Not applicable' : 'Unknown') },
       ...(section === 'Mortgage' ? [...(structure === rateType ? [] : [{ label: 'Rate structure' as const, value: structure }]), { label: 'Repayment' as const, value: uiRepayment(row) },
-        { label: 'Loan purpose' as const, value: uiLoanPurpose(row) }, ...(sourceLvr.length ? sourceLvr.map(uiConditionFact) : [{ label: 'Listed LVR' as const, value: uiListedLvrRange(row) }]),
+        { label: 'Loan purpose' as const, value: uiLoanPurpose(row) }, ...(drawBand ? [] : sourceLvr.length ? sourceLvr.map(uiConditionFact) : [{ label: 'Listed LVR' as const, value: uiListedLvrRange(row) }]),
         ...(productDetails ? mortgageHeadlineFacts(productDetails, row) : [])]
         : [...(!hasBalanceScope(row) ? [{ label: 'Balance' as const, value: formatBalanceRange(row.balance_min, row.balance_max) || uiLabel('Unknown') }] : balanceScopeFacts(row)), { label: 'Interest paid' as const, value: humanizeEnum(row.interest_payment) || uiLabel('Unknown') }]),
       { label: 'Availability', value: availability }, { label: 'Eligibility', value: eligibility }]} />

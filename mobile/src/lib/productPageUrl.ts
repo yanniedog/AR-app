@@ -38,15 +38,32 @@ export function ratePageRowFilter(products: Record<string, ProductDetail> | null
   sourceUrl?: (productKey: string) => string | null | undefined): ((row: { product_key: string }) => boolean) | null {
   if (!products) return null;
   const known = new Map<string, boolean>();
+  // Many tiers and products share the same absolute URL. Reuse a decision
+  // only inside this catalogue and only under the same landing-page rule.
+  const overviewPages = new Map<string, boolean>();
+  const sourcePages = new Map<string, boolean>();
+  const approved = (url: string | null | undefined, allowLanding: boolean) => {
+    if (!url) return false;
+    const pages = allowLanding ? sourcePages : overviewPages;
+    const cached = pages.get(url);
+    if (cached !== undefined) return cached;
+    const valid = productPageUrl(url, allowLanding) !== null;
+    pages.set(url, valid);
+    return valid;
+  };
   return row => {
     let linked = known.get(row.product_key);
     if (linked === undefined) {
       const detail = products[row.product_key];
-      // Standardized links are what the product screen opens, so they count first.
-      const standardized = getStandardizedDetail(detail)?.links;
-      linked = (standardized?.productPageUrl ? productPageUrl(standardized.productPageUrl, true) : null) !== null
-        || (standardized?.overview ? productPageUrl(standardized.overview, false) : null) !== null
-        || productRatePageUrl(detail?.links, sourceUrl?.(row.product_key)) !== null;
+      // This predicate tests existence only. An approved overview suffices
+      // without parsing the full standardized record for the same address.
+      linked = approved(detail?.links?.overview, false);
+      if (!linked) {
+        const standardized = getStandardizedDetail(detail)?.links;
+        linked = approved(standardized?.productPageUrl, true)
+          || approved(standardized?.overview, false)
+          || approved(sourceUrl?.(row.product_key), true);
+      }
       known.set(row.product_key, linked);
     }
     return linked;

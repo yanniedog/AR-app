@@ -1,3 +1,4 @@
+import { RatePair, rateScale, ValueBar } from '../viz/RateGraphics';
 import { sourcedBalanceMatch } from '../../data/balanceScopeEvidence';
 import { LocalRateEditor } from '../scenario/LocalRateEditor';
 import { CurrencyInput } from '../CurrencyInput';
@@ -469,6 +470,13 @@ export function RateCheckWorkspace() {
       return bEstimate - aEstimate;
     }).slice(0, 10);
   }, [rows, target, targetConstraint,targetDetailsVerified, currentRate, balance, months, isLoan, section, depositRankMetric, mortgageRateMetric, inputIssueKey, comparisonsReady, scenario, publicCatalogue, profileFilters]);
+  const [expandedResults, setExpandedResults] = useState<SectionKey | null>(null);
+  const showAll = expandedResults === section;
+  const visibleCandidates = useMemo(() => showAll ? candidates : candidates.slice(0, 3), [candidates, showAll]);
+  // Never put different TD maturities, unavailable estimates or different
+  // dollar units on a common axis. Costs/returns come from the existing model.
+  const impactScale = useMemo(() => section === 'TD' ? null
+    : rateScale(candidates.filter(c => !c.unavailableReason).map(c => section === 'Mortgage' ? c.perMonth : c.total)), [candidates, section]);
   const currentProductDetail = currentProduct.productKey
     ? details?.products?.[currentProduct.productKey] ?? null
     : null;
@@ -582,12 +590,12 @@ export function RateCheckWorkspace() {
   }, [inputs.mode, scenarioStorageStatus, section, updateScenario]);
   const coreRevision = core ? `${core.run_date}:${coreSha}` : null;
   const calculatorRenderRevision = `${coreRevision ?? 'none'}:${renderRevisionTracker.current.update([
-    section, scenarioStorageStatus, scenario, params.target, params.ri, candidates,
+    section, scenarioStorageStatus, scenario, params.target, params.ri, candidates, showAll,
   ])}`;
   const calculatorLogoIds = useMemo(
-    () => candidates.map((candidate) =>
+    () => visibleCandidates.map((candidate) =>
       `calculator:${candidate.row.product_key}:${candidate.row.rate_index ?? 'none'}`),
-    [candidates],
+    [visibleCandidates],
   );
   const calculatorLogos = useLogoReadiness(calculatorRenderRevision, calculatorLogoIds);
   const auditActions = useMemo(() => ({
@@ -666,8 +674,8 @@ export function RateCheckWorkspace() {
         kind: 'list',
         status: targetDetailsFailed ? 'error' : !core || detailsLoading || targetDetailsMissing || !suitabilityReady ? 'pending' : 'ready',
         error:targetDetailsFailed?'Selected product details are unavailable':null,
-        expectedCount: candidates.length,
-        actualCount: candidates.length,
+        expectedCount: showAll ? candidates.length : Math.min(3, candidates.length),
+        actualCount: visibleCandidates.length,
       },
       {
         id: 'calculator.logos',
@@ -769,9 +777,9 @@ export function RateCheckWorkspace() {
               {uiJoin(formatDollars(best.total), ' · ', best.totalLabel)}
             </AppText>
           ) : null}
-          <AppText variant="small" numberOfLines={2}>
-            {uiJoin(uiProviderName(best.row), ' · ', uiProductName(best.row), ' · ', formatRate(best.projectionRate))}
-          </AppText>
+          <AppText variant="small">{uiJoin(uiProviderName(best.row), ' · ', uiProductName(best.row))}</AppText>
+          {currentRate !== null ? <RatePair current={currentRate} other={best.projectionRate}
+            otherLabel="Payable rate" color={theme.colors.primary} /> : null}
           {breakEvenMonths != null ? (
             <AppText variant="tiny" color="textMuted">{uiJoin('Break-even', ': ', uiDuration(breakEvenMonths, 'months'))}</AppText>
           ) : null}
@@ -954,7 +962,7 @@ export function RateCheckWorkspace() {
         </Card>
       ) : null}
       {!profileFeaturesPending
-        ? candidates.map((c) => {
+        ? visibleCandidates.map((c) => {
         const access = assessAccess(
           c.row.product_name,
           details?.products?.[c.row.product_key] ?? null,
@@ -981,6 +989,7 @@ export function RateCheckWorkspace() {
           rateChangeMetric,
           rateChangeDisplayed,
         );
+        const impact = section === 'Mortgage' ? c.perMonth : c.total;
         const rateDescriptor = section === 'Mortgage'
           ? uiJoin(formatRate(c.projectionRate),' ','Advertised',c.rate !== c.projectionRate ? uiJoin(' · ',formatRate(c.rate),' ','Comparison'):null)
           : uiJoin(formatRate(c.projectionRate),' ',ongoing ? 'Ongoing':'Headline');
@@ -1053,11 +1062,17 @@ export function RateCheckWorkspace() {
                   {uiLabel('→')}
                 </AppText>
               </Row>
+              {impactScale && impact != null && !c.unavailableReason ? <View style={{ marginTop: 8 }}>
+                <ValueBar scale={impactScale} value={impact} color={impact < 0 ? theme.colors.danger : theme.colors.success} />
+              </View> : null}
             </Card>
           </Pressable>
         );
       })
         : null}
+      {!profileFeaturesPending && candidates.length > 3 ?
+        <Button variant="ghost" title={showAll ? uiLabel('Show fewer') : uiJoin('Show more', ' · ', uiCount(candidates.length - 3))}
+          onPress={() => setExpandedResults(showAll ? null : section)} /> : null}
 
       <Card style={{ gap: 8 }}>
         <AppText variant="tiny" color="textMuted">{uiLabel("Illustrative")}</AppText>

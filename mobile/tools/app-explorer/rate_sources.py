@@ -18,6 +18,12 @@ from cdr_rate_terms import payment_agrees, payment_identity, payment_state, publ
 DELIVERY = 'https://ar-app-data.jkokavec.workers.dev/v1/release/'
 REGISTER = 'https://api.cdr.gov.au/cdr-register/v1/all/data-holders/brands/summary'
 MAX_BYTES = 8 * 1024 * 1024
+# Dual-schema details carry both product representations. Match the publisher's
+# compressed budget and Android's payloadUtf8 inflation ceiling for this file only.
+DETAILS_MAX_BYTES = 12 * 1024 * 1024
+DETAILS_MAX_INFLATED_BYTES = 192 * 1024 * 1024
+DETAILS_URL = re.compile(re.escape(DELIVERY) +
+                         r'app-payload-([0-9]{4}-[0-9]{2}-[0-9]{2})-r[0-9]{6}/details-\1-[a-f0-9]{12}\.json\.gz')
 MAX_REGISTER_CANDIDATES = 3
 FETCH_ATTEMPTS = 3
 TRANSIENT_HTTP = frozenset({429, 502, 503})
@@ -47,8 +53,11 @@ def published_source_digest(detail):
 
 
 def fetch(url, *headers, public_bank=False, product_probe=False):
+    details = not public_bank and not product_probe and DETAILS_URL.fullmatch(url)
+    limit = DETAILS_MAX_BYTES if details else MAX_BYTES
+    seconds = 60 if details else 25
     cmd = ['curl', '--silent', '--show-error', '--fail', '--proto', '=https',
-           '--connect-timeout', '12', '--max-time', '25', '--max-filesize', str(MAX_BYTES)]
+           '--connect-timeout', '12', '--max-time', str(seconds), '--max-filesize', str(limit)]
     if public_bank:
         host = urlsplit(url).hostname
         addresses = [ipaddress.ip_address(entry[4][0]) for entry in socket.getaddrinfo(host, 443, type=socket.SOCK_STREAM)]
@@ -64,7 +73,7 @@ def fetch(url, *headers, public_bank=False, product_probe=False):
     for header in headers:
         cmd.extend(['-H', header])
     for attempt in range(FETCH_ATTEMPTS):
-        result = subprocess.run([*cmd, '--', url], capture_output=True, timeout=30)
+        result = subprocess.run([*cmd, '--', url], capture_output=True, timeout=seconds + 5)
         status = _curl_http_status(result.stderr)
         if product_probe:
             if result.returncode == 22 and status == 404:
@@ -72,6 +81,8 @@ def fetch(url, *headers, public_bank=False, product_probe=False):
             if result.returncode == 0 and status != 200:
                 raise ValueError('Unexpected product response status')
         if result.returncode == 0:
+            if len(result.stdout) > limit:
+                raise ValueError('Response exceeds download limit')
             return result.stdout
         if status in TRANSIENT_HTTP and attempt + 1 < FETCH_ATTEMPTS:
             time.sleep(0.5 * (2 ** attempt))
@@ -96,10 +107,18 @@ def edition(index, day, asset_key='core'):
     if (manifest['run_date'] != day or manifest['tag'] != tag or
             not re.fullmatch(r'[\w.-]+\.json\.gz', asset['name']) or asset['url'] != canonical + asset['name']):
         raise ValueError(f'Unbound {asset_key} asset')
-    compressed = verified(fetch(DELIVERY + tag + '/' + asset['name']), asset['sha256'])
+    url = DELIVERY + tag + '/' + asset['name']
+    is_details = asset_key == 'details' and DETAILS_URL.fullmatch(url)
+    compressed_limit = DETAILS_MAX_BYTES if is_details else MAX_BYTES
+    inflated_limit = DETAILS_MAX_INFLATED_BYTES if is_details else 64 * 1024 * 1024
+    if type(asset['bytes']) is not int or not 0 < asset['bytes'] <= compressed_limit:
+        raise ValueError(f'Invalid {asset_key} size')
+    compressed = verified(fetch(url), asset['sha256'])
+    if len(compressed) != asset['bytes']:
+        raise ValueError(f'Invalid {asset_key} size')
     with gzip.GzipFile(fileobj=io.BytesIO(compressed)) as stream:
-        data = stream.read(64 * 1024 * 1024 + 1)
-    if len(data) > 64 * 1024 * 1024 or len(compressed) != asset['bytes']:
+        data = stream.read(inflated_limit + 1)
+    if len(data) > inflated_limit:
         raise ValueError(f'Invalid {asset_key} size')
     content = json.loads(data)
     if content['run_date'] != day:

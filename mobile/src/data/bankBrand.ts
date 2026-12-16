@@ -334,14 +334,17 @@ export function resolveBankLogoSources(
   return out;
 }
 
+function bundledLogoByKey(key: string): BundledBankLogoSource | null {
+  return Object.hasOwn(BUNDLED_BANK_LOGOS, key) ? BUNDLED_BANK_LOGOS[key] ?? null : null;
+}
+
 /** Local bundle only; used while an audit owns the process network boundary. */
 export function resolveBundledBankLogoSource(provider: string): BundledBankLogoSource | null {
   const key = resolveBrandKey(provider);
   const icon = key ? BRAND_MAP[key]?.icon : undefined;
   const candidates = [slugify(provider), slugify(lookupProvider(provider)), icon ? slugFromIcon(icon) : ''];
   for (const slug of candidates) {
-    if (!Object.hasOwn(BUNDLED_BANK_LOGOS, slug)) continue;
-    const bundled = BUNDLED_BANK_LOGOS[slug];
+    const bundled = bundledLogoByKey(slug);
     if (bundled != null) return bundled;
   }
   return null;
@@ -354,6 +357,13 @@ export function resolveBankLogoSourcesForRuntime(
   auditOwnsNetwork: boolean,
   payloadLogoSource?: PayloadLogoSource,
 ): BankLogoSource[] {
+  // Producer monograms are generated letter tiles. Replace them only for a
+  // registered name or explicit asset alias. Fuzzy matches such as BOQ Finance
+  // must not inherit a different lender's artwork.
+  if (payloadLogoSource === 'monogram') {
+    const bundled = bundledLogoByKey(slugify(provider));
+    if (bundled != null) return [bundled];
+  }
   if (payloadLogoSource === 'artwork' || payloadLogoSource === 'monogram') {
     return embeddedLogo && safeEmbeddedLogo(embeddedLogo) ? [embeddedLogo] : [];
   }

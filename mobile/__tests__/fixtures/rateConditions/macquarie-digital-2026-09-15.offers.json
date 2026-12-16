@@ -1,0 +1,158 @@
+{
+  "schemaVersion": 1,
+  "sourceSha256": "d387b14ea2d803cb6e8b52acacf9d0e0089623d345fa390c1d05cc047f5feb64",
+  "entries": [
+    {
+      "rateFamily": "deposit",
+      "rateIndex": 1,
+      "rateSourcePointer": "/data/depositRates/0",
+      "tiers": [
+        {
+          "tierSourcePointer": "/data/depositRates/0/tiers/0",
+          "minimumValue": "3",
+          "maximumValue": "3",
+          "unitOfMeasure": "MONTH",
+          "rateApplicationMethod": "WHOLE_BALANCE"
+        }
+      ],
+      "rate": "0.0505",
+      "applicationFrequency": "P3M",
+      "calculationFrequency": "P1D",
+      "additionalValue": "P3M",
+      "depositRateType": "FIXED"
+    },
+    {
+      "rateFamily": "deposit",
+      "rateIndex": 2,
+      "rateSourcePointer": "/data/depositRates/1",
+      "tiers": [
+        {
+          "tierSourcePointer": "/data/depositRates/1/tiers/0",
+          "minimumValue": "6",
+          "maximumValue": "6",
+          "unitOfMeasure": "MONTH",
+          "rateApplicationMethod": "WHOLE_BALANCE"
+        }
+      ],
+      "rate": "0.0515",
+      "applicationFrequency": "P6M",
+      "calculationFrequency": "P1D",
+      "additionalValue": "P6M",
+      "depositRateType": "FIXED"
+    },
+    {
+      "rateFamily": "deposit",
+      "rateIndex": 3,
+      "rateSourcePointer": "/data/depositRates/2",
+      "tiers": [
+        {
+          "tierSourcePointer": "/data/depositRates/2/tiers/0",
+          "minimumValue": "9",
+          "maximumValue": "9",
+          "unitOfMeasure": "MONTH",
+          "rateApplicationMethod": "WHOLE_BALANCE"
+        }
+      ],
+      "rate": "0.0520",
+      "applicationFrequency": "P9M",
+      "calculationFrequency": "P1D",
+      "additionalValue": "P9M",
+      "depositRateType": "FIXED"
+    },
+    {
+      "rateFamily": "deposit",
+      "rateIndex": 4,
+      "rateSourcePointer": "/data/depositRates/3",
+      "tiers": [
+        {
+          "tierSourcePointer": "/data/depositRates/3/tiers/0",
+          "minimumValue": "12",
+          "maximumValue": "12",
+          "unitOfMeasure": "MONTH",
+          "rateApplicationMethod": "WHOLE_BALANCE"
+        }
+      ],
+      "rate": "0.0530",
+      "applicationFrequency": "P12M",
+      "calculationFrequency": "P1D",
+      "additionalValue": "P12M",
+      "depositRateType": "FIXED"
+    },
+    {
+      "rateFamily": "deposit",
+      "rateIndex": 5,
+      "rateSourcePointer": "/data/depositRates/4",
+      "tiers": [
+        {
+          "tierSourcePointer": "/data/depositRates/4/tiers/0",
+          "minimumValue": "3",
+          "maximumValue": "3",
+          "unitOfMeasure": "MONTH",
+          "rateApplicationMethod": "WHOLE_BALANCE"
+        }
+      ],
+      "rate": "0.0480",
+      "applicationFrequency": "P3M",
+      "calculationFrequency": "P1D",
+      "additionalValue": "P3M",
+      "depositRateType": "FIXED"
+    },
+    {
+      "rateFamily": "deposit",
+      "rateIndex": 6,
+      "rateSourcePointer": "/data/depositRates/5",
+      "tiers": [
+        {
+          "tierSourcePointer": "/data/depositRates/5/tiers/0",
+          "minimumValue": "6",
+          "maximumValue": "6",
+          "unitOfMeasure": "MONTH",
+          "rateApplicationMethod": "WHOLE_BALANCE"
+        }
+      ],
+      "rate": "0.0500",
+      "applicationFrequency": "P6M",
+      "calculationFrequency": "P1D",
+      "additionalValue": "P6M",
+      "depositRateType": "FIXED"
+    },
+    {
+      "rateFamily": "deposit",
+      "rateIndex": 7,
+      "rateSourcePointer": "/data/depositRates/6",
+      "tiers": [
+        {
+          "tierSourcePointer": "/data/depositRates/6/tiers/0",
+          "minimumValue": "9",
+          "maximumValue": "9",
+          "unitOfMeasure": "MONTH",
+          "rateApplicationMethod": "WHOLE_BALANCE"
+        }
+      ],
+      "rate": "0.0510",
+      "applicationFrequency": "P9M",
+      "calculationFrequency": "P1D",
+      "additionalValue": "P9M",
+      "depositRateType": "FIXED"
+    },
+    {
+      "rateFamily": "deposit",
+      "rateIndex": 8,
+      "rateSourcePointer": "/data/depositRates/7",
+      "tiers": [
+        {
+          "tierSourcePointer": "/data/depositRates/7/tiers/0",
+          "minimumValue": "12",
+          "maximumValue": "12",
+          "unitOfMeasure": "MONTH",
+          "rateApplicationMethod": "WHOLE_BALANCE"
+        }
+      ],
+      "rate": "0.0520",
+      "applicationFrequency": "P12M",
+      "calculationFrequency": "P1D",
+      "additionalValue": "P12M",
+      "depositRateType": "FIXED"
+    }
+  ]
+}
