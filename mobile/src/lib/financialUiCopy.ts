@@ -16,7 +16,7 @@ const ACCESS_LABELS: Readonly<Record<AccessCategory, UiLabel>> = {
   staff: 'Staff', occupation: 'Occupation', membership: 'Membership', business: 'Business / SMSF', student: 'Students',
   'first-home': 'First-home buyers', youth: 'Youth', pension: 'Pensioners', geographic: 'Region', package: 'Package / existing customers', channel: 'Application channel',
 };
-export function uiAccessBadge(model: AccessAssessment): UiText {
+export function uiAccessBadge(model: Pick<AccessAssessment, 'categories' | 'restricted' | 'verify'>): UiText {
   if (!model.restricted && !model.verify) return uiLabel('');
   return uiJoin(...model.categories.flatMap((category, index) => index ? [uiLabel(' / '), uiLabel(ACCESS_LABELS[category] ?? 'Unknown')] : [uiLabel(ACCESS_LABELS[category] ?? 'Unknown')]),
     model.categories.length ? uiLabel(' · ') : null, 'Eligibility unverified');
