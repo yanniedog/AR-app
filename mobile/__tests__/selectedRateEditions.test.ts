@@ -2,6 +2,7 @@ import React from 'react';
 import TestRenderer, { act } from 'react-test-renderer';
 import { createHash } from 'node:crypto';
 import type { CorePayload, DetailsPayload, Manifest } from '../src/types';
+import { legacyRateTierSignature, rateTierSignature } from '../src/data/deviceRateTierSignature';
 import { normalizeCoreWithIntegrity } from '../src/data/sectionIntegrity';
 import { bindVerifiedDetails } from '../src/data/detailsIdentity';
 import { buildSelectedRateEdition, buildSelectedRateEditionCooperatively, previousRateEditionForRefresh, selectedRateChange, selectedRateMetricForRankedValue, validSelectedRateEdition } from '../src/data/selectedRateChange';
@@ -52,9 +53,24 @@ it('withholds the ANZ cross-tier badge and retains the BCU six-month monthly inc
   expect(productRateChangeText(change)).toContain('5.30% → 5.45%');
   expect(selectedRateChange(previous, after, bcu, 'TD', 'rate', '0.01')).toBeNull();
 
+  const enrichedExtract = JSON.parse(JSON.stringify(require('../test-support/selected-rate/28.json'))) as typeof after;
+  for (const row of enrichedExtract.core.sections.TD.rates) row.rate_structure = row.ribbon_rate_structure;
+  const enriched = edition(enrichedExtract);
+  const selected = enriched.core.sections.TD.rates.find(row => row.provider === 'BCU Bank')!;
+  const currentKey = JSON.stringify(['TD', selected.product_key, rateTierSignature(selected)]);
+  const legacyKey = JSON.stringify(['TD', selected.product_key, legacyRateTierSignature(selected)]);
+  expect(legacyKey).not.toBe(currentKey);
+  const legacy = { ...previous, offers: { [legacyKey]: previous.offers[currentKey] } };
+  delete legacy.tierIdentityVersion;
+  expect(validSelectedRateEdition(legacy)).toBe(true);
+  expect(selectedRateChange(legacy, enriched, selected, 'TD', 'rate', selected.rate)).toEqual(change);
+  expect(validSelectedRateEdition({ ...legacy, tierIdentityVersion: 2 })).toBe(false);
+
   const sameDay = buildSelectedRateEdition(after, sourceIdentity(after))!;
   expect(previousRateEditionForRefresh(previous, after.core.run_date, after.core.run_date, sameDay, true, beforeIdentity))
     .toBe(previous);
+  expect(previousRateEditionForRefresh({ ...previous, runDate: '2020-01-01' },
+    after.core.run_date, after.core.run_date, sameDay, true, beforeIdentity)).toBeUndefined();
   expect(previousRateEditionForRefresh(previous, before.core.run_date, after.core.run_date, sameDay, false, beforeIdentity))
     .toBeUndefined();
   const correctedIdentity = `revision:2:${'b'.repeat(64)}:${'c'.repeat(64)}`;

@@ -72,14 +72,22 @@ describe('buildBankResponseDrillDown', () => {
     expect(model.productsUnavailable).toBe(true);
   });
 
-  test('reconstructs product bars from published history', () => {
+  test('withholds product bars when the preceding daily observation is missing', () => {
+    const model = buildBankResponseDrillDown({
+      payload, window, provider: 'Alpha', section: 'Mortgage', core, productHistory: history,
+    });
+    expect(model.productsUnavailable).toBe(true);
+    expect(model.products).toEqual([]);
+  });
+
+  test('reconstructs product bars from adjacent published history', () => {
     const model = buildBankResponseDrillDown({
       payload,
       window,
       provider: 'Alpha',
       section: 'Mortgage',
       core,
-      productHistory: history,
+      productHistory: { ...history, run_dates: ['2026-05-10', '2026-05-11', '2026-05-12'] },
     });
     expect(model.productsUnavailable).toBe(false);
     expect(model.products).toEqual([

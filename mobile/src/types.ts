@@ -36,6 +36,7 @@ export interface RateRow {
   balance_min?: string | number;
   balance_max?: string | number;
   interest_payment?: string;
+  currency?: string;
   feature_set?: string;
   /** 'standard' | 'non_standard' | '' (legacy). */
   account_class?: string;

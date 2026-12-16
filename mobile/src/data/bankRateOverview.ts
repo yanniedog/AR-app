@@ -1,3 +1,4 @@
+import { tierObservationFields } from './rateTierIdentity';
 import type { CorePayload, RateRow, SectionKey } from '../types';
 import { SECTION_KEYS } from '../types';
 import { toFraction } from './rateNumbers';
@@ -14,7 +15,7 @@ export type BankRateSnapshot = Partial<Record<SectionKey, Record<string, RateSum
   sectionTotals?: Partial<Record<SectionKey, RateSummary>>;
 };
 export interface BankRateScope { rows: Record<SectionKey, RateRow[]>; signatures: Record<SectionKey, Set<string>> }
-export const RATE_OBSERVATION_FIELDS = new Set(['rate', 'comparison_rate', 'ongoing_rate', 'last_updated', 'rate_index', 'exact_alert_eligible', 'bank_rate_tier']);
+export { RATE_OBSERVATION_FIELDS } from './rateTierIdentity';
 export interface BankRatePoint { date: string; value: number; count: number }
 export interface BankRateChartModel {
   dates: string[];
@@ -28,8 +29,9 @@ export interface BankRateChartModel {
  * Descriptive changes break continuity conservatively; only rate/observation
  * metadata may change without changing the tier's scope. */
 export function rateTierSignature(row: RateRow): string {
+  const observations = tierObservationFields(row);
   return JSON.stringify(Object.entries(row)
-    .filter(([key]) => !RATE_OBSERVATION_FIELDS.has(key))
+    .filter(([key]) => !observations.has(key))
     .sort(([a], [b]) => a.localeCompare(b)));
 }
 

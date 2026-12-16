@@ -3,7 +3,8 @@ import { bytesToHex, hexToBytes } from '@noble/hashes/utils';
 import { sha256 } from '@noble/hashes/sha256';
 import type { CoreIntegrityContext } from './sectionIntegrity';
 import type { CorePayload, Manifest, RateRow, SectionKey } from '../types';
-import { isValidCalendarDate } from '../lib/calendarDate';
+import { consecutiveDays, isValidCalendarDate } from '../lib/calendarDate';
+import { rateTierSignature } from './deviceRateTierSignature';
 import { toFraction } from './rateNumbers';
 import type { ProductBestRateSummary } from './productHistoryModel';
 
@@ -42,6 +43,42 @@ export function rateEvidenceId(kind: 'rate-move' | 'rate-evidence', manifest: Ma
   return JSON.stringify([kind, manifest?.tag, manifest?.files.core.sha256, section, row.product_key, row.rate_index]);
 }
 const members = new WeakMap<readonly RateRow[], WeakSet<RateRow>>();
+
+// A verified publication authenticates its bytes, but it can still bind one
+// index to two offers or list the same descriptor at multiple indices. Group
+// the immutable rows once and only encode products with a displayed movement.
+const moveCandidates = new WeakMap<readonly RateRow[], {
+  pending: Map<string, RateRow[]>;
+  unique: WeakSet<RateRow>;
+}>();
+
+function uniqueMovementRow(rows: readonly RateRow[], source: RateRow): boolean {
+  let cache = moveCandidates.get(rows);
+  if (!cache) {
+    cache = { pending: new Map(), unique: new WeakSet() };
+    for (const row of rows) {
+      const group = cache.pending.get(row.product_key);
+      if (group) group.push(row);
+      else cache.pending.set(row.product_key, [row]);
+    }
+    moveCandidates.set(rows, cache);
+  }
+  const group = cache.pending.get(source.product_key);
+  if (group) {
+    cache.pending.delete(source.product_key);
+    const indices = new Map<number, RateRow | null>();
+    const offers = new Map<string, RateRow | null>();
+    for (const row of group) {
+      if (row.rate_index != null) indices.set(row.rate_index, indices.has(row.rate_index) ? null : row);
+      const key = rateTierSignature(row);
+      offers.set(key, offers.has(key) ? null : row);
+    }
+    for (const row of offers.values()) {
+      if (row && row.rate_index != null && indices.get(row.rate_index) === row) cache.unique.add(row);
+    }
+  }
+  return cache.unique.has(source);
+}
 
 /**
  * Exact-rate product details keep a stable short hero id for Android selectors and a
@@ -89,11 +126,11 @@ export function exactRateMove(core: CorePayload | null, section: SectionKey, sou
   const move = rateMovesForCore(core, integrity)?.[section]?.[source.product_key]?.[source.rate_index];
   if (!Array.isArray(move) || move.length !== 4) return null;
   const [priorDay, fromRate, observedOn, toRate] = move;
-  if (!isValidCalendarDate(priorDay) || !isValidCalendarDate(observedOn) || observedOn > core.run_date ||
-      Date.parse(observedOn) - Date.parse(priorDay) !== 86400000 ||
+  if (!isValidCalendarDate(core.run_date) || !consecutiveDays(priorDay, observedOn) || observedOn > core.run_date ||
       !Number.isFinite(fromRate) || fromRate < 0 || !Number.isFinite(toRate) || toRate < 0) return null;
   const advertised = toFraction(source.rate);
   if (advertised == null || Math.abs(advertised - toRate) > 1e-9 || !matchesPublishedRate(core, section, source, displayed)) return null;
+  if (!uniqueMovementRow(core.sections[section].rates, source)) return null;
   const bps = Math.round((toRate - fromRate) * 100000) / 10;
   return bps ? { kind: 'changed', trackedSince: priorDay, observations: 2, observedOn, fromRate, toRate, bps } : null;
 }

@@ -37,10 +37,10 @@ function emptyRibbon() {
   };
 }
 
-function core(rows: RateRow[]): CorePayload {
+function core(rows: RateRow[], run_date = '2026-05-19'): CorePayload {
   return {
     schema_version: 1,
-    run_date: '2026-05-19',
+    run_date,
     sections: {
       Mortgage: { rates: rows, ribbon: emptyRibbon() },
       Savings: { rates: [], ribbon: emptyRibbon() },
@@ -92,7 +92,7 @@ describe('subscription CRUD', () => {
   test('computeSubscriptionChanges silent when rate unchanged', () => {
     const row = mk({ product_key: 'P|1', rate_index: 0, rate: '0.05' });
     const before = core([row]);
-    const after = core([{ ...row, rate: '0.05' }]);
+    const after = core([{ ...row, rate: '0.05' }], '2026-05-20');
     const subs = addSubscription([], makeProductSubscription(row, 0));
     expect(computeSubscriptionChanges(before, after, subs, 5)).toEqual([]);
   });
@@ -257,37 +257,48 @@ test('does not apply the installed edition to old search eligibility', () => {
 });
 
 describe('computeSubscriptionChanges', () => {
+  test('withholds a product subscription across a gap or a change of financial terms', () => {
+    const before = core([mk({ rate: '0.0600', rate_index: 1 })]);
+    const after = core([mk({ rate: '0.0550', rate_index: 1 })], '2026-05-21');
+    const sub = makeProductSubscription(mk({}), 1);
+    expect(computeSubscriptionChanges(before, after, [sub], 5)).toEqual([]);
+    expect(computeChanges(before, after, [], 5, [sub])).toEqual([]);
+    after.run_date = '2026-05-20';
+    after.sections.Mortgage.rates[0].lvr_tier = 'lvr_70-80%';
+    expect(computeSubscriptionChanges(before, after, [sub], 5)).toEqual([]);
+  });
+
   test('product subscription notifies on row rate move', () => {
     const before = core([mk({ rate: '0.0600', rate_index: 1 })]);
-    const after = core([mk({ rate: '0.0550', rate_index: 1 })]);
+    const after = core([mk({ rate: '0.0550', rate_index: 1 })], '2026-05-20');
     const sub = makeProductSubscription(mk({}), 1);
     expect(computeSubscriptionChanges(before, after, [sub], 5)[0].body).toContain('→');
   });
 
   test('mortgage product subscriptions use comparison-rate moves by default', () => {
     const before = core([mk({ rate: '0.0600', comparison_rate: '0.0650', rate_index: 1 })]);
-    const after = core([mk({ rate: '0.0600', comparison_rate: '0.0640', rate_index: 1 })]);
+    const after = core([mk({ rate: '0.0600', comparison_rate: '0.0640', rate_index: 1 })], '2026-05-20');
     const sub = makeProductSubscription(mk({}), 1);
     expect(computeSubscriptionChanges(before, after, [sub], 5)[0].body).toContain('→');
   });
 
   test('existing exact subscriptions fail closed for alert-ineligible canonical tiers', () => {
     const before = core([mk({ rate: '0.0600', rate_index: 1, exact_alert_eligible: false })]);
-    const after = core([mk({ rate: '0.0550', rate_index: 1, exact_alert_eligible: false })]);
+    const after = core([mk({ rate: '0.0550', rate_index: 1, exact_alert_eligible: false })], '2026-05-20');
     const sub = makeProductSubscription(mk({}), 1);
     expect(computeSubscriptionChanges(before, after, [sub], 5)).toEqual([]);
   });
 
   test('mortgage product subscriptions ignore comparison-rate availability transitions', () => {
     const before = core([mk({ rate: '0.0600', rate_index: 1 })]);
-    const after = core([mk({ rate: '0.0600', comparison_rate: '0.0650', rate_index: 1 })]);
+    const after = core([mk({ rate: '0.0600', comparison_rate: '0.0650', rate_index: 1 })], '2026-05-20');
     const sub = makeProductSubscription(mk({}), 1);
     expect(computeSubscriptionChanges(before, after, [sub], 5)).toEqual([]);
   });
 
   test('computeChanges includes subscription messages', () => {
     const before = core([mk({ rate: '0.0600', rate_index: 1 })]);
-    const after = core([mk({ rate: '0.0550', rate_index: 1 })]);
+    const after = core([mk({ rate: '0.0550', rate_index: 1 })], '2026-05-20');
     const sub = makeProductSubscription(mk({}), 1);
     expect(computeChanges(before, after, [], 5, [sub]).some((m) => m.body.includes('→'))).toBe(true);
   });

@@ -1,11 +1,13 @@
 import { SECTION_KEYS, type ProductDetail, type RateRow, type SectionKey } from '../types';
 import { isValidCalendarDate } from '../lib/calendarDate';
 import { normalizedProductFacts } from './productFactsCore';
-import { MAX_BANK_RATE_PERCENT, RATE_OBSERVATION_FIELDS } from './bankRateOverview';
+import { MAX_BANK_RATE_PERCENT } from './bankRateOverview';
+import { DESCRIPTOR_FIELDS, tierObservationFields } from './rateTierIdentity';
 import { sha256 } from '@noble/hashes/sha256';
 import { bytesToHex, utf8ToBytes } from '@noble/hashes/utils';
 
-export type HistoricalRateDescriptor = Omit<RateRow, 'rate' | 'comparison_rate' | 'ongoing_rate' | 'last_updated' | 'rate_index' | 'exact_alert_eligible' | 'bank_rate_tier'>;
+export type HistoricalRateDescriptor = Omit<RateRow, 'rate' | 'comparison_rate' | 'ongoing_rate' | 'last_updated' | 'rate_index' | 'exact_alert_eligible' | 'bank_rate_tier' |
+  'balance_scope_evidence' | 'broadly_available' | 'has_lender_website'> & { currency?: string };
 export type HistoricalCatalogueSource =
   | { kind: 'selected_contract'; generation_id: string; contract_digest: string; banks_sha256: string; bytes: number }
   | { kind: 'retained_legacy_export'; banks_sha256: string; bytes: number }
@@ -35,14 +37,11 @@ const record = (value: unknown): value is Record<string, unknown> => !!value && 
 const text = (value: unknown): value is string => typeof value === 'string' && value.trim().length > 0 && value.length <= 65_536;
 const sha = (value: unknown) => typeof value === 'string' && /^[a-f0-9]{64}$/.test(value);
 const numericFields = new Set(['term_months', 'ribbon_fixed_term', 'balance_min', 'balance_max']);
-const rowFields = new Set(['provider', 'product_id', 'product_key', 'product_name', 'category', 'rate_type',
-  'repayment_type', 'loan_purpose', 'term', 'term_months', 'lvr_tier', 'ribbon_normalized', 'security_purpose',
-  'ribbon_repayment_type', 'ribbon_rate_structure', 'ribbon_fixed_term', 'account_type', 'ribbon_deposit_kind',
-  'balance_min', 'balance_max', 'interest_payment', 'feature_set', 'account_class', 'taxonomy_path']);
+const booleanFields = new Set(['ribbon_normalized', 'lvr_min_inclusive', 'lvr_max_inclusive']);
 // Validation admits only this fixed field vocabulary. Sort it once instead of
 // repeating locale-aware key sorting for every historical tier. Preserve the
 // exact generic rateTierSignature encoding, including absent vs present fields.
-const orderedRowFields = [...rowFields].sort((a, b) => a.localeCompare(b));
+const orderedRowFields = [...DESCRIPTOR_FIELDS].sort((a, b) => a.localeCompare(b));
 function descriptorSignature(row: HistoricalRateDescriptor): string {
   return JSON.stringify(orderedRowFields.filter(key => Object.hasOwn(row, key))
     .map(key => [key, row[key as keyof HistoricalRateDescriptor]]));
@@ -63,10 +62,14 @@ export function validateHistoricalCatalogueSource(value: unknown): value is Hist
 }
 
 function validDescriptor(value: unknown): value is HistoricalRateDescriptor {
-  return record(value) && ['provider', 'product_key', 'product_name'].every(key => text(value[key])) &&
-    Object.entries(value).every(([key, field]) => rowFields.has(key) && !RATE_OBSERVATION_FIELDS.has(key) &&
-      (key === 'ribbon_normalized' ? typeof field === 'boolean' :
-        typeof field === 'string' ? field.length <= 65_536 : numericFields.has(key) && typeof field === 'number' && Number.isFinite(field)));
+  if (!record(value) || !['provider', 'product_key', 'product_name'].every(key => text(value[key]))) return false;
+  const entries = Object.entries(value);
+  if (!entries.every(([key, field]) => DESCRIPTOR_FIELDS.has(key) &&
+    (booleanFields.has(key) ? typeof field === 'boolean' :
+      key === 'lvr_min' || key === 'lvr_max' ? typeof field === 'number' && Number.isFinite(field) :
+        typeof field === 'string' ? field.length <= 65_536 : numericFields.has(key) && typeof field === 'number' && Number.isFinite(field)))) return false;
+  const observations = tierObservationFields(value as unknown as RateRow);
+  return entries.every(([key]) => !observations.has(key));
 }
 
 /** Bounded shallow evidence: unexpected nested objects cannot reach classifiers. */

@@ -4,13 +4,15 @@ import { sha256 } from '@noble/hashes/sha256';
 import { SECTION_KEYS, type CorePayload, type RateRow, type SectionKey } from '../types';
 import { isValidCalendarDate } from '../lib/calendarDate';
 import { toFraction } from './rateNumbers';
-import { rateTierSignature } from './deviceRateTierSignature';
+import { legacyRateTierSignature, rateTierSignature } from './deviceRateTierSignature';
 import { parseDatesIndex, type DatesIndex } from './datesIndex';
 import type { BankRateSpan, PackedBankRateHistory } from './bankRateHistoryWire';
 import * as bundled from './portableBankRateHistory.snapshot.json';
 
 export interface PortableBankRateHistory {
   schema_version: 1;
+  /** Unmarked archives contain opaque pre-v1 digests. Preserve their encoding on extension. */
+  tier_identity_version?: 1;
   /** Complete calendar, including unpublished days with no observations. */
   run_dates: string[];
   source_heads: Record<string, string>;
@@ -35,6 +37,7 @@ const record = (value: unknown): value is Record<string, unknown> => !!value && 
 const sections = (): PortableBankRateHistory['sections'] => ({ Mortgage: {}, Savings: {}, TD: {} });
 // Verified catalogue rows are immutable; refresh supplies new row objects.
 const tierIds = new WeakMap<RateRow, string>();
+const legacyTierIds = new WeakMap<RateRow, string>();
 
 function base64Digit(code: number): number {
   if (code >= 65 && code <= 90) return code - 65;
@@ -65,9 +68,13 @@ export function decodePortableHistoryBase64(value: unknown, maximumBytes = MAX_C
   return bytes;
 }
 
-export function portableRateTierId(row: RateRow): string {
-  let id = tierIds.get(row);
-  if (!id) { id = bytesToHex(sha256(rateTierSignature(row))); tierIds.set(row, id); }
+export function portableRateTierId(row: RateRow, version: 0 | 1 = 1): string {
+  const ids = version === 1 ? tierIds : legacyTierIds;
+  let id = ids.get(row);
+  if (!id) {
+    id = bytesToHex(sha256(version === 1 ? rateTierSignature(row) : legacyRateTierSignature(row)));
+    ids.set(row, id);
+  }
   return id;
 }
 
@@ -80,7 +87,8 @@ function calendar(first: string, last: string): string[] {
 
 export function validatePortableBankRateHistory(value: unknown): value is PortableBankRateHistory {
   try {
-    if (!record(value) || value.schema_version !== 1 || !Array.isArray(value.run_dates) ||
+    if (!record(value) || value.schema_version !== 1 ||
+      (value.tier_identity_version !== undefined && value.tier_identity_version !== 1) || !Array.isArray(value.run_dates) ||
       !value.run_dates.length || value.run_dates.length > MAX_DAYS || !record(value.source_heads) || !record(value.sections)) return false;
     const dates = value.run_dates;
     if (!dates.every((day, index) => isValidCalendarDate(day) && (!index || dayTime(day) - dayTime(dates[index - 1]) === DAY))) return false;
@@ -161,13 +169,13 @@ function append(spans: BankRateSpan[], start: number, count: number, rates: numb
   else spans.push([start, count, rates]);
 }
 
-function coreRates(core: CorePayload, section: SectionKey): Map<string, number[]> {
+function coreRates(core: CorePayload, section: SectionKey, version: 0 | 1): Map<string, number[]> {
   const result = new Map<string, number[]>();
   for (const row of core.sections[section].rates) {
     const value = toFraction(row.rate);
     // These historical wire formats admit only nonnegative observations.
     if (value === null || value < 0) continue;
-    const id = portableRateTierId(row), rates = result.get(id) ?? [];
+    const id = portableRateTierId(row, version), rates = result.get(id) ?? [];
     rates.push(value * 100); result.set(id, rates);
   }
   for (const rates of result.values()) rates.sort((a, b) => a - b);
@@ -185,10 +193,12 @@ export function mergePortableBankRateHistory(
   const last = portable && portable.run_dates.at(-1)! > core.run_date ? portable.run_dates.at(-1)! : core.run_date;
   const dates = calendar(first, last), target = dates.indexOf(core.run_date);
   const offset = portable ? dates.indexOf(portable.run_dates[0]) : 0;
+  const version = portable ? portable.tier_identity_version ?? 0 : 1;
   const result: PortableBankRateHistory = { schema_version: 1, run_dates: dates,
+    ...(version === 1 ? { tier_identity_version: version } : {}),
     source_heads: { ...portable?.source_heads, [core.run_date]: manifestSha256 }, sections: sections() };
   for (const section of SECTION_KEYS) {
-    const current = coreRates(core, section);
+    const current = coreRates(core, section, version);
     const previous = portable?.sections[section] ?? {};
     for (const id of new Set([...Object.keys(previous), ...current.keys()])) {
       const spans: BankRateSpan[] = [];
@@ -223,10 +233,11 @@ export function projectPortableBankRateHistory(
     portable.source_heads[day] === verifiedHeads[day]);
   const result: PackedBankRateHistory = { schema_version: 1, run_dates: dates,
     row_tiers: { Mortgage: [], Savings: [], TD: [] }, sections: { Mortgage: [], Savings: [], TD: [] } };
+  const version = portable.tier_identity_version ?? 0;
   for (const section of SECTION_KEYS) {
-    const ids = new Map<string, number>(), current = coreRates(core, section);
+    const ids = new Map<string, number>(), current = coreRates(core, section, version);
     for (const row of core.sections[section].rates) {
-      const digest = portableRateTierId(row);
+      const digest = portableRateTierId(row, version);
       if (!ids.has(digest)) ids.set(digest, ids.size);
       result.row_tiers[section].push(ids.get(digest)!);
     }
