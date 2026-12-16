@@ -12,7 +12,6 @@ import type { RateRow, SectionKey } from '../../types';
 import { TouchTarget } from '../TouchTarget';
 import { AppText } from '../ui';
 import { quantiles } from '../../data/rateCohorts';
-import { ChartInk } from '../viz/ChartInk';
 
 type Props = {
   rows: readonly RateRow[];
@@ -110,15 +109,15 @@ export const RatePreview = React.memo(function RatePreview({ onPress, minHeight 
       {model.count ? <AppText variant="small" weight="700" style={{ color: chartPanel.primary, fontVariant: ['tabular-nums'] }}>{visible}</AppText> : null}
       {model.unverifiedCount > 0 ? <AppText variant="tiny" style={{ color: chartPanel.helper }}>{uiJoin('Unverified', ' · ', uiCount(model.unverifiedCount))}</AppText> : null}
     </View>
-    {model.bands.length > 1 ? <View style={{ flex: stacked ? undefined : 1, flexBasis: stacked ? undefined : 98 }}>
-      <ChartInk revision={section + model.count + model.label} height={barHeight}>
-      <View testID="rate-preview-bars" style={{ height: barHeight, flexDirection: 'row',
-      alignItems: 'flex-end', gap: 2 }}>
-      {model.bands.map((band, i) => <View key={i} style={{ flex: 1, height: barHeight * band.count / peak,
-        borderTopLeftRadius: 3, borderTopRightRadius: 3,
-        backgroundColor: band.count === peak ? chartPanel.marker : chartPanel.area }} />)}
+    {/* A pending query unmounts this preview. Draw the new bars at their final
+        geometry so a remount never replays a transition over the keyboard. */}
+    {model.bands.length > 1 ? <View pointerEvents="none" accessible={false} accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants" style={{ flex: stacked ? undefined : 1, flexBasis: stacked ? undefined : 98 }}>
+      <View testID="rate-preview-bars" style={{ height: barHeight, flexDirection: 'row', alignItems: 'flex-end', gap: 2 }}>
+        {model.bands.map((band, i) => <View key={i} style={{ flex: 1, height: barHeight * band.count / peak,
+          borderTopLeftRadius: 3, borderTopRightRadius: 3,
+          backgroundColor: band.count === peak ? chartPanel.marker : chartPanel.area }} />)}
       </View>
-      </ChartInk>
       <View style={{ height: 1, backgroundColor: chartPanel.axis }} />
     </View> : null}
   </TouchTarget>;
