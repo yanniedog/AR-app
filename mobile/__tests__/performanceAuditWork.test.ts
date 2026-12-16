@@ -8,7 +8,7 @@ import {
   resetPerformanceAuditForTests,
   resumePerformanceAudit,
 } from '../src/lib/performanceAudit';
-import { awaitPerformanceAuditWork } from '../src/lib/performanceAuditWork';
+import { awaitPerformanceAuditWork, persistNativeAuditChecks } from '../src/lib/performanceAuditWork';
 
 beforeEach(() => {
   jest.useFakeTimers();
@@ -73,36 +73,64 @@ it('fails synchronous work beyond ten seconds before a timer gets to run', async
   expect(jest.getTimerCount()).toBe(0);
 });
 
-it('retains a confirmed late log write when the audit records the timing separately', async () => {
+it('advances a confirmed late native check only after its warning is durable', async () => {
   const options = controls();
-  const timings: number[] = [];
+  const recordSlowWrite = jest.fn();
+  const markStored = jest.fn();
+  let finishWarning!: () => void;
+  const warningWrite = new Promise<void>(resolve => { finishWarning = resolve; });
   let now = 0;
-  await awaitPerformanceAuditWork(() => {
+  const flush = jest.fn().mockImplementationOnce(() => {
     // Completed native flush from App Explorer run 49642856553, build 595.
     now = 10_675;
     return Promise.resolve();
-  }, { ...options, clock: () => now, onLateCompletion: elapsed => timings.push(elapsed) });
-  options.watchdog.recordStoredCheck();
-  expect(timings).toEqual([10_675]);
-  expect(options.watchdog.storedCheckCount).toBe(1);
+  }).mockReturnValueOnce(warningWrite);
+  const checkpoint = persistNativeAuditChecks({
+    ...options, clock: () => now, flush, recordSlowWrite, markStored,
+  });
+  await jest.advanceTimersByTimeAsync(0);
+  expect(recordSlowWrite).toHaveBeenCalledWith(10_675);
+  expect(flush).toHaveBeenCalledTimes(2);
+  expect(markStored).not.toHaveBeenCalled();
+  finishWarning();
+  await checkpoint;
+  expect(markStored).toHaveBeenCalledTimes(1);
   expect(jest.getTimerCount()).toBe(0);
 });
 
-it('still rejects a pending log write at the deadline when late completion is observed', async () => {
+it('rejects a pending native write at the deadline and never advances it later', async () => {
   const options = controls();
   let finish!: () => void;
-  const timings: number[] = [];
+  const recordSlowWrite = jest.fn();
+  const markStored = jest.fn();
   const write = new Promise<void>(resolve => { finish = resolve; });
-  const pending = awaitPerformanceAuditWork(write, {
-    ...options, onLateCompletion: elapsed => timings.push(elapsed),
-  }).then(() => options.watchdog.recordStoredCheck());
+  const pending = persistNativeAuditChecks({
+    ...options, flush: () => write, recordSlowWrite, markStored,
+  });
   const failed = expect(pending).rejects.toThrow('timed out after 10000ms');
   await jest.advanceTimersByTimeAsync(10_000);
   await failed;
   finish();
   await Promise.resolve();
-  expect(timings).toEqual([]);
-  expect(options.watchdog.storedCheckCount).toBe(0);
+  expect(recordSlowWrite).not.toHaveBeenCalled();
+  expect(markStored).not.toHaveBeenCalled();
+});
+
+it('rejects a native checkpoint whose log is cleared before progress is confirmed', async () => {
+  const controlsBeforeClear = controls();
+  const markStored = jest.fn();
+  let cleared = false;
+  const checkpoint = persistNativeAuditChecks({
+    ...controlsBeforeClear,
+    flush: async () => { cleared = true; },
+    assertActive: () => {
+      if (cleared) throw new Error('log cleared');
+    },
+    recordSlowWrite: jest.fn(),
+    markStored,
+  });
+  await expect(checkpoint).rejects.toThrow('log cleared');
+  expect(markStored).not.toHaveBeenCalled();
 });
 
 it('excludes an offscreen pause while retaining the foreground deadline', async () => {
