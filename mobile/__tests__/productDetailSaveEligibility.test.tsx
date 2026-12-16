@@ -18,7 +18,9 @@ afterEach(async () => {
 });
 
 type TestNode = {
+  type: unknown;
   props: Record<string, any>;
+  findAll: (match: (node: TestNode) => boolean) => TestNode[];
   findAllByProps: (props: Record<string, unknown>) => TestNode[];
   findAllByType: (type: string) => TestNode[];
   findByProps: (props: Record<string, unknown>) => TestNode;
@@ -163,6 +165,11 @@ describe('Product detail save eligibility', () => {
     });
     expect(header.root.findAllByProps({ accessibilityLabel: 'Save all product variants to Saved' })).toHaveLength(0);
     const bodySave = tree.root.findByProps({ title: 'Save' });
+    // The provider link appears after details load. Inserting it above
+    // the primary buttons would move their touch targets during a tap.
+    const actions = tree.root.findAll(node => node.type === 'ProductWebLink' ||
+      (node.type === 'Button' && ['Save', 'Calculate'].includes(node.props.title)));
+    expect(actions.slice(0, 3).map(n => n.props.title ?? n.type)).toEqual(['Save', 'Calculate', 'ProductWebLink']);
     expect(tree.root.findAllByProps({ title: 'Save all rates' })).toHaveLength(0);
 
     expect(() => {

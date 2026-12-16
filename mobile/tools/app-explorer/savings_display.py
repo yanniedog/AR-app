@@ -217,6 +217,7 @@ def enter_search(query, prefix, products, tiers, archive, alternatives=()):
     """
     attempts = [(query, products, tiers), *[option for option in alternatives if option[0] != query]]
     overall = time.monotonic() + 90
+    update_dismissals = 0
     last_xml = b''
     for attempt, (query, products, tiers) in enumerate(attempts, start=1):
         if not re.fullmatch(r'[A-Za-z0-9 ]+', query):
@@ -228,6 +229,16 @@ def enter_search(query, prefix, products, tiers, archive, alternatives=()):
             last_xml = xml
             if not any(resource(n).startswith(prefix) for n in nodes):
                 time.sleep(0.3)
+                continue
+            # The verified APK action can take hardware key focus as the
+            # banner changes state. Re-read bounds after closing the banner.
+            dismiss = next((n for n in nodes if n.get('content-desc') == 'Dismiss update banner'
+                            and n.get('clickable') == 'true' and n.get('enabled') == 'true'), None)
+            if dismiss and update_dismissals < 2:
+                update_dismissals += 1
+                archive.writestr(f'search-dismiss-update-{update_dismissals}.xml', xml)
+                tap(dismiss)
+                time.sleep(0.4)
                 continue
             field = next((n for n in nodes if n['class'] == 'android.widget.EditText'), None)
             count = next((n['text'] for n in nodes if resource(n) == 'published-deposit-count'), '')
@@ -244,16 +255,22 @@ def enter_search(query, prefix, products, tiers, archive, alternatives=()):
                 break
             if field and field['text'] not in ('', 'Search', query):
                 if not clear_published_search(nodes):
-                    tap(field)
-                    adb('shell', 'input', 'keycombination', '113', '29')
-                    adb('shell', 'input', 'keyevent', '67')
+                    if field.get('focused') == 'true':
+                        adb('shell', 'input', 'keycombination', '113', '29')
+                        adb('shell', 'input', 'keyevent', '67')
+                    else:
+                        tap(field)
                 typed = False
                 time.sleep(0.3)
                 continue
             if field and field['text'] in ('', 'Search'):
-                tap(field)
+                if field.get('focused') != 'true':
+                    tap(field)
+                    time.sleep(0.3)
+                    continue
+                # The catalogue filters on change. Enter can activate Install
+                # if focus moves. Callers verify the IME inset before reading.
                 adb('shell', 'input', 'text', query.replace(' ', '%s'))
-                adb('shell', 'input', 'keyevent', 'KEYCODE_ENTER')
                 typed = True
                 time.sleep(0.5)
         else:
@@ -394,7 +411,7 @@ def select_precise_tier(row, rows, source, stem):
                     archive.writestr('button.xml', xml)
                     archive.writestr('button.png', adb('exec-out', 'screencap', '-p'))
                     tap(n)
-                    return
+                    return resource(bodies[0]), resource(n), n['bounds']
             forward = next((n for n in nodes if n.get('content-desc') == 'Next page' and
                             n.get('enabled') == 'true' and top < rect(n)[1] < rect(n)[3] < bottom), None)
             if forward:
@@ -408,6 +425,40 @@ def select_precise_tier(row, rows, source, stem):
                 adb('shell', 'input', 'swipe', x, str(top + height * 3 // 4), x, str(top + height // 2), '600')
         archive.writestr('timeout.xml', xml)
     raise ValueError('Could not select the exact published Savings product and tier: ' + repr(wanted))
+
+
+def page_forward_button(nodes, page_id):
+    """Require fresh bounds on the same visible catalogue page after a scroll."""
+    pages = [n for n in nodes if resource(n).startswith('published-deposit-tiers-')]
+    if len(pages) != 1 or resource(pages[0]) != page_id or pages[0].get('visible-to-user') == 'false':
+        return None
+    left, top, right, bottom = rect(pages[0])
+    controls = [n for n in nodes if n.get('content-desc') == 'Next page' and n.get('enabled') == 'true'
+                and n.get('visible-to-user') != 'false']
+    if len(controls) != 1:
+        return None
+    x, y, r, b = rect(controls[0])
+    return controls[0] if left <= x < r <= right and top <= y < b <= bottom else None
+
+
+def unchanged_tier_button(nodes, origin):
+    """Retry a missed Android tap only on the original visible page, key, tier and bounds."""
+    page_id, button_id, bounds = origin
+    pages = [n for n in nodes if resource(n).startswith('published-deposit-tiers-')]
+    if len(pages) != 1 or resource(pages[0]) != page_id or pages[0].get('visible-to-user') == 'false':
+        return None
+    if any(resource(n).startswith('["rate-evidence",') or resource(n) == 'selected-offer-rate' for n in nodes):
+        return None
+    buttons = [n for n in nodes if resource(n) == button_id]
+    if len(buttons) != 1:
+        return None
+    button = buttons[0]
+    if (button.get('content-desc') != 'Product details' or button.get('clickable') != 'true' or
+            button.get('enabled') != 'true' or button.get('visible-to-user') == 'false' or button['bounds'] != bounds):
+        return None
+    left, top, right, bottom = rect(pages[0])
+    x, y, r, b = rect(button)
+    return button if left <= x < r <= right and top < y < b < bottom else None
 
 
 def verify_selected_precision(rows, source, out):
@@ -424,11 +475,23 @@ def verify_selected_precision(rows, source, out):
         key, tier = row['product_key'], row['rate_index']
         identity = ['rate-evidence', source['tag'], source['sha256'], 'Savings', key, tier]
         stem = evidence / f'{len(ledger) + 1:03d}'
-        select_precise_tier(row, rows, source, stem)
-        deadline = time.monotonic() + 90
+        origin = select_precise_tier(row, rows, source, stem)
+        start = time.monotonic()
+        deadline, retries = start + 90, 0
         while time.monotonic() < deadline:
             keyboard_hidden()
-            xml, _ = hierarchy()
+            xml, nodes = hierarchy()
+            if origin and retries < 2:
+                button = unchanged_tier_button(nodes, origin)
+                if button is None:
+                    # Once the source screen changes, never tap through to another route.
+                    origin = None
+                elif time.monotonic() - start >= 4 * (retries + 1):
+                    retries += 1
+                    stem.with_suffix(f'.retry-{retries}.xml').write_bytes(xml)
+                    tap(button)
+                    time.sleep(0.4)
+                    continue
             candidates = [n for n in ET.fromstring(xml).iter('node') if n.get('package') == PACKAGE and
                           n.get('resource-id', '').startswith('["rate-evidence",') and
                           json.loads(n.get('resource-id')) == identity]
@@ -449,7 +512,7 @@ def verify_selected_precision(rows, source, out):
         text = node.get('text', '')
         if not re.fullmatch(r'\d+(?:\.\d+)?%', text) or Decimal(text[:-1]) != amount:
             raise ValueError('Selected deposit differs from the published precise rate: ' + repr((identity, text, amount)))
-        ledger.append(dict(identity=identity, rate=text, expected=str(amount)))
+        ledger.append(dict(identity=identity, rate=text, expected=str(amount), tapRetries=retries))
     (evidence / 'observed.json').write_text(json.dumps(ledger, indent=2), encoding='utf-8')
 
 
@@ -515,11 +578,19 @@ def verify(args):
                     transition_waits += 1
                     labels = ('Next page', 'Page ' + str(next_page))
                     label = labels[transition_waits % 2]
-                    control = next((n for n in nodes if n['content-desc'] == label and n['enabled'] == 'true'), None)
+                    left, top, right, bottom = rect(lists[0])
+                    controls = [n for n in nodes if n['content-desc'] in labels and n['enabled'] == 'true'
+                                and n.get('visible-to-user') != 'false' and top <= rect(n)[1] < rect(n)[3] <= bottom]
+                    control = next((n for n in controls if n['content-desc'] == label), None)
                     if control:
-                        x, y, r, b = rect(control)
-                        adb('shell', 'input', 'tap', str((x + r) // 2), str((y + b) // 2))
-                        time.sleep(min(4, transition_waits))
+                        tap(control)
+                    elif not controls and transition_waits >= 2:
+                        # Late balance and term facts can push the footer below the viewport.
+                        # Reacquire it on this same page without crediting a single new tier.
+                        x, height = (left + right) // 2, bottom - top
+                        adb('shell', 'input', 'swipe', str(x), str(top + height * 4 // 5),
+                            str(x), str(top + height // 4), '1000')
+                    time.sleep(min(4, transition_waits))
                     continue
                 if current_page != next_page:
                     raise ValueError(f'Expected page {next_page}, observed {current_page}')
@@ -566,8 +637,15 @@ def verify(args):
                         raise ValueError(f'Page {current_page} has no enabled next page')
                     # Let the final scroll release the footer before pressing Next.
                     time.sleep(1.5)
-                    x, y, r, b = rect(forward)
-                    adb('shell', 'input', 'tap', str((x + r) // 2), str((y + b) // 2))
+                    # Late facts can put the last page shortcut at the previous
+                    # Next coordinate. Never send a tap from the pre-wait tree.
+                    fresh_xml, fresh_nodes = hierarchy()
+                    archive.writestr(f'footer-{page:04}.xml', fresh_xml)
+                    fresh_forward = page_forward_button(fresh_nodes, resource(lists[0]))
+                    if fresh_forward:
+                        tap(fresh_forward)
+                    # Otherwise let the bounded transition loop reacquire the
+                    # footer. It grants no credit for tiers on the old page.
                     next_page, page_keys, shown_range = current_page + 1, set(), None
                     previous, same, transition_waits = None, 0, 0
                     continue

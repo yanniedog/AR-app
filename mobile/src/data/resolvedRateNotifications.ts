@@ -1,3 +1,4 @@
+import { consecutiveDays } from '../lib/calendarDate';
 import { uiJoin, uiPublicProductName, uiPublicProviderName, uiProviderName, uiProductName, uiRate } from '../lib/uiCopy';
 import type { CorePayload, ProductDetail, RateRow } from '../types';
 import type { UserRateScenario } from './userRateScenario';
@@ -23,7 +24,8 @@ export function resolvedRateNotificationChanges({ previous, current, oldCore, ne
   oldDetailsProducts?: Record<string, ProductDetail> | null; newDetailsProducts?: Record<string, ProductDetail> | null;
   depositRankMetric?: RankMetric; mortgageRateMetric?: MortgageRateMetric;
 }): NotifyMessage[] {
-  if (!oldCore || previous.status !== 'ready' || current.status !== 'ready' || !previous.allLoaded || !current.allLoaded) return [];
+  if (!oldCore || !consecutiveDays(oldCore.run_date, newCore.run_date)) return [];
+  if (previous.status !== 'ready' || current.status !== 'ready' || !previous.allLoaded || !current.allLoaded) return [];
   const watches = new Map<string, { productKey: string; offerId?: string; programmeId?: string }>();
   const watchKey = (watch: { productKey: string; offerId?: string }) => JSON.stringify([watch.productKey, watch.offerId ?? null]);
   for (const subscription of subscriptions) if (subscription.kind === 'product') {
@@ -38,8 +40,11 @@ export function resolvedRateNotificationChanges({ previous, current, oldCore, ne
     if (!oldProduct || !product || oldProduct.productId !== product.productId) continue;
     for (const programme of current.getProgrammes(product.productId)) {
       if (watch.offerId && programme.offerId !== watch.offerId || watch.programmeId && programme.programmeId !== watch.programmeId) continue;
-      const oldProgramme = previous.getProgrammes(oldProduct.productId).find(item => item.programmeId === programme.programmeId && item.offerId === programme.offerId);
-      if (!oldProgramme) continue;
+      const matches = (view: PublicCatalogueView) => view.getProgrammes(product.productId)
+        .filter(item => item.programmeId === programme.programmeId && item.offerId === programme.offerId);
+      const prior = matches(previous);
+      if (prior.length !== 1 || matches(current).length !== 1) continue;
+      const oldProgramme = prior[0];
       const bindingRow = (core: CorePayload, bindings?: { rateIndex: number }[]): RateRow | undefined =>
         core.sections[product.section].rates.find(row => row.product_key === watch.productKey && bindings?.some(binding => binding.rateIndex === row.rate_index));
       const assumptions = publicRateScenario(product.section, scenario, profile);
@@ -76,11 +81,18 @@ export function resolvedRateNotificationChanges({ previous, current, oldCore, ne
     };
     const oldRates = rateCore(oldCore, previous, true), newRates = rateCore(newCore, current, false);
     for (const subscription of subscriptions) if (subscription.kind === 'search') {
-const map = (source: CorePayload, view: PublicCatalogueView, details?: Record<string, ProductDetail> | null, allowed?: ReadonlySet<string> | null): Map<string, TrackedRateValue> => {
+      const map = (source: CorePayload, view: PublicCatalogueView, details?: Record<string, ProductDetail> | null, allowed?: ReadonlySet<string> | null): Map<string, TrackedRateValue> => {
         const selected = { ...source, sections: { ...source.sections, [subscription.section]: { ...source.sections[subscription.section],
           rates: profileFilterRows(source.sections[subscription.section].rates, profile, subscription.section, details) } } };
-        return new Map(rowsForSearchSubscription(selected, subscription, details, allowed, key => view.getProduct(key)?.sourceEvidence?.url).filter(row => row.public_offer_id)
-          .map(row => [`${row.product_key}:${row.public_offer_id}:${row.public_programme_id}`, trackedRateValue(row, subscription.section, depositRankMetric, mortgageRateMetric)]));
+        const result = new Map<string, TrackedRateValue>(), seen = new Set<string>();
+        for (const row of rowsForSearchSubscription(selected, subscription, details, allowed, key => view.getProduct(key)?.sourceEvidence?.url)) {
+          if (!row.public_offer_id || !row.public_programme_id) continue;
+          const key = JSON.stringify([row.product_key, row.public_offer_id, row.public_programme_id]);
+          if (seen.has(key)) result.delete(key);
+          else result.set(key, trackedRateValue(row, subscription.section, depositRankMetric, mortgageRateMetric));
+          seen.add(key);
+        }
+        return result;
       };
       const hit = largestRateChange(map(oldRates, previous, oldDetailsProducts, suitability?.previous), map(newRates, current, newDetailsProducts, suitability?.current),
 

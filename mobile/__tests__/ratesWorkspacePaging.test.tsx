@@ -341,6 +341,49 @@ test('a pending change to repayment, provider or rate type never displays the pr
   } finally { act(() => tree.unmount()); spy.mockRestore(); }
 });
 
+test('the first page excludes explicit no-website rows from the matching core while preserving unknowns and the opt-in', () => {
+  const state = mockStore.getState();
+  const core = { ...state.core, sections: { ...state.core.sections, Mortgage: {
+    rates: rows.map(row => row.product_key === 'p-0' ? { ...row, has_lender_website: false } : row),
+  } } };
+  const sha256 = 'a'.repeat(64);
+  mockStore.setState({ core, manifest: { run_date: core.run_date, files: { core: { sha256 }, details: { sha256 } } },
+    coreIntegrity: { core, coreSha256: sha256, runDate: core.run_date }, detailsLoading: true });
+  install();
+  const tree = mount(), first = () => tree.root.findByType('FlashList').props.data[0]?.product_key;
+  try {
+    expect(first()).toBe('p-1');
+    act(() => mockStore.setState({ coreIntegrity: null }));
+    expect(first()).toBe('p-0');
+    act(() => mockStore.setState({ coreIntegrity: { core, coreSha256: sha256, runDate: core.run_date } }));
+    expect(first()).toBe('p-1');
+    act(() => updateRatesSection('Mortgage', { filters: { ...MORTGAGE_CRITERIA_FILTERS, includeNonStandard: true, includeUnlinkedProducts: true } }));
+    expect(first()).toBe('p-0');
+  } finally { act(() => tree.unmount()); }
+});
+
+test('a browsable page does not publish a distribution until its catalogue is verified', () => {
+  const state = mockStore.getState();
+  const sha256 = 'a'.repeat(64);
+  mockStore.setState({ manifest: { run_date: state.core.run_date, files: { core: { sha256 }, details: { sha256 } } },
+    coreIntegrity: { core: state.core, coreSha256: sha256, runDate: state.core.run_date }, detailsLoading: true });
+  const verified = jest.spyOn(detailsCatalogue, 'verifiedCatalogueDetails').mockReturnValue(null);
+  const tree = mount();
+  try {
+    const preview = () => tree.root.findAllByProps({ testID: 'rate-preview' })[0];
+    const reserved = tree.root.findAllByProps({ testID: 'rate-preview-placeholder' })[0]?.props.style.minHeight;
+    expect(reserved).toBeGreaterThanOrEqual(94);
+    expect(tree.root.findByType('FlashList').props.data.length).toBeGreaterThan(0);
+    expect(preview()).toBeUndefined();
+    act(() => mockStore.setState({ details: { products: {} }, detailsLoading: false }));
+    expect(preview()).toBeUndefined();
+    verified.mockImplementation((_core, _integrity, _manifest, details) => details);
+    act(() => mockStore.setState({ details: { products: {} } }));
+    expect(preview()?.props.accessibilityLabel).toContain('Rate range');
+    expect(preview()?.props.style.minHeight).toBe(reserved);
+  } finally { act(() => tree.unmount()); }
+});
+
 test('products without an external rate page are hidden by default and return when opted in', () => {
   const linkedKey = rows.find(row => row.rate_type === 'VARIABLE')!.product_key;
   mockStore.setState({ details: { products: Object.fromEntries(rows.map(row => [row.product_key,
@@ -585,6 +628,32 @@ test('list readiness remeasures native geometry when unchanged viewability event
     await act(async () => { await Promise.resolve(); });
     expect(surface().probes!.find(probe => probe.id === 'search.list')).toMatchObject({ status: 'ready', visibleCount: 5 });
     expect(useRatesSession.getState().sections.Mortgage.selected).toEqual([]);
+  } finally { act(() => tree.unmount()); }
+});
+
+test('queued presses after Compare use the current mode and accumulate both quotes before repaint', () => {
+  const tree = mount();
+  const surface = () => jest.mocked(usePerformanceAuditSurface).mock.calls.at(-1)![0];
+  try {
+    const cards = tree.root.findAllByType('ProductCard');
+    const taps = cards.slice(0, 2).map((node: any) => node.props.onPress);
+    const tokens = cards.slice(0, 2).map((node: any) => `${node.props.row.rate_index}#${node.props.row.product_key}`);
+    expect(taps).toHaveLength(2);
+    jest.mocked(openProduct).mockClear();
+    act(() => {
+      surface().actions!['search.compare.mode']();
+      taps[0]();
+      taps[1]();
+    });
+    expect(openProduct).not.toHaveBeenCalled();
+    expect(useRatesSession.getState().sections.Mortgage.selected).toEqual(tokens);
+    const staleTap = tree.root.findAllByType('ProductCard')[0].props.onPress;
+    act(() => {
+      surface().actions!['search.compare.mode']();
+      staleTap();
+    });
+    expect(useRatesSession.getState().sections.Mortgage.selected).toEqual([]);
+    expect(openProduct).not.toHaveBeenCalled();
   } finally { act(() => tree.unmount()); }
 });
 
@@ -1294,9 +1363,17 @@ test('a large cold mortgage book paints a verified first page before the full sc
     expect(early).toHaveLength(10);
     expect(updating()).toBe(true);
     expect(list().ListFooterComponent).toBeNull();
-    // Early rows are not in the compare lookup yet: selection is withheld rather than failing with 'Rate unavailable'.
-    expect(tree.root.findAllByType('ProductCard').length).toBeGreaterThan(0);
-    expect(tree.root.findAllByType('ProductCard').every((card: any) => card.props.selectMode === false)).toBe(true);
+    // Once Compare is active a tap on a visible rate must select it, including
+    // during a refresh that temporarily restores the leading page.
+    const cards = () => tree.root.findAllByType('ProductCard');
+    expect(cards().length).toBeGreaterThan(1);
+    expect(cards().every((card: any) => card.props.selectMode === true)).toBe(true);
+    act(() => cards()[0].props.onPress());
+    act(() => cards()[1].props.onPress());
+    const choices = useRatesSession.getState().sections.Mortgage.selected;
+    expect(choices).toHaveLength(2);
+    expect(cards()[0].props.selected).toBe(true);
+    expect(cards()[1].props.selected).toBe(true);
     const rates = early.map((row: any) => Number(row.rate));
     expect(rates).toEqual([...rates].sort((a, b) => a - b));
     act(() => release?.());
@@ -1306,6 +1383,7 @@ test('a large cold mortgage book paints a verified first page before the full sc
     expect(list().data).toEqual(early);
     expect(list().data.every((row: any, i: number) => row === early[i])).toBe(true);
     expect(list().ListFooterComponent).not.toBeNull();
+    expect(useRatesSession.getState().sections.Mortgage.selected).toEqual(choices);
     expect(tree.root.findAllByType('ProductCard').every((card: any) => card.props.selectMode === true)).toBe(true);
     act(() => tree.root.findAllByType('ProductCard')[0].props.onPress());
     expect(useRatesSession.getState().sections.Mortgage.selected).toHaveLength(1);

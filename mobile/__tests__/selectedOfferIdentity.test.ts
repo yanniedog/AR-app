@@ -1,5 +1,5 @@
 import type { CorePayload, Manifest, RateRow } from '../src/types';
-import { selectedOfferIdentityIds } from '../src/data/exactRateMove';
+import { exactRateMove, selectedOfferIdentityIds } from '../src/data/exactRateMove';
 
 const row: RateRow = {
   provider: 'Example Bank',
@@ -32,6 +32,21 @@ const core: CorePayload = {
 };
 
 const coreSha = 'a'.repeat(64);
+
+test('an exact movement requires a unique product index and financial descriptor in its own edition', () => {
+  function movement(other: RateRow) {
+    const edition = { ...core, sections: { ...core.sections, Savings: { ...core.sections.Savings, rates: [row, other] } },
+      exact_rate_moves: { Savings: { [row.product_key]: { 2: ['2026-12-04', 0.06, '2026-12-05', 0.0639] } } } };
+    const lookup = () => exactRateMove(edition, 'Savings', row, row.rate, { core: edition, coreSha256: coreSha });
+    const result = lookup();
+    expect(lookup()).toEqual(result);
+    return result;
+  }
+  expect(movement({ ...row, currency: 'USD' })).toBeNull();
+  expect(movement({ ...row, rate_index: 3 })).toBeNull();
+  expect(movement({ ...row, rate_index: 3, currency: 'USD' })).toMatchObject({ kind: 'changed', bps: 39 });
+});
+
 const manifest = {
   tag: 'app-payload-2026-12-05-r000001',
   files: { core: { sha256: coreSha } },

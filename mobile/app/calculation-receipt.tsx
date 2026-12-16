@@ -1,3 +1,4 @@
+import { payloadManifestIdentity } from '../src/data/payloadBundleIdentity';
 import { useAuditStaticRoute } from '../src/hooks/useAuditStaticRoute';
 import React, { useCallback, useMemo, useState } from 'react';
 import { View } from 'react-native';
@@ -59,7 +60,7 @@ export default function CalculationReceipt() {
   const [savedOpen,setSavedOpen]=useState(false), [rawOpen,setRawOpen]=useState(false);
   const [copy,setCopy]=useState<UiCopy|null>(null);
   const context=useMemo(()=>({manifest,core,coreIntegrity,details}),[manifest,core,coreIntegrity,details]);
-  const edition=hashText(canonical(manifest));
+  const edition=payloadManifestIdentity(manifest);
   const identity=hashText(canonical([document?.digest??null,edition,Object.entries(choices).map(([n,c])=>[n,c?{id:c.option.id,inputs:c.inputs,answers:c.answers,confirmed:c.confirmed,changed:c.sourceChangeConfirmed}:null])]));
   const current=result?.identity === identity ? result:null;
   const changeChoice=useCallback((n:number,c:ReplayChoice|null)=>setChoices(v=>({...v,[n]:c})),[]);
