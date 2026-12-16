@@ -2,7 +2,8 @@ import { SECTION_KEYS, type CorePayload, type SectionKey, type RateRow } from '.
 import type { PackedBankRateHistory } from './bankRateHistoryWire';
 import { attachBankRateHistoryTiers } from './bankRateHistoryWire';
 import { isValidCalendarDate } from '../lib/calendarDate';
-import { bankRateScope, RATE_OBSERVATION_FIELDS, snapshotBankRates, type BankRateScope, type BankRateSnapshot, type RateSummary } from './bankRateOverview';
+import { bankRateScope, snapshotBankRates, type BankRateScope, type BankRateSnapshot, type RateSummary } from './bankRateOverview';
+import { rateTierSignature } from './deviceRateTierSignature';
 
 const verified = new WeakMap<CorePayload, PackedBankRateHistory | null>();
 const calculated = new WeakMap<CorePayload, Map<string, Record<string, BankRateSnapshot>>>();
@@ -33,9 +34,7 @@ export function missingBankRateHistoryDates(core: CorePayload): readonly string[
   return packedBankRateHistory(core) ? [] : supplementary.get(core)?.missing ?? [];
 }
 function sameTier(left: RateRow, right: RateRow): boolean {
-  const a = Object.entries(left).filter(([key]) => !RATE_OBSERVATION_FIELDS.has(key));
-  const b = Object.keys(right).filter(key => !RATE_OBSERVATION_FIELDS.has(key));
-  return a.length === b.length && a.every(([key, value]) => value === right[key as keyof RateRow]);
+  return rateTierSignature(left) === rateTierSignature(right);
 }
 /** History shares the core's verified hash, transport and offline cache. */
 export function packedBankRateHistory(core: CorePayload): PackedBankRateHistory | null {

@@ -1,3 +1,4 @@
+import { payloadManifestIdentity } from '../payloadBundleIdentity';
 import { utf8ToBytes } from '@noble/hashes/utils';
 import { PAYLOAD_REPO } from '../../config';
 import { isValidCalendarDate } from '../../lib/calendarDate';
@@ -185,7 +186,7 @@ export function createSelectionTransport<
     if (!inventory) return [];
     const budget = config.useSnapshotBudget ? mortgageSnapshotBudget(c.core, c.details) : null;
     const adoptedCore = c.core;
-    const manifestSha256 = hashText(canonical(c.manifest));
+    const manifestSha256 = payloadManifestIdentity(c.manifest);
     const index = await acquire(c, inventory.index, budget);
     envelope(index, c, 'index');
     contextCheck(c, target);
@@ -213,7 +214,7 @@ export function createSelectionTransport<
       return asset;
     });
     config.checkOperationsBudget(assets.flatMap(a => a.subjects.map(e => e.subject)));
-    if (hashText(canonical(c.manifest)) !== manifestSha256 || c.core !== adoptedCore) {
+    if (payloadManifestIdentity(c.manifest) !== manifestSha256 || c.core !== adoptedCore) {
       throw new Error(`${config.label} publication changed`);
     }
     const asset = assets.find(a => a.productKey === target.productKey)!;
@@ -249,7 +250,7 @@ export function createSelectionTransport<
       b.target.productKey !== target.productKey ||
       b.target.detail !== target.detail ||
       target.kind === 'rate_variant' && (b.target.kind !== 'rate_variant' || b.target.row !== target.row || b.target.section !== target.section) ||
-      hashText(canonical(c.manifest)) !== b.manifestSha256 ||
+      payloadManifestIdentity(c.manifest) !== b.manifestSha256 ||
       hashText(canonical(selection)) !== b.contentSha256
     ) {
       throw new Error(`${config.label} selection is stale or unverified`);

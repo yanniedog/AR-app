@@ -15,7 +15,8 @@ import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native'
 import { BankAvatar } from '../src/components/BankAvatar';
 import { EmptyState, ScreenSkeleton } from '../src/components/feedback';
 import { ComparisonDisclosures, PersonalCostComparisonDisclosure, publishedItemCount } from '../src/components/product/ComparisonDisclosures';
-import { uiDetailItem, uiProductFactValue, uiStandardizedProductFact } from '../src/lib/productUiFacts';
+import { comparisonExtent, RateAxis, RatePoint } from '../src/components/viz/RateGraphics';
+import { mortgageHeadlineFacts } from '../src/components/product/ProductDetailParts';
 import { getStandardizedDetail, isValidStandardizedFact } from '../src/data/standardizedProductDetail';
 import { CanonicalTermsComparison } from '../src/components/product/CanonicalTermsComparison';
 import { ProductEvidenceCriteriaComparison } from '../src/components/product/ProductEvidenceCriteriaComparison';
@@ -33,6 +34,7 @@ import { SECTIONS } from '../src/constants';
 import {
   formatBalanceRange,
   formatRate,
+  formatRankedFraction,
   formatTerm,
   humanizeEnum,
   toFraction,
@@ -57,7 +59,7 @@ import {
   showCompactDetailRow,
   usesCompactCompareLayout,
 } from '../src/lib/comparePresentation';
-import type { DetailItem, ProductDetail, RateRow, SectionKey } from '../src/types';
+import type { ProductDetail, RateRow, SectionKey } from '../src/types';
 import { useTheme } from '../src/theme/ThemeProvider';
 import { uiListedLvrRange } from '../src/lib/financialUiCopy';
 
@@ -82,33 +84,6 @@ interface AttrRow {
   tabular?: boolean;
   /** Published item lists need more than two lines in the wide table. */
   tall?: boolean;
-}
-
-/** Published items as label: value facts; an absent list stays Unknown. */
-function publishedItemValues(items: DetailItem[] | undefined, group: 'Fees' | 'Eligibility' | 'Features'): UiCopy {
-  if (!items?.length) return uiLabel('Unknown');
-  return uiJoin(...items.flatMap((item, index) => {
-    const fact = uiDetailItem(item, index, group);
-    const value = uiProductFactValue(fact);
-    const part = value === 'Included' ? fact.label : uiJoin(fact.label, ': ', value);
-    return index ? [uiLabel(' · '), part] : [part];
-  }));
-}
-
-function compareDetailValues(detail: ProductDetail | undefined, legacyField: 'fees' | 'eligibility' | 'features', group: 'Fees' | 'Eligibility' | 'Features'): UiCopy {
-  const standardized = getStandardizedDetail(detail);
-  if (standardized) {
-    const kind = group === 'Fees' ? 'fee' : group === 'Eligibility' ? 'eligibility' : 'feature';
-    const matching = standardized.facts.filter(fact => isValidStandardizedFact(fact) && fact.kind === kind);
-    if (!matching.length) return uiLabel('Unknown');
-    return uiJoin(...matching.flatMap((item, index) => {
-      const fact = uiStandardizedProductFact(item);
-      const value = uiProductFactValue(fact);
-      const part = value === 'Included' ? fact.label : uiJoin(fact.label, ': ', value);
-      return index ? [uiLabel(' · '), part] : [part];
-    }));
-  }
-  return publishedItemValues(detail?.[legacyField], group);
 }
 
 function compareConstraintsCount(detail: ProductDetail | undefined): UiCopy {
@@ -302,6 +277,8 @@ export default function Compare() {
 
   const detailFor = (entry: Entry): ProductDetail | undefined =>
     details?.products?.[entry.row.product_key];
+  const costFacts = new Map(entries.filter(e => e.section === 'Mortgage')
+    .map(e => [e, mortgageHeadlineFacts(detailFor(e) ?? null, e.row)] as const));
   const commonRows: AttrRow[] = [
     { label: uiLabel('Payable rate'), get: (e) => { const resolution = resolveRowPublicRate(e.row, catalogue, scenarioFor(e.section, e.row)); return resolution ? publicRateText(resolution) : formatRate(e.row.rate); }, tabular: true },
     {
@@ -326,9 +303,12 @@ export default function Compare() {
       ? (['Listed balance', 'CDR balance', 'Bank brochure balance', 'Balance scope'] as const).filter(label => entries.some(e => balanceScopeFacts(e.row).some(fact => fact.label === label))).map(label => ({
         label: uiLabel(label), get: (e: Entry) => balanceScopeFacts(e.row).find(fact => fact.label === label)?.value ?? uiLabel('Unknown'),
       })) : []),
-    { label: uiLabel("Fees"), get: (e) => compareDetailValues(detailFor(e), 'fees', 'Fees'), tall: true },
-    { label: uiLabel("Eligibility"), get: (e) => compareDetailValues(detailFor(e), 'eligibility', 'Eligibility'), tall: true },
-    { label: uiLabel("Features"), get: (e) => compareDetailValues(detailFor(e), 'features', 'Features'), tall: true },
+    // Keep immediately comparable costs here. The complete fee, eligibility
+    // and feature records have their own structured disclosures below.
+    ...(entries[0].section === 'Mortgage' ? (['Annual fee', 'Upfront fee', 'Offset account'] as const).map(label => ({
+      label: uiLabel(label), get: (entry: Entry) => costFacts.get(entry)?.find(fact => fact.label === label)?.value ?? uiLabel('Unknown'),
+      tall: true,
+    })) : []),
     { label: uiLabel("Constraints"), get: (e) => compareConstraintsCount(detailFor(e)) },
     // Calendar-day formatting: UTC-midnight parsing shows the previous day west of UTC.
     { label: uiLabel("Last updated"), get: (e) => uiDate(e.row.last_updated?.slice(0, 10) || core.run_date) },
@@ -340,13 +320,9 @@ export default function Compare() {
     if (item.label === 'Ongoing rate') return entries.some((entry) => entry.section === 'Savings');
     return true;
   });
-  const rankedRateLabels = entries.map((entry) => rankedRateLabelForRow(
-    entry.row,
-    entry.section,
-    depositRankMetric,
-    mortgageRateMetric,
-  ));
-  const commonRankedRateLabel = new Set(rankedRateLabels).size === 1
+  const rankedRateLabels = rankedMetricLabels;
+  const extent = comparisonLoading ? null : comparisonExtent(fractions, rankedRateLabels);
+  const commonRankedRateLabel: UiCopy = new Set(rankedRateLabels).size === 1
     ? rankedRateLabels[0]
     : 'Ranked rate';
   // A rate field is globally redundant only when it is the ranked metric for
@@ -403,108 +379,65 @@ export default function Compare() {
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator>
         {compact ? (
           <>
-            <AppText variant="h3">{uiLabel("Differences")}</AppText>
-            {entries.map((entry, idx) => {
-              const fraction = fractions[idx];
-              const isBest = isBestEntry(idx);
-              const rankedRateLabel = rankedRateLabelForRow(
-                entry.row,
-                entry.section,
-                depositRankMetric,
-                mortgageRateMetric,
-              );
-              const compactDetailRows = detailRows.filter((row) =>
-                showCompactDetailRow(row.label, rankedRateLabel, differingRows.includes(row)));
-              return (
-                <Card
-                  key={`${entry.row.product_key}#${entry.row.rate_index ?? idx}`}
-                  variant="outlined"
-                  accessibilityLabel={uiJoin(uiProviderName(entry.row), ' · ', uiProductName(entry.row), ' · ', uiCount(idx + 1), ' / ', uiCount(entries.length))}
-                  style={styles.compactCard}
-                >
-                  <PressFeedback
-                    accessibilityRole="button"
-                    accessibilityLabel={uiJoin(uiProviderName(entry.row), ' · ', uiProductName(entry.row))}
-                    onPress={() => openProduct(entry.row.product_key, entry.row.rate_index, entry.row.public_programme_id)}
-                    style={{ minHeight: 48, justifyContent: 'center' }}
-                  >
-                    <Row gap={12} style={styles.compactProductHeader}>
-                      <BankAvatar
-                        provider={entry.row.provider}
-                        size={36}
-                        renderStateId={logoIds[idx]}
-                        onRenderStateChange={logoReadiness.onLogoRenderStateChange}
-                      />
-                      <View style={styles.compactProductTitle}>
-                        <AppText variant="body" weight="700">{uiProductName(entry.row)}</AppText>
-                        <AppText variant="small" color="textMuted">{uiProviderName(entry.row)}</AppText>
-                      </View>
-                      {isBest ? <Badge label={uiLabel(lowerIsBetter ? "Lowest rate" : "Highest rate")} tone={bestTone} /> : null}
-                    </Row>
-                  </PressFeedback>
-
-                  <View style={styles.compactRateBlock}>
-                    <AppText variant="tiny" color="textFaint">
-                      {rankedRateLabel}
-                    </AppText>
-                    <AppText variant="rateHero" style={{ color: rateColorFor(entry.section) }}>
-                      {fraction === null ? uiLabel("Unknown") : formatRate(fraction)}
-                    </AppText>
-                    {productHistoryAvailable ? (
-                      <ProductRateChangeLine
-                        row={entry.row}
-                        displayed={fraction}
-                        metric={rankedRateLabel === 'Comparison rate' ? 'comparison_rate'
-                          : rankedRateLabel === 'Ongoing rate' ? 'ongoing_rate' : 'rate'}
-                        section={entry.section}
-                        compact
-                      />
-                    ) : null}
-                  </View>
-
-                  {compactDetailRows.length ? (
-                    <View style={styles.compactFacts}>
-                      {compactDetailRows.map((row, rowIndex) => (
-                        <View key={row.label}>
-                          {rowIndex > 0 ? <Divider style={styles.compactDivider} /> : null}
-                          <AppText variant="tiny" color="textFaint">{row.label}</AppText>
-                          <AppText
-                            variant="small"
-                            weight="600"
-                            style={row.tabular ? { fontVariant: ['tabular-nums'] } : undefined}
-                          >
-                            {row.get(entry)}
-                          </AppText>
-                        </View>
-                      ))}
+            <View style={{ gap: 8 }}>
+              <AppText variant="h3">{commonRankedRateLabel}</AppText>
+              {extent ? <RateAxis range={extent} /> : null}
+              {entries.map((entry, idx) => {
+                const fraction = fractions[idx];
+                const ranked = rankedRateLabels[idx];
+                const isBest = isBestEntry(idx);
+                const ink = isBest ? rateColorFor(entry.section) : theme.colors.primary;
+                return <PressFeedback key={idx + logoIds[idx]} accessibilityRole="button"
+                  accessibilityLabel={uiJoin(uiProviderName(entry.row), ' · ', uiProductName(entry.row), ' · ',
+                    ranked, ' ', fraction == null ? 'Unknown' : formatRankedFraction(fraction), ' · ', uiCount(idx + 1), ' / ', uiCount(entries.length))}
+                  onPress={() => openProduct(entry.row.product_key, entry.row.rate_index, entry.row.public_programme_id)}
+                  contentStyle={{ alignItems: 'stretch', gap: 6, paddingVertical: 6 }} style={{ minHeight: 48 }}>
+                  <Row gap={10} style={{ flexWrap: 'wrap', alignItems: 'center' }}>
+                    <BankAvatar provider={entry.row.provider} size={36} renderStateId={logoIds[idx]}
+                      onRenderStateChange={logoReadiness.onLogoRenderStateChange} />
+                    <View style={{ flex: 1, flexBasis: 112, gap: 2 }}>
+                      <AppText variant="small" weight="700">{uiJoin(uiCount(idx + 1), ' · ', uiProviderName(entry.row))}</AppText>
+                      <AppText variant="tiny" color="textMuted">{uiProductName(entry.row)}</AppText>
                     </View>
-                  ) : (
-                    <AppText variant="small" color="textMuted">{uiLabel("No other differences")}</AppText>
-                  )}
-                </Card>
-              );
-            })}
-
-            {sharedRows.length ? (
-              <View style={styles.sharedSection}>
-                <AppText variant="h3">{uiLabel("Shared details")}</AppText>
-                <Card variant="outlined" style={styles.sharedCard}>
-                  {sharedRows.map((row, idx) => (
-                    <View key={row.label}>
-                      {idx > 0 ? <Divider style={styles.compactDivider} /> : null}
-                      <AppText variant="tiny" color="textFaint">{row.label}</AppText>
-                      <AppText
-                        variant="small"
-                        weight="600"
-                        style={row.tabular ? { fontVariant: ['tabular-nums'] } : undefined}
-                      >
-                        {row.get(entries[0])}
+                    <View style={{ alignItems: 'flex-end', flexShrink: 1 }}>
+                      {ranked !== commonRankedRateLabel ? <AppText variant="tiny" color="textMuted">{ranked}</AppText> : null}
+                      <AppText variant="h2" style={{ color: ink, fontVariant: ['tabular-nums'] }}>
+                        {fraction == null ? uiLabel('Unknown') : formatRankedFraction(fraction)}
                       </AppText>
+                      {isBest ? <Badge label={uiLabel(lowerIsBetter ? 'Lowest rate' : 'Highest rate')} tone={bestTone} /> : null}
                     </View>
-                  ))}
-                </Card>
+                  </Row>
+                  {extent && fraction != null ? <RatePoint range={extent} value={fraction} ink={ink} /> : null}
+                  {productHistoryAvailable ? <ProductRateChangeLine row={entry.row} displayed={fraction}
+                    metric={ranked === 'Comparison rate' ? 'comparison_rate' : ranked === 'Ongoing rate' ? 'ongoing_rate' : 'rate'}
+                    section={entry.section} compact /> : null}
+                </PressFeedback>;
+              })}
+            </View>
+            <AppText variant="h3">{uiLabel('Differences')}</AppText>
+            {detailRows.filter(row => differingRows.includes(row) || isRateDetailLabel(row.label)).map(row => (
+              <View key={row.label} style={{ gap: 6 }}>
+                <AppText variant="small" color="textMuted" weight="700">{row.label}</AppText>
+                {entries.map((entry, i) => showCompactDetailRow(row.label, rankedRateLabels[i], differingRows.includes(row)) ?
+                  <Row key={i + logoIds[i]} gap={8} style={{ alignItems: 'flex-start', flexWrap: 'wrap' }}>
+                    <AppText variant="small" color="textMuted" style={{ flex: 1, flexBasis: 108 }}>
+                      {uiJoin(uiCount(i + 1), ' · ', uiProviderName(entry.row))}
+                    </AppText>
+                    <AppText variant="small" weight="600" style={{ flex: 1, flexBasis: 108, textAlign: 'right', fontVariant: ['tabular-nums'] }}>
+                      {row.get(entry)}
+                    </AppText>
+                  </Row> : null)}
+                <Divider />
               </View>
-            ) : null}
+            ))}
+            {!differingRows.length ? <AppText variant="small" color="textMuted">{uiLabel('No other differences')}</AppText> : null}
+            {sharedRows.length ? <View style={{ gap: 8 }}>
+              <AppText variant="h3">{uiLabel("Shared details")}</AppText>
+              {sharedRows.map(row => <Row key={row.label} gap={8} style={{ alignItems: 'flex-start', flexWrap: 'wrap' }}>
+                <AppText variant="small" color="textMuted" style={{ flex: 1, flexBasis: 108 }}>{row.label}</AppText>
+                <AppText variant="small" weight="600" style={{ flex: 1, flexBasis: 108, textAlign: 'right' }}>{row.get(entries[0])}</AppText>
+              </Row>)}
+            </View> : null}
           </>
         ) : (
           <View style={[styles.table, { borderColor: theme.colors.border }]}>
@@ -671,36 +604,6 @@ const styles = StyleSheet.create({
     padding: 16,
     paddingBottom: 48,
     gap: 12,
-  },
-  compactIntro: {
-    gap: 3,
-    marginBottom: 2,
-  },
-  compactCard: {
-    gap: 14,
-  },
-  compactProductHeader: {
-    alignItems: 'flex-start',
-  },
-  compactProductTitle: {
-    flex: 1,
-    minWidth: 0,
-    gap: 2,
-  },
-  compactRateBlock: {
-    gap: 2,
-  },
-  compactFacts: {
-    gap: 8,
-  },
-  compactDivider: {
-    marginBottom: 8,
-  },
-  sharedSection: {
-    gap: 8,
-  },
-  sharedCard: {
-    gap: 8,
   },
   table: {
     borderWidth: StyleSheet.hairlineWidth,

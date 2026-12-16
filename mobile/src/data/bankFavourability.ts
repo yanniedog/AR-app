@@ -87,23 +87,29 @@ function customerSign(section: SectionKey, rateDeltaOrSpread: number): number {
   return isLoanSection(section) ? -rateDeltaOrSpread : rateDeltaOrSpread;
 }
 
-/** Peer median of other providers' medians on one ledger date (fraction). */
-function peerMedianAt(
-  payload: BankInsightsPayload,
-  section: SectionKey,
-  index: number,
-  excludeProvider: string,
-): number | null {
-  const values: number[] = [];
-  for (const [provider, sections] of Object.entries(payload.banks)) {
-    if (provider === excludeProvider) continue;
-    const median = sections[section]?.median[index];
-    if (median != null) values.push(median);
-  }
-  if (!values.length) return null;
-  values.sort((a, b) => a - b);
-  const mid = values.length >> 1;
-  return values.length % 2 ? values[mid]! : (values[mid - 1]! + values[mid]!) / 2;
+/** Sort each observed day once per ranking, including any pre-window carry-ins. */
+function peerMedians(payload: BankInsightsPayload, section: SectionKey) {
+  const series = Object.values(payload.banks).map(bank => bank[section]?.median);
+  const byDay = new Map<number, number[]>();
+  return (index: number, ownRate: number): number | null => {
+    let values = byDay.get(index);
+    if (!values) {
+      values = [];
+      for (const rates of series) {
+        const rate = rates?.[index];
+        if (rate != null) values.push(rate);
+      }
+      values.sort((a, b) => a - b);
+      byDay.set(index, values);
+    }
+    const peers = values.length - 1;
+    if (peers < 1) return null;
+    // Every caller has a rate on this date. Skip its first sorted occurrence
+    // when reading the middle position(s), retaining all other tied banks.
+    const at = (rank: number) => values[rank]! < ownRate ? values[rank]! : values[rank + 1]!;
+    const mid = peers >> 1;
+    return peers % 2 ? at(mid) : (at(mid - 1) + at(mid)) / 2;
+  };
 }
 
 /**
@@ -183,6 +189,7 @@ function scoreProvider(
   windowDays: number,
   cutoffYmd: string,
   events: readonly BankRateEvent[],
+  peerMedianAt: ReturnType<typeof peerMedians>,
 ): Omit<BankFavourabilityRow, 'rank'> | null {
   const series = payload.banks[provider]?.[section];
   if (!series) return null;
@@ -206,7 +213,7 @@ function scoreProvider(
       const part = days == null ? null : accumulateInterval({
         section,
         held,
-        peer: peerMedianAt(payload, section, preIdx, provider),
+        peer: peerMedianAt(preIdx, held),
         days,
         windowStart: cutoffYmd,
         windowEnd: windowEndDate,
@@ -245,9 +252,7 @@ function scoreProvider(
     }
     const held = series.median[prevIndex];
     if (held != null) {
-      const peer =
-        peerMedianAt(payload, section, prevIndex, provider) ??
-        peerMedianAt(payload, section, i, provider);
+      const peer = peerMedianAt(prevIndex, held) ?? peerMedianAt(i, medianRate);
       const part = accumulateInterval({
         section,
         held,
@@ -347,10 +352,11 @@ export function bankFavourabilityRanking(
 
   // Incomplete event ledgers must not present absence of moves as verified quiet.
   const events = payload.eventLedgerComplete === true ? (payload.events ?? []) : [];
+  const peerMedianAt = peerMedians(payload, section);
 
   const rows: Omit<BankFavourabilityRow, 'rank'>[] = [];
   for (const provider of Object.keys(payload.banks).sort((a, b) => a.localeCompare(b))) {
-    const row = scoreProvider(payload, provider, section, start, windowDays, cutoffYmd, events);
+    const row = scoreProvider(payload, provider, section, start, windowDays, cutoffYmd, events, peerMedianAt);
     if (row) rows.push(row);
   }
 
