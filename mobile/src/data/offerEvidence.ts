@@ -1,7 +1,7 @@
 /** Original source fields are audit evidence. They never replace a published payable rate. */
 import type { ProductDetail, RateRow, SectionKey } from '../types';
 import { verifiedDetailsSha } from './detailsIdentity';
-import type { RateConditionContext } from './rateConditions';
+import { validRateConditions, type RateConditionContext } from './rateConditions';
 import { isPublishedRateRow, rowsForProductKey } from './rateRowIndex';
 
 export interface OriginalBand {
@@ -40,13 +40,20 @@ const quoteFields = new Set(['rate', 'comparisonRate', 'currency', 'applicationT
   'calculationFrequency', 'additionalValue', 'depositRateType', 'lendingRateType']);
 const bandFields = new Set(['minimumValue', 'maximumValue', 'unitOfMeasure', 'rateApplicationMethod', 'currency']);
 
+// Match the producer's code-point budget without expanding an unbounded string.
+function fitsField(field: string, text: string) {
+  const limit = field === 'additionalValue' ? 16_384 : 256;
+  return text.length <= limit || (text.length <= limit * 2 && Array.from(text).length <= limit);
+}
+
 function validFields(entry: Record<string, unknown>, fields: Set<string>, keys: string[]) {
   return Object.entries(entry).every(([k, v]) => keys.includes(k) || (fields.has(k)
-    && (v === null || (typeof v === 'string' && v.length <= 256))));
+    && (v === null || (typeof v === 'string' && fitsField(k, v)))));
 }
 
 function selectedEntry(input: unknown, index: number, section: SectionKey): OfferEvidence | null {
   if (!object(input) || input.schemaVersion !== 1 || !hash(input.sourceSha256)
+      || Object.keys(input).some(key => !['schemaVersion', 'sourceSha256', 'entries'].includes(key))
       || !Array.isArray(input.entries) || !input.entries.length || input.entries.length > 2048) return null;
   const family = section === 'Mortgage' ? 'lending' : 'deposit';
   let previous = -1;
@@ -68,7 +75,24 @@ function selectedEntry(input: unknown, index: number, section: SectionKey): Offe
     if (!object(tier) || !validFields(tier, bandFields, ['tierSourcePointer'])
       || tier.tierSourcePointer !== String(entry.rateSourcePointer) + '/tiers/' + i) return null;
   }
-  return { sourceSha256: input.sourceSha256, offer: entry as unknown as OriginalOffer };
+  const offer = entry as unknown as OriginalOffer;
+  return { sourceSha256: input.sourceSha256, offer: { ...offer, tiers: offer.tiers.map(tier => ({ ...tier })) } };
+}
+
+function agreesWithDisclosures(detail: ProductDetail, { offer, sourceSha256 }: OfferEvidence): boolean {
+  const provenance = detail.standardized?.sourceProvenance;
+  if (provenance !== undefined && (!hash(provenance?.sourceSha256) || provenance.sourceSha256 !== sourceSha256)) return false;
+  const conditions = detail.rateConditions;
+  if (conditions === undefined) return true;
+  if (!validRateConditions(conditions) || conditions.sourceSha256 !== sourceSha256) return false;
+  const tiers = new Set(offer.tiers.map(tier => tier.tierSourcePointer));
+  return conditions.entries.every(condition => {
+    // An ordinal must map to its source pointer in both directions, even if
+    // only one of the two rates supplied condition text.
+    const sameOrdinal = condition.rateFamily === offer.rateFamily && condition.rateIndex === offer.rateIndex;
+    if (sameOrdinal !== (condition.rateSourcePointer === offer.rateSourcePointer)) return false;
+    return !sameOrdinal || condition.tierSourcePointer === undefined || tiers.has(condition.tierSourcePointer);
+  });
 }
 
 export function scopedOfferEvidence(row: RateRow, section: SectionKey, context?: RateConditionContext): OfferEvidence | null {
@@ -85,9 +109,5 @@ export function scopedOfferEvidence(row: RateRow, section: SectionKey, context?:
   if (!rows || !isPublishedRateRow(rows, row)
       || rowsForProductKey(rows, row.product_key).filter(r => r.rate_index === index).length !== 1) return null;
   const selected = selectedEntry(detail.offerEvidence, index, section);
-  if (!selected || (detail.rateConditions && (detail.rateConditions.sourceSha256 !== selected.sourceSha256
-      || !Array.isArray(detail.rateConditions.entries) || detail.rateConditions.entries.some(condition =>
-        !condition || (condition.rateFamily === selected.offer.rateFamily && condition.rateIndex === index
-          && condition.rateSourcePointer !== selected.offer.rateSourcePointer))))) return null;
-  return selected;
+  return selected && agreesWithDisclosures(detail, selected) ? selected : null;
 }
