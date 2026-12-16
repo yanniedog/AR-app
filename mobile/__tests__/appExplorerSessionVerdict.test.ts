@@ -7,6 +7,20 @@ const dir = path.join(__dirname, '..', 'tools', 'app-explorer');
 
 const driverUrl = pathToFileURL(path.join(dir, 'driver.mjs')).href;
 const verdictUrl = pathToFileURL(path.join(dir, 'session-verdict.mjs')).href;
+
+it('recognises the mortgage filter loading status in release run 49897083369', () => {
+  // Native text nodes from 064-open-mortgage-filter-draft and its ready retry.
+  const pending = { text: 'Filter · Loading', desc: '', cls: 'TextView', pkg: 'com.eyex.australianrates' };
+  const ready = { text: 'Fixed', desc: '', cls: 'TextView', pkg: 'com.eyex.australianrates' };
+  const code = `import { looksLoading } from ${JSON.stringify(driverUrl)};
+const screens = JSON.parse(process.argv[1]);
+console.log(JSON.stringify(screens.map(looksLoading)));`;
+  const result = execFileSync(process.execPath, [
+    '--input-type=module', '-e', code, JSON.stringify([[pending], [ready]]),
+  ], { encoding: 'utf8' });
+  expect(JSON.parse(result)).toEqual([true, false]);
+});
+
 function verdict(report: unknown, baseline: unknown) {
   const code = `import { computeVerdict, outcomeLine } from ${JSON.stringify(verdictUrl)};
 const [report, baseline] = JSON.parse(process.argv[1]);

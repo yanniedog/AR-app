@@ -765,14 +765,14 @@ export default function RatesWorkspace() {
     }
     return cooperativeMoveRows?.key === moveSortKey ? cooperativeMoveRows.rows : moveScopedRows;
   }, [sortKey, moveScopedRows, core, coreIntegrity, section, cooperativeMoveRows, moveSortKey]);
-  // Ancillary facet inventories must not compete with the matching-result
-  // pipeline while the current pricing/filter request is still unresolved, and on a first
-  // install they wait for the suitability gate so they run once, over the final details.
+  // Warm facets after results when browsing. An open sheet needs its options
+  // as soon as the scoped prices and suitability are ready, independent of
+  // the list's filter and sort pass.
   const filterOptions = useSearchFilterOptions(
     mortgageSearchActive ? baseRows : EMPTY_RATE_ROWS,
     mortgageSearchActive ? filterDetails : undefined,
     section, suitabilityRevision,
-    publicPricing.ready && preparedResults.ready && suitabilityReady,
+    publicPricing.ready && suitabilityReady && (draftingListed || preparedResults.ready),
   );
   const catalogueDetails = verifiedCatalogueDetails(core, coreIntegrity, manifest, details);
   // Only the no-listed-rate view and its filter draft read this inventory.
