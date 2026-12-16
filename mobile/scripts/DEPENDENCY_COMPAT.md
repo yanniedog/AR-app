@@ -19,7 +19,7 @@ requires Node 24, and its CI and EAS build profiles pin Node 24, so install scri
 and release tooling satisfy that requirement.
 
 The isolated EAS CLI installs the published `ts-deepmerge@8.0.0` release, which
-fixes GHSA-87mf-gv2c-c62c. The EAS 27.11.0 project generator, like 27.9.0, still imports the
+fixes GHSA-87mf-gv2c-c62c. The EAS 28.2.0 project generator, like 27.11.0, still imports the
 legacy callable default export. The EAS compatibility command changes only
 that caller to use the patched library's named `merge` export. It also accepts
 the previously reviewed 23.2.0, 24.7.0, 24.12.0 and 24.14.0 callers.
@@ -71,7 +71,7 @@ Istanbul configuration loader and both Oclif consumers' YAML table output.
 ## Pinned advisory overrides (2026-10-24)
 
 Mobile pins `fast-uri@3.1.9` and `undici@6.29.1` via npm overrides so the
-Dependabot patches from #440–#442 cannot regress. The isolated EAS toolchain
+Dependabot patches from #440â€“#442 cannot regress. The isolated EAS toolchain
 pins `fast-uri@3.1.9` the same way. These clear GHSA-w74x-v6f9-j3xg,
 GHSA-xhq7-xmqj-769h, GHSA-wjr9-j795-jxcr, GHSA-333x-w4r6-6crp,
 GHSA-xjj6-f33q-929c, and GHSA-4qv8-2p9j-2685 once Dependabot re-scans
@@ -95,5 +95,5 @@ bundle inspection and APK runtime acceptance require their own evidence.
 The app lockfile keeps React Native on `ws@6.2.7`, Metro and React DevTools
 on `7.5.14`, and Expo CLI and jsdom on `8.23.1`. These versions include the
 fix for [GHSA-37g9-w4hg-h9qr](https://github.com/advisories/GHSA-37g9-w4hg-h9qr).
-EAS CLI 27.11.0 pins `8.21.1` directly. Remove its scoped override when the
+EAS CLI 28.2.0 pins `8.21.1` directly. Remove its scoped override when the
 release toolchain adopts a patched version.
