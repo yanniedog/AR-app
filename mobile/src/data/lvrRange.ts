@@ -45,10 +45,20 @@ export function parseLvrRange(value: string | undefined): LvrRange | null {
   return lo >= 0 && lo <= 100 ? { lo, hi: Infinity, inclusive: match[1] === '>=' } : null;
 }
 
+export function hasLvrBounds(row: LvrRowLike): boolean {
+  return row.lvr_min !== undefined || row.lvr_max !== undefined
+    || row.lvr_min_inclusive !== undefined || row.lvr_max_inclusive !== undefined;
+}
+
 export function lvrRangeForRow(row: LvrRowLike | null | undefined): LvrRange | null {
   if (!row) return null;
   const hasMin = typeof row.lvr_min === 'number' && Number.isFinite(row.lvr_min);
   const hasMax = typeof row.lvr_max === 'number' && Number.isFinite(row.lvr_max);
+  if ((row.lvr_min !== undefined && !hasMin) || (row.lvr_max !== undefined && !hasMax)
+    || (row.lvr_min_inclusive !== undefined && (!hasMin || typeof row.lvr_min_inclusive !== 'boolean'))
+    || (row.lvr_max_inclusive !== undefined && (!hasMax || typeof row.lvr_max_inclusive !== 'boolean'))) {
+    return null;
+  }
   if (hasMin || hasMax) {
     const lo = hasMin ? (row.lvr_min as number) : 0;
     const hi = hasMax ? (row.lvr_max as number) : Infinity;
@@ -61,6 +71,23 @@ export function lvrRangeForRow(row: LvrRowLike | null | undefined): LvrRange | n
     return null;
   }
   return parseLvrRange(row.lvr_tier);
+}
+
+/** Numeric endpoints are percentages, even below one. The saved interval grammar excludes exponents. */
+function decimalPercent(value: number): string {
+  const [mantissa, exponent] = String(value).split('e-');
+  return exponent ? '0.' + '0'.repeat(Number(exponent) - 1) + mantissa.replace('.', '') : mantissa;
+}
+
+/** The v1 cohort wire has one LVR facet. Materialise the authoritative interval
+ * before grouping so a conflicting display label cannot broaden eligibility. */
+export function historyLvrTier(row: LvrRowLike): string | null {
+  if (!hasLvrBounds(row)) return row.lvr_tier ?? null;
+  const range = lvrRangeForRow(row);
+  if (!range) throw new Error('Invalid mortgage LVR endpoints');
+  const lower = (range.inclusive ? '>=' : '>') + decimalPercent(range.lo);
+  const upper = range.hi === Infinity ? '' : (range.hiInclusive === false ? '-<' : '-<=') + decimalPercent(range.hi);
+  return 'lvr_' + lower + upper + '%';
 }
 
 export function lvrRangeContains(range: LvrRange, value: number): boolean {
@@ -101,5 +128,6 @@ export function matchesLvrTier(value: string | undefined | null, selected: reado
 export function matchesLvrRow(row: LvrRowLike | undefined | null, selected: readonly string[] | undefined): boolean {
   if (!selected?.length) return true;
   if (!row) return false;
-  return matchesAvailableLvrRange(lvrRangeForRow(row), row.lvr_tier, selected);
+  const available = lvrRangeForRow(row);
+  return matchesAvailableLvrRange(available, hasLvrBounds(row) ? undefined : row.lvr_tier, selected);
 }
