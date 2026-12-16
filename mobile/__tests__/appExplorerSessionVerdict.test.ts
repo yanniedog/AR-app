@@ -812,3 +812,13 @@ it('only reports repeated samples within the longest uninterrupted capture windo
   expect(combineBoundaryProbeResults(long, short)).toEqual(long);
   expect(boundaryProbeEvidence(short, long, '1234', '1234')).toMatchObject(long);
 });
+
+it('does not settle on the empty modal containers while saving profile features', () => {
+  const code = `import { canSettleHierarchy } from ${JSON.stringify(driverUrl)};
+const shell = [{ cls: 'FrameLayout', bounds: [0, 0, 720, 1600] }, { cls: 'ViewGroup', bounds: [0, 0, 720, 1600] }];
+const profile = [...shell, { text: 'Saved requirements', bounds: [20, 300, 600, 400] },
+  { text: 'Savings', bounds: [20, 600, 600, 700] }];
+console.log(JSON.stringify([[], shell, profile].map(canSettleHierarchy)));`;
+  const result = execFileSync(process.execPath, ['--input-type=module', '-e', code], { encoding: 'utf8' });
+  expect(JSON.parse(result)).toEqual([false, false, true]);
+});

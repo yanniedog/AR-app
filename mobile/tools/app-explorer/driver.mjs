@@ -275,6 +275,9 @@ const bodyLabelled = nodes => bodyOf(nodes).filter(n => n.text || n.desc).length
 /** Real content, not chrome: several labelled items, or many nodes when it is mostly graphic. */
 const contentful = nodes => { const body = bodyOf(nodes); return !errorStateOf(nodes) && (body.filter(n => n.text || n.desc).length >= 6 || body.length >= 14); };
 const isBlank = nodes => nodes.length > 0 && bodyLabelled(nodes) < 2 && bodyOf(nodes).length < 5;
+// A modal can leave only its empty containers in several consecutive dumps.
+// Continue within the original deadline. A blank final sample still fails.
+export const canSettleHierarchy = nodes => nodes.length > 0 && !isBlank(nodes);
 /** A healthy body that exposes no accessibility scroll action cannot react to a swipe. */
 export const nonScrollableContent = nodes => contentful(nodes) && !bodyOf(nodes).some(n => n.scrollable);
 
@@ -453,7 +456,7 @@ async function settle(timeoutMs, since = Date.now(), before = null, { scrolling 
       responseMs ??= Date.now() - start;
       return { ...last, settleMs: Math.max(0, firstSeen - start), timedOut: false, ...metrics() };
     }
-    if (fp === prev && !loading && last.nodes.length > 0) {
+    if (fp === prev && !loading && canSettleHierarchy(last.nodes)) {
       stableSince ??= Date.now();
       if (!until && Date.now() - stableSince >= 600) {
         return { ...last, settleMs: Math.max(0, firstSeen - start), timedOut: false, ...metrics() };
