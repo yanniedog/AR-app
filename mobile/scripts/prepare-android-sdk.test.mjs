@@ -38,13 +38,21 @@ test('install the exact NDK selected by the locked React Native package', async 
   assert.deepEqual(run.waits, [10_000]);
 });
 
+test('retry the emulator package itself before fetching the selected image', async () => {
+  const run = instrument({ status: 1, stderr: 'Android Emulator: Premature EOF.' });
+  await prepareSdk('upgrade', run.options);
+  assert.deepEqual(run.calls, ['emulator', 'emulator', 'system-images;android-34;google_apis;x86_64']);
+  assert.deepEqual(run.checks, [['emulator', 'emulator'], ['system-images;android-34;google_apis;x86_64', 'system.img']]);
+  assert.deepEqual(run.waits, [10_000]);
+});
+
 test('only the selected image is retried and a persistent truncation fails the job', async () => {
   const failure = { status: 1, stdout: 'System Image: Premature EOF.' };
-  const run = instrument(failure, failure, failure);
+  const run = instrument({ status: 0 }, failure, failure, failure);
   await assert.rejects(prepareSdk('upgrade', run.options), /after 3 attempt/);
-  assert.deepEqual(run.calls, Array(3).fill('system-images;android-34;google_apis;x86_64'));
+  assert.deepEqual(run.calls, ['emulator', ...Array(3).fill('system-images;android-34;google_apis;x86_64')]);
   assert.deepEqual(run.waits, [10_000, 20_000]);
-  assert.equal(run.checks.length, 0);
+  assert.deepEqual(run.checks, [['emulator', 'emulator']]);
 });
 
 test('recognise Java archive truncation errors without overriding an integrity failure', async () => {
@@ -101,7 +109,7 @@ test('SDK preparation precedes versioning, the pinned emulator and artifact publ
     assert.ok(steps.slice(0, inputs).some(step => step.uses?.startsWith('android-actions/setup-android@')));
     if (phase === 'upgrade') {
       const opts = steps[use].with;
-      assert.equal(releaseInputs(phase)[0][0],
+      assert.equal(releaseInputs(phase)[1][0],
         ['system-images', 'android-' + opts['api-level'], opts.target, opts.arch].join(';'));
     }
   }

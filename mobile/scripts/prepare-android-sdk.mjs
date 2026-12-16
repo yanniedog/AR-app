@@ -11,7 +11,7 @@ const buildTools = 'build-tools;35.0.0';
 const image = 'system-images;android-34;google_apis;x86_64';
 
 export function releaseInputs(phase, read = readFileSync) {
-  if (phase === 'upgrade') return [[image, 'system.img']];
+  if (phase === 'upgrade') return [['emulator', 'emulator'], [image, 'system.img']];
   if (phase === 'publish') return [[buildTools, 'apksigner']];
   if (phase !== 'build') throw new Error('Unknown Android release phase');
   const versions = read(catalogue, 'utf8');
