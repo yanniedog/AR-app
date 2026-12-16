@@ -1,3 +1,4 @@
+import * as identity from '../contracts/rate-tier-identity-v1.json';
 import type { CorePayload, RateRow, SectionKey } from '../types';
 import { SECTION_KEYS } from '../types';
 import { toFraction } from './rateNumbers';
@@ -14,7 +15,7 @@ export type BankRateSnapshot = Partial<Record<SectionKey, Record<string, RateSum
   sectionTotals?: Partial<Record<SectionKey, RateSummary>>;
 };
 export interface BankRateScope { rows: Record<SectionKey, RateRow[]>; signatures: Record<SectionKey, Set<string>> }
-export const RATE_OBSERVATION_FIELDS = new Set(['rate', 'comparison_rate', 'ongoing_rate', 'last_updated', 'rate_index', 'exact_alert_eligible', 'bank_rate_tier']);
+export const RATE_OBSERVATION_FIELDS: ReadonlySet<string> = new Set(identity.observationFields);
 export interface BankRatePoint { date: string; value: number; count: number }
 export interface BankRateChartModel {
   dates: string[];

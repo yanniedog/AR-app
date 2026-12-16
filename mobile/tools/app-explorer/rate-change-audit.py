@@ -13,9 +13,10 @@ from functools import lru_cache
 from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlsplit
 
+from rate_tier_identity import tier_identity
+
 BASE = "https://ar-app-data.jkokavec.workers.dev/v1/release/"
-OBSERVATIONS = {"rate", "comparison_rate", "ongoing_rate", "last_updated", "rate_index",
-                "exact_alert_eligible", "bank_rate_tier"}
+
 DETAIL_TAP_SECTIONS = {
     "open product from saved rates": ("Mortgage", "Savings", "TD"),
     "open a priced matching account": ("Savings",),
@@ -31,11 +32,14 @@ def percent(value):
 
 
 def signature(row):
-    return json.dumps({k: v for k, v in row.items() if k not in OBSERVATIONS}, sort_keys=True)
+    return json.dumps(tier_identity(row), sort_keys=True)
 
 
 def archive_moves(core, catalogue):
     days = catalogue["run_dates"]
+    calendar = [date.fromisoformat(day) for day in days]
+    if any((right - left).days != 1 for left, right in zip(calendar, calendar[1:])):
+        raise ValueError("Rate history requires an explicit calendar including missing days")
     result = {}
     for section, tiers in catalogue["sections"].items():
         indexed = {}

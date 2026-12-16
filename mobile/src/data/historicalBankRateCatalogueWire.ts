@@ -5,7 +5,9 @@ import { MAX_BANK_RATE_PERCENT, RATE_OBSERVATION_FIELDS } from './bankRateOvervi
 import { sha256 } from '@noble/hashes/sha256';
 import { bytesToHex, utf8ToBytes } from '@noble/hashes/utils';
 
-export type HistoricalRateDescriptor = Omit<RateRow, 'rate' | 'comparison_rate' | 'ongoing_rate' | 'last_updated' | 'rate_index' | 'exact_alert_eligible' | 'bank_rate_tier'>;
+export type HistoricalRateDescriptor = Omit<RateRow, 'rate' | 'comparison_rate' | 'ongoing_rate' | 'last_updated' | 'rate_index' | 'exact_alert_eligible' | 'bank_rate_tier' |
+  'balance_scope_evidence' | 'broadly_available' | 'has_lender_website' | 'rate_structure' |
+  'lvr_min' | 'lvr_min_inclusive' | 'lvr_max' | 'lvr_max_inclusive'>;
 export type HistoricalCatalogueSource =
   | { kind: 'selected_contract'; generation_id: string; contract_digest: string; banks_sha256: string; bytes: number }
   | { kind: 'retained_legacy_export'; banks_sha256: string; bytes: number }

@@ -3,6 +3,11 @@
   "semantic_revision": "ar-history-ready-v1",
   "compatible": [
     {
+      "sha256": "67485b6c6f6e5c836106b427d235b168dd03a567bf3de8d60e8f0bb5594280b9",
+      "pinned_by": "6dfbd560d91a094bdd4d1cee251c08b3e611244b",
+      "note": "The successor aligns enriched core signatures to existing catalogue descriptors. The accepted descriptor vocabulary, prepared cohorts and ready wire are unchanged."
+    },
+    {
       "sha256": "4da4a640cc7f0e260dd62f276693e00662c164ba90acbac104cdf227013aa518",
       "pinned_by": "f4bf0c46c57e5ebcedb26c7e08239ee0d9652779",
       "note": "Per-section quarantine counts supplement audit metadata. Both compilers produce the same bundled history, cohort events and evidence."

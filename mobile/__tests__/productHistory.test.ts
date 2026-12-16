@@ -135,21 +135,18 @@ describe('extractProductSeries / productSeriesRecord / hasProductSeries', () => 
 });
 
 describe('summarizeProductBestRateSeries', () => {
-  it('reports the most recent observed direction across null gaps', () => {
-    expect(
-      summarizeProductBestRateSeries(
-        ['2026-07-20', '2026-07-22', '2026-07-25', '2026-07-29'],
-        [0.06, null, 0.0575, 0.058],
-      ),
-    ).toEqual({
-      kind: 'changed',
-      trackedSince: '2026-07-20',
-      observations: 3,
-      observedOn: '2026-07-29',
-      fromRate: 0.0575,
-      toRate: 0.058,
-      bps: 5,
+  it('resets daily claims after missing dates and explicit gaps', () => {
+    const days = ['2026-07-20', '2026-07-21', '2026-07-25', '2026-07-26'];
+    expect(summarizeProductBestRateSeries(days, [.06, .07, .0575, .058])).toEqual({
+      kind: 'changed', trackedSince: '2026-07-25', observations: 2, observedOn: '2026-07-26',
+      fromRate: .0575, toRate: .058, bps: 5,
     });
+    expect(summarizeProductBestRateSeries(days, [.06, .07, null, .058])).toEqual({
+      kind: 'tracking', trackedSince: '2026-07-26', observations: 1,
+    });
+    expect(summarizeProductBestRateSeries(days, [.06, .07, .058, null])).toBeNull();
+    expect(summarizeProductBestRateSeries(['2026-10-06', '2026-10-11'], [.07, .06])?.kind).toBe('tracking');
+    expect(summarizeProductBestRateSeries(['2026-10-06', '2026-10-06'], [.07, .06])).toBeNull();
   });
 
   it('distinguishes one tracked observation from an observed unchanged series', () => {
@@ -162,12 +159,12 @@ describe('summarizeProductBestRateSeries', () => {
     });
     expect(
       summarizeProductBestRateSeries(
-        ['2026-07-20', '2026-07-29'],
+        ['2026-07-28', '2026-07-29'],
         [0.06, 0.06],
       ),
     ).toEqual({
       kind: 'unchanged',
-      trackedSince: '2026-07-20',
+      trackedSince: '2026-07-28',
       observations: 2,
     });
   });
@@ -175,7 +172,7 @@ describe('summarizeProductBestRateSeries', () => {
   it('seeds the authoritative current best rate, including same-day refreshes', () => {
     expect(
       summarizeProductBestRateSeries(
-        ['2026-07-20', '2026-07-29'],
+        ['2026-07-28', '2026-07-29'],
         [0.06, null],
         { date: '2026-07-29', rate: 0.055 },
       ),
@@ -186,7 +183,7 @@ describe('summarizeProductBestRateSeries', () => {
     });
     expect(
       summarizeProductBestRateSeries(
-        ['2026-07-20', '2026-07-29'],
+        ['2026-07-28', '2026-07-29'],
         [0.06, 0.0575],
         { date: '2026-07-29', rate: 0.055 },
       ),
@@ -269,11 +266,22 @@ describe('forwardFillSeriesRecord / productSeriesRecordForChart / productMovesFo
     expect(countFiniteSeriesPoints({ a: 1, b: null, c: 2 })).toBe(2);
   });
 
+  it('excludes both movements and the matched denominator across a publication gap', () => {
+    const history: ProductHistoryPayload = {
+      schema_version: 1, run_date: '2026-06-10', run_dates: ['2026-05-13', '2026-06-10'],
+      products: { 'P|cut': [0.06, 0.055] },
+    };
+    const catalog = core('2026-06-10', { Mortgage: [rateRow('P|cut', '0.055')] });
+    expect(productMovesForBankEvent(catalog, history, {
+      provider: 'AlphaBank', section: 'Mortgage', date: '2026-06-10',
+    })).toEqual([]);
+  });
+
   it('lists products whose best rate moved >= 5 bps on the event date', () => {
     const history: ProductHistoryPayload = {
       schema_version: 1,
       run_date: '2026-06-10',
-      run_dates: ['2026-05-13', '2026-06-10'],
+      run_dates: ['2026-06-09', '2026-06-10'],
       products: {
         'P|cut': [0.06, 0.055], // -50 bps
         'P|flat': [0.06, 0.0598], // -2 bps — below threshold
@@ -308,7 +316,7 @@ describe('forwardFillSeriesRecord / productSeriesRecordForChart / productMovesFo
     const history: ProductHistoryPayload = {
       schema_version: 1,
       run_date: '2026-06-10',
-      run_dates: ['2026-05-13', '2026-06-10'],
+      run_dates: ['2026-06-09', '2026-06-10'],
       products: { 'P|cut': [0.06, 0.055] },
     };
     const moves = productMovesForCatalog(
@@ -324,7 +332,7 @@ describe('forwardFillSeriesRecord / productSeriesRecordForChart / productMovesFo
     const history: ProductHistoryPayload = {
       schema_version: 1,
       run_date: '2026-06-10',
-      run_dates: ['2026-05-13', '2026-06-10'],
+      run_dates: ['2026-06-09', '2026-06-10'],
       products: {
         'P|cut': [0.06, 0.055],
         'P|flat': [0.06, 0.06],
@@ -348,7 +356,7 @@ describe('forwardFillSeriesRecord / productSeriesRecordForChart / productMovesFo
     const history: ProductHistoryPayload = {
       schema_version: 1,
       run_date: '2026-06-10',
-      run_dates: ['2026-05-13', '2026-06-10'],
+      run_dates: ['2026-06-09', '2026-06-10'],
       // 0.0600 - 0.0595 is the classic IEEE case that undershoots 0.0005.
       products: { 'P|edge': [0.0595, 0.06] },
     };

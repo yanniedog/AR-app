@@ -7,7 +7,7 @@ import { SECTION_KEYS } from '../types';
 import { rateTierSignature } from './deviceRateTierSignature';
 import { scopedRateConditions, type RateConditionContext } from './rateConditions';
 import { toFraction } from './rateNumbers';
-import { summarizeProductBestRateSeries } from './productHistoryModel';
+import { consecutiveDays, summarizeProductBestRateSeries } from './productHistoryModel';
 import { getStandardizedDetail } from './standardizedProductDetail';
 
 export type SelectedRateMetric = 'rate' | 'comparison_rate' | 'ongoing_rate';
@@ -206,10 +206,11 @@ export function previousRateEditionForRefresh(
   selectedPreviousSourceIdentity: string | undefined,
 ): SelectedRateEdition | undefined {
   if (previousRunDate === incomingRunDate) {
-    return retained?.successorRunDate === incomingRunDate &&
+    return retained?.successorRunDate === incomingRunDate && consecutiveDays(retained.runDate, incomingRunDate) &&
       retained.sourceIdentity === selectedPreviousSourceIdentity ? retained : undefined;
   }
   if (!isAdjacentPublication || !adjacent || adjacent.runDate !== previousRunDate ||
+      !consecutiveDays(adjacent.runDate, incomingRunDate) ||
       adjacent.sourceIdentity !== selectedPreviousSourceIdentity) return undefined;
   return { ...adjacent, successorRunDate: incomingRunDate };
 }
@@ -245,7 +246,8 @@ export function selectedRateChange(
   metric: SelectedRateMetric,
   displayed: number | string | null | undefined,
 ) {
-  if (!previous || !current.core || previous.successorRunDate !== current.core.run_date) return null;
+  if (!previous || !current.core || previous.successorRunDate !== current.core.run_date ||
+      !consecutiveDays(previous.runDate, current.core.run_date)) return null;
   const rows = current.core.sections[section].rates;
   const signature = rateTierSignature(selected);
   const matches = rows.filter(row =>

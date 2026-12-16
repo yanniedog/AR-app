@@ -18,6 +18,19 @@ test('tier identity retains its bytes across row layouts without per-comparison 
   } finally { compare.mockRestore(); }
 });
 
+test('enrichment preserves exact rate descriptors and leaves financial fields in the key', () => {
+  const base = { ...row('0.01'), lvr_tier: '60-70', term_months: 12, balance_min: 2, interest_payment: 'P1M', currency: 'GBP' };
+  const extra = { has_lender_website: true, broadly_available: true, rate_structure: 'FIXED',
+    lvr_min: 60, lvr_max: 70, lvr_min_inclusive: false, lvr_max_inclusive: true, balance_scope_evidence: {} };
+  const enriched = { ...base, ...extra, rate: '0.02', rate_index: 8 } as unknown as RateRow;
+  for (const signature of [referenceSignature, rateTierSignature]) {
+    expect(signature(enriched)).toBe(signature(base as RateRow));
+    for (const field of ['lvr_tier', 'term_months', 'balance_min', 'currency', 'interest_payment', 'future_dimension']) {
+      expect(signature({ ...enriched, [field]: 'different' })).not.toBe(signature(enriched));
+    }
+  }
+});
+
 test('all four statistics use eligible tiers, including zero; odd and even medians', () => {
   const rates = [row('0'), row('0.02'), row('0.06'), row('0.12'), row('invalid')];
   expect(summarizeBankRates(rates).Alpha).toEqual({ min: 0, mean: 5, median: 4, max: 12, count: 4 });
