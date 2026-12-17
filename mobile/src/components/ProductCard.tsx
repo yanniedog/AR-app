@@ -307,9 +307,12 @@ function ProductCardView({
   const observationWidth = compactDate
     ? compactFactWidth(compactDate, Math.max(1, fontScale)) + COMPACT_ROW.icon + 3
     : observationChipRailWidth(observation, fontScale);
+  // A single quote leaves room beside the rate. Keep the entire next line for
+  // exact balance boundaries, term, tier and qualification symbols.
+  const dateWithRate = !!compactDate && !secondaryText && !wrapFacts;
   const scrollFacts = !wrapFacts && Math.max(
-    detailWidths.primary + detailWidths.secondary + (secondaryText ? 6 : 0),
-    detailWidths.facet + 4 + observationWidth + COMPACT_ROW.gap,
+    detailWidths.primary + detailWidths.secondary + (secondaryText ? 6 : 0) + (dateWithRate ? observationWidth + 6 : 0),
+    detailWidths.facet + (dateWithRate ? 0 : 4 + observationWidth + COMPACT_ROW.gap),
   ) > availableTextWidth;
   const factsOffset = React.useRef(0);
   const onRowLayout = (event: LayoutChangeEvent) => {
@@ -331,7 +334,7 @@ function ProductCardView({
   // Only invalidate the measured positions when the lender slot changes.
   const geometryKey = JSON.stringify([row.product_key, row.rate_index, fontScale, facet.kind, facet.value,
     rateLabel, secondaryLabel, statusIcons, tierIndex !== null, observation.observedDay, observation.status,
-    sharedObservationHeader, wrapFacts, scrollFacts, lenderWidth, repaymentText !== null]);
+    sharedObservationHeader, dateWithRate, wrapFacts, scrollFacts, lenderWidth, repaymentText !== null]);
   type RegionRect = { x: number; y: number; width: number; height: number };
   const bubbleRegions = React.useRef<{ key: string; regions: Record<string, RegionRect> }>({ key: geometryKey, regions: {} });
   const mainBounds = React.useRef<{ width: number; height: number } | null>(null);
@@ -363,7 +366,7 @@ function ProductCardView({
         { id: 'facet', parents: ['line2', 'facts'], word: facet.kind },
         ...statusIcons.map((icon, index) => ({ id: `status:${index}`, parents: ['line2', 'facts'], word: statusWord(icon) })),
         ...(tierIndex ? [{ id: 'tier', parents: ['line2', 'facts'], word: 'Tier' as const }] : []),
-        { id: 'observed', parents: ['line2', 'facts'], word: 'Details' as const },
+        { id: 'observed', parents: ['line2', dateWithRate ? 'metrics' : 'facts'], word: 'Details' as const },
       ];
       for (const candidate of candidates) {
         const region = regions[candidate.id];
@@ -388,6 +391,15 @@ function ProductCardView({
     }
     detailsBubble.show(word);
   };
+  const observationCell = (
+    <View testID="compact-observation-cell" onLayout={recordRegion('observed')}
+      style={{ flexShrink: wrapFacts ? 1 : 0, maxWidth: wrapFacts ? '100%' : undefined }}>
+      {compactDate ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}>
+        <Ionicons name="calendar-outline" size={COMPACT_ROW.icon} color={theme.colors.textMuted} />
+        <AppText testID="compact-observation-date" variant="tiny" color="textMuted">{compactDate}</AppText>
+      </View> : <RateRowObservationChips />}
+    </View>
+  );
 
   return (
     <View testID="compact-product-row" onLayout={onRowLayout}
@@ -475,6 +487,7 @@ function ProductCardView({
                   <AppText testID="compact-secondary-rate" variant="small" color="textMuted"
                     style={{ fontVariant: ['tabular-nums'] }}>{secondaryText}</AppText>
                 </View> : null}
+                {dateWithRate ? observationCell : null}
               </View>
               <View testID="compact-product-facts" onLayout={recordRegion('facts')}
                 style={{ flexDirection: 'row', flexWrap: wrapFacts ? 'wrap' : 'nowrap', alignItems: 'center', minHeight: COMPACT_ROW.lineHeight, gap: 6 }}>
@@ -489,13 +502,7 @@ function ProductCardView({
                   <Ionicons name="layers-outline" size={COMPACT_ROW.icon} color={theme.colors.textMuted} />
                   <AppText testID="compact-tier-index" variant="small" color="textMuted" style={{ flexShrink: wrapFacts ? 1 : 0 }}>{tierIndex}</AppText>
                 </View> : null}
-                <View testID="compact-observation-cell" onLayout={recordRegion('observed')}
-                  style={{ flexShrink: wrapFacts ? 1 : 0, maxWidth: wrapFacts ? '100%' : undefined }}>
-                  {compactDate ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}>
-                    <Ionicons name="calendar-outline" size={COMPACT_ROW.icon} color={theme.colors.textMuted} />
-                    <AppText testID="compact-observation-date" variant="tiny" color="textMuted">{compactDate}</AppText>
-                  </View> : <RateRowObservationChips />}
-                </View>
+                {dateWithRate ? null : observationCell}
               </View>
             </ProductFactViewport>
           </View>
