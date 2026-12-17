@@ -6,7 +6,7 @@ const { isShotRoute } = require('../tools/app-explorer/shot-route.cjs') as { isS
 
 const manifest = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'tools', 'app-explorer', 'shots.json'), 'utf8')) as {
   name: string; open: string; scroll?: number; why: string; seedSavedPair?: true; taps?: string[];
-  tapContains?: string; visibleAction?: string; visibleContains?: string;
+  tapContains?: string; visibleAction?: string; visibleText?: string; visibleContains?: string;
 }[];
 
 const historyRouteFiles = new Map([['bank', 'bank/[provider]'], ['product', 'product/[key]']]);
@@ -47,8 +47,9 @@ describe('app explorer shots manifest', () => {
     expect(saveAlert).toMatchObject({
       open: '/browse',
       tapContains: 'Save,',
-      visibleAction: 'Enable alerts',
+      visibleText: 'Enable alerts',
     });
+    expect(manifest.indexOf(saveAlert!)).toBeLessThan(manifest.findIndex(shot => shot.seedSavedPair));
     expect(saveAlert?.why).toMatch(/48 dp/i);
     expect(manifest.some(shot => shot.name === 'bank-rates')).toBe(false);
   });

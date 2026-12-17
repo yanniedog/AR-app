@@ -1,6 +1,7 @@
 import * as FileSystem from 'expo-file-system/legacy';
 import type { DetailsPayload } from '../types';
 import { yieldToUi } from '../lib/yieldToUi';
+import { parseConditionPage } from './conditionPage';
 
 /** Native scans and authenticates the original bytes. The comma ending each
  * intermediate page is between complete product members. Parsing one page per
@@ -15,6 +16,7 @@ export async function readVerifiedDetailsPages(file: string, contentSha: string,
   progress?.stage('parse');
   let result: DetailsPayload | undefined;
   let size = 0;
+  let sliceStart = Date.now();
   for (const [index, page] of pages.entries()) {
     if (!Number.isSafeInteger(page.start) || page.start !== size || !Number.isSafeInteger(page.length) || page.length < 1) throw new Error('Invalid details page');
     size += page.length;
@@ -22,7 +24,7 @@ export async function readVerifiedDetailsPages(file: string, contentSha: string,
     const last = index === pages.length - 1;
     if (!last && !text.endsWith(',')) throw new Error('Invalid details page ending');
     const prefix = index === 0 ? '' : '{"products":{';
-    const parsed = JSON.parse(prefix + (last ? text : text.slice(0, -1) + '}}')) as DetailsPayload | { products: DetailsPayload['products'] };
+    const parsed = parseConditionPage(prefix + (last ? text : text.slice(0, -1) + '}}'));
     const keys = Object.keys(parsed.products);
     if (!keys.length) throw new Error('Empty split product page');
     if (!result) result = parsed as DetailsPayload;
@@ -35,7 +37,12 @@ export async function readVerifiedDetailsPages(file: string, contentSha: string,
       }
     }
     progress?.checkpoint();
-    await yieldToUi(0);
+    // The native file read already crosses the scheduler. Keep input serviced
+    // without imposing a second scheduling round trip on every short page.
+    if (!last && Date.now() - sliceStart >= 6) {
+      await yieldToUi(0);
+      sliceStart = Date.now();
+    }
   }
   progress?.stage('verify');
   const after = await FileSystem.getInfoAsync(file);

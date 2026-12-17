@@ -7,6 +7,20 @@ const dir = path.join(__dirname, '..', 'tools', 'app-explorer');
 
 const driverUrl = pathToFileURL(path.join(dir, 'driver.mjs')).href;
 const verdictUrl = pathToFileURL(path.join(dir, 'session-verdict.mjs')).href;
+
+it('recognises the mortgage filter loading status in release run 49897083369', () => {
+  // Native text nodes from 064-open-mortgage-filter-draft and its ready retry.
+  const pending = { text: 'Filter · Loading', desc: '', cls: 'TextView', pkg: 'com.eyex.australianrates' };
+  const ready = { text: 'Fixed', desc: '', cls: 'TextView', pkg: 'com.eyex.australianrates' };
+  const code = `import { looksLoading } from ${JSON.stringify(driverUrl)};
+const screens = JSON.parse(process.argv[1]);
+console.log(JSON.stringify(screens.map(looksLoading)));`;
+  const result = execFileSync(process.execPath, [
+    '--input-type=module', '-e', code, JSON.stringify([[pending], [ready]]),
+  ], { encoding: 'utf8' });
+  expect(JSON.parse(result)).toEqual([true, false]);
+});
+
 function verdict(report: unknown, baseline: unknown) {
   const code = `import { computeVerdict, outcomeLine } from ${JSON.stringify(verdictUrl)};
 const [report, baseline] = JSON.parse(process.argv[1]);
@@ -79,6 +93,18 @@ describe('real-use session verdict', () => {
     ]), null);
     expect(v.outcome).toBe('fail');
     expect(v.findings.map((f: { kind: string }) => f.kind).sort()).toEqual(['anr', 'blank-screen', 'crash', 'dead-end', 'journey', 'stuck-spinner']);
+  });
+
+  it('identifies the archived v1.0.542 startup window without claiming a continuous spinner', () => {
+    // Step 001-open-app from the published full/live run 49726814994.
+    const launch = { n: 1, name: 'open app', session: true, alive: true, settleTimedOut: false,
+      activityStartMs: 3249, firstContentMs: 16376, responseMs: 7978, maxLoadingMs: 17780 };
+    const v = verdict(report([launch], '1.0.542'), null);
+    expect(v.outcome).toBe('attention');
+    expect(v.findings).toContainEqual(expect.objectContaining({
+      kind: 'stuck-spinner',
+      text: '17.8 s loading capture window · loading duration unverified on "open app"',
+    }));
   });
 
   it('fails when the app shows rates older than the newest published payload', () => {
@@ -319,13 +345,13 @@ console.log(JSON.stringify(lines.slice(lines.findIndex(line => line.startsWith('
       { n: 103, name: 'about', maxLoadingMs: 17781 },
     ];
     const expected = [
-      '**Loading outside the scripted session:** 5 observed for at least 15 s, 0 with incomplete hierarchy evidence',
+      '**Loading outside the scripted session:** 5 capture windows of at least 15 s, 0 with incomplete hierarchy evidence',
       '',
-      '- #102 cold relaunch: 234.0 s observed loading',
-      '- #73 cold start: 232.4 s observed loading',
-      '- #74 /browse: 17.9 s observed loading',
-      '- #103 about: 17.8 s observed loading',
-      '- #75 /watchlist: 15.3 s observed loading',
+      '- #102 cold relaunch: 234.0 s loading capture window · loading duration unverified',
+      '- #73 cold start: 232.4 s loading capture window · loading duration unverified',
+      '- #74 /browse: 17.9 s loading capture window · loading duration unverified',
+      '- #103 about: 17.8 s loading capture window · loading duration unverified',
+      '- #75 /watchlist: 15.3 s loading capture window · loading duration unverified',
       '',
     ];
     for (const steps of [crawlSteps, [{ n: 1, name: 'open app', session: true }, ...crawlSteps]]) {
@@ -348,15 +374,15 @@ console.log(JSON.stringify(lines.slice(lines.findIndex(line => line.startsWith('
       { n: 11, name: 'step eleven', maxLoadingMs: 15000 },
     ];
     expect(renderCoverage(steps)).toEqual([
-      '**Loading outside the scripted session:** 6 observed for at least 15 s, 4 with incomplete hierarchy evidence',
+      '**Loading outside the scripted session:** 6 capture windows of at least 15 s, 4 with incomplete hierarchy evidence',
       '',
       '- #4 gap only: 30.0 s without confirming that loading cleared',
-      '- #3 dual step: 25.0 s observed loading · 18.0 s without confirming that loading cleared',
-      '- #5 step five: 22.0 s observed loading',
-      '- #6 step six: 21.0 s observed loading',
+      '- #3 dual step: 25.0 s loading capture window · loading duration unverified · 18.0 s without confirming that loading cleared',
+      '- #5 step five: 22.0 s loading capture window · loading duration unverified',
+      '- #6 step six: 21.0 s loading capture window · loading duration unverified',
       '- #7 step seven: 20.0 s without confirming that loading cleared',
-      '- #8 step eight: 19.0 s observed loading',
-      '- #9 step nine: 17.0 s observed loading',
+      '- #8 step eight: 19.0 s loading capture window · loading duration unverified',
+      '- #9 step nine: 17.0 s loading capture window · loading duration unverified',
       '- #10 step ten: 16.0 s without confirming that loading cleared',
       '- Further observations are in report.json.',
       '',
@@ -775,4 +801,38 @@ console.log(JSON.stringify(result));`;
     expect(Object.values(result.journeyCoverage).reduce((sum: number, v: unknown) => sum + (v as {blocked: number}).blocked, 0)).toBe(journeys.length);
     expect(result.markdown).toContain('Run aborted: Native share return screen not verified');
   }
+});
+
+it('only reports repeated samples within the longest uninterrupted capture window', () => {
+  const code = `import { createLoadingSamples } from ${JSON.stringify(driverUrl)};
+    const results = ['failed', 'dialog', 'clear'].map(kind => {
+      const tracker = createLoadingSamples();
+      tracker.sample('loading', 0, 100);
+      tracker.sample('loading', 600, 800);
+      const before = tracker.metrics(800);
+      tracker.sample(kind, 900, 1000);
+      tracker.sample('loading', 3000, 3100);
+      tracker.sample('clear', 3200, 5000);
+      return [before, tracker.metrics(5000)];
+    });
+    console.log(JSON.stringify(results));`;
+  const results = JSON.parse(execFileSync(process.execPath, ['--input-type=module', '-e', code], { encoding: 'utf8' }));
+  for (const [index, [before, after]] of results.entries()) {
+    expect(before).toEqual({ maxLoadingMs: 700, loadingObservedLowerBoundMs: 500, loadingUnverifiedMs: 0 });
+    expect(after).toEqual({ maxLoadingMs: 1900, loadingObservedLowerBoundMs: 0, loadingUnverifiedMs: index < 2 ? 4900 : 0 });
+  }
+  const long = { maxLoadingMs: 18000, loadingObservedLowerBoundMs: 0 };
+  const short = { maxLoadingMs: 5000, loadingObservedLowerBoundMs: 3000 };
+  expect(combineBoundaryProbeResults(long, short)).toEqual(long);
+  expect(boundaryProbeEvidence(short, long, '1234', '1234')).toMatchObject(long);
+});
+
+it('does not settle on the empty modal containers while saving profile features', () => {
+  const code = `import { canSettleHierarchy } from ${JSON.stringify(driverUrl)};
+const shell = [{ cls: 'FrameLayout', bounds: [0, 0, 720, 1600] }, { cls: 'ViewGroup', bounds: [0, 0, 720, 1600] }];
+const profile = [...shell, { text: 'Saved requirements', bounds: [20, 300, 600, 400] },
+  { text: 'Savings', bounds: [20, 600, 600, 700] }];
+console.log(JSON.stringify([[], shell, profile].map(canSettleHierarchy)));`;
+  const result = execFileSync(process.execPath, ['--input-type=module', '-e', code], { encoding: 'utf8' });
+  expect(JSON.parse(result)).toEqual([false, false, true]);
 });

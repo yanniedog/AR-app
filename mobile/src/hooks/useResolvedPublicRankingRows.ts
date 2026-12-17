@@ -141,10 +141,17 @@ export function useResolvedPublicRankingRows(options: {
   sectionScenarioRef.current = sectionScenario;
   const sectionScenarioKey = useMemo(() => JSON.stringify(sectionScenario), [sectionScenario]);
   const mandatoryRevision = getMandatoryEligibilityRevision(), suitabilityGateRevision = getSuitabilityRevision();
+  // The cooperative published-only path reads balance, then applies the
+  // loan inputs across every repayment and purpose. Rates filters that full
+  // scope separately. Only reuse a completed pass within this publication.
+  const publishedMortgage = section === 'Mortgage' && applyMortgageScope && providedCandidates == null &&
+    catalogue.status === 'unavailable' && sourceRows.length > SYNCHRONOUS_PUBLIC_PRICING_ROW_LIMIT;
+  const completedKey = JSON.stringify([section, mortgageInputs, applyMortgageScope, revision, clockRevision,
+    publishedMortgage ? ['published', sectionScenario.balance] : ['scenario', sectionScenarioKey, resolutionContextKey]]);
   const request = useMemo(() => ({
-    sourceRows, providedCandidates, catalogueKey, section, sectionScenarioKey,
+    sourceRows, providedCandidates, catalogueKey, section, sectionScenarioKey, completedKey,
     mortgageInputs, mortgageContext, applyMortgageScope, revision, clockRevision, resolutionContextKey, mandatoryRevision, suitabilityGateRevision,
-  }), [sourceRows, providedCandidates, catalogueKey, section, sectionScenarioKey, mortgageInputs, mortgageContext, applyMortgageScope, revision, clockRevision, resolutionContextKey, mandatoryRevision, suitabilityGateRevision]);
+  }), [sourceRows, providedCandidates, catalogueKey, section, sectionScenarioKey, completedKey, mortgageInputs, mortgageContext, applyMortgageScope, revision, clockRevision, resolutionContextKey, mandatoryRevision, suitabilityGateRevision]);
   // The context wrapper and callbacks are recreated by a remounted screen.
   // Bind reuse to their immutable inputs and the caller's complete callback
   // semantics instead, so Savings/TD can return without repricing the book.
@@ -175,8 +182,7 @@ export function useResolvedPublicRankingRows(options: {
     until: number; scope: typeof EMPTY_MORTGAGE; candidates: RateRow[] } | null>(null);
   const completed = useRef<{ key: string; request: typeof request; catalogue: PublicCatalogueView;
     from: number; until: number; snapshot: Snapshot }[]>([]);
-  const requestKey = JSON.stringify([request.section, request.sectionScenarioKey, request.mortgageInputs,
-    request.applyMortgageScope, request.revision, request.clockRevision, request.resolutionContextKey, attempt]);
+  const requestKey = JSON.stringify([request.completedKey, attempt]);
   const cached = resolutionContextKey === undefined ? undefined : completed.current.find(item => item.key === requestKey && item.catalogue === catalogue &&
     item.request.sourceRows === request.sourceRows && item.request.providedCandidates === request.providedCandidates &&
     item.request.mandatoryRevision === mandatoryRevision && item.request.suitabilityGateRevision === suitabilityGateRevision &&
@@ -332,8 +338,7 @@ export function useResolvedPublicRankingRows(options: {
           clock.current.until = validity.until();
           finished = true;
           const value = { request: req, attempt, candidates, resolution, mortgage, error: null };
-          const key = JSON.stringify([req.section, req.sectionScenarioKey, req.mortgageInputs,
-            req.applyMortgageScope, req.revision, req.clockRevision, req.resolutionContextKey, attempt]);
+          const key = JSON.stringify([req.completedKey, attempt]);
           if (req.resolutionContextKey !== undefined) {
             completed.current = completed.current.filter(item => item.key !== key);
             if (completed.current.length >= 4) completed.current.shift();

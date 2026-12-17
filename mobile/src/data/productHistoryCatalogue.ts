@@ -4,6 +4,7 @@ import { historicalCatalogueArchiveReceipt, historicalCatalogueSelection, isPrep
 import { sha256 } from '@noble/hashes/sha256';
 import { bytesToHex, utf8ToBytes } from '@noble/hashes/utils';
 import { isExplicitTermDepositProduct } from './sectionIntegrity';
+import { payableMortgageSpans, payableReadyHistory } from './historicalLoadingCorrections';
 import { historicalSourceIdentity } from './historyIdentity';
 
 const indexOwners = new WeakMap<DatesIndex, PreparedHistoricalBankRateCatalogue>();
@@ -103,7 +104,8 @@ export async function productRatesFromHistoricalCatalogue(
     for (const { ready, acceptedDates } of readySources) {
       const accepted = new Set(acceptedDates);
       const positions = ready.run_dates.map(day => accepted.has(day) ? result.get(day) : undefined);
-      for (const section of SECTION_KEYS) for (const [key, spans] of ready.products[section]) {
+      const { products } = payableReadyHistory(ready);
+      for (const section of SECTION_KEYS) for (const [key, spans] of products[section]) {
         for (const [start, length, best] of spans) for (let position = start; position < start + length; position++) {
           const rates = positions[position];
           if (rates) {
@@ -130,7 +132,8 @@ export async function productRatesFromHistoricalCatalogue(
     // Match downloadCore normalization exactly, without exposing a quarantined
     // Savings row or applying today's profile to historical product-best values.
     if (section === 'Savings' && isExplicitTermDepositProduct(tier.row)) continue;
-    for (const [start, length, values] of tier.spans) {
+    const spans = section === 'Mortgage' ? payableMortgageSpans(catalogue, tier) : tier.spans;
+    for (const [start, length, values] of spans) {
       // Schema 2 stores sorted percentage points, including values below 1%.
       const value = (section === 'Mortgage' ? values[0] : values[values.length - 1]) / 100;
       for (let position = start; position < start + length; position++) {

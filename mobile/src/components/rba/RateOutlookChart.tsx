@@ -5,6 +5,7 @@ import { ChartText as SvgText } from '../charts/ChartText';
 
 import type { EconomicPoint } from '../../data/economicOutlook';
 import { hasFiniteChartPath, hasPositiveChartLayout, type ChartRenderEvidence } from '../../lib/chartRenderEvidence';
+import { chartPanel } from '../../theme/chartPanel';
 import { fontStyle } from '../../theme/fonts';
 import { useTheme } from '../../theme/ThemeProvider';
 import { LedgerText } from '../ledger';
@@ -61,7 +62,15 @@ export function RateOutlookChart({
   const span = Math.max(1, Date.parse(valid.at(-1)?.date ?? '') - first);
   const x = (date: string) => left + (valid.length === 1 ? 0.5 : (Date.parse(date) - first) / span) * innerW;
   const y = (value: number) => top + (max - value) / (max - min) * innerH;
-  const color = theme.ledger[tone];
+  const color = tone === 'eucalyptus' ? chartPanel.marker : chartPanel.area;
+  const labels: EconomicPoint[] = [];
+  for (const [i, point] of valid.entries()) {
+    if (valid.length > 5 && i !== 0 && i !== Math.floor((valid.length - 1) / 2) && i !== valid.length - 1) continue;
+    const previous = labels.at(-1);
+    if (previous && x(point.date) - x(previous.date) < 52) continue;
+    if (previous && i < valid.length - 1 && x(valid[valid.length - 1].date) - x(point.date) < 52) continue;
+    labels.push(point);
+  }
   const path = valid.map((point, i) => `${i ? 'L' : 'M'} ${x(point.date)} ${y(point.value)}`).join(' ');
   const summary = uiJoin(label, ' · ', ...valid.map(point => uiJoin(outlookMonth(point.date), ' · ', uiChartPercent(point.value), ' · ')));
 
@@ -99,7 +108,7 @@ export function RateOutlookChart({
       <View
         collapsable={false}
         onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
-        style={{ height, width: '100%' }}
+        style={{ height, width: '100%', backgroundColor: chartPanel.fill, borderRadius: 16 }}
         accessible
         accessibilityRole="image"
         accessibilityLabel={summary}
@@ -116,26 +125,45 @@ export function RateOutlookChart({
             }}>
             {[min, (min + max) / 2, max].map((tick) => (
               <React.Fragment key={tick}>
-                <Line x1={left} x2={width - right} y1={y(tick)} y2={y(tick)} stroke={theme.ledger.rule} />
-                <SvgText x={left - 8} y={y(tick) + 4} textAnchor="end" fill={theme.ledger.mutedInk} fontSize={12} {...fontStyle('500')}>
+                <Line x1={left} x2={width - right} y1={y(tick)} y2={y(tick)} stroke={chartPanel.rail} />
+                <SvgText x={left - 8} y={y(tick) + 4} textAnchor="end" fill={chartPanel.helper} fontSize={12} {...fontStyle('500')}>
                   {uiChartPercent(tick)}
                 </SvgText>
               </React.Fragment>
             ))}
             {cashRate != null && Number.isFinite(cashRate) ? (
-              <Line x1={left} x2={width - right} y1={y(cashRate)} y2={y(cashRate)} stroke={theme.ledger.mutedInk} strokeDasharray="4 5" />
+              <Line x1={left} x2={width - right} y1={y(cashRate)} y2={y(cashRate)} stroke={chartPanel.helper} strokeDasharray="4 5" />
+            ) : null}
+            <Line x1={x(selected.date)} x2={x(selected.date)} y1={top} y2={height - bottom}
+              stroke={chartPanel.axis} strokeDasharray="2 4" />
+            {cashRate != null && Number.isFinite(cashRate) ? (
+              <Line testID="outlook-spread" x1={x(selected.date)} x2={x(selected.date)}
+                y1={y(cashRate)} y2={y(selected.value)} stroke={chartPanel.primary} strokeWidth={3} />
             ) : null}
             <Path d={path} stroke={color} strokeWidth={3} fill="none" strokeLinejoin="round" strokeLinecap="round" />
             {valid.map((point, i) => (
-              <Circle key={point.date} cx={x(point.date)} cy={y(point.value)} r={i === index ? 6 : 3} fill={i === index ? theme.ledger.wattle : color} stroke={color} strokeWidth={2} />
+              <Circle key={point.date} cx={x(point.date)} cy={y(point.value)} r={i === index ? 6 : 3} fill={i === index ? chartPanel.primary : color} stroke={color} strokeWidth={2} />
             ))}
-            {valid.filter((_, i) => (valid.length <= 5 && innerW / Math.max(1, valid.length - 1) >= 64) || i === 0 || i === Math.floor((valid.length - 1) / 2) || i === valid.length - 1).map((point) => (
-              <SvgText key={point.date} x={x(point.date)} y={height - 10} textAnchor="middle" fill={theme.ledger.mutedInk} fontSize={12} {...fontStyle('500')}>
+            {labels.map((point) => (
+              <SvgText key={point.date} x={x(point.date)} y={height - 10} textAnchor="middle" fill={chartPanel.helper} fontSize={12} {...fontStyle('500')}>
                 {outlookMonth(point.date)}
               </SvgText>
             ))}
           </Svg>
         ) : null}
+        {width > left + right ? <Pressable
+          testID="outlook-cursor"
+          accessible={false}
+          style={{ position: 'absolute', inset: 0 }}
+          onPress={({ nativeEvent }) => {
+            const tap = nativeEvent.locationX;
+            if (!Number.isFinite(tap)) return;
+            const nearest = valid.reduce((best, point, i) => (
+              Math.abs(x(point.date) - tap) < Math.abs(x(valid[best].date) - tap) ? i : best
+            ), 0);
+            if (nearest !== index) onSelect(nearest);
+          }}
+        /> : null}
       </View>
       {cashRate != null && Number.isFinite(cashRate) ? <LedgerText variant="caption" tone="mutedInk">{uiJoin('Cash rate', ' · ', uiChartPercent(cashRate))}</LedgerText> : null}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
