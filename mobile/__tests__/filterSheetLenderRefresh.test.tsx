@@ -58,6 +58,29 @@ test('late filter options do not move the availability control or resize the she
   } finally { act(() => tree.unmount()); }
 });
 
+test('Fixed stays above the pending status and selected as detailed choices arrive', async () => {
+  const rows = bundledCore.sections.Mortgage.rates.filter(row => row.rate_type === 'FIXED');
+  const options = (await prepareSearchFilterOptions(rows, null, 'Mortgage', { yieldControl: async () => {} }))!;
+  const props = { visible: true, onClose: jest.fn(), onApply: jest.fn(), filters: { ...EMPTY_FILTERS } };
+  const screen = (pending: boolean) => <FilterSheet {...props} optionsPending={pending}
+    options={{ ...options, providers: pending ? [] : options.providers, accountFeatures: pending ? [] : ['OFFSET'] }} />;
+  let tree!: InspectableRenderer;
+  act(() => { tree = TestRenderer.create(screen(true)) as InspectableRenderer; });
+  try {
+    const fixed = () => tree.root.findAll(node => node.type === 'Chip' && node.props.label === 'Fixed')[0];
+    const opening = JSON.stringify(tree.toJSON());
+    expect(fixed().props.selected).toBe(false);
+    expect(opening.indexOf('Fixed')).toBeLessThan(opening.indexOf('Filter · Loading'));
+    act(() => fixed().props.onPress!());
+    expect(fixed().props.selected).toBe(true);
+    act(() => tree.update(screen(false)));
+    expect(fixed().props.selected).toBe(true);
+    expect(JSON.stringify(tree.toJSON())).not.toContain('Filter · Loading');
+    act(() => tree.root.findAll(node => node.type === 'Button' && node.props.title === 'Apply')[0].props.onPress!());
+    expect(props.onApply).toHaveBeenCalledWith(expect.objectContaining({ rateTypes: ['FIXED'] }));
+  } finally { act(() => tree.unmount()); }
+});
+
 test('a stale filter count cannot replace a newer draft or update a closed sheet', async () => {
   const options = (await prepareSearchFilterOptions([], null, 'Mortgage', { yieldControl: async () => {} }))!;
   const pending: { resolve(value: number): void; cancelled: () => boolean }[] = [];
