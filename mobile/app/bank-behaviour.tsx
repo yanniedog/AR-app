@@ -6,6 +6,7 @@ import { AppText, Card } from '../src/components/ui';
 import { SegmentedControl } from '../src/components/controls';
 import { BankCutAnnouncements } from '../src/components/passthrough/BankCutAnnouncements';
 import { BehaviourFacts, latestBehaviourDecision, useBankBehaviour } from '../src/components/passthrough/BankBehaviour';
+import { behaviourPlot, PassThroughTrack, TimingSummary } from '../src/components/passthrough/BehaviourPlot';
 import { sectionSegmentOptions } from '../src/data/interests';
 import { useStore } from '../src/data/store';
 import { scalarRouteParam } from '../src/lib/nav';
@@ -29,6 +30,7 @@ export default function BankBehaviourScreen() {
   }, [model, direction, order]);
   const latest = latestBehaviourDecision(model[direction]);
   const through = model[direction][0]?.observedThrough ?? null;
+  const plot = useMemo(() => behaviourPlot(rows), [rows]);
   const ranked = model[direction].filter(row => row.rank != null).length;
   const [laidOut, setLaidOut] = useState(false);
   const edition = useStore(s => s.manifest?.files.bank_history?.sha256 ?? null);
@@ -50,7 +52,7 @@ export default function BankBehaviourScreen() {
     onLayout={e => setLaidOut(e.nativeEvent.layout.height > 0 && e.nativeEvent.layout.width > 0)}
     data={rows}
     keyExtractor={row => row.provider}
-    ListHeaderComponent={<ScreenContent style={{ paddingBottom: 16 }}><View style={{ gap: 12 }}>
+    ListHeaderComponent={<ScreenContent style={{ paddingBottom: 8 }}><View style={{ gap: 8 }}>
       <SegmentedControl value={section} onChange={setSection} options={sectionSegmentOptions()} />
       <SegmentedControl value={direction} onChange={setDirection} options={[{ value: 'hike', label: 'RBA rises' }, { value: 'cut', label: 'RBA cuts' }]} />
       <SegmentedControl value={scope} onChange={setScope} options={[{ value: 'bank', label: 'All products' }, { value: 'matching', label: 'Matching products' }]} />
@@ -59,7 +61,8 @@ export default function BankBehaviourScreen() {
       ]} />
       <AppText variant="small" color="textMuted">{through
         ? uiJoin('Decision in progress', ' · ', uiDate(latest), ' · ', 'Through', ' ', uiDate(through))
-        : uiJoin('Latest RBA decision', ' · ', uiDate(latest), ' · ', '28-day window')}</AppText></> : null}
+        : uiJoin('Latest RBA decision', ' · ', uiDate(latest), ' · ', '28-day window')}</AppText>
+      <TimingSummary plot={plot} /></> : null}
     </View></ScreenContent>}
     renderItem={({ item }) => <View style={{ paddingHorizontal: 16, paddingBottom: 8 }}><Card variant="outlined" style={{ gap: 6 }}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
@@ -67,6 +70,7 @@ export default function BankBehaviourScreen() {
         {item.rank == null ? null : <AppText variant="small" color="textMuted">{uiJoin('#', uiCount(item.rank), ' ', 'of', ' ', uiCount(ranked))}</AppText>}
       </View>
       <BehaviourFacts row={item} sharedDecision={latest} />
+      <PassThroughTrack plot={plot} percent={item.percent} />
     </Card></View>}
     ListFooterComponent={model[direction].length > 0 && direction === 'cut' && scope === 'bank' ? <ScreenContent><BankCutAnnouncements section={section} /></ScreenContent> : null}
     ListEmptyComponent={<ScreenContent>{direction === 'cut' && scope === 'bank' ? <BankCutAnnouncements section={section} /> : null}<AppText variant="small" color="textMuted">{uiLabel('Advertised rates')}{uiLabel(' · ')}{uiLabel(model.status === 'loading' ? 'Loading' : model.status === 'unavailable' ? 'Observations unavailable' : 'Insufficient history')}</AppText></ScreenContent>}

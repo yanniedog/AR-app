@@ -1,7 +1,8 @@
 import React from 'react';
-import { Animated, StyleSheet, View } from 'react-native';
+import { Animated, ScrollView, StyleSheet, View } from 'react-native';
 import Renderer, { act } from 'react-test-renderer';
-import { rateCohorts, type DistributionInputs } from '../src/data/rateCohorts';
+import { mostCoveredTerms, rateCohorts, type DistributionInputs } from '../src/data/rateCohorts';
+import { behaviourPlot, PassThroughTrack, TimingSummary } from '../src/components/passthrough/BehaviourPlot';
 import { marketPulse } from '../src/data/bankInsightsQuery';
 import { buildMarketChangesShareReceipt } from '../src/data/marketChangesShareReceipt';
 import { MovementCalendar, movementWeeks } from '../src/components/market/MovementCalendar';
@@ -38,9 +39,14 @@ test('a provider with many price rows cannot dominate the bank-weighted median',
     act(() => tree.root.findAllByType(TouchTarget).find((n: any) => n.props.accessibilityRole === 'button' &&
       n.props.accessibilityLabel.includes('2 banks')).props.onPress());
     expect(JSON.stringify(tree.toJSON())).toContain('200.00');
+    const markers = () => ['byBank', 'byOffer'].map(basis =>
+      StyleSheet.flatten(tree.root.findByProps({ testID: 'cohort-marker-' + basis }).props.style).left);
+    const positions = markers();
+    expect(parseFloat(positions[0])).toBeGreaterThan(parseFloat(positions[1]));
     const switches = () => tree.root.findAllByType(SegmentedControl);
     act(() => switches()[1].props.onChange('byOffer'));
     expect(switches()[1].props.value).toBe('byOffer');
+    expect(markers()).toEqual(positions);
     act(() => switches()[0].props.onChange('days'));
     expect(JSON.stringify(tree.toJSON())).toContain('90 days');
   } finally { act(() => tree.unmount()); }
@@ -63,6 +69,110 @@ test('the press layer gives quartiles and distinct term medians a horizontal sca
       return styles.find((style: any) => typeof style?.left === 'string' && typeof style.width === 'number').left;
     });
     expect(new Set(markers).size).toBe(2);
+  } finally { act(() => tree.unmount()); }
+});
+
+test('padded term digits are quantities only when the original evidence agrees', () => {
+  const rows = [row('A', '0.05', 'P07M', { term_months: '7' }), row('B', '0.04', 'P7M'),
+    row('C', '0.05', 'P08M', { term_months: '08' }), row('D', '0.04', 'P01Y', { term_months: 12 }),
+    row('E', '0.04', 'P090D', { term_months: 3 }), row('X', '0.04', 'P08M', { term_months: 7 }),
+    ...['P00M', 'P000D', 'P0Y', 'P07M0D', '07M', 'P7M extra', 'P-7M', 'P7.0M'].map(term => row('X', '0.04', term)),
+    row('X', '0.04', '', { term_months: '00' })];
+  const result = rateCohorts({ ...props, rows });
+  expect(result.assigned).toBe(5);
+  expect(result.bands.map(b => [b.key, b.banks])).toEqual([[7, 2], [8, 1], [12, 1], ['days:90', 1]]);
+  expect(rows[0].term).toBe('P07M');
+});
+
+test('both charts keep foreign deposits out even when the currency column is empty or contradictory', () => {
+  const rows = [
+    row('Bank of China', '0.04', 'P1Y', { product_name: 'Term Deposit AUD 12M' }),
+    row('A', '0.06', 'P12M', { product_name: 'USD Term Deposit (Monthly)' }),
+    row('B', '0.05', 'P12M', { product_name: 'GBP Term Deposit', currency: 'AUD' }),
+    row('C', '0.03', 'Term Deposit CNY 12M'), row('D', '0.01', 'P1Y', { currency: 'JPY' }),
+    row('E', '0.01', 'P1Y', { product_name: 'Foreign Currency Account (Retail)' }),
+    row('F', '0.02', 'P1Y', { product_name: 'Housing Deposit' }),
+  ];
+  for (const bins of [5, 12] as const)
+    expect(rateBands({ ...props, rows }, bins)).toMatchObject({ count: 2, foreign: 5, missing: 0, low: 0.02, high: 0.04 });
+  expect(rateCohorts({ ...props, rows })).toMatchObject({ assigned: 2, foreign: 5, excluded: 5, bands: [{ key: 12, banks: 2 }] });
+});
+
+test('a named AUD term must match a direct term field and agree with any month count', () => {
+  const name = 'Term Deposit AUD 3M';
+  const direct = row('A', '0.04', name, { product_name: name });
+  const rows = [direct, { ...direct, term: name + ', rate apply for balance 5000 AUD and 4,999,999.99' },
+    { ...direct, product_name: 'Term Deposit AUD 6M' }, { ...direct, term_months: 4 },
+    { ...direct, term: undefined }, { ...direct, term: name + ', rollover to 6M' },
+    { ...direct, term: 'P45D - P21D' }, { ...direct, product_name: '', term_months: 3 }];
+  expect(rateCohorts({ ...props, rows })).toMatchObject({ assigned: 2, excluded: 6, bands: [{ key: 3, banks: 1 }] });
+  expect(rateCohorts({ ...props, section: 'Mortgage', rows: [direct] }).bands).toEqual([]);
+});
+
+test('term ranges are independent intervals with no synthetic day quotes or month conversions', () => {
+  const rows = [
+    row('A', '0.01', 'P21D - P45D'), row('A', '0.02', 'P021D–P045D'), row('B', '0.04', 'P21D - P44D'),
+    row('A', '0.04', 'P30D'), row('B', '0.04', 'P1M'),
+    row('C', '0.05', 'P0D - P31D'), row('C', '0.05', 'P3D - P3D'),
+    row('C', '0.05', 'P21D - P45D', { term_months: 1 }), row('C', '0.05', 'P1M - P45D'),
+  ];
+  const result = rateCohorts({ ...props, rows });
+  expect(result.bands.map(b => [b.key, b.offers])).toEqual([[1, 1], ['days:30', 1], ['range:21:44', 1], ['range:21:45', 2]]);
+  expect(result.assigned).toBe(5);
+  let tree: any;
+  act(() => { tree = Renderer.create(<CohortPlot {...props} rows={rows} />); });
+  try {
+    const units = tree.root.findAllByType(SegmentedControl)[0];
+    expect(units.props.options.map((o: any) => o.label)).toEqual(['Months', 'Days', 'Day ranges']);
+    act(() => units.props.onChange('ranges'));
+    const labels = tree.root.findAllByType(TouchTarget).map((n: any) => n.props.accessibilityLabel);
+    expect(labels.some((label: string) => label?.includes('21 – 45 days') && label.includes('1 bank · 2 rates'))).toBe(true);
+    expect(labels.some((label: string) => label?.includes('30 days'))).toBe(false);
+  } finally { act(() => tree.unmount()); }
+});
+
+test('the overview counts distinct banks and keeps a selected term on its original page', () => {
+  const rows = [1, 2, 3, 6, 9, 12, 24, 36].flatMap(term => [row('A', '0.02', 'P' + term + 'M'),
+    row(term <= 2 ? 'A' : 'B', '0.06', 'P' + term + 'M')]);
+  for (let i = 0; i < 15; i++) rows.push(row('A', '0.08', 'P1M'));
+  const { bands } = rateCohorts({ ...props, rows });
+  expect(mostCoveredTerms(bands, 6).map(t => t.key)).toEqual([3, 6, 9, 12, 24, 36]);
+  expect(mostCoveredTerms(bands, 2).map(t => t.key)).toEqual([3, 6]);
+  expect(bands[0].key).toBe(1);
+  let tree: any;
+  act(() => { tree = Renderer.create(<CohortPlot {...props} rows={rows} />); });
+  try {
+    const controls = () => tree.root.findAllByType(SegmentedControl);
+    const buttons = () => tree.root.findAllByType(TouchTarget).filter((node: any) =>
+      node.props.accessibilityLabel?.includes('Middle 50%'));
+    expect(buttons()).toHaveLength(6);
+    expect(controls()[1].props.value).toBe('most');
+    act(() => buttons()[4].props.onPress());
+    act(() => controls()[1].props.onChange('all'));
+    expect(buttons()).toHaveLength(2);
+    expect(buttons()[0].props.accessibilityLabel).toContain('24 months');
+    expect(buttons()[0].props.accessibilityState.selected).toBe(true);
+    act(() => controls()[1].props.onChange('most'));
+    expect(buttons()[4].props.accessibilityState.selected).toBe(true);
+  } finally { act(() => tree.unmount()); }
+});
+
+test('time shares keep unranked banks and the shared scale preserves reversals and overshoots', () => {
+  const plot = behaviourPlot([{ days: 0, percent: 150 }, { days: 0.5, percent: 100 },
+    { days: null, percent: -50 }, { days: null, percent: 0 }]);
+  expect(plot).toMatchObject({ total: 4, same: 1, later: 1, unranked: 2, zero: 25, full: 75 });
+  let tree: any;
+  act(() => { tree = Renderer.create(<><TimingSummary plot={plot} /><PassThroughTrack plot={plot} percent={-50} /></>); });
+  try {
+    expect(tree.root.findByProps({ accessibilityLabel: 'Unranked · 2 of 4 banks' })).toBeDefined();
+    const track = (id: string) => StyleSheet.flatten(tree.root.findByProps({ testID: id }).props.style);
+    expect(track('full-pass-through').left).toBe('75%');
+    expect(track('pass-through-bar')).toMatchObject({ left: '0%', width: '25%' });
+    act(() => tree.update(<PassThroughTrack plot={plot} percent={150} />));
+    expect(track('full-pass-through').left).toBe('75%');
+    expect(track('pass-through-bar')).toMatchObject({ left: '25%', width: '75%' });
+    act(() => tree.update(<TimingSummary plot={behaviourPlot([])} />));
+    expect(tree.toJSON()).toBeNull();
   } finally { act(() => tree.unmount()); }
 });
 
@@ -107,6 +217,15 @@ test('the repeating bank count is per calendar day with missing observations pre
     const targets = tree.root.findAllByType(TouchTarget);
     const weekTargets = targets.filter((node: any) => node.props.testID?.startsWith('movement-week-'));
     expect(weekTargets).toHaveLength(4);
+    const card = StyleSheet.flatten(tree.root.findByProps({ testID: 'market-calendar' }).props.style);
+    const strip = StyleSheet.flatten(tree.root.findByType(ScrollView).props.style);
+    const width = 360 - 2 * (16 + card.marginHorizontal + card.paddingHorizontal + strip.marginHorizontal);
+    const days = targets.filter((target: any) => !target.props.testID);
+    expect(days).toHaveLength(7);
+    expect(days.every((target: any) => target.props.style.minWidth >= 48)).toBe(true);
+    expect(days.reduce((total: number, target: any) => total + target.props.style.minWidth, 0)).toBeLessThanOrEqual(width);
+    act(() => days[0].props.onPress());
+    expect(JSON.stringify(tree.toJSON())).toContain('9 Dec 2026');
     for (const target of weekTargets) expect(target.props.contentStyle.alignItems).toBe('stretch');
     expect(targets.at(-1).props.contentStyle.alignItems).toBe('center');
   } finally { act(() => tree.unmount()); }

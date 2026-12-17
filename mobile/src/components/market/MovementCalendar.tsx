@@ -8,7 +8,7 @@ import { useTheme } from '../../theme/ThemeProvider';
 import type { SectionKey } from '../../types';
 import { ChartInk } from '../viz/ChartInk';
 import { Fact } from '../viz/DecisionGraphics';
-import { TouchTarget } from '../TouchTarget';
+import { TOUCH_TARGET_MIN, TouchTarget } from '../TouchTarget';
 import { AppText } from '../ui';
 
 /** Calendar slots are real dates. No event on a partial ledger is unknown.
@@ -70,18 +70,22 @@ export const MovementCalendar = React.memo(function MovementCalendar({ payload, 
   React.useEffect(() => {
     if (pick && !pickedWeek) {
       select(null);
-      strip.current?.scrollToEnd?.({ animated: false });
     }
   }, [pick, pickedWeek]);
   if (!week) return null;
   const days = week.days;
   const active = days.find(d => d.date === pick) ?? days.slice().reverse().find(d => d.known) ?? days[6]!;
+  const activeDay = days.indexOf(active);
+  const reveal = (index: number) => strip.current?.scrollTo?.({ x: Math.max(0, index - 1) * TOUCH_TARGET_MIN, animated: false });
   const max = Math.max(1, ...weeks.flatMap(w => w.days.map(d => Math.max(d.up, d.down, d.mixed))));
   const peak = Math.max(1, ...weeks.map(w => w.banks));
   const up = moveTone(section, 1) === 'success' ? colors.success : colors.danger;
   const down = moveTone(section, -1) === 'success' ? colors.success : colors.danger;
   const range = uiJoin(uiDate(week.start), ' – ', uiDate(week.end));
-  return <View testID="market-calendar" style={{ gap: 8, backgroundColor: colors.surfaceAlt, padding: 12, borderRadius: 18 }}>
+  // A 360 dp screen has 328 dp inside the page gutters. Give the strip
+  // 4 dp on each side for seven 48 dp targets. Keep all text aligned.
+  return <View testID="market-calendar" style={{ gap: 8, backgroundColor: colors.surfaceAlt, marginHorizontal: -4,
+    paddingHorizontal: 16, paddingVertical: 12, borderRadius: 18 }}>
     <Fact label="Daily movements" result={range} />
     {weeks.some(w => w.observed || w.complete > 0) ? <>
       <Fact label="Distinct banks" result={week.observed ? uiJoin(uiCount(week.banks),
@@ -92,7 +96,11 @@ export const MovementCalendar = React.memo(function MovementCalendar({ payload, 
           const count = w.observed ? uiJoin(uiCount(w.banks), w.complete < 7 ? uiJoin(' · ', 'Partial') : null) : uiLabel('Unavailable');
           return <TouchTarget key={w.end} accessibilityRole="button" accessibilityState={{ selected }}
             accessibilityLabel={uiJoin(uiDate(w.start), ' – ', uiDate(w.end), ' · ', 'Distinct banks', ' · ', count)}
-            onPress={() => select(w.days.slice().reverse().find(d => d.known)?.date ?? w.end)}
+            onPress={() => {
+              const last = w.days.slice().reverse().find(d => d.known) ?? w.days[6]!;
+              select(last.date);
+              reveal(w.days.indexOf(last));
+            }}
             testID={'movement-week-' + index}
             style={{ flexGrow: 1, flexBasis: 58, borderRadius: 12, backgroundColor: selected ? colors.primaryMuted : colors.surface }}
             contentStyle={{ alignItems: 'stretch', paddingHorizontal: 6, paddingVertical: 7, gap: 4 }}>
@@ -109,11 +117,11 @@ export const MovementCalendar = React.memo(function MovementCalendar({ payload, 
         week.complete < 7 ? uiJoin(' · ', 'Partial') : null) : 'Unavailable'} />
       <Fact label="Full days" result={uiJoin(uiCount(week.complete), ' / ', uiCount(7))} />
     </> : null}
-    <ScrollView ref={strip} horizontal contentContainerStyle={{ flexGrow: 1 }} showsHorizontalScrollIndicator
-      onContentSizeChange={() => { if (!pickedWeek) strip.current?.scrollToEnd?.({ animated: false }); }}>
+    <ScrollView ref={strip} horizontal style={{ marginHorizontal: -16 }} contentContainerStyle={{ flexGrow: 1 }} showsHorizontalScrollIndicator
+      onContentSizeChange={() => reveal(activeDay)}>
       {days.map(day => <TouchTarget key={day.date} accessibilityRole="button" accessibilityLabel={caption(day)}
         onPress={() => select(day.date)} accessibilityState={{ selected: active === day }}
-        style={{ minWidth: 48, flex: 1, borderRadius: 12, backgroundColor: active === day ? colors.primaryMuted : undefined }}
+        style={{ minWidth: TOUCH_TARGET_MIN, flex: 1, borderRadius: 12, backgroundColor: active === day ? colors.primaryMuted : undefined }}
         contentStyle={{ paddingVertical: 8, gap: 6, alignItems: 'center' }}>
         <View style={{ width: 36, height: 88, justifyContent: 'center', alignItems: 'center' }}>
           {day.known ? <ChartInk revision={day.date} height={88}>

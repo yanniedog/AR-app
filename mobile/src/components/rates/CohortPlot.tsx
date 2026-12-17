@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { View } from 'react-native';
-import { rateCohorts, type DistributionInputs } from '../../data/rateCohorts';
+import { mostCoveredTerms, rateCohorts, termUnit, type DistributionInputs, type TermUnit } from '../../data/rateCohorts';
 import { uiCount, uiDuration, uiJoin, uiLabel, uiNumber, uiRateRangeEndpoint, type UiCopy } from '../../lib/uiCopy';
 import { useTheme } from '../../theme/ThemeProvider';
 import { SegmentedControl } from '../controls';
@@ -13,21 +13,29 @@ type Band = ReturnType<typeof rateCohorts>['bands'][number];
 function groupName(key: Band['key']): UiCopy {
   if (typeof key === 'number') return uiDuration(key, 'months');
   if (key.startsWith('days:')) return uiDuration(Number(key.slice(5)), 'days');
+  if (key.startsWith('range:')) {
+    const [, start, end] = key.split(':');
+    return uiJoin(uiCount(Number(start)), ' – ', uiDuration(Number(end), 'days'));
+  }
   return uiLabel(key === 'variable' ? 'Variable' : key === 'bonus' ? 'Bonus' : key === 'intro' ? 'Introductory' : 'Base rate');
 }
 
 const pageSize = 6;
 export function CohortPlot(props: DistributionInputs) {
   const { rows, section, deposit, mortgage, unverified } = props;
-  const { bands: all, label, assigned, excluded } = useMemo(() => rateCohorts({ rows, section, deposit, mortgage, unverified }),
+  const { bands: all, label, assigned, excluded, foreign } = useMemo(() => rateCohorts({ rows, section, deposit, mortgage, unverified }),
     [rows, section, deposit, mortgage, unverified]);
   const [mode, setMode] = useState<'byBank' | 'byOffer'>('byBank');
-  const [unit, pickUnit] = useState<'months' | 'days'>('months');
+  const [unit, pickUnit] = useState<TermUnit>('months');
+  const [breadth, setBreadth] = useState<'most' | 'all'>('most');
   const [key, select] = useState<Band['key'] | null>(null);
   const { colors } = useTheme();
   if (!all.length || (all.length === 1 && all[0]!.banks < 2)) return null;
-  const both = section === 'TD' && typeof all[0]!.key === 'number' && typeof all.at(-1)!.key === 'string';
-  const bands = both ? all.filter(b => (typeof b.key === 'number') === (unit === 'months')) : all;
+  const units = [...new Set(all.map(b => termUnit(b.key)))];
+  const activeUnit = units.includes(unit) ? unit : units[0]!;
+  const terms = units.length > 1 ? all.filter(b => termUnit(b.key) === activeUnit) : all;
+  const hasOverview = section === 'TD' && terms.length > pageSize && terms.some(b => b.banks !== terms[0]!.banks);
+  const bands = hasOverview && breadth === 'most' ? mostCoveredTerms(terms, pageSize) : terms;
   const active = bands.find(b => b.key === key) ?? bands[0]!;
   const first = Math.floor(bands.indexOf(active) / pageSize) * pageSize;
   // Every page and both weighting options share one axis. Never join
@@ -36,17 +44,24 @@ export function CohortPlot(props: DistributionInputs) {
   const high = Math.max(...all.map(b => Math.max(b.byBank.q3, b.byOffer.q3)));
   const at = (value: number): `${number}%` => `${high === low ? 50 : (value - low) * 100 / (high - low)}%`;
   const range = (b: Band) => uiJoin(uiRateRangeEndpoint(b[mode].q1), ' – ', uiRateRangeEndpoint(b[mode].q3));
-  const detail = (b: Band) => uiJoin(uiCount(b.banks), ' ', 'banks', ' · ', uiCount(b.offers), ' ', 'rates');
+  const bankCount = (b: Band) => uiJoin(uiCount(b.banks), ' ', b.banks === 1 ? 'bank' : 'banks');
+  const detail = (b: Band) => uiJoin(bankCount(b), ' · ', uiCount(b.offers), ' ', b.offers === 1 ? 'rate' : 'rates');
   const delta = Math.abs(active.byBank.median - active.byOffer.median) * 10000;
   const headline = section === 'TD' ? 'Median by term' : section === 'Savings' ? 'Median by rate type' : 'Median by structure';
   return <View style={{ gap: 8 }} testID="cohort-plot">
     <Fact label={headline} result={label} />
-    {both ? <SegmentedControl value={unit} onChange={v => { pickUnit(v); select(null); }} options={[
-      { value: 'months', label: 'Months' }, { value: 'days', label: 'Days' },
-    ]} /> : null}
+    {units.length > 1 ? <SegmentedControl value={activeUnit} onChange={v => { pickUnit(v); select(null); }}
+      options={units.map(value => ({ value, label: uiLabel(value === 'months' ? 'Months' : value === 'days' ? 'Days' : 'Day ranges') }))} /> : null}
     <SegmentedControl value={mode} onChange={setMode} options={[
       { value: 'byBank', label: 'Each bank once' }, { value: 'byOffer', label: 'All rate rows' },
     ]} />
+    {hasOverview ? <SegmentedControl value={breadth} onChange={value => {
+      select(active.key);
+      setBreadth(value);
+    }} options={[
+      { value: 'most', label: 'Most banks' },
+      { value: 'all', label: uiJoin('All terms', ' · ', uiCount(terms.length)) },
+    ]} /> : null}
     <Fact label={uiRateRangeEndpoint(low)} result={uiRateRangeEndpoint(high)} />
     <View style={{ gap: 3 }}>
       {bands.slice(first, first + pageSize).map(band => {
@@ -60,7 +75,7 @@ export function CohortPlot(props: DistributionInputs) {
           style={{ borderRadius: 12, backgroundColor: selected ? colors.primaryMuted : colors.surface }}
           contentStyle={{ alignItems: 'stretch', paddingHorizontal: 10, paddingVertical: 6, minHeight: 50 }}>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: 4 }}>
-            <AppText variant="small" weight="600">{name}</AppText>
+            <AppText variant="small" weight="600">{section === 'TD' ? uiJoin(name, ' · ', bankCount(band)) : name}</AppText>
             <AppText variant="small" weight="700">{median}</AppText>
           </View>
           <View style={{ alignSelf: 'stretch', marginHorizontal: 7 }}>
@@ -84,9 +99,22 @@ export function CohortPlot(props: DistributionInputs) {
     </View> : null}
     <AppText accessibilityLiveRegion="polite" variant="small" weight="700">{uiJoin(groupName(active.key), ' · ', detail(active))}</AppText>
     <Fact label="Middle 50%" result={range(active)} />
-    <Fact label="Bank medians" result={uiRateRangeEndpoint(active.byBank.median)} />
-    <Fact label="All rate rows" result={uiRateRangeEndpoint(active.byOffer.median)} />
+    {(['byBank', 'byOffer'] as const).map(basis => {
+      const median = active[basis].median;
+      const ink = basis === mode ? colors.primary : colors.textMuted;
+      return <View key={basis}>
+        <Fact label={basis === 'byBank' ? 'Bank medians' : 'All rate rows'} result={uiRateRangeEndpoint(median)} />
+        <View style={{ marginHorizontal: 17 }}>
+          <ChartInk revision={basis + active.key + median} height={14}>
+            <View style={{ height: 1, backgroundColor: colors.border }} />
+            <View testID={'cohort-marker-' + basis} style={{ position: 'absolute', left: at(median), marginLeft: -5,
+              width: 10, height: 10, borderRadius: 5, borderWidth: 2, borderColor: ink,
+              backgroundColor: basis === mode ? ink : colors.surface }} />
+          </ChartInk>
+        </View>
+      </View>;
+    })}
     <Fact label="Median gap" result={uiJoin(uiNumber(delta, 2), ' ', 'bps')} />
-    <AppText variant="tiny" color="textMuted">{uiJoin('Included rows', ' · ', uiCount(assigned), ' · ', 'Not grouped', ' · ', uiCount(excluded))}</AppText>
+    <AppText variant="tiny" color="textMuted">{uiJoin('Included rows', ' · ', uiCount(assigned), ' · ', 'Not grouped', ' · ', uiCount(excluded - foreign))}</AppText>
   </View>;
 }

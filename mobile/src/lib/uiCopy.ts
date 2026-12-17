@@ -56,6 +56,7 @@ export const UI_LABELS = [
   'Unverified scope', 'Maximum withdrawn',
   'Break-even rate', 'New effective rate', 'Above input range', 'One-off cost mix', 'After one year', 'Cost share',
   'Median by term', 'Median by rate type', 'Median by structure', 'Each bank once', 'All rate rows',
+  'Most banks', 'All terms', 'Day ranges', 'bank', 'rate', 'Unranked',
   'Bank medians', 'Included rows', 'Not grouped', 'Projected interest', 'Days',
   'Median gap', 'Banks with 2+ move days', 'Full days', 'Distinct banks', 'Most accounts', 'Highest net', 'CDR',
   'No withdrawals', 'Transfer permission required', 'Reviewed product cap', 'Tier maximum',
