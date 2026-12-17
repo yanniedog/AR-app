@@ -1,0 +1,198 @@
+[
+ {
+  "label": "Navigate up",
+  "flags": "tap",
+  "at": [
+   56,
+   141
+  ]
+ },
+ {
+  "label": "CLASSIC HOME LOAN VARIABLE 60-80 LVR PI",
+  "at": [
+   318,
+   142
+  ]
+ },
+ {
+  "label": "Share",
+  "flags": "tap",
+  "at": [
+   540,
+   141
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   640,
+   141
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   795
+  ]
+ },
+ {
+  "label": "Show Eligibility · 3",
+  "flags": "tap",
+  "at": [
+   360,
+   324
+  ]
+ },
+ {
+  "label": "Eligibility · 3",
+  "at": [
+   328,
+   324
+  ]
+ },
+ {
+  "label": "Show Constraints · 3",
+  "flags": "tap",
+  "at": [
+   360,
+   565
+  ]
+ },
+ {
+  "label": "Constraints · 3",
+  "at": [
+   328,
+   565
+  ]
+ },
+ {
+  "label": "Show Product facts · 1",
+  "flags": "tap",
+  "at": [
+   360,
+   806
+  ]
+ },
+ {
+  "label": "Product facts · 1",
+  "at": [
+   328,
+   806
+  ]
+ },
+ {
+  "label": "Hide Documents · 6",
+  "flags": "tap",
+  "at": [
+   360,
+   1047
+  ]
+ },
+ {
+  "label": "Documents · 6",
+  "at": [
+   328,
+   1047
+  ]
+ },
+ {
+  "label": "Overview",
+  "at": [
+   360,
+   1151
+  ]
+ },
+ {
+  "label": "classic-vs-plus",
+  "at": [
+   360,
+   1203
+  ]
+ },
+ {
+  "label": "Specificity unknown · Unverified",
+  "at": [
+   360,
+   1251
+  ]
+ },
+ {
+  "label": "Open document",
+  "flags": "tap",
+  "at": [
+   210,
+   1329
+  ]
+ },
+ {
+  "label": "Open document",
+  "at": [
+   236,
+   1329
+  ]
+ },
+ {
+  "label": "Show checks",
+  "flags": "tap",
+  "at": [
+   530,
+   1329
+  ]
+ },
+ {
+  "label": "Show checks",
+  "at": [
+   530,
+   1330
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap,sel",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "sel",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]
