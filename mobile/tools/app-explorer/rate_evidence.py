@@ -13,6 +13,9 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from rate_movement_claims import CHANGE, verify_advertised_metric
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'scripts'))
+from market_launch_evidence import RATES_FROM_MARKET, market_launch_observation
+
 from retail_rates import corroborate_payment_conflicts, retail_checks
 from rate_tier_identity import tier_identity
 from tcu_disclosures import ACCOUNTS as TCU_ACCOUNTS, current_disclosures
@@ -36,6 +39,33 @@ def visible(node, size, keyboard):
         return False
     return (node['pkg'] == 'com.eyex.australianrates' and node['enabled'] and
             max(x, 0) < min(right, size[0]) and max(y, 0) < min(bottom, size[1]))
+
+
+
+def rate_checkpoint_plan(steps):
+    checkpoints = dict(CHECKPOINTS)
+    if 'switch to savings and see a priced account' in steps:
+        checkpoints['switch to savings and see a priced account'] = checkpoints.pop('switch to savings')
+        checkpoints['switch to term deposits and see a priced offer'] = ('TD', 'Term deposits')
+    # The normal session opens Market first; its explicit next action opens
+    # Rates. Older captures and protected paired sessions instead use the
+    # historical open-app name for a real priced Mortgage checkpoint.
+    for name in ('open app', RATES_FROM_MARKET, 'scroll rates 1', 'scroll rates 2', 'scroll rates back',
+                 'switch to home loans', 'restore rates list after scrolls'):
+        if name in steps and not (name == 'open app' and RATES_FROM_MARKET in steps):
+            checkpoints[name] = ('Mortgage', 'Home loans')
+    return checkpoints
+
+
+def market_launch_checkpoint(directory, steps):
+    # Do not infer this mode from a missing product or a Market-like label.
+    # It is selected only for the explicitly named Market-to-Rates journey.
+    if RATES_FROM_MARKET not in steps:
+        return None
+    step = steps.get('open app', {})
+    path = directory / 'ui' / (step.get('slug', '') + '.nodes.json')
+    capture = json.loads(path.read_text()) if path.is_file() else None
+    return market_launch_observation(capture, step)
 
 
 def catalog(core):
@@ -369,16 +399,10 @@ def run(directory, result):
     result.update(checkpoints=[], sectionCoverage={})
     steps = {s['name']: s for s in report['steps'] if s.get('session')}
     observed = set()
-    checkpoints = dict(CHECKPOINTS)
-    if 'switch to savings and see a priced account' in steps:
-        checkpoints['switch to savings and see a priced account'] = checkpoints.pop('switch to savings')
-        checkpoints['switch to term deposits and see a priced offer'] = ('TD', 'Term deposits')
-    # Other known Rates destinations supply extra visible products and movement
-    # claims. A skipped optional destination cannot replace a required capture.
-    for name in ('open app', 'open Rates from Market', 'scroll rates 1', 'scroll rates 2', 'scroll rates back',
-                 'switch to home loans', 'restore rates list after scrolls'):
-        if name in steps:
-            checkpoints[name] = ('Mortgage', 'Home loans')
+    launch = market_launch_checkpoint(directory, steps)
+    if launch is not None:
+        result['marketLaunch'] = launch
+    checkpoints = rate_checkpoint_plan(steps)
     for name, (section, tab) in checkpoints.items():
         step = steps.get(name, {})
         path = directory / 'ui' / (step.get('slug', '') + '.nodes.json')
@@ -430,6 +454,9 @@ def run(directory, result):
         result['outcome'] = 'incomplete'
     else:
         result['outcome'] = 'sample_matched'
+    if launch is not None and launch['errors']:
+        # A bad initial route must remain a finding, not a skipped quote.
+        result['outcome'] = 'findings'
 
 
 def log_bank_findings(banks):
