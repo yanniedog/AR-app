@@ -766,14 +766,18 @@ export default function RatesWorkspace() {
     }
     return cooperativeMoveRows?.key === moveSortKey ? cooperativeMoveRows.rows : moveScopedRows;
   }, [sortKey, moveScopedRows, core, coreIntegrity, section, cooperativeMoveRows, moveSortKey]);
-  // Warm facets after results when browsing. An open sheet needs its options
-  // as soon as the scoped prices and suitability are ready, independent of
-  // the list's filter and sort pass.
+  // At the root, without a mandatory profile, baseRows is exactly the
+  // resolved book. Use its groups while the loan comparison is running.
+  // Counts, lenders, detailed criteria and results still wait for that pass.
+  const draftBook = draftingListed && section === 'Mortgage' && needsCooperativePricing &&
+    !publicPricing.ready && suitabilityReady && !mandatoryActive && !path.length && !hierarchyScoped
+    ? cooperativePricing.pendingFilterRows : null;
   const filterOptions = useSearchFilterOptions(
-    mortgageSearchActive ? baseRows : EMPTY_RATE_ROWS,
-    mortgageSearchActive ? filterDetails : undefined,
+    draftBook ?? (mortgageSearchActive ? baseRows : EMPTY_RATE_ROWS),
+    mortgageSearchActive && !draftBook ? filterDetails : undefined,
     section, suitabilityRevision,
-    publicPricing.ready && suitabilityReady && (draftingListed || preparedResults.ready),
+    draftBook != null || (publicPricing.ready && suitabilityReady && (draftingListed || preparedResults.ready)),
+    draftBook != null,
   );
   const catalogueDetails = verifiedCatalogueDetails(core, coreIntegrity, manifest, details);
   // Only the no-listed-rate view and its filter draft read this inventory.

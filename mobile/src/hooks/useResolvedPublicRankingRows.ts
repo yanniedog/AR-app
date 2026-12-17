@@ -164,7 +164,10 @@ export function useResolvedPublicRankingRows(options: {
   if (requestVersion.current.request !== request || requestVersion.current.attempt !== attempt) requestVersion.current = { request, attempt, version: requestVersion.current.version + 1 };
   const workerStats = useRef({ starts: 0, restarts: 0, cancellations: 0 });
   const timingRef = useRef<{ request: typeof request; attempt: number; timing: ReturnType<typeof createPricingWorkTiming> } | null>(null);
-  const [progress, setProgress] = useState<{ request: typeof request; attempt: number; stage: 'candidates' | 'resolution' | 'scope' } | null>(null);
+  const [progress, setProgress] = useState<{
+    request: typeof request; attempt: number; stage: 'candidates' | 'resolution' | 'scope';
+    draft?: { rows: RateRow[]; from: number; until: number };
+  } | null>(null);
   const preparedWhileFocused = useRef(false);
   const requestRef = useRef(request);
   requestRef.current = request;
@@ -326,7 +329,13 @@ export function useResolvedPublicRankingRows(options: {
               },
             }
             : undefined;
-          setProgress({ request: req, attempt, stage: 'scope' });
+          // The whole pricing pass has finished. Row-only choices use this
+          // book, never the ranked prefix or the narrower LVR results.
+          const draft = req.section === 'Mortgage' && req.applyMortgageScope && req.mortgageInputs &&
+            !control.cancelled() && Date.now() < validity.until()
+            ? { rows: resolution.rows, from: validity.from, until: validity.until() } : undefined;
+          if (draft) clock.current.until = Math.min(clock.current.until, draft.until);
+          setProgress({ request: req, attempt, stage: 'scope', draft });
           const mortgage = await timing.measure('mortgageScopeMs', async () => req.applyMortgageScope && req.mortgageInputs
             ? await mortgageComparisonRowsCooperatively(
               resolution.rows, req.mortgageInputs, req.mortgageContext, { ...control, leading: leadingWork })
@@ -379,6 +388,15 @@ export function useResolvedPublicRankingRows(options: {
     // explicitly restart on that later render instead of leaving it pending.
   }, [synchronous, focused, interactive, attempt, current, clockRevision, collectValidity, mandatoryRevision, suitabilityGateRevision]);
   const ready = synchronous != null || current && snapshot!.error === null;
+  const draft = progress?.draft;
+  const pendingFilterRows = draft && focused && !current && !ready && progress.request === request &&
+    progress.attempt === attempt && observedAt >= draft.from && observedAt < draft.until ? draft.rows : null;
+  // Avoid retaining a second book on a cached scope change or a failed pass.
+  useEffect(() => {
+    if (draft && !pendingFilterRows) {
+      setProgress(value => value?.draft === draft ? { ...value, draft: undefined } : value);
+    }
+  }, [draft, pendingFilterRows]);
   useEffect(() => {
     if (!prepareMortgageIndex || catalogue.status !== 'ready' || !catalogue.allLoaded) return;
     let cancelled = false;
@@ -423,6 +441,7 @@ export function useResolvedPublicRankingRows(options: {
     // Selection needs the complete identity lookup, including siblings outside
     // the first page. Reuse this request's array without declaring pricing ready.
     leadingCandidates: prefix?.candidates ?? null,
+    pendingFilterRows,
     ready,
     error: current ? snapshot!.error : null,
     retry: () => setAttempt(value => value + 1),

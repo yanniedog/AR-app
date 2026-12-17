@@ -39,6 +39,7 @@ export function useSearchFilterOptions(
   section: SectionKey,
   revision: number,
   enabled = true,
+  groupsOnly = false,
 ) {
   const [attempt, setAttempt] = useState(0);
   const retry = useCallback(() => setAttempt(value => value + 1), []);
@@ -50,7 +51,7 @@ export function useSearchFilterOptions(
   const matches = (value: FacetSnapshot) => value.details === details && sameScope(value);
   const snapshot: FacetSnapshot | null = stored && matches(stored) && stored.attempt === attempt ? stored
     : attempt === 0 ? reusable.find(matches) ?? null : null;
-  const ready = snapshot?.options != null;
+  const ready = !groupsOnly && snapshot?.options != null;
   // The criteria sidecar can replace the detail lookup part-way through a
   // draft. Keep only the unchanged row groups during that second pass.
   // Lender targets sit below the incoming detail groups and must wait.
@@ -67,7 +68,7 @@ export function useSearchFilterOptions(
     // not re-add a 300ms navigation wait on top of cooperative pricing.
     const schedule = warmed.current ? scheduleAfterInteractions : ((work: () => void) => scheduleAfterNavigation(work, 100));
     const cancelNavigation = schedule(() => {
-      void prepareSearchFilterOptions(rows, details, section, {
+      void prepareSearchFilterOptions(rows, groupsOnly ? undefined : details, section, {
         cancelled: stale,
         onPrimary: first => {
           if (!stale()) setSnapshot({ rows, details, section, revision, mandatoryRevision, attempt,
@@ -75,20 +76,25 @@ export function useSearchFilterOptions(
         },
       }).then(options => {
         if (!stale() && options) {
+          if (groupsOnly) {
+            setSnapshot({ rows, details, section, revision, mandatoryRevision, attempt,
+              options: null, primary: options, error: null });
+            return;
+          }
           warmed.current = true;
           const value = { rows, details, section, revision, mandatoryRevision, attempt, options, error: null };
           retain(value);
           setSnapshot(value);
         }
       }).catch(error => {
-        if (!stale()) {
+        if (!stale() && !groupsOnly) {
           debugLog.error('searchFilterOptions', error instanceof Error ? error.message : String(error));
           setSnapshot({ rows, details, section, revision, mandatoryRevision, attempt, options: null, error: uiJoin('Filter', ' · ', 'Unavailable') });
         }
       });
     });
     return () => { cancelled = true; cancelNavigation(); };
-  }, [rows, details, section, revision, mandatoryRevision, attempt, enabled, ready]);
+  }, [rows, details, section, revision, mandatoryRevision, attempt, enabled, ready, groupsOnly]);
   return { ready, options: ready ? snapshot.options! : primary,
-    error: snapshot?.error ?? null, retry };
+    error: groupsOnly ? null : snapshot?.error ?? null, retry };
 }
