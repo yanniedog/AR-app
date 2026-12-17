@@ -228,6 +228,27 @@ function reportInvalidEvidence(details: object, packed: boolean) {
   }
 }
 
+/** Display the original deposit schedule for one verified product. This is
+ * deliberately independent of individual core rows. A single published
+ * quote may have several source bands. No receipt, price or eligibility
+ * decision is derived from this projection. Never rehash the entire core on
+ * the render path, or mix authenticated and legacy entries in one schedule. */
+export function originalSavingsSchedule(details: NonNullable<RateConditionContext['details']>, key: string) {
+  const detail = verifiedOfferDetail(details, key);
+  const input = detail?.offerEvidence;
+  if (!detail || !input || !Array.isArray(input.entries) || !input.entries.length ||
+      input.entries.length > 32 || input.invalidRatePointers?.length) return null;
+  const offers: OriginalOffer[] = [];
+  for (let i = 1; i <= input.entries.length; i++) {
+    const entry = selectedEntry(input, i, 'Savings');
+    if (!entry || !agreesWithDisclosures(detail, entry)) return null;
+    const verified = withOfferTerms(detail, entry);
+    if (!verified) return null;
+    offers.push(verified.offer);
+  }
+  return offers;
+}
+
 export function scopedOfferEvidence(row: RateRow, section: SectionKey, context?: RateConditionContext): OfferEvidence | null {
   const { core, details, coreIntegrity, manifest } = context ?? {};
   const index = row.rate_index;

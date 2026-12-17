@@ -53,10 +53,10 @@
     "why": "Verify compact rows, dates, selected rate position and history gaps. Check the term bands and payment labels after changing theme. TD All published products opens the published catalogue (not unlisted LegacyRates); verify product rows, term/payment facts on a selected tier, and that the Rates catalogue entry destination matches the counted inventory. Retires prior trends slot to keep the 20-shot capture budget."
   },
   {
-    "name": "filtered-lender-mortgages",
-    "open": "/bank/UniBank?section=Mortgage",
-    "scroll": 1,
-    "why": "Check the updated active segment and full-width price rows. Check the lender's filtered Mortgage state and the local Include non-standard action when published rows fall outside Widely available products. Compare remains covered by the Saved screenshot."
+    "name": "savings-bands",
+    "open": "/product/Bank%20First%7Cf1d7c8a4-9e63-4b2f-8a71-c5e904d2b6ef%7CTRANS_AND_SAVINGS_ACCOUNTS%7CStrong%20Start%20Saver?ri=1",
+    "scroll": 0,
+    "why": "Inspect Strong Start Saver at 360 dp. Check that five original balance bands stay distinct across the two rates when verified source tiers are present. Earlier editions show two published rows and an outlined gap. Check both arrows, exact cents and the unchanged Save and Calculate target. Lender navigation remains covered by the real-use session."
   },
   {
     "name": "projections",
