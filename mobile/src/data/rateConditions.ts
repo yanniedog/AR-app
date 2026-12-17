@@ -1,4 +1,5 @@
 import { rowWork, type RowWorkControl } from './cooperativeRows';
+import { fromConditionPage } from './conditionPage';
 import { sha256 } from '@noble/hashes/sha256';
 import { bytesToHex, utf8ToBytes } from '@noble/hashes/utils';
 import type { CorePayload, DetailsPayload, Manifest, RateConditionEntry, RateConditions, RateRow, SectionKey, StandardizedProductDetail } from '../types';
@@ -42,8 +43,12 @@ export function rateConditionId(sourceSha: string, sourcePointer: string): strin
   }
   return id;
 }
+// Reuse the full v1 proof only by the identity of an immutable, parsed
+// envelope. Never key it by product, edition date, rate index or claimed SHA.
+const provedEnvelopes = new WeakSet<object>();
 export function validRateConditions(value: unknown): value is RateConditions {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
+  if (provedEnvelopes.has(value)) return true;
   const e = value as RateConditions;
   if (!keys(e, ['schemaVersion', 'sourceSha256', 'entries']) || e.schemaVersion !== 1 || !hex(e.sourceSha256) || !Array.isArray(e.entries) || !e.entries.length || e.entries.length > 1024) return false;
   try { if (!utf8Fits(JSON.stringify(e), 1048576)) return false; } catch { return false; }
@@ -72,6 +77,7 @@ export function validRateConditions(value: unknown): value is RateConditions {
         row.id !== rateConditionId(e.sourceSha256, row.sourcePointer)) return false;
     ids.add(row.id);
   }
+  if (fromConditionPage(value)) provedEnvelopes.add(value);
   return true;
 }
 
@@ -465,7 +471,8 @@ function scopedRateConditionsReader(section: SectionKey, context?: RateCondition
     if (!validated.has(value)) {
       // Validate and index the same entries array. Read the legacy envelope
       // once per product in this slice, including when multiple tiers use it.
-      const snapshot = value && typeof value === 'object' && !Array.isArray(value) ? { ...value } : null;
+      const snapshot = fromConditionPage(value) ? value :
+        value && typeof value === 'object' && !Array.isArray(value) ? { ...value } : null;
       validated.set(value, validRateConditions(snapshot) ? snapshot : null);
     }
     return Boolean(validated.get(value));

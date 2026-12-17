@@ -99,7 +99,21 @@ export function normalizedProductFacts(detail: ProductDetail | null | undefined)
   if (standardized) {
     return standardized.facts
       .filter(isValidStandardizedFact)
-      .map(standardizedFactToNormalized);
+      .map(fact => {
+        const normalized = standardizedFactToNormalized(fact);
+        if (fact.kind !== 'feature') return normalized;
+        // A parsed constraint can be present without a display string.
+        if (fact.conditionStatus !== 'none' || fact.parsedCondition) {
+          return normalized.condition?.trim() ? normalized : { ...normalized, condition: 'Conditional' };
+        }
+        // Standardized features use valueType and a literal boolean without
+        // a separate unit. A presence marker alone is insufficient.
+        if (fact.unit === undefined && fact.valueType === 'boolean' && typeof fact.value === 'boolean'
+          && fact.evidenceState === 'observed' && !fact.condition?.trim()) {
+          return { ...normalized, unit: 'boolean' as const };
+        }
+        return normalized;
+      });
   }
   if (!Array.isArray(detail?.facts)) return [];
   return (detail.facts as unknown[]).filter(isFact);

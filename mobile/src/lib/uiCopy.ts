@@ -23,6 +23,50 @@ import type { CurrentProductOption } from '../data/scenarioCatalog';
 
 /** Reviewed actions, field names, statuses and fact units. Never explanatory prose. */
 export const UI_LABELS = [
+  'Use both rates', 'Use bonus only', 'With bonus (%)', 'Without bonus (%)', 'No increase',
+  'Net without this bonus', 'Net without bonuses', 'Full net', 'Costs unchanged',
+  'Terms and conditions', 'Bundle', 'Supporting document', 'Show checks', 'Hide checks', 'Document',
+  'Rate references', 'Split loan', 'Lenders mortgage insurance', 'Loan top-up',
+  'No monthly account keeping fee', 'No account keeping fee', 'Weekly, fortnightly or monthly',
+  'Membership required', 'Employed', 'PAYG employee', 'Lending criteria',
+  'Flexible repayments',
+  'Accounts per member',
+  'No additional matches', 'Current edition required', 'Choose existing accounts',
+  'Accrued bonus lost at closure',
+  'Daily accrual · Monthly payment', 'Tiered rate', 'Daily closing balance', 'Paid on final day',
+  'Accrual to second-last business day', 'Paid on last business day', 'Existing customers', 'New customers',
+  'New accounts', 'Zero or positive balance', 'In addition to base', 'Glide or Basic link',
+  'Rate applies up to', 'Portion above', 'Previous holding exclusion', 'Base rate if missed',
+  'Fixed bonus rate', 'Rate regardless of bonus', 'Opened before', 'Balance above zero',
+  'In credit all month', 'Closing month bonus loss', 'No transfers', 'Fixed and variable bonus loss',
+  'Combined balance growth', 'Month-end offsets excluded', 'Online opening', 'New to product only',
+  'Standard rate above cap', 'Rate evidence', 'Unmeasured sources', 'Bank website', 'Percentage points',
+  'Current interest', 'New interest', 'Set blank costs to $0', 'All costs entered',
+  'New rate', 'Before costs and delays', 'Shortfall before one-off costs', 'One-off cost ceiling',
+  'Same rate type', 'Current run', 'Observed changes', 'Days at current rate',
+  'Interest credits excluded from deposits',
+  'SpendME', 'Judo Personal Savings', 'Nominated reserve', 'Settled return trips', 'Account holder',
+  'Same name · Individual', 'Nominated account only', 'Minimum retained balance', 'Daily withdrawal limit',
+  'Planner ages', 'Reserve is nominated account', 'Same-month bonus confirmed', 'Matching SpendME confirmed',
+  'Opening month', 'Single deposit', 'Under 21', 'Age 21+', 'Interest excluded', 'Second-last banking day',
+  'Before', 'On or before', 'Funds held longer than', 'First months', 'Link by', 'Notice to unlock',
+  'No bonus above', 'Combined balance above', 'Combined balance cap', 'Jan–Oct withdrawals',
+  'Closure and bonus loss', 'Lowest monthly balance', 'Balance portions', 'Selected customers',
+  'Community payment', 'Fallback rate', 'Lock enabled', 'Balance increase', 'Growth required', 'Bonus cap',
+  'Unverified scope', 'Maximum withdrawn',
+  'Break-even rate', 'New effective rate', 'Above input range', 'One-off cost mix', 'After one year', 'Cost share',
+  'Median by term', 'Median by rate type', 'Median by structure', 'Each bank once', 'All rate rows',
+  'Bank medians', 'Included rows', 'Not grouped', 'Projected interest', 'Days',
+  'Median gap', 'Banks with 2+ move days', 'Full days', 'Distinct banks', 'Most accounts', 'Highest net', 'CDR',
+  'No withdrawals', 'Transfer permission required', 'Reviewed product cap', 'Tier maximum',
+  'Geelong iSaver', 'MyState Bonus Saver', 'MyState Glide', 'Internal transfer', 'Days remaining',
+  'NPP credit', 'Outgoing transfers', 'MyState accounts only', 'No returned payments',
+  'At-call account', 'Online banking', 'Transfer only', 'Reserve included', 'Available tier space',
+  'Deposit account', 'Membership confirmed', 'Cleared digital deposit accepted', 'Linked Glide confirmed',
+  'Bank rule', 'Bank documents', 'Maximum withdrawals', 'Deposit cutoff', 'Deposit required',
+  '5 pm on final day', 'Last business day', 'Before processing', 'Transfers included', 'Product only',
+  'Tier evidence', 'Unresolved tier', 'Rule conflict', 'Product reference', 'Deposit minimum',
+  'Salary', 'New funds', 'Restrictions', 'Qualifying deposit', 'Minimum monthly balance',
   'BCU Access', 'P&N & Transaction', 'Primary member', 'Linked at month end', 'One account per institution',
   'Existing individual accounts', 'Monthly criteria waived', 'Ages 14–17', 'Qualifying ages',
   'Extra account costs', 'Planned settled purchases', 'Planned settled transactions', 'Independent reserve',
@@ -43,7 +87,7 @@ export const UI_LABELS = [
   'Review required', 'Transfer rules unverified', 'Deposit target', 'Current terms checked', 'Middle 50%',
   'Daily movements', 'Other conditions met', 'Projected bonus', 'Lowest transfer limit', 'Earned from',
   'Entered assumptions', 'Single pass', 'Net bonus', 'Before tax', 'Include account', 'Unconfirmed',
-  'No saved bonus rates', 'Deposit outstanding', 'Qualifying transactions', 'Terms link', 'Pricing link',
+  'Add existing accounts', 'Deposit outstanding', 'Qualifying transactions', 'Terms link', 'Pricing link',
   'Linked accounts only', 'External electronic transfers', 'Saved bonus rates', 'One cycle', 'Return transfer',
   'Account costs', 'Gross bonus', 'No bonus baseline', 'Slowest transfer (days)', 'Age at qualification',
   'Rates unchanged', 'Balance cap',
@@ -623,8 +667,9 @@ export function uiDuration(value: number | null | undefined, unit: 'months' | 'y
   return finite(value) ? uiJoin(uiCount(value), ' ', label) : uiLabel('Unknown');
 }
 let publicationDateFormatter: Intl.DateTimeFormat | undefined;
+let monthDayFormatter: Intl.DateTimeFormat | undefined;
 /** Invalid dates stay unknown, never a raw source message. */
-export function uiDate(value: string | null | undefined): UiText {
+export function uiDate(value: string | null | undefined, format: 'full' | 'day-month' = 'full'): UiText {
   if (!value || !/^\d{4}-\d{2}-\d{2}(?:T[\d:.+\-Z]+)?$/.test(value)) return uiLabel('Unknown');
   const date = new Date(value);
   const [year, month, day] = value.slice(0, 10).split('-').map(Number);
@@ -636,6 +681,12 @@ export function uiDate(value: string | null | undefined): UiText {
   // Timestamps remain local and resolve the device zone on every call, so a
   // timezone change while the app is running cannot leave them stale.
   if (value.length === 10) {
+    if (format === 'day-month') {
+      monthDayFormatter ??= new Intl.DateTimeFormat('en-AU', {
+        day: 'numeric', month: 'short', timeZone: 'UTC',
+      });
+      return known(monthDayFormatter.format(date));
+    }
     publicationDateFormatter ??= new Intl.DateTimeFormat('en-AU', {
       day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC',
     });

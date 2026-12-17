@@ -13,13 +13,19 @@ export function EmptyState({
   icon = 'search',
   title,
   fill,
+  compact = false,
 }: {
   icon?: keyof typeof Ionicons.glyphMap;
   title: UiCopy;
+  compact?: boolean;
   /** When true, fills the screen with the themed background (tab empty states). */
   fill?: boolean;
 }) {
   const theme = useTheme();
+  if (compact) return <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
+    <Ionicons name={icon} size={20} color={theme.colors.textMuted} />
+    <AppText variant="small" weight="700" style={{ flexShrink: 1 }}>{title}</AppText>
+  </View>;
   return (
     <View
       style={[

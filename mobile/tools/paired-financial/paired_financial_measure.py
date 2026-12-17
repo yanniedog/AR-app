@@ -75,10 +75,13 @@ class TemporaryBankDnsError(ValueError):
     """The resolver requested another attempt before a connection was opened."""
 
 
-def capture_http(url, *headers, public_bank=False):
+def capture_http(url, *headers, public_bank=False, product_probe=False):
     """One bounded HTTPS request, retaining error-response bytes and verified status."""
+    details = not public_bank and not product_probe and rate_sources.DETAILS_URL.fullmatch(url)
+    limit = rate_sources.DETAILS_MAX_BYTES if details else rate_sources.MAX_BYTES
+    seconds = 60 if details else 25
     cmd = ['curl', '--silent', '--show-error', '--proto', '=https', '--connect-timeout', '12',
-           '--max-time', '25', '--max-filesize', str(rate_sources.MAX_BYTES), '--write-out', '%{http_code}']
+           '--max-time', str(seconds), '--max-filesize', str(limit), '--write-out', '%{http_code}']
     if public_bank:
         host = urlsplit(url).hostname
         try:
@@ -95,7 +98,7 @@ def capture_http(url, *headers, public_bank=False):
         cmd.extend(['--noproxy', '*', '--resolve', f'{host}:443:{pinned}'])
     for header in headers:
         cmd.extend(['-H', header])
-    response = subprocess.run([*cmd, '--', url], capture_output=True, timeout=30)
+    response = subprocess.run([*cmd, '--', url], capture_output=True, timeout=seconds + 5)
     if public_bank and response.returncode == 28 and response.stdout == b'000':
         raise EmptyBankTimeout(response.stderr.decode(errors='replace')[:220] or 'Bank request timed out')
     status = response.stdout[-3:]
@@ -149,7 +152,8 @@ class SourceArchive:
                 try:
                     for attempt in range(1, 4):
                         try:
-                            status, body = self.fetch_live(url, *headers, public_bank=public_bank)
+                            status, body = self.fetch_live(url, *headers, public_bank=public_bank,
+                                                           product_probe=product_probe)
                             if (attempt < 3 and not public_bank and url.startswith(rate_sources.DELIVERY)
                                     and status in (502, 503, 504)):
                                 attempts.append(dict(attempt=attempt, phase='http', httpStatus=status,
@@ -210,17 +214,9 @@ def edition_inputs(archive, day):
         raise ValueError('APK is not showing the latest published edition')
     with patch.object(rate_sources, 'fetch', archive.fetch):
         core, source = rate_sources.edition(index, day)
-    tag = source['tag']
-    manifest_sha = index['revision_heads'][day]['manifest_sha256']
-    prefix = rate_sources.DELIVERY + tag + '/'
-    manifest = json.loads(rate_sources.verified(archive.fetch(prefix + 'manifest.json'), manifest_sha))
-    asset = manifest['files']['details']
-    if not re.fullmatch(r'[\w.-]+\.json\.gz', asset['name']) or asset['url'] != source['url'].rsplit('/', 1)[0] + '/' + asset['name']:
-        raise ValueError('Unbound details URL')
-    compressed = rate_sources.verified(archive.fetch(prefix + asset['name']), asset['sha256'])
-    if len(compressed) != asset['bytes'] or json.loads(gzip.decompress(compressed))['run_date'] != day:
-        raise ValueError('Wrong details edition or byte count')
-    return core, dict(tag=tag, coreSha256=source['sha256'], detailsSha256=asset['sha256'], manifestSha256=manifest_sha)
+        _, details = rate_sources.edition(index, day, 'details')
+    return core, dict(tag=source['tag'], coreSha256=source['sha256'], detailsSha256=details['sha256'],
+                      manifestSha256=index['revision_heads'][day]['manifest_sha256'])
 
 
 CHECKPOINTS = {

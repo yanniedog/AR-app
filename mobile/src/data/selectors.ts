@@ -23,7 +23,7 @@ import {
   toFraction,
   visibleAccountRows,
 } from './format';
-import { rateConditionality } from './rateConditionalFacts';
+import { ongoingFraction, rateConditionality } from './rateConditionalFacts';
 import {
   featureEvidenceScope,
   productFactCriterionState,
@@ -196,15 +196,7 @@ export function rankFraction(
   if (metric === 'base') {
     const kind = rateConditionality(row, section);
     if (kind === 'bonus' || kind === 'intro') {
-      // Some bonus/intro accounts legitimately pay 0% ongoing (see rateQualifier's
-      // formatOngoingRate). toFraction rejects <= 0 as missing, so handle a published
-      // 0% explicitly — rank it at 0 rather than treating it as unpublished/unrankable.
-      const raw = row.ongoing_rate;
-      if (raw !== null && raw !== undefined && raw !== '') {
-        const n = typeof raw === 'number' ? raw : Number(raw);
-        if (n === 0) return 0;
-      }
-      return toFraction(raw);
+      return ongoingFraction(row.ongoing_rate);
     }
   }
   return effectiveFraction(row);

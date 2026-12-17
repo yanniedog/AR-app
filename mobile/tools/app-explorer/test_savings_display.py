@@ -51,6 +51,14 @@ class SavingsPageCensus(TestCase):
             self.assertEqual([p['observed'] for p in proof['pages']], [20, 1])
             self.assertEqual(proof['observedTiers'], 21)
 
+    def test_empty_previous_page_container_never_scrolls_the_incoming_page(self):
+        first = viewport(1, 2, range(1, 21), 21, 1, 20)
+        remount = (b'', [first[1][0], node('published-deposit-count')])
+        with TemporaryDirectory() as tmp, patch.object(census.time, 'sleep'):
+            proof = self.verify(21, [first, first, first, remount, viewport(2, 2, [21], 21, 21, 21)], Path(tmp))
+        self.assertEqual([p['observed'] for p in proof['pages']], [20, 1])
+        self.assertNotIn('swipe', [call.args[2] for call in self.device_calls if call.args[:2] == ('shell', 'input')])
+
     def test_late_conditions_move_footer_below_viewport_without_adding_tier_credit(self):
         first = viewport(1, 2, range(1, 21), 21, 1, 20)
         shifted = (b'', first[1][:-1])
