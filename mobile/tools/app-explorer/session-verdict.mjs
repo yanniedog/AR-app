@@ -21,6 +21,13 @@ export const THRESHOLDS = {
 const ms = n => `${(n / 1000).toFixed(1)} s`;
 const contentMs = s => (Number.isFinite(s.firstContentMs) ? s.firstContentMs : s.settleMs);
 
+function loadingWindow(step) {
+  const span = step.loadingObservedLowerBoundMs;
+  return `${ms(step.maxLoadingMs)} loading capture window${span > 0
+    ? ` · loading samples at least ${ms(span)} apart`
+    : ' · loading duration unverified'}`;
+}
+
 /** Steps that belong to the session (tagged by the driver), or all steps when none are tagged. */
 export function sessionSteps(report) {
   const tagged = (report.steps || []).filter(s => s.session);
@@ -80,7 +87,7 @@ export function computeVerdict(report, baseline) {
     // or a non-launch freeze, remains a failure.
     const launchRecovered = launch && !s.error && !s.settleTimedOut && Number.isFinite(s.firstContentMs);
     if (s.maxLoadingMs >= t.stuckSpinnerMs) {
-      add(launchRecovered ? 'friction' : 'fail', 'stuck-spinner', s, `Spinner ${ms(s.maxLoadingMs)} on "${s.name}"`);
+      add(launchRecovered ? 'friction' : 'fail', 'stuck-spinner', s, `${loadingWindow(s)} on "${s.name}"`);
     } else if (s.loadingUnverifiedMs >= t.stuckSpinnerMs) {
       add(launchRecovered ? 'friction' : 'fail', 'spinner-evidence-gap', s, `Could not verify that the spinner cleared within ${ms(t.stuckSpinnerMs)} on "${s.name}" because the UI hierarchy was unavailable`);
     } else if (s.settleTimedOut && !s.error) add('fail', 'never-settled', s, `Screen never settled on "${s.name}"`);
@@ -215,11 +222,11 @@ export function renderSessionCoverage(report) {
   if (crawlLoading.length) {
     const observedCount = crawlLoading.filter(item => item.observed).length;
     const gapCount = crawlLoading.filter(item => item.unverified).length;
-    lines.push(`**Loading outside the scripted session:** ${observedCount} observed for at least 15 s, ${gapCount} with incomplete hierarchy evidence`, '');
+    lines.push(`**Loading outside the scripted session:** ${observedCount} capture windows of at least 15 s, ${gapCount} with incomplete hierarchy evidence`, '');
     crawlLoading.sort((a, b) => Math.max(b.observed, b.unverified) - Math.max(a.observed, a.unverified));
     for (const { step, observed, unverified } of crawlLoading.slice(0, 8)) {
       const evidence = [];
-      if (observed) evidence.push(`${ms(observed)} observed loading`);
+      if (observed) evidence.push(loadingWindow(step));
       if (unverified) evidence.push(`${ms(unverified)} without confirming that loading cleared`);
       lines.push(`- #${step.n} ${step.name}: ${evidence.join(' · ')}`);
     }
