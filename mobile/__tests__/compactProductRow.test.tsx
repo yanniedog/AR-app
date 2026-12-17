@@ -68,6 +68,22 @@ function mainTarget(tree: Tree) {
 
 beforeEach(() => { mockDimensions = { width: 360, height: 800, scale: 3, fontScale: 1 }; jest.clearAllMocks(); });
 
+test.each(['Savings', 'TD', 'Mortgage'] as const)('Rates positions the visible date once without splitting paired quotes in %s', section => {
+  const tree = render({ ...row, rate: '0.059', balance_min: '0.01', balance_max: '49999.99',
+    ribbon_deposit_kind: 'ONGOING' }, { section, sharedObservationHeader: true });
+  try {
+    const root = tree.root;
+    const rateLine = root.findByProps({ testID: 'compact-product-metrics' });
+    const detailLine = root.findByProps({ testID: 'compact-product-facts' });
+    expect(root.findAllByProps({ testID: 'compact-observation-date' })).toHaveLength(1);
+    expect(rateLine.findAllByProps({ testID: 'compact-secondary-rate' })).toHaveLength(section === 'Mortgage' ? 1 : 0);
+    expect(rateLine.findAllByProps({ testID: 'compact-observation-date' })).toHaveLength(section === 'Mortgage' ? 0 : 1);
+    expect(detailLine.findAllByProps({ testID: 'compact-observation-date' })).toHaveLength(section === 'Mortgage' ? 1 : 0);
+    expect(detailLine.findByProps({ testID: 'compact-facet-value' })).toBeTruthy();
+    expect(StyleSheet.flatten(root.findByProps({ testID: 'compact-product-row' }).props.style).height).toBe(COMPACT_ROW.minHeight);
+  } finally { act(() => tree.unmount()); }
+});
+
 test.each([false, true])('Saved keeps long balances, dates and moves off the swipe-to-remove axis (selection %s)', selectMode => {
   const tier: RateRow = { ...row, product_name: 'Strong Start Saver', rate: '0.059', comparison_rate: undefined,
     balance_min: '0.01', balance_max: '49999.99', ribbon_deposit_kind: 'ONGOING' };
