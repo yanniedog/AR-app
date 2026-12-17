@@ -395,7 +395,8 @@ function ProductCardView({
         gap: COMPACT_ROW.gap,
         paddingVertical: COMPACT_ROW.rowInset,
         paddingHorizontal: 0,
-        backgroundColor: selected ? theme.colors.primaryMuted : 'transparent',
+        backgroundColor: selected ? theme.colors.primaryMuted : embedded ? 'transparent' : theme.colors.surface,
+        borderRadius: embedded || sharedObservationHeader ? 0 : theme.radius.md,
         borderBottomWidth: embedded ? 0 : StyleSheet.hairlineWidth,
         borderBottomColor: theme.ledger.rule,
       }}
@@ -418,7 +419,7 @@ function ProductCardView({
               <BankAvatar size={COMPACT_ROW.bankLogo} inset={COMPACT_ROW.inset} provider={row.provider}
                 renderStateId={logoRenderStateId} onRenderStateChange={onLogoRenderStateChange} />
               {/* No verification receipt: the symbol would read Unknown on every row. */}
-              {receipt ? <RateFreshnessSymbol row={row} receipt={receipt} palette={theme.colors} /> : <View style={{ width: COMPACT_ROW.icon }} />}
+              {receipt ? <RateFreshnessSymbol row={row} receipt={receipt} palette={theme.colors} /> : <View style={{ width: COMPACT_ROW.gap }} />}
             </View> : <Ionicons name={selected ? 'checkbox' : 'square-outline'} size={COMPACT_ROW.icon} color={theme.colors.primary} />}
           </PressFeedback>
         </View>

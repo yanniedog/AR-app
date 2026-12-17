@@ -929,6 +929,7 @@ export function auditProductDetailGaps(snapshot: AppHealthDataSnapshot): {
   // source duplicates filtered out by the app are reported as counts only.
   const rendered = auditRenderedProductDetails(products, snapshot.manifest);
   const hasGaps = missingDescription > 0
+    || rendered.standardizedRejected > 0
     || rendered.renderedUnknownValues > 0 || rendered.renderedRawCodeLabels > 0
     || rendered.renderedUnknownFactValues > 0 || rendered.renderedOtherLabels > 0 || rendered.featureFactsWithoutFeatureItems > 0
     || rendered.renderedGenericLabels > 0 || rendered.renderedSuppressedFeeNames > 0
