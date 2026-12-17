@@ -2,6 +2,13 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
+// Bank fields are externally supplied. Keep each field a single inline
+// code span so no source Markdown, links or mentions become active.
+function sourceField(value) {
+  const text = String(value ?? '').replace(/[\x00-\x1f\x7f`\u2028\u2029]/g, ' ').trim();
+  return '`' + (text.slice(0, 100) || 'unknown') + (text.length > 100 ? '…' : '') + '`';
+}
+
 export function rateSummary(dir) {
   const file = path.join(dir, 'rate-evidence.json');
   if (!fs.existsSync(file)) return ['**Rate evidence incomplete** · No verification receipt', ''];
@@ -19,6 +26,18 @@ export function rateSummary(dir) {
     `Direct bank CDR product checks: ${counts(r.bankProductStates)}`,
     `CDR values within rate type and published term: ${counts(r.bankRowStates)}`,
     `Retail website tables (Judo Bank personal TD and Australian Military Bank Income Plus / Investment Plus): ${counts(r.retailStates)}`, '');
+  if (r.missingBalanceBandCount) {
+    lines.push(`Bank TD balance bands without an exact published range: ${r.missingBalanceBandCount}`);
+    for (const bank of r.banks ?? []) {
+      if (!bank.missingBalanceBands?.length) continue;
+      const ranges = bank.missingBalanceBands.slice(0, 10).map(b =>
+        sourceField(`${b.term} ${b.balanceMin}–${b.balanceMax}`));
+      const omitted = bank.missingBalanceBands.length - ranges.length;
+      const more = omitted ? ` · ${omitted} more in \`rate-evidence.json\` (missingBalanceBands)` : '';
+      const product = sourceField(bank.product.split('|').at(-1));
+      lines.push(`- ${sourceField(bank.provider)} · ${product} · ${bank.missingBalanceBands.length} gaps · ${ranges.join(', ')}${more}`);
+    }
+  }
   for (const page of r.retail ?? []) {
     if (page.error) lines.push(`- Retail page unavailable: ${page.url} (${page.error})`);
     const diff = page.rows?.find(row => ['payment_frequency_differs', 'retail_rate_differs'].includes(row.state));
