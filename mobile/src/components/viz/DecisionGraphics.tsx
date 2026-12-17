@@ -36,6 +36,24 @@ export function Fact({ label, result, prominent = false }: { label: UiCopy; resu
   </View>;
 }
 
+// Only for direct deposits into a capped saver. A shared trip can bring in
+// more than this minimum. The route still checks the full transfer separately.
+export function TierRoom({ balance, cap, target }: { balance: number | null; cap: number; target: number }) {
+  const { colors } = useTheme();
+  const room = balance === null ? null : cap - balance;
+  const remaining = room === null ? null : room - target;
+  const excess = remaining !== null && remaining < 0;
+  return <View style={{ gap: 6 }}>
+    <Fact label="Tier space / target" result={uiJoin(room === null ? 'Unknown' : money(Math.max(0, room)), ' / ', money(target))} />
+    <View style={{ height: 8, borderRadius: 4, overflow: 'hidden', backgroundColor: colors.border }}>
+      {room === null ? null : <View style={{ height: 8, width: `${100 * Math.min(1, Math.max(0, room) / target)}%`,
+        backgroundColor: excess ? colors.danger : colors.success }} />}
+    </View>
+    <Fact label={excess ? 'Over cap after deposit target' : 'Space after deposit target'}
+      result={remaining === null ? 'Unknown' : money(Math.abs(remaining))} />
+  </View>;
+}
+
 export function Outcome({ value, label }: { value: number; label: UiCopy }) {
   return <View accessibilityLiveRegion="polite">
     <AppText variant="small" color="textMuted">{label}</AppText>
