@@ -273,8 +273,9 @@ function fingerprint(nodes) {
 }
 
 const LOADING = /^(loading|preparing|downloading|verifying|checking)\b|…$/i;
-function looksLoading(nodes) {
-  return nodes.some(n => n.cls === 'ProgressBar' || LOADING.test(n.text) || LOADING.test(n.desc));
+export function looksLoading(nodes) {
+  return nodes.some(n => n.cls === 'ProgressBar' || LOADING.test(n.text) || LOADING.test(n.desc)
+    || (n.pkg === PKG && (n.text === 'Filter · Loading' || n.desc === 'Filter · Loading')));
 }
 
 /** Only retain non-sensitive proof flags; never persist chooser recipient nodes or screenshots. */
