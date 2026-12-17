@@ -650,6 +650,8 @@ export default function MyRates() {
     <Screen onLayout={() => setLayoutReady(true)}>
       <ScreenScrollView
         ref={scrollRef}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
         showDataHealthBanner={false}
         contentContainerStyle={{ paddingBottom: snack ? 96 : 48, gap: 16 }}
       >

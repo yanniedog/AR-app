@@ -90,7 +90,7 @@ export const UI_LABELS = [
   'Add existing accounts', 'Deposit outstanding', 'Qualifying transactions', 'Terms link', 'Pricing link',
   'Linked accounts only', 'External electronic transfers', 'Saved bonus rates', 'One cycle', 'Return transfer',
   'Account costs', 'Gross bonus', 'No bonus baseline', 'Slowest transfer (days)', 'Age at qualification',
-  'Rates unchanged', 'Balance cap',
+  'Rates unchanged', 'Balance cap', 'Tier space / target', 'Space after deposit target', 'Over cap after deposit target',
   'Listed balance', 'CDR balance', 'Bank brochure balance', 'Balance scope', 'No upper limit', 'No lower limit',
   'RBA decision', 'Lender announcements', 'Lender announcement', 'Variable home loans', 'Standard variable home loans', 'Westpac Life · Bonus rate included', 'Westpac eSaver · New online customers · Five-month introductory rate', 'RBA cut', '25 bp', 'Effective date',
   'Through', 'Decision in progress',
