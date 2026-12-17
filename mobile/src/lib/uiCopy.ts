@@ -357,6 +357,8 @@ export const UI_LABELS = [
   'Source or inputs changed', 'Scope', 'No current scope', 'Inputs reviewed', 'Use current source',
   'Previous source', 'Funded date', 'Confirmation date', 'Withholding excluded', 'Account ID',
   'Local account reference', 'Opening balance (AUD)', 'Confirmed annual rate (%)',
+  'Rate wording', 'Condition wording',
+  'Balance tiers', 'Method unknown', 'Source tiers', 'Published rows', 'Previous balance band', 'Next balance band',
   'Marginal tier', 'Whole balance', 'Scopes', 'Reviewed', 'Complete through',
   'Opening accrual zero', 'Opening funds cleared', 'No movements', 'No withholding',
   'Confirmed', 'Saved answers', 'Closure', 'Future return', 'Entered facts', 'Group', 'Exact scope',
