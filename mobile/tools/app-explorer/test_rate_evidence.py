@@ -66,6 +66,46 @@ class PublishedDetails(unittest.TestCase):
 
 
 class RegisteredProducts(unittest.TestCase):
+    def test_ambiguous_td_label_requires_an_exact_native_save_control(self):
+        from rate_evidence import catalog, checkpoint
+        name = 'Term Deposit, People First and Heritage Bank'
+        label = name + ', Rate 5.85%, 1 yr · $1k+ · Unknown, Tier #12, Observed: 17 Dec 2026 · Partial, Freshness · Unknown'
+        product = '8f46d7ad-ed48-49a5-a13f-783d3f1102a5'
+        other = '78e74a3d-0266-49ea-9aa7-cb406845da8d'
+        provider = 'People First and Heritage Bank'
+
+        def deposit(pid, cadence, lower=None):
+            return dict(product_name='Term Deposit', provider=provider, product_id=pid, rate_index=12,
+                        product_key=f'{provider}|{pid}|TERM_DEPOSITS|Term Deposit', term='P1Y',
+                        interest_payment=cadence, rate='0.0585', balance_min=lower)
+
+        offer = deposit(product, 'unknown', '1000')
+        sibling = deposit(other, 'annually')
+        node = dict(pkg='com.eyex.australianrates', enabled=True, selected=False, clickable=True)
+        tab = dict(node, selected=True, desc='Term deposits', bounds=[0, 200, 100, 250])
+        card = dict(node, id='rate-card-TD', desc=label, bounds=[184, 705, 584, 832])
+        save = dict(node, id='rate-save:People%20First%20and%20Heritage%20Bank%7C' + product +
+                    '%7CTERM_DEPOSITS%7CTerm%20Deposit:12', bounds=[592, 721, 688, 817],
+                    desc=f'Save, {name}, Rate 5.85%, Rate index 12, Product ID {product}')
+
+        def read(*nodes, bound=True, rows=None):
+            sections = {s: {'rates': []} for s in ('Mortgage', 'Savings', 'TD')}
+            sections['TD']['rates'] = rows or [sibling, offer]
+            index, _ = catalog({'sections': sections})
+            return checkpoint(dict(nodes=[tab, *nodes], size=[720, 1600]),
+                              dict(name='open term deposits', slug='td'), 'TD', 'Term deposits', index, bound)['rows'][0]
+
+        for action in ('Save', 'Remove'):
+            checked = read(card, dict(save, desc=save['desc'].replace('Save, ', action + ', ')))
+            self.assertEqual((checked['product'], checked['state']), (offer['product_key'], 'matched'))
+        self.assertEqual(read(dict(card, desc=label.replace('5.85%', '5.07%')), save)['state'], 'rate_differs')
+        self.assertEqual(read(card, save, bound=False)['state'], 'ambiguous_identity')
+        self.assertEqual(read(card, save, rows=[offer, dict(offer)])['state'], 'ambiguous_identity')
+        for controls in ([], [save, save], [dict(save, id=save['id'] + '0')], [dict(save, enabled=False)],
+                         [dict(save, bounds=[592, 865, 688, 961])], [dict(save, desc=save['desc'].replace(product, other))]):
+            with self.subTest(controls=controls):
+                self.assertEqual(read(card, *controls)['state'], 'ambiguous_identity')
+
     def test_real_bank_of_sydney_multi_band_gbp_terms(self):
         from rate_sources import missing_whole_balance_bands
         sample = json.loads((Path(__file__).parent / 'testdata' / '48959380715-gbp-bands.json').read_text())
@@ -146,8 +186,72 @@ class RegisteredProducts(unittest.TestCase):
         empty = {**row, "balance_min": "", "balance_max": None}
         no_tier = {**rate, "tiers": []}
         self.assertEqual(matching_rates("TD", empty, [no_tier], payment=False), [(0, no_tier)])
-        for other in ({**row, "balance_min": "10000"}, {**row, "currency": "USD"}):
-            self.assertEqual(matching_rates("TD", other, [rate], payment=False), [])
+        self.assertEqual(matching_rates("TD", {**row, "balance_min": "10000"}, [rate], payment=False), [])
+        usd = {**row, "currency": "USD"}
+        self.assertEqual(matching_rates("TD", usd, [rate], payment=False), [(0, rate)])
+        for currency in ("AUD", "", None, ["USD"]):
+            self.assertEqual(matching_rates("TD", usd, [{**rate, "currency": currency}], payment=False), [])
+        duration = {"unitOfMeasure": "MONTH", "minimumValue": "48", "maximumValue": "48"}
+        mixed = {**rate, "tiers": [duration, *rate["tiers"]]}
+        self.assertEqual(matching_rates("TD", row, [mixed], payment=False), [(0, mixed)])
+        wrong = {**rate, "tiers": [*rate["tiers"], {**duration, "maximumValue": "12"}]}
+        self.assertEqual(matching_rates("TD", row, [wrong], payment=False), [])
+        for tiers in (None, {}, [None], [1], [[]], [rate["tiers"][0], None], [{}]):
+            self.assertEqual(matching_rates("TD", row, [{**rate, "tiers": tiers}], payment=False), [])
+        self.assertEqual(matching_rates("TD", {**empty, "balance_min": " "}, [no_tier], payment=False),
+                         [(0, no_tier)])
+        self.assertEqual(matching_rates("TD", {**empty, "balance_min": "0"}, [no_tier], payment=False), [])
+
+    def test_equal_price_nonmatching_payments_and_unspecified_currency(self):
+        row = {"provider": "Bank", "product_key": "k", "product_id": "p", "category": "TERM_DEPOSITS",
+               "rate_type": "FIXED", "term": "P48M", "rate": "0.033", "rate_index": 1, "interest_payment": "monthly"}
+        rates = [{"depositRateType": "FIXED", "additionalValue": "P48M", "rate": "0.033",
+                  "applicationType": "PERIODIC", "applicationFrequency": f} for f in ("P3M", "P12M")]
+        def check(item, entries):
+            body = json.dumps({"data": {"productId": "p", "productCategory": "TERM_DEPOSITS",
+                                        "depositRates": entries}}).encode()
+            with patch("rate_sources.fetch", return_value=body):
+                return bank_receipt(("TD", [item]), {"bank": [{"productBaseUri": "https://bank.example"}]})
+        receipt = check(row, rates)
+        self.assertEqual(receipt["counts"], {"source_payment_unverified": 1})
+        self.assertEqual(receipt["differences"][0]["paymentReason"], "same_price_candidates_disagree")
+        missing = check({**row, "currency": "USD"}, rates)
+        self.assertEqual(missing["counts"], {"unmatched_scope": 1})
+        self.assertEqual(missing["currencyUnverified"][0]["matchingPriceOrdinals"], [1, 2])
+        self.assertEqual(check(row, [{**rates[0], "tiers": [None]}])["counts"], {"unmatched_scope": 1})
+        self.assertEqual(check(row, [None])["state"], "bank_response_unavailable")
+
+    def test_daily_movements_reject_gaps_duplicate_tiers_and_borrowed_terms(self):
+        import rate_evidence as audit
+        old = {"product_key": "k", "rate": "0.033", "term": "P48M", "rate_index": 1}
+        new = {**old, "rate": "0.034", "last_updated": "2026-12-16", "rate_index": 2}
+        movement = {"basis": "selected_tier", "bps": 10, "dateLabel": "16 Dec 2026"}
+        def verify(before, after, prior="2026-12-15", basis="selected_tier", latest=None):
+            claim = {"section": "TD", "step": "s", "rows": [{"product": "k", "tier": 2, "field": "rate",
+                      "movement": {**movement, "basis": basis}}]}
+            def read(index, day):
+                return {"sections": {s: {"rates": (before if day == prior else after) if s == "TD" else []}
+                                     for s in audit.SECTIONS}}, {}
+            with patch.object(audit, "edition", side_effect=read) as download:
+                result, = audit.movement_receipts([claim], {"dates": [prior, "2026-12-16"]},
+                                                  {}, {("TD", "k"): after if latest is None else latest})
+                if prior != "2026-12-15":
+                    download.assert_not_called()
+                return result
+        self.assertEqual(verify([old], [new])["state"], "selected_tier_core_delta_matches")
+        self.assertEqual(verify([old], [new], basis="product_best")["state"], "product_best_delta_matches")
+        for basis in ("product_best", "selected_tier"):
+            gap = verify([old], [new], "2026-12-14", basis=basis)
+            self.assertEqual(gap["reason"], "missing_previous_calendar_day")
+            self.assertNotIn("observedBps", gap)
+        self.assertEqual(verify([old], [new], latest=[new, {**new, "rate_index": 3}])["state"], "history_unavailable")
+        for before in ([old, {**old, "rate_index": 3, "rate": "0.030"}], [old, {**old, "term": "P6M"}]):
+            for basis in ("selected_tier", "product_best"):
+                result = verify(before, [new], basis=basis)
+                self.assertEqual(result["state"], "history_unavailable")
+                self.assertNotIn("observedBps", result)
+        for basis in ("selected_tier", "product_best"):
+            self.assertNotIn("observedBps", verify([{**old, "term": "P6M"}], [new], basis=basis))
 
     def test_same_price_cadences_require_unambiguous_source_evidence(self):
         row = {"provider": "Bank", "product_key": "k", "product_id": "p", "category": "TERM_DEPOSITS",
@@ -436,8 +540,18 @@ class RegisteredProducts(unittest.TestCase):
             receipt = bank_receipt(('TD', [annual, absent]), {'newcastle permanent': [{'productBaseUri': 'https://bank.example'}]})
         finally:
             rate_sources.fetch = original
-        self.assertEqual(receipt['counts'], {'payment_frequency_differs': 1, 'value_absent': 1})
-        self.assertEqual(receipt['differences'][0]['bankValues'][0][3], 'semi_annually')
+        # Both original offers have the same price. Neither supports annual
+        # payment, and the intervals also disagree with each other.
+        self.assertEqual(receipt['counts'], {'source_payment_unverified': 1, 'value_absent': 1})
+        difference = receipt['differences'][0]
+        self.assertEqual(difference['paymentReason'], 'same_price_candidates_disagree')
+        self.assertCountEqual([v[3] for v in difference['bankValues']], ['semi_annually', 'quarterly'])
+        self.assertEqual(receipt['differences'][1]['state'], 'value_absent')
+        for single in data['oneYearBankRates']:
+            product['depositRates'] = [single]
+            with patch('rate_sources.fetch', return_value=json.dumps({'data': product}).encode()):
+                one = bank_receipt(('TD', [annual]), {'newcastle permanent': [{'productBaseUri': 'https://bank.example'}]})
+            self.assertEqual(one['counts'], {'payment_frequency_differs': 1})
 
     def test_percent_comparison_rate_is_unit_unverified(self):
         import rate_sources
