@@ -1,0 +1,303 @@
+[
+ {
+  "label": "Navigate up",
+  "flags": "tap",
+  "at": [
+   56,
+   141
+  ]
+ },
+ {
+  "label": "Easy_Refinance_Plus",
+  "at": [
+   318,
+   142
+  ]
+ },
+ {
+  "label": "Share",
+  "flags": "tap",
+  "at": [
+   540,
+   141
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   640,
+   141
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   795
+  ]
+ },
+ {
+  "label": "Upfront fee",
+  "at": [
+   164,
+   207
+  ]
+ },
+ {
+  "label": "Unknown",
+  "at": [
+   504,
+   207
+  ]
+ },
+ {
+  "label": "Offset account",
+  "at": [
+   164,
+   249
+  ]
+ },
+ {
+  "label": "Conditions apply · Conditional",
+  "at": [
+   504,
+   269
+  ]
+ },
+ {
+  "label": "Availability",
+  "at": [
+   164,
+   341
+  ]
+ },
+ {
+  "label": "Eligibility unverified",
+  "at": [
+   504,
+   341
+  ]
+ },
+ {
+  "label": "Eligibility",
+  "at": [
+   164,
+   393
+  ]
+ },
+ {
+  "label": "Published · 8",
+  "at": [
+   504,
+   393
+  ]
+ },
+ {
+  "label": "Evidence coverage · 4 / 6",
+  "at": [
+   360,
+   569
+  ]
+ },
+ {
+  "label": "Evidence coverage",
+  "at": [
+   149,
+   569
+  ]
+ },
+ {
+  "label": "4 / 6",
+  "at": [
+   660,
+   569
+  ]
+ },
+ {
+  "label": "Eligibility · Observed",
+  "flags": "tap",
+  "at": [
+   84,
+   653
+  ]
+ },
+ {
+  "label": "Constraints · Observed",
+  "flags": "tap",
+  "at": [
+   194,
+   653
+  ]
+ },
+ {
+  "label": "Fees · Observed",
+  "flags": "tap",
+  "at": [
+   305,
+   653
+  ]
+ },
+ {
+  "label": "Terms link · Missing evidence",
+  "flags": "tap,sel",
+  "at": [
+   416,
+   653
+  ]
+ },
+ {
+  "label": "Pricing link · Missing evidence",
+  "flags": "tap",
+  "at": [
+   526,
+   653
+  ]
+ },
+ {
+  "label": "Features · Observed",
+  "flags": "tap",
+  "at": [
+   637,
+   653
+  ]
+ },
+ {
+  "label": "Terms link · Missing evidence",
+  "at": [
+   360,
+   737
+  ]
+ },
+ {
+  "label": "Eligibility unverified",
+  "at": [
+   360,
+   849
+  ]
+ },
+ {
+  "label": "Conditions",
+  "at": [
+   360,
+   937
+  ]
+ },
+ {
+  "label": "LVR",
+  "at": [
+   164,
+   989
+  ]
+ },
+ {
+  "label": "70.0%–80.0%",
+  "at": [
+   504,
+   989
+  ]
+ },
+ {
+  "label": "Loan amount",
+  "at": [
+   164,
+   1041
+  ]
+ },
+ {
+  "label": "$50k–$3,500k",
+  "at": [
+   504,
+   1041
+  ]
+ },
+ {
+  "label": "Conditions",
+  "at": [
+   164,
+   1093
+  ]
+ },
+ {
+  "label": "Unverified",
+  "at": [
+   504,
+   1093
+  ]
+ },
+ {
+  "label": "Eligibility",
+  "at": [
+   164,
+   1145
+  ]
+ },
+ {
+  "label": "Unassessed",
+  "at": [
+   504,
+   1145
+  ]
+ },
+ {
+  "label": "Show Fees · 2",
+  "flags": "tap",
+  "at": [
+   360,
+   1310
+  ]
+ },
+ {
+  "label": "Fees · 2",
+  "at": [
+   328,
+   1310
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap,sel",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]
