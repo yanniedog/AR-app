@@ -559,6 +559,23 @@ test('the full index must stay unchanged during a dated audit', async t => {
   assert.equal(report.publication_verified, false);
 });
 
+test('a newer head cannot authenticate changed bytes on the selected revision', async t => {
+  const { opts } = withNewerEdition(t, detachedCandidate(t), (url, bytes) =>
+    url.endsWith('/manifest.json') ? Buffer.concat([bytes, Buffer.from(' ')]) : bytes);
+  await assert.rejects(audit(opts), /Selected manifest sha256 mismatch/);
+});
+
+test('losing the final index read prevents verification of a dated revision', async t => {
+  let reads = 0;
+  const { opts } = withNewerEdition(t, detachedCandidate(t), (url, bytes) => {
+    if (url.endsWith('/dates-index.json') && ++reads === 2) throw new TypeError('connection lost');
+    return bytes;
+  });
+  const report = await audit(opts);
+  assert.equal(report.assets.dates_index.status, 'BLOCKED');
+  assert.equal(report.publication_verified, false);
+});
+
 test('an invalid historical schedule remains a failure', async t => {
   const value = detachedCandidate(t);
   value.manifest.schedule = { next_due_utc: 'invalid' };
