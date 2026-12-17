@@ -37,6 +37,7 @@ import {
 import { ChartErrorBoundary } from '../../src/components/ChartErrorBoundary';
 import { EmptyState } from '../../src/components/feedback';
 import { ProductRateChangeLine } from '../../src/components/product/ProductRateChangeLine';
+import { ProductPersistence, ProductSpread } from '../../src/components/product/ProductSignals';
 import {
   AccessNotice,
   DetailGroup,
@@ -854,12 +855,12 @@ export default function ProductDetail() {
             onRenderStateChange={logoReadiness.onLogoRenderStateChange}
           />
           <View style={{ flex: 1 }}>
-            <AppText variant="h3">{uiProductName(row)}</AppText>
+            <AppText variant="h3" weight="700">{uiProductName(row)}</AppText>
             <ProductProviderLink provider={row.provider} />
             <AppText variant="small" color="textMuted">{uiSectionName(section)}</AppText>
           </View>
         </Row>
-        <View style={{ marginBottom: 16, gap: 4 }}>
+        <View style={{ marginBottom: 16, gap: 4, padding: 12, backgroundColor: theme.colors.surface, borderRadius: 16 }}>
           <AppText variant="small" color="textMuted">
             {publishedBalanceRow ? uiLabel('Advertised rate') : publicResolution ? publicRateOriginLabel(publicResolution) : presentation.primaryLabel}
           </AppText>
@@ -873,15 +874,21 @@ export default function ProductDetail() {
               {uiJoin(formatRate(presentation.secondary), ' ', presentation.secondaryLabel)}
             </AppText>
           ) : null}
+          {core && !publicResolution && displayedRateMetric === 'rate' ?
+            <ProductSpread rows={core.sections[section].rates} selected={sourceRowForPublicRow(boundRow ?? row)}
+              displayed={displayedAdvertisedRate} /> : null}
           <ProductRateChangeLine
             row={boundRow ?? row}
             section={section}
             displayed={displayedRateForChange}
             metric={displayedRateMetric}
           />
-          <AppText variant="tiny" color="textFaint" style={{ marginTop: 6 }}>
-            {row.last_updated ? uiJoin('Bank updated', ' ', uiDate(row.last_updated), ' · ', 'Checked', ' ', uiDate(core?.run_date)) : uiJoin('Checked', ' ', uiDate(core?.run_date))}
-          </AppText>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: 4, columnGap: 10, marginTop: 4 }}>
+            {row.last_updated ? <AppText variant="tiny" color="textFaint">
+              {uiJoin('Bank updated', ' ', uiDate(row.last_updated))}
+            </AppText> : null}
+            <AppText variant="tiny" color="textFaint">{uiJoin('Checked', ' ', uiDate(core?.run_date))}</AppText>
+          </View>
           {isNonStandard(row) ? (
             <View
               style={{
@@ -1031,6 +1038,8 @@ export default function ProductDetail() {
                 <AppText variant="tiny" color="textFaint" style={{ marginBottom: 8 }}>
                   {uiJoin(uiProductName(row), ' · ', uiSectionName(section))}
                 </AppText>
+                {!plotSelectedOnly && core && productHistoryInstalled && !productHistoryError ?
+                  <ProductPersistence key={productKey} values={seededProductValues} through={core.run_date} current={currentBest} /> : null}
                 <ChartErrorBoundary name="ProductHistoryChart">
                   <BankHistoryChart
                     // Each product opens on its own defaults (1 year, benchmarks shown).

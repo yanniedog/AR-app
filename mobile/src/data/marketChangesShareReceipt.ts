@@ -6,6 +6,7 @@ import {
   type MarketPulse,
 } from './bankInsights';
 import { isValidCalendarDate } from '../lib/calendarDate';
+import { inMovementWindow } from './bankInsightsQuery';
 import type { SectionKey } from '../types';
 import { uiChartBps, uiChartMove, uiChartSection } from '../lib/chartUiCopy';
 import {
@@ -20,7 +21,6 @@ import {
 
 const DEFAULT_WINDOW_DAYS = 7;
 const DEFAULT_EVENT_LIMIT = 8;
-const DAY_MS = 86_400_000;
 
 /** One bank-event line on a Market 7-day changes fact sheet. */
 export interface MarketChangesShareEvent {
@@ -62,18 +62,6 @@ function asShareEvent(event: BankRateEvent): MarketChangesShareEvent {
   };
 }
 
-function windowAnchorDay(payload: BankInsightsPayload): string | null {
-  const last = payload.run_dates.at(-1);
-  return isValidCalendarDate(last) ? last : null;
-}
-
-function addCalendarDays(day: string, days: number): string | null {
-  const ms = Date.parse(`${day}T00:00:00Z`);
-  if (!Number.isFinite(ms)) return null;
-  const next = new Date(ms + days * DAY_MS).toISOString().slice(0, 10);
-  return isValidCalendarDate(next) ? next : null;
-}
-
 /**
  * Build a shareable 7-day changes fact sheet from Market pulse + recent bank events.
  * Section null = all catalogue sections contributing to the pulse.
@@ -87,14 +75,6 @@ export function buildMarketChangesShareReceipt(
   if (!isValidCalendarDate(payload.run_date)) {
     throw new Error('Market changes share source date must be a catalogue run_date');
   }
-  const windowEnd = windowAnchorDay(payload);
-  if (!windowEnd) {
-    throw new Error('Market changes share requires a catalogue run_dates anchor');
-  }
-  const windowStart = addCalendarDays(windowEnd, -windowDays);
-  if (!windowStart) {
-    throw new Error('Market changes share window start is not a calendar day');
-  }
   const sections = section ? [section] as const : undefined;
   const pulse = marketPulse(payload, windowDays, sections);
   if (!pulse) {
@@ -102,13 +82,13 @@ export function buildMarketChangesShareReceipt(
   }
   const matched = recentBankEvents(payload, {
     sections: sections ? [...sections] : undefined,
-  }).filter((event) => event.date >= windowStart && event.date <= windowEnd);
+  }).filter((event) => inMovementWindow(event, pulse));
   const events = matched.slice(0, eventLimit).map(asShareEvent);
   return {
     version: 1,
     sourceDate: payload.run_date,
-    windowStart,
-    windowEnd,
+    windowStart: pulse.windowStart,
+    windowEnd: pulse.windowEnd,
     sinceDate: pulse.sinceDate,
     windowDays,
     section,
@@ -155,19 +135,14 @@ export function marketChangesShareText(receipt: MarketChangesShareReceipt): UiTe
     '–',
     ' ',
     uiDate(receipt.windowEnd),
-    receipt.eventLedgerComplete ? null : uiJoin(' · ', 'Partial'),
+    receipt.pulse.windowComplete ? null : uiJoin(' · ', 'Partial'),
     ' · ',
     'Banks',
     ' · ',
-    uiCount(receipt.pulse.banksMoved),
-    ' · ',
-    'Increase',
-    ' ',
-    uiCount(receipt.pulse.banksUp),
-    ' · ',
-    'Decrease',
-    ' ',
-    uiCount(receipt.pulse.banksDown),
+    receipt.pulse.windowComplete || receipt.pulse.banksMoved
+      ? uiJoin(uiCount(receipt.pulse.banksMoved), ' · ', 'Increase', ' ', uiCount(receipt.pulse.banksUp),
+        ' · ', 'Decrease', ' ', uiCount(receipt.pulse.banksDown))
+      : uiLabel('Unavailable'),
     receipt.pulse.banksMixed
       ? uiJoin(' · ', 'Mixed', ' ', uiCount(receipt.pulse.banksMixed))
       : null,

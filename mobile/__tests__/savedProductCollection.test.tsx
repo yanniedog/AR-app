@@ -165,6 +165,7 @@ test('the Saved category mix narrows the visible list and restores every saved q
   try {
     const rows = () => tree.root.findAllByType('SwipeableRow').flatMap(cardsIn);
     const group = () => tree.root.findAllByProps({ accessibilityLabel: 'Savings · 1' })[0];
+    expect(group().props.contentStyle.alignItems).toBe('stretch');
     expect(rows()).toHaveLength(4);
     expect(group().props.accessibilityState.selected).toBe(false);
     act(() => group().props.onPress());
@@ -332,14 +333,20 @@ test('fresh Saved supports both planner actions and keeps switch edits when a sa
     expect(tree.root.findByType('EmptyState').props.title).toBe('No saved rates');
     expect(button(tree, 'Browse rates')).toBeDefined();
     const tap = (id: string) => act(() => tree.root.findAllByProps({ testID: id })[0]!.props.onPress());
+    expect(tree.root.findAllByProps({ testID: 'impact-25' })[0]!.props.accessibilityState.selected).toBe(true);
+    tap('impact-50');
+    expect(tree.root.findAllByProps({ testID: 'impact-50' })[0]!.props.accessibilityState.selected).toBe(true);
+    expect(tree.root.findAllByProps({ testID: 'impact-25' })[0]!.props.accessibilityState.selected).toBe(false);
     tap('saved-monthly-bonus');
-    expect(copy(tree)).toContain('No saved bonus rates');
+    expect(tree.root.findAllByProps({ accessibilityLabel: 'Saved bonus rates · 0' }).length).toBeGreaterThan(0);
+    expect(button(tree, 'Browse rates')).toBeDefined();
     tap('saved-switch-costs');
     const delay = () => tree.root.findAllByType(TextInput).find(n => n.props.accessibilityLabel === 'Days without interest')!;
     act(() => delay().props.onChangeText('3'));
     mockState.savedRates = refs;
     act(() => tree.update(<WordBubbleProvider><MyRates /></WordBubbleProvider>));
     expect(tree.root.findAllByType('EmptyState')).toHaveLength(0);
+    expect(tree.root.findAllByProps({ testID: 'rate-impact' })).toHaveLength(0);
     expect(delay().props.value).toBe('3');
   } finally { act(() => tree.unmount()); }
 });
