@@ -1,0 +1,70 @@
+{
+  "runId": 49097437246,
+  "app": {
+    "versionName": "1.0.536",
+    "versionCode": 592
+  },
+  "steps": [
+    {
+      "n": 144,
+      "name": "audit 17 min",
+      "slug": "144-audit-17-min",
+      "alive": true,
+      "visible": [
+        "App health audit",
+        "100%",
+        "Estimated time: 00:15",
+        "Checking",
+        "Elapsed: 17:07",
+        "Checks 2,839 / 2,840",
+        "App health audit",
+        "2,839 / 2,840 Checks",
+        "Pause",
+        "Pause",
+        "Cancel",
+        "Cancel"
+      ],
+      "auditElapsedMs": 1028313
+    },
+    {
+      "n": 145,
+      "name": "audit finished",
+      "slug": "145-audit-finished",
+      "alive": true,
+      "visible": [
+        "Navigate up",
+        "App health audit",
+        "Account",
+        "HTTP restrictions",
+        "285",
+        "HTTP redirects",
+        "567",
+        "Rejected addresses",
+        "171",
+        "HTTP not attempted",
+        "171",
+        "HTTP attempt evidence missing",
+        "0",
+        "Unverified links",
+        "895",
+        "Executed",
+        "2,855 / 2,867",
+        "Verified upload",
+        "Verified upload",
+        "Uploaded",
+        "https://paste.c-net.org/c0e84d19-adeb-7477-4b31-744574cf5ab9",
+        "Copy link",
+        "Copy link",
+        "Rates",
+        "Rates",
+        "Saved",
+        "Saved",
+        "Market",
+        "Market"
+      ],
+      "auditElapsedMs": 1082636,
+      "auditUrl": "https://paste.c-net.org/c0e84d19-adeb-7477-4b31-744574cf5ab9",
+      "auditOutcome": null
+    }
+  ]
+}
