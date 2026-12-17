@@ -84,6 +84,57 @@ def matches_quote(value, fraction):
     return abs(value - fraction * 100) <= tolerance
 
 
+def exact_save_target(node, nodes, candidates):
+    """Resolve a collision only from one fully aligned native product action.
+
+    The card caption alone can describe several different deposits. Require
+    both the product key in the control ID and the product ID spoken by the
+    same control. Never use the published price to identify an offer.
+    """
+    from urllib.parse import quote
+
+    if node.get('id') != 'rate-card-TD' or len(candidates) < 2:
+        return candidates
+    left, top, right, bottom = node['bounds']
+    if right <= left or bottom <= top or min(left, top) < 0:
+        return candidates
+    # Only one card in the band. A cropped or transitioning row may be
+    # missing controls, or have several. None of those is a unique binding.
+    band = [n for n in nodes if n['bounds'][1] < bottom and n['bounds'][3] > top]
+    if sum(n.get('id') == 'rate-card-TD' for n in band) != 1:
+        return candidates
+    controls = [n for n in band if str(n.get('id', '')).startswith('rate-save:')]
+    if len(controls) != 1:
+        return candidates
+    control = controls[0]
+    x, y, x2, y2 = control['bounds']
+    if (not control['clickable'] or not (right <= x < x2 and top <= y < y2 <= bottom)
+            or abs((top + bottom) - (y + y2)) > 2):
+        return candidates
+    action, _, spoken = control['desc'].partition(', ')
+    if action not in ('Save', 'Remove'):
+        return candidates
+    matches = []
+    for row in candidates:
+        key, product, tier = row.get('product_key'), row.get('product_id'), row.get('rate_index')
+        if not isinstance(key, str) or not key or type(tier) is not int or tier <= 0:
+            return candidates
+        if not isinstance(product, str) or not product.strip():
+            return candidates
+        encoded = quote(key, safe="~()*!.'-_")
+        if control['id'] != f'rate-save:{encoded}:{tier}':
+            continue
+        name = f"{row['product_name']}, {row['provider']}, "
+        if (spoken.startswith(name) and node['desc'].startswith(name) and
+                spoken.endswith(f', Rate index {tier}, Product ID {product}')):
+            matches.append(row)
+    if len(matches) != 1:
+        return candidates
+    if sum(row['product_key'] == matches[0]['product_key'] for row in candidates) != 1:
+        return candidates
+    return matches
+
+
 def checkpoint(capture, step, section, tab, by_label, bound=True):
     nodes = [n for n in capture['nodes'] if visible(n, capture['size'], step.get('keyboardBounds'))]
     selected = [n['desc'] for n in nodes if n['clickable'] and n['selected'] and n['desc'] in ('Home loans', 'Savings', 'Term deposits')]
@@ -98,6 +149,8 @@ def checkpoint(capture, step, section, tab, by_label, bound=True):
         tier = re.search(r', Tier #(\d+)(?:,|$)', label)
         lookup = section, normal(label[:metric.start()]), int(tier[1]) if tier else None
         candidates = by_label.get(lookup, [])
+        if bound and section == 'TD' and len(candidates) > 1:
+            candidates = exact_save_target(node, nodes, candidates)
         if len(candidates) != 1:
             other = [s for s in SECTIONS if s != section and (s, *lookup[1:]) in by_label]
             state = 'ambiguous_identity' if candidates else 'unmatched_identity'
@@ -227,7 +280,8 @@ def movement_receipts(checks, index, device_days, products):
             if day not in dates or dates.index(day) == 0:
                 continue
             previous = dates[dates.index(day) - 1]
-            if selected and previous != (date.fromisoformat(day) - timedelta(days=1)).isoformat():
+            if previous != (date.fromisoformat(day) - timedelta(days=1)).isoformat():
+                receipt['reason'] = 'missing_previous_calendar_day'
                 continue
             receipt['previous'] = previous
             for target in [previous, day]:
@@ -254,7 +308,7 @@ def movement_receipts(checks, index, device_days, products):
             continue
         selected = receipt['basis'] == 'selected_tier'
         if selected:
-            current = products[key[:2]]
+            current = products.get(key[:2], [])
             row = next((r for r in current if r.get('rate_index') == receipt['tier']), None)
             if row is None:
                 continue
@@ -271,21 +325,23 @@ def movement_receipts(checks, index, device_days, products):
                 price = number(winner.get(receipt['metric'])) if winner is not None else None
             else:
                 price, winners = best(key[0], rows_on_day)
+                if len(winners) != 1 or unique_tier(rows_on_day, tier_identity(winners[0])) is None:
+                    price = None
             receipt.setdefault('observations', []).append(dict(day=day, **source, rate=str(price) if price is not None else None,
                 tiers=[{k: r[k] for k in ('rate_index', *CONDITIONS) if k in r} for r in winners]))
             pairs.append((price, winners))
         (old, before), (new, after) = pairs
         if old is None or new is None:
             continue
+        if tier_identity(before[0]) != tier_identity(after[0]):
+            receipt['state'] = 'best_tier_conditions_changed'
+            continue
         delta = (new - old) * 10000
         receipt['observedBps'] = float(delta)
-        overlap = any(tier_identity(a) == tier_identity(b) for a in before for b in after)
         if abs(delta - Decimal(str(key[3]))) > Decimal('0.05'):
             receipt['state'] = 'movement_differs'
         elif receipt['basis'] == 'selected_tier':
             receipt['state'] = 'selected_tier_core_delta_matches'
-        elif not overlap:
-            receipt['state'] = 'best_tier_conditions_changed'
         else:
             receipt['state'] = 'product_best_delta_matches'
     return list(claims.values())
