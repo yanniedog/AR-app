@@ -1,0 +1,213 @@
+[
+ {
+  "label": "Saved",
+  "at": [
+   361,
+   149
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   673,
+   149
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   803
+  ]
+ },
+ {
+  "label": "Monthly bonus · 0",
+  "id": "saved-monthly-bonus",
+  "flags": "tap",
+  "at": [
+   192,
+   328
+  ]
+ },
+ {
+  "label": "Monthly bonus · 0",
+  "at": [
+   192,
+   328
+  ]
+ },
+ {
+  "label": "Switch accounts",
+  "id": "saved-switch-costs",
+  "flags": "tap",
+  "at": [
+   528,
+   328
+  ]
+ },
+ {
+  "label": "Switch accounts",
+  "at": [
+   528,
+   328
+  ]
+ },
+ {
+  "label": "Savings planner · Session only · AUD",
+  "at": [
+   360,
+   458
+  ]
+ },
+ {
+  "label": "Savings planner",
+  "at": [
+   155,
+   458
+  ]
+ },
+ {
+  "label": "Session only · AUD",
+  "at": [
+   546,
+   458
+  ]
+ },
+ {
+  "label": "No saved bonus rates",
+  "at": [
+   360,
+   526
+  ]
+ },
+ {
+  "label": "No saved rates",
+  "at": [
+   360,
+   834
+  ]
+ },
+ {
+  "label": "Home loans",
+  "flags": "tap,sel",
+  "at": [
+   134,
+   1026
+  ]
+ },
+ {
+  "label": "Home loans",
+  "at": [
+   133,
+   1024
+  ]
+ },
+ {
+  "label": "Savings",
+  "flags": "tap",
+  "at": [
+   360,
+   1026
+  ]
+ },
+ {
+  "label": "Savings",
+  "at": [
+   360,
+   1024
+  ]
+ },
+ {
+  "label": "Term deposits",
+  "flags": "tap",
+  "at": [
+   587,
+   1026
+  ]
+ },
+ {
+  "label": "Term deposits",
+  "at": [
+   586,
+   1024
+  ]
+ },
+ {
+  "label": "Add my rate",
+  "flags": "tap",
+  "at": [
+   360,
+   1138
+  ]
+ },
+ {
+  "label": "Add my rate",
+  "at": [
+   361,
+   1139
+  ]
+ },
+ {
+  "label": "Browse rates",
+  "flags": "tap",
+  "at": [
+   360,
+   1260
+  ]
+ },
+ {
+  "label": "Browse rates",
+  "at": [
+   361,
+   1260
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap,sel",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "sel",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]
