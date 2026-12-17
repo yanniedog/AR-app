@@ -51,6 +51,11 @@ observed/missing dates and tiers, and checks that raw history is absent from the
 512 KiB critical core. Private candidate audits exercise the same archive checks.
 Exit codes are 0 for PASS/WARN, 2 for FAIL, and 3 for acquisition BLOCKED.
 WARN is actionable evidence; it must not be reported as complete coverage.
+With `--date`, run identity is checked against the requested published edition.
+The full index must still match at both reads. For an older edition, an expired
+schedule produces a warning with the measured delay and the live freshness
+result. Invalid timestamps still fail. Freshness remains mandatory for the
+latest edition, including when requested by date.
 Generated reports are ignored by Git.
 
 Before publication, audit a private candidate directory containing its original
