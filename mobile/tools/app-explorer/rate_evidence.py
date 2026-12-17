@@ -14,6 +14,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from rate_movement_claims import CHANGE, verify_advertised_metric
 
 from retail_rates import corroborate_payment_conflicts, retail_checks
+from rate_tier_identity import tier_identity
 from tcu_disclosures import ACCOUNTS as TCU_ACCOUNTS, current_disclosures
 from rate_sources import DELIVERY, REGISTER, bank_receipt, edition, fetch, financial_brands, normal, number, published_source_digest
 
@@ -163,11 +164,15 @@ def best(section, rows):
     return price, [r for n, r in rates if n == price]
 
 
-def tier_identity(row):
-    # Prices, timestamps and array positions can change without changing the offer.
-    observation = {'rate', 'comparison_rate', 'ongoing_rate', 'last_updated', 'rate_index',
-                   'exact_alert_eligible', 'bank_rate_tier'}
-    return {k: v for k, v in row.items() if k not in observation}
+def unique_tier(rows, identity):
+    """Require one financial descriptor and one local index, as on the device."""
+    matches = [row for row in rows if tier_identity(row) == identity]
+    if len(matches) != 1:
+        return None
+    tier = matches[0].get('rate_index')
+    if type(tier) is not int or tier < 1 or sum(row.get('rate_index') == tier for row in rows) != 1:
+        return None
+    return matches[0]
 
 
 def movement_receipts(checks, index, device_days, products):
@@ -192,6 +197,8 @@ def movement_receipts(checks, index, device_days, products):
             if day not in dates or dates.index(day) == 0:
                 continue
             previous = dates[dates.index(day) - 1]
+            if selected and previous != (date.fromisoformat(day) - timedelta(days=1)).isoformat():
+                continue
             receipt['previous'] = previous
             for target in [previous, day]:
                 wanted[target].add(key[:2])
@@ -215,14 +222,23 @@ def movement_receipts(checks, index, device_days, products):
         previous = receipt.get('previous')
         if not previous:
             continue
+        selected = receipt['basis'] == 'selected_tier'
+        if selected:
+            current = products[key[:2]]
+            row = next((r for r in current if r.get('rate_index') == receipt['tier']), None)
+            if row is None:
+                continue
+            identity = tier_identity(row)
+            if unique_tier(current, identity) is None:
+                continue
         pairs = []
         for day in (previous, key[2]):
             groups, source = records[day]
             rows_on_day = groups.get(key[:2], [])
-            if receipt['basis'] == 'selected_tier':
-                current = [r for r in products[key[:2]] if r.get('rate_index') == receipt['tier']]
-                winners = [r for r in rows_on_day if len(current) == 1 and tier_identity(r) == tier_identity(current[0])]
-                price = number(winners[0].get(receipt['metric'])) if len(winners) == 1 else None
+            if selected:
+                winner = unique_tier(rows_on_day, identity)
+                winners = [winner] if winner is not None else []
+                price = number(winner.get(receipt['metric'])) if winner is not None else None
             else:
                 price, winners = best(key[0], rows_on_day)
             receipt.setdefault('observations', []).append(dict(day=day, **source, rate=str(price) if price is not None else None,
