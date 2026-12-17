@@ -1,7 +1,7 @@
 import React from 'react';
 import { Animated, ScrollView, StyleSheet, View } from 'react-native';
 import Renderer, { act } from 'react-test-renderer';
-import { mostCoveredTerms, rateCohorts, type DistributionInputs } from '../src/data/rateCohorts';
+import { matchedTerms, mostCoveredTerms, rateCohorts, type DistributionInputs } from '../src/data/rateCohorts';
 import { behaviourPlot, PassThroughTrack, TimingSummary } from '../src/components/passthrough/BehaviourPlot';
 import { marketPulse } from '../src/data/bankInsightsQuery';
 import { buildMarketChangesShareReceipt } from '../src/data/marketChangesShareReceipt';
@@ -26,6 +26,47 @@ const props: DistributionInputs = { rows: [
   row('C', '0.05', 'P3M'), row('D', '0.09', 'P90D'), row('E', '0.07', 'P6M', { term_months: '7' }),
   row('F', '0.05', 'P9M', { currency: 'USD' }),
 ], unverified: new WeakSet(), section: 'TD', deposit: 'base', mortgage: 'headline' };
+
+test('same-bank differences keep the selected term first when unmatched banks reverse the market gap', () => {
+  const rows = [
+    row('A', '0.04', 'P12M'), row('A', '0.06', 'P1Y'), row('A', '0.05', 'P24M'),
+    row('B', '0.051', 'P12M'), row('B', '0.045', 'P2Y'),
+    row('C', '0.047', 'P12M'), row('C', '0.044', 'P24M'),
+    row('D', '0.043', 'P12M'), row('D', '0.047', 'P24M'),
+    row('E', '0.01', 'P12M'), row('F', '0.02', 'P12M'),
+    row('G', '0.09', 'P24M'), row('H', '0.08', 'P24M'),
+    row('E', '0.09', 'P24M', { product_name: 'Term Deposit USD' }),
+    row('F', '0.09', 'P24M', { term_months: '23' }),
+    row('A', '0.07', 'P365D'), row('B', '0.08', 'P365D'),
+    row('A', '0.04', 'P364D'), row('A', '0.04', 'P364D - P365D'),
+    row('A', '0.04', 'P366D - P370D'), row('I', '0.09', 'P36M'),
+  ];
+  const { bands } = rateCohorts({ ...props, rows });
+  expect(bands[0]!.byBank.median).toBeLessThan(bands[1]!.byBank.median);
+  expect(matchedTerms(bands[0]!, bands)).toEqual([{ key: 24, banks: 4, higher: 2, equal: 1, lower: 1, medianBps: 15 }]);
+  expect(matchedTerms(bands[1]!, bands)).toEqual([{ key: 12, banks: 4, higher: 1, equal: 1, lower: 2, medianBps: -15 }]);
+  expect(matchedTerms(bands[2]!, bands)).toEqual([]);
+  expect(matchedTerms(bands[3]!, bands)).toEqual([{ key: 'days:365', banks: 1, higher: 0, equal: 0, lower: 1, medianBps: -300 }]);
+  expect(matchedTerms(bands[5]!, bands)).toEqual([]);
+  let tree: any;
+  act(() => { tree = Renderer.create(<CohortPlot {...props} rows={rows} />); });
+  try {
+    const controls = () => tree.root.findAllByType(SegmentedControl);
+    const paired = () => tree.root.findAllByProps({ testID: 'same-bank-terms' });
+    const label = () => paired()[0].findAll((node: any) => node.props.accessibilityLabel?.includes('vs '))[0].props.accessibilityLabel;
+    expect(label()).toContain('12 months vs 24 months · 4 banks · Median difference +15.00 bps · Higher 2 · Equal 1 · Lower 1');
+    act(() => tree.root.findAllByType(TouchTarget).find((node: any) =>
+      node.props.accessibilityLabel?.startsWith('24 months')).props.onPress());
+    expect(label()).toContain('24 months vs 12 months · 4 banks · Median difference −15.00 bps');
+    act(() => controls()[1].props.onChange('byOffer'));
+    expect(paired()).toHaveLength(0);
+    act(() => controls()[1].props.onChange('byBank'));
+    act(() => controls()[0].props.onChange('days'));
+    expect(label()).toContain('364 days vs 365 days · 1 bank');
+    act(() => controls()[0].props.onChange('ranges'));
+    expect(paired()).toHaveLength(0);
+  } finally { act(() => tree.unmount()); }
+});
 
 test('a provider with many price rows cannot dominate the bank-weighted median', () => {
   const result = rateCohorts(props);
@@ -148,6 +189,11 @@ test('the overview counts distinct banks and keeps a selected term on its origin
     expect(buttons()).toHaveLength(6);
     expect(controls()[1].props.value).toBe('most');
     act(() => buttons()[4].props.onPress());
+    const comparison = () => tree.root.findByProps({ testID: 'same-bank-terms' })
+      .findAll((node: any) => node.props.accessibilityLabel?.includes('vs '))
+      .map((node: any) => node.props.accessibilityLabel).join(' ');
+    expect(comparison()).toContain('24 months vs 36 months');
+    expect(comparison()).not.toContain('24 months vs 2 months');
     act(() => controls()[1].props.onChange('all'));
     expect(buttons()).toHaveLength(2);
     expect(buttons()[0].props.accessibilityLabel).toContain('24 months');

@@ -122,8 +122,15 @@ export function rateCohorts({ rows, section, deposit, mortgage, unverified }: Di
   const bands = [...groups].sort(([a], [b]) => order(a) - order(b)).map(([key, providers]) => {
     const quotes = [...providers.values()];
     const all = quotes.flat();
-    const byBank = quotes.map(offers => quantiles(offers).median);
-    return { key, banks: byBank.length, offers: all.length,
+    const perBank = new Map<string, number>();
+    const byBank: number[] = [];
+    for (const [provider, offers] of providers) {
+      const median = quantiles(offers).median;
+      byBank.push(median);
+      // Only exact deposit maturities have a meaningful paired comparison.
+      if (section === 'TD' && termUnit(key) !== 'ranges') perBank.set(provider, median);
+    }
+    return { key, banks: byBank.length, offers: all.length, perBank,
       byBank: quantiles(byBank), byOffer: quantiles(all) };
   });
   return { label, bands, assigned, foreign, excluded: rows.length - assigned };
@@ -135,4 +142,30 @@ export function mostCoveredTerms<T extends { banks: number }>(terms: T[], limit:
   if (terms.length <= limit) return terms;
   const top = new Set([...terms].sort((a, b) => b.banks - a.banks).slice(0, limit));
   return terms.filter(term => top.has(term));
+}
+
+type Band = ReturnType<typeof rateCohorts>['bands'][number];
+
+/** Hold bank identity constant within each pair. The difference of two
+ * market medians can even point the opposite way to the median difference. */
+export function matchedTerms(active: Band, terms: readonly Band[]) {
+  if (!active.perBank.size) return [];
+  return terms.flatMap(other => {
+    if (active.key === other.key || termUnit(active.key) !== termUnit(other.key)) return [];
+    const differences: number[] = [];
+    let higher = 0, lower = 0;
+    for (const [bank, value] of other.perBank) {
+      const selected = active.perBank.get(bank);
+      if (selected == null) continue;
+      // Stable ties for even-sized medians such as (4% + 6%) / 2 vs 5%.
+      const bps = Math.round((selected - value) * 1e13) / 1e9;
+      differences.push(bps);
+      if (bps > 0) higher++;
+      if (bps < 0) lower++;
+    }
+    const banks = differences.length;
+    if (!banks) return [];
+    return [{ key: other.key, banks, higher, lower, equal: banks - higher - lower,
+      medianBps: quantiles(differences).median }];
+  });
 }

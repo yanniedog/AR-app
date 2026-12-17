@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { View } from 'react-native';
-import { mostCoveredTerms, rateCohorts, termUnit, type DistributionInputs, type TermUnit } from '../../data/rateCohorts';
+import { matchedTerms, mostCoveredTerms, rateCohorts, termUnit, type DistributionInputs, type TermUnit } from '../../data/rateCohorts';
 import { uiCount, uiDuration, uiJoin, uiLabel, uiNumber, uiRateRangeEndpoint, type UiCopy } from '../../lib/uiCopy';
 import { useTheme } from '../../theme/ThemeProvider';
 import { SegmentedControl } from '../controls';
@@ -21,6 +21,50 @@ function groupName(key: Band['key']): UiCopy {
 }
 
 const pageSize = 6;
+
+function SameBanks({ active, bands, overview }: { active: Band; bands: Band[]; overview: boolean }) {
+  const { colors } = useTheme();
+  const pairs = useMemo(() => {
+    // Keep the overview's six maturities together. In the full explorer
+    // choose the five terms with the most banks in common with this term.
+    const peers = overview ? mostCoveredTerms(bands.filter(b => termUnit(b.key) === termUnit(active.key)), pageSize) : bands;
+    return mostCoveredTerms(matchedTerms(active, peers), pageSize - 1);
+  }, [active, bands, overview]);
+  if (!active.perBank.size || !bands.some(b => b !== active && termUnit(b.key) === termUnit(active.key))) return null;
+  if (!pairs.length) return <Fact label={groupName(active.key)} result="No shared banks" />;
+  return <View style={{ gap: 12, paddingVertical: 8 }} testID="same-bank-terms">
+    <Fact label={uiJoin('Same banks', ' · ', groupName(active.key))} result="Median difference" />
+    {pairs.map(({ key, banks, higher, equal, lower, medianBps }) => {
+      const parts = [['Higher', higher, colors.primary], ['Equal', equal, colors.textMuted], ['Lower', lower, colors.warning]] as const;
+      const other = uiJoin('vs', ' ', groupName(key), ' · ', uiCount(banks), ' ', banks === 1 ? 'bank' : 'banks');
+      const magnitude = Math.abs(medianBps);
+      const difference = magnitude > 0 && magnitude < .01
+        ? uiJoin(medianBps > 0 ? '↑' : '↓', ' ', '<', uiNumber(.01, 2), ' ', 'bps')
+        : uiJoin(medianBps > 0 ? '+' : medianBps < 0 ? '−' : '', uiNumber(magnitude, 2), ' ', 'bps');
+      return <View key={key} style={{ gap: 3 }} accessible
+        accessibilityLabel={uiJoin(groupName(active.key), ' ', other, ' · ', 'Median difference', ' ', difference,
+          ' · ', 'Higher', ' ', uiCount(higher), ' · ', 'Equal', ' ', uiCount(equal), ' · ', 'Lower', ' ', uiCount(lower))}>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: 4 }}>
+          <AppText variant="small" weight="600">{other}</AppText>
+          <AppText variant="small" weight="700" style={{ fontVariant: ['tabular-nums'] }}>{difference}</AppText>
+        </View>
+        <ChartInk revision={[active.key, key, higher, equal, lower].join('/')} height={12}>
+          <View style={{ flexDirection: 'row', borderRadius: 5, overflow: 'hidden', height: 10 }}>
+            {parts.map(([name, count, ink]) => count > 0
+              ? <View key={name} style={{ flex: count, backgroundColor: ink }} /> : null)}
+          </View>
+        </ChartInk>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: 4 }}>
+          {parts.map(([name, count, ink]) => <View key={name} style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+            <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: ink }} />
+            <AppText variant="tiny">{uiJoin(name, ' ', uiCount(count))}</AppText>
+          </View>)}
+        </View>
+      </View>;
+    })}
+  </View>;
+}
+
 export function CohortPlot(props: DistributionInputs) {
   const { rows, section, deposit, mortgage, unverified } = props;
   const { bands: all, label, assigned, excluded, foreign } = useMemo(() => rateCohorts({ rows, section, deposit, mortgage, unverified }),
@@ -116,5 +160,7 @@ export function CohortPlot(props: DistributionInputs) {
     })}
     <Fact label="Median gap" result={uiJoin(uiNumber(delta, 2), ' ', 'bps')} />
     <AppText variant="tiny" color="textMuted">{uiJoin('Included rows', ' · ', uiCount(assigned), ' · ', 'Not grouped', ' · ', uiCount(excluded - foreign))}</AppText>
+    {section === 'TD' && mode === 'byBank'
+      ? <SameBanks active={active} bands={all} overview={hasOverview && breadth === 'most'} /> : null}
   </View>;
 }
