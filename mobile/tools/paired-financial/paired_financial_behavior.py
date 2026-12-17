@@ -110,6 +110,16 @@ def visible_rate_percent(nodes):
     return observed[0]
 
 
+def profile_catalogue_ready(frame):
+    # Feature controls can render before core. The subsequent attribute rows
+    # move Savings features down, leaving Repayment at the old tap location.
+    return any(frame.find(rid=rid, clickable="true") is not None for rid in (
+        "profile:Mortgage:loanPurposes:open",
+        "profile:Mortgage:repaymentTypes:open",
+        "profile:Savings:depositKinds:open",
+    ))
+
+
 def restricted_profile(native, core):
     expected = {
         f"bankWAW|{code}|TRANS_AND_SAVINGS_ACCOUNTS|{name}": (name, digest)
@@ -121,12 +131,7 @@ def restricted_profile(native, core):
             f"Pinned price differs from independent December 3 bank receipt for {key}",
         )
     native.open_initial("/profile")
-    native.wait(
-        "profile-ready",
-        lambda f: "Profile" in texts(f)
-        or any(n.get("resource-id", "").startswith("profile:") for n in f.nodes),
-        timeout=120,
-    )
+    native.wait("profile-ready", profile_catalogue_ready, timeout=120)
     _, feature_control = seek(
         native,
         "account-features",
