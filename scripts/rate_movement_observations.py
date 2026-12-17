@@ -8,6 +8,8 @@ import json
 import re
 from urllib.parse import unquote
 
+from market_launch_evidence import RATES_FROM_MARKET, verified_market_launch
+
 NATIVE = re.compile(
     r", Advertised rate ([↑↓]) ([0-9]+(?:,[0-9]{3})*(?:\.[0-9]+)?) bps · ([^,]+)"
 )
@@ -92,7 +94,7 @@ def released_witnesses(evidence, steps, read_capture):
     # Independently identify measured destinations from the native session. An
     # omitted checkpoint must not erase its claims from the audit denominator.
     sections = {
-        **dict.fromkeys(("open app", "open Rates from Market", "scroll rates 1", "scroll rates 2",
+        **dict.fromkeys(("open app", RATES_FROM_MARKET, "scroll rates 1", "scroll rates 2",
                         "scroll rates back", "switch to home loans", "restore home loans",
                         "restore rates list after scrolls"), "Mortgage"),
         **dict.fromkeys(("switch to savings", "switch to savings and see a priced account",
@@ -101,6 +103,10 @@ def released_witnesses(evidence, steps, read_capture):
         **dict.fromkeys(("open term deposits", "verify term deposit rates",
                         "switch to term deposits and see a priced offer"), "TD"),
     }
+    if not verified_market_launch(evidence, steps, read_capture):
+        raise ValueError("Released Market launch is missing a verified native route receipt")
+    if any(s.get("session") and s.get("name") == RATES_FROM_MARKET for s in steps):
+        del sections["open app"]
     required = [(s["slug"], sections[s["name"]]) for s in steps
                 if s.get("session") and s.get("name") in sections]
     reported = [(check["capture"], check["section"]) for check in evidence["checkpoints"]]
