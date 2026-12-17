@@ -1,0 +1,239 @@
+[
+ {
+  "label": "Verified · 1.0.567",
+  "at": [
+   384,
+   117
+  ]
+ },
+ {
+  "label": "Install verified update",
+  "flags": "tap",
+  "at": [
+   304,
+   201
+  ]
+ },
+ {
+  "label": "Install",
+  "at": [
+   304,
+   201
+  ]
+ },
+ {
+  "label": "Dismiss update banner",
+  "flags": "tap",
+  "at": [
+   644,
+   201
+  ]
+ },
+ {
+  "label": "Back",
+  "flags": "tap",
+  "at": [
+   70,
+   331
+  ]
+ },
+ {
+  "label": "App health audit",
+  "at": [
+   308,
+   331
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   672,
+   331
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   894
+  ]
+ },
+ {
+  "label": "937",
+  "at": [
+   360,
+   335
+  ]
+ },
+ {
+  "label": "Executed",
+  "at": [
+   360,
+   375
+  ]
+ },
+ {
+  "label": "2,871 / 2,899",
+  "at": [
+   360,
+   399
+  ]
+ },
+ {
+  "label": "Verified upload",
+  "at": [
+   360,
+   484
+  ]
+ },
+ {
+  "label": "Verified upload",
+  "at": [
+   186,
+   484
+  ]
+ },
+ {
+  "label": "Uploaded",
+  "at": [
+   360,
+   542
+  ]
+ },
+ {
+  "label": "https://paste.rs/1stzf",
+  "at": [
+   360,
+   598
+  ]
+ },
+ {
+  "label": "https://paste.c-net.org/86fd319d-c4d6-e263-121d-44c177ca9df9",
+  "at": [
+   360,
+   674
+  ]
+ },
+ {
+  "label": "Copy paste.rs link",
+  "flags": "tap",
+  "at": [
+   360,
+   780
+  ]
+ },
+ {
+  "label": "Copy paste.rs link",
+  "at": [
+   361,
+   780
+  ]
+ },
+ {
+  "label": "Copy paste.c-net.org link",
+  "flags": "tap",
+  "at": [
+   360,
+   895
+  ]
+ },
+ {
+  "label": "Copy paste.c-net.org link",
+  "at": [
+   361,
+   895
+  ]
+ },
+ {
+  "label": "Audit history",
+  "at": [
+   360,
+   1094
+  ]
+ },
+ {
+  "label": "Retained runs",
+  "at": [
+   360,
+   1178
+  ]
+ },
+ {
+  "label": "1 / 120",
+  "at": [
+   360,
+   1226
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   1330
+  ]
+ },
+ {
+  "label": "Live checks",
+  "flags": "tap,sel",
+  "at": [
+   140,
+   1330
+  ]
+ },
+ {
+  "label": "Live checks",
+  "at": [
+   140,
+   1331
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap,sel",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "sel",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]
