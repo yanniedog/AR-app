@@ -356,6 +356,46 @@ def selection_search(row, rows):
     return options[0] if options else None
 
 
+def transient_refresh(nodes):
+    """The short success banner changes the catalogue's top inset on dismissal."""
+    return any(n.get('visible-to-user') != 'false' and
+               re.match(r'^Updated\s+\u00b7\s+Observed:', n.get('text', '')) for n in nodes)
+
+
+def confirm_tier_action(nodes, page, wanted, search, archive, attempt):
+    """Return the tapped identity, None to scroll or False to rescan after a layout change."""
+    candidates = [n for n in nodes if resource(n).startswith('["published-deposit-details",')
+                  and json.loads(resource(n)) == wanted]
+    if len(candidates) > 1:
+        raise ValueError('Ambiguous tier action in the published Savings catalogue')
+    if not candidates:
+        return None
+    button, = candidates
+    origin = resource(page), resource(button), button['bounds']
+    if not unchanged_tier_button(nodes, origin):
+        left, top, right, bottom = rect(page)
+        x, y, r, b = rect(button)
+        if left <= x < r <= right and top < y < b < bottom and button.get('visible-to-user') != 'false':
+            raise ValueError('Selected tier action has no unique enabled product details button')
+        return None
+    keyboard_hidden()
+    image = adb('exec-out', 'screencap', '-p')
+    xml, fresh = hierarchy()
+    selected = unchanged_tier_button(fresh, origin)
+    inputs = [n for n in fresh if n.get('class') == 'android.widget.EditText'
+              and n.get('visible-to-user') != 'false']
+    if (selected is None or transient_refresh(fresh) or
+            any(n.get('content-desc') == 'Dismiss update banner' or
+                n.get('resource-id', '').endswith('id/alert_title') for n in fresh) or
+            (search and (len(inputs) != 1 or inputs[0].get('text') != search[0]))):
+        archive.writestr(f'select-{attempt:03}-layout.xml', xml)
+        return False
+    tap(selected)
+    archive.writestr('button.xml', xml)
+    archive.writestr('button.png', image)
+    return origin
+
+
 def select_precise_tier(row, rows, source, stem):
     """Use the ordinary handset catalogue, search and tier-specific product action."""
     prefix = 'published-deposit-tiers-Savings-' + source['sha256'] + '-'
@@ -396,22 +436,17 @@ def select_precise_tier(row, rows, source, stem):
                 adb('shell', 'input', 'keyevent', 'KEYCODE_BACK')
                 time.sleep(0.6)
                 continue
-            if len(bodies) != 1 or (search and not inputs):
+            if len(bodies) != 1 or (search and not inputs) or transient_refresh(nodes):
                 time.sleep(0.4)
                 continue
             left, top, right, bottom = rect(bodies[0])
-            for n in nodes:
-                x, y, r, b = rect(n)
-                if not (left <= x < r <= right and top < y < b < bottom and n.get('enabled') == 'true' and n.get('visible-to-user') != 'false'):
-                    continue
-                if resource(n).startswith('["published-deposit-details",') and json.loads(resource(n)) == wanted:
-                    if n.get('content-desc') != 'Product details' or n.get('clickable') != 'true':
-                        raise ValueError('Selected tier action has no visible product details button')
-                    keyboard_hidden()
-                    archive.writestr('button.xml', xml)
-                    archive.writestr('button.png', adb('exec-out', 'screencap', '-p'))
-                    tap(n)
-                    return resource(bodies[0]), resource(n), n['bounds']
+            origin = confirm_tier_action(nodes, bodies[0], wanted, search, archive, attempt)
+            if origin:
+                return origin
+            if origin is False:
+                # Re-read the list without swiping or reusing stale coordinates.
+                time.sleep(0.4)
+                continue
             forward = next((n for n in nodes if n.get('content-desc') == 'Next page' and
                             n.get('enabled') == 'true' and top < rect(n)[1] < rect(n)[3] < bottom), None)
             if forward:
