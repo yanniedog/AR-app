@@ -1,0 +1,394 @@
+[
+ {
+  "label": "Market",
+  "at": [
+   360,
+   149
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   672,
+   149
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   803
+  ]
+ },
+ {
+  "label": "3.60%",
+  "at": [
+   102,
+   137
+  ]
+ },
+ {
+  "label": "Cash rate · Min 3.60% · Max 4.85%, 13 Aug 2025 · 3.60% → 8 Dec 2026 · +125.0 bps",
+  "id": "cash-rate-inspect",
+  "at": [
+   408,
+   137
+  ]
+ },
+ {
+  "label": "13 Aug 2025 · 3.60%",
+  "at": [
+   192,
+   163
+  ]
+ },
+ {
+  "label": "→ 8 Dec 2026 · +125.0 bps",
+  "at": [
+   234,
+   183
+  ]
+ },
+ {
+  "label": "Bank response",
+  "flags": "tap",
+  "at": [
+   192,
+   260
+  ]
+ },
+ {
+  "label": "Bank response",
+  "at": [
+   192,
+   258
+  ]
+ },
+ {
+  "label": "Bank behaviour",
+  "flags": "tap",
+  "at": [
+   528,
+   260
+  ]
+ },
+ {
+  "label": "Bank behaviour",
+  "at": [
+   528,
+   258
+  ]
+ },
+ {
+  "label": "Bank rates",
+  "flags": "tap",
+  "at": [
+   160,
+   371
+  ]
+ },
+ {
+  "label": "Bank rates",
+  "at": [
+   186,
+   372
+  ]
+ },
+ {
+  "label": "RBA",
+  "flags": "tap",
+  "at": [
+   384,
+   371
+  ]
+ },
+ {
+  "label": "RBA",
+  "at": [
+   411,
+   372
+  ]
+ },
+ {
+  "label": "Trends",
+  "flags": "tap",
+  "at": [
+   585,
+   371
+  ]
+ },
+ {
+  "label": "Trends",
+  "at": [
+   611,
+   372
+  ]
+ },
+ {
+  "label": "Home loans",
+  "flags": "tap,sel",
+  "at": [
+   139,
+   483
+  ]
+ },
+ {
+  "label": "Home loans",
+  "at": [
+   138,
+   483
+  ]
+ },
+ {
+  "label": "Savings",
+  "flags": "tap",
+  "at": [
+   360,
+   483
+  ]
+ },
+ {
+  "label": "Savings",
+  "at": [
+   359,
+   483
+  ]
+ },
+ {
+  "label": "Term deposits",
+  "flags": "tap",
+  "at": [
+   582,
+   483
+  ]
+ },
+ {
+  "label": "Term deposits",
+  "at": [
+   582,
+   483
+  ]
+ },
+ {
+  "label": "Show 30-day movers",
+  "flags": "tap",
+  "at": [
+   360,
+   644
+  ]
+ },
+ {
+  "label": "30-day movers",
+  "at": [
+   328,
+   644
+  ]
+ },
+ {
+  "label": "Show Customer benefit",
+  "flags": "tap",
+  "at": [
+   360,
+   853
+  ]
+ },
+ {
+  "label": "Customer benefit",
+  "at": [
+   328,
+   853
+  ]
+ },
+ {
+  "label": "Recent movements",
+  "at": [
+   269,
+   1025
+  ]
+ },
+ {
+  "label": "17 Dec 2026",
+  "at": [
+   269,
+   1081
+  ]
+ },
+ {
+  "label": "Share",
+  "id": "market-changes-share",
+  "flags": "tap",
+  "at": [
+   605,
+   1049
+  ]
+ },
+ {
+  "label": "Share",
+  "at": [
+   631,
+   1050
+  ]
+ },
+ {
+  "label": "Last 7 days · 3 banks · ↑ 1 · ↓ 1 · Mixed 1",
+  "id": "market-pulse",
+  "at": [
+   360,
+   1169
+  ]
+ },
+ {
+  "label": "Daily movements · 11 Dec 2026 – 17 Dec 2026",
+  "at": [
+   360,
+   1249
+  ]
+ },
+ {
+  "label": "Daily movements",
+  "at": [
+   164,
+   1249
+  ]
+ },
+ {
+  "label": "11 Dec 2026 – 17 Dec 2026",
+  "at": [
+   490,
+   1249
+  ]
+ },
+ {
+  "label": "Distinct banks · 3",
+  "at": [
+   360,
+   1309
+  ]
+ },
+ {
+  "label": "Distinct banks",
+  "at": [
+   144,
+   1309
+  ]
+ },
+ {
+  "label": "3",
+  "at": [
+   654,
+   1309
+  ]
+ },
+ {
+  "label": "20 Nov 2026 – 26 Nov 2026 · Distinct banks · 4",
+  "id": "movement-week-0",
+  "flags": "tap",
+  "at": [
+   129,
+   1371
+  ]
+ },
+ {
+  "label": "20 Nov",
+  "at": [
+   129,
+   1378
+  ]
+ },
+ {
+  "label": "27 Nov 2026 – 3 Dec 2026 · Distinct banks · 2",
+  "id": "movement-week-1",
+  "flags": "tap",
+  "at": [
+   283,
+   1371
+  ]
+ },
+ {
+  "label": "27 Nov",
+  "at": [
+   284,
+   1378
+  ]
+ },
+ {
+  "label": "4 Dec 2026 – 10 Dec 2026 · Distinct banks · 6",
+  "id": "movement-week-2",
+  "flags": "tap",
+  "at": [
+   438,
+   1371
+  ]
+ },
+ {
+  "label": "4 Dec",
+  "at": [
+   438,
+   1378
+  ]
+ },
+ {
+  "label": "11 Dec 2026 – 17 Dec 2026 · Distinct banks · 3",
+  "id": "movement-week-3",
+  "flags": "tap,sel",
+  "at": [
+   592,
+   1371
+  ]
+ },
+ {
+  "label": "11 Dec",
+  "at": [
+   593,
+   1378
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap,sel",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "sel",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]

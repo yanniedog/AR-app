@@ -1,0 +1,8 @@
+https://www.rba.gov.au/statistics/tables/csv/f17-forward-rates.csv | 200 1.480631s 548646B | curl-exit=0
+https://www.rba.gov.au/statistics/tables/csv/j1-cash-rate.csv | 200 0.435099s 22349B | curl-exit=0
+https://www.rba.gov.au/statistics/tables/csv/f1-data.csv | 200 1.354059s 310972B | curl-exit=0
+https://www.rba.gov.au/statistics/tables/csv/g1-data.csv | 200 0.575686s 39998B | curl-exit=0
+https://www.rba.gov.au/statistics/tables/csv/g3-data.csv | 200 0.355739s 16902B | curl-exit=0
+https://www.rba.gov.au/statistics/tables/csv/h4-data.csv | 200 0.300307s 19244B | curl-exit=0
+https://www.rba.gov.au/statistics/tables/csv/h5-data.csv | 200 0.267146s 73284B | curl-exit=0
+https://data.api.abs.gov.au/rest/data/ABS,CPI,2.0.0/3.10001.10.50.M | 200 0.540774s 1141B | curl-exit=0
