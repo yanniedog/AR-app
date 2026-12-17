@@ -122,7 +122,6 @@ jobs:
           name: paired-apk-base-${{ github.run_attempt }}
           path: mobile/android/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
-          retention-days: 7
 
   savings-census:
     needs: inputs

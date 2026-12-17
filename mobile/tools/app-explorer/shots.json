@@ -3,7 +3,15 @@
     "name": "browse",
     "open": "/browse",
     "scroll": 0,
-    "why": "Check the portrait Rates screen after rotation. Check that the first quote stays under the same tap as the rate range finishes loading, including at larger text sizes. Inspect the full-width verified range and distribution above the first result. On tap check the expanded range, exclusion counts, middle half of the distribution, median and selectable groups. Search and filters must sit above full-width rows with lender, price and save controls visible. Verify a failed details load shows Rates unavailable and Retry without an Updating label. Check the home rates list, incl. early first page after eligibility is ready, then the settled page (rows must not shift); stacked product rows sit 8 dp apart; Fixed and Variable mortgage labels use distinct readable rose and olive text; Mortgage, Savings and TD result cards omit unresolved-condition triangles and the Mortgage header omits the eligibility warning; each Rates row shows the full calendar date without repeating the header wording and keeps the spoken observation fact; the Rates header alone shows payload status chips (Partial/Stale/Cached/Sample/Offline when applicable) so dense rows do not advertise coverage gaps; mortgage estimates show the repayment basis and P&I term beside the amount, with P&I and Interest only in dedicated cyan and lavender label colours respectively (check both appear, neither reuses blue action or amber warning colours, and the amount and term stay neutral; a selected P&I filter must exclude every interest-only row, including eligibility-unverified rows, while results update); Moved toolbar control shows a count badge when exact_rate_moves are newer than the device last-visit run_date and toggles a since-last-visit filter (facts only); Sort includes Recent move (exact move |bps| then newest observed day); Changes beside the observation date opens Market; TD term and payment frequency, and recovery of saved Savings matches after resetting an empty search, are checked in the real-use session; the Availability selector stays at the top as filter groups load and closing a temporary filter draft must not reopen the search keyboard (measured in both rollback captures)"
+    "why": "Enter a bank name before download completes and check that the keyboard, query and chosen section survive first results and background details. Check the portrait Rates screen after rotation. Check that the first quote stays under the same tap as the rate range finishes loading, including at larger text sizes. Inspect the full-width verified range and distribution above the first result. On tap check the expanded range, exclusion counts, middle half of the distribution, median and selectable groups. Search and filters must sit above full-width rows with lender, price and save controls visible. Verify a failed details load shows Rates unavailable and Retry without an Updating label. Check the home rates list, incl. early first page after eligibility is ready, then the settled page (rows must not shift); stacked product rows sit 8 dp apart; Fixed and Variable mortgage labels use distinct readable rose and olive text; Mortgage, Savings and TD result cards omit unresolved-condition triangles and the Mortgage header omits the eligibility warning; each Rates row shows the full calendar date without repeating the header wording and keeps the spoken observation fact; the Rates header alone shows payload status chips (Partial/Stale/Cached/Sample/Offline when applicable) so dense rows do not advertise coverage gaps; mortgage estimates show the repayment basis and P&I term beside the amount, with P&I and Interest only in dedicated cyan and lavender label colours respectively (check both appear, neither reuses blue action or amber warning colours, and the amount and term stay neutral; a selected P&I filter must exclude every interest-only row, including eligibility-unverified rows, while results update); Moved toolbar control shows a count badge when exact_rate_moves are newer than the device last-visit run_date and toggles a since-last-visit filter (facts only); Sort includes Recent move (exact move |bps| then newest observed day); Changes beside the observation date opens Market; TD term and payment frequency, and recovery of saved Savings matches after resetting an empty search, are checked in the real-use session; the Availability selector stays at the top as filter groups load and closing a temporary filter draft must not reopen the search keyboard (measured in both rollback captures)"
+  },
+  {
+    "name": "save-alert",
+    "open": "/browse",
+    "tapContains": "Save,",
+    "visibleText": "Enable alerts",
+    "scroll": 0,
+    "why": "Rates-row Save is an explicit \u226548 dp target with a 24 dp star; first successful Save with alerts off shows the Enable alerts dialog (provider \u00b7 product facts; Not now / Alerts on). This successful first Save supplies the first of the two exact Saved fixture offers. Retires prior bank-rates slot to keep the 20-shot capture budget."
   },
   {
     "name": "watchlist",
@@ -14,7 +22,7 @@
     ],
     "visibleAction": "Done",
     "scroll": 0,
-    "why": "Check the Monthly bonus and Switch accounts controls, transfer settlement timeline, no-transfer outcome, month selection and net break-even on the costs chart. Check the entered and matched rate bars, category counts and section selection. Check that Saved shows the exact offers and only rates matching the balance remain selectable. Compare changes to Done and selected rows stay stable. The two-rate comparison journey must then show both quotes together, a common scale only for the same metric, aligned differences, fractional LVR bands and publication metadata."
+    "why": "Check the Monthly bonus and Switch accounts controls, transfer settlement timeline, no-transfer outcome, month selection and net break-even on the costs chart. Check the entered and matched rate bars, category counts and section selection. Check that Saved shows two exact offers after the first-save prompt and one additional Save and only rates matching the balance remain selectable. Compare changes to Done and selected rows stay stable. The two-rate comparison journey must then show both quotes together, a common scale only for the same metric, aligned differences, fractional LVR bands and publication metadata."
   },
   {
     "name": "research-policy-path",
@@ -36,21 +44,13 @@
     "name": "published-savings",
     "open": "/catalogue?view=tiers&section=Savings",
     "scroll": 0,
-    "why": "Verify the first Savings rates page shows product names, banks, advertised rates and tier conditions; the Rates All published products count includes ready public-only Savings members with a Public products entry when present. The paired ordinary-phone product detail capture compares each rate requiring more than three significant digits with its exact source tier."
+    "why": "Verify the first Savings rates page shows product names, banks, advertised rates, tier conditions and unverified eligibility groups where present; the Rates All published products count includes ready public-only Savings members with a Public products entry when present. The paired ordinary-phone product detail capture compares each rate requiring more than three significant digits with its exact source tier."
   },
   {
     "name": "published-td",
     "open": "/catalogue?view=published&section=TD",
     "scroll": 0,
     "why": "TD All published products opens the published catalogue (not unlisted LegacyRates); verify product rows, term/payment facts on a selected tier, and that the Rates catalogue entry destination matches the counted inventory. Retires prior trends slot to keep the 20-shot capture budget."
-  },
-  {
-    "name": "save-alert",
-    "open": "/browse",
-    "tapContains": "Save,",
-    "visibleAction": "Enable alerts",
-    "scroll": 0,
-    "why": "Rates-row Save is an explicit \u226548 dp target with a 24 dp star; first successful Save with alerts off shows the Enable alerts dialog (provider \u00b7 product facts; Not now / Alerts on). Retires prior bank-rates slot to keep the 20-shot capture budget."
   },
   {
     "name": "filtered-lender-mortgages",
@@ -62,13 +62,14 @@
     "name": "projections",
     "open": "/projections",
     "scroll": 1,
+    "visibleText": "Regular repayment",
     "why": "Check Rate check entered and payable rate bars, monthly and annual differences, and expanding three matches before switching to Projection. Mortgage projection inputs: the route crawl captures Current interest rate and Current loan balance separately; this scrolled shot verifies Years remaining, Variable/Fixed and Regular repayment are separate from their next controls, with 48 dp targets, no premature validation on a blank fixed period, and no overlapping private input touch areas"
   },
   {
     "name": "product-facts",
     "open": "/product/Traditional%20Credit%20Union%7CTCU001%7CTRANS_AND_SAVINGS_ACCOUNTS%7CS1%20Everyday%20Account?ri=2",
     "scroll": 1,
-    "why": "Inspect the selectable evidence map, unavailable sources and bonus requirements where present. Check the selected Savings rate, CDR and brochure balance thresholds and verification status. Also check the product attribute stack: expand Fees/Features/Eligibility/Constraints with heading counts, residual Product facts only for non-attribute kinds, and linked source rows without duplicate fee/feature surfaces."
+    "why": "Inspect the selectable evidence map, unavailable sources and bonus requirements where present. Check the unverified eligibility group against the rate card, the selected Savings rate, CDR and brochure balance thresholds and verification status. Also check the product attribute stack: expand Fees/Features/Eligibility/Constraints with heading counts, residual Product facts only for non-attribute kinds, and linked source rows without duplicate fee/feature surfaces."
   },
   {
     "name": "rba",
@@ -81,7 +82,7 @@
     "open": "/market",
     "scroll": 0,
     "visibleText": "Bank response",
-    "why": "Check the seven calendar slots and selected date, including missing days and partial observations. Check the dated cash-rate step chart, signed mover columns about zero, one selected bank with its median, and the seven-day bank mix. Market home shows the dated cash rate and next decision status, primary Bank response beside Bank behaviour when space permits, Bank rates, RBA and Trends. Verify the selected 30-day mover shows its full name, matching artwork, dated change, median and signed basis points. Switch columns repeatedly with animations enabled and check the selected bank’s name and figures stay at full contrast. A failed eligibility download shows Movements unavailable and Retry. During the real-use session check Customer benefit ranks and the three-row preview, then the two-row Recent movements preview, the Moved count for a complete ledger since last visit, and the seven-day Share action."
+    "why": "On clean launch, select a section and tap Search rates while the core loads. Check the seven calendar slots and selected date, including missing days and partial observations. Check the dated cash-rate step chart, signed mover columns about zero, one selected bank with its median, and the seven-day bank mix. Market home shows the dated cash rate and next decision status, primary Bank response beside Bank behaviour when space permits, Bank rates, RBA and Trends. Verify the selected 30-day mover shows its full name, matching artwork, dated change, median and signed basis points. Switch columns repeatedly with animations enabled and check the selected bank’s name and figures stay at full contrast. A failed eligibility download shows Movements unavailable and Retry. During the real-use session check Customer benefit ranks and the three-row preview, then the two-row Recent movements preview, the Moved count for a complete ledger since last visit, and the seven-day Share action."
   },
   {
     "name": "rba-response",
