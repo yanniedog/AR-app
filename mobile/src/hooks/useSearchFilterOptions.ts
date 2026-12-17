@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import {
   EMPTY_SEARCH_FILTER_OPTIONS,
@@ -15,6 +15,7 @@ interface FacetSnapshot {
   rows: RateRow[]; details: Record<string, ProductDetail> | null | undefined;
   section: SectionKey; revision: number; mandatoryRevision: number; attempt: number;
   options: SearchFilterOptions | null; error: UiCopy | null;
+  primary?: Pick<SearchFilterOptions, 'groups' | 'providers'>;
 }
 const reusable: FacetSnapshot[] = [];
 const sameRows = (a: readonly RateRow[], b: readonly RateRow[]) =>
@@ -44,11 +45,20 @@ export function useSearchFilterOptions(
   const warmed = useRef(false);
   const mandatoryRevision = getMandatoryEligibilityRevision();
   const [stored, setSnapshot] = useState<FacetSnapshot | null>(null);
-  const matches = (value: FacetSnapshot) => sameRows(value.rows, rows) && value.details === details &&
-    value.section === section && value.revision === revision && value.mandatoryRevision === mandatoryRevision;
+  const sameScope = (value: FacetSnapshot) => value.section === section && value.revision === revision &&
+    value.mandatoryRevision === mandatoryRevision && sameRows(value.rows, rows);
+  const matches = (value: FacetSnapshot) => value.details === details && sameScope(value);
   const snapshot: FacetSnapshot | null = stored && matches(stored) && stored.attempt === attempt ? stored
     : attempt === 0 ? reusable.find(matches) ?? null : null;
   const ready = snapshot?.options != null;
+  // The criteria sidecar can replace the detail lookup part-way through a
+  // draft. Keep only the unchanged row groups during that second pass.
+  // Lender targets sit below the incoming detail groups and must wait.
+  const basic = enabled && !ready && stored && stored.attempt === attempt && !stored.error && sameScope(stored)
+    ? stored.primary ?? stored.options : null;
+  const primary = useMemo(() => basic
+    ? { ...EMPTY_SEARCH_FILTER_OPTIONS, groups: basic.groups }
+    : EMPTY_SEARCH_FILTER_OPTIONS, [basic]);
   useEffect(() => {
     if (!enabled || ready) return;
     let cancelled = false;
@@ -57,7 +67,13 @@ export function useSearchFilterOptions(
     // not re-add a 300ms navigation wait on top of cooperative pricing.
     const schedule = warmed.current ? scheduleAfterInteractions : ((work: () => void) => scheduleAfterNavigation(work, 100));
     const cancelNavigation = schedule(() => {
-      void prepareSearchFilterOptions(rows, details, section, { cancelled: stale }).then(options => {
+      void prepareSearchFilterOptions(rows, details, section, {
+        cancelled: stale,
+        onPrimary: first => {
+          if (!stale()) setSnapshot({ rows, details, section, revision, mandatoryRevision, attempt,
+            options: null, primary: first, error: null });
+        },
+      }).then(options => {
         if (!stale() && options) {
           warmed.current = true;
           const value = { rows, details, section, revision, mandatoryRevision, attempt, options, error: null };
@@ -73,6 +89,6 @@ export function useSearchFilterOptions(
     });
     return () => { cancelled = true; cancelNavigation(); };
   }, [rows, details, section, revision, mandatoryRevision, attempt, enabled, ready]);
-  return { ready, options: ready ? snapshot.options! : EMPTY_SEARCH_FILTER_OPTIONS,
+  return { ready, options: ready ? snapshot.options! : primary,
     error: snapshot?.error ?? null, retry };
 }

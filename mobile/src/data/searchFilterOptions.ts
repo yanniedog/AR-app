@@ -1,14 +1,14 @@
 import { rowRepaymentType } from './mortgageFacets';
 import type { ProductDetail, RateRow, SectionKey } from '../types';
 import { yieldToUi } from '../lib/yieldToUi';
-import { distinctEligibilityCriteria } from './eligibility';
+import { productEligibilityTypes } from './eligibility';
 import { getMandatoryEligibilityRevision, mandatoryEligibleRows } from './eligibilityGate';
-import { distinctAccountFeatures } from './features';
+import { productFeatureTypes } from './features';
 import { sortByDisplayLabel } from './format';
 import { compareLvrTiers } from './lvrTier';
 import {
   featureEvidenceScope,
-  publishedFactFilterOptions,
+  addPublishedFactOptions,
   type PublishedFactFilterOption,
 } from './productFacts';
 import type { Filters } from './selectors';
@@ -48,6 +48,8 @@ export async function prepareSearchFilterOptions(
   detailsProducts: Record<string, ProductDetail> | null | undefined,
   section: SectionKey,
   control: {
+    // Only row-derived groups and providers, after the last eligible row.
+    onPrimary?: (primary: Pick<SearchFilterOptions, 'groups' | 'providers'>) => void;
     cancelled?: () => boolean;
     yieldControl?: () => Promise<void>;
     now?: () => number;
@@ -63,18 +65,15 @@ export async function prepareSearchFilterOptions(
   const groups = searchFilterGroupsFor(section);
   const counts = groups.map(() => new Map<string, number>());
   const providers = new Set<string>();
-  const accountFeatures = new Set<string>();
-  const eligibilityCriteria = new Set<string>();
-  const publishedDetails = new Map<string, PublishedFactFilterOption>();
-  const seenScopes = new Set<string>();
-  const seenProducts = new Set<string>();
+  // Keep the exact eligible row references. Scanning the product facts for
+  // each group would delay Fixed, Variable and the other row-only choices.
+  const eligible: RateRow[] = [];
   let sliceStarted = now();
   for (let offset = 0; offset < rows.length; offset += 16) {
     if (cancelled()) return null;
     const batch = mandatoryEligibleRows(rows.slice(offset, offset + 16));
-    const scopedRows: RateRow[] = [];
-    const productRows: RateRow[] = [];
     for (const row of batch) {
+      if (detailsProducts) eligible.push(row);
       if (row.provider) providers.add(row.provider);
       groups.forEach((group, index) => {
         const raw = group.key === 'repaymentTypes' ? rowRepaymentType(row) : row[group.field];
@@ -82,24 +81,7 @@ export async function prepareSearchFilterOptions(
         const key = String(raw);
         counts[index].set(key, (counts[index].get(key) ?? 0) + 1);
       });
-      if (!detailsProducts) continue;
-      const scopeKey = JSON.stringify(featureEvidenceScope(row.product_key, row, section));
-      if (!seenScopes.has(scopeKey)) {
-        seenScopes.add(scopeKey);
-        scopedRows.push(row);
-      }
-      if (!seenProducts.has(row.product_key)) {
-        seenProducts.add(row.product_key);
-        productRows.push(row);
-      }
     }
-    for (const key of distinctAccountFeatures(scopedRows, detailsProducts, section)) accountFeatures.add(key);
-    for (const key of distinctEligibilityCriteria(productRows, detailsProducts)) eligibilityCriteria.add(key);
-    for (const option of publishedFactFilterOptions(scopedRows, detailsProducts, section)) {
-      if (!publishedDetails.has(option.id)) publishedDetails.set(option.id, option);
-    }
-    // Check every sixteen rows rather than every product fact; a slice cannot
-    // grow into the former whole-catalogue render burst on slower devices.
     if (now() - sliceStarted >= 8 && offset + 16 < rows.length) {
       await yieldControl();
       if (cancelled()) return null;
@@ -107,13 +89,53 @@ export async function prepareSearchFilterOptions(
     }
   }
   if (cancelled()) return null;
-  return {
+  const primary = {
     groups: groups.map((g, index) => {
       const options = [...counts[index]].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([key]) => key);
       if (g.field === 'lvr_tier') options.sort(compareLvrTiers);
       return { g, options };
     }).filter(({ options }) => options.length > 0),
     providers: sortByDisplayLabel([...providers], name => name),
+  };
+  if (!detailsProducts || !eligible.length) return { ...primary, accountFeatures: [], eligibilityCriteria: [], publishedDetails: [] };
+  if (control.onPrimary) {
+    control.onPrimary(primary);
+    await yieldControl();
+    if (cancelled()) return null;
+  }
+  const accountFeatures = new Set<string>();
+  const eligibilityCriteria = new Set<string>();
+  const publishedDetails = new Map<string, PublishedFactFilterOption>();
+  const seenScopes = new Set<string>();
+  const seenProducts = new Set<string>();
+  sliceStarted = now();
+  for (let offset = 0; offset < eligible.length; offset += 16) {
+    if (cancelled()) return null;
+    for (const row of eligible.slice(offset, offset + 16)) {
+      const scope = featureEvidenceScope(row.product_key, row, section);
+      const scopeKey = JSON.stringify(scope);
+      if (!seenScopes.has(scopeKey)) {
+        seenScopes.add(scopeKey);
+        const detail = detailsProducts[row.product_key];
+        for (const key of productFeatureTypes(detail, scope)) accountFeatures.add(key);
+        addPublishedFactOptions(publishedDetails, detail, scope);
+      }
+      if (!seenProducts.has(row.product_key)) {
+        seenProducts.add(row.product_key);
+        for (const key of productEligibilityTypes(detailsProducts[row.product_key])) eligibilityCriteria.add(key);
+      }
+    }
+    // Check every sixteen rows rather than every product fact; a slice cannot
+    // grow into the former whole-catalogue render burst on slower devices.
+    if (now() - sliceStarted >= 8 && offset + 16 < eligible.length) {
+      await yieldControl();
+      if (cancelled()) return null;
+      sliceStarted = now();
+    }
+  }
+  if (cancelled()) return null;
+  return {
+    ...primary,
     accountFeatures: sortByDisplayLabel([...accountFeatures]),
     eligibilityCriteria: sortByDisplayLabel([...eligibilityCriteria]),
     publishedDetails: [...publishedDetails.values()].sort((a, b) =>
