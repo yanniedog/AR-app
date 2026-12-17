@@ -1,0 +1,353 @@
+[
+ {
+  "label": "Rates",
+  "at": [
+   361,
+   149
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   673,
+   149
+  ]
+ },
+ {
+  "label": "Home loans",
+  "flags": "tap,sel",
+  "at": [
+   134,
+   277
+  ]
+ },
+ {
+  "label": "Home loans",
+  "at": [
+   133,
+   275
+  ]
+ },
+ {
+  "label": "Savings",
+  "flags": "tap",
+  "at": [
+   360,
+   277
+  ]
+ },
+ {
+  "label": "Savings",
+  "at": [
+   360,
+   275
+  ]
+ },
+ {
+  "label": "Term deposits",
+  "flags": "tap",
+  "at": [
+   587,
+   277
+  ]
+ },
+ {
+  "label": "Term deposits",
+  "at": [
+   586,
+   275
+  ]
+ },
+ {
+  "label": "Observed: 17 Dec 2026 · Partial",
+  "id": "rates-observation-header",
+  "at": [
+   277,
+   389
+  ]
+ },
+ {
+  "label": "Changes · Market",
+  "id": "rates-open-market-changes",
+  "flags": "tap",
+  "at": [
+   613,
+   389
+  ]
+ },
+ {
+  "label": "Changes",
+  "at": [
+   634,
+   389
+  ]
+ },
+ {
+  "label": "Search",
+  "flags": "tap",
+  "at": [
+   386,
+   511
+  ]
+ },
+ {
+  "label": "Temporary filters",
+  "flags": "tap",
+  "at": [
+   80,
+   633
+  ]
+ },
+ {
+  "label": "Filter",
+  "at": [
+   80,
+   655
+  ]
+ },
+ {
+  "label": "Sort",
+  "flags": "tap,off",
+  "at": [
+   203,
+   633
+  ]
+ },
+ {
+  "label": "Sort",
+  "at": [
+   203,
+   655
+  ]
+ },
+ {
+  "label": "Compare",
+  "flags": "tap,off",
+  "at": [
+   347,
+   633
+  ]
+ },
+ {
+  "label": "Compare",
+  "at": [
+   347,
+   655
+  ]
+ },
+ {
+  "label": "Lenders",
+  "flags": "tap",
+  "at": [
+   504,
+   633
+  ]
+ },
+ {
+  "label": "Lenders",
+  "at": [
+   504,
+   655
+  ]
+ },
+ {
+  "label": "Search actions",
+  "flags": "tap",
+  "at": [
+   640,
+   633
+  ]
+ },
+ {
+  "label": "More",
+  "at": [
+   640,
+   655
+  ]
+ },
+ {
+  "label": "312 products",
+  "at": [
+   360,
+   717
+  ]
+ },
+ {
+  "label": "Clear all filters",
+  "flags": "tap",
+  "at": [
+   360,
+   803
+  ]
+ },
+ {
+  "label": "Clear all filters",
+  "at": [
+   386,
+   803
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   1130
+  ]
+ },
+ {
+  "label": "100% Loan Offset, TheMutualBank, TRANS_AND_SAVINGS_ACCOUNTS, No listed rate",
+  "flags": "tap",
+  "at": [
+   360,
+   940
+  ]
+ },
+ {
+  "label": "100% Loan Offset",
+  "at": [
+   384,
+   900
+  ]
+ },
+ {
+  "label": "TRANS_AND_SAVINGS_ACCOUNTS",
+  "at": [
+   384,
+   940
+  ]
+ },
+ {
+  "label": "No listed rate",
+  "at": [
+   384,
+   980
+  ]
+ },
+ {
+  "label": "2 YEAR DISCOUNTED BASIC VARIABLE LOAN OWNER OCCUPIED P&I, Macarthur Credit Union LTD, RESIDENTIAL_MORTGAGES, No listed r",
+  "flags": "tap",
+  "at": [
+   360,
+   1084
+  ]
+ },
+ {
+  "label": "2 YEAR DISCOUNTED BASIC VARIABLE LOAN OWNER OCCUPIED P&I",
+  "at": [
+   384,
+   1044
+  ]
+ },
+ {
+  "label": "RESIDENTIAL_MORTGAGES",
+  "at": [
+   384,
+   1084
+  ]
+ },
+ {
+  "label": "No listed rate",
+  "at": [
+   384,
+   1124
+  ]
+ },
+ {
+  "label": "Alliance Savings Account, Judo Bank, TRANS_AND_SAVINGS_ACCOUNTS, No listed rate",
+  "flags": "tap",
+  "at": [
+   360,
+   1228
+  ]
+ },
+ {
+  "label": "Alliance Savings Account",
+  "at": [
+   384,
+   1188
+  ]
+ },
+ {
+  "label": "TRANS_AND_SAVINGS_ACCOUNTS",
+  "at": [
+   384,
+   1228
+  ]
+ },
+ {
+  "label": "No listed rate",
+  "at": [
+   384,
+   1268
+  ]
+ },
+ {
+  "label": "Allium Money Prem Inv Offset, Gateway Bank, TRANS_AND_SAVINGS_ACCOUNTS, No listed rate",
+  "flags": "tap",
+  "at": [
+   360,
+   1346
+  ]
+ },
+ {
+  "label": "Allium Money Prem Inv Offset",
+  "at": [
+   384,
+   1332
+  ]
+ },
+ {
+  "label": "TRANS_AND_SAVINGS_ACCOUNTS",
+  "at": [
+   384,
+   1372
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap,sel",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]

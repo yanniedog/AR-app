@@ -1,0 +1,271 @@
+[
+ {
+  "label": "Navigate up",
+  "flags": "tap",
+  "at": [
+   56,
+   141
+  ]
+ },
+ {
+  "label": "Bank behaviour",
+  "at": [
+   294,
+   141
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   640,
+   141
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   795
+  ]
+ },
+ {
+  "label": "Home loans",
+  "flags": "tap,sel",
+  "at": [
+   134,
+   293
+  ]
+ },
+ {
+  "label": "Home loans",
+  "at": [
+   133,
+   291
+  ]
+ },
+ {
+  "label": "Savings",
+  "flags": "tap",
+  "at": [
+   360,
+   293
+  ]
+ },
+ {
+  "label": "Savings",
+  "at": [
+   360,
+   291
+  ]
+ },
+ {
+  "label": "Term deposits",
+  "flags": "tap",
+  "at": [
+   587,
+   293
+  ]
+ },
+ {
+  "label": "Term deposits",
+  "at": [
+   586,
+   291
+  ]
+ },
+ {
+  "label": "RBA rises",
+  "flags": "tap",
+  "at": [
+   190,
+   413
+  ]
+ },
+ {
+  "label": "RBA rises",
+  "at": [
+   190,
+   411
+  ]
+ },
+ {
+  "label": "RBA cuts",
+  "flags": "tap,sel",
+  "at": [
+   530,
+   413
+  ]
+ },
+ {
+  "label": "RBA cuts",
+  "flags": "sel",
+  "at": [
+   530,
+   411
+  ]
+ },
+ {
+  "label": "All products",
+  "flags": "tap,sel",
+  "at": [
+   190,
+   533
+  ]
+ },
+ {
+  "label": "All products",
+  "at": [
+   190,
+   531
+  ]
+ },
+ {
+  "label": "Matching products",
+  "flags": "tap",
+  "at": [
+   530,
+   533
+  ]
+ },
+ {
+  "label": "Matching products",
+  "at": [
+   530,
+   531
+  ]
+ },
+ {
+  "label": "Lender announcements",
+  "at": [
+   360,
+   718
+  ]
+ },
+ {
+  "label": "RBA cut · 12 Aug 2025 · 25 bp",
+  "at": [
+   360,
+   786
+  ]
+ },
+ {
+  "label": "RBA decision",
+  "flags": "tap",
+  "at": [
+   360,
+   880
+  ]
+ },
+ {
+  "label": "RBA decision",
+  "at": [
+   360,
+   880
+  ]
+ },
+ {
+  "label": "ANZ · Variable home loans",
+  "at": [
+   360,
+   977
+  ]
+ },
+ {
+  "label": "Full · 25 bp · 10 days",
+  "at": [
+   360,
+   1034
+  ]
+ },
+ {
+  "label": "Effective date · 22 Aug 2025",
+  "at": [
+   360,
+   1087
+  ]
+ },
+ {
+  "label": "Lender announcement",
+  "flags": "tap",
+  "at": [
+   360,
+   1163
+  ]
+ },
+ {
+  "label": "Lender announcement",
+  "at": [
+   360,
+   1163
+  ]
+ },
+ {
+  "label": "CommBank · Variable home loans",
+  "at": [
+   360,
+   1260
+  ]
+ },
+ {
+  "label": "Full · 25 bp · 10 days",
+  "at": [
+   360,
+   1317
+  ]
+ },
+ {
+  "label": "Effective date · 22 Aug 2025",
+  "at": [
+   360,
+   1370
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap,sel",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "sel",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]

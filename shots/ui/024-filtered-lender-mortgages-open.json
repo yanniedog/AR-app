@@ -1,0 +1,304 @@
+[
+ {
+  "label": "Navigate up",
+  "flags": "tap",
+  "at": [
+   56,
+   141
+  ]
+ },
+ {
+  "label": "UniBank",
+  "at": [
+   225,
+   141
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   640,
+   141
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   795
+  ]
+ },
+ {
+  "label": "UniBank",
+  "at": [
+   60,
+   245
+  ]
+ },
+ {
+  "label": "Rate history · Advertised",
+  "at": [
+   258,
+   245
+  ]
+ },
+ {
+  "label": "Home loans",
+  "flags": "tap,sel",
+  "at": [
+   134,
+   333
+  ]
+ },
+ {
+  "label": "Home loans",
+  "at": [
+   133,
+   331
+  ]
+ },
+ {
+  "label": "Savings",
+  "flags": "tap",
+  "at": [
+   360,
+   333
+  ]
+ },
+ {
+  "label": "Savings",
+  "at": [
+   360,
+   331
+  ]
+ },
+ {
+  "label": "Term deposits",
+  "flags": "tap",
+  "at": [
+   587,
+   333
+  ]
+ },
+ {
+  "label": "Term deposits",
+  "at": [
+   586,
+   331
+  ]
+ },
+ {
+  "label": "No observations",
+  "at": [
+   360,
+   526
+  ]
+ },
+ {
+  "label": "Unknown",
+  "at": [
+   360,
+   699
+  ]
+ },
+ {
+  "label": "Min",
+  "at": [
+   108,
+   739
+  ]
+ },
+ {
+  "label": "Max",
+  "at": [
+   276,
+   739
+  ]
+ },
+ {
+  "label": "Mean",
+  "at": [
+   444,
+   739
+  ]
+ },
+ {
+  "label": "Median",
+  "at": [
+   612,
+   739
+  ]
+ },
+ {
+  "label": "Unknown",
+  "at": [
+   108,
+   779
+  ]
+ },
+ {
+  "label": "Unknown",
+  "at": [
+   276,
+   779
+  ]
+ },
+ {
+  "label": "Unknown",
+  "at": [
+   444,
+   779
+  ]
+ },
+ {
+  "label": "Unknown",
+  "at": [
+   612,
+   779
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   274,
+   869
+  ]
+ },
+ {
+  "label": "Purpose · All",
+  "flags": "tap",
+  "at": [
+   134,
+   863
+  ]
+ },
+ {
+  "label": "Purpose · All",
+  "at": [
+   134,
+   863
+  ]
+ },
+ {
+  "label": "Repayment · All",
+  "flags": "tap",
+  "at": [
+   369,
+   863
+  ]
+ },
+ {
+  "label": "Repayment · All",
+  "at": [
+   369,
+   863
+  ]
+ },
+ {
+  "label": "Rate type · All",
+  "flags": "tap",
+  "at": [
+   508,
+   863
+  ]
+ },
+ {
+  "label": "Rate type · All",
+  "at": [
+   520,
+   863
+  ]
+ },
+ {
+  "label": "Carousel",
+  "flags": "tap",
+  "at": [
+   610,
+   869
+  ]
+ },
+ {
+  "label": "Carousel",
+  "at": [
+   610,
+   869
+  ]
+ },
+ {
+  "label": "No matching products",
+  "at": [
+   360,
+   1183
+  ]
+ },
+ {
+  "label": "All published products · 16",
+  "at": [
+   360,
+   1323
+  ]
+ },
+ {
+  "label": "Include non-standard",
+  "flags": "tap",
+  "at": [
+   360,
+   1368
+  ]
+ },
+ {
+  "label": "Include non-standard",
+  "at": [
+   360,
+   1382
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap,sel",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]

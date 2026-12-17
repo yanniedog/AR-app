@@ -1,0 +1,334 @@
+[
+ {
+  "label": "Verified · 1.0.565",
+  "at": [
+   384,
+   117
+  ]
+ },
+ {
+  "label": "Install verified update",
+  "flags": "tap",
+  "at": [
+   304,
+   201
+  ]
+ },
+ {
+  "label": "Install",
+  "at": [
+   304,
+   201
+  ]
+ },
+ {
+  "label": "Dismiss update banner",
+  "flags": "tap",
+  "at": [
+   644,
+   201
+  ]
+ },
+ {
+  "label": "Back",
+  "flags": "tap",
+  "at": [
+   70,
+   331
+  ]
+ },
+ {
+  "label": "ANZ",
+  "at": [
+   191,
+   331
+  ]
+ },
+ {
+  "label": "Share",
+  "flags": "tap",
+  "at": [
+   572,
+   331
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   672,
+   331
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   894
+  ]
+ },
+ {
+  "label": "Hide Rate details",
+  "flags": "tap",
+  "at": [
+   360,
+   421
+  ]
+ },
+ {
+  "label": "Rate details",
+  "at": [
+   328,
+   401
+  ]
+ },
+ {
+  "label": "Rate type",
+  "at": [
+   164,
+   482
+  ]
+ },
+ {
+  "label": "Fixed",
+  "at": [
+   504,
+   482
+  ]
+ },
+ {
+  "label": "Term",
+  "at": [
+   164,
+   534
+  ]
+ },
+ {
+  "label": "2 mo",
+  "at": [
+   504,
+   534
+  ]
+ },
+ {
+  "label": "Balance",
+  "at": [
+   164,
+   586
+  ]
+ },
+ {
+  "label": "Unknown",
+  "at": [
+   504,
+   586
+  ]
+ },
+ {
+  "label": "Interest paid",
+  "at": [
+   164,
+   638
+  ]
+ },
+ {
+  "label": "Monthly",
+  "at": [
+   504,
+   638
+  ]
+ },
+ {
+  "label": "Availability",
+  "at": [
+   164,
+   690
+  ]
+ },
+ {
+  "label": "Eligibility unverified",
+  "at": [
+   504,
+   690
+  ]
+ },
+ {
+  "label": "Eligibility",
+  "at": [
+   164,
+   742
+  ]
+ },
+ {
+  "label": "Published · 4",
+  "at": [
+   504,
+   742
+  ]
+ },
+ {
+  "label": "Evidence coverage · 5 / 6",
+  "at": [
+   360,
+   918
+  ]
+ },
+ {
+  "label": "Evidence coverage",
+  "at": [
+   149,
+   918
+  ]
+ },
+ {
+  "label": "5 / 6",
+  "at": [
+   660,
+   918
+  ]
+ },
+ {
+  "label": "Eligibility · Observed",
+  "flags": "tap",
+  "at": [
+   84,
+   1002
+  ]
+ },
+ {
+  "label": "Constraints · Observed",
+  "flags": "tap",
+  "at": [
+   194,
+   1002
+  ]
+ },
+ {
+  "label": "Fees · Observed",
+  "flags": "tap",
+  "at": [
+   305,
+   1002
+  ]
+ },
+ {
+  "label": "Terms link · Missing evidence",
+  "flags": "tap,sel",
+  "at": [
+   416,
+   1002
+  ]
+ },
+ {
+  "label": "Pricing link · Observed",
+  "flags": "tap",
+  "at": [
+   526,
+   1002
+  ]
+ },
+ {
+  "label": "Features · Observed",
+  "flags": "tap",
+  "at": [
+   637,
+   1002
+  ]
+ },
+ {
+  "label": "Terms link · Missing evidence",
+  "at": [
+   360,
+   1086
+  ]
+ },
+ {
+  "label": "Eligibility unverified",
+  "at": [
+   360,
+   1198
+  ]
+ },
+ {
+  "label": "Conditions",
+  "at": [
+   360,
+   1286
+  ]
+ },
+ {
+  "label": "Conditions",
+  "at": [
+   164,
+   1338
+  ]
+ },
+ {
+  "label": "Unverified",
+  "at": [
+   504,
+   1338
+  ]
+ },
+ {
+  "label": "Eligibility",
+  "at": [
+   164,
+   1381
+  ]
+ },
+ {
+  "label": "Unassessed",
+  "at": [
+   504,
+   1381
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap,sel",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "sel",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]
