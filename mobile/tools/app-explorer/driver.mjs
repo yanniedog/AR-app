@@ -10,6 +10,7 @@ import { computeVerdict, renderOutcome, renderSessionCoverage } from './session-
 import { auditCompletion, auditCoverageLine, auditOutcomeLine, decodeAuditExport, sourceDuplicateCount, MAX_ENVELOPE_BYTES } from './audit-export.mjs';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
+import { observeSaveAlert, saveAlertEvidence, shotSaveIdentity } from './shot-evidence.mjs';
 
 /** The finished report also displays ratios, such as rendered route coverage. */
 export function auditScreenState(labels) {
@@ -274,6 +275,9 @@ const bodyLabelled = nodes => bodyOf(nodes).filter(n => n.text || n.desc).length
 /** Real content, not chrome: several labelled items, or many nodes when it is mostly graphic. */
 const contentful = nodes => { const body = bodyOf(nodes); return !errorStateOf(nodes) && (body.filter(n => n.text || n.desc).length >= 6 || body.length >= 14); };
 const isBlank = nodes => nodes.length > 0 && bodyLabelled(nodes) < 2 && bodyOf(nodes).length < 5;
+// A modal can leave only its empty containers in several consecutive dumps.
+// Continue within the original deadline. A blank final sample still fails.
+export const canSettleHierarchy = nodes => nodes.length > 0 && !isBlank(nodes);
 /** A healthy body that exposes no accessibility scroll action cannot react to a swipe. */
 export const nonScrollableContent = nodes => contentful(nodes) && !bodyOf(nodes).some(n => n.scrollable);
 
@@ -330,6 +334,52 @@ function shiftedBetween(prevNodes, nodes) {
  * Explicit back actions finish when a usable hierarchy confirms the requested
  * destination without a loading indicator. Other actions wait for stability.
  */
+function mergeLoadingEvidence(target, source) {
+  if (Number.isFinite(source?.maxLoadingMs) && source.maxLoadingMs > (target.maxLoadingMs || 0)) {
+    target.maxLoadingMs = source.maxLoadingMs;
+    if (source.loadingObservedLowerBoundMs == null) delete target.loadingObservedLowerBoundMs;
+    else target.loadingObservedLowerBoundMs = source.loadingObservedLowerBoundMs;
+  }
+  if (Number.isFinite(source?.loadingUnverifiedMs) && source.loadingUnverifiedMs > (target.loadingUnverifiedMs || 0)) {
+    target.loadingUnverifiedMs = source.loadingUnverifiedMs;
+  }
+}
+
+export function createLoadingSamples() {
+  const best = { maxLoadingMs: 0, loadingObservedLowerBoundMs: 0, loadingUnverifiedMs: 0 };
+  let first = null;
+  let span = 0;
+  let uncertain = null;
+  function observe(end) {
+    mergeLoadingEvidence(best, { maxLoadingMs: end - first, loadingObservedLowerBoundMs: span });
+  }
+  return {
+    sample(kind, start, end) {
+      if (kind === 'loading') {
+        first ??= end;
+        // Acquisition time cannot establish when the hierarchy was observed.
+        span = Math.max(span, start - first);
+        observe(end);
+        return;
+      }
+      if (kind === 'clear') {
+        if (first != null) observe(end);
+        if (uncertain != null) best.loadingUnverifiedMs = Math.max(best.loadingUnverifiedMs, end - uncertain);
+        uncertain = null;
+      } else {
+        // Failed captures and system dialogs interrupt the verified sequence.
+        uncertain ??= first;
+      }
+      first = null;
+      span = 0;
+    },
+    metrics(now) {
+      return { ...best, loadingUnverifiedMs: uncertain == null ? best.loadingUnverifiedMs
+        : Math.max(best.loadingUnverifiedMs, now - uncertain) };
+    },
+  };
+}
+
 async function settle(timeoutMs, since = Date.now(), before = null, { scrolling = false, until } = {}) {
   const start = since;
   const deadline = start + timeoutMs;
@@ -340,11 +390,7 @@ async function settle(timeoutMs, since = Date.now(), before = null, { scrolling 
   let responseMs = null;
   let responseLowerBoundMs = 0;
   let firstContentMs = null;
-  let loadStart = null;
-  let lastObservedLoadingAt = null;
-  let maxLoadingMs = 0;
-  let unverifiedLoadStart = null;
-  let loadingUnverifiedMs = 0;
+  const loadingSamples = createLoadingSamples();
   let shifts = 0;
   let dumps = 0;
   let dumpTotal = 0;
@@ -352,14 +398,11 @@ async function settle(timeoutMs, since = Date.now(), before = null, { scrolling 
   let latestDumpUsable = false;
   let finalBackSample = false;
   const metrics = () => {
-    if (loadStart != null) maxLoadingMs = Math.max(maxLoadingMs, lastObservedLoadingAt - loadStart);
     return {
       responseMs,
       responseLowerBoundMs,
       firstContentMs,
-      maxLoadingMs,
-      loadingUnverifiedMs: unverifiedLoadStart == null ? loadingUnverifiedMs
-        : Math.max(loadingUnverifiedMs, Date.now() - unverifiedLoadStart),
+      ...loadingSamples.metrics(Date.now()),
       shifts,
       blank: latestDumpUsable && isBlank(last.nodes),
       errorState: latestDumpUsable ? errorStateOf(last.nodes) : null,
@@ -376,18 +419,13 @@ async function settle(timeoutMs, since = Date.now(), before = null, { scrolling 
     const late = dumpStarted >= deadline;
     if (late) finalBackSample = true;
     const sample = await dumpUi(until ? (late ? dumpStarted + 5000 : deadline) : undefined);
+    const dumpFinished = Date.now();
     dumps += 1;
-    dumpTotal += Date.now() - dumpStarted;
+    dumpTotal += dumpFinished - dumpStarted;
     latestDumpUsable = Boolean(sample.xml && sample.nodes.length);
     if (!latestDumpUsable) {
       failedDumps += 1;
-      if (loadStart != null) {
-        maxLoadingMs = Math.max(maxLoadingMs, lastObservedLoadingAt - loadStart);
-        // The spinner may continue through a failed capture. Only a usable,
-        // non-loading hierarchy closes the period that could not be verified.
-        unverifiedLoadStart ??= loadStart;
-        loadStart = null;
-      }
+      loadingSamples.sample('failed', dumpStarted, dumpFinished);
       prev = null;
       stableSince = null;
       if (!late) await sleep(150);
@@ -396,6 +434,7 @@ async function settle(timeoutMs, since = Date.now(), before = null, { scrolling 
     const prevNodes = last.nodes;
     last = sample;
     if (dismissSystemDialog(last.nodes)) {
+      loadingSamples.sample('dialog', dumpStarted, dumpFinished);
       prev = null;
       await sleep(800);
       continue;
@@ -411,25 +450,13 @@ async function settle(timeoutMs, since = Date.now(), before = null, { scrolling 
     }
     if (changed && firstContentMs == null && contentful(last.nodes)) firstContentMs = Date.now() - start;
     else if (!scrolling && firstContentMs != null && prevNodes.length && fp !== prev && shiftedBetween(prevNodes, last.nodes) > 0) shifts += 1;
-    if (loading) {
-      lastObservedLoadingAt = Date.now();
-      loadStart ??= lastObservedLoadingAt;
-    } else {
-      if (loadStart != null) {
-        maxLoadingMs = Math.max(maxLoadingMs, Date.now() - loadStart);
-        loadStart = null;
-      }
-      if (unverifiedLoadStart != null) {
-        loadingUnverifiedMs = Math.max(loadingUnverifiedMs, Date.now() - unverifiedLoadStart);
-        unverifiedLoadStart = null;
-      }
-    }
+    loadingSamples.sample(loading ? 'loading' : 'clear', dumpStarted, dumpFinished);
     if (fp !== prev) firstSeen = dumpStarted;
     if (until && !loading && until(last.nodes)) {
       responseMs ??= Date.now() - start;
       return { ...last, settleMs: Math.max(0, firstSeen - start), timedOut: false, ...metrics() };
     }
-    if (fp === prev && !loading && last.nodes.length > 0) {
+    if (fp === prev && !loading && canSettleHierarchy(last.nodes)) {
       stableSince ??= Date.now();
       if (!until && Date.now() - stableSince >= 600) {
         return { ...last, settleMs: Math.max(0, firstSeen - start), timedOut: false, ...metrics() };
@@ -612,9 +639,7 @@ export function combineBoundaryProbeResults(...probes) {
   for (const probe of probes) {
     if (probe?.blank) final.blank = true;
     if (probe?.timedOut) final.timedOut = true;
-    for (const key of ['maxLoadingMs', 'loadingUnverifiedMs']) {
-      if (Number.isFinite(probe?.[key]) && probe[key] > (final[key] || 0)) final[key] = probe[key];
-    }
+    mergeLoadingEvidence(final, probe);
     if (probe?.errorState && !final.errorState) final.errorState = probe.errorState;
   }
   return final;
@@ -624,9 +649,7 @@ export function applyBoundaryProbeEvidence(record, probe, beforePid, afterPid) {
   record.alive = processSurvivedBoundaryProbe(beforePid, afterPid);
   if (probe?.blank) record.blank = true;
   if (probe?.timedOut) record.settleTimedOut = true;
-  for (const key of ['maxLoadingMs', 'loadingUnverifiedMs']) {
-    if (Number.isFinite(probe?.[key]) && probe[key] > (record[key] || 0)) record[key] = probe[key];
-  }
+  mergeLoadingEvidence(record, probe);
   if (probe?.errorState) record.errorState = probe.errorState;
   return record;
 }
@@ -744,6 +767,7 @@ export class Explorer {
       responseLowerBoundMs: settled.responseLowerBoundMs ?? undefined,
       firstContentMs: settled.firstContentMs ?? undefined,
       maxLoadingMs: settled.maxLoadingMs || undefined,
+      loadingObservedLowerBoundMs: settled.loadingObservedLowerBoundMs,
       loadingUnverifiedMs: settled.loadingUnverifiedMs || undefined,
       blank: settled.blank || undefined,
       waitedMs: settled.waitedMs,
@@ -1173,11 +1197,45 @@ export class Explorer {
       if (!step.expectedRouteHeader) await this.postconditions(step, rec);
       return rec;
     }
+    if (step.dismissSaveAlert === true) {
+      // The alert is gated by asynchronous storage, so a single usable
+      // hierarchy does not prove that an optional prompt is absent. Allow
+      // five seconds for it to appear, plus time for the final hierarchy.
+      const evidence = await observeSaveAlert(async deadline => (await dumpUi(deadline)).nodes, this.size);
+      if (evidence.systemDialog) return this.record(label, { error: 'system dialog obscures first-save prompt' });
+      if (!evidence.available) return this.record(label, { error: 'UI unavailable while checking first-save prompt' });
+      if (!evidence.title) {
+        if (step.optional && !evidence.nativeDialog) {
+          const rec = await this.record(label, { skipped: 'first-save prompt absent after grace period' }, undefined, Date.now(), undefined, { passive: true });
+          const final = saveAlertEvidence(this.current.nodes, this.size);
+          if (!final.available || final.nativeDialog) {
+            delete rec.skipped;
+            rec.error ??= 'first-save prompt absence not verified in final capture';
+          }
+          return rec;
+        }
+        return this.record(label, { error: 'expected first-save prompt not found' });
+      }
+      if (!evidence.notNow) return this.record(label, { error: 'first-save Not now action unavailable' });
+      const t0 = Date.now();
+      sh(`input tap ${centre(evidence.notNow).join(' ')}`);
+      const cleared = nodes => {
+        const next = saveAlertEvidence(nodes, this.size);
+        return next.available && !next.nativeDialog;
+      };
+      const rec = await this.record(label, {}, undefined, t0, cleared);
+      if (!cleared(this.current.nodes)) rec.error ??= 'first-save prompt dismissal not verified';
+      return rec;
+    }
     if (step.tap || step.longPress) {
       const sel = step.tap || step.longPress;
       const node = (step.scroll ? await this.scrollUntil(sel, 8, step.scrollFraction) : null) || await this.find(sel, step.timeout ?? 8000);
       // An optional step covers UI that only some products render, such as legacy disclosure groups.
       if (!node) return this.record(label, step.optional ? { skipped: `absent: ${JSON.stringify(sel)}` } : { error: `not found: ${JSON.stringify(sel)}` });
+      const savedOfferId = step.saveFixture ? shotSaveIdentity(node, this.current.nodes, this.size) : null;
+      if (step.saveFixture && (!savedOfferId || saveAlertEvidence(this.current.nodes, this.size).nativeDialog)) {
+        return this.record(label, { error: 'exact unsaved rate control not verified' });
+      }
       const [x, y] = centre(node);
       const t0 = Date.now();
       // When the step names a destination, settle on that landing — not on a
@@ -1227,7 +1285,7 @@ export class Explorer {
         this.captureBlocked = false;
         return this.record(label, { nativeShareEvidence: evidence, responseMs, error }, undefined, Date.now(), undefined, { passive: true });
       }
-      let rec = await this.record(label, { tapped: node.text || node.desc || node.id, at: [x, y] }, settleTimeout, t0, until);
+      let rec = await this.record(label, { tapped: node.text || node.desc || node.id, at: [x, y], ...(savedOfferId ? { savedOfferId } : {}) }, settleTimeout, t0, until);
       if (step.session && !step.then && !step.gone && rec.responseMs == null && rec.alive) {
         // A person whose tap did nothing taps again; record that as friction.
         const t1 = Date.now();

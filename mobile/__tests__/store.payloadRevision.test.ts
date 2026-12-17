@@ -1,6 +1,10 @@
 import type { CorePayload, Manifest } from '../src/types';
 import { sampleCore, sampleCoreIntegrity, sampleManifest } from '../src/data/sample';
 import { revisionHead, revisionManifest } from '../testUtils/payloadRevision';
+import { bindVerifiedDetails } from '../src/data/detailsIdentity';
+import { BROWSE_COMPILER_SHA } from '../src/data/browseProjection';
+import { getSuitabilityAllowed, isSuitabilityFilterReady } from '../src/data/suitabilityGate';
+import { normalizeCoreWithIntegrity } from '../src/data/sectionIntegrity';
 import { evidenceSelection } from '../testUtils/productEvidenceSelection';
 import { cache } from '../src/data/cache';
 import { COMPACT_HISTORY_NORMALIZATION_VERSION } from '../src/data/historyDerivation';
@@ -165,10 +169,26 @@ describe('selected immutable payload refresh', () => {
 
   it('adopts a details-only same-day correction despite an unchanged core hash', async () => {
     expect(await useStore.getState().refresh({ manual: true })).toBe(true);
+    expect(mockFetchManifest).toHaveBeenCalledTimes(1);
+    expect(mockFetchManifest).toHaveBeenCalledWith(revisionHead(next).manifest_url, undefined, revisionHead(next).manifest_sha256, 'selected-latest');
     expect(mockDownloadDetails).toHaveBeenCalledWith(next.files.details.url, next.files.details.sha256, expect.objectContaining({ requireExactBytes: true }));
     expect(mockWriteBundle).toHaveBeenCalledWith(expect.objectContaining({ manifest: next, detailsSha: next.files.details.sha256 }), expect.any(String));
     expect(useStore.getState().manifest).toEqual(next);
     expect(useStore.getState().productEvidenceHead).toEqual(revisionHead(next));
+  });
+
+  it('reuses identical details authenticated from disk for a core correction', async () => {
+    const corrected = revisionManifest(2, { files: {
+      core: { ...next.files.core, sha256: 'e'.repeat(64) }, details: installed.files.details,
+    } });
+    mockFetchManifest.mockResolvedValueOnce(corrected);
+    mockFetchDatesIndexJson.mockResolvedValueOnce({ dates: [corrected.run_date], latest_date: corrected.run_date,
+      revision_protocol: 1, revision_heads: { [corrected.run_date]: revisionHead(corrected) } });
+    const cached = bindVerifiedDetails({ schema_version: 1, run_date: installed.run_date, products: {} }, installed.files.details.sha256);
+    mockReadDetails.mockResolvedValueOnce(cached);
+    expect(await useStore.getState().refresh({ manual: true })).toBe(true);
+    expect(mockDownloadDetails).not.toHaveBeenCalled();
+    expect(useStore.getState().details).toBe(cached);
   });
 
   it('clears the cached RBA calendar when a replacement core omits the calendar asset', async () => {
@@ -234,6 +254,32 @@ describe('selected immutable payload refresh', () => {
       meta: { manifest: p.manifest, source: 'remote', coreSha: p.manifest.files.core.sha256 } });
     await useStore.getState().ensureCoreLoaded();
     expect(useStore.getState().productEvidenceHead).toBeNull();
+  });
+
+  it('publishes a usable standard-view gate while first-install details are still pending', async () => {
+    const keys = new Set(Object.values(sampleCore.sections).flatMap(section => section.rates.map(row => row.product_key)));
+    const first = sampleCore.sections.Mortgage.rates[0].product_key;
+    const manifest = { ...next, browse_v1: { compiler_sha256: BROWSE_COMPILER_SHA, count: keys.size,
+      core_sha256: next.files.core.sha256, details_sha256: next.files.details.sha256,
+      bits: '01' + '00'.repeat(Math.ceil(keys.size / 8) - 1), page_bits: '00'.repeat(Math.ceil(keys.size / 8)) } };
+    let release!: () => void;
+    const pending = new Promise<void>(resolve => { release = resolve; });
+    let started!: () => void;
+    const warming = new Promise<void>(resolve => { started = resolve; });
+    mockEnsureDetails.mockImplementationOnce(async () => { started(); await pending; });
+    useStore.setState({ manifest: null, core: null, coreIntegrity: null });
+    mockReadMeta.mockResolvedValue(null);
+    mockFetchManifest.mockResolvedValueOnce(manifest);
+    mockDownloadCore.mockResolvedValue({ ...normalizeCoreWithIntegrity(sampleCore, { coreSha256: next.files.core.sha256 }),
+      text: JSON.stringify(sampleCore) });
+    const refresh = useStore.getState().refresh({});
+    try {
+      await warming;
+      expect(useStore.getState().status).toBe('ready');
+      expect(useStore.getState().details).toBeNull();
+      expect(isSuitabilityFilterReady()).toBe(true);
+      expect(getSuitabilityAllowed()).toEqual(new Set([first]));
+    } finally { release(); await refresh; }
   });
 
   it('a cold install adopts the verified core first and defers details and optional assets', async () => {

@@ -1,0 +1,250 @@
+[
+  {
+    "run": {
+      "id": 47484064836,
+      "run_attempt": 1,
+      "display_title": "paired-financial pr-668 254aff8579b7531679dc4d2ca0406eed160b8458 57ed040efe80df6462a68cdc260f1e58312549e2",
+      "status": "completed",
+      "head_sha": "254aff8579b7531679dc4d2ca0406eed160b8458",
+      "event": "workflow_dispatch",
+      "head_branch": "main",
+      "path": ".github/workflows/paired-financial-evidence.yml",
+      "head_repository": {
+        "full_name": "yanniedog/AR-app"
+      }
+    },
+    "jobs": [
+      {
+        "name": "inputs",
+        "conclusion": "success"
+      },
+      {
+        "name": "build",
+        "conclusion": "success"
+      },
+      {
+        "name": "savings-census",
+        "conclusion": "skipped"
+      },
+      {
+        "name": "android (base, 254aff8579b7531679dc4d2ca0406eed160b8458)",
+        "conclusion": "success"
+      },
+      {
+        "name": "android (candidate, 57ed040efe80df6462a68cdc260f1e58312549e2)",
+        "conclusion": "success"
+      },
+      {
+        "name": "tcu-fixtures",
+        "conclusion": "skipped"
+      },
+      {
+        "name": "financial-evidence-comparison",
+        "conclusion": "success"
+      }
+    ],
+    "artifacts": [
+      {
+        "id": 15917995658,
+        "name": "paired-apk-candidate-1",
+        "expired": false,
+        "digest": "sha256:23ebfe3f3d5c10c233ff11ab8439850fe85e510157452b4166e2418737fafd5b",
+        "workflow_run": {
+          "id": 47484064836
+        }
+      },
+      {
+        "id": 15917795994,
+        "name": "paired-inputs-1",
+        "expired": false,
+        "digest": "sha256:6eec4ded5151bff8d1b75397c2a9e911b3392bc29c8186c23584e37b46bb279d",
+        "workflow_run": {
+          "id": 47484064836
+        }
+      }
+    ]
+  },
+  {
+    "run": {
+      "id": 47225460002,
+      "run_attempt": 1,
+      "display_title": "paired-financial pr-661 514eccfd377f529586c0f90c92efa07769fe497c ca3768a193b32d4996679f934f2f962a794307eb",
+      "status": "completed",
+      "head_sha": "514eccfd377f529586c0f90c92efa07769fe497c",
+      "event": "workflow_dispatch",
+      "head_branch": "main",
+      "path": ".github/workflows/paired-financial-evidence.yml",
+      "head_repository": {
+        "full_name": "yanniedog/AR-app"
+      }
+    },
+    "jobs": [
+      {
+        "name": "inputs",
+        "conclusion": "success"
+      },
+      {
+        "name": "build",
+        "conclusion": "success"
+      },
+      {
+        "name": "android (candidate, ca3768a193b32d4996679f934f2f962a794307eb)",
+        "conclusion": "success"
+      },
+      {
+        "name": "android (base, 514eccfd377f529586c0f90c92efa07769fe497c)",
+        "conclusion": "success"
+      },
+      {
+        "name": "tcu-fixtures",
+        "conclusion": "skipped"
+      },
+      {
+        "name": "financial-evidence-comparison",
+        "conclusion": "success"
+      }
+    ],
+    "artifacts": [
+      {
+        "id": 15783487943,
+        "name": "paired-inputs-1",
+        "expired": false,
+        "digest": "sha256:71eec9087b0837d232baaaa1edeb00b0a84857ffa8c957e88407ea341ea27888",
+        "workflow_run": {
+          "id": 47225460002
+        }
+      },
+      {
+        "id": 15783387971,
+        "name": "paired-apk-candidate-1",
+        "expired": false,
+        "digest": "sha256:e4b08005647cdfe9a35846800b8a529888a05ea77590a0b07ad2559fb4d6da02",
+        "workflow_run": {
+          "id": 47225460002
+        }
+      }
+    ]
+  },
+  {
+    "run": {
+      "id": 47063313451,
+      "run_attempt": 1,
+      "display_title": "paired-financial pr-668 6657ca5e39484e8660e4b691ec6865b619bdb546 ff958216852fee5eb786acae8747fce2581e4183",
+      "status": "completed",
+      "head_sha": "6657ca5e39484e8660e4b691ec6865b619bdb546",
+      "event": "workflow_dispatch",
+      "head_branch": "main",
+      "path": ".github/workflows/paired-financial-evidence.yml",
+      "head_repository": {
+        "full_name": "yanniedog/AR-app"
+      }
+    },
+    "jobs": [
+      {
+        "name": "inputs",
+        "conclusion": "success"
+      },
+      {
+        "name": "build",
+        "conclusion": "success"
+      },
+      {
+        "name": "android (candidate, ff958216852fee5eb786acae8747fce2581e4183)",
+        "conclusion": "success"
+      },
+      {
+        "name": "android (base, 6657ca5e39484e8660e4b691ec6865b619bdb546)",
+        "conclusion": "success"
+      },
+      {
+        "name": "tcu-fixtures",
+        "conclusion": "skipped"
+      },
+      {
+        "name": "financial-evidence-comparison",
+        "conclusion": "skipped"
+      }
+    ],
+    "artifacts": [
+      {
+        "id": 15698721578,
+        "name": "paired-apk-candidate-1",
+        "expired": false,
+        "digest": "sha256:c299222aec2f52a929c226d0bae10b190c6d751741c59f446ff96cd0a605a0ae",
+        "workflow_run": {
+          "id": 47063313451
+        }
+      },
+      {
+        "id": 15698681709,
+        "name": "paired-inputs-1",
+        "expired": false,
+        "digest": "sha256:1456f8a37f4dcf895ef47b36677b81de96bb88270c894821aa54663331a1d54a",
+        "workflow_run": {
+          "id": 47063313451
+        }
+      }
+    ]
+  },
+  {
+    "run": {
+      "id": 47059265744,
+      "run_attempt": 2,
+      "display_title": "paired-financial pr-661 6657ca5e39484e8660e4b691ec6865b619bdb546 7999c903e7f9a33f06017868ce5b4c1545694e81",
+      "status": "completed",
+      "head_sha": "6657ca5e39484e8660e4b691ec6865b619bdb546",
+      "event": "workflow_dispatch",
+      "head_branch": "main",
+      "path": ".github/workflows/paired-financial-evidence.yml",
+      "head_repository": {
+        "full_name": "yanniedog/AR-app"
+      }
+    },
+    "jobs": [
+      {
+        "name": "inputs",
+        "conclusion": "success"
+      },
+      {
+        "name": "build",
+        "conclusion": "success"
+      },
+      {
+        "name": "android (candidate, 7999c903e7f9a33f06017868ce5b4c1545694e81)",
+        "conclusion": "success"
+      },
+      {
+        "name": "android (base, 6657ca5e39484e8660e4b691ec6865b619bdb546)",
+        "conclusion": "success"
+      },
+      {
+        "name": "tcu-fixtures",
+        "conclusion": "skipped"
+      },
+      {
+        "name": "financial-evidence-comparison",
+        "conclusion": "skipped"
+      }
+    ],
+    "artifacts": [
+      {
+        "id": 15698752756,
+        "name": "paired-apk-candidate-2",
+        "expired": false,
+        "digest": "sha256:6b76062eaecc20c3e8ebbd845e33b2c0fe78ed35b592d04b72ad1e75d9aa0b65",
+        "workflow_run": {
+          "id": 47059265744
+        }
+      },
+      {
+        "id": 15697853645,
+        "name": "paired-inputs-2",
+        "expired": false,
+        "digest": "sha256:6f7e678861a24061ef5c4195fa3a529a6b00f2c5f9d81399541072bf0738168d",
+        "workflow_run": {
+          "id": 47059265744
+        }
+      }
+    ]
+  }
+]

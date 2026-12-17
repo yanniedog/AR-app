@@ -149,14 +149,23 @@ const VARIANT_FIELDS = ['provider', 'product_id', 'product_key', 'product_name',
   'feature_set'] as const;
 const variantKey = (row: RateRow) => JSON.stringify(VARIANT_FIELDS.map(field => row[field as keyof RateRow] ?? null));
 
+// The range parser distinguishes omitted endpoints from invalid wire values.
+function lvrBoundCacheKey(value: unknown): string {
+  if (value === undefined) return '-';
+  if (typeof value === 'number') return 'n' + value;
+  if (typeof value === 'boolean') return value ? 't' : 'f';
+  return 'invalid';
+}
+
+function rowLvrCacheKey(row: RateRow): string {
+  return [lvrBoundCacheKey(row.lvr_min), lvrBoundCacheKey(row.lvr_min_inclusive),
+    lvrBoundCacheKey(row.lvr_max), lvrBoundCacheKey(row.lvr_max_inclusive), row.lvr_tier].join('|');
+}
+
 /** A lower LVR never prices worse. When a variant publishes no tier containing the
  * borrower's LVR but does publish tiers above it, the lowest of those tiers is the
  * most the borrower pays, so that tier stays in scope as an upper bound. Variants
  * whose tiers all end below the borrower's LVR are not available to them. */
-function rowLvrCacheKey(row: RateRow): string {
-  return `${row.lvr_tier ?? ''}|${row.lvr_min ?? ''}|${row.lvr_min_inclusive ?? ''}|${row.lvr_max ?? ''}|${row.lvr_max_inclusive ?? ''}`;
-}
-
 function fallbackAccumulator(parsed: ReturnType<typeof inputs>) {
   const groups = new Map<string, { contains: boolean; rows: RateRow[]; lo: number; point: number }>();
   const tiers = new Map<string, { lo: number; point: number } | 'contains' | null>();
@@ -282,6 +291,23 @@ export async function prepareMortgageComparisonRowsCooperatively(rows: readonly 
   const now = control.now ?? (() => performance.now());
   await yieldControl();
   let checkpoint = now();
+  // There can be no admitted condition envelopes without details. Preserve
+  // the same unverified state and all listed bounds without building two
+  // intermediate arrays and an unavailable record for every mortgage tier.
+  if (context?.core && !context.details) {
+    const prepared = new WeakMap<RateRow, PreparedMortgageComparisonRow>();
+    for (let i = 0; i < rows.length; i++) {
+      if (cancelled()) return null;
+      const row = rows[i];
+      prepared.set(row, { source: UNVERIFIED_CONDITION_PRESENTATION, range: lvrRangeForRow(row),
+        amountBounds: listedAmountBounds(row), lvrBands: EMPTY_BANDS, amountBands: EMPTY_BANDS });
+      if (now() - checkpoint >= cooperativeSliceMs(8)) {
+        await yieldControl();
+        checkpoint = now();
+      }
+    }
+    return cancelled() ? null : prepared;
+  }
   const sources: RateRow[] = [];
   for (const row of rows) {
     if (cancelled()) return null;
