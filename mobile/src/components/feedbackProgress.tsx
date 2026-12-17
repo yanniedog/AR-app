@@ -66,6 +66,7 @@ export function PayloadProgressBar({
         duration: 1200,
         easing: RNEasing.inOut(RNEasing.ease),
         useNativeDriver: true,
+        isInteraction: false,
       }),
     );
     loop.start();
@@ -108,13 +109,16 @@ export function PayloadProgressBar({
         accessibilityRole="progressbar"
         accessibilityValue={{ min: 0, max: 100, now: vm.overallPercent }}
       >
-        {vm.softMotion && motionAllowed ? (
-          <RNAnimated.View
+        <Animated.View testID="payload-progress-fill"
+          style={[{ height: '100%', overflow: 'hidden', borderRadius: theme.radius.pill,
+            backgroundColor: theme.colors.primary }, fillStyle]}>
+          {vm.softMotion && motionAllowed ? <RNAnimated.View
             style={{
               height: '100%',
               width: softBarWidth,
               borderRadius: theme.radius.pill,
-              backgroundColor: theme.colors.primary,
+              backgroundColor: theme.colors.onPrimary,
+              opacity: 0.32,
               transform: [
                 {
                   translateX: softSweep.interpolate({
@@ -124,19 +128,8 @@ export function PayloadProgressBar({
                 },
               ],
             }}
-          />
-        ) : (
-          <Animated.View
-            style={[
-              {
-                height: '100%',
-                borderRadius: theme.radius.pill,
-                backgroundColor: theme.colors.primary,
-              },
-              fillStyle,
-            ]}
-          />
-        )}
+          /> : null}
+        </Animated.View>
       </View>
     </View>
   );

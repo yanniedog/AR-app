@@ -1,4 +1,5 @@
 import React, { useMemo } from 'react';
+import { View } from 'react-native';
 
 import { formatRate, formatRateChangeDate } from '../../data/format';
 import type { ProductBestRateSummary } from '../../data/productHistoryModel';
@@ -90,6 +91,20 @@ export function ProductRateChangeSummaryLine({
         ? theme.colors.danger
         : theme.colors.textFaint;
 
+  if (!compact && model?.kind === 'changed') {
+    return <View testID={evidenceId} accessible accessibilityLabel={text}
+      style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center',
+        paddingVertical: 6, marginTop: 4, borderTopWidth: 1, borderTopColor: theme.colors.border, gap: 6 }}>
+      <View style={{ gap: 2 }}>
+        <AppText variant="tiny" color="textMuted">{rateMetricLabel(metric)}</AppText>
+        <AppText weight="700" style={{ color }}>{uiJoin(model.bps > 0 ? '↑' : '↓', ' ', bpsMagnitude(model.bps))}</AppText>
+      </View>
+      <View style={{ gap: 2 }}>
+        <AppText variant="tiny" color="textMuted">{formatRateChangeDate(model.observedOn)}</AppText>
+        <AppText weight="700">{uiJoin(formatRate(model.fromRate), ' → ', formatRate(model.toRate))}</AppText>
+      </View>
+    </View>;
+  }
   return (
     <AppText
       variant="tiny"

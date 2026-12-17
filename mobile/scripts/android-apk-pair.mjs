@@ -8,6 +8,7 @@ import { verifyApkPayloadPrivacy } from './apk-payload-privacy.mjs';
 import { verifyApkHeadlessLoader, verifyApkColdBackgroundPatches } from './apk-headless-loader.mjs';
 import { expectedAbisForApkChannel, versionTagForApkChannel, fetchReleaseAssets } from './app-release-utils.mjs';
 import { artifactBudgetForChannel, assertApkSizeBudget } from './report-artifact-sizes.mjs';
+import { readReleaseMetadata } from './release-metadata-read.mjs';
 import releaseVersion from './android-release-version-pure.cjs';
 
 const mobileRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -85,9 +86,10 @@ export function assertPublicationAdvance(local, remote, sourceSha) {
 }
 
 export async function publishedManifest(repo, tag, token, fetchImpl = fetch) {
-  const response = await fetchImpl(`https://github.com/${repo}/releases/download/${tag}/app-apk-latest.json?_=${Date.now()}`,
-    { signal: AbortSignal.timeout(30000) });
-  if (response.status === 404) {
+  const result = await readReleaseMetadata(
+    `https://github.com/${repo}/releases/download/${tag}/app-apk-latest.json?_=${Date.now()}`,
+    'Published manifest', { fetchImpl });
+  if (!result) {
     const assets = await fetchReleaseAssets(repo, tag, token, fetchImpl);
     if (!assets) return null;
     const asset = assets.find(item => item.name === 'app-preview.apk');
@@ -95,17 +97,16 @@ export async function publishedManifest(repo, tag, token, fetchImpl = fetch) {
     if (!sha256) throw new Error(`Missing manifest and unverifiable rolling APK: ${tag}`);
     return { rollingApk: { sha256, bytes: asset.size } };
   }
-  if (!response.ok) throw new Error(`Published manifest HTTP ${response.status}`);
-  return { manifest: await response.json() };
+  return { manifest: result.value };
 }
 
 async function githubAncestor(repo, older, newer, token) {
-  const response = await fetch(`https://api.github.com/repos/${repo}/compare/${older}...${newer}`, {
-    headers: { Accept: 'application/vnd.github+json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
-    signal: AbortSignal.timeout(30000),
-  });
-  if (!response.ok) throw new Error(`Release ancestry HTTP ${response.status}`);
-  const comparison = await response.json();
+  const result = await readReleaseMetadata(
+    `https://api.github.com/repos/${repo}/compare/${older}...${newer}`, 'Release ancestry', {
+      headers: { Accept: 'application/vnd.github+json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+    });
+  if (!result) throw new Error('Release ancestry HTTP 404');
+  const comparison = result.value;
   return comparison.merge_base_commit?.sha === older && ['ahead', 'identical'].includes(comparison.status);
 }
 

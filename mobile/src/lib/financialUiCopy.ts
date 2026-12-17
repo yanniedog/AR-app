@@ -4,7 +4,7 @@ import type { ConditionalRateFact, ConditionalRatePresentation } from '../data/r
 import type { EvidenceFact, EvidencePresentation } from '../data/displayEvidenceFacts';
 import type { NumericConditionBoundary, PublishedNumericConditionFact } from '../data/scopedFinancialConditionFacts';
 import { advertisedTermMonths, isPublishedFixedRate } from '../data/calc';
-import { formatMoneyShort, formatTerm } from '../data/format';
+import { formatMoneyShort, formatTerm, parseBalanceBounds } from '../data/format';
 import { lvrRangeForRow } from '../data/lvrRange';
 import type { RateRow } from '../types';
 import type { SelectedTargetConstraint } from './selectedTargetConstraints';
@@ -16,7 +16,7 @@ const ACCESS_LABELS: Readonly<Record<AccessCategory, UiLabel>> = {
   staff: 'Staff', occupation: 'Occupation', membership: 'Membership', business: 'Business / SMSF', student: 'Students',
   'first-home': 'First-home buyers', youth: 'Youth', pension: 'Pensioners', geographic: 'Region', package: 'Package / existing customers', channel: 'Application channel',
 };
-export function uiAccessBadge(model: AccessAssessment): UiText {
+export function uiAccessBadge(model: Pick<AccessAssessment, 'categories' | 'restricted' | 'verify'>): UiText {
   if (!model.restricted && !model.verify) return uiLabel('');
   return uiJoin(...model.categories.flatMap((category, index) => index ? [uiLabel(' / '), uiLabel(ACCESS_LABELS[category] ?? 'Unknown')] : [uiLabel(ACCESS_LABELS[category] ?? 'Unknown')]),
     model.categories.length ? uiLabel(' · ') : null, 'Eligibility unverified');
@@ -74,6 +74,10 @@ function boundValue(value: number, unit: 'percent' | 'AUD' | 'months', compactMo
     : unit === 'AUD' ? (compactMoney ? formatMoneyShort(value) : uiMoney(value, numberDigits(value))) : uiDuration(value, 'months');
 }
 function numericRange(lower: NumericConditionBoundary, upper: NumericConditionBoundary, unit: 'percent' | 'AUD' | 'months', compactMoney = false): UiText {
+  if (unit === 'AUD' && !parseBalanceBounds(
+    lower.state === 'known' ? lower.value : null,
+    upper.state === 'known' ? upper.value : null,
+  )) return uiLabel('Unverified');
   // A ratio cannot fall below zero: an inclusive 0% floor states only the cap.
   if (unit === 'percent' && lower.state === 'known' && lower.value === 0 && lower.inclusive && upper.state === 'known' && upper.value > 0) {
     return uiJoin(upper.inclusive ? '≤' : '<', boundValue(upper.value, unit, compactMoney));

@@ -1,0 +1,136 @@
+{
+  "books": [
+    {
+      "editions": {
+        "2026-11-16": "314b7628a07868359065bbedd98186d38a2da2f34fce551c623c38d7f00d8abb",
+        "2026-11-17": "fb337811ca75c0ca5e7498bb22dc884b24cfba853be26de3907bd239f33ea4a9"
+      },
+      "charges": [
+        {
+          "productKey": "La Trobe Financial|Residential Full Doc|RESIDENTIAL_MORTGAGES|Residential Full Doc",
+          "rateIndex": 2,
+          "rowSha256": "af6efc7f9ae07c856c1f91f704de08414b6aa1240c35a1179ebd685a4620e29c",
+          "sourceSha256": "bf370ba0e525ffae06ac39455944390eeb6c92388e9278524569883330e0f819",
+          "payableRowSha256": "0748fe0c7838352a49fc4655e4cc8031f2ec9ce0c05cb371e25c51a723f01dfe",
+          "payablePercent": 7.04
+        },
+        {
+          "productKey": "La Trobe Financial|Residential Lite Doc|RESIDENTIAL_MORTGAGES|Residential Lite Doc",
+          "rateIndex": 2,
+          "rowSha256": "6c174de0f35f7cc9df4fad7eefc5d405d386cc481db463da97e4779353d5add4",
+          "sourceSha256": "32863d1ac38233376c1b753500e58c8d79281f9b7002b5c93008b8b0e0dc843f",
+          "payableRowSha256": "48159b2d5ccdbcc61c864529af00198136ad9f839ace4355bf624158c731df94",
+          "payablePercent": 7.24
+        }
+      ]
+    },
+    {
+      "editions": {
+        "2026-11-18": "c11c7c37cab1265fa27a85fa7e331903c4e8928610aedfec61f3f9df1053c072",
+        "2026-11-19": "81bfc613838415f3ca92dff6a63f6c8587dd0f63c65ecb85f82167b117efdbe5",
+        "2026-11-20": "e72a7e1c5e58a78098227fa3e9939ba9dfc69484f30e7fa6c28d6e2ce5e84b0e",
+        "2026-11-21": "22f3e7dd04ceaef534ea8e0ac1779e4aa8b7d226d1c02132479ed33ee11736d7",
+        "2026-11-22": "e8f2f86bb11d618ded44c8ee3ac6bea3622f3d006784f24ab9bc9c9586c0a5bb",
+        "2026-11-23": "5d846c296be3273f35e046f325fd03a93ce8c075d2a5952a2d1920be2ee54d38",
+        "2026-11-24": "b2751ce01c219857a5fe0d056551cf88a1c98d5f1eb44bf7e95d878b27cc044d",
+        "2026-11-25": "87b4c294068855049d9fb379175e939a9fae7dbbea484fbf307d251485ce2488",
+        "2026-11-26": "0e55e66b7edb9356b4895ca649881c764019bba175f42ecd2e4da2fa9ff37249",
+        "2026-11-27": "02500ce424dd8f1ae441fc712b69c83e808f202a684f8d281259673ede0d732d",
+        "2026-11-28": "5b24f9c481f09bfe59071d96edcc2065f6686c967e99a27aca7bd9b544e1018e",
+        "2026-11-29": "c7adbbc6c461c0a5cc066059cd4b0eb902f3d00760c8d12ea33b15b38d8db470",
+        "2026-11-30": "eea639e83baf425daf9b9b80b4239846ac77c5eb9c891e30137c2019f7c9dd7b",
+        "2026-12-01": "18456b20e7b037d17245f7a2d0c3f4fc46fd60bf7b6d668c8d2e959c51f84b11",
+        "2026-12-02": "1baf20d0cd403c207127a7d6aae910e7c277fd1a2386827362e8a3b97318bb08",
+        "2026-12-03": "c8d3d4a8b1401d0d7dea3918653a23a5e0d03114257caba03e1ecb07403516fb",
+        "2026-12-04": "f0ee1eee7a17997edb92b28a825cd2ca1c9138930661ef5a6934187740b439f5",
+        "2026-12-05": "f2eec3d26e9b775414e06406ab488be8d5b0e249047141870de18c5ddad2936d",
+        "2026-12-06": "6f712f6459ac6709b62bfdc773c985128472fcceda43849bda18a68e554c962e",
+        "2026-12-07": "c1dd552b1d2aa4e0a57f7d3163fb16befda2d585f7eba04781799193dccc19dc",
+        "2026-12-08": "25638438bde065054f894d44e1f8906cda99445380c0f526f176d354fe7e9199",
+        "2026-12-09": "16742d2354fbe2d42e8d36b372d35bb9c1100a0f5e4941fb35664f45b19e58c9",
+        "2026-12-10": "90f329ef189e0f3dde14bfcb7b03b179974df7bffb63288d1f836633546c7bd7",
+        "2026-12-11": "29125221865aa1163f87e22fc701259bb6f2e75b4adbc6b64b03e7be6e156e3f",
+        "2026-12-12": "debd10ed6fd9a84a021e5493462346f71314974df7ee1dd0379718e48e47643f"
+      },
+      "charges": [
+        {
+          "productKey": "La Trobe Financial|Residential Full Doc|RESIDENTIAL_MORTGAGES|Residential Full Doc",
+          "rateIndex": 2,
+          "rowSha256": "e987fd422b8a8530d1744689784d8ae056460946052f42bc39227d69a93534d8",
+          "sourceSha256": "12b90925055978f3fcced7524dbe0fa609896d2c00bfbc5b5e548bb75d50732d",
+          "payableRowSha256": "9f48a1a750c8f34ebc6f08a82e240b12f2b0f0d20f0be5d27d4d70a04320c94e",
+          "payablePercent": 7.29
+        },
+        {
+          "productKey": "La Trobe Financial|Residential Lite Doc|RESIDENTIAL_MORTGAGES|Residential Lite Doc",
+          "rateIndex": 2,
+          "rowSha256": "a623ebc2f4da496fd51f4b8a2b17c6892e760063b9629ce9f349f21071f641ac",
+          "sourceSha256": "7f203a7e5b02ef36eec1185da061dbef5d9f549f4befc7f895744bf594e455f6",
+          "payableRowSha256": "c4c6d3ffa2de74deb929bd4d7b2dd22e137fd85feecabdd6e757be248e72a575",
+          "payablePercent": 7.49
+        }
+      ]
+    },
+    {
+      "editions": {
+        "2026-12-13": "c952c8556e64c55ab06ce28efbb521b3a67aa434164291e06a8ae54789599207",
+        "2026-12-14": "c6095e8057d977cc3c30f6d14fa83ea65749b9550d8d43d067ba7c4162b16323",
+        "2026-12-15": "865a34c009886710bd9487f1eac422852944b6fa2fa04e3a52375fe32580c585",
+        "2026-12-16": "d1dc12611c2b12c43d14421c777d1ff657d9473875825c24affe527e79c046e2",
+        "2026-12-17": "b2cf08a2cb7f0b36753616ad503468e977692c46a77c18d64751e8f2d01c9500"
+      },
+      "charges": [
+        {
+          "productKey": "La Trobe Financial|Residential Full Doc|RESIDENTIAL_MORTGAGES|Residential Full Doc",
+          "rateIndex": 2,
+          "rowSha256": "c85da19564f40fcfe81e4e4078f4d87084a6d65729426c7141278a5da39ecbb8",
+          "sourceSha256": "12b90925055978f3fcced7524dbe0fa609896d2c00bfbc5b5e548bb75d50732d",
+          "payableRowSha256": "21c36ff3edf5e0307c329f1d1dc8df458799f8f4ce29a4b9c07c681da4f4bc61",
+          "payablePercent": 7.29
+        },
+        {
+          "productKey": "La Trobe Financial|Residential Lite Doc|RESIDENTIAL_MORTGAGES|Residential Lite Doc",
+          "rateIndex": 2,
+          "rowSha256": "12745cae4feb3984c74e8a5b3752bbbe3d18e6b170cd89cacb21a2976c1d8750",
+          "sourceSha256": "7f203a7e5b02ef36eec1185da061dbef5d9f549f4befc7f895744bf594e455f6",
+          "payableRowSha256": "7a4e12b4948f7071594b33a88bc011c682afc753f925b9fda9ce4b720704dd38",
+          "payablePercent": 7.49
+        }
+      ]
+    }
+  ],
+  "retainedSources": {
+    "2026-11-16": "d33f83f217fa6ca90f0d53eed4863b456f3c17e192a3bd4f1528d911355e46fb",
+    "2026-11-17": "f928322ebd82ad893d27f2258778c239fc3f40f66939b93f62fc26718493c12d",
+    "2026-11-18": "780e3bf6b69532e2a0bdb41c3d5f97d2745480ece3db81b7cc905c0e9419359d",
+    "2026-11-19": "f987553c5de2aad08833f55acff7566c318c4bc54d75103dcc9f4d1aec4f8916",
+    "2026-11-20": "7268bde941dd8f74efce33b90ac67a018879e170d4f4da5e8b11627012dda7cc",
+    "2026-11-21": "90de8e4e23c4bcc233c658c2cfba7a1615860ac3da51664b80c4b4f2c790bd13",
+    "2026-11-22": "cb35d9ae5d7c9df05bb50b19ab117a81d808343ac2f771fd3d78e57e551024ee",
+    "2026-11-23": "a4165041519baa252d9bb6686594120944ae662e668517d754b70d9d7a8b9e5a",
+    "2026-11-24": "df2496827155fa424df5455146109c9d5ee91151e0ef03807266a9672c393a13",
+    "2026-11-25": "c803f11e92e74737a1460be4357bfa27f32d6bc2a26ca140a8a5cecdb3366798",
+    "2026-11-26": "9d8fa1d16a6940154777b5bae4e9de9c5259ffe90088c49fbd0f39d9f9218856",
+    "2026-11-27": "24fe6fa592a553f6eda06584ad98c02d61db4a1f9981c8c79f49aabd4b19f7df",
+    "2026-11-28": "33249f0f0e74dfa244a5c85778f1aee1b92a1c565b096d56b2857f16ca525902",
+    "2026-11-29": "069528a70267497c9c4f2c97ab1a365bb584e7389060007739c691bde1f7a7cf",
+    "2026-11-30": "8575c63919472abb4e7ca1a2078c098aada7c59809bac6dc994b7644948efdae",
+    "2026-12-01": "cb04fe3f03871c2f4b2d69daa6a6bf92bc90f1a1a2616f6cd583bebfc289f166",
+    "2026-12-02": "a4fc79da83aed546b4bdb94cb28eff1571fd2d33e4a54cba8f88e6623ae3650a",
+    "2026-12-03": "a58556d3411103072b1ce89eeb551ff2e2da7ceaa2db1fab4dbbbb076b1e4915",
+    "2026-12-04": "a96ec36135d5fa20187474fc81ca9d964345cc60cdf09c47d1931ce831b49657",
+    "2026-12-05": "12198604bd03a59396cb88a3b9d32a017f474b14473f011ffa3f0120d1c90c33",
+    "2026-12-06": "0fe5b214b0dd83caf7bf40ce5196d4024e9d7480412f5d6625d33feabca4fdf6",
+    "2026-12-07": "0053b1bc31ae2b2a5a121a98ecad76fa7505ef8e84cea59c6043a5a627aa77ef",
+    "2026-12-08": "78e1930af63d36341cd74cdca4e6a4f1157d5146d5fe68fff58e0741e414b1ba",
+    "2026-12-09": "658eb5456dc5984b2d705d7db5d343de4cb160f0aec3af9f97f0d26cf3a81ea4",
+    "2026-12-10": "598ea69ba9f569cd5ee98263be2884e06a60be991bb4f369f82e9be542d01efd",
+    "2026-12-11": "7a38e635c380823c345f0cd84c3faa5c6a75d246b3f633d7ce5966e532eec7f0",
+    "2026-12-12": "cac0ae5d3b48ff8753f310c2d0c260695eb74c4b3d76781c81d46bc7052eef32",
+    "2026-12-13": "86d4a1a0635c973e9d9d3a6e1373159097ae96d8bc5ae88469239f2da745d344",
+    "2026-12-14": "4dde035e258081894fdc0bede5e26b9eb7dd09fb0c4d1dd570d2c9bcb04dfc7f",
+    "2026-12-15": "9a767cb9ff24fc1d95d500cd3e6c8a8b0f34237e0a8a8b9c8d405076ef1bd1c5",
+    "2026-12-16": "b36fc98de04da43cf71aabdd7e6854c55a8bf8f7aa42bd3f9d9437cab23934f6",
+    "2026-12-17": "254bb316f15de0b127f636766b25e82ca258be323c0255afa3902233fa6b7359"
+  }
+}

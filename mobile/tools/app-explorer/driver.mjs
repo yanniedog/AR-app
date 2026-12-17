@@ -10,6 +10,7 @@ import { computeVerdict, renderOutcome, renderSessionCoverage } from './session-
 import { auditCompletion, auditCoverageLine, auditOutcomeLine, decodeAuditExport, sourceDuplicateCount, MAX_ENVELOPE_BYTES } from './audit-export.mjs';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
+import { contrastHierarchyEvidence, contrastCaptureEvidence } from './contrast-evidence.mjs';
 import { observeSaveAlert, saveAlertEvidence, shotSaveIdentity } from './shot-evidence.mjs';
 
 /** The finished report also displays ratios, such as rendered route coverage. */
@@ -27,6 +28,61 @@ function auditLabels(nodes) {
 
 const PKG = 'com.eyex.australianrates';
 const SCHEME = 'arrates';
+
+// The About disclosure also contains an App health audit row. Only the
+// actual audit route has the native title above its scrolling content.
+function auditReportViewport(nodes, [width, height]) {
+  const appNodes = nodes.filter(n => n.pkg === PKG && n.enabled);
+  const viewports = appNodes.filter(n => n.cls === 'ScrollView' && n.scrollable)
+    .map(n => {
+      const [x1, y1, x2, y2] = n.bounds;
+      return [Math.max(0, x1), Math.max(0, y1), Math.min(width, x2), Math.min(height, y2)];
+    })
+    .filter(([x1, y1, x2, y2]) => x2 - x1 >= 48 && y2 - y1 >= 96
+      && appNodes.some(n => n.cls === 'TextView' && !n.clickable && n.text === 'App health audit'
+        && n.bounds[0] >= x1 && n.bounds[2] <= x2 && n.bounds[1] >= 0
+        && n.bounds[3] > n.bounds[1] && n.bounds[3] <= y1))
+    .sort((a, b) => (b[2] - b[0]) * (b[3] - b[1]) - (a[2] - a[0]) * (a[3] - a[1]));
+  return viewports[0] ?? null;
+}
+
+function auditReportVisibleLabels(nodes, viewport) {
+  if (!viewport) return [];
+  const [left, top, right, bottom] = viewport;
+  return auditLabels(nodes.filter(n => {
+    const [x1, y1, x2, y2] = n.bounds;
+    return x1 >= left && x2 <= right && y1 >= top && y2 <= bottom && x2 > x1 && y2 > y1;
+  }));
+}
+
+export function auditReportScreenState(nodes, size) {
+  const viewport = auditReportViewport(nodes, size);
+  const visible = auditReportVisibleLabels(nodes, viewport);
+  const labels = auditLabels(nodes);
+  const home = visible.includes('App health audit') && visible.includes('Last audit');
+  const sampled = auditScreenState(labels);
+  const running = nodes.some(n => n.pkg === PKG && /^audit-start-(live|local)$/.test(n.id) && !n.enabled)
+    || labels.some(t => /^(Loading|Running)/.test(t.trim()))
+    || Boolean(sampled.counter && labels.includes('Pause') && labels.includes('Cancel'));
+  // A completed idle report can retain a counter label. A running overlay
+  // without a report viewport still supplies genuine progress.
+  const counter = !viewport || running ? sampled.counter : undefined;
+  const results = !counter && (sampled.results || (viewport && !running
+    && visible.some(label => ['Audit details', 'Route coverage', 'Executed', 'Audit history'].includes(label))));
+  return { viewport, home, running, counter, results: Boolean(results) };
+}
+
+/** Restrict report gestures to the scrollable app viewport, not the navigation bars. */
+export function auditReportSwipeCoordinates(nodes, size, direction) {
+  if (!['up', 'down'].includes(direction)) return null;
+  const viewport = auditReportViewport(nodes, size);
+  if (!viewport) return null;
+  const [left, top, right, bottom] = viewport;
+  const x = Math.round((left + right) / 2);
+  const upper = Math.round(top + (bottom - top) * 0.15);
+  const lower = Math.round(bottom - (bottom - top) * 0.15);
+  return direction === 'up' ? [x, upper, x, lower] : [x, lower, x, upper];
+}
 
 // Routes reachable by deep link without parameters (see app/+native-intent.tsx).
 export const CRAWL_ROUTES = [
@@ -217,8 +273,9 @@ function fingerprint(nodes) {
 }
 
 const LOADING = /^(loading|preparing|downloading|verifying|checking)\b|…$/i;
-function looksLoading(nodes) {
-  return nodes.some(n => n.cls === 'ProgressBar' || LOADING.test(n.text) || LOADING.test(n.desc));
+export function looksLoading(nodes) {
+  return nodes.some(n => n.cls === 'ProgressBar' || LOADING.test(n.text) || LOADING.test(n.desc)
+    || (n.pkg === PKG && (n.text === 'Filter · Loading' || n.desc === 'Filter · Loading')));
 }
 
 /** Only retain non-sensitive proof flags; never persist chooser recipient nodes or screenshots. */
@@ -275,6 +332,9 @@ const bodyLabelled = nodes => bodyOf(nodes).filter(n => n.text || n.desc).length
 /** Real content, not chrome: several labelled items, or many nodes when it is mostly graphic. */
 const contentful = nodes => { const body = bodyOf(nodes); return !errorStateOf(nodes) && (body.filter(n => n.text || n.desc).length >= 6 || body.length >= 14); };
 const isBlank = nodes => nodes.length > 0 && bodyLabelled(nodes) < 2 && bodyOf(nodes).length < 5;
+// A modal can leave only its empty containers in several consecutive dumps.
+// Continue within the original deadline. A blank final sample still fails.
+export const canSettleHierarchy = nodes => nodes.length > 0 && !isBlank(nodes);
 /** A healthy body that exposes no accessibility scroll action cannot react to a swipe. */
 export const nonScrollableContent = nodes => contentful(nodes) && !bodyOf(nodes).some(n => n.scrollable);
 
@@ -331,6 +391,52 @@ function shiftedBetween(prevNodes, nodes) {
  * Explicit back actions finish when a usable hierarchy confirms the requested
  * destination without a loading indicator. Other actions wait for stability.
  */
+function mergeLoadingEvidence(target, source) {
+  if (Number.isFinite(source?.maxLoadingMs) && source.maxLoadingMs > (target.maxLoadingMs || 0)) {
+    target.maxLoadingMs = source.maxLoadingMs;
+    if (source.loadingObservedLowerBoundMs == null) delete target.loadingObservedLowerBoundMs;
+    else target.loadingObservedLowerBoundMs = source.loadingObservedLowerBoundMs;
+  }
+  if (Number.isFinite(source?.loadingUnverifiedMs) && source.loadingUnverifiedMs > (target.loadingUnverifiedMs || 0)) {
+    target.loadingUnverifiedMs = source.loadingUnverifiedMs;
+  }
+}
+
+export function createLoadingSamples() {
+  const best = { maxLoadingMs: 0, loadingObservedLowerBoundMs: 0, loadingUnverifiedMs: 0 };
+  let first = null;
+  let span = 0;
+  let uncertain = null;
+  function observe(end) {
+    mergeLoadingEvidence(best, { maxLoadingMs: end - first, loadingObservedLowerBoundMs: span });
+  }
+  return {
+    sample(kind, start, end) {
+      if (kind === 'loading') {
+        first ??= end;
+        // Acquisition time cannot establish when the hierarchy was observed.
+        span = Math.max(span, start - first);
+        observe(end);
+        return;
+      }
+      if (kind === 'clear') {
+        if (first != null) observe(end);
+        if (uncertain != null) best.loadingUnverifiedMs = Math.max(best.loadingUnverifiedMs, end - uncertain);
+        uncertain = null;
+      } else {
+        // Failed captures and system dialogs interrupt the verified sequence.
+        uncertain ??= first;
+      }
+      first = null;
+      span = 0;
+    },
+    metrics(now) {
+      return { ...best, loadingUnverifiedMs: uncertain == null ? best.loadingUnverifiedMs
+        : Math.max(best.loadingUnverifiedMs, now - uncertain) };
+    },
+  };
+}
+
 async function settle(timeoutMs, since = Date.now(), before = null, { scrolling = false, until } = {}) {
   const start = since;
   const deadline = start + timeoutMs;
@@ -341,11 +447,7 @@ async function settle(timeoutMs, since = Date.now(), before = null, { scrolling 
   let responseMs = null;
   let responseLowerBoundMs = 0;
   let firstContentMs = null;
-  let loadStart = null;
-  let lastObservedLoadingAt = null;
-  let maxLoadingMs = 0;
-  let unverifiedLoadStart = null;
-  let loadingUnverifiedMs = 0;
+  const loadingSamples = createLoadingSamples();
   let shifts = 0;
   let dumps = 0;
   let dumpTotal = 0;
@@ -353,14 +455,11 @@ async function settle(timeoutMs, since = Date.now(), before = null, { scrolling 
   let latestDumpUsable = false;
   let finalBackSample = false;
   const metrics = () => {
-    if (loadStart != null) maxLoadingMs = Math.max(maxLoadingMs, lastObservedLoadingAt - loadStart);
     return {
       responseMs,
       responseLowerBoundMs,
       firstContentMs,
-      maxLoadingMs,
-      loadingUnverifiedMs: unverifiedLoadStart == null ? loadingUnverifiedMs
-        : Math.max(loadingUnverifiedMs, Date.now() - unverifiedLoadStart),
+      ...loadingSamples.metrics(Date.now()),
       shifts,
       blank: latestDumpUsable && isBlank(last.nodes),
       errorState: latestDumpUsable ? errorStateOf(last.nodes) : null,
@@ -377,18 +476,13 @@ async function settle(timeoutMs, since = Date.now(), before = null, { scrolling 
     const late = dumpStarted >= deadline;
     if (late) finalBackSample = true;
     const sample = await dumpUi(until ? (late ? dumpStarted + 5000 : deadline) : undefined);
+    const dumpFinished = Date.now();
     dumps += 1;
-    dumpTotal += Date.now() - dumpStarted;
+    dumpTotal += dumpFinished - dumpStarted;
     latestDumpUsable = Boolean(sample.xml && sample.nodes.length);
     if (!latestDumpUsable) {
       failedDumps += 1;
-      if (loadStart != null) {
-        maxLoadingMs = Math.max(maxLoadingMs, lastObservedLoadingAt - loadStart);
-        // The spinner may continue through a failed capture. Only a usable,
-        // non-loading hierarchy closes the period that could not be verified.
-        unverifiedLoadStart ??= loadStart;
-        loadStart = null;
-      }
+      loadingSamples.sample('failed', dumpStarted, dumpFinished);
       prev = null;
       stableSince = null;
       if (!late) await sleep(150);
@@ -397,6 +491,7 @@ async function settle(timeoutMs, since = Date.now(), before = null, { scrolling 
     const prevNodes = last.nodes;
     last = sample;
     if (dismissSystemDialog(last.nodes)) {
+      loadingSamples.sample('dialog', dumpStarted, dumpFinished);
       prev = null;
       await sleep(800);
       continue;
@@ -412,25 +507,13 @@ async function settle(timeoutMs, since = Date.now(), before = null, { scrolling 
     }
     if (changed && firstContentMs == null && contentful(last.nodes)) firstContentMs = Date.now() - start;
     else if (!scrolling && firstContentMs != null && prevNodes.length && fp !== prev && shiftedBetween(prevNodes, last.nodes) > 0) shifts += 1;
-    if (loading) {
-      lastObservedLoadingAt = Date.now();
-      loadStart ??= lastObservedLoadingAt;
-    } else {
-      if (loadStart != null) {
-        maxLoadingMs = Math.max(maxLoadingMs, Date.now() - loadStart);
-        loadStart = null;
-      }
-      if (unverifiedLoadStart != null) {
-        loadingUnverifiedMs = Math.max(loadingUnverifiedMs, Date.now() - unverifiedLoadStart);
-        unverifiedLoadStart = null;
-      }
-    }
+    loadingSamples.sample(loading ? 'loading' : 'clear', dumpStarted, dumpFinished);
     if (fp !== prev) firstSeen = dumpStarted;
     if (until && !loading && until(last.nodes)) {
       responseMs ??= Date.now() - start;
       return { ...last, settleMs: Math.max(0, firstSeen - start), timedOut: false, ...metrics() };
     }
-    if (fp === prev && !loading && last.nodes.length > 0) {
+    if (fp === prev && !loading && canSettleHierarchy(last.nodes)) {
       stableSince ??= Date.now();
       if (!until && Date.now() - stableSince >= 600) {
         return { ...last, settleMs: Math.max(0, firstSeen - start), timedOut: false, ...metrics() };
@@ -450,8 +533,12 @@ function matches(node, sel) {
   const norm = s => s.toLowerCase().replace(/\s+/g, ' ').trim();
   if (sel.id && node.id !== sel.id) return false;
   if (sel.cls && node.cls !== sel.cls) return false;
-  // Product card, not the adjacent Save or sort control. Both rates must
-  // be numeric, and a clipped or disabled control is not a usable card.
+  // The adjacent Save also announces the rate. Only the actual enabled
+  // quote can take the user to terms, and a clipped sliver is not tappable.
+  if (sel.termDepositQuote && (node.id !== 'rate-card-TD' || node.cls !== 'Button' ||
+      !node.clickable || !node.enabled || node.bounds[3] - node.bounds[1] < 95 ||
+      !/, (?:Rate|Public payable rate|Calculated payable rate|Last verified pricing) \d+(?:\.\d+)?%/.test(node.desc || ''))) return false;
+  // Both mortgage rates must be numeric.
   if (sel.mortgageQuote && (node.cls !== 'Button' || !node.clickable || !node.enabled ||
       node.bounds[3] - node.bounds[1] < 48 ||
       !/, Comparison rate \d+(?:\.\d+)?%/.test(node.desc || '') ||
@@ -503,6 +590,13 @@ export function findNode(nodes, rawSel) {
   const sel = normalizeSelector(rawSel);
   let hits = nodes.filter(n => matches(n, sel) && n.bounds[2] > n.bounds[0] && n.bounds[3] > n.bounds[1] &&
     (sel.minHeightPx === undefined || n.bounds[3] - n.bounds[1] >= sel.minHeightPx));
+  if (sel.termDepositQuote) {
+    // Android clamps partially hidden buttons to their scroll container.
+    // A TD button has insets, so either shared vertical edge is suspect.
+    const lists = nodes.filter(n => n.pkg === PKG && n.scrollable && n.cls === 'ScrollView');
+    hits = hits.filter(({ bounds: [l, t, r, b] }) => lists.some(({ bounds }) =>
+      l >= bounds[0] && t > bounds[1] && r <= bounds[2] && b < bounds[3]));
+  }
   // FlashList can leave recycled rate rows with a few-pixel clip. Prefer a
   // real touch target so taps and UI assertions do not stick on a sliver.
   const rateNeedle = [sel.contains, ...(sel.containsAny || [])].filter(Boolean).join(' ');
@@ -613,9 +707,7 @@ export function combineBoundaryProbeResults(...probes) {
   for (const probe of probes) {
     if (probe?.blank) final.blank = true;
     if (probe?.timedOut) final.timedOut = true;
-    for (const key of ['maxLoadingMs', 'loadingUnverifiedMs']) {
-      if (Number.isFinite(probe?.[key]) && probe[key] > (final[key] || 0)) final[key] = probe[key];
-    }
+    mergeLoadingEvidence(final, probe);
     if (probe?.errorState && !final.errorState) final.errorState = probe.errorState;
   }
   return final;
@@ -625,9 +717,7 @@ export function applyBoundaryProbeEvidence(record, probe, beforePid, afterPid) {
   record.alive = processSurvivedBoundaryProbe(beforePid, afterPid);
   if (probe?.blank) record.blank = true;
   if (probe?.timedOut) record.settleTimedOut = true;
-  for (const key of ['maxLoadingMs', 'loadingUnverifiedMs']) {
-    if (Number.isFinite(probe?.[key]) && probe[key] > (record[key] || 0)) record[key] = probe[key];
-  }
+  mergeLoadingEvidence(record, probe);
   if (probe?.errorState) record.errorState = probe.errorState;
   return record;
 }
@@ -708,6 +798,26 @@ export class Explorer {
     return { keyboardBounds: after, keyboardMeasurement: 'measured' };
   }
 
+  async contrastAlignment(slug, nodes, observedAfter = null) {
+    // This is evidence only, not a second settle. Do not replace the
+    // hierarchy that supplied the original semantic assertions.
+    const started = Date.now();
+    const after = observedAfter ?? await dumpUi(Date.now() + 5000).catch(() => ({ nodes: [] }));
+    let contrastHierarchy = contrastHierarchyEvidence(nodes, after.nodes, this.size);
+    if (contrastHierarchy === 'stable') {
+      // A second screenshot after the second dump corroborates the retained
+      // capture. Do not store this extra screenshot or score it separately.
+      try {
+        const first = fs.readFileSync(path.join(this.out, 'screens', `${slug}.png`));
+        const second = adb(['exec-out', 'screencap', '-p'], { encoding: 'buffer', timeout: 5000 });
+        contrastHierarchy = contrastCaptureEvidence(nodes, after.nodes, this.size, first, second);
+      } catch {
+        contrastHierarchy = 'unavailable';
+      }
+    }
+    return { contrastHierarchy, contrastProbeMs: Date.now() - started };
+  }
+
   async record(name, extra = {}, settleTimeout = this.args.settleTimeoutMs, since = Date.now(), until, { passive = false } = {}) {
     const index = String(this.steps.length + 1).padStart(3, '0');
     const slug = `${index}-${String(name).replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '').slice(0, 50).toLowerCase()}`;
@@ -733,6 +843,9 @@ export class Explorer {
     this.logAll += `\n===== ${slug} =====\n${log}`;
     const pid = appPid();
     const frames = frameStats();
+    // Reuse the existing crawl bracket; for other captures collect alignment
+    // after the frame sample so this extra observation cannot inflate it.
+    const contrast = await this.contrastAlignment(slug, this.current.nodes, routeAfter);
     sh(`dumpsys gfxinfo ${PKG} reset`, { allowFail: true });
     const step = {
       n: this.steps.length + 1,
@@ -740,11 +853,13 @@ export class Explorer {
       slug,
       settleMs: settled.settleMs,
       ...keyboard,
+      ...contrast,
       settleTimedOut: settled.timedOut,
       responseMs: settled.responseMs ?? undefined,
       responseLowerBoundMs: settled.responseLowerBoundMs ?? undefined,
       firstContentMs: settled.firstContentMs ?? undefined,
       maxLoadingMs: settled.maxLoadingMs || undefined,
+      loadingObservedLowerBoundMs: settled.loadingObservedLowerBoundMs,
       loadingUnverifiedMs: settled.loadingUnverifiedMs || undefined,
       blank: settled.blank || undefined,
       waitedMs: settled.waitedMs,
@@ -886,6 +1001,18 @@ export class Explorer {
     sh(`input swipe ${x} ${y1} ${x} ${y2} 300`);
   }
 
+  swipeAuditReport(nodes, direction, deadline = Infinity) {
+    const coordinates = auditReportSwipeCoordinates(nodes, this.size, direction);
+    const remaining = deadline - Date.now();
+    if (!coordinates || remaining < 300) return false;
+    try {
+      sh(`input swipe ${coordinates.join(' ')} 300`, { timeout: Math.min(10000, remaining) });
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
   /** Prove an unchanged scroll was a boundary, then restore the captured position. */
   async verifyScrollEnd(direction) {
     try {
@@ -913,10 +1040,10 @@ export class Explorer {
   }
 
   /** One immediate capture with no settle wait, for screens that never stop changing. */
-  async snapshot(name, extra = {}) {
+  async snapshot(name, extra = {}, hierarchyDeadline = Infinity) {
     const index = String(this.steps.length + 1).padStart(3, '0');
     const slug = `${index}-${String(name).replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '').slice(0, 50).toLowerCase()}`;
-    const { nodes } = await dumpUi();
+    const { nodes } = await dumpUi(hierarchyDeadline);
     dismissSystemDialog(nodes);
     const keyboard = this.captureScreen(slug);
     const screen = summarize(nodes);
@@ -925,6 +1052,8 @@ export class Explorer {
     const log = drainLogcat();
     this.logAll += `\n===== ${slug} =====\n${log}`;
     const step = { n: this.steps.length + 1, name, slug, settleMs: 0, ...keyboard, alive: Boolean(appPid()), frames: frameStats(), memKb: memoryKb(), log: classifyLog(log), visible: screen.slice(0, 40).map(i => i.label).filter(Boolean), ...extra };
+    // Audit progress screenshots are deliberately not scored by UX review.
+    if (!/^audit (\d|finished|result)/.test(name)) Object.assign(step, await this.contrastAlignment(slug, nodes));
     sh(`dumpsys gfxinfo ${PKG} reset`, { allowFail: true });
     this.steps.push(step);
     console.log(`[${slug}] snapshot${step.alive ? '' : ' CRASHED'}`);
@@ -1035,14 +1164,14 @@ export class Explorer {
     let lastShot = 0;
     let url = null;
     let outcome = null;
-    let idleAtHome = 0;
-    let resultSwipes = null;
+    let scan = null;
     let lastCounter = null;
     let lastProgressAt = Date.now();
     const stallMs = 12 * 60000;
     while (Date.now() < deadline) {
-      await sleep(5000);
-      const { nodes } = await dumpUi();
+      await sleep(Math.min(5000, Math.max(0, deadline - Date.now())));
+      const { nodes } = await dumpUi(deadline);
+      if (Date.now() >= deadline) break;
       if (dismissSystemDialog(nodes)) continue;
       if (!appPid()) {
         outcome = 'app crashed';
@@ -1058,36 +1187,59 @@ export class Explorer {
       if (texts.some(t => /Audit runner failed/.test(t))) outcome = 'runner failed';
       if (texts.some(t => /Audit cancelled/.test(t))) outcome = 'cancelled';
       const uploading = texts.some(t => /^(Preparing|Uploading|Verifying)$/.test(t));
-      const failedUpload = texts.some(t => /Upload failed|Upload uncertain/.test(t));
-      const { counter, results } = auditScreenState(texts);
+      const uploadOutcome = texts.includes('Upload uncertain') ? 'result upload uncertain'
+        : texts.includes('Upload failed') ? 'result upload failed' : null;
+      const { viewport, home, running, counter, results } = auditReportScreenState(nodes, this.size);
       if (counter) {
-        if (counter !== lastCounter || resultSwipes !== null) lastProgressAt = Date.now();
+        if (counter !== lastCounter || scan) lastProgressAt = Date.now();
         lastCounter = counter;
-        resultSwipes = null;
+        scan = null;
       } else if (uploading) {
         lastProgressAt = Date.now();
       }
-      if (results && resultSwipes === null) {
-        resultSwipes = 0;
+      if (!scan && (results || (home && !running && Date.now() - t0 > 30000))) {
+        // The first post-run sample can be the idle controls or a report
+        // halfway down the page; in the latter case search upwards first.
+        scan = { direction: home ? 'down' : 'up', swipes: 0, changed: false, previousCapture: null, missingSince: null };
         lastProgressAt = Date.now();
       }
       if (Date.now() - lastShot > 60000) {
         lastShot = Date.now();
-        await this.snapshot(`audit ${Math.round((Date.now() - t0) / 60000)} min`, { auditElapsedMs: Date.now() - t0 });
+        await this.snapshot(`audit ${Math.round((Date.now() - t0) / 60000)} min`, { auditElapsedMs: Date.now() - t0 }, deadline);
       }
       if (url && !uploading) break;
       if (outcome) break;
-      if (resultSwipes !== null) {
-        if (failedUpload || resultSwipes >= 14 || Date.now() - lastProgressAt > stallMs) {
-          outcome = failedUpload ? 'result upload failed' : 'result export not found';
+      if (scan) {
+        if (!uploading && uploadOutcome) {
+          outcome = uploadOutcome;
           break;
         }
-        // Result coverage can be below the upload card. Search towards the top
-        // first, then down from the controls to find the verified link.
-        if (!uploading && texts.some(Boolean)) {
-          if (texts.includes('Last audit')) resultSwipes = Math.max(resultSwipes, 5);
-          this.swipe(resultSwipes < 5 ? 'up' : 'down', 0.7);
-          resultSwipes += 1;
+        if (Date.now() - lastProgressAt > stallMs) {
+          outcome = 'result report scan incomplete';
+          break;
+        }
+        if (uploading) continue;
+        if (viewport && scan.previousCapture !== null) {
+          scan.changed ||= fingerprint(nodes) !== scan.previousCapture;
+          scan.previousCapture = null;
+        }
+        if (home && scan.direction === 'up') {
+          scan = { direction: 'down', swipes: 0, changed: false, previousCapture: null, missingSince: null };
+        }
+        if (scan.swipes >= 14) {
+          outcome = scan.direction === 'down' && scan.changed ? 'result export not found' : 'result report scan incomplete';
+          break;
+        }
+        if (this.swipeAuditReport(nodes, scan.direction, deadline)) {
+          scan.previousCapture = fingerprint(nodes);
+          scan.swipes += 1;
+          scan.missingSince = null;
+        } else {
+          scan.missingSince ??= Date.now();
+          if (Date.now() - scan.missingSince > 60000) {
+            outcome = 'result report viewport unavailable';
+            break;
+          }
         }
         continue;
       }
@@ -1097,27 +1249,24 @@ export class Explorer {
         await this.cancelAudit();
         break;
       }
-      // A fast audit can complete before the first running counter is sampled.
-      const onAuditHome = texts.some(t => /App health audit/.test(t)) && texts.some(t => /Last audit/.test(t));
-      const runningNow = nodes.some(n => n.id === 'audit-start-live' && !n.enabled) || texts.some(t => /^(Loading|Running)/.test(t.trim()));
-      if (onAuditHome && !runningNow && Date.now() - t0 > 30000) {
-        idleAtHome += 1;
-        const hit = await this.scrollUntil({ contains: 'paste.' }, 10);
-        const candidate = hit ? (hit.text.match(/https:\/\/\S+/) || [])[0] : null;
-        if (candidate && !priorUrls.has(candidate)) url = candidate;
-        if (url) break;
-        if (failedUpload || idleAtHome > 6) break;
-        this.swipe('up', 0.9); this.swipe('up', 0.9);
-      }
     }
     const elapsedMs = Date.now() - t0;
-    const final = await this.snapshot('audit finished', { auditElapsedMs: elapsedMs, auditUrl: url, auditOutcome: outcome, error: url ? undefined : `no uploaded log URL (${outcome || 'timeout or upload failure'})` });
-    // Capture the result screen top to bottom.
-    this.swipe('up', 0.9); this.swipe('up', 0.9);
-    for (let i = 0; i < 12; i += 1) {
-      await this.snapshot(`audit result ${i + 1}`);
-      this.swipe('down', 0.7);
+    if (!url && !outcome && scan) outcome = 'result report scan incomplete';
+    const collectionDeadline = Date.now() + 120000;
+    const final = await this.snapshot('audit finished', { auditElapsedMs: elapsedMs, auditUrl: url, auditOutcome: outcome, error: url ? undefined : `no uploaded log URL (${outcome || 'timeout or upload failure'})` }, collectionDeadline);
+    // Capture the result screen top to bottom. Both the reset and capture
+    // hierarchy reads share a finite post-audit collection budget.
+    let reportNodes = final.nodes;
+    for (let i = 0; i < 14 && Date.now() < collectionDeadline && !auditReportScreenState(reportNodes, this.size).home; i += 1) {
+      if (!this.swipeAuditReport(reportNodes, 'up', collectionDeadline)) break;
       await sleep(400);
+      reportNodes = (await dumpUi(collectionDeadline)).nodes;
+    }
+    for (let i = 0; i < 12 && Date.now() < collectionDeadline && auditReportViewport(reportNodes, this.size); i += 1) {
+      const capture = await this.snapshot(`audit result ${i + 1}`, {}, collectionDeadline);
+      if (!this.swipeAuditReport(capture.nodes, 'down', collectionDeadline)) break;
+      await sleep(400);
+      reportNodes = capture.nodes;
     }
     const audit = { kind, url, outcome, elapsedMs, visibleOutcome: final.step.visible.slice(0, 20) };
     if (url) {
@@ -1305,7 +1454,9 @@ export class Explorer {
           fs.writeFileSync(path.join(this.out, 'ui', `${rec.slug}.json`), JSON.stringify(screen, null, 1));
           fs.writeFileSync(path.join(this.out, 'ui', `${rec.slug}.nodes.json`), JSON.stringify(rawNodes(fresh.nodes, this.size)));
           rec.visible = screen.slice(0, 40).map(item => item.label).filter(Boolean);
+          delete rec.keyboardBounds;
           Object.assign(rec, this.captureScreen(rec.slug));
+          Object.assign(rec, await this.contrastAlignment(rec.slug, fresh.nodes));
           return rec;
         }
         const clickable = appNodes.filter(n => n.clickable);
@@ -1436,6 +1587,8 @@ export class Explorer {
     if ((!step.then && !step.gone) || rec.error || !rec.alive) return;
     const required = [step.then ?? []].flat();
     const forbidden = [step.gone ?? []].flat();
+    // The capture probe already completed. Keep its measured duration
+    // separate from the configured semantic assertion observation budget.
     const deadline = Date.now() + (step.thenTimeoutMs ?? 8000);
     const initialNodes = this.current.nodes;
     let nodes = initialNodes;
@@ -1460,6 +1613,7 @@ export class Explorer {
           if (rec.deviceDay !== sh('date +%F', { allowFail: true })?.trim()) delete rec.deviceDay;
           delete rec.keyboardBounds;
           Object.assign(rec, this.captureScreen(rec.slug));
+          Object.assign(rec, await this.contrastAlignment(rec.slug, nodes));
           const screen = summarize(nodes);
           fs.writeFileSync(path.join(this.out, 'ui', `${rec.slug}.json`), JSON.stringify(screen, null, 1));
           fs.writeFileSync(path.join(this.out, 'ui', `${rec.slug}.nodes.json`), JSON.stringify(rawNodes(nodes, this.size)));
