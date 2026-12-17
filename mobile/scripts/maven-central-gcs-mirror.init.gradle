@@ -22,6 +22,31 @@ def rewriteHandler = { RepositoryHandler handler ->
 // settings file. settingsEvaluated runs after that classpath has resolved.
 beforeSettings { settings ->
   rewriteHandler(settings.pluginManagement.repositories)
+  // Expo's root settings include the React Native and Expo plugins without
+  // declaring repositories. Their classpath otherwise uses the implicit
+  // Plugin Portal, which redirects requests for these libraries to Central.
+  // Keep plugin discovery unchanged and scope the mirror to the settings
+  // classpath and its public runtime dependencies, including parent POMs.
+  if (settings.gradle.parent == null) {
+    settings.buildscript.repositories.maven {
+      name = 'arSettingsCentral'
+      url = mirrorUrl
+      content {
+        includeGroup 'org.jetbrains.kotlin'
+        includeGroup 'org.jetbrains.kotlinx'
+        includeGroup 'org.jetbrains'
+        includeGroup 'com.google.code.gson'
+        includeGroup 'com.google.guava'
+        includeGroup 'com.google.code.findbugs'
+        includeGroup 'com.google.errorprone'
+        includeGroup 'com.google.j2objc'
+        includeGroup 'org.checkerframework'
+        includeGroup 'org.sonatype.oss'
+        includeModule 'com.squareup', 'javapoet'
+        excludeModuleByRegex '.*', '.*[.]gradle[.]plugin'
+      }
+    }
+  }
 }
 
 settingsEvaluated { settings ->
