@@ -534,14 +534,20 @@ test('a dated public audit verifies an older edition and reports its age against
   const value = detachedCandidate(t);
   value.manifest.schedule = { next_due_utc: '2020-01-02T12:00:00Z' };
   const { opts, indexDigest } = withNewerEdition(t, value);
+  const graceMs = 24 * 60 * 60 * 1000;
+  const staleAfter = Date.parse(value.manifest.schedule.next_due_utc) + graceMs;
+  const started = Date.now();
   const report = await audit(opts);
+  const finished = Date.now();
   assert.equal(report.run_date, value.manifest.run_date);
   assert.equal(report.dates_index_sha256, indexDigest);
   assert.equal(report.checks.find(c => c.code === 'payload-run-identity').status, 'pass');
   const freshness = report.checks.find(c => c.code === 'freshness-window');
   assert.equal(freshness.status, 'warn');
   assert.equal(freshness.metrics.liveStatus, 'fail');
-  assert.ok(freshness.metrics.overdueMs > 0);
+  assert.equal(freshness.metrics.graceMs, graceMs);
+  assert.ok(freshness.metrics.overdueMs >= started - staleAfter);
+  assert.ok(freshness.metrics.overdueMs <= finished - staleAfter);
   assert.equal(report.publication_verified, true);
 });
 
