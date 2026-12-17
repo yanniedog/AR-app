@@ -14,6 +14,7 @@ import { buildProjectionAuditJourneyScenario } from '../lib/performanceAuditScen
 import { auditSearchUsesBasicFallback, canPrepareAuditBankInsights, canPrepareAuditSearchIndex } from '../lib/performanceAuditProfile';
 import { isVerifiedCalculatorSectionSelection } from '../lib/calculatorAuditSelection';
 import { isVerifiedRatesPagePreparation } from '../lib/ratesAuditPage';
+import { isVerifiedSavedComparisonSelection } from '../lib/savedAuditSelection';
 import { assertObservableAuditActionEffect } from '../lib/performanceAuditActionEvidence';
 import { auditSearchEntryParams } from '../lib/performanceAuditActionParams';
 import { AuditEvidenceBudget, AuditEvidenceCapacityError, auditActionResultEvidence } from '../lib/auditEvidenceCapacity';
@@ -1076,6 +1077,9 @@ async function runDeepAuditStepBody(
       step.semanticActionId, step.parameters?.section, actionResult,
     );
     verifiedIdempotentFixture ||= isVerifiedRatesPagePreparation(
+      step.semanticActionId, step.parameters?.selectionToken, actionResult,
+    );
+    verifiedIdempotentFixture ||= isVerifiedSavedComparisonSelection(
       step.semanticActionId, step.parameters?.selectionToken, actionResult,
     );
     if (
