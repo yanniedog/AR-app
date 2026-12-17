@@ -800,14 +800,10 @@ export default function MyRates() {
                 const { ref, row, section } = item;
                 const token = savedComparisonToken(item);
                 return <SwipeableRow key={ref.id} onDelete={() => remove(ref.id)} deleteLabel="Remove">
-                  <Row style={{ alignItems: 'center' }}>
-                    <View style={{ flex: 1 }}>
-                      <ProductCard row={row} section={section} selectMode={selectMode} selected={token !== null && activeSelection.includes(token)}
-                        logoRenderStateId={`saved:${ref.id}`} onLogoRenderStateChange={savedLogos.onLogoRenderStateChange}
-                        onPress={() => { if (selectMode && token !== null) toggleSelection(token); else openSavedProduct(item); }} />
-                    </View>
-                    {selectMode ? null : <SavedAlertAction row={row} scope={ref.scope} />}
-                  </Row>
+                  <ProductCard row={row} section={section} selectMode={selectMode} selected={token !== null && activeSelection.includes(token)}
+                    savedAlert={<SavedAlertAction row={row} scope={ref.scope} />}
+                    logoRenderStateId={`saved:${ref.id}`} onLogoRenderStateChange={savedLogos.onLogoRenderStateChange}
+                    onPress={() => { if (selectMode && token !== null) toggleSelection(token); else openSavedProduct(item); }} />
                 </SwipeableRow>;
               })}
               </View>

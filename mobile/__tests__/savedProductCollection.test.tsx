@@ -391,6 +391,8 @@ test('Saved collection contains only adjacent real shared56dp rows with exact Op
     expect(group.findAllByType(SegmentedControl)).toHaveLength(0);
     swipeRows.forEach(node => {
       expect(cardsIn(node)).toHaveLength(1);
+      expect(node.findAllByProps({ testID: 'compact-product-scroll' })).toHaveLength(0);
+      expect(node.findAllByProps({ testID: 'compact-observation-cell' }).length).toBeGreaterThan(0);
       expect(node.findAllByProps({ word: 'Alerts' }).filter(item => item.type === IconAction)).toHaveLength(1);
     });
     expect(swipeRows[0].props.deleteLabel).toBe('Remove');
