@@ -3,7 +3,7 @@ import type { CoreIntegrityContext } from './sectionIntegrity';
 
 // Generated from the actual access, LVR, cohort and detail checks. A change to
 // these rules expires old projections, even on same-day payload corrections.
-export const BROWSE_COMPILER_SHA = 'bfed28bb13f8df755d299ffad8e3422112c186436af7f76b68fe1a0e32e03318';
+export const BROWSE_COMPILER_SHA = 'c4ef1cb1ff0c713fe9f156d19c115f52cab688cce3dabcf378d08a9f6ae93b19';
 export interface BrowseProjection {
   compiler_sha256: string;
   core_sha256: string;

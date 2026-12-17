@@ -3,29 +3,53 @@
 // Applied automatically by gradle-with-maven-retry.sh via --init-script.
 def mirrorUrl = 'https://maven-central.storage-download.googleapis.com/maven2/'
 
-def isMavenCentral = { String url ->
-  url.contains('repo.maven.apache.org') || url.contains('repo1.maven.org')
+def isMavenCentral = { URI url ->
+  url != null && url.scheme == 'https' &&
+    url.host in ['repo.maven.apache.org', 'repo1.maven.org'] &&
+    url.port in [-1, 443] && url.path in ['/maven2', '/maven2/'] &&
+    !url.userInfo && !url.query && !url.fragment
 }
 
 def rewriteHandler = { RepositoryHandler handler ->
-  handler.whenObjectAdded { repo ->
-    if (repo instanceof MavenArtifactRepository) {
-      def url = repo.url?.toString() ?: ''
-      if (isMavenCentral(url)) {
-        repo.setUrl(uri(mirrorUrl))
-      }
+  handler.withType(MavenArtifactRepository).all { repo ->
+    if (isMavenCentral(repo.url)) {
+      repo.setUrl(mirrorUrl)
     }
   }
-  handler.findAll { it instanceof MavenArtifactRepository }.each { repo ->
-    def url = repo.url?.toString() ?: ''
-    if (isMavenCentral(url)) {
-      repo.setUrl(uri(mirrorUrl))
+}
+
+// React Native resolves the toolchain plugin in its included build's
+// settings file. settingsEvaluated runs after that classpath has resolved.
+beforeSettings { settings ->
+  rewriteHandler(settings.pluginManagement.repositories)
+  // Expo's root settings include the React Native and Expo plugins without
+  // declaring repositories. Their classpath otherwise uses the implicit
+  // Plugin Portal, which redirects requests for these libraries to Central.
+  // Keep plugin discovery unchanged and scope the mirror to the settings
+  // classpath and its public runtime dependencies, including parent POMs.
+  if (settings.gradle.parent == null) {
+    settings.buildscript.repositories.maven {
+      name = 'arSettingsCentral'
+      url = mirrorUrl
+      content {
+        includeGroup 'org.jetbrains.kotlin'
+        includeGroup 'org.jetbrains.kotlinx'
+        includeGroup 'org.jetbrains'
+        includeGroup 'com.google.code.gson'
+        includeGroup 'com.google.guava'
+        includeGroup 'com.google.code.findbugs'
+        includeGroup 'com.google.errorprone'
+        includeGroup 'com.google.j2objc'
+        includeGroup 'org.checkerframework'
+        includeGroup 'org.sonatype.oss'
+        includeModule 'com.squareup', 'javapoet'
+        excludeModuleByRegex '.*', '.*[.]gradle[.]plugin'
+      }
     }
   }
 }
 
 settingsEvaluated { settings ->
-  rewriteHandler(settings.pluginManagement.repositories)
   try {
     rewriteHandler(settings.dependencyResolutionManagement.repositories)
   } catch (Exception ignored) {

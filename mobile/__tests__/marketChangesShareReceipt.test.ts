@@ -58,7 +58,7 @@ describe('market changes share receipt', () => {
     expect(receipt).toMatchObject({
       version: 1,
       sourceDate: '2026-12-07',
-      windowStart: '2026-11-30',
+      windowStart: '2026-12-01',
       windowEnd: '2026-12-07',
       windowDays: 7,
       section: 'Mortgage',
@@ -73,9 +73,37 @@ describe('market changes share receipt', () => {
     expect(receipt.events.some((event) => event.provider === 'BOQ')).toBe(false);
   });
 
+  test('includes exactly seven calendar days, excluding the baseline and later or invalid events', () => {
+    const move = (date: string, provider: string) => ({ ...payload.events[0]!, date, provider });
+    const ledger = { ...payload, run_date: '2026-12-09',
+      run_dates: ['2026-11-30', ...Array.from({ length: 7 }, (_, n) => '2026-12-0' + (n + 1))],
+      events: [move('2026-11-30', 'Old'), move('2026-12-01', 'First'), move('2026-12-07', 'Last'),
+        move('2026-12-08', 'Future'), move('2026-12-04T08:00', 'Bad date'), move('2026-12-05', '')],
+    };
+    const receipt = buildMarketChangesShareReceipt(ledger, 'Mortgage');
+    expect(receipt).toMatchObject({ windowStart: '2026-12-01', windowEnd: '2026-12-07',
+      sinceDate: '2026-12-01', eventTotal: 2, pulse: { windowComplete: true, banksMoved: 2, banksDown: 2 } });
+    expect(receipt.events.map(e => e.provider)).toEqual(['Last', 'First']);
+    expect(String(marketChangesShareText(receipt))).not.toContain('Partial');
+    expect(buildMarketChangesShareReceipt(ledger, 'Mortgage', 1)).toMatchObject({
+      windowStart: '2026-12-07', windowEnd: '2026-12-07', eventTotal: 1, pulse: { banksMoved: 1 },
+    });
+    expect(() => buildMarketChangesShareReceipt(ledger, 'Mortgage', 0)).toThrow();
+    expect(() => buildMarketChangesShareReceipt(ledger, 'Mortgage', 1.5)).toThrow();
+    for (const missing of ['2026-11-30', '2026-12-03']) {
+      const partial = { ...ledger, run_dates: ledger.run_dates.filter(date => date !== missing), events: [] };
+      const text = String(marketChangesWindowShareText(partial, 'Mortgage'));
+      expect(text).toContain('Partial');
+      expect(text).toContain('Banks · Unavailable');
+      expect(text).not.toContain('Banks · 0');
+    }
+    expect(String(marketChangesWindowShareText({ ...ledger, events: [] }, 'Mortgage'))).toContain('Banks · 0');
+  });
+
   test('formats banks, Δ counts and source date without prose', () => {
     const text = String(marketChangesWindowShareText(payload, 'Mortgage'));
     expect(text).toContain('Changes');
+    expect(text).toContain('Partial');
     expect(text).toContain('Home loans');
     expect(text).toContain(String(uiDate('2026-12-07')));
     expect(text).toContain('Banks');

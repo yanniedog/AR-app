@@ -1,15 +1,16 @@
 import type { RateRow } from '../types';
-import { lvrRangeForRow, parseLvrRange } from './lvrRange';
+import { hasLvrBounds, lvrRangeForRow, parseLvrRange } from './lvrRange';
 
 /** A mortgage without a usable LVR band belongs in the opt-in catalogue. */
 export function hasUnspecifiedMortgageLvr(row: RateRow): boolean {
   const path = (row.taxonomy_path ?? '').toUpperCase().split('.');
+  const explicit = hasLvrBounds(row);
   const mortgage = row.category?.toUpperCase() === 'RESIDENTIAL_MORTGAGES' ||
     path[0] === 'HOME_LOAN' || row.lvr_tier !== undefined ||
-    typeof row.lvr_min === 'number' || typeof row.lvr_max === 'number' ||
+    explicit ||
     !!(row.loan_purpose || row.security_purpose || row.repayment_type || row.ribbon_repayment_type);
   if (!mortgage) return false;
-  if (typeof row.lvr_min === 'number' || typeof row.lvr_max === 'number') {
+  if (explicit) {
     return lvrRangeForRow(row) === null;
   }
   if (row.lvr_tier?.trim()) return parseLvrRange(row.lvr_tier) === null;

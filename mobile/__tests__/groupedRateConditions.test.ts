@@ -1,9 +1,10 @@
 import real from './fixtures/rateConditions/mcca-grouped-2026-12-16.json';
 import linked from './fixtures/linked-bonus-2026-12-16-r000002.json';
 import { selectedConstraintFixture } from '../testUtils/selectedTargetConstraints';
+import { parseConditionPage } from '../src/data/conditionPage';
 import type { RateConditionEntry, RateConditions, RateRow, StandardizedProductDetail } from '../src/types';
 import {
-  rateConditionId, scopedRateConditions, scopedRateConditionsForRows, scopedRateConditionsForRowsCooperatively,
+  rateConditionId, scopedRateConditions, scopedRateConditionsForRows, scopedRateConditionsForRowsCooperatively, validRateConditions,
 } from '../src/data/rateConditions';
 import { getStandardizedDetail } from '../src/data/standardizedProductDetail';
 import { scopedFinancialConditionFacts } from '../src/data/scopedFinancialConditionFacts';
@@ -31,6 +32,38 @@ async function read({ context }: ReturnType<typeof publication>) {
   expect(await scopedRateConditionsForRowsCooperatively(context.rows, 'Mortgage', context)).toEqual(single);
   return single;
 }
+
+test('native page validation is reused only for an immutable occurrence envelope', async () => {
+  const fixture = publication();
+  const { context, detail, rateConditions } = fixture;
+  const parse = (record: RateConditions) =>
+    parseConditionPage(JSON.stringify({ products: { item: { rateConditions: record } } })).products.item.rateConditions!;
+  const envelope = parse(rateConditions);
+  expect(Object.isFrozen(envelope)).toBe(true);
+  expect(Object.isFrozen(envelope.entries)).toBe(true);
+  expect(Reflect.set(envelope.entries[0], 'text', 'altered')).toBe(false);
+  const stringify = jest.spyOn(JSON, 'stringify');
+  let reads: number;
+  try {
+    expect(validRateConditions(envelope)).toBe(true);
+    expect(validRateConditions(envelope)).toBe(true);
+    reads = stringify.mock.calls.filter(([item]) => item === envelope).length;
+  } finally { stringify.mockRestore(); }
+  expect(reads).toBe(1);
+  detail.rateConditions = envelope;
+  const results = await read(fixture);
+  expect(results[0].status).toBe('available');
+  const shallow = Object.freeze({ ...rateConditions });
+  expect(validRateConditions(shallow)).toBe(true);
+  shallow.entries[0].id = '0'.repeat(64);
+  expect(validRateConditions(shallow)).toBe(false);
+  const forged = parse(shallow);
+  expect(validRateConditions(forged)).toBe(false);
+  const changed = await scopedRateConditionsForRowsCooperatively(context.rows, 'Mortgage', context, {
+    yieldControl: async () => { detail.rateConditions = forged; },
+  });
+  expect(changed!.every(row => row.status === 'unavailable')).toBe(true);
+});
 
 test('explicitly unparsed grouped clauses cannot become numeric eligibility bounds', async () => {
   const value = publication();
