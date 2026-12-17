@@ -22,6 +22,14 @@ def viewport(page, total_pages, indexes, count, first, last):
 
 
 class SavingsPageCensus(TestCase):
+    def test_empty_previous_page_container_never_scrolls_the_incoming_page(self):
+        first = viewport(1, 2, range(1, 21), 21, 1, 20)
+        remount = (b'', [first[1][0], node('published-deposit-count')])
+        with TemporaryDirectory() as tmp, patch.object(census.time, 'sleep'):
+            proof = self.verify(21, [first, first, first, remount, viewport(2, 2, [21], 21, 21, 21)], Path(tmp))
+        self.assertEqual([p['observed'] for p in proof['pages']], [20, 1])
+        self.assertNotIn('swipe', [call.args[2] for call in self.device_calls if call.args[:2] == ('shell', 'input')])
+
     def verify(self, count, screens, directory):
         rows = [dict(product_key='product', rate_index=i, product_name='Account', provider='Bank', rate='0.02225')
                 for i in range(1, count + 1)]
