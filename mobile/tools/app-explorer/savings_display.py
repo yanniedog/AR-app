@@ -356,6 +356,46 @@ def selection_search(row, rows):
     return options[0] if options else None
 
 
+def transient_refresh(nodes):
+    """The short success banner changes the catalogue's top inset on dismissal."""
+    return any(n.get('visible-to-user') != 'false' and
+               re.match(r'^Updated\s+\u00b7\s+Observed:', n.get('text', '')) for n in nodes)
+
+
+def confirm_tier_action(nodes, page, wanted, search, archive, attempt):
+    """Return the tapped identity, None to scroll or False to rescan after a layout change."""
+    candidates = [n for n in nodes if resource(n).startswith('["published-deposit-details",')
+                  and json.loads(resource(n)) == wanted]
+    if len(candidates) > 1:
+        raise ValueError('Ambiguous tier action in the published Savings catalogue')
+    if not candidates:
+        return None
+    button, = candidates
+    origin = resource(page), resource(button), button['bounds']
+    if not unchanged_tier_button(nodes, origin):
+        left, top, right, bottom = rect(page)
+        x, y, r, b = rect(button)
+        if left <= x < r <= right and top < y < b < bottom and button.get('visible-to-user') != 'false':
+            raise ValueError('Selected tier action has no unique enabled product details button')
+        return None
+    keyboard_hidden()
+    image = adb('exec-out', 'screencap', '-p')
+    xml, fresh = hierarchy()
+    selected = unchanged_tier_button(fresh, origin)
+    inputs = [n for n in fresh if n.get('class') == 'android.widget.EditText'
+              and n.get('visible-to-user') != 'false']
+    if (selected is None or transient_refresh(fresh) or
+            any(n.get('content-desc') == 'Dismiss update banner' or
+                n.get('resource-id', '').endswith('id/alert_title') for n in fresh) or
+            (search and (len(inputs) != 1 or inputs[0].get('text') != search[0]))):
+        archive.writestr(f'select-{attempt:03}-layout.xml', xml)
+        return False
+    tap(selected)
+    archive.writestr('button.xml', xml)
+    archive.writestr('button.png', image)
+    return origin
+
+
 def select_precise_tier(row, rows, source, stem):
     """Use the ordinary handset catalogue, search and tier-specific product action."""
     prefix = 'published-deposit-tiers-Savings-' + source['sha256'] + '-'
@@ -396,22 +436,17 @@ def select_precise_tier(row, rows, source, stem):
                 adb('shell', 'input', 'keyevent', 'KEYCODE_BACK')
                 time.sleep(0.6)
                 continue
-            if len(bodies) != 1 or (search and not inputs):
+            if len(bodies) != 1 or (search and not inputs) or transient_refresh(nodes):
                 time.sleep(0.4)
                 continue
             left, top, right, bottom = rect(bodies[0])
-            for n in nodes:
-                x, y, r, b = rect(n)
-                if not (left <= x < r <= right and top < y < b < bottom and n.get('enabled') == 'true' and n.get('visible-to-user') != 'false'):
-                    continue
-                if resource(n).startswith('["published-deposit-details",') and json.loads(resource(n)) == wanted:
-                    if n.get('content-desc') != 'Product details' or n.get('clickable') != 'true':
-                        raise ValueError('Selected tier action has no visible product details button')
-                    keyboard_hidden()
-                    archive.writestr('button.xml', xml)
-                    archive.writestr('button.png', adb('exec-out', 'screencap', '-p'))
-                    tap(n)
-                    return resource(bodies[0]), resource(n), n['bounds']
+            origin = confirm_tier_action(nodes, bodies[0], wanted, search, archive, attempt)
+            if origin:
+                return origin
+            if origin is False:
+                # Re-read the list without swiping or reusing stale coordinates.
+                time.sleep(0.4)
+                continue
             forward = next((n for n in nodes if n.get('content-desc') == 'Next page' and
                             n.get('enabled') == 'true' and top < rect(n)[1] < rect(n)[3] < bottom), None)
             if forward:
@@ -516,6 +551,22 @@ def verify_selected_precision(rows, source, out):
     (evidence / 'observed.json').write_text(json.dumps(ledger, indent=2), encoding='utf-8')
 
 
+def _stationary_tiers(container, nodes):
+    """Two frames may prove reflow only while the same old page stays still."""
+    if container.get('visible-to-user') == 'false':
+        return None
+    box = rect(container)
+    left, top, right, bottom = box
+    visible = []
+    for node in nodes:
+        if node.get('visible-to-user') == 'false' or not resource(node).startswith('["published-deposit-tier",'):
+            continue
+        x, y, r, b = rect(node)
+        if left <= x < r <= right and top < y < b < bottom:
+            visible.append((resource(node), x, y, r, b))
+    return (resource(container), box, tuple(visible)) if visible else None
+
+
 def verify(args):
     index = json.loads(fetch(DELIVERY + 'app-payload-latest/dates-index.json'))
     core, source = edition(index, args.day or index['latest_date'])
@@ -552,6 +603,7 @@ def verify(args):
             receipt['pages'] = []
             receipt['pageTransitions'] = []
             blank_frames = 0
+            footer_frame = None
             previous, same, transition_waits = None, 0, 0
             # Include room for short pages and asynchronous page transitions.
             for page in range(1, 6 * len(expected) + 8):
@@ -567,6 +619,7 @@ def verify(args):
                     # Keep those transient frames as evidence and never credit any row in them.
                     if not any(resource(n).startswith('published-deposit-tiers-') for n in nodes) and blank_frames < 5:
                         blank_frames += 1
+                        footer_frame = None
                         receipt['pageTransitions'].append(page)
                         time.sleep(0.4)
                         continue
@@ -582,21 +635,21 @@ def verify(args):
                     controls = [n for n in nodes if n['content-desc'] in labels and n['enabled'] == 'true'
                                 and n.get('visible-to-user') != 'false' and top <= rect(n)[1] < rect(n)[3] <= bottom]
                     control = next((n for n in controls if n['content-desc'] == label), None)
+                    # Controls can vanish while the incoming list mounts. A swipe
+                    # then skips its first tiers. Only reacquire a displaced footer
+                    # after two consecutive stationary frames without controls.
+                    frame = None if controls else _stationary_tiers(lists[0], nodes)
+                    stable = frame is not None and frame == footer_frame
+                    footer_frame = None if stable else frame
                     if control:
                         tap(control)
-                    elif not controls and transition_waits >= 2 and any(
-                            resource(n).startswith('["published-deposit-tier",') and
-                            n.get('visible-to-user') != 'false' and top <= rect(n)[1] < rect(n)[3] <= bottom
-                            for n in nodes):
-                        # An empty outgoing container may already be remounting.
-                        # Swiping it can skip the first tiers of the incoming page.
-                        # Late balance and term facts can push the footer below the viewport.
-                        # Reacquire it on this same page without crediting a single new tier.
+                    elif stable:
                         x, height = (left + right) // 2, bottom - top
                         adb('shell', 'input', 'swipe', str(x), str(top + height * 4 // 5),
                             str(x), str(top + height // 4), '1000')
                     time.sleep(min(4, transition_waits))
                     continue
+                footer_frame = None
                 if current_page != next_page:
                     raise ValueError(f'Expected page {next_page}, observed {current_page}')
                 left, top, right, bottom = rect(lists[0])

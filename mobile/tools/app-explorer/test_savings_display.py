@@ -22,6 +22,14 @@ def viewport(page, total_pages, indexes, count, first, last):
 
 
 class SavingsPageCensus(TestCase):
+    def test_empty_previous_page_container_never_scrolls_the_incoming_page(self):
+        first = viewport(1, 2, range(1, 21), 21, 1, 20)
+        remount = (b'', [first[1][0], node('published-deposit-count')])
+        with TemporaryDirectory() as tmp, patch.object(census.time, 'sleep'):
+            proof = self.verify(21, [first, first, first, remount, viewport(2, 2, [21], 21, 21, 21)], Path(tmp))
+        self.assertEqual([p['observed'] for p in proof['pages']], [20, 1])
+        self.assertNotIn('swipe', [call.args[2] for call in self.device_calls if call.args[:2] == ('shell', 'input')])
+
     def verify(self, count, screens, directory):
         rows = [dict(product_key='product', rate_index=i, product_name='Account', provider='Bank', rate='0.02225')
                 for i in range(1, count + 1)]
@@ -51,13 +59,27 @@ class SavingsPageCensus(TestCase):
             self.assertEqual([p['observed'] for p in proof['pages']], [20, 1])
             self.assertEqual(proof['observedTiers'], 21)
 
-    def test_empty_previous_page_container_never_scrolls_the_incoming_page(self):
+    def test_disappearing_footer_does_not_scroll_the_incoming_page(self):
+        # A prior tap can complete between the last footer-free hierarchy and
+        # the next input. Earlier frames with controls are not reflow evidence.
         first = viewport(1, 2, range(1, 21), 21, 1, 20)
-        remount = (b'', [first[1][0], node('published-deposit-count')])
+        shifted = (b'', first[1][:-1])
+        last = viewport(2, 2, [21], 21, 21, 21)
         with TemporaryDirectory() as tmp, patch.object(census.time, 'sleep'):
-            proof = self.verify(21, [first, first, first, remount, viewport(2, 2, [21], 21, 21, 21)], Path(tmp))
-        self.assertEqual([p['observed'] for p in proof['pages']], [20, 1])
-        self.assertNotIn('swipe', [call.args[2] for call in self.device_calls if call.args[:2] == ('shell', 'input')])
+            proof = self.verify(21, [first, first, first, first, shifted, last], Path(tmp))
+        self.assertEqual(proof['observedTiers'], 21)
+        self.assertFalse(any(call.args[:3] == ('shell', 'input', 'swipe') for call in self.device_calls))
+
+    def test_changing_tiers_or_blank_transition_restart_reflow_confirmation(self):
+        first = viewport(1, 2, range(1, 21), 21, 1, 20)
+        shifted = (b'', first[1][:-1])
+        moving = (b'', first[1][:-3] + first[1][-2:-1])
+        remount = (b'', [node('published-deposit-count')])
+        last = viewport(2, 2, [21], 21, 21, 21)
+        with TemporaryDirectory() as tmp, patch.object(census.time, 'sleep'):
+            proof = self.verify(21, [first, first, shifted, moving, remount, moving, last], Path(tmp))
+        self.assertEqual(proof['observedTiers'], 21)
+        self.assertFalse(any(call.args[:3] == ('shell', 'input', 'swipe') for call in self.device_calls))
 
     def test_late_conditions_move_footer_below_viewport_without_adding_tier_credit(self):
         first = viewport(1, 2, range(1, 21), 21, 1, 20)
@@ -99,6 +121,37 @@ class SavingsPageCensus(TestCase):
                        [page, {**detail, 'visible-to-user': 'false'}], [page, {**detail, 'enabled': 'false'}]]:
             with self.subTest(screen=screen):
                 self.assertIsNone(census.unchanged_tier_button(screen, origin))
+
+    def test_precise_tier_rechecks_layout_after_capture_and_refresh(self):
+        row = dict(product_key='key', rate_index=2)
+        page = node('published-deposit-tiers-Savings-core-1-1', bounds='[32,635][688,1392]')
+        button = node('["published-deposit-details","key",2]', **{
+            'content-desc': 'Product details', 'clickable': 'true', 'bounds': '[32,1208][688,1304]'})
+        field = node(text='Account', **{'class': 'android.widget.EditText'})
+        moved = {**button, 'bounds': '[32,1078][688,1174]'}
+        current = [{**page, 'bounds': '[32,505][688,1392]'}, field, moved]
+        initial = [page, field, button]
+        notice = node(text='Updated \u00b7 Observed: 17 Dec 2026')
+        frames = [
+            (b'<notice/>', [*initial, notice]),
+            (b'<old/>', initial), (b'<shift/>', current),
+            (b'<fresh/>', current), (b'<search-changed/>', [current[0], moved]),
+            (b'<fresh/>', current), (b'<stable/>', current),
+        ]
+        with TemporaryDirectory() as tmp, patch.object(census, 'open_tiers'), \
+             patch.object(census, 'selection_search_options', return_value=[('Account', 1, 1)]), \
+             patch.object(census, 'enter_search', return_value=('Account', 1, 1)), \
+             patch.object(census, 'keyboard_hidden'), patch.object(census.time, 'sleep'), \
+             patch.object(census, 'adb', return_value=b'png') as adb, \
+             patch.object(census, 'hierarchy', side_effect=frames) as observe:
+            stem = Path(tmp) / '007'
+            origin = census.select_precise_tier(row, [row], {'sha256': 'core'}, stem)
+            self.assertEqual(origin[2], moved['bounds'])
+            self.assertEqual(observe.call_count, len(frames))
+            actions = [call.args for call in adb.call_args_list if call.args[:2] == ('shell', 'input')]
+            self.assertEqual(actions, [('shell', 'input', 'tap', '360', '1126')])
+            with census.ZipFile(stem.with_suffix('.navigation.zip')) as saved:
+                self.assertEqual(saved.read('button.xml'), b'<stable/>')
 
     def test_missed_precision_tap_still_requires_exact_visible_price(self):
         import xml.etree.ElementTree as ET
@@ -187,7 +240,8 @@ class SavingsPageCensus(TestCase):
              patch.object(census, 'hierarchy', side_effect=[
                  (b'<list/>', [viewport, field]),  # saw tiers, target not visible yet -> swipe
                  (b'<detail/>', [wrong_screen]),  # accidental product detail -> BACK
-                 (b'<list/>', [viewport, field, detail]),  # recovered, tap exact tier
+                 (b'<list/>', [viewport, field, detail]),
+                 (b'<confirmed/>', [viewport, field, detail]),
              ]):
             census.select_precise_tier(row, rows, {'sha256': 'core'}, Path(tmp) / '001')
         self.assertTrue(any(call.args[:2] == ('shell', 'input') and 'KEYCODE_BACK' in call.args
@@ -326,6 +380,7 @@ class CatalogueNavigation(TestCase):
              patch.object(census, 'hierarchy', side_effect=[
                  (b'<banner/>', [dismiss, viewport_node, field]),
                  (b'<list/>', [viewport_node, field, detail]),
+                 (b'<confirmed/>', [viewport_node, field, detail]),
              ]):
             census.select_precise_tier(row, rows, {'sha256': 'core'}, Path(tmp) / '001')
         self.assertEqual([call.args[0] for call in tap.call_args_list], [dismiss, detail])

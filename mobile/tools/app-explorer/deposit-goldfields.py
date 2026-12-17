@@ -1,5 +1,6 @@
 """Reconcile Goldfields Money's Stow It retail table, current bank CDR and released app."""
 import datetime
+import hashlib
 from decimal import Decimal
 from html.parser import HTMLParser
 import importlib
@@ -7,6 +8,8 @@ import json
 from pathlib import Path
 import re
 import sys
+
+from cdr_rate_terms import payment_state
 
 transport = importlib.import_module("deposit-offers")
 SITE = "https://www.goldfieldsmoney.com.au/products/deposits/term-deposits/"
@@ -65,21 +68,32 @@ def published_table(source):
 
 
 def compare(core, record, webpage):
-    date, minimum, rates = published_table(webpage)
-    if record.get("productId") != "1006" or record.get("name") != PRODUCT:
+    return compare_terms(core, record, *published_table(webpage))
+
+
+def observed_rate(value):
+    if not isinstance(value, str) or not re.fullmatch(r"[0-9]+(?:\.[0-9]+)?", value):
+        raise ValueError("Stow It price is missing or malformed")
+    return Decimal(value)
+
+
+def compare_terms(core, record, date, minimum, rates):
+    if (record.get("productId") != "1006" or record.get("name") != PRODUCT
+            or record.get("productCategory") != "TERM_DEPOSITS" or not record.get("lastUpdated")):
         raise ValueError("Stow It CDR identity differs")
     opening = {Decimal(c["additionalValue"]) for c in record.get("constraints") or []
                if c.get("constraintType") == "OPENING_BALANCE"}
     if opening != {minimum} or date > datetime.date.fromisoformat(core["run_date"]):
         raise ValueError("Opening deposit or effective edition differs")
     feed, app = {}, {}
-    for r in record.get("depositRates") or []:
-        if r.get("depositRateType") != "FIXED" or r.get("applicationType") != "MATURITY" or r.get("tiers"):
+    for index, r in enumerate(record.get("depositRates") or [], start=1):
+        if (r.get("depositRateType") != "FIXED" or r.get("applicationType") != "MATURITY"
+                or r.get("tiers", []) != []):
             raise ValueError("New Stow It rate conditions need review")
         term = r.get("additionalValue")
         if not term or term in feed:
             raise ValueError("Ambiguous CDR term")
-        feed[term] = Decimal(r["rate"])
+        feed[term] = index, r
     for r in core["sections"]["TD"]["rates"]:
         if r.get("provider") != BANK or r.get("product_id") != "1006":
             continue
@@ -91,13 +105,39 @@ def compare(core, record, webpage):
         raise ValueError("Stow It term coverage differs across sources")
     rows = []
     for term, retail in rates.items():
-        displayed = Decimal(app[term]["rate"])
-        rows.append(dict(term=term, websiteRate=str(retail), cdrRate=str(feed[term]), appRate=str(displayed),
-            payment=app[term].get("interest_payment"), matches=(displayed == feed[term] == retail and
-            app[term].get("interest_payment") == "at_maturity")))
+        index, source = feed[term]
+        row = app[term]
+        if (row.get("category") != "TERM_DEPOSITS" or row.get("rate_type") != "FIXED"
+                or type(row.get("rate_index")) is not int or row["rate_index"] != index):
+            raise ValueError("Stow It app row does not identify the original CDR term")
+        displayed, bank = observed_rate(row["rate"]), observed_rate(source["rate"])
+        payment = row.get("interest_payment")
+        timing = payment_state(source, payment, term)
+        matches = displayed == bank == retail and payment == "at_maturity" and timing == "value_present"
+        rows.append(dict(term=term, websiteRate=str(retail), cdrRate=str(bank), appRate=str(displayed),
+                         rateIndex=index, payment=payment, paymentState=timing, matches=matches,
+                         websiteMatchesCdr=retail == bank, appMatchesCdr=displayed == bank,
+                         appMatchesWebsite=displayed == retail, websitePaymentMatches=payment == "at_maturity"))
     return dict(status="PASS" if all(r["matches"] for r in rows) else "FAIL", product=PRODUCT, edition=core["run_date"],
-        websiteDate=date.isoformat(), openingBalance=str(minimum), cdrDate=record["lastUpdated"], observations=rows,
-        differences=sum(not r["matches"] for r in rows))
+                websiteDate=date.isoformat(), openingBalance=str(minimum), cdrDate=record["lastUpdated"], observations=rows,
+                websiteCdrDifferences=sum(not r["websiteMatchesCdr"] for r in rows),
+                appCdrDifferences=sum(not r["appMatchesCdr"] for r in rows),
+                appWebsiteDifferences=sum(not r["appMatchesWebsite"] for r in rows),
+                paymentFindings=sum(not r["websitePaymentMatches"] or r["paymentState"] != "value_present" for r in rows),
+                differences=sum(not r["matches"] for r in rows))
+
+
+def audit(manifest, core, read, fetch):
+    receipts = dict(coreSha256=manifest["files"]["core"]["sha256"])
+    try:
+        wire = read(CDR)
+        receipts["cdrSha256"] = hashlib.sha256(wire).hexdigest()
+        website = fetch(SITE)
+        receipts["websiteSha256"] = hashlib.sha256(website).hexdigest()
+        result = compare(core, json.loads(wire)["data"], website.decode("utf-8"))
+    except Exception as exc:
+        return dict(status="INCOMPLETE", reason=str(exc), **receipts)
+    return dict(result, **receipts)
 
 
 if __name__ == "__main__":
@@ -105,9 +145,7 @@ if __name__ == "__main__":
     try:
         manifest = json.loads(transport.fetch(transport.SERVICE + "/app-payload-latest/manifest.json"))
         core = transport.published_asset(manifest, "core")
-        read = importlib.import_module("deposit-catalogue").live_read
-        result = compare(core, read(CDR)["data"], transport.fetch(SITE).decode("utf-8"))
-        result["coreSha256"] = manifest["files"]["core"]["sha256"]
+        result = audit(manifest, core, importlib.import_module("deposit-catalogue").live_bytes, transport.fetch)
     except Exception as exc:
         result = dict(status="INCOMPLETE", reason=str(exc))
     result.update(website=SITE, cdr=CDR)
