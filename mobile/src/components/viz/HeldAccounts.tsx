@@ -24,12 +24,14 @@ export function HeldAccounts({ options, selected, toggle }: {
       const checked = selected.includes(row.product_key);
       const target = money(rule.minimum);
       const name = uiJoin(uiProviderName(row), ' · ', uiProductName(row));
-      const destination = rule.bank === 'mystate' ? uiJoin('NPP credit', ' · ', 'MyState Glide') :
+      const destination = rule.bank === 'mystate' ? uiJoin('NPP credit', ' · ', linkedAccount(rule.bank)) :
         rule.bank === 'geelong' ? uiJoin('Online banking', ' · ', 'Transfer only') :
         rule.bank === 'judo' ? uiLabel('Nominated account only') : linkedAccount(rule.bank);
+      const linked = rule.bank === 'mystate' ? uiJoin('Linked account', ' · ', 'MyState Glide') : null;
       const color = checked ? ink.marker : ink.primary;
       return <TouchTarget key={row.product_key} accessibilityRole="checkbox" accessibilityState={{ checked }}
-        accessibilityLabel={uiJoin(name, ' · ', destination, ' · ', 'Deposit target', ' · ', target)}
+        accessibilityLabel={uiJoin(name, ' · ', destination, ' · ', 'Deposit target', ' · ', target,
+          linked ? uiJoin(' · ', linked) : null)}
         testID={'held-tier-' + rule.bank + '-' + rule.index} onPress={() => toggle(row.product_key)}
         contentStyle={{ alignItems: 'stretch', minHeight: 56, gap: 4, padding: 8 }}
         style={{ backgroundColor: checked ? ink.rail : ink.fill, borderRadius: 10 }}>
@@ -41,6 +43,7 @@ export function HeldAccounts({ options, selected, toggle }: {
           <AppText variant="tiny" style={{ color: ink.helper }}>{destination}</AppText>
           <AppText variant="tiny" weight="700" style={{ color }}>{target}</AppText>
         </View>
+        {linked ? <AppText variant="tiny" style={{ color: ink.helper }}>{linked}</AppText> : null}
         <ChartInk height={8} revision={String(peak)}>
           <View style={{ borderRadius: 3, height: 6, backgroundColor: ink.axis }}>
             <View style={{ height: 6, borderRadius: 3, width: `${100 * rule.minimum / peak}%`,

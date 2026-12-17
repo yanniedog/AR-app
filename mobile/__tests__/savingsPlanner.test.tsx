@@ -1,11 +1,12 @@
 import React from 'react';
 import TestRenderer, { act, type ReactTestRenderer } from 'react-test-renderer';
 import { SavingsPlanner } from '../src/components/viz/SavingsPlanner';
+import { HeldAccounts } from '../src/components/viz/HeldAccounts';
 import { DisclosureMap } from '../src/components/product/DisclosureMap';
 import { ComparisonMap } from '../src/components/product/ComparisonMap';
 import { FeeStages } from '../src/components/product/FeeStages';
 import { PublishedFacts } from '../src/components/product/PublishedFacts';
-import { Button } from '../src/components/ui';
+import { AppText, Button } from '../src/components/ui';
 import { CompactToggle } from '../src/components/controls';
 import { LedgerField } from '../src/components/ledger/LedgerField';
 import { TouchTarget } from '../src/components/TouchTarget';
@@ -13,12 +14,13 @@ import { makeSavedRateRef } from '../src/data/savedRates';
 import { normalizeCoreWithIntegrity } from '../src/data/sectionIntegrity';
 import { bindVerifiedDetails } from '../src/data/detailsIdentity';
 import { scopedRateConditions } from '../src/data/rateConditions';
-import { currentTemplate, type DecisionCoverage, type DecisionDetail } from '../src/data/bonusEvidence';
+import { bonusTemplate, currentTemplate, type DecisionCoverage, type DecisionDetail } from '../src/data/bonusEvidence';
 import { rowWithPublicResolution } from '../src/data/publicRateIntegration';
 import { publishedAttributeGroups } from '../src/data/publishedAttributeGroups';
 import { Fact } from '../src/components/viz/DecisionGraphics';
 import { hobartCalendarDate } from '../src/lib/nextIngest';
 import { rateConditionFixture } from '../testUtils/rateConditions';
+import saverPaths from './fixtures/saver-paths-2026-12-16.json';
 import type { ProductDetail, RateRow, SectionKey } from '../src/types';
 
 type TestNode = { props: Record<string, any> };
@@ -369,6 +371,24 @@ test('product evidence cells distinguish a missing fee list from eligibility evi
     expect(cells[2]!.props.accessibilityLabel).toBe('Fees · Missing evidence');
     act(() => cells[2]!.props.onPress());
     expect(tree.root.findAllByType(TouchTarget)[2]!.props.accessibilityState.selected).toBe(true);
+  } finally { act(() => tree.unmount()); }
+});
+
+test('the MyState picker displays and announces the qualifying deposit separately from its linked account', () => {
+  const source = saverPaths.find(item => item.row.provider === 'MyState Bank')!;
+  const row = source.row as RateRow;
+  const rule = bonusTemplate(row, source.detail as unknown as DecisionDetail)!;
+  expect(rule).toMatchObject({ bank: 'mystate', minimum: 2000 });
+  let tree!: Tree;
+  act(() => {
+    tree = TestRenderer.create(<HeldAccounts options={[{ row, rule }]} selected={[]} toggle={jest.fn()} />) as Tree;
+  });
+  try {
+    const copy = tree.root.findAllByType(AppText).map(node => node.props.children);
+    expect(copy).toEqual(expect.arrayContaining(['NPP credit · MyState Bonus Saver', '$20.00', 'Linked account · MyState Glide']));
+    const picker = tree.root.findAllByType(TouchTarget)[0]!;
+    expect(picker.props.accessibilityLabel).toContain(
+      'NPP credit · MyState Bonus Saver · Deposit target · $20.00 · Linked account · MyState Glide');
   } finally { act(() => tree.unmount()); }
 });
 
