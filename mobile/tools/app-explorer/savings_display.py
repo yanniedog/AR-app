@@ -584,7 +584,12 @@ def verify(args):
                     control = next((n for n in controls if n['content-desc'] == label), None)
                     if control:
                         tap(control)
-                    elif not controls and transition_waits >= 2:
+                    elif not controls and transition_waits >= 2 and any(
+                            resource(n).startswith('["published-deposit-tier",') and
+                            n.get('visible-to-user') != 'false' and top <= rect(n)[1] < rect(n)[3] <= bottom
+                            for n in nodes):
+                        # An empty outgoing container may already be remounting.
+                        # Swiping it can skip the first tiers of the incoming page.
                         # Late balance and term facts can push the footer below the viewport.
                         # Reacquire it on this same page without crediting a single new tier.
                         x, height = (left + right) // 2, bottom - top
