@@ -1,0 +1,151 @@
+{
+ "count": 20,
+ "flagged": 8,
+ "sheets": [
+  1,
+  2
+ ],
+ "results": [
+  {
+   "name": "browse",
+   "why": "Enter a bank name before download completes and check that the keyboard, query and chosen section survive first results and background details. Check the portrait Rates screen after rotation. Check that the first quote stays under the same tap as the rate range finishes loading, including at larger text sizes. Inspect the full-width verified range and distribution above the first result. On tap check the expanded range, exclusion counts, middle half of the distribution, median and selectable groups. Search and filters must sit above full-width rows with lender, price and save controls visible. Verify a failed details load shows Rates unavailable and Retry without an Updating label. Check the home rates list, incl. early first page after eligibility is ready, then the settled page (rows must not shift); stacked product rows sit 8 dp apart; Fixed and Variable mortgage labels use distinct readable rose and olive text; Mortgage, Savings and TD result cards omit unresolved-condition triangles and the Mortgage header omits the eligibility warning; each Rates row shows the full calendar date without repeating the header wording and keeps the spoken observation fact; the Rates header alone shows payload status chips (Partial/Stale/Cached/Sample/Offline when applicable) so dense rows do not advertise coverage gaps; mortgage estimates show the repayment basis and P&I term beside the amount, with P&I and Interest only in dedicated cyan and lavender label colours respectively (check both appear, neither reuses blue action or amber warning colours, and the amount and term stay neutral; a selected P&I filter must exclude every interest-only row, including eligibility-unverified rows, while results update); Moved toolbar control shows a count badge when exact_rate_moves are newer than the device last-visit run_date and toggles a since-last-visit filter (facts only); Sort includes Recent move (exact move |bps| then newest observed day); Changes beside the observation date opens Market; TD term and payment frequency, and recovery of saved Savings matches after resetting an empty search, are checked in the real-use session; the Availability selector stays at the top as filter groups load and closing a temporary filter draft must not reopen the search keyboard (measured in both rollback captures)",
+   "flags": [],
+   "thumb": true
+  },
+  {
+   "name": "save-alert",
+   "why": "Rates-row Save is an explicit ≥48 dp target with a 24 dp star; first successful Save with alerts off shows the Enable alerts dialog (provider · product facts; Not now / Alerts on). This successful first Save supplies the first of the two exact Saved fixture offers. Retires prior bank-rates slot to keep the 20-shot capture budget.",
+   "flags": [],
+   "thumb": true
+  },
+  {
+   "name": "watchlist",
+   "why": "Check the Monthly bonus and Switch accounts controls, transfer settlement timeline, no-transfer outcome, month selection and net break-even on the costs chart. Check the entered and matched rate bars, category counts and section selection. Check that Saved shows two exact offers after the first-save prompt and one additional Save and only rates matching the balance remain selectable. Compare changes to Done and selected rows stay stable. The two-rate comparison journey must then show both quotes together, a common scale only for the same metric, aligned differences, fractional LVR bands and publication metadata.",
+   "flags": [],
+   "thumb": true
+  },
+  {
+   "name": "research-policy-path",
+   "why": "Expanded Policy path chart: the actual cash-rate step reaches the latest qualifying hold marker after the last rate change.",
+   "flags": [],
+   "thumb": true
+  },
+  {
+   "name": "product-disclosures",
+   "why": "Check that the provider website action appears below Save and Calculate as product details load. Inspect the coverage strip and selected evidence status. Check the product disclosures render without a calculation error on the live edition. Verify a single bounded LVR band on the 0–100% scale and expand Fees, Features, Eligibility and Constraints with heading counts, distinct attributes, condensed percentage fees and merged business and individual applicants on Easy Refinance Plus before history.",
+   "flags": [
+    "1 log errors opening"
+   ],
+   "thumb": true
+  },
+  {
+   "name": "published-savings",
+   "why": "Verify the first Savings rates page shows product names, banks, advertised rates, tier conditions and unverified eligibility groups where present; the Rates All published products count includes ready public-only Savings members with a Public products entry when present. The paired ordinary-phone product detail capture compares each rate requiring more than three significant digits with its exact source tier.",
+   "flags": [],
+   "thumb": true
+  },
+  {
+   "name": "published-td",
+   "why": "TD All published products opens the published catalogue (not unlisted LegacyRates); verify product rows, term/payment facts on a selected tier, and that the Rates catalogue entry destination matches the counted inventory. Retires prior trends slot to keep the 20-shot capture budget.",
+   "flags": [],
+   "thumb": true
+  },
+  {
+   "name": "filtered-lender-mortgages",
+   "why": "Check the lender's filtered Mortgage state and the local Include non-standard action when published rows fall outside Widely available products. Compare remains covered by the Saved screenshot.",
+   "flags": [],
+   "thumb": true
+  },
+  {
+   "name": "projections",
+   "why": "Check Rate check entered and payable rate bars, monthly and annual differences, and expanding three matches before switching to Projection. Mortgage projection inputs: the route crawl captures Current interest rate and Current loan balance separately; this scrolled shot verifies Years remaining, Variable/Fixed and Regular repayment are separate from their next controls, with 48 dp targets, no premature validation on a blank fixed period, and no overlapping private input touch areas",
+   "flags": [
+    "1 log errors opening",
+    "step error: timeout waiting for {\"label\":\"Regular repayment\"}",
+    "text not visible: Regular repayment"
+   ],
+   "thumb": true
+  },
+  {
+   "name": "product-facts",
+   "why": "Inspect the selectable evidence map, unavailable sources and bonus requirements where present. Check the unverified eligibility group against the rate card, the selected Savings rate, CDR and brochure balance thresholds and verification status. Also check the product attribute stack: expand Fees/Features/Eligibility/Constraints with heading counts, residual Product facts only for non-attribute kinds, and linked source rows without duplicate fee/feature surfaces.",
+   "flags": [
+    "1 log errors opening"
+   ],
+   "thumb": true
+  },
+  {
+   "name": "rba",
+   "why": "Cash-rate value, latest effective observation date and source on the RBA outlook",
+   "flags": [
+    "text: Schedule unavailable"
+   ],
+   "thumb": true
+  },
+  {
+   "name": "market",
+   "why": "On clean launch, select a section and tap Search rates while the core loads. Check the seven calendar slots and selected date, including missing days and partial observations. Check the dated cash-rate step chart, signed mover columns about zero, one selected bank with its median, and the seven-day bank mix. Market home shows the dated cash rate and next decision status, primary Bank response beside Bank behaviour when space permits, Bank rates, RBA and Trends. Verify the selected 30-day mover shows its full name, matching artwork, dated change, median and signed basis points. Switch columns repeatedly with animations enabled and check the selected bank’s name and figures stay at full contrast. A failed eligibility download shows Movements unavailable and Retry. During the real-use session check Customer benefit ranks and the three-row preview, then the two-row Recent movements preview, the Moved count for a complete ledger since last visit, and the seven-day Share action.",
+   "flags": [
+    "text: Unavailable"
+   ],
+   "thumb": true
+  },
+  {
+   "name": "rba-response",
+   "why": "Bank Response Index leaderboard: ranked screenshottable scores, hero #1, Share receipt with ranks/index, and tap-to-expand product-move timeframe graphics; real-use session verifies the native share preview without retaining recipient data",
+   "flags": [],
+   "thumb": true
+  },
+  {
+   "name": "bank-behaviour",
+   "why": "Labelled bank behaviour cards: name with #rank of total, Time to move, Passed on, Decisions followed; shared latest RBA decision and 28-day window in the header; All products / Matching products scope.",
+   "flags": [],
+   "thumb": true
+  },
+  {
+   "name": "settings",
+   "why": "Settings Data and App update status for the currently offered APK. When an update is available and What's new is open, verify the Full changelog link has a 48 dp touch target.",
+   "flags": [],
+   "thumb": true
+  },
+  {
+   "name": "debug-log",
+   "why": "Debug log export and upload controls remain visible while actions share the busy state",
+   "flags": [],
+   "thumb": true
+  },
+  {
+   "name": "profile",
+   "why": "Open the Savings Features selector and verify each option row fills the sheet width with a stable label and checkbox; PayID must remain visible and enabled; scroll so Show Private customer inputs clears the UndoSnackbar. Savings and Term deposits each show their own clear action when they hold saved requirements",
+   "flags": [],
+   "thumb": true
+  },
+  {
+   "name": "product-history",
+   "why": "Fresh-install Income Plus 12-month monthly-interest detail: visibly verify the selected 5.50% offer and its advertised-rate movement from 5.30% to 5.50%, up 20 bps",
+   "flags": [
+    "1 log errors opening"
+   ],
+   "thumb": true
+  },
+  {
+   "name": "bank-history",
+   "why": "Dated ANZ term-deposit lender history and move detail: verify the timeframe strip and aggregate event remain visible when exact selected-offer attribution is unavailable, without presenting the aggregate movement as an individual offer change",
+   "flags": [
+    "step error: timeout waiting for {\"label\":\"Move detail\"}",
+    "text not visible: Move detail"
+   ],
+   "thumb": true
+  },
+  {
+   "name": "mortgage-history",
+   "why": "Scroll from mortgage details into Published product history, select 30 days, and capture the rendered chart with its observed-point count, selected rate and benchmark range.",
+   "flags": [
+    "could not tap 30 days",
+    "step error: timeout waiting for {\"contains\":\"Observed\"}",
+    "text fragment not visible: Observed"
+   ],
+   "thumb": true
+  }
+ ]
+}
