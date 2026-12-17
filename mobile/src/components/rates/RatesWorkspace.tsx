@@ -19,6 +19,7 @@ import { ratesResultRowKey } from '../../data/ratesResultRowKey';
 import { publicOfferSelectionToken } from '../../data/publicOfferIdentity';
 import { PublicPricingCoverage, PublicProductDiscovery } from '../scenario/PublicPricingCoverage';
 import { RateDistribution, RatePreview, RatePreviewSlot } from './RateDistribution';
+import { CohortPlot } from './CohortPlot';
 import { usePublicRateCatalogue } from '../../data/publicRateCatalogue';
 import { publicRateScenario, resolvedPublicRankingRows } from '../../data/publicRateIntegration';
 import { useUserRateScenario } from '../../hooks/useUserRateScenario';
@@ -1208,6 +1209,14 @@ export default function RatesWorkspace() {
     }
   }, [emptyCommit, listRevision, pageRows.length, searchPending]);
   const listReadiness = useVirtualizedListReadiness(listRevision, pageRows.length);
+  const [tdPageHeight, setTdPageHeight] = useState(0);
+  const listedTD = section === 'TD' && availability === 'listed';
+  const onPageSize = useCallback((_width: number, contentHeight: number) => {
+    listReadiness.onContentSizeChange();
+    if (listedTD && Number.isFinite(contentHeight) && contentHeight > 0) {
+      setTdPageHeight(Math.ceil(contentHeight));
+    }
+  }, [listedTD, listReadiness.onContentSizeChange]);
   const { onRevisionLayout } = listReadiness;
   const recordFrame = useCallback((width: number, height: number) => {
     frameRevision.current++;
@@ -1731,7 +1740,13 @@ export default function RatesWorkspace() {
           // page so a new footer never labels native cards from the preceding page.
           key={section === 'Savings' && availability === 'unlisted' ? `unlisted-${section}-${pagination.page}-${pageSize}` : undefined}
           ref={attachList}
-          drawDistance={FLASH_LIST_DRAW_DISTANCE}
+          // The TD page is capped at 10 or 20 rows. Keep that page within
+          // the draw buffer: a fling can otherwise leave only recycled cells
+          // above the viewport until the next scroll event (run 48959380715).
+          // Use native content height once measured, including expanded text.
+          drawDistance={listedTD
+            ? Math.max(tdPageHeight, pageSize * COMPACT_ROW.minHeight * Math.max(1, fontScale))
+            : FLASH_LIST_DRAW_DISTANCE}
           // Keep the list mounted while the fixed task controls change results.
           // Session state owns offsets; automatic item anchoring would compete.
           maintainVisibleContentPosition={{ disabled: true }}
@@ -1772,7 +1787,7 @@ export default function RatesWorkspace() {
             onSize={size => useStore.getState().setPref('ratesPageSize', size)} />}
           onCommitLayoutEffect={onListCommit}
           onLoad={onListLoad}
-          onContentSizeChange={listReadiness.onContentSizeChange}
+          onContentSizeChange={onPageSize}
           onViewableItemsChanged={onViewableItemsChanged}
           viewabilityConfig={FLASH_LIST_VIEWABILITY_CONFIG}
           extraData={listRevision}
@@ -1979,6 +1994,7 @@ export default function RatesWorkspace() {
             </AppText>
             {sortKey === 'moved' ? <Ionicons name="checkmark-circle" size={18} color={theme.colors.primary} /> : null}
           </TouchTarget>
+          {sortOpen && distribution ? <CohortPlot {...distribution} /> : null}
         </ScrollView>
       </SheetSurface>
       <SheetSurface onAuditStateChange={physicalVisibility.active ? toolsEvidence : undefined} visible={toolsOpen} title={showIconKey ? 'Icon key' : 'Search'} onClose={() => setToolsOpen(false)}>

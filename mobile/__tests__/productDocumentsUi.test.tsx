@@ -20,3 +20,26 @@ test('provider homepages never appear as document evidence or passive document a
   expect(jest.mocked(useAuditExternalLinks).mock.calls.at(-1)?.[0]).toEqual([{ url, purpose: 'lender_source', label: 'Source' }]);
   expect(tree.root.findAllByProps({ title: 'Open document' })).toHaveLength(1);
 });
+
+test('document checks preserve the unverified state, invalid date and exact citation', async () => {
+  const details: ProductDetail = { sourceDocuments: [{
+    url: 'https://up.com.au/docs/Up-Home-Loan-Booklet.pdf', sourcePath: '/terms', relation: 'terms',
+    checkedAt: '2026-02-31', verification: 'declared-reference',
+    citations: [{ sourcePath: '/terms', relation: 'terms' }],
+  }] };
+  let tree!: ReactTestRenderer & {
+    toJSON: () => unknown;
+    root: { findByProps: (props: { title: string }) => { props: { onPress: () => void } } };
+  };
+  await act(async () => { tree = TestRenderer.create(<ProductDocuments productDetails={details} />) as typeof tree; });
+  const content = () => JSON.stringify(tree.toJSON());
+  expect(content()).toContain('Terms and conditions');
+  expect(content()).toContain('Specificity unknown · Unverified');
+  expect(content()).not.toContain('/terms');
+  await act(async () => tree.root.findByProps({ title: 'Show checks' }).props.onPress());
+  expect(content()).toContain('Checked: Unknown');
+  expect(content()).toContain('Retrieval: Declared');
+  expect(content()).toContain('"/terms"');
+  await act(async () => tree.root.findByProps({ title: 'Hide checks' }).props.onPress());
+  expect(content()).not.toContain('/terms');
+});

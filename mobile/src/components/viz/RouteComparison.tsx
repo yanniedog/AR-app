@@ -33,7 +33,7 @@ export function RouteComparison({ result }: { result: Result }) {
         onPress={() => choose(row.legs)} accessibilityRole="button"
         accessibilityState={{ selected: active }} accessibilityLabel={uiJoin(label, ' · ', money(row.net))}
         style={{ borderRadius: 10, backgroundColor: active ? colors.primaryMuted : colors.surface }}
-        contentStyle={{ gap: 4, minHeight: 48, paddingHorizontal: 10, paddingVertical: 6 }}>
+        contentStyle={{ alignItems: 'stretch', gap: 4, minHeight: 48, paddingHorizontal: 10, paddingVertical: 6 }}>
         <Fact label={label} result={money(row.net)} />
         <View style={{ height: 10 }}>
           <View style={{ height: 8, position: 'absolute', top: 1, borderRadius: 3,

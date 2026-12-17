@@ -12,6 +12,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Alert, Pressable, ScrollView, View } from 'react-native';
 
 import { EmptyState, ScreenSkeleton } from '../../src/components/feedback';
+import { RateImpact } from '../../src/components/viz/RateImpact';
 import { ProductCard } from '../../src/components/ProductCard';
 import { Screen, ScreenScrollView } from '../../src/components/Screen';
 import { UndoSnackbar } from '../../src/components/Snackbar';
@@ -92,11 +93,12 @@ function unavailableRefTitle(ref: SavedRateRef): UiCopy {
 
 const ADD_SECTION_OPTIONS = SECTION_ORDER.map(value => ({ value, label: uiSectionName(value, true) }));
 
-function AddMyRate({ initial, onAdd }: { initial: SectionKey; onAdd: (section: SectionKey) => void }) {
+function AddMyRate({ initial, onAdd, illustrate }: { initial: SectionKey; onAdd: (section: SectionKey) => void; illustrate?: boolean }) {
   const [section, setSection] = useState<SectionKey>(initial);
   return (
     <View style={{ gap: 8 }}>
       <SegmentedControl options={ADD_SECTION_OPTIONS} value={section} onChange={setSection} />
+      {illustrate ? <RateImpact section={section} /> : null}
       <Button title="Add my rate" onPress={() => onAdd(section)} />
     </View>
   );
@@ -656,7 +658,7 @@ export default function MyRates() {
             current={positions.find(p => p.section === 'Savings')?.currentRate} load={() => void ensureDetails({ force: true })} />
         </View>
         {emptyState ? <View style={{ gap: 12 }}>
-          <EmptyState icon="star-outline" title={uiLabel(emptyState === 'unavailable'
+          <EmptyState compact icon="star-outline" title={uiLabel(emptyState === 'unavailable'
             ? 'Saved rate unavailable' : emptyState === 'hiddenByProfile' ? 'Hidden by profile' : 'No saved rates')} />
           {emptyState === 'unavailable' ? (
             <Button
@@ -668,7 +670,7 @@ export default function MyRates() {
           {emptyState === 'hiddenByProfile' ? (
             <Button title="Edit profile" variant="secondary" onPress={() => router.push('/profile')} />
           ) : null}
-          <AddMyRate initial={activeSection} onAdd={openRateEditor} />
+          <AddMyRate initial={activeSection} onAdd={openRateEditor} illustrate={!savedRates.length} />
           <Button title="Browse rates" variant="secondary" onPress={() => router.push('/(tabs)/browse')} />
         </View> : <>
         {profileDetailsPending && !detailsLoading ? (
@@ -754,8 +756,8 @@ export default function MyRates() {
               accessibilityState={{ selected: active }} onPress={() => setFocusSection(active ? null : section)}
               style={{ flex: 1, borderRadius: 10, justifyContent: 'flex-end',
                 backgroundColor: active ? theme.colors.primaryMuted : theme.colors.surfaceAlt }}
-              contentStyle={{ alignSelf: 'stretch', gap: 6, padding: 8 }}>
-              <AppText variant="tiny" weight="700">{label}</AppText>
+              contentStyle={{ alignSelf: 'stretch', alignItems: 'stretch', gap: 6, padding: 8 }}>
+              <AppText variant="tiny" weight="700" style={{ textAlign: 'center' }}>{label}</AppText>
               <View style={{ height: 6, borderRadius: 3, backgroundColor: theme.colors.border }}>
                 <View style={{ height: 6, borderRadius: 3, backgroundColor: theme.colors.primary, width: `${100 * count / items.length}%` }} />
               </View>
