@@ -154,6 +154,23 @@ describe('app explorer UX review', () => {
     expect(r.findings.filter(f => f.check === 'tap-target').map(f => f.text)).toEqual([sliver.desc, sliver.desc]);
   });
 
+  it('identifies the clipped calendar day even though the child label is shorter than the spoken label', () => {
+    const capture = JSON.parse(fs.readFileSync(
+      path.join(dir, 'testdata', '50009561077-market-calendar.nodes.json'), 'utf8',
+    )) as { size: number[]; nodes: N[] };
+    const day = capture.nodes.find(n => n.cls === 'Button' && n.desc?.startsWith('11 Dec 2026 ·'));
+    const clippedLabel = capture.nodes.find(n => n.cls === 'TextView' && n.text === '11');
+    expect(day?.bounds).toEqual([56, 331, 88, 591]);
+    expect(clippedLabel?.bounds).toEqual([56, 535, 56, 575]);
+
+    const r = review({
+      'scroll-market': capture.nodes,
+      'without-child-evidence': capture.nodes.filter(n => n !== clippedLabel),
+    }, [], { size: capture.size });
+    const findings = r.findings.filter(f => f.check === 'tap-target' && f.text === day?.desc);
+    expect(findings).toEqual([expect.objectContaining({ screen: 'without-child-evidence', severity: 'major' })]);
+  });
+
   it('keeps small controls near the bottom when there is no tab bar, and edge-aligned children that are not clipped', () => {
     const small = { text: 'Tiny', clickable: true, bounds: [20, 1400, 100, 1440] };
     const scroller = { scrollable: true, cls: 'ScrollView', bounds: [0, 585, 720, 1392] };
