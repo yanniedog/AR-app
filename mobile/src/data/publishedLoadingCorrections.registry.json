@@ -1,0 +1,90 @@
+{
+  "books": [
+    {
+      "editions": {
+        "2026-11-16": "314b7628a07868359065bbedd98186d38a2da2f34fce551c623c38d7f00d8abb",
+        "2026-11-17": "fb337811ca75c0ca5e7498bb22dc884b24cfba853be26de3907bd239f33ea4a9"
+      },
+      "charges": [
+        {
+          "productKey": "La Trobe Financial|Residential Full Doc|RESIDENTIAL_MORTGAGES|Residential Full Doc",
+          "rateIndex": 2,
+          "rowSha256": "af6efc7f9ae07c856c1f91f704de08414b6aa1240c35a1179ebd685a4620e29c",
+          "sourceSha256": "bf370ba0e525ffae06ac39455944390eeb6c92388e9278524569883330e0f819"
+        },
+        {
+          "productKey": "La Trobe Financial|Residential Lite Doc|RESIDENTIAL_MORTGAGES|Residential Lite Doc",
+          "rateIndex": 2,
+          "rowSha256": "6c174de0f35f7cc9df4fad7eefc5d405d386cc481db463da97e4779353d5add4",
+          "sourceSha256": "32863d1ac38233376c1b753500e58c8d79281f9b7002b5c93008b8b0e0dc843f"
+        }
+      ]
+    },
+    {
+      "editions": {
+        "2026-11-18": "c11c7c37cab1265fa27a85fa7e331903c4e8928610aedfec61f3f9df1053c072",
+        "2026-11-19": "81bfc613838415f3ca92dff6a63f6c8587dd0f63c65ecb85f82167b117efdbe5",
+        "2026-11-20": "e72a7e1c5e58a78098227fa3e9939ba9dfc69484f30e7fa6c28d6e2ce5e84b0e",
+        "2026-11-21": "22f3e7dd04ceaef534ea8e0ac1779e4aa8b7d226d1c02132479ed33ee11736d7",
+        "2026-11-22": "e8f2f86bb11d618ded44c8ee3ac6bea3622f3d006784f24ab9bc9c9586c0a5bb",
+        "2026-11-23": "5d846c296be3273f35e046f325fd03a93ce8c075d2a5952a2d1920be2ee54d38",
+        "2026-11-24": "b2751ce01c219857a5fe0d056551cf88a1c98d5f1eb44bf7e95d878b27cc044d",
+        "2026-11-25": "87b4c294068855049d9fb379175e939a9fae7dbbea484fbf307d251485ce2488",
+        "2026-11-26": "0e55e66b7edb9356b4895ca649881c764019bba175f42ecd2e4da2fa9ff37249",
+        "2026-11-27": "02500ce424dd8f1ae441fc712b69c83e808f202a684f8d281259673ede0d732d",
+        "2026-11-28": "5b24f9c481f09bfe59071d96edcc2065f6686c967e99a27aca7bd9b544e1018e",
+        "2026-11-29": "c7adbbc6c461c0a5cc066059cd4b0eb902f3d00760c8d12ea33b15b38d8db470",
+        "2026-11-30": "eea639e83baf425daf9b9b80b4239846ac77c5eb9c891e30137c2019f7c9dd7b",
+        "2026-12-01": "18456b20e7b037d17245f7a2d0c3f4fc46fd60bf7b6d668c8d2e959c51f84b11",
+        "2026-12-02": "1baf20d0cd403c207127a7d6aae910e7c277fd1a2386827362e8a3b97318bb08",
+        "2026-12-03": "c8d3d4a8b1401d0d7dea3918653a23a5e0d03114257caba03e1ecb07403516fb",
+        "2026-12-04": "f0ee1eee7a17997edb92b28a825cd2ca1c9138930661ef5a6934187740b439f5",
+        "2026-12-05": "f2eec3d26e9b775414e06406ab488be8d5b0e249047141870de18c5ddad2936d",
+        "2026-12-06": "6f712f6459ac6709b62bfdc773c985128472fcceda43849bda18a68e554c962e",
+        "2026-12-07": "c1dd552b1d2aa4e0a57f7d3163fb16befda2d585f7eba04781799193dccc19dc",
+        "2026-12-08": "25638438bde065054f894d44e1f8906cda99445380c0f526f176d354fe7e9199",
+        "2026-12-09": "16742d2354fbe2d42e8d36b372d35bb9c1100a0f5e4941fb35664f45b19e58c9",
+        "2026-12-10": "90f329ef189e0f3dde14bfcb7b03b179974df7bffb63288d1f836633546c7bd7",
+        "2026-12-11": "29125221865aa1163f87e22fc701259bb6f2e75b4adbc6b64b03e7be6e156e3f",
+        "2026-12-12": "debd10ed6fd9a84a021e5493462346f71314974df7ee1dd0379718e48e47643f"
+      },
+      "charges": [
+        {
+          "productKey": "La Trobe Financial|Residential Full Doc|RESIDENTIAL_MORTGAGES|Residential Full Doc",
+          "rateIndex": 2,
+          "rowSha256": "e987fd422b8a8530d1744689784d8ae056460946052f42bc39227d69a93534d8",
+          "sourceSha256": "12b90925055978f3fcced7524dbe0fa609896d2c00bfbc5b5e548bb75d50732d"
+        },
+        {
+          "productKey": "La Trobe Financial|Residential Lite Doc|RESIDENTIAL_MORTGAGES|Residential Lite Doc",
+          "rateIndex": 2,
+          "rowSha256": "a623ebc2f4da496fd51f4b8a2b17c6892e760063b9629ce9f349f21071f641ac",
+          "sourceSha256": "7f203a7e5b02ef36eec1185da061dbef5d9f549f4befc7f895744bf594e455f6"
+        }
+      ]
+    },
+    {
+      "editions": {
+        "2026-12-13": "c952c8556e64c55ab06ce28efbb521b3a67aa434164291e06a8ae54789599207",
+        "2026-12-14": "c6095e8057d977cc3c30f6d14fa83ea65749b9550d8d43d067ba7c4162b16323",
+        "2026-12-15": "865a34c009886710bd9487f1eac422852944b6fa2fa04e3a52375fe32580c585",
+        "2026-12-16": "d1dc12611c2b12c43d14421c777d1ff657d9473875825c24affe527e79c046e2",
+        "2026-12-17": "b2cf08a2cb7f0b36753616ad503468e977692c46a77c18d64751e8f2d01c9500"
+      },
+      "charges": [
+        {
+          "productKey": "La Trobe Financial|Residential Full Doc|RESIDENTIAL_MORTGAGES|Residential Full Doc",
+          "rateIndex": 2,
+          "rowSha256": "c85da19564f40fcfe81e4e4078f4d87084a6d65729426c7141278a5da39ecbb8",
+          "sourceSha256": "12b90925055978f3fcced7524dbe0fa609896d2c00bfbc5b5e548bb75d50732d"
+        },
+        {
+          "productKey": "La Trobe Financial|Residential Lite Doc|RESIDENTIAL_MORTGAGES|Residential Lite Doc",
+          "rateIndex": 2,
+          "rowSha256": "12745cae4feb3984c74e8a5b3752bbbe3d18e6b170cd89cacb21a2976c1d8750",
+          "sourceSha256": "7f203a7e5b02ef36eec1185da061dbef5d9f549f4befc7f895744bf594e455f6"
+        }
+      ]
+    }
+  ]
+}
