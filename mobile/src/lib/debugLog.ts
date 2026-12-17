@@ -996,6 +996,9 @@ export const debugLog = {
   getAndroidLogPathHint(): string {
     return ANDROID_LOG_PATH_HINT;
   },
+  getFileWriteEpoch(): number {
+    return fileWriteEpoch;
+  },
   async flushToFile(requirePhysical = false): Promise<void> {
     if (fileFlushTimer) {
       clearTimeout(fileFlushTimer);
