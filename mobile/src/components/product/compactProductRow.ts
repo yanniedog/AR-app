@@ -1,6 +1,6 @@
 import { uiBalanceTier } from '../../lib/financialUiCopy';
 import { hasBalanceScope, verifiedBalanceScope } from '../../data/balanceScopeEvidence';
-import { formatMoneyShort, formatRate, formatTerm, humanizeEnum } from '../../data/format';
+import { formatBalanceRange, formatRate, formatTerm, humanizeEnum } from '../../data/format';
 import type { ScopedFinancialConditionPresentation } from '../../data/scopedFinancialConditionFacts';
 import { uiConditionRange, uiListedLvrRange } from '../../lib/financialUiCopy';
 import { uiCount, uiJoin, uiLabel, type UiCopy, type UiText } from '../../lib/uiCopy';
@@ -43,17 +43,6 @@ export interface CompactProductFacet {
   readonly known: boolean;
 }
 
-function balanceValue(row: RateRow): UiText {
-  const parse = (raw: RateRow['balance_min']): number | null => raw != null && /^(?:\d+(?:\.\d+)?|\.\d+)$/.test(String(raw).trim())
-    && Number.isFinite(Number(raw)) ? Number(raw) : null;
-  const lower = parse(row.balance_min), upper = parse(row.balance_max);
-  if ((row.balance_min != null && row.balance_min !== '' && lower === null)
-    || (row.balance_max != null && row.balance_max !== '' && upper === null)
-    || (lower !== null && upper !== null && lower > upper)) return uiLabel('Unverified');
-  return lower !== null && upper !== null ? uiJoin(formatMoneyShort(lower), '–', formatMoneyShort(upper))
-    : lower !== null ? uiJoin('≥', formatMoneyShort(lower)) : upper !== null ? uiJoin('≤', formatMoneyShort(upper)) : uiLabel('Unknown');
-}
-
 /** Exact admitted source bounds take precedence over the normalized catalogue tier. */
 export function compactProductFacet(row: RateRow, section: SectionKey,
   conditions: ScopedFinancialConditionPresentation): CompactProductFacet {
@@ -65,7 +54,7 @@ export function compactProductFacet(row: RateRow, section: SectionKey,
     : kind === 'Term' ? fact.kind === 'published-term-range' : fact.kind === 'published-balance-range'
       && (fact.subject === 'balance' || fact.subject === 'deposit-balance'));
   const value = source.length > 1 ? uiLabel('Unknown') : source.length ? uiConditionRange(source[0], true) : kind === 'LVR' ? uiListedLvrRange(row)
-    : kind === 'Term' ? formatTerm(row) || uiLabel('Unknown') : balanceValue(row);
+    : kind === 'Term' ? formatTerm(row) || uiLabel('Unknown') : formatBalanceRange(row.balance_min, row.balance_max, 'compact');
   const known = !['Unknown', 'Unverified'].includes(value);
   if (section === 'TD') {
     const payment = humanizeEnum(row.interest_payment) || uiLabel('Unknown');

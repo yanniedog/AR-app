@@ -111,42 +111,58 @@ export function sortByDisplayLabel(
   });
 }
 
-function toNumber(value: string | number | null | undefined): number | null {
-  if (value === null || value === undefined || value === '') return null;
-  const n = typeof value === 'number' ? value : Number(value);
-  return isFinite(n) ? n : null;
+type Amount = string | number | null | undefined;
+
+function absent(value: Amount): boolean {
+  return value == null || value === '';
 }
 
-export function formatMoneyShort(value: string | number | null | undefined): UiText {
-  const n = toNumber(value);
-  if (n === null) return uiLabel('');
-  // Published tiers often use cent-offset boundaries. This affects display
-  // only; calculations and eligibility still consume the original amounts.
-  const nearestThousand = Math.round(n / 1_000) * 1_000;
-  const nearestDollar = Math.round(n);
-  const cents = Math.round(n * 100);
-  const amount = Math.abs(cents - nearestThousand * 100) <= 100
-    && (nearestThousand !== 0 || Math.abs(cents) <= 1) ? nearestThousand
-    : Math.abs(cents - nearestDollar * 100) <= 1 ? nearestDollar : n;
-  if (Math.abs(amount) >= 1_000_000 && Number.isInteger(amount / 1_000)) {
-    const millions = Number((amount / 1_000_000).toFixed(3));
-    return uiJoin('$', uiNumber(millions, (String(millions).split('.')[1] ?? '').length), 'm');
-  }
-  if (Math.abs(amount) >= 1_000) {
-    const thousands = Number((amount / 1_000).toFixed(5));
-    return uiJoin('$', uiNumber(thousands, (String(thousands).split('.')[1] ?? '').length), 'k');
-  }
-  return uiJoin('$', uiNumber(amount, Number.isInteger(amount) ? 0 : Math.max(2, Math.min(6, (String(amount).split('.')[1] ?? '').length))));
+/** Do not turn an invalid or inexact upper bound into an open-ended offer. */
+function depositAmount(value: Amount): number | null {
+  if (typeof value !== 'string' && typeof value !== 'number') return null;
+  const token = String(value).trim();
+  if (token.length > 260 || !/^(?:\d+(?:\.\d+)?|\.\d+)$/u.test(token)) return null;
+  const [whole, fraction = ''] = token.split('.');
+  const digits = fraction.replace(/0+$/u, '');
+  const canonical = (whole!.replace(/^0+/u, '') || '0') + (digits ? '.' + digits : '');
+  const amount = Number(token);
+  // The formatter admits at most six fractional places. Require a decimal
+  // round trip before comparing bounds, including large finite cent values.
+  if (digits.length > 6 || amount > Number.MAX_SAFE_INTEGER || String(amount) !== canonical) return null;
+  return amount;
 }
 
-export function formatBalanceRange(
-  min: string | number | null | undefined,
-  max: string | number | null | undefined,
-): UiText {
-  const lo = toNumber(min);
-  const hi = toNumber(max);
-  if (lo === null && hi === null) return uiLabel('');
+export function formatMoneyShort(value: Amount): UiText {
+  if (absent(value)) return uiLabel('');
+  const amount = depositAmount(value);
+  if (amount === null) return uiLabel('Unverified');
+  // Never round an eligibility threshold up to the next dollar or thousand.
+  // Use compact units only when they express the original amount exactly.
+  if (Number.isInteger(amount) && amount >= 1_000 && amount <= Number.MAX_SAFE_INTEGER / 100) {
+    const millions = amount >= 1_000_000 && amount % 1_000 === 0;
+    const scaled = amount / (millions ? 1_000_000 : 1_000);
+    const digits = (String(scaled).split('.')[1] ?? '').length;
+    return uiJoin('$', uiNumber(scaled, digits), millions ? 'm' : 'k');
+  }
+  const digits = (String(amount).split('.')[1] ?? '').length;
+  return uiJoin('$', uiNumber(amount, digits ? Math.max(2, digits) : 0));
+}
+
+export function parseBalanceBounds(min: Amount, max: Amount): { lo: number | null; hi: number | null } | null {
+  const lo = depositAmount(min);
+  const hi = depositAmount(max);
+  if ((!absent(min) && lo === null) || (!absent(max) && hi === null)
+    || (lo !== null && hi !== null && lo > hi)) return null;
+  return { lo, hi };
+}
+
+export function formatBalanceRange(min: Amount, max: Amount, mode: 'normal' | 'compact' = 'normal'): UiText {
+  const range = parseBalanceBounds(min, max);
+  if (!range) return uiLabel('Unverified');
+  const { lo, hi } = range;
+  if (lo === null && hi === null) return uiLabel(mode === 'compact' ? 'Unknown' : '');
   if (lo !== null && hi !== null) return uiJoin(formatMoneyShort(lo), '–', formatMoneyShort(hi));
+  if (mode === 'compact') return lo !== null ? uiJoin('≥', formatMoneyShort(lo)) : uiJoin('≤', formatMoneyShort(hi));
   if (lo !== null) return uiJoin(formatMoneyShort(lo), '+');
   return uiJoin('Up to', ' ', formatMoneyShort(hi));
 }
