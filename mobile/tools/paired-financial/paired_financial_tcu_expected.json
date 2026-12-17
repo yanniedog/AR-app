@@ -651,48 +651,36 @@
         [
           "Balance",
           [
-            "Balance Unverified"
-          ]
-        ],
-        [
-          "Listed balance",
-          [
-            "Minimum balance $1000 \u00b7 Unverified \u00b7 Maximum balance $0 \u00b7 Unverified"
-          ]
-        ],
-        [
-          "Bank brochure balance",
-          [
-            "Unverified"
-          ]
-        ],
-        [
-          "Balance scope",
-          [
-            "Unverified"
-          ]
-        ],
-        [
-          "Balance",
-          [
+            "1 \u00b7 Traditional Credit Union",
+            "Balance Unverified",
+            "2 \u00b7 Traditional Credit Union",
             "$1\u2013$50k"
           ]
         ],
         [
           "Listed balance",
           [
+            "1 \u00b7 Traditional Credit Union",
+            "Minimum balance $1000 \u00b7 Unverified \u00b7 Maximum balance $0 \u00b7 Unverified",
+            "2 \u00b7 Traditional Credit Union",
             "Unknown"
           ]
         ],
         [
           "Bank brochure balance",
           [
+            "1 \u00b7 Traditional Credit Union",
+            "Unverified",
+            "2 \u00b7 Traditional Credit Union",
             "Unknown"
           ]
         ],
         [
           "Balance scope",
           [
+            "1 \u00b7 Traditional Credit Union",
+            "Unverified",
+            "2 \u00b7 Traditional Credit Union",
             "Unknown"
           ]
         ]
@@ -724,48 +712,36 @@
         [
           "Balance",
           [
-            "Balance Unverified"
-          ]
-        ],
-        [
-          "CDR balance",
-          [
-            "\u2265$1000 \u00b7 Maximum balance $0 \u00b7 Unverified"
-          ]
-        ],
-        [
-          "Bank brochure balance",
-          [
-            "\u2265$10000 \u00b7 No upper limit"
-          ]
-        ],
-        [
-          "Balance scope",
-          [
-            "Unverified"
-          ]
-        ],
-        [
-          "Balance",
-          [
+            "1 \u00b7 Traditional Credit Union",
+            "Balance Unverified",
+            "2 \u00b7 Traditional Credit Union",
             "$1\u2013$50k"
           ]
         ],
         [
           "CDR balance",
           [
+            "1 \u00b7 Traditional Credit Union",
+            "\u2265$1000 \u00b7 Maximum balance $0 \u00b7 Unverified",
+            "2 \u00b7 Traditional Credit Union",
             "Unknown"
           ]
         ],
         [
           "Bank brochure balance",
           [
+            "1 \u00b7 Traditional Credit Union",
+            "\u2265$10000 \u00b7 No upper limit",
+            "2 \u00b7 Traditional Credit Union",
             "Unknown"
           ]
         ],
         [
           "Balance scope",
           [
+            "1 \u00b7 Traditional Credit Union",
+            "Unverified",
+            "2 \u00b7 Traditional Credit Union",
             "Unknown"
           ]
         ]
@@ -801,48 +777,36 @@
         [
           "Balance",
           [
-            "\u2265$10000 \u00b7 No upper limit"
-          ]
-        ],
-        [
-          "CDR balance",
-          [
-            "\u2265$10000 \u00b7 No upper limit"
-          ]
-        ],
-        [
-          "Bank brochure balance",
-          [
-            "\u2265$10000 \u00b7 No upper limit"
-          ]
-        ],
-        [
-          "Balance scope",
-          [
-            "Verified"
-          ]
-        ],
-        [
-          "Balance",
-          [
+            "1 \u00b7 Traditional Credit Union",
+            "\u2265$10000 \u00b7 No upper limit",
+            "2 \u00b7 Traditional Credit Union",
             "$1\u2013$50k"
           ]
         ],
         [
           "CDR balance",
           [
+            "1 \u00b7 Traditional Credit Union",
+            "\u2265$10000 \u00b7 No upper limit",
+            "2 \u00b7 Traditional Credit Union",
             "Unknown"
           ]
         ],
         [
           "Bank brochure balance",
           [
+            "1 \u00b7 Traditional Credit Union",
+            "\u2265$10000 \u00b7 No upper limit",
+            "2 \u00b7 Traditional Credit Union",
             "Unknown"
           ]
         ],
         [
           "Balance scope",
           [
+            "1 \u00b7 Traditional Credit Union",
+            "Verified",
+            "2 \u00b7 Traditional Credit Union",
             "Unknown"
           ]
         ]

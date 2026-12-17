@@ -18,6 +18,8 @@ function offerDigest(detail: OfferProductDetail): string | null {
   try {
     return jsonContentHash({
       offerEvidence: detail.offerEvidence,
+      offerTerms: detail.offerTerms,
+      offerEvidenceStatus: detail.offerEvidenceStatus,
       rateConditions: detail.rateConditions,
       provenance: standardized?.sourceProvenance,
       conditions: Array.isArray(standardized?.facts)
