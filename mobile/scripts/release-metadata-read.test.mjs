@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readReleaseMetadata } from './release-metadata-read.mjs';
 import { publishedManifest } from './android-apk-pair.mjs';
-import { fetchReleaseAssets } from './app-release-utils.mjs';
+import { fetchReleaseAssets, readPublishedChangelogs } from './app-release-utils.mjs';
 
 function reader(sequence) {
   const calls = [];
@@ -21,6 +21,55 @@ function reader(sequence) {
 }
 
 const ok = () => Response.json({ assets: [] });
+
+test('edge and network outages use the shared budget even with an invalid retry hint', async () => {
+  for (const status of [520, 521, 522, 523, 524]) {
+    const request = reader([() => new Response('', { status, headers: { 'Retry-After': 'unavailable' } }), ok]);
+    await request.run();
+    assert.deepEqual(request.delays, [500]);
+  }
+  for (const code of ['ECONNREFUSED', 'ENOTFOUND', 'ENETUNREACH', 'EHOSTUNREACH']) {
+    const request = reader([() => { throw new TypeError('fetch failed', { cause: { code } }); }, ok]);
+    await request.run();
+    assert.deepEqual(request.delays, [500]);
+  }
+});
+
+test('403 requires explicit throttling and cannot bypass a later rate reset', async () => {
+  const retry = headers => reader([() => new Response('', { status: 403, headers }), ok]);
+  const soon = retry({ 'Retry-After': '3' });
+  await soon.run();
+  assert.deepEqual(soon.delays, [3000]);
+  const remaining = { 'X-RateLimit-Remaining': '0' };
+  const expired = retry({ ...remaining, 'X-RateLimit-Reset': '1' });
+  await expired.run();
+  assert.deepEqual(expired.delays, [500]);
+  for (const limited of [retry(remaining), retry({ 'X-RateLimit-Remaining': '1' }),
+    retry({ ...remaining, 'Retry-After': '1', 'X-RateLimit-Reset': String(Math.ceil(Date.now() / 1000) + 60) }),
+    reader([() => new Response('', { status: 429 })])]) {
+    await assert.rejects(limited.run, /HTTP (403|429)/);
+    assert.equal(limited.calls.length, 1);
+  }
+});
+
+test('invalid JSON preserves the cause and identifies the failing read', async () => {
+  const sample = reader([() => new Response('{')]);
+  await assert.rejects(sample.run, error =>
+    error.message === 'Metadata decoding failed' && error.cause instanceof SyntaxError);
+  assert.equal(sample.calls.length, 1);
+  for (const path of ['app-apk-latest/changelog-summary.json', 'app-v1.0.550/changelog-summary.json',
+    'app-apk-latest/app-apk-latest.json', 'app-v1.0.549/changelog-summary.json']) {
+    for (const status of [200, 401]) {
+      await assert.rejects(readPublishedChangelogs('owner/repo', 'app-apk-latest', '1.0.550', async url => {
+        const file = new URL(url).pathname.split('/download/')[1];
+        if (file === path) return new Response('{', { status });
+        if (file.endsWith('app-apk-latest.json')) return Response.json({ version: '1.0.549' });
+        return new Response('', { status: 404 });
+      }), error => error.message.includes(path)
+        && (status === 200 ? error.cause instanceof SyntaxError : error.message.includes('HTTP 401')));
+    }
+  }
+});
 
 test('timeouts and reset bodies retry GETs with a fresh signal, never the publication', async () => {
   const sample = reader([

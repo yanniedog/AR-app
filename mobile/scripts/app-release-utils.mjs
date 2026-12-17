@@ -72,14 +72,20 @@ export function mergePublishedChangelogs(local, published) {
 
 export async function readPublishedChangelogs(repo, tag, version, fetchImpl = fetch) {
   const read = async (releaseTag, asset) => {
+    const label = 'Published changelog ' + releaseTag + '/' + asset;
     const result = await readReleaseMetadata(
       `https://github.com/${repo}/releases/download/${releaseTag}/${asset}?_=${Date.now()}`,
-      'Published changelog', { fetchImpl, text: true });
+      label, { fetchImpl, text: true });
     if (!result) return null;
     const text = result.value;
-    if (Buffer.byteLength(text) > 2 * 1024 * 1024) throw new Error('Published changelog exceeds byte limit');
-    const data = JSON.parse(text);
-    if (!data || typeof data !== 'object' || Array.isArray(data)) throw new Error('Invalid published changelog JSON');
+    if (Buffer.byteLength(text) > 2 * 1024 * 1024) throw new Error(label + ' exceeds byte limit');
+    let data;
+    try {
+      data = JSON.parse(text);
+    } catch (error) {
+      throw new Error(label + ' decoding failed', { cause: error });
+    }
+    if (!data || typeof data !== 'object' || Array.isArray(data)) throw new Error('Invalid published changelog JSON for ' + releaseTag + '/' + asset);
     return data;
   };
   const published = (await Promise.all([tag, versionTagForApkChannel(version, tag)]
