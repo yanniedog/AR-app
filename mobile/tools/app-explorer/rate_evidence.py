@@ -119,7 +119,11 @@ def _distinct_term_card(node, control, band, candidates, row, spoken):
     # The native control omits technical identifiers when its label is already
     # distinct. Never accept a truncated or contrary explicit product ID here.
     prefix = re.escape(f"{row['product_name']}, {row['provider']}, Rate ") + r'[0-9]+(?:\.[0-9]+)?%'
-    caption = re.escape(f", {term} · {payment.capitalize()}, Tier #{row['rate_index']}")
+    # ProductCard can append its unresolved-condition warning to the same
+    # offer. Keep that warning in the captured label. No other text, bands
+    # or additional terms may intervene before the exact tier.
+    caption = (re.escape(f", {term} · {payment.capitalize()}")
+               + r'(?: · Conditions: Unverified)?' + re.escape(f", Tier #{row['rate_index']}"))
     return bool(re.fullmatch(prefix, spoken) and re.match(prefix + caption + r'(?:,|$)', node['desc']))
 
 

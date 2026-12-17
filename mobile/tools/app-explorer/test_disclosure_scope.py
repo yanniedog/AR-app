@@ -341,6 +341,22 @@ class TermCardBindingTest(unittest.TestCase):
         wrong = [dict(n, desc=n['desc'].replace('5.70%', '4.50%')) for n in (self.card, self.save)]
         self.assertEqual(self.observe(self.container, *wrong)['state'], 'rate_differs')
 
+    def test_unverified_condition_caption_preserves_identity_and_uncertainty(self):
+        # Build 635, Rates step 51. ProductCard adds the condition warning
+        # when details are present. It does not change the term or rate.
+        def with_note(note):
+            label = self.card['desc'].replace(', Tier #', note + ', Tier #')
+            return self.observe(self.container, dict(self.card, desc=label), self.save)
+
+        warning = ' · Conditions: Unverified'
+        row = with_note(warning)
+        self.assertEqual(row['state'], 'matched')
+        self.assertEqual((row['product'], row['tier']), (self.annual['product_key'], 11))
+        self.assertIn(warning, row['label'])
+        self.assertEqual(row['movement']['bps'], 62)
+        for changed in (warning[:-1], warning + warning, ' · 11 mo', ' · Quarterly', ' · $1,000+'):
+            self.assertEqual(with_note(changed)['state'], 'ambiguous_identity')
+
     def test_ambiguous_or_inconsistent_nonprice_evidence_stays_unresolved(self):
         nodes = self.container, self.card, self.save
         for other in [dict(self.other, term='P12M', term_months='12'), dict(self.other, term=None),
