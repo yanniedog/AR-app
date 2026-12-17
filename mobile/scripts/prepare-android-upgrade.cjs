@@ -7,6 +7,7 @@ const { createHash } = require('node:crypto');
 const { gunzipSync } = require('node:zlib');
 const timers = require('node:timers/promises');
 const { fetchBytes } = require('./audit-public-payload.cjs');
+const { transientTransportCode } = require('./public-acquisition.cjs');
 const { parseDatesIndex } = require('../src/data/datesIndex.ts');
 const { assertRevisionManifest } = require('../src/data/payloadRevision.ts');
 const { payloadBundleIdentity } = require('../src/data/payloadBundleIdentity.ts');
@@ -19,13 +20,7 @@ function retryDelay(error, attempt) {
   if (error.code !== 'acquisition_unavailable') return null;
   if (error.status !== undefined) {
     if (![408, 429, 500, 502, 503, 504, 520, 521, 522, 523, 524].includes(error.status)) return null;
-  } else {
-    const code = error.cause?.cause?.code ?? error.cause?.code;
-    if (!['ECONNRESET', 'ECONNREFUSED', 'ENETUNREACH', 'EHOSTUNREACH', 'EAI_AGAIN', 'ETIMEDOUT',
-      'UND_ERR_SOCKET', 'UND_ERR_CONNECT_TIMEOUT', 'UND_ERR_HEADERS_TIMEOUT', 'UND_ERR_BODY_TIMEOUT'].includes(code)) {
-      return null;
-    }
-  }
+  } else if (!transientTransportCode(error)) return null;
   const backoff = 500 * 2 ** attempt;
   if (error.retryAfter == null) return backoff;
   const value = error.retryAfter.trim();

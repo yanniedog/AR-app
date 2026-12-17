@@ -6,6 +6,7 @@ import test from 'node:test';
 import { gzipSync } from 'node:zlib';
 
 const require = createRequire(import.meta.url);
+const timers = require('node:timers/promises');
 const { verifyPublicDelivery } = require('./verify-public-delivery.cjs');
 const { payloadBundleIdentity } = require('../src/data/payloadBundleIdentity.ts');
 const { automaticDataUrl } = require('../src/lib/automaticDataAccess.ts');
@@ -117,6 +118,67 @@ test('self-consistent manifest bytes still require the bundle preimage to match'
   data.head.manifest_sha256 = hash(data.manifestBytes);
   serve(t, data);
   await assert.rejects(verifyPublicDelivery(), /bundle identity mismatch/);
+});
+
+function captureDelays(t) {
+  const delays = [];
+  t.mock.method(timers, 'setTimeout', async ms => { delays.push(ms); });
+  return delays;
+}
+
+function fetchFailure(code) {
+  return new TypeError('fetch failed', { cause: Object.assign(new Error('network'), { code }) });
+}
+
+test('a connect timeout and a gateway failure share retries without changing the selected bytes', async t => {
+  const delays = captureDelays(t);
+  const data = fixture();
+  let attempt = 0;
+  const calls = serve(t, data, (_url, bytes) => {
+    attempt++;
+    if (attempt === 1) throw fetchFailure('UND_ERR_CONNECT_TIMEOUT');
+    if (attempt === 6) return { status: 502, bytes: null };
+    return { bytes };
+  });
+  const receipt = await verifyPublicDelivery();
+  assert.equal(receipt.manifest_sha256, data.head.manifest_sha256);
+  assert.equal(receipt.assets.details.sha256, hash(data.assets.details));
+  assert.equal(receipt.public_transport.length, 5);
+  assert.deepEqual(delays, [15000, 45000]);
+  assert.equal(calls.length, 7);
+  assert.equal(calls[0], calls[1]);
+  assert.equal(calls[5], calls[6]);
+});
+
+test('a third transient error identifies the failed asset and stops both channels', async t => {
+  const delays = captureDelays(t);
+  let attempt = 0;
+  const calls = serve(t, fixture(), (_url, bytes) => {
+    attempt++;
+    if (attempt === 2 || attempt === 4 || attempt === 7) throw fetchFailure('ECONNRESET');
+    return { bytes };
+  });
+  await assert.rejects(verifyPublicDelivery(), /details read failed \(ECONNRESET\)/);
+  assert.deepEqual(delays, [15000, 45000]);
+  assert.equal(calls.length, 7);
+});
+
+for (const code of [undefined, 'CERT_HAS_EXPIRED', 'ERR_TLS_CERT_ALTNAME_INVALID']) {
+  test(`no retry for ${code ?? 'unclassified fetch failure'}`, async t => {
+    const delays = captureDelays(t);
+    const calls = serve(t, fixture(), () => { throw fetchFailure(code); });
+    await assert.rejects(verifyPublicDelivery(), /index read failed \(fetch failed\)/);
+    assert.deepEqual(delays, []);
+    assert.equal(calls.length, 1);
+  });
+}
+
+test('a gateway delay longer than the remaining slot stops the release', async t => {
+  const delays = captureDelays(t);
+  const calls = serve(t, fixture(), () => ({ status: 502, bytes: null, headers: { 'retry-after': '80' } }));
+  await assert.rejects(verifyPublicDelivery(), /index read failed .*Retry-After/);
+  assert.deepEqual(delays, []);
+  assert.equal(calls.length, 1);
 });
 
 for (const status of [404, 503, 302]) {
