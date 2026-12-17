@@ -119,7 +119,6 @@ function RootNavigator() {
   const status = useStore((s) => s.status);
   const core = useStore((s) => s.core);
   const hydrated = useStore((s) => s.hydrated);
-  const refreshing = useStore((s) => s.refreshing);
   const retrying = useStore((s) => s.retrying);
   const hasCore = useStore((s) => s.core != null);
   // A recovery attempt keeps the unavailable state steady until it settles.
@@ -136,9 +135,8 @@ function RootNavigator() {
   const coldStartChecked = useRef(false);
 
   const appReady = hydrated && (status === 'ready' || status === 'error');
-  // Settings are loaded: show the shell (Rates skeleton with download progress)
-  // instead of holding the splash through the whole first download.
-  const firstPaintReady = appReady || (hydrated && refreshing);
+  // Section selection and search only need preferences, even during cache reads.
+  const firstPaintReady = hydrated;
   const updateBanner = useAppUpdateBanner(appReady && SELF_UPDATE_ENABLED);
   const showUpdateBanner = updateBanner.visible && updateBanner.remote != null;
   const { width: shellWidth } = useWindowDimensions();

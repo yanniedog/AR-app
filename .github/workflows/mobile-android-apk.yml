@@ -62,11 +62,12 @@ jobs:
       - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
         with:
           packages: platform-tools
-      - run: sdkmanager "build-tools;35.0.0"
       - name: Install production build dependencies
         env:
           NODE_ENV: development
         run: npm ci --omit=optional --no-audit --no-fund
+      - name: Prepare release SDK and React Native NDK
+        run: node scripts/prepare-android-sdk.mjs build
       - name: Allocate one version for both APKs
         id: release
         run: |
@@ -128,6 +129,11 @@ jobs:
         run: |
           npm ci --omit=optional --no-audit --no-fund
           node scripts/prepare-android-upgrade.cjs "$RUNNER_TEMP/edition-upgrade"
+      - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
+        with:
+          packages: platform-tools
+      - name: Prepare the upgrade emulator image
+        run: node mobile/scripts/prepare-android-sdk.mjs upgrade
       - name: Enable emulator acceleration
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -185,7 +191,8 @@ jobs:
       - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
         with:
           packages: platform-tools
-      - run: sdkmanager "build-tools;35.0.0"
+      - name: Prepare APK verification tools
+        run: node scripts/prepare-android-sdk.mjs publish
       - run: npm ci --omit=optional --no-audit --no-fund
       - name: Restore this run's verified APK pair
         env:

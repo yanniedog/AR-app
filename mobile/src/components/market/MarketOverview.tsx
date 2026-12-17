@@ -9,10 +9,13 @@ import { AppState, Share, useWindowDimensions, View } from 'react-native';
 import { BankMovesFeed, MoversLeaderboard } from '../../components/BankInsights';
 import { BankFavourabilityBoard } from '../../components/market/BankFavourabilityBoard';
 import { CashRateTrace, MovementMix } from './MarketCharts';
+import { chartPanel as ink } from '../../theme/chartPanel';
 import { MovementCalendar } from './MovementCalendar';
 import { ScreenScrollView } from '../../components/Screen';
 import { SegmentedControl } from '../../components/controls';
 import { ScreenSkeleton } from '../../components/feedback';
+import { markFirstValue } from '../../lib/firstValue';
+import { bootMark } from '../../lib/bootTrace';
 import { AppText, Button, Disclosure, SectionHeading } from '../../components/ui';
 import { useTheme } from '../../theme/ThemeProvider';
 import {
@@ -93,6 +96,10 @@ export default function MarketOverview() {
 
   useEffect(() => {
     if (!core || !focused || !contentReady) return;
+    // Market is also a launch destination. Its cash-rate chart is available
+    // from the core without waiting for the optional movement ledger.
+    bootMark('market-core');
+    markFirstValue();
     void ensureBankInsights();
     let current = true;
     setCalendarAttempted(false);
@@ -327,7 +334,14 @@ export default function MarketOverview() {
     ],
   }, focused);
 
-  if (!core) return <ScreenSkeleton />;
+  if (!core) return <View style={{ flex: 1 }}>
+    <View style={{ padding: 16, gap: 12 }}>
+      <SegmentedControl options={sectionOptions} value={activeSection} onChange={setActiveSection} />
+      <Button title="Search rates or banks" icon="search-outline"
+        onPress={() => router.navigate({ pathname: '/(tabs)/browse', params: { section: activeSection } })} />
+    </View>
+    <ScreenSkeleton rows={2} />
+  </View>;
 
   // Let pairs move onto separate lines before their labels are squeezed.
   const scale = Math.max(1, fontScale);
@@ -340,19 +354,19 @@ export default function MarketOverview() {
         if (event.nativeEvent.layout.width > 0 && event.nativeEvent.layout.height > 0) setFactsLayout(current => activeFactsRevision.current === factsRevision ? factsRevision : current);
       }} style={{
         flexDirection: 'row', flexWrap: 'wrap', columnGap: 16, rowGap: 8, padding: 16,
-        backgroundColor: theme.colors.surfaceAlt, borderRadius: theme.radius.md,
+        backgroundColor: ink.fill, borderRadius: theme.radius.md,
       }}>
         <View style={fact}>
-          <AppText variant="small" weight="500" color="textMuted">{uiLabel(observation?.source !== 'decision' || coverage.unresolvedMeeting ? 'Last confirmed cash rate' : 'Cash rate')}</AppText>
-          <AppText variant={cashRate == null ? 'h3' : 'rateHero'}>{cashRate == null ? uiLabel('Unavailable') : uiPercentage(cashRate)}</AppText>
-          {cashRate != null ? <AppText variant="small" color="textMuted">
+          <AppText variant="small" weight="500" style={{ color: ink.helper }}>{uiLabel(observation?.source !== 'decision' || coverage.unresolvedMeeting ? 'Last confirmed cash rate' : 'Cash rate')}</AppText>
+          <AppText weight="700" style={{ color: ink.primary, fontVariant: ['tabular-nums'] }} variant={cashRate == null ? 'h3' : 'rateHero'}>{cashRate == null ? uiLabel('Unavailable') : uiPercentage(cashRate)}</AppText>
+          {cashRate != null ? <AppText variant="small" style={{ color: ink.helper }}>
             {uiJoin(uiDate(cashRateDate), source === 'cache' || offline ? uiJoin(' · ', 'Cached') : null, coverage.unresolvedMeeting ? uiJoin(' · ', 'Awaiting decision') : null)}
           </AppText> : null}
         </View>
         <View style={fact}>
-          <AppText variant="small" weight="500" color="textMuted">{uiLabel(coverage.unresolvedMeeting ? 'Awaiting decision' : 'Next decision')}</AppText>
+          <AppText variant="small" weight="500" style={{ color: ink.helper }}>{uiLabel(coverage.unresolvedMeeting ? 'Awaiting decision' : 'Next decision')}</AppText>
           <View style={{ minHeight: 40, justifyContent: 'center' }}>
-            <AppText variant="h3">{meeting ? uiDate(meeting.date) : calendarAttempted ? uiLabel('Unavailable') : uiLabel('Loading')}</AppText>
+            <AppText variant="h3" style={{ color: ink.primary }}>{meeting ? uiDate(meeting.date) : calendarAttempted ? uiLabel('Unavailable') : uiLabel('Loading')}</AppText>
           </View>
         </View>
         <CashRateTrace history={core?.rba ?? []} calendar={calendar} through={cashRateDate} />
@@ -392,7 +406,10 @@ export default function MarketOverview() {
         </View>
         {pulse ? <MovementMix pulse={pulse} section={activeSection} /> : null}
         {pulse ? <AppText variant="small" color="textMuted" testID="market-pulse">
-          {uiJoin('Last 7 days', ' · ', uiCount(pulse.banksMoved), ' ', 'banks', ' · ', '↑', ' ', uiCount(pulse.banksUp), ' · ', '↓', ' ', uiCount(pulse.banksDown), pulse.banksMixed ? uiJoin(' · ', 'Mixed', ' ', uiCount(pulse.banksMixed)) : null)}
+          {uiJoin('Last 7 days', ' · ', pulse.windowComplete || pulse.banksMoved
+            ? uiJoin(uiCount(pulse.banksMoved), ' ', 'banks', ' · ', '↑', ' ', uiCount(pulse.banksUp), ' · ', '↓', ' ',
+              uiCount(pulse.banksDown), pulse.banksMixed ? uiJoin(' · ', 'Mixed', ' ', uiCount(pulse.banksMixed)) : null)
+            : uiLabel('Unavailable'), pulse.windowComplete ? null : uiJoin(' · ', 'Partial'))}
         </AppText> : null}
         {payload ? <MovementCalendar key={activeSection} payload={payload} section={activeSection} /> : null}
         {payload ? <BankMovesFeed payload={payload} error={error} sections={feedSections} limit={feedLimit}

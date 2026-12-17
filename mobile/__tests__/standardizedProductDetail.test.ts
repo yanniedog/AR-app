@@ -1,4 +1,7 @@
+import { selectProfileRows } from '../src/data/profileSelection';
+import { EMPTY_PROFILE } from '../src/data/profile';
 import { assessAccess } from '../src/data/access';
+import { conditionStrips } from '../src/components/product/ConditionStrip';
 import { detailsDisplayIdentity, detailsOnlyCatalogue } from '../src/data/detailsCatalogue';
 import { productDetailSearchText } from '../src/data/detailSearch';
 import { productEligibilityTypes } from '../src/data/eligibility';
@@ -12,7 +15,9 @@ import { isBroadlyAvailable, isConditionalDepositRate } from '../src/data/rateCl
 import { scopedRateConditions } from '../src/data/rateConditions';
 import { buildRateReceipt } from '../src/data/rateReceipt';
 import { scopedFinancialConditionFacts } from '../src/data/scopedFinancialConditionFacts';
+import { getProductDisclosure } from '../src/data/productDisclosure';
 import { getStandardizedDetail, standardizedFactSearchTokens, standardizedFactToNormalized } from '../src/data/standardizedProductDetail';
+import { publishedAttributeGroups } from '../src/data/publishedAttributeGroups';
 import { bindVerifiedDetails, verifiedDetailsSha } from '../src/data/detailsIdentity';
 import { normalizeCoreWithIntegrity } from '../src/data/sectionIntegrity';
 import { revisionManifest } from '../testUtils/payloadRevision';
@@ -251,12 +256,133 @@ function makeRow(overrides: Partial<RateRow> = {}): RateRow {
   };
 }
 
+function dailyDisclosure(upper: unknown = '75.00', category = 'member'): ProductDetail {
+  const base = makeStandardizedDetail();
+  return { standardized: {
+    ...base,
+    access: { ...base.access, status: 'restricted', broadlyAvailable: false, categories: [category] },
+    documents: [{ id: 'doc1', url: 'https://up.com.au/docs/general.pdf', specificity: 'product',
+      relevance: 'general', verification: 'unverified', citations: [{ sourcePath: '/fees/0', relation: 'fees' }] }],
+    facts: [
+      { ...base.facts[0], evidenceState: 'unknown', documentIds: ['doc1'] },
+      { kind: 'condition', canonicalKey: 'condition.lvr', id: 'condition-65a8e613ca',
+        groupId: 'rate-scope:lending', label: 'LVR condition', labelStatus: 'reviewed', valueType: 'text',
+        scope: { rateFamily: 'lending', rateIndices: [1, 6] }, evidenceState: 'conditional', conditionStatus: 'parsed',
+        condition: 'LVR from 70% to 75%', parsedCondition: { kind: 'lvr', subject: 'lvr', unit: 'percent',
+          lower: { value: '70', inclusive: true }, upper: { value: upper, inclusive: true } } },
+    ],
+  } } as unknown as ProductDetail;
+}
+
+test.each(['member', 'residency', 'restricted_other'])('reads dated v2 disclosures without changing matching authority (%s)', category => {
+  const detail = dailyDisclosure('75.00', category);
+  const original = JSON.stringify(detail);
+  const view = getProductDisclosure(detail)!;
+  expect(view).not.toHaveProperty('access');
+  expect(getStandardizedDetail(detail)).toBeNull();
+  expect(view.facts[1].parsedCondition).toMatchObject({ kind: 'lvr_range', upper: { value: 75 } });
+  const interval = uiStandardizedProductFact(view.facts[1]);
+  expect(interval.rateReferences).toBe('Rate references · 1, 6');
+  expect(uiProductFactValue(interval)).toBe('≥70% · ≤75% · Conditional');
+  expect(publishedAttributeGroups(detail, detail).fees.standardizedFacts?.[0].evidenceState).toBe('unverified');
+  expect(productDocumentActions(detail)[0]).toMatchObject({ relevance: 'candidate', specificity: 'unknown',
+    document: { verification: 'declared-reference' } });
+  expect(auditRenderedProductDetails({ one: detail, two: dailyDisclosure('bad'), three: {} }, null))
+    .toMatchObject({ standardizedPresent: 2, standardizedReadable: 1, standardizedRejected: 1, readableFacts: 2, readableReferences: 1 });
+  expect(JSON.stringify(detail)).toBe(original);
+});
+
+test('a display projection cannot carry account access or relax the browse classifier', () => {
+  const detail = { standardized: makeStandardizedDetail() };
+  const view = getProductDisclosure(detail);
+  expect(view).toEqual({ facts: detail.standardized.facts, documents: detail.standardized.documents,
+    links: detail.standardized.links });
+  expect(getProductDisclosure(detail)).toBe(view);
+  expect(getStandardizedDetail(detail)).toBe(detail.standardized);
+  for (const change of [{ status: 'open' }, { broadlyAvailable: true }, { categories: ['member', 'new-access'] }]) {
+    const unsupported = dailyDisclosure();
+    Object.assign(unsupported.standardized!.access, change);
+    expect(getProductDisclosure(unsupported)).toBeNull();
+    expect(getStandardizedDetail(unsupported)).toBeNull();
+  }
+});
+
+test('exclusive LVR thresholds preserve decimal precision, and feature labels require the entire value', () => {
+  const display = getProductDisclosure(dailyDisclosure('80.01'))!;
+  const condition = display.facts[1];
+  condition.parsedCondition!.upper!.inclusive = false;
+  expect(uiStandardizedProductFact(condition).value).toBe('≥70% · <80.01%');
+  const first = uiStandardizedProductFact(condition);
+  const open = uiStandardizedProductFact({ ...condition,
+    parsedCondition: { ...condition.parsedCondition!, upper: undefined } });
+  const amount = uiStandardizedProductFact({ ...condition, canonicalKey: 'condition.amount',
+    parsedCondition: { kind: 'loan_amount_range', subject: 'loan_amount', unit: 'AUD',
+      upper: { value: 250000, inclusive: true } } });
+  const segments = conditionStrips([first, open, amount].map(fact => ({ fact })));
+  expect(segments.get(first)).toMatchObject({ left: 70, lower: true, upper: false });
+  expect(segments.get(first)?.right).toBeCloseTo(80.01);
+  expect(segments.get(open)).toEqual({ left: 70, right: 100, lower: true, upper: undefined });
+  expect(segments.get(amount)).toEqual({ left: 0, right: 100, lower: undefined, upper: true });
+  const feature = { ...condition, kind: 'feature' as const, sourceType: 'OTHER', parsedCondition: undefined,
+    value: 'No account keeping fee' };
+  expect(uiStandardizedProductFact(feature).value).toBe('No account keeping fee');
+  expect(uiStandardizedProductFact({ ...feature, value: 'No account keeping fee if under 21' }).value).toBe('Unknown');
+});
+
+test.each(['', '69', '75%', '75e1', '0.000000001', '75.000000000000001', null, false, {}])(
+  'rejects a missing, inverted or lossy wire bound %p', value => {
+    expect(getProductDisclosure(dailyDisclosure(value))).toBeNull();
+  });
+
+test('a new category or contradictory document evidence stays out of the display adapter', () => {
+  expect(getProductDisclosure(dailyDisclosure('75', 'new-access'))).toBeNull();
+  const detail = dailyDisclosure();
+  detail.standardized!.documents[0].finalUrl = 'https://up.com.au/other';
+  expect(getProductDisclosure(detail)).toBeNull();
+});
+
 describe('standardized product detail v2 support', () => {
   test('getStandardizedDetail validates schemaVersion 2 and rejects malformed shapes', () => {
     const valid: ProductDetail = { standardized: makeStandardizedDetail() };
     expect(getStandardizedDetail(valid)).not.toBeNull();
     expect(getStandardizedDetail({ standardized: { schemaVersion: 1 } as unknown as StandardizedProductDetail })).toBeNull();
     expect(getStandardizedDetail({ standardized: { schemaVersion: 2 } as unknown as StandardizedProductDetail })).toBeNull();
+  });
+
+  test('observed boolean features without units match only explicit saved requirements', () => {
+    const features = ['CARD_ACCESS', 'NPP_PAYID', 'UNLIMITED_TXNS', 'BILL_PAYMENT'];
+    const profile = { ...EMPTY_PROFILE, accountFeatures: features, depositKinds: ['base'] };
+    const row = makeRow({ product_key: 'bankWAW|S18_Inactive', ribbon_deposit_kind: 'base' });
+    const template = makeStandardizedDetail().facts[2]!;
+    const facts = features.map((sourceType, i) => ({ ...template, sourceType, id: 'feature-' + i,
+      canonicalKey: 'feature.' + sourceType.toLowerCase(), value: true }));
+    const select = (index: number, change: Partial<typeof template>, duplicate = false) => {
+      const variant = { ...facts[index]!, ...change };
+      const standardized = makeStandardizedDetail({ facts: duplicate
+        ? [...facts, { ...variant, id: 'extra-variant' }]
+        : facts.map((fact, i) => i === index ? variant : fact) });
+      const detail = { standardized };
+      expect(getStandardizedDetail(detail)).not.toBeNull();
+      return selectProfileRows([row], profile, 'Savings', { [row.product_key]: detail });
+    };
+    expect(select(0, {})).toEqual([row]);
+    const parsedCondition = { kind: 'balance_range', subject: 'balance', unit: 'AUD',
+      lower: { value: 1000, inclusive: true } } as const;
+    for (const i of features.keys()) {
+      expect(select(i, { value: false })).toEqual([]);
+      expect(select(i, { value: undefined })).toEqual([]);
+      expect(select(i, { value: 'true' })).toEqual([]);
+      expect(select(i, { evidenceState: 'unverified' })).toEqual([]);
+      expect(select(i, { conditionStatus: 'unparsed' })).toEqual([]);
+      expect(select(i, { condition: 'Membership required', conditionStatus: 'conditional' })).toEqual([]);
+      expect(select(i, { unit: 'count' })).toEqual([]);
+      expect(select(i, { parsedCondition })).toEqual([]);
+      for (const duplicate of [false, true]) {
+        expect(select(i, { unit: 'boolean', parsedCondition }, duplicate)).toEqual([]);
+        expect(select(i, { unit: 'boolean', evidenceState: 'unverified' }, duplicate)).toEqual([]);
+        expect(select(i, { unit: 'boolean', evidenceState: 'conditional' }, duplicate)).toEqual([]);
+      }
+    }
   });
 
   test('malformed nested data, missing account class, duration units and lvr_min above 100 are rejected or preserved', () => {

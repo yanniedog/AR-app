@@ -1,0 +1,563 @@
+[
+  {
+    "row": {
+      "provider": "ME Bank - ME Go",
+      "product_id": "98f3781e-102c-ee11-9966-002248e1d7d5",
+      "product_key": "ME Bank - ME Go|98f3781e-102c-ee11-9966-002248e1d7d5|TRANS_AND_SAVINGS_ACCOUNTS|HomeME",
+      "product_name": "HomeME",
+      "category": "TRANS_AND_SAVINGS_ACCOUNTS",
+      "rate": "0.058",
+      "rate_type": "BONUS",
+      "term": "$2,000 from an external account to your linked SpendME transaction account",
+      "ribbon_normalized": true,
+      "account_type": "savings",
+      "ribbon_deposit_kind": "bonus",
+      "balance_min": "0",
+      "balance_max": "100000",
+      "feature_set": "basic",
+      "account_class": "standard",
+      "rate_index": 3,
+      "last_updated": "2026-11-16T00:14:35Z",
+      "taxonomy_path": "SAVINGS.SAVINGS_ACCT.BONUS.TIERED",
+      "ongoing_rate": "0.0005",
+      "broadly_available": true,
+      "has_lender_website": true,
+      "rate_structure": "bonus"
+    },
+    "detail": {
+      "displayIdentity": {
+        "name": "HomeME",
+        "provider": "MEB",
+        "productCategory": "TRANS_AND_SAVINGS_ACCOUNTS"
+      },
+      "description": "Whether you're saving for your first home, forever home or a home for someone else, ME's HomeME account has the features to help you get home.",
+      "eligibility": [
+        {
+          "label": "OTHER",
+          "info": "An Australian mobile number."
+        },
+        {
+          "label": "OTHER",
+          "info": "A smartphone that supports iOS 12.0+ or Android 8.0+."
+        },
+        {
+          "label": "OTHER",
+          "info": "An Australian residential address"
+        },
+        {
+          "label": "OTHER",
+          "info": "An Australian drivers licence or Australian passport or Medicare card"
+        },
+        {
+          "label": "NATURAL_PERSON",
+          "info": "Applying for a personal account and not in the name of a business or trust. There should be no more than two account holders for this account"
+        },
+        {
+          "label": "RESIDENCY_STATUS",
+          "value": "Resident or Citizen",
+          "info": "A citizen or permanent resident of Australia"
+        }
+      ],
+      "links": {
+        "overview": "https://www.mebank.com.au/banking/homeme",
+        "eligibility": "https://www.mebank.com.au/banking/home-deposit-savings-account/",
+        "fees": "https://www.mebank.com.au/getmedia/062a4f65-614d-4b58-a9ac-c39d776ebc67/deposit-account-rates-limits-fees-charges.pdf"
+      },
+      "rateConditions": {
+        "schemaVersion": 1,
+        "sourceSha256": "0de554a0423c8bd1ac4f0ca16a1a999876e0897723435e8387a8f97e2e0eaf04",
+        "entries": [
+          {
+            "id": "661f55eec6a3ba73d155b755b69260bc1569b4f7d1a0339dba337729cadfe313",
+            "rateFamily": "deposit",
+            "rateIndex": 1,
+            "rateSourcePointer": "/data/depositRates/0",
+            "sourcePointer": "/data/depositRates/0/additionalInfo",
+            "text": "Base variable rate"
+          },
+          {
+            "id": "fc5c595c675670a9339f7a16f694a52a8dfe4823c05d42818467ccdcba5d9a4a",
+            "rateFamily": "deposit",
+            "rateIndex": 2,
+            "rateSourcePointer": "/data/depositRates/1",
+            "sourcePointer": "/data/depositRates/1/additionalInfo",
+            "text": "Bonus interest applies if Bonus Criteria is met. Otherwise only base rate (0.05%) will apply"
+          },
+          {
+            "id": "722789248b5ce7803e23874ec3b8353561a832880e7615c7e4c23177862aee85",
+            "rateFamily": "deposit",
+            "rateIndex": 3,
+            "rateSourcePointer": "/data/depositRates/2",
+            "sourcePointer": "/data/depositRates/2/additionalInfo",
+            "text": "Bonus interest applies if Bonus Criteria is met. Otherwise only base rate (0.05%) will apply"
+          }
+        ]
+      },
+      "standardized": {
+        "schemaVersion": 2,
+        "identity": {
+          "provider": "MEB",
+          "productId": "98f3781e-102c-ee11-9966-002248e1d7d5",
+          "productCategory": "TRANS_AND_SAVINGS_ACCOUNTS",
+          "name": "HomeME",
+          "accountClass": "standard",
+          "dataset": "Savings",
+          "lastUpdated": "2026-11-16T00:14:35Z",
+          "isTailored": false,
+          "description": "Whether you're saving for your first home, forever home or a home for someone else, ME's HomeME account has the features to help you get home."
+        },
+        "productKey": "ME Bank - ME Go|98f3781e-102c-ee11-9966-002248e1d7d5|TRANS_AND_SAVINGS_ACCOUNTS|HomeME",
+        "sourceProvenance": {
+          "sourceSha256": "0de554a0423c8bd1ac4f0ca16a1a999876e0897723435e8387a8f97e2e0eaf04"
+        },
+        "links": {
+          "overview": "https://www.mebank.com.au/banking/homeme",
+          "eligibility": "https://www.mebank.com.au/banking/home-deposit-savings-account/",
+          "fees": "https://www.mebank.com.au/getmedia/062a4f65-614d-4b58-a9ac-c39d776ebc67/deposit-account-rates-limits-fees-charges.pdf",
+          "productPageUrl": "https://www.mebank.com.au/banking/homeme"
+        },
+        "facts": [
+          {
+            "kind": "condition",
+            "canonicalKey": "condition.rate_scope",
+            "groupId": "rate-scope:deposit",
+            "label": "Rate condition",
+            "labelStatus": "generic",
+            "valueType": "text",
+            "scope": {
+              "rateFamily": "deposit",
+              "rateIndices": [
+                1
+              ]
+            },
+            "conditionStatus": "unparsed",
+            "evidenceState": "conditional",
+            "condition": "Base variable rate",
+            "value": "Base variable rate",
+            "provenance": {
+              "sourcePathBasis": "raw-cdr",
+              "sourcePointer": "/data/depositRates/0/additionalInfo",
+              "rateSourcePointer": "/data/depositRates/0"
+            },
+            "id": "condition-5af5f2bcc1"
+          },
+          {
+            "kind": "condition",
+            "canonicalKey": "condition.rate_scope",
+            "groupId": "rate-scope:deposit",
+            "label": "Rate condition",
+            "labelStatus": "generic",
+            "valueType": "text",
+            "scope": {
+              "rateFamily": "deposit",
+              "rateIndices": [
+                2,
+                3
+              ]
+            },
+            "conditionStatus": "unparsed",
+            "evidenceState": "conditional",
+            "condition": "Bonus interest applies if Bonus Criteria is met. Otherwise only base rate (0.05%) will apply",
+            "value": "Bonus interest applies if Bonus Criteria is met. Otherwise only base rate (0.05%) will apply",
+            "provenance": {
+              "sourcePathBasis": "raw-cdr",
+              "sourcePointer": "/data/depositRates/1/additionalInfo",
+              "rateSourcePointer": "/data/depositRates/1"
+            },
+            "id": "condition-49c51e177d"
+          }
+        ]
+      },
+      "decisionGuide": {
+        "version": 1,
+        "productRule": {
+          "overview": "https://www.mebank.com.au/banking/homeme",
+          "url": "https://www.mebank.com.au/banking/home-deposit-savings-account",
+          "terms": "https://www.mebank.com.au/content/dam/mebank/documents/me-app-documents/me-go-deposit-accounts-terms-conditions.pdf",
+          "deposit": 200000,
+          "spendMe": true
+        },
+        "reviewed": "2026-12-16",
+        "reviewBy": "2027-02-14"
+      },
+      "decisionFacts": {
+        "version": 1,
+        "coverage": {
+          "eligibility": "observed",
+          "constraints": "missing",
+          "fees": "observed",
+          "features": "observed",
+          "terms": "missing",
+          "pricing": "linked",
+          "conditions": "observed"
+        },
+        "feeRefs": {
+          "other": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18
+          ],
+          "review": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18
+          ],
+          "keep": [
+            10
+          ]
+        },
+        "bonus": [
+          {
+            "rateIndex": 2,
+            "state": "review",
+            "sources": [
+              "term",
+              1
+            ],
+            "depositCents": [
+              200000
+            ],
+            "signals": [
+              "external",
+              "linked"
+            ],
+            "measurements": [
+              {
+                "kind": "spendMeCents",
+                "value": 200000,
+                "sources": [
+                  "term"
+                ]
+              }
+            ]
+          },
+          {
+            "rateIndex": 3,
+            "state": "review",
+            "sources": [
+              "term",
+              2
+            ],
+            "depositCents": [
+              200000
+            ],
+            "signals": [
+              "external",
+              "linked"
+            ],
+            "measurements": [
+              {
+                "kind": "spendMeCents",
+                "value": 200000,
+                "sources": [
+                  "term"
+                ]
+              }
+            ]
+          }
+        ],
+        "guideVersion": 1
+      }
+    }
+  },
+  {
+    "row": {
+      "provider": "Judo Bank",
+      "product_id": "63e5a9e5-f73c-434a-9221-f6f1574e4554",
+      "product_key": "Judo Bank|63e5a9e5-f73c-434a-9221-f6f1574e4554|TRANS_AND_SAVINGS_ACCOUNTS|Personal Savings Account",
+      "product_name": "Personal Savings Account",
+      "category": "TRANS_AND_SAVINGS_ACCOUNTS",
+      "rate": "0.057",
+      "rate_type": "BONUS",
+      "term": "Deposit $300 within the month.",
+      "ribbon_normalized": true,
+      "account_type": "savings",
+      "ribbon_deposit_kind": "bonus",
+      "balance_min": "1",
+      "balance_max": "250000",
+      "feature_set": "basic",
+      "account_class": "standard",
+      "rate_index": 2,
+      "last_updated": "2026-11-17T21:52:25.107688Z",
+      "taxonomy_path": "SAVINGS.SAVINGS_ACCT.BONUS.TIERED",
+      "ongoing_rate": "0.0005",
+      "broadly_available": true,
+      "has_lender_website": true,
+      "rate_structure": "bonus"
+    },
+    "detail": {
+      "displayIdentity": {
+        "name": "Personal Savings Account",
+        "provider": "Judo Bank",
+        "productCategory": "TRANS_AND_SAVINGS_ACCOUNTS"
+      },
+      "description": "A High Interest at-call savings account with bonus interest rates if monthly criteria is met.",
+      "eligibility": [
+        {
+          "label": "MIN_AGE",
+          "value": "18"
+        },
+        {
+          "label": "RESIDENCY_STATUS",
+          "value": "The person applying for the account must be: over 18 years of age; an Australian citizen or Permanent resident; an Australian resident for tax purposes; and living at an Australian residential address."
+        },
+        {
+          "label": "NATURAL_PERSON",
+          "info": "The account should be used in personal capacity or for personal use."
+        },
+        {
+          "label": "OTHER",
+          "info": "Can be a Joint -applicant"
+        }
+      ],
+      "links": {
+        "overview": "https://www.judo.bank/savings-accounts/personal-savings-account",
+        "eligibility": "https://www.judo.bank/savings-accounts/personal-savings-account",
+        "terms": "https://www.judo.bank/savings-account-terms-and-conditions/"
+      },
+      "rateConditions": {
+        "schemaVersion": 1,
+        "sourceSha256": "24e9a8ff16e8f6685c0d3e7a3a004895822bb41621b49123b2186999f041cf28",
+        "entries": [
+          {
+            "id": "174bc37f3dbb146bf7a2efde87c6f51f9c83c4320735213fe430e8894a03e340",
+            "rateFamily": "deposit",
+            "rateIndex": 1,
+            "rateSourcePointer": "/data/depositRates/0",
+            "sourcePointer": "/data/depositRates/0/additionalInfo",
+            "text": "Interest is calculated daily and paid monthly on your balance at a tiered interest rate."
+          },
+          {
+            "id": "549335ac9d7188e75fa2b940c7004b012d7b5c1ce35773ca263f3640f5dc9cb4",
+            "rateFamily": "deposit",
+            "rateIndex": 1,
+            "rateSourcePointer": "/data/depositRates/0",
+            "sourcePointer": "/data/depositRates/0/applicabilityConditions/0/additionalInfo",
+            "text": "To trigger the bonus rate, simply deposit $300 or more into your savings account each calendar month."
+          },
+          {
+            "id": "530d126ac4054f70d61fc75017f8aeeec471ec75847205668f7a9e4b8727ece0",
+            "rateFamily": "deposit",
+            "rateIndex": 2,
+            "rateSourcePointer": "/data/depositRates/1",
+            "sourcePointer": "/data/depositRates/1/additionalInfo",
+            "text": "Interest is calculated daily and paid monthly on your balance at a tiered interest rate."
+          },
+          {
+            "id": "4aa22ac6edd99ba30267c4f8e28c5c5512066a2083fccd27a67f1064fc7a5126",
+            "rateFamily": "deposit",
+            "rateIndex": 2,
+            "rateSourcePointer": "/data/depositRates/1",
+            "sourcePointer": "/data/depositRates/1/applicabilityConditions/0/additionalInfo",
+            "text": "To trigger the bonus rate, simply deposit $300 or more into your savings account each calendar month."
+          },
+          {
+            "id": "ad23bdc0a25cb5f67cbd59b1506ca48084c76d15b9591be857b3a560329c546e",
+            "rateFamily": "deposit",
+            "rateIndex": 3,
+            "rateSourcePointer": "/data/depositRates/2",
+            "sourcePointer": "/data/depositRates/2/additionalInfo",
+            "text": "Interest is calculated daily and paid monthly on your balance at a tiered interest rate."
+          },
+          {
+            "id": "02a000bbed1910f4797c241218490458e37f08eaacd0ebc59ee3cf47caa1c848",
+            "rateFamily": "deposit",
+            "rateIndex": 3,
+            "rateSourcePointer": "/data/depositRates/2",
+            "sourcePointer": "/data/depositRates/2/applicabilityConditions/0/additionalInfo",
+            "text": "To trigger the bonus rate, simply deposit $300 or more into your savings account each calendar month."
+          },
+          {
+            "id": "97c8ae136bd8bae9529a6ec837e64d59c4cdb0975e0971b02952fe125b6a9324",
+            "rateFamily": "deposit",
+            "rateIndex": 4,
+            "rateSourcePointer": "/data/depositRates/3",
+            "sourcePointer": "/data/depositRates/3/additionalInfo",
+            "text": "Interest is calculated daily and paid monthly on your balance at a tiered interest rate."
+          }
+        ]
+      },
+      "standardized": {
+        "schemaVersion": 2,
+        "identity": {
+          "provider": "Judo Bank",
+          "productId": "63e5a9e5-f73c-434a-9221-f6f1574e4554",
+          "productCategory": "TRANS_AND_SAVINGS_ACCOUNTS",
+          "name": "Personal Savings Account",
+          "accountClass": "standard",
+          "dataset": "Savings",
+          "lastUpdated": "2026-11-17T21:52:25.107688Z",
+          "isTailored": false,
+          "description": "A High Interest at-call savings account with bonus interest rates if monthly criteria is met."
+        },
+        "productKey": "Judo Bank|63e5a9e5-f73c-434a-9221-f6f1574e4554|TRANS_AND_SAVINGS_ACCOUNTS|Personal Savings Account",
+        "sourceProvenance": {
+          "sourceSha256": "24e9a8ff16e8f6685c0d3e7a3a004895822bb41621b49123b2186999f041cf28"
+        },
+        "links": {
+          "overview": "https://www.judo.bank/savings-accounts/personal-savings-account",
+          "eligibility": "https://www.judo.bank/savings-accounts/personal-savings-account",
+          "terms": "https://www.judo.bank/savings-account-terms-and-conditions/",
+          "productPageUrl": "https://www.judo.bank/savings-accounts/personal-savings-account"
+        },
+        "facts": [
+          {
+            "kind": "condition",
+            "canonicalKey": "condition.rate_scope",
+            "groupId": "rate-scope:deposit",
+            "label": "Rate condition",
+            "labelStatus": "generic",
+            "valueType": "text",
+            "scope": {
+              "rateFamily": "deposit",
+              "rateIndices": [
+                1,
+                2,
+                3,
+                4
+              ]
+            },
+            "conditionStatus": "unparsed",
+            "evidenceState": "conditional",
+            "condition": "Interest is calculated daily and paid monthly on your balance at a tiered interest rate.",
+            "value": "Interest is calculated daily and paid monthly on your balance at a tiered interest rate.",
+            "provenance": {
+              "sourcePathBasis": "raw-cdr",
+              "sourcePointer": "/data/depositRates/0/additionalInfo",
+              "rateSourcePointer": "/data/depositRates/0"
+            },
+            "id": "condition-301dfb2b66"
+          },
+          {
+            "kind": "condition",
+            "canonicalKey": "condition.rate_scope",
+            "groupId": "rate-scope:deposit",
+            "label": "Rate condition",
+            "labelStatus": "generic",
+            "valueType": "text",
+            "scope": {
+              "rateFamily": "deposit",
+              "rateIndices": [
+                1,
+                2,
+                3
+              ]
+            },
+            "conditionStatus": "unparsed",
+            "evidenceState": "conditional",
+            "condition": "To trigger the bonus rate, simply deposit $300 or more into your savings account each calendar month.",
+            "value": "To trigger the bonus rate, simply deposit $300 or more into your savings account each calendar month.",
+            "provenance": {
+              "sourcePathBasis": "raw-cdr",
+              "sourcePointer": "/data/depositRates/0/applicabilityConditions/0/additionalInfo",
+              "rateSourcePointer": "/data/depositRates/0"
+            },
+            "id": "condition-a8e8da2af2"
+          }
+        ]
+      },
+      "decisionGuide": {
+        "version": 1,
+        "productRule": {
+          "overview": "https://www.judo.bank/savings-accounts/personal-savings-account",
+          "url": "https://www.judo.bank/wp-content/uploads/2026/07/Judo-Bank-Savings-Accounts-Terms-and-Conditions-20260709.pdf",
+          "deposit": 30000,
+          "nominatedOnly": true,
+          "minimumHeld": 100000,
+          "dailyWithdrawal": 2000000
+        },
+        "reviewed": "2026-12-16",
+        "reviewBy": "2027-02-14"
+      },
+      "decisionFacts": {
+        "version": 1,
+        "coverage": {
+          "eligibility": "observed",
+          "constraints": "observed",
+          "fees": "missing",
+          "features": "observed",
+          "terms": "linked",
+          "pricing": "missing",
+          "conditions": "observed"
+        },
+        "feeRefs": {},
+        "bonus": [
+          {
+            "rateIndex": 1,
+            "state": "review",
+            "sources": [
+              "term",
+              0,
+              1
+            ],
+            "depositCents": [
+              30000
+            ],
+            "signals": [],
+            "measurements": []
+          },
+          {
+            "rateIndex": 2,
+            "state": "review",
+            "sources": [
+              "term",
+              2,
+              3
+            ],
+            "depositCents": [
+              30000
+            ],
+            "signals": [],
+            "measurements": []
+          },
+          {
+            "rateIndex": 3,
+            "state": "review",
+            "sources": [
+              "term",
+              4,
+              5
+            ],
+            "depositCents": [
+              30000
+            ],
+            "signals": [],
+            "measurements": []
+          }
+        ],
+        "guideVersion": 1
+      }
+    }
+  }
+]

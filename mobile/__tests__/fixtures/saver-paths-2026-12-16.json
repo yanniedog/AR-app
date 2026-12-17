@@ -1,0 +1,361 @@
+[
+  {
+    "row": {
+      "provider": "Geelong Bank",
+      "product_id": "S80",
+      "product_key": "Geelong Bank|S80|TRANS_AND_SAVINGS_ACCOUNTS|iSaver",
+      "product_name": "iSaver",
+      "category": "TRANS_AND_SAVINGS_ACCOUNTS",
+      "rate": "0.0181",
+      "rate_type": "BONUS",
+      "term": "Simply deposit a minimum of $200 per month to earn bonus interest.",
+      "ribbon_normalized": true,
+      "account_type": "savings",
+      "ribbon_deposit_kind": "bonus",
+      "balance_min": "0",
+      "balance_max": "249999.99",
+      "feature_set": "basic",
+      "account_class": "standard",
+      "rate_index": 3,
+      "last_updated": "2026-12-01T12:55:07.000+11:00",
+      "taxonomy_path": "SAVINGS.SAVINGS_ACCT.BONUS.TIERED",
+      "ongoing_rate": "0.014",
+      "broadly_available": false,
+      "has_lender_website": true,
+      "rate_structure": "bonus"
+    },
+    "detail": {
+      "eligibility": [
+        {
+          "label": "OTHER",
+          "info": "You must be a member and resident of Australia"
+        },
+        {
+          "label": "RESIDENCY_STATUS",
+          "value": "Individuals must be citizens or permanent residents of Australia."
+        }
+      ],
+      "links": {
+        "overview": "https://geelongbank.com.au/savings-loans/savings-investment-accounts/isaver-account/",
+        "eligibility": "https://geelongbank.com.au/about-us/why-join-geelong-bank/",
+        "fees": "https://geelongbank.com.au/savings-loans/rates-fees/deposit-account-interest-rates/",
+        "terms": "https://geelongbank.com.au/about-us/disclosures-publications/"
+      },
+      "standardized": {
+        "schemaVersion": 2,
+        "identity": {
+          "provider": "FORD COOPERATIVE CREDIT SOCIETY",
+          "productId": "S80",
+          "productCategory": "TRANS_AND_SAVINGS_ACCOUNTS",
+          "name": "iSaver",
+          "accountClass": "standard",
+          "dataset": "Savings",
+          "lastUpdated": "2026-12-01T12:55:07.000+11:00",
+          "isTailored": false,
+          "description": "Online account only that can earn bonus interest."
+        },
+        "productKey": "Geelong Bank|S80|TRANS_AND_SAVINGS_ACCOUNTS|iSaver",
+        "links": {
+          "overview": "https://geelongbank.com.au/savings-loans/savings-investment-accounts/isaver-account/",
+          "eligibility": "https://geelongbank.com.au/about-us/why-join-geelong-bank/",
+          "fees": "https://geelongbank.com.au/savings-loans/rates-fees/deposit-account-interest-rates/",
+          "terms": "https://geelongbank.com.au/about-us/disclosures-publications/",
+          "productPageUrl": "https://geelongbank.com.au/savings-loans/savings-investment-accounts/isaver-account/"
+        },
+        "facts": []
+      },
+      "decisionGuide": {
+        "version": 1,
+        "productRule": {
+          "overview": "https://geelongbank.com.au/savings-loans/savings-investment-accounts/isaver-account/",
+          "url": "https://geelongbank.com.au/savings-loans/savings-investment-accounts/isaver-account/",
+          "deposit": 20000,
+          "cap": 25000000
+        },
+        "reviewed": "2026-12-16",
+        "reviewBy": "2027-02-14"
+      },
+      "decisionFacts": {
+        "version": 1,
+        "coverage": {
+          "eligibility": "observed",
+          "constraints": "observed",
+          "fees": "observed",
+          "features": "observed",
+          "terms": "linked",
+          "pricing": "linked",
+          "conditions": "row"
+        },
+        "feeRefs": {
+          "other": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10
+          ],
+          "review": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10
+          ]
+        },
+        "bonus": [
+          {
+            "rateIndex": 3,
+            "state": "review",
+            "sources": [
+              "term"
+            ],
+            "depositCents": [
+              20000
+            ],
+            "signals": []
+          },
+          {
+            "rateIndex": 4,
+            "state": "review",
+            "sources": [
+              "term"
+            ],
+            "depositCents": [
+              20000
+            ],
+            "signals": []
+          }
+        ],
+        "guideVersion": 1
+      }
+    }
+  },
+  {
+    "row": {
+      "provider": "MyState Bank",
+      "product_id": "f2c94853-abb7-4c8e-ae43-66427d186380",
+      "product_key": "MyState Bank|f2c94853-abb7-4c8e-ae43-66427d186380|TRANS_AND_SAVINGS_ACCOUNTS|Bonus Saver",
+      "product_name": "Bonus Saver",
+      "category": "TRANS_AND_SAVINGS_ACCOUNTS",
+      "rate": "0.055",
+      "rate_type": "BUNDLE_BONUS",
+      "term": "Linked MyState Bank Glide Account or Basic Account",
+      "ribbon_normalized": true,
+      "account_type": "savings",
+      "ribbon_deposit_kind": "bonus",
+      "balance_min": "0",
+      "balance_max": "500000",
+      "feature_set": "basic",
+      "account_class": "standard",
+      "rate_index": 2,
+      "last_updated": "2026-11-11T19:00:00.224594Z",
+      "taxonomy_path": "SAVINGS.SAVINGS_ACCT.BONUS.TIERED",
+      "broadly_available": true,
+      "has_lender_website": true,
+      "rate_structure": "bonus"
+    },
+    "detail": {
+      "eligibility": [
+        {
+          "label": "NATURAL_PERSON",
+          "info": "The Bonus Saver Account can be opened in a personal name however it can't be opened or operated on behalf of a deceased estate, for trustee purposes, superannuation or a business name."
+        },
+        {
+          "label": "MIN_AGE",
+          "value": "13",
+          "info": "The minimum age to open a transaction or savings account in person is 13 years or to open an account online is 16 years"
+        },
+        {
+          "label": "OTHER",
+          "info": "To be linked to a MyState Bank Glide Account, Everyday Account or Basic Account."
+        }
+      ],
+      "links": {
+        "overview": "https://mystate.com.au/bank-accounts/saving-accounts/bonus-saver-account/",
+        "eligibility": "https://mystate.com.au/legal/",
+        "fees": "https://mystate.com.au/legal/",
+        "terms": "https://mystate.com.au/legal/",
+        "bundle": "https://mystate.com.au/bank-accounts/transaction-accounts/"
+      },
+      "rateConditions": {
+        "schemaVersion": 1,
+        "sourceSha256": "82ae1f98ab210b1d8eed0cf82ebfb9ebd72716695a385f100c03cffc7666fbca",
+        "entries": [
+          {
+            "id": "d63e5aac19e7b2d9d283a5cac176c314f8bb18dbf8a17ae0fabc5d2fb46a9094",
+            "rateFamily": "deposit",
+            "rateIndex": 1,
+            "rateSourcePointer": "/data/depositRates/0",
+            "sourcePointer": "/data/depositRates/0/additionalInfo",
+            "text": "Eligible deposit and Visa transactions are described on our web site."
+          },
+          {
+            "id": "2b8a16d51535d1ba4b3612c274a1e5847ff738160cf98560b954d7d03e19b7cd",
+            "rateFamily": "deposit",
+            "rateIndex": 2,
+            "rateSourcePointer": "/data/depositRates/1",
+            "sourcePointer": "/data/depositRates/1/additionalInfo",
+            "text": "Enjoy bonus interest when an eligible deposit of $20 or more in to your Bonus Saver Account and make 5 or more eligible VISA Debit card transactions from your linked account each month."
+          }
+        ]
+      },
+      "standardized": {
+        "schemaVersion": 2,
+        "identity": {
+          "provider": "MYSTATE",
+          "productId": "f2c94853-abb7-4c8e-ae43-66427d186380",
+          "productCategory": "TRANS_AND_SAVINGS_ACCOUNTS",
+          "name": "Bonus Saver",
+          "accountClass": "standard",
+          "dataset": "Savings",
+          "lastUpdated": "2026-11-11T19:00:00.224594Z",
+          "isTailored": false,
+          "description": "Enjoy bonus interest when you deposit $20 or more in to your Bonus Saver Account and make 5 or more eligible VISA Debit card transactions from your linked account each month. Take your money out as often as you need without losing the bonus interest you've already earned."
+        },
+        "productKey": "MyState Bank|f2c94853-abb7-4c8e-ae43-66427d186380|TRANS_AND_SAVINGS_ACCOUNTS|Bonus Saver",
+        "sourceProvenance": {
+          "sourceSha256": "82ae1f98ab210b1d8eed0cf82ebfb9ebd72716695a385f100c03cffc7666fbca"
+        },
+        "links": {
+          "overview": "https://mystate.com.au/bank-accounts/saving-accounts/bonus-saver-account/",
+          "eligibility": "https://mystate.com.au/legal/",
+          "fees": "https://mystate.com.au/legal/",
+          "terms": "https://mystate.com.au/legal/",
+          "bundle": "https://mystate.com.au/bank-accounts/transaction-accounts/",
+          "productPageUrl": "https://mystate.com.au/bank-accounts/saving-accounts/bonus-saver-account/"
+        },
+        "facts": [
+          {
+            "kind": "condition",
+            "canonicalKey": "condition.rate_scope",
+            "groupId": "rate-scope:deposit",
+            "label": "Rate condition",
+            "labelStatus": "generic",
+            "valueType": "text",
+            "scope": {
+              "rateFamily": "deposit",
+              "rateIndices": [
+                1
+              ]
+            },
+            "conditionStatus": "unparsed",
+            "evidenceState": "conditional",
+            "condition": "Eligible deposit and Visa transactions are described on our web site.",
+            "value": "Eligible deposit and Visa transactions are described on our web site.",
+            "provenance": {
+              "sourcePathBasis": "raw-cdr",
+              "sourcePointer": "/data/depositRates/0/additionalInfo",
+              "rateSourcePointer": "/data/depositRates/0"
+            },
+            "id": "condition-59c8788e78"
+          },
+          {
+            "kind": "condition",
+            "canonicalKey": "condition.rate_scope",
+            "groupId": "rate-scope:deposit",
+            "label": "Rate condition",
+            "labelStatus": "generic",
+            "valueType": "none",
+            "scope": {
+              "rateFamily": "deposit",
+              "rateIndices": [
+                2
+              ]
+            },
+            "conditionStatus": "unparsed",
+            "evidenceState": "conditional",
+            "condition": "Enjoy bonus interest when an eligible deposit of $20 or more in to your Bonus Saver Account and make 5 or more eligible VISA Debit card transactions from your linked account each month.",
+            "provenance": {
+              "sourcePathBasis": "raw-cdr",
+              "sourcePointer": "/data/depositRates/1/additionalInfo",
+              "rateSourcePointer": "/data/depositRates/1"
+            },
+            "id": "condition-8845aa9a99"
+          }
+        ]
+      },
+      "decisionGuide": {
+        "version": 1,
+        "context": {
+          "source": "description",
+          "signals": [
+            "linked",
+            "purchases"
+          ],
+          "depositCents": [
+            2000
+          ]
+        },
+        "productRule": {
+          "overview": "https://mystate.com.au/bank-accounts/saving-accounts/bonus-saver-account/",
+          "url": "https://mystate.com.au/bank-accounts/saving-accounts/bonus-saver-account/",
+          "deposit": 2000,
+          "cap": 50000000,
+          "linkedVisa": 5,
+          "internalExit": true,
+          "terms": "https://mystate.com.au/wp-content/uploads/terms_savings_nlo.pdf"
+        },
+        "reviewed": "2026-12-16",
+        "reviewBy": "2027-02-14"
+      },
+      "decisionFacts": {
+        "version": 1,
+        "coverage": {
+          "eligibility": "observed",
+          "constraints": "missing",
+          "fees": "missing",
+          "features": "observed",
+          "terms": "linked",
+          "pricing": "linked",
+          "conditions": "observed"
+        },
+        "feeRefs": {},
+        "bonus": [
+          {
+            "rateIndex": 1,
+            "state": "review",
+            "sources": [
+              "term",
+              0
+            ],
+            "depositCents": [
+              2000
+            ],
+            "signals": [
+              "linked",
+              "purchases"
+            ]
+          },
+          {
+            "rateIndex": 2,
+            "state": "review",
+            "sources": [
+              "term",
+              1
+            ],
+            "depositCents": [
+              2000
+            ],
+            "signals": [
+              "linked",
+              "purchases"
+            ]
+          }
+        ],
+        "guideVersion": 1
+      }
+    }
+  }
+]

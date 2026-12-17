@@ -1,0 +1,320 @@
+{
+  "product": "Bank of Sydney|gbp_term_deposit|TERM_DEPOSITS|GBP Term Deposit",
+  "source": "https://openbank.api.banksyd.com.au/cds-au/v1/banking/products/gbp_term_deposit",
+  "coreSha256": "29125221865aa1163f87e22fc701259bb6f2e75b4adbc6b64b03e7be6e156e3f",
+  "bankSha256": "133fbebd006adbefda471f4c49f8ce03b4a45473e5a08525d3e223af9558a2bc",
+  "rows": [
+    {
+      "rate_type": "FIXED",
+      "term": "P2M",
+      "balance_min": "50000",
+      "balance_max": "99999"
+    },
+    {
+      "rate_type": "FIXED",
+      "term": "P3M",
+      "balance_min": "100000",
+      "balance_max": "249999"
+    },
+    {
+      "rate_type": "FIXED",
+      "term": "P1M",
+      "balance_min": "250000"
+    },
+    {
+      "rate_type": "FIXED",
+      "term": "P12M",
+      "balance_min": "50000",
+      "balance_max": "99999"
+    },
+    {
+      "rate_type": "FIXED",
+      "term": "P6M",
+      "balance_min": "250000"
+    },
+    {
+      "rate_type": "FIXED",
+      "term": "P3M",
+      "balance_min": "5000",
+      "balance_max": "49999"
+    },
+    {
+      "rate_type": "FIXED",
+      "term": "P1M",
+      "balance_min": "100000",
+      "balance_max": "249999"
+    },
+    {
+      "rate_type": "FIXED",
+      "term": "P3M",
+      "balance_min": "250000"
+    },
+    {
+      "rate_type": "FIXED",
+      "term": "P6M",
+      "balance_min": "5000",
+      "balance_max": "49999"
+    },
+    {
+      "rate_type": "FIXED",
+      "term": "P6M",
+      "balance_min": "100000",
+      "balance_max": "249999"
+    },
+    {
+      "rate_type": "FIXED",
+      "term": "P1M",
+      "balance_min": "5000",
+      "balance_max": "49999"
+    },
+    {
+      "rate_type": "FIXED",
+      "term": "P2M",
+      "balance_min": "250000"
+    },
+    {
+      "rate_type": "FIXED",
+      "term": "P2M",
+      "balance_min": "100000",
+      "balance_max": "249999"
+    },
+    {
+      "rate_type": "FIXED",
+      "term": "P12M",
+      "balance_min": "250000"
+    },
+    {
+      "rate_type": "FIXED",
+      "term": "P12M",
+      "balance_min": "100000",
+      "balance_max": "249999"
+    }
+  ],
+  "entries": [
+    {
+      "depositRateType": "FIXED",
+      "additionalValue": "P2M",
+      "tiers": [
+        {
+          "name": "50000 to 99999",
+          "unitOfMeasure": "DOLLAR",
+          "minimumValue": "50000",
+          "maximumValue": "99999",
+          "rateApplicationMethod": "WHOLE_BALANCE"
+        },
+        {
+          "name": "5000 to 49999",
+          "unitOfMeasure": "DOLLAR",
+          "minimumValue": "5000",
+          "maximumValue": "49999",
+          "rateApplicationMethod": "WHOLE_BALANCE"
+        }
+      ]
+    },
+    {
+      "depositRateType": "FIXED",
+      "additionalValue": "P3M",
+      "tiers": [
+        {
+          "name": "100000 to 249999",
+          "unitOfMeasure": "DOLLAR",
+          "minimumValue": "100000",
+          "maximumValue": "249999",
+          "rateApplicationMethod": "WHOLE_BALANCE"
+        }
+      ]
+    },
+    {
+      "depositRateType": "FIXED",
+      "additionalValue": "P1M",
+      "tiers": [
+        {
+          "name": "250000 and above",
+          "unitOfMeasure": "DOLLAR",
+          "minimumValue": "250000",
+          "rateApplicationMethod": "WHOLE_BALANCE"
+        }
+      ]
+    },
+    {
+      "depositRateType": "FIXED",
+      "additionalValue": "P12M",
+      "tiers": [
+        {
+          "name": "50000 to 99999",
+          "unitOfMeasure": "DOLLAR",
+          "minimumValue": "50000",
+          "maximumValue": "99999",
+          "rateApplicationMethod": "WHOLE_BALANCE"
+        },
+        {
+          "name": "5000 to 49999",
+          "unitOfMeasure": "DOLLAR",
+          "minimumValue": "5000",
+          "maximumValue": "49999",
+          "rateApplicationMethod": "WHOLE_BALANCE"
+        }
+      ]
+    },
+    {
+      "depositRateType": "FIXED",
+      "additionalValue": "P6M",
+      "tiers": [
+        {
+          "name": "250000 and above",
+          "unitOfMeasure": "DOLLAR",
+          "minimumValue": "250000",
+          "rateApplicationMethod": "WHOLE_BALANCE"
+        }
+      ]
+    },
+    {
+      "depositRateType": "FIXED",
+      "additionalValue": "P3M",
+      "tiers": [
+        {
+          "name": "5000 to 49999",
+          "unitOfMeasure": "DOLLAR",
+          "minimumValue": "5000",
+          "maximumValue": "49999",
+          "rateApplicationMethod": "WHOLE_BALANCE"
+        },
+        {
+          "name": "50000 to 99999",
+          "unitOfMeasure": "DOLLAR",
+          "minimumValue": "50000",
+          "maximumValue": "99999",
+          "rateApplicationMethod": "WHOLE_BALANCE"
+        }
+      ]
+    },
+    {
+      "depositRateType": "FIXED",
+      "additionalValue": "P1M",
+      "tiers": [
+        {
+          "name": "100000 to 249999",
+          "unitOfMeasure": "DOLLAR",
+          "minimumValue": "100000",
+          "maximumValue": "249999",
+          "rateApplicationMethod": "WHOLE_BALANCE"
+        }
+      ]
+    },
+    {
+      "depositRateType": "FIXED",
+      "additionalValue": "P3M",
+      "tiers": [
+        {
+          "name": "250000 and above",
+          "unitOfMeasure": "DOLLAR",
+          "minimumValue": "250000",
+          "rateApplicationMethod": "WHOLE_BALANCE"
+        }
+      ]
+    },
+    {
+      "depositRateType": "FIXED",
+      "additionalValue": "P6M",
+      "tiers": [
+        {
+          "name": "5000 to 49999",
+          "unitOfMeasure": "DOLLAR",
+          "minimumValue": "5000",
+          "maximumValue": "49999",
+          "rateApplicationMethod": "WHOLE_BALANCE"
+        },
+        {
+          "name": "50000 to 99999",
+          "unitOfMeasure": "DOLLAR",
+          "minimumValue": "50000",
+          "maximumValue": "99999",
+          "rateApplicationMethod": "WHOLE_BALANCE"
+        }
+      ]
+    },
+    {
+      "depositRateType": "FIXED",
+      "additionalValue": "P6M",
+      "tiers": [
+        {
+          "name": "100000 to 249999",
+          "unitOfMeasure": "DOLLAR",
+          "minimumValue": "100000",
+          "maximumValue": "249999",
+          "rateApplicationMethod": "WHOLE_BALANCE"
+        }
+      ]
+    },
+    {
+      "depositRateType": "FIXED",
+      "additionalValue": "P1M",
+      "tiers": [
+        {
+          "name": "5000 to 49999",
+          "unitOfMeasure": "DOLLAR",
+          "minimumValue": "5000",
+          "maximumValue": "49999",
+          "rateApplicationMethod": "WHOLE_BALANCE"
+        },
+        {
+          "name": "50000 to 99999",
+          "unitOfMeasure": "DOLLAR",
+          "minimumValue": "50000",
+          "maximumValue": "99999",
+          "rateApplicationMethod": "WHOLE_BALANCE"
+        }
+      ]
+    },
+    {
+      "depositRateType": "FIXED",
+      "additionalValue": "P2M",
+      "tiers": [
+        {
+          "name": "250000 and above",
+          "unitOfMeasure": "DOLLAR",
+          "minimumValue": "250000",
+          "rateApplicationMethod": "WHOLE_BALANCE"
+        }
+      ]
+    },
+    {
+      "depositRateType": "FIXED",
+      "additionalValue": "P2M",
+      "tiers": [
+        {
+          "name": "100000 to 249999",
+          "unitOfMeasure": "DOLLAR",
+          "minimumValue": "100000",
+          "maximumValue": "249999",
+          "rateApplicationMethod": "WHOLE_BALANCE"
+        }
+      ]
+    },
+    {
+      "depositRateType": "FIXED",
+      "additionalValue": "P12M",
+      "tiers": [
+        {
+          "name": "250000 and above",
+          "unitOfMeasure": "DOLLAR",
+          "minimumValue": "250000",
+          "rateApplicationMethod": "WHOLE_BALANCE"
+        }
+      ]
+    },
+    {
+      "depositRateType": "FIXED",
+      "additionalValue": "P12M",
+      "tiers": [
+        {
+          "name": "100000 to 249999",
+          "unitOfMeasure": "DOLLAR",
+          "minimumValue": "100000",
+          "maximumValue": "249999",
+          "rateApplicationMethod": "WHOLE_BALANCE"
+        }
+      ]
+    }
+  ]
+}

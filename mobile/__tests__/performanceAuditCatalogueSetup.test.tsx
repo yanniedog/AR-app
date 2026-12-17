@@ -38,6 +38,7 @@ jest.mock('../src/lib/debugLogSharing', () => ({ isDebugLogUploadBusy: () => fal
 jest.mock('../src/lib/yieldToUi', () => ({ yieldToUi: async () => {}, parseJsonHeavy: async (text: string) => JSON.parse(text) }));
 jest.mock('../src/lib/debugLog', () => ({
   debugLog: { info: jest.fn(), warn: jest.fn(), error: jest.fn(), getEntries: () => [],
+    getFileWriteEpoch: () => jest.requireActual('../src/lib/debugLog').debugLog.getFileWriteEpoch(),
     storePerformanceAudit: jest.fn(async () => {}), flushToFile: jest.fn(async () => {}) },
   subscribeApplicationJournal: () => () => {},
   getDebugLogFlushDiagnostics: () => ({ stage: 'idle', stageMs: 0, activeMs: 0, lastFlushMs: 0, lastFailedStage: null }),
