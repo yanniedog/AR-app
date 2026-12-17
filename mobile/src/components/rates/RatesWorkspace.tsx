@@ -783,13 +783,31 @@ export default function RatesWorkspace() {
   // Only the no-listed-rate view and its filter draft read this inventory.
   // Building it scans every rate row and detail product, so listed browsing
   // (the default) no longer pays for it on mount or on each gate revision.
-  const unlistedNeeded = availability === 'unlisted' || draftAvailability === 'unlisted';
+  const unlistedNeeded = availability === 'unlisted' || (filterOpen && draftAvailability === 'unlisted');
+  const unlistedReady = !!catalogueDetails && isMandatoryEligibilityReady() && !task.intentError;
+  // A first request can finish without the selected edition's details. Reclaim
+  // it once while needed, after the store releases the coalesced request.
+  const retryKey = isFocused && unlistedNeeded && !catalogueDetails && !task.intentError && currentCore && manifest && source === 'remote'
+    ? JSON.stringify([manifest.files.core.sha256, manifest.files.details.sha256]) : null;
+  const [retriedCatalogue, setRetriedCatalogue] = useState<string | null>(null);
+  const retryPending = retryKey != null && retriedCatalogue !== retryKey;
+  useEffect(() => {
+    if (!retryKey) { setRetriedCatalogue(null); return; }
+    if (!retryPending || detailsLoading) return;
+    const timer = setTimeout(() => {
+      setRetriedCatalogue(retryKey);
+      void ensureDetails({ forProductView: true, force: true });
+    }, 500);
+    return () => clearTimeout(timer);
+  }, [retryKey, retryPending, detailsLoading, ensureDetails]);
+  const unlistedUnavailable = !catalogueDetails && !detailsLoading && !retryPending;
+  const retryCatalogue = () => { void ensureDetails({ forProductView: true, force: true, abandonInFlight: true }); };
   const unlistedEntries = useMemo(() => {
     void suitabilityRevision;
-    return unlistedNeeded && core && catalogueDetails && !task.intentError
+    return unlistedNeeded && core && catalogueDetails && unlistedReady
       ? detailsOnlyCatalogue(core, catalogueDetails, section === 'Savings' ? section : undefined)
       : [];
-  }, [catalogueDetails, core, section, suitabilityRevision, task.intentError, unlistedNeeded]);
+  }, [catalogueDetails, core, section, suitabilityRevision, unlistedReady, unlistedNeeded]);
   const prepareExcludedSavings = savedSavingsScope && !effectiveIncludeNonStandard && availability === 'listed'
     && publicPricing.ready && preparedResults.ready && !preparedResults.error && !listedRows.length && !movedSinceOnly
     && !query.trim() && !debouncedQuery.trim() && !path.length && !hierarchyScoped && !activeFilterCount(resultFilters);
@@ -910,12 +928,13 @@ export default function RatesWorkspace() {
   );
   const unlistedResultCount = useCallback((draft: Filters, cancelled?: () => boolean) => {
     void suitabilityRevision;
+    if (!unlistedReady || query !== debouncedQuery) return null;
     const term = debouncedQuery.trim().toLocaleLowerCase();
     return countItemsCooperatively(unlistedEntries, item =>
       (!draft.providers.length || draft.providers.includes(item.provider ?? '')) &&
       (!term || [item.key, item.name, item.provider, item.productCategory, item.description]
         .filter(Boolean).join(' ').toLocaleLowerCase().includes(term)), { cancelled });
-  }, [unlistedEntries, debouncedQuery, suitabilityRevision]);
+  }, [unlistedEntries, unlistedReady, query, debouncedQuery, suitabilityRevision]);
 
   const searchSnapshot = useMemo(
     () => ({
@@ -1146,7 +1165,7 @@ export default function RatesWorkspace() {
   }, [countParsedPositiveSavingsMatches, countZeroSavingsMatches, filterDetails, prefs.profileFilters, resolvedCatalogueRows]);
   const intentPending = Boolean(intentKey && consumedIntent.current !== intentKey) || !session.initialized;
   const queryPending = query !== debouncedQuery;
-  const searchPending = intentPending || queryPending || (!task.intentError && (availability === 'unlisted' ? !catalogueDetails
+  const searchPending = intentPending || queryPending || (!task.intentError && (availability === 'unlisted' ? !unlistedReady
     : section === 'Mortgage' && !mortgageCriteriaReady && !isDefaultMortgageBrowse ? false
     : detailFiltersPending || searchIndexLoading || !publicPricing.ready || !preparedResults.ready || (prepareExcludedSavings && !excludedResults.ready && !excludedResults.error)));
   useEffect(() => { if (core != null && preparedResults.ready) bootMark('rows-prepared'); }, [core, preparedResults.ready]);
@@ -1158,12 +1177,12 @@ export default function RatesWorkspace() {
   useEffect(() => { if (core != null && cooperativePricing.leadingScope) bootMark('leading-scoped'); }, [core, cooperativePricing.leadingScope]);
   // A closed eligibility gate keeps rows and exports blocked even after the
   // download stops. Match the status line to the list's Retry state.
-  const detailsUnavailable = !detailsLoading && (availability === 'unlisted' ? !catalogueDetails : detailFiltersPending);
+  const detailsUnavailable = availability === 'unlisted' ? unlistedUnavailable : !detailsLoading && detailFiltersPending;
   const ratesSettled = core != null && !searchPending;
   // Mirrors the searchPending branches above so the last-blocker mark names the real condition.
   const blockers = (intentPending ? ['intent'] : queryPending ? ['query']
     : task.intentError ? []
-    : availability === 'unlisted' ? [!catalogueDetails && 'catalogue']
+    : availability === 'unlisted' ? [!unlistedReady && 'catalogue']
     : section === 'Mortgage' && !mortgageCriteriaReady && !isDefaultMortgageBrowse ? []
     : [detailFiltersPending && 'gate', searchIndexLoading && 'index', !publicPricing.ready && 'pricing', !preparedResults.ready && 'rows'])
     .filter(Boolean).join(',');
@@ -1736,7 +1755,7 @@ export default function RatesWorkspace() {
         {/* Keep the recycler's native measurement origin at zero beneath the
             fixed controls; a sibling offset otherwise corrupts its visible range. */}
         <View ref={physicalVisibility.viewport} collapsable={false} style={{ flex: 1 }} onLayout={physicalVisibility.measure}
-          testID={section === 'Savings' && availability === 'unlisted' && catalogueDetails && manifest
+          testID={section === 'Savings' && availability === 'unlisted' && unlistedReady && !searchPending && manifest
             ? JSON.stringify(['unlisted-catalogue', manifest.tag, manifest.files.core.sha256, manifest.files.details.sha256, section, pagination.page])
             : undefined}>
         {!core ? <ScreenSkeleton rows={2} /> : <FlashList
@@ -1820,9 +1839,9 @@ export default function RatesWorkspace() {
               }
             }
           }}>{
-            task.intentError ? <EmptyState title="Scope unavailable" /> : availability === 'unlisted' && !catalogueDetails ? (
-              <View style={{ paddingTop: 16, gap: 12 }}><EmptyState title={uiLabel(detailsLoading ? 'Loading' : 'Catalogue unavailable')} />
-                {!detailsLoading ? <Button title="Retry" onPress={() => void ensureDetails({ forProductView: true, force: true, abandonInFlight: true })} /> : null}</View>
+            task.intentError ? <EmptyState title="Scope unavailable" /> : availability === 'unlisted' && !unlistedReady ? (
+              <View style={{ paddingTop: 16, gap: 12 }}><EmptyState title={uiLabel(unlistedUnavailable ? 'Catalogue unavailable' : 'Loading')} />
+                {unlistedUnavailable ? <Button title="Retry" onPress={retryCatalogue} /> : null}</View>
             ) : availability === 'listed' && detailFiltersPending ? (
               <View style={{ gap: theme.spacing(3), paddingTop: theme.spacing(4) }}>
                 {detailsLoading ? (
@@ -1891,9 +1910,11 @@ export default function RatesWorkspace() {
         visible={filterOpen}
         onClose={cancelFilters}
         options={activeFilterOptions}
-        optionsPending={draftAvailability === 'listed' && (!filterOptions.ready && !filterOptions.error || productCriteria.status === 'loading' || productCriteria.status === 'idle')}
-        optionsError={productCriteria.status === 'failed' ? uiJoin('Source', ' · ', 'Unavailable') : filterOptions.error}
-        onRetryOptions={() => { filterOptions.retry(); productCriteria.retry(); }}
+        optionsPending={draftAvailability === 'unlisted' ? !unlistedReady && !unlistedUnavailable
+          : !filterOptions.ready && !filterOptions.error || productCriteria.status === 'loading' || productCriteria.status === 'idle'}
+        optionsError={draftAvailability === 'unlisted' ? (unlistedUnavailable ? uiLabel('Catalogue unavailable') : null)
+          : productCriteria.status === 'failed' ? uiJoin('Source', ' · ', 'Unavailable') : filterOptions.error}
+        onRetryOptions={draftAvailability === 'unlisted' ? retryCatalogue : () => { filterOptions.retry(); productCriteria.retry(); }}
         filters={temporaryFilters}
         controlledDraft={effectiveDraftFilters}
         onDraftChange={setDraftFilters}
