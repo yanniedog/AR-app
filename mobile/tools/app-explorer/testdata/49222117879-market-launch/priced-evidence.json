@@ -1,0 +1,324 @@
+{
+ "run": {
+  "runId": 49222117879,
+  "tag": "app-v1.0.538",
+  "event": "workflow_dispatch",
+  "mode": "full"
+ },
+ "checkpoints": [
+  {
+   "section": "Savings",
+   "step": "verify Macquarie result",
+   "capture": "056-verify-macquarie-result",
+   "errors": [],
+   "rows": [
+    {
+     "product": "Macquarie Bank Limited|SV001MBLSAV001|TRANS_AND_SAVINGS_ACCOUNTS|Macquarie Savings Account",
+     "provider": "Macquarie Bank Limited",
+     "tier": 1,
+     "label": "Macquarie Savings Account, Macquarie Bank Limited, Rate 5.50%, Ongoing · $0–$25k, Tier #1, Advertised rate ↑ 25 bps · 20 Nov 2026, Observed: 11 Dec 2026 · Partial, Freshness · Unknown",
+     "movement": {
+      "basis": "selected_tier",
+      "bps": 25.0,
+      "dateLabel": "20 Nov 2026"
+     },
+     "field": "rate",
+     "coreFraction": "0.055",
+     "displayedPercent": "5.50",
+     "state": "matched"
+    },
+    {
+     "product": "Macquarie Bank Limited|SV001MBLSAV001|TRANS_AND_SAVINGS_ACCOUNTS|Macquarie Savings Account",
+     "provider": "Macquarie Bank Limited",
+     "tier": 2,
+     "label": "Macquarie Savings Account, Macquarie Bank Limited, Rate 5.50%, Ongoing · $25k–$50k, Tier #2, Advertised rate ↑ 25 bps · 20 Nov 2026, Observed: 11 Dec 2026 · Partial, Freshness · Unknown",
+     "movement": {
+      "basis": "selected_tier",
+      "bps": 25.0,
+      "dateLabel": "20 Nov 2026"
+     },
+     "field": "rate",
+     "coreFraction": "0.055",
+     "displayedPercent": "5.50",
+     "state": "matched"
+    },
+    {
+     "product": "Macquarie Bank Limited|SV001MBLSAV001|TRANS_AND_SAVINGS_ACCOUNTS|Macquarie Savings Account",
+     "provider": "Macquarie Bank Limited",
+     "tier": 3,
+     "label": "Macquarie Savings Account, Macquarie Bank Limited, Rate 5.50%, Ongoing · $50k–$250k, Tier #3, Advertised rate ↑ 25 bps · 20 Nov 2026, Observed: 11 Dec 2026 · Partial, Freshness · Unknown",
+     "movement": {
+      "basis": "selected_tier",
+      "bps": 25.0,
+      "dateLabel": "20 Nov 2026"
+     },
+     "field": "rate",
+     "coreFraction": "0.055",
+     "displayedPercent": "5.50",
+     "state": "matched"
+    },
+    {
+     "product": "Macquarie Bank Limited|SV001MBLSAV001|TRANS_AND_SAVINGS_ACCOUNTS|Macquarie Savings Account",
+     "provider": "Macquarie Bank Limited",
+     "tier": 4,
+     "label": "Macquarie Savings Account, Macquarie Bank Limited, Rate 5.30%, Ongoing · $250k–$2m, Tier #4, Advertised rate ↑ 25 bps · 20 Nov 2026, Observed: 11 Dec 2026 · Partial, Freshness · Unknown",
+     "movement": {
+      "basis": "selected_tier",
+      "bps": 25.0,
+      "dateLabel": "20 Nov 2026"
+     },
+     "field": "rate",
+     "coreFraction": "0.053",
+     "displayedPercent": "5.30",
+     "state": "matched"
+    }
+   ]
+  },
+  {
+   "section": "Mortgage",
+   "step": "open Rates from Market",
+   "capture": "002-open-rates-from-market",
+   "errors": [],
+   "rows": [
+    {
+     "product": "Cairns bank|L21_CLASSIC_PI_60_80|RESIDENTIAL_MORTGAGES|CLASSIC HOME LOAN VARIABLE 60-80 LVR PI",
+     "provider": "Cairns bank",
+     "tier": 1,
+     "label": "CLASSIC HOME LOAN VARIABLE 60-80 LVR PI, Cairns bank, Comparison rate 6.00%, Advertised rate 6.79% · Variable · Principal & interest · Owner occupied · Listed LVR >60.0%–80.0% · Conditions: Unverified, Tier #1, Eligibility unverified, Observed: 11 Dec 2026 · Partial, Freshness · Unknown",
+     "field": "comparison_rate",
+     "coreFraction": "0.06",
+     "displayedPercent": "6.00",
+     "state": "matched"
+    },
+    {
+     "product": "MoveBank|c97be183-2fcb-4743-954a-91d9e7fe461c|RESIDENTIAL_MORTGAGES|Owner Occupier P&I No Offset Mortgage",
+     "provider": "MoveBank",
+     "tier": 1,
+     "label": "Owner Occupier P&I No Offset Mortgage, MoveBank, Comparison rate 6.15%, Advertised rate 6.29% · Variable · Principal & interest · Owner occupied · Listed LVR ≤80.0% · Conditions: Unverified, Tier #1, Eligibility unverified, Observed: 11 Dec 2026 · Partial, Freshness · Unknown",
+     "field": "comparison_rate",
+     "coreFraction": "0.0615",
+     "displayedPercent": "6.15",
+     "state": "matched"
+    },
+    {
+     "product": "MoveBank|c97be183-2fcb-4743-954a-91d9e7fe461c|RESIDENTIAL_MORTGAGES|Owner Occupier P&I No Offset Mortgage",
+     "provider": "MoveBank",
+     "tier": 4,
+     "label": "Owner Occupier P&I No Offset Mortgage, MoveBank, Comparison rate 6.19%, Advertised rate 6.49% · Fixed · 1 yr · Principal & interest · Owner occupied · Listed LVR ≤95.0% · Conditions: Unverified, Tier #4, Eligibility unverified, Observed: 11 Dec 2026 · Partial, Freshness · Unknown",
+     "field": "comparison_rate",
+     "coreFraction": "0.0619",
+     "displayedPercent": "6.19",
+     "state": "matched"
+    },
+    {
+     "product": "Qudos Bank|679493a5-e2dd-4269-ad00-f7507b308357|RESIDENTIAL_MORTGAGES|Low Cost Home Loan",
+     "provider": "Qudos Bank",
+     "tier": 1,
+     "label": "Low Cost Home Loan, Qudos Bank, Comparison rate 6.19%, Advertised rate 6.19% · Variable · Principal & interest · Owner occupied · Listed LVR ≤90.0%, Tier #1, Observed: 11 Dec 2026 · Partial, Freshness · Unknown",
+     "field": "comparison_rate",
+     "coreFraction": "0.0619",
+     "displayedPercent": "6.19",
+     "state": "matched"
+    }
+   ]
+  }
+ ],
+ "movements": [
+  {
+   "section": "Savings",
+   "product": "Macquarie Bank Limited|SV001MBLSAV001|TRANS_AND_SAVINGS_ACCOUNTS|Macquarie Savings Account",
+   "basis": "selected_tier",
+   "bps": 25.0,
+   "dateLabel": "20 Nov 2026",
+   "day": "2026-11-20",
+   "state": "selected_tier_core_delta_matches",
+   "tier": 1,
+   "metric": "rate",
+   "previous": "2026-11-19",
+   "observations": [
+    {
+     "day": "2026-11-19",
+     "tag": "app-payload-2026-11-19-r000001",
+     "sha256": "81bfc613838415f3ca92dff6a63f6c8587dd0f63c65ecb85f82167b117efdbe5",
+     "url": "https://github.com/yanniedog/AR-local/releases/download/app-payload-2026-11-19-r000001/core-2026-11-19-81bfc6138384.json.gz",
+     "rate": "0.0525",
+     "tiers": [
+      {
+       "rate_index": 1,
+       "rate_type": "VARIABLE",
+       "balance_min": "0",
+       "balance_max": "25000",
+       "account_class": "standard",
+       "feature_set": "basic"
+      }
+     ]
+    },
+    {
+     "day": "2026-11-20",
+     "tag": "app-payload-2026-11-20-r000001",
+     "sha256": "e72a7e1c5e58a78098227fa3e9939ba9dfc69484f30e7fa6c28d6e2ce5e84b0e",
+     "url": "https://github.com/yanniedog/AR-local/releases/download/app-payload-2026-11-20-r000001/core-2026-11-20-e72a7e1c5e58.json.gz",
+     "rate": "0.055",
+     "tiers": [
+      {
+       "rate_index": 1,
+       "rate_type": "VARIABLE",
+       "balance_min": "0",
+       "balance_max": "25000",
+       "account_class": "standard",
+       "feature_set": "basic"
+      }
+     ]
+    }
+   ],
+   "observedBps": 25.0
+  },
+  {
+   "section": "Savings",
+   "product": "Macquarie Bank Limited|SV001MBLSAV001|TRANS_AND_SAVINGS_ACCOUNTS|Macquarie Savings Account",
+   "basis": "selected_tier",
+   "bps": 25.0,
+   "dateLabel": "20 Nov 2026",
+   "day": "2026-11-20",
+   "state": "selected_tier_core_delta_matches",
+   "tier": 2,
+   "metric": "rate",
+   "previous": "2026-11-19",
+   "observations": [
+    {
+     "day": "2026-11-19",
+     "tag": "app-payload-2026-11-19-r000001",
+     "sha256": "81bfc613838415f3ca92dff6a63f6c8587dd0f63c65ecb85f82167b117efdbe5",
+     "url": "https://github.com/yanniedog/AR-local/releases/download/app-payload-2026-11-19-r000001/core-2026-11-19-81bfc6138384.json.gz",
+     "rate": "0.0525",
+     "tiers": [
+      {
+       "rate_index": 2,
+       "rate_type": "VARIABLE",
+       "balance_min": "25000.01",
+       "balance_max": "50000",
+       "account_class": "standard",
+       "feature_set": "basic"
+      }
+     ]
+    },
+    {
+     "day": "2026-11-20",
+     "tag": "app-payload-2026-11-20-r000001",
+     "sha256": "e72a7e1c5e58a78098227fa3e9939ba9dfc69484f30e7fa6c28d6e2ce5e84b0e",
+     "url": "https://github.com/yanniedog/AR-local/releases/download/app-payload-2026-11-20-r000001/core-2026-11-20-e72a7e1c5e58.json.gz",
+     "rate": "0.055",
+     "tiers": [
+      {
+       "rate_index": 2,
+       "rate_type": "VARIABLE",
+       "balance_min": "25000.01",
+       "balance_max": "50000",
+       "account_class": "standard",
+       "feature_set": "basic"
+      }
+     ]
+    }
+   ],
+   "observedBps": 25.0
+  },
+  {
+   "section": "Savings",
+   "product": "Macquarie Bank Limited|SV001MBLSAV001|TRANS_AND_SAVINGS_ACCOUNTS|Macquarie Savings Account",
+   "basis": "selected_tier",
+   "bps": 25.0,
+   "dateLabel": "20 Nov 2026",
+   "day": "2026-11-20",
+   "state": "selected_tier_core_delta_matches",
+   "tier": 3,
+   "metric": "rate",
+   "previous": "2026-11-19",
+   "observations": [
+    {
+     "day": "2026-11-19",
+     "tag": "app-payload-2026-11-19-r000001",
+     "sha256": "81bfc613838415f3ca92dff6a63f6c8587dd0f63c65ecb85f82167b117efdbe5",
+     "url": "https://github.com/yanniedog/AR-local/releases/download/app-payload-2026-11-19-r000001/core-2026-11-19-81bfc6138384.json.gz",
+     "rate": "0.0525",
+     "tiers": [
+      {
+       "rate_index": 3,
+       "rate_type": "VARIABLE",
+       "balance_min": "50000.01",
+       "balance_max": "250000",
+       "account_class": "standard",
+       "feature_set": "basic"
+      }
+     ]
+    },
+    {
+     "day": "2026-11-20",
+     "tag": "app-payload-2026-11-20-r000001",
+     "sha256": "e72a7e1c5e58a78098227fa3e9939ba9dfc69484f30e7fa6c28d6e2ce5e84b0e",
+     "url": "https://github.com/yanniedog/AR-local/releases/download/app-payload-2026-11-20-r000001/core-2026-11-20-e72a7e1c5e58.json.gz",
+     "rate": "0.055",
+     "tiers": [
+      {
+       "rate_index": 3,
+       "rate_type": "VARIABLE",
+       "balance_min": "50000.01",
+       "balance_max": "250000",
+       "account_class": "standard",
+       "feature_set": "basic"
+      }
+     ]
+    }
+   ],
+   "observedBps": 25.0
+  },
+  {
+   "section": "Savings",
+   "product": "Macquarie Bank Limited|SV001MBLSAV001|TRANS_AND_SAVINGS_ACCOUNTS|Macquarie Savings Account",
+   "basis": "selected_tier",
+   "bps": 25.0,
+   "dateLabel": "20 Nov 2026",
+   "day": "2026-11-20",
+   "state": "selected_tier_core_delta_matches",
+   "tier": 4,
+   "metric": "rate",
+   "previous": "2026-11-19",
+   "observations": [
+    {
+     "day": "2026-11-19",
+     "tag": "app-payload-2026-11-19-r000001",
+     "sha256": "81bfc613838415f3ca92dff6a63f6c8587dd0f63c65ecb85f82167b117efdbe5",
+     "url": "https://github.com/yanniedog/AR-local/releases/download/app-payload-2026-11-19-r000001/core-2026-11-19-81bfc6138384.json.gz",
+     "rate": "0.0505",
+     "tiers": [
+      {
+       "rate_index": 4,
+       "rate_type": "VARIABLE",
+       "balance_min": "250000.01",
+       "balance_max": "2000000",
+       "account_class": "standard",
+       "feature_set": "basic"
+      }
+     ]
+    },
+    {
+     "day": "2026-11-20",
+     "tag": "app-payload-2026-11-20-r000001",
+     "sha256": "e72a7e1c5e58a78098227fa3e9939ba9dfc69484f30e7fa6c28d6e2ce5e84b0e",
+     "url": "https://github.com/yanniedog/AR-local/releases/download/app-payload-2026-11-20-r000001/core-2026-11-20-e72a7e1c5e58.json.gz",
+     "rate": "0.053",
+     "tiers": [
+      {
+       "rate_index": 4,
+       "rate_type": "VARIABLE",
+       "balance_min": "250000.01",
+       "balance_max": "2000000",
+       "account_class": "standard",
+       "feature_set": "basic"
+      }
+     ]
+    }
+   ],
+   "observedBps": 25.0
+  }
+ ]
+}
