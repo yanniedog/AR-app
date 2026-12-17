@@ -3,6 +3,16 @@
   "semantic_revision": "ar-history-ready-v1",
   "compatible": [
     {
+      "sha256": "24fd1d8db21f008c3c53c170fffc2795186f111aacf88706b2e1b6bdaad48cef",
+      "pinned_by": "d91fa8e4e0d7d86e5048b479a3e970169946a895",
+      "note": "The successor checks explicit mortgage intervals and all conditional deposit signals. The previous wire format and prepared cohorts remain supported."
+    },
+    {
+      "sha256": "e93ea8cc988985a2edf3c1167d6b8034eb1c04a7b336daf0caeb23aceea1791e",
+      "pinned_by": "3409b7df9cc731af2b84db8e93ef5ce57a5c9319",
+      "note": "The successor restores explicit observed feature flags for saved profiles. Prepared history retains the same wire and bundled cohorts."
+    },
+    {
       "sha256": "67485b6c6f6e5c836106b427d235b168dd03a567bf3de8d60e8f0bb5594280b9",
       "pinned_by": "6dfbd560d91a094bdd4d1cee251c08b3e611244b",
       "note": "The successor accepts currency and independent lending terms and aligns derived core fields with historical descriptors. Existing prepared cohorts and the ready wire are unchanged."

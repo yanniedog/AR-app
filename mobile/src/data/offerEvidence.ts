@@ -1,4 +1,6 @@
 /** Original source fields are audit evidence. They never replace a published payable rate. */
+import { type OfferTerms, withOfferTerms } from './offerTerms';
+import { type PackedOfferEvidence, unpackSelectedOffer } from './packedOfferEvidence';
 import type { ProductDetail, RateConditionEntry, RateRow, SectionKey, StandardizedProductFact } from '../types';
 import { jsonContentHash } from '../lib/jsonContentHash';
 import { getStandardizedDetail } from './standardizedProductDetail';
@@ -7,7 +9,7 @@ import { verifiedDetailsSha, verifiedOfferDetail } from './detailsIdentity';
 import { validRateConditions, type RateConditionContext } from './rateConditions';
 import { isPublishedRateRow, rowsForProductKey } from './rateRowIndex';
 
-export interface OriginalBand {
+export interface OriginalBand extends OfferTerms {
   tierSourcePointer: string;
   minimumValue?: string | null;
   maximumValue?: string | null;
@@ -16,7 +18,7 @@ export interface OriginalBand {
   currency?: string | null;
 }
 
-export interface OriginalOffer {
+export interface OriginalOffer extends OfferTerms {
   rateFamily: 'deposit' | 'lending';
   rateIndex: number;
   rateSourcePointer: string;
@@ -46,7 +48,11 @@ export type OfferEvidenceV1 = {
   invalidCollection?: string;
   collectionState?: 'null' | 'malformed';
 };
-export type OfferProductDetail = ProductDetail & { offerEvidence?: OfferEvidenceV1 };
+export type OfferProductDetail = ProductDetail & {
+  offerEvidence?: OfferEvidenceV1 | PackedOfferEvidence;
+  offerTerms?: unknown;
+  offerEvidenceStatus?: unknown;
+};
 
 export interface OfferEvidence {
   sourceSha256: string;
@@ -91,11 +97,17 @@ function validMapping(entries: unknown[], skipped: unknown, family: OriginalOffe
 
 function selectedEntry(input: unknown, index: number, section: SectionKey): OfferEvidence | null {
   const family = section === 'Mortgage' ? 'lending' : 'deposit';
-  if (!object(input) || input.schemaVersion !== 1 || !hash(input.sourceSha256)
-      || Object.keys(input).some(key => !['schemaVersion', 'sourceSha256', 'entries', 'invalidRatePointers'].includes(key))
-      || !Array.isArray(input.entries)
-      || !validMapping(input.entries, input.invalidRatePointers === undefined ? [] : input.invalidRatePointers, family)) return null;
-  const entry: unknown = input.entries[index - 1];
+  if (!object(input) || !hash(input.sourceSha256)) return null;
+  let entry: unknown;
+  if (input.schemaVersion === 2) {
+    entry = unpackSelectedOffer(input, index, family);
+  } else {
+    if (input.schemaVersion !== 1
+        || Object.keys(input).some(key => !['schemaVersion', 'sourceSha256', 'entries', 'invalidRatePointers'].includes(key))
+        || !Array.isArray(input.entries)
+        || !validMapping(input.entries, input.invalidRatePointers === undefined ? [] : input.invalidRatePointers, family)) return null;
+    entry = input.entries[index - 1];
+  }
   if (!object(entry) || !validFields(entry, quoteFields, ['rateFamily', 'rateIndex', 'rateSourcePointer', 'tiers'])
       || typeof entry.rate !== 'string' || !entry.rate.trim()
       || !Array.isArray(entry.tiers) || entry.tiers.length > 2048) return null;
@@ -199,6 +211,23 @@ function intactRow(core: CoreIntegrityContext, section: SectionKey, rows: RateRo
   } catch { return false; }
 }
 
+// One warning per loaded edition, without retaining catalogues, source data
+// or selection details. Pure Node readers have no native log persistence.
+const warned = new WeakSet<object>();
+function reportInvalidEvidence(details: object, packed: boolean) {
+  if (warned.has(details)) return;
+  warned.add(details);
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports -- Node audits have no native storage
+    const { debugLog } = require('../lib/debugLog') as typeof import('../lib/debugLog');
+    debugLog.warn('offer-evidence', packed
+      ? 'Rejected packed source evidence during validation.'
+      : 'Rejected explicit source terms during validation.');
+  } catch {
+    // Diagnostic storage must never change evidence admission.
+  }
+}
+
 export function scopedOfferEvidence(row: RateRow, section: SectionKey, context?: RateConditionContext): OfferEvidence | null {
   const { core, details, coreIntegrity, manifest } = context ?? {};
   const index = row.rate_index;
@@ -213,5 +242,11 @@ export function scopedOfferEvidence(row: RateRow, section: SectionKey, context?:
   if (!rows || !isPublishedRateRow(rows, row) || !intactRow(coreIntegrity, section, rows, row)
       || rowsForProductKey(rows, row.product_key).filter(r => r.rate_index === index).length !== 1) return null;
   const selected = selectedEntry(detail.offerEvidence, index, section);
-  return selected && agreesWithDisclosures(detail, selected) ? selected : null;
+  if (selected && agreesWithDisclosures(detail, selected)) {
+    const qualified = withOfferTerms(detail, selected);
+    if (qualified) return qualified;
+  }
+  const packed = detail.offerEvidence.schemaVersion === 2;
+  if (packed || 'offerTerms' in detail) reportInvalidEvidence(details, packed);
+  return null;
 }

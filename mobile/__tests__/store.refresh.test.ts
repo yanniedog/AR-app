@@ -264,6 +264,27 @@ describe('store refresh lifecycle', () => {
     prepare.mockRestore();
   });
 
+  it('recovers the selected predecessor when a manual same-day update beats hydration', async () => {
+    const manifest = revisionManifest(2, { files: { core: remoteManifest.files.core, details: remoteManifest.files.details } });
+    const day = manifest.run_date, prior = new Date(Date.parse(day) - 86_400_000).toISOString().slice(0, 10);
+    const head = { ...revisionHead(manifest), manifest_url: revisionHead(manifest).manifest_url.replace(day, prior) };
+    const index = { schema_version: 1, revision_protocol: 1, dates: [prior, day], count: 2,
+      min_date: prior, latest_date: day, revision_heads: { [prior]: head, [day]: revisionHead(manifest) } };
+    const retained = { schemaVersion: 3, runDate: prior, successorRunDate: day, offers: {},
+      sourceIdentity: `revision:${head.revision}:${head.bundle_sha256}:${head.manifest_sha256}` };
+    mockReadPreviousRateEdition.mockResolvedValueOnce(retained);
+    mockReadMeta.mockResolvedValue(null);
+    mockFetchManifest.mockResolvedValue(manifest);
+    mockFetchDatesIndexJson.mockResolvedValue(index);
+    mockDownloadCore.mockResolvedValue({ core: remoteCore, text: JSON.stringify(remoteCore), integrity: sampleCoreIntegrity });
+    jest.mocked(payload.downloadDetails).mockResolvedValue({ text: '{}', details: { schema_version: 1, run_date: day, products: {} } });
+    useStore.setState({ source: 'remote', manifest: revisionManifest(1), core: remoteCore, previousRateEdition: undefined,
+      ensureDetails: mockEnsureDetails, ensureRbaCalendar: mockEnsureRbaCalendar });
+    expect(await useStore.getState().refresh({ manual: true })).toBe(true);
+    expect(mockWritePreviousRateEdition).toHaveBeenCalledWith(retained, expect.any(Function));
+    expect(useStore.getState().previousRateEdition).toEqual(retained);
+  });
+
   it.each([false, true])('persists the selected history index before deferring history (same core=%s)', async sameCore => {
     const manifest = revisionManifest(1, { files: { core: remoteManifest.files.core, details: remoteManifest.files.details } });
     const day = manifest.run_date;
