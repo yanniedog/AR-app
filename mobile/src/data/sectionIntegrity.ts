@@ -2,7 +2,6 @@ import type { CorePayload, RateRow, Ribbon, RibbonProvider, RibbonStats, Section
 import { attachBankRateHistoryTiers } from './bankRateHistoryWire';
 import { withBundledBankRateHistory } from './bundledBankRateHistory';
 import { jsonContentHash } from '../lib/jsonContentHash';
-import { publishedLoadingRows } from './publishedLoadingCorrections';
 
 interface CoreContents { digest: string; history: CorePayload['bank_rate_history_catalogue']; detachedHistory: boolean }
 const coreContents = new WeakMap<CoreIntegrityContext, CoreContents>();
@@ -197,47 +196,52 @@ export function rebuildSectionRibbon(rows: readonly RateRow[]): Ribbon {
   };
 }
 
-function countImpact(before: readonly RateRow[], after: readonly RateRow[]) {
-  const distinct = (rows: readonly RateRow[], key: 'product_key' | 'provider') =>
-    new Set(rows.map(row => row[key]).filter(Boolean)).size;
-  return {
-    rates: before.length - after.length,
-    products: distinct(before, 'product_key') - distinct(after, 'product_key'),
-    providers: distinct(before, 'provider') - distinct(after, 'provider'),
-  };
-}
-
 /**
- * Quarantine misplaced Savings products and verified supplementary mortgage
- * charges at the shared trust boundary. Neither can safely be reinterpreted.
- * Bind the original bank history IDs before filtering and rebuild only the
- * affected sections. Unaffected cores keep their original object identity.
+ * Quarantine explicit term-deposit identities from Savings at the shared core
+ * trust boundary. We intentionally do not move them into TD: their producer
+ * taxonomy and term facets are also Savings-shaped, so presenting them as a
+ * trustworthy TD record would invent data. A corrected producer payload can add
+ * them back to TD later without any client migration.
+ *
+ * Returns the original object when no correction is needed. This keeps the hot
+ * path cheap and makes repeated normalization idempotent by reference.
  */
 export function normalizeCoreWithIntegrity(
   core: CorePayload,
   provenance: CoreIntegrityProvenance = {},
 ): { core: CorePayload; integrity: CoreIntegrityContext } {
   core = attachBankRateHistoryTiers(withBundledBankRateHistory(core, provenance.coreSha256));
-  const savings = core?.sections?.Savings?.rates;
-  const contaminated = new Set(Array.isArray(savings) ? savings.filter(isExplicitTermDepositProduct) : []);
-  const mortgages = core.sections?.Mortgage?.rates;
-  const loadings = publishedLoadingRows(core.run_date, provenance.coreSha256, Array.isArray(mortgages) ? mortgages : []);
-  const quarantinedPairs = new Set<string>();
-  const bySection: Partial<Record<SectionKey, ReturnType<typeof countImpact>>> = {};
-  let normalized = core;
-  for (const [key, excluded] of [['Savings', contaminated], ['Mortgage', loadings]] as const) {
-    if (!excluded.size) continue;
-    for (const row of excluded) quarantinedPairs.add(bankHistoryPairKey(row.provider, key));
-    const section = core.sections[key];
-    const rates = section.rates.filter(row => !excluded.has(row));
-    bySection[key] = countImpact(section.rates, rates);
-    normalized = { ...normalized, sections: { ...normalized.sections,
-      [key]: { ...section, rates, ribbon: rebuildSectionRibbon(rates) },
-    } };
-  }
+  const savings = core?.sections?.Savings;
+  const contaminated = savings && Array.isArray(savings.rates)
+    ? savings.rates.filter(isExplicitTermDepositProduct)
+    : [];
+  const rates = savings && Array.isArray(savings.rates)
+    ? savings.rates.filter((row) => !isExplicitTermDepositProduct(row))
+    : null;
+
+  const quarantinedPairs = new Set<string>(
+    contaminated
+      .map((row) => bankHistoryPairKey(row.provider, 'Savings')),
+  );
+
+  const normalized: CorePayload = savings && rates && rates.length !== savings.rates.length
+    ? {
+        ...core,
+        sections: {
+          ...core.sections,
+          Savings: {
+            ...savings,
+            rates,
+            ribbon: rebuildSectionRibbon(rates),
+          },
+        },
+      }
+    : core;
   const rawRows = Object.values(core.sections ?? {}).flatMap((section) => section.rates ?? []);
   const normalizedRows = Object.values(normalized.sections ?? {})
     .flatMap((section) => section.rates ?? []);
+  const uniqueCount = (rowsToCount: readonly RateRow[], key: 'product_key' | 'provider') =>
+    new Set(rowsToCount.map((row) => row[key]).filter(Boolean)).size;
   const integrity: CoreIntegrityContext = {
     schemaVersion: 1,
     core: normalized,
@@ -245,16 +249,21 @@ export function normalizeCoreWithIntegrity(
     runDate: normalized.run_date,
     generationDigest: provenance.generationDigest ?? null,
     coreSha256: provenance.coreSha256 ?? null,
-    normalizationVersion: provenance.normalizationVersion ?? (loadings.size ? 'app-section-integrity-v2' : 'app-section-integrity-v1'),
+    normalizationVersion: provenance.normalizationVersion ?? 'app-section-integrity-v1',
     quarantines: {
       bankHistoryPairs: quarantinedPairs,
       rowsByReason: Object.freeze({
-        explicit_term_deposit_in_savings: contaminated.size,
-        ...(loadings.size ? { lending_loading_as_price: loadings.size } : {}),
+        explicit_term_deposit_in_savings: contaminated.length,
       }),
       countImpacts: Object.freeze({
-        ...(contaminated.size || loadings.size ? { bySection } : {}),
-        ...countImpact(rawRows, normalizedRows),
+        ...(contaminated.length && rates ? { bySection: { Savings: {
+          rates: contaminated.length,
+          products: uniqueCount(savings.rates, 'product_key') - uniqueCount(rates, 'product_key'),
+          providers: uniqueCount(savings.rates, 'provider') - uniqueCount(rates, 'provider'),
+        } } } : {}),
+        rates: rawRows.length - normalizedRows.length,
+        products: uniqueCount(rawRows, 'product_key') - uniqueCount(normalizedRows, 'product_key'),
+        providers: uniqueCount(rawRows, 'provider') - uniqueCount(normalizedRows, 'provider'),
       }),
     },
   };

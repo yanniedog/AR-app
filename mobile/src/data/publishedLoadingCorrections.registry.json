@@ -10,13 +10,15 @@
           "productKey": "La Trobe Financial|Residential Full Doc|RESIDENTIAL_MORTGAGES|Residential Full Doc",
           "rateIndex": 2,
           "rowSha256": "af6efc7f9ae07c856c1f91f704de08414b6aa1240c35a1179ebd685a4620e29c",
-          "sourceSha256": "bf370ba0e525ffae06ac39455944390eeb6c92388e9278524569883330e0f819"
+          "sourceSha256": "bf370ba0e525ffae06ac39455944390eeb6c92388e9278524569883330e0f819",
+          "payableRowSha256": "0748fe0c7838352a49fc4655e4cc8031f2ec9ce0c05cb371e25c51a723f01dfe"
         },
         {
           "productKey": "La Trobe Financial|Residential Lite Doc|RESIDENTIAL_MORTGAGES|Residential Lite Doc",
           "rateIndex": 2,
           "rowSha256": "6c174de0f35f7cc9df4fad7eefc5d405d386cc481db463da97e4779353d5add4",
-          "sourceSha256": "32863d1ac38233376c1b753500e58c8d79281f9b7002b5c93008b8b0e0dc843f"
+          "sourceSha256": "32863d1ac38233376c1b753500e58c8d79281f9b7002b5c93008b8b0e0dc843f",
+          "payableRowSha256": "48159b2d5ccdbcc61c864529af00198136ad9f839ace4355bf624158c731df94"
         }
       ]
     },
@@ -53,13 +55,15 @@
           "productKey": "La Trobe Financial|Residential Full Doc|RESIDENTIAL_MORTGAGES|Residential Full Doc",
           "rateIndex": 2,
           "rowSha256": "e987fd422b8a8530d1744689784d8ae056460946052f42bc39227d69a93534d8",
-          "sourceSha256": "12b90925055978f3fcced7524dbe0fa609896d2c00bfbc5b5e548bb75d50732d"
+          "sourceSha256": "12b90925055978f3fcced7524dbe0fa609896d2c00bfbc5b5e548bb75d50732d",
+          "payableRowSha256": "9f48a1a750c8f34ebc6f08a82e240b12f2b0f0d20f0be5d27d4d70a04320c94e"
         },
         {
           "productKey": "La Trobe Financial|Residential Lite Doc|RESIDENTIAL_MORTGAGES|Residential Lite Doc",
           "rateIndex": 2,
           "rowSha256": "a623ebc2f4da496fd51f4b8a2b17c6892e760063b9629ce9f349f21071f641ac",
-          "sourceSha256": "7f203a7e5b02ef36eec1185da061dbef5d9f549f4befc7f895744bf594e455f6"
+          "sourceSha256": "7f203a7e5b02ef36eec1185da061dbef5d9f549f4befc7f895744bf594e455f6",
+          "payableRowSha256": "c4c6d3ffa2de74deb929bd4d7b2dd22e137fd85feecabdd6e757be248e72a575"
         }
       ]
     },
@@ -76,13 +80,15 @@
           "productKey": "La Trobe Financial|Residential Full Doc|RESIDENTIAL_MORTGAGES|Residential Full Doc",
           "rateIndex": 2,
           "rowSha256": "c85da19564f40fcfe81e4e4078f4d87084a6d65729426c7141278a5da39ecbb8",
-          "sourceSha256": "12b90925055978f3fcced7524dbe0fa609896d2c00bfbc5b5e548bb75d50732d"
+          "sourceSha256": "12b90925055978f3fcced7524dbe0fa609896d2c00bfbc5b5e548bb75d50732d",
+          "payableRowSha256": "21c36ff3edf5e0307c329f1d1dc8df458799f8f4ce29a4b9c07c681da4f4bc61"
         },
         {
           "productKey": "La Trobe Financial|Residential Lite Doc|RESIDENTIAL_MORTGAGES|Residential Lite Doc",
           "rateIndex": 2,
           "rowSha256": "12745cae4feb3984c74e8a5b3752bbbe3d18e6b170cd89cacb21a2976c1d8750",
-          "sourceSha256": "7f203a7e5b02ef36eec1185da061dbef5d9f549f4befc7f895744bf594e455f6"
+          "sourceSha256": "7f203a7e5b02ef36eec1185da061dbef5d9f549f4befc7f895744bf594e455f6",
+          "payableRowSha256": "7a4e12b4948f7071594b33a88bc011c682afc753f925b9fda9ce4b720704dd38"
         }
       ]
     }
