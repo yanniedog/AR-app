@@ -1,0 +1,256 @@
+[
+ {
+  "label": "Navigate up",
+  "flags": "tap",
+  "at": [
+   56,
+   141
+  ]
+ },
+ {
+  "label": "CLASSIC HOME LOAN VARIABLE 60-80 LVR PI",
+  "at": [
+   318,
+   142
+  ]
+ },
+ {
+  "label": "Share",
+  "flags": "tap",
+  "at": [
+   540,
+   141
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   640,
+   141
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   795
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   200
+  ]
+ },
+ {
+  "label": "30 days",
+  "flags": "tap",
+  "at": [
+   105,
+   200
+  ]
+ },
+ {
+  "label": "90 days",
+  "flags": "tap",
+  "at": [
+   266,
+   200
+  ]
+ },
+ {
+  "label": "1 year",
+  "flags": "tap,sel",
+  "at": [
+   416,
+   200
+  ]
+ },
+ {
+  "label": "All",
+  "flags": "tap",
+  "at": [
+   541,
+   200
+  ]
+ },
+ {
+  "label": "Benchmarks · LVR ≥80.0%",
+  "flags": "tap,sel",
+  "at": [
+   217,
+   262
+  ]
+ },
+ {
+  "label": "Benchmarks · LVR ≥80.0%",
+  "at": [
+   217,
+   262
+  ]
+ },
+ {
+  "label": "Home loans · 1 year · 204 Observed · 17 Dec 2026 · CLASSIC HOME LOAN VARIABLE 60-80 LVR PI 6.79% · Leading advertised · ",
+  "at": [
+   360,
+   536
+  ]
+ },
+ {
+  "label": "History",
+  "at": [
+   396,
+   528
+  ]
+ },
+ {
+  "label": "17 Dec 2026",
+  "at": [
+   360,
+   778
+  ]
+ },
+ {
+  "label": "Previous date",
+  "flags": "tap",
+  "at": [
+   80,
+   898
+  ]
+ },
+ {
+  "label": "6.79% · Leading advertised · All tiers",
+  "at": [
+   360,
+   838
+  ]
+ },
+ {
+  "label": "Market rate range · 5.94% – 11.7%",
+  "at": [
+   360,
+   898
+  ]
+ },
+ {
+  "label": "Market median · 7.34%",
+  "at": [
+   360,
+   938
+  ]
+ },
+ {
+  "label": "Next date",
+  "flags": "tap,off",
+  "at": [
+   640,
+   898
+  ]
+ },
+ {
+  "label": "Market mean · 7.77%",
+  "at": [
+   360,
+   978
+  ]
+ },
+ {
+  "label": "RBA cash rate · 4.85%",
+  "at": [
+   360,
+   1018
+  ]
+ },
+ {
+  "label": "Missing observations: 15 · Unknown",
+  "at": [
+   360,
+   1058
+  ]
+ },
+ {
+  "label": "Product rate",
+  "at": [
+   165,
+   1114
+  ]
+ },
+ {
+  "label": "Market rate range",
+  "at": [
+   430,
+   1114
+  ]
+ },
+ {
+  "label": "Market median",
+  "at": [
+   181,
+   1178
+  ]
+ },
+ {
+  "label": "Market mean",
+  "at": [
+   436,
+   1178
+  ]
+ },
+ {
+  "label": "RBA cash rate",
+  "at": [
+   175,
+   1242
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap,sel",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "sel",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]

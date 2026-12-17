@@ -1,0 +1,295 @@
+[
+ {
+  "label": "Saved",
+  "at": [
+   361,
+   149
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   673,
+   149
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   803
+  ]
+ },
+ {
+  "label": "Monthly bonus · 0",
+  "id": "saved-monthly-bonus",
+  "flags": "tap",
+  "at": [
+   192,
+   330
+  ]
+ },
+ {
+  "label": "Monthly bonus · 0",
+  "at": [
+   192,
+   330
+  ]
+ },
+ {
+  "label": "Switch accounts",
+  "id": "saved-switch-costs",
+  "flags": "tap",
+  "at": [
+   528,
+   330
+  ]
+ },
+ {
+  "label": "Switch accounts",
+  "at": [
+   528,
+   330
+  ]
+ },
+ {
+  "label": "Savings planner · Session only · AUD",
+  "at": [
+   360,
+   462
+  ]
+ },
+ {
+  "label": "Savings planner",
+  "at": [
+   155,
+   462
+  ]
+ },
+ {
+  "label": "Session only · AUD",
+  "at": [
+   546,
+   462
+  ]
+ },
+ {
+  "label": "Savings balance",
+  "at": [
+   203,
+   526
+  ]
+ },
+ {
+  "label": "Days without interest",
+  "at": [
+   517,
+   526
+  ]
+ },
+ {
+  "label": "Unknown",
+  "flags": "tap",
+  "at": [
+   203,
+   606
+  ]
+ },
+ {
+  "label": "Unknown",
+  "flags": "tap",
+  "at": [
+   517,
+   606
+  ]
+ },
+ {
+  "label": "Current effective rate (%)",
+  "at": [
+   203,
+   714
+  ]
+ },
+ {
+  "label": "New effective rate (%)",
+  "at": [
+   517,
+   694
+  ]
+ },
+ {
+  "label": "Unknown",
+  "flags": "tap",
+  "at": [
+   203,
+   814
+  ]
+ },
+ {
+  "label": "Unknown",
+  "flags": "tap",
+  "at": [
+   517,
+   774
+  ]
+ },
+ {
+  "label": "Account costs · AUD",
+  "at": [
+   360,
+   906
+  ]
+ },
+ {
+  "label": "Account costs",
+  "at": [
+   145,
+   906
+  ]
+ },
+ {
+  "label": "AUD",
+  "at": [
+   637,
+   906
+  ]
+ },
+ {
+  "label": "Opening costs",
+  "at": [
+   203,
+   970
+  ]
+ },
+ {
+  "label": "Moving costs",
+  "at": [
+   517,
+   970
+  ]
+ },
+ {
+  "label": "Unknown",
+  "flags": "tap",
+  "at": [
+   203,
+   1050
+  ]
+ },
+ {
+  "label": "Unknown",
+  "flags": "tap",
+  "at": [
+   517,
+   1050
+  ]
+ },
+ {
+  "label": "Switching costs",
+  "at": [
+   203,
+   1138
+  ]
+ },
+ {
+  "label": "Closing costs",
+  "at": [
+   517,
+   1138
+  ]
+ },
+ {
+  "label": "Unknown",
+  "flags": "tap",
+  "at": [
+   203,
+   1218
+  ]
+ },
+ {
+  "label": "Unknown",
+  "flags": "tap",
+  "at": [
+   517,
+   1218
+  ]
+ },
+ {
+  "label": "Current fees / month",
+  "at": [
+   203,
+   1306
+  ]
+ },
+ {
+  "label": "New fees / month",
+  "at": [
+   517,
+   1306
+  ]
+ },
+ {
+  "label": "Unknown",
+  "flags": "tap",
+  "at": [
+   203,
+   1365
+  ]
+ },
+ {
+  "label": "Unknown",
+  "flags": "tap",
+  "at": [
+   517,
+   1365
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap,sel",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "sel",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]

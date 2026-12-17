@@ -1,0 +1,203 @@
+[
+ {
+  "label": "Navigate up",
+  "flags": "tap",
+  "at": [
+   56,
+   141
+  ]
+ },
+ {
+  "label": "CLASSIC HOME LOAN VARIABLE 60-80 LVR PI",
+  "at": [
+   318,
+   142
+  ]
+ },
+ {
+  "label": "Share",
+  "flags": "tap",
+  "at": [
+   540,
+   141
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   640,
+   141
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   795
+  ]
+ },
+ {
+  "label": "Show Eligibility · 3",
+  "flags": "tap",
+  "at": [
+   360,
+   318
+  ]
+ },
+ {
+  "label": "Eligibility · 3",
+  "at": [
+   328,
+   318
+  ]
+ },
+ {
+  "label": "Show Constraints · 3",
+  "flags": "tap",
+  "at": [
+   360,
+   559
+  ]
+ },
+ {
+  "label": "Constraints · 3",
+  "at": [
+   328,
+   559
+  ]
+ },
+ {
+  "label": "Hide Documents · 6",
+  "flags": "tap",
+  "at": [
+   360,
+   800
+  ]
+ },
+ {
+  "label": "Documents · 6",
+  "at": [
+   328,
+   800
+  ]
+ },
+ {
+  "label": "Sources · 6",
+  "at": [
+   360,
+   900
+  ]
+ },
+ {
+  "label": "how-to-apply",
+  "at": [
+   360,
+   964
+  ]
+ },
+ {
+  "label": "Specificity unknown · Unverified",
+  "at": [
+   360,
+   1012
+  ]
+ },
+ {
+  "label": "Document type: eligibility",
+  "at": [
+   360,
+   1060
+  ]
+ },
+ {
+  "label": "Retrieval: Unknown",
+  "at": [
+   360,
+   1108
+  ]
+ },
+ {
+  "label": "Checked: Unknown",
+  "at": [
+   360,
+   1156
+  ]
+ },
+ {
+  "label": "Open document",
+  "flags": "tap",
+  "at": [
+   184,
+   1234
+  ]
+ },
+ {
+  "label": "Open document",
+  "at": [
+   184,
+   1234
+  ]
+ },
+ {
+  "label": "fees-and-charges",
+  "at": [
+   360,
+   1327
+  ]
+ },
+ {
+  "label": "Specificity unknown · Unverified",
+  "at": [
+   360,
+   1374
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap,sel",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "sel",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]
