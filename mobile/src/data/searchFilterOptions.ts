@@ -97,7 +97,9 @@ export async function prepareSearchFilterOptions(
     }).filter(({ options }) => options.length > 0),
     providers: sortByDisplayLabel([...providers], name => name),
   };
-  if (!detailsProducts || !eligible.length) return { ...primary, accountFeatures: [], eligibilityCriteria: [], publishedDetails: [] };
+  if (!detailsProducts || !eligible.length) return {
+    groups: primary.groups, providers: primary.providers, accountFeatures: [], eligibilityCriteria: [], publishedDetails: [],
+  };
   if (control.onPrimary) {
     control.onPrimary(primary);
     await yieldControl();
@@ -135,7 +137,8 @@ export async function prepareSearchFilterOptions(
   }
   if (cancelled()) return null;
   return {
-    ...primary,
+    groups: primary.groups,
+    providers: primary.providers,
     accountFeatures: sortByDisplayLabel([...accountFeatures]),
     eligibilityCriteria: sortByDisplayLabel([...eligibilityCriteria]),
     publishedDetails: [...publishedDetails.values()].sort((a, b) =>
