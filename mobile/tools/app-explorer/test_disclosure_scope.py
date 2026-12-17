@@ -1,4 +1,5 @@
 """Exact original terms and one-payment equivalence for released deposit audits."""
+import hashlib
 import importlib
 import json
 from pathlib import Path
@@ -269,6 +270,38 @@ class DepositBindingTests(unittest.TestCase):
              "minimum": "1000.00", "maximum": "0.00"},
             {"pointer": "/data/depositRates/2/tiers", "reason": "invalid_tier_list"}])
         self.assertNotIn("counts", result)
+
+    def test_a_true_null_tier_list_preserves_only_verified_sibling_pointers(self):
+        rates = self.product["depositRates"]
+        rates[1]["tiers"] = None
+        wire = json.dumps({"data": self.product}).encode()
+        digest = hashlib.sha256(wire).hexdigest()
+        self.explicit["entries"][1]["tiers"] = None
+        self.explicit["sourceSha256"] = digest
+        terms = dict(schemaVersion=1, sourceSha256=digest, slots=list(range(len(rates))), values=[])
+        def conditions(row):
+            return {key: row[key] for key in ("applicabilityConditions",) if key in row}
+
+        for rate in rates:
+            rows = rate.get("tiers", [])
+            terms["values"].append([conditions(rate), None if rows is None else [conditions(t) for t in rows]])
+        detail = dict(offerEvidence=self.explicit, offerTerms=terms)
+        self.assertEqual(bindings(detail, None, self.product, digest), (None, {}))
+        result = self.bank(detail, wire=wire)
+        self.assertEqual(result["state"], "published_offer_invalid")
+        self.assertNotIn("counts", result)
+        self.assertEqual(result["verifiedSiblingPointers"], ["/data/depositRates/0"])
+        self.assertEqual((result["publishedSourceSha256"], result["sourceComparison"]), (digest, "same_bytes"))
+        self.assertNotIn("verifiedSiblingPointers", self.bank(detail, wire=wire + b" "))
+        self.assertNotIn("verifiedSiblingPointers", self.bank(detail, wire=wire, copies=2))
+        self.row["rate_index"] = 2
+        self.assertNotIn("verifiedSiblingPointers", self.bank(detail, wire=wire))
+        self.row["rate_index"] = 1
+        terms["values"][1][1] = []
+        self.assertNotIn("verifiedSiblingPointers", self.bank(detail, wire=wire))
+        terms["values"][1][1] = None
+        self.explicit["entries"][1]["rate"] = "0.99"
+        self.assertNotIn("verifiedSiblingPointers", self.bank(detail, wire=wire))
 
     def test_explicit_and_dense_receipts_bind_the_actual_response(self):
         self.assertEqual(decode(self.explicit), decode(self.packed))

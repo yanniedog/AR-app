@@ -391,14 +391,20 @@ def _bank_band_errors(entries):
                            minimum=str(low), maximum=str(high))
 
 
-def _deposit_occurrences(detail, body, digest, published, rows):
+def _deposit_occurrences(detail, body, digest, published, rows, *, trace_null_tiers=False):
     """The full offered schedule must agree before using any occurrence by position."""
     from deposit_offer_evidence import bindings
     data = json.loads(body, parse_float=Decimal)['data']
-    expected, receipts = bindings(detail, published_source_digest(detail), data, digest)
+    expected, receipts = bindings(detail, published_source_digest(detail), data, digest,
+                                  trace_null_tiers=trace_null_tiers)
     indexes = [row.get('rate_index') for row in rows]
-    if (not receipts or expected != published or any(type(i) is not int or i not in receipts for i in indexes)
+    if (not receipts or any(type(i) is not int or i not in receipts for i in indexes)
             or len(set(indexes)) != len(indexes)):
+        return 'invalid', {}
+    if trace_null_tiers:
+        return 'invalid', {i: receipts[i]['rateSourcePointer'] for i in indexes
+                           if receipts[i]['state'] == 'sibling_position_only'}
+    if expected != published:
         return 'invalid', {}
     if expected != digest:
         return 'unverified', {}
@@ -456,6 +462,12 @@ def bank_receipt(job, brands, source_digest=None, details_sha=None, disclosures=
             if issues:
                 receipt['bankBandErrors'] = issues
         if invalid:
+            if field == 'depositRates' and any(issue['reason'] == 'invalid_tier_list' for issue in issues):
+                _, siblings = _deposit_occurrences(offer_detail, body, observed_sha, source_digest, rows,
+                                                   trace_null_tiers=True)
+                if siblings:
+                    receipt.update(verifiedSiblingPointers=list(siblings.values()),
+                                   publishedSourceSha256=observed_sha, sourceComparison='same_bytes')
             return {**receipt, 'state': 'published_offer_invalid'}
         pointers = {}
         if offer_detail is not None:

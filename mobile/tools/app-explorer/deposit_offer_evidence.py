@@ -61,7 +61,7 @@ def _dense(envelope, entries):
         yield f"{envelope['path']}/{i}", dict(_unpack(encoded, RATE), tiers=tiers)
 
 
-def _explicit(envelope, entries):
+def _explicit(envelope, entries, trace_null_tiers):
     _require(set(envelope) <= {"schemaVersion", "sourceSha256", "entries", "invalidRatePointers"})
     skipped = envelope.get("invalidRatePointers", [])
     _require(isinstance(skipped, list) and len(entries) + len(skipped) <= MAX_ROWS)
@@ -81,6 +81,9 @@ def _explicit(envelope, entries):
                  {"rateFamily", "rateIndex", "rateSourcePointer", "tiers"})
         _position(row["rateIndex"], i)
         _require(row["rateFamily"] == "deposit" and row["rateSourcePointer"] == pointer)
+        if trace_null_tiers and row["tiers"] is None:
+            yield pointer, dict(_fields(row, RATE), tiers=None)
+            continue
         _require(isinstance(row["tiers"], list) and len(row["tiers"]) <= MAX_ROWS)
         tiers = []
         for j, tier in enumerate(row["tiers"]):
@@ -91,14 +94,14 @@ def _explicit(envelope, entries):
     _require(i == len(entries) and skip == len(skipped))
 
 
-def decode(envelope):
+def decode(envelope, *, trace_null_tiers=False):
     """Return original references in legacy export order or reject the whole ambiguous mapping."""
     _require(isinstance(envelope, dict))
     version, digest, entries = (envelope.get(key) for key in ("schemaVersion", "sourceSha256", "entries"))
     _require(type(version) is int and version in (1, 2))
     _require(isinstance(digest, str) and re.fullmatch("[0-9a-f]{64}", digest))
     _require(isinstance(entries, list) and 0 < len(entries) <= MAX_ROWS)
-    quotes = list((_dense if version == 2 else _explicit)(envelope, entries))
+    quotes = list(_dense(envelope, entries) if version == 2 else _explicit(envelope, entries, trace_null_tiers))
     _require(all(isinstance(q.get("rate"), str) and q["rate"].strip() for _, q in quotes))
     return digest, quotes
 
@@ -125,7 +128,8 @@ def _key(quote):
     # Include presence and order, not just the first balance band. This only
     # identifies the fields retained on the wire, not off-wire conditions.
     return (tuple((k, quote[k]) for k in RATE if k in quote),
-            tuple(tuple((k, _band_field(k, band[k])) for k in BAND if k in band) for band in quote["tiers"]))
+            None if quote["tiers"] is None else tuple(
+                tuple((k, _band_field(k, band[k])) for k in BAND if k in band) for band in quote["tiers"]))
 
 
 TERMS = ("repaymentType", "loanPurpose", "interestPaymentDue", "interestPaymentFrequency",
@@ -167,9 +171,12 @@ def _terms_index(terms, digest, quotes):
         _require(type(index) is int and 0 <= index < len(values) and index <= len(decoded))
         if index == len(decoded):
             pair = values[index]
-            _require(isinstance(pair, list) and len(pair) == 2 and isinstance(pair[1], list))
-            decoded.append((_qualifiers(pair[0]), tuple(_qualifiers(band) for band in pair[1])))
-        _require(len(decoded[index][1]) == len(quote["tiers"]))
+            _require(isinstance(pair, list) and len(pair) == 2 and (pair[1] is None or isinstance(pair[1], list)))
+            bands = None if pair[1] is None else tuple(_qualifiers(band) for band in pair[1])
+            decoded.append((_qualifiers(pair[0]), bands))
+        bands = decoded[index][1]
+        _require((bands is None) == (quote["tiers"] is None))
+        _require(bands is None or len(bands) == len(quote["tiers"]))
         result.append(decoded[index])
     _require(len(decoded) == len(values))
     return result
@@ -178,14 +185,18 @@ def _terms_index(terms, digest, quotes):
 def _live_index(product, qualified):
     groups = defaultdict(list)
     for index, entry in enumerate(product.get("depositRates", []), 1):
-        bands = [_live_fields(t, BAND) for t in entry.get("tiers", [])]
-        terms = (_qualifiers(entry, live=True), tuple(_qualifiers(band, live=True)
-                                                     for band in entry.get("tiers", []))) if qualified else None
+        tiers = entry.get("tiers", [])
+        _require(tiers is None or isinstance(tiers, list))
+        bands = None if tiers is None else [_live_fields(t, BAND) for t in tiers]
+        terms = None
+        if qualified:
+            qualifiers = None if tiers is None else tuple(_qualifiers(band, live=True) for band in tiers)
+            terms = (_qualifiers(entry, live=True), qualifiers)
         groups[_key(dict(_live_fields(entry, RATE), tiers=bands)), terms].append(index)
     return groups
 
 
-def bindings(detail, legacy_digest, product, live_digest):
+def bindings(detail, legacy_digest, product, live_digest, *, trace_null_tiers=False):
     """A differing response never supplies the original occurrence by array offset."""
     if isinstance(detail, dict) and ("offerEvidenceStatus" in detail
                                      or "offerTerms" in detail and "offerEvidence" not in detail):
@@ -193,7 +204,11 @@ def bindings(detail, legacy_digest, product, live_digest):
     if not isinstance(detail, dict) or "offerEvidence" not in detail:
         return legacy_digest, None
     try:
-        digest, quotes = decode(detail["offerEvidence"])
+        digest, quotes = decode(detail["offerEvidence"], trace_null_tiers=trace_null_tiers)
+        if trace_null_tiers:
+            # Only a byte-identical malformed response can establish which
+            # siblings were preserved. These positions never qualify a price.
+            _require(product is not None and digest == live_digest and any(q["tiers"] is None for _, q in quotes))
         if "rateConditions" in detail:
             _require(legacy_digest == digest)
         terms = _terms_index(detail["offerTerms"], digest, quotes) if "offerTerms" in detail else None
@@ -206,12 +221,16 @@ def bindings(detail, legacy_digest, product, live_digest):
         positions = groups.get((_key(quote), terms[ordinal - 1] if terms else None), [])
         exact = same and len(quotes) == len(product.get("depositRates", [])) and ordinal in positions
         exact = exact and pointer == f"/data/depositRates/{ordinal - 1}"
+        count = None if quote["tiers"] is None else len(quote["tiers"])
         receipts[ordinal] = dict(state=("matches" if exact else "differs") if same else "unverified",
-                                 rateSourcePointer=pointer, tierCount=len(quote["tiers"]),
+                                 rateSourcePointer=pointer, tierCount=count,
                                  projectedCandidates=len(positions),
                                  projectedIndex=positions[0] if len(positions) == 1 else None)
     # Even a malformed sibling without a displayed row changes the proof.
     if same and any(x["state"] != "matches" for x in receipts.values()):
         for receipt in receipts.values():
             receipt["state"] = "differs"
+    elif trace_null_tiers:
+        for receipt in receipts.values():
+            receipt["state"] = "invalid_tier_list" if receipt["tierCount"] is None else "sibling_position_only"
     return digest, receipts
