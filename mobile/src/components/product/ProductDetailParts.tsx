@@ -8,6 +8,7 @@ import { ProductPageLink, useProductFactLink } from './ProductPageLink';
 import { DetailLoadingLines } from '../feedback';
 import { AppText, Button, Disclosure, Row } from '../ui';
 import { formatBalanceRange, formatTerm, humanizeEnum } from '../../data/format';
+import { accessNotice } from '../../data/accessNotice';
 import { accessExcludesFromStandard, assessAccess } from '../../data/access';
 import { isNonStandard } from '../../data/format';
 import { useStore } from '../../data/store';
@@ -163,7 +164,7 @@ export function ProductFacts({ productDetails: detail, defaultOpen = true }: { p
   </View></Disclosure>;
 }
 export function AccessNotice({ name, productDetails: detail, loading, provider }: { name: string; productDetails: ProductDetailData | null; loading: boolean; provider?: string | null }) {
-  const access = assessAccess(name, detail, provider); if (loading && !detail || !access.restricted && !access.verify) return null;
+  const access = accessNotice(name, detail, provider); if (loading && !detail || !access.restricted && !access.verify) return null;
   const badge = uiAccessBadge(access);
   return <ProductPageLink label={badge}><AppText variant="small" color="warning">{badge}</AppText></ProductPageLink>;
 }

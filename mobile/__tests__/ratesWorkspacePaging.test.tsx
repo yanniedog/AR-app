@@ -14,6 +14,7 @@ import { clearMortgageComparison, setMortgageComparisonInputs, useMortgageCompar
 import { selectMandatoryEligibility } from '../src/data/mandatoryEligibility';
 import { installMandatoryEligibility } from '../src/data/eligibilityGate';
 import { setSuitabilityAllowed } from '../src/data/suitabilityGate';
+import { BROWSE_COMPILER_SHA } from '../src/data/browseProjection';
 import * as mortgageIndexes from '../src/hooks/useMortgageResultsIndex';
 import { buildDeepPerformanceAuditPlan } from '../src/lib/performanceAuditPlan';
 import { usePerformanceAuditSurface } from '../src/hooks/usePerformanceAuditReadiness';
@@ -163,6 +164,20 @@ beforeEach(() => {
 });
 afterEach(() => { jest.restoreAllMocks(); restoreRatesSession(original); clearMortgageComparison(); installMandatoryEligibility(selectMandatoryEligibility(null, DEFAULT_PREFS.profileFilters, null)); });
 function mount() { let tree: any; act(() => { tree = TestRenderer.create(<RatesWorkspace />); }); return tree; }
+
+test('accepts a query before the core arrives and keeps the field mounted', () => {
+  const core = mockStore.getState().core;
+  mockStore.setState({ core: null });
+  const tree = mount();
+  try {
+    const field = tree.root.findByType('SearchBar');
+    act(() => field.props.onChangeText('Loan 4'));
+    expect(tree.root.findByType('ScreenSkeleton')).toBeTruthy();
+    act(() => mockStore.setState({ core }));
+    expect(tree.root.findByType('SearchBar')).toBe(field);
+    expect(field.props.value).toBe('Loan 4');
+  } finally { act(() => tree.unmount()); }
+});
 
 test.each([false, true])('cleanup preserves render-to-effect filter updates and live full-catalogue override=%s', override => {
   mockStore.getState().setPref('includeNonStandard', false);
@@ -359,6 +374,27 @@ test('the first page excludes explicit no-website rows from the matching core wh
     expect(first()).toBe('p-1');
     act(() => updateRatesSection('Mortgage', { filters: { ...MORTGAGE_CRITERIA_FILTERS, includeNonStandard: true, includeUnlinkedProducts: true } }));
     expect(first()).toBe('p-0');
+  } finally { act(() => tree.unmount()); }
+});
+
+test('the first page respects verified lender pages before details arrive, even if website flags disagree', () => {
+  const core = { ...mockStore.getState().core, schema_version: 1, sections: {
+    Mortgage: { rates: rows.slice(-2).map(row => ({ ...row, has_lender_website: row.product_key === 'p-0' })) },
+    Savings: { rates: [] }, TD: { rates: [] },
+  } };
+  const sha256 = 'a'.repeat(64);
+  const manifest = { run_date: core.run_date, payload_revision: { schema_version: 1 },
+    files: { core: { sha256 }, details: { sha256 } },
+    browse_v1: { compiler_sha256: BROWSE_COMPILER_SHA, core_sha256: sha256, details_sha256: sha256,
+      count: 2, bits: '03', page_bits: '01' } };
+  mockStore.setState({ core, manifest, coreIntegrity: { core, coreSha256: sha256, runDate: core.run_date,
+    quarantines: { countImpacts: { rates: 0 } } }, detailsLoading: true });
+  install();
+  const tree = mount(), keys = () => tree.root.findByType('FlashList').props.data.map((r: any) => r.product_key);
+  try {
+    expect(keys()).toEqual(['p-1']);
+    act(() => updateRatesSection('Mortgage', { filters: { ...MORTGAGE_CRITERIA_FILTERS, includeNonStandard: true, includeUnlinkedProducts: true } }));
+    expect(keys()).toEqual(['p-0', 'p-1']);
   } finally { act(() => tree.unmount()); }
 });
 

@@ -51,6 +51,42 @@ class ReferenceSelectionTests(unittest.TestCase):
                         pairs = json.loads(output.read_text().split('=', 1)[1])
                         self.assertEqual([p['run'] for p in pairs], [661, 668])
 
+    def test_expired_bases_use_only_successful_retained_protected_evidence(self):
+        # GitHub Actions run, job and artifact projections captured on 15 Dec 2026.
+        fixture = Path(__file__).with_name('testdata') / 'expired-reference-actions-20261215.json'
+        entries = {row['run']['id']: row for row in json.loads(fixture.read_text())}
+        script = str(Path(__file__).with_name('paired_financial_reference.py'))
+        for missing in (None, 'paired-inputs-1', 'paired-apk-candidate-1', 'successful-comparison'):
+            def lookup(url):
+                if url.startswith('actions/workflows/'):
+                    # The two older genuine runs have skipped comparison jobs.
+                    omitted = {47225460002, 47484064836} if missing == 'successful-comparison' else set()
+                    return {'workflow_runs': [row['run'] for rid, row in entries.items() if rid not in omitted]}
+                rid = int(url.split('/')[2])
+                if '/attempts/' in url:
+                    return {'jobs': entries[rid]['jobs']}
+                artifacts = entries[rid]['artifacts']
+                if rid == 47225460002:
+                    artifacts = [asset for asset in artifacts if asset['name'] != missing]
+                return {'artifacts': artifacts}
+
+            with self.subTest(missing=missing), tempfile.TemporaryDirectory() as tmp:
+                output = Path(tmp) / 'output'
+                with patch('paired_financial_candidate.api', side_effect=lookup), patch.dict(
+                        os.environ, GITHUB_OUTPUT=str(output)):
+                    if missing:
+                        with self.assertRaisesRegex(ValueError, 'Missing protected Android reference for 661'):
+                            runpy.run_path(script)
+                        self.assertFalse(output.exists())
+                        continue
+                    runpy.run_path(script)
+                lines = dict(line.split('=', 1) for line in output.read_text().splitlines())
+                pairs = json.loads(lines['pairs'])
+                self.assertEqual(pairs, json.loads(lines['rebuilds']))
+                self.assertEqual([p['run'] for p in pairs], [47225460002, 47484064836])
+                self.assertTrue(all(p['rebuildBase'] for p in pairs))
+                self.assertTrue(all(set(p['archives']) == {'paired-inputs-1', 'paired-apk-candidate-1'} for p in pairs))
+
     def test_an_unrelated_or_missing_feature_reference_cannot_certify_both(self):
         base, head = '1' * 40, '2' * 40
 
