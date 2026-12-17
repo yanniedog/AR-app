@@ -47,6 +47,12 @@ function quantity({ unit, kind }: Group, n: number): UiCopy {
   return uiCount(n);
 }
 
+function sourceLabel(sources: readonly ('term' | number)[]): UiCopy {
+  const term = sources.includes('term');
+  if (!term) return 'Condition wording';
+  return sources.length > 1 ? uiJoin('Rate wording', ' · ', 'Condition wording') : 'Rate wording';
+}
+
 /** Counts have literal marks. Monetary amounts retain their cents. Never
  * average contradictory deadlines or give a zero value to a missing field. */
 export function BonusMeasures({ items }: { items: ReturnType<typeof readMeasurements> }) {
@@ -61,11 +67,28 @@ export function BonusMeasures({ items }: { items: ReturnType<typeof readMeasurem
         const count = !conflict && (kind === 'activity' || kind === 'withdrawals') ? values[0] : undefined;
         const tone = conflict || count === 0 || ['noTransfers', 'loseBoth', 'closureForfeit', 'seasonalForfeit'].includes(kind)
           ? 'warning' : 'text';
-        return <View key={kind} accessible style={{ flexGrow: 1, flexBasis: 128,
+        return <View key={kind} accessible style={{ flexGrow: 1, flexBasis: conflict ? '100%' : 128,
           backgroundColor: colors.surface, padding: 10, gap: 4, borderRadius: 12 }}>
           <AppText variant="tiny" color="textMuted">{label[kind]}</AppText>
           {conflict ? <AppText color="warning" weight="700">{uiLabel('Rule conflict')}</AppText> : null}
-          {values.map(n => <AppText key={n} weight="700" color={tone}>{quantity(group, n)}</AppText>)}
+          {values.map(n => {
+            const sources = items.find(item => item.kind === kind && item.value === n)!.sources;
+            return <View key={n} style={{ gap: 4 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 4, flexWrap: 'wrap' }}>
+                {conflict ? <AppText variant="small" color="textMuted">{sourceLabel(sources)}</AppText> : null}
+                <AppText weight="700" color={tone}>{quantity(group, n)}</AppText>
+              </View>
+              {group.unit === 'boundary' ? <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
+                testID={n ? 'inclusive-deadline' : 'exclusive-deadline'}
+                style={{ flexDirection: 'row', alignItems: 'center', height: 14 }}>
+                <View style={{ height: 4, borderTopLeftRadius: 2, borderBottomLeftRadius: 2,
+                  backgroundColor: colors.primary, flex: 4 }} />
+                <View style={{ height: 14, width: 14, borderRadius: 7, borderWidth: 2, borderColor: colors.primary,
+                  backgroundColor: n ? colors.primary : colors.surface }} />
+                <View style={{ height: 1, backgroundColor: colors.textMuted, flex: 1 }} />
+              </View> : null}
+            </View>;
+          })}
           {count && count <= 20 ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 4 }}>
             {Array.from({ length: count }, (_, i) => <View key={i} style={{ width: 8, height: 8, borderRadius: 4,
               backgroundColor: kind === 'activity' ? colors.primary : colors.textMuted }} />)}
