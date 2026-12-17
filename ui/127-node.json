@@ -1,0 +1,371 @@
+[
+ {
+  "label": "Verified · 1.0.561",
+  "at": [
+   384,
+   117
+  ]
+ },
+ {
+  "label": "Install verified update",
+  "flags": "tap",
+  "at": [
+   304,
+   201
+  ]
+ },
+ {
+  "label": "Install",
+  "at": [
+   304,
+   201
+  ]
+ },
+ {
+  "label": "Dismiss update banner",
+  "flags": "tap",
+  "at": [
+   644,
+   201
+  ]
+ },
+ {
+  "label": "Rates",
+  "at": [
+   361,
+   331
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   673,
+   331
+  ]
+ },
+ {
+  "label": "",
+  "id": "rates-controls-scroll",
+  "flags": "scroll",
+  "at": [
+   360,
+   694
+  ]
+ },
+ {
+  "label": "Home loans",
+  "flags": "tap,sel",
+  "at": [
+   134,
+   459
+  ]
+ },
+ {
+  "label": "Home loans",
+  "at": [
+   133,
+   457
+  ]
+ },
+ {
+  "label": "Savings",
+  "flags": "tap",
+  "at": [
+   360,
+   459
+  ]
+ },
+ {
+  "label": "Savings",
+  "at": [
+   360,
+   457
+  ]
+ },
+ {
+  "label": "Term deposits",
+  "flags": "tap",
+  "at": [
+   587,
+   459
+  ]
+ },
+ {
+  "label": "Term deposits",
+  "at": [
+   586,
+   457
+  ]
+ },
+ {
+  "label": "Observed: 17 Dec 2026 · Partial",
+  "id": "rates-observation-header",
+  "at": [
+   277,
+   571
+  ]
+ },
+ {
+  "label": "Changes · Market",
+  "id": "rates-open-market-changes",
+  "flags": "tap",
+  "at": [
+   613,
+   571
+  ]
+ },
+ {
+  "label": "Changes",
+  "at": [
+   634,
+   571
+  ]
+ },
+ {
+  "label": "Search",
+  "flags": "tap",
+  "at": [
+   386,
+   693
+  ]
+ },
+ {
+  "label": "Temporary filters",
+  "flags": "tap",
+  "at": [
+   80,
+   815
+  ]
+ },
+ {
+  "label": "Filter",
+  "at": [
+   80,
+   837
+  ]
+ },
+ {
+  "label": "Sort",
+  "flags": "tap,off",
+  "at": [
+   203,
+   815
+  ]
+ },
+ {
+  "label": "Sort",
+  "at": [
+   203,
+   837
+  ]
+ },
+ {
+  "label": "Compare",
+  "flags": "tap,off",
+  "at": [
+   347,
+   815
+  ]
+ },
+ {
+  "label": "Compare",
+  "at": [
+   347,
+   837
+  ]
+ },
+ {
+  "label": "Lenders",
+  "flags": "tap",
+  "at": [
+   504,
+   815
+  ]
+ },
+ {
+  "label": "Lenders",
+  "at": [
+   504,
+   837
+  ]
+ },
+ {
+  "label": "Search actions",
+  "flags": "tap",
+  "at": [
+   640,
+   815
+  ]
+ },
+ {
+  "label": "More",
+  "at": [
+   640,
+   837
+  ]
+ },
+ {
+  "label": "312 products",
+  "at": [
+   360,
+   899
+  ]
+ },
+ {
+  "label": "Clear all filters",
+  "flags": "tap",
+  "at": [
+   360,
+   964
+  ]
+ },
+ {
+  "label": "Clear all filters",
+  "at": [
+   386,
+   978
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   1193
+  ]
+ },
+ {
+  "label": "100% Loan Offset, TheMutualBank, TRANS_AND_SAVINGS_ACCOUNTS, No listed rate",
+  "flags": "tap",
+  "at": [
+   360,
+   1065
+  ]
+ },
+ {
+  "label": "100% Loan Offset",
+  "at": [
+   384,
+   1025
+  ]
+ },
+ {
+  "label": "TRANS_AND_SAVINGS_ACCOUNTS",
+  "at": [
+   384,
+   1065
+  ]
+ },
+ {
+  "label": "No listed rate",
+  "at": [
+   384,
+   1105
+  ]
+ },
+ {
+  "label": "2 YEAR DISCOUNTED BASIC VARIABLE LOAN OWNER OCCUPIED P&I, Macarthur Credit Union LTD, RESIDENTIAL_MORTGAGES, No listed r",
+  "flags": "tap",
+  "at": [
+   360,
+   1209
+  ]
+ },
+ {
+  "label": "2 YEAR DISCOUNTED BASIC VARIABLE LOAN OWNER OCCUPIED P&I",
+  "at": [
+   384,
+   1169
+  ]
+ },
+ {
+  "label": "RESIDENTIAL_MORTGAGES",
+  "at": [
+   384,
+   1209
+  ]
+ },
+ {
+  "label": "No listed rate",
+  "at": [
+   384,
+   1249
+  ]
+ },
+ {
+  "label": "Alliance Savings Account, Judo Bank, TRANS_AND_SAVINGS_ACCOUNTS, No listed rate",
+  "flags": "tap",
+  "at": [
+   360,
+   1337
+  ]
+ },
+ {
+  "label": "Alliance Savings Account",
+  "at": [
+   384,
+   1313
+  ]
+ },
+ {
+  "label": "TRANS_AND_SAVINGS_ACCOUNTS",
+  "at": [
+   384,
+   1353
+  ]
+ },
+ {
+  "label": "No listed rate",
+  "at": [
+   384,
+   1383
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap,sel",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "sel",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]
