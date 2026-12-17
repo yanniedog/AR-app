@@ -216,6 +216,60 @@ class DepositBindingTests(unittest.TestCase):
         for orphan in (dict(offerTerms=terms), dict(offerEvidenceStatus="retained_source_unavailable")):
             self.assertEqual(bindings(orphan, digest, self.product, digest), (None, {}))
 
+    def bank(self, detail, *, wire=None, copies=1):
+        from rate_evidence import bank_checks
+        row = dict(self.row, category=self.product["productCategory"])
+        catalog = {("TD", row["product_key"]): [row] * copies}
+        details = {"schema_version": 1, "products": {row["product_key"]: detail}}
+        with (patch("rate_evidence.edition", return_value=(details, {"sha256": "c" * 64})),
+              patch("rate_evidence.fetch", return_value=b'{"data":[]}'),
+              patch("rate_evidence.financial_brands", return_value={}),
+              patch("rate_sources.registered_product_index", return_value=("https://example.org", None)),
+              patch("rate_sources.fetch", return_value=wire or self.wire)):
+            receipt, = bank_checks(catalog, set(), "2026-09-15", {})
+        return receipt
+
+    def test_sample_uses_the_original_offer_without_any_condition_rows(self):
+        for evidence in (self.explicit, self.packed):
+            result = self.bank({"offerEvidence": evidence})
+            self.assertEqual(result["sourceComparison"], "same_bytes")
+            self.assertEqual(result["offerComparison"], "matches")
+            self.assertEqual(result["tierObservations"][0]["rateSourcePointer"], "/data/depositRates/0")
+            self.assertEqual(result["detailsSha256"], "c" * 64)
+
+    def test_invalid_offer_or_duplicate_index_never_falls_back_to_matching_terms(self):
+        unavailable = dict(offerEvidenceStatus="retained_source_unavailable", rateConditions=self.conditions)
+        self.assertEqual(self.bank(unavailable)["state"], "published_offer_unavailable")
+        for detail in ({"offerTerms": {}}, {"offerEvidence": {**self.packed, "count": 0}},
+                       dict(unavailable, offerEvidence=self.explicit)):
+            self.assertEqual(self.bank(dict(detail, rateConditions=self.conditions))["state"], "published_offer_invalid")
+        self.assertEqual(self.bank({"offerEvidence": self.explicit}, copies=2)["state"], "published_offer_invalid")
+
+    def test_independent_sample_retains_changed_source_and_rejects_wrong_sibling(self):
+        changed = self.bank({"offerEvidence": self.packed}, wire=self.wire + b" ")
+        self.assertEqual((changed["sourceComparison"], changed["offerComparison"]), ("different_bytes", "unverified"))
+        self.assertNotEqual(changed["state"], "read")
+        self.assertNotIn("rateSourcePointer", changed["tierObservations"][0])
+        self.explicit["entries"][-1]["rate"] = "0"
+        wrong = self.bank({"offerEvidence": self.explicit})
+        self.assertEqual(wrong["state"], "published_offer_differs")
+        self.assertNotIn("tierObservations", wrong)
+
+    def test_reversed_bank_bounds_and_null_tiers_are_not_open_ended(self):
+        # The 18 December RSL Money index has both omitted and literal zero ceilings.
+        entries = self.product["depositRates"]
+        tier = {"minimumValue": "1000.00", "unitOfMeasure": "DOLLAR", "rateApplicationMethod": "WHOLE_BALANCE"}
+        entries[0]["tiers"] = [tier]
+        entries[1]["tiers"] = [dict(tier, maximumValue="0.00")]
+        entries[2]["tiers"] = None
+        result = self.bank({"offerTerms": {}}, wire=json.dumps({"data": self.product}).encode())
+        self.assertEqual(result["state"], "published_offer_invalid")
+        self.assertEqual(result["bankBandErrors"], [
+            {"pointer": "/data/depositRates/1/tiers/0", "reason": "maximum_below_minimum",
+             "minimum": "1000.00", "maximum": "0.00"},
+            {"pointer": "/data/depositRates/2/tiers", "reason": "invalid_tier_list"}])
+        self.assertNotIn("counts", result)
+
     def test_explicit_and_dense_receipts_bind_the_actual_response(self):
         self.assertEqual(decode(self.explicit), decode(self.packed))
         explicit = self.report(self.explicit)

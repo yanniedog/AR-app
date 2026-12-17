@@ -394,6 +394,7 @@ def movement_receipts(checks, index, device_days, products):
 
 def edition_product_sources(index, day, jobs):
     keys = {rows[0]['product_key'] for _, rows in jobs}
+    deposits = {rows[0]['product_key'] for section, rows in jobs if section in ('TD', 'Savings')}
     if not keys:
         return {}, None
     try:
@@ -404,6 +405,14 @@ def edition_product_sources(index, day, jobs):
         for key in keys:
             detail = details['products'].get(key)
             digest = published_source_digest(detail)
+            if key in deposits and isinstance(detail, dict) and any(
+                    field in detail for field in ('offerEvidence', 'offerEvidenceStatus', 'offerTerms')):
+                # A product may have no separate rate conditions. Preserve a
+                # broken envelope too, so it cannot become a legacy match.
+                from deposit_offer_evidence import bindings
+                digest, _ = bindings(detail, digest, None, None)
+                sources[key] = {'sha256': digest, 'offerDetail': detail}
+                continue
             if digest:
                 conditions = detail['rateConditions']
                 tier_pointers = defaultdict(set)
@@ -440,7 +449,8 @@ def bank_checks(products, observed, day, index):
     sources, details_sha = edition_product_sources(index, day, jobs)
     def check(job):
         evidence = sources.get(job[1][0]['product_key'], {})
-        return bank_receipt(job, brands, evidence.get('sha256'), details_sha, disclosures, evidence.get('boundTiers'))
+        return bank_receipt(job, brands, evidence.get('sha256'), details_sha, disclosures,
+                            evidence.get('boundTiers'), offer_detail=evidence.get('offerDetail'))
 
     with ThreadPoolExecutor(max_workers=6) as pool:
         return list(pool.map(check, jobs))
@@ -546,7 +556,9 @@ def run(directory, result):
     for page in result['retail']:
         retail.update(page.get('counts', {}))
     result['retailStates'] = dict(retail)
-    if retail['retail_rate_differs'] or retail['payment_frequency_differs'] or any(c['errors'] for c in result['checkpoints']) or (bound and states['movement_differs']) or bank_counts['value_absent'] or bank_counts['payment_frequency_differs'] or bank_counts['retail_scope_differs'] or any(
+    if any(b.get('offerComparison') in ('invalid', 'differs') or b.get('bankBandErrors') for b in result['banks']):
+        result['outcome'] = 'findings'
+    elif retail['retail_rate_differs'] or retail['payment_frequency_differs'] or any(c['errors'] for c in result['checkpoints']) or (bound and states['movement_differs']) or bank_counts['value_absent'] or bank_counts['payment_frequency_differs'] or bank_counts['retail_scope_differs'] or any(
             q['state'] == 'detail_differs' for q in result['quotes']):
         result['outcome'] = 'findings'
     elif (result['missingBalanceBandCount'] or not bound or not result['banks'] or retail['unverified'] or any(p.get('error') or p.get('missingProducts') for p in result['retail']) or
