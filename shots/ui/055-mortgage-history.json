@@ -1,0 +1,275 @@
+[
+ {
+  "label": "Navigate up",
+  "flags": "tap",
+  "at": [
+   56,
+   141
+  ]
+ },
+ {
+  "label": "Clear Path Variable Home Loan",
+  "at": [
+   318,
+   142
+  ]
+ },
+ {
+  "label": "Share",
+  "flags": "tap",
+  "at": [
+   540,
+   141
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   640,
+   141
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   795
+  ]
+ },
+ {
+  "label": "Time to move",
+  "at": [
+   119,
+   212
+  ]
+ },
+ {
+  "label": "4 days",
+  "at": [
+   642,
+   214
+  ]
+ },
+ {
+  "label": "Passed on",
+  "at": [
+   97,
+   266
+  ]
+ },
+ {
+  "label": "80% · Partial",
+  "at": [
+   611,
+   266
+  ]
+ },
+ {
+  "label": "Decisions followed",
+  "at": [
+   150,
+   315
+  ]
+ },
+ {
+  "label": "1 of 1",
+  "at": [
+   652,
+   315
+  ]
+ },
+ {
+  "label": "Latest RBA decision",
+  "at": [
+   156,
+   371
+  ]
+ },
+ {
+  "label": "3 Nov 2026",
+  "at": [
+   616,
+   371
+  ]
+ },
+ {
+  "label": "RBA cuts",
+  "at": [
+   90,
+   451
+  ]
+ },
+ {
+  "label": "Insufficient history",
+  "at": [
+   360,
+   495
+  ]
+ },
+ {
+  "label": "Published product history",
+  "at": [
+   360,
+   647
+  ]
+ },
+ {
+  "label": "Leading advertised · All tiers · Conditional rate / Restricted",
+  "at": [
+   360,
+   787
+  ]
+ },
+ {
+  "label": "Clear Path Variable Home Loan · Home loans",
+  "at": [
+   360,
+   863
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   947
+  ]
+ },
+ {
+  "label": "30 days",
+  "flags": "tap,sel",
+  "at": [
+   105,
+   947
+  ]
+ },
+ {
+  "label": "30 days",
+  "flags": "sel",
+  "at": [
+   105,
+   947
+  ]
+ },
+ {
+  "label": "90 days",
+  "flags": "tap",
+  "at": [
+   266,
+   947
+  ]
+ },
+ {
+  "label": "90 days",
+  "at": [
+   266,
+   947
+  ]
+ },
+ {
+  "label": "1 year",
+  "flags": "tap",
+  "at": [
+   416,
+   947
+  ]
+ },
+ {
+  "label": "1 year",
+  "at": [
+   416,
+   947
+  ]
+ },
+ {
+  "label": "All",
+  "flags": "tap",
+  "at": [
+   541,
+   947
+  ]
+ },
+ {
+  "label": "All",
+  "at": [
+   541,
+   947
+  ]
+ },
+ {
+  "label": "Benchmarks · LVR ≥80.0%",
+  "flags": "tap,sel",
+  "at": [
+   217,
+   1055
+  ]
+ },
+ {
+  "label": "Benchmarks · LVR ≥80.0%",
+  "at": [
+   217,
+   1055
+  ]
+ },
+ {
+  "label": "Home loans · 30 days · 1 Observed · 17 Dec 2026 · Clear Path Variable Home Loan 6.79% · Selected rate · Min 5.94% · Medi",
+  "at": [
+   360,
+   1256
+  ]
+ },
+ {
+  "label": "History",
+  "at": [
+   396,
+   1270
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap,sel",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]
