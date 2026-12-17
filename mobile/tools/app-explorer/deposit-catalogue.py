@@ -1,4 +1,5 @@
 """Audit every published deposit row against the provider's own product disclosure."""
+import argparse
 from collections import Counter, defaultdict
 from concurrent.futures import ThreadPoolExecutor
 from decimal import Decimal, InvalidOperation
@@ -206,7 +207,7 @@ def compare(row, product, section, revision=None):
     return result
 
 
-def collect(core, registry, read, details=None):
+def collect(core, registry, read, details=None, *, archive=None):
     register = financial_brands(registry)
     products = defaultdict(list)
     for section in ("TD", "Savings"):
@@ -225,7 +226,7 @@ def collect(core, registry, read, details=None):
                 with limit:
                     response = read(url)
                 if isinstance(response, bytes):
-                    bank_digest = hashlib.sha256(response).hexdigest()
+                    bank_digest = archive.retain(response) if archive else hashlib.sha256(response).hexdigest()
                     prefix = response[:256].removeprefix(b"\xef\xbb\xbf").lstrip().lower()
                     if prefix.startswith((b"<!doctype html", b"<html")):
                         raise ValueError("CDR returned HTML instead of product JSON")
@@ -276,6 +277,7 @@ def collect(core, registry, read, details=None):
                 comparison = compare(row, product, section, revision)
                 displayed = matched_displayed_offer(row, product, section, offers[section], revision)
             return dict(binding=state, sourceBinding=receipt, positionDifferences=conflicts,
+                     responseSha256=bank_digest,
                      section=section, provider=row["provider"], product=row["product_name"], key=row["product_key"],
                      index=row.get("rate_index"), source=url, error=reason, appRate=row.get("rate"),
                      appPayment=row.get("interest_payment"), appTerm=row.get("term"), appMin=row.get("balance_min"),
@@ -325,8 +327,8 @@ def live_read(url, versions=(7, 6, 5, 4, 3, 2, 1)):
 CHECKED_FIELDS = ("rate", "term", "payment", "balance", "currency", "binding")
 
 
-def report(core, registry, read, details=None):
-    observations = collect(core, registry, read, details)
+def report(core, registry, read, details=None, *, archive=None):
+    observations = collect(core, registry, read, details, archive=archive)
     by_bank = defaultdict(Counter)
     displayed = Counter()
     for row in observations:
@@ -354,17 +356,32 @@ def report(core, registry, read, details=None):
 
 
 if __name__ == "__main__":
-    out = Path(sys.argv[1])
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("output", type=Path)
+    parser.add_argument("--retain-responses", type=Path, metavar="NEW_DIRECTORY",
+                        help="Keep exact response bodies by SHA-256 in a new private directory outside the checkout")
+    args = parser.parse_args()
+    out = args.output
+    if args.retain_responses and out.resolve().is_relative_to(args.retain_responses.resolve()):
+        parser.error('the report must be separate from the response directory')
     try:
-        manifest = json.loads(transport.fetch(transport.SERVICE + "/app-payload-latest/manifest.json"))
+        archive = None
+        if args.retain_responses:
+            from deposit_response_archive import ResponseArchive
+            archive = ResponseArchive(args.retain_responses)
+        manifest_bytes = transport.fetch(transport.SERVICE + "/app-payload-latest/manifest.json")
+        manifest = json.loads(manifest_bytes)
         core = transport.published_asset(manifest, "core")
-        registry = json.loads(transport.fetch(REGISTER, "-H", "x-v: 2"))["data"]
+        register_bytes = transport.fetch(REGISTER, "-H", "x-v: 2")
+        registry = json.loads(register_bytes)["data"]
         details = transport.published_asset(manifest, "details")["products"]
-        result = report(core, registry, live_bytes, details)
+        result = report(core, registry, live_bytes, details, archive=archive)
+        if archive:
+            archive.bind(result, archive.retain(manifest_bytes), archive.retain(register_bytes))
         result["detailsSha256"] = manifest["files"]["details"]["sha256"]
         result["coreSha256"] = manifest["files"]["core"]["sha256"]
     except Exception as exc:
         result = dict(status="INCOMPLETE", error=str(exc))
     out.write_text(json.dumps(result, separators=(",", ":")) + "\n")
-    print("All-bank CDR audit:", json.dumps({k: v for k, v in result.items() if k not in ("banks", "observations")}))
+    print("All-bank CDR audit:", json.dumps({k: v for k, v in result.items() if k not in ("banks", "observations", "retainedResponses")}))
     sys.exit(0 if result["status"] == "CHECKED" else 1)
