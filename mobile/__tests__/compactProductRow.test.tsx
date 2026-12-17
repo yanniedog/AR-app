@@ -143,6 +143,32 @@ test('preserves unknowns, tier index and conditional warnings in two-line layout
   } finally { act(() => tree.unmount()); }
 });
 
+test('validates compact balance tokens before number conversion and marks the entire facet', () => {
+  const facet = (min: string, max: string) => compactProductFacet({ ...row, balance_min: min, balance_max: max },
+    'Savings', { state: 'unverified', eligibility: 'unassessed', facts: [], unresolved: [] });
+  for (const [min, max] of [['1', '999999999999.99001'], ['', '0.0000001'], ['9007199254740993', ''],
+    ['4999.99', '1e+12'], ['5000', '4999.99'], ['-1', '0']]) {
+    expect(facet(min, max)).toEqual({ kind: 'Balance', known: false, value: 'Unverified' });
+  }
+  expect(facet('', '')).toMatchObject({ known: false, value: 'Unknown' });
+  expect(facet('', '0')).toMatchObject({ known: true, value: '≤$0' });
+  expect(facet('4999.99', '999999999.99')).toMatchObject({ known: true, value: '$4,999.99–$999,999,999.99' });
+});
+
+test('a rejected source endpoint cannot leave a known compact inequality or range', () => {
+  const f = selectedConstraintFixture('Savings', [row], [{ rateIndex: 4, text: 'Deposit balance from $5,000 to $250,000.' }]);
+  const conditions = scopedFinancialConditionFacts(scopedRateConditions(f.rows[0], 'Savings', f));
+  const fact = conditions.facts[0];
+  expect(fact).toMatchObject({ kind: 'published-balance-range', subject: 'deposit-balance' });
+  expect(compactProductFacet(row, 'Savings', conditions)).toMatchObject({ known: true, value: '$5k–$250k' });
+  const invalid = { state: 'known', value: 0.0000001, inclusive: true } as const;
+  const absent = { state: 'unspecified' } as const;
+  for (const [lower, upper] of [[invalid, absent], [absent, invalid], [fact.lower, invalid]]) {
+    expect(compactProductFacet(row, 'Savings', { ...conditions, facts: [{ ...fact, lower, upper }] }))
+      .toEqual({ kind: 'Balance', known: false, value: 'Unverified' });
+  }
+});
+
 test('preserves exact source ranges with all statuses, tier and rates at large text size', () => {
   const f = fixture();
   const facets = f.rows.map(exact => compactProductFacet(exact, 'Mortgage', scopedFinancialConditionFacts(scopedRateConditions(exact, 'Mortgage', f))));

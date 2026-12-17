@@ -32,7 +32,8 @@ function TabItem({ route, focused, onPress, labelLines, fontScale }: {
     <View pointerEvents="none" style={{ alignItems: 'center', width: '100%', gap: 2 }}>
       <View style={{ position: 'relative', width: 60, height: 30, alignItems: 'center', justifyContent: 'center' }}>
         <Animated.View pointerEvents="none" style={{ ...StyleSheet.absoluteFillObject, zIndex: 0, opacity,
-          borderRadius: theme.radius.pill, backgroundColor: theme.colors.primaryMuted }} />
+          borderRadius: theme.radius.pill, backgroundColor: theme.colors.primaryMuted,
+          transform: [{ scaleX: opacity.interpolate({ inputRange: [0, 1], outputRange: [.55, 1] }) }] }} />
         <View style={{ position: 'relative', zIndex: 1 }}>
           <LedgerIcon name={TAB_LEDGER_ICONS[route]} size={23} color={tint} />
         </View>

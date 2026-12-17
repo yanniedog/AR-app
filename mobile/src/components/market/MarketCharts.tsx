@@ -1,6 +1,9 @@
 import React, { useMemo, useState } from 'react';
 import { ScrollView, useWindowDimensions, View } from 'react-native';
 import Svg, { Defs, LinearGradient, Path, Stop } from 'react-native-svg';
+import { chartPanel as ink } from '../../theme/chartPanel';
+import { ChartInk } from '../viz/ChartInk';
+import { TimeCursor } from '../viz/TimeCursor';
 
 import type { MarketPulse, MoverRow } from '../../data/bankInsights';
 import type { RbaCalendar } from '../../data/rbaCalendar';
@@ -44,41 +47,60 @@ export function cashRateSteps(history: readonly Target[], calendar: RbaCalendar 
 export const CashRateTrace = React.memo(function CashRateTrace({ history, calendar, through }: {
   history: readonly Target[]; calendar: RbaCalendar | null; through?: string;
 }) {
-  const { colors } = useTheme();
   const series = useMemo(() => cashRateSteps(history, calendar, through), [history, calendar, through]);
+  const [pick, select] = useState<string | null>(null);
   if (!series) return null;
   const { points, path, low, high } = series;
+  const last = points.at(-1)!;
+  const selected = points.find(p => p.date === pick) ?? points[0]!;
+  const index = points.indexOf(selected);
+  const change = uiChartBps((last.rate - selected.rate) * 100);
+  const delta = uiJoin(uiDate(selected.date), ' · ', uiPercentage(selected.rate), ' → ', uiDate(last.date), ' · ', change);
   return (
-    <View testID="cash-rate-trace" style={{ width: '100%', gap: 4 }}>
+    <View testID="cash-rate-trace" style={{ width: '100%', gap: 6 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-        <View style={{ justifyContent: low === high ? 'center' : 'space-between', minHeight: 52 }}>
-          <AppText variant="tiny" color="textMuted">{uiPercentage(high)}</AppText>
-          {low !== high ? <AppText variant="tiny" color="textMuted">{uiPercentage(low)}</AppText> : null}
+        <View style={{ justifyContent: low === high ? 'center' : 'space-between', minHeight: 66 }}>
+          <AppText variant="tiny" style={{ color: ink.helper }}>{uiPercentage(high)}</AppText>
+          {low !== high ? <AppText variant="tiny" style={{ color: ink.helper }}>{uiPercentage(low)}</AppText> : null}
         </View>
-        <View style={{ flex: 1 }} accessible accessibilityRole="image"
-          accessibilityLabel={uiJoin('Cash rate', ' · ', uiDate(points[0]!.date), ' – ', uiDate(through), ' · ',
-            'Min', ' ', uiPercentage(low), ' · ', 'Max', ' ', uiPercentage(high))}>
-          <Svg width="100%" height={52} viewBox="0 0 320 52" preserveAspectRatio="none">
-            <Defs>
-              <LinearGradient id="cashFill" x1="0" x2="0" y1="0" y2="1">
-                <Stop offset="0" stopColor={colors.primary} stopOpacity={0.28} />
-                <Stop offset="1" stopColor={colors.primary} stopOpacity={0.02} />
-              </LinearGradient>
-            </Defs>
-            <Path d={`${path}V52H0Z`} fill="url(#cashFill)" />
-            <Path d={path} stroke={colors.primary} strokeWidth={2.4} fill="none" strokeLinejoin="round" />
-          </Svg>
+        <View style={{ flex: 1 }}>
+          <TimeCursor testID="cash-rate-inspect" positions={points.map(p => (p.x + 5) / 330)} index={index}
+            label={uiJoin('Cash rate', ' · ', 'Min', ' ', uiPercentage(low), ' · ', 'Max', ' ', uiPercentage(high))}
+            value={delta} select={i => select(points[i]!.date)}>
+          <ChartInk height={66} revision={path}>
+            <Svg width="100%" height={66} viewBox="-5 -2 330 56" preserveAspectRatio="none">
+              <Defs>
+                <LinearGradient id="cashFill" x1="0" x2="0" y1="0" y2="1">
+                  <Stop offset="0" stopColor={ink.marker} stopOpacity={0.32} />
+                  <Stop offset="1" stopColor={ink.marker} stopOpacity={0.02} />
+                </LinearGradient>
+              </Defs>
+              <Path d="M0 44H320M0 4H320" stroke={ink.rail} strokeDasharray="3 4" strokeWidth={1} />
+              <Path d={`${path}V52H0Z`} fill="url(#cashFill)" />
+              <Path d={path} stroke={ink.marker} strokeWidth={2.4} fill="none" strokeLinejoin="round" />
+              <Path d={`M${selected.x} 0V52`} stroke={ink.primary} strokeWidth={1} />
+            </Svg>
+            {points.map(p => {
+              const radius = p === selected ? 5 : 3;
+              return <View key={p.date} style={{ position: 'absolute', borderRadius: radius, width: 2 * radius,
+                height: 2 * radius, left: `${100 * (p.x + 5) / 330}%`, top: 66 * (p.y + 2) / 56,
+                marginTop: -radius, marginLeft: -radius, borderWidth: 1, borderColor: ink.fill,
+                backgroundColor: p === selected ? ink.primary : ink.marker }} />;
+            })}
+          </ChartInk>
+          </TimeCursor>
         </View>
       </View>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', columnGap: 12 }}>
-        <AppText variant="tiny" color="textMuted">{uiDate(points[0]!.date)}</AppText>
-        <AppText variant="tiny" color="textMuted">{uiDate(through)}</AppText>
+      <View accessibilityLiveRegion="polite" style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', columnGap: 6 }}>
+        <AppText variant="tiny" style={{ color: ink.primary }}>{uiJoin(uiDate(selected.date), ' · ', uiPercentage(selected.rate))}</AppText>
+        <AppText variant="tiny" weight="700" style={{ color: ink.marker }}>{uiJoin('→', ' ', uiDate(last.date), ' · ', change)}</AppText>
       </View>
     </View>
   );
 });
 
-export function MovementMix({ pulse, section }: { pulse: MarketPulse; section: SectionKey }) {
+type MovementCounts = Pick<MarketPulse, 'banksUp' | 'banksDown' | 'banksMixed' | 'banksMoved'>;
+export function MovementMix({ pulse, section }: { pulse: MovementCounts; section: SectionKey }) {
   const { colors } = useTheme();
   const parts = [
     [pulse.banksUp, moveTone(section, 1) === 'success' ? colors.success : colors.danger],

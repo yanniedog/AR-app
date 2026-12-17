@@ -12,6 +12,7 @@ export interface ProductPresentationFact {
   conditions: 'source-review-required' | 'none';
   conditionsUnverified: boolean;
   scope: readonly UiText[];
+  rateReferences?: UiText;
 }
 
 /** Repeated source entries (same label, name, value and wording) are one fact. */
@@ -351,6 +352,65 @@ export function standardizedFeeDiscounts(fact: StandardizedProductFact): UiText[
   return (fact.fee?.discounts ?? []).map(uiFeeDiscount);
 }
 
+/** Product-level references only. Matching still uses the exact selected occurrence.
+ * Never round an exclusive or fractional threshold into its neighbour. */
+function publishedInterval(fact: StandardizedProductFact): UiText | null {
+  const bounds = fact.parsedCondition;
+  if (fact.kind !== 'condition' || fact.conditionStatus !== 'parsed' || !bounds || !fact.scope?.rateIndices?.length ||
+      !fact.scope.rateIndices.every(i => Number.isSafeInteger(i) && i > 0)) return null;
+  const { lower, upper, kind, unit, subject } = bounds;
+  const lvr = kind === 'lvr_range' && subject === 'lvr' && unit === 'percent' && fact.canonicalKey === 'condition.lvr';
+  const amount = unit === 'AUD' && ((kind === 'balance_range' && subject === 'balance' && fact.canonicalKey === 'condition.balance')
+    || (kind === 'loan_amount_range' && subject === 'loan_amount' && fact.canonicalKey === 'condition.amount'));
+  const time = kind === 'term_range' && subject === 'term' && fact.canonicalKey === 'condition.term'
+    && (unit === 'months' || unit === 'days' || unit === 'years');
+  if (!lvr && !amount && !time) return null;
+  if (lower && upper && (lower.value > upper.value ||
+      (lower.value === upper.value && !(lower.inclusive && upper.inclusive)))) return null;
+  const render = (n: number): UiText | null => {
+    if (!Number.isFinite(n) || n < 0 || n > Number.MAX_SAFE_INTEGER || String(n).includes('e')) return null;
+    const digits = String(n).split('.')[1]?.length ?? 0;
+    if (digits > 12) return null;
+    if (lvr) return uiJoin(uiNumber(n, digits), '%');
+    if (amount) return uiMoney(n, digits);
+    return time && Number.isSafeInteger(n) ? uiDuration(n, unit) : null;
+  };
+  const min = lower && render(lower.value), max = upper && render(upper.value);
+  if (min === null || max === null) return null;
+  if (lower && upper && min && max) {
+    if (lower.value === upper.value) return min;
+    return uiJoin(lower.inclusive ? '≥' : '>', min, ' · ', upper.inclusive ? '≤' : '<', max);
+  }
+  if (min && lower) return uiJoin(lower.inclusive ? '≥' : '>', min);
+  if (max && upper) return uiJoin(upper.inclusive ? '≤' : '<', max);
+  return null;
+}
+
+function reviewedAttribute(fact: StandardizedProductFact): UiText | null {
+  if (fact.valueType !== 'text' || typeof fact.value !== 'string' || fact.value.length > 100) return null;
+  const text = fact.value.trim().toLowerCase().replace(/\.$/, '');
+  if (fact.kind === 'feature' && fact.sourceType === 'OTHER') {
+    switch (text) {
+      case 'split loan': case 'split loans available': case 'ability to split loan': return uiLabel('Split loan');
+      case 'lmi available': return uiLabel('Lenders mortgage insurance');
+      case 'ability to top up': return uiLabel('Loan top-up');
+      case 'no monthly account keeping fees': return uiLabel('No monthly account keeping fee');
+      case 'no account keeping fee': return uiLabel('No account keeping fee');
+      case 'flexible repayments - weekly, fortnightly or monthly':
+        return uiJoin('Flexible repayments', ' · ', 'Weekly, fortnightly or monthly');
+    }
+  }
+  if (fact.kind === 'eligibility' && fact.sourceType === 'OTHER') {
+    if (/^(?:you must be or become a (?:bcu|p&n) bank member|must be a member of the credit union)$/.test(text)) return uiLabel('Membership required');
+    if (text === 'meets our lending eligibility criteria') return uiLabel('Lending criteria');
+  }
+  if (fact.kind === 'eligibility' && fact.sourceType === 'EMPLOYMENT_STATUS') {
+    if (text === 'employed') return uiLabel('Employed');
+    if (text === 'applicants must be a payg employee') return uiLabel('PAYG employee');
+  }
+  return null;
+}
+
 export function uiStandardizedProductFact(fact: StandardizedProductFact): ProductPresentationFact {
   const leaf = fact.canonicalKey.split(/[.:/]/).at(-1);
   const fallback = humanizeEnum(
@@ -361,9 +421,13 @@ export function uiStandardizedProductFact(fact: StandardizedProductFact): Produc
     : null;
   const label = uiStandardizedFactLabel(fact, fallback, { categoryLabel });
 
+  const interval = publishedInterval(fact);
+  const reviewed = interval ?? reviewedAttribute(fact);
   let value: UiText;
   if (fact.evidenceState === 'unverified') {
     value = uiLabel('Unknown');
+  } else if (reviewed) {
+    value = reviewed;
   } else if (fact.kind === 'fee' && fact.fee) {
     value = standardizedFeeValue(fact);
   } else if (fact.enumValues?.length) {
@@ -399,9 +463,17 @@ export function uiStandardizedProductFact(fact: StandardizedProductFact): Produc
     ...(fact.scope?.appliesTo?.map(humanizeEnum) ?? []),
     ...(fact.applicantRole === 'alternative' ? [uiLabel('Alternative')] : []),
   ];
+  const indices = fact.scope?.rateIndices;
+  let rateReferences: UiText | undefined;
+  if (interval && indices?.length && fact.evidenceState !== 'unverified') {
+    rateReferences = uiJoin('Rate references', ' · ', uiCount(indices[0]));
+    for (const index of indices.slice(1, 8)) rateReferences = uiJoin(rateReferences, ', ', uiCount(index));
+    if (indices.length > 8) rateReferences = uiJoin(rateReferences, ' ', '+', uiCount(indices.length - 8));
+  }
 
   return {
     standardizedFact: fact,
+    rateReferences,
     label,
     value,
     reference: uiIdentifier(fact.id),

@@ -151,8 +151,8 @@ describe('theme palettes', () => {
   });
 
   it('keeps blue actions distinct from all financial status roles', () => {
-    expect(darkTheme.colors.bg).toBe('#101A2B');
-    expect(lightTheme.colors.bg).toBe('#FFFFFF');
+    expect(darkTheme.colors.bg).toBe('#091628');
+    expect(lightTheme.colors.bg).toBe('#F6F9FD');
     for (const theme of [lightTheme, darkTheme]) {
       expect(new Set([theme.colors.primary, theme.colors.success, theme.colors.warning, theme.colors.danger]).size).toBe(4);
       expect(theme.colors.rba).toBe(theme.colors.primary);

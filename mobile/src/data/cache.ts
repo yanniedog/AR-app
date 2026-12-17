@@ -20,7 +20,8 @@ import type { EconomicOutlookPayload } from './economicOutlook';
 import type { RbaMarketOutlook } from './rbaMarketOutlookTypes';
 import { normalizeRbaMarketOutlook } from './rbaMarketOutlookParse';
 import type { PersistedSuitabilityIndex } from './suitabilityIndex';
-import { normalizeCoreWithIntegrity, sealCoreHistoryAsync, type CoreIntegrityContext } from './sectionIntegrity';
+import { normalizePublishedCore } from './publishedLoadingCorrections';
+import { sealCoreHistoryAsync, type CoreIntegrityContext } from './sectionIntegrity';
 import { createV3GenerationCache } from './v3GenerationCache';
 import { debugLog } from '../lib/debugLog';
 import { createBankSpreadContentCache } from './bankSpreadContentCache';
@@ -521,7 +522,7 @@ export const cache = {
     // rewriting the embedded bundle meta.
     const sidecar = await readCoreMetaSidecar();
     await sealCoreHistoryAsync(b.core, () => yieldToUi(0));
-    const normalized = normalizeCoreWithIntegrity(b.core, {
+    const normalized = normalizePublishedCore(b.core, {
       coreSha256: b.meta.coreSha,
     });
     if (sidecar && sidecar.coreSha === b.meta.coreSha &&

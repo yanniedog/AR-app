@@ -19,6 +19,7 @@ import { ratesResultRowKey } from '../../data/ratesResultRowKey';
 import { publicOfferSelectionToken } from '../../data/publicOfferIdentity';
 import { PublicPricingCoverage, PublicProductDiscovery } from '../scenario/PublicPricingCoverage';
 import { RateDistribution, RatePreview, RatePreviewSlot } from './RateDistribution';
+import { CohortPlot } from './CohortPlot';
 import { usePublicRateCatalogue } from '../../data/publicRateCatalogue';
 import { publicRateScenario, resolvedPublicRankingRows } from '../../data/publicRateIntegration';
 import { useUserRateScenario } from '../../hooks/useUserRateScenario';
@@ -33,7 +34,8 @@ import { TouchTarget } from '../TouchTarget';
 import { BankAvatar } from '../BankAvatar';
 import { COMPACT_ROW } from '../product/compactProductRow';
 import { CompactToggle, SegmentedControl } from '../controls';
-import { ratePageRowFilter } from '../../lib/productPageUrl';
+import { productPageUrl, ratePageRowFilter } from '../../lib/productPageUrl';
+import { projectedProducts } from '../../data/browseProjection';
 import { sectionSegmentOptions } from '../../data/interests';
 import { verifiedCatalogueDetails, detailsOnlyCatalogue } from '../../data/detailsCatalogue';
 import { EMPTY_SEARCH_FILTER_OPTIONS } from '../../data/searchFilterOptions';
@@ -684,9 +686,17 @@ export default function RatesWorkspace() {
   const ratePageSourceUrl = useCallback((productKey: string) => catalogue.getProduct(productKey)?.sourceEvidence?.url, [catalogue]);
   const currentCore = !!core && !!coreSha && coreIntegrity?.core === core && coreIntegrity.coreSha256 === coreSha
     && coreIntegrity.runDate === core.run_date && core.run_date === manifest?.run_date;
-  const ratePageRow = useMemo(() => ratePageRowFilter(ratePageProducts, ratePageSourceUrl)
-    ?? (currentCore ? (row: RateRow) => row.has_lender_website !== false || !!ratePageSourceUrl(row.product_key) : null),
-  [ratePageProducts, ratePageSourceUrl, currentCore]);
+  const ratePageRow = useMemo(() => {
+    const verified = ratePageRowFilter(ratePageProducts, ratePageSourceUrl);
+    if (verified || !currentCore || !core || !manifest) return verified;
+    const linked = projectedProducts(core, coreIntegrity, manifest)?.linked;
+    if (!linked) return (row: RateRow) => row.has_lender_website !== false || !!ratePageSourceUrl(row.product_key);
+    return (row: RateRow) => {
+      if (linked.has(row.product_key)) return true;
+      const source = ratePageSourceUrl(row.product_key);
+      return !!source && !!productPageUrl(source, true);
+    };
+  }, [ratePageProducts, ratePageSourceUrl, currentCore, core, coreIntegrity, manifest]);
   const ratePageFilter = effectiveFilters.includeUnlinkedProducts ? null : ratePageRow;
   const resultFilters = useMemo(() => ({ ...effectiveFilters, query: debouncedQuery,
     ...(preparingMortgageDefaults ? { loanPurposes: pricingMortgageFilters.loanPurposes, repaymentTypes: pricingMortgageFilters.repaymentTypes } : {}) }),
@@ -1199,6 +1209,14 @@ export default function RatesWorkspace() {
     }
   }, [emptyCommit, listRevision, pageRows.length, searchPending]);
   const listReadiness = useVirtualizedListReadiness(listRevision, pageRows.length);
+  const [tdPageHeight, setTdPageHeight] = useState(0);
+  const listedTD = section === 'TD' && availability === 'listed';
+  const onPageSize = useCallback((_width: number, contentHeight: number) => {
+    listReadiness.onContentSizeChange();
+    if (listedTD && Number.isFinite(contentHeight) && contentHeight > 0) {
+      setTdPageHeight(Math.ceil(contentHeight));
+    }
+  }, [listedTD, listReadiness.onContentSizeChange]);
   const { onRevisionLayout } = listReadiness;
   const recordFrame = useCallback((width: number, height: number) => {
     frameRevision.current++;
@@ -1614,7 +1632,7 @@ export default function RatesWorkspace() {
   }, isFocused);
 
   const invalidMortgageField = section === 'Mortgage' ? invalidMortgageComparisonField(mortgageInputs) : null;
-  if (!core || intentPending) return <ScreenSkeleton />;
+  if (intentPending) return <ScreenSkeleton />;
   const filterCount = availability === 'unlisted' ? filters.providers.length : activeFilterCount(effectiveFilters);
   // Home-loan purpose and repayment are comparison criteria, restored by Clear all, so they never count here.
   const clearableCount = section === 'Mortgage' && availability === 'listed'
@@ -1649,7 +1667,7 @@ export default function RatesWorkspace() {
           contentContainerStyle={{ ...screenScrollContentStyle(theme, 0, controlsWidth), paddingTop: 8, paddingBottom: 8 }}>
           <View testID="rates-task-controls" style={{ gap: 8 }}>
             <SegmentedControl options={sectionOptions} value={section} onChange={changeSection} />
-            <Row style={{ flexWrap: 'wrap', justifyContent: 'space-between' }}>
+            {core ? <Row style={{ flexWrap: 'wrap', justifyContent: 'space-between' }}>
               <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: 176 * Math.max(1, fontScale) }}>
                 <RatesObservationHeaderChips />
               </View>
@@ -1661,7 +1679,7 @@ export default function RatesWorkspace() {
                 <Ionicons name="pulse-outline" size={16} color={theme.colors.primary} />
                 <AppText variant="tiny" color="primary" weight="600">{uiLabel('Changes')}</AppText>
               </TouchTarget>
-            </Row>
+            </Row> : null}
             <Row>
               <View style={{ flex: 1 }}>
                 <SearchBar value={uiRatesQuery(task)} onChangeText={setQuery} placeholder="Search" accessibilityLabel="Search rates or banks" />
@@ -1671,6 +1689,7 @@ export default function RatesWorkspace() {
                 title={uiJoin('All published products', ' · ', uiCount(depositProductCount))}
                 onPress={() => router.push({ pathname: '/catalogue', params: { section, view: 'published' } })} /> : null}
             </Row>
+            {core ? <>
             <Row gap={2} style={{ flexWrap: 'wrap', justifyContent: 'space-between' }}>
               <IconAction icon="options" word="Filter" label={uiLabel('Filter')} badge={filterCount || undefined}
                 accessibilityLabel={filterCount ? uiJoin('Temporary filters', ' (', uiCount(filterCount), ')') : uiLabel('Temporary filters')}
@@ -1707,6 +1726,7 @@ export default function RatesWorkspace() {
             {anyFilterActive ? <Button title={clearAllTitle} variant="secondary" icon="close-circle-outline" onPress={clearAllFilters} /> : null}
             {searchIndexUnavailable ? <Row><AppText variant="tiny" color="textMuted">{uiLabel("Name search")}</AppText>
               {searchIndexStatus === 'error' ? <Button title="Retry search" variant="ghost" onPress={() => void ensureSearchIndex()} /> : null}</Row> : null}
+            </> : null}
           </View>
         </ScrollView>
         {/* Keep the recycler's native measurement origin at zero beneath the
@@ -1715,12 +1735,18 @@ export default function RatesWorkspace() {
           testID={section === 'Savings' && availability === 'unlisted' && catalogueDetails && manifest
             ? JSON.stringify(['unlisted-catalogue', manifest.tag, manifest.files.core.sha256, manifest.files.details.sha256, section, pagination.page])
             : undefined}>
-        <FlashList
+        {!core ? <ScreenSkeleton rows={2} /> : <FlashList
           // A details-only page is bounded to 10 or 20 cards. Recycle within that
           // page so a new footer never labels native cards from the preceding page.
           key={section === 'Savings' && availability === 'unlisted' ? `unlisted-${section}-${pagination.page}-${pageSize}` : undefined}
           ref={attachList}
-          drawDistance={FLASH_LIST_DRAW_DISTANCE}
+          // The TD page is capped at 10 or 20 rows. Keep that page within
+          // the draw buffer: a fling can otherwise leave only recycled cells
+          // above the viewport until the next scroll event (run 48959380715).
+          // Use native content height once measured, including expanded text.
+          drawDistance={listedTD
+            ? Math.max(tdPageHeight, pageSize * COMPACT_ROW.minHeight * Math.max(1, fontScale))
+            : FLASH_LIST_DRAW_DISTANCE}
           // Keep the list mounted while the fixed task controls change results.
           // Session state owns offsets; automatic item anchoring would compete.
           maintainVisibleContentPosition={{ disabled: true }}
@@ -1761,7 +1787,7 @@ export default function RatesWorkspace() {
             onSize={size => useStore.getState().setPref('ratesPageSize', size)} />}
           onCommitLayoutEffect={onListCommit}
           onLoad={onListLoad}
-          onContentSizeChange={listReadiness.onContentSizeChange}
+          onContentSizeChange={onPageSize}
           onViewableItemsChanged={onViewableItemsChanged}
           viewabilityConfig={FLASH_LIST_VIEWABILITY_CONFIG}
           extraData={listRevision}
@@ -1845,7 +1871,7 @@ export default function RatesWorkspace() {
               </View>
             )
           }</View>}
-        />
+        />}
         </View>
       </View>
 
@@ -1968,6 +1994,7 @@ export default function RatesWorkspace() {
             </AppText>
             {sortKey === 'moved' ? <Ionicons name="checkmark-circle" size={18} color={theme.colors.primary} /> : null}
           </TouchTarget>
+          {sortOpen && distribution ? <CohortPlot {...distribution} /> : null}
         </ScrollView>
       </SheetSurface>
       <SheetSurface onAuditStateChange={physicalVisibility.active ? toolsEvidence : undefined} visible={toolsOpen} title={showIconKey ? 'Icon key' : 'Search'} onClose={() => setToolsOpen(false)}>

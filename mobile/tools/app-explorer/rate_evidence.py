@@ -13,7 +13,11 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from rate_movement_claims import CHANGE, verify_advertised_metric
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'scripts'))
+from market_launch_evidence import RATES_FROM_MARKET, market_launch_observation
+
 from retail_rates import corroborate_payment_conflicts, retail_checks
+from rate_tier_identity import tier_identity
 from tcu_disclosures import ACCOUNTS as TCU_ACCOUNTS, current_disclosures
 from rate_sources import DELIVERY, REGISTER, bank_receipt, edition, fetch, financial_brands, normal, number, published_source_digest
 
@@ -35,6 +39,33 @@ def visible(node, size, keyboard):
         return False
     return (node['pkg'] == 'com.eyex.australianrates' and node['enabled'] and
             max(x, 0) < min(right, size[0]) and max(y, 0) < min(bottom, size[1]))
+
+
+
+def rate_checkpoint_plan(steps):
+    checkpoints = dict(CHECKPOINTS)
+    if 'switch to savings and see a priced account' in steps:
+        checkpoints['switch to savings and see a priced account'] = checkpoints.pop('switch to savings')
+        checkpoints['switch to term deposits and see a priced offer'] = ('TD', 'Term deposits')
+    # The normal session opens Market first; its explicit next action opens
+    # Rates. Older captures and protected paired sessions instead use the
+    # historical open-app name for a real priced Mortgage checkpoint.
+    for name in ('open app', RATES_FROM_MARKET, 'scroll rates 1', 'scroll rates 2', 'scroll rates back',
+                 'switch to home loans', 'restore rates list after scrolls'):
+        if name in steps and not (name == 'open app' and RATES_FROM_MARKET in steps):
+            checkpoints[name] = ('Mortgage', 'Home loans')
+    return checkpoints
+
+
+def market_launch_checkpoint(directory, steps):
+    # Do not infer this mode from a missing product or a Market-like label.
+    # It is selected only for the explicitly named Market-to-Rates journey.
+    if RATES_FROM_MARKET not in steps:
+        return None
+    step = steps.get('open app', {})
+    path = directory / 'ui' / (step.get('slug', '') + '.nodes.json')
+    capture = json.loads(path.read_text()) if path.is_file() else None
+    return market_launch_observation(capture, step)
 
 
 def catalog(core):
@@ -163,11 +194,15 @@ def best(section, rows):
     return price, [r for n, r in rates if n == price]
 
 
-def tier_identity(row):
-    # Prices, timestamps and array positions can change without changing the offer.
-    observation = {'rate', 'comparison_rate', 'ongoing_rate', 'last_updated', 'rate_index',
-                   'exact_alert_eligible', 'bank_rate_tier'}
-    return {k: v for k, v in row.items() if k not in observation}
+def unique_tier(rows, identity):
+    """Require one financial descriptor and one local index, as on the device."""
+    matches = [row for row in rows if tier_identity(row) == identity]
+    if len(matches) != 1:
+        return None
+    tier = matches[0].get('rate_index')
+    if type(tier) is not int or tier < 1 or sum(row.get('rate_index') == tier for row in rows) != 1:
+        return None
+    return matches[0]
 
 
 def movement_receipts(checks, index, device_days, products):
@@ -192,6 +227,8 @@ def movement_receipts(checks, index, device_days, products):
             if day not in dates or dates.index(day) == 0:
                 continue
             previous = dates[dates.index(day) - 1]
+            if selected and previous != (date.fromisoformat(day) - timedelta(days=1)).isoformat():
+                continue
             receipt['previous'] = previous
             for target in [previous, day]:
                 wanted[target].add(key[:2])
@@ -215,14 +252,23 @@ def movement_receipts(checks, index, device_days, products):
         previous = receipt.get('previous')
         if not previous:
             continue
+        selected = receipt['basis'] == 'selected_tier'
+        if selected:
+            current = products[key[:2]]
+            row = next((r for r in current if r.get('rate_index') == receipt['tier']), None)
+            if row is None:
+                continue
+            identity = tier_identity(row)
+            if unique_tier(current, identity) is None:
+                continue
         pairs = []
         for day in (previous, key[2]):
             groups, source = records[day]
             rows_on_day = groups.get(key[:2], [])
-            if receipt['basis'] == 'selected_tier':
-                current = [r for r in products[key[:2]] if r.get('rate_index') == receipt['tier']]
-                winners = [r for r in rows_on_day if len(current) == 1 and tier_identity(r) == tier_identity(current[0])]
-                price = number(winners[0].get(receipt['metric'])) if len(winners) == 1 else None
+            if selected:
+                winner = unique_tier(rows_on_day, identity)
+                winners = [winner] if winner is not None else []
+                price = number(winner.get(receipt['metric'])) if winner is not None else None
             else:
                 price, winners = best(key[0], rows_on_day)
             receipt.setdefault('observations', []).append(dict(day=day, **source, rate=str(price) if price is not None else None,
@@ -353,16 +399,10 @@ def run(directory, result):
     result.update(checkpoints=[], sectionCoverage={})
     steps = {s['name']: s for s in report['steps'] if s.get('session')}
     observed = set()
-    checkpoints = dict(CHECKPOINTS)
-    if 'switch to savings and see a priced account' in steps:
-        checkpoints['switch to savings and see a priced account'] = checkpoints.pop('switch to savings')
-        checkpoints['switch to term deposits and see a priced offer'] = ('TD', 'Term deposits')
-    # Other known Rates destinations supply extra visible products and movement
-    # claims. A skipped optional destination cannot replace a required capture.
-    for name in ('open app', 'open Rates from Market', 'scroll rates 1', 'scroll rates 2', 'scroll rates back',
-                 'switch to home loans', 'restore rates list after scrolls'):
-        if name in steps:
-            checkpoints[name] = ('Mortgage', 'Home loans')
+    launch = market_launch_checkpoint(directory, steps)
+    if launch is not None:
+        result['marketLaunch'] = launch
+    checkpoints = rate_checkpoint_plan(steps)
     for name, (section, tab) in checkpoints.items():
         step = steps.get(name, {})
         path = directory / 'ui' / (step.get('slug', '') + '.nodes.json')
@@ -397,6 +437,7 @@ def run(directory, result):
     bank_counts = Counter()
     for b in result['banks']:
         bank_counts.update(b.get('counts', {}))
+    result['missingBalanceBandCount'] = sum(len(bank.get('missingBalanceBands', [])) for bank in result['banks'])
     states = Counter(m['state'] for m in result['movements'])
     result.update(rowStates=dict(Counter(r['state'] for r in rows)), movementStates=dict(states),
                   bankRowStates=dict(bank_counts), bankProductStates=dict(Counter(b['state'] for b in result['banks'])))
@@ -407,13 +448,16 @@ def run(directory, result):
     if retail['retail_rate_differs'] or retail['payment_frequency_differs'] or any(c['errors'] for c in result['checkpoints']) or (bound and states['movement_differs']) or bank_counts['value_absent'] or bank_counts['payment_frequency_differs'] or bank_counts['retail_scope_differs'] or any(
             q['state'] == 'detail_differs' for q in result['quotes']):
         result['outcome'] = 'findings'
-    elif (not bound or not result['banks'] or retail['unverified'] or any(p.get('error') or p.get('missingProducts') for p in result['retail']) or
+    elif (result['missingBalanceBandCount'] or not bound or not result['banks'] or retail['unverified'] or any(p.get('error') or p.get('missingProducts') for p in result['retail']) or
           any(q['state'] != 'matched' for q in result['quotes']) or any(r['state'] != 'matched' for r in rows) or any(b['state'] != 'read' for b in result['banks']) or
           bank_counts['unmatched_scope'] or bank_counts['source_unit_unverified'] or bank_counts['source_payment_conflict'] or
           bank_counts['source_payment_unverified'] or bank_counts['retail_scope_unverified'] or states['history_unavailable'] or states['best_tier_conditions_changed']):
         result['outcome'] = 'incomplete'
     else:
         result['outcome'] = 'sample_matched'
+    if launch is not None and launch['errors']:
+        # A bad initial route must remain a finding, not a skipped quote.
+        result['outcome'] = 'findings'
 
 
 def log_bank_findings(banks):
