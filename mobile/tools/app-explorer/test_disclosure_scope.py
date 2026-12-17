@@ -5,9 +5,11 @@ from pathlib import Path
 import unittest
 from unittest.mock import patch
 from subprocess import CompletedProcess
+from urllib.parse import quote
 
 from deposit_offer_evidence import bindings, decode
 from cdr_rate_terms import payment_identity, payment_state
+from rate_evidence import catalog, checkpoint
 
 inventory = importlib.import_module("deposit-inventory")
 
@@ -293,3 +295,70 @@ class DepositBindingTests(unittest.TestCase):
         for changed in (first[2] + "000000000001", "", None):
             first[2] = changed
             self.assertEqual(self.report(self.packed)["observations"][0]["binding"], "differs")
+
+
+class TermCardBindingTest(unittest.TestCase):
+    """People First collision on 18 December, build 634, Rates step 51."""
+
+    def setUp(self):
+        # Core f09f152e. The quoted price is deliberately absent from the identity.
+        provider = 'People First and Heritage Bank'
+        name = 'Term Deposit, ' + provider
+
+        def deposit(product, term, months, payment, rate):
+            return dict(provider=provider, product_id=product, product_name='Term Deposit',
+                        product_key=f'{provider}|{product}|TERM_DEPOSITS|Term Deposit', rate_index=11,
+                        term=term, term_months=months, interest_payment=payment, rate=rate)
+
+        self.annual = deposit('78e74a3d-0266-49ea-9aa7-cb406845da8d', 'P1Y', '12', 'monthly', '0.057')
+        self.other = deposit('8f46d7ad-ed48-49a5-a13f-783d3f1102a5', 'P11M', '11', 'unknown', '0.045')
+        self.other['balance_min'] = '1000'
+        base = dict(pkg='com.eyex.australianrates', enabled=True, selected=False, clickable=True)
+        self.tab = dict(base, selected=True, desc='Term deposits', bounds=[0, 200, 100, 250])
+        self.container = dict(base, id='compact-product-row', clickable=False, desc='', bounds=[32, 934, 688, 1078])
+        self.card = dict(base, id='rate-card-TD', bounds=[184, 942, 584, 1069],
+                         desc=f'{name}, Rate 5.70%, 1 yr · Monthly, Tier #11, Advertised rate ↑ 62 bps · 10 Dec 2026, '
+                              'Observed: 18 Dec 2026 · Partial, Freshness · Unknown')
+        self.save = dict(base, id='rate-save:' + quote(self.annual['product_key'], safe='') + ':11',
+                         desc=f'Save, {name}, Rate 5.70%', bounds=[592, 958, 688, 1054])
+
+    def observe(self, *nodes, rows=None, bound=True):
+        sections = {section: {'rates': []} for section in ('Savings', 'TD', 'Mortgage')}
+        sections['TD']['rates'] = rows or [self.annual, self.other]
+        index, _ = catalog({'sections': sections})
+        return checkpoint(dict(nodes=[self.tab, *nodes], size=[720, 1600]),
+                          dict(name='verify term deposit rates', slug='td'), 'TD', 'Term deposits',
+                          index, bound)['rows'][0]
+
+    def test_control_and_independently_unique_displayed_term_bind_the_same_offer(self):
+        for action in ('Save', 'Remove'):
+            save = dict(self.save, desc=self.save['desc'].replace('Save,', action + ','))
+            row = self.observe(self.container, self.card, save)
+            self.assertEqual(row['state'], 'matched')
+            self.assertEqual((row['product'], row['tier']), (self.annual['product_key'], 11))
+            self.assertEqual(row['movement']['bps'], 62)
+        # Both native prices may be wrong. Identity must still expose the discrepancy.
+        wrong = [dict(n, desc=n['desc'].replace('5.70%', '4.50%')) for n in (self.card, self.save)]
+        self.assertEqual(self.observe(self.container, *wrong)['state'], 'rate_differs')
+
+    def test_ambiguous_or_inconsistent_nonprice_evidence_stays_unresolved(self):
+        nodes = self.container, self.card, self.save
+        for other in [dict(self.other, term='P12M', term_months='12'), dict(self.other, term=None),
+                      dict(self.other, term_months='12'), dict(self.other, product_id=self.annual['product_id']),
+                      dict(self.annual)]:
+            with self.subTest(other=other):
+                self.assertEqual(self.observe(*nodes, rows=[self.annual, other])['state'], 'ambiguous_identity')
+        self.assertEqual(self.observe(*nodes, bound=False)['state'], 'ambiguous_identity')
+        for broken in [
+            nodes[1:], (*nodes, self.container), (*nodes, self.save),
+            (*nodes[:2], dict(self.save, enabled=False)),
+            (self.container, dict(self.card, desc=self.card['desc'].replace('1 yr', '1 yr · $1k+')), self.save),
+            (dict(self.container, bounds=[32, 934, 585, 1078]), *nodes[1:]),
+            (self.container, dict(self.card, desc=self.card['desc'].replace('Monthly', 'Quarterly')), self.save),
+            (self.container, dict(self.card, desc=self.card['desc'].replace('1 yr', '11 mo')), self.save),
+            (*nodes[:2], dict(self.save, id='rate-save:' + quote(self.other['product_key'], safe='') + ':11')),
+            (*nodes[:2], dict(self.save, desc=self.save['desc'] + ', Rate index 11, Product ID other')),
+            (*nodes[:2], dict(self.save, bounds=[592, 942, 688, 1038])),
+        ]:
+            with self.subTest(broken=broken):
+                self.assertEqual(self.observe(*broken)['state'], 'ambiguous_identity')

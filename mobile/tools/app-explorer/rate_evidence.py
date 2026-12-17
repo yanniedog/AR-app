@@ -84,12 +84,51 @@ def matches_quote(value, fraction):
     return abs(value - fraction * 100) <= tolerance
 
 
+def _whole_months(row):
+    """Use only unambiguous calendar terms with a corroborating month count."""
+    term = re.fullmatch(r'P([1-9][0-9]{0,3})([MY])', str(row.get('term')))
+    if not term:
+        return None
+    months = int(term[1]) * (12 if term[2] == 'Y' else 1)
+    return months if str(row.get('term_months')) == str(months) else None
+
+
+def _distinct_term_card(node, control, band, candidates, row, spoken):
+    """Short Save labels need independent, non-price evidence from the same card."""
+    containers = [n for n in band if n.get('id') == 'compact-product-row']
+    if len(containers) != 1:
+        return False
+    left, top, right, bottom = containers[0]['bounds']
+    for item in (node, control):
+        x, y, end_x, end_y = item['bounds']
+        if not (left <= x < end_x <= right and top <= y < end_y <= bottom):
+            return False
+
+    months = _whole_months(row)
+    terms = [_whole_months(peer) for peer in candidates]
+    if months is None or None in terms or terms.count(months) != 1:
+        return False
+    if sum(peer.get('product_id') == row['product_id'] for peer in candidates) != 1:
+        return False
+    if any(row.get(field) not in (None, '') for field in ('balance_min', 'balance_max')):
+        return False
+    term = f'{months} mo' if months % 12 else ('1 yr' if months == 12 else f'{months // 12} yrs')
+    payment = row.get('interest_payment')
+    if payment not in ('monthly', 'quarterly', 'annually'):
+        return False
+    # The native control omits technical identifiers when its label is already
+    # distinct. Never accept a truncated or contrary explicit product ID here.
+    prefix = re.escape(f"{row['product_name']}, {row['provider']}, Rate ") + r'[0-9]+(?:\.[0-9]+)?%'
+    caption = re.escape(f", {term} · {payment.capitalize()}, Tier #{row['rate_index']}")
+    return bool(re.fullmatch(prefix, spoken) and re.match(prefix + caption + r'(?:,|$)', node['desc']))
+
+
 def exact_save_target(node, nodes, candidates):
     """Resolve a collision only from one fully aligned native product action.
 
-    The card caption alone can describe several different deposits. Require
-    both the product key in the control ID and the product ID spoken by the
-    same control. Never use the published price to identify an offer.
+    Require the full product key and index in the control ID plus either
+    its spoken product ID or a uniquely identifying term on the same row.
+    Never use the published price to identify an offer.
     """
     from urllib.parse import quote
 
@@ -127,6 +166,8 @@ def exact_save_target(node, nodes, candidates):
         name = f"{row['product_name']}, {row['provider']}, "
         if (spoken.startswith(name) and node['desc'].startswith(name) and
                 spoken.endswith(f', Rate index {tier}, Product ID {product}')):
+            matches.append(row)
+        elif _distinct_term_card(node, control, band, candidates, row, spoken):
             matches.append(row)
     if len(matches) != 1:
         return candidates
