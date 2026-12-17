@@ -133,13 +133,17 @@ test('a settled search replaces the preview immediately without replaying an ent
   }
 });
 
-test.each([[360, 1, 94], [360, 2, 214], [300, 2, 294]])(
-  'mortgage quote targets stay below a stable preview at width %i and text scale %i',
-  (width, fontScale, minHeight) => {
-    const rows = Array.from({ length: 1198 }, (_, i) => ({ comparison_rate: i ? '0.1047' : '0.0599' })) as RateRow[];
-    const distribution = { rows, section: 'Mortgage', mortgage: 'comparison', deposit: 'base',
+test.each([
+  ['Mortgage', 360, 1, 94], ['Mortgage', 360, 2, 214], ['Mortgage', 300, 2, 294],
+  ['Savings', 360, 1, 53], ['Savings', 360, 2, 214], ['TD', 360, 1, 53], ['TD', 300, 1, 114],
+] as const)(
+  '%s quote targets stay below a stable preview at width %i and text scale %i',
+  (section, width, fontScale, minHeight) => {
+    const rows = Array.from({ length: 1198 }, (_, i) => ({ comparison_rate: i ? '0.1047' : '0.0599',
+      rate: i ? '0.0580' : '0.0415', ribbon_deposit_kind: 'base' })) as RateRow[];
+    const distribution = { rows, section, mortgage: 'comparison', deposit: 'base',
       unverified: new WeakSet(rows.slice(176)) } as const;
-    const shared = { width, fontScale, onPress: jest.fn() };
+    const shared = { section, width, fontScale, onPress: jest.fn() };
     let tree: any;
     act(() => { tree = TestRenderer.create(<RatePreviewSlot {...shared} distribution={null} updating />); });
     try {
@@ -150,8 +154,8 @@ test.each([[360, 1, 94], [360, 2, 214], [300, 2, 294]])(
       const preview = tree.root.findByType(TouchTarget);
       expect(preview.props.style.minHeight).toBe(minHeight);
       expect(preview.props.style.height).toBeUndefined();
-      expect(preview.props.contentStyle.flexDirection).toBe(fontScale === 1 ? 'row' : 'column');
-      expect(preview.props.accessibilityLabel).toContain('176 rates');
+      expect(preview.props.contentStyle.flexDirection).toBe(width >= 320 * fontScale ? 'row' : 'column');
+      expect(preview.props.accessibilityLabel).toContain(section === 'Mortgage' ? '176 rates' : '1,198 rates');
     } finally { act(() => tree.unmount()); }
   },
 );
