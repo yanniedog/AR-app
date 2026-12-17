@@ -126,6 +126,24 @@ export type FinalizedManifestResolution =
       datesIndex: null;
     };
 
+/** Immutable feeds select the entire edition, including optional assets,
+ * directly from the dates index. No mutable rolling manifest is needed. */
+export async function selectedRevisionManifest(
+  index: DatesIndex,
+  verifiedDated?: Manifest | null,
+  fetchRevision: (head: PayloadRevisionHead) => Promise<Manifest> = selected =>
+    fetchManifest(selected.manifest_url, undefined, selected.manifest_sha256, 'selected-latest'),
+): Promise<Manifest> {
+  const date = index.latest_date;
+  const head = index.revision_heads?.[date];
+  if (!head) throw new Error(`No selected payload revision for ${date}`);
+  const manifest = await fetchRevision(head);
+  assertRevisionManifest(manifest, head, date, PAYLOAD_REPO);
+  validateOptionalEvidencePublication(manifest, head);
+  assertNoRevisionRollback(verifiedDated, manifest);
+  return manifest;
+}
+
 /**
  * Resolve which manifest the app may adopt.
  * - Rolling day listed in dates-index → adopt rolling.
@@ -166,14 +184,7 @@ export async function resolveFinalizedManifest(
   }
 
   if (datesIndex.revision_protocol === 1) {
-    const date = datesIndex.latest_date;
-    const head = datesIndex.revision_heads?.[date];
-    if (!head) throw new Error(`No selected payload revision for ${date}`);
-    const manifest = await (opts.fetchRevision ?? ((selected) =>
-      fetchManifest(selected.manifest_url, undefined, selected.manifest_sha256)))(head);
-    assertRevisionManifest(manifest, head, date, PAYLOAD_REPO);
-    validateOptionalEvidencePublication(manifest, head);
-    assertNoRevisionRollback(opts.verifiedDated, manifest);
+    const manifest = await selectedRevisionManifest(datesIndex, opts.verifiedDated, opts.fetchRevision);
     return { status: 'finalized', manifest, pendingIngestRunDate: null, datesIndex };
   }
   if (opts.verifiedDated?.payload_revision) {

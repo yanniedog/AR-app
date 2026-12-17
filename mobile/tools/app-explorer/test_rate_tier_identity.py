@@ -1,5 +1,8 @@
 import importlib
 import unittest
+from unittest.mock import patch
+
+import rate_evidence
 
 audit = importlib.import_module("rate-change-audit")
 
@@ -19,6 +22,42 @@ class TierIdentityTests(unittest.TestCase):
 
     def movement(self):
         return audit.archive_moves(self.core, self.archive)[("TD", "p", 2)]
+
+    def receipt(self, current=None, prior=None, previous_day="2026-12-15"):
+        row = dict(product="p", tier=2, field="rate",
+                   movement=dict(basis="selected_tier", bps=100, dateLabel="16 Dec 2026"))
+        check = dict(section="TD", step="rates", rows=[row])
+        dates = [previous_day, "2026-12-16"]
+
+        def edition(index, day):
+            core = {"sections": {s: {"rates": []} for s in rate_evidence.SECTIONS}}
+            rates = [dict(self.descriptor, rate_index=3, rate="0.03" if day == previous_day else "0.04")]
+            core["sections"]["TD"]["rates"] = prior if day == previous_day and prior is not None else rates
+            return core, {"tag": day}
+
+        products = {("TD", "p"): current if current is not None else [self.observed]}
+        with patch.object(rate_evidence, "edition", edition):
+            return rate_evidence.movement_receipts([check], {"dates": dates}, {}, products)[0]
+
+    def test_session_matches_enriched_tier_against_both_publications(self):
+        receipt = self.receipt()
+        self.assertEqual(receipt["state"], "selected_tier_core_delta_matches")
+        self.assertEqual(receipt["observedBps"], 100)
+        self.assertEqual([o["rate"] for o in receipt["observations"]], ["0.03", "0.04"])
+        earlier = dict(self.descriptor, rate_index=3, rate="0.035")
+        self.assertEqual(self.receipt(prior=[earlier])["state"], "movement_differs")
+
+    def test_session_does_not_bridge_conflicting_terms_ambiguous_tiers_or_missing_days(self):
+        for change in [dict(rate_structure="variable"), dict(interest_payment="P3M"), dict(balance_max=999),
+                       dict(lvr_max=75), dict(currency="AUD"), dict(future_financial_dimension="new")]:
+            with self.subTest(change=change):
+                self.assertEqual(self.receipt(current=[{**self.observed, **change}])["state"], "history_unavailable")
+        same = dict(self.descriptor, rate_index=3, rate="0.03")
+        different = dict(same, balance_min=600)
+        self.assertEqual(self.receipt(current=[self.observed, same])["state"], "history_unavailable")
+        self.assertEqual(self.receipt(prior=[same, dict(same, rate_index=4)])["state"], "history_unavailable")
+        self.assertEqual(self.receipt(prior=[same, different])["state"], "history_unavailable")
+        self.assertEqual(self.receipt(previous_day="2026-12-14")["state"], "history_unavailable")
 
     def test_enriched_rows_match_exact_catalogue_descriptors(self):
         self.assertEqual(self.movement(), ("2026-12-15", 3, "2026-12-16", 4))

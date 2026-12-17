@@ -8,6 +8,7 @@ import { featureEvidenceMatches, featureEvidenceScope } from './productFactsCore
 import { bankRateScope, snapshotBankRates, type BankRateScope, type BankRateSnapshot, type RateSummary } from './bankRateOverview';
 import { HISTORICAL_CATALOGUE_LIMITS, validateHistoricalBankRateCatalogue, validateHistoricalBankRateCatalogueAsync, type HistoricalBankRateCatalogue, type HistoricalCatalogueTier } from './historicalBankRateCatalogueWire';
 import { isValidCalendarDate } from '../lib/calendarDate';
+import { payableMortgageSpans, payableReadyHistory } from './historicalLoadingCorrections';
 import { historicalReadySnapshots, type ReadyHistorySource } from './historicalBankRateReady';
 import { validateAcceptedHistoricalBankRateReady as validateHistoricalBankRateReadyForApp } from './historicalBankRateReadyAcceptance';
 import type { HistoricalBankRateReady } from './historicalBankRateReadyWire';
@@ -286,7 +287,7 @@ function* historicalSnapshots(preparation: PreparedHistoricalBankRateCatalogue, 
   if (state.ready) {
     for (const day of catalogue.run_dates) snapshots[day] = Object.fromEntries(normalized.interests.map(section => [section, {}]));
     for (const source of state.ready) {
-      const observed = yield* historicalReadySnapshots(source.ready, filters);
+      const observed = yield* historicalReadySnapshots(payableReadyHistory(source.ready), filters);
       for (const day of source.acceptedDates) snapshots[day] = observed[day];
     }
     if (state.snapshots.size >= 8) state.snapshots.delete(state.snapshots.keys().next().value!);
@@ -300,7 +301,8 @@ function* historicalSnapshots(preparation: PreparedHistoricalBankRateCatalogue, 
     for (const tierState of state.sections[section]) {
       yield;
       if (!profileFilterRows([tierState.tier.row as RateRow], structural, section).length) continue;
-      for (const [start, count, rates, evidenceId] of tierState.tier.spans) {
+      const spans = section === 'Mortgage' ? payableMortgageSpans(catalogue, tierState.tier) : tierState.tier.spans;
+      for (const [start, count, rates, evidenceId] of spans) {
         yield;
         if (!evidenceAllows(tierState, evidenceId, section, catalogue, features, filters.includeNonStandard, state.broad)) continue;
         addEvent(events, start, tierState.tier.row.provider, rates, 1);

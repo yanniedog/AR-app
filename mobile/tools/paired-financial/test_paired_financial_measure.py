@@ -6,8 +6,37 @@ from pathlib import Path
 from unittest.mock import Mock, patch
 
 import paired_financial_measure as measure
-from paired_financial_paging import cards
+from paired_financial_paging import cards, capture_transition
 from xml.etree import ElementTree as ET
+
+
+class ProfileLayout(unittest.TestCase):
+    def test_static_feature_rows_do_not_prove_catalogue_readiness(self):
+        from paired_financial_android import Frame
+        from paired_financial_behavior import profile_catalogue_ready
+
+        nodes = [ET.Element("node", text="Profile")]
+        frame = Frame(ET.Element("hierarchy"), nodes, 720, 1600, False, None, Path("x"), Path("p"))
+        for section in ("Mortgage", "Savings"):
+            nodes.append(ET.Element("node", {"resource-id": f"profile:{section}:accountFeatures:open", "clickable": "true"}))
+        self.assertFalse(profile_catalogue_ready(frame))
+        nodes.append(ET.Element("node", {"resource-id": "profile:Mortgage:repaymentTypes:open", "clickable": "true"}))
+        self.assertTrue(profile_catalogue_ready(frame))
+
+
+class TransitionEvidence(unittest.TestCase):
+    def test_only_duplicate_empty_pending_screens_skip_the_photo(self):
+        device = Mock()
+        with tempfile.TemporaryDirectory() as directory, patch('paired_financial_paging.time.sleep') as pause:
+            root = Path(directory)
+            capture_transition(device, root / 'first', 'wait', None, True, [])
+            capture_transition(device, root / 'same', 'wait', 'wait', True, [])
+            capture_transition(device, root / 'changed', 'next', 'wait', True, [])
+            capture_transition(device, root / 'cards', 'next', 'next', False, [{'tier': 1}])
+            self.assertEqual((root / 'same.xml').read_text(), 'wait')
+            self.assertEqual([Path(c.args[0]).stem for c in device.screenshot.call_args_list],
+                             ['first', 'changed', 'cards'])
+            pause.assert_called_once_with(0.2)
 
 
 class PreferenceIsolation(unittest.TestCase):
@@ -33,6 +62,21 @@ class PreferenceIsolation(unittest.TestCase):
 
 
 class FrozenSources(unittest.TestCase):
+    def test_only_canonical_edition_details_get_the_details_download_budget(self):
+        url = measure.rate_sources.DELIVERY + 'app-payload-2026-12-16-r000002/details-2026-12-16-6de4550d04be.json.gz'
+        for target, probe, mib, seconds in [
+                (url, False, 12, 60), (url, True, 8, 25),
+                (url.replace('details-', 'core-'), False, 8, 25),
+                (url.replace('details-2026-12-16', 'details-2026-12-15'), False, 8, 25),
+                (url + '?other', False, 8, 25)]:
+            with self.subTest(target=target, probe=probe), patch.object(measure.subprocess, 'run') as run:
+                run.return_value = Mock(returncode=0, stdout=b'body200')
+                self.assertEqual(measure.capture_http(target, product_probe=probe), (200, b'body'))
+                command = run.call_args.args[0]
+                self.assertEqual(command[command.index('--max-filesize') + 1], str(mib * 1024 * 1024))
+                self.assertEqual(command[command.index('--max-time') + 1], str(seconds))
+                self.assertEqual(run.call_args.kwargs['timeout'], seconds + 5)
+
     def test_retry_requires_a_public_bank_timeout_with_no_status_or_bytes(self):
         for public, code, output, retryable in [
                 (True, 28, b'000', True), (False, 28, b'000', False),

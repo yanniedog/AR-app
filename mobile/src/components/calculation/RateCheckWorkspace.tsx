@@ -28,7 +28,7 @@ import { ScreenScrollView } from '../../components/Screen';
 import { CompactToggle, SegmentedControl } from '../../components/controls';
 import { AppText, Badge, Button, Card, Chip, Disclosure, Row } from '../../components/ui';
 import { SECTIONS, SECTION_ORDER } from '../../constants';
-import { assessAccess } from '../../data/access';
+import { accessNotice } from '../../data/accessNotice';
 import { verifiedDetailsSha } from '../../data/detailsIdentity';
 import type { RateConditionContext } from '../../data/rateConditions';
 import {
@@ -963,7 +963,7 @@ export function RateCheckWorkspace() {
       ) : null}
       {!profileFeaturesPending
         ? visibleCandidates.map((c) => {
-        const access = assessAccess(
+        const access = accessNotice(
           c.row.product_name,
           details?.products?.[c.row.product_key] ?? null,
           c.row.provider,

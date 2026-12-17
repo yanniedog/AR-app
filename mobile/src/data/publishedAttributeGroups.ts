@@ -1,5 +1,6 @@
 import { normalizedProductFacts } from './productFacts';
-import { getStandardizedDetail, isValidStandardizedFact } from './standardizedProductDetail';
+import { getProductDisclosure } from './productDisclosure';
+import { isValidStandardizedFact } from './standardizedProductDetail';
 import { mergeLegacyDetailItems } from '../lib/productUiFacts';
 import type { DetailItem, NormalizedProductFact, ProductDetail, StandardizedProductFact } from '../types';
 
@@ -57,7 +58,7 @@ export function publishedAttributeGroups(
   descriptiveDetail: ProductDetail | null | undefined = detail,
 ): PublishedAttributeGroups {
   const legacy = legacyAttributeGroups(detail, descriptiveDetail);
-  const standardized = getStandardizedDetail(descriptiveDetail);
+  const standardized = getProductDisclosure(descriptiveDetail);
   if (!standardized) return legacy;
   const byKind = (kind: keyof typeof KIND_TO_GROUP): PublishedAttributeBundle => {
     const standardizedFacts = standardized.facts.filter(

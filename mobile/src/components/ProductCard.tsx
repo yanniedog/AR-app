@@ -17,7 +17,7 @@ import {
   toFraction,
 } from '../data/format';
 import { useStore } from '../data/store';
-import { assessAccess } from '../data/access';
+import { accessNotice } from '../data/accessNotice';
 import { ratePresentation } from '../data/ratePresentation';
 import { rateQualifier } from '../lib/rateQualifier';
 import { openBank } from '../lib/nav';
@@ -171,7 +171,7 @@ function ProductCardView({
   const nonStandard = React.useMemo(() => isNonStandard(row), [row]);
   const qualifier = React.useMemo(() => rateQualifier(row, section), [row, section]);
   const access = React.useMemo(
-    () => assessAccess(row.product_name, detail, row.provider),
+    () => accessNotice(row.product_name, detail, row.provider),
     [row.product_name, row.provider, detail],
   );
   const tags = React.useMemo(() => chips(row, section, qualifier.conditional, conditions),
@@ -395,7 +395,8 @@ function ProductCardView({
         gap: COMPACT_ROW.gap,
         paddingVertical: COMPACT_ROW.rowInset,
         paddingHorizontal: 0,
-        backgroundColor: selected ? theme.colors.primaryMuted : 'transparent',
+        backgroundColor: selected ? theme.colors.primaryMuted : embedded ? 'transparent' : theme.colors.surface,
+        borderRadius: embedded || sharedObservationHeader ? 0 : theme.radius.md,
         borderBottomWidth: embedded ? 0 : StyleSheet.hairlineWidth,
         borderBottomColor: theme.ledger.rule,
       }}
@@ -418,7 +419,7 @@ function ProductCardView({
               <BankAvatar size={COMPACT_ROW.bankLogo} inset={COMPACT_ROW.inset} provider={row.provider}
                 renderStateId={logoRenderStateId} onRenderStateChange={onLogoRenderStateChange} />
               {/* No verification receipt: the symbol would read Unknown on every row. */}
-              {receipt ? <RateFreshnessSymbol row={row} receipt={receipt} palette={theme.colors} /> : <View style={{ width: COMPACT_ROW.icon }} />}
+              {receipt ? <RateFreshnessSymbol row={row} receipt={receipt} palette={theme.colors} /> : <View style={{ width: COMPACT_ROW.gap }} />}
             </View> : <Ionicons name={selected ? 'checkbox' : 'square-outline'} size={COMPACT_ROW.icon} color={theme.colors.primary} />}
           </PressFeedback>
         </View>

@@ -129,7 +129,13 @@ async function fetchBytes(source, maxBytes, repo = 'yanniedog/AR-local', transpo
       target = next.href;
       continue;
     }
-    if (!response.ok) { await cancel(); throw acquisitionError(`HTTP ${response.status}: ${target}`); }
+    if (!response.ok) {
+      await cancel();
+      const error = acquisitionError(`HTTP ${response.status}: ${target}`);
+      error.status = response.status;
+      error.retryAfter = response.headers?.get?.('retry-after') ?? null;
+      throw error;
+    }
     if (!response.body) throw acquisitionError('Publication response has no body');
     const chunks = [];
     let size = 0;

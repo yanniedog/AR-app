@@ -6,6 +6,7 @@ import { uiDate, uiDuration, uiJoin, uiLabel, uiMoney, uiRate } from '../../lib/
 import type { FinancialFactRow } from '../../lib/financialUiCopy';
 import { FinancialFactRows } from '../product/FinancialFactRows';
 import { AppText } from '../ui';
+import { ProjectionSensitivity } from './ProjectionSensitivity';
 export function ProjectionSummary({ section, result }: { section: SectionKey; result: LifecycleProjection }) {
   const base = result.rateSeries[1]; if (!base) return null;
   const lower = result.rateSeries[0], higher = result.rateSeries[2], boost = result.offsetSeries.find(s => s.id === 'offset-boost');
@@ -21,7 +22,7 @@ export function ProjectionSummary({ section, result }: { section: SectionKey; re
     { label: 'Higher-rate outcome', value: higher ? uiJoin(uiMoney(section === 'TD' ? higher.totalValue : higher.endBalance), ' · ', uiRate(higher.annualRate)) : uiLabel('Unknown') },
   ];
   const offset = mortgageOffsetImpact(result);
-  return <View style={{ gap: 12 }}><FinancialFactRows rows={rows} />{offset ? <View style={{ gap: 6 }}>
+  return <View style={{ gap: 12 }}><ProjectionSensitivity result={result} /><FinancialFactRows rows={rows} />{offset ? <View style={{ gap: 6 }}>
     <AppText variant="small" weight="600">{uiLabel("Offset impact")}</AppText>
     <FinancialFactRows rows={[
       { label: 'Interest difference', value: uiMoney(offset.interestDifference) },

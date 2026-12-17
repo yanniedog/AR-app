@@ -97,7 +97,8 @@ export const MarketPulseStrip = React.memo(function MarketPulseStrip({ payload }
     <Row gap={6} style={{ flexWrap: 'wrap' }}>
       <Badge
         label={
-          uiJoin('Banks', ' · ', uiCount(pulse.banksMoved), ' · ', uiDuration(7, 'days'))
+          uiJoin('Banks', ' · ', quiet && !pulse.windowComplete ? uiLabel('Unavailable') : uiCount(pulse.banksMoved),
+            ' · ', uiDuration(7, 'days'), pulse.windowComplete ? null : uiJoin(' · ', 'Partial'))
         }
         tone={quiet ? 'muted' : 'primary'}
       />

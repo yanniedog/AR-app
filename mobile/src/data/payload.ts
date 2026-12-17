@@ -16,7 +16,8 @@ import { logFetchHttpError } from '../lib/degradationLog';
 import { versionLt } from '../lib/versionCompare';
 import { parseJsonHeavy, yieldToUi } from '../lib/yieldToUi';
 import type { CorePayload, DetailsPayload, Manifest } from '../types';
-import { normalizeCoreWithIntegrity, sealCoreHistoryAsync, type CoreIntegrityContext } from './sectionIntegrity';
+import { normalizePublishedCore } from './publishedLoadingCorrections';
+import { sealCoreHistoryAsync, type CoreIntegrityContext } from './sectionIntegrity';
 import { normalizeBankInsightsPayload } from './bankInsights';
 import { normalizeBankSpreadHistoryPayload } from './bankSpreadHistory';
 import { normalizeHistoryBanksPayload } from './historyPayload';
@@ -134,15 +135,26 @@ export function setPayloadRetrySleepForTests(sleep: ((ms: number) => Promise<voi
  */
 async function downloadWireBytes(
   url: string,
-  opts: DownloadOpts & { phase?: PayloadProgressPhase; legacySha?: string } = {},
+  opts: DownloadOpts & { phase?: PayloadProgressPhase; legacySha?: string; latestManifestSha?: string } = {},
 ): Promise<ArrayBuffer> {
   // Audit transport measures one deterministic attempt per request.
   if (hasAppHealthFetchGuard()) return downloadWireBytesOnce(url, opts);
+  let mirror = false;
   for (let attempt = 0; ; attempt++) {
     try {
-      return await downloadWireBytesOnce(url, opts);
+      if (!mirror) return await downloadWireBytesOnce(url, opts);
+      // The two paths have separate gateway caches. A rolling alias can lag
+      // during publication. Never parse it unless it is byte-identical to the
+      // index-selected revision. Reserve the final attempt for that revision.
+      const bytes = await downloadWireBytesOnce(MANIFEST_URL, opts);
+      if (toHex(await Crypto.digest(Crypto.CryptoDigestAlgorithm.SHA256, new Uint8Array(bytes))) === opts.latestManifestSha) return bytes;
+      debugLog.warn('payload', 'latest mirror differs from selected manifest');
+      mirror = false;
+      continue;
     } catch (err) {
-      if (attempt + 1 >= PAYLOAD_FETCH_ATTEMPTS || opts.signal?.aborted || !isRetryableTransportError(err)) throw err;
+      if (attempt + 1 >= PAYLOAD_FETCH_ATTEMPTS || opts.signal?.aborted || (!mirror && !isRetryableTransportError(err))) throw err;
+      mirror = attempt === 0 && !!opts.latestManifestSha && err instanceof PayloadTransportError && err.status === 502 &&
+        url !== MANIFEST_URL && !!automaticDataUrl(url) && !!automaticDataUrl(MANIFEST_URL);
       const delay = payloadRetryBackoffMs(attempt);
       debugLog.warn('payload', `retry attempt=${attempt + 2}/${PAYLOAD_FETCH_ATTEMPTS} delay_ms=${delay} reason=${String((err as Error)?.message ?? err)} file=${opts.fileName ?? fileNameFromUrl(url)}`);
       await retrySleep(delay);
@@ -291,7 +303,7 @@ async function downloadWireBytesOnce(
 /** Authenticate transport before validating unchanged domain sizes and hashes. */
 async function downloadBytes(
   url: string,
-  opts: DownloadOpts & { phase?: PayloadProgressPhase } = {},
+  opts: DownloadOpts & { phase?: PayloadProgressPhase; latestManifestSha?: string } = {},
 ): Promise<ArrayBuffer> {
   const limit = opts.maxCompressedBytes ?? MAX_TRANSPORT_ENCODED_BYTES;
   if (!Number.isSafeInteger(limit) || limit < 0 || limit > MAX_TRANSPORT_ENCODED_BYTES ||
@@ -326,8 +338,10 @@ export async function fetchManifest(
   url: string = MANIFEST_URL,
   onProgress?: PayloadProgressHandler,
   expectedSha?: string,
+  selection?: 'selected-latest',
 ): Promise<Manifest> {
   const buf = await downloadBytes(manifestFetchUrl(url), {
+    latestManifestSha: selection === 'selected-latest' ? expectedSha : undefined,
     maxCompressedBytes: 4 * 1024 * 1024,
     fileName: 'manifest.json',
     onProgress,
@@ -517,7 +531,7 @@ export async function downloadCore(
   });
   const core = await parseJsonHeavy<CorePayload>(text);
   await sealCoreHistoryAsync(core, () => yieldToUi(0));
-  const normalized = normalizeCoreWithIntegrity(core, { coreSha256: expectedSha ?? null });
+  const normalized = normalizePublishedCore(core, { coreSha256: expectedSha ?? null });
   // Leave parse incomplete until the caller finishes cache install — otherwise
   // the bar hits 100% while writeBundle is still flushing multi-MB JSON.
   emit(opts.onProgress, {
