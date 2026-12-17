@@ -1,4 +1,6 @@
 import type { CorePayload, DetailsPayload, RateRow } from '../types';
+import { projectedProducts, type BrowseManifest } from './browseProjection';
+import type { CoreIntegrityContext } from './sectionIntegrity';
 import { SECTION_ORDER } from '../constants';
 import { isBroadlyAvailable, isConditionalDepositRate, isNonStandard } from './format';
 import { setSuitabilityAllowed } from './suitabilityGate';
@@ -58,6 +60,22 @@ export function closeSuitabilityGateUntilRebuild(): void {
   setSuitabilityAllowed(new Set(), { rebuildClosed: true });
   inFlight = null;
   inFlightKey = '';
+}
+
+/**
+ * The producer runs the pinned Android classifier against both exact assets.
+ * Only use its complete product bitmap on the selected immutable edition.
+ * This opens browsing only. The details index remains absent for alerts,
+ * persistence and evidence consumers until the full rebuild succeeds.
+ */
+export function openProjectedBrowseGate(
+  core: CorePayload, integrity: CoreIntegrityContext | null | undefined, manifest: BrowseManifest,
+): boolean {
+  if (installed) return false;
+  const projected = projectedProducts(core, integrity, manifest);
+  if (!projected) return false;
+  setSuitabilityAllowed(projected.allowed);
+  return true;
 }
 
 export function installSuitabilityIndex(index: SuitabilityIndex | null): void {

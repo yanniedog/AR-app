@@ -156,7 +156,7 @@ import { appendAuditReturnDiagnostic, captureAuditDiagnostic, scoreAuditTargetPr
 import { depositPopulationAudit } from '../lib/depositPopulationAudit';
 import { setPassiveAuditPaused } from '../lib/passiveAudit';
 import { publishPerformanceAuditAfterFinalization } from '../lib/performanceAuditFinalization';
-import { awaitPerformanceAuditWork } from '../lib/performanceAuditWork';
+import { awaitPerformanceAuditWork, persistNativeAuditChecks } from '../lib/performanceAuditWork';
 import { buildPerformanceAuditSetupPlans, measurePerformanceAuditSetupStage, PERFORMANCE_AUDIT_SETUP_STAGES, PERFORMANCE_AUDIT_SETUP_CHECK_IDS } from '../lib/performanceAuditSetup';
 import { AUDIT_ENTRY_CHECK_IDS, takeAuditEntryChecks } from '../lib/auditEntryTrace';
 import { captureAuditRunTiming, PERFORMANCE_AUDIT_STEP_LIMIT_MS, PerformanceAuditPendingMutationError, PerformanceAuditMutationBarrier, PerformanceAuditStepTimeoutError, estimatePerformanceAuditTime, scoreUserVisibleJourney, userVisibleForwardMs } from '../lib/performanceAuditTiming';
@@ -3120,21 +3120,9 @@ export function PerformanceAuditRunner() {
         releaseAuditCatalogue?.();
       };
 
-      const awaitStoredCheckFlush = async (): Promise<void> => {
-        await awaitAuditWorkWithTimeout(
-          () => debugLog.flushToFile(Platform.OS !== 'web'),
-          watchdog,
-          'Completed check log persistence',
-          PERFORMANCE_AUDIT_STEP_LIMIT_MS,
-        );
-      };
-
+      const auditLogEpoch = debugLog.getFileWriteEpoch();
       const pendingStoredChecks: AuditCheck[] = [];
-      const flushRecordedChecks = async () => {
-        if (!pendingStoredChecks.length) return;
-        // One physical write can durably store the small completed link batch.
-        // Progress advances only after that write succeeds for every member.
-        await awaitStoredCheckFlush();
+      const markStoredChecks = () => {
         for (const check of pendingStoredChecks) {
           watchdog.recordStoredCheck();
           lastStoredCheckAt = new Date().toISOString();
@@ -3151,6 +3139,39 @@ export function PerformanceAuditRunner() {
         const lastCheck = pendingStoredChecks[pendingStoredChecks.length - 1];
         markPerformanceAuditCheckStored(completed, total, lastCheck.label, lastStoredCheckAt!);
         pendingStoredChecks.length = 0;
+      };
+
+      const flushRecordedChecks = async () => {
+        if (!pendingStoredChecks.length) return;
+        const label = 'Completed check log persistence';
+        const timeoutMs = PERFORMANCE_AUDIT_STEP_LIMIT_MS;
+        if (Platform.OS === 'web') {
+          await awaitAuditWorkWithTimeout(() => debugLog.flushToFile(), watchdog, label, timeoutMs);
+          markStoredChecks();
+          return;
+        }
+        try {
+          await persistNativeAuditChecks({
+            label,
+            timeoutMs,
+            assertActive: () => {
+              assertSessionActive(watchdog);
+              if (debugLog.getFileWriteEpoch() !== auditLogEpoch) {
+                throw new Error('Debug log was cleared during the audit');
+              }
+            },
+            flush: () => debugLog.flushToFile(true),
+            recordSlowWrite: (foregroundMs) => {
+              debugLog.warn(PERFORMANCE_AUDIT_LOG_TAG,
+                `Completed check log persistence took ${Math.round(foregroundMs)}ms foreground time`);
+            },
+            markStored: markStoredChecks,
+          });
+        } catch (error) {
+          rethrowAuditControl(error);
+          if (error instanceof Error && error.message.includes('timed out after')) throw error;
+          throw new Error(`${label} failed: ${formatAuditError(error)}`);
+        }
       };
 
       const record = async (rawCheck: AuditCheck, deferDurability = false, measuredForeground = false) => {

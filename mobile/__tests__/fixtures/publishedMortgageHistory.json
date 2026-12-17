@@ -1,0 +1,528 @@
+{
+  "issued": "2026-12-17",
+  "detached": "e55742e0e884b6bbc3d8ea32ecbfa314f42bc1aff8478e29cfd257d60b44898c",
+  "compiler": "ee91ff248a3afc6b6e99cbe45f588ee621a210a01efdea1f5c197a52e6233ab3",
+  "catalogue": "48ab42b90b8e070527c9aa7357a62b96e207be87609672f78c0029b94fcd792a",
+  "before": 187,
+  "run_dates": [
+    "2026-11-16",
+    "2026-11-17",
+    "2026-11-18",
+    "2026-11-19",
+    "2026-11-20",
+    "2026-11-21",
+    "2026-11-22",
+    "2026-11-23",
+    "2026-11-24",
+    "2026-11-25",
+    "2026-11-26",
+    "2026-11-27",
+    "2026-11-28",
+    "2026-11-29",
+    "2026-11-30",
+    "2026-12-01",
+    "2026-12-02",
+    "2026-12-03",
+    "2026-12-04",
+    "2026-12-05",
+    "2026-12-06",
+    "2026-12-07",
+    "2026-12-08",
+    "2026-12-09",
+    "2026-12-10",
+    "2026-12-11",
+    "2026-12-12",
+    "2026-12-13",
+    "2026-12-14",
+    "2026-12-15",
+    "2026-12-16",
+    "2026-12-17"
+  ],
+  "sections": [
+    [
+      "La Trobe Financial",
+      [
+        "UNCONSTRAINED",
+        "FIXED",
+        "interest_only",
+        "lvr_unspecified"
+      ],
+      true,
+      false,
+      0,
+      [
+        [
+          0,
+          [
+            [
+              4,
+              2
+            ]
+          ]
+        ],
+        [
+          18,
+          [
+            [
+              4,
+              -1
+            ]
+          ]
+        ],
+        [
+          32,
+          [
+            [
+              4,
+              -1
+            ]
+          ]
+        ]
+      ]
+    ],
+    [
+      "La Trobe Financial",
+      [
+        "UNCONSTRAINED",
+        "FIXED",
+        "interest_only",
+        "lvr_unspecified"
+      ],
+      true,
+      false,
+      4,
+      [
+        [
+          18,
+          [
+            [
+              4,
+              1
+            ]
+          ]
+        ],
+        [
+          32,
+          [
+            [
+              4,
+              -1
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  "products": [
+    [
+      "La Trobe Financial|Residential Full Doc|RESIDENTIAL_MORTGAGES|Residential Full Doc",
+      [
+        [
+          0,
+          32,
+          4
+        ]
+      ]
+    ],
+    [
+      "La Trobe Financial|Residential Lite Doc|RESIDENTIAL_MORTGAGES|Residential Lite Doc",
+      [
+        [
+          0,
+          32,
+          4
+        ]
+      ]
+    ]
+  ],
+  "tiers": [
+    {
+      "row": {
+        "account_class": "standard",
+        "category": "RESIDENTIAL_MORTGAGES",
+        "feature_set": "basic",
+        "loan_purpose": "OWNER_OCCUPIED",
+        "lvr_tier": "lvr_unspecified",
+        "product_id": "Residential Full Doc",
+        "product_key": "La Trobe Financial|Residential Full Doc|RESIDENTIAL_MORTGAGES|Residential Full Doc",
+        "product_name": "Residential Full Doc",
+        "provider": "La Trobe Financial",
+        "rate_type": "VARIABLE",
+        "repayment_type": "PRINCIPAL_AND_INTEREST",
+        "ribbon_normalized": true,
+        "ribbon_rate_structure": "variable",
+        "ribbon_repayment_type": "principal_and_interest",
+        "security_purpose": "owner_occupied",
+        "taxonomy_path": "HOME_LOAN.OO.PI.VARIABLE.LVR_UNSP"
+      },
+      "spans": [
+        [
+          0,
+          2,
+          [
+            7.04
+          ],
+          7754
+        ],
+        [
+          2,
+          30,
+          [
+            7.29
+          ],
+          7754
+        ]
+      ]
+    },
+    {
+      "row": {
+        "account_class": "standard",
+        "category": "RESIDENTIAL_MORTGAGES",
+        "feature_set": "basic",
+        "loan_purpose": "UNCONSTRAINED",
+        "lvr_tier": "lvr_unspecified",
+        "product_id": "Residential Full Doc",
+        "product_key": "La Trobe Financial|Residential Full Doc|RESIDENTIAL_MORTGAGES|Residential Full Doc",
+        "product_name": "Residential Full Doc",
+        "provider": "La Trobe Financial",
+        "rate_type": "FIXED",
+        "repayment_type": "INTEREST_ONLY",
+        "ribbon_fixed_term": "1",
+        "ribbon_normalized": true,
+        "ribbon_rate_structure": "fixed",
+        "ribbon_repayment_type": "interest_only",
+        "security_purpose": "owner_occupied",
+        "taxonomy_path": "HOME_LOAN.OO.IO.FIXED.OTHER_TERM.LVR_UNSP",
+        "term": "P1M"
+      },
+      "spans": [
+        [
+          0,
+          32,
+          [
+            4.0
+          ],
+          7754
+        ]
+      ]
+    },
+    {
+      "row": {
+        "account_class": "standard",
+        "category": "RESIDENTIAL_MORTGAGES",
+        "feature_set": "basic",
+        "loan_purpose": "OWNER_OCCUPIED",
+        "lvr_tier": "lvr_unspecified",
+        "product_id": "Residential Lite Doc",
+        "product_key": "La Trobe Financial|Residential Lite Doc|RESIDENTIAL_MORTGAGES|Residential Lite Doc",
+        "product_name": "Residential Lite Doc",
+        "provider": "La Trobe Financial",
+        "rate_type": "VARIABLE",
+        "repayment_type": "PRINCIPAL_AND_INTEREST",
+        "ribbon_normalized": true,
+        "ribbon_rate_structure": "variable",
+        "ribbon_repayment_type": "principal_and_interest",
+        "security_purpose": "owner_occupied",
+        "taxonomy_path": "HOME_LOAN.OO.PI.VARIABLE.LVR_UNSP"
+      },
+      "spans": [
+        [
+          0,
+          2,
+          [
+            7.24
+          ],
+          7755
+        ],
+        [
+          2,
+          16,
+          [
+            7.49
+          ],
+          7755
+        ],
+        [
+          18,
+          14,
+          [
+            7.49
+          ],
+          8530
+        ]
+      ]
+    },
+    {
+      "row": {
+        "account_class": "standard",
+        "category": "RESIDENTIAL_MORTGAGES",
+        "feature_set": "basic",
+        "loan_purpose": "UNCONSTRAINED",
+        "lvr_tier": "lvr_unspecified",
+        "product_id": "Residential Lite Doc",
+        "product_key": "La Trobe Financial|Residential Lite Doc|RESIDENTIAL_MORTGAGES|Residential Lite Doc",
+        "product_name": "Residential Lite Doc",
+        "provider": "La Trobe Financial",
+        "rate_type": "FIXED",
+        "repayment_type": "INTEREST_ONLY",
+        "ribbon_fixed_term": "1",
+        "ribbon_normalized": true,
+        "ribbon_rate_structure": "fixed",
+        "ribbon_repayment_type": "interest_only",
+        "security_purpose": "owner_occupied",
+        "taxonomy_path": "HOME_LOAN.OO.IO.FIXED.OTHER_TERM.LVR_UNSP",
+        "term": "P1M"
+      },
+      "spans": [
+        [
+          0,
+          18,
+          [
+            4.0
+          ],
+          7755
+        ],
+        [
+          18,
+          14,
+          [
+            4.0
+          ],
+          8530
+        ]
+      ]
+    }
+  ],
+  "sources": {
+    "2026-11-16": {
+      "banks_sha256": "d33f83f217fa6ca90f0d53eed4863b456f3c17e192a3bd4f1528d911355e46fb",
+      "bytes": 187759968,
+      "contract_digest": "1c02f0103bdffec152d054ecbf1a6a2cbecafc00257df834a23416fda26b7b4c",
+      "generation_id": "obs-2026-11-16-33c259b801d9887b",
+      "kind": "selected_contract"
+    },
+    "2026-11-17": {
+      "banks_sha256": "f928322ebd82ad893d27f2258778c239fc3f40f66939b93f62fc26718493c12d",
+      "bytes": 186307081,
+      "contract_digest": "a0d9169f478f3fc85dc13c72252ba7b9e78a768f67bdc608045c9fafe99d0df9",
+      "generation_id": "obs-2026-11-17-cfabb4a629ed0cae",
+      "kind": "selected_contract"
+    },
+    "2026-11-18": {
+      "banks_sha256": "780e3bf6b69532e2a0bdb41c3d5f97d2745480ece3db81b7cc905c0e9419359d",
+      "bytes": 189127786,
+      "contract_digest": "c0c497889500099d3aef96caa8029ca699923cdbb80b482594759c6fe12b2d88",
+      "generation_id": "obs-2026-11-18-cb8d6db0054ec35b",
+      "kind": "selected_contract"
+    },
+    "2026-11-19": {
+      "banks_sha256": "f987553c5de2aad08833f55acff7566c318c4bc54d75103dcc9f4d1aec4f8916",
+      "bytes": 189049648,
+      "contract_digest": "f1bc45cd6a11824cd1054b41a04e9b0e443e35b1321d6a626ed42d14e061e0f1",
+      "generation_id": "obs-2026-11-19-301569f018ad6632",
+      "kind": "selected_contract"
+    },
+    "2026-11-20": {
+      "banks_sha256": "7268bde941dd8f74efce33b90ac67a018879e170d4f4da5e8b11627012dda7cc",
+      "bytes": 189050876,
+      "contract_digest": "82a60723259e9dd79d2e986e577652366e2da33de51f386da0f8233df02b746e",
+      "generation_id": "obs-2026-11-20-9a4b7850fd3183b7",
+      "kind": "selected_contract"
+    },
+    "2026-11-21": {
+      "banks_sha256": "90de8e4e23c4bcc233c658c2cfba7a1615860ac3da51664b80c4b4f2c790bd13",
+      "bytes": 184186022,
+      "contract_digest": "6450655f9fd93e6a34f7b33665bb4c167db3f2aaa01b71e713587f61dd0038eb",
+      "generation_id": "obs-2026-11-21-5e54f8383ec86d90",
+      "kind": "selected_contract"
+    },
+    "2026-11-22": {
+      "banks_sha256": "cb35d9ae5d7c9df05bb50b19ab117a81d808343ac2f771fd3d78e57e551024ee",
+      "bytes": 188376986,
+      "contract_digest": "73eb3ba6a9df0dd44a7245bc96eca53627b485d9988d432a3b90b6f713feaab5",
+      "generation_id": "obs-2026-11-22-c0f336df8ee0687e",
+      "kind": "selected_contract"
+    },
+    "2026-11-23": {
+      "banks_sha256": "a4165041519baa252d9bb6686594120944ae662e668517d754b70d9d7a8b9e5a",
+      "bytes": 189095548,
+      "contract_digest": "d0b15cd918fe13dad403f89c99c4ada631161051b0149712f982fb7e0cc074ab",
+      "generation_id": "obs-2026-11-23-d21e2d98a6991467",
+      "kind": "selected_contract"
+    },
+    "2026-11-24": {
+      "banks_sha256": "df2496827155fa424df5455146109c9d5ee91151e0ef03807266a9672c393a13",
+      "bytes": 188474499,
+      "contract_digest": "458809ce320d5424ead46995455d2592538176eb077d6a61744e505c62d9d186",
+      "generation_id": "obs-2026-11-24-e392cabf9a16caf6",
+      "kind": "selected_contract"
+    },
+    "2026-11-25": {
+      "banks_sha256": "c803f11e92e74737a1460be4357bfa27f32d6bc2a26ca140a8a5cecdb3366798",
+      "bytes": 188831811,
+      "contract_digest": "10d502647755f74f9215bb7a77c523843b553b87836335fa773d7f45fe04c49b",
+      "generation_id": "obs-2026-11-25-50a591adc104e43a",
+      "kind": "selected_contract"
+    },
+    "2026-11-26": {
+      "banks_sha256": "9d8fa1d16a6940154777b5bae4e9de9c5259ffe90088c49fbd0f39d9f9218856",
+      "bytes": 188081786,
+      "contract_digest": "2511022c227b7a025f0b294ca0d46c2bb0b7c7aae6ea4a168f4653ec1cc47193",
+      "generation_id": "obs-2026-11-26-f31be539f8ba5384",
+      "kind": "selected_contract"
+    },
+    "2026-11-27": {
+      "banks_sha256": "24fe6fa592a553f6eda06584ad98c02d61db4a1f9981c8c79f49aabd4b19f7df",
+      "bytes": 189584410,
+      "contract_digest": "8c3f96fca9863656b7726962d883b1d72a1eacbca0d1263aca9ee65822065ea2",
+      "generation_id": "obs-2026-11-27-b58cbd8f8bb30b21",
+      "kind": "selected_contract"
+    },
+    "2026-11-28": {
+      "banks_sha256": "33249f0f0e74dfa244a5c85778f1aee1b92a1c565b096d56b2857f16ca525902",
+      "bytes": 189563099,
+      "contract_digest": "a0d959a906e0d540b1251e50d95129e6c2e7b222c3541cd8be8f3d5de447014b",
+      "generation_id": "obs-2026-11-28-7a56b5f98e994aea",
+      "kind": "selected_contract"
+    },
+    "2026-11-29": {
+      "banks_sha256": "069528a70267497c9c4f2c97ab1a365bb584e7389060007739c691bde1f7a7cf",
+      "bytes": 189561688,
+      "contract_digest": "8ea43bace3acca99841768e713f5d74c4ae7e5abed57bbdbfd009a1f8011885a",
+      "generation_id": "obs-2026-11-29-14f22f8e271e2ab0",
+      "kind": "selected_contract"
+    },
+    "2026-11-30": {
+      "banks_sha256": "8575c63919472abb4e7ca1a2078c098aada7c59809bac6dc994b7644948efdae",
+      "bytes": 189557045,
+      "contract_digest": "7d5bfb9befd1778a8f055af3284f5dccdd40f6d972679ff5ce07e092b4bb3d2b",
+      "generation_id": "obs-2026-11-30-c98acb44648a11db",
+      "kind": "selected_contract"
+    },
+    "2026-12-01": {
+      "banks_sha256": "cb04fe3f03871c2f4b2d69daa6a6bf92bc90f1a1a2616f6cd583bebfc289f166",
+      "bytes": 188794856,
+      "contract_digest": "b55e8667db93ac9e01484e936cee8ff9131ae215eeed473a192e1d532b91c9f3",
+      "generation_id": "obs-2026-12-01-fa51287d501ff82c",
+      "kind": "selected_contract"
+    },
+    "2026-12-02": {
+      "banks_sha256": "a4fc79da83aed546b4bdb94cb28eff1571fd2d33e4a54cba8f88e6623ae3650a",
+      "bytes": 188240067,
+      "contract_digest": "6289a649333d4dc19e29e070c5cd7a8b722da56f6cc00edf4cbd82f2e18542b7",
+      "generation_id": "obs-2026-12-02-0bb3e4e262b937d5",
+      "kind": "selected_contract"
+    },
+    "2026-12-03": {
+      "banks_sha256": "a58556d3411103072b1ce89eeb551ff2e2da7ceaa2db1fab4dbbbb076b1e4915",
+      "bytes": 187737034,
+      "contract_digest": "62298551699def570b37a70841f93eb3174f78168f4aa1eaf7278a636f8bd5bd",
+      "generation_id": "obs-2026-12-03-37ac69099048a663",
+      "kind": "selected_contract"
+    },
+    "2026-12-04": {
+      "banks_sha256": "a96ec36135d5fa20187474fc81ca9d964345cc60cdf09c47d1931ce831b49657",
+      "bytes": 197736166,
+      "contract_digest": "904cd51232a430df4b94ccb559a08527b5dff979d9056b81a4160c1c217d6338",
+      "generation_id": "obs-2026-12-04-03da678f8c766290",
+      "kind": "selected_contract"
+    },
+    "2026-12-05": {
+      "banks_sha256": "12198604bd03a59396cb88a3b9d32a017f474b14473f011ffa3f0120d1c90c33",
+      "bytes": 199016541,
+      "contract_digest": "1a8db1cbd5594469adc8c5df1881614bf6601cb72fb8120f18bb8adba54ad2b6",
+      "generation_id": "obs-2026-12-05-aa62c6241a762511",
+      "kind": "selected_contract"
+    },
+    "2026-12-06": {
+      "banks_sha256": "0fe5b214b0dd83caf7bf40ce5196d4024e9d7480412f5d6625d33feabca4fdf6",
+      "bytes": 191612612,
+      "contract_digest": "eb77080bc1b58335de8309110e1bf2fe7ba87484c2054daf108be4806a92a85e",
+      "generation_id": "obs-2026-12-06-3c4f1f45bf83d647",
+      "kind": "selected_contract"
+    },
+    "2026-12-07": {
+      "banks_sha256": "0053b1bc31ae2b2a5a121a98ecad76fa7505ef8e84cea59c6043a5a627aa77ef",
+      "bytes": 199607874,
+      "contract_digest": "9cb65b6473b81d28fc688c5ec0b20d3aac5ba637a382ec8acc7f5e3f5e3f2d7d",
+      "generation_id": "obs-2026-12-07-ce10691a2a0affba",
+      "kind": "selected_contract"
+    },
+    "2026-12-08": {
+      "banks_sha256": "78e1930af63d36341cd74cdca4e6a4f1157d5146d5fe68fff58e0741e414b1ba",
+      "bytes": 199233872,
+      "contract_digest": "83854c40d897e7ca96abd4233115b7866ec3afd7ddf3a357a88ae88bfc6d6dac",
+      "generation_id": "obs-2026-12-08-8cc2c2fb4b644768",
+      "kind": "selected_contract"
+    },
+    "2026-12-09": {
+      "banks_sha256": "658eb5456dc5984b2d705d7db5d343de4cb160f0aec3af9f97f0d26cf3a81ea4",
+      "bytes": 199223749,
+      "contract_digest": "78e49f8578c41c97151e7ee8743ce0995c18cf60c1bba24efa96c0e7160f66cd",
+      "generation_id": "obs-2026-12-09-de68cb7915f53dd2",
+      "kind": "selected_contract"
+    },
+    "2026-12-10": {
+      "banks_sha256": "598ea69ba9f569cd5ee98263be2884e06a60be991bb4f369f82e9be542d01efd",
+      "bytes": 196739100,
+      "contract_digest": "2b774ce88f20e4d287b2fe4ddedd84f4e47b2b58d52bc8d9961f3356770b4dc9",
+      "generation_id": "obs-2026-12-10-f6206b9e96e2f129",
+      "kind": "selected_contract"
+    },
+    "2026-12-11": {
+      "banks_sha256": "7a38e635c380823c345f0cd84c3faa5c6a75d246b3f633d7ce5966e532eec7f0",
+      "bytes": 196042187,
+      "contract_digest": "66972eb001ab7fb7f925a80a497063a5f59bced6cb2b3564d754b46e013b0eca",
+      "generation_id": "obs-2026-12-11-b899321c56bf5bc7",
+      "kind": "selected_contract"
+    },
+    "2026-12-12": {
+      "banks_sha256": "cac0ae5d3b48ff8753f310c2d0c260695eb74c4b3d76781c81d46bc7052eef32",
+      "bytes": 197781246,
+      "contract_digest": "51e2687a518764a19e50a1dd375f16ca7a4e1cbbd6d00eca98f762d8434c71b7",
+      "generation_id": "obs-2026-12-12-2a39977e6f71af7e",
+      "kind": "selected_contract"
+    },
+    "2026-12-13": {
+      "banks_sha256": "86d4a1a0635c973e9d9d3a6e1373159097ae96d8bc5ae88469239f2da745d344",
+      "bytes": 196693103,
+      "contract_digest": "7b6c0ca22e28dfb7cb3abc88d829ffe782d7ebda44c7edeac9d4f52fbf639868",
+      "generation_id": "obs-2026-12-13-710835a375f33b15",
+      "kind": "selected_contract"
+    },
+    "2026-12-14": {
+      "banks_sha256": "4dde035e258081894fdc0bede5e26b9eb7dd09fb0c4d1dd570d2c9bcb04dfc7f",
+      "bytes": 196660910,
+      "contract_digest": "b68691eed7283199621dd306fee5b0058a2774095151f4c867f728f6e6b31128",
+      "generation_id": "obs-2026-12-14-b9261fab8ea55f6a",
+      "kind": "selected_contract"
+    },
+    "2026-12-15": {
+      "banks_sha256": "9a767cb9ff24fc1d95d500cd3e6c8a8b0f34237e0a8a8b9c8d405076ef1bd1c5",
+      "bytes": 193502583,
+      "contract_digest": "6b3b3bbca25c1ddd80e43963580cdeea6ad9687bac76297943be75cf4b724a3e",
+      "generation_id": "obs-2026-12-15-0e2dfaabf4175242",
+      "kind": "selected_contract"
+    },
+    "2026-12-16": {
+      "banks_sha256": "b36fc98de04da43cf71aabdd7e6854c55a8bf8f7aa42bd3f9d9437cab23934f6",
+      "bytes": 197546246,
+      "contract_digest": "0b735bcfb80e17c332ae19e724b717c1b97c3fed8d1d3783e5ccc956afd0c366",
+      "generation_id": "obs-2026-12-16-adfd6c6b4db55121",
+      "kind": "selected_contract"
+    },
+    "2026-12-17": {
+      "banks_sha256": "254bb316f15de0b127f636766b25e82ca258be323c0255afa3902233fa6b7359",
+      "bytes": 199609820,
+      "contract_digest": "d120498109c2f0e8aea5ea769edab6b6dcfd7f8363310748397b65409e9f745c",
+      "generation_id": "obs-2026-12-17-cd68d13bb2d5e74c",
+      "kind": "selected_contract"
+    }
+  },
+  "published": {
+    "kind": "published_core",
+    "manifest_sha256": "b9f45ac3ad8bfd6fb7bb107f817511853c708d9b13f4a317861e9d88f68571a1",
+    "core_sha256": "b2cf08a2cb7f0b36753616ad503468e977692c46a77c18d64751e8f2d01c9500",
+    "details_sha256": "941918398f9c5108a6306e3e02e1d5357fa5c1d3e86afee9ad4513bc75ad6adc"
+  }
+}

@@ -1,7 +1,10 @@
-/** Closed presentation facts; ranking classification is unchanged. */
+import { conditionalDepositKind } from './rateClassification';
+import { toFraction } from './rateNumbers';
+
 export type RateSection = 'Mortgage' | 'Savings' | 'TD';
 export type RateConditionality = 'base' | 'bonus' | 'intro' | 'none';
 export interface ConditionalRateInput {
+  category?: string;
   rate_structure?: string;
   ribbon_deposit_kind?: string;
   ribbon_rate_structure?: string;
@@ -24,29 +27,23 @@ export interface ConditionalRatePresentation {
   readonly facts: readonly ConditionalRateFact[];
 }
 
-/** Port using the existing rateConditionality classifier, without changing ranking. */
+/** A base label cannot override conditions in another source field. */
 export function rateConditionality(row: ConditionalRateInput, section: RateSection): RateConditionality {
   if (section === 'Mortgage') return 'none';
-  const raw = (section === 'Savings'
+  const conditional = conditionalDepositKind(row);
+  if (conditional) return conditional;
+  const raw = section === 'Savings'
     ? row.ribbon_deposit_kind ?? row.rate_structure
-    : row.rate_structure ?? row.ribbon_rate_structure)
-    ?.toLowerCase().trim();
-  if (raw === 'bonus') return 'bonus';
-  if (raw === 'introductory' || raw === 'intro') return 'intro';
-  if (raw === 'base') return 'base';
-  const path = (row.taxonomy_path ?? '').toUpperCase();
-  if (path.includes('.BONUS.')) return 'bonus';
-  if (path.includes('.INTRO')) return 'intro';
-  if (path.includes('.BASE.')) return 'base';
-  return 'none';
+    : row.rate_structure ?? row.ribbon_rate_structure;
+  if (typeof raw === 'string' && raw.trim().toLowerCase() === 'base') return 'base';
+  const path = typeof row.taxonomy_path === 'string' ? row.taxonomy_path.toUpperCase() : '';
+  return path.includes('.BASE.') ? 'base' : 'none';
 }
 
-/** Same fraction/percent convention as toFraction; explicit zero remains known. */
-function ongoingFraction(raw: ConditionalRateInput['ongoing_rate']): number | null {
-  if (raw == null || (typeof raw === 'string' && !raw.trim())) return null;
-  const number = typeof raw === 'number' ? raw : Number(raw);
-  if (!Number.isFinite(number) || number < 0) return null;
-  return number > 1 ? number / 100 : number;
+/** Ranking and the displayed ongoing rate require the same decimal evidence. */
+export function ongoingFraction(raw: ConditionalRateInput['ongoing_rate']): number | null {
+  const fraction = toFraction(raw);
+  return fraction !== null && fraction >= 0 ? fraction : null;
 }
 
 /** The current qualifier uses ISO term, not the independent term_months field. */

@@ -21,7 +21,7 @@ class OriginalBankPrice(unittest.TestCase):
         registry = json.dumps({"data":[{"brandName":"Bank","productBaseUri":"https://bank.example","industries":["banking"]}]}).encode()
         with tempfile.TemporaryDirectory() as directory:
             archive = SourceArchive(Path(directory),True)
-            def fetch(url,*headers,public_bank=False):
+            def fetch(url,*headers,public_bank=False,product_probe=False):
                 if url == REGISTER:
                     return 200,registry
                 self.assertTrue(public_bank)
