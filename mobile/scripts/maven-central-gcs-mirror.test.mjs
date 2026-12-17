@@ -60,7 +60,7 @@ println 'verified-settings-' + settingsDir.name
   fs.writeFileSync(path.join(nested, 'settings.gradle'), settings);
   fs.writeFileSync(path.join(dir, 'settings.gradle'), settings + "\nincludeBuild('included')\n");
   const output = runGradle(t, dir);
-  if (!output) return;
+  if (output == null) return;
   for (const location of [dir, nested]) {
     assert.ok(output.includes('verified-settings-' + path.basename(location)), output);
   }
@@ -104,7 +104,7 @@ mirror.metadataSources { artifact() }
 def canResolve = { String module ->
   def dep = buildscript.dependencies.create(module + ':1@jar')
   def config = buildscript.configurations.detachedConfiguration(dep)
-  !config.resolvedConfiguration.lenientConfiguration.files.empty
+  !config.incoming.artifactView { it.lenient = true }.files.files.isEmpty()
 }
 assert canResolve('org.jetbrains.kotlin:kotlin-stdlib')
 assert canResolve('com.google.code.gson:gson')
@@ -116,7 +116,7 @@ assert !canResolve('private:not-central')
 println 'verified-settings-classpath'
 `);
   const output = runGradle(t, dir);
-  if (!output) return;
+  if (output == null) return;
   assert.match(output, /verified-settings-classpath/);
   assert.match(output, /verified-isolated-included-build/);
 });
