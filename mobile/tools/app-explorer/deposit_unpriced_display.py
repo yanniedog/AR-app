@@ -54,6 +54,28 @@ def control(out, name, text, selected=None, recover_launch=False):
         and (selected is None or n.get('selected') == selected)), None), recover_launch=recover_launch)
 
 
+def savings_filter(out):
+    """A refresh can remove a status strip between hierarchy capture and the native tap."""
+    previous = None
+
+    def settled(nodes):
+        nonlocal previous
+        controls = [n for n in nodes if label(n) == 'Temporary filters'
+                    and n.get('clickable') == 'true' and n.get('enabled') == 'true'
+                    and n.get('visible-to-user') != 'false']
+        if (len(controls) != 1 or not any(resource(n) == 'rate-card-Savings' for n in nodes)
+                or any(label(n) == 'Updated' or label(n).startswith('Updated · Observed:') for n in nodes)):
+            previous = None
+            return None
+        bounds = rect(controls[0])
+        if previous == bounds:
+            return controls[0]
+        previous = bounds
+        return None
+
+    return wait_screen(out, 'filters', settled)
+
+
 def check_rows(nodes, expected):
     rows = {}
     for n in nodes:
@@ -126,7 +148,7 @@ def run(args):
             tap(savings)
         return False
     wait_screen(out, 'priced-savings', showing_savings, 240)
-    tap(control(out, 'filters', 'Temporary filters'))
+    tap(savings_filter(out))
     tap(control(out, 'unpriced-control', 'No listed rate'))
     total = len(expected)
     tap(control(out, 'verified-unpriced-count', f"Show {total:,} {'product' if total == 1 else 'products'}"))

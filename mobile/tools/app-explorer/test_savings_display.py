@@ -401,6 +401,18 @@ class UnpricedSavingsIdentity(TestCase):
         with self.assertRaisesRegex(ValueError,'verified edition'):
             edition_view(ET.tostring(root), 'source-page-1')
 
+    def test_unpriced_filter_waits_for_savings_after_banner_moves(self):
+        import deposit_unpriced_display as driver
+        card = node('rate-card-Savings')
+        old = node(text='Temporary filters', clickable='true', bounds='[32,715][128,811]')
+        new = dict(old, bounds='[32,548][128,644]')
+        frames = [[card, old], [card, old, node(text='Updated · Observed: 18 Dec 2026')],
+                  [card, old], [card, new], [new], [card, new], [card, new]]
+        with TemporaryDirectory() as tmp, patch.object(driver.time, 'sleep'), patch.object(
+                driver, 'hierarchy', side_effect=[(str(i).encode(), nodes) for i, nodes in enumerate(frames)]):
+            self.assertIs(driver.savings_filter(Path(tmp)), new)
+            self.assertEqual((Path(tmp) / 'filters.xml').read_bytes(), b'6')
+
     def test_expected_keys_exclude_other_categories_and_any_already_priced_product(self):
         from deposit_unpriced_display import published_keys
         category = 'TRANS_AND_SAVINGS_ACCOUNTS'
