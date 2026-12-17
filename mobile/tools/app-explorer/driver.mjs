@@ -29,6 +29,61 @@ function auditLabels(nodes) {
 const PKG = 'com.eyex.australianrates';
 const SCHEME = 'arrates';
 
+// The About disclosure also contains an App health audit row. Only the
+// actual audit route has the native title above its scrolling content.
+function auditReportViewport(nodes, [width, height]) {
+  const appNodes = nodes.filter(n => n.pkg === PKG && n.enabled);
+  const viewports = appNodes.filter(n => n.cls === 'ScrollView' && n.scrollable)
+    .map(n => {
+      const [x1, y1, x2, y2] = n.bounds;
+      return [Math.max(0, x1), Math.max(0, y1), Math.min(width, x2), Math.min(height, y2)];
+    })
+    .filter(([x1, y1, x2, y2]) => x2 - x1 >= 48 && y2 - y1 >= 96
+      && appNodes.some(n => n.cls === 'TextView' && !n.clickable && n.text === 'App health audit'
+        && n.bounds[0] >= x1 && n.bounds[2] <= x2 && n.bounds[1] >= 0
+        && n.bounds[3] > n.bounds[1] && n.bounds[3] <= y1))
+    .sort((a, b) => (b[2] - b[0]) * (b[3] - b[1]) - (a[2] - a[0]) * (a[3] - a[1]));
+  return viewports[0] ?? null;
+}
+
+function auditReportVisibleLabels(nodes, viewport) {
+  if (!viewport) return [];
+  const [left, top, right, bottom] = viewport;
+  return auditLabels(nodes.filter(n => {
+    const [x1, y1, x2, y2] = n.bounds;
+    return x1 >= left && x2 <= right && y1 >= top && y2 <= bottom && x2 > x1 && y2 > y1;
+  }));
+}
+
+export function auditReportScreenState(nodes, size) {
+  const viewport = auditReportViewport(nodes, size);
+  const visible = auditReportVisibleLabels(nodes, viewport);
+  const labels = auditLabels(nodes);
+  const home = visible.includes('App health audit') && visible.includes('Last audit');
+  const sampled = auditScreenState(labels);
+  const running = nodes.some(n => n.pkg === PKG && /^audit-start-(live|local)$/.test(n.id) && !n.enabled)
+    || labels.some(t => /^(Loading|Running)/.test(t.trim()))
+    || Boolean(sampled.counter && labels.includes('Pause') && labels.includes('Cancel'));
+  // A completed idle report can retain a counter label. A running overlay
+  // without a report viewport still supplies genuine progress.
+  const counter = !viewport || running ? sampled.counter : undefined;
+  const results = !counter && (sampled.results || (viewport && !running
+    && visible.some(label => ['Audit details', 'Route coverage', 'Executed', 'Audit history'].includes(label))));
+  return { viewport, home, running, counter, results: Boolean(results) };
+}
+
+/** Restrict report gestures to the scrollable app viewport, not the navigation bars. */
+export function auditReportSwipeCoordinates(nodes, size, direction) {
+  if (!['up', 'down'].includes(direction)) return null;
+  const viewport = auditReportViewport(nodes, size);
+  if (!viewport) return null;
+  const [left, top, right, bottom] = viewport;
+  const x = Math.round((left + right) / 2);
+  const upper = Math.round(top + (bottom - top) * 0.15);
+  const lower = Math.round(bottom - (bottom - top) * 0.15);
+  return direction === 'up' ? [x, upper, x, lower] : [x, lower, x, upper];
+}
+
 // Routes reachable by deep link without parameters (see app/+native-intent.tsx).
 export const CRAWL_ROUTES = [
   '/browse', '/watchlist', '/market', '/tools', '/trends', '/search', '/banks', '/bank-behaviour', '/bank-rates',
@@ -945,6 +1000,18 @@ export class Explorer {
     sh(`input swipe ${x} ${y1} ${x} ${y2} 300`);
   }
 
+  swipeAuditReport(nodes, direction, deadline = Infinity) {
+    const coordinates = auditReportSwipeCoordinates(nodes, this.size, direction);
+    const remaining = deadline - Date.now();
+    if (!coordinates || remaining < 300) return false;
+    try {
+      sh(`input swipe ${coordinates.join(' ')} 300`, { timeout: Math.min(10000, remaining) });
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
   /** Prove an unchanged scroll was a boundary, then restore the captured position. */
   async verifyScrollEnd(direction) {
     try {
@@ -972,10 +1039,10 @@ export class Explorer {
   }
 
   /** One immediate capture with no settle wait, for screens that never stop changing. */
-  async snapshot(name, extra = {}) {
+  async snapshot(name, extra = {}, hierarchyDeadline = Infinity) {
     const index = String(this.steps.length + 1).padStart(3, '0');
     const slug = `${index}-${String(name).replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '').slice(0, 50).toLowerCase()}`;
-    const { nodes } = await dumpUi();
+    const { nodes } = await dumpUi(hierarchyDeadline);
     dismissSystemDialog(nodes);
     const keyboard = this.captureScreen(slug);
     const screen = summarize(nodes);
@@ -1096,14 +1163,14 @@ export class Explorer {
     let lastShot = 0;
     let url = null;
     let outcome = null;
-    let idleAtHome = 0;
-    let resultSwipes = null;
+    let scan = null;
     let lastCounter = null;
     let lastProgressAt = Date.now();
     const stallMs = 12 * 60000;
     while (Date.now() < deadline) {
-      await sleep(5000);
-      const { nodes } = await dumpUi();
+      await sleep(Math.min(5000, Math.max(0, deadline - Date.now())));
+      const { nodes } = await dumpUi(deadline);
+      if (Date.now() >= deadline) break;
       if (dismissSystemDialog(nodes)) continue;
       if (!appPid()) {
         outcome = 'app crashed';
@@ -1119,36 +1186,59 @@ export class Explorer {
       if (texts.some(t => /Audit runner failed/.test(t))) outcome = 'runner failed';
       if (texts.some(t => /Audit cancelled/.test(t))) outcome = 'cancelled';
       const uploading = texts.some(t => /^(Preparing|Uploading|Verifying)$/.test(t));
-      const failedUpload = texts.some(t => /Upload failed|Upload uncertain/.test(t));
-      const { counter, results } = auditScreenState(texts);
+      const uploadOutcome = texts.includes('Upload uncertain') ? 'result upload uncertain'
+        : texts.includes('Upload failed') ? 'result upload failed' : null;
+      const { viewport, home, running, counter, results } = auditReportScreenState(nodes, this.size);
       if (counter) {
-        if (counter !== lastCounter || resultSwipes !== null) lastProgressAt = Date.now();
+        if (counter !== lastCounter || scan) lastProgressAt = Date.now();
         lastCounter = counter;
-        resultSwipes = null;
+        scan = null;
       } else if (uploading) {
         lastProgressAt = Date.now();
       }
-      if (results && resultSwipes === null) {
-        resultSwipes = 0;
+      if (!scan && (results || (home && !running && Date.now() - t0 > 30000))) {
+        // The first post-run sample can be the idle controls or a report
+        // halfway down the page; in the latter case search upwards first.
+        scan = { direction: home ? 'down' : 'up', swipes: 0, changed: false, previousCapture: null, missingSince: null };
         lastProgressAt = Date.now();
       }
       if (Date.now() - lastShot > 60000) {
         lastShot = Date.now();
-        await this.snapshot(`audit ${Math.round((Date.now() - t0) / 60000)} min`, { auditElapsedMs: Date.now() - t0 });
+        await this.snapshot(`audit ${Math.round((Date.now() - t0) / 60000)} min`, { auditElapsedMs: Date.now() - t0 }, deadline);
       }
       if (url && !uploading) break;
       if (outcome) break;
-      if (resultSwipes !== null) {
-        if (failedUpload || resultSwipes >= 14 || Date.now() - lastProgressAt > stallMs) {
-          outcome = failedUpload ? 'result upload failed' : 'result export not found';
+      if (scan) {
+        if (!uploading && uploadOutcome) {
+          outcome = uploadOutcome;
           break;
         }
-        // Result coverage can be below the upload card. Search towards the top
-        // first, then down from the controls to find the verified link.
-        if (!uploading && texts.some(Boolean)) {
-          if (texts.includes('Last audit')) resultSwipes = Math.max(resultSwipes, 5);
-          this.swipe(resultSwipes < 5 ? 'up' : 'down', 0.7);
-          resultSwipes += 1;
+        if (Date.now() - lastProgressAt > stallMs) {
+          outcome = 'result report scan incomplete';
+          break;
+        }
+        if (uploading) continue;
+        if (viewport && scan.previousCapture !== null) {
+          scan.changed ||= fingerprint(nodes) !== scan.previousCapture;
+          scan.previousCapture = null;
+        }
+        if (home && scan.direction === 'up') {
+          scan = { direction: 'down', swipes: 0, changed: false, previousCapture: null, missingSince: null };
+        }
+        if (scan.swipes >= 14) {
+          outcome = scan.direction === 'down' && scan.changed ? 'result export not found' : 'result report scan incomplete';
+          break;
+        }
+        if (this.swipeAuditReport(nodes, scan.direction, deadline)) {
+          scan.previousCapture = fingerprint(nodes);
+          scan.swipes += 1;
+          scan.missingSince = null;
+        } else {
+          scan.missingSince ??= Date.now();
+          if (Date.now() - scan.missingSince > 60000) {
+            outcome = 'result report viewport unavailable';
+            break;
+          }
         }
         continue;
       }
@@ -1158,27 +1248,24 @@ export class Explorer {
         await this.cancelAudit();
         break;
       }
-      // A fast audit can complete before the first running counter is sampled.
-      const onAuditHome = texts.some(t => /App health audit/.test(t)) && texts.some(t => /Last audit/.test(t));
-      const runningNow = nodes.some(n => n.id === 'audit-start-live' && !n.enabled) || texts.some(t => /^(Loading|Running)/.test(t.trim()));
-      if (onAuditHome && !runningNow && Date.now() - t0 > 30000) {
-        idleAtHome += 1;
-        const hit = await this.scrollUntil({ contains: 'paste.' }, 10);
-        const candidate = hit ? (hit.text.match(/https:\/\/\S+/) || [])[0] : null;
-        if (candidate && !priorUrls.has(candidate)) url = candidate;
-        if (url) break;
-        if (failedUpload || idleAtHome > 6) break;
-        this.swipe('up', 0.9); this.swipe('up', 0.9);
-      }
     }
     const elapsedMs = Date.now() - t0;
-    const final = await this.snapshot('audit finished', { auditElapsedMs: elapsedMs, auditUrl: url, auditOutcome: outcome, error: url ? undefined : `no uploaded log URL (${outcome || 'timeout or upload failure'})` });
-    // Capture the result screen top to bottom.
-    this.swipe('up', 0.9); this.swipe('up', 0.9);
-    for (let i = 0; i < 12; i += 1) {
-      await this.snapshot(`audit result ${i + 1}`);
-      this.swipe('down', 0.7);
+    if (!url && !outcome && scan) outcome = 'result report scan incomplete';
+    const collectionDeadline = Date.now() + 120000;
+    const final = await this.snapshot('audit finished', { auditElapsedMs: elapsedMs, auditUrl: url, auditOutcome: outcome, error: url ? undefined : `no uploaded log URL (${outcome || 'timeout or upload failure'})` }, collectionDeadline);
+    // Capture the result screen top to bottom. Both the reset and capture
+    // hierarchy reads share a finite post-audit collection budget.
+    let reportNodes = final.nodes;
+    for (let i = 0; i < 14 && Date.now() < collectionDeadline && !auditReportScreenState(reportNodes, this.size).home; i += 1) {
+      if (!this.swipeAuditReport(reportNodes, 'up', collectionDeadline)) break;
       await sleep(400);
+      reportNodes = (await dumpUi(collectionDeadline)).nodes;
+    }
+    for (let i = 0; i < 12 && Date.now() < collectionDeadline && auditReportViewport(reportNodes, this.size); i += 1) {
+      const capture = await this.snapshot(`audit result ${i + 1}`, {}, collectionDeadline);
+      if (!this.swipeAuditReport(capture.nodes, 'down', collectionDeadline)) break;
+      await sleep(400);
+      reportNodes = capture.nodes;
     }
     const audit = { kind, url, outcome, elapsedMs, visibleOutcome: final.step.visible.slice(0, 20) };
     if (url) {
