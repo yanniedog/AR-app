@@ -1,0 +1,252 @@
+[
+ {
+  "label": "Navigate up",
+  "flags": "tap",
+  "at": [
+   56,
+   141
+  ]
+ },
+ {
+  "label": "Compare",
+  "at": [
+   234,
+   141
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   640,
+   141
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   899
+  ]
+ },
+ {
+  "label": "Comparison rate",
+  "at": [
+   360,
+   253
+  ]
+ },
+ {
+  "label": "6.00%",
+  "at": [
+   70,
+   313
+  ]
+ },
+ {
+  "label": "Gap · 15 bps",
+  "at": [
+   360,
+   313
+  ]
+ },
+ {
+  "label": "6.15%",
+  "at": [
+   650,
+   313
+  ]
+ },
+ {
+  "label": "Cairns bank · CLASSIC HOME LOAN VARIABLE 60-80 LVR PI · Comparison rate 6.00% · 1 / 2",
+  "flags": "tap",
+  "at": [
+   360,
+   445
+  ]
+ },
+ {
+  "label": "Cairns bank",
+  "at": [
+   68,
+   423
+  ]
+ },
+ {
+  "label": "1 · Cairns bank",
+  "at": [
+   324,
+   381
+  ]
+ },
+ {
+  "label": "CLASSIC HOME LOAN VARIABLE 60-80 LVR PI",
+  "at": [
+   324,
+   445
+  ]
+ },
+ {
+  "label": "6.00%",
+  "at": [
+   630,
+   396
+  ]
+ },
+ {
+  "label": "Lowest rate",
+  "at": [
+   616,
+   451
+  ]
+ },
+ {
+  "label": "MoveBank · Owner Occupier P&I No Offset Mortgage · Comparison rate 6.15% · 2 / 2",
+  "flags": "tap",
+  "at": [
+   360,
+   653
+  ]
+ },
+ {
+  "label": "MoveBank",
+  "at": [
+   68,
+   631
+  ]
+ },
+ {
+  "label": "2 · MoveBank",
+  "at": [
+   338,
+   589
+  ]
+ },
+ {
+  "label": "Owner Occupier P&I No Offset Mortgage",
+  "at": [
+   338,
+   653
+  ]
+ },
+ {
+  "label": "6.15%",
+  "at": [
+   630,
+   631
+  ]
+ },
+ {
+  "label": "Differences",
+  "at": [
+   360,
+   797
+  ]
+ },
+ {
+  "label": "Payable rate",
+  "at": [
+   360,
+   865
+  ]
+ },
+ {
+  "label": "1 · Cairns bank",
+  "at": [
+   192,
+   917
+  ]
+ },
+ {
+  "label": "6.79%",
+  "at": [
+   528,
+   917
+  ]
+ },
+ {
+  "label": "2 · MoveBank",
+  "at": [
+   192,
+   969
+  ]
+ },
+ {
+  "label": "6.29%",
+  "at": [
+   528,
+   969
+  ]
+ },
+ {
+  "label": "Listed LVR",
+  "at": [
+   360,
+   1046
+  ]
+ },
+ {
+  "label": "1 · Cairns bank",
+  "at": [
+   192,
+   1098
+  ]
+ },
+ {
+  "label": ">60.0%–80.0%",
+  "at": [
+   528,
+   1098
+  ]
+ },
+ {
+  "label": "2 · MoveBank",
+  "at": [
+   192,
+   1150
+  ]
+ },
+ {
+  "label": "≤80.0%",
+  "at": [
+   528,
+   1150
+  ]
+ },
+ {
+  "label": "Upfront fee",
+  "at": [
+   360,
+   1227
+  ]
+ },
+ {
+  "label": "1 · Cairns bank",
+  "at": [
+   192,
+   1279
+  ]
+ },
+ {
+  "label": "$100 · Conditional · $200",
+  "at": [
+   528,
+   1279
+  ]
+ },
+ {
+  "label": "2 · MoveBank",
+  "at": [
+   192,
+   1331
+  ]
+ },
+ {
+  "label": "$487 · Conditional · $132 · Conditional · $700 · Conditional · $375 · Conditional · $132 · Conditional · Unknown · Condi",
+  "at": [
+   528,
+   1451
+  ]
+ }
+]

@@ -1,0 +1,382 @@
+[
+ {
+  "label": "Market",
+  "at": [
+   360,
+   149
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   672,
+   149
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   803
+  ]
+ },
+ {
+  "label": "Cash rate",
+  "at": [
+   204,
+   289
+  ]
+ },
+ {
+  "label": "Next decision",
+  "at": [
+   516,
+   289
+  ]
+ },
+ {
+  "label": "4.85%",
+  "at": [
+   204,
+   357
+  ]
+ },
+ {
+  "label": "Unavailable",
+  "at": [
+   516,
+   357
+  ]
+ },
+ {
+  "label": "8 Dec 2026",
+  "at": [
+   204,
+   425
+  ]
+ },
+ {
+  "label": "4.85%",
+  "at": [
+   102,
+   481
+  ]
+ },
+ {
+  "label": "3.60%",
+  "at": [
+   102,
+   573
+  ]
+ },
+ {
+  "label": "Cash rate · Min 3.60% · Max 4.85%, 13 Aug 2025 · 3.60% → 8 Dec 2026 · +125.0 bps",
+  "id": "cash-rate-inspect",
+  "at": [
+   408,
+   527
+  ]
+ },
+ {
+  "label": "13 Aug 2025 · 3.60%",
+  "at": [
+   192,
+   625
+  ]
+ },
+ {
+  "label": "→ 8 Dec 2026 · +125.0 bps",
+  "at": [
+   234,
+   665
+  ]
+ },
+ {
+  "label": "Bank response",
+  "flags": "tap",
+  "at": [
+   192,
+   791
+  ]
+ },
+ {
+  "label": "Bank response",
+  "at": [
+   192,
+   791
+  ]
+ },
+ {
+  "label": "Bank behaviour",
+  "flags": "tap",
+  "at": [
+   528,
+   791
+  ]
+ },
+ {
+  "label": "Bank behaviour",
+  "at": [
+   528,
+   791
+  ]
+ },
+ {
+  "label": "Bank rates",
+  "flags": "tap",
+  "at": [
+   160,
+   904
+  ]
+ },
+ {
+  "label": "Bank rates",
+  "at": [
+   186,
+   905
+  ]
+ },
+ {
+  "label": "RBA",
+  "flags": "tap",
+  "at": [
+   384,
+   904
+  ]
+ },
+ {
+  "label": "RBA",
+  "at": [
+   411,
+   905
+  ]
+ },
+ {
+  "label": "Trends",
+  "flags": "tap",
+  "at": [
+   585,
+   904
+  ]
+ },
+ {
+  "label": "Trends",
+  "at": [
+   611,
+   905
+  ]
+ },
+ {
+  "label": "Home loans",
+  "flags": "tap,sel",
+  "at": [
+   139,
+   1016
+  ]
+ },
+ {
+  "label": "Home loans",
+  "at": [
+   138,
+   1016
+  ]
+ },
+ {
+  "label": "Savings",
+  "flags": "tap",
+  "at": [
+   360,
+   1016
+  ]
+ },
+ {
+  "label": "Savings",
+  "at": [
+   359,
+   1016
+  ]
+ },
+ {
+  "label": "Term deposits",
+  "flags": "tap",
+  "at": [
+   582,
+   1016
+  ]
+ },
+ {
+  "label": "Term deposits",
+  "at": [
+   582,
+   1016
+  ]
+ },
+ {
+  "label": "Hide 30-day movers",
+  "flags": "tap",
+  "at": [
+   360,
+   1177
+  ]
+ },
+ {
+  "label": "30-day movers",
+  "at": [
+   328,
+   1177
+  ]
+ },
+ {
+  "label": "Median · bps",
+  "at": [
+   360,
+   1277
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   1353
+  ]
+ },
+ {
+  "label": "Macquarie Bank Limited · −20.0 bps · 4 Dec 2026 · Median 6.64%",
+  "flags": "tap,sel",
+  "at": [
+   87,
+   1353
+  ]
+ },
+ {
+  "label": "−20.0",
+  "at": [
+   86,
+   1349
+  ]
+ },
+ {
+  "label": "Ubank · −9.0 bps · 17 Dec 2026 · Median 6.90%",
+  "flags": "tap",
+  "at": [
+   196,
+   1353
+  ]
+ },
+ {
+  "label": "−9.0",
+  "at": [
+   195,
+   1349
+  ]
+ },
+ {
+  "label": "Credit Union SA · −5.0 bps · 25 Nov 2026 · Median 7.39%",
+  "flags": "tap",
+  "at": [
+   306,
+   1353
+  ]
+ },
+ {
+  "label": "−5.0",
+  "at": [
+   305,
+   1349
+  ]
+ },
+ {
+  "label": "Northern Inland Credit Union Limited · +20.0 bps · 11 Dec 2026 · Median 6.59%",
+  "flags": "tap",
+  "at": [
+   415,
+   1353
+  ]
+ },
+ {
+  "label": "+20.0",
+  "at": [
+   415,
+   1349
+  ]
+ },
+ {
+  "label": "MoveBank · +10.0 bps · 2 Dec 2026 · Median 6.69%",
+  "flags": "tap",
+  "at": [
+   524,
+   1353
+  ]
+ },
+ {
+  "label": "+10.0",
+  "at": [
+   524,
+   1349
+  ]
+ },
+ {
+  "label": "Maitland Mutual Limited · +10.0 bps · 19 Nov 2026 · Median 6.64%",
+  "flags": "tap",
+  "at": [
+   634,
+   1353
+  ]
+ },
+ {
+  "label": "+10.0",
+  "at": [
+   634,
+   1349
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap,sel",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "sel",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]

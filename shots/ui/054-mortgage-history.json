@@ -1,0 +1,270 @@
+[
+ {
+  "label": "Navigate up",
+  "flags": "tap",
+  "at": [
+   56,
+   141
+  ]
+ },
+ {
+  "label": "Clear Path Variable Home Loan",
+  "at": [
+   318,
+   142
+  ]
+ },
+ {
+  "label": "Share",
+  "flags": "tap",
+  "at": [
+   540,
+   141
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   640,
+   141
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   795
+  ]
+ },
+ {
+  "label": "Leading advertised · All tiers · Conditional rate / Restricted",
+  "at": [
+   360,
+   315
+  ]
+ },
+ {
+  "label": "Clear Path Variable Home Loan · Home loans",
+  "at": [
+   360,
+   391
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   475
+  ]
+ },
+ {
+  "label": "30 days",
+  "flags": "tap,sel",
+  "at": [
+   105,
+   475
+  ]
+ },
+ {
+  "label": "30 days",
+  "flags": "sel",
+  "at": [
+   105,
+   475
+  ]
+ },
+ {
+  "label": "90 days",
+  "flags": "tap",
+  "at": [
+   266,
+   475
+  ]
+ },
+ {
+  "label": "90 days",
+  "at": [
+   266,
+   475
+  ]
+ },
+ {
+  "label": "1 year",
+  "flags": "tap",
+  "at": [
+   416,
+   475
+  ]
+ },
+ {
+  "label": "1 year",
+  "at": [
+   416,
+   475
+  ]
+ },
+ {
+  "label": "All",
+  "flags": "tap",
+  "at": [
+   541,
+   475
+  ]
+ },
+ {
+  "label": "All",
+  "at": [
+   541,
+   475
+  ]
+ },
+ {
+  "label": "Benchmarks · LVR ≥80.0%",
+  "flags": "tap,sel",
+  "at": [
+   217,
+   583
+  ]
+ },
+ {
+  "label": "Benchmarks · LVR ≥80.0%",
+  "at": [
+   217,
+   583
+  ]
+ },
+ {
+  "label": "Home loans · 30 days · 1 Observed · 17 Dec 2026 · Clear Path Variable Home Loan 6.79% · Selected rate · Min 5.94% · Medi",
+  "at": [
+   360,
+   857
+  ]
+ },
+ {
+  "label": "History",
+  "at": [
+   396,
+   849
+  ]
+ },
+ {
+  "label": "17 Dec 2026",
+  "at": [
+   360,
+   1099
+  ]
+ },
+ {
+  "label": "Previous date",
+  "flags": "tap",
+  "at": [
+   80,
+   1199
+  ]
+ },
+ {
+  "label": "6.79% · Selected rate",
+  "at": [
+   360,
+   1139
+  ]
+ },
+ {
+  "label": "Market rate range · 5.94% – 11.7%",
+  "at": [
+   360,
+   1179
+  ]
+ },
+ {
+  "label": "Market median · 7.34%",
+  "at": [
+   360,
+   1219
+  ]
+ },
+ {
+  "label": "Market mean · 7.77%",
+  "at": [
+   360,
+   1259
+  ]
+ },
+ {
+  "label": "Next date",
+  "flags": "tap,off",
+  "at": [
+   640,
+   1199
+  ]
+ },
+ {
+  "label": "RBA cash rate · 4.85%",
+  "at": [
+   360,
+   1299
+  ]
+ },
+ {
+  "label": "Product rate",
+  "at": [
+   165,
+   1355
+  ]
+ },
+ {
+  "label": "Market rate range",
+  "at": [
+   430,
+   1355
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap,sel",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]
