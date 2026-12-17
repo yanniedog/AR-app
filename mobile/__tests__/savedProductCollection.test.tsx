@@ -341,6 +341,10 @@ test('fresh Saved supports both planner actions and keeps switch edits when a sa
     expect(tree.root.findAllByProps({ accessibilityLabel: 'Saved bonus rates · 0' }).length).toBeGreaterThan(0);
     expect(button(tree, 'Browse rates')).toBeDefined();
     tap('saved-switch-costs');
+    // The default native ScrollView captures a chart press to blur the active input.
+    expect(tree.root.findByType('ScreenScrollView').props).toMatchObject({
+      keyboardShouldPersistTaps: 'handled', keyboardDismissMode: 'on-drag',
+    });
     const delay = () => tree.root.findAllByType(TextInput).find(n => n.props.accessibilityLabel === 'Days without interest')!;
     act(() => delay().props.onChangeText('3'));
     mockState.savedRates = refs;
