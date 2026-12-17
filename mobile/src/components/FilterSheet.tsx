@@ -233,11 +233,6 @@ function FilterSheetInner({
           <ScrollView ref={scrollRef} style={{ flex: 1 }} contentContainerStyle={{ padding: 16, gap: 24, paddingBottom: 16 }} keyboardShouldPersistTaps="handled">
             {/* Keep Availability in place while filter groups and counts arrive. */}
             {children}
-            {optionsPending ? <AppText variant="small" color="textMuted">{uiJoin('Filter', ' · ', 'Loading')}</AppText> : null}
-            {optionsError ? <View style={{ gap: 8 }}>
-              <AppText variant="small" color="textMuted">{uiJoin('Filter', ' · ', 'Unavailable')}</AppText>
-              <Button title="Retry" variant="secondary" onPress={onRetryOptions} />
-            </View> : null}
             {groupOptions.map(({ g, options }) => {
               return (
                 <View key={g.key}>
@@ -254,6 +249,12 @@ function FilterSheetInner({
                 </View>
               );
             })}
+
+            {optionsPending ? <AppText variant="small" color="textMuted">{uiJoin('Filter', ' · ', 'Loading')}</AppText> : null}
+            {optionsError ? <View style={{ gap: 8 }}>
+              <AppText variant="small" color="textMuted">{uiJoin('Filter', ' · ', 'Unavailable')}</AppText>
+              <Button title="Retry" variant="secondary" onPress={onRetryOptions} />
+            </View> : null}
 
             {accountFeatures.length ? (
               <View>
