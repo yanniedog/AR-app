@@ -55,7 +55,7 @@ export function AppText({
           // Fixed line heights clip glyphs at large accessibility text sizes.
           lineHeight: fontScale > 1 ? undefined : theme.lineHeight[variant],
           ...fontStyle(requestedWeight),
-          letterSpacing: 0,
+          letterSpacing: variant === 'rateHero' ? -0.65 : variant === 'h2' || variant === 'rate' ? -0.35 : 0,
         },
         (variant === 'rate' || variant === 'rateHero') && { fontVariant: ['tabular-nums'] },
         style,
@@ -236,7 +236,7 @@ export function Button({
           minHeight: 48,
           paddingHorizontal: 18,
           paddingVertical: 13,
-          borderRadius: theme.radius.sm,
+          borderRadius: variant === 'ghost' ? theme.radius.sm : theme.radius.lg,
           backgroundColor: bg,
           borderWidth: variant === 'secondary' ? 1 : 0,
           borderColor: theme.ledger.controlRule,

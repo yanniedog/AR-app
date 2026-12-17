@@ -79,22 +79,36 @@ function clippedByScroller(n, scrollers, app) {
     && app.some(o => o !== n && o.cls === n.cls && o.bounds[3] - o.bounds[1] > h + 2 && contains(c.bounds, o.bounds, 0)));
 }
 
-// Android clips both a chip and its text at the scroll edge. A same-kind chip
-// with a fully inset label establishes that the cut-off side normally has padding.
+// Android clips control and text bounds together at a horizontal scroll edge.
 function horizontallyClippedTarget(target, scrollers, app, nodes, minWidth) {
   if (!target.desc) return false;
   const [left, top, right, bottom] = target.bounds;
   return scrollers.some(scroller => {
     if (scroller.cls !== 'HorizontalScrollView' || !contains(scroller.bounds, target.bounds, 0)) return false;
     const edge = right === scroller.bounds[2] ? 2 : left === scroller.bounds[0] ? 0 : null;
-    if (edge == null || !nodes.some(n => n.pkg === target.pkg && n.cls === 'TextView' && n.text === target.desc
-      && n.bounds[edge] === target.bounds[edge] && n.bounds[1] >= top && n.bounds[3] <= bottom)) return false;
+    if (edge == null) return false;
+
+    // A calendar cell speaks more than its visible day number. Accept a short label
+    // only when Android has clipped its entire width and a sibling corroborates the inset.
+    const clippedText = nodes.find(n => n.pkg === target.pkg && n.cls === 'TextView' && n.text
+      && n.bounds[edge] === target.bounds[edge] && n.bounds[1] >= top && n.bounds[3] <= bottom
+      && (n.text === target.desc || (
+        n.bounds[2] <= n.bounds[0] && target.desc.startsWith(n.text + ' ')
+      )));
+    if (!clippedText) return false;
+    const fullLabel = clippedText.text === target.desc;
+
     return app.some(sibling => {
       const [x1, y1, x2, y2] = sibling.bounds;
       return sibling !== target && sibling.clickable && sibling.cls === target.cls && y1 === top && y2 === bottom
         && x2 - x1 >= minWidth && contains(scroller.bounds, sibling.bounds, 0)
-        && app.some(n => n.cls === 'TextView' && n.text === sibling.desc && contains(sibling.bounds, n.bounds, 0)
-          && (edge === 2 ? x2 - n.bounds[2] : n.bounds[0] - x1) > 2);
+        && app.some(n => {
+          if (n.cls !== 'TextView' || !n.text || !contains(sibling.bounds, n.bounds, 0)) return false;
+          const inset = edge === 2 ? x2 - n.bounds[2] : n.bounds[0] - x1;
+          if (fullLabel) return n.text === sibling.desc && inset > 2;
+          return sibling.desc?.startsWith(n.text + ' ') && n.bounds[1] === clippedText.bounds[1]
+            && n.bounds[3] === clippedText.bounds[3] && inset >= right - left;
+        });
     });
   });
 }

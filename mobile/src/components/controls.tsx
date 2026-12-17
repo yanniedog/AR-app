@@ -81,7 +81,9 @@ export function SegmentedControl<T extends string>({
       style={{
         flexDirection: 'row',
         flexWrap: 'wrap',
-        columnGap: 12,
+        backgroundColor: theme.colors.surfaceAlt,
+        borderRadius: 16,
+        columnGap: 4,
         rowGap: 4,
       }}
     >
@@ -108,14 +110,16 @@ export function SegmentedControl<T extends string>({
               alignItems: 'center',
               justifyContent: 'center',
               paddingVertical: 12,
-              borderBottomWidth: 2,
-              borderBottomColor: active ? theme.ledger.eucalyptus : 'transparent',
+              borderRadius: 15,
+              borderWidth: 1,
+              borderColor: active ? theme.colors.primary : 'transparent',
+              backgroundColor: active ? theme.colors.primaryMuted : 'transparent',
             }}
           >
             <AppText
               variant="small"
               weight={active ? '700' : '500'}
-              color={active ? 'text' : 'textMuted'}
+              color={active ? 'primary' : 'textMuted'}
               style={{ textAlign: 'center', maxWidth: '100%' }}
             >
               {opt.label}

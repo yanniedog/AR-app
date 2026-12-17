@@ -48,6 +48,9 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
+      - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
+        with:
+          packages: platform-tools
       - name: Build the candidate APK against the live publication
         working-directory: mobile
         env:
@@ -63,6 +66,7 @@ jobs:
             exit 1
           fi
           npm ci --omit=optional --no-audit --no-fund
+          node scripts/prepare-android-sdk.mjs build
           node scripts/ensure-firebase-config.mjs
           npx --no-install expo prebuild --platform android --no-install
           cd android
@@ -125,6 +129,11 @@ jobs:
           sudo udevadm trigger --name-match=kvm
       - name: Install native hierarchy reader
         run: python3 -m pip install --target "$RUNNER_TEMP/savings-census-python" uiautomator2==3.7.1
+      - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
+        with:
+          packages: platform-tools
+      - name: Prepare the candidate emulator image
+        run: node mobile/scripts/prepare-android-sdk.mjs upgrade
       - name: Read each published Savings tier from its visible Android text
         uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
         env:
@@ -184,6 +193,11 @@ jobs:
           jq -es 'all(.[]; type == "array" and length > 0)' release-session.json release-journeys.json >/dev/null
           jq -s '.[0] + .[1]' release-session.json release-journeys.json > release-walkthrough.json
           test -s release-walkthrough.json
+      - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
+        with:
+          packages: platform-tools
+      - name: Prepare the candidate emulator image
+        run: node mobile/scripts/prepare-android-sdk.mjs upgrade
       - uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
         env:
           MODE: session

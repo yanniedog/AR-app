@@ -34,6 +34,13 @@ export function IconAction({ icon, word, onPress, accessibilityLabel, accessibil
   const held = useRef(false);
   const bubble = useWordBubble(word);
   const glyph = <AppIcon name={icon} size={size} color={color ? theme.colors[color] : active ? theme.ledger.eucalyptusDeep : theme.colors.textMuted} />;
+  const counter = typeof badge === 'number' && Number.isFinite(badge) && badge > 0 ?
+    <View style={[{ minWidth: 16, paddingHorizontal: 3, borderRadius: 8, backgroundColor: theme.colors.primary },
+      !label && { position: 'absolute', right: 1, top: 0 }]}>
+      <AppText numberOfLines={1} style={{ fontSize: 10, lineHeight: 16, textAlign: 'center', color: theme.colors.onPrimary }}>
+        {uiCount(Math.trunc(badge))}
+      </AppText>
+    </View> : null;
   return <View ref={bubble.anchorRef} collapsable={false}>
     <PressFeedback testID={testID} accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? word}
@@ -44,13 +51,12 @@ export function IconAction({ icon, word, onPress, accessibilityLabel, accessibil
       onLayout={onLayout} style={{ ...style, minWidth: typeof style?.minWidth === 'number' ? Math.max(48, style.minWidth) : 48,
         minHeight: typeof style?.minHeight === 'number' ? Math.max(48, style.minHeight) : 48, alignItems: 'center', justifyContent: 'center',
         borderRadius: 12, overflow: 'hidden', backgroundColor: active ? theme.colors.primaryMuted : style?.backgroundColor,
-        opacity: disabled ? 0.45 : 1, ...(label ? { paddingHorizontal: 6, gap: 1 } : null) }}>
-      {glyph}
+        opacity: disabled ? 0.45 : 1, ...(label ? { paddingHorizontal: 1, gap: 1 } : null) }}>
+      {label && counter ? <View style={{ flexDirection: 'row', gap: 2, alignItems: 'center' }}>
+        {glyph}{counter}
+      </View> : glyph}
       {label ? <AppText variant="tiny" numberOfLines={1} color="textMuted" style={active && !color ? { color: theme.ledger.eucalyptusDeep } : undefined}>{label}</AppText> : null}
-      {typeof badge === 'number' && Number.isFinite(badge) && badge > 0 ? <View style={{ position: 'absolute', right: 1, top: 0,
-        minWidth: 16, paddingHorizontal: 3, borderRadius: 8, backgroundColor: theme.colors.primary }}>
-        <AppText numberOfLines={1} style={{ fontSize: 10, color: theme.colors.onPrimary }}>{uiCount(Math.trunc(badge))}</AppText>
-      </View> : null}
+      {!label ? counter : null}
     </PressFeedback>
     {bubble.overlay}
   </View>;

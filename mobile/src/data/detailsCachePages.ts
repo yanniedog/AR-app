@@ -1,6 +1,7 @@
 import * as FileSystem from 'expo-file-system/legacy';
 import type { DetailsPayload } from '../types';
 import { yieldToUi } from '../lib/yieldToUi';
+import { parseConditionPage } from './conditionPage';
 
 /** Native scans and authenticates the original bytes. The comma ending each
  * intermediate page is between complete product members. Parsing one page per
@@ -23,7 +24,7 @@ export async function readVerifiedDetailsPages(file: string, contentSha: string,
     const last = index === pages.length - 1;
     if (!last && !text.endsWith(',')) throw new Error('Invalid details page ending');
     const prefix = index === 0 ? '' : '{"products":{';
-    const parsed = JSON.parse(prefix + (last ? text : text.slice(0, -1) + '}}')) as DetailsPayload | { products: DetailsPayload['products'] };
+    const parsed = parseConditionPage(prefix + (last ? text : text.slice(0, -1) + '}}'));
     const keys = Object.keys(parsed.products);
     if (!keys.length) throw new Error('Empty split product page');
     if (!result) result = parsed as DetailsPayload;

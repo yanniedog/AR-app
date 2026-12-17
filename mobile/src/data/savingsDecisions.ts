@@ -22,7 +22,16 @@ function interest(principal: number, rate: number, days: number) {
 }
 
 export type SwitchInputs = Record<'balance' | 'current' | 'target' | 'open' | 'move' | 'switchFee' |
-  'close' | 'oldMonthly' | 'newMonthly' | 'lostDays', string>;
+  'close' | 'forfeit' | 'oldMonthly' | 'newMonthly' | 'lostDays', string>;
+
+/** Gross interest only, available before the fee inputs are complete. */
+export function grossDifference(values: Pick<SwitchInputs, 'balance' | 'current' | 'target'>) {
+  const balance = amountUnits(values.balance);
+  const current = amountUnits(values.current, 3, 100);
+  const target = amountUnits(values.target, 3, 100);
+  if (!balance || current == null || target == null) return null;
+  return { balance, current, target, keep: interest(balance, current, 365), move: interest(balance, target, 365) };
+}
 
 export function switchEstimate(values: SwitchInputs) {
   const balance = amountUnits(values.balance);
@@ -30,11 +39,14 @@ export function switchEstimate(values: SwitchInputs) {
   const target = amountUnits(values.target, 3, 100);
   const open = amountUnits(values.open), move = amountUnits(values.move);
   const change = amountUnits(values.switchFee), close = amountUnits(values.close);
+  // Bonus already earned on the outgoing balance before the comparison
+  // starts. Future missed months and settlement delay are separate.
+  const forfeit = amountUnits(values.forfeit);
   const from = amountUnits(values.oldMonthly), to = amountUnits(values.newMonthly);
   const lostDays = amountUnits(values.lostDays, 0, 365);
   if (!balance || current == null || target == null || open == null || move == null || change == null ||
-      close == null || from == null || to == null || lostDays == null) return null;
-  const once = open + move + change + close;
+      close == null || forfeit == null || from == null || to == null || lostDays == null) return null;
+  const once = open + move + change + close + forfeit;
   const keep = interest(balance, current, 365);
   const gross = interest(balance, target, 365) - keep;
   const lost = interest(balance, target, 365) - interest(balance, target, 365 - lostDays);
@@ -47,7 +59,17 @@ export function switchEstimate(values: SwitchInputs) {
   // Report sustained recovery at month ends, not a transient crossing.
   let recovery: number | null = null;
   for (let m = 12; m >= 1 && series[m]! >= 0; m--) recovery = m;
-  return { once, recurring, lost, gross, series, net: series[12]!, recovery };
+  // Smallest enterable annual rate that actually recovers all costs,
+  // using exactly the same final-cent rounding as the month-end trace.
+  const needed = keep + once + recurring;
+  let lo = 0, hi = 100_001;
+  while (lo < hi) {
+    const mid = Math.floor((lo + hi) / 2);
+    if (interest(balance, mid, 365 - lostDays) >= needed) hi = mid;
+    else lo = mid + 1;
+  }
+  return { once, recurring, lost, gross, series, net: series[12]!, recovery, headroom: gross - lost - recurring,
+    rateFloor: lo > 100_000 ? null : lo, current, target, components: [open, move, change, close, forfeit] };
 }
 
 /** Compare every possible placement of n missed reward months, without
@@ -109,31 +131,86 @@ export type RouteInputs = {
 
 function ymd(date: Date) { return date.toISOString().slice(0, 10); }
 
-function cycle(stops: BonusStop[], input: RouteInputs, start: Date) {
+const institutions = { gsb: 'gsb', boq: 'boq', me: 'boq', bcu: 'pn', pn: 'pn', geelong: 'geelong',
+  mystate: 'mystate', judo: 'judo' } as const satisfies Record<BonusBank, string>;
+
+// Each partition represents a different way to return the reserve between
+// accounts. Trip order doesn't affect the cost. Visit earlier cutoffs first.
+function partitions(stops: BonusStop[], visit: (trips: BonusStop[][]) => void) {
+  const trips: BonusStop[][] = [];
+  function add(i: number) {
+    if (i === stops.length) {
+      visit(trips);
+      return;
+    }
+    const stop = stops[i];
+    // A nominated-account-only saver cannot forward money to another bank.
+    if (stop.bank !== 'judo') {
+      for (const trip of trips) {
+        if (trip[0].bank === 'judo') continue;
+        trip.push(stop);
+        add(i + 1);
+        trip.pop();
+      }
+    }
+    trips.push([stop]);
+    add(i + 1);
+    trips.pop();
+  }
+  add(0);
+}
+
+function cycle(trips: BonusStop[][], input: RouteInputs, start: Date) {
   const y = start.getUTCFullYear(), m = start.getUTCMonth();
   const day = (d: number) => new Date(Date.UTC(y, m, d));
   const monthDays = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
-  const legs = stops.length + 1;
-  const cash = Math.max(...stops.map(stop => stop.minimum));
-  if (cash > input.reserve || cash > input.limit || 1 + input.days * legs > monthDays) return null;
-  const schedule = stops.map((stop, i) => {
-    const earningDays = new Date(Date.UTC(y, m + stop.lag + 1, 0)).getUTCDate();
-    return { ...stop, arrival: ymd(day(1 + input.days * (i + 1))),
-      deadline: ymd(day(monthDays - Number(stop.early))),
-      earning: ymd(new Date(Date.UTC(y, m + stop.lag, 1))),
-      gain: interest(stop.balance, stop.bonus, earningDays) };
+  let legs = 0, exposure = 0, cash = 0;
+  for (const trip of trips) {
+    const amount = Math.max(...trip.map(stop => stop.minimum));
+    if (amount > input.reserve || amount > input.limit) return null;
+    for (const stop of trip) {
+      if (stop.bank === 'judo' && (stop.balance < 100_000 || amount > 2_000_000)) return null;
+      if ((stop.bank === 'geelong' || stop.bank === 'mystate' || stop.bank === 'judo') &&
+          stop.balance + amount > stop.cap) return null;
+    }
+    // An outgoing MyState credit must first go via the linked account.
+    const moves = trip.length + 1 + Number(trip.some(stop => stop.bank === 'mystate'));
+    legs += moves;
+    if (1 + input.days * legs > monthDays) return null;
+    exposure += amount * moves * input.days;
+    cash = Math.max(cash, amount);
+  }
+  let leg = 0;
+  const settle = () => ymd(day(1 + input.days * ++leg));
+  const schedule = trips.flatMap(trip => {
+    const amount = Math.max(...trip.map(stop => stop.minimum));
+    return trip.map((stop, i) => {
+      const earningDays = new Date(Date.UTC(y, m + stop.lag + 1, 0)).getUTCDate();
+      const arrival = settle();
+      const via = stop.bank === 'mystate' ? settle() : undefined;
+      const returnOn = i === trip.length - 1 ? settle() : undefined;
+      return { ...stop, amount, arrival, via, returnOn,
+        deadline: ymd(day(monthDays - Number(stop.early))),
+        earning: ymd(new Date(Date.UTC(y, m + stop.lag, 1))),
+        gain: interest(stop.balance, stop.bonus, earningDays) };
+    });
   });
   const fees = legs * input.fee;
-  const costs = stops.reduce((sum, account) => sum + account.costs, 0);
-  const lost = interest(cash, input.reserveRate, input.days * legs);
+  const costs = schedule.reduce((sum, account) => sum + account.costs, 0);
+  // Round only the total opportunity cost. Multiplying the whole cent-day
+  // exposure by the rate first could exceed Number.MAX_SAFE_INTEGER.
+  const divisor = 36_500_000;
+  const lost = Math.floor(exposure / divisor) * input.reserveRate +
+    Math.round((exposure % divisor) * input.reserveRate / divisor);
   const gross = schedule.reduce((sum, account) => sum + account.gain, 0);
-  return { cash, legs, schedule, out: ymd(start), back: ymd(day(1 + input.days * legs)),
+  return { cash, legs, trips: trips.length, schedule, out: ymd(start), back: ymd(day(1 + input.days * legs)),
+    spareDays: monthDays - 1 - input.days * legs,
     fees, costs, lost, gross, net: gross - fees - costs - lost };
 }
 
 const bounded = (n: number, max: number, min = 0) => Number.isSafeInteger(n) && n >= min && n <= max;
 
-/** Compare every subset for a single pass of a constant reserve, including
+/** Compare every subset and split into settled trips, including
  * staying put. Only distinct external institutions, one opportunity per
  * customer per issuer. Earliest cutoffs first, full settlement between legs.
  * This optimises the modelled route, not arbitrary transfers or bank approval. */
@@ -144,28 +221,38 @@ export function bestCycle(stops: BonusStop[], input: RouteInputs, asOf: string) 
       !bounded(input.fee, 1e10) || !bounded(input.days, 31, 1) ||
       !bounded(input.reserveRate, 100000) || stops.length > 10) return null;
   const start = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth() + 1, 1));
-  const eligible = stops.filter(s => s.confirmed && s.bank && s.key &&
+  const eligible = stops.filter(s => s.confirmed === true && Object.prototype.hasOwnProperty.call(institutions, s.bank) && s.key &&
     bounded(s.cap, 1e10, 1) && bounded(s.balance, s.cap, 100) &&
     bounded(s.minimum, 1e10, 1) && bounded(s.bonus, 100000, 1) && bounded(s.costs, 1e10) &&
     (s.lag === 0 || s.lag === 1) && typeof s.early === 'boolean');
   type Route = NonNullable<ReturnType<typeof cycle>>;
   const byLegs = new Map<number, Route>();
-  for (let mask = 1; mask < 2 ** eligible.length; mask++) {
-    const subset = eligible.filter((_, i) => mask & (1 << i));
-    // BCU and P&N are two divisions of Police & Nurses Limited.
-    if (new Set(subset.map(s => s.bank === 'bcu' ? 'pn' : s.bank)).size !== subset.length ||
-        new Set(subset.map(s => s.key)).size !== subset.length) continue;
-    subset.sort((a, b) => Number(b.early) - Number(a.early) || a.key.localeCompare(b.key));
-    const result = cycle(subset, input, start);
-    if (!result) continue;
+  let widest: Route | null = null;
+  const rank = (result: Route) => {
+    // A via account can make a shorter list cost as many transfers as a
+    // longer one. Compute coverage over all subsets, before grouping by effort.
+    if (result.net > 0 && (!widest || result.schedule.length > widest.schedule.length ||
+        (result.schedule.length === widest.schedule.length &&
+          (result.net > widest.net || (result.net === widest.net && result.legs < widest.legs))))) widest = result;
     const previous = byLegs.get(result.legs);
     if (!previous || result.net > previous.net || (result.net === previous.net && result.cash < previous.cash)) {
       byLegs.set(result.legs, result);
     }
+  };
+  for (let mask = 1; mask < 2 ** eligible.length; mask++) {
+    const subset = eligible.filter((_, i) => mask & (1 << i));
+    // Keep ME with BOQ and BCU with P&N for the one-issuer limit.
+    if (new Set(subset.map(s => institutions[s.bank])).size !== subset.length ||
+        new Set(subset.map(s => s.key)).size !== subset.length) continue;
+    subset.sort((a, b) => Number(b.early) - Number(a.early) || a.key.localeCompare(b.key));
+    partitions(subset, trips => {
+      const result = cycle(trips, input, start);
+      if (result) rank(result);
+    });
   }
   // The best result at each level of effort. Ties across levels retain
   // the shorter plan. An infeasible length has no entry, even at zero.
   const alternatives = [...byLegs.values()].sort((a, b) => a.legs - b.legs);
   const best = alternatives.reduce<Route | null>((top, r) => !top || r.net > top.net ? r : top, null);
-  return { eligible: eligible.length, best, keep: !best || best.net <= 0, alternatives };
+  return { eligible: eligible.length, best, widest: widest as Route | null, keep: !best || best.net <= 0, alternatives };
 }

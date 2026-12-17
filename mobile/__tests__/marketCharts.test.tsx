@@ -1,5 +1,5 @@
 import React from 'react';
-import { StyleSheet } from 'react-native';
+import { Animated, StyleSheet } from 'react-native';
 import TestRenderer, { act } from 'react-test-renderer';
 import { cashRateSteps, MovementMix, MoverChart } from '../src/components/market/MarketCharts';
 import { RateDistribution, RatePreview, RatePreviewSlot, rateBands } from '../src/components/rates/RateDistribution';
@@ -109,6 +109,28 @@ test('a mortgage comparison distribution excludes fallbacks and unverified quote
     act(() => targets()[4].props.onPress());
     expect(targets().every((button: any) => !button.props.accessibilityState.selected)).toBe(true);
   } finally { act(() => tree.unmount()); }
+});
+
+test('a settled search replaces the preview immediately without replaying an entrance animation', () => {
+  const rows = [{ rate: '0.01' }, { rate: '0.02' }, { rate: '0.04' }] as RateRow[];
+  const props = { section: 'Savings', mortgage: 'comparison', deposit: 'base', unverified: new WeakSet<RateRow>(), onPress: jest.fn() } as const;
+  const timing = jest.spyOn(Animated, 'timing');
+  let tree: any;
+  try {
+    act(() => { tree = TestRenderer.create(<RatePreview {...props} rows={rows} />); });
+    expect(tree.root.findByType(TouchTarget).props.accessibilityLabel).toContain('3 rates');
+    // Pending queries withhold the prior population while the keyboard animates.
+    act(() => tree.update(null));
+    timing.mockClear();
+    act(() => tree.update(<RatePreview {...props} rows={rows.slice(1)} />));
+    expect(tree.root.findByType(TouchTarget).props.accessibilityLabel).toContain('2 rates');
+    const bars = tree.root.findByProps({ testID: 'rate-preview-bars' });
+    expect(bars.props.children.map((bar: any) => bar.props.style.height)).toEqual([30, ...Array(10).fill(0), 30]);
+    expect(timing).not.toHaveBeenCalled();
+  } finally {
+    timing.mockRestore();
+    act(() => tree?.unmount());
+  }
 });
 
 test.each([[360, 1, 94], [360, 2, 214], [300, 2, 294]])(

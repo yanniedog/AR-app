@@ -94,6 +94,21 @@ function measureMarket(tree: MarketTestRenderer) {
   });
 }
 
+test('a sparse quiet week shows partial coverage without asserting no banks moved', async () => {
+  readyCalendarState();
+  const ready = jest.spyOn(navigationReady, 'useNavigationContentReady').mockReturnValue(true);
+  const projection = jest.spyOn(bankData, 'filterBankInsightsForSuitabilityCooperatively').mockImplementation(async payload => payload ?? null);
+  let tree: any;
+  await act(async () => { tree = TestRenderer.create(<Market />); });
+  try {
+    const summary = tree.root.findByProps({ testID: 'market-pulse' }).props.children;
+    expect(summary).toContain('Last 7 days');
+    expect(summary).toContain('Partial');
+    expect(summary).toContain('Unavailable');
+    expect(summary).not.toContain('0 banks');
+  } finally { act(() => tree.unmount()); ready.mockRestore(); projection.mockRestore(); }
+});
+
 test('layout and focus-style renders preserve the movement feed, while changing section updates it', async () => {
   readyCalendarState();
   const ready = jest.spyOn(navigationReady, 'useNavigationContentReady').mockReturnValue(true);
