@@ -12,6 +12,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Alert, Pressable, ScrollView, View } from 'react-native';
 
 import { EmptyState, ScreenSkeleton } from '../../src/components/feedback';
+import { RateImpact } from '../../src/components/viz/RateImpact';
 import { ProductCard } from '../../src/components/ProductCard';
 import { Screen, ScreenScrollView } from '../../src/components/Screen';
 import { UndoSnackbar } from '../../src/components/Snackbar';
@@ -32,6 +33,7 @@ import {
 } from '../../src/data/profile';
 import {
   makeSavedRateRef,
+  savedRateId,
   resolveSavedRates,
   unresolvedSavedRateRefs,
   type ResolvedSavedRate,
@@ -54,6 +56,7 @@ import { useSuitabilityRevision } from '../../src/hooks/useSuitabilityRevision';
 import { useUndoSnackbar } from '../../src/hooks/useUndoSnackbar';
 import { useUserRateScenario } from '../../src/hooks/useUserRateScenario';
 import { openCompare, openProduct } from '../../src/lib/nav';
+import { OpaquePerformanceAuditRenderRevision } from '../../src/lib/performanceAuditReadiness';
 import { scheduleAfterInteractions } from '../../src/lib/yieldToUi';
 import {
   auditActionString,
@@ -62,6 +65,7 @@ import {
 import { useTheme } from '../../src/theme/ThemeProvider';
 import type { RateRow, SectionKey } from '../../src/types';
 import { savedEmptyState } from '../../src/lib/savedEmptyState';
+import { canonicalSavedAuditToken } from '../../src/lib/savedAuditSelection';
 
 function savedComparisonToken({ ref, row }: ResolvedSavedRate): string | null {
   if (ref.scope !== 'rate') return null;
@@ -89,11 +93,12 @@ function unavailableRefTitle(ref: SavedRateRef): UiCopy {
 
 const ADD_SECTION_OPTIONS = SECTION_ORDER.map(value => ({ value, label: uiSectionName(value, true) }));
 
-function AddMyRate({ initial, onAdd }: { initial: SectionKey; onAdd: (section: SectionKey) => void }) {
+function AddMyRate({ initial, onAdd, illustrate }: { initial: SectionKey; onAdd: (section: SectionKey) => void; illustrate?: boolean }) {
   const [section, setSection] = useState<SectionKey>(initial);
   return (
     <View style={{ gap: 8 }}>
       <SegmentedControl options={ADD_SECTION_OPTIONS} value={section} onChange={setSection} />
+      {illustrate ? <RateImpact section={section} /> : null}
       <Button title="Add my rate" onPress={() => onAdd(section)} />
     </View>
   );
@@ -114,6 +119,7 @@ let auditSavedFixtureSnapshot: {
   favorites: string[];
   writeRevision: number;
 } | null = null;
+let auditSavedFixtureAliases = new Map<string, string>();
 
 const EMPTY_POSITION_ROWS: RateRow[] = [];
 
@@ -173,15 +179,25 @@ export default function MyRates() {
     () => ({ core, details, manifest, coreIntegrity }),
     [core, coreIntegrity, details, manifest],
   );
-  const comparisonTokens = useMemo(() => new Set(items.flatMap(item => {
+  const eligibleComparisonToken = useCallback((item: ResolvedSavedRate): string | null => {
     const token = savedComparisonToken(item);
-    if (!token) return [];
-    if (item.section === 'Mortgage') return [token];
+    if (!token) return null;
+    if (item.section === 'Mortgage') return token;
     const balance = item.section === 'TD' ? termDepositBalance : savingsBalance;
-    if (!depositInputValid[item.section]) return [];
+    if (!depositInputValid[item.section]) return null;
     return balance === null || depositBalanceFitsListedTier(item.row, balance, item.section, rateConditionContext)
-      ? [token] : [];
-  })), [depositInputValid, items, rateConditionContext, savingsBalance, termDepositBalance]);
+      ? token : null;
+  }, [depositInputValid, rateConditionContext, savingsBalance, termDepositBalance]);
+  const comparisonTokens = useMemo(() => new Set(items.flatMap(item => {
+    const token = eligibleComparisonToken(item);
+    return token ? [token] : [];
+  })), [eligibleComparisonToken, items]);
+  // Comparison mode intentionally omits product-only and ineligible saves.
+  // The rendered list and its audit denominator must use the same membership.
+  const visibleItems = useMemo(() => selectMode ? items.filter(item => {
+    const token = savedComparisonToken(item);
+    return token !== null && comparisonTokens.has(token);
+  }) : items, [comparisonTokens, items, selectMode]);
   const activeSelection = useMemo(() => selected.filter(token => comparisonTokens.has(token)), [comparisonTokens, selected]);
   useEffect(() => {
     setSelected(current => current.every(token => comparisonTokens.has(token))
@@ -391,23 +407,24 @@ export default function MyRates() {
     setSelectMode((value) => !value);
     setSelected([]);
   }, []);
-  const toggleSelection = useCallback((token: string) => {
-    if (!core || !comparisonTokens.has(token)) return;
+  const toggleSelection = useCallback((token: string, showAlert = true) => {
+    if (!core || !comparisonTokens.has(token)) return 'unavailable' as const;
     const update = toggleCompareSelection(publicComparisonCoreForSelections(core, publicCatalogue,
       section => publicRateScenario(section, scenario, profileFilters), [...activeSelection, token]), activeSelection, token);
     if (update.rejection === 'limit_reached') {
-      Alert.alert('Maximum 4 rates');
-      return;
+      if (showAlert) Alert.alert('Maximum 4 rates');
+      return update.rejection;
     }
     if (update.rejection === 'category_mismatch') {
-      Alert.alert('Mixed rate categories');
-      return;
+      if (showAlert) Alert.alert('Mixed rate categories');
+      return update.rejection;
     }
     if (update.rejection === 'unavailable') {
-      Alert.alert('Rate unavailable');
-      return;
+      if (showAlert) Alert.alert('Rate unavailable');
+      return update.rejection;
     }
     setSelected(update.tokens);
+    return null;
   }, [activeSelection, comparisonTokens, core, publicCatalogue, scenario, profileFilters]);
   const findExactRow = useCallback((token: string): RateRow | null => {
     if (!core) return null;
@@ -417,9 +434,26 @@ export default function MyRates() {
   }, [core, publicCatalogue, scenario, profileFilters]);
   const ensureExactPair = useCallback((...args: unknown[]) => {
     const tokens = auditActionStrings(args, 'selectionTokens');
-    const rows = mandatoryEligibleRows(tokens.map(findExactRow).filter((row): row is RateRow => row != null));
-    if (rows.length < 2 || rows.length !== tokens.length) {
+    const canonical = tokens.map(token => canonicalSavedAuditToken(core, publicCatalogue, token));
+    if (!core || canonical.length !== 2 || canonical.some(token => token === null) || new Set(canonical).size !== 2) {
       return { unavailableReason: 'The selected exact comparison pair is absent from the eligible current catalogue' };
+    }
+    const rows = mandatoryEligibleRows(canonical.map(token => findExactRow(token!)).filter((row): row is RateRow => row != null));
+    if (rows.length !== 2 ||
+      rows.some(row => row.exact_alert_eligible === false || (!row.public_offer_id && !Number.isInteger(row.rate_index)))) {
+      return { unavailableReason: 'The selected exact comparison pair is absent from the eligible current catalogue' };
+    }
+    const additions = rows.map(row => makeSavedRateRef(row, 'rate'));
+    // Validate what this device will actually resolve and render before
+    // changing Saved. A product-only or out-of-balance fixture must not claim
+    // to provide the two exact controls required by the following journey.
+    const resolved = resolveSavedRates(core, additions, publicCatalogue,
+      section => publicRateScenario(section, scenario, profileFilters));
+    const comparable = resolved.map(eligibleComparisonToken);
+    if (resolved.length !== 2 || resolved[0].section !== resolved[1].section ||
+      mandatoryEligibleRows(resolved.map(item => item.row)).length !== 2 ||
+      !canonical.every(token => comparable.includes(token))) {
+      return { unavailableReason: 'The selected exact comparison pair is not available in Saved under the current criteria' };
     }
     auditSavedFixtureSnapshot ??= {
       savedRates: JSON.parse(JSON.stringify(useStore.getState().savedRates)) as SavedRateRef[],
@@ -427,13 +461,15 @@ export default function MyRates() {
       favorites: [...useStore.getState().favorites],
       writeRevision: getTrackedRatesWriteRevision(),
     };
+    // The prepared plan can still address a source-index Saved ID. Scope the
+    // exact equivalence to this validated fixture, not ordinary Saved entries.
+    auditSavedFixtureAliases = new Map(tokens.flatMap((token, index) => {
+      const legacy = /^(\d+)#([\s\S]+)$/.exec(token);
+      return legacy ? [[savedRateId(legacy[2], Number(legacy[1]), 'rate'), additions[index].id] as const] : [];
+    }));
     useStore.setState((state) => {
       const fixtureKeys = new Set(rows.map((row) => row.product_key));
       const retained = state.savedRates.filter((ref) => !fixtureKeys.has(ref.productKey));
-      const additions = rows.map((row) => makeSavedRateRef(
-        row,
-        row.public_offer_id || Number.isInteger(row.rate_index) ? 'rate' : 'product',
-      ));
       const next = [...retained, ...additions];
       return {
         savedRates: next,
@@ -445,7 +481,7 @@ export default function MyRates() {
     // store state. User-entered dates stay in SecureStore; the run's durable
     // rollback journal restores the real Saved state even after interruption.
     return { fixtureReady: true, selectionTokens: tokens };
-  }, [findExactRow]);
+  }, [core, eligibleComparisonToken, findExactRow, profileFilters, publicCatalogue, scenario]);
   const restoreSavedFixture = useCallback(() => {
     const snapshot = auditSavedFixtureSnapshot;
     if (!snapshot) return;
@@ -455,6 +491,7 @@ export default function MyRates() {
       favorites: [...snapshot.favorites],
     });
     auditSavedFixtureSnapshot = null;
+    auditSavedFixtureAliases = new Map();
     setSelectMode(false);
     setSelected([]);
     // A Saved edit may have queued a write while the fixture was active.
@@ -463,15 +500,33 @@ export default function MyRates() {
       return queueTrackedRatesSecureSave(snapshot.trackedRates);
     }
   }, []);
+  const enterAuditCompareMode = useCallback(() => {
+    if (comparisonTokens.size < 2) {
+      return { unavailableReason: 'Fewer than two comparable saved rates are available' };
+    }
+    if (!selectMode) toggleCompareMode();
+    return { selectionModeBefore: selectMode, requestedSelectionMode: true };
+  }, [comparisonTokens, selectMode, toggleCompareMode]);
   const selectAuditToken = useCallback((...args: unknown[]) => {
-    const token = auditActionString(args, 'selectionToken');
-    if (token) toggleSelection(token);
-  }, [toggleSelection]);
+    const requestedToken = auditActionString(args, 'selectionToken');
+    const token = canonicalSavedAuditToken(core, publicCatalogue, requestedToken);
+    if (!selectMode || !token || !comparisonTokens.has(token)) {
+      return { unavailableReason: 'The exact saved rate is not available in comparison selection' };
+    }
+    const selectedBefore = activeSelection.includes(token);
+    if (!selectedBefore) {
+      const rejection = toggleSelection(token, false);
+      if (rejection) return { unavailableReason: 'Saved comparison selection rejected: ' + rejection };
+    }
+    return { selectionModeBefore: selectMode, selectionToken: requestedToken, resolvedSelectionToken: token, selectedBefore };
+  }, [activeSelection, comparisonTokens, core, publicCatalogue, selectMode, toggleSelection]);
   const openSelectedCompare = useCallback(() => {
-    if (activeSelection.length < 2) return undefined;
+    if (!selectMode || activeSelection.length < 2) {
+      return { unavailableReason: 'Fewer than two exact saved rates are selected' };
+    }
     openCompare(activeSelection);
     return { expectedPath: '/compare' };
-  }, [activeSelection]);
+  }, [activeSelection, selectMode]);
   const coreRevision = core ? `${core.run_date}:${coreSha}` : null;
   const [focusSection, setFocusSection] = useState<SectionKey | null>(null);
   const groups = useMemo(() => SECTION_ORDER.map(section => ({
@@ -479,14 +534,20 @@ export default function MyRates() {
   })).filter(group => group.count > 0), [items]);
   const showMix = !selectMode && groups.length > 1;
   const activeGroup = showMix && groups.some(group => group.section === focusSection) ? focusSection : null;
-  const displayedItems = useMemo(() => activeGroup ? items.filter(item => item.section === activeGroup) : items,
-    [items, activeGroup]);
-  const savedRenderRevision = `${coreRevision ?? 'none'}:${positions.length}:${items.length}:${activeGroup ? SECTION_ORDER.indexOf(activeGroup) + 1 : 0}:${unavailableRefs.length}:${subscriptions.length}`;
+  const displayedItems = useMemo(() => activeGroup ? items.filter(item => item.section === activeGroup) : visibleItems,
+    [items, visibleItems, activeGroup]);
+  const savedRenderTracker = useRef(new OpaquePerformanceAuditRenderRevision());
+  // Selection changes are real rendered state changes even when the number
+  // of saved rows is unchanged. Keep saved identities private in the tracker.
+  const savedRenderRevision = savedRenderTracker.current.update([coreRevision,
+    positions.length, displayedItems.map(({ ref }) => ref.id), unavailableRefs.map(ref => ref.id),
+    subscriptions.length, selectMode, activeSelection]);
   const savedLogoIds = useMemo(
     () => displayedItems.map(({ ref }) => `saved:${ref.id}`),
     [displayedItems],
   );
-  const savedLogos = useLogoReadiness(savedRenderRevision, savedLogoIds);
+  // Selection-only changes do not invalidate already measured logo identities.
+  const savedLogos = useLogoReadiness(JSON.stringify([coreRevision, savedLogoIds]), savedLogoIds);
   const openSavedProduct = useCallback(({ ref, row }: ResolvedSavedRate) => {
     if (ref.scope === 'product') openProduct(row.product_key);
     else if (row.public_programme_id) openProduct(row.product_key, row.rate_index, row.public_programme_id);
@@ -496,7 +557,8 @@ export default function MyRates() {
   const openSavedProductForAudit = useCallback((...args: unknown[]) => {
     if (selectMode) return { unavailableReason: 'Saved product is unavailable during comparison selection' };
     const id = auditActionString(args, 'savedId');
-    const item = id ? displayedItems.find(value => value.ref.id === id) : displayedItems[0];
+    const exactId = id ? auditSavedFixtureAliases.get(id) ?? id : null;
+    const item = exactId ? displayedItems.find(value => value.ref.id === exactId) : displayedItems[0];
     if (!item) return { unavailableReason: 'Selected saved rate is unavailable' };
     return openSavedProduct(item);
   }, [displayedItems, openSavedProduct, selectMode]);
@@ -504,12 +566,12 @@ export default function MyRates() {
     'saved.open': () => undefined,
     'saved.product.open': openSavedProductForAudit,
     'saved.fixture.ensure-exact-pair': ensureExactPair,
-    'saved.compare.mode': toggleCompareMode,
+    'saved.compare.mode': enterAuditCompareMode,
     'saved.compare.select.0': selectAuditToken,
     'saved.compare.select.1': selectAuditToken,
     'saved.compare.open': openSelectedCompare,
     'saved.fixture.restore': restoreSavedFixture,
-  }), [openSavedProductForAudit, ensureExactPair, openSelectedCompare, restoreSavedFixture, selectAuditToken, toggleCompareMode]);
+  }), [openSavedProductForAudit, ensureExactPair, openSelectedCompare, restoreSavedFixture, selectAuditToken, enterAuditCompareMode]);
   usePerformanceAuditSurface({
     id: 'saved.list',
     routeKey: '/watchlist',
@@ -530,7 +592,7 @@ export default function MyRates() {
         id: 'saved.items',
         kind: 'list',
         status: core && contentReady ? 'ready' : 'pending',
-        expectedCount: activeGroup ? groups.find(group => group.section === activeGroup)?.count ?? 0 : items.length,
+        expectedCount: activeGroup ? groups.find(group => group.section === activeGroup)?.count ?? 0 : visibleItems.length,
         actualCount: displayedItems.length,
       },
       {
@@ -596,7 +658,7 @@ export default function MyRates() {
             current={positions.find(p => p.section === 'Savings')?.currentRate} load={() => void ensureDetails({ force: true })} />
         </View>
         {emptyState ? <View style={{ gap: 12 }}>
-          <EmptyState icon="star-outline" title={uiLabel(emptyState === 'unavailable'
+          <EmptyState compact icon="star-outline" title={uiLabel(emptyState === 'unavailable'
             ? 'Saved rate unavailable' : emptyState === 'hiddenByProfile' ? 'Hidden by profile' : 'No saved rates')} />
           {emptyState === 'unavailable' ? (
             <Button
@@ -608,7 +670,7 @@ export default function MyRates() {
           {emptyState === 'hiddenByProfile' ? (
             <Button title="Edit profile" variant="secondary" onPress={() => router.push('/profile')} />
           ) : null}
-          <AddMyRate initial={activeSection} onAdd={openRateEditor} />
+          <AddMyRate initial={activeSection} onAdd={openRateEditor} illustrate={!savedRates.length} />
           <Button title="Browse rates" variant="secondary" onPress={() => router.push('/(tabs)/browse')} />
         </View> : <>
         {profileDetailsPending && !detailsLoading ? (
@@ -694,8 +756,8 @@ export default function MyRates() {
               accessibilityState={{ selected: active }} onPress={() => setFocusSection(active ? null : section)}
               style={{ flex: 1, borderRadius: 10, justifyContent: 'flex-end',
                 backgroundColor: active ? theme.colors.primaryMuted : theme.colors.surfaceAlt }}
-              contentStyle={{ alignSelf: 'stretch', gap: 6, padding: 8 }}>
-              <AppText variant="tiny" weight="700">{label}</AppText>
+              contentStyle={{ alignSelf: 'stretch', alignItems: 'stretch', gap: 6, padding: 8 }}>
+              <AppText variant="tiny" weight="700" style={{ textAlign: 'center' }}>{label}</AppText>
               <View style={{ height: 6, borderRadius: 3, backgroundColor: theme.colors.border }}>
                 <View style={{ height: 6, borderRadius: 3, backgroundColor: theme.colors.primary, width: `${100 * count / items.length}%` }} />
               </View>
@@ -726,10 +788,7 @@ export default function MyRates() {
           </Card>
         ) : null}
         {SECTION_ORDER.map((groupSection) => {
-          const sectionItems = displayedItems.filter(item => {
-            const token = savedComparisonToken(item);
-            return item.section === groupSection && (!selectMode || token !== null && comparisonTokens.has(token));
-          });
+          const sectionItems = displayedItems.filter(item => item.section === groupSection);
           if (!sectionItems.length) return null;
           return (
             <View key={groupSection} style={{ gap: 8 }}>

@@ -4,7 +4,8 @@ import { strFromU8 } from 'fflate';
 import { parseDatesIndex } from '../data/historyDaily';
 import { gunzipCooperatively } from '../data/payload';
 import { inflatePayloadOffThread } from '../data/payloadInflation';
-import { normalizeCoreWithIntegrity, sealCoreHistoryAsync } from '../data/sectionIntegrity';
+import { normalizePublishedCore } from '../data/publishedLoadingCorrections';
+import { sealCoreHistoryAsync } from '../data/sectionIntegrity';
 import { parseJsonHeavy, yieldToUi } from './yieldToUi';
 import type { CorePayload, DetailsPayload, Manifest, ManifestFile } from '../types';
 import type { AppHealthDataSnapshot, AppHealthSourceContract } from './appHealth';
@@ -145,7 +146,7 @@ export async function readLiveAppHealthSnapshot(options: {
   const coreRaw = await fetchVerifiedAsset<CorePayload>(coreFile, 'Core asset', onProgress, signal);
   await sealCoreHistoryAsync(coreRaw, () => yieldToUi(0));
   await onProgress?.('core:history-sealed');
-  const coreResult = normalizeCoreWithIntegrity(coreRaw, { coreSha256: coreFile.sha256 });
+  const coreResult = normalizePublishedCore(coreRaw, { coreSha256: coreFile.sha256 });
   await onProgress?.('core:normalized');
   const details = await fetchVerifiedAsset<DetailsPayload>(
     detailsFile,

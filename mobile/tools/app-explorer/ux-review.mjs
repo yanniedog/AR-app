@@ -222,6 +222,8 @@ export async function reviewRun(dir, { sample } = {}) {
   }
   let contrastMeasured = 0;
   let keyboardMeasurementGaps = 0;
+  let changedHierarchies = 0;
+  let unverifiedHierarchies = 0;
   let unreadableScreenshots = 0;
   const findings = [];
   const perScreen = [];
@@ -238,7 +240,9 @@ export async function reviewRun(dir, { sample } = {}) {
     const measuredKeyboard = s.step.keyboardMeasurement === 'measured' && (bounds === null || validBounds);
     if (!png) unreadableScreenshots += 1;
     if (png && !measuredKeyboard) keyboardMeasurementGaps += 1;
-    if (png && measuredKeyboard) {
+    if (png && s.step.contrastHierarchy === 'changed') changedHierarchies += 1;
+    else if (png && s.step.contrastHierarchy !== 'stable') unverifiedHierarchies += 1;
+    if (png && measuredKeyboard && s.step.contrastHierarchy === 'stable') {
       list.push(...contrastFindings({ screen: s.name, nodes: s.nodes, png, pkg: PKG, density, size: s.size, keyboardBounds: s.step.keyboardBounds }));
       contrastMeasured += 1;
     }
@@ -294,6 +298,11 @@ export async function reviewRun(dir, { sample } = {}) {
     findings.push({ check: 'contrast-not-measured', severity: 'minor', screen: 'all', text: '', at: [0, 0],
       detail: `Android keyboard bounds unavailable or unstable on ${keyboardMeasurementGaps} captures`, fix: 'Capture stable Android IME bounds alongside the screenshot' });
   }
+  if (changedHierarchies || unverifiedHierarchies) {
+    findings.push({ check: 'contrast-not-measured', severity: 'minor', screen: 'all', text: '', at: [0, 0],
+      detail: `Screenshot geometry or label pixels changed on ${changedHierarchies} captures; alignment evidence unavailable on ${unverifiedHierarchies}`,
+      fix: 'Verify unobscured matching text geometry and corroborating screenshot pixels' });
+  }
   if (unreadableScreenshots) findings.push({ check: 'contrast-not-measured', severity: 'minor', screen: 'all', text: '', at: [0, 0], detail: `${unreadableScreenshots} screenshots could not be read for contrast scoring`, fix: FIXES['contrast-not-measured'] });
   const productDuplicates = { sourceRecordsRemoved: report.audit?.sourceDuplicateItemsRemoved ?? null,
     visible: visibleProductDuplicates(screens) };
@@ -314,7 +323,8 @@ export async function reviewRun(dir, { sample } = {}) {
   const tasks = taskMetrics(report, screens);
   const counts = {};
   for (const f of findings) counts[f.check] = (counts[f.check] || 0) + 1;
-  const result = { schemaVersion: 1, productDuplicates, unverifiedRouteCaptures, screens: reviewed, findingsTotal: findings.length, major: findings.filter(f => f.severity === 'major').length, counts, rubric, tasks, firstRun, hooks, perScreen, findings, sampleChecked: !!sample, contrastMeasured: contrastMeasured > 0 };
+  const result = { schemaVersion: 1, productDuplicates, unverifiedRouteCaptures, screens: reviewed, findingsTotal: findings.length, major: findings.filter(f => f.severity === 'major').length, counts, rubric, tasks, firstRun, hooks, perScreen, findings, sampleChecked: !!sample, contrastMeasured: contrastMeasured > 0,
+    contrastCoverage: { measured: contrastMeasured, eligible: reviewed, changedHierarchies, unverifiedHierarchies, keyboardMeasurementGaps, unreadableScreenshots } };
   result.summaryLines = summaryLines(result);
   return result;
 }
@@ -333,6 +343,10 @@ export function summaryLines(r) {
   if (gapLine) lines.push(gapLine);
   if (duplicateLine) lines.push(duplicateLine);
   if (!r.contrastMeasured) lines.push('Contrast not measured.');
+  const contrast = r.contrastCoverage;
+  if (contrast && contrast.measured < contrast.eligible) {
+    lines.push(`Contrast coverage incomplete: ${contrast.measured}/${contrast.eligible} screens measured; geometry or pixels changed ${contrast.changedHierarchies}, alignment unavailable ${contrast.unverifiedHierarchies}, keyboard measurement gaps ${contrast.keyboardMeasurementGaps}, unreadable screenshots ${contrast.unreadableScreenshots} (gaps may overlap).`);
+  }
   const marketValue = ms => ms == null ? 'Market fact observed (latency unmeasured)' : `Market fact observed by ${sec(ms)} (capture upper bound)`;
   const firstValue = r.firstRun.marketShown
     ? marketValue(r.firstRun.marketValueObservedByMs)

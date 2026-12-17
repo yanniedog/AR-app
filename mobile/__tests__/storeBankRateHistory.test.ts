@@ -70,6 +70,7 @@ jest.mock('../src/lib/yieldToUi', () => ({ yieldToPaintFrames: jest.fn(async () 
 }));
 jest.mock('../src/lib/debugLog', () => ({ debugLog: { debug: jest.fn(), info: jest.fn(), warn: jest.fn(), error: jest.fn() } }));
 jest.mock('../src/data/suitabilityIndex', () => ({
+  openProjectedBrowseGate: jest.fn(() => false),
   clearSuitabilityIndex: jest.fn(), hydrateSuitabilityIndex: jest.fn(async () => null), closeSuitabilityGateUntilRebuild: jest.fn(),
 }));
 
