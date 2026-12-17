@@ -45,8 +45,11 @@ test('omits uneconomic stops, avoids duplicate banks, honours limits, and consid
 
 test('switch calculation includes every one-off, ongoing fees and uninvested days exactly once', () => {
   const values = { balance: '10,000', current: '4', target: '5', oldMonthly: '1', newMonthly: '2',
-    open: '10', move: '5', switchFee: '7', close: '3', lostDays: '2' };
+    open: '10', move: '5', forfeit: '0', switchFee: '7', close: '3', lostDays: '2' };
   expect(switchEstimate(values)).toMatchObject({ once: 2500, gross: 10000, recurring: 1200, lost: 274, net: 6026, recovery: 4 });
+  expect(switchEstimate({ ...values, forfeit: '60.27' })).toMatchObject({
+    once: 8527, components: [1000, 500, 700, 300, 6027], net: -1, recovery: null,
+  });
   expect(switchEstimate({ ...values, target: '3' })!.recovery).toBeNull();
   for (const field of Object.keys(values)) expect(switchEstimate({ ...values, [field]: '' })).toBeNull();
   expect(amountUnits('0.01')).toBe(1);

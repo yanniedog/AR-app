@@ -8,7 +8,7 @@ import { missedBonusRange, switchEstimate } from '../src/data/savingsDecisions';
 jest.mock('../src/theme/ThemeProvider', () => ({ useTheme: () => jest.requireActual('../src/theme/theme').lightTheme }));
 
 const values = { balance: '10000', current: '4', target: '5', oldMonthly: '1', newMonthly: '2',
-  open: '10', move: '5', switchFee: '7', close: '3', lostDays: '2' };
+  open: '10', move: '5', forfeit: '0', switchFee: '7', close: '3', lostDays: '2' };
 
 test('every bound matches the extremes of all 4096 monthly outcomes with delay and charges', () => {
   const { range, possible, certain } = missedBonusRange(values, '1')!;
