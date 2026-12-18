@@ -1,0 +1,205 @@
+[
+ {
+  "label": "Navigate up",
+  "flags": "tap",
+  "at": [
+   56,
+   141
+  ]
+ },
+ {
+  "label": "App health audit",
+  "at": [
+   304,
+   141
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   640,
+   141
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   795
+  ]
+ },
+ {
+  "label": "App health audit",
+  "at": [
+   165,
+   336
+  ]
+ },
+ {
+  "label": "Failed",
+  "at": [
+   643,
+   336
+  ]
+ },
+ {
+  "label": "Failures",
+  "at": [
+   360,
+   408
+  ]
+ },
+ {
+  "label": "329",
+  "at": [
+   360,
+   456
+  ]
+ },
+ {
+  "label": "First failure",
+  "at": [
+   360,
+   536
+  ]
+ },
+ {
+  "label": "Check results · 9 · manifest-network",
+  "at": [
+   360,
+   584
+  ]
+ },
+ {
+  "label": "Warnings",
+  "at": [
+   360,
+   664
+  ]
+ },
+ {
+  "label": "935",
+  "at": [
+   360,
+   712
+  ]
+ },
+ {
+  "label": "Finished",
+  "at": [
+   360,
+   792
+  ]
+ },
+ {
+  "label": "2026-12-18T23:17:41.852Z",
+  "at": [
+   360,
+   840
+  ]
+ },
+ {
+  "label": "Report",
+  "at": [
+   360,
+   920
+  ]
+ },
+ {
+  "label": "Partial",
+  "at": [
+   360,
+   968
+  ]
+ },
+ {
+  "label": "Version",
+  "at": [
+   360,
+   1048
+  ]
+ },
+ {
+  "label": "1.0.584",
+  "at": [
+   360,
+   1096
+  ]
+ },
+ {
+  "label": "Build",
+  "at": [
+   360,
+   1176
+  ]
+ },
+ {
+  "label": "640",
+  "at": [
+   360,
+   1224
+  ]
+ },
+ {
+  "label": "Audit ID",
+  "at": [
+   360,
+   1304
+  ]
+ },
+ {
+  "label": "audit-7e0a3d28a2e3bbc2",
+  "at": [
+   360,
+   1352
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap,sel",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "sel",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]

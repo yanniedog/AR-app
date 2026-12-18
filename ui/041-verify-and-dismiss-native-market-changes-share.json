@@ -1,0 +1,316 @@
+[
+ {
+  "label": "Market",
+  "at": [
+   360,
+   149
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   672,
+   149
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   803
+  ]
+ },
+ {
+  "label": "4.85%",
+  "at": [
+   204,
+   128
+  ]
+ },
+ {
+  "label": "Unavailable",
+  "at": [
+   516,
+   120
+  ]
+ },
+ {
+  "label": "8 Dec 2026",
+  "at": [
+   204,
+   152
+  ]
+ },
+ {
+  "label": "4.85%",
+  "at": [
+   102,
+   180
+  ]
+ },
+ {
+  "label": "3.60%",
+  "at": [
+   102,
+   226
+  ]
+ },
+ {
+  "label": "Cash rate · Min 3.60% · Max 4.85%, 13 Aug 2025 · 3.60% → 8 Dec 2026 · +125.0 bps",
+  "id": "cash-rate-inspect",
+  "at": [
+   408,
+   226
+  ]
+ },
+ {
+  "label": "13 Aug 2025 · 3.60%",
+  "at": [
+   192,
+   270
+  ]
+ },
+ {
+  "label": "→ 8 Dec 2026 · +125.0 bps",
+  "at": [
+   234,
+   310
+  ]
+ },
+ {
+  "label": "Bank response",
+  "flags": "tap",
+  "at": [
+   192,
+   436
+  ]
+ },
+ {
+  "label": "Bank response",
+  "at": [
+   192,
+   436
+  ]
+ },
+ {
+  "label": "Bank behaviour",
+  "flags": "tap",
+  "at": [
+   528,
+   436
+  ]
+ },
+ {
+  "label": "Bank behaviour",
+  "at": [
+   528,
+   436
+  ]
+ },
+ {
+  "label": "Bank rates",
+  "flags": "tap",
+  "at": [
+   160,
+   549
+  ]
+ },
+ {
+  "label": "Bank rates",
+  "at": [
+   186,
+   550
+  ]
+ },
+ {
+  "label": "RBA",
+  "flags": "tap",
+  "at": [
+   384,
+   549
+  ]
+ },
+ {
+  "label": "RBA",
+  "at": [
+   411,
+   550
+  ]
+ },
+ {
+  "label": "Trends",
+  "flags": "tap",
+  "at": [
+   585,
+   549
+  ]
+ },
+ {
+  "label": "Trends",
+  "at": [
+   611,
+   550
+  ]
+ },
+ {
+  "label": "Home loans",
+  "flags": "tap,sel",
+  "at": [
+   139,
+   661
+  ]
+ },
+ {
+  "label": "Home loans",
+  "at": [
+   138,
+   661
+  ]
+ },
+ {
+  "label": "Savings",
+  "flags": "tap",
+  "at": [
+   360,
+   661
+  ]
+ },
+ {
+  "label": "Savings",
+  "at": [
+   359,
+   661
+  ]
+ },
+ {
+  "label": "Term deposits",
+  "flags": "tap",
+  "at": [
+   582,
+   661
+  ]
+ },
+ {
+  "label": "Term deposits",
+  "at": [
+   582,
+   661
+  ]
+ },
+ {
+  "label": "Show 30-day movers",
+  "flags": "tap",
+  "at": [
+   360,
+   822
+  ]
+ },
+ {
+  "label": "30-day movers",
+  "at": [
+   328,
+   822
+  ]
+ },
+ {
+  "label": "Show Customer benefit",
+  "flags": "tap",
+  "at": [
+   360,
+   1031
+  ]
+ },
+ {
+  "label": "Customer benefit",
+  "at": [
+   328,
+   1031
+  ]
+ },
+ {
+  "label": "Recent movements",
+  "at": [
+   269,
+   1203
+  ]
+ },
+ {
+  "label": "19 Dec 2026",
+  "at": [
+   269,
+   1259
+  ]
+ },
+ {
+  "label": "Share",
+  "id": "market-changes-share",
+  "flags": "tap",
+  "at": [
+   605,
+   1227
+  ]
+ },
+ {
+  "label": "Share",
+  "at": [
+   631,
+   1228
+  ]
+ },
+ {
+  "label": "Last 7 days · 1 banks · ↑ 0 · ↓ 1",
+  "id": "market-pulse",
+  "at": [
+   360,
+   1347
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap,sel",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "sel",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]

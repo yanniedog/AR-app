@@ -1,0 +1,216 @@
+[
+ {
+  "label": "Navigate up",
+  "flags": "tap",
+  "at": [
+   56,
+   141
+  ]
+ },
+ {
+  "label": "App health audit",
+  "at": [
+   304,
+   141
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   640,
+   141
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   795
+  ]
+ },
+ {
+  "label": "Unverified links",
+  "at": [
+   360,
+   209
+  ]
+ },
+ {
+  "label": "852",
+  "at": [
+   360,
+   249
+  ]
+ },
+ {
+  "label": "Executed",
+  "at": [
+   360,
+   329
+  ]
+ },
+ {
+  "label": "2,857 / 2,881",
+  "at": [
+   360,
+   377
+  ]
+ },
+ {
+  "label": "Upload uncertain",
+  "at": [
+   360,
+   479
+  ]
+ },
+ {
+  "label": "Upload uncertain",
+  "at": [
+   198,
+   479
+  ]
+ },
+ {
+  "label": "Upload uncertain",
+  "at": [
+   360,
+   537
+  ]
+ },
+ {
+  "label": "Upload uncertain",
+  "at": [
+   360,
+   593
+  ]
+ },
+ {
+  "label": "Public copy: Unverified · Duplicate public copy possible",
+  "at": [
+   360,
+   669
+  ]
+ },
+ {
+  "label": "Upload another copy",
+  "flags": "tap",
+  "at": [
+   360,
+   775
+  ]
+ },
+ {
+  "label": "Upload another copy",
+  "at": [
+   361,
+   775
+  ]
+ },
+ {
+  "label": "Upload report",
+  "flags": "tap",
+  "at": [
+   360,
+   920
+  ]
+ },
+ {
+  "label": "Upload report",
+  "at": [
+   386,
+   921
+  ]
+ },
+ {
+  "label": "Audit history",
+  "at": [
+   360,
+   1086
+  ]
+ },
+ {
+  "label": "Retained runs",
+  "at": [
+   360,
+   1170
+  ]
+ },
+ {
+  "label": "1 / 120",
+  "at": [
+   360,
+   1218
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   1322
+  ]
+ },
+ {
+  "label": "Live checks",
+  "flags": "tap,sel",
+  "at": [
+   140,
+   1322
+  ]
+ },
+ {
+  "label": "Live checks",
+  "at": [
+   140,
+   1323
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap,sel",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "sel",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]
