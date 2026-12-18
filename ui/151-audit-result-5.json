@@ -1,0 +1,273 @@
+[
+ {
+  "label": "Navigate up",
+  "flags": "tap",
+  "at": [
+   56,
+   141
+  ]
+ },
+ {
+  "label": "App health audit",
+  "at": [
+   304,
+   141
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   640,
+   141
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   795
+  ]
+ },
+ {
+  "label": "1 / 120",
+  "at": [
+   360,
+   214
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   314
+  ]
+ },
+ {
+  "label": "Live checks",
+  "flags": "tap,sel",
+  "at": [
+   140,
+   314
+  ]
+ },
+ {
+  "label": "Live checks",
+  "at": [
+   140,
+   315
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   434
+  ]
+ },
+ {
+  "label": "Performance",
+  "flags": "tap,sel",
+  "at": [
+   149,
+   434
+  ]
+ },
+ {
+  "label": "Performance",
+  "at": [
+   149,
+   435
+  ]
+ },
+ {
+  "label": "UX & fluidity",
+  "flags": "tap",
+  "at": [
+   394,
+   434
+  ]
+ },
+ {
+  "label": "UX & fluidity",
+  "at": [
+   394,
+   435
+  ]
+ },
+ {
+  "label": "Coverage",
+  "flags": "tap",
+  "at": [
+   605,
+   434
+  ]
+ },
+ {
+  "label": "Coverage",
+  "at": [
+   615,
+   435
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   554
+  ]
+ },
+ {
+  "label": "Failures",
+  "flags": "tap",
+  "at": [
+   113,
+   554
+  ]
+ },
+ {
+  "label": "Failures",
+  "at": [
+   113,
+   555
+  ]
+ },
+ {
+  "label": "Check completion",
+  "flags": "tap",
+  "at": [
+   363,
+   554
+  ]
+ },
+ {
+  "label": "Check completion",
+  "at": [
+   363,
+   555
+  ]
+ },
+ {
+  "label": "Duration",
+  "flags": "tap",
+  "at": [
+   610,
+   554
+  ]
+ },
+ {
+  "label": "Duration",
+  "at": [
+   616,
+   555
+  ]
+ },
+ {
+  "label": "Slowest check",
+  "flags": "tap,sel",
+  "at": [
+   702,
+   554
+  ]
+ },
+ {
+  "label": "Slowest check",
+  "at": [
+   360,
+   658
+  ]
+ },
+ {
+  "label": "14,460 ms",
+  "at": [
+   360,
+   706
+  ]
+ },
+ {
+  "label": "14,460 ms",
+  "at": [
+   360,
+   782
+  ]
+ },
+ {
+  "label": "0 ms",
+  "at": [
+   360,
+   1118
+  ]
+ },
+ {
+  "label": "18 Dec 2026",
+  "at": [
+   111,
+   1158
+  ]
+ },
+ {
+  "label": "Show Metric evidence",
+  "flags": "tap",
+  "at": [
+   360,
+   1299
+  ]
+ },
+ {
+  "label": "Metric evidence",
+  "at": [
+   328,
+   1299
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap,sel",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "sel",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]
