@@ -49,8 +49,35 @@ if (fs.existsSync(path.join(dir, 'audit-log.txt'))) {
 }
 const completion = auditCompletion(decoded);
 out.push(audit.kind ? `**${auditOutcomeLine({ ...audit, completion })}**` : auditLine, '');
-if (completion) out.push(auditCoverageLine(completion), '');
-else if (audit.kind) {
+function reportGapCounts(title, gaps, fields) {
+  const counts = fields.flatMap(([key, singular, plural = singular + 's']) => {
+    const count = gaps?.[key];
+    return Number.isSafeInteger(count) && count > 0
+      ? [`${count} ${count === 1 ? singular : plural}`] : [];
+  });
+  if (counts.length) out.push(`${title}: ${counts.join(', ')}`, '');
+}
+
+if (completion) {
+  out.push(auditCoverageLine(completion), '');
+  const gaps = decoded.completion.gaps;
+  if (completion.coverageComplete === false) reportGapCounts('Coverage gaps', gaps, [
+    ['unverifiedLinks', 'unverified link'],
+    ['pendingProbes', 'pending probe'],
+    ['unavailableChecks', 'unavailable check'],
+    ['depositPopulationGaps', 'deposit population gap'],
+    ['unavailableResponsivenessChecks', 'unavailable responsiveness check'],
+    ['bankResponseCoverageGaps', 'bank response coverage gap'],
+  ]);
+  if (completion.detailsComplete === false) reportGapCounts('Diagnostic detail gaps', gaps, [
+    ['truncatedEvidenceFields', 'truncated evidence field'],
+    ['omittedEvidenceChars', 'omitted evidence character'],
+    ['truncatedJournalEntries', 'truncated journal entry', 'truncated journal entries'],
+    ['omittedJournalEntries', 'omitted journal entry', 'omitted journal entries'],
+    ['omittedJournalChars', 'omitted journal character'],
+    ['uncertainJournalOmissions', 'uncertain journal omission'],
+  ]);
+} else if (audit.kind) {
   // A finished visible result is not a checksum-verified export. Keep
   // each completeness dimension explicitly unknown if collection failed.
   out.push(auditCoverageLine({}), '');
