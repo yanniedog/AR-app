@@ -532,6 +532,7 @@ async function settle(timeoutMs, since = Date.now(), before = null, { scrolling 
 function matches(node, sel) {
   const norm = s => s.toLowerCase().replace(/\s+/g, ' ').trim();
   if (sel.id && node.id !== sel.id) return false;
+  if (sel.pkg && node.pkg !== sel.pkg) return false;
   if (sel.cls && node.cls !== sel.cls) return false;
   // The adjacent Save also announces the rate. Only the actual enabled
   // quote can take the user to terms, and a clipped sliver is not tappable.
@@ -1355,6 +1356,8 @@ export class Explorer {
     }
     if (step.tap || step.longPress) {
       const sel = step.tap || step.longPress;
+      // The failed capture can be stale. Verify the recovery control again before tapping.
+      if (step.afterFailedJourney) this.current = await dumpUi(Date.now() + 5000);
       const node = (step.scroll ? await this.scrollUntil(sel, 8, step.scrollFraction) : null) || await this.find(sel, step.timeout ?? 8000);
       // An optional step covers UI that only some products render, such as legacy disclosure groups.
       if (!node) return this.record(label, step.optional ? { skipped: `absent: ${JSON.stringify(sel)}` } : { error: `not found: ${JSON.stringify(sel)}` });
@@ -1435,7 +1438,7 @@ export class Explorer {
       const saveRetry = step.tap?.label === 'Save' && thenSel?.label === 'Saved' && thenSel?.selected === true;
       // Show saved matches sits flush above the tab bar; a dead tap leaves the
       // same clickable label on screen so one retap matches what a person does.
-      const stickyTapRetry = step.session && Boolean(step.tap?.label || step.tap?.id || step.tap?.contains)
+      const stickyTapRetry = step.session && !step.afterFailedJourney && Boolean(step.tap?.label || step.tap?.id || step.tap?.contains)
           && (step.then != null || step.gone != null);
       if ((checkboxRetry || saveRetry || stickyTapRetry) && rec.error?.startsWith('UI assertion failed:')) {
         let fresh = await dumpUi(Date.now() + 5000);
@@ -1749,6 +1752,9 @@ export async function executeScript(ex, script, isAlive = () => Boolean(appPid()
       if (coverage) coverage.blocked += 1;
       continue;
     }
+    // Cleanup is independent of the failed journey's coverage. Its failure
+    // cannot erase the original timeout or mark any skipped checks as passed.
+    if (step.afterFailedJourney && !blockedJourneys.has(step.afterFailedJourney)) continue;
     if (coverage && blockedJourneys.has(step.journey)) {
       coverage.blocked += 1;
       continue;

@@ -798,7 +798,8 @@ console.log(JSON.stringify(result));`;
     expect(result.steps).toHaveLength(1);
     expect(result.steps[0]).toMatchObject({ captureWithheld: true });
     expect(result.abort.skippedSteps).toBe(script.length - 1);
-    expect(Object.values(result.journeyCoverage).reduce((sum: number, v: unknown) => sum + (v as {blocked: number}).blocked, 0)).toBe(journeys.length);
+    expect(Object.values(result.journeyCoverage).reduce((sum: number, v: unknown) => sum + (v as {blocked: number}).blocked, 0))
+      .toBe(journeys.filter((step: {journey?: string}) => step.journey).length);
     expect(result.markdown).toContain('Run aborted: Native share return screen not verified');
   }
 });
@@ -835,4 +836,43 @@ const profile = [...shell, { text: 'Saved requirements', bounds: [20, 300, 600, 
 console.log(JSON.stringify([[], shell, profile].map(canSettleHierarchy)));`;
   const result = execFileSync(process.execPath, ['--input-type=module', '-e', code], { encoding: 'utf8' });
   expect(JSON.parse(result)).toEqual([false, false, true]);
+});
+
+it('recovers the filter left open in run 50335727988 before starting independent Rates journeys', () => {
+  const capture = JSON.parse(fs.readFileSync(path.join(dir, 'testdata', '50335727988-left-open-filter.json'), 'utf8'));
+  const journeys = JSON.parse(fs.readFileSync(path.join(dir, 'scripts', 'journeys.json'), 'utf8')) as {name: string; journey?: string}[];
+  const rollback = 'Discard temporary filters';
+  const cleanup = 'close leftover temporary filters';
+  const starts = ['start save from rates', 'start compare from rates'];
+  const script = journeys.filter(step => step.journey === rollback || starts.includes(step.name) || step.name === cleanup);
+  const code = `import { executeScript, findNode } from ${JSON.stringify(driverUrl)};
+const [capture, script] = JSON.parse(process.argv[1]);
+const results = [];
+for (const rollback of [capture.failedRollback, capture.passedRollback]) {
+  const visited = [];
+  const ex = { steps: [], run(step) {
+    visited.push(step.name);
+    if (step.name === 'close leftover temporary filters') {
+      const close = findNode(capture.close, step.tap);
+      if (!close) throw new Error('No verified close button');
+      return;
+    }
+    return [...rollback, ...capture.independentStarts].find(record => record.name === step.name);
+  }};
+  const result = await executeScript(ex, script, () => true);
+  results.push({visited, result});
+}
+console.log(JSON.stringify(results));`;
+  const [result, healthy] = JSON.parse(execFileSync(process.execPath, ['--input-type=module', '-e', code, JSON.stringify([capture, script])], {encoding: 'utf8'}));
+  expect(result.visited).toEqual(['start filter rollback', 'open mortgage filter draft', cleanup, ...starts]);
+  expect(result.result.journeyCoverage[rollback]).toEqual({passed: 1, failed: 1, blocked: 4});
+  expect(result.result.journeyCoverage['Saved rate lifecycle']).toEqual({passed: 1, failed: 0, blocked: 0});
+  expect(result.result.journeyCoverage['Compare two rates']).toEqual({passed: 1, failed: 0, blocked: 0});
+  expect(healthy.visited).not.toContain(cleanup);
+  expect(healthy.result.journeyCoverage[rollback]).toEqual({passed: 6, failed: 0, blocked: 0});
+  expect(script.find(step => step.name === cleanup)).toMatchObject({
+    afterFailedJourney: rollback,
+    tap: { label: 'Close Temporary filters', cls: 'Button', pkg: 'com.eyex.australianrates', clickable: true, enabled: true },
+    gone: { label: 'Close Temporary filters' },
+  });
 });

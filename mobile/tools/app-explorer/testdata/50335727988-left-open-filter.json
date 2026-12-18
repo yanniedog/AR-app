@@ -1,0 +1,83 @@
+{
+  "failedRollback": [
+    {
+      "name": "start filter rollback",
+      "settleTimedOut": false,
+      "alive": true,
+      "loadingObservedLowerBoundMs": 0
+    },
+    {
+      "name": "open mortgage filter draft",
+      "settleTimedOut": true,
+      "alive": true,
+      "maxLoadingMs": 15432,
+      "loadingObservedLowerBoundMs": 13414
+    }
+  ],
+  "close": [
+    {
+      "text": "",
+      "desc": "Close Temporary filters",
+      "id": "",
+      "cls": "Button",
+      "clickable": true,
+      "scrollable": false,
+      "checked": false,
+      "selected": false,
+      "enabled": true,
+      "pkg": "com.eyex.australianrates",
+      "bounds": [
+        592,
+        176,
+        688,
+        272
+      ]
+    }
+  ],
+  "independentStarts": [
+    {
+      "name": "start save from rates",
+      "settleTimedOut": false,
+      "alive": true,
+      "loadingObservedLowerBoundMs": 0
+    },
+    {
+      "name": "start compare from rates",
+      "settleTimedOut": false,
+      "alive": true,
+      "loadingObservedLowerBoundMs": 0
+    }
+  ],
+  "passedRollback": [
+    {
+      "name": "start filter rollback",
+      "settleTimedOut": false,
+      "alive": true
+    },
+    {
+      "settleTimedOut": false,
+      "alive": true,
+      "name": "open mortgage filter draft"
+    },
+    {
+      "name": "select fixed in draft",
+      "settleTimedOut": false,
+      "alive": true
+    },
+    {
+      "name": "discard unsaved filter draft",
+      "settleTimedOut": false,
+      "alive": true
+    },
+    {
+      "name": "verify fixed was not applied",
+      "settleTimedOut": false,
+      "alive": true
+    },
+    {
+      "name": "close verified filter draft",
+      "settleTimedOut": false,
+      "alive": true
+    }
+  ]
+}
