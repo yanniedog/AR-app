@@ -1,0 +1,85 @@
+{
+  "run": {
+    "tag": "app-v1.0.583",
+    "mode": "full",
+    "runId": 50240337138
+  },
+  "audit": {
+    "kind": "live",
+    "url": "https://paste.c-net.org/98b05e1f-19eb-6cc3-efb6-db2c42a0a8d1",
+    "elapsedMs": 960271,
+    "logBytes": 888678
+  },
+  "report": {
+    "app": {
+      "versionName": "1.0.583",
+      "versionCode": 639
+    }
+  },
+  "export": {
+    "app": {
+      "version": "1.0.583",
+      "build": "639",
+      "platform": "android",
+      "osMajor": "14",
+      "jsEngine": "Hermes"
+    },
+    "completion": {
+      "outcome": "failed",
+      "collectionComplete": true,
+      "coverageComplete": false,
+      "detailsComplete": false,
+      "gaps": {
+        "depositPopulationGaps": 4,
+        "missingChecks": 0,
+        "duplicateChecks": 0,
+        "unexpectedChecks": 0,
+        "skippedChecks": 0,
+        "justifiedAvailabilitySkips": 15,
+        "unavailableChecks": 5,
+        "notRunChecks": 0,
+        "pendingProbes": 33,
+        "missingReadinessChecks": 0,
+        "unverifiedLinks": 934,
+        "unavailableResponsivenessChecks": 4,
+        "targetProbeDefects": 0,
+        "missingHealthReports": 0,
+        "invalidCoverageReports": 0,
+        "invalidHealthReports": 0,
+        "invalidHistoryEvidenceChecks": 0,
+        "bankResponseCoverageGaps": 1,
+        "invalidBankResponseEvidenceChecks": 0,
+        "evidenceCapacityFailures": 0,
+        "uxNativeFrameCaptureIncomplete": false,
+        "uxControlLayoutSampleIncomplete": false,
+        "truncatedEvidenceFields": 0,
+        "omittedEvidenceChars": 0,
+        "truncatedJournalEntries": 2,
+        "omittedJournalEntries": 0,
+        "omittedJournalChars": 1653,
+        "uncertainJournalOmissions": 0
+      }
+    },
+    "checks": [
+      {
+        "id": "setup-safety",
+        "kind": "storage",
+        "status": "pass",
+        "failureCode": null,
+        "durationMs": 156.3,
+        "metrics": {
+          "setupStage": true,
+          "executionAttempted": true,
+          "stepLimitMs": 10000
+        },
+        "diagnostic": null,
+        "error": {
+          "present": false,
+          "type": null,
+          "message": null,
+          "frames": []
+        }
+      }
+    ]
+  }
+}
