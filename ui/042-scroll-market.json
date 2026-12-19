@@ -1,0 +1,440 @@
+[
+ {
+  "label": "Market",
+  "at": [
+   360,
+   149
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   672,
+   149
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   803
+  ]
+ },
+ {
+  "label": "22 Nov 2026 – 28 Nov 2026 · Distinct banks · 2",
+  "id": "movement-week-0",
+  "flags": "tap",
+  "at": [
+   129,
+   184
+  ]
+ },
+ {
+  "label": "22 Nov",
+  "at": [
+   129,
+   141
+  ]
+ },
+ {
+  "label": "2",
+  "at": [
+   129,
+   177
+  ]
+ },
+ {
+  "label": "29 Nov 2026 – 5 Dec 2026 · Distinct banks · 3",
+  "id": "movement-week-1",
+  "flags": "tap",
+  "at": [
+   283,
+   184
+  ]
+ },
+ {
+  "label": "29 Nov",
+  "at": [
+   284,
+   141
+  ]
+ },
+ {
+  "label": "3",
+  "at": [
+   284,
+   177
+  ]
+ },
+ {
+  "label": "6 Dec 2026 – 12 Dec 2026 · Distinct banks · 2",
+  "id": "movement-week-2",
+  "flags": "tap",
+  "at": [
+   438,
+   184
+  ]
+ },
+ {
+  "label": "6 Dec",
+  "at": [
+   438,
+   141
+  ]
+ },
+ {
+  "label": "2",
+  "at": [
+   438,
+   177
+  ]
+ },
+ {
+  "label": "13 Dec 2026 – 19 Dec 2026 · Distinct banks · 1",
+  "id": "movement-week-3",
+  "flags": "tap,sel",
+  "at": [
+   592,
+   184
+  ]
+ },
+ {
+  "label": "13 Dec",
+  "at": [
+   593,
+   141
+  ]
+ },
+ {
+  "label": "1",
+  "at": [
+   593,
+   177
+  ]
+ },
+ {
+  "label": "Banks with 2+ move days · 0",
+  "at": [
+   360,
+   212
+  ]
+ },
+ {
+  "label": "Banks with 2+ move days",
+  "at": [
+   214,
+   212
+  ]
+ },
+ {
+  "label": "0",
+  "at": [
+   656,
+   212
+  ]
+ },
+ {
+  "label": "Full days · 7 / 7",
+  "at": [
+   360,
+   247
+  ]
+ },
+ {
+  "label": "Full days",
+  "at": [
+   111,
+   247
+  ]
+ },
+ {
+  "label": "7 / 7",
+  "at": [
+   636,
+   247
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   413
+  ]
+ },
+ {
+  "label": "13 Dec 2026 · ↑ 0 · ↓ 0 · Mixed 0",
+  "flags": "tap",
+  "at": [
+   72,
+   413
+  ]
+ },
+ {
+  "label": "13",
+  "at": [
+   56,
+   507
+  ]
+ },
+ {
+  "label": "14 Dec 2026 · ↑ 0 · ↓ 0 · Mixed 0",
+  "flags": "tap",
+  "at": [
+   136,
+   413
+  ]
+ },
+ {
+  "label": "14",
+  "at": [
+   136,
+   507
+  ]
+ },
+ {
+  "label": "15 Dec 2026 · ↑ 0 · ↓ 0 · Mixed 0",
+  "flags": "tap",
+  "at": [
+   232,
+   413
+  ]
+ },
+ {
+  "label": "15",
+  "at": [
+   232,
+   507
+  ]
+ },
+ {
+  "label": "16 Dec 2026 · ↑ 0 · ↓ 0 · Mixed 0",
+  "flags": "tap",
+  "at": [
+   328,
+   413
+  ]
+ },
+ {
+  "label": "16",
+  "at": [
+   328,
+   507
+  ]
+ },
+ {
+  "label": "17 Dec 2026 · ↑ 0 · ↓ 1 · Mixed 0",
+  "flags": "tap",
+  "at": [
+   424,
+   413
+  ]
+ },
+ {
+  "label": "17",
+  "at": [
+   424,
+   507
+  ]
+ },
+ {
+  "label": "18 Dec 2026 · ↑ 0 · ↓ 0 · Mixed 0",
+  "flags": "tap",
+  "at": [
+   520,
+   413
+  ]
+ },
+ {
+  "label": "18",
+  "at": [
+   520,
+   507
+  ]
+ },
+ {
+  "label": "19 Dec 2026 · ↑ 0 · ↓ 0 · Mixed 0",
+  "flags": "tap,sel",
+  "at": [
+   616,
+   413
+  ]
+ },
+ {
+  "label": "19",
+  "at": [
+   616,
+   507
+  ]
+ },
+ {
+  "label": "19 Dec 2026 · ↑ 0 · ↓ 0 · Mixed 0",
+  "at": [
+   360,
+   579
+  ]
+ },
+ {
+  "label": "Ubank · Decrease · Home loans · Average −6.0 bps · 2/5 products · 17 Dec 2026 · Median 6.99% → 6.90%",
+  "flags": "tap",
+  "at": [
+   360,
+   731
+  ]
+ },
+ {
+  "label": "Ubank",
+  "at": [
+   64,
+   691
+  ]
+ },
+ {
+  "label": "Ubank",
+  "at": [
+   272,
+   683
+  ]
+ },
+ {
+  "label": "Average −6.0 bps",
+  "at": [
+   564,
+   683
+  ]
+ },
+ {
+  "label": "Decrease · Home loans · 17 Dec 2026",
+  "at": [
+   404,
+   735
+  ]
+ },
+ {
+  "label": "2/5 products",
+  "at": [
+   201,
+   783
+  ]
+ },
+ {
+  "label": "Median 6.99% → 6.90%",
+  "at": [
+   542,
+   783
+  ]
+ },
+ {
+  "label": "Northern Inland Credit Union Limited · Mixed · Home loans · Average +10.7 bps · 7/14 products · 11 Dec 2026 · Median 6.5",
+  "flags": "tap",
+  "at": [
+   360,
+   996
+  ]
+ },
+ {
+  "label": "Northern Inland Credit Union Limited",
+  "at": [
+   64,
+   908
+  ]
+ },
+ {
+  "label": "Northern Inland Credit Union Limited",
+  "at": [
+   263,
+   948
+  ]
+ },
+ {
+  "label": "Average +10.7 bps",
+  "at": [
+   555,
+   900
+  ]
+ },
+ {
+  "label": "Mixed · Home loans · 11 Dec 2026",
+  "at": [
+   404,
+   1048
+  ]
+ },
+ {
+  "label": "7/14 products",
+  "at": [
+   209,
+   1096
+  ]
+ },
+ {
+  "label": "Median 6.54% → 6.59%",
+  "at": [
+   542,
+   1096
+  ]
+ },
+ {
+  "label": "Show more",
+  "flags": "tap",
+  "at": [
+   360,
+   1200
+  ]
+ },
+ {
+  "label": "Show more",
+  "at": [
+   361,
+   1201
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap,sel",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "sel",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]
