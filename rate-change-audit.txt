@@ -1,0 +1,7 @@
+Traceback (most recent call last):
+  File "/home/runner/work/AR-app/AR-app/mobile/tools/app-explorer/rate-change-audit.py", line 475, in <module>
+    audit(sys.argv[1])
+    ~~~~~^^^^^^^^^^^^^
+  File "/home/runner/work/AR-app/AR-app/mobile/tools/app-explorer/rate-change-audit.py", line 403, in audit
+    raise ValueError(f"{file.name}: movement without offer identity: {label}")
+ValueError: 050-open-term-deposits.nodes.json: movement without offer identity: Term Deposit, People First and Heritage Bank, Rate 5.85%, 1 yr · Annually, Tier #12, Advertised rate ↑ 65 bps · 10 Dec 2026, Observed: 19 Dec 2026 · Partial, Freshness · Unknown

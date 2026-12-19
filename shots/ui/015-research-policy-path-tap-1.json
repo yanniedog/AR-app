@@ -1,0 +1,264 @@
+[
+ {
+  "label": "Navigate up",
+  "flags": "tap",
+  "at": [
+   56,
+   141
+  ]
+ },
+ {
+  "label": "Trends",
+  "at": [
+   211,
+   141
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   640,
+   141
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   795
+  ]
+ },
+ {
+  "label": "Hide Rate history",
+  "flags": "tap",
+  "at": [
+   360,
+   297
+  ]
+ },
+ {
+  "label": "Rate history",
+  "at": [
+   328,
+   297
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   425
+  ]
+ },
+ {
+  "label": "30 days",
+  "flags": "tap,sel",
+  "at": [
+   105,
+   425
+  ]
+ },
+ {
+  "label": "30 days",
+  "at": [
+   105,
+   425
+  ]
+ },
+ {
+  "label": "90 days",
+  "flags": "tap",
+  "at": [
+   266,
+   425
+  ]
+ },
+ {
+  "label": "90 days",
+  "at": [
+   266,
+   425
+  ]
+ },
+ {
+  "label": "1 year",
+  "flags": "tap",
+  "at": [
+   416,
+   425
+  ]
+ },
+ {
+  "label": "1 year",
+  "at": [
+   416,
+   425
+  ]
+ },
+ {
+  "label": "All",
+  "flags": "tap",
+  "at": [
+   541,
+   425
+  ]
+ },
+ {
+  "label": "All",
+  "at": [
+   541,
+   425
+  ]
+ },
+ {
+  "label": "Home loans · 30 days · 31 Observed · 19 Dec 2026 · Min 5.94% · Median 7.12% · Mean 7.30% · Max 8.70%",
+  "at": [
+   360,
+   665
+  ]
+ },
+ {
+  "label": "History",
+  "at": [
+   396,
+   671
+  ]
+ },
+ {
+  "label": "Cash rate · 4.85%",
+  "at": [
+   360,
+   877
+  ]
+ },
+ {
+  "label": "Cash rate · 4.85%",
+  "at": [
+   189,
+   877
+  ]
+ },
+ {
+  "label": "Previous date",
+  "flags": "tap",
+  "at": [
+   80,
+   989
+  ]
+ },
+ {
+  "label": "19 Dec 2026",
+  "at": [
+   360,
+   929
+  ]
+ },
+ {
+  "label": "5.94% – 8.70%",
+  "at": [
+   360,
+   969
+  ]
+ },
+ {
+  "label": "Median · 7.12%",
+  "at": [
+   360,
+   1009
+  ]
+ },
+ {
+  "label": "Mean · 7.30%",
+  "at": [
+   360,
+   1049
+  ]
+ },
+ {
+  "label": "Next date",
+  "flags": "tap,off",
+  "at": [
+   640,
+   989
+  ]
+ },
+ {
+  "label": "Research views",
+  "flags": "tap",
+  "at": [
+   360,
+   1149
+  ]
+ },
+ {
+  "label": "Research views",
+  "at": [
+   360,
+   1150
+  ]
+ },
+ {
+  "label": "Hide Economy",
+  "flags": "tap",
+  "at": [
+   360,
+   1371
+  ]
+ },
+ {
+  "label": "Economy",
+  "at": [
+   328,
+   1391
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap,sel",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "sel",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]

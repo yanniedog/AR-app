@@ -1,0 +1,306 @@
+[
+ {
+  "label": "Navigate up",
+  "flags": "tap",
+  "at": [
+   56,
+   141
+  ]
+ },
+ {
+  "label": "CLASSIC HOME LOAN VARIABLE 60-80 LVR PI",
+  "at": [
+   318,
+   142
+  ]
+ },
+ {
+  "label": "Share",
+  "flags": "tap",
+  "at": [
+   540,
+   141
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   640,
+   141
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   795
+  ]
+ },
+ {
+  "label": "Fees",
+  "at": [
+   360,
+   199
+  ]
+ },
+ {
+  "label": "fees-and-charges",
+  "at": [
+   360,
+   229
+  ]
+ },
+ {
+  "label": "Specificity unknown · Unverified",
+  "at": [
+   360,
+   277
+  ]
+ },
+ {
+  "label": "Open document",
+  "flags": "tap",
+  "at": [
+   210,
+   355
+  ]
+ },
+ {
+  "label": "Open document",
+  "at": [
+   236,
+   355
+  ]
+ },
+ {
+  "label": "Show checks",
+  "flags": "tap",
+  "at": [
+   530,
+   355
+  ]
+ },
+ {
+  "label": "Show checks",
+  "at": [
+   530,
+   356
+  ]
+ },
+ {
+  "label": "Terms and conditions",
+  "at": [
+   360,
+   452
+  ]
+ },
+ {
+  "label": "terms-and-conditions",
+  "at": [
+   360,
+   504
+  ]
+ },
+ {
+  "label": "Specificity unknown · Unverified",
+  "at": [
+   360,
+   552
+  ]
+ },
+ {
+  "label": "Open document",
+  "flags": "tap",
+  "at": [
+   210,
+   630
+  ]
+ },
+ {
+  "label": "Open document",
+  "at": [
+   236,
+   630
+  ]
+ },
+ {
+  "label": "Show checks",
+  "flags": "tap",
+  "at": [
+   530,
+   630
+  ]
+ },
+ {
+  "label": "Show checks",
+  "at": [
+   530,
+   631
+  ]
+ },
+ {
+  "label": "Eligibility",
+  "at": [
+   360,
+   727
+  ]
+ },
+ {
+  "label": "how-to-apply",
+  "at": [
+   360,
+   779
+  ]
+ },
+ {
+  "label": "Specificity unknown · Unverified",
+  "at": [
+   360,
+   827
+  ]
+ },
+ {
+  "label": "Open document",
+  "flags": "tap",
+  "at": [
+   210,
+   905
+  ]
+ },
+ {
+  "label": "Open document",
+  "at": [
+   236,
+   905
+  ]
+ },
+ {
+  "label": "Show checks",
+  "flags": "tap",
+  "at": [
+   530,
+   905
+  ]
+ },
+ {
+  "label": "Show checks",
+  "at": [
+   530,
+   906
+  ]
+ },
+ {
+  "label": "Supporting document",
+  "at": [
+   360,
+   1002
+  ]
+ },
+ {
+  "label": "interest-rates",
+  "at": [
+   360,
+   1054
+  ]
+ },
+ {
+  "label": "Specificity unknown · Unverified",
+  "at": [
+   360,
+   1102
+  ]
+ },
+ {
+  "label": "Open document",
+  "flags": "tap",
+  "at": [
+   210,
+   1180
+  ]
+ },
+ {
+  "label": "Open document",
+  "at": [
+   236,
+   1180
+  ]
+ },
+ {
+  "label": "Show checks",
+  "flags": "tap",
+  "at": [
+   530,
+   1180
+  ]
+ },
+ {
+  "label": "Show checks",
+  "at": [
+   530,
+   1181
+  ]
+ },
+ {
+  "label": "Negotiation summary",
+  "flags": "tap",
+  "at": [
+   360,
+   1367
+  ]
+ },
+ {
+  "label": "Negotiation summary",
+  "at": [
+   386,
+   1381
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap,sel",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "sel",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]

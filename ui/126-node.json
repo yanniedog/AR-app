@@ -1,0 +1,268 @@
+[
+ {
+  "label": "Rates",
+  "at": [
+   361,
+   149
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   673,
+   149
+  ]
+ },
+ {
+  "label": "Home loans",
+  "flags": "tap",
+  "at": [
+   139,
+   277
+  ]
+ },
+ {
+  "label": "Home loans",
+  "at": [
+   138,
+   277
+  ]
+ },
+ {
+  "label": "Savings",
+  "flags": "tap,sel",
+  "at": [
+   360,
+   277
+  ]
+ },
+ {
+  "label": "Savings",
+  "at": [
+   360,
+   277
+  ]
+ },
+ {
+  "label": "Term deposits",
+  "flags": "tap",
+  "at": [
+   582,
+   277
+  ]
+ },
+ {
+  "label": "Term deposits",
+  "at": [
+   582,
+   277
+  ]
+ },
+ {
+  "label": "Observed: 19 Dec 2026 · Partial",
+  "id": "rates-observation-header",
+  "at": [
+   277,
+   389
+  ]
+ },
+ {
+  "label": "Changes · Market",
+  "id": "rates-open-market-changes",
+  "flags": "tap",
+  "at": [
+   613,
+   389
+  ]
+ },
+ {
+  "label": "Changes",
+  "at": [
+   634,
+   389
+  ]
+ },
+ {
+  "label": "Search",
+  "flags": "tap",
+  "at": [
+   221,
+   511
+  ]
+ },
+ {
+  "label": "All published products · 723",
+  "id": "open-deposit-catalogue",
+  "flags": "tap",
+  "at": [
+   531,
+   511
+  ]
+ },
+ {
+  "label": "All published products · 723",
+  "at": [
+   531,
+   512
+  ]
+ },
+ {
+  "label": "Temporary filters",
+  "flags": "tap",
+  "at": [
+   80,
+   633
+  ]
+ },
+ {
+  "label": "Filter",
+  "at": [
+   80,
+   655
+  ]
+ },
+ {
+  "label": "Sort",
+  "flags": "tap,off",
+  "at": [
+   213,
+   633
+  ]
+ },
+ {
+  "label": "Sort",
+  "at": [
+   213,
+   655
+  ]
+ },
+ {
+  "label": "Compare",
+  "flags": "tap,off",
+  "at": [
+   357,
+   633
+  ]
+ },
+ {
+  "label": "Compare",
+  "at": [
+   357,
+   655
+  ]
+ },
+ {
+  "label": "Lenders",
+  "flags": "tap",
+  "at": [
+   504,
+   633
+  ]
+ },
+ {
+  "label": "Lenders",
+  "at": [
+   504,
+   655
+  ]
+ },
+ {
+  "label": "Search actions",
+  "flags": "tap",
+  "at": [
+   640,
+   633
+  ]
+ },
+ {
+  "label": "More",
+  "at": [
+   640,
+   655
+  ]
+ },
+ {
+  "label": "Updating",
+  "at": [
+   360,
+   717
+  ]
+ },
+ {
+  "label": "Clear all filters",
+  "flags": "tap",
+  "at": [
+   360,
+   803
+  ]
+ },
+ {
+  "label": "Clear all filters",
+  "at": [
+   386,
+   803
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   1130
+  ]
+ },
+ {
+  "label": "Loading",
+  "at": [
+   360,
+   1128
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap,sel",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "sel",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]

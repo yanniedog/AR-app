@@ -1,0 +1,373 @@
+[
+ {
+  "label": "Rates",
+  "at": [
+   361,
+   149
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   673,
+   149
+  ]
+ },
+ {
+  "label": "Home loans",
+  "flags": "tap",
+  "at": [
+   139,
+   277
+  ]
+ },
+ {
+  "label": "Home loans",
+  "at": [
+   138,
+   277
+  ]
+ },
+ {
+  "label": "Savings",
+  "flags": "tap,sel",
+  "at": [
+   360,
+   277
+  ]
+ },
+ {
+  "label": "Savings",
+  "at": [
+   360,
+   277
+  ]
+ },
+ {
+  "label": "Term deposits",
+  "flags": "tap",
+  "at": [
+   582,
+   277
+  ]
+ },
+ {
+  "label": "Term deposits",
+  "at": [
+   582,
+   277
+  ]
+ },
+ {
+  "label": "Observed: 19 Dec 2026 · Partial",
+  "id": "rates-observation-header",
+  "at": [
+   277,
+   389
+  ]
+ },
+ {
+  "label": "Changes · Market",
+  "id": "rates-open-market-changes",
+  "flags": "tap",
+  "at": [
+   613,
+   389
+  ]
+ },
+ {
+  "label": "Changes",
+  "at": [
+   634,
+   389
+  ]
+ },
+ {
+  "label": "Search",
+  "flags": "tap",
+  "at": [
+   221,
+   511
+  ]
+ },
+ {
+  "label": "All published products · 723",
+  "id": "open-deposit-catalogue",
+  "flags": "tap",
+  "at": [
+   531,
+   511
+  ]
+ },
+ {
+  "label": "All published products · 723",
+  "at": [
+   531,
+   512
+  ]
+ },
+ {
+  "label": "Temporary filters",
+  "flags": "tap",
+  "at": [
+   80,
+   633
+  ]
+ },
+ {
+  "label": "Filter",
+  "at": [
+   80,
+   655
+  ]
+ },
+ {
+  "label": "Sort",
+  "flags": "tap,off",
+  "at": [
+   213,
+   633
+  ]
+ },
+ {
+  "label": "Sort",
+  "at": [
+   213,
+   655
+  ]
+ },
+ {
+  "label": "Compare",
+  "flags": "tap,off",
+  "at": [
+   357,
+   633
+  ]
+ },
+ {
+  "label": "Compare",
+  "at": [
+   357,
+   655
+  ]
+ },
+ {
+  "label": "Lenders",
+  "flags": "tap",
+  "at": [
+   504,
+   633
+  ]
+ },
+ {
+  "label": "Lenders",
+  "at": [
+   504,
+   655
+  ]
+ },
+ {
+  "label": "Search actions",
+  "flags": "tap",
+  "at": [
+   640,
+   633
+  ]
+ },
+ {
+  "label": "More",
+  "at": [
+   640,
+   655
+  ]
+ },
+ {
+  "label": "135 products",
+  "at": [
+   360,
+   717
+  ]
+ },
+ {
+  "label": "Clear all filters",
+  "flags": "tap",
+  "at": [
+   360,
+   803
+  ]
+ },
+ {
+  "label": "Clear all filters",
+  "at": [
+   386,
+   803
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   1130
+  ]
+ },
+ {
+  "label": "100% Loan Offset, TheMutualBank, TRANS_AND_SAVINGS_ACCOUNTS, No listed rate",
+  "id": "product-unlisted:Maitland%20Mutual%20Limited%7C100_percent_Loan_Offset%7CTRANS_AND_SAVINGS_ACCOUNTS%7C100%25%20Loan%20Offset",
+  "flags": "tap",
+  "at": [
+   360,
+   940
+  ]
+ },
+ {
+  "label": "100% Loan Offset",
+  "at": [
+   384,
+   900
+  ]
+ },
+ {
+  "label": "TRANS_AND_SAVINGS_ACCOUNTS",
+  "at": [
+   384,
+   940
+  ]
+ },
+ {
+  "label": "No listed rate",
+  "at": [
+   384,
+   980
+  ]
+ },
+ {
+  "label": "Alliance Savings Account, Judo Bank, TRANS_AND_SAVINGS_ACCOUNTS, No listed rate",
+  "id": "product-unlisted:Judo%20Bank%7C19c28155-27cb-4daf-88f4-067e28d3asav%7CTRANS_AND_SAVINGS_ACCOUNTS%7CAlliance%20Savings%20Account",
+  "flags": "tap",
+  "at": [
+   360,
+   1084
+  ]
+ },
+ {
+  "label": "Alliance Savings Account",
+  "at": [
+   384,
+   1044
+  ]
+ },
+ {
+  "label": "TRANS_AND_SAVINGS_ACCOUNTS",
+  "at": [
+   384,
+   1084
+  ]
+ },
+ {
+  "label": "No listed rate",
+  "at": [
+   384,
+   1124
+  ]
+ },
+ {
+  "label": "Allium Money Prem Inv Offset, Gateway Bank, TRANS_AND_SAVINGS_ACCOUNTS, No listed rate",
+  "id": "product-unlisted:Gateway%20Bank%7C226%7CTRANS_AND_SAVINGS_ACCOUNTS%7CAllium%20Money%20Prem%20Inv%20Offset",
+  "flags": "tap",
+  "at": [
+   360,
+   1228
+  ]
+ },
+ {
+  "label": "Allium Money Prem Inv Offset",
+  "at": [
+   384,
+   1188
+  ]
+ },
+ {
+  "label": "TRANS_AND_SAVINGS_ACCOUNTS",
+  "at": [
+   384,
+   1228
+  ]
+ },
+ {
+  "label": "No listed rate",
+  "at": [
+   384,
+   1268
+  ]
+ },
+ {
+  "label": "Allium Money Premium Offset, Gateway Bank, TRANS_AND_SAVINGS_ACCOUNTS, No listed rate",
+  "id": "product-unlisted:Gateway%20Bank%7C225%7CTRANS_AND_SAVINGS_ACCOUNTS%7CAllium%20Money%20Premium%20Offset",
+  "flags": "tap",
+  "at": [
+   360,
+   1346
+  ]
+ },
+ {
+  "label": "Allium Money Premium Offset",
+  "at": [
+   384,
+   1332
+  ]
+ },
+ {
+  "label": "TRANS_AND_SAVINGS_ACCOUNTS",
+  "at": [
+   384,
+   1372
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap,sel",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]
