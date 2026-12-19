@@ -123,6 +123,19 @@ class RegisteredProducts(unittest.TestCase):
         self.assertEqual([index for index, _ in matching_rates('TD', unpublished, sample['entries'], payment=False)], [0])
         self.assertEqual(matching_rates('TD', dict(published, balance_min='1', balance_max='2'), sample['entries'],
                                         payment=False), [])
+        open_ended = dict(published, balance_min='250000', balance_max=None)
+        open_entry = {'depositRateType': 'FIXED', 'additionalValue': published['term'],
+                      'tiers': [{'unitOfMeasure': 'DOLLAR', 'minimumValue': '250000'}]}
+        self.assertEqual(matching_rates('TD', open_ended, [open_entry], payment=False), [(0, open_entry)])
+        sibling = {'depositRateType': 'FIXED', 'additionalValue': published['term'], 'tiers': [
+            {'unitOfMeasure': 'DOLLAR', 'minimumValue': 'n/a', 'maximumValue': '1'},
+            {'unitOfMeasure': 'DOLLAR', 'minimumValue': published['balance_min'],
+             'maximumValue': published['balance_max']}]}
+        self.assertEqual(matching_rates('TD', published, [sibling], payment=False), [(0, sibling)])
+        foreign = {'depositRateType': 'FIXED', 'additionalValue': published['term'], 'currency': 'AUD', 'tiers': [
+            {'unitOfMeasure': 'DOLLAR', 'minimumValue': published['balance_min'],
+             'maximumValue': published['balance_max'], 'currency': 'USD'}]}
+        self.assertEqual(matching_rates('TD', dict(published, currency='AUD'), [foreign], payment=False), [])
 
 
     def test_equal_reported_update_times_do_not_identify_the_source_response(self):

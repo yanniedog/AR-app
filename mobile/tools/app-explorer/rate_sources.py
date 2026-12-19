@@ -264,14 +264,16 @@ def same_deposit_band(item, entry):
     for tier in dollar:
         source = tuple(bound(tier.get(key)) for key in ('minimumValue', 'maximumValue'))
         if any(key in tier and value is None for key, value in zip(('minimumValue', 'maximumValue'), source)):
-            return False
+            continue
         if not all((a is None and b is None) or (number(a) is not None and number(a) == number(b))
                    for a, b in zip(bounds, source)):
             continue
+        if 'currency' in tier and (
+                not currency_compatible(item, tier)
+                or ('currency' in entry and tier.get('currency') != entry.get('currency'))):
+            continue
         if None in source or number(source[0]) <= number(source[1]):
             matched += 1
-        else:
-            return False
     return matched == 1
 
 
