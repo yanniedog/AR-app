@@ -117,6 +117,12 @@ class RegisteredProducts(unittest.TestCase):
         ])
         self.assertTrue(all(g['sourceBand'] == 2 for g in gaps))
         self.assertEqual(len(missing_whole_balance_bands([], sample['entries'])), 10)
+        published = sample['rows'][0]
+        self.assertEqual([index for index, _ in matching_rates('TD', published, sample['entries'], payment=False)], [0])
+        unpublished = dict(published, balance_min='5000', balance_max='49999')
+        self.assertEqual([index for index, _ in matching_rates('TD', unpublished, sample['entries'], payment=False)], [0])
+        self.assertEqual(matching_rates('TD', dict(published, balance_min='1', balance_max='2'), sample['entries'],
+                                        payment=False), [])
 
 
     def test_equal_reported_update_times_do_not_identify_the_source_response(self):
