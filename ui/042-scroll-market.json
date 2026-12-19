@@ -1,0 +1,461 @@
+[
+ {
+  "label": "Market",
+  "at": [
+   360,
+   149
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   672,
+   149
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   803
+  ]
+ },
+ {
+  "label": "Distinct banks · 1",
+  "at": [
+   360,
+   131
+  ]
+ },
+ {
+  "label": "Distinct banks",
+  "at": [
+   144,
+   129
+  ]
+ },
+ {
+  "label": "1",
+  "at": [
+   654,
+   131
+  ]
+ },
+ {
+  "label": "22 Nov 2026 – 28 Nov 2026 · Distinct banks · 2",
+  "id": "movement-week-0",
+  "flags": "tap",
+  "at": [
+   129,
+   209
+  ]
+ },
+ {
+  "label": "22 Nov",
+  "at": [
+   129,
+   166
+  ]
+ },
+ {
+  "label": "2",
+  "at": [
+   129,
+   202
+  ]
+ },
+ {
+  "label": "29 Nov 2026 – 5 Dec 2026 · Distinct banks · 3",
+  "id": "movement-week-1",
+  "flags": "tap",
+  "at": [
+   283,
+   209
+  ]
+ },
+ {
+  "label": "29 Nov",
+  "at": [
+   284,
+   166
+  ]
+ },
+ {
+  "label": "3",
+  "at": [
+   284,
+   202
+  ]
+ },
+ {
+  "label": "6 Dec 2026 – 12 Dec 2026 · Distinct banks · 2",
+  "id": "movement-week-2",
+  "flags": "tap",
+  "at": [
+   438,
+   209
+  ]
+ },
+ {
+  "label": "6 Dec",
+  "at": [
+   438,
+   166
+  ]
+ },
+ {
+  "label": "2",
+  "at": [
+   438,
+   202
+  ]
+ },
+ {
+  "label": "13 Dec 2026 – 19 Dec 2026 · Distinct banks · 1",
+  "id": "movement-week-3",
+  "flags": "tap,sel",
+  "at": [
+   592,
+   209
+  ]
+ },
+ {
+  "label": "13 Dec",
+  "at": [
+   593,
+   166
+  ]
+ },
+ {
+  "label": "1",
+  "at": [
+   593,
+   202
+  ]
+ },
+ {
+  "label": "Banks with 2+ move days · 0",
+  "at": [
+   360,
+   241
+  ]
+ },
+ {
+  "label": "Banks with 2+ move days",
+  "at": [
+   214,
+   241
+  ]
+ },
+ {
+  "label": "0",
+  "at": [
+   656,
+   241
+  ]
+ },
+ {
+  "label": "Full days · 7 / 7",
+  "at": [
+   360,
+   297
+  ]
+ },
+ {
+  "label": "Full days",
+  "at": [
+   111,
+   297
+  ]
+ },
+ {
+  "label": "7 / 7",
+  "at": [
+   636,
+   297
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   463
+  ]
+ },
+ {
+  "label": "13 Dec 2026 · ↑ 0 · ↓ 0 · Mixed 0",
+  "flags": "tap",
+  "at": [
+   72,
+   463
+  ]
+ },
+ {
+  "label": "13",
+  "at": [
+   56,
+   557
+  ]
+ },
+ {
+  "label": "14 Dec 2026 · ↑ 0 · ↓ 0 · Mixed 0",
+  "flags": "tap",
+  "at": [
+   136,
+   463
+  ]
+ },
+ {
+  "label": "14",
+  "at": [
+   136,
+   557
+  ]
+ },
+ {
+  "label": "15 Dec 2026 · ↑ 0 · ↓ 0 · Mixed 0",
+  "flags": "tap",
+  "at": [
+   232,
+   463
+  ]
+ },
+ {
+  "label": "15",
+  "at": [
+   232,
+   557
+  ]
+ },
+ {
+  "label": "16 Dec 2026 · ↑ 0 · ↓ 0 · Mixed 0",
+  "flags": "tap",
+  "at": [
+   328,
+   463
+  ]
+ },
+ {
+  "label": "16",
+  "at": [
+   328,
+   557
+  ]
+ },
+ {
+  "label": "17 Dec 2026 · ↑ 0 · ↓ 1 · Mixed 0",
+  "flags": "tap",
+  "at": [
+   424,
+   463
+  ]
+ },
+ {
+  "label": "17",
+  "at": [
+   424,
+   557
+  ]
+ },
+ {
+  "label": "18 Dec 2026 · ↑ 0 · ↓ 0 · Mixed 0",
+  "flags": "tap",
+  "at": [
+   520,
+   463
+  ]
+ },
+ {
+  "label": "18",
+  "at": [
+   520,
+   557
+  ]
+ },
+ {
+  "label": "19 Dec 2026 · ↑ 0 · ↓ 0 · Mixed 0",
+  "flags": "tap,sel",
+  "at": [
+   616,
+   463
+  ]
+ },
+ {
+  "label": "19",
+  "at": [
+   616,
+   557
+  ]
+ },
+ {
+  "label": "19 Dec 2026 · ↑ 0 · ↓ 0 · Mixed 0",
+  "at": [
+   360,
+   629
+  ]
+ },
+ {
+  "label": "Ubank · Decrease · Home loans · Average −6.0 bps · 2/5 products · 17 Dec 2026 · Median 6.99% → 6.90%",
+  "flags": "tap",
+  "at": [
+   360,
+   781
+  ]
+ },
+ {
+  "label": "Ubank",
+  "at": [
+   64,
+   741
+  ]
+ },
+ {
+  "label": "Ubank",
+  "at": [
+   272,
+   733
+  ]
+ },
+ {
+  "label": "Average −6.0 bps",
+  "at": [
+   564,
+   733
+  ]
+ },
+ {
+  "label": "Decrease · Home loans · 17 Dec 2026",
+  "at": [
+   404,
+   785
+  ]
+ },
+ {
+  "label": "2/5 products",
+  "at": [
+   201,
+   833
+  ]
+ },
+ {
+  "label": "Median 6.99% → 6.90%",
+  "at": [
+   542,
+   833
+  ]
+ },
+ {
+  "label": "Northern Inland Credit Union Limited · Mixed · Home loans · Average +10.7 bps · 7/14 products · 11 Dec 2026 · Median 6.5",
+  "flags": "tap",
+  "at": [
+   360,
+   1046
+  ]
+ },
+ {
+  "label": "Northern Inland Credit Union Limited",
+  "at": [
+   64,
+   958
+  ]
+ },
+ {
+  "label": "Northern Inland Credit Union Limited",
+  "at": [
+   263,
+   998
+  ]
+ },
+ {
+  "label": "Average +10.7 bps",
+  "at": [
+   555,
+   950
+  ]
+ },
+ {
+  "label": "Mixed · Home loans · 11 Dec 2026",
+  "at": [
+   404,
+   1098
+  ]
+ },
+ {
+  "label": "7/14 products",
+  "at": [
+   209,
+   1146
+  ]
+ },
+ {
+  "label": "Median 6.54% → 6.59%",
+  "at": [
+   542,
+   1146
+  ]
+ },
+ {
+  "label": "Show more",
+  "flags": "tap",
+  "at": [
+   360,
+   1250
+  ]
+ },
+ {
+  "label": "Show more",
+  "at": [
+   361,
+   1251
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap,sel",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "sel",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]
