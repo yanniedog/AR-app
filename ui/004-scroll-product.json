@@ -1,0 +1,301 @@
+[
+ {
+  "label": "Navigate up",
+  "flags": "tap",
+  "at": [
+   56,
+   141
+  ]
+ },
+ {
+  "label": "CLASSIC HOME LOAN VARIABLE 60-80 LVR PI",
+  "at": [
+   318,
+   142
+  ]
+ },
+ {
+  "label": "Share",
+  "flags": "tap",
+  "at": [
+   540,
+   141
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   640,
+   141
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   795
+  ]
+ },
+ {
+  "label": "Save",
+  "flags": "tap",
+  "at": [
+   190,
+   223
+  ]
+ },
+ {
+  "label": "Save",
+  "at": [
+   217,
+   210
+  ]
+ },
+ {
+  "label": "Calculate",
+  "flags": "tap",
+  "at": [
+   530,
+   223
+  ]
+ },
+ {
+  "label": "Calculate",
+  "at": [
+   531,
+   209
+  ]
+ },
+ {
+  "label": "Hide Rate details",
+  "flags": "tap",
+  "at": [
+   360,
+   426
+  ]
+ },
+ {
+  "label": "Rate details",
+  "at": [
+   328,
+   426
+  ]
+ },
+ {
+  "label": "Listed LVR",
+  "at": [
+   98,
+   526
+  ]
+ },
+ {
+  "label": ">60.0%–80.0%",
+  "at": [
+   595,
+   526
+  ]
+ },
+ {
+  "label": "0%",
+  "at": [
+   142,
+   610
+  ]
+ },
+ {
+  "label": "50.0%",
+  "at": [
+   360,
+   610
+  ]
+ },
+ {
+  "label": "100%",
+  "at": [
+   579,
+   610
+  ]
+ },
+ {
+  "label": "Rate type",
+  "at": [
+   164,
+   674
+  ]
+ },
+ {
+  "label": "Variable",
+  "at": [
+   504,
+   674
+  ]
+ },
+ {
+  "label": "Term",
+  "at": [
+   164,
+   726
+  ]
+ },
+ {
+  "label": "Not applicable",
+  "at": [
+   504,
+   726
+  ]
+ },
+ {
+  "label": "Repayment",
+  "at": [
+   164,
+   778
+  ]
+ },
+ {
+  "label": "Principal & interest",
+  "at": [
+   504,
+   778
+  ]
+ },
+ {
+  "label": "Loan purpose",
+  "at": [
+   164,
+   830
+  ]
+ },
+ {
+  "label": "Owner occupied",
+  "at": [
+   504,
+   830
+  ]
+ },
+ {
+  "label": "Availability",
+  "at": [
+   164,
+   882
+  ]
+ },
+ {
+  "label": "Unverified",
+  "at": [
+   504,
+   882
+  ]
+ },
+ {
+  "label": "Eligibility",
+  "at": [
+   164,
+   934
+  ]
+ },
+ {
+  "label": "Unverified",
+  "at": [
+   504,
+   934
+  ]
+ },
+ {
+  "label": "Eligibility unverified",
+  "at": [
+   360,
+   1086
+  ]
+ },
+ {
+  "label": "Conditions",
+  "at": [
+   360,
+   1174
+  ]
+ },
+ {
+  "label": "Conditions",
+  "at": [
+   164,
+   1226
+  ]
+ },
+ {
+  "label": "Unverified",
+  "at": [
+   504,
+   1226
+  ]
+ },
+ {
+  "label": "Eligibility",
+  "at": [
+   164,
+   1278
+  ]
+ },
+ {
+  "label": "Unassessed",
+  "at": [
+   504,
+   1278
+  ]
+ },
+ {
+  "label": "Show Fees",
+  "flags": "tap",
+  "at": [
+   360,
+   1386
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap,sel",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "sel",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]

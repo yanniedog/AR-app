@@ -1,0 +1,201 @@
+[
+ {
+  "label": "Navigate up",
+  "flags": "tap",
+  "at": [
+   56,
+   141
+  ]
+ },
+ {
+  "label": "Easy_Refinance_Plus",
+  "at": [
+   318,
+   142
+  ]
+ },
+ {
+  "label": "Share",
+  "flags": "tap",
+  "at": [
+   540,
+   141
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   640,
+   141
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   795
+  ]
+ },
+ {
+  "label": "Availability",
+  "at": [
+   164,
+   201
+  ]
+ },
+ {
+  "label": "Unverified",
+  "at": [
+   504,
+   201
+  ]
+ },
+ {
+  "label": "Eligibility",
+  "at": [
+   164,
+   237
+  ]
+ },
+ {
+  "label": "Unverified",
+  "at": [
+   504,
+   237
+  ]
+ },
+ {
+  "label": "Eligibility unverified",
+  "at": [
+   360,
+   389
+  ]
+ },
+ {
+  "label": "Conditions",
+  "at": [
+   360,
+   477
+  ]
+ },
+ {
+  "label": "Conditions",
+  "at": [
+   164,
+   529
+  ]
+ },
+ {
+  "label": "Unverified",
+  "at": [
+   504,
+   529
+  ]
+ },
+ {
+  "label": "Eligibility",
+  "at": [
+   164,
+   581
+  ]
+ },
+ {
+  "label": "Unassessed",
+  "at": [
+   504,
+   581
+  ]
+ },
+ {
+  "label": "Show Fees",
+  "flags": "tap",
+  "at": [
+   360,
+   746
+  ]
+ },
+ {
+  "label": "Fees",
+  "at": [
+   328,
+   746
+  ]
+ },
+ {
+  "label": "Show Features",
+  "flags": "tap",
+  "at": [
+   360,
+   987
+  ]
+ },
+ {
+  "label": "Features",
+  "at": [
+   328,
+   987
+  ]
+ },
+ {
+  "label": "Show Eligibility",
+  "flags": "tap",
+  "at": [
+   360,
+   1228
+  ]
+ },
+ {
+  "label": "Eligibility",
+  "at": [
+   328,
+   1228
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap,sel",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]
