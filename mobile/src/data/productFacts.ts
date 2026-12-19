@@ -80,6 +80,20 @@ function criterionOptionLabel(fact: NormalizedProductFact, criterion: FactCriter
   return uiJoin(label, ': ', value);
 }
 
+/** Accumulate only the first supported example of each choice. A rejection
+ * never marks an id as seen. Another tier can still qualify independently. */
+export function addPublishedFactOptions(options: Map<string, PublishedFactFilterOption>,
+  detail: ProductDetail | undefined, scope: readonly string[]) {
+  for (const fact of normalizedProductFacts(detail)) {
+    const criterion = optionCriterion(fact);
+    if (!criterion) continue;
+    const id = factCriterionId(criterion);
+    if (options.has(id)) continue;
+    if (fact.kind === 'feature' && !productMatchesFactCriterion(detail, criterion, scope)) continue;
+    options.set(id, { id, label: criterionOptionLabel(fact, criterion), criterion });
+  }
+}
+
 /** Curated, bounded model for the collapsed FilterSheet disclosure. */
 export function publishedFactFilterOptions(
   rows: RateRow[],
@@ -94,13 +108,7 @@ export function publishedFactFilterOptions(
     const scopeKey = JSON.stringify(scope);
     if (seenProducts.has(scopeKey)) continue;
     seenProducts.add(scopeKey);
-    for (const fact of normalizedProductFacts(lookup[row.product_key])) {
-      const criterion = optionCriterion(fact);
-      if (!criterion) continue;
-      if (fact.kind === 'feature' && !productMatchesFactCriterion(lookup[row.product_key], criterion, scope)) continue;
-      const id = factCriterionId(criterion);
-      if (!options.has(id)) options.set(id, { id, label: criterionOptionLabel(fact, criterion), criterion });
-    }
+    addPublishedFactOptions(options, lookup[row.product_key], scope);
   }
   return [...options.values()].sort((a, b) =>
     a.label.localeCompare(b.label, undefined, { sensitivity: 'base', numeric: true }),

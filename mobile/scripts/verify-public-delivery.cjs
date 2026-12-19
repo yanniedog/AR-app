@@ -4,8 +4,9 @@
 // Reuse the audit's bounded, redirect-refusing Cloudflare transport and its
 // checked-in TypeScript loader. No archive inflation or history reconstruction.
 const { fetchBytes } = require('./audit-public-payload.cjs');
+const { transientTransportCode } = require('./public-acquisition.cjs');
 const { createHash } = require('node:crypto');
-const { setTimeout: wait } = require('node:timers/promises');
+const timers = require('node:timers/promises');
 const { parseDatesIndex } = require('../src/data/datesIndex.ts');
 const { assertRevisionManifest } = require('../src/data/payloadRevision.ts');
 const { payloadBundleIdentity } = require('../src/data/payloadBundleIdentity.ts');
@@ -16,18 +17,25 @@ const MAX_METADATA_BYTES = 4 * 1024 * 1024;
 const hash = (bytes) => createHash('sha256').update(bytes).digest('hex');
 const parse = (bytes) => JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes));
 
-// Retry the delivery gateway failure seen in APK publishing. Source, byte and integrity
-// checks still gate both channels, and every attempt uses the same URL.
+// All reads share one budget. Never restart selection or retry a validation error.
 const DELIVERY_RETRY_DELAYS_MS = [15000, 45000];
-async function readDeliveryBytes(url, maxBytes, transports, remainingDelays) {
+async function readDeliveryBytes(stage, url, maxBytes, transports, remainingDelays) {
   for (;;) {
     try {
       return await fetchBytes(url, maxBytes, REPO, transports);
     } catch (error) {
-      if (!/^HTTP 502:/.test(error.message) || remainingDelays.length === 0) throw error;
+      const reason = error.status === 502 ? 'HTTP 502' : transientTransportCode(error);
+      if (!reason || remainingDelays.length === 0) {
+        throw new Error(`${stage} read failed (${reason ?? error.message})`, { cause: error });
+      }
       const delay = remainingDelays.shift();
-      console.warn(`Public delivery HTTP 502; retrying in ${delay / 1000} s`);
-      await wait(delay);
+      const hint = error.retryAfter?.trim();
+      const minimum = /^\d+$/.test(hint) ? Number(hint) * 1000 : Date.parse(hint) - Date.now();
+      if (minimum > delay) {
+        throw new Error(`${stage} read failed (${reason}). Retry-After exceeds the retry budget`, { cause: error });
+      }
+      console.warn(`Public delivery ${stage} read failed (${reason}). Retrying in ${delay / 1000} s`);
+      await timers.setTimeout(delay);
     }
   }
 }
@@ -37,15 +45,15 @@ async function verifyPublicDelivery() {
   // All five reads share two retries, bounding verification to seven fetch attempts.
   const remainingDelays = [...DELIVERY_RETRY_DELAYS_MS];
   const nonce = Date.now();
-  const read = (url) => readDeliveryBytes(`${url}?_=${nonce}`, MAX_METADATA_BYTES, transports, remainingDelays);
-  const indexBytes = await read(`${BASE}app-payload-latest/dates-index.json`);
+  const read = (stage, url) => readDeliveryBytes(stage, `${url}?_=${nonce}`, MAX_METADATA_BYTES, transports, remainingDelays);
+  const indexBytes = await read('index', `${BASE}app-payload-latest/dates-index.json`);
   const rawIndex = parse(indexBytes);
   const index = parseDatesIndex(rawIndex, REPO);
   if (!index || index.revision_protocol !== 1 || rawIndex.latest_date !== index.latest_date) {
     throw new Error('Public delivery index has no valid current revision selection');
   }
   const head = index.revision_heads[index.latest_date];
-  const latestBytes = await read(`${BASE}app-payload-latest/manifest.json`);
+  const latestBytes = await read('rolling manifest', `${BASE}app-payload-latest/manifest.json`);
   const manifest = parse(latestBytes);
   if (hash(latestBytes) !== head.manifest_sha256) {
     throw new Error('Rolling manifest does not match the current index-selected manifest SHA-256');
@@ -55,7 +63,7 @@ async function verifyPublicDelivery() {
   if (bundle !== head.bundle_sha256 || head.generation_id !== `sha256-${bundle}`) {
     throw new Error('Public delivery manifest bundle identity mismatch');
   }
-  const selectedBytes = await read(head.manifest_url);
+  const selectedBytes = await read('selected manifest', head.manifest_url);
   if (hash(selectedBytes) !== head.manifest_sha256 || !selectedBytes.equals(latestBytes)) {
     throw new Error('Immutable selected manifest differs from the verified rolling manifest');
   }
@@ -64,7 +72,7 @@ async function verifyPublicDelivery() {
   const assets = {};
   for (const name of ['core', 'details']) {
     const file = manifest.files[name];
-    const bytes = await readDeliveryBytes(file.url, file.bytes, transports, remainingDelays);
+    const bytes = await readDeliveryBytes(name, file.url, file.bytes, transports, remainingDelays);
     if (bytes.length !== file.bytes || hash(bytes) !== file.sha256) {
       throw new Error(`Public delivery ${name} asset size/SHA-256 mismatch`);
     }

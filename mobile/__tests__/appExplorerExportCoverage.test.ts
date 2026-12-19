@@ -83,3 +83,17 @@ test('a checksum-bound excerpt of actual exported checks is not a final audit to
   expect(stale).toContain('Audit log could not be verified: Retained export is not bound to the current audit upload');
   expect(stale.some(line => line.startsWith('Checks present in export'))).toBe(false);
 });
+
+test('explains the recorded coverage and detail gaps without promoting partial findings to final counts', () => {
+  const capture = readCapture('50240337138-export-gap-excerpt');
+  const raw = Buffer.from(JSON.stringify(capture.export));
+  const body = JSON.stringify({ format: 'ar-audit-gzip-v1', bytes: raw.length,
+    sha256: createHash('sha256').update(raw).digest('hex'), gzip_base64: gzipSync(raw).toString('base64') });
+  capture.audit.logBytes = Buffer.byteLength(body);
+  const lines = summary(capture, body);
+  expect(lines).toContain('Collection: complete | Coverage: incomplete | Details: incomplete');
+  expect(lines).toContain('Coverage gaps: 934 unverified links, 33 pending probes, 5 unavailable checks, 4 deposit population gaps, 4 unavailable responsiveness checks, 1 bank response coverage gap');
+  expect(lines).toContain('Diagnostic detail gaps: 2 truncated journal entries, 1653 omitted journal characters');
+  expect(lines).toContain('Exported results below are partial observations; final counts unverified.');
+  expect(summary(missing(), body).some(line => /^(Coverage gaps|Diagnostic detail gaps):/.test(line))).toBe(false);
+});

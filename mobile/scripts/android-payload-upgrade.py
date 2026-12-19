@@ -60,6 +60,55 @@ def fresh_app_failure(events, started_after, pid=None):
     return None
 
 
+def crash_summary(log, started_after, pid):
+    """Keep symbolication inputs only from this launch's debuggerd backtrace."""
+    writer = None
+    proof = {}
+    frames = []
+    for line in log.splitlines():
+        match = re.fullmatch(r"\s*(\d+\.\d{6,9})\s+(\d+\s+\d+)\s+F\s+DEBUG\s*:\s*(.*)", line)
+        if not match or not event_at_or_after(match[1], started_after):
+            continue
+        message = match[3]
+        if message.startswith(("*** ***", "pid:")):
+            if match[2] == writer:
+                writer = None
+            if re.fullmatch(rf"pid:\s*{re.escape(pid)},\s*tid:\s*\d+,.*>>>\s*{re.escape(PACKAGE)}\s*<<<", message):
+                writer, proof, frames = match[2], {}, []
+            continue
+        if match[2] != writer:
+            continue
+        signal = re.match(r"signal (\d{1,3})\b", message)
+        if signal:
+            proof["signal"] = int(signal[1])
+        # Omit register dumps, abort text, install paths and arbitrary symbols.
+        frame = re.match(r"#(\d{2,3})\s+pc\s+([a-fA-F0-9]{1,16})\s+(\S+)", message)
+        if not frame or len(frames) == 8:
+            continue
+        module = re.split(r"[/!]", frame[3])[-1]
+        if not re.fullmatch(r"[\w.+-]{1,96}\.(?:so|apk|oat|odex|dex)", module):
+            continue
+        entry = {"index": int(frame[1]), "pc": frame[2], "module": module}
+        build = re.search(r"\(BuildId: ([a-fA-F0-9]{8,128})\)", message)
+        if build:
+            entry["build_id"] = build[1]
+        frames.append(entry)
+    if frames:
+        proof["frames"] = frames
+    return proof
+
+
+def exit_hint(output, pid):
+    """Exit history may outlive the launch. Never use it to decide the verdict."""
+    for block in re.split(r"ApplicationExitInfo #\d+:", output)[1:]:
+        if not re.search(rf"\bpid={re.escape(pid)}\s", block):
+            continue
+        match = re.search(rf"\bprocess={re.escape(PACKAGE)}\s+reason=(\d+)\b[^\n]*\bstatus=(-?\d+)\b", block)
+        if match:
+            return {"reason": int(match[1]), "status": int(match[2])}
+    return None
+
+
 def foreground_activity(output):
     return bool(re.search(
         rf"(?m)^\s*(?:topResumedActivity|mResumedActivity)\s*[:=].*?{re.escape(PACKAGE)}/\.MainActivity(?:\s|}})",
@@ -134,6 +183,28 @@ class Device:
     def stop(self):
         self.shell("am", "force-stop", PACKAGE)
 
+    def record_failure(self, metrics, started_after, pid):
+        """An unavailable diagnostic must never mask the original failure."""
+        if not pid or not pid.isdecimal():
+            return
+        metrics["failed_pid"] = pid
+        try:
+            # A long backtrace can push the header and first frames out of a
+            # 50-line tail. The log writer is debuggerd, not the crashing PID.
+            log = self.shell("logcat", "-d", "-b", "crash", "-t", "500", "-v", "epoch",
+                             "-v", "usec", "-s", "DEBUG:F", check=False)
+            proof = crash_summary(log, started_after, pid)
+            if proof:
+                metrics["native_crash"] = proof
+        except (RuntimeError, ValueError, OSError, subprocess.SubprocessError):
+            metrics["crash_log_unavailable"] = True
+        try:
+            hint = exit_hint(self.shell("dumpsys", "activity", "exit-info", PACKAGE, check=False), pid)
+            if hint:
+                metrics["exit_hint"] = hint
+        except (RuntimeError, ValueError, OSError, subprocess.SubprocessError):
+            metrics["exit_history_unavailable"] = True
+
     def wait_for_app(self, stage, markers, metrics, launch, timeout=600):
         deadline = time.monotonic() + timeout
         pid = None
@@ -146,7 +217,11 @@ class Device:
             # process's native crash cannot fail a healthy successor.
             failure = self.app_failure(launch["started_after_epoch_seconds"], observed_pid or pid)
             if failure:
-                raise RuntimeError(f"{stage}: Android reported app crash or ANR: {failure}")
+                event = re.search(r"\b(am_anr|am_crash)\s*:\s*\[(\d+),", failure)
+                if event:
+                    peak["failure_event"] = event[1]
+                    self.record_failure(peak, launch["started_after_epoch_seconds"], event[2])
+                raise RuntimeError(f"{stage}: Android reported app crash or ANR")
             if pid is None and not observed_pid:
                 # -W may return timeout before the runtime establishes a PID.
                 # Require actual evidence within the same existing stage budget.
@@ -156,9 +231,8 @@ class Device:
                 pid = observed_pid
                 peak["pid"] = pid
             elif observed_pid != pid:
-                crash = self.shell("logcat", "-d", "-b", "crash", "-t", "50", check=False)
-                exits = self.shell("dumpsys", "activity", "exit-info", PACKAGE, check=False)
-                raise RuntimeError(f"{stage}: app process died or restarted. {crash[-2000:]} {exits[:1800]}")
+                self.record_failure(peak, launch["started_after_epoch_seconds"], pid)
+                raise RuntimeError(f"{stage}: app process died or restarted")
             log = self.shell("tail", "-n", "500", LOG, check=False)
             memory = self.shell("dumpsys", "meminfo", pid)
             match = re.search(r"TOTAL PSS:\s*(\d+)", memory)

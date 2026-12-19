@@ -27,7 +27,11 @@ jest.mock('../src/components/WordBubble', () => ({ useWordBubble: (word: string)
   show: (override?: string) => mockShow(override ?? word), dismiss: mockDismiss, overlay: null }) }));
 jest.mock('../src/components/icons/AppIcon', () => ({ __esModule: true, default: 'Icon' }));
 jest.mock('../src/components/ui', () => ({ AppText: 'AppText', androidRipple: () => undefined }));
-jest.mock('../src/components/product/ProductRateChangeLine', () => ({ useProductRateChangeSummary: () => null, productRateChangeText: () => null }));
+const mockChange = jest.fn();
+jest.mock('../src/components/product/ProductRateChangeLine', () => ({
+  ...jest.requireActual('../src/components/product/ProductRateChangeLine'),
+  useProductRateChangeSummary: () => mockChange() ?? null,
+}));
 jest.mock('../src/theme/ThemeProvider', () => ({ useTheme: () => ({ colors: { primaryMuted: '#eee', primary: '#123', text: '#222', textMuted: '#555', warning: '#a60', success: '#087' }, radius: { sm: 4 }, ledger: { rule: '#ddd' } }) }));
 jest.mock('../src/lib/nav', () => ({ openBank: (...args: unknown[]) => mockHistory(...args) }));
 
@@ -63,6 +67,38 @@ function mainTarget(tree: Tree) {
 }
 
 beforeEach(() => { mockDimensions = { width: 360, height: 800, scale: 3, fontScale: 1 }; jest.clearAllMocks(); });
+
+test.each(['Savings', 'TD', 'Mortgage'] as const)('Rates positions the visible date once without splitting paired quotes in %s', section => {
+  const tree = render({ ...row, rate: '0.059', balance_min: '0.01', balance_max: '49999.99',
+    ribbon_deposit_kind: 'ONGOING' }, { section, sharedObservationHeader: true });
+  try {
+    const root = tree.root;
+    const rateLine = root.findByProps({ testID: 'compact-product-metrics' });
+    const detailLine = root.findByProps({ testID: 'compact-product-facts' });
+    expect(root.findAllByProps({ testID: 'compact-observation-date' })).toHaveLength(1);
+    expect(rateLine.findAllByProps({ testID: 'compact-secondary-rate' })).toHaveLength(section === 'Mortgage' ? 1 : 0);
+    expect(rateLine.findAllByProps({ testID: 'compact-observation-date' })).toHaveLength(section === 'Mortgage' ? 0 : 1);
+    expect(detailLine.findAllByProps({ testID: 'compact-observation-date' })).toHaveLength(section === 'Mortgage' ? 1 : 0);
+    expect(detailLine.findByProps({ testID: 'compact-facet-value' })).toBeTruthy();
+    expect(StyleSheet.flatten(root.findByProps({ testID: 'compact-product-row' }).props.style).height).toBe(COMPACT_ROW.minHeight);
+  } finally { act(() => tree.unmount()); }
+});
+
+test.each([false, true])('Saved keeps long balances, dates and moves off the swipe-to-remove axis (selection %s)', selectMode => {
+  const tier: RateRow = { ...row, product_name: 'Strong Start Saver', rate: '0.059', comparison_rate: undefined,
+    balance_min: '0.01', balance_max: '49999.99', ribbon_deposit_kind: 'ONGOING' };
+  mockChange.mockReturnValueOnce({ kind: 'changed', bps: 25, observedOn: '2026-11-25', fromRate: 0.0565, toRate: 0.059 });
+  const tree = render(tier, { section: 'Savings', savedAlert: <View testID="saved-alert" />, selectMode });
+  try {
+    const root = tree.root;
+    expect(root.findAllByProps({ testID: 'compact-product-scroll' })).toHaveLength(0);
+    expect(StyleSheet.flatten(root.findByProps({ testID: 'compact-product-row' }).props.style).height).toBeUndefined();
+    expect(StyleSheet.flatten(root.findByProps({ testID: 'compact-product-facts' }).props.style).flexWrap).toBe('wrap');
+    expect(root.findByProps({ testID: 'compact-observation-cell' })).toBeTruthy();
+    expect(root.findAllByProps({ testID: 'saved-alert' }).length > 0).toBe(!selectMode);
+    expect(root.findAllByType('AppText').some(node => String(node.props.children).includes('↑ 25 bps'))).toBe(true);
+  } finally { act(() => tree.unmount()); }
+});
 
 test.each([[320, 1], [360, 1], [411, 1], [320, 2], [360, 3]])('keeps a fixed three-line baseline, with reflow at enlarged text sizes at %sdp/font%s', (width, fontScale) => {
   mockDimensions = { ...mockDimensions, width, fontScale };

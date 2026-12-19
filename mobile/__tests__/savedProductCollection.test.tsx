@@ -341,6 +341,10 @@ test('fresh Saved supports both planner actions and keeps switch edits when a sa
     expect(tree.root.findAllByProps({ accessibilityLabel: 'Saved bonus rates · 0' }).length).toBeGreaterThan(0);
     expect(button(tree, 'Browse rates')).toBeDefined();
     tap('saved-switch-costs');
+    // The default native ScrollView captures a chart press to blur the active input.
+    expect(tree.root.findByType('ScreenScrollView').props).toMatchObject({
+      keyboardShouldPersistTaps: 'handled', keyboardDismissMode: 'on-drag',
+    });
     const delay = () => tree.root.findAllByType(TextInput).find(n => n.props.accessibilityLabel === 'Days without interest')!;
     act(() => delay().props.onChangeText('3'));
     mockState.savedRates = refs;
@@ -391,6 +395,8 @@ test('Saved collection contains only adjacent real shared56dp rows with exact Op
     expect(group.findAllByType(SegmentedControl)).toHaveLength(0);
     swipeRows.forEach(node => {
       expect(cardsIn(node)).toHaveLength(1);
+      expect(node.findAllByProps({ testID: 'compact-product-scroll' })).toHaveLength(0);
+      expect(node.findAllByProps({ testID: 'compact-observation-cell' }).length).toBeGreaterThan(0);
       expect(node.findAllByProps({ word: 'Alerts' }).filter(item => item.type === IconAction)).toHaveLength(1);
     });
     expect(swipeRows[0].props.deleteLabel).toBe('Remove');

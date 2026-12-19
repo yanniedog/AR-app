@@ -18,7 +18,7 @@ import type { RateScenario } from '../../data/publicRateModel';
 import { ratesResultRowKey } from '../../data/ratesResultRowKey';
 import { publicOfferSelectionToken } from '../../data/publicOfferIdentity';
 import { PublicPricingCoverage, PublicProductDiscovery } from '../scenario/PublicPricingCoverage';
-import { RateDistribution, RatePreview, RatePreviewSlot } from './RateDistribution';
+import { RateDistribution, RatePreviewSlot } from './RateDistribution';
 import { CohortPlot } from './CohortPlot';
 import { usePublicRateCatalogue } from '../../data/publicRateCatalogue';
 import { publicRateScenario, resolvedPublicRankingRows } from '../../data/publicRateIntegration';
@@ -1754,10 +1754,10 @@ export default function RatesWorkspace() {
           keyboardDismissMode="on-drag"
           data={listRows}
           ListHeaderComponent={availability === 'listed' ? <View style={{ gap: 8 }}>
-            {section === 'Mortgage' && (distribution || displayedPageRows.length > 0)
-              ? <RatePreviewSlot distribution={distribution} onPress={openDistribution} width={resultsWidth}
+            {distribution || displayedPageRows.length > 0
+              ? <RatePreviewSlot section={section} distribution={distribution} onPress={openDistribution} width={resultsWidth}
                 fontScale={fontScale} updating={showingLeadingPage || detailsLoading} />
-              : distribution ? <RatePreview {...distribution} onPress={openDistribution} /> : null}
+              : null}
             <SavedRequirementsSummary section={section} catalogueRows={summaryCatalogueRows}
               visibleRates={section === 'Savings' && !excludedSavings.length && !searchPending && !preparedResults.error && !publicPricing.error && !task.intentError ? rows.length : undefined}
               onShowMatches={savedSavingsScope && !excludedSavings.length ? showSavedSavingsMatches : undefined}
