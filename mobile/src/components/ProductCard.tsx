@@ -31,6 +31,7 @@ import { LIST_REPAYMENT_TERM_YEARS, mortgageMonthlyRepayment, mortgageRepaymentB
 import { productHasAllFeatures } from '../data/featuresCore';
 import {
   productRateChangeText,
+  ProductRateChangeSummaryLine,
   useProductRateChangeSummary,
 } from './product/ProductRateChangeLine';
 import { androidRipple, AppText } from './ui';
@@ -114,6 +115,7 @@ function ProductCardView({
   showLenderAction = true,
   showTierIndex = false,
   sharedObservationHeader = false,
+  savedAlert,
   logoRenderStateId,
   onLogoRenderStateChange,
   comparisonUnverified = false,
@@ -139,6 +141,8 @@ function ProductCardView({
   showTierIndex?: boolean;
   /** Rates already labels the observation date and publication status above the list. */
   sharedObservationHeader?: boolean;
+  /** Saved reserves horizontal swipes for removal. Stack the separate alert under Save. */
+  savedAlert?: React.ReactElement;
   logoRenderStateId?: string;
   onLogoRenderStateChange?: (id: string, state: LogoRenderState) => void;
   comparisonUnverified?: boolean;
@@ -294,7 +298,7 @@ function ProductCardView({
     ...(unknown ? ['help-circle-outline' as const] : []),
     ...(access.restricted || access.verify || nonStandard ? ['people-outline' as const] : []),
   ];
-  const enlargedText = fontScale > 1;
+  const wrapFacts = fontScale > 1 || !!savedAlert;
   const lenderWidth = showLenderAction ? COMPACT_ROW.lenderSlot : selectMode ? COMPACT_ROW.action : 0;
   const availableTextWidth = measuredWidth - lenderWidth - COMPACT_ROW.action - (lenderWidth ? 4 : 3) * COMPACT_ROW.gap;
   const detailWidths = compactProductRowLayout(measuredWidth, fontScale, rateText, secondaryText,
@@ -303,9 +307,12 @@ function ProductCardView({
   const observationWidth = compactDate
     ? compactFactWidth(compactDate, Math.max(1, fontScale)) + COMPACT_ROW.icon + 3
     : observationChipRailWidth(observation, fontScale);
-  const scrollFacts = !enlargedText && Math.max(
-    detailWidths.primary + detailWidths.secondary + (secondaryText ? 6 : 0),
-    detailWidths.facet + 4 + observationWidth + COMPACT_ROW.gap,
+  // A single quote leaves room beside the rate. Keep the entire next line for
+  // exact balance boundaries, term, tier and qualification symbols.
+  const dateWithRate = !!compactDate && !secondaryText && !wrapFacts;
+  const scrollFacts = !wrapFacts && Math.max(
+    detailWidths.primary + detailWidths.secondary + (secondaryText ? 6 : 0) + (dateWithRate ? observationWidth + 6 : 0),
+    detailWidths.facet + (dateWithRate ? 0 : 4 + observationWidth + COMPACT_ROW.gap),
   ) > availableTextWidth;
   const factsOffset = React.useRef(0);
   const onRowLayout = (event: LayoutChangeEvent) => {
@@ -327,7 +334,7 @@ function ProductCardView({
   // Only invalidate the measured positions when the lender slot changes.
   const geometryKey = JSON.stringify([row.product_key, row.rate_index, fontScale, facet.kind, facet.value,
     rateLabel, secondaryLabel, statusIcons, tierIndex !== null, observation.observedDay, observation.status,
-    sharedObservationHeader, scrollFacts, lenderWidth, repaymentText !== null]);
+    sharedObservationHeader, dateWithRate, wrapFacts, scrollFacts, lenderWidth, repaymentText !== null]);
   type RegionRect = { x: number; y: number; width: number; height: number };
   const bubbleRegions = React.useRef<{ key: string; regions: Record<string, RegionRect> }>({ key: geometryKey, regions: {} });
   const mainBounds = React.useRef<{ width: number; height: number } | null>(null);
@@ -359,7 +366,7 @@ function ProductCardView({
         { id: 'facet', parents: ['line2', 'facts'], word: facet.kind },
         ...statusIcons.map((icon, index) => ({ id: `status:${index}`, parents: ['line2', 'facts'], word: statusWord(icon) })),
         ...(tierIndex ? [{ id: 'tier', parents: ['line2', 'facts'], word: 'Tier' as const }] : []),
-        { id: 'observed', parents: ['line2', 'facts'], word: 'Details' as const },
+        { id: 'observed', parents: ['line2', dateWithRate ? 'metrics' : 'facts'], word: 'Details' as const },
       ];
       for (const candidate of candidates) {
         const region = regions[candidate.id];
@@ -384,6 +391,15 @@ function ProductCardView({
     }
     detailsBubble.show(word);
   };
+  const observationCell = (
+    <View testID="compact-observation-cell" onLayout={recordRegion('observed')}
+      style={{ flexShrink: wrapFacts ? 1 : 0, maxWidth: wrapFacts ? '100%' : undefined }}>
+      {compactDate ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}>
+        <Ionicons name="calendar-outline" size={COMPACT_ROW.icon} color={theme.colors.textMuted} />
+        <AppText testID="compact-observation-date" variant="tiny" color="textMuted">{compactDate}</AppText>
+      </View> : <RateRowObservationChips />}
+    </View>
+  );
 
   return (
     <View testID="compact-product-row" onLayout={onRowLayout}
@@ -391,7 +407,7 @@ function ProductCardView({
         flexDirection: 'row',
         alignItems: 'center',
         minHeight: COMPACT_ROW.minHeight,
-        height: enlargedText || repaymentText ? undefined : COMPACT_ROW.minHeight,
+        height: wrapFacts || repaymentText ? undefined : COMPACT_ROW.minHeight,
         gap: COMPACT_ROW.gap,
         paddingVertical: COMPACT_ROW.rowInset,
         paddingHorizontal: 0,
@@ -452,7 +468,7 @@ function ProductCardView({
               ? { width: targetWidth, height: targetHeight } : null;
           }}
         >
-          <AppText testID="compact-product-name" variant="small" weight="600" numberOfLines={enlargedText ? 2 : 1}
+          <AppText testID="compact-product-name" variant="small" weight="600" numberOfLines={wrapFacts ? 2 : 1}
             onLayout={recordRegion('name')} style={{ minHeight: COMPACT_ROW.lineHeight }}>{structureColor ? <><AppText testID="compact-mortgage-structure" variant="small"
               weight="600" color={structureColor}>{structure}</AppText>{uiLabel(' · ')}{productTitle}</> : productTitle}</AppText>
           <View key={geometryKey} testID="compact-product-line2" pointerEvents={scrollFacts ? 'auto' : 'none'} accessible={false}
@@ -460,7 +476,7 @@ function ProductCardView({
             onLayout={recordRegion('line2')} style={{ flexDirection: 'column' }}>
             <ProductFactViewport scroll={scrollFacts} onScroll={event => { factsOffset.current = event.nativeEvent.contentOffset.x; }}>
               <View testID="compact-product-metrics" onLayout={recordRegion('metrics')}
-                style={{ flexDirection: 'row', flexWrap: enlargedText ? 'wrap' : 'nowrap', alignItems: 'center', minHeight: COMPACT_ROW.lineHeight, gap: 6 }}>
+                style={{ flexDirection: 'row', flexWrap: wrapFacts ? 'wrap' : 'nowrap', alignItems: 'center', minHeight: COMPACT_ROW.lineHeight, gap: 6 }}>
                 <View testID="compact-primary-cell" onLayout={recordRegion('primary')} style={{ flexDirection: 'row', alignItems: 'center', gap: 2 }}>
                   <Ionicons name={metricIcon(rateLabel)} size={COMPACT_ROW.icon} color={metricColor(rateLabel)} />
                   <AppText testID="compact-primary-rate" variant="small" weight="700"
@@ -471,30 +487,27 @@ function ProductCardView({
                   <AppText testID="compact-secondary-rate" variant="small" color="textMuted"
                     style={{ fontVariant: ['tabular-nums'] }}>{secondaryText}</AppText>
                 </View> : null}
+                {dateWithRate ? observationCell : null}
               </View>
               <View testID="compact-product-facts" onLayout={recordRegion('facts')}
-                style={{ flexDirection: 'row', flexWrap: enlargedText ? 'wrap' : 'nowrap', alignItems: 'center', minHeight: COMPACT_ROW.lineHeight, gap: 6 }}>
+                style={{ flexDirection: 'row', flexWrap: wrapFacts ? 'wrap' : 'nowrap', alignItems: 'center', minHeight: COMPACT_ROW.lineHeight, gap: 6 }}>
                 <View testID="compact-facet-cell" onLayout={recordRegion('facet')}
-                  style={{ flexDirection: 'row', flexShrink: enlargedText ? 1 : 0, maxWidth: enlargedText ? '100%' : undefined, alignItems: 'center', gap: 3 }}>
+                  style={{ flexDirection: 'row', flexShrink: wrapFacts ? 1 : 0, maxWidth: wrapFacts ? '100%' : undefined, alignItems: 'center', gap: 3 }}>
                   <Ionicons testID="compact-facet-symbol" name={facetIcon} size={COMPACT_ROW.icon} color={theme.colors.primary} />
-                  <AppText testID="compact-facet-value" variant="small" color="textMuted" style={{ flexShrink: enlargedText ? 1 : 0 }}>{facet.value}</AppText>
+                  <AppText testID="compact-facet-value" variant="small" color="textMuted" style={{ flexShrink: wrapFacts ? 1 : 0 }}>{facet.value}</AppText>
                 </View>
                 {statusIcons.map((icon, index) => <Ionicons key={`${icon}:${index}`} testID={`compact-status-${index}`} onLayout={recordRegion(`status:${index}`)} name={icon} size={COMPACT_ROW.icon} color={theme.colors.warning} />)}
                 {tierIndex ? <View testID="compact-tier-cell" onLayout={recordRegion('tier')}
-                  style={{ flexDirection: 'row', flexShrink: enlargedText ? 1 : 0, maxWidth: enlargedText ? '100%' : undefined, alignItems: 'center', gap: 3 }}>
+                  style={{ flexDirection: 'row', flexShrink: wrapFacts ? 1 : 0, maxWidth: wrapFacts ? '100%' : undefined, alignItems: 'center', gap: 3 }}>
                   <Ionicons name="layers-outline" size={COMPACT_ROW.icon} color={theme.colors.textMuted} />
-                  <AppText testID="compact-tier-index" variant="small" color="textMuted" style={{ flexShrink: enlargedText ? 1 : 0 }}>{tierIndex}</AppText>
+                  <AppText testID="compact-tier-index" variant="small" color="textMuted" style={{ flexShrink: wrapFacts ? 1 : 0 }}>{tierIndex}</AppText>
                 </View> : null}
-                <View testID="compact-observation-cell" onLayout={recordRegion('observed')}
-                  style={{ flexShrink: enlargedText ? 1 : 0, maxWidth: enlargedText ? '100%' : undefined }}>
-                  {compactDate ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}>
-                    <Ionicons name="calendar-outline" size={COMPACT_ROW.icon} color={theme.colors.textMuted} />
-                    <AppText testID="compact-observation-date" variant="tiny" color="textMuted">{compactDate}</AppText>
-                  </View> : <RateRowObservationChips />}
-                </View>
+                {dateWithRate ? null : observationCell}
               </View>
             </ProductFactViewport>
           </View>
+          {savedAlert && rateChangeText ? <ProductRateChangeSummaryLine compact section={section}
+            model={rateChange} metric={rateChangeMetric} /> : null}
           {repaymentText ? <AppText testID="compact-repayment" variant="small" weight="600"
             style={{ fontVariant: ['tabular-nums'] }}>{pendingRepayment ? repaymentText : <>
               {repaymentPrefix}<AppText testID="compact-repayment-basis" variant="small" weight="600"
@@ -511,6 +524,7 @@ function ProductCardView({
           onPress={() => toggleSavedRate(boundRow, boundRow.public_offer_id || Number.isInteger(row.rate_index) ? 'rate' : 'product')}
           size={SAVE_TOUCH_ICON_DP} active={favorite} accessibilityLabel={saveA11yLabel} testID={saveIdentity.testID}
           accessibilityState={{ selected: favorite }} style={saveTouchStyle} />}
+        {!selectMode && savedAlert}
       </View>
       {detailsBubble.overlay}
       {historyBubble.overlay}

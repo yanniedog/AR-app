@@ -17,7 +17,7 @@ import { scopedRateConditions } from '../src/data/rateConditions';
 import { bonusTemplate, currentTemplate, type DecisionCoverage, type DecisionDetail } from '../src/data/bonusEvidence';
 import { rowWithPublicResolution } from '../src/data/publicRateIntegration';
 import { publishedAttributeGroups } from '../src/data/publishedAttributeGroups';
-import { Fact } from '../src/components/viz/DecisionGraphics';
+import { Fact, TierRoom } from '../src/components/viz/DecisionGraphics';
 import { hobartCalendarDate } from '../src/lib/nextIngest';
 import { rateConditionFixture } from '../testUtils/rateConditions';
 import saverPaths from './fixtures/saver-paths-2026-12-16.json';
@@ -371,6 +371,22 @@ test('product evidence cells distinguish a missing fee list from eligibility evi
     expect(cells[2]!.props.accessibilityLabel).toBe('Fees · Missing evidence');
     act(() => cells[2]!.props.onPress());
     expect(tree.root.findAllByType(TouchTarget)[2]!.props.accessibilityState.selected).toBe(true);
+  } finally { act(() => tree.unmount()); }
+});
+
+test('a direct deposit shows unknown space, the exact cap and a one-cent excess without changing the balance field', () => {
+  let tree!: Tree;
+  const space = (balance: number | null) => <TierRoom balance={balance} cap={50_000_000} target={2_000} />;
+  const values = () => tree.root.findAllByType(Fact).map(({ props }) => [props.label, props.result]);
+  act(() => { tree = TestRenderer.create(space(null)) as Tree; });
+  try {
+    expect(values()).toEqual([['Tier space / target', 'Unknown / $20.00'], ['Space after deposit target', 'Unknown']]);
+    act(() => tree.update(space(49_998_000)));
+    expect(values()).toEqual([['Tier space / target', '$20.00 / $20.00'], ['Space after deposit target', '$0.00']]);
+    act(() => tree.update(space(49_998_001)));
+    expect(values()).toEqual([['Tier space / target', '$19.99 / $20.00'], ['Over cap after deposit target', '$0.01']]);
+    act(() => tree.update(space(50_000_001)));
+    expect(values()).toEqual([['Tier space / target', '$0.00 / $20.00'], ['Over cap after deposit target', '$20.01']]);
   } finally { act(() => tree.unmount()); }
 });
 

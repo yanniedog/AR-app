@@ -56,7 +56,8 @@ test('only the selected image is retried and a persistent truncation fails the j
 });
 
 test('recognise Java archive truncation errors without overriding an integrity failure', async () => {
-  for (const diagnostic of ['Unexpected end of ZLIB input stream', 'invalid CEN header', 'invalid LOC header']) {
+  for (const diagnostic of ['Unexpected end of ZLIB input stream', 'invalid CEN header', 'invalid LOC header',
+    'java.io.IOException: Error on ZipFile unknown archive']) {
     const run = instrument({ status: 1, stderr: diagnostic });
     await prepareSdk('upgrade', run.options);
     assert.deepEqual(run.waits, [10_000]);
@@ -86,6 +87,37 @@ test('reject unknown phases and unpinned or conflicting NDK configuration', () =
   for (const input of ['', 'ndkVersion = "latest"', 'ndkVersion = "1.2.3;other"',
     'ndkVersion="1.2.3"\nndkVersion="4.5.6"']) {
     assert.throws(() => releaseInputs('build', () => input), /NDK version/);
+  }
+});
+
+test('PR builds prepare the locked SDK once after installing React Native and before Gradle', () => {
+  const { jobs } = yaml.load(readFileSync(new URL('../../.github/workflows/app-ci.yml', import.meta.url), 'utf8'));
+  for (const key of ['mobile', 'native-release']) {
+    const job = jobs[key];
+    const { steps } = job;
+    const commands = steps.filter(step => step.run === 'node scripts/prepare-android-sdk.mjs build');
+    assert.equal(commands.length, 1, key);
+    const prepare = steps.indexOf(commands[0]);
+    const install = steps.findIndex(step => /\bnpm ci(?: |$)/u.test(step.run ?? ''));
+    const compile = steps.findIndex(step => step.run?.includes('./gradlew '));
+    assert.equal(commands[0]['working-directory'] ?? job.defaults.run['working-directory'], 'mobile');
+    assert.ok(install >= 0 && install < prepare && prepare < compile, key);
+    assert.ok(steps.slice(0, prepare).some(step => step.uses?.startsWith('android-actions/setup-android@')));
+    assert.ok(!steps.some(step => step.run?.includes('sdkmanager ')));
+  }
+});
+
+test('PR walkthroughs use the pinned image prepared before starting the emulator', () => {
+  const { jobs } = yaml.load(readFileSync(new URL('../../.github/workflows/app-ci.yml', import.meta.url), 'utf8'));
+  const { steps } = jobs['native-release'];
+  const prepare = steps.findIndex(step => step.run === 'node scripts/prepare-android-sdk.mjs upgrade');
+  const consumers = steps.filter(step => step.uses?.startsWith('ReactiveCircus/android-emulator-runner@'));
+  assert.ok(prepare > 0 && consumers.length > 0);
+  for (const step of consumers) {
+    assert.ok(prepare < steps.indexOf(step));
+    const opts = step.with;
+    assert.equal(releaseInputs('upgrade')[1][0],
+      ['system-images', 'android-' + opts['api-level'], opts.target, opts.arch].join(';'));
   }
 });
 

@@ -398,7 +398,21 @@ test('the first page respects verified lender pages before details arrive, even 
   } finally { act(() => tree.unmount()); }
 });
 
-test('a browsable page does not publish a distribution until its catalogue is verified', () => {
+test.each(['Mortgage', 'Savings', 'TD'] as const)('%s reserves chart space until its catalogue is verified', section => {
+  if (section !== 'Mortgage') {
+    const deposits = [1, 2].map(i => ({
+      provider: 'Bank', product_key: 'deposit-' + i, product_name: 'Account ' + i, rate_index: i,
+      rate: String(0.05 + i * 0.001), rate_type: section === 'Savings' ? 'VARIABLE' : 'FIXED',
+      account_class: 'standard', ribbon_deposit_kind: 'base', term_months: 12,
+    }));
+    const { prefs, core } = mockStore.getState();
+    mockStore.setState({ activeSection: section, core: { ...core, sections: { ...core.sections, [section]: { rates: deposits } } } });
+    setSuitabilityAllowed(null);
+    install();
+    initializeRatesSession(prefs, section);
+    changeRatesSection(section);
+    updateRatesSection(section, { filters: { ...EMPTY_FILTERS }, includeNonStandardOverride: null });
+  }
   const state = mockStore.getState();
   const sha256 = 'a'.repeat(64);
   mockStore.setState({ manifest: { run_date: state.core.run_date, files: { core: { sha256 }, details: { sha256 } } },
@@ -408,7 +422,7 @@ test('a browsable page does not publish a distribution until its catalogue is ve
   try {
     const preview = () => tree.root.findAllByProps({ testID: 'rate-preview' })[0];
     const reserved = tree.root.findAllByProps({ testID: 'rate-preview-placeholder' })[0]?.props.style.minHeight;
-    expect(reserved).toBeGreaterThanOrEqual(94);
+    expect(reserved).toBeGreaterThanOrEqual(section === 'Mortgage' ? 94 : 53);
     expect(tree.root.findByType('FlashList').props.data.length).toBeGreaterThan(0);
     expect(preview()).toBeUndefined();
     act(() => mockStore.setState({ details: { products: {} }, detailsLoading: false }));

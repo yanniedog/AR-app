@@ -24,7 +24,9 @@ test.each<SectionKey>(['Mortgage', 'Savings', 'TD'])('chunked %s facets equal th
     return { g, options };
   }).filter(({ options }) => options.length > 0);
   let clock = 0;
+  const onPrimary = jest.fn();
   const result = await prepareSearchFilterOptions(rows, details.products, section, {
+    onPrimary,
     yieldControl, now: () => (clock += 9),
   });
   expect(result).toEqual({
@@ -34,7 +36,10 @@ test.each<SectionKey>(['Mortgage', 'Savings', 'TD'])('chunked %s facets equal th
     eligibilityCriteria: distinctEligibilityCriteria(rows, details.products),
     publishedDetails: publishedFactFilterOptions(rows, details.products, section),
   });
-  expect(yieldControl.mock.calls.length).toBe(Math.ceil(rows.length / 16));
+  expect(onPrimary).toHaveBeenCalledTimes(1);
+  expect(onPrimary).toHaveBeenCalledWith({ groups: expectedGroups, providers: distinctProviders(rows) });
+  // Both the eligibility pass and the detail pass stay bounded.
+  expect(yieldControl.mock.calls.length).toBe(2 * Math.ceil(rows.length / 16));
 });
 
 test('same-product tier scopes remain distinct across CPU slices', async () => {
@@ -49,12 +54,12 @@ test('same-product tier scopes remain distinct across CPU slices', async () => {
   ] } };
   let clock = 0;
   const result = await prepareSearchFilterOptions(rows, lookup, 'Mortgage', {
-    yieldControl, now: () => (clock += 9),
+    yieldControl, now: () => (clock += 9), onPrimary: jest.fn(),
   });
   expect(result?.accountFeatures).toEqual(distinctAccountFeatures(rows, lookup, 'Mortgage'));
   expect(result?.accountFeatures).toContain('OFFSET');
   expect(result?.publishedDetails).toEqual(publishedFactFilterOptions(rows, lookup, 'Mortgage'));
-  expect(yieldControl).toHaveBeenCalledTimes(3);
+  expect(yieldControl).toHaveBeenCalledTimes(6);
 });
 
 test('mandatory profile gates exclude unapproved facet rows', async () => {
@@ -83,11 +88,36 @@ test('an in-flight model is cancelled when the mandatory gate changes between sl
   expect(result).toBeNull();
 });
 
+test('the whole eligible group is ready before any product lookup, even with a late fixed tier', async () => {
+  const variable = core.sections.Mortgage.rates[0];
+  const rows = Array.from({ length: 65 }, (_, i) => ({ ...variable, product_key: 'loan-' + i,
+    provider: i === 0 ? 'Ineligible' : 'Lender', rate_type: i === 0 ? 'HIDDEN' : i === 64 ? 'FIXED' : 'VARIABLE' }));
+  installMandatoryEligibility({ active: true, loading: false, rows: new WeakSet(rows.slice(1)),
+    productKeys: new Set(rows.slice(1).map(row => row.product_key)) });
+  const read = jest.fn();
+  const lookup = new Proxy({}, { get: read });
+  const onPrimary = jest.fn(() => {
+    expect(read).not.toHaveBeenCalled();
+    installMandatoryEligibility(inactive);
+  });
+  const result = await prepareSearchFilterOptions(rows, lookup, 'Mortgage', { yieldControl, onPrimary });
+  expect(onPrimary).toHaveBeenCalledTimes(1);
+  expect(onPrimary).toHaveBeenCalledWith({
+    providers: ['Lender'],
+    groups: expect.arrayContaining([expect.objectContaining({ options: ['VARIABLE', 'FIXED'] })]),
+  });
+  expect(result).toBeNull();
+  expect(read).not.toHaveBeenCalled();
+});
+
 test('cancelled preparations never publish a partial facet catalogue', async () => {
   let cancelled = false;
+  const onPrimary = jest.fn();
   const result = await prepareSearchFilterOptions(core.sections.TD.rates, details.products, 'TD', {
+    onPrimary,
     cancelled: () => cancelled,
     yieldControl: async () => { cancelled = true; },
   });
+  expect(onPrimary).not.toHaveBeenCalled();
   expect(result).toBeNull();
 });

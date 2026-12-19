@@ -876,6 +876,7 @@ export default function ProductDetail() {
           ) : null}
           {core && !publicResolution && displayedRateMetric === 'rate' ?
             <ProductSpread rows={core.sections[section].rates} selected={sourceRowForPublicRow(boundRow ?? row)}
+              savings={section === 'Savings' ? { core, manifest, details: detailsPayload, coreIntegrity } : undefined}
               displayed={displayedAdvertisedRate} /> : null}
           <ProductRateChangeLine
             row={boundRow ?? row}

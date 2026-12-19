@@ -65,18 +65,18 @@ const previewPadding = 6;
 const barHeight = 30;
 const previewGap = 10;
 
-// The first mortgage quote is already tappable while the full population
-// is being priced. Reserve the same four text lines (two for the heading,
-// one for the range and one for unverified rows) on both sides of that swap.
-// Use a minimum so native accessibility text stays free to grow.
-export function RatePreviewSlot({ distribution, width, fontScale, updating, onPress }: {
-  distribution: Props | null; width: number; fontScale: number; updating: boolean; onPress: () => void;
+// The first page can be tapped while the full population is being priced.
+// Deposits need a label and range. Leave room for wrapped text on small
+// screens and the extra unverified line on comparison-rate quotes.
+export function RatePreviewSlot({ distribution, section, width, fontScale, updating, onPress }: {
+  distribution: Props | null; section: SectionKey; width: number; fontScale: number; updating: boolean; onPress: () => void;
 }) {
   const scale = Math.max(1, fontScale);
   const stacked = width < 320 * scale;
-  const lines = width < 160 * scale ? 6 : 4;
+  const lines = width < 160 * scale ? 6 : section === 'Mortgage' || width < 220 * scale ? 4
+    : width < 360 * scale ? 3 : 2;
   const minHeight = Math.ceil((TYPOGRAPHY.tiny.lineHeight * (lines - 1) + TYPOGRAPHY.small.lineHeight) * scale)
-    + 2 * previewPadding + 2 + (stacked ? barHeight + previewGap : 0);
+    + 2 * previewPadding + (lines === 2 ? 1 : 2) + (stacked ? barHeight + previewGap : 0);
   if (distribution) return <RatePreview {...distribution} onPress={onPress} minHeight={minHeight} stacked={stacked} />;
   return <View testID="rate-preview-placeholder" style={{ minHeight, paddingHorizontal: 12, justifyContent: 'center',
     backgroundColor: chartPanel.fill, borderRadius: 16 }}>
