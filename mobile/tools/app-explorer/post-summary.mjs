@@ -49,6 +49,13 @@ if (fs.existsSync(path.join(dir, 'audit-log.txt'))) {
 }
 const completion = auditCompletion(decoded);
 out.push(audit.kind ? `**${auditOutcomeLine({ ...audit, completion })}**` : auditLine, '');
+function auditCounter(match) {
+  if (!match) return null;
+  const [done, total] = match.slice(1).map(value => Number(value.replaceAll(',', '')));
+  return Number.isSafeInteger(done) && Number.isSafeInteger(total) && done >= 0 && total > 0 && done <= total
+    ? `${match[1]} / ${match[2]}` : null;
+}
+
 function reportGapCounts(title, gaps, fields) {
   const counts = fields.flatMap(([key, singular, plural = singular + 's']) => {
     const count = gaps?.[key];
@@ -81,16 +88,24 @@ if (completion) {
   // A finished visible result is not a checksum-verified export. Keep
   // each completeness dimension explicitly unknown if collection failed.
   out.push(auditCoverageLine({}), '');
-  const progress = auditProgressSteps.filter(step => /^audit \d+ min$/.test(step.name)
-    && step.alive === true && !step.anr).flatMap(step => (step.visible ?? []).flatMap(label => {
-      const match = /^Checks ([\d,]+) \/ ([\d,]+)$/.exec(label)
-        ?? /^([\d,]+) \/ ([\d,]+) Checks$/.exec(label);
-      if (!match) return [];
-      const [done, total] = match.slice(1).map(value => Number(value.replaceAll(',', '')));
-      return Number.isSafeInteger(done) && Number.isSafeInteger(total) && done >= 0 && total > 0 && done <= total
-        ? [`Checks ${match[1]} / ${match[2]}`] : [];
-    })).at(-1);
-  if (progress) out.push(`Last observed audit progress: ${progress} (screen observation only; final counts unverified)`, '');
+  const finished = steps[finishIndex];
+  const labels = finished?.visible ?? [];
+  const executedIndex = labels.indexOf('Executed');
+  const executed = finished?.alive === true && !finished.anr && !finished.captureWithheld
+    && labels.includes('App health audit') && executedIndex >= 0 && executedIndex === labels.lastIndexOf('Executed')
+    ? auditCounter(/^([\d,]+) \/ ([\d,]+)$/.exec(labels[executedIndex + 1] ?? ''))
+    : null;
+  if (executed) {
+    out.push(`Finished audit screen: Executed ${executed} (screen observation only; export unverified)`, '');
+  } else {
+    const progress = auditProgressSteps.filter(step => /^audit \d+ min$/.test(step.name)
+      && step.alive === true && !step.anr).flatMap(step => (step.visible ?? []).flatMap(label => {
+        const counter = auditCounter(/^Checks ([\d,]+) \/ ([\d,]+)$/.exec(label)
+          ?? /^([\d,]+) \/ ([\d,]+) Checks$/.exec(label));
+        return counter ? [counter] : [];
+      })).at(-1);
+    if (progress) out.push(`Last observed audit progress: Checks ${progress} (screen observation only; final counts unverified)`, '');
+  }
 }
 
 function reportAuditStop(completed, planned, error) {

@@ -1,0 +1,78 @@
+{
+  "run": {
+    "runId": 50440960759,
+    "tag": "app-v1.0.585",
+    "event": "workflow_dispatch",
+    "mode": "full"
+  },
+  "report": {
+    "app": {
+      "versionName": "1.0.585",
+      "versionCode": 641
+    },
+    "steps": [
+      {
+        "name": "audit 10 min",
+        "alive": true,
+        "visible": [
+          "App health audit",
+          "82%",
+          "Estimated time: 02:18",
+          "Checking",
+          "Elapsed: 09:57",
+          "Checks 337 / 410",
+          "App health audit",
+          "337 / 410 Checks",
+          "Pause",
+          "Pause",
+          "Cancel",
+          "Cancel"
+        ],
+        "auditElapsedMs": 599321
+      },
+      {
+        "name": "audit finished",
+        "alive": true,
+        "visible": [
+          "Navigate up",
+          "App health audit",
+          "Account",
+          "Executed",
+          "2,859 / 2,881",
+          "Upload uncertain",
+          "Upload uncertain",
+          "Upload uncertain",
+          "Upload uncertain",
+          "Public copy: Unverified \u00b7 Duplicate public copy possible",
+          "Upload another copy",
+          "Upload another copy",
+          "Upload report",
+          "Upload report",
+          "Audit history",
+          "Retained runs",
+          "1 / 120",
+          "Live checks",
+          "Live checks",
+          "Performance",
+          "Performance",
+          "UX & fluidity",
+          "UX & fluidity",
+          "Coverage",
+          "Coverage",
+          "Rates",
+          "Rates",
+          "Saved",
+          "Saved",
+          "Market",
+          "Market"
+        ],
+        "auditElapsedMs": 937333
+      }
+    ]
+  },
+  "audit": {
+    "kind": "live",
+    "elapsedMs": 937333,
+    "outcome": "result upload uncertain"
+  }
+}

@@ -97,3 +97,16 @@ test('explains the recorded coverage and detail gaps without promoting partial f
   expect(lines).toContain('Exported results below are partial observations; final counts unverified.');
   expect(summary(missing(), body).some(line => /^(Coverage gaps|Diagnostic detail gaps):/.test(line))).toBe(false);
 });
+
+test('reports the observed finished counter when the release audit upload is uncertain', () => {
+  const capture = readCapture('50440960759-finished-audit-screen');
+  const lines = summary(capture);
+  expect(lines).toContain('Collection: unverified | Coverage: unverified | Details: unverified');
+  expect(lines).toContain('Finished audit screen: Executed 2,859 / 2,881 (screen observation only; export unverified)');
+  expect(lines.some(line => line.startsWith('Last observed audit progress:'))).toBe(false);
+  expect(lines.some(line => /^(Checks|Failure positions):/.test(line))).toBe(false);
+
+  const previousAttempt = readCapture('49144462082-export-unverified');
+  capture.audit = previousAttempt.audit;
+  expect(summary(capture).some(line => line.startsWith('Finished audit screen:'))).toBe(false);
+});
