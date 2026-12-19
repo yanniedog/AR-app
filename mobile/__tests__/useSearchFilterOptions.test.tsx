@@ -84,6 +84,41 @@ test('replaced details cancel a prior preparation and cannot install stale optio
   } finally { act(() => tree.unmount()); }
 });
 
+test('early choices are bounded to their row scope and never count as a completed model', async () => {
+  const first = pendingPreparation(), second = pendingPreparation();
+  mockPrepare.mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise);
+  const early = { groups: [{ g: { title: 'Interest paid', field: 'interest_payment', key: 'interestPayments' },
+    options: ['MONTHLY'] }], providers: ['Macquarie'] } as const;
+  const corrected = { [rows[0].product_key]: { description: 'Corrected' } };
+  let tree!: ReactTestRenderer;
+  act(() => { tree = TestRenderer.create(<Probe />); });
+  try {
+    act(() => mockNavigationJobs[0].run());
+    const old = mockPrepare.mock.calls[0][3];
+    act(() => old.onPrimary(early));
+    expect(latest.ready).toBe(false);
+    expect(latest.options).toEqual({ ...EMPTY_SEARCH_FILTER_OPTIONS, groups: early.groups });
+    act(() => tree.update(<Probe details={corrected} />));
+    expect(latest.options.groups).toEqual(early.groups);
+    act(() => old.onPrimary({ groups: [], providers: ['Stale'] }));
+    expect(latest.options.groups).toEqual(early.groups);
+    expect(latest.options.providers).toEqual([]);
+    act(() => mockNavigationJobs[1].run());
+    const current = mockPrepare.mock.calls[1][3];
+    act(() => current.onPrimary(early));
+    act(() => tree.update(<Probe details={corrected} revision={1} />));
+    expect(latest.options).toBe(EMPTY_SEARCH_FILTER_OPTIONS);
+    await act(async () => {
+      current.onPrimary(early);
+      second.resolve({ ...EMPTY_SEARCH_FILTER_OPTIONS, providers: ['Stale'] });
+      first.resolve(null);
+      await Promise.all([first.promise, second.promise]);
+    });
+    expect(latest.ready).toBe(false);
+    expect(latest.options).toBe(EMPTY_SEARCH_FILTER_OPTIONS);
+  } finally { act(() => tree.unmount()); }
+});
+
 test('a failed preparation becomes a terminal error and can retry without a route change', async () => {
   const log = jest.spyOn(debugLog, 'error').mockImplementation(() => undefined);
   mockPrepare.mockRejectedValueOnce(new Error('Facet preparation failed'));

@@ -2,6 +2,9 @@ import React, { useMemo, useState } from 'react';
 import { View } from 'react-native';
 
 import { productPersistence, productSpread } from '../../data/productSignals';
+import { savingsBands } from '../../data/savingsBands';
+import type { RateConditionContext } from '../../data/rateConditions';
+import { SavingsBands } from './SavingsBands';
 import { uiCount, uiDate, uiDuration, uiJoin, uiLabel, uiRateRangeEndpoint } from '../../lib/uiCopy';
 import { chartPanel as ink } from '../../theme/chartPanel';
 import { useTheme } from '../../theme/ThemeProvider';
@@ -11,11 +14,16 @@ import { AppText } from '../ui';
 import { ChartInk } from '../viz/ChartInk';
 import { Fact } from '../viz/DecisionGraphics';
 
-export function ProductSpread({ rows, selected, displayed }: {
-  rows: RateRow[]; selected: RateRow; displayed: unknown;
+export function ProductSpread({ rows, selected, displayed, savings }: {
+  rows: RateRow[]; selected: RateRow; displayed: unknown; savings?: RateConditionContext;
 }) {
+  const { core, manifest, details, coreIntegrity } = savings ?? {};
+  const bands = useMemo(() => core && manifest && details && coreIntegrity
+    ? savingsBands({ core, manifest, details, coreIntegrity }, selected, displayed) : null,
+  [core, manifest, details, coreIntegrity, selected, displayed]);
   const data = useMemo(() => productSpread(rows, selected, displayed), [rows, selected, displayed]);
   const { colors } = useTheme();
+  if (bands) return <SavingsBands model={bands} />;
   if (!data) return null;
   const { low, high, count, value, marks, position } = data;
   const summary = uiJoin('CDR', ' · ', 'Same rate type', ' · ', uiCount(count), ' ', 'rates');

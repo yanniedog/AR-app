@@ -63,6 +63,8 @@ jobs:
         run: npm run pr:automation:verify
       - name: Install
         run: npm ci --no-audit --no-fund
+      - name: Prepare Android build tools and the React Native NDK
+        run: node scripts/prepare-android-sdk.mjs build
       - name: Verify release CLI dependency compatibility
         run: |
           npm ci --prefix tools/eas-cli --ignore-scripts --no-audit --no-fund
@@ -153,8 +155,6 @@ jobs:
       - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
         with:
           packages: platform-tools
-      - name: Install APK identity tools
-        run: sdkmanager 'build-tools;35.0.0'
       - name: Install without optional development client
         env:
           NODE_ENV: development
@@ -172,6 +172,8 @@ jobs:
             throw new Error(`Emulator validation must omit ${name}`);
           }
           NODE
+      - name: Prepare Android build tools and the React Native NDK
+        run: node scripts/prepare-android-sdk.mjs build
       - name: Materialize pinned validation configuration and prebuild
         run: |
           set -euo pipefail
@@ -281,6 +283,8 @@ jobs:
           sudo udevadm trigger --name-match=kvm
       - name: Reconstruct the prior cached edition from its immutable release
         run: node scripts/prepare-android-upgrade.cjs "$RUNNER_TEMP/edition-upgrade" test-support/selected-rate/28-dates-index.json
+      - name: Prepare the Android emulator and pinned system image
+        run: node scripts/prepare-android-sdk.mjs upgrade
       - name: Verify core navigation and the ANZ selected rate on the candidate APK
         env:
           PINNED_SELECTED_RATE_PUBLICATION: '1'

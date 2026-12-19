@@ -232,18 +232,65 @@ def missing_whole_balance_bands(rows, entries):
 
 
 def same_deposit_band(item, entry):
-    bank = [tier for tier in entry.get('tiers') or [] if tier.get('unitOfMeasure') == 'DOLLAR']
-    def bound(value):
-        return None if value == '' else value
-    bounds = (bound(item.get('balance_min')), bound(item.get('balance_max')))
-    if not bank and not any(value is not None for value in bounds):
-        return True
-    if len(bank) != 1:
+    tiers = entry.get('tiers', [])
+    if not isinstance(tiers, list) or any(not isinstance(t, dict) for t in tiers):
         return False
-    source = (bound(bank[0].get('minimumValue')), bound(bank[0].get('maximumValue')))
-    return (any(value is not None for value in bounds)
-            and all((a is None and b is None) or (number(a) is not None and number(a) == number(b))
-                    for a, b in zip(bounds, source)))
+
+    def bound(value):
+        return None if isinstance(value, str) and not value.strip() else value
+
+    bounds = tuple(bound(item.get(key)) for key in ('balance_min', 'balance_max'))
+    dollar = [t for t in tiers if t.get('unitOfMeasure') == 'DOLLAR']
+    duration = [t for t in tiers if t.get('unitOfMeasure') in ('MONTH', 'DAY')]
+    if len(dollar) + len(duration) != len(tiers) or len(duration) > 1:
+        return False
+    if duration:
+        from cdr_rate_terms import _term_units
+        time = duration[0]
+        units = _term_units(published_term(item.get('term')))
+        pos = 0 if time['unitOfMeasure'] == 'MONTH' else 1
+        if not units or units[1 - pos] or not units[pos]:
+            return False
+        low = number(time.get('minimumValue'))
+        high = number(time.get('maximumValue'))
+        if (low is None or units[pos] < low or
+                ('maximumValue' in time and (high is None or high < units[pos]))):
+            return False
+    if not dollar:
+        return bounds == (None, None)
+    if bounds == (None, None):
+        return False
+    matched = 0
+    for tier in dollar:
+        source = tuple(bound(tier.get(key)) for key in ('minimumValue', 'maximumValue'))
+        if any(key in tier and value is None for key, value in zip(('minimumValue', 'maximumValue'), source)):
+            continue
+        if not all((a is None and b is None) or (number(a) is not None and number(a) == number(b))
+                   for a, b in zip(bounds, source)):
+            continue
+        if 'currency' in tier and (
+                not currency_compatible(item, tier)
+                or ('currency' in entry and tier.get('currency') != entry.get('currency'))):
+            continue
+        if None in source or number(source[0]) <= number(source[1]):
+            matched += 1
+    return matched == 1
+
+
+def published_source_tier(row):
+    """CDR array position for a published row, including an expanded sibling band."""
+    value = row.get('source_rate_index', row.get('rate_index'))
+    return value if type(value) is int and value > 0 else None
+
+
+def currency_compatible(item, entry):
+    # An omitted bank currency permits a price comparison only. The receipt
+    # keeps the financial scope unverified until currency is corroborated.
+    if 'currency' not in entry:
+        return True
+    currency = entry['currency']
+    return (isinstance(currency, str) and bool(re.fullmatch(r'[A-Z]{3}', currency))
+            and currency == item.get('currency'))
 
 
 def matching_rates(section, item, entries, payment=True, product_term_months=None):
@@ -262,7 +309,7 @@ def matching_rates(section, item, entries, payment=True, product_term_months=Non
         if term and published_term(entry.get('additionalValue')) != term:
             continue
         if section == 'TD' and (not same_deposit_band(item, entry)
-                                or item.get('currency') != entry.get('currency')):
+                                or not currency_compatible(item, entry)):
             continue
         payment_term = term or (f'P{product_term_months}M' if product_term_months is not None else None)
         if payment and section == 'TD' and payment_agrees(entry, item.get('interest_payment'), payment_term) is False:
@@ -372,6 +419,8 @@ def bank_receipt(job, brands, source_digest=None, details_sha=None, disclosures=
         entries = product.get(field)
         if not entries:
             return {**receipt, 'state': 'no_bank_rates'}
+        if not isinstance(entries, list) or any(not isinstance(e, dict) for e in entries):
+            return {**receipt, 'state': 'bank_response_unavailable', 'error': 'malformed rate array'}
         updated = product.get('lastUpdated')
         receipt.update(bankUpdated=updated, sourceField=field)
         product_term = single_product_term_months(product, rows, entries) if section == 'TD' else None
@@ -386,9 +435,9 @@ def bank_receipt(job, brands, source_digest=None, details_sha=None, disclosures=
             # cannot identify a tier across editions. A match proves value presence only.
             # The cadence is checked separately so a rate paid on another cadence is not reported as absent.
             scope = matching_rates(section, item, entries, payment=False, product_term_months=product_term)
-            tier = item.get('rate_index')
+            tier = published_source_tier(item)
             family = 'lending' if section == 'Mortgage' else 'deposit'
-            if (observed_sha == source_digest and bound_tiers and (family, tier) in bound_tiers):
+            if (observed_sha == source_digest and bound_tiers and tier and (family, tier) in bound_tiers):
                 # A condition entry pins this released tier to an array element
                 # in these exact bank bytes. Another offer cannot supply its value.
                 scope = [(i, entry) for i, entry in scope if i == tier - 1]
@@ -402,6 +451,15 @@ def bank_receipt(job, brands, source_digest=None, details_sha=None, disclosures=
                 state = 'source_unit_unverified'
             elif published is None or not scope:
                 state = 'unmatched_scope'
+            elif (section == 'TD' and item.get('currency')
+                  and any('currency' not in entry for _, entry in (priced_scope or scope))):
+                state = 'unmatched_scope'
+                receipt.setdefault('currencyUnverified', []).append({
+                    'tier': tier, 'publishedCurrency': item['currency'],
+                    'reason': 'bank_currency_omitted',
+                    'comparableOrdinals': [i + 1 for i, entry in scope if 'currency' not in entry],
+                    'matchingPriceOrdinals': [i + 1 for i, entry in priced_scope if 'currency' not in entry],
+                })
             elif not prices:
                 state = 'value_absent'
             elif section != 'TD':
@@ -409,8 +467,7 @@ def bank_receipt(job, brands, source_digest=None, details_sha=None, disclosures=
             else:
                 term = item.get('term') or (f'P{product_term}M' if product_term else None)
                 states = {payment_state(entry, item.get('interest_payment'), term) for entry in prices}
-                if len(states) > 1 or ('value_present' in states and
-                                       len({payment_identity(entry) for entry in prices}) > 1):
+                if len(states) > 1 or len({payment_identity(entry) for entry in prices}) > 1:
                     state = 'source_payment_unverified'
                     payment_reason = 'same_price_candidates_disagree'
                 else:

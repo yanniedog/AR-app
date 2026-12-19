@@ -45,26 +45,53 @@ def _term_units(value):
     return (years * 12 + months, weeks * 7 + days)
 
 
+def displayed_payment(row, term, *, source):
+    """Only combine a displayed cadence and maturity for one exact payment."""
+    if source:
+        payment = structured_payment(row)
+        if payment is None and payment_state(row, "at_maturity", term) == "value_present":
+            payment = "at_maturity"
+        if payment_state(row, payment, term) != "value_present":
+            return None
+    else:
+        payment = row.get("interest_payment")
+    if payment == "at_maturity":
+        return payment
+    if not isinstance(payment, str) or payment not in _CADENCE:
+        return None
+    return "at_maturity" if _CADENCE[payment] == _term_units(term) else payment
+
+
 def payment_identity(source):
     interval = _interval(source)
-    return (source.get("applicationType"), _term_units(interval) or interval)
+    mode = source.get("applicationType")
+    # Only collapse a periodic quote whose first payment falls exactly on
+    # the fixed term. Longer, shorter or unknown intervals remain distinct.
+    duration = _term_units(source.get("additionalValue"))
+    units = _term_units(interval)
+    if duration and (mode == "MATURITY" and "applicationFrequency" not in source or
+                     mode in ("MATURITY", "PERIODIC") and units == duration):
+        return ("MATURITY", duration)
+    return (mode if isinstance(mode, str) else None, units or interval)
 
 
 def _lump_sum(payment, term):
     """Can the first periodic payment only fall on or after maturity at every term/date?"""
     if payment == "at_maturity":
         return True
-    cadence = _CADENCE.get(payment)
+    return _first_payment_at_maturity(_CADENCE.get(payment), term)
+
+
+def _first_payment_at_maturity(cadence, term):
     if cadence is None or not isinstance(term, str):
         return None
     results = []
     for endpoint in re.split(r"\s*[-–]\s*", term.strip()):
-        match = _PARTS.fullmatch(endpoint)
-        if not match or not any(match.groups()):
+        duration = _term_units(endpoint)
+        if not duration:
             return None
-        years, months, weeks, days = (int(x or 0) for x in match.groups())
-        delta_months = cadence[0] - (12 * years + months)
-        delta_days = cadence[1] - (7 * weeks + days)
+        delta_months = cadence[0] - duration[0]
+        delta_days = cadence[1] - duration[1]
         # Gregorian month lengths depend on the start date. Full years span
         # 365-366 days; the remaining months vary with their position. Require a result that
         # holds throughout those bounds. Exact same-unit dates compare directly.
@@ -106,14 +133,15 @@ def payment_agrees(source, payment, term):
 def payment_state(source, payment, term):
     """Compare explicit payment terms, retaining conflicts within the bank response."""
     bank = structured_payment(source)
-    period = FREQUENCIES.get(_interval(source))
-    relation = _lump_sum(period, term or source.get('additionalValue'))
-    if bank == 'at_maturity' and period and relation is None:
-        return 'source_payment_unverified'
-    if bank == 'at_maturity' and period and relation is False:
-        # A shorter application interval and a maturity-only application type
-        # are competing claims. Neither establishes how this tier pays.
-        return 'source_payment_conflict'
+    if bank == 'at_maturity' and 'applicationFrequency' in source:
+        # Even a cadence without an app label can contradict the maturity
+        # claim. Malformed or date-dependent intervals stay unverified.
+        units = _term_units(_interval(source))
+        relation = _first_payment_at_maturity(units, term or source.get('additionalValue'))
+        if relation is None:
+            return 'source_payment_unverified'
+        if not relation:
+            return 'source_payment_conflict'
     if payment == 'fortnightly_or_monthly' and bank in ('fortnightly', 'monthly'):
         terms = ' '.join(str(source.get('additionalInfo') or '').casefold().split())
         if re.fullmatch(r'interest paid\s*[-:]\s*fortnightly or monthly as nominated and balance (?:on|at) maturity\.?', terms):

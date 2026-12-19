@@ -14,7 +14,7 @@ import { useTheme } from '../../theme/ThemeProvider';
 import { CompactToggle } from '../controls';
 import { LedgerField } from '../ledger/LedgerField';
 import { AppText, Button } from '../ui';
-import { CostBridge, Fact, linkedAccount, money, SwitchTrace, TransferTrace } from './DecisionGraphics';
+import { CostBridge, Fact, linkedAccount, money, SwitchTrace, TierRoom, TransferTrace } from './DecisionGraphics';
 import { RouteComparison } from './RouteComparison';
 import { MissedBonusChart } from './MissedBonusChart';
 import { SwitchThreshold } from './SwitchThreshold';
@@ -248,8 +248,6 @@ function BonusPanel({ items, context, today, load }: PlanProps & { load: () => v
           <Fact label={judo || me ? 'Planner ages' : 'Qualifying ages'} result={uiJoin(uiCount(minimumAge(rule)), rule.to ? uiJoin(' – ', uiCount(rule.to)) : '+')} />
           {rule.from === 14 ? <Fact label="Ages 14–17" result="Monthly criteria waived" /> : null}
           <Fact label={geelong ? 'Tier maximum' : 'Balance cap'} result={money(rule.cap)} />
-          {intoSaver && balance != null ? <Fact label={uiJoin('Available tier space', ' · ', 'Reserve included')}
-            result={money(Math.max(0, rule.cap - balance))} /> : null}
           <Button title="Check bank terms" variant="ghost" onPress={() => openProduct(row.product_key, row.rate_index)} />
           {permittedAge(candidate) ? <>
             <Button title={c.paired ? 'Use bonus only' : 'Use both rates'} variant="secondary"
@@ -265,9 +263,10 @@ function BonusPanel({ items, context, today, load }: PlanProps & { load: () => v
                 digits={0} max={9999} change={value => patch({ settled: value })} /> : null}
               <Numeric label="Extra account costs" prefix={title} value={c.costs} change={value => patch({ costs: value })} />
             </View>
+            {intoSaver ? <TierRoom balance={balance} cap={rule.cap} target={rule.minimum} /> : null}
             {c.paired ? <Fact label="Bonus only (%)" result={increment == null ? 'Unknown' :
               increment === 0 ? 'No increase' : uiRateRangeEndpoint(increment / 100_000)} /> : null}
-            {balance != null && (balance + (intoSaver ? rule.minimum : 0) > rule.cap || balance < (judo ? 100_000 : 100))
+            {balance != null && ((!intoSaver && balance > rule.cap) || balance < (judo ? 100_000 : 100))
               ? <AppText color="danger">{uiLabel('Invalid input')}</AppText> : null}
             {judo ? <>
               <CompactToggle label="Reserve is nominated account" value={!!c.verified} onChange={verified => patch({ verified })} />
