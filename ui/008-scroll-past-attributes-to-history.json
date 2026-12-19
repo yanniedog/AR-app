@@ -1,0 +1,298 @@
+[
+ {
+  "label": "Navigate up",
+  "flags": "tap",
+  "at": [
+   56,
+   141
+  ]
+ },
+ {
+  "label": "CLASSIC HOME LOAN VARIABLE 60-80 LVR PI",
+  "at": [
+   318,
+   142
+  ]
+ },
+ {
+  "label": "Share",
+  "flags": "tap",
+  "at": [
+   540,
+   141
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   640,
+   141
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   795
+  ]
+ },
+ {
+  "label": "22 Nov 2026",
+  "at": [
+   136,
+   211
+  ]
+ },
+ {
+  "label": "19 Dec 2026",
+  "at": [
+   585,
+   211
+  ]
+ },
+ {
+  "label": "Current run",
+  "at": [
+   179,
+   257
+  ]
+ },
+ {
+  "label": "Observed changes",
+  "at": [
+   495,
+   257
+  ]
+ },
+ {
+  "label": "11 days",
+  "at": [
+   179,
+   305
+  ]
+ },
+ {
+  "label": "1",
+  "at": [
+   495,
+   305
+  ]
+ },
+ {
+  "label": "Days at current rate",
+  "at": [
+   360,
+   373
+  ]
+ },
+ {
+  "label": "11",
+  "at": [
+   360,
+   421
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   541
+  ]
+ },
+ {
+  "label": "30 days",
+  "flags": "tap",
+  "at": [
+   105,
+   541
+  ]
+ },
+ {
+  "label": "30 days",
+  "at": [
+   105,
+   541
+  ]
+ },
+ {
+  "label": "90 days",
+  "flags": "tap",
+  "at": [
+   266,
+   541
+  ]
+ },
+ {
+  "label": "90 days",
+  "at": [
+   266,
+   541
+  ]
+ },
+ {
+  "label": "1 year",
+  "flags": "tap,sel",
+  "at": [
+   416,
+   541
+  ]
+ },
+ {
+  "label": "1 year",
+  "at": [
+   416,
+   541
+  ]
+ },
+ {
+  "label": "All",
+  "flags": "tap",
+  "at": [
+   541,
+   541
+  ]
+ },
+ {
+  "label": "All",
+  "at": [
+   541,
+   541
+  ]
+ },
+ {
+  "label": "Benchmarks · LVR ≥80.0%",
+  "flags": "tap,sel",
+  "at": [
+   217,
+   649
+  ]
+ },
+ {
+  "label": "Benchmarks · LVR ≥80.0%",
+  "at": [
+   217,
+   649
+  ]
+ },
+ {
+  "label": "Home loans · 1 year · 206 Observed · 19 Dec 2026 · CLASSIC HOME LOAN VARIABLE 60-80 LVR PI 6.79% · Leading advertised · ",
+  "at": [
+   360,
+   923
+  ]
+ },
+ {
+  "label": "History",
+  "at": [
+   396,
+   915
+  ]
+ },
+ {
+  "label": "19 Dec 2026",
+  "at": [
+   360,
+   1165
+  ]
+ },
+ {
+  "label": "Previous date",
+  "flags": "tap",
+  "at": [
+   80,
+   1285
+  ]
+ },
+ {
+  "label": "6.79% · Leading advertised · All tiers",
+  "at": [
+   360,
+   1225
+  ]
+ },
+ {
+  "label": "Market rate range · 5.94% – 11.7%",
+  "at": [
+   360,
+   1285
+  ]
+ },
+ {
+  "label": "Market median · 7.34%",
+  "at": [
+   360,
+   1325
+  ]
+ },
+ {
+  "label": "Next date",
+  "flags": "tap,off",
+  "at": [
+   640,
+   1285
+  ]
+ },
+ {
+  "label": "Market mean · 7.78%",
+  "at": [
+   360,
+   1365
+  ]
+ },
+ {
+  "label": "RBA cash rate · 4.85%",
+  "at": [
+   360,
+   1389
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap,sel",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "sel",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]
