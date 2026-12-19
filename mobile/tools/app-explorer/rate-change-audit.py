@@ -14,6 +14,7 @@ from functools import lru_cache
 from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlsplit
 
+from native_td_identity import exact_save_target
 from rate_tier_identity import tier_identity
 
 BASE = "https://ar-app-data.jkokavec.workers.dev/v1/release/"
@@ -316,7 +317,7 @@ def audit(directory):
                     if len(candidates) == 1:
                         key = next(iter(candidates))
                     else:
-                        unidentified.append((label, match.start(), marker))
+                        unidentified.append((label, match.start(), marker, node))
                         continue
                 observed.setdefault(key, set()).add((label[match.start():].split(", ", 1)[0], shown_day))
         if len(selected_heroes) > 1:
@@ -386,7 +387,7 @@ def audit(directory):
                     heroes[key] = matching[0]
                 else:
                     raise ValueError(f"{file.name}: legacy detail hero is missing or ambiguous")
-        for label, start, marker in unidentified:
+        for label, start, marker, node in unidentified:
             card = re.fullmatch(r"rate-card-(Mortgage|Savings|TD)", marker)
             context = set() if card else (detail_identities.get((report_parent, capture), set()) or set(heroes))
             candidates = (context if len(context) == 1 else
@@ -399,6 +400,15 @@ def audit(directory):
                               for row in core["sections"][section]["rates"]
                               if row.get("rate_index") == index and label.startswith(
                                   f"{row.get('product_name')}, {row.get('provider')},")}
+            if len(candidates) != 1 and card and card.group(1) == "TD" and tier and tag and digest:
+                index = int(tier.group(1))
+                _, core = publication(tag, digest)
+                rows = [row for row in core["sections"]["TD"]["rates"]
+                        if row.get("rate_index") == index and label.startswith(
+                            f"{row.get('product_name')}, {row.get('provider')},")]
+                bound = exact_save_target(node, nodes, rows)
+                if len(bound) == 1:
+                    candidates = {(tag, digest, "TD", bound[0]["product_key"], index)}
             if len(candidates) != 1:
                 raise ValueError(f"{file.name}: movement without offer identity: {label}")
             key = next(iter(candidates))

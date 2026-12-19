@@ -10,6 +10,7 @@ from urllib.parse import quote
 
 from deposit_offer_evidence import bindings, decode
 from cdr_rate_terms import payment_identity, payment_state
+from native_td_identity import exact_save_target
 from rate_evidence import catalog, checkpoint
 
 inventory = importlib.import_module("deposit-inventory")
@@ -465,3 +466,10 @@ class TermCardBindingTest(unittest.TestCase):
         ]:
             with self.subTest(broken=broken):
                 self.assertEqual(self.observe(*broken)['state'], 'ambiguous_identity')
+
+    def test_short_save_label_binds_the_native_movement_card(self):
+        nodes = [self.container, self.card, self.save]
+        bound = exact_save_target(self.card, nodes, [self.annual, self.other])
+        self.assertEqual([row['product_key'] for row in bound], [self.annual['product_key']])
+        self.assertEqual(exact_save_target(self.card, nodes[1:], [self.annual, self.other]),
+                         [self.annual, self.other])
