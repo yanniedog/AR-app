@@ -121,8 +121,11 @@ export function crawlCaptureEvidence(step, beforeNodes, afterNodes, settleTimedO
   const before = crawlDestinationEvidence(step, beforeNodes);
   if (!before) return null;
   const after = crawlDestinationEvidence(step, afterNodes);
+  const lateDestination = settleTimedOut && before.verified && after.verified
+    && [beforeNodes, afterNodes].every(nodes => !looksLoading(nodes) && !systemDialogPresent(nodes));
   return { ...before, observedAfterHeaders: after.observedHeaders, settleTimedOut: Boolean(settleTimedOut),
-    verified: before.verified && after.verified && !settleTimedOut };
+    verified: before.verified && after.verified && !settleTimedOut,
+    destinationVerifiedAfterSettleTimeout: lateDestination || undefined };
 }
 
 function parseArgs(argv) {
@@ -583,6 +586,13 @@ export function backDestination(step, before) {
   };
 }
 
+function noteLateDestination(rec, nodes, destination) {
+  if (rec.settleTimedOut && rec.alive && !rec.anr && !rec.error
+      && destination?.(nodes) && !looksLoading(nodes) && !systemDialogPresent(nodes)) {
+    rec.destinationVerifiedAfterSettleTimeout = true;
+  }
+}
+
 function normalizeSelector(sel) {
   return typeof sel === 'string' ? { label: sel } : sel;
 }
@@ -890,7 +900,14 @@ export class Explorer {
     }
     if (destination) {
       step.routeDestination = { ...destination, verified: destination.verified && step.alive };
-      if (!step.routeDestination.verified) step.error ??= 'Crawl destination not verified: ' + destination.expectedHeader;
+      if (destination.destinationVerifiedAfterSettleTimeout && step.alive && !step.anr && !step.error) {
+        step.destinationVerifiedAfterSettleTimeout = true;
+      }
+      if (!step.routeDestination.verified) {
+        step.error ??= step.destinationVerifiedAfterSettleTimeout
+          ? 'Crawl settle budget exceeded: ' + destination.expectedHeader + ' tab confirmed'
+          : 'Crawl destination not verified: ' + destination.expectedHeader;
+      }
       this.current = routeAfter;
     }
     this.steps.push(step);
@@ -1467,7 +1484,7 @@ export class Explorer {
           rec.error = `no reaction to tap on ${JSON.stringify(sel)}`;
         }
       }
-      await this.postconditions(step, rec, t0);
+      await this.postconditions(step, rec, t0, t0, until);
       // A fresh observation of the original unchecked control makes one retry
       // possible without blindly toggling a selection that already succeeded.
       const checkboxRetry = step.session && step.tap?.checked === false && step.then?.checked === true &&
@@ -1512,9 +1529,10 @@ export class Explorer {
         const next = original ? centre(original) : (Array.isArray(rec.at) ? rec.at : null);
         if (next) {
           const t1 = Date.now();
+          const retryDestination = backDestination(step, fresh.nodes);
           sh(`input tap ${next.join(' ')}`);
           const retry = await this.record(`${label} again`, { tapped: rec.tapped, retapped: true, at: next }, undefined, t1);
-          await this.postconditions(step, retry, t0, t1);
+          await this.postconditions(step, retry, t0, t1, retryDestination);
           reconcileCheckboxRetry(rec, retry);
           return retry;
         }
@@ -1587,6 +1605,7 @@ export class Explorer {
       for (let i = 0; i < (step.times ?? 1); i += 1) sh('input keyevent 4');
       const rec = await this.record(label, { expectKeyboardHidden: step.expectKeyboardHidden === true || undefined }, settleTimeout, t0, until);
       const destinationObserved = until?.(this.current.nodes);
+      noteLateDestination(rec, this.current.nodes, until);
       if (rec.alive && until && !destinationObserved) {
         rec.error = this.current.xml ? 'Back destination was not observed' : 'UI hierarchy unavailable while verifying back destination';
       }
@@ -1626,7 +1645,7 @@ export class Explorer {
   }
 
   /** Observe all conditions in the same hierarchy, including recovery from asynchronous updates. */
-  async postconditions(step, rec, since, captureSince = since) {
+  async postconditions(step, rec, since, captureSince = since, destination) {
     if ((!step.then && !step.gone) || rec.error || !rec.alive) return;
     const required = [step.then ?? []].flat();
     const forbidden = [step.gone ?? []].flat();
@@ -1644,6 +1663,7 @@ export class Explorer {
         if (nodes !== initialNodes) verifiedAfterInitialCapture = true;
       }
       if (matched) {
+        noteLateDestination(rec, nodes, destination);
         if (step.measureFirstRateQuote && Number.isFinite(since)) {
           // The retained capture's clock is relative to its own tap.
           // A retap must include the entire interval since the first tap.

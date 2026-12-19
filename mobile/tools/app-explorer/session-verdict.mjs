@@ -86,11 +86,22 @@ export function computeVerdict(report, baseline) {
     // with real content. Treat that as friction; a spinner that never clears,
     // or a non-launch freeze, remains a failure.
     const launchRecovered = launch && !s.error && !s.settleTimedOut && Number.isFinite(s.firstContentMs);
-    if (s.maxLoadingMs >= t.stuckSpinnerMs) {
+    const prolongedLoading = s.maxLoadingMs >= t.stuckSpinnerMs;
+    const loadingEvidenceGap = s.loadingUnverifiedMs >= t.stuckSpinnerMs;
+    if (prolongedLoading) {
       add(launchRecovered ? 'friction' : 'fail', 'stuck-spinner', s, `${loadingWindow(s)} on "${s.name}"`);
-    } else if (s.loadingUnverifiedMs >= t.stuckSpinnerMs) {
+    } else if (loadingEvidenceGap) {
       add(launchRecovered ? 'friction' : 'fail', 'spinner-evidence-gap', s, `Could not verify that the spinner cleared within ${ms(t.stuckSpinnerMs)} on "${s.name}" because the UI hierarchy was unavailable`);
-    } else if (s.settleTimedOut && !s.error) add('fail', 'never-settled', s, `Screen never settled on "${s.name}"`);
+    }
+    if (s.settleTimedOut) {
+      const alreadyFailed = prolongedLoading || loadingEvidenceGap || s.error;
+      if (s.destinationVerifiedAfterSettleTimeout) {
+        add(alreadyFailed ? 'friction' : 'fail', alreadyFailed ? 'late-destination' : 'never-settled', s,
+          `Settle budget exceeded on "${s.name}" · destination verified afterwards`);
+      } else if (!alreadyFailed) {
+        add('fail', 'never-settled', s, `Screen never settled on "${s.name}"`);
+      }
+    }
     if (s.blank) add('fail', 'blank-screen', s, `Blank screen after "${s.name}"`);
     if ((s.visible || []).some(v => /Data unavailable/.test(v))) add('fail', 'data-unavailable', s, `Data unavailable on "${s.name}"`);
     const empty = emptyMs(s);
@@ -240,7 +251,9 @@ export function renderSessionCoverage(report) {
     for (const step of failed) {
       const dest = step.routeDestination;
       const after = dest.observedAfterHeaders ? `; after screenshot ${dest.observedAfterHeaders.join(', ') || 'no primary header'}` : '';
-      const timeout = dest.settleTimedOut ? '; settle budget exceeded' : '';
+      const timeout = dest.settleTimedOut
+        ? '; settle budget exceeded' + (step.destinationVerifiedAfterSettleTimeout ? ', tab confirmed' : '')
+        : '';
       lines.push(`- #${step.n} ${step.name}: expected ${dest.expectedHeader}; observed ${dest.observedHeaders.join(', ') || 'no primary header'}${after}${timeout} (audit coverage gap)`);
     }
     if (failed.length) lines.push('');

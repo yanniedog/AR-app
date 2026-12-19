@@ -76,7 +76,7 @@ console.log(JSON.stringify({
   expect(result.route).toEqual(result.canonical);
   expect(result.valid.verified).toBe(true);
   expect(result.changed).toMatchObject({ observedAfterHeaders: ['Saved'], verified: false });
-  expect(result.late).toMatchObject({ settleTimedOut: true, verified: false });
+  expect(result.late).toMatchObject({ settleTimedOut: true, verified: false, destinationVerifiedAfterSettleTimeout: true });
   expect(result.absent).toMatchObject({ observedAfterHeaders: [], verified: false });
 });
 
