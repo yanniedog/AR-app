@@ -11,7 +11,7 @@ import { auditCompletion, auditCoverageLine, auditOutcomeLine, decodeAuditExport
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { contrastHierarchyEvidence, contrastCaptureEvidence } from './contrast-evidence.mjs';
-import { observeSaveAlert, saveAlertEvidence, shotSaveIdentity } from './shot-evidence.mjs';
+import { observeSaveAlert, saveAlertEvidence, shotSaveIdentity, systemDialogPresent } from './shot-evidence.mjs';
 
 /** The finished report also displays ratios, such as rendered route coverage. */
 export function auditScreenState(labels) {
@@ -532,6 +532,7 @@ async function settle(timeoutMs, since = Date.now(), before = null, { scrolling 
 function matches(node, sel) {
   const norm = s => s.toLowerCase().replace(/\s+/g, ' ').trim();
   if (sel.id && node.id !== sel.id) return false;
+  if (sel.pkg && node.pkg !== sel.pkg) return false;
   if (sel.cls && node.cls !== sel.cls) return false;
   // The adjacent Save also announces the rate. Only the actual enabled
   // quote can take the user to terms, and a clipped sliver is not tappable.
@@ -1306,7 +1307,48 @@ export class Explorer {
     console.log(`Audit ${kind}: ${audit.url ? `log ${audit.logBytes ?? '?'} bytes from ${audit.url}` : 'no log URL'} after ${Math.round(elapsedMs / 1000)} s`);
   }
 
-  async run(step) {
+  async recoverJourney(step, device = {
+    read: dumpUi,
+    tap: (node, timeout) => sh(`input tap ${centre(node).join(' ')}`, { timeout }),
+  }) {
+    const started = Date.now();
+    const deadline = started + 10000;
+    const required = [step.then ?? []].flat();
+    const forbidden = [step.gone ?? []].flat();
+    const restored = () => Date.now() < deadline && !systemDialogPresent(this.current.nodes)
+      && uiConditions(this.current.nodes, required, forbidden).matched;
+
+    this.current = await device.read(deadline);
+    const node = findNode(this.current.nodes, step.tap);
+    let tapped = false;
+    if (!restored() && node && !systemDialogPresent(this.current.nodes) && Date.now() < deadline) {
+      try {
+        await device.tap(node, Math.max(1, deadline - Date.now()));
+        tapped = true;
+        do {
+          this.current = await device.read(deadline);
+          if (restored()) break;
+          const delay = Math.min(150, deadline - Date.now());
+          if (delay > 0) await sleep(delay);
+        } while (Date.now() < deadline);
+      } catch {
+        // Keep an unverified recovery visible to the next journey.
+      }
+    }
+    const recovered = restored();
+    const observed = this.current.nodes.some(node => node.pkg === PKG);
+    const record = {
+      n: this.steps.length + 1, name: step.name, session: this.sessionFlag || undefined,
+      settleMs: Date.now() - started, alive: observed ? true : undefined,
+      visible: summarize(this.current.nodes.filter(node => node.pkg === PKG)).slice(0, 40).map(item => item.label).filter(Boolean),
+      ...(tapped ? { tapped: node.desc || node.text } : {}),
+      ...(recovered ? (tapped ? {} : { skipped: 'Rates already restored' }) : { error: 'Rates not verified after filter cleanup' }),
+    };
+    this.steps.push(record);
+    return record;
+  }
+
+  async run(step, recoveryDevice) {
     this.sessionFlag = Boolean(step.session);
     this.scrollStep = Boolean(step.session && step.scroll && !step.tap && !step.longPress);
     if (step.think) await sleep(step.think);
@@ -1316,6 +1358,7 @@ export class Explorer {
     }
     if (step.audit) return this.runAudit(step.audit === true ? 'live' : step.audit, step.timeoutMin ?? 90);
     const label = step.name || Object.entries(step).map(([k, v]) => `${k} ${typeof v === 'object' ? JSON.stringify(v) : v}`).join(' ');
+    if (step.afterFailedJourney) return this.recoverJourney(step, recoveryDevice);
     if (step.launch !== undefined || step.open) {
       const rec = step.open ? await this.open(step.open, label, step) : await this.launch(label, { warm: step.launch === 'warm' });
       // Crawl destinations are verified inside record, against the captured
@@ -1671,7 +1714,7 @@ export function renderMarkdown(report, baseline) {
     ? `${debugLog.bytes} bytes read from host ${debugLog.contentUrl ?? debugLog.url}`
     : debugLog?.url ? `fetch failed (${debugLog.error ?? debugLog.status}) ${debugLog.url}`
     : debugLog?.error ?? 'none';
-  const crashed = report.steps.filter(s => !s.alive);
+  const crashed = report.steps.filter(s => s.alive === false);
   const failed = report.steps.filter(s => s.error);
   const slow = report.steps.filter(s => s.settleTimedOut);
   const withErrors = report.steps.filter(s => s.log?.errors?.length);
@@ -1696,7 +1739,7 @@ export function renderMarkdown(report, baseline) {
     const base = baseline?.byName.get(s.name);
     const delta = Number.isFinite(base?.settleMs) && Number.isFinite(s.settleMs) ? s.settleMs - base.settleMs : null;
     const notes = [
-      !s.alive && 'CRASH',
+      s.alive === false && 'CRASH',
       s.anr && 'ANR',
       s.settleTimedOut && 'no settle',
       s.failedUiDumps && `${s.failedUiDumps} UI dump failures`,
@@ -1749,6 +1792,9 @@ export async function executeScript(ex, script, isAlive = () => Boolean(appPid()
       if (coverage) coverage.blocked += 1;
       continue;
     }
+    // Cleanup is independent of the failed journey's coverage. Its failure
+    // cannot erase the original timeout or mark any skipped checks as passed.
+    if (step.afterFailedJourney && !blockedJourneys.has(step.afterFailedJourney)) continue;
     if (coverage && blockedJourneys.has(step.journey)) {
       coverage.blocked += 1;
       continue;
@@ -1817,7 +1863,7 @@ async function main() {
   }
   const { journeyCoverage, driverErrors, abort } = await executeScript(ex, script);
   const report = ex.finish({ ...meta, journeyCoverage, driverErrors, abort: abort ?? undefined });
-  const bad = report.steps.filter(s => !s.alive).length;
+  const bad = report.steps.filter(s => s.alive === false).length;
   if (driverErrors || abort) process.exitCode = 1;
   console.log(`Done: ${report.steps.length} steps, ${bad} crashes. Report at ${path.join(ex.out, 'report.md')}`);
   if (report.steps.some(step => step.routeDestination && !step.routeDestination.verified)) process.exitCode = 1;
