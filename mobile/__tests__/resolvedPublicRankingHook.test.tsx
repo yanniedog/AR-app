@@ -580,11 +580,13 @@ describe('leading scope', () => {
   const context: RateConditionContext = { core, details: null, manifest: null, coreIntegrity: null };
   const view = { ...catalogue(), status: 'unavailable' as const }, scenario = {};
   const renders: ReturnType<typeof useResolvedPublicRankingRows>[] = [];
-  function Probe({ leadingScope = lead, lvr = '70' }: { leadingScope?: LeadingScopeRequest | null; lvr?: string }) {
+  function Probe({ leadingScope = lead, lvr = '70', focused = true }: {
+    leadingScope?: LeadingScopeRequest | null; lvr?: string; focused?: boolean;
+  }) {
     const inputs = React.useMemo(() => ({ loanAmount: '', lvr }), [lvr]);
     const value = useResolvedPublicRankingRows({ sourceRows: source, catalogue: view, section: 'Mortgage', sectionScenario: scenario,
       mortgageContext: context, mortgageInputs: inputs, applyMortgageScope: true, leadingScope,
-      rowScenario: () => scenario, resolutionContextKey: '{}', focused: true, interactive: true, revision: 1 });
+      rowScenario: () => scenario, resolutionContextKey: '{}', focused, interactive: true, revision: 1 });
     renders.push(value);
     return null;
   }
@@ -614,6 +616,9 @@ describe('leading scope', () => {
       expect(early).toBeDefined();
       expect(early!.work.pricingStage).toBe('scope');
       expect(early!.candidates).toHaveLength(0);
+      expect(early!.resolution.rows).toHaveLength(0);
+      expect(early!.pendingFilterRows).toBe(source);
+      expect(early!.pendingFilterRows).toHaveLength(3_000);
       expect(early!.leadingCandidates).toHaveLength(source.length);
       act(() => releaseAll());
       await settle(() => renders.some(value => value.ready));
@@ -622,12 +627,40 @@ describe('leading scope', () => {
       // The prefix stays available after the full scope so the caller can keep showing it until its own results land.
       expect(final.leadingScope).toBe(early!.leadingScope);
       expect(early!.leadingCandidates).toBe(final.candidates);
+      expect(final.resolution.rows).toBe(early!.pendingFilterRows);
+      expect(final.pendingFilterRows).toBeNull();
       expect(early!.leadingScope!.rows.length).toBeLessThanOrEqual(lead.limit);
       for (const item of early!.leadingScope!.rows) expect(final.mortgageScope.rows).toContain(item);
       const page = (rows: RateRow[]) => sortRows(rows, 'rate', 'Mortgage', 'base', 'headline').slice(0, 25);
       expect(page(early!.leadingScope!.rows)).toEqual(page(final.mortgageScope.rows));
       expect(final.mortgageScope.rows).toHaveLength(source.length / 2);
     } finally { act(() => tree.unmount()); }
+  });
+
+  test('leaving the screen removes draft groups even if the old comparison completes', async () => {
+    let tree!: ReactTestRenderer;
+    act(() => { tree = TestRenderer.create(<Probe leadingScope={null} />); });
+    try {
+      await settle(() => gates.length > 0);
+      expect(renders.at(-1)?.pendingFilterRows).toBe(source);
+      act(() => tree.update(<Probe leadingScope={null} focused={false} />));
+      expect(renders.at(-1)?.pendingFilterRows).toBeNull();
+      await act(async () => { releaseAll(); await jest.advanceTimersByTimeAsync(100); });
+      expect(renders.at(-1)?.pendingFilterRows).toBeNull();
+    } finally { act(() => { releaseAll(); tree.unmount(); }); }
+  });
+
+  test('changing LVR removes draft groups before the replacement comparison', async () => {
+    let tree!: ReactTestRenderer;
+    act(() => { tree = TestRenderer.create(<Probe leadingScope={null} />); });
+    try {
+      await settle(() => gates.length > 0);
+      expect(renders.at(-1)?.pendingFilterRows).toBe(source);
+      expect(renders.at(-1)?.ready).toBe(false);
+      act(() => tree.update(<Probe leadingScope={null} lvr="60" />));
+      expect(renders.at(-1)?.pendingFilterRows).toBeNull();
+      expect(renders.at(-1)?.resolution.rows).toEqual([]);
+    } finally { act(() => { releaseAll(); tree.unmount(); }); }
   });
 
   test('never publishes a prefix without a request, and each limit or sort change hides it on its own', async () => {

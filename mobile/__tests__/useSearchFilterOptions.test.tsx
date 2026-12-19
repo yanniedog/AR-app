@@ -119,6 +119,58 @@ test('early choices are bounded to their row scope and never count as a complete
   } finally { act(() => tree.unmount()); }
 });
 
+test('drafting during mortgage comparison exposes only priced groups and cannot warm the full cache', async () => {
+  const first = pendingPreparation(), full = pendingPreparation();
+  mockPrepare.mockReturnValueOnce(first.promise).mockReturnValueOnce(full.promise);
+  const groups = [{ g: { title: 'Rate type', key: 'rateTypes', field: 'rate_type' }, options: ['FIXED', 'VARIABLE'] }];
+  const options = { ...EMPTY_SEARCH_FILTER_OPTIONS, groups, providers: ['Bank'] } as SearchFilterOptions;
+  function Draft({ pending }: { pending: boolean }) {
+    latest = useSearchFilterOptions(rows, undefined, 'Mortgage', 0, true, pending);
+    return null;
+  }
+  let tree!: ReactTestRenderer;
+  act(() => { tree = TestRenderer.create(<Draft pending />); });
+  try {
+    act(() => mockNavigationJobs[0].run());
+    await act(async () => { first.resolve(options); await first.promise; });
+    expect(latest.options).toEqual({ ...EMPTY_SEARCH_FILTER_OPTIONS, groups });
+    expect(latest.ready).toBe(false);
+    act(() => tree.update(<Draft pending={false} />));
+    expect(latest.options.groups).toBe(groups);
+    expect(latest.ready).toBe(false);
+    act(() => mockNavigationJobs[1].run());
+    await act(async () => { full.resolve(options); await full.promise; });
+    expect(latest.ready).toBe(true);
+    expect(latest.options).toEqual(options);
+  } finally { act(() => tree.unmount()); }
+});
+
+test('a failed draft groups-only scan surfaces an error without leaking into the full pass', async () => {
+  const log = jest.spyOn(debugLog, 'error').mockImplementation(() => undefined);
+  mockPrepare.mockRejectedValueOnce(new Error('Draft scan failed'));
+  const groups = [{ g: { title: 'Rate type', key: 'rateTypes', field: 'rate_type' }, options: ['FIXED'] }];
+  const options = { ...EMPTY_SEARCH_FILTER_OPTIONS, groups, providers: ['Bank'] } as SearchFilterOptions;
+  function Draft({ pending }: { pending: boolean }) {
+    latest = useSearchFilterOptions(rows, undefined, 'Mortgage', 0, true, pending);
+    return null;
+  }
+  let tree!: ReactTestRenderer;
+  act(() => { tree = TestRenderer.create(<Draft pending />); });
+  try {
+    await act(async () => { mockNavigationJobs[0].run(); });
+    expect(latest.ready).toBe(false);
+    expect(latest.error).toBe('Filter · Unavailable');
+    expect(log).toHaveBeenCalledWith('searchFilterOptions', 'Draft scan failed');
+    mockPrepare.mockResolvedValueOnce(options);
+    act(() => tree.update(<Draft pending={false} />));
+    expect(latest.error).toBeNull();
+    await act(async () => { mockNavigationJobs[1].run(); });
+    expect(latest.ready).toBe(true);
+    expect(latest.options).toEqual(options);
+    expect(latest.error).toBeNull();
+  } finally { act(() => tree.unmount()); log.mockRestore(); }
+});
+
 test('a failed preparation becomes a terminal error and can retry without a route change', async () => {
   const log = jest.spyOn(debugLog, 'error').mockImplementation(() => undefined);
   mockPrepare.mockRejectedValueOnce(new Error('Facet preparation failed'));

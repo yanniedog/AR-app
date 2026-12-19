@@ -11,7 +11,7 @@ import { chartPanel } from '../../theme/chartPanel';
 import type { RateRow, SectionKey } from '../../types';
 import { TouchTarget } from '../TouchTarget';
 import { AppText } from '../ui';
-import { quantiles } from '../../data/rateCohorts';
+import { excludedCurrency, quantiles } from '../../data/rateCohorts';
 
 type Props = {
   rows: readonly RateRow[];
@@ -30,7 +30,7 @@ export function rateBands({ rows, section, deposit, mortgage, unverified }: Prop
   const values: number[] = [];
   let low = Infinity, high = -Infinity, unverifiedCount = 0, foreign = 0;
   for (const row of rows) {
-    if (row.currency != null && row.currency !== 'AUD') { foreign++; continue; }
+    if (excludedCurrency(row, section)) { foreign++; continue; }
     if (rankedRateLabelForRow(row, section, deposit, mortgage) !== label) continue;
     const value = rankFraction(row, section, deposit, mortgage);
     if (value == null || !Number.isFinite(value)) continue;
@@ -54,7 +54,7 @@ export function rateBands({ rows, section, deposit, mortgage, unverified }: Prop
   // Only the expanded sheet needs order statistics. Keep the inline preview
   // linear even on an unfiltered mortgage catalogue.
   const quartiles = divisions === 5 && values.length >= 4 && high > low ? quantiles(values) : null;
-  return { label, bands, count: values.length, unverifiedCount, missing: rows.length - foreign - values.length - unverifiedCount, low, high, quartiles };
+  return { label, bands, count: values.length, foreign, unverifiedCount, missing: rows.length - foreign - values.length - unverifiedCount, low, high, quartiles };
 }
 
 function observedRange({ low, high }: Pick<Band, 'low' | 'high'>) {
@@ -99,6 +99,7 @@ export const RatePreview = React.memo(function RatePreview({ onPress, minHeight 
   return <TouchTarget accessibilityRole="button" onPress={onPress}
     accessibilityLabel={uiJoin('Rate range', ' · ', model.label, ' · ', visible, ' · ', summary,
       model.missing ? uiJoin(' · ', 'Unavailable', ' ', uiCount(model.missing)) : null,
+      model.foreign ? uiJoin(' · ', 'Excluded', ' · ', 'Currency', ' ', uiCount(model.foreign)) : null,
       model.unverifiedCount ? uiJoin(' · ', 'Unverified', ' ', uiCount(model.unverifiedCount)) : null)}
     testID="rate-preview" fill style={{ minHeight, backgroundColor: chartPanel.fill, borderRadius: 16, justifyContent: 'center' }}
     contentStyle={{ flexDirection: stacked ? 'column' : 'row', alignItems: stacked ? 'stretch' : 'center',
@@ -173,6 +174,7 @@ export function RateDistribution(props: Props) {
           <AppText variant="small" color="textMuted">{uiJoin('Middle 50%', ' · ', observedRange({ low: box.q1, high: box.q3 }))}</AppText>
         </View>
       </View> : null}
+      {model.foreign ? <AppText variant="tiny" color="textMuted">{uiJoin('Excluded', ' · ', 'Currency', ' · ', uiCount(model.foreign))}</AppText> : null}
       {model.missing ? <AppText variant="tiny" color="textMuted">{uiJoin('Unavailable', ' · ', uiCount(model.missing))}</AppText> : null}
       {model.unverifiedCount ? <AppText variant="tiny" color="textMuted">{uiJoin('Unverified', ' · ', uiCount(model.unverifiedCount))}</AppText> : null}
     </View>

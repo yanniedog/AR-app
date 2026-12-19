@@ -662,6 +662,102 @@ test('the canonical list pages all 24 rows in groups of 20 and taps preserve the
     expect(list.props.data.map((row: RateRow) => row.rate_index)).toEqual([20, 21, 22, 23]);
   } finally { act(() => tree.unmount()); }
 });
+function openUnlistedDraft(tree: any) {
+  act(() => mockSurfaces.get('rates.results').actions['search.filters.open']());
+  const availability = tree.root.findAllByType('SegmentedControl' as any)
+    .find((node: any) => node.props.options.some((option: any) => option.value === 'unlisted'));
+  act(() => availability.props.onChange('unlisted'));
+  return () => tree.root.findByType('FilterSheet' as any).props;
+}
+
+test('unlisted counts wait for this edition and mandatory eligibility, then distinguish a verified zero', async () => {
+  mockParams = { section: 'Savings' };
+  const held = mockState.details;
+  held.products.unlisted = { displayIdentity: { name: 'Saver', provider: 'Example', productCategory: 'TRANS_AND_SAVINGS_ACCOUNTS' } };
+  mockState.details = { ...held }; // same date, no verified hash
+  mockState.detailsLoading = true;
+  let tree: any;
+  await act(async () => { tree = TestRenderer.create(<Search />); });
+  try {
+    const sheet = openUnlistedDraft(tree);
+    const count = (providers: string[] = []) => sheet().resultCount({ ...sheet().filters, providers });
+    expect(sheet().optionsPending).toBe(true);
+    expect(await count()).toBeNull();
+    mockState.details = held;
+    mockState.detailsLoading = false;
+    act(() => {
+      installMandatoryEligibility({ active: true, loading: true, rows: new WeakSet(), productKeys: new Set() });
+      tree.update(<Search />);
+    });
+    expect(sheet().optionsPending).toBe(true);
+    expect(await count()).toBeNull();
+    act(() => installMandatoryEligibility({ active: true, loading: false, rows: new WeakSet(), productKeys: new Set(['unlisted']) }));
+    expect(sheet().optionsPending).toBe(false);
+    expect(sheet().options.providers).toEqual(['Example']);
+    expect(await count()).toBe(1);
+    expect(await count(['Other'])).toBe(0);
+  } finally { act(() => tree.unmount()); }
+});
+
+test('unlisted drafts coalesce a pending load, retry failure once and expose manual recovery', async () => {
+  jest.useFakeTimers();
+  mockParams = { section: 'Savings' };
+  mockState.details = null;
+  mockState.detailsLoading = true;
+  let tree: any;
+  await act(async () => { tree = TestRenderer.create(<Search />); });
+  try {
+    const sheet = openUnlistedDraft(tree);
+    mockEnsureDetails.mockClear();
+    act(() => jest.advanceTimersByTime(1000));
+    expect(mockEnsureDetails).not.toHaveBeenCalled();
+    mockState.detailsLoading = false;
+    act(() => tree.update(<Search />));
+    expect(sheet().optionsPending).toBe(true);
+    act(() => sheet().onClose());
+    act(() => jest.advanceTimersByTime(1000));
+    expect(mockEnsureDetails).not.toHaveBeenCalled();
+    openUnlistedDraft(tree);
+    act(() => jest.advanceTimersByTime(1000));
+    expect(mockEnsureDetails).toHaveBeenCalledTimes(1);
+    expect(mockEnsureDetails).toHaveBeenCalledWith({ forProductView: true, force: true });
+    mockState.detailsLoading = true;
+    act(() => tree.update(<Search />));
+    mockState.detailsLoading = false;
+    act(() => tree.update(<Search />));
+    act(() => jest.advanceTimersByTime(2000));
+    expect(mockEnsureDetails).toHaveBeenCalledTimes(1);
+    expect(sheet().optionsPending).toBe(false);
+    expect(sheet().optionsError).toBe('Catalogue unavailable');
+    expect(await sheet().resultCount(sheet().filters)).toBeNull();
+    act(() => sheet().onRetryOptions());
+    expect(mockEnsureDetails).toHaveBeenLastCalledWith({ forProductView: true, force: true, abandonInFlight: true });
+  } finally { act(() => tree.unmount()); jest.useRealTimers(); }
+});
+
+test('unlisted retry defers when another details load starts before React commits detailsLoading', async () => {
+  jest.useFakeTimers();
+  mockParams = { section: 'Savings' };
+  mockState.details = null;
+  mockState.detailsLoading = false;
+  let tree: any;
+  await act(async () => { tree = TestRenderer.create(<Search />); });
+  try {
+    const sheet = openUnlistedDraft(tree);
+    mockEnsureDetails.mockClear();
+    // Simulate a concurrent load claiming store detailsLoading before React re-renders.
+    mockState.detailsLoading = true;
+    act(() => jest.advanceTimersByTime(500));
+    expect(mockEnsureDetails).not.toHaveBeenCalled();
+    expect(sheet().optionsPending).toBe(true);
+    // Simulate the concurrent load settling without committing true to React.
+    mockState.detailsLoading = false;
+    act(() => jest.advanceTimersByTime(500));
+    expect(mockEnsureDetails).toHaveBeenCalledTimes(1);
+    expect(mockEnsureDetails).toHaveBeenCalledWith({ forProductView: true, force: true });
+  } finally { act(() => tree.unmount()); jest.useRealTimers(); }
+});
+
 test('unlisted entries stay verified product identities without fabricated rates or description UI', () => {
   mockState.prefs.includeNonStandard = true;
   mockState.details.products['unlisted-key'] = { description: 'Unique provider marketing sentence', displayIdentity: { name: 'Verified Name', provider: 'Recorded Bank' } };
