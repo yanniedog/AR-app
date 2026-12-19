@@ -1,0 +1,45 @@
+{
+  "kind": "live",
+  "url": "https://paste.c-net.org/e4eaa4ff-4e71-c1c3-03b8-a73b24c6bd7c",
+  "outcome": null,
+  "elapsedMs": 1025504,
+  "visibleOutcome": [
+    "Navigate up",
+    "App health audit",
+    "Account",
+    "57",
+    "HTTP restrictions",
+    "253",
+    "HTTP redirects",
+    "580",
+    "Rejected addresses",
+    "164",
+    "HTTP not attempted",
+    "164",
+    "HTTP attempt evidence missing",
+    "0",
+    "Unverified links",
+    "891",
+    "Executed",
+    "2,855 / 2,881",
+    "Verified upload",
+    "Verified upload"
+  ],
+  "logStatus": 200,
+  "logContentUrl": "https://paste.c-net.org/e4eaa4ff-4e71-c1c3-03b8-a73b24c6bd7c",
+  "logBytes": 893578,
+  "sourceDuplicateItemsRemoved": 0,
+  "completion": {
+    "outcome": "failed",
+    "collectionComplete": true,
+    "coverageComplete": false,
+    "detailsComplete": false
+  },
+  "debugLog": {
+    "url": "https://paste.c-net.org/f3520974-e7a3-e256-46b7-6dfee071ddcc",
+    "uploadMs": 32096,
+    "status": 200,
+    "contentUrl": "https://paste.c-net.org/f3520974-e7a3-e256-46b7-6dfee071ddcc",
+    "bytes": 6004967
+  }
+}

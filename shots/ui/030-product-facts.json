@@ -1,0 +1,283 @@
+[
+ {
+  "label": "Navigate up",
+  "flags": "tap",
+  "at": [
+   56,
+   141
+  ]
+ },
+ {
+  "label": "S1 Everyday Account",
+  "at": [
+   318,
+   142
+  ]
+ },
+ {
+  "label": "Share",
+  "flags": "tap",
+  "at": [
+   540,
+   141
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   640,
+   141
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   795
+  ]
+ },
+ {
+  "label": "Hide Rate details",
+  "flags": "tap",
+  "at": [
+   360,
+   328
+  ]
+ },
+ {
+  "label": "Rate details",
+  "at": [
+   328,
+   328
+  ]
+ },
+ {
+  "label": "Rate type",
+  "at": [
+   164,
+   428
+  ]
+ },
+ {
+  "label": "Variable",
+  "at": [
+   504,
+   428
+  ]
+ },
+ {
+  "label": "Term",
+  "at": [
+   164,
+   480
+  ]
+ },
+ {
+  "label": "Not applicable",
+  "at": [
+   504,
+   480
+  ]
+ },
+ {
+  "label": "CDR balance",
+  "at": [
+   164,
+   532
+  ]
+ },
+ {
+  "label": "≥$1000 · Maximum balance $0 · Unverified",
+  "at": [
+   504,
+   552
+  ]
+ },
+ {
+  "label": "Bank brochure balance",
+  "at": [
+   164,
+   644
+  ]
+ },
+ {
+  "label": "≥$1000 · No upper limit",
+  "at": [
+   504,
+   624
+  ]
+ },
+ {
+  "label": "Balance scope",
+  "at": [
+   164,
+   716
+  ]
+ },
+ {
+  "label": "Unverified",
+  "at": [
+   504,
+   716
+  ]
+ },
+ {
+  "label": "Interest paid",
+  "at": [
+   164,
+   768
+  ]
+ },
+ {
+  "label": "Unknown",
+  "at": [
+   504,
+   768
+  ]
+ },
+ {
+  "label": "Availability",
+  "at": [
+   164,
+   820
+  ]
+ },
+ {
+  "label": "Unverified",
+  "at": [
+   504,
+   820
+  ]
+ },
+ {
+  "label": "Eligibility",
+  "at": [
+   164,
+   872
+  ]
+ },
+ {
+  "label": "Unverified",
+  "at": [
+   504,
+   872
+  ]
+ },
+ {
+  "label": "Eligibility unverified",
+  "at": [
+   360,
+   1024
+  ]
+ },
+ {
+  "label": "Conditions",
+  "at": [
+   360,
+   1112
+  ]
+ },
+ {
+  "label": "CDR balance",
+  "at": [
+   164,
+   1164
+  ]
+ },
+ {
+  "label": "≥$1000 · Maximum balance $0 · Unverified",
+  "at": [
+   504,
+   1184
+  ]
+ },
+ {
+  "label": "Bank brochure balance",
+  "at": [
+   164,
+   1276
+  ]
+ },
+ {
+  "label": "≥$1000 · No upper limit",
+  "at": [
+   504,
+   1256
+  ]
+ },
+ {
+  "label": "Balance scope",
+  "at": [
+   164,
+   1348
+  ]
+ },
+ {
+  "label": "Unverified",
+  "at": [
+   504,
+   1348
+  ]
+ },
+ {
+  "label": "Conditions",
+  "at": [
+   164,
+   1386
+  ]
+ },
+ {
+  "label": "Unverified",
+  "at": [
+   504,
+   1386
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap,sel",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]
