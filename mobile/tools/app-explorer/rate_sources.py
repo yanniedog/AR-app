@@ -258,16 +258,29 @@ def same_deposit_band(item, entry):
             return False
     if not dollar:
         return bounds == (None, None)
-    if len(dollar) != 1 or bounds == (None, None):
+    if bounds == (None, None):
         return False
-    tier = dollar[0]
-    source = tuple(bound(tier.get(key)) for key in ('minimumValue', 'maximumValue'))
-    if any(key in tier and value is None for key, value in zip(('minimumValue', 'maximumValue'), source)):
-        return False
-    if not all((a is None and b is None) or (number(a) is not None and number(a) == number(b))
-               for a, b in zip(bounds, source)):
-        return False
-    return None in source or number(source[0]) <= number(source[1])
+    matched = 0
+    for tier in dollar:
+        source = tuple(bound(tier.get(key)) for key in ('minimumValue', 'maximumValue'))
+        if any(key in tier and value is None for key, value in zip(('minimumValue', 'maximumValue'), source)):
+            continue
+        if not all((a is None and b is None) or (number(a) is not None and number(a) == number(b))
+                   for a, b in zip(bounds, source)):
+            continue
+        if 'currency' in tier and (
+                not currency_compatible(item, tier)
+                or ('currency' in entry and tier.get('currency') != entry.get('currency'))):
+            continue
+        if None in source or number(source[0]) <= number(source[1]):
+            matched += 1
+    return matched == 1
+
+
+def published_source_tier(row):
+    """CDR array position for a published row, including an expanded sibling band."""
+    value = row.get('source_rate_index', row.get('rate_index'))
+    return value if type(value) is int and value > 0 else None
 
 
 def currency_compatible(item, entry):
@@ -422,9 +435,9 @@ def bank_receipt(job, brands, source_digest=None, details_sha=None, disclosures=
             # cannot identify a tier across editions. A match proves value presence only.
             # The cadence is checked separately so a rate paid on another cadence is not reported as absent.
             scope = matching_rates(section, item, entries, payment=False, product_term_months=product_term)
-            tier = item.get('rate_index')
+            tier = published_source_tier(item)
             family = 'lending' if section == 'Mortgage' else 'deposit'
-            if (observed_sha == source_digest and bound_tiers and (family, tier) in bound_tiers):
+            if (observed_sha == source_digest and bound_tiers and tier and (family, tier) in bound_tiers):
                 # A condition entry pins this released tier to an array element
                 # in these exact bank bytes. Another offer cannot supply its value.
                 scope = [(i, entry) for i, entry in scope if i == tier - 1]
