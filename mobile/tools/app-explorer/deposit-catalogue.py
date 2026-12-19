@@ -14,7 +14,8 @@ from urllib.parse import quote, urlsplit
 
 from cdr_rate_terms import displayed_payment, payment_state, published_term, structured_payment
 from deposit_offer_evidence import bindings
-from rate_sources import REGISTER, financial_brands, published_source_digest, registered_product_index
+from rate_sources import (REGISTER, financial_brands, published_source_digest, published_source_tier,
+                          registered_product_index)
 
 transport = importlib.import_module("deposit-offers")
 DURATION = r"P(?=\d)(?:\d+Y)?(?:\d+M)?(?:\d+W)?(?:\d+D)?"
@@ -130,8 +131,8 @@ def matched_displayed_offer(row, product, section, candidates, revision=None):
     if len(matches) != 1:
         return {**evidence, "reason": "no unique combination of displayed fields", "candidates": len(matches)}
     index, src = matches[0]
-    position = row.get("rate_index")
-    if type(position) is not int or position < 1:
+    position = published_source_tier(row)
+    if position is None:
         return {**evidence, "reason": "occurrence unavailable"}
     if evidence["revision"] == "same" and position != index:
         return {**evidence, "reason": "different occurrence in same response", "candidateIndex": index}
@@ -152,9 +153,9 @@ def compare(row, product, section, revision=None):
     revision = revision or source_revision(row, product)
     if revision["reportedUpdateTime"] != "same":
         return {**result, "identity": "reported update times differ or missing"}
-    index = row.get("rate_index")
+    index = published_source_tier(row)
     variants = product.get("depositRates") or []
-    if type(index) is not int or not 1 <= index <= len(variants):
+    if index is None or index > len(variants):
         return {**result, "identity": "occurrence unavailable"}
     source = variants[index - 1]
     identity = "same source response and occurrence" if revision["revision"] == "same" else "same product, reported update time and occurrence"

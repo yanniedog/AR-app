@@ -11,6 +11,7 @@ import subprocess
 import sys
 
 from cdr_rate_terms import published_term, structured_payment
+from rate_sources import published_source_tier
 
 SERVICE = "https://ar-app-data.jkokavec.workers.dev/v1/release"
 SITE = "https://www.macquarie.com.au/everyday-banking/term-deposits.html"
@@ -129,7 +130,7 @@ def audit(report):
         evidence = details.get(row["product_key"], {}).get("rateConditions", {}).get("entries", [])
         values = set()
         for entry in evidence:
-            if entry.get("rateFamily") != "deposit" or entry.get("rateIndex") != row.get("rate_index"):
+            if entry.get("rateFamily") != "deposit" or entry.get("rateIndex") != published_source_tier(row):
                 continue
             match = re.fullmatch(r"(?:\d+ months? TD )?interest (?:paid )?(monthly|quarterly|at maturity|annually|half yearly|semi-annually)\.?", entry.get("text", ""), re.I)
             if match:
