@@ -2,6 +2,7 @@
 // checks over every captured screen and writes ux-review.json and ux-review.md next to it.
 // Usage: node ux-review.mjs <explorer-out dir>
 import fs from 'node:fs';
+import { THRESHOLDS } from './session-verdict.mjs';
 import { visibleProductDuplicates } from './product-duplicates.mjs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -230,7 +231,11 @@ export async function reviewRun(dir, { sample } = {}) {
   for (const s of screens) {
     if (/^audit (\d|finished|result)/.test(s.name)) continue; // the audit overlay is a diagnostic, not the product
     const legal = LEGAL.test(s.name) || LEGAL.test(s.step.route || '');
-    const r = checkScreen({ screen: s.name, nodes: s.nodes, size: s.size, density, pkg: PKG, settleTimedOut: !!s.step.settleTimedOut, allowProse: legal });
+    const loadingTimedOut = s.step.maxLoadingMs >= THRESHOLDS.stuckSpinnerMs
+      || s.step.loadingUnverifiedMs >= THRESHOLDS.stuckSpinnerMs;
+    const unverifiedSettle = !!s.step.settleTimedOut && (!s.step.destinationVerifiedAfterSettleTimeout || loadingTimedOut);
+    const r = checkScreen({ screen: s.name, nodes: s.nodes, size: s.size, density, pkg: PKG,
+      settleTimedOut: unverifiedSettle, allowProse: legal });
     const list = [...r.findings];
     const png = loadPng(path.join(dir, 'screens', `${s.slug}.png`));
     const bounds = s.step.keyboardBounds;

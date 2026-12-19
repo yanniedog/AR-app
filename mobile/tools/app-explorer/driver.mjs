@@ -1644,6 +1644,9 @@ export class Explorer {
         if (nodes !== initialNodes) verifiedAfterInitialCapture = true;
       }
       if (matched) {
+        if (rec.settleTimedOut && required.length && !looksLoading(nodes) && !systemDialogPresent(nodes)) {
+          rec.destinationVerifiedAfterSettleTimeout = true;
+        }
         if (step.measureFirstRateQuote && Number.isFinite(since)) {
           // The retained capture's clock is relative to its own tap.
           // A retap must include the entire interval since the first tap.
