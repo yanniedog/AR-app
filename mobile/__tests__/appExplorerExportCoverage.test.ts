@@ -110,3 +110,46 @@ test('reports the observed finished counter when the release audit upload is unc
   capture.audit = previousAttempt.audit;
   expect(summary(capture).some(line => line.startsWith('Finished audit screen:'))).toBe(false);
 });
+
+test('rejects a finished Executed counter when the current audit lacks progress or result-stage outcome', () => {
+  const withoutProgress = readCapture('50440960759-finished-audit-screen');
+  withoutProgress.report.steps = withoutProgress.report.steps.filter((step: {name: string}) => !/^audit \d+ min$/.test(step.name));
+  expect(summary(withoutProgress).some(line => line.startsWith('Finished audit screen:'))).toBe(false);
+
+  for (const outcome of ['cancelled', 'runner failed', 'app crashed', 'stalled at 337 / 410']) {
+    const capture = readCapture('50440960759-finished-audit-screen');
+    capture.audit = { ...capture.audit, outcome };
+    const lines = summary(capture);
+    expect(lines.some(line => line.startsWith('Finished audit screen:'))).toBe(false);
+    expect(lines).toContain('Last observed audit progress: Checks 337 / 410 (screen observation only; final counts unverified)');
+  }
+
+  const cancelledLabel = readCapture('50440960759-finished-audit-screen');
+  cancelledLabel.report.steps.find((step: {name: string}) => step.name === 'audit finished').visible.push('Audit cancelled');
+  expect(summary(cancelledLabel).some(line => line.startsWith('Finished audit screen:'))).toBe(false);
+
+  const runnerFailedLabel = readCapture('50440960759-finished-audit-screen');
+  runnerFailedLabel.report.steps.find((step: {name: string}) => step.name === 'audit finished').visible.push('Audit runner failed');
+  expect(summary(runnerFailedLabel).some(line => line.startsWith('Finished audit screen:'))).toBe(false);
+});
+
+test('labels a verified export without recognised completion as final counts unverified', () => {
+  const capture = readCapture('50440960759-finished-audit-screen');
+  const excerpt = readCapture('49172039772-export-check-excerpt');
+  const raw = Buffer.from(JSON.stringify({ app: excerpt.app, checks: excerpt.checks }));
+  const body = JSON.stringify({
+    format: 'ar-audit-gzip-v1',
+    bytes: raw.length,
+    sha256: createHash('sha256').update(raw).digest('hex'),
+    gzip_base64: gzipSync(raw).toString('base64'),
+  });
+  capture.audit = {
+    ...capture.audit,
+    url: excerpt.audit.url,
+    outcome: null,
+    logBytes: Buffer.byteLength(body),
+  };
+  const lines = summary(capture, body);
+  expect(lines).toContain('Finished audit screen: Executed 2,859 / 2,881 (screen observation only; final counts unverified)');
+  expect(lines.some(line => line.includes('export unverified'))).toBe(false);
+});

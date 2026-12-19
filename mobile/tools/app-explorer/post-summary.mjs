@@ -88,23 +88,34 @@ if (completion) {
   // A finished visible result is not a checksum-verified export. Keep
   // each completeness dimension explicitly unknown if collection failed.
   out.push(auditCoverageLine({}), '');
+  const progress = auditProgressSteps.filter(step => /^audit \d+ min$/.test(step.name)
+    && step.alive === true && !step.anr).flatMap(step => (step.visible ?? []).flatMap(label => {
+      const counter = auditCounter(/^Checks ([\d,]+) \/ ([\d,]+)$/.exec(label)
+        ?? /^([\d,]+) \/ ([\d,]+) Checks$/.exec(label));
+      return counter ? [counter] : [];
+    })).at(-1);
+  const hasObservedProgress = Boolean(progress);
+  const FINISHED_RESULT_OUTCOMES = new Set([
+    'result upload uncertain',
+    'result upload failed',
+    'result export not found',
+    'result report scan incomplete',
+    'result report viewport unavailable',
+  ]);
   const finished = steps[finishIndex];
   const labels = finished?.visible ?? [];
+  const resultStageReached = (FINISHED_RESULT_OUTCOMES.has(audit.outcome) || (!audit.outcome && Boolean(audit.url)))
+    && !labels.some(label => /Audit (?:cancelled|runner failed)/.test(label));
   const executedIndex = labels.indexOf('Executed');
-  const executed = finished?.alive === true && !finished.anr && !finished.captureWithheld
+  const executed = hasObservedProgress && resultStageReached
+    && finished?.alive === true && !finished.anr && !finished.captureWithheld
     && labels.includes('App health audit') && executedIndex >= 0 && executedIndex === labels.lastIndexOf('Executed')
     ? auditCounter(/^([\d,]+) \/ ([\d,]+)$/.exec(labels[executedIndex + 1] ?? ''))
     : null;
   if (executed) {
-    out.push(`Finished audit screen: Executed ${executed} (screen observation only; export unverified)`, '');
-  } else {
-    const progress = auditProgressSteps.filter(step => /^audit \d+ min$/.test(step.name)
-      && step.alive === true && !step.anr).flatMap(step => (step.visible ?? []).flatMap(label => {
-        const counter = auditCounter(/^Checks ([\d,]+) \/ ([\d,]+)$/.exec(label)
-          ?? /^([\d,]+) \/ ([\d,]+) Checks$/.exec(label));
-        return counter ? [counter] : [];
-      })).at(-1);
-    if (progress) out.push(`Last observed audit progress: Checks ${progress} (screen observation only; final counts unverified)`, '');
+    out.push(`Finished audit screen: Executed ${executed} (screen observation only; ${decoded ? 'final counts unverified' : 'export unverified'})`, '');
+  } else if (progress) {
+    out.push(`Last observed audit progress: Checks ${progress} (screen observation only; final counts unverified)`, '');
   }
 }
 
