@@ -1,0 +1,283 @@
+[
+ {
+  "label": "Navigate up",
+  "flags": "tap",
+  "at": [
+   56,
+   141
+  ]
+ },
+ {
+  "label": "CLASSIC HOME LOAN VARIABLE 60-80 LVR PI",
+  "at": [
+   318,
+   142
+  ]
+ },
+ {
+  "label": "Share",
+  "flags": "tap",
+  "at": [
+   540,
+   141
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   640,
+   141
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   795
+  ]
+ },
+ {
+  "label": "Leading advertised · All tiers · Conditional rate / Restricted",
+  "at": [
+   360,
+   235
+  ]
+ },
+ {
+  "label": "CLASSIC HOME LOAN VARIABLE 60-80 LVR PI · Home loans",
+  "at": [
+   360,
+   329
+  ]
+ },
+ {
+  "label": "Leading advertised · All tiers",
+  "at": [
+   232,
+   429
+  ]
+ },
+ {
+  "label": "Observed 28 / 28 days",
+  "at": [
+   196,
+   481
+  ]
+ },
+ {
+  "label": "19 Dec 2026 · 6.79%",
+  "at": [
+   360,
+   537
+  ]
+ },
+ {
+  "label": "Leading advertised · All tiers · 22 Nov 2026 – 19 Dec 2026, 19 Dec 2026 · 6.79%",
+  "id": "product-calendar",
+  "at": [
+   360,
+   625
+  ]
+ },
+ {
+  "label": "22 Nov 2026",
+  "at": [
+   136,
+   709
+  ]
+ },
+ {
+  "label": "19 Dec 2026",
+  "at": [
+   585,
+   709
+  ]
+ },
+ {
+  "label": "Current run",
+  "at": [
+   179,
+   761
+  ]
+ },
+ {
+  "label": "Observed changes",
+  "at": [
+   495,
+   761
+  ]
+ },
+ {
+  "label": "11 days",
+  "at": [
+   179,
+   809
+  ]
+ },
+ {
+  "label": "1",
+  "at": [
+   495,
+   809
+  ]
+ },
+ {
+  "label": "Days at current rate",
+  "at": [
+   360,
+   877
+  ]
+ },
+ {
+  "label": "11",
+  "at": [
+   360,
+   925
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   1045
+  ]
+ },
+ {
+  "label": "30 days",
+  "flags": "tap",
+  "at": [
+   105,
+   1045
+  ]
+ },
+ {
+  "label": "30 days",
+  "at": [
+   105,
+   1045
+  ]
+ },
+ {
+  "label": "90 days",
+  "flags": "tap",
+  "at": [
+   266,
+   1045
+  ]
+ },
+ {
+  "label": "90 days",
+  "at": [
+   266,
+   1045
+  ]
+ },
+ {
+  "label": "1 year",
+  "flags": "tap,sel",
+  "at": [
+   416,
+   1045
+  ]
+ },
+ {
+  "label": "1 year",
+  "at": [
+   416,
+   1045
+  ]
+ },
+ {
+  "label": "All",
+  "flags": "tap",
+  "at": [
+   541,
+   1045
+  ]
+ },
+ {
+  "label": "All",
+  "at": [
+   541,
+   1045
+  ]
+ },
+ {
+  "label": "Benchmarks · LVR ≥80.0%",
+  "flags": "tap,sel",
+  "at": [
+   217,
+   1153
+  ]
+ },
+ {
+  "label": "Benchmarks · LVR ≥80.0%",
+  "at": [
+   217,
+   1153
+  ]
+ },
+ {
+  "label": "Home loans · 1 year · 206 Observed · 19 Dec 2026 · CLASSIC HOME LOAN VARIABLE 60-80 LVR PI 6.79% · Leading advertised · ",
+  "at": [
+   360,
+   1305
+  ]
+ },
+ {
+  "label": "History",
+  "at": [
+   396,
+   1319
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap,sel",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "sel",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]

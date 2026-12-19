@@ -1,0 +1,202 @@
+[
+ {
+  "label": "Navigate up",
+  "flags": "tap",
+  "at": [
+   56,
+   141
+  ]
+ },
+ {
+  "label": "CLASSIC HOME LOAN VARIABLE 60-80 LVR PI",
+  "at": [
+   318,
+   142
+  ]
+ },
+ {
+  "label": "Share",
+  "flags": "tap",
+  "at": [
+   540,
+   141
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   640,
+   141
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   795
+  ]
+ },
+ {
+  "label": "Availability",
+  "at": [
+   164,
+   207
+  ]
+ },
+ {
+  "label": "Unverified",
+  "at": [
+   504,
+   207
+  ]
+ },
+ {
+  "label": "Eligibility",
+  "at": [
+   164,
+   249
+  ]
+ },
+ {
+  "label": "Unverified",
+  "at": [
+   504,
+   249
+  ]
+ },
+ {
+  "label": "Eligibility unverified",
+  "at": [
+   360,
+   401
+  ]
+ },
+ {
+  "label": "Conditions",
+  "at": [
+   360,
+   489
+  ]
+ },
+ {
+  "label": "Conditions",
+  "at": [
+   164,
+   541
+  ]
+ },
+ {
+  "label": "Unverified",
+  "at": [
+   504,
+   541
+  ]
+ },
+ {
+  "label": "Eligibility",
+  "at": [
+   164,
+   593
+  ]
+ },
+ {
+  "label": "Unassessed",
+  "at": [
+   504,
+   593
+  ]
+ },
+ {
+  "label": "Show Fees",
+  "flags": "tap",
+  "at": [
+   360,
+   758
+  ]
+ },
+ {
+  "label": "Fees",
+  "at": [
+   328,
+   758
+  ]
+ },
+ {
+  "label": "Show Features",
+  "flags": "tap",
+  "at": [
+   360,
+   999
+  ]
+ },
+ {
+  "label": "Features",
+  "at": [
+   328,
+   999
+  ]
+ },
+ {
+  "label": "Show Eligibility",
+  "flags": "tap",
+  "at": [
+   360,
+   1240
+  ]
+ },
+ {
+  "label": "Eligibility",
+  "at": [
+   328,
+   1240
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap,sel",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "sel",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]
