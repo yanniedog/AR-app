@@ -79,5 +79,25 @@
       "settleTimedOut": false,
       "alive": true
     }
+  ],
+  "rates": [
+    {
+      "text": "",
+      "desc": "Temporary filters",
+      "id": "",
+      "cls": "Button",
+      "clickable": true,
+      "scrollable": false,
+      "checked": false,
+      "selected": false,
+      "enabled": true,
+      "pkg": "com.eyex.australianrates",
+      "bounds": [
+        32,
+        585,
+        128,
+        681
+      ]
+    }
   ]
 }

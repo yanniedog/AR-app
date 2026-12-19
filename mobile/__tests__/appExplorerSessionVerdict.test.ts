@@ -876,3 +876,38 @@ console.log(JSON.stringify(results));`;
     gone: { label: 'Close Temporary filters' },
   });
 });
+
+it('runs bounded filter recovery against captured open and closed hierarchies', () => {
+  const capture = JSON.parse(fs.readFileSync(path.join(dir, 'testdata', '50335727988-left-open-filter.json'), 'utf8'));
+  const journeys = JSON.parse(fs.readFileSync(path.join(dir, 'scripts', 'journeys.json'), 'utf8'));
+  const step = journeys.find((entry: {name: string}) => entry.name === 'close leftover temporary filters');
+  const code = `import { Explorer, findNode } from ${JSON.stringify(driverUrl)};
+const [capture, step] = JSON.parse(process.argv[1]);
+const results = [];
+for (const reads of [[capture.close, capture.rates], [capture.rates], [capture.rates.filter(node => !node.clickable)]]) {
+  const explorer = Object.assign(Object.create(Explorer.prototype), { steps: [] });
+  const deadlines = [];
+  const taps = [];
+  const record = await explorer.run(step, {
+    async read(deadline) { deadlines.push(deadline); return { nodes: reads.shift() }; },
+    async tap(node, timeout) { taps.push({ node, timeout }); },
+  });
+  results.push({ record, deadlines, taps });
+}
+console.log(JSON.stringify({ results, foreign: findNode(capture.close, { ...step.tap, pkg: 'android' }) }));`;
+  const { results: [closed, alreadyClosed, unknown], foreign } = JSON.parse(execFileSync(
+    process.execPath, ['--input-type=module', '-e', code, JSON.stringify([capture, step])], {encoding: 'utf8'},
+  ));
+  expect(closed.deadlines).toHaveLength(2);
+  expect(new Set(closed.deadlines).size).toBe(1);
+  expect(closed.taps.map((tap: {node: unknown}) => tap.node)).toEqual(capture.close);
+  expect(closed.taps[0].timeout).toBeLessThanOrEqual(10000);
+  expect(closed.record).toMatchObject({ tapped: 'Close Temporary filters', visible: ['Temporary filters'], alive: true });
+  expect(closed.record.error).toBeUndefined();
+  expect(alreadyClosed.record.skipped).toBe('Rates already restored');
+  expect(alreadyClosed.taps).toEqual([]);
+  expect(unknown.record.error).toBe('Rates not verified after filter cleanup');
+  expect(unknown.record.alive).toBeUndefined();
+  expect(unknown.taps).toEqual([]);
+  expect(foreign).toBeNull();
+});
