@@ -1,0 +1,35 @@
+{
+  "kind": "live",
+  "url": null,
+  "outcome": "stalled at 2,853 / 2,854",
+  "elapsedMs": 1513831,
+  "visibleOutcome": [
+    "Verified · 1.0.585",
+    "Install verified update",
+    "Install",
+    "Dismiss update banner",
+    "Back",
+    "App health audit",
+    "Account",
+    "App health audit",
+    "Last audit",
+    "Failed · 19 Dec 2026",
+    "Estimated time",
+    "12:53",
+    "Local audit",
+    "Local audit",
+    "Live audit",
+    "Live audit",
+    "Public upload",
+    "Next destination",
+    "Public hosting",
+    "Show Upload details"
+  ],
+  "debugLog": {
+    "url": "https://paste.rs/OSuj5",
+    "uploadMs": 23757,
+    "status": 200,
+    "contentUrl": "https://paste.c-net.org/ada2f409-1971-2f98-dd41-b77276e5b818",
+    "bytes": 5999311
+  }
+}
