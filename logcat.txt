@@ -1,0 +1,1172 @@
+
+===== 001-open-app =====
+12-19 00:41:18.441 W/australianrates( 4902): Known variants: atom, sandybridge, silvermont, goldmont, goldmont-plus, tremont, kabylake, default
+12-19 00:41:18.441 W/australianrates( 4902): Unexpected CPU variant for x86: x86_64.
+12-19 00:41:18.446 E/australianrates( 4902): Not starting debugger since process cannot load the jdwp agent.
+12-19 00:41:19.197 W/australianrates( 4902): Long monitor contention with owner Firebase Background Thread #2 (4936) at java.lang.Void X5.f.f(X5.f)(SourceFile:29) waiters=0 in java.lang.Void X5.f.f(X5.f) for 381ms
+12-19 00:41:19.309 W/SoLoader( 4902): Initializing SoLoader: 0
+12-19 00:41:19.309 W/SoLoader( 4902): Previously recorded 0 base apk paths.
+12-19 00:41:19.309 W/SoLoader( 4902): Recording new base apk path: /data/app/~~TABCxeOwQy9tlMb9EJ1YXg==/com.eyex.australianrates-QUHM4dYTzjmsan9lR2mMCA==/base.apk
+12-19 00:41:19.317 W/SoLoader( 4902): SoLoader initialized: 8
+12-19 00:41:19.538 W/unknown:BridgelessReact( 4902): ReactHost{0}.attachSurface(surfaceId = 0)
+12-19 00:41:19.538 W/unknown:BridgelessReact( 4902): ReactHost{0}.startSurface(surfaceId = 0): Schedule
+12-19 00:41:19.545 W/unknown:BridgelessReact( 4902): ReactHost{0}.onHostResume(activity)
+12-19 00:41:19.547 W/OpenGLRenderer( 4902): Unknown dataspace 0
+12-19 00:41:19.564 W/unknown:BridgelessReact( 4902): ReactHost{0}.getJSBundleLoader()
+12-19 00:41:19.564 W/unknown:BridgelessReact( 4902): ReactHost{0}.getOrCreateReactInstanceTask()
+12-19 00:41:19.564 W/unknown:BridgelessReact( 4902): ReactHost{0}.getOrCreateReactInstanceTask(): Start
+12-19 00:41:19.568 W/unknown:BridgelessReact( 4902): ReactHost{0}.getOrCreateReactContext(): Creating BridgelessReactContext
+12-19 00:41:19.569 W/unknown:BridgelessReact( 4902): ReactHost{0}.getOrCreateReactInstanceTask(): Creating ReactInstance
+12-19 00:41:19.691 W/OpenGLRenderer( 4902): Failed to initialize 101010-2 format, error = EGL_SUCCESS
+12-19 00:41:20.056 W/unknown:BridgelessReact( 4902): ReactHost{0}.getOrCreateReactInstanceTask(): Loading JS Bundle
+12-19 00:41:20.073 W/unknown:BridgelessReact( 4902): ReactHost{0}.getOrCreateReactInstanceTask(): Calling DevSupportManagerBase.onNewReactContextCreated(reactContext)
+12-19 00:41:20.074 W/unknown:BridgelessReact( 4902): ReactHost{0}.startSurface(surfaceId = 0): Execute
+12-19 00:41:20.079 W/unknown:ViewManagerPropertyUpdater( 4902): Could not find generated setter for class com.th3rdwave.safeareacontext.SafeAreaProviderManager
+12-19 00:41:20.081 W/unknown:ViewManagerPropertyUpdater( 4902): Could not find generated setter for class com.facebook.react.uimanager.U
+12-19 00:41:20.085 W/unknown:BridgelessReact( 4902): ReactContext.onHostResume()
+12-19 00:41:20.103 W/unknown:ViewManagerPropertyUpdater( 4902): Could not find generated setter for class com.swmansion.rnscreens.ScreenFooterManager
+12-19 00:41:20.103 W/unknown:ViewManagerPropertyUpdater( 4902): Could not find generated setter for class com.swmansion.rnscreens.SearchBarManager
+12-19 00:41:20.108 W/unknown:BridgelessReact( 4902): ReactHost{0}.getOrCreateReactInstanceTask(): Executing ReactInstanceEventListeners
+12-19 00:41:20.125 W/unknown:ViewManagerPropertyUpdater( 4902): Could not find generated setter for class com.swmansion.rnscreens.gamma.tabs.TabScreenViewManager
+12-19 00:41:20.127 W/unknown:ViewManagerPropertyUpdater( 4902): Could not find generated setter for class com.swmansion.rnscreens.ScreenContainerViewManager
+12-19 00:41:20.127 W/unknown:ViewManagerPropertyUpdater( 4902): Could not find generated setter for class com.swmansion.rnscreens.gamma.tabs.TabsHostViewManager
+12-19 00:41:20.128 W/unknown:ViewManagerPropertyUpdater( 4902): Could not find generated setter for class com.swmansion.rnscreens.ModalScreenViewManager
+12-19 00:41:20.128 W/unknown:ViewManagerPropertyUpdater( 4902): Could not find generated setter for class com.swmansion.rnscreens.ScreenStackHeaderConfigViewManager
+12-19 00:41:20.129 W/unknown:ViewManagerPropertyUpdater( 4902): Could not find generated setter for class com.swmansion.rnscreens.ScreenContentWrapperManager
+12-19 00:41:20.129 W/unknown:ViewManagerPropertyUpdater( 4902): Could not find generated setter for class expo.modules.kotlin.views.GroupViewManagerWrapper
+12-19 00:41:20.148 W/unknown:ViewManagerPropertyUpdater( 4902): Could not find generated setter for class com.th3rdwave.safeareacontext.SafeAreaViewManager
+12-19 00:41:20.150 W/unknown:ViewManagerPropertyUpdater( 4902): Could not find generated setter for class com.th3rdwave.safeareacontext.p
+12-19 00:41:20.151 W/unknown:ViewManagerPropertyUpdater( 4902): Could not find generated setter for class com.swmansion.rnscreens.ScreenStackHeaderSubviewManager
+12-19 00:41:20.151 W/unknown:ViewManagerPropertyUpdater( 4902): Could not find generated setter for class com.swmansion.rnscreens.ScreenViewManager
+12-19 00:41:20.159 W/unknown:ViewManagerPropertyUpdater( 4902): Could not find generated setter for class com.swmansion.rnscreens.ScreenStackViewManager
+12-19 00:41:20.170 W/unknown:ViewManagerPropertyUpdater( 4902): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$DefsViewManager
+12-19 00:41:20.171 W/unknown:ViewManagerPropertyUpdater( 4902): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$FeMergeManager
+12-19 00:41:20.171 W/unknown:ViewManagerPropertyUpdater( 4902): Could not find generated setter for class com.horcrux.svg.VirtualViewManager$c
+12-19 00:41:20.172 W/unknown:ViewManagerPropertyUpdater( 4902): Could not find generated setter for class com.facebook.react.views.safeareaview.ReactSafeAreaViewManager
+12-19 00:41:20.173 W/unknown:ViewManagerPropertyUpdater( 4902): Could not find generated setter for class com.facebook.react.views.safeareaview.c
+12-19 00:41:20.173 W/unknown:ViewManagerPropertyUpdater( 4902): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$LinearGradientManager
+12-19 00:41:20.174 W/unknown:ViewManagerPropertyUpdater( 4902): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$FeGaussianBlurManager
+12-19 00:41:20.175 W/unknown:ViewManagerPropertyUpdater( 4902): Could not find generated setter for class com.facebook.react.views.progressbar.ReactProgressBarViewManager
+12-19 00:41:20.175 W/unknown:ViewManagerPropertyUpdater( 4902): Could not find generated setter for class com.facebook.react.views.progressbar.b
+12-19 00:41:20.177 W/unknown:ViewManagerPropertyUpdater( 4902): Could not find generated setter for class com.facebook.react.views.scroll.ReactHorizontalScrollViewManager
+12-19 00:41:20.183 W/unknown:ViewManagerPropertyUpdater( 4902): Could not find generated setter for class com.facebook.react.views.text.ReactTextViewManager
+12-19 00:41:20.183 W/unknown:ViewManagerPropertyUpdater( 4902): Could not find generated setter for class com.facebook.react.views.text.k
+12-19 00:41:20.184 W/unknown:ViewManagerPropertyUpdater( 4902): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$FeColorMatrixManager
+12-19 00:41:20.185 W/unknown:ViewManagerPropertyUpdater( 4902): Could not find generated setter for class com.facebook.react.views.scroll.ReactHorizontalScrollContainerViewManager
+12-19 00:41:20.186 W/unknown:ViewManagerPropertyUpdater( 4902): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$ClipPathViewManager
+12-19 00:41:20.188 W/unknown:ViewManagerPropertyUpdater( 4902): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$SymbolManager
+12-19 00:41:20.189 W/unknown:ViewManagerPropertyUpdater( 4902): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$PatternManager
+12-19 00:41:20.191 W/unknown:ViewManagerPropertyUpdater( 4902): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$FeBlendManager
+12-19 00:41:20.192 W/unknown:ViewManagerPropertyUpdater( 4902): Could not find generated setter for class com.facebook.react.views.view.ReactViewManager
+12-19 00:41:20.193 W/unknown:ViewManagerPropertyUpdater( 4902): Could not find generated setter for class com.horcrux.svg.SvgViewManager
+12-19 00:41:20.194 W/unknown:ViewManagerPropertyUpdater( 4902): Could not find generated setter for class com.facebook.react.views.switchview.ReactSwitchManager
+12-19 00:41:20.194 W/unknown:ViewManagerPropertyUpdater( 4902): Could not find generated setter for class com.facebook.react.views.switchview.d
+12-19 00:41:20.195 W/unknown:ViewManagerPropertyUpdater( 4902): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$UseViewManager
+12-19 00:41:20.196 W/unknown:ViewManagerPropertyUpdater( 4902): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$CircleViewManager
+12-19 00:41:20.197 W/unknown:ViewManagerPropertyUpdater( 4902): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$TSpanViewManager
+12-19 00:41:20.200 W/unknown:ViewManagerPropertyUpdater( 4902): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$FilterManager
+12-19 00:41:20.202 W/unknown:ViewManagerPropertyUpdater( 4902): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$MarkerManager
+12-19 00:41:20.208 W/unknown:ViewManagerPropertyUpdater( 4902): Could not find generated setter for class com.swmansion.gesturehandler.react.RNGestureHandlerButtonViewManager
+12-19 00:41:20.210 W/unknown:ViewManagerPropertyUpdater( 4902): Could not find generated setter for class com.facebook.react.views.modal.ReactModalHostManager
+12-19 00:41:20.228 W/unknown:ViewManagerPropertyUpdater( 4902): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$ForeignObjectManager
+12-19 00:41:20.265 W/unknown:ViewManagerPropertyUpdater( 4902): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$EllipseViewManager
+12-19 00:41:20.287 W/unknown:ViewManagerPropertyUpdater( 4902): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$LineViewManager
+12-19 00:41:20.290 W/unknown:ViewManagerPropertyUpdater( 4902): Could not find generated setter for class com.facebook.react.views.text.frescosupport.FrescoBasedReactTextInlineImageViewManager
+12-19 00:41:20.293 W/unknown:ViewManagerPropertyUpdater( 4902): Could not find generated setter for class com.facebook.react.views.text.frescosupport.a
+12-19 00:41:20.294 W/unknown:ViewManagerPropertyUpdater( 4902): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$FeFloodManager
+12-19 00:41:20.296 W/unknown:ViewManagerPropertyUpdater( 4902): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$GroupViewManager
+12-19 00:41:20.297 W/unknown:ViewManagerPropertyUpdater( 4902): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$TextViewManager
+12-19 00:41:20.298 W/unknown:ViewManagerPropertyUpdater( 4902): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$ImageViewManager
+12-19 00:41:20.318 W/unknown:ViewManagerPropertyUpdater( 4902): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$FeCompositeManager
+12-19 00:41:20.319 W/unknown:ViewManagerPropertyUpdater( 4902): Could not find generated setter for class com.facebook.react.views.image.ReactImageManager
+12-19 00:41:20.321 W/unknown:ViewManagerPropertyUpdater( 4902): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$RadialGradientManager
+12-19 00:41:20.323 W/unknown:ViewManagerPropertyUpdater( 4902): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$MaskManager
+12-19 00:41:20.324 W/unknown:ViewManagerPropertyUpdater( 4902): Could not find generated setter for class com.facebook.react.views.unimplementedview.ReactUnimplementedViewManager
+12-19 00:41:20.325 W/unknown:ViewManagerPropertyUpdater( 4902): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$RectViewManager
+12-19 00:41:20.326 W/unknown:ViewManagerPropertyUpdater( 4902): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$TextPathViewManager
+12-19 00:41:20.328 W/unknown:ViewManagerPropertyUpdater( 4902): Could not find generated setter for class com.facebook.react.views.scroll.ReactScrollViewManager
+12-19 00:41:20.329 W/unknown:ViewManagerPropertyUpdater( 4902): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$FeOffsetManager
+12-19 00:41:20.330 W/unknown:ViewManagerPropertyUpdater( 4902): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$PathViewManager
+12-19 00:41:20.332 W/unknown:ViewManagerPropertyUpdater( 4902): Could not find generated setter for class com.facebook.react.views.drawer.ReactDrawerLayoutManager
+12-19 00:41:20.334 W/unknown:ViewManagerPropertyUpdater( 4902): Could not find generated setter for class com.facebook.react.views.text.ReactVirtualTextViewManager
+12-19 00:41:20.334 W/unknown:ViewManagerPropertyUpdater( 4902): Could not find generated setter for class com.facebook.react.views.text.t
+12-19 00:41:20.335 W/unknown:ViewManagerPropertyUpdater( 4902): Could not find generated setter for class com.facebook.react.views.swiperefresh.SwipeRefreshLayoutManager
+12-19 00:41:20.336 W/unknown:ViewManagerPropertyUpdater( 4902): Could not find generated setter for class com.facebook.react.views.text.ReactRawTextManager
+12-19 00:41:20.336 W/unknown:ViewManagerPropertyUpdater( 4902): Could not find generated setter for class com.facebook.react.views.text.f
+12-19 00:41:20.336 W/unknown:ViewManagerPropertyUpdater( 4902): Could not find generated setter for class com.facebook.react.views.textinput.ReactTextInputManager
+12-19 00:41:20.337 W/unknown:ViewManagerPropertyUpdater( 4902): Could not find generated setter for class com.facebook.react.views.textinput.F
+12-19 00:41:20.338 W/unknown:ViewManagerPropertyUpdater( 4902): Could not find generated setter for class com.swmansion.gesturehandler.react.RNGestureHandlerRootViewManager
+12-19 00:41:20.343 W/b       ( 4902): [WARNING] Bridgeless doesn't support CatalystInstance. Accessing an API that's not part of the new architecture is not encouraged usage.
+12-19 00:41:20.856 I/ReactNativeJS( 4902): Running "main"
+12-19 00:41:21.151 W/[RNScreens]( 4902): backTitle prop is not available on Android
+12-19 00:41:21.151 W/[RNScreens]( 4902): backTitleFontFamily prop is not available on Android
+12-19 00:41:21.151 W/[RNScreens]( 4902): backTitleVisible prop is not available on Android
+12-19 00:41:21.151 W/[RNScreens]( 4902): disableBackButtonMenu prop is not available on Android
+12-19 00:41:21.151 W/[RNScreens]( 4902): largeTitleFontFamily prop is not available on Android
+12-19 00:41:21.151 W/[RNScreens]( 4902): largeTitleFontWeight prop is not available on Android
+12-19 00:41:21.151 W/[RNScreens]( 4902): largeTitleHideShadow prop is not available on Android
+12-19 00:41:21.152 W/[RNScreens]( 4902): backTitle prop is not available on Android
+12-19 00:41:21.152 W/[RNScreens]( 4902): backTitleFontFamily prop is not available on Android
+12-19 00:41:21.152 W/[RNScreens]( 4902): backTitleVisible prop is not available on Android
+12-19 00:41:21.152 W/[RNScreens]( 4902): disableBackButtonMenu prop is not available on Android
+12-19 00:41:21.152 W/[RNScreens]( 4902): largeTitleFontFamily prop is not available on Android
+12-19 00:41:21.152 W/[RNScreens]( 4902): largeTitleFontWeight prop is not available on Android
+12-19 00:41:21.152 W/[RNScreens]( 4902): largeTitleHideShadow prop is not available on Android
+12-19 00:41:21.175 W/unknown:ReactNative( 4902): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-19 00:41:21.205 W/unknown:ReactNative( 4902): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-19 00:41:21.228 W/ReactNativeJS( 4902): `new NativeEventEmitter()` was called with a non-null argument without the required `addListener` method.
+12-19 00:41:21.229 W/ReactNativeJS( 4902): `new NativeEventEmitter()` was called with a non-null argument without the required `removeListeners` method.
+12-19 00:41:21.274 W/unknown:ReactNative( 4902): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-19 00:41:21.304 W/ziparchive( 4902): Unable to open '/data/app/~~EnIkanFx6_83kyR7PNyzbg==/com.google.android.trichromelibrary_567263637-2uBNrAqmQk-Q7O2ywnv6CA==/TrichromeLibrary.dm': No such file or directory
+12-19 00:41:21.305 W/ziparchive( 4902): Unable to open '/data/app/~~EnIkanFx6_83kyR7PNyzbg==/com.google.android.trichromelibrary_567263637-2uBNrAqmQk-Q7O2ywnv6CA==/TrichromeLibrary.dm': No such file or directory
+12-19 00:41:21.306 W/australianrates( 4902): Entry not found
+12-19 00:41:21.440 W/unknown:ReactNative( 4902): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-19 00:41:25.280 W/australianrates( 4902): Cleared Reference was only reachable from finalizer (only reported once)
+12-19 00:41:25.345 W/System  ( 4902): A resource failed to call release. 
+12-19 00:41:34.878 W/ReactNativeJS( 4902): [AR info] payload-run-date: shown=2026-12-19 core=d38217486a1e3c38187cffce3bf7154717e87fed8e32a73dde4470441beca2c4
+12-19 00:41:35.309 W/unknown:ReactNative( 4902): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-19 00:41:36.305 W/unknown:ReactNative( 4902): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-19 00:41:37.204 W/System  ( 4902): A resource failed to call close. 
+12-19 00:41:39.121 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@2b28818
+12-19 00:41:39.122 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@60b7271
+12-19 00:41:39.124 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@4245856
+12-19 00:41:39.134 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@ee800d7
+12-19 00:41:39.135 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@6540dc4
+12-19 00:41:39.136 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@793c4ad
+12-19 00:41:39.136 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@aa5a3e2
+12-19 00:41:39.170 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@edfc5af
+12-19 00:41:39.172 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@7dcadbc
+12-19 00:41:39.585 W/System  ( 4902): A resource failed to call close. 
+12-19 00:41:42.612 W/System  ( 4902): A resource failed to call close. 
+===== 002-open-rates-from-market =====
+12-19 00:42:50.755 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@8db89e4
+12-19 00:42:50.818 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@3d55e4d
+12-19 00:42:50.917 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@fcd911a
+12-19 00:42:51.234 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@c786ee0
+12-19 00:42:51.250 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@24fa599
+12-19 00:42:51.267 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@db4505e
+12-19 00:42:51.271 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@cf70c3f
+12-19 00:42:51.286 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@2a5990c
+12-19 00:42:51.303 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@6c0255
+12-19 00:42:51.500 W/System  ( 4902): A resource failed to call close. 
+12-19 00:42:54.930 W/ReactNativeJS( 4902): [AR warn] boot: launch ms js-start=70060 layout-mounted=70634 cache-read=70713 hydrated=70897 splash-hide=70897 manifest=72005 resolved=72097 core-fetched=82331 core-saved=84191 browse-ready=84332 market-core=84599 details-start=91177 rows-prepared=102029 search-index-idle=102029 detail-filters-idle=102029 leading-requested=102029 last-intent=102029 last-pricing=102723 leading-scoped=160319 leading-page=160319 pricing-ready=162514 last-rows=162514 rates-ready=164387 pricing-starts=1 pricing-cand-ms=0 pricing-resolve-ms=0 pricing-yields=82 pricing-tier-scan=1 pricing-tier-scan-reused=1 pricing-scope-ms=57397 filter-runs=2 filter-rows=37409 filter-yields=26 filter-ms=1201 sort-runs=1 sort-rows=2125 sort-yields=4 sort-ms=452
+===== 003-open-product =====
+12-19 00:43:03.217 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@63bda53
+12-19 00:43:03.269 W/[RNScreens]( 4902): backTitle prop is not available on Android
+12-19 00:43:03.269 W/[RNScreens]( 4902): backTitleFontFamily prop is not available on Android
+12-19 00:43:03.269 W/[RNScreens]( 4902): backTitleVisible prop is not available on Android
+12-19 00:43:03.269 W/[RNScreens]( 4902): disableBackButtonMenu prop is not available on Android
+12-19 00:43:03.269 W/[RNScreens]( 4902): largeTitleFontFamily prop is not available on Android
+12-19 00:43:03.269 W/[RNScreens]( 4902): largeTitleFontWeight prop is not available on Android
+12-19 00:43:03.269 W/[RNScreens]( 4902): largeTitleHideShadow prop is not available on Android
+===== 004-scroll-product =====
+
+===== 005-scroll-open-fees-and-features =====
+
+===== 006-scroll-open-eligibility-and-constraints =====
+12-19 00:43:35.683 W/System  ( 4902): A resource failed to call close. 
+12-19 00:43:35.684 W/System  ( 4902): A resource failed to call close. 
+===== 007-scroll-product-sources =====
+
+===== 008-scroll-past-attributes-to-history =====
+12-19 00:44:09.624 W/System  ( 4902): A resource failed to call close. 
+12-19 00:44:10.255 W/System  ( 4902): A resource failed to call close. 
+===== 009-back-to-rates =====
+12-19 00:44:23.673 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@33166eb
+12-19 00:44:23.908 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@e269c48
+12-19 00:44:23.912 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@1beaae1
+12-19 00:44:23.917 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@1458006
+12-19 00:44:23.921 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@23d86c7
+12-19 00:44:23.927 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@82d34f4
+12-19 00:44:23.931 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@a1a141d
+12-19 00:44:23.935 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@aa99692
+12-19 00:44:23.945 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@d01c863
+===== 010-scroll-rates-1 =====
+12-19 00:44:28.692 W/System  ( 4902): A resource failed to call close. 
+12-19 00:44:28.693 W/System  ( 4902): A resource failed to call close. 
+12-19 00:44:31.210 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@e269c48
+12-19 00:44:31.430 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@1458006
+12-19 00:44:31.431 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@1458006
+12-19 00:44:31.432 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@23d86c7
+12-19 00:44:31.493 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@82d34f4
+12-19 00:44:31.495 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@82d34f4
+12-19 00:44:31.819 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@8794670
+===== 011-scroll-rates-2 =====
+12-19 00:44:42.050 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@a1a141d
+12-19 00:44:42.137 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@aa99692
+12-19 00:44:42.139 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@aa99692
+12-19 00:44:42.200 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@33166eb
+12-19 00:44:42.314 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@e269c48
+===== 012-scroll-rates-back =====
+
+===== 013-restore-rates-list-after-scrolls =====
+12-19 00:45:23.272 W/unknown:BridgelessReact( 4902): ReactHost{0}.onHostPause(activity)
+12-19 00:45:23.273 W/unknown:BridgelessReact( 4902): ReactContext.onHostPause()
+12-19 00:45:23.274 W/unknown:BridgelessReact( 4902): ReactContext.onHostResume()
+12-19 00:45:23.274 W/unknown:BridgelessReact( 4902): ReactHost{0}.onHostResume(activity)
+12-19 00:45:23.395 W/unknown:ReactNative( 4902): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-19 00:45:23.396 W/unknown:ReactNative( 4902): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-19 00:45:23.589 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@9ba2859
+12-19 00:45:23.641 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@a647c1e
+12-19 00:45:23.654 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@7ce2cff
+12-19 00:45:23.755 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@45bd676
+12-19 00:45:23.769 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@bb67477
+12-19 00:45:23.787 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@f3608e4
+12-19 00:45:23.802 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@50f714d
+12-19 00:45:23.819 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@aa6e402
+12-19 00:45:23.833 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@e13e113
+12-19 00:45:24.053 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@9ba2859
+12-19 00:45:24.054 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@7ce2cff
+12-19 00:45:24.054 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@9ba2859
+12-19 00:45:24.055 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@45bd676
+12-19 00:45:24.056 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@aa6e402
+12-19 00:45:24.056 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@f3608e4
+12-19 00:45:24.057 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@e13e113
+12-19 00:45:24.559 W/unknown:ReactNative( 4902): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+===== 014-open-lenders =====
+12-19 00:45:33.088 W/WindowOnBackDispatcher( 4902): OnBackInvokedCallback is not enabled for the application.
+12-19 00:45:33.088 W/WindowOnBackDispatcher( 4902): Set 'android:enableOnBackInvokedCallback="true"' in the application manifest.
+===== 015-scroll-lenders =====
+
+===== 016-back-from-lenders =====
+12-19 00:46:11.937 W/WindowOnBackDispatcher( 4902): sendCancelIfRunning: isInProgress=falsecallback=android.view.ViewRootImpl$$ExternalSyntheticLambda17@1ecd2c5
+===== 017-switch-to-savings-and-see-a-priced-account =====
+12-19 00:46:19.237 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@afc78e7
+12-19 00:46:19.241 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@4000c94
+12-19 00:46:19.391 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@800db29
+12-19 00:46:19.431 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@5d9feae
+12-19 00:46:19.437 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@1fea44f
+12-19 00:46:19.447 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@39637dc
+12-19 00:46:19.459 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@944ce47
+12-19 00:46:19.462 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@b0fa674
+12-19 00:46:19.568 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@c430a40
+===== 018-open-savings-published-catalogue-from-rates =====
+12-19 00:46:24.172 W/System  ( 4902): A resource failed to call close. 
+12-19 00:46:25.817 W/[RNScreens]( 4902): backTitle prop is not available on Android
+12-19 00:46:25.817 W/[RNScreens]( 4902): backTitleFontFamily prop is not available on Android
+12-19 00:46:25.817 W/[RNScreens]( 4902): backTitleVisible prop is not available on Android
+12-19 00:46:25.817 W/[RNScreens]( 4902): disableBackButtonMenu prop is not available on Android
+12-19 00:46:25.817 W/[RNScreens]( 4902): largeTitleFontFamily prop is not available on Android
+12-19 00:46:25.817 W/[RNScreens]( 4902): largeTitleFontWeight prop is not available on Android
+12-19 00:46:25.817 W/[RNScreens]( 4902): largeTitleHideShadow prop is not available on Android
+===== 019-back-from-savings-catalogue =====
+12-19 00:46:32.384 W/[RNScreens]( 4902): backTitle prop is not available on Android
+12-19 00:46:32.384 W/[RNScreens]( 4902): backTitleFontFamily prop is not available on Android
+12-19 00:46:32.384 W/[RNScreens]( 4902): backTitleVisible prop is not available on Android
+12-19 00:46:32.384 W/[RNScreens]( 4902): disableBackButtonMenu prop is not available on Android
+12-19 00:46:32.384 W/[RNScreens]( 4902): largeTitleFontFamily prop is not available on Android
+12-19 00:46:32.384 W/[RNScreens]( 4902): largeTitleFontWeight prop is not available on Android
+12-19 00:46:32.384 W/[RNScreens]( 4902): largeTitleHideShadow prop is not available on Android
+12-19 00:46:32.470 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@7c00f2c
+12-19 00:46:32.474 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@96e0df5
+12-19 00:46:32.550 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@c9ac78a
+12-19 00:46:32.671 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@56f31fb
+12-19 00:46:32.674 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@4b4f218
+12-19 00:46:32.974 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@9f706ad
+12-19 00:46:32.983 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@904bde2
+12-19 00:46:32.990 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@7abe573
+12-19 00:46:32.996 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@e0bec30
+===== 020-switch-to-term-deposits-and-see-a-priced-offer =====
+12-19 00:46:37.884 W/System  ( 4902): A resource failed to call close. 
+12-19 00:46:41.017 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@d0f310d
+12-19 00:46:41.021 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@d7808c2
+12-19 00:46:41.067 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@6d306d3
+12-19 00:46:41.154 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@e206210
+12-19 00:46:41.256 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@a0ad109
+12-19 00:46:41.436 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@ac42c62
+12-19 00:46:41.440 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@d8f1f3
+12-19 00:46:41.457 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@b093eb0
+12-19 00:46:41.470 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@298129
+12-19 00:46:41.474 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@5bcacae
+12-19 00:46:41.512 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@a86ba4f
+12-19 00:46:41.552 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@3b95dc
+12-19 00:46:41.558 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@53006e5
+12-19 00:46:41.562 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@1aae5ba
+12-19 00:46:41.569 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@f9eac6b
+12-19 00:46:41.576 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@4da33c8
+12-19 00:46:41.580 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@15f2c61
+12-19 00:46:41.583 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@911a386
+12-19 00:46:41.592 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@bf9a447
+12-19 00:46:41.596 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@f42c474
+===== 021-open-td-published-catalogue-from-rates =====
+12-19 00:46:47.226 W/System  ( 4902): A resource failed to call close. 
+12-19 00:46:48.784 W/[RNScreens]( 4902): backTitle prop is not available on Android
+12-19 00:46:48.785 W/[RNScreens]( 4902): backTitleFontFamily prop is not available on Android
+12-19 00:46:48.785 W/[RNScreens]( 4902): backTitleVisible prop is not available on Android
+12-19 00:46:48.785 W/[RNScreens]( 4902): disableBackButtonMenu prop is not available on Android
+12-19 00:46:48.785 W/[RNScreens]( 4902): largeTitleFontFamily prop is not available on Android
+12-19 00:46:48.785 W/[RNScreens]( 4902): largeTitleFontWeight prop is not available on Android
+12-19 00:46:48.785 W/[RNScreens]( 4902): largeTitleHideShadow prop is not available on Android
+===== 022-back-from-td-catalogue =====
+12-19 00:46:55.421 W/[RNScreens]( 4902): backTitle prop is not available on Android
+12-19 00:46:55.426 W/[RNScreens]( 4902): backTitleFontFamily prop is not available on Android
+12-19 00:46:55.426 W/[RNScreens]( 4902): backTitleVisible prop is not available on Android
+12-19 00:46:55.426 W/[RNScreens]( 4902): disableBackButtonMenu prop is not available on Android
+12-19 00:46:55.426 W/[RNScreens]( 4902): largeTitleFontFamily prop is not available on Android
+12-19 00:46:55.426 W/[RNScreens]( 4902): largeTitleFontWeight prop is not available on Android
+12-19 00:46:55.426 W/[RNScreens]( 4902): largeTitleHideShadow prop is not available on Android
+12-19 00:46:55.758 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@d405e2d
+12-19 00:46:55.973 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@171b029
+12-19 00:46:56.012 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@9caafae
+12-19 00:46:56.024 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@b68014f
+12-19 00:46:56.051 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@dc8d0dc
+12-19 00:46:56.100 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@44c25e5
+12-19 00:46:56.118 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@c1618ba
+12-19 00:46:56.121 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@acd636b
+12-19 00:46:56.123 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@d801ec8
+12-19 00:46:56.135 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@f9e3b61
+12-19 00:46:56.137 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@a7d0686
+12-19 00:46:56.153 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@dccb47
+12-19 00:46:56.167 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@3dc5f74
+12-19 00:46:56.169 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@1a22c9d
+12-19 00:46:56.171 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@a130512
+12-19 00:46:56.184 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@390d4e3
+12-19 00:46:56.187 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@19fee0
+12-19 00:46:56.201 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@7f9f599
+12-19 00:46:56.204 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@b98605e
+12-19 00:46:56.206 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@3f1dc3f
+===== 023-switch-to-home-loans =====
+12-19 00:47:01.092 W/System  ( 4902): A resource failed to call close. 
+12-19 00:47:03.607 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@d0f310d
+12-19 00:47:03.608 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@d0f310d
+12-19 00:47:03.608 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@d7808c2
+12-19 00:47:03.609 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@6d306d3
+12-19 00:47:03.609 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@d7808c2
+12-19 00:47:03.609 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@e206210
+12-19 00:47:03.610 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@a0ad109
+12-19 00:47:03.610 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@ac42c62
+12-19 00:47:03.610 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@d8f1f3
+12-19 00:47:03.611 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@298129
+12-19 00:47:03.611 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@b093eb0
+12-19 00:47:03.611 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@d8f1f3
+12-19 00:47:03.612 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@3b95dc
+12-19 00:47:03.612 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@53006e5
+12-19 00:47:03.612 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@5bcacae
+12-19 00:47:03.612 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@a86ba4f
+12-19 00:47:03.613 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@1aae5ba
+12-19 00:47:03.613 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@4da33c8
+12-19 00:47:03.613 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@53006e5
+12-19 00:47:03.613 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@f9eac6b
+12-19 00:47:03.614 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@15f2c61
+12-19 00:47:03.614 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@911a386
+12-19 00:47:03.614 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@bf9a447
+12-19 00:47:03.615 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@bf9a447
+12-19 00:47:03.615 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@f42c474
+12-19 00:47:03.616 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@d405e2d
+12-19 00:47:03.617 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@171b029
+12-19 00:47:03.617 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@9caafae
+12-19 00:47:03.617 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@d405e2d
+12-19 00:47:03.618 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@9caafae
+12-19 00:47:03.618 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@b68014f
+12-19 00:47:03.619 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@44c25e5
+12-19 00:47:03.619 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@dc8d0dc
+12-19 00:47:03.620 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@c1618ba
+12-19 00:47:03.621 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@acd636b
+12-19 00:47:03.621 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@d801ec8
+12-19 00:47:03.621 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@f9e3b61
+12-19 00:47:03.622 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@3dc5f74
+12-19 00:47:03.622 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@a7d0686
+12-19 00:47:03.622 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@dccb47
+12-19 00:47:03.623 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@1a22c9d
+12-19 00:47:03.623 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@3dc5f74
+12-19 00:47:03.623 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@a130512
+12-19 00:47:03.624 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@19fee0
+12-19 00:47:03.624 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@390d4e3
+12-19 00:47:03.625 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@19fee0
+12-19 00:47:03.625 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@7f9f599
+12-19 00:47:03.626 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@3f1dc3f
+12-19 00:47:03.626 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@b98605e
+===== 024-open-filters =====
+12-19 00:47:08.596 W/System  ( 4902): A resource failed to call close. 
+12-19 00:47:10.418 W/WindowOnBackDispatcher( 4902): OnBackInvokedCallback is not enabled for the application.
+12-19 00:47:10.418 W/WindowOnBackDispatcher( 4902): Set 'android:enableOnBackInvokedCallback="true"' in the application manifest.
+===== 025-close-filters =====
+12-19 00:47:25.663 W/WindowOnBackDispatcher( 4902): sendCancelIfRunning: isInProgress=falsecallback=android.view.ViewRootImpl$$ExternalSyntheticLambda17@21c0245
+===== 026-open-market-from-rates-changes =====
+12-19 00:47:33.051 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@7ff9de9
+12-19 00:47:33.053 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@24050f
+12-19 00:47:33.053 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@5296a6e
+12-19 00:47:33.054 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@17ae99c
+12-19 00:47:33.055 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@c85bf7a
+12-19 00:47:33.055 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@f2b2fa5
+12-19 00:47:33.056 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@7a5e32b
+12-19 00:47:33.086 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@c7282da
+12-19 00:47:33.088 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@ceb8965
+===== 027-return-to-rates-after-changes =====
+12-19 00:47:38.151 W/System  ( 4902): A resource failed to call close. 
+===== 028-open-market =====
+12-19 00:47:45.223 W/System  ( 4902): A resource failed to call close. 
+12-19 00:47:45.224 W/System  ( 4902): A resource failed to call close. 
+===== 029-open-bank-behaviour =====
+12-19 00:47:52.044 W/System  ( 4902): A resource failed to call close. 
+12-19 00:47:53.301 W/[RNScreens]( 4902): backTitle prop is not available on Android
+12-19 00:47:53.301 W/[RNScreens]( 4902): backTitleFontFamily prop is not available on Android
+12-19 00:47:53.302 W/[RNScreens]( 4902): backTitleVisible prop is not available on Android
+12-19 00:47:53.302 W/[RNScreens]( 4902): disableBackButtonMenu prop is not available on Android
+12-19 00:47:53.302 W/[RNScreens]( 4902): largeTitleFontFamily prop is not available on Android
+12-19 00:47:53.302 W/[RNScreens]( 4902): largeTitleFontWeight prop is not available on Android
+12-19 00:47:53.302 W/[RNScreens]( 4902): largeTitleHideShadow prop is not available on Android
+===== 030-compare-responses-to-cuts =====
+12-19 00:47:58.687 W/System  ( 4902): A resource failed to call close. 
+===== 031-return-from-bank-behaviour =====
+
+===== 032-open-bank-response-fact-sheet =====
+12-19 00:48:10.807 W/System  ( 4902): A resource failed to call close. 
+12-19 00:48:11.938 W/[RNScreens]( 4902): backTitle prop is not available on Android
+12-19 00:48:11.938 W/[RNScreens]( 4902): backTitleFontFamily prop is not available on Android
+12-19 00:48:11.938 W/[RNScreens]( 4902): disableBackButtonMenu prop is not available on Android
+12-19 00:48:11.939 W/[RNScreens]( 4902): backTitleVisible prop is not available on Android
+12-19 00:48:11.939 W/[RNScreens]( 4902): largeTitleFontFamily prop is not available on Android
+12-19 00:48:11.939 W/[RNScreens]( 4902): largeTitleFontWeight prop is not available on Android
+12-19 00:48:11.939 W/[RNScreens]( 4902): largeTitleHideShadow prop is not available on Android
+12-19 00:48:13.037 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@aaf3fff
+12-19 00:48:13.038 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@5821cc
+12-19 00:48:13.102 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@d374151
+12-19 00:48:13.104 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@ff41aee
+12-19 00:48:13.107 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@9facb67
+12-19 00:48:13.109 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@e864f0c
+12-19 00:48:13.111 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@f1f6ded
+===== 033-verify-and-dismiss-native-bank-response-share =====
+12-19 00:48:15.401 W/System  ( 4902): A resource failed to call close. 
+12-19 00:48:19.336 W/unknown:BridgelessReact( 4902): ReactHost{0}.onUserLeaveHint(activity)
+12-19 00:48:19.337 W/unknown:BridgelessReact( 4902): ReactContext.onHostPause()
+12-19 00:48:19.337 W/unknown:BridgelessReact( 4902): ReactHost{0}.onHostPause(activity)
+12-19 00:48:23.326 W/unknown:BridgelessReact( 4902): ReactContext.onHostResume()
+12-19 00:48:23.326 W/unknown:BridgelessReact( 4902): ReactHost{0}.onHostResume(activity)
+12-19 00:48:24.172 W/unknown:ReactNative( 4902): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+===== 034-return-from-bank-response-fact-sheet =====
+
+===== 035-open-rba =====
+12-19 00:48:41.288 W/System  ( 4902): A resource failed to call close. 
+12-19 00:48:43.449 W/[RNScreens]( 4902): backTitle prop is not available on Android
+12-19 00:48:43.449 W/[RNScreens]( 4902): backTitleFontFamily prop is not available on Android
+12-19 00:48:43.451 W/[RNScreens]( 4902): backTitleVisible prop is not available on Android
+12-19 00:48:43.451 W/[RNScreens]( 4902): disableBackButtonMenu prop is not available on Android
+12-19 00:48:43.451 W/[RNScreens]( 4902): largeTitleFontFamily prop is not available on Android
+12-19 00:48:43.451 W/[RNScreens]( 4902): largeTitleHideShadow prop is not available on Android
+12-19 00:48:43.452 W/[RNScreens]( 4902): largeTitleFontWeight prop is not available on Android
+===== 036-scroll-rba =====
+
+===== 037-back-from-rba =====
+
+===== 038-collapse-market-movers-before-sharing =====
+12-19 00:49:09.320 W/System  ( 4902): A resource failed to call close. 
+===== 039-open-customer-benefit-ranks =====
+12-19 00:49:18.486 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@d74326c
+12-19 00:49:18.557 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@e6828ff
+12-19 00:49:18.602 W/unknown:WrappingUtils( 4902): Don't know how to round that drawable: com.facebook.react.views.image.g$b@a68d774
+===== 040-collapse-customer-benefit-before-sharing =====
+
+===== 041-verify-and-dismiss-native-market-changes-share =====
+12-19 00:49:37.378 W/unknown:BridgelessReact( 4902): ReactHost{0}.onUserLeaveHint(activity)
+12-19 00:49:37.379 W/unknown:BridgelessReact( 4902): ReactContext.onHostPause()
+12-19 00:49:37.379 W/unknown:BridgelessReact( 4902): ReactHost{0}.onHostPause(activity)
+12-19 00:49:41.077 W/unknown:BridgelessReact( 4902): ReactContext.onHostResume()
+12-19 00:49:41.077 W/unknown:BridgelessReact( 4902): ReactHost{0}.onHostResume(activity)
+12-19 00:49:41.922 W/unknown:ReactNative( 4902): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+===== 042-scroll-market =====
+
+===== 043-open-saved =====
+
+===== 044-open-saved-bonus-planner =====
+
+===== 045-inspect-savings-switch-costs =====
+
+===== 046-collapse-savings-switch-costs =====
+
+===== 047-return-to-rates =====
+
+===== 048-verify-income-plus-rate-history =====
+12-19 00:50:44.990 W/australianrates(12723): Known variants: atom, sandybridge, silvermont, goldmont, goldmont-plus, tremont, kabylake, default
+12-19 00:50:44.990 W/australianrates(12723): Unexpected CPU variant for x86: x86_64.
+12-19 00:50:44.992 E/australianrates(12723): Not starting debugger since process cannot load the jdwp agent.
+12-19 00:50:46.111 W/SoLoader(12723): Initializing SoLoader: 0
+12-19 00:50:46.112 W/SoLoader(12723): Previously recorded 0 base apk paths.
+12-19 00:50:46.112 W/SoLoader(12723): Recording new base apk path: /data/app/~~TABCxeOwQy9tlMb9EJ1YXg==/com.eyex.australianrates-QUHM4dYTzjmsan9lR2mMCA==/base.apk
+12-19 00:50:46.116 W/SoLoader(12723): SoLoader initialized: 8
+12-19 00:50:46.242 W/unknown:BridgelessReact(12723): ReactHost{0}.attachSurface(surfaceId = 0)
+12-19 00:50:46.242 W/unknown:BridgelessReact(12723): ReactHost{0}.startSurface(surfaceId = 0): Schedule
+12-19 00:50:46.245 W/unknown:BridgelessReact(12723): ReactHost{0}.onHostResume(activity)
+12-19 00:50:46.248 W/OpenGLRenderer(12723): Unknown dataspace 0
+12-19 00:50:46.248 W/unknown:BridgelessReact(12723): ReactHost{0}.getJSBundleLoader()
+12-19 00:50:46.248 W/unknown:BridgelessReact(12723): ReactHost{0}.getOrCreateReactContext(): Creating BridgelessReactContext
+12-19 00:50:46.248 W/unknown:BridgelessReact(12723): ReactHost{0}.getOrCreateReactInstanceTask()
+12-19 00:50:46.248 W/unknown:BridgelessReact(12723): ReactHost{0}.getOrCreateReactInstanceTask(): Start
+12-19 00:50:46.249 W/unknown:BridgelessReact(12723): ReactHost{0}.getOrCreateReactInstanceTask(): Creating ReactInstance
+12-19 00:50:46.288 W/OpenGLRenderer(12723): Failed to initialize 101010-2 format, error = EGL_SUCCESS
+12-19 00:50:46.600 W/unknown:BridgelessReact(12723): ReactHost{0}.getOrCreateReactInstanceTask(): Loading JS Bundle
+12-19 00:50:46.604 W/unknown:BridgelessReact(12723): ReactHost{0}.getOrCreateReactInstanceTask(): Calling DevSupportManagerBase.onNewReactContextCreated(reactContext)
+12-19 00:50:46.604 W/unknown:BridgelessReact(12723): ReactHost{0}.startSurface(surfaceId = 0): Execute
+12-19 00:50:46.616 W/unknown:BridgelessReact(12723): ReactContext.onHostResume()
+12-19 00:50:46.623 W/unknown:ViewManagerPropertyUpdater(12723): Could not find generated setter for class com.facebook.react.uimanager.U
+12-19 00:50:46.623 W/unknown:ViewManagerPropertyUpdater(12723): Could not find generated setter for class com.th3rdwave.safeareacontext.SafeAreaProviderManager
+12-19 00:50:46.625 W/unknown:ViewManagerPropertyUpdater(12723): Could not find generated setter for class com.swmansion.rnscreens.ScreenContainerViewManager
+12-19 00:50:46.625 W/unknown:ViewManagerPropertyUpdater(12723): Could not find generated setter for class com.swmansion.rnscreens.ScreenFooterManager
+12-19 00:50:46.625 W/unknown:ViewManagerPropertyUpdater(12723): Could not find generated setter for class com.swmansion.rnscreens.SearchBarManager
+12-19 00:50:46.625 W/unknown:ViewManagerPropertyUpdater(12723): Could not find generated setter for class com.swmansion.rnscreens.gamma.tabs.TabScreenViewManager
+12-19 00:50:46.626 W/unknown:ViewManagerPropertyUpdater(12723): Could not find generated setter for class com.swmansion.rnscreens.ModalScreenViewManager
+12-19 00:50:46.626 W/unknown:ViewManagerPropertyUpdater(12723): Could not find generated setter for class com.swmansion.rnscreens.ScreenContentWrapperManager
+12-19 00:50:46.626 W/unknown:ViewManagerPropertyUpdater(12723): Could not find generated setter for class com.swmansion.rnscreens.ScreenStackHeaderConfigViewManager
+12-19 00:50:46.626 W/unknown:ViewManagerPropertyUpdater(12723): Could not find generated setter for class com.swmansion.rnscreens.gamma.tabs.TabsHostViewManager
+12-19 00:50:46.627 W/unknown:ViewManagerPropertyUpdater(12723): Could not find generated setter for class expo.modules.kotlin.views.GroupViewManagerWrapper
+12-19 00:50:46.648 W/unknown:BridgelessReact(12723): ReactHost{0}.getOrCreateReactInstanceTask(): Executing ReactInstanceEventListeners
+12-19 00:50:46.648 W/unknown:ViewManagerPropertyUpdater(12723): Could not find generated setter for class com.th3rdwave.safeareacontext.SafeAreaViewManager
+12-19 00:50:46.648 W/unknown:ViewManagerPropertyUpdater(12723): Could not find generated setter for class com.th3rdwave.safeareacontext.p
+12-19 00:50:46.649 W/unknown:ViewManagerPropertyUpdater(12723): Could not find generated setter for class com.swmansion.rnscreens.ScreenStackHeaderSubviewManager
+12-19 00:50:46.649 W/unknown:ViewManagerPropertyUpdater(12723): Could not find generated setter for class com.swmansion.rnscreens.ScreenStackViewManager
+12-19 00:50:46.649 W/unknown:ViewManagerPropertyUpdater(12723): Could not find generated setter for class com.swmansion.rnscreens.ScreenViewManager
+12-19 00:50:46.657 W/unknown:ViewManagerPropertyUpdater(12723): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$DefsViewManager
+12-19 00:50:46.658 W/unknown:ViewManagerPropertyUpdater(12723): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$FeMergeManager
+12-19 00:50:46.658 W/unknown:ViewManagerPropertyUpdater(12723): Could not find generated setter for class com.horcrux.svg.VirtualViewManager$c
+12-19 00:50:46.659 W/unknown:ViewManagerPropertyUpdater(12723): Could not find generated setter for class com.facebook.react.views.safeareaview.ReactSafeAreaViewManager
+12-19 00:50:46.659 W/unknown:ViewManagerPropertyUpdater(12723): Could not find generated setter for class com.facebook.react.views.safeareaview.c
+12-19 00:50:46.660 W/unknown:ViewManagerPropertyUpdater(12723): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$LinearGradientManager
+12-19 00:50:46.661 W/unknown:ViewManagerPropertyUpdater(12723): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$FeGaussianBlurManager
+12-19 00:50:46.662 W/unknown:ViewManagerPropertyUpdater(12723): Could not find generated setter for class com.facebook.react.views.progressbar.ReactProgressBarViewManager
+12-19 00:50:46.662 W/unknown:ViewManagerPropertyUpdater(12723): Could not find generated setter for class com.facebook.react.views.progressbar.b
+12-19 00:50:46.663 W/unknown:ViewManagerPropertyUpdater(12723): Could not find generated setter for class com.facebook.react.views.scroll.ReactHorizontalScrollViewManager
+12-19 00:50:46.664 W/unknown:ViewManagerPropertyUpdater(12723): Could not find generated setter for class com.facebook.react.views.text.ReactTextViewManager
+12-19 00:50:46.664 W/unknown:ViewManagerPropertyUpdater(12723): Could not find generated setter for class com.facebook.react.views.text.k
+12-19 00:50:46.665 W/unknown:ViewManagerPropertyUpdater(12723): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$FeColorMatrixManager
+12-19 00:50:46.673 W/unknown:ViewManagerPropertyUpdater(12723): Could not find generated setter for class com.facebook.react.views.scroll.ReactHorizontalScrollContainerViewManager
+12-19 00:50:46.674 W/unknown:ViewManagerPropertyUpdater(12723): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$ClipPathViewManager
+12-19 00:50:46.675 W/unknown:ViewManagerPropertyUpdater(12723): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$SymbolManager
+12-19 00:50:46.677 W/unknown:ViewManagerPropertyUpdater(12723): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$PatternManager
+12-19 00:50:46.678 W/unknown:ViewManagerPropertyUpdater(12723): Could not find generated setter for class com.facebook.react.views.view.ReactViewManager
+12-19 00:50:46.678 W/unknown:ViewManagerPropertyUpdater(12723): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$FeBlendManager
+12-19 00:50:46.679 W/unknown:ViewManagerPropertyUpdater(12723): Could not find generated setter for class com.horcrux.svg.SvgViewManager
+12-19 00:50:46.680 W/unknown:ViewManagerPropertyUpdater(12723): Could not find generated setter for class com.facebook.react.views.switchview.ReactSwitchManager
+12-19 00:50:46.681 W/unknown:ViewManagerPropertyUpdater(12723): Could not find generated setter for class com.facebook.react.views.switchview.d
+12-19 00:50:46.681 W/unknown:ViewManagerPropertyUpdater(12723): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$UseViewManager
+12-19 00:50:46.682 W/unknown:ViewManagerPropertyUpdater(12723): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$CircleViewManager
+12-19 00:50:46.701 W/unknown:ViewManagerPropertyUpdater(12723): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$TSpanViewManager
+12-19 00:50:46.703 W/unknown:ViewManagerPropertyUpdater(12723): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$FilterManager
+12-19 00:50:46.704 W/unknown:ViewManagerPropertyUpdater(12723): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$MarkerManager
+12-19 00:50:46.706 W/unknown:ViewManagerPropertyUpdater(12723): Could not find generated setter for class com.swmansion.gesturehandler.react.RNGestureHandlerButtonViewManager
+12-19 00:50:46.707 W/unknown:ViewManagerPropertyUpdater(12723): Could not find generated setter for class com.facebook.react.views.modal.ReactModalHostManager
+12-19 00:50:46.708 W/unknown:ViewManagerPropertyUpdater(12723): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$ForeignObjectManager
+12-19 00:50:46.709 W/unknown:ViewManagerPropertyUpdater(12723): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$EllipseViewManager
+12-19 00:50:46.710 W/unknown:ViewManagerPropertyUpdater(12723): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$LineViewManager
+12-19 00:50:46.711 W/unknown:ViewManagerPropertyUpdater(12723): Could not find generated setter for class com.facebook.react.views.text.frescosupport.FrescoBasedReactTextInlineImageViewManager
+12-19 00:50:46.711 W/unknown:ViewManagerPropertyUpdater(12723): Could not find generated setter for class com.facebook.react.views.text.frescosupport.a
+12-19 00:50:46.712 W/unknown:ViewManagerPropertyUpdater(12723): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$FeFloodManager
+12-19 00:50:46.713 W/unknown:ViewManagerPropertyUpdater(12723): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$GroupViewManager
+12-19 00:50:46.714 W/unknown:ViewManagerPropertyUpdater(12723): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$TextViewManager
+12-19 00:50:46.731 W/unknown:ViewManagerPropertyUpdater(12723): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$ImageViewManager
+12-19 00:50:46.732 W/unknown:ViewManagerPropertyUpdater(12723): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$FeCompositeManager
+12-19 00:50:46.734 W/unknown:ViewManagerPropertyUpdater(12723): Could not find generated setter for class com.facebook.react.views.image.ReactImageManager
+12-19 00:50:46.734 W/unknown:ViewManagerPropertyUpdater(12723): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$RadialGradientManager
+12-19 00:50:46.735 W/unknown:ViewManagerPropertyUpdater(12723): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$MaskManager
+12-19 00:50:46.736 W/unknown:ViewManagerPropertyUpdater(12723): Could not find generated setter for class com.facebook.react.views.unimplementedview.ReactUnimplementedViewManager
+12-19 00:50:46.754 W/unknown:ViewManagerPropertyUpdater(12723): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$RectViewManager
+12-19 00:50:46.755 W/unknown:ViewManagerPropertyUpdater(12723): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$TextPathViewManager
+12-19 00:50:46.760 W/unknown:ViewManagerPropertyUpdater(12723): Could not find generated setter for class com.facebook.react.views.scroll.ReactScrollViewManager
+12-19 00:50:46.761 W/unknown:ViewManagerPropertyUpdater(12723): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$FeOffsetManager
+12-19 00:50:46.762 W/unknown:ViewManagerPropertyUpdater(12723): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$PathViewManager
+12-19 00:50:46.763 W/unknown:ViewManagerPropertyUpdater(12723): Could not find generated setter for class com.facebook.react.views.drawer.ReactDrawerLayoutManager
+12-19 00:50:46.777 W/unknown:ViewManagerPropertyUpdater(12723): Could not find generated setter for class com.facebook.react.views.text.ReactVirtualTextViewManager
+12-19 00:50:46.777 W/unknown:ViewManagerPropertyUpdater(12723): Could not find generated setter for class com.facebook.react.views.text.t
+12-19 00:50:46.778 W/unknown:ViewManagerPropertyUpdater(12723): Could not find generated setter for class com.facebook.react.views.swiperefresh.SwipeRefreshLayoutManager
+12-19 00:50:46.780 W/unknown:ViewManagerPropertyUpdater(12723): Could not find generated setter for class com.facebook.react.views.text.ReactRawTextManager
+12-19 00:50:46.780 W/unknown:ViewManagerPropertyUpdater(12723): Could not find generated setter for class com.facebook.react.views.text.f
+12-19 00:50:46.781 W/unknown:ViewManagerPropertyUpdater(12723): Could not find generated setter for class com.facebook.react.views.textinput.F
+12-19 00:50:46.781 W/unknown:ViewManagerPropertyUpdater(12723): Could not find generated setter for class com.facebook.react.views.textinput.ReactTextInputManager
+12-19 00:50:46.783 W/unknown:ViewManagerPropertyUpdater(12723): Could not find generated setter for class com.swmansion.gesturehandler.react.RNGestureHandlerRootViewManager
+12-19 00:50:46.797 W/b       (12723): [WARNING] Bridgeless doesn't support CatalystInstance. Accessing an API that's not part of the new architecture is not encouraged usage.
+12-19 00:50:47.047 I/ReactNativeJS(12723): Running "main"
+12-19 00:50:47.468 W/[RNScreens](12723): backTitle prop is not available on Android
+12-19 00:50:47.468 W/[RNScreens](12723): backTitleFontFamily prop is not available on Android
+12-19 00:50:47.468 W/[RNScreens](12723): backTitleVisible prop is not available on Android
+12-19 00:50:47.468 W/[RNScreens](12723): disableBackButtonMenu prop is not available on Android
+12-19 00:50:47.468 W/[RNScreens](12723): largeTitleFontFamily prop is not available on Android
+12-19 00:50:47.468 W/[RNScreens](12723): largeTitleHideShadow prop is not available on Android
+12-19 00:50:47.469 W/[RNScreens](12723): largeTitleFontWeight prop is not available on Android
+12-19 00:50:47.484 W/[RNScreens](12723): backTitle prop is not available on Android
+12-19 00:50:47.484 W/[RNScreens](12723): backTitleFontFamily prop is not available on Android
+12-19 00:50:47.484 W/[RNScreens](12723): backTitleVisible prop is not available on Android
+12-19 00:50:47.484 W/[RNScreens](12723): disableBackButtonMenu prop is not available on Android
+12-19 00:50:47.484 W/[RNScreens](12723): largeTitleFontFamily prop is not available on Android
+12-19 00:50:47.484 W/[RNScreens](12723): largeTitleFontWeight prop is not available on Android
+12-19 00:50:47.484 W/[RNScreens](12723): largeTitleHideShadow prop is not available on Android
+12-19 00:50:47.566 W/unknown:ReactNative(12723): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-19 00:50:47.606 W/ReactNativeJS(12723): `new NativeEventEmitter()` was called with a non-null argument without the required `addListener` method.
+12-19 00:50:47.606 W/ReactNativeJS(12723): `new NativeEventEmitter()` was called with a non-null argument without the required `removeListeners` method.
+12-19 00:50:47.979 W/System  (12723): A resource failed to call close. 
+12-19 00:50:48.213 W/unknown:ReactNative(12723): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-19 00:50:49.931 W/System  (12723): A resource failed to call close. 
+12-19 00:50:49.931 W/System  (12723): A resource failed to call release. 
+12-19 00:50:50.018 W/ReactNativeJS(12723): [AR info] payload-run-date: shown=2026-12-19 core=d38217486a1e3c38187cffce3bf7154717e87fed8e32a73dde4470441beca2c4
+12-19 00:50:50.185 W/unknown:WrappingUtils(12723): Don't know how to round that drawable: com.facebook.react.views.image.g$b@91da36b
+12-19 00:50:50.298 W/unknown:ReactNative(12723): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-19 00:50:51.005 W/System  (12723): A resource failed to call close. 
+12-19 00:50:51.431 W/unknown:ReactNative(12723): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-19 00:50:52.604 W/australianrates(12723): Entry not found
+12-19 00:50:52.604 W/ziparchive(12723): Unable to open '/data/app/~~EnIkanFx6_83kyR7PNyzbg==/com.google.android.trichromelibrary_567263637-2uBNrAqmQk-Q7O2ywnv6CA==/TrichromeLibrary.dm': No such file or directory
+12-19 00:50:52.711 W/System  (12723): A resource failed to call close. 
+===== 049-start-category-switch =====
+12-19 00:50:53.099 W/System  (12723): A resource failed to call close. 
+12-19 00:50:57.968 W/System  (12723): A resource failed to call close. 
+12-19 00:50:57.969 W/System  (12723): A resource failed to call close. 
+12-19 00:50:58.808 W/unknown:BridgelessReact(12723): ReactContext.onHostPause()
+12-19 00:50:58.808 W/unknown:BridgelessReact(12723): ReactHost{0}.onHostPause(activity)
+12-19 00:50:58.810 W/unknown:BridgelessReact(12723): ReactContext.onHostResume()
+12-19 00:50:58.810 W/unknown:BridgelessReact(12723): ReactHost{0}.onHostResume(activity)
+12-19 00:50:59.854 W/unknown:ReactNative(12723): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-19 00:50:59.855 W/unknown:ReactNative(12723): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+===== 050-open-term-deposits =====
+12-19 00:51:09.786 W/unknown:WrappingUtils(12723): Don't know how to round that drawable: com.facebook.react.views.image.g$b@427cf3
+12-19 00:51:09.808 W/unknown:WrappingUtils(12723): Don't know how to round that drawable: com.facebook.react.views.image.g$b@5536db0
+12-19 00:51:09.891 W/unknown:WrappingUtils(12723): Don't know how to round that drawable: com.facebook.react.views.image.g$b@6118429
+12-19 00:51:09.968 W/System  (12723): A resource failed to call close. 
+12-19 00:51:10.201 W/unknown:WrappingUtils(12723): Don't know how to round that drawable: com.facebook.react.views.image.g$b@312bd90
+12-19 00:51:10.206 W/unknown:WrappingUtils(12723): Don't know how to round that drawable: com.facebook.react.views.image.g$b@21cc689
+12-19 00:51:10.219 W/unknown:WrappingUtils(12723): Don't know how to round that drawable: com.facebook.react.views.image.g$b@1b4768e
+12-19 00:51:10.223 W/unknown:WrappingUtils(12723): Don't know how to round that drawable: com.facebook.react.views.image.g$b@5c9eeaf
+12-19 00:51:10.235 W/unknown:WrappingUtils(12723): Don't know how to round that drawable: com.facebook.react.views.image.g$b@658aac0
+12-19 00:51:10.239 W/unknown:WrappingUtils(12723): Don't know how to round that drawable: com.facebook.react.views.image.g$b@29ab05b
+12-19 00:51:11.738 W/ReactNativeJS(12723): [AR warn] boot: launch ms js-start=636370 layout-mounted=636988 hydrated=637670 splash-hide=637670 cache-read=639455 core-ready=639476 manifest=643290 resolved=643406 rows-prepared=648395 search-index-idle=648395 detail-filters-idle=648395 leading-requested=648395 last-intent=648395 last-pricing=649690 leading-scoped=659236 leading-page=659236 pricing-ready=660652 last-rows=660652 rates-ready=661195 pricing-starts=1 pricing-cand-ms=0 pricing-resolve-ms=0 pricing-yields=25 pricing-tier-scan=1 pricing-tier-scan-reused=1 pricing-scope-ms=9992 filter-runs=1 filter-rows=12661 filter-yields=3 filter-ms=311 sort-runs=1 sort-rows=2125 sort-yields=1 sort-ms=98
+12-19 00:51:20.485 W/unknown:WrappingUtils(12723): Don't know how to round that drawable: com.facebook.react.views.image.g$b@40a9fae
+12-19 00:51:20.623 W/unknown:WrappingUtils(12723): Don't know how to round that drawable: com.facebook.react.views.image.g$b@7c0d5e5
+12-19 00:51:20.639 W/unknown:WrappingUtils(12723): Don't know how to round that drawable: com.facebook.react.views.image.g$b@26508ba
+12-19 00:51:20.674 W/unknown:WrappingUtils(12723): Don't know how to round that drawable: com.facebook.react.views.image.g$b@789936b
+12-19 00:51:20.689 W/unknown:WrappingUtils(12723): Don't know how to round that drawable: com.facebook.react.views.image.g$b@408ec8
+12-19 00:51:20.737 W/unknown:WrappingUtils(12723): Don't know how to round that drawable: com.facebook.react.views.image.g$b@dadeb61
+12-19 00:51:20.757 W/unknown:WrappingUtils(12723): Don't know how to round that drawable: com.facebook.react.views.image.g$b@ecaf686
+12-19 00:51:20.835 W/unknown:WrappingUtils(12723): Don't know how to round that drawable: com.facebook.react.views.image.g$b@52bfb47
+12-19 00:51:20.840 W/unknown:WrappingUtils(12723): Don't know how to round that drawable: com.facebook.react.views.image.g$b@a33cf74
+12-19 00:51:20.858 W/unknown:WrappingUtils(12723): Don't know how to round that drawable: com.facebook.react.views.image.g$b@8fcdc9d
+12-19 00:51:20.970 W/unknown:WrappingUtils(12723): Don't know how to round that drawable: com.facebook.react.views.image.g$b@d4ff512
+12-19 00:51:20.974 W/unknown:WrappingUtils(12723): Don't know how to round that drawable: com.facebook.react.views.image.g$b@5a304e3
+12-19 00:51:20.990 W/unknown:WrappingUtils(12723): Don't know how to round that drawable: com.facebook.react.views.image.g$b@c786ee0
+12-19 00:51:21.022 W/unknown:WrappingUtils(12723): Don't know how to round that drawable: com.facebook.react.views.image.g$b@24fa599
+12-19 00:51:21.105 W/unknown:WrappingUtils(12723): Don't know how to round that drawable: com.facebook.react.views.image.g$b@8d08f68
+12-19 00:51:21.187 W/unknown:WrappingUtils(12723): Don't know how to round that drawable: com.facebook.react.views.image.g$b@eeeef81
+12-19 00:51:21.211 W/unknown:WrappingUtils(12723): Don't know how to round that drawable: com.facebook.react.views.image.g$b@77b7826
+12-19 00:51:21.216 W/unknown:WrappingUtils(12723): Don't know how to round that drawable: com.facebook.react.views.image.g$b@191ec67
+12-19 00:51:21.220 W/unknown:WrappingUtils(12723): Don't know how to round that drawable: com.facebook.react.views.image.g$b@fd33a14
+12-19 00:51:21.224 W/unknown:WrappingUtils(12723): Don't know how to round that drawable: com.facebook.react.views.image.g$b@81a02bd
+12-19 00:51:21.435 W/System  (12723): A resource failed to call close. 
+===== 051-verify-term-deposit-rates =====
+
+===== 052-inspect-term-deposit-quote =====
+12-19 00:51:38.417 W/unknown:WrappingUtils(12723): Don't know how to round that drawable: com.facebook.react.views.image.g$b@1c92df5
+12-19 00:51:38.521 W/[RNScreens](12723): backTitle prop is not available on Android
+12-19 00:51:38.526 W/[RNScreens](12723): backTitleFontFamily prop is not available on Android
+12-19 00:51:38.526 W/[RNScreens](12723): backTitleVisible prop is not available on Android
+12-19 00:51:38.526 W/[RNScreens](12723): disableBackButtonMenu prop is not available on Android
+12-19 00:51:38.526 W/[RNScreens](12723): largeTitleFontFamily prop is not available on Android
+12-19 00:51:38.526 W/[RNScreens](12723): largeTitleFontWeight prop is not available on Android
+12-19 00:51:38.526 W/[RNScreens](12723): largeTitleHideShadow prop is not available on Android
+===== 053-return-from-term-deposit-quote =====
+
+===== 054-restore-home-loans =====
+12-19 00:51:49.263 W/System  (12723): A resource failed to call close. 
+12-19 00:51:50.672 W/unknown:WrappingUtils(12723): Don't know how to round that drawable: com.facebook.react.views.image.g$b@40a9fae
+12-19 00:51:50.673 W/unknown:WrappingUtils(12723): Don't know how to round that drawable: com.facebook.react.views.image.g$b@40a9fae
+12-19 00:51:50.674 W/unknown:WrappingUtils(12723): Don't know how to round that drawable: com.facebook.react.views.image.g$b@26508ba
+12-19 00:51:50.674 W/unknown:WrappingUtils(12723): Don't know how to round that drawable: com.facebook.react.views.image.g$b@7c0d5e5
+12-19 00:51:50.675 W/unknown:WrappingUtils(12723): Don't know how to round that drawable: com.facebook.react.views.image.g$b@789936b
+12-19 00:51:50.676 W/unknown:WrappingUtils(12723): Don't know how to round that drawable: com.facebook.react.views.image.g$b@408ec8
+12-19 00:51:50.676 W/unknown:WrappingUtils(12723): Don't know how to round that drawable: com.facebook.react.views.image.g$b@dadeb61
+12-19 00:51:50.677 W/unknown:WrappingUtils(12723): Don't know how to round that drawable: com.facebook.react.views.image.g$b@ecaf686
+12-19 00:51:50.678 W/unknown:WrappingUtils(12723): Don't know how to round that drawable: com.facebook.react.views.image.g$b@ecaf686
+12-19 00:51:50.679 W/unknown:WrappingUtils(12723): Don't know how to round that drawable: com.facebook.react.views.image.g$b@52bfb47
+12-19 00:51:50.680 W/unknown:WrappingUtils(12723): Don't know how to round that drawable: com.facebook.react.views.image.g$b@8fcdc9d
+12-19 00:51:50.680 W/unknown:WrappingUtils(12723): Don't know how to round that drawable: com.facebook.react.views.image.g$b@a33cf74
+12-19 00:51:50.681 W/unknown:WrappingUtils(12723): Don't know how to round that drawable: com.facebook.react.views.image.g$b@8fcdc9d
+12-19 00:51:50.681 W/unknown:WrappingUtils(12723): Don't know how to round that drawable: com.facebook.react.views.image.g$b@d4ff512
+12-19 00:51:50.682 W/unknown:WrappingUtils(12723): Don't know how to round that drawable: com.facebook.react.views.image.g$b@5a304e3
+12-19 00:51:50.682 W/unknown:WrappingUtils(12723): Don't know how to round that drawable: com.facebook.react.views.image.g$b@c786ee0
+12-19 00:51:50.683 W/unknown:WrappingUtils(12723): Don't know how to round that drawable: com.facebook.react.views.image.g$b@24fa599
+12-19 00:51:50.683 W/unknown:WrappingUtils(12723): Don't know how to round that drawable: com.facebook.react.views.image.g$b@c786ee0
+12-19 00:51:50.684 W/unknown:WrappingUtils(12723): Don't know how to round that drawable: com.facebook.react.views.image.g$b@8d08f68
+12-19 00:51:50.684 W/unknown:WrappingUtils(12723): Don't know how to round that drawable: com.facebook.react.views.image.g$b@eeeef81
+12-19 00:51:50.685 W/unknown:WrappingUtils(12723): Don't know how to round that drawable: com.facebook.react.views.image.g$b@191ec67
+12-19 00:51:50.685 W/unknown:WrappingUtils(12723): Don't know how to round that drawable: com.facebook.react.views.image.g$b@77b7826
+12-19 00:51:50.686 W/unknown:WrappingUtils(12723): Don't know how to round that drawable: com.facebook.react.views.image.g$b@191ec67
+12-19 00:51:50.686 W/unknown:WrappingUtils(12723): Don't know how to round that drawable: com.facebook.react.views.image.g$b@81a02bd
+12-19 00:51:50.686 W/unknown:WrappingUtils(12723): Don't know how to round that drawable: com.facebook.react.views.image.g$b@fd33a14
+12-19 00:51:50.687 W/unknown:WrappingUtils(12723): Don't know how to round that drawable: com.facebook.react.views.image.g$b@81a02bd
+===== 055-start-search-from-rates =====
+12-19 00:51:55.761 W/System  (12723): A resource failed to call close. 
+12-19 00:51:56.580 W/unknown:BridgelessReact(12723): ReactContext.onHostPause()
+12-19 00:51:56.580 W/unknown:BridgelessReact(12723): ReactHost{0}.onHostPause(activity)
+12-19 00:51:56.581 W/unknown:BridgelessReact(12723): ReactContext.onHostResume()
+12-19 00:51:56.581 W/unknown:BridgelessReact(12723): ReactHost{0}.onHostResume(activity)
+12-19 00:51:56.701 W/unknown:ReactNative(12723): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-19 00:51:56.871 W/unknown:WrappingUtils(12723): Don't know how to round that drawable: com.facebook.react.views.image.g$b@59da01b
+12-19 00:51:56.885 W/unknown:WrappingUtils(12723): Don't know how to round that drawable: com.facebook.react.views.image.g$b@ac795b8
+12-19 00:51:56.890 W/unknown:WrappingUtils(12723): Don't know how to round that drawable: com.facebook.react.views.image.g$b@ae8ff91
+12-19 00:51:57.050 W/unknown:WrappingUtils(12723): Don't know how to round that drawable: com.facebook.react.views.image.g$b@1aff7a1
+12-19 00:51:57.054 W/unknown:WrappingUtils(12723): Don't know how to round that drawable: com.facebook.react.views.image.g$b@ce5adc6
+12-19 00:51:57.067 W/unknown:WrappingUtils(12723): Don't know how to round that drawable: com.facebook.react.views.image.g$b@5e18187
+12-19 00:51:57.070 W/unknown:WrappingUtils(12723): Don't know how to round that drawable: com.facebook.react.views.image.g$b@be578b4
+12-19 00:51:57.083 W/unknown:WrappingUtils(12723): Don't know how to round that drawable: com.facebook.react.views.image.g$b@ab36cdd
+12-19 00:51:57.086 W/unknown:WrappingUtils(12723): Don't know how to round that drawable: com.facebook.react.views.image.g$b@97ee052
+12-19 00:51:57.739 W/unknown:ReactNative(12723): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+===== 056-open-savings-search =====
+12-19 00:52:08.091 W/unknown:WrappingUtils(12723): Don't know how to round that drawable: com.facebook.react.views.image.g$b@e21dadf
+12-19 00:52:08.140 W/unknown:WrappingUtils(12723): Don't know how to round that drawable: com.facebook.react.views.image.g$b@c94532c
+12-19 00:52:08.219 W/unknown:WrappingUtils(12723): Don't know how to round that drawable: com.facebook.react.views.image.g$b@c8701f5
+12-19 00:52:08.254 W/unknown:WrappingUtils(12723): Don't know how to round that drawable: com.facebook.react.views.image.g$b@542ca08
+12-19 00:52:08.324 W/unknown:WrappingUtils(12723): Don't know how to round that drawable: com.facebook.react.views.image.g$b@c4693f1
+12-19 00:52:08.331 W/unknown:WrappingUtils(12723): Don't know how to round that drawable: com.facebook.react.views.image.g$b@8869bd6
+12-19 00:52:08.334 W/unknown:WrappingUtils(12723): Don't know how to round that drawable: com.facebook.react.views.image.g$b@24fbe57
+12-19 00:52:08.337 W/unknown:WrappingUtils(12723): Don't know how to round that drawable: com.facebook.react.views.image.g$b@63cbd44
+12-19 00:52:08.384 W/unknown:WrappingUtils(12723): Don't know how to round that drawable: com.facebook.react.views.image.g$b@a66a337
+===== 057-inspect-savings-quote =====
+12-19 00:52:12.033 W/System  (12723): A resource failed to call close. 
+12-19 00:52:12.034 W/System  (12723): A resource failed to call close. 
+12-19 00:52:14.302 W/unknown:WrappingUtils(12723): Don't know how to round that drawable: com.facebook.react.views.image.g$b@56143fb
+12-19 00:52:14.350 W/[RNScreens](12723): backTitle prop is not available on Android
+12-19 00:52:14.350 W/[RNScreens](12723): backTitleFontFamily prop is not available on Android
+12-19 00:52:14.350 W/[RNScreens](12723): backTitleVisible prop is not available on Android
+12-19 00:52:14.350 W/[RNScreens](12723): disableBackButtonMenu prop is not available on Android
+12-19 00:52:14.350 W/[RNScreens](12723): largeTitleFontFamily prop is not available on Android
+12-19 00:52:14.350 W/[RNScreens](12723): largeTitleFontWeight prop is not available on Android
+12-19 00:52:14.350 W/[RNScreens](12723): largeTitleHideShadow prop is not available on Android
+===== 058-return-from-savings-quote =====
+12-19 00:52:19.354 W/System  (12723): A resource failed to call close. 
+===== 059-search-macquarie =====
+12-19 00:52:25.071 W/System  (12723): A resource failed to call close. 
+12-19 00:52:27.406 W/FrameTracker(12723): Missed SF frame:JANK_SURFACEFLINGER_DEADLINE_MISSED, 273949, 0, CUJ=J<IME_INSETS_ANIMATION::0@0@com.eyex.australianrates>
+12-19 00:52:27.406 W/FrameTracker(12723): Missed SF frame:JANK_SURFACEFLINGER_DEADLINE_MISSED, 273963, 0, CUJ=J<IME_INSETS_ANIMATION::0@0@com.eyex.australianrates>
+12-19 00:52:27.406 W/FrameTracker(12723): Missed SF frame:JANK_SURFACEFLINGER_DEADLINE_MISSED, 273978, 0, CUJ=J<IME_INSETS_ANIMATION::0@0@com.eyex.australianrates>
+12-19 00:52:27.406 W/FrameTracker(12723): Missed SF frame:JANK_SURFACEFLINGER_DEADLINE_MISSED, 273986, 0, CUJ=J<IME_INSETS_ANIMATION::0@0@com.eyex.australianrates>
+12-19 00:52:27.406 W/FrameTracker(12723): Missed SF frame:JANK_SURFACEFLINGER_DEADLINE_MISSED, 273993, 0, CUJ=J<IME_INSETS_ANIMATION::0@0@com.eyex.australianrates>
+12-19 00:52:27.406 W/FrameTracker(12723): Missed SF frame:JANK_SURFACEFLINGER_DEADLINE_MISSED, 274014, 0, CUJ=J<IME_INSETS_ANIMATION::0@0@com.eyex.australianrates>
+12-19 00:52:27.406 W/FrameTracker(12723): Missed SF frame:PREDICTION_ERROR, 273940, 0, CUJ=J<IME_INSETS_ANIMATION::0@0@com.eyex.australianrates>
+12-19 00:52:29.340 W/WindowOnBackDispatcher(12723): sendCancelIfRunning: isInProgress=falsecallback=ImeCallback=ImeOnBackInvokedCallback@85604761 Callback=android.window.IOnBackInvokedCallback$Stub$Proxy@73d666a
+12-19 00:52:31.935 W/unknown:WrappingUtils(12723): Don't know how to round that drawable: com.facebook.react.views.image.g$b@b748d2a
+12-19 00:52:31.940 W/unknown:WrappingUtils(12723): Don't know how to round that drawable: com.facebook.react.views.image.g$b@c1f171b
+12-19 00:52:32.025 W/unknown:WrappingUtils(12723): Don't know how to round that drawable: com.facebook.react.views.image.g$b@467da48
+12-19 00:52:32.030 W/unknown:WrappingUtils(12723): Don't know how to round that drawable: com.facebook.react.views.image.g$b@6a10e1
+12-19 00:52:32.041 W/unknown:WrappingUtils(12723): Don't know how to round that drawable: com.facebook.react.views.image.g$b@d53ee06
+12-19 00:52:32.113 W/unknown:WrappingUtils(12723): Don't know how to round that drawable: com.facebook.react.views.image.g$b@bafb19
+12-19 00:52:32.117 W/unknown:WrappingUtils(12723): Don't know how to round that drawable: com.facebook.react.views.image.g$b@674b7de
+12-19 00:52:32.209 W/unknown:WrappingUtils(12723): Don't know how to round that drawable: com.facebook.react.views.image.g$b@34537e6
+===== 060-verify-macquarie-result =====
+12-19 00:52:37.520 W/unknown:WrappingUtils(12723): Don't know how to round that drawable: com.facebook.react.views.image.g$b@530ac46
+12-19 00:52:37.610 W/unknown:WrappingUtils(12723): Don't know how to round that drawable: com.facebook.react.views.image.g$b@617941b
+12-19 00:52:37.617 W/unknown:WrappingUtils(12723): Don't know how to round that drawable: com.facebook.react.views.image.g$b@f0c79b8
+12-19 00:52:37.621 W/unknown:WrappingUtils(12723): Don't know how to round that drawable: com.facebook.react.views.image.g$b@1b61391
+12-19 00:52:37.625 W/unknown:WrappingUtils(12723): Don't know how to round that drawable: com.facebook.react.views.image.g$b@7a2b2f6
+12-19 00:52:37.628 W/unknown:WrappingUtils(12723): Don't know how to round that drawable: com.facebook.react.views.image.g$b@31156f7
+12-19 00:52:37.631 W/unknown:WrappingUtils(12723): Don't know how to round that drawable: com.facebook.react.views.image.g$b@eb7964
+12-19 00:52:37.750 W/unknown:WrappingUtils(12723): Don't know how to round that drawable: com.facebook.react.views.image.g$b@fa1b36e
+12-19 00:52:40.022 E/FrameTracker(12723): force finish cuj, time out: J<IME_INSETS_ANIMATION::1@0@com.eyex.australianrates>
+===== 061-clear-query-and-restore-results =====
+12-19 00:52:45.341 W/System  (12723): A resource failed to call close. 
+12-19 00:52:54.041 W/unknown:WrappingUtils(12723): Don't know how to round that drawable: com.facebook.react.views.image.g$b@e5bc19f
+12-19 00:52:54.205 W/unknown:WrappingUtils(12723): Don't know how to round that drawable: com.facebook.react.views.image.g$b@20a12ec
+12-19 00:52:54.358 W/unknown:WrappingUtils(12723): Don't know how to round that drawable: com.facebook.react.views.image.g$b@9bb1d69
+12-19 00:52:54.400 W/unknown:WrappingUtils(12723): Don't know how to round that drawable: com.facebook.react.views.image.g$b@fd7b3ee
+12-19 00:52:54.403 W/unknown:WrappingUtils(12723): Don't know how to round that drawable: com.facebook.react.views.image.g$b@fbe508f
+12-19 00:52:54.412 W/unknown:WrappingUtils(12723): Don't know how to round that drawable: com.facebook.react.views.image.g$b@e2e0f1c
+12-19 00:52:54.418 W/unknown:WrappingUtils(12723): Don't know how to round that drawable: com.facebook.react.views.image.g$b@ddf2725
+12-19 00:52:54.425 W/unknown:WrappingUtils(12723): Don't know how to round that drawable: com.facebook.react.views.image.g$b@18f20fa
+12-19 00:52:54.490 W/unknown:WrappingUtils(12723): Don't know how to round that drawable: com.facebook.react.views.image.g$b@e35d6fa
+===== 062-return-from-savings-search =====
+12-19 00:53:00.684 W/unknown:WrappingUtils(12723): Don't know how to round that drawable: com.facebook.react.views.image.g$b@d712f6f
+12-19 00:53:00.737 W/unknown:WrappingUtils(12723): Don't know how to round that drawable: com.facebook.react.views.image.g$b@47f347c
+12-19 00:53:00.774 W/unknown:WrappingUtils(12723): Don't know how to round that drawable: com.facebook.react.views.image.g$b@f5105
+12-19 00:53:00.782 W/unknown:WrappingUtils(12723): Don't know how to round that drawable: com.facebook.react.views.image.g$b@13355a
+12-19 00:53:00.786 W/unknown:WrappingUtils(12723): Don't know how to round that drawable: com.facebook.react.views.image.g$b@b538b
+12-19 00:53:00.790 W/unknown:WrappingUtils(12723): Don't know how to round that drawable: com.facebook.react.views.image.g$b@c91c68
+12-19 00:53:00.794 W/unknown:WrappingUtils(12723): Don't know how to round that drawable: com.facebook.react.views.image.g$b@cb8f881
+12-19 00:53:00.799 W/unknown:WrappingUtils(12723): Don't know how to round that drawable: com.facebook.react.views.image.g$b@b3f4d26
+12-19 00:53:00.803 W/unknown:WrappingUtils(12723): Don't know how to round that drawable: com.facebook.react.views.image.g$b@4d99d67
+===== 063-start-filter-rollback =====
+12-19 00:53:06.352 W/System  (12723): A resource failed to call close. 
+12-19 00:53:07.171 W/unknown:BridgelessReact(12723): ReactContext.onHostPause()
+12-19 00:53:07.171 W/unknown:BridgelessReact(12723): ReactHost{0}.onHostPause(activity)
+12-19 00:53:07.172 W/unknown:BridgelessReact(12723): ReactContext.onHostResume()
+12-19 00:53:07.172 W/unknown:BridgelessReact(12723): ReactHost{0}.onHostResume(activity)
+12-19 00:53:07.296 W/unknown:ReactNative(12723): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-19 00:53:07.401 W/unknown:WrappingUtils(12723): Don't know how to round that drawable: com.facebook.react.views.image.g$b@e191b20
+12-19 00:53:07.434 W/unknown:WrappingUtils(12723): Don't know how to round that drawable: com.facebook.react.views.image.g$b@1b47cd9
+12-19 00:53:07.451 W/unknown:WrappingUtils(12723): Don't know how to round that drawable: com.facebook.react.views.image.g$b@b9769e
+12-19 00:53:07.481 E/unknown:MountItemDispatcher(12723): 	... 19 more
+12-19 00:53:07.481 E/unknown:MountItemDispatcher(12723): 	at B3.h.doFrame(SourceFile:1)
+12-19 00:53:07.481 E/unknown:MountItemDispatcher(12723): 	at android.app.ActivityThread.main(ActivityThread.java:8177)
+12-19 00:53:07.481 E/unknown:MountItemDispatcher(12723): 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-19 00:53:07.481 E/unknown:MountItemDispatcher(12723): 	at android.os.Handler.handleCallback(Handler.java:958)
+12-19 00:53:07.481 E/unknown:MountItemDispatcher(12723): 	at android.os.Looper.loop(Looper.java:294)
+12-19 00:53:07.481 E/unknown:MountItemDispatcher(12723): 	at android.os.Looper.loopOnce(Looper.java:205)
+12-19 00:53:07.481 E/unknown:MountItemDispatcher(12723): 	at android.view.Choreographer$CallbackRecord.run(Choreographer.java:1337)
+12-19 00:53:07.481 E/unknown:MountItemDispatcher(12723): 	at android.view.Choreographer$CallbackRecord.run(Choreographer.java:1348)
+12-19 00:53:07.481 E/unknown:MountItemDispatcher(12723): 	at android.view.Choreographer$FrameDisplayEventReceiver.run(Choreographer.java:1322)
+12-19 00:53:07.481 E/unknown:MountItemDispatcher(12723): 	at android.view.Choreographer.doCallbacks(Choreographer.java:952)
+12-19 00:53:07.481 E/unknown:MountItemDispatcher(12723): 	at android.view.Choreographer.doFrame(Choreographer.java:878)
+12-19 00:53:07.481 E/unknown:MountItemDispatcher(12723): 	at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:552)
+12-19 00:53:07.481 E/unknown:MountItemDispatcher(12723): 	at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:971)
+12-19 00:53:07.481 E/unknown:MountItemDispatcher(12723): 	at com.facebook.react.fabric.FabricUIManager$DispatchUIFrameCallback.doFrameGuarded(SourceFile:97)
+12-19 00:53:07.481 E/unknown:MountItemDispatcher(12723): 	at com.facebook.react.fabric.mounting.MountItemDispatcher.dispatchMountItems(SourceFile:22)
+12-19 00:53:07.481 E/unknown:MountItemDispatcher(12723): 	at com.facebook.react.fabric.mounting.MountItemDispatcher.dispatchMountItems(SourceFile:28)
+12-19 00:53:07.481 E/unknown:MountItemDispatcher(12723): 	at com.facebook.react.fabric.mounting.MountItemDispatcher.executeOrEnqueue(SourceFile:56)
+12-19 00:53:07.481 E/unknown:MountItemDispatcher(12723): 	at com.facebook.react.fabric.mounting.MountItemDispatcher.tryDispatchMountItems(SourceFile:10)
+12-19 00:53:07.481 E/unknown:MountItemDispatcher(12723): 	at com.facebook.react.fabric.mounting.MountingManager.receiveCommand(SourceFile:6)
+12-19 00:53:07.481 E/unknown:MountItemDispatcher(12723): 	at com.facebook.react.fabric.mounting.SurfaceMountingManager.receiveCommand(SourceFile:16)
+12-19 00:53:07.481 E/unknown:MountItemDispatcher(12723): 	at com.facebook.react.fabric.mounting.mountitems.DispatchStringCommandMountItem.execute(SourceFile:14)
+12-19 00:53:07.481 E/unknown:MountItemDispatcher(12723): 	at com.facebook.react.modules.core.b.a(SourceFile:1)
+12-19 00:53:07.481 E/unknown:MountItemDispatcher(12723): 	at com.facebook.react.modules.core.b.g(SourceFile:32)
+12-19 00:53:07.481 E/unknown:MountItemDispatcher(12723): 	at com.facebook.react.uimanager.M.doFrame(SourceFile:1)
+12-19 00:53:07.481 E/unknown:MountItemDispatcher(12723): 	at java.lang.reflect.Method.invoke(Native Method)
+12-19 00:53:07.481 E/unknown:MountItemDispatcher(12723): Caused by: com.facebook.react.bridge.RetryableMountingLayerException: Unable to find viewState for tag: 8398 for commandId: blur
+12-19 00:53:07.481 E/unknown:MountItemDispatcher(12723): Unhandled SoftException
+12-19 00:53:07.481 E/unknown:MountItemDispatcher(12723): com.facebook.react.bridge.ReactNoCrashSoftException: Caught exception executing ViewCommand: DispatchStringCommandMountItem [8398] blur
+12-19 00:53:07.523 W/unknown:WrappingUtils(12723): Don't know how to round that drawable: com.facebook.react.views.image.g$b@9b26fc0
+12-19 00:53:07.538 W/unknown:WrappingUtils(12723): Don't know how to round that drawable: com.facebook.react.views.image.g$b@d8644f9
+12-19 00:53:07.551 W/unknown:WrappingUtils(12723): Don't know how to round that drawable: com.facebook.react.views.image.g$b@cc56c3e
+12-19 00:53:07.555 W/unknown:WrappingUtils(12723): Don't know how to round that drawable: com.facebook.react.views.image.g$b@cfe2a9f
+12-19 00:53:07.568 W/unknown:WrappingUtils(12723): Don't know how to round that drawable: com.facebook.react.views.image.g$b@f2ec7ec
+12-19 00:53:07.586 W/unknown:WrappingUtils(12723): Don't know how to round that drawable: com.facebook.react.views.image.g$b@45d37b5
+12-19 00:53:08.182 W/unknown:ReactNative(12723): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+===== 064-open-mortgage-filter-draft =====
+12-19 00:53:15.290 W/WindowOnBackDispatcher(12723): OnBackInvokedCallback is not enabled for the application.
+12-19 00:53:15.290 W/WindowOnBackDispatcher(12723): Set 'android:enableOnBackInvokedCallback="true"' in the application manifest.
+===== 065-open-mortgage-filter-draft-again =====
+
+===== 066-select-fixed-in-draft =====
+
+===== 067-discard-unsaved-filter-draft =====
+12-19 00:54:07.147 W/WindowOnBackDispatcher(12723): sendCancelIfRunning: isInProgress=falsecallback=android.view.ViewRootImpl$$ExternalSyntheticLambda17@c278dc8
+===== 068-verify-fixed-was-not-applied =====
+12-19 00:54:12.885 W/WindowOnBackDispatcher(12723): OnBackInvokedCallback is not enabled for the application.
+12-19 00:54:12.885 W/WindowOnBackDispatcher(12723): Set 'android:enableOnBackInvokedCallback="true"' in the application manifest.
+===== 069-close-verified-filter-draft =====
+12-19 00:54:19.852 W/WindowOnBackDispatcher(12723): sendCancelIfRunning: isInProgress=falsecallback=android.view.ViewRootImpl$$ExternalSyntheticLambda17@2cb3866
+===== 070-start-save-from-rates =====
+12-19 00:54:25.335 W/unknown:BridgelessReact(12723): ReactContext.onHostPause()
+12-19 00:54:25.335 W/unknown:BridgelessReact(12723): ReactHost{0}.onHostPause(activity)
+12-19 00:54:25.337 W/unknown:BridgelessReact(12723): ReactContext.onHostResume()
+12-19 00:54:25.337 W/unknown:BridgelessReact(12723): ReactHost{0}.onHostResume(activity)
+12-19 00:54:25.421 W/unknown:ReactNative(12723): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-19 00:54:26.109 W/unknown:ReactNative(12723): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-19 00:54:26.110 W/unknown:ReactNative(12723): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+===== 071-open-unsaved-rate =====
+12-19 00:54:33.484 W/unknown:WrappingUtils(12723): Don't know how to round that drawable: com.facebook.react.views.image.g$b@8adc0db
+12-19 00:54:33.720 W/[RNScreens](12723): backTitle prop is not available on Android
+12-19 00:54:33.721 W/[RNScreens](12723): backTitleFontFamily prop is not available on Android
+12-19 00:54:33.721 W/[RNScreens](12723): backTitleVisible prop is not available on Android
+12-19 00:54:33.721 W/[RNScreens](12723): disableBackButtonMenu prop is not available on Android
+12-19 00:54:33.721 W/[RNScreens](12723): largeTitleFontFamily prop is not available on Android
+12-19 00:54:33.721 W/[RNScreens](12723): largeTitleFontWeight prop is not available on Android
+12-19 00:54:33.721 W/[RNScreens](12723): largeTitleHideShadow prop is not available on Android
+===== 072-save-a-rate =====
+12-19 00:54:38.478 W/System  (12723): A resource failed to call close. 
+12-19 00:54:39.373 W/WindowOnBackDispatcher(12723): OnBackInvokedCallback is not enabled for the application.
+12-19 00:54:39.373 W/WindowOnBackDispatcher(12723): Set 'android:enableOnBackInvokedCallback="true"' in the application manifest.
+===== 073-keep-alerts-off =====
+12-19 00:54:45.739 W/WindowOnBackDispatcher(12723): sendCancelIfRunning: isInProgress=falsecallback=android.view.ViewRootImpl$$ExternalSyntheticLambda17@c85adda
+12-19 00:54:45.766 W/WindowOnBackDispatcher(12723): OnBackInvokedCallback is not enabled for the application.
+12-19 00:54:45.766 W/WindowOnBackDispatcher(12723): Set 'android:enableOnBackInvokedCallback="true"' in the application manifest.
+===== 074-leave-saved-product =====
+12-19 00:54:50.663 W/australianrates(12723): Cleared Reference was only reachable from finalizer (only reported once)
+===== 075-restart-with-a-saved-rate =====
+12-19 00:54:57.806 W/australianrates(16033): Known variants: atom, sandybridge, silvermont, goldmont, goldmont-plus, tremont, kabylake, default
+12-19 00:54:57.806 W/australianrates(16033): Unexpected CPU variant for x86: x86_64.
+12-19 00:54:57.826 E/australianrates(16033): Not starting debugger since process cannot load the jdwp agent.
+12-19 00:54:58.375 W/SoLoader(16033): Initializing SoLoader: 0
+12-19 00:54:58.378 W/SoLoader(16033): Previously recorded 0 base apk paths.
+12-19 00:54:58.378 W/SoLoader(16033): Recording new base apk path: /data/app/~~TABCxeOwQy9tlMb9EJ1YXg==/com.eyex.australianrates-QUHM4dYTzjmsan9lR2mMCA==/base.apk
+12-19 00:54:58.415 W/SoLoader(16033): SoLoader initialized: 8
+12-19 00:54:58.582 W/unknown:BridgelessReact(16033): ReactHost{0}.attachSurface(surfaceId = 0)
+12-19 00:54:58.582 W/unknown:BridgelessReact(16033): ReactHost{0}.startSurface(surfaceId = 0): Schedule
+12-19 00:54:58.601 W/unknown:BridgelessReact(16033): ReactHost{0}.getJSBundleLoader()
+12-19 00:54:58.601 W/unknown:BridgelessReact(16033): ReactHost{0}.getOrCreateReactContext(): Creating BridgelessReactContext
+12-19 00:54:58.601 W/unknown:BridgelessReact(16033): ReactHost{0}.getOrCreateReactInstanceTask()
+12-19 00:54:58.601 W/unknown:BridgelessReact(16033): ReactHost{0}.getOrCreateReactInstanceTask(): Start
+12-19 00:54:58.602 W/unknown:BridgelessReact(16033): ReactHost{0}.getOrCreateReactInstanceTask(): Creating ReactInstance
+12-19 00:54:58.633 W/unknown:BridgelessReact(16033): ReactContext.onHostResume()
+12-19 00:54:58.633 W/unknown:BridgelessReact(16033): ReactHost{0}.onHostResume(activity)
+12-19 00:54:58.644 W/OpenGLRenderer(16033): Unknown dataspace 0
+12-19 00:54:58.728 W/OpenGLRenderer(16033): Failed to initialize 101010-2 format, error = EGL_SUCCESS
+12-19 00:54:58.756 W/unknown:BridgelessReact(16033): ReactHost{0}.getOrCreateReactInstanceTask(): Loading JS Bundle
+12-19 00:54:58.776 W/unknown:BridgelessReact(16033): ReactHost{0}.getOrCreateReactInstanceTask(): Calling DevSupportManagerBase.onNewReactContextCreated(reactContext)
+12-19 00:54:58.776 W/unknown:BridgelessReact(16033): ReactHost{0}.startSurface(surfaceId = 0): Execute
+12-19 00:54:58.784 W/unknown:ViewManagerPropertyUpdater(16033): Could not find generated setter for class com.th3rdwave.safeareacontext.SafeAreaProviderManager
+12-19 00:54:58.785 W/unknown:ViewManagerPropertyUpdater(16033): Could not find generated setter for class com.facebook.react.uimanager.U
+12-19 00:54:58.786 W/unknown:ViewManagerPropertyUpdater(16033): Could not find generated setter for class com.swmansion.rnscreens.ScreenContainerViewManager
+12-19 00:54:58.786 W/unknown:ViewManagerPropertyUpdater(16033): Could not find generated setter for class com.swmansion.rnscreens.ScreenFooterManager
+12-19 00:54:58.786 W/unknown:ViewManagerPropertyUpdater(16033): Could not find generated setter for class com.swmansion.rnscreens.SearchBarManager
+12-19 00:54:58.786 W/unknown:ViewManagerPropertyUpdater(16033): Could not find generated setter for class com.swmansion.rnscreens.gamma.tabs.TabScreenViewManager
+12-19 00:54:58.787 W/unknown:ViewManagerPropertyUpdater(16033): Could not find generated setter for class com.swmansion.rnscreens.ModalScreenViewManager
+12-19 00:54:58.787 W/unknown:ViewManagerPropertyUpdater(16033): Could not find generated setter for class com.swmansion.rnscreens.ScreenContentWrapperManager
+12-19 00:54:58.787 W/unknown:ViewManagerPropertyUpdater(16033): Could not find generated setter for class com.swmansion.rnscreens.ScreenStackHeaderConfigViewManager
+12-19 00:54:58.787 W/unknown:ViewManagerPropertyUpdater(16033): Could not find generated setter for class com.swmansion.rnscreens.gamma.tabs.TabsHostViewManager
+12-19 00:54:58.787 W/unknown:ViewManagerPropertyUpdater(16033): Could not find generated setter for class expo.modules.kotlin.views.GroupViewManagerWrapper
+12-19 00:54:58.788 W/unknown:ViewManagerPropertyUpdater(16033): Could not find generated setter for class com.swmansion.rnscreens.ScreenViewManager
+12-19 00:54:58.788 W/unknown:ViewManagerPropertyUpdater(16033): Could not find generated setter for class com.th3rdwave.safeareacontext.SafeAreaViewManager
+12-19 00:54:58.788 W/unknown:ViewManagerPropertyUpdater(16033): Could not find generated setter for class com.th3rdwave.safeareacontext.p
+12-19 00:54:58.789 W/unknown:ViewManagerPropertyUpdater(16033): Could not find generated setter for class com.swmansion.rnscreens.ScreenStackHeaderSubviewManager
+12-19 00:54:58.789 W/unknown:ViewManagerPropertyUpdater(16033): Could not find generated setter for class com.swmansion.rnscreens.ScreenStackViewManager
+12-19 00:54:58.798 W/unknown:ViewManagerPropertyUpdater(16033): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$DefsViewManager
+12-19 00:54:58.798 W/unknown:ViewManagerPropertyUpdater(16033): Could not find generated setter for class com.horcrux.svg.VirtualViewManager$c
+12-19 00:54:58.799 W/unknown:ViewManagerPropertyUpdater(16033): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$FeMergeManager
+12-19 00:54:58.800 W/unknown:ViewManagerPropertyUpdater(16033): Could not find generated setter for class com.facebook.react.views.safeareaview.ReactSafeAreaViewManager
+12-19 00:54:58.800 W/unknown:ViewManagerPropertyUpdater(16033): Could not find generated setter for class com.facebook.react.views.safeareaview.c
+12-19 00:54:58.801 W/unknown:ViewManagerPropertyUpdater(16033): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$FeGaussianBlurManager
+12-19 00:54:58.801 W/unknown:ViewManagerPropertyUpdater(16033): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$LinearGradientManager
+12-19 00:54:58.802 W/unknown:ViewManagerPropertyUpdater(16033): Could not find generated setter for class com.facebook.react.views.progressbar.ReactProgressBarViewManager
+12-19 00:54:58.802 W/unknown:ViewManagerPropertyUpdater(16033): Could not find generated setter for class com.facebook.react.views.progressbar.b
+12-19 00:54:58.803 W/unknown:ViewManagerPropertyUpdater(16033): Could not find generated setter for class com.facebook.react.views.scroll.ReactHorizontalScrollViewManager
+12-19 00:54:58.804 W/unknown:ViewManagerPropertyUpdater(16033): Could not find generated setter for class com.facebook.react.views.text.ReactTextViewManager
+12-19 00:54:58.804 W/unknown:ViewManagerPropertyUpdater(16033): Could not find generated setter for class com.facebook.react.views.text.k
+12-19 00:54:58.805 W/unknown:ViewManagerPropertyUpdater(16033): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$FeColorMatrixManager
+12-19 00:54:58.806 W/unknown:ViewManagerPropertyUpdater(16033): Could not find generated setter for class com.facebook.react.views.scroll.ReactHorizontalScrollContainerViewManager
+12-19 00:54:58.806 W/unknown:ViewManagerPropertyUpdater(16033): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$ClipPathViewManager
+12-19 00:54:58.808 W/unknown:ViewManagerPropertyUpdater(16033): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$SymbolManager
+12-19 00:54:58.809 W/unknown:ViewManagerPropertyUpdater(16033): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$PatternManager
+12-19 00:54:58.810 W/unknown:ViewManagerPropertyUpdater(16033): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$FeBlendManager
+12-19 00:54:58.811 W/unknown:ViewManagerPropertyUpdater(16033): Could not find generated setter for class com.facebook.react.views.view.ReactViewManager
+12-19 00:54:58.812 W/unknown:ViewManagerPropertyUpdater(16033): Could not find generated setter for class com.facebook.react.views.switchview.ReactSwitchManager
+12-19 00:54:58.812 W/unknown:ViewManagerPropertyUpdater(16033): Could not find generated setter for class com.facebook.react.views.switchview.d
+12-19 00:54:58.812 W/unknown:ViewManagerPropertyUpdater(16033): Could not find generated setter for class com.horcrux.svg.SvgViewManager
+12-19 00:54:58.813 W/unknown:ViewManagerPropertyUpdater(16033): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$UseViewManager
+12-19 00:54:58.814 W/unknown:ViewManagerPropertyUpdater(16033): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$CircleViewManager
+12-19 00:54:58.815 W/unknown:ViewManagerPropertyUpdater(16033): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$TSpanViewManager
+12-19 00:54:58.816 W/unknown:ViewManagerPropertyUpdater(16033): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$FilterManager
+12-19 00:54:58.817 W/unknown:ViewManagerPropertyUpdater(16033): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$MarkerManager
+12-19 00:54:58.818 W/unknown:ViewManagerPropertyUpdater(16033): Could not find generated setter for class com.facebook.react.views.modal.ReactModalHostManager
+12-19 00:54:58.818 W/unknown:ViewManagerPropertyUpdater(16033): Could not find generated setter for class com.swmansion.gesturehandler.react.RNGestureHandlerButtonViewManager
+12-19 00:54:58.819 W/unknown:ViewManagerPropertyUpdater(16033): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$ForeignObjectManager
+12-19 00:54:58.820 W/unknown:ViewManagerPropertyUpdater(16033): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$EllipseViewManager
+12-19 00:54:58.821 W/unknown:ViewManagerPropertyUpdater(16033): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$LineViewManager
+12-19 00:54:58.822 W/unknown:ViewManagerPropertyUpdater(16033): Could not find generated setter for class com.facebook.react.views.text.frescosupport.FrescoBasedReactTextInlineImageViewManager
+12-19 00:54:58.822 W/unknown:ViewManagerPropertyUpdater(16033): Could not find generated setter for class com.facebook.react.views.text.frescosupport.a
+12-19 00:54:58.823 W/unknown:ViewManagerPropertyUpdater(16033): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$FeFloodManager
+12-19 00:54:58.826 W/unknown:ViewManagerPropertyUpdater(16033): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$GroupViewManager
+12-19 00:54:58.827 W/unknown:ViewManagerPropertyUpdater(16033): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$TextViewManager
+12-19 00:54:58.828 W/unknown:ViewManagerPropertyUpdater(16033): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$ImageViewManager
+12-19 00:54:58.829 W/unknown:ViewManagerPropertyUpdater(16033): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$FeCompositeManager
+12-19 00:54:58.830 W/unknown:ViewManagerPropertyUpdater(16033): Could not find generated setter for class com.facebook.react.views.image.ReactImageManager
+12-19 00:54:58.830 W/unknown:ViewManagerPropertyUpdater(16033): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$RadialGradientManager
+12-19 00:54:58.831 W/unknown:ViewManagerPropertyUpdater(16033): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$MaskManager
+12-19 00:54:58.832 W/unknown:ViewManagerPropertyUpdater(16033): Could not find generated setter for class com.facebook.react.views.unimplementedview.ReactUnimplementedViewManager
+12-19 00:54:58.832 W/unknown:ViewManagerPropertyUpdater(16033): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$RectViewManager
+12-19 00:54:58.852 W/unknown:ViewManagerPropertyUpdater(16033): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$TextPathViewManager
+12-19 00:54:58.854 W/unknown:ViewManagerPropertyUpdater(16033): Could not find generated setter for class com.facebook.react.views.scroll.ReactScrollViewManager
+12-19 00:54:58.856 W/unknown:ViewManagerPropertyUpdater(16033): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$FeOffsetManager
+12-19 00:54:58.858 W/unknown:ViewManagerPropertyUpdater(16033): Could not find generated setter for class com.horcrux.svg.RenderableViewManager$PathViewManager
+12-19 00:54:58.865 W/unknown:ViewManagerPropertyUpdater(16033): Could not find generated setter for class com.facebook.react.views.drawer.ReactDrawerLayoutManager
+12-19 00:54:58.871 W/unknown:ViewManagerPropertyUpdater(16033): Could not find generated setter for class com.facebook.react.views.text.ReactVirtualTextViewManager
+12-19 00:54:58.871 W/unknown:ViewManagerPropertyUpdater(16033): Could not find generated setter for class com.facebook.react.views.text.t
+12-19 00:54:58.879 W/unknown:ViewManagerPropertyUpdater(16033): Could not find generated setter for class com.facebook.react.views.swiperefresh.SwipeRefreshLayoutManager
+12-19 00:54:58.894 W/unknown:ViewManagerPropertyUpdater(16033): Could not find generated setter for class com.facebook.react.views.text.ReactRawTextManager
+12-19 00:54:58.895 W/unknown:ViewManagerPropertyUpdater(16033): Could not find generated setter for class com.facebook.react.views.text.f
+12-19 00:54:58.896 W/unknown:ViewManagerPropertyUpdater(16033): Could not find generated setter for class com.facebook.react.views.textinput.ReactTextInputManager
+12-19 00:54:58.897 W/unknown:ViewManagerPropertyUpdater(16033): Could not find generated setter for class com.facebook.react.views.textinput.F
+12-19 00:54:58.922 W/unknown:ViewManagerPropertyUpdater(16033): Could not find generated setter for class com.swmansion.gesturehandler.react.RNGestureHandlerRootViewManager
+12-19 00:54:58.931 W/b       (16033): [WARNING] Bridgeless doesn't support CatalystInstance. Accessing an API that's not part of the new architecture is not encouraged usage.
+12-19 00:54:59.009 W/unknown:BridgelessReact(16033): ReactContext.onHostResume()
+12-19 00:54:59.009 W/unknown:BridgelessReact(16033): ReactHost{0}.getOrCreateReactInstanceTask(): Executing ReactInstanceEventListeners
+12-19 00:54:59.231 I/ReactNativeJS(16033): Running "main"
+12-19 00:54:59.573 W/[RNScreens](16033): backTitle prop is not available on Android
+12-19 00:54:59.573 W/[RNScreens](16033): backTitleFontFamily prop is not available on Android
+12-19 00:54:59.573 W/[RNScreens](16033): backTitleVisible prop is not available on Android
+12-19 00:54:59.573 W/[RNScreens](16033): disableBackButtonMenu prop is not available on Android
+12-19 00:54:59.573 W/[RNScreens](16033): largeTitleFontFamily prop is not available on Android
+12-19 00:54:59.573 W/[RNScreens](16033): largeTitleFontWeight prop is not available on Android
+12-19 00:54:59.573 W/[RNScreens](16033): largeTitleHideShadow prop is not available on Android
+12-19 00:54:59.583 W/[RNScreens](16033): backTitle prop is not available on Android
+12-19 00:54:59.585 W/[RNScreens](16033): backTitleFontFamily prop is not available on Android
+12-19 00:54:59.585 W/[RNScreens](16033): disableBackButtonMenu prop is not available on Android
+12-19 00:54:59.586 W/[RNScreens](16033): backTitleVisible prop is not available on Android
+12-19 00:54:59.586 W/[RNScreens](16033): largeTitleFontFamily prop is not available on Android
+12-19 00:54:59.586 W/[RNScreens](16033): largeTitleFontWeight prop is not available on Android
+12-19 00:54:59.586 W/[RNScreens](16033): largeTitleHideShadow prop is not available on Android
+12-19 00:54:59.603 W/unknown:ReactNative(16033): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-19 00:54:59.647 W/unknown:ReactNative(16033): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-19 00:54:59.712 W/ReactNativeJS(16033): `new NativeEventEmitter()` was called with a non-null argument without the required `addListener` method.
+12-19 00:54:59.712 W/ReactNativeJS(16033): `new NativeEventEmitter()` was called with a non-null argument without the required `removeListeners` method.
+12-19 00:55:00.209 W/System  (16033): A resource failed to call close. 
+12-19 00:55:00.437 W/unknown:ReactNative(16033): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-19 00:55:00.438 W/unknown:ReactNative(16033): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-19 00:55:02.920 W/System  (16033): A resource failed to call close. 
+12-19 00:55:02.920 W/System  (16033): A resource failed to call release. 
+12-19 00:55:03.193 W/ReactNativeJS(16033): [AR info] payload-run-date: shown=2026-12-19 core=d38217486a1e3c38187cffce3bf7154717e87fed8e32a73dde4470441beca2c4
+12-19 00:55:03.414 W/unknown:ReactNative(16033): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-19 00:55:03.415 W/unknown:ReactNative(16033): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-19 00:55:03.458 W/australianrates(16033): Entry not found
+12-19 00:55:03.458 W/ziparchive(16033): Unable to open '/data/app/~~EnIkanFx6_83kyR7PNyzbg==/com.google.android.trichromelibrary_567263637-2uBNrAqmQk-Q7O2ywnv6CA==/TrichromeLibrary.dm': No such file or directory
+12-19 00:55:03.756 W/System  (16033): A resource failed to call close. 
+12-19 00:55:03.843 W/System  (16033): A resource failed to call close. 
+12-19 00:55:04.545 W/System  (16033): A resource failed to call close. 
+12-19 00:55:04.612 W/System  (16033): A resource failed to call close. 
+12-19 00:55:05.021 W/unknown:ReactNative(16033): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-19 00:55:05.770 W/System  (16033): A resource failed to call close. 
+12-19 00:55:05.863 W/System  (16033): A resource failed to call close. 
+12-19 00:55:06.469 W/unknown:WrappingUtils(16033): Don't know how to round that drawable: com.facebook.react.views.image.g$b@45c0c88
+12-19 00:55:06.471 W/unknown:WrappingUtils(16033): Don't know how to round that drawable: com.facebook.react.views.image.g$b@32f621
+12-19 00:55:06.473 W/unknown:WrappingUtils(16033): Don't know how to round that drawable: com.facebook.react.views.image.g$b@b370a46
+12-19 00:55:06.474 W/unknown:WrappingUtils(16033): Don't know how to round that drawable: com.facebook.react.views.image.g$b@3b4e407
+12-19 00:55:06.477 W/unknown:WrappingUtils(16033): Don't know how to round that drawable: com.facebook.react.views.image.g$b@5e96934
+12-19 00:55:06.478 W/unknown:WrappingUtils(16033): Don't know how to round that drawable: com.facebook.react.views.image.g$b@4a7d35d
+12-19 00:55:06.479 W/unknown:WrappingUtils(16033): Don't know how to round that drawable: com.facebook.react.views.image.g$b@4c984d2
+12-19 00:55:06.542 W/unknown:WrappingUtils(16033): Don't know how to round that drawable: com.facebook.react.views.image.g$b@a1e4d21
+12-19 00:55:06.547 W/unknown:WrappingUtils(16033): Don't know how to round that drawable: com.facebook.react.views.image.g$b@2ed1546
+12-19 00:55:12.466 W/System  (16033): A resource failed to call close. 
+===== 076-verify-saved-rate-after-restart =====
+12-19 00:55:18.045 W/unknown:WrappingUtils(16033): Don't know how to round that drawable: com.facebook.react.views.image.g$b@e34f9fa
+===== 077-dismiss-update-before-saved-product =====
+
+===== 078-open-product-from-saved-rates =====
+12-19 00:55:45.467 W/unknown:WrappingUtils(16033): Don't know how to round that drawable: com.facebook.react.views.image.g$b@1ee019a
+12-19 00:55:45.490 W/[RNScreens](16033): backTitle prop is not available on Android
+12-19 00:55:45.490 W/[RNScreens](16033): backTitleFontFamily prop is not available on Android
+12-19 00:55:45.490 W/[RNScreens](16033): backTitleVisible prop is not available on Android
+12-19 00:55:45.490 W/[RNScreens](16033): disableBackButtonMenu prop is not available on Android
+12-19 00:55:45.490 W/[RNScreens](16033): largeTitleFontFamily prop is not available on Android
+12-19 00:55:45.490 W/[RNScreens](16033): largeTitleFontWeight prop is not available on Android
+12-19 00:55:45.490 W/[RNScreens](16033): largeTitleHideShadow prop is not available on Android
+12-19 00:55:46.365 W/System  (16033): A resource failed to call close. 
+===== 079-remove-saved-rate =====
+
+===== 080-leave-removed-product =====
+
+===== 081-follow-browse-rates-recovery =====
+12-19 00:56:21.685 W/unknown:WrappingUtils(16033): Don't know how to round that drawable: com.facebook.react.views.image.g$b@e856b12
+12-19 00:56:21.705 W/unknown:WrappingUtils(16033): Don't know how to round that drawable: com.facebook.react.views.image.g$b@75a42e3
+12-19 00:56:21.785 W/unknown:WrappingUtils(16033): Don't know how to round that drawable: com.facebook.react.views.image.g$b@1a1cc8a
+12-19 00:56:21.952 W/unknown:WrappingUtils(16033): Don't know how to round that drawable: com.facebook.react.views.image.g$b@449d81
+12-19 00:56:22.002 W/unknown:WrappingUtils(16033): Don't know how to round that drawable: com.facebook.react.views.image.g$b@7fa8e26
+12-19 00:56:22.006 W/unknown:WrappingUtils(16033): Don't know how to round that drawable: com.facebook.react.views.image.g$b@4624a67
+12-19 00:56:22.008 W/System  (16033): A resource failed to call close. 
+12-19 00:56:22.019 W/unknown:WrappingUtils(16033): Don't know how to round that drawable: com.facebook.react.views.image.g$b@32f4014
+12-19 00:56:22.022 W/unknown:WrappingUtils(16033): Don't know how to round that drawable: com.facebook.react.views.image.g$b@41c90bd
+12-19 00:56:22.034 W/unknown:WrappingUtils(16033): Don't know how to round that drawable: com.facebook.react.views.image.g$b@cc46704
+12-19 00:56:24.930 W/ReactNativeJS(16033): [AR warn] boot: launch ms js-start=888586 layout-mounted=889067 hydrated=889892 splash-hide=889892 cache-read=892557 core-ready=892650 market-core=892864 manifest=894459 resolved=894508 post-refresh-wait=895478 rows-prepared=952649 search-index-idle=952649 detail-filters-idle=952649 leading-requested=952649 last-intent=952649 last-pricing=954150 leading-scoped=971183 leading-page=971183 pricing-ready=972671 last-rows=972671 rates-ready=974387 pricing-starts=1 pricing-cand-ms=0 pricing-resolve-ms=0 pricing-yields=63 pricing-tier-scan=1 pricing-tier-scan-reused=1 pricing-scope-ms=17449 filter-runs=2 filter-rows=37409 filter-yields=26 filter-ms=1205 sort-runs=1 sort-rows=2125 sort-yields=4 sort-ms=346
+===== 082-start-compare-from-rates =====
+12-19 00:56:28.687 W/unknown:BridgelessReact(16033): ReactContext.onHostPause()
+12-19 00:56:28.687 W/unknown:BridgelessReact(16033): ReactHost{0}.onHostPause(activity)
+12-19 00:56:28.690 W/unknown:BridgelessReact(16033): ReactContext.onHostResume()
+12-19 00:56:28.690 W/unknown:BridgelessReact(16033): ReactHost{0}.onHostResume(activity)
+12-19 00:56:28.811 W/unknown:ReactNative(16033): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-19 00:56:28.970 W/unknown:WrappingUtils(16033): Don't know how to round that drawable: com.facebook.react.views.image.g$b@faea2f5
+12-19 00:56:28.989 W/unknown:WrappingUtils(16033): Don't know how to round that drawable: com.facebook.react.views.image.g$b@180388a
+12-19 00:56:29.005 W/unknown:WrappingUtils(16033): Don't know how to round that drawable: com.facebook.react.views.image.g$b@eca4b18
+12-19 00:56:29.234 W/unknown:WrappingUtils(16033): Don't know how to round that drawable: com.facebook.react.views.image.g$b@d778168
+12-19 00:56:29.257 W/unknown:WrappingUtils(16033): Don't know how to round that drawable: com.facebook.react.views.image.g$b@d51860a
+12-19 00:56:29.289 W/unknown:WrappingUtils(16033): Don't know how to round that drawable: com.facebook.react.views.image.g$b@a89f8d6
+12-19 00:56:29.304 W/unknown:WrappingUtils(16033): Don't know how to round that drawable: com.facebook.react.views.image.g$b@2145757
+12-19 00:56:29.307 W/unknown:WrappingUtils(16033): Don't know how to round that drawable: com.facebook.react.views.image.g$b@98fe244
+12-19 00:56:29.319 W/unknown:WrappingUtils(16033): Don't know how to round that drawable: com.facebook.react.views.image.g$b@dcc3f2d
+12-19 00:56:29.652 W/unknown:ReactNative(16033): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+===== 083-enter-selection-mode =====
+
+===== 084-select-first-comparison-rate =====
+
+===== 085-select-second-comparison-rate =====
+
+===== 086-open-two-rate-comparison =====
+12-19 00:56:59.690 W/unknown:WrappingUtils(16033): Don't know how to round that drawable: com.facebook.react.views.image.g$b@749efb4
+12-19 00:56:59.707 W/unknown:WrappingUtils(16033): Don't know how to round that drawable: com.facebook.react.views.image.g$b@abc17dd
+12-19 00:56:59.819 W/[RNScreens](16033): backTitle prop is not available on Android
+12-19 00:56:59.819 W/[RNScreens](16033): backTitleFontFamily prop is not available on Android
+12-19 00:56:59.819 W/[RNScreens](16033): backTitleVisible prop is not available on Android
+12-19 00:56:59.819 W/[RNScreens](16033): disableBackButtonMenu prop is not available on Android
+12-19 00:56:59.819 W/[RNScreens](16033): largeTitleFontFamily prop is not available on Android
+12-19 00:56:59.819 W/[RNScreens](16033): largeTitleFontWeight prop is not available on Android
+12-19 00:56:59.819 W/[RNScreens](16033): largeTitleHideShadow prop is not available on Android
+===== 087-return-from-two-rate-comparison =====
+
+===== 088-open-savings-profile =====
+12-19 00:57:10.574 W/System  (16033): A resource failed to call close. 
+12-19 00:57:10.595 W/unknown:BridgelessReact(16033): ReactContext.onHostPause()
+12-19 00:57:10.595 W/unknown:BridgelessReact(16033): ReactHost{0}.onHostPause(activity)
+12-19 00:57:10.597 W/unknown:BridgelessReact(16033): ReactContext.onHostResume()
+12-19 00:57:10.597 W/unknown:BridgelessReact(16033): ReactHost{0}.onHostResume(activity)
+12-19 00:57:10.718 W/[RNScreens](16033): backTitle prop is not available on Android
+12-19 00:57:10.718 W/[RNScreens](16033): backTitleFontFamily prop is not available on Android
+12-19 00:57:10.718 W/[RNScreens](16033): backTitleVisible prop is not available on Android
+12-19 00:57:10.718 W/[RNScreens](16033): disableBackButtonMenu prop is not available on Android
+12-19 00:57:10.718 W/[RNScreens](16033): largeTitleFontFamily prop is not available on Android
+12-19 00:57:10.719 W/[RNScreens](16033): largeTitleFontWeight prop is not available on Android
+12-19 00:57:10.719 W/[RNScreens](16033): largeTitleHideShadow prop is not available on Android
+12-19 00:57:10.775 W/unknown:ReactNative(16033): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+===== 089-open-savings-features =====
+12-19 00:57:33.139 W/WindowOnBackDispatcher(16033): OnBackInvokedCallback is not enabled for the application.
+12-19 00:57:33.139 W/WindowOnBackDispatcher(16033): Set 'android:enableOnBackInvokedCallback="true"' in the application manifest.
+===== 090-require-card-access =====
+
+===== 091-require-payid =====
+12-19 00:57:43.707 W/System  (16033): A resource failed to call close. 
+12-19 00:57:51.944 W/System  (16033): A resource failed to call close. 
+===== 092-require-unlimited-transactions =====
+
+===== 093-require-bill-payment =====
+12-19 00:58:09.448 W/System  (16033): A resource failed to call close. 
+===== 094-save-four-savings-features =====
+12-19 00:58:23.249 W/System  (16033): A resource failed to call close. 
+12-19 00:58:32.133 W/WindowOnBackDispatcher(16033): sendCancelIfRunning: isInProgress=falsecallback=android.view.ViewRootImpl$$ExternalSyntheticLambda17@8213b48
+===== 095-open-savings-rate-kinds =====
+12-19 00:58:37.184 W/WindowOnBackDispatcher(16033): OnBackInvokedCallback is not enabled for the application.
+12-19 00:58:37.184 W/WindowOnBackDispatcher(16033): Set 'android:enableOnBackInvokedCallback="true"' in the application manifest.
+===== 096-choose-ongoing-savings =====
+12-19 00:58:43.217 W/WindowOnBackDispatcher(16033): sendCancelIfRunning: isInProgress=falsecallback=android.view.ViewRootImpl$$ExternalSyntheticLambda17@7fd2a31
+===== 097-reconcile-saved-savings-matches =====
+12-19 00:58:45.689 W/System  (16033): A resource failed to call close. 
+12-19 00:58:47.856 W/unknown:BridgelessReact(16033): ReactContext.onHostPause()
+12-19 00:58:47.856 W/unknown:BridgelessReact(16033): ReactHost{0}.onHostPause(activity)
+12-19 00:58:47.858 W/unknown:BridgelessReact(16033): ReactContext.onHostResume()
+12-19 00:58:47.858 W/unknown:BridgelessReact(16033): ReactHost{0}.onHostResume(activity)
+12-19 00:58:51.201 W/unknown:ReactNative(16033): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-19 00:58:51.202 W/unknown:ReactNative(16033): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-19 00:58:52.267 W/unknown:WrappingUtils(16033): Don't know how to round that drawable: com.facebook.react.views.image.g$b@a99589b
+12-19 00:58:52.302 W/unknown:WrappingUtils(16033): Don't know how to round that drawable: com.facebook.react.views.image.g$b@ce25426
+12-19 00:58:52.317 W/unknown:WrappingUtils(16033): Don't know how to round that drawable: com.facebook.react.views.image.g$b@d659867
+12-19 00:58:52.350 W/unknown:WrappingUtils(16033): Don't know how to round that drawable: com.facebook.react.views.image.g$b@64e1e98
+12-19 00:58:53.060 W/unknown:ReactNative(16033): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-19 00:58:53.061 W/unknown:ReactNative(16033): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+===== 098-narrow-saved-accounts-to-an-empty-search =====
+12-19 00:58:57.829 W/System  (16033): A resource failed to call close. 
+12-19 00:59:00.762 W/WindowOnBackDispatcher(16033): sendCancelIfRunning: isInProgress=falsecallback=ImeCallback=ImeOnBackInvokedCallback@85604761 Callback=android.window.IOnBackInvokedCallback$Stub$Proxy@c741905
+===== 099-reset-empty-savings-view =====
+12-19 00:59:11.124 W/unknown:WrappingUtils(16033): Don't know how to round that drawable: com.facebook.react.views.image.g$b@b95c2e6
+12-19 00:59:11.296 E/FrameTracker(16033): force finish cuj, time out: J<IME_INSETS_ANIMATION::1@0@com.eyex.australianrates>
+12-19 00:59:11.302 W/unknown:WrappingUtils(16033): Don't know how to round that drawable: com.facebook.react.views.image.g$b@40a4027
+12-19 00:59:11.323 W/unknown:WrappingUtils(16033): Don't know how to round that drawable: com.facebook.react.views.image.g$b@d1362d4
+12-19 00:59:11.336 W/unknown:WrappingUtils(16033): Don't know how to round that drawable: com.facebook.react.views.image.g$b@d55dc7d
+===== 100-open-a-priced-matching-account =====
+12-19 00:59:18.150 W/unknown:WrappingUtils(16033): Don't know how to round that drawable: com.facebook.react.views.image.g$b@9898215
+12-19 00:59:18.305 W/[RNScreens](16033): backTitle prop is not available on Android
+12-19 00:59:18.327 W/[RNScreens](16033): backTitleFontFamily prop is not available on Android
+12-19 00:59:18.327 W/[RNScreens](16033): backTitleVisible prop is not available on Android
+12-19 00:59:18.327 W/[RNScreens](16033): disableBackButtonMenu prop is not available on Android
+12-19 00:59:18.327 W/[RNScreens](16033): largeTitleFontFamily prop is not available on Android
+12-19 00:59:18.327 W/[RNScreens](16033): largeTitleFontWeight prop is not available on Android
+12-19 00:59:18.327 W/[RNScreens](16033): largeTitleHideShadow prop is not available on Android
+===== 101-restore-audit-profile =====
+12-19 00:59:23.353 W/System  (16033): A resource failed to call close. 
+12-19 00:59:23.374 W/unknown:BridgelessReact(16033): ReactContext.onHostPause()
+12-19 00:59:23.374 W/unknown:BridgelessReact(16033): ReactHost{0}.onHostPause(activity)
+12-19 00:59:23.378 W/unknown:BridgelessReact(16033): ReactContext.onHostResume()
+12-19 00:59:23.378 W/unknown:BridgelessReact(16033): ReactHost{0}.onHostResume(activity)
+12-19 00:59:23.469 W/[RNScreens](16033): backTitle prop is not available on Android
+12-19 00:59:23.470 W/[RNScreens](16033): backTitleFontFamily prop is not available on Android
+12-19 00:59:23.470 W/[RNScreens](16033): backTitleVisible prop is not available on Android
+12-19 00:59:23.470 W/[RNScreens](16033): disableBackButtonMenu prop is not available on Android
+12-19 00:59:23.470 W/[RNScreens](16033): largeTitleFontFamily prop is not available on Android
+12-19 00:59:23.470 W/[RNScreens](16033): largeTitleFontWeight prop is not available on Android
+12-19 00:59:23.470 W/[RNScreens](16033): largeTitleHideShadow prop is not available on Android
+12-19 00:59:23.507 W/unknown:ReactNative(16033): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+===== 102-clear-audit-requirements =====
+
+===== 103-leave-savings-profile =====
+
+===== 104-restore-home-loans-rates =====
+12-19 01:00:00.403 W/unknown:BridgelessReact(16033): ReactHost{0}.onHostPause(activity)
+12-19 01:00:00.404 W/unknown:BridgelessReact(16033): ReactContext.onHostPause()
+12-19 01:00:00.408 W/unknown:BridgelessReact(16033): ReactContext.onHostResume()
+12-19 01:00:00.408 W/unknown:BridgelessReact(16033): ReactHost{0}.onHostResume(activity)
+12-19 01:00:00.532 W/unknown:ReactNative(16033): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-19 01:00:03.055 W/unknown:ReactNative(16033): StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-19 01:00:04.619 W/unknown:WrappingUtils(16033): Don't know how to round that drawable: com.facebook.react.views.image.g$b@8d57cf0
+12-19 01:00:04.653 W/unknown:WrappingUtils(16033): Don't know how to round that drawable: com.facebook.react.views.image.g$b@978269
+12-19 01:00:04.767 W/unknown:WrappingUtils(16033): Don't know how to round that drawable: com.facebook.react.views.image.g$b@d8ecee0
+12-19 01:00:04.771 W/unknown:WrappingUtils(16033): Don't know how to round that drawable: com.facebook.react.views.image.g$b@a168599
+12-19 01:00:04.802 W/unknown:WrappingUtils(16033): Don't know how to round that drawable: com.facebook.react.views.image.g$b@5a1b05e
+12-19 01:00:04.843 W/unknown:WrappingUtils(16033): Don't know how to round that drawable: com.facebook.react.views.image.g$b@48ec3f
+12-19 01:00:04.873 W/unknown:WrappingUtils(16033): Don't know how to round that drawable: com.facebook.react.views.image.g$b@ec1f90c
+12-19 01:00:04.889 W/unknown:WrappingUtils(16033): Don't know how to round that drawable: com.facebook.react.views.image.g$b@dc0e255
