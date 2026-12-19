@@ -1,0 +1,233 @@
+[
+ {
+  "label": "Navigate up",
+  "flags": "tap",
+  "at": [
+   56,
+   141
+  ]
+ },
+ {
+  "label": "CLASSIC HOME LOAN VARIABLE 60-80 LVR PI",
+  "at": [
+   318,
+   142
+  ]
+ },
+ {
+  "label": "Share",
+  "flags": "tap",
+  "at": [
+   540,
+   141
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   640,
+   141
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   795
+  ]
+ },
+ {
+  "label": "RBA cuts",
+  "at": [
+   90,
+   212
+  ]
+ },
+ {
+  "label": "Insufficient history",
+  "at": [
+   360,
+   251
+  ]
+ },
+ {
+  "label": "Published product history",
+  "at": [
+   360,
+   403
+  ]
+ },
+ {
+  "label": "Leading advertised · All tiers · Conditional rate / Restricted",
+  "at": [
+   360,
+   543
+  ]
+ },
+ {
+  "label": "CLASSIC HOME LOAN VARIABLE 60-80 LVR PI · Home loans",
+  "at": [
+   360,
+   639
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   743
+  ]
+ },
+ {
+  "label": "30 days",
+  "flags": "tap",
+  "at": [
+   105,
+   743
+  ]
+ },
+ {
+  "label": "30 days",
+  "at": [
+   105,
+   743
+  ]
+ },
+ {
+  "label": "90 days",
+  "flags": "tap",
+  "at": [
+   266,
+   743
+  ]
+ },
+ {
+  "label": "90 days",
+  "at": [
+   266,
+   743
+  ]
+ },
+ {
+  "label": "1 year",
+  "flags": "tap,sel",
+  "at": [
+   416,
+   743
+  ]
+ },
+ {
+  "label": "1 year",
+  "at": [
+   416,
+   743
+  ]
+ },
+ {
+  "label": "All",
+  "flags": "tap",
+  "at": [
+   541,
+   743
+  ]
+ },
+ {
+  "label": "All",
+  "at": [
+   541,
+   743
+  ]
+ },
+ {
+  "label": "Benchmarks · LVR ≥80.0%",
+  "flags": "tap,sel",
+  "at": [
+   217,
+   851
+  ]
+ },
+ {
+  "label": "Benchmarks · LVR ≥80.0%",
+  "at": [
+   217,
+   851
+  ]
+ },
+ {
+  "label": "Home loans · 1 year · 1 Observed · 19 Dec 2026 · CLASSIC HOME LOAN VARIABLE 60-80 LVR PI 6.79% · Leading advertised · Al",
+  "at": [
+   360,
+   1125
+  ]
+ },
+ {
+  "label": "History",
+  "at": [
+   396,
+   1117
+  ]
+ },
+ {
+  "label": "19 Dec 2026",
+  "at": [
+   360,
+   1367
+  ]
+ },
+ {
+  "label": "6.79% · Leading advertised · All tiers",
+  "at": [
+   360,
+   1390
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap,sel",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "sel",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]

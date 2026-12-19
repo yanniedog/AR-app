@@ -1,0 +1,204 @@
+[
+ {
+  "label": "Navigate up",
+  "flags": "tap",
+  "at": [
+   56,
+   141
+  ]
+ },
+ {
+  "label": "CLASSIC HOME LOAN VARIABLE 60-80 LVR PI",
+  "at": [
+   318,
+   142
+  ]
+ },
+ {
+  "label": "Share",
+  "flags": "tap",
+  "at": [
+   540,
+   141
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   640,
+   141
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   795
+  ]
+ },
+ {
+  "label": "interest-rates",
+  "at": [
+   360,
+   198
+  ]
+ },
+ {
+  "label": "Specificity unknown · Unverified",
+  "at": [
+   360,
+   227
+  ]
+ },
+ {
+  "label": "Open document",
+  "flags": "tap",
+  "at": [
+   210,
+   305
+  ]
+ },
+ {
+  "label": "Open document",
+  "at": [
+   236,
+   305
+  ]
+ },
+ {
+  "label": "Show checks",
+  "flags": "tap",
+  "at": [
+   530,
+   305
+  ]
+ },
+ {
+  "label": "Show checks",
+  "at": [
+   530,
+   306
+  ]
+ },
+ {
+  "label": "Negotiation summary",
+  "flags": "tap",
+  "at": [
+   360,
+   516
+  ]
+ },
+ {
+  "label": "Negotiation summary",
+  "at": [
+   386,
+   516
+  ]
+ },
+ {
+  "label": "Show Recorded criteria",
+  "flags": "tap",
+  "at": [
+   360,
+   742
+  ]
+ },
+ {
+  "label": "Recorded criteria",
+  "at": [
+   328,
+   742
+  ]
+ },
+ {
+  "label": "Show Mortgage · History",
+  "flags": "tap",
+  "at": [
+   360,
+   983
+  ]
+ },
+ {
+  "label": "Mortgage · History",
+  "at": [
+   328,
+   983
+  ]
+ },
+ {
+  "label": "Bank behaviour",
+  "at": [
+   360,
+   1184
+  ]
+ },
+ {
+  "label": "Home loans · All products",
+  "at": [
+   360,
+   1252
+  ]
+ },
+ {
+  "label": "RBA rises",
+  "at": [
+   93,
+   1316
+  ]
+ },
+ {
+  "label": "Insufficient history",
+  "at": [
+   360,
+   1360
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap,sel",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "sel",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]
