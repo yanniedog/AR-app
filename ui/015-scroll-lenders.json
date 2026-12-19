@@ -1,0 +1,454 @@
+[
+ {
+  "label": "",
+  "flags": "tap",
+  "at": [
+   360,
+   800
+  ]
+ },
+ {
+  "label": "Temporary filters",
+  "at": [
+   300,
+   224
+  ]
+ },
+ {
+  "label": "Close Temporary filters",
+  "flags": "tap",
+  "at": [
+   640,
+   224
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   859
+  ]
+ },
+ {
+  "label": "Loan purpose",
+  "at": [
+   360,
+   166
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   224
+  ]
+ },
+ {
+  "label": "Investor",
+  "flags": "tap",
+  "at": [
+   106,
+   224
+  ]
+ },
+ {
+  "label": "Investor",
+  "at": [
+   106,
+   209
+  ]
+ },
+ {
+  "label": "Owner occupied",
+  "flags": "tap",
+  "at": [
+   321,
+   224
+  ]
+ },
+ {
+  "label": "Owner occupied",
+  "at": [
+   321,
+   209
+  ]
+ },
+ {
+  "label": "Rate type",
+  "at": [
+   360,
+   268
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   326
+  ]
+ },
+ {
+  "label": "Fixed",
+  "flags": "tap",
+  "at": [
+   90,
+   326
+  ]
+ },
+ {
+  "label": "Fixed",
+  "at": [
+   90,
+   314
+  ]
+ },
+ {
+  "label": "Variable",
+  "flags": "tap",
+  "at": [
+   238,
+   326
+  ]
+ },
+ {
+  "label": "Variable",
+  "at": [
+   238,
+   314
+  ]
+ },
+ {
+  "label": "Fixed · bundle",
+  "flags": "tap",
+  "at": [
+   439,
+   326
+  ]
+ },
+ {
+  "label": "Fixed · bundle",
+  "at": [
+   439,
+   314
+  ]
+ },
+ {
+  "label": "Variable · bundle",
+  "flags": "tap",
+  "at": [
+   627,
+   326
+  ]
+ },
+ {
+  "label": "Variable · bundle",
+  "at": [
+   639,
+   314
+  ]
+ },
+ {
+  "label": "Repayment",
+  "at": [
+   360,
+   430
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   518
+  ]
+ },
+ {
+  "label": "Principal & interest",
+  "flags": "tap",
+  "at": [
+   173,
+   518
+  ]
+ },
+ {
+  "label": "Principal & interest",
+  "at": [
+   173,
+   518
+  ]
+ },
+ {
+  "label": "Interest only",
+  "flags": "tap",
+  "at": [
+   429,
+   518
+  ]
+ },
+ {
+  "label": "Interest only",
+  "at": [
+   429,
+   518
+  ]
+ },
+ {
+  "label": "Account features",
+  "at": [
+   360,
+   634
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   722
+  ]
+ },
+ {
+  "label": "Bill payment",
+  "flags": "tap",
+  "at": [
+   133,
+   722
+  ]
+ },
+ {
+  "label": "Bill payment",
+  "at": [
+   133,
+   722
+  ]
+ },
+ {
+  "label": "Card access",
+  "flags": "tap",
+  "at": [
+   350,
+   722
+  ]
+ },
+ {
+  "label": "Card access",
+  "at": [
+   350,
+   722
+  ]
+ },
+ {
+  "label": "Digital banking",
+  "flags": "tap",
+  "at": [
+   577,
+   722
+  ]
+ },
+ {
+  "label": "Digital banking",
+  "at": [
+   582,
+   722
+  ]
+ },
+ {
+  "label": "Early / extra repayments",
+  "flags": "tap",
+  "at": [
+   701,
+   722
+  ]
+ },
+ {
+  "label": "Eligibility",
+  "at": [
+   360,
+   838
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   926
+  ]
+ },
+ {
+  "label": "Business applicants",
+  "flags": "tap",
+  "at": [
+   180,
+   926
+  ]
+ },
+ {
+  "label": "Business applicants",
+  "at": [
+   180,
+   926
+  ]
+ },
+ {
+  "label": "Employment status",
+  "flags": "tap",
+  "at": [
+   487,
+   926
+  ]
+ },
+ {
+  "label": "Employment status",
+  "at": [
+   487,
+   926
+  ]
+ },
+ {
+  "label": "Individual applicants",
+  "flags": "tap",
+  "at": [
+   668,
+   926
+  ]
+ },
+ {
+  "label": "Individual applicants",
+  "at": [
+   680,
+   926
+  ]
+ },
+ {
+  "label": "Show Published details",
+  "flags": "tap",
+  "at": [
+   360,
+   1119
+  ]
+ },
+ {
+  "label": "Published details",
+  "at": [
+   328,
+   1119
+  ]
+ },
+ {
+  "label": "Lenders",
+  "at": [
+   360,
+   1283
+  ]
+ },
+ {
+  "label": "Search lenders",
+  "flags": "tap",
+  "at": [
+   386,
+   1381
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   1444
+  ]
+ },
+ {
+  "label": "360 MMS",
+  "flags": "tap",
+  "at": [
+   116,
+   1444
+  ]
+ },
+ {
+  "label": "360 MMS",
+  "at": [
+   116,
+   1459
+  ]
+ },
+ {
+  "label": "AAA Financial Corporation",
+  "flags": "tap",
+  "at": [
+   403,
+   1444
+  ]
+ },
+ {
+  "label": "AAA Financial Corporation",
+  "at": [
+   403,
+   1459
+  ]
+ },
+ {
+  "label": "Abacus Home Loans",
+  "flags": "tap",
+  "at": [
+   647,
+   1444
+  ]
+ },
+ {
+  "label": "Abacus Home Loans",
+  "at": [
+   659,
+   1459
+  ]
+ },
+ {
+  "label": "Show All 137 Lenders",
+  "flags": "tap",
+  "at": [
+   187,
+   1496
+  ]
+ },
+ {
+  "label": "Show All 137 Lenders",
+  "at": [
+   187,
+   1510
+  ]
+ },
+ {
+  "label": "Reset",
+  "flags": "tap",
+  "at": [
+   154,
+   1502
+  ]
+ },
+ {
+  "label": "Reset",
+  "at": [
+   154,
+   1503
+  ]
+ },
+ {
+  "label": "Show 3,980 rates",
+  "flags": "tap",
+  "at": [
+   494,
+   1502
+  ]
+ },
+ {
+  "label": "Show 3,980 rates",
+  "at": [
+   494,
+   1503
+  ]
+ }
+]
