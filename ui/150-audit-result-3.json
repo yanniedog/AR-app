@@ -1,0 +1,219 @@
+[
+ {
+  "label": "Navigate up",
+  "flags": "tap",
+  "at": [
+   56,
+   141
+  ]
+ },
+ {
+  "label": "App health audit",
+  "at": [
+   304,
+   141
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   640,
+   141
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   795
+  ]
+ },
+ {
+  "label": "HTTP attempts / destinations",
+  "at": [
+   360,
+   201
+  ]
+ },
+ {
+  "label": "2,279 / 2,443",
+  "at": [
+   360,
+   233
+  ]
+ },
+ {
+  "label": "HTTP verified",
+  "at": [
+   360,
+   313
+  ]
+ },
+ {
+  "label": "1,371",
+  "at": [
+   360,
+   361
+  ]
+ },
+ {
+  "label": "HTTP failed",
+  "at": [
+   360,
+   441
+  ]
+ },
+ {
+  "label": "12",
+  "at": [
+   360,
+   489
+  ]
+ },
+ {
+  "label": "HTTP unresolved",
+  "at": [
+   360,
+   569
+  ]
+ },
+ {
+  "label": "896",
+  "at": [
+   360,
+   617
+  ]
+ },
+ {
+  "label": "HTTP timeouts",
+  "at": [
+   360,
+   697
+  ]
+ },
+ {
+  "label": "46",
+  "at": [
+   360,
+   745
+  ]
+ },
+ {
+  "label": "HTTP restrictions",
+  "at": [
+   360,
+   825
+  ]
+ },
+ {
+  "label": "261",
+  "at": [
+   360,
+   873
+  ]
+ },
+ {
+  "label": "HTTP redirects",
+  "at": [
+   360,
+   953
+  ]
+ },
+ {
+  "label": "588",
+  "at": [
+   360,
+   1001
+  ]
+ },
+ {
+  "label": "Rejected addresses",
+  "at": [
+   360,
+   1081
+  ]
+ },
+ {
+  "label": "164",
+  "at": [
+   360,
+   1129
+  ]
+ },
+ {
+  "label": "HTTP not attempted",
+  "at": [
+   360,
+   1209
+  ]
+ },
+ {
+  "label": "164",
+  "at": [
+   360,
+   1257
+  ]
+ },
+ {
+  "label": "HTTP attempt evidence missing",
+  "at": [
+   360,
+   1337
+  ]
+ },
+ {
+  "label": "0",
+  "at": [
+   360,
+   1379
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap,sel",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "sel",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]

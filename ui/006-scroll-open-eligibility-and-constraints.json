@@ -1,0 +1,285 @@
+[
+ {
+  "label": "Navigate up",
+  "flags": "tap",
+  "at": [
+   56,
+   141
+  ]
+ },
+ {
+  "label": "CLASSIC HOME LOAN VARIABLE 60-80 LVR PI",
+  "at": [
+   318,
+   142
+  ]
+ },
+ {
+  "label": "Share",
+  "flags": "tap",
+  "at": [
+   540,
+   141
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   640,
+   141
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   795
+  ]
+ },
+ {
+  "label": "Open document",
+  "flags": "tap",
+  "at": [
+   210,
+   246
+  ]
+ },
+ {
+  "label": "Open document",
+  "at": [
+   236,
+   246
+  ]
+ },
+ {
+  "label": "Show checks",
+  "flags": "tap",
+  "at": [
+   530,
+   246
+  ]
+ },
+ {
+  "label": "Show checks",
+  "at": [
+   530,
+   247
+  ]
+ },
+ {
+  "label": "Terms and conditions",
+  "at": [
+   360,
+   343
+  ]
+ },
+ {
+  "label": "terms-and-conditions",
+  "at": [
+   360,
+   395
+  ]
+ },
+ {
+  "label": "Specificity unknown · Unverified",
+  "at": [
+   360,
+   443
+  ]
+ },
+ {
+  "label": "Open document",
+  "flags": "tap",
+  "at": [
+   210,
+   521
+  ]
+ },
+ {
+  "label": "Open document",
+  "at": [
+   236,
+   521
+  ]
+ },
+ {
+  "label": "Show checks",
+  "flags": "tap",
+  "at": [
+   530,
+   521
+  ]
+ },
+ {
+  "label": "Show checks",
+  "at": [
+   530,
+   522
+  ]
+ },
+ {
+  "label": "Eligibility",
+  "at": [
+   360,
+   618
+  ]
+ },
+ {
+  "label": "how-to-apply",
+  "at": [
+   360,
+   670
+  ]
+ },
+ {
+  "label": "Specificity unknown · Unverified",
+  "at": [
+   360,
+   718
+  ]
+ },
+ {
+  "label": "Open document",
+  "flags": "tap",
+  "at": [
+   210,
+   796
+  ]
+ },
+ {
+  "label": "Open document",
+  "at": [
+   236,
+   796
+  ]
+ },
+ {
+  "label": "Show checks",
+  "flags": "tap",
+  "at": [
+   530,
+   796
+  ]
+ },
+ {
+  "label": "Show checks",
+  "at": [
+   530,
+   797
+  ]
+ },
+ {
+  "label": "Supporting document",
+  "at": [
+   360,
+   893
+  ]
+ },
+ {
+  "label": "interest-rates",
+  "at": [
+   360,
+   945
+  ]
+ },
+ {
+  "label": "Specificity unknown · Unverified",
+  "at": [
+   360,
+   993
+  ]
+ },
+ {
+  "label": "Open document",
+  "flags": "tap",
+  "at": [
+   210,
+   1071
+  ]
+ },
+ {
+  "label": "Open document",
+  "at": [
+   236,
+   1071
+  ]
+ },
+ {
+  "label": "Show checks",
+  "flags": "tap",
+  "at": [
+   530,
+   1071
+  ]
+ },
+ {
+  "label": "Show checks",
+  "at": [
+   530,
+   1072
+  ]
+ },
+ {
+  "label": "Negotiation summary",
+  "flags": "tap",
+  "at": [
+   360,
+   1282
+  ]
+ },
+ {
+  "label": "Negotiation summary",
+  "at": [
+   386,
+   1282
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap,sel",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "sel",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]
