@@ -914,33 +914,48 @@ console.log(JSON.stringify({ results, foreign: findNode(capture.close, { ...step
 
 it('keeps the Browse recovery timeout while reporting the confirmed destination from run 50461631137', () => {
   const capture = JSON.parse(fs.readFileSync(path.join(dir, 'testdata', '50461631137-browse-recovery.json'), 'utf8'));
+  const mortgage = JSON.parse(fs.readFileSync(path.join(dir, 'testdata', '50472250002-late-mortgage-filters.json'), 'utf8'));
   const script = JSON.parse(fs.readFileSync(path.join(dir, 'scripts', 'journeys.json'), 'utf8'));
   const step = script.find((action: {name: string}) => action.name === capture.step.name);
+  const mortgageStep = script.find((action: {name: string}) => action.name === mortgage.step.name);
   const code = `import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { Explorer } from ${JSON.stringify(driverUrl)};
+import { Explorer, backDestination } from ${JSON.stringify(driverUrl)};
 import { computeVerdict } from ${JSON.stringify(pathToFileURL(path.join(dir, 'session-verdict.mjs')).href)};
 import { reviewRun } from ${JSON.stringify(pathToFileURL(path.join(dir, 'ux-review.mjs')).href)};
-const [capture, step] = JSON.parse(process.argv[1]);
+const [capture, step, mortgage, mortgageStep] = JSON.parse(process.argv[1]);
 const explorer = Object.assign(Object.create(Explorer.prototype), { current: { nodes: capture.hierarchy.nodes } });
-await explorer.postconditions(step, capture.step);
+const unchanged = { ...capture.step };
+await explorer.postconditions(step, unchanged, undefined, undefined, backDestination(step, capture.hierarchy.nodes));
+await explorer.postconditions(step, capture.step, undefined, undefined, backDestination(step, capture.before.nodes));
 const report = { steps: [capture.step] };
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'explorer-late-destination-'));
 try {
   fs.mkdirSync(path.join(dir, 'ui'));
   fs.writeFileSync(path.join(dir, 'report.json'), JSON.stringify(report));
   fs.writeFileSync(path.join(dir, 'ui', capture.step.slug + '.nodes.json'), JSON.stringify(capture.hierarchy));
-  console.log(JSON.stringify({ verdict: computeVerdict(report), step: capture.step, review: await reviewRun(dir) }));
+  explorer.current = { nodes: mortgage.hierarchy.nodes };
+  await explorer.postconditions(mortgageStep, mortgage.step, undefined, undefined, backDestination(mortgageStep, mortgage.before.nodes));
+  console.log(JSON.stringify({
+    verdict: computeVerdict(report), step: capture.step, unchanged, review: await reviewRun(dir),
+    verdictWithLoading: computeVerdict({ steps: [mortgage.step] }),
+  }));
 } finally {
   fs.rmSync(dir, { recursive: true, force: true });
 }`;
-  const result = JSON.parse(execFileSync(process.execPath, ['--input-type=module', '-e', code, JSON.stringify([capture, step])], {encoding:'utf8'}));
+  const result = JSON.parse(execFileSync(process.execPath, ['--input-type=module', '-e', code, JSON.stringify([capture, step, mortgage, mortgageStep])], {encoding:'utf8'}));
   expect(result.step).toMatchObject({ settleTimedOut: true, destinationVerifiedAfterSettleTimeout: true });
+  expect(result.unchanged).not.toHaveProperty('destinationVerifiedAfterSettleTimeout');
   expect(result.verdict.outcome).toBe('fail');
   expect(result.verdict.findings).toContainEqual(expect.objectContaining({
     severity: 'fail', text: 'Settle budget exceeded on "follow browse rates recovery" · destination verified afterwards',
   }));
   expect(result.review.findings.some((finding: {check: string}) => finding.check === 'spinner-no-result')).toBe(false);
   expect(result.review.findings).toContainEqual(expect.objectContaining({ check: 'slow', severity: 'major' }));
+  expect(result.verdictWithLoading.outcome).toBe('fail');
+  expect(result.verdictWithLoading.findings).toEqual(expect.arrayContaining([
+    expect.objectContaining({ kind: 'stuck-spinner', severity: 'fail' }),
+    expect.objectContaining({ kind: 'late-destination', severity: 'friction' }),
+  ]));
 });
