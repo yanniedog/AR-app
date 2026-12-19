@@ -137,6 +137,29 @@ class RegisteredProducts(unittest.TestCase):
              'maximumValue': published['balance_max'], 'currency': 'USD'}]}
         self.assertEqual(matching_rates('TD', dict(published, currency='AUD'), [foreign], payment=False), [])
 
+    def test_expanded_sibling_band_pins_to_the_original_cdr_occurrence(self):
+        row = {'provider': 'Bank of Sydney', 'product_key': 'k', 'product_id': 'usd_term_deposit',
+               'category': 'TERM_DEPOSITS', 'rate_type': 'FIXED', 'term': 'P2M', 'rate': '0.0002',
+               'interest_payment': 'at_maturity', 'balance_min': '5000', 'balance_max': '49999',
+               'rate_index': 3, 'source_rate_index': 2}
+        band = [{'unitOfMeasure': 'DOLLAR', 'minimumValue': '50000', 'maximumValue': '99999'},
+                {'unitOfMeasure': 'DOLLAR', 'minimumValue': '5000', 'maximumValue': '49999'}]
+        entries = [
+            {'depositRateType': 'FIXED', 'additionalValue': 'P2M', 'applicationType': 'MATURITY',
+             'rate': '0.0002', 'tiers': band},
+            {'depositRateType': 'FIXED', 'additionalValue': 'P2M', 'applicationType': 'MATURITY',
+             'rate': '0.0009', 'tiers': band},
+        ]
+        body = json.dumps({'data': {'productId': 'usd_term_deposit', 'productCategory': 'TERM_DEPOSITS',
+                                    'depositRates': entries}}).encode()
+        digest = hashlib.sha256(body).hexdigest()
+        brands = {'bank of sydney': [{'productBaseUri': 'https://bank.example'}]}
+        with patch('rate_sources.fetch', return_value=body):
+            pinned = bank_receipt(('TD', [row]), brands, digest, bound_tiers={('deposit', 2)})
+            published_index = bank_receipt(('TD', [row]), brands, digest, bound_tiers={('deposit', 3)})
+        self.assertEqual(pinned['counts'], {'value_absent': 1})
+        self.assertEqual(published_index['counts'], {'value_present': 1})
+
 
     def test_equal_reported_update_times_do_not_identify_the_source_response(self):
         catalogue = importlib.import_module('deposit-catalogue')

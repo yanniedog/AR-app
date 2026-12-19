@@ -277,6 +277,12 @@ def same_deposit_band(item, entry):
     return matched == 1
 
 
+def published_source_tier(row):
+    """CDR array position for a published row, including an expanded sibling band."""
+    value = row.get('source_rate_index', row.get('rate_index'))
+    return value if type(value) is int and value > 0 else None
+
+
 def currency_compatible(item, entry):
     # An omitted bank currency permits a price comparison only. The receipt
     # keeps the financial scope unverified until currency is corroborated.
@@ -429,9 +435,9 @@ def bank_receipt(job, brands, source_digest=None, details_sha=None, disclosures=
             # cannot identify a tier across editions. A match proves value presence only.
             # The cadence is checked separately so a rate paid on another cadence is not reported as absent.
             scope = matching_rates(section, item, entries, payment=False, product_term_months=product_term)
-            tier = item.get('rate_index')
+            tier = published_source_tier(item)
             family = 'lending' if section == 'Mortgage' else 'deposit'
-            if (observed_sha == source_digest and bound_tiers and (family, tier) in bound_tiers):
+            if (observed_sha == source_digest and bound_tiers and tier and (family, tier) in bound_tiers):
                 # A condition entry pins this released tier to an array element
                 # in these exact bank bytes. Another offer cannot supply its value.
                 scope = [(i, entry) for i, entry in scope if i == tier - 1]
