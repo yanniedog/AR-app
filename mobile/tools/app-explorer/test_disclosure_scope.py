@@ -218,10 +218,10 @@ class DepositBindingTests(unittest.TestCase):
         for orphan in (dict(offerTerms=terms), dict(offerEvidenceStatus="retained_source_unavailable")):
             self.assertEqual(bindings(orphan, digest, self.product, digest), (None, {}))
 
-    def bank(self, detail, *, wire=None, copies=1):
+    def bank(self, detail, *, wire=None, copies=1, rows=None):
         from rate_evidence import bank_checks
         row = dict(self.row, category=self.product["productCategory"])
-        catalog = {("TD", row["product_key"]): [row] * copies}
+        catalog = {("TD", row["product_key"]): rows if rows is not None else [row] * copies}
         details = {"schema_version": 1, "products": {row["product_key"]: detail}}
         with (patch("rate_evidence.edition", return_value=(details, {"sha256": "c" * 64})),
               patch("rate_evidence.fetch", return_value=b'{"data":[]}'),
@@ -238,6 +238,42 @@ class DepositBindingTests(unittest.TestCase):
             self.assertEqual(result["offerComparison"], "matches")
             self.assertEqual(result["tierObservations"][0]["rateSourcePointer"], "/data/depositRates/0")
             self.assertEqual(result["detailsSha256"], "c" * 64)
+
+    def test_expanded_sibling_band_resolves_pointer_from_source_rate_index(self):
+        base = dict(self.row, category=self.product["productCategory"])
+        larger_index = len(self.product["depositRates"]) + 1
+        for evidence in (self.explicit, self.packed):
+            for published_index in (2, larger_index):
+                with self.subTest(version=evidence["schemaVersion"], rate_index=published_index):
+                    row = dict(base, rate_index=published_index, source_rate_index=1)
+                    result = self.bank({"offerEvidence": evidence}, rows=[row])
+                    self.assertEqual(result["state"], "read")
+                    self.assertEqual(result["sourceComparison"], "same_bytes")
+                    self.assertEqual(result["offerComparison"], "matches")
+                    self.assertEqual(result["tierObservations"][0]["tier"], 1)
+                    self.assertEqual(result["tierObservations"][0]["rateSourcePointer"], "/data/depositRates/0")
+        siblings = [dict(base, rate_index=1, source_rate_index=1),
+                    dict(base, rate_index=2, source_rate_index=1)]
+        result = self.bank({"offerEvidence": self.explicit}, rows=siblings)
+        self.assertEqual(result["state"], "read")
+        self.assertEqual([obs["tier"] for obs in result["tierObservations"]], [1, 1])
+        self.assertEqual([obs["rateSourcePointer"] for obs in result["tierObservations"]],
+                         ["/data/depositRates/0", "/data/depositRates/0"])
+        self.assertEqual(self.bank({"offerEvidence": self.explicit},
+                                   rows=[siblings[0], dict(siblings[0])])["state"], "published_offer_invalid")
+        for invalid in (None, 0, -1, True):
+            self.assertEqual(self.bank({"offerEvidence": self.explicit},
+                                       rows=[dict(base, rate_index=2, source_rate_index=invalid)])["state"],
+                             "published_offer_invalid")
+        # Scope binding pins to source_rate_index=1, not published rate_index=2.
+        second = self.product["depositRates"][1]
+        shifted = dict(base, rate_index=2, source_rate_index=1, rate=second["rate"],
+                       term=second["additionalValue"])
+        scoped = self.bank({"offerEvidence": self.explicit}, rows=[shifted])
+        self.assertEqual(scoped["state"], "read")
+        self.assertEqual(scoped["tierObservations"][0]["tier"], 1)
+        self.assertEqual(scoped["tierObservations"][0]["rateSourcePointer"], "/data/depositRates/0")
+        self.assertEqual(scoped["tierObservations"][0]["cdrState"], "unmatched_scope")
 
     def test_invalid_offer_or_duplicate_index_never_falls_back_to_matching_terms(self):
         unavailable = dict(offerEvidenceStatus="retained_source_unavailable", rateConditions=self.conditions)
@@ -272,6 +308,32 @@ class DepositBindingTests(unittest.TestCase):
             {"pointer": "/data/depositRates/2/tiers", "reason": "invalid_tier_list"}])
         self.assertNotIn("counts", result)
 
+    def test_bank_band_validation_handles_signed_bounds_and_rejects_non_finite_values(self):
+        from rate_sources import _bank_band_errors
+        def dollar(low, high):
+            return {"tiers": [{"unitOfMeasure": "DOLLAR", "minimumValue": low, "maximumValue": high}]}
+
+        entries = [
+            dollar("-10", "-20"),
+            dollar(-10, -20),
+            dollar("10", "-5"),
+            dollar("-20", "-10"),
+            dollar(-20, -10),
+            dollar(True, False),
+            dollar("NaN", "-1"),
+            dollar("Infinity", "-Infinity"),
+            dollar(float("inf"), float("-inf")),
+            dollar(float("nan"), 0),
+        ]
+        self.assertEqual(list(_bank_band_errors(entries)), [
+            {"pointer": "/data/depositRates/0/tiers/0", "reason": "maximum_below_minimum",
+             "minimum": "-10", "maximum": "-20"},
+            {"pointer": "/data/depositRates/1/tiers/0", "reason": "maximum_below_minimum",
+             "minimum": "-10", "maximum": "-20"},
+            {"pointer": "/data/depositRates/2/tiers/0", "reason": "maximum_below_minimum",
+             "minimum": "10", "maximum": "-5"},
+        ])
+
     def test_a_true_null_tier_list_preserves_only_verified_sibling_pointers(self):
         rates = self.product["depositRates"]
         rates[1]["tiers"] = None
@@ -297,6 +359,16 @@ class DepositBindingTests(unittest.TestCase):
         self.assertNotIn("verifiedSiblingPointers", self.bank(detail, wire=wire, copies=2))
         self.row["rate_index"] = 2
         self.assertNotIn("verifiedSiblingPointers", self.bank(detail, wire=wire))
+        self.row["source_rate_index"] = 1
+        self.assertEqual(self.bank(detail, wire=wire)["verifiedSiblingPointers"], ["/data/depositRates/0"])
+        self.assertEqual(
+            self.bank(detail, wire=wire, rows=[
+                dict(self.row, category=self.product["productCategory"], rate_index=2, source_rate_index=1),
+                dict(self.row, category=self.product["productCategory"], rate_index=3, source_rate_index=1),
+            ])["verifiedSiblingPointers"],
+            ["/data/depositRates/0"],
+        )
+        del self.row["source_rate_index"]
         self.row["rate_index"] = 1
         terms["values"][1][1] = []
         self.assertNotIn("verifiedSiblingPointers", self.bank(detail, wire=wire))

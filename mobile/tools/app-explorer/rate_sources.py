@@ -9,7 +9,7 @@ import re
 import subprocess
 import time
 from collections import defaultdict
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 from urllib.parse import quote, urlsplit
 
 from tcu_disclosures import compare_tier
@@ -387,6 +387,19 @@ def source_tier_set(indices, known, sets):
     return known[key]
 
 
+def _signed_number(value):
+    if isinstance(value, bool) or not isinstance(value, (int, float, Decimal, str)):
+        return None
+    text = value.strip() if isinstance(value, str) else str(value)
+    if not re.fullmatch(r'[+-]?[0-9]+(?:\.[0-9]+)?(?:[eE][+-]?[0-9]{1,4})?', text):
+        return None
+    try:
+        parsed = Decimal(text)
+    except InvalidOperation:
+        return None
+    return parsed if parsed.is_finite() else None
+
+
 def _bank_band_errors(entries):
     """Report the bank's own limits, independent of any app-to-source join."""
     for i, entry in enumerate(entries):
@@ -398,7 +411,7 @@ def _bank_band_errors(entries):
         for j, tier in enumerate(tiers):
             if not isinstance(tier, dict) or tier.get('unitOfMeasure') != 'DOLLAR':
                 continue
-            low, high = number(tier.get('minimumValue')), number(tier.get('maximumValue'))
+            low, high = _signed_number(tier.get('minimumValue')), _signed_number(tier.get('maximumValue'))
             if low is not None and high is not None and high < low:
                 yield dict(pointer=f'{path}/{j}', reason='maximum_below_minimum',
                            minimum=str(low), maximum=str(high))
@@ -410,12 +423,14 @@ def _deposit_occurrences(detail, body, digest, published, rows, *, trace_null_ti
     data = json.loads(body, parse_float=Decimal)['data']
     expected, receipts = bindings(detail, published_source_digest(detail), data, digest,
                                   trace_null_tiers=trace_null_tiers)
-    indexes = [row.get('rate_index') for row in rows]
-    if (not receipts or any(type(i) is not int or i not in receipts for i in indexes)
-            or len(set(indexes)) != len(indexes)):
+    published_indexes = [row.get('rate_index') for row in rows]
+    indexes = [published_source_tier(row) for row in rows]
+    if (not receipts or any(type(i) is not int or i <= 0 for i in published_indexes)
+            or len(set(published_indexes)) != len(published_indexes)
+            or any(i not in receipts for i in indexes)):
         return 'invalid', {}
     if trace_null_tiers:
-        return 'invalid', {i: receipts[i]['rateSourcePointer'] for i in indexes
+        return 'invalid', {i: receipts[i]['rateSourcePointer'] for i in dict.fromkeys(indexes)
                            if receipts[i]['state'] == 'sibling_position_only'}
     if expected != published:
         return 'invalid', {}
@@ -423,7 +438,7 @@ def _deposit_occurrences(detail, body, digest, published, rows, *, trace_null_ti
         return 'unverified', {}
     if any(proof['state'] != 'matches' for proof in receipts.values()):
         return 'differs', {}
-    return 'matches', {i: receipts[i]['rateSourcePointer'] for i in indexes}
+    return 'matches', {i: receipts[i]['rateSourcePointer'] for i in dict.fromkeys(indexes)}
 
 
 def bank_receipt(job, brands, source_digest=None, details_sha=None, disclosures=None, bound_tiers=None, *,
