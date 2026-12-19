@@ -90,7 +90,11 @@ export function computeVerdict(report, baseline) {
       add(launchRecovered ? 'friction' : 'fail', 'stuck-spinner', s, `${loadingWindow(s)} on "${s.name}"`);
     } else if (s.loadingUnverifiedMs >= t.stuckSpinnerMs) {
       add(launchRecovered ? 'friction' : 'fail', 'spinner-evidence-gap', s, `Could not verify that the spinner cleared within ${ms(t.stuckSpinnerMs)} on "${s.name}" because the UI hierarchy was unavailable`);
-    } else if (s.settleTimedOut && !s.error) add('fail', 'never-settled', s, `Screen never settled on "${s.name}"`);
+    } else if (s.settleTimedOut && !s.error) {
+      add('fail', 'never-settled', s, s.destinationVerifiedAfterSettleTimeout
+        ? `Settle budget exceeded on "${s.name}" · destination verified afterwards`
+        : `Screen never settled on "${s.name}"`);
+    }
     if (s.blank) add('fail', 'blank-screen', s, `Blank screen after "${s.name}"`);
     if ((s.visible || []).some(v => /Data unavailable/.test(v))) add('fail', 'data-unavailable', s, `Data unavailable on "${s.name}"`);
     const empty = emptyMs(s);
