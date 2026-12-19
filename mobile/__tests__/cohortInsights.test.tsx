@@ -79,11 +79,20 @@ test('a provider with many price rows cannot dominate the bank-weighted median',
   try {
     act(() => tree.root.findAllByType(TouchTarget).find((n: any) => n.props.accessibilityRole === 'button' &&
       n.props.accessibilityLabel.includes('2 banks')).props.onPress());
-    expect(JSON.stringify(tree.toJSON())).toContain('200.00');
+    expect(result.foreign).toBe(1);
+    const rendered = JSON.stringify(tree.toJSON());
+    expect(rendered).toContain('200.00');
+    expect(rendered).toContain('Not grouped · 1');
+    expect(rendered).toContain('Excluded · Currency · 1');
     const markers = () => ['byBank', 'byOffer'].map(basis =>
       StyleSheet.flatten(tree.root.findByProps({ testID: 'cohort-marker-' + basis }).props.style).left);
     const positions = markers();
-    expect(parseFloat(positions[0])).toBeGreaterThan(parseFloat(positions[1]));
+    // Fixture shared axis across all bands: low = 0.02 (P1Y/P12M A), high = 0.09 (P90D D).
+    const expectedAt = (value: number) => ((value - 0.02) * 100) / (0.09 - 0.02);
+    expect(positions[0]).toMatch(/%$/);
+    expect(positions[1]).toMatch(/%$/);
+    expect(parseFloat(positions[0])).toBeCloseTo(expectedAt(0.04), 6);
+    expect(parseFloat(positions[1])).toBeCloseTo(expectedAt(0.02), 6);
     const switches = () => tree.root.findAllByType(SegmentedControl);
     act(() => switches()[1].props.onChange('byOffer'));
     expect(switches()[1].props.value).toBe('byOffer');
@@ -266,12 +275,19 @@ test('the repeating bank count is per calendar day with missing observations pre
     const card = StyleSheet.flatten(tree.root.findByProps({ testID: 'market-calendar' }).props.style);
     const strip = StyleSheet.flatten(tree.root.findByType(ScrollView).props.style);
     const width = 360 - 2 * (16 + card.marginHorizontal + card.paddingHorizontal + strip.marginHorizontal);
-    const days = targets.filter((target: any) => !target.props.testID);
+    const dayButtons = () => tree.root.findAllByType(TouchTarget).filter((target: any) => !target.props.testID);
+    const days = dayButtons();
     expect(days).toHaveLength(7);
     expect(days.every((target: any) => target.props.style.minWidth >= 48)).toBe(true);
     expect(days.reduce((total: number, target: any) => total + target.props.style.minWidth, 0)).toBeLessThanOrEqual(width);
-    act(() => days[0].props.onPress());
-    expect(JSON.stringify(tree.toJSON())).toContain('9 Dec 2026');
+    expect(days[0].props.accessibilityState.selected).toBe(false);
+    expect(days[6].props.accessibilityState.selected).toBe(true);
+    act(() => dayButtons()[0].props.onPress());
+    expect(dayButtons()[0].props.accessibilityState.selected).toBe(true);
+    expect(dayButtons()[6].props.accessibilityState.selected).toBe(false);
+    expect(dayButtons()[0].props.accessibilityLabel).toContain('10 Dec 2026');
+    expect(tree.root.findByProps({ accessibilityLiveRegion: 'polite' }).props.children)
+      .toBe(dayButtons()[0].props.accessibilityLabel);
     for (const target of weekTargets) expect(target.props.contentStyle.alignItems).toBe('stretch');
     expect(targets.at(-1).props.contentStyle.alignItems).toBe('center');
   } finally { act(() => tree.unmount()); }

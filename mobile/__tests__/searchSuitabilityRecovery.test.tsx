@@ -735,6 +735,29 @@ test('unlisted drafts coalesce a pending load, retry failure once and expose man
   } finally { act(() => tree.unmount()); jest.useRealTimers(); }
 });
 
+test('unlisted retry defers when another details load starts before React commits detailsLoading', async () => {
+  jest.useFakeTimers();
+  mockParams = { section: 'Savings' };
+  mockState.details = null;
+  mockState.detailsLoading = false;
+  let tree: any;
+  await act(async () => { tree = TestRenderer.create(<Search />); });
+  try {
+    const sheet = openUnlistedDraft(tree);
+    mockEnsureDetails.mockClear();
+    // Simulate a concurrent load claiming store detailsLoading before React re-renders.
+    mockState.detailsLoading = true;
+    act(() => jest.advanceTimersByTime(500));
+    expect(mockEnsureDetails).not.toHaveBeenCalled();
+    expect(sheet().optionsPending).toBe(true);
+    // Simulate the concurrent load settling without committing true to React.
+    mockState.detailsLoading = false;
+    act(() => jest.advanceTimersByTime(500));
+    expect(mockEnsureDetails).toHaveBeenCalledTimes(1);
+    expect(mockEnsureDetails).toHaveBeenCalledWith({ forProductView: true, force: true });
+  } finally { act(() => tree.unmount()); jest.useRealTimers(); }
+});
+
 test('unlisted entries stay verified product identities without fabricated rates or description UI', () => {
   mockState.prefs.includeNonStandard = true;
   mockState.details.products['unlisted-key'] = { description: 'Unique provider marketing sentence', displayIdentity: { name: 'Verified Name', provider: 'Recorded Bank' } };

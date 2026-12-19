@@ -15,6 +15,7 @@ interface FacetSnapshot {
   rows: RateRow[]; details: Record<string, ProductDetail> | null | undefined;
   section: SectionKey; revision: number; mandatoryRevision: number; attempt: number;
   options: SearchFilterOptions | null; error: UiCopy | null;
+  groupsOnly?: boolean;
   primary?: Pick<SearchFilterOptions, 'groups' | 'providers'>;
 }
 const reusable: FacetSnapshot[] = [];
@@ -87,14 +88,15 @@ export function useSearchFilterOptions(
           setSnapshot(value);
         }
       }).catch(error => {
-        if (!stale() && !groupsOnly) {
+        if (!stale()) {
           debugLog.error('searchFilterOptions', error instanceof Error ? error.message : String(error));
-          setSnapshot({ rows, details, section, revision, mandatoryRevision, attempt, options: null, error: uiJoin('Filter', ' · ', 'Unavailable') });
+          setSnapshot({ rows, details, section, revision, mandatoryRevision, attempt,
+            options: null, error: uiJoin('Filter', ' · ', 'Unavailable'), groupsOnly });
         }
       });
     });
     return () => { cancelled = true; cancelNavigation(); };
   }, [rows, details, section, revision, mandatoryRevision, attempt, enabled, ready, groupsOnly]);
-  return { ready, options: ready ? snapshot.options! : primary,
-    error: groupsOnly ? null : snapshot?.error ?? null, retry };
+  const error = snapshot && (snapshot.groupsOnly ?? false) === groupsOnly ? snapshot.error : null;
+  return { ready, options: ready ? snapshot.options! : primary, error, retry };
 }

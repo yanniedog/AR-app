@@ -160,6 +160,7 @@ export function CohortPlot(props: DistributionInputs) {
     })}
     <Fact label="Median gap" result={uiJoin(uiNumber(delta, 2), ' ', 'bps')} />
     <AppText variant="tiny" color="textMuted">{uiJoin('Included rows', ' · ', uiCount(assigned), ' · ', 'Not grouped', ' · ', uiCount(excluded - foreign))}</AppText>
+    {foreign ? <AppText variant="tiny" color="textMuted">{uiJoin('Excluded', ' · ', 'Currency', ' · ', uiCount(foreign))}</AppText> : null}
     {section === 'TD' && mode === 'byBank'
       ? <SameBanks active={active} bands={all} overview={hasOverview && breadth === 'most'} /> : null}
   </View>;

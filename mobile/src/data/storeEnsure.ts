@@ -308,7 +308,6 @@ export function createEnsureActions(set: StoreSet, get: StoreGet) {
           logDegradation('warn', 'store.ensureFailed', { fn: 'ensureDetails', error: msg });
         } finally {
           if (myGeneration !== detailsEnsureGeneration) return;
-          set({ detailsLoading: false });
           const cur = get();
           const movedOn =
             cur.core?.run_date !== core.run_date ||
@@ -379,8 +378,9 @@ export function createEnsureActions(set: StoreSet, get: StoreGet) {
           (get().manifest?.files.details.sha256 ?? '') !== detailsSha ? 'superseded' : workOutcome);
         if (detailsWorkInFlight === work) detailsWorkInFlight = null;
         if (detailsEnsureInFlight === tracked) detailsEnsureInFlight = null;
-        if (reensureAfter && myGeneration === detailsEnsureGeneration) {
-          void get().ensureDetails(opts);
+        if (myGeneration === detailsEnsureGeneration) {
+          set({ detailsLoading: false });
+          if (reensureAfter) void get().ensureDetails(opts);
         }
       });
       detailsEnsureInFlight = tracked;

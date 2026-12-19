@@ -794,11 +794,19 @@ export default function RatesWorkspace() {
   useEffect(() => {
     if (!retryKey) { setRetriedCatalogue(null); return; }
     if (!retryPending || detailsLoading) return;
-    const timer = setTimeout(() => {
+    let active = true;
+    let timer: ReturnType<typeof setTimeout>;
+    const attempt = () => {
+      if (!active) return;
+      if (useStore.getState().detailsLoading) {
+        timer = setTimeout(attempt, 500);
+        return;
+      }
       setRetriedCatalogue(retryKey);
       void ensureDetails({ forProductView: true, force: true });
-    }, 500);
-    return () => clearTimeout(timer);
+    };
+    timer = setTimeout(attempt, 500);
+    return () => { active = false; clearTimeout(timer); };
   }, [retryKey, retryPending, detailsLoading, ensureDetails]);
   const unlistedUnavailable = !catalogueDetails && !detailsLoading && !retryPending;
   const retryCatalogue = () => { void ensureDetails({ forProductView: true, force: true, abandonInFlight: true }); };
