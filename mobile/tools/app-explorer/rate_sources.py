@@ -9,7 +9,7 @@ import re
 import subprocess
 import time
 from collections import defaultdict
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 from urllib.parse import quote, urlsplit
 
 from tcu_disclosures import compare_tier
@@ -387,10 +387,72 @@ def source_tier_set(indices, known, sets):
     return known[key]
 
 
-def bank_receipt(job, brands, source_digest=None, details_sha=None, disclosures=None, bound_tiers=None):
+def _signed_number(value):
+    if isinstance(value, bool) or not isinstance(value, (int, float, Decimal, str)):
+        return None
+    text = value.strip() if isinstance(value, str) else str(value)
+    if not re.fullmatch(r'[+-]?[0-9]+(?:\.[0-9]+)?(?:[eE][+-]?[0-9]{1,4})?', text):
+        return None
+    try:
+        parsed = Decimal(text)
+    except InvalidOperation:
+        return None
+    return parsed if parsed.is_finite() else None
+
+
+def _bank_band_errors(entries):
+    """Report the bank's own limits, independent of any app-to-source join."""
+    for i, entry in enumerate(entries):
+        tiers = entry.get('tiers', [])
+        path = f'/data/depositRates/{i}/tiers'
+        if not isinstance(tiers, list):
+            yield dict(pointer=path, reason='invalid_tier_list')
+            continue
+        for j, tier in enumerate(tiers):
+            if not isinstance(tier, dict) or tier.get('unitOfMeasure') != 'DOLLAR':
+                continue
+            low, high = _signed_number(tier.get('minimumValue')), _signed_number(tier.get('maximumValue'))
+            if low is not None and high is not None and high < low:
+                yield dict(pointer=f'{path}/{j}', reason='maximum_below_minimum',
+                           minimum=str(low), maximum=str(high))
+
+
+def _deposit_occurrences(detail, body, digest, published, rows, *, trace_null_tiers=False):
+    """The full offered schedule must agree before using any occurrence by position."""
+    from deposit_offer_evidence import bindings
+    data = json.loads(body, parse_float=Decimal)['data']
+    expected, receipts = bindings(detail, published_source_digest(detail), data, digest,
+                                  trace_null_tiers=trace_null_tiers)
+    published_indexes = [row.get('rate_index') for row in rows]
+    indexes = [published_source_tier(row) for row in rows]
+    if (not receipts or any(type(i) is not int or i <= 0 for i in published_indexes)
+            or len(set(published_indexes)) != len(published_indexes)
+            or any(i not in receipts for i in indexes)):
+        return 'invalid', {}
+    if trace_null_tiers:
+        return 'invalid', {i: receipts[i]['rateSourcePointer'] for i in dict.fromkeys(indexes)
+                           if receipts[i]['state'] == 'sibling_position_only'}
+    if expected != published:
+        return 'invalid', {}
+    if expected != digest:
+        return 'unverified', {}
+    if any(proof['state'] != 'matches' for proof in receipts.values()):
+        return 'differs', {}
+    return 'matches', {i: receipts[i]['rateSourcePointer'] for i in dict.fromkeys(indexes)}
+
+
+def bank_receipt(job, brands, source_digest=None, details_sha=None, disclosures=None, bound_tiers=None, *,
+                 offer_detail=None):
     section, rows = job
     row = rows[0]
     receipt = dict(section=section, provider=row['provider'], product=row['product_key'])
+    invalid = offer_detail is not None and not source_digest
+    if invalid:
+        unavailable = (offer_detail.get('offerEvidenceStatus') == 'retained_source_unavailable'
+                       and 'offerEvidence' not in offer_detail and 'offerTerms' not in offer_detail)
+        if unavailable:
+            return {**receipt, 'state': 'published_offer_unavailable', 'detailsSha256': details_sha}
+        receipt.update(offerComparison='invalid', detailsSha256=details_sha)
     root, error = registered_product_index(brands, row['provider'])
     try:
         if error == 'register_brand_unresolved' and source_digest:
@@ -423,6 +485,25 @@ def bank_receipt(job, brands, source_digest=None, details_sha=None, disclosures=
             return {**receipt, 'state': 'bank_response_unavailable', 'error': 'malformed rate array'}
         updated = product.get('lastUpdated')
         receipt.update(bankUpdated=updated, sourceField=field)
+        if field == 'depositRates':
+            issues = list(_bank_band_errors(entries))
+            if issues:
+                receipt['bankBandErrors'] = issues
+        if invalid:
+            if field == 'depositRates' and any(issue['reason'] == 'invalid_tier_list' for issue in issues):
+                _, siblings = _deposit_occurrences(offer_detail, body, observed_sha, source_digest, rows,
+                                                   trace_null_tiers=True)
+                if siblings:
+                    receipt.update(verifiedSiblingPointers=list(siblings.values()),
+                                   publishedSourceSha256=observed_sha, sourceComparison='same_bytes')
+            return {**receipt, 'state': 'published_offer_invalid'}
+        pointers = {}
+        if offer_detail is not None:
+            comparison, pointers = _deposit_occurrences(offer_detail, body, observed_sha, source_digest, rows)
+            receipt['offerComparison'] = comparison
+            if comparison in ('invalid', 'differs'):
+                return {**receipt, 'state': 'published_offer_' + comparison}
+            bound_tiers = {('deposit', index) for index in pointers}
         product_term = single_product_term_months(product, rows, entries) if section == 'TD' else None
         if product_term is not None:
             receipt['productTermEvidence'] = {'months': product_term, 'name': product['name'],
@@ -495,6 +576,7 @@ def bank_receipt(job, brands, source_digest=None, details_sha=None, disclosures=
                                                     x.get('applicationType'), x.get('applicationFrequency')] for i, x in scope]})
             observations.append({
                 'tier': tier, 'rateType': item.get('rate_type'), 'fraction': item['rate'], 'comparisonFraction': comparison,
+                **({'rateSourcePointer': pointers[tier]} if pointers else {}),
                 'term': item.get('term'), 'payment': item.get('interest_payment'), 'cdrState': cdr_state,
                 'scope': source_tier_set((i + 1 for i, _ in scope), known_sets, tier_sets),
                 'samePrice': source_tier_set((i + 1 for i, _ in priced_scope), known_sets, tier_sets),
@@ -506,7 +588,8 @@ def bank_receipt(job, brands, source_digest=None, details_sha=None, disclosures=
                 receipt['missingBalanceBands'] = gaps
         if counts != cdr_counts:
             receipt['cdrCounts'] = cdr_counts
-        return {**receipt, 'state': 'read', 'counts': counts, 'differences': differences,
+        product_state = 'source_revision_changed' if receipt.get('offerComparison') == 'unverified' else 'read'
+        return {**receipt, 'state': product_state, 'counts': counts, 'differences': differences,
                 'sourceTierRanges': tier_sets, 'tierObservations': observations}
-    except (ValueError, KeyError, TypeError, OSError, subprocess.TimeoutExpired) as error:
+    except (ValueError, ArithmeticError, KeyError, TypeError, OSError, subprocess.TimeoutExpired) as error:
         return {**receipt, 'state': 'bank_response_unavailable', 'error': str(error)[:220]}

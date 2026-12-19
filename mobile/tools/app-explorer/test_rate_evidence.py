@@ -106,6 +106,35 @@ class RegisteredProducts(unittest.TestCase):
             with self.subTest(controls=controls):
                 self.assertEqual(read(card, *controls)['state'], 'ambiguous_identity')
 
+    def test_short_people_first_monthly_card_binds_from_term_and_save_control(self):
+        from rate_evidence import catalog, checkpoint
+        provider = 'People First and Heritage Bank'
+        name = 'Term Deposit, ' + provider
+        monthly = dict(provider=provider, product_id='78e74a3d-0266-49ea-9aa7-cb406845da8d',
+                       product_name='Term Deposit', rate_index=11, term='P1Y', term_months='12',
+                       interest_payment='monthly', rate='0.057',
+                       product_key=f'{provider}|78e74a3d-0266-49ea-9aa7-cb406845da8d|TERM_DEPOSITS|Term Deposit')
+        sibling = dict(monthly, product_id='8f46d7ad-ed48-49a5-a13f-783d3f1102a5', term='P11M',
+                       term_months='11', interest_payment='unknown', rate='0.045', balance_min='1000',
+                       product_key=f'{provider}|8f46d7ad-ed48-49a5-a13f-783d3f1102a5|TERM_DEPOSITS|Term Deposit')
+        node = dict(pkg='com.eyex.australianrates', enabled=True, selected=False, clickable=True)
+        tab = dict(node, selected=True, desc='Term deposits', bounds=[0, 200, 100, 250])
+        container = dict(node, id='compact-product-row', clickable=False, desc='', bounds=[32, 1094, 688, 1238])
+        card = dict(node, id='rate-card-TD', bounds=[184, 1102, 584, 1229],
+                    desc=f'{name}, Rate 5.70%, 1 yr · Monthly, Tier #11, Advertised rate ↑ 62 bps · 10 Dec 2026, '
+                         'Observed: 19 Dec 2026 · Partial, Freshness · Unknown')
+        save = dict(node, id='rate-save:People%20First%20and%20Heritage%20Bank%7C'
+                    '78e74a3d-0266-49ea-9aa7-cb406845da8d%7CTERM_DEPOSITS%7CTerm%20Deposit:11',
+                    desc=f'Save, {name}, Rate 5.70%', bounds=[592, 1118, 688, 1214])
+        sections = {section: {'rates': []} for section in ('Mortgage', 'Savings', 'TD')}
+        sections['TD']['rates'] = [monthly, sibling]
+        index, _ = catalog({'sections': sections})
+        row = checkpoint(dict(nodes=[tab, container, card, save], size=[720, 1600]),
+                         dict(name='verify term deposit rates', slug='td'), 'TD', 'Term deposits',
+                         index, True)['rows'][0]
+        self.assertEqual((row['product'], row['tier'], row['state']), (monthly['product_key'], 11, 'matched'))
+        self.assertEqual(row['movement']['bps'], 62)
+
     def test_real_bank_of_sydney_multi_band_gbp_terms(self):
         from rate_sources import missing_whole_balance_bands
         sample = json.loads((Path(__file__).parent / 'testdata' / '48959380715-gbp-bands.json').read_text())

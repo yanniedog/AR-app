@@ -1,13 +1,17 @@
 """Exact original terms and one-payment equivalence for released deposit audits."""
+import hashlib
 import importlib
 import json
 from pathlib import Path
 import unittest
 from unittest.mock import patch
 from subprocess import CompletedProcess
+from urllib.parse import quote
 
 from deposit_offer_evidence import bindings, decode
 from cdr_rate_terms import payment_identity, payment_state
+from native_td_identity import exact_save_target
+from rate_evidence import catalog, checkpoint
 
 inventory = importlib.import_module("deposit-inventory")
 
@@ -214,6 +218,164 @@ class DepositBindingTests(unittest.TestCase):
         for orphan in (dict(offerTerms=terms), dict(offerEvidenceStatus="retained_source_unavailable")):
             self.assertEqual(bindings(orphan, digest, self.product, digest), (None, {}))
 
+    def bank(self, detail, *, wire=None, copies=1, rows=None):
+        from rate_evidence import bank_checks
+        row = dict(self.row, category=self.product["productCategory"])
+        catalog = {("TD", row["product_key"]): rows if rows is not None else [row] * copies}
+        details = {"schema_version": 1, "products": {row["product_key"]: detail}}
+        with (patch("rate_evidence.edition", return_value=(details, {"sha256": "c" * 64})),
+              patch("rate_evidence.fetch", return_value=b'{"data":[]}'),
+              patch("rate_evidence.financial_brands", return_value={}),
+              patch("rate_sources.registered_product_index", return_value=("https://example.org", None)),
+              patch("rate_sources.fetch", return_value=wire or self.wire)):
+            receipt, = bank_checks(catalog, set(), "2026-09-15", {})
+        return receipt
+
+    def test_sample_uses_the_original_offer_without_any_condition_rows(self):
+        for evidence in (self.explicit, self.packed):
+            result = self.bank({"offerEvidence": evidence})
+            self.assertEqual(result["sourceComparison"], "same_bytes")
+            self.assertEqual(result["offerComparison"], "matches")
+            self.assertEqual(result["tierObservations"][0]["rateSourcePointer"], "/data/depositRates/0")
+            self.assertEqual(result["detailsSha256"], "c" * 64)
+
+    def test_expanded_sibling_band_resolves_pointer_from_source_rate_index(self):
+        base = dict(self.row, category=self.product["productCategory"])
+        larger_index = len(self.product["depositRates"]) + 1
+        for evidence in (self.explicit, self.packed):
+            for published_index in (2, larger_index):
+                with self.subTest(version=evidence["schemaVersion"], rate_index=published_index):
+                    row = dict(base, rate_index=published_index, source_rate_index=1)
+                    result = self.bank({"offerEvidence": evidence}, rows=[row])
+                    self.assertEqual(result["state"], "read")
+                    self.assertEqual(result["sourceComparison"], "same_bytes")
+                    self.assertEqual(result["offerComparison"], "matches")
+                    self.assertEqual(result["tierObservations"][0]["tier"], 1)
+                    self.assertEqual(result["tierObservations"][0]["rateSourcePointer"], "/data/depositRates/0")
+        siblings = [dict(base, rate_index=1, source_rate_index=1),
+                    dict(base, rate_index=2, source_rate_index=1)]
+        result = self.bank({"offerEvidence": self.explicit}, rows=siblings)
+        self.assertEqual(result["state"], "read")
+        self.assertEqual([obs["tier"] for obs in result["tierObservations"]], [1, 1])
+        self.assertEqual([obs["rateSourcePointer"] for obs in result["tierObservations"]],
+                         ["/data/depositRates/0", "/data/depositRates/0"])
+        self.assertEqual(self.bank({"offerEvidence": self.explicit},
+                                   rows=[siblings[0], dict(siblings[0])])["state"], "published_offer_invalid")
+        for invalid in (None, 0, -1, True):
+            self.assertEqual(self.bank({"offerEvidence": self.explicit},
+                                       rows=[dict(base, rate_index=2, source_rate_index=invalid)])["state"],
+                             "published_offer_invalid")
+        # Scope binding pins to source_rate_index=1, not published rate_index=2.
+        second = self.product["depositRates"][1]
+        shifted = dict(base, rate_index=2, source_rate_index=1, rate=second["rate"],
+                       term=second["additionalValue"])
+        scoped = self.bank({"offerEvidence": self.explicit}, rows=[shifted])
+        self.assertEqual(scoped["state"], "read")
+        self.assertEqual(scoped["tierObservations"][0]["tier"], 1)
+        self.assertEqual(scoped["tierObservations"][0]["rateSourcePointer"], "/data/depositRates/0")
+        self.assertEqual(scoped["tierObservations"][0]["cdrState"], "unmatched_scope")
+
+    def test_invalid_offer_or_duplicate_index_never_falls_back_to_matching_terms(self):
+        unavailable = dict(offerEvidenceStatus="retained_source_unavailable", rateConditions=self.conditions)
+        self.assertEqual(self.bank(unavailable)["state"], "published_offer_unavailable")
+        for detail in ({"offerTerms": {}}, {"offerEvidence": {**self.packed, "count": 0}},
+                       dict(unavailable, offerEvidence=self.explicit)):
+            self.assertEqual(self.bank(dict(detail, rateConditions=self.conditions))["state"], "published_offer_invalid")
+        self.assertEqual(self.bank({"offerEvidence": self.explicit}, copies=2)["state"], "published_offer_invalid")
+
+    def test_independent_sample_retains_changed_source_and_rejects_wrong_sibling(self):
+        changed = self.bank({"offerEvidence": self.packed}, wire=self.wire + b" ")
+        self.assertEqual((changed["sourceComparison"], changed["offerComparison"]), ("different_bytes", "unverified"))
+        self.assertNotEqual(changed["state"], "read")
+        self.assertNotIn("rateSourcePointer", changed["tierObservations"][0])
+        self.explicit["entries"][-1]["rate"] = "0"
+        wrong = self.bank({"offerEvidence": self.explicit})
+        self.assertEqual(wrong["state"], "published_offer_differs")
+        self.assertNotIn("tierObservations", wrong)
+
+    def test_reversed_bank_bounds_and_null_tiers_are_not_open_ended(self):
+        # The 18 December RSL Money index has both omitted and literal zero ceilings.
+        entries = self.product["depositRates"]
+        tier = {"minimumValue": "1000.00", "unitOfMeasure": "DOLLAR", "rateApplicationMethod": "WHOLE_BALANCE"}
+        entries[0]["tiers"] = [tier]
+        entries[1]["tiers"] = [dict(tier, maximumValue="0.00")]
+        entries[2]["tiers"] = None
+        result = self.bank({"offerTerms": {}}, wire=json.dumps({"data": self.product}).encode())
+        self.assertEqual(result["state"], "published_offer_invalid")
+        self.assertEqual(result["bankBandErrors"], [
+            {"pointer": "/data/depositRates/1/tiers/0", "reason": "maximum_below_minimum",
+             "minimum": "1000.00", "maximum": "0.00"},
+            {"pointer": "/data/depositRates/2/tiers", "reason": "invalid_tier_list"}])
+        self.assertNotIn("counts", result)
+
+    def test_bank_band_validation_handles_signed_bounds_and_rejects_non_finite_values(self):
+        from rate_sources import _bank_band_errors
+        def dollar(low, high):
+            return {"tiers": [{"unitOfMeasure": "DOLLAR", "minimumValue": low, "maximumValue": high}]}
+
+        entries = [
+            dollar("-10", "-20"),
+            dollar(-10, -20),
+            dollar("10", "-5"),
+            dollar("-20", "-10"),
+            dollar(-20, -10),
+            dollar(True, False),
+            dollar("NaN", "-1"),
+            dollar("Infinity", "-Infinity"),
+            dollar(float("inf"), float("-inf")),
+            dollar(float("nan"), 0),
+        ]
+        self.assertEqual(list(_bank_band_errors(entries)), [
+            {"pointer": "/data/depositRates/0/tiers/0", "reason": "maximum_below_minimum",
+             "minimum": "-10", "maximum": "-20"},
+            {"pointer": "/data/depositRates/1/tiers/0", "reason": "maximum_below_minimum",
+             "minimum": "-10", "maximum": "-20"},
+            {"pointer": "/data/depositRates/2/tiers/0", "reason": "maximum_below_minimum",
+             "minimum": "10", "maximum": "-5"},
+        ])
+
+    def test_a_true_null_tier_list_preserves_only_verified_sibling_pointers(self):
+        rates = self.product["depositRates"]
+        rates[1]["tiers"] = None
+        wire = json.dumps({"data": self.product}).encode()
+        digest = hashlib.sha256(wire).hexdigest()
+        self.explicit["entries"][1]["tiers"] = None
+        self.explicit["sourceSha256"] = digest
+        terms = dict(schemaVersion=1, sourceSha256=digest, slots=list(range(len(rates))), values=[])
+        def conditions(row):
+            return {key: row[key] for key in ("applicabilityConditions",) if key in row}
+
+        for rate in rates:
+            rows = rate.get("tiers", [])
+            terms["values"].append([conditions(rate), None if rows is None else [conditions(t) for t in rows]])
+        detail = dict(offerEvidence=self.explicit, offerTerms=terms)
+        self.assertEqual(bindings(detail, None, self.product, digest), (None, {}))
+        result = self.bank(detail, wire=wire)
+        self.assertEqual(result["state"], "published_offer_invalid")
+        self.assertNotIn("counts", result)
+        self.assertEqual(result["verifiedSiblingPointers"], ["/data/depositRates/0"])
+        self.assertEqual((result["publishedSourceSha256"], result["sourceComparison"]), (digest, "same_bytes"))
+        self.assertNotIn("verifiedSiblingPointers", self.bank(detail, wire=wire + b" "))
+        self.assertNotIn("verifiedSiblingPointers", self.bank(detail, wire=wire, copies=2))
+        self.row["rate_index"] = 2
+        self.assertNotIn("verifiedSiblingPointers", self.bank(detail, wire=wire))
+        self.row["source_rate_index"] = 1
+        self.assertEqual(self.bank(detail, wire=wire)["verifiedSiblingPointers"], ["/data/depositRates/0"])
+        self.assertEqual(
+            self.bank(detail, wire=wire, rows=[
+                dict(self.row, category=self.product["productCategory"], rate_index=2, source_rate_index=1),
+                dict(self.row, category=self.product["productCategory"], rate_index=3, source_rate_index=1),
+            ])["verifiedSiblingPointers"],
+            ["/data/depositRates/0"],
+        )
+        del self.row["source_rate_index"]
+        self.row["rate_index"] = 1
+        terms["values"][1][1] = []
+        self.assertNotIn("verifiedSiblingPointers", self.bank(detail, wire=wire))
+        terms["values"][1][1] = None
+        self.explicit["entries"][1]["rate"] = "0.99"
+        self.assertNotIn("verifiedSiblingPointers", self.bank(detail, wire=wire))
+
     def test_explicit_and_dense_receipts_bind_the_actual_response(self):
         self.assertEqual(decode(self.explicit), decode(self.packed))
         explicit = self.report(self.explicit)
@@ -293,3 +455,93 @@ class DepositBindingTests(unittest.TestCase):
         for changed in (first[2] + "000000000001", "", None):
             first[2] = changed
             self.assertEqual(self.report(self.packed)["observations"][0]["binding"], "differs")
+
+
+class TermCardBindingTest(unittest.TestCase):
+    """People First collision on 18 December, build 634, Rates step 51."""
+
+    def setUp(self):
+        # Core f09f152e. The quoted price is deliberately absent from the identity.
+        provider = 'People First and Heritage Bank'
+        name = 'Term Deposit, ' + provider
+
+        def deposit(product, term, months, payment, rate):
+            return dict(provider=provider, product_id=product, product_name='Term Deposit',
+                        product_key=f'{provider}|{product}|TERM_DEPOSITS|Term Deposit', rate_index=11,
+                        term=term, term_months=months, interest_payment=payment, rate=rate)
+
+        self.annual = deposit('78e74a3d-0266-49ea-9aa7-cb406845da8d', 'P1Y', '12', 'monthly', '0.057')
+        self.other = deposit('8f46d7ad-ed48-49a5-a13f-783d3f1102a5', 'P11M', '11', 'unknown', '0.045')
+        self.other['balance_min'] = '1000'
+        base = dict(pkg='com.eyex.australianrates', enabled=True, selected=False, clickable=True)
+        self.tab = dict(base, selected=True, desc='Term deposits', bounds=[0, 200, 100, 250])
+        self.container = dict(base, id='compact-product-row', clickable=False, desc='', bounds=[32, 934, 688, 1078])
+        self.card = dict(base, id='rate-card-TD', bounds=[184, 942, 584, 1069],
+                         desc=f'{name}, Rate 5.70%, 1 yr · Monthly, Tier #11, Advertised rate ↑ 62 bps · 10 Dec 2026, '
+                              'Observed: 18 Dec 2026 · Partial, Freshness · Unknown')
+        self.save = dict(base, id='rate-save:' + quote(self.annual['product_key'], safe='') + ':11',
+                         desc=f'Save, {name}, Rate 5.70%', bounds=[592, 958, 688, 1054])
+
+    def observe(self, *nodes, rows=None, bound=True):
+        sections = {section: {'rates': []} for section in ('Savings', 'TD', 'Mortgage')}
+        sections['TD']['rates'] = rows or [self.annual, self.other]
+        index, _ = catalog({'sections': sections})
+        return checkpoint(dict(nodes=[self.tab, *nodes], size=[720, 1600]),
+                          dict(name='verify term deposit rates', slug='td'), 'TD', 'Term deposits',
+                          index, bound)['rows'][0]
+
+    def test_control_and_independently_unique_displayed_term_bind_the_same_offer(self):
+        for action in ('Save', 'Remove'):
+            save = dict(self.save, desc=self.save['desc'].replace('Save,', action + ','))
+            row = self.observe(self.container, self.card, save)
+            self.assertEqual(row['state'], 'matched')
+            self.assertEqual((row['product'], row['tier']), (self.annual['product_key'], 11))
+            self.assertEqual(row['movement']['bps'], 62)
+        # Both native prices may be wrong. Identity must still expose the discrepancy.
+        wrong = [dict(n, desc=n['desc'].replace('5.70%', '4.50%')) for n in (self.card, self.save)]
+        self.assertEqual(self.observe(self.container, *wrong)['state'], 'rate_differs')
+
+    def test_unverified_condition_caption_preserves_identity_and_uncertainty(self):
+        # Build 635, Rates step 51. ProductCard adds the condition warning
+        # when details are present. It does not change the term or rate.
+        def with_note(note):
+            label = self.card['desc'].replace(', Tier #', note + ', Tier #')
+            return self.observe(self.container, dict(self.card, desc=label), self.save)
+
+        warning = ' · Conditions: Unverified'
+        row = with_note(warning)
+        self.assertEqual(row['state'], 'matched')
+        self.assertEqual((row['product'], row['tier']), (self.annual['product_key'], 11))
+        self.assertIn(warning, row['label'])
+        self.assertEqual(row['movement']['bps'], 62)
+        for changed in (warning[:-1], warning + warning, ' · 11 mo', ' · Quarterly', ' · $1,000+'):
+            self.assertEqual(with_note(changed)['state'], 'ambiguous_identity')
+
+    def test_ambiguous_or_inconsistent_nonprice_evidence_stays_unresolved(self):
+        nodes = self.container, self.card, self.save
+        for other in [dict(self.other, term='P12M', term_months='12'), dict(self.other, term=None),
+                      dict(self.other, term_months='12'), dict(self.other, product_id=self.annual['product_id']),
+                      dict(self.annual)]:
+            with self.subTest(other=other):
+                self.assertEqual(self.observe(*nodes, rows=[self.annual, other])['state'], 'ambiguous_identity')
+        self.assertEqual(self.observe(*nodes, bound=False)['state'], 'ambiguous_identity')
+        for broken in [
+            nodes[1:], (*nodes, self.container), (*nodes, self.save),
+            (*nodes[:2], dict(self.save, enabled=False)),
+            (self.container, dict(self.card, desc=self.card['desc'].replace('1 yr', '1 yr · $1k+')), self.save),
+            (dict(self.container, bounds=[32, 934, 585, 1078]), *nodes[1:]),
+            (self.container, dict(self.card, desc=self.card['desc'].replace('Monthly', 'Quarterly')), self.save),
+            (self.container, dict(self.card, desc=self.card['desc'].replace('1 yr', '11 mo')), self.save),
+            (*nodes[:2], dict(self.save, id='rate-save:' + quote(self.other['product_key'], safe='') + ':11')),
+            (*nodes[:2], dict(self.save, desc=self.save['desc'] + ', Rate index 11, Product ID other')),
+            (*nodes[:2], dict(self.save, bounds=[592, 942, 688, 1038])),
+        ]:
+            with self.subTest(broken=broken):
+                self.assertEqual(self.observe(*broken)['state'], 'ambiguous_identity')
+
+    def test_short_save_label_binds_the_native_movement_card(self):
+        nodes = [self.container, self.card, self.save]
+        bound = exact_save_target(self.card, nodes, [self.annual, self.other])
+        self.assertEqual([row['product_key'] for row in bound], [self.annual['product_key']])
+        self.assertEqual(exact_save_target(self.card, nodes[1:], [self.annual, self.other]),
+                         [self.annual, self.other])

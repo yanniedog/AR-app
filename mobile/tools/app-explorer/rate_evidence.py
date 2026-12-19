@@ -19,6 +19,7 @@ from market_launch_evidence import RATES_FROM_MARKET, market_launch_observation
 from retail_rates import corroborate_payment_conflicts, retail_checks
 from rate_tier_identity import tier_identity
 from tcu_disclosures import ACCOUNTS as TCU_ACCOUNTS, current_disclosures
+from native_td_identity import exact_save_target
 from rate_sources import DELIVERY, REGISTER, bank_receipt, edition, fetch, financial_brands, normal, number, published_source_digest
 
 CHECKPOINTS = {
@@ -82,57 +83,6 @@ def catalog(core):
 def matches_quote(value, fraction):
     tolerance = Decimal(1).scaleb(value.as_tuple().exponent) / 2
     return abs(value - fraction * 100) <= tolerance
-
-
-def exact_save_target(node, nodes, candidates):
-    """Resolve a collision only from one fully aligned native product action.
-
-    The card caption alone can describe several different deposits. Require
-    both the product key in the control ID and the product ID spoken by the
-    same control. Never use the published price to identify an offer.
-    """
-    from urllib.parse import quote
-
-    if node.get('id') != 'rate-card-TD' or len(candidates) < 2:
-        return candidates
-    left, top, right, bottom = node['bounds']
-    if right <= left or bottom <= top or min(left, top) < 0:
-        return candidates
-    # Only one card in the band. A cropped or transitioning row may be
-    # missing controls, or have several. None of those is a unique binding.
-    band = [n for n in nodes if n['bounds'][1] < bottom and n['bounds'][3] > top]
-    if sum(n.get('id') == 'rate-card-TD' for n in band) != 1:
-        return candidates
-    controls = [n for n in band if str(n.get('id', '')).startswith('rate-save:')]
-    if len(controls) != 1:
-        return candidates
-    control = controls[0]
-    x, y, x2, y2 = control['bounds']
-    if (not control['clickable'] or not (right <= x < x2 and top <= y < y2 <= bottom)
-            or abs((top + bottom) - (y + y2)) > 2):
-        return candidates
-    action, _, spoken = control['desc'].partition(', ')
-    if action not in ('Save', 'Remove'):
-        return candidates
-    matches = []
-    for row in candidates:
-        key, product, tier = row.get('product_key'), row.get('product_id'), row.get('rate_index')
-        if not isinstance(key, str) or not key or type(tier) is not int or tier <= 0:
-            return candidates
-        if not isinstance(product, str) or not product.strip():
-            return candidates
-        encoded = quote(key, safe="~()*!.'-_")
-        if control['id'] != f'rate-save:{encoded}:{tier}':
-            continue
-        name = f"{row['product_name']}, {row['provider']}, "
-        if (spoken.startswith(name) and node['desc'].startswith(name) and
-                spoken.endswith(f', Rate index {tier}, Product ID {product}')):
-            matches.append(row)
-    if len(matches) != 1:
-        return candidates
-    if sum(row['product_key'] == matches[0]['product_key'] for row in candidates) != 1:
-        return candidates
-    return matches
 
 
 def checkpoint(capture, step, section, tab, by_label, bound=True):
@@ -349,6 +299,7 @@ def movement_receipts(checks, index, device_days, products):
 
 def edition_product_sources(index, day, jobs):
     keys = {rows[0]['product_key'] for _, rows in jobs}
+    deposits = {rows[0]['product_key'] for section, rows in jobs if section in ('TD', 'Savings')}
     if not keys:
         return {}, None
     try:
@@ -359,6 +310,14 @@ def edition_product_sources(index, day, jobs):
         for key in keys:
             detail = details['products'].get(key)
             digest = published_source_digest(detail)
+            if key in deposits and isinstance(detail, dict) and any(
+                    field in detail for field in ('offerEvidence', 'offerEvidenceStatus', 'offerTerms')):
+                # A product may have no separate rate conditions. Preserve a
+                # broken envelope too, so it cannot become a legacy match.
+                from deposit_offer_evidence import bindings
+                digest, _ = bindings(detail, digest, None, None)
+                sources[key] = {'sha256': digest, 'offerDetail': detail}
+                continue
             if digest:
                 conditions = detail['rateConditions']
                 tier_pointers = defaultdict(set)
@@ -395,7 +354,8 @@ def bank_checks(products, observed, day, index):
     sources, details_sha = edition_product_sources(index, day, jobs)
     def check(job):
         evidence = sources.get(job[1][0]['product_key'], {})
-        return bank_receipt(job, brands, evidence.get('sha256'), details_sha, disclosures, evidence.get('boundTiers'))
+        return bank_receipt(job, brands, evidence.get('sha256'), details_sha, disclosures,
+                            evidence.get('boundTiers'), offer_detail=evidence.get('offerDetail'))
 
     with ThreadPoolExecutor(max_workers=6) as pool:
         return list(pool.map(check, jobs))
@@ -501,7 +461,9 @@ def run(directory, result):
     for page in result['retail']:
         retail.update(page.get('counts', {}))
     result['retailStates'] = dict(retail)
-    if retail['retail_rate_differs'] or retail['payment_frequency_differs'] or any(c['errors'] for c in result['checkpoints']) or (bound and states['movement_differs']) or bank_counts['value_absent'] or bank_counts['payment_frequency_differs'] or bank_counts['retail_scope_differs'] or any(
+    if any(b.get('offerComparison') in ('invalid', 'differs') or b.get('bankBandErrors') for b in result['banks']):
+        result['outcome'] = 'findings'
+    elif retail['retail_rate_differs'] or retail['payment_frequency_differs'] or any(c['errors'] for c in result['checkpoints']) or (bound and states['movement_differs']) or bank_counts['value_absent'] or bank_counts['payment_frequency_differs'] or bank_counts['retail_scope_differs'] or any(
             q['state'] == 'detail_differs' for q in result['quotes']):
         result['outcome'] = 'findings'
     elif (result['missingBalanceBandCount'] or not bound or not result['banks'] or retail['unverified'] or any(p.get('error') or p.get('missingProducts') for p in result['retail']) or
