@@ -1,0 +1,216 @@
+[
+ {
+  "label": "Navigate up",
+  "flags": "tap",
+  "at": [
+   56,
+   141
+  ]
+ },
+ {
+  "label": "CLASSIC HOME LOAN VARIABLE 60-80 LVR PI",
+  "at": [
+   318,
+   142
+  ]
+ },
+ {
+  "label": "Share",
+  "flags": "tap",
+  "at": [
+   540,
+   141
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   640,
+   141
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   795
+  ]
+ },
+ {
+  "label": "Benchmarks · LVR ≥80.0%",
+  "flags": "tap,sel",
+  "at": [
+   217,
+   242
+  ]
+ },
+ {
+  "label": "Benchmarks · LVR ≥80.0%",
+  "at": [
+   217,
+   238
+  ]
+ },
+ {
+  "label": "Home loans · 1 year · 1 Observed · 19 Dec 2026 · CLASSIC HOME LOAN VARIABLE 60-80 LVR PI 6.79% · Leading advertised · Al",
+  "at": [
+   360,
+   512
+  ]
+ },
+ {
+  "label": "History",
+  "at": [
+   396,
+   504
+  ]
+ },
+ {
+  "label": "19 Dec 2026",
+  "at": [
+   360,
+   754
+  ]
+ },
+ {
+  "label": "Previous date",
+  "flags": "tap",
+  "at": [
+   80,
+   874
+  ]
+ },
+ {
+  "label": "6.79% · Leading advertised · All tiers",
+  "at": [
+   360,
+   814
+  ]
+ },
+ {
+  "label": "Market rate range · 5.94% – 11.7%",
+  "at": [
+   360,
+   874
+  ]
+ },
+ {
+  "label": "Market median · 7.34%",
+  "at": [
+   360,
+   914
+  ]
+ },
+ {
+  "label": "Next date",
+  "flags": "tap,off",
+  "at": [
+   640,
+   874
+  ]
+ },
+ {
+  "label": "Market mean · 7.78%",
+  "at": [
+   360,
+   954
+  ]
+ },
+ {
+  "label": "RBA cash rate · 4.85%",
+  "at": [
+   360,
+   994
+  ]
+ },
+ {
+  "label": "Product rate",
+  "at": [
+   165,
+   1050
+  ]
+ },
+ {
+  "label": "Market rate range",
+  "at": [
+   430,
+   1050
+  ]
+ },
+ {
+  "label": "Market median",
+  "at": [
+   181,
+   1114
+  ]
+ },
+ {
+  "label": "Market mean",
+  "at": [
+   436,
+   1114
+  ]
+ },
+ {
+  "label": "RBA cash rate",
+  "at": [
+   175,
+   1178
+  ]
+ },
+ {
+  "label": "Leading advertised 6.79% · All tiers",
+  "at": [
+   360,
+   1230
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap,sel",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "sel",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]
