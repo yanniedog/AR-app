@@ -1,0 +1,220 @@
+[
+ {
+  "label": "Navigate up",
+  "flags": "tap",
+  "at": [
+   56,
+   141
+  ]
+ },
+ {
+  "label": "App health audit",
+  "at": [
+   304,
+   141
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   640,
+   141
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   795
+  ]
+ },
+ {
+  "label": "HTTP restrictions",
+  "at": [
+   360,
+   200
+  ]
+ },
+ {
+  "label": "266",
+  "at": [
+   360,
+   231
+  ]
+ },
+ {
+  "label": "HTTP redirects",
+  "at": [
+   360,
+   311
+  ]
+ },
+ {
+  "label": "580",
+  "at": [
+   360,
+   359
+  ]
+ },
+ {
+  "label": "Rejected addresses",
+  "at": [
+   360,
+   439
+  ]
+ },
+ {
+  "label": "164",
+  "at": [
+   360,
+   487
+  ]
+ },
+ {
+  "label": "HTTP not attempted",
+  "at": [
+   360,
+   567
+  ]
+ },
+ {
+  "label": "164",
+  "at": [
+   360,
+   615
+  ]
+ },
+ {
+  "label": "HTTP attempt evidence missing",
+  "at": [
+   360,
+   695
+  ]
+ },
+ {
+  "label": "0",
+  "at": [
+   360,
+   743
+  ]
+ },
+ {
+  "label": "Unverified links",
+  "at": [
+   360,
+   823
+  ]
+ },
+ {
+  "label": "900",
+  "at": [
+   360,
+   871
+  ]
+ },
+ {
+  "label": "Executed",
+  "at": [
+   360,
+   951
+  ]
+ },
+ {
+  "label": "2,857 / 2,881",
+  "at": [
+   360,
+   999
+  ]
+ },
+ {
+  "label": "Verified upload",
+  "at": [
+   360,
+   1101
+  ]
+ },
+ {
+  "label": "Verified upload",
+  "at": [
+   186,
+   1101
+  ]
+ },
+ {
+  "label": "Uploaded",
+  "at": [
+   360,
+   1159
+  ]
+ },
+ {
+  "label": "https://paste.c-net.org/aff01a0b-f481-5a61-161d-ca2abfdcd499",
+  "at": [
+   360,
+   1235
+  ]
+ },
+ {
+  "label": "Copy link",
+  "flags": "tap",
+  "at": [
+   360,
+   1341
+  ]
+ },
+ {
+  "label": "Copy link",
+  "at": [
+   360,
+   1341
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap,sel",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "sel",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]

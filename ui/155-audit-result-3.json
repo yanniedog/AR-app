@@ -1,0 +1,212 @@
+[
+ {
+  "label": "Navigate up",
+  "flags": "tap",
+  "at": [
+   56,
+   141
+  ]
+ },
+ {
+  "label": "App health audit",
+  "at": [
+   304,
+   141
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   640,
+   141
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   795
+  ]
+ },
+ {
+  "label": "Finished",
+  "at": [
+   360,
+   223
+  ]
+ },
+ {
+  "label": "2026-12-19T06:43:40.045Z",
+  "at": [
+   360,
+   271
+  ]
+ },
+ {
+  "label": "Report",
+  "at": [
+   360,
+   351
+  ]
+ },
+ {
+  "label": "Partial",
+  "at": [
+   360,
+   399
+  ]
+ },
+ {
+  "label": "Version",
+  "at": [
+   360,
+   479
+  ]
+ },
+ {
+  "label": "1.0.585",
+  "at": [
+   360,
+   527
+  ]
+ },
+ {
+  "label": "Build",
+  "at": [
+   360,
+   607
+  ]
+ },
+ {
+  "label": "641",
+  "at": [
+   360,
+   655
+  ]
+ },
+ {
+  "label": "Audit ID",
+  "at": [
+   360,
+   735
+  ]
+ },
+ {
+  "label": "audit-6a29025397e3ab2d",
+  "at": [
+   360,
+   783
+  ]
+ },
+ {
+  "label": "Details",
+  "at": [
+   360,
+   863
+  ]
+ },
+ {
+  "label": "Complete",
+  "at": [
+   360,
+   911
+  ]
+ },
+ {
+  "label": "Coverage",
+  "at": [
+   360,
+   991
+  ]
+ },
+ {
+  "label": "Incomplete",
+  "at": [
+   360,
+   1039
+  ]
+ },
+ {
+  "label": "HTTP attempts / destinations",
+  "at": [
+   360,
+   1119
+  ]
+ },
+ {
+  "label": "2,285 / 2,449",
+  "at": [
+   360,
+   1167
+  ]
+ },
+ {
+  "label": "HTTP verified",
+  "at": [
+   360,
+   1247
+  ]
+ },
+ {
+  "label": "1,370",
+  "at": [
+   360,
+   1295
+  ]
+ },
+ {
+  "label": "HTTP failed",
+  "at": [
+   360,
+   1374
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap,sel",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "sel",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]
