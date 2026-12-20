@@ -10,6 +10,29 @@ from deposit_offer_evidence import bindings, decode
 from cdr_rate_terms import payment_identity, payment_state
 
 inventory = importlib.import_module("deposit-inventory")
+offers = importlib.import_module("deposit-offers")
+
+
+class MacquarieDisclosureTests(unittest.TestCase):
+    def test_digital_and_standard_payment_headings(self):
+        # Actual TD001MBLTDA002 header, 20 December 2026, from offers.SITE.
+        # SHA-256 441bdc5014864e85a1c9d50604eb69e5bf9433ceb8b70f468ab32743e0a21969
+        parser = offers.DepositTables()
+        parser.table = []
+        parser.feed('<tr><th scope="col" width="50%">Term</th><th scope="col" width="50%">'
+                    'Interest paid at maturity\xa0(only)</th></tr>')
+        parser.close()
+        header, = parser.table
+        self.assertEqual(offers.payment_columns(header[1:]), ["at_maturity"])
+        self.assertEqual(offers.payment_columns(list(offers.COLUMNS)),
+                         ["at_maturity", "monthly", "quarterly", "semi_annually", "annually"])
+
+    def test_reject_ambiguous_payment_headings_before_reading_prices(self):
+        only = "Interest paid at maturity (only)"
+        monthly = "Interest paid monthly"
+        for labels in ([], ["Term"], [only, monthly], [monthly, only], [monthly, monthly]):
+            with self.subTest(labels=labels), self.assertRaises(ValueError):
+                offers.payment_columns(labels)
 
 
 class DisclosureScopeTests(unittest.TestCase):
