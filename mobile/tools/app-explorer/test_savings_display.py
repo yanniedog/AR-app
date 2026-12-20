@@ -407,6 +407,11 @@ class UnpricedSavingsIdentity(TestCase):
         self.assertIsNone(unpriced_confirmation(captures['timedOut']['nodes'], 135))
         button = unpriced_confirmation(captures['ready']['nodes'], 135)
         self.assertEqual(button['content-desc'], 'Show 135 products')
+        # Isolate selection from the count using unchanged controls from the
+        # pre-tap and confirmed captures of the same run.
+        toggle, = [n for n in captures['beforeSelection']['nodes'] if n['content-desc'] == 'No listed rate']
+        self.assertEqual(toggle['selected'], 'false')
+        self.assertIsNone(unpriced_confirmation([toggle, button], 135))
 
     def test_unpriced_filter_waits_for_savings_after_banner_moves(self):
         import deposit_unpriced_display as driver

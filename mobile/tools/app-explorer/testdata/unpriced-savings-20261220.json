@@ -143,5 +143,86 @@
         "bounds": "[356,1481][632,1524]"
       }
     ]
+  },
+  "beforeSelection": {
+    "run": 50572589171,
+    "artifactId": 17344946492,
+    "artifactSha256": "0dbf4b373d302d9696e09c3c991b64addf43e4fde241dbd1df0e0f693926cdb2",
+    "file": "unpriced-control.xml",
+    "fileSha256": "fb67c3ac3862bc953f2d5087135bbe33c0c1e9e2135fe648e1093238649a1e63",
+    "nodes": [
+      {
+        "text": "",
+        "content-desc": "Listed rate",
+        "clickable": "true",
+        "enabled": "true",
+        "selected": "true",
+        "visible-to-user": "true",
+        "bounds": "[32,377][356,473]"
+      },
+      {
+        "text": "Listed rate",
+        "content-desc": "",
+        "clickable": "false",
+        "enabled": "true",
+        "selected": "false",
+        "visible-to-user": "true",
+        "bounds": "[128,405][260,445]"
+      },
+      {
+        "text": "",
+        "content-desc": "No listed rate",
+        "clickable": "true",
+        "enabled": "true",
+        "selected": "false",
+        "visible-to-user": "true",
+        "bounds": "[364,377][688,473]"
+      },
+      {
+        "text": "No listed rate",
+        "content-desc": "",
+        "clickable": "false",
+        "enabled": "true",
+        "selected": "false",
+        "visible-to-user": "true",
+        "bounds": "[443,405][609,445]"
+      },
+      {
+        "text": "",
+        "content-desc": "Show All 98 Lenders",
+        "clickable": "true",
+        "enabled": "true",
+        "selected": "false",
+        "visible-to-user": "true",
+        "bounds": "[32,1137][323,1233]"
+      },
+      {
+        "text": "Show All 98 Lenders",
+        "content-desc": "",
+        "clickable": "false",
+        "enabled": "true",
+        "selected": "false",
+        "visible-to-user": "true",
+        "bounds": "[32,1164][323,1207]"
+      },
+      {
+        "text": "",
+        "content-desc": "Show 321 rates",
+        "clickable": "true",
+        "enabled": "true",
+        "selected": "false",
+        "visible-to-user": "true",
+        "bounds": "[299,1454][688,1550]"
+      },
+      {
+        "text": "Show 321 rates",
+        "content-desc": "",
+        "clickable": "false",
+        "enabled": "true",
+        "selected": "false",
+        "visible-to-user": "true",
+        "bounds": "[383,1481][604,1524]"
+      }
+    ]
   }
 }

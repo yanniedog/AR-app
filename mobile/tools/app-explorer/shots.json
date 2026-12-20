@@ -41,12 +41,6 @@
     "why": "Inspect the selected quote marker and latest movement facts. Check source-specific amounts, transaction marks, timing conflicts and unresolved tiers on bonus products. Check evidence icons, outlined gaps and document links on the new card surface. Check that the provider website action appears below Save and Calculate as product details load. Inspect the coverage strip and selected evidence status. Check the product disclosures render without a calculation error on the live edition. Verify a single bounded LVR band on the 0–100% scale and expand Fees, Features, Eligibility and Constraints with heading counts, distinct attributes, condensed percentage fees and merged business and individual applicants on Easy Refinance Plus before history."
   },
   {
-    "name": "published-savings",
-    "open": "/catalogue?view=tiers&section=Savings",
-    "scroll": 0,
-    "why": "Inspect a bonus account with a separate linked account, product-level evidence, deadlines and unavailable transfer rules. Check the new card radius, tab selection and baseline alignment with large balances and long product names. Verify the first Savings rates page shows product names, banks, advertised rates, tier conditions and unverified eligibility groups where present; the Rates All published products count includes ready public-only Savings members with a Public products entry when present. The paired ordinary-phone product detail capture compares each rate requiring more than three significant digits with its exact source tier."
-  },
-  {
     "name": "published-td",
     "open": "/catalogue?view=published&section=TD",
     "scroll": 0,
@@ -139,5 +133,16 @@
     ],
     "visibleContains": "Observed",
     "why": "Check product-wide dated observations and a selected fixed-rate marker. Scroll from mortgage details into Published product history, select 30 days, and capture the rendered chart with its observed-point count, selected rate and benchmark range."
+  },
+  {
+    "name": "unlisted-savings-filter",
+    "open": "/browse?section=Savings",
+    "taps": [
+      "Temporary filters",
+      "No listed rate"
+    ],
+    "visibleAction": "No listed rate",
+    "scroll": 0,
+    "why": "Check No listed rate stays selected. Confirm the button shows the verified unpriced Savings count when ready. During loading or a failure, check that Apply stays usable without a placeholder zero and that Retry is available once the core has loaded."
   }
 ]
