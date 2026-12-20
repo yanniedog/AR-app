@@ -881,23 +881,35 @@ it('runs bounded filter recovery against captured open and closed hierarchies', 
   const capture = JSON.parse(fs.readFileSync(path.join(dir, 'testdata', '50335727988-left-open-filter.json'), 'utf8'));
   const journeys = JSON.parse(fs.readFileSync(path.join(dir, 'scripts', 'journeys.json'), 'utf8'));
   const step = journeys.find((entry: {name: string}) => entry.name === 'close leftover temporary filters');
+  // Replay a real launch marker to exercise log transport. Run 50556612025
+  // itself omitted the cleanup log and cannot be rebound retrospectively.
+  const marker = '12-20 00:15:31.476 W/ReactNativeJS(16215): [AR info] payload-run-date: shown=2026-12-20 core=401af30b911c75724e5c3c4ca82ed93d8e26a279f4340cbfcba3a14434b66cf3';
   const code = `import { Explorer, findNode } from ${JSON.stringify(driverUrl)};
-const [capture, step] = JSON.parse(process.argv[1]);
+const [capture, step, marker] = JSON.parse(process.argv[1]);
 const results = [];
 for (const reads of [[capture.close, capture.rates], [capture.rates], [capture.rates.filter(node => !node.clickable)]]) {
-  const explorer = Object.assign(Object.create(Explorer.prototype), { steps: [] });
+  const explorer = Object.assign(Object.create(Explorer.prototype), { steps: [], logAll: '' });
   const deadlines = [];
   const taps = [];
   const record = await explorer.run(step, {
+    readEditionLog() { return marker; },
     async read(deadline) { deadlines.push(deadline); return { nodes: reads.shift() }; },
     async tap(node, timeout) { taps.push({ node, timeout }); },
   });
-  results.push({ record, deadlines, taps });
+  results.push({ record, deadlines, taps, log: explorer.logAll });
 }
-console.log(JSON.stringify({ results, foreign: findNode(capture.close, { ...step.tap, pkg: 'android' }) }));`;
-  const { results: [closed, alreadyClosed, unknown], foreign } = JSON.parse(execFileSync(
-    process.execPath, ['--input-type=module', '-e', code, JSON.stringify([capture, step])], {encoding: 'utf8'},
+const unlogged = Object.assign(Object.create(Explorer.prototype), { steps: [], logAll: '' });
+const missing = await unlogged.run(step, { async read() { return { nodes: capture.rates }; } });
+console.log(JSON.stringify({ results, missing, missingLog: unlogged.logAll, foreign: findNode(capture.close, { ...step.tap, pkg: 'android' }) }));`;
+  const { results: [closed, alreadyClosed, unknown], missing, missingLog, foreign } = JSON.parse(execFileSync(
+    process.execPath, ['--input-type=module', '-e', code, JSON.stringify([capture, step, marker])], {encoding: 'utf8'},
   ));
+  for (const result of [closed, alreadyClosed, unknown]) {
+    expect(result.record.slug).toBe('001-close-leftover-temporary-filters');
+    expect(result.log).toBe(`\n===== ${result.record.slug} =====\n${marker}`);
+  }
+  expect(missing).not.toHaveProperty('slug');
+  expect(missingLog).toBe('');
   expect(closed.deadlines).toHaveLength(2);
   expect(new Set(closed.deadlines).size).toBe(1);
   expect(closed.taps.map((tap: {node: unknown}) => tap.node)).toEqual(capture.close);
@@ -924,7 +936,7 @@ import path from 'node:path';
 import { Explorer, backDestination } from ${JSON.stringify(driverUrl)};
 import { computeVerdict } from ${JSON.stringify(pathToFileURL(path.join(dir, 'session-verdict.mjs')).href)};
 import { reviewRun } from ${JSON.stringify(pathToFileURL(path.join(dir, 'ux-review.mjs')).href)};
-const [capture, step, mortgage, mortgageStep] = JSON.parse(process.argv[1]);
+const [capture, step, mortgage, mortgageStep] = JSON.parse(fs.readFileSync(0, 'utf8'));
 const explorer = Object.assign(Object.create(Explorer.prototype), { current: { nodes: capture.hierarchy.nodes } });
 const unchanged = { ...capture.step };
 await explorer.postconditions(step, unchanged, undefined, undefined, backDestination(step, capture.hierarchy.nodes));
@@ -944,7 +956,10 @@ try {
 } finally {
   fs.rmSync(dir, { recursive: true, force: true });
 }`;
-  const result = JSON.parse(execFileSync(process.execPath, ['--input-type=module', '-e', code, JSON.stringify([capture, step, mortgage, mortgageStep])], {encoding:'utf8'}));
+  // Preserve both complete hierarchies without exceeding Windows' argv limit.
+  const result = JSON.parse(execFileSync(process.execPath, ['--input-type=module', '-e', code], {
+    input: JSON.stringify([capture, step, mortgage, mortgageStep]), encoding: 'utf8',
+  }));
   expect(result.step).toMatchObject({ settleTimedOut: true, destinationVerifiedAfterSettleTimeout: true });
   expect(result.unchanged).not.toHaveProperty('destinationVerifiedAfterSettleTimeout');
   expect(result.verdict.outcome).toBe('fail');
