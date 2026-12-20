@@ -1,6 +1,8 @@
 """Exact original terms and one-payment equivalence for released deposit audits."""
 import importlib
 import json
+from collections import Counter
+from decimal import Decimal
 from pathlib import Path
 import unittest
 from unittest.mock import patch
@@ -14,25 +16,34 @@ offers = importlib.import_module("deposit-offers")
 
 
 class MacquarieDisclosureTests(unittest.TestCase):
-    def test_digital_and_standard_payment_headings(self):
-        # Actual TD001MBLTDA002 header, 20 December 2026, from offers.SITE.
+    @classmethod
+    def setUpClass(cls):
+        # The four financial tables from offers.SITE on 20 December 2026.
+        # Retain the product ids, headings and table cells, omitting other page content.
         # SHA-256 441bdc5014864e85a1c9d50604eb69e5bf9433ceb8b70f468ab32743e0a21969
-        parser = offers.DepositTables()
-        parser.table = []
-        parser.feed('<tr><th scope="col" width="50%">Term</th><th scope="col" width="50%">'
-                    'Interest paid at maturity\xa0(only)</th></tr>')
-        parser.close()
-        header, = parser.table
-        self.assertEqual(offers.payment_columns(header[1:]), ["at_maturity"])
-        self.assertEqual(offers.payment_columns(list(offers.COLUMNS)),
-                         ["at_maturity", "monthly", "quarterly", "semi_annually", "annually"])
+        cls.source = (Path(__file__).parent / "testdata/macquarie-td-tables-20261220.html").read_bytes()
+
+    def test_digital_and_standard_payment_headings(self):
+        prices = offers.bank_table(self.source)
+        digital, standard = "TD001MBLTDA002", "TD001MBLTDA001"
+        self.assertEqual(Counter(key[:2] for key in prices), {
+            (digital, "under"): 4, (digital, "over"): 4,
+            (standard, "under"): 33, (standard, "over"): 33,
+        })
+        self.assertEqual(prices[digital, "under", 3, "at_maturity"], Decimal("0.0545"))
+        self.assertEqual(prices[digital, "over", 3, "at_maturity"], Decimal("0.052"))
+        self.assertEqual(prices[standard, "under", 36, "monthly"], Decimal("0.0198"))
 
     def test_reject_ambiguous_payment_headings_before_reading_prices(self):
-        only = "Interest paid at maturity (only)"
-        monthly = "Interest paid monthly"
-        for labels in ([], ["Term"], [only, monthly], [monthly, only], [monthly, monthly]):
-            with self.subTest(labels=labels), self.assertRaises(ValueError):
-                offers.payment_columns(labels)
+        only = "Interest paid at maturity\xa0(only)".encode()
+        # Leave prices untouched. The extra column also makes the first row
+        # incomplete, so the exception must specifically identify the header.
+        mixed = self.source.replace(only, only + b"</th><th>Interest paid monthly", 1)
+        with self.assertRaisesRegex(ValueError, "unrecognised bank payment columns"):
+            offers.bank_table(mixed)
+        duplicate = self.source.replace(b"Interest paid monthly", b"Interest paid quarterly", 1)
+        with self.assertRaisesRegex(ValueError, "duplicate bank payment columns"):
+            offers.bank_table(duplicate)
 
 
 class DisclosureScopeTests(unittest.TestCase):
