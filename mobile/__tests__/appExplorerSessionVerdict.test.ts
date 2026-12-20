@@ -883,32 +883,43 @@ it('runs bounded filter recovery against captured open and closed hierarchies', 
   const step = journeys.find((entry: {name: string}) => entry.name === 'close leftover temporary filters');
   // Replay a real launch marker to exercise log transport. Run 50556612025
   // itself omitted the cleanup log and cannot be rebound retrospectively.
+  const startLine = '12-20 00:15:20.832 I/ReactNativeJS(16215): Running "main"';
   const marker = '12-20 00:15:31.476 W/ReactNativeJS(16215): [AR info] payload-run-date: shown=2026-12-20 core=401af30b911c75724e5c3c4ca82ed93d8e26a279f4340cbfcba3a14434b66cf3';
   const code = `import { Explorer, findNode } from ${JSON.stringify(driverUrl)};
-const [capture, step, marker] = JSON.parse(process.argv[1]);
+const [capture, step, marker, startLine] = JSON.parse(process.argv[1]);
 const results = [];
 for (const reads of [[capture.close, capture.rates], [capture.rates], [capture.rates.filter(node => !node.clickable)]]) {
   const explorer = Object.assign(Object.create(Explorer.prototype), { steps: [], logAll: '' });
   const deadlines = [];
   const taps = [];
+  const started = Date.now();
+  const commands = [];
+  const tagged = reads.length === 2 ? [startLine, marker].join('\\n') : startLine;
+  let firstRead;
   const record = await explorer.run(step, {
-    readEditionLog() { return marker; },
-    async read(deadline) { deadlines.push(deadline); return { nodes: reads.shift() }; },
+    readLogcat(args, options) { commands.push({ args, options }); return tagged; },
+    async read(deadline) { firstRead ??= Date.now(); deadlines.push(deadline); return { nodes: reads.shift() }; },
     async tap(node, timeout) { taps.push({ node, timeout }); },
   });
-  results.push({ record, deadlines, taps, log: explorer.logAll });
+  results.push({ record, started, firstRead, deadlines, taps, commands, log: explorer.logAll });
 }
 const unlogged = Object.assign(Object.create(Explorer.prototype), { steps: [], logAll: '' });
 const missing = await unlogged.run(step, { async read() { return { nodes: capture.rates }; } });
 console.log(JSON.stringify({ results, missing, missingLog: unlogged.logAll, foreign: findNode(capture.close, { ...step.tap, pkg: 'android' }) }));`;
   const { results: [closed, alreadyClosed, unknown], missing, missingLog, foreign } = JSON.parse(execFileSync(
-    process.execPath, ['--input-type=module', '-e', code, JSON.stringify([capture, step, marker])], {encoding: 'utf8'},
+    process.execPath, ['--input-type=module', '-e', code, JSON.stringify([capture, step, marker, startLine])], {encoding: 'utf8'},
   ));
   for (const result of [closed, alreadyClosed, unknown]) {
     expect(result.record.slug).toBe('001-close-leftover-temporary-filters');
-    expect(result.log).toBe(`\n===== ${result.record.slug} =====\n${marker}`);
+    expect(result.commands).toEqual([{
+      args: ['logcat', '-d', '-v', 'time', 'ReactNativeJS:V', '*:S'], options: { timeout: 3000 },
+    }]);
+    expect(result.log).toBe(`\n===== ${result.record.slug} =====\n${result === closed ? marker : ''}`);
+    expect(result.deadlines[0]).toBeGreaterThanOrEqual(result.started + 10000);
+    expect(result.deadlines[0]).toBeLessThanOrEqual(result.firstRead + 10000);
   }
   expect(missing).not.toHaveProperty('slug');
+  expect(missing.editionLogUnavailable).toBe(true);
   expect(missingLog).toBe('');
   expect(closed.deadlines).toHaveLength(2);
   expect(new Set(closed.deadlines).size).toBe(1);

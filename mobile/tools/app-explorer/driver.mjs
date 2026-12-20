@@ -758,8 +758,8 @@ function stepSlug(n, name) {
 
 // Recovery has no screenshot. Sample the edition markers without clearing
 // logcat, so the next full capture still sees any errors during cleanup.
-function recoveryEditionLog() {
-  const tagged = adb(['logcat', '-d', '-v', 'time', 'ReactNativeJS:V', '*:S'], { timeout: 3000 });
+function recoveryEditionLog(readLogcat) {
+  const tagged = readLogcat(['logcat', '-d', '-v', 'time', 'ReactNativeJS:V', '*:S'], { timeout: 3000 });
   return tagged.split('\n').filter(line => line.includes('payload-run-date:')).join('\n');
 }
 
@@ -936,7 +936,9 @@ export class Explorer {
   async launch(name = 'launch', { warm = false } = {}) {
     if (warm) sh('input keyevent 3', { allowFail: true });
     else sh(`am force-stop ${PKG}`, { allowFail: true });
-    adb(['logcat', '-c'], { allowFail: true });
+    // Fail the launch if its log boundary cannot be established. The
+    // driver records that failure without a slug, invalidating the report.
+    adb(['logcat', '-c']);
     const t0 = Date.now();
     const component = (sh(`cmd package resolve-activity --brief ${PKG} | tail -n 1`, { allowFail: true }) || '').trim();
     const out = sh(`am start -W -n ${component.includes('/') ? component : `${PKG}/.MainActivity`}`, { allowFail: true }) || '';
@@ -1336,7 +1338,7 @@ export class Explorer {
 
   async recoverJourney(step, device = {
     read: dumpUi,
-    readEditionLog: recoveryEditionLog,
+    readLogcat: adb,
     tap: (node, timeout) => sh(`input tap ${centre(node).join(' ')}`, { timeout }),
   }) {
     const started = Date.now();
@@ -1376,7 +1378,9 @@ export class Explorer {
     // must leave it unbound. Only a successful read can supply a chunk.
     if (!this.captureBlocked) {
       try {
-        const log = device.readEditionLog?.();
+        // A successful read with no transitions is evidence of continuity.
+        // displayed_edition still requires a digest on each cold launch.
+        const log = recoveryEditionLog(device.readLogcat);
         if (typeof log === 'string') {
           record.slug = stepSlug(record.n, record.name);
           this.logAll += `\n===== ${record.slug} =====\n${log}`;
