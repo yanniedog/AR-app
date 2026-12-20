@@ -850,6 +850,14 @@ export default function RatesWorkspace() {
         : group.options,
     })) }, [section, effectiveFilters.includeNonStandard, filterOptions.options]);
   const activeFilterOptions = draftAvailability === 'unlisted' ? catalogueOptions : scopedFilterOptions;
+  // Before the edition is verified, the empty backing list is a placeholder.
+  // Keep Apply available but do not advertise a zero or a stale lender count.
+  const draftingUnlisted = draftAvailability === 'unlisted';
+  const cataloguePending = !core || (!catalogueDetails && detailsLoading);
+  const catalogueUnavailable = !!core && !catalogueDetails && !detailsLoading;
+  const retryCatalogue = () => {
+    if (core && !catalogueDetails) void ensureDetails({ forProductView: true, force: true, abandonInFlight: true });
+  };
   const effectiveDraftFilters = useMemo(() => {
     const draft = { ...draftFilters, includeNonStandard: effectiveFilters.includeNonStandard };
     return section === 'Mortgage' ? scopeMortgageFacets(draft, draft.includeNonStandard) : draft;
@@ -1817,8 +1825,8 @@ export default function RatesWorkspace() {
             }
           }}>{
             task.intentError ? <EmptyState title="Scope unavailable" /> : availability === 'unlisted' && !catalogueDetails ? (
-              <View style={{ paddingTop: 16, gap: 12 }}><EmptyState title={uiLabel(detailsLoading ? 'Loading' : 'Catalogue unavailable')} />
-                {!detailsLoading ? <Button title="Retry" onPress={() => void ensureDetails({ forProductView: true, force: true, abandonInFlight: true })} /> : null}</View>
+              <View style={{ paddingTop: 16, gap: 12 }}><EmptyState title={uiLabel(cataloguePending ? 'Loading' : 'Catalogue unavailable')} />
+                {core ? <Button title="Retry" onPress={retryCatalogue} /> : null}</View>
             ) : availability === 'listed' && detailFiltersPending ? (
               <View style={{ gap: theme.spacing(3), paddingTop: theme.spacing(4) }}>
                 {detailsLoading ? (
@@ -1887,9 +1895,14 @@ export default function RatesWorkspace() {
         visible={filterOpen}
         onClose={cancelFilters}
         options={activeFilterOptions}
-        optionsPending={draftAvailability === 'listed' && (!filterOptions.ready && !filterOptions.error || productCriteria.status === 'loading' || productCriteria.status === 'idle')}
-        optionsError={productCriteria.status === 'failed' ? uiJoin('Source', ' · ', 'Unavailable') : filterOptions.error}
-        onRetryOptions={() => { filterOptions.retry(); productCriteria.retry(); }}
+        optionsPending={draftingUnlisted ? cataloguePending
+          : !filterOptions.ready && !filterOptions.error || productCriteria.status === 'loading' || productCriteria.status === 'idle'}
+        optionsError={draftingUnlisted ? catalogueUnavailable ? uiLabel('Catalogue unavailable') : null
+          : productCriteria.status === 'failed' ? uiJoin('Source', ' · ', 'Unavailable') : filterOptions.error}
+        onRetryOptions={draftingUnlisted ? retryCatalogue : () => {
+          filterOptions.retry();
+          productCriteria.retry();
+        }}
         filters={temporaryFilters}
         controlledDraft={effectiveDraftFilters}
         onDraftChange={setDraftFilters}
@@ -1900,10 +1913,11 @@ export default function RatesWorkspace() {
         } : undefined}
         focusLenders={filterFocusLenders}
         resultNoun={draftAvailability === 'listed' ? 'rates' : 'products'}
-        resultCount={draftAvailability === 'listed' ? draftResultCount : unlistedResultCount}
+        resultCount={draftingUnlisted ? catalogueDetails && !task.intentError ? unlistedResultCount : undefined : draftResultCount}
       >
         <View style={{ gap: 8 }}><AppText variant="small" weight="700">{uiLabel("Availability")}</AppText>
           <SegmentedControl value={draftAvailability} options={[{ value: 'listed', label: uiLabel("Listed rate") }, { value: 'unlisted', label: uiLabel("No listed rate") }]} onChange={setDraftAvailability} />
+          {draftingUnlisted && core && cataloguePending ? <Button title="Retry" variant="secondary" onPress={retryCatalogue} /> : null}
           {draftAvailability === 'listed' ? <CompactToggle label={uiLabel('Only rates on lender website')} value={!draftFilters.includeUnlinkedProducts}
             onChange={only => setDraftFilters(current => ({ ...current, includeUnlinkedProducts: only ? undefined : true }))} /> : null}
         </View>

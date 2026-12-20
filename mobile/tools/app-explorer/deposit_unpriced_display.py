@@ -1,10 +1,12 @@
 """Read every visible unpriced Savings card and reconcile it to the same published details edition."""
 import argparse
+from concurrent.futures import Future
 import hashlib
 import json
 import re
 import time
 import subprocess
+from threading import Thread
 import xml.etree.ElementTree as ET
 from pathlib import Path
 from urllib.parse import unquote
@@ -76,6 +78,57 @@ def savings_filter(out):
     return wait_screen(out, 'filters', settled)
 
 
+def unpriced_confirmation(nodes, total):
+    """Require both the selected availability and its exact published count."""
+    def enabled(text):
+        return [n for n in nodes if label(n) == text and n.get('visible-to-user') != 'false'
+                and n.get('clickable') == 'true' and n.get('enabled') == 'true']
+
+    toggle = enabled('No listed rate')
+    if len(toggle) != 1 or toggle[0].get('selected') != 'true':
+        return None
+    buttons = enabled(f"Show {total:,} {'Product' if total == 1 else 'products'}")
+    return buttons[0] if len(buttons) == 1 else None
+
+
+def select_unpriced(out, toggle, total):
+    """Bound the whole interaction, including a stalled Android hierarchy read."""
+    start = time.monotonic()
+    deadline = start + 10
+    result = Future()
+    latest = b''
+
+    def observe():
+        nonlocal latest
+        try:
+            tap(toggle)
+            while time.monotonic() < deadline:
+                latest, nodes = hierarchy()
+                button = unpriced_confirmation(nodes, total)
+                if button:
+                    result.set_result(button)
+                    return
+                time.sleep(min(0.5, max(0, deadline - time.monotonic())))
+            result.set_result(None)
+        except Exception as error:
+            result.set_exception(error)
+
+    # Android can block inside a single RPC. No later tap or screenshot is
+    # permitted on timeout, including when the RPC eventually returns.
+    Thread(target=observe, daemon=True).start()
+    try:
+        button = result.result(timeout=max(0, deadline - time.monotonic()))
+    except TimeoutError:
+        button = None
+    elapsed = time.monotonic() - start
+    if button is None or elapsed > 10:
+        (out / 'verified-unpriced-count-timeout.xml').write_bytes(latest)
+        raise ValueError('Unpriced confirmation did not render within 10 seconds')
+    (out / 'verified-unpriced-count.xml').write_bytes(latest)
+    (out / 'confirmation-timing.json').write_text(json.dumps({'seconds': elapsed}), encoding='utf-8')
+    return button
+
+
 def check_rows(nodes, expected):
     rows = {}
     for n in nodes:
@@ -101,11 +154,11 @@ def edition_view(xml, marker):
     return [n.attrib for n in containers[0].iter('node') if n.get('package') == PACKAGE]
 
 
-def observe_cache(out, core_sha, details_sha):
+def observe_cache(out, core_sha, details_sha, *, timeout=65, receipt='cache-observations.json'):
     # Rendering verified details can precede the asynchronous disk write. Preserve
     # all actual cache observations, including a delayed or conflicting digest.
     observations = []
-    deadline = time.monotonic() + 65
+    deadline = time.monotonic() + timeout
     while True:
         try:
             meta = json.loads(adb('exec-out', 'cat', '/data/user/0/' + PACKAGE + '/files/payload/core-meta.json'))
@@ -113,11 +166,11 @@ def observe_cache(out, core_sha, details_sha):
         except (subprocess.SubprocessError, ValueError) as error:
             observation = {'error': str(error)}
         observations.append(observation)
-        (out / 'cache-observations.json').write_text(json.dumps(observations), encoding='utf-8')
+        (out / receipt).write_text(json.dumps(observations), encoding='utf-8')
         if (observation.get('coreSha'), observation.get('detailsSha')) == (core_sha, details_sha):
             return
         if time.monotonic() >= deadline:
-            raise ValueError('Disk metadata did not confirm the verified edition rendered by the unpriced list')
+            raise ValueError('Disk metadata did not confirm the expected core and details edition')
         time.sleep(2)
 
 
@@ -148,10 +201,13 @@ def run(args):
             tap(savings)
         return False
     wait_screen(out, 'priced-savings', showing_savings, 240)
+    # Allow for transfer, decode and asynchronous persistence before the UI
+    # action. Neither this check nor the final disk check proves rendering.
+    observe_cache(out, source['sha256'], asset['sha256'], timeout=240, receipt='pre-filter-cache.json')
     tap(savings_filter(out))
-    tap(control(out, 'unpriced-control', 'No listed rate'))
+    toggle = control(out, 'unpriced-control', 'No listed rate')
     total = len(expected)
-    tap(control(out, 'verified-unpriced-count', f"Show {total:,} {'product' if total == 1 else 'products'}"))
+    tap(select_unpriced(out, toggle, total))
     if total:
         wait_screen(out, 'unpriced-handset', lambda nodes: check_rows(nodes, expected))
     else:

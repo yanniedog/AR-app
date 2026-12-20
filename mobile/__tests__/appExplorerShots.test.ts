@@ -36,6 +36,15 @@ describe('app explorer shots manifest', () => {
     }
   });
 
+  it('ends on the unlisted Savings filter so the open sheet cannot cover another shot', () => {
+    expect(manifest[manifest.length - 1]).toMatchObject({
+      name: 'unlisted-savings-filter',
+      open: '/browse?section=Savings',
+      taps: ['Temporary filters', 'No listed rate'],
+      visibleAction: 'No listed rate',
+    });
+  });
+
   it('seeds comparable exact saves before capturing Saved selection mode', () => {
     const saved = manifest.find(shot => shot.open === '/watchlist');
     expect(saved).toMatchObject({ seedSavedPair: true, taps: ['Compare'], visibleAction: 'Done' });

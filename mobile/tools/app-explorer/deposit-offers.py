@@ -77,27 +77,43 @@ class DepositTables(HTMLParser):
             self.cell.append(data)
 
 
-def bank_table():
+def payment_columns(labels):
+    # The digital deposit has a single payment option. Never discard the
+    # qualifier if a table also offers another cadence.
+    only = "Interest paid at maturity (only)"
+    if labels == [only]:
+        return ["at_maturity"]
+    if not labels or any(label not in COLUMNS for label in labels):
+        raise ValueError("unrecognised bank payment columns")
+    payments = [COLUMNS[label] for label in labels]
+    if len(payments) != len(set(payments)):
+        raise ValueError("duplicate bank payment columns")
+    return payments
+
+
+def bank_table(source):
     parser = DepositTables()
-    parser.feed(fetch(SITE).decode())
+    parser.feed(source.decode())
+    parser.close()
     if set(parser.tables) != {(p, b) for p in PRODUCTS.values() for b in HEADINGS.values()}:
         raise ValueError("bank term or balance tables unavailable")
     offers = {}
     for (product, band), (headers, *rows) in parser.tables.items():
-        if headers[0] != "Term" or not rows:
+        if not headers or headers[0] != "Term" or not rows:
             raise ValueError("missing term or rates")
+        payments = payment_columns(headers[1:])
         for cells in rows:
             if len(cells) != len(headers):
                 raise ValueError("incomplete bank row")
             term = re.fullmatch(r"(\d+) (month|year)s?", cells[0])
             months = int(term[1]) * (12 if term[2] == "year" else 1)
-            for label, cell in zip(headers[1:], cells[1:]):
+            for payment, cell in zip(payments, cells[1:]):
                 if not cell:
                     continue
                 rate = re.fullmatch(r"([\d.]+)% p\.a\.", cell)
                 if not rate:
                     raise ValueError("unrecognised bank rate")
-                key = (product, band, months, COLUMNS[label])
+                key = (product, band, months, payment)
                 if key in offers:
                     raise ValueError("duplicate bank offer")
                 offers[key] = decimal.Decimal(rate[1]) / 100
@@ -146,10 +162,15 @@ def audit(report):
                                                  else "Competing source statements"})
                 else:
                     report["discrepancies"].append(detail)
-    website = bank_table()
+    source = fetch(SITE)
+    report["websiteSha256"] = hashlib.sha256(source).hexdigest()
+    website = bank_table(source)
+    report["cdrSha256"] = {}
     represented = set()
     for product in PRODUCTS.values():
-        provider = json.loads(fetch(API + product, "-H", "x-v: 6"))["data"]
+        response = fetch(API + product, "-H", "x-v: 6")
+        report["cdrSha256"][product] = hashlib.sha256(response).hexdigest()
+        provider = json.loads(response)["data"]
         if provider["productId"] != product:
             raise ValueError("wrong CDR product")
         report["providerDates"][product] = provider["lastUpdated"]
