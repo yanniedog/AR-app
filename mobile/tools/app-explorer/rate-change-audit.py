@@ -235,6 +235,7 @@ def audit(directory):
                 if isinstance(captured, str) and re.fullmatch(r"\d{4}-\d{2}-\d{2}", captured):
                     capture_days[parent, slug] = date.fromisoformat(captured)
     covered = set()
+    offscreen_rate_nodes = 0
     verified_income_plus = set()
     evidence_identities = {}
     identities_by_label = {}
@@ -324,6 +325,14 @@ def audit(directory):
             marker = node.get("id", "")
             label = node.get("text") or node.get("desc") or ""
             match = re.search(r"(?:Best advertised|Advertised rate) [↑↓] ", label)
+            bounds = node.get("bounds")
+            if bounds and (match or marker == "selected-offer-rate" or marker.startswith('["rate-evidence",')):
+                left, top, right, bottom = bounds
+                # Android retains some scrolled-out labels with inverted or
+                # empty rectangles. They contain no visible colour or text.
+                if right <= left or bottom <= top:
+                    offscreen_rate_nodes += 1
+                    continue
             if marker.startswith('["rate-evidence",'):
                 heroes[tuple(json.loads(marker)[1:])] = node
             elif marker == "selected-offer-rate":
@@ -489,6 +498,8 @@ def audit(directory):
             if (hero and move and hero.get("text") == percent(move[3]) and not banners
                     and identity not in selected_identities):
                 raise ValueError(f"{key}: missing advertised change {move}")
+    if offscreen_rate_nodes:
+        print(f"Off-screen rate nodes excluded by native bounds: {offscreen_rate_nodes}")
     if not verified_income_plus:
         raise ValueError("Income Plus regression screen was not verified")
     for tag, banner in sorted(verified_income_plus):

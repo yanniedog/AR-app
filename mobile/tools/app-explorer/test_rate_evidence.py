@@ -715,6 +715,20 @@ class PublishedMovementCard(unittest.TestCase):
         published = Path(__file__).resolve().parents[2] / "__tests__" / "fixtures" / "public_rates"
         cls.rows = json.loads((published / "people-first-20261220.json").read_text())["rates"]
 
+    def test_inverted_people_first_bounds_cannot_supply_a_visible_movement(self):
+        capture = json.loads((Path(__file__).parent / "testdata" /
+                              "50658250308-offscreen-people-first.nodes.json").read_text())
+        card = next(node for node in capture["nodes"] if node["id"] == "rate-card-TD"
+                    and "People First and Heritage Bank, Rate 5.85%" in node["desc"])
+        self.assertGreater(card["bounds"][1], card["bounds"][3])
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "041-td-after-scroll.nodes.json"
+            path.write_text(json.dumps({**capture, "nodes": [card]}))
+            with patch("builtins.print") as output:
+                with self.assertRaisesRegex(ValueError, "^Income Plus regression screen was not verified$"):
+                    self.verifier.audit(temp)
+            output.assert_any_call("Off-screen rate nodes excluded by native bounds: 1")
+
     def test_binds_the_captured_people_first_annual_offer_in_run_50574201061(self):
         capture = json.loads((Path(__file__).parent / "testdata" /
                               "50574201061-people-first-annual.nodes.json").read_text())
