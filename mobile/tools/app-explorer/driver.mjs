@@ -752,6 +752,18 @@ function memoryKb() {
   return m ? Number(m[1]) : null;
 }
 
+function stepSlug(n, name) {
+  const index = String(n).padStart(3, '0');
+  return `${index}-${String(name).replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '').slice(0, 50).toLowerCase()}`;
+}
+
+// Recovery has no screenshot. Sample the edition markers without clearing
+// logcat, so the next full capture still sees any errors during cleanup.
+function recoveryEditionLog(readLogcat) {
+  const tagged = readLogcat(['logcat', '-d', '-v', 'time', 'ReactNativeJS:V', '*:S'], { timeout: 3000 });
+  return tagged.split('\n').filter(line => line.includes('payload-run-date:')).join('\n');
+}
+
 function drainLogcat() {
   const pid = appPid().split(/\s+/)[0];
   const tagged = adb(['logcat', '-d', '-v', 'time', 'ReactNativeJS:V', 'ReactNative:W', 'AndroidRuntime:E', '*:S'], { allowFail: true }) || '';
@@ -831,8 +843,7 @@ export class Explorer {
   }
 
   async record(name, extra = {}, settleTimeout = this.args.settleTimeoutMs, since = Date.now(), until, { passive = false } = {}) {
-    const index = String(this.steps.length + 1).padStart(3, '0');
-    const slug = `${index}-${String(name).replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '').slice(0, 50).toLowerCase()}`;
+    const slug = stepSlug(this.steps.length + 1, name);
     const anrBefore = systemDialogs.filter(d => d.ours).length;
     const before = !passive && this.current.nodes.length ? fingerprint(this.current.nodes) : null;
     // Bind relative-date assertions to the emulator's own day on both sides of
@@ -926,7 +937,9 @@ export class Explorer {
   async launch(name = 'launch', { warm = false } = {}) {
     if (warm) sh('input keyevent 3', { allowFail: true });
     else sh(`am force-stop ${PKG}`, { allowFail: true });
-    adb(['logcat', '-c'], { allowFail: true });
+    // Fail the launch if its log boundary cannot be established. The
+    // driver records that failure without a slug, invalidating the report.
+    adb(['logcat', '-c']);
     const t0 = Date.now();
     const component = (sh(`cmd package resolve-activity --brief ${PKG} | tail -n 1`, { allowFail: true }) || '').trim();
     const out = sh(`am start -W -n ${component.includes('/') ? component : `${PKG}/.MainActivity`}`, { allowFail: true }) || '';
@@ -1060,8 +1073,7 @@ export class Explorer {
 
   /** One immediate capture with no settle wait, for screens that never stop changing. */
   async snapshot(name, extra = {}, hierarchyDeadline = Infinity) {
-    const index = String(this.steps.length + 1).padStart(3, '0');
-    const slug = `${index}-${String(name).replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '').slice(0, 50).toLowerCase()}`;
+    const slug = stepSlug(this.steps.length + 1, name);
     const { nodes } = await dumpUi(hierarchyDeadline);
     dismissSystemDialog(nodes);
     const keyboard = this.captureScreen(slug);
@@ -1327,6 +1339,7 @@ export class Explorer {
 
   async recoverJourney(step, device = {
     read: dumpUi,
+    readLogcat: adb,
     tap: (node, timeout) => sh(`input tap ${centre(node).join(' ')}`, { timeout }),
   }) {
     const started = Date.now();
@@ -1362,6 +1375,21 @@ export class Explorer {
       ...(tapped ? { tapped: node.desc || node.text } : {}),
       ...(recovered ? (tapped ? {} : { skipped: 'Rates already restored' }) : { error: 'Rates not verified after filter cleanup' }),
     };
+    // Even an already-closed sheet is a session step. An unreadable log
+    // must leave it unbound. Only a successful read can supply a chunk.
+    if (!this.captureBlocked) {
+      try {
+        // A successful read with no transitions is evidence of continuity.
+        // displayed_edition still requires a digest on each cold launch.
+        const log = recoveryEditionLog(device.readLogcat);
+        if (typeof log === 'string') {
+          record.slug = stepSlug(record.n, record.name);
+          this.logAll += `\n===== ${record.slug} =====\n${log}`;
+        }
+      } catch {
+        record.editionLogUnavailable = true;
+      }
+    }
     this.steps.push(record);
     return record;
   }

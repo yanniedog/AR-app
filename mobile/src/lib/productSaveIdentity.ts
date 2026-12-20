@@ -149,19 +149,28 @@ export function productSaveIdentity(row: RateRow, section: SectionKey, metric: M
   let indexAlsoCollides = false;
   if (exact && index?.members.has(row) && !displayed) {
     let remaining = metricPeers(index, row, section, metric).filter(peer => peer.product_key !== row.product_key || peer.rate_index !== row.rate_index);
+    // Price alone cannot identify a product. Also track other deposits with
+    // this spoken name and tier until an actually spoken fact excludes them.
+    let sameTier = section === 'TD' ? (index.identities.get(spokenIdentity(row)) ?? []).filter(
+      peer => peer.product_key !== row.product_key && peer.rate_index === row.rate_index) : [];
     for (const field of DISCRIMINATORS[section]) {
       if (!remaining.length) break;
       const own = discriminator(field, row, section, metric, sourceConditions(index, row, section, context));
       if (!own) continue;
-      const next = remaining.filter(peer => {
+      const indistinguishable = (peer: RateRow) => {
         const value = discriminator(field, peer, section, metric, sourceConditions(index, peer, section, context));
         // Missing evidence cannot establish that a sibling is a different tier.
         return value === null || value === own;
-      });
-      if (next.length < remaining.length) { parts.push(own); remaining = next; }
+      };
+      const next = remaining.filter(indistinguishable);
+      if (next.length < remaining.length) {
+        parts.push(own);
+        remaining = next;
+        if (sameTier.length) sameTier = sameTier.filter(indistinguishable);
+      }
     }
-    unresolved = remaining.length > 0;
-    indexAlsoCollides = remaining.some(peer => peer.rate_index === row.rate_index);
+    indexAlsoCollides = sameTier.length > 0 || remaining.some(peer => peer.rate_index === row.rate_index);
+    unresolved = indexAlsoCollides || remaining.length > 0;
   }
   if (unresolved) parts.push(uiJoin('Rate index', ' ', uiCount(row.rate_index)));
   if (indexAlsoCollides) parts.push(uiJoin('Product ID', ' ', row.product_id ? uiIdentifier(row.product_id) : uiProductReference(row)));
