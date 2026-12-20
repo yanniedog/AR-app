@@ -53,6 +53,17 @@ it('recognises the captured native audit header and actual visible controls, not
   expect(reportScreenState(home)).toMatchObject({ viewport: [0, 197, 720, 1392], home: true, running: false });
 });
 
+it('finds the finished audit controls below the update banner in run 50556612025', () => {
+  const finished = JSON.parse(fs.readFileSync(path.join(dir, 'testdata', '50556612025-audit-after-completion.nodes.json'), 'utf8'));
+  const about = JSON.parse(fs.readFileSync(path.join(dir, 'testdata', '50556612025-about-update-banner.nodes.json'), 'utf8'));
+
+  expect(reportScreenState(finished)).toMatchObject({ viewport: [0, 395, 720, 1392], home: true, running: false });
+  expect(reportScreenState(finished).counter).toBeUndefined();
+  expect(gestures(finished)).toEqual([[360, 545, 360, 1242], [360, 1242, 360, 545]]);
+  expect(reportScreenState(about)).toMatchObject({ viewport: null, home: false, results: false });
+  expect(gestures(about)).toEqual([null, null]);
+});
+
 it('recognises the real URL and metric-history viewport while still requiring a reset to the controls', () => {
   const middle = latestCapture('148-audit-finished');
   expect(reportScreenState(middle)).toMatchObject({ viewport: [0, 197, 720, 1392], home: false, running: false, results: true });

@@ -31,6 +31,7 @@ const SCHEME = 'arrates';
 
 // The About disclosure also contains an App health audit row. Only the
 // actual audit route has the native title above its scrolling content.
+// Android can expose that heading as a View when the update banner is present.
 function auditReportViewport(nodes, [width, height]) {
   const appNodes = nodes.filter(n => n.pkg === PKG && n.enabled);
   const viewports = appNodes.filter(n => n.cls === 'ScrollView' && n.scrollable)
@@ -39,7 +40,7 @@ function auditReportViewport(nodes, [width, height]) {
       return [Math.max(0, x1), Math.max(0, y1), Math.min(width, x2), Math.min(height, y2)];
     })
     .filter(([x1, y1, x2, y2]) => x2 - x1 >= 48 && y2 - y1 >= 96
-      && appNodes.some(n => n.cls === 'TextView' && !n.clickable && n.text === 'App health audit'
+      && appNodes.some(n => (n.cls === 'TextView' || n.cls === 'View') && !n.clickable && n.text === 'App health audit'
         && n.bounds[0] >= x1 && n.bounds[2] <= x2 && n.bounds[1] >= 0
         && n.bounds[3] > n.bounds[1] && n.bounds[3] <= y1))
     .sort((a, b) => (b[2] - b[0]) * (b[3] - b[1]) - (a[2] - a[0]) * (a[3] - a[1]));
