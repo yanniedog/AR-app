@@ -14,6 +14,7 @@ from functools import lru_cache
 from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlsplit
 
+from rate_evidence import exact_save_target, visible
 from rate_tier_identity import tier_identity
 
 BASE = "https://ar-app-data.jkokavec.workers.dev/v1/release/"
@@ -30,6 +31,28 @@ def percent(value):
     number = Decimal(str(value))
     precision = Decimal(1).scaleb(number.adjusted() - 2)
     return f"{number.quantize(precision, rounding=ROUND_HALF_UP):f}%"
+
+
+def published_card_candidates(node, capture, core, section, index, keyboard=None):
+    label = node.get("text") or node.get("desc") or ""
+    rows = [row for row in core["sections"][section]["rates"]
+            if row.get("rate_index") == index and label.startswith(
+                f"{row.get('product_name')}, {row.get('provider')},")]
+    if section == "TD" and len(rows) > 1:
+        def unobscured(item):
+            if not visible(item, capture["size"], keyboard):
+                return False
+            left, top, right, bottom = item["bounds"]
+            return not keyboard or not (
+                left < keyboard[2] and keyboard[0] < right and top < keyboard[3] and keyboard[1] < bottom)
+
+        if unobscured(node):
+            # Keep the viewport as clipping evidence even if the keyboard lies
+            # over a different part of the scroll region.
+            native_nodes = [item for item in capture["nodes"]
+                            if unobscured(item) or (item.get("scrollable") and visible(item, capture["size"], keyboard))]
+            return exact_save_target(node, native_nodes, rows)
+    return rows
 
 
 def signature(row):
@@ -199,6 +222,7 @@ def profile_return_identity(parent, steps, identities):
 
 def audit(directory):
     capture_days = {}
+    capture_keyboards = {}
     reports = []
     for report_file in Path(directory).rglob("report.json"):
         report = json.loads(report_file.read_text())
@@ -206,8 +230,10 @@ def audit(directory):
         reports.append((parent, report))
         for step in report.get("steps", []):
             captured = step.get("deviceDay")
-            if step.get("slug") and isinstance(captured, str) and re.fullmatch(r"\d{4}-\d{2}-\d{2}", captured):
-                capture_days[parent, step["slug"]] = date.fromisoformat(captured)
+            if slug := step.get("slug"):
+                capture_keyboards[parent, slug] = step.get("keyboardBounds")
+                if isinstance(captured, str) and re.fullmatch(r"\d{4}-\d{2}-\d{2}", captured):
+                    capture_days[parent, slug] = date.fromisoformat(captured)
     covered = set()
     verified_income_plus = set()
     evidence_identities = {}
@@ -281,8 +307,10 @@ def audit(directory):
                               if any(saved == parent.resolve() for saved, _ in reports)), None)
         capture = file.name.removesuffix(".nodes.json")
         shown_day = capture_days.get((report_parent, capture))
+        keyboard = capture_keyboards.get((report_parent, capture))
         tag, digest = sources.get(report_parent, (None, None))
-        nodes = json.loads(file.read_text())["nodes"]
+        hierarchy = json.loads(file.read_text())
+        nodes = hierarchy["nodes"]
         heroes = {}
         observed = {}
         unidentified = []
@@ -297,8 +325,7 @@ def audit(directory):
             label = node.get("text") or node.get("desc") or ""
             match = re.search(r"(?:Best advertised|Advertised rate) [↑↓] ", label)
             if marker.startswith('["rate-evidence",'):
-                _, tag, digest, section, product, index = json.loads(marker)
-                heroes[tag, digest, section, product, index] = node
+                heroes[tuple(json.loads(marker)[1:])] = node
             elif marker == "selected-offer-rate":
                 selected_heroes.append(node)
             if match:
@@ -316,7 +343,7 @@ def audit(directory):
                     if len(candidates) == 1:
                         key = next(iter(candidates))
                     else:
-                        unidentified.append((label, match.start(), marker))
+                        unidentified.append((node, label, match.start(), marker))
                         continue
                 observed.setdefault(key, set()).add((label[match.start():].split(", ", 1)[0], shown_day))
         if len(selected_heroes) > 1:
@@ -386,19 +413,17 @@ def audit(directory):
                     heroes[key] = matching[0]
                 else:
                     raise ValueError(f"{file.name}: legacy detail hero is missing or ambiguous")
-        for label, start, marker in unidentified:
+        for node, label, start, marker in unidentified:
             card = re.fullmatch(r"rate-card-(Mortgage|Savings|TD)", marker)
             context = set() if card else (detail_identities.get((report_parent, capture), set()) or set(heroes))
             candidates = (context if len(context) == 1 else
                           identities_by_label.get((report_parent, label), set()))
             tier = re.search(r", Tier #(\d+)(?:,|$)", label)
-            if not candidates and card and tier and tag and digest:
+            if card and tier and tag and digest and (card.group(1) == "TD" or not candidates):
                 section, index = card.group(1), int(tier.group(1))
                 _, core = publication(tag, digest)
-                candidates = {(tag, digest, section, row["product_key"], index)
-                              for row in core["sections"][section]["rates"]
-                              if row.get("rate_index") == index and label.startswith(
-                                  f"{row.get('product_name')}, {row.get('provider')},")}
+                rows = published_card_candidates(node, hierarchy, core, section, index, keyboard)
+                candidates = {(tag, digest, section, rows[0]["product_key"], index)} if len(rows) == 1 else set()
             if len(candidates) != 1:
                 raise ValueError(f"{file.name}: movement without offer identity: {label}")
             key = next(iter(candidates))
