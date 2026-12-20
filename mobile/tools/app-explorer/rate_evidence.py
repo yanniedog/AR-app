@@ -108,8 +108,18 @@ def exact_save_target(node, nodes, candidates):
         return candidates
     control = controls[0]
     x, y, x2, y2 = control['bounds']
-    if (not control['clickable'] or not (right <= x < x2 and top <= y < y2 <= bottom)
-            or abs((top + bottom) - (y + y2)) > 2):
+    if not control['clickable'] or not (right <= x < x2 and top <= y < y2 <= bottom):
+        return candidates
+    # Android clips both controls at the scroll boundary, moving their visible
+    # centres by different amounts. Require the actual viewport to corroborate it.
+    aligned = abs((top + bottom) - (y + y2)) <= 2
+    jointly_clipped = any(
+        n.get('cls') == 'ScrollView' and n.get('scrollable')
+        and a <= left and x2 <= c and b <= top and bottom <= d
+        and (b == top == y or d == bottom == y2)
+        for n in band for a, b, c, d in [n['bounds']]
+    )
+    if not aligned and not jointly_clipped:
         return candidates
     action, _, spoken = control['desc'].partition(', ')
     if action not in ('Save', 'Remove'):

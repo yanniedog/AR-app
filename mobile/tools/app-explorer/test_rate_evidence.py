@@ -709,22 +709,39 @@ class ReleasedTermDeposit(unittest.TestCase):
 
 
 class PublishedMovementCard(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.verifier = importlib.import_module("rate-change-audit")
+        published = Path(__file__).resolve().parents[2] / "__tests__" / "fixtures" / "public_rates"
+        cls.rows = json.loads((published / "people-first-20261220.json").read_text())["rates"]
+
     def test_binds_the_captured_people_first_annual_offer_in_run_50574201061(self):
-        verifier = importlib.import_module("rate-change-audit")
         capture = json.loads((Path(__file__).parent / "testdata" /
                               "50574201061-people-first-annual.nodes.json").read_text())
-        published = Path(__file__).resolve().parents[2] / "__tests__" / "fixtures" / "public_rates"
-        rows = json.loads((published / "people-first-20261220.json").read_text())["rates"]
-        core = {"sections": {"TD": {"rates": rows}}}
         card = next(node for node in capture["nodes"] if node["id"] == "rate-card-TD"
                     and "5.85%, 1 yr · Annually" in node["desc"])
-        expected = next(row for row in rows if row["rate_index"] == 12 and row["interest_payment"] == "annually")
-        resolve = verifier.published_card_candidates
-        self.assertEqual(resolve(card, capture, core, "TD", 12), [expected])
+        rows = [row for row in self.rows if row["rate_index"] == 12]
+        expected = next(row for row in rows if row["interest_payment"] == "annually")
+        resolve = self.verifier.published_card_candidates
+        for ordering in (rows, rows[::-1]):
+            core = {"sections": {"TD": {"rates": ordering}}}
+            self.assertEqual(resolve(card, capture, core, "TD", 12), [expected])
 
         without_save = {**capture, "nodes": [node for node in capture["nodes"]
                                             if not node["id"].startswith("rate-save:")]}
         self.assertEqual(len(resolve(card, without_save, core, "TD", 12)), 2)
+
+    def test_uses_the_actual_scroll_boundary_for_the_clipped_monthly_offer(self):
+        capture = json.loads((Path(__file__).parent / "testdata" /
+                              "50585415903-people-first-monthly-clipped.nodes.json").read_text())
+        card = next(node for node in capture["nodes"] if node["id"] == "rate-card-TD"
+                    and "5.70%, 1 yr · Monthly" in node["desc"])
+        core = {"sections": {"TD": {"rates": self.rows}}}
+        expected = next(row for row in self.rows if row["rate_index"] == 11 and row["interest_payment"] == "monthly")
+        resolve = self.verifier.published_card_candidates
+        self.assertEqual(resolve(card, capture, core, "TD", 11), [expected])
+        without_viewport = {**capture, "nodes": [node for node in capture["nodes"] if not node["scrollable"]]}
+        self.assertEqual(len(resolve(card, without_viewport, core, "TD", 11)), 2)
 
 
 class ExactSavedMatchTap(unittest.TestCase):
