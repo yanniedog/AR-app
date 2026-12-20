@@ -6,7 +6,8 @@ import { DESCRIPTOR_FIELDS, tierObservationFields } from './rateTierIdentity';
 import { sha256 } from '@noble/hashes/sha256';
 import { bytesToHex, utf8ToBytes } from '@noble/hashes/utils';
 
-export type HistoricalRateDescriptor = Omit<RateRow, 'rate' | 'comparison_rate' | 'ongoing_rate' | 'last_updated' | 'rate_index' | 'exact_alert_eligible' | 'bank_rate_tier' |
+export type HistoricalRateDescriptor = Omit<RateRow, 'rate' | 'comparison_rate' | 'ongoing_rate' | 'last_updated' | 'rate_index' | 'source_rate_index' |
+  'exact_alert_eligible' | 'bank_rate_tier' |
   'balance_scope_evidence' | 'broadly_available' | 'has_lender_website'> & { currency?: string };
 export type HistoricalCatalogueSource =
   | { kind: 'selected_contract'; generation_id: string; contract_digest: string; banks_sha256: string; bytes: number }

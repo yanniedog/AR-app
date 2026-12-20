@@ -2,6 +2,7 @@
 # Executed inside android-emulator-runner once the emulator has booted.
 set -euo pipefail
 python3 -B -m unittest discover -s mobile/tools/app-explorer -p test_rate_tier_identity.py
+python3 -B -m unittest discover -s mobile/tools/app-explorer -p test_deposit_band_history.py
 adb wait-for-device
 adb shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 1; done'
 sleep 20
