@@ -54,6 +54,8 @@ export interface RateRow {
   public_programme_id?: string;
   public_offer_id?: string;
   rate_index?: number;
+  /** One-based original CDR position when a published balance band has its own index. */
+  source_rate_index?: number;
   /** Section-local reference into the core's compressed bank-rate history. */
   bank_rate_tier?: number;
   last_updated?: string;

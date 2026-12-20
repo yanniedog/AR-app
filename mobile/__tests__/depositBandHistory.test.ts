@@ -26,13 +26,36 @@ test('each published Bank of Sydney band retains exactly one native and portable
   expect(createHash('sha256').update(raw).digest('hex')).toBe(envelope.catalogue.sha256);
   const history: unknown = JSON.parse(raw.toString('utf8'));
   if (!validateHistoricalBankRateCatalogue(history)) throw Error('Invalid retained history');
-  const merged = upsertHistoricalCatalogueDay(history, core, null, { kind: 'published_core', ...receipt.source });
+  const source = { kind: 'published_core' as const, ...receipt.source };
+  expect(source.core_sha256).toBe(receipt.core.sha256);
+  expect(history.sources[core.run_date].kind).toBe('retained_legacy_export');
+  const merged = upsertHistoricalCatalogueDay(history, core, null, source);
+  expect(merged.sources[core.run_date]).toEqual(source);
+  expect(merged.run_dates).toEqual([core.run_date]);
   for (const section of ['Savings', 'TD'] as const) {
     const rows = core.sections[section].rates;
     const count = section === 'Savings' ? 12 : 64;
     expect(rows).toHaveLength(count);
-    expect(rows.filter(row => 'source_rate_index' in row)).toHaveLength(section === 'Savings' ? 10 : 17);
+    const extras = rows.filter(row => row.source_rate_index !== undefined);
+    expect(extras).toHaveLength(section === 'Savings' ? 10 : 17);
+    for (const band of extras) {
+      const original = rows.filter(row => row.product_key === band.product_key && row.rate_index === band.source_rate_index);
+      expect(original).toHaveLength(1);
+      expect(original[0].rate).toBe(band.rate);
+      expect(native(original[0])).not.toBe(native(band));
+    }
     expect(merged.sections[section]).toHaveLength(count);
+    const prices = new Map(rows.map(row => [native(row), Number(row.rate) * 100]));
+    for (const tier of merged.sections[section]) {
+      const key = native(tier.row as RateRow);
+      expect(prices.has(key)).toBe(true);
+      expect(tier.spans).toHaveLength(1);
+      const [start, days, rates, evidenceId] = tier.spans[0];
+      expect([start, days, rates]).toEqual([0, 1, [prices.get(key)]]);
+      expect(merged.evidence[evidenceId].status).toBe('unknown');
+      prices.delete(key);
+    }
+    expect(prices.size).toBe(0);
     for (const signature of [reference, native, (row: RateRow) => portableRateTierId(row)]) {
       const keys = rows.map(row => signature(row));
       expect(new Set(keys).size).toBe(count);
