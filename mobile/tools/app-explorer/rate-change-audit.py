@@ -14,6 +14,7 @@ from functools import lru_cache
 from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlsplit
 
+from rate_evidence import exact_save_target, visible
 from rate_tier_identity import tier_identity
 
 BASE = "https://ar-app-data.jkokavec.workers.dev/v1/release/"
@@ -30,6 +31,17 @@ def percent(value):
     number = Decimal(str(value))
     precision = Decimal(1).scaleb(number.adjusted() - 2)
     return f"{number.quantize(precision, rounding=ROUND_HALF_UP):f}%"
+
+
+def published_card_candidates(node, capture, core, section, index):
+    label = node.get("text") or node.get("desc") or ""
+    rows = [row for row in core["sections"][section]["rates"]
+            if row.get("rate_index") == index and label.startswith(
+                f"{row.get('product_name')}, {row.get('provider')},")]
+    if section == "TD" and len(rows) > 1 and visible(node, capture["size"], None):
+        native_nodes = [item for item in capture["nodes"] if visible(item, capture["size"], None)]
+        return exact_save_target(node, native_nodes, rows)
+    return rows
 
 
 def signature(row):
@@ -282,7 +294,8 @@ def audit(directory):
         capture = file.name.removesuffix(".nodes.json")
         shown_day = capture_days.get((report_parent, capture))
         tag, digest = sources.get(report_parent, (None, None))
-        nodes = json.loads(file.read_text())["nodes"]
+        hierarchy = json.loads(file.read_text())
+        nodes = hierarchy["nodes"]
         heroes = {}
         observed = {}
         unidentified = []
@@ -297,8 +310,7 @@ def audit(directory):
             label = node.get("text") or node.get("desc") or ""
             match = re.search(r"(?:Best advertised|Advertised rate) [↑↓] ", label)
             if marker.startswith('["rate-evidence",'):
-                _, tag, digest, section, product, index = json.loads(marker)
-                heroes[tag, digest, section, product, index] = node
+                heroes[tuple(json.loads(marker)[1:])] = node
             elif marker == "selected-offer-rate":
                 selected_heroes.append(node)
             if match:
@@ -316,7 +328,7 @@ def audit(directory):
                     if len(candidates) == 1:
                         key = next(iter(candidates))
                     else:
-                        unidentified.append((label, match.start(), marker))
+                        unidentified.append((node, label, match.start(), marker))
                         continue
                 observed.setdefault(key, set()).add((label[match.start():].split(", ", 1)[0], shown_day))
         if len(selected_heroes) > 1:
@@ -386,7 +398,7 @@ def audit(directory):
                     heroes[key] = matching[0]
                 else:
                     raise ValueError(f"{file.name}: legacy detail hero is missing or ambiguous")
-        for label, start, marker in unidentified:
+        for node, label, start, marker in unidentified:
             card = re.fullmatch(r"rate-card-(Mortgage|Savings|TD)", marker)
             context = set() if card else (detail_identities.get((report_parent, capture), set()) or set(heroes))
             candidates = (context if len(context) == 1 else
@@ -395,10 +407,9 @@ def audit(directory):
             if not candidates and card and tier and tag and digest:
                 section, index = card.group(1), int(tier.group(1))
                 _, core = publication(tag, digest)
-                candidates = {(tag, digest, section, row["product_key"], index)
-                              for row in core["sections"][section]["rates"]
-                              if row.get("rate_index") == index and label.startswith(
-                                  f"{row.get('product_name')}, {row.get('provider')},")}
+                rows = published_card_candidates(node, hierarchy, core, section, index)
+                if len(rows) == 1:
+                    candidates = {(tag, digest, section, rows[0]["product_key"], index)}
             if len(candidates) != 1:
                 raise ValueError(f"{file.name}: movement without offer identity: {label}")
             key = next(iter(candidates))

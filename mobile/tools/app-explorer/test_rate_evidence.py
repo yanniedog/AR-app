@@ -708,6 +708,25 @@ class ReleasedTermDeposit(unittest.TestCase):
         self.assertEqual(page['rows'][0]['retailPercentByFrequency'], {'monthly': '5.60'})
 
 
+class PublishedMovementCard(unittest.TestCase):
+    def test_binds_the_captured_people_first_annual_offer_in_run_50574201061(self):
+        verifier = importlib.import_module("rate-change-audit")
+        capture = json.loads((Path(__file__).parent / "testdata" /
+                              "50574201061-people-first-annual.nodes.json").read_text())
+        published = Path(__file__).resolve().parents[2] / "__tests__" / "fixtures" / "public_rates"
+        rows = json.loads((published / "people-first-20261220.json").read_text())["rates"]
+        core = {"sections": {"TD": {"rates": rows}}}
+        card = next(node for node in capture["nodes"] if node["id"] == "rate-card-TD"
+                    and "5.85%, 1 yr · Annually" in node["desc"])
+        expected = next(row for row in rows if row["rate_index"] == 12 and row["interest_payment"] == "annually")
+        resolve = verifier.published_card_candidates
+        self.assertEqual(resolve(card, capture, core, "TD", 12), [expected])
+
+        without_save = {**capture, "nodes": [node for node in capture["nodes"]
+                                            if not node["id"].startswith("rate-save:")]}
+        self.assertEqual(len(resolve(card, without_save, core, "TD", 12)), 2)
+
+
 class ExactSavedMatchTap(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
