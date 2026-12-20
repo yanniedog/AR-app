@@ -850,6 +850,11 @@ export default function RatesWorkspace() {
         : group.options,
     })) }, [section, effectiveFilters.includeNonStandard, filterOptions.options]);
   const activeFilterOptions = draftAvailability === 'unlisted' ? catalogueOptions : scopedFilterOptions;
+  // Before the edition is verified, the empty backing list is a placeholder.
+  // Keep Apply available but do not advertise a zero or a stale lender count.
+  const draftingUnlisted = draftAvailability === 'unlisted';
+  const cataloguePending = !catalogueDetails && detailsLoading;
+  const catalogueUnavailable = !catalogueDetails && !detailsLoading;
   const effectiveDraftFilters = useMemo(() => {
     const draft = { ...draftFilters, includeNonStandard: effectiveFilters.includeNonStandard };
     return section === 'Mortgage' ? scopeMortgageFacets(draft, draft.includeNonStandard) : draft;
@@ -1887,9 +1892,18 @@ export default function RatesWorkspace() {
         visible={filterOpen}
         onClose={cancelFilters}
         options={activeFilterOptions}
-        optionsPending={draftAvailability === 'listed' && (!filterOptions.ready && !filterOptions.error || productCriteria.status === 'loading' || productCriteria.status === 'idle')}
-        optionsError={productCriteria.status === 'failed' ? uiJoin('Source', ' · ', 'Unavailable') : filterOptions.error}
-        onRetryOptions={() => { filterOptions.retry(); productCriteria.retry(); }}
+        optionsPending={draftingUnlisted ? cataloguePending
+          : !filterOptions.ready && !filterOptions.error || productCriteria.status === 'loading' || productCriteria.status === 'idle'}
+        optionsError={draftingUnlisted ? catalogueUnavailable ? uiLabel('Catalogue unavailable') : null
+          : productCriteria.status === 'failed' ? uiJoin('Source', ' · ', 'Unavailable') : filterOptions.error}
+        onRetryOptions={() => {
+          if (draftingUnlisted) {
+            if (catalogueUnavailable) void ensureDetails({ forProductView: true, force: true });
+            return;
+          }
+          filterOptions.retry();
+          productCriteria.retry();
+        }}
         filters={temporaryFilters}
         controlledDraft={effectiveDraftFilters}
         onDraftChange={setDraftFilters}
@@ -1900,7 +1914,7 @@ export default function RatesWorkspace() {
         } : undefined}
         focusLenders={filterFocusLenders}
         resultNoun={draftAvailability === 'listed' ? 'rates' : 'products'}
-        resultCount={draftAvailability === 'listed' ? draftResultCount : unlistedResultCount}
+        resultCount={draftingUnlisted ? catalogueDetails && !task.intentError ? unlistedResultCount : undefined : draftResultCount}
       >
         <View style={{ gap: 8 }}><AppText variant="small" weight="700">{uiLabel("Availability")}</AppText>
           <SegmentedControl value={draftAvailability} options={[{ value: 'listed', label: uiLabel("Listed rate") }, { value: 'unlisted', label: uiLabel("No listed rate") }]} onChange={setDraftAvailability} />

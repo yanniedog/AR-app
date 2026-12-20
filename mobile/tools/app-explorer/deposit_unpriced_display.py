@@ -76,6 +76,19 @@ def savings_filter(out):
     return wait_screen(out, 'filters', settled)
 
 
+def unpriced_confirmation(nodes, total):
+    """Require both the selected availability and its exact published count."""
+    def enabled(text):
+        return [n for n in nodes if label(n) == text and n.get('visible-to-user') != 'false'
+                and n.get('clickable') == 'true' and n.get('enabled') == 'true']
+
+    toggle = enabled('No listed rate')
+    if len(toggle) != 1 or toggle[0].get('selected') != 'true':
+        return None
+    buttons = enabled(f"Show {total:,} {'Product' if total == 1 else 'products'}")
+    return buttons[0] if len(buttons) == 1 else None
+
+
 def check_rows(nodes, expected):
     rows = {}
     for n in nodes:
@@ -151,7 +164,9 @@ def run(args):
     tap(savings_filter(out))
     tap(control(out, 'unpriced-control', 'No listed rate'))
     total = len(expected)
-    tap(control(out, 'verified-unpriced-count', f"Show {total:,} {'product' if total == 1 else 'products'}"))
+    # The details download alone allows 180 s. Include decode and catalogue
+    # preparation in the same bounded observation, without tapping again.
+    tap(wait_screen(out, 'verified-unpriced-count', lambda nodes: unpriced_confirmation(nodes, total), 240))
     if total:
         wait_screen(out, 'unpriced-handset', lambda nodes: check_rows(nodes, expected))
     else:

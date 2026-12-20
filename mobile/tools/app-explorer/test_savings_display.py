@@ -401,6 +401,13 @@ class UnpricedSavingsIdentity(TestCase):
         with self.assertRaisesRegex(ValueError,'verified edition'):
             edition_view(ET.tostring(root), 'source-page-1')
 
+    def test_unpriced_confirmation_requires_the_published_total_from_the_selected_filter(self):
+        from deposit_unpriced_display import unpriced_confirmation
+        captures = json.loads((Path(__file__).parent / 'testdata/unpriced-savings-20261220.json').read_bytes())
+        self.assertIsNone(unpriced_confirmation(captures['timedOut']['nodes'], 135))
+        button = unpriced_confirmation(captures['ready']['nodes'], 135)
+        self.assertEqual(button['content-desc'], 'Show 135 products')
+
     def test_unpriced_filter_waits_for_savings_after_banner_moves(self):
         import deposit_unpriced_display as driver
         card = node('rate-card-Savings')
