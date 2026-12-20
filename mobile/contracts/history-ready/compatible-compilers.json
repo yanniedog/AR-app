@@ -3,6 +3,11 @@
   "semantic_revision": "ar-history-ready-v1",
   "compatible": [
     {
+      "sha256": "dbfe60227e24c9156bbef72da349a029a1ded7edf4a2996401f7ec778a95e157",
+      "pinned_by": "70047b09ad684abb779dd6438f4d881fdbb35808",
+      "note": "The successor omits the source array position from current offer identities. Both compilers produce identical prepared cohorts for the bundled catalogue and the Bank of Sydney replay."
+    },
+    {
       "sha256": "4d245467fa459c9960c0e9b9643a3d74d245b36a3859b6f4415f696e7e163d4b",
       "pinned_by": "cb4b15d87aea3aea6a0381de7dab2b21ddffe781",
       "note": "The dependency update preserves the ready wire and cohort logic. The bundled catalogue compiles identically apart from the compiler digest."
