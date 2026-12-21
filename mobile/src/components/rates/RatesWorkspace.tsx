@@ -8,6 +8,7 @@ import { distinctRateProducts, publishedDepositInventory } from '../../data/depo
 import { profileFilterRows, profileSectionCount } from '../../data/profile';
 import { clearDepositRequirements, clearHomeLoanRequirements } from '../../data/profileRequirements';
 import { bootMark } from '../../lib/bootTrace';
+import { debugLog } from '../../lib/debugLog';
 import { bootCount } from '../../lib/bootCounters';
 import { markFirstValue } from '../../lib/firstValue';
 import { checkDrillOutcome } from '../../lib/degradationLog';
@@ -427,10 +428,14 @@ export default function RatesWorkspace() {
   const [draftFilters, setDraftFilters] = useState<Filters>(filters);
   const [draftAvailability, setDraftAvailability] = useState<RateAvailability>(availability);
   const [filterFocusLenders, setFilterFocusLenders] = useState(false);
+  const mortgageFilterPress = useRef<number | null>(null);
   const openFilters = useCallback((focusLenders?: unknown) => {
+    if (Platform.OS === 'android' && section === 'Mortgage' && !filterOpen && focusLenders === false) {
+      mortgageFilterPress.current = performance.now();
+    }
     setFilterFocusLenders(focusLenders === true);
     setDraftAvailability(availability); setDraftFilters({ ...filters, includeNonStandard: task.includeNonStandardOverride ?? useStore.getState().prefs.includeNonStandard }); setFilterOpen(true);
-  }, [availability, filters, setFilterOpen, task.includeNonStandardOverride]);
+  }, [availability, filterOpen, filters, section, setFilterOpen, task.includeNonStandardOverride]);
   const [scenarioOpen, setScenarioOpen] = useState(false);
   const cancelFilters = useCallback(() => setFilterOpen(false), [setFilterOpen]);
   const applyFilters = useCallback((draft: Filters, userApplied = false) => {
@@ -766,14 +771,16 @@ export default function RatesWorkspace() {
     }
     return cooperativeMoveRows?.key === moveSortKey ? cooperativeMoveRows.rows : moveScopedRows;
   }, [sortKey, moveScopedRows, core, coreIntegrity, section, cooperativeMoveRows, moveSortKey]);
-  // Warm facets after results when browsing. An open sheet needs its options
-  // as soon as the scoped prices and suitability are ready, independent of
-  // the list's filter and sort pass.
+  // Mortgage facets depend on verified scoped prices and suitability but not
+  // result filtering or sorting. Start on that narrower dependency so the
+  // first tap can reuse work without showing out-of-scope options.
   const filterOptions = useSearchFilterOptions(
     mortgageSearchActive ? baseRows : EMPTY_RATE_ROWS,
     mortgageSearchActive ? filterDetails : undefined,
     section, suitabilityRevision,
-    publicPricing.ready && suitabilityReady && (draftingListed || preparedResults.ready),
+    publicPricing.ready && suitabilityReady && (draftingListed || preparedResults.ready ||
+      (section === 'Mortgage' && mortgageSearchActive && isFocused)),
+    section === 'Mortgage',
   );
   const catalogueDetails = verifiedCatalogueDetails(core, coreIntegrity, manifest, details);
   // Only the no-listed-rate view and its filter draft read this inventory.
@@ -850,6 +857,9 @@ export default function RatesWorkspace() {
         : group.options,
     })) }, [section, effectiveFilters.includeNonStandard, filterOptions.options]);
   const activeFilterOptions = draftAvailability === 'unlisted' ? catalogueOptions : scopedFilterOptions;
+  const focusedLenderOptions = useMemo(() => filterFocusLenders && draftAvailability === 'listed'
+    ? { ...activeFilterOptions, providers: filterOptions.primaryProviders } : activeFilterOptions,
+  [activeFilterOptions, draftAvailability, filterFocusLenders, filterOptions.primaryProviders]);
   // Before the edition is verified, the empty backing list is a placeholder.
   // Keep Apply available but do not advertise a zero or a stale lender count.
   const draftingUnlisted = draftAvailability === 'unlisted';
@@ -1266,6 +1276,20 @@ export default function RatesWorkspace() {
   const restorationKey = JSON.stringify([listDataRevision, getRatesSessionRestoreRevision()]);
   const [sheetEvidence, setSheetEvidence] = useState<Record<'filter' | 'sort' | 'tools', SheetAuditState>>({ filter: 'hidden', sort: 'hidden', tools: 'hidden' });
   const filterEvidence = useCallback((state: SheetAuditState) => setSheetEvidence(previous => previous.filter === state ? previous : { ...previous, filter: state }), []);
+  const measureMortgageFilter = useCallback((state: SheetAuditState) => {
+    const pressed = mortgageFilterPress.current;
+    if (state === 'opening' || pressed === null) return;
+    mortgageFilterPress.current = null;
+    if (state !== 'presented') return;
+    const elapsed = Math.round(performance.now() - pressed);
+    if (Number.isSafeInteger(elapsed) && elapsed >= 0) {
+      debugLog.info('mortgage-filter', `press-to-presented-ms=${elapsed}`);
+    }
+  }, []);
+  const measuredAuditFilterEvidence = useCallback((state: SheetAuditState) => {
+    measureMortgageFilter(state);
+    filterEvidence(state);
+  }, [filterEvidence, measureMortgageFilter]);
   const sortEvidence = useCallback((state: SheetAuditState) => setSheetEvidence(previous => previous.sort === state ? previous : { ...previous, sort: state }), []);
   const toolsEvidence = useCallback((state: SheetAuditState) => setSheetEvidence(previous => previous.tools === state ? previous : { ...previous, tools: state }), []);
   const sheetCovered = filterOpen || sortOpen || toolsOpen || Object.values(sheetEvidence).some(state => state !== 'hidden');
@@ -1891,10 +1915,11 @@ export default function RatesWorkspace() {
       ) : null}
 
       <FilterSheet
-        onAuditStateChange={physicalVisibility.active ? filterEvidence : undefined}
+        onAuditStateChange={physicalVisibility.active ? measuredAuditFilterEvidence :
+          Platform.OS === 'android' && section === 'Mortgage' ? measureMortgageFilter : undefined}
         visible={filterOpen}
         onClose={cancelFilters}
-        options={activeFilterOptions}
+        options={focusedLenderOptions}
         optionsPending={draftingUnlisted ? cataloguePending
           : !filterOptions.ready && !filterOptions.error || productCriteria.status === 'loading' || productCriteria.status === 'idle'}
         optionsError={draftingUnlisted ? catalogueUnavailable ? uiLabel('Catalogue unavailable') : null

@@ -1,0 +1,70 @@
+name: Mortgage and lender candidate evidence
+on:
+  push:
+    branches: [codex/audit-50854678528-perf]
+    paths: [.github/workflows/mortgage-lender-branch-audit.yml]
+permissions:
+  contents: read
+jobs:
+  compare:
+    if: github.repository == 'yanniedog/AR-app' && github.ref == 'refs/heads/codex/audit-50854678528-perf'
+    runs-on: ubuntu-latest
+    timeout-minutes: 100
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd
+        with:
+          packages: platform-tools
+      - name: Check exact instruments and get verified baseline
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          gh release download app-v1.0.596 -R "$GITHUB_REPOSITORY" -p app-preview.apk -O "$RUNNER_TEMP/baseline.apk"
+          echo "344d1588a723192e23d0f7375d9e93ed8a0d131cb27d6de3e30b4b2ed5a593d6  $RUNNER_TEMP/baseline.apk" | sha256sum -c
+      - name: Configure the genuine Firebase Android client
+        working-directory: mobile
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+          REQUIRE_REAL_FIREBASE: '1'
+        run: node scripts/ensure-firebase-config.mjs
+      - name: Build candidate in the runner only
+        working-directory: mobile
+        env:
+          NODE_ENV: production
+          AR_APP_DISTRIBUTION_CHANNEL: sideload
+          AR_APP_RELEASE_VERSION: 1.0.596
+          AR_APP_ANDROID_VERSION_CODE: '652'
+        run: |
+          set -euo pipefail
+          npm ci --omit=optional --no-audit --no-fund
+          node scripts/prepare-android-sdk.mjs build
+          npx --no-install expo prebuild --platform android --no-install
+          cd android
+          chmod +x gradlew ../scripts/gradle-with-maven-retry.sh
+          ../scripts/gradle-with-maven-retry.sh ./gradlew :app:assembleRelease -PreactNativeArchitectures=x86_64 --no-daemon --max-workers=2
+      - name: Enable Android acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          ram-size: 4096M
+          disable-animations: true
+          script: bash mobile/tools/app-explorer/mortgage-lender-branch-audit.sh

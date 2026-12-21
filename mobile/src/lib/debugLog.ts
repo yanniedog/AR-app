@@ -585,7 +585,8 @@ function mirrorToConsole(level: LogLevel, tag: string, messageRedacted: string):
     && tag === 'perf-audit'
     && messageRedacted.includes('"kind":"start"')
     && messageRedacted.includes('"sessionId":');
-  if (level !== 'warn' && level !== 'error' && tag !== PAYLOAD_RUN_DATE_TAG && !auditStart) return;
+  const mortgageFilterTiming = level === 'info' && tag === 'mortgage-filter' && /^press-to-presented-ms=\d+$/.test(messageRedacted);
+  if (level !== 'warn' && level !== 'error' && tag !== PAYLOAD_RUN_DATE_TAG && !auditStart && !mortgageFilterTiming) return;
   if (typeof __DEV__ === 'undefined' || __DEV__) return;
   if (consoleMirroredLines >= CONSOLE_MIRROR_MAX_LINES) return;
   consoleMirroredLines += 1;

@@ -39,6 +39,7 @@ export function useSearchFilterOptions(
   section: SectionKey,
   revision: number,
   enabled = true,
+  prioritize = false,
 ) {
   const [attempt, setAttempt] = useState(0);
   const retry = useCallback(() => setAttempt(value => value + 1), []);
@@ -65,7 +66,7 @@ export function useSearchFilterOptions(
     const stale = () => cancelled || mandatoryRevision !== getMandatoryEligibilityRevision();
     // First Rates entry: short paint deferral. Later filter/scope rebuilds must
     // not re-add a 300ms navigation wait on top of cooperative pricing.
-    const schedule = warmed.current ? scheduleAfterInteractions : ((work: () => void) => scheduleAfterNavigation(work, 100));
+    const schedule = prioritize || warmed.current ? scheduleAfterInteractions : ((work: () => void) => scheduleAfterNavigation(work, 100));
     const cancelNavigation = schedule(() => {
       void prepareSearchFilterOptions(rows, details, section, {
         cancelled: stale,
@@ -88,7 +89,8 @@ export function useSearchFilterOptions(
       });
     });
     return () => { cancelled = true; cancelNavigation(); };
-  }, [rows, details, section, revision, mandatoryRevision, attempt, enabled, ready]);
+  }, [rows, details, section, revision, mandatoryRevision, attempt, enabled, ready, prioritize]);
   return { ready, options: ready ? snapshot.options! : primary,
+    primaryProviders: ready ? snapshot.options!.providers : basic?.providers ?? EMPTY_SEARCH_FILTER_OPTIONS.providers,
     error: snapshot?.error ?? null, retry };
 }

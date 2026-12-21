@@ -50,7 +50,7 @@ function FilterSheetInner({
   preserveOnReset,
   focusLenders = false,
 }: {
-  /** Open scrolled to the Lenders group. */
+  /** Open with Lenders first, before slower detail groups. */
   focusLenders?: boolean;
   children?: UiChild;
   controlledDraft?: Filters;
@@ -81,20 +81,7 @@ function FilterSheetInner({
 
   const isControlledDraft = Boolean(controlledDraft && onDraftChange);
   const wasVisibleRef = useRef(false);
-  const scrollRef = useRef<ScrollView>(null);
-  const lendersY = useRef<number | null>(null);
-  const pendingLenderScroll = useRef(false);
-  const scrollToLenders = useCallback(() => {
-    if (!pendingLenderScroll.current || lendersY.current === null) return;
-    pendingLenderScroll.current = false;
-    scrollRef.current?.scrollTo({ y: lendersY.current, animated: false });
-  }, []);
-  useEffect(() => {
-    if (visible && !wasVisibleRef.current) {
-      pendingLenderScroll.current = focusLenders;
-      scrollToLenders();
-    }
-  }, [visible, focusLenders, scrollToLenders]);
+
   useEffect(() => {
     const wasVisible = wasVisibleRef.current;
     wasVisibleRef.current = visible;
@@ -211,6 +198,33 @@ function FilterSheetInner({
     [everOpened, providers, lenderQuery, draft.providers],
   );
 
+  const lenderSection = (
+    <View>
+      <AppText variant="small" weight="700" style={{ marginBottom: 10 }}>
+        {uiLabel('Lenders')}
+      </AppText>
+      {providers.length > 12 || lenderQuery.trim() !== '' ? (
+        <View style={{ marginBottom: 10 }}>
+          <SearchBar value={lenderQuery} onChangeText={setLenderQuery} placeholder="Search lenders" />
+        </View>
+      ) : null}
+      {lenderMatches.length ? (
+        // A search shows every match; otherwise the list collapses like the other groups.
+        optionChips({
+          groupKey: 'providers',
+          options: lenderMatches,
+          selected: draft.providers,
+          label: (provider) => uiProviderName({ provider }),
+          onToggle: (p) => toggle('providers', p),
+          noun: 'Lenders',
+          showAll: lenderQuery.trim() !== '',
+        })
+      ) : lenderQuery.trim() && (!optionsPending || providers.length > 0) ? (
+        <AppText variant="small" color="textMuted">{uiJoin('Lenders', ' · ', 'No results')}</AppText>
+      ) : null}
+    </View>
+  );
+
   return (
     <SheetSurface
       onAuditStateChange={onAuditStateChange}
@@ -230,8 +244,9 @@ function FilterSheetInner({
     >
           {everOpened ? <>
           <Divider />
-          <ScrollView ref={scrollRef} style={{ flex: 1 }} contentContainerStyle={{ padding: 16, gap: 24, paddingBottom: 16 }} keyboardShouldPersistTaps="handled">
+          <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 16, gap: 24, paddingBottom: 16 }} keyboardShouldPersistTaps="handled">
             {/* Keep Availability in place while filter groups and counts arrive. */}
+            {focusLenders ? lenderSection : null}
             {children}
             {groupOptions.map(({ g, options }) => {
               return (
@@ -321,30 +336,7 @@ function FilterSheetInner({
               </Disclosure>
             ) : null}
 
-            <View onLayout={event => { lendersY.current = event.nativeEvent.layout.y; scrollToLenders(); }}>
-              <AppText variant="small" weight="700" style={{ marginBottom: 10 }}>
-                {uiLabel('Lenders')}
-              </AppText>
-              {providers.length > 12 || lenderQuery.trim() !== '' ? (
-                <View style={{ marginBottom: 10 }}>
-                  <SearchBar value={lenderQuery} onChangeText={setLenderQuery} placeholder="Search lenders" />
-                </View>
-              ) : null}
-              {lenderMatches.length ? (
-                // A search shows every match; otherwise the list collapses like the other groups.
-                optionChips({
-                  groupKey: 'providers',
-                  options: lenderMatches,
-                  selected: draft.providers,
-                  label: (provider) => uiProviderName({ provider }),
-                  onToggle: (p) => toggle('providers', p),
-                  noun: 'Lenders',
-                  showAll: lenderQuery.trim() !== '',
-                })
-              ) : lenderQuery.trim() ? (
-                <AppText variant="small" color="textMuted">{uiJoin('Lenders', ' · ', 'No results')}</AppText>
-              ) : null}
-            </View>
+            {!focusLenders ? lenderSection : null}
           </ScrollView>
           </> : null}
     </SheetSurface>

@@ -54,7 +54,7 @@ test('route render queues facets after navigation and reports readiness only aft
     expect(latest.ready).toBe(false);
     const options = { ...EMPTY_SEARCH_FILTER_OPTIONS, providers: ['Macquarie'] };
     await act(async () => { pending.resolve(options); await pending.promise; });
-    expect(latest).toEqual({ ready: true, options, error: null, retry: expect.any(Function) });
+    expect(latest).toEqual({ ready: true, options, primaryProviders: options.providers, error: null, retry: expect.any(Function) });
   } finally { act(() => tree.unmount()); }
 });
 
@@ -75,9 +75,9 @@ test('replaced details cancel a prior preparation and cannot install stale optio
     act(() => mockNavigationJobs[1].run());
     const options = { ...EMPTY_SEARCH_FILTER_OPTIONS, providers: ['Corrected'] };
     await act(async () => { corrected.resolve(options); await corrected.promise; });
-    expect(latest).toEqual({ ready: true, options, error: null, retry: expect.any(Function) });
+    expect(latest).toEqual({ ready: true, options, primaryProviders: options.providers, error: null, retry: expect.any(Function) });
     await act(async () => { old.resolve({ ...options, providers: ['Stale'] }); await old.promise; });
-    expect(latest).toEqual({ ready: true, options, error: null, retry: expect.any(Function) });
+    expect(latest).toEqual({ ready: true, options, primaryProviders: options.providers, error: null, retry: expect.any(Function) });
     act(() => tree.update(<Probe details={correctedDetails} revision={1} />));
     expect(latest.ready).toBe(false);
     expect(latest.options).toBe(EMPTY_SEARCH_FILTER_OPTIONS);
@@ -135,7 +135,7 @@ test('a failed preparation becomes a terminal error and can retry without a rout
     act(() => latest.retry());
     expect(latest.error).toBeNull();
     await act(async () => { mockNavigationJobs[1].run(); });
-    expect(latest).toEqual({ ready: true, options, error: null, retry: expect.any(Function) });
+    expect(latest).toEqual({ ready: true, options, primaryProviders: options.providers, error: null, retry: expect.any(Function) });
   } finally { act(() => tree.unmount()); log.mockRestore(); }
 });
 

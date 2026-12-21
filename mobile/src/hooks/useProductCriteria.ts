@@ -23,8 +23,18 @@ export function useProductCriteria(manifest: Manifest | null, details: Record<st
       const lookup: CriteriaLookup = Object.create(null);
       const keys = new Set(selection ?? [...Object.keys(details ?? {}), ...Object.keys(products)]);
       let count = 0;
+      let sliceStarted = performance.now();
       for (const key of keys) {
-        if (++count % 16 === 0) { await yieldToUi(0); if (!active) return; }
+        if (++count % 16 === 0) {
+          if (!active) return;
+          // Keep projection cooperative without forcing an Android frame for
+          // every sixteen inexpensive lookups on an already-verified catalogue.
+          if (performance.now() - sliceStarted >= 8) {
+            await yieldToUi(0);
+            if (!active) return;
+            sliceStarted = performance.now();
+          }
+        }
         const legacy = details?.[key], descriptive = products[key];
         lookup[key] = !descriptive ? legacy! : projectProductCriteria(legacy, descriptive);
       }

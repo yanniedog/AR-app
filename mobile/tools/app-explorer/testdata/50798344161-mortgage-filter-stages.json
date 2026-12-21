@@ -1,0 +1,110 @@
+{
+  "run": 50798344161,
+  "note": "Unmodified matching native nodes extracted from the three published captures; other nodes omitted.",
+  "fixtures": {
+    "023-switch-to-home-loans": {
+      "source": "ui/023-switch-to-home-loans.nodes.json",
+      "nodes": []
+    },
+    "064-open-mortgage-filter-draft": {
+      "source": "ui/064-open-mortgage-filter-draft.nodes.json",
+      "nodes": [
+        {
+          "text": "",
+          "desc": "Close Temporary filters",
+          "id": "",
+          "cls": "Button",
+          "clickable": true,
+          "scrollable": false,
+          "checked": false,
+          "selected": false,
+          "enabled": true,
+          "pkg": "com.eyex.australianrates",
+          "bounds": [
+            592,
+            176,
+            688,
+            272
+          ]
+        },
+        {
+          "text": "Filter · Loading",
+          "desc": "",
+          "id": "",
+          "cls": "TextView",
+          "clickable": false,
+          "scrollable": false,
+          "checked": false,
+          "selected": false,
+          "enabled": true,
+          "pkg": "com.eyex.australianrates",
+          "bounds": [
+            32,
+            633,
+            688,
+            673
+          ]
+        }
+      ]
+    },
+    "065-open-mortgage-filter-draft-again": {
+      "source": "ui/065-open-mortgage-filter-draft-again.nodes.json",
+      "nodes": [
+        {
+          "text": "",
+          "desc": "Close Temporary filters",
+          "id": "",
+          "cls": "Button",
+          "clickable": true,
+          "scrollable": false,
+          "checked": false,
+          "selected": false,
+          "enabled": true,
+          "pkg": "com.eyex.australianrates",
+          "bounds": [
+            592,
+            176,
+            688,
+            272
+          ]
+        },
+        {
+          "text": "",
+          "desc": "Fixed",
+          "id": "",
+          "cls": "Button",
+          "clickable": true,
+          "scrollable": false,
+          "checked": false,
+          "selected": false,
+          "enabled": true,
+          "pkg": "com.eyex.australianrates",
+          "bounds": [
+            32,
+            897,
+            147,
+            993
+          ]
+        },
+        {
+          "text": "Fixed",
+          "desc": "",
+          "id": "",
+          "cls": "TextView",
+          "clickable": false,
+          "scrollable": false,
+          "checked": false,
+          "selected": false,
+          "enabled": true,
+          "pkg": "com.eyex.australianrates",
+          "bounds": [
+            56,
+            926,
+            123,
+            964
+          ]
+        }
+      ]
+    }
+  }
+}

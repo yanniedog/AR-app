@@ -788,6 +788,22 @@ export function bootMarksOf(text) {
   return Object.keys(out).length ? out : null;
 }
 
+// Only a single callback in this capture interval can be attributed to the press.
+export function mortgageFilterPresentedMs(text) {
+  const matches = [...text.matchAll(/\[AR info\] mortgage-filter: press-to-presented-ms=(\d+)\r?$/gm)];
+  if (matches.length !== 1) return undefined;
+  const elapsed = Number(matches[0][1]);
+  return Number.isSafeInteger(elapsed) ? elapsed : undefined;
+}
+
+export function mortgageFilterNativeStage(nodes) {
+  if (!findNode(nodes, { label: 'Close Temporary filters', clickable: true, enabled: true })) return 'sheet-not-observed';
+  if (findNode(nodes, { label: 'Fixed', clickable: true, enabled: true, selected: false })) return 'fixed-ready';
+  if (findNode(nodes, { contains: 'Loading', clickable: false, enabled: true }) &&
+      nodes.some(n => n.pkg === PKG && /^Filter\s+.\s+Loading$/.test(n.desc || n.text))) return 'facets-loading';
+  return 'fixed-not-observed';
+}
+
 function classifyLog(text) {
   const lines = text.split('\n').filter(Boolean);
   return {
@@ -895,6 +911,9 @@ export class Explorer {
       alive: Boolean(pid),
       anr: appAnr || undefined,
       boot: bootMarksOf(log) || undefined,
+      ...((name === 'open mortgage filter draft' || name === 'open mortgage filter draft again') && extra.tapped ?
+        { mortgageFilterPressToPresentedMs: name === 'open mortgage filter draft' ? mortgageFilterPresentedMs(log) : undefined,
+          mortgageFilterNativeStage: mortgageFilterNativeStage(this.current.nodes) } : {}),
       frames,
       memKb: memoryKb(),
       log: classifyLog(log),
@@ -1794,6 +1813,8 @@ export function renderMarkdown(report, baseline) {
       s.failedUiDumps && `${s.failedUiDumps} UI dump failures`,
       s.error,
       s.captureWithheld && 'capture withheld: return screen unverified',
+      s.mortgageFilterNativeStage && `mortgage filter capture: ${s.mortgageFilterNativeStage}`,
+      Number.isFinite(s.mortgageFilterPressToPresentedMs) && `app press to sheet presented ${s.mortgageFilterPressToPresentedMs}ms`,
       s.log?.errors?.length && `${s.log.errors.length} errors`,
       s.activityStartMs && `start ${s.activityStartMs}ms`,
       s.boot && `boot ${Object.entries(s.boot).map(([k, v]) => `${k} ${v}`).join(', ')}`,
@@ -1918,7 +1939,7 @@ async function main() {
   if (report.steps.some(step => step.routeDestination && !step.routeDestination.verified)) process.exitCode = 1;
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
   main().catch(error => {
     console.error(error);
     process.exit(1);
