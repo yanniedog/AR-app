@@ -32,6 +32,18 @@ export function buildShotScript(manifest) {
     else if (s.visibleText) script.push({ waitFor: { label: s.visibleText }, timeout: 8000, name: s.name });
     else if (s.visibleContains) script.push({ waitFor: { contains: s.visibleContains }, timeout: 8000, name: s.name });
     else if (!s.scroll) script.push({ wait: 600, name: s.name });
+    // A freshly released APK will often have no newer offer. Supplement the
+    // original screenshot only when native controls for a real offer exist.
+    if (s.updateChangelog) {
+      const control = 'update-changelog-' + s.updateChangelog;
+      script.push({ tap: { id: control, clickable: true, enabled: true },
+        scroll: s.updateChangelog === 'settings', optional: true, name: s.name + '-changelog-list' });
+      script.push({ tap: { id: 'update-changelog-target', clickable: true, enabled: true },
+        optional: true, name: s.name + '-changelog-target' });
+      // Restore the compact presentation before other screenshot journeys.
+      script.push({ tap: { id: control, clickable: true, enabled: true, label: 'Changelog' },
+        optional: true, name: s.name + '-changelog-close' });
+    }
     // Capture the native dialog before dismissing it, never enable notifications.
     if (s.name === 'save-alert') script.push({ dismissSaveAlert: true, name: 'save-alert-dismiss-alert' });
   }

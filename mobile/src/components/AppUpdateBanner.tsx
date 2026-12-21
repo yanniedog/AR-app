@@ -22,11 +22,14 @@ import { getPerformanceAuditState, isPerformanceAuditActive, subscribePerformanc
 import { shouldShowUpdateBanner } from '../lib/updateBanner';
 import { useTheme } from '../theme/ThemeProvider';
 import { AppText, Row } from './ui';
+import { UpdateChangelogPanel, UpdateChangelogToggle, useUpdateChangelogLinks } from './UpdateChangelog';
+import type { VersionChangelogSummary } from '../lib/changelog';
 
 export interface AppUpdateBannerState {
   visible: boolean;
   remote: ApkManifest | null;
   download: ApkDownloadSnapshot;
+  changelogs: readonly VersionChangelogSummary[];
   dismiss: () => void;
 }
 
@@ -133,6 +136,7 @@ export function useAppUpdateBanner(enabled = true): AppUpdateBannerState {
     visible: !auditOwnsNetwork && shouldShowUpdateBanner(result, dismissedBuild),
     remote: available?.remote ?? null,
     download,
+    changelogs: available?.changelogs ?? [],
     dismiss: () => {
       if (available) setPref('dismissedUpdateBuild', available.remote.build_number);
     },
@@ -143,10 +147,12 @@ export function useAppUpdateBanner(enabled = true): AppUpdateBannerState {
 export function AppUpdateBanner({
   remote,
   download,
+  changelogs = [],
   onDismiss,
 }: {
   remote: ApkManifest;
   download: ApkDownloadSnapshot;
+  changelogs?: readonly VersionChangelogSummary[];
   onDismiss: () => void;
 }) {
   const theme = useTheme();
@@ -154,6 +160,11 @@ export function AppUpdateBanner({
   const messageOwnLine = width - 28 < 360 * Math.max(1, fontScale);
   const insets = useSafeAreaInsets();
   const [busy, setBusy] = useState(false);
+  const [openReleaseKey, setOpenReleaseKey] = useState<string | null>(null);
+  const releaseKey = remote.version + ':' + remote.build_number + ':' + (remote.sha256 ?? '');
+  const openChangelog = openReleaseKey === releaseKey;
+  useUpdateChangelogLinks(changelogs, remote.version);
+  useEffect(() => { setOpenReleaseKey(null); }, [releaseKey]);
   const forThisBuild = isApkDownloadForManifest(download, remote);
   const phase = forThisBuild ? download.phase : 'idle';
   const pct = forThisBuild ? getApkDownloadPercent(download) : null;
@@ -176,8 +187,7 @@ export function AppUpdateBanner({
   };
 
   return (
-    <Row
-      gap={8}
+    <View
       style={{
         backgroundColor: theme.colors.surfaceAlt,
         borderBottomColor: theme.colors.border,
@@ -185,56 +195,59 @@ export function AppUpdateBanner({
         paddingHorizontal: 14,
         paddingTop: insets.top + 6,
         paddingBottom: 8,
-        flexWrap: messageOwnLine ? 'wrap' : 'nowrap',
       }}
     >
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minWidth: 0,
-        flexGrow: 1, flexShrink: messageOwnLine ? 0 : 1, flexBasis: messageOwnLine ? '100%' : 0 }}>
-        <Ionicons
-          name={phase === 'ready' ? 'checkmark-circle-outline' : 'cloud-download-outline'}
-          size={16}
-          color={theme.colors.primary}
-        />
-        <AppText
-          variant="small"
-          weight="600"
-          accessibilityLiveRegion="polite"
-          style={{ flex: 1 }}
+      <Row gap={8} style={{ flexWrap: messageOwnLine ? 'wrap' : 'nowrap' }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minWidth: 0,
+          flexGrow: 1, flexShrink: messageOwnLine ? 0 : 1, flexBasis: messageOwnLine ? '100%' : 0 }}>
+          <Ionicons
+            name={phase === 'ready' ? 'checkmark-circle-outline' : 'cloud-download-outline'}
+            size={16}
+            color={theme.colors.primary}
+          />
+          <AppText
+            variant="small"
+            weight="600"
+            accessibilityLiveRegion="polite"
+            style={{ flex: 1 }}
+          >
+            {copy.title}
+          </AppText>
+        </View>
+        <Pressable
+          onPress={requestUpgrade}
+          disabled={!copy.actionEnabled || busy}
+          accessibilityRole="button"
+          accessibilityLabel={
+            phase === 'ready' ? 'Install verified update' : copy.actionLabel
+          }
+          accessibilityState={{ disabled: !copy.actionEnabled || busy }}
+          hitSlop={8}
+          style={{ minHeight: 48, justifyContent: 'center', paddingHorizontal: 4,
+            flexGrow: messageOwnLine ? 1 : 0, flexShrink: messageOwnLine ? 1 : 0, flexBasis: messageOwnLine ? 0 : 'auto' }}
         >
-          {copy.title}
-        </AppText>
-      </View>
-      <Pressable
-        onPress={requestUpgrade}
-        disabled={!copy.actionEnabled || busy}
-        accessibilityRole="button"
-        accessibilityLabel={
-          phase === 'ready' ? 'Install verified update' : copy.actionLabel
-        }
-        accessibilityState={{ disabled: !copy.actionEnabled || busy }}
-        hitSlop={8}
-        style={{ minHeight: 48, justifyContent: 'center', paddingHorizontal: 4,
-          flexGrow: messageOwnLine ? 1 : 0, flexShrink: messageOwnLine ? 1 : 0, flexBasis: messageOwnLine ? 0 : 'auto' }}
-      >
-        <AppText
-          variant="small"
-          weight="800"
-          style={{
-            color: copy.actionEnabled && !busy ? theme.colors.primary : theme.colors.textFaint,
-          }}
+          <AppText
+            variant="small"
+            weight="800"
+            style={{
+              color: copy.actionEnabled && !busy ? theme.colors.primary : theme.colors.textFaint,
+            }}
+          >
+            {busy ? '…' : copy.actionLabel}
+          </AppText>
+        </Pressable>
+        <UpdateChangelogToggle surface="banner" compact expanded={openChangelog} onPress={() => setOpenReleaseKey(openChangelog ? null : releaseKey)} />
+        <Pressable
+          onPress={onDismiss}
+          accessibilityRole="button"
+          accessibilityLabel="Dismiss update banner"
+          hitSlop={8}
+          style={{ minWidth: 48, minHeight: 48, flexShrink: 0, alignItems: 'center', justifyContent: 'center' }}
         >
-          {busy ? '…' : copy.actionLabel}
-        </AppText>
-      </Pressable>
-      <Pressable
-        onPress={onDismiss}
-        accessibilityRole="button"
-        accessibilityLabel="Dismiss update banner"
-        hitSlop={8}
-        style={{ minWidth: 48, minHeight: 48, flexShrink: 0, alignItems: 'center', justifyContent: 'center' }}
-      >
-        <Ionicons name="close" size={18} color={theme.colors.textMuted} />
-      </Pressable>
-    </Row>
+          <Ionicons name="close" size={18} color={theme.colors.textMuted} />
+        </Pressable>
+      </Row>
+      {openChangelog ? <UpdateChangelogPanel key={releaseKey} entries={changelogs} targetVersion={remote.version} /> : null}
+    </View>
   );
 }

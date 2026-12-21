@@ -17,6 +17,7 @@ const validLabel = label => typeof label === 'string' && /^[a-z0-9 &-]{1,60}$/i.
 const validVisibleNeedle = needle => typeof needle === 'string' && /^[a-z0-9 .%→↑↓&+-]{1,60}$/i.test(needle);
 for (const s of manifest) {
   if (!/^[a-z0-9-]{1,40}$/.test(s.name)) throw new Error(`bad shot name: ${s.name}`);
+  if (s.updateChangelog !== undefined && !['banner', 'settings'].includes(s.updateChangelog)) throw new Error('bad changelog shot: ' + s.name);
   if (!isShotRoute(s.open)) throw new Error(`bad shot route: ${s.open}`);
   if (s.scroll !== undefined && !(Number.isInteger(s.scroll) && s.scroll >= 0 && s.scroll <= 10)) throw new Error(`bad shot scroll: ${s.scroll}`);
   if (s.taps !== undefined && (!Array.isArray(s.taps) || s.taps.length > 3 || !s.taps.every(validLabel))) throw new Error(`bad shot taps: ${s.name}`);
@@ -107,6 +108,14 @@ for (const s of manifest) {
     const dismissal = report.steps.find(st => st.name === 'save-alert-dismiss-alert');
     if (!dismissal || !dismissal.alive || dismissal.error || dismissal.settleTimedOut || dismissal.anr) r.flags.push('first-save prompt dismissal not verified');
   }
+  if (s.updateChangelog) {
+    const list = report.steps.find(st => st.name === s.name + '-changelog-list');
+    const target = report.steps.find(st => st.name === s.name + '-changelog-target');
+    if (list && !list.skipped && (!list.alive || list.error || list.settleTimedOut
+      || !target || target.skipped || !target.alive || target.error || target.settleTimedOut)) {
+      r.flags.push('offered update changelog did not open both disclosures');
+    }
+  }
   if (!step) r.flags.push('not captured');
   else {
     if (!step.alive) r.flags.push('app dead');
@@ -136,13 +145,34 @@ for (const s of manifest) {
   }
   results.push(r);
 }
+// Keep the primary screenshots and add a separate, bounded sheet only
+// for successful captures of a real offered update.
+const changelogCaptures = [];
+for (const shot of manifest.filter(shot => shot.updateChangelog)) {
+  for (const [suffix, why] of [
+    ['list', 'Update changelog open with version rows still closed'],
+    ['target', 'Target version open with version-specific technical changes'],
+  ]) {
+    const name = shot.name + '-changelog-' + suffix;
+    const step = report.steps.find(step => step.name === name);
+    if (!step || step.skipped || !step.alive || step.error || step.settleTimedOut || step.anr) continue;
+    const result = { name, why, flags: [] };
+    const png = path.join(out, 'screens', step.slug + '.png');
+    const thumb = path.join(out, 'thumbs', name + '.jpg');
+    if (fs.existsSync(png)) im('convert', [png, '-resize', '240x', '-quality', '55', thumb]);
+    if (fs.existsSync(thumb)) result.thumb = true;
+    else { result.flags.push('changelog thumbnail missing'); result.keepPng = fs.existsSync(png); }
+    changelogCaptures.push(result);
+  }
+}
 const sheets = [];
-for (const [i, chunk] of [results.slice(0, 10), results.slice(10, 20)].entries()) {
+for (const [i, chunk] of [results.slice(0, 10), results.slice(10, 20), changelogCaptures].entries()) {
   const files = chunk.filter(r => r.thumb).flatMap(r => ['-label', `${r.name}${r.flags.length ? ' !' : ''}`, path.join(out, 'thumbs', `${r.name}.jpg`)]);
   if (files.length) im('montage', [...files, '-tile', '5x2', '-geometry', '240x+4+4', '-pointsize', '14', '-quality', '60', path.join(out, `contact-${i + 1}.jpg`)]);
-  if (fs.existsSync(path.join(out, `contact-${i + 1}.jpg`))) sheets.push(i + 1);
+  if (files.length && fs.existsSync(path.join(out, `contact-${i + 1}.jpg`))) sheets.push(i + 1);
   else if (files.length) for (const r of chunk.filter(x => x.thumb)) r.flags.push('contact sheet failed');
 }
+results.push(...changelogCaptures);
 // Full-size PNGs stay out of the results branch; thumbnails and sheets are enough.
 if (results.every(r => r.thumb || !r.keepPng)) fs.rmSync(path.join(out, 'screens'), { recursive: true, force: true });
 fs.writeFileSync(path.join(out, 'shots-result.json'), JSON.stringify({ count: results.filter(r => r.thumb).length, flagged: results.filter(r => r.flags.length).length, sheets, results }, null, 1));
