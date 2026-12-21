@@ -3,16 +3,17 @@ import { Pressable, ScrollView, View } from 'react-native';
 
 import { useAuditExternalLinks } from '../hooks/useAuditExternalLinks';
 import type { VersionChangelogSummary } from '../lib/changelog';
-import { uiIdentifier, uiJoin, uiLabel, uiPublishedText } from '../lib/uiCopy';
+import { uiIdentifier, uiJoin, uiLabel, uiReleaseChange } from '../lib/uiCopy';
 import { versionGt } from '../lib/versionCompare';
 import { useTheme } from '../theme/ThemeProvider';
 import Ionicons from './icons/AppIcon';
 import { useTrustedExternalUrl } from './ExternalLinkConfirmation';
 import { AppText } from './ui';
 
-export function UpdateChangelogToggle({ expanded, onPress, compact = false }: {
+export function UpdateChangelogToggle({ expanded, onPress, surface, compact = false }: {
   expanded: boolean;
   onPress: () => void;
+  surface: 'banner' | 'settings';
   compact?: boolean;
 }) {
   const theme = useTheme();
@@ -20,6 +21,7 @@ export function UpdateChangelogToggle({ expanded, onPress, compact = false }: {
     <Pressable
       accessibilityRole="button"
       accessibilityLabel="Changelog"
+      testID={`update-changelog-${surface}`}
       accessibilityState={{ expanded }}
       onPress={onPress}
       style={{ minWidth: 48, minHeight: 48, paddingHorizontal: 6, flexShrink: 0,
@@ -30,6 +32,15 @@ export function UpdateChangelogToggle({ expanded, onPress, compact = false }: {
       {!compact ? <AppText variant="tiny" color="textMuted">{uiLabel('Changelog')}</AppText> : null}
     </Pressable>
   );
+}
+
+/** Keep links inventoried even while the optional release notes are closed. */
+export function useUpdateChangelogLinks(entries: readonly VersionChangelogSummary[], targetVersion?: string) {
+  useAuditExternalLinks(targetVersion ? entries
+    .filter(entry => !versionGt(entry.version, targetVersion) && typeof entry.releaseUrl === 'string' && entry.releaseUrl)
+    .map(entry => ({
+      url: entry.releaseUrl, purpose: 'app_release' as const, label: 'Australian Rates ' + entry.version + ' changelog',
+    })) : []);
 }
 
 export function UpdateChangelogPanel({ entries, targetVersion }: {
@@ -44,10 +55,6 @@ export function UpdateChangelogPanel({ entries, targetVersion }: {
   const versions = new Map(entries
     .filter(entry => !versionGt(entry.version, targetVersion))
     .map(entry => [entry.version, entry]));
-  const links = [...versions.values()].filter(entry => typeof entry.releaseUrl === 'string').map(entry => ({
-    url: entry.releaseUrl, purpose: 'app_release' as const, label: 'Australian Rates ' + entry.version + ' changelog',
-  }));
-  useAuditExternalLinks(links);
   if (!versions.has(targetVersion)) versions.set(targetVersion, { version: targetVersion, summaryBullets: [], releaseUrl: '' });
   const ordered = [...versions.keys()].sort((a, b) => versionGt(a, b) ? -1 : versionGt(b, a) ? 1 : 0);
   return (
@@ -55,14 +62,15 @@ export function UpdateChangelogPanel({ entries, targetVersion }: {
       {ordered.map(version => {
         const expanded = expandedVersion === version;
         const entry = versions.get(version);
-        const bullets = (Array.isArray(entry?.summaryBullets) ? entry.summaryBullets : []).map(note => uiPublishedText(note, 240))
-          .filter(note => note != null).slice(0, 5);
+        const bullets = Array.from({ length: 5 }, (_, index) => uiReleaseChange(entry, index))
+          .filter(note => note != null);
         const label = uiJoin(version === targetVersion ? 'Target version' : 'Version', ' ', uiIdentifier(version));
         return (
           <View key={version} style={{ borderTopWidth: 1, borderTopColor: theme.colors.border }}>
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={label}
+              testID={version === targetVersion ? "update-changelog-target" : undefined}
               accessibilityState={{ expanded }}
               onPress={() => setExpandedVersion(expanded ? null : version)}
               style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}

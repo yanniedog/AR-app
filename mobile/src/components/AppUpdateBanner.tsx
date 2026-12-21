@@ -22,7 +22,7 @@ import { getPerformanceAuditState, isPerformanceAuditActive, subscribePerformanc
 import { shouldShowUpdateBanner } from '../lib/updateBanner';
 import { useTheme } from '../theme/ThemeProvider';
 import { AppText, Row } from './ui';
-import { UpdateChangelogPanel, UpdateChangelogToggle } from './UpdateChangelog';
+import { UpdateChangelogPanel, UpdateChangelogToggle, useUpdateChangelogLinks } from './UpdateChangelog';
 import type { VersionChangelogSummary } from '../lib/changelog';
 
 export interface AppUpdateBannerState {
@@ -163,6 +163,7 @@ export function AppUpdateBanner({
   const [openReleaseKey, setOpenReleaseKey] = useState<string | null>(null);
   const releaseKey = remote.version + ':' + remote.build_number + ':' + (remote.sha256 ?? '');
   const openChangelog = openReleaseKey === releaseKey;
+  useUpdateChangelogLinks(changelogs, remote.version);
   useEffect(() => { setOpenReleaseKey(null); }, [releaseKey]);
   const forThisBuild = isApkDownloadForManifest(download, remote);
   const phase = forThisBuild ? download.phase : 'idle';
@@ -235,7 +236,7 @@ export function AppUpdateBanner({
             {busy ? '…' : copy.actionLabel}
           </AppText>
         </Pressable>
-        <UpdateChangelogToggle compact expanded={openChangelog} onPress={() => setOpenReleaseKey(openChangelog ? null : releaseKey)} />
+        <UpdateChangelogToggle surface="banner" compact expanded={openChangelog} onPress={() => setOpenReleaseKey(openChangelog ? null : releaseKey)} />
         <Pressable
           onPress={onDismiss}
           accessibilityRole="button"

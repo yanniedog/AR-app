@@ -3,7 +3,7 @@ import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useSta
 import { Alert, Platform, View } from 'react-native';
 import * as Device from 'expo-device';
 
-import { UpdateChangelogPanel, UpdateChangelogToggle } from '../UpdateChangelog';
+import { UpdateChangelogPanel, UpdateChangelogToggle, useUpdateChangelogLinks } from '../UpdateChangelog';
 import { AppText, Button, Row } from '../ui';
 import { SELF_UPDATE_ENABLED } from '../../config';
 import {
@@ -49,6 +49,7 @@ export function AppUpdateSection({
   const [remote, setRemote] = useState<ApkManifest | null>(null);
   const [changelogs, setChangelogs] = useState<VersionChangelogSummary[]>([]);
   const [openChangelog, setOpenChangelog] = useState(false);
+  useUpdateChangelogLinks(changelogs, remote?.version);
   const [checking, setChecking] = useState(SELF_UPDATE_ENABLED);
   const [upgrading, setUpgrading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -91,6 +92,7 @@ export function AppUpdateSection({
     const stillCurrent = () => mounted.current && !controller.signal.aborted &&
       getPerformanceAuditState().status === 'running' &&
       getPerformanceAuditState().sessionId === valid.sessionId && !getPerformanceAuditState().cancelRequested;
+    setOpenChangelog(false);
     setAuditResultSession(valid.sessionId);
     setAuditRequestRevision(revision => revision + 1);
     setChecking(true);
@@ -194,6 +196,7 @@ export function AppUpdateSection({
 
   useEffect(() => {
     if (auditOwnsNetwork) {
+      setOpenChangelog(false);
       setChecking(false);
       setError(null);
       setCheckResult(null);
@@ -347,7 +350,7 @@ export function AppUpdateSection({
           />
         ) : null}
         {updateAvailable && remote ? (
-          <UpdateChangelogToggle compact expanded={openChangelog} onPress={() => setOpenChangelog(value => !value)} />
+          <UpdateChangelogToggle surface="settings" compact expanded={openChangelog} onPress={() => setOpenChangelog(value => !value)} />
         ) : null}
       </Row>
       {updateAvailable && remote && openChangelog ? (

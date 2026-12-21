@@ -17,6 +17,7 @@ const validLabel = label => typeof label === 'string' && /^[a-z0-9 &-]{1,60}$/i.
 const validVisibleNeedle = needle => typeof needle === 'string' && /^[a-z0-9 .%→↑↓&+-]{1,60}$/i.test(needle);
 for (const s of manifest) {
   if (!/^[a-z0-9-]{1,40}$/.test(s.name)) throw new Error(`bad shot name: ${s.name}`);
+  if (s.updateChangelog !== undefined && !['banner', 'settings'].includes(s.updateChangelog)) throw new Error('bad changelog shot: ' + s.name);
   if (!isShotRoute(s.open)) throw new Error(`bad shot route: ${s.open}`);
   if (s.scroll !== undefined && !(Number.isInteger(s.scroll) && s.scroll >= 0 && s.scroll <= 10)) throw new Error(`bad shot scroll: ${s.scroll}`);
   if (s.taps !== undefined && (!Array.isArray(s.taps) || s.taps.length > 3 || !s.taps.every(validLabel))) throw new Error(`bad shot taps: ${s.name}`);
@@ -106,6 +107,14 @@ for (const s of manifest) {
   if (s.name === 'save-alert') {
     const dismissal = report.steps.find(st => st.name === 'save-alert-dismiss-alert');
     if (!dismissal || !dismissal.alive || dismissal.error || dismissal.settleTimedOut || dismissal.anr) r.flags.push('first-save prompt dismissal not verified');
+  }
+  if (s.updateChangelog) {
+    const list = report.steps.find(st => st.name === s.name + '-changelog-list');
+    const target = report.steps.find(st => st.name === s.name + '-changelog-target');
+    if (list && !list.skipped && (!list.alive || list.error || list.settleTimedOut
+      || !target || target.skipped || !target.alive || target.error || target.settleTimedOut)) {
+      r.flags.push('offered update changelog did not open both disclosures');
+    }
   }
   if (!step) r.flags.push('not captured');
   else {
