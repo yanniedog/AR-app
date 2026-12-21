@@ -145,13 +145,34 @@ for (const s of manifest) {
   }
   results.push(r);
 }
+// Keep the primary screenshots and add a separate, bounded sheet only
+// for successful captures of a real offered update.
+const changelogCaptures = [];
+for (const shot of manifest.filter(shot => shot.updateChangelog)) {
+  for (const [suffix, why] of [
+    ['list', 'Update changelog open with version rows still closed'],
+    ['target', 'Target version open with version-specific technical changes'],
+  ]) {
+    const name = shot.name + '-changelog-' + suffix;
+    const step = report.steps.find(step => step.name === name);
+    if (!step || step.skipped || !step.alive || step.error || step.settleTimedOut || step.anr) continue;
+    const result = { name, why, flags: [] };
+    const png = path.join(out, 'screens', step.slug + '.png');
+    const thumb = path.join(out, 'thumbs', name + '.jpg');
+    if (fs.existsSync(png)) im('convert', [png, '-resize', '240x', '-quality', '55', thumb]);
+    if (fs.existsSync(thumb)) result.thumb = true;
+    else { result.flags.push('changelog thumbnail missing'); result.keepPng = fs.existsSync(png); }
+    changelogCaptures.push(result);
+  }
+}
 const sheets = [];
-for (const [i, chunk] of [results.slice(0, 10), results.slice(10, 20)].entries()) {
+for (const [i, chunk] of [results.slice(0, 10), results.slice(10, 20), changelogCaptures].entries()) {
   const files = chunk.filter(r => r.thumb).flatMap(r => ['-label', `${r.name}${r.flags.length ? ' !' : ''}`, path.join(out, 'thumbs', `${r.name}.jpg`)]);
   if (files.length) im('montage', [...files, '-tile', '5x2', '-geometry', '240x+4+4', '-pointsize', '14', '-quality', '60', path.join(out, `contact-${i + 1}.jpg`)]);
-  if (fs.existsSync(path.join(out, `contact-${i + 1}.jpg`))) sheets.push(i + 1);
+  if (files.length && fs.existsSync(path.join(out, `contact-${i + 1}.jpg`))) sheets.push(i + 1);
   else if (files.length) for (const r of chunk.filter(x => x.thumb)) r.flags.push('contact sheet failed');
 }
+results.push(...changelogCaptures);
 // Full-size PNGs stay out of the results branch; thumbnails and sheets are enough.
 if (results.every(r => r.thumb || !r.keepPng)) fs.rmSync(path.join(out, 'screens'), { recursive: true, force: true });
 fs.writeFileSync(path.join(out, 'shots-result.json'), JSON.stringify({ count: results.filter(r => r.thumb).length, flagged: results.filter(r => r.flags.length).length, sheets, results }, null, 1));
