@@ -1,5 +1,6 @@
 import { decimalText, publicDecimal, PUBLIC_ONE, PUBLIC_ZERO } from '../data/publicRateDecimal';
 import { useCallback, useEffect, useState, type ReactElement } from 'react';
+import type { VersionChangelogSummary } from './changelog';
 import type { Subscription } from '../data/subscriptions';
 import type { CorePayload, DetailItem, DetailsPayload, ProductSourceDocument, NormalizedProductFact, StandardizedProductFact } from '../types';
 import { SECTION_KEYS } from '../types';
@@ -265,7 +266,7 @@ export const UI_LABELS = [
   'Incompatible device', 'Checking', 'Check failed', 'Download update', 'Verified APK', 'APK',
   'GitHub', 'Wi-Fi only', 'Current network', 'Android installation permission', 'Update failed',
   'Install when ready', 'Resume update', 'Install update', 'Download & install', 'Latest',
-  "What's new", 'Check for update', 'Changelog', 'Full changelog', 'Preparing report',
+  "What's new", 'Check for update', 'Changelog', 'Full changelog', 'Target version', 'Release notes unavailable', '•', 'Preparing report',
   'Checking publication', 'Opening share sheet', 'Generating report', 'Export failed',
   'Cancel export', 'Export results', 'PDF', 'Excel (.xlsx)', 'Today’s publication unavailable',
   'Use publication', 'Search results', 'Private setup key', 'Paste setup key', 'Import key',
@@ -890,6 +891,17 @@ export function uiPublishedText(value: unknown, max = 160): UiText | null {
   const text = value.replace(/\s+/g, ' ').trim();
   if (!text || text.length > max || PUBLISHED_TEXT_URL.test(text)) return null;
   return known(text);
+}
+/**
+ * Version-bound evidence shown only after both disclosures open in the Android updater.
+ * Don't use this for application explanations or admit generic maintenance placeholders.
+ */
+export function uiReleaseChange(entry: VersionChangelogSummary | undefined, index: number): UiText | null {
+  if (!entry || !/^\d+\.\d+\.\d+$/.test(entry.version) || !Number.isInteger(index) ||
+      index < 0 || index >= 5 || !Array.isArray(entry.summaryBullets)) return null;
+  const text = entry.summaryBullets[index];
+  if (typeof text !== 'string' || /^maintenance release\b/i.test(text.trim())) return null;
+  return uiPublishedText(text, 240);
 }
 /** A concise charge, feature or criterion name; sentences and marketing paragraphs never qualify. */
 export function uiPublishedConciseName(value: unknown): UiText | null {

@@ -23,7 +23,7 @@ type TestNode = {
   parent: TestNode | null;
   findByProps: (props: Record<string, unknown>) => TestNode;
 };
-type InspectableRenderer = ReactTestRenderer & { root: TestNode };
+type InspectableRenderer = ReactTestRenderer & { root: TestNode; toJSON: () => unknown };
 
 const mockSetPref = jest.fn();
 let mockDimensions = { width: 411, height: 914, scale: 1, fontScale: 1 };
@@ -61,6 +61,10 @@ jest.mock('../src/theme/ThemeProvider', () => ({
       textMuted: '#555',
     },
   }),
+}));
+
+jest.mock('../src/components/ExternalLinkConfirmation', () => ({
+  useTrustedExternalUrl: () => ({ requestExternalUrl: jest.fn() }),
 }));
 
 jest.mock('../src/components/ui', () => ({
@@ -250,6 +254,47 @@ describe('AppUpdateBanner download consent', () => {
       expect(close.props.style).toMatchObject({ minWidth: 48, minHeight: 48, flexShrink: 0 });
       act(() => (close.props.onPress as () => void)());
       expect(dismiss).toHaveBeenCalledTimes(1);
+    } finally { act(() => tree.unmount()); }
+  });
+
+  it('opens release rows separately and closes the notes again for a different build', () => {
+    // Exact notes from public app-v1.0.592–594 on 21 December 2026.
+    const versions = [
+      ['1.0.592', 'Preserve edition evidence through filter cleanup and identify same-name deposit actions (#869)'],
+      ['1.0.593', 'Verify unpriced Savings counts and Macquarie maturity-only deposit disclosures (#871)'],
+      ['1.0.594', 'Verify same-name deposit movements in Explorer screenshots (#872)'],
+    ];
+    const changelogs = versions.map(([version, note]) => ({
+      version, summaryBullets: [note],
+      releaseUrl: 'https://github.com/yanniedog/AR-app/releases/tag/app-v' + version,
+    }));
+    const props = {
+      remote: { ...remote, version: '1.0.594', build_number: '594' },
+      download: { ...IDLE_APK_DOWNLOAD }, onDismiss: jest.fn(), changelogs,
+    };
+    let tree!: InspectableRenderer;
+    act(() => { tree = TestRenderer.create(<AppUpdateBanner {...props} />) as InspectableRenderer; });
+    const find = (label: string) => tree.root.findByProps({ accessibilityLabel: label });
+    const press = (label: string) => act(() => (find(label).props.onPress as () => void)());
+    try {
+      expect(find('Changelog').props.accessibilityState).toEqual({ expanded: false });
+      expect(() => find('Version 1.0.593')).toThrow();
+      press('Changelog');
+      expect(find('Target version 1.0.594').props.accessibilityState).toEqual({ expanded: false });
+      expect(find('Version 1.0.592').props.accessibilityState).toEqual({ expanded: false });
+      expect(find('Version 1.0.593').props.accessibilityState).toEqual({ expanded: false });
+      expect(JSON.stringify(tree.toJSON())).not.toContain(versions[1][1]);
+      press('Version 1.0.593');
+      expect(JSON.stringify(tree.toJSON())).toContain(versions[1][1]);
+      expect(JSON.stringify(tree.toJSON())).not.toContain(versions[2][1]);
+      expect(upgradeFromBackgroundDownload).not.toHaveBeenCalled();
+      act(() => tree.update(<AppUpdateBanner {...props} remote={{ ...props.remote, version: '1.0.593', build_number: '593' }} />));
+      expect(find('Changelog').props.accessibilityState).toEqual({ expanded: false });
+      press('Changelog');
+      expect(() => find('Target version 1.0.594')).toThrow();
+      expect(find('Target version 1.0.593').props.accessibilityState).toEqual({ expanded: false });
+      press('Changelog');
+      expect(() => find('Version 1.0.592')).toThrow();
     } finally { act(() => tree.unmount()); }
   });
 
