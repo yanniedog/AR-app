@@ -253,6 +253,7 @@ function RootNavigator() {
             <AppUpdateBanner
               remote={updateBanner.remote!}
               download={updateBanner.download}
+              changelogs={updateBanner.changelogs}
               onDismiss={updateBanner.dismiss}
             />
           ) : null}

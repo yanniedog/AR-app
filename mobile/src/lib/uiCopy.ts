@@ -265,7 +265,7 @@ export const UI_LABELS = [
   'Incompatible device', 'Checking', 'Check failed', 'Download update', 'Verified APK', 'APK',
   'GitHub', 'Wi-Fi only', 'Current network', 'Android installation permission', 'Update failed',
   'Install when ready', 'Resume update', 'Install update', 'Download & install', 'Latest',
-  "What's new", 'Check for update', 'Changelog', 'Full changelog', 'Preparing report',
+  "What's new", 'Check for update', 'Changelog', 'Full changelog', 'Target version', 'Release notes unavailable', '•', 'Preparing report',
   'Checking publication', 'Opening share sheet', 'Generating report', 'Export failed',
   'Cancel export', 'Export results', 'PDF', 'Excel (.xlsx)', 'Today’s publication unavailable',
   'Use publication', 'Search results', 'Private setup key', 'Paste setup key', 'Import key',

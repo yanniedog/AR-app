@@ -1,10 +1,9 @@
 import { uiLabel } from '../../lib/uiCopy';
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import { Alert, Platform, Pressable, ScrollView, View } from 'react-native';
+import { Alert, Platform, View } from 'react-native';
 import * as Device from 'expo-device';
 
-import { useTrustedExternalUrl } from '../ExternalLinkConfirmation';
-import { useAuditExternalLinks } from '../../hooks/useAuditExternalLinks';
+import { UpdateChangelogPanel, UpdateChangelogToggle } from '../UpdateChangelog';
 import { AppText, Button, Row } from '../ui';
 import { SELF_UPDATE_ENABLED } from '../../config';
 import {
@@ -25,7 +24,7 @@ import { readAppUpdateMetadata, type AppUpdateAuditRequest } from '../../lib/app
 import { OpaquePerformanceAuditRenderRevision } from '../../lib/performanceAuditReadiness';
 import { usePerformanceAuditSurface } from '../../hooks/usePerformanceAuditReadiness';
 import { ANDROID_UPDATE_READINESS_AUDIT } from '../../lib/performanceAuditCheckInventory';
-import { DisclosureGroup, InfoRow, Section, SettingsGap } from './settingsUi';
+import { InfoRow, Section, SettingsGap } from './settingsUi';
 import { uiJoin, uiIdentifier, uiPercentage, type UiCopy } from '../../lib/uiCopy';
 
 export interface AppUpdateSurfaceStatus {
@@ -49,6 +48,7 @@ export function AppUpdateSection({
   const [checkResult, setCheckResult] = useState<UpdateCheckResult | null>(null);
   const [remote, setRemote] = useState<ApkManifest | null>(null);
   const [changelogs, setChangelogs] = useState<VersionChangelogSummary[]>([]);
+  const [openChangelog, setOpenChangelog] = useState(false);
   const [checking, setChecking] = useState(SELF_UPDATE_ENABLED);
   const [upgrading, setUpgrading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -141,6 +141,7 @@ export function AppUpdateSection({
     setError(null);
     setCheckResult(null);
     setChangelogs([]);
+    setOpenChangelog(false);
     try {
       const result = await checkForAppUpdate({ force });
       const currentAudit = getPerformanceAuditState();
@@ -324,19 +325,6 @@ export function AppUpdateSection({
       ) : null}
       </View>
 
-      {updateAvailable ? (
-        <DisclosureGroup
-          title="What's new"
-          defaultOpen
-        >
-          {changelogs.length ? (
-            <UpdateChangelogList entries={changelogs} bare />
-          ) : (
-            <InfoRow label="Latest" value={latestLabel} />
-          )}
-        </DisclosureGroup>
-      ) : null}
-
       <SettingsGap size={10} />
       <Row gap={12}>
         <Button
@@ -358,50 +346,13 @@ export function AppUpdateSection({
             onPress={requestUpgrade}
           />
         ) : null}
+        {updateAvailable && remote ? (
+          <UpdateChangelogToggle compact expanded={openChangelog} onPress={() => setOpenChangelog(value => !value)} />
+        ) : null}
       </Row>
+      {updateAvailable && remote && openChangelog ? (
+        <UpdateChangelogPanel key={latestLabel} entries={changelogs} targetVersion={remote.version} />
+      ) : null}
     </Section>
-  );
-}
-
-export function UpdateChangelogList({
-  entries,
-  bare = false,
-}: {
-  entries: VersionChangelogSummary[];
-  bare?: boolean;
-}) {
-  const { requestExternalUrl } = useTrustedExternalUrl();
-  useAuditExternalLinks(entries.map((entry) => ({ url: entry.releaseUrl, purpose: 'app_release', label: `Australian Rates ${entry.version} changelog` })));
-  const list = (
-    <ScrollView nestedScrollEnabled style={{ maxHeight: 180 }}>
-      {entries.map((entry) => (
-        <View key={entry.version} style={{ marginBottom: 8 }}>
-          <AppText variant="small" weight="700">
-            {uiIdentifier(entry.version)}
-          </AppText>
-          <Pressable
-            onPress={() => requestExternalUrl({
-              url: entry.releaseUrl,
-              purpose: 'app_release',
-              label: `Australian Rates ${entry.version} changelog`,
-            })}
-            accessibilityRole="link"
-            accessibilityLabel={uiJoin('Changelog', ' ', uiIdentifier(entry.version))}
-            style={{ minHeight: 48, justifyContent: 'center' }}
-          >
-            <AppText variant="tiny" color="primary">{uiLabel("Full changelog")}</AppText>
-          </Pressable>
-        </View>
-      ))}
-    </ScrollView>
-  );
-
-  if (bare) return list;
-
-  return (
-    <View style={{ marginTop: 10, maxHeight: 220 }}>
-      <AppText variant="tiny" weight="700" color="textFaint" style={{ marginBottom: 6, letterSpacing: 0.6 }}>{uiLabel("Changelog")}</AppText>
-      {list}
-    </View>
   );
 }
