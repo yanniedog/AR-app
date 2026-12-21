@@ -33,6 +33,16 @@ def percent(value):
     return f"{number.quantize(precision, rounding=ROUND_HALF_UP):f}%"
 
 
+def intersects_screen(node, size):
+    bounds = node.get("bounds")
+    if not bounds:
+        return False
+    left, top, right, bottom = bounds
+    width, height = size
+    # Android can retain clipped or inverted rectangles for off-screen items.
+    return max(0, left) < min(width, right) and max(0, top) < min(height, bottom)
+
+
 def published_card_candidates(node, capture, core, section, index, keyboard=None):
     label = node.get("text") or node.get("desc") or ""
     rows = [row for row in core["sections"][section]["rates"]
@@ -235,6 +245,7 @@ def audit(directory):
                 if isinstance(captured, str) and re.fullmatch(r"\d{4}-\d{2}-\d{2}", captured):
                     capture_days[parent, slug] = date.fromisoformat(captured)
     covered = set()
+    offscreen_rate_nodes = 0
     verified_income_plus = set()
     evidence_identities = {}
     identities_by_label = {}
@@ -311,6 +322,7 @@ def audit(directory):
         tag, digest = sources.get(report_parent, (None, None))
         hierarchy = json.loads(file.read_text())
         nodes = hierarchy["nodes"]
+        size = hierarchy["size"]
         heroes = {}
         observed = {}
         unidentified = []
@@ -319,11 +331,15 @@ def audit(directory):
         # Each deposit card keeps its stable button ID. Its native parent carries the
         # exact offer identity and spans that button, including in a clipped list.
         card_offers = [n for n in nodes if n.get("id", "").startswith('["rate-move",')
-                       and not (n.get("text") or n.get("desc")) and n.get("bounds")]
+                       and not (n.get("text") or n.get("desc")) and intersects_screen(n, size)]
         for node in nodes:
             marker = node.get("id", "")
             label = node.get("text") or node.get("desc") or ""
             match = re.search(r"(?:Best advertised|Advertised rate) [↑↓] ", label)
+            if ((match or marker == "selected-offer-rate" or marker.startswith('["rate-evidence",'))
+                    and not intersects_screen(node, size)):
+                offscreen_rate_nodes += 1
+                continue
             if marker.startswith('["rate-evidence",'):
                 heroes[tuple(json.loads(marker)[1:])] = node
             elif marker == "selected-offer-rate":
@@ -397,10 +413,11 @@ def audit(directory):
                 for value in (selected[0].get("product_name"), selected[0].get("provider")) if value)
             if move and has_context:
                 rate_labels = [node for node in nodes
-                               if (node.get("text") or node.get("desc") or "") == "Rate" and node.get("bounds")]
+                               if (node.get("text") or node.get("desc") or "") == "Rate"
+                               and intersects_screen(node, size)]
                 percentages = [node for node in nodes
                                if re.fullmatch(r"\d+(?:\.\d+)?%", node.get("text") or node.get("desc") or "")
-                               and node.get("bounds")]
+                               and intersects_screen(node, size)]
                 matching = []
                 for label_node in rate_labels:
                     left, _, right, bottom = label_node["bounds"]
@@ -489,6 +506,8 @@ def audit(directory):
             if (hero and move and hero.get("text") == percent(move[3]) and not banners
                     and identity not in selected_identities):
                 raise ValueError(f"{key}: missing advertised change {move}")
+    if offscreen_rate_nodes:
+        print(f"Off-screen rate nodes excluded by native bounds: {offscreen_rate_nodes}")
     if not verified_income_plus:
         raise ValueError("Income Plus regression screen was not verified")
     for tag, banner in sorted(verified_income_plus):
