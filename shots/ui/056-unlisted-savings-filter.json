@@ -1,0 +1,199 @@
+[
+ {
+  "label": "",
+  "flags": "tap",
+  "at": [
+   360,
+   800
+  ]
+ },
+ {
+  "label": "Temporary filters",
+  "at": [
+   300,
+   224
+  ]
+ },
+ {
+  "label": "Close Temporary filters",
+  "flags": "tap",
+  "at": [
+   640,
+   224
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   859
+  ]
+ },
+ {
+  "label": "Availability",
+  "at": [
+   360,
+   341
+  ]
+ },
+ {
+  "label": "Listed rate",
+  "flags": "tap",
+  "at": [
+   194,
+   425
+  ]
+ },
+ {
+  "label": "Listed rate",
+  "at": [
+   194,
+   425
+  ]
+ },
+ {
+  "label": "No listed rate",
+  "flags": "tap,sel",
+  "at": [
+   526,
+   425
+  ]
+ },
+ {
+  "label": "No listed rate",
+  "flags": "sel",
+  "at": [
+   526,
+   425
+  ]
+ },
+ {
+  "label": "Lenders",
+  "at": [
+   360,
+   541
+  ]
+ },
+ {
+  "label": "Search lenders",
+  "flags": "tap",
+  "at": [
+   386,
+   639
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   765
+  ]
+ },
+ {
+  "label": "A-Auswide Bank",
+  "flags": "tap",
+  "at": [
+   156,
+   765
+  ]
+ },
+ {
+  "label": "A-Auswide Bank",
+  "at": [
+   156,
+   765
+  ]
+ },
+ {
+  "label": "ANZ",
+  "flags": "tap",
+  "at": [
+   348,
+   765
+  ]
+ },
+ {
+  "label": "ANZ",
+  "at": [
+   348,
+   765
+  ]
+ },
+ {
+  "label": "ANZ Plus",
+  "flags": "tap",
+  "at": [
+   497,
+   765
+  ]
+ },
+ {
+  "label": "ANZ Plus",
+  "at": [
+   497,
+   765
+  ]
+ },
+ {
+  "label": "Arab Bank Australia",
+  "flags": "tap",
+  "at": [
+   642,
+   765
+  ]
+ },
+ {
+  "label": "Arab Bank Australia",
+  "at": [
+   654,
+   765
+  ]
+ },
+ {
+  "label": "Show All 49 Lenders",
+  "flags": "tap",
+  "at": [
+   178,
+   869
+  ]
+ },
+ {
+  "label": "Show All 49 Lenders",
+  "at": [
+   178,
+   870
+  ]
+ },
+ {
+  "label": "Reset",
+  "flags": "tap",
+  "at": [
+   154,
+   1502
+  ]
+ },
+ {
+  "label": "Reset",
+  "at": [
+   154,
+   1503
+  ]
+ },
+ {
+  "label": "Show 135 products",
+  "flags": "tap",
+  "at": [
+   494,
+   1502
+  ]
+ },
+ {
+  "label": "Show 135 products",
+  "at": [
+   494,
+   1503
+  ]
+ }
+]

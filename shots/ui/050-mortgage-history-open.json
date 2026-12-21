@@ -1,0 +1,237 @@
+[
+ {
+  "label": "Navigate up",
+  "flags": "tap",
+  "at": [
+   56,
+   141
+  ]
+ },
+ {
+  "label": "Clear Path Variable Home Loan",
+  "at": [
+   318,
+   142
+  ]
+ },
+ {
+  "label": "Share",
+  "flags": "tap",
+  "at": [
+   540,
+   141
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   640,
+   141
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   795
+  ]
+ },
+ {
+  "label": "Clear Path Variable Home Loan",
+  "at": [
+   414,
+   269
+  ]
+ },
+ {
+  "label": "Bank of Queensland Limited",
+  "at": [
+   72,
+   337
+  ]
+ },
+ {
+  "label": "Bank of Queensland Limited",
+  "flags": "tap",
+  "at": [
+   314,
+   341
+  ]
+ },
+ {
+  "label": "Bank of Queensland Limited",
+  "at": [
+   314,
+   313
+  ]
+ },
+ {
+  "label": "Home loans",
+  "at": [
+   414,
+   409
+  ]
+ },
+ {
+  "label": "Comparison rate",
+  "at": [
+   360,
+   553
+  ]
+ },
+ {
+  "label": "6.91%",
+  "at": [
+   360,
+   621
+  ]
+ },
+ {
+  "label": "6.79% Advertised rate",
+  "at": [
+   360,
+   689
+  ]
+ },
+ {
+  "label": "Bank updated 17 Dec 2026",
+  "at": [
+   224,
+   745
+  ]
+ },
+ {
+  "label": "Checked 21 Dec 2026",
+  "at": [
+   193,
+   793
+  ]
+ },
+ {
+  "label": "Save",
+  "flags": "tap",
+  "at": [
+   190,
+   967
+  ]
+ },
+ {
+  "label": "Save",
+  "at": [
+   217,
+   968
+  ]
+ },
+ {
+  "label": "Calculate",
+  "flags": "tap",
+  "at": [
+   530,
+   967
+  ]
+ },
+ {
+  "label": "Calculate",
+  "at": [
+   531,
+   967
+  ]
+ },
+ {
+  "label": "Hide Rate details",
+  "flags": "tap",
+  "at": [
+   360,
+   1193
+  ]
+ },
+ {
+  "label": "Rate details",
+  "at": [
+   328,
+   1193
+  ]
+ },
+ {
+  "label": "Listed LVR",
+  "at": [
+   98,
+   1293
+  ]
+ },
+ {
+  "label": "80.0%–90.0%",
+  "at": [
+   602,
+   1293
+  ]
+ },
+ {
+  "label": "0%",
+  "at": [
+   142,
+   1375
+  ]
+ },
+ {
+  "label": "50.0%",
+  "at": [
+   360,
+   1375
+  ]
+ },
+ {
+  "label": "100%",
+  "at": [
+   579,
+   1375
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap,sel",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]

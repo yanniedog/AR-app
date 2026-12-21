@@ -1,0 +1,189 @@
+[
+ {
+  "label": "Navigate up",
+  "flags": "tap",
+  "at": [
+   56,
+   141
+  ]
+ },
+ {
+  "label": "CLASSIC HOME LOAN VARIABLE 60-80 LVR PI",
+  "at": [
+   318,
+   142
+  ]
+ },
+ {
+  "label": "Share",
+  "flags": "tap",
+  "at": [
+   540,
+   141
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   640,
+   141
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   795
+  ]
+ },
+ {
+  "label": "Eligibility unverified",
+  "at": [
+   360,
+   317
+  ]
+ },
+ {
+  "label": "Conditions",
+  "at": [
+   360,
+   405
+  ]
+ },
+ {
+  "label": "Conditions",
+  "at": [
+   164,
+   457
+  ]
+ },
+ {
+  "label": "Unverified",
+  "at": [
+   504,
+   457
+  ]
+ },
+ {
+  "label": "Eligibility",
+  "at": [
+   164,
+   509
+  ]
+ },
+ {
+  "label": "Unassessed",
+  "at": [
+   504,
+   509
+  ]
+ },
+ {
+  "label": "Show Fees",
+  "flags": "tap",
+  "at": [
+   360,
+   674
+  ]
+ },
+ {
+  "label": "Fees",
+  "at": [
+   328,
+   674
+  ]
+ },
+ {
+  "label": "Show Features",
+  "flags": "tap",
+  "at": [
+   360,
+   915
+  ]
+ },
+ {
+  "label": "Features",
+  "at": [
+   328,
+   915
+  ]
+ },
+ {
+  "label": "Show Eligibility",
+  "flags": "tap",
+  "at": [
+   360,
+   1156
+  ]
+ },
+ {
+  "label": "Eligibility",
+  "at": [
+   328,
+   1156
+  ]
+ },
+ {
+  "label": "Show Constraints",
+  "flags": "tap",
+  "at": [
+   360,
+   1363
+  ]
+ },
+ {
+  "label": "Constraints",
+  "at": [
+   328,
+   1383
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap,sel",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "sel",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]
