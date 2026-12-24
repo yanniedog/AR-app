@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { formatExplorerStatus, safeStatusText } from './app-explorer-status.mjs';
+import { formatExplorerStatus, safeStatusText, formatExplorerStatusError } from './app-explorer-status.mjs';
 
 // Exact field projection of explorer/run-51529866126:report.json, blob 0802b209e3f322b5714986696e54fdce798a5a8f.
 // Omitted unrelated fields and URLs; step and finding observations are copied in order.
@@ -91,4 +91,12 @@ test('status text escapes terminal controls and output delimiters', () => {
   assert.equal(safeStatusText(text), expected);
   assert.equal(safeStatusText('1.0.596'), '1.0.596');
   assert.equal(safeStatusText('result upload uncertain'), 'result upload uncertain');
+});
+
+// Error text is not report data and must never be replayed to a terminal.
+test('status errors do not echo untrusted parse diagnostics', () => {
+  const control = String.fromCodePoint(0x1B);
+  assert.equal(formatExplorerStatusError(new SyntaxError(control)), 'invalid archive JSON');
+  assert.equal(formatExplorerStatusError(new Error(control)), 'archive metadata or report unavailable');
+  assert.equal(formatExplorerStatusError(new Error('Archived report has no steps array')), 'archive has no steps array');
 });

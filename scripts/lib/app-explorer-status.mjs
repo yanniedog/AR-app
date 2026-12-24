@@ -13,6 +13,16 @@ export function safeStatusText(value) {
   return escaped || 'unknown';
 }
 
+// Error diagnostics can include excerpts of malformed archive content. Keep
+// scheduled status output bounded and avoid echoing those excerpts entirely.
+export function formatExplorerStatusError(error) {
+  if (error instanceof SyntaxError) return 'invalid archive JSON';
+  if (error?.message === 'No explorer results branches yet') return 'no results branches yet';
+  if (error?.message === 'Archived report has no steps array') return 'archive has no steps array';
+  if (Number.isSafeInteger(error?.status)) return `archive command failed (exit ${error.status})`;
+  return 'archive metadata or report unavailable';
+}
+
 export function formatExplorerStatus(id, report) {
   if (!Array.isArray(report?.steps)) throw new Error('Archived report has no steps array');
   const crashes = report.steps.filter(step => step?.alive === false).length;

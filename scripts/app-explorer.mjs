@@ -12,7 +12,7 @@
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
-import { formatExplorerStatus } from './lib/app-explorer-status.mjs';
+import { formatExplorerStatus, formatExplorerStatusError } from './lib/app-explorer-status.mjs';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 const REPO = process.env.APP_EXPLORER_REPO || 'yanniedog/AR-app';
@@ -130,7 +130,7 @@ async function main() {
       const { id, sha } = latestRunRef();
       line = formatExplorerStatus(id, readStatusReport(sha));
     } catch (error) {
-      line = `results unreadable: ${String(error.message).split('\n')[0]}`;
+      line = `results unreadable: ${formatExplorerStatusError(error)}`;
     }
     console.log(`${line} | in flight: ${active.length ? active.join('; ') : 'none'}`);
     return;
