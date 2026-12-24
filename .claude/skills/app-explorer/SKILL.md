@@ -11,7 +11,7 @@ It runs automatically once for every new release (a 30-minute schedule checks; f
 
 ## Token discipline (important)
 
-Emulator runs take 10-120 minutes and cost nothing in GitHub; waiting must cost nothing in tokens either. Never poll in the conversation and never keep a background wait alive across a reply (the workspace stops it). Dispatch with `run ... --no-wait`, then schedule one check-in with the session's send_later tool (about 45 min for crawl/script, 90 min for full or audit). At the check-in run `node scripts/app-explorer.mjs status` (one line); only if results are new, read `report.md` and the logs. If still in flight, schedule one more check-in. Read `report.md` and `ui/*.json` first and open PNGs only for screens that matter.
+Emulator runs take 10-120 minutes and cost nothing in GitHub; waiting must cost nothing in tokens either. Never poll in the conversation and never keep a background wait alive across a reply (the workspace stops it). Dispatch with `run ... --no-wait`, then schedule one check-in with the session's send_later tool (about 45 min for crawl/script, 90 min for full or audit). At the check-in run `node scripts/app-explorer.mjs status` (one line, no local extraction); only if results are new, run `node scripts/app-explorer.mjs fetch <runId>` once, then read `report.md` and the logs. If still in flight, schedule one more check-in. Read `report.md` and `ui/*.json` first and open PNGs only for screens that matter.
 
 ## Acting on a release audit
 
