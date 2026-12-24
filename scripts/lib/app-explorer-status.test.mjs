@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { formatExplorerStatus } from './app-explorer-status.mjs';
+import { formatExplorerStatus, safeStatusText } from './app-explorer-status.mjs';
 
 // Exact field projection of explorer/run-51529866126:report.json, blob 0802b209e3f322b5714986696e54fdce798a5a8f.
 // Omitted unrelated fields and URLs; step and finding observations are copied in order.
@@ -78,3 +78,17 @@ test('run 51084492765 preserves the actual verdict and completeness', () => {
   assert.equal(formatExplorerStatus(51084492765, report), "results 51084492765: app 1.0.596 | 160 steps | crashes 0 | session fail (broken 1, friction 7) | journeys failed 1, blocked 4 | driver errors 0 | audit failed 15 min | Collection: complete | Coverage: incomplete | Details: incomplete | audit log 891526 B | debug log 6095922 B");
 });
 
+
+// Exercise character handling directly, without making a fictional audit report.
+test('status text escapes terminal controls and output delimiters', () => {
+  const codes = [
+    ...Array.from({ length: 0x20 }, (_, i) => i),
+    ...Array.from({ length: 0x21 }, (_, i) => 0x7F + i),
+    0x2028, 0x2029, 0x202E, 0x2066, 0x2069, 0x5C, 0x7C,
+  ];
+  const text = String.fromCodePoint(...codes);
+  const expected = codes.map(code => `\\u{${code.toString(16).toUpperCase()}}`).join('');
+  assert.equal(safeStatusText(text), expected);
+  assert.equal(safeStatusText('1.0.596'), '1.0.596');
+  assert.equal(safeStatusText('result upload uncertain'), 'result upload uncertain');
+});

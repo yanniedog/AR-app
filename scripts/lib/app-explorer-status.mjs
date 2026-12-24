@@ -4,7 +4,14 @@ import { auditCompletion, auditCoverageLine } from '../../mobile/tools/app-explo
 // A transport outcome and a verified audit completion are different facts.
 const count = value => Number.isSafeInteger(value) && value >= 0 ? value : 'unknown';
 const timestamp = value => Number.isFinite(value) && value >= 0 ? `${Math.round(value / 60000)} min` : 'duration unknown';
-const safeText = value => typeof value === 'string' && value.trim() ? value.replace(/[\r\n]+/g, ' ').trim() : 'unknown';
+// APK labels and runner descriptions are input, not terminal instructions.
+// Escape controls, Unicode formatting/separators and our own status delimiters.
+export function safeStatusText(value) {
+  if (typeof value !== 'string') return 'unknown';
+  const escaped = value.replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}\\|]/gu,
+    char => `\\u{${char.codePointAt(0).toString(16).toUpperCase()}}`).trim();
+  return escaped || 'unknown';
+}
 
 export function formatExplorerStatus(id, report) {
   if (!Array.isArray(report?.steps)) throw new Error('Archived report has no steps array');
@@ -17,15 +24,15 @@ export function formatExplorerStatus(id, report) {
   const journeys = Object.values(report.journeyCoverage ?? {});
   const total = key => journeys.length && journeys.every(journey => count(journey?.[key]) !== 'unknown')
     ? journeys.reduce((sum, journey) => sum + journey[key], 0) : 'unknown';
-  let line = `results ${id}: app ${safeText(report.app?.versionName)} | ${report.steps.length} steps | crashes ${crashes}`
+  let line = `results ${id}: app ${safeStatusText(report.app?.versionName)} | ${report.steps.length} steps | crashes ${crashes}`
     + (unknownAlive ? ` (alive unknown ${unknownAlive})` : '')
-    + ` | session ${safeText(session?.outcome)} (broken ${broken}, friction ${friction})`
+    + ` | session ${safeStatusText(session?.outcome)} (broken ${broken}, friction ${friction})`
     + ` | journeys failed ${total('failed')}, blocked ${total('blocked')} | driver errors ${count(report.driverErrors)}`;
   const audit = report.audit;
   if (audit) {
     const completion = auditCompletion(audit);
     line += ` | audit ${completion?.outcome ?? 'unverified'}`
-      + (audit.outcome ? ` (runner: ${safeText(audit.outcome)})` : '')
+      + (audit.outcome ? ` (runner: ${safeStatusText(audit.outcome)})` : '')
       + ` ${timestamp(audit.elapsedMs)}`
       + ` | ${auditCoverageLine(completion ?? {})}`
       + ` | audit log ${count(audit.logBytes)} B | debug log ${count(audit.debugLog?.bytes)} B`;
