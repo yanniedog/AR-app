@@ -6,12 +6,13 @@
 //   node scripts/app-explorer.mjs fetch <runId|latest>
 //   node scripts/app-explorer.mjs watch [--after <runId>] [--timeout-min 115]
 //        waits quietly for the next results branch (e.g. the automatic post-release run), then prints it
-//   node scripts/app-explorer.mjs status      one line: newest results + runs in flight (for scheduled check-ins)
+//   node scripts/app-explorer.mjs status      one read-only line: newest results + runs in flight (no local extraction)
 //   node scripts/app-explorer.mjs list
 // Results land in .explorer/<runId>/ (report.md, report.json, screens/, ui/, logcat.txt).
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
+import { formatExplorerStatus } from './lib/app-explorer-status.mjs';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 const REPO = process.env.APP_EXPLORER_REPO || 'yanniedog/AR-app';
@@ -85,11 +86,27 @@ function fetchResults(runId) {
   return dir;
 }
 
-function latestRunId() {
+function latestRunRef() {
   const heads = git(['ls-remote', '--heads', 'https://github.com/' + REPO, 'explorer/run-*'])
-    .split('\n').map(l => Number((/explorer\/run-(\d+)/.exec(l) || [])[1])).filter(Boolean);
+    .split('\n').flatMap(line => {
+      const match = /^([0-9a-f]{40})\s+refs\/heads\/explorer\/run-(\d+)$/.exec(line);
+      if (!match) return [];
+      const id = Number(match[2]);
+      return Number.isSafeInteger(id) && id > 0 ? [{ id, sha: match[1] }] : [];
+    });
   if (!heads.length) throw new Error('No explorer results branches yet');
-  return Math.max(...heads);
+  return heads.reduce((newest, head) => head.id > newest.id ? head : newest);
+}
+
+function latestRunId() {
+  return latestRunRef().id;
+}
+
+/** Fetch only the immutable report selected by ls-remote; status must not
+ * download screenshots/logs, mutate FETCH_HEAD, or replace an existing archive. */
+function readStatusReport(sha) {
+  return JSON.parse(gh(['api', '--method', 'GET', '-H', 'Accept: application/vnd.github.raw+json',
+    `repos/${REPO}/contents/report.json?ref=${encodeURIComponent(sha)}`]));
 }
 
 function show(dir) {
@@ -110,13 +127,8 @@ async function main() {
     const active = runs(5).filter(r => r.status !== 'completed').map(r => `${r.id} ${r.status} since ${r.created_at}`);
     let line = 'no results yet';
     try {
-      const id = latestRunId();
-      const dir = fetchResults(id);
-      const r = JSON.parse(fs.readFileSync(path.join(dir, 'report.json'), 'utf8'));
-      const a = r.audit;
-      line = `results ${id}: app ${r.app?.versionName} | ${r.steps.length} steps | crashes ${r.steps.filter(s => !s.alive).length}`
-        + (a ? ` | audit ${a.outcome ?? 'completed'} ${Math.round(a.elapsedMs / 60000)} min | audit log ${a.logBytes ?? 0} B | debug log ${a.debugLog?.bytes ?? 0} B` : '')
-        + ` | ${dir}`;
+      const { id, sha } = latestRunRef();
+      line = formatExplorerStatus(id, readStatusReport(sha));
     } catch (error) {
       line = `results unreadable: ${String(error.message).split('\n')[0]}`;
     }
