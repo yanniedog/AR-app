@@ -1,0 +1,8 @@
+app-payload-2026-12-25-r000001: reconciled 3636 changes across 31702 catalogue rows
+Traceback (most recent call last):
+  File "/home/runner/work/AR-app/AR-app/mobile/tools/app-explorer/rate-change-audit.py", line 519, in <module>
+    audit(sys.argv[1])
+    ~~~~~^^^^^^^^^^^^^
+  File "/home/runner/work/AR-app/AR-app/mobile/tools/app-explorer/rate-change-audit.py", line 445, in audit
+    raise ValueError(f"{file.name}: movement without offer identity: {label}")
+ValueError: 047-td-after-scroll.nodes.json: movement without offer identity: Term Deposit, Credit Union SA, Rate 5.70%, 5 mo · at maturity, Tier #2, Advertised rate ↑ 15 bps · 6 days ago, Observed: 25 Dec 2026 · Partial, Freshness · Unknown

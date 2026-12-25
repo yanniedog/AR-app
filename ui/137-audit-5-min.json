@@ -1,0 +1,115 @@
+[
+ {
+  "label": "",
+  "flags": "tap",
+  "at": [
+   360,
+   800
+  ]
+ },
+ {
+  "label": "Sort",
+  "at": [
+   300,
+   766
+  ]
+ },
+ {
+  "label": "Close Sort",
+  "flags": "tap",
+  "at": [
+   640,
+   766
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   1190
+  ]
+ },
+ {
+  "label": "Rate range · Comparison rate",
+  "at": [
+   360,
+   910
+  ]
+ },
+ {
+  "label": "Unavailable · 9",
+  "at": [
+   360,
+   970
+  ]
+ },
+ {
+  "label": "Unverified · 1,389",
+  "at": [
+   360,
+   1026
+  ]
+ },
+ {
+  "label": "Advertised rate",
+  "flags": "tap",
+  "at": [
+   360,
+   1134
+  ]
+ },
+ {
+  "label": "Advertised rate",
+  "at": [
+   168,
+   1134
+  ]
+ },
+ {
+  "label": "Comparison rate",
+  "flags": "tap,sel",
+  "at": [
+   360,
+   1246
+  ]
+ },
+ {
+  "label": "Comparison rate",
+  "at": [
+   179,
+   1246
+  ]
+ },
+ {
+  "label": "Bank A–Z",
+  "flags": "tap",
+  "at": [
+   360,
+   1358
+  ]
+ },
+ {
+  "label": "Bank A–Z",
+  "at": [
+   130,
+   1358
+  ]
+ },
+ {
+  "label": "Recent move",
+  "id": "rates-sort-recent-move",
+  "flags": "tap",
+  "at": [
+   360,
+   1470
+  ]
+ },
+ {
+  "label": "Recent move",
+  "at": [
+   153,
+   1470
+  ]
+ }
+]
