@@ -15,6 +15,8 @@ const { payloadBundleIdentity } = require('../src/data/payloadBundleIdentity.ts'
 const repo = 'yanniedog/AR-local';
 const indexUrl = `https://github.com/${repo}/releases/download/app-payload-latest/dates-index.json`;
 const sha = bytes => createHash('sha256').update(bytes).digest('hex');
+// Terminal logging must not repeat an acquisition error's raw target URL.
+const acquisitionDiagnostics = new WeakMap();
 
 function retryDelay(error, attempt) {
   if (error.code !== 'acquisition_unavailable') return null;
@@ -32,7 +34,7 @@ function retryDelay(error, attempt) {
 
 // Retry only the pinned release request, never reselect the pair or retry
 // validation. All attempts, redirects and delays share one per-file budget.
-async function immutableBytes(url, limit) {
+async function immutableBytes(url, limit, stage) {
   const deadline = performance.now() + 60_000;
   let failure;
   for (let attempt = 0; attempt < 3; attempt++) {
@@ -42,9 +44,17 @@ async function immutableBytes(url, limit) {
       return await fetchBytes(url, limit, repo, [], remaining);
     } catch (error) {
       failure = error;
+      // Stage labels are fixed roles and validated publication dates, never URLs.
+      const kind = Number.isInteger(error.status) ? `HTTP ${error.status}` :
+        error.code === 'acquisition_unavailable' ? 'transport' : 'validation';
+      console.warn(`Upgrade ${stage}: attempt ${attempt + 1}/3 failed (${kind}).`);
+      if (error.code === 'acquisition_unavailable') {
+        // This exact error may subsequently be thrown after the retry budget.
+        acquisitionDiagnostics.set(error, { stage, attempt: attempt + 1, kind });
+      }
       const wait = retryDelay(error, attempt);
       if (attempt === 2 || wait === null || performance.now() + wait >= deadline) break;
-      console.warn(`Upgrade request delayed (${error.status ?? 'transport'}). Retrying the same revision.`);
+      console.warn(`Upgrade ${stage}: retrying the same revision.`);
       await timers.setTimeout(wait);
     }
   }
@@ -54,7 +64,7 @@ async function immutableBytes(url, limit) {
 async function manifestFor(index, date) {
   const head = index.revision_heads?.[date];
   if (!head) throw new Error(`Missing immutable head for ${date}`);
-  const bytes = await immutableBytes(head.manifest_url, 4 * 1024 * 1024);
+  const bytes = await immutableBytes(head.manifest_url, 4 * 1024 * 1024, `manifest ${date}`);
   if (sha(bytes) !== head.manifest_sha256) throw new Error('Immutable manifest SHA mismatch');
   const manifest = JSON.parse(bytes);
   assertRevisionManifest(manifest, head, date, repo);
@@ -62,8 +72,8 @@ async function manifestFor(index, date) {
   return manifest;
 }
 
-async function expanded(file) {
-  const gzip = await immutableBytes(file.url, file.bytes);
+async function expanded(file, stage = 'asset') {
+  const gzip = await immutableBytes(file.url, file.bytes, stage);
   if (gzip.length !== file.bytes || sha(gzip) !== file.sha256) throw new Error('Fixture asset mismatch');
   return gunzipSync(gzip, { maxOutputLength: 192 * 1024 * 1024 });
 }
@@ -109,11 +119,11 @@ async function prepare(output, pinnedIndex) {
   await fs.mkdir(dir, { recursive: true });
   const bundle = path.join(dir, 'core-bundle.json');
   await fs.writeFile(bundle, `{"meta":${JSON.stringify(meta)},"core":`);
-  await fs.appendFile(bundle, await expanded(prior.files.core));
+  await fs.appendFile(bundle, await expanded(prior.files.core, `prior core ${previousDate}`));
   await fs.appendFile(bundle, '}');
   await fs.writeFile(path.join(dir, 'core-meta.json'), JSON.stringify(meta));
   const detailsFile = path.join(dir, `details.json.${meta.detailsSha}`);
-  const details = await expanded(prior.files.details);
+  const details = await expanded(prior.files.details, `prior details ${previousDate}`);
   await fs.writeFile(detailsFile, details);
   await fs.writeFile(detailsFile + '.verified', JSON.stringify({
     schemaVersion: 1, assetSha256: meta.detailsSha, contentSha256: sha(details),
@@ -126,5 +136,17 @@ async function prepare(output, pinnedIndex) {
 }
 module.exports = { upgradeEditions, expanded };
 if (require.main === module) {
-  prepare(process.argv[2], process.argv[3]).catch(error => { console.error(error.message); process.exitCode = 1; });
+  prepare(process.argv[2], process.argv[3]).catch(error => {
+    if (error.code === 'acquisition_unavailable') {
+      // The only other acquisition call is the unpinned rolling index.
+      const failure = acquisitionDiagnostics.get(error) ?? {
+        stage: 'rolling index', attempt: 1,
+        kind: Number.isInteger(error.status) ? `HTTP ${error.status}` : 'transport',
+      };
+      console.error(`Upgrade ${failure.stage}: terminal acquisition failure after attempt ${failure.attempt} (${failure.kind}).`);
+    } else {
+      console.error(error.message);
+    }
+    process.exitCode = 1;
+  });
 }
