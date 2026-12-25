@@ -19,10 +19,10 @@ requires Node 24, and its CI and EAS build profiles pin Node 24, so install scri
 and release tooling satisfy that requirement.
 
 The isolated EAS CLI installs the published `ts-deepmerge@8.0.0` release, which
-fixes GHSA-87mf-gv2c-c62c. The EAS 27.11.0 project generator, like 27.9.0, still imports the
+fixes GHSA-87mf-gv2c-c62c. The EAS 28.5.0 project generator, like 27.11.0 and 27.9.0, still imports the
 legacy callable default export. The EAS compatibility command changes only
 that caller to use the patched library's named `merge` export. It also accepts
-the previously reviewed 23.2.0, 24.7.0, 24.12.0 and 24.14.0 callers.
+the previously reviewed 23.2.0, 24.7.0, 24.12.0, 24.14.0, 27.9.0 and 27.11.0 callers.
 
 These are guarded caller adaptations, not modifications to either patched
 library. Each patch checks the package versions and exact original call site,
@@ -41,6 +41,21 @@ project generator, including malformed URI input, nested config preservation,
 and unsafe merge-key rejection. The install-source guard has an independent
 idempotency and drift test. Required CI also runs full app exports and the EAS
 consumer tests.
+
+## EAS archive compatibility
+
+EAS CLI 28.5.0 declares `tar@7.5.22`; the isolated manifest retains
+`tar@8.0.5` (BlueOak-1.0.0 licence metadata). The guarded compatibility
+command retains four existing tar caller adaptations: template extraction
+uses the input option; archive directory permissions use the entry mode;
+fingerprint reading uses entry text; and Info.plist reading uses entry bytes.
+The actual archive and template-extraction consumer test remains part of the
+isolated suite. Keep the adapters until the parent adopts the patched API;
+re-review each exact installed caller when the version changes.
+
+For the EAS package versions and licence metadata, including the distinction
+between the BUSL manifests and MIT text in the installed files, see the
+[isolated toolchain licence review](../tools/eas-cli/README.md#licence-review).
 
 ## Legacy YAML command-line parser
 
@@ -81,7 +96,7 @@ GHSA-xjj6-f33q-929c, and GHSA-4qv8-2p9j-2685 once Dependabot re-scans
 
 The mobile and isolated EAS lockfiles resolve `node-forge@1.4.4`, the
 patched version for [GHSA-w73w-hhm4-q25p](https://github.com/advisories/GHSA-w73w-hhm4-q25p).
-The EAS CLI pins 1.4.3 directly, so its isolated manifest overrides that dependency.
+EAS CLI 28.5.0 pins 1.4.3 directly, so its isolated manifest overrides that dependency.
 Both lockfiles also carry the fix for [GHSA-86w9-cpqp-85rv](https://github.com/advisories/GHSA-86w9-cpqp-85rv).
 Dependabot alert state follows its scan of `main`.
 
@@ -95,5 +110,5 @@ bundle inspection and APK runtime acceptance require their own evidence.
 The app lockfile keeps React Native on `ws@6.2.7`, Metro and React DevTools
 on `7.5.14`, and Expo CLI and jsdom on `8.23.1`. These versions include the
 fix for [GHSA-37g9-w4hg-h9qr](https://github.com/advisories/GHSA-37g9-w4hg-h9qr).
-EAS CLI 27.11.0 pins `8.21.1` directly. Remove its scoped override when the
+EAS CLI 28.5.0 pins `8.21.1` directly. Remove its scoped override when the
 release toolchain adopts a patched version.
