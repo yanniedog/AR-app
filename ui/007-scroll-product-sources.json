@@ -1,0 +1,201 @@
+[
+ {
+  "label": "Navigate up",
+  "flags": "tap",
+  "at": [
+   56,
+   141
+  ]
+ },
+ {
+  "label": "CLASSIC HOME LOAN VARIABLE 60-80 LVR PI",
+  "at": [
+   318,
+   142
+  ]
+ },
+ {
+  "label": "Share",
+  "flags": "tap",
+  "at": [
+   540,
+   141
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   640,
+   141
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   795
+  ]
+ },
+ {
+  "label": "Show Mortgage · History",
+  "flags": "tap",
+  "at": [
+   360,
+   208
+  ]
+ },
+ {
+  "label": "Bank behaviour",
+  "at": [
+   360,
+   356
+  ]
+ },
+ {
+  "label": "Home loans · All products",
+  "at": [
+   360,
+   424
+  ]
+ },
+ {
+  "label": "RBA rises",
+  "at": [
+   93,
+   488
+  ]
+ },
+ {
+  "label": "Insufficient history",
+  "at": [
+   360,
+   532
+  ]
+ },
+ {
+  "label": "RBA cuts",
+  "at": [
+   90,
+   596
+  ]
+ },
+ {
+  "label": "Insufficient history",
+  "at": [
+   360,
+   640
+  ]
+ },
+ {
+  "label": "Published product history",
+  "at": [
+   360,
+   792
+  ]
+ },
+ {
+  "label": "Leading advertised · All tiers · Conditional rate / Restricted",
+  "at": [
+   360,
+   932
+  ]
+ },
+ {
+  "label": "CLASSIC HOME LOAN VARIABLE 60-80 LVR PI · Home loans",
+  "at": [
+   360,
+   1028
+  ]
+ },
+ {
+  "label": "Leading advertised · All tiers",
+  "at": [
+   232,
+   1128
+  ]
+ },
+ {
+  "label": "Observed 28 / 28 days",
+  "at": [
+   196,
+   1180
+  ]
+ },
+ {
+  "label": "26 Dec 2026 · 6.79%",
+  "at": [
+   360,
+   1236
+  ]
+ },
+ {
+  "label": "Leading advertised · All tiers · 29 Nov 2026 – 26 Dec 2026, 26 Dec 2026 · 6.79%",
+  "id": "product-calendar",
+  "at": [
+   360,
+   1324
+  ]
+ },
+ {
+  "label": "29 Nov 2026",
+  "at": [
+   136,
+   1390
+  ]
+ },
+ {
+  "label": "26 Dec 2026",
+  "at": [
+   585,
+   1390
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap,sel",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "sel",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]
