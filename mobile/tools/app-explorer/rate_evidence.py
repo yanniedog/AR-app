@@ -530,6 +530,8 @@ def log_bank_findings(banks):
     providers = defaultdict(Counter)
     examples = {}
     occurrences = Counter()
+    payment_occurrences = defaultdict(Counter)
+    payment_examples = {}
     for bank in banks:
         key = (bank['section'], bank['provider'])
         counts = bank.get('counts', {}) if bank['state'] == 'read' else {bank['state']: 1}
@@ -537,13 +539,33 @@ def log_bank_findings(banks):
         for diff in bank.get('differences', []):
             label = (*key, diff['state'], diff.get('paymentReason'))
             occurrences[label] += 1
-            examples.setdefault(label, {field: diff.get(field) for field in ('published', 'payment', 'term')})
+            example = {field: diff.get(field) for field in ('published', 'payment', 'term')}
+            examples.setdefault(label, example)
+            if diff['state'] == 'source_payment_conflict':
+                final_state = ('retail_payment_corroborated' if 'retailPaymentEvidence' in diff
+                               else diff['state'])
+                payment_occurrences[label][final_state] += 1
+                payment_examples.setdefault((label, final_state), example)
     for (section, provider), counts in sorted(providers.items(), key=lambda item: -sum(item[1].values()))[:40]:
         if counts:
             print(json.dumps(dict(section=section, provider=provider, states=counts)))
-    for (section, provider, state, reason), n in occurrences.most_common(30):
-        print(json.dumps(dict(section=section, provider=provider, state=state, rows=n,
-                              paymentReason=reason, **examples[section, provider, state, reason])))
+    # Rank the original raw groups first. Splitting a payment group must not
+    # displace any unrelated legacy top-30 example.
+    selected = occurrences.most_common(30)
+    selected_labels = {label for label, _ in selected}
+    selected.extend((label, n) for label, n in occurrences.items()
+                    if label[2] == 'source_payment_conflict' and label not in selected_labels)
+    for label, n in selected:
+        section, provider, source_state, reason = label
+        if source_state == 'source_payment_conflict':
+            for state, rows in payment_occurrences[label].items():
+                print(json.dumps(dict(section=section, provider=provider, state=state,
+                                      sourceState=source_state, rows=rows, paymentReason=reason,
+                                      **payment_examples[label, state])))
+        else:
+            print(json.dumps(dict(section=section, provider=provider, state=source_state,
+                                  sourceState=source_state, rows=n, paymentReason=reason,
+                                  **examples[label])))
 
 
 if __name__ == '__main__':
