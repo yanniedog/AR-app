@@ -1,0 +1,8 @@
+app-payload-2026-12-26-r000001: reconciled 3619 changes across 31663 catalogue rows
+Traceback (most recent call last):
+  File "/home/runner/work/AR-app/AR-app/mobile/tools/app-explorer/rate-change-audit.py", line 519, in <module>
+    audit(sys.argv[1])
+    ~~~~~^^^^^^^^^^^^^
+  File "/home/runner/work/AR-app/AR-app/mobile/tools/app-explorer/rate-change-audit.py", line 399, in audit
+    raise ValueError(f"{file.name}: selected-offer hero lacks structured offer identity")
+ValueError: 069-open-unsaved-rate.nodes.json: selected-offer hero lacks structured offer identity

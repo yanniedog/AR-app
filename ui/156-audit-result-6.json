@@ -1,0 +1,215 @@
+[
+ {
+  "label": "Navigate up",
+  "flags": "tap",
+  "at": [
+   56,
+   141
+  ]
+ },
+ {
+  "label": "App health audit",
+  "at": [
+   304,
+   141
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   640,
+   141
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   795
+  ]
+ },
+ {
+  "label": "Show Recorded results",
+  "flags": "tap",
+  "at": [
+   360,
+   299
+  ]
+ },
+ {
+  "label": "Recorded results",
+  "at": [
+   328,
+   299
+  ]
+ },
+ {
+  "label": "Routes verified",
+  "at": [
+   360,
+   483
+  ]
+ },
+ {
+  "label": "7 / 36",
+  "at": [
+   360,
+   531
+  ]
+ },
+ {
+  "label": "Semantic actions verified",
+  "at": [
+   360,
+   607
+  ]
+ },
+ {
+  "label": "198 / 318",
+  "at": [
+   360,
+   655
+  ]
+ },
+ {
+  "label": "Show Route coverage",
+  "flags": "tap",
+  "at": [
+   360,
+   796
+  ]
+ },
+ {
+  "label": "Route coverage",
+  "at": [
+   328,
+   796
+  ]
+ },
+ {
+  "label": "Historical publications",
+  "at": [
+   360,
+   940
+  ]
+ },
+ {
+  "label": "History days",
+  "at": [
+   121,
+   1004
+  ]
+ },
+ {
+  "label": "228",
+  "at": [
+   252,
+   1004
+  ]
+ },
+ {
+  "label": "Daily gaps",
+  "at": [
+   106,
+   1068
+  ]
+ },
+ {
+  "label": "112",
+  "at": [
+   222,
+   1068
+  ]
+ },
+ {
+  "label": "Data",
+  "at": [
+   65,
+   1132
+  ]
+ },
+ {
+  "label": "Available",
+  "at": [
+   178,
+   1132
+  ]
+ },
+ {
+  "label": "Rendered coverage",
+  "at": [
+   169,
+   1196
+  ]
+ },
+ {
+  "label": "Unverified",
+  "at": [
+   394,
+   1196
+  ]
+ },
+ {
+  "label": "Show",
+  "flags": "tap",
+  "at": [
+   360,
+   1286
+  ]
+ },
+ {
+  "label": "Show",
+  "at": [
+   361,
+   1286
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap,sel",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "sel",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]

@@ -1,0 +1,188 @@
+[
+ {
+  "label": "Navigate up",
+  "flags": "tap",
+  "at": [
+   56,
+   141
+  ]
+ },
+ {
+  "label": "App health audit",
+  "at": [
+   304,
+   141
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   640,
+   141
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   795
+  ]
+ },
+ {
+  "label": "Public upload",
+  "flags": "tap,on",
+  "at": [
+   360,
+   215
+  ]
+ },
+ {
+  "label": "Next destination",
+  "at": [
+   360,
+   284
+  ]
+ },
+ {
+  "label": "Public hosting",
+  "at": [
+   360,
+   332
+  ]
+ },
+ {
+  "label": "Show Upload details",
+  "flags": "tap",
+  "at": [
+   360,
+   481
+  ]
+ },
+ {
+  "label": "Upload details",
+  "at": [
+   328,
+   481
+  ]
+ },
+ {
+  "label": "Show Audit settings",
+  "flags": "tap",
+  "at": [
+   360,
+   694
+  ]
+ },
+ {
+  "label": "Audit settings",
+  "at": [
+   328,
+   694
+  ]
+ },
+ {
+  "label": "Show Background checks",
+  "flags": "tap",
+  "at": [
+   360,
+   907
+  ]
+ },
+ {
+  "label": "Background checks",
+  "at": [
+   328,
+   907
+  ]
+ },
+ {
+  "label": "App health audit",
+  "at": [
+   165,
+   1117
+  ]
+ },
+ {
+  "label": "Failed",
+  "at": [
+   643,
+   1117
+  ]
+ },
+ {
+  "label": "Failures",
+  "at": [
+   360,
+   1189
+  ]
+ },
+ {
+  "label": "326",
+  "at": [
+   360,
+   1237
+  ]
+ },
+ {
+  "label": "First failure",
+  "at": [
+   360,
+   1317
+  ]
+ },
+ {
+  "label": "Check results · 9 · manifest-network",
+  "at": [
+   360,
+   1365
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap,sel",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "sel",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]
