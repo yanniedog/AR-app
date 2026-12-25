@@ -1,0 +1,370 @@
+[
+ {
+  "label": "Verified · 1.0.597",
+  "at": [
+   384,
+   117
+  ]
+ },
+ {
+  "label": "Install verified update",
+  "flags": "tap",
+  "at": [
+   248,
+   201
+  ]
+ },
+ {
+  "label": "Install",
+  "at": [
+   248,
+   201
+  ]
+ },
+ {
+  "label": "Changelog",
+  "id": "update-changelog-banner",
+  "flags": "tap",
+  "at": [
+   532,
+   201
+  ]
+ },
+ {
+  "label": "Dismiss update banner",
+  "flags": "tap",
+  "at": [
+   644,
+   201
+  ]
+ },
+ {
+  "label": "Back",
+  "flags": "tap",
+  "at": [
+   70,
+   331
+  ]
+ },
+ {
+  "label": "360 MMS",
+  "at": [
+   242,
+   331
+  ]
+ },
+ {
+  "label": "Share",
+  "flags": "tap",
+  "at": [
+   572,
+   331
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   672,
+   331
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   894
+  ]
+ },
+ {
+  "label": "Term",
+  "at": [
+   164,
+   352
+  ]
+ },
+ {
+  "label": "Not applicable",
+  "at": [
+   504,
+   352
+  ]
+ },
+ {
+  "label": "Repayment",
+  "at": [
+   164,
+   378
+  ]
+ },
+ {
+  "label": "Principal & interest",
+  "at": [
+   504,
+   378
+  ]
+ },
+ {
+  "label": "Loan purpose",
+  "at": [
+   164,
+   404
+  ]
+ },
+ {
+  "label": "Owner occupied",
+  "at": [
+   504,
+   404
+  ]
+ },
+ {
+  "label": "Annual fee",
+  "at": [
+   164,
+   444
+  ]
+ },
+ {
+  "label": "$379 · per year",
+  "at": [
+   504,
+   444
+  ]
+ },
+ {
+  "label": "Upfront fee",
+  "at": [
+   164,
+   496
+  ]
+ },
+ {
+  "label": "Unknown",
+  "at": [
+   504,
+   496
+  ]
+ },
+ {
+  "label": "Offset account",
+  "at": [
+   164,
+   548
+  ]
+ },
+ {
+  "label": "Conditions apply · Conditional",
+  "at": [
+   504,
+   568
+  ]
+ },
+ {
+  "label": "Availability",
+  "at": [
+   164,
+   640
+  ]
+ },
+ {
+  "label": "Eligibility unverified",
+  "at": [
+   504,
+   640
+  ]
+ },
+ {
+  "label": "Eligibility",
+  "at": [
+   164,
+   692
+  ]
+ },
+ {
+  "label": "Published · 8",
+  "at": [
+   504,
+   692
+  ]
+ },
+ {
+  "label": "Evidence coverage · 4 / 6",
+  "at": [
+   360,
+   868
+  ]
+ },
+ {
+  "label": "Evidence coverage",
+  "at": [
+   149,
+   868
+  ]
+ },
+ {
+  "label": "4 / 6",
+  "at": [
+   660,
+   868
+  ]
+ },
+ {
+  "label": "Eligibility · Observed",
+  "flags": "tap",
+  "at": [
+   84,
+   952
+  ]
+ },
+ {
+  "label": "Constraints · Observed",
+  "flags": "tap",
+  "at": [
+   194,
+   952
+  ]
+ },
+ {
+  "label": "Fees · Observed",
+  "flags": "tap",
+  "at": [
+   305,
+   952
+  ]
+ },
+ {
+  "label": "Terms link · Missing evidence",
+  "flags": "tap,sel",
+  "at": [
+   416,
+   952
+  ]
+ },
+ {
+  "label": "Pricing link · Missing evidence",
+  "flags": "tap",
+  "at": [
+   526,
+   952
+  ]
+ },
+ {
+  "label": "Features · Observed",
+  "flags": "tap",
+  "at": [
+   637,
+   952
+  ]
+ },
+ {
+  "label": "Terms link · Missing evidence",
+  "at": [
+   360,
+   1036
+  ]
+ },
+ {
+  "label": "Eligibility unverified",
+  "at": [
+   360,
+   1148
+  ]
+ },
+ {
+  "label": "Conditions",
+  "at": [
+   360,
+   1236
+  ]
+ },
+ {
+  "label": "LVR",
+  "at": [
+   164,
+   1288
+  ]
+ },
+ {
+  "label": "70.0%–80.0%",
+  "at": [
+   504,
+   1288
+  ]
+ },
+ {
+  "label": "Loan amount",
+  "at": [
+   164,
+   1340
+  ]
+ },
+ {
+  "label": "$50k–$3,500k",
+  "at": [
+   504,
+   1340
+  ]
+ },
+ {
+  "label": "Conditions",
+  "at": [
+   164,
+   1382
+  ]
+ },
+ {
+  "label": "Unverified",
+  "at": [
+   504,
+   1382
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap,sel",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "sel",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]

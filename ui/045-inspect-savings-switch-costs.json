@@ -1,0 +1,303 @@
+[
+ {
+  "label": "Verified · 1.0.597",
+  "at": [
+   384,
+   117
+  ]
+ },
+ {
+  "label": "Install verified update",
+  "flags": "tap",
+  "at": [
+   248,
+   201
+  ]
+ },
+ {
+  "label": "Install",
+  "at": [
+   248,
+   201
+  ]
+ },
+ {
+  "label": "Changelog",
+  "id": "update-changelog-banner",
+  "flags": "tap",
+  "at": [
+   532,
+   201
+  ]
+ },
+ {
+  "label": "Dismiss update banner",
+  "flags": "tap",
+  "at": [
+   644,
+   201
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   361,
+   331
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   673,
+   331
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   894
+  ]
+ },
+ {
+  "label": "Monthly bonus",
+  "id": "saved-monthly-bonus",
+  "flags": "tap",
+  "at": [
+   192,
+   493
+  ]
+ },
+ {
+  "label": "Monthly bonus",
+  "at": [
+   192,
+   493
+  ]
+ },
+ {
+  "label": "Switch accounts",
+  "id": "saved-switch-costs",
+  "flags": "tap",
+  "at": [
+   528,
+   493
+  ]
+ },
+ {
+  "label": "Switch accounts",
+  "at": [
+   528,
+   493
+  ]
+ },
+ {
+  "label": "Savings planner · Session only · AUD",
+  "at": [
+   360,
+   606
+  ]
+ },
+ {
+  "label": "Savings planner",
+  "at": [
+   155,
+   606
+  ]
+ },
+ {
+  "label": "Session only · AUD",
+  "at": [
+   546,
+   606
+  ]
+ },
+ {
+  "label": "Savings balance",
+  "at": [
+   203,
+   670
+  ]
+ },
+ {
+  "label": "Days without interest",
+  "at": [
+   517,
+   670
+  ]
+ },
+ {
+  "label": "Unknown",
+  "flags": "tap",
+  "at": [
+   203,
+   750
+  ]
+ },
+ {
+  "label": "Unknown",
+  "flags": "tap",
+  "at": [
+   517,
+   750
+  ]
+ },
+ {
+  "label": "Current effective rate (%)",
+  "at": [
+   203,
+   858
+  ]
+ },
+ {
+  "label": "New effective rate (%)",
+  "at": [
+   517,
+   878
+  ]
+ },
+ {
+  "label": "Unknown",
+  "flags": "tap",
+  "at": [
+   203,
+   958
+  ]
+ },
+ {
+  "label": "Unknown",
+  "flags": "tap",
+  "at": [
+   517,
+   958
+  ]
+ },
+ {
+  "label": "Account costs · AUD · 0 / 7",
+  "at": [
+   360,
+   1050
+  ]
+ },
+ {
+  "label": "Account costs",
+  "at": [
+   145,
+   1050
+  ]
+ },
+ {
+  "label": "AUD · 0 / 7",
+  "at": [
+   598,
+   1050
+  ]
+ },
+ {
+  "label": "Confirm zero costs",
+  "flags": "tap",
+  "at": [
+   360,
+   1144
+  ]
+ },
+ {
+  "label": "Confirm zero costs",
+  "at": [
+   361,
+   1144
+  ]
+ },
+ {
+  "label": "Opening costs",
+  "at": [
+   203,
+   1237
+  ]
+ },
+ {
+  "label": "Moving costs",
+  "at": [
+   517,
+   1237
+  ]
+ },
+ {
+  "label": "Unknown",
+  "flags": "tap",
+  "at": [
+   203,
+   1317
+  ]
+ },
+ {
+  "label": "Unknown",
+  "flags": "tap",
+  "at": [
+   517,
+   1317
+  ]
+ },
+ {
+  "label": "Switching costs",
+  "at": [
+   203,
+   1389
+  ]
+ },
+ {
+  "label": "Closing costs",
+  "at": [
+   517,
+   1389
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap,sel",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "sel",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]

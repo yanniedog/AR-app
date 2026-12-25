@@ -1,0 +1,285 @@
+[
+ {
+  "label": "Verified · 1.0.597",
+  "at": [
+   384,
+   117
+  ]
+ },
+ {
+  "label": "Install verified update",
+  "flags": "tap",
+  "at": [
+   248,
+   201
+  ]
+ },
+ {
+  "label": "Install",
+  "at": [
+   248,
+   201
+  ]
+ },
+ {
+  "label": "Changelog",
+  "id": "update-changelog-banner",
+  "flags": "tap",
+  "at": [
+   532,
+   201
+  ]
+ },
+ {
+  "label": "Dismiss update banner",
+  "flags": "tap",
+  "at": [
+   644,
+   201
+  ]
+ },
+ {
+  "label": "Back",
+  "flags": "tap",
+  "at": [
+   70,
+   331
+  ]
+ },
+ {
+  "label": "Bank First",
+  "at": [
+   246,
+   331
+  ]
+ },
+ {
+  "label": "Share",
+  "flags": "tap",
+  "at": [
+   572,
+   331
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   672,
+   331
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   894
+  ]
+ },
+ {
+  "label": "Strong Start Saver",
+  "at": [
+   414,
+   467
+  ]
+ },
+ {
+  "label": "Bank First",
+  "at": [
+   72,
+   535
+  ]
+ },
+ {
+  "label": "Bank First",
+  "flags": "tap",
+  "at": [
+   201,
+   539
+  ]
+ },
+ {
+  "label": "Bank First",
+  "at": [
+   201,
+   511
+  ]
+ },
+ {
+  "label": "Savings accounts",
+  "at": [
+   414,
+   607
+  ]
+ },
+ {
+  "label": "Rate",
+  "at": [
+   360,
+   751
+  ]
+ },
+ {
+  "label": "5.90%",
+  "id": "selected-offer-rate",
+  "at": [
+   360,
+   819
+  ]
+ },
+ {
+  "label": "Variable · Published rows · 2",
+  "at": [
+   258,
+   911
+  ]
+ },
+ {
+  "label": "4.75% – 5.90%",
+  "at": [
+   548,
+   911
+  ]
+ },
+ {
+  "label": "Balance tiers · Published rows · 1 / 3, $0.01–$49,999.99 · 5.90% · Method unknown",
+  "id": "balance-cursor",
+  "at": [
+   360,
+   995
+  ]
+ },
+ {
+  "label": "Previous balance band",
+  "flags": "tap,off",
+  "at": [
+   104,
+   1123
+  ]
+ },
+ {
+  "label": "$0.01–$49,999.99 · 5.90% · Method unknown",
+  "at": [
+   360,
+   1123
+  ]
+ },
+ {
+  "label": "$0.01–$49,999.99",
+  "at": [
+   360,
+   1103
+  ]
+ },
+ {
+  "label": "5.90% · Method unknown",
+  "at": [
+   360,
+   1143
+  ]
+ },
+ {
+  "label": "Next balance band",
+  "flags": "tap",
+  "at": [
+   616,
+   1123
+  ]
+ },
+ {
+  "label": "Advertised rate ↑ 25 bps · 25 Nov 2026 · 5.65% → 5.90%",
+  "at": [
+   360,
+   1254
+  ]
+ },
+ {
+  "label": "Advertised rate",
+  "at": [
+   150,
+   1229
+  ]
+ },
+ {
+  "label": "25 Nov 2026",
+  "at": [
+   553,
+   1229
+  ]
+ },
+ {
+  "label": "↑ 25 bps",
+  "at": [
+   150,
+   1277
+  ]
+ },
+ {
+  "label": "5.65% → 5.90%",
+  "at": [
+   553,
+   1277
+  ]
+ },
+ {
+  "label": "Bank updated 24 Nov 2026",
+  "at": [
+   225,
+   1349
+  ]
+ },
+ {
+  "label": "Checked 25 Dec 2026",
+  "at": [
+   193,
+   1385
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap,sel",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "sel",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]

@@ -1,0 +1,330 @@
+[
+ {
+  "label": "Verified · 1.0.597",
+  "at": [
+   384,
+   117
+  ]
+ },
+ {
+  "label": "Install verified update",
+  "flags": "tap",
+  "at": [
+   248,
+   201
+  ]
+ },
+ {
+  "label": "Install",
+  "at": [
+   248,
+   201
+  ]
+ },
+ {
+  "label": "Changelog",
+  "id": "update-changelog-banner",
+  "flags": "tap",
+  "at": [
+   532,
+   201
+  ]
+ },
+ {
+  "label": "Dismiss update banner",
+  "flags": "tap",
+  "at": [
+   644,
+   201
+  ]
+ },
+ {
+  "label": "Back",
+  "flags": "tap",
+  "at": [
+   70,
+   331
+  ]
+ },
+ {
+  "label": "Bank behaviour",
+  "at": [
+   298,
+   331
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   672,
+   331
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   894
+  ]
+ },
+ {
+  "label": "Home loans",
+  "flags": "tap,sel",
+  "at": [
+   139,
+   491
+  ]
+ },
+ {
+  "label": "Home loans",
+  "at": [
+   138,
+   491
+  ]
+ },
+ {
+  "label": "Savings",
+  "flags": "tap",
+  "at": [
+   360,
+   491
+  ]
+ },
+ {
+  "label": "Savings",
+  "at": [
+   359,
+   491
+  ]
+ },
+ {
+  "label": "Term deposits",
+  "flags": "tap",
+  "at": [
+   582,
+   491
+  ]
+ },
+ {
+  "label": "Term deposits",
+  "at": [
+   582,
+   491
+  ]
+ },
+ {
+  "label": "RBA rises",
+  "flags": "tap,sel",
+  "at": [
+   194,
+   611
+  ]
+ },
+ {
+  "label": "RBA rises",
+  "at": [
+   194,
+   611
+  ]
+ },
+ {
+  "label": "RBA cuts",
+  "flags": "tap",
+  "at": [
+   526,
+   611
+  ]
+ },
+ {
+  "label": "RBA cuts",
+  "at": [
+   526,
+   611
+  ]
+ },
+ {
+  "label": "All products",
+  "flags": "tap,sel",
+  "at": [
+   194,
+   731
+  ]
+ },
+ {
+  "label": "All products",
+  "at": [
+   194,
+   731
+  ]
+ },
+ {
+  "label": "Matching products",
+  "flags": "tap",
+  "at": [
+   526,
+   731
+  ]
+ },
+ {
+  "label": "Matching products",
+  "at": [
+   526,
+   731
+  ]
+ },
+ {
+  "label": "Fastest first",
+  "flags": "tap,sel",
+  "at": [
+   194,
+   851
+  ]
+ },
+ {
+  "label": "Fastest first",
+  "at": [
+   194,
+   851
+  ]
+ },
+ {
+  "label": "Slowest first",
+  "flags": "tap",
+  "at": [
+   526,
+   851
+  ]
+ },
+ {
+  "label": "Slowest first",
+  "at": [
+   526,
+   851
+  ]
+ },
+ {
+  "label": "Latest RBA decision · 3 Nov 2026 · 28-day window",
+  "at": [
+   360,
+   943
+  ]
+ },
+ {
+  "label": "Laboratories Credit Union",
+  "at": [
+   215,
+   1052
+  ]
+ },
+ {
+  "label": "#1 of 57",
+  "at": [
+   636,
+   1052
+  ]
+ },
+ {
+  "label": "Time to move",
+  "at": [
+   119,
+   1112
+  ]
+ },
+ {
+  "label": "3 days",
+  "at": [
+   642,
+   1112
+  ]
+ },
+ {
+  "label": "Passed on",
+  "at": [
+   97,
+   1171
+  ]
+ },
+ {
+  "label": "100% · Full",
+  "at": [
+   621,
+   1171
+  ]
+ },
+ {
+  "label": "Decisions followed",
+  "at": [
+   150,
+   1220
+  ]
+ },
+ {
+  "label": "1 of 1",
+  "at": [
+   652,
+   1220
+  ]
+ },
+ {
+  "label": "AMP - My AMP",
+  "at": [
+   144,
+   1361
+  ]
+ },
+ {
+  "label": "#2 of 57",
+  "at": [
+   636,
+   1361
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap,sel",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "sel",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]

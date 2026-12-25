@@ -1,0 +1,351 @@
+[
+ {
+  "label": "Verified · 1.0.597",
+  "at": [
+   384,
+   117
+  ]
+ },
+ {
+  "label": "Install verified update",
+  "flags": "tap",
+  "at": [
+   248,
+   201
+  ]
+ },
+ {
+  "label": "Install",
+  "at": [
+   248,
+   201
+  ]
+ },
+ {
+  "label": "Changelog",
+  "id": "update-changelog-banner",
+  "flags": "tap",
+  "at": [
+   532,
+   201
+  ]
+ },
+ {
+  "label": "Dismiss update banner",
+  "flags": "tap",
+  "at": [
+   644,
+   201
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   361,
+   331
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   673,
+   331
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   894
+  ]
+ },
+ {
+  "label": "Monthly bonus",
+  "id": "saved-monthly-bonus",
+  "flags": "tap",
+  "at": [
+   192,
+   493
+  ]
+ },
+ {
+  "label": "Monthly bonus",
+  "at": [
+   192,
+   493
+  ]
+ },
+ {
+  "label": "Switch accounts",
+  "id": "saved-switch-costs",
+  "flags": "tap",
+  "at": [
+   528,
+   493
+  ]
+ },
+ {
+  "label": "Switch accounts",
+  "at": [
+   528,
+   493
+  ]
+ },
+ {
+  "label": "Savings planner · Session only · AUD",
+  "at": [
+   360,
+   606
+  ]
+ },
+ {
+  "label": "Savings planner",
+  "at": [
+   155,
+   606
+  ]
+ },
+ {
+  "label": "Session only · AUD",
+  "at": [
+   546,
+   606
+  ]
+ },
+ {
+  "label": "Saved bonus rates · 0",
+  "at": [
+   360,
+   670
+  ]
+ },
+ {
+  "label": "Saved bonus rates",
+  "at": [
+   171,
+   670
+  ]
+ },
+ {
+  "label": "0",
+  "at": [
+   656,
+   670
+  ]
+ },
+ {
+  "label": "Add existing accounts",
+  "id": "choose-held",
+  "flags": "tap",
+  "at": [
+   360,
+   762
+  ]
+ },
+ {
+  "label": "Add existing accounts",
+  "at": [
+   361,
+   763
+  ]
+ },
+ {
+  "label": "No saved rates",
+  "at": [
+   182,
+   886
+  ]
+ },
+ {
+  "label": "Home loans",
+  "flags": "tap,sel",
+  "at": [
+   139,
+   978
+  ]
+ },
+ {
+  "label": "Home loans",
+  "at": [
+   138,
+   978
+  ]
+ },
+ {
+  "label": "Savings",
+  "flags": "tap",
+  "at": [
+   360,
+   978
+  ]
+ },
+ {
+  "label": "Savings",
+  "at": [
+   359,
+   978
+  ]
+ },
+ {
+  "label": "Term deposits",
+  "flags": "tap",
+  "at": [
+   582,
+   978
+  ]
+ },
+ {
+  "label": "Term deposits",
+  "at": [
+   582,
+   978
+  ]
+ },
+ {
+  "label": "Annual interest gap",
+  "at": [
+   179,
+   1086
+  ]
+ },
+ {
+  "label": "Illustrative · $100k",
+  "at": [
+   550,
+   1086
+  ]
+ },
+ {
+  "label": "$250 / yr",
+  "at": [
+   129,
+   1146
+  ]
+ },
+ {
+  "label": "Percentage points · 0.25",
+  "at": [
+   513,
+   1148
+  ]
+ },
+ {
+  "label": "0.10 pp · $100 / yr",
+  "id": "impact-10",
+  "flags": "tap",
+  "at": [
+   129,
+   1266
+  ]
+ },
+ {
+  "label": "0.10 pp",
+  "at": [
+   129,
+   1314
+  ]
+ },
+ {
+  "label": "0.25 pp · $250 / yr",
+  "id": "impact-25",
+  "flags": "tap,sel",
+  "at": [
+   283,
+   1266
+  ]
+ },
+ {
+  "label": "0.25 pp",
+  "at": [
+   283,
+   1314
+  ]
+ },
+ {
+  "label": "0.50 pp · $500 / yr",
+  "id": "impact-50",
+  "flags": "tap",
+  "at": [
+   437,
+   1266
+  ]
+ },
+ {
+  "label": "0.50 pp",
+  "at": [
+   437,
+   1314
+  ]
+ },
+ {
+  "label": "1.00 pp · $1k / yr",
+  "id": "impact-100",
+  "flags": "tap",
+  "at": [
+   591,
+   1266
+  ]
+ },
+ {
+  "label": "1.00 pp",
+  "at": [
+   591,
+   1314
+  ]
+ },
+ {
+  "label": "Simple interest · Flat balances · Before costs · Before tax",
+  "at": [
+   360,
+   1377
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap,sel",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "sel",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]

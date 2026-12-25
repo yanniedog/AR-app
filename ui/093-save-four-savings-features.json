@@ -1,0 +1,48 @@
+[
+ {
+  "label": "",
+  "flags": "tap",
+  "at": [
+   360,
+   800
+  ]
+ },
+ {
+  "label": "Features",
+  "at": [
+   300,
+   1445
+  ]
+ },
+ {
+  "label": "Close Features",
+  "flags": "tap",
+  "at": [
+   640,
+   1445
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   1555
+  ]
+ },
+ {
+  "label": "Any",
+  "flags": "tap",
+  "at": [
+   360,
+   1555
+  ]
+ },
+ {
+  "label": "Any",
+  "at": [
+   328,
+   1558
+  ]
+ }
+]

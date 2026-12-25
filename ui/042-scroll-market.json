@@ -1,0 +1,387 @@
+[
+ {
+  "label": "Verified · 1.0.597",
+  "at": [
+   384,
+   117
+  ]
+ },
+ {
+  "label": "Install verified update",
+  "flags": "tap",
+  "at": [
+   248,
+   201
+  ]
+ },
+ {
+  "label": "Install",
+  "at": [
+   248,
+   201
+  ]
+ },
+ {
+  "label": "Changelog",
+  "id": "update-changelog-banner",
+  "flags": "tap",
+  "at": [
+   532,
+   201
+  ]
+ },
+ {
+  "label": "Dismiss update banner",
+  "flags": "tap",
+  "at": [
+   644,
+   201
+  ]
+ },
+ {
+  "label": "Market",
+  "at": [
+   360,
+   331
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   672,
+   331
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   894
+  ]
+ },
+ {
+  "label": "Banks with 2+ move days · 0",
+  "at": [
+   360,
+   351
+  ]
+ },
+ {
+  "label": "Banks with 2+ move days",
+  "at": [
+   214,
+   351
+  ]
+ },
+ {
+  "label": "0",
+  "at": [
+   656,
+   351
+  ]
+ },
+ {
+  "label": "Full days · 7 / 7",
+  "at": [
+   360,
+   379
+  ]
+ },
+ {
+  "label": "Full days",
+  "at": [
+   111,
+   379
+  ]
+ },
+ {
+  "label": "7 / 7",
+  "at": [
+   636,
+   379
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   517
+  ]
+ },
+ {
+  "label": "19 Dec 2026 · ↑ 0 · ↓ 0 · Mixed 0",
+  "flags": "tap",
+  "at": [
+   72,
+   517
+  ]
+ },
+ {
+  "label": "19",
+  "at": [
+   56,
+   603
+  ]
+ },
+ {
+  "label": "20 Dec 2026 · ↑ 0 · ↓ 0 · Mixed 0",
+  "flags": "tap",
+  "at": [
+   136,
+   517
+  ]
+ },
+ {
+  "label": "20",
+  "at": [
+   136,
+   603
+  ]
+ },
+ {
+  "label": "21 Dec 2026 · ↑ 0 · ↓ 0 · Mixed 0",
+  "flags": "tap",
+  "at": [
+   232,
+   517
+  ]
+ },
+ {
+  "label": "21",
+  "at": [
+   232,
+   603
+  ]
+ },
+ {
+  "label": "22 Dec 2026 · ↑ 0 · ↓ 0 · Mixed 0",
+  "flags": "tap",
+  "at": [
+   328,
+   517
+  ]
+ },
+ {
+  "label": "22",
+  "at": [
+   328,
+   603
+  ]
+ },
+ {
+  "label": "23 Dec 2026 · ↑ 0 · ↓ 0 · Mixed 0",
+  "flags": "tap",
+  "at": [
+   424,
+   517
+  ]
+ },
+ {
+  "label": "23",
+  "at": [
+   424,
+   603
+  ]
+ },
+ {
+  "label": "24 Dec 2026 · ↑ 0 · ↓ 0 · Mixed 1",
+  "flags": "tap",
+  "at": [
+   520,
+   517
+  ]
+ },
+ {
+  "label": "24",
+  "at": [
+   520,
+   603
+  ]
+ },
+ {
+  "label": "25 Dec 2026 · ↑ 0 · ↓ 0 · Mixed 0",
+  "flags": "tap,sel",
+  "at": [
+   616,
+   517
+  ]
+ },
+ {
+  "label": "25",
+  "at": [
+   616,
+   603
+  ]
+ },
+ {
+  "label": "25 Dec 2026 · ↑ 0 · ↓ 0 · Mixed 0",
+  "at": [
+   360,
+   675
+  ]
+ },
+ {
+  "label": "Bank of China · Mixed · Home loans · Average −4.0 bps · 5/10 products · 24 Dec 2026 · Median 7.19% → 7.19%",
+  "flags": "tap",
+  "at": [
+   360,
+   827
+  ]
+ },
+ {
+  "label": "Bank of China",
+  "at": [
+   64,
+   787
+  ]
+ },
+ {
+  "label": "Bank of China",
+  "at": [
+   272,
+   779
+  ]
+ },
+ {
+  "label": "Average −4.0 bps",
+  "at": [
+   564,
+   779
+  ]
+ },
+ {
+  "label": "Mixed · Home loans · 24 Dec 2026",
+  "at": [
+   404,
+   831
+  ]
+ },
+ {
+  "label": "5/10 products",
+  "at": [
+   209,
+   879
+  ]
+ },
+ {
+  "label": "Median 7.19% → 7.19%",
+  "at": [
+   542,
+   879
+  ]
+ },
+ {
+  "label": "Ubank · Decrease · Home loans · Average −6.0 bps · 2/5 products · 17 Dec 2026 · Median 6.99% → 6.90%",
+  "flags": "tap",
+  "at": [
+   360,
+   1044
+  ]
+ },
+ {
+  "label": "Ubank",
+  "at": [
+   64,
+   1004
+  ]
+ },
+ {
+  "label": "Ubank",
+  "at": [
+   272,
+   996
+  ]
+ },
+ {
+  "label": "Average −6.0 bps",
+  "at": [
+   564,
+   996
+  ]
+ },
+ {
+  "label": "Decrease · Home loans · 17 Dec 2026",
+  "at": [
+   404,
+   1048
+  ]
+ },
+ {
+  "label": "2/5 products",
+  "at": [
+   201,
+   1096
+  ]
+ },
+ {
+  "label": "Median 6.99% → 6.90%",
+  "at": [
+   542,
+   1096
+  ]
+ },
+ {
+  "label": "Show more",
+  "flags": "tap",
+  "at": [
+   360,
+   1200
+  ]
+ },
+ {
+  "label": "Show more",
+  "at": [
+   361,
+   1201
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap,sel",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "sel",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]
