@@ -42,6 +42,17 @@ export function canPinUnqueriedSavings(item: CompletedSearch): boolean {
 }
 
 
+function samePinOwner(prior: CompletedSearch, membership: SearchMembership, attempt: number): boolean {
+  const owner = prior.request.membership;
+  return prior.attempt === attempt && owner.section === membership.section && owner.details === membership.details &&
+    owner.revision === membership.revision && owner.mandatoryRevision === membership.mandatoryRevision &&
+    owner.suitabilityGateRevision === membership.suitabilityGateRevision && sameRows(owner.rows, membership.rows);
+}
+export function retainUnqueriedSavingsPin(prior: CompletedSearch | null, entry: CompletedSearch): CompletedSearch | null {
+  if (canPinUnqueriedSavings(entry)) return entry;
+  return prior && canPinUnqueriedSavings(prior) && samePinOwner(prior, entry.request.membership, entry.attempt) ? prior : null;
+}
+
 /** Changed membership immediately invalidates results; cancelled work never installs. */
 export function usePreparedSearchRows(
   rows: RateRow[], filters: Filters, sortKey: SortKey, section: SectionKey,
@@ -65,16 +76,13 @@ export function usePreparedSearchRows(
   useEffect(() => {
     const prior = pinnedUnqueriedSavings.current;
     if (!prior) return;
-    const owner = prior.request.membership;
     // A query-specific index may appear while typing; it is deliberately not
     // an owner of the pinned blank result. Release source/details immediately
     // on generation, admission, section or retry change.
-    if (prior.attempt !== attempt || owner.section !== section || owner.details !== details ||
-        owner.revision !== revision || owner.mandatoryRevision !== mandatoryRevision ||
-        owner.suitabilityGateRevision !== suitabilityGateRevision || !sameRows(owner.rows, rows)) {
+    if (!samePinOwner(prior, membership, attempt)) {
       pinnedUnqueriedSavings.current = null;
     }
-  }, [rows, section, details, revision, mandatoryRevision, suitabilityGateRevision, attempt]);
+  }, [membership, attempt]);
   const reuseKey = useMemo(() => [rows, filtersKey, section, details, index, revision, mandatoryRevision,
     suitabilityGateRevision, sortKey, metric, mortgageMetric] as const,
   [rows, filtersKey, section, details, index, revision, mandatoryRevision, suitabilityGateRevision, sortKey, metric, mortgageMetric]);
@@ -127,8 +135,8 @@ export function usePreparedSearchRows(
           const entry = { request, attempt, filtersKey, result };
           completed.current.push(entry);
           if (request.membership.section === 'Savings' && !request.membership.filters.query.trim()) {
-            // Oversized, blocked or nonmatching membership never receives a pin.
-            pinnedUnqueriedSavings.current = canPinUnqueriedSavings(entry) ? entry : null;
+            // An ineligible blank must not evict a still-valid exact prior pin.
+            pinnedUnqueriedSavings.current = retainUnqueriedSavingsPin(pinnedUnqueriedSavings.current, entry);
           }
           const previous = reusable.findIndex(item => sameKey(item.key, reuseKey));
           if (previous >= 0) reusable.splice(previous, 1);
