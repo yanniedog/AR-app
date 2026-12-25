@@ -855,6 +855,15 @@ export default function RatesWorkspace() {
   const draftingUnlisted = draftAvailability === 'unlisted';
   const cataloguePending = !core || (!catalogueDetails && detailsLoading);
   const catalogueUnavailable = !!core && !catalogueDetails && !detailsLoading;
+  // Use the same loading/error state for the sheet and the audit. The listed
+  // facet preparation and criteria sidecar are separate dependencies.
+  const filterFacetPending = !filterOptions.ready && !filterOptions.error;
+  const filterCriteriaPending = productCriteria.status === 'loading' || productCriteria.status === 'idle';
+  const filterCriteriaError = productCriteria.status === 'failed' ? uiJoin('Source', ' · ', 'Unavailable') : null;
+  const filterSheetPending = draftingUnlisted ? cataloguePending : filterFacetPending || filterCriteriaPending;
+  const filterSheetError = draftingUnlisted ? catalogueUnavailable ? uiLabel('Catalogue unavailable') : null
+    : filterCriteriaError ?? filterOptions.error;
+  const filterSheetReady = !filterSheetPending && !filterSheetError;
   const retryCatalogue = () => {
     if (core && !catalogueDetails) void ensureDetails({ forProductView: true, force: true, abandonInFlight: true });
   };
@@ -1572,7 +1581,12 @@ export default function RatesWorkspace() {
       mortgageIndexStatus: mortgageIndex.status, mortgageIndexReady: mortgageIndex.index != null,
       mortgageIndexRows: mortgageIndex.index?.count ?? 0,
       suitabilityReady: isSuitabilityFilterReady(effectiveFilters.includeNonStandard), detailsLoading, searchIndexLoading,
-      intentPending, filterReady: preparedResults.ready, filterRowsReused: preparedResults.reused, focused: isFocused },
+      intentPending, filterReady: preparedResults.ready, filterRowsReused: preparedResults.reused, focused: isFocused,
+      filterSheetOpen: filterOpen, filterSheetPending: filterOpen && filterSheetPending,
+      filterSheetError: filterOpen && !!filterSheetError,
+      filterFacetPending: filterOpen && !draftingUnlisted && filterFacetPending,
+      filterCriteriaPending: filterOpen && !draftingUnlisted && filterCriteriaPending,
+      filterCataloguePending: filterOpen && draftingUnlisted && cataloguePending },
     routeKey: '/browse',
     datasetRevision: coreSha ?? core?.run_date ?? null,
     renderRevision: surfaceRevision,
@@ -1622,10 +1636,10 @@ export default function RatesWorkspace() {
       {
         id: 'search.filters',
         kind: 'data',
-        status: !filterOpen ? 'ready' : filterOptions.error ? 'error' : filterOptions.ready ? 'ready' : 'pending',
-        error: filterOpen ? filterOptions.error : null,
+        status: !filterOpen ? 'ready' : filterSheetError ? 'error' : filterSheetReady ? 'ready' : 'pending',
+        error: filterOpen ? filterSheetError : null,
         expectedCount: filterOpen ? 1 : 0,
-        actualCount: filterOpen && !filterOptions.error && filterOptions.ready ? 1 : 0,
+        actualCount: filterOpen && filterSheetReady ? 1 : 0,
       },
       {
         id: 'search.logos',
@@ -1895,10 +1909,8 @@ export default function RatesWorkspace() {
         visible={filterOpen}
         onClose={cancelFilters}
         options={activeFilterOptions}
-        optionsPending={draftingUnlisted ? cataloguePending
-          : !filterOptions.ready && !filterOptions.error || productCriteria.status === 'loading' || productCriteria.status === 'idle'}
-        optionsError={draftingUnlisted ? catalogueUnavailable ? uiLabel('Catalogue unavailable') : null
-          : productCriteria.status === 'failed' ? uiJoin('Source', ' · ', 'Unavailable') : filterOptions.error}
+        optionsPending={filterSheetPending}
+        optionsError={filterSheetError}
         onRetryOptions={draftingUnlisted ? retryCatalogue : () => {
           filterOptions.retry();
           productCriteria.retry();
