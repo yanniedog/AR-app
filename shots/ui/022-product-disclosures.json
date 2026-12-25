@@ -1,0 +1,286 @@
+[
+ {
+  "label": "Navigate up",
+  "flags": "tap",
+  "at": [
+   56,
+   141
+  ]
+ },
+ {
+  "label": "Easy_Refinance_Plus",
+  "at": [
+   318,
+   142
+  ]
+ },
+ {
+  "label": "Share",
+  "flags": "tap",
+  "at": [
+   540,
+   141
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   640,
+   141
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   795
+  ]
+ },
+ {
+  "label": "Save",
+  "flags": "tap",
+  "at": [
+   190,
+   209
+  ]
+ },
+ {
+  "label": "Calculate",
+  "flags": "tap",
+  "at": [
+   530,
+   210
+  ]
+ },
+ {
+  "label": "Hide Rate details",
+  "flags": "tap",
+  "at": [
+   360,
+   399
+  ]
+ },
+ {
+  "label": "Rate details",
+  "at": [
+   328,
+   399
+  ]
+ },
+ {
+  "label": "Listed LVR",
+  "at": [
+   98,
+   499
+  ]
+ },
+ {
+  "label": ">70.0%–80.0%",
+  "at": [
+   595,
+   499
+  ]
+ },
+ {
+  "label": "0%",
+  "at": [
+   142,
+   583
+  ]
+ },
+ {
+  "label": "50.0%",
+  "at": [
+   360,
+   583
+  ]
+ },
+ {
+  "label": "100%",
+  "at": [
+   579,
+   583
+  ]
+ },
+ {
+  "label": "Rate type",
+  "at": [
+   164,
+   647
+  ]
+ },
+ {
+  "label": "Variable",
+  "at": [
+   504,
+   647
+  ]
+ },
+ {
+  "label": "Term",
+  "at": [
+   164,
+   699
+  ]
+ },
+ {
+  "label": "Not applicable",
+  "at": [
+   504,
+   699
+  ]
+ },
+ {
+  "label": "Repayment",
+  "at": [
+   164,
+   751
+  ]
+ },
+ {
+  "label": "Principal & interest",
+  "at": [
+   504,
+   751
+  ]
+ },
+ {
+  "label": "Loan purpose",
+  "at": [
+   164,
+   803
+  ]
+ },
+ {
+  "label": "Owner occupied",
+  "at": [
+   504,
+   803
+  ]
+ },
+ {
+  "label": "Availability",
+  "at": [
+   164,
+   855
+  ]
+ },
+ {
+  "label": "Unverified",
+  "at": [
+   504,
+   855
+  ]
+ },
+ {
+  "label": "Eligibility",
+  "at": [
+   164,
+   907
+  ]
+ },
+ {
+  "label": "Unverified",
+  "at": [
+   504,
+   907
+  ]
+ },
+ {
+  "label": "Eligibility unverified",
+  "at": [
+   360,
+   1059
+  ]
+ },
+ {
+  "label": "Conditions",
+  "at": [
+   360,
+   1147
+  ]
+ },
+ {
+  "label": "Conditions",
+  "at": [
+   164,
+   1199
+  ]
+ },
+ {
+  "label": "Unverified",
+  "at": [
+   504,
+   1199
+  ]
+ },
+ {
+  "label": "Eligibility",
+  "at": [
+   164,
+   1251
+  ]
+ },
+ {
+  "label": "Unassessed",
+  "at": [
+   504,
+   1251
+  ]
+ },
+ {
+  "label": "Show Fees",
+  "flags": "tap",
+  "at": [
+   360,
+   1372
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap,sel",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]
