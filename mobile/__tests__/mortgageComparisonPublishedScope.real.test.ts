@@ -93,3 +93,57 @@ test('real published mortgage early-page callback refusal or cancellation cannot
   });
   expect(cancelled).toBe(true); expect(stopped).toBeNull();
 }, 30_000);
+
+test('real unrelated mortgage LVR work happens after leading publication, but sibling tier work does not', async () => {
+  const prefix = '__fixtures__/public-2026-12-11';
+  const manifest = json<Manifest>(load(prefix + '/manifest.json'));
+  const raw = load(prefix + '/core.json.gz');
+  expect(sha(raw)).toBe(manifest.files.core.sha256);
+  // Parse the genuine wire rows separately from the sealed normalized bundle.
+  // A read observer on an existing data property keeps every value and row
+  // identity unchanged; it observes work, not elapsed time or a mocked result.
+  const rows = json<CorePayload>(gunzipSync(raw)).sections.Mortgage.rates;
+  const leading = leadingSortedRowsInInputOrder(rows, 300, 'rate', 'Mortgage', 'base', 'comparison');
+  const products = new Set(leading.map(row => row.product_key));
+  const hasOwnTier = (row: RateRow) => {
+    const descriptor = Object.getOwnPropertyDescriptor(row, 'lvr_tier');
+    return descriptor?.configurable === true && typeof descriptor.value === 'string' && descriptor.value.length > 0;
+  };
+  const sibling = rows.find(row => products.has(row.product_key) && !leading.includes(row) && hasOwnTier(row));
+  const unrelated = rows.find(row => !products.has(row.product_key) && hasOwnTier(row));
+  expect(sibling).toBeDefined();
+  expect(unrelated).toBeDefined();
+  const watched = { sibling: sibling!, unrelated: unrelated! };
+  const input = { lvr: '71', loanAmount: '500000' };
+  const expected = mortgageComparisonRows(rows, input);
+  const original = JSON.stringify(rows);
+  const reads = { sibling: { before: 0, after: 0 }, unrelated: { before: 0, after: 0 } };
+  let published = false;
+  const reinstatements: (() => void)[] = [];
+  let observed: MortgageComparisonScope | null = null;
+  let full: MortgageComparisonScope | null;
+  try {
+    for (const name of ['sibling', 'unrelated'] as const) {
+      const row = watched[name];
+      const originalDescriptor = Object.getOwnPropertyDescriptor(row, 'lvr_tier')!;
+      reinstatements.push(() => Object.defineProperty(row, 'lvr_tier', originalDescriptor));
+      Object.defineProperty(row, 'lvr_tier', {
+        configurable: true, enumerable: originalDescriptor.enumerable,
+        get() { reads[name][published ? 'after' : 'before']++; return originalDescriptor.value; },
+      });
+    }
+    full = await mortgageComparisonRowsCooperatively(rows, input, undefined, {
+      yieldControl: hostYield,
+      leading: { rows: leading, onReady: value => { observed = value; published = true; return true; } },
+    });
+  } finally {
+    for (const restore of reinstatements) restore();
+  }
+  expect(JSON.stringify(rows)).toBe(original);
+  expect(published).toBe(true);
+  exact(observed, within(expected, leading));
+  exact(full!, expected);
+  expect(reads.sibling.before).toBeGreaterThan(0);
+  expect(reads.unrelated.before).toBe(0);
+  expect(reads.unrelated.after).toBeGreaterThan(0);
+}, 30_000);
