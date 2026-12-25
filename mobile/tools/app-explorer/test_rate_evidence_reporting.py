@@ -1,17 +1,15 @@
 """Reporting regression on three genuine released public App Explorer audits."""
-import ast
 from collections import Counter
 from contextlib import redirect_stdout
 from copy import deepcopy
 import gzip
 import hashlib
-import inspect
 import io
 import json
 from pathlib import Path
 import subprocess
+import sys
 import tempfile
-import textwrap
 import unittest
 
 from rate_evidence import log_bank_findings
@@ -97,15 +95,51 @@ class ActualPaymentConflictReporting(unittest.TestCase):
                 self.assertNotIn('CDR values within rate type and published term:', output)
 
     def test_raw_rank_precedes_split_without_fabricating_mixed_evidence(self):
-        # No genuine retained report has a mixed raw payment group. Protect
-        # the actual structural ranking contract instead of inventing one.
-        source = textwrap.dedent(inspect.getsource(log_bank_findings))
-        tree = ast.parse(source)
-        raw_labels = [ast.unparse(n) for n in ast.walk(tree) if isinstance(n, ast.Assign)
-                      and ast.unparse(n).startswith('label = (*key,')]
-        self.assertEqual(raw_labels, ["label = (*key, diff['state'], diff.get('paymentReason'))"])
-        raw_rank = 'selected = occurrences.most_common(30)'
-        self.assertEqual(source.count(raw_rank), 1)
-        self.assertLess(source.index(raw_rank), source.index('selected.extend((label, n)'))
-        self.assertLess(source.index('selected.extend((label, n)'), source.index('for state, rows in payment_occurrences[label].items()'))
-        self.assertIn("if label[2] == 'source_payment_conflict' and label not in selected_labels", source)
+        # Observe the proven raw ranking input on the genuine released reports,
+        # in a fresh interpreter so an existing parent profiler is untouched.
+        result = subprocess.run(
+            [sys.executable, '-E', '-B', str(Path(__file__).resolve()), '--observe-raw-rank'],
+            check=True, capture_output=True, text=True, timeout=20,
+        )
+        actual = json.loads(result.stdout)
+        self.assertEqual([x['run'] for x in actual], [x['source']['run'] for x in self.reports])
+        for case, observation in zip(self.reports, actual):
+            with self.subTest(released_audit=case['source']['run']):
+                expected = Counter()
+                for bank in case['report']['banks']:
+                    for issue in bank.get('differences', []):
+                        expected[(bank['section'], bank['provider'], issue['state'], issue.get('paymentReason'))] += 1
+                # Counter.most_common resolves ties by insertion order.
+                # Match the raw groups, not split final payment partitions.
+                expected_items = [[list(key), count] for key, count in expected.items()]
+                self.assertEqual(observation['rank_inputs'], [expected_items])
+
+
+def _observe_raw_rank():
+    """Child-process-only runtime observation of the exact genuine fixture."""
+    if sys.getprofile() is not None:
+        raise RuntimeError('Raw-rank observer requires a fresh unprofiled interpreter')
+    ActualPaymentConflictReporting.setUpClass()
+    observations = []
+    for case in ActualPaymentConflictReporting.reports:
+        rank_inputs = []
+
+        def observe(frame, event, _arg):
+            if (event == 'call' and frame.f_code is Counter.most_common.__code__
+                    and frame.f_locals.get('n') == 30):
+                rank_inputs.append(list(frame.f_locals['self'].items()))
+
+        try:
+            sys.setprofile(observe)
+            with redirect_stdout(io.StringIO()):
+                log_bank_findings(case['report']['banks'])
+        finally:
+            sys.setprofile(None)
+        observations.append({'run': case['source']['run'], 'rank_inputs': rank_inputs})
+    return observations
+
+
+if __name__ == '__main__':
+    if sys.argv[1:] != ['--observe-raw-rank']:
+        raise SystemExit('Only the isolated raw-rank observer entrypoint is supported')
+    print(json.dumps(_observe_raw_rank()))
