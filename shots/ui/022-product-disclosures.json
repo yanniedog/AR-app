@@ -1,0 +1,215 @@
+[
+ {
+  "label": "Navigate up",
+  "flags": "tap",
+  "at": [
+   56,
+   141
+  ]
+ },
+ {
+  "label": "Easy_Refinance_Plus",
+  "at": [
+   318,
+   142
+  ]
+ },
+ {
+  "label": "Share",
+  "flags": "tap",
+  "at": [
+   540,
+   141
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   640,
+   141
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   795
+  ]
+ },
+ {
+  "label": "Loan purpose",
+  "at": [
+   164,
+   199
+  ]
+ },
+ {
+  "label": "Owner occupied",
+  "at": [
+   504,
+   199
+  ]
+ },
+ {
+  "label": "Availability",
+  "at": [
+   164,
+   233
+  ]
+ },
+ {
+  "label": "Unverified",
+  "at": [
+   504,
+   233
+  ]
+ },
+ {
+  "label": "Eligibility",
+  "at": [
+   164,
+   285
+  ]
+ },
+ {
+  "label": "Unverified",
+  "at": [
+   504,
+   285
+  ]
+ },
+ {
+  "label": "Eligibility unverified",
+  "at": [
+   360,
+   437
+  ]
+ },
+ {
+  "label": "Conditions",
+  "at": [
+   360,
+   525
+  ]
+ },
+ {
+  "label": "Conditions",
+  "at": [
+   164,
+   577
+  ]
+ },
+ {
+  "label": "Unverified",
+  "at": [
+   504,
+   577
+  ]
+ },
+ {
+  "label": "Eligibility",
+  "at": [
+   164,
+   629
+  ]
+ },
+ {
+  "label": "Unassessed",
+  "at": [
+   504,
+   629
+  ]
+ },
+ {
+  "label": "Show Fees",
+  "flags": "tap",
+  "at": [
+   360,
+   794
+  ]
+ },
+ {
+  "label": "Fees",
+  "at": [
+   328,
+   794
+  ]
+ },
+ {
+  "label": "Show Features",
+  "flags": "tap",
+  "at": [
+   360,
+   1035
+  ]
+ },
+ {
+  "label": "Features",
+  "at": [
+   328,
+   1035
+  ]
+ },
+ {
+  "label": "Show Eligibility",
+  "flags": "tap",
+  "at": [
+   360,
+   1276
+  ]
+ },
+ {
+  "label": "Eligibility",
+  "at": [
+   328,
+   1276
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap,sel",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]

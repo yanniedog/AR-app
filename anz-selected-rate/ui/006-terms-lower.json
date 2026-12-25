@@ -1,0 +1,298 @@
+[
+ {
+  "label": "Navigate up",
+  "flags": "tap",
+  "at": [
+   56,
+   141
+  ]
+ },
+ {
+  "label": "ANZ Advance Notice Term Deposit",
+  "at": [
+   318,
+   142
+  ]
+ },
+ {
+  "label": "Share",
+  "flags": "tap",
+  "at": [
+   540,
+   141
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   640,
+   141
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   795
+  ]
+ },
+ {
+  "label": "Provider website",
+  "flags": "tap",
+  "at": [
+   215,
+   199
+  ]
+ },
+ {
+  "label": "Hide Rate details",
+  "flags": "tap",
+  "at": [
+   360,
+   370
+  ]
+ },
+ {
+  "label": "Rate details",
+  "at": [
+   328,
+   370
+  ]
+ },
+ {
+  "label": "Rate type",
+  "at": [
+   164,
+   470
+  ]
+ },
+ {
+  "label": "Fixed",
+  "at": [
+   504,
+   470
+  ]
+ },
+ {
+  "label": "Term",
+  "at": [
+   164,
+   522
+  ]
+ },
+ {
+  "label": "2 mo",
+  "at": [
+   504,
+   522
+  ]
+ },
+ {
+  "label": "Balance",
+  "at": [
+   164,
+   574
+  ]
+ },
+ {
+  "label": "Unknown",
+  "at": [
+   504,
+   574
+  ]
+ },
+ {
+  "label": "Interest paid",
+  "at": [
+   164,
+   626
+  ]
+ },
+ {
+  "label": "Monthly",
+  "at": [
+   504,
+   626
+  ]
+ },
+ {
+  "label": "Availability",
+  "at": [
+   164,
+   678
+  ]
+ },
+ {
+  "label": "Eligibility unverified",
+  "at": [
+   504,
+   678
+  ]
+ },
+ {
+  "label": "Eligibility",
+  "at": [
+   164,
+   730
+  ]
+ },
+ {
+  "label": "Published · 4",
+  "at": [
+   504,
+   730
+  ]
+ },
+ {
+  "label": "Evidence coverage · 5 / 6",
+  "at": [
+   360,
+   906
+  ]
+ },
+ {
+  "label": "Evidence coverage",
+  "at": [
+   149,
+   906
+  ]
+ },
+ {
+  "label": "5 / 6",
+  "at": [
+   660,
+   906
+  ]
+ },
+ {
+  "label": "Eligibility · Observed",
+  "flags": "tap",
+  "at": [
+   84,
+   990
+  ]
+ },
+ {
+  "label": "Constraints · Observed",
+  "flags": "tap",
+  "at": [
+   194,
+   990
+  ]
+ },
+ {
+  "label": "Fees · Observed",
+  "flags": "tap",
+  "at": [
+   305,
+   990
+  ]
+ },
+ {
+  "label": "Terms link · Missing evidence",
+  "flags": "tap,sel",
+  "at": [
+   416,
+   990
+  ]
+ },
+ {
+  "label": "Pricing link · Observed",
+  "flags": "tap",
+  "at": [
+   526,
+   990
+  ]
+ },
+ {
+  "label": "Features · Observed",
+  "flags": "tap",
+  "at": [
+   637,
+   990
+  ]
+ },
+ {
+  "label": "Terms link · Missing evidence",
+  "at": [
+   360,
+   1074
+  ]
+ },
+ {
+  "label": "Bank documents",
+  "flags": "tap",
+  "at": [
+   360,
+   1158
+  ]
+ },
+ {
+  "label": "Bank documents",
+  "at": [
+   386,
+   1159
+  ]
+ },
+ {
+  "label": "Eligibility unverified",
+  "at": [
+   360,
+   1298
+  ]
+ },
+ {
+  "label": "Conditions",
+  "at": [
+   360,
+   1379
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap,sel",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]

@@ -1,0 +1,233 @@
+[
+ {
+  "label": "Navigate up",
+  "flags": "tap",
+  "at": [
+   56,
+   141
+  ]
+ },
+ {
+  "label": "Clear Path Variable Home Loan",
+  "at": [
+   318,
+   142
+  ]
+ },
+ {
+  "label": "Share",
+  "flags": "tap",
+  "at": [
+   540,
+   141
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   640,
+   141
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   795
+  ]
+ },
+ {
+  "label": "Latest RBA decision",
+  "at": [
+   156,
+   228
+  ]
+ },
+ {
+  "label": "3 Nov 2026",
+  "at": [
+   616,
+   228
+  ]
+ },
+ {
+  "label": "RBA cuts",
+  "at": [
+   90,
+   308
+  ]
+ },
+ {
+  "label": "Insufficient history",
+  "at": [
+   360,
+   352
+  ]
+ },
+ {
+  "label": "Published product history",
+  "at": [
+   360,
+   504
+  ]
+ },
+ {
+  "label": "Leading advertised · All tiers · Conditional rate / Restricted",
+  "at": [
+   360,
+   644
+  ]
+ },
+ {
+  "label": "Clear Path Variable Home Loan · Home loans",
+  "at": [
+   360,
+   720
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   804
+  ]
+ },
+ {
+  "label": "30 days",
+  "flags": "tap,sel",
+  "at": [
+   105,
+   804
+  ]
+ },
+ {
+  "label": "30 days",
+  "flags": "sel",
+  "at": [
+   105,
+   804
+  ]
+ },
+ {
+  "label": "90 days",
+  "flags": "tap",
+  "at": [
+   266,
+   804
+  ]
+ },
+ {
+  "label": "90 days",
+  "at": [
+   266,
+   804
+  ]
+ },
+ {
+  "label": "1 year",
+  "flags": "tap",
+  "at": [
+   416,
+   804
+  ]
+ },
+ {
+  "label": "1 year",
+  "at": [
+   416,
+   804
+  ]
+ },
+ {
+  "label": "All",
+  "flags": "tap",
+  "at": [
+   541,
+   804
+  ]
+ },
+ {
+  "label": "All",
+  "at": [
+   541,
+   804
+  ]
+ },
+ {
+  "label": "Benchmarks · LVR ≥80.0%",
+  "flags": "tap,sel",
+  "at": [
+   217,
+   912
+  ]
+ },
+ {
+  "label": "Benchmarks · LVR ≥80.0%",
+  "at": [
+   217,
+   912
+  ]
+ },
+ {
+  "label": "Home loans · 30 days · 1 Observed · 26 Dec 2026 · Clear Path Variable Home Loan 6.79% · Selected rate · RBA cash rate 4.",
+  "at": [
+   360,
+   1184
+  ]
+ },
+ {
+  "label": "History",
+  "at": [
+   396,
+   1178
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap,sel",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]
