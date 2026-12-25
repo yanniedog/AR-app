@@ -1,0 +1,233 @@
+[
+ {
+  "label": "Verified · 1.0.599",
+  "at": [
+   384,
+   117
+  ]
+ },
+ {
+  "label": "Install verified update",
+  "flags": "tap",
+  "at": [
+   248,
+   201
+  ]
+ },
+ {
+  "label": "Install",
+  "at": [
+   248,
+   201
+  ]
+ },
+ {
+  "label": "Changelog",
+  "id": "update-changelog-banner",
+  "flags": "tap",
+  "at": [
+   532,
+   201
+  ]
+ },
+ {
+  "label": "Dismiss update banner",
+  "flags": "tap",
+  "at": [
+   644,
+   201
+  ]
+ },
+ {
+  "label": "Back",
+  "flags": "tap",
+  "at": [
+   70,
+   331
+  ]
+ },
+ {
+  "label": "App health audit",
+  "at": [
+   308,
+   331
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   672,
+   331
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   894
+  ]
+ },
+ {
+  "label": "Show Upload details",
+  "flags": "tap",
+  "at": [
+   360,
+   360
+  ]
+ },
+ {
+  "label": "Upload details",
+  "at": [
+   328,
+   340
+  ]
+ },
+ {
+  "label": "Show Audit settings",
+  "flags": "tap",
+  "at": [
+   360,
+   474
+  ]
+ },
+ {
+  "label": "Audit settings",
+  "at": [
+   328,
+   474
+  ]
+ },
+ {
+  "label": "Show Background checks",
+  "flags": "tap",
+  "at": [
+   360,
+   687
+  ]
+ },
+ {
+  "label": "Background checks",
+  "at": [
+   328,
+   687
+  ]
+ },
+ {
+  "label": "App health audit",
+  "at": [
+   165,
+   897
+  ]
+ },
+ {
+  "label": "Failed",
+  "at": [
+   643,
+   897
+  ]
+ },
+ {
+  "label": "Failures",
+  "at": [
+   360,
+   969
+  ]
+ },
+ {
+  "label": "343",
+  "at": [
+   360,
+   1017
+  ]
+ },
+ {
+  "label": "First failure",
+  "at": [
+   360,
+   1097
+  ]
+ },
+ {
+  "label": "Check results · 9 · manifest-network",
+  "at": [
+   360,
+   1145
+  ]
+ },
+ {
+  "label": "Warnings",
+  "at": [
+   360,
+   1225
+  ]
+ },
+ {
+  "label": "907",
+  "at": [
+   360,
+   1273
+  ]
+ },
+ {
+  "label": "Finished",
+  "at": [
+   360,
+   1353
+  ]
+ },
+ {
+  "label": "2026-12-25T12:45:53.646Z",
+  "at": [
+   360,
+   1387
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap,sel",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "sel",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]

@@ -1,0 +1,368 @@
+[
+ {
+  "label": "Verified · 1.0.599",
+  "at": [
+   384,
+   117
+  ]
+ },
+ {
+  "label": "Install verified update",
+  "flags": "tap",
+  "at": [
+   248,
+   201
+  ]
+ },
+ {
+  "label": "Install",
+  "at": [
+   248,
+   201
+  ]
+ },
+ {
+  "label": "Changelog",
+  "id": "update-changelog-banner",
+  "flags": "tap",
+  "at": [
+   532,
+   201
+  ]
+ },
+ {
+  "label": "Dismiss update banner",
+  "flags": "tap",
+  "at": [
+   644,
+   201
+  ]
+ },
+ {
+  "label": "Rates",
+  "at": [
+   361,
+   331
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   673,
+   331
+  ]
+ },
+ {
+  "label": "Home loans",
+  "flags": "tap,sel",
+  "at": [
+   139,
+   459
+  ]
+ },
+ {
+  "label": "Home loans",
+  "at": [
+   138,
+   459
+  ]
+ },
+ {
+  "label": "Savings",
+  "flags": "tap",
+  "at": [
+   360,
+   459
+  ]
+ },
+ {
+  "label": "Savings",
+  "at": [
+   359,
+   459
+  ]
+ },
+ {
+  "label": "Term deposits",
+  "flags": "tap",
+  "at": [
+   582,
+   459
+  ]
+ },
+ {
+  "label": "Term deposits",
+  "at": [
+   582,
+   459
+  ]
+ },
+ {
+  "label": "Observed: 25 Dec 2026 · Partial",
+  "id": "rates-observation-header",
+  "at": [
+   277,
+   571
+  ]
+ },
+ {
+  "label": "Changes · Market",
+  "id": "rates-open-market-changes",
+  "flags": "tap",
+  "at": [
+   613,
+   571
+  ]
+ },
+ {
+  "label": "Changes",
+  "at": [
+   634,
+   571
+  ]
+ },
+ {
+  "label": "Search",
+  "flags": "tap",
+  "at": [
+   386,
+   693
+  ]
+ },
+ {
+  "label": "Temporary filters",
+  "flags": "tap",
+  "at": [
+   80,
+   815
+  ]
+ },
+ {
+  "label": "Filter",
+  "at": [
+   80,
+   837
+  ]
+ },
+ {
+  "label": "Sort · Comparison rate",
+  "flags": "tap",
+  "at": [
+   234,
+   815
+  ]
+ },
+ {
+  "label": "Comparison",
+  "at": [
+   234,
+   837
+  ]
+ },
+ {
+  "label": "Done",
+  "flags": "tap,sel",
+  "at": [
+   386,
+   815
+  ]
+ },
+ {
+  "label": "Done",
+  "at": [
+   386,
+   837
+  ]
+ },
+ {
+  "label": "Lenders",
+  "flags": "tap",
+  "at": [
+   514,
+   815
+  ]
+ },
+ {
+  "label": "Lenders",
+  "at": [
+   514,
+   837
+  ]
+ },
+ {
+  "label": "Search actions",
+  "flags": "tap",
+  "at": [
+   640,
+   815
+  ]
+ },
+ {
+  "label": "More",
+  "at": [
+   640,
+   837
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   1063
+  ]
+ },
+ {
+  "label": "Rate range · Updating",
+  "at": [
+   360,
+   973
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   1135
+  ]
+ },
+ {
+  "label": "Edit",
+  "flags": "tap",
+  "at": [
+   121,
+   1135
+  ]
+ },
+ {
+  "label": "Edit",
+  "at": [
+   147,
+   1136
+  ]
+ },
+ {
+  "label": "Owner occupied",
+  "flags": "tap",
+  "at": [
+   347,
+   1135
+  ]
+ },
+ {
+  "label": "Owner occupied",
+  "at": [
+   347,
+   1135
+  ]
+ },
+ {
+  "label": "Principal & interest",
+  "flags": "tap",
+  "at": [
+   586,
+   1135
+  ]
+ },
+ {
+  "label": "Principal & interest",
+  "at": [
+   598,
+   1135
+  ]
+ },
+ {
+  "label": "CLASSIC HOME LOAN VARIABLE 60-80 LVR PI, Cairns bank, Comparison rate 6.00%, Advertised rate 6.79% · Variable · Principa",
+  "flags": "tap,sel",
+  "at": [
+   384,
+   1221
+  ]
+ },
+ {
+  "label": "Variable · Cairns · CLASSIC HOME LOAN VARIABLE 60-80 LVR PI",
+  "id": "compact-product-name",
+  "at": [
+   384,
+   1218
+  ]
+ },
+ {
+  "label": "Owner Occupier P&I No Offset Mortgage, MoveBank, Comparison rate 6.15%, Advertised rate 6.29% · Variable · Principal & i",
+  "flags": "tap,sel",
+  "at": [
+   384,
+   1293
+  ]
+ },
+ {
+  "label": "Variable · MoveBank · Owner Occupier P&I No Offset Mortgage",
+  "id": "compact-product-name",
+  "at": [
+   384,
+   1294
+  ]
+ },
+ {
+  "label": "Compare 2",
+  "flags": "tap",
+  "at": [
+   360,
+   1320
+  ]
+ },
+ {
+  "label": "Compare 2",
+  "at": [
+   392,
+   1320
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap,sel",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]

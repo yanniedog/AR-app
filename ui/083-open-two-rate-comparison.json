@@ -1,0 +1,298 @@
+[
+ {
+  "label": "Verified · 1.0.599",
+  "at": [
+   384,
+   117
+  ]
+ },
+ {
+  "label": "Install verified update",
+  "flags": "tap",
+  "at": [
+   248,
+   201
+  ]
+ },
+ {
+  "label": "Install",
+  "at": [
+   248,
+   201
+  ]
+ },
+ {
+  "label": "Changelog",
+  "id": "update-changelog-banner",
+  "flags": "tap",
+  "at": [
+   532,
+   201
+  ]
+ },
+ {
+  "label": "Dismiss update banner",
+  "flags": "tap",
+  "at": [
+   644,
+   201
+  ]
+ },
+ {
+  "label": "Back",
+  "flags": "tap",
+  "at": [
+   70,
+   331
+  ]
+ },
+ {
+  "label": "Compare",
+  "at": [
+   238,
+   331
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   672,
+   331
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   998
+  ]
+ },
+ {
+  "label": "Comparison rate",
+  "at": [
+   360,
+   451
+  ]
+ },
+ {
+  "label": "6.00%",
+  "at": [
+   70,
+   511
+  ]
+ },
+ {
+  "label": "Gap · 15 bps",
+  "at": [
+   360,
+   511
+  ]
+ },
+ {
+  "label": "6.15%",
+  "at": [
+   650,
+   511
+  ]
+ },
+ {
+  "label": "Cairns bank · CLASSIC HOME LOAN VARIABLE 60-80 LVR PI · Comparison rate 6.00% · 1 / 2",
+  "flags": "tap",
+  "at": [
+   360,
+   643
+  ]
+ },
+ {
+  "label": "Cairns bank",
+  "at": [
+   68,
+   621
+  ]
+ },
+ {
+  "label": "1 · Cairns bank",
+  "at": [
+   324,
+   579
+  ]
+ },
+ {
+  "label": "CLASSIC HOME LOAN VARIABLE 60-80 LVR PI",
+  "at": [
+   324,
+   643
+  ]
+ },
+ {
+  "label": "6.00%",
+  "at": [
+   630,
+   594
+  ]
+ },
+ {
+  "label": "Lowest rate",
+  "at": [
+   616,
+   649
+  ]
+ },
+ {
+  "label": "MoveBank · Owner Occupier P&I No Offset Mortgage · Comparison rate 6.15% · 2 / 2",
+  "flags": "tap",
+  "at": [
+   360,
+   851
+  ]
+ },
+ {
+  "label": "MoveBank",
+  "at": [
+   68,
+   829
+  ]
+ },
+ {
+  "label": "2 · MoveBank",
+  "at": [
+   338,
+   787
+  ]
+ },
+ {
+  "label": "Owner Occupier P&I No Offset Mortgage",
+  "at": [
+   338,
+   851
+  ]
+ },
+ {
+  "label": "6.15%",
+  "at": [
+   630,
+   829
+  ]
+ },
+ {
+  "label": "Differences",
+  "at": [
+   360,
+   995
+  ]
+ },
+ {
+  "label": "Payable rate",
+  "at": [
+   360,
+   1063
+  ]
+ },
+ {
+  "label": "1 · Cairns bank",
+  "at": [
+   192,
+   1115
+  ]
+ },
+ {
+  "label": "6.79%",
+  "at": [
+   528,
+   1115
+  ]
+ },
+ {
+  "label": "2 · MoveBank",
+  "at": [
+   192,
+   1167
+  ]
+ },
+ {
+  "label": "6.29%",
+  "at": [
+   528,
+   1167
+  ]
+ },
+ {
+  "label": "Listed LVR",
+  "at": [
+   360,
+   1244
+  ]
+ },
+ {
+  "label": "1 · Cairns bank",
+  "at": [
+   192,
+   1296
+  ]
+ },
+ {
+  "label": ">60.0%–80.0%",
+  "at": [
+   528,
+   1296
+  ]
+ },
+ {
+  "label": "2 · MoveBank",
+  "at": [
+   192,
+   1348
+  ]
+ },
+ {
+  "label": "≤80.0%",
+  "at": [
+   528,
+   1348
+  ]
+ },
+ {
+  "label": "Last updated",
+  "at": [
+   360,
+   1425
+  ]
+ },
+ {
+  "label": "1 · Cairns bank",
+  "at": [
+   192,
+   1477
+  ]
+ },
+ {
+  "label": "8 Dec 2026",
+  "at": [
+   528,
+   1477
+  ]
+ },
+ {
+  "label": "2 · MoveBank",
+  "at": [
+   192,
+   1529
+  ]
+ },
+ {
+  "label": "30 Nov 2026",
+  "at": [
+   528,
+   1529
+  ]
+ },
+ {
+  "label": "Shared details",
+  "at": [
+   360,
+   1593
+  ]
+ }
+]

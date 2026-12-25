@@ -1,0 +1,310 @@
+[
+ {
+  "label": "Verified · 1.0.599",
+  "at": [
+   384,
+   117
+  ]
+ },
+ {
+  "label": "Install verified update",
+  "flags": "tap",
+  "at": [
+   248,
+   201
+  ]
+ },
+ {
+  "label": "Install",
+  "at": [
+   248,
+   201
+  ]
+ },
+ {
+  "label": "Changelog",
+  "id": "update-changelog-banner",
+  "flags": "tap",
+  "at": [
+   532,
+   201
+  ]
+ },
+ {
+  "label": "Dismiss update banner",
+  "flags": "tap",
+  "at": [
+   644,
+   201
+  ]
+ },
+ {
+  "label": "Back",
+  "flags": "tap",
+  "at": [
+   70,
+   331
+  ]
+ },
+ {
+  "label": "Calculate",
+  "at": [
+   240,
+   331
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   672,
+   331
+  ]
+ },
+ {
+  "label": "Rate check",
+  "flags": "tap",
+  "at": [
+   194,
+   443
+  ]
+ },
+ {
+  "label": "Rate check",
+  "at": [
+   194,
+   443
+  ]
+ },
+ {
+  "label": "Projection",
+  "flags": "tap,sel",
+  "at": [
+   526,
+   443
+  ]
+ },
+ {
+  "label": "Projection",
+  "at": [
+   526,
+   443
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   942
+  ]
+ },
+ {
+  "label": "Home loans",
+  "flags": "tap,sel",
+  "at": [
+   139,
+   587
+  ]
+ },
+ {
+  "label": "Home loans",
+  "at": [
+   138,
+   587
+  ]
+ },
+ {
+  "label": "Savings",
+  "flags": "tap",
+  "at": [
+   360,
+   587
+  ]
+ },
+ {
+  "label": "Savings",
+  "at": [
+   359,
+   587
+  ]
+ },
+ {
+  "label": "Term deposits",
+  "flags": "tap",
+  "at": [
+   582,
+   587
+  ]
+ },
+ {
+  "label": "Term deposits",
+  "at": [
+   582,
+   587
+  ]
+ },
+ {
+  "label": "Current values",
+  "at": [
+   360,
+   739
+  ]
+ },
+ {
+  "label": "Current rate",
+  "flags": "tap,sel",
+  "at": [
+   194,
+   839
+  ]
+ },
+ {
+  "label": "Current rate",
+  "at": [
+   194,
+   839
+  ]
+ },
+ {
+  "label": "Reference + adjustment",
+  "flags": "tap",
+  "at": [
+   526,
+   839
+  ]
+ },
+ {
+  "label": "Reference + adjustment",
+  "at": [
+   526,
+   839
+  ]
+ },
+ {
+  "label": "Current interest rate",
+  "at": [
+   360,
+   927
+  ]
+ },
+ {
+  "label": "Current interest rate",
+  "flags": "tap",
+  "at": [
+   350,
+   1007
+  ]
+ },
+ {
+  "label": "%",
+  "at": [
+   652,
+   1007
+  ]
+ },
+ {
+  "label": "Current loan balance",
+  "at": [
+   360,
+   1105
+  ]
+ },
+ {
+  "label": "$",
+  "at": [
+   67,
+   1185
+  ]
+ },
+ {
+  "label": "Current loan balance, thousands of dollars",
+  "flags": "tap",
+  "at": [
+   333,
+   1185
+  ]
+ },
+ {
+  "label": "Amount unit, K",
+  "flags": "tap",
+  "at": [
+   638,
+   1185
+  ]
+ },
+ {
+  "label": "K",
+  "at": [
+   638,
+   1185
+  ]
+ },
+ {
+  "label": "Years remaining",
+  "at": [
+   360,
+   1275
+  ]
+ },
+ {
+  "label": "Years remaining",
+  "flags": "tap",
+  "at": [
+   327,
+   1350
+  ]
+ },
+ {
+  "label": "years",
+  "at": [
+   629,
+   1355
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap,sel",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]
