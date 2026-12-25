@@ -1,0 +1,230 @@
+[
+ {
+  "label": "Navigate up",
+  "flags": "tap",
+  "at": [
+   56,
+   141
+  ]
+ },
+ {
+  "label": "Profile",
+  "at": [
+   207,
+   141
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   640,
+   141
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   795
+  ]
+ },
+ {
+  "label": "Loading · Observed: 25 Dec 2026",
+  "at": [
+   387,
+   285
+  ]
+ },
+ {
+  "label": "Install",
+  "at": [
+   330,
+   337
+  ]
+ },
+ {
+  "label": "99.0%…",
+  "at": [
+   615,
+   337
+  ]
+ },
+ {
+  "label": "Saved requirements",
+  "at": [
+   360,
+   535
+  ]
+ },
+ {
+  "label": "Scope · All screens",
+  "at": [
+   360,
+   583
+  ]
+ },
+ {
+  "label": "Home loans · Saved requirements 0",
+  "at": [
+   360,
+   623
+  ]
+ },
+ {
+  "label": "Loan purpose: Any",
+  "id": "profile:Mortgage:loanPurposes:open",
+  "flags": "tap",
+  "at": [
+   360,
+   715
+  ]
+ },
+ {
+  "label": "Loan purpose",
+  "at": [
+   130,
+   714
+  ]
+ },
+ {
+  "label": "Rate type: Any",
+  "id": "profile:Mortgage:rateTypes:open",
+  "flags": "tap",
+  "at": [
+   360,
+   811
+  ]
+ },
+ {
+  "label": "Rate type",
+  "at": [
+   98,
+   810
+  ]
+ },
+ {
+  "label": "Repayment: Any",
+  "id": "profile:Mortgage:repaymentTypes:open",
+  "flags": "tap",
+  "at": [
+   360,
+   907
+  ]
+ },
+ {
+  "label": "Repayment",
+  "at": [
+   112,
+   906
+  ]
+ },
+ {
+  "label": "Features: Any",
+  "id": "profile:Mortgage:accountFeatures:open",
+  "flags": "tap",
+  "at": [
+   360,
+   1003
+  ]
+ },
+ {
+  "label": "Features",
+  "at": [
+   95,
+   1003
+  ]
+ },
+ {
+  "label": "Savings · Saved requirements 0",
+  "at": [
+   360,
+   1107
+  ]
+ },
+ {
+  "label": "Account type: Any",
+  "id": "profile:Savings:depositKinds:open",
+  "flags": "tap",
+  "at": [
+   360,
+   1199
+  ]
+ },
+ {
+  "label": "Account type",
+  "at": [
+   126,
+   1198
+  ]
+ },
+ {
+  "label": "Features: Any",
+  "id": "profile:Savings:accountFeatures:open",
+  "flags": "tap",
+  "at": [
+   360,
+   1295
+  ]
+ },
+ {
+  "label": "Features",
+  "at": [
+   95,
+   1295
+  ]
+ },
+ {
+  "label": "Term deposits · Saved requirements 0",
+  "at": [
+   360,
+   1386
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap,sel",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]
