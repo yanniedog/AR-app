@@ -23,7 +23,10 @@ function retryDelay(error, attempt) {
   if (error.status !== undefined) {
     if (![408, 429, 500, 502, 503, 504, 520, 521, 522, 523, 524].includes(error.status)) return null;
   } else if (!transientTransportCode(error)) return null;
-  const backoff = 500 * 2 ** attempt;
+  // The delivery worker can return a rapid 502 before its 20-second upstream
+  // window recovers. Space retries on that same immutable target, rather than
+  // exhausting all three attempts within two seconds. Preserve the file deadline.
+  const backoff = error.status === 502 ? (attempt === 0 ? 5_000 : 15_000) : 500 * 2 ** attempt;
   if (error.retryAfter == null) return backoff;
   const value = error.retryAfter.trim();
   const wait = /^\d+$/.test(value) ? Number(value) * 1000 : Date.parse(value) - Date.now();
