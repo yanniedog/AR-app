@@ -1,0 +1,212 @@
+[
+ {
+  "label": "Navigate up",
+  "flags": "tap",
+  "at": [
+   56,
+   141
+  ]
+ },
+ {
+  "label": "App health audit",
+  "at": [
+   304,
+   141
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   640,
+   141
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   795
+  ]
+ },
+ {
+  "label": "11",
+  "at": [
+   360,
+   208
+  ]
+ },
+ {
+  "label": "HTTP unresolved",
+  "at": [
+   360,
+   278
+  ]
+ },
+ {
+  "label": "836",
+  "at": [
+   360,
+   326
+  ]
+ },
+ {
+  "label": "HTTP timeouts",
+  "at": [
+   360,
+   406
+  ]
+ },
+ {
+  "label": "46",
+  "at": [
+   360,
+   454
+  ]
+ },
+ {
+  "label": "HTTP restrictions",
+  "at": [
+   360,
+   534
+  ]
+ },
+ {
+  "label": "270",
+  "at": [
+   360,
+   582
+  ]
+ },
+ {
+  "label": "HTTP redirects",
+  "at": [
+   360,
+   662
+  ]
+ },
+ {
+  "label": "518",
+  "at": [
+   360,
+   710
+  ]
+ },
+ {
+  "label": "Rejected addresses",
+  "at": [
+   360,
+   790
+  ]
+ },
+ {
+  "label": "158",
+  "at": [
+   360,
+   838
+  ]
+ },
+ {
+  "label": "HTTP not attempted",
+  "at": [
+   360,
+   918
+  ]
+ },
+ {
+  "label": "158",
+  "at": [
+   360,
+   966
+  ]
+ },
+ {
+  "label": "HTTP attempt evidence missing",
+  "at": [
+   360,
+   1046
+  ]
+ },
+ {
+  "label": "0",
+  "at": [
+   360,
+   1094
+  ]
+ },
+ {
+  "label": "Unverified links",
+  "at": [
+   360,
+   1174
+  ]
+ },
+ {
+  "label": "836",
+  "at": [
+   360,
+   1222
+  ]
+ },
+ {
+  "label": "Executed",
+  "at": [
+   360,
+   1302
+  ]
+ },
+ {
+  "label": "2,609 / 2,639",
+  "at": [
+   360,
+   1350
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap,sel",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "sel",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]
