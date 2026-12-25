@@ -158,6 +158,11 @@ function lvrBoundCacheKey(value: unknown): string {
 }
 
 function rowLvrCacheKey(row: RateRow): string {
+  // Canonical label-only rows do not need a five-element temporary array.
+  // '#' is disjoint from endpoint keys (which start with -, n, t, f, invalid).
+  if (row.lvr_min === undefined && row.lvr_min_inclusive === undefined
+      && row.lvr_max === undefined && row.lvr_max_inclusive === undefined)
+    return '#' + (row.lvr_tier ?? '');
   return [lvrBoundCacheKey(row.lvr_min), lvrBoundCacheKey(row.lvr_min_inclusive),
     lvrBoundCacheKey(row.lvr_max), lvrBoundCacheKey(row.lvr_max_inclusive), row.lvr_tier].join('|');
 }
@@ -462,13 +467,27 @@ export async function mortgageComparisonRowsCooperatively(
     return scope(rows);
   }
   let fallbacks: ReadonlyMap<RateRow, number> = new Map();
+  // A priced variant includes product_key. Only tiers of the products in
+  // the leading page can influence its fallback, even when a sibling tier
+  // is outside the ranked prefix. Defer unrelated products until after the
+  // verified leading scope; the same accumulator then completes all tiers.
+  // Both passes retain the exact immutable published row identities.
+  let completeTierScan: (() => Promise<boolean>) | undefined;
   if (parsed.lvr !== null) {
     if (control.leading) bootCount('pricing-tier-scan');
     const accumulator = fallbackAccumulator(parsed);
     const tierRows = control.tierRows ?? rows;
+    // A malformed runtime key is not entitled to a partition. The valid
+    // string domain is the same exact product-key component of variantKey;
+    // any other full-tier value stays in the initial scan.
+    const leadingProducts = control.leading && control.leading.rows.every(row => typeof row.product_key === 'string')
+      ? new Set(control.leading.rows.map(row => row.product_key)) : null;
+    const deferred: RateRow[] = [];
     let sliceStarted = now();
     for (let offset = 0; offset < tierRows.length; offset += 1) {
-      accumulator.add(tierRows[offset]);
+      const row = tierRows[offset];
+      if (leadingProducts && typeof row.product_key === 'string' && !leadingProducts.has(row.product_key)) deferred.push(row);
+      else accumulator.add(row);
       if ((offset + 1) % 16 === 0 && now() - sliceStarted >= cooperativeSliceMs()) {
         await yieldControl();
         sliceStarted = now();
@@ -476,6 +495,21 @@ export async function mortgageComparisonRowsCooperatively(
       }
     }
     fallbacks = accumulator.result();
+    if (deferred.length) completeTierScan = async () => {
+      if (cancelled()) return false;
+      let sliceStarted = now();
+      for (let offset = 0; offset < deferred.length; offset += 1) {
+        accumulator.add(deferred[offset]);
+        if ((offset + 1) % 16 === 0 && now() - sliceStarted >= cooperativeSliceMs()) {
+          await yieldControl();
+          sliceStarted = now();
+          if (cancelled()) return false;
+        }
+      }
+      if (cancelled()) return false;
+      fallbacks = accumulator.result();
+      return true;
+    };
   }
   if (cancelled()) return null;
 
@@ -485,6 +519,7 @@ export async function mortgageComparisonRowsCooperatively(
   // Both passes share the publication, comparison inputs and fallback map.
   // Keep the leading decisions by exact row identity for this request only.
   const leadingMatches = control.leading ? new WeakMap<RateRow, MortgageComparisonMatch>() : null;
+
   const select = async (rows: RateRow[], captureLeading = false): Promise<MortgageComparisonScope | null> => {
     let candidates = rows;
     let sliceStarted = now();
@@ -507,8 +542,12 @@ export async function mortgageComparisonRowsCooperatively(
         }
       }
     }
+    // The existing preparation fast path explicitly establishes that a core
+    // with no details can only use listed bounds, not admitted source wording.
+    // Scope those rows directly: avoid a per-row metadata map and fresh array.
+    const listedOnly = Boolean(context?.core && !context.details);
     let fresh = candidates;
-    if (leadingMatches && !captureLeading) {
+    if (!listedOnly && leadingMatches && !captureLeading) {
       fresh = [];
       for (let offset = 0; offset < candidates.length; offset += 1) {
         const row = candidates[offset];
@@ -520,8 +559,8 @@ export async function mortgageComparisonRowsCooperatively(
         }
       }
     }
-    const prepared = fresh.length ? await prepareMortgageComparisonRowsCooperatively(fresh, context, control) : null;
-    if ((fresh.length > 0 && !prepared) || cancelled()) return null;
+    const prepared = !listedOnly && fresh.length ? await prepareMortgageComparisonRowsCooperatively(fresh, context, control) : null;
+    if ((!listedOnly && fresh.length > 0 && !prepared) || cancelled()) return null;
     let unverified = 0;
     const unverifiedRows = new WeakSet<RateRow>();
     const selected: RateRow[] = [];
@@ -529,9 +568,13 @@ export async function mortgageComparisonRowsCooperatively(
     for (let offset = 0; offset < candidates.length; offset += 1) {
       const row = candidates[offset];
       const point = fallbacks.get(row);
-      const metadata = prepared?.get(row);
-      const state = leadingMatches?.get(row) ?? (point === undefined ? match(row, parsed, context, metadata)
-        : asUpperBound(match(row, atLvr(parsed, point), context, metadata)));
+      let state = leadingMatches?.get(row);
+      if (state === undefined) {
+        const effective = point === undefined ? parsed : atLvr(parsed, point);
+        state = listedOnly ? matchListedTier(row, effective, effective.lvr !== null, effective.amount !== null,
+          effective.lvr === null ? null : lvrRangeForRow(row)) : match(row, effective, context, prepared?.get(row));
+        if (point !== undefined) state = asUpperBound(state);
+      }
       if (captureLeading) leadingMatches?.set(row, state);
       if (state === 'unverified') { unverified += 1; unverifiedRows.add(row); }
       if (state === 'listed' || state === 'unverified') selected.push(row);
@@ -547,6 +590,7 @@ export async function mortgageComparisonRowsCooperatively(
   if (control.leading) {
     const leading = await select(control.leading.rows, true);
     if (!leading || cancelled() || !control.leading.onReady(leading)) return null;
+    if (completeTierScan && !await completeTierScan()) return null;
     if (parsed.lvr !== null) bootCount('pricing-tier-scan-reused');
   }
   return select(rows);
