@@ -131,7 +131,7 @@ jobs:
         if: github.event_name == 'pull_request'
         working-directory: mobile/tools/app-explorer
         run: |
-          python3 -B -m unittest test_disclosure_scope
+          python3 -B -m unittest test_disclosure_scope test_rate_evidence_reporting
           node --test release-session-verdict.test.mjs
       - name: Resolve and download APK
         id: apk
