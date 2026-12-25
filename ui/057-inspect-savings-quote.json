@@ -1,0 +1,275 @@
+[
+ {
+  "label": "Navigate up",
+  "flags": "tap",
+  "at": [
+   56,
+   141
+  ]
+ },
+ {
+  "label": "Strong Start Saver",
+  "at": [
+   318,
+   142
+  ]
+ },
+ {
+  "label": "Share",
+  "flags": "tap",
+  "at": [
+   540,
+   141
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   640,
+   141
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   795
+  ]
+ },
+ {
+  "label": "Strong Start Saver",
+  "at": [
+   414,
+   269
+  ]
+ },
+ {
+  "label": "Bank First",
+  "at": [
+   72,
+   337
+  ]
+ },
+ {
+  "label": "Bank First",
+  "flags": "tap",
+  "at": [
+   201,
+   341
+  ]
+ },
+ {
+  "label": "Bank First",
+  "at": [
+   201,
+   313
+  ]
+ },
+ {
+  "label": "Savings accounts",
+  "at": [
+   414,
+   409
+  ]
+ },
+ {
+  "label": "Rate",
+  "at": [
+   360,
+   553
+  ]
+ },
+ {
+  "label": "5.90%",
+  "id": "selected-offer-rate",
+  "at": [
+   360,
+   621
+  ]
+ },
+ {
+  "label": "Variable · Published rows · 2",
+  "at": [
+   258,
+   713
+  ]
+ },
+ {
+  "label": "4.75% – 5.90%",
+  "at": [
+   548,
+   713
+  ]
+ },
+ {
+  "label": "Balance tiers · Published rows · 1 / 3, $0.01–$49,999.99 · 5.90% · Method unknown",
+  "id": "balance-cursor",
+  "at": [
+   360,
+   797
+  ]
+ },
+ {
+  "label": "Previous balance band",
+  "flags": "tap,off",
+  "at": [
+   104,
+   925
+  ]
+ },
+ {
+  "label": "$0.01–$49,999.99 · 5.90% · Method unknown",
+  "at": [
+   360,
+   925
+  ]
+ },
+ {
+  "label": "$0.01–$49,999.99",
+  "at": [
+   360,
+   905
+  ]
+ },
+ {
+  "label": "5.90% · Method unknown",
+  "at": [
+   360,
+   945
+  ]
+ },
+ {
+  "label": "Next balance band",
+  "flags": "tap",
+  "at": [
+   616,
+   925
+  ]
+ },
+ {
+  "label": "Advertised rate ↑ 25 bps · 25 Nov 2026 · 5.65% → 5.90%",
+  "at": [
+   360,
+   1056
+  ]
+ },
+ {
+  "label": "Advertised rate",
+  "at": [
+   150,
+   1031
+  ]
+ },
+ {
+  "label": "25 Nov 2026",
+  "at": [
+   553,
+   1031
+  ]
+ },
+ {
+  "label": "↑ 25 bps",
+  "at": [
+   150,
+   1079
+  ]
+ },
+ {
+  "label": "5.65% → 5.90%",
+  "at": [
+   553,
+   1079
+  ]
+ },
+ {
+  "label": "Bank updated 24 Nov 2026",
+  "at": [
+   225,
+   1151
+  ]
+ },
+ {
+  "label": "Checked 25 Dec 2026",
+  "at": [
+   193,
+   1199
+  ]
+ },
+ {
+  "label": "Save",
+  "flags": "tap",
+  "at": [
+   190,
+   1359
+  ]
+ },
+ {
+  "label": "Save",
+  "at": [
+   217,
+   1372
+  ]
+ },
+ {
+  "label": "Calculate",
+  "flags": "tap",
+  "at": [
+   530,
+   1358
+  ]
+ },
+ {
+  "label": "Calculate",
+  "at": [
+   531,
+   1372
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap,sel",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]

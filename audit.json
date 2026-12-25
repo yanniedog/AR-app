@@ -1,0 +1,45 @@
+{
+  "kind": "live",
+  "url": "https://paste.rs/leixd",
+  "outcome": null,
+  "elapsedMs": 928598,
+  "visibleOutcome": [
+    "Navigate up",
+    "App health audit",
+    "Account",
+    "HTTP attempt evidence missing",
+    "0",
+    "Unverified links",
+    "797",
+    "Executed",
+    "2,608 / 2,640",
+    "Verified upload",
+    "Verified upload",
+    "Uploaded",
+    "https://paste.rs/leixd",
+    "https://paste.c-net.org/76cb2d47-6ce6-fe86-f3d6-82db84969164",
+    "Copy paste.rs link",
+    "Copy paste.rs link",
+    "Copy paste.c-net.org link",
+    "Copy paste.c-net.org link",
+    "Audit history",
+    "Retained runs"
+  ],
+  "logStatus": 200,
+  "logContentUrl": "https://paste.c-net.org/76cb2d47-6ce6-fe86-f3d6-82db84969164",
+  "logBytes": 851722,
+  "sourceDuplicateItemsRemoved": 0,
+  "completion": {
+    "outcome": "failed",
+    "collectionComplete": true,
+    "coverageComplete": false,
+    "detailsComplete": false
+  },
+  "debugLog": {
+    "url": "https://paste.rs/JkA1f",
+    "uploadMs": 29233,
+    "status": 200,
+    "contentUrl": "https://paste.c-net.org/2656eb66-7e71-c946-b0ce-9eb6dffb5e10",
+    "bytes": 5796356
+  }
+}
