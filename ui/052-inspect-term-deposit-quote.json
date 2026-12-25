@@ -1,0 +1,253 @@
+[
+ {
+  "label": "Navigate up",
+  "flags": "tap",
+  "at": [
+   56,
+   141
+  ]
+ },
+ {
+  "label": "Term Deposit",
+  "at": [
+   318,
+   142
+  ]
+ },
+ {
+  "label": "Share",
+  "flags": "tap",
+  "at": [
+   540,
+   141
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   640,
+   141
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   795
+  ]
+ },
+ {
+  "label": "Term Deposit",
+  "at": [
+   414,
+   269
+  ]
+ },
+ {
+  "label": "Unity Bank",
+  "at": [
+   72,
+   337
+  ]
+ },
+ {
+  "label": "Unity Bank",
+  "flags": "tap",
+  "at": [
+   205,
+   341
+  ]
+ },
+ {
+  "label": "Unity Bank",
+  "at": [
+   205,
+   313
+  ]
+ },
+ {
+  "label": "Term deposits",
+  "at": [
+   414,
+   409
+  ]
+ },
+ {
+  "label": "Rate",
+  "at": [
+   360,
+   553
+  ]
+ },
+ {
+  "label": "5.80%",
+  "id": "selected-offer-rate",
+  "at": [
+   360,
+   621
+  ]
+ },
+ {
+  "label": "CDR · Same rate type · 37 rates · 3.00% – 5.80% · Selected rate 5.80%",
+  "id": "product-spread",
+  "at": [
+   360,
+   713
+  ]
+ },
+ {
+  "label": "CDR · Same rate type · 37 rates · 3.00% – 5.80%",
+  "at": [
+   360,
+   689
+  ]
+ },
+ {
+  "label": "CDR · Same rate type · 37 rates",
+  "at": [
+   247,
+   689
+  ]
+ },
+ {
+  "label": "3.00% – 5.80%",
+  "at": [
+   571,
+   689
+  ]
+ },
+ {
+  "label": "Bank updated 11 Nov 2026",
+  "at": [
+   225,
+   793
+  ]
+ },
+ {
+  "label": "Checked 26 Dec 2026",
+  "at": [
+   193,
+   841
+  ]
+ },
+ {
+  "label": "Save",
+  "flags": "tap",
+  "at": [
+   190,
+   1015
+  ]
+ },
+ {
+  "label": "Save",
+  "at": [
+   217,
+   1016
+  ]
+ },
+ {
+  "label": "Calculate",
+  "flags": "tap",
+  "at": [
+   530,
+   1015
+  ]
+ },
+ {
+  "label": "Calculate",
+  "at": [
+   531,
+   1015
+  ]
+ },
+ {
+  "label": "Hide Rate details",
+  "flags": "tap",
+  "at": [
+   360,
+   1241
+  ]
+ },
+ {
+  "label": "Rate details",
+  "at": [
+   328,
+   1241
+  ]
+ },
+ {
+  "label": "Rate type",
+  "at": [
+   164,
+   1341
+  ]
+ },
+ {
+  "label": "Fixed",
+  "at": [
+   504,
+   1341
+  ]
+ },
+ {
+  "label": "Term",
+  "at": [
+   164,
+   1383
+  ]
+ },
+ {
+  "label": "1 yr",
+  "at": [
+   504,
+   1383
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap,sel",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]
