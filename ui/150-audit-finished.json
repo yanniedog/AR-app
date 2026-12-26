@@ -1,0 +1,219 @@
+[
+ {
+  "label": "Navigate up",
+  "flags": "tap",
+  "at": [
+   56,
+   141
+  ]
+ },
+ {
+  "label": "App health audit",
+  "at": [
+   304,
+   141
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   640,
+   141
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   795
+  ]
+ },
+ {
+  "label": "HTTP timeouts",
+  "at": [
+   360,
+   225
+  ]
+ },
+ {
+  "label": "35",
+  "at": [
+   360,
+   273
+  ]
+ },
+ {
+  "label": "HTTP restrictions",
+  "at": [
+   360,
+   353
+  ]
+ },
+ {
+  "label": "184",
+  "at": [
+   360,
+   401
+  ]
+ },
+ {
+  "label": "HTTP redirects",
+  "at": [
+   360,
+   481
+  ]
+ },
+ {
+  "label": "540",
+  "at": [
+   360,
+   529
+  ]
+ },
+ {
+  "label": "Rejected addresses",
+  "at": [
+   360,
+   609
+  ]
+ },
+ {
+  "label": "158",
+  "at": [
+   360,
+   657
+  ]
+ },
+ {
+  "label": "HTTP not attempted",
+  "at": [
+   360,
+   737
+  ]
+ },
+ {
+  "label": "158",
+  "at": [
+   360,
+   785
+  ]
+ },
+ {
+  "label": "HTTP attempt evidence missing",
+  "at": [
+   360,
+   865
+  ]
+ },
+ {
+  "label": "0",
+  "at": [
+   360,
+   913
+  ]
+ },
+ {
+  "label": "Unverified links",
+  "at": [
+   360,
+   993
+  ]
+ },
+ {
+  "label": "761",
+  "at": [
+   360,
+   1041
+  ]
+ },
+ {
+  "label": "Executed",
+  "at": [
+   360,
+   1121
+  ]
+ },
+ {
+  "label": "2,603 / 2,633",
+  "at": [
+   360,
+   1169
+  ]
+ },
+ {
+  "label": "Verified upload",
+  "at": [
+   360,
+   1271
+  ]
+ },
+ {
+  "label": "Verified upload",
+  "at": [
+   186,
+   1271
+  ]
+ },
+ {
+  "label": "Uploaded",
+  "at": [
+   360,
+   1329
+  ]
+ },
+ {
+  "label": "https://paste.rs/OJHLC",
+  "at": [
+   360,
+   1379
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap,sel",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "sel",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]

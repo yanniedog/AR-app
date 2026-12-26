@@ -1,0 +1,223 @@
+[
+ {
+  "label": "Navigate up",
+  "flags": "tap",
+  "at": [
+   56,
+   141
+  ]
+ },
+ {
+  "label": "App health audit",
+  "at": [
+   304,
+   141
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   640,
+   141
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   795
+  ]
+ },
+ {
+  "label": "Show Metric evidence",
+  "flags": "tap",
+  "at": [
+   360,
+   241
+  ]
+ },
+ {
+  "label": "Metric evidence",
+  "at": [
+   328,
+   221
+  ]
+ },
+ {
+  "label": "Show Recorded results",
+  "flags": "tap",
+  "at": [
+   360,
+   438
+  ]
+ },
+ {
+  "label": "Recorded results",
+  "at": [
+   328,
+   438
+  ]
+ },
+ {
+  "label": "Routes verified",
+  "at": [
+   360,
+   622
+  ]
+ },
+ {
+  "label": "5 / 36",
+  "at": [
+   360,
+   670
+  ]
+ },
+ {
+  "label": "Semantic actions verified",
+  "at": [
+   360,
+   746
+  ]
+ },
+ {
+  "label": "181 / 318",
+  "at": [
+   360,
+   794
+  ]
+ },
+ {
+  "label": "Show Route coverage",
+  "flags": "tap",
+  "at": [
+   360,
+   935
+  ]
+ },
+ {
+  "label": "Route coverage",
+  "at": [
+   328,
+   935
+  ]
+ },
+ {
+  "label": "Historical publications",
+  "at": [
+   360,
+   1079
+  ]
+ },
+ {
+  "label": "History days",
+  "at": [
+   121,
+   1143
+  ]
+ },
+ {
+  "label": "228",
+  "at": [
+   252,
+   1143
+  ]
+ },
+ {
+  "label": "Daily gaps",
+  "at": [
+   106,
+   1207
+  ]
+ },
+ {
+  "label": "112",
+  "at": [
+   222,
+   1207
+  ]
+ },
+ {
+  "label": "Data",
+  "at": [
+   65,
+   1271
+  ]
+ },
+ {
+  "label": "Available",
+  "at": [
+   178,
+   1271
+  ]
+ },
+ {
+  "label": "Rendered coverage",
+  "at": [
+   169,
+   1335
+  ]
+ },
+ {
+  "label": "Unverified",
+  "at": [
+   394,
+   1335
+  ]
+ },
+ {
+  "label": "Show",
+  "flags": "tap",
+  "at": [
+   360,
+   1384
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap,sel",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "sel",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]
