@@ -1,0 +1,32 @@
+{
+  "kind": "live",
+  "url": null,
+  "outcome": "result upload uncertain",
+  "elapsedMs": 1108539,
+  "visibleOutcome": [
+    "Navigate up",
+    "App health audit",
+    "Account",
+    "774",
+    "Executed",
+    "2,629 / 2,634",
+    "Upload uncertain",
+    "Upload uncertain",
+    "Upload uncertain",
+    "Upload uncertain",
+    "Public copy: Unverified · Duplicate public copy possible",
+    "Upload another copy",
+    "Upload another copy",
+    "Upload report",
+    "Upload report",
+    "Audit history",
+    "Retained runs",
+    "1 / 120",
+    "Live checks",
+    "Live checks"
+  ],
+  "debugLog": {
+    "url": null,
+    "uploadMs": 307339
+  }
+}
