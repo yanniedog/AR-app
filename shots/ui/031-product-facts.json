@@ -1,0 +1,215 @@
+[
+ {
+  "label": "Navigate up",
+  "flags": "tap",
+  "at": [
+   56,
+   141
+  ]
+ },
+ {
+  "label": "S1 Everyday Account",
+  "at": [
+   318,
+   142
+  ]
+ },
+ {
+  "label": "Share",
+  "flags": "tap",
+  "at": [
+   540,
+   141
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   640,
+   141
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   795
+  ]
+ },
+ {
+  "label": "Eligibility unverified",
+  "at": [
+   360,
+   259
+  ]
+ },
+ {
+  "label": "Conditions",
+  "at": [
+   360,
+   347
+  ]
+ },
+ {
+  "label": "CDR balance",
+  "at": [
+   164,
+   399
+  ]
+ },
+ {
+  "label": "≥$1000 · Maximum balance $0 · Unverified",
+  "at": [
+   504,
+   419
+  ]
+ },
+ {
+  "label": "Bank brochure balance",
+  "at": [
+   164,
+   511
+  ]
+ },
+ {
+  "label": "≥$1000 · No upper limit",
+  "at": [
+   504,
+   491
+  ]
+ },
+ {
+  "label": "Balance scope",
+  "at": [
+   164,
+   583
+  ]
+ },
+ {
+  "label": "Unverified",
+  "at": [
+   504,
+   583
+  ]
+ },
+ {
+  "label": "Conditions",
+  "at": [
+   164,
+   635
+  ]
+ },
+ {
+  "label": "Unverified",
+  "at": [
+   504,
+   635
+  ]
+ },
+ {
+  "label": "Eligibility",
+  "at": [
+   164,
+   687
+  ]
+ },
+ {
+  "label": "Unassessed",
+  "at": [
+   504,
+   687
+  ]
+ },
+ {
+  "label": "Show Fees",
+  "flags": "tap",
+  "at": [
+   360,
+   852
+  ]
+ },
+ {
+  "label": "Fees",
+  "at": [
+   328,
+   852
+  ]
+ },
+ {
+  "label": "Show Features",
+  "flags": "tap",
+  "at": [
+   360,
+   1093
+  ]
+ },
+ {
+  "label": "Features",
+  "at": [
+   328,
+   1093
+  ]
+ },
+ {
+  "label": "Show Eligibility",
+  "flags": "tap",
+  "at": [
+   360,
+   1331
+  ]
+ },
+ {
+  "label": "Eligibility",
+  "at": [
+   328,
+   1334
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap,sel",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]
