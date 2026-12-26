@@ -355,6 +355,10 @@ function fingerprint(nodes) {
 
 const LOADING = /^(loading|preparing|downloading|verifying|checking)\b|…$/i;
 export function looksLoading(nodes) {
+  // A Rates result update is pending even when the literal is not "Loading".
+  // Require the app's own Rates observation header; unrelated Updating labels do not qualify.
+  if (nodes.some(n => n.pkg === PKG && n.id === 'rates-observation-header')
+      && nodes.some(n => n.pkg === PKG && (n.text === 'Updating' || n.desc === 'Updating'))) return true;
   return nodes.some(n => n.cls === 'ProgressBar' || LOADING.test(n.text) || LOADING.test(n.desc)
     || (n.pkg === PKG && (n.text === 'Filter · Loading' || n.desc === 'Filter · Loading')));
 }
