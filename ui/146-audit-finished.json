@@ -1,0 +1,262 @@
+[
+ {
+  "label": "Navigate up",
+  "flags": "tap",
+  "at": [
+   56,
+   141
+  ]
+ },
+ {
+  "label": "App health audit",
+  "at": [
+   304,
+   141
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   640,
+   141
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   795
+  ]
+ },
+ {
+  "label": "813",
+  "at": [
+   360,
+   199
+  ]
+ },
+ {
+  "label": "Executed",
+  "at": [
+   360,
+   261
+  ]
+ },
+ {
+  "label": "2,603 / 2,632",
+  "at": [
+   360,
+   309
+  ]
+ },
+ {
+  "label": "Upload uncertain",
+  "at": [
+   360,
+   411
+  ]
+ },
+ {
+  "label": "Upload uncertain",
+  "at": [
+   198,
+   411
+  ]
+ },
+ {
+  "label": "Upload uncertain",
+  "at": [
+   360,
+   469
+  ]
+ },
+ {
+  "label": "Upload uncertain",
+  "at": [
+   360,
+   525
+  ]
+ },
+ {
+  "label": "Public copy: Unverified · Duplicate public copy possible",
+  "at": [
+   360,
+   601
+  ]
+ },
+ {
+  "label": "Upload another copy",
+  "flags": "tap",
+  "at": [
+   360,
+   707
+  ]
+ },
+ {
+  "label": "Upload another copy",
+  "at": [
+   361,
+   707
+  ]
+ },
+ {
+  "label": "Upload report",
+  "flags": "tap",
+  "at": [
+   360,
+   852
+  ]
+ },
+ {
+  "label": "Upload report",
+  "at": [
+   386,
+   853
+  ]
+ },
+ {
+  "label": "Audit history",
+  "at": [
+   360,
+   1018
+  ]
+ },
+ {
+  "label": "Retained runs",
+  "at": [
+   360,
+   1102
+  ]
+ },
+ {
+  "label": "1 / 120",
+  "at": [
+   360,
+   1150
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   1254
+  ]
+ },
+ {
+  "label": "Live checks",
+  "flags": "tap,sel",
+  "at": [
+   140,
+   1254
+  ]
+ },
+ {
+  "label": "Live checks",
+  "at": [
+   140,
+   1255
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   1359
+  ]
+ },
+ {
+  "label": "Performance",
+  "flags": "tap,sel",
+  "at": [
+   149,
+   1359
+  ]
+ },
+ {
+  "label": "Performance",
+  "at": [
+   149,
+   1373
+  ]
+ },
+ {
+  "label": "UX & fluidity",
+  "flags": "tap",
+  "at": [
+   394,
+   1359
+  ]
+ },
+ {
+  "label": "UX & fluidity",
+  "at": [
+   394,
+   1373
+  ]
+ },
+ {
+  "label": "Coverage",
+  "flags": "tap",
+  "at": [
+   605,
+   1359
+  ]
+ },
+ {
+  "label": "Coverage",
+  "at": [
+   615,
+   1373
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap,sel",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "sel",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]

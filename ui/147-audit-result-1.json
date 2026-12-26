@@ -1,0 +1,198 @@
+[
+ {
+  "label": "Navigate up",
+  "flags": "tap",
+  "at": [
+   56,
+   141
+  ]
+ },
+ {
+  "label": "App health audit",
+  "at": [
+   304,
+   141
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   640,
+   141
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   795
+  ]
+ },
+ {
+  "label": "App health audit",
+  "at": [
+   360,
+   271
+  ]
+ },
+ {
+  "label": "Last audit",
+  "at": [
+   360,
+   351
+  ]
+ },
+ {
+  "label": "Failed · 26 Dec 2026",
+  "at": [
+   360,
+   399
+  ]
+ },
+ {
+  "label": "Estimated time",
+  "at": [
+   360,
+   483
+  ]
+ },
+ {
+  "label": "13:17",
+  "at": [
+   360,
+   531
+  ]
+ },
+ {
+  "label": "Local audit",
+  "id": "audit-start-local",
+  "flags": "tap",
+  "at": [
+   360,
+   631
+  ]
+ },
+ {
+  "label": "Local audit",
+  "at": [
+   386,
+   632
+  ]
+ },
+ {
+  "label": "Live audit",
+  "id": "audit-start-live",
+  "flags": "tap",
+  "at": [
+   360,
+   749
+  ]
+ },
+ {
+  "label": "Live audit",
+  "at": [
+   387,
+   749
+  ]
+ },
+ {
+  "label": "Public upload",
+  "flags": "tap,on",
+  "at": [
+   360,
+   866
+  ]
+ },
+ {
+  "label": "Next destination",
+  "at": [
+   360,
+   966
+  ]
+ },
+ {
+  "label": "Public hosting",
+  "at": [
+   360,
+   1014
+  ]
+ },
+ {
+  "label": "Show Upload details",
+  "flags": "tap",
+  "at": [
+   360,
+   1163
+  ]
+ },
+ {
+  "label": "Upload details",
+  "at": [
+   328,
+   1163
+  ]
+ },
+ {
+  "label": "Show Audit settings",
+  "flags": "tap",
+  "at": [
+   360,
+   1352
+  ]
+ },
+ {
+  "label": "Audit settings",
+  "at": [
+   328,
+   1372
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap,sel",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "sel",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]

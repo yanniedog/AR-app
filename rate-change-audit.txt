@@ -1,0 +1,4 @@
+app-payload-2026-12-26-r000001: reconciled 3619 changes across 31663 catalogue rows
+Off-screen rate nodes excluded by native bounds: 14
+Income Plus 12 months monthly | app-payload-2026-12-26-r000001 | Advertised rate ↑ 20 bps · 24 Nov 2026 · 5.30% → 5.50%
+Exact rate history checked on 22 distinct emulator offers
