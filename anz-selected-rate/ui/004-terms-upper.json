@@ -1,0 +1,274 @@
+[
+ {
+  "label": "Navigate up",
+  "flags": "tap",
+  "at": [
+   56,
+   141
+  ]
+ },
+ {
+  "label": "ANZ Advance Notice Term Deposit",
+  "at": [
+   318,
+   142
+  ]
+ },
+ {
+  "label": "Share",
+  "flags": "tap",
+  "at": [
+   540,
+   141
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   640,
+   141
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   795
+  ]
+ },
+ {
+  "label": "Rate",
+  "at": [
+   360,
+   251
+  ]
+ },
+ {
+  "label": "1.75%",
+  "id": "selected-offer-rate",
+  "at": [
+   360,
+   319
+  ]
+ },
+ {
+  "label": "CDR · Same rate type · 51 rates · 1.50% – 5.20% · Selected rate 1.75%",
+  "id": "product-spread",
+  "at": [
+   360,
+   411
+  ]
+ },
+ {
+  "label": "CDR · Same rate type · 51 rates · 1.50% – 5.20%",
+  "at": [
+   360,
+   387
+  ]
+ },
+ {
+  "label": "CDR · Same rate type · 51 rates",
+  "at": [
+   247,
+   387
+  ]
+ },
+ {
+  "label": "1.50% – 5.20%",
+  "at": [
+   571,
+   387
+  ]
+ },
+ {
+  "label": "Bank updated 21 Dec 2026",
+  "at": [
+   224,
+   491
+  ]
+ },
+ {
+  "label": "Checked 26 Dec 2026",
+  "at": [
+   193,
+   539
+  ]
+ },
+ {
+  "label": "Save",
+  "flags": "tap",
+  "at": [
+   190,
+   713
+  ]
+ },
+ {
+  "label": "Save",
+  "at": [
+   217,
+   714
+  ]
+ },
+ {
+  "label": "Calculate",
+  "flags": "tap",
+  "at": [
+   530,
+   713
+  ]
+ },
+ {
+  "label": "Calculate",
+  "at": [
+   531,
+   713
+  ]
+ },
+ {
+  "label": "Hide Rate details",
+  "flags": "tap",
+  "at": [
+   360,
+   939
+  ]
+ },
+ {
+  "label": "Rate details",
+  "at": [
+   328,
+   939
+  ]
+ },
+ {
+  "label": "Rate type",
+  "at": [
+   164,
+   1039
+  ]
+ },
+ {
+  "label": "Fixed",
+  "at": [
+   504,
+   1039
+  ]
+ },
+ {
+  "label": "Term",
+  "at": [
+   164,
+   1091
+  ]
+ },
+ {
+  "label": "2 mo",
+  "at": [
+   504,
+   1091
+  ]
+ },
+ {
+  "label": "Balance",
+  "at": [
+   164,
+   1143
+  ]
+ },
+ {
+  "label": "Unknown",
+  "at": [
+   504,
+   1143
+  ]
+ },
+ {
+  "label": "Interest paid",
+  "at": [
+   164,
+   1195
+  ]
+ },
+ {
+  "label": "Monthly",
+  "at": [
+   504,
+   1195
+  ]
+ },
+ {
+  "label": "Availability",
+  "at": [
+   164,
+   1247
+  ]
+ },
+ {
+  "label": "Unverified",
+  "at": [
+   504,
+   1247
+  ]
+ },
+ {
+  "label": "Eligibility",
+  "at": [
+   164,
+   1299
+  ]
+ },
+ {
+  "label": "Unverified",
+  "at": [
+   504,
+   1299
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap,sel",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "sel",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]

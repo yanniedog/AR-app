@@ -1,0 +1,212 @@
+[
+ {
+  "label": "Navigate up",
+  "flags": "tap",
+  "at": [
+   56,
+   141
+  ]
+ },
+ {
+  "label": "App health audit",
+  "at": [
+   304,
+   141
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   640,
+   141
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   795
+  ]
+ },
+ {
+  "label": "Complete",
+  "at": [
+   360,
+   205
+  ]
+ },
+ {
+  "label": "Coverage",
+  "at": [
+   360,
+   272
+  ]
+ },
+ {
+  "label": "Incomplete",
+  "at": [
+   360,
+   320
+  ]
+ },
+ {
+  "label": "HTTP attempts / destinations",
+  "at": [
+   360,
+   400
+  ]
+ },
+ {
+  "label": "2,043 / 2,201",
+  "at": [
+   360,
+   448
+  ]
+ },
+ {
+  "label": "HTTP verified",
+  "at": [
+   360,
+   528
+  ]
+ },
+ {
+  "label": "1,196",
+  "at": [
+   360,
+   576
+  ]
+ },
+ {
+  "label": "HTTP failed",
+  "at": [
+   360,
+   656
+  ]
+ },
+ {
+  "label": "10",
+  "at": [
+   360,
+   704
+  ]
+ },
+ {
+  "label": "HTTP unresolved",
+  "at": [
+   360,
+   784
+  ]
+ },
+ {
+  "label": "837",
+  "at": [
+   360,
+   832
+  ]
+ },
+ {
+  "label": "HTTP timeouts",
+  "at": [
+   360,
+   912
+  ]
+ },
+ {
+  "label": "32",
+  "at": [
+   360,
+   960
+  ]
+ },
+ {
+  "label": "HTTP restrictions",
+  "at": [
+   360,
+   1040
+  ]
+ },
+ {
+  "label": "262",
+  "at": [
+   360,
+   1088
+  ]
+ },
+ {
+  "label": "HTTP redirects",
+  "at": [
+   360,
+   1168
+  ]
+ },
+ {
+  "label": "541",
+  "at": [
+   360,
+   1216
+  ]
+ },
+ {
+  "label": "Rejected addresses",
+  "at": [
+   360,
+   1296
+  ]
+ },
+ {
+  "label": "158",
+  "at": [
+   360,
+   1344
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap,sel",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "sel",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]
