@@ -10,11 +10,14 @@ const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const RATE = /^\d{1,3}(?:\.\d{1,8})?$/;
 const DAY = 86400000;
 const MAX_PRODUCTS = 1000, MAX_SERIES = 2000, MAX_POINTS = 20000, MAX_BYTES = 2 * 1024 * 1024;
-type Kind = 'base' | 'conditional_bonus';
 export type ArchivedBonusCondition = { comparison: 'calendar_month_closing_vs_opening_balance'; requiredIncreaseAud: '300.00'; excludeInterestPaidDuringMonth: true };
-const ARCHIVE_ID = 'cdr-archive-hsbc-acsaud-aud-2026-02-01-2026-04-30';
+export const ARCHIVE_ID = 'cdr-archive-hsbc-acsaud-aud-2026-02-01-2026-04-30';
 export type ArchivedCdrPoint = { date: string; ratePercent: string; evidence: 'run_corroborated' | 'direct_http_only' };
-export type ArchivedCdrSeries = { kind: Kind; condition: ArchivedBonusCondition | null; rateTier: null; calculationFrequency: 'P1D'; applicationFrequency: 'P1M'; points: ArchivedCdrPoint[] };
+type ArchivedCdrSeriesCommon = { rateTier: null; calculationFrequency: 'P1D'; applicationFrequency: 'P1M'; points: ArchivedCdrPoint[] };
+export type ArchivedCdrSeries = ArchivedCdrSeriesCommon & (
+  | { kind: 'base'; condition: null }
+  | { kind: 'conditional_bonus'; condition: ArchivedBonusCondition }
+);
 export type ArchivedCdrProduct = { productKey: string; provider: string; productId: string; category: string; section: 'Savings'; currency: 'AUD'; maximumBalanceAud: string; archiveId: string; sourceAttribution: { provider: 'HSBC'; sourceType: 'public_cdr_product_data' }; feeStatus: 'conflicting_legacy_vs_source_description'; series: ArchivedCdrSeries[] };
 type Archive = { schema: 'archived_cdr_product_history_v2'; coverage: 'verified_archived_source_subset'; products: ArchivedCdrProduct[] };
 function record(x: unknown): x is Record<string, unknown> { return !!x && typeof x === 'object' && !Array.isArray(x); }

@@ -58,7 +58,7 @@
   {"journey": "Restore Savings profile", "name": "restore home loans rates", "freshOnly": true, "open": "/browse?section=Mortgage", "then": [{"label": "Home loans", "selected": true}, {"contains": ", Comparison rate", "clickable": true}], "thenTimeoutMs": 15000, "settleTimeoutMs": 60000},
   {"journey": "Archived CDR source evidence", "name": "open archive through research", "open": "/research", "then": {"label": "Trends"}, "thenTimeoutMs": 15000},
   {"journey": "Archived CDR source evidence", "name": "reset Research scroll towards top", "scroll": "up", "times": 8, "scrollFraction": 0.82, "then": {"label": "Trends"}, "thenTimeoutMs": 15000},
-  {"journey": "Archived CDR source evidence", "name": "open archive source-only index", "tap": {"id": "archived-cdr-open-index", "clickable": true}, "scroll": true, "then": ["Archived CDR observations", {"contains": "25 / 89"}], "thenTimeoutMs": 15000},
+  {"journey": "Archived CDR source evidence", "name": "open archive source-only index", "tap": {"id": "archived-cdr-open-index", "clickable": true}, "scroll": true, "then": ["Archived CDR observations", {"contains": "25 / 89"}, {"id": "archived-cdr-open-detail", "clickable": true, "enabled": true, "minHeightPx": 95}], "thenTimeoutMs": 15000},
   {"journey": "Archived CDR source evidence", "name": "open exact HSBC archived observations", "tap": {"id": "archived-cdr-open-detail", "clickable": true}, "then": ["HSBC Bonus Savings Account - AUD", {"contains": "Not a current offer"}, {"contains": "25 / 89"}], "thenTimeoutMs": 15000},
   {"journey": "Archived CDR source evidence", "name": "archive scan 1", "scroll": "down", "scrollFraction": 0.34},
   {"journey": "Archived CDR source evidence", "name": "archive scan 2", "scroll": "down", "scrollFraction": 0.34},

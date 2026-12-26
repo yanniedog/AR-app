@@ -125,7 +125,7 @@ export function ArchivedCdrDetail({ entry }: { entry: ArchivedBrowseProduct }) {
         </View>)}
         <AppText color="textMuted">{uiLabel('No source rate tier')}</AppText>
         <AppText color="textMuted">{uiJoin('Daily calculation',' · ','Monthly application')}</AppText>
-        {s.condition?<View style={{gap:2}}>
+        {s.kind==='conditional_bonus'?<View style={{gap:2}}>
           <AppText>{uiJoin('Monthly balance growth required',': ',uiMoney(Number(s.condition.requiredIncreaseAud)))}</AppText>
           <AppText color="textMuted">{uiLabel('Compare month-end with month-start balance')}</AppText>
           <AppText color="textMuted">{uiLabel('Exclude interest credited that month')}</AppText>

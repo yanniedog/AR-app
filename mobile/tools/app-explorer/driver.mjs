@@ -1039,6 +1039,30 @@ export class Explorer {
     // A same-destination intent may legitimately keep the same hierarchy.
     const until = required.length || forbidden.length
       ? nodes => uiConditions(nodes, required, forbidden).matched : undefined;
+    // Bind only the fixed archive index capture to its actual native profile,
+    // fresh paths and contemporaneous recorded PNG/nodes. No other route changes.
+    if (route === '/archive' && name === 'archived-hsbc-evidence-top-open') {
+      const profile = () => this.size[0] === 720 && this.size[1] === 1600 &&
+        /^Override size: 720x1600$/m.test(sh('wm size', {timeout:5000}).replace(/\r/g,'')) &&
+        /^Override density: 320$/m.test(sh('wm density', {timeout:5000}).replace(/\r/g,''));
+      if (!profile()) throw new Error('archive index requires standard 360dp profile');
+      const n = this.steps.length + 1, slug = stepSlug(n, name);
+      const screenRoot = path.resolve(this.out, 'screens'), uiRoot = path.resolve(this.out, 'ui');
+      if (fs.realpathSync(screenRoot) !== screenRoot || fs.realpathSync(uiRoot) !== uiRoot) throw new Error('noncanonical archive capture root');
+      const pngPath = path.join(screenRoot, slug + '.png'), nodePath = path.join(uiRoot, slug + '.nodes.json');
+      requirePolicyCaptureAbsent(pngPath); requirePolicyCaptureAbsent(nodePath);
+      const rec = await this.record(name, { route, intentMs: t0 - intentStarted, expectedRouteHeader: step.expectedRouteHeader },
+        Number.isFinite(step.settleTimeoutMs) ? step.settleTimeoutMs : undefined, t0, until);
+      if (rec.n !== n || rec.name !== name || rec.slug !== slug || this.steps.at(-1) !== rec ||
+          rec.contrastHierarchy !== 'stable' || !profile()) {
+        rec.error ??= 'archive index capture identity/profile/contrast unverified';
+        return rec;
+      }
+      const png = readPolicyCapture(pngPath, 8 * 1024 * 1024), nodes = readPolicyCapture(nodePath, 2 * 1024 * 1024);
+      rec.archiveIndexCapture = { profile: '720x1600@320', pngSha256: createHash('sha256').update(png).digest('hex'),
+        nodesSha256: createHash('sha256').update(nodes).digest('hex') };
+      return rec;
+    }
     return this.record(name || `open ${route}`, { route, intentMs: t0 - intentStarted, expectedRouteHeader: step.expectedRouteHeader },
       Number.isFinite(step.settleTimeoutMs) ? step.settleTimeoutMs : undefined, t0, until);
   }
@@ -1451,7 +1475,7 @@ export class Explorer {
       const fields = Object.keys(step).sort().join(',');
       if (step.verifyResearchPolicyShot !== true || step.session !== true ||
           step.name !== 'research-policy-path' || step.shot !== 'research-policy-path' ||
-          fields !== 'name,session,shot,then,verifyResearchPolicyShot' ||
+          fields !== 'name,session,shot,then,think,verifyResearchPolicyShot' || step.think !== 1000 ||
           !step.then || Object.keys(step.then).sort().join(',') !== 'clickable,enabled,label' ||
           step.then.label !== 'Previous date' || step.then.clickable !== true || step.then.enabled !== true) {
         throw new Error('invalid migrated policy shot step');

@@ -27,9 +27,10 @@
   },
   {
     "name": "archived-hsbc-evidence-top",
-    "open": "/archive/cdr-archive-hsbc-acsaud-aud-2026-02-01-2026-04-30",
+    "open": "/archive",
+    "tapId": "archived-cdr-open-detail",
     "visibleText": "HSBC Bonus Savings Account - AUD",
-    "why": "Archive only: audited Feb-Apr window, 25 observed of 89 days, 44 run-corroborated and 6 HTTP-only source observations with 64 missing days, no current offer. Inspect separate evidence lanes and deliberate gaps. Detailed native session covers lower panels and material terms."
+    "why": "Archive only: audited Feb-Apr window, 25 observed of 89 days, 44 run-corroborated and 6 HTTP-only source observations with 64 missing days, no current offer. Verify intermediate index capture: source-only product, 25 / 89 observed days and enabled detail action; then inspect detail evidence lanes and deliberate gaps. Detailed native session covers lower panels and material terms."
   },
   {
     "name": "product-disclosures",

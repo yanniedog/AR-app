@@ -1,4 +1,5 @@
 import React from 'react';
+import { useAuditStaticRoute } from '../../src/hooks/useAuditStaticRoute';
 import { router, type Href } from 'expo-router';
 import { ScreenScrollView } from '../../src/components/Screen';
 import { AppText, Button, Card } from '../../src/components/ui';
@@ -7,7 +8,8 @@ import { uiCount, uiJoin, uiLabel, uiPublishedText } from '../../src/lib/uiCopy'
 
 export default function ArchiveIndex() {
   const entries=archivedBrowseProducts();
-  return <ScreenScrollView showDataHealthBanner={false} testID="archived-cdr-index">
+  const measureAuditContent=useAuditStaticRoute({action:'archive.index.open',surface:'archive.index',route:'/archive',available:entries.length>0});
+  return <ScreenScrollView showDataHealthBanner={false} testID="archived-cdr-index" onContentSizeChange={measureAuditContent}>
     <AppText variant="h1" weight="700">{uiLabel('Archived CDR observations')}</AppText>
     <AppText color="textMuted">{uiLabel('Historical source only')}</AppText>
     {!entries.length?<AppText>{uiLabel('Archive unavailable')}</AppText>:entries.map(entry=>

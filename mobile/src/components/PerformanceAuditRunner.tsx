@@ -1,4 +1,5 @@
 import { auditApplicationJournal, closeAuditApplicationJournal } from '../lib/auditApplicationJournal';
+import { ARCHIVE_ID } from '../data/archive/archivedCdrProductHistory';
 import {
   captureUserRateScenarioForAudit,
   ensureUserRateScenarioLoaded,
@@ -560,6 +561,8 @@ export function routeEntryHref(step: DeepAuditStep): Href | null {
     case 'saved.open': return '/watchlist' as Href;
     case 'profile.open': return '/profile' as Href;
     case 'settings.open': return '/settings' as Href;
+    case 'archive.index.open': return '/archive' as Href;
+    case 'archive.detail.open': return `/archive/${ARCHIVE_ID}` as Href;
     case 'about.open': return '/about' as Href;
     case 'notices.open': return '/third-party-notices' as Href;
     case 'calculation-receipt.open': return '/calculation-receipt' as Href;
