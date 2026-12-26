@@ -1,0 +1,433 @@
+[
+ {
+  "label": "",
+  "flags": "tap",
+  "at": [
+   360,
+   800
+  ]
+ },
+ {
+  "label": "Temporary filters",
+  "at": [
+   300,
+   224
+  ]
+ },
+ {
+  "label": "Close Temporary filters",
+  "flags": "tap",
+  "at": [
+   640,
+   224
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   859
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   159
+  ]
+ },
+ {
+  "label": "Investor",
+  "flags": "tap",
+  "at": [
+   106,
+   159
+  ]
+ },
+ {
+  "label": "Owner occupied",
+  "flags": "tap",
+  "at": [
+   321,
+   159
+  ]
+ },
+ {
+  "label": "Rate type",
+  "at": [
+   360,
+   203
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   261
+  ]
+ },
+ {
+  "label": "Fixed",
+  "flags": "tap",
+  "at": [
+   90,
+   261
+  ]
+ },
+ {
+  "label": "Fixed",
+  "at": [
+   90,
+   247
+  ]
+ },
+ {
+  "label": "Variable",
+  "flags": "tap",
+  "at": [
+   238,
+   261
+  ]
+ },
+ {
+  "label": "Variable",
+  "at": [
+   238,
+   247
+  ]
+ },
+ {
+  "label": "Fixed · bundle",
+  "flags": "tap",
+  "at": [
+   439,
+   261
+  ]
+ },
+ {
+  "label": "Fixed · bundle",
+  "at": [
+   439,
+   247
+  ]
+ },
+ {
+  "label": "Variable · bundle",
+  "flags": "tap",
+  "at": [
+   627,
+   261
+  ]
+ },
+ {
+  "label": "Variable · bundle",
+  "at": [
+   639,
+   247
+  ]
+ },
+ {
+  "label": "Repayment",
+  "at": [
+   360,
+   305
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   389
+  ]
+ },
+ {
+  "label": "Principal & interest",
+  "flags": "tap",
+  "at": [
+   173,
+   389
+  ]
+ },
+ {
+  "label": "Principal & interest",
+  "at": [
+   173,
+   389
+  ]
+ },
+ {
+  "label": "Interest only",
+  "flags": "tap",
+  "at": [
+   429,
+   389
+  ]
+ },
+ {
+  "label": "Interest only",
+  "at": [
+   429,
+   389
+  ]
+ },
+ {
+  "label": "Account features",
+  "at": [
+   360,
+   505
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   593
+  ]
+ },
+ {
+  "label": "Bill payment",
+  "flags": "tap",
+  "at": [
+   133,
+   593
+  ]
+ },
+ {
+  "label": "Bill payment",
+  "at": [
+   133,
+   593
+  ]
+ },
+ {
+  "label": "Card access",
+  "flags": "tap",
+  "at": [
+   350,
+   593
+  ]
+ },
+ {
+  "label": "Card access",
+  "at": [
+   350,
+   593
+  ]
+ },
+ {
+  "label": "Digital banking",
+  "flags": "tap",
+  "at": [
+   577,
+   593
+  ]
+ },
+ {
+  "label": "Digital banking",
+  "at": [
+   582,
+   593
+  ]
+ },
+ {
+  "label": "Early / extra repayments",
+  "flags": "tap",
+  "at": [
+   701,
+   593
+  ]
+ },
+ {
+  "label": "Eligibility",
+  "at": [
+   360,
+   709
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   797
+  ]
+ },
+ {
+  "label": "Business applicants",
+  "flags": "tap",
+  "at": [
+   180,
+   797
+  ]
+ },
+ {
+  "label": "Business applicants",
+  "at": [
+   180,
+   797
+  ]
+ },
+ {
+  "label": "Employment status",
+  "flags": "tap",
+  "at": [
+   487,
+   797
+  ]
+ },
+ {
+  "label": "Employment status",
+  "at": [
+   487,
+   797
+  ]
+ },
+ {
+  "label": "Individual applicants",
+  "flags": "tap",
+  "at": [
+   668,
+   797
+  ]
+ },
+ {
+  "label": "Individual applicants",
+  "at": [
+   680,
+   797
+  ]
+ },
+ {
+  "label": "Show Published details",
+  "flags": "tap",
+  "at": [
+   360,
+   990
+  ]
+ },
+ {
+  "label": "Published details",
+  "at": [
+   328,
+   990
+  ]
+ },
+ {
+  "label": "Lenders",
+  "at": [
+   360,
+   1154
+  ]
+ },
+ {
+  "label": "Search lenders",
+  "flags": "tap",
+  "at": [
+   386,
+   1252
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   1378
+  ]
+ },
+ {
+  "label": "360 MMS",
+  "flags": "tap",
+  "at": [
+   116,
+   1378
+  ]
+ },
+ {
+  "label": "360 MMS",
+  "at": [
+   116,
+   1378
+  ]
+ },
+ {
+  "label": "AAA Financial Corporation",
+  "flags": "tap",
+  "at": [
+   403,
+   1378
+  ]
+ },
+ {
+  "label": "AAA Financial Corporation",
+  "at": [
+   403,
+   1378
+  ]
+ },
+ {
+  "label": "Abacus Home Loans",
+  "flags": "tap",
+  "at": [
+   647,
+   1378
+  ]
+ },
+ {
+  "label": "Abacus Home Loans",
+  "at": [
+   659,
+   1378
+  ]
+ },
+ {
+  "label": "Show All 126 Lenders",
+  "flags": "tap",
+  "at": [
+   187,
+   1432
+  ]
+ },
+ {
+  "label": "Show All 126 Lenders",
+  "at": [
+   187,
+   1445
+  ]
+ },
+ {
+  "label": "Reset",
+  "flags": "tap",
+  "at": [
+   154,
+   1502
+  ]
+ },
+ {
+  "label": "Reset",
+  "at": [
+   154,
+   1503
+  ]
+ },
+ {
+  "label": "Show 3,615 rates",
+  "flags": "tap",
+  "at": [
+   494,
+   1502
+  ]
+ },
+ {
+  "label": "Show 3,615 rates",
+  "at": [
+   494,
+   1503
+  ]
+ }
+]

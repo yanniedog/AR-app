@@ -1,0 +1,336 @@
+[
+ {
+  "label": "Navigate up",
+  "flags": "tap",
+  "at": [
+   56,
+   141
+  ]
+ },
+ {
+  "label": "ANZ",
+  "at": [
+   187,
+   141
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   640,
+   141
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   795
+  ]
+ },
+ {
+  "label": "ANZ",
+  "at": [
+   60,
+   245
+  ]
+ },
+ {
+  "label": "Rate history · Advertised",
+  "at": [
+   258,
+   245
+  ]
+ },
+ {
+  "label": "Home loans",
+  "flags": "tap",
+  "at": [
+   139,
+   333
+  ]
+ },
+ {
+  "label": "Home loans",
+  "at": [
+   138,
+   333
+  ]
+ },
+ {
+  "label": "Savings",
+  "flags": "tap",
+  "at": [
+   360,
+   333
+  ]
+ },
+ {
+  "label": "Savings",
+  "at": [
+   359,
+   333
+  ]
+ },
+ {
+  "label": "Term deposits",
+  "flags": "tap,sel",
+  "at": [
+   582,
+   333
+  ]
+ },
+ {
+  "label": "Term deposits",
+  "at": [
+   582,
+   333
+  ]
+ },
+ {
+  "label": "Rate history",
+  "at": [
+   360,
+   437
+  ]
+ },
+ {
+  "label": "Loading",
+  "at": [
+   360,
+   481
+  ]
+ },
+ {
+  "label": "Unknown",
+  "at": [
+   360,
+   573
+  ]
+ },
+ {
+  "label": "Min",
+  "at": [
+   108,
+   613
+  ]
+ },
+ {
+  "label": "Max",
+  "at": [
+   276,
+   613
+  ]
+ },
+ {
+  "label": "Mean",
+  "at": [
+   444,
+   613
+  ]
+ },
+ {
+  "label": "Median",
+  "at": [
+   612,
+   613
+  ]
+ },
+ {
+  "label": "Unknown",
+  "at": [
+   108,
+   653
+  ]
+ },
+ {
+  "label": "Unknown",
+  "at": [
+   276,
+   653
+  ]
+ },
+ {
+  "label": "Unknown",
+  "at": [
+   444,
+   653
+  ]
+ },
+ {
+  "label": "Unknown",
+  "at": [
+   612,
+   653
+  ]
+ },
+ {
+  "label": "90 Products",
+  "at": [
+   108,
+   737
+  ]
+ },
+ {
+  "label": "Carousel",
+  "flags": "tap",
+  "at": [
+   610,
+   737
+  ]
+ },
+ {
+  "label": "Carousel",
+  "at": [
+   610,
+   737
+  ]
+ },
+ {
+  "label": "Term deposits",
+  "at": [
+   364,
+   837
+  ]
+ },
+ {
+  "label": "ANZ Advance Notice Term Deposit, ANZ, Rate 5.20%, 1 yr · Annually · Conditions: Unverified, Tier #48, Advertised rate ↓ ",
+  "id": "rate-card-TD",
+  "flags": "tap",
+  "at": [
+   308,
+   945
+  ]
+ },
+ {
+  "label": "ANZ Advance Notice Term Deposit",
+  "id": "compact-product-name",
+  "at": [
+   308,
+   904
+  ]
+ },
+ {
+  "label": "Save, ANZ Advance Notice Term Deposit, ANZ, Rate 5.20%",
+  "id": "rate-save:ANZ%7C2d41a5d3-0c8d-d5e9-cadc-195410627e08%7CTERM_DEPOSITS%7CANZ%20Advance%20Notice%20Term%20Deposit:48",
+  "flags": "tap",
+  "at": [
+   640,
+   945
+  ]
+ },
+ {
+  "label": "Product details",
+  "flags": "tap",
+  "at": [
+   360,
+   1067
+  ]
+ },
+ {
+  "label": "Product details",
+  "at": [
+   361,
+   1067
+  ]
+ },
+ {
+  "label": "ANZ Advance Notice Term Deposit, ANZ, Rate 5.13%, 1 yr · Paid semi-annually · Conditions: Unverified, Tier #44, Advertis",
+  "id": "rate-card-TD",
+  "flags": "tap",
+  "at": [
+   308,
+   1188
+  ]
+ },
+ {
+  "label": "ANZ Advance Notice Term Deposit",
+  "id": "compact-product-name",
+  "at": [
+   308,
+   1147
+  ]
+ },
+ {
+  "label": "Save, ANZ Advance Notice Term Deposit, ANZ, Rate 5.13%",
+  "id": "rate-save:ANZ%7C2d41a5d3-0c8d-d5e9-cadc-195410627e08%7CTERM_DEPOSITS%7CANZ%20Advance%20Notice%20Term%20Deposit:44",
+  "flags": "tap",
+  "at": [
+   640,
+   1188
+  ]
+ },
+ {
+  "label": "ANZ Advance Notice Term Deposit, ANZ, Rate 5.10%, 1 yr · Paid quarterly · Conditions: Unverified, Tier #35, Advertised r",
+  "id": "rate-card-TD",
+  "flags": "tap",
+  "at": [
+   308,
+   1330
+  ]
+ },
+ {
+  "label": "ANZ Advance Notice Term Deposit",
+  "id": "compact-product-name",
+  "at": [
+   308,
+   1291
+  ]
+ },
+ {
+  "label": "Save, ANZ Advance Notice Term Deposit, ANZ, Rate 5.10%",
+  "id": "rate-save:ANZ%7C2d41a5d3-0c8d-d5e9-cadc-195410627e08%7CTERM_DEPOSITS%7CANZ%20Advance%20Notice%20Term%20Deposit:35",
+  "flags": "tap",
+  "at": [
+   640,
+   1332
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap,sel",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]
