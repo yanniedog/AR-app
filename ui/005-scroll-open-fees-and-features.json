@@ -1,0 +1,173 @@
+[
+ {
+  "label": "Navigate up",
+  "flags": "tap",
+  "at": [
+   56,
+   141
+  ]
+ },
+ {
+  "label": "CLASSIC HOME LOAN VARIABLE 60-80 LVR PI",
+  "at": [
+   318,
+   142
+  ]
+ },
+ {
+  "label": "Share",
+  "flags": "tap",
+  "at": [
+   540,
+   141
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   640,
+   141
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   795
+  ]
+ },
+ {
+  "label": "Show Recorded criteria",
+  "flags": "tap",
+  "at": [
+   360,
+   337
+  ]
+ },
+ {
+  "label": "Recorded criteria",
+  "at": [
+   328,
+   337
+  ]
+ },
+ {
+  "label": "Show Mortgage · History",
+  "flags": "tap",
+  "at": [
+   360,
+   578
+  ]
+ },
+ {
+  "label": "Mortgage · History",
+  "at": [
+   328,
+   578
+  ]
+ },
+ {
+  "label": "Bank behaviour",
+  "at": [
+   360,
+   779
+  ]
+ },
+ {
+  "label": "Home loans · All products",
+  "at": [
+   360,
+   847
+  ]
+ },
+ {
+  "label": "RBA rises",
+  "at": [
+   93,
+   911
+  ]
+ },
+ {
+  "label": "Insufficient history",
+  "at": [
+   360,
+   955
+  ]
+ },
+ {
+  "label": "RBA cuts",
+  "at": [
+   90,
+   1019
+  ]
+ },
+ {
+  "label": "Insufficient history",
+  "at": [
+   360,
+   1063
+  ]
+ },
+ {
+  "label": "Published product history",
+  "at": [
+   360,
+   1215
+  ]
+ },
+ {
+  "label": "Leading advertised · All tiers · Conditional rate / Restricted",
+  "at": [
+   360,
+   1354
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap,sel",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "sel",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]
