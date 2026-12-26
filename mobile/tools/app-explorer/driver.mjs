@@ -11,7 +11,7 @@ import { auditCompletion, auditCoverageLine, auditOutcomeLine, decodeAuditExport
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { contrastHierarchyEvidence, contrastCaptureEvidence } from './contrast-evidence.mjs';
-import { observeSaveAlert, saveAlertEvidence, shotSaveIdentity, systemDialogPresent } from './shot-evidence.mjs';
+import { observeSaveAlert, saveAlertEvidence, shotSaveIdentity, systemDialogPresent, shotCaptureFlags } from './shot-evidence.mjs';
 
 /** The finished report also displays ratios, such as rendered route coverage. */
 export function auditScreenState(labels) {
@@ -796,6 +796,57 @@ function classifyLog(text) {
   };
 }
 
+// Preserve the displaced fixed Research policy shot's actual evidence gate.
+export function researchPolicyShotFlags(rec, capture, png, sd) {
+  const flags = [];
+  if (!rec?.alive || rec.error || rec.anr || rec.settleTimedOut || rec.captureWithheld || rec.blank || rec.deadEnd) flags.push('capture not healthy');
+  if (rec?.log?.errors?.length) flags.push('capture log errors');
+  if (!Array.isArray(rec?.visible) || !rec.visible.length || rec.visible.some(v => v !== 'Device / network / rate / product / receipt / error' && /unavailable|went wrong|something|error|failed|retry|no data|crash/i.test(v))) flags.push('capture visible text unavailable or error');
+  if (!Buffer.isBuffer(png) || png.length < 33 || png.readUInt32BE(0) !== 0x89504e47 || png.readUInt32BE(4) !== 0x0d0a1a0a ||
+      png.toString('ascii', 12, 16) !== 'IHDR' || png.readUInt32BE(16) !== 720 || png.readUInt32BE(20) !== 1600) flags.push('capture PNG profile mismatch');
+  if (!Number.isFinite(sd) || sd < 0.03) flags.push('capture blank or image measurement unavailable');
+  if (!capture || !Array.isArray(capture.nodes) || !Array.isArray(capture.size) || capture.size.length !== 2 || capture.size[0] !== 720 || capture.size[1] !== 1600) flags.push('capture hierarchy profile mismatch');
+  else flags.push(...shotCaptureFlags({name:'research-policy-path', visibleAction:'Previous date'}, capture));
+  return flags;
+}
+
+function researchPolicyCapturePaths(out, slug) {
+  if (!/^\d{3,}-research-policy-path$/.test(slug)) throw new Error('invalid policy shot slug');
+  const screenRoot = path.resolve(out, 'screens'), uiRoot = path.resolve(out, 'ui');
+  if (fs.realpathSync(screenRoot) !== screenRoot || fs.realpathSync(uiRoot) !== uiRoot) throw new Error('noncanonical policy capture root');
+  return { png: path.join(screenRoot, slug + '.png'), nodes: path.join(uiRoot, slug + '.nodes.json') };
+}
+function requirePolicyCaptureAbsent(file) {
+  try { fs.lstatSync(file); } catch (e) { if (e.code === 'ENOENT') return; throw e; }
+  throw new Error('policy capture already exists');
+}
+function readPolicyCapture(file, limit) {
+  if (typeof fs.constants.O_NOFOLLOW !== 'number') throw new Error('nofollow unavailable');
+  const fd = fs.openSync(file, fs.constants.O_RDONLY | fs.constants.O_NOFOLLOW);
+  try {
+    const before = fs.fstatSync(fd);
+    if (!before.isFile() || before.nlink !== 1 || before.size < 1 || before.size > limit) throw new Error('invalid bounded policy capture');
+    const raw = Buffer.alloc(before.size); let pos = 0;
+    while (pos < raw.length) {
+      const n = fs.readSync(fd, raw, pos, raw.length - pos, pos);
+      if (n <= 0) throw new Error('incomplete policy capture');
+      pos += n;
+    }
+    const after = fs.fstatSync(fd);
+    if (before.dev !== after.dev || before.ino !== after.ino || before.size !== after.size || before.mtimeMs !== after.mtimeMs || before.ctimeMs !== after.ctimeMs) throw new Error('policy capture changed');
+    return raw;
+  } finally { fs.closeSync(fd); }
+}
+function researchPolicyImageDeviation(file) {
+  // Same ImageMagick grayscale standard-deviation predicate used by shots.mjs.
+  let binary = 'convert', prefix = [];
+  try { execFileSync('which', ['convert'], {timeout:2000, maxBuffer:4096, stdio:'pipe'}); }
+  catch { binary = 'magick'; prefix = ['convert']; }
+  const output = execFileSync(binary, [...prefix,file,'-colorspace','Gray','-format','%[fx:standard_deviation]','info:'], {encoding:'utf8', timeout:5000, maxBuffer:4096, stdio:'pipe'}).trim();
+  if (!/^(?:[0-9]+(?:\.[0-9]+)?|\.[0-9]+)(?:e[+-]?\d+)?$/i.test(output)) throw new Error('invalid policy shot deviation');
+  return Number(output);
+}
+
 // ---------- runner ----------
 
 export class Explorer {
@@ -1395,6 +1446,26 @@ export class Explorer {
   }
 
   async run(step, recoveryDevice) {
+    let policyShot;
+    if (Object.hasOwn(step, 'verifyResearchPolicyShot')) {
+      const fields = Object.keys(step).sort().join(',');
+      if (step.verifyResearchPolicyShot !== true || step.session !== true ||
+          step.name !== 'research-policy-path' || step.shot !== 'research-policy-path' ||
+          fields !== 'name,session,shot,then,verifyResearchPolicyShot' ||
+          !step.then || Object.keys(step.then).sort().join(',') !== 'clickable,enabled,label' ||
+          step.then.label !== 'Previous date' || step.then.clickable !== true || step.then.enabled !== true) {
+        throw new Error('invalid migrated policy shot step');
+      }
+      if (this.size[0] !== 720 || this.size[1] !== 1600 ||
+          !/^Override size: 720x1600$/m.test(sh('wm size', {timeout:5000}).replace(/\r/g,'')) ||
+          !/^Override density: 320$/m.test(sh('wm density', {timeout:5000}).replace(/\r/g,''))) {
+        throw new Error('migrated policy shot requires standard 360dp profile');
+      }
+      const n = this.steps.length + 1, slug = stepSlug(n, step.shot);
+      policyShot = {n, slug, ...researchPolicyCapturePaths(this.out, slug)};
+      requirePolicyCaptureAbsent(policyShot.png);
+      requirePolicyCaptureAbsent(policyShot.nodes);
+    }
     this.sessionFlag = Boolean(step.session);
     this.scrollStep = Boolean(step.session && step.scroll && !step.tap && !step.longPress);
     if (step.think) await sleep(step.think);
@@ -1668,6 +1739,24 @@ export class Explorer {
     if (step.shot) {
       const rec = await this.record(step.shot, {}, undefined, Date.now(), undefined, { passive: true });
       await this.postconditions(step, rec);
+      if (policyShot) {
+        let flags = [];
+        try {
+          if (rec.n !== policyShot.n || rec.name !== 'research-policy-path' || rec.slug !== policyShot.slug ||
+              this.steps.at(-1) !== rec || this.size[0] !== 720 || this.size[1] !== 1600) throw new Error('policy capture identity mismatch');
+          const png = readPolicyCapture(policyShot.png, 8 * 1024 * 1024);
+          const rawNodes = readPolicyCapture(policyShot.nodes, 2 * 1024 * 1024);
+          const sd = researchPolicyImageDeviation(policyShot.png);
+          const observedPng = readPolicyCapture(policyShot.png, 8 * 1024 * 1024);
+          if (!png.equals(observedPng) || !rawNodes.equals(readPolicyCapture(policyShot.nodes, 2 * 1024 * 1024))) throw new Error('policy capture changed during measurement');
+          flags = researchPolicyShotFlags(rec, JSON.parse(rawNodes), png, sd);
+          rec.researchPolicyShot = { flags, pngSha256: createHash('sha256').update(png).digest('hex'), nodesSha256: createHash('sha256').update(rawNodes).digest('hex'), deviation: sd };
+        } catch {
+          flags.push('migrated policy screenshot verification failed');
+          rec.researchPolicyShot = { flags };
+        }
+        if (flags.length) rec.error ??= 'Research policy shot gate failed: ' + flags.join('; ');
+      }
       return rec;
     }
     throw new Error(`Unknown step ${JSON.stringify(step)}`);

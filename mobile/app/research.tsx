@@ -1,7 +1,7 @@
 import { uiDate, uiJoin, uiLabel, uiSectionName } from "../src/lib/uiCopy";
 import type { ChartRenderEvidence } from '../src/lib/chartRenderEvidence';
 import { useIsFocused, useScrollToTop } from '@react-navigation/native';
-import { Redirect, useLocalSearchParams } from 'expo-router';
+import { Redirect, router, type Href, useLocalSearchParams } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 
@@ -436,6 +436,8 @@ function ResearchDashboard({ requestedSection }: { requestedSection: string | un
           <AppText variant="small" color="textMuted">{uiLabel("Loading")}</AppText>
         )}
       </View>
+
+      <Button title="Archived observations" variant="secondary" testID="archived-cdr-open-index" onPress={() => router.push('/archive' as Href)} />
 
       <Disclosure
         title="Rate history"

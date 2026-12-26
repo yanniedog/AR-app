@@ -26,14 +26,10 @@
     "why": "With a planner amount still focused, tap a different break-even month once. With the fallback rate focused, tap the missed-month decrement once. Verify each chart changes on the first tap, a drag closes the keyboard and the numbers persist. Check that long Saved balance ranges, observation date and publication state wrap beside the stacked Save and alert controls at 360 dp. Compare hides the alert and keeps the full facts. A verified change retains its metric, direction and date. In the MyState picker check the $20 credit names Bonus Saver and Glide appears separately as linked. Verify both with TalkBack. Open Monthly bonus without saves. Check zero saved bonus rates and the Add existing accounts action on a current edition. Check the paired rates, then select a settlement and compare net with and without the selected bonus. Compare the fee and constraint totals with the published product evidence and verify the receipt. Choose two existing accounts from the current edition, confirm both restrictions and check the selected count and Done control. On a clean install, select the 50 bp column and change product family. Verify the annual dollar gap and unit balance. Preserve entered costs when setting blanks to zero. Scrub all transfer dates in the month view, including the last return and any internal legs. Scrub the net chart and check each return leg on a split trip. Check the category bars show the relative share of saved quotes and keep category labels centred. Check that the signed transfer bars span their rows and share a fixed zero. Compare highest net with most accounts, tier space during settlement, withdrawal restrictions and the break-even rate with all four charges. Tap the fee and terms columns on the comparison grid. Check the Monthly bonus and Switch accounts controls, transfer settlement timeline, no-transfer outcome, month selection and net break-even on the costs chart. Check the entered and matched rate bars, category counts and section selection. Check that Saved shows two exact offers after the first-save prompt and one additional Save and only rates matching the balance remain selectable. Compare changes to Done and selected rows stay stable. The two-rate comparison journey must then show both quotes together, a common scale only for the same metric, aligned differences, fractional LVR bands and publication metadata."
   },
   {
-    "name": "research-policy-path",
-    "open": "/research",
-    "taps": [
-      "Show Economy",
-      "Previous date"
-    ],
-    "visibleAction": "Previous date",
-    "why": "Check the blue active control and the contrast of the dated step chart against the new background. Expanded Policy path chart: the actual cash-rate step reaches the latest qualifying hold marker after the last rate change."
+    "name": "archived-hsbc-evidence-top",
+    "open": "/archive/cdr-archive-hsbc-acsaud-aud-2026-02-01-2026-04-30",
+    "visibleText": "HSBC Bonus Savings Account - AUD",
+    "why": "Archive only: audited Feb-Apr window, 25 observed of 89 days, 44 run-corroborated and 6 HTTP-only source observations with 64 missing days, no current offer. Inspect separate evidence lanes and deliberate gaps. Detailed native session covers lower panels and material terms."
   },
   {
     "name": "product-disclosures",
