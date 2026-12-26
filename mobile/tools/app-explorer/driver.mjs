@@ -319,6 +319,28 @@ function tdOrdinaryCapture(r,day) {
     !r.blank && !r.deadEnd && r.keyboardMeasurement === 'measured' && r.keyboardBounds === null &&
     r.contrastHierarchy === 'stable' && !r.log?.errors?.length && r.deviceDay === day;
 }
+// A single positive decimal PID only: missing/multiple/reused seed identity is not authority.
+function tdSinglePid(pid) {
+  return typeof pid === 'string' && /^[1-9]\d*$/.test(pid);
+}
+function tdTerminalPidBinding(report,seed,checkpoints) {
+  if (!seed || !tdSinglePid(seed.pid) || !tdPostscriptEligible(report)) return null;
+  const primary=seed.snapshots[2].r, terminal=report.steps.at(-1);
+  const names=['restart with a saved rate','verify saved rate after restart','restore ordinary mortgage rates'];
+  const obs=names.map(name=>checkpoints?.get(name));
+  if (obs.some((o,i)=>!o || !tdSinglePid(o.pid) || !/^[0-9a-f]{64}$/.test(o.sha) ||
+      o.step?.name!==names[i] || report.steps.filter(r=>r.name===names[i]).length!==1 ||
+      !report.steps.includes(o.step))) return null;
+  const [restart,verified,end]=obs;
+  const index=report.steps.indexOf(primary), r=report.steps.indexOf(restart.step), v=report.steps.indexOf(verified.step);
+  if (index<0 || r<=index || v!==r+1 || v>=report.steps.length-1 || end.step!==terminal ||
+      !restart.step.session || restart.step.deviceDay!==seed.day ||
+      !tdOrdinaryCapture(verified.step,seed.day) || !tdOrdinaryCapture(terminal,seed.day) ||
+      restart.pid===seed.pid || verified.pid!==restart.pid || end.pid===seed.pid) return null;
+  // The terminal may legitimately be a later ordinary process (e.g. a native
+  // activity restoration). Never equate it with the restart PID or change seed.pid.
+  return {restart,verified,terminal:end,pid:end.pid};
+}
 function tdCoreMarker(log,day) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return null;
   const markers=[...log.matchAll(/payload-run-date: (shown=\d{4}-\d{2}-\d{2}(?: core=(?:[0-9a-f]{64}|unknown))?|cleared)\b/g)].map(m=>m[1]);
@@ -1106,6 +1128,19 @@ export class Explorer {
         const bytes = readPolicyCapture(path.join(this.out,'ui',slug+'.nodes.json'),2_000_000);
         this.tdOriginalObservation = {step,pid,sha:createHash('sha256').update(bytes).digest('hex')};
       } catch { this.tdOriginalObservation = null; }
+    }
+    // Keep exact private PID/capture observations for the known ordinary restart,
+    // its saved-rate verification and final terminal. Reuse the existing PID;
+    // do not change ordinary step bytes, timing, denominator or native inputs.
+    if (['restart with a saved rate', 'verify saved rate after restart', 'restore ordinary mortgage rates'].includes(name)) {
+      this.tdPidCheckpoints ??= new Map();
+      if (this.tdPidCheckpoints.has(name)) this.tdPidCheckpoints.set(name, null);
+      else {
+        try {
+          const bytes = readPolicyCapture(path.join(this.out,'ui',slug+'.nodes.json'),2_000_000);
+          this.tdPidCheckpoints.set(name,{step,pid,sha:createHash('sha256').update(bytes).digest('hex')});
+        } catch { this.tdPidCheckpoints.set(name,null); }
+      }
     }
     const flag = step.alive ? '' : ' CRASHED';
     console.log(`[${slug}] settle ${step.settleMs}ms${settled.timedOut ? ' (timeout)' : ''} jank ${frames.janky}/${frames.frames}${flag}`);
@@ -1957,6 +1992,9 @@ export class Explorer {
     if (!seed || !tdPostscriptEligible(report)) return;
     const rec=seed.snapshots[2].r, terminal=report.steps.at(-1);
     if (!tdOrdinaryCapture(terminal,seed.day) || report.freshness.shown!==seed.day) return;
+    const terminalBinding=tdTerminalPidBinding(report,seed,this.tdPidCheckpoints);
+    if (!terminalBinding) return;
+    const terminalPid=terminalBinding.pid;
     const ui=path.resolve(this.out,'ui'), sha=bytes=>createHash('sha256').update(bytes).digest('hex');
     let proof, terminalRaw, mutated=false, phase='preflight';
     const started=Date.now();
@@ -1973,7 +2011,8 @@ export class Explorer {
       const keyboard=visibleKeyboardBounds(this.size);
       const tagged=adb(['logcat','-d','-v','time','ReactNativeJS:V','ReactNative:W','AndroidRuntime:E','*:S'],
         {timeout:remaining(deadline,3000)});
-      return Date.now()<deadline && pid===seed.pid && day===seed.day && keyboard===null &&
+      const afterPid=runShell(`pidof ${PKG}`,deadline,2000).trim();
+      return Date.now()<deadline && pid===terminalPid && afterPid===terminalPid && day===seed.day && keyboard===null &&
         tdCoreMarker(this.logAll+'\n'+tagged,day)===seed.marker && !classifyLog(tagged).errors.length;
     };
     const paired=async(deadline,expected=null)=>{
@@ -2001,11 +2040,19 @@ export class Explorer {
       const reportRaw=readPolicyCapture(path.join(this.out,'report.json'),16_000_000);
       if (JSON.stringify(JSON.parse(reportRaw))!==JSON.stringify(report)) return;
       terminalRaw=readPolicyCapture(path.join(ui,terminal.slug+'.nodes.json'),2_000_000);
+      if (sha(terminalRaw)!==terminalBinding.terminal.sha) return;
+      for (const o of [terminalBinding.restart,terminalBinding.verified])
+        if (sha(readPolicyCapture(path.join(ui,o.step.slug+'.nodes.json'),2_000_000))!==o.sha) return;
       for (const s of seed.snapshots) if (sha(readPolicyCapture(path.join(ui,s.r.slug+'.nodes.json'),2_000_000))!==s.sha) return;
       const deadline=started+50000;
       proof={phase:'postscript',status:'not-completed',startedAt:new Date(started).toISOString(),reportSha256:sha(reportRaw),step:rec.slug,
         marker:seed.marker,primarySha256:seed.snapshots[2].sha,label:seed.target.label,
-        terminal:{slug:terminal.slug,sha256:sha(terminalRaw)},setup:[],attempts:[],restoration:{status:'not-attempted'}};
+        terminal:{slug:terminal.slug,sha256:sha(terminalRaw)},
+        pidBinding:{originalSeedPid:seed.pid,restartPid:terminalBinding.restart.pid,
+          restartStep:terminalBinding.restart.step.slug,restartSha256:terminalBinding.restart.sha,
+          verifiedPid:terminalBinding.verified.pid,verifiedStep:terminalBinding.verified.step.slug,
+          verifiedSha256:terminalBinding.verified.sha,terminalPid,terminalStep:terminal.slug},
+        setup:[],attempts:[],restoration:{status:'not-attempted'}};
       // Before moving, prove the actual original terminal has not drifted.
       phase='terminal-anchor';
       await paired(deadline,terminalRaw);
