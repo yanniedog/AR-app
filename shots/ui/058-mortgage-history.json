@@ -1,0 +1,217 @@
+[
+ {
+  "label": "Navigate up",
+  "flags": "tap",
+  "at": [
+   56,
+   141
+  ]
+ },
+ {
+  "label": "Clear Path Variable Home Loan",
+  "at": [
+   318,
+   142
+  ]
+ },
+ {
+  "label": "Share",
+  "flags": "tap",
+  "at": [
+   540,
+   141
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   640,
+   141
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   795
+  ]
+ },
+ {
+  "label": "Eligibility",
+  "at": [
+   360,
+   198
+  ]
+ },
+ {
+  "label": "clear-path-variable-home-loan",
+  "at": [
+   360,
+   227
+  ]
+ },
+ {
+  "label": "Specificity unknown · Unverified",
+  "at": [
+   360,
+   275
+  ]
+ },
+ {
+  "label": "Open document",
+  "flags": "tap",
+  "at": [
+   210,
+   353
+  ]
+ },
+ {
+  "label": "Open document",
+  "at": [
+   236,
+   353
+  ]
+ },
+ {
+  "label": "Show checks",
+  "flags": "tap",
+  "at": [
+   530,
+   353
+  ]
+ },
+ {
+  "label": "Show checks",
+  "at": [
+   530,
+   354
+  ]
+ },
+ {
+  "label": "Negotiation summary",
+  "flags": "tap",
+  "at": [
+   360,
+   564
+  ]
+ },
+ {
+  "label": "Negotiation summary",
+  "at": [
+   386,
+   564
+  ]
+ },
+ {
+  "label": "Show Recorded criteria",
+  "flags": "tap",
+  "at": [
+   360,
+   790
+  ]
+ },
+ {
+  "label": "Recorded criteria",
+  "at": [
+   328,
+   790
+  ]
+ },
+ {
+  "label": "Show Mortgage · History",
+  "flags": "tap",
+  "at": [
+   360,
+   1031
+  ]
+ },
+ {
+  "label": "Mortgage · History",
+  "at": [
+   328,
+   1031
+  ]
+ },
+ {
+  "label": "Bank behaviour",
+  "at": [
+   360,
+   1232
+  ]
+ },
+ {
+  "label": "Home loans · All products",
+  "at": [
+   360,
+   1300
+  ]
+ },
+ {
+  "label": "RBA rises",
+  "at": [
+   93,
+   1364
+  ]
+ },
+ {
+  "label": "#2 of 57",
+  "at": [
+   636,
+   1364
+  ]
+ },
+ {
+  "label": "4 days",
+  "at": [
+   642,
+   1390
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap,sel",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]
