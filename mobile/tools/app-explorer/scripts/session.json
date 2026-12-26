@@ -45,5 +45,12 @@
   { "think": 1200, "tap": {"id":"saved-monthly-bonus","clickable":true}, "then":{"contains":"Savings planner"}, "name":"open saved bonus planner" },
   { "think": 1200, "tap": {"id":"saved-switch-costs","clickable":true}, "then":{"contains":"Days without interest"}, "name":"inspect savings switch costs" },
   { "think": 1000, "tap": {"id":"saved-switch-costs","clickable":true}, "name":"collapse savings switch costs" },
-  { "think": 1500, "tap": "Rates", "then": { "contains": "Temporary filters" }, "name": "return to rates" }
+  { "think": 1500, "tap": "Rates", "then": { "contains": "Temporary filters" }, "name": "return to rates" },
+  {"think": 1000, "name": "open research for policy and archive", "open": "/research", "then": {"label": "Trends"}, "thenTimeoutMs": 15000},
+  {"think": 1000, "name": "open archive index from research", "tap": {"id": "archived-cdr-open-index", "clickable": true}, "scroll": true, "then": ["Archived CDR observations", {"contains": "25 / 89"}, {"id": "archived-cdr-open-detail", "clickable": true, "enabled": true, "minHeightPx": 95}], "thenTimeoutMs": 15000},
+  {"think": 1000, "name": "return to research from archive", "back": true, "then": {"label": "Trends"}, "thenTimeoutMs": 15000},
+  {"think": 1000, "name": "open economy policy path", "tap": {"label": "Show Economy"}, "scroll": true},
+  {"think": 1000, "name": "previous policy path date", "tap": {"label": "Previous date"}, "scroll": true, "then": {"label": "Previous date", "clickable": true, "enabled": true}},
+  {"think": 1000, "name": "research-policy-path", "shot": "research-policy-path", "then": {"label": "Previous date", "clickable": true, "enabled": true}, "verifyResearchPolicyShot": true},
+  {"think": 1000, "name": "restore ordinary mortgage rates after archive", "open": "/browse?section=Mortgage", "then": [{"label": "Home loans", "selected": true}, {"contains": ", Comparison rate", "clickable": true}], "thenTimeoutMs": 15000, "settleTimeoutMs": 60000}
 ]

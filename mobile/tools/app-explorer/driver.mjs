@@ -11,7 +11,9 @@ import { auditCompletion, auditCoverageLine, auditOutcomeLine, decodeAuditExport
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { contrastHierarchyEvidence, contrastCaptureEvidence } from './contrast-evidence.mjs';
-import { observeSaveAlert, saveAlertEvidence, shotSaveIdentity, systemDialogPresent } from './shot-evidence.mjs';
+import { decodePng } from './ux-checks.mjs';
+import { inflateSync } from 'node:zlib';
+import { observeSaveAlert, saveAlertEvidence, shotSaveIdentity, systemDialogPresent, shotCaptureFlags } from './shot-evidence.mjs';
 
 /** The finished report also displays ratios, such as rendered route coverage. */
 export function auditScreenState(labels) {
@@ -270,6 +272,81 @@ async function dumpUi(deadline = Infinity) {
   return { xml: '', nodes: [] };
 }
 
+
+// Supplemental evidence only: never replaces the first checkpoint or adds a step.
+export function tdReacquisitionCard(nodes, size, label = null) {
+  const live = nodes.filter(n => n.pkg === PKG && n.enabled && n.bounds[2] > n.bounds[0] && n.bounds[3] > n.bounds[1]);
+  const tabs = live.filter(n => n.clickable && n.selected && ['Home loans','Savings','Term deposits'].includes(n.desc));
+  const views = live.filter(n => n.cls === 'ScrollView' && n.scrollable &&
+    n.bounds[0] >= 0 && n.bounds[1] >= 0 && n.bounds[2] <= size[0] && n.bounds[3] <= size[1]);
+  if (tabs.length !== 1 || tabs[0].desc !== 'Term deposits' || views.length !== 1 || looksLoading(nodes)) return null;
+  const [x,y,r,b] = views[0].bounds;
+  const cards = live.filter(n => n.id === 'rate-card-TD' && n.clickable && n.desc &&
+    n.bounds[0] >= x && n.bounds[2] <= r && n.bounds[1] >= y && n.bounds[3] <= b &&
+    (!label || n.desc === label));
+  if (!label) {
+    const clipped = cards.filter(n => n.bounds[3] === b && n.bounds[3]-n.bounds[1] < 95 &&
+      !live.some(s => s.id.startsWith('rate-save:') && s.bounds[1] < n.bounds[3] && s.bounds[3] > n.bounds[1]));
+    return clipped.length === 1 ? {label:clipped[0].desc, viewport:views[0].bounds} : null;
+  }
+  if (cards.length !== 1) return null;
+  const card = cards[0], [a,t,c,d] = card.bounds;
+  // Strict interior and full native save control, not jointly clipped.
+  const controls = live.filter(s => s.id.startsWith('rate-save:') && s.clickable &&
+    s.bounds[1] < d && s.bounds[3] > t);
+  const full = t > y && d < b && d-t >= 95 && controls.length === 1 &&
+    controls[0].bounds[0] >= c && controls[0].bounds[2] <= r &&
+    controls[0].bounds[1] > t && controls[0].bounds[3] < d &&
+    controls[0].bounds[3]-controls[0].bounds[1] >= 95 &&
+    Math.abs(t+d-controls[0].bounds[1]-controls[0].bounds[3]) <= 2;
+  return {label, viewport:views[0].bounds, full, bottomClipped:d===b && d-t<95};
+}
+
+
+// The ordinary report must already be complete and untouched before native replay.
+export function tdPostscriptEligible(report) {
+  return report.mode === 'session' && report.driverErrors === 0 && !report.abort &&
+    ['pass','attention'].includes(report.session?.outcome) &&
+    report.freshness?.shown && (!report.freshness.latest || report.freshness.shown === report.freshness.latest) &&
+    Object.values(report.journeyCoverage ?? {}).length > 0 &&
+    Object.values(report.journeyCoverage).every(j => j.failed === 0 && j.blocked === 0) &&
+    report.steps.every(r => r.alive && !r.error && !r.anr && !r.deadEnd && !r.settleTimedOut && !r.captureWithheld) &&
+    report.steps.at(-1)?.name === 'restore ordinary mortgage rates' &&
+    report.steps.at(-1)?.route === '/browse?section=Mortgage';
+}
+function tdOrdinaryCapture(r,day) {
+  return r?.session && r.alive && !r.error && !r.anr && !r.settleTimedOut && !r.captureWithheld &&
+    !r.blank && !r.deadEnd && r.keyboardMeasurement === 'measured' && r.keyboardBounds === null &&
+    r.contrastHierarchy === 'stable' && !r.log?.errors?.length && r.deviceDay === day;
+}
+// A single positive decimal PID only: missing/multiple/reused seed identity is not authority.
+function tdSinglePid(pid) {
+  return typeof pid === 'string' && /^[1-9]\d*$/.test(pid);
+}
+function tdTerminalPidBinding(report,seed,checkpoints) {
+  if (!seed || !tdSinglePid(seed.pid) || !tdPostscriptEligible(report)) return null;
+  const primary=seed.snapshots[2].r, terminal=report.steps.at(-1);
+  const names=['restart with a saved rate','verify saved rate after restart','restore ordinary mortgage rates'];
+  const obs=names.map(name=>checkpoints?.get(name));
+  if (obs.some((o,i)=>!o || !tdSinglePid(o.pid) || !/^[0-9a-f]{64}$/.test(o.sha) ||
+      o.step?.name!==names[i] || report.steps.filter(r=>r.name===names[i]).length!==1 ||
+      !report.steps.includes(o.step))) return null;
+  const [restart,verified,end]=obs;
+  const index=report.steps.indexOf(primary), r=report.steps.indexOf(restart.step), v=report.steps.indexOf(verified.step);
+  if (index<0 || r<=index || v!==r+1 || v>=report.steps.length-1 || end.step!==terminal ||
+      !restart.step.session || restart.step.deviceDay!==seed.day ||
+      !tdOrdinaryCapture(verified.step,seed.day) || !tdOrdinaryCapture(terminal,seed.day) ||
+      restart.pid===seed.pid || verified.pid!==restart.pid || end.pid===seed.pid) return null;
+  // The terminal may legitimately be a later ordinary process (e.g. a native
+  // activity restoration). Never equate it with the restart PID or change seed.pid.
+  return {restart,verified,terminal:end,pid:end.pid};
+}
+function tdCoreMarker(log,day) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return null;
+  const markers=[...log.matchAll(/payload-run-date: (shown=\d{4}-\d{2}-\d{2}(?: core=(?:[0-9a-f]{64}|unknown))?|cleared)\b/g)].map(m=>m[1]);
+  return markers.length && new Set(markers).size===1 && new RegExp('^shown='+day+' core=[0-9a-f]{64}$').test(markers[0]) ? markers[0] : null;
+}
+
 function fingerprint(nodes) {
   return createHash('sha1')
     .update(nodes.map(n => `${n.text}|${n.desc}|${n.id}|${n.cls}|${n.clickable}|${n.scrollable}|${n.selected}|${n.checked}|${n.enabled}|${n.pkg}|${n.bounds.join(',')}`).join('\n'))
@@ -278,6 +355,10 @@ function fingerprint(nodes) {
 
 const LOADING = /^(loading|preparing|downloading|verifying|checking)\b|…$/i;
 export function looksLoading(nodes) {
+  // A Rates result update is pending even when the literal is not "Loading".
+  // Require the app's own Rates observation header; unrelated Updating labels do not qualify.
+  if (nodes.some(n => n.pkg === PKG && n.id === 'rates-observation-header')
+      && nodes.some(n => n.pkg === PKG && (n.text === 'Updating' || n.desc === 'Updating'))) return true;
   return nodes.some(n => n.cls === 'ProgressBar' || LOADING.test(n.text) || LOADING.test(n.desc)
     || (n.pkg === PKG && (n.text === 'Filter · Loading' || n.desc === 'Filter · Loading')));
 }
@@ -796,6 +877,127 @@ function classifyLog(text) {
   };
 }
 
+// Preserve the displaced fixed Research policy shot's actual evidence gate.
+export function researchPolicyShotFlags(rec, capture, png, sd) {
+  const flags = [];
+  if (!rec?.alive || rec.error || rec.anr || rec.settleTimedOut || rec.captureWithheld || rec.blank || rec.deadEnd) flags.push('capture not healthy');
+  if (rec?.log?.errors?.length) flags.push('capture log errors');
+  if (!Array.isArray(rec?.visible) || !rec.visible.length || rec.visible.some(v => v !== 'Device / network / rate / product / receipt / error' && /unavailable|went wrong|something|error|failed|retry|no data|crash/i.test(v))) flags.push('capture visible text unavailable or error');
+  if (!Buffer.isBuffer(png) || png.length < 33 || png.readUInt32BE(0) !== 0x89504e47 || png.readUInt32BE(4) !== 0x0d0a1a0a ||
+      png.toString('ascii', 12, 16) !== 'IHDR' || png.readUInt32BE(16) !== 720 || png.readUInt32BE(20) !== 1600) flags.push('capture PNG profile mismatch');
+  if (!Number.isFinite(sd) || sd < 0.03) flags.push('capture blank or image measurement unavailable');
+  if (!capture || !Array.isArray(capture.nodes) || !Array.isArray(capture.size) || capture.size.length !== 2 || capture.size[0] !== 720 || capture.size[1] !== 1600) flags.push('capture hierarchy profile mismatch');
+  else flags.push(...shotCaptureFlags({name:'research-policy-path', visibleAction:'Previous date'}, capture));
+  return flags;
+}
+
+function researchPolicyCapturePaths(out, slug) {
+  if (!/^\d{3,}-research-policy-path$/.test(slug)) throw new Error('invalid policy shot slug');
+  const screenRoot = path.resolve(out, 'screens'), uiRoot = path.resolve(out, 'ui');
+  if (fs.realpathSync(screenRoot) !== screenRoot || fs.realpathSync(uiRoot) !== uiRoot) throw new Error('noncanonical policy capture root');
+  return { png: path.join(screenRoot, slug + '.png'), nodes: path.join(uiRoot, slug + '.nodes.json') };
+}
+function requirePolicyCaptureAbsent(file) {
+  try { fs.lstatSync(file); } catch (e) { if (e.code === 'ENOENT') return; throw e; }
+  throw new Error('policy capture already exists');
+}
+function readPolicyCapture(file, limit) {
+  if (typeof fs.constants.O_NOFOLLOW !== 'number') throw new Error('nofollow unavailable');
+  const fd = fs.openSync(file, fs.constants.O_RDONLY | fs.constants.O_NOFOLLOW);
+  try {
+    const before = fs.fstatSync(fd);
+    if (!before.isFile() || before.nlink !== 1 || before.size < 1 || before.size > limit) throw new Error('invalid bounded policy capture');
+    const raw = Buffer.alloc(before.size); let pos = 0;
+    while (pos < raw.length) {
+      const n = fs.readSync(fd, raw, pos, raw.length - pos, pos);
+      if (n <= 0) throw new Error('incomplete policy capture');
+      pos += n;
+    }
+    const after = fs.fstatSync(fd);
+    if (before.dev !== after.dev || before.ino !== after.ino || before.size !== after.size || before.mtimeMs !== after.mtimeMs || before.ctimeMs !== after.ctimeMs) throw new Error('policy capture changed');
+    return raw;
+  } finally { fs.closeSync(fd); }
+}
+// The candidate-session jobs have no explicit ImageMagick prerequisite.
+// Use the same already-required native PNG decoder as contrast alignment.
+// Retain the 0.03 grayscale standard-deviation gate conservatively: use the
+// smaller of encoded Rec.709 luma and linear Rec.709 luminance deviations.
+// Refuse transparent or wrong-profile captures; no fallback to a later image.
+// Strict policy-only native envelope validation before the existing shared
+// decoder. Actual Android captures are opaque 8-bit RGBA, sRGB intent 0 and
+// full eight significant bits. Reject unreviewed color profiles or chunks.
+export function validateResearchPolicyPng(png) {
+  if (!Buffer.isBuffer(png) || png.length < 33 || png.length > 8 * 1024 * 1024 ||
+      png.readUInt32BE(0) !== 0x89504e47 || png.readUInt32BE(4) !== 0x0d0a1a0a ||
+      png.toString('ascii', 12, 16) !== 'IHDR' || png.readUInt32BE(16) !== 720 ||
+      png.readUInt32BE(20) !== 1600) throw new Error('invalid policy image profile');
+  const crcTable = Uint32Array.from({length:256}, (_, i) => {
+    let c = i;
+    for (let bit = 0; bit < 8; bit++) c = c & 1 ? (c >>> 1) ^ 0xedb88320 : c >>> 1;
+    return c >>> 0;
+  });
+  const crc = (from, to) => {
+    let c = 0xffffffff;
+    for (let i = from; i < to; i++) c = crcTable[(c ^ png[i]) & 255] ^ (c >>> 8);
+    return (c ^ 0xffffffff) >>> 0;
+  };
+  let position = 8, chunks = 0, stage = 0;
+  const idat = [];
+  while (position < png.length) {
+    if (++chunks > 2048 || png.length - position < 12) throw new Error('policy PNG chunk boundary');
+    const len = png.readUInt32BE(position);
+    if (len > png.length - position - 12) throw new Error('policy PNG chunk length');
+    const type = png.toString('latin1', position + 4, position + 8);
+    const dataStart = position + 8, dataEnd = dataStart + len;
+    if (crc(position + 4, dataEnd) !== png.readUInt32BE(dataEnd)) throw new Error('policy PNG CRC mismatch');
+    const body = png.subarray(dataStart, dataEnd);
+    if (stage === 0 && type === 'IHDR' && len === 13 &&
+        body.readUInt32BE(0) === 720 && body.readUInt32BE(4) === 1600 &&
+        body[8] === 8 && body[9] === 6 && body[10] === 0 && body[11] === 0 && body[12] === 0) stage = 1;
+    else if (stage === 1 && type === 'sRGB' && len === 1 && body[0] === 0) stage = 2;
+    else if (stage === 2 && type === 'sBIT' && len === 4 && body.every(x => x === 8)) stage = 3;
+    else if ((stage === 3 || stage === 4) && type === 'IDAT' && len > 0) { idat.push(body); stage = 4; }
+    else if (stage === 4 && type === 'IEND' && len === 0 && dataEnd + 4 === png.length) stage = 5;
+    else throw new Error('policy PNG profile or chunk order');
+    position = dataEnd + 4;
+  }
+  if (stage !== 5 || !idat.length || position !== png.length) throw new Error('policy PNG incomplete envelope');
+  const compressed = Buffer.concat(idat);
+  const stride = 720 * 4 + 1, expected = stride * 1600;
+  // Bound output in zlib itself and require one exact consumed stream, not a
+  // prefix, extra output, concatenated stream, or trailing compressed bytes.
+  const inflated = inflateSync(compressed, {maxOutputLength: expected, info:true});
+  if (inflated.buffer.length !== expected || inflated.engine.bytesWritten !== compressed.length)
+    throw new Error('policy PNG inflated length or trailing compressed bytes');
+  for (let y = 0; y < 1600; y++) if (inflated.buffer[y * stride] > 4) throw new Error('policy PNG invalid row filter');
+}
+
+export function researchPolicyImageDeviation(png) {
+  validateResearchPolicyPng(png);
+  const image = decodePng(png);
+  if (!image || image.width !== 720 || image.height !== 1600 ||
+      image.data.length !== 720 * 1600 * 4) throw new Error('policy image decode unavailable');
+  const count = image.width * image.height;
+  const linear = Array.from({length:256}, (_, v) => {
+    const x = v / 255;
+    return x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4;
+  });
+  let sum = 0, squares = 0, linearSum = 0, linearSquares = 0;
+  for (let i = 0; i < image.data.length; i += 4) {
+    const [r, g, b, alpha] = image.data.subarray(i, i + 4);
+    if (alpha !== 255) throw new Error('policy image opacity unverified');
+    const luma = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
+    const lum = 0.2126 * linear[r] + 0.7152 * linear[g] + 0.0722 * linear[b];
+    sum += luma; squares += luma * luma;
+    linearSum += lum; linearSquares += lum * lum;
+  }
+  const deviation = Math.sqrt(Math.max(0, squares / count - (sum / count) ** 2));
+  const linearDeviation = Math.sqrt(Math.max(0, linearSquares / count - (linearSum / count) ** 2));
+  const conservative = Math.min(deviation, linearDeviation);
+  if (!Number.isFinite(conservative)) throw new Error('policy image deviation unavailable');
+  return conservative;
+}
+
 // ---------- runner ----------
 
 export class Explorer {
@@ -923,6 +1125,27 @@ export class Explorer {
       this.current = routeAfter;
     }
     this.steps.push(step);
+    // Reuse the existing recorded PID and hierarchy; no additional native input,
+    // logcat, keyboard observation or device query during the ordinary journey.
+    if (name === 'verify term deposit rates') {
+      try {
+        const bytes = readPolicyCapture(path.join(this.out,'ui',slug+'.nodes.json'),2_000_000);
+        this.tdOriginalObservation = {step,pid,sha:createHash('sha256').update(bytes).digest('hex')};
+      } catch { this.tdOriginalObservation = null; }
+    }
+    // Keep exact private PID/capture observations for the known ordinary restart,
+    // its saved-rate verification and final terminal. Reuse the existing PID;
+    // do not change ordinary step bytes, timing, denominator or native inputs.
+    if (['restart with a saved rate', 'verify saved rate after restart', 'restore ordinary mortgage rates'].includes(name)) {
+      this.tdPidCheckpoints ??= new Map();
+      if (this.tdPidCheckpoints.has(name)) this.tdPidCheckpoints.set(name, null);
+      else {
+        try {
+          const bytes = readPolicyCapture(path.join(this.out,'ui',slug+'.nodes.json'),2_000_000);
+          this.tdPidCheckpoints.set(name,{step,pid,sha:createHash('sha256').update(bytes).digest('hex')});
+        } catch { this.tdPidCheckpoints.set(name,null); }
+      }
+    }
     const flag = step.alive ? '' : ' CRASHED';
     console.log(`[${slug}] settle ${step.settleMs}ms${settled.timedOut ? ' (timeout)' : ''} jank ${frames.janky}/${frames.frames}${flag}`);
     if (!step.alive) await this.relaunch();
@@ -988,6 +1211,30 @@ export class Explorer {
     // A same-destination intent may legitimately keep the same hierarchy.
     const until = required.length || forbidden.length
       ? nodes => uiConditions(nodes, required, forbidden).matched : undefined;
+    // Bind only the fixed archive index capture to its actual native profile,
+    // fresh paths and contemporaneous recorded PNG/nodes. No other route changes.
+    if (route === '/archive' && name === 'archived-hsbc-evidence-top-open') {
+      const profile = () => this.size[0] === 720 && this.size[1] === 1600 &&
+        /^Override size: 720x1600$/m.test(sh('wm size', {timeout:5000}).replace(/\r/g,'')) &&
+        /^Override density: 320$/m.test(sh('wm density', {timeout:5000}).replace(/\r/g,''));
+      if (!profile()) throw new Error('archive index requires standard 360dp profile');
+      const n = this.steps.length + 1, slug = stepSlug(n, name);
+      const screenRoot = path.resolve(this.out, 'screens'), uiRoot = path.resolve(this.out, 'ui');
+      if (fs.realpathSync(screenRoot) !== screenRoot || fs.realpathSync(uiRoot) !== uiRoot) throw new Error('noncanonical archive capture root');
+      const pngPath = path.join(screenRoot, slug + '.png'), nodePath = path.join(uiRoot, slug + '.nodes.json');
+      requirePolicyCaptureAbsent(pngPath); requirePolicyCaptureAbsent(nodePath);
+      const rec = await this.record(name, { route, intentMs: t0 - intentStarted, expectedRouteHeader: step.expectedRouteHeader },
+        Number.isFinite(step.settleTimeoutMs) ? step.settleTimeoutMs : undefined, t0, until);
+      if (rec.n !== n || rec.name !== name || rec.slug !== slug || this.steps.at(-1) !== rec ||
+          rec.contrastHierarchy !== 'stable' || !profile()) {
+        rec.error ??= 'archive index capture identity/profile/contrast unverified';
+        return rec;
+      }
+      const png = readPolicyCapture(pngPath, 8 * 1024 * 1024), nodes = readPolicyCapture(nodePath, 2 * 1024 * 1024);
+      rec.archiveIndexCapture = { profile: '720x1600@320', pngSha256: createHash('sha256').update(png).digest('hex'),
+        nodesSha256: createHash('sha256').update(nodes).digest('hex') };
+      return rec;
+    }
     return this.record(name || `open ${route}`, { route, intentMs: t0 - intentStarted, expectedRouteHeader: step.expectedRouteHeader },
       Number.isFinite(step.settleTimeoutMs) ? step.settleTimeoutMs : undefined, t0, until);
   }
@@ -1395,6 +1642,26 @@ export class Explorer {
   }
 
   async run(step, recoveryDevice) {
+    let policyShot;
+    if (Object.hasOwn(step, 'verifyResearchPolicyShot')) {
+      const fields = Object.keys(step).sort().join(',');
+      if (step.verifyResearchPolicyShot !== true || step.session !== true ||
+          step.name !== 'research-policy-path' || step.shot !== 'research-policy-path' ||
+          fields !== 'name,session,shot,then,think,verifyResearchPolicyShot' || step.think !== 1000 ||
+          !step.then || Object.keys(step.then).sort().join(',') !== 'clickable,enabled,label' ||
+          step.then.label !== 'Previous date' || step.then.clickable !== true || step.then.enabled !== true) {
+        throw new Error('invalid migrated policy shot step');
+      }
+      if (this.size[0] !== 720 || this.size[1] !== 1600 ||
+          !/^Override size: 720x1600$/m.test(sh('wm size', {timeout:5000}).replace(/\r/g,'')) ||
+          !/^Override density: 320$/m.test(sh('wm density', {timeout:5000}).replace(/\r/g,''))) {
+        throw new Error('migrated policy shot requires standard 360dp profile');
+      }
+      const n = this.steps.length + 1, slug = stepSlug(n, step.shot);
+      policyShot = {n, slug, ...researchPolicyCapturePaths(this.out, slug)};
+      requirePolicyCaptureAbsent(policyShot.png);
+      requirePolicyCaptureAbsent(policyShot.nodes);
+    }
     this.sessionFlag = Boolean(step.session);
     this.scrollStep = Boolean(step.session && step.scroll && !step.tap && !step.longPress);
     if (step.think) await sleep(step.think);
@@ -1625,6 +1892,7 @@ export class Explorer {
         }
       }
       await this.postconditions(step, rec);
+      this.rememberTdCheckpoint(step,rec);
       return rec;
     }
     if (step.back !== undefined) {
@@ -1668,12 +1936,191 @@ export class Explorer {
     if (step.shot) {
       const rec = await this.record(step.shot, {}, undefined, Date.now(), undefined, { passive: true });
       await this.postconditions(step, rec);
+      if (policyShot) {
+        let flags = [];
+        let failedStage = 'capture_identity';
+        try {
+          if (rec.n !== policyShot.n || rec.name !== 'research-policy-path' || rec.slug !== policyShot.slug ||
+              this.steps.at(-1) !== rec || this.size[0] !== 720 || this.size[1] !== 1600) throw new Error('policy capture identity mismatch');
+          failedStage = 'capture_bytes';
+          const png = readPolicyCapture(policyShot.png, 8 * 1024 * 1024);
+          const rawNodes = readPolicyCapture(policyShot.nodes, 2 * 1024 * 1024);
+          failedStage = 'image_measurement';
+          const sd = researchPolicyImageDeviation(png);
+          failedStage = 'capture_reread';
+          const observedPng = readPolicyCapture(policyShot.png, 8 * 1024 * 1024);
+          if (!png.equals(observedPng) || !rawNodes.equals(readPolicyCapture(policyShot.nodes, 2 * 1024 * 1024))) throw new Error('policy capture changed during measurement');
+          failedStage = 'capture_predicates';
+          flags = researchPolicyShotFlags(rec, JSON.parse(rawNodes), png, sd);
+          rec.researchPolicyShot = { flags, pngSha256: createHash('sha256').update(png).digest('hex'), nodesSha256: createHash('sha256').update(rawNodes).digest('hex'), deviation: sd, deviationMethod: 'min_rec709_luma_luminance' };
+        } catch {
+          flags.push('migrated policy screenshot verification failed');
+          rec.researchPolicyShot = { flags, failedStage };
+        }
+        if (flags.length) rec.error ??= 'Research policy shot gate failed: ' + flags.join('; ');
+      }
       return rec;
     }
     throw new Error(`Unknown step ${JSON.stringify(step)}`);
   }
 
   /** Observe all conditions in the same hierarchy, including recovery from asynchronous updates. */
+
+
+  rememberTdCheckpoint(step,rec) {
+    if (step.name!=='verify term deposit rates' || step.journey!=='Product categories' ||
+        step.scroll!=='down' || (step.times??1)!==1 || (step.scrollFraction??.55)!==.55) return;
+    try {
+      const observation=this.tdOriginalObservation, day=rec.deviceDay;
+      const [initial,tab,primary]=this.steps.slice(-3);
+      if (!observation?.pid || observation.step!==rec || primary!==rec ||
+          initial?.name!=='start category switch' || initial.route!=='/browse?section=Mortgage' ||
+          tab?.name!=='open term deposits' || tab.tapped!=='Term deposits' ||
+          ![initial,tab,rec].every(r=>tdOrdinaryCapture(r,day))) return;
+      const sha=bytes=>createHash('sha256').update(bytes).digest('hex');
+      const snapshots=[initial,tab,rec].map(r=>{
+        const raw=readPolicyCapture(path.join(this.out,'ui',r.slug+'.nodes.json'),2_000_000);
+        return {r,raw,sha:sha(raw)};
+      });
+      if (snapshots[2].sha!==observation.sha) return;
+      const raw=JSON.parse(snapshots[2].raw);
+      const target=tdReacquisitionCard(raw.nodes,raw.size);
+      const marker=tdCoreMarker(this.logAll,day);
+      if (target && marker && JSON.stringify(raw.size)===JSON.stringify(this.size))
+        this.tdPostscriptSeed={day,pid:observation.pid,marker,target,snapshots};
+    } catch { /* no seed; ordinary execution unchanged */ }
+  }
+
+  async reacquireTdPostscript(report) {
+    const seed=this.tdPostscriptSeed;
+    if (!seed || !tdPostscriptEligible(report)) return;
+    const rec=seed.snapshots[2].r, terminal=report.steps.at(-1);
+    if (!tdOrdinaryCapture(terminal,seed.day) || report.freshness.shown!==seed.day) return;
+    const terminalBinding=tdTerminalPidBinding(report,seed,this.tdPidCheckpoints);
+    if (!terminalBinding) return;
+    const terminalPid=terminalBinding.pid;
+    const ui=path.resolve(this.out,'ui'), sha=bytes=>createHash('sha256').update(bytes).digest('hex');
+    let proof, terminalRaw, mutated=false, phase='preflight';
+    const started=Date.now();
+    const remaining=(deadline,max,min=1)=>{
+      const left=Math.min(max,deadline-Date.now());
+      if (left<min) throw new Error('postscript budget exhausted');
+      return left;
+    };
+    const runShell=(cmd,deadline,max=3000)=>sh(cmd,{timeout:remaining(deadline,max)});
+    const binding=(deadline)=>{
+      const pid=runShell(`pidof ${PKG}`,deadline,2000).trim();
+      const day=runShell('date +%F',deadline,2000).trim();
+      remaining(deadline,3000,3000);
+      const keyboard=visibleKeyboardBounds(this.size);
+      const tagged=adb(['logcat','-d','-v','time','ReactNativeJS:V','ReactNative:W','AndroidRuntime:E','*:S'],
+        {timeout:remaining(deadline,3000)});
+      const afterPid=runShell(`pidof ${PKG}`,deadline,2000).trim();
+      return Date.now()<deadline && pid===terminalPid && afterPid===terminalPid && day===seed.day && keyboard===null &&
+        tdCoreMarker(this.logAll+'\n'+tagged,day)===seed.marker && !classifyLog(tagged).errors.length;
+    };
+    const paired=async(deadline,expected=null)=>{
+      if (!binding(deadline)) throw new Error('postscript binding');
+      const first=(await dumpUi(deadline)).nodes;
+      const second=(await dumpUi(deadline)).nodes;
+      if (!first.length || !second.length || !binding(deadline)) throw new Error('postscript observation');
+      const one=Buffer.from(JSON.stringify(rawNodes(first,this.size)));
+      const two=Buffer.from(JSON.stringify(rawNodes(second,this.size)));
+      if (one.length>2_000_000 || !one.equals(two) || (expected && !one.equals(expected)))
+        throw new Error('postscript exact hierarchy mismatch');
+      return {nodes:first,bytes:one,afterSha256:sha(two)};
+    };
+    const save=(part,capture)=>{
+      const file=rec.slug+'.td-postscript-'+part+'.nodes.json';
+      fs.writeFileSync(path.join(ui,file),capture.bytes,{flag:'wx'});
+      return {file,sha256:sha(capture.bytes),afterSha256:capture.afterSha256};
+    };
+    const openMortgage=deadline=>runShell(deepLinkAmStart(SCHEME+'://browse?section=Mortgage'),deadline);
+    try {
+      if (fs.realpathSync(ui)!==ui) return;
+      for (const part of ['setup-1','setup-2','setup-3','attempt-1','attempt-2','restored'])
+        requirePolicyCaptureAbsent(path.join(ui,rec.slug+'.td-postscript-'+part+'.nodes.json'));
+      requirePolicyCaptureAbsent(path.join(ui,rec.slug+'.td-postscript.json'));
+      const reportRaw=readPolicyCapture(path.join(this.out,'report.json'),16_000_000);
+      if (JSON.stringify(JSON.parse(reportRaw))!==JSON.stringify(report)) return;
+      terminalRaw=readPolicyCapture(path.join(ui,terminal.slug+'.nodes.json'),2_000_000);
+      if (sha(terminalRaw)!==terminalBinding.terminal.sha) return;
+      for (const o of [terminalBinding.restart,terminalBinding.verified])
+        if (sha(readPolicyCapture(path.join(ui,o.step.slug+'.nodes.json'),2_000_000))!==o.sha) return;
+      for (const s of seed.snapshots) if (sha(readPolicyCapture(path.join(ui,s.r.slug+'.nodes.json'),2_000_000))!==s.sha) return;
+      const deadline=started+50000;
+      proof={phase:'postscript',status:'not-completed',startedAt:new Date(started).toISOString(),reportSha256:sha(reportRaw),step:rec.slug,
+        marker:seed.marker,primarySha256:seed.snapshots[2].sha,label:seed.target.label,
+        terminal:{slug:terminal.slug,sha256:sha(terminalRaw)},
+        pidBinding:{originalSeedPid:seed.pid,restartPid:terminalBinding.restart.pid,
+          restartStep:terminalBinding.restart.step.slug,restartSha256:terminalBinding.restart.sha,
+          verifiedPid:terminalBinding.verified.pid,verifiedStep:terminalBinding.verified.step.slug,
+          verifiedSha256:terminalBinding.verified.sha,terminalPid,terminalStep:terminal.slug},
+        setup:[],attempts:[],restoration:{status:'not-attempted'}};
+      // Before moving, prove the actual original terminal has not drifted.
+      phase='terminal-anchor';
+      await paired(deadline,terminalRaw);
+      mutated=true;
+      phase='setup-1';
+      openMortgage(deadline);
+      let capture=await paired(deadline,seed.snapshots[0].raw);
+      proof.setup.push({original:seed.snapshots[0].r.slug,...save('setup-1',capture)});
+      const tabs=capture.nodes.filter(n=>n.pkg===PKG && n.enabled && n.clickable && n.desc==='Term deposits' &&
+        n.bounds[0]>=0 && n.bounds[1]>=0 && n.bounds[2]<=this.size[0] && n.bounds[3]<=this.size[1] &&
+        n.bounds[2]>n.bounds[0] && n.bounds[3]>n.bounds[1]);
+      if (tabs.length!==1) throw new Error('postscript exact tab unavailable');
+      phase='setup-2';
+      runShell('input tap '+centre(tabs[0]).join(' '),deadline);
+      capture=await paired(deadline,seed.snapshots[1].raw);
+      proof.setup.push({original:seed.snapshots[1].r.slug,...save('setup-2',capture)});
+      // Exact original swipe formula, already verified default one down gesture.
+      const [w,h]=this.size, x=Math.round(w/2), span=Math.round(h*.55/2), mid=Math.round(h*.55);
+      phase='setup-3';
+      runShell(`input swipe ${x} ${mid+span} ${x} ${mid-span} 300`,deadline);
+      capture=await paired(deadline,seed.snapshots[2].raw);
+      proof.setup.push({original:rec.slug,...save('setup-3',capture)});
+      let shape=seed.target;
+      for (let n=1;n<=2;n++) {
+        if (!binding(deadline)) break;
+        const [l,t,r,b]=shape.viewport;
+        const x=Math.round((l+r)/2), y1=Math.round(t+(b-t)*.70), y2=Math.round(t+(b-t)*.35);
+        phase='attempt-'+n;
+        runShell(`input swipe ${x} ${y1} ${x} ${y2} 300`,deadline);
+        capture=await paired(deadline);
+        shape=tdReacquisitionCard(capture.nodes,this.size,seed.target.label);
+        if (!shape) break;
+        proof.attempts.push({...save('attempt-'+n,capture),full:shape.full===true});
+        if (shape.full || !shape.bottomClipped) break;
+      }
+      if (Date.now()>=deadline) throw new Error('postscript deadline');
+      proof.status='observed';
+    } catch { if (proof) { proof.status='unverified'; proof.failureStage=phase; } }
+    finally {
+      if (proof) proof.observationWallMs=Date.now()-started;
+      if (proof && mutated) {
+        const restoreStarted=Date.now();
+        // Restore via the exact existing terminal route, with a separate bounded
+        // recovery budget. A failed restore never qualifies the supplement.
+        try {
+          const deadline=Date.now()+20000;
+          if (!binding(deadline)) throw new Error('restoration binding');
+          openMortgage(deadline);
+          const restored=await paired(deadline,terminalRaw);
+          const evidence=save('restored',restored);
+          if (Date.now()>=deadline) throw new Error('restoration deadline');
+          proof.restoration={status:'verified',...evidence};
+        } catch { proof.restoration={status:'failed'}; }
+        proof.restoration.wallMs=Date.now()-restoreStarted;
+      }
+      if (proof) {
+        proof.finishedAt=new Date().toISOString();
+        try { fs.writeFileSync(path.join(ui,rec.slug+'.td-postscript.json'),JSON.stringify(proof),{flag:'wx'}); }
+        catch { console.warn('TD supplemental proof unavailable; original ambiguity retained'); }
+        if (proof.restoration.status==='failed') console.warn('TD postscript terminal restoration unverified; original ambiguity retained');
+      }
+    }
+  }
+
   async postconditions(step, rec, since, captureSince = since, destination) {
     if ((!step.then && !step.gone) || rec.error || !rec.alive) return;
     const required = [step.then ?? []].flat();
@@ -1912,6 +2359,8 @@ async function main() {
   }
   const { journeyCoverage, driverErrors, abort } = await executeScript(ex, script);
   const report = ex.finish({ ...meta, journeyCoverage, driverErrors, abort: abort ?? undefined });
+  // All ordinary report bytes and verdict are already final.
+  await ex.reacquireTdPostscript(report);
   const bad = report.steps.filter(s => s.alive === false).length;
   if (driverErrors || abort) process.exitCode = 1;
   console.log(`Done: ${report.steps.length} steps, ${bad} crashes. Report at ${path.join(ex.out, 'report.md')}`);

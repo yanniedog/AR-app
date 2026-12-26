@@ -1,4 +1,5 @@
 import { ROOT } from '../data/taxonomy';
+import { ARCHIVE_ID } from '../data/archive/archivedCdrProductHistory';
 import { EMPTY_FILTERS, filterRows, lenderProductRows, type MortgageRateMetric, type RankMetric } from '../data/selectors';
 import { rowsForProductKey } from '../data/rateRowIndex';
 import { isSuitabilityFilterReady } from '../data/suitabilityGate';
@@ -1163,6 +1164,13 @@ function templatesFor(inputs: DeepAuditDerivedInputs): StepTemplate[] {
     { depth: 1, semanticActionId: 'settings.feature.history-explorer.observe', readiness: ['bank-history', 'bank-insights'], optional: true, ...optionalFeatureSkip },
     { depth: 1, semanticActionId: 'settings.update-status.observe', readiness: ['update-status'], optional: true, ...optionalFeatureSkip },
   ]);
+
+  scenario(templates, 'route.archive-index', {
+    expectedPath: '/archive', expectedSurface: 'archive.index', readiness: ['app', 'local-state'],
+  }, [{ depth: 0, semanticActionId: 'archive.index.open' }]);
+  scenario(templates, 'route.archive-detail', {
+    expectedPath: `/archive/${ARCHIVE_ID}`, expectedSurface: 'archive.detail', readiness: ['app', 'local-state'],
+  }, [{ depth: 0, semanticActionId: 'archive.detail.open' }]);
 
   scenario(templates, 'route.about', {
     expectedPath: '/about', expectedSurface: 'about.overview', readiness: ['app', 'local-state'],

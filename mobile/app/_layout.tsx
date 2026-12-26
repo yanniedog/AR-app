@@ -68,6 +68,7 @@ const ROUTE_TITLES: readonly (readonly [string,UiLabel])[] = [
   ['third-party-notices','Third-party notices'],['research','Trends'],['rba','RBA'],
   ['bank-behaviour','Bank behaviour'],['rba-response','Bank response'],['bank-rates','Bank rates'],['debug-log','Debug log'],
   ['performance-audit','Performance audit'],['+not-found','Screen unavailable'],
+  ['archive/index','Archived observations'],['archive/[key]','Archived observations'],
 ];
 function routeTitle(name:string,path:string) {
   if(name === '(tabs)') return uiLabel(path.includes('watchlist') ? 'Saved':path.includes('market') ? 'Market':'Rates');
@@ -327,6 +328,8 @@ function RootNavigator() {
               <Stack.Screen name="profile" options={{ title: 'Profile', animation: 'fade' }} />
               <Stack.Screen name="settings" options={{ title: 'Settings', animation: 'fade' }} />
               <Stack.Screen name="research" options={{ title: 'Trends', animation: 'fade', freezeOnBlur: false }} />
+              <Stack.Screen name="archive/index" options={{ title: 'Archived observations', animation: 'fade' }} />
+              <Stack.Screen name="archive/[key]" options={{ title: 'Archived observations', animation: 'fade' }} />
               <Stack.Screen name="trends" options={{ headerShown: false }} />
               <Stack.Screen name="about" options={{ title: 'About', animation: 'fade' }} />
               <Stack.Screen

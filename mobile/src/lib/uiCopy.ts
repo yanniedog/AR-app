@@ -536,6 +536,7 @@ export const UI_LABELS = [
   'hour', 'hours', 'minute', 'minutes', 'second',
   'Apple Pay', 'Google Pay', 'Samsung Pay', 'Garmin Pay', 'Fitbit Pay', 'BPAY', 'PayTo', 'Osko', 'Visa Debit card', 'Mastercard Debit card', 'Debit card', 'Credit card', 'SMS', 'Push notifications',
   'Other criterion', 'Other feature', 'None published', 'Bank updated', 'No published restriction', 'Not extracted', 'Overview', 'Fee schedule', 'Eligibility page', 'Official page',
+  'Archived observations', 'Archived CDR observations', 'Archive unavailable', 'Audited period', 'Observed days', 'Run-corroborated', 'HTTP receipt only', 'No source evidence', 'Archived coverage', 'Filled markers: run-corroborated', 'Hollow markers: HTTP receipt only', 'Historical source only', 'Not a current offer', 'Conditional bonus component', 'No source rate tier', 'Daily calculation', 'Monthly application', 'Rates shown separately', 'Fee evidence conflict', 'Source eligibility not verified', 'Chart scale', 'Monthly balance growth required', 'Compare month-end with month-start balance', 'Exclude interest credited that month', 'Source: HSBC public CDR product data',
   'Detail gaps', 'Rendered gaps', 'Raw codes', 'Duplicates', 'Suppressed names', 'Companion channels', 'Channel published', 'Channel absent', 'Browse rates', 'Trends', 'Decreases', 'Big four', 'All banks', 'Search banks', 'Full', 'Show fewer',
 ] as const;
 

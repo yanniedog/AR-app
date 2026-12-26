@@ -76,7 +76,7 @@ function useNow(active: boolean): number {
 }
 
 /** Recovery state when store.status === 'error' (no usable payload). */
-export function DataUnavailableScreen() {
+export function DataUnavailableScreen({ onOpenArchive }: { onOpenArchive?: () => void } = {}) {
   const theme = useTheme();
   const refreshing = useStore((s) => s.refreshing);
   const retrying = useStore((s) => s.retrying);
@@ -157,6 +157,9 @@ export function DataUnavailableScreen() {
           ) : null}
           <Button title="Try again" icon="refresh" variant={updateRequired ? 'secondary' : undefined}
             onPress={() => void retryDataLoad()} loading={busy} disabled={busy} />
+          {!updateRequired && onOpenArchive ? (
+            <Button title="Archived observations" variant="secondary" testID="data-unavailable-open-archive" onPress={onOpenArchive} />
+          ) : null}
         </View>
       </View>
     </Screen>

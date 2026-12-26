@@ -103,3 +103,31 @@ export function shotCaptureFlags(shot, { nodes, size }) {
   }
   return [];
 }
+
+// The dedicated archive shot uses its real route-open capture as the index
+// proof before entering the detail. Keep the existing 20 primary shot slots.
+export function archiveIndexCaptureFlags(capture, png) {
+  if (!capture || !Array.isArray(capture.nodes) || !Array.isArray(capture.size) ||
+      capture.size.length !== 2 || capture.size[0] !== 720 || capture.size[1] !== 1600) {
+    return ['archive index hierarchy profile mismatch'];
+  }
+  if (!Buffer.isBuffer(png) || png.length < 33 || png.readUInt32BE(0) !== 0x89504e47 ||
+      png.readUInt32BE(4) !== 0x0d0a1a0a || png.toString('ascii', 12, 16) !== 'IHDR' ||
+      png.readUInt32BE(16) !== 720 || png.readUInt32BE(20) !== 1600) {
+    return ['archive index PNG profile mismatch'];
+  }
+  const checks = [
+    {visibleText:'Archived CDR observations'},
+    {visibleText:'Historical source only'},
+    {visibleText:'HSBC Bonus Savings Account - AUD'},
+    {visibleText:'Observed days: 25 / 89'},
+    {visibleAction:'Archived observations'},
+  ];
+  const flags = checks.flatMap(check => shotCaptureFlags({name:'archived-hsbc-evidence-top-index', ...check}, capture));
+  const app = appNodes(capture.nodes, PKG);
+  const viewport = [capture.size[0], Math.min(capture.size[1], bottomBarTop(app, capture.size), keyboardTop(capture.nodes, capture.size))];
+  const controls = app.filter(node => node.id === 'archived-cdr-open-detail');
+  if (controls.length !== 1 || !matchesLabel(controls[0], 'Archived observations') || !controls[0].clickable ||
+      !controls[0].enabled || !boundsInside(controls[0], viewport, 1, MIN_TARGET_PX)) flags.push('archive detail control not fully visible');
+  return [...new Set(flags)];
+}

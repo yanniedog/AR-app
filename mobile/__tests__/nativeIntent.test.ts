@@ -1,9 +1,19 @@
 import { sanitizeNativeIntentPath } from '../app/+native-intent';
+import { ARCHIVE_ID } from '../src/data/archive/archivedCdrProductHistory';
 
 describe('native intent boundary', () => {
   it.each(['market', 'tools', 'matches', 'bank-rates', 'categories'])('opens the new %s destination', (route) => {
     expect(sanitizeNativeIntentPath(`arrates://${route}`)).toBe(`/${route}`);
   });
+  it('admits only the exact public archive index and bound immutable detail', () => {
+    expect(sanitizeNativeIntentPath('arrates://archive')).toBe('/archive');
+    expect(sanitizeNativeIntentPath(`arrates://archive/${ARCHIVE_ID}`)).toBe(`/archive/${ARCHIVE_ID}`);
+    expect(sanitizeNativeIntentPath('arrates://archive/../performance-audit')).toBe('/');
+    expect(sanitizeNativeIntentPath('arrates://archive/%252e%252e/debug-log')).toBe('/');
+    expect(sanitizeNativeIntentPath('arrates://archive/unknown')).toBe('/');
+    expect(sanitizeNativeIntentPath('arrates://archive?key=unknown')).toBe('/');
+  });
+
   it('normalizes supported app links to internal routes', () => {
     expect(sanitizeNativeIntentPath('arrates://product/A%7C1?ri=2')).toBe('/product/A%7C1?ri=2');
     expect(sanitizeNativeIntentPath('arrates://product/rate%25special')).toBe('/product/rate%25special');
