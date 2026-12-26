@@ -1,0 +1,203 @@
+[
+ {
+  "label": "Navigate up",
+  "flags": "tap",
+  "at": [
+   56,
+   141
+  ]
+ },
+ {
+  "label": "CLASSIC HOME LOAN VARIABLE 60-80 LVR PI",
+  "at": [
+   318,
+   142
+  ]
+ },
+ {
+  "label": "Share",
+  "flags": "tap",
+  "at": [
+   540,
+   141
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   640,
+   141
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   795
+  ]
+ },
+ {
+  "label": "Market mean · 7.83%",
+  "at": [
+   360,
+   207
+  ]
+ },
+ {
+  "label": "RBA cash rate · 4.85%",
+  "at": [
+   360,
+   236
+  ]
+ },
+ {
+  "label": "Product rate",
+  "at": [
+   165,
+   292
+  ]
+ },
+ {
+  "label": "Market rate range",
+  "at": [
+   430,
+   292
+  ]
+ },
+ {
+  "label": "Market median",
+  "at": [
+   181,
+   356
+  ]
+ },
+ {
+  "label": "Market mean",
+  "at": [
+   436,
+   356
+  ]
+ },
+ {
+  "label": "RBA cash rate",
+  "at": [
+   175,
+   420
+  ]
+ },
+ {
+  "label": "Leading advertised 6.79% · All tiers",
+  "at": [
+   360,
+   472
+  ]
+ },
+ {
+  "label": "Show Terms",
+  "flags": "tap",
+  "at": [
+   360,
+   701
+  ]
+ },
+ {
+  "label": "Terms",
+  "at": [
+   328,
+   701
+  ]
+ },
+ {
+  "label": "Show Source criteria",
+  "flags": "tap",
+  "at": [
+   360,
+   942
+  ]
+ },
+ {
+  "label": "Source criteria",
+  "at": [
+   328,
+   942
+  ]
+ },
+ {
+  "label": "Show Source evidence",
+  "flags": "tap",
+  "at": [
+   360,
+   1183
+  ]
+ },
+ {
+  "label": "Source evidence",
+  "at": [
+   328,
+   1183
+  ]
+ },
+ {
+  "label": "Save all rates",
+  "flags": "tap",
+  "at": [
+   360,
+   1360
+  ]
+ },
+ {
+  "label": "Save all rates",
+  "at": [
+   387,
+   1373
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap,sel",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "sel",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]
