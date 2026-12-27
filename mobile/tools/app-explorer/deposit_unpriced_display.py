@@ -91,19 +91,85 @@ def unpriced_confirmation(nodes, total):
     return buttons[0] if len(buttons) == 1 else None
 
 
+def unpriced_frame_state(nodes):
+    """Small diagnostic projection, independent of confirmation acceptance."""
+    controls = [n for n in nodes if n.get('visible-to-user') != 'false'
+                and n.get('clickable') == 'true' and n.get('enabled') == 'true']
+    availability = {}
+    for text in ('Listed rate', 'No listed rate'):
+        availability[text] = [{'selected': n.get('selected'), 'bounds': rect(n)}
+                              for n in controls if label(n) == text]
+    footer = []
+    for n in controls:
+        match = re.fullmatch(r'Show ([\d,]+) (Rate|rates|Product|products)', label(n))
+        if match:
+            footer.append({'count': int(match[1].replace(',', '')), 'noun': match[2].lower(),
+                           'bounds': rect(n)})
+    listed, unlisted = availability['Listed rate'], availability['No listed rate']
+    selection = 'unknown'
+    if len(listed) == len(unlisted) == 1:
+        if listed[0]['selected'] == 'true' and unlisted[0]['selected'] == 'false':
+            selection = 'listed'
+        elif listed[0]['selected'] == 'false' and unlisted[0]['selected'] == 'true':
+            selection = 'unlisted'
+    return {'selection': selection, 'availability': availability, 'footer': footer}
+
+
+def write_unpriced_trace(out, toggle, total, start, deadline, elapsed, button, snapshot):
+    """Derive compact diagnostics only after the original gate and XML output."""
+    tap_start, tap_complete, pending, frames = snapshot
+    cutoff = min(deadline, start + elapsed)
+    events = []
+    def event(kind, stamp, **fields):
+        if stamp is not None and stamp <= cutoff:
+            events.append({'event': kind, 'elapsed': round(stamp - start, 6), **fields})
+    event('tap-start', tap_start)
+    event('tap-complete', tap_complete)
+    last_state = last_sha = None
+    for began, completed, xml in frames:
+        event('hierarchy-start', began)
+        if completed > cutoff:
+            continue
+        nodes = [n.attrib for n in ET.fromstring(xml).iter('node') if n.get('package') == PACKAGE]
+        state = unpriced_frame_state(nodes)
+        event('hierarchy-complete', completed, state=state)
+        last_state, last_sha = state, hashlib.sha256(xml).hexdigest()
+    event('hierarchy-start', pending)
+    diagnostic = {
+        'firstAttempt': 'matched' if button is not None and elapsed <= 10 else 'failed',
+        'budgetSeconds': 10, 'elapsedSeconds': elapsed, 'expectedProducts': total,
+        'targetBounds': rect(toggle), 'targetSelected': toggle.get('selected'),
+        'events': events, 'lastCompletedState': last_state,
+        'lastCompletedHierarchySha256': last_sha,
+    }
+    (out / 'first-unpriced-confirmation-trace.json').write_text(json.dumps(diagnostic), encoding='utf-8')
+
+
 def select_unpriced(out, toggle, total):
     """Bound the whole interaction, including a stalled Android hierarchy read."""
     start = time.monotonic()
     deadline = start + 10
     result = Future()
     latest = b''
+    # One writer, immutable bounded references only. Reading this tuple never
+    # waits for the observer. No parsing, projection, locks or I/O on the gate.
+    snapshot = (None, None, None, ())
 
     def observe():
-        nonlocal latest
+        nonlocal latest, snapshot
         try:
+            tap_start = time.monotonic()
+            snapshot = (tap_start, None, None, ())
             tap(toggle)
+            tap_complete = time.monotonic()
+            snapshot = (tap_start, tap_complete, None, ())
             while time.monotonic() < deadline:
+                began = time.monotonic()
+                snapshot = (tap_start, tap_complete, began, snapshot[3])
                 latest, nodes = hierarchy()
+                completed = time.monotonic()
+                snapshot = (tap_start, tap_complete, None,
+                            (*snapshot[3][-23:], (began, completed, latest)))
                 button = unpriced_confirmation(nodes, total)
                 if button:
                     result.set_result(button)
@@ -121,13 +187,21 @@ def select_unpriced(out, toggle, total):
     except TimeoutError:
         button = None
     elapsed = time.monotonic() - start
-    if button is None or elapsed > 10:
-        (out / 'verified-unpriced-count-timeout.xml').write_bytes(latest)
-        raise ValueError('Unpriced confirmation did not render within 10 seconds')
-    (out / 'verified-unpriced-count.xml').write_bytes(latest)
-    (out / 'confirmation-timing.json').write_text(json.dumps({'seconds': elapsed}), encoding='utf-8')
-    return button
-
+    frozen = snapshot
+    try:
+        if button is None or elapsed > 10:
+            (out / 'verified-unpriced-count-timeout.xml').write_bytes(latest)
+            raise ValueError('Unpriced confirmation did not render within 10 seconds')
+        (out / 'verified-unpriced-count.xml').write_bytes(latest)
+        (out / 'confirmation-timing.json').write_text(json.dumps({'seconds': elapsed}), encoding='utf-8')
+        return button
+    finally:
+        # The immutable view cannot incorporate later daemon updates. A
+        # completed frame past the cutoff is omitted, never backdated.
+        try:
+            write_unpriced_trace(out, toggle, total, start, deadline, elapsed, button, frozen)
+        except Exception:
+            pass  # Best-effort diagnostic cannot change gate acceptance.
 
 def check_rows(nodes, expected):
     rows = {}
