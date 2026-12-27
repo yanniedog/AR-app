@@ -120,7 +120,7 @@ export function archiveIndexCaptureFlags(capture, png) {
     {visibleText:'Archived CDR observations'},
     {visibleText:'Historical source only'},
     {visibleText:'HSBC Bonus Savings Account - AUD'},
-    {visibleText:'Observed days: 25 / 89'},
+    {visibleText:'Observed days: 27 / 89'},
     {visibleAction:'Archived observations'},
   ];
   const flags = checks.flatMap(check => shotCaptureFlags({name:'archived-hsbc-evidence-top-index', ...check}, capture));
