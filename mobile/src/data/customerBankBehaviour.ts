@@ -1,7 +1,14 @@
-import type { SectionKey } from '../types';
+import type { ProductDetail, RateRow, SectionKey } from '../types';
+import { visibleAccountRows } from './format';
 import type { BankBehaviour } from './bankBehaviourRanking';
 
 export type BehaviourDirection = 'hike' | 'cut';
+
+/** Current verified catalogue matches, never evidence of historic eligibility. */
+export function currentBehaviourMatchCount(rows: RateRow[], includeNonStandard: boolean,
+  details: Record<string, ProductDetail> | null | undefined, evidenceReady: boolean): number | null {
+  return evidenceReady ? new Set(visibleAccountRows(rows, includeNonStandard, details).map(row => row.product_key)).size : null;
+}
 
 /** The helpful RBA direction differs for borrowers and depositors. */
 export function helpfulBehaviourDirection(section: SectionKey): BehaviourDirection {
@@ -62,7 +69,7 @@ export function customerBehaviourPlot(panel: BehaviourPanel, width: number) {
 
 export function selectBehaviourPlotPoint(plot: ReturnType<typeof customerBehaviourPlot>, x: number, y: number, selected: string | null) {
   const hits = plot.points.map(point => ({ point, distance: Math.hypot(point.x - x, point.y - y) }))
-    .filter(hit => hit.distance <= 23).sort((a, b) => a.distance - b.distance);
+    .filter(hit => hit.distance <= 24).sort((a, b) => a.distance - b.distance);
   if (!hits.length) return selected;
   const rows = hits[0].point.rows;
   const at = rows.findIndex(row => row.provider === selected);

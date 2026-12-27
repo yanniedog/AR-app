@@ -14,7 +14,7 @@ import { BehaviourFacts } from './BankBehaviour';
 
 export function BankBehaviourComparison({ rows, providerCount, section, direction, status }: {
   rows: readonly BankBehaviour[]; providerCount: number; section: SectionKey;
-  direction: BehaviourDirection; status: 'loading' | 'ready' | 'unavailable' | 'empty';
+  direction: BehaviourDirection; status: 'loading' | 'ready' | 'unavailable' | 'requirements';
 }) {
   const theme = useTheme();
   const panel = useMemo(() => buildCustomerBehaviourPanel(rows, providerCount, section, direction), [rows, providerCount, section, direction]);
@@ -33,7 +33,7 @@ export function BankBehaviourComparison({ rows, providerCount, section, directio
       <AppText weight="700" variant="h3" accessibilityRole="header">{heading}</AppText>
       <AppText weight="600" variant="small" color={colour}>{uiLabel(panel.helpful ? 'Favourable' : 'Adverse')}</AppText>
     </View>
-    {status !== 'ready' ? <AppText variant="small" color="textMuted">{uiLabel(status === 'loading' ? 'Loading' : status === 'empty' ? 'No matching products' : 'Observations unavailable')}</AppText> :
+    {status !== 'ready' ? <AppText variant="small" color="textMuted">{uiLabel(status === 'loading' ? 'Loading' : status === 'requirements' ? 'Saved match unverified' : 'Observations unavailable')}</AppText> :
       rows.length === 0 ? <View><AppText variant="small" color="textMuted">{uiLabel('Insufficient history')}</AppText><AppText variant="small" color="textMuted">{uiJoin('Coverage', ' ', uiCount(0), ' ', 'of', ' ', uiCount(providerCount))}</AppText></View> : <>
         <AppText variant="small" color="textMuted">{uiJoin(panel.through ? 'Decision in progress' : '28-day window', ' · ', uiCount(panel.eligibleDates.length), ' ', 'Decisions')}</AppText>
         <AppText variant="small" color="textMuted">{uiJoin(uiDate(panel.eligibleDates[0]), panel.eligibleDates.length > 1 ? uiJoin(' · ', uiDate(panel.eligibleDates[panel.eligibleDates.length - 1])) : null, panel.through ? uiJoin(' · ', 'Through', ' ', uiDate(panel.through)) : null)}</AppText>
@@ -44,7 +44,7 @@ export function BankBehaviourComparison({ rows, providerCount, section, directio
             <AppText variant="tiny" color="success" weight="700">{uiJoin('More', ' ', 'Favourable')}</AppText>
           </View>
           <AppText variant="tiny" color="textMuted">{uiJoin('Pass-through', ' · ', 'Timing')}</AppText>
-          <View onLayout={event => setWidth(event.nativeEvent.layout.width)}
+          <View testID={'bank-behaviour-plot:' + direction} collapsable={false} onLayout={event => setWidth(event.nativeEvent.layout.width)}
             accessible accessibilityRole="image" accessibilityLabel={uiJoin(heading, ' · ', 'Lenders', ' ', uiCount(panel.comparable.length), ' · ', 'Timing unknown', ' ', uiCount(panel.untimed))}
             style={{ height: 185, width: '100%' }}>
             {plot ? <Svg width={width} height={185} {...DECORATIVE_SVG_ACCESSIBILITY_PROPS}
@@ -74,20 +74,20 @@ export function BankBehaviourComparison({ rows, providerCount, section, directio
           </View>
           <AppText variant="tiny" color="textMuted">{uiJoin('Timing unknown', ' ', uiCount(panel.untimed), ' · ', 'Full pass-through', ' ', uiChartPercent(100))}</AppText>
         </>}
-        {selectedRow ? <View style={{ borderTopWidth: 1, borderColor: theme.colors.border, paddingTop: 8 }} accessibilityLiveRegion="polite">
+        {selectedRow ? <View testID={'bank-behaviour-facts:' + direction} collapsable={false} style={{ borderTopWidth: 1, borderColor: theme.colors.border, paddingTop: 8 }} accessibilityLiveRegion="polite">
           <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'space-between' }}>
-            <AppText variant="h3" weight="700" style={{ flexShrink: 1 }}>{uiProviderName(selectedRow)}</AppText>
-            <Button variant="secondary" title={uiLabel('Clear selection')} onPress={() => setSelected(null)} />
+            <AppText testID={'bank-behaviour-selected:' + direction} variant="h3" weight="700" style={{ flexShrink: 1 }}>{uiProviderName(selectedRow)}</AppText>
+            <Button testID={'bank-behaviour-clear:' + direction} variant="secondary" title={uiLabel('Clear selection')} onPress={() => setSelected(null)} />
           </View>
           {selectedCluster && selectedCluster.rows.length > 1 ? <Button variant="secondary" title={uiJoin('Next bank', ' · ', uiCount(selectedCluster.rows.length), ' ', 'Lenders')} onPress={() => setSelected(current => selectedCluster.rows[(selectedCluster.rows.findIndex(row => row.provider === current) + 1) % selectedCluster.rows.length].provider)} /> : null}
           <BehaviourFacts row={selectedRow} section={section} direction={direction} />
           {!panel.comparable.includes(selectedRow) && <AppText variant="small" color="textMuted">{uiLabel('Limited')}</AppText>}
         </View> : null}
-        <Button variant="secondary" title={uiJoin(expanded ? 'Hide' : 'Show', ' ', 'Lenders')} accessibilityState={{ expanded }} onPress={() => setExpanded(value => !value)} />
+        <Button testID={'bank-behaviour-lenders:' + direction} variant="secondary" title={uiJoin(expanded ? 'Hide' : 'Show', ' ', 'Lenders')} accessibilityState={{ expanded }} onPress={() => setExpanded(value => !value)} />
         {expanded ? <View style={{ gap: 2 }}>
-          {lenderRows.map(row => <Pressable key={row.provider} accessibilityRole="button" accessibilityState={{ selected: row.provider === selected }}
+          {lenderRows.map(row => <Pressable key={row.provider} testID={'bank-behaviour-lender:' + direction + ':' + encodeURIComponent(row.provider)} accessibilityRole="button" accessibilityState={{ selected: row.provider === selected }}
             onPress={() => { setSelected(row.provider); setExpanded(false); }}
-            style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 8, borderBottomWidth: 1, borderColor: theme.colors.border }}>
+            style={{ minHeight: 48, minWidth: 48, justifyContent: 'center', paddingHorizontal: 8, borderBottomWidth: 1, borderColor: theme.colors.border }}>
             <AppText>{uiProviderName(row)}</AppText>
           </Pressable>)}
         </View> : null}

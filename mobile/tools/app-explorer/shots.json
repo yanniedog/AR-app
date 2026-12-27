@@ -89,7 +89,7 @@
     "name": "bank-behaviour",
     "open": "/bank-behaviour",
     "scroll": 0,
-    "why": "Labelled bank behaviour cards: name with #rank of total, Time to move, Passed on, Decisions followed; shared latest RBA decision and 28-day window in the header; All products / Matching products scope."
+    "why": "Customer-oriented charts: Home loans, Savings and Term deposits, helpful/adverse direction, eligible decision dates, coverage and unknown timing. Tap a point and expand a lender; verify provider, time to move, pass-through, decisions and exact source confirmation without opening a website. Check 48 dp lender rows and product-detail scope; saved requirements show current matches only and historical match unverified, not a chart of assumed eligible offers."
   },
   {
     "name": "settings",

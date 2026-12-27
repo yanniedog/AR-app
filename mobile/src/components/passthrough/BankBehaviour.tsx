@@ -3,24 +3,33 @@ import { View } from 'react-native';
 import type { SectionKey } from '../../types';
 import { filterBankInsightsForSuitability } from '../../data/bankInsights';
 import { getSuitabilityAllowed, isSuitabilityFilterReady } from '../../data/suitabilityGate';
+import { hasMandatoryRequirements } from '../../data/eligibilityGate';
+import { verifiedCatalogueDetails } from '../../data/detailsCatalogue';
 import { useSuitabilityRevision } from '../../hooks/useSuitabilityRevision';
 import { useStore } from '../../data/store';
 import { bankBehaviourForSection, type BankBehaviour } from '../../data/bankBehaviourRanking';
-import { customerBehaviourAmount, helpfulBehaviourDirection, type BehaviourDirection } from '../../data/customerBankBehaviour';
+import { currentBehaviourMatchCount, customerBehaviourAmount, helpfulBehaviourDirection, type BehaviourDirection } from '../../data/customerBankBehaviour';
 import { uiCount, uiDate, uiJoin, uiLabel, uiNumber, uiSectionName, type UiText } from '../../lib/uiCopy';
 import { BankCutAnnouncements } from './BankCutAnnouncements';
 import { AppText, Badge, Card } from '../ui';
 
-export function useBankBehaviour(section: SectionKey, scope: 'bank' | 'matching' = 'bank') {
+export function useBankBehaviour(section: SectionKey) {
   const raw = useStore(s => s.bankInsights);
   const core = useStore(s => s.core);
   const integrity = useStore(s => s.coreIntegrity);
-  const includeNonStandard = useStore(s => scope === 'bank' || s.prefs.includeNonStandard);
-  const details = useStore(s => s.details?.products);
+  const preference = useStore(s => s.prefs.includeNonStandard);
+  const detailsPayload = useStore(s => s.details);
+  const manifest = useStore(s => s.manifest);
   const ensureDetails = useStore(s => s.ensureDetails);
   const revision = useSuitabilityRevision();
-  const payload = useMemo(() => filterBankInsightsForSuitability(raw, core, includeNonStandard, details, revision, integrity),
-    [raw, core, includeNonStandard, details, revision, integrity]);
+  const requirements = hasMandatoryRequirements();
+  // Bank behaviour is broad advertised-rate evidence, not a matched historical
+  // offer catalogue. With a mandatory profile, only current matches can be
+  // counted; the historical provider aggregate cannot establish eligibility.
+  const includeNonStandard = !requirements || preference;
+  const details = verifiedCatalogueDetails(core, integrity, manifest, detailsPayload)?.products;
+  const payload = useMemo(() => requirements ? null : filterBankInsightsForSuitability(raw, core, true, details, revision, integrity),
+    [raw, core, requirements, details, revision, integrity]);
   const ready = isSuitabilityFilterReady(includeNonStandard);
   useEffect(() => {
     if (core && !ready) void ensureDetails({ force: true });
@@ -32,26 +41,31 @@ export function useBankBehaviour(section: SectionKey, scope: 'bank' | 'matching'
   const ensureCalendar = useStore(s => s.ensureRbaCalendar);
   const error = useStore(s => s.bankInsightsError || s.rbaCalendarError);
   useEffect(() => {
-    if (date) { void ensureHistory(); void ensureCalendar(); }
-  }, [date, ensureCalendar, ensureHistory]);
+    if (date && !requirements) { void ensureHistory(); void ensureCalendar(); }
+  }, [date, requirements, ensureCalendar, ensureHistory]);
   return useMemo(() => {
     const unavailable = Boolean(error || (raw && date && raw.run_date !== date));
     const usable = !unavailable && ready && raw && date && calendar && calendarCurrent;
-    // The source filter returns null for an explicitly empty suitability allowlist.
-    // Keep that distinct from a missing/unverified projection (never a 0/0 claim).
-    const noMatches = Boolean(usable && !payload && getSuitabilityAllowed()?.size === 0);
+    if (requirements) {
+      const current = core && manifest && integrity?.core === core &&
+        integrity.coreSha256 === manifest.files.core.sha256 && integrity.runDate === core.run_date && core.run_date === manifest.run_date;
+      const evidenceReady = current && ready && (includeNonStandard || getSuitabilityAllowed() !== null || details != null);
+      const currentMatches = core ? currentBehaviourMatchCount(core.sections[section].rates, includeNonStandard, details, Boolean(evidenceReady)) : null;
+      return { status: 'requirements' as const, requirements, currentMatches, hike: [], cut: [], providerCount: 0 };
+    }
     return {
-      status: noMatches ? 'empty' as const : unavailable || (usable && !payload) ? 'unavailable' as const : usable ? 'ready' as const : 'loading' as const,
+      status: unavailable || (usable && !payload) ? 'unavailable' as const : usable ? 'ready' as const : 'loading' as const,
+      requirements, currentMatches: null,
       ...(usable && payload ? bankBehaviourForSection(payload, calendar, section) : { hike: [], cut: [] }),
       providerCount: usable && payload ? Object.values(payload.banks).filter(sections => sections[section] != null).length : 0,
     };
-  }, [raw, ready, payload, calendar, calendarCurrent, date, section, error, revision]);
+  }, [raw, core, manifest, integrity, ready, payload, calendar, calendarCurrent, date, section, error, revision, requirements, includeNonStandard, details]);
 }
 
 
 
-export function bankBehaviourScopeLabel(section: SectionKey): UiText {
-  return uiJoin('Advertised rates', ' · ', 'After saved requirements', section === 'TD' ? uiJoin(' · ', 'New accounts', ' / ', 'Rollovers') : null);
+export function bankBehaviourScopeLabel(section: SectionKey, requirements: boolean): UiText {
+  return uiJoin('Advertised rates', ' · ', requirements ? 'Saved match unverified' : uiJoin('All published rates', ' · ', 'Eligibility unverified'), section === 'TD' ? uiJoin(' · ', 'New accounts', ' / ', 'Rollovers') : null);
 }
 
 export function behaviourDelay(row: Pick<BankBehaviour, 'days' | 'responses'>): UiText {
@@ -103,7 +117,7 @@ export function ProductBankBehaviour({ section, provider, product, rateType }: {
   const helpful = helpfulBehaviourDirection(section);
   return <Card variant="outlined" style={{ gap: 12, marginBottom: 16 }}>
     <AppText variant="h3" accessibilityRole="header">{uiLabel('Bank behaviour')}</AppText>
-    <AppText variant="small" color="textMuted">{uiJoin(uiSectionName(section), ' · ', bankBehaviourScopeLabel(section))}</AppText>
+    <AppText variant="small" color="textMuted">{uiJoin(uiSectionName(section), ' · ', bankBehaviourScopeLabel(section, model.requirements))}</AppText>
     {([helpful, helpful === 'hike' ? 'cut' : 'hike'] as const).map(direction => {
       const rows = model[direction];
       const row = rows.find(r => r.provider === provider);
@@ -111,9 +125,9 @@ export function ProductBankBehaviour({ section, provider, product, rateType }: {
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
           <AppText variant="small" weight="700">{uiLabel(direction === 'hike' ? 'RBA rises' : 'RBA cuts')}</AppText>
         </View>
-        {row ? <BehaviourFacts row={row} section={section} direction={direction} /> : <AppText variant="small" color="textMuted">{uiLabel(model.status === 'loading' ? 'Loading' : model.status === 'unavailable' ? 'Observations unavailable' : model.status === 'empty' ? 'No matching products' : 'Insufficient history')}</AppText>}
+        {row ? <BehaviourFacts row={row} section={section} direction={direction} /> : <AppText variant="small" color="textMuted">{uiLabel(model.status === 'loading' ? 'Loading' : model.status === 'unavailable' ? 'Observations unavailable' : model.status === 'requirements' ? 'Saved match unverified' : 'Insufficient history')}</AppText>}
       </View>;
     })}
-    <BankCutAnnouncements section={section} provider={provider} product={product} rateType={rateType} />
+    {!model.requirements ? <BankCutAnnouncements section={section} provider={provider} product={product} rateType={rateType} /> : null}
   </Card>;
 }
