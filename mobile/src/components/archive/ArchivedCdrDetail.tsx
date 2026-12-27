@@ -131,7 +131,6 @@ export function ArchivedCdrDetail({ entry }: { entry: ArchivedBrowseProduct }) {
           <AppText color="textMuted">{uiLabel('Exclude interest credited that month')}</AppText>
         </View>:null}
       </View>)}
-      <AppText color="textMuted">{uiLabel('Rates shown separately')}</AppText>
     </Card>
     <Card variant="outlined" style={{gap:8}}>
       <AppText weight="700">{uiLabel('Material terms')}</AppText>
