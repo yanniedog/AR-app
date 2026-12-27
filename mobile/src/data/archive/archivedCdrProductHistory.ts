@@ -5,7 +5,7 @@ import snapshot from './archivedCdrProductHistory.snapshot.json';
 /** Separate, source-specific observation archive. Never a RateRow, current offer,
  * market statistic, cohort, alert, published history, quote or eligibility proof.
  * This private review candidate has no publication authority. */
-export const ARCHIVED_CDR_SNAPSHOT_SHA = '20702bf9fa41f2b6af8ceb0d81af8e260749671aa02d7be30ecb19787f0cef52';
+export const ARCHIVED_CDR_SNAPSHOT_SHA = 'cf258e0824a4f1688ad7e63dd6297bc419a2de01ade5c7fecfff2a9b54a5c846';
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const RATE = /^\d{1,3}(?:\.\d{1,8})?$/;
 const DAY = 86400000;
@@ -70,7 +70,7 @@ export type ArchiveCoverage = {
   start: string; end: string; totalDays: number; observedDays: number;
   runDays: number; httpDays: number; runPoints: number; httpPoints: number;
   missingDays: number; missingRanges: { start: string; end: string }[];
-  runRange: { start: string; end: string }; httpRange: { start: string; end: string };
+  runRanges: { start: string; end: string }[]; httpRange: { start: string; end: string };
 };
 export type ArchivedBrowseProduct = { archiveId: string; name: string; product: ArchivedCdrProduct; coverage: ArchiveCoverage };
 const dateString = (day: number) => new Date(day * DAY).toISOString().slice(0,10);
@@ -80,7 +80,7 @@ function coverageForProduct(p: ArchivedCdrProduct): ArchiveCoverage | null {
   let runPoints = 0, httpPoints = 0;
   if (p.series.length !== 2 || p.series[0].kind !== 'base' || p.series[1].kind !== 'conditional_bonus') return null;
   for (const s of p.series) {
-    if (s.points.length !== 25) return null;
+    if (s.points.length !== 27) return null;
     for (const pt of s.points) {
       const day = archivedCdrDay(pt.date)!;
       if (day < start || day > end || (days.has(day) && days.get(day) !== pt.evidence)) return null;
@@ -88,11 +88,12 @@ function coverageForProduct(p: ArchivedCdrProduct): ArchiveCoverage | null {
       if (pt.evidence==='run_corroborated') runPoints++; else httpPoints++;
     }
   }
-  if (days.size!==25 || runPoints!==44 || httpPoints!==6) return null;
+  if (days.size!==27 || runPoints!==48 || httpPoints!==6) return null;
   const runDays=[...days].filter(([,e])=>e==='run_corroborated').map(([d])=>d).sort((a,b)=>a-b);
   const httpDays=[...days].filter(([,e])=>e==='direct_http_only').map(([d])=>d).sort((a,b)=>a-b);
-  if (runDays.length!==22 || httpDays.length!==3 ||
-      runDays.some((d,i)=>d!==archivedCdrDay('2026-04-01')!+i) ||
+  const expectedRunDays=[archivedCdrDay('2026-03-05')!,archivedCdrDay('2026-03-07')!,...Array.from({length:22},(_,i)=>archivedCdrDay('2026-04-01')!+i)];
+  if (runDays.length!==24 || httpDays.length!==3 ||
+      runDays.some((d,i)=>d!==expectedRunDays[i]) ||
       httpDays.some((d,i)=>d!==archivedCdrDay('2026-03-29')!+i)) return null;
   const missingRanges: ArchiveCoverage['missingRanges']=[];
   let missingStart: number | null=null;
@@ -102,7 +103,12 @@ function coverageForProduct(p: ArchivedCdrProduct): ArchiveCoverage | null {
   }
   return {start:WINDOW_START,end:WINDOW_END,totalDays:end-start+1,observedDays:days.size,
     runDays:runDays.length,httpDays:httpDays.length,runPoints,httpPoints,missingDays:end-start+1-days.size,
-    missingRanges,runRange:{start:dateString(runDays[0]),end:dateString(runDays.at(-1)!)},
+    missingRanges,runRanges:runDays.reduce<ArchiveCoverage['runRanges']>((ranges,day)=>{
+      const last=ranges.at(-1);
+      if(last && day===archivedCdrDay(last.end)!+1) last.end=dateString(day);
+      else ranges.push({start:dateString(day),end:dateString(day)});
+      return ranges;
+    },[]),
     httpRange:{start:dateString(httpDays[0]),end:dateString(httpDays.at(-1)!)}};
 }
 let verified: readonly ArchivedBrowseProduct[] | null | undefined;

@@ -23,22 +23,22 @@ export function archiveCoverageGeometry(entry: ArchivedBrowseProduct) {
     x:ARCHIVE_PLOT_LEFT+(archivedCdrDay(range.start)!-start)*dayWidth,
     width:(archivedCdrDay(range.end)!-archivedCdrDay(range.start)!+1)*dayWidth,
   });
-  return {dayWidth,run:lane(c.runRange),http:lane(c.httpRange)};
+  return {dayWidth,run:c.runRanges.map(lane),http:lane(c.httpRange)};
 }
 
 // Separate evidence panels share the y scale; each x domain is its explicitly
 // labelled observed interval. Raw HTTP-only markers are never line endpoints.
-export function archiveEvidencePanelGeometry(entry: ArchivedBrowseProduct, evidence: ArchivedCdrPoint['evidence']) {
-  const p=entry.product,c=entry.coverage;
-  const range=evidence==='run_corroborated'?c.runRange:c.httpRange;
+export function archiveEvidencePanelGeometry(entry: ArchivedBrowseProduct, evidence: ArchivedCdrPoint['evidence'], range: {start:string;end:string}) {
+  const p=entry.product;
   const start=archivedCdrDay(range.start)!,end=archivedCdrDay(range.end)!;
-  const x=(date:string)=>ARCHIVE_PLOT_LEFT+ARCHIVE_PLOT_WIDTH*(archivedCdrDay(date)!-start)/(end-start);
+  const x=(date:string)=>start===end?ARCHIVE_PLOT_LEFT+ARCHIVE_PLOT_WIDTH/2:ARCHIVE_PLOT_LEFT+ARCHIVE_PLOT_WIDTH*(archivedCdrDay(date)!-start)/(end-start);
+  const inRange=(point:ArchivedCdrPoint)=>point.date>=range.start&&point.date<=range.end;
   const maxRate=Math.max(1,Math.ceil(Math.max(...p.series.flatMap(s=>s.points.map(pt=>Number(pt.ratePercent))))));
   const y=(rate:string)=>128-Number(rate)/maxRate*116;
   const series=p.series.map(s=>({
     kind:s.kind,
-    markers:s.points.filter(pt=>pt.evidence===evidence).map(pt=>({date:pt.date,ratePercent:pt.ratePercent,evidence:pt.evidence,x:x(pt.date),y:y(pt.ratePercent)})),
-    edges:evidence==='run_corroborated'?runBackedArchiveSegments(s.points).flatMap(segment=>segment.slice(1).map((pt,j)=>({
+    markers:s.points.filter(pt=>pt.evidence===evidence&&inRange(pt)).map(pt=>({date:pt.date,ratePercent:pt.ratePercent,evidence:pt.evidence,x:x(pt.date),y:y(pt.ratePercent)})),
+    edges:evidence==='run_corroborated'?runBackedArchiveSegments(s.points.filter(inRange)).flatMap(segment=>segment.slice(1).map((pt,j)=>({
       from:segment[j].date,to:pt.date,x1:x(segment[j].date),x2:x(pt.date),y1:y(segment[j].ratePercent),y2:y(pt.ratePercent),
     }))):[],
   }));
@@ -55,7 +55,7 @@ function ArchiveCoverageTimeline({entry}:{entry:ArchivedBrowseProduct}) {
     <AppText color="textMuted" variant="small">{uiLabel('Run-corroborated')}</AppText>
     <Svg width="100%" height={20} viewBox="0 0 300 20" accessible={false}>
       <Line x1={20} x2={280} y1={10} y2={10} stroke={theme.colors.border} strokeWidth={1}/>
-      <Rect x={g.run.x} y={5} width={g.run.width} height={10} fill={theme.colors.primary}/>
+      {g.run.map(lane=><Rect key={lane.x} x={lane.x} y={5} width={lane.width} height={10} fill={theme.colors.primary}/>)}
     </Svg>
     <AppText color="textMuted" variant="small">{uiLabel('HTTP receipt only')}</AppText>
     <Svg width="100%" height={20} viewBox="0 0 300 20" accessible={false}>
@@ -65,10 +65,10 @@ function ArchiveCoverageTimeline({entry}:{entry:ArchivedBrowseProduct}) {
   </View>;
 }
 
-function ArchiveEvidencePanel({entry,evidence}:{entry:ArchivedBrowseProduct;evidence:ArchivedCdrPoint['evidence']}) {
-  const theme=useTheme(),g=archiveEvidencePanelGeometry(entry,evidence);
+function ArchiveEvidencePanel({entry,evidence,range}:{entry:ArchivedBrowseProduct;evidence:ArchivedCdrPoint['evidence'];range:{start:string;end:string}}) {
+  const theme=useTheme(),g=archiveEvidencePanelGeometry(entry,evidence,range);
   const colour=(kind:string)=>kind==='base'?theme.colors.primary:theme.colors.warning;
-  return <View style={{gap:4}} testID={evidence==='run_corroborated'?'archive-run-panel':'archive-http-panel'}>
+  return <View style={{gap:4}} testID={evidence==='run_corroborated'?(range.start===range.end?'archive-run-panel-'+range.start:'archive-run-panel'):'archive-http-panel'}>
     <AppText weight="700">{uiLabel(statusLabel(evidence))}</AppText>
     <AppText color="textMuted" variant="small">{period(g.range)}</AppText>
     <AppText color="textMuted" variant="small">{uiLabel(evidence==='run_corroborated'?'Filled markers: run-corroborated':'Hollow markers: HTTP receipt only')}</AppText>
@@ -94,7 +94,7 @@ export function ArchiveCoverageFacts({ entry }: { entry: ArchivedBrowseProduct }
     <AppText color="textMuted">{uiJoin('Audited period',': ',period(c))}</AppText>
     <AppText>{uiJoin('Observed days',': ',uiCount(c.observedDays),' / ',uiCount(c.totalDays))}</AppText>
     <AppText>{uiJoin('Run-corroborated',': ',uiCount(c.runPoints),' ','Observations',' · ',uiCount(c.runDays),' ','Days')}</AppText>
-    <AppText color="textMuted">{period(c.runRange)}</AppText>
+    {c.runRanges.map(r=><AppText key={r.start} color="textMuted">{period(r)}</AppText>)}
     <AppText>{uiJoin('HTTP receipt only',': ',uiCount(c.httpPoints),' ','Observations',' · ',uiCount(c.httpDays),' ','Days')}</AppText>
     <AppText color="textMuted">{period(c.httpRange)}</AppText>
     <AppText>{uiJoin('No source evidence',': ',uiCount(c.missingDays),' ','Days')}</AppText>
@@ -115,8 +115,8 @@ export function ArchivedCdrDetail({ entry }: { entry: ArchivedBrowseProduct }) {
     </Card>
     <Card variant="outlined" style={{gap:12}}>
       <AppText weight="700">{uiLabel('Archived CDR observations')}</AppText>
-      <ArchiveEvidencePanel entry={entry} evidence="run_corroborated"/>
-      <ArchiveEvidencePanel entry={entry} evidence="direct_http_only"/>
+      {entry.coverage.runRanges.map(range=><ArchiveEvidencePanel key={range.start} entry={entry} evidence="run_corroborated" range={range}/>)}
+      <ArchiveEvidencePanel entry={entry} evidence="direct_http_only" range={entry.coverage.httpRange}/>
       {p.series.map(s=><View key={s.kind} style={{gap:6}}>
         <AppText weight="700" style={{color:colour(s.kind)}}>{uiLabel(componentLabel(s.kind))}</AppText>
         {archiveRateSpans(s.points).map(span=><View key={span.start} style={{gap:2}}>
