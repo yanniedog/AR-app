@@ -2,10 +2,11 @@ import React, { useEffect, useMemo } from 'react';
 import { View } from 'react-native';
 import type { SectionKey } from '../../types';
 import { filterBankInsightsForSuitability } from '../../data/bankInsights';
-import { isSuitabilityFilterReady } from '../../data/suitabilityGate';
+import { getSuitabilityAllowed, isSuitabilityFilterReady } from '../../data/suitabilityGate';
 import { useSuitabilityRevision } from '../../hooks/useSuitabilityRevision';
 import { useStore } from '../../data/store';
 import { bankBehaviourForSection, type BankBehaviour } from '../../data/bankBehaviourRanking';
+import { customerBehaviourAmount, helpfulBehaviourDirection, type BehaviourDirection } from '../../data/customerBankBehaviour';
 import { uiCount, uiDate, uiJoin, uiLabel, uiNumber, uiSectionName, type UiText } from '../../lib/uiCopy';
 import { BankCutAnnouncements } from './BankCutAnnouncements';
 import { AppText, Badge, Card } from '../ui';
@@ -36,16 +37,22 @@ export function useBankBehaviour(section: SectionKey, scope: 'bank' | 'matching'
   return useMemo(() => {
     const unavailable = Boolean(error || (raw && date && raw.run_date !== date));
     const usable = !unavailable && ready && raw && date && calendar && calendarCurrent;
+    // The source filter returns null for an explicitly empty suitability allowlist.
+    // Keep that distinct from a missing/unverified projection (never a 0/0 claim).
+    const noMatches = Boolean(usable && !payload && getSuitabilityAllowed()?.size === 0);
     return {
-      status: unavailable ? 'unavailable' as const : usable ? 'ready' as const : 'loading' as const,
+      status: noMatches ? 'empty' as const : unavailable || (usable && !payload) ? 'unavailable' as const : usable ? 'ready' as const : 'loading' as const,
       ...(usable && payload ? bankBehaviourForSection(payload, calendar, section) : { hike: [], cut: [] }),
+      providerCount: usable && payload ? Object.values(payload.banks).filter(sections => sections[section] != null).length : 0,
     };
-  }, [raw, ready, payload, calendar, calendarCurrent, date, section, error]);
+  }, [raw, ready, payload, calendar, calendarCurrent, date, section, error, revision]);
 }
 
-type Tone = 'muted' | 'warning' | 'danger' | 'primary';
-const amountTone = (amount: BankBehaviour['amount']): Tone =>
-  amount === 'Full' || amount === 'Near full' ? 'primary' : amount === 'Above full' ? 'warning' : amount === 'Opposite direction' ? 'danger' : 'muted';
+
+
+export function bankBehaviourScopeLabel(section: SectionKey): UiText {
+  return uiJoin('Advertised rates', ' · ', 'After saved requirements', section === 'TD' ? uiJoin(' · ', 'New accounts', ' / ', 'Rollovers') : null);
+}
 
 export function behaviourDelay(row: Pick<BankBehaviour, 'days' | 'responses'>): UiText {
   if (row.days === null) return uiLabel(row.responses === 0 ? 'No sustained move' : 'Mixed');
@@ -66,16 +73,21 @@ function Fact({ label, children }: { label: UiText; children: React.ReactElement
 }
 
 /** sharedDecision: the list header already states the latest decision and observation window. */
-export function BehaviourFacts({ row, sharedDecision }: { row: BankBehaviour; sharedDecision?: string }) {
+export function BehaviourFacts({ row, sharedDecision, section, direction }: { row: BankBehaviour; sharedDecision?: string; section: SectionKey; direction: BehaviourDirection }) {
+  const benefit = customerBehaviourAmount(section, direction, row.percent);
+  const delay = row.percent > 0 || row.responses === 0 ? behaviourDelay(row) : uiLabel('Timing unknown');
   return <View>
     <Fact label={uiLabel('Time to move')}>
-      <AppText weight="700" color={row.days === 0 ? 'primary' : row.days === null ? 'textMuted' : 'text'}>{behaviourDelay(row)}</AppText>
+      <AppText weight="700" color={row.days === null || row.percent <= 0 ? 'textMuted' : 'text'}>{delay}</AppText>
     </Fact>
     <Fact label={uiLabel(row.observedThrough ? 'Passed on so far' : 'Passed on')}>
-      <Badge tone={amountTone(row.amount)} label={uiJoin(uiNumber(row.percent), '%', ' · ', row.amount)} />
+      <Badge tone={benefit > 0 ? 'success' : benefit < 0 ? 'danger' : 'muted'} label={uiJoin(uiNumber(row.percent), '%', ' · ', row.amount)} />
     </Fact>
     <Fact label={uiLabel('Decisions followed')}>
       <AppText variant="small" weight="600">{uiJoin(uiCount(row.responses), ' ', 'of', ' ', uiCount(row.decisions))}</AppText>
+    </Fact>
+    <Fact label={uiLabel('Coverage')}>
+      <AppText variant="small" weight="600">{uiJoin(uiCount(row.decisions), ' ', 'of', ' ', uiCount(row.eligibleDecisionDates.length))}</AppText>
     </Fact>
     {row.latestDecision && row.latestDecision !== sharedDecision ? <Fact label={uiLabel('Latest RBA decision')}>
       <AppText variant="small" weight="600">{uiDate(row.latestDecision)}</AppText>
@@ -88,19 +100,18 @@ export function BehaviourFacts({ row, sharedDecision }: { row: BankBehaviour; sh
 
 export function ProductBankBehaviour({ section, provider, product, rateType }: { section: SectionKey; provider: string; product?: string; rateType?: string | null }) {
   const model = useBankBehaviour(section);
+  const helpful = helpfulBehaviourDirection(section);
   return <Card variant="outlined" style={{ gap: 12, marginBottom: 16 }}>
     <AppText variant="h3" accessibilityRole="header">{uiLabel('Bank behaviour')}</AppText>
-    <AppText variant="small" color="textMuted">{uiJoin(uiSectionName(section), ' · ', 'All products')}</AppText>
-    {(['hike', 'cut'] as const).map(direction => {
+    <AppText variant="small" color="textMuted">{uiJoin(uiSectionName(section), ' · ', bankBehaviourScopeLabel(section))}</AppText>
+    {([helpful, helpful === 'hike' ? 'cut' : 'hike'] as const).map(direction => {
       const rows = model[direction];
       const row = rows.find(r => r.provider === provider);
-      const ranked = rows.filter(r => r.rank != null).length;
       return <View key={direction} style={{ gap: 2 }}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
           <AppText variant="small" weight="700">{uiLabel(direction === 'hike' ? 'RBA rises' : 'RBA cuts')}</AppText>
-          {row?.rank != null ? <AppText variant="small" color="textMuted">{uiJoin('#', uiCount(row.rank), ' ', 'of', ' ', uiCount(ranked))}</AppText> : null}
         </View>
-        {row ? <BehaviourFacts row={row} /> : <AppText variant="small" color="textMuted">{uiLabel(model.status === 'loading' ? 'Loading' : model.status === 'unavailable' ? 'Observations unavailable' : 'Insufficient history')}</AppText>}
+        {row ? <BehaviourFacts row={row} section={section} direction={direction} /> : <AppText variant="small" color="textMuted">{uiLabel(model.status === 'loading' ? 'Loading' : model.status === 'unavailable' ? 'Observations unavailable' : model.status === 'empty' ? 'No matching products' : 'Insufficient history')}</AppText>}
       </View>;
     })}
     <BankCutAnnouncements section={section} provider={provider} product={product} rateType={rateType} />
