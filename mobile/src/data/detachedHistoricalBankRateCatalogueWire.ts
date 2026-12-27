@@ -90,13 +90,19 @@ export function validateLegacyHistoricalCatalogueDescriptor(manifest: Manifest, 
 }
 
 /** Inner gzip content is independently authenticated by the registered codec. */
-export function validateDetachedHistoricalCatalogueEnvelope(value: unknown, manifest: Manifest): CompressedCatalogue | null {
+export function validateDetachedHistoricalCatalogueEnvelope(value: unknown, manifest: Manifest,
+  checkBoundCapacity?: (archive: CompressedCatalogue) => void): CompressedCatalogue | null {
   if (!record(value) || !keys(value, ['schema_version', 'run_date', 'core_sha256', 'catalogue']) || value.schema_version !== 1 ||
       value.run_date !== manifest.run_date || value.core_sha256 !== manifest.files?.core?.sha256 || !sha(value.core_sha256)) return null;
   const archive = value.catalogue;
   if (!record(archive) || !keys(archive, ['sha256', 'bytes', 'gzip_base64']) || !sha(archive.sha256) ||
-      !Number.isSafeInteger(archive.bytes) || (archive.bytes as number) <= 0 || (archive.bytes as number) > INNER_DECODED ||
-      typeof archive.gzip_base64 !== 'string' || !archive.gzip_base64.length || archive.gzip_base64.length % 4 ||
-      archive.gzip_base64.length > Math.ceil(INNER_COMPRESSED / 3) * 4) return null;
-  return archive as unknown as CompressedCatalogue;
+      !Number.isSafeInteger(archive.bytes) || (archive.bytes as number) <= 0 ||
+      typeof archive.gzip_base64 !== 'string' || !archive.gzip_base64.length || archive.gzip_base64.length % 4) return null;
+  const bound = archive as unknown as CompressedCatalogue;
+  // Only after exact envelope/core binding and structural checks, allow the
+  // ready consumer's narrower typed processing cap to reject before a generic
+  // null would hide it. Legacy callers keep the existing wire limits.
+  checkBoundCapacity?.(bound);
+  if (bound.bytes > INNER_DECODED || bound.gzip_base64.length > Math.ceil(INNER_COMPRESSED / 3) * 4) return null;
+  return bound;
 }

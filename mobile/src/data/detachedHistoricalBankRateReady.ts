@@ -4,7 +4,7 @@ import type { Manifest, ManifestFile } from '../types';
 import { validateReadyHistoricalDescriptor } from './detachedHistoricalBankRateCatalogueWire';
 import { createDetachedHistoryLoader } from './detachedHistoricalHistoryLoader';
 import { validateAcceptedHistoricalBankRateReady as validateHistoricalBankRateReadyForApp } from './historicalBankRateReadyAcceptance';
-import { decodeReadyHistoryArchive } from './historicalBankRateReadyRetention';
+import { captureReadyArchiveCapacityGuard, decodeReadyHistoryArchive } from './historicalBankRateReadyRetention';
 import type { HistoricalBankRateReady } from './historicalBankRateReadyWire';
 
 const DETACHED_HISTORY_MAX_COMPRESSED = 1024 * 1024;
@@ -17,9 +17,12 @@ const loadDetachedReady = createDetachedHistoryLoader<ManifestFile, HistoricalBa
   maxDecodedBytes: DETACHED_HISTORY_MAX_DECODED,
   hasDescriptor: manifest => manifest.bank_rate_history_ready !== undefined,
   resolveDescriptor: manifest => validateReadyHistoricalDescriptor(manifest, PAYLOAD_REPO),
+  // The loader captures the actual authenticated inner envelope before decode
+  // and rechecks its two numeric dimensions for cached/in-flight consumers.
+  captureInnerCapacity: captureReadyArchiveCapacityGuard,
   decodeInner: async ({ inner, runDate, checkpoint, isCurrent, stage, work }) => {
-    if (inner.bytes > 4 * 1024 * 1024) throw new Error('Prepared history exceeds processing byte budget');
     if (!isCurrent()) return null;
+
     work.stage('Opening prepared chart data');
     stage('inner decode begin');
     const decoded = await decodeReadyHistoryArchive(inner, { yieldControl: checkpoint });

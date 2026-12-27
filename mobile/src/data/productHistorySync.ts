@@ -8,6 +8,7 @@ import { normalizeTimelineDates } from './bankHistoryTransform';
 import { assertHistoricalIdentitiesAdvance, historicalRevisionHighWater, historicalSourceIdentity, normalizeHistoryIdentities } from './historyIdentity';
 import { bestRatesForCore, productKeysForCore, buildProductHistoryFromRatesAsync, type ProductHistoryPayload } from './productHistoryModel';
 import { historicalCatalogueSelection, preparedReadySources, type PreparedHistoricalBankRateCatalogue } from './historicalBankRateCatalogue';
+import { assertHistoryDateCapacity, assertHistoryReceiptCapacity, assertProductHistoryCapacity, HistoryCapacityError, ProductHistoryBudget } from './historyCapacity';
 import { productCatalogueDates, productCatalogueIndex, productCatalogueIndexConflicts, productRatesFromHistoricalCatalogue, readyProductHistoryIdentity } from './productHistoryCatalogue';
 import {
   createDatedFetchCircuit,
@@ -32,7 +33,7 @@ export interface SyncProductHistoryOpts {
   allowNetwork?: boolean;
   /** Override circuit trip threshold (tests). */
   circuitLimit?: number;
-  /** Successful dated cores between durable checkpoints. Defaults to five. */
+  /** Legacy callers may request a warm-up cadence; publication waits for full capacity validation. */
   checkpointEvery?: number;
   /** Publish a usable recent-history checkpoint while older dates keep warming. */
   onCheckpoint?: (
@@ -65,6 +66,8 @@ export async function syncProductHistoryFromDailyPayloads(
 ): Promise<ProductHistoryPayload> {
   const targetRunDate = String(opts.targetRunDate || '').slice(0, 10);
   if (!targetRunDate) throw new Error('syncProductHistoryFromDailyPayloads: missing targetRunDate');
+  // Do this before any refresh or checkpoint, including the identity fast path.
+  assertProductHistoryCapacity(opts.existing);
   const preparedSources = opts.catalogue ? preparedReadySources(opts.catalogue) : null;
   const preparedOnly = opts.preparedOnly === true || preparedSources !== null;
   const preparedDates = new Set(preparedSources?.flatMap(input => [...input.acceptedDates]) ??
@@ -81,6 +84,7 @@ export async function syncProductHistoryFromDailyPayloads(
   if (networkAvailable) {
     try { candidateIndex = await fetchDatesIndexJson(); }
     catch (err) {
+      if (err instanceof HistoryCapacityError) throw err;
       networkAvailable = false;
       debugLog.warn('productHistory', `dates index unavailable; using verified cache receipt: ${String((err as Error)?.message ?? err)}`);
     }
@@ -96,6 +100,7 @@ export async function syncProductHistoryFromDailyPayloads(
     selectedIndex = candidateIndex;
     indexedDates = candidateDates;
   } catch (err) {
+    if (err instanceof HistoryCapacityError) throw err;
     publicIndexRejected = !!candidateIndex;
     debugLog.warn(
       'productHistory',
@@ -110,6 +115,10 @@ export async function syncProductHistoryFromDailyPayloads(
     targetRunDate,
   ]);
 
+  assertHistoryDateCapacity(wantedDates);
+  // A retained rollback barrier is independent of the chart axis. Reserve
+  // capacity for every selected date before the first progressive checkpoint.
+  assertHistoryReceiptCapacity(Object.keys(revisionHighWater), wantedDates);
   const sameDerivation = opts.existing?.derivation_version === HISTORY_DERIVATION_VERSION;
   const publications = !preparedOnly && selectedIndex && networkAvailable ? await resolveLegacyPublications(selectedIndex, indexedDates.filter(d => d !== targetRunDate), opts.isCurrent) : new Map();
   const selectedIdentity = (date: string): string | undefined => {
@@ -165,16 +174,18 @@ export async function syncProductHistoryFromDailyPayloads(
   ) {
     return opts.existing;
   }
-  const keys = productKeysForCore(opts.currentCore);
+  const budget = new ProductHistoryBudget(wantedDates.length);
+  for (const key of Object.keys(opts.existing?.products ?? {})) budget.reserveKey(key);
+  const keys = productKeysForCore(opts.currentCore, budget);
   const bestByDate = opts.catalogue && (selectedIndex || preparedDates.size) && toFetch.length
-    ? await productRatesFromHistoricalCatalogue(opts.catalogue, selectedIndex ?? null, toFetch, opts.isCurrent)
+    ? await productRatesFromHistoricalCatalogue(opts.catalogue, selectedIndex ?? null, toFetch, opts.isCurrent, undefined, budget)
     : new Map<string, Map<string, number>>();
   const packedDates = bestByDate.size;
   for (const day of bestByDate.keys()) sourceIdentities[day] = selectedIdentity(day)!;
   toFetch = toFetch.filter(day => !bestByDate.has(day));
   // Today's exact installed rows always win, independently of a catalogue's
   // embedded current point or a subsequently published index correction.
-  bestByDate.set(targetRunDate, bestRatesForCore(opts.currentCore, keys));
+  bestByDate.set(targetRunDate, bestRatesForCore(opts.currentCore, keys, budget));
   // The installed core may precede a newly selected revision for today. Its hash
   // remains authoritative; do not label it with an unacquired index head.
   if (opts.coreSha) sourceIdentities[targetRunDate] = `core:${opts.coreSha}`;
@@ -192,13 +203,11 @@ export async function syncProductHistoryFromDailyPayloads(
   // #endregion
 
   const isCurrent = opts.isCurrent ?? (() => true);
-  const checkpointEvery = Math.max(1, Math.floor(opts.checkpointEvery ?? 5));
   let fetchedOk = 0;
   let attempted = 0;
   let lastRunDate: string | null = null;
   let circuitOpen = false;
   let superseded = false;
-  let terminalCheckpointPublished = false;
 
   const buildAvailable = async (): Promise<ProductHistoryPayload> => {
     // An empty authoritative map clears stale rates on failed/unselected dates,
@@ -216,6 +225,7 @@ export async function syncProductHistoryFromDailyPayloads(
     built.source_identities = normalizeHistoryIdentities(sourceIdentities, wantedDates);
     built.date_status = historyDateStatuses(wantedDates, built.source_identities);
     built.revision_high_water = historicalRevisionHighWater(revisionHighWater, sourceIdentities);
+    assertProductHistoryCapacity(built);
     if (!Object.keys(built.products).length) {
       throw new Error('product history sync produced no series');
     }
@@ -262,8 +272,9 @@ export async function syncProductHistoryFromDailyPayloads(
           superseded = true;
           break;
         }
-        datedRates = bestRatesForCore(datedCore, productKeysForCore(datedCore));
+        datedRates = bestRatesForCore(datedCore, productKeysForCore(datedCore, budget), budget);
       } catch (err) {
+        if (err instanceof HistoryCapacityError) throw err;
         circuit.failure();
         debugLog.warn(
           'productHistory',
@@ -287,12 +298,8 @@ export async function syncProductHistoryFromDailyPayloads(
       // Yield after every dated core so tab presses stay responsive during
       // the one-time ~60-day warm (production logs showed multi-minute JS stalls).
       await yieldToUi();
-      if (fetchedOk % checkpointEvery === 0) {
-        const isLastAttempt = fetchIndex === toFetch.length - 1;
-        const published = await publishCheckpoint(isLastAttempt);
-        terminalCheckpointPublished = !!published && isLastAttempt;
-        if (superseded) break;
-      }
+      // A later edition may introduce new keys. No partial durable replacement
+      // until the complete bounded acquisition is accepted.
       // #region agent log
       if (fetchedOk === 1 || fetchedOk % 10 === 0 || fetchedOk === toFetch.length) {
         debugLog.debug(
@@ -311,7 +318,7 @@ export async function syncProductHistoryFromDailyPayloads(
       'productHistory',
       `sync superseded run_date=${targetRunDate} ok=${fetchedOk}/${toFetch.length}`,
     );
-  } else if (!terminalCheckpointPublished) {
+  } else {
     await publishCheckpoint(true, built);
   }
   debugLog.info(

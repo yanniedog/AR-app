@@ -53,6 +53,7 @@ import { samePayloadIdentity } from './payloadRevision';
 import { waitForBankRateHistoryPreparation } from './storeBankRateHistory';
 import { cachedHistoricalBankRateCatalogue } from './historicalBankRateCatalogueStore';
 import { parseHistoryDatesIndex } from './historyDatesIndex';
+import { HistoryCapacityError } from './historyCapacity';
 import { createMissingPublicPayloadRecovery } from './missingPublicPayloadRecovery';
 import { stagedSpreadFor } from './stagedOptionalAssets';
 
@@ -986,7 +987,22 @@ export function createEnsureActions(set: StoreSet, get: StoreGet) {
           return;
         }
         const coreSha = manifest?.files.core.sha256 ?? '';
-        const cached = productHistory ?? normalizeProductHistoryPayload(await cache.readProductHistory());
+        const startingRequest = productHistorySyncState.request;
+        let cached: ProductHistoryPayload | null;
+        try {
+          cached = productHistory ?? normalizeProductHistoryPayload(await cache.readProductHistory());
+        } catch (err) {
+          const latest = get();
+          const msg = String((err as Error)?.message ?? err);
+          debugLog.warn('store', `ensureProductHistory retained cache unavailable: ${msg}`);
+          if (latest.source === 'remote' && latest.core === core && latest.manifest === manifest &&
+              latest.productHistory === productHistory && productHistorySyncState.request === startingRequest) {
+            // An over-capacity cache is not a missing cache. Do not overwrite it
+            // or erase the in-memory checkpoint with a weaker history.
+            set({ productHistoryError: msg });
+          }
+          return;
+        }
         const current = get();
         const manifestStillCurrent = () => {
           const latest = get().manifest;
@@ -1049,12 +1065,14 @@ export function createEnsureActions(set: StoreSet, get: StoreGet) {
           };
           await waitForBankRateHistoryPreparation(get);
           if (!revisionIsCurrent()) return;
-          const meta = await cache.readMeta?.().catch(() => null) ?? null;
+          const meta = await cache.readMeta?.(true).catch(error => {
+            if (error instanceof HistoryCapacityError) throw error; return null;
+          }) ?? null;
           if (!revisionIsCurrent()) return;
           const fallbackIndex = manifest && meta?.source === 'remote' && meta.coreSha === coreSha &&
             meta.manifest.files?.core?.sha256 === coreSha &&
             meta.manifest.files?.details?.sha256 === manifest.files.details.sha256 && samePayloadIdentity(meta.manifest, manifest)
-            ? parseHistoryDatesIndex(meta.historyDatesIndex, manifest) : null;
+            ? parseHistoryDatesIndex(meta.historyDatesIndex, manifest, true) : null;
           const synced = await syncProductHistoryFromDailyPayloads({
             targetRunDate: core.run_date,
             currentCore: core,
@@ -1091,7 +1109,8 @@ export function createEnsureActions(set: StoreSet, get: StoreGet) {
           debugLog.warn('store', `ensureProductHistory failed: ${msg}`);
           logDegradation('warn', 'store.ensureFailed', { fn: 'ensureProductHistory', error: msg });
           if (!revisionIsCurrent()) return;
-          set({ productHistory: lastPublished, productHistoryError: msg });
+          if (err instanceof HistoryCapacityError) set({ productHistoryError: msg });
+          else set({ productHistory: lastPublished, productHistoryError: msg });
         }
       })();
       productHistorySyncState.inFlightCoreSha = currentCoreSha;

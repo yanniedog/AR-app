@@ -1,7 +1,9 @@
 import * as snapshot from './historicalBankRateReady.snapshot.json';
 import { parseDatesIndex } from './datesIndex';
+import { HistoryCapacityError } from './historyCapacity';
+import { assertReadyHistoryCapacity } from './historicalBankRateReadyAcceptance';
 import { type CatalogueCodecOptions } from './historicalBankRateCatalogueCompression';
-import { decodeReadyHistoryArchive } from './historicalBankRateReadyRetention';
+import { assertReadyArchiveEnvelopeCapacity, decodeReadyHistoryArchive } from './historicalBankRateReadyRetention';
 import type { HistoricalBankRateReady } from './historicalBankRateReadyWire';
 
 export const bundledHistoricalReadyBinding = {
@@ -13,7 +15,12 @@ let decoding: Promise<HistoricalBankRateReady | null> | undefined;
 
 /** Build-time classified fallback. This module never imports the raw catalogue. */
 export function getBundledHistoricalBankRateReady(options: CatalogueCodecOptions = {}): Promise<HistoricalBankRateReady | null> {
-  if (decoded !== undefined) return Promise.resolve(decoded);
+  // Verify the original immutable archive on cold, warm and in-flight paths.
+  try { assertReadyArchiveEnvelopeCapacity(snapshot); } catch (error) { return Promise.reject(error); }
+  if (decoded !== undefined) {
+    try { assertReadyHistoryCapacity(decoded); } catch (error) { return Promise.reject(error); }
+    return Promise.resolve(decoded);
+  }
   if (decoding) return decoding;
   decoding = (async () => {
     const yieldControl = options.yieldControl ?? (() => {
@@ -23,8 +30,8 @@ export function getBundledHistoricalBankRateReady(options: CatalogueCodecOptions
     const value = await decodeReadyHistoryArchive(snapshot, { ...options, yieldControl });
     // Native decode/checkpoint failures are transient. A failed owner must not
     // poison this process-wide immutable fallback for every subsequent core.
-    if (value) decoded = value;
+    if (value) { assertReadyArchiveEnvelopeCapacity(snapshot); decoded = value; }
     return value;
-  })().catch(() => null).finally(() => { decoding = undefined; });
+  })().catch(error => { if (error instanceof HistoryCapacityError) throw error; return null; }).finally(() => { decoding = undefined; });
   return decoding;
 }

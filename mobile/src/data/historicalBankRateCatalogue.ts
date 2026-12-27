@@ -8,9 +8,10 @@ import { featureEvidenceMatches, featureEvidenceScope } from './productFactsCore
 import { bankRateScope, snapshotBankRates, type BankRateScope, type BankRateSnapshot, type RateSummary } from './bankRateOverview';
 import { HISTORICAL_CATALOGUE_LIMITS, validateHistoricalBankRateCatalogue, validateHistoricalBankRateCatalogueAsync, type HistoricalBankRateCatalogue, type HistoricalCatalogueTier } from './historicalBankRateCatalogueWire';
 import { isValidCalendarDate } from '../lib/calendarDate';
+import { assertCapacityCount, HistoryCapacityError } from './historyCapacity';
 import { payableMortgageSpans, payableReadyHistory } from './historicalLoadingCorrections';
 import { historicalReadySnapshots, type ReadyHistorySource } from './historicalBankRateReady';
-import { validateAcceptedHistoricalBankRateReady as validateHistoricalBankRateReadyForApp } from './historicalBankRateReadyAcceptance';
+import { assertReadyHistoryCapacity, validateAcceptedHistoricalBankRateReady as validateHistoricalBankRateReadyForApp } from './historicalBankRateReadyAcceptance';
 import type { HistoricalBankRateReady } from './historicalBankRateReadyWire';
 import type { DatesIndex } from './datesIndex';
 
@@ -39,7 +40,7 @@ interface PreparedState {
 /** Ready inputs have already completed producer classification. Date ownership
  * is explicit, so a newer source cannot accidentally double-count a baseline. */
 export function prepareHistoricalBankRateReadySources(inputs: readonly ReadyHistorySource[]): PreparedHistoricalBankRateCatalogue | null {
-  if (!inputs.length || inputs.some(input => !validateHistoricalBankRateReadyForApp(input.ready))) return null;
+  if (!inputs.length || inputs.some(input => !validateHistoricalBankRateReadyForApp(input.ready, true))) return null;
   const sources: HistoricalBankRateCatalogue['sources'] = {}, unavailable: Record<string, string> = {};
   const selected = new Set<string>();
   const ready: ReadyHistorySource[] = [];
@@ -55,7 +56,7 @@ export function prepareHistoricalBankRateReadySources(inputs: readonly ReadyHist
     ready.push({ ready: input.ready, acceptedDates: [...input.acceptedDates] });
   }
   const length = (Date.parse(last) - Date.parse(first)) / 86_400_000 + 1;
-  if (length > HISTORICAL_CATALOGUE_LIMITS.days) return null;
+  assertCapacityCount(length, HISTORICAL_CATALOGUE_LIMITS.days, 'prepared ready calendar');
   const run_dates = Array.from({ length }, (_, index) => new Date(Date.parse(first) + index * 86_400_000).toISOString().slice(0, 10));
   for (const day of run_dates) if (!selected.has(day)) unavailable[day] = inputs.map(input => input.ready.unavailable_dates[day]).find(Boolean) ?? 'No accepted historical source';
   const catalogue: HistoricalBankRateCatalogue = { schema_version: 2, run_dates, sources, unavailable_dates: unavailable,
@@ -70,6 +71,10 @@ export function prepareHistoricalBankRateReadySources(inputs: readonly ReadyHist
 }
 const readyPrepared = new WeakMap<HistoricalBankRateReady, Map<string, PreparedHistoricalBankRateCatalogue>>();
 export function prepareHistoricalBankRateReady(ready: HistoricalBankRateReady, acceptedDates: readonly string[] = Object.keys(ready.sources).filter(day => !Object.hasOwn(ready.unavailable_dates, day))): PreparedHistoricalBankRateCatalogue | null {
+  // A prepared identity cannot hide a newly detected capacity failure.
+  assertReadyHistoryCapacity(ready);
+  assertCapacityCount(ready.run_dates.length, HISTORICAL_CATALOGUE_LIMITS.days, 'prepared ready calendar');
+  assertCapacityCount(acceptedDates.length, HISTORICAL_CATALOGUE_LIMITS.days, 'prepared ready selected dates');
   const key = JSON.stringify(acceptedDates), cache = readyPrepared.get(ready) ?? new Map<string, PreparedHistoricalBankRateCatalogue>();
   if (cache.has(key)) return cache.get(key)!;
   const result = prepareHistoricalBankRateReadySources([{ ready, acceptedDates }]);
@@ -107,7 +112,7 @@ export function selectHistoricalCatalogueDates(primary: PreparedHistoricalBankRa
   if (cached?.fallback === fallback && cached.dates === key) return cached.prepared;
   const calendar = [...primary.catalogue.run_dates, ...(fallback?.catalogue.run_dates ?? []), ...(index?.dates ?? [])].sort();
   const first = calendar[0], last = calendar.at(-1)!;
-  if ((Date.parse(last) - Date.parse(first!)) / 86_400_000 >= HISTORICAL_CATALOGUE_LIMITS.days) throw new Error('History calendar exceeds budget');
+  if ((Date.parse(last) - Date.parse(first!)) / 86_400_000 >= HISTORICAL_CATALOGUE_LIMITS.days) throw new HistoryCapacityError('selected history calendar');
   const result = Object.freeze({ ...primary });
   states.set(result, { ...state, selection: { dates: new Set(dates), fallback, index, conflicts: new Set(conflicts) },
     snapshots: new Map(), current: new WeakMap(), pendingSnapshots: new Map(), scopes: new WeakMap() });
