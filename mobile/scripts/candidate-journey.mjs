@@ -82,10 +82,10 @@ export const journey = [
     scrollUntilVisible: { desc: 'Show Recorded criteria', cls: 'Button', clickable: true, enabled: true, minHeightPx: 48, pkg },
     scrollFraction: 0.3 },
   // One additional downward gesture is allowed only from the newly observed
-  // near-bottom anchor, when neither the heading nor history marker is visible.
+  // near-bottom anchor or its newly observed bottom-clipped heading, never past the history marker.
   { name: 'Pinned TD detail bank behaviour', nudgeDownFromVisible: {
       anchor: { desc: 'Show Recorded criteria', cls: 'Button', clickable: true, enabled: true, minHeightPx: 48, pkg },
-      target: { label: 'Bank behaviour' }, stopAt: { label: 'Published product history' },
+      target: { label: 'Bank behaviour' }, stopAt: { label: 'Published product history' }, continueClippedTarget: true,
     }, scrollFraction: 0.3,
     then: [{ label: 'Bank behaviour' }, { contains: 'New accounts / Rollovers' }, { contains: 'Eligibility unverified' }, 'RBA rises', 'Time to move',
       'No sustained move', '0% · No material change'], thenTimeoutMs: 15000 },

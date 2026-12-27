@@ -669,14 +669,26 @@ export function passiveFullAnchorEvidence(nodes, size, anchor) {
   return { anchor: anchors[0], bounds, viewport };
 }
 
+// The exact native 720 x 1600 capture showed 14px clipped and a separate
+// genuine full heading was 48px. No inferred scaling across other sizes.
+export function passiveMeasuredClippedHeading(bounds, size) {
+  return Array.isArray(size) && size.length === 2 && size[0] === 720 && size[1] === 1600 &&
+    Array.isArray(bounds) && bounds.length === 4 && bounds.every(Number.isSafeInteger) &&
+    bounds[3] > bounds[1] && bounds[3] - bounds[1] <= 14;
+}
+
 // A passive nudge is a local, single-gesture observation aid, not a search.
-export function passiveAnchorNudgeDecision(nodes, size, { anchor, target, stopAt }) {
+export function passiveAnchorNudgeDecision(nodes, size, { anchor, target, stopAt, continueClippedTarget = false }) {
   if (!Array.isArray(nodes) || !Array.isArray(size) || size.length !== 2 ||
       size.some(n => !Number.isSafeInteger(n) || n <= 0) || systemDialogPresent(nodes)) {
     return { swipe: false, reason: 'unusable hierarchy or system dialog' };
   }
   const app = nodes.filter(n => n.pkg === PKG);
-  if (findNode(app, target)) return { swipe: false, reason: 'target already visible' };
+  const targetHits = app.filter(n => findNode([n], target));
+  // Preserve the old visible-target stop unless this exact observation opts in.
+  if (targetHits.length && (!continueClippedTarget || targetHits.length !== 1)) {
+    return { swipe: false, reason: 'target already visible' };
+  }
   if (findNode(app, stopAt)) return { swipe: false, reason: 'later marker already visible' };
   const full = passiveFullAnchorEvidence(nodes, size, anchor);
   if (!full.anchor) {
@@ -686,9 +698,30 @@ export function passiveAnchorNudgeDecision(nodes, size, { anchor, target, stopAt
   const { bounds, viewport } = full;
   const [width, height] = size;
   const bottomGap = viewport[3] - bounds[3];
+  let clippedTargetBounds;
+  if (targetHits.length) {
+    const hit = targetHits[0];
+    const b = hit.bounds;
+    // The retained heading was only a 14px bottom-edge sliver. Require a
+    // single enabled noninteractive heading, below the fully visible anchor,
+    // in the same unique viewport, with the lower edge exactly clipped.
+    if (!Array.isArray(b) || b.length !== 4 || !b.every(Number.isSafeInteger)) {
+      return { swipe: false, reason: 'target already visible' };
+    }
+    const containing = app.filter(n => n.enabled && n.scrollable && n.cls === 'ScrollView' &&
+      Array.isArray(n.bounds) && n.bounds.length === 4 && n.bounds.every(Number.isSafeInteger) &&
+      b[0] >= n.bounds[0] && b[1] >= n.bounds[1] && b[2] <= n.bounds[2] && b[3] <= n.bounds[3]);
+    if (!hit.enabled || hit.clickable || !['View', 'TextView'].includes(hit.cls) ||
+        b[0] <= viewport[0] || b[2] >= viewport[2] || b[1] <= bounds[3] ||
+        b[3] !== viewport[3] || !passiveMeasuredClippedHeading(b, size) ||
+        containing.length !== 1 || containing[0].bounds !== viewport) {
+      return { swipe: false, reason: 'target already visible' };
+    }
+    clippedTargetBounds = b;
+  }
   // Only the final tenth of the containing viewport qualifies. Bound the
   // actual existing 0.3 swipe coordinates to that same visible ScrollView.
-  if (bottomGap > (viewport[3] - viewport[1]) * 0.1) {
+  if (!clippedTargetBounds && bottomGap > (viewport[3] - viewport[1]) * 0.1) {
     return { swipe: false, reason: 'anchor not near viewport bottom', bounds, viewport, bottomGap };
   }
   const x = Math.round(width / 2);
@@ -696,6 +729,9 @@ export function passiveAnchorNudgeDecision(nodes, size, { anchor, target, stopAt
   const span = Math.round(height * 0.3 / 2);
   if (x <= viewport[0] || x >= viewport[2] || mid - span <= viewport[1] || mid + span >= viewport[3]) {
     return { swipe: false, reason: 'gesture outside anchor viewport', bounds, viewport, bottomGap };
+  }
+  if (clippedTargetBounds) {
+    return { swipe: true, reason: 'exact bottom-clipped target below full anchor, later marker absent', bounds, viewport, bottomGap, clippedTargetBounds };
   }
   return { swipe: true, reason: 'exact near-bottom anchor, target and later marker absent', bounds, viewport, bottomGap };
 }
@@ -1499,7 +1535,8 @@ export class Explorer {
         return rec;
       }
       const guard = step.nudgeDownFromVisible;
-      if (!guard || typeof guard !== 'object' || Object.keys(guard).sort().join(',') !== 'anchor,stopAt,target' ||
+      if (!guard || typeof guard !== 'object' || !['anchor,stopAt,target', 'anchor,continueClippedTarget,stopAt,target'].includes(Object.keys(guard).sort().join(',')) ||
+          (Object.hasOwn(guard, 'continueClippedTarget') && guard.continueClippedTarget !== true) ||
           !validPassiveAnchorSelector(guard.anchor) || !validPassiveTarget(guard.target) || !validPassiveTarget(guard.stopAt) ||
           !Array.isArray(step.then) || JSON.stringify(step.then[0]) !== JSON.stringify(guard.target) ||
           step.thenTimeoutMs !== 15000) {
