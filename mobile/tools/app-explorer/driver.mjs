@@ -707,6 +707,16 @@ export function findNode(nodes, rawSel) {
   return hits[sel.index ?? 0] ?? null;
 }
 
+// A filter sheet may be visible while its choices are still loading. Its
+// title and close button are not the original Rates filter-opening button.
+export function temporaryFilterSheetAlreadyOpen(step, nodes) {
+  if (step.tap?.label !== 'Temporary filters' || step.tap?.clickable !== true) return false;
+  const app = nodes.filter(n => n.pkg === PKG && n.enabled);
+  return Boolean(!findNode(app, step.tap) &&
+    findNode(app, { label: 'Temporary filters', clickable: false }) &&
+    findNode(app, { label: 'Close Temporary filters', clickable: true }));
+}
+
 /** Nested product/detail still showing after a browse/tab VIEW — the intent was ignored. */
 export function deepLinkSwallowedByDetail(nodes) {
   return Boolean(findNode(nodes, 'Navigate up') && findNode(nodes, 'Calculate') &&
@@ -1822,6 +1832,10 @@ export class Explorer {
           || (step.tap?.contains ? findNode(clickable, {
             contains: step.tap.contains, clickable: true, minHeightPx: step.tap.minHeightPx ?? 96,
           }) : null);
+        // Keep the original assertion failure and timing. A visible filter
+        // sheet is not proof that the options became ready within the budget;
+        // do not tap the stale Rates coordinates inside that sheet.
+        if (!original && temporaryFilterSheetAlreadyOpen(step, fresh.nodes)) return rec;
         const next = original ? centre(original) : (Array.isArray(rec.at) ? rec.at : null);
         if (next) {
           const t1 = Date.now();
