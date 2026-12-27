@@ -57,7 +57,12 @@ export const journey = [
   // without claiming that the current matching products establish history.
   { name: 'Saved requirements profile', open: '/profile', then: 'Saved requirements' },
   { name: 'Choose TD payment requirement', tap: { id: 'profile:TD:interestPayments:open' }, scroll: true, then: 'Monthly' },
+  // Saving inserts the section Clear button ahead of the unchanged selector.
+  // Prove the sheet closed and section count changed before a passive viewport move.
   { name: 'Require monthly TD interest', tap: { label: 'Monthly', clickable: true },
+    then: [{ label: 'Term deposits · Saved requirements 1' }, { label: 'Clear Term deposits requirements', clickable: true }],
+    gone: [{ label: 'Close Interest paid', clickable: true }, { label: 'Monthly', clickable: true }] },
+  { name: 'Verify saved monthly TD requirement', scroll: 'down', scrollFraction: 0.3, times: 1,
     then: { id: 'profile:TD:interestPayments:open', contains: 'Monthly' }, thenTimeoutMs: 15000 },
   { name: 'Matching TD history remains unverified', open: '/bank-behaviour?section=TD',
     then: [{ label: 'Term deposits', selected: true }, { contains: 'Saved match unverified' },

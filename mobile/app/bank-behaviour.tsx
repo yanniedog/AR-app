@@ -65,7 +65,7 @@ export default function BankBehaviourScreen() {
       { id: 'bank-behaviour.layout', kind: 'layout', status: laidOut ? 'ready' : 'pending', layoutMeasured: laidOut, renderRevision: revision },
     ],
   });
-  return <Screen><ScreenScrollView ref={scroll} onLayout={e => setLaidOut(e.nativeEvent.layout.height > 0 && e.nativeEvent.layout.width > 0)}>
+  return <Screen><ScreenScrollView showDataHealthBanner={false} ref={scroll} onLayout={e => setLaidOut(e.nativeEvent.layout.height > 0 && e.nativeEvent.layout.width > 0)}>
     <SegmentedControl value={section} onChange={next => { setSection(next); setAuditDirection(null); offsets.current = {}; scroll.current?.scrollTo({ y: 0, animated: false }); }} options={sectionSegmentOptions()} />
     <AppText variant="small" color="textMuted">{bankBehaviourScopeLabel(section, model.requirements)}</AppText>
     <AppText variant="small" color="textMuted">{uiLabel('Customer benefit')}</AppText>
