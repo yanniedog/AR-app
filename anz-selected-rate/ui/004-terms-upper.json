@@ -1,0 +1,300 @@
+[
+ {
+  "label": "Verified · 1.0.605",
+  "at": [
+   384,
+   117
+  ]
+ },
+ {
+  "label": "Install verified update",
+  "flags": "tap",
+  "at": [
+   248,
+   201
+  ]
+ },
+ {
+  "label": "Install",
+  "at": [
+   248,
+   201
+  ]
+ },
+ {
+  "label": "Changelog",
+  "id": "update-changelog-banner",
+  "flags": "tap",
+  "at": [
+   532,
+   201
+  ]
+ },
+ {
+  "label": "Dismiss update banner",
+  "flags": "tap",
+  "at": [
+   644,
+   201
+  ]
+ },
+ {
+  "label": "Back",
+  "flags": "tap",
+  "at": [
+   70,
+   331
+  ]
+ },
+ {
+  "label": "ANZ",
+  "at": [
+   191,
+   331
+  ]
+ },
+ {
+  "label": "Share",
+  "flags": "tap",
+  "at": [
+   572,
+   331
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   672,
+   331
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   894
+  ]
+ },
+ {
+  "label": "ANZ",
+  "flags": "tap",
+  "at": [
+   188,
+   341
+  ]
+ },
+ {
+  "label": "Term deposits",
+  "at": [
+   414,
+   361
+  ]
+ },
+ {
+  "label": "Rate",
+  "at": [
+   360,
+   450
+  ]
+ },
+ {
+  "label": "1.75%",
+  "id": "selected-offer-rate",
+  "at": [
+   360,
+   518
+  ]
+ },
+ {
+  "label": "CDR · Same rate type · 51 rates · 1.50% – 5.20% · Selected rate 1.75%",
+  "id": "product-spread",
+  "at": [
+   360,
+   610
+  ]
+ },
+ {
+  "label": "CDR · Same rate type · 51 rates · 1.50% – 5.20%",
+  "at": [
+   360,
+   586
+  ]
+ },
+ {
+  "label": "CDR · Same rate type · 51 rates",
+  "at": [
+   247,
+   586
+  ]
+ },
+ {
+  "label": "1.50% – 5.20%",
+  "at": [
+   571,
+   586
+  ]
+ },
+ {
+  "label": "Bank updated 21 Dec 2026",
+  "at": [
+   224,
+   690
+  ]
+ },
+ {
+  "label": "Checked 29 Dec 2026",
+  "at": [
+   193,
+   738
+  ]
+ },
+ {
+  "label": "Save",
+  "flags": "tap",
+  "at": [
+   190,
+   912
+  ]
+ },
+ {
+  "label": "Save",
+  "at": [
+   217,
+   913
+  ]
+ },
+ {
+  "label": "Calculate",
+  "flags": "tap",
+  "at": [
+   530,
+   912
+  ]
+ },
+ {
+  "label": "Calculate",
+  "at": [
+   531,
+   912
+  ]
+ },
+ {
+  "label": "Hide Rate details",
+  "flags": "tap",
+  "at": [
+   360,
+   1138
+  ]
+ },
+ {
+  "label": "Rate details",
+  "at": [
+   328,
+   1138
+  ]
+ },
+ {
+  "label": "Rate type",
+  "at": [
+   164,
+   1238
+  ]
+ },
+ {
+  "label": "Fixed",
+  "at": [
+   504,
+   1238
+  ]
+ },
+ {
+  "label": "Term",
+  "at": [
+   164,
+   1290
+  ]
+ },
+ {
+  "label": "2 mo",
+  "at": [
+   504,
+   1290
+  ]
+ },
+ {
+  "label": "Balance",
+  "at": [
+   164,
+   1342
+  ]
+ },
+ {
+  "label": "Unknown",
+  "at": [
+   504,
+   1342
+  ]
+ },
+ {
+  "label": "Interest paid",
+  "at": [
+   164,
+   1383
+  ]
+ },
+ {
+  "label": "Monthly",
+  "at": [
+   504,
+   1383
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap,sel",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "sel",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]

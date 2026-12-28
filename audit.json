@@ -1,0 +1,45 @@
+{
+  "kind": "live",
+  "url": "https://paste.c-net.org/62442b73-630b-9fa8-b474-9a43076f21c2",
+  "outcome": null,
+  "elapsedMs": 917967,
+  "visibleOutcome": [
+    "Verified · 1.0.605",
+    "Install verified update",
+    "Install",
+    "Changelog",
+    "Dismiss update banner",
+    "Back",
+    "App health audit",
+    "Account",
+    "Executed",
+    "2,587 / 2,611",
+    "Verified upload",
+    "Verified upload",
+    "Uploaded",
+    "https://paste.c-net.org/62442b73-630b-9fa8-b474-9a43076f21c2",
+    "Copy link",
+    "Copy link",
+    "Audit history",
+    "Retained runs",
+    "1 / 120",
+    "Live checks"
+  ],
+  "logStatus": 200,
+  "logContentUrl": "https://paste.c-net.org/62442b73-630b-9fa8-b474-9a43076f21c2",
+  "logBytes": 850118,
+  "sourceDuplicateItemsRemoved": 0,
+  "completion": {
+    "outcome": "failed",
+    "collectionComplete": true,
+    "coverageComplete": false,
+    "detailsComplete": false
+  },
+  "debugLog": {
+    "url": "https://paste.rs/upqQV",
+    "uploadMs": 28470,
+    "status": 200,
+    "contentUrl": "https://paste.c-net.org/b28c5d9c-d6a6-d3c4-9060-ba926d46a239",
+    "bytes": 5882006
+  }
+}
