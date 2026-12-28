@@ -26,9 +26,33 @@ concurrency:
   cancel-in-progress: false
   queue: max
 jobs:
+  existing-pair:
+    name: Observe existing exact APK pair
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      published: ${{ steps.pair.outputs.published }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 24
+      - name: Observe exact previously published versioned pair
+        id: pair
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          published=$(node scripts/lib/release-observations.mjs "$RELEASE_SOURCE_SHA")
+          [[ "$published" == true || "$published" == false ]] || exit 1
+          echo "published=$published" >> "$GITHUB_OUTPUT"
+          if [[ "$published" == true ]]; then echo "Exact previously published APK pair observed; no duplicate build or new qualification."; fi
   build:
     name: Build and verify both APKs
-    if: github.ref == 'refs/heads/main'
+    needs: existing-pair
+    if: github.ref == 'refs/heads/main' && needs.existing-pair.outputs.published == 'false'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     environment: mobile-release
@@ -196,6 +220,20 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Retain exact trusted release observation helper
+        working-directory: ${{ github.workspace }}
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          helper=$(mktemp --suffix=.mjs "$RUNNER_TEMP/ar-release-observation.XXXXXXXX")
+          git show "$GITHUB_SHA:scripts/lib/release-observations.mjs" > "$helper"
+          blob=$(git rev-parse "$GITHUB_SHA:scripts/lib/release-observations.mjs")
+          test "$(git hash-object --no-filters "$helper")" = "$blob"
+          chmod 0444 "$helper"
+          printf 'AR_TRUSTED_RELEASE_OBSERVER=%s\nAR_TRUSTED_RELEASE_OBSERVER_BLOB=%s\n' "$helper" "$blob" >> "$GITHUB_ENV"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
           ref: ${{ env.RELEASE_SOURCE_SHA }}
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -225,6 +263,10 @@ jobs:
         env:
           ALLOW_HISTORY_COMPILER_MISMATCH: ${{ inputs.allow_history_compiler_mismatch && 'true' || 'false' }}
         run: node scripts/verify-live-history-compiler.mjs
+      - name: Refuse duplicate exact published edition before mutation
+        run: |
+          test "$(git hash-object --no-filters "$AR_TRUSTED_RELEASE_OBSERVER")" = "$AR_TRUSTED_RELEASE_OBSERVER_BLOB"
+          test "$(node "$AR_TRUSTED_RELEASE_OBSERVER" "$RELEASE_SOURCE_SHA")" = false
       - name: Verify delivery and publish both channels
         id: publish-apks
         run: node scripts/android-apk-pair.mjs publish

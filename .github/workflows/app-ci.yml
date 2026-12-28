@@ -93,9 +93,33 @@ jobs:
           cd android
           # Maven Central / plugin portal can 429 mid-resolve (e.g. gson 2.9.1); retry with backoff.
           ../scripts/gradle-with-maven-retry.sh ./gradlew :ar-apk-identity-verifier:compileReleaseKotlin :ar-history-codec:compileReleaseKotlin :ar-history-codec:compileReleaseJavaWithJavac :ar-audit-screen-awake:compileReleaseKotlin :ar-audit-frame-metrics:compileReleaseKotlin :expo-task-manager:compileReleaseJavaWithJavac :expo-background-task:compileReleaseKotlin --no-daemon
-      - name: Require remaining genuine behavioral and export coverage
+      - name: Verify actual Expo dependency and project health
+        run: npm run doctor
+      - name: Build actual Android Expo export and check real artifacts
         run: |
-          echo '::error::HOLD: full legacy mocked review/CLI/unit/history/export coverage has not yet been replaced by independently qualified genuine checks.'
+          node scripts/clean-export-dir.mjs
+          REQUIRE_REAL_FIREBASE=1 node scripts/validate-firebase-package.mjs
+          npx --no-install expo export --platform android --source-maps
+          node scripts/separate-export-symbols.mjs
+          node scripts/check-exported-audit-screen-awake.mjs
+          npm run size:report
+      - name: Benchmark real published core and actual bundled history
+        run: |
+          dir=$(mktemp -d "$RUNNER_TEMP/ar-genuine-history.XXXXXXXX")
+          trap 'rm -f -- "$dir/core.json.gz"; rmdir -- "$dir"' EXIT
+          status=$(curl --fail --silent --show-error --proto '=https' --connect-timeout 12 --max-time 60 --max-filesize 804742 --write-out '%{http_code} %{num_redirects}' \
+            'https://ar-app-data.jkokavec.workers.dev/v1/release/app-payload-2026-12-28-r000001/core-2026-12-28-fbb0d3b2451e.json.gz' \
+            --output "$dir/core.json.gz")
+          test "$status" = '200 0'
+          test "$(wc -c < "$dir/core.json.gz")" -eq 804742
+          printf 'fbb0d3b2451e11131d86763d0c1a9164d2f43bc997c72b8542e0b087f19adad0  %s\n' "$dir/core.json.gz" | sha256sum --check
+          npm run benchmark:history -- --core "$dir/core.json.gz" --core-sha fbb0d3b2451e11131d86763d0c1a9164d2f43bc997c72b8542e0b087f19adad0
+          npm run benchmark:history -- --portable --core "$dir/core.json.gz" --core-sha fbb0d3b2451e11131d86763d0c1a9164d2f43bc997c72b8542e0b087f19adad0
+      - name: Verify actual bundled artwork, fonts, design and release policy
+        run: node --test scripts/bank-logo-assets.test.mjs scripts/font-assets.test.mjs scripts/design-system-integrity.test.mjs scripts/release-build-policy.test.mjs
+      - name: Require remaining genuine behavioral and external-link coverage
+        run: |
+          echo '::error::HOLD: legacy mocked review/CLI/unit behavior and synthetic external-link runtime coverage; iOS/web export not assessed by Android qualification has not yet been replaced by independently qualified genuine checks.'
           exit 1
 
   candidate-scope:

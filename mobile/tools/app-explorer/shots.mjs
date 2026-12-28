@@ -1,4 +1,4 @@
-// Targeted screenshot pass. Reads shots.json (max 20 entries, edited by each PR for the
+// Targeted screenshot pass. Reads shots.json (max 21 entries, edited by each PR for the
 // next run), captures each screen with the explorer driver, then builds thumbnails,
 // two contact sheets and a flag list so a reviewer reads only what is flagged.
 // Usage: node shots.mjs <out dir> [--analyze-only]
@@ -11,7 +11,7 @@ import { isShotRoute } from './shot-route.cjs';
 
 const out = process.argv[2] || 'explorer-out/shots';
 const here = path.dirname(new URL(import.meta.url).pathname);
-const manifest = JSON.parse(fs.readFileSync(path.join(here, 'shots.json'), 'utf8')).slice(0, 20);
+const manifest = JSON.parse(fs.readFileSync(path.join(here, 'shots.json'), 'utf8')).slice(0, 21);
 // Manifest values reach adb and the issue body, so only plain, bounded values are accepted.
 const validLabel = label => typeof label === 'string' && /^[a-z0-9 &-]{1,60}$/i.test(label);
 const validVisibleNeedle = needle => typeof needle === 'string' && /^[a-z0-9 .%→↑↓&+-]{1,60}$/i.test(needle);

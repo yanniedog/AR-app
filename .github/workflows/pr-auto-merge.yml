@@ -37,8 +37,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     concurrency:
-      group: pr-auto-merge-${{ inputs.pr_number || 'all' }}
+      group: pr-auto-merge-apk-dispatch
       cancel-in-progress: false
+      queue: max
     permissions:
       contents: write
       pull-requests: write
@@ -70,8 +71,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     concurrency:
-      group: pr-auto-merge-release
+      group: pr-auto-merge-apk-dispatch
       cancel-in-progress: false
+      queue: max
     permissions:
       contents: read
       actions: write
