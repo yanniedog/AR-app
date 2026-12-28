@@ -16,11 +16,13 @@ export async function readVerifiedDetailsPages(file: string, contentSha: string,
   progress?.stage('parse');
   let result: DetailsPayload | undefined;
   let size = 0;
-  let sliceStart = Date.now();
   for (const [index, page] of pages.entries()) {
     if (!Number.isSafeInteger(page.start) || page.start !== size || !Number.isSafeInteger(page.length) || page.length < 1) throw new Error('Invalid details page');
     size += page.length;
     const text = await native.readDetailsPageAsync(file, page.start, page.length, page.sha256);
+    // The awaited native read already crosses the scheduler. Measure only
+    // the synchronous JS work for this page, not the native bridge wait.
+    const sliceStart = Date.now();
     const last = index === pages.length - 1;
     if (!last && !text.endsWith(',')) throw new Error('Invalid details page ending');
     const prefix = index === 0 ? '' : '{"products":{';
@@ -41,7 +43,6 @@ export async function readVerifiedDetailsPages(file: string, contentSha: string,
     // without imposing a second scheduling round trip on every short page.
     if (!last && Date.now() - sliceStart >= 6) {
       await yieldToUi(0);
-      sliceStart = Date.now();
     }
   }
   progress?.stage('verify');

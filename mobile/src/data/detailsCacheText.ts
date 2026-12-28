@@ -68,13 +68,16 @@ export async function readDetailsCacheText(path: string, fallback: (path: string
     const length = Math.min(DETAILS_CACHE_READ_CHUNK_BYTES, size - position);
     if (native?.readDetailsChunkAsync) {
       const chunk = await native.readDetailsChunkAsync(path, position, Math.max(4, length));
+      // The native async read already lets the scheduler service input.
+      // Measure the synchronous JS handling, not its native bridge wait.
+      const sliceStart = Date.now();
       if (!Number.isSafeInteger(chunk.bytes) || chunk.bytes <= 0 || chunk.bytes > length || typeof chunk.text !== 'string') {
         throw new Error('Invalid native details chunk');
       }
       position += chunk.bytes;
       parts.push(chunk.text);
       checkpoint?.();
-      await yieldToUi(0);
+      if (Date.now() - sliceStart >= 6) await yieldToUi(0);
       continue;
     }
     const encoded = await FileSystem.readAsStringAsync(path, { encoding: 'base64', position, length });
