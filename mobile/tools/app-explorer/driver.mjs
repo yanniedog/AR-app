@@ -225,7 +225,7 @@ export const deepLinkAmStart = (uri, pkg = PKG) =>
 
 // ---------- UI hierarchy ----------
 
-const ATTR = /([a-z-]+)="([^"]*)"/g;
+const ATTR = /([a-z-]+)=(?:"([^"]*)"|'([^']*)')/g;
 function decode(value) {
   return value.replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&lt;/g, '<')
     .replace(/&gt;/g, '>').replace(/&#10;/g, '\n').replace(/&amp;/g, '&');
@@ -235,7 +235,9 @@ export function parseHierarchy(xml) {
   const nodes = [];
   for (const match of xml.matchAll(/<node\b([^>]*?)\/?>/g)) {
     const attrs = {};
-    for (const [, k, v] of match[1].matchAll(ATTR)) attrs[k] = decode(v);
+    for (const [, k, doubleQuoted, singleQuoted] of match[1].matchAll(ATTR)) {
+      attrs[k] = decode(doubleQuoted ?? singleQuoted);
+    }
     const b = /\[(\d+),(\d+)\]\[(\d+),(\d+)\]/.exec(attrs.bounds || '');
     if (!b) continue;
     const [x1, y1, x2, y2] = b.slice(1).map(Number);

@@ -1,0 +1,33 @@
+name: genuine-parser-evidence-bootstrap
+on:
+  push:
+    branches: [genuine-ci-bootstrap-parser-20261228]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  genuine-parser-evidence:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Exact single-parent parser candidate
+        run: |
+          set -euo pipefail
+          test "$(git rev-list --parents -n 1 HEAD | wc -w)" -eq 2
+          test "$(git rev-parse HEAD^)" = aada630e9f99062742642a042145bb7fd509320f
+      - name: Read exact prior public original native artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api repos/yanniedog/AR-app/actions/artifacts/17985401405 --jq '.workflow_run.head_sha == "aada630e9f99062742642a042145bb7fd509320f" and .size_in_bytes == 23375 and .digest == "sha256:0d6ec38aeef33e7280a558454b0603096fb6c0610f4dd0d52e83386276bfc337" and (.expired | not)' | grep -x true
+          gh api repos/yanniedog/AR-app/actions/artifacts/17985401405/zip > "$RUNNER_TEMP/actual-original.zip"
+      - name: Tokenless original XML oracle and production parser
+        run: |
+          set -euo pipefail
+          python3 -B scripts/genuine-parser-oracle.py "$RUNNER_TEMP/actual-original.zip" "$RUNNER_TEMP/actual-filters.xml" "$RUNNER_TEMP/actual-oracle.json"
+          node scripts/genuine-parser-check.mjs "$RUNNER_TEMP/actual-filters.xml" "$RUNNER_TEMP/actual-oracle.json"

@@ -1,0 +1,22 @@
+import fs from 'node:fs';
+import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
+import {execFileSync} from 'node:child_process';
+const [xmlPath,oraclePath] = process.argv.slice(2);
+const pinned='aada630e9f99062742642a042145bb7fd509320f';
+const driver='mobile/tools/app-explorer/driver.mjs';
+const sha=b=>createHash('sha256').update(b).digest('hex');
+const old=execFileSync('git',['-c','protocol.allow=never','show',`${pinned}:${driver}`],{maxBuffer:262144});
+const next=fs.readFileSync(driver);
+assert.equal(sha(old),'d0d21ea32564f19c5940d147fd1972d2526b67b69ea641f8a2bfd90ff6b57623');
+assert.equal(sha(next),'a373d78001d7fb126769e2efa92288fb218626541145e76fb16f6e1f22b80412');
+const xml=fs.readFileSync(xmlPath); assert.equal(sha(xml),'0ce2a95a7d9fecfddc290857bcb5cae8f6c84c1e6ac3283582af6e254282708b');
+const oracle=JSON.parse(fs.readFileSync(oraclePath,'utf8'));
+async function helper(s){const t=s.toString('utf8');const a=t.indexOf('const ATTR = '),b=t.indexOf('\nasync function dumpUi(',a);assert.ok(a>=0&&b>a);return (await import('data:text/javascript;base64,'+Buffer.from(t.slice(a,b)).toString('base64'))).parseHierarchy;}
+const before=(await helper(old))(xml.toString('utf8')),after=(await helper(next))(xml.toString('utf8'));
+assert.equal(before.length,323);assert.equal(after.length,323);
+const project=n=>({id:n.id,bounds:n.bounds,pkg:n.pkg});
+assert.deepEqual(after.map(project),oracle);
+const changes=before.flatMap((n,i)=>Object.keys(n).filter(k=>JSON.stringify(n[k])!==JSON.stringify(after[i][k])).map(k=>[i,k]));
+assert.deepEqual(changes,[[188,'id']]);assert.equal(before[188].id,'');assert.ok(after[188].id.length===221);assert.equal(after[188].pkg,'com.eyex.australianrates');
+console.log(JSON.stringify({status:'PASS_PUBLIC_ORIGINAL_XML_PARSER_ONLY',actualNodes:323,changedFields:changes,scope:'not native selection, not financial assurance, not mobile-ci'}));
