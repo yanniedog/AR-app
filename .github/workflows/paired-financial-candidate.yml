@@ -6,6 +6,8 @@ on:
       - 'mobile/**'
       - '.github/workflows/paired-financial-candidate.yml'
       - '.github/workflows/app-explorer.yml'
+env:
+  EXPO_PUBLIC_AR_APP_CRASHLYTICS_ENABLED: "0"
 permissions:
   contents: read
   pull-requests: read
@@ -90,7 +92,9 @@ jobs:
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$SOURCE_SHA"
           npm ci --omit=optional --no-audit --no-fund
-          node scripts/ensure-firebase-config.mjs
+          node scripts/ensure-firebase-config.mjs --android-only-release
+          node scripts/validate-firebase-package.mjs
+          node scripts/verify-crashlytics-native-mode.mjs
           npx --no-install expo prebuild --platform android --no-install
           cd android
           chmod +x gradlew
@@ -102,34 +106,33 @@ jobs:
           persist-credentials: false
           path: protected-policy
           sparse-checkout: mobile/tools/paired-financial
-      - name: Exercise the actual candidate Savings row and unpriced catalogue
+      - name: Hold Savings until genuine candidate catalogue observations are qualified
         if: needs.inputs.outputs.savings == 'true'
-        run: node protected-policy/mobile/tools/paired-financial/paired_savings_scope_probe.cjs "$GITHUB_WORKSPACE/mobile" "$RUNNER_TEMP/savings-actual.json"
+        run: |
+          echo '::error::HOLD: protected Savings candidate probe used fabricated catalogue rows; require the actual published Savings catalogue and native candidate receipts.'
+          exit 1
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: needs.inputs.outputs.savings == 'true'
         with:
           name: paired-savings-candidate-${{ github.run_attempt }}
           path: ${{ runner.temp }}/savings-actual.json
           if-no-files-found: error
-      - name: Exercise candidate bank comparator against the protected observations
+      - name: Hold bank comparator until genuine controls are qualified
         if: needs.inputs.outputs.bank == 'true'
-        run: python3 protected-policy/mobile/tools/paired-financial/paired_financial_bank_probe.py "$GITHUB_WORKSPACE" "$RUNNER_TEMP/bank-actual.json"
+        run: |
+          echo '::error::HOLD: protected bank comparator used substituted HTTP control responses; require actual source-bound response receipts and real controls.'
+          exit 1
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: needs.inputs.outputs.bank == 'true'
         with:
           name: paired-bank-candidate-${{ github.run_attempt }}
           path: ${{ runner.temp }}/bank-actual.json
           if-no-files-found: error
-      - name: Probe candidate TCU code with the protected behavior cases
+      - name: Hold TCU candidate until genuine time and offer source are qualified
         if: needs.inputs.outputs.tcu == 'true'
         run: |
-          set -euo pipefail
-          # Protected probe stays base-owned. Preload the head fixture clock so
-          # catalogue offer rows do not go stale after the 48h freshness window
-          # before this clock pin reaches the protected base checkout.
-          node -r ./mobile/tools/paired-financial/paired_financial_tcu_probe_clock_preload.cjs \
-            protected-policy/mobile/tools/paired-financial/paired_financial_tcu_probe.cjs \
-            "$GITHUB_WORKSPACE/mobile" "$RUNNER_TEMP/tcu-actual.json"
+          echo '::error::HOLD: TCU comparison previously depended on a clock override; require actual current or authentic dated source behavior without a substituted clock.'
+          exit 1
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: needs.inputs.outputs.tcu == 'true'
         with:

@@ -7,11 +7,17 @@ import { readFileSync, existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
 import { fileURLToPath } from 'node:url';
+import mode from '../crashlytics-build-mode.cjs';
 
 import { assertRealGoogleServices, parseGoogleServicesJson } from './firebase-json-utils.mjs';
 
 
 
+if (!mode.crashlyticsEnabled()) {
+  mode.assertPausedConfiguration();
+  console.log('validate-firebase-package: paused build has no Firebase configuration or native linking');
+  process.exit(0);
+}
 const mobileDir = join(dirname(fileURLToPath(import.meta.url)), '..');
 
 const appJson = JSON.parse(readFileSync(join(mobileDir, 'app.json'), 'utf8'));

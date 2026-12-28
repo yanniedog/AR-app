@@ -1,4 +1,10 @@
 #!/usr/bin/env node
+import mode from '../crashlytics-build-mode.cjs';
+if (!mode.crashlyticsEnabled()) {
+  mode.assertPausedConfiguration();
+  console.log('sync-firebase-eas-env: Crashlytics paused; no Firebase environment synchronization');
+  process.exit(0);
+}
 /**
  * Validate Firebase secrets locally, then sync to EAS (B64 + file-type env).
  * Usage: EAS_PROFILE=preview EXPO_TOKEN=… node scripts/sync-firebase-eas-env.mjs
