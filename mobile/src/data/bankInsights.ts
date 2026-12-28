@@ -491,6 +491,9 @@ function normalizeBehaviour(
 export function normalizeBankInsightsPayload(raw: unknown, options: { fromCache?: boolean } = {}): BankInsightsPayload | null {
   if (!raw || typeof raw !== 'object') return null;
   const obj = raw as Record<string, unknown>;
+  // Older normalizers could promote an undeclared source ledger to complete.
+  // Refetch its genuine source instead of treating that cached inference as proof.
+  if (options.fromCache && obj.eventLedgerNormalizationVersion !== 1) return null;
   const run_date = typeof obj.run_date === 'string' ? obj.run_date.slice(0, 10) : '';
   if (!run_date) return null;
 
@@ -579,8 +582,7 @@ export function normalizeBankInsightsPayload(raw: unknown, options: { fromCache?
     Array.isArray(cached) && cached.length > 0 && cached.length <= gapEnds.size &&
     cached.every(day => gapEnds.has(day)) && new Set(cached).size === cached.length;
   if (restored) for (const day of cached) excluded.add(day);
-  const trusted = (cached === undefined && (obj.eventLedgerComplete === true ||
-    (!options.fromCache && obj.eventLedgerComplete === undefined))) || restored;
+  const trusted = (cached === undefined && obj.eventLedgerComplete === true) || restored;
   const accounted = trusted && eventCountsComplete && Array.isArray(obj.events) &&
     events.length + excludedCount === obj.events.length;
   return {
@@ -589,6 +591,7 @@ export function normalizeBankInsightsPayload(raw: unknown, options: { fromCache?
     run_dates,
     banks,
     events,
+    eventLedgerNormalizationVersion: 1,
     eventLedgerComplete: !!accounted && excluded.size === 0,
     ...(accounted && excluded.size ? { excludedGapEventDates: [...excluded].sort() } : {}),
     behaviour: normalizeBehaviour(obj.behaviour),
