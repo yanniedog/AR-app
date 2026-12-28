@@ -205,6 +205,8 @@ export const UI_LABELS = [
   'Open window', 'Closed window', 'Full pass-through', 'No observed move', 'Fastest response',
   'Response index', 'Leaderboard', 'Unscored', 'Products moved', 'After decision',
   'Customer benefit', 'Magnitude', 'Timing', 'vs peers', 'bp·days', 'Favourable', 'Adverse',
+  'Favourable direction', 'Adverse direction', 'More favourable position', 'Faster response ↑', 'Slower response ↑',
+  'More passed on →', 'Less passed on →', 'Green = favourable move', 'Red = adverse move', 'Grey = no net move',
   'Delayed', 'Timing unknown', 'Zoom in', 'Zoom out', 'Reset zoom', 'Clear selection',
   'Inflation expectations', 'Underlying inflation', 'Headline CPI', 'Unemployment',
   'Participation', 'Jobs growth', 'Wages', 'Market 1Y expectations', 'Consumer expectations',
