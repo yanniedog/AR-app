@@ -94,10 +94,12 @@ GHSA-xjj6-f33q-929c, and GHSA-4qv8-2p9j-2685 once Dependabot re-scans
 
 ## Forge in release tooling
 
-The mobile and isolated EAS lockfiles resolve `node-forge@1.4.4`, the
-patched version for [GHSA-w73w-hhm4-q25p](https://github.com/advisories/GHSA-w73w-hhm4-q25p).
+The mobile and isolated EAS lockfiles resolve `node-forge@1.5.0`, retaining
+previous security fixes and adding the two HIGH certificate/verification fixes listed in the [vendor v1.5.0 changelog](https://github.com/digitalbazaar/forge/blob/v1.5.0/CHANGELOG.md)
+(GHSA-9qhm-wq3j-j774 and GHSA-6jp5-wpxx-g65c).
 EAS CLI 28.5.0 pins 1.4.3 directly, so its isolated manifest overrides that dependency.
-Both lockfiles also carry the fix for [GHSA-86w9-cpqp-85rv](https://github.com/advisories/GHSA-86w9-cpqp-85rv).
+Both lockfiles also retain the prior [GHSA-w73w-hhm4-q25p](https://github.com/advisories/GHSA-w73w-hhm4-q25p)
+and [GHSA-86w9-cpqp-85rv](https://github.com/advisories/GHSA-86w9-cpqp-85rv) fixes.
 Dependabot alert state follows its scan of `main`.
 
 Expo signing helpers parse credentials and verify signatures through Forge.
