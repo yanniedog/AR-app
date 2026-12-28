@@ -1,0 +1,49 @@
+name: genuine-mobile-static-bootstrap
+on:
+  push:
+    branches: [genuine-ci-bootstrap-mobile-static-20261228]
+permissions:
+  contents: read
+jobs:
+  genuine-mobile-static:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Bind distinct candidate and unchanged production source
+        working-directory: .
+        run: |
+          set -euo pipefail
+          test "$(git rev-list --parents -n 1 HEAD | wc -w)" -eq 2
+          test "$(git rev-parse HEAD^)" = 0fe3dc52ba82631b106cfc4968750f0c54af46dc
+          test "$(git diff-tree --no-commit-id --name-only -r HEAD)" = .github/workflows/genuine-mobile-static-bootstrap.yml
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 24
+      - name: Install exact lockfile without unreviewed lifecycle execution
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Apply existing dependency compatibility to real installed packages
+        run: node scripts/apply-dependency-compat.cjs
+      - name: Typecheck the actual source without executing tests
+        run: npm run typecheck
+      - name: Lint the actual source without executing tests
+        run: npm run lint
+      - name: Verify actual audit schema and UI-copy declarations
+        run: |
+          npm run check:audit-diagnostic-schema
+          npm run check:ui-copy
+      - name: Recompile and verify pinned genuine historical catalogue artifacts
+        run: npm run verify:prepared-history
+      - name: Confirm unchanged tracked tree and narrow evidence scope
+        working-directory: .
+        run: |
+          set -euo pipefail
+          git diff --exit-code
+          git diff --cached --exit-code
+          printf '%s\n' 'PASS_STATIC_SOURCE_AND_PINNED_HISTORY_ONLY: no unit/mock tests, APK build, native candidate, financial verdict, or mobile-ci equivalence claimed.'
