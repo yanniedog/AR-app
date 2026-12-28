@@ -3,8 +3,89 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+  actions: read
 jobs:
-  validate:
-    uses: ./.github/workflows/app-ci.yml
-    with:
-      candidate_only: true
+  focused-search-phase:
+    if: github.ref == 'refs/heads/rehearsal/native-savings-search-phase-20261229'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    concurrency:
+      group: native-savings-search-phase-20261229
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 24
+      - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd
+        with:
+          packages: platform-tools
+      - name: Verify and acquire exact existing emulator-only APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -m 700 "$RUNNER_TEMP/search-phase"
+          work="$RUNNER_TEMP/search-phase"
+          gh api repos/yanniedog/AR-app/actions/runs/52301744719 --jq .head_sha | grep -Fx '91d817bafe45ef28295733a4988b2e505734aad1'
+          gh api repos/yanniedog/AR-app/actions/artifacts/18054030911 > "$work/artifact.json"
+          jq -e '.id==18054030911 and .expired==false and .size_in_bytes==33507262 and .digest=="sha256:4164484cf178b6c012781abbcfb2690d0148fb862ba79e2c85c43ecb66851168"' "$work/artifact.json"
+          (ulimit -f 34000; timeout 60s gh api repos/yanniedog/AR-app/actions/artifacts/18054030911/zip > "$work/archive.zip")
+          test "$(stat -c %s "$work/archive.zip")" = 33507262
+          echo "4164484cf178b6c012781abbcfb2690d0148fb862ba79e2c85c43ecb66851168  $work/archive.zip" | sha256sum -c -
+          python - "$work" <<'PY'
+          from pathlib import Path
+          import sys, zipfile, json, hashlib
+          work=Path(sys.argv[1])
+          with zipfile.ZipFile(work/'archive.zip') as archive:
+              for name,cap in [('metadata.json',8192),('validation.apk',40000000)]:
+                  info=archive.getinfo(name)
+                  assert archive.namelist().count(name)==1 and 0 < info.file_size <= cap
+                  (work/name).write_bytes(archive.read(info))
+          meta=json.loads((work/'metadata.json').read_bytes())
+          apk=(work/'validation.apk').read_bytes()
+          assert meta['sourceSha']=='91d817bafe45ef28295733a4988b2e505734aad1' and meta['runId']=='52301744719'
+          assert meta['purpose']=='android-emulator-validation' and meta['abis']==['x86_64'] and meta['buildVariant']=='release'
+          assert meta['packageName']=='com.eyex.australianrates' and meta['apkBytes']==len(apk) and meta['apkSha256']==hashlib.sha256(apk).hexdigest()
+          PY
+          node --check mobile/tools/app-explorer/driver.mjs
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const journeys=JSON.parse(fs.readFileSync('mobile/tools/app-explorer/scripts/journeys.json'));
+          const selected=journeys.slice(40,52);
+          if(selected.length!==12 || selected[0].name!=='open savings profile' ||
+             selected[10].name!=='narrow saved accounts to an empty search' ||
+             selected[10].type!=='NoMatchingSavingsAccount' || selected[11].name!=='reset empty savings view') throw Error('Exact genuine journey missing');
+          fs.writeFileSync(process.env.RUNNER_TEMP+'/search-phase/journey.json',JSON.stringify([{animations:1},...selected.map(step=>({...step,session:true})),{animations:0}]));
+          NODE
+      - name: Prepare official pinned system image
+        run: node mobile/scripts/prepare-android-sdk.mjs upgrade
+      - name: Observe genuine Savings search input phases on exact existing APK
+        uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
+        env:
+          AR_SAVINGS_PHASE_DIAGNOSTIC: '1'
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          script: |
+            set -euo pipefail
+            trap 'adb shell atrace --async_stop >/dev/null 2>&1 || true' EXIT
+            adb shell wm size 720x1600
+            adb shell wm density 320
+            adb install -r -g "$RUNNER_TEMP/search-phase/validation.apk"
+            node mobile/tools/app-explorer/driver.mjs --mode script --script "$RUNNER_TEMP/search-phase/journey.json" --out explorer-out/search-phase --fresh
+            cp "$RUNNER_TEMP/search-phase/"{metadata.json,artifact.json,journey.json} explorer-out/search-phase/
+            jq -e '(.driverErrors == 0) and (.journeyCoverage["Saved Savings matches"] == {"passed":12,"failed":0,"blocked":0})' explorer-out/search-phase/report.json
+            jq -e 'length==6 and .[5].name=="destination-recorded" and (.[5].destination | any(contains("Visible rates: 0")))' explorer-out/search-phase/search-phases.json
+      - name: Preserve diagnostic evidence only
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: genuine-savings-search-phase-diagnostic
+          path: explorer-out/search-phase/
+          retention-days: 3
+          if-no-files-found: warn

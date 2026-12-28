@@ -1573,6 +1573,34 @@ export class Explorer {
       return this.record(label);
     }
     if (step.type !== undefined) {
+      const measureSearch = process.env.AR_SAVINGS_PHASE_DIAGNOSTIC === '1' &&
+        step.name === 'narrow saved accounts to an empty search';
+      const phaseSamples = [];
+      const samplePhase = name => {
+        if (!measureSearch) return;
+        const before = performance.now();
+        const raw = sh(`dumpsys gfxinfo ${PKG}`);
+        const frames = /Total frames rendered: (\d+)/.exec(raw);
+        const janky = /Janky frames: (\d+)/.exec(raw);
+        if (!frames || !janky) throw new Error('Missing actual app frame counters');
+        phaseSamples.push({ name, hostMonotonicMs: before, sampleDurationMs: performance.now() - before,
+          frames: Number(frames[1]), janky: Number(janky[1]),
+          counterLines: [frames[0], janky[0]], rawSha256: createHash('sha256').update(raw).digest('hex') });
+        const last = phaseSamples.at(-1), previous = phaseSamples.at(-2);
+        if (last.janky > last.frames || (previous && (last.frames < previous.frames || last.janky < previous.janky)))
+          throw new Error('Actual frame counters changed discontinuously');
+        fs.writeFileSync(path.join(this.out, 'search-phases.json'), JSON.stringify(phaseSamples, null, 2) + '\n');
+      };
+      if (measureSearch) {
+        const categories = sh('atrace --list_categories');
+        fs.writeFileSync(path.join(this.out, 'search-trace-categories.txt'), categories);
+        if (!['gfx', 'view', 'input', 'sched'].every(category =>
+          categories.split('\n').some(line => line.trim().startsWith(category + ' ')))) {
+          throw new Error('Actual native trace categories unavailable');
+        }
+        sh(`atrace --async_start -b 4096 -a ${PKG} gfx view input sched`);
+      }
+      samplePhase('before-focus');
       if (step.into) {
         const node = await this.find(step.into);
         if (!node) return this.record(label, { error: `not found: ${JSON.stringify(step.into)}` });
@@ -1580,9 +1608,12 @@ export class Explorer {
         sh(`input tap ${x} ${y}`);
         await sleep(300);
       }
+      samplePhase('after-focus');
       if (step.clear) sh('input keycombination 113 29 && input keyevent 67', { allowFail: true });
+      samplePhase('after-clear');
       const quoted = `'${String(step.type).replace(/ /g, '%s').replace(/'/g, `'\\''`)}'`;
       sh(`input text ${quoted}`);
+      samplePhase('after-type');
       if (step.submit) sh('input keyevent 66');
       if (step.dismissKeyboard) {
         const deadline = Date.now() + 5000;
@@ -1598,6 +1629,7 @@ export class Explorer {
         }
         if (bounds !== null) return this.record(label, { error: 'Could not verify keyboard dismissal' });
       }
+      samplePhase('after-keyboard-dismissal');
       // Start settle after typing and IME dismissal so keyboard work does not
       // consume the quiet budget. Destination `then`/`gone` finish settle the
       // same way taps do, even when the list keeps reshuffling under a slow dump.
@@ -1605,6 +1637,19 @@ export class Explorer {
       const until = backDestination(step, this.current.nodes);
       const settleTimeout = Number.isFinite(step.settleTimeoutMs) ? step.settleTimeoutMs : undefined;
       const rec = await this.record(label, {}, settleTimeout, t0, until);
+      if (measureSearch) {
+        const traceFile = path.join(this.out, 'search-native-trace.txt');
+        const trace = sh('atrace --async_stop', {timeout: 15000});
+        if (Buffer.byteLength(trace) > 16 * 1024 * 1024 || !trace.includes('TRACE:')) throw new Error('Missing or oversized actual native trace');
+        fs.writeFileSync(traceFile, trace);
+        const last = phaseSamples.at(-1);
+        if (!rec.frames || rec.frames.frames <= 0 || rec.frames.janky > rec.frames.frames ||
+            rec.frames.frames < last.frames || rec.frames.janky < last.janky)
+          throw new Error('Final actual frame counters missing or changed discontinuously');
+        phaseSamples.push({ name: 'destination-recorded', hostMonotonicMs: performance.now(), frames: rec.frames.frames,
+          janky: rec.frames.janky, destination: rec.visible });
+        fs.writeFileSync(path.join(this.out, 'search-phases.json'), JSON.stringify(phaseSamples, null, 2) + '\n');
+      }
       await this.postconditions(step, rec);
       return rec;
     }
