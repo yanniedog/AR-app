@@ -5,7 +5,7 @@ Ordinary application actions and authorized original public data acquisition are
 external; this observer never calls an API, changes app/device state or runs CI.
 """
 from pathlib import Path
-import argparse, hashlib, json, os, re, subprocess, sys, datetime
+import argparse, hashlib, json, os, re, subprocess, sys, datetime, selectors, signal, shutil, shlex, time
 PACKAGE = 'com.eyex.australianrates'
 CACHE = '/data/user/0/'+PACKAGE+'/files/payload'
 REPO = 'yanniedog/AR-local'
@@ -13,6 +13,48 @@ SHA = re.compile(r'[a-f0-9]{64}')
 def need(x,msg):
     if not x: raise ValueError(msg)
 def digest(x): return hashlib.sha256(x).hexdigest()
+# Fixed executable families; no caller-supplied executable or host shell.
+# Bound both pipes during the actual read, not only after allocation.
+def sdk_adb():
+    # The existing official SDK setup provides the platform-tools binary.
+    root=Path(os.environ['ANDROID_HOME']).resolve(strict=True)
+    adb=(root/'platform-tools'/'adb').resolve(strict=True)
+    need(adb.parent==root/'platform-tools' and adb.name=='adb' and adb.is_file()
+         and os.access(adb,os.X_OK) and adb==Path(shutil.which('adb')).resolve(strict=True),'official SDK ADB identity')
+    return adb
+
+def bounded_run(kind, args, *, timeout, max_stdout, max_stderr=4096):
+    need(kind in ('adb','git','node','python') and 0 < max_stdout <= 128*1024*1024
+         and 0 < max_stderr <= 128*1024 and 0 < timeout <= 240, 'command bound')
+    argv = [str(sdk_adb()) if kind == 'adb' else sys.executable if kind == 'python' else kind, *[str(x) for x in args]]
+    need(kind != 'adb' or (len(argv) >= 4 and argv[1] == '-s' and re.fullmatch(r'emulator-[0-9]+', argv[2])), 'ADB command scope')
+    p = subprocess.Popen(argv, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                         shell=False, start_new_session=True, bufsize=0)
+    deadline = time.monotonic()+timeout
+    out, err = bytearray(), bytearray()
+    try:
+        with selectors.DefaultSelector() as sel:
+            sel.register(p.stdout, selectors.EVENT_READ, (out,max_stdout))
+            sel.register(p.stderr, selectors.EVENT_READ, (err,max_stderr))
+            while sel.get_map():
+                remaining=deadline-time.monotonic()
+                if remaining<=0:raise subprocess.TimeoutExpired(argv,timeout)
+                for key,_ in sel.select(remaining):
+                    buf,cap=key.data
+                    chunk=os.read(key.fd,min(65536,cap-len(buf)+1))
+                    if not chunk:sel.unregister(key.fileobj);continue
+                    buf.extend(chunk);need(len(buf)<=cap,'command output exceeds bound')
+        remaining=deadline-time.monotonic()
+        if remaining<=0:raise subprocess.TimeoutExpired(argv,timeout)
+        return bytes(out),bytes(err),p.wait(timeout=remaining)
+    except BaseException:
+        # The child is started in its own session and not reaped before this cleanup.
+        try:os.killpg(p.pid,signal.SIGKILL)
+        except ProcessLookupError:pass
+        p.wait(timeout=5)
+        raise
+    finally:
+        p.stdout.close();p.stderr.close()
 def raw(path,limit):
     p=Path(path); need(p.is_file() and not p.is_symlink() and p.stat().st_size<=limit,'input size/custody')
     return p.read_bytes()
@@ -27,21 +69,28 @@ def args():
     p.add_argument('--manifest-sha256');p.add_argument('--index-sha256')
     p.add_argument('--previous-receipt',type=Path);p.add_argument('--previous-sha256')
     p.add_argument('--receipt',required=True,type=Path);return p.parse_args()
-def main(a):
-    need(re.fullmatch(r'emulator-\d+',a.serial) and a.adb.is_file() and a.adb.is_absolute() and a.adb.name.lower() in ('adb','adb.exe'),'literal emulator/adb scope')
+def main(a, *, emit=True):
+    need(re.fullmatch(r'emulator-[0-9]+',a.serial) and a.adb.is_file() and a.adb.is_absolute() and a.adb.name=='adb'
+         and a.adb.resolve(strict=True)==sdk_adb(),'literal emulator/adb scope')
     need(re.fullmatch(r'[a-f0-9]{40}',a.apk_source_commit),'APK source commit required')
     need(not a.receipt.exists(),'receipt must be fresh'); sha(a.apk_sha256)
+    # Direct invocation retains the previous observer-wide 180s bound.
+    deadline=time.monotonic()+180
+    def adb_read(args,limit):
+        remaining=deadline-time.monotonic()
+        need(remaining>0,'observer deadline')
+        return bounded_run('adb',args,timeout=min(20,remaining),max_stdout=limit)
     # Read-only calls; no adb root, no shell redirection, no emulator/AVD creation.
-    def call(*cmd,limit=128*1024,allow=False):
-        r=subprocess.run([str(a.adb),'-s',a.serial,*cmd],capture_output=True,timeout=20)
-        need(len(r.stdout)<=limit and len(r.stderr)<=4096 and (allow or r.returncode==0),'ADB read failed or exceeded cap')
-        return r.stdout.decode('utf-8','strict').strip(),r.returncode
-    def shell(*cmd,**kw):return call('shell',*cmd,**kw)
+    def shell(*cmd,limit=128*1024,allow=False):
+        need(cmd and cmd[0] in ('stat','sha256sum','getprop','id','pm','pidof','ls','test','dumpsys','du'),'read-only shell scope')
+        out,err,rc=adb_read(('-s',a.serial,'shell',shlex.join(cmd)),limit)
+        need(allow or rc==0,'ADB read failed')
+        return out.decode('utf-8','strict').strip(),rc
     def read_file(p,cap):
         size,_=shell('stat','-c','%s',p);need(size.isdigit() and 0<int(size)<=cap,'device file size')
-        r=subprocess.run([str(a.adb),'-s',a.serial,'exec-out','cat',p],capture_output=True,timeout=20)
-        need(r.returncode==0 and not r.stderr and len(r.stdout)==int(size),'device bounded file read')
-        return r.stdout
+        out,err,rc=adb_read(('-s',a.serial,'exec-out','cat',p),int(size))
+        need(rc==0 and not err and len(out)==int(size) and shell('stat','-c','%s',p)[0]==size,'device bounded file read')
+        return out
     def file_hash(p):
         s,_=shell('sha256sum',p); x=s.split()[0]; return sha(x)
     need(shell('getprop','ro.kernel.qemu')[0]=='1' and shell('id','-u')[0]=='0','disposable already-rooted emulator required')
@@ -97,8 +146,9 @@ def main(a):
             need(previous['pid']!=pid,'new native PID not observed')
     result['status']='OBSERVED_NATIVE_PHASE_ONLY'
     result['limitations']='No full mandatory suite, no actual cross-body rejection, no accounting gate or source authenticity beyond supplied exact provenance; no network/device writes by observer.'
+    need(time.monotonic()<deadline,'observer deadline')
     with a.receipt.open('x',encoding='utf-8') as f:json.dump(result,f,indent=2)
-    print(json.dumps(result,separators=(',',':')))
+    if emit:print(json.dumps(result,separators=(',',':')))
 if __name__=='__main__':
     try:main(args())
     except (ValueError,KeyError,OSError,subprocess.SubprocessError,TypeError) as e:
