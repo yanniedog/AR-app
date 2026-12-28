@@ -1573,6 +1573,48 @@ export class Explorer {
       return this.record(label);
     }
     if (step.type !== undefined) {
+      // Diagnostic only: preserve the exact input, dismiss, settle and existing
+      // frame/verdict code. No ADB calls between phases; the native trace runs
+      // alongside the established full candidate session.
+      const observeSearch = process.env.GITHUB_ACTIONS === 'true' &&
+        this.args.mode === 'session' && this.args.fresh &&
+        path.basename(this.out) === 'candidate-session' &&
+        step.name === 'narrow saved accounts to an empty search';
+      const searchTrace = { status: 'not-started', marks: [] };
+      const markSearch = name => {
+        if (observeSearch) searchTrace.marks.push({ name, hostMonotonicMs: performance.now(), hostEpochMs: Date.now() });
+      };
+      let tracingSearch = false;
+      let attemptedSearchTraceStart = false;
+      if (observeSearch) {
+        try {
+          const categories = sh('atrace --list_categories', { timeout: 5000 });
+          searchTrace.categories = categories;
+          if (!['gfx', 'view', 'input', 'sched'].every(category =>
+            categories.split('\n').some(line => line.trim().startsWith(category + ' ')))) {
+            searchTrace.status = 'native-categories-unavailable';
+          } else {
+            markSearch('device-clock-before-start');
+            searchTrace.uptimeBefore = sh('cat /proc/uptime', { timeout: 5000 }).trim();
+            markSearch('device-clock-after-start-sample');
+            attemptedSearchTraceStart = true;
+            sh(`atrace --async_start -b 4096 -a ${PKG} gfx view input sched`, { timeout: 10000 });
+            tracingSearch = true;
+            searchTrace.status = 'running';
+          }
+        } catch {
+          searchTrace.status = 'native-start-unavailable';
+          if (attemptedSearchTraceStart) {
+            try {
+              sh('atrace --async_stop', { timeout: 5000 });
+              attemptedSearchTraceStart = false;
+              searchTrace.startClosure = 'stop-acknowledged';
+            } catch { searchTrace.startClosure = 'uncertain'; }
+          }
+        }
+      }
+      markSearch('before-focus');
+      try {
       if (step.into) {
         const node = await this.find(step.into);
         if (!node) return this.record(label, { error: `not found: ${JSON.stringify(step.into)}` });
@@ -1580,9 +1622,12 @@ export class Explorer {
         sh(`input tap ${x} ${y}`);
         await sleep(300);
       }
+      markSearch('after-focus');
       if (step.clear) sh('input keycombination 113 29 && input keyevent 67', { allowFail: true });
+      markSearch('after-clear');
       const quoted = `'${String(step.type).replace(/ /g, '%s').replace(/'/g, `'\\''`)}'`;
       sh(`input text ${quoted}`);
+      markSearch('after-type');
       if (step.submit) sh('input keyevent 66');
       if (step.dismissKeyboard) {
         const deadline = Date.now() + 5000;
@@ -1598,6 +1643,7 @@ export class Explorer {
         }
         if (bounds !== null) return this.record(label, { error: 'Could not verify keyboard dismissal' });
       }
+      markSearch('after-keyboard-dismissal');
       // Start settle after typing and IME dismissal so keyboard work does not
       // consume the quiet budget. Destination `then`/`gone` finish settle the
       // same way taps do, even when the list keeps reshuffling under a slow dump.
@@ -1605,8 +1651,47 @@ export class Explorer {
       const until = backDestination(step, this.current.nodes);
       const settleTimeout = Number.isFinite(step.settleTimeoutMs) ? step.settleTimeoutMs : undefined;
       const rec = await this.record(label, {}, settleTimeout, t0, until);
+      markSearch('destination-recorded');
       await this.postconditions(step, rec);
       return rec;
+      } finally {
+        if (observeSearch) {
+          // Never substitute diagnostic evidence for the original gate. The
+          // report has the untouched aggregate app frame counters.
+          try {
+            if (tracingSearch) {
+              markSearch('before-native-stop');
+              const trace = sh('atrace --async_stop', { timeout: 15000 });
+              tracingSearch = false;
+              attemptedSearchTraceStart = false;
+              markSearch('device-clock-before-end-sample');
+              searchTrace.uptimeAfter = sh('cat /proc/uptime', { timeout: 5000 }).trim();
+              markSearch('device-clock-after-end-sample');
+              if (Buffer.byteLength(trace) > 16 * 1024 * 1024 || !trace.includes('TRACE:')) {
+                searchTrace.status = 'native-trace-missing-or-oversized';
+              } else {
+                const target = path.join(this.out, 'search-native-trace.txt');
+                fs.writeFileSync(target, trace);
+                searchTrace.traceBytes = Buffer.byteLength(trace);
+                searchTrace.traceSha256 = createHash('sha256').update(trace).digest('hex');
+                searchTrace.status = 'native-trace-observed';
+              }
+            }
+          } catch {
+            searchTrace.status = 'native-stop-or-output-unavailable';
+          } finally {
+            if (attemptedSearchTraceStart) {
+              try {
+                sh('atrace --async_stop', { timeout: 5000 });
+                searchTrace.finalClosure = 'stop-acknowledged';
+              } catch { searchTrace.finalClosure = 'uncertain'; /* isolated hosted emulator */ }
+            }
+            try {
+              fs.writeFileSync(path.join(this.out, 'search-phase-timing.json'), JSON.stringify(searchTrace, null, 2) + '\n');
+            } catch { console.warn('Savings search phase diagnostic unavailable'); }
+          }
+        }
+      }
     }
     if (step.scroll) {
       const t0 = Date.now();

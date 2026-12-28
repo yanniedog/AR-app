@@ -1,17 +1,21 @@
 name: mobile-android-apk
-run-name: Android APK release
+run-name: Android APK release ${{ inputs.release_source_sha || github.sha }}
 on:
   push:
     branches: [main]
-    paths:
-      - 'mobile/**'
-      - '.github/workflows/mobile-android-apk.yml'
   workflow_dispatch:
     inputs:
+      release_source_sha:
+        description: Exact reviewed main squash commit (defaults to workflow source)
+        type: string
+        required: false
       allow_history_compiler_mismatch:
         description: Release even if live prepared history uses a different compiler
         type: boolean
         default: false
+env:
+  EXPO_PUBLIC_AR_APP_CRASHLYTICS_ENABLED: "0"
+  RELEASE_SOURCE_SHA: ${{ inputs.release_source_sha || github.sha }}
 permissions:
   contents: read
   pull-requests: read
@@ -22,9 +26,33 @@ concurrency:
   cancel-in-progress: false
   queue: max
 jobs:
+  existing-pair:
+    name: Observe existing exact APK pair
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      published: ${{ steps.pair.outputs.published }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 24
+      - name: Observe exact previously published versioned pair
+        id: pair
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          published=$(node scripts/lib/release-observations.mjs "$RELEASE_SOURCE_SHA")
+          [[ "$published" == true || "$published" == false ]] || exit 1
+          echo "published=$published" >> "$GITHUB_OUTPUT"
+          if [[ "$published" == true ]]; then echo "Exact previously published APK pair observed; no duplicate build or new qualification."; fi
   build:
     name: Build and verify both APKs
-    if: github.ref == 'refs/heads/main'
+    needs: existing-pair
+    if: github.ref == 'refs/heads/main' && needs.existing-pair.outputs.published == 'false'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     environment: mobile-release
@@ -50,7 +78,24 @@ jobs:
       - name: Verify reviewed main source
         env:
           GH_TOKEN: ${{ github.token }}
-        run: node scripts/verify-github-release-source.mjs --allow-reviewed-ancestor
+        run: |
+          [[ "$RELEASE_SOURCE_SHA" =~ ^[0-9a-f]{40}$ ]] || exit 1
+          node scripts/verify-github-release-source.mjs --allow-reviewed-ancestor
+      # The trusted workflow revision verifies the exact reviewed input before checkout.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ env.RELEASE_SOURCE_SHA }}
+          persist-credentials: false
+      - name: Bind exact verified release checkout
+        run: test "$(git rev-parse HEAD)" = "$RELEASE_SOURCE_SHA"
+      - name: Require genuine protected Android configuration before dependency work
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+          REQUIRE_REAL_FIREBASE: "1"
+        run: |
+          grep -Fq -- '--android-only-release' scripts/ensure-firebase-config.mjs
+          node scripts/ensure-firebase-config.mjs --android-only-release
+          node scripts/validate-firebase-package.mjs
       - name: Verify live prepared history matches the pinned compiler
         env:
           ALLOW_HISTORY_COMPILER_MISMATCH: ${{ inputs.allow_history_compiler_mismatch && 'true' || 'false' }}
@@ -66,6 +111,8 @@ jobs:
         env:
           NODE_ENV: development
         run: npm ci --omit=optional --no-audit --no-fund
+      - name: Verify actual paused Android native autolinking
+        run: node scripts/verify-crashlytics-native-mode.mjs
       - name: Prepare release SDK and React Native NDK
         run: node scripts/prepare-android-sdk.mjs build
       - name: Allocate one version for both APKs
@@ -73,20 +120,14 @@ jobs:
         run: |
           node scripts/bump-android-version-code.mjs --repo "$GITHUB_REPOSITORY" --fallback-repo yanniedog/AR-local --rolling-tag app-apk-arm-latest
           node -e "const app=require('./app.json').expo; console.log('version='+app.version); console.log('version_code='+app.android.versionCode)" >> "$GITHUB_OUTPUT"
-      - name: Prepare Firebase and signing key
+      - name: Prepare signing key
         id: keystore
         env:
-          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
-          GOOGLE_SERVICE_INFO_PLIST: ${{ secrets.GOOGLE_SERVICE_INFO_PLIST }}
-          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
           ANDROID_KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-        run: |
-          node scripts/ensure-firebase-config.mjs
-          node scripts/validate-firebase-package.mjs
-          node scripts/materialize-android-keystore.mjs
+        run: node scripts/materialize-android-keystore.mjs
       - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
         with:
           cache-provider: basic
@@ -116,6 +157,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
+          ref: ${{ env.RELEASE_SOURCE_SHA }}
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
@@ -178,6 +220,21 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Retain exact trusted release observation helper
+        working-directory: ${{ github.workspace }}
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          helper=$(mktemp --suffix=.mjs "$RUNNER_TEMP/ar-release-observation.XXXXXXXX")
+          git show "$GITHUB_SHA:scripts/lib/release-observations.mjs" > "$helper"
+          blob=$(git rev-parse "$GITHUB_SHA:scripts/lib/release-observations.mjs")
+          test "$(git hash-object --no-filters "$helper")" = "$blob"
+          chmod 0444 "$helper"
+          printf 'AR_TRUSTED_RELEASE_OBSERVER=%s\nAR_TRUSTED_RELEASE_OBSERVER_BLOB=%s\n' "$helper" "$blob" >> "$GITHUB_ENV"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.RELEASE_SOURCE_SHA }}
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
@@ -206,6 +263,10 @@ jobs:
         env:
           ALLOW_HISTORY_COMPILER_MISMATCH: ${{ inputs.allow_history_compiler_mismatch && 'true' || 'false' }}
         run: node scripts/verify-live-history-compiler.mjs
+      - name: Refuse duplicate exact published edition before mutation
+        run: |
+          test "$(git hash-object --no-filters "$AR_TRUSTED_RELEASE_OBSERVER")" = "$AR_TRUSTED_RELEASE_OBSERVER_BLOB"
+          test "$(node "$AR_TRUSTED_RELEASE_OBSERVER" "$RELEASE_SOURCE_SHA")" = false
       - name: Verify delivery and publish both channels
         id: publish-apks
         run: node scripts/android-apk-pair.mjs publish

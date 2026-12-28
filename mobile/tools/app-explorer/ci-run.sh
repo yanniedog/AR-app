@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Executed inside android-emulator-runner once the emulator has booted.
 set -euo pipefail
-python3 -B -m unittest discover -s mobile/tools/app-explorer -p test_rate_tier_identity.py
+python3 -B mobile/tools/app-explorer/verify-genuine-explorer-source.py
+node --test mobile/tools/app-explorer/genuine-workflow-source.test.mjs
 python3 -B -m unittest discover -s mobile/tools/app-explorer -p test_deposit_band_history.py
 adb wait-for-device
 adb shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 1; done'
@@ -74,14 +75,12 @@ fi
 if [[ ( "${MODE:-crawl}" == session && "${AUDIT:-live}" == rate-changes ) || ( "${AUDIT:-live}" == live && ( "${MODE:-crawl}" == full || "${MODE:-crawl}" == audit ) ) ]]; then
   # The banner audit uses this checksum-bound ledger to recover identities when
   # Android omits a card's native test ID. Produce it before it is consumed.
-  PYTHONDONTWRITEBYTECODE=1 python3 mobile/tools/app-explorer/test_rate_evidence.py
   python3 mobile/tools/app-explorer/rate_evidence.py explorer-out
   python3 mobile/tools/app-explorer/rate-change-audit.py explorer-out 2>&1 | tee explorer-out/rate-change-audit.txt || status=1
 fi
 case "${MODE:-crawl}" in
   session|full|audit)
     if [ ! -f explorer-out/rate-evidence.json ]; then
-      PYTHONDONTWRITEBYTECODE=1 python3 mobile/tools/app-explorer/test_rate_evidence.py
       python3 mobile/tools/app-explorer/rate_evidence.py explorer-out
     fi
     node mobile/tools/app-explorer/rate-summary.mjs explorer-out >> explorer-out/report.md

@@ -10,12 +10,13 @@
  */
 import { appendFileSync } from 'node:fs';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { EXPLORE_AUTO_RUN_NAMES, EXPLORE_RETRY_COOLDOWN_MS, pendingReviewerChecks, currentReviewReceipt, productCheckRuns, blockingCommitStatuses, expectedProductChecks, decideExploreDispatch, decidePullRequest, decideReleaseCatchUp, isBaseSyncCommit, isReleasePath, needsBranchUpdate } from './lib/pr-auto-merge-policy.mjs';
+import { EXPLORE_AUTO_RUN_NAMES, EXPLORE_RETRY_COOLDOWN_MS, pendingReviewerChecks, currentReviewReceipt, productCheckRuns, blockingCommitStatuses, expectedProductChecks, decideExploreDispatch, decidePullRequest, RELEASE_SETTLE_MS, isBaseSyncCommit, needsBranchUpdate } from './lib/pr-auto-merge-policy.mjs';
 
 import { financialPrequalificationBlockers } from './lib/financial-prequalification.mjs';
 import { reviewBlockers } from './lib/premerge-review.mjs';
 import { fetchRequiredCheckState, REVIEW_SETTLED_CHECK } from './lib/required-ci-checks.mjs';
 import { candidateHeadChecks } from './lib/released-apk-evidence.mjs';
+import { observedPublishedSources } from './lib/release-observations.mjs';
 
 const REPO = process.env.GITHUB_REPOSITORY || 'yanniedog/AR-app';
 const OWNER = process.env.GITHUB_REPOSITORY_OWNER || REPO.split('/')[0];
@@ -232,11 +233,9 @@ function reconcilePull(number) {
   console.log(`#${number}: merged as ${merged.sha.slice(0, 7)}`);
   // Owner-token merges trigger the normal push release workflow.
   if (process.env.OWNER_TOKEN_CONFIGURED === 'true') return;
-  const files = paginate(`repos/${REPO}/pulls/${number}/files?per_page=100`).map(file => file.filename);
-  const runs = api(`repos/${REPO}/actions/workflows/mobile-android-apk.yml/runs?head_sha=${merged.sha}&per_page=1`).total_count;
-  if (files.some(isReleasePath) && runs === 0) {
-    gh(['workflow', 'run', 'mobile-android-apk.yml', '--repo', REPO, '--ref', 'main'], { json: false });
-    console.log(`#${number}: APK release dispatched`);
+  if (!releaseRunsFor(merged.sha).length) {
+    dispatchExactRelease(merged.sha);
+    console.log(`#${number}: APK release dispatched for ${merged.sha}`);
   }
 }
 
@@ -260,23 +259,116 @@ function releasedSha() {
   return release ? api(`repos/${REPO}/commits/${encodeURIComponent(release.tag_name)}`).sha : null;
 }
 
+// Dispatch event head may differ from the exact reviewed source. The full
+// SHA in the run-name is the stable identity for new automatic runs.
+function releaseRunsFor(sha) {
+  if (!/^[0-9a-f]{40}$/.test(sha)) throw new Error('Invalid exact release source SHA');
+  const workflow = `repos/${REPO}/actions/workflows/mobile-android-apk.yml/runs`;
+  const commit = api(`repos/${REPO}/commits/${sha}`);
+  const created = new Date(Date.parse(commit.commit.committer.date) - 60_000).toISOString();
+  const recent = gh(['api', '--paginate', '--slurp', `${workflow}?branch=main&created=${encodeURIComponent('>='+created)}&per_page=100`])
+    .flatMap(page => page.workflow_runs);
+  return recent.filter(run => run.display_title === `Android APK release ${sha}` ||
+    (run.head_sha === sha && run.display_title === 'Android APK release'));
+}
+function dispatchExactRelease(sha) {
+  if (!/^[0-9a-f]{40}$/.test(sha)) throw new Error('Invalid exact release source SHA');
+  gh(['workflow', 'run', 'mobile-android-apk.yml', '--repo', REPO, '--ref', 'main', '-f',
+    `release_source_sha=${sha}`], { json: false });
+}
+// One actual release index and one actual run inventory per catch-up. Date
+// windows avoid GitHub's 1,000-result limit on filtered workflow-run searches.
+function releaseRunInventory(firstCommit) {
+  const workflow = `repos/${REPO}/actions/workflows/mobile-android-apk.yml/runs`;
+  const first = Date.parse(execFileSync('git', ['show','-s','--format=%cI',firstCommit], {encoding:'utf8'}).trim());
+  if (!Number.isFinite(first)) throw new Error('Invalid actual migration date');
+  const day = 24*60*60*1000;
+  const begin = Math.floor((first-60_000)/day)*day;
+  const today = Math.floor(Date.now()/day)*day;
+  const runs = new Map();
+  for (let start=begin; start<=today;start+=30*day) {
+    const date = value => new Date(value).toISOString().slice(0,10);
+    const span = `${date(start)}..${date(Math.min(today,start+29*day))}`;
+    const pages = gh(['api','--paginate','--slurp', `${workflow}?branch=main&created=${encodeURIComponent(span)}&per_page=100`]);
+    const rows = pages.flatMap(page => page.workflow_runs);
+    if (!pages.length || pages.some(page => page.total_count !== rows.length) || new Set(rows.map(run=>run.id)).size !== rows.length || rows.length > 1000)
+      throw new Error(`APK catch-up HOLD: incomplete actual workflow inventory ${span}`);
+    for (const run of rows) runs.set(run.id,run);
+  }
+  return [...runs.values()];
+}
+function inventoryRunsFor(runs,sha) {
+  return runs.filter(run => run.display_title === `Android APK release ${sha}` ||
+    (run.head_sha === sha && run.display_title === 'Android APK release'));
+}
+function successfulConfigPreflight(run) {
+  const jobs = api(`repos/${REPO}/actions/runs/${run.id}/attempts/${run.run_attempt}/jobs?per_page=100`).jobs;
+  const build = jobs.find(job => job.name === 'Build and verify both APKs');
+  if (!build) return false;
+  const step = name => build.steps.find(item => item.name === name)?.conclusion;
+  if (step('Require genuine protected Android configuration before dependency work') !== 'success') return false;
+  // At most one retry for cancellation or a failed dependency/SDK acquisition.
+  // Never retry an invalid config, financial/runtime rejection or publishing
+  // failure automatically. A persistent dependency error needs repair.
+  if (jobs.some(job => ["Upgrade yesterday's cache on a 128 MiB Android heap", 'Publish verified APK pair'].includes(job.name) &&
+    job.conclusion !== 'skipped' && job.started_at && job.steps?.some(item => item.started_at && item.conclusion !== 'skipped'))) return false;
+  return ['Install production build dependencies', 'Prepare release SDK and React Native NDK']
+    .some(name => ['failure', 'cancelled'].includes(step(name)));
+}
+function supportedAndroidRecipe(sha) {
+  const source = execFileSync('git', ['show', `${sha}:mobile/scripts/ensure-firebase-config.mjs`], { encoding: 'utf8' });
+  return source.includes("process.argv[2] === '--android-only-release'");
+}
 function releaseCatchUp() {
   const head = api(`repos/${REPO}/commits/main`);
   const released = releasedSha();
-  let mobileChanged = false;
-  if (released && released !== head.sha) {
-    // Full git diff, not the 300-file compare API window.
-    execFileSync('git', ['fetch', '--quiet', '--filter=blob:none', 'origin', 'main', released], { stdio: 'inherit' });
-    const files = execFileSync('git', ['diff', '--name-only', released, head.sha], { encoding: 'utf8' }).split('\n').filter(Boolean);
-    mobileChanged = files.some(isReleasePath);
+  execFileSync('git', ['fetch', '--quiet', '--filter=blob:none', 'origin', 'main', ...(released ? [released] : [])], { stdio: 'inherit' });
+  if (execFileSync('git', ['rev-parse', '--is-shallow-repository'], { encoding: 'utf8' }).trim() === 'true') {
+    execFileSync('git', ['fetch', '--quiet', '--filter=blob:none', '--unshallow', 'origin', 'main'], { stdio: 'inherit' });
   }
-  const runs = api(`repos/${REPO}/actions/workflows/mobile-android-apk.yml/runs?head_sha=${head.sha}&per_page=1`).total_count;
-  const decision = decideReleaseCatchUp({ head: head.sha, headCommittedAt: head.commit.committer.date, releasedSha: released,
-    mobileChanged, runsForHead: runs, now: Date.now() });
-  console.log(`main ${head.sha.slice(0, 7)}, released ${released?.slice(0, 7) ?? 'none'}: ${decision.reason}`);
-  if (decision.dispatch) {
-    gh(['workflow', 'run', 'mobile-android-apk.yml', '--repo', REPO, '--ref', 'main'], { json: false });
-    console.log('APK release dispatched');
+  if (released) execFileSync('git', ['merge-base', '--is-ancestor', released, head.sha]);
+  // Derive the earliest supported commit from actual first-parent source
+  // history, not a guessed future merge SHA. Refuse ambiguous removal/re-add.
+  const floor = execFileSync('git', ['log', '--first-parent', '--format=%H', '-S',
+    "process.argv[2] === '--android-only-release'", head.sha, '--', 'mobile/scripts/ensure-firebase-config.mjs'],
+    { encoding: 'utf8' }).trim().split('\n').filter(Boolean);
+  if (floor.length !== 1 || !supportedAndroidRecipe(floor[0]) || !supportedAndroidRecipe(head.sha)) {
+    console.log('APK catch-up HOLD: genuine Android release recipe migration floor unavailable'); return;
+  }
+  // Include the migration commit itself. This also reports older failed
+  // squash attempts after a newer release advances, without republishing old APKs.
+  const commits = execFileSync('git', ['rev-list', '--reverse', '--first-parent', `${floor[0]}^..${head.sha}`],
+    { encoding: 'utf8' }).trim().split('\n').filter(Boolean);
+  const published = observedPublishedSources(REPO);
+  const inventory = releaseRunInventory(floor[0]);
+  for (const sha of commits) {
+    if (published.has(sha)) continue; // exact observed pair, not a green quality verdict
+    const runs = inventoryRunsFor(inventory,sha);
+    if (runs.some(run => run.status !== 'completed')) continue;
+    if (runs.length && sha !== head.sha) {
+      console.log(`APK ${sha} HOLD: exact published pair absent; existing run ${runs[0].id} ${runs[0].conclusion}; manual diagnosis required (no automatic replay)`);
+      continue;
+    }
+    const commit = api(`repos/${REPO}/commits/${sha}`);
+    const pulls = api(`repos/${REPO}/commits/${sha}/pulls`);
+    const reviewed = pulls.filter(pr => pr.merged_at && pr.base?.ref === 'main' && pr.merge_commit_sha === sha);
+    if (commit.parents?.length !== 1 || reviewed.length !== 1 || !supportedAndroidRecipe(sha)) continue;
+    const age = Date.now() - Date.parse(reviewed[0].merged_at);
+    if (!(age >= RELEASE_SETTLE_MS)) continue;
+    if (!runs.length) {
+      // An older missed squash still receives its exact build attempt. The
+      // existing publication ancestry gate refuses stale rolling publication.
+      if (!releaseRunsFor(sha).length) dispatchExactRelease(sha);
+      return;
+    }
+    if (sha === head.sha && runs.length === 1 && Number(runs[0].run_attempt) === 1 &&
+        successfulConfigPreflight(runs[0])) {
+      const current = releaseRunsFor(sha);
+      if (current.length === 1 && current[0].id === runs[0].id && current[0].run_attempt === runs[0].run_attempt) {
+        dispatchExactRelease(sha); return;
+      }
+    }
+    console.log(`APK ${sha} HOLD: exact published pair absent; existing run ${runs[0].id} ${runs[0].conclusion}; manual diagnosis required (no automatic replay)`);
   }
 }
 

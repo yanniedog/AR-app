@@ -116,7 +116,9 @@ test('one release workflow builds both artifacts then publishes without generate
   assert.match(auditJob, /needs: \[build, publish\]/);
   assert.match(auditJob, /needs\.publish\.outputs\.publication == 'success'/);
   assert.match(auditJob, /actions\/workflows\/app-explorer\.yml\/dispatches/);
-  assert.match(workflow, /paths:[\s\S]*'mobile\/\*\*'/);
+  assert.match(workflow, /on:\n  push:\n    branches: \[main\]\n  workflow_dispatch:/);
+  assert.match(workflow, /needs: existing-pair/);
+  assert.match(workflow, /Refuse duplicate exact published edition before mutation/);
   assert.match(workflow, /cancel-in-progress: false/);
   await assert.rejects(access(new URL('../../.github/workflows/mobile-auto-release-on-queue-drain.yml', import.meta.url)), { code: 'ENOENT' });
 });

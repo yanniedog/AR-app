@@ -4,7 +4,7 @@ import { View } from 'react-native';
 import { formatRate, formatRateChangeDate } from '../../data/format';
 import type { ProductBestRateSummary } from '../../data/productHistoryModel';
 import { exactRateMove, rateEvidenceId } from '../../data/exactRateMove';
-import { selectedRateChange, type SelectedRateMetric } from '../../data/selectedRateChange';
+import { selectedRateChange, verifiedTdPaymentCadenceConflict, type SelectedRateMetric } from '../../data/selectedRateChange';
 import { sourceRowForPublicRow } from '../../data/publicRateIntegration';
 import { useStore } from '../../data/store';
 import { moveTone } from '../../lib/moveSemantics';
@@ -52,17 +52,13 @@ export function useProductRateChangeSummary(
   const previous = useStore(state => state.previousRateEdition);
   return useMemo(() => {
     const source = sourceRowForPublicRow(row);
-    const retained = selectedRateChange(
-      previous,
-      { core, details, manifest, coreIntegrity: integrity },
-      source,
-      section,
-      metric,
-      displayed,
-    );
-    return retained ?? (!previous && metric === 'rate'
-      ? exactRateMove(core, section, source, displayed, integrity)
-      : null);
+    const context = { core, details, manifest, coreIntegrity: integrity };
+    const retained = selectedRateChange(previous, context, source, section, metric, displayed);
+    if (retained) return retained;
+    if (previous || metric !== 'rate') return null;
+    const published = exactRateMove(core, section, source, displayed, integrity);
+    if (published && section === 'TD' && verifiedTdPaymentCadenceConflict(context, source)) return null;
+    return published;
   }, [previous, core, details, manifest, integrity, row, section, metric, displayed]);
 }
 
