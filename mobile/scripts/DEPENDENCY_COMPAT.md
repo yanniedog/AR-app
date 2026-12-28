@@ -9,8 +9,8 @@ toolbar's transition before reattaching the child and preserves ownership by
 any other parent. Review this adapter when changing the pinned screens version.
 The related upstream report is [react-native-screens #3777](https://github.com/software-mansion/react-native-screens/pull/3777).
 
-The app installs the published `decode-uri-component@0.5.0` release, which fixes
-GHSA-vcc3-ghjq-m6fr. `query-string@7.1.3` still calls its decoder as a CommonJS
+The app installs the published `decode-uri-component@0.5.1` release, which retains the
+GHSA-vcc3-ghjq-m6fr fix and fixes GHSA-qr28-fpjm-wq7f. `query-string@7.1.3` still calls its decoder as a CommonJS
 function. The mobile postinstall script changes only that caller's require to
 select the patched decoder's default export. Jest transforms the ESM decoder;
 Metro's normal module transformation handles it in release bundles. Node's
