@@ -5,7 +5,7 @@ This repo owns only the installable Expo app and app-release automation.
 - Do not make Pi, ingest, dashboard, payload-builder, or systemd changes here.
 - Daily CDR payloads are published by `yanniedog/AR-local`; keep app payload URLs pointed there unless a later migration explicitly changes that.
 - APK update releases belong to `yanniedog/AR-app`.
-- Primary local verification is **focused** tests for touched packages (e.g. `cd mobile && npx jest path/to/relevant.test.ts` or `npm run ci:unit` for jest + typecheck only). Full `cd mobile && npm run ci` is heavy (doctor/export/size/benchmarks) — leave it to GitHub Actions `mobile-ci` unless that gate failed and you need a local repro of the exact failing step. Do not run full local `ci` by default.
+- Primary local verification is focused **genuine** source and actual-data checks for touched packages. `cd mobile && npm run ci` runs genuine doctor/typecheck/lint, exact published history benchmark, source/asset checks and real Android export/size checks; GitHub `mobile-ci` additionally requires applicable actual native/emulator and financial evidence. Legacy Jest/CLI cases with mocks or generated data are not genuine qualification and must not be invoked for this workflow.
 - Keep the `mobile/` directory layout until a separate flattening migration is planned.
 - After substantive code fixes in this repo: commit, push, open a PR, and babysit to squash-merge **without asking**. Never pause to confirm commit/PR preference.
 

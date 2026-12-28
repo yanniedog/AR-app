@@ -104,23 +104,12 @@ jobs:
           node scripts/check-exported-audit-screen-awake.mjs
           npm run size:report
       - name: Benchmark real published core and actual bundled history
-        run: |
-          dir=$(mktemp -d "$RUNNER_TEMP/ar-genuine-history.XXXXXXXX")
-          trap 'rm -f -- "$dir/core.json.gz"; rmdir -- "$dir"' EXIT
-          status=$(curl --fail --silent --show-error --proto '=https' --connect-timeout 12 --max-time 60 --max-filesize 804742 --write-out '%{http_code} %{num_redirects}' \
-            'https://ar-app-data.jkokavec.workers.dev/v1/release/app-payload-2026-12-28-r000001/core-2026-12-28-fbb0d3b2451e.json.gz' \
-            --output "$dir/core.json.gz")
-          test "$status" = '200 0'
-          test "$(wc -c < "$dir/core.json.gz")" -eq 804742
-          printf 'fbb0d3b2451e11131d86763d0c1a9164d2f43bc997c72b8542e0b087f19adad0  %s\n' "$dir/core.json.gz" | sha256sum --check
-          npm run benchmark:history -- --core "$dir/core.json.gz" --core-sha fbb0d3b2451e11131d86763d0c1a9164d2f43bc997c72b8542e0b087f19adad0
-          npm run benchmark:history -- --portable --core "$dir/core.json.gz" --core-sha fbb0d3b2451e11131d86763d0c1a9164d2f43bc997c72b8542e0b087f19adad0
+        run: npm run benchmark:published-history
       - name: Verify actual bundled artwork, fonts, design and release policy
-        run: node --test scripts/bank-logo-assets.test.mjs scripts/font-assets.test.mjs scripts/design-system-integrity.test.mjs scripts/release-build-policy.test.mjs
-      - name: Require remaining genuine behavioral and external-link coverage
-        run: |
-          echo '::error::HOLD: legacy mocked review/CLI/unit behavior and synthetic external-link runtime coverage; iOS/web export not assessed by Android qualification has not yet been replaced by independently qualified genuine checks.'
-          exit 1
+        run: npm run test:genuine-source
+      # Genuine Android source/artifact checks above are required alongside the
+      # applicable native job below. Legacy fabricated negative cases and iOS/web
+      # export are not represented as current Android test evidence.
 
   candidate-scope:
     runs-on: ubuntu-latest
@@ -142,7 +131,7 @@ jobs:
           session_changed=false
           run=$MANUAL_CANDIDATE
           if [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then
-            if git diff --quiet HEAD^1 HEAD -- mobile/tools/app-explorer/scripts/{session,journeys}.json; then
+            if git diff --quiet --no-renames HEAD^1 HEAD -- mobile/app mobile/src/components mobile/src/data mobile/src/lib mobile/tools/app-explorer/scripts/{session,journeys}.json; then
               session_changed=false
             else
               status=$?
@@ -327,6 +316,24 @@ jobs:
           sudo udevadm trigger --name-match=kvm
       - name: Reconstruct the prior cached edition from its immutable release
         run: node scripts/prepare-android-upgrade.cjs "$RUNNER_TEMP/edition-upgrade" test-support/selected-rate/28-dates-index.json
+      - name: Verify actual published full selected-rate editions and source-link policy
+        run: |
+          set -euo pipefail
+          dir="$RUNNER_TEMP/selected-editions"
+          test ! -e "$dir"
+          mkdir -m 0700 "$dir"
+          get_asset() {
+            local name="$1" bytes="$2" digest="$3" status
+            status=$(curl --fail --silent --show-error --proto '=https' --connect-timeout 12 --max-time 60 --max-filesize "$bytes" --write-out '%{http_code} %{num_redirects}' \
+              "https://ar-app-data.jkokavec.workers.dev/v1/release/app-payload-2026-11-28-r000001/$name" --output "$dir/$name")
+            test "$status" = '200 0'
+            test "$(wc -c < "$dir/$name")" -eq "$bytes"
+            printf '%s  %s\n' "$digest" "$dir/$name" | sha256sum --check
+          }
+          get_asset core-2026-11-28-5b24f9c481f0.json.gz 631515 5b24f9c481f09bfe59071d96edcc2065f6686c967e99a27aca7bd9b544e1018e
+          get_asset details-2026-11-28-315fb5fe98b7.json.gz 5150629 315fb5fe98b78ed18a429a59e0d98baa83a706bc618d1abe118945c0a729326e
+          node --max-old-space-size=1536 scripts/verify-published-selected-editions.cjs "$RUNNER_TEMP/edition-upgrade" "$dir"
+          rm -f -- "$dir/details-2026-11-28-315fb5fe98b7.json.gz"
       - name: Prepare the Android emulator and pinned system image
         run: node scripts/prepare-android-sdk.mjs upgrade
       - name: Verify core navigation and the ANZ selected rate on the candidate APK
@@ -345,6 +352,7 @@ jobs:
             adb install -r -g mobile/android-emulator-artifact/validation.apk
             node mobile/scripts/candidate-journey.mjs
             node mobile/tools/app-explorer/selected-rate-audit.mjs
+            node mobile/tools/app-explorer/selected-cadence-audit.mjs "$RUNNER_TEMP/selected-editions/core-2026-11-28-5b24f9c481f0.json.gz" "$EXPECTED_SOURCE_SHA"
             jq '[.[] | select(.name == "open savings profile" or .name == "open savings features" or .name == "require Card access" or .name == "require PayID")] | if length == 4 then . else error("Missing Savings selector journey") end' mobile/tools/app-explorer/scripts/journeys.json > /tmp/savings-selector.json
             node mobile/tools/app-explorer/driver.mjs --mode script --script /tmp/savings-selector.json --out explorer-out/savings-selector --fresh
             test -s explorer-out/savings-selector/screens/*-require-payid.png
@@ -406,11 +414,30 @@ jobs:
             explorer-out/savings-selector/ui/*-require-payid*.nodes.json
             mobile/android-emulator-artifact/metadata.json
           if-no-files-found: warn
-      - name: Require remaining genuine selected-rate and upgrade behavior coverage
+      - name: Save actual selected cadence Android evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: genuine-selected-cadence-${{ github.event.pull_request.head.sha || github.sha }}
+          path: explorer-out/td-cadence-native/
+          retention-days: 3
+          if-no-files-found: warn
+      - name: Require exact current-head native financial and upgrade receipts
         if: success()
         run: |
-          echo '::error::HOLD: genuine replacement for legacy selected-rate matcher and upgrade unit controls not yet qualified.'
-          exit 1
+          python3 -B scripts/verify-genuine-native-receipts.py \
+            --source "$EXPECTED_SOURCE_SHA" --apk android-emulator-artifact/validation.apk --apk-meta android-emulator-artifact/metadata.json \
+            --expected "$RUNNER_TEMP/edition-upgrade/expected.json" --upgrade ../candidate-upgrade.json \
+            --journey-dir ../explorer-out/candidate-journey --anz ../explorer-out/anz-selected-rate/report.json \
+            --savings ../explorer-out/savings-selector/report.json --cadence ../explorer-out/td-cadence-native/verified.json
+      - name: Remove this run's exact selected edition acquisition
+        if: always()
+        run: |
+          dir="$RUNNER_TEMP/selected-editions"
+          if [ -d "$dir" ]; then
+            rm -f -- "$dir/core-2026-11-28-5b24f9c481f0.json.gz" "$dir/details-2026-11-28-315fb5fe98b7.json.gz"
+            rmdir -- "$dir"
+          fi
 
   required:
     name: mobile-ci

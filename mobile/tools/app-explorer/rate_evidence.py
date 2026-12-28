@@ -145,8 +145,10 @@ def exact_save_target(node, nodes, candidates):
     return matches
 
 
-def checkpoint(capture, step, section, tab, by_label, bound=True):
-    nodes = [n for n in capture['nodes'] if visible(n, capture['size'], step.get('keyboardBounds'))]
+def checkpoint(capture, step, section, tab, by_label, bound=True, *, visible_reader=None, change_pattern=None):
+    visible_reader = visible if visible_reader is None else visible_reader
+    change_pattern = CHANGE if change_pattern is None else change_pattern
+    nodes = [n for n in capture['nodes'] if visible_reader(n, capture['size'], step.get('keyboardBounds'))]
     selected = [n['desc'] for n in nodes if n['clickable'] and n['selected'] and n['desc'] in ('Home loans', 'Savings', 'Term deposits')]
     rows, errors = [], []
     if selected != [tab]:
@@ -170,7 +172,7 @@ def checkpoint(capture, step, section, tab, by_label, bound=True):
             rows.append({'label': label, 'state': state})
             continue
         row = candidates[0]
-        claim = CHANGE.search(label)
+        claim = change_pattern.search(label)
         entry = dict(product=row['product_key'], provider=row['provider'], tier=row.get('rate_index'), label=label)
         if claim:
             entry['movement'] = {'basis': 'product_best' if claim[1] == 'Best advertised' else 'selected_tier',
@@ -204,7 +206,8 @@ def checkpoint(capture, step, section, tab, by_label, bound=True):
     return dict(section=section, step=step['name'], capture=step['slug'], errors=sorted(set(errors)), rows=rows)
 
 
-def quote_check(directory, step, section, by_label, bound):
+def quote_check(directory, step, section, by_label, bound, *, visible_reader=None):
+    visible_reader = visible if visible_reader is None else visible_reader
     path = directory / 'ui' / (step.get('slug', '') + '.nodes.json')
     label = step.get('tapped', '')
     metric = METRIC.search(label)
@@ -217,7 +220,7 @@ def quote_check(directory, step, section, by_label, bound):
         return result
     capture = json.loads(path.read_text())
     labels = {normal(n['text'] or n['desc']) for n in capture['nodes']
-              if visible(n, capture['size'], step.get('keyboardBounds'))}
+              if visible_reader(n, capture['size'], step.get('keyboardBounds'))}
     row = candidates[0]
     price = re.match(r'(\d+(?:\.\d+)?%)', label[metric.end():])
     field = {'Rate': 'rate', 'Advertised rate': 'rate', 'Comparison rate': 'comparison_rate'}.get(metric[1])
@@ -268,7 +271,8 @@ def unique_tier(rows, identity):
     return matches[0]
 
 
-def movement_receipts(checks, index, device_days, products):
+def movement_receipts(checks, index, device_days, products, *, reader=None):
+    reader = fetch if reader is None else reader
     wanted = defaultdict(set)
     claims = {}
     dates = sorted(index['dates'])
@@ -299,7 +303,7 @@ def movement_receipts(checks, index, device_days, products):
 
     def fetch_day(day):
         try:
-            core, source = edition(index, day)
+            core, source = edition(index, day, reader=reader)
             groups = defaultdict(list)
             for section in SECTIONS:
                 for row in core['sections'][section]['rates']:
@@ -357,12 +361,13 @@ def movement_receipts(checks, index, device_days, products):
     return list(claims.values())
 
 
-def edition_product_sources(index, day, jobs):
+def edition_product_sources(index, day, jobs, *, reader=None):
+    reader = fetch if reader is None else reader
     keys = {rows[0]['product_key'] for _, rows in jobs}
     if not keys:
         return {}, None
     try:
-        details, source = edition(index, day, 'details')
+        details, source = edition(index, day, 'details', reader=reader)
         if not isinstance(details, dict) or details.get('schema_version') != 1 or not isinstance(details.get('products'), dict):
             return {}, None
         sources = {}
@@ -388,8 +393,9 @@ def edition_product_sources(index, day, jobs):
         return {}, None
 
 
-def bank_checks(products, observed, day, index):
-    register = json.loads(fetch(REGISTER, 'x-v: 2', 'x-min-v: 2'))
+def bank_checks(products, observed, day, index, *, reader=None):
+    reader = fetch if reader is None else reader
+    register = json.loads(reader(REGISTER, 'x-v: 2', 'x-min-v: 2'))
     brands = financial_brands(register['data'])
     groups = defaultdict(list)
     for key, rows in products.items():
@@ -400,12 +406,12 @@ def bank_checks(products, observed, day, index):
     tcu_keys = {key for key, rows in products.items() if key[0] == 'Savings' and rows[0]['provider'] == 'Traditional Credit Union'
                 and rows[0]['product_id'] in TCU_ACCOUNTS}
     keys.update(tcu_keys)
-    disclosures = current_disclosures(fetch) if tcu_keys else {}
+    disclosures = current_disclosures(reader) if tcu_keys else {}
     jobs = [(s, products[s, k]) for s, k in sorted(keys)]
-    sources, details_sha = edition_product_sources(index, day, jobs)
+    sources, details_sha = edition_product_sources(index, day, jobs, reader=reader)
     def check(job):
         evidence = sources.get(job[1][0]['product_key'], {})
-        return bank_receipt(job, brands, evidence.get('sha256'), details_sha, disclosures, evidence.get('boundTiers'))
+        return bank_receipt(job, brands, evidence.get('sha256'), details_sha, disclosures, evidence.get('boundTiers'), reader=reader)
 
     with ThreadPoolExecutor(max_workers=6) as pool:
         return list(pool.map(check, jobs))
@@ -447,18 +453,21 @@ def displayed_edition(directory, report, day, sha):
     return 'core_sha256' if launches and set(markers) == {f'shown={day} core={sha}'} else 'date_only'
 
 
-def bind(directory, result):
+def bind(directory, result, *, reader=None):
+    reader = fetch if reader is None else reader
     report = json.loads((directory / 'report.json').read_text())
     day = report['freshness']['shown']
-    index = json.loads(fetch(DELIVERY + 'app-payload-latest/dates-index.json'))
-    core, source = edition(index, day)
+    index = json.loads(reader(DELIVERY + 'app-payload-latest/dates-index.json'))
+    core, source = edition(index, day, reader=reader)
     binding = displayed_edition(directory, report, day, source['sha256'])
     result.update(source=source, shownDate=day, captureBinding=binding)
     return report, index, core, source, binding
 
 
-def run(directory, result):
-    report, index, core, source, binding = bind(directory, result)
+def run(directory, result, *, reader=None, visible_reader=None, change_pattern=None):
+    # Paired audits explicitly supply the actual frozen archive and actual native hierarchy reader.
+    # Normal live audits retain the original readers and pattern.
+    report, index, core, source, binding = bind(directory, result, reader=reader)
     bound = binding == 'core_sha256'
     by_label, products = catalog(core)
     day = result['shownDate']
@@ -475,12 +484,12 @@ def run(directory, result):
         if not path.is_file():
             check = dict(step=name, section=section, rows=[], errors=['Checkpoint missing'])
         else:
-            check = checkpoint(json.loads(path.read_text()), step, section, tab, by_label, bound)
+            check = checkpoint(json.loads(path.read_text()), step, section, tab, by_label, bound, visible_reader=visible_reader, change_pattern=change_pattern)
             if step.get('error'):
                 check['errors'].append(step['error'])
         observed.update((section, r['product']) for r in check['rows'] if 'product' in r)
         result['checkpoints'].append(check)
-    result['quotes'] = [quote_check(directory, steps.get(name, {}), section, by_label, bound) for name, section in
+    result['quotes'] = [quote_check(directory, steps.get(name, {}), section, by_label, bound, visible_reader=visible_reader) for name, section in
                         [('open product', 'Mortgage'), ('inspect savings quote', 'Savings'), ('inspect term deposit quote', 'TD')]]
     for section in SECTIONS:
         keys = {k for s, k in products if s == section}
@@ -490,11 +499,11 @@ def run(directory, result):
         result['sectionCoverage'][section] = dict(publishedProducts=len(keys), capturedProducts=len(captured),
             publishedBanks=len(banks), capturedBanks=len(seen), banksWithoutUICapture=sorted(banks - seen))
     result['retailCheckedAt'] = datetime.now(timezone.utc).isoformat()
-    result['retail'] = retail_checks(products)
-    result['movements'] = movement_receipts(result['checkpoints'], index, {k:v.get('deviceDay') for k,v in steps.items()}, products)
+    result['retail'] = retail_checks(products, reader=reader)
+    result['movements'] = movement_receipts(result['checkpoints'], index, {k:v.get('deviceDay') for k,v in steps.items()}, products, reader=reader)
     result['bankCheckedAt'] = datetime.now(timezone.utc).isoformat()
     try:
-        result['banks'] = bank_checks(products, observed, day, index)
+        result['banks'] = bank_checks(products, observed, day, index, reader=reader)
     except Exception as error:
         result['banks'] = []
         result['bankError'] = str(error)

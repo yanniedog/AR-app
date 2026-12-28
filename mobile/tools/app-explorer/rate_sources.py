@@ -96,13 +96,15 @@ def verified(data, digest):
     return data
 
 
-def edition(index, day, asset_key='core'):
+def edition(index, day, asset_key='core', *, reader=None):
+    # Actual archive readers use the same exact byte/digest/size/date checks.
+    reader = fetch if reader is None else reader
     head = index['revision_heads'][day]
     tag = f'app-payload-{day}-r{head["revision"]:06d}'
     canonical = f'https://github.com/yanniedog/AR-local/releases/download/{tag}/'
     if head['manifest_url'] != canonical + 'manifest.json':
         raise ValueError('Unbound archive revision')
-    manifest = json.loads(verified(fetch(DELIVERY + tag + '/manifest.json'), head['manifest_sha256']))
+    manifest = json.loads(verified(reader(DELIVERY + tag + '/manifest.json'), head['manifest_sha256']))
     asset = manifest['files'][asset_key]
     if (manifest['run_date'] != day or manifest['tag'] != tag or
             not re.fullmatch(r'[\w.-]+\.json\.gz', asset['name']) or asset['url'] != canonical + asset['name']):
@@ -113,7 +115,7 @@ def edition(index, day, asset_key='core'):
     inflated_limit = DETAILS_MAX_INFLATED_BYTES if is_details else 64 * 1024 * 1024
     if type(asset['bytes']) is not int or not 0 < asset['bytes'] <= compressed_limit:
         raise ValueError(f'Invalid {asset_key} size')
-    compressed = verified(fetch(url), asset['sha256'])
+    compressed = verified(reader(url), asset['sha256'])
     if len(compressed) != asset['bytes']:
         raise ValueError(f'Invalid {asset_key} size')
     with gzip.GzipFile(fileobj=io.BytesIO(compressed)) as stream:
@@ -347,7 +349,8 @@ def product_index(brand):
     return root, None
 
 
-def ambiguous_product_body(row, candidates, digest):
+def ambiguous_product_body(row, candidates, digest, *, reader=None):
+    reader = fetch if reader is None else reader
     # Resolve only when exactly one registered holder serves the published bytes and
     # every alternative explicitly lacks the product. An outage or changed body is inconclusive.
     if not 2 <= len(candidates) <= MAX_REGISTER_CANDIDATES or not isinstance(digest, str) or not re.fullmatch(r'[0-9a-f]{64}', digest):
@@ -359,7 +362,7 @@ def ambiguous_product_body(row, candidates, digest):
     others = []
     for root in roots:
         url = root + '/' + quote(row['product_id'], safe='')
-        body = fetch(url, 'x-v: 7', 'x-min-v: 3', 'Accept: application/json', public_bank=True, product_probe=True)
+        body = reader(url, 'x-v: 7', 'x-min-v: 3', 'Accept: application/json', public_bank=True, product_probe=True)
         if body is None:
             others.append(url)
         elif match is not None or hashlib.sha256(body).hexdigest() != digest:
@@ -387,14 +390,15 @@ def source_tier_set(indices, known, sets):
     return known[key]
 
 
-def bank_receipt(job, brands, source_digest=None, details_sha=None, disclosures=None, bound_tiers=None):
+def bank_receipt(job, brands, source_digest=None, details_sha=None, disclosures=None, bound_tiers=None, *, reader=None):
+    reader = fetch if reader is None else reader
     section, rows = job
     row = rows[0]
     receipt = dict(section=section, provider=row['provider'], product=row['product_key'])
     root, error = registered_product_index(brands, row['provider'])
     try:
         if error == 'register_brand_unresolved' and source_digest:
-            match = ambiguous_product_body(row, brands.get(normal(row['provider']), []), source_digest)
+            match = ambiguous_product_body(row, brands.get(normal(row['provider']), []), source_digest, reader=reader)
             if not match:
                 return {**receipt, 'state': error}
             url, body, others = match
@@ -404,7 +408,7 @@ def bank_receipt(job, brands, source_digest=None, details_sha=None, disclosures=
         else:
             url = root + '/' + quote(row['product_id'], safe='')
             receipt['url'] = url
-            body = fetch(url, 'x-v: 7', 'x-min-v: 3', 'Accept: application/json', public_bank=True)
+            body = reader(url, 'x-v: 7', 'x-min-v: 3', 'Accept: application/json', public_bank=True)
         observed_sha = hashlib.sha256(body).hexdigest()
         receipt.update(bankResponseSha256=observed_sha, coreUpdated=row.get('last_updated'))
         if source_digest:

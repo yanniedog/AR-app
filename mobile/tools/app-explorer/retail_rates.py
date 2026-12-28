@@ -115,11 +115,12 @@ def compare_page(url, html, products, keys):
                 counts=dict(Counter(r['state'] for r in rows)), rows=rows)
 
 
-def retail_checks(products):
+def retail_checks(products, *, reader=None):
+    reader = fetch if reader is None else reader
     receipts = []
     for url, keys in [(JUDO, [JUDO_PERSONAL]), (AMB, [AMB_INCOME, AMB_INVEST])]:
         try:
-            receipts.append(compare_page(url, fetch(url), products, keys))
+            receipts.append(compare_page(url, reader(url), products, keys))
         except Exception as error:
             receipts.append(dict(url=url, productKeys=keys, error=str(error)))
     return receipts

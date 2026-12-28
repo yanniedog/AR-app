@@ -14,7 +14,6 @@ from urllib.parse import urlsplit
 import threading
 import time
 from pathlib import Path
-from unittest.mock import patch
 
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -198,23 +197,19 @@ class SourceArchive:
             return body
 
     def measure(self, directory):
-        with (patch.object(rate_sources, 'fetch', self.fetch), patch.object(rate_evidence, 'fetch', self.fetch),
-              patch.object(retail_rates, 'fetch', self.fetch), patch.object(rate_evidence, 'visible', visible_native),
-              patch.object(rate_evidence, 'CHANGE', CHANGE)):
-            result = {}
-            rate_evidence.run(directory, result)
-            if self.missing:
-                raise ValueError('Unfrozen requests in offline replay')
-            return result
+        result = {}
+        rate_evidence.run(directory, result, reader=self.fetch, visible_reader=visible_native, change_pattern=CHANGE)
+        if self.missing:
+            raise ValueError('Unfrozen requests in offline replay')
+        return result
 
 
 def edition_inputs(archive, day):
     index = json.loads(archive.fetch(rate_sources.DELIVERY + 'app-payload-latest/dates-index.json'))
     if day != max(index['dates']):
         raise ValueError('APK is not showing the latest published edition')
-    with patch.object(rate_sources, 'fetch', archive.fetch):
-        core, source = rate_sources.edition(index, day)
-        _, details = rate_sources.edition(index, day, 'details')
+    core, source = rate_sources.edition(index, day, reader=archive.fetch)
+    _, details = rate_sources.edition(index, day, 'details', reader=archive.fetch)
     return core, dict(tag=source['tag'], coreSha256=source['sha256'], detailsSha256=details['sha256'],
                       manifestSha256=index['revision_heads'][day]['manifest_sha256'])
 

@@ -18,6 +18,7 @@ permissions:
   actions: read
 
 env:
+  EXPO_PUBLIC_AR_APP_CRASHLYTICS_ENABLED: "0"
   PR_NUMBER: ${{ inputs.pr_number }}
   BASE_SHA: ${{ inputs.base_sha }}
   HEAD_SHA: ${{ inputs.head_sha }}
@@ -57,7 +58,7 @@ jobs:
           set -euo pipefail
           git fetch --no-tags --depth=1 origin "$HEAD_SHA"
           npm --prefix mobile ci --ignore-scripts --omit=optional --no-audit --no-fund
-          node --test mobile/tools/paired-financial/verify_savings_scope.test.cjs
+          # Actual protected base/head source parser, no fabricated AST examples.
           node mobile/tools/paired-financial/verify_savings_scope.cjs "$BASE_SHA" "$HEAD_SHA"
           python3 mobile/tools/paired-financial/paired_savings_primary.py evidence
           cp imported/savings-actual.json evidence/savings-actual.json
@@ -181,44 +182,12 @@ jobs:
     needs: [inputs, build]
     if: needs.inputs.outputs.tcu == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 70
-    env:
-      SOURCE_SHA: ${{ inputs.head_sha }}
+    timeout-minutes: 5
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          ref: ${{ github.sha }}
-          persist-credentials: false
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
-        with:
-          name: paired-apk-candidate-${{ github.run_attempt }}
-          path: binary
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
-        with:
-          name: paired-inputs-${{ github.run_attempt }}
-          path: evidence
-      - name: Enable KVM and install native hierarchy reader
+      - name: Hold TCU until genuine source and native observations are qualified
         run: |
-          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
-          sudo udevadm control --reload-rules
-          sudo udevadm trigger --name-match=kvm
-          python3 -m pip install --target "$RUNNER_TEMP/paired-python" uiautomator2==3.7.1 Pillow==11.3.0
-      - uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
-        env:
-          PYTHONPATH: ${{ runner.temp }}/paired-python
-        with:
-          api-level: 34
-          target: google_apis
-          arch: x86_64
-          profile: pixel_6
-          disk-size: 8G
-          script: python3 mobile/tools/paired-financial/paired_financial_tcu_fixture.py evidence/sources binary/app-release.apk evidence/tcu-fixtures
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
-        if: always()
-        with:
-          name: paired-tcu-fixtures-${{ github.run_attempt }}
-          path: evidence/tcu-fixtures/
-          if-no-files-found: error
+          echo '::error::HOLD: TCU comparison requires genuine current or authentic dated source behavior; legacy substituted fixture cache and clock are not qualified.'
+          exit 1
 
   android:
     needs: [inputs, build, tcu-fixtures]

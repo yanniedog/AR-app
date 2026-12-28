@@ -106,18 +106,22 @@ jobs:
           persist-credentials: false
           path: protected-policy
           sparse-checkout: mobile/tools/paired-financial
-      - name: Exercise the actual candidate Savings row and unpriced catalogue
+      - name: Hold Savings until genuine candidate catalogue observations are qualified
         if: needs.inputs.outputs.savings == 'true'
-        run: node protected-policy/mobile/tools/paired-financial/paired_savings_scope_probe.cjs "$GITHUB_WORKSPACE/mobile" "$RUNNER_TEMP/savings-actual.json"
+        run: |
+          echo '::error::HOLD: protected Savings candidate probe used fabricated catalogue rows; require the actual published Savings catalogue and native candidate receipts.'
+          exit 1
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: needs.inputs.outputs.savings == 'true'
         with:
           name: paired-savings-candidate-${{ github.run_attempt }}
           path: ${{ runner.temp }}/savings-actual.json
           if-no-files-found: error
-      - name: Exercise candidate bank comparator against the protected observations
+      - name: Hold bank comparator until genuine controls are qualified
         if: needs.inputs.outputs.bank == 'true'
-        run: python3 protected-policy/mobile/tools/paired-financial/paired_financial_bank_probe.py "$GITHUB_WORKSPACE" "$RUNNER_TEMP/bank-actual.json"
+        run: |
+          echo '::error::HOLD: protected bank comparator used substituted HTTP control responses; require actual source-bound response receipts and real controls.'
+          exit 1
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: needs.inputs.outputs.bank == 'true'
         with:
