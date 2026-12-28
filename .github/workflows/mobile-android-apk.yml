@@ -202,7 +202,7 @@ jobs:
     name: Publish verified APK pair
     needs: [build, upgrade]
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     environment: mobile-release
     outputs:
       publication: ${{ steps.publish-apks.outcome }}
