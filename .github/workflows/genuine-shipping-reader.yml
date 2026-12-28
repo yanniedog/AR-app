@@ -1,0 +1,133 @@
+name: Genuine shipping reader receipt
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: Exact published universal APK tag
+        required: true
+        type: string
+      app_commit:
+        description: Exact reviewed shipping commit
+        required: true
+        type: string
+      apk_sha256:
+        description: Exact public APK asset SHA256
+        required: true
+        type: string
+      edition_tag:
+        description: Actual currently selected same-day edition
+        required: true
+        type: string
+      manifest_sha256:
+        description: Actual clear selected manifest SHA256
+        required: true
+        type: string
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: genuine-shipping-reader
+  cancel-in-progress: false
+jobs:
+  native:
+    name: Genuine same-day shipping reader
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.repository == 'yanniedog/AR-app'
+    runs-on: ubuntu-latest
+    timeout-minutes: 65
+    env:
+      RELEASE_TAG: ${{ inputs.release_tag }}
+      RELEASE_SHA: ${{ inputs.app_commit }}
+      APK_DIGEST: ${{ inputs.apk_sha256 }}
+      EDITION_TAG: ${{ inputs.edition_tag }}
+      MANIFEST_DIGEST: ${{ inputs.manifest_sha256 }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Validate exact public input shape
+        run: |
+          set -euo pipefail
+          [[ "$RELEASE_TAG" =~ ^app-v[0-9]+.[0-9]+.[0-9]+$ ]]
+          [[ "$RELEASE_SHA" =~ ^[0-9a-f]{40}$ ]]
+          [[ "$APK_DIGEST" =~ ^[0-9a-f]{64}$ ]]
+          [[ "$EDITION_TAG" =~ ^app-payload-[0-9]{4}-[0-9]{2}-[0-9]{2}-r[0-9]{6}$ ]]
+          [[ "$MANIFEST_DIGEST" =~ ^[0-9a-f]{64}$ ]]
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ inputs.app_commit }}
+          path: shipping-source
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 24
+      - name: Verify exact reviewed reader and helper source
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse "HEAD:mobile/tools/app-explorer/deposit_public_release.py")" = 2c02f540ba7da423a0d676dd4149178be5b13c18
+          test "$(git hash-object --no-filters "mobile/tools/app-explorer/deposit_public_release.py")" = 2c02f540ba7da423a0d676dd4149178be5b13c18
+          test "$(git rev-parse "HEAD:mobile/tools/app-explorer/rate_sources.py")" = 275b516173793299a50720810df51d64c35831bc
+          test "$(git hash-object --no-filters "mobile/tools/app-explorer/rate_sources.py")" = 275b516173793299a50720810df51d64c35831bc
+          test "$(git rev-parse "HEAD:mobile/tools/app-explorer/savings_display.py")" = fcdcdf41451e49ef69fc482d3f24cb24994b228d
+          test "$(git hash-object --no-filters "mobile/tools/app-explorer/savings_display.py")" = fcdcdf41451e49ef69fc482d3f24cb24994b228d
+          test "$(git rev-parse "HEAD:mobile/tools/app-explorer/tcu_disclosures.py")" = 4d9c7b765fb9607a0dae01ccf368b219d52f73e9
+          test "$(git hash-object --no-filters "mobile/tools/app-explorer/tcu_disclosures.py")" = 4d9c7b765fb9607a0dae01ccf368b219d52f73e9
+          test "$(git rev-parse "HEAD:mobile/tools/app-explorer/cdr_rate_terms.py")" = 0f6e8765e8e44835a6abff89a4b8c9ec059ac175
+          test "$(git hash-object --no-filters "mobile/tools/app-explorer/cdr_rate_terms.py")" = 0f6e8765e8e44835a6abff89a4b8c9ec059ac175
+          test "$(git rev-parse "HEAD:mobile/scripts/android-payload-upgrade.py")" = f27aaa77755ddb9d04158d63e319e8579d8351b9
+          test "$(git hash-object --no-filters "mobile/scripts/android-payload-upgrade.py")" = f27aaa77755ddb9d04158d63e319e8579d8351b9
+          test "$(git rev-parse "HEAD:mobile/scripts/prepare-android-sdk.mjs")" = 5ed29d179513bfb2507681b9b5b62dfa6dcdf8aa
+          test "$(git hash-object --no-filters "mobile/scripts/prepare-android-sdk.mjs")" = 5ed29d179513bfb2507681b9b5b62dfa6dcdf8aa
+          test "$(sha256sum "tools/genuine_shipping_reader/genuine-shipping-reader.py" | cut -d " " -f 1)" = 48e63fad2687f8eb93e2a85426b0cc0fdfa27cf7f018c4dfb377e39a402c5cf6
+          test "$(sha256sum "tools/genuine_shipping_reader/observe-shipping-reader.py" | cut -d " " -f 1)" = 18f8cdec86021e35a80be0fa2feb41252f4c900becdc8eaecdf10e03cac5f3d4
+      - name: Authenticate public shipping binary and retain exact reviewed validators
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          umask 077
+          state="$RUNNER_TEMP/genuine-reader"
+          mkdir -m 700 "$state"
+          cd "$state"
+          p=fed05653acafbafef97147be2131e515d4a6c2b4
+          gh api "repos/yanniedog/AR-local/contents/genuine_app.py?ref=$p" --jq .content | base64 -d > genuine_app.py
+          gh api "repos/yanniedog/AR-local/contents/tools/pi_upgrade/observe-app-revision.cjs?ref=$p" --jq .content | base64 -d > observe-app-revision.cjs
+          printf '%s  %s\n' 65077d6d778e4d63b88cd10f7597f8301993b8c41f4d0f58dd82caae8c851212 genuine_app.py fca5e075bd1da84fe3928613470abbe5516e54d3e5deaacbc56baa401a32b9ae observe-app-revision.cjs | sha256sum -c -
+          python3 -B "$GITHUB_WORKSPACE/mobile/tools/app-explorer/deposit_public_release.py" prepare
+      - name: Install exact shipping TypeScript dependencies
+        working-directory: shipping-source/mobile
+        run: |
+          set -euo pipefail
+          test "$(git -C .. rev-parse HEAD)" = "$RELEASE_SHA"
+          test -z "$(git -C .. status --porcelain=v1 --untracked-files=normal)"
+          npm ci --ignore-scripts --no-audit --no-fund
+      - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd
+        with:
+          packages: platform-tools
+      - name: Prepare existing native Android emulator image
+        run: node mobile/scripts/prepare-android-sdk.mjs upgrade
+      - name: Enable existing native acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Verify genuine native reader and refusal chain
+        uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          ram-size: 2048M
+          heap-size: 128M
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-snapshot
+          emulator-boot-timeout: 900
+          script: python3 -B "$GITHUB_WORKSPACE/tools/genuine_shipping_reader/genuine-shipping-reader.py" --state "$RUNNER_TEMP/genuine-reader" --shipping "$GITHUB_WORKSPACE/shipping-source" --control "$GITHUB_WORKSPACE"
+      - name: Upload only verified public reader receipt
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: genuine-shipping-reader-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/genuine-reader/reader-receipt.json
+          retention-days: 7
+          if-no-files-found: error
