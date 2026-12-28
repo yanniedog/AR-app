@@ -1,17 +1,20 @@
 name: mobile-android-apk
-run-name: Android APK release
+run-name: Android APK release ${{ inputs.release_source_sha || github.sha }}
 on:
   push:
     branches: [main]
-    paths:
-      - 'mobile/**'
-      - '.github/workflows/mobile-android-apk.yml'
   workflow_dispatch:
     inputs:
+      release_source_sha:
+        description: Exact reviewed main squash commit (defaults to workflow source)
+        type: string
+        required: false
       allow_history_compiler_mismatch:
         description: Release even if live prepared history uses a different compiler
         type: boolean
         default: false
+env:
+  RELEASE_SOURCE_SHA: ${{ inputs.release_source_sha || github.sha }}
 permissions:
   contents: read
   pull-requests: read
@@ -50,7 +53,24 @@ jobs:
       - name: Verify reviewed main source
         env:
           GH_TOKEN: ${{ github.token }}
-        run: node scripts/verify-github-release-source.mjs --allow-reviewed-ancestor
+        run: |
+          [[ "$RELEASE_SOURCE_SHA" =~ ^[0-9a-f]{40}$ ]] || exit 1
+          node scripts/verify-github-release-source.mjs --allow-reviewed-ancestor
+      # The trusted workflow revision verifies the exact reviewed input before checkout.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ env.RELEASE_SOURCE_SHA }}
+          persist-credentials: false
+      - name: Bind exact verified release checkout
+        run: test "$(git rev-parse HEAD)" = "$RELEASE_SOURCE_SHA"
+      - name: Require genuine protected Android configuration before dependency work
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+          REQUIRE_REAL_FIREBASE: "1"
+        run: |
+          grep -Fq -- '--android-only-release' scripts/ensure-firebase-config.mjs
+          node scripts/ensure-firebase-config.mjs --android-only-release
+          node scripts/validate-firebase-package.mjs
       - name: Verify live prepared history matches the pinned compiler
         env:
           ALLOW_HISTORY_COMPILER_MISMATCH: ${{ inputs.allow_history_compiler_mismatch && 'true' || 'false' }}
@@ -73,20 +93,14 @@ jobs:
         run: |
           node scripts/bump-android-version-code.mjs --repo "$GITHUB_REPOSITORY" --fallback-repo yanniedog/AR-local --rolling-tag app-apk-arm-latest
           node -e "const app=require('./app.json').expo; console.log('version='+app.version); console.log('version_code='+app.android.versionCode)" >> "$GITHUB_OUTPUT"
-      - name: Prepare Firebase and signing key
+      - name: Prepare signing key
         id: keystore
         env:
-          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
-          GOOGLE_SERVICE_INFO_PLIST: ${{ secrets.GOOGLE_SERVICE_INFO_PLIST }}
-          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
           ANDROID_KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-        run: |
-          node scripts/ensure-firebase-config.mjs
-          node scripts/validate-firebase-package.mjs
-          node scripts/materialize-android-keystore.mjs
+        run: node scripts/materialize-android-keystore.mjs
       - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
         with:
           cache-provider: basic
@@ -116,6 +130,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
+          ref: ${{ env.RELEASE_SOURCE_SHA }}
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
@@ -178,6 +193,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ env.RELEASE_SOURCE_SHA }}
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:

@@ -176,7 +176,31 @@ function materializePlist(target, options) {
   console.log(`ensure-firebase-config: copied ${example} → ${target}`);
 }
 
-materializeGoogleServices();
+const androidOnlyRelease = process.argv.length === 3 && process.argv[2] === '--android-only-release';
+if (process.argv.length !== 2 && !androidOnlyRelease) fail('unrecognized Firebase configuration arguments');
+if (androidOnlyRelease) {
+  // Only the existing protected Android build supplies the actual console
+  // configuration. No fallback to an example, path, or pre-existing file.
+  try {
+    if (!requiresRealGoogleServices()) throw new Error('real Android mode required');
+    const raw = process.env.GOOGLE_SERVICES_JSON;
+    if (!raw || raw.length > 65536) throw new Error('missing or oversized Android config');
+    const parsed = JSON.parse(raw);
+    assertRealGoogleServices(parsed, 'protected Android config');
+    const expected = JSON.parse(readFileSync(join(mobileDir, 'app.json'), 'utf8')).expo?.android?.package;
+    if (typeof expected !== 'string' || !parsed.project_info?.project_id || !Array.isArray(parsed.client) ||
+        !parsed.client.some(client => client?.client_info?.android_client_info?.package_name === expected)) {
+      throw new Error('Android client does not match the application');
+    }
+    writeFileSync(join(mobileDir, 'google-services.json'), JSON.stringify(parsed, null, 2) + '\n',
+      { flag: 'wx', mode: 0o600 });
+    console.log('ensure-firebase-config: real protected Android configuration materialized');
+  } catch {
+    // Never print raw secret excerpts or parser errors into build logs.
+    fail('protected Android configuration absent, invalid or does not match the app');
+  }
+} else {
+  materializeGoogleServices();
 
 materializePlist('GoogleService-Info.plist', {
   envVar: 'GOOGLE_SERVICE_INFO_PLIST',
@@ -184,6 +208,7 @@ materializePlist('GoogleService-Info.plist', {
   example: 'GoogleService-Info.plist.example',
   inlinePrefix: '<',
 });
+}
 
 const validate = join(root, 'validate-firebase-package.mjs');
 if (existsSync(join(mobileDir, 'google-services.json'))) {

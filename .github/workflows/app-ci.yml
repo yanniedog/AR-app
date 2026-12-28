@@ -1,6 +1,6 @@
 name: app-ci
 
-# Typecheck + lint + unit tests + bundle export for the mobile app. Daily CDR
+# Genuine-only source/native qualification. Unqualified legacy mock coverage remains a required HOLD. Daily CDR
 # payload generation remains in yanniedog/AR-local.
 on:
   # mobile-ci is required by branch protection, so it must always be created.
@@ -50,6 +50,27 @@ jobs:
           node-version: 24
           cache: npm
           cache-dependency-path: mobile/package-lock.json
+      - name: Install exact lockfile without unreviewed lifecycle execution
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Apply existing dependency compatibility to real installed packages
+        run: node scripts/apply-dependency-compat.cjs
+      - name: Verify actual source and pinned historical compiler
+        run: |
+          npm run typecheck
+          npm run lint
+          npm run check:audit-diagnostic-schema
+          npm run check:ui-copy
+          npm run verify:prepared-history
+      - name: Verify real release CLI dependency compatibility
+        run: |
+          npm ci --prefix tools/eas-cli --ignore-scripts --no-audit --no-fund
+          npm run compat --prefix tools/eas-cli
+      - name: Require genuine Android configuration for native compilation
+        env:
+          REQUIRE_REAL_FIREBASE: "1"
+        run: |
+          test -s google-services.json || { echo '::error::HOLD: actual approved Android configuration unavailable; no example and no PR secret grant'; exit 1; }
+          node scripts/validate-firebase-package.mjs
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
@@ -58,29 +79,20 @@ jobs:
       - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
         with:
           packages: platform-tools
-      - name: Review and release automation tests
-        working-directory: .
-        run: npm run pr:automation:verify
-      - name: Install
-        run: npm ci --no-audit --no-fund
       - name: Prepare Android build tools and the React Native NDK
         run: node scripts/prepare-android-sdk.mjs build
-      - name: Verify release CLI dependency compatibility
-        run: |
-          npm ci --prefix tools/eas-cli --ignore-scripts --no-audit --no-fund
-          npm run compat --prefix tools/eas-cli
-          npm test --prefix tools/eas-cli
       - name: Compile native APK identity verifier, history, audit and background timer modules
         run: |
-          node scripts/ensure-firebase-config.mjs
           npx expo prebuild --platform android --no-install
           chmod +x android/gradlew
           chmod +x scripts/gradle-with-maven-retry.sh
           cd android
           # Maven Central / plugin portal can 429 mid-resolve (e.g. gson 2.9.1); retry with backoff.
           ../scripts/gradle-with-maven-retry.sh ./gradlew :ar-apk-identity-verifier:compileReleaseKotlin :ar-history-codec:compileReleaseKotlin :ar-history-codec:compileReleaseJavaWithJavac :ar-audit-screen-awake:compileReleaseKotlin :ar-audit-frame-metrics:compileReleaseKotlin :expo-task-manager:compileReleaseJavaWithJavac :expo-background-task:compileReleaseKotlin --no-daemon
-      - name: Mobile CI (doctor - typecheck - lint - test - export)
-        run: npm run ci
+      - name: Require remaining genuine behavioral and export coverage
+        run: |
+          echo '::error::HOLD: full legacy mocked review/CLI/unit/history/export coverage has not yet been replaced by independently qualified genuine checks.'
+          exit 1
 
   candidate-scope:
     runs-on: ubuntu-latest
@@ -147,6 +159,12 @@ jobs:
           node-version: 24
           cache: npm
           cache-dependency-path: mobile/package-lock.json
+      - name: Require genuine Android configuration before candidate dependencies
+        env:
+          REQUIRE_REAL_FIREBASE: "1"
+        run: |
+          test -s google-services.json || { echo '::error::HOLD: actual approved Android candidate configuration unavailable; no placeholder'; exit 1; }
+          node scripts/validate-firebase-package.mjs
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
@@ -177,7 +195,6 @@ jobs:
       - name: Materialize pinned validation configuration and prebuild
         run: |
           set -euo pipefail
-          node scripts/ensure-firebase-config.mjs
           node <<'NODE'
           const fs = require('node:fs');
           const crypto = require('node:crypto');
@@ -274,8 +291,6 @@ jobs:
           retention-days: 3
           compression-level: 0
           if-no-files-found: error
-      - name: Replay verified November ANZ and BCU offers with the candidate matcher
-        run: npx jest --runInBand __tests__/selectedRateEditions.test.ts
       - name: Enable KVM for the selected-offer regression
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -306,7 +321,6 @@ jobs:
             test -s explorer-out/savings-selector/screens/*-require-payid.png
             jq -e '.journeyCoverage["Saved Savings matches"] == {"passed":4,"failed":0,"blocked":0} and .driverErrors == 0' explorer-out/savings-selector/report.json
             adb shell pm clear com.eyex.australianrates
-            python3 -B mobile/scripts/test_android_payload_upgrade.py
             python3 mobile/scripts/android-payload-upgrade.py --serial emulator-5554 --fixture "$RUNNER_TEMP/edition-upgrade" --receipt candidate-upgrade.json
       - name: Save candidate low-memory upgrade measurements
         if: always()
@@ -363,6 +377,11 @@ jobs:
             explorer-out/savings-selector/ui/*-require-payid*.nodes.json
             mobile/android-emulator-artifact/metadata.json
           if-no-files-found: warn
+      - name: Require remaining genuine selected-rate and upgrade behavior coverage
+        if: success()
+        run: |
+          echo '::error::HOLD: genuine replacement for legacy selected-rate matcher and upgrade unit controls not yet qualified.'
+          exit 1
 
   required:
     name: mobile-ci
