@@ -1,0 +1,313 @@
+[
+ {
+  "label": "Navigate up",
+  "flags": "tap",
+  "at": [
+   56,
+   141
+  ]
+ },
+ {
+  "label": "CLASSIC HOME LOAN VARIABLE 60-80 LVR PI",
+  "at": [
+   318,
+   142
+  ]
+ },
+ {
+  "label": "Share",
+  "flags": "tap",
+  "at": [
+   540,
+   141
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   640,
+   141
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   795
+  ]
+ },
+ {
+  "label": "Hide Documents · 6",
+  "flags": "tap",
+  "at": [
+   360,
+   223
+  ]
+ },
+ {
+  "label": "Documents · 6",
+  "at": [
+   328,
+   203
+  ]
+ },
+ {
+  "label": "Overview",
+  "at": [
+   360,
+   289
+  ]
+ },
+ {
+  "label": "classic-vs-plus",
+  "at": [
+   360,
+   341
+  ]
+ },
+ {
+  "label": "Specificity unknown · Unverified",
+  "at": [
+   360,
+   389
+  ]
+ },
+ {
+  "label": "Open document",
+  "flags": "tap",
+  "at": [
+   210,
+   467
+  ]
+ },
+ {
+  "label": "Open document",
+  "at": [
+   236,
+   467
+  ]
+ },
+ {
+  "label": "Show checks",
+  "flags": "tap",
+  "at": [
+   530,
+   467
+  ]
+ },
+ {
+  "label": "Show checks",
+  "at": [
+   530,
+   468
+  ]
+ },
+ {
+  "label": "Fees",
+  "at": [
+   360,
+   564
+  ]
+ },
+ {
+  "label": "fees-and-charges",
+  "at": [
+   360,
+   616
+  ]
+ },
+ {
+  "label": "Specificity unknown · Unverified",
+  "at": [
+   360,
+   664
+  ]
+ },
+ {
+  "label": "Open document",
+  "flags": "tap",
+  "at": [
+   210,
+   742
+  ]
+ },
+ {
+  "label": "Open document",
+  "at": [
+   236,
+   742
+  ]
+ },
+ {
+  "label": "Show checks",
+  "flags": "tap",
+  "at": [
+   530,
+   742
+  ]
+ },
+ {
+  "label": "Show checks",
+  "at": [
+   530,
+   743
+  ]
+ },
+ {
+  "label": "Fees",
+  "at": [
+   360,
+   839
+  ]
+ },
+ {
+  "label": "fees-and-charges",
+  "at": [
+   360,
+   891
+  ]
+ },
+ {
+  "label": "Specificity unknown · Unverified",
+  "at": [
+   360,
+   939
+  ]
+ },
+ {
+  "label": "Open document",
+  "flags": "tap",
+  "at": [
+   210,
+   1017
+  ]
+ },
+ {
+  "label": "Open document",
+  "at": [
+   236,
+   1017
+  ]
+ },
+ {
+  "label": "Show checks",
+  "flags": "tap",
+  "at": [
+   530,
+   1017
+  ]
+ },
+ {
+  "label": "Show checks",
+  "at": [
+   530,
+   1018
+  ]
+ },
+ {
+  "label": "Terms and conditions",
+  "at": [
+   360,
+   1114
+  ]
+ },
+ {
+  "label": "terms-and-conditions",
+  "at": [
+   360,
+   1166
+  ]
+ },
+ {
+  "label": "Specificity unknown · Unverified",
+  "at": [
+   360,
+   1214
+  ]
+ },
+ {
+  "label": "Open document",
+  "flags": "tap",
+  "at": [
+   210,
+   1292
+  ]
+ },
+ {
+  "label": "Open document",
+  "at": [
+   236,
+   1292
+  ]
+ },
+ {
+  "label": "Show checks",
+  "flags": "tap",
+  "at": [
+   530,
+   1292
+  ]
+ },
+ {
+  "label": "Show checks",
+  "at": [
+   530,
+   1293
+  ]
+ },
+ {
+  "label": "Eligibility",
+  "at": [
+   360,
+   1379
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap,sel",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "sel",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]

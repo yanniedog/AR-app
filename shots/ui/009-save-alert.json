@@ -1,0 +1,36 @@
+[
+ {
+  "label": "Enable alerts",
+  "id": "alert_title",
+  "at": [
+   360,
+   718
+  ]
+ },
+ {
+  "label": "Cairns bank · CLASSIC HOME LOAN VARIABLE 60-80 LVR PI",
+  "id": "message",
+  "at": [
+   360,
+   802
+  ]
+ },
+ {
+  "label": "NOT NOW",
+  "id": "button2",
+  "flags": "tap",
+  "at": [
+   364,
+   919
+  ]
+ },
+ {
+  "label": "ALERTS ON",
+  "id": "button1",
+  "flags": "tap",
+  "at": [
+   549,
+   919
+  ]
+ }
+]
