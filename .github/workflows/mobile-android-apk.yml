@@ -14,6 +14,7 @@ on:
         type: boolean
         default: false
 env:
+  EXPO_PUBLIC_AR_APP_CRASHLYTICS_ENABLED: "0"
   RELEASE_SOURCE_SHA: ${{ inputs.release_source_sha || github.sha }}
 permissions:
   contents: read
@@ -86,6 +87,8 @@ jobs:
         env:
           NODE_ENV: development
         run: npm ci --omit=optional --no-audit --no-fund
+      - name: Verify actual paused Android native autolinking
+        run: node scripts/verify-crashlytics-native-mode.mjs
       - name: Prepare release SDK and React Native NDK
         run: node scripts/prepare-android-sdk.mjs build
       - name: Allocate one version for both APKs

@@ -1,3 +1,4 @@
+import { CRASH_REPORTS_AVAILABLE } from '../src/lib/crashlyticsMode';
 import Ionicons from '../src/components/icons/AppIcon';
 import { mandatoryEligibleRows } from '../src/data/eligibilityGate';
 import { useSuitabilityRevision } from '../src/hooks/useSuitabilityRevision';
@@ -616,6 +617,7 @@ export default function Settings() {
           onOpenChange={changeDiagnosticsOpen}
 
         >
+          {CRASH_REPORTS_AVAILABLE ? <>
           <ToggleRow
             icon="pulse-outline"
             label="Crash reports"
@@ -636,6 +638,7 @@ export default function Settings() {
               <Button title="Decline" variant="secondary" onPress={() => confirmCrashChoice(false)} disabled={crashChoicePending} style={{ flex: 1 }} />
             </Row>
           </> : null}
+          </> : <><InfoRow label="Crash reports" value="Paused" /><InfoRow label="Session replay" value="Not collected" /></>}
           <AppText variant="small" weight="700">{uiLabel("Audit sharing")}</AppText>
           <InfoRow label="Audit log upload" value="Optional" />
           <InfoRow label="Paste visibility" value="Public" />

@@ -6,7 +6,6 @@
  *   1. GOOGLE_SERVICES_JSON_B64 env (normalized + JSON.parse)
  *   2. GOOGLE_SERVICES_JSON env — inline JSON or EAS file-path env
  *   3. Existing file on disk when already valid JSON
- *   4. google-services.json.example placeholder (sideload/dev only)
  *
  * Play/production (AR_APP_DISTRIBUTION_CHANNEL=play, EAS production profile, or
  * REQUIRE_REAL_FIREBASE=1) hard-fails on placeholder/example — never ships it.
@@ -15,9 +14,10 @@
  * GHA: mobile-eas-build.yml materialize step (single entry point).
  */
 import { spawnSync } from 'node:child_process';
-import { copyFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, isAbsolute, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import mode from '../crashlytics-build-mode.cjs';
 import {
   assertRealGoogleServices,
   canonicalGoogleServicesJson,
@@ -87,8 +87,6 @@ function resolveGoogleServicesFromEnv() {
 function materializeGoogleServices() {
   const target = 'google-services.json';
   const targetPath = join(mobileDir, target);
-  const examplePath = join(mobileDir, 'google-services.json.example');
-  const requireReal = requiresRealGoogleServices();
 
   const fromEnv = resolveGoogleServicesFromEnv();
   if (fromEnv) {
@@ -116,18 +114,7 @@ function materializeGoogleServices() {
     return;
   }
 
-  if (requireReal) {
-    fail(
-      'Play/production builds require a real google-services.json. ' +
-        'Set GOOGLE_SERVICES_JSON or GOOGLE_SERVICES_JSON_B64; placeholder/example fallback is disabled.',
-    );
-  }
-
-  if (!existsSync(examplePath)) {
-    fail(`Missing google-services.json.example — cannot materialize ${target}`);
-  }
-  copyFileSync(examplePath, targetPath);
-  console.log(`ensure-firebase-config: copied google-services.json.example → ${target}`);
+  fail('Enabled Crashlytics requires a genuine google-services.json; no example fallback.');
 }
 
 /**
@@ -135,15 +122,22 @@ function materializeGoogleServices() {
  * @param {{ envVar: string; b64Var: string; example: string; inlinePrefix: string }} options
  */
 function materializePlist(target, options) {
-  const { envVar, b64Var, example, inlinePrefix } = options;
+  const { envVar, b64Var, inlinePrefix } = options;
   const targetPath = join(mobileDir, target);
-  const examplePath = join(mobileDir, example);
-
+  function requireRealPlist(raw) {
+    const expected = JSON.parse(readFileSync(join(mobileDir, 'app.json'), 'utf8')).expo?.ios?.bundleIdentifier;
+    const bundle = /<key>\s*BUNDLE_ID\s*<\/key>\s*<string>\s*([^<]+)\s*<\/string>/.exec(raw)?.[1]?.trim();
+    const project = /<key>\s*PROJECT_ID\s*<\/key>\s*<string>\s*([^<]+)\s*<\/string>/.exec(raw)?.[1]?.trim();
+    if (typeof expected !== 'string' || bundle !== expected || !project || /placeholder/i.test(project) || !raw.includes('<plist')) {
+      fail('Enabled Crashlytics requires genuine iOS configuration for this application.');
+    }
+    return raw;
+  }
   const fromB64 = process.env[b64Var]?.trim()
     ? decodeB64Json(process.env[b64Var], b64Var)
     : undefined;
   if (fromB64) {
-    writeFileSync(targetPath, fromB64, 'utf8');
+    writeFileSync(targetPath, requireRealPlist(fromB64), 'utf8');
     console.log(`ensure-firebase-config: wrote ${target} from ${b64Var}`);
     return;
   }
@@ -151,13 +145,13 @@ function materializePlist(target, options) {
   const envVal = process.env[envVar]?.trim();
   if (envVal) {
     if (envVal.startsWith(inlinePrefix)) {
-      writeFileSync(targetPath, envVal, 'utf8');
+      writeFileSync(targetPath, requireRealPlist(envVal), 'utf8');
       console.log(`ensure-firebase-config: wrote ${target} from ${envVar} (inline)`);
       return;
     }
     const srcPath = isAbsolute(envVal) ? envVal : join(mobileDir, envVal);
     if (existsSync(srcPath)) {
-      writeFileSync(targetPath, readFileSync(srcPath, 'utf8'), 'utf8');
+      writeFileSync(targetPath, requireRealPlist(readFileSync(srcPath, 'utf8')), 'utf8');
       console.log(`ensure-firebase-config: copied ${envVar} path → ${target}`);
       return;
     }
@@ -165,19 +159,21 @@ function materializePlist(target, options) {
   }
 
   if (existsSync(targetPath)) {
+    requireRealPlist(readFileSync(targetPath, 'utf8'));
     console.log(`ensure-firebase-config: ${target} already exists`);
     return;
   }
 
-  if (!existsSync(examplePath)) {
-    fail(`Missing ${example} — cannot materialize ${target}`);
-  }
-  copyFileSync(examplePath, targetPath);
-  console.log(`ensure-firebase-config: copied ${example} → ${target}`);
+  fail(`Enabled Crashlytics requires the genuine ${target}; example fallback is disabled.`);
 }
 
 const androidOnlyRelease = process.argv.length === 3 && process.argv[2] === '--android-only-release';
 if (process.argv.length !== 2 && !androidOnlyRelease) fail('unrecognized Firebase configuration arguments');
+if (!mode.crashlyticsEnabled()) {
+  mode.assertPausedConfiguration();
+  console.log('ensure-firebase-config: Crashlytics paused; no Firebase configuration materialized');
+  process.exit(0);
+}
 if (androidOnlyRelease) {
   // Only the existing protected Android build supplies the actual console
   // configuration. No fallback to an example, path, or pre-existing file.
@@ -205,7 +201,6 @@ if (androidOnlyRelease) {
 materializePlist('GoogleService-Info.plist', {
   envVar: 'GOOGLE_SERVICE_INFO_PLIST',
   b64Var: 'GOOGLE_SERVICE_INFO_PLIST_B64',
-  example: 'GoogleService-Info.plist.example',
   inlinePrefix: '<',
 });
 }

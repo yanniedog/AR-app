@@ -23,6 +23,8 @@ on:
       - '.cursor/**'
       - '.github/workflows/**'
 
+env:
+  EXPO_PUBLIC_AR_APP_CRASHLYTICS_ENABLED: "0"
 permissions:
   contents: read
 
@@ -69,8 +71,9 @@ jobs:
         env:
           REQUIRE_REAL_FIREBASE: "1"
         run: |
-          test -s google-services.json || { echo '::error::HOLD: actual approved Android configuration unavailable; no example and no PR secret grant'; exit 1; }
+          node scripts/ensure-firebase-config.mjs --android-only-release
           node scripts/validate-firebase-package.mjs
+          node scripts/verify-crashlytics-native-mode.mjs
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
@@ -83,6 +86,7 @@ jobs:
         run: node scripts/prepare-android-sdk.mjs build
       - name: Compile native APK identity verifier, history, audit and background timer modules
         run: |
+          node scripts/verify-crashlytics-native-mode.mjs
           npx expo prebuild --platform android --no-install
           chmod +x android/gradlew
           chmod +x scripts/gradle-with-maven-retry.sh
@@ -163,7 +167,7 @@ jobs:
         env:
           REQUIRE_REAL_FIREBASE: "1"
         run: |
-          test -s google-services.json || { echo '::error::HOLD: actual approved Android candidate configuration unavailable; no placeholder'; exit 1; }
+          node scripts/ensure-firebase-config.mjs --android-only-release
           node scripts/validate-firebase-package.mjs
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
@@ -219,6 +223,7 @@ jobs:
             '/mobile/test-support/selected-rate/28-dates-index.json';
           fs.writeFileSync('app.json', JSON.stringify(app, null, 2) + '\n');
           NODE
+          node scripts/verify-crashlytics-native-mode.mjs
           npx expo prebuild --platform android --no-install
           grep -qx 'android.enableMinifyInReleaseBuilds=true' android/gradle.properties
           grep -qx 'android.enableShrinkResourcesInReleaseBuilds=true' android/gradle.properties

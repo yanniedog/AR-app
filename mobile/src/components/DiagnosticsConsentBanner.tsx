@@ -1,3 +1,4 @@
+import { CRASH_REPORTS_AVAILABLE } from '../lib/crashlyticsMode';
 import { uiLabel } from '../lib/uiCopy';
 import React from 'react';
 import { Pressable, useWindowDimensions, View } from 'react-native';
@@ -24,7 +25,7 @@ export function DiagnosticsConsentBanner({
   const insets = useSafeAreaInsets();
   const { fontScale } = useWindowDimensions();
 
-  if (!visible) return null;
+  if (!CRASH_REPORTS_AVAILABLE || !visible) return null;
 
   const bottomOffset = aboveTabBar
     ? getTabBarContentHeight(fontScale) + insets.bottom + 8

@@ -10,6 +10,8 @@ on:
     - cron: '23 4 * * 1'
   workflow_dispatch:
 
+env:
+  EXPO_PUBLIC_AR_APP_CRASHLYTICS_ENABLED: "0"
 permissions:
   contents: read
 
@@ -60,9 +62,10 @@ jobs:
         if: matrix.language == 'java-kotlin'
         working-directory: mobile
         run: |
-          test -s google-services.json || { echo '::error::HOLD: actual approved Android configuration unavailable for Java/Kotlin trace; no example'; exit 1; }
-          REQUIRE_REAL_FIREBASE=1 node scripts/validate-firebase-package.mjs
           npm ci --no-audit --no-fund
+          node scripts/ensure-firebase-config.mjs --android-only-release
+          node scripts/validate-firebase-package.mjs
+          node scripts/verify-crashlytics-native-mode.mjs
           npx expo prebuild --platform android --no-install
           chmod +x android/gradlew
           chmod +x scripts/gradle-with-maven-retry.sh
