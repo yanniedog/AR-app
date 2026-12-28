@@ -11,6 +11,8 @@ export interface BankBehaviour {
   provider: string;
   decisions: number;
   latestDecision: string;
+  decisionDates: string[];
+  eligibleDecisionDates: string[];
   observedThrough: string | null;
   responses: number;
   days: number | null;
@@ -63,6 +65,7 @@ export function rankBankBehaviour(payload: BankInsightsPayload, calendar: RbaCal
     const times: number[] = [];
     const amounts: number[] = [];
     let latestDecision = '';
+    const decisionDates: string[] = [];
     for (const { indices, days, delta } of periods) {
       if (!indices.every(i => Number.isSafeInteger(series.count[i]) && Number(series.count[i]) > 0 && Number.isFinite(series.median[i]))) continue;
       let net = 0, previous = 0, delay = WINDOW;
@@ -73,6 +76,7 @@ export function rankBankBehaviour(payload: BankInsightsPayload, calendar: RbaCal
       }
       if (!Number.isFinite(net)) continue;
       latestDecision = days[1];
+      decisionDates.push(latestDecision);
       times.push(delay);
       amounts.push(net * 100 / Math.abs(delta));
     }
@@ -84,7 +88,7 @@ export function rankBankBehaviour(payload: BankInsightsPayload, calendar: RbaCal
     const percent = Math.round(median(amounts));
     const amount = percent === 0 ? 'No material change' : percent < 0 ? 'Opposite direction'
       : percent === 100 ? 'Full' : Math.abs(percent - 100) <= 4 ? 'Near full' : percent > 100 ? 'Above full' : 'Partial';
-    rows.push({ provider, latestDecision, observedThrough, decisions: times.length, responses, days, percent, amount, rank: null });
+    rows.push({ provider, latestDecision, decisionDates, eligibleDecisionDates: periods.map(period => period.days[1]), observedThrough, decisions: times.length, responses, days, percent, amount, rank: null });
   }
   rows.sort((a, b) => (a.days ?? Infinity) - (b.days ?? Infinity) || a.provider.localeCompare(b.provider));
   rows.forEach((row, i) => {

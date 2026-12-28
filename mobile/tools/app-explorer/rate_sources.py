@@ -12,7 +12,7 @@ from collections import defaultdict
 from decimal import Decimal
 from urllib.parse import quote, urlsplit
 
-from tcu_disclosures import compare_tier
+from tcu_disclosures import compare_tier, published_balance_scope
 from cdr_rate_terms import payment_agrees, payment_identity, payment_state, published_term, structured_payment
 
 DELIVERY = 'https://ar-app-data.jkokavec.workers.dev/v1/release/'
@@ -124,6 +124,26 @@ def edition(index, day, asset_key='core'):
     if content['run_date'] != day:
         raise ValueError(f'Wrong {asset_key} observation date')
     return content, {'tag': tag, 'sha256': asset['sha256'], 'url': asset['url']}
+
+
+def balance_scope_edition(index, day, core_source):
+    """Bind published scope to the same already verified core edition, never details."""
+    try:
+        head = index['revision_heads'][day]
+        revision = head['revision']
+        if type(revision) is not int or revision < 1:
+            return None
+        tag = f'app-payload-{day}-r{revision:06d}'
+        canonical = f'https://github.com/yanniedog/AR-local/releases/download/{tag}/'
+        sha = core_source['sha256']
+        if (not re.fullmatch(r'[0-9]{4}-[0-9]{2}-[0-9]{2}', day)
+                or not isinstance(sha, str) or not re.fullmatch(r'[0-9a-f]{64}', sha)
+                or head['manifest_url'] != canonical + 'manifest.json' or core_source['tag'] != tag
+                or core_source['url'] != canonical + f'core-{day}-{sha[:12]}.json.gz'):
+            return None
+        return {'day': day, 'tag': tag, 'sha256': sha}
+    except (TypeError, KeyError):
+        return None
 
 
 def normal(value):
@@ -387,7 +407,7 @@ def source_tier_set(indices, known, sets):
     return known[key]
 
 
-def bank_receipt(job, brands, source_digest=None, details_sha=None, disclosures=None, bound_tiers=None):
+def bank_receipt(job, brands, source_digest=None, details_sha=None, disclosures=None, bound_tiers=None, scope_edition=None):
     section, rows = job
     row = rows[0]
     receipt = dict(section=section, provider=row['provider'], product=row['product_key'])
@@ -430,6 +450,12 @@ def bank_receipt(job, brands, source_digest=None, details_sha=None, disclosures=
         counts, cdr_counts = {}, {}
         differences = []
         observations, tier_sets, known_sets = [], [], {}
+        # Exact per-product row uniqueness; the scope proof never alters price,
+        # generic sourceComparison, bound_tiers, financial counts or eligibility.
+        scope_product = section == 'Savings' and row['provider'] == 'Traditional Credit Union'
+        scope_indices = ([item.get('rate_index') for item in rows if type(item.get('rate_index')) is int]
+                         if scope_product else [])
+        unique_scope_tiers = {i for i in scope_indices if scope_indices.count(i) == 1}
         for item in rows:
             # Compare values in the same rate family and CDR fixed term. Position alone
             # cannot identify a tier across editions. A match proves value presence only.
@@ -447,6 +473,10 @@ def bank_receipt(job, brands, source_digest=None, details_sha=None, disclosures=
                             (comparison in (None, '') or number(entry.get('comparisonRate')) == number(comparison))]
             prices = [entry for _, entry in priced_scope]
             unit_proof = compare_tier(item, scope, disclosures) if disclosures and section == 'Savings' and product.get('name') == item.get('product_name') else None
+            if scope_product:
+                scope_proof = published_balance_scope(item, product, observed_sha, url, scope_edition, unique_scope_tiers)
+                if scope_proof is not None:
+                    receipt.setdefault('publishedBalanceScopeEvidence', []).append(scope_proof)
             if scope and any((number(entry.get(field)) or 0) > 1 for _, entry in scope for field in ('rate', 'comparisonRate')):
                 state = 'source_unit_unverified'
             elif published is None or not scope:

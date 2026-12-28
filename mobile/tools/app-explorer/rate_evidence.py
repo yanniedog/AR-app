@@ -19,7 +19,7 @@ from market_launch_evidence import RATES_FROM_MARKET, market_launch_observation
 from retail_rates import corroborate_payment_conflicts, retail_checks
 from rate_tier_identity import tier_identity
 from tcu_disclosures import ACCOUNTS as TCU_ACCOUNTS, current_disclosures
-from rate_sources import DELIVERY, REGISTER, bank_receipt, edition, fetch, financial_brands, normal, number, published_source_digest
+from rate_sources import DELIVERY, REGISTER, bank_receipt, edition, fetch, financial_brands, normal, number, published_source_digest, balance_scope_edition
 
 CHECKPOINTS = {
     'switch to savings': ('Savings', 'Savings'), 'open savings search': ('Savings', 'Savings'),
@@ -388,7 +388,7 @@ def edition_product_sources(index, day, jobs):
         return {}, None
 
 
-def bank_checks(products, observed, day, index):
+def bank_checks(products, observed, day, index, core_source=None):
     register = json.loads(fetch(REGISTER, 'x-v: 2', 'x-min-v: 2'))
     brands = financial_brands(register['data'])
     groups = defaultdict(list)
@@ -403,9 +403,10 @@ def bank_checks(products, observed, day, index):
     disclosures = current_disclosures(fetch) if tcu_keys else {}
     jobs = [(s, products[s, k]) for s, k in sorted(keys)]
     sources, details_sha = edition_product_sources(index, day, jobs)
+    scope_edition = balance_scope_edition(index, day, core_source)
     def check(job):
         evidence = sources.get(job[1][0]['product_key'], {})
-        return bank_receipt(job, brands, evidence.get('sha256'), details_sha, disclosures, evidence.get('boundTiers'))
+        return bank_receipt(job, brands, evidence.get('sha256'), details_sha, disclosures, evidence.get('boundTiers'), scope_edition)
 
     with ThreadPoolExecutor(max_workers=6) as pool:
         return list(pool.map(check, jobs))
@@ -494,7 +495,7 @@ def run(directory, result):
     result['movements'] = movement_receipts(result['checkpoints'], index, {k:v.get('deviceDay') for k,v in steps.items()}, products)
     result['bankCheckedAt'] = datetime.now(timezone.utc).isoformat()
     try:
-        result['banks'] = bank_checks(products, observed, day, index)
+        result['banks'] = bank_checks(products, observed, day, index, source)
     except Exception as error:
         result['banks'] = []
         result['bankError'] = str(error)

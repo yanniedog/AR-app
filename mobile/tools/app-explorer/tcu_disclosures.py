@@ -103,3 +103,112 @@ def compare_tier(row, entries, documents):
     return {**documents[account[1]], 'tier': row.get('rate_index'), 'quotedPercent': percent,
             'retailMinimum': lo, 'retailMaximum': hi, 'cdrMinimum': str(floor), 'cdrMaximum': str(ceiling),
             'publishedFraction': str(rate), 'state': state}
+
+
+def published_balance_scope(row, product, raw_sha, raw_url, edition, unique_tiers):
+    """Separate published balance-scope provenance; never a generic source digest.
+
+    Bind only a known TCU savings tier to exact current raw bytes and its own
+    pointer. This is not a retail authority or an eligibility/price decision.
+    """
+    account = ACCOUNTS.get(row.get('product_id'))
+    if (not account or row.get('provider') != 'Traditional Credit Union'
+            or row.get('category') != 'TRANS_AND_SAVINGS_ACCOUNTS'
+            or row.get('product_name') != account[0] or row.get('rate_type') != 'VARIABLE'):
+        return None
+    tier = row.get('rate_index')
+    key = row.get('product_key')
+    result = {'product': key, 'tier': tier, 'sourceComparison': 'published_scope_unavailable'}
+    if (not isinstance(edition, dict) or not all(isinstance(edition.get(k), str) for k in ('sha256', 'day', 'tag'))
+            or type(tier) is not int or tier < 1 or tier not in unique_tiers):
+        return result
+    result.update(coreSha256=edition['sha256'], editionTag=edition['tag'], observedOn=edition['day'])
+    expected_key = f"Traditional Credit Union|{row['product_id']}|TRANS_AND_SAVINGS_ACCOUNTS|{account[0]}"
+    if (key != expected_key or product.get('productId') != row['product_id']
+            or product.get('productCategory') != row['category'] or product.get('name') != account[0]
+            or not row.get('last_updated') or product.get('lastUpdated') != row['last_updated']
+            or raw_url != f"https://prd.tcu.com.au/cds-au/v1/banking/products/{row['product_id']}"):
+        return result
+    evidence = row.get('balance_scope_evidence')
+    if not isinstance(evidence, dict) or type(evidence.get('schemaVersion')) is not int or evidence['schemaVersion'] != 1:
+        return result
+    cdr, retail = evidence.get('cdr'), evidence.get('retail')
+    if not isinstance(cdr, dict) or not isinstance(retail, dict):
+        return result
+    digest, pointer = cdr.get('sourceSha256'), cdr.get('sourcePointer')
+    if (not isinstance(digest, str) or not re.fullmatch(r'[0-9a-f]{64}', digest)
+            or cdr.get('observedOn') != edition['day'] or cdr.get('url') != raw_url
+            or pointer != f'/data/depositRates/{tier - 1}/tiers/0'):
+        return result
+    result.update(publishedScopeSourceSha256=digest, sourcePointer=pointer)
+    if digest != raw_sha:
+        return {**result, 'sourceComparison': 'published_scope_different_bytes'}
+    entries = product.get('depositRates')
+    if not isinstance(entries, list) or tier > len(entries):
+        return result
+    # Restrict qualification to the exact supported simple account shape; don't
+    # guess tier coordinates or endpoints for a complex/future CDR structure.
+    bounds = []
+    for entry in entries:
+        if not isinstance(entry, dict) or entry.get('depositRateType') != 'VARIABLE' or entry.get('applicabilityConditions'):
+            return result
+        ts = entry.get('tiers')
+        if not isinstance(ts, list) or len(ts) != 1 or not isinstance(ts[0], dict):
+            return result
+        t = ts[0]
+        if (t.get('unitOfMeasure') != 'DOLLAR' or t.get('rateApplicationMethod') != account[2]
+                or t.get('applicabilityConditions') or 'maximumValue' not in t):
+            return result
+        lo, hi = amount(t.get('minimumValue')), amount(t.get('maximumValue'))
+        if lo is None or hi is None:
+            return result
+        bounds.append((lo, hi))
+    lo, hi = bounds[tier - 1]
+    rate = amount(row.get('rate'))
+    raw_rate = amount(entries[tier - 1].get('rate'))
+    if (rate is None or raw_rate != rate * 100 or amount(row.get('balance_min')) != lo
+            or amount(row.get('balance_max')) != hi or amount(cdr.get('minimum')) != lo
+            or amount(cdr.get('maximum')) != hi or cdr.get('minimumKind') != 'inclusive'):
+        return result
+    # Current simple tiers: zero/below-floor or overlapping endpoint is unknown;
+    # adjacent exclusive endpoints are not qualified by this narrow comparator.
+    floors = [x[0] for x in bounds]
+    if hi == 0 or hi < lo or any(lo < f < hi for f in floors):
+        max_kind = 'unknown'
+    elif hi > lo and hi in floors:
+        return result
+    else:
+        max_kind = 'inclusive'
+    if cdr.get('maximumKind') != max_kind:
+        return result
+    quoted = [band for band in account[3] if amount(band[2]) == rate * 100]
+    if len(quoted) != 1 or sum(amount(x.get('rate')) == raw_rate for x in entries) != 1:
+        return result
+    printed_lo, printed_hi, percent = quoted[0]
+    url, pdf_sha = DOCUMENTS[account[1]]
+    precision = 'whole_dollar' if account[1] == 'business' else 'cent'
+    index_sha = retail.get('indexSha256')
+    if (retail.get('url') != url or retail.get('sha256') != pdf_sha or type(retail.get('page')) is not int
+            or retail['page'] != 2 or retail.get('indexUrl') != INDEX or not isinstance(index_sha, str)
+            or not re.fullmatch(r'[0-9a-f]{64}', index_sha) or retail.get('observedOn') != edition['day']
+            or retail.get('effectiveFrom') != ('2026-03-17' if account[1] == 'business' else '2025-11-01')
+            or retail.get('minimum') != printed_lo or retail.get('maximum') != printed_hi
+            or retail.get('minimumKind') != 'inclusive' or retail.get('maximumKind') != ('open' if printed_hi is None else 'inclusive')
+            or retail.get('precision') != precision or amount(retail.get('quotedPercent')) != amount(percent)):
+        return result
+    min_status = 'verified' if lo == amount(printed_lo) else 'conflict'
+    if max_kind == 'unknown':
+        max_status = 'unverified'
+    elif printed_hi is None:
+        max_status = 'conflict'
+    else:
+        cap = amount(printed_hi)
+        max_status = ('verified' if hi == cap else 'unverified' if precision == 'whole_dollar' and cap < hi < cap + 1 else 'conflict')
+    status = 'conflict' if 'conflict' in (min_status, max_status) else 'unverified' if 'unverified' in (min_status, max_status) else 'verified'
+    if (evidence.get('minimumStatus'), evidence.get('maximumStatus'), evidence.get('status')) != (min_status, max_status, status):
+        return result
+    return {**result, 'sourceComparison': 'published_scope_same_raw_bytes', 'publishedScopeStatus': status,
+            'publishedMinimumStatus': min_status, 'publishedMaximumStatus': max_status,
+            'rawMinimum': cdr['minimum'], 'rawMaximum': cdr['maximum'], 'rawMaximumKind': max_kind,
+            'publishedRetailSha256': pdf_sha, 'publishedRetailIndexSha256': index_sha,
+            'retailEvidenceAuthority': 'published_receipt_not_independent_retail_bytes'}

@@ -8,6 +8,8 @@ const driver = fileURLToPath(new URL('../tools/app-explorer/driver.mjs', import.
 const fixture = JSON.parse(fs.readFileSync(new URL('../test-support/selected-rate/28.json', import.meta.url)));
 const card = { cls: 'Button', contains: ', Tier #', clickable: true };
 const rates = { label: 'Temporary filters', clickable: true };
+const tdOffer = fixture.core.sections.TD.rates.find(row => row.provider === 'ANZ' && row.rate_index === 13);
+if (!tdOffer) throw new Error('Pinned ANZ TD offer is unavailable');
 const marketHome = [{ label: 'Bank response' }, { label: 'Bank rates' }, { label: 'Bank behaviour' }];
 export const journey = [
   // Cold start is Market (N5); navigate to Rates before offer evidence.
@@ -26,15 +28,68 @@ export const journey = [
   { name: 'Market', tap: { label: 'Market', clickable: true },
     then: [{ label: 'Bank response' }, { label: 'Bank rates' }, { label: 'Bank behaviour' }] },
   // The pinned November 28 publication has one active mortgage-rise window.
-  // Border Bank moved 5 bp on day zero and 23.3 bp later, 113% of the RBA rise.
+  // Keep the old exact Border Bank/Bank First amount and timing evidence, now
+  // reached via the chart and its optional accessible lender selector.
   { name: 'Bank behaviour', tap: { label: 'Bank behaviour', clickable: true },
-    then: [{ label: 'RBA rises', selected: true }, { label: 'All products', selected: true }, { label: 'Fastest first', selected: true },
-      'Border Bank', '#1 of 73', 'Time to move', 'Same day', 'Passed on so far', '113% · Above full', 'Decisions followed'], thenTimeoutMs: 30000 },
-  { name: 'Slowest banks', tap: { label: 'Slowest first', clickable: true },
-    then: [{ label: 'Slowest first', selected: true }, 'Bank First', '#73 of 73', '22 days', '42% · Partial'] },
-  { name: 'Bank cuts', tap: { label: 'RBA cuts', clickable: true },
-    then: [{ label: 'RBA cuts', selected: true }, 'Lender announcements', 'RBA decision'] },
+    then: [{ label: 'Home loans', selected: true }, 'Customer benefit', 'RBA cuts', 'Insufficient history',
+      { contains: 'All published rates' }, { contains: 'Eligibility unverified' }], thenTimeoutMs: 30000 },
+  { name: 'Mortgage rise chart', tap: { id: 'bank-behaviour-plot:hike', minHeightPx: 350 }, scroll: true, scrollFraction: 0.3,
+    then: [{ id: 'bank-behaviour-selected:hike' }, { id: 'bank-behaviour-clear:hike', clickable: true }], thenTimeoutMs: 15000 },
+  { name: 'Choose a lender', tap: { id: 'bank-behaviour-lenders:hike', clickable: true }, scroll: true, scrollFraction: 0.3,
+    then: { id: 'bank-behaviour-lenders:hike', label: 'Hide Lenders', clickable: true } },
+  { name: 'Bank First observed facts', tap: { id: 'bank-behaviour-lender:hike:Bank%20First', clickable: true, minHeightPx: 96 }, scroll: true, scrollFraction: 0.3,
+    then: [{ id: 'bank-behaviour-selected:hike', label: 'Bank First' }, 'Time to move', '22 days', 'Passed on so far', '42% · Partial', 'Decisions followed'] },
+  { name: 'Choose another lender', tap: { id: 'bank-behaviour-lenders:hike', clickable: true }, scroll: true, scrollFraction: 0.3,
+    then: { id: 'bank-behaviour-lenders:hike', label: 'Hide Lenders', clickable: true } },
+  { name: 'Border Bank observed facts', tap: { id: 'bank-behaviour-lender:hike:Border%20Bank', clickable: true, minHeightPx: 96 }, scroll: true, scrollFraction: 0.3,
+    then: [{ id: 'bank-behaviour-selected:hike', label: 'Border Bank' }, 'Time to move', 'Same day', 'Passed on so far', '113% · Above full', 'Decisions followed'] },
+  { name: 'Bank cuts source', tap: { contains: 'Show Lender announcements', clickable: true }, scroll: true, scrollFraction: 0.3,
+    then: [{ contains: 'Hide Lender announcements', clickable: true }, 'Lender announcements'] },
+  { name: 'Official source confirmation', tap: { label: 'RBA decision', clickable: true }, scroll: true, scrollFraction: 0.3,
+    then: ['Open external website', { id: 'external-link-host', contains: 'rba.gov.au' }, { label: 'Cancel', clickable: true }] },
+  { name: 'Cancel external source', tap: { label: 'Cancel', clickable: true }, gone: 'Open external website' },
   { name: 'Back to Market', back: true, then: [{ label: 'Bank response' }, { label: 'Bank rates' }] },
+  { name: 'Savings behaviour', open: '/bank-behaviour?section=Savings',
+    then: [{ label: 'Savings', selected: true }, 'RBA rises', { id: 'bank-behaviour-plot:hike' }, { contains: 'Eligibility unverified' }], thenTimeoutMs: 15000 },
+  { name: 'Term deposit behaviour', tap: { label: 'Term deposits', clickable: true },
+    then: [{ label: 'Term deposits', selected: true }, 'RBA rises', { id: 'bank-behaviour-plot:hike' }, { contains: 'New accounts / Rollovers' }], thenTimeoutMs: 15000 },
+  // Exercise a real saved requirement from the pinned published TD rates,
+  // without claiming that the current matching products establish history.
+  { name: 'Saved requirements profile', open: '/profile', then: 'Saved requirements' },
+  { name: 'Choose TD payment requirement', tap: { id: 'profile:TD:interestPayments:open' }, scroll: true, then: 'Monthly' },
+  // Saving inserts the section Clear button ahead of the unchanged selector.
+  // Prove the sheet closed and section count changed before a passive viewport move.
+  { name: 'Require monthly TD interest', tap: { label: 'Monthly', clickable: true },
+    then: [{ label: 'Term deposits · Saved requirements 1' }, { label: 'Clear Term deposits requirements', clickable: true }],
+    gone: [{ label: 'Close Interest paid', clickable: true }, { label: 'Monthly', clickable: true }] },
+  { name: 'Verify saved monthly TD requirement', scroll: 'down', scrollFraction: 0.3, times: 1,
+    then: { id: 'profile:TD:interestPayments:open', contains: 'Monthly' }, thenTimeoutMs: 15000 },
+  { name: 'Matching TD history remains unverified', open: '/bank-behaviour?section=TD',
+    then: [{ label: 'Term deposits', selected: true }, { contains: 'Saved match unverified' },
+      { id: 'bank-behaviour-current-matches', contains: 'Matching products' }],
+    gone: [{ id: 'bank-behaviour-plot:hike' }, { id: 'bank-behaviour-plot:cut' }], thenTimeoutMs: 30000 },
+  { name: 'Restore profile', open: '/profile', then: 'Saved requirements' },
+  { name: 'Clear test requirement', tap: { contains: 'Clear all saved requirements', clickable: true }, scroll: true,
+    gone: { contains: 'Clear all saved requirements' } },
+  { name: 'Restore broad TD behaviour', open: '/bank-behaviour?section=TD',
+    then: [{ label: 'Term deposits', selected: true }, { contains: 'All published rates' }, { id: 'bank-behaviour-plot:hike' }],
+    gone: { id: 'bank-behaviour-current-matches' }, thenTimeoutMs: 15000 },
+  { name: 'Open pinned ANZ TD offer', open: '/product/' + encodeURIComponent(tdOffer.product_key) + '?ri=' + tdOffer.rate_index,
+    then: [tdOffer.product_name, { id: 'selected-offer-rate', contains: '1.75%' }, 'Calculate'], thenTimeoutMs: 30000 },
+  // The actual terminal capture puts this collapsed anchor just above the
+  // unseen Bank behaviour heading. Observe it without toggling its accordion.
+  { name: 'Reach pinned TD Recorded criteria',
+    scrollUntilVisible: { desc: 'Show Recorded criteria', cls: 'Button', clickable: true, enabled: true, minHeightPx: 48, pkg },
+    scrollFraction: 0.3 },
+  // One additional downward gesture is allowed only from the newly observed
+  // near-bottom anchor or its newly observed bottom-clipped heading, never past the history marker.
+  { name: 'Pinned TD detail bank behaviour', nudgeDownFromVisible: {
+      anchor: { desc: 'Show Recorded criteria', cls: 'Button', clickable: true, enabled: true, minHeightPx: 48, pkg },
+      target: { label: 'Bank behaviour' }, stopAt: { label: 'Published product history' }, continueClippedTarget: true,
+    }, scrollFraction: 0.3,
+    then: [{ label: 'Bank behaviour' }, { contains: 'New accounts / Rollovers' }, { contains: 'Eligibility unverified' }, 'RBA rises', 'Time to move',
+      'No sustained move', '0% · No material change'], thenTimeoutMs: 15000 },
+  { name: 'Return Market after profile', open: '/market', then: [{ label: 'Bank response' }, { label: 'Bank rates' }] },
 ].map(step => ({ ...step, journey: 'Candidate walkthrough' }));
 
 const incomplete = reason => ({ status: 'verification incomplete', reason });
