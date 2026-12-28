@@ -69,7 +69,7 @@ Low-signal noise (quota notices, empty “react with thumbs” prompts) can be l
 
 ## Audit screenshots
 
-Each audit run captures up to 20 targeted screenshots from `mobile/tools/app-explorer/shots.json` and posts a contact sheet and flag list to the results issue. A PR that changes a screen edits `shots.json` so the next run captures the screens it touched, with a `why` for each. Read only the flagged shots from the sheet.
+Each audit run captures up to 21 targeted screenshots from `mobile/tools/app-explorer/shots.json` and posts a contact sheet and flag list to the results issue. A PR that changes a screen edits `shots.json` so the next run captures the screens it touched, with a `why` for each. Read only the flagged shots from the sheet.
 
 ## Real-use session
 
