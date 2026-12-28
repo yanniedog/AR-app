@@ -1,5 +1,4 @@
 import type { DetailsPayload } from '../types';
-import * as Crypto from 'expo-crypto';
 import { sha256 } from '@noble/hashes/sha256';
 import { bytesToHex } from '@noble/hashes/utils';
 import { strToU8 } from 'fflate';
@@ -55,7 +54,11 @@ export function bindVerifiedDetails(details: DetailsPayload, assetSha256?: strin
 export function verifiedDetailsSha(details: DetailsPayload): string | null { return identities.get(details) ?? null; }
 
 async function detailsContentSha(text: string): Promise<string> {
-  if (text.length < 1024 * 1024) return Crypto.digestStringAsync(Crypto.CryptoDigestAlgorithm.SHA256, text);
+  if (text.length < 1024 * 1024) {
+    // The pure verified-details binding need not load the native crypto module.
+    const Crypto = await import('expo-crypto');
+    return Crypto.digestStringAsync(Crypto.CryptoDigestAlgorithm.SHA256, text);
+  }
   // Sending a whole daily catalogue through Expo Crypto adds a full-size Java
   // string and byte array after the download has already been verified.
   const digest = sha256.create();

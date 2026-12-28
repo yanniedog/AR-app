@@ -1,3 +1,4 @@
+import { CRASH_REPORTS_AVAILABLE } from '../lib/crashlyticsMode';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as BackgroundTask from 'expo-background-task';
 import { create } from 'zustand';
@@ -226,7 +227,7 @@ export async function runScheduledBackgroundRefresh(): Promise<BackgroundTask.Ba
     }
     const prefs = useStore.getState().prefs;
     await setCrashReportsEnabled(
-      prefs.privacyChoiceVersion === CURRENT_PRIVACY_CHOICE_VERSION &&
+      CRASH_REPORTS_AVAILABLE && prefs.privacyChoiceVersion === CURRENT_PRIVACY_CHOICE_VERSION &&
         prefs.crashReportsEnabled,
     ).catch((error) => {
       // Diagnostics are optional. A native consent-state failure must not
