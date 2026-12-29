@@ -24,7 +24,7 @@ function patchQueryString(projectDir = path.resolve(__dirname, '..')) {
   const pkg = resolveFrom('query-string/package.json');
   if (pkg.version !== '7.1.3') throw new Error(`Unsupported query-string version ${pkg.version}`);
   const decoder = JSON.parse(fs.readFileSync(path.join(path.dirname(resolveFrom.resolve('decode-uri-component')), 'package.json'), 'utf8'));
-  if (decoder.version !== '0.5.0') throw new Error(`Unsupported decoder version ${decoder.version}`);
+  if (decoder.version !== '0.5.1') throw new Error(`Unsupported decoder version ${decoder.version}`);
   patchExport({
     file: resolveFrom.resolve('query-string'),
     original: "const decodeComponent = require('decode-uri-component');",

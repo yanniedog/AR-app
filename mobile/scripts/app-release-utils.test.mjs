@@ -136,7 +136,7 @@ test('immutable publication reuses verified assets and uploads only missing file
   const publisher = readFileSync(new URL('./publish-apk-manifest.mjs', import.meta.url), 'utf8');
   const versioned = publisher.slice(publisher.indexOf('async function publishVersionedRelease'), publisher.indexOf('async function publishQrOnly'));
   assert.doesNotMatch(versioned, /--clobber/);
-  assert.match(versioned, /if \(missing.length\) gh\(ghToken, repo, \['release', 'upload', tag, ...missing\]\)/);
+  assert.match(versioned, /if \(missing\.length\) gh\(ghToken, repo, \['release', 'upload', tag, \.\.\.missing\],\s*missing\.includes\(apkPath\) \? \{ timeout: 180_000 \} : \{\}\)/);
 });
 
 const history = versions => ({ schema_version: 1, repo: 'owner/repo', versions: versions.map(version => ({

@@ -297,7 +297,8 @@ async function publishVersionedRelease({ apkBuf, version, buildNumber, outDir, c
     await fetchReleaseAssets(repo, tag, ghToken) ?? [], { sha256: sha256File(apkPath), bytes: apkBuf.length });
   const targetRef = releaseTargetRefForRepository(repo);
   const action = ensureGitHubRelease(ghToken, repo, tag, title, notes, targetRef);
-  if (missing.length) gh(ghToken, repo, ['release', 'upload', tag, ...missing]);
+  if (missing.length) gh(ghToken, repo, ['release', 'upload', tag, ...missing],
+    missing.includes(apkPath) ? { timeout: 180_000 } : {});
 
   console.log(`Versioned release ${tag} (${action}): https://github.com/${repo}/releases/tag/${tag}`);
   console.log(`  QR PNG: ${qrUrl}`);
@@ -471,7 +472,7 @@ async function publishRelease({ apkBuf, version, buildNumber, source, easBuildId
     qrPath,
     installPath,
     '--clobber',
-  ]);
+  ], { timeout: 180_000 });
   console.log(`Published download_url ${downloadUrl}`);
   console.log(`Manifest: ${rollingManifestReleaseUrl()}`);
   console.log(`QR PNG: ${qrUrl}`);
