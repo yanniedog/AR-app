@@ -89,7 +89,8 @@ export default function BankBehaviourScreen() {
     </View>
     {chartDetails ? <View testID="bank-behaviour-chart-method" collapsable={false} style={{ gap: 4 }}>
       <AppText variant="small" color="textMuted">{bankBehaviourScopeLabel(section, model.requirements)}</AppText>
-      <AppText variant="small" color="textMuted">{uiLabel('Observed moves are not pass-through. Positive customer impact is favourable; negative is adverse. Select a point for its source observation.')}</AppText>
+      <AppText variant="small" color="textMuted">{uiJoin('Observed moves', ' · ', 'Not pass-through')}</AppText>
+      <AppText variant="small" color="textMuted">{uiJoin('Customer impact (bps)', ' · ', 'Positive', ' ', 'Favourable', ' / ', 'Negative', ' ', 'Adverse')}</AppText>
     </View> : null}
     {model.requirements ? <AppText key={matchMeasurement.revision} onLayout={e => {
       if (e.nativeEvent.layout.height > 0 && e.nativeEvent.layout.width > 0) setMeasuredMatch(matchMeasurement);

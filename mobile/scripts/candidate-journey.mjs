@@ -35,7 +35,7 @@ export const journey = [
       { id: 'bank-behaviour-observed-plot:hike', minHeightPx: 300 }],
     gone: [{ id: 'bank-behaviour-plot:hike' }, { id: 'bank-behaviour-plot:cut' }, 'Fastest first', 'Slowest first', 'Matching products'], thenTimeoutMs: 10000 },
   { name: 'Verify chart methodology', tap: { id: 'bank-behaviour-chart-details', clickable: true },
-    then: [{ id: 'bank-behaviour-chart-method' }, { contains: 'All published rates' }, { contains: 'Eligibility unverified' }, { contains: 'Observed moves are not pass-through' }] },
+    then: [{ id: 'bank-behaviour-chart-method' }, { contains: 'All published rates' }, { contains: 'Eligibility unverified' }, { label: 'Observed moves · Not pass-through' }, { label: 'Customer impact (bps) · Positive Favourable / Negative Adverse' }] },
   { name: 'Close chart methodology', tap: { id: 'bank-behaviour-chart-details', clickable: true },
     gone: { id: 'bank-behaviour-chart-method' }, then: { id: 'bank-behaviour-observed-plot:hike', minHeightPx: 300 } },
   { name: 'Choose actual event', tap: { id: 'bank-behaviour-observed-evidence:hike', clickable: true }, scroll: true, scrollFraction: 0.3,
@@ -100,13 +100,14 @@ export const journey = [
   { name: 'Reach pinned TD Recorded criteria',
     scrollUntilVisible: { desc: 'Show Recorded criteria', cls: 'Button', clickable: true, enabled: true, minHeightPx: 48, pkg },
     scrollFraction: 0.3 },
-  // One additional downward gesture is allowed only from the newly observed
-  // near-bottom anchor or its newly observed bottom-clipped heading, never past the history marker.
+  // Actual 6051ee4 native capture: the Bank behaviour heading is fully visible,
+  // but its exact TD scope is a 9px bottom-edge sliver. Use the existing guarded
+  // single gesture on that clipped scope, never past the history marker.
   { name: 'Pinned TD detail bank behaviour', nudgeDownFromVisible: {
       anchor: { desc: 'Show Recorded criteria', cls: 'Button', clickable: true, enabled: true, minHeightPx: 48, pkg },
-      target: { label: 'Bank behaviour' }, stopAt: { label: 'Published product history' }, continueClippedTarget: true,
+      target: { label: 'Term deposits · Advertised rates · All published rates · Eligibility unverified · New accounts / Rollovers' }, stopAt: { label: 'Published product history' }, continueClippedTarget: true,
     }, scrollFraction: 0.3,
-    then: [{ label: 'Bank behaviour' }, { contains: 'New accounts / Rollovers' }, { contains: 'Eligibility unverified' }, 'RBA rises', 'Insufficient history'], thenTimeoutMs: 10000 },
+    then: [{ label: 'Term deposits · Advertised rates · All published rates · Eligibility unverified · New accounts / Rollovers' }, { label: 'Bank behaviour' }, 'RBA rises', 'Insufficient history'], thenTimeoutMs: 10000 },
   { name: 'Return Market after profile', open: '/market', then: [{ label: 'Bank response' }, { label: 'Bank rates' }] },
 ].map(step => ({ ...step, journey: [
   'Market home', 'Rates', 'Offer', 'Save offer', 'Keep alerts off', 'Saved rates', 'Market',
