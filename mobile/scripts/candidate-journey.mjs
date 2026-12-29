@@ -1,11 +1,27 @@
 import { execFileSync, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
+import { createHash } from 'node:crypto';
+import { gunzipSync } from 'node:zlib';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const pkg = 'com.eyex.australianrates';
 const driver = fileURLToPath(new URL('../tools/app-explorer/driver.mjs', import.meta.url));
 const fixture = JSON.parse(fs.readFileSync(new URL('../test-support/selected-rate/28.json', import.meta.url)));
+// Bind native expectations to the actual pinned source, never its rendered ranking.
+const bankHistoryBytes = fs.readFileSync(new URL('../test-support/selected-rate/28-bank-history.json.gz', import.meta.url));
+const bankHistoryAsset = fixture.manifest?.files?.bank_history;
+const bankHistorySha = createHash('sha256').update(bankHistoryBytes).digest('hex');
+const bankHistory = JSON.parse(gunzipSync(bankHistoryBytes));
+if (bankHistoryBytes.length !== bankHistoryAsset?.bytes || bankHistorySha !== bankHistoryAsset?.sha256 ||
+    bankHistory.run_date !== fixture.core.run_date || bankHistory.run_date !== fixture.manifest.run_date ||
+    !Array.isArray(bankHistory.events)) throw new Error('Pinned bank history identity differs');
+const explicitBankHistory = bankHistory.eventLedgerComplete === true;
+const knownMarkerlessBankHistory = bankHistorySha === 'e28a95ba7c73fee18dc17726cc8fa12743cfe371770fa2813f3182111dbb40fc' &&
+  !Object.hasOwn(bankHistory, 'eventLedgerComplete');
+if (!explicitBankHistory && !knownMarkerlessBankHistory) throw new Error('Unqualified bank history expectation');
+const noBankRanking = ['Fastest first', 'Slowest first', 'Time to move', 'Passed on', 'Passed on so far', 'Decisions followed'];
+const unknownBankHistory = 'Advertised rates · Insufficient history';
 const card = { cls: 'Button', contains: ', Tier #', clickable: true };
 const rates = { label: 'Temporary filters', clickable: true };
 const marketHome = [{ label: 'Bank response' }, { label: 'Bank rates' }, { label: 'Bank behaviour' }];
@@ -25,15 +41,31 @@ export const journey = [
   // Behaviour-first Market: Bank response is the primary CTA; Bank rates remains secondary.
   { name: 'Market', tap: { label: 'Market', clickable: true },
     then: [{ label: 'Bank response' }, { label: 'Bank rates' }, { label: 'Bank behaviour' }] },
-  // The pinned November 28 publication has one active mortgage-rise window.
-  // Border Bank moved 5 bp on day zero and 23.3 bp later, 113% of the RBA rise.
-  { name: 'Bank behaviour', tap: { label: 'Bank behaviour', clickable: true },
-    then: [{ label: 'RBA rises', selected: true }, { label: 'All products', selected: true }, { label: 'Fastest first', selected: true },
-      'Border Bank', '#1 of 73', 'Time to move', 'Same day', 'Passed on so far', '113% · Above full', 'Decisions followed'], thenTimeoutMs: 30000 },
-  { name: 'Slowest banks', tap: { label: 'Slowest first', clickable: true },
-    then: [{ label: 'Slowest first', selected: true }, 'Bank First', '#73 of 73', '22 days', '42% · Partial'] },
+  // The pinned source must establish completeness before expecting quantitative ranks.
+  ...(explicitBankHistory ? [
+    { name: 'Bank behaviour', tap: { label: 'Bank behaviour', clickable: true },
+      then: [{ label: 'RBA rises', selected: true }, { label: 'All products', selected: true }, { label: 'Fastest first', selected: true },
+        'Border Bank', '#1 of 73', 'Time to move', 'Same day', 'Passed on so far', '113% · Above full', 'Decisions followed'], thenTimeoutMs: 30000 },
+    { name: 'Slowest banks', tap: { label: 'Slowest first', clickable: true },
+      then: [{ label: 'Slowest first', selected: true }, 'Bank First', '#73 of 73', '22 days', '42% · Partial'] },
+  ] : [
+    { name: 'Bank behaviour', tap: { label: 'Bank behaviour', clickable: true },
+      then: [{ label: 'Home loans', selected: true }, { label: 'RBA rises', selected: true }, { label: 'All products', selected: true }, unknownBankHistory],
+      gone: noBankRanking, thenTimeoutMs: 30000 },
+    { name: 'Savings bank history', tap: { label: 'Savings', clickable: true },
+      then: [{ label: 'Savings', selected: true }, unknownBankHistory], gone: noBankRanking, thenTimeoutMs: 30000 },
+    { name: 'Term deposit bank history', tap: { label: 'Term deposits', clickable: true },
+      then: [{ label: 'Term deposits', selected: true }, unknownBankHistory], gone: noBankRanking, thenTimeoutMs: 30000 },
+    { name: 'Home loan bank history', tap: { label: 'Home loans', clickable: true },
+      then: [{ label: 'Home loans', selected: true }, unknownBankHistory], gone: noBankRanking, thenTimeoutMs: 30000 },
+  ]),
   { name: 'Bank cuts', tap: { label: 'RBA cuts', clickable: true },
-    then: [{ label: 'RBA cuts', selected: true }, 'Lender announcements', 'RBA decision'] },
+    then: [{ label: 'RBA cuts', selected: true }, 'Lender announcements', 'RBA decision',
+      ...(knownMarkerlessBankHistory ? [{ label: 'Home loans', selected: true }] : [])],
+    ...(knownMarkerlessBankHistory ? { gone: noBankRanking } : {}) },
+  // The expanded historic lender announcements can place the empty state below the fold.
+  ...(knownMarkerlessBankHistory ? [{ name: 'Bank cuts settled history', scroll: 'down', times: 4,
+    then: ['Bank behaviour', unknownBankHistory], gone: noBankRanking, thenTimeoutMs: 30000 }] : []),
   { name: 'Back to Market', back: true, then: [{ label: 'Bank response' }, { label: 'Bank rates' }] },
 ].map(step => ({ ...step, journey: 'Candidate walkthrough' }));
 
