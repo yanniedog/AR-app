@@ -689,6 +689,16 @@ export function passiveMeasuredClippedHeading(bounds, size) {
     bounds[3] > bounds[1] && bounds[3] - bounds[1] <= 14;
 }
 
+// The exact TD detail scope is an 80px two-line label in a genuine full capture.
+// A later native capture clipped it to 40px at the bottom edge and hid both
+// required chart facts; only that source-bound selector gets this tolerance.
+function passiveMeasuredClippedTdScope(bounds, size, target) {
+  return target.label === 'Term deposits · Advertised rates · All published rates · Eligibility unverified · New accounts / Rollovers' &&
+    Array.isArray(size) && size.length === 2 && size[0] === 720 && size[1] === 1600 &&
+    Array.isArray(bounds) && bounds.length === 4 && bounds.every(Number.isSafeInteger) &&
+    bounds[3] > bounds[1] && bounds[3] - bounds[1] <= 40;
+}
+
 // A passive nudge is a local, single-gesture observation aid, not a search.
 export function passiveAnchorNudgeDecision(nodes, size, { anchor, target, stopAt, continueClippedTarget = false }) {
   if (!Array.isArray(nodes) || !Array.isArray(size) || size.length !== 2 ||
@@ -725,7 +735,7 @@ export function passiveAnchorNudgeDecision(nodes, size, { anchor, target, stopAt
       b[0] >= n.bounds[0] && b[1] >= n.bounds[1] && b[2] <= n.bounds[2] && b[3] <= n.bounds[3]);
     if (!hit.enabled || hit.clickable || !['View', 'TextView'].includes(hit.cls) ||
         b[0] <= viewport[0] || b[2] >= viewport[2] || b[1] <= bounds[3] ||
-        b[3] !== viewport[3] || !passiveMeasuredClippedHeading(b, size) ||
+        b[3] !== viewport[3] || (!passiveMeasuredClippedHeading(b, size) && !passiveMeasuredClippedTdScope(b, size, target)) ||
         containing.length !== 1 || containing[0].bounds !== viewport) {
       return { swipe: false, reason: 'target already visible' };
     }
