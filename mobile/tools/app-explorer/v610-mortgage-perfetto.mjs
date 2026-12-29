@@ -13,6 +13,8 @@ const TRACE_MS=40000, CAP=64*1024*1024;
 const SENTINEL='v610-mortgage-perfetto-v1';
 // Exact action-only projection from actual released session 52453010296, report SHA84aa6041... .
 const PREFIX='10b5204e32e5ff3b597638aa7bcba7b13abdc9730272153ca89edba45c3e7f46';
+// Second exact genuine released full prefix, run 52469735233 (same APK/core/target; no step14 timeout, genuine alternative TD at step52).
+const PREFIX_SECOND='1daee9c6633ea860de6e0c8e7a5d513202eaed406143d982948547246c3adda8';
 const PREFIX_FIELDS=['n','name','session','alive','settleTimedOut','tapped','at','launchKind','route','scrollEndVerified','nativeShareEvidence','retapped','skipped','error','recoveredAssertion','captureWithheld','anr','deadEnd','recovered'];
 const sha=bytes=>createHash('sha256').update(bytes).digest('hex');
 const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
@@ -22,6 +24,29 @@ function checked(file,args,opts={}) {
   need(r.status===0&&!r.error,'command-unavailable'); return r.stdout;
 }
 function adb(args,opts) { return checked('adb',args,opts); }
+function call(args,opts={}){return spawnSync('adb',args,{encoding:'utf8',timeout:5000,maxBuffer:2*1024*1024,...opts});}
+function shell(command,opts){return adb(['shell','-T',command],{timeout:5000,...opts});}
+function status(r){return {exit:Number.isInteger(r.status)?r.status:null,transportError:Boolean(r.error),signal:Boolean(r.signal)};}
+function classifiedShell(receipt,label,command){const r=call(['shell','-T',command]);const err=String(r.stderr||'');receipt.pathChecks??={};receipt.pathChecks[label]={...status(r),permissionDenied:/permission denied|operation not permitted/i.test(err),missing:/no such file or directory/i.test(err)};return r;}
+function observedShell(receipt,label,command){const r=classifiedShell(receipt,label,command);need(r.status===0&&!r.error&&!r.signal&&!String(r.stderr||'').trim(),`path-${label}`);return r.stdout;}
+// Android14 toybox stat uses lstat unless -L is passed. Accept only exact locale-C ENOENT from that single command, no permission/transport/empty-error inference.
+function lstatAbsent(receipt,label,file){const r=classifiedShell(receipt,label,`LC_ALL=C stat -c %i ${file}`),err=String(r.stderr||'').trim(),out=String(r.stdout||'').trim();need(!r.error&&!r.signal,`path-${label}-transport`);if(r.status===0){need(/^\d+$/.test(out)&&!err,`path-${label}-stat-schema`);receipt.pathChecks[label].state='present';return false;}need(r.status===1&&!out&&err===`stat: '${file}': No such file or directory`,`path-${label}-absence-unverified`);receipt.pathChecks[label].state='enoent';return true;}
+function exactRegularFile(receipt,label,file){const v=observedShell(receipt,label,`LC_ALL=C stat -c '%f %u %h %i %s' ${file}`).trim();const m=/^([0-9a-f]+) 2000 1 (\d+) (\d+)$/.exec(v);need(m&&(BigInt('0x'+m[1])&0xf000n)===0x8000n,`path-${label}-identity`);return {mode:m[1],inode:m[2],bytes:Number(m[3])};}
+function exactParent(receipt,label,dir,expectedInode=null){const raw=observedShell(receipt,label,`LC_ALL=C stat -c '%f %u %g %a %i' ${dir}`).trim(),m=/^([0-9a-f]+) (\d+) (\d+) ([0-7]+) (\d+)$/.exec(raw);if(m)receipt.parentMetadata={uid:Number(m[2]),gid:Number(m[3]),mode:m[4]};need(m&&(BigInt('0x'+m[1])&0xf000n)===0x4000n&&m[2]==='0'&&m[3]==='2000'&&m[4]==='773'&&(!expectedInode||m[5]===expectedInode),'parent-owner-mode-or-inode');observedShell(receipt,`${label}-canonical`,`test "$(readlink -f ${dir})" = '${dir}'`);observedShell(receipt,`${label}-access`,`test -r ${dir} && test -w ${dir} && test -x ${dir}`);return m[5];}
+function scopedPidAbsent(receipt,label,pid){need(/^\d+$/.test(pid),'invalid-owned-pid');const scope=()=>{const v=observedShell(receipt,`${label}-proc-root`,`LC_ALL=C stat -c '%f %u %i' /proc`).trim(),m=/^([0-9a-f]+) 0 (\d+)$/.exec(v);need(m&&(BigInt('0x'+m[1])&0xf000n)===0x4000n,`path-${label}-proc-schema`);observedShell(receipt,`${label}-proc-access`,`test -r /proc && test -x /proc && test "$(readlink -f /proc)" = /proc`);return m[2];};const before=scope();const lines=observedShell(receipt,`${label}-pid-list`,`printf '%s\\n' "$$"; ps -A -o PID`).trim().split('\n').map(x=>x.trim()),anchor=lines.shift();need(/^\d+$/.test(anchor||'')&&lines.shift()==='PID'&&lines.length>0&&lines.every(x=>/^\d+$/.test(x))&&new Set(lines).size===lines.length&&lines.includes(anchor),`path-${label}-pid-list-schema`);if(lines.includes(pid))return false;const absent=lstatAbsent(receipt,`${label}-pid-lstat`,`/proc/${pid}`);need(scope()===before,`path-${label}-proc-inode-changed`);return absent;}
+function proc(pid){
+  need(/^\d+$/.test(pid),'invalid-owned-pid');
+  const argv=shell(`cat /proc/${pid}/cmdline`).split('\0').filter(Boolean);
+  const stat=shell(`cat /proc/${pid}/stat`), fields=stat.slice(stat.lastIndexOf(')')+2).trim().split(/\s+/);
+  need(fields.length>19&&/^\d+$/.test(fields[19]),'process-starttime');
+  return {argv,fingerprint:sha(Buffer.from(JSON.stringify([argv,fields[19]])))};
+}
+function exactArgv(actual,program,rest){return actual.length===rest.length+1&&new RegExp(`^(?:/system/bin/)?${program}$`).test(actual[0])&&JSON.stringify(actual.slice(1))===JSON.stringify(rest);}
+function activeFor(file,receipt=null){
+  const lines=(receipt?observedShell(receipt,'process-list','ps -A -o PID,ARGS'):shell('ps -A -o PID,ARGS')).trim().split('\n');need(/^\s*PID\s+ARGS\s*$/.test(lines[0]),'process-list-schema');
+  return lines.slice(1).filter(line=>line.includes(file)).map(line=>{const m=/^\s*(\d+)\s+(.+)$/.exec(line);need(m&&m[2].includes('perfetto'),'ambiguous-recorder-path');return m[1];});
+}
+
 function pathHash(file,size,digest){need(fs.statSync(file).size===size&&sha(fs.readFileSync(file))===digest,'exact-input-mismatch');}
 function exactSource(file,digest){need(sha(fs.readFileSync(file))===digest,'walkthrough-mismatch');}
 export function isV610Diagnostic(script) {
@@ -29,25 +54,27 @@ export function isV610Diagnostic(script) {
 }
 export class MortgagePerfetto {
   constructor(args,sourceDir) {
-    need(process.platform==='linux'&&process.arch==='x64'&&process.env.GITHUB_ACTIONS==='true'&&process.env.GITHUB_EVENT_NAME==='workflow_dispatch'&&process.env.GITHUB_REF==='refs/heads/codex/v610-mortgage-perfetto-20261229'&&process.env.MODE==='script'&&process.env.TAG==='app-v1.0.610'&&args.mode==='script'&&args.fresh,'unauthorized-mode');
+    need(process.platform==='linux'&&process.arch==='x64'&&process.env.GITHUB_ACTIONS==='true'&&process.env.GITHUB_EVENT_NAME==='workflow_dispatch'&&process.env.GITHUB_REF==='refs/heads/codex/v610-mortgage-perfetto-20261229'&&process.env.MODE==='script'&&process.env.TAG==='app-v1.0.610'&&process.env.SCRIPT_JSON==='[{"diagnostic":"v610-mortgage-perfetto-v1"}]'&&args.mode==='script'&&args.fresh,'unauthorized-mode');
     const id=process.env.GITHUB_RUN_ID, attempt=process.env.GITHUB_RUN_ATTEMPT;
     need(/^\d+$/.test(id||'')&&/^\d+$/.test(attempt||''),'run-identity');
     pathHash('app.apk',84846102,APK);
     exactSource(path.join(sourceDir,'scripts/session.json'),'df40d4be77f5059c8add7e3e7c16bb75332a4762298df225b4a60ab175f69230');
     exactSource(path.join(sourceDir,'scripts/journeys.json'),'c18a4a4e377323bb8206a84d4739d0a97b2a4ede7a6829b95af5a01a790843aa');
-    this.deviceFile=`/data/misc/perfetto-traces/ar-v610-${id}-${attempt}.pftrace`;
-    this.tmp=null;this.tracePid=null;this.traceAttemptedAt=null;this.traceClosed=false;this.traceChild=null;this.childClosed=null;this.recorderIdentity=null;this.phase='not-started';this.tapAt=null;this.edition=null;this.editionPid=null;this.editionEpoch=0;
+    this.dir='/data/misc/perfetto-traces';this.basename=`ar-v610-${id}-${attempt}.pftrace`;this.deviceFile=`${this.dir}/${this.basename}`;
+    this.tmp=null;this.tracePid=null;this.traceAttemptedAt=null;this.traceClosed=false;this.recorderIdentity=null;this.parentInode=null;this.pathQualified=false;this.traceAtAck=null;this.ownedTrace=null;this.watcher=null;this.watcherPid=null;this.watcherIdentity=null;this.watcherClosed=null;this.watchBad=false;this.closedWrite=false;this.watchPartial='';this.watchStderr='';this.watchEvents=0;this.phase='not-started';this.tapAt=null;this.edition=null;this.editionPid=null;this.editionEpoch=0;
     this.receipt={schema:'owner-public-safe-v610-mortgage-trace-v1',runId:id,attempt,release:'app-v1.0.610',apkSha256:APK,coreSha256:CORE,traceDurationMs:TRACE_MS,financialClearance:false,releaseAcceptance:false};
   }
   preflight() {
     need(adb(['shell','getprop','ro.build.version.sdk']).trim()==='34'&&adb(['shell','getprop','ro.product.cpu.abi']).trim()==='x86_64','emulator-image');
     need(adb(['shell','id','-u']).trim()==='2000','adb-shell-identity');
-    const help=spawnSync('adb',['shell','perfetto','--help'],{encoding:'utf8',timeout:5000,maxBuffer:1024*1024});need(!help.error&&(help.status===0||help.status===1)&&`${help.stdout}\n${help.stderr}`.includes('--notify-fd'),'owned-recorder-readiness-unavailable');
+    const help=call(['shell','-T','perfetto --help']),version=call(['shell','-T','perfetto --version']);const text=`${help.stdout||''}\n${help.stderr||''}`,versionText=`${version.stdout||''}\n${version.stderr||''}`;
+    this.receipt.help={...status(help),backgroundWait:text.includes('--background-wait'),notifyFd:text.includes('--notify-fd'),query:text.includes('--query')};this.receipt.version={...status(version),value:(/(?:Perfetto|perfetto)\s+v?(\d+\.\d+(?:\.\d+)?)/.exec(versionText)||/^\s*v?(\d+\.\d+(?:\.\d+)?)\s*$/m.exec(versionText))?.[1]??null};
+    need(!help.error&&(help.status===0||help.status===1)&&this.receipt.help.backgroundWait&&version.status===0&&!version.error&&this.receipt.version.value==='34.0','owned-recorder-readiness-unavailable');
     const svc=adb(['shell','perfetto','--query']);
     need(svc.includes('linux.ftrace')&&svc.includes('linux.process_stats'),'system-trace-sources');
     need(adb(['shell','atrace','--list_categories']).split('\n').some(x=>x.trim().startsWith('sched ')),'scheduler-category');
-    need(adb(['shell',`test ! -e ${this.deviceFile} && test -w /data/misc/perfetto-traces`])==='','device-custody');
-    need(this.activeRecorders().length===0,'recorder-list-preflight');
+    this.parentInode=exactParent(this.receipt,'initial-parent',this.dir);this.receipt.parentOwnershipVerified=true;need(this.fileAbsent('fresh-file'),'fresh-file-present');
+    need(this.activeRecorders().length===0,'recorder-list-preflight');this.pathQualified=true;observedShell(this.receipt,'inotifyd','command -v inotifyd');observedShell(this.receipt,'remote-event-filter','command -v awk');
     // Only this explicit diagnostic can fetch the 16 MB official pinned processor.
     // Executable is scoped to a runner temp directory, never installed globally.
     this.tmp=fs.mkdtempSync(path.join(os.tmpdir(),'ar-v610-perfetto-'));
@@ -87,46 +114,39 @@ export class MortgagePerfetto {
     return pid;
   }
   verifyPrefix(steps,label,at){
-    need(steps.length===63&&steps.every((step,i)=>step.n===i+1&&step.alive===true&&step.settleTimedOut===(i===13)&&!step.error&&!step.skipped&&!step.retapped&&!step.recoveredAssertion&&!step.captureWithheld&&!step.anr&&!step.deadEnd),'actual-prefix-diverged');
-    const projection=steps.map(step=>PREFIX_FIELDS.map(k=>step[k]??null));
-    need(sha(Buffer.from(JSON.stringify(projection)))===PREFIX,'actual-prefix-action-digest');
+    need(steps.length===63&&steps.every((step,i)=>step.n===i+1&&step.alive===true&&!step.error&&!step.skipped&&!step.retapped&&!step.recoveredAssertion&&!step.captureWithheld&&!step.anr&&!step.deadEnd),'actual-prefix-diverged');
+    const projection=steps.map(step=>PREFIX_FIELDS.map(k=>step[k]??null)),digest=sha(Buffer.from(JSON.stringify(projection)));
+    const first=digest===PREFIX&&steps.every((step,i)=>step.settleTimedOut===(i===13)),second=digest===PREFIX_SECOND&&steps.every(step=>step.settleTimedOut===false);need(first||second,'actual-prefix-action-digest');
     need(label==='Temporary filters'&&JSON.stringify(at)==='[80,633]','target-action-mismatch');
-    this.receipt.actualPrefixSha256=PREFIX;
+    this.receipt.actualPrefixSha256=digest;this.receipt.matchedPrefixRun=first?52453010296:52469735233;
   }
-  activeRecorders(){
-    const ps=adb(['shell','ps','-A','-o','PID,ARGS'],{timeout:5000}).trim().split('\n');
-    need(/^\s*PID\s+ARGS\s*$/.test(ps[0]),'recorder-list-unavailable');
-    return ps.slice(1).filter(x=>x.includes(this.deviceFile)).map(line=>{const row=/^\s*(\d+)\s+(.+)$/.exec(line);need(row&&row[2].includes('perfetto')&&row[2].includes(this.deviceFile),'recorder-list-ambiguous');return row[1];});
+  fileAbsent(label){need(this.parentInode,'parent-identity-missing');exactParent(this.receipt,`${label}-parent-before`,this.dir,this.parentInode);const absent=lstatAbsent(this.receipt,label,this.deviceFile);exactParent(this.receipt,`${label}-parent-after`,this.dir,this.parentInode);return absent;}
+  activeRecorders(){return activeFor(this.deviceFile,this.receipt);}
+  recorderPidAbsent(){return Boolean(this.tracePid)&&scopedPidAbsent(this.receipt,'recorder-exit',this.tracePid);}
+  async waitWatcher(deadline){while(!this.watcherClosed&&performance.now()<deadline)await sleep(100);return this.watcherClosed;}
+  async startWatcher(){
+    const {dir,basename}=this;const watcherCmd=`sh -c 'printf "AR_WATCH_PID=%s\\n" "$$" >&2; exec inotifyd - ${dir}' | awk -F '\\t' '$1 ~ /[oux]/ { print "AR_WATCH_INVALID"; fflush(); next } NF == 3 && $2 == "${dir}" && $3 == "${basename}" { if ($1 ~ /[mydDM]/) { print "AR_WATCH_INVALID"; fflush() } else if ($1 ~ /w/) { print "AR_WATCH_CLOSE"; fflush() } }'`;
+    this.watcher=spawn('adb',['shell','-T',watcherCmd],{stdio:['ignore','pipe','pipe']});
+    this.watcher.stdout.on('data',chunk=>{this.watchPartial+=chunk.toString('utf8');if(this.watchPartial.length>4096){this.watchBad=true;return;}let i;while((i=this.watchPartial.indexOf('\n'))>=0){const line=this.watchPartial.slice(0,i).replace(/\r$/,'');this.watchPartial=this.watchPartial.slice(i+1);this.watchEvents++;if(this.watchEvents>256){this.watchBad=true;return;}if(line==='AR_WATCH_CLOSE'&&!this.closedWrite)this.closedWrite=true;else this.watchBad=true;}});
+    this.watcher.stderr.on('data',chunk=>{if(this.watchStderr.length+chunk.length>4096)this.watchBad=true;else this.watchStderr+=chunk.toString('utf8');});this.watcher.on('error',()=>{this.watchBad=true;});this.watcher.on('close',(code,signal)=>{this.watcherClosed={code,signal};});
+    const wd=performance.now()+5000;while(performance.now()<wd&&!this.watchBad&&!this.watcherClosed&&!/^AR_WATCH_PID=\d+\r?$/m.test(this.watchStderr))await sleep(100);
+    const ids=[...this.watchStderr.matchAll(/^AR_WATCH_PID=(\d+)\r?$/gm)].map(m=>m[1]);need(ids.length===1&&!this.watchBad&&!this.watcherClosed,'watcher-pid-unavailable');this.watcherPid=ids[0];
+    const w=proc(this.watcherPid);need(exactArgv(w.argv,'inotifyd',['-',dir]),'watcher-identity');this.watcherIdentity=w.fingerprint;
+    const inodeHex=BigInt(this.parentInode).toString(16);let registered=false;while(performance.now()<wd&&!this.watchBad&&!this.watcherClosed){const info=adb(['shell','-T',`for f in /proc/${this.watcherPid}/fdinfo/*; do cat "$f"; done`]);registered=info.split('\n').some(line=>{const m=/^inotify wd:\S+ ino:([0-9a-f]+) sdev:\S+ mask:([0-9a-f]+)/i.exec(line);return m&&BigInt('0x'+m[1])===BigInt('0x'+inodeHex)&&(BigInt('0x'+m[2])&8n)!==0n;});if(registered)break;await sleep(100);}
+    need(registered&&!this.closedWrite&&!this.watchBad&&!this.watcherClosed,'close-write-watch-not-registered');this.receipt.watchRegisteredBeforeStart=true;
   }
-  identityOfRecorder(pid){
-    need(/^\d+$/.test(pid),'recorder-pid');
-    const cmdline=adb(['shell','cat',`/proc/${pid}/cmdline`],{timeout:3000});
-    const stat=adb(['shell','cat',`/proc/${pid}/stat`],{timeout:3000});
-    const args=cmdline.split('\0').filter(Boolean);
-    const tail=stat.slice(stat.lastIndexOf(')')+2).trim().split(/\s+/);
-    need(args.length===8&&/^(?:\/system\/bin\/)?perfetto$/.test(args[0])&&args.slice(1).join(' ')==`--notify-fd 1 --txt -c - -o ${this.deviceFile}`&&tail.length>19&&/^\d+$/.test(tail[19]),'recorder-identity-mismatch');
-    return sha(Buffer.from(cmdline+'\0'+tail[19]));
-  }
-  async waitClosed(deadline){while(!this.childClosed&&performance.now()<deadline)await sleep(200);return this.childClosed;}
+  async waitNatural(deadline){while(performance.now()<deadline&&!this.watchBad&&!this.watcherClosed){if(this.closedWrite&&this.recorderIdentity&&this.activeRecorders().length===0&&this.recorderPidAbsent()){this.traceClosed=true;return true;}await sleep(200);}return false;}
   async begin() {
     need(this.phase==='preflight-ok','one-trace-only');
     const pid=this.refreshEdition(64);this.appPid=Number(pid);this.appEditionEpoch=this.editionEpoch;this.receipt.editionObservedBeforeStep=this.edition.ordinal;
-    const config=`duration_ms: ${TRACE_MS}\nbuffers { size_kb: 32768 fill_policy: DISCARD }\ndata_sources { config { name: "linux.ftrace" ftrace_config { ftrace_events: "sched/sched_switch" ftrace_events: "sched/sched_waking" ftrace_events: "sched/sched_process_exit" ftrace_events: "task/task_rename" } } }\ndata_sources { config { name: "linux.process_stats" process_stats_config { scan_all_processes_on_start: true } } }\n`;
+    const config=`duration_ms: ${TRACE_MS}\nbuffers { size_kb: 65536 fill_policy: DISCARD }\ndata_sources { config { name: "linux.ftrace" ftrace_config { ftrace_events: "sched/sched_switch" ftrace_events: "sched/sched_waking" ftrace_events: "sched/sched_process_exit" ftrace_events: "task/task_rename" } } }\ndata_sources { config { name: "linux.process_stats" process_stats_config { scan_all_processes_on_start: true } } }\n`;
     need(this.activeRecorders().length===0,'recorder-path-already-active');
-    // Foreground exec preserves one owned recorder PID and one ADB child. Notify FD yields one readiness byte, never detach.
-    const command=`printf 'AR_TRACE_PID=%s\\n' "$$" >&2; exec perfetto --notify-fd 1 --txt -c - -o ${this.deviceFile}`;
-    this.traceAttemptedAt=performance.now();
-    const child=spawn('adb',['shell','-T',command],{stdio:['pipe','pipe','pipe']});this.traceChild=child;
-    let stdout=Buffer.alloc(0),stderr='',bad=false;
-    child.stdout.on('data',chunk=>{if(stdout.length+chunk.length>8){bad=true;}else stdout=Buffer.concat([stdout,chunk]);});
-    child.stderr.on('data',chunk=>{if(stderr.length+chunk.length>32768){bad=true;}else stderr+=chunk.toString('utf8');});
-    child.on('error',()=>{bad=true;});child.stdin.on('error',()=>{bad=true;});
-    child.on('close',(code,signal)=>{this.childClosed={code,signal};});child.stdin.end(config);
-    const deadline=this.traceAttemptedAt+15000;
-    while(performance.now()<deadline&&!bad&&!this.childClosed&&(stdout.length===0||!/^AR_TRACE_PID=\d+\r?$/m.test(stderr))) await sleep(100);
-    const ids=[...stderr.matchAll(/^AR_TRACE_PID=(\d+)\r?$/gm)].map(m=>m[1]);
-    if(ids.length===1){this.tracePid=ids[0];this.recorderIdentity=this.identityOfRecorder(this.tracePid);}
-    need(!bad&&!this.childClosed&&ids.length===1&&stdout.length===1&&stdout[0]===0&&this.recorderIdentity&&JSON.stringify(this.activeRecorders())===JSON.stringify([this.tracePid]),'trace-start-readiness');
+    await this.startWatcher();need(this.fileAbsent('pre-recorder-fresh-file')&&this.activeRecorders().length===0,'pre-recorder-file-or-process-present');
+    this.traceAttemptedAt=performance.now();const rr=call(['shell','-T',`perfetto --background-wait --txt -c - -o ${this.deviceFile}`],{input:config,timeout:35000});this.receipt.backgroundWait=status(rr);const tracePid=(rr.stdout||'').trim();
+    need(!rr.error&&!rr.signal&&rr.status===0&&/^\d+$/.test(tracePid),'trace-start-readiness');this.tracePid=tracePid;
+    const recorder=proc(tracePid);need(exactArgv(recorder.argv,'perfetto',['--background-wait','--txt','-c','-','-o',this.deviceFile]),'recorder-identity-mismatch');this.recorderIdentity=recorder.fingerprint;need(JSON.stringify(this.activeRecorders())===JSON.stringify([tracePid]),'recorder-path-identity');this.receipt.ownedRecorderAcknowledged=true;
+    exactParent(this.receipt,'ack-parent',this.dir,this.parentInode);this.traceAtAck=exactRegularFile(this.receipt,'ack-trace-file',this.deviceFile);
+    need(Number(this.refreshEdition(64))===this.appPid&&this.editionEpoch===this.appEditionEpoch,'pre-tap-pid-or-edition-changed');
     this.phase='recording';this.startedAt=performance.now();
     const a=performance.now(), uptime=adb(['shell','cat','/proc/uptime']).trim(), b=performance.now();
     const value=Number(uptime.split(/\s+/)[0]);need(Number.isFinite(value)&&value>0&&b-a<1000,'clock-anchor');
@@ -143,10 +163,11 @@ export class MortgagePerfetto {
     need(this.phase==='recording'&&this.tapAt!==null&&this.tapSentAt>=this.tapAt,'tap-trace-missing');
     const afterPid=this.refreshEdition(64);need(Number(afterPid)===this.appPid&&this.editionEpoch===this.appEditionEpoch,'target-pid-or-edition-changed');
     this.receipt.editionObservedAfterStep=this.edition.ordinal;this.receipt.targetPidContinuity=true;
-    const closed=await this.waitClosed(this.traceAttemptedAt+TRACE_MS+16000);
-    need(closed&&closed.code===0&&closed.signal===null&&this.activeRecorders().length===0,'trace-close-unverified');this.traceClosed=true;
-    const size=Number(adb(['shell','stat','-c','%s',this.deviceFile]).trim());need(Number.isInteger(size)&&size>0&&size<=CAP,'trace-size');
-    const raw=path.join(this.tmp,'trace.pftrace');adb(['pull',this.deviceFile,raw],{timeout:30000});need(fs.statSync(raw).size===size,'trace-transfer-size');
+    await this.waitNatural(this.traceAttemptedAt+35000+TRACE_MS+10000);
+    need(this.traceClosed&&this.closedWrite&&!this.watchBad&&!this.watcherClosed&&this.recorderIdentity&&this.activeRecorders().length===0&&this.recorderPidAbsent(),'trace-close-unverified');
+    exactParent(this.receipt,'closed-parent',this.dir,this.parentInode);this.ownedTrace=exactRegularFile(this.receipt,'closed-trace-file',this.deviceFile);need(this.traceAtAck&&this.ownedTrace.inode===this.traceAtAck.inode,'closed-trace-inode-changed');const size=this.ownedTrace.bytes;need(Number.isInteger(size)&&size>0&&size<=CAP,'trace-size');this.receipt.closeWriteObserved=true;this.receipt.recorderNaturalExit=true;this.receipt.traceBytes=size;
+    const remoteDigest=observedShell(this.receipt,'closed-trace-hash',`sha256sum ${this.deviceFile}`).trim().split(/\s+/);need(remoteDigest.length===2&&/^[a-f0-9]{64}$/.test(remoteDigest[0])&&remoteDigest[1]===this.deviceFile,'trace-sha-schema');
+    const raw=path.join(this.tmp,'trace.pftrace');adb(['pull',this.deviceFile,raw],{timeout:30000});pathHash(raw,size,remoteDigest[0]);this.receipt.ephemeralTransferVerified=true;
     const bounds=this.query(raw,'SELECT start_ts,end_ts FROM trace_bounds;');need(bounds.length===2&&bounds[0].join(',')==='start_ts,end_ts','trace-clock-schema');
     const [start,end]=bounds[1].map(Number);need(Number.isSafeInteger(start)&&Number.isSafeInteger(end)&&end>start&&end-start>=35000000000&&end-start<=45000000000,'trace-duration');
     const loss=this.query(raw,"SELECT COALESCE(SUM(value),0) AS loss FROM stats WHERE severity='data_loss';");need(loss.length===2&&loss[0][0]==='loss'&&Number(loss[1][0])===0,'trace-data-loss');
@@ -169,28 +190,24 @@ export class MortgagePerfetto {
     this.phase='complete';
   }
   async cleanup() {
-    // Never remove an open recorder output. On uncertain startup wait the hard duration plus transport margin, then verify exact owned identity/closure.
-    let removed=true;
+    // Exact V5 natural closure controls. Never signal recorder, never disconnect an uncertain recorder's watcher, never remove unrelated paths.
+    let removed=true,watcherStopPermitted=false,closeVerified=false;
     try {
-      if(this.traceAttemptedAt!==null){
-        if(!this.traceClosed) {
-          await this.waitClosed(this.traceAttemptedAt+TRACE_MS+16000);
-          let active=this.activeRecorders();
-          if(active.length===1&&this.tracePid===active[0]&&this.recorderIdentity&&this.identityOfRecorder(this.tracePid)===this.recorderIdentity){
-            // Only the exact recorder exec PID and identical process start time/argv can be terminated. No process-name/global kill.
-            adb(['shell','kill','-TERM',this.tracePid],{timeout:3000});
-            await this.waitClosed(performance.now()+5000);active=this.activeRecorders();
-          }
-          need(active.length===0&&this.childClosed,'raw-custody-closure-unverified');this.traceClosed=true;
-        }
-        const r=spawnSync('adb',['shell',`rm -f ${this.deviceFile} && test ! -e ${this.deviceFile}`],{encoding:'utf8',timeout:5000});removed=r.status===0&&!r.error;
-      }
+      if(this.traceAttemptedAt!==null){if(!this.traceClosed)await this.waitNatural(this.traceAttemptedAt+35000+TRACE_MS+10000);watcherStopPermitted=this.traceClosed&&this.closedWrite&&Boolean(this.recorderIdentity)&&!this.watchBad&&this.activeRecorders().length===0&&this.recorderPidAbsent();}
+      else if(this.pathQualified)watcherStopPermitted=this.activeRecorders().length===0&&this.fileAbsent('no-recorder-file');else watcherStopPermitted=!this.watcher;
+      this.receipt.watcherStopPermitted=watcherStopPermitted;need(watcherStopPermitted,'raw-custody-closure-unverified');
+      if(this.watcher&&this.watcherPid&&this.watcherIdentity&&!this.watcherClosed){const w=proc(this.watcherPid);need(w.fingerprint===this.watcherIdentity,'watcher-identity-changed');observedShell(this.receipt,'stop-owned-watcher',`kill -TERM ${this.watcherPid}`);await this.waitWatcher(performance.now()+5000);}
+      if(this.watcherPid)closeVerified=Boolean(this.watcherClosed)&&scopedPidAbsent(this.receipt,'watcher-exit',this.watcherPid);else closeVerified=!this.watcher||Boolean(this.watcherClosed);
+      need(closeVerified,'watcher-close-unverified');
+      if(this.traceAttemptedAt!==null){need(this.traceClosed&&this.closedWrite&&this.recorderIdentity&&this.activeRecorders().length===0&&this.recorderPidAbsent(),'recorder-closure-unverified');exactParent(this.receipt,'cleanup-parent',this.dir,this.parentInode);const candidate=exactRegularFile(this.receipt,'cleanup-trace-file',this.deviceFile);need(this.traceAtAck&&this.ownedTrace&&candidate.inode===this.traceAtAck.inode&&candidate.inode===this.ownedTrace.inode&&candidate.bytes===this.ownedTrace.bytes&&candidate.mode===this.ownedTrace.mode,'cleanup-trace-identity');observedShell(this.receipt,'cleanup-exact-file',`test "$(LC_ALL=C stat -c '%f %u %h %i %s' ${this.deviceFile})" = "${candidate.mode} 2000 1 ${candidate.inode} ${candidate.bytes}" && rm -- ${this.deviceFile}`);need(this.fileAbsent('cleanup-exact-file-absent'),'cleanup-exact-file-still-present');}
+      else if(this.pathQualified)need(this.fileAbsent('cleanup-no-file'),'cleanup-unexpected-file');
+      this.receipt.remoteRawCleanupVerified=true;
     } finally {
-      // If remote identity/closure failed, only the owned host ADB connection may be closed; no unverified remote PID is signalled, no raw artifact is emitted.
-      if(this.traceChild&&!this.childClosed){this.traceChild.kill('SIGTERM');await this.waitClosed(performance.now()+2000);}
-      if(this.tmp){fs.rmSync(this.tmp,{recursive:true,force:true});removed=removed&&!fs.existsSync(this.tmp);}
+      if(this.watcher&&!this.watcherClosed){if(watcherStopPermitted){this.watcher.kill('SIGTERM');await this.waitWatcher(performance.now()+2000);}else{this.receipt.watcherPreservedForTeardown=true;this.watcher.unref();this.watcher.stdout?.unref?.();this.watcher.stderr?.unref?.();}}
+      if(this.tmp){fs.rmSync(this.tmp,{recursive:true,force:true});removed=!fs.existsSync(this.tmp);}
+      this.receipt.localRawCleanupVerified=removed;
     }
-    need(removed&&(this.traceAttemptedAt===null||this.traceClosed),'raw-custody-cleanup');
+    need(removed&&closeVerified&&(this.traceAttemptedAt===null||this.traceClosed),'raw-custody-cleanup');
   }
   save(out){need(this.phase==='complete','no-complete-trace');fs.writeFileSync(path.join(out,'mortgage-perfetto-aggregate.json'),JSON.stringify(this.receipt,null,2),{flag:'wx'});}
 }
