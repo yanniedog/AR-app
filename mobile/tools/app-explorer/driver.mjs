@@ -358,8 +358,21 @@ export function errorStateOf(nodes) {
     label.bounds[3] <= n.bounds[1] && n.bounds[1] - label.bounds[3] <= 24);
   const contextualCalendar = n => market && marketNavigation && n.text.trim() === 'Unavailable' &&
     sameColumnFact(n, /^(?:Next decision|Awaiting decision)$/);
+  // A bank response row can state honest unknown evidence while the leaderboard
+  // and its working actions remain available. Require the exact row context.
+  const bankResponse = nodes.some(n => n.pkg === PKG && n.text === 'Bank response' && n.cls === 'View' && !n.clickable) &&
+    body.some(n => n.pkg === PKG && n.text === 'Leaderboard' && !n.clickable) &&
+    ['Share', 'Bank rates'].every(action => body.some(n => n.pkg === PKG && n.cls === 'Button' && n.clickable && n.enabled && n.desc === action));
+  const inside = (n, row) => n.bounds[0] >= row.bounds[0] && n.bounds[1] >= row.bounds[1] &&
+    n.bounds[2] <= row.bounds[2] && n.bounds[3] <= row.bounds[3];
+  const unknownRow = ' · Response index Unscored · First move · Baseline unavailable · After · Timing unknown · Expand';
+  const contextualBankBaseline = n => bankResponse && n.pkg === PKG && n.cls === 'TextView' && !n.clickable &&
+    n.text.trim() === 'Baseline unavailable' && body.some(row => row.pkg === PKG && row.cls === 'Button' &&
+      row.clickable && row.enabled && row.desc.length > unknownRow.length && row.desc.endsWith(unknownRow) && inside(n, row) &&
+      ['Unscored', 'After · Timing unknown'].every(label => body.some(child => child.pkg === PKG &&
+        child.cls === 'TextView' && !child.clickable && child.text === label && inside(child, row))));
   // RBA shows the same unknown schedule as an exact status fact (#721).
-  const hit = body.find(n => n.text && n.text.length < 120 && !contextualCalendar(n)
+  const hit = body.find(n => n.text && n.text.length < 120 && !contextualCalendar(n) && !contextualBankBaseline(n)
     && !/^Schedule unavailable$/i.test(n.text.trim())
     && !/^No saved (?:rates|tiers)(?: yet)?$/i.test(n.text.trim()) && ERROR_TEXT.test(n.text));
   if (!hit) return null;

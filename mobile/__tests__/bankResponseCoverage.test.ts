@@ -10,6 +10,11 @@ import type { RbaCalendar } from '../src/data/rbaCalendar';
 import type { CorePayload } from '../src/types';
 import { bankHistoryPairKey } from '../src/data/sectionIntegrity';
 import { normalizeBankInsightsPayload } from '../src/data/bankInsights';
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { gunzipSync } from 'node:zlib';
+import { manifest as selectedRateManifest } from '../test-support/selected-rate/28.json';
 import { makePerformanceAuditReport } from '../__fixtures__/performanceAuditReport';
 import { createDeidentifiedDiagnosticsShare } from '../src/lib/diagnosticsEnvelope';
 
@@ -111,14 +116,23 @@ test.each([undefined, {}, [{ provider: 'Private Bank', date: 'invalid' }]])('nor
   expect(check).toMatchObject({ status: 'warn', metrics: { coverageComplete: false, unverifiedEvents: 6, noRecordedMove: 0 } });
 });
 
-test('legacy normalized caches cannot prove absent events, while validated source survives cache roundtrip', () => {
-  const f = fixture();
-  const legacy = { ...f.source, eventLedgerComplete: undefined };
-  const cached = normalizeBankInsightsPayload(legacy, { fromCache: true })!;
+test('actual markerless published history refuses unversioned input as cache and stays incomplete through normalization', () => {
+  const bytes = readFileSync(join(__dirname, '../test-support/selected-rate/28-bank-history.json.gz'));
+  const asset = selectedRateManifest.files.bank_history;
+  expect(bytes.length).toBe(asset.bytes);
+  expect(createHash('sha256').update(bytes).digest('hex')).toBe(asset.sha256);
+  expect(asset.sha256).toBe('e28a95ba7c73fee18dc17726cc8fa12743cfe371770fa2813f3182111dbb40fc');
+  const published = JSON.parse(gunzipSync(bytes).toString('utf8'));
+  expect(published.run_date).toBe(selectedRateManifest.run_date);
+  expect(Object.hasOwn(published, 'eventLedgerComplete')).toBe(false);
+  expect(normalizeBankInsightsPayload(published, { fromCache: true })).toBeNull();
+  const source = normalizeBankInsightsPayload(published)!;
+  expect(source.eventLedgerComplete).toBe(false);
+  expect(source.eventLedgerNormalizationVersion).toBe(1);
+  const cached = normalizeBankInsightsPayload(JSON.parse(JSON.stringify(source)), { fromCache: true })!;
   expect(cached.eventLedgerComplete).toBe(false);
-  const source = normalizeBankInsightsPayload(legacy)!;
-  expect(source.eventLedgerComplete).toBe(true);
-  expect(normalizeBankInsightsPayload(JSON.parse(JSON.stringify(source)), { fromCache: true })!.eventLedgerComplete).toBe(true);
+  expect(cached.banks).toEqual(source.banks);
+  expect(cached.events).toEqual(JSON.parse(JSON.stringify(source.events)));
 });
 
 test.each(['false', 0, 1, null, {}])('a malformed explicit ledger marker stays incomplete (%j)', eventLedgerComplete => {
