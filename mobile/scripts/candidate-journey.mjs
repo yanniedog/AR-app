@@ -89,7 +89,14 @@ export const journey = [
     }, scrollFraction: 0.3,
     then: [{ label: 'Bank behaviour' }, { contains: 'New accounts / Rollovers' }, { contains: 'Eligibility unverified' }, 'RBA rises', 'Insufficient history'], thenTimeoutMs: 15000 },
   { name: 'Return Market after profile', open: '/market', then: [{ label: 'Bank response' }, { label: 'Bank rates' }] },
-].map(step => ({ ...step, journey: 'Candidate walkthrough' }));
+].map(step => ({ ...step, journey: [
+  'Market home', 'Rates', 'Offer', 'Save offer', 'Keep alerts off', 'Saved rates', 'Market',
+  'Bank behaviour', 'Bank First direct recorded move', 'Bank cuts source', 'Back to Market',
+].includes(step.name) ? 'Candidate walkthrough' : 'Bank behaviour graph' }));
+// Preserve the eleven original core walkthrough responsibilities and require
+// every additional graph/profile/TD evidence action as a separate cohort.
+const baselineCount = journey.filter(step => step.journey === 'Candidate walkthrough').length;
+if (baselineCount !== 11) throw new Error('Candidate walkthrough baseline membership changed');
 
 const incomplete = reason => ({ status: 'verification incomplete', reason });
 const failed = reason => ({ status: 'failed', reason });
@@ -121,6 +128,11 @@ export function evaluate(report, nodesFor) {
   const observed = report.steps.filter(s => journey.some(step => step.name === s.name));
   if (observed.length !== journey.length || observed.some((s, i) => s.name !== journey[i].name || s.alive !== true)) {
     return incomplete('Walkthrough did not record all expected actions in order');
+  }
+  for (const group of ['Candidate walkthrough','Bank behaviour graph']) {
+    const expectedCount = journey.filter(step=>step.journey===group).length;
+    const actual = report.journeyCoverage?.[group];
+    if (!actual || actual.passed !== expectedCount || actual.failed !== 0 || actual.blocked !== 0) return failed('Incomplete genuine journey group: '+group);
   }
   const day = fixture.core.run_date;
   const expectedDate = new Intl.DateTimeFormat('en-AU', {
