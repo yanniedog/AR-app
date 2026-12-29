@@ -9,6 +9,7 @@ import { profileFilterRows, profileSectionCount } from '../../data/profile';
 import { clearDepositRequirements, clearHomeLoanRequirements } from '../../data/profileRequirements';
 import { bootMark } from '../../lib/bootTrace';
 import { bootCount } from '../../lib/bootCounters';
+import { debugLog } from '../../lib/debugLog';
 import { markFirstValue } from '../../lib/firstValue';
 import { checkDrillOutcome } from '../../lib/degradationLog';
 import { reconcilePublicCompareSelectionTokens } from '../../data/publicCompareSelectionTokens';
@@ -146,6 +147,7 @@ function availableSortOptions(
 }
 
 const EMPTY_RATE_ROWS: RateRow[] = [];
+let mortgageGateTraceLines = 0;
 const SMALL_MORTGAGE_BOOK_ROWS = 128;
 const LEADING_SCOPE_MIN_ROWS = 300;
 const LEADING_SCOPE_PAGES = 10;
@@ -774,7 +776,35 @@ export default function RatesWorkspace() {
     mortgageSearchActive ? filterDetails : undefined,
     section, suitabilityRevision,
     publicPricing.ready && suitabilityReady && (draftingListed || preparedResults.ready),
+    filterOpen && section === 'Mortgage',
   );
+  // Retain only anonymous, committed phase changes during a mortgage filter draft.
+  const filterDiagnostic = useRef<{ open: boolean; attempt: number; events: number; started: number;
+    rows: typeof baseRows | null; lookup: typeof filterDetails | null; rowRevision: number;
+    lookupRevision: number; last: string }>({ open: false, attempt: 0, events: 0, started: 0,
+      rows: null, lookup: null, rowRevision: 0, lookupRevision: 0, last: '' });
+  useEffect(() => {
+    const trace = filterDiagnostic.current;
+    if (!filterOpen || section !== 'Mortgage') {
+      trace.open = false; trace.rows = null; trace.lookup = null;
+      return;
+    }
+    if (!trace.open) {
+      trace.open = true; trace.attempt++; trace.events = 0; trace.started = Date.now();
+      trace.rowRevision = 0; trace.lookupRevision = 0; trace.last = '';
+    }
+    if (trace.rows !== baseRows) { trace.rows = baseRows; trace.rowRevision++; }
+    if (trace.lookup !== filterDetails) { trace.lookup = filterDetails; trace.lookupRevision++; }
+    const state = JSON.stringify({ pricingReady: publicPricing.ready, suitabilityReady, draftingListed,
+      listReady: preparedResults.ready, mortgageSearchActive, rows: baseRows.length,
+      rowRevision: trace.rowRevision, lookupRevision: trace.lookupRevision,
+      facetReady: filterOptions.ready, facetError: !!filterOptions.error, criteria: productCriteria.status });
+    if (mortgageGateTraceLines >= 96 || trace.attempt > 6 || trace.events >= 16 || trace.last === state) return;
+    trace.last = state; trace.events++; mortgageGateTraceLines++;
+    try { debugLog.warn('filter-phase', `draft=${trace.attempt} phase=gate elapsedMs=${Math.max(0, Date.now() - trace.started)} ${state}`); }
+    catch { /* Diagnostic logging must not affect the filter. */ }
+  }, [filterOpen, section, publicPricing.ready, suitabilityReady, draftingListed, preparedResults.ready,
+    mortgageSearchActive, baseRows, filterDetails, filterOptions.ready, filterOptions.error, productCriteria.status]);
   const catalogueDetails = verifiedCatalogueDetails(core, coreIntegrity, manifest, details);
   // Only the no-listed-rate view and its filter draft read this inventory.
   // Building it scans every rate row and detail product, so listed browsing
