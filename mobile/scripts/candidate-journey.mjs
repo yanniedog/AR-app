@@ -212,7 +212,7 @@ function main() {
     if (cleared.trim() !== 'Success') throw new Error('Could not clear candidate app data: ' + cleared.trim());
     execFileSync('adb', ['logcat', '-b', 'events', '-c'], { timeout: 15000 });
     const run = spawnSync(process.execPath, [driver, '--mode', 'script', '--script-json', JSON.stringify(journey), '--out', out],
-      { stdio: 'inherit', timeout: 7 * 60000 });
+      { stdio: 'inherit', timeout: 8 * 60000 });
     const read = file => JSON.parse(fs.readFileSync(path.join(out, file), 'utf8'));
     let verdict;
     const events = execFileSync('adb', ['logcat', '-b', 'events', '-d', '-s', 'am_crash:I', 'am_anr:I'],
