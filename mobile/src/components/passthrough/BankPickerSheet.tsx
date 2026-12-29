@@ -29,6 +29,7 @@ export function BankPickerSheet({ visible, providers, selected, saved, onSelect,
         {ordered.map((provider) => (
           <Pressable
             key={provider}
+            testID={'bank-behaviour-picker-option:'+encodeURIComponent(provider)}
             accessibilityRole="button"
             accessibilityState={{ selected: provider === selected }}
             accessibilityLabel={uiProviderName({ provider })}

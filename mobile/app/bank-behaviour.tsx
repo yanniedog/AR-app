@@ -5,32 +5,54 @@ import { Screen, ScreenScrollView } from '../src/components/Screen';
 import { AppText, Button } from '../src/components/ui';
 import { SegmentedControl } from '../src/components/controls';
 import { BankCutAnnouncements } from '../src/components/passthrough/BankCutAnnouncements';
-import { BankBehaviourComparison } from '../src/components/passthrough/BankBehaviourComparison';
-import { bankBehaviourScopeLabel, useBankBehaviour } from '../src/components/passthrough/BankBehaviour';
-import { comparableBehaviourCoverage, helpfulBehaviourDirection, type BehaviourDirection } from '../src/data/customerBankBehaviour';
+import { FocusedBankBehaviourLane } from '../src/components/passthrough/FocusedBankBehaviourLane';
+import { BankPickerSheet } from '../src/components/passthrough/BankPickerSheet';
+import { useBankBehaviour } from '../src/components/passthrough/BankBehaviour';
+import { type BehaviourDirection } from '../src/data/customerBankBehaviour';
 import { sectionSegmentOptions } from '../src/data/interests';
 import { useStore } from '../src/data/store';
 import { scalarRouteParam } from '../src/lib/nav';
 import { usePerformanceAuditSurface } from '../src/hooks/usePerformanceAuditReadiness';
 import { isSectionKey } from '../src/lib/sectionKey';
-import { uiCount, uiJoin, uiLabel } from '../src/lib/uiCopy';
+import { uiCount, uiJoin, uiLabel, uiProviderName } from '../src/lib/uiCopy';
 
 export default function BankBehaviourScreen() {
   const requested = scalarRouteParam(useLocalSearchParams<{ section?: string }>().section);
   const active = useStore(s => s.activeSection);
   const [section, setSection] = useState(isSectionKey(requested) ? requested : active);
   const model = useBankBehaviour(section);
-  const [chartDetails, setChartDetails] = useState(false);
-  const helpful = helpfulBehaviourDirection(section);
-  const directions = [helpful, helpful === 'hike' ? 'cut' : 'hike'] as const;
-  // Presentation only: show an observed comparable plot before an empty direction.
-  const displayDirections = model.status === 'ready' && !model[directions[0]].some(comparableBehaviourCoverage) && !model.observed[directions[0]]?.events.length &&
-    (model[directions[1]].some(comparableBehaviourCoverage) || model.observed[directions[1]]?.events.length) ? [directions[1], directions[0]] as const : directions;
+  const [chosenBank, setChosenBank] = useState<string|null>(null);
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const verifiedCore = useStore(s => {
+    const {source,core,coreIntegrity,manifest}=s;
+    return source==='remote' && core && manifest && coreIntegrity?.core===core &&
+      coreIntegrity.coreSha256===manifest.files.core.sha256 && coreIntegrity.runDate===core.run_date &&
+      core.run_date===manifest.run_date ? core : null;
+  });
+  const savedRates=useStore(s=>s.savedRates);
+  const calendar=useStore(s=>s.rbaCalendar);
+  const calendarCurrent=useStore(s=>Boolean(s.rbaCalendarSha && s.rbaCalendarSha===s.manifest?.files.rba_calendar?.sha256));
+  const candidates=useMemo(()=>{
+    if(model.status!=='ready'||model.requirements)return [];
+    return Array.from(new Set([
+      ...(verifiedCore?.sections[section]?.rates??[]).map(r=>r.provider),
+      ...model.hike.map(r=>r.provider),...model.cut.map(r=>r.provider),
+      ...(model.observed.hike?.events??[]).map(e=>e.provider),
+      ...(model.observed.cut?.events??[]).map(e=>e.provider),
+    ])).sort((a,b)=>a.localeCompare(b));
+  },[model,verifiedCore,section]);
+  const saved=useMemo(()=>{
+    const refs=new Set(savedRates.map(r=>r.productKey));
+    return new Set((verifiedCore?.sections[section]?.rates??[]).filter(r=>refs.has(r.product_key)).map(r=>r.provider));
+  },[savedRates,verifiedCore,section]);
+  const selectedProvider=chosenBank && candidates.includes(chosenBank)?chosenBank:candidates.find(p=>saved.has(p))??null;
+  const displayDirections=['hike','cut'] as const;
+  const globalBpsMax=Math.max(1,...(model.observed.hike?.events??[]).map(e=>Math.abs(e.avg_bps)),...(model.observed.cut?.events??[]).map(e=>Math.abs(e.avg_bps)));
   const observedRevision = [model.observed.hike?.events.length ?? 'unknown',model.observed.cut?.events.length ?? 'unknown'].join(':');
-  const layoutKey = [section, displayDirections[0], model.status, model.requirements,observedRevision].join(':');
+  const layoutKey = [section, displayDirections[0], model.status, model.requirements,observedRevision,selectedProvider].join(':');
   // Each actual layout owns its offsets. Late onLayout callbacks can only write
   // into their old object, never the current order or restored requirement view.
-  const layout = useMemo(() => ({ offsets: {} as Partial<Record<BehaviourDirection, number>> }), [layoutKey, chartDetails]);
+  const layout = useMemo(() => ({ offsets: {} as Partial<Record<BehaviourDirection, number>> }), [layoutKey]);
   const [laidOut, setLaidOut] = useState(false);
   const [auditSelection, setAuditSelection] = useState<{ layout: typeof layout; direction: BehaviourDirection } | null>(null);
   const auditDirection = auditSelection?.layout === layout ? auditSelection.direction : null;
@@ -48,7 +70,7 @@ export default function BankBehaviourScreen() {
   const edition = model.requirements ? (currentCountReady ? verifiedCurrentEdition : null) : historyEdition;
   const revision = model.requirements
     ? ['current-core-only', 'history-unverified', edition, section, currentCountReady ? model.currentMatches : 'unknown'].join(':')
-    : [edition, section, auditDirection, model.status, model.hike.length, model.cut.length, observedRevision, model.currentMatches].join(':');
+    : [edition, section, auditDirection, model.status, model.hike.length, model.cut.length, observedRevision, model.currentMatches, selectedProvider].join(':');
   // A new identity for each count/provenance transition prevents stale layout evidence being reused.
   const matchMeasurement = useMemo(() => ({ revision }), [model.requirements, revision]);
   const [measuredMatch, setMeasuredMatch] = useState<typeof matchMeasurement | null>(null);
@@ -80,18 +102,14 @@ export default function BankBehaviourScreen() {
     ],
   });
   return <Screen><ScreenScrollView showDataHealthBanner={false} ref={scroll} contentContainerStyle={{ gap: 8, paddingTop: 8 }} onLayout={e => setLaidOut(e.nativeEvent.layout.height > 0 && e.nativeEvent.layout.width > 0)}>
-    <SegmentedControl value={section} onChange={next => { setSection(next); setChartDetails(false); setAuditSelection(null); scroll.current?.scrollTo({ y: 0, animated: false }); }} options={sectionSegmentOptions()} />
-    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-      <View style={{ flex: 1 }}>{section === 'TD' ? <AppText variant="tiny" color="textMuted">{uiLabel('New accounts / Rollovers')}</AppText> : null}</View>
-      <Button testID="bank-behaviour-chart-details" variant="ghost" icon="information-circle-outline"
-        title={uiLabel(chartDetails ? 'Hide chart details' : 'Chart details')} accessibilityState={{ expanded: chartDetails }}
-        onPress={() => setChartDetails(value => !value)} />
-    </View>
-    {chartDetails ? <View testID="bank-behaviour-chart-method" collapsable={false} style={{ gap: 4 }}>
-      <AppText variant="small" color="textMuted">{bankBehaviourScopeLabel(section, model.requirements)}</AppText>
-      <AppText variant="small" color="textMuted">{uiJoin('Observed moves', ' · ', 'Not pass-through')}</AppText>
-      <AppText variant="small" color="textMuted">{uiJoin('Customer impact (bps)', ' · ', 'Positive', ' ', 'Favourable', ' / ', 'Negative', ' ', 'Adverse')}</AppText>
-    </View> : null}
+    <SegmentedControl value={section} onChange={next => { setSection(next); setChosenBank(null); setPickerOpen(false); setAuditSelection(null); scroll.current?.scrollTo({ y: 0, animated: false }); }} options={sectionSegmentOptions()} />
+    {!model.requirements && candidates.length ? <View style={{gap:4}}>
+      <Button testID="bank-behaviour-bank-picker" variant="secondary" icon="chevron-down" title={selectedProvider?uiProviderName({provider:selectedProvider}):uiLabel('Choose bank')} onPress={()=>setPickerOpen(true)} />
+      <AppText variant="tiny" color="textMuted">{uiJoin('Advertised rates',' · ','Eligibility unverified',section==='TD'?uiJoin(' · ','New accounts',' / ','Rollovers'):null)}</AppText>
+      <BankPickerSheet visible={pickerOpen} providers={candidates} selected={selectedProvider??''} saved={saved}
+        onSelect={provider=>{ setChosenBank(provider); setAuditSelection(null); scroll.current?.scrollTo({y:0,animated:false}); }}
+        onClose={()=>setPickerOpen(false)}/>
+    </View>:section==='TD'?<AppText variant="tiny" color="textMuted">{uiLabel('New accounts / Rollovers')}</AppText>:null}
     {model.requirements ? <AppText key={matchMeasurement.revision} onLayout={e => {
       if (e.nativeEvent.layout.height > 0 && e.nativeEvent.layout.width > 0) setMeasuredMatch(matchMeasurement);
       else setMeasuredMatch(previous => previous === matchMeasurement ? null : previous);
@@ -99,7 +117,9 @@ export default function BankBehaviourScreen() {
     {displayDirections.map(direction => <View key={layoutKey + ':' + direction} onLayout={event => {
       layout.offsets[direction] = event.nativeEvent.layout.y;
     }}>
-      <BankBehaviourComparison rows={model[direction]} observed={model.observed[direction]} providerCount={model.providerCount} section={section} direction={direction} status={model.status} showDetails={chartDetails} />
+      <FocusedBankBehaviourLane provider={selectedProvider} rows={model[direction]} observed={model.observed[direction]} providerCount={model.providerCount} section={section} direction={direction}
+        status={model.status} sharedBpsMax={globalBpsMax} verifiedDecisionBps={calendarCurrent && model.observed[direction]
+          ? calendar?.decisions.find(d=>d.date===model.observed[direction]?.decision && d.outcome===direction)?.delta_bps??null : null} />
     </View>)}
     {!model.requirements ? <BankCutAnnouncements key={section} section={section} collapsedByDefault /> : null}
   </ScreenScrollView></Screen>;
