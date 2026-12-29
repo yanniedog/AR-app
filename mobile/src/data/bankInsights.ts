@@ -551,7 +551,9 @@ export function normalizeBankInsightsPayload(raw: unknown, options: { fromCache?
       const avg_bps = numberOrNull(e.avg_bps);
       if (!Number.isSafeInteger(e.moved) || Number(e.moved) <= 0 ||
           !Number.isSafeInteger(e.total) || Number(e.total) <= 0 || Number(e.moved) > Number(e.total)) {
+        // Invalid source counts prove neither completeness nor an observed fact.
         eventCountsComplete = false;
+        continue;
       }
       const index = positions.get(date);
       if (index === undefined || !provider || !section || !dir || avg_bps == null) continue;
@@ -568,8 +570,8 @@ export function normalizeBankInsightsPayload(raw: unknown, options: { fromCache?
         provider,
         section,
         dir,
-        moved: Math.max(0, Math.round(numberOrNull(e.moved) ?? 0)),
-        total: Math.max(0, Math.round(numberOrNull(e.total) ?? 0)),
+        moved: Number(e.moved),
+        total: Number(e.total),
         avg_bps,
       });
     }
