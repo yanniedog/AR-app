@@ -18,6 +18,9 @@ interface FacetSnapshot {
   primary?: Pick<SearchFilterOptions, 'groups' | 'providers'>;
 }
 const reusable: FacetSnapshot[] = [];
+// Bounded local diagnostic ordinals; no product, account or query identifiers.
+let facetDiagnosticId = 0;
+let facetDiagnosticJobs = 0;
 const sameRows = (a: readonly RateRow[], b: readonly RateRow[]) =>
   a === b || (a.length === b.length && a.every((row, index) => row === b[index]));
 export function clearReusableSearchFilterOptions() { reusable.length = 0; }
@@ -39,10 +42,13 @@ export function useSearchFilterOptions(
   section: SectionKey,
   revision: number,
   enabled = true,
+  mortgageDraftDiagnostic = false,
 ) {
   const [attempt, setAttempt] = useState(0);
   const retry = useCallback(() => setAttempt(value => value + 1), []);
   const warmed = useRef(false);
+  const diagnosticOpen = useRef(mortgageDraftDiagnostic);
+  useEffect(() => { diagnosticOpen.current = mortgageDraftDiagnostic; }, [mortgageDraftDiagnostic]);
   const mandatoryRevision = getMandatoryEligibilityRevision();
   const [stored, setSnapshot] = useState<FacetSnapshot | null>(null);
   const sameScope = (value: FacetSnapshot) => value.section === section && value.revision === revision &&
@@ -62,16 +68,31 @@ export function useSearchFilterOptions(
   useEffect(() => {
     if (!enabled || ready) return;
     let cancelled = false;
+    const diagnosticId = ++facetDiagnosticId, diagnosticStarted = Date.now();
+    let traced = false, finished = false, primaryTraced = false;
+    const trace = (phase: string) => {
+      if (!traced) {
+        if (!diagnosticOpen.current || facetDiagnosticJobs >= 24) return;
+        traced = true; facetDiagnosticJobs++;
+      }
+      try { debugLog.warn('filter-phase', `facet=${diagnosticId} phase=${phase} elapsedMs=${Math.max(0, Date.now() - diagnosticStarted)} rows=${rows.length} revision=${revision} mandatoryRevision=${mandatoryRevision} retry=${attempt}`); }
+      catch { /* Diagnostic logging must not affect facet preparation. */ }
+    };
+    trace('scheduled');
     const stale = () => cancelled || mandatoryRevision !== getMandatoryEligibilityRevision();
     // First Rates entry: short paint deferral. Later filter/scope rebuilds must
     // not re-add a 300ms navigation wait on top of cooperative pricing.
     const schedule = warmed.current ? scheduleAfterInteractions : ((work: () => void) => scheduleAfterNavigation(work, 100));
     const cancelNavigation = schedule(() => {
+      trace('start');
       void prepareSearchFilterOptions(rows, details, section, {
         cancelled: stale,
         onPrimary: first => {
-          if (!stale()) setSnapshot({ rows, details, section, revision, mandatoryRevision, attempt,
-            options: null, primary: first, error: null });
+          if (!stale()) {
+            setSnapshot({ rows, details, section, revision, mandatoryRevision, attempt,
+              options: null, primary: first, error: null });
+            if (!primaryTraced) { primaryTraced = true; trace('primary'); }
+          }
         },
       }).then(options => {
         if (!stale() && options) {
@@ -79,15 +100,19 @@ export function useSearchFilterOptions(
           const value = { rows, details, section, revision, mandatoryRevision, attempt, options, error: null };
           retain(value);
           setSnapshot(value);
-        }
+          trace('complete');
+        } else trace('discarded');
+        finished = true;
       }).catch(error => {
         if (!stale()) {
           debugLog.error('searchFilterOptions', error instanceof Error ? error.message : String(error));
           setSnapshot({ rows, details, section, revision, mandatoryRevision, attempt, options: null, error: uiJoin('Filter', ' · ', 'Unavailable') });
-        }
+          trace('error');
+        } else trace('discarded-error');
+        finished = true;
       });
     });
-    return () => { cancelled = true; cancelNavigation(); };
+    return () => { cancelled = true; cancelNavigation(); if (!finished) trace('cancel'); };
   }, [rows, details, section, revision, mandatoryRevision, attempt, enabled, ready]);
   return { ready, options: ready ? snapshot.options! : primary,
     error: snapshot?.error ?? null, retry };
