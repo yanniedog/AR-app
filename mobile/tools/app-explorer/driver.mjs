@@ -11,6 +11,7 @@ import { auditCompletion, auditCoverageLine, auditOutcomeLine, decodeAuditExport
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { MortgagePerfetto, isV610Diagnostic } from './v610-mortgage-perfetto.mjs';
+import { isReadinessProbe, runReadinessProbe } from './v610-perfetto-readiness.mjs';
 import { contrastHierarchyEvidence, contrastCaptureEvidence } from './contrast-evidence.mjs';
 import { observeSaveAlert, saveAlertEvidence, shotSaveIdentity, systemDialogPresent } from './shot-evidence.mjs';
 
@@ -1975,6 +1976,13 @@ export async function executeScript(ex, script, isAlive = () => Boolean(appPid()
 
 async function main() {
   const args = parseArgs(process.argv.slice(2));
+  if (args.mode === 'script' && process.env.GITHUB_EVENT_NAME === 'workflow_dispatch' &&
+      process.env.GITHUB_REF === 'refs/heads/codex/v610-mortgage-perfetto-20261229' &&
+      process.env.SCRIPT_JSON === '[{"diagnostic":"v610-perfetto-readiness-v1"}]') {
+    const exactScript = JSON.parse(args.scriptJson ?? fs.readFileSync(args.script, 'utf8'));
+    if (!isReadinessProbe(exactScript)) throw new Error('RECORDER_READINESS_HOLD:script-mismatch');
+    return runReadinessProbe(args);
+  }
   adb(['wait-for-device'], { timeout: 180000 });
   for (const key of ['window_animation_scale', 'transition_animation_scale', 'animator_duration_scale']) {
     sh(`settings put global ${key} 0`, { allowFail: true });
