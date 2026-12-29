@@ -413,6 +413,19 @@ class UnpricedSavingsIdentity(TestCase):
         self.assertEqual(toggle['selected'], 'false')
         self.assertIsNone(unpriced_confirmation([toggle, button], 135))
 
+    def test_unpriced_diagnostics_distinguish_actual_selected_but_zero_count_from_unselected(self):
+        from deposit_unpriced_display import unpriced_frame_state
+        captures = json.loads((Path(__file__).parent / 'testdata/unpriced-savings-20261220.json').read_bytes())
+        before = unpriced_frame_state(captures['beforeSelection']['nodes'])
+        timed_out = unpriced_frame_state(captures['timedOut']['nodes'])
+        ready = unpriced_frame_state(captures['ready']['nodes'])
+        self.assertEqual(before['selection'], 'listed')
+        self.assertEqual([(n['count'], n['noun']) for n in before['footer']], [(321, 'rates')])
+        self.assertEqual(timed_out['selection'], 'unlisted')
+        self.assertEqual([(n['count'], n['noun']) for n in timed_out['footer']], [(0, 'products')])
+        self.assertEqual(ready['selection'], 'unlisted')
+        self.assertEqual([(n['count'], n['noun']) for n in ready['footer']], [(135, 'products')])
+
     def test_unpriced_filter_waits_for_savings_after_banner_moves(self):
         import deposit_unpriced_display as driver
         card = node('rate-card-Savings')

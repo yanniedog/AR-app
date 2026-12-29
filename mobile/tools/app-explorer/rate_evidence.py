@@ -204,6 +204,190 @@ def checkpoint(capture, step, section, tab, by_label, bound=True):
     return dict(section=section, step=step['name'], capture=step['slug'], errors=sorted(set(errors)), rows=rows)
 
 
+
+def td_complete_identity(capture, label, by_label):
+    # A full native card, strictly inside its exact scroll viewport, plus one
+    # aligned save control. The caption is continuity, never financial identity.
+    nodes = [n for n in capture['nodes'] if visible(n, capture['size'], None)]
+    tabs = [n['desc'] for n in nodes if n['clickable'] and n['selected'] and n['desc'] in ('Home loans','Savings','Term deposits')]
+    views = [n['bounds'] for n in nodes if n.get('cls') == 'ScrollView' and n.get('scrollable')]
+    cards = [n for n in nodes if n.get('id') == 'rate-card-TD' and n['clickable'] and n['desc'] == label]
+    if tabs != ['Term deposits'] or len(views) != 1 or len(cards) != 1:
+        return None
+    card = cards[0]
+    a,t,c,d = card['bounds']
+    x,y,r,b = views[0]
+    controls = [n for n in nodes if str(n.get('id','')).startswith('rate-save:') and n['bounds'][1] < d and n['bounds'][3] > t]
+    if not (0 <= x <= a < c <= r <= capture['size'][0] and 0 <= y < t < d < b <= capture['size'][1] and d-t >= 95 and len(controls) == 1):
+        return None
+    s,u,v,z = controls[0]['bounds']
+    if not (c <= s < v <= r and t < u < z < d and z-u >= 95 and abs(t+d-u-z) <= 2):
+        return None
+    metric, tier = METRIC.search(label), re.search(r', Tier #(\d+)(?:,|$)',label)
+    if not metric or not tier:
+        return None
+    candidates = by_label.get(('TD',normal(label[:metric.start()]),int(tier[1])),[])
+    if len(candidates)<2:
+        return None
+    resolved = exact_save_target(card,nodes,candidates)
+    return resolved[0] if len(resolved)==1 else None
+
+
+def td_postscript_eligible(report):
+    return (report.get('mode')=='session' and report.get('driverErrors')==0 and not report.get('abort')
+            and report.get('session',{}).get('outcome') in ('pass','attention')
+            and report.get('freshness',{}).get('shown') and (not report['freshness'].get('latest') or report['freshness']['shown']==report['freshness']['latest'])
+            and bool(report.get('journeyCoverage')) and all(j.get('failed')==0 and j.get('blocked')==0 for j in report['journeyCoverage'].values())
+            and bool(report.get('steps')) and all(r.get('alive') and not any(r.get(k) for k in ('error','anr','deadEnd','settleTimedOut','captureWithheld')) for r in report['steps'])
+            and report['steps'][-1].get('name')=='restore ordinary mortgage rates' and report['steps'][-1].get('route')=='/browse?section=Mortgage')
+
+
+def td_ordinary_capture(r,day):
+    return (r.get('session') and r.get('alive') and r.get('deviceDay')==day
+            and not any(r.get(k) for k in ('error','anr','settleTimedOut','captureWithheld','blank','deadEnd'))
+            and r.get('keyboardMeasurement')=='measured' and 'keyboardBounds' in r and r['keyboardBounds'] is None
+            and r.get('contrastHierarchy')=='stable' and not r.get('log',{}).get('errors'))
+
+
+def td_supplement(directory, result, primary, step, check, by_label, bound, report=None):
+    import hashlib
+    if not report or not td_postscript_eligible(report):
+        return
+    digest=lambda raw:hashlib.sha256(raw).hexdigest()
+    def raw_file(path,maximum=2_000_000):
+        import os,stat
+        if not hasattr(os,'O_NOFOLLOW'):
+            raise ValueError('nofollow unavailable')
+        fd=os.open(path,os.O_RDONLY|os.O_NOFOLLOW)
+        try:
+            before=os.fstat(fd)
+            if not stat.S_ISREG(before.st_mode) or before.st_nlink!=1 or not 0<before.st_size<=maximum:
+                raise ValueError('unverified bounded file')
+            with os.fdopen(fd,'rb',closefd=False) as f:
+                data=f.read(maximum+1)
+            after=os.fstat(fd)
+            if len(data)!=before.st_size or (before.st_dev,before.st_ino,before.st_size,before.st_mtime_ns,before.st_ctime_ns)!=(after.st_dev,after.st_ino,after.st_size,after.st_mtime_ns,after.st_ctime_ns):
+                raise ValueError('unverified bounded bytes')
+            return data
+        finally:
+            os.close(fd)
+    try:
+        ui=directory/'ui'
+        if ui.is_symlink() or not ui.is_dir():
+            return
+        slug=step['slug']
+        # No external supplied destinations or unchecked relative paths.
+        if not re.fullmatch(r'\d+-verify-term-deposit-rates',slug):
+            return
+        report_raw=raw_file(directory/'report.json',16_000_000)
+        if json.loads(report_raw)!=report:
+            return
+        proof=json.loads(raw_file(ui/(slug+'.td-postscript.json')))
+        if not isinstance(proof,dict) or proof.get('phase')!='postscript' or proof.get('status')!='observed' or proof.get('reportSha256')!=digest(report_raw) or proof.get('step')!=slug:
+            return
+        started=datetime.fromisoformat(proof['startedAt'].replace('Z','+00:00'))
+        finished=datetime.fromisoformat(proof['finishedAt'].replace('Z','+00:00'))
+        ordinary_finished=datetime.fromisoformat(report['finishedAt'].replace('Z','+00:00'))
+        if not ordinary_finished<=started<=finished or type(proof.get('observationWallMs')) is not int or not 0<=proof['observationWallMs']<=50000:
+            return
+        terminal=report['steps'][-1]
+        if not td_ordinary_capture(terminal,result['shownDate']):
+            return
+        if not re.fullmatch(r'\d+-restore-ordinary-mortgage-rates',terminal['slug']):
+            return
+        terminal_raw=raw_file(ui/(terminal['slug']+'.nodes.json'))
+        if proof.get('terminal')!={'slug':terminal['slug'],'sha256':digest(terminal_raw)}:
+            return
+        def paired(entry,part,expected):
+            filename=slug+'.td-postscript-'+part+'.nodes.json'
+            if not isinstance(entry,dict) or entry.get('file')!=filename:
+                return False
+            data=raw_file(ui/filename)
+            return data==expected and entry.get('sha256')==digest(data)==entry.get('afterSha256')
+        restore=proof.get('restoration')
+        if not isinstance(restore,dict) or restore.get('status')!='verified' or type(restore.get('wallMs')) is not int or not 0<=restore['wallMs']<=20000 or not paired(restore,'restored',terminal_raw):
+            return
+        index=report['steps'].index(step)
+        if index<2:
+            return
+        setup=report['steps'][index-2:index+1]
+        if [s.get('name') for s in setup]!=['start category switch','open term deposits','verify term deposit rates'] or setup[0].get('route')!='/browse?section=Mortgage' or setup[1].get('tapped')!='Term deposits':
+            return
+        if not all(td_ordinary_capture(s,result['shownDate']) for s in setup):
+            return
+        entries=proof.get('setup')
+        if not isinstance(entries,list) or len(entries)!=3:
+            return
+        for i,(entry,original) in enumerate(zip(entries,setup),1):
+            name=original['slug']
+            if not re.fullmatch(r'\d+-(start-category-switch|open-term-deposits|verify-term-deposit-rates)',name) or not isinstance(entry,dict) or entry.get('original')!=name:
+                return
+            expected=raw_file(ui/(name+'.nodes.json'))
+            if (i==3 and expected!=primary) or not paired(entry,'setup-'+str(i),expected):
+                return
+    except (KeyError,TypeError,ValueError,OSError,IndexError,AttributeError):
+        return
+    if (not isinstance(proof,dict) or not bound or step.get('name')!='verify term deposit rates'
+            or not step.get('session') or not step.get('alive') or check.get('errors')
+            or any(step.get(k) for k in ('error','anr','settleTimedOut','captureWithheld','blank','deadEnd'))
+            or step.get('keyboardMeasurement')!='measured' or 'keyboardBounds' not in step or step['keyboardBounds'] is not None
+            or step.get('contrastHierarchy')!='stable' or step.get('log',{}).get('errors')):
+        return
+    # Never consume a supplemental row from another edition or checkpoint.
+    marker = f"shown={result['shownDate']} core={result['source']['sha256']}"
+    digest = lambda payload:hashlib.sha256(payload).hexdigest()
+    if proof.get('marker') != marker or step.get('deviceDay') != result['shownDate'] or proof.get('primarySha256') != digest(primary):
+        return
+    label = proof.get('label')
+    rows = [r for r in check['rows'] if r.get('label')==label and r.get('state')=='ambiguous_identity']
+    attempts = proof.get('attempts')
+    if len(rows)!=1 or not isinstance(attempts,list) or not 1<=len(attempts)<=2:
+        return
+    # Primary must itself show a unique clipped, unbound native card at the bottom.
+    try:
+        c=json.loads(primary)
+        nodes=[n for n in c['nodes'] if visible(n,c['size'],None)]
+        cards=[n for n in nodes if n.get('id')=='rate-card-TD' and n['desc']==label and n['clickable']]
+        views=[n['bounds'] for n in nodes if n.get('cls')=='ScrollView' and n.get('scrollable')]
+        tabs=[n['desc'] for n in nodes if n['selected'] and n['clickable'] and n['desc'] in ('Home loans','Savings','Term deposits')]
+        if len(cards)!=1 or len(views)!=1 or tabs!=['Term deposits']:
+            return
+        a,t,z,d=cards[0]['bounds']
+        x,y,r,b=views[0]
+        if not (x<=a<z<=r and y<=t<d==b and d-t<95) or any(str(n.get('id','')).startswith('rate-save:') and n['bounds'][1]<d and n['bounds'][3]>t for n in nodes):
+            return
+        if any(not isinstance(a,dict) or a.get('file')!=step['slug']+f'.td-postscript-attempt-{i}.nodes.json' or type(a.get('full')) is not bool for i,a in enumerate(attempts,1)):
+            return
+        successes=[]
+        for a in attempts:
+            path=directory/'ui'/a['file']
+            raw=raw_file(path)
+            if digest(raw)!=a.get('sha256') or a.get('afterSha256')!=a.get('sha256'):
+                return
+            cap=json.loads(raw)
+            if cap['size']!=c['size']:
+                return
+            identity=td_complete_identity(cap,label,by_label)
+            if bool(identity)!=a['full']:
+                return
+            if identity:
+                successes.append((a,cap,identity))
+        if len(successes)!=1 or successes[0][0] is not attempts[-1]:
+            return
+        evidence,cap,identity=successes[0]
+        verified=checkpoint(cap,step,'TD','Term deposits',by_label,True)
+        matching=[r for r in verified['rows'] if r.get('label')==label and r.get('product')==identity['product_key'] and r.get('tier')==identity['rate_index']]
+        if verified['errors'] or len(matching)!=1 or matching[0].get('state')!='matched':
+            return
+        if any(r.get('product')==matching[0]['product'] and r.get('tier')==matching[0]['tier'] for r in check['rows']):
+            return
+        # Preserve denominator and original ambiguous row verbatim in its replacement.
+        index=check['rows'].index(rows[0])
+        check['rows'][index]={**matching[0], 'originalCaptureRow':rows[0], 'supplementalCapture':evidence}
+    except (KeyError,TypeError,ValueError,OSError,IndexError):
+        return
+
+
 def quote_check(directory, step, section, by_label, bound):
     path = directory / 'ui' / (step.get('slug', '') + '.nodes.json')
     label = step.get('tapped', '')
@@ -475,7 +659,10 @@ def run(directory, result):
         if not path.is_file():
             check = dict(step=name, section=section, rows=[], errors=['Checkpoint missing'])
         else:
-            check = checkpoint(json.loads(path.read_text()), step, section, tab, by_label, bound)
+            primary = path.read_bytes()
+            check = checkpoint(json.loads(primary), step, section, tab, by_label, bound)
+            if section == 'TD':
+                td_supplement(directory, result, primary, step, check, by_label, bound, report)
             if step.get('error'):
                 check['errors'].append(step['error'])
         observed.update((section, r['product']) for r in check['rows'] if 'product' in r)

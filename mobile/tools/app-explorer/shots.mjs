@@ -5,7 +5,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { shotCaptureFlags } from './shot-evidence.mjs';
+import { archiveIndexCaptureFlags, shotCaptureFlags } from './shot-evidence.mjs';
+import { createHash } from 'node:crypto';
 import { buildShotScript, savedPairSeeds } from './shot-plan.mjs';
 import { isShotRoute } from './shot-route.cjs';
 
@@ -67,6 +68,80 @@ for (const s of manifest) {
     if (nav.settleTimedOut) r.flags.push('open never settled');
     if (nav.anr) r.flags.push('ANR opening route');
     if (nav.log?.errors?.length) r.flags.push(`${nav.log.errors.length} log errors opening`);
+  }
+  // This exact intermediate capture is already collected by the shot driver.
+  // It does not consume an additional fixed shot or replace the final detail.
+  if (s.name === 'archived-hsbc-evidence-top') {
+    const indexFlags = [];
+    const index = { name: s.name + '-index', flags: indexFlags, contactSheet: false };
+    try {
+      if (s.open !== '/archive' || s.tapId !== 'archived-cdr-open-detail' || !nav ||
+          nav.name !== s.name + '-open' || nav.route !== '/archive' ||
+          !/^\d{3,}-archived-hsbc-evidence-top-open$/.test(nav.slug) ||
+          !nav.alive || nav.error || nav.anr || nav.settleTimedOut || nav.captureWithheld ||
+          nav.blank || nav.deadEnd || nav.log?.errors?.length || nav.contrastHierarchy !== 'stable' ||
+          nav.archiveIndexCapture?.profile !== '720x1600@320' || JSON.stringify(report.device?.size) !== '[720,1600]')
+        throw new Error('index capture identity, health or native profile mismatch');
+      const screenRoot = path.resolve(out, 'screens'), uiRoot = path.resolve(out, 'ui');
+      const thumbRoot = path.resolve(out, 'thumbs');
+      if ([screenRoot, uiRoot, thumbRoot].some(root => fs.realpathSync(root) !== root)) throw new Error('noncanonical archive capture root');
+      const pngPath = path.join(screenRoot, nav.slug + '.png'), nodePath = path.join(uiRoot, nav.slug + '.nodes.json');
+      const readBounded = (file, limit) => {
+        if (typeof fs.constants.O_NOFOLLOW !== 'number') throw new Error('nofollow unavailable');
+        const fd = fs.openSync(file, fs.constants.O_RDONLY | fs.constants.O_NOFOLLOW);
+        try {
+          const before = fs.fstatSync(fd);
+          if (!before.isFile() || before.nlink !== 1 || before.size < 1 || before.size > limit) throw new Error('invalid index capture');
+          const bytes = Buffer.alloc(before.size); let pos = 0;
+          while (pos < bytes.length) {
+            const n = fs.readSync(fd, bytes, pos, bytes.length - pos, pos);
+            if (n <= 0) throw new Error('incomplete index capture');
+            pos += n;
+          }
+          const after = fs.fstatSync(fd);
+          if (before.dev !== after.dev || before.ino !== after.ino || before.size !== after.size ||
+              before.mtimeMs !== after.mtimeMs || before.ctimeMs !== after.ctimeMs) throw new Error('index capture changed');
+          return bytes;
+        } finally { fs.closeSync(fd); }
+      };
+      const sha = bytes => createHash('sha256').update(bytes).digest('hex');
+      const png = readBounded(pngPath, 8 * 1024 * 1024), rawNodes = readBounded(nodePath, 2 * 1024 * 1024);
+      if (sha(png) !== nav.archiveIndexCapture.pngSha256 || sha(rawNodes) !== nav.archiveIndexCapture.nodesSha256)
+        throw new Error('index capture recorded digest mismatch');
+      indexFlags.push(...archiveIndexCaptureFlags(JSON.parse(rawNodes), png));
+      // Process the exact bound bytes, never a later filesystem pathname.
+      const convert = (args, limit) => execFileSync(IM7 ? 'magick' : 'convert', args, {
+        input: png, timeout: 5000, maxBuffer: limit, stdio: ['pipe', 'pipe', 'pipe'],
+      });
+      const sd = Number(convert(['png:-', '-colorspace', 'Gray', '-format', '%[fx:standard_deviation]', 'info:'], 4096).toString().trim());
+      if (!Number.isFinite(sd) || sd < 0.03) indexFlags.push('archive index near blank or image measurement unavailable');
+      if (!png.equals(readBounded(pngPath, 8 * 1024 * 1024)) || !rawNodes.equals(readBounded(nodePath, 2 * 1024 * 1024))) throw new Error('index capture changed during measurement');
+      index.slug = nav.slug;
+      index.pngSha256 = sha(png);
+      index.nodesSha256 = sha(rawNodes);
+      // Supplemental thumbnail only when all exact capture gates passed. Never
+      // reuse an earlier thumbnail on analyze-only, even if its name matches.
+      if (!indexFlags.length) {
+        const jpg = convert(['png:-', '-resize', '240x', '-quality', '55', 'jpeg:-'], 256 * 1024);
+        if (jpg.length < 4 || jpg[0] !== 0xff || jpg[1] !== 0xd8 || jpg.at(-2) !== 0xff || jpg.at(-1) !== 0xd9) throw new Error('invalid archive index thumbnail');
+        const thumb = path.join(thumbRoot, index.name + '.jpg');
+        fs.writeFileSync(thumb, jpg, {flag:'wx', mode:0o600});
+        try {
+          const observed = readBounded(thumb, 256 * 1024);
+          if (!jpg.equals(observed)) throw new Error('archive index thumbnail changed');
+          index.thumbnail = path.basename(thumb);
+          index.thumbnailSha256 = sha(observed);
+          index.thumbnailBytes = observed.length;
+        } catch (error) {
+          fs.unlinkSync(thumb);
+          throw error;
+        }
+      }
+    } catch {
+      indexFlags.push('archive index capture or supplemental thumbnail not independently verified');
+    }
+    r.archiveIndexEvidence = index;
+    r.flags.push(...indexFlags);
   }
   if (s.seedSavedPair) {
     const ids = [];

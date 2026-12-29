@@ -460,7 +460,7 @@ const PUBLIC_DISPLAY_SURFACES = new Set([
   'calculator.results', 'projections.lifecycle-chart', 'profile.filters',
   'product.details', 'receipt.evidence', 'lender.details', 'compare.table',
   'about.overview', 'notices.document', 'calculations.receipt', 'terms.notices', 'debug-log.entries', 'projections.inputs', 'settings.app-update',
-  'not-found.recovery', 'audit.progress',
+  'not-found.recovery', 'audit.progress', 'archive.index', 'archive.detail',
 ]);
 
 function publicMetrics(check: AppHealthCheck, sanitizeHistory: ReturnType<typeof publicHistoryCoverageSanitizer>): Record<string, AppHealthMetricValue> {

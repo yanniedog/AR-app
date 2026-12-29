@@ -3,13 +3,15 @@ import { usePerformanceAuditSurface } from './usePerformanceAuditReadiness';
 
 const routeEntryMarker = () => undefined;
 
-export function useAuditStaticRoute({ action, route, surface }: {
-  action: 'about.open' | 'notices.open' | 'calculation-receipt.open';
+export function useAuditStaticRoute({ action, route, surface, available = true }: {
+  action: 'about.open' | 'notices.open' | 'calculation-receipt.open' | 'archive.index.open' | 'archive.detail.open';
+  available?: boolean;
   route: string;
   surface: string;
 }) {
   const [contentMeasured, setContentMeasured] = useState(false);
   const actions = useMemo(() => ({ [action]: routeEntryMarker }), [action]);
+  const ready = contentMeasured && available;
   usePerformanceAuditSurface({
     id: surface,
     routeKey: route,
@@ -18,14 +20,14 @@ export function useAuditStaticRoute({ action, route, surface }: {
     probes: [{
       id: `${surface}.content`,
       kind: 'data',
-      status: contentMeasured ? 'ready' : 'pending',
+      status: ready ? 'ready' : 'pending',
       expectedCount: 1,
-      actualCount: Number(contentMeasured),
+      actualCount: Number(ready),
     }, {
       id: `${surface}.layout`,
       kind: 'layout',
-      status: contentMeasured ? 'ready' : 'pending',
-      layoutMeasured: contentMeasured,
+      status: ready ? 'ready' : 'pending',
+      layoutMeasured: ready,
     }],
   });
   return useCallback((width: number, height: number) => setContentMeasured(width > 0 && height > 0), []);

@@ -84,6 +84,12 @@ export function sanitizeNativeIntentPath(value: unknown): string {
   const segments = routePath.split('/').filter(Boolean);
   const firstSegment = segments[0];
   if (!firstSegment) return '/';
+  // Only these two immutable, source-only public destinations; no arbitrary
+  // archive keys, query/fragment, aliases or additional segments.
+  if (firstSegment === 'archive') {
+    const exact = internal === '/archive' || internal === '/archive/cdr-archive-hsbc-acsaud-aud-2026-02-01-2026-04-30';
+    return exact && (raw === internal || raw === ('arrates://' + internal.slice(1))) ? internal : '/';
+  }
   if (!PUBLIC_ROUTES.has(firstSegment)) return '/';
   // A product key is one opaque encoded value. It may legitimately contain an
   // encoded slash, but a raw extra segment can never be part of that key.
