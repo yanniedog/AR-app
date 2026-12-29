@@ -358,8 +358,20 @@ export function errorStateOf(nodes) {
     label.bounds[3] <= n.bounds[1] && n.bounds[1] - label.bounds[3] <= 24);
   const contextualCalendar = n => market && marketNavigation && n.text.trim() === 'Unavailable' &&
     sameColumnFact(n, /^(?:Next decision|Awaiting decision)$/);
+  // Bank response can show a truthful, per-bank unknown baseline on an otherwise
+  // functioning fact sheet. Require the exact unscored row and navigation context;
+  // unrelated unavailable text or a missing whole-screen baseline still fails.
+  const bankResponse = nodes.some(n => n.pkg === PKG && n.text === 'Bank response' && n.cls === 'View' && !n.clickable);
+  const bankResponseNavigation = body.some(n => n.pkg === PKG && n.cls === 'Button' && n.clickable && n.enabled && n.desc === 'Share') &&
+    body.some(n => n.pkg === PKG && n.cls === 'Button' && n.clickable && n.enabled && n.desc === 'Bank rates');
+  const contextualBankBaseline = n => bankResponse && bankResponseNavigation && n.pkg === PKG &&
+    n.cls === 'TextView' && !n.clickable && n.text === 'Baseline unavailable' &&
+    body.some(row => row.pkg === PKG && row.cls === 'Button' && row.clickable && row.enabled &&
+      row.desc.endsWith(' · Response index Unscored · First move · Baseline unavailable · After · Timing unknown · Expand') &&
+      row.bounds[0] <= n.bounds[0] && row.bounds[1] <= n.bounds[1] &&
+      row.bounds[2] >= n.bounds[2] && row.bounds[3] >= n.bounds[3]);
   // RBA shows the same unknown schedule as an exact status fact (#721).
-  const hit = body.find(n => n.text && n.text.length < 120 && !contextualCalendar(n)
+  const hit = body.find(n => n.text && n.text.length < 120 && !contextualCalendar(n) && !contextualBankBaseline(n)
     && !/^Schedule unavailable$/i.test(n.text.trim())
     && !/^No saved (?:rates|tiers)(?: yet)?$/i.test(n.text.trim()) && ERROR_TEXT.test(n.text));
   if (!hit) return null;
