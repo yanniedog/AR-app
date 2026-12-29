@@ -14,6 +14,16 @@ const marketHome = [{ label: 'Bank response' }, { label: 'Bank rates' }, { label
 export const journey = [
   // Cold start is Market (N5); navigate to Rates before offer evidence.
   { name: 'Market home', launch: true, then: marketHome, thenTimeoutMs: 30000 },
+  // Before any offer is saved, the retained actual Nov 28 edition must draw its
+  // nonempty unselected observed cohort, rather than implicitly recommend a bank.
+  { name: 'Default bank behaviour', tap: { label: 'Bank behaviour', clickable: true },
+    then: [{ label: 'Home loans', selected: true }, { id: 'bank-behaviour-bank-picker', label: 'Choose bank', clickable: true },
+      { id: 'bank-behaviour-panel-heading:hike', label: 'RBA rises' }, { id: 'bank-behaviour-panel-heading:cut', label: 'RBA cuts' },
+      { id: 'bank-behaviour-cohort-plot:hike', contains: 'Recorded events', minHeightPx: 180 },
+      { id: 'bank-behaviour-panel-evidence:hike', contains: 'Incomplete · not pass-through' }],
+    gone: [{ id: 'bank-behaviour-observed-selected:hike' }, { id: 'bank-behaviour-observed-amount:hike' },
+      { id: 'bank-behaviour-observed-selected:cut' }, { id: 'bank-behaviour-observed-amount:cut' }], thenTimeoutMs: 10000 },
+  { name: 'Return from default bank behaviour', back: true, then: marketHome },
   { name: 'Rates', tap: { label: 'Rates', clickable: true }, then: [rates, { label: 'Home loans', selected: true }, card], thenTimeoutMs: 30000 },
   { name: 'Offer', tap: card, then: [{ label: 'Save', clickable: true }, 'Calculate'] },
   // First Save with alerts off shows Enable alerts; dismiss before asserting Saved.
@@ -78,7 +88,8 @@ export const journey = [
       { id: 'bank-behaviour-current-matches', label: 'Matching products · 94' }],
     gone: [{ id: 'bank-behaviour-plot:hike' }, { id: 'bank-behaviour-plot:cut' }, { id: 'bank-behaviour-observed-plot:hike' }, { id: 'bank-behaviour-observed-plot:cut' },
       { id: 'bank-behaviour-bank-picker' }, { id: 'bank-behaviour-observed-amount:hike' }, { id: 'bank-behaviour-observed-amount:cut' },
-      { id: 'bank-behaviour-observed-selected:hike' }, { id: 'bank-behaviour-observed-selected:cut' }], thenTimeoutMs: 10000 },
+      { id: 'bank-behaviour-observed-selected:hike' }, { id: 'bank-behaviour-observed-selected:cut' },
+      { id: 'bank-behaviour-cohort-plot:hike' }, { id: 'bank-behaviour-cohort-plot:cut' }], thenTimeoutMs: 10000 },
   { name: 'Restore profile', open: '/profile', then: 'Saved requirements' },
   { name: 'Clear test requirement', tap: { contains: 'Clear all saved requirements', clickable: true }, scroll: true,
     gone: { contains: 'Clear all saved requirements' } },

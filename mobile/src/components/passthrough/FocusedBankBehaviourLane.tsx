@@ -44,6 +44,7 @@ export function FocusedBankBehaviourLane({provider,section,direction,rows,observ
   const responseHorizon=row?.observedThrough?Math.max(0,Math.min(28,Math.round((Date.parse(row.observedThrough)-Date.parse(row.latestDecision))/86400000))):28;
   const chosenIndex=selected?events.findIndex(e=>e.key===selected.key):-1;
   const cohort=observed?.events??[];
+  const showCohort=status==='ready' && provider===null && !!observed && cohort.length>0;
   const ratePp=(bps:number)=>uiJoin(bps>0?'+':'',uiNumber(bps/100,Number.isInteger(bps)?2:3),' ','pp');
   const customerToneLabel=(benefit:number)=>uiLabel(benefit>0?'Better':benefit<0?'Worse':'Zero net');
   return <Card variant="outlined" style={{gap:4,paddingVertical:6}}>
@@ -51,7 +52,28 @@ export function FocusedBankBehaviourLane({provider,section,direction,rows,observ
       <AppText testID={'bank-behaviour-panel-heading:'+direction} variant="h3" weight="700" accessibilityRole="header">{heading}</AppText>
       {!row && observed?<AppText variant="tiny" color={helpful?'success':'danger'}>{uiJoin(uiDate(observed.decision),verifiedDecisionBps!==null && Number.isFinite(verifiedDecisionBps)?uiJoin(' · ',ratePp(verifiedDecisionBps)):null)}</AppText>:<AppText variant="tiny" weight="600" color={helpful?'success':'danger'}>{uiLabel(helpful?'Usually favourable':'Usually adverse')}</AppText>}
     </View>
-    {!valid ? <AppText testID={'bank-behaviour-panel-evidence:'+direction} variant="small" color="textMuted">{status==='ready' && comparableCount>0 ? uiJoin('Coverage',' ',uiCount(comparableCount),' / ',uiCount(providerCount),' ','Lenders') : status==='ready' && observed ? uiJoin('Observed moves',' · ',uiCount(observed.providers),' / ',uiCount(providerCount),' ','Lenders',' · ','Incomplete · not pass-through') : uiLabel(status==='loading'?'Loading':status==='requirements'?'Saved match unverified':status==='ready'?'Insufficient history':'Observations unavailable')}</AppText>
+    {!valid ? <><AppText testID={'bank-behaviour-panel-evidence:'+direction} variant="small" color="textMuted">{status==='ready' && comparableCount>0 && !showCohort ? uiJoin('Coverage',' ',uiCount(comparableCount),' / ',uiCount(providerCount),' ','Lenders') : status==='ready' && observed ? uiJoin('Observed moves',' · ',uiCount(observed.providers),' / ',uiCount(providerCount),' ','Lenders',' · ','Incomplete · not pass-through') : uiLabel(status==='loading'?'Loading':status==='requirements'?'Saved match unverified':status==='ready'?'Insufficient history':'Observations unavailable')}</AppText>
+      {showCohort && observed ? <View testID={width>=160?'bank-behaviour-cohort-plot:'+direction:undefined} collapsable={false}
+        onLayout={e=>setWidth(e.nativeEvent.layout.width)} accessible accessibilityRole="image"
+        accessibilityLabel={uiJoin(heading,' · ','Recorded events',' ',uiCount(cohort.length),' · ','Days after decision',' · ',uiLabel(section==='Mortgage'?'Worse':'Better'),' ↑ · ',uiLabel(section==='Mortgage'?'Better':'Worse'),' ↓')}
+        style={{height:108,width:'100%'}}>
+        {width>=160?<Svg width={width} height={108} {...DECORATIVE_SVG_ACCESSIBILITY_PROPS}>
+          <Rect x={left} y={top} width={right-left} height={mid-top} fill={theme.colors[section==='Mortgage'?'danger':'success']} opacity={0.08} pointerEvents="none"/>
+          <Rect x={left} y={mid} width={right-left} height={bottom-mid} fill={theme.colors[section==='Mortgage'?'success':'danger']} opacity={0.08} pointerEvents="none"/>
+          <Rect x={x(observed.days)} y={top} width={Math.max(0,right-x(observed.days))} height={bottom-top} fill={theme.colors.card} opacity={0.92} pointerEvents="none"/>
+          <Line x1={left} x2={x(observed.days)} y1={mid} y2={mid} stroke={theme.colors.textFaint}/>
+          <Line x1={x(observed.days)} x2={right} y1={mid} y2={mid} stroke={theme.colors.border} strokeDasharray="3 3"/>
+          {cohort.map(event=><Circle key={event.key} cx={x(event.days)} cy={y(event.avg_bps)} r={3} fill={theme.colors.textMuted} opacity={0.55} pointerEvents="none"/>)}
+          <ChartText x={right-2} y={top+8} fill={theme.colors.textMuted} fontSize={9} textAnchor="end">{uiLabel(section==='Mortgage'?'Worse':'Better')}</ChartText>
+          <ChartText x={right-2} y={bottom-2} fill={theme.colors.textMuted} fontSize={9} textAnchor="end">{uiLabel(section==='Mortgage'?'Better':'Worse')}</ChartText>
+          <ChartText x={left} y={104} fill={theme.colors.textMuted} fontSize={10}>{uiJoin(uiCount(0),' ','days')}</ChartText>
+          <ChartText x={right} y={104} fill={theme.colors.textMuted} fontSize={10} textAnchor="end">{uiJoin(uiCount(28),' ','days')}</ChartText>
+          <ChartText x={2} y={top+6} fill={theme.colors.textMuted} fontSize={9}>{ratePp(sharedBpsMax)}</ChartText>
+          <ChartText x={2} y={mid+3} fill={theme.colors.textMuted} fontSize={9}>{uiNumber(0)}</ChartText>
+          <ChartText x={2} y={bottom} fill={theme.colors.textMuted} fontSize={9}>{ratePp(-sharedBpsMax)}</ChartText>
+        </Svg>:null}
+      </View>:null}
+      {showCohort?<AppText variant="tiny" color="textMuted" style={{textAlign:'center'}}>{uiLabel('Days after decision')}</AppText>:null}</>
       : row && amount !== null ?
         <View collapsable={false} style={{gap:4}}>
           <View style={{flexDirection:'row',justifyContent:'space-between',alignItems:'center'}}>
