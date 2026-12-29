@@ -1851,6 +1851,22 @@ export class Explorer {
       }
     }
     if (step.scroll) {
+      // The graph deliberately prioritises the direction with actual evidence.
+      // Bind the opposite direction to a real visible heading from the previous
+      // native capture, not a fixed cuts/rises ordering or an anonymous scroll.
+      let comparisonStep = step;
+      if (step.bankBehaviourSecondPanel === true) {
+        const first = ['hike', 'cut'].map(direction => ({
+          direction, node: findNode(this.current.nodes.filter(n => n.pkg === PKG),
+            { id: 'bank-behaviour-panel-heading:' + direction, minHeightPx: 36 })
+        })).filter(entry => entry.node).sort((a, b) => a.node.bounds[1] - b.node.bounds[1])[0];
+        if (!first) return this.record(label, { error: 'First Bank behaviour direction not verified' });
+        const target = first.direction === 'hike' ? 'cut' : 'hike';
+        comparisonStep = { ...step, then: [
+          { id: 'bank-behaviour-panel-heading:' + target, label: target === 'hike' ? 'RBA rises' : 'RBA cuts', minHeightPx: 36 },
+          { id: 'bank-behaviour-panel-evidence:' + target, containsAny: ['Observed moves', 'Coverage', 'Insufficient history'] }
+        ] };
+      }
       const t0 = Date.now();
       for (let i = 0; i < (step.times ?? 1); i += 1) {
         this.swipe(step.scroll, step.scrollFraction);
@@ -1866,7 +1882,7 @@ export class Explorer {
           rec.anr = true;
         }
       }
-      await this.postconditions(step, rec);
+      await this.postconditions(comparisonStep, rec);
       return rec;
     }
     if (step.back !== undefined) {

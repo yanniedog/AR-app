@@ -204,6 +204,8 @@ export const UI_LABELS = [
   'Leading advertised', 'Advertised spread', 'Response', 'Response window', 'Window',
   'Open window', 'Closed window', 'Full pass-through', 'No observed move', 'Fastest response',
   'Response index', 'Leaderboard', 'Unscored', 'Products moved', 'After decision',
+  'Chart details', 'Hide chart details', 'New accounts / Rollovers', 'Observed moves are not pass-through. Positive customer impact is favourable; negative is adverse. Select a point for its source observation.',
+  'Usually favourable', 'Usually adverse', 'Better', 'Worse', 'Zero net', 'Incomplete · not pass-through', 'Customer impact (bps)', 'Observed moves', 'Days after decision',
   'Customer benefit', 'Magnitude', 'Timing', 'vs peers', 'bp·days', 'Favourable', 'Adverse',
   'Comparable coverage', 'Show evidence', 'Hide evidence', 'Grey = zero average', 'Provider-level observations', 'Recorded daily moves', 'Incomplete history – not RBA pass-through', 'Observed lenders', 'Recorded events', 'No verified movement records', 'Days after decision · average move of changed products', 'Favourable direction', 'Adverse direction', 'More favourable position', 'Faster response ↑', 'Slower response ↑',
   'More passed on →', 'Less passed on →', 'Green = favourable move', 'Red = adverse move', 'Grey = no net move',

@@ -2,7 +2,7 @@ import React, { useMemo, useRef, useState } from 'react';
 import { View, type ScrollView } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 import { Screen, ScreenScrollView } from '../src/components/Screen';
-import { AppText } from '../src/components/ui';
+import { AppText, Button } from '../src/components/ui';
 import { SegmentedControl } from '../src/components/controls';
 import { BankCutAnnouncements } from '../src/components/passthrough/BankCutAnnouncements';
 import { BankBehaviourComparison } from '../src/components/passthrough/BankBehaviourComparison';
@@ -20,6 +20,7 @@ export default function BankBehaviourScreen() {
   const active = useStore(s => s.activeSection);
   const [section, setSection] = useState(isSectionKey(requested) ? requested : active);
   const model = useBankBehaviour(section);
+  const [chartDetails, setChartDetails] = useState(false);
   const helpful = helpfulBehaviourDirection(section);
   const directions = [helpful, helpful === 'hike' ? 'cut' : 'hike'] as const;
   // Presentation only: show an observed comparable plot before an empty direction.
@@ -29,7 +30,7 @@ export default function BankBehaviourScreen() {
   const layoutKey = [section, displayDirections[0], model.status, model.requirements,observedRevision].join(':');
   // Each actual layout owns its offsets. Late onLayout callbacks can only write
   // into their old object, never the current order or restored requirement view.
-  const layout = useMemo(() => ({ offsets: {} as Partial<Record<BehaviourDirection, number>> }), [layoutKey]);
+  const layout = useMemo(() => ({ offsets: {} as Partial<Record<BehaviourDirection, number>> }), [layoutKey, chartDetails]);
   const [laidOut, setLaidOut] = useState(false);
   const [auditSelection, setAuditSelection] = useState<{ layout: typeof layout; direction: BehaviourDirection } | null>(null);
   const auditDirection = auditSelection?.layout === layout ? auditSelection.direction : null;
@@ -79,11 +80,17 @@ export default function BankBehaviourScreen() {
     ],
   });
   return <Screen><ScreenScrollView showDataHealthBanner={false} ref={scroll} contentContainerStyle={{ gap: 8, paddingTop: 8 }} onLayout={e => setLaidOut(e.nativeEvent.layout.height > 0 && e.nativeEvent.layout.width > 0)}>
-    <SegmentedControl value={section} onChange={next => { setSection(next); setAuditSelection(null); scroll.current?.scrollTo({ y: 0, animated: false }); }} options={sectionSegmentOptions()} />
-    <View style={{ gap: 2 }}>
-      <AppText variant="small" weight="700">{uiLabel('Customer benefit')}</AppText>
-      <AppText variant="small" color="textMuted">{bankBehaviourScopeLabel(section, model.requirements)}</AppText>
+    <SegmentedControl value={section} onChange={next => { setSection(next); setChartDetails(false); setAuditSelection(null); scroll.current?.scrollTo({ y: 0, animated: false }); }} options={sectionSegmentOptions()} />
+    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+      <View style={{ flex: 1 }}>{section === 'TD' ? <AppText variant="tiny" color="textMuted">{uiLabel('New accounts / Rollovers')}</AppText> : null}</View>
+      <Button testID="bank-behaviour-chart-details" variant="ghost" icon="information-circle-outline"
+        title={uiLabel(chartDetails ? 'Hide chart details' : 'Chart details')} accessibilityState={{ expanded: chartDetails }}
+        onPress={() => setChartDetails(value => !value)} />
     </View>
+    {chartDetails ? <View testID="bank-behaviour-chart-method" collapsable={false} style={{ gap: 4 }}>
+      <AppText variant="small" color="textMuted">{bankBehaviourScopeLabel(section, model.requirements)}</AppText>
+      <AppText variant="small" color="textMuted">{uiLabel('Observed moves are not pass-through. Positive customer impact is favourable; negative is adverse. Select a point for its source observation.')}</AppText>
+    </View> : null}
     {model.requirements ? <AppText key={matchMeasurement.revision} onLayout={e => {
       if (e.nativeEvent.layout.height > 0 && e.nativeEvent.layout.width > 0) setMeasuredMatch(matchMeasurement);
       else setMeasuredMatch(previous => previous === matchMeasurement ? null : previous);
@@ -91,7 +98,7 @@ export default function BankBehaviourScreen() {
     {displayDirections.map(direction => <View key={layoutKey + ':' + direction} onLayout={event => {
       layout.offsets[direction] = event.nativeEvent.layout.y;
     }}>
-      <BankBehaviourComparison rows={model[direction]} observed={model.observed[direction]} providerCount={model.providerCount} section={section} direction={direction} status={model.status} />
+      <BankBehaviourComparison rows={model[direction]} observed={model.observed[direction]} providerCount={model.providerCount} section={section} direction={direction} status={model.status} showDetails={chartDetails} />
     </View>)}
     {!model.requirements ? <BankCutAnnouncements key={section} section={section} collapsedByDefault /> : null}
   </ScreenScrollView></Screen>;
