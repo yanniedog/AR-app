@@ -699,6 +699,32 @@ function passiveMeasuredClippedTdScope(bounds, size, target) {
     bounds[3] > bounds[1] && bounds[3] - bounds[1] <= 40;
 }
 
+// A genuine ANZ TD capture exhausted the normal search immediately before the
+// Negotiation summary, with the exact preceding Fees document and control visible.
+// Allow one observation-only gesture from that measured location, never a broad retry.
+export function passiveTdNegotiationTailDecision(nodes, size, sel) {
+  if (!Array.isArray(nodes) || !Array.isArray(size) || size[0] !== 720 || size[1] !== 1600 ||
+      systemDialogPresent(nodes) || !validPassiveAnchorSelector(sel) || sel.desc !== 'Negotiation summary' || sel.minHeightPx !== 48) return false;
+  const app = nodes.filter(n => n.pkg === PKG);
+  const later = ['Show Recorded criteria', 'Recorded criteria', 'Bank behaviour', 'Published product history', 'Maturity return', 'Show Maturity return'];
+  if (app.filter(n => n.text === 'ANZ' && n.cls === 'View' && !n.clickable).length !== 1 ||
+      app.some(n => n.desc === sel.desc || n.text === sel.desc || later.includes(n.text) || later.includes(n.desc))) return false;
+  const valid = b => Array.isArray(b) && b.length === 4 && b.every(Number.isSafeInteger) && b[0] < b[2] && b[1] < b[3];
+  const containers = app.filter(n => n.enabled && n.scrollable && n.cls === 'ScrollView' && valid(n.bounds));
+  if (containers.length !== 1) return false;
+  const v = containers[0].bounds;
+  if (!(v[0] < 360 && 360 < v[2] && v[1] < 640 && 1120 < v[3])) return false;
+  const full = n => n.enabled && valid(n.bounds) && v[0] < n.bounds[0] && v[1] < n.bounds[1] && n.bounds[2] < v[2] && n.bounds[3] < v[3];
+  const fees = app.filter(n => full(n) && n.cls === 'TextView' && n.text === 'Fees');
+  const documents = app.filter(n => full(n) && n.cls === 'TextView' && n.text === 'saving-transaction-products-tcs.pdf');
+  if (fees.length !== 1 || documents.length !== 1) return false;
+  const f = fees[0].bounds, d = documents[0].bounds;
+  if (f[0] !== d[0] || f[2] !== d[2] || f[3] > d[1] || d[1] - f[3] > 24) return false;
+  const checks = app.filter(n => full(n) && n.cls === 'Button' && n.clickable && n.desc === 'Show checks' &&
+    n.bounds[0] >= d[0] && n.bounds[2] <= d[2] && n.bounds[1] > d[3] && n.bounds[1] - d[3] <= 100 && v[3] - n.bounds[3] <= 48);
+  return checks.length === 1;
+}
+
 // A passive nudge is a local, single-gesture observation aid, not a search.
 export function passiveAnchorNudgeDecision(nodes, size, { anchor, target, stopAt, continueClippedTarget = false }) {
   if (!Array.isArray(nodes) || !Array.isArray(size) || size.length !== 2 ||
@@ -1547,9 +1573,16 @@ export class Explorer {
           return this.record(label, { error: 'Invalid passive scroll selector' });
         }
         const match = nodes => passiveFullAnchorEvidence(nodes, this.size, sel).anchor;
-        const hit = await this.scrollUntil(sel, 8, step.scrollFraction, match) || await this.find(sel, 8000, match);
-        if (!hit) return this.record(label, { error: 'not found: ' + JSON.stringify(sel) });
-        const rec = await this.record(label, {}, undefined, Date.now(), undefined, { passive: true });
+        let hit = await this.scrollUntil(sel, 8, step.scrollFraction, match) || await this.find(sel, 8000, match);
+        const tailNudge = !hit && passiveTdNegotiationTailDecision(this.current.nodes, this.size, sel);
+        if (tailNudge) {
+          this.swipe('down', step.scrollFraction);
+          await sleep(500);
+          this.current = await dumpUi();
+          hit = await this.find(sel, 8000, match);
+        }
+        if (!hit) return this.record(label, { error: 'not found: ' + JSON.stringify(sel), tailNudge });
+        const rec = await this.record(label, { tailNudge }, undefined, Date.now(), undefined, { passive: true });
         await this.postconditions({ ...step, then: sel }, rec);
         // Do not certify a full anchor if the retained capture has since
         // become clipped, even when the original selector still matches.
