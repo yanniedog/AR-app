@@ -1,0 +1,36 @@
+name: Daily Android delivery (read-only)
+on:
+  schedule:
+    - cron: '0 23 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: daily-android-delivery
+  cancel-in-progress: false
+jobs:
+  check:
+    if: github.repository == 'yanniedog/AR-app' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 24
+      - name: Install existing locked reader dependencies
+        working-directory: mobile
+        run: npm ci --omit=optional --no-audit --no-fund
+      - name: Verify current date, selected revision, domain bytes and decoded accounting
+        working-directory: mobile
+        run: node scripts/check-daily-android-delivery.cjs
+      - name: Preserve exact status receipt (no raw payload)
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: daily-android-delivery-${{ github.run_id }}-${{ github.run_attempt }}
+          path: mobile/daily-android-delivery-receipt.json
+          if-no-files-found: error
+          retention-days: 14
