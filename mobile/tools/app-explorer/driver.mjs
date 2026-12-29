@@ -725,6 +725,25 @@ export function passiveTdNegotiationTailDecision(nodes, size, sel) {
   return checks.length === 1;
 }
 
+// A bounded semantic observation before the pinned TD chart: the actual
+// source-ordered controls establish the next section even when the anchor is
+// not within the generic bottom tenth. The ordinary viewport/gesture checks
+// and all destination assertions remain mandatory.
+function passiveTdChartSequence(nodes, size, anchor, target, stopAt, viewport, bounds) {
+  if (size[0] !== 720 || size[1] !== 1600 || anchor.desc !== 'Show Recorded criteria' ||
+      anchor.minHeightPx !== 48 || stopAt.label !== 'Published product history' ||
+      target.label !== 'Term deposits · Advertised rates · All published rates · Eligibility unverified · New accounts / Rollovers' ||
+      bounds[1] <= (viewport[1] + viewport[3]) / 2) return false;
+  const app = nodes.filter(n => n.pkg === PKG);
+  const later = ['Bank behaviour', 'RBA rises', 'RBA cuts', 'Insufficient history', 'Published product history', target.label];
+  if (app.filter(n => n.text === 'ANZ' && n.cls === 'View' && !n.clickable).length !== 1 ||
+      app.some(n => later.includes(n.text) || later.includes(n.desc))) return false;
+  const prior = ['Negotiation summary', 'Show Maturity return'].map(desc => passiveFullAnchorEvidence(nodes, size,
+    { desc, cls: 'Button', clickable: true, enabled: true, minHeightPx: 48, pkg: PKG }));
+  return prior.every(q => q.anchor && q.viewport === viewport) &&
+    prior[0].bounds[3] < prior[1].bounds[1] && prior[1].bounds[3] < bounds[1];
+}
+
 // A passive nudge is a local, single-gesture observation aid, not a search.
 export function passiveAnchorNudgeDecision(nodes, size, { anchor, target, stopAt, continueClippedTarget = false }) {
   if (!Array.isArray(nodes) || !Array.isArray(size) || size.length !== 2 ||
@@ -769,8 +788,10 @@ export function passiveAnchorNudgeDecision(nodes, size, { anchor, target, stopAt
   }
   // Only the final tenth of the containing viewport qualifies. Bound the
   // actual existing 0.3 swipe coordinates to that same visible ScrollView.
+  let tdSequence = false;
   if (!clippedTargetBounds && bottomGap > (viewport[3] - viewport[1]) * 0.1) {
-    return { swipe: false, reason: 'anchor not near viewport bottom', bounds, viewport, bottomGap };
+    tdSequence = !targetHits.length && passiveTdChartSequence(nodes, size, anchor, target, stopAt, viewport, bounds);
+    if (!tdSequence) return { swipe: false, reason: 'anchor not near viewport bottom', bounds, viewport, bottomGap };
   }
   const x = Math.round(width / 2);
   const mid = Math.round(height * 0.55);
@@ -781,7 +802,7 @@ export function passiveAnchorNudgeDecision(nodes, size, { anchor, target, stopAt
   if (clippedTargetBounds) {
     return { swipe: true, reason: 'exact bottom-clipped target below full anchor, later marker absent', bounds, viewport, bottomGap, clippedTargetBounds };
   }
-  return { swipe: true, reason: 'exact near-bottom anchor, target and later marker absent', bounds, viewport, bottomGap };
+  return { swipe: true, reason: tdSequence ? 'exact ordered TD section controls, target and later markers absent' : 'exact near-bottom anchor, target and later marker absent', bounds, viewport, bottomGap };
 }
 
 /** Nested product/detail still showing after a browse/tab VIEW — the intent was ignored. */
