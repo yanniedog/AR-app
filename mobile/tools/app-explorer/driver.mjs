@@ -358,8 +358,20 @@ export function errorStateOf(nodes) {
     label.bounds[3] <= n.bounds[1] && n.bounds[1] - label.bounds[3] <= 24);
   const contextualCalendar = n => market && marketNavigation && n.text.trim() === 'Unavailable' &&
     sameColumnFact(n, /^(?:Next decision|Awaiting decision)$/);
+  // Bank response can show a truthful, per-bank unknown baseline on an otherwise
+  // functioning fact sheet. Require the exact unscored row and navigation context;
+  // unrelated unavailable text or a missing whole-screen baseline still fails.
+  const bankResponse = nodes.some(n => n.pkg === PKG && n.text === 'Bank response' && n.cls === 'View' && !n.clickable);
+  const bankResponseNavigation = body.some(n => n.pkg === PKG && n.cls === 'Button' && n.clickable && n.enabled && n.desc === 'Share') &&
+    body.some(n => n.pkg === PKG && n.cls === 'Button' && n.clickable && n.enabled && n.desc === 'Bank rates');
+  const contextualBankBaseline = n => bankResponse && bankResponseNavigation && n.pkg === PKG &&
+    n.cls === 'TextView' && !n.clickable && n.text === 'Baseline unavailable' &&
+    body.some(row => row.pkg === PKG && row.cls === 'Button' && row.clickable && row.enabled &&
+      row.desc.endsWith(' · Response index Unscored · First move · Baseline unavailable · After · Timing unknown · Expand') &&
+      row.bounds[0] <= n.bounds[0] && row.bounds[1] <= n.bounds[1] &&
+      row.bounds[2] >= n.bounds[2] && row.bounds[3] >= n.bounds[3]);
   // RBA shows the same unknown schedule as an exact status fact (#721).
-  const hit = body.find(n => n.text && n.text.length < 120 && !contextualCalendar(n)
+  const hit = body.find(n => n.text && n.text.length < 120 && !contextualCalendar(n) && !contextualBankBaseline(n)
     && !/^Schedule unavailable$/i.test(n.text.trim())
     && !/^No saved (?:rates|tiers)(?: yet)?$/i.test(n.text.trim()) && ERROR_TEXT.test(n.text));
   if (!hit) return null;
@@ -624,6 +636,173 @@ export function findNode(nodes, rawSel) {
     if (controls.length) hits = controls;
   }
   return hits[sel.index ?? 0] ?? null;
+}
+
+function validPassiveAnchorSelector(sel) {
+  return sel && typeof sel === 'object' && !Array.isArray(sel) &&
+    Object.keys(sel).sort().join(',') === 'clickable,cls,desc,enabled,minHeightPx,pkg' &&
+    sel.pkg === PKG && sel.cls === 'Button' && sel.clickable === true && sel.enabled === true &&
+    typeof sel.desc === 'string' && sel.desc.trim().length > 0 &&
+    Number.isSafeInteger(sel.minHeightPx) && sel.minHeightPx > 0;
+}
+function validPassiveTarget(sel) {
+  return sel && typeof sel === 'object' && !Array.isArray(sel) && Object.keys(sel).join(',') === 'label' &&
+    typeof sel.label === 'string' && sel.label.trim().length > 0;
+}
+// Android clamps partially visible native controls to viewport edges. A
+// positive size or minimum height is insufficient evidence of a full anchor.
+// The same strict interior proof is used during search, fallback, final
+// capture, and the separately guarded nudge. Ordinary selectors are unchanged.
+export function passiveFullAnchorEvidence(nodes, size, anchor) {
+  if (!Array.isArray(nodes) || !Array.isArray(size) || size.length !== 2 ||
+      size.some(n => !Number.isSafeInteger(n) || n <= 0) || systemDialogPresent(nodes) ||
+      !validPassiveAnchorSelector(anchor)) {
+    return { anchor: null, reason: 'unusable hierarchy or system dialog' };
+  }
+  const app = nodes.filter(n => n.pkg === PKG);
+  const anchors = app.filter(n => findNode([n], anchor));
+  if (anchors.length !== 1) return { anchor: null, reason: 'anchor absent or ambiguous' };
+  const bounds = anchors[0].bounds;
+  const [width, height] = size;
+  const valid = b => Array.isArray(b) && b.length === 4 && b.every(Number.isSafeInteger) &&
+    b[0] >= 0 && b[1] >= 0 && b[2] <= width && b[3] <= height && b[2] > b[0] && b[3] > b[1];
+  if (!valid(bounds)) return { anchor: null, reason: 'anchor bounds invalid' };
+  // Establish a unique enclosing viewport first; a clipped edge in any
+  // containing viewport cannot be rescued by picking another enclosing node.
+  const containers = app.filter(n => n.enabled && n.scrollable && n.cls === 'ScrollView' &&
+    valid(n.bounds) && bounds[0] >= n.bounds[0] && bounds[1] >= n.bounds[1] &&
+    bounds[2] <= n.bounds[2] && bounds[3] <= n.bounds[3]);
+  if (containers.length !== 1) return { anchor: null, reason: 'anchor viewport absent or ambiguous' };
+  const viewport = containers[0].bounds;
+  if (!(bounds[0] > viewport[0] && bounds[1] > viewport[1] &&
+        bounds[2] < viewport[2] && bounds[3] < viewport[3])) {
+    return { anchor: null, reason: 'anchor clipped at viewport edge', bounds, viewport };
+  }
+  return { anchor: anchors[0], bounds, viewport };
+}
+
+// The exact native 720 x 1600 capture showed 14px clipped and a separate
+// genuine full heading was 48px. No inferred scaling across other sizes.
+export function passiveMeasuredClippedHeading(bounds, size) {
+  return Array.isArray(size) && size.length === 2 && size[0] === 720 && size[1] === 1600 &&
+    Array.isArray(bounds) && bounds.length === 4 && bounds.every(Number.isSafeInteger) &&
+    bounds[3] > bounds[1] && bounds[3] - bounds[1] <= 14;
+}
+
+// The exact TD detail scope is an 80px two-line label in a genuine full capture.
+// A later native capture clipped it to 40px at the bottom edge and hid both
+// required chart facts; only that source-bound selector gets this tolerance.
+function passiveMeasuredClippedTdScope(bounds, size, target) {
+  return target.label === 'Term deposits · Advertised rates · All published rates · Eligibility unverified · New accounts / Rollovers' &&
+    Array.isArray(size) && size.length === 2 && size[0] === 720 && size[1] === 1600 &&
+    Array.isArray(bounds) && bounds.length === 4 && bounds.every(Number.isSafeInteger) &&
+    bounds[3] > bounds[1] && bounds[3] - bounds[1] <= 40;
+}
+
+// A genuine ANZ TD capture exhausted the normal search immediately before the
+// Negotiation summary, with the exact preceding Fees document and control visible.
+// Allow one observation-only gesture from that measured location, never a broad retry.
+export function passiveTdNegotiationTailDecision(nodes, size, sel) {
+  if (!Array.isArray(nodes) || !Array.isArray(size) || size[0] !== 720 || size[1] !== 1600 ||
+      systemDialogPresent(nodes) || !validPassiveAnchorSelector(sel) || sel.desc !== 'Negotiation summary' || sel.minHeightPx !== 48) return false;
+  const app = nodes.filter(n => n.pkg === PKG);
+  const later = ['Show Recorded criteria', 'Recorded criteria', 'Bank behaviour', 'Published product history', 'Maturity return', 'Show Maturity return'];
+  if (app.filter(n => n.text === 'ANZ' && n.cls === 'View' && !n.clickable).length !== 1 ||
+      app.some(n => n.desc === sel.desc || n.text === sel.desc || later.includes(n.text) || later.includes(n.desc))) return false;
+  const valid = b => Array.isArray(b) && b.length === 4 && b.every(Number.isSafeInteger) && b[0] < b[2] && b[1] < b[3];
+  const containers = app.filter(n => n.enabled && n.scrollable && n.cls === 'ScrollView' && valid(n.bounds));
+  if (containers.length !== 1) return false;
+  const v = containers[0].bounds;
+  if (!(v[0] < 360 && 360 < v[2] && v[1] < 640 && 1120 < v[3])) return false;
+  const full = n => n.enabled && valid(n.bounds) && v[0] < n.bounds[0] && v[1] < n.bounds[1] && n.bounds[2] < v[2] && n.bounds[3] < v[3];
+  const fees = app.filter(n => full(n) && n.cls === 'TextView' && n.text === 'Fees');
+  const documents = app.filter(n => full(n) && n.cls === 'TextView' && n.text === 'saving-transaction-products-tcs.pdf');
+  if (fees.length !== 1 || documents.length !== 1) return false;
+  const f = fees[0].bounds, d = documents[0].bounds;
+  if (f[0] !== d[0] || f[2] !== d[2] || f[3] > d[1] || d[1] - f[3] > 24) return false;
+  const checks = app.filter(n => full(n) && n.cls === 'Button' && n.clickable && n.desc === 'Show checks' &&
+    n.bounds[0] >= d[0] && n.bounds[2] <= d[2] && n.bounds[1] > d[3] && n.bounds[1] - d[3] <= 100 && v[3] - n.bounds[3] <= 48);
+  return checks.length === 1;
+}
+
+// A bounded semantic observation before the pinned TD chart: the actual
+// source-ordered controls establish the next section even when the anchor is
+// not within the generic bottom tenth. The ordinary viewport/gesture checks
+// and all destination assertions remain mandatory.
+function passiveTdChartSequence(nodes, size, anchor, target, stopAt, viewport, bounds) {
+  if (size[0] !== 720 || size[1] !== 1600 || anchor.desc !== 'Show Recorded criteria' ||
+      anchor.minHeightPx !== 48 || stopAt.label !== 'Published product history' ||
+      target.label !== 'Term deposits · Advertised rates · All published rates · Eligibility unverified · New accounts / Rollovers' ||
+      bounds[1] <= (viewport[1] + viewport[3]) / 2) return false;
+  const app = nodes.filter(n => n.pkg === PKG);
+  const later = ['Bank behaviour', 'RBA rises', 'RBA cuts', 'Insufficient history', 'Published product history', target.label];
+  if (app.filter(n => n.text === 'ANZ' && n.cls === 'View' && !n.clickable).length !== 1 ||
+      app.some(n => later.includes(n.text) || later.includes(n.desc))) return false;
+  const prior = ['Negotiation summary', 'Show Maturity return'].map(desc => passiveFullAnchorEvidence(nodes, size,
+    { desc, cls: 'Button', clickable: true, enabled: true, minHeightPx: 48, pkg: PKG }));
+  return prior.every(q => q.anchor && q.viewport === viewport) &&
+    prior[0].bounds[3] < prior[1].bounds[1] && prior[1].bounds[3] < bounds[1];
+}
+
+// A passive nudge is a local, single-gesture observation aid, not a search.
+export function passiveAnchorNudgeDecision(nodes, size, { anchor, target, stopAt, continueClippedTarget = false }) {
+  if (!Array.isArray(nodes) || !Array.isArray(size) || size.length !== 2 ||
+      size.some(n => !Number.isSafeInteger(n) || n <= 0) || systemDialogPresent(nodes)) {
+    return { swipe: false, reason: 'unusable hierarchy or system dialog' };
+  }
+  const app = nodes.filter(n => n.pkg === PKG);
+  const targetHits = app.filter(n => findNode([n], target));
+  // Preserve the old visible-target stop unless this exact observation opts in.
+  if (targetHits.length && (!continueClippedTarget || targetHits.length !== 1)) {
+    return { swipe: false, reason: 'target already visible' };
+  }
+  if (findNode(app, stopAt)) return { swipe: false, reason: 'later marker already visible' };
+  const full = passiveFullAnchorEvidence(nodes, size, anchor);
+  if (!full.anchor) {
+    const { anchor: rejected, ...reason } = full;
+    return { swipe: false, ...reason };
+  }
+  const { bounds, viewport } = full;
+  const [width, height] = size;
+  const bottomGap = viewport[3] - bounds[3];
+  let clippedTargetBounds;
+  if (targetHits.length) {
+    const hit = targetHits[0];
+    const b = hit.bounds;
+    // The retained heading was only a 14px bottom-edge sliver. Require a
+    // single enabled noninteractive heading, below the fully visible anchor,
+    // in the same unique viewport, with the lower edge exactly clipped.
+    if (!Array.isArray(b) || b.length !== 4 || !b.every(Number.isSafeInteger)) {
+      return { swipe: false, reason: 'target already visible' };
+    }
+    const containing = app.filter(n => n.enabled && n.scrollable && n.cls === 'ScrollView' &&
+      Array.isArray(n.bounds) && n.bounds.length === 4 && n.bounds.every(Number.isSafeInteger) &&
+      b[0] >= n.bounds[0] && b[1] >= n.bounds[1] && b[2] <= n.bounds[2] && b[3] <= n.bounds[3]);
+    if (!hit.enabled || hit.clickable || !['View', 'TextView'].includes(hit.cls) ||
+        b[0] <= viewport[0] || b[2] >= viewport[2] || b[1] <= bounds[3] ||
+        b[3] !== viewport[3] || (!passiveMeasuredClippedHeading(b, size) && !passiveMeasuredClippedTdScope(b, size, target)) ||
+        containing.length !== 1 || containing[0].bounds !== viewport) {
+      return { swipe: false, reason: 'target already visible' };
+    }
+    clippedTargetBounds = b;
+  }
+  // Only the final tenth of the containing viewport qualifies. Bound the
+  // actual existing 0.3 swipe coordinates to that same visible ScrollView.
+  let tdSequence = false;
+  if (!clippedTargetBounds && bottomGap > (viewport[3] - viewport[1]) * 0.1) {
+    tdSequence = !targetHits.length && passiveTdChartSequence(nodes, size, anchor, target, stopAt, viewport, bounds);
+    if (!tdSequence) return { swipe: false, reason: 'anchor not near viewport bottom', bounds, viewport, bottomGap };
+  }
+  const x = Math.round(width / 2);
+  const mid = Math.round(height * 0.55);
+  const span = Math.round(height * 0.3 / 2);
+  if (x <= viewport[0] || x >= viewport[2] || mid - span <= viewport[1] || mid + span >= viewport[3]) {
+    return { swipe: false, reason: 'gesture outside anchor viewport', bounds, viewport, bottomGap };
+  }
+  if (clippedTargetBounds) {
+    return { swipe: true, reason: 'exact bottom-clipped target below full anchor, later marker absent', bounds, viewport, bottomGap, clippedTargetBounds };
+  }
+  return { swipe: true, reason: tdSequence ? 'exact ordered TD section controls, target and later markers absent' : 'exact near-bottom anchor, target and later marker absent', bounds, viewport, bottomGap };
 }
 
 /** Nested product/detail still showing after a browse/tab VIEW — the intent was ignored. */
@@ -992,12 +1171,12 @@ export class Explorer {
       Number.isFinite(step.settleTimeoutMs) ? step.settleTimeoutMs : undefined, t0, until);
   }
 
-  async find(sel, timeoutMs = 8000) {
+  async find(sel, timeoutMs = 8000, match) {
     const start = Date.now();
     const initialNodes = this.current.nodes;
     let nodes = initialNodes;
     while (true) {
-      const hit = findNode(nodes, sel);
+      const hit = match ? match(nodes) : findNode(nodes, sel);
       if (hit) return hit;
       if (Date.now() - start > timeoutMs) return null;
       await sleep(300);
@@ -1006,11 +1185,11 @@ export class Explorer {
     }
   }
 
-  async scrollUntil(sel, maxSwipes = 8, fraction = 0.55) {
+  async scrollUntil(sel, maxSwipes = 8, fraction = 0.55, match) {
     for (let i = 0; i <= maxSwipes; i += 1) {
       const nodes = (await dumpUi()).nodes;
       this.current = { nodes };
-      const hit = findNode(nodes, sel);
+      const hit = match ? match(nodes) : findNode(nodes, sel);
       if (hit) return hit;
       this.swipe('down', fraction);
       await sleep(500);
@@ -1397,6 +1576,60 @@ export class Explorer {
   async run(step, recoveryDevice) {
     this.sessionFlag = Boolean(step.session);
     this.scrollStep = Boolean(step.session && step.scroll && !step.tap && !step.longPress);
+    if (step.scrollUntilVisible !== undefined || step.nudgeDownFromVisible !== undefined) {
+      // These new observation-only actions never enter the tap or generic
+      // fixed-scroll route. They use the exact old adaptive search ceiling
+      // and, separately, at most one geometry-guarded 0.3 downward gesture.
+      const label = step.name || "Passive anchored scroll";
+      const search = step.scrollUntilVisible !== undefined;
+      const allowed = search
+        ? ['name', 'journey', 'scrollUntilVisible', 'scrollFraction']
+        : ['name', 'journey', 'nudgeDownFromVisible', 'scrollFraction', 'then', 'thenTimeoutMs'];
+      if (step.scrollFraction !== 0.3 || Object.keys(step).some(k => !allowed.includes(k))) {
+        return this.record(label, { error: 'Invalid passive anchored scroll action' });
+      }
+      if (search) {
+        const sel = step.scrollUntilVisible;
+        if (!validPassiveAnchorSelector(sel)) {
+          return this.record(label, { error: 'Invalid passive scroll selector' });
+        }
+        const match = nodes => passiveFullAnchorEvidence(nodes, this.size, sel).anchor;
+        let hit = await this.scrollUntil(sel, 8, step.scrollFraction, match) || await this.find(sel, 8000, match);
+        const tailNudge = !hit && passiveTdNegotiationTailDecision(this.current.nodes, this.size, sel);
+        if (tailNudge) {
+          this.swipe('down', step.scrollFraction);
+          await sleep(500);
+          this.current = await dumpUi();
+          hit = await this.find(sel, 8000, match);
+        }
+        if (!hit) return this.record(label, { error: 'not found: ' + JSON.stringify(sel), tailNudge });
+        const rec = await this.record(label, { tailNudge }, undefined, Date.now(), undefined, { passive: true });
+        await this.postconditions({ ...step, then: sel }, rec);
+        // Do not certify a full anchor if the retained capture has since
+        // become clipped, even when the original selector still matches.
+        if (!rec.error && !match(this.current.nodes)) rec.error = 'Passive scroll anchor not fully visible in retained capture';
+        return rec;
+      }
+      const guard = step.nudgeDownFromVisible;
+      if (!guard || typeof guard !== 'object' || !['anchor,stopAt,target', 'anchor,continueClippedTarget,stopAt,target'].includes(Object.keys(guard).sort().join(',')) ||
+          (Object.hasOwn(guard, 'continueClippedTarget') && guard.continueClippedTarget !== true) ||
+          !validPassiveAnchorSelector(guard.anchor) || !validPassiveTarget(guard.target) || !validPassiveTarget(guard.stopAt) ||
+          !Array.isArray(step.then) || JSON.stringify(step.then[0]) !== JSON.stringify(guard.target) ||
+          step.thenTimeoutMs !== 10000) {
+        return this.record(label, { error: 'Invalid passive nudge guard' });
+      }
+      const fresh = await dumpUi();
+      this.current = fresh;
+      const decision = passiveAnchorNudgeDecision(fresh.nodes, this.size, guard);
+      const t0 = Date.now();
+      if (decision.swipe) {
+        this.swipe('down', step.scrollFraction);
+        await sleep(500);
+      }
+      const rec = await this.record(label, { passiveAnchorNudge: decision }, undefined, t0, undefined, { passive: !decision.swipe });
+      await this.postconditions(step, rec);
+      return rec;
+    }
     if (step.think) await sleep(step.think);
     if (step.animations !== undefined) {
       for (const key of ['window_animation_scale', 'transition_animation_scale', 'animator_duration_scale']) sh(`settings put global ${key} ${step.animations}`, { allowFail: true });
@@ -1694,6 +1927,22 @@ export class Explorer {
       }
     }
     if (step.scroll) {
+      // The graph deliberately prioritises the direction with actual evidence.
+      // Bind the opposite direction to a real visible heading from the previous
+      // native capture, not a fixed cuts/rises ordering or an anonymous scroll.
+      let comparisonStep = step;
+      if (step.bankBehaviourSecondPanel === true) {
+        const first = ['hike', 'cut'].map(direction => ({
+          direction, node: findNode(this.current.nodes.filter(n => n.pkg === PKG),
+            { id: 'bank-behaviour-panel-heading:' + direction, minHeightPx: 36 })
+        })).filter(entry => entry.node).sort((a, b) => a.node.bounds[1] - b.node.bounds[1])[0];
+        if (!first) return this.record(label, { error: 'First Bank behaviour direction not verified' });
+        const target = first.direction === 'hike' ? 'cut' : 'hike';
+        comparisonStep = { ...step, then: [
+          { id: 'bank-behaviour-panel-heading:' + target, label: target === 'hike' ? 'RBA rises' : 'RBA cuts', minHeightPx: 36 },
+          { id: 'bank-behaviour-panel-evidence:' + target, containsAny: ['Observed moves', 'Coverage', 'Insufficient history'] }
+        ] };
+      }
       const t0 = Date.now();
       for (let i = 0; i < (step.times ?? 1); i += 1) {
         this.swipe(step.scroll, step.scrollFraction);
@@ -1709,7 +1958,7 @@ export class Explorer {
           rec.anr = true;
         }
       }
-      await this.postconditions(step, rec);
+      await this.postconditions(comparisonStep, rec);
       return rec;
     }
     if (step.back !== undefined) {

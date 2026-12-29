@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { View } from 'react-native';
 import { useTrustedExternalUrl } from '../ExternalLinkConfirmation';
 import { AppText, Badge, Button, Card } from '../ui';
@@ -20,13 +20,17 @@ const announcements = [
 
 // RBA: https://www.rba.gov.au/media-releases/2025/mr-25-22.html
 // All six published changes were -25 bp after the -25 bp decision.
-export function BankCutAnnouncements({ section, provider, product, rateType }: { section: SectionKey; provider?: string; product?: string; rateType?: string | null }) {
+export function BankCutAnnouncements({ section, provider, product, rateType, collapsedByDefault = false }: { section: SectionKey; provider?: string; product?: string; rateType?: string | null; collapsedByDefault?: boolean }) {
+  const [expanded, setExpanded] = useState(!collapsedByDefault);
   const { requestExternalUrl } = useTrustedExternalUrl();
   if (provider && section === 'Mortgage' && !['VARIABLE', 'BUNDLE_DISCOUNT_VARIABLE'].includes(rateType?.toUpperCase() ?? '')) return null;
   const records = announcements.filter(a => a.section === section && (!provider || (a.provider === provider && !('marketOnly' in a) &&
     (!('product' in a) || a.product === product))));
   if (!records.length) return null;
-  return <Card variant="outlined" style={{ gap: 12 }}>
+  return <View style={{ gap: 8 }}>
+    {collapsedByDefault ? <Button variant="secondary" title={uiJoin(expanded ? 'Hide' : 'Show', ' ', 'Lender announcements', ' · ', uiDate(decision))}
+      accessibilityState={{ expanded }} onPress={() => setExpanded(value => !value)} /> : null}
+    {expanded ? <Card variant="outlined" style={{ gap: 12 }}>
     <AppText variant="h3">{uiLabel('Lender announcements')}</AppText>
     <AppText variant="tiny" color="textMuted">{uiJoin('RBA cut', ' · ', uiDate(decision), ' · ', '25 bp')}</AppText>
     <Button title="RBA decision" variant="secondary" onPress={() => requestExternalUrl({
@@ -34,9 +38,10 @@ export function BankCutAnnouncements({ section, provider, product, rateType }: {
     })} />
     {records.map(a => <View key={a.scope + a.provider} style={{ gap: 3 }}>
       <AppText weight="700">{uiJoin(uiProviderName(a), ' · ', a.scope)}</AppText>
-      <Badge tone="primary" label={uiJoin('Full', ' · ', '25 bp', ' · ', Math.round((Date.parse(a.effective) - Date.parse(decision)) / 86400000), ' ', 'days')} />
+      <Badge tone={section === 'Mortgage' ? 'success' : 'danger'} label={uiJoin('Full', ' · ', '25 bp', ' · ', Math.round((Date.parse(a.effective) - Date.parse(decision)) / 86400000), ' ', 'days')} />
       <AppText variant="tiny" color="textMuted">{uiJoin('Effective date', ' · ', uiDate(a.effective))}</AppText>
       <Button title="Lender announcement" variant="secondary" onPress={() => requestExternalUrl({url: a.source, purpose: 'lender_source', label: 'Source'})} />
     </View>)}
-  </Card>;
+    </Card> : null}
+  </View>;
 }
