@@ -10,6 +10,7 @@ import { computeVerdict, renderOutcome, renderSessionCoverage } from './session-
 import { auditCompletion, auditCoverageLine, auditOutcomeLine, decodeAuditExport, sourceDuplicateCount, MAX_ENVELOPE_BYTES } from './audit-export.mjs';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
+import { MortgagePerfetto, isV610Diagnostic } from './v610-mortgage-perfetto.mjs';
 import { contrastHierarchyEvidence, contrastCaptureEvidence } from './contrast-evidence.mjs';
 import { observeSaveAlert, saveAlertEvidence, shotSaveIdentity, systemDialogPresent } from './shot-evidence.mjs';
 
@@ -764,10 +765,12 @@ function recoveryEditionLog(readLogcat) {
   return tagged.split('\n').filter(line => line.includes('payload-run-date:')).join('\n');
 }
 
-function drainLogcat() {
-  const pid = appPid().split(/\s+/)[0];
+function drainLogcat(beforeClear) {
+  const observedPid = appPid();
+  const pid = observedPid.split(/\s+/)[0];
   const tagged = adb(['logcat', '-d', '-v', 'time', 'ReactNativeJS:V', 'ReactNative:W', 'AndroidRuntime:E', '*:S'], { allowFail: true }) || '';
   const own = pid ? adb(['logcat', '-d', '-v', 'time', `--pid=${pid}`, '*:W'], { allowFail: true }) || '' : '';
+  if (beforeClear) beforeClear(observedPid, tagged);
   adb(['logcat', '-c'], { allowFail: true });
   const lines = new Set();
   for (const line of `${tagged}\n${own}`.split('\n')) {
@@ -862,7 +865,7 @@ export class Explorer {
     const screen = summarize(this.current.nodes);
     fs.writeFileSync(path.join(this.out, 'ui', `${slug}.json`), JSON.stringify(screen, null, 1));
     fs.writeFileSync(path.join(this.out, 'ui', `${slug}.nodes.json`), JSON.stringify(rawNodes(this.current.nodes, this.size)));
-    const log = drainLogcat();
+    const log = drainLogcat(this.mortgagePerfetto ? (pid, tagged) => this.mortgagePerfetto.observeEdition(pid, tagged, this.steps.length + 1) : undefined);
     this.logAll += `\n===== ${slug} =====\n${log}`;
     const pid = appPid();
     const frames = frameStats();
@@ -930,11 +933,13 @@ export class Explorer {
   }
 
   async relaunch() {
+    this.mortgagePerfetto?.resetEdition();
     sh(`monkey -p ${PKG} -c android.intent.category.LAUNCHER 1`, { allowFail: true });
     await sleep(3000);
   }
 
   async launch(name = 'launch', { warm = false } = {}) {
+    this.mortgagePerfetto?.resetEdition();
     if (warm) sh('input keyevent 3', { allowFail: true });
     else sh(`am force-stop ${PKG}`, { allowFail: true });
     // Fail the launch if its log boundary cannot be established. The
@@ -976,6 +981,7 @@ export class Explorer {
     let nodes = (await dumpUi()).nodes;
     this.current = { nodes };
     if (deepLinkSwallowedByDetail(nodes)) {
+      this.mortgagePerfetto?.resetEdition();
       sh(`am force-stop ${PKG}`, { allowFail: true });
       await sleep(400);
       sh(deepLinkAmStart(uri), { allowFail: true });
@@ -1080,7 +1086,7 @@ export class Explorer {
     const screen = summarize(nodes);
     fs.writeFileSync(path.join(this.out, 'ui', `${slug}.json`), JSON.stringify(screen, null, 1));
     fs.writeFileSync(path.join(this.out, 'ui', `${slug}.nodes.json`), JSON.stringify(rawNodes(nodes, this.size)));
-    const log = drainLogcat();
+    const log = drainLogcat(this.mortgagePerfetto ? (pid, tagged) => this.mortgagePerfetto.observeEdition(pid, tagged, this.steps.length + 1) : undefined);
     this.logAll += `\n===== ${slug} =====\n${log}`;
     const step = { n: this.steps.length + 1, name, slug, settleMs: 0, ...keyboard, alive: Boolean(appPid()), frames: frameStats(), memKb: memoryKb(), log: classifyLog(log), visible: screen.slice(0, 40).map(i => i.label).filter(Boolean), ...extra };
     // Audit progress screenshots are deliberately not scored by UX review.
@@ -1452,6 +1458,11 @@ export class Explorer {
         return this.record(label, { error: 'exact unsaved rate control not verified' });
       }
       const [x, y] = centre(node);
+      const mortgageTrace = this.mortgagePerfetto && step.name === 'open mortgage filter draft' ? this.mortgagePerfetto : null;
+      if (mortgageTrace) {
+        mortgageTrace.verifyPrefix(this.steps, node.text || node.desc || node.id, [x,y]);
+        await mortgageTrace.begin();
+      }
       const t0 = Date.now();
       // When the step names a destination, settle on that landing — not on a
       // quiet hierarchy. Market→Rates can keep reshuffling rows for tens of
@@ -1459,8 +1470,10 @@ export class Explorer {
       const until = backDestination(step, this.current.nodes);
       const settleTimeout = Number.isFinite(step.settleTimeoutMs) ? step.settleTimeoutMs : undefined;
       if (step.nativeShare) this.captureBlocked = true;
+      if (mortgageTrace) mortgageTrace.markTap();
       if (step.longPress) sh(`input swipe ${x} ${y} ${x} ${y} 900`);
       else sh(`input tap ${x} ${y}`);
+      if (mortgageTrace) mortgageTrace.markTapSent();
       if (step.nativeShare) {
         let evidence = null, nodes = [], responseMs;
         const deadline = Date.now() + 15000;
@@ -1978,10 +1991,20 @@ async function main() {
   try { network = JSON.parse(fs.readFileSync('payload-check.json', 'utf8')); } catch { network = undefined; }
   const meta = { network, mode: args.mode, app: appVersion(), device: { size: ex.size, sdk: sh('getprop ro.build.version.sdk').trim() }, startedAt: new Date().toISOString() };
   let script = [];
+  let mortgagePerfetto = null;
   if (args.mode === 'script') {
     const raw = args.scriptJson ?? fs.readFileSync(args.script, 'utf8');
     script = JSON.parse(raw);
     if (!Array.isArray(script)) throw new Error('Script must be a JSON array of steps');
+    if (isV610Diagnostic(script)) {
+      mortgagePerfetto = new MortgagePerfetto(args, path.dirname(fileURLToPath(import.meta.url)));
+      mortgagePerfetto.validateApp(meta.app);
+      const matched = sessionScript({ ...args, sessionScript: null });
+      const last = matched.findIndex(s => s.name === 'open mortgage filter draft');
+      if (last !== 64 || matched.filter(s => s.name === 'open mortgage filter draft').length !== 1) throw new Error('PERFETTO_DIAGNOSTIC_HOLD:walkthrough-prefix');
+      script = [...matched.slice(0, last + 1), { animations: 0 }];
+      ex.mortgagePerfetto = mortgagePerfetto;
+    }
     if (!script.some(s => s.launch !== undefined)) script.unshift({ launch: true, name: 'cold start' });
   } else if (args.mode === 'session') {
     script = sessionScript(args);
@@ -1995,7 +2018,22 @@ async function main() {
     script = [{ launch: true, name: 'cold start' }, ...(args.routes || CRAWL_ROUTES).map(crawlRouteStep)];
     script.push({ launch: 'warm', name: 'warm resume' }, { launch: true, name: 'cold relaunch' });
   }
-  const { journeyCoverage, driverErrors, abort } = await executeScript(ex, script);
+  let result;
+  if (mortgagePerfetto) {
+    try {
+      mortgagePerfetto.preflight();
+      result = await executeScript(ex, script);
+      const primary = ex.steps.find(s => s.name === 'open mortgage filter draft');
+      if (result.driverErrors || result.abort || !primary || primary.n !== 64) throw new Error('PERFETTO_DIAGNOSTIC_HOLD:matched-step-unavailable');
+      await mortgagePerfetto.end(primary);
+    } finally {
+      await mortgagePerfetto.cleanup();
+    }
+    mortgagePerfetto.save(ex.out);
+  } else {
+    result = await executeScript(ex, script);
+  }
+  const { journeyCoverage, driverErrors, abort } = result;
   const report = ex.finish({ ...meta, journeyCoverage, driverErrors, abort: abort ?? undefined });
   const bad = report.steps.filter(s => s.alive === false).length;
   if (driverErrors || abort) process.exitCode = 1;
