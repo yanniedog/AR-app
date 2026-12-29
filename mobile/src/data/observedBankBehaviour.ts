@@ -25,7 +25,7 @@ export function observedBehaviourWindow(payload: BankInsightsPayload, calendar: 
     dates.has(event.date) && dates.has(new Date(Date.parse(event.date+'T00:00:00Z')-day).toISOString().slice(0,10)) &&
     counts.get(JSON.stringify([event.provider,event.date])) === 1 && !!payload.banks[event.provider]?.[section] &&
     Number.isSafeInteger(event.total) && Number.isSafeInteger(event.moved) && event.total >= event.moved && event.moved > 0 &&
-    Number.isFinite(event.avg_bps) && event.avg_bps !== 0)
+    Number.isFinite(event.avg_bps))
     .map(event => ({ ...event, days: Math.round((Date.parse(event.date+'T00:00:00Z')-Date.parse(decision+'T00:00:00Z'))/day),
       benefit: (section === 'Mortgage' ? -1 : 1) * event.avg_bps, key: JSON.stringify([event.provider,event.date]) }));
   return { decision, through, events, providers: new Set(events.map(event=>event.provider)).size,

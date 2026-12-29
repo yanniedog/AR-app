@@ -115,7 +115,7 @@ function ObservedMoves({ observed, providerCount, direction }: {
     <AppText color="textMuted" variant="tiny">{uiLabel('Incomplete history – not RBA pass-through')}</AppText>
     <AppText color="textMuted" variant="small">{uiJoin('Observed lenders',' ',uiCount(observed.providers),' / ',uiCount(providerCount),' · ','Recorded events',' ',uiCount(observed.events.length))}</AppText>
     {!observed.events.length ? <AppText color="textMuted" variant="small">{uiLabel('No verified movement records')}</AppText> : <>
-      <AppText variant="tiny" color="textMuted">{uiLabel('Green = favourable move')}</AppText>
+      <AppText variant="tiny" color="textMuted">{uiJoin('Green = favourable move',' · ','Red = adverse move',' · ','Grey = zero average')}</AppText>
       <View testID={'bank-behaviour-observed-plot:'+direction} onLayout={e=>setWidth(e.nativeEvent.layout.width)} accessible accessibilityRole="image" accessibilityLabel={uiJoin('Recorded daily moves',' · ','Observed lenders',' ',uiCount(observed.providers),' · ','Recorded events',' ',uiCount(observed.events.length))} style={{height:172,width:'100%'}}>
         {width>=160 ? <Svg width={width} height={172} {...DECORATIVE_SVG_ACCESSIBILITY_PROPS} onPress={event=>{
           const x=event.nativeEvent.locationX, y=event.nativeEvent.locationY;
@@ -128,7 +128,7 @@ function ObservedMoves({ observed, providerCount, direction }: {
           <ChartText x={2} y={141} fontSize={10} fill={theme.colors.textMuted}>{uiJoin(uiNumber(-max,1),' ','bps')}</ChartText>
           <ChartText x={36} y={165} fontSize={10} fill={theme.colors.textMuted}>{uiJoin(uiCount(0),' ','days')}</ChartText>
           <ChartText x={width-12} y={165} textAnchor="end" fontSize={10} fill={theme.colors.textMuted}>{uiJoin(uiCount(observed.days),' ','days')}</ChartText>
-          {points.map(p=><Circle key={p.e.key} cx={p.x} cy={p.y} r={selected===p.e.key?7:4} fill={p.e.benefit>0?theme.colors.success:theme.colors.danger} opacity={0.75} pointerEvents="none"/>)}
+          {points.map(p=><Circle key={p.e.key} cx={p.x} cy={p.y} r={selected===p.e.key?7:4} fill={p.e.benefit>0?theme.colors.success:p.e.benefit<0?theme.colors.danger:theme.colors.textFaint} opacity={0.75} pointerEvents="none"/>)}
         </Svg>:null}
       </View>
       <AppText variant="tiny" color="textMuted">{uiLabel('Days after decision · average move of changed products')}</AppText>

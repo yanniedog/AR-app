@@ -669,6 +669,11 @@ export function createEnsureActions(set: StoreSet, get: StoreGet) {
           current.manifest?.files.bank_history?.sha256 === asset.sha256 &&
           current.manifest?.files.bank_history?.url === asset.url;
       };
+      const installedByConcurrentSuccess = () => {
+        const current = get();
+        return cacheEditionStillCurrent() && current.bankInsights !== bankInsights &&
+          current.bankInsights?.run_date === core.run_date && current.bankInsightsError == null;
+      };
       const meta = await cache.readOptionalMeta();
       if (cacheOnly && !cacheEditionStillCurrent()) return;
       const fresh = (p: ReturnType<StoreGet>['bankInsights']) =>
@@ -686,6 +691,7 @@ export function createEnsureActions(set: StoreSet, get: StoreGet) {
         return;
       }
       if (cacheOnly) {
+        if (installedByConcurrentSuccess()) return;
         // Absence is terminal availability for a local audit, without attempting
         // transport or treating an old edition as current bank intelligence.
         set({ bankInsights: null, bankInsightsError: null });
@@ -698,12 +704,16 @@ export function createEnsureActions(set: StoreSet, get: StoreGet) {
         if (!cacheEditionStillCurrent()) return;
         await cache.writeBankInsights(JSON.stringify(downloaded), manifest.payload_revision ? asset.sha256 : undefined);
         await cache.writeOptionalMeta({ coreSha, bankInsightsSha: asset.sha256 });
+        if (!cacheEditionStillCurrent()) return;
         set({ bankInsights: downloaded, bankInsightsError: null });
         debugLog.info(
           'store',
           `ensureBankInsights ok run_date=${downloaded.run_date} banks=${Object.keys(downloaded.banks).length} events=${downloaded.events.length}`,
         );
       } catch (err) {
+        // A same-edition success may have arrived after this caller started.
+        // Do not erase it or its availability, and never publish a stale failure.
+        if (!cacheEditionStillCurrent() || installedByConcurrentSuccess()) return;
         recoverMissingPublication(err, manifest, () => get().ensureBankInsights({ force: true }));
         const msg = String((err as Error)?.message ?? err);
         debugLog.warn('store', `ensureBankInsights failed: ${msg}`);

@@ -1539,7 +1539,7 @@ export class Explorer {
           (Object.hasOwn(guard, 'continueClippedTarget') && guard.continueClippedTarget !== true) ||
           !validPassiveAnchorSelector(guard.anchor) || !validPassiveTarget(guard.target) || !validPassiveTarget(guard.stopAt) ||
           !Array.isArray(step.then) || JSON.stringify(step.then[0]) !== JSON.stringify(guard.target) ||
-          step.thenTimeoutMs !== 15000) {
+          step.thenTimeoutMs !== 10000) {
         return this.record(label, { error: 'Invalid passive nudge guard' });
       }
       const fresh = await dumpUi();

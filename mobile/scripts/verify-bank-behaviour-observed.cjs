@@ -15,6 +15,7 @@ for(const section of ['Mortgage','Savings','TD']){
  const hike=observedBehaviourWindow(data,calendar,section,'hike'),cut=observedBehaviourWindow(data,calendar,section,'cut');assert.equal(hike.decision,'2026-11-03');assert.equal(hike.through,'2026-11-28');assert.ok(hike.events.length>0);assert.equal(cut.events.length,0);
  for(const e of hike.events){const orig=data.events.filter(v=>v.provider===e.provider&&v.date===e.date&&v.section===e.section);assert.equal(orig.length,1);assert.equal(e.avg_bps,orig[0].avg_bps);assert.equal(e.benefit,(section==='Mortgage'?-1:1)*orig[0].avg_bps);assert.ok(e.days>=0&&e.days<=hike.days);}
  report.sections[section]={providers:hike.providers,events:hike.events.length,availableProviderCount:Object.values(data.banks).filter(s=>s[section]!=null).length,cuts:cut.events.length};
+ if(section==='Mortgage'||section==='TD'){const [provider,date,moved,total]=section==='Mortgage'?['SWSbank','2026-11-23',2,10]:['Cairns bank','2026-11-06',2,5];const e=hike.events.find(x=>x.provider===provider&&x.date===date);assert.ok(e);assert.equal(e.avg_bps,0);assert.equal(Math.abs(e.benefit),0);assert.equal(e.moved,moved);assert.equal(e.total,total);assert.equal(e.dir,'mixed');}
  if(section==='Mortgage'){for(const [name,date,bps,moved,total] of [['Bank First','2026-11-25',25,57,137],['Border Bank','2026-11-03',7.5,2,3]]){const e=hike.events.find(v=>v.provider===name&&v.date===date);assert.ok(e);assert.deepEqual([e.avg_bps,e.moved,e.total],[bps,moved,total]);}}
 }
 console.log(JSON.stringify(report,null,2));

@@ -78,6 +78,12 @@ describe('customer bank behaviour on the retained markerless November 2026 editi
       expect(currentBehaviourMatchCount(rows, false, lookup, true)).toBe(new Set(standard.map(row => row.product_key)).size);
       const matchedHistory = filterBankInsightsForSuitability(actual, edition, true, lookup);
       expect(matchedHistory).not.toBeNull();
+      expect(matchedHistory).not.toEqual(actual);
+      expect(matchedHistory!.events).toEqual([]);
+      const matchedPairs=Object.entries(matchedHistory!.banks).flatMap(([provider,sections])=>Object.keys(sections).map(section=>[provider,section]));
+      expect(matchedPairs).toEqual([[monthly[0].provider,'TD']]);
+      const matchSeries=matchedHistory!.banks[monthly[0].provider]?.TD;
+      expect(matchSeries?.count.filter(value=>value!==null)).toEqual([monthly.length]);
       expect(rankBankBehaviour(matchedHistory!, calendar, 'TD', 'hike')).toEqual([]);
       // An exact empty section of this retained excerpt is not a complete
       // catalogue; no bank eligibility or production absence is inferred.

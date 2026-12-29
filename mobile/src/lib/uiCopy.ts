@@ -205,7 +205,7 @@ export const UI_LABELS = [
   'Open window', 'Closed window', 'Full pass-through', 'No observed move', 'Fastest response',
   'Response index', 'Leaderboard', 'Unscored', 'Products moved', 'After decision',
   'Customer benefit', 'Magnitude', 'Timing', 'vs peers', 'bp·days', 'Favourable', 'Adverse',
-  'Comparable coverage', 'Show evidence', 'Hide evidence', 'Recorded daily moves', 'Incomplete history – not RBA pass-through', 'Observed lenders', 'Recorded events', 'No verified movement records', 'Days after decision · average move of changed products', 'Favourable direction', 'Adverse direction', 'More favourable position', 'Faster response ↑', 'Slower response ↑',
+  'Comparable coverage', 'Show evidence', 'Hide evidence', 'Grey = zero average', 'Provider-level observations', 'Recorded daily moves', 'Incomplete history – not RBA pass-through', 'Observed lenders', 'Recorded events', 'No verified movement records', 'Days after decision · average move of changed products', 'Favourable direction', 'Adverse direction', 'More favourable position', 'Faster response ↑', 'Slower response ↑',
   'More passed on →', 'Less passed on →', 'Green = favourable move', 'Red = adverse move', 'Grey = no net move',
   'Delayed', 'Timing unknown', 'Zoom in', 'Zoom out', 'Reset zoom', 'Clear selection',
   'Inflation expectations', 'Underlying inflation', 'Headline CPI', 'Unemployment',
