@@ -548,10 +548,10 @@ export function normalizeBankInsightsPayload(raw: unknown, options: { fromCache?
       const provider = typeof e.provider === 'string' ? e.provider : '';
       const section = SECTION_KEYS.find(section => section === e.section);
       const dir = MOVE_DIRS.find(dir => dir === e.dir);
-      const avg_bps = numberOrNull(e.avg_bps);
-      if (!Number.isSafeInteger(e.moved) || Number(e.moved) <= 0 ||
+      const avg_bps = typeof e.avg_bps === 'number' && Number.isFinite(e.avg_bps) ? e.avg_bps : null;
+      if (avg_bps === null || !Number.isSafeInteger(e.moved) || Number(e.moved) <= 0 ||
           !Number.isSafeInteger(e.total) || Number(e.total) <= 0 || Number(e.moved) > Number(e.total)) {
-        // Invalid source counts prove neither completeness nor an observed fact.
+        // Invalid raw movement/counts prove neither completeness nor an observed fact.
         eventCountsComplete = false;
         continue;
       }
