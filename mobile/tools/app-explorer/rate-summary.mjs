@@ -24,7 +24,7 @@ export function rateSummary(dir) {
     `List-to-detail quotes: ${(r.quotes ?? []).map(q => q.section + ' ' + q.state).join(', ') || 'none measured'}`,
     `Historical changes: ${counts(r.movementStates)}`,
     `Direct bank CDR product checks: ${counts(r.bankProductStates)}`,
-    `CDR values within rate type and published term: ${counts(r.bankRowStates)}`,
+    `Bank rate evidence within rate type and published term (CDR plus exact retail corroboration): ${counts(r.bankRowStates)}`,
     `Retail website tables (Judo Bank personal TD and Australian Military Bank Income Plus / Investment Plus): ${counts(r.retailStates)}`, '');
   if (r.missingBalanceBandCount) {
     lines.push(`Bank TD balance bands without an exact published range: ${r.missingBalanceBandCount}`);
