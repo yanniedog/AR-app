@@ -55,6 +55,8 @@ export interface BankInsightsPayload {
   events: BankRateEvent[];
   /** False/absent means absence of a move cannot establish a complete event ledger. */
   eventLedgerComplete?: boolean;
+  /** Local normalized-cache provenance; older inferred-complete caches must refetch. */
+  eventLedgerNormalizationVersion?: 1;
   /** Only present when all excluded events ended at confirmed calendar gaps. */
   excludedGapEventDates?: string[];
   /** Optional precomputed pass-through summaries (may be empty early in the ledger). */

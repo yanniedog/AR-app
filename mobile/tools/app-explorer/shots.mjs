@@ -1,6 +1,6 @@
-// Targeted screenshot pass. Reads shots.json (max 20 entries, edited by each PR for the
+// Targeted screenshot pass. Reads shots.json (max 21 entries, edited by each PR for the
 // next run), captures each screen with the explorer driver, then builds thumbnails,
-// two contact sheets and a flag list so a reviewer reads only what is flagged.
+// bounded contact sheets and a flag list so a reviewer reads only what is flagged.
 // Usage: node shots.mjs <out dir> [--analyze-only]
 import fs from 'node:fs';
 import path from 'node:path';
@@ -12,7 +12,7 @@ import { isShotRoute } from './shot-route.cjs';
 
 const out = process.argv[2] || 'explorer-out/shots';
 const here = path.dirname(new URL(import.meta.url).pathname);
-const manifest = JSON.parse(fs.readFileSync(path.join(here, 'shots.json'), 'utf8')).slice(0, 20);
+const manifest = JSON.parse(fs.readFileSync(path.join(here, 'shots.json'), 'utf8')).slice(0, 21);
 // Manifest values reach adb and the issue body, so only plain, bounded values are accepted.
 const validLabel = label => typeof label === 'string' && /^[a-z0-9 &-]{1,60}$/i.test(label);
 const validVisibleNeedle = needle => typeof needle === 'string' && /^[a-z0-9 .%→↑↓&+-]{1,60}$/i.test(needle);
@@ -241,7 +241,7 @@ for (const shot of manifest.filter(shot => shot.updateChangelog)) {
   }
 }
 const sheets = [];
-for (const [i, chunk] of [results.slice(0, 10), results.slice(10, 20), changelogCaptures].entries()) {
+for (const [i, chunk] of [results.slice(0, 10), results.slice(10, 20), changelogCaptures, results.slice(20, 21)].entries()) {
   const files = chunk.filter(r => r.thumb).flatMap(r => ['-label', `${r.name}${r.flags.length ? ' !' : ''}`, path.join(out, 'thumbs', `${r.name}.jpg`)]);
   if (files.length) im('montage', [...files, '-tile', '5x2', '-geometry', '240x+4+4', '-pointsize', '14', '-quality', '60', path.join(out, `contact-${i + 1}.jpg`)]);
   if (files.length && fs.existsSync(path.join(out, `contact-${i + 1}.jpg`))) sheets.push(i + 1);

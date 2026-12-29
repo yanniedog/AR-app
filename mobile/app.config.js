@@ -1,3 +1,5 @@
+const { crashlyticsEnabled, FIREBASE_NATIVE_PACKAGES } = require('./crashlytics-build-mode.cjs');
+
 /** Keep the package-installer capability out of Google Play builds. */
 function normalizeIosInstallUrl(value) {
   const candidate = value?.trim();
@@ -62,16 +64,25 @@ module.exports = ({ config }) => {
   if (playManaged) permissions.delete('REQUEST_INSTALL_PACKAGES');
   else permissions.add('REQUEST_INSTALL_PACKAGES');
   const fontScalePlugin = './plugins/with-main-activity-font-scale';
-  const plugins = [...(config.plugins ?? []), './plugins/with-external-link-queries', './plugins/with-rba-trust-anchor'];
+  const enabled = crashlyticsEnabled();
+  const plugins = [...(config.plugins ?? []), './plugins/with-external-link-queries', './plugins/with-rba-trust-anchor']
+    .filter(plugin => enabled || !FIREBASE_NATIVE_PACKAGES.includes(Array.isArray(plugin) ? plugin[0] : plugin));
+  const android = { ...config.android };
+  const ios = { ...config.ios };
+  if (!enabled) {
+    delete android.googleServicesFile;
+    delete ios.googleServicesFile;
+  }
   if (!plugins.some(plugin => (Array.isArray(plugin) ? plugin[0] : plugin) === fontScalePlugin)) {
     plugins.push(fontScalePlugin);
   }
   return {
     ...config,
     plugins,
+    ios,
     ...(releaseVersion ? { version: releaseVersion } : {}),
     android: {
-      ...config.android,
+      ...android,
       ...(releaseVersionCode != null ? { versionCode: releaseVersionCode } : {}),
       permissions: [...permissions],
     },

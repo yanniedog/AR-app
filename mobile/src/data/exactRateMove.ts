@@ -6,6 +6,7 @@ import type { CorePayload, Manifest, RateRow, SectionKey } from '../types';
 import { consecutiveDays, isValidCalendarDate } from '../lib/calendarDate';
 import { rateTierSignature } from './deviceRateTierSignature';
 import { toFraction } from './rateNumbers';
+import { knownPublishedTdPaymentConflict } from './tdPaymentCadenceConflict';
 import type { ProductBestRateSummary } from './productHistoryModel';
 
 export type ExactRateMove = [priorDay: string, priorRate: number, firstSeen: string, rate: number];
@@ -123,6 +124,7 @@ export function matchesPublishedRate(core: CorePayload | null, section: SectionK
 export function exactRateMove(core: CorePayload | null, section: SectionKey, source: RateRow,
   displayed: number | string | null | undefined, integrity?: BoundCore | null): ProductBestRateSummary | null {
   if (!core || source.rate_index == null || source.exact_alert_eligible === false) return null;
+  if (section === 'TD' && knownPublishedTdPaymentConflict(core, integrity, source)) return null;
   const move = rateMovesForCore(core, integrity)?.[section]?.[source.product_key]?.[source.rate_index];
   if (!Array.isArray(move) || move.length !== 4) return null;
   const [priorDay, fromRate, observedOn, toRate] = move;

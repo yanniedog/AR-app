@@ -1,4 +1,5 @@
 import { loadNativeDeps } from './observabilityLoader';
+import { CRASH_REPORTS_AVAILABLE } from './crashlyticsMode';
 
 import type { LogLevel } from './debugLog';
 import {
@@ -25,6 +26,7 @@ let deps: ObservabilityDeps | null = null;
 
 
 function getDeps(): ObservabilityDeps | null {
+  if (!CRASH_REPORTS_AVAILABLE) return null;
   if (deps) return deps;
   deps = loadNativeDeps();
   return deps;
@@ -39,7 +41,7 @@ export function setObservabilityDepsForTests(next: ObservabilityDeps | null): vo
 }
 
 export function isDiagnosticsEnabled(): boolean {
-  return crashReportsEnabled;
+  return CRASH_REPORTS_AVAILABLE && crashReportsEnabled;
 }
 
 /** @deprecated Compatibility wrapper for callers/tests predating split consent. */
@@ -97,7 +99,7 @@ export async function initObservability(): Promise<void> {
  * text safe for automatic telemetry.
  */
 export function bridgeLogToCrashlytics(level: LogLevel, tag: string, _message: string): void {
-  if (!crashReportsEnabled || level !== 'error') return;
+  if (!CRASH_REPORTS_AVAILABLE || !crashReportsEnabled || level !== 'error') return;
   const native = getDeps();
   if (!native) return;
 

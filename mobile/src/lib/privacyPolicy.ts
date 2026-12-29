@@ -1,3 +1,5 @@
+import { CRASH_REPORTS_AVAILABLE } from './crashlyticsMode';
+
 export const CRASHLYTICS_ERROR_CATEGORIES: Readonly<Record<string, string>> = {
   app: 'app-lifecycle',
   global: 'unhandled-runtime',
@@ -32,8 +34,8 @@ export const PRIVACY_RUNTIME_POLICY = Object.freeze({
   sessionReplayCollected: false,
   lenderArtworkUsesVerifiedPayloadUrls: true,
   lenderArtworkRequestIncludesUserInputs: false,
-  diagnosticsProcessor: 'Google Firebase Crashlytics',
-  privateMaintainerTriageMayBeEnabled: true,
+  diagnosticsProcessor: CRASH_REPORTS_AVAILABLE ? 'Google Firebase Crashlytics' : 'None (crash reporting paused)',
+  privateMaintainerTriageMayBeEnabled: CRASH_REPORTS_AVAILABLE,
   auditUploadHosts: Object.freeze(['paste.rs', 'paste.c-net.org'] as const),
   publisherLegalName: PUBLISHER_IDENTITY.legalName,
   privacyPolicyUrl: PUBLISHER_IDENTITY.privacyPolicyUrl,
@@ -41,8 +43,9 @@ export const PRIVACY_RUNTIME_POLICY = Object.freeze({
 
 /** Play Data Safety + public privacy page must disclose these mobile flows. */
 export const PLAY_DATA_SAFETY_FLOWS = Object.freeze({
-  crashlytics:
-    'Optional Google Firebase Crashlytics crash traces, device/app-build metadata, and fixed technical error categories (opt-in only). When private maintainer triage is enabled, an automatically redacted sample trace may also be copied to a private GitHub issue tracker that only maintainers can access.',
+  crashlytics: CRASH_REPORTS_AVAILABLE
+    ? 'Optional Google Firebase Crashlytics crash traces, device/app-build metadata, and fixed technical error categories (opt-in only). When private maintainer triage is enabled, an automatically redacted sample trace may also be copied to a private GitHub issue tracker that only maintainers can access.'
+    : 'Crash reporting is paused in this build; no Firebase Crashlytics data is collected.',
   auditUploads:
     'App-health audits the user starts may upload a redacted report to paste.rs or paste.c-net.org (Public upload on by default; can be turned off before running).',
   lenderLogos:
@@ -62,7 +65,9 @@ export const OPERATOR_TERMS =
   `${PLAY_DATA_SAFETY_FLOWS.accounts} ${PLAY_DATA_SAFETY_FLOWS.sessionReplay}`;
 
 export const OPTIONAL_DIAGNOSTICS_TERMS =
-  'Only after you opt in, Google Firebase Crashlytics can receive crash traces, device and app-build details, and fixed technical error categories. If private maintainer triage is enabled, an automatically redacted sample trace may also be copied to a private GitHub issue tracker that only maintainers can access and may be retained until that issue is closed or deleted. Automated redaction reduces, but cannot eliminate, the chance that a trace contains identifying details. Audits you start have Public upload enabled by default; you can turn it off before running. After completion, redacted audit diagnostics are sent to paste.rs or paste.c-net.org. These include the complete retained audit report, errors, traces, timing and readiness evidence. Searches, saved rates, profile and calculator inputs, routes, credentials and device identifiers are redacted. The general application journal is included in the audit report in deidentified before-audit and during-audit sections. Secrets, tokens, account numbers, URLs, and paths stay [REDACTED]. Debug log upload remains a separate explicit action. Session replay is not collected. You can disable crash reports in Settings at any time.';
+  (CRASH_REPORTS_AVAILABLE ?
+  'Only after you opt in, Google Firebase Crashlytics can receive crash traces, device and app-build details, and fixed technical error categories. If private maintainer triage is enabled, an automatically redacted sample trace may also be copied to a private GitHub issue tracker that only maintainers can access and may be retained until that issue is closed or deleted. Automated redaction reduces, but cannot eliminate, the chance that a trace contains identifying details. ' : 'Crash reporting is paused in this build. ') +
+  'Audits you start have Public upload enabled by default; you can turn it off before running. After completion, redacted audit diagnostics are sent to paste.rs or paste.c-net.org. These include the complete retained audit report, errors, traces, timing and readiness evidence. Searches, saved rates, profile and calculator inputs, routes, credentials and device identifiers are redacted. The general application journal is included in the audit report in deidentified before-audit and during-audit sections. Secrets, tokens, account numbers, URLs, and paths stay [REDACTED]. Debug log upload remains a separate explicit action. Session replay is not collected.' + (CRASH_REPORTS_AVAILABLE ? ' You can disable crash reports in Settings at any time.' : '');
 
 export const LENDER_ARTWORK_TERMS =
   'When online, Australian Rates may load a lender logo from the public HTTPS address carried in the integrity-checked rates data. The image host receives ordinary connection metadata such as your IP address; the image request does not include your searches, saved rates, profile, or calculator inputs. During an app-health audit, and whenever artwork is unavailable, the app uses bundled artwork or a lender initial mark instead.';
