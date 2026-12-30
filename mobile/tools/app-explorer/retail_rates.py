@@ -128,7 +128,7 @@ def retail_checks(products):
     return receipts
 
 
-def fetch_bcu124_document_once(url):
+def fetch_bcu124_document_once(url, attempt):
     # Exact reviewed public retail sources only. No curl config, redirect,
     # automatic retries, generic fetch fallback, or wider source byte limits.
     known = {
@@ -138,19 +138,40 @@ def fetch_bcu124_document_once(url):
     if url not in known:
         raise ValueError('Unreviewed BCU124 retail URL')
     size, digest, accept = known[url]
-    result = subprocess.run(
-        ['curl', '-q', '--silent', '--show-error', '--fail', '--proto', '=https',
-         '--max-redirs', '0', '--retry', '0', '--connect-timeout', '12',
-         '--max-time', '25', '--max-filesize', str(size),
-         '--write-out', '%{stderr}\\nhttp_status=%{http_code}',
-         '-H', 'Accept: ' + accept, '--', url],
-        capture_output=True, timeout=30,
-    )
+    attempt['stage'] = 'document_fetch'
+    try:
+        result = subprocess.run(
+            ['curl', '-q', '--silent', '--show-error', '--fail', '--proto', '=https',
+             '--max-redirs', '0', '--retry', '0', '--connect-timeout', '12',
+             '--max-time', '25', '--max-filesize', str(size),
+             '--write-out', '%{stderr}\\nhttp_status=%{http_code}',
+             '-H', 'Accept: ' + accept, '--', url],
+            capture_output=True, timeout=30,
+        )
+    except subprocess.TimeoutExpired:
+        attempt['stage'] = 'process_timeout'
+        raise
+    except OSError:
+        attempt['stage'] = 'process_error'
+        raise
     status = result.stderr.splitlines()
-    if (result.returncode != 0 or not status or status[-1] != b'http_status=200'
-            or len(result.stdout) != size or hashlib.sha256(result.stdout).hexdigest() != digest):
-        raise ValueError('BCU124 exact retail document unavailable')
-    return result.stdout
+    attempt['returnCode'] = result.returncode
+    attempt['receivedBytes'] = len(result.stdout)
+    attempt['receivedSha256'] = hashlib.sha256(result.stdout).hexdigest()
+    if status and re.fullmatch(rb'http_status=[0-9]{3}', status[-1]):
+        attempt['httpStatus'] = int(status[-1].split(b'=')[1])
+    if result.returncode != 0:
+        attempt['stage'] = 'curl_nonzero'
+    elif not status or status[-1] != b'http_status=200':
+        attempt['stage'] = 'http_status_mismatch'
+    elif len(result.stdout) != size:
+        attempt['stage'] = 'size_mismatch'
+    elif attempt['receivedSha256'] != digest:
+        attempt['stage'] = 'digest_mismatch'
+    else:
+        attempt['stage'] = 'exact_document'
+        return result.stdout
+    raise ValueError('BCU124 exact retail document unavailable')
 
 
 def corroborate_payment_conflicts(banks, retail, *, edition=None, shown_date=None, capture_binding=None):
@@ -187,14 +208,28 @@ def corroborate_payment_conflicts(banks, retail, *, edition=None, shown_date=Non
     # dated retail originals are byte-identical to the reviewed sources.
     # A retrieval/hash/parser failure leaves every existing finding unchanged.
     context = dict(edition=edition, shown_date=shown_date, capture_binding=capture_binding)
-    if eligible_conflict(banks, **context) is not None:
+    eligible = eligible_conflict(banks, **context)
+    if eligible is not None:
+        bank, _ = eligible
+        receipt = {'status': 'eligible', 'documents': []}
+        bank['bcu124RetailWitnessAttempt'] = receipt
         try:
-            html = fetch_bcu124_document_once(BCU124_RETAIL_URL)
-            pdf = fetch_bcu124_document_once(BCU124_PDF_URL)
+            html_attempt = {'document': 'html'}
+            receipt['documents'].append(html_attempt)
+            html = fetch_bcu124_document_once(BCU124_RETAIL_URL, html_attempt)
+            pdf_attempt = {'document': 'pdf'}
+            receipt['documents'].append(pdf_attempt)
+            pdf = fetch_bcu124_document_once(BCU124_PDF_URL, pdf_attempt)
+            receipt['status'] = 'parser'
             parser = Tables()
             parser.feed(html.decode('utf-8'))
             proof = retail_payment_witness(html, pdf, parser.tables)
         except Exception:
+            receipt['status'] = ('parser_exception' if receipt['status'] == 'parser'
+                                 else 'document_unavailable')
             proof = None
         if proof is not None:
-            apply_retail_witness(banks, proof, **context)
+            receipt['status'] = ('applied' if apply_retail_witness(banks, proof, **context)
+                                 else 'application_rejected')
+        elif receipt['status'] == 'parser':
+            receipt['status'] = 'parser_rejected'
