@@ -13,6 +13,7 @@ from decimal import Decimal
 from urllib.parse import quote, urlsplit
 
 from tcu_disclosures import compare_tier
+from bcu124_payment_witness import raw_payment_witness
 from cdr_rate_terms import payment_agrees, payment_identity, payment_state, published_term, structured_payment
 
 DELIVERY = 'https://ar-app-data.jkokavec.workers.dev/v1/release/'
@@ -493,6 +494,10 @@ def bank_receipt(job, brands, source_digest=None, details_sha=None, disclosures=
                                        ('source_payment_conflict', 'source_payment_unverified') else {}),
                                     'bankValues': [[i, x.get('rate'), x.get('comparisonRate'), structured_payment(x),
                                                     x.get('applicationType'), x.get('applicationFrequency')] for i, x in scope]})
+            if state == 'source_payment_conflict':
+                witness = raw_payment_witness(receipt, product, entries, scope, priced_scope, differences[-1])
+                if witness:
+                    receipt['bcu124RawPaymentEvidence'] = witness
             observations.append({
                 'tier': tier, 'rateType': item.get('rate_type'), 'fraction': item['rate'], 'comparisonFraction': comparison,
                 'term': item.get('term'), 'payment': item.get('interest_payment'), 'cdrState': cdr_state,

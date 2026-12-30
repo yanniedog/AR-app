@@ -1,10 +1,13 @@
 """Retail term-deposit tables with explicit product, term and payment-frequency bindings."""
 import hashlib
 import re
+import subprocess
 from collections import Counter, defaultdict
 from html.parser import HTMLParser
 from decimal import Decimal
 from rate_sources import fetch, number
+from bcu124_payment_witness import (BCU124_RETAIL_URL, BCU124_PDF_URL, BCU124_HTML_SHA, BCU124_PDF_SHA,
+    eligible_conflict, retail_payment_witness, apply_retail_witness)
 
 JUDO = 'https://www.judo.bank/term-deposits/personal-term-deposit/'
 AMB = 'https://australianmilitarybank.com.au/bank-and-save/term-deposits/'
@@ -125,7 +128,32 @@ def retail_checks(products):
     return receipts
 
 
-def corroborate_payment_conflicts(banks, retail):
+def fetch_bcu124_document_once(url):
+    # Exact reviewed public retail sources only. No curl config, redirect,
+    # automatic retries, generic fetch fallback, or wider source byte limits.
+    known = {
+        BCU124_RETAIL_URL: (96615, BCU124_HTML_SHA, 'text/html'),
+        BCU124_PDF_URL: (135046, BCU124_PDF_SHA, 'application/pdf'),
+    }
+    if url not in known:
+        raise ValueError('Unreviewed BCU124 retail URL')
+    size, digest, accept = known[url]
+    result = subprocess.run(
+        ['curl', '-q', '--silent', '--show-error', '--fail', '--proto', '=https',
+         '--max-redirs', '0', '--retry', '0', '--connect-timeout', '12',
+         '--max-time', '25', '--max-filesize', str(size),
+         '--write-out', '%{stderr}\\nhttp_status=%{http_code}',
+         '-H', 'Accept: ' + accept, '--', url],
+        capture_output=True, timeout=30,
+    )
+    status = result.stderr.splitlines()
+    if (result.returncode != 0 or not status or status[-1] != b'http_status=200'
+            or len(result.stdout) != size or hashlib.sha256(result.stdout).hexdigest() != digest):
+        raise ValueError('BCU124 exact retail document unavailable')
+    return result.stdout
+
+
+def corroborate_payment_conflicts(banks, retail, *, edition=None, shown_date=None, capture_binding=None):
     """Record independent retail proof of the disputed field on the same priced TD tier."""
     witnesses = defaultdict(list)
     for page in retail:
@@ -155,3 +183,18 @@ def corroborate_payment_conflicts(banks, retail):
                 bank.setdefault('cdrCounts', bank['counts'].copy())
                 bank['counts']['source_payment_conflict'] -= 1
                 bank['counts']['retail_payment_corroborated'] = bank['counts'].get('retail_payment_corroborated', 0) + 1
+    # One exact same-edition BCU124 conflict, if and only if both official
+    # dated retail originals are byte-identical to the reviewed sources.
+    # A retrieval/hash/parser failure leaves every existing finding unchanged.
+    context = dict(edition=edition, shown_date=shown_date, capture_binding=capture_binding)
+    if eligible_conflict(banks, **context) is not None:
+        try:
+            html = fetch_bcu124_document_once(BCU124_RETAIL_URL)
+            pdf = fetch_bcu124_document_once(BCU124_PDF_URL)
+            parser = Tables()
+            parser.feed(html.decode('utf-8'))
+            proof = retail_payment_witness(html, pdf, parser.tables)
+        except Exception:
+            proof = None
+        if proof is not None:
+            apply_retail_witness(banks, proof, **context)

@@ -498,7 +498,8 @@ def run(directory, result):
     except Exception as error:
         result['banks'] = []
         result['bankError'] = str(error)
-    corroborate_payment_conflicts(result['banks'], result['retail'])
+    corroborate_payment_conflicts(result['banks'], result['retail'], edition=result.get('source'),
+                                  shown_date=result.get('shownDate'), capture_binding=result.get('captureBinding'))
     rows = [r for c in result['checkpoints'] for r in c['rows']]
     bank_counts = Counter()
     for b in result['banks']:
