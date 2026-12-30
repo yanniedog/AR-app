@@ -1,10 +1,13 @@
 """Retail term-deposit tables with explicit product, term and payment-frequency bindings."""
 import hashlib
 import re
+import subprocess
 from collections import Counter, defaultdict
 from html.parser import HTMLParser
 from decimal import Decimal
 from rate_sources import fetch, number
+from bcu124_payment_witness import (BCU124_PDF_URL, BCU124_PDF_SHA,
+    eligible_conflict, retail_pdf_payment_witness, apply_retail_witness)
 
 JUDO = 'https://www.judo.bank/term-deposits/personal-term-deposit/'
 AMB = 'https://australianmilitarybank.com.au/bank-and-save/term-deposits/'
@@ -125,7 +128,50 @@ def retail_checks(products):
     return receipts
 
 
-def corroborate_payment_conflicts(banks, retail):
+def fetch_bcu124_document_once(url, attempt):
+    # Exact independently reviewed dated primary PDF only. No HTML retrieval,
+    # curl config, redirect, retries, generic fetch fallback or wider byte limit.
+    known = {BCU124_PDF_URL: (135046, BCU124_PDF_SHA, 'application/pdf')}
+    if url not in known:
+        raise ValueError('Unreviewed BCU124 retail URL')
+    size, digest, accept = known[url]
+    attempt['stage'] = 'document_fetch'
+    try:
+        result = subprocess.run(
+            ['curl', '-q', '--silent', '--show-error', '--fail', '--proto', '=https',
+             '--max-redirs', '0', '--retry', '0', '--connect-timeout', '12',
+             '--max-time', '25', '--max-filesize', str(size),
+             '--write-out', '%{stderr}\\nhttp_status=%{http_code}',
+             '-H', 'Accept: ' + accept, '--', url],
+            capture_output=True, timeout=30,
+        )
+    except subprocess.TimeoutExpired:
+        attempt['stage'] = 'process_timeout'
+        raise
+    except OSError:
+        attempt['stage'] = 'process_error'
+        raise
+    status = result.stderr.splitlines()
+    attempt['returnCode'] = result.returncode
+    attempt['receivedBytes'] = len(result.stdout)
+    attempt['receivedSha256'] = hashlib.sha256(result.stdout).hexdigest()
+    if status and re.fullmatch(rb'http_status=[0-9]{3}', status[-1]):
+        attempt['httpStatus'] = int(status[-1].split(b'=')[1])
+    if result.returncode != 0:
+        attempt['stage'] = 'curl_nonzero'
+    elif not status or status[-1] != b'http_status=200':
+        attempt['stage'] = 'http_status_mismatch'
+    elif len(result.stdout) != size:
+        attempt['stage'] = 'size_mismatch'
+    elif attempt['receivedSha256'] != digest:
+        attempt['stage'] = 'digest_mismatch'
+    else:
+        attempt['stage'] = 'exact_document'
+        return result.stdout
+    raise ValueError('BCU124 exact retail document unavailable')
+
+
+def corroborate_payment_conflicts(banks, retail, *, edition=None, shown_date=None, capture_binding=None):
     """Record independent retail proof of the disputed field on the same priced TD tier."""
     witnesses = defaultdict(list)
     for page in retail:
@@ -155,3 +201,27 @@ def corroborate_payment_conflicts(banks, retail):
                 bank.setdefault('cdrCounts', bank['counts'].copy())
                 bank['counts']['source_payment_conflict'] -= 1
                 bank['counts']['retail_payment_corroborated'] = bank['counts'].get('retail_payment_corroborated', 0) + 1
+    # One exact same-edition BCU124 conflict, only if the official dated PDF
+    # is byte-identical to the independently reviewed original page 1 schedule.
+    # A retrieval/hash/witness failure leaves every existing finding unchanged.
+    context = dict(edition=edition, shown_date=shown_date, capture_binding=capture_binding)
+    eligible = eligible_conflict(banks, **context)
+    if eligible is not None:
+        bank, _ = eligible
+        receipt = {'status': 'eligible', 'documents': []}
+        bank['bcu124RetailWitnessAttempt'] = receipt
+        try:
+            pdf_attempt = {'document': 'pdf'}
+            receipt['documents'].append(pdf_attempt)
+            pdf = fetch_bcu124_document_once(BCU124_PDF_URL, pdf_attempt)
+            receipt['status'] = 'exact_pdf_witness'
+            proof = retail_pdf_payment_witness(pdf)
+        except Exception:
+            receipt['status'] = ('witness_exception' if receipt['status'] == 'exact_pdf_witness'
+                                 else 'document_unavailable')
+            proof = None
+        if proof is not None:
+            receipt['status'] = ('applied' if apply_retail_witness(banks, proof, **context)
+                                 else 'application_rejected')
+        elif receipt['status'] == 'exact_pdf_witness':
+            receipt['status'] = 'witness_rejected'
