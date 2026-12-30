@@ -32,6 +32,7 @@ export const TRUSTED_ANDROID_PACKAGE = releaseIdentity.android_package;
 export const TRUSTED_ANDROID_SIGNING_CERTIFICATE_SHA256 =
   releaseIdentity.signing_certificate_sha256.toLowerCase();
 const KNOWN_ANDROID_APK_ABIS = new Set(['armeabi-v7a', 'arm64-v8a', 'x86', 'x86_64']);
+const OPTIONAL_CHANGELOG_TIMEOUT_MS = 5_000;
 
 export interface InstalledAppInfo {
   version: string;
@@ -293,6 +294,41 @@ export interface UpdateMetadataReadOptions {
   includeChangelogs?: boolean;
 }
 
+async function loadOptionalChangelogs(
+  manifestUrl: string,
+  installed: InstalledAppInfo,
+  remote: ApkManifest,
+  options: UpdateMetadataReadOptions,
+): Promise<VersionChangelogSummary[]> {
+  if (options.includeChangelogs === false || !versionGt(remote.version, installed.version)) return [];
+  // Required channel selection takes precedence over optional metadata; callers
+  // with a hard metadata deadline get the trusted result without any summary.
+  if (options.remainingMs || options.signal?.aborted) return [];
+  const controller = new AbortController();
+  let resolveInterrupted!: (value: VersionChangelogSummary[]) => void;
+  const interrupted = new Promise<VersionChangelogSummary[]>((resolve) => {
+    resolveInterrupted = resolve;
+  });
+  const interrupt = () => {
+    controller.abort();
+    resolveInterrupted([]);
+  };
+  if (options.signal?.aborted) interrupt();
+  else options.signal?.addEventListener('abort', interrupt, { once: true });
+  const timer = setTimeout(interrupt, OPTIONAL_CHANGELOG_TIMEOUT_MS);
+  try {
+    return await Promise.race([
+      fetchCumulativeChangelogs(manifestUrl, installed.version, remote.version, controller.signal),
+      interrupted,
+    ]);
+  } catch {
+    return [];
+  } finally {
+    clearTimeout(timer);
+    options.signal?.removeEventListener('abort', interrupt);
+  }
+}
+
 export async function checkForAppUpdateAt(
   manifestUrl: string,
   installed: InstalledAppInfo,
@@ -311,18 +347,7 @@ export async function checkForAppUpdateAt(
           message: `The latest APK supports ${remote.supported_abis?.join(', ')}, but this device reports ${deviceAbis?.join(', ')}.`,
         };
       }
-      let changelogs: VersionChangelogSummary[] = [];
-      if (options.includeChangelogs !== false && versionGt(remote.version, installed.version)) {
-        try {
-          changelogs = await fetchCumulativeChangelogs(
-            manifestUrl,
-            installed.version,
-            remote.version,
-          );
-        } catch {
-          changelogs = [];
-        }
-      }
+      const changelogs = await loadOptionalChangelogs(manifestUrl, installed, remote, options);
       return { status: 'available', installed, remote, changelogs };
     }
     return { status: 'current', installed, remote };
@@ -344,6 +369,7 @@ export async function checkForAppUpdateAcrossChannels(
     message: 'No trusted APK channel is available',
   };
   let bestAvailable: Extract<UpdateCheckResult, { status: 'available' }> | null = null;
+  let bestAvailableUrl: string | null = null;
   let current: Extract<UpdateCheckResult, { status: 'current' }> | null = null;
   let incompatible: Extract<UpdateCheckResult, { status: 'incompatible' }> | null = null;
   let finalResult: UpdateCheckResult | null = null;
@@ -356,7 +382,7 @@ export async function checkForAppUpdateAcrossChannels(
       installed,
       deviceAbis,
       Math.min(perChannelTimeoutMs, remaining),
-      options,
+      { ...options, includeChangelogs: false },
     );
     if (options.signal?.aborted) throw new Error('APK manifest request cancelled');
     if ((options.remainingMs?.() ?? 1) <= 0) throw new Error('APK manifest deadline exceeded');
@@ -373,6 +399,7 @@ export async function checkForAppUpdateAcrossChannels(
         )
       ) {
         bestAvailable = result;
+        bestAvailableUrl = manifestUrl;
       }
     } else if (result.status === 'current') {
       current ??= result;
@@ -386,6 +413,10 @@ export async function checkForAppUpdateAcrossChannels(
   // found, an earlier "current" may be stale, so report the failure instead of
   // caching a false up-to-date result.
   if (!bestAvailable && finalResult?.status === 'error') return finalResult;
+  if (bestAvailable && bestAvailableUrl) {
+    const changelogs = await loadOptionalChangelogs(bestAvailableUrl, installed, bestAvailable.remote, options);
+    return { ...bestAvailable, changelogs };
+  }
   return bestAvailable ?? current ?? incompatible ?? lastError;
 }
 

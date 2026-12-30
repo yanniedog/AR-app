@@ -62,8 +62,11 @@ export function selectCumulativeChangelogs(
 
 export async function fetchChangelogSummary(
   url: string = changelogSummaryUrl(),
+  signal?: AbortSignal,
 ): Promise<ChangelogSummaryManifest> {
-  const res = await fetch(cacheBust(url));
+  const res = signal
+    ? await fetch(cacheBust(url), { signal })
+    : await fetch(cacheBust(url));
   if (!res.ok) {
     throw new Error(`changelog summary HTTP ${res.status}`);
   }
@@ -78,8 +81,9 @@ export async function fetchCumulativeChangelogs(
   manifestUrl: string,
   installedVersion: string,
   targetVersion: string,
+  signal?: AbortSignal,
 ): Promise<VersionChangelogSummary[]> {
   const summaryUrl = changelogSummaryUrlFromManifestUrl(manifestUrl);
-  const manifest = await fetchChangelogSummary(summaryUrl);
+  const manifest = await fetchChangelogSummary(summaryUrl, signal);
   return selectCumulativeChangelogs(manifest, installedVersion, targetVersion);
 }
