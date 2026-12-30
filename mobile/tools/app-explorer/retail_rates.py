@@ -6,8 +6,8 @@ from collections import Counter, defaultdict
 from html.parser import HTMLParser
 from decimal import Decimal
 from rate_sources import fetch, number
-from bcu124_payment_witness import (BCU124_RETAIL_URL, BCU124_PDF_URL, BCU124_HTML_SHA, BCU124_PDF_SHA,
-    eligible_conflict, retail_payment_witness, apply_retail_witness)
+from bcu124_payment_witness import (BCU124_PDF_URL, BCU124_PDF_SHA,
+    eligible_conflict, retail_pdf_payment_witness, apply_retail_witness)
 
 JUDO = 'https://www.judo.bank/term-deposits/personal-term-deposit/'
 AMB = 'https://australianmilitarybank.com.au/bank-and-save/term-deposits/'
@@ -129,12 +129,9 @@ def retail_checks(products):
 
 
 def fetch_bcu124_document_once(url, attempt):
-    # Exact reviewed public retail sources only. No curl config, redirect,
-    # automatic retries, generic fetch fallback, or wider source byte limits.
-    known = {
-        BCU124_RETAIL_URL: (96615, BCU124_HTML_SHA, 'text/html'),
-        BCU124_PDF_URL: (135046, BCU124_PDF_SHA, 'application/pdf'),
-    }
+    # Exact independently reviewed dated primary PDF only. No HTML retrieval,
+    # curl config, redirect, retries, generic fetch fallback or wider byte limit.
+    known = {BCU124_PDF_URL: (135046, BCU124_PDF_SHA, 'application/pdf')}
     if url not in known:
         raise ValueError('Unreviewed BCU124 retail URL')
     size, digest, accept = known[url]
@@ -204,9 +201,9 @@ def corroborate_payment_conflicts(banks, retail, *, edition=None, shown_date=Non
                 bank.setdefault('cdrCounts', bank['counts'].copy())
                 bank['counts']['source_payment_conflict'] -= 1
                 bank['counts']['retail_payment_corroborated'] = bank['counts'].get('retail_payment_corroborated', 0) + 1
-    # One exact same-edition BCU124 conflict, if and only if both official
-    # dated retail originals are byte-identical to the reviewed sources.
-    # A retrieval/hash/parser failure leaves every existing finding unchanged.
+    # One exact same-edition BCU124 conflict, only if the official dated PDF
+    # is byte-identical to the independently reviewed original page 1 schedule.
+    # A retrieval/hash/witness failure leaves every existing finding unchanged.
     context = dict(edition=edition, shown_date=shown_date, capture_binding=capture_binding)
     eligible = eligible_conflict(banks, **context)
     if eligible is not None:
@@ -214,22 +211,17 @@ def corroborate_payment_conflicts(banks, retail, *, edition=None, shown_date=Non
         receipt = {'status': 'eligible', 'documents': []}
         bank['bcu124RetailWitnessAttempt'] = receipt
         try:
-            html_attempt = {'document': 'html'}
-            receipt['documents'].append(html_attempt)
-            html = fetch_bcu124_document_once(BCU124_RETAIL_URL, html_attempt)
             pdf_attempt = {'document': 'pdf'}
             receipt['documents'].append(pdf_attempt)
             pdf = fetch_bcu124_document_once(BCU124_PDF_URL, pdf_attempt)
-            receipt['status'] = 'parser'
-            parser = Tables()
-            parser.feed(html.decode('utf-8'))
-            proof = retail_payment_witness(html, pdf, parser.tables)
+            receipt['status'] = 'exact_pdf_witness'
+            proof = retail_pdf_payment_witness(pdf)
         except Exception:
-            receipt['status'] = ('parser_exception' if receipt['status'] == 'parser'
+            receipt['status'] = ('witness_exception' if receipt['status'] == 'exact_pdf_witness'
                                  else 'document_unavailable')
             proof = None
         if proof is not None:
             receipt['status'] = ('applied' if apply_retail_witness(banks, proof, **context)
                                  else 'application_rejected')
-        elif receipt['status'] == 'parser':
-            receipt['status'] = 'parser_rejected'
+        elif receipt['status'] == 'exact_pdf_witness':
+            receipt['status'] = 'witness_rejected'

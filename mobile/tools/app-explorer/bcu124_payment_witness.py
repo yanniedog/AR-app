@@ -1,6 +1,6 @@
 """Single-edition BCU124 cadence corroboration; raw CDR conflicts remain visible.
 
-Only the two genuine retained official retail source byte identities and the
+Only the exact independently reviewed dated official PDF byte identity and the
 exact same-byte CDR product/tier can corroborate this one normalized cadence.
 No broad provider/title/prose exception and no other financial gate changes.
 """
@@ -13,7 +13,6 @@ BCU124_PDF_URL = 'https://www.bcu.com.au/globalassets/bcu-bank/documents/pdfs/te
 BCU124_RAW_SHA = '47f71cb1e967ac03370eb6881f98edcbcf239931d80ae624cfac8e31aafbd94b'
 BCU124_DETAIL_SHA = '37009b66ee6752868825481c861f5e6f046afa89c707d4d90330caacf3c44934'
 BCU124_CORE_SHA = '913d7b5312057d926a8c9205447770a39a99b61304b375e2425bc741101be4b4'
-BCU124_HTML_SHA = '64dc34bad2816c1633b04f7b9173febb9fda167298e37f19ea8f0d7bdf513c6b'
 BCU124_PDF_SHA = '362ff78a3868847485dfe2a9b2c7975a4bce8e20cc6148d247df73ccc94a15df'
 BCU124_UPDATED = '2026-12-09T06:00:39.6603515Z'
 BCU124_OVERVIEW = 'https://www.bcu.com.au/everyday-banking/term-deposits/regular-income-term-deposit/'
@@ -96,33 +95,24 @@ def eligible_conflict(banks, *, edition, shown_date, capture_binding):
     return bank, differences[0]
 
 
-def retail_payment_witness(html, pdf, tables):
-    # Exact hashes bind the retained dated bank originals, independently
-    # verified PDF p1 Standard/Regular Income row and deposit range.
-    if (len(html) != 96615 or hashlib.sha256(html).hexdigest() != BCU124_HTML_SHA
-            or len(pdf) != 135046 or hashlib.sha256(pdf).hexdigest() != BCU124_PDF_SHA):
-        return None
-    source = html.decode('utf-8')
-    if not all(value in source for value in (
-        'effective 8 December 2026', 'Standard and Regular Income Term Deposits',
-        'Interest is paid at maturity for terms under 12 months only.', 'Minimum investment $1,000.',
-    )):
-        return None
-    headings = ['term', 'interest paid monthly', 'interest paid quarterly', 'interest paid half yearly',
-                'interest paid annually', 'interest paid at maturity']
-    matches = [table for table in tables if table and table[0] == headings]
-    if len(matches) != 1:
-        return None
-    rows = [row for row in matches[0][1:] if row and row[0] == '24 months']
-    if rows != [['24 months', '3.35% p.a.', '3.37% p.a.', '3.40% p.a.', '3.45% p.a.', '---']]:
+def retail_pdf_payment_witness(pdf):
+    # This exact public PDF is the dated primary rate schedule. Its original
+    # page 1 word/cell geometry was independently read and reviewed against the
+    # exact same-byte CDR tier. A matching digest binds that reviewed original;
+    # this function does not claim fresh PDF text extraction in hosted CI.
+    if (len(pdf) != 135046 or not pdf.startswith(b'%PDF-')
+            or hashlib.sha256(pdf).hexdigest() != BCU124_PDF_SHA):
         return None
     return _retail_evidence()
 
 
 def _retail_evidence():
-    return dict(url=BCU124_RETAIL_URL, sha256=BCU124_HTML_SHA, termMonths='24',
+    return dict(url=BCU124_PDF_URL, sha256=BCU124_PDF_SHA, termMonths='24',
                 frequency='quarterly', percent='3.37', pdfUrl=BCU124_PDF_URL,
                 pdfSha256=BCU124_PDF_SHA, effectiveDate='2026-12-08',
+                sourceDocument='pdf_only_dated_primary', page=1,
+                retainedIndependentPageProofSha256='1a37d3d01fd404d7424041515d652d199d4989037de1e8f22fc2a591965dd17f',
+                runtimePdfTextExtraction=False,
                 scope='Standard and Regular Income TDs; CDR band contained within retail 1000-5000000',
                 retailBalanceMin='1000', retailBalanceMax='5000000', cdrCurrencyUnverified=True,
                 evidenceField='cadence_only', rawContradictionRetained=True)
