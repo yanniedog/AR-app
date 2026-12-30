@@ -71,14 +71,29 @@ const DOWNLOAD_HEADERS = {
 
 /** Coalesce banner + settings checks within a short window (log showed duplicate hits). */
 const UPDATE_CHECK_TTL_MS = 60_000;
-let updateCheckCache: {
-  url: string;
+const UPDATE_CHECK_COMPLETED_CACHE_MAX = 8;
+type UpdateCheckCacheEntry = {
   startedAt: number;
+  inFlight: boolean;
   promise: Promise<UpdateCheckResult>;
-} | null = null;
+};
+const updateCheckCache = new Map<string, UpdateCheckCacheEntry>();
+
+function pruneUpdateCheckCache(now: number): void {
+  const completed: string[] = [];
+  for (const [key, entry] of updateCheckCache) {
+    if (entry.inFlight) continue;
+    if (now - entry.startedAt >= UPDATE_CHECK_TTL_MS) updateCheckCache.delete(key);
+    else completed.push(key);
+  }
+  // Bound retained completed results without evicting live requests.
+  for (const key of completed.slice(0, Math.max(0, completed.length - UPDATE_CHECK_COMPLETED_CACHE_MAX))) {
+    updateCheckCache.delete(key);
+  }
+}
 
 export function resetAppUpdateCheckCacheForTests(): void {
-  updateCheckCache = null;
+  updateCheckCache.clear();
 }
 
 export function getInstalledAppInfo(): InstalledAppInfo {
@@ -91,7 +106,7 @@ export function getInstalledAppInfo(): InstalledAppInfo {
 export interface AppUpdateCheckOptions {
   /** Test or alternate trusted manifest channel. */
   url?: string;
-  /** Bypass the short shared cache for an explicit user-requested check. */
+  /** Bypass a completed cached result; an identical in-flight request is shared. */
   force?: boolean;
 }
 
@@ -110,13 +125,11 @@ export async function checkForAppUpdate(
       );
   const cacheKey = urls.join('|');
   const now = Date.now();
-  if (
-    !options.force &&
-    updateCheckCache &&
-    updateCheckCache.url === cacheKey &&
-    now - updateCheckCache.startedAt < UPDATE_CHECK_TTL_MS
-  ) {
-    return updateCheckCache.promise;
+  pruneUpdateCheckCache(now);
+  const cached = updateCheckCache.get(cacheKey);
+  if (cached && (cached.inFlight ||
+    (!options.force && now - cached.startedAt < UPDATE_CHECK_TTL_MS))) {
+    return cached.promise;
   }
   let promise!: Promise<UpdateCheckResult>;
   promise = (async () => {
@@ -138,15 +151,19 @@ export async function checkForAppUpdate(
       } else {
         debugLog.error('app-update', `check failed: ${result.message}`);
         // Soft failures must not block retries for the TTL window.
-        if (updateCheckCache?.promise === promise) updateCheckCache = null;
+        if (updateCheckCache.get(cacheKey)?.promise === promise) updateCheckCache.delete(cacheKey);
       }
       return result;
     } catch (err) {
-      if (updateCheckCache?.promise === promise) updateCheckCache = null;
+      if (updateCheckCache.get(cacheKey)?.promise === promise) updateCheckCache.delete(cacheKey);
       throw err;
     }
-  })();
-  updateCheckCache = { url: cacheKey, startedAt: now, promise };
+  })().finally(() => {
+    const entry = updateCheckCache.get(cacheKey);
+    if (entry?.promise === promise) entry.inFlight = false;
+    pruneUpdateCheckCache(Date.now());
+  });
+  updateCheckCache.set(cacheKey, { startedAt: now, inFlight: true, promise });
   return promise;
 }
 

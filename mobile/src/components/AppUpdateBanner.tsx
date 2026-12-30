@@ -11,6 +11,7 @@ import {
   ensureApkBackgroundDownload,
   getApkDownloadPercent,
   getApkDownloadSnapshot,
+  remoteIsNewer,
   subscribeApkDownload,
   upgradeFromBackgroundDownload,
   type ApkDownloadSnapshot,
@@ -32,6 +33,12 @@ export interface AppUpdateBannerState {
   changelogs: readonly VersionChangelogSummary[];
   dismiss: () => void;
 }
+
+// Reconcile transfers frequently, but refresh release metadata on its own bounded cadence.
+const UPDATE_CHECK_ACTIVE_INTERVAL_MS = 5 * 60_000;
+const UPDATE_CHECK_RETRY_INITIAL_MS = 60_000;
+const UPDATE_CHECK_RETRY_MAX_MS = 30 * 60_000;
+const UPDATE_RECONCILE_MS = 30_000;
 
 const AppUpdateBannerVisibleContext = createContext(false);
 
@@ -77,28 +84,79 @@ export function useAppUpdateBanner(enabled = true): AppUpdateBannerState {
   useEffect(() => {
     if (!enabled || auditOwnsNetwork || Platform.OS !== 'android') return;
     let cancelled = false;
-    const checkAndDownload = () =>
-      checkForAppUpdate()
-        .then((r) => {
-          const currentAudit = getPerformanceAuditState();
-          if (
-            cancelled ||
-            currentAudit.status === 'queued' ||
-            currentAudit.status === 'running'
-          ) return;
-          if (r.status === 'error' && lastAvailable.current) return;
-          setResult(r);
-          lastAvailable.current = r.status === 'available' ? r.remote : null;
-          if (r.status === 'available') {
-            void ensureApkBackgroundDownload(r.remote).catch(() => {
-              // ensureApkBackgroundDownload persists phase=error for Retry.
-            });
-          }
-        })
-        .catch(() => {});
+    let checkInFlight = false;
+    let consecutiveFailures = 0;
+    let nextPeriodicCheckAt = 0;
+    const stillAllowed = () => {
+      const currentAudit = getPerformanceAuditState();
+      return !cancelled && currentAudit.status !== 'queued' && currentAudit.status !== 'running';
+    };
+    const transferPending = () => {
+      const phase = getApkDownloadSnapshot().phase;
+      return phase === 'waiting' || phase === 'downloading' ||
+        phase === 'retrying' || phase === 'verifying';
+    };
+    const checkAndDownload = async (periodic = false) => {
+      if (!stillAllowed() || checkInFlight) return;
+      if (periodic && (
+        AppState.currentState !== 'active' ||
+        Date.now() < nextPeriodicCheckAt ||
+        transferPending()
+      )) return;
+
+      checkInFlight = true;
+      let succeeded = false;
+      try {
+        const r = await checkForAppUpdate();
+        succeeded = r.status !== 'error';
+        if (!stillAllowed()) return;
+        // An automatic poll must not replace a native transfer that began while
+        // the metadata request was running or start an update in the background.
+        if (periodic && (AppState.currentState !== 'active' || transferPending())) return;
+        if (r.status === 'error' && lastAvailable.current) return;
+        const previous = lastAvailable.current;
+        // A verified newer candidate remains relevant when a rolling channel
+        // briefly returns an older manifest, until the installed app catches up.
+        if (previous && r.status !== 'error' &&
+          remoteIsNewer(r.installed, previous) &&
+          remoteIsNewer({ version: r.remote.version, buildNumber: r.remote.build_number }, previous)) {
+          return;
+        }
+        if (periodic && r.status === 'available' && previous &&
+          previous.version === r.remote.version &&
+          previous.build_number === r.remote.build_number &&
+          previous.bytes === r.remote.bytes &&
+          previous.sha256?.toLowerCase() === r.remote.sha256?.toLowerCase() &&
+          previous.download_url === r.remote.download_url &&
+          previous.version_tag === r.remote.version_tag
+        ) {
+          // Preserve the same verified/readied/dismissed artifact and its UI
+          // identity. In particular, do not repeat a failed or cancelled transfer
+          // or trigger another installer handoff for an unchanged release.
+          return;
+        }
+        setResult(r);
+        lastAvailable.current = r.status === 'available' ? r.remote : null;
+        if (r.status === 'available') {
+          void ensureApkBackgroundDownload(r.remote).catch(() => {
+            // ensureApkBackgroundDownload persists phase=error for Retry.
+          });
+        }
+      } catch {
+        // Failed metadata requests retry on the bounded periodic cadence.
+      } finally {
+        checkInFlight = false;
+        consecutiveFailures = succeeded ? 0 : Math.min(consecutiveFailures + 1, 6);
+        const delay = succeeded
+          ? UPDATE_CHECK_ACTIVE_INTERVAL_MS
+          : Math.min(UPDATE_CHECK_RETRY_MAX_MS,
+              UPDATE_CHECK_RETRY_INITIAL_MS * 2 ** (consecutiveFailures - 1));
+        nextPeriodicCheckAt = Date.now() + delay;
+      }
+    };
     const reconcileActiveDownload = () => {
       const availableManifest = lastAvailable.current;
-      if (!availableManifest || AppState.currentState !== 'active') return;
+      if (!stillAllowed() || !availableManifest || AppState.currentState !== 'active') return;
       // A terminal error for this build waits for Retry or the next foreground
       // check; the periodic timer must not restart full downloads every 30 s.
       const current = getApkDownloadSnapshot();
@@ -109,7 +167,10 @@ export function useAppUpdateBanner(enabled = true): AppUpdateBannerState {
     };
 
     void checkAndDownload();
-    const reconcileTimer = setInterval(reconcileActiveDownload, 30_000);
+    const reconcileTimer = setInterval(() => {
+      reconcileActiveDownload();
+      void checkAndDownload(true);
+    }, UPDATE_RECONCILE_MS);
     const appStateSubscription = AppState.addEventListener('change', (state) => {
       if (state === 'active') void checkAndDownload();
     });
