@@ -144,6 +144,7 @@ function parseArgs(argv) {
     else if (key === '--session-baseline') args.sessionBaseline = next();
     else if (key === '--no-session') args.noSession = true;
     else if (key === '--session-script') args.sessionScript = next();
+    else if (key === '--candidate-walkthrough-progress') args.candidateWalkthroughProgress = true;
     else if (key === '--audit') args.audit = next();
     else if (key === '--audit-timeout-min') args.auditTimeoutMin = Number(next());
     else throw new Error(`Unknown argument ${key}`);
@@ -550,6 +551,14 @@ function matches(node, sel) {
   if (sel.id && node.id !== sel.id) return false;
   if (sel.pkg && node.pkg !== sel.pkg) return false;
   if (sel.cls && node.cls !== sel.cls) return false;
+  // Only a real, enabled, noninteractive heading of one of the exact two
+  // Bank behaviour panels may satisfy the first-panel session assertion.
+  if (sel.bankBehaviourDirectionHeading === true) {
+    const heading = node.id === 'bank-behaviour-panel-heading:hike' ? 'rba rises' :
+      node.id === 'bank-behaviour-panel-heading:cut' ? 'rba cuts' : null;
+    if (node.pkg !== PKG || node.cls !== 'View' || node.clickable || !node.enabled || !heading ||
+        (norm(node.text) !== heading && norm(node.desc) !== heading)) return false;
+  }
   // The adjacent Save also announces the rate. Only the actual enabled
   // quote can take the user to terms, and a clipped sliver is not tappable.
   if (sel.termDepositQuote && (node.id !== 'rate-card-TD' || node.cls !== 'Button' ||
@@ -1986,10 +1995,18 @@ export class Explorer {
       // native capture, not a fixed cuts/rises ordering or an anonymous scroll.
       let comparisonStep = step;
       if (step.bankBehaviourSecondPanel === true) {
-        const first = ['hike', 'cut'].map(direction => ({
-          direction, node: findNode(this.current.nodes.filter(n => n.pkg === PKG),
-            { id: 'bank-behaviour-panel-heading:' + direction, minHeightPx: 36 })
+        const firstPanel = nodes => ['hike', 'cut'].map(direction => ({
+          direction, node: findNode(nodes.filter(n => n.pkg === PKG),
+            { id: 'bank-behaviour-panel-heading:' + direction, bankBehaviourDirectionHeading: true, minHeightPx: 36 })
         })).filter(entry => entry.node).sort((a, b) => a.node.bounds[1] - b.node.bounds[1])[0];
+        let first = firstPanel(this.current.nodes);
+        // A failed last postcondition dump can leave this.current empty while
+        // the prior retained screenshot is valid. Re-observe live once, rather
+        // than scroll from stale screenshot geometry or guess a direction.
+        if (!first) {
+          const fresh = await dumpUi(Date.now() + 5000);
+          if (fresh.xml) { this.current = fresh; first = firstPanel(fresh.nodes); }
+        }
         if (!first) return this.record(label, { error: 'First Bank behaviour direction not verified' });
         const target = first.direction === 'hike' ? 'cut' : 'hike';
         comparisonStep = { ...step, then: [
@@ -2216,24 +2233,37 @@ function sessionScript(args) {
 
 // Never execute another step after a native chooser return is unverified.
 // Count the unexecuted journeys without creating capture records for them.
-export async function executeScript(ex, script, isAlive = () => Boolean(appPid())) {
+export async function executeScript(ex, script, isAlive = () => Boolean(appPid()), progress = null) {
   const blockedJourneys = new Set();
   const journeyCoverage = {};
   let driverErrors = 0;
   let abort = null;
-  for (const step of script) {
+  for (const [index, step] of script.entries()) {
+    const stepStarted = performance.now();
+    const recordProgress = (outcome, result) => progress?.({ index: index + 1, name: step.name,
+      outcome, durationMs: Math.round(performance.now() - stepStarted),
+      record: result ? { n: result.n, name: result.name, slug: result.slug ?? null,
+        alive: result.alive === true, error: Boolean(result.error), anr: Boolean(result.anr),
+        deadEnd: Boolean(result.deadEnd), settleTimedOut: Boolean(result.settleTimedOut),
+        settleMs: Number.isFinite(result.settleMs) ? result.settleMs : null } : null,
+      journeyCoverage, driverErrors, abort });
     const coverage = step.journey
       ? (journeyCoverage[step.journey] ??= { passed: 0, failed: 0, blocked: 0 }) : null;
     if (abort) {
       abort.skippedSteps += 1;
       if (coverage) coverage.blocked += 1;
+      recordProgress('aborted');
       continue;
     }
     // Cleanup is independent of the failed journey's coverage. Its failure
     // cannot erase the original timeout or mark any skipped checks as passed.
-    if (step.afterFailedJourney && !blockedJourneys.has(step.afterFailedJourney)) continue;
+    if (step.afterFailedJourney && !blockedJourneys.has(step.afterFailedJourney)) {
+      recordProgress('conditional-skip');
+      continue;
+    }
     if (coverage && blockedJourneys.has(step.journey)) {
       coverage.blocked += 1;
+      recordProgress('blocked');
       continue;
     }
     let result;
@@ -2259,12 +2289,14 @@ export async function executeScript(ex, script, isAlive = () => Boolean(appPid()
         blockedJourneys.add(step.journey);
       } else coverage.passed += 1;
     }
+    recordProgress('recorded', result);
   }
   return { journeyCoverage, driverErrors, abort };
 }
 
 async function main() {
   const args = parseArgs(process.argv.slice(2));
+  const progressStarted = performance.now();
   adb(['wait-for-device'], { timeout: 180000 });
   for (const key of ['window_animation_scale', 'transition_animation_scale', 'animator_duration_scale']) {
     sh(`settings put global ${key} 0`, { allowFail: true });
@@ -2298,7 +2330,32 @@ async function main() {
     script = [{ launch: true, name: 'cold start' }, ...(args.routes || CRAWL_ROUTES).map(crawlRouteStep)];
     script.push({ launch: 'warm', name: 'warm resume' }, { launch: true, name: 'cold relaunch' });
   }
-  const { journeyCoverage, driverErrors, abort } = await executeScript(ex, script);
+  let progress = null;
+  if (args.candidateWalkthroughProgress) {
+    if (args.mode !== 'script' || script.length !== 44 || script[0].name !== 'Market home' ||
+        script[24].name !== 'Back to Market' || script[43].name !== 'Return Market after profile' ||
+        new Set(script.map(step => step.name)).size !== script.length) throw new Error('Unexpected candidate progress scope');
+    const directory = path.join(ex.out, 'actual-progress');
+    fs.mkdirSync(directory);
+    const prefix = [];
+    progress = entry => {
+      if (entry.index !== prefix.length + 1 || entry.name !== script[entry.index - 1].name) throw new Error('Candidate progress out of order');
+      // A prefix is only a diagnostic receipt, never the final report or a pass.
+      // Persist native outcome after this exact plan action; no partial record
+      // is published as completed, and skipped/blocked actions remain explicit.
+      // Snapshot mutable coverage/abort objects at this actual action boundary.
+      prefix.push(JSON.parse(JSON.stringify({ ...entry, elapsedMs: Math.round(performance.now() - progressStarted) })));
+      const file = path.join(directory, String(entry.index).padStart(2, '0') + '.json');
+      const temporary = file + '.tmp';
+      const fd = fs.openSync(temporary, 'wx');
+      try { fs.writeFileSync(fd, JSON.stringify({ schema: 1, prefix }, null, 2)); fs.fsyncSync(fd); }
+      finally { fs.closeSync(fd); }
+      fs.renameSync(temporary, file);
+      const dirfd = fs.openSync(directory, 'r');
+      try { fs.fsyncSync(dirfd); } finally { fs.closeSync(dirfd); }
+    };
+  }
+  const { journeyCoverage, driverErrors, abort } = await executeScript(ex, script, undefined, progress);
   const report = ex.finish({ ...meta, journeyCoverage, driverErrors, abort: abort ?? undefined });
   const bad = report.steps.filter(s => s.alive === false).length;
   if (driverErrors || abort) process.exitCode = 1;

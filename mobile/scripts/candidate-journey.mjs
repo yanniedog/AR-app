@@ -1,4 +1,4 @@
-import { execFileSync, spawnSync } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -239,24 +239,138 @@ export function appCrashEvent(events) {
     line.includes(',' + pkg + ','));
 }
 
-function main() {
+// Both phases share the same driver, Android process and saved journey state.
+// Actual n1–25 completed in ~278 s, n26–42 in ~192 s before the 480 s
+// subprocess deadline. The two remaining actions keep their existing native
+// assertion/settle budgets. Phase and total watchdogs bound the extra capture
+// overhead; progress never admits a partial journey.
+const FIRST_PHASE_STEPS = 25;
+const FIRST_PHASE_MS = 330000;
+const SECOND_PHASE_MS = 300000;
+const TOTAL_MS = FIRST_PHASE_MS + SECOND_PHASE_MS;
+function runCandidateDriver(out) {
+  if (process.platform !== 'linux') throw new Error('Candidate progress watchdog requires process-group ownership on Linux');
+  return new Promise(resolve => {
+    const began = performance.now();
+    let phaseStarted = began, completed = 0, observed = [], stopReason = null;
+    let previousElapsed = 0, done = false, childExited = false, exitStatus = null, exitSignal = null;
+    let terminateStarted = null, killSent = false;
+    const child = spawn(process.execPath, [driver, '--mode', 'script', '--script-json', JSON.stringify(journey),
+      '--out', out, '--candidate-walkthrough-progress'], { stdio: 'inherit', detached: true });
+    const groupState = () => {
+      if (!child.pid) return 'unknown';
+      try { process.kill(-child.pid, 0); return 'present'; }
+      catch (error) { return error.code === 'ESRCH' ? 'absent' : 'unknown'; }
+    };
+    const signalGroup = signal => {
+      if (!child.pid) return;
+      try { process.kill(-child.pid, signal); }
+      catch (error) { if (error.code !== 'ESRCH') stopReason += ': ' + String(error.message || error); }
+    };
+    const finish = (ownedGroupAbsent, error = null) => {
+      if (done) return;
+      done = true; clearInterval(timer);
+      resolve({ status: exitStatus, signal: exitSignal, completed, ownedGroupAbsent,
+        timedOut: Boolean(stopReason), error: error ?? (stopReason ? { message: stopReason } : undefined) });
+    };
+    const stop = reason => {
+      if (stopReason) return;
+      stopReason = reason; terminateStarted = performance.now();
+      if (groupState() === 'present') signalGroup('SIGTERM');
+    };
+    const scan = () => {
+      while (completed < journey.length) {
+        const file = path.join(out, 'actual-progress', String(completed + 1).padStart(2, '0') + '.json');
+        if (!fs.existsSync(file)) break;
+        const receipt = JSON.parse(fs.readFileSync(file, 'utf8'));
+        if (receipt.schema !== 1 || !Array.isArray(receipt.prefix) || receipt.prefix.length !== completed + 1 ||
+            JSON.stringify(receipt.prefix.slice(0, completed)) !== JSON.stringify(observed)) throw new Error('Candidate native progress prefix mismatch');
+        const last = receipt.prefix.at(-1);
+        if (last.index !== completed + 1 || last.name !== journey[completed].name ||
+            !['recorded','blocked','aborted','conditional-skip'].includes(last.outcome) ||
+            !Number.isSafeInteger(last.elapsedMs) || last.elapsedMs < previousElapsed ||
+            !Number.isSafeInteger(last.durationMs) || last.durationMs < 0 ||
+            (last.outcome === 'recorded' ? !last.record || last.record.name !== last.name : last.record !== null)) {
+          throw new Error('Candidate native progress record mismatch');
+        }
+        previousElapsed = last.elapsedMs;
+        observed = receipt.prefix;
+        completed += 1;
+        if (completed === FIRST_PHASE_STEPS) phaseStarted = performance.now();
+      }
+    };
+    const overDeadline = now => now - began >= TOTAL_MS ||
+      now - phaseStarted >= (completed < FIRST_PHASE_STEPS ? FIRST_PHASE_MS : SECOND_PHASE_MS);
+    const tick = () => {
+      if (done) return;
+      if (!stopReason) {
+        try {
+          if (overDeadline(performance.now())) stop('Candidate native phase watchdog expired after ' + completed + '/' + journey.length + ' plan actions');
+          else {
+            scan();
+            if (overDeadline(performance.now())) stop('Candidate native phase watchdog expired after ' + completed + '/' + journey.length + ' plan actions');
+          }
+        } catch (error) { stop(String(error.message || error)); }
+      }
+      if (childExited && !stopReason) {
+        if (groupState() === 'absent') { finish(true); return; }
+        stop('Explorer exited without owned native process-group absence');
+      }
+      if (!stopReason) return;
+      const state = groupState();
+      if (state === 'absent') { finish(true); return; }
+      const elapsed = performance.now() - terminateStarted;
+      if (elapsed >= 5000 && !killSent) {
+        killSent = true;
+        if (state === 'present') signalGroup('SIGKILL');
+      }
+      if (elapsed >= 10000) {
+        stopReason += '; owned process-group absence not proven';
+        finish(false);
+      }
+    };
+    const timer = setInterval(tick, 500);
+    child.on('error', error => {
+      if (!child.pid) { finish(true, error); return; } // spawn failed before any child group existed
+      stop(String(error.message || error));
+      tick();
+    });
+    child.on('close', (status, signal) => {
+      if (done) return;
+      childExited = true; exitStatus = status; exitSignal = signal;
+      tick();
+    });
+  });
+}
+
+async function main() {
   const root = 'explorer-out/candidate-journey';
   fs.mkdirSync(root, { recursive: true });
-  const result = runWalkthrough(number => {
+  const attempt = async number => {
     const out = fs.mkdtempSync(path.join(root, 'attempt-' + number + '-'));
     // Each attempt must start with an empty Saved list.
     const cleared = execFileSync('adb', ['shell', 'pm', 'clear', pkg], { encoding: 'utf8', timeout: 30000 });
     if (cleared.trim() !== 'Success') throw new Error('Could not clear candidate app data: ' + cleared.trim());
     execFileSync('adb', ['logcat', '-b', 'events', '-c'], { timeout: 15000 });
-    const run = spawnSync(process.execPath, [driver, '--mode', 'script', '--script-json', JSON.stringify(journey), '--out', out],
-      { stdio: 'inherit', timeout: 8 * 60000 });
+    const run = await runCandidateDriver(out);
     const read = file => JSON.parse(fs.readFileSync(path.join(out, file), 'utf8'));
     let verdict;
+    if (!run.ownedGroupAbsent) {
+      // Do not touch adb or retry while an old owned process may still run.
+      verdict = failed(run.error?.message ?? 'Explorer owned process-group absence not proven');
+      fs.writeFileSync(path.join(out, 'verdict.json'), JSON.stringify(verdict, null, 2));
+      console.log('Candidate walkthrough attempt ' + number, verdict);
+      return verdict;
+    }
     const events = execFileSync('adb', ['logcat', '-b', 'events', '-d', '-s', 'am_crash:I', 'am_anr:I'],
       { encoding: 'utf8', timeout: 15000 });
     fs.writeFileSync(path.join(out, 'android-events.txt'), events);
     if (appCrashEvent(events)) {
       verdict = failed(appCrashEvent(events));
+    } else if (run.timedOut) {
+      verdict = failed(run.error.message);
+    } else if (run.completed !== journey.length && fs.existsSync(path.join(out, 'report.json'))) {
+      verdict = failed('Explorer final report lacks a complete actual progress prefix');
     } else if (fs.existsSync(path.join(out, 'report.json'))) {
       verdict = evaluate(read('report.json'), s => {
         const file = path.join('ui', s.slug + '.nodes.json');
@@ -269,11 +383,15 @@ function main() {
     console.log('Candidate walkthrough attempt ' + number, verdict);
     fs.writeFileSync(path.join(out, 'verdict.json'), JSON.stringify(verdict, null, 2));
     return verdict;
-  });
+  };
+  const first = await attempt(1);
+  const result = first.status === 'verification incomplete' ? await attempt(2) : first;
   if (result.status !== 'passed') {
     console.error('::error::Candidate walkthrough ' + result.status + ': ' + result.reason);
     process.exitCode = 1;
   }
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main();
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main().catch(error => {
+  console.error(error); process.exitCode = 1;
+});
