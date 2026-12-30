@@ -86,7 +86,12 @@ export const journey = [
     then: [{ id: 'bank-behaviour-observed-selected:hike', label: 'Bank First' }, { id: 'bank-behaviour-observed-amount:hike', label: '+0.223 pp' }, { contains: 'Better · 11 / 14' },
       { id: 'bank-behaviour-observed-plot:hike', minHeightPx: 180 }, { id: 'bank-behaviour-observed-status:hike', label: 'Incomplete · not pass-through' }] },
   { name: 'Term deposit behaviour', tap: { label: 'Term deposits', clickable: true },
-    then: [{ label: 'Term deposits', selected: true }, 'RBA rises', 'RBA cuts', { id: 'bank-behaviour-bank-picker', clickable: true }, { contains: 'New accounts / Rollovers' }], thenTimeoutMs: 10000 },
+    then: [{ label: 'Term deposits', selected: true }, { bankBehaviourDirectionHeading: true, minHeightPx: 36 }, { id: 'bank-behaviour-bank-picker', clickable: true }, { contains: 'New accounts / Rollovers' }], thenTimeoutMs: 10000 },
+  // The actual update banner and two-line TD scope can put the other panel
+  // below the fold. Verify its real heading and direction-specific evidence
+  // after one deliberate contained user scroll, never mere label existence.
+  { name: 'Term deposit opposite RBA direction', scroll: 'down', scrollFraction: 0.3,
+    bankBehaviourSecondPanel: true, thenTimeoutMs: 10000 },
   // Exercise a real saved requirement from the pinned published TD rates,
   // without claiming that the current matching products establish history.
   { name: 'Saved requirements profile', open: '/profile', then: 'Saved requirements' },
@@ -241,8 +246,9 @@ export function appCrashEvent(events) {
 
 // Both phases share the same driver, Android process and saved journey state.
 // Actual n1–25 completed in ~278 s, n26–42 in ~192 s before the 480 s
-// subprocess deadline. The two remaining actions keep their existing native
-// assertion/settle budgets. Phase and total watchdogs bound the extra capture
+// subprocess deadline. The remaining actions keep their existing native
+// assertion/settle budgets, with one deliberate opposite-direction capture.
+// Phase and total watchdogs bound the extra capture
 // overhead; progress never admits a partial journey.
 const FIRST_PHASE_STEPS = 25;
 const FIRST_PHASE_MS = 330000;

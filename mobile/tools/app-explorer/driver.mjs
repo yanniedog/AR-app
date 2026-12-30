@@ -2332,8 +2332,9 @@ async function main() {
   }
   let progress = null;
   if (args.candidateWalkthroughProgress) {
-    if (args.mode !== 'script' || script.length !== 44 || script[0].name !== 'Market home' ||
-        script[24].name !== 'Back to Market' || script[43].name !== 'Return Market after profile' ||
+    if (args.mode !== 'script' || script.length !== 45 || script[0].name !== 'Market home' ||
+        script[24].name !== 'Back to Market' || script[28].name !== 'Term deposit behaviour' ||
+        script[29].name !== 'Term deposit opposite RBA direction' || script[44].name !== 'Return Market after profile' ||
         new Set(script.map(step => step.name)).size !== script.length) throw new Error('Unexpected candidate progress scope');
     const directory = path.join(ex.out, 'actual-progress');
     fs.mkdirSync(directory);
