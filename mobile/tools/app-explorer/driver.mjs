@@ -1701,7 +1701,23 @@ export class Explorer {
         const physical=sizeMatches.filter(row=>row?.[1]==='Physical'),override=sizeMatches.filter(row=>row?.[1]==='Override');
         const sizeStrict=nativeSize.status===0&&!nativeSize.error&&!nativeSize.signal&&!String(nativeSize.stderr||'').trim()&&sizeMatches.length>=1&&sizeMatches.length<=2&&sizeMatches.every(Boolean)&&physical.length===1&&override.length<=1;
         const effective=sizeStrict?(override[0]??physical[0]):null;
-        const driverState={exactRatesHeader:crawlDestinationEvidence({expectedRouteHeader:'Rates'},fresh.nodes)?.verified===true,
+        // The ordinary hierarchy parser intentionally normalizes absent text/enabled attributes.
+        // Prove raw attribute presence only in this cold diagnostic hook, from the identical dump.
+        const rawSearchRows=[];
+        for(const match of fresh.xml.matchAll(/<node\b([^>]*?)\/?>/g)){
+          const fields=[...match[1].matchAll(/\s+([A-Za-z][A-Za-z0-9_-]*)="([^"]*)"/g)].map(([,key,value])=>[key,decode(value)]);
+          if(fields.some(([key,value])=>key==='package'&&value===PKG)&&fields.some(([key,value])=>(key==='content-desc'||key==='text')&&value==='Search rates or banks'))rawSearchRows.push({fields,syntaxValid:/^(?:\s+[A-Za-z][A-Za-z0-9_-]*="[^"]*")+\s*$/.test(match[1])});
+        }
+        const rawSearchRow=rawSearchRows.length===1?rawSearchRows[0]:null;
+        const rawValues=key=>(rawSearchRow?.fields??[]).filter(([k])=>k===key).map(([,value])=>value);
+        const uniqueRawIdentity=rawSearchRow?.syntaxValid===true&&['package','class','content-desc','bounds'].every(key=>rawValues(key).length===1);
+        const rawBounds=uniqueRawIdentity?/^\[(\d+),(\d+)\]\[(\d+),(\d+)\]$/.exec(rawValues('bounds')[0]):null;
+        const normalizedSearchRows=fresh.nodes.filter(n=>n.pkg===PKG&&(n.desc==='Search rates or banks'||n.text==='Search rates or banks'));
+        const normalizedSearch=normalizedSearchRows.length===1?normalizedSearchRows[0]:null;
+        const searchRawIdentityVerified=uniqueRawIdentity&&rawValues('package')[0]===PKG&&rawValues('class')[0]==='android.widget.EditText'&&rawValues('content-desc')[0]==='Search rates or banks'&&rawBounds!==null&&normalizedSearch!==null&&normalizedSearch.cls==='EditText'&&normalizedSearch.desc==='Search rates or banks'&&JSON.stringify(rawBounds.slice(1).map(Number))===JSON.stringify(normalizedSearch.bounds);
+        const searchRawTextPresent=searchRawIdentityVerified&&rawValues('text').length===1&&normalizedSearch.text===rawValues('text')[0];
+        const searchRawEnabledTrue=searchRawIdentityVerified&&rawValues('enabled').length===1&&rawValues('enabled')[0]==='true'&&normalizedSearch.enabled===true;
+        const driverState={searchRawIdentityVerified,searchRawTextPresent,searchRawEnabledTrue,exactRatesHeader:crawlDestinationEvidence({expectedRouteHeader:'Rates'},fresh.nodes)?.verified===true,
           exactDevice:effective!==null&&effective[2]==='720'&&effective[3]==='1600'&&JSON.stringify(this.size)==='[720,1600]',keyboardHidden:visibleKeyboardBounds(this.size)===null,
           noPreexistingLoader:!looksLoading(fresh.nodes),noForeignDialog:!systemDialogPresent(fresh.nodes)&&!nativeShareForeground(fresh.nodes)};
         mortgageTrace.verifyPrefix(this.steps, node.text || node.desc || node.id, [x,y], fresh.nodes, node.bounds, driverState);

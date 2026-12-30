@@ -149,6 +149,11 @@ export class MortgagePerfetto {
     const noLabel=label=>!has(label);
     const target=visible.filter(n=>(n.text==='Temporary filters'||n.desc==='Temporary filters')&&n.cls==='Button'&&n.clickable&&n.enabled);
     const targetCentre=n=>[Math.round((n.bounds[0]+n.bounds[2])/2),Math.round((n.bounds[1]+n.bounds[3])/2)];
+    // Rates always exposes the search EditText label, even for an empty controlled query.
+    // Require positive native field identity and an empty value/exact shipped hint; never export query text.
+    const searchFields=visible.filter(n=>n.desc==='Search rates or banks'||n.text==='Search rates or banks');
+    const searchField=searchFields.length===1?searchFields[0]:null;
+    const exactSearchField=searchField!==null&&searchField.cls==='EditText'&&searchField.desc==='Search rates or banks'&&searchField.enabled===true&&searchField.bounds.every(Number.isInteger)&&searchField.bounds[0]>=0&&searchField.bounds[1]>=0&&searchField.bounds[2]<=720&&searchField.bounds[3]<=1600;
     const state={
       freshHierarchy:visible.length>0,
       exactRatesHeader:driverState?.exactRatesHeader===true,
@@ -161,7 +166,12 @@ export class MortgagePerfetto {
       ownerOccupied:has('Owner occupied'),
       principalAndInterest:has('Principal & interest'),
       mortgageQuote:visible.some(n=>n.cls==='Button'&&n.clickable&&n.enabled&&n.bounds[3]-n.bounds[1]>=48&&/, Comparison rate \d+(?:\.\d+)?%/.test(n.desc||'')&&/, Advertised rate \d+(?:\.\d+)?%/.test(n.desc||'')&&!/^Save,/i.test(n.desc||'')),
-      searchClearAbsent:noLabel('Clear search')&&noLabel('Search rates or banks'),
+      searchFieldUniqueVisibleEnabled:exactSearchField,
+      searchRawIdentityVerified:driverState?.searchRawIdentityVerified===true,
+      searchRawTextPresent:driverState?.searchRawTextPresent===true,
+      searchRawEnabledTrue:driverState?.searchRawEnabledTrue===true,
+      searchFieldEmptyOrExactHint:exactSearchField&&(searchField.text===''||searchField.text==='Search'),
+      searchClearAbsent:noLabel('Clear search'),
       filterSheetAbsent:noLabel('Close Temporary filters')&&noLabel('Search lenders')&&noLabel('Filter · Loading'),
       savedRequirementsNotVisible:!visible.some(n=>/Saved requirements|Clear all saved requirements/.test(n.text||'')||/Saved requirements|Clear all saved requirements/.test(n.desc||'')),
       noDataUnavailable:noLabel('Try again')&&!visible.some(n=>/Data unavailable/.test(n.text||'')||/Data unavailable/.test(n.desc||'')),
