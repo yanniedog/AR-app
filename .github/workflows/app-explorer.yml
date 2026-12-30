@@ -1,233 +1,91 @@
 name: app-explorer
-run-name: app-explorer ${{ inputs.nonce || github.event_name }}
-
-# Runs a released APK on a KVM-accelerated Android emulator and records every
-# screen: screenshots, visible UI, settle time, jank, memory, JS/native errors.
-# Results are pushed to the orphan branch explorer/run-<run_id> so they can be
-# fetched with plain git (scripts/app-explorer.mjs). No secrets, no publication.
-# Cost: standard GitHub-hosted runner on a public repo only (free); no larger
-# runners, no paid services. A 30-minute schedule runs crawl + full audit once
-# for each new app-v release (marker branch explorer/tested/<tag>).
+run-name: app-explorer updater detection ${{ inputs.nonce }}
+# Isolated diagnostic ref only. This file never replaces the default-branch workflow.
 on:
   workflow_dispatch:
     inputs:
       tag:
-        description: Release tag or latest
-        default: latest
+        description: Fixed observed rolling version tag
+        default: app-v1.0.611
       mode:
-        description: crawl, script, session (real-use walkthrough), audit or full (session, crawl, then audit)
-        default: crawl
+        description: Fixed diagnostic mode
+        default: script
       audit:
-        description: Audit kind for audit mode (live or local)
+        description: Fixed input for existing manual route
         default: live
       script:
-        description: JSON array of steps (script mode)
+        description: Must remain blank
         default: ''
       routes:
-        description: Comma-separated routes (crawl mode, blank for all)
+        description: Must remain blank
         default: ''
       nonce:
-        description: Correlation id set by scripts/app-explorer.mjs
+        description: Exact reviewed diagnostic nonce
         default: ''
       notify_pr:
-        description: PR number to comment on when the run ends
+        description: Must remain blank; no issue/PR publishing
         default: ''
       fresh:
-        description: Clear app data before the run
+        description: Ordinary virgin test emulator only
         type: boolean
         default: true
-  schedule:
-    # Cheap check every 30 min: runs the full crawl + audit once per new app-v release.
-    - cron: '7,37 * * * *'
-  release:
-    types: [published]
-  workflow_run:
-    # Does not fire for token-dispatched release runs; pr-auto-merge.yml dispatches the audit (nonce auto) instead.
-    workflows: [mobile-android-apk]
-    types: [completed]
-  pull_request:
-    paths:
-      - '.github/workflows/app-explorer.yml'
-      - 'mobile/tools/app-explorer/**'
-
 permissions:
   contents: read
-
+  actions: read
 concurrency:
-  group: app-explorer-${{ github.event.pull_request.number || ((github.event_name == 'schedule' || github.event_name == 'workflow_run') && 'scheduled') || github.run_id }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
-
+  group: ar-920-updater-native-diagnostic-exclusive
+  cancel-in-progress: false
 jobs:
-  archive-old-reports:
+  observe:
     if: >-
-      github.event_name == 'schedule' || github.event_name == 'release' || github.event_name == 'workflow_dispatch'
-      || (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success')
+      github.event_name == 'workflow_dispatch' &&
+      github.repository == 'yanniedog/AR-app' &&
+      github.ref == 'refs/heads/diagnostic/app-920-updater-native-v4-20261231'
     runs-on: ubuntu-latest
-    timeout-minutes: 10
-    permissions:
-      contents: read
-      issues: write
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ github.event.repository.default_branch }}
-          persist-credentials: false
-          sparse-checkout: mobile/tools/app-explorer
-      - name: Archive reports older than the current APK
-        env:
-          GH_TOKEN: ${{ github.token }}
-          PUBLISHED_TAG: ${{ github.event.release.tag_name }}
-        run: |
-          set -euo pipefail
-          issue=$(gh api "repos/$GITHUB_REPOSITORY/issues?state=open&labels=app-explorer&per_page=1" -q '.[0].number // empty')
-          if [ -n "$issue" ]; then
-            node mobile/tools/app-explorer/hide-outdated.mjs "$GITHUB_REPOSITORY" "$issue" "$PUBLISHED_TAG"
-          fi
-
-  # Scheduled and post-release runs only proceed when the newest release has no tested marker yet.
-  pending:
-    if: github.event_name == 'schedule' || (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success')
-    runs-on: ubuntu-latest
-    timeout-minutes: 3
-    outputs:
-      tag: ${{ steps.check.outputs.tag }}
+    timeout-minutes: 30
     env:
       GH_TOKEN: ${{ github.token }}
+      INPUT_TAG: ${{ inputs.tag }}
+      INPUT_MODE: ${{ inputs.mode }}
+      INPUT_AUDIT: ${{ inputs.audit }}
+      INPUT_SCRIPT: ${{ inputs.script }}
+      INPUT_ROUTES: ${{ inputs.routes }}
+      INPUT_NONCE: ${{ inputs.nonce }}
+      INPUT_NOTIFY_PR: ${{ inputs.notify_pr }}
+      INPUT_FRESH: ${{ inputs.fresh }}
     steps:
-      - id: check
-        run: |
-          set -euo pipefail
-          tag=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=30" \
-            -q '[.[] | select(.draft|not) | select(.tag_name|startswith("app-v")) | select(any(.assets[]; .name=="app-preview.apk"))][0].tag_name')
-          if [ -z "$tag" ] || git ls-remote --exit-code "https://github.com/$GITHUB_REPOSITORY" "refs/heads/explorer/tested/$tag" >/dev/null 2>&1; then
-            echo "Nothing new"; exit 0
-          fi
-          echo "tag=$tag" >> "$GITHUB_OUTPUT"
-
-  explore:
-    needs: pending
-    if: >-
-      always() && (
-      ((github.event_name == 'schedule' || github.event_name == 'workflow_run') && needs.pending.outputs.tag != '') ||
-      github.event_name == 'workflow_dispatch' ||
-      (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository))
-    runs-on: ubuntu-latest
-    timeout-minutes: 150
-    env:
-      GH_TOKEN: ${{ github.token }}
-      TAG: ${{ needs.pending.outputs.tag || inputs.tag || 'latest' }}
-      # Scheduled release checks run full (crawl + audit); PR self-tests exercise the real-use journeys.
-      MODE: ${{ inputs.mode || ((github.event_name == 'schedule' || github.event_name == 'workflow_run') && 'full') || (github.event_name == 'pull_request' && 'session') || 'crawl' }}
-      SCRIPT_JSON: ${{ inputs.script }}
-      ROUTES: ${{ inputs.routes }}
-      AUDIT: ${{ inputs.audit || 'live' }}
-      FRESH: ${{ github.event_name != 'workflow_dispatch' || inputs.fresh }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          ref: ${{ github.sha }}
+          fetch-depth: 2
           persist-credentials: false
-      # The shared emulator runner verifies genuine retained source and actual workflows; no legacy mocked unit suite.
-      - name: Resolve and download APK
-        id: apk
-        run: |
-          set -euo pipefail
-          if [ "$TAG" = latest ]; then
-            TAG=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=30" \
-              -q '[.[] | select(.draft|not) | select(.tag_name|startswith("app-v")) | select(any(.assets[]; .name=="app-preview.apk"))][0].tag_name')
-          fi
-          test -n "$TAG"
-          gh release download "$TAG" -R "$GITHUB_REPOSITORY" -p app-preview.apk -O app.apk
-          test -s app.apk
-          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
-          if [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then
-            [[ "$TAG" =~ ^app-v[0-9]+\.[0-9]+\.[0-9]+$ ]]
-            git fetch --no-tags --depth=1 origin "refs/tags/$TAG"
-            commit=$(git rev-parse 'FETCH_HEAD^{commit}')
-            git show "$commit:mobile/tools/app-explorer/scripts/session.json" > release-session.json
-            git show "$commit:mobile/tools/app-explorer/scripts/journeys.json" > release-journeys.json
-            jq -es 'all(.[]; type == "array" and length > 0)' release-session.json release-journeys.json >/dev/null
-            jq -s '.[0] + .[1]' release-session.json release-journeys.json > release-walkthrough.json
-            printf 'Public APK %s follows the session and journeys at %s\n' "$TAG" "$commit"
-          fi
-      - name: Previous run baselines
-        env:
-          APK_TAG: ${{ steps.apk.outputs.tag }}
-        run: |
-          set -uo pipefail
-          trap 'rm -f candidate.json' EXIT
-          if [ "$MODE" = full ] && [ "$AUDIT" = live ]; then
-            # Tested markers retain verified full audits after the result branches are pruned.
-            marker_prefix=refs/heads/explorer/tested/
-            if ! markers=$(git ls-remote --heads origin "${marker_prefix}app-v*"); then
-              echo '::warning::Could not list verified release baselines'
-              exit 0
-            fi
-            current_marker="$marker_prefix$APK_TAG"
-            for prev in $(printf '%s\n' "$current_marker" "$markers" | awk -F '\t' 'NF { print $NF }' \
-              | sort -Vru | awk -v current="$current_marker" 'older; $0 == current { older = 1 }'); do
-              if ! git fetch --depth 1 origin "$prev" && ! git fetch --depth 1 origin "$prev"; then
-                echo "::warning::Could not fetch verified release baseline ${prev#"$marker_prefix"} after two attempts"
-                continue
-              fi
-              facts=$(git show FETCH_HEAD:run.json 2>/dev/null) || continue
-              if ! jq -e --arg tag "${prev#"$marker_prefix"}" \
-                '.tag == $tag and .mode == "full" and (.runId | type == "number")' \
-                <<< "$facts" >/dev/null; then continue; fi
-              git show FETCH_HEAD:report.json > candidate.json 2>/dev/null || continue
-              if ! jq -e --arg tag "${prev#"$marker_prefix"}" \
-                '.app.versionName == ($tag | ltrimstr("app-v")) and .session and .audit.kind == "live"
-                 and .audit.completion.collectionComplete == true' \
-                candidate.json >/dev/null; then continue; fi
-              cp candidate.json baseline.json
-              cp candidate.json session-baseline.json
-              jq -r '"Verified release baseline: \(.tag), explorer run \(.runId)"' <<< "$facts"
-              exit 0
-            done
-            echo "::notice::No verified prior release baseline for $APK_TAG"
-            exit 0
-          fi
-          # Other runs keep their existing baselines. Exclude this run and any newer run.
-          have_any=""; have_session=""
-          for prev in $(git ls-remote --heads origin 'explorer/run-*' | awk '{print $2}' | sed 's#refs/heads/##' | awk -F'run-' -v cur="$GITHUB_RUN_ID" '($2 + 0) < (cur + 0)' | sort -t- -k2 -n -r); do
-            if [ -n "$have_any" ] && [ -n "$have_session" ]; then break; fi
-            git fetch --depth 1 origin "$prev" 2>/dev/null || continue
-            git show FETCH_HEAD:report.json > candidate.json 2>/dev/null || continue
-            if [ -z "$have_any" ]; then cp candidate.json baseline.json; have_any=1; fi
-            if [ -z "$have_session" ] && jq -e '.session' candidate.json >/dev/null 2>&1; then mv candidate.json session-baseline.json; have_session=1; fi
-          done
-      - name: Payload reachability from runner
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -uo pipefail
-          url=https://github.com/yanniedog/AR-local/releases/download/app-payload-latest/manifest.json
-          code=$(curl -sSL -o manifest.json -w '%{http_code}' "$url") || code=000
-          bytes=$(stat -c %s manifest.json 2>/dev/null || echo 0)
-          # The rolling manifest is encrypted, so the newest dated release tag (optionally revision-suffixed) is the authority on the latest run date.
-          latest=$(gh api --paginate 'repos/yanniedog/AR-local/releases?per_page=100' --jq '.[].tag_name' \
-            | sed -nE 's/^app-payload-([0-9]{4}-[0-9]{2}-[0-9]{2})(-r[0-9]{6})?$/\1/p' | sort | tail -n 1)
-          if [ -z "$latest" ]; then echo "::error::Could not determine the latest published run date"; exit 1; fi
-          jq -n --argjson status "$code" --argjson bytes "$bytes" --arg latest "$latest" \
-            '{manifestStatus: $status, manifestBytes: $bytes, latestRunDate: $latest}' > payload-check.json
-          jq -e . payload-check.json >/dev/null
-          cat payload-check.json
-      - name: Enable KVM
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 24
+      - name: Verify ordinary isolated input, queue and exact retained source
+        run: bash mobile/scripts/native-updater-observation-run.sh admit
+      - name: Read retained candidate artifact (no build or release)
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: android-emulator-x86_64-27abcdbeff55f8d29ca9dac319c709395e916886
+          run-id: 52748657209
+          github-token: ${{ github.token }}
+          repository: yanniedog/AR-app
+          path: ${{ runner.temp }}/ar920-candidate
+      - name: Enable KVM (same ordinary hosted runner)
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
-      - name: Install ImageMagick for screenshot thumbnails
-        if: inputs.mode == 'audit' || inputs.mode == 'full' || github.event_name == 'schedule' || github.event_name == 'workflow_run'
-        continue-on-error: true
-        run: command -v convert >/dev/null 2>&1 || command -v magick >/dev/null 2>&1 || (sudo apt-get update -qq && sudo apt-get install -y -qq imagemagick)
-      - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
+      - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd
         with:
-          packages: platform-tools
-      - name: Prepare the Explorer emulator image
+          packages: platform-tools build-tools;35.0.0
+      - name: Prepare exact ordinary Android 34 emulator image
         run: node mobile/scripts/prepare-android-sdk.mjs upgrade
-      - name: Run on emulator
-        uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+      - name: Recheck exclusive repository queue
+        run: bash mobile/scripts/native-updater-observation-run.sh queue
+      - name: Run one detection-only observation on ordinary emulator
+        uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
         with:
           api-level: 34
           target: google_apis
@@ -238,166 +96,15 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-snapshot
           disable-animations: true
           emulator-boot-timeout: 900
-          script: bash mobile/tools/app-explorer/ci-run.sh
-      - name: Write run facts
+          script: bash mobile/scripts/native-updater-observation-run.sh native
+      - name: Preserve only redacted diagnostic receipts
         if: always()
-        env:
-          TAG_RESOLVED: ${{ steps.apk.outputs.tag }}
-        run: |
-          set -euo pipefail
-          test -f explorer-out/report.json || { echo 'No report produced'; exit 1; }
-          cat explorer-out/report.md >> "$GITHUB_STEP_SUMMARY"
-          printf '{"runId":%s,"tag":"%s","event":"%s","mode":"%s"}\n' "$GITHUB_RUN_ID" "$TAG_RESOLVED" "$GITHUB_EVENT_NAME" "$MODE" > explorer-out/run.json
-      - name: Upload results
-        if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: explorer-out
-          path: explorer-out/
+          name: updater-native-920-redacted-${{ github.run_id }}
+          path: |
+            explorer-out/updater-native/run-${{ github.run_id }}-1/admission.json
+            explorer-out/updater-native/run-${{ github.run_id }}-1/event-format.json
+            explorer-out/updater-native/run-${{ github.run_id }}-1/evidence.json
           retention-days: 3
           if-no-files-found: error
-
-  # Advisory in merge policy (scripts/lib/pr-auto-merge-policy.mjs): live data findings
-  # stay red here, while evidence-matching code and test breakage fails the explore job.
-  rate-evidence:
-    needs: explore
-    if: >-
-      always() && needs.explore.result != 'skipped' && needs.explore.result != 'cancelled' &&
-      (github.event_name == 'pull_request' || github.event_name == 'schedule' ||
-       github.event_name == 'workflow_run' || contains(fromJSON('["session","full","audit"]'), inputs.mode))
-    runs-on: ubuntu-latest
-    timeout-minutes: 3
-    steps:
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: explorer-out
-          path: explorer-out
-      - name: Check rate findings and evidence coverage
-        run: |
-          jq '{outcome, error, rowStates, movementStates, bankProductStates, bankRowStates}' explorer-out/rate-evidence.json
-          jq -e '.outcome == "sample_matched"' explorer-out/rate-evidence.json
-
-  # Publishes results as data only: no repository code is checked out or run here.
-  publish:
-    needs: explore
-    outputs:
-      archive_sha: ${{ steps.archive.outputs.sha }}
-    if: always() && needs.explore.result != 'skipped' && needs.explore.result != 'cancelled'
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    permissions:
-      contents: write
-      pull-requests: write
-      issues: write
-    steps:
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: explorer-out
-          path: explorer-out
-      - name: Push results branch and prune old ones
-        id: archive
-        env:
-          GH_TOKEN: ${{ github.token }}
-          AUTO_NONCE: ${{ inputs.nonce }}
-          AUTO_ACTOR: ${{ github.actor }}
-          AUTO_MODE: ${{ inputs.mode }}
-          AUTO_KIND: ${{ inputs.audit }}
-          EXPLORE_RESULT: ${{ needs.explore.result }}
-        run: |
-          set -euo pipefail
-          remote="https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
-          branch="explorer/run-$GITHUB_RUN_ID"
-          cd explorer-out
-          git init -q -b "$branch"
-          git config user.name github-actions
-          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
-          git add -A
-          if [ "$GITHUB_RUN_ATTEMPT" -gt 1 ] && git ls-remote --exit-code "$remote" "refs/heads/$branch" >/dev/null; then
-            git fetch --depth 1 "$remote" "refs/heads/$branch"
-            git reset --soft FETCH_HEAD
-          fi
-          git commit --allow-empty -qm "app-explorer run $GITHUB_RUN_ID attempt $GITHUB_RUN_ATTEMPT"
-          git push -q "$remote" "HEAD:refs/heads/$branch"
-          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
-          echo "Results: branch $branch"
-          tag=$(node -e 'try{console.log(require("./run.json").tag||"")}catch{console.log("")}')
-          # The marker records verified collection for this APK. Check failures are findings
-          # to investigate; only a collection failure should trigger a scheduled retry.
-          # Recognise the dispatcher by the bot actor plus full/live mode, never by nonce alone.
-          finished=$(node -e 'try{const a=require("./audit.json");console.log(a.url&&!a.outcome&&!a.logError&&a.completion?.collectionComplete===true?"yes":"no")}catch{console.log("no")}')
-          auto=no
-          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ] && [ "$AUTO_NONCE" = auto ] && [ "$AUTO_ACTOR" = 'github-actions[bot]' ] && [ "$AUTO_MODE" = full ] && [ "$AUTO_KIND" = live ]; then auto=yes; fi
-          if { [ "$GITHUB_EVENT_NAME" = schedule ] || [ "$GITHUB_EVENT_NAME" = workflow_run ] || [ "$auto" = yes ]; } && [ "$EXPLORE_RESULT" = success ] && [ "$finished" = yes ] && [ -n "$tag" ]; then
-            marker="refs/heads/explorer/tested/$tag"
-            if ! git push -q "$remote" "HEAD:$marker"; then
-              # A concurrent audit can publish the marker first. Keep its marker and post this report.
-              git ls-remote --exit-code "$remote" "$marker" >/dev/null
-              echo "Audit marker already exists for $tag"
-            fi
-          fi
-          # An old run ID can have a fresh archive. Leave at least one day
-          # for both verdict jobs and retain the branch on lookup failure.
-          # A rerun can advance an old branch while the pruning loop runs.
-          # Check the server-advertised tip before sending the deletion.
-          hooks=$(mktemp -d)
-          cat > "$hooks/pre-push" <<'CHECK'
-          #!/bin/sh
-          read -r local_ref local_sha remote_ref remote_sha &&
-            [ "$remote_ref" = "$PRUNE_REF" ] && [ "$remote_sha" = "$PRUNE_SHA" ]
-          CHECK
-          chmod +x "$hooks/pre-push"
-          cutoff=$(( $(date -u +%s) - 86400 ))
-          git ls-remote --heads "$remote" 'explorer/run-*' | awk '{print $2, $1}' | sed 's#refs/heads/##' \
-            | sort -t- -k2,2n | head -n -20 | while read -r b oid; do
-                [[ "$b" =~ ^explorer/run-[0-9]+$ && "$b" != "$branch" ]] || continue
-                created=$(gh api "repos/$GITHUB_REPOSITORY/git/commits/$oid" --jq '.committer.date') || continue
-                [[ -n "$created" && "$created" != null ]] || continue
-                stamp=$(date -u -d "$created" +%s) || continue
-                [ "$stamp" -lt "$cutoff" ] || continue
-                PRUNE_REF="refs/heads/$b" PRUNE_SHA="$oid" \
-                  git -c core.hooksPath="$hooks" push -q "$remote" --delete "$b" || true
-              done
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        if: always()
-        with:
-          sparse-checkout: mobile/tools/app-explorer
-          path: tools-src
-      - name: Post audit outcome to GitHub
-        if: always()
-        env:
-          GH_TOKEN: ${{ github.token }}
-          NOTIFY_PR: ${{ inputs.notify_pr }}
-        run: |
-          set -euo pipefail
-          node tools-src/mobile/tools/app-explorer/post-summary.mjs explorer-out "$GITHUB_RUN_ID" > summary.md
-          issue=$(gh api "repos/${GITHUB_REPOSITORY}/issues?state=open&labels=app-explorer&per_page=1" -q '.[0].number // empty')
-          if [ -z "$issue" ]; then
-            gh api -X POST "repos/${GITHUB_REPOSITORY}/labels" -f name=app-explorer -f color=ededed >/dev/null 2>&1 || true
-            issue=$(gh api -X POST "repos/${GITHUB_REPOSITORY}/issues" -f title='app-explorer results' -f body='One comment per explorer run: audit outcome, log URL, failures, crash excerpt.' -f 'labels[]=app-explorer' -q .number)
-          fi
-          report_id=$(gh api -X POST "repos/${GITHUB_REPOSITORY}/issues/${issue}/comments" -F body=@summary.md -q .id)
-          if [ -n "$NOTIFY_PR" ]; then
-            gh api -X POST "repos/${GITHUB_REPOSITORY}/issues/${NOTIFY_PR}/comments" -F body=@summary.md >/dev/null
-          fi
-          if ! node tools-src/mobile/tools/app-explorer/hide-outdated.mjs "$GITHUB_REPOSITORY" "$issue" "" "$report_id"; then
-            echo '::warning::Explorer report posted. Archival will retry on the scheduled sweep.'
-          fi
-
-  released-session-verdict:
-    needs: publish
-    if: >-
-      always() && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' &&
-      !cancelled() && needs.publish.outputs.archive_sha != '' && contains(fromJSON('["session","full","audit"]'), inputs.mode)
-    runs-on: ubuntu-latest
-    timeout-minutes: 3
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - name: Verify archived session against the current released APK
-        env:
-          EXPLORER_PUBLISHED_RUN: 'true'
-          EXPLORER_ARCHIVE_SHA: ${{ needs.publish.outputs.archive_sha }}
-        run: node mobile/tools/app-explorer/release-session-verdict.mjs >> "$GITHUB_STEP_SUMMARY"
