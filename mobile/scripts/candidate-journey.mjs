@@ -118,7 +118,7 @@ export const journey = [
   // single gesture on that clipped scope, never past the history marker.
   { name: 'Pinned TD detail bank behaviour', nudgeDownFromVisible: {
       anchor: { desc: 'Show Recorded criteria', cls: 'Button', clickable: true, enabled: true, minHeightPx: 48, pkg },
-      target: { label: 'Term deposits · Advertised rates · All published rates · Eligibility unverified · New accounts / Rollovers' }, stopAt: { label: 'Published product history' }, continueClippedTarget: true,
+      target: { label: 'Term deposits · Advertised rates · All published rates · Eligibility unverified · New accounts / Rollovers' }, stopAt: { label: 'Published product history' }, continueClippedTarget: true, continueClippedRbaAfterScope: true,
     }, scrollFraction: 0.3,
     then: [{ label: 'Term deposits · Advertised rates · All published rates · Eligibility unverified · New accounts / Rollovers' }, { label: 'Bank behaviour' }, 'RBA rises', 'Insufficient history'], thenTimeoutMs: 10000 },
   { name: 'Return Market after profile', open: '/market', then: [{ label: 'Bank response' }, { label: 'Bank rates' }] },
