@@ -14,6 +14,8 @@ import { AppText, Button, Card } from '../ui';
 
 type Props = {
   provider: string | null;
+  comparisonProviders: readonly string[];
+  saved: ReadonlySet<string>;
   section: SectionKey;
   direction: BehaviourDirection;
   rows: readonly BankBehaviour[];
@@ -24,7 +26,7 @@ type Props = {
   status: 'loading' | 'ready' | 'unavailable' | 'requirements';
 };
 
-export function FocusedBankBehaviourLane({provider,section,direction,rows,observed,providerCount,sharedBpsMax,verifiedDecisionBps,status}: Props) {
+export function FocusedBankBehaviourLane({provider,comparisonProviders,saved,section,direction,rows,observed,providerCount,sharedBpsMax,verifiedDecisionBps,status}: Props) {
   const theme = useTheme();
   const [width,setWidth] = useState(0);
   const [eventKey,setEventKey] = useState<string|null>(null);
@@ -43,8 +45,13 @@ export function FocusedBankBehaviourLane({provider,section,direction,rows,observ
   const amount = row ? customerBehaviourAmount(section,direction,row.percent) : null;
   const responseHorizon=row?.observedThrough?Math.max(0,Math.min(28,Math.round((Date.parse(row.observedThrough)-Date.parse(row.latestDecision))/86400000))):28;
   const chosenIndex=selected?events.findIndex(e=>e.key===selected.key):-1;
-  const cohort=observed?.events??[];
-  const showCohort=status==='ready' && provider===null && !!observed && cohort.length>0;
+  const showComparison=status==='ready' && provider===null && comparisonProviders.length>0;
+  // Latest verified daily event, not cumulative or complete RBA response.
+  const latestByBank=useMemo(()=>{
+    const m=new Map<string,NonNullable<ObservedBehaviourWindow>['events'][number]>();
+    for(const e of observed?.events??[]){const prev=m.get(e.provider);if(!prev||e.days>prev.days)m.set(e.provider,e);}
+    return m;
+  },[observed]);
   const ratePp=(bps:number)=>uiJoin(bps>0?'+':'',uiNumber(bps/100,Number.isInteger(bps)?2:3),' ','pp');
   const customerToneLabel=(benefit:number)=>uiLabel(benefit>0?'Better':benefit<0?'Worse':'Zero net');
   return <Card variant="outlined" style={{gap:4,paddingVertical:6}}>
@@ -52,28 +59,43 @@ export function FocusedBankBehaviourLane({provider,section,direction,rows,observ
       <AppText testID={'bank-behaviour-panel-heading:'+direction} variant="h3" weight="700" accessibilityRole="header">{heading}</AppText>
       {!row && observed?<AppText variant="tiny" color={helpful?'success':'danger'}>{uiJoin(uiDate(observed.decision),verifiedDecisionBps!==null && Number.isFinite(verifiedDecisionBps)?uiJoin(' · ',ratePp(verifiedDecisionBps)):null)}</AppText>:<AppText variant="tiny" weight="600" color={helpful?'success':'danger'}>{uiLabel(helpful?'Usually favourable':'Usually adverse')}</AppText>}
     </View>
-    {!valid ? <><AppText testID={'bank-behaviour-panel-evidence:'+direction} variant="small" color="textMuted">{status==='ready' && comparableCount>0 && !showCohort ? uiJoin('Coverage',' ',uiCount(comparableCount),' / ',uiCount(providerCount),' ','Lenders') : status==='ready' && observed ? uiJoin('Observed moves',' · ',uiCount(observed.providers),' / ',uiCount(providerCount),' ','Lenders',' · ','Incomplete · not pass-through') : uiLabel(status==='loading'?'Loading':status==='requirements'?'Saved match unverified':status==='ready'?'Insufficient history':'Observations unavailable')}</AppText>
-      {showCohort && observed ? <View testID={width>=160?'bank-behaviour-cohort-plot:'+direction:undefined} collapsable={false}
-        onLayout={e=>setWidth(e.nativeEvent.layout.width)} accessible accessibilityRole="image"
-        accessibilityLabel={uiJoin(heading,' · ','Recorded events',' ',uiCount(cohort.length),' · ','Days after decision',' · ',uiLabel('Positive'),' ',uiLabel(section==='Mortgage'?'Worse':'Better'),' / ',uiLabel('Negative'),' ',uiLabel(section==='Mortgage'?'Better':'Worse'))}
-        style={{height:108,width:'100%'}}>
-        {width>=160?<Svg width={width} height={108} {...DECORATIVE_SVG_ACCESSIBILITY_PROPS}>
-          <Rect x={left} y={top} width={right-left} height={mid-top} fill={theme.colors[section==='Mortgage'?'danger':'success']} opacity={0.08} pointerEvents="none"/>
-          <Rect x={left} y={mid} width={right-left} height={bottom-mid} fill={theme.colors[section==='Mortgage'?'success':'danger']} opacity={0.08} pointerEvents="none"/>
-          <Rect x={x(observed.days)} y={top} width={Math.max(0,right-x(observed.days))} height={bottom-top} fill={theme.colors.card} opacity={0.92} pointerEvents="none"/>
-          <Line x1={left} x2={x(observed.days)} y1={mid} y2={mid} stroke={theme.colors.textFaint}/>
-          <Line x1={x(observed.days)} x2={right} y1={mid} y2={mid} stroke={theme.colors.border} strokeDasharray="3 3"/>
-          {cohort.map(event=><Circle key={event.key} cx={x(event.days)} cy={y(event.avg_bps)} r={3} fill={theme.colors.textMuted} opacity={0.55} pointerEvents="none"/>)}
-          <ChartText x={right-2} y={top+8} fill={theme.colors.textMuted} fontSize={9} textAnchor="end">{uiLabel(section==='Mortgage'?'Worse':'Better')}</ChartText>
-          <ChartText x={right-2} y={bottom-2} fill={theme.colors.textMuted} fontSize={9} textAnchor="end">{uiLabel(section==='Mortgage'?'Better':'Worse')}</ChartText>
-          <ChartText x={left} y={104} fill={theme.colors.textMuted} fontSize={10}>{uiJoin(uiCount(0),' ','days')}</ChartText>
-          <ChartText x={right} y={104} fill={theme.colors.textMuted} fontSize={10} textAnchor="end">{uiJoin(uiCount(28),' ','days')}</ChartText>
-          <ChartText x={2} y={top+6} fill={theme.colors.textMuted} fontSize={9}>{ratePp(sharedBpsMax)}</ChartText>
-          <ChartText x={2} y={mid+3} fill={theme.colors.textMuted} fontSize={9}>{uiNumber(0)}</ChartText>
-          <ChartText x={2} y={bottom} fill={theme.colors.textMuted} fontSize={9}>{ratePp(-sharedBpsMax)}</ChartText>
-        </Svg>:null}
+    {!valid ? <>
+      <AppText testID={'bank-behaviour-panel-evidence:'+direction} variant="small" color="textMuted">{status==='ready' && observed ? uiJoin('Observed moves',' · ',uiCount(observed.providers),' / ',uiCount(providerCount),' ','Lenders',' · ','Incomplete · not pass-through') : status==='ready' && comparableCount>0 ? uiJoin('Coverage',' ',uiCount(comparableCount),' / ',uiCount(providerCount),' ','Lenders') : uiLabel(status==='loading'?'Loading':status==='requirements'?'Saved match unverified':status==='ready'?'Insufficient history':'Observations unavailable')}</AppText>
+      {showComparison?<View testID={'bank-behaviour-named-comparison:'+direction} collapsable={false} style={{gap:5}}>
+        {observed?.events.length?<AppText variant="tiny" color="textMuted">{uiJoin('Latest recorded daily move',' · ','Days after decision')}</AppText>:null}
+        {comparisonProviders.map((bank,index)=>{
+          const e=latestByBank.get(bank);
+          const value=e?uiJoin(ratePp(e.avg_bps),' · ',uiCount(e.days),' ','days'):uiLabel(observed?'No latest event':'Not observed');
+          const facts=e?uiJoin(customerToneLabel(e.benefit),' · ',uiCount(e.moved),' / ',uiCount(e.total),' ','Products'):null;
+          const complete=rows.find(r=>r.provider===bank&&comparableBehaviourCoverage(r));
+          const completeAmount=complete?customerBehaviourAmount(section,direction,complete.percent):null;
+          // Separate percentage-of-RBA evidence, never on the daily pp scale.
+          const comparable=complete&&completeAmount!==null?uiJoin(complete.observedThrough?'Passed on so far':'Median pass-through',' · ',
+            uiChartPercent(complete.percent),' ','of RBA move',' · ',customerToneLabel(completeAmount),' · ',
+            complete.days===null||complete.percent<=0?uiLabel('Timing unknown'):uiJoin(uiNumber(complete.days,1),' ','days'),' · ',
+            complete.observedThrough?uiJoin('Through',' ',uiDate(complete.observedThrough)):
+              complete.decisionDates.length===1?uiDate(complete.latestDecision):uiJoin(uiCount(complete.decisionDates.length),' ','Decisions')):null;
+          const named=uiProviderName({provider:bank});
+          const bar=e?Math.min(50,Math.abs(e.avg_bps)/Math.max(1,sharedBpsMax)*50):0;
+          return <View key={bank} collapsable={false} accessible accessibilityRole="image"
+            testID={'bank-behaviour-compare-row:'+direction+':'+index}
+            accessibilityLabel={uiJoin(named,saved.has(bank)?uiJoin(' · ','Saved'):null,' · ',value,facts?uiJoin(' · ',facts):null,comparable?uiJoin(' · ',comparable):null)}
+            style={{gap:2,paddingBottom:3,borderBottomWidth:1,borderColor:theme.colors.border}}>
+            <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:4}}>
+              <AppText variant="small" weight="600" style={{flex:1}} numberOfLines={2}>{uiJoin(named,saved.has(bank)?uiJoin(' · ','Saved'):null)}</AppText>
+              <AppText variant="small" weight="700" color={e?tone(e.benefit):'textMuted'}>{value}</AppText>
+            </View>
+            {e?<><Svg width="100%" height={8} viewBox="0 0 100 8" preserveAspectRatio="none" {...DECORATIVE_SVG_ACCESSIBILITY_PROPS}>
+              <Rect x={0} y={2} width={100} height={4} fill={theme.colors.border}/>
+              <Line x1={50} x2={50} y1={0} y2={8} stroke={theme.colors.textFaint} strokeWidth={0.5}/>
+              {e.avg_bps===0?<Circle cx={50} cy={4} r={2} fill={theme.colors.textFaint}/>:
+                <Rect x={e.avg_bps<0?50-bar:50} y={1} width={bar} height={6} fill={theme.colors[tone(e.benefit)]}/>}
+            </Svg><AppText variant="tiny" color="textMuted">{facts}</AppText></>:null}
+            {comparable&&completeAmount!==null?<AppText variant="tiny" color={tone(completeAmount)}>{comparable}</AppText>:null}
+          </View>;
+        })}
       </View>:null}
-      {showCohort?<AppText variant="tiny" color="textMuted" style={{textAlign:'center'}}>{uiLabel('Days after decision')}</AppText>:null}</>
+    </>
       : row && amount !== null ?
         <View collapsable={false} style={{gap:4}}>
           <View style={{flexDirection:'row',justifyContent:'space-between',alignItems:'center'}}>
@@ -114,7 +136,7 @@ export function FocusedBankBehaviourLane({provider,section,direction,rows,observ
               <Rect x={x(observed.days)} y={top} width={Math.max(0,right-x(observed.days))} height={bottom-top} fill={theme.colors.card} opacity={0.92} pointerEvents="none"/>
               <Line x1={left} x2={x(observed.days)} y1={mid} y2={mid} stroke={theme.colors.textFaint}/>
               <Line x1={x(observed.days)} x2={right} y1={mid} y2={mid} stroke={theme.colors.border} strokeDasharray="3 3"/>
-              {cohort.filter(event=>event.provider!==provider).map(event=><Circle key={event.key} cx={x(event.days)} cy={y(event.avg_bps)} r={2} fill={theme.colors.textMuted} opacity={0.17} pointerEvents="none"/>)}
+              {/* Focused plot contains only the named bank's own observed events. */}
               {events.map(event=><React.Fragment key={event.key}>
                 <Line x1={x(event.days)} x2={x(event.days)} y1={mid} y2={y(event.avg_bps)} stroke={theme.colors[tone(event.benefit)]} strokeWidth={event.key===selected.key?3:1} pointerEvents="none"/>
                 <Circle cx={x(event.days)} cy={y(event.avg_bps)} r={event.key===selected.key?5:3} fill={theme.colors[tone(event.benefit)]} pointerEvents="none"/>

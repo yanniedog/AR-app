@@ -14,15 +14,27 @@ const marketHome = [{ label: 'Bank response' }, { label: 'Bank rates' }, { label
 export const journey = [
   // Cold start is Market (N5); navigate to Rates before offer evidence.
   { name: 'Market home', launch: true, then: marketHome, thenTimeoutMs: 30000 },
-  // Before any offer is saved, the retained actual Nov 28 edition must draw its
-  // nonempty unselected observed cohort, rather than implicitly recommend a bank.
+  // Actual pinned Nov 28 default: named same-roster banks without a saved rate.
   { name: 'Default bank behaviour', tap: { label: 'Bank behaviour', clickable: true },
     then: [{ label: 'Home loans', selected: true }, { id: 'bank-behaviour-bank-picker', label: 'Choose bank', clickable: true },
-      { id: 'bank-behaviour-panel-heading:hike', label: 'RBA rises' }, { id: 'bank-behaviour-panel-heading:cut', label: 'RBA cuts' },
-      { id: 'bank-behaviour-cohort-plot:hike', contains: 'Recorded events', minHeightPx: 180 },
+      { id: 'bank-behaviour-panel-heading:hike', label: 'RBA rises' },
+      { id: 'bank-behaviour-compare-row:hike:0', contains: 'pp', minHeightPx: 40 },
+      { id: 'bank-behaviour-compare-row:hike:1', contains: 'days', minHeightPx: 40 },
+      { id: 'bank-behaviour-compare-row:hike:2', contains: 'days', minHeightPx: 40 },
       { id: 'bank-behaviour-panel-evidence:hike', contains: 'Incomplete · not pass-through' }],
     gone: [{ id: 'bank-behaviour-observed-selected:hike' }, { id: 'bank-behaviour-observed-amount:hike' },
-      { id: 'bank-behaviour-observed-selected:cut' }, { id: 'bank-behaviour-observed-amount:cut' }], thenTimeoutMs: 10000 },
+      { id: 'bank-behaviour-cohort-plot:hike' }], thenTimeoutMs: 10000 },
+  { name: 'Show more named banks', tap: { id: 'bank-behaviour-more-banks', label: 'Show more', clickable: true },
+    then: [{ id: 'bank-behaviour-more-banks', label: 'Show less' }, { id: 'bank-behaviour-compare-row:hike:3', contains: 'days', minHeightPx: 40 }] },
+  { name: 'Restore compact named banks', tap: { id: 'bank-behaviour-more-banks', label: 'Show less', clickable: true },
+    then: [{ id: 'bank-behaviour-more-banks', label: 'Show more' }, { id: 'bank-behaviour-compare-row:hike:2', contains: 'days' }],
+    gone: [{ id: 'bank-behaviour-compare-row:hike:3' }] },
+  { name: 'Default cut evidence', scroll: 'down', scrollFraction: 0.3,
+    then: [{ id: 'bank-behaviour-panel-heading:cut', label: 'RBA cuts' },
+      { id: 'bank-behaviour-compare-row:cut:0', contains: 'No latest event', minHeightPx: 32 },
+      { id: 'bank-behaviour-compare-row:cut:1', contains: 'No latest event', minHeightPx: 32 },
+      { id: 'bank-behaviour-compare-row:cut:2', contains: 'No latest event', minHeightPx: 32 }],
+    gone: [{ id: 'bank-behaviour-cohort-plot:cut' }], thenTimeoutMs: 10000 },
   { name: 'Return from default bank behaviour', back: true, then: marketHome },
   { name: 'Rates', tap: { label: 'Rates', clickable: true }, then: [rates, { label: 'Home loans', selected: true }, card], thenTimeoutMs: 30000 },
   { name: 'Offer', tap: card, then: [{ label: 'Save', clickable: true }, 'Calculate'] },
@@ -41,7 +53,7 @@ export const journey = [
   // are visible, but cannot qualify complete RBA response comparisons.
   { name: 'Bank behaviour', tap: { label: 'Bank behaviour', clickable: true },
     then: [{ label: 'Home loans', selected: true }, { id: 'bank-behaviour-bank-picker', clickable: true }, { contains: 'Advertised rates · Eligibility unverified' },
-      { id: 'bank-behaviour-panel-heading:hike', label: 'RBA rises' }, { id: 'bank-behaviour-panel-heading:cut', label: 'RBA cuts' }],
+      { id: 'bank-behaviour-panel-heading:hike', label: 'RBA rises' }, { id: 'bank-behaviour-compare-row:hike:0', contains: 'Saved' }],
     gone: ['Fastest first', 'Slowest first', 'Matching products'], thenTimeoutMs: 10000 },
   { name: 'Choose a bank', tap: { id: 'bank-behaviour-bank-picker', clickable: true }, then: { id: 'bank-picker-list' } },
   { name: 'Focus Bank First', tap: { id: 'bank-behaviour-picker-option:Bank%20First', clickable: true }, scroll: true, scrollFraction: 0.3,
@@ -53,6 +65,9 @@ export const journey = [
   { name: 'Bank First direct recorded move', tap: { id: 'bank-behaviour-event:hike:Bank%20First:2026-11-25', clickable: true }, scroll: true, scrollFraction: 0.3,
     then: [{ id: 'bank-behaviour-observed-selected:hike', label: 'Bank First' }, { id: 'bank-behaviour-observed-facts:hike' }, { id: 'bank-behaviour-observed-amount:hike', label: '+0.25 pp' }, { contains: 'Worse · 57 / 137' }],
     gone: 'Passed on so far' },
+  { name: 'Return to named comparison', tap: { id: 'bank-behaviour-compare-banks', clickable: true },
+    then: [{ id: 'bank-behaviour-compare-row:hike:0', contains: 'Saved' }, { id: 'bank-behaviour-bank-picker', label: 'Choose bank' }],
+    gone: [{ id: 'bank-behaviour-observed-selected:hike' }] },
   { name: 'Choose another bank', tap: { id: 'bank-behaviour-bank-picker', clickable: true }, then: { id: 'bank-picker-list' } },
   { name: 'Focus Border Bank', tap: { id: 'bank-behaviour-picker-option:Border%20Bank', clickable: true }, scroll: true, scrollFraction: 0.3,
     then: [{ id: 'bank-behaviour-observed-selected:hike', label: 'Border Bank' }, { id: 'bank-behaviour-event-previous:hike', clickable: true }] },
@@ -89,7 +104,8 @@ export const journey = [
     gone: [{ id: 'bank-behaviour-plot:hike' }, { id: 'bank-behaviour-plot:cut' }, { id: 'bank-behaviour-observed-plot:hike' }, { id: 'bank-behaviour-observed-plot:cut' },
       { id: 'bank-behaviour-bank-picker' }, { id: 'bank-behaviour-observed-amount:hike' }, { id: 'bank-behaviour-observed-amount:cut' },
       { id: 'bank-behaviour-observed-selected:hike' }, { id: 'bank-behaviour-observed-selected:cut' },
-      { id: 'bank-behaviour-cohort-plot:hike' }, { id: 'bank-behaviour-cohort-plot:cut' }], thenTimeoutMs: 10000 },
+      { id: 'bank-behaviour-cohort-plot:hike' }, { id: 'bank-behaviour-cohort-plot:cut' },
+      { id: 'bank-behaviour-compare-row:hike:0' }, { id: 'bank-behaviour-compare-row:cut:0' }], thenTimeoutMs: 10000 },
   { name: 'Restore profile', open: '/profile', then: 'Saved requirements' },
   { name: 'Clear test requirement', tap: { contains: 'Clear all saved requirements', clickable: true }, scroll: true,
     gone: { contains: 'Clear all saved requirements' } },
@@ -167,6 +183,14 @@ export function evaluate(report, nodesFor) {
     const actual = report.journeyCoverage?.[group];
     if (!actual || actual.passed !== expectedCount || actual.failed !== 0 || actual.blocked !== 0) return failed('Incomplete genuine journey group: '+group);
   }
+  // Verify names and ordering in actual native captures of both lanes.
+  const comparisonNames=(name,direction)=>[0,1,2].map(index=>{
+    const ns=nodesFor(byName.get(name)).filter(visible).filter(n=>n.id==='bank-behaviour-compare-row:'+direction+':'+index);
+    return ns.length===1?(ns[0].desc||ns[0].text||'').split(' · ')[0]:null;
+  });
+  const rising=comparisonNames('Default bank behaviour','hike');
+  const cutting=comparisonNames('Default cut evidence','cut');
+  if(rising.some(n=>!n)||new Set(rising).size!==3||rising.some((n,i)=>n!==cutting[i]))return failed('Named default compared banks differ between rise and cut evidence');
   const day = fixture.core.run_date;
   const expectedDate = new Intl.DateTimeFormat('en-AU', {
     timeZone: 'UTC', day: 'numeric', month: 'short', year: 'numeric',
