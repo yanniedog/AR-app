@@ -55,7 +55,7 @@ export function FocusedBankBehaviourLane({provider,section,direction,rows,observ
     {!valid ? <><AppText testID={'bank-behaviour-panel-evidence:'+direction} variant="small" color="textMuted">{status==='ready' && comparableCount>0 && !showCohort ? uiJoin('Coverage',' ',uiCount(comparableCount),' / ',uiCount(providerCount),' ','Lenders') : status==='ready' && observed ? uiJoin('Observed moves',' · ',uiCount(observed.providers),' / ',uiCount(providerCount),' ','Lenders',' · ','Incomplete · not pass-through') : uiLabel(status==='loading'?'Loading':status==='requirements'?'Saved match unverified':status==='ready'?'Insufficient history':'Observations unavailable')}</AppText>
       {showCohort && observed ? <View testID={width>=160?'bank-behaviour-cohort-plot:'+direction:undefined} collapsable={false}
         onLayout={e=>setWidth(e.nativeEvent.layout.width)} accessible accessibilityRole="image"
-        accessibilityLabel={uiJoin(heading,' · ','Recorded events',' ',uiCount(cohort.length),' · ','Days after decision',' · ',uiLabel(section==='Mortgage'?'Worse':'Better'),' ↑ · ',uiLabel(section==='Mortgage'?'Better':'Worse'),' ↓')}
+        accessibilityLabel={uiJoin(heading,' · ','Recorded events',' ',uiCount(cohort.length),' · ','Days after decision',' · ',uiLabel('Positive'),' ',uiLabel(section==='Mortgage'?'Worse':'Better'),' / ',uiLabel('Negative'),' ',uiLabel(section==='Mortgage'?'Better':'Worse'))}
         style={{height:108,width:'100%'}}>
         {width>=160?<Svg width={width} height={108} {...DECORATIVE_SVG_ACCESSIBILITY_PROPS}>
           <Rect x={left} y={top} width={right-left} height={mid-top} fill={theme.colors[section==='Mortgage'?'danger':'success']} opacity={0.08} pointerEvents="none"/>
