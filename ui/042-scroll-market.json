@@ -1,0 +1,527 @@
+[
+ {
+  "label": "Market",
+  "at": [
+   360,
+   149
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   672,
+   149
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   803
+  ]
+ },
+ {
+  "label": "Show Customer benefit",
+  "flags": "tap",
+  "at": [
+   360,
+   176
+  ]
+ },
+ {
+  "label": "Customer benefit",
+  "at": [
+   328,
+   156
+  ]
+ },
+ {
+  "label": "Recent movements",
+  "at": [
+   269,
+   246
+  ]
+ },
+ {
+  "label": "1 Jan 2027",
+  "at": [
+   269,
+   302
+  ]
+ },
+ {
+  "label": "Share",
+  "id": "market-changes-share",
+  "flags": "tap",
+  "at": [
+   605,
+   270
+  ]
+ },
+ {
+  "label": "Share",
+  "at": [
+   631,
+   271
+  ]
+ },
+ {
+  "label": "Last 7 days · Unavailable · Partial",
+  "id": "market-pulse",
+  "at": [
+   360,
+   358
+  ]
+ },
+ {
+  "label": "Daily movements · 26 Dec 2026 – 1 Jan 2027",
+  "at": [
+   360,
+   438
+  ]
+ },
+ {
+  "label": "Daily movements",
+  "at": [
+   164,
+   438
+  ]
+ },
+ {
+  "label": "26 Dec 2026 – 1 Jan 2027",
+  "at": [
+   499,
+   438
+  ]
+ },
+ {
+  "label": "Distinct banks · Unavailable",
+  "at": [
+   360,
+   498
+  ]
+ },
+ {
+  "label": "Distinct banks",
+  "at": [
+   144,
+   498
+  ]
+ },
+ {
+  "label": "Unavailable",
+  "at": [
+   570,
+   498
+  ]
+ },
+ {
+  "label": "5 Dec 2026 – 11 Dec 2026 · Distinct banks · 1 · Partial",
+  "id": "movement-week-0",
+  "flags": "tap",
+  "at": [
+   129,
+   608
+  ]
+ },
+ {
+  "label": "5 Dec",
+  "at": [
+   129,
+   572
+  ]
+ },
+ {
+  "label": "1+",
+  "at": [
+   129,
+   644
+  ]
+ },
+ {
+  "label": "12 Dec 2026 – 18 Dec 2026 · Distinct banks · 1 · Partial",
+  "id": "movement-week-1",
+  "flags": "tap",
+  "at": [
+   283,
+   608
+  ]
+ },
+ {
+  "label": "12 Dec",
+  "at": [
+   284,
+   572
+  ]
+ },
+ {
+  "label": "1+",
+  "at": [
+   284,
+   644
+  ]
+ },
+ {
+  "label": "19 Dec 2026 – 25 Dec 2026 · Distinct banks · 1 · Partial",
+  "id": "movement-week-2",
+  "flags": "tap",
+  "at": [
+   438,
+   608
+  ]
+ },
+ {
+  "label": "19 Dec",
+  "at": [
+   438,
+   572
+  ]
+ },
+ {
+  "label": "1+",
+  "at": [
+   438,
+   644
+  ]
+ },
+ {
+  "label": "26 Dec 2026 – 1 Jan 2027 · Distinct banks · Unavailable",
+  "id": "movement-week-3",
+  "flags": "tap,sel",
+  "at": [
+   592,
+   608
+  ]
+ },
+ {
+  "label": "26 Dec",
+  "at": [
+   593,
+   572
+  ]
+ },
+ {
+  "label": "–",
+  "at": [
+   593,
+   644
+  ]
+ },
+ {
+  "label": "Banks with 2+ move days · Unavailable",
+  "at": [
+   360,
+   714
+  ]
+ },
+ {
+  "label": "Banks with 2+ move days",
+  "at": [
+   214,
+   714
+  ]
+ },
+ {
+  "label": "Unavailable",
+  "at": [
+   592,
+   714
+  ]
+ },
+ {
+  "label": "Full days · 0 / 7",
+  "at": [
+   360,
+   770
+  ]
+ },
+ {
+  "label": "Full days",
+  "at": [
+   111,
+   770
+  ]
+ },
+ {
+  "label": "0 / 7",
+  "at": [
+   636,
+   770
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   936
+  ]
+ },
+ {
+  "label": "26 Dec 2026 · Unavailable",
+  "flags": "tap",
+  "at": [
+   72,
+   936
+  ]
+ },
+ {
+  "label": "–",
+  "at": [
+   53,
+   910
+  ]
+ },
+ {
+  "label": "26",
+  "at": [
+   56,
+   1030
+  ]
+ },
+ {
+  "label": "27 Dec 2026 · Unavailable",
+  "flags": "tap",
+  "at": [
+   136,
+   936
+  ]
+ },
+ {
+  "label": "–",
+  "at": [
+   136,
+   910
+  ]
+ },
+ {
+  "label": "27",
+  "at": [
+   136,
+   1030
+  ]
+ },
+ {
+  "label": "28 Dec 2026 · Unavailable",
+  "flags": "tap",
+  "at": [
+   232,
+   936
+  ]
+ },
+ {
+  "label": "–",
+  "at": [
+   232,
+   910
+  ]
+ },
+ {
+  "label": "28",
+  "at": [
+   232,
+   1030
+  ]
+ },
+ {
+  "label": "29 Dec 2026 · Unavailable",
+  "flags": "tap",
+  "at": [
+   328,
+   936
+  ]
+ },
+ {
+  "label": "–",
+  "at": [
+   328,
+   910
+  ]
+ },
+ {
+  "label": "29",
+  "at": [
+   328,
+   1030
+  ]
+ },
+ {
+  "label": "30 Dec 2026 · Unavailable",
+  "flags": "tap",
+  "at": [
+   424,
+   936
+  ]
+ },
+ {
+  "label": "–",
+  "at": [
+   424,
+   910
+  ]
+ },
+ {
+  "label": "30",
+  "at": [
+   424,
+   1030
+  ]
+ },
+ {
+  "label": "31 Dec 2026 · Unavailable",
+  "flags": "tap",
+  "at": [
+   520,
+   936
+  ]
+ },
+ {
+  "label": "–",
+  "at": [
+   520,
+   910
+  ]
+ },
+ {
+  "label": "31",
+  "at": [
+   520,
+   1030
+  ]
+ },
+ {
+  "label": "1 Jan 2027 · Unavailable",
+  "flags": "tap,sel",
+  "at": [
+   616,
+   936
+  ]
+ },
+ {
+  "label": "–",
+  "at": [
+   616,
+   910
+  ]
+ },
+ {
+  "label": "1",
+  "at": [
+   616,
+   1030
+  ]
+ },
+ {
+  "label": "1 Jan 2027 · Unavailable",
+  "at": [
+   360,
+   1102
+  ]
+ },
+ {
+  "label": "Bank of China · Mixed · Home loans · Average −4.0 bps · 5/10 products · 24 Dec 2026 · Median 7.19% → 7.19%",
+  "flags": "tap",
+  "at": [
+   360,
+   1254
+  ]
+ },
+ {
+  "label": "Bank of China",
+  "at": [
+   64,
+   1214
+  ]
+ },
+ {
+  "label": "Bank of China",
+  "at": [
+   272,
+   1206
+  ]
+ },
+ {
+  "label": "Average −4.0 bps",
+  "at": [
+   564,
+   1206
+  ]
+ },
+ {
+  "label": "Mixed · Home loans · 24 Dec 2026",
+  "at": [
+   404,
+   1258
+  ]
+ },
+ {
+  "label": "5/10 products",
+  "at": [
+   209,
+   1306
+  ]
+ },
+ {
+  "label": "Median 7.19% → 7.19%",
+  "at": [
+   542,
+   1306
+  ]
+ },
+ {
+  "label": "Ubank · Decrease · Home loans · Average −6.0 bps · 2/5 products · 17 Dec 2026 · Median 6.99% → 6.90%",
+  "flags": "tap",
+  "at": [
+   360,
+   1386
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap,sel",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "sel",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]

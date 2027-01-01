@@ -1,0 +1,422 @@
+[
+ {
+  "label": "Market",
+  "at": [
+   360,
+   149
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   672,
+   149
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   803
+  ]
+ },
+ {
+  "label": "3.60%",
+  "at": [
+   102,
+   126
+  ]
+ },
+ {
+  "label": "Cash rate · Min 3.60% · Max 4.85%, 13 Aug 2025 · 3.60% → 8 Dec 2026 · +125.0 bps",
+  "id": "cash-rate-inspect",
+  "at": [
+   408,
+   126
+  ]
+ },
+ {
+  "label": "13 Aug 2025 · 3.60%",
+  "at": [
+   192,
+   152
+  ]
+ },
+ {
+  "label": "→ 8 Dec 2026 · +125.0 bps",
+  "at": [
+   234,
+   172
+  ]
+ },
+ {
+  "label": "Bank response",
+  "flags": "tap",
+  "at": [
+   192,
+   250
+  ]
+ },
+ {
+  "label": "Bank response",
+  "at": [
+   192,
+   237
+  ]
+ },
+ {
+  "label": "Bank behaviour",
+  "flags": "tap",
+  "at": [
+   528,
+   250
+  ]
+ },
+ {
+  "label": "Bank behaviour",
+  "at": [
+   528,
+   237
+  ]
+ },
+ {
+  "label": "Bank rates",
+  "flags": "tap",
+  "at": [
+   160,
+   350
+  ]
+ },
+ {
+  "label": "Bank rates",
+  "at": [
+   186,
+   351
+  ]
+ },
+ {
+  "label": "RBA",
+  "flags": "tap",
+  "at": [
+   384,
+   350
+  ]
+ },
+ {
+  "label": "RBA",
+  "at": [
+   411,
+   351
+  ]
+ },
+ {
+  "label": "Trends",
+  "flags": "tap",
+  "at": [
+   585,
+   350
+  ]
+ },
+ {
+  "label": "Trends",
+  "at": [
+   611,
+   351
+  ]
+ },
+ {
+  "label": "Home loans",
+  "flags": "tap,sel",
+  "at": [
+   139,
+   462
+  ]
+ },
+ {
+  "label": "Home loans",
+  "at": [
+   138,
+   462
+  ]
+ },
+ {
+  "label": "Savings",
+  "flags": "tap",
+  "at": [
+   360,
+   462
+  ]
+ },
+ {
+  "label": "Savings",
+  "at": [
+   359,
+   462
+  ]
+ },
+ {
+  "label": "Term deposits",
+  "flags": "tap",
+  "at": [
+   582,
+   462
+  ]
+ },
+ {
+  "label": "Term deposits",
+  "at": [
+   582,
+   462
+  ]
+ },
+ {
+  "label": "Show 30-day movers",
+  "flags": "tap",
+  "at": [
+   360,
+   623
+  ]
+ },
+ {
+  "label": "30-day movers",
+  "at": [
+   328,
+   623
+  ]
+ },
+ {
+  "label": "Show Customer benefit",
+  "flags": "tap",
+  "at": [
+   360,
+   832
+  ]
+ },
+ {
+  "label": "Customer benefit",
+  "at": [
+   328,
+   832
+  ]
+ },
+ {
+  "label": "Recent movements",
+  "at": [
+   269,
+   1004
+  ]
+ },
+ {
+  "label": "1 Jan 2027",
+  "at": [
+   269,
+   1060
+  ]
+ },
+ {
+  "label": "Share",
+  "id": "market-changes-share",
+  "flags": "tap",
+  "at": [
+   605,
+   1028
+  ]
+ },
+ {
+  "label": "Share",
+  "at": [
+   631,
+   1029
+  ]
+ },
+ {
+  "label": "Last 7 days · Unavailable · Partial",
+  "id": "market-pulse",
+  "at": [
+   360,
+   1116
+  ]
+ },
+ {
+  "label": "Daily movements · 26 Dec 2026 – 1 Jan 2027",
+  "at": [
+   360,
+   1196
+  ]
+ },
+ {
+  "label": "Daily movements",
+  "at": [
+   164,
+   1196
+  ]
+ },
+ {
+  "label": "26 Dec 2026 – 1 Jan 2027",
+  "at": [
+   499,
+   1196
+  ]
+ },
+ {
+  "label": "Distinct banks · Unavailable",
+  "at": [
+   360,
+   1256
+  ]
+ },
+ {
+  "label": "Distinct banks",
+  "at": [
+   144,
+   1256
+  ]
+ },
+ {
+  "label": "Unavailable",
+  "at": [
+   570,
+   1256
+  ]
+ },
+ {
+  "label": "5 Dec 2026 – 11 Dec 2026 · Distinct banks · 1 · Partial",
+  "id": "movement-week-0",
+  "flags": "tap",
+  "at": [
+   129,
+   1344
+  ]
+ },
+ {
+  "label": "5 Dec",
+  "at": [
+   129,
+   1330
+  ]
+ },
+ {
+  "label": "1+",
+  "at": [
+   129,
+   1387
+  ]
+ },
+ {
+  "label": "12 Dec 2026 – 18 Dec 2026 · Distinct banks · 1 · Partial",
+  "id": "movement-week-1",
+  "flags": "tap",
+  "at": [
+   283,
+   1344
+  ]
+ },
+ {
+  "label": "12 Dec",
+  "at": [
+   284,
+   1330
+  ]
+ },
+ {
+  "label": "1+",
+  "at": [
+   284,
+   1387
+  ]
+ },
+ {
+  "label": "19 Dec 2026 – 25 Dec 2026 · Distinct banks · 1 · Partial",
+  "id": "movement-week-2",
+  "flags": "tap",
+  "at": [
+   438,
+   1344
+  ]
+ },
+ {
+  "label": "19 Dec",
+  "at": [
+   438,
+   1330
+  ]
+ },
+ {
+  "label": "1+",
+  "at": [
+   438,
+   1387
+  ]
+ },
+ {
+  "label": "26 Dec 2026 – 1 Jan 2027 · Distinct banks · Unavailable",
+  "id": "movement-week-3",
+  "flags": "tap,sel",
+  "at": [
+   592,
+   1344
+  ]
+ },
+ {
+  "label": "26 Dec",
+  "at": [
+   593,
+   1330
+  ]
+ },
+ {
+  "label": "–",
+  "at": [
+   593,
+   1387
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap,sel",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "sel",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]
