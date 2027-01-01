@@ -239,4 +239,10 @@ function main() {
   }
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main();
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  await main();
+  if (!process.exitCode) {
+    const { runReelUxNative } = await import('./reel-ux-native.mjs');
+    runReelUxNative();
+  }
+}
