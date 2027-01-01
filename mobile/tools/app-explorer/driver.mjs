@@ -1644,6 +1644,10 @@ export class Explorer {
       const allowed = search
         ? ['name', 'journey', 'scrollUntilVisible', 'scrollFraction']
         : ['name', 'journey', 'nudgeDownFromVisible', 'scrollFraction', 'then', 'thenTimeoutMs'];
+      // The exact candidate continuity metadata belongs to executeScript,
+      // not the passive gesture. Keep every existing action/selector restriction.
+      if (this.candidatePricingRoute && step.journey === 'Bank behaviour graph' &&
+          step.routeChain === 'candidate-walkthrough-continuous-route') allowed.push('routeChain');
       if (step.scrollFraction !== 0.3 || Object.keys(step).some(k => !allowed.includes(k))) {
         return this.record(label, { error: 'Invalid passive anchored scroll action' });
       }
