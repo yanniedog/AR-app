@@ -743,11 +743,25 @@ export function passiveMeasuredClippedHeading(bounds, size) {
 // The exact TD detail scope is an 80px two-line label in a genuine full capture.
 // A later native capture clipped it to 40px at the bottom edge and hid both
 // required chart facts; only that source-bound selector gets this tolerance.
-function passiveMeasuredClippedTdScope(bounds, size, target) {
+function passiveMeasuredClippedTdScope(bounds, size, target, app, viewport, anchorBounds, anchor, stopAt, hit) {
   return target.label === 'Term deposits · Advertised rates · All published rates · Eligibility unverified · New accounts / Rollovers' &&
     Array.isArray(size) && size.length === 2 && size[0] === 720 && size[1] === 1600 &&
     Array.isArray(bounds) && bounds.length === 4 && bounds.every(Number.isSafeInteger) &&
-    bounds[3] > bounds[1] && bounds[3] - bounds[1] <= 40;
+    bounds[3] > bounds[1] && (bounds[3] - bounds[1] <= 40 ||
+      // Actual 406edc5d steps 35/36 retained identical nodes and pixels:
+      // first scope line visible, second clipped, 44px to the viewport edge.
+      // Admit this measured TD sequence only, not a global clipping threshold.
+      (bounds[3] - bounds[1] === 44 && bounds[3] === viewport[3] &&
+        anchor.desc === 'Show Recorded criteria' && anchor.minHeightPx === 48 &&
+        stopAt.label === 'Published product history' && hit.cls === 'TextView' && !hit.desc &&
+        app.filter(n => n.text === 'ANZ' && n.cls === 'View' && !n.clickable).length === 1 &&
+        !app.some(n => ['RBA rises', 'Insufficient history', 'RBA cuts', 'Published product history'].includes(n.text) ||
+          ['RBA rises', 'Insufficient history', 'RBA cuts', 'Published product history'].includes(n.desc)) &&
+        app.filter(n => n.enabled && !n.clickable && n.cls === 'View' && n.text === 'Bank behaviour' &&
+          Array.isArray(n.bounds) && n.bounds.length === 4 && n.bounds.every(Number.isSafeInteger) &&
+          n.bounds[0] === bounds[0] && n.bounds[2] === bounds[2] &&
+          n.bounds[1] > anchorBounds[3] && n.bounds[3] < bounds[1] &&
+          n.bounds[3] - n.bounds[1] === 48).length === 1));
 }
 
 // A genuine ANZ TD capture exhausted the normal search immediately before the
@@ -831,7 +845,7 @@ export function passiveAnchorNudgeDecision(nodes, size, { anchor, target, stopAt
       b[0] >= n.bounds[0] && b[1] >= n.bounds[1] && b[2] <= n.bounds[2] && b[3] <= n.bounds[3]);
     if (!hit.enabled || hit.clickable || !['View', 'TextView'].includes(hit.cls) ||
         b[0] <= viewport[0] || b[2] >= viewport[2] || b[1] <= bounds[3] ||
-        b[3] !== viewport[3] || (!passiveMeasuredClippedHeading(b, size) && !passiveMeasuredClippedTdScope(b, size, target)) ||
+        b[3] !== viewport[3] || (!passiveMeasuredClippedHeading(b, size) && !passiveMeasuredClippedTdScope(b, size, target, app, viewport, bounds, anchor, stopAt, hit)) ||
         containing.length !== 1 || containing[0].bounds !== viewport) {
       return { swipe: false, reason: 'target already visible' };
     }
