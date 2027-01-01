@@ -53,9 +53,12 @@ on:
 permissions:
   contents: read
 
+# Keep the automatic lane through archive publication, not only the emulator.
+# Queue distinct releases; do not let a scheduled check replace a waiting bot dispatch.
+# PR device cancellation remains at the explore job, not archive publication.
 concurrency:
-  group: app-explorer-${{ github.event.pull_request.number || ((github.event_name == 'schedule' || github.event_name == 'workflow_run') && 'scheduled') || github.run_id }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  group: app-explorer-${{ ((github.event_name == 'schedule' || github.event_name == 'workflow_run' || (github.event_name == 'workflow_dispatch' && github.actor == 'github-actions[bot]' && inputs.nonce == 'auto' && inputs.mode == 'full' && inputs.audit == 'live')) && 'scheduled') || github.run_id }}
+  queue: max
 
 jobs:
   archive-old-reports:
@@ -84,23 +87,41 @@ jobs:
             node mobile/tools/app-explorer/hide-outdated.mjs "$GITHUB_REPOSITORY" "$issue" "$PUBLISHED_TAG"
           fi
 
-  # Scheduled and post-release runs only proceed when the newest release has no tested marker yet.
+  # Recheck after automatic workflow admission; an earlier run may have archived this release.
   pending:
-    if: github.event_name == 'schedule' || (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success')
+    if: >-
+      github.event_name == 'schedule' ||
+      (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success') ||
+      (github.event_name == 'workflow_dispatch' && github.actor == 'github-actions[bot]' &&
+       inputs.nonce == 'auto' && inputs.mode == 'full' && inputs.audit == 'live')
     runs-on: ubuntu-latest
     timeout-minutes: 3
     outputs:
       tag: ${{ steps.check.outputs.tag }}
     env:
       GH_TOKEN: ${{ github.token }}
+      AUTO_TAG: ${{ inputs.tag }}
     steps:
       - id: check
         run: |
           set -euo pipefail
-          tag=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=30" \
-            -q '[.[] | select(.draft|not) | select(.tag_name|startswith("app-v")) | select(any(.assets[]; .name=="app-preview.apk"))][0].tag_name')
-          if [ -z "$tag" ] || git ls-remote --exit-code "https://github.com/$GITHUB_REPOSITORY" "refs/heads/explorer/tested/$tag" >/dev/null 2>&1; then
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
+            tag="$AUTO_TAG"
+            [[ "$tag" =~ ^app-v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          else
+            tag=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=30" \
+              -q '[.[] | select(.draft|not) | select(.tag_name|startswith("app-v")) | select(any(.assets[]; .name=="app-preview.apk"))][0].tag_name')
+          fi
+          if [ -z "$tag" ] || [ "$tag" = null ]; then
             echo "Nothing new"; exit 0
+          fi
+          [[ "$tag" =~ ^app-v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          if git ls-remote --exit-code "https://github.com/$GITHUB_REPOSITORY" "refs/heads/explorer/tested/$tag" >/dev/null; then
+            echo "Already collected $tag"; exit 0
+          else
+            status=$?
+            # Git exit 2 means no matching ref. Transport failures are not absence.
+            [ "$status" -eq 2 ] || exit "$status"
           fi
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
 
@@ -108,9 +129,14 @@ jobs:
     needs: pending
     if: >-
       always() && (
-      ((github.event_name == 'schedule' || github.event_name == 'workflow_run') && needs.pending.outputs.tag != '') ||
-      github.event_name == 'workflow_dispatch' ||
+      (needs.pending.result == 'success' && needs.pending.outputs.tag != '') ||
+      (github.event_name == 'workflow_dispatch' &&
+       !(github.actor == 'github-actions[bot]' && inputs.nonce == 'auto' &&
+         inputs.mode == 'full' && inputs.audit == 'live')) ||
       (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository))
+    concurrency:
+      group: app-explorer-device-${{ github.event.pull_request.number || github.run_id }}
+      cancel-in-progress: ${{ github.event_name == 'pull_request' }}
     runs-on: ubuntu-latest
     timeout-minutes: 150
     env:
