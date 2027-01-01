@@ -368,6 +368,8 @@ jobs:
           retention-days: 7
       - name: Exercise changed real-use sessions and journeys on the candidate APK
         if: needs.candidate-scope.outputs.session_changed == 'true'
+        env:
+          SAVED_SAVINGS_INDEX_MODE: 'stock-candidate-selected-rate-v1'
         uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
         with:
           api-level: 34
@@ -379,7 +381,7 @@ jobs:
             adb shell wm density 320
             adb install -r -g mobile/android-emulator-artifact/validation.apk
             node mobile/tools/app-explorer/driver.mjs --mode session --fresh --out explorer-out/candidate-session
-            jq -e '(.session.outcome == "pass" or .session.outcome == "attention") and .driverErrors == 0 and all(.journeyCoverage[]; .failed == 0 and .blocked == 0)' explorer-out/candidate-session/report.json
+            jq -e '(.session.outcome == "pass" or .session.outcome == "attention") and .driverErrors == 0 and all(.journeyCoverage[]; .failed == 0 and .blocked == 0) and (.savedSavingsOracle.state == "three_live_summary_captures_bound") and (.savedSavingsOracle.branch == "positive_original_assertions") and (.journeyCoverage["Saved Savings matches"].passed == 13) and ((.journeyCoverage["Saved Savings matches"].notApplicable // 0) == 0)' explorer-out/candidate-session/report.json
       - name: Preserve candidate session evidence
         if: always() && needs.candidate-scope.outputs.session_changed == 'true'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

@@ -127,6 +127,10 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 24
+          package-manager-cache: false
       # The shared emulator runner verifies genuine retained source and actual workflows; no legacy mocked unit suite.
       - name: Resolve and download APK
         id: apk

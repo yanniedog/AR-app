@@ -219,7 +219,7 @@ export function renderSessionCoverage(report) {
   if (journeys.length) {
     lines.push('**Extended journeys**', '');
     for (const [name, counts] of journeys) {
-      lines.push(`- ${name}: ${counts.passed} passed, ${counts.failed} failed, ${counts.blocked} blocked`);
+      lines.push(`- ${name}: ${counts.passed} passed, ${counts.failed} failed, ${counts.blocked} blocked${counts.notApplicable ? `, ${counts.notApplicable} not applicable` : ''}`);
     }
     lines.push('');
   }

@@ -10,6 +10,7 @@ import { computeVerdict, renderOutcome, renderSessionCoverage } from './session-
 import { auditCompletion, auditCoverageLine, auditOutcomeLine, decodeAuditExport, sourceDuplicateCount, MAX_ENVELOPE_BYTES } from './audit-export.mjs';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
+import { boundSavedSavingsEdition, readSavedSavingsOracle, savedSavingsStep, savingsRenderedSelector } from './saved-savings-oracle.mjs';
 import { contrastHierarchyEvidence, contrastCaptureEvidence } from './contrast-evidence.mjs';
 import { observeSaveAlert, saveAlertEvidence, shotSaveIdentity, systemDialogPresent } from './shot-evidence.mjs';
 
@@ -2162,12 +2163,39 @@ function sessionScript(args) {
 
 // Never execute another step after a native chooser return is unverified.
 // Count the unexecuted journeys without creating capture records for them.
+// Retain late publication markers within the actual last native capture's log chunk.
+// Strict targeted read, without clearing unrelated diagnostic logs.
+function retainSavingsMarkers(ex, record) {
+  const last = [...ex.logAll.matchAll(/^===== ([^\n]+) =====$/gm)].at(-1);
+  if (!record?.slug || ex.steps.at(-1) !== record || last?.[1] !== record.slug) {
+    throw new Error('Saved Savings publication marker capture is not the last retained hierarchy');
+  }
+  const markers = recoveryEditionLog(adb);
+  if (typeof markers !== 'string') throw new Error('Saved Savings late publication markers unavailable');
+  if (markers) ex.logAll += '\n' + markers + '\n';
+  return { observedAt: new Date().toISOString(), markerCount: markers ? markers.split('\n').length : 0 };
+}
+
+function savingsRenderProof(nodes, evidence, size) {
+  const selector = savingsRenderedSelector(evidence);
+  const matching = nodes.filter(node => node.pkg === PKG && node.enabled && node.id === selector.id);
+  const node = matching.length === 1 ? findNode(matching, selector) : null;
+  if (!node || !Array.isArray(size) || size.length !== 2 || !size.every(n => Number.isFinite(n) && n > 0) ||
+      node.bounds[0] < 0 || node.bounds[1] < 0 || node.bounds[2] > size[0] || node.bounds[3] > size[1]) {
+    throw new Error('Saved Savings retained summary has no exact live publication identity and source count');
+  }
+  return { id: selector.id, label: selector.label };
+}
+
 export async function executeScript(ex, script, isAlive = () => Boolean(appPid())) {
   const blockedJourneys = new Set();
   const journeyCoverage = {};
   let driverErrors = 0;
   let abort = null;
-  for (const step of script) {
+  let savingsOracle = null;
+  let savingsReconcile = null;
+  for (const originalStep of script) {
+    let step = originalStep;
     const coverage = step.journey
       ? (journeyCoverage[step.journey] ??= { passed: 0, failed: 0, blocked: 0 }) : null;
     if (abort) {
@@ -2183,8 +2211,59 @@ export async function executeScript(ex, script, isAlive = () => Boolean(appPid()
       continue;
     }
     let result;
+    let savingsBefore = null;
     try {
+      if (step.savedSavingsOracle !== undefined) {
+        if (step.journey !== 'Saved Savings matches' || !coverage) throw new Error('Saved Savings oracle outside its journey');
+        if (step.savedSavingsOracle === 'reconcile') {
+          if (savingsOracle) throw new Error('Duplicate saved Savings oracle reconciliation');
+          retainSavingsMarkers(ex, ex.steps.at(-1));
+          const edition = boundSavedSavingsEdition(ex.logAll, ex.steps);
+          savingsOracle = readSavedSavingsOracle(edition);
+          // The previous profile surface has no summary marker. The target capture must supply it.
+        } else {
+          if (!savingsOracle) throw new Error('Saved Savings source oracle is missing');
+          const fresh = await dumpUi(Date.now() + 5000);
+          savingsBefore = savingsRenderProof(fresh.nodes, savingsOracle, ex.size);
+          ex.current = fresh;
+        }
+        const beforeMarkers = retainSavingsMarkers(ex, ex.steps.at(-1));
+        if (!savingsOracle || !boundSavedSavingsEdition(ex.logAll, ex.steps, savingsOracle.edition)) {
+          throw new Error('Saved Savings oracle has no matching native core edition');
+        }
+        const adapted = savedSavingsStep(step, savingsOracle);
+        if (adapted === null) {
+          // The positive-only drill is not a passed native check on a verified empty set.
+          coverage.notApplicable = (coverage.notApplicable ?? 0) + 1;
+          savingsOracle.notApplicable = [{ name: step.name, before: savingsBefore, markers: beforeMarkers }];
+          continue;
+        }
+        step = adapted;
+        savingsBefore = { summary: savingsBefore, markers: beforeMarkers,
+          scope: step.savedSavingsOracle === 'reconcile' ? 'core_preflight_only' : 'live_summary' };
+      }
       result = await ex.run(step);
+      if (step.savedSavingsOracle === 'reconcile') savingsReconcile = result;
+      if (step.savedSavingsOracle !== undefined && result?.alive && result.slug) {
+        // postconditions can replace the initial hierarchy after record drained logcat.
+        // Read the exact retained hierarchy and any later native core markers, not stale this.current.
+        try {
+          const markers = retainSavingsMarkers(ex, result);
+          if (!boundSavedSavingsEdition(ex.logAll, ex.steps, savingsOracle.edition)) throw new Error('Saved Savings retained core edition mismatch');
+          result.savedSavingsIdentity = { phase: step.savedSavingsOracle, before: savingsBefore, markers };
+          if (step.savedSavingsOracle === 'open') {
+            result.savedSavingsIdentity.scope = 'navigation_only_destination_unbound';
+          } else if (!result.error && !result.settleTimedOut && !result.anr && !result.deadEnd) {
+            const retained = JSON.parse(fs.readFileSync(path.join(ex.out, 'ui', `${result.slug}.nodes.json`), 'utf8'));
+            result.savedSavingsIdentity.after = savingsRenderProof(retained.nodes, savingsOracle, retained.size);
+            result.savedSavingsIdentity.scope = 'retained_live_summary';
+          }
+        } catch (error) {
+          result.error = result.error || String(error.message || error);
+          savingsOracle.captureIdentityError = String(error.message || error);
+          driverErrors += 1;
+        }
+      }
     } catch (error) {
       driverErrors += 1;
       result = {
@@ -2206,7 +2285,40 @@ export async function executeScript(ex, script, isAlive = () => Boolean(appPid()
       } else coverage.passed += 1;
     }
   }
-  return { journeyCoverage, driverErrors, abort };
+  if (savingsOracle) {
+    // Later identity scope is core continuity only; cleanup has cleared the saved summary.
+    let finalMarkers = null;
+    try { finalMarkers = retainSavingsMarkers(ex, ex.steps.at(-1)); }
+    catch (error) { savingsOracle.captureIdentityError = String(error.message || error); }
+    if (!finalMarkers || savingsOracle.captureIdentityError ||
+        !boundSavedSavingsEdition(ex.logAll, ex.steps, savingsOracle.edition)) {
+      savingsOracle.state = 'capture_identity_unverified';
+      driverErrors += 1;
+      const coverage = journeyCoverage['Saved Savings matches'];
+      if (coverage.notApplicable) {
+        coverage.blocked += coverage.notApplicable;
+        delete coverage.notApplicable;
+        savingsOracle.notApplicableInvalidated = savingsOracle.notApplicable;
+        delete savingsOracle.notApplicable;
+      }
+      if (savingsReconcile && !savingsReconcile.error && savingsReconcile.alive &&
+          !savingsReconcile.anr && !savingsReconcile.deadEnd && !savingsReconcile.settleTimedOut) {
+        savingsReconcile.error = 'Saved Savings source receipt invalidated by later native edition evidence';
+        coverage.passed -= 1;
+        coverage.failed += 1;
+      }
+    } else {
+      const boundSummaryPhases = ex.steps.filter(item => item.savedSavingsIdentity?.scope === 'retained_live_summary' &&
+        item.savedSavingsIdentity.after && !item.error && item.alive && !item.settleTimedOut && !item.anr && !item.deadEnd)
+        .map(item => item.savedSavingsIdentity.phase);
+      const exactThree = boundSummaryPhases.length === 3 &&
+        ['reconcile', 'search', 'reset'].every(phase => boundSummaryPhases.includes(phase));
+      savingsOracle.state = exactThree ? 'three_live_summary_captures_bound' : 'summary_capture_incomplete';
+      savingsOracle.finalCoreMarkers = finalMarkers;
+      if (!exactThree) driverErrors += 1;
+    }
+  }
+  return { journeyCoverage, driverErrors, abort, ...(savingsOracle ? { savedSavingsOracle: savingsOracle } : {}) };
 }
 
 async function main() {
@@ -2244,8 +2356,8 @@ async function main() {
     script = [{ launch: true, name: 'cold start' }, ...(args.routes || CRAWL_ROUTES).map(crawlRouteStep)];
     script.push({ launch: 'warm', name: 'warm resume' }, { launch: true, name: 'cold relaunch' });
   }
-  const { journeyCoverage, driverErrors, abort } = await executeScript(ex, script);
-  const report = ex.finish({ ...meta, journeyCoverage, driverErrors, abort: abort ?? undefined });
+  const { journeyCoverage, driverErrors, abort, savedSavingsOracle } = await executeScript(ex, script);
+  const report = ex.finish({ ...meta, journeyCoverage, driverErrors, abort: abort ?? undefined, ...(savedSavingsOracle ? { savedSavingsOracle } : {}) });
   const bad = report.steps.filter(s => s.alive === false).length;
   if (driverErrors || abort) process.exitCode = 1;
   console.log(`Done: ${report.steps.length} steps, ${bad} crashes. Report at ${path.join(ex.out, 'report.md')}`);
