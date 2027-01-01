@@ -34,6 +34,20 @@ export function createPricingWorkTiming(now: () => number = () => performance.no
   const request = beginBootPricingRequest();
   let activeStage: Detail | null = null;
   let activePhase: Detail | null = null;
+  // This pricing request alone can choose one ordinary task after two real
+  // consecutive native-fallback losses, then immediately probe native again.
+  let consecutiveNativeFallbacks = 0;
+  const yieldPricingTask = async (observe?: (outcome: ProcessingYieldOutcome) => void) => {
+    let actual: ProcessingYieldOutcome | undefined;
+    const preferTimer = consecutiveNativeFallbacks >= 2;
+    try {
+      await yieldToUi(0, outcome => { actual = outcome; observe?.(outcome); }, preferTimer);
+    } finally {
+      // Missing observations and any non-fallback winner cannot carry a streak.
+      consecutiveNativeFallbacks = actual === 'native-fallback'
+        ? consecutiveNativeFallbacks + 1 : 0;
+    }
+  };
   const finishSlice = (at = now()) => {
     const elapsed = at - sliceStarted;
     if (Number.isFinite(elapsed) && elapsed >= 0) metrics.pricingMaxSliceMs = Math.max(metrics.pricingMaxSliceMs ?? 0, elapsed);
@@ -43,10 +57,10 @@ export function createPricingWorkTiming(now: () => number = () => performance.no
     requestOrdinal: request,
     finishRequest(outcome: PricingRequestOutcome) { if (request !== null) endBootPricingRequest(request, outcome); },
     async initialYield() {
-      if (request === null) { await yieldToUi(0); return; }
+      if (request === null) { await yieldPricingTask(); return; }
       const before = now(); const observation = detail(request, 'initial', before);
       let outcome: ProcessingYieldOutcome | undefined;
-      try { await yieldToUi(0, result => { outcome = result; }); observation.value.returned++; }
+      try { await yieldPricingTask(result => { outcome = result; }); observation.value.returned++; }
       catch (error) { observation.value.threw++; throw error; }
       finally { const at = now(); countYield(observation, at - before, outcome); finishDetail(observation, at); }
     },
@@ -59,7 +73,9 @@ export function createPricingWorkTiming(now: () => number = () => performance.no
     async yieldControl() {
       if (request === null) {
         finishSlice(); bootCount('pricing-yields');
-        await (yieldControl ? yieldControl() : yieldToUi(0)); sliceStarted = now(); return;
+        if (yieldControl) { consecutiveNativeFallbacks = 0; await yieldControl(); }
+        else await yieldPricingTask();
+        sliceStarted = now(); return;
       }
       const before = now();
       finishSlice(before);
@@ -67,8 +83,8 @@ export function createPricingWorkTiming(now: () => number = () => performance.no
       const stage = activeStage, phase = activePhase;
       let outcome: ProcessingYieldOutcome | 'custom' | undefined;
       try {
-        if (yieldControl) { outcome = 'custom'; await yieldControl(); }
-        else await yieldToUi(0, result => { outcome = result; });
+        if (yieldControl) { consecutiveNativeFallbacks = 0; outcome = 'custom'; await yieldControl(); }
+        else await yieldPricingTask(result => { outcome = result; });
       } catch (error) {
         const at = now(); countYield(stage, at - before, outcome); countYield(phase, at - before, outcome);
         throw error;
