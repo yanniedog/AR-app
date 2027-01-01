@@ -53,7 +53,12 @@ export function FocusedBankBehaviourLane({provider,comparisonProviders,saved,sec
     return m;
   },[observed]);
   const ratePp=(bps:number)=>uiJoin(bps>0?'+':'',uiNumber(bps/100,Number.isInteger(bps)?2:3),' ','pp');
-  const customerToneLabel=(benefit:number)=>uiLabel(benefit>0?'Better':benefit<0?'Worse':'Zero net');
+  const customerToneLabel=(benefit:number)=>uiLabel(benefit>0
+    ? section==='Mortgage'?'Better for borrowers':section==='Savings'?'Better for savers':'Better for depositors'
+    : benefit<0
+    ? section==='Mortgage'?'Worse for borrowers':section==='Savings'?'Worse for savers':'Worse for depositors'
+    : 'Zero net');
+  const dailyToneLabel=(benefit:number)=>benefit===0?uiLabel('Net 0 pp'):customerToneLabel(benefit);
   return <Card variant="outlined" style={{gap:4,paddingVertical:6}}>
     <View style={{flexDirection:'row',justifyContent:'space-between',alignItems:'center',gap:4}}>
       <AppText testID={'bank-behaviour-panel-heading:'+direction} variant="h3" weight="700" accessibilityRole="header">{heading}</AppText>
@@ -62,11 +67,12 @@ export function FocusedBankBehaviourLane({provider,comparisonProviders,saved,sec
     {!valid ? <>
       <AppText testID={'bank-behaviour-panel-evidence:'+direction} variant="small" color="textMuted">{status==='ready' && observed ? uiJoin('Observed moves',' · ',uiCount(observed.providers),' / ',uiCount(providerCount),' ','Lenders',' · ','Incomplete · not pass-through') : status==='ready' && comparableCount>0 ? uiJoin('Coverage',' ',uiCount(comparableCount),' / ',uiCount(providerCount),' ','Lenders') : uiLabel(status==='loading'?'Loading':status==='requirements'?'Saved match unverified':status==='ready'?'Insufficient history':'Observations unavailable')}</AppText>
       {showComparison?<View testID={'bank-behaviour-named-comparison:'+direction} collapsable={false} style={{gap:5}}>
-        {observed?.events.length?<AppText variant="tiny" color="textMuted">{uiJoin('Latest recorded daily move',' · ','Days after decision')}</AppText>:null}
+        {observed?.events.length?<AppText variant="tiny" color="textMuted">{uiJoin('Latest daily move',' · ','Days after RBA decision')}</AppText>:null}
         {comparisonProviders.map((bank,index)=>{
           const e=latestByBank.get(bank);
-          const value=e?uiJoin(ratePp(e.avg_bps),' · ',uiCount(e.days),' ','days'):uiLabel(observed?'No latest event':'Not observed');
-          const facts=e?uiJoin(customerToneLabel(e.benefit),' · ',uiCount(e.moved),' / ',uiCount(e.total),' ','Products'):null;
+          const value=e?uiJoin(ratePp(e.avg_bps),' · ','day',' ',uiCount(e.days)):uiLabel(observed?'No move captured':'Not observed');
+          const accessibleValue=e?uiJoin('Latest daily move',' ',ratePp(e.avg_bps),' · ',uiCount(e.days),' ','days after RBA decision'):value;
+          const facts=e?uiJoin(dailyToneLabel(e.benefit),' · ',uiCount(e.moved),' / ',uiCount(e.total),' ','Products'):null;
           const complete=rows.find(r=>r.provider===bank&&comparableBehaviourCoverage(r));
           const completeAmount=complete?customerBehaviourAmount(section,direction,complete.percent):null;
           // Separate percentage-of-RBA evidence, never on the daily pp scale.
@@ -79,7 +85,7 @@ export function FocusedBankBehaviourLane({provider,comparisonProviders,saved,sec
           const bar=e?Math.min(50,Math.abs(e.avg_bps)/Math.max(1,sharedBpsMax)*50):0;
           return <View key={bank} collapsable={false} accessible accessibilityRole="image"
             testID={'bank-behaviour-compare-row:'+direction+':'+index}
-            accessibilityLabel={uiJoin(named,saved.has(bank)?uiJoin(' · ','Saved'):null,' · ',value,facts?uiJoin(' · ',facts):null,comparable?uiJoin(' · ',comparable):null)}
+            accessibilityLabel={uiJoin(named,saved.has(bank)?uiJoin(' · ','Saved'):null,' · ',accessibleValue,section==='TD'?uiJoin(' · ','New accounts / Rollovers'):null,facts?uiJoin(' · ',facts):null,comparable?uiJoin(' · ',comparable):null)}
             style={{gap:2,paddingBottom:3,borderBottomWidth:1,borderColor:theme.colors.border}}>
             <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:4}}>
               <AppText variant="small" weight="600" style={{flex:1}} numberOfLines={2}>{uiJoin(named,saved.has(bank)?uiJoin(' · ','Saved'):null)}</AppText>
@@ -121,7 +127,7 @@ export function FocusedBankBehaviourLane({provider,comparisonProviders,saved,sec
           </View>
           <View testID={'bank-behaviour-observed-facts:'+direction} collapsable={false} style={{flexDirection:'row',flexWrap:'wrap',alignItems:'center',gap:4}} accessibilityLiveRegion="polite">
             <AppText testID={'bank-behaviour-observed-selected:'+direction} variant="tiny" color="textMuted">{uiProviderName({provider:selected.provider})}</AppText>
-            <AppText variant="tiny" color="textMuted">{uiJoin(customerToneLabel(selected.benefit),' · ',uiCount(selected.moved),' / ',uiCount(selected.total),' ','Products')}</AppText>
+            <AppText variant="tiny" color="textMuted">{uiJoin(dailyToneLabel(selected.benefit),' · ',uiCount(selected.moved),' / ',uiCount(selected.total),' ','Products')}</AppText>
           </View>
           <View testID={'bank-behaviour-observed-plot:'+direction} collapsable={false} onLayout={e=>setWidth(e.nativeEvent.layout.width)}
             accessible accessibilityRole="image" accessibilityLabel={uiJoin(heading,' · ',uiProviderName({provider:selected.provider}), ' · ','Recorded events',' ',uiCount(events.length))}

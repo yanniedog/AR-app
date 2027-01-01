@@ -206,6 +206,8 @@ export const UI_LABELS = [
   'Response index', 'Leaderboard', 'Unscored', 'Products moved', 'After decision',
   'Chart details', 'Hide chart details', 'New accounts / Rollovers', 'Not pass-through', 'Positive', 'Negative',
   'Usually favourable', 'Usually adverse', 'Better', 'Worse', 'Zero net', 'Incomplete · not pass-through', 'Customer impact (bps)', 'Observed moves', 'Days after decision',
+  'Latest daily move', 'Days after RBA decision', 'days after RBA decision', 'No move captured', 'Net 0 pp',
+  'Better for borrowers', 'Worse for borrowers', 'Better for savers', 'Worse for savers', 'Better for depositors', 'Worse for depositors',
   'Customer benefit', 'Magnitude', 'Timing', 'vs peers', 'bp·days', 'Favourable', 'Adverse',
   'Comparable coverage', 'Show evidence', 'Hide evidence', 'Grey = zero average', 'Provider-level observations', 'Recorded daily moves', 'Incomplete history – not RBA pass-through', 'Observed lenders', 'Recorded events', 'No verified movement records', 'Days after decision · average move of changed products', 'Favourable direction', 'Adverse direction', 'More favourable position', 'Faster response ↑', 'Slower response ↑',
   'More passed on →', 'Less passed on →', 'Green = favourable move', 'Red = adverse move', 'Grey = no net move',
