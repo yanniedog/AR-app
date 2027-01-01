@@ -1,0 +1,257 @@
+[
+ {
+  "label": "Navigate up",
+  "flags": "tap",
+  "at": [
+   56,
+   141
+  ]
+ },
+ {
+  "label": "ANZ Advance Notice Term Deposit",
+  "at": [
+   318,
+   142
+  ]
+ },
+ {
+  "label": "Share",
+  "flags": "tap",
+  "at": [
+   540,
+   141
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   640,
+   141
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   795
+  ]
+ },
+ {
+  "label": "Hide Rate details",
+  "flags": "tap",
+  "at": [
+   360,
+   266
+  ]
+ },
+ {
+  "label": "Rate details",
+  "at": [
+   328,
+   266
+  ]
+ },
+ {
+  "label": "Rate type",
+  "at": [
+   164,
+   366
+  ]
+ },
+ {
+  "label": "Fixed",
+  "at": [
+   504,
+   366
+  ]
+ },
+ {
+  "label": "Term",
+  "at": [
+   164,
+   418
+  ]
+ },
+ {
+  "label": "2 mo",
+  "at": [
+   504,
+   418
+  ]
+ },
+ {
+  "label": "Balance",
+  "at": [
+   164,
+   470
+  ]
+ },
+ {
+  "label": "Unknown",
+  "at": [
+   504,
+   470
+  ]
+ },
+ {
+  "label": "Interest paid",
+  "at": [
+   164,
+   522
+  ]
+ },
+ {
+  "label": "Monthly",
+  "at": [
+   504,
+   522
+  ]
+ },
+ {
+  "label": "Availability",
+  "at": [
+   164,
+   574
+  ]
+ },
+ {
+  "label": "Unverified",
+  "at": [
+   504,
+   574
+  ]
+ },
+ {
+  "label": "Eligibility",
+  "at": [
+   164,
+   626
+  ]
+ },
+ {
+  "label": "Unverified",
+  "at": [
+   504,
+   626
+  ]
+ },
+ {
+  "label": "Eligibility unverified",
+  "at": [
+   360,
+   778
+  ]
+ },
+ {
+  "label": "Conditions",
+  "at": [
+   360,
+   866
+  ]
+ },
+ {
+  "label": "Conditions",
+  "at": [
+   164,
+   918
+  ]
+ },
+ {
+  "label": "Unverified",
+  "at": [
+   504,
+   918
+  ]
+ },
+ {
+  "label": "Eligibility",
+  "at": [
+   164,
+   970
+  ]
+ },
+ {
+  "label": "Unassessed",
+  "at": [
+   504,
+   970
+  ]
+ },
+ {
+  "label": "Show Fees",
+  "flags": "tap",
+  "at": [
+   360,
+   1135
+  ]
+ },
+ {
+  "label": "Fees",
+  "at": [
+   328,
+   1135
+  ]
+ },
+ {
+  "label": "Show Features",
+  "flags": "tap",
+  "at": [
+   360,
+   1352
+  ]
+ },
+ {
+  "label": "Features",
+  "at": [
+   328,
+   1372
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap,sel",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]

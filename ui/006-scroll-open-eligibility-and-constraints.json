@@ -1,0 +1,284 @@
+[
+ {
+  "label": "Navigate up",
+  "flags": "tap",
+  "at": [
+   56,
+   141
+  ]
+ },
+ {
+  "label": "Owner Occupier P&I No Offset Mortgage",
+  "at": [
+   318,
+   142
+  ]
+ },
+ {
+  "label": "Share",
+  "flags": "tap",
+  "at": [
+   540,
+   141
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   640,
+   141
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   795
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   244
+  ]
+ },
+ {
+  "label": "30 days",
+  "flags": "tap",
+  "at": [
+   105,
+   244
+  ]
+ },
+ {
+  "label": "30 days",
+  "at": [
+   105,
+   242
+  ]
+ },
+ {
+  "label": "90 days",
+  "flags": "tap",
+  "at": [
+   266,
+   244
+  ]
+ },
+ {
+  "label": "90 days",
+  "at": [
+   266,
+   242
+  ]
+ },
+ {
+  "label": "1 year",
+  "flags": "tap,sel",
+  "at": [
+   416,
+   244
+  ]
+ },
+ {
+  "label": "1 year",
+  "at": [
+   416,
+   242
+  ]
+ },
+ {
+  "label": "All",
+  "flags": "tap",
+  "at": [
+   541,
+   244
+  ]
+ },
+ {
+  "label": "All",
+  "at": [
+   541,
+   242
+  ]
+ },
+ {
+  "label": "Benchmarks · LVR ≥80.0%",
+  "flags": "tap,sel",
+  "at": [
+   217,
+   350
+  ]
+ },
+ {
+  "label": "Benchmarks · LVR ≥80.0%",
+  "at": [
+   217,
+   350
+  ]
+ },
+ {
+  "label": "Home loans · 1 year · 1 Observed · 1 Jan 2027 · Owner Occupier P&I No Offset Mortgage 6.29% · Leading advertised · All t",
+  "at": [
+   360,
+   624
+  ]
+ },
+ {
+  "label": "History",
+  "at": [
+   396,
+   616
+  ]
+ },
+ {
+  "label": "1 Jan 2027",
+  "at": [
+   360,
+   866
+  ]
+ },
+ {
+  "label": "Previous date",
+  "flags": "tap",
+  "at": [
+   80,
+   986
+  ]
+ },
+ {
+  "label": "6.29% · Leading advertised · All tiers",
+  "at": [
+   360,
+   926
+  ]
+ },
+ {
+  "label": "Market rate range · 5.94% – 11.7%",
+  "at": [
+   360,
+   986
+  ]
+ },
+ {
+  "label": "Market median · 7.49%",
+  "at": [
+   360,
+   1026
+  ]
+ },
+ {
+  "label": "Next date",
+  "flags": "tap,off",
+  "at": [
+   640,
+   986
+  ]
+ },
+ {
+  "label": "Market mean · 7.90%",
+  "at": [
+   360,
+   1066
+  ]
+ },
+ {
+  "label": "RBA cash rate · 4.85%",
+  "at": [
+   360,
+   1106
+  ]
+ },
+ {
+  "label": "Product rate",
+  "at": [
+   165,
+   1162
+  ]
+ },
+ {
+  "label": "Market rate range",
+  "at": [
+   430,
+   1162
+  ]
+ },
+ {
+  "label": "Market median",
+  "at": [
+   181,
+   1226
+  ]
+ },
+ {
+  "label": "Market mean",
+  "at": [
+   436,
+   1226
+  ]
+ },
+ {
+  "label": "RBA cash rate",
+  "at": [
+   175,
+   1290
+  ]
+ },
+ {
+  "label": "Leading advertised 6.29% · All tiers",
+  "at": [
+   360,
+   1342
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap,sel",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "sel",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]
