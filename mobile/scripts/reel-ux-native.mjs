@@ -14,15 +14,37 @@ const fileHash = file => createHash('sha256').update(fs.readFileSync(file)).dige
 const shell = (...args) => adb('shell', ...args);
 const read = file => JSON.parse(fs.readFileSync(file, 'utf8'));
 
+// Android 14 ActivityTaskManagerService.dumpForProcesses provides the actual
+// global Configuration; Configuration.toString starts with the live fontScale.
+function effectiveFont() {
+  const matches=[...shell('dumpsys','activity','processes').matchAll(/^\s*mGlobalConfiguration: \{([0-9]+(?:\.[0-9]+)?) /gm)];
+  need(matches.length===1,'Exactly one actual global font configuration required');
+  const value=Number(matches[0][1]);
+  need(Number.isFinite(value)&&value>0,'Invalid actual global font configuration');
+  return value;
+}
+function fontSettled(expected, rawAllowed) {
+  const observations=[];
+  const deadline=performance.now()+3000;
+  do {
+    const raw=shell('settings','get','system','font_scale'),effective=effectiveFont();
+    observations.push({raw,effective});
+    if(effective===expected&&rawAllowed(raw)) return observations;
+    const remaining=deadline-performance.now();
+    if(remaining<=0) break;
+    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)),0,0,Math.min(250,remaining));
+  } while(performance.now()<deadline);
+  need(false,'Font configuration differs: expected='+expected+', observations='+JSON.stringify(observations));
+}
 function viewport(width, height, fontScale) {
   shell('wm', 'size', width + 'x' + height);
   shell('wm', 'density', '320');
   shell('settings', 'put', 'system', 'font_scale', String(fontScale));
   need(shell('wm', 'size').includes('Override size: ' + width + 'x' + height), 'Actual viewport size differs');
   need(shell('wm', 'density').includes('Override density: 320'), 'Actual density differs');
-  need(Number(shell('settings', 'get', 'system', 'font_scale')) === fontScale, 'Actual font scale differs');
+  const fontObservations=fontSettled(fontScale,raw=>raw!=='null'&&Number(raw)===fontScale);
   shell('am', 'force-stop', pkg);
-  return { width, height, density: 320, fontScale, animatorScale: shell('settings', 'get', 'global', 'animator_duration_scale') };
+  return { width, height, density: 320, fontScale, fontObservations, animatorScale: shell('settings', 'get', 'global', 'animator_duration_scale') };
 }
 const appNode = n => n.pkg === pkg && n.bounds[2] > n.bounds[0] && n.bounds[3] > n.bounds[1];
 const label = n => n.desc || n.text;
@@ -148,8 +170,16 @@ export function runReelUxNative() {
   const animationKeys=['window_animation_scale','transition_animation_scale','animator_duration_scale'];
   const animationBefore=Object.fromEntries(animationKeys.map(k=>[k,shell('settings','get','global',k)]));
   fs.mkdirSync(root,{recursive:false});
-  let evidence, primaryError;
+  const originalEffectiveFont=effectiveFont();
+  // Android 14 FONT_SCALE has default 1.0 when absent. Only the disposable
+  // admitted CI emulator may establish this explicit, equivalent baseline.
+  need(font==='null'?originalEffectiveFont===1:Number(font)===originalEffectiveFont,'Original font settings and effective configuration differ');
+  let evidence, primaryError, baselineFont;
   try {
+    if(font==='null') shell('settings','put','system','font_scale','1.0');
+    const baseline=fontSettled(originalEffectiveFont,raw=>raw!=='null'&&Number(raw)===originalEffectiveFont&&(font==='null'||raw===font));
+    baselineFont=baseline.at(-1).raw;
+    console.log('Actual emulator font baseline:',JSON.stringify({original:font,originalEffectiveFont,baseline}));
     const phone=viewport(640,1600,1.5),phoneResult=run(phone,'phone',phoneSteps());
     const phoneEvidence=observePhone(phoneResult,phone);
     const tablet=viewport(1440,1600,1.5),tabletResult=run(tablet,'tablet',tabletSteps());
@@ -171,22 +201,15 @@ export function runReelUxNative() {
     restore('stop app',()=>shell('am','force-stop',pkg));
     restore('size readback',()=>need(shell('wm','size')===size,'Size differs'));
     restore('density readback',()=>need(shell('wm','density')===density,'Density differs'));
-    const fontReadbacks=[];
+    let fontReadbacks;
     restore('font readback',()=>{
-      // Android configuration updates can arrive after the settings command returns.
-      // Require exact persisted raw restoration, not a guessed numeric default.
-      const deadline=performance.now()+3000;
-      do {
-        const current=shell('settings','get','system','font_scale');
-        fontReadbacks.push(current);
-        if(current===font) return;
-        const remaining=deadline-performance.now();
-        if(remaining<=0) break;
-        Atomics.wait(new Int32Array(new SharedArrayBuffer(4)),0,0,Math.min(250,remaining));
-      } while(performance.now()<deadline);
-      need(false,'Font differs: original='+JSON.stringify(font)+', readbacks='+JSON.stringify(fontReadbacks));
+      // AOSP restores missing FONT_SCALE to 1.0 and may persist that default.
+      // Accept only that demonstrated absence-to-default normalization, while
+      // still requiring the original effective configuration and exact explicit
+      // value when the original was present. The delete command is mandatory.
+      fontReadbacks=fontSettled(originalEffectiveFont,raw=>font==='null'?(raw==='null'||raw==='1.0'):raw===font);
     });
-    console.log('Actual emulator font custody:',JSON.stringify({original:font,readbacks:fontReadbacks}));
+    console.log('Actual emulator font custody:',JSON.stringify({original:font,originalEffectiveFont,baselineFont,readbacks:fontReadbacks}));
     const animationAfter={};
     for(const key of animationKeys) restore(key+' readback',()=>{
       animationAfter[key]=shell('settings','get','global',key);
@@ -197,7 +220,7 @@ export function runReelUxNative() {
       if(primaryError) throw new AggregateError([primaryError,cleanupError],'Actual Reel journey and restoration both failed');
       throw cleanupError;
     }
-    if(evidence) evidence.restored={size,density,font,fontReadbacks,animationBefore,animationAfter};
+    if(evidence) evidence.restored={size,density,font,originalEffectiveFont,baselineFont,fontReadbacks,rawFontRestored:fontReadbacks.at(-1).raw===font,animationBefore,animationAfter};
   }
   if(primaryError) throw primaryError;
   need(evidence?.restored,'Actual interaction and restoration evidence missing');

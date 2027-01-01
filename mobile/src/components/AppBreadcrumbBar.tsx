@@ -118,7 +118,9 @@ export function AppBreadcrumbBar() {
             onPress={() => setOpenTrail(trailKey)}
             style={({ pressed }) => ({ width: 48, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}
           >
-            <AppText variant="small" style={{ color: theme.ledger.mutedInk }}>{uiLabel('…')}</AppText>
+          <View accessible={false} importantForAccessibility="no-hide-descendants">
+              <AppText variant="small" style={{ color: theme.ledger.mutedInk }}>{uiLabel('…')}</AppText>
+          </View>
           </Pressable>
         ) : null}
         <View testID="breadcrumb-visible-path" style={{ flexDirection: 'row', alignItems: 'center', flex: 1, minWidth: 0, overflow: 'hidden', paddingRight: 8 }}>
