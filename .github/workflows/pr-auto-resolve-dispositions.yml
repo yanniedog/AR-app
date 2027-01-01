@@ -15,6 +15,12 @@ jobs:
       github.event.comment.in_reply_to_id != null
       && github.event.pull_request.head.repo.full_name == github.repository
       && contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.comment.author_association)
+    # Each job re-reads all current eligible replies; one resolver per PR.
+    # Queue up to the platform limit without cancelling a running resolver.
+    concurrency:
+      group: pr-auto-resolve-dispositions-${{ github.event.pull_request.number }}
+      cancel-in-progress: false
+      queue: max
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
