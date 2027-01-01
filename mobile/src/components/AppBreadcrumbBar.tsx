@@ -18,7 +18,7 @@ import { useTheme } from '../theme/ThemeProvider';
 import { navigateToAppDestination, navigateToPrimaryTab } from '../lib/primaryNavigation';
 import { useAppUpdateBannerVisible } from './AppUpdateBanner';
 import { LedgerIcon } from './icons/LedgerIcon';
-import { androidRipple, AppText } from './ui';
+import { AppText } from './ui';
 import { uiLabel } from '../lib/uiCopy';
 
 export function AppBreadcrumbBar() {
@@ -103,7 +103,6 @@ export function AppBreadcrumbBar() {
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Rates"
-          android_ripple={androidRipple(theme.colors.primaryMuted)}
           onPress={() => navigateToPrimaryTab('browse', pathname)}
           style={({ pressed }) => ({ width: 48, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}
         >
@@ -114,7 +113,6 @@ export function AppBreadcrumbBar() {
             accessibilityRole="button"
             accessibilityLabel="Show parent sections"
             accessibilityState={{ expanded: menuOpen }}
-            android_ripple={androidRipple(theme.colors.primaryMuted)}
             onPress={() => setOpenTrail(trailKey)}
             style={({ pressed }) => ({ width: 48, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}
           >
@@ -135,7 +133,6 @@ export function AppBreadcrumbBar() {
                 accessibilityState={{ selected: !crumb.target }}
                 disabled={!crumb.target}
                 onPress={() => { if (crumb.target) navigate(crumb.target); }}
-                android_ripple={androidRipple(theme.colors.primaryMuted)}
                 style={({ pressed }) => ({ height: '100%', minWidth: crumb.target ? 48 : 0, flexShrink: 1, justifyContent: 'center', paddingHorizontal: 8, opacity: pressed ? 0.6 : 1 })}
               >
                 <AppText variant="small" numberOfLines={1} ellipsizeMode="tail" style={{ color: crumb.target ? theme.ledger.mutedInk : theme.ledger.ink }}>
@@ -161,7 +158,6 @@ export function AppBreadcrumbBar() {
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingLeft: 16 }}>
               <AppText variant="small" style={{ flexShrink: 1 }}>{uiLabel('Parent sections')}</AppText>
               <Pressable accessibilityRole="button" accessibilityLabel="Close parent sections" onPress={closeMenu}
-                android_ripple={androidRipple(theme.colors.primaryMuted)}
                 style={({ pressed }) => ({ minHeight: 48, width: 48, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.75 : 1 })}>
                 <LedgerIcon name="close" size={20} color={theme.ledger.ink} />
               </Pressable>
@@ -174,7 +170,6 @@ export function AppBreadcrumbBar() {
                   accessibilityLabel={crumb.label}
                   disabled={!crumb.target}
                   onPress={() => { if (crumb.target) navigate(crumb.target); }}
-                  android_ripple={androidRipple(theme.colors.primaryMuted)}
                   style={({ pressed }) => ({ minHeight: 48, paddingHorizontal: 16, paddingVertical: 12, justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}
                 >
                   <AppText variant="small">{crumb.label}</AppText>

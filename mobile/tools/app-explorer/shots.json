@@ -155,5 +155,19 @@
     ],
     "visibleText": "Paused",
     "why": "Open the actual Optional reporting disclosure in the paused Crashlytics build. Verify the Paused status is visible, crash-report controls are absent, and audit sharing remains available without changing consent."
+  },
+  {
+    "name": "bank-rates-controls",
+    "open": "/bank-rates?section=Mortgage",
+    "scroll": 0,
+    "visibleContains": "Choose bank",
+    "why": "Check actual bank picker and previous/next bank controls at normal release viewport: readable selected bank, disabled single-bank state when applicable, immediate static pressed feedback without traveling ripple, and minimum 48 dp action targets. The candidate native journey verifies actual bank change and restoration."
+  },
+  {
+    "name": "terms-breadcrumb-baseline",
+    "open": "/terms",
+    "scroll": 0,
+    "visibleText": "Terms",
+    "why": "Capture the real Terms route at the normal release phone viewport and verify the compact header remains clear. Wide 720 dp tablet breadcrumb overflow, 48 dp actions, modal dismissal and parent navigation are separately exercised by the candidate native journey at actual 1.5 font scale; this phone screenshot is not tablet evidence."
   }
 ]

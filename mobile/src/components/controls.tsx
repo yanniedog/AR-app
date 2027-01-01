@@ -219,7 +219,6 @@ export function CompactToggle({
       accessibilityRole="switch"
       accessibilityLabel={label}
       accessibilityState={{ checked: value }}
-      android_ripple={androidRipple(theme.colors.primaryMuted)}
       style={({ pressed }) => ({
         backgroundColor: pressed ? theme.colors.surfaceAlt : 'transparent',
         flexDirection: 'row',

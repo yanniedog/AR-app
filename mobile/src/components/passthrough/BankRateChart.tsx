@@ -12,7 +12,7 @@ import { BankAvatar } from '../BankAvatar';
 import { BankPickerSheet } from './BankPickerSheet';
 import { DECORATIVE_SVG_ACCESSIBILITY_PROPS } from '../decorativeSvgAccessibility';
 import Ionicons from '../icons/AppIcon';
-import { androidRipple, AppText, Row } from '../ui';
+import { AppText, Row } from '../ui';
 
 const W = 340, H = 225, L = 44, R = 12, T = 12, B = 40;
 /** Small fixtures stay on the render path. A full bank-day book does not. */
@@ -144,10 +144,10 @@ export function BankRateChart({ model, provider, onProviderChange, label, gap, a
   return <View style={{ gap: 16 }}>
     <Row gap={8} style={{ alignItems: 'center' }}>
       <Pressable accessibilityRole="button" accessibilityLabel="Previous bank" accessibilityState={{ disabled: !canMove }} disabled={!canMove}
-        android_ripple={androidRipple(theme.colors.primaryMuted)} onPress={() => move(-1)}
+        onPress={() => move(-1)}
         style={({ pressed }) => ({ width: 48, height: 48, alignItems: 'center', justifyContent: 'center', opacity: !canMove ? 0.4 : pressed ? 0.75 : 1 })}><Ionicons name="chevron-back" size={20} color={theme.colors.text} /></Pressable>
       <Pressable accessibilityRole="button" accessibilityLabel={uiJoin('Choose bank', ' · ', uiProviderName(selected))}
-        testID="bank-rate-picker" android_ripple={androidRipple(theme.colors.primaryMuted)}
+        testID="bank-rate-picker"
         accessibilityState={{ expanded: pickerOpen }} onPress={() => { setPickerMounted(true); setPickerOpen(true); }}
         style={({ pressed }) => ({ flex: 1, minWidth: 0, minHeight: 48, justifyContent: 'center', opacity: pressed ? 0.75 : 1 })}>
         <Row gap={8} style={{ alignItems: 'center' }}>
@@ -157,7 +157,7 @@ export function BankRateChart({ model, provider, onProviderChange, label, gap, a
         </Row>
       </Pressable>
       <Pressable accessibilityRole="button" accessibilityLabel="Next bank" accessibilityState={{ disabled: !canMove }} disabled={!canMove}
-        android_ripple={androidRipple(theme.colors.primaryMuted)} onPress={() => move(1)}
+        onPress={() => move(1)}
         style={({ pressed }) => ({ width: 48, height: 48, alignItems: 'center', justifyContent: 'center', opacity: !canMove ? 0.4 : pressed ? 0.75 : 1 })}><Ionicons name="chevron-forward" size={20} color={theme.colors.text} /></Pressable>
     </Row>
     <View style={{ gap: 4 }}>
