@@ -8,6 +8,7 @@ import { distinctRateProducts, publishedDepositInventory } from '../../data/depo
 import { profileFilterRows, profileSectionCount } from '../../data/profile';
 import { clearDepositRequirements, clearHomeLoanRequirements } from '../../data/profileRequirements';
 import { bootMark } from '../../lib/bootTrace';
+import { markBootPricingReady } from '../../lib/bootCounters';
 import { bootCount } from '../../lib/bootCounters';
 import { markFirstValue } from '../../lib/firstValue';
 import { checkDrillOutcome } from '../../lib/degradationLog';
@@ -1188,7 +1189,15 @@ export default function RatesWorkspace() {
     : [detailFiltersPending && 'gate', searchIndexLoading && 'index', !publicPricing.ready && 'pricing', !preparedResults.ready && 'rows'])
     .filter(Boolean).join(',');
   useEffect(() => { if (core != null && blockers && !blockers.includes(',')) bootMark(`last-${blockers}`); }, [core, blockers]);
-  useEffect(() => { if (ratesSettled) { bootMark('rates-ready'); markFirstValue(); } }, [ratesSettled]);
+  useEffect(() => {
+    if (ratesSettled) {
+      markBootPricingReady(!indexedPricing && needsCooperativePricing && publicPricing.ready
+        ? cooperativePricing.pricingTraceRequest : null);
+      bootMark('rates-ready'); markFirstValue();
+    }
+  // Same readiness transition as the existing boot mark; no worker dependency change.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ratesSettled]);
   // During preparation only the pricing hook's verified prefix can be displayed.
   // It is bound to the current request and expires at the pricing boundary.
   const showingLeadingPage = searchPending && !intentPending && !detailFiltersPending && !searchIndexLoading && leadingPage != null;

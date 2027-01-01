@@ -6,6 +6,7 @@ import { lvrRangeContains, lvrRangeForRow, type LvrRange } from './lvrRange';
 import { scopedRateConditions, scopedRateConditionsForRows, scopedRateConditionsForRowsCooperatively, type RateConditionContext } from './rateConditions';
 import { scopedFinancialConditionFacts, type PublishedNumericConditionFact, type NumericConditionBoundary } from './scopedFinancialConditionFacts';
 import { cooperativeSliceMs } from '../lib/firstValue';
+import type { PricingScopePhase } from '../lib/pricingWorkTiming';
 import { bootCount } from '../lib/bootCounters';
 import { yieldToUi } from '../lib/yieldToUi';
 import { Decimal, decimalText } from './publicRateDecimal';
@@ -290,10 +291,12 @@ function prepareComparisonMetadata(row: RateRow, source: ReturnType<typeof scope
 /** Validate each product envelope once per synchronous batch, then yield before
  * the next product. A cancelled source owner never publishes prepared facts. */
 export async function prepareMortgageComparisonRowsCooperatively(rows: readonly RateRow[], context?: RateConditionContext,
-  control: { cancelled?: () => boolean; yieldControl?: () => Promise<void>; now?: () => number } = {}) {
+  control: { cancelled?: () => boolean; yieldControl?: () => Promise<void>; now?: () => number;
+    markScopePhase?: (phase: PricingScopePhase) => void } = {}) {
   const cancelled = control.cancelled ?? (() => false);
   const yieldControl = control.yieldControl ?? (() => yieldToUi(0));
   const now = control.now ?? (() => performance.now());
+  control.markScopePhase?.('source-rows');
   await yieldControl();
   let checkpoint = now();
   // There can be no admitted condition envelopes without details. Preserve
@@ -321,8 +324,10 @@ export async function prepareMortgageComparisonRowsCooperatively(rows: readonly 
   }
   // One reader caches each product envelope within this call. Avoid a forced
   // native yield per product: a catalogue can contain thousands of products.
+  control.markScopePhase?.('source-scopes');
   const scopes = await scopedRateConditionsForRowsCooperatively(sources, 'Mortgage', context, control);
   if (!scopes || cancelled()) return null;
+  control.markScopePhase?.('prepared-facts');
   const prepared = new WeakMap<RateRow, PreparedMortgageComparisonRow>();
   const unverifiedShared = conditionFactsAndBands(UNVERIFIED_CONDITION_PRESENTATION);
   const factsByScopeKey = new Map<string, ReturnType<typeof conditionFactsAndBands>>();
@@ -448,12 +453,14 @@ export async function mortgageComparisonRowsCooperatively(
   control: { cancelled?: () => boolean; yieldControl?: () => Promise<void>; now?: () => number;
     /** Every tier of the catalogue when `rows` is a ranked prefix. */
     tierRows?: readonly RateRow[];
+    markScopePhase?: (phase: PricingScopePhase) => void;
     leading?: { rows: RateRow[]; onReady: (scope: MortgageComparisonScope) => boolean };
   } = {},
 ): Promise<MortgageComparisonScope | null> {
   const yieldControl = control.yieldControl ?? (() => yieldToUi(0));
   const now = control.now ?? (() => performance.now());
   const cancelled = control.cancelled ?? (() => false);
+  control.markScopePhase?.('scope-entry');
   await yieldControl();
   if (cancelled()) return null;
   const parsed = inputs(value);
@@ -474,6 +481,7 @@ export async function mortgageComparisonRowsCooperatively(
   // Both passes retain the exact immutable published row identities.
   let completeTierScan: (() => Promise<boolean>) | undefined;
   if (parsed.lvr !== null) {
+    control.markScopePhase?.('tier-head');
     if (control.leading) bootCount('pricing-tier-scan');
     const accumulator = fallbackAccumulator(parsed);
     const tierRows = control.tierRows ?? rows;
@@ -497,6 +505,7 @@ export async function mortgageComparisonRowsCooperatively(
     fallbacks = accumulator.result();
     if (deferred.length) completeTierScan = async () => {
       if (cancelled()) return false;
+      control.markScopePhase?.('tier-tail');
       let sliceStarted = now();
       for (let offset = 0; offset < deferred.length; offset += 1) {
         accumulator.add(deferred[offset]);
@@ -521,6 +530,7 @@ export async function mortgageComparisonRowsCooperatively(
   const leadingMatches = control.leading ? new WeakMap<RateRow, MortgageComparisonMatch>() : null;
 
   const select = async (rows: RateRow[], captureLeading = false): Promise<MortgageComparisonScope | null> => {
+    control.markScopePhase?.(captureLeading ? 'lead-filter' : 'full-filter');
     let candidates = rows;
     let sliceStarted = now();
     if (parsed.lvr !== null) {
@@ -561,6 +571,7 @@ export async function mortgageComparisonRowsCooperatively(
     }
     const prepared = !listedOnly && fresh.length ? await prepareMortgageComparisonRowsCooperatively(fresh, context, control) : null;
     if ((!listedOnly && fresh.length > 0 && !prepared) || cancelled()) return null;
+    control.markScopePhase?.(captureLeading ? 'lead-match' : 'full-match');
     let unverified = 0;
     const unverifiedRows = new WeakSet<RateRow>();
     const selected: RateRow[] = [];

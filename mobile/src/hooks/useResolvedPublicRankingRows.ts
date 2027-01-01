@@ -19,7 +19,7 @@ import {
 import { nextPublicPricingBoundary } from '../data/publicRateResolver';
 import type { PublicProgramme } from '../data/publicRateModel';
 import type { RateScenario } from '../data/publicRateModel';
-import { scheduleAfterInteractions, scheduleAfterNavigation, yieldToUi } from '../lib/yieldToUi';
+import { scheduleAfterInteractions, scheduleAfterNavigation } from '../lib/yieldToUi';
 import { leadingSortedRowsInInputOrder, type MortgageRateMetric, type RankMetric, type SortKey } from '../data/selectors';
 import type { RateRow, SectionKey } from '../types';
 import { getMandatoryEligibilityRevision } from '../data/eligibilityGate';
@@ -27,6 +27,10 @@ import { getSuitabilityRevision } from '../data/suitabilityGate';
 
 /** Pricing is heavier than filter/sort; keep the sync path for tiny fixtures only. */
 export const SYNCHRONOUS_PUBLIC_PRICING_ROW_LIMIT = 48;
+
+// Only a newly produced, exact installed state object owns a trace ordinal.
+// Cache/reuse paths create new objects; the diagnostic never travels with data.
+const installedPricingTraceRequests = new WeakMap<object, number>();
 
 /** Rank-ordered prefix whose scope is verified before the full pass finishes. */
 export interface LeadingScopeRequest {
@@ -284,7 +288,7 @@ export function useResolvedPublicRankingRows(options: {
             cancelled: () => cancelled || flightRef.current !== flight || requestRef.current !== req ||
               getMandatoryEligibilityRevision() !== req.mandatoryRevision || getSuitabilityRevision() !== req.suitabilityGateRevision,
           };
-          await yieldToUi(0);
+          await timing.initialYield();
           if (cancelled || flightRef.current !== flight) return;
           if (requestRef.current !== req) { restart(); continue; }
           const view = catalogueRef.current;
@@ -329,7 +333,8 @@ export function useResolvedPublicRankingRows(options: {
           setProgress({ request: req, attempt, stage: 'scope' });
           const mortgage = await timing.measure('mortgageScopeMs', async () => req.applyMortgageScope && req.mortgageInputs
             ? await mortgageComparisonRowsCooperatively(
-              resolution.rows, req.mortgageInputs, req.mortgageContext, { ...control, leading: leadingWork })
+              resolution.rows, req.mortgageInputs, req.mortgageContext, { ...control, leading: leadingWork,
+                markScopePhase: timing.markScopePhase })
             : { rows: resolution.rows, unverified: 0, unverifiedRows: new WeakSet<RateRow>(), invalid: false });
           if (cancelled || flightRef.current !== flight) return;
           if (requestRef.current !== req) { restart(); continue; }
@@ -355,15 +360,21 @@ export function useResolvedPublicRankingRows(options: {
               while (reusable.length > 6 || retainedRowSlots(reusable) > REUSABLE_ROW_SLOT_LIMIT) reusable.shift();
             }
           }
+          timing.finishRequest('installed');
+          if (timing.requestOrdinal !== null) installedPricingTraceRequests.set(value, timing.requestOrdinal);
           setSnapshot(value);
           return;
           } catch (error) {
             if (cancelled || flightRef.current !== flight) return;
             if (requestRef.current !== req) { restart(); continue; }
             finished = true;
+            timing.finishRequest('error');
             setSnapshot({ request: req, attempt, candidates: [], resolution: EMPTY_RESOLUTION,
               mortgage: EMPTY_MORTGAGE, error: error instanceof Error ? error.message : 'Public pricing failed' });
             return;
+          } finally {
+            timing.finishRequest(cancelled || flightRef.current !== flight ? 'cancelled'
+              : requestRef.current !== req ? 'superseded' : 'not-installed');
           }
         }
       })();
@@ -414,6 +425,8 @@ export function useResolvedPublicRankingRows(options: {
     && !(current && snapshot!.error) ? leadingSnapshot : null;
   return {
     work,
+    pricingTraceRequest: ready && !synchronous && storedSnapshot && snapshot === storedSnapshot
+      ? installedPricingTraceRequests.get(storedSnapshot) ?? null : null,
     candidates: synchronous?.candidates ?? (current ? snapshot!.candidates : []),
     resolution: synchronous?.resolution ?? (current ? snapshot!.resolution : EMPTY_RESOLUTION),
     mortgageScope: synchronous?.mortgage ?? (current ? snapshot!.mortgage : EMPTY_MORTGAGE),

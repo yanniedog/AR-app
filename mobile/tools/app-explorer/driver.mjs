@@ -1095,6 +1095,10 @@ export class Explorer {
     const log = drainLogcat();
     this.logAll += `\n===== ${slug} =====\n${log}`;
     const pid = appPid();
+    if (this.candidatePricingRoute && name === 'Rates' && settled.timedOut && pid) {
+      // Exact existing PID observation, private to this Explorer; never in scored report.
+      this.candidateRatesTimeoutPid = this.candidateRatesTimeoutPid === undefined && /^\d+$/.test(pid) ? pid : null;
+    }
     const frames = frameStats();
     // Reuse the existing crawl bracket; for other captures collect alignment
     // after the frame sample so this extra observation cannot inflate it.
@@ -2243,6 +2247,8 @@ function savingsRenderProof(nodes, evidence, size) {
 
 export async function executeScript(ex, script, isAlive = () => Boolean(appPid())) {
   const blockedJourneys = new Set();
+  // An explicitly declared continuous route chain spans evidence cohorts.
+  const blockedRouteChains = new Set();
   const journeyCoverage = {};
   let driverErrors = 0;
   let abort = null;
@@ -2260,7 +2266,8 @@ export async function executeScript(ex, script, isAlive = () => Boolean(appPid()
     // Cleanup is independent of the failed journey's coverage. Its failure
     // cannot erase the original timeout or mark any skipped checks as passed.
     if (step.afterFailedJourney && !blockedJourneys.has(step.afterFailedJourney)) continue;
-    if (coverage && blockedJourneys.has(step.journey)) {
+    if (coverage && (blockedJourneys.has(step.journey) ||
+        (step.routeChain && blockedRouteChains.has(step.routeChain)))) {
       coverage.blocked += 1;
       continue;
     }
@@ -2336,6 +2343,7 @@ export async function executeScript(ex, script, isAlive = () => Boolean(appPid()
       if (result?.error || !result?.alive || result?.anr || result?.deadEnd || result?.settleTimedOut) {
         coverage.failed += 1;
         blockedJourneys.add(step.journey);
+        if (step.routeChain) blockedRouteChains.add(step.routeChain);
       } else coverage.passed += 1;
     }
   }
@@ -2410,12 +2418,81 @@ async function main() {
     script = [{ launch: true, name: 'cold start' }, ...(args.routes || CRAWL_ROUTES).map(crawlRouteStep)];
     script.push({ launch: 'warm', name: 'warm resume' }, { launch: true, name: 'cold relaunch' });
   }
+  ex.candidatePricingRoute = Boolean(args.mode === 'script' && args.scriptJson && script.length === 37 &&
+    script.every(step => step.routeChain === 'candidate-walkthrough-continuous-route'));
   const { journeyCoverage, driverErrors, abort, savedSavingsOracle } = await executeScript(ex, script);
   const report = ex.finish({ ...meta, journeyCoverage, driverErrors, abort: abort ?? undefined, ...(savedSavingsOracle ? { savedSavingsOracle } : {}) });
   const bad = report.steps.filter(s => s.alive === false).length;
   if (driverErrors || abort) process.exitCode = 1;
   console.log(`Done: ${report.steps.length} steps, ${bad} crashes. Report at ${path.join(ex.out, 'report.md')}`);
   if (report.steps.some(step => step.routeDestination && !step.routeDestination.verified)) process.exitCode = 1;
+  // Separate late diagnostics from the already saved verdict, steps and timings.
+  // This exact candidate route chain previously reached rates-ready only after
+  // the Rates timeout, during a now-blocked wrong-route assertion.
+  if (ex.candidatePricingRoute &&
+      report.steps.some(step => step.name === 'Rates' && step.settleTimedOut === true && step.alive === true)) {
+    try {
+      const started = performance.now();
+      const pidRead = () => {
+        const result = spawnSync('adb', ['shell', 'pidof', PKG], { encoding: 'utf8', timeout: 3000, maxBuffer: 4096 });
+        const pid = (result.stdout || '').trim();
+        return result.status === 0 && /^\d+$/.test(pid) ? pid : null;
+      };
+      const timeoutPid = ex.candidateRatesTimeoutPid ?? null;
+      const before = timeoutPid !== null ? pidRead() : null;
+      let status = timeoutPid === null ? 'timeout-pid-not-observed' : 'pid-changed-or-not-observed';
+      let lines = [];
+      if (timeoutPid !== null && before === timeoutPid) {
+        await sleep(10000);
+        const observed = spawnSync('adb', ['logcat', '-d', '-v', 'time', `--pid=${before}`, 'ReactNativeJS:V', '*:S'],
+          { encoding: 'utf8', timeout: 3000, maxBuffer: 1024 * 1024 });
+        const after = pidRead();
+        if (after !== timeoutPid) status = 'pid-changed-or-not-observed';
+        else if (observed.status !== 0 || observed.error) status = 'logcat-not-observed';
+        else {
+          // Accept only the exact device envelope for the observed timeout PID
+          // and the complete static diagnostic grammars. Never retain arbitrary log text.
+          const envelope = /^(\d{2}-\d{2} \d{2}:\d{2}:\d{2}\.\d{3}) ([IW])\/ReactNativeJS\(\s*(\d+)\): (.*)$/;
+          const n = '(?:0|[1-9][0-9]{0,11})';
+          const header = new RegExp('^\\[AR pricing-work-v1\\] terminal=rates-ready requests=' + n +
+            ' omitted=' + n + ' rows=(?:[0-9]|[1-4][0-9]|5[0-6]) ready-request=(?:[1-4]|unobserved)$');
+          const outcome = /^\[AR pricing-work-v1\] terminal=rates-ready request=[1-4] outcome=(?:pending|installed|error|cancelled|superseded|not-installed)$/;
+          const phase = new RegExp('^\\[AR pricing-work-v1\\] terminal=rates-ready request=[1-4] phase=(?:initial|candidate|resolution|scope|scope-entry|tier-head|tier-tail|lead-filter|full-filter|source-rows|source-scopes|prepared-facts|lead-match|full-match)' +
+            ['runs', 'elapsed-ms', 'wait-ms', 'max-wait-ms', 'residual-ms', 'yields', 'native', 'fallback', 'timer', 'custom', 'unobserved', 'returned', 'null', 'threw'].map(key => ' ' + key + '=' + n).join('') + '$');
+          const bootKeys = new Set(('js-start layout-mounted cache-read hydrated splash-hide manifest resolved core-fetched core-saved market-core details-start details-fetched suitability-built details-saved post-refresh-wait refresh-done rows-prepared search-index-idle detail-filters-idle leading-requested leading-scoped leading-page pricing-ready rates-ready pricing-wait-suitability catalogue-index catalogue-discovery browse-ready core-ready load-failed details-cache-read last-intent last-query last-catalogue last-gate last-index last-pricing last-rows pricing-starts pricing-restarts pricing-cand-ms pricing-resolve-ms pricing-yields pricing-tier-scan pricing-tier-scan-reused pricing-scope-ms leading-gated leading-short leading-short-rows leading-scope-rows leading-visible-rows leading-nonstd-rows filter-runs filter-rows filter-yields filter-cancels filter-ms sort-runs sort-rows sort-yields sort-cancels sort-ms').split(' '));
+          const boot = message => {
+            const prefix = '[AR warn] boot: launch ms ';
+            if (!message.startsWith(prefix)) return false;
+            const pairs = message.slice(prefix.length).split(' ');
+            const keys = new Set();
+            for (const pair of pairs) {
+              const m = /^([a-z-]+)=(0|[1-9][0-9]{0,11})$/.exec(pair);
+              if (!m || !bootKeys.has(m[1]) || keys.has(m[1])) return false;
+              keys.add(m[1]);
+            }
+            return keys.has('js-start') && keys.has('rates-ready');
+          };
+          let refused = 0;
+          for (const line of (observed.stdout || '').split(/\r?\n/)) {
+            const match = envelope.exec(line);
+            if (!match || match[3] !== timeoutPid) continue;
+            const message = match[4];
+            if (!message.startsWith('[AR pricing-work-v1]') && !message.startsWith('[AR warn] boot: launch ms ')) continue;
+            if ((match[2] === 'I' && (header.test(message) || outcome.test(message) || phase.test(message))) ||
+                (match[2] === 'W' && boot(message))) lines.push(line);
+            else refused++;
+          }
+          if (refused || lines.length > 62) { lines = []; status = 'marker-grammar-not-observed'; }
+          else status = lines.length ? 'markers-observed-not-scored' : 'no-markers-observed';
+        }
+      }
+      // Same archive, separate unscored raw evidence file; no changes to the
+      // original logcat.txt or reports, no clearing the device's log buffer.
+      const header = JSON.stringify({ diagnostic: 'post-verdict-pricing-v1', status,
+        timeoutPid, pid: before, elapsedMs: Math.round(performance.now() - started), markerLines: lines.length });
+      fs.writeFileSync(path.join(ex.out, 'post-verdict-pricing-logcat.txt'), [header, ...lines].join('\n') + '\n', { flag: 'wx' });
+    } catch { /* Missing post-verdict evidence is not success and cannot change the scored outcome. */ }
+  }
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
