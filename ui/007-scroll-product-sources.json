@@ -1,0 +1,187 @@
+[
+ {
+  "label": "Navigate up",
+  "flags": "tap",
+  "at": [
+   56,
+   141
+  ]
+ },
+ {
+  "label": "Owner Occupier P&I No Offset Mortgage",
+  "at": [
+   318,
+   142
+  ]
+ },
+ {
+  "label": "Share",
+  "flags": "tap",
+  "at": [
+   540,
+   141
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   640,
+   141
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   795
+  ]
+ },
+ {
+  "label": "Show Mortgage · History",
+  "flags": "tap",
+  "at": [
+   360,
+   207
+  ]
+ },
+ {
+  "label": "Bank behaviour",
+  "at": [
+   360,
+   353
+  ]
+ },
+ {
+  "label": "Home loans · Advertised rates · All published rates · Eligibility unverified",
+  "at": [
+   360,
+   441
+  ]
+ },
+ {
+  "label": "RBA cuts",
+  "at": [
+   90,
+   525
+  ]
+ },
+ {
+  "label": "Insufficient history",
+  "at": [
+   360,
+   569
+  ]
+ },
+ {
+  "label": "RBA rises",
+  "at": [
+   93,
+   633
+  ]
+ },
+ {
+  "label": "Insufficient history",
+  "at": [
+   360,
+   677
+  ]
+ },
+ {
+  "label": "Published product history",
+  "at": [
+   360,
+   829
+  ]
+ },
+ {
+  "label": "Leading advertised · All tiers · Conditional rate / Restricted",
+  "at": [
+   360,
+   969
+  ]
+ },
+ {
+  "label": "Owner Occupier P&I No Offset Mortgage · Home loans",
+  "at": [
+   360,
+   1065
+  ]
+ },
+ {
+  "label": "Leading advertised · All tiers",
+  "at": [
+   232,
+   1165
+  ]
+ },
+ {
+  "label": "Observed 28 / 28 days",
+  "at": [
+   196,
+   1217
+  ]
+ },
+ {
+  "label": "1 Jan 2027 · 6.29%",
+  "at": [
+   360,
+   1273
+  ]
+ },
+ {
+  "label": "Leading advertised · All tiers · 5 Dec 2026 – 1 Jan 2027, 1 Jan 2027 · 6.29%",
+  "id": "product-calendar",
+  "at": [
+   360,
+   1351
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap,sel",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "sel",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]
