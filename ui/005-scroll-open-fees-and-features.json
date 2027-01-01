@@ -1,0 +1,181 @@
+[
+ {
+  "label": "Navigate up",
+  "flags": "tap",
+  "at": [
+   56,
+   141
+  ]
+ },
+ {
+  "label": "Owner Occupier P&I No Offset Mortgage",
+  "at": [
+   318,
+   142
+  ]
+ },
+ {
+  "label": "Share",
+  "flags": "tap",
+  "at": [
+   540,
+   141
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   640,
+   141
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   795
+  ]
+ },
+ {
+  "label": "Negotiation summary",
+  "flags": "tap",
+  "at": [
+   360,
+   218
+  ]
+ },
+ {
+  "label": "Negotiation summary",
+  "at": [
+   386,
+   204
+  ]
+ },
+ {
+  "label": "Show Recorded criteria",
+  "flags": "tap",
+  "at": [
+   360,
+   415
+  ]
+ },
+ {
+  "label": "Recorded criteria",
+  "at": [
+   328,
+   415
+  ]
+ },
+ {
+  "label": "Show Mortgage · History",
+  "flags": "tap",
+  "at": [
+   360,
+   656
+  ]
+ },
+ {
+  "label": "Mortgage · History",
+  "at": [
+   328,
+   656
+  ]
+ },
+ {
+  "label": "Bank behaviour",
+  "at": [
+   360,
+   857
+  ]
+ },
+ {
+  "label": "Home loans · Advertised rates · All published rates · Eligibility unverified",
+  "at": [
+   360,
+   945
+  ]
+ },
+ {
+  "label": "RBA cuts",
+  "at": [
+   90,
+   1029
+  ]
+ },
+ {
+  "label": "Insufficient history",
+  "at": [
+   360,
+   1073
+  ]
+ },
+ {
+  "label": "RBA rises",
+  "at": [
+   93,
+   1137
+  ]
+ },
+ {
+  "label": "Insufficient history",
+  "at": [
+   360,
+   1181
+  ]
+ },
+ {
+  "label": "Published product history",
+  "at": [
+   360,
+   1333
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap,sel",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "sel",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]
