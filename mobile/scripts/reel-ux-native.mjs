@@ -94,7 +94,7 @@ function tabletSteps() {
   const close={label:'Close parent sections',clickable:true,enabled:true,minHeightPx:minTarget};
   return [
     {name:'Tablet cold launch',launch:true},
-    {name:'Tablet breadcrumb',open:'/projections?section=Mortgage',then:[{id:'app-breadcrumb-bar'},open],thenTimeoutMs:30000},
+    {name:'Tablet breadcrumb',open:'/terms',then:[{id:'app-breadcrumb-bar'},open,{label:'About',clickable:true,enabled:true,minHeightPx:minTarget},{label:'Terms and privacy'}],thenTimeoutMs:30000},
     {name:'Open parent sections',tap:open,then:[close,'Parent sections'],gone:{id:'app-breadcrumb-bar'}},
     {name:'Close parent sections',tap:close,then:[{id:'app-breadcrumb-bar'},open],gone:close},
     {name:'Reopen parent sections',tap:open,then:[close,'Parent sections'],gone:{id:'app-breadcrumb-bar'}},
@@ -126,8 +126,8 @@ function observePhone(r,v) {
 function observeTablet(r,v) {
   const first=r.nodes('Tablet breadcrumb');
   const bar=unique(first,n=>n.id==='app-breadcrumb-bar','breadcrumb bar');
-  const buttons=first.filter(n=>appNode(n)&&n.clickable&&n.bounds[0]>=bar.bounds[0]&&n.bounds[1]>=bar.bounds[1]&&n.bounds[2]<=bar.bounds[2]&&n.bounds[3]<=bar.bounds[3]);
-  need(buttons.some(n=>label(n)==='Show parent sections')&&buttons.length>=2,'Actual breadcrumb actions missing');
+  const buttons=first.filter(n=>appNode(n)&&n.clickable&&n.enabled&&n.bounds[0]>=bar.bounds[0]&&n.bounds[1]>=bar.bounds[1]&&n.bounds[2]<=bar.bounds[2]&&n.bounds[3]<=bar.bounds[3]);
+  need(buttons.some(n=>label(n)==='Show parent sections')&&buttons.some(n=>label(n)==='About')&&buttons.some(n=>label(n)==='Rates'),'Actual breadcrumb actions missing');
   const modal=r.nodes('Open parent sections');
   const close=unique(modal,n=>n.clickable&&label(n)==='Close parent sections','breadcrumb close');
   const rates=unique(modal,n=>n.clickable&&label(n)==='Rates','actual parent Rates');
@@ -148,7 +148,7 @@ export function runReelUxNative() {
   const animationKeys=['window_animation_scale','transition_animation_scale','animator_duration_scale'];
   const animationBefore=Object.fromEntries(animationKeys.map(k=>[k,shell('settings','get','global',k)]));
   fs.mkdirSync(root,{recursive:false});
-  let evidence;
+  let evidence, primaryError;
   try {
     const phone=viewport(640,1600,1.5),phoneResult=run(phone,'phone',phoneSteps());
     const phoneEvidence=observePhone(phoneResult,phone);
@@ -157,6 +157,9 @@ export function runReelUxNative() {
     evidence={sourceSha:identity.sourceSha,apkSha256:identity.apkSha256,
       runId:identity.runId,runAttempt:identity.runAttempt,phone,tablet,phoneEvidence,tabletEvidence,
       scope:'Actual Android hierarchy and interaction results; not spoken TalkBack, touch-down animation timing or financial approval'};
+  } catch (error) {
+    primaryError=error;
+    console.error('Actual Reel journey failure:',error);
   } finally {
     const failures=[];
     const restore=(label,operation)=>{ try { operation(); } catch (error) { failures.push(label+': '+error.message); } };
@@ -168,15 +171,35 @@ export function runReelUxNative() {
     restore('stop app',()=>shell('am','force-stop',pkg));
     restore('size readback',()=>need(shell('wm','size')===size,'Size differs'));
     restore('density readback',()=>need(shell('wm','density')===density,'Density differs'));
-    restore('font readback',()=>need(shell('settings','get','system','font_scale')===font,'Font differs'));
+    const fontReadbacks=[];
+    restore('font readback',()=>{
+      // Android configuration updates can arrive after the settings command returns.
+      // Require exact persisted raw restoration, not a guessed numeric default.
+      const deadline=performance.now()+3000;
+      do {
+        const current=shell('settings','get','system','font_scale');
+        fontReadbacks.push(current);
+        if(current===font) return;
+        const remaining=deadline-performance.now();
+        if(remaining<=0) break;
+        Atomics.wait(new Int32Array(new SharedArrayBuffer(4)),0,0,Math.min(250,remaining));
+      } while(performance.now()<deadline);
+      need(false,'Font differs: original='+JSON.stringify(font)+', readbacks='+JSON.stringify(fontReadbacks));
+    });
+    console.log('Actual emulator font custody:',JSON.stringify({original:font,readbacks:fontReadbacks}));
     const animationAfter={};
     for(const key of animationKeys) restore(key+' readback',()=>{
       animationAfter[key]=shell('settings','get','global',key);
       need(animationAfter[key]===animationBefore[key],'Animation scale differs');
     });
-    need(failures.length===0,'Actual emulator settings restoration failed: '+failures.join('; '));
-    if(evidence) evidence.restored={size,density,font,animationBefore,animationAfter};
+    if(failures.length) {
+      const cleanupError=new Error('Actual emulator settings restoration failed: '+failures.join('; '));
+      if(primaryError) throw new AggregateError([primaryError,cleanupError],'Actual Reel journey and restoration both failed');
+      throw cleanupError;
+    }
+    if(evidence) evidence.restored={size,density,font,fontReadbacks,animationBefore,animationAfter};
   }
+  if(primaryError) throw primaryError;
   need(evidence?.restored,'Actual interaction and restoration evidence missing');
   fs.writeFileSync(path.join(root,'verified.json'),JSON.stringify(evidence,null,2),{flag:'wx'});
 }
