@@ -108,6 +108,7 @@ import { usePerformanceAuditSurface } from '../../hooks/usePerformanceAuditReadi
 import { useLogoReadiness } from '../../hooks/useLogoReadiness';
 import { useVirtualizedListReadiness } from '../../hooks/useVirtualizedListReadiness';
 import { useSearchFilterOptions } from '../../hooks/useSearchFilterOptions';
+import { beginFilterTrace, endFilterTrace, traceFilterGate, type FilterTraceRef } from '../../lib/filterReadinessTrace';
 import { traceRatesPreparationGate, usePreparedSearchRows } from '../../hooks/usePreparedSearchRows';
 import { rowsForSearchScope } from '../../data/taxonomy';
 import { hapticSelection } from '../../lib/haptics';
@@ -427,7 +428,10 @@ export default function RatesWorkspace() {
   const [draftFilters, setDraftFilters] = useState<Filters>(filters);
   const [draftAvailability, setDraftAvailability] = useState<RateAvailability>(availability);
   const [filterFocusLenders, setFilterFocusLenders] = useState(false);
+  const filterTrace = useRef<FilterTraceRef['current']>(null);
+  useEffect(() => () => endFilterTrace(filterTrace), []);
   const openFilters = useCallback((focusLenders?: unknown) => {
+    beginFilterTrace(filterTrace);
     setFilterFocusLenders(focusLenders === true);
     setDraftAvailability(availability); setDraftFilters({ ...filters, includeNonStandard: task.includeNonStandardOverride ?? useStore.getState().prefs.includeNonStandard }); setFilterOpen(true);
   }, [availability, filters, setFilterOpen, task.includeNonStandardOverride]);
@@ -468,7 +472,7 @@ export default function RatesWorkspace() {
     [section, sourceRates, catalogue]);
   const depositProductCount = depositInventory?.count ?? null;
   // Product discovery does not need pricing or a mortgage comparison index.
-  const productCriteria = useProductCriteria(manifest, details?.products, filterOpen || filters.factCriteria.length > 0);
+  const productCriteria = useProductCriteria(manifest, details?.products, filterOpen || filters.factCriteria.length > 0, undefined, filterTrace);
   const filterDetails = productCriteria.lookup;
   const draftingListed = filterOpen && draftAvailability === 'listed';
   const mortgageSearchActive = draftingListed || (availability === 'listed' &&
@@ -778,7 +782,15 @@ export default function RatesWorkspace() {
     mortgageSearchActive ? filterDetails : undefined,
     section, suitabilityRevision,
     publicPricing.ready && suitabilityReady && (draftingListed || preparedResults.ready),
+    filterTrace,
   );
+  const primaryFacetPresent = filterOptions.options.groups.length > 0;
+  useEffect(() => {
+    if (!filterOpen) { endFilterTrace(filterTrace); return; }
+    traceFilterGate(filterTrace, publicPricing.ready, suitabilityReady, draftingListed,
+      preparedResults.ready, filterOptions.ready, primaryFacetPresent, productCriteria.status);
+  }, [filterOpen, publicPricing.ready, suitabilityReady, draftingListed, preparedResults.ready,
+    filterOptions.ready, primaryFacetPresent, productCriteria.status]);
   const catalogueDetails = verifiedCatalogueDetails(core, coreIntegrity, manifest, details);
   // Only the no-listed-rate view and its filter draft read this inventory.
   // Building it scans every rate row and detail product, so listed browsing

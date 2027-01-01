@@ -345,6 +345,54 @@ export const nonScrollableContent = nodes => contentful(nodes) && !bodyOf(nodes)
 
 const ERROR_TEXT = /\b(failed|couldn.t|could not|unable to|something went wrong|unavailable|no results|nothing (saved|here|to show)|no saved|no data|error)\b/i;
 const ERROR_ACTION = /retry|try again|refresh|reload|clear|reset|edit|change|add /i;
+// These are incomplete-data facts, not unavailable screens. Only admit a
+// working Market calendar with visible, enabled week controls and an earlier
+// observed week. Never use clipped/zero-size rows as containment evidence.
+function marketCoverageFacts(nodes, body = bodyOf(nodes)) {
+  const facts = new Map();
+  const own = n => n.pkg === PKG;
+  const positive = n => n.bounds[2] > n.bounds[0] && n.bounds[3] > n.bounds[1];
+  const encloses = (outer, inner) => positive(outer) && positive(inner) &&
+    outer.bounds[0] <= inner.bounds[0] && outer.bounds[1] <= inner.bounds[1] &&
+    outer.bounds[2] >= inner.bounds[2] && outer.bounds[3] >= inner.bounds[3];
+  const market = nodes.some(n => own(n) && n.text === 'Market' && n.cls === 'View' && !n.clickable && positive(n));
+  if (!market) return facts;
+  const calendar = nodes.find(n => own(n) && n.id === 'market-calendar' &&
+    n.cls === 'ViewGroup' && !n.clickable && positive(n));
+  if (!calendar) return facts;
+  const calendarNodes = nodes.filter(n => own(n) && n !== calendar && encloses(calendar, n));
+  const enabledButton = n => own(n) && n.cls === 'Button' && n.clickable && n.enabled && positive(n);
+  const weeks = calendarNodes.filter(n => enabledButton(n) && /^movement-week-\d+$/.test(n.id));
+  const selectedWeeks = weeks.filter(n => n.selected);
+  const weekIndex = n => Number(n.id.slice('movement-week-'.length));
+  if (selectedWeeks.length !== 1 || !selectedWeeks[0].desc.endsWith(' · Distinct banks · Unavailable') ||
+      !weeks.some(n => !n.selected && weekIndex(n) < weekIndex(selectedWeeks[0]) &&
+        / · Distinct banks · \d+(?: · Partial)?$/.test(n.desc))) return facts;
+  const nav = body.some(n => enabledButton(n) && n.desc === 'Bank response') &&
+    body.some(n => enabledButton(n) && n.desc === 'Bank rates');
+  const share = body.some(n => enabledButton(n) && n.id === 'market-changes-share');
+  const labels = new Set(['Distinct banks · Unavailable', 'Banks with 2+ move days · Unavailable']);
+  for (const n of body) {
+    if (!own(n) || n.cls !== 'TextView' || n.clickable) continue;
+    if (nav && share && n.id === 'market-pulse' && n.text === 'Last 7 days · Unavailable · Partial') {
+      facts.set(n, n.text);
+      continue;
+    }
+    if (!encloses(calendar, n)) continue;
+    if (n.text === 'Unavailable') {
+      const row = calendarNodes.find(r => r.cls === 'ViewGroup' && !r.clickable &&
+        labels.has(r.desc) && encloses(r, n));
+      if (row) facts.set(n, row.desc);
+    } else if (/^\d{1,2} [A-Za-z]{3} \d{4} · Unavailable$/.test(n.text) &&
+        calendarNodes.some(day => enabledButton(day) && day.selected && day.desc === n.text &&
+          !/^movement-week-\d+$/.test(day.id))) {
+      facts.set(n, n.text);
+    }
+  }
+  return facts;
+}
+export const marketCoverageWarningsOf = nodes => [...new Set(marketCoverageFacts(nodes).values())];
+
 /** A visible error or empty state, and whether the screen offers a way to act on it. */
 export function errorStateOf(nodes) {
   const body = bodyOf(nodes);
@@ -372,7 +420,9 @@ export function errorStateOf(nodes) {
       row.bounds[0] <= n.bounds[0] && row.bounds[1] <= n.bounds[1] &&
       row.bounds[2] >= n.bounds[2] && row.bounds[3] >= n.bounds[3]);
   // RBA shows the same unknown schedule as an exact status fact (#721).
+  const coverageFacts = marketCoverageFacts(nodes, body);
   const hit = body.find(n => n.text && n.text.length < 120 && !contextualCalendar(n) && !contextualBankBaseline(n)
+    && !coverageFacts.has(n)
     && !/^Schedule unavailable$/i.test(n.text.trim())
     && !/^No saved (?:rates|tiers)(?: yet)?$/i.test(n.text.trim()) && ERROR_TEXT.test(n.text));
   if (!hit) return null;
@@ -1050,6 +1100,8 @@ export class Explorer {
     // after the frame sample so this extra observation cannot inflate it.
     const contrast = await this.contrastAlignment(slug, this.current.nodes, routeAfter);
     sh(`dumpsys gfxinfo ${PKG} reset`, { allowFail: true });
+    const coverageWarnings = this.sessionFlag && settled.latestDumpUsable
+      ? marketCoverageWarningsOf(settled.nodes) : [];
     const step = {
       n: this.steps.length + 1,
       name,
@@ -1068,6 +1120,8 @@ export class Explorer {
       waitedMs: settled.waitedMs,
       shifts: settled.shifts || undefined,
       errorState: this.sessionFlag && settled.errorState ? settled.errorState : undefined,
+      // Retain incomplete-data facts separately from fatal screen errors.
+      marketCoverageWarnings: coverageWarnings.length ? coverageWarnings : undefined,
       deviceDay: captureDay && captureDay === sh('date +%F', { allowFail: true })?.trim() ? captureDay : undefined,
       dumpMs: settled.dumpMs,
       failedUiDumps: settled.failedDumps || undefined,

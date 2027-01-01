@@ -10,6 +10,7 @@ import type { ProductDetail, RateRow, SectionKey } from '../types';
 import { uiJoin, type UiCopy } from '../lib/uiCopy';
 import { debugLog } from '../lib/debugLog';
 import { getMandatoryEligibilityRevision } from '../data/eligibilityGate';
+import { beginFilterJob, type FilterTraceRef } from '../lib/filterReadinessTrace';
 
 interface FacetSnapshot {
   rows: RateRow[]; details: Record<string, ProductDetail> | null | undefined;
@@ -39,6 +40,7 @@ export function useSearchFilterOptions(
   section: SectionKey,
   revision: number,
   enabled = true,
+  filterTrace?: FilterTraceRef,
 ) {
   const [attempt, setAttempt] = useState(0);
   const retry = useCallback(() => setAttempt(value => value + 1), []);
@@ -62,32 +64,43 @@ export function useSearchFilterOptions(
   useEffect(() => {
     if (!enabled || ready) return;
     let cancelled = false;
+    let traceFinished = false;
+    const trace = beginFilterJob(filterTrace, 'facets');
+    trace?.('scheduled');
     const stale = () => cancelled || mandatoryRevision !== getMandatoryEligibilityRevision();
     // First Rates entry: short paint deferral. Later filter/scope rebuilds must
     // not re-add a 300ms navigation wait on top of cooperative pricing.
     const schedule = warmed.current ? scheduleAfterInteractions : ((work: () => void) => scheduleAfterNavigation(work, 100));
     const cancelNavigation = schedule(() => {
+      trace?.('started');
       void prepareSearchFilterOptions(rows, details, section, {
         cancelled: stale,
         onPrimary: first => {
-          if (!stale()) setSnapshot({ rows, details, section, revision, mandatoryRevision, attempt,
-            options: null, primary: first, error: null });
+          if (!stale()) {
+            trace?.('primary-install');
+            setSnapshot({ rows, details, section, revision, mandatoryRevision, attempt,
+              options: null, primary: first, error: null });
+          }
         },
       }).then(options => {
+        traceFinished = true;
         if (!stale() && options) {
+          trace?.('final-install');
           warmed.current = true;
           const value = { rows, details, section, revision, mandatoryRevision, attempt, options, error: null };
           retain(value);
           setSnapshot(value);
-        }
+        } else trace?.('discarded');
       }).catch(error => {
+        traceFinished = true;
         if (!stale()) {
+          trace?.('failed');
           debugLog.error('searchFilterOptions', error instanceof Error ? error.message : String(error));
           setSnapshot({ rows, details, section, revision, mandatoryRevision, attempt, options: null, error: uiJoin('Filter', ' · ', 'Unavailable') });
-        }
+        } else trace?.('discarded');
       });
     });
-    return () => { cancelled = true; cancelNavigation(); };
+    return () => { cancelled = true; cancelNavigation(); if (!traceFinished) trace?.('cleanup-cancel'); };
   }, [rows, details, section, revision, mandatoryRevision, attempt, enabled, ready]);
   return { ready, options: ready ? snapshot.options! : primary,
     error: snapshot?.error ?? null, retry };
