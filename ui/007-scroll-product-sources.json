@@ -1,0 +1,204 @@
+[
+ {
+  "label": "Navigate up",
+  "flags": "tap",
+  "at": [
+   56,
+   141
+  ]
+ },
+ {
+  "label": "Owner Occupier P&I No Offset Mortgage",
+  "at": [
+   318,
+   142
+  ]
+ },
+ {
+  "label": "Share",
+  "flags": "tap",
+  "at": [
+   540,
+   141
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   640,
+   141
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   795
+  ]
+ },
+ {
+  "label": "Terms and conditions",
+  "at": [
+   360,
+   202
+  ]
+ },
+ {
+  "label": "target-market-determination",
+  "at": [
+   360,
+   234
+  ]
+ },
+ {
+  "label": "Specificity unknown · Unverified",
+  "at": [
+   360,
+   282
+  ]
+ },
+ {
+  "label": "Open document",
+  "flags": "tap",
+  "at": [
+   210,
+   360
+  ]
+ },
+ {
+  "label": "Open document",
+  "at": [
+   236,
+   360
+  ]
+ },
+ {
+  "label": "Show checks",
+  "flags": "tap",
+  "at": [
+   530,
+   360
+  ]
+ },
+ {
+  "label": "Show checks",
+  "at": [
+   530,
+   361
+  ]
+ },
+ {
+  "label": "Negotiation summary",
+  "flags": "tap",
+  "at": [
+   360,
+   571
+  ]
+ },
+ {
+  "label": "Negotiation summary",
+  "at": [
+   386,
+   571
+  ]
+ },
+ {
+  "label": "Show Recorded criteria",
+  "flags": "tap",
+  "at": [
+   360,
+   797
+  ]
+ },
+ {
+  "label": "Recorded criteria",
+  "at": [
+   328,
+   797
+  ]
+ },
+ {
+  "label": "Show Mortgage · History",
+  "flags": "tap",
+  "at": [
+   360,
+   1038
+  ]
+ },
+ {
+  "label": "Mortgage · History",
+  "at": [
+   328,
+   1038
+  ]
+ },
+ {
+  "label": "Bank behaviour",
+  "at": [
+   360,
+   1239
+  ]
+ },
+ {
+  "label": "Home loans · Advertised rates · All published rates · Eligibility unverified",
+  "at": [
+   360,
+   1327
+  ]
+ },
+ {
+  "label": "RBA cuts",
+  "at": [
+   90,
+   1392
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap,sel",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "sel",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]
