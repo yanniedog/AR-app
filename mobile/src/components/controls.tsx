@@ -219,14 +219,16 @@ export function CompactToggle({
       accessibilityRole="switch"
       accessibilityLabel={label}
       accessibilityState={{ checked: value }}
-      style={{
+      android_ripple={androidRipple(theme.colors.primaryMuted)}
+      style={({ pressed }) => ({
+        backgroundColor: pressed ? theme.colors.surfaceAlt : 'transparent',
         flexDirection: 'row',
         alignItems: 'center',
         justifyContent: 'space-between',
         gap: 10,
         minHeight: 48,
         paddingVertical: 8,
-      }}
+      })}
     >
       <AppText variant="small" weight="600" color="textMuted" style={{ flex: 1 }}>
         {label}

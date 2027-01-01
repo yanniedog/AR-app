@@ -27,7 +27,7 @@ import { useTheme } from '../../theme/ThemeProvider';
 import { BankAvatar } from '../BankAvatar';
 import { SearchBar, SegmentedControl } from '../controls';
 import { responsiveScreenContentStyle } from '../Screen';
-import { AppText, Badge, Button, Row } from '../ui';
+import { androidRipple, AppText, Badge, Button, Row } from '../ui';
 import { uiCount, uiLabel, uiDate, uiJoin, uiNumber, uiProviderName, useProviderSearchInput } from '../../lib/uiCopy';
 import {
   uiChartBps,
@@ -57,7 +57,8 @@ function DecisionArrow({ newer, disabled, onPress }: { newer: boolean; disabled:
     accessibilityLabel={newer ? 'Next date' : 'Previous date'}
     accessibilityState={{ disabled }}
     disabled={disabled}
-    style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center', opacity: disabled ? 0.4 : 1 }}
+    android_ripple={androidRipple(theme.colors.primaryMuted)}
+    style={({ pressed }) => ({ width: 48, height: 48, alignItems: 'center', justifyContent: 'center', opacity: disabled ? 0.4 : pressed ? 0.75 : 1 })}
   >
     <Ionicons name={newer ? 'chevron-forward' : 'chevron-back'} size={20} color={theme.colors.text} />
   </Pressable>;
@@ -137,7 +138,9 @@ const LeaderboardRow = memo(function LeaderboardRow({
           item.unverified ? uiJoin(' · ', 'Unverified') : null,
           expanded ? uiJoin(' · ', uiLabel('Collapse')) : uiJoin(' · ', uiLabel('Expand')),
         )}
-        style={{ minHeight: 72, paddingVertical: 12, flexDirection: 'row', alignItems: 'center', gap: 12 }}
+        android_ripple={androidRipple(theme.colors.primaryMuted)}
+        style={({ pressed }) => ({ minHeight: 72, paddingVertical: 12, flexDirection: 'row', alignItems: 'center', gap: 12,
+          backgroundColor: expanded || pressed ? theme.colors.surfaceAlt : 'transparent' })}
       >
         <AppText
           variant={item.rank != null && item.rank <= 3 ? 'h2' : 'h3'}

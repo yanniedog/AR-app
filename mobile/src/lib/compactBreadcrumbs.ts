@@ -38,11 +38,15 @@ export function compactBreadcrumbs(crumbs: Breadcrumb[], width: number, fontScal
   let visibleCount = Math.min(2, crumbs.length);
   if (visibleCount === 2) {
     const [parent, current] = crumbs.slice(-2);
-    const characters = Array.from(shortBreadcrumbLabel(parent.label, 12)).length
-      + Array.from(shortBreadcrumbLabel(current.label)).length;
-    // Reserve Home, overflow, chevrons and padding; large text gets just the current page.
-    const controls = 44 + (crumbs.length > 2 ? 44 : 0) + 2 * (12 + 16) + 8;
-    if (controls + characters * 8 * fontScale > width) visibleCount = 1;
+    // Reserve the actual 48 dp Home/overflow targets and each visible crumb's
+    // chevron and padding. An actionable crumb must also retain its own 48 dp
+    // target, rather than squeezing below that size to show another choice.
+    const controls = 48 + (crumbs.length > 2 ? 48 : 0) + 2 * 12 + 8;
+    const crumbWidth = (crumb: Breadcrumb, maxCharacters?: number) => Math.max(
+      crumb.target ? 48 : 0,
+      16 + Array.from(shortBreadcrumbLabel(crumb.label, maxCharacters)).length * 8 * fontScale,
+    );
+    if (controls + crumbWidth(parent, 12) + crumbWidth(current) > width) visibleCount = 1;
   }
   return {
     hidden: crumbs.slice(0, crumbs.length - visibleCount),
