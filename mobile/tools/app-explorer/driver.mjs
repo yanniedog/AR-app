@@ -144,6 +144,7 @@ function parseArgs(argv) {
     else if (key === '--session-baseline') args.sessionBaseline = next();
     else if (key === '--no-session') args.noSession = true;
     else if (key === '--session-script') args.sessionScript = next();
+    else if (key === '--candidate-walkthrough-progress') args.candidateWalkthroughProgress = true;
     else if (key === '--audit') args.audit = next();
     else if (key === '--audit-timeout-min') args.auditTimeoutMin = Number(next());
     else throw new Error(`Unknown argument ${key}`);
@@ -550,6 +551,14 @@ function matches(node, sel) {
   if (sel.id && node.id !== sel.id) return false;
   if (sel.pkg && node.pkg !== sel.pkg) return false;
   if (sel.cls && node.cls !== sel.cls) return false;
+  // Only a real, enabled, noninteractive heading of one of the exact two
+  // Bank behaviour panels may satisfy the first-panel session assertion.
+  if (sel.bankBehaviourDirectionHeading === true) {
+    const heading = node.id === 'bank-behaviour-panel-heading:hike' ? 'rba rises' :
+      node.id === 'bank-behaviour-panel-heading:cut' ? 'rba cuts' : null;
+    if (node.pkg !== PKG || node.cls !== 'View' || node.clickable || !node.enabled || !heading ||
+        (norm(node.text) !== heading && norm(node.desc) !== heading)) return false;
+  }
   // The adjacent Save also announces the rate. Only the actual enabled
   // quote can take the user to terms, and a clipped sliver is not tappable.
   if (sel.termDepositQuote && (node.id !== 'rate-card-TD' || node.cls !== 'Button' ||
@@ -735,17 +744,66 @@ function passiveTdChartSequence(nodes, size, anchor, target, stopAt, viewport, b
       target.label !== 'Term deposits · Advertised rates · All published rates · Eligibility unverified · New accounts / Rollovers' ||
       bounds[1] <= (viewport[1] + viewport[3]) / 2) return false;
   const app = nodes.filter(n => n.pkg === PKG);
-  const later = ['Bank behaviour', 'RBA rises', 'RBA cuts', 'Insufficient history', 'Published product history', target.label];
+  const later = ['RBA rises', 'RBA cuts', 'Insufficient history', 'Published product history', target.label];
   if (app.filter(n => n.text === 'ANZ' && n.cls === 'View' && !n.clickable).length !== 1 ||
       app.some(n => later.includes(n.text) || later.includes(n.desc))) return false;
+  // The actual d0c79a42 pinned TD capture showed the full section heading
+  // immediately inside the viewport, but no scope or chart/status facts.
+  // A single full heading is not evidence that the required target is visible.
+  // Preserve the original absent-heading path; reject ambiguous or clipped headings.
+  const headings = app.filter(n => n.text === 'Bank behaviour' || n.desc === 'Bank behaviour');
+  if (headings.length) {
+    if (headings.length !== 1) return false;
+    const heading = headings[0];
+    const b = heading.bounds;
+    if (heading.text !== 'Bank behaviour' || heading.cls !== 'View' || !heading.enabled || heading.clickable ||
+        !Array.isArray(b) || b.length !== 4 || !b.every(Number.isSafeInteger) ||
+        b[0] <= viewport[0] || b[2] >= viewport[2] || b[2] <= b[0] ||
+        b[1] <= bounds[3] || b[3] >= viewport[3] || b[3] - b[1] < 48) return false;
+    const containing = app.filter(n => n.enabled && n.scrollable && n.cls === 'ScrollView' &&
+      Array.isArray(n.bounds) && n.bounds.length === 4 && n.bounds.every(Number.isSafeInteger) &&
+      b[0] >= n.bounds[0] && b[1] >= n.bounds[1] && b[2] <= n.bounds[2] && b[3] <= n.bounds[3]);
+    if (containing.length !== 1 || containing[0].bounds !== viewport) return false;
+  }
   const prior = ['Negotiation summary', 'Show Maturity return'].map(desc => passiveFullAnchorEvidence(nodes, size,
     { desc, cls: 'Button', clickable: true, enabled: true, minHeightPx: 48, pkg: PKG }));
   return prior.every(q => q.anchor && q.viewport === viewport) &&
     prior[0].bounds[3] < prior[1].bounds[1] && prior[1].bounds[3] < bounds[1];
 }
 
+// The actual 8489db91 ANZ TD capture had the complete 80px scope, but
+// RBA rises exposed only 2px at the lower edge of the same scroll viewport.
+// This opt-in preserves the previous clipped-scope and absent-scope paths.
+function passiveTdFullScopeClippedRises(nodes, size, anchor, target, stopAt, viewport, bounds, scope) {
+  if (size[0] !== 720 || size[1] !== 1600 || anchor.desc !== 'Show Recorded criteria' ||
+      anchor.minHeightPx !== 48 || stopAt.label !== 'Published product history' ||
+      target.label !== 'Term deposits · Advertised rates · All published rates · Eligibility unverified · New accounts / Rollovers' ||
+      bounds[1] <= (viewport[1] + viewport[3]) / 2) return null;
+  const app = nodes.filter(n => n.pkg === PKG);
+  if (app.filter(n => n.text === 'ANZ' && n.cls === 'View' && !n.clickable).length !== 1 ||
+      app.some(n => ['RBA cuts', 'Insufficient history', 'Published product history', 'Observations unavailable', 'Saved match unverified', 'Loading'].includes(n.text) ||
+                    ['RBA cuts', 'Insufficient history', 'Published product history', 'Observations unavailable', 'Saved match unverified', 'Loading'].includes(n.desc))) return null;
+  const valid = b => Array.isArray(b) && b.length === 4 && b.every(Number.isSafeInteger) && b[0] < b[2] && b[1] < b[3];
+  const inViewport = n => n.enabled && !n.clickable && valid(n.bounds) &&
+    n.bounds[0] > viewport[0] && n.bounds[1] > viewport[1] && n.bounds[2] < viewport[2] && n.bounds[3] <= viewport[3] &&
+    app.filter(q => q.enabled && q.scrollable && q.cls === 'ScrollView' && valid(q.bounds) &&
+      n.bounds[0] >= q.bounds[0] && n.bounds[1] >= q.bounds[1] && n.bounds[2] <= q.bounds[2] && n.bounds[3] <= q.bounds[3]).length === 1;
+  const heading = app.filter(n => n.text === 'Bank behaviour' && n.cls === 'View');
+  const rises = app.filter(n => n.text === 'RBA rises' && n.cls === 'TextView');
+  const prior = ['Negotiation summary', 'Show Maturity return'].map(desc => passiveFullAnchorEvidence(nodes, size,
+    { desc, cls: 'Button', clickable: true, enabled: true, minHeightPx: 48, pkg: PKG }));
+  if (!prior.every(q => q.anchor && q.viewport === viewport) ||
+      prior[0].bounds[3] >= prior[1].bounds[1] || prior[1].bounds[3] >= bounds[1] ||
+      heading.length !== 1 || rises.length !== 1 || scope.cls !== 'TextView' ||
+      ![heading[0], scope, rises[0]].every(inViewport)) return null;
+  const h = heading[0].bounds, s = scope.bounds, r = rises[0].bounds;
+  if (!(bounds[3] < h[1] && h[3] < s[1] && s[3] < r[1] &&
+      s[3] - s[1] === 80 && r[3] === viewport[3] && r[3] - r[1] === 2)) return null;
+  return r;
+}
+
 // A passive nudge is a local, single-gesture observation aid, not a search.
-export function passiveAnchorNudgeDecision(nodes, size, { anchor, target, stopAt, continueClippedTarget = false }) {
+export function passiveAnchorNudgeDecision(nodes, size, { anchor, target, stopAt, continueClippedTarget = false, continueClippedRbaAfterScope = false }) {
   if (!Array.isArray(nodes) || !Array.isArray(size) || size.length !== 2 ||
       size.some(n => !Number.isSafeInteger(n) || n <= 0) || systemDialogPresent(nodes)) {
     return { swipe: false, reason: 'unusable hierarchy or system dialog' };
@@ -766,7 +824,11 @@ export function passiveAnchorNudgeDecision(nodes, size, { anchor, target, stopAt
   const [width, height] = size;
   const bottomGap = viewport[3] - bounds[3];
   let clippedTargetBounds;
-  if (targetHits.length) {
+  const clippedRbaBounds = continueClippedRbaAfterScope && targetHits.length === 1 ?
+    passiveTdFullScopeClippedRises(nodes, size, anchor, target, stopAt, viewport, bounds, targetHits[0]) : null;
+  if (clippedRbaBounds) {
+    clippedTargetBounds = clippedRbaBounds;
+  } else if (targetHits.length) {
     const hit = targetHits[0];
     const b = hit.bounds;
     // The retained heading was only a 14px bottom-edge sliver. Require a
@@ -800,7 +862,7 @@ export function passiveAnchorNudgeDecision(nodes, size, { anchor, target, stopAt
     return { swipe: false, reason: 'gesture outside anchor viewport', bounds, viewport, bottomGap };
   }
   if (clippedTargetBounds) {
-    return { swipe: true, reason: 'exact bottom-clipped target below full anchor, later marker absent', bounds, viewport, bottomGap, clippedTargetBounds };
+    return { swipe: true, reason: clippedRbaBounds ? 'exact full TD scope and bottom-clipped RBA rises, later marker absent' : 'exact bottom-clipped target below full anchor, later marker absent', bounds, viewport, bottomGap, clippedTargetBounds };
   }
   return { swipe: true, reason: tdSequence ? 'exact ordered TD section controls, target and later markers absent' : 'exact near-bottom anchor, target and later marker absent', bounds, viewport, bottomGap };
 }
@@ -1611,8 +1673,9 @@ export class Explorer {
         return rec;
       }
       const guard = step.nudgeDownFromVisible;
-      if (!guard || typeof guard !== 'object' || !['anchor,stopAt,target', 'anchor,continueClippedTarget,stopAt,target'].includes(Object.keys(guard).sort().join(',')) ||
+      if (!guard || typeof guard !== 'object' || !['anchor,stopAt,target', 'anchor,continueClippedTarget,stopAt,target', 'anchor,continueClippedRbaAfterScope,continueClippedTarget,stopAt,target'].includes(Object.keys(guard).sort().join(',')) ||
           (Object.hasOwn(guard, 'continueClippedTarget') && guard.continueClippedTarget !== true) ||
+          (Object.hasOwn(guard, 'continueClippedRbaAfterScope') && (guard.continueClippedRbaAfterScope !== true || guard.continueClippedTarget !== true)) ||
           !validPassiveAnchorSelector(guard.anchor) || !validPassiveTarget(guard.target) || !validPassiveTarget(guard.stopAt) ||
           !Array.isArray(step.then) || JSON.stringify(step.then[0]) !== JSON.stringify(guard.target) ||
           step.thenTimeoutMs !== 10000) {
@@ -1932,10 +1995,18 @@ export class Explorer {
       // native capture, not a fixed cuts/rises ordering or an anonymous scroll.
       let comparisonStep = step;
       if (step.bankBehaviourSecondPanel === true) {
-        const first = ['hike', 'cut'].map(direction => ({
-          direction, node: findNode(this.current.nodes.filter(n => n.pkg === PKG),
-            { id: 'bank-behaviour-panel-heading:' + direction, minHeightPx: 36 })
+        const firstPanel = nodes => ['hike', 'cut'].map(direction => ({
+          direction, node: findNode(nodes.filter(n => n.pkg === PKG),
+            { id: 'bank-behaviour-panel-heading:' + direction, bankBehaviourDirectionHeading: true, minHeightPx: 36 })
         })).filter(entry => entry.node).sort((a, b) => a.node.bounds[1] - b.node.bounds[1])[0];
+        let first = firstPanel(this.current.nodes);
+        // A failed last postcondition dump can leave this.current empty while
+        // the prior retained screenshot is valid. Re-observe live once, rather
+        // than scroll from stale screenshot geometry or guess a direction.
+        if (!first) {
+          const fresh = await dumpUi(Date.now() + 5000);
+          if (fresh.xml) { this.current = fresh; first = firstPanel(fresh.nodes); }
+        }
         if (!first) return this.record(label, { error: 'First Bank behaviour direction not verified' });
         const target = first.direction === 'hike' ? 'cut' : 'hike';
         comparisonStep = { ...step, then: [
@@ -2162,24 +2233,37 @@ function sessionScript(args) {
 
 // Never execute another step after a native chooser return is unverified.
 // Count the unexecuted journeys without creating capture records for them.
-export async function executeScript(ex, script, isAlive = () => Boolean(appPid())) {
+export async function executeScript(ex, script, isAlive = () => Boolean(appPid()), progress = null) {
   const blockedJourneys = new Set();
   const journeyCoverage = {};
   let driverErrors = 0;
   let abort = null;
-  for (const step of script) {
+  for (const [index, step] of script.entries()) {
+    const stepStarted = performance.now();
+    const recordProgress = (outcome, result) => progress?.({ index: index + 1, name: step.name,
+      outcome, durationMs: Math.round(performance.now() - stepStarted),
+      record: result ? { n: result.n, name: result.name, slug: result.slug ?? null,
+        alive: result.alive === true, error: Boolean(result.error), anr: Boolean(result.anr),
+        deadEnd: Boolean(result.deadEnd), settleTimedOut: Boolean(result.settleTimedOut),
+        settleMs: Number.isFinite(result.settleMs) ? result.settleMs : null } : null,
+      journeyCoverage, driverErrors, abort });
     const coverage = step.journey
       ? (journeyCoverage[step.journey] ??= { passed: 0, failed: 0, blocked: 0 }) : null;
     if (abort) {
       abort.skippedSteps += 1;
       if (coverage) coverage.blocked += 1;
+      recordProgress('aborted');
       continue;
     }
     // Cleanup is independent of the failed journey's coverage. Its failure
     // cannot erase the original timeout or mark any skipped checks as passed.
-    if (step.afterFailedJourney && !blockedJourneys.has(step.afterFailedJourney)) continue;
+    if (step.afterFailedJourney && !blockedJourneys.has(step.afterFailedJourney)) {
+      recordProgress('conditional-skip');
+      continue;
+    }
     if (coverage && blockedJourneys.has(step.journey)) {
       coverage.blocked += 1;
+      recordProgress('blocked');
       continue;
     }
     let result;
@@ -2205,12 +2289,14 @@ export async function executeScript(ex, script, isAlive = () => Boolean(appPid()
         blockedJourneys.add(step.journey);
       } else coverage.passed += 1;
     }
+    recordProgress('recorded', result);
   }
   return { journeyCoverage, driverErrors, abort };
 }
 
 async function main() {
   const args = parseArgs(process.argv.slice(2));
+  const progressStarted = performance.now();
   adb(['wait-for-device'], { timeout: 180000 });
   for (const key of ['window_animation_scale', 'transition_animation_scale', 'animator_duration_scale']) {
     sh(`settings put global ${key} 0`, { allowFail: true });
@@ -2244,7 +2330,33 @@ async function main() {
     script = [{ launch: true, name: 'cold start' }, ...(args.routes || CRAWL_ROUTES).map(crawlRouteStep)];
     script.push({ launch: 'warm', name: 'warm resume' }, { launch: true, name: 'cold relaunch' });
   }
-  const { journeyCoverage, driverErrors, abort } = await executeScript(ex, script);
+  let progress = null;
+  if (args.candidateWalkthroughProgress) {
+    if (args.mode !== 'script' || script.length !== 45 || script[0].name !== 'Market home' ||
+        script[24].name !== 'Back to Market' || script[28].name !== 'Term deposit behaviour' ||
+        script[29].name !== 'Term deposit opposite RBA direction' || script[44].name !== 'Return Market after profile' ||
+        new Set(script.map(step => step.name)).size !== script.length) throw new Error('Unexpected candidate progress scope');
+    const directory = path.join(ex.out, 'actual-progress');
+    fs.mkdirSync(directory);
+    const prefix = [];
+    progress = entry => {
+      if (entry.index !== prefix.length + 1 || entry.name !== script[entry.index - 1].name) throw new Error('Candidate progress out of order');
+      // A prefix is only a diagnostic receipt, never the final report or a pass.
+      // Persist native outcome after this exact plan action; no partial record
+      // is published as completed, and skipped/blocked actions remain explicit.
+      // Snapshot mutable coverage/abort objects at this actual action boundary.
+      prefix.push(JSON.parse(JSON.stringify({ ...entry, elapsedMs: Math.round(performance.now() - progressStarted) })));
+      const file = path.join(directory, String(entry.index).padStart(2, '0') + '.json');
+      const temporary = file + '.tmp';
+      const fd = fs.openSync(temporary, 'wx');
+      try { fs.writeFileSync(fd, JSON.stringify({ schema: 1, prefix }, null, 2)); fs.fsyncSync(fd); }
+      finally { fs.closeSync(fd); }
+      fs.renameSync(temporary, file);
+      const dirfd = fs.openSync(directory, 'r');
+      try { fs.fsyncSync(dirfd); } finally { fs.closeSync(dirfd); }
+    };
+  }
+  const { journeyCoverage, driverErrors, abort } = await executeScript(ex, script, undefined, progress);
   const report = ex.finish({ ...meta, journeyCoverage, driverErrors, abort: abort ?? undefined });
   const bad = report.steps.filter(s => s.alive === false).length;
   if (driverErrors || abort) process.exitCode = 1;
