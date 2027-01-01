@@ -108,7 +108,7 @@ import { usePerformanceAuditSurface } from '../../hooks/usePerformanceAuditReadi
 import { useLogoReadiness } from '../../hooks/useLogoReadiness';
 import { useVirtualizedListReadiness } from '../../hooks/useVirtualizedListReadiness';
 import { useSearchFilterOptions } from '../../hooks/useSearchFilterOptions';
-import { usePreparedSearchRows } from '../../hooks/usePreparedSearchRows';
+import { traceRatesPreparationGate, usePreparedSearchRows } from '../../hooks/usePreparedSearchRows';
 import { rowsForSearchScope } from '../../data/taxonomy';
 import { hapticSelection } from '../../lib/haptics';
 import { openCompare, openProduct, scalarRouteParam } from '../../lib/nav';
@@ -716,6 +716,10 @@ export default function RatesWorkspace() {
     suitabilityRevision, isFocused && !indexedRows && !resultPreparationBlocked);
   const preparedResults = resultPreparationBlocked ? { ...cooperativeResults, rows: EMPTY_RATE_ROWS, ready: false, error: null }
     : indexedRows ? { ...cooperativeResults, rows: indexedRows, ready: true, error: null } : cooperativeResults;
+  const traceIndexed = indexedRows !== null;
+  useEffect(() => {
+    traceRatesPreparationGate(isFocused, suitabilityReady, criteriaPending, traceIndexed, preparedResults.ready);
+  }, [isFocused, suitabilityReady, criteriaPending, traceIndexed, preparedResults.ready]);
   const listedRows = useMemo(() => ratePageFilter ? preparedResults.rows.filter(ratePageFilter) : preparedResults.rows,
     [preparedResults.rows, ratePageFilter]);
   const movedSinceCount = useMemo(
