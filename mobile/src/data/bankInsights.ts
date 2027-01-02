@@ -491,6 +491,9 @@ function normalizeBehaviour(
 export function normalizeBankInsightsPayload(raw: unknown, options: { fromCache?: boolean } = {}): BankInsightsPayload | null {
   if (!raw || typeof raw !== 'object') return null;
   const obj = raw as Record<string, unknown>;
+  // Older normalizers could promote an undeclared source ledger to complete.
+  // Refetch its genuine source instead of treating that cached inference as proof.
+  if (options.fromCache && obj.eventLedgerNormalizationVersion !== 1) return null;
   const run_date = typeof obj.run_date === 'string' ? obj.run_date.slice(0, 10) : '';
   if (!run_date) return null;
 
@@ -545,10 +548,12 @@ export function normalizeBankInsightsPayload(raw: unknown, options: { fromCache?
       const provider = typeof e.provider === 'string' ? e.provider : '';
       const section = SECTION_KEYS.find(section => section === e.section);
       const dir = MOVE_DIRS.find(dir => dir === e.dir);
-      const avg_bps = numberOrNull(e.avg_bps);
-      if (!Number.isSafeInteger(e.moved) || Number(e.moved) <= 0 ||
+      const avg_bps = typeof e.avg_bps === 'number' && Number.isFinite(e.avg_bps) ? e.avg_bps : null;
+      if (avg_bps === null || !Number.isSafeInteger(e.moved) || Number(e.moved) <= 0 ||
           !Number.isSafeInteger(e.total) || Number(e.total) <= 0 || Number(e.moved) > Number(e.total)) {
+        // Invalid raw movement/counts prove neither completeness nor an observed fact.
         eventCountsComplete = false;
+        continue;
       }
       const index = positions.get(date);
       if (index === undefined || !provider || !section || !dir || avg_bps == null) continue;
@@ -565,8 +570,8 @@ export function normalizeBankInsightsPayload(raw: unknown, options: { fromCache?
         provider,
         section,
         dir,
-        moved: Math.max(0, Math.round(numberOrNull(e.moved) ?? 0)),
-        total: Math.max(0, Math.round(numberOrNull(e.total) ?? 0)),
+        moved: Number(e.moved),
+        total: Number(e.total),
         avg_bps,
       });
     }
@@ -579,8 +584,7 @@ export function normalizeBankInsightsPayload(raw: unknown, options: { fromCache?
     Array.isArray(cached) && cached.length > 0 && cached.length <= gapEnds.size &&
     cached.every(day => gapEnds.has(day)) && new Set(cached).size === cached.length;
   if (restored) for (const day of cached) excluded.add(day);
-  const trusted = (cached === undefined && (obj.eventLedgerComplete === true ||
-    (!options.fromCache && obj.eventLedgerComplete === undefined))) || restored;
+  const trusted = (cached === undefined && obj.eventLedgerComplete === true) || restored;
   const accounted = trusted && eventCountsComplete && Array.isArray(obj.events) &&
     events.length + excludedCount === obj.events.length;
   return {
@@ -589,6 +593,7 @@ export function normalizeBankInsightsPayload(raw: unknown, options: { fromCache?
     run_dates,
     banks,
     events,
+    eventLedgerNormalizationVersion: 1,
     eventLedgerComplete: !!accounted && excluded.size === 0,
     ...(accounted && excluded.size ? { excludedGapEventDates: [...excluded].sort() } : {}),
     behaviour: normalizeBehaviour(obj.behaviour),

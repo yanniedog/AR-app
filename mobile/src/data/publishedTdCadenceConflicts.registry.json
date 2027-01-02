@@ -1,0 +1,541 @@
+{
+  "schemaVersion": 1,
+  "editions": [
+    {
+      "runDate": "2026-11-27",
+      "coreSha256": "02500ce424dd8f1ae441fc712b69c83e808f202a684f8d281259673ede0d732d",
+      "detailsSha256": "1461123eeabff7569a9c86cd29fbd7e2346a92695aac50f8d27fbac30931c9fe",
+      "manifestSha256": "20583c5bceac803cf8c7257b889e5297abdea743a3d74dd478838405083aaabb",
+      "conflicts": [
+        {
+          "productKey": "Alex.Bank|6c6f08e9-0d60-44c4-8fc9-79b146366ef9|TERM_DEPOSITS|Term Deposit - Direct",
+          "rateIndex": 2,
+          "signatureSha256": "a0e58f07fe2ba2625e15bf04625040bb6c077b14728fec88ff64e355c3f43d93",
+          "publishedPayment": "at_maturity",
+          "conditionText": "Interest Paid Monthly",
+          "sourceSha256": "42f01da189712148d0be03add7fb1ffe4f33f86004961c95295bacbaadb9603d",
+          "rateSourcePointer": "/data/depositRates/1",
+          "tierSourcePointer": null
+        },
+        {
+          "productKey": "BCU Bank|109|TERM_DEPOSITS|4 Month Term Deposit - Mthly",
+          "rateIndex": 1,
+          "signatureSha256": "7b4056b1a73618a879be3c60ca9f1f6b7a59e86de56574ee0287bede17583713",
+          "publishedPayment": "at_maturity",
+          "conditionText": "Interest paid monthly",
+          "sourceSha256": "22c65be9dfd3cd510a01f08ca67632ede404a0d3be9af0829dcb8d000b9ffd55",
+          "rateSourcePointer": "/data/depositRates/0",
+          "tierSourcePointer": null
+        },
+        {
+          "productKey": "BCU Bank|110|TERM_DEPOSITS|5 Month Term Deposit - Mthly",
+          "rateIndex": 1,
+          "signatureSha256": "8e1b9b90890de7877d6272b71e80501bdad80a5551145902f54621416d03aaeb",
+          "publishedPayment": "at_maturity",
+          "conditionText": "Interest paid monthly",
+          "sourceSha256": "2ac033a289305ce741bb1e30c476f854ac7568fc9fa05a94e06548eedd0634cd",
+          "rateSourcePointer": "/data/depositRates/0",
+          "tierSourcePointer": null
+        },
+        {
+          "productKey": "BCU Bank|111|TERM_DEPOSITS|6 Month Term Deposit - Mthly",
+          "rateIndex": 1,
+          "signatureSha256": "f85083da5821c127bd8ef3385080d31ac8dabb352b30f4d3b79b9848dc6bf1bb",
+          "publishedPayment": "at_maturity",
+          "conditionText": "Interest paid monthly",
+          "sourceSha256": "7998b5884355a67682b7d894da85271060a0976e6b24e15af255195ebd52d45a",
+          "rateSourcePointer": "/data/depositRates/0",
+          "tierSourcePointer": null
+        },
+        {
+          "productKey": "BCU Bank|112|TERM_DEPOSITS|7 Month Term Deposit - Mthly",
+          "rateIndex": 1,
+          "signatureSha256": "0ae665186ffcb869114f5fc5af9ebcd8b70c615c6070bfeaf244c0291ac5ec97",
+          "publishedPayment": "at_maturity",
+          "conditionText": "Interest paid monthly",
+          "sourceSha256": "92dabbe88e980193f88d2d9454fa81104653c0ecbc6afc110040d9f41b1c9d95",
+          "rateSourcePointer": "/data/depositRates/0",
+          "tierSourcePointer": null
+        },
+        {
+          "productKey": "BCU Bank|113|TERM_DEPOSITS|8 Month Term Deposit - Mthly",
+          "rateIndex": 1,
+          "signatureSha256": "4848a519389cd4913314458fbd66d8a4e84cc8f4c91260abf916f2fbc852e5c1",
+          "publishedPayment": "at_maturity",
+          "conditionText": "Interest paid monthly",
+          "sourceSha256": "db896f2933f8d2a2be870cb72bd559b04e623d9b3af6c304d3565586c7263d02",
+          "rateSourcePointer": "/data/depositRates/0",
+          "tierSourcePointer": null
+        },
+        {
+          "productKey": "BCU Bank|114|TERM_DEPOSITS|9 Month Term Deposit - Mthly",
+          "rateIndex": 1,
+          "signatureSha256": "947ee3bbadc8362be9306aea5b103f8400ffed1aee45cce19ce00a2f57952905",
+          "publishedPayment": "at_maturity",
+          "conditionText": "Interest paid monthly",
+          "sourceSha256": "5d2b13d28b1b5c37ced46f231f0d4955c047ce5ef0b7460f9c30cdd74d1aea14",
+          "rateSourcePointer": "/data/depositRates/0",
+          "tierSourcePointer": null
+        },
+        {
+          "productKey": "BCU Bank|115|TERM_DEPOSITS|10 Month Term Deposit - Mthly",
+          "rateIndex": 1,
+          "signatureSha256": "2ab26d4563d4176d5d51ca8d830823096a6437bff4086fe90dabde67e1c1a8e4",
+          "publishedPayment": "at_maturity",
+          "conditionText": "Interest paid monthly",
+          "sourceSha256": "08b9d8e2b99e783789519d317fca8aeb51cf64d703a1d46ce61d5824945ac125",
+          "rateSourcePointer": "/data/depositRates/0",
+          "tierSourcePointer": null
+        },
+        {
+          "productKey": "BCU Bank|116|TERM_DEPOSITS|11 Month Term Deposit - Mthly",
+          "rateIndex": 1,
+          "signatureSha256": "1d9b6bd1abe0a32c8bf3dd6866ed884ace297c7ba779edcbe3779ccaf2305208",
+          "publishedPayment": "at_maturity",
+          "conditionText": "Interest paid monthly",
+          "sourceSha256": "36340e921914857223ba223d44d7a9d7d98251312d05845a0b958edbdff23bb2",
+          "rateSourcePointer": "/data/depositRates/0",
+          "tierSourcePointer": null
+        },
+        {
+          "productKey": "BCU Bank|126|TERM_DEPOSITS|12 Month Term Deposit - Mthly",
+          "rateIndex": 1,
+          "signatureSha256": "23a0932635ac80f799d93bba2adaea8685bc662546d5c04a8428df721c382ff6",
+          "publishedPayment": "at_maturity",
+          "conditionText": "Interest paid monthly",
+          "sourceSha256": "28df3a4306a097cfe028e650a3048ed501a464206fd0b455926649d073a33023",
+          "rateSourcePointer": "/data/depositRates/0",
+          "tierSourcePointer": null
+        },
+        {
+          "productKey": "BCU Bank|127|TERM_DEPOSITS|24 Month Term Deposit - Mthly",
+          "rateIndex": 1,
+          "signatureSha256": "c36cbdd66f51328bae2b98ab1719b68fbe14c6d4669c349049551658df4e5742",
+          "publishedPayment": "at_maturity",
+          "conditionText": "Interest paid monthly",
+          "sourceSha256": "390791736affa319c359a2f26697e17a6bef663dfef1e3a7841505d4bf4f7928",
+          "rateSourcePointer": "/data/depositRates/0",
+          "tierSourcePointer": null
+        },
+        {
+          "productKey": "BCU Bank|128|TERM_DEPOSITS|36 Month Term Deposit - Mthly",
+          "rateIndex": 1,
+          "signatureSha256": "1e3743c8ad6f303d3c5263e2fb6a99770af026ab0b3f98ab27281e97ecd4c0ad",
+          "publishedPayment": "at_maturity",
+          "conditionText": "Interest paid monthly",
+          "sourceSha256": "9f799d4443311c159f5e815de2c5c020ce8beecee02cd65d3d6ad585421938b4",
+          "rateSourcePointer": "/data/depositRates/0",
+          "tierSourcePointer": null
+        },
+        {
+          "productKey": "BCU Bank|132|TERM_DEPOSITS|55 Term Deposit - 3M Mthly",
+          "rateIndex": 1,
+          "signatureSha256": "daacebb4cc9553a356baec17810f39694c1520c4f082ba44f2517396f4b1ee8d",
+          "publishedPayment": "at_maturity",
+          "conditionText": "Interest paid monthly",
+          "sourceSha256": "2208f0b978614ca6a41b09a1870305adbfef8b7292cd0e06dc62f5233f773772",
+          "rateSourcePointer": "/data/depositRates/0",
+          "tierSourcePointer": null
+        },
+        {
+          "productKey": "BCU Bank|133|TERM_DEPOSITS|55 Term Deposit - 6M Mthly",
+          "rateIndex": 1,
+          "signatureSha256": "8504533fcc23c46f2e0e0a1bbbc14b3e3117d798f312451b22f7a9b6129dd066",
+          "publishedPayment": "at_maturity",
+          "conditionText": "Interest paid monthly",
+          "sourceSha256": "2b0f7b3efad6fb5624439e8ffb072d6ea65771228ed0807100cb0cc44b169da8",
+          "rateSourcePointer": "/data/depositRates/0",
+          "tierSourcePointer": null
+        },
+        {
+          "productKey": "BCU Bank|134|TERM_DEPOSITS|55 Term Deposit - 12M Mthly",
+          "rateIndex": 1,
+          "signatureSha256": "57e0b2ae84ee3ce1fe563b0c657892681a266ab0601cd5dd5383f2ba2080e624",
+          "publishedPayment": "at_maturity",
+          "conditionText": "Interest paid monthly",
+          "sourceSha256": "7af60b8fc84076d5b33feacb25a162dad264d95fc3ef9783c8025d175b1cca42",
+          "rateSourcePointer": "/data/depositRates/0",
+          "tierSourcePointer": null
+        },
+        {
+          "productKey": "BCU Bank|135|TERM_DEPOSITS|55 Term Deposit - 24M Mthly",
+          "rateIndex": 1,
+          "signatureSha256": "21190d047df0a302d3a32856211f09c8f7aa2ae177bc6ab70c017e0e5497855d",
+          "publishedPayment": "at_maturity",
+          "conditionText": "Interest paid monthly",
+          "sourceSha256": "d97df6b56e8ffa58f374b96abd6c0ad97d6fec5cfbdfc900e66b859515b4ad5d",
+          "rateSourcePointer": "/data/depositRates/0",
+          "tierSourcePointer": null
+        },
+        {
+          "productKey": "BCU Bank|136|TERM_DEPOSITS|55 Term Deposit - 36M Mthly",
+          "rateIndex": 1,
+          "signatureSha256": "44bae0bf9dada00d16e9c63b7d0827901576112b6f8940b2bc95c03e5ff9253e",
+          "publishedPayment": "at_maturity",
+          "conditionText": "Interest paid monthly",
+          "sourceSha256": "e699b01676cca61cef6b4f352844f7f36e33ff6dfe978819346b3b0646080d8c",
+          "rateSourcePointer": "/data/depositRates/0",
+          "tierSourcePointer": null
+        },
+        {
+          "productKey": "BCU Bank|87|TERM_DEPOSITS|3 Month Term Deposit - Mthly",
+          "rateIndex": 1,
+          "signatureSha256": "82f024dd8795b986db95b3450289f5207a3264d76bcdf9b16a629aae63392971",
+          "publishedPayment": "at_maturity",
+          "conditionText": "Interest paid monthly",
+          "sourceSha256": "02593a9ae7ed71da9da03048534a3f4cf4c163a2be3d355c730ca5b62e0ccbe1",
+          "rateSourcePointer": "/data/depositRates/0",
+          "tierSourcePointer": null
+        },
+        {
+          "productKey": "BOQ Specialist|78906e88-5c03-ee11-8f6e-00224814d330|TERM_DEPOSITS|Term Deposit",
+          "rateIndex": 4,
+          "signatureSha256": "7d2d46535b813d2337b9fc348bc23600ba3ca01113725951c25c677321fb8718",
+          "publishedPayment": "annually",
+          "conditionText": "Interest paid at maturity",
+          "sourceSha256": "d93c9473af8e5c3c25327b9e288064d65006fe858dd56e060abef1350427c220",
+          "rateSourcePointer": "/data/depositRates/3",
+          "tierSourcePointer": null
+        },
+        {
+          "productKey": "BOQ Specialist|78906e88-5c03-ee11-8f6e-00224814d330|TERM_DEPOSITS|Term Deposit",
+          "rateIndex": 5,
+          "signatureSha256": "4ec8d310747ef2740d6c70bd43df76566a5f4d1761a56e567f7bc43b7c340308",
+          "publishedPayment": "annually",
+          "conditionText": "Interest paid at maturity",
+          "sourceSha256": "d93c9473af8e5c3c25327b9e288064d65006fe858dd56e060abef1350427c220",
+          "rateSourcePointer": "/data/depositRates/4",
+          "tierSourcePointer": null
+        },
+        {
+          "productKey": "Judo Bank|09c281bb-27cb-4daf-88f4-067e28d37ea4|TERM_DEPOSITS|Personal Term Deposits",
+          "rateIndex": 31,
+          "signatureSha256": "6fceaef08af50e9968a744ab5432dc2b2fd90343e0d5adc3ff5db0aba9f42b89",
+          "publishedPayment": "at_maturity",
+          "conditionText": "Interest paid monthly",
+          "sourceSha256": "a346535190e6e6d5fc5071985f0f06ccc11495a9fa88ae044d9586c9e1dbbc12",
+          "rateSourcePointer": "/data/depositRates/30",
+          "tierSourcePointer": null
+        },
+        {
+          "productKey": "Judo Bank|19c28155-27cb-4daf-88f4-067e28d37bus|TERM_DEPOSITS|Business Term Deposits",
+          "rateIndex": 13,
+          "signatureSha256": "6533fdaa04e350c026667f543d5ea46a6166ae6ffc85021f95a1f0e62e48ab34",
+          "publishedPayment": "at_maturity",
+          "conditionText": "Interest paid monthly",
+          "sourceSha256": "7f11bb5120ac63ea9f3a28fd7997ef53d9d6e366f3eb8f09453dcbaeb1333387",
+          "rateSourcePointer": "/data/depositRates/12",
+          "tierSourcePointer": null
+        },
+        {
+          "productKey": "Judo Bank|19c28155-27cb-4daf-88f4-067e28d3smsf|TERM_DEPOSITS|SMSF Term Deposits",
+          "rateIndex": 21,
+          "signatureSha256": "f0d055f29b31fca4111ac55d86c0c7a3f5e4f2707c8f6f24571a7e48627428d5",
+          "publishedPayment": "at_maturity",
+          "conditionText": "Interest paid monthly",
+          "sourceSha256": "fe4b4973b9404fa8db37d6686e238d7bc8306effa5e7cfbdbad102c340ea893b",
+          "rateSourcePointer": "/data/depositRates/20",
+          "tierSourcePointer": null
+        },
+        {
+          "productKey": "Westpac|FarmManagementDepositAccount|TERM_DEPOSITS|Farm Management Deposit account",
+          "rateIndex": 12,
+          "signatureSha256": "1ff9a2e1a5c9f7615b0276f271f3ad91bbf75bc2567c3ad949c6396c21f3bd6d",
+          "publishedPayment": "at_maturity",
+          "conditionText": "Interest paid monthly",
+          "sourceSha256": "47520a86f20f74af3b612478ea13616c624c6ec362e45990ab409f5ea459836a",
+          "rateSourcePointer": "/data/depositRates/11",
+          "tierSourcePointer": null
+        },
+        {
+          "productKey": "Westpac|TDBusTermDeposit|TERM_DEPOSITS|Business Term Deposit",
+          "rateIndex": 12,
+          "signatureSha256": "0523301d4e6985cbb405d75de0010e165d8964774022a2f7aac99083857ca519",
+          "publishedPayment": "at_maturity",
+          "conditionText": "Interest paid monthly",
+          "sourceSha256": "c7bfd02cfbe8b17986cf97daf350b5b6a80af19d071692109794712572225afc",
+          "rateSourcePointer": "/data/depositRates/11",
+          "tierSourcePointer": null
+        },
+        {
+          "productKey": "Westpac|TDTermDeposit|TERM_DEPOSITS|Term Deposit",
+          "rateIndex": 12,
+          "signatureSha256": "9750c6e177b584a346a8f5a2054e5e582c21365353b3f3232e37177f411ad067",
+          "publishedPayment": "at_maturity",
+          "conditionText": "Interest paid monthly",
+          "sourceSha256": "b95a3623e6d33e14eda5093b45a4a73a2e00480683afcade01835421ed8a5c47",
+          "rateSourcePointer": "/data/depositRates/11",
+          "tierSourcePointer": null
+        }
+      ]
+    },
+    {
+      "runDate": "2026-11-28",
+      "coreSha256": "5b24f9c481f09bfe59071d96edcc2065f6686c967e99a27aca7bd9b544e1018e",
+      "detailsSha256": "315fb5fe98b78ed18a429a59e0d98baa83a706bc618d1abe118945c0a729326e",
+      "manifestSha256": "16e8e1f91da2a3f3a36ddbee24d7d7eaccb8c0934e84830cd9a250ebbe00f16a",
+      "conflicts": [
+        {
+          "productKey": "Alex.Bank|6c6f08e9-0d60-44c4-8fc9-79b146366ef9|TERM_DEPOSITS|Term Deposit - Direct",
+          "rateIndex": 2,
+          "signatureSha256": "a0e58f07fe2ba2625e15bf04625040bb6c077b14728fec88ff64e355c3f43d93",
+          "publishedPayment": "at_maturity",
+          "conditionText": "Interest Paid Monthly",
+          "sourceSha256": "42f01da189712148d0be03add7fb1ffe4f33f86004961c95295bacbaadb9603d",
+          "rateSourcePointer": "/data/depositRates/1",
+          "tierSourcePointer": null
+        },
+        {
+          "productKey": "BCU Bank|109|TERM_DEPOSITS|4 Month Term Deposit - Mthly",
+          "rateIndex": 1,
+          "signatureSha256": "7b4056b1a73618a879be3c60ca9f1f6b7a59e86de56574ee0287bede17583713",
+          "publishedPayment": "at_maturity",
+          "conditionText": "Interest paid monthly",
+          "sourceSha256": "22c65be9dfd3cd510a01f08ca67632ede404a0d3be9af0829dcb8d000b9ffd55",
+          "rateSourcePointer": "/data/depositRates/0",
+          "tierSourcePointer": null
+        },
+        {
+          "productKey": "BCU Bank|110|TERM_DEPOSITS|5 Month Term Deposit - Mthly",
+          "rateIndex": 1,
+          "signatureSha256": "8e1b9b90890de7877d6272b71e80501bdad80a5551145902f54621416d03aaeb",
+          "publishedPayment": "at_maturity",
+          "conditionText": "Interest paid monthly",
+          "sourceSha256": "2ac033a289305ce741bb1e30c476f854ac7568fc9fa05a94e06548eedd0634cd",
+          "rateSourcePointer": "/data/depositRates/0",
+          "tierSourcePointer": null
+        },
+        {
+          "productKey": "BCU Bank|111|TERM_DEPOSITS|6 Month Term Deposit - Mthly",
+          "rateIndex": 1,
+          "signatureSha256": "f85083da5821c127bd8ef3385080d31ac8dabb352b30f4d3b79b9848dc6bf1bb",
+          "publishedPayment": "at_maturity",
+          "conditionText": "Interest paid monthly",
+          "sourceSha256": "a0b92fc4cf94e0ba78c75d6f9c7daabfe90eb061e0f5aac871885774f850e174",
+          "rateSourcePointer": "/data/depositRates/0",
+          "tierSourcePointer": null
+        },
+        {
+          "productKey": "BCU Bank|112|TERM_DEPOSITS|7 Month Term Deposit - Mthly",
+          "rateIndex": 1,
+          "signatureSha256": "0ae665186ffcb869114f5fc5af9ebcd8b70c615c6070bfeaf244c0291ac5ec97",
+          "publishedPayment": "at_maturity",
+          "conditionText": "Interest paid monthly",
+          "sourceSha256": "92dabbe88e980193f88d2d9454fa81104653c0ecbc6afc110040d9f41b1c9d95",
+          "rateSourcePointer": "/data/depositRates/0",
+          "tierSourcePointer": null
+        },
+        {
+          "productKey": "BCU Bank|113|TERM_DEPOSITS|8 Month Term Deposit - Mthly",
+          "rateIndex": 1,
+          "signatureSha256": "4848a519389cd4913314458fbd66d8a4e84cc8f4c91260abf916f2fbc852e5c1",
+          "publishedPayment": "at_maturity",
+          "conditionText": "Interest paid monthly",
+          "sourceSha256": "db896f2933f8d2a2be870cb72bd559b04e623d9b3af6c304d3565586c7263d02",
+          "rateSourcePointer": "/data/depositRates/0",
+          "tierSourcePointer": null
+        },
+        {
+          "productKey": "BCU Bank|114|TERM_DEPOSITS|9 Month Term Deposit - Mthly",
+          "rateIndex": 1,
+          "signatureSha256": "947ee3bbadc8362be9306aea5b103f8400ffed1aee45cce19ce00a2f57952905",
+          "publishedPayment": "at_maturity",
+          "conditionText": "Interest paid monthly",
+          "sourceSha256": "5d2b13d28b1b5c37ced46f231f0d4955c047ce5ef0b7460f9c30cdd74d1aea14",
+          "rateSourcePointer": "/data/depositRates/0",
+          "tierSourcePointer": null
+        },
+        {
+          "productKey": "BCU Bank|115|TERM_DEPOSITS|10 Month Term Deposit - Mthly",
+          "rateIndex": 1,
+          "signatureSha256": "2ab26d4563d4176d5d51ca8d830823096a6437bff4086fe90dabde67e1c1a8e4",
+          "publishedPayment": "at_maturity",
+          "conditionText": "Interest paid monthly",
+          "sourceSha256": "08b9d8e2b99e783789519d317fca8aeb51cf64d703a1d46ce61d5824945ac125",
+          "rateSourcePointer": "/data/depositRates/0",
+          "tierSourcePointer": null
+        },
+        {
+          "productKey": "BCU Bank|116|TERM_DEPOSITS|11 Month Term Deposit - Mthly",
+          "rateIndex": 1,
+          "signatureSha256": "1d9b6bd1abe0a32c8bf3dd6866ed884ace297c7ba779edcbe3779ccaf2305208",
+          "publishedPayment": "at_maturity",
+          "conditionText": "Interest paid monthly",
+          "sourceSha256": "36340e921914857223ba223d44d7a9d7d98251312d05845a0b958edbdff23bb2",
+          "rateSourcePointer": "/data/depositRates/0",
+          "tierSourcePointer": null
+        },
+        {
+          "productKey": "BCU Bank|126|TERM_DEPOSITS|12 Month Term Deposit - Mthly",
+          "rateIndex": 1,
+          "signatureSha256": "23a0932635ac80f799d93bba2adaea8685bc662546d5c04a8428df721c382ff6",
+          "publishedPayment": "at_maturity",
+          "conditionText": "Interest paid monthly",
+          "sourceSha256": "28df3a4306a097cfe028e650a3048ed501a464206fd0b455926649d073a33023",
+          "rateSourcePointer": "/data/depositRates/0",
+          "tierSourcePointer": null
+        },
+        {
+          "productKey": "BCU Bank|127|TERM_DEPOSITS|24 Month Term Deposit - Mthly",
+          "rateIndex": 1,
+          "signatureSha256": "c36cbdd66f51328bae2b98ab1719b68fbe14c6d4669c349049551658df4e5742",
+          "publishedPayment": "at_maturity",
+          "conditionText": "Interest paid monthly",
+          "sourceSha256": "390791736affa319c359a2f26697e17a6bef663dfef1e3a7841505d4bf4f7928",
+          "rateSourcePointer": "/data/depositRates/0",
+          "tierSourcePointer": null
+        },
+        {
+          "productKey": "BCU Bank|128|TERM_DEPOSITS|36 Month Term Deposit - Mthly",
+          "rateIndex": 1,
+          "signatureSha256": "1e3743c8ad6f303d3c5263e2fb6a99770af026ab0b3f98ab27281e97ecd4c0ad",
+          "publishedPayment": "at_maturity",
+          "conditionText": "Interest paid monthly",
+          "sourceSha256": "9f799d4443311c159f5e815de2c5c020ce8beecee02cd65d3d6ad585421938b4",
+          "rateSourcePointer": "/data/depositRates/0",
+          "tierSourcePointer": null
+        },
+        {
+          "productKey": "BCU Bank|132|TERM_DEPOSITS|55 Term Deposit - 3M Mthly",
+          "rateIndex": 1,
+          "signatureSha256": "daacebb4cc9553a356baec17810f39694c1520c4f082ba44f2517396f4b1ee8d",
+          "publishedPayment": "at_maturity",
+          "conditionText": "Interest paid monthly",
+          "sourceSha256": "2208f0b978614ca6a41b09a1870305adbfef8b7292cd0e06dc62f5233f773772",
+          "rateSourcePointer": "/data/depositRates/0",
+          "tierSourcePointer": null
+        },
+        {
+          "productKey": "BCU Bank|133|TERM_DEPOSITS|55 Term Deposit - 6M Mthly",
+          "rateIndex": 1,
+          "signatureSha256": "8504533fcc23c46f2e0e0a1bbbc14b3e3117d798f312451b22f7a9b6129dd066",
+          "publishedPayment": "at_maturity",
+          "conditionText": "Interest paid monthly",
+          "sourceSha256": "64e4049ed77e1ea2eccfb1514f1a72b40db1c00c2108375f2136b69690b28692",
+          "rateSourcePointer": "/data/depositRates/0",
+          "tierSourcePointer": null
+        },
+        {
+          "productKey": "BCU Bank|134|TERM_DEPOSITS|55 Term Deposit - 12M Mthly",
+          "rateIndex": 1,
+          "signatureSha256": "57e0b2ae84ee3ce1fe563b0c657892681a266ab0601cd5dd5383f2ba2080e624",
+          "publishedPayment": "at_maturity",
+          "conditionText": "Interest paid monthly",
+          "sourceSha256": "7af60b8fc84076d5b33feacb25a162dad264d95fc3ef9783c8025d175b1cca42",
+          "rateSourcePointer": "/data/depositRates/0",
+          "tierSourcePointer": null
+        },
+        {
+          "productKey": "BCU Bank|135|TERM_DEPOSITS|55 Term Deposit - 24M Mthly",
+          "rateIndex": 1,
+          "signatureSha256": "21190d047df0a302d3a32856211f09c8f7aa2ae177bc6ab70c017e0e5497855d",
+          "publishedPayment": "at_maturity",
+          "conditionText": "Interest paid monthly",
+          "sourceSha256": "d97df6b56e8ffa58f374b96abd6c0ad97d6fec5cfbdfc900e66b859515b4ad5d",
+          "rateSourcePointer": "/data/depositRates/0",
+          "tierSourcePointer": null
+        },
+        {
+          "productKey": "BCU Bank|136|TERM_DEPOSITS|55 Term Deposit - 36M Mthly",
+          "rateIndex": 1,
+          "signatureSha256": "44bae0bf9dada00d16e9c63b7d0827901576112b6f8940b2bc95c03e5ff9253e",
+          "publishedPayment": "at_maturity",
+          "conditionText": "Interest paid monthly",
+          "sourceSha256": "e699b01676cca61cef6b4f352844f7f36e33ff6dfe978819346b3b0646080d8c",
+          "rateSourcePointer": "/data/depositRates/0",
+          "tierSourcePointer": null
+        },
+        {
+          "productKey": "BCU Bank|87|TERM_DEPOSITS|3 Month Term Deposit - Mthly",
+          "rateIndex": 1,
+          "signatureSha256": "82f024dd8795b986db95b3450289f5207a3264d76bcdf9b16a629aae63392971",
+          "publishedPayment": "at_maturity",
+          "conditionText": "Interest paid monthly",
+          "sourceSha256": "02593a9ae7ed71da9da03048534a3f4cf4c163a2be3d355c730ca5b62e0ccbe1",
+          "rateSourcePointer": "/data/depositRates/0",
+          "tierSourcePointer": null
+        },
+        {
+          "productKey": "BOQ Specialist|78906e88-5c03-ee11-8f6e-00224814d330|TERM_DEPOSITS|Term Deposit",
+          "rateIndex": 4,
+          "signatureSha256": "7d2d46535b813d2337b9fc348bc23600ba3ca01113725951c25c677321fb8718",
+          "publishedPayment": "annually",
+          "conditionText": "Interest paid at maturity",
+          "sourceSha256": "d93c9473af8e5c3c25327b9e288064d65006fe858dd56e060abef1350427c220",
+          "rateSourcePointer": "/data/depositRates/3",
+          "tierSourcePointer": null
+        },
+        {
+          "productKey": "BOQ Specialist|78906e88-5c03-ee11-8f6e-00224814d330|TERM_DEPOSITS|Term Deposit",
+          "rateIndex": 5,
+          "signatureSha256": "4ec8d310747ef2740d6c70bd43df76566a5f4d1761a56e567f7bc43b7c340308",
+          "publishedPayment": "annually",
+          "conditionText": "Interest paid at maturity",
+          "sourceSha256": "d93c9473af8e5c3c25327b9e288064d65006fe858dd56e060abef1350427c220",
+          "rateSourcePointer": "/data/depositRates/4",
+          "tierSourcePointer": null
+        },
+        {
+          "productKey": "Judo Bank|09c281bb-27cb-4daf-88f4-067e28d37ea4|TERM_DEPOSITS|Personal Term Deposits",
+          "rateIndex": 31,
+          "signatureSha256": "6fceaef08af50e9968a744ab5432dc2b2fd90343e0d5adc3ff5db0aba9f42b89",
+          "publishedPayment": "at_maturity",
+          "conditionText": "Interest paid monthly",
+          "sourceSha256": "a346535190e6e6d5fc5071985f0f06ccc11495a9fa88ae044d9586c9e1dbbc12",
+          "rateSourcePointer": "/data/depositRates/30",
+          "tierSourcePointer": null
+        },
+        {
+          "productKey": "Judo Bank|19c28155-27cb-4daf-88f4-067e28d37bus|TERM_DEPOSITS|Business Term Deposits",
+          "rateIndex": 13,
+          "signatureSha256": "6533fdaa04e350c026667f543d5ea46a6166ae6ffc85021f95a1f0e62e48ab34",
+          "publishedPayment": "at_maturity",
+          "conditionText": "Interest paid monthly",
+          "sourceSha256": "7f11bb5120ac63ea9f3a28fd7997ef53d9d6e366f3eb8f09453dcbaeb1333387",
+          "rateSourcePointer": "/data/depositRates/12",
+          "tierSourcePointer": null
+        },
+        {
+          "productKey": "Judo Bank|19c28155-27cb-4daf-88f4-067e28d3smsf|TERM_DEPOSITS|SMSF Term Deposits",
+          "rateIndex": 21,
+          "signatureSha256": "f0d055f29b31fca4111ac55d86c0c7a3f5e4f2707c8f6f24571a7e48627428d5",
+          "publishedPayment": "at_maturity",
+          "conditionText": "Interest paid monthly",
+          "sourceSha256": "fe4b4973b9404fa8db37d6686e238d7bc8306effa5e7cfbdbad102c340ea893b",
+          "rateSourcePointer": "/data/depositRates/20",
+          "tierSourcePointer": null
+        },
+        {
+          "productKey": "Westpac|FarmManagementDepositAccount|TERM_DEPOSITS|Farm Management Deposit account",
+          "rateIndex": 12,
+          "signatureSha256": "1ff9a2e1a5c9f7615b0276f271f3ad91bbf75bc2567c3ad949c6396c21f3bd6d",
+          "publishedPayment": "at_maturity",
+          "conditionText": "Interest paid monthly",
+          "sourceSha256": "47520a86f20f74af3b612478ea13616c624c6ec362e45990ab409f5ea459836a",
+          "rateSourcePointer": "/data/depositRates/11",
+          "tierSourcePointer": null
+        },
+        {
+          "productKey": "Westpac|TDBusTermDeposit|TERM_DEPOSITS|Business Term Deposit",
+          "rateIndex": 12,
+          "signatureSha256": "0523301d4e6985cbb405d75de0010e165d8964774022a2f7aac99083857ca519",
+          "publishedPayment": "at_maturity",
+          "conditionText": "Interest paid monthly",
+          "sourceSha256": "c7bfd02cfbe8b17986cf97daf350b5b6a80af19d071692109794712572225afc",
+          "rateSourcePointer": "/data/depositRates/11",
+          "tierSourcePointer": null
+        },
+        {
+          "productKey": "Westpac|TDTermDeposit|TERM_DEPOSITS|Term Deposit",
+          "rateIndex": 12,
+          "signatureSha256": "9750c6e177b584a346a8f5a2054e5e582c21365353b3f3232e37177f411ad067",
+          "publishedPayment": "at_maturity",
+          "conditionText": "Interest paid monthly",
+          "sourceSha256": "b95a3623e6d33e14eda5093b45a4a73a2e00480683afcade01835421ed8a5c47",
+          "rateSourcePointer": "/data/depositRates/11",
+          "tierSourcePointer": null
+        }
+      ]
+    }
+  ]
+}

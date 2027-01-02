@@ -1,7 +1,7 @@
 import type { AppHealthDataSnapshot } from './types';
 
 const REASONS = new Set(['unsupported_section', 'out_of_section_category', 'no_rate',
-  'discount_not_absolute_rate', 'inapplicable_rate_family']);
+  'discount_not_absolute_rate', 'inapplicable_rate_family', 'lending_adjustment']);
 const SECTIONS = ['Mortgage', 'Savings', 'TD', 'Other'] as const;
 const count = (value: unknown): value is number => Number.isSafeInteger(value) && Number(value) >= 0;
 const object = (value: unknown): Record<string, unknown> | null =>

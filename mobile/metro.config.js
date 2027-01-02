@@ -1,9 +1,15 @@
 const { getDefaultConfig } = require('expo/metro-config');
+const path = require('node:path');
+const { crashlyticsEnabled } = require('./crashlytics-build-mode.cjs');
 
 const config = getDefaultConfig(__dirname);
 const NOBLE_HASHES_CRYPTO = '@noble/hashes/crypto';
 
 config.resolver.resolveRequest = (context, moduleName, platform) => {
+  if (crashlyticsEnabled() && moduleName === './observabilityLoader' &&
+      path.resolve(context.originModulePath) === path.join(__dirname, 'src', 'lib', 'observability.ts')) {
+    return context.resolveRequest(context, './observabilityLoader.enabled', platform);
+  }
   if (moduleName === 'punycode') {
     // WHATWG URL's CommonJS consumer needs punycode.ucs2. Metro's web
     // mainFields otherwise picks the ESM entry, where ucs2 is default-only.

@@ -10,6 +10,7 @@ import { toFraction } from './rateNumbers';
 import { consecutiveDays } from '../lib/calendarDate';
 import { summarizeProductBestRateSeries } from './productHistoryModel';
 import { getStandardizedDetail } from './standardizedProductDetail';
+import { hasExplicitTdPaymentConflict } from './tdPaymentCadenceConflict';
 
 export type SelectedRateMetric = 'rate' | 'comparison_rate' | 'ongoing_rate';
 
@@ -111,6 +112,7 @@ function observation(
   if (section !== 'Mortgage' && row.balance_min == null && row.balance_max == null) return null;
   const conditions = scopedRateConditions(row, section, context);
   if (conditions.status !== 'available') return null;
+  if (section === 'TD' && hasExplicitTdPaymentConflict(row, conditions.entries)) return null;
   const productTerms = detailHash(context, row, memo);
   if (!productTerms) return null;
   const values: Partial<Record<SelectedRateMetric, number>> = {};
@@ -128,6 +130,13 @@ function observation(
     ]),
     ...values,
   };
+}
+
+/** The same verified condition gate for a core-only published move shown
+ * after details become available. Unknown details do not invent a conflict. */
+export function verifiedTdPaymentCadenceConflict(context: RateConditionContext, row: RateRow): boolean {
+  const conditions = scopedRateConditions(row, 'TD', context);
+  return conditions.status === 'available' && hasExplicitTdPaymentConflict(row, conditions.entries);
 }
 
 export function buildSelectedRateEdition(

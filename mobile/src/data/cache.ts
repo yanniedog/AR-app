@@ -371,9 +371,11 @@ async function readCoreMetaSidecar(path = CORE_META, strictCapacity = false): Pr
   const primary = await readJson<CacheMeta>(path);
   const tmp = await readJson<CacheMeta>(`${path}.tmp`);
   if (strictCapacity && isCacheMeta(primary)) parseHistoryDatesIndex(primary.historyDatesIndex, primary.manifest, true);
-  if (strictCapacity && isCacheMeta(tmp)) parseHistoryDatesIndex(tmp.historyDatesIndex, tmp.manifest, true);
   if (!isCacheMeta(primary)) {
-    return isCacheMeta(tmp) ? tmp : null;
+    if (!isCacheMeta(tmp)) return null;
+    // Without a committed primary, the temporary receipt is the recovery candidate.
+    if (strictCapacity) parseHistoryDatesIndex(tmp.historyDatesIndex, tmp.manifest, true);
+    return tmp;
   }
   // The completed temporary write can contain an index-only correction even
   // before the old primary is deleted. Recover only strictly advancing heads
@@ -927,7 +929,10 @@ export const cache = {
         if (!await pathExists(path)) continue;
         const value = await decode(await readText(path));
         if (value !== null) return value;
-      } catch { /* Try the other checkpoint if this read or decode failed. */ }
+      } catch (error) {
+        if (error instanceof HistoryCapacityError) throw error;
+        /* Try the other checkpoint if this read or decode failed. */
+      }
     }
     return null;
   },

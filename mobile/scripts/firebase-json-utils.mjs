@@ -102,7 +102,8 @@ export function requiresRealGoogleServices(
     .trim()
     .toLowerCase();
   return (
-    channel === 'play'
+    env.EXPO_PUBLIC_AR_APP_CRASHLYTICS_ENABLED === '1'
+    || channel === 'play'
     || profile === 'production'
     || required === '1'
     || required === 'true'

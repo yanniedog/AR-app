@@ -1,3 +1,4 @@
+import { CRASH_REPORTS_AVAILABLE } from '../src/lib/crashlyticsMode';
 import * as Application from 'expo-application';
 import { useFonts } from 'expo-font';
 import * as Notifications from 'expo-notifications';
@@ -149,7 +150,7 @@ function RootNavigator() {
 
   useLayoutEffect(() => {
     if (!hydrated) return;
-    void setCrashReportsEnabled(privacyChoiceCurrent && crashReportsEnabled).catch((error) => {
+    void setCrashReportsEnabled(CRASH_REPORTS_AVAILABLE && privacyChoiceCurrent && crashReportsEnabled).catch((error) => {
       debugLog.warn(
         'privacy',
         `crash-reporting consent confirmation failed: ${String((error as Error)?.message ?? error)}`,
