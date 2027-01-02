@@ -1,0 +1,206 @@
+[
+ {
+  "label": "Navigate up",
+  "flags": "tap",
+  "at": [
+   56,
+   141
+  ]
+ },
+ {
+  "label": "App health audit",
+  "at": [
+   304,
+   141
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   640,
+   141
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   795
+  ]
+ },
+ {
+  "label": "Show Background checks",
+  "flags": "tap",
+  "at": [
+   360,
+   300
+  ]
+ },
+ {
+  "label": "Background checks",
+  "at": [
+   328,
+   300
+  ]
+ },
+ {
+  "label": "App health audit",
+  "at": [
+   165,
+   510
+  ]
+ },
+ {
+  "label": "Failed",
+  "at": [
+   643,
+   510
+  ]
+ },
+ {
+  "label": "Failures",
+  "at": [
+   360,
+   582
+  ]
+ },
+ {
+  "label": "311",
+  "at": [
+   360,
+   630
+  ]
+ },
+ {
+  "label": "First failure",
+  "at": [
+   360,
+   710
+  ]
+ },
+ {
+  "label": "Check results · 9 · manifest-network",
+  "at": [
+   360,
+   758
+  ]
+ },
+ {
+  "label": "Warnings",
+  "at": [
+   360,
+   838
+  ]
+ },
+ {
+  "label": "797",
+  "at": [
+   360,
+   886
+  ]
+ },
+ {
+  "label": "Finished",
+  "at": [
+   360,
+   966
+  ]
+ },
+ {
+  "label": "2027-01-02T09:20:40.857Z",
+  "at": [
+   360,
+   1014
+  ]
+ },
+ {
+  "label": "Report",
+  "at": [
+   360,
+   1094
+  ]
+ },
+ {
+  "label": "Partial",
+  "at": [
+   360,
+   1142
+  ]
+ },
+ {
+  "label": "Version",
+  "at": [
+   360,
+   1222
+  ]
+ },
+ {
+  "label": "1.0.611",
+  "at": [
+   360,
+   1270
+  ]
+ },
+ {
+  "label": "Build",
+  "at": [
+   360,
+   1350
+  ]
+ },
+ {
+  "label": "667",
+  "at": [
+   360,
+   1385
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap,sel",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "sel",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]

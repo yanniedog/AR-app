@@ -1,0 +1,198 @@
+[
+ {
+  "label": "Navigate up",
+  "flags": "tap",
+  "at": [
+   56,
+   141
+  ]
+ },
+ {
+  "label": "App health audit",
+  "at": [
+   304,
+   141
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   640,
+   141
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   795
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   210
+  ]
+ },
+ {
+  "label": "Failures",
+  "flags": "tap",
+  "at": [
+   113,
+   210
+  ]
+ },
+ {
+  "label": "Check completion",
+  "flags": "tap",
+  "at": [
+   363,
+   210
+  ]
+ },
+ {
+  "label": "Duration",
+  "flags": "tap",
+  "at": [
+   610,
+   210
+  ]
+ },
+ {
+  "label": "Slowest check",
+  "flags": "tap,sel",
+  "at": [
+   702,
+   210
+  ]
+ },
+ {
+  "label": "Slowest check",
+  "at": [
+   360,
+   279
+  ]
+ },
+ {
+  "label": "12,851 ms",
+  "at": [
+   360,
+   327
+  ]
+ },
+ {
+  "label": "12,851 ms",
+  "at": [
+   360,
+   403
+  ]
+ },
+ {
+  "label": "0 ms",
+  "at": [
+   360,
+   739
+  ]
+ },
+ {
+  "label": "2 Jan 2027",
+  "at": [
+   102,
+   779
+  ]
+ },
+ {
+  "label": "Show Metric evidence",
+  "flags": "tap",
+  "at": [
+   360,
+   920
+  ]
+ },
+ {
+  "label": "Metric evidence",
+  "at": [
+   328,
+   920
+  ]
+ },
+ {
+  "label": "Show Recorded results",
+  "flags": "tap",
+  "at": [
+   360,
+   1137
+  ]
+ },
+ {
+  "label": "Recorded results",
+  "at": [
+   328,
+   1137
+  ]
+ },
+ {
+  "label": "Routes verified",
+  "at": [
+   360,
+   1321
+  ]
+ },
+ {
+  "label": "4 / 36",
+  "at": [
+   360,
+   1369
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap,sel",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "sel",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]

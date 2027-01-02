@@ -1,0 +1,264 @@
+[
+ {
+  "label": "Navigate up",
+  "flags": "tap",
+  "at": [
+   56,
+   141
+  ]
+ },
+ {
+  "label": "Clear Path Variable Home Loan",
+  "at": [
+   318,
+   142
+  ]
+ },
+ {
+  "label": "Share",
+  "flags": "tap",
+  "at": [
+   540,
+   141
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   640,
+   141
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   795
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   228
+  ]
+ },
+ {
+  "label": "30 days",
+  "flags": "tap,sel",
+  "at": [
+   105,
+   228
+  ]
+ },
+ {
+  "label": "30 days",
+  "flags": "sel",
+  "at": [
+   105,
+   214
+  ]
+ },
+ {
+  "label": "90 days",
+  "flags": "tap",
+  "at": [
+   266,
+   228
+  ]
+ },
+ {
+  "label": "90 days",
+  "at": [
+   266,
+   214
+  ]
+ },
+ {
+  "label": "1 year",
+  "flags": "tap",
+  "at": [
+   416,
+   228
+  ]
+ },
+ {
+  "label": "1 year",
+  "at": [
+   416,
+   214
+  ]
+ },
+ {
+  "label": "All",
+  "flags": "tap",
+  "at": [
+   541,
+   228
+  ]
+ },
+ {
+  "label": "All",
+  "at": [
+   541,
+   214
+  ]
+ },
+ {
+  "label": "Benchmarks · LVR ≥80.0%",
+  "flags": "tap,sel",
+  "at": [
+   217,
+   319
+  ]
+ },
+ {
+  "label": "Benchmarks · LVR ≥80.0%",
+  "at": [
+   217,
+   319
+  ]
+ },
+ {
+  "label": "Home loans · 30 days · 1 Observed · 1 Jan 2027 · Clear Path Variable Home Loan 6.79% · Selected rate · RBA cash rate 4.8",
+  "at": [
+   360,
+   593
+  ]
+ },
+ {
+  "label": "History",
+  "at": [
+   396,
+   585
+  ]
+ },
+ {
+  "label": "Previous date",
+  "flags": "tap",
+  "at": [
+   80,
+   895
+  ]
+ },
+ {
+  "label": "1 Jan 2027",
+  "at": [
+   360,
+   835
+  ]
+ },
+ {
+  "label": "6.79% · Selected rate",
+  "at": [
+   360,
+   875
+  ]
+ },
+ {
+  "label": "Market rate range · Unknown",
+  "at": [
+   360,
+   915
+  ]
+ },
+ {
+  "label": "RBA cash rate · 4.85%",
+  "at": [
+   360,
+   955
+  ]
+ },
+ {
+  "label": "Next date",
+  "flags": "tap,off",
+  "at": [
+   640,
+   895
+  ]
+ },
+ {
+  "label": "Product rate",
+  "at": [
+   165,
+   1011
+  ]
+ },
+ {
+  "label": "RBA cash rate",
+  "at": [
+   408,
+   1011
+  ]
+ },
+ {
+  "label": "Loading",
+  "at": [
+   360,
+   1063
+  ]
+ },
+ {
+  "label": "Show Terms",
+  "flags": "tap",
+  "at": [
+   360,
+   1292
+  ]
+ },
+ {
+  "label": "Terms",
+  "at": [
+   328,
+   1292
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap,sel",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]
