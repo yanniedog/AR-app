@@ -1,0 +1,351 @@
+[
+ {
+  "label": "Rates",
+  "at": [
+   361,
+   149
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   673,
+   149
+  ]
+ },
+ {
+  "label": "Home loans",
+  "flags": "tap,sel",
+  "at": [
+   139,
+   277
+  ]
+ },
+ {
+  "label": "Home loans",
+  "at": [
+   138,
+   277
+  ]
+ },
+ {
+  "label": "Savings",
+  "flags": "tap",
+  "at": [
+   360,
+   277
+  ]
+ },
+ {
+  "label": "Savings",
+  "at": [
+   359,
+   277
+  ]
+ },
+ {
+  "label": "Term deposits",
+  "flags": "tap",
+  "at": [
+   582,
+   277
+  ]
+ },
+ {
+  "label": "Term deposits",
+  "at": [
+   582,
+   277
+  ]
+ },
+ {
+  "label": "Observed: 1 Jan 2027 · Partial",
+  "id": "rates-observation-header",
+  "at": [
+   277,
+   389
+  ]
+ },
+ {
+  "label": "Changes · Market",
+  "id": "rates-open-market-changes",
+  "flags": "tap",
+  "at": [
+   613,
+   389
+  ]
+ },
+ {
+  "label": "Changes",
+  "at": [
+   634,
+   389
+  ]
+ },
+ {
+  "label": "Search",
+  "flags": "tap",
+  "at": [
+   386,
+   511
+  ]
+ },
+ {
+  "label": "Temporary filters",
+  "flags": "tap",
+  "at": [
+   80,
+   633
+  ]
+ },
+ {
+  "label": "Filter",
+  "at": [
+   80,
+   655
+  ]
+ },
+ {
+  "label": "Sort · Comparison rate",
+  "flags": "tap",
+  "at": [
+   234,
+   633
+  ]
+ },
+ {
+  "label": "Comparison",
+  "at": [
+   234,
+   655
+  ]
+ },
+ {
+  "label": "Done",
+  "flags": "tap,sel",
+  "at": [
+   386,
+   633
+  ]
+ },
+ {
+  "label": "Done",
+  "flags": "sel",
+  "at": [
+   386,
+   655
+  ]
+ },
+ {
+  "label": "Lenders",
+  "flags": "tap",
+  "at": [
+   514,
+   633
+  ]
+ },
+ {
+  "label": "Lenders",
+  "at": [
+   514,
+   655
+  ]
+ },
+ {
+  "label": "Search actions",
+  "flags": "tap",
+  "at": [
+   640,
+   633
+  ]
+ },
+ {
+  "label": "More",
+  "at": [
+   640,
+   655
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   972
+  ]
+ },
+ {
+  "label": "Owner Occupier P&I With Offset Mortgage, MoveBank, Comparison rate 6.35%, Advertised rate 6.49% · Variable · Principal &",
+  "flags": "tap",
+  "at": [
+   384,
+   614
+  ]
+ },
+ {
+  "label": "Variable · MoveBank · Owner Occupier P&I With Offset Mortgage",
+  "id": "compact-product-name",
+  "at": [
+   384,
+   572
+  ]
+ },
+ {
+  "label": "Virgin Money Lite Home Loan, Virgin Money, Comparison rate 6.37%, Advertised rate 6.34% · Variable · Principal & interes",
+  "flags": "tap",
+  "at": [
+   384,
+   686
+  ]
+ },
+ {
+  "label": "Variable · Virgin · Virgin Money Lite Home Loan",
+  "id": "compact-product-name",
+  "at": [
+   384,
+   644
+  ]
+ },
+ {
+  "label": "Owner Occupier P&I No Offset Mortgage, MoveBank, Comparison rate 6.39%, Advertised rate 6.64% · Fixed · 5 yrs · Principa",
+  "flags": "tap,sel",
+  "at": [
+   384,
+   758
+  ]
+ },
+ {
+  "label": "Fixed · MoveBank · Owner Occupier P&I No Offset Mortgage",
+  "id": "compact-product-name",
+  "flags": "sel",
+  "at": [
+   384,
+   716
+  ]
+ },
+ {
+  "label": "Owner Occupier P&I With Offset Mortgage, MoveBank, Comparison rate 6.39%, Advertised rate 6.69% · Fixed · 1 yr · Princip",
+  "flags": "tap",
+  "at": [
+   384,
+   899
+  ]
+ },
+ {
+  "label": "Fixed · MoveBank · Owner Occupier P&I With Offset Mortgage",
+  "id": "compact-product-name",
+  "at": [
+   384,
+   858
+  ]
+ },
+ {
+  "label": "First Home Loan, Border Bank, Comparison rate 6.41%, Advertised rate 6.34% · Variable · Principal & interest · Owner occ",
+  "flags": "tap",
+  "at": [
+   384,
+   1043
+  ]
+ },
+ {
+  "label": "Variable · Border · First Home Loan",
+  "id": "compact-product-name",
+  "at": [
+   384,
+   1002
+  ]
+ },
+ {
+  "label": "First Home Loan, Border Bank, Comparison rate 6.42%, Advertised rate 6.39% · Fixed · 1 yr · Principal & interest · Owner",
+  "flags": "tap",
+  "at": [
+   384,
+   1185
+  ]
+ },
+ {
+  "label": "Fixed · Border · First Home Loan",
+  "id": "compact-product-name",
+  "at": [
+   384,
+   1146
+  ]
+ },
+ {
+  "label": "First Home Loan, Border Bank, Comparison rate 6.42%, Advertised rate 6.39% · Fixed · 2 yrs · Principal & interest · Owne",
+  "flags": "tap",
+  "at": [
+   384,
+   1257
+  ]
+ },
+ {
+  "label": "Fixed · Border · First Home Loan",
+  "id": "compact-product-name",
+  "at": [
+   384,
+   1258
+  ]
+ },
+ {
+  "label": "Compare 2",
+  "flags": "tap",
+  "at": [
+   360,
+   1320
+  ]
+ },
+ {
+  "label": "Compare 2",
+  "at": [
+   392,
+   1320
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap,sel",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]

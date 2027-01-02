@@ -1,0 +1,399 @@
+[
+ {
+  "label": "Navigate up",
+  "flags": "tap",
+  "at": [
+   56,
+   141
+  ]
+ },
+ {
+  "label": "Calculate",
+  "at": [
+   236,
+   141
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   640,
+   141
+  ]
+ },
+ {
+  "label": "Rate check",
+  "flags": "tap",
+  "at": [
+   194,
+   245
+  ]
+ },
+ {
+  "label": "Rate check",
+  "at": [
+   194,
+   245
+  ]
+ },
+ {
+  "label": "Projection",
+  "flags": "tap,sel",
+  "at": [
+   526,
+   245
+  ]
+ },
+ {
+  "label": "Projection",
+  "at": [
+   526,
+   245
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   843
+  ]
+ },
+ {
+  "label": "$",
+  "at": [
+   67,
+   266
+  ]
+ },
+ {
+  "label": "Current offset balance, thousands of dollars",
+  "flags": "tap",
+  "at": [
+   333,
+   278
+  ]
+ },
+ {
+  "label": "Amount unit, K",
+  "flags": "tap",
+  "at": [
+   638,
+   278
+  ]
+ },
+ {
+  "label": "K",
+  "at": [
+   638,
+   266
+  ]
+ },
+ {
+  "label": "Amount added to offset",
+  "at": [
+   360,
+   309
+  ]
+ },
+ {
+  "label": "$",
+  "at": [
+   67,
+   384
+  ]
+ },
+ {
+  "label": "Amount added to offset, thousands of dollars",
+  "flags": "tap",
+  "at": [
+   333,
+   384
+  ]
+ },
+ {
+  "label": "Amount unit, K",
+  "flags": "tap",
+  "at": [
+   638,
+   384
+  ]
+ },
+ {
+  "label": "K",
+  "at": [
+   638,
+   384
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   510
+  ]
+ },
+ {
+  "label": "Weekly",
+  "flags": "tap",
+  "at": [
+   101,
+   510
+  ]
+ },
+ {
+  "label": "Weekly",
+  "at": [
+   101,
+   510
+  ]
+ },
+ {
+  "label": "Fortnightly",
+  "flags": "tap",
+  "at": [
+   275,
+   510
+  ]
+ },
+ {
+  "label": "Fortnightly",
+  "at": [
+   275,
+   510
+  ]
+ },
+ {
+  "label": "Monthly",
+  "flags": "tap,sel",
+  "at": [
+   455,
+   510
+  ]
+ },
+ {
+  "label": "Monthly",
+  "at": [
+   455,
+   510
+  ]
+ },
+ {
+  "label": "Variable rate held",
+  "flags": "tap",
+  "at": [
+   360,
+   634
+  ]
+ },
+ {
+  "label": "Variable rate held",
+  "at": [
+   303,
+   634
+  ]
+ },
+ {
+  "label": "Show Assumptions",
+  "flags": "tap",
+  "at": [
+   360,
+   758
+  ]
+ },
+ {
+  "label": "Assumptions",
+  "at": [
+   340,
+   758
+  ]
+ },
+ {
+  "label": "Your rate scenario",
+  "at": [
+   288,
+   918
+  ]
+ },
+ {
+  "label": "As at: 2 Jan 2027",
+  "at": [
+   288,
+   962
+  ]
+ },
+ {
+  "label": "Illustrative",
+  "at": [
+   624,
+   938
+  ]
+ },
+ {
+  "label": "Timeframe",
+  "at": [
+   101,
+   1058
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   439,
+   1058
+  ]
+ },
+ {
+  "label": "3M",
+  "flags": "tap",
+  "at": [
+   238,
+   1058
+  ]
+ },
+ {
+  "label": "3M",
+  "at": [
+   238,
+   1058
+  ]
+ },
+ {
+  "label": "1Y",
+  "flags": "tap",
+  "at": [
+   350,
+   1058
+  ]
+ },
+ {
+  "label": "1Y",
+  "at": [
+   350,
+   1058
+  ]
+ },
+ {
+  "label": "5Y",
+  "flags": "tap,sel",
+  "at": [
+   462,
+   1058
+  ]
+ },
+ {
+  "label": "5Y",
+  "at": [
+   462,
+   1058
+  ]
+ },
+ {
+  "label": "10Y",
+  "flags": "tap",
+  "at": [
+   575,
+   1058
+  ]
+ },
+ {
+  "label": "10Y",
+  "at": [
+   575,
+   1058
+  ]
+ },
+ {
+  "label": "20Y",
+  "flags": "tap",
+  "at": [
+   664,
+   1058
+  ]
+ },
+ {
+  "label": "20Y",
+  "at": [
+   676,
+   1058
+  ]
+ },
+ {
+  "label": "Inputs incomplete",
+  "at": [
+   360,
+   1158
+  ]
+ },
+ {
+  "label": "Rate check",
+  "flags": "tap",
+  "at": [
+   360,
+   1256
+  ]
+ },
+ {
+  "label": "Rate check",
+  "at": [
+   361,
+   1256
+  ]
+ },
+ {
+  "label": "Matching rates",
+  "flags": "tap",
+  "at": [
+   360,
+   1389
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap,sel",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]
