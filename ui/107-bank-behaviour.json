@@ -1,0 +1,262 @@
+[
+ {
+  "label": "Navigate up",
+  "flags": "tap",
+  "at": [
+   56,
+   141
+  ]
+ },
+ {
+  "label": "Bank behaviour",
+  "at": [
+   294,
+   141
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   640,
+   141
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   795
+  ]
+ },
+ {
+  "label": "Home loans",
+  "flags": "tap,sel",
+  "at": [
+   139,
+   261
+  ]
+ },
+ {
+  "label": "Home loans",
+  "at": [
+   138,
+   261
+  ]
+ },
+ {
+  "label": "Savings",
+  "flags": "tap",
+  "at": [
+   360,
+   261
+  ]
+ },
+ {
+  "label": "Savings",
+  "at": [
+   359,
+   261
+  ]
+ },
+ {
+  "label": "Term deposits",
+  "flags": "tap",
+  "at": [
+   582,
+   261
+  ]
+ },
+ {
+  "label": "Term deposits",
+  "at": [
+   582,
+   261
+  ]
+ },
+ {
+  "label": "Chart details",
+  "id": "bank-behaviour-chart-details",
+  "flags": "tap",
+  "at": [
+   536,
+   373
+  ]
+ },
+ {
+  "label": "Chart details",
+  "at": [
+   562,
+   374
+  ]
+ },
+ {
+  "label": "RBA rises",
+  "id": "bank-behaviour-panel-heading:hike",
+  "at": [
+   112,
+   474
+  ]
+ },
+ {
+  "label": "Usually adverse",
+  "at": [
+   591,
+   474
+  ]
+ },
+ {
+  "label": "Incomplete · not pass-through",
+  "id": "bank-behaviour-observed-status:hike",
+  "at": [
+   360,
+   526
+  ]
+ },
+ {
+  "label": "Observed moves · 77 / 154 Lenders",
+  "id": "bank-behaviour-panel-evidence:hike",
+  "at": [
+   360,
+   574
+  ]
+ },
+ {
+  "label": "Recorded daily moves · Observed lenders 77 · Recorded events 95",
+  "id": "bank-behaviour-observed-plot:hike",
+  "at": [
+   360,
+   774
+  ]
+ },
+ {
+  "label": "Better",
+  "at": [
+   234,
+   974
+  ]
+ },
+ {
+  "label": "Worse",
+  "at": [
+   357,
+   974
+  ]
+ },
+ {
+  "label": "Zero net",
+  "at": [
+   494,
+   974
+  ]
+ },
+ {
+  "label": "Days after decision",
+  "at": [
+   360,
+   1022
+  ]
+ },
+ {
+  "label": "Show evidence",
+  "id": "bank-behaviour-observed-evidence:hike",
+  "flags": "tap",
+  "at": [
+   360,
+   1098
+  ]
+ },
+ {
+  "label": "Show evidence",
+  "at": [
+   361,
+   1099
+  ]
+ },
+ {
+  "label": "RBA cuts",
+  "id": "bank-behaviour-panel-heading:cut",
+  "at": [
+   107,
+   1211
+  ]
+ },
+ {
+  "label": "Usually favourable",
+  "at": [
+   574,
+   1211
+  ]
+ },
+ {
+  "label": "Incomplete · not pass-through",
+  "id": "bank-behaviour-observed-status:cut",
+  "at": [
+   360,
+   1263
+  ]
+ },
+ {
+  "label": "Observed moves · 0 / 154 Lenders",
+  "id": "bank-behaviour-panel-evidence:cut",
+  "at": [
+   360,
+   1311
+  ]
+ },
+ {
+  "label": "No verified movement records",
+  "id": "bank-behaviour-observed-empty:cut",
+  "at": [
+   360,
+   1359
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap,sel",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "sel",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]

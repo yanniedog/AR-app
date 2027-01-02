@@ -1,0 +1,240 @@
+[
+ {
+  "label": "Navigate up",
+  "flags": "tap",
+  "at": [
+   56,
+   141
+  ]
+ },
+ {
+  "label": "Clear Path Variable Home Loan",
+  "at": [
+   318,
+   142
+  ]
+ },
+ {
+  "label": "Share",
+  "flags": "tap",
+  "at": [
+   540,
+   141
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   640,
+   141
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   795
+  ]
+ },
+ {
+  "label": "RBA rises",
+  "at": [
+   93,
+   198
+  ]
+ },
+ {
+  "label": "Insufficient history",
+  "at": [
+   360,
+   222
+  ]
+ },
+ {
+  "label": "Recorded daily moves · 1 · Provider-level observations",
+  "at": [
+   360,
+   286
+  ]
+ },
+ {
+  "label": "Incomplete history – not RBA pass-through",
+  "at": [
+   360,
+   350
+  ]
+ },
+ {
+  "label": "7 Nov 2026 · 25.0 bps · 2 / 3 Products",
+  "at": [
+   360,
+   394
+  ]
+ },
+ {
+  "label": "Published product history",
+  "at": [
+   360,
+   546
+  ]
+ },
+ {
+  "label": "Leading advertised · All tiers · Conditional rate / Restricted",
+  "at": [
+   360,
+   686
+  ]
+ },
+ {
+  "label": "Clear Path Variable Home Loan · Home loans",
+  "at": [
+   360,
+   762
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   846
+  ]
+ },
+ {
+  "label": "30 days",
+  "flags": "tap,sel",
+  "at": [
+   105,
+   846
+  ]
+ },
+ {
+  "label": "30 days",
+  "flags": "sel",
+  "at": [
+   105,
+   846
+  ]
+ },
+ {
+  "label": "90 days",
+  "flags": "tap",
+  "at": [
+   266,
+   846
+  ]
+ },
+ {
+  "label": "90 days",
+  "at": [
+   266,
+   846
+  ]
+ },
+ {
+  "label": "1 year",
+  "flags": "tap",
+  "at": [
+   416,
+   846
+  ]
+ },
+ {
+  "label": "1 year",
+  "at": [
+   416,
+   846
+  ]
+ },
+ {
+  "label": "All",
+  "flags": "tap",
+  "at": [
+   541,
+   846
+  ]
+ },
+ {
+  "label": "All",
+  "at": [
+   541,
+   846
+  ]
+ },
+ {
+  "label": "Benchmarks · LVR ≥80.0%",
+  "flags": "tap,sel",
+  "at": [
+   217,
+   954
+  ]
+ },
+ {
+  "label": "Benchmarks · LVR ≥80.0%",
+  "at": [
+   217,
+   954
+  ]
+ },
+ {
+  "label": "Home loans · 30 days · 1 Observed · 1 Jan 2027 · Clear Path Variable Home Loan 6.79% · Selected rate · RBA cash rate 4.8",
+  "at": [
+   360,
+   1205
+  ]
+ },
+ {
+  "label": "History",
+  "at": [
+   396,
+   1219
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap,sel",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]

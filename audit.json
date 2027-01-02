@@ -1,0 +1,35 @@
+{
+  "kind": "live",
+  "url": null,
+  "outcome": "result export not found",
+  "elapsedMs": 1061075,
+  "visibleOutcome": [
+    "Navigate up",
+    "App health audit",
+    "Account",
+    "190 / 318",
+    "Show Route coverage",
+    "Route coverage",
+    "Historical publications",
+    "History days",
+    "235",
+    "Daily gaps",
+    "113",
+    "Data",
+    "Available",
+    "Rendered coverage",
+    "Unverified",
+    "Show",
+    "Show",
+    "Show Failure positions",
+    "Failure positions",
+    "Show Audit details"
+  ],
+  "debugLog": {
+    "url": "https://paste.rs/cZxIe",
+    "uploadMs": 32428,
+    "status": 200,
+    "contentUrl": "https://paste.c-net.org/d2de2d14-cc2a-1f90-22a1-1472dcacfd58",
+    "bytes": 5754430
+  }
+}
