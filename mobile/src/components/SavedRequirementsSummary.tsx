@@ -31,6 +31,12 @@ export const SavedRequirementsSummary = React.memo(function SavedRequirementsSum
   const count = profileSectionCount(profile, section);
   const impact = useMemo(() => count > 0 ? profileRequirementImpact(core, profile, section, products, catalogueRows) : null, [count, core, profile, products, section, catalogueRows]);
   if (count === 0) return null;
+  // Native audit identity belongs to the exact rendered count, not the persisted cache.
+  // The existing verifiedCatalogueDetails gate has already checked both live digests.
+  // Only public publication identities are exposed; never profile choices or inputs.
+  const savingsEvidenceId = section === 'Savings' && impact?.matching && products && manifest && integrity
+    ? `saved-savings-evidence:${manifest.run_date}:${manifest.tag}:${integrity.coreSha256}:${manifest.files.details.sha256}`
+    : undefined;
   // Keep matching facts and Show saved matches under the heading so both stay
   // above the tab bar. Leave padding under the primary action — a flush hit
   // target against the tab bar drops emulator taps. Scope/Catalogue stay below.
@@ -38,7 +44,7 @@ export const SavedRequirementsSummary = React.memo(function SavedRequirementsSum
   return <View style={{ gap: factsOnly ? 4 : 6, paddingTop: factsOnly ? 4 : 8, paddingBottom: showMatches ? 20 : factsOnly ? 4 : 8 }} testID="saved-requirements-summary">
     <AppText variant="small" weight="700">{uiJoin('Saved requirements', ' · ', uiCount(count))}</AppText>
     {count > 0 ? <>
-      <AppText variant="tiny" color="textMuted">{countFacts('After saved requirements', impact?.matching ?? null)}</AppText>
+      <AppText testID={savingsEvidenceId} variant="tiny" color="textMuted">{countFacts('After saved requirements', impact?.matching ?? null)}</AppText>
       {visibleRates !== undefined ? <AppText variant="tiny" color="textMuted">{uiJoin('Visible rates', ': ', uiCount(visibleRates))}</AppText> : null}
     </> : null}
     {factsOnly ? null : <>

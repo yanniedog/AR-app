@@ -36,14 +36,16 @@ interface NativeRuntimeScheduler {
 const processingYieldCounters = { nativeScheduleAttempts: 0, nativeCompleted: 0, nativeFallbacks: 0 };
 export function getProcessingYieldDiagnostics() { return { ...processingYieldCounters }; }
 
-function nextProcessingTask(): Promise<void> {
+export type ProcessingYieldOutcome = 'native' | 'native-fallback' | 'timer';
+function nextProcessingTask(observe?: (outcome: ProcessingYieldOutcome) => void): Promise<void> {
   return new Promise(resolve => {
     let settled = false;
     let fallback: ReturnType<typeof setTimeout> | null = null;
-    const finish = () => {
+    const finish = (outcome: ProcessingYieldOutcome) => {
       if (settled) return;
       settled = true;
       if (fallback) clearTimeout(fallback);
+      try { observe?.(outcome); } catch { /* diagnostic only */ }
       resolve();
     };
     try {
@@ -57,11 +59,11 @@ function nextProcessingTask(): Promise<void> {
         // pricing/history work must also resume if the native queue drops it.
         fallback = armTimeout(YIELD_TIMEOUT_MS, () => {
           if (!settled) processingYieldCounters.nativeFallbacks++;
-          finish();
+          finish('native-fallback');
         });
         scheduler.unstable_scheduleCallback(scheduler.unstable_NormalPriority, () => {
           if (!settled) processingYieldCounters.nativeCompleted++;
-          finish();
+          finish('native');
           return null;
         });
         return;
@@ -70,7 +72,7 @@ function nextProcessingTask(): Promise<void> {
       if (fallback) clearTimeout(fallback);
       // Older RN hosts and web retain the ordinary macrotask fallback.
     }
-    armTimeout(0, finish);
+    armTimeout(0, () => finish('timer'));
   });
 }
 
@@ -185,9 +187,10 @@ export function scheduleAfterNavigation(
  *    timeout so an active spinner cannot deadlock — without letting the
  *    zero-delay timer preempt an in-flight gesture/transition.
  */
-export async function yieldToUi(timeoutMs: number = YIELD_TIMEOUT_MS): Promise<void> {
+export async function yieldToUi(timeoutMs: number = YIELD_TIMEOUT_MS,
+  observeProcessing?: (outcome: ProcessingYieldOutcome) => void): Promise<void> {
   if (timeoutMs <= 0) {
-    await nextProcessingTask();
+    await nextProcessingTask(observeProcessing);
     return;
   }
   await nextMacrotask();

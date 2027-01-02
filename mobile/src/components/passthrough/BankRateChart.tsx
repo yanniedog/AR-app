@@ -139,19 +139,26 @@ export function BankRateChart({ model, provider, onProviderChange, label, gap, a
   const summary = uiJoin(uiProviderName(selected), ' · ', basis, ' · ', selectedValue, ' · ', uiDate(latest.date), ' · ', uiCount(latest.count), ' ', 'rates', ' · ', uiCount(model.lines.length), ' ', 'banks', ' · ', coverage);
   const graphicRevision = `${auditRevision ?? ''}:${selected.provider}`;
   const choiceIndex = Math.max(0, choices.indexOf(selected.provider));
-  const move = (offset: number) => onProviderChange(choices[(choiceIndex + offset + choices.length) % choices.length]);
+  const canMove = choices.length > 1;
+  const move = (offset: number) => { if (canMove) onProviderChange(choices[(choiceIndex + offset + choices.length) % choices.length]); };
   return <View style={{ gap: 16 }}>
     <Row gap={8} style={{ alignItems: 'center' }}>
-      <Pressable accessibilityRole="button" accessibilityLabel="Previous bank" onPress={() => move(-1)} style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="chevron-back" size={20} color={theme.colors.text} /></Pressable>
+      <Pressable accessibilityRole="button" accessibilityLabel="Previous bank" accessibilityState={{ disabled: !canMove }} disabled={!canMove}
+        onPress={() => move(-1)}
+        style={({ pressed }) => ({ width: 48, height: 48, alignItems: 'center', justifyContent: 'center', opacity: !canMove ? 0.4 : pressed ? 0.75 : 1 })}><Ionicons name="chevron-back" size={20} color={theme.colors.text} /></Pressable>
       <Pressable accessibilityRole="button" accessibilityLabel={uiJoin('Choose bank', ' · ', uiProviderName(selected))}
-        testID="bank-rate-picker" onPress={() => { setPickerMounted(true); setPickerOpen(true); }} style={{ flex: 1, minWidth: 0, minHeight: 48, justifyContent: 'center' }}>
+        testID="bank-rate-picker"
+        accessibilityState={{ expanded: pickerOpen }} onPress={() => { setPickerMounted(true); setPickerOpen(true); }}
+        style={({ pressed }) => ({ flex: 1, minWidth: 0, minHeight: 48, justifyContent: 'center', opacity: pressed ? 0.75 : 1 })}>
         <Row gap={8} style={{ alignItems: 'center' }}>
           <BankAvatar provider={selected.provider} size={28} />
           <AppText variant="body" weight="600" numberOfLines={1} style={{ flex: 1 }}>{uiProviderName(selected)}</AppText>
           <Ionicons name="chevron-down" size={18} color={theme.colors.textMuted} />
         </Row>
       </Pressable>
-      <Pressable accessibilityRole="button" accessibilityLabel="Next bank" onPress={() => move(1)} style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="chevron-forward" size={20} color={theme.colors.text} /></Pressable>
+      <Pressable accessibilityRole="button" accessibilityLabel="Next bank" accessibilityState={{ disabled: !canMove }} disabled={!canMove}
+        onPress={() => move(1)}
+        style={({ pressed }) => ({ width: 48, height: 48, alignItems: 'center', justifyContent: 'center', opacity: !canMove ? 0.4 : pressed ? 0.75 : 1 })}><Ionicons name="chevron-forward" size={20} color={theme.colors.text} /></Pressable>
     </Row>
     <View style={{ gap: 4 }}>
       <AppText variant="rateHero">{selectedValue}</AppText>

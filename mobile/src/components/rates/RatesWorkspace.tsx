@@ -8,6 +8,7 @@ import { distinctRateProducts, publishedDepositInventory } from '../../data/depo
 import { profileFilterRows, profileSectionCount } from '../../data/profile';
 import { clearDepositRequirements, clearHomeLoanRequirements } from '../../data/profileRequirements';
 import { bootMark } from '../../lib/bootTrace';
+import { markBootPricingReady } from '../../lib/bootCounters';
 import { bootCount } from '../../lib/bootCounters';
 import { markFirstValue } from '../../lib/firstValue';
 import { checkDrillOutcome } from '../../lib/degradationLog';
@@ -108,7 +109,8 @@ import { usePerformanceAuditSurface } from '../../hooks/usePerformanceAuditReadi
 import { useLogoReadiness } from '../../hooks/useLogoReadiness';
 import { useVirtualizedListReadiness } from '../../hooks/useVirtualizedListReadiness';
 import { useSearchFilterOptions } from '../../hooks/useSearchFilterOptions';
-import { usePreparedSearchRows } from '../../hooks/usePreparedSearchRows';
+import { beginFilterTrace, endFilterTrace, traceFilterGate, type FilterTraceRef } from '../../lib/filterReadinessTrace';
+import { traceRatesPreparationGate, usePreparedSearchRows } from '../../hooks/usePreparedSearchRows';
 import { rowsForSearchScope } from '../../data/taxonomy';
 import { hapticSelection } from '../../lib/haptics';
 import { openCompare, openProduct, scalarRouteParam } from '../../lib/nav';
@@ -427,7 +429,10 @@ export default function RatesWorkspace() {
   const [draftFilters, setDraftFilters] = useState<Filters>(filters);
   const [draftAvailability, setDraftAvailability] = useState<RateAvailability>(availability);
   const [filterFocusLenders, setFilterFocusLenders] = useState(false);
+  const filterTrace = useRef<FilterTraceRef['current']>(null);
+  useEffect(() => () => endFilterTrace(filterTrace), []);
   const openFilters = useCallback((focusLenders?: unknown) => {
+    beginFilterTrace(filterTrace);
     setFilterFocusLenders(focusLenders === true);
     setDraftAvailability(availability); setDraftFilters({ ...filters, includeNonStandard: task.includeNonStandardOverride ?? useStore.getState().prefs.includeNonStandard }); setFilterOpen(true);
   }, [availability, filters, setFilterOpen, task.includeNonStandardOverride]);
@@ -468,7 +473,7 @@ export default function RatesWorkspace() {
     [section, sourceRates, catalogue]);
   const depositProductCount = depositInventory?.count ?? null;
   // Product discovery does not need pricing or a mortgage comparison index.
-  const productCriteria = useProductCriteria(manifest, details?.products, filterOpen || filters.factCriteria.length > 0);
+  const productCriteria = useProductCriteria(manifest, details?.products, filterOpen || filters.factCriteria.length > 0, undefined, filterTrace);
   const filterDetails = productCriteria.lookup;
   const draftingListed = filterOpen && draftAvailability === 'listed';
   const mortgageSearchActive = draftingListed || (availability === 'listed' &&
@@ -716,6 +721,10 @@ export default function RatesWorkspace() {
     suitabilityRevision, isFocused && !indexedRows && !resultPreparationBlocked);
   const preparedResults = resultPreparationBlocked ? { ...cooperativeResults, rows: EMPTY_RATE_ROWS, ready: false, error: null }
     : indexedRows ? { ...cooperativeResults, rows: indexedRows, ready: true, error: null } : cooperativeResults;
+  const traceIndexed = indexedRows !== null;
+  useEffect(() => {
+    traceRatesPreparationGate(isFocused, suitabilityReady, criteriaPending, traceIndexed, preparedResults.ready);
+  }, [isFocused, suitabilityReady, criteriaPending, traceIndexed, preparedResults.ready]);
   const listedRows = useMemo(() => ratePageFilter ? preparedResults.rows.filter(ratePageFilter) : preparedResults.rows,
     [preparedResults.rows, ratePageFilter]);
   const movedSinceCount = useMemo(
@@ -774,7 +783,15 @@ export default function RatesWorkspace() {
     mortgageSearchActive ? filterDetails : undefined,
     section, suitabilityRevision,
     publicPricing.ready && suitabilityReady && (draftingListed || preparedResults.ready),
+    filterTrace,
   );
+  const primaryFacetPresent = filterOptions.options.groups.length > 0;
+  useEffect(() => {
+    if (!filterOpen) { endFilterTrace(filterTrace); return; }
+    traceFilterGate(filterTrace, publicPricing.ready, suitabilityReady, draftingListed,
+      preparedResults.ready, filterOptions.ready, primaryFacetPresent, productCriteria.status);
+  }, [filterOpen, publicPricing.ready, suitabilityReady, draftingListed, preparedResults.ready,
+    filterOptions.ready, primaryFacetPresent, productCriteria.status]);
   const catalogueDetails = verifiedCatalogueDetails(core, coreIntegrity, manifest, details);
   // Only the no-listed-rate view and its filter draft read this inventory.
   // Building it scans every rate row and detail product, so listed browsing
@@ -1172,7 +1189,15 @@ export default function RatesWorkspace() {
     : [detailFiltersPending && 'gate', searchIndexLoading && 'index', !publicPricing.ready && 'pricing', !preparedResults.ready && 'rows'])
     .filter(Boolean).join(',');
   useEffect(() => { if (core != null && blockers && !blockers.includes(',')) bootMark(`last-${blockers}`); }, [core, blockers]);
-  useEffect(() => { if (ratesSettled) { bootMark('rates-ready'); markFirstValue(); } }, [ratesSettled]);
+  useEffect(() => {
+    if (ratesSettled) {
+      markBootPricingReady(!indexedPricing && needsCooperativePricing && publicPricing.ready
+        ? cooperativePricing.pricingTraceRequest : null);
+      bootMark('rates-ready'); markFirstValue();
+    }
+  // Same readiness transition as the existing boot mark; no worker dependency change.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ratesSettled]);
   // During preparation only the pricing hook's verified prefix can be displayed.
   // It is bound to the current request and expires at the pricing boundary.
   const showingLeadingPage = searchPending && !intentPending && !detailFiltersPending && !searchIndexLoading && leadingPage != null;

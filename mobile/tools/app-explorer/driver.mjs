@@ -10,6 +10,7 @@ import { computeVerdict, renderOutcome, renderSessionCoverage } from './session-
 import { auditCompletion, auditCoverageLine, auditOutcomeLine, decodeAuditExport, sourceDuplicateCount, MAX_ENVELOPE_BYTES } from './audit-export.mjs';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
+import { boundSavedSavingsEdition, readSavedSavingsOracle, savedSavingsStep, savingsRenderedSelector } from './saved-savings-oracle.mjs';
 import { contrastHierarchyEvidence, contrastCaptureEvidence } from './contrast-evidence.mjs';
 import { observeSaveAlert, saveAlertEvidence, shotSaveIdentity, systemDialogPresent } from './shot-evidence.mjs';
 
@@ -71,6 +72,85 @@ export function auditReportScreenState(nodes, size) {
   const results = !counter && (sampled.results || (viewport && !running
     && visible.some(label => ['Audit details', 'Route coverage', 'Executed', 'Audit history'].includes(label))));
   return { viewport, home, running, counter, results: Boolean(results) };
+}
+
+// Late post-run collection is evidence, not a second audit or another search.
+const isAuditShareLink = value => {
+  if (typeof value !== 'string' || value.length >= 300 ||
+      !/^https:\/\/paste\.(?:rs|c-net\.org)\/[A-Za-z0-9._~-]+$/.test(value)) return false;
+  try {
+    const parsed = new URL(value);
+    return parsed.href === value && parsed.pathname.length > 1 &&
+      !['/.', '/..'].includes(parsed.pathname);
+  } catch { return false; }
+};
+
+function exactUniqueValue(labels, key) {
+  const hits = labels.flatMap((label, i) => label === key ? [i] : []);
+  return hits.length === 1 ? labels[hits[0] + 1] ?? null : null;
+}
+
+// The late path is limited to an observed empty audit history before the tap.
+// A partial viewport or an existing historical report cannot establish ownership.
+export function retainedAuditEmptyStart(nodes, size, priorUrls) {
+  const state = auditReportScreenState(nodes, size);
+  if (!state.home || state.running || !state.viewport || systemDialogPresent(nodes) || priorUrls.size !== 0) return false;
+  const labels = auditReportVisibleLabels(nodes, state.viewport).filter(Boolean);
+  return exactUniqueValue(labels, 'Last audit') === 'No audit history' && labels.includes('Live audit');
+}
+
+export function retainedAuditProgress(nodes, size, elapsedMs) {
+  const state = auditReportScreenState(nodes, size);
+  if (!state.running || !state.counter || systemDialogPresent(nodes) || !Number.isSafeInteger(elapsedMs) || elapsedMs < 0) return null;
+  const labels = auditLabels(nodes).filter(Boolean);
+  if (!labels.includes('Pause') || !labels.includes('Cancel') ||
+      !labels.includes(`Checks ${state.counter}`) || !labels.includes(`${state.counter} Checks`)) return null;
+  const match = /^(\d[\d,]*) \/ (\d[\d,]*)$/.exec(state.counter);
+  if (!match) return null;
+  const done = Number(match[1].replaceAll(',', '')), total = Number(match[2].replaceAll(',', ''));
+  return Number.isSafeInteger(done) && Number.isSafeInteger(total) && done > 0 && done < total
+    ? { done, total, elapsedMs } : null;
+}
+
+export function retainedAuditCapture(nodes, size, priorUrls) {
+  const state = auditReportScreenState(nodes, size);
+  if (!state.viewport || state.running || systemDialogPresent(nodes)) return null;
+  const labels = auditReportVisibleLabels(nodes, state.viewport).filter(Boolean);
+  const finishedAt = exactUniqueValue(labels, 'Finished');
+  const version = exactUniqueValue(labels, 'Version');
+  const build = exactUniqueValue(labels, 'Build');
+  const identity = labels.includes('Failed') && exactUniqueValue(labels, 'Report') === 'Partial' &&
+    typeof finishedAt === 'string' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(finishedAt) &&
+    Number.isFinite(Date.parse(finishedAt)) && new Date(Date.parse(finishedAt)).toISOString() === finishedAt &&
+    typeof version === 'string' && /^\d+\.\d+\.\d+$/.test(version) &&
+    typeof build === 'string' && /^\d+$/.test(build) ? { finishedAt, version, build } : null;
+  const links = [...new Set(labels.filter(isAuditShareLink))];
+  const hosted = state.results && labels.includes('Executed') && labels.includes('Verified upload') &&
+    labels.includes('Uploaded') && labels.includes('Copy paste.rs link') && labels.includes('Copy paste.c-net.org link') &&
+    !labels.some(label => /^(Preparing|Uploading|Verifying|Upload uncertain|Upload failed)$/.test(label)) &&
+    links.length === 2 && links.every(link => !priorUrls.has(link)) &&
+    links.filter(link => link.startsWith('https://paste.rs/')).length === 1 &&
+    links.filter(link => link.startsWith('https://paste.c-net.org/')).length === 1 ? links : null;
+  return identity || hosted ? { identity, links: hosted } : null;
+}
+
+export function retainedAuditSelection(captures, installed, startedAfter, finishedBefore, emptyStart, progress) {
+  // The original audit clock is on the device (seconds); the running overlay
+  // bounds its first observed positive progress. An older session cannot pass.
+  if (!emptyStart || !progress?.first || !progress?.advanced || progress.first.elapsedMs > 30000 ||
+      progress.first.elapsedMs >= progress.advanced.elapsedMs || progress.first.total !== progress.advanced.total ||
+      progress.first.done >= progress.advanced.done) return null;
+  const identities = captures.flatMap(c => c?.identity ? [c.identity] : []);
+  const links = captures.flatMap(c => c?.links ? [c.links] : []);
+  if (!identities.length || !links.length ||
+      captures.findIndex(c => c?.identity) >= captures.findIndex(c => c?.links)) return null;
+  if (new Set(identities.map(x => JSON.stringify(x))).size !== 1 ||
+      new Set(links.map(x => JSON.stringify([...x].sort()))).size !== 1) return null;
+  const identity = identities[0], pair = links[0], end = Date.parse(identity.finishedAt);
+  if (identity.version !== installed.versionName || identity.build !== String(installed.versionCode) ||
+      !Number.isFinite(startedAfter) || !Number.isFinite(finishedBefore) || end < startedAfter || end > finishedBefore) return null;
+  return { identity, links: pair, url: pair.find(link => link.startsWith('https://paste.rs/')),
+    startedBy: startedAfter + progress.first.elapsedMs + 1000 };
 }
 
 /** Restrict report gestures to the scrollable app viewport, not the navigation bars. */
@@ -181,11 +261,20 @@ function createSharePointerReader() {
 }
 
 /** Follow the share pointer and read the host. Debug checks count bytes without retaining the body. */
-export async function fetchUploadedLog(url, { debugLog = false } = {}) {
+export async function fetchUploadedLog(url, { debugLog = false, retainedLinks = null, deadline = Infinity } = {}) {
   const maxBytes = debugLog ? MAX_HOSTED_DEBUG_LOG_BYTES : MAX_ENVELOPE_BYTES;
   let current = url;
+  const visited = new Set();
   for (let i = 0; i < 3; i += 1) {
-    const res = await fetch(current, { signal: AbortSignal.timeout(60000) });
+    if (retainedLinks) {
+      if (!isAuditShareLink(current) || !retainedLinks.includes(current) || visited.has(current))
+        throw new Error('Unobserved or repeated retained audit share link');
+      visited.add(current);
+    }
+    const remaining = Math.min(60000, deadline - Date.now());
+    if (remaining <= 0) throw new Error('Hosted log collection deadline elapsed');
+    const res = await fetch(current, { signal: AbortSignal.timeout(remaining),
+      ...(retainedLinks ? { redirect: 'error' } : {}) });
     if (!res.ok) throw Object.assign(new Error(`HTTP ${res.status}`), { status: res.status });
     const chunks = [];
     const pointerReader = debugLog ? createSharePointerReader() : null;
@@ -344,6 +433,54 @@ export const nonScrollableContent = nodes => contentful(nodes) && !bodyOf(nodes)
 
 const ERROR_TEXT = /\b(failed|couldn.t|could not|unable to|something went wrong|unavailable|no results|nothing (saved|here|to show)|no saved|no data|error)\b/i;
 const ERROR_ACTION = /retry|try again|refresh|reload|clear|reset|edit|change|add /i;
+// These are incomplete-data facts, not unavailable screens. Only admit a
+// working Market calendar with visible, enabled week controls and an earlier
+// observed week. Never use clipped/zero-size rows as containment evidence.
+function marketCoverageFacts(nodes, body = bodyOf(nodes)) {
+  const facts = new Map();
+  const own = n => n.pkg === PKG;
+  const positive = n => n.bounds[2] > n.bounds[0] && n.bounds[3] > n.bounds[1];
+  const encloses = (outer, inner) => positive(outer) && positive(inner) &&
+    outer.bounds[0] <= inner.bounds[0] && outer.bounds[1] <= inner.bounds[1] &&
+    outer.bounds[2] >= inner.bounds[2] && outer.bounds[3] >= inner.bounds[3];
+  const market = nodes.some(n => own(n) && n.text === 'Market' && n.cls === 'View' && !n.clickable && positive(n));
+  if (!market) return facts;
+  const calendar = nodes.find(n => own(n) && n.id === 'market-calendar' &&
+    n.cls === 'ViewGroup' && !n.clickable && positive(n));
+  if (!calendar) return facts;
+  const calendarNodes = nodes.filter(n => own(n) && n !== calendar && encloses(calendar, n));
+  const enabledButton = n => own(n) && n.cls === 'Button' && n.clickable && n.enabled && positive(n);
+  const weeks = calendarNodes.filter(n => enabledButton(n) && /^movement-week-\d+$/.test(n.id));
+  const selectedWeeks = weeks.filter(n => n.selected);
+  const weekIndex = n => Number(n.id.slice('movement-week-'.length));
+  if (selectedWeeks.length !== 1 || !selectedWeeks[0].desc.endsWith(' · Distinct banks · Unavailable') ||
+      !weeks.some(n => !n.selected && weekIndex(n) < weekIndex(selectedWeeks[0]) &&
+        / · Distinct banks · \d+(?: · Partial)?$/.test(n.desc))) return facts;
+  const nav = body.some(n => enabledButton(n) && n.desc === 'Bank response') &&
+    body.some(n => enabledButton(n) && n.desc === 'Bank rates');
+  const share = body.some(n => enabledButton(n) && n.id === 'market-changes-share');
+  const labels = new Set(['Distinct banks · Unavailable', 'Banks with 2+ move days · Unavailable']);
+  for (const n of body) {
+    if (!own(n) || n.cls !== 'TextView' || n.clickable) continue;
+    if (nav && share && n.id === 'market-pulse' && n.text === 'Last 7 days · Unavailable · Partial') {
+      facts.set(n, n.text);
+      continue;
+    }
+    if (!encloses(calendar, n)) continue;
+    if (n.text === 'Unavailable') {
+      const row = calendarNodes.find(r => r.cls === 'ViewGroup' && !r.clickable &&
+        labels.has(r.desc) && encloses(r, n));
+      if (row) facts.set(n, row.desc);
+    } else if (/^\d{1,2} [A-Za-z]{3} \d{4} · Unavailable$/.test(n.text) &&
+        calendarNodes.some(day => enabledButton(day) && day.selected && day.desc === n.text &&
+          !/^movement-week-\d+$/.test(day.id))) {
+      facts.set(n, n.text);
+    }
+  }
+  return facts;
+}
+export const marketCoverageWarningsOf = nodes => [...new Set(marketCoverageFacts(nodes).values())];
+
 /** A visible error or empty state, and whether the screen offers a way to act on it. */
 export function errorStateOf(nodes) {
   const body = bodyOf(nodes);
@@ -371,7 +508,9 @@ export function errorStateOf(nodes) {
       row.bounds[0] <= n.bounds[0] && row.bounds[1] <= n.bounds[1] &&
       row.bounds[2] >= n.bounds[2] && row.bounds[3] >= n.bounds[3]);
   // RBA shows the same unknown schedule as an exact status fact (#721).
+  const coverageFacts = marketCoverageFacts(nodes, body);
   const hit = body.find(n => n.text && n.text.length < 120 && !contextualCalendar(n) && !contextualBankBaseline(n)
+    && !coverageFacts.has(n)
     && !/^Schedule unavailable$/i.test(n.text.trim())
     && !/^No saved (?:rates|tiers)(?: yet)?$/i.test(n.text.trim()) && ERROR_TEXT.test(n.text));
   if (!hit) return null;
@@ -692,11 +831,26 @@ export function passiveMeasuredClippedHeading(bounds, size) {
 // The exact TD detail scope is an 80px two-line label in a genuine full capture.
 // A later native capture clipped it to 40px at the bottom edge and hid both
 // required chart facts; only that source-bound selector gets this tolerance.
-function passiveMeasuredClippedTdScope(bounds, size, target) {
+function passiveMeasuredClippedTdScope(bounds, size, target, app, viewport, anchorBounds, anchor, stopAt, hit) {
   return target.label === 'Term deposits · Advertised rates · All published rates · Eligibility unverified · New accounts / Rollovers' &&
     Array.isArray(size) && size.length === 2 && size[0] === 720 && size[1] === 1600 &&
     Array.isArray(bounds) && bounds.length === 4 && bounds.every(Number.isSafeInteger) &&
-    bounds[3] > bounds[1] && bounds[3] - bounds[1] <= 40;
+    bounds[3] > bounds[1] && (bounds[3] - bounds[1] <= 40 ||
+      // Actual 406edc5d and 8e71c38 steps 35/36 clipped this same scope
+      // to 44px and 46px; actual 92df222e step 36 shows its full 80px extent.
+      // Only this exact native route/viewport/heading context admits a
+      // positive partial label below its measured full extent, never a full one.
+      (bounds[3] - bounds[1] < 80 && bounds[3] === viewport[3] &&
+        anchor.desc === 'Show Recorded criteria' && anchor.minHeightPx === 48 &&
+        stopAt.label === 'Published product history' && hit.cls === 'TextView' && !hit.desc &&
+        app.filter(n => n.text === 'ANZ' && n.cls === 'View' && !n.clickable).length === 1 &&
+        !app.some(n => ['RBA rises', 'Insufficient history', 'RBA cuts', 'Published product history'].includes(n.text) ||
+          ['RBA rises', 'Insufficient history', 'RBA cuts', 'Published product history'].includes(n.desc)) &&
+        app.filter(n => n.enabled && !n.clickable && n.cls === 'View' && n.text === 'Bank behaviour' &&
+          Array.isArray(n.bounds) && n.bounds.length === 4 && n.bounds.every(Number.isSafeInteger) &&
+          n.bounds[0] === bounds[0] && n.bounds[2] === bounds[2] &&
+          n.bounds[1] > anchorBounds[3] && n.bounds[3] < bounds[1] &&
+          n.bounds[3] - n.bounds[1] === 48).length === 1));
 }
 
 // A genuine ANZ TD capture exhausted the normal search immediately before the
@@ -708,7 +862,8 @@ export function passiveTdNegotiationTailDecision(nodes, size, sel) {
   const app = nodes.filter(n => n.pkg === PKG);
   const later = ['Show Recorded criteria', 'Recorded criteria', 'Bank behaviour', 'Published product history', 'Maturity return', 'Show Maturity return'];
   if (app.filter(n => n.text === 'ANZ' && n.cls === 'View' && !n.clickable).length !== 1 ||
-      app.some(n => n.desc === sel.desc || n.text === sel.desc || later.includes(n.text) || later.includes(n.desc))) return false;
+      app.some(n => later.includes(n.text) || later.includes(n.desc))) return false;
+  const targets = app.filter(n => n.desc === sel.desc || n.text === sel.desc);
   const valid = b => Array.isArray(b) && b.length === 4 && b.every(Number.isSafeInteger) && b[0] < b[2] && b[1] < b[3];
   const containers = app.filter(n => n.enabled && n.scrollable && n.cls === 'ScrollView' && valid(n.bounds));
   if (containers.length !== 1) return false;
@@ -721,8 +876,21 @@ export function passiveTdNegotiationTailDecision(nodes, size, sel) {
   const f = fees[0].bounds, d = documents[0].bounds;
   if (f[0] !== d[0] || f[2] !== d[2] || f[3] > d[1] || d[1] - f[3] > 24) return false;
   const checks = app.filter(n => full(n) && n.cls === 'Button' && n.clickable && n.desc === 'Show checks' &&
-    n.bounds[0] >= d[0] && n.bounds[2] <= d[2] && n.bounds[1] > d[3] && n.bounds[1] - d[3] <= 100 && v[3] - n.bounds[3] <= 48);
-  return checks.length === 1;
+    n.bounds[0] >= d[0] && n.bounds[2] <= d[2] && n.bounds[1] > d[3] && n.bounds[1] - d[3] <= 100 &&
+    (targets.length !== 0 || v[3] - n.bounds[3] <= 48));
+  if (!targets.length) return checks.length === 1;
+  // The genuine ANZ step 34 capture exposed only 23px of this Button at
+  // the bottom edge; a separate full capture measured 99px. Only the
+  // already-required 48px admission threshold distinguishes this clipped
+  // target. Keep all full-anchor assertions after the one observation swipe.
+  if (targets.length !== 1 || checks.length !== 1 ||
+      v[0] !== 0 || v[1] !== 395 || v[2] !== 720 || v[3] !== 1392) return false;
+  const hit = targets[0], b = hit.bounds;
+  return hit.text === '' && hit.desc === sel.desc && hit.cls === 'Button' && hit.enabled &&
+    hit.clickable && !hit.scrollable && valid(b) &&
+    b[0] === 32 && b[2] === 688 && b[0] === d[0] && b[2] === d[2] &&
+    b[1] > checks[0].bounds[3] && b[3] === v[3] &&
+    b[3] - b[1] < sel.minHeightPx;
 }
 
 // A bounded semantic observation before the pinned TD chart: the actual
@@ -735,9 +903,24 @@ function passiveTdChartSequence(nodes, size, anchor, target, stopAt, viewport, b
       target.label !== 'Term deposits · Advertised rates · All published rates · Eligibility unverified · New accounts / Rollovers' ||
       bounds[1] <= (viewport[1] + viewport[3]) / 2) return false;
   const app = nodes.filter(n => n.pkg === PKG);
-  const later = ['Bank behaviour', 'RBA rises', 'RBA cuts', 'Insufficient history', 'Published product history', target.label];
+  const later = ['RBA rises', 'RBA cuts', 'Insufficient history', 'Published product history', target.label];
   if (app.filter(n => n.text === 'ANZ' && n.cls === 'View' && !n.clickable).length !== 1 ||
       app.some(n => later.includes(n.text) || later.includes(n.desc))) return false;
+  // Retained native ANZ capture: the chart heading alone was clipped to one
+  // pixel at the bottom edge; its scope and all subsequent markers were absent.
+  // Preserve the absent-heading path, or allow only this measured clipped heading.
+  const headings = app.filter(n => n.text === 'Bank behaviour' || n.desc === 'Bank behaviour');
+  if (headings.length) {
+    const heading = headings[0], b = heading.bounds;
+    if (headings.length !== 1 || heading.text !== 'Bank behaviour' || heading.desc !== '' ||
+        heading.cls !== 'View' || !heading.enabled || heading.clickable || heading.scrollable || !passiveMeasuredClippedHeading(b, size) ||
+        bounds[0] !== 32 || bounds[2] !== 688 || b[0] !== bounds[0] || b[2] !== bounds[2] ||
+        b[1] <= bounds[3] || b[3] !== 1392 || b[3] !== viewport[3]) return false;
+    const containing = app.filter(n => n.enabled && n.scrollable && n.cls === 'ScrollView' &&
+      Array.isArray(n.bounds) && n.bounds.length === 4 && n.bounds.every(Number.isSafeInteger) &&
+      b[0] >= n.bounds[0] && b[1] >= n.bounds[1] && b[2] <= n.bounds[2] && b[3] <= n.bounds[3]);
+    if (containing.length !== 1 || containing[0].bounds !== viewport) return false;
+  }
   const prior = ['Negotiation summary', 'Show Maturity return'].map(desc => passiveFullAnchorEvidence(nodes, size,
     { desc, cls: 'Button', clickable: true, enabled: true, minHeightPx: 48, pkg: PKG }));
   return prior.every(q => q.anchor && q.viewport === viewport) &&
@@ -780,7 +963,7 @@ export function passiveAnchorNudgeDecision(nodes, size, { anchor, target, stopAt
       b[0] >= n.bounds[0] && b[1] >= n.bounds[1] && b[2] <= n.bounds[2] && b[3] <= n.bounds[3]);
     if (!hit.enabled || hit.clickable || !['View', 'TextView'].includes(hit.cls) ||
         b[0] <= viewport[0] || b[2] >= viewport[2] || b[1] <= bounds[3] ||
-        b[3] !== viewport[3] || (!passiveMeasuredClippedHeading(b, size) && !passiveMeasuredClippedTdScope(b, size, target)) ||
+        b[3] !== viewport[3] || (!passiveMeasuredClippedHeading(b, size) && !passiveMeasuredClippedTdScope(b, size, target, app, viewport, bounds, anchor, stopAt, hit)) ||
         containing.length !== 1 || containing[0].bounds !== viewport) {
       return { swipe: false, reason: 'target already visible' };
     }
@@ -1044,11 +1227,17 @@ export class Explorer {
     const log = drainLogcat();
     this.logAll += `\n===== ${slug} =====\n${log}`;
     const pid = appPid();
+    if (this.candidatePricingRoute && name === 'Rates' && settled.timedOut && pid) {
+      // Exact existing PID observation, private to this Explorer; never in scored report.
+      this.candidateRatesTimeoutPid = this.candidateRatesTimeoutPid === undefined && /^\d+$/.test(pid) ? pid : null;
+    }
     const frames = frameStats();
     // Reuse the existing crawl bracket; for other captures collect alignment
     // after the frame sample so this extra observation cannot inflate it.
     const contrast = await this.contrastAlignment(slug, this.current.nodes, routeAfter);
     sh(`dumpsys gfxinfo ${PKG} reset`, { allowFail: true });
+    const coverageWarnings = this.sessionFlag && settled.latestDumpUsable
+      ? marketCoverageWarningsOf(settled.nodes) : [];
     const step = {
       n: this.steps.length + 1,
       name,
@@ -1067,6 +1256,8 @@ export class Explorer {
       waitedMs: settled.waitedMs,
       shifts: settled.shifts || undefined,
       errorState: this.sessionFlag && settled.errorState ? settled.errorState : undefined,
+      // Retain incomplete-data facts separately from fatal screen errors.
+      marketCoverageWarnings: coverageWarnings.length ? coverageWarnings : undefined,
       deviceDay: captureDay && captureDay === sh('date +%F', { allowFail: true })?.trim() ? captureDay : undefined,
       dumpMs: settled.dumpMs,
       failedUiDumps: settled.failedDumps || undefined,
@@ -1364,6 +1555,9 @@ export class Explorer {
     for (const sel of startSel) start = start || await this.find(sel, 3000);
     if (!start) return this.record('audit start', { error: `${kind} audit button not found` });
     const priorUrls = new Set(this.current.nodes.map(n => `${n.text} ${n.desc}`).join('\n').match(/https:\/\/paste\.(?:rs|c-net\.org)\/[A-Za-z0-9._~-]+/g) || []);
+    const emptyStart = kind === 'live' && retainedAuditEmptyStart(this.current.nodes, this.size, priorUrls);
+    const installedBeforeAudit = appVersion();
+    const lateProgress = { first: null, advanced: null };
     const deviceSeconds = Number(sh('date +%s', { allowFail: true })?.trim());
     const t0 = Date.now();
     const startedAfter = Number.isSafeInteger(deviceSeconds) && deviceSeconds > 0
@@ -1400,6 +1594,12 @@ export class Explorer {
       const uploadOutcome = texts.includes('Upload uncertain') ? 'result upload uncertain'
         : texts.includes('Upload failed') ? 'result upload failed' : null;
       const { viewport, home, running, counter, results } = auditReportScreenState(nodes, this.size);
+      if (emptyStart && !lateProgress.advanced) {
+        const progress = retainedAuditProgress(nodes, this.size, Date.now() - t0);
+        if (progress && !lateProgress.first) lateProgress.first = progress;
+        else if (progress && progress.total === lateProgress.first?.total && progress.done > lateProgress.first.done)
+          lateProgress.advanced = progress;
+      }
       if (counter) {
         if (counter !== lastCounter || scan) lastProgressAt = Date.now();
         lastCounter = counter;
@@ -1466,6 +1666,17 @@ export class Explorer {
     const final = await this.snapshot('audit finished', { auditElapsedMs: elapsedMs, auditUrl: url, auditOutcome: outcome, error: url ? undefined : `no uploaded log URL (${outcome || 'timeout or upload failure'})` }, collectionDeadline);
     // Capture the result screen top to bottom. Both the reset and capture
     // hierarchy reads share a finite post-audit collection budget.
+    const lateCaptures = [];
+    const mayRecoverLate = kind === 'live' && emptyStart && !!lateProgress.first && !!lateProgress.advanced &&
+      lateProgress.first.elapsedMs <= 30000 && Number.isSafeInteger(deviceSeconds) && deviceSeconds > 0 &&
+      !url && outcome === 'result export not found';
+    const retainLate = capture => {
+      if (mayRecoverLate && capture.step.alive && !capture.step.keyboardBounds) {
+        const evidence = retainedAuditCapture(capture.nodes, this.size, priorUrls);
+        if (evidence) lateCaptures.push(evidence);
+      }
+    };
+    retainLate(final);
     let reportNodes = final.nodes;
     for (let i = 0; i < 14 && Date.now() < collectionDeadline && !auditReportScreenState(reportNodes, this.size).home; i += 1) {
       if (!this.swipeAuditReport(reportNodes, 'up', collectionDeadline)) break;
@@ -1474,26 +1685,52 @@ export class Explorer {
     }
     for (let i = 0; i < 12 && Date.now() < collectionDeadline && auditReportViewport(reportNodes, this.size); i += 1) {
       const capture = await this.snapshot(`audit result ${i + 1}`, {}, collectionDeadline);
+      retainLate(capture);
       if (!this.swipeAuditReport(capture.nodes, 'down', collectionDeadline)) break;
       await sleep(400);
       reportNodes = capture.nodes;
     }
     const audit = { kind, url, outcome, elapsedMs, visibleOutcome: final.step.visible.slice(0, 20) };
-    if (url) {
+    const late = mayRecoverLate && retainedAuditSelection(lateCaptures, installedBeforeAudit,
+      startedAfter, startedAfter + elapsedMs + 120000, emptyStart, lateProgress);
+    if (late) {
+      // Use only the already-observed pair, once, within the original fetch allowance.
+      // No retry, speculative host, extra gesture or extra audit.
+      audit.lateExportRecovery = { status: 'candidate', originalOutcome: outcome,
+        originalError: final.step.error, identity: late.identity, progress: lateProgress };
+    }
+    if (url || late) {
       try {
-        const { body, status, contentUrl } = await fetchUploadedLog(url);
+        const lateDeadline = late ? Date.now() + 60000 : Infinity;
+        const { body, status, contentUrl } = late
+          ? await fetchUploadedLog(late.url, { retainedLinks: late.links, deadline: lateDeadline })
+          : await fetchUploadedLog(url);
         audit.logStatus = status;
         const exported = decodeAuditExport(body);
         const exportStarted = Date.parse(exported.completion?.startedAt);
         // A finished report can be the first hierarchy sampled after tapping
         // Start. Its export still has to belong to the audit just started.
-        if (exportStarted < startedAfter || (!lastCounter && !Number.isFinite(exportStarted))) {
+        if (!late && (exportStarted < startedAfter || (!lastCounter && !Number.isFinite(exportStarted)))) {
           audit.url = null;
           audit.outcome = 'result export freshness unverified';
           final.step.auditUrl = null;
           final.step.auditOutcome = audit.outcome;
           final.step.error = audit.outcome;
           throw new Error(audit.outcome);
+        }
+        if (late) {
+          const remaining = lateDeadline - Date.now();
+          if (remaining <= 0) throw new Error('Retained audit identity deadline elapsed');
+          const installedNow = appVersion(remaining);
+          if (Date.now() >= lateDeadline) throw new Error('Retained audit identity deadline elapsed');
+          const completion = auditCompletion(exported);
+          if (!Number.isFinite(exportStarted) || exportStarted < startedAfter || exportStarted > late.startedBy ||
+              exported.completion?.finishedAt !== late.identity.finishedAt || exportStarted > Date.parse(late.identity.finishedAt) ||
+              exported.app?.version !== late.identity.version || String(exported.app?.build) !== late.identity.build ||
+              installedNow.versionName !== installedBeforeAudit.versionName || installedNow.versionCode !== installedBeforeAudit.versionCode ||
+              completion?.outcome !== 'failed' ||
+              ![completion.collectionComplete, completion.coverageComplete, completion.detailsComplete].some(value => value === false))
+            throw new Error('Retained audit export identity unverified');
         }
         audit.logContentUrl = contentUrl;
         fs.writeFileSync(path.join(this.out, 'audit-log.txt'), body);
@@ -1502,8 +1739,19 @@ export class Explorer {
         const completion = auditCompletion(exported);
         if (completion) audit.completion = completion;
         else audit.logError = 'Audit export did not include a recognised completion outcome';
+        if (late) {
+          audit.url = late.url;
+          audit.outcome = 'verified late export: failed partial audit';
+          audit.lateExportRecovery.status = 'verified';
+          final.step.auditUrl = late.url;
+          final.step.auditOutcome = audit.outcome;
+          // session-verdict scores step.error, not audit.completion. The export
+          // is recovered, but the actual failed audit must remain a failure.
+          final.step.error = audit.outcome;
+        }
       } catch (error) {
         audit.logError = String(error.message || error);
+        if (late) audit.lateExportRecovery.status = 'unverified';
       }
     }
     try {
@@ -1585,6 +1833,10 @@ export class Explorer {
       const allowed = search
         ? ['name', 'journey', 'scrollUntilVisible', 'scrollFraction']
         : ['name', 'journey', 'nudgeDownFromVisible', 'scrollFraction', 'then', 'thenTimeoutMs'];
+      // The exact candidate continuity metadata belongs to executeScript,
+      // not the passive gesture. Keep every existing action/selector restriction.
+      if (this.candidatePricingRoute && step.journey === 'Bank behaviour graph' &&
+          step.routeChain === 'candidate-walkthrough-continuous-route') allowed.push('routeChain');
       if (step.scrollFraction !== 0.3 || Object.keys(step).some(k => !allowed.includes(k))) {
         return this.record(label, { error: 'Invalid passive anchored scroll action' });
       }
@@ -2143,8 +2395,8 @@ export function renderMarkdown(report, baseline) {
   return lines.filter((l, i, all) => !(l === '' && all[i - 1] === '')).join('\n') + '\n';
 }
 
-function appVersion() {
-  const out = sh(`dumpsys package ${PKG} | grep -E "versionName|versionCode"`, { allowFail: true }) || '';
+function appVersion(timeout = 60000) {
+  const out = sh(`dumpsys package ${PKG} | grep -E "versionName|versionCode"`, { allowFail: true, timeout }) || '';
   return {
     versionName: (/versionName=(\S+)/.exec(out) || [])[1],
     versionCode: Number((/versionCode=(\d+)/.exec(out) || [])[1] || 0),
@@ -2162,12 +2414,41 @@ function sessionScript(args) {
 
 // Never execute another step after a native chooser return is unverified.
 // Count the unexecuted journeys without creating capture records for them.
+// Retain late publication markers within the actual last native capture's log chunk.
+// Strict targeted read, without clearing unrelated diagnostic logs.
+function retainSavingsMarkers(ex, record) {
+  const last = [...ex.logAll.matchAll(/^===== ([^\n]+) =====$/gm)].at(-1);
+  if (!record?.slug || ex.steps.at(-1) !== record || last?.[1] !== record.slug) {
+    throw new Error('Saved Savings publication marker capture is not the last retained hierarchy');
+  }
+  const markers = recoveryEditionLog(adb);
+  if (typeof markers !== 'string') throw new Error('Saved Savings late publication markers unavailable');
+  if (markers) ex.logAll += '\n' + markers + '\n';
+  return { observedAt: new Date().toISOString(), markerCount: markers ? markers.split('\n').length : 0 };
+}
+
+function savingsRenderProof(nodes, evidence, size) {
+  const selector = savingsRenderedSelector(evidence);
+  const matching = nodes.filter(node => node.pkg === PKG && node.enabled && node.id === selector.id);
+  const node = matching.length === 1 ? findNode(matching, selector) : null;
+  if (!node || !Array.isArray(size) || size.length !== 2 || !size.every(n => Number.isFinite(n) && n > 0) ||
+      node.bounds[0] < 0 || node.bounds[1] < 0 || node.bounds[2] > size[0] || node.bounds[3] > size[1]) {
+    throw new Error('Saved Savings retained summary has no exact live publication identity and source count');
+  }
+  return { id: selector.id, label: selector.label };
+}
+
 export async function executeScript(ex, script, isAlive = () => Boolean(appPid())) {
   const blockedJourneys = new Set();
+  // An explicitly declared continuous route chain spans evidence cohorts.
+  const blockedRouteChains = new Set();
   const journeyCoverage = {};
   let driverErrors = 0;
   let abort = null;
-  for (const step of script) {
+  let savingsOracle = null;
+  let savingsReconcile = null;
+  for (const originalStep of script) {
+    let step = originalStep;
     const coverage = step.journey
       ? (journeyCoverage[step.journey] ??= { passed: 0, failed: 0, blocked: 0 }) : null;
     if (abort) {
@@ -2178,13 +2459,65 @@ export async function executeScript(ex, script, isAlive = () => Boolean(appPid()
     // Cleanup is independent of the failed journey's coverage. Its failure
     // cannot erase the original timeout or mark any skipped checks as passed.
     if (step.afterFailedJourney && !blockedJourneys.has(step.afterFailedJourney)) continue;
-    if (coverage && blockedJourneys.has(step.journey)) {
+    if (coverage && (blockedJourneys.has(step.journey) ||
+        (step.routeChain && blockedRouteChains.has(step.routeChain)))) {
       coverage.blocked += 1;
       continue;
     }
     let result;
+    let savingsBefore = null;
     try {
+      if (step.savedSavingsOracle !== undefined) {
+        if (step.journey !== 'Saved Savings matches' || !coverage) throw new Error('Saved Savings oracle outside its journey');
+        if (step.savedSavingsOracle === 'reconcile') {
+          if (savingsOracle) throw new Error('Duplicate saved Savings oracle reconciliation');
+          retainSavingsMarkers(ex, ex.steps.at(-1));
+          const edition = boundSavedSavingsEdition(ex.logAll, ex.steps);
+          savingsOracle = readSavedSavingsOracle(edition);
+          // The previous profile surface has no summary marker. The target capture must supply it.
+        } else {
+          if (!savingsOracle) throw new Error('Saved Savings source oracle is missing');
+          const fresh = await dumpUi(Date.now() + 5000);
+          savingsBefore = savingsRenderProof(fresh.nodes, savingsOracle, ex.size);
+          ex.current = fresh;
+        }
+        const beforeMarkers = retainSavingsMarkers(ex, ex.steps.at(-1));
+        if (!savingsOracle || !boundSavedSavingsEdition(ex.logAll, ex.steps, savingsOracle.edition)) {
+          throw new Error('Saved Savings oracle has no matching native core edition');
+        }
+        const adapted = savedSavingsStep(step, savingsOracle);
+        if (adapted === null) {
+          // The positive-only drill is not a passed native check on a verified empty set.
+          coverage.notApplicable = (coverage.notApplicable ?? 0) + 1;
+          savingsOracle.notApplicable = [{ name: step.name, before: savingsBefore, markers: beforeMarkers }];
+          continue;
+        }
+        step = adapted;
+        savingsBefore = { summary: savingsBefore, markers: beforeMarkers,
+          scope: step.savedSavingsOracle === 'reconcile' ? 'core_preflight_only' : 'live_summary' };
+      }
       result = await ex.run(step);
+      if (step.savedSavingsOracle === 'reconcile') savingsReconcile = result;
+      if (step.savedSavingsOracle !== undefined && result?.alive && result.slug) {
+        // postconditions can replace the initial hierarchy after record drained logcat.
+        // Read the exact retained hierarchy and any later native core markers, not stale this.current.
+        try {
+          const markers = retainSavingsMarkers(ex, result);
+          if (!boundSavedSavingsEdition(ex.logAll, ex.steps, savingsOracle.edition)) throw new Error('Saved Savings retained core edition mismatch');
+          result.savedSavingsIdentity = { phase: step.savedSavingsOracle, before: savingsBefore, markers };
+          if (step.savedSavingsOracle === 'open') {
+            result.savedSavingsIdentity.scope = 'navigation_only_destination_unbound';
+          } else if (!result.error && !result.settleTimedOut && !result.anr && !result.deadEnd) {
+            const retained = JSON.parse(fs.readFileSync(path.join(ex.out, 'ui', `${result.slug}.nodes.json`), 'utf8'));
+            result.savedSavingsIdentity.after = savingsRenderProof(retained.nodes, savingsOracle, retained.size);
+            result.savedSavingsIdentity.scope = 'retained_live_summary';
+          }
+        } catch (error) {
+          result.error = result.error || String(error.message || error);
+          savingsOracle.captureIdentityError = String(error.message || error);
+          driverErrors += 1;
+        }
+      }
     } catch (error) {
       driverErrors += 1;
       result = {
@@ -2203,10 +2536,44 @@ export async function executeScript(ex, script, isAlive = () => Boolean(appPid()
       if (result?.error || !result?.alive || result?.anr || result?.deadEnd || result?.settleTimedOut) {
         coverage.failed += 1;
         blockedJourneys.add(step.journey);
+        if (step.routeChain) blockedRouteChains.add(step.routeChain);
       } else coverage.passed += 1;
     }
   }
-  return { journeyCoverage, driverErrors, abort };
+  if (savingsOracle) {
+    // Later identity scope is core continuity only; cleanup has cleared the saved summary.
+    let finalMarkers = null;
+    try { finalMarkers = retainSavingsMarkers(ex, ex.steps.at(-1)); }
+    catch (error) { savingsOracle.captureIdentityError = String(error.message || error); }
+    if (!finalMarkers || savingsOracle.captureIdentityError ||
+        !boundSavedSavingsEdition(ex.logAll, ex.steps, savingsOracle.edition)) {
+      savingsOracle.state = 'capture_identity_unverified';
+      driverErrors += 1;
+      const coverage = journeyCoverage['Saved Savings matches'];
+      if (coverage.notApplicable) {
+        coverage.blocked += coverage.notApplicable;
+        delete coverage.notApplicable;
+        savingsOracle.notApplicableInvalidated = savingsOracle.notApplicable;
+        delete savingsOracle.notApplicable;
+      }
+      if (savingsReconcile && !savingsReconcile.error && savingsReconcile.alive &&
+          !savingsReconcile.anr && !savingsReconcile.deadEnd && !savingsReconcile.settleTimedOut) {
+        savingsReconcile.error = 'Saved Savings source receipt invalidated by later native edition evidence';
+        coverage.passed -= 1;
+        coverage.failed += 1;
+      }
+    } else {
+      const boundSummaryPhases = ex.steps.filter(item => item.savedSavingsIdentity?.scope === 'retained_live_summary' &&
+        item.savedSavingsIdentity.after && !item.error && item.alive && !item.settleTimedOut && !item.anr && !item.deadEnd)
+        .map(item => item.savedSavingsIdentity.phase);
+      const exactThree = boundSummaryPhases.length === 3 &&
+        ['reconcile', 'search', 'reset'].every(phase => boundSummaryPhases.includes(phase));
+      savingsOracle.state = exactThree ? 'three_live_summary_captures_bound' : 'summary_capture_incomplete';
+      savingsOracle.finalCoreMarkers = finalMarkers;
+      if (!exactThree) driverErrors += 1;
+    }
+  }
+  return { journeyCoverage, driverErrors, abort, ...(savingsOracle ? { savedSavingsOracle: savingsOracle } : {}) };
 }
 
 async function main() {
@@ -2244,12 +2611,81 @@ async function main() {
     script = [{ launch: true, name: 'cold start' }, ...(args.routes || CRAWL_ROUTES).map(crawlRouteStep)];
     script.push({ launch: 'warm', name: 'warm resume' }, { launch: true, name: 'cold relaunch' });
   }
-  const { journeyCoverage, driverErrors, abort } = await executeScript(ex, script);
-  const report = ex.finish({ ...meta, journeyCoverage, driverErrors, abort: abort ?? undefined });
+  ex.candidatePricingRoute = Boolean(args.mode === 'script' && args.scriptJson && script.length === 37 &&
+    script.every(step => step.routeChain === 'candidate-walkthrough-continuous-route'));
+  const { journeyCoverage, driverErrors, abort, savedSavingsOracle } = await executeScript(ex, script);
+  const report = ex.finish({ ...meta, journeyCoverage, driverErrors, abort: abort ?? undefined, ...(savedSavingsOracle ? { savedSavingsOracle } : {}) });
   const bad = report.steps.filter(s => s.alive === false).length;
   if (driverErrors || abort) process.exitCode = 1;
   console.log(`Done: ${report.steps.length} steps, ${bad} crashes. Report at ${path.join(ex.out, 'report.md')}`);
   if (report.steps.some(step => step.routeDestination && !step.routeDestination.verified)) process.exitCode = 1;
+  // Separate late diagnostics from the already saved verdict, steps and timings.
+  // This exact candidate route chain previously reached rates-ready only after
+  // the Rates timeout, during a now-blocked wrong-route assertion.
+  if (ex.candidatePricingRoute &&
+      report.steps.some(step => step.name === 'Rates' && step.settleTimedOut === true && step.alive === true)) {
+    try {
+      const started = performance.now();
+      const pidRead = () => {
+        const result = spawnSync('adb', ['shell', 'pidof', PKG], { encoding: 'utf8', timeout: 3000, maxBuffer: 4096 });
+        const pid = (result.stdout || '').trim();
+        return result.status === 0 && /^\d+$/.test(pid) ? pid : null;
+      };
+      const timeoutPid = ex.candidateRatesTimeoutPid ?? null;
+      const before = timeoutPid !== null ? pidRead() : null;
+      let status = timeoutPid === null ? 'timeout-pid-not-observed' : 'pid-changed-or-not-observed';
+      let lines = [];
+      if (timeoutPid !== null && before === timeoutPid) {
+        await sleep(10000);
+        const observed = spawnSync('adb', ['logcat', '-d', '-v', 'time', `--pid=${before}`, 'ReactNativeJS:V', '*:S'],
+          { encoding: 'utf8', timeout: 3000, maxBuffer: 1024 * 1024 });
+        const after = pidRead();
+        if (after !== timeoutPid) status = 'pid-changed-or-not-observed';
+        else if (observed.status !== 0 || observed.error) status = 'logcat-not-observed';
+        else {
+          // Accept only the exact device envelope for the observed timeout PID
+          // and the complete static diagnostic grammars. Never retain arbitrary log text.
+          const envelope = /^(\d{2}-\d{2} \d{2}:\d{2}:\d{2}\.\d{3}) ([IW])\/ReactNativeJS\(\s*(\d+)\): (.*)$/;
+          const n = '(?:0|[1-9][0-9]{0,11})';
+          const header = new RegExp('^\\[AR pricing-work-v1\\] terminal=rates-ready requests=' + n +
+            ' omitted=' + n + ' rows=(?:[0-9]|[1-4][0-9]|5[0-6]) ready-request=(?:[1-4]|unobserved)$');
+          const outcome = /^\[AR pricing-work-v1\] terminal=rates-ready request=[1-4] outcome=(?:pending|installed|error|cancelled|superseded|not-installed)$/;
+          const phase = new RegExp('^\\[AR pricing-work-v1\\] terminal=rates-ready request=[1-4] phase=(?:initial|candidate|resolution|scope|scope-entry|tier-head|tier-tail|lead-filter|full-filter|source-rows|source-scopes|prepared-facts|lead-match|full-match)' +
+            ['runs', 'elapsed-ms', 'wait-ms', 'max-wait-ms', 'residual-ms', 'yields', 'native', 'fallback', 'timer', 'custom', 'unobserved', 'returned', 'null', 'threw'].map(key => ' ' + key + '=' + n).join('') + '$');
+          const bootKeys = new Set(('js-start layout-mounted cache-read hydrated splash-hide manifest resolved core-fetched core-saved market-core details-start details-fetched suitability-built details-saved post-refresh-wait refresh-done rows-prepared search-index-idle detail-filters-idle leading-requested leading-scoped leading-page pricing-ready rates-ready pricing-wait-suitability catalogue-index catalogue-discovery browse-ready core-ready load-failed details-cache-read last-intent last-query last-catalogue last-gate last-index last-pricing last-rows pricing-starts pricing-restarts pricing-cand-ms pricing-resolve-ms pricing-yields pricing-tier-scan pricing-tier-scan-reused pricing-scope-ms leading-gated leading-short leading-short-rows leading-scope-rows leading-visible-rows leading-nonstd-rows filter-runs filter-rows filter-yields filter-cancels filter-ms sort-runs sort-rows sort-yields sort-cancels sort-ms').split(' '));
+          const boot = message => {
+            const prefix = '[AR warn] boot: launch ms ';
+            if (!message.startsWith(prefix)) return false;
+            const pairs = message.slice(prefix.length).split(' ');
+            const keys = new Set();
+            for (const pair of pairs) {
+              const m = /^([a-z-]+)=(0|[1-9][0-9]{0,11})$/.exec(pair);
+              if (!m || !bootKeys.has(m[1]) || keys.has(m[1])) return false;
+              keys.add(m[1]);
+            }
+            return keys.has('js-start') && keys.has('rates-ready');
+          };
+          let refused = 0;
+          for (const line of (observed.stdout || '').split(/\r?\n/)) {
+            const match = envelope.exec(line);
+            if (!match || match[3] !== timeoutPid) continue;
+            const message = match[4];
+            if (!message.startsWith('[AR pricing-work-v1]') && !message.startsWith('[AR warn] boot: launch ms ')) continue;
+            if ((match[2] === 'I' && (header.test(message) || outcome.test(message) || phase.test(message))) ||
+                (match[2] === 'W' && boot(message))) lines.push(line);
+            else refused++;
+          }
+          if (refused || lines.length > 62) { lines = []; status = 'marker-grammar-not-observed'; }
+          else status = lines.length ? 'markers-observed-not-scored' : 'no-markers-observed';
+        }
+      }
+      // Same archive, separate unscored raw evidence file; no changes to the
+      // original logcat.txt or reports, no clearing the device's log buffer.
+      const header = JSON.stringify({ diagnostic: 'post-verdict-pricing-v1', status,
+        timeoutPid, pid: before, elapsedMs: Math.round(performance.now() - started), markerLines: lines.length });
+      fs.writeFileSync(path.join(ex.out, 'post-verdict-pricing-logcat.txt'), [header, ...lines].join('\n') + '\n', { flag: 'wx' });
+    } catch { /* Missing post-verdict evidence is not success and cannot change the scored outcome. */ }
+  }
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {

@@ -116,12 +116,14 @@ export function AppBreadcrumbBar() {
             onPress={() => setOpenTrail(trailKey)}
             style={({ pressed }) => ({ width: 48, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}
           >
-            <AppText variant="small" style={{ color: theme.ledger.mutedInk }}>{uiLabel('…')}</AppText>
+          <View accessible={false} importantForAccessibility="no-hide-descendants">
+              <AppText variant="small" style={{ color: theme.ledger.mutedInk }}>{uiLabel('…')}</AppText>
+          </View>
           </Pressable>
         ) : null}
         <View testID="breadcrumb-visible-path" style={{ flexDirection: 'row', alignItems: 'center', flex: 1, minWidth: 0, overflow: 'hidden', paddingRight: 8 }}>
           {visible.map((crumb, index) => (
-            <View key={index} style={{ flexDirection: 'row', alignItems: 'center', height: '100%', flexShrink: 1, minWidth: 0 }}>
+            <View key={index} style={{ flexDirection: 'row', alignItems: 'center', height: '100%', flexShrink: 1, minWidth: crumb.target ? 60 : 0 }}>
               <View accessible={false} importantForAccessibility="no-hide-descendants">
                 <LedgerIcon name="chevron-right" size={12} color={theme.ledger.mutedInk} />
               </View>
@@ -131,7 +133,7 @@ export function AppBreadcrumbBar() {
                 accessibilityState={{ selected: !crumb.target }}
                 disabled={!crumb.target}
                 onPress={() => { if (crumb.target) navigate(crumb.target); }}
-                style={({ pressed }) => ({ height: '100%', minWidth: 0, flexShrink: 1, justifyContent: 'center', paddingHorizontal: 8, opacity: pressed ? 0.6 : 1 })}
+                style={({ pressed }) => ({ height: '100%', minWidth: crumb.target ? 48 : 0, flexShrink: 1, justifyContent: 'center', paddingHorizontal: 8, opacity: pressed ? 0.6 : 1 })}
               >
                 <AppText variant="small" numberOfLines={1} ellipsizeMode="tail" style={{ color: crumb.target ? theme.ledger.mutedInk : theme.ledger.ink }}>
                   {crumb.label}
@@ -155,7 +157,8 @@ export function AppBreadcrumbBar() {
           >
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingLeft: 16 }}>
               <AppText variant="small" style={{ flexShrink: 1 }}>{uiLabel('Parent sections')}</AppText>
-              <Pressable accessibilityRole="button" accessibilityLabel="Close parent sections" onPress={closeMenu} style={{ minHeight: 48, width: 48, alignItems: 'center', justifyContent: 'center' }}>
+              <Pressable accessibilityRole="button" accessibilityLabel="Close parent sections" onPress={closeMenu}
+                style={({ pressed }) => ({ minHeight: 48, width: 48, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.75 : 1 })}>
                 <LedgerIcon name="close" size={20} color={theme.ledger.ink} />
               </Pressable>
             </View>

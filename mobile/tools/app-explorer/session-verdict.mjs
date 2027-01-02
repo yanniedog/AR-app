@@ -145,8 +145,21 @@ export function computeVerdict(report, baseline) {
   }
 
   const informational = steps.map(s => ({ step: s.n, name: s.name, responseMs: s.responseMs ?? null, responseLowerBoundMs: s.responseLowerBoundMs ?? null, firstContentMs: s.firstContentMs ?? null, settleMs: s.settleMs, jankRatio: jankRatio(s) }));
+  // Retain exact contextual Market data gaps independently of the real-use
+  // outcome. Repeat sightings remain linked to their source steps.
+  const coverageByText = new Map();
+  for (const step of steps) {
+    if (!Array.isArray(step.marketCoverageWarnings)) continue;
+    for (const text of new Set(step.marketCoverageWarnings)) {
+      if (typeof text !== 'string' || !text) continue;
+      if (!coverageByText.has(text)) coverageByText.set(text, []);
+      coverageByText.get(text).push({ step: step.n, name: step.name });
+    }
+  }
+  const marketCoverageWarnings = [...coverageByText].map(([text, observations]) => ({ text, observations }));
   const outcome = findings.some(f => f.severity === 'fail') ? 'fail' : findings.length ? 'attention' : 'pass';
-  return { outcome, findings, informational, baselineVersion: baseline?.app?.versionName ?? null };
+  return { outcome, findings, informational, baselineVersion: baseline?.app?.versionName ?? null,
+    ...(marketCoverageWarnings.length ? { marketCoverageWarnings } : {}) };
 }
 
 export function outcomeLine(verdict) {
@@ -165,6 +178,13 @@ export function renderOutcome(verdict) {
     for (const f of verdict.findings.filter(x => x.severity === sev)) lines.push(`- ${word[sev]}: ${f.text}`);
   }
   if (verdict.findings.length) lines.push('');
+  if (verdict.marketCoverageWarnings?.length) {
+    lines.push('**Market data coverage warnings (informational; not a screen failure)**', '');
+    for (const warning of verdict.marketCoverageWarnings) {
+      lines.push(`- ${warning.text} (observed on ${warning.observations.map(o => `#${o.step}`).join(', ')})`);
+    }
+    lines.push('');
+  }
   return lines;
 }
 
@@ -219,7 +239,7 @@ export function renderSessionCoverage(report) {
   if (journeys.length) {
     lines.push('**Extended journeys**', '');
     for (const [name, counts] of journeys) {
-      lines.push(`- ${name}: ${counts.passed} passed, ${counts.failed} failed, ${counts.blocked} blocked`);
+      lines.push(`- ${name}: ${counts.passed} passed, ${counts.failed} failed, ${counts.blocked} blocked${counts.notApplicable ? `, ${counts.notApplicable} not applicable` : ''}`);
     }
     lines.push('');
   }

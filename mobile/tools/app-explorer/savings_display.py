@@ -567,6 +567,29 @@ def _stationary_tiers(container, nodes):
     return (resource(container), box, tuple(visible)) if visible else None
 
 
+def pending_page_transition(nodes, page_id, already_pressed, footer_frame):
+    """One dispatched page advance owns the transition until exact new page is seen."""
+    if already_pressed:
+        # An accessibility dump can still show identical old footer bounds
+        # while the new page mounts. A second coordinate tap may hit a tier.
+        return 'wait', None, None
+    pages = [n for n in nodes if resource(n).startswith('published-deposit-tiers-')]
+    if len(pages) != 1 or resource(pages[0]) != page_id:
+        return 'wait', None, None
+    control = page_forward_button(nodes, page_id)
+    if control:
+        return 'tap', control, None
+    # Reacquire only before any page advance has been dispatched.
+    left, top, right, bottom = rect(pages[0])
+    next_page = int(page_id.rsplit('-', 2)[1]) + 1
+    labels = ('Next page', 'Page ' + str(next_page))
+    controls = [n for n in nodes if n.get('content-desc') in labels and n.get('enabled') == 'true'
+                and n.get('visible-to-user') != 'false' and top <= rect(n)[1] < rect(n)[3] <= bottom]
+    frame = None if controls else _stationary_tiers(pages[0], nodes)
+    stable = frame is not None and frame == footer_frame
+    return ('swipe' if stable else 'wait'), None, (None if stable else frame)
+
+
 def verify(args):
     index = json.loads(fetch(DELIVERY + 'app-payload-latest/dates-index.json'))
     core, source = edition(index, args.day or index['latest_date'])
@@ -605,6 +628,8 @@ def verify(args):
             blank_frames = 0
             footer_frame = None
             previous, same, transition_waits = None, 0, 0
+            transition_pressed = False
+            expected_page_count = None
             # Include room for short pages and asynchronous page transitions.
             for page in range(1, 6 * len(expected) + 8):
                 archive.writestr(f'ime-{page:04}.txt', keyboard_hidden())
@@ -627,23 +652,19 @@ def verify(args):
                     raise ValueError('Visible tier list is missing or bound to a different section or core')
                 blank_frames = 0
                 current_page, pages = map(int, resource(lists[0]).removeprefix(prefix).split('-'))
+                if expected_page_count is None:
+                    expected_page_count = pages
+                elif pages != expected_page_count:
+                    raise ValueError('Published tier page count changed during traversal')
                 if current_page == next_page - 1 and transition_waits < 8:
                     transition_waits += 1
-                    labels = ('Next page', 'Page ' + str(next_page))
-                    label = labels[transition_waits % 2]
-                    left, top, right, bottom = rect(lists[0])
-                    controls = [n for n in nodes if n['content-desc'] in labels and n['enabled'] == 'true'
-                                and n.get('visible-to-user') != 'false' and top <= rect(n)[1] < rect(n)[3] <= bottom]
-                    control = next((n for n in controls if n['content-desc'] == label), None)
-                    # Controls can vanish while the incoming list mounts. A swipe
-                    # then skips its first tiers. Only reacquire a displaced footer
-                    # after two consecutive stationary frames without controls.
-                    frame = None if controls else _stationary_tiers(lists[0], nodes)
-                    stable = frame is not None and frame == footer_frame
-                    footer_frame = None if stable else frame
-                    if control:
+                    action, control, footer_frame = pending_page_transition(
+                        nodes, resource(lists[0]), transition_pressed, footer_frame)
+                    if action == 'tap':
+                        transition_pressed = True
                         tap(control)
-                    elif stable:
+                    elif action == 'swipe':
+                        left, top, right, bottom = rect(lists[0])
                         x, height = (left + right) // 2, bottom - top
                         adb('shell', 'input', 'swipe', str(x), str(top + height * 4 // 5),
                             str(x), str(top + height // 4), '1000')
@@ -652,6 +673,7 @@ def verify(args):
                 footer_frame = None
                 if current_page != next_page:
                     raise ValueError(f'Expected page {next_page}, observed {current_page}')
+                transition_pressed = False
                 left, top, right, bottom = rect(lists[0])
                 for node in nodes:
                     if node.get('visible-to-user') == 'false' or not resource(node).startswith('["published-deposit-tier",'):
@@ -701,6 +723,7 @@ def verify(args):
                     archive.writestr(f'footer-{page:04}.xml', fresh_xml)
                     fresh_forward = page_forward_button(fresh_nodes, resource(lists[0]))
                     if fresh_forward:
+                        transition_pressed = True
                         tap(fresh_forward)
                     # Otherwise let the bounded transition loop reacquire the
                     # footer. It grants no credit for tiers on the old page.

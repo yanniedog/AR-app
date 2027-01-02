@@ -5,10 +5,46 @@ import { getMandatoryEligibilityRevision } from '../data/eligibilityGate';
 import { getSuitabilityRevision } from '../data/suitabilityGate';
 import { filterRows, prepareSearchRows, sortRows, sortRowsCooperatively, type Filters, type MortgageRateMetric, type RankMetric, type SortKey } from '../data/selectors';
 import { scheduleAfterInteractions, scheduleAfterNavigation } from '../lib/yieldToUi';
+import { debugLog } from '../lib/debugLog';
 import type { ProductDetail, RateRow, SectionKey } from '../types';
 
 const EMPTY_ROWS: RateRow[] = [];
 const SYNCHRONOUS_ROW_LIMIT = 128;
+
+// Bounded lifecycle timing only. No query text, product keys, rates or profile
+// content. Process-local ordinals never affect request identity or scheduling.
+const MAX_PREPARATION_TRACE_JOBS = 12;
+const MAX_PREPARATION_TRACE_LINES = 72;
+const MAX_PREPARATION_GATE_LINES = 24;
+let preparationTraceJobs = 0;
+let preparationTraceLines = 0;
+let preparationGateLines = 0;
+type PreparationTracePhase = 'scheduled' | 'started' | 'resolved' | 'install' | 'ready-effect' | 'discarded' | 'failed' | 'cancelled' | 'superseded';
+type PreparationTrace = (phase: PreparationTracePhase) => void;
+function tracePreparation(message: () => string): void {
+  try {
+    const clock = globalThis.performance;
+    const ms = clock?.now();
+    if (typeof ms !== 'number' || !Number.isFinite(ms)) return;
+    debugLog.warn('rates-readiness', `mono-ms=${Math.round(ms)} ${message()}`);
+  } catch { /* Diagnostic failure must not affect work or readiness. */ }
+}
+function beginPreparationTrace(rows: number, kind: 'sort' | 'filter-sort', lane: 'navigation' | 'interactions'): PreparationTrace | null {
+  if (preparationTraceJobs >= MAX_PREPARATION_TRACE_JOBS || preparationTraceLines >= MAX_PREPARATION_TRACE_LINES) return null;
+  const ordinal = ++preparationTraceJobs;
+  const trace: PreparationTrace = phase => {
+    if (preparationTraceLines >= MAX_PREPARATION_TRACE_LINES) return;
+    preparationTraceLines += 1;
+    tracePreparation(() => `job=${ordinal} phase=${phase} rows=${rows} kind=${kind} lane=${lane}`);
+  };
+  trace('scheduled');
+  return trace;
+}
+export function traceRatesPreparationGate(focused: boolean, suitabilityReady: boolean, criteriaPending: boolean, indexed: boolean, ready: boolean): void {
+  if (preparationGateLines >= MAX_PREPARATION_GATE_LINES) return;
+  preparationGateLines += 1;
+  tracePreparation(() => `gate focused=${Number(focused)} suitability=${Number(suitabilityReady)} criteria-pending=${Number(criteriaPending)} indexed=${Number(indexed)} ready=${Number(ready)}`);
+}
 const sameRows = (a: readonly RateRow[], b: readonly RateRow[]) => a === b ||
   a.length === b.length && a.every((row, index) => row === b[index]);
 // A route remount must not discard a completed, immutable result. Keep only a
@@ -71,6 +107,7 @@ export function usePreparedSearchRows(
   const preparedWhileFocused = useRef(false);
   type Snapshot = { request: typeof request; attempt: number; rows: RateRow[]; error: string | null };
   const [storedSnapshot, setSnapshot] = useState<Snapshot | null>(null);
+  const preparationTraceReady = useRef<{ request: typeof request; attempt: number; trace: PreparationTrace } | null>(null);
   const completed = useRef<CompletedSearch[]>([]);
   const pinnedUnqueriedSavings = useRef<CompletedSearch | null>(null);
   useEffect(() => {
@@ -115,6 +152,17 @@ export function usePreparedSearchRows(
     else if (synchronous || current) preparedWhileFocused.current = true;
   }, [focused, synchronous, current]);
   useEffect(() => {
+    const pending = preparationTraceReady.current;
+    if (!pending) return;
+    if (pending.request !== request || pending.attempt !== attempt) {
+      preparationTraceReady.current = null;
+      pending.trace('superseded');
+    } else if (current && snapshot?.error === null) {
+      preparationTraceReady.current = null;
+      pending.trace('ready-effect');
+    }
+  }, [request, attempt, current, snapshot?.error]);
+  useEffect(() => {
     if (synchronous || !focused || current) return;
     let cancelled = false;
     const eligibilityRevision = getMandatoryEligibilityRevision();
@@ -123,14 +171,21 @@ export function usePreparedSearchRows(
     // it to every query/sort/filter added 300 ms to mounted search controls.
     const schedule = preparedWhileFocused.current ? scheduleAfterInteractions
       : (work: () => void) => scheduleAfterNavigation(work, 100);
+    const trace = beginPreparationTrace(sortInput?.length ?? rows.length, sortInput ? 'sort' : 'filter-sort',
+      preparedWhileFocused.current ? 'interactions' : 'navigation');
+    let traceFinished = false;
     const cancelNavigation = schedule(() => {
+      trace?.('started');
       const control = { cancelled: () => cancelled || getMandatoryEligibilityRevision() !== eligibilityRevision ||
         getSuitabilityRevision() !== suitabilityRevision };
       const work = sortInput
         ? sortRowsCooperatively(sortInput, sortKey, section, metric, mortgageMetric, control)
         : prepareSearchRows(rows, stableFilters, sortKey, section, details, index, metric, mortgageMetric, control);
       void work
-        .then(result => { if (!control.cancelled() && result) {
+        .then(result => {
+          traceFinished = true;
+          trace?.('resolved');
+          if (!control.cancelled() && result) {
           if (completed.current.length >= 4) completed.current.shift();
           const entry = { request, attempt, filtersKey, result };
           completed.current.push(entry);
@@ -148,12 +203,18 @@ export function usePreparedSearchRows(
             reusable.push({ key: reuseKey, result, rowSlots });
             while (reusable.length > 6 || reusable.reduce((sum, item) => sum + item.rowSlots, 0) > REUSABLE_ROW_SLOT_LIMIT) reusable.shift();
           }
+          if (trace) preparationTraceReady.current = { request, attempt, trace };
+          trace?.('install');
           setSnapshot({ request, attempt, rows: result, error: null });
-        } })
-        .catch(error => { if (!cancelled) setSnapshot({ request, attempt, rows: EMPTY_ROWS,
-          error: error instanceof Error ? error.message : 'Could not prepare search results' }); });
+        } else trace?.('discarded'); })
+        .catch(error => {
+          traceFinished = true;
+          trace?.('failed');
+          if (!cancelled) setSnapshot({ request, attempt, rows: EMPTY_ROWS,
+            error: error instanceof Error ? error.message : 'Could not prepare search results' });
+        });
     });
-    return () => { cancelled = true; cancelNavigation(); };
+    return () => { cancelled = true; cancelNavigation(); if (!traceFinished) trace?.('cancelled'); };
   }, [request, synchronous, focused, attempt, current, sortInput, rows, stableFilters, filtersKey, sortKey, section, details, index, metric, mortgageMetric, reuseKey]);
   // Large reorders keep membership only as input to the worker. Withholding
   // rows preserves the list's new-result commit/measurement lifecycle.

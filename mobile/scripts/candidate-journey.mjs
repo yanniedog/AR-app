@@ -109,7 +109,7 @@ export const journey = [
     }, scrollFraction: 0.3,
     then: [{ label: 'Term deposits · Advertised rates · All published rates · Eligibility unverified · New accounts / Rollovers' }, { label: 'Bank behaviour' }, 'RBA rises', 'Insufficient history'], thenTimeoutMs: 10000 },
   { name: 'Return Market after profile', open: '/market', then: [{ label: 'Bank response' }, { label: 'Bank rates' }] },
-].map(step => ({ ...step, journey: [
+].map(step => ({ ...step, routeChain: 'candidate-walkthrough-continuous-route', journey: [
   'Market home', 'Rates', 'Offer', 'Save offer', 'Keep alerts off', 'Saved rates', 'Market',
   'Bank behaviour', 'Bank First direct recorded move', 'Bank cuts source', 'Back to Market',
 ].includes(step.name) ? 'Candidate walkthrough' : 'Bank behaviour graph' }));
@@ -129,6 +129,9 @@ export function evaluate(report, nodesFor) {
 
   let captureGap;
   for (const s of report.steps) {
+    // A timed-out prerequisite is a real failure, even if its target appears
+    // just after the settle budget. Do not report a downstream wrong-route tap.
+    if (s.settleTimedOut) return failed(s.name + ': settle timed out');
     if (!s.error) continue;
     const reason = s.name + ': ' + s.error;
     if (s.error.includes('hierarchy unavailable') || (s.error.startsWith('not found:') && !nodesFor(s).some(visible))) {
@@ -239,4 +242,10 @@ function main() {
   }
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main();
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  await main();
+  if (!process.exitCode) {
+    const { runReelUxNative } = await import('./reel-ux-native.mjs');
+    runReelUxNative();
+  }
+}
