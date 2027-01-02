@@ -862,7 +862,8 @@ export function passiveTdNegotiationTailDecision(nodes, size, sel) {
   const app = nodes.filter(n => n.pkg === PKG);
   const later = ['Show Recorded criteria', 'Recorded criteria', 'Bank behaviour', 'Published product history', 'Maturity return', 'Show Maturity return'];
   if (app.filter(n => n.text === 'ANZ' && n.cls === 'View' && !n.clickable).length !== 1 ||
-      app.some(n => n.desc === sel.desc || n.text === sel.desc || later.includes(n.text) || later.includes(n.desc))) return false;
+      app.some(n => later.includes(n.text) || later.includes(n.desc))) return false;
+  const targets = app.filter(n => n.desc === sel.desc || n.text === sel.desc);
   const valid = b => Array.isArray(b) && b.length === 4 && b.every(Number.isSafeInteger) && b[0] < b[2] && b[1] < b[3];
   const containers = app.filter(n => n.enabled && n.scrollable && n.cls === 'ScrollView' && valid(n.bounds));
   if (containers.length !== 1) return false;
@@ -875,8 +876,21 @@ export function passiveTdNegotiationTailDecision(nodes, size, sel) {
   const f = fees[0].bounds, d = documents[0].bounds;
   if (f[0] !== d[0] || f[2] !== d[2] || f[3] > d[1] || d[1] - f[3] > 24) return false;
   const checks = app.filter(n => full(n) && n.cls === 'Button' && n.clickable && n.desc === 'Show checks' &&
-    n.bounds[0] >= d[0] && n.bounds[2] <= d[2] && n.bounds[1] > d[3] && n.bounds[1] - d[3] <= 100 && v[3] - n.bounds[3] <= 48);
-  return checks.length === 1;
+    n.bounds[0] >= d[0] && n.bounds[2] <= d[2] && n.bounds[1] > d[3] && n.bounds[1] - d[3] <= 100 &&
+    (targets.length !== 0 || v[3] - n.bounds[3] <= 48));
+  if (!targets.length) return checks.length === 1;
+  // The genuine ANZ step 34 capture exposed only 23px of this Button at
+  // the bottom edge; a separate full capture measured 99px. Only the
+  // already-required 48px admission threshold distinguishes this clipped
+  // target. Keep all full-anchor assertions after the one observation swipe.
+  if (targets.length !== 1 || checks.length !== 1 ||
+      v[0] !== 0 || v[1] !== 395 || v[2] !== 720 || v[3] !== 1392) return false;
+  const hit = targets[0], b = hit.bounds;
+  return hit.text === '' && hit.desc === sel.desc && hit.cls === 'Button' && hit.enabled &&
+    hit.clickable && !hit.scrollable && valid(b) &&
+    b[0] === 32 && b[2] === 688 && b[0] === d[0] && b[2] === d[2] &&
+    b[1] > checks[0].bounds[3] && b[3] === v[3] &&
+    b[3] - b[1] < sel.minHeightPx;
 }
 
 // A bounded semantic observation before the pinned TD chart: the actual
