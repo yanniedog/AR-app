@@ -1,0 +1,220 @@
+[
+ {
+  "label": "Navigate up",
+  "flags": "tap",
+  "at": [
+   56,
+   141
+  ]
+ },
+ {
+  "label": "App health audit",
+  "at": [
+   304,
+   141
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   640,
+   141
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   795
+  ]
+ },
+ {
+  "label": "Show Background checks",
+  "flags": "tap",
+  "at": [
+   360,
+   219
+  ]
+ },
+ {
+  "label": "Background checks",
+  "at": [
+   328,
+   199
+  ]
+ },
+ {
+  "label": "App health audit",
+  "at": [
+   165,
+   386
+  ]
+ },
+ {
+  "label": "Failed",
+  "at": [
+   643,
+   386
+  ]
+ },
+ {
+  "label": "Failures",
+  "at": [
+   360,
+   458
+  ]
+ },
+ {
+  "label": "294",
+  "at": [
+   360,
+   506
+  ]
+ },
+ {
+  "label": "First failure",
+  "at": [
+   360,
+   586
+  ]
+ },
+ {
+  "label": "Check results · 9 · manifest-network",
+  "at": [
+   360,
+   634
+  ]
+ },
+ {
+  "label": "Warnings",
+  "at": [
+   360,
+   714
+  ]
+ },
+ {
+  "label": "791",
+  "at": [
+   360,
+   762
+  ]
+ },
+ {
+  "label": "Finished",
+  "at": [
+   360,
+   842
+  ]
+ },
+ {
+  "label": "2027-01-02T10:51:24.941Z",
+  "at": [
+   360,
+   890
+  ]
+ },
+ {
+  "label": "Report",
+  "at": [
+   360,
+   970
+  ]
+ },
+ {
+  "label": "Partial",
+  "at": [
+   360,
+   1018
+  ]
+ },
+ {
+  "label": "Version",
+  "at": [
+   360,
+   1098
+  ]
+ },
+ {
+  "label": "1.0.611",
+  "at": [
+   360,
+   1146
+  ]
+ },
+ {
+  "label": "Build",
+  "at": [
+   360,
+   1226
+  ]
+ },
+ {
+  "label": "667",
+  "at": [
+   360,
+   1274
+  ]
+ },
+ {
+  "label": "Audit ID",
+  "at": [
+   360,
+   1354
+  ]
+ },
+ {
+  "label": "audit-569cb728150caef8",
+  "at": [
+   360,
+   1387
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap,sel",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "sel",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]

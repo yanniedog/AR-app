@@ -1,0 +1,185 @@
+[
+ {
+  "label": "Navigate up",
+  "flags": "tap",
+  "at": [
+   56,
+   141
+  ]
+ },
+ {
+  "label": "Clear Path Variable Home Loan",
+  "at": [
+   318,
+   142
+  ]
+ },
+ {
+  "label": "Share",
+  "flags": "tap",
+  "at": [
+   540,
+   141
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   640,
+   141
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   795
+  ]
+ },
+ {
+  "label": "Show Mortgage · History",
+  "flags": "tap",
+  "at": [
+   360,
+   330
+  ]
+ },
+ {
+  "label": "Mortgage · History",
+  "at": [
+   328,
+   330
+  ]
+ },
+ {
+  "label": "Bank behaviour",
+  "at": [
+   360,
+   531
+  ]
+ },
+ {
+  "label": "Home loans · Advertised rates · All published rates · Eligibility unverified",
+  "at": [
+   360,
+   619
+  ]
+ },
+ {
+  "label": "RBA cuts",
+  "at": [
+   90,
+   703
+  ]
+ },
+ {
+  "label": "Insufficient history",
+  "at": [
+   360,
+   747
+  ]
+ },
+ {
+  "label": "RBA rises",
+  "at": [
+   93,
+   811
+  ]
+ },
+ {
+  "label": "Insufficient history",
+  "at": [
+   360,
+   855
+  ]
+ },
+ {
+  "label": "Recorded daily moves · 1 · Provider-level observations",
+  "at": [
+   360,
+   919
+  ]
+ },
+ {
+  "label": "Incomplete history – not RBA pass-through",
+  "at": [
+   360,
+   983
+  ]
+ },
+ {
+  "label": "7 Nov 2026 · 25.0 bps · 2 / 3 Products",
+  "at": [
+   360,
+   1027
+  ]
+ },
+ {
+  "label": "Published product history",
+  "at": [
+   360,
+   1179
+  ]
+ },
+ {
+  "label": "Leading advertised · All tiers · Conditional rate / Restricted",
+  "at": [
+   360,
+   1319
+  ]
+ },
+ {
+  "label": "Clear Path Variable Home Loan · Home loans",
+  "at": [
+   360,
+   1384
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap,sel",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]
