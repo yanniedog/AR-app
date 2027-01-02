@@ -748,10 +748,11 @@ function passiveMeasuredClippedTdScope(bounds, size, target, app, viewport, anch
     Array.isArray(size) && size.length === 2 && size[0] === 720 && size[1] === 1600 &&
     Array.isArray(bounds) && bounds.length === 4 && bounds.every(Number.isSafeInteger) &&
     bounds[3] > bounds[1] && (bounds[3] - bounds[1] <= 40 ||
-      // Actual 406edc5d steps 35/36 retained identical nodes and pixels:
-      // first scope line visible, second clipped, 44px to the viewport edge.
-      // Admit this measured TD sequence only, not a global clipping threshold.
-      (bounds[3] - bounds[1] === 44 && bounds[3] === viewport[3] &&
+      // Actual 406edc5d and 8e71c38 steps 35/36 clipped this same scope
+      // to 44px and 46px; actual 92df222e step 36 shows its full 80px extent.
+      // Only this exact native route/viewport/heading context admits a
+      // positive partial label below its measured full extent, never a full one.
+      (bounds[3] - bounds[1] < 80 && bounds[3] === viewport[3] &&
         anchor.desc === 'Show Recorded criteria' && anchor.minHeightPx === 48 &&
         stopAt.label === 'Published product history' && hit.cls === 'TextView' && !hit.desc &&
         app.filter(n => n.text === 'ANZ' && n.cls === 'View' && !n.clickable).length === 1 &&
