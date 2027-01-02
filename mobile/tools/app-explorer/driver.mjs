@@ -74,6 +74,85 @@ export function auditReportScreenState(nodes, size) {
   return { viewport, home, running, counter, results: Boolean(results) };
 }
 
+// Late post-run collection is evidence, not a second audit or another search.
+const isAuditShareLink = value => {
+  if (typeof value !== 'string' || value.length >= 300 ||
+      !/^https:\/\/paste\.(?:rs|c-net\.org)\/[A-Za-z0-9._~-]+$/.test(value)) return false;
+  try {
+    const parsed = new URL(value);
+    return parsed.href === value && parsed.pathname.length > 1 &&
+      !['/.', '/..'].includes(parsed.pathname);
+  } catch { return false; }
+};
+
+function exactUniqueValue(labels, key) {
+  const hits = labels.flatMap((label, i) => label === key ? [i] : []);
+  return hits.length === 1 ? labels[hits[0] + 1] ?? null : null;
+}
+
+// The late path is limited to an observed empty audit history before the tap.
+// A partial viewport or an existing historical report cannot establish ownership.
+export function retainedAuditEmptyStart(nodes, size, priorUrls) {
+  const state = auditReportScreenState(nodes, size);
+  if (!state.home || state.running || !state.viewport || systemDialogPresent(nodes) || priorUrls.size !== 0) return false;
+  const labels = auditReportVisibleLabels(nodes, state.viewport).filter(Boolean);
+  return exactUniqueValue(labels, 'Last audit') === 'No audit history' && labels.includes('Live audit');
+}
+
+export function retainedAuditProgress(nodes, size, elapsedMs) {
+  const state = auditReportScreenState(nodes, size);
+  if (!state.running || !state.counter || systemDialogPresent(nodes) || !Number.isSafeInteger(elapsedMs) || elapsedMs < 0) return null;
+  const labels = auditLabels(nodes).filter(Boolean);
+  if (!labels.includes('Pause') || !labels.includes('Cancel') ||
+      !labels.includes(`Checks ${state.counter}`) || !labels.includes(`${state.counter} Checks`)) return null;
+  const match = /^(\d[\d,]*) \/ (\d[\d,]*)$/.exec(state.counter);
+  if (!match) return null;
+  const done = Number(match[1].replaceAll(',', '')), total = Number(match[2].replaceAll(',', ''));
+  return Number.isSafeInteger(done) && Number.isSafeInteger(total) && done > 0 && done < total
+    ? { done, total, elapsedMs } : null;
+}
+
+export function retainedAuditCapture(nodes, size, priorUrls) {
+  const state = auditReportScreenState(nodes, size);
+  if (!state.viewport || state.running || systemDialogPresent(nodes)) return null;
+  const labels = auditReportVisibleLabels(nodes, state.viewport).filter(Boolean);
+  const finishedAt = exactUniqueValue(labels, 'Finished');
+  const version = exactUniqueValue(labels, 'Version');
+  const build = exactUniqueValue(labels, 'Build');
+  const identity = labels.includes('Failed') && exactUniqueValue(labels, 'Report') === 'Partial' &&
+    typeof finishedAt === 'string' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(finishedAt) &&
+    Number.isFinite(Date.parse(finishedAt)) && new Date(Date.parse(finishedAt)).toISOString() === finishedAt &&
+    typeof version === 'string' && /^\d+\.\d+\.\d+$/.test(version) &&
+    typeof build === 'string' && /^\d+$/.test(build) ? { finishedAt, version, build } : null;
+  const links = [...new Set(labels.filter(isAuditShareLink))];
+  const hosted = state.results && labels.includes('Executed') && labels.includes('Verified upload') &&
+    labels.includes('Uploaded') && labels.includes('Copy paste.rs link') && labels.includes('Copy paste.c-net.org link') &&
+    !labels.some(label => /^(Preparing|Uploading|Verifying|Upload uncertain|Upload failed)$/.test(label)) &&
+    links.length === 2 && links.every(link => !priorUrls.has(link)) &&
+    links.filter(link => link.startsWith('https://paste.rs/')).length === 1 &&
+    links.filter(link => link.startsWith('https://paste.c-net.org/')).length === 1 ? links : null;
+  return identity || hosted ? { identity, links: hosted } : null;
+}
+
+export function retainedAuditSelection(captures, installed, startedAfter, finishedBefore, emptyStart, progress) {
+  // The original audit clock is on the device (seconds); the running overlay
+  // bounds its first observed positive progress. An older session cannot pass.
+  if (!emptyStart || !progress?.first || !progress?.advanced || progress.first.elapsedMs > 30000 ||
+      progress.first.elapsedMs >= progress.advanced.elapsedMs || progress.first.total !== progress.advanced.total ||
+      progress.first.done >= progress.advanced.done) return null;
+  const identities = captures.flatMap(c => c?.identity ? [c.identity] : []);
+  const links = captures.flatMap(c => c?.links ? [c.links] : []);
+  if (!identities.length || !links.length ||
+      captures.findIndex(c => c?.identity) >= captures.findIndex(c => c?.links)) return null;
+  if (new Set(identities.map(x => JSON.stringify(x))).size !== 1 ||
+      new Set(links.map(x => JSON.stringify([...x].sort()))).size !== 1) return null;
+  const identity = identities[0], pair = links[0], end = Date.parse(identity.finishedAt);
+  if (identity.version !== installed.versionName || identity.build !== String(installed.versionCode) ||
+      !Number.isFinite(startedAfter) || !Number.isFinite(finishedBefore) || end < startedAfter || end > finishedBefore) return null;
+  return { identity, links: pair, url: pair.find(link => link.startsWith('https://paste.rs/')),
+    startedBy: startedAfter + progress.first.elapsedMs + 1000 };
+}
+
 /** Restrict report gestures to the scrollable app viewport, not the navigation bars. */
 export function auditReportSwipeCoordinates(nodes, size, direction) {
   if (!['up', 'down'].includes(direction)) return null;
@@ -182,11 +261,20 @@ function createSharePointerReader() {
 }
 
 /** Follow the share pointer and read the host. Debug checks count bytes without retaining the body. */
-export async function fetchUploadedLog(url, { debugLog = false } = {}) {
+export async function fetchUploadedLog(url, { debugLog = false, retainedLinks = null, deadline = Infinity } = {}) {
   const maxBytes = debugLog ? MAX_HOSTED_DEBUG_LOG_BYTES : MAX_ENVELOPE_BYTES;
   let current = url;
+  const visited = new Set();
   for (let i = 0; i < 3; i += 1) {
-    const res = await fetch(current, { signal: AbortSignal.timeout(60000) });
+    if (retainedLinks) {
+      if (!isAuditShareLink(current) || !retainedLinks.includes(current) || visited.has(current))
+        throw new Error('Unobserved or repeated retained audit share link');
+      visited.add(current);
+    }
+    const remaining = Math.min(60000, deadline - Date.now());
+    if (remaining <= 0) throw new Error('Hosted log collection deadline elapsed');
+    const res = await fetch(current, { signal: AbortSignal.timeout(remaining),
+      ...(retainedLinks ? { redirect: 'error' } : {}) });
     if (!res.ok) throw Object.assign(new Error(`HTTP ${res.status}`), { status: res.status });
     const chunks = [];
     const pointerReader = debugLog ? createSharePointerReader() : null;
@@ -801,9 +889,24 @@ function passiveTdChartSequence(nodes, size, anchor, target, stopAt, viewport, b
       target.label !== 'Term deposits · Advertised rates · All published rates · Eligibility unverified · New accounts / Rollovers' ||
       bounds[1] <= (viewport[1] + viewport[3]) / 2) return false;
   const app = nodes.filter(n => n.pkg === PKG);
-  const later = ['Bank behaviour', 'RBA rises', 'RBA cuts', 'Insufficient history', 'Published product history', target.label];
+  const later = ['RBA rises', 'RBA cuts', 'Insufficient history', 'Published product history', target.label];
   if (app.filter(n => n.text === 'ANZ' && n.cls === 'View' && !n.clickable).length !== 1 ||
       app.some(n => later.includes(n.text) || later.includes(n.desc))) return false;
+  // Retained native ANZ capture: the chart heading alone was clipped to one
+  // pixel at the bottom edge; its scope and all subsequent markers were absent.
+  // Preserve the absent-heading path, or allow only this measured clipped heading.
+  const headings = app.filter(n => n.text === 'Bank behaviour' || n.desc === 'Bank behaviour');
+  if (headings.length) {
+    const heading = headings[0], b = heading.bounds;
+    if (headings.length !== 1 || heading.text !== 'Bank behaviour' || heading.desc !== '' ||
+        heading.cls !== 'View' || !heading.enabled || heading.clickable || heading.scrollable || !passiveMeasuredClippedHeading(b, size) ||
+        bounds[0] !== 32 || bounds[2] !== 688 || b[0] !== bounds[0] || b[2] !== bounds[2] ||
+        b[1] <= bounds[3] || b[3] !== 1392 || b[3] !== viewport[3]) return false;
+    const containing = app.filter(n => n.enabled && n.scrollable && n.cls === 'ScrollView' &&
+      Array.isArray(n.bounds) && n.bounds.length === 4 && n.bounds.every(Number.isSafeInteger) &&
+      b[0] >= n.bounds[0] && b[1] >= n.bounds[1] && b[2] <= n.bounds[2] && b[3] <= n.bounds[3]);
+    if (containing.length !== 1 || containing[0].bounds !== viewport) return false;
+  }
   const prior = ['Negotiation summary', 'Show Maturity return'].map(desc => passiveFullAnchorEvidence(nodes, size,
     { desc, cls: 'Button', clickable: true, enabled: true, minHeightPx: 48, pkg: PKG }));
   return prior.every(q => q.anchor && q.viewport === viewport) &&
@@ -1438,6 +1541,9 @@ export class Explorer {
     for (const sel of startSel) start = start || await this.find(sel, 3000);
     if (!start) return this.record('audit start', { error: `${kind} audit button not found` });
     const priorUrls = new Set(this.current.nodes.map(n => `${n.text} ${n.desc}`).join('\n').match(/https:\/\/paste\.(?:rs|c-net\.org)\/[A-Za-z0-9._~-]+/g) || []);
+    const emptyStart = kind === 'live' && retainedAuditEmptyStart(this.current.nodes, this.size, priorUrls);
+    const installedBeforeAudit = appVersion();
+    const lateProgress = { first: null, advanced: null };
     const deviceSeconds = Number(sh('date +%s', { allowFail: true })?.trim());
     const t0 = Date.now();
     const startedAfter = Number.isSafeInteger(deviceSeconds) && deviceSeconds > 0
@@ -1474,6 +1580,12 @@ export class Explorer {
       const uploadOutcome = texts.includes('Upload uncertain') ? 'result upload uncertain'
         : texts.includes('Upload failed') ? 'result upload failed' : null;
       const { viewport, home, running, counter, results } = auditReportScreenState(nodes, this.size);
+      if (emptyStart && !lateProgress.advanced) {
+        const progress = retainedAuditProgress(nodes, this.size, Date.now() - t0);
+        if (progress && !lateProgress.first) lateProgress.first = progress;
+        else if (progress && progress.total === lateProgress.first?.total && progress.done > lateProgress.first.done)
+          lateProgress.advanced = progress;
+      }
       if (counter) {
         if (counter !== lastCounter || scan) lastProgressAt = Date.now();
         lastCounter = counter;
@@ -1540,6 +1652,17 @@ export class Explorer {
     const final = await this.snapshot('audit finished', { auditElapsedMs: elapsedMs, auditUrl: url, auditOutcome: outcome, error: url ? undefined : `no uploaded log URL (${outcome || 'timeout or upload failure'})` }, collectionDeadline);
     // Capture the result screen top to bottom. Both the reset and capture
     // hierarchy reads share a finite post-audit collection budget.
+    const lateCaptures = [];
+    const mayRecoverLate = kind === 'live' && emptyStart && !!lateProgress.first && !!lateProgress.advanced &&
+      lateProgress.first.elapsedMs <= 30000 && Number.isSafeInteger(deviceSeconds) && deviceSeconds > 0 &&
+      !url && outcome === 'result export not found';
+    const retainLate = capture => {
+      if (mayRecoverLate && capture.step.alive && !capture.step.keyboardBounds) {
+        const evidence = retainedAuditCapture(capture.nodes, this.size, priorUrls);
+        if (evidence) lateCaptures.push(evidence);
+      }
+    };
+    retainLate(final);
     let reportNodes = final.nodes;
     for (let i = 0; i < 14 && Date.now() < collectionDeadline && !auditReportScreenState(reportNodes, this.size).home; i += 1) {
       if (!this.swipeAuditReport(reportNodes, 'up', collectionDeadline)) break;
@@ -1548,26 +1671,52 @@ export class Explorer {
     }
     for (let i = 0; i < 12 && Date.now() < collectionDeadline && auditReportViewport(reportNodes, this.size); i += 1) {
       const capture = await this.snapshot(`audit result ${i + 1}`, {}, collectionDeadline);
+      retainLate(capture);
       if (!this.swipeAuditReport(capture.nodes, 'down', collectionDeadline)) break;
       await sleep(400);
       reportNodes = capture.nodes;
     }
     const audit = { kind, url, outcome, elapsedMs, visibleOutcome: final.step.visible.slice(0, 20) };
-    if (url) {
+    const late = mayRecoverLate && retainedAuditSelection(lateCaptures, installedBeforeAudit,
+      startedAfter, startedAfter + elapsedMs + 120000, emptyStart, lateProgress);
+    if (late) {
+      // Use only the already-observed pair, once, within the original fetch allowance.
+      // No retry, speculative host, extra gesture or extra audit.
+      audit.lateExportRecovery = { status: 'candidate', originalOutcome: outcome,
+        originalError: final.step.error, identity: late.identity, progress: lateProgress };
+    }
+    if (url || late) {
       try {
-        const { body, status, contentUrl } = await fetchUploadedLog(url);
+        const lateDeadline = late ? Date.now() + 60000 : Infinity;
+        const { body, status, contentUrl } = late
+          ? await fetchUploadedLog(late.url, { retainedLinks: late.links, deadline: lateDeadline })
+          : await fetchUploadedLog(url);
         audit.logStatus = status;
         const exported = decodeAuditExport(body);
         const exportStarted = Date.parse(exported.completion?.startedAt);
         // A finished report can be the first hierarchy sampled after tapping
         // Start. Its export still has to belong to the audit just started.
-        if (exportStarted < startedAfter || (!lastCounter && !Number.isFinite(exportStarted))) {
+        if (!late && (exportStarted < startedAfter || (!lastCounter && !Number.isFinite(exportStarted)))) {
           audit.url = null;
           audit.outcome = 'result export freshness unverified';
           final.step.auditUrl = null;
           final.step.auditOutcome = audit.outcome;
           final.step.error = audit.outcome;
           throw new Error(audit.outcome);
+        }
+        if (late) {
+          const remaining = lateDeadline - Date.now();
+          if (remaining <= 0) throw new Error('Retained audit identity deadline elapsed');
+          const installedNow = appVersion(remaining);
+          if (Date.now() >= lateDeadline) throw new Error('Retained audit identity deadline elapsed');
+          const completion = auditCompletion(exported);
+          if (!Number.isFinite(exportStarted) || exportStarted < startedAfter || exportStarted > late.startedBy ||
+              exported.completion?.finishedAt !== late.identity.finishedAt || exportStarted > Date.parse(late.identity.finishedAt) ||
+              exported.app?.version !== late.identity.version || String(exported.app?.build) !== late.identity.build ||
+              installedNow.versionName !== installedBeforeAudit.versionName || installedNow.versionCode !== installedBeforeAudit.versionCode ||
+              completion?.outcome !== 'failed' ||
+              ![completion.collectionComplete, completion.coverageComplete, completion.detailsComplete].some(value => value === false))
+            throw new Error('Retained audit export identity unverified');
         }
         audit.logContentUrl = contentUrl;
         fs.writeFileSync(path.join(this.out, 'audit-log.txt'), body);
@@ -1576,8 +1725,19 @@ export class Explorer {
         const completion = auditCompletion(exported);
         if (completion) audit.completion = completion;
         else audit.logError = 'Audit export did not include a recognised completion outcome';
+        if (late) {
+          audit.url = late.url;
+          audit.outcome = 'verified late export: failed partial audit';
+          audit.lateExportRecovery.status = 'verified';
+          final.step.auditUrl = late.url;
+          final.step.auditOutcome = audit.outcome;
+          // session-verdict scores step.error, not audit.completion. The export
+          // is recovered, but the actual failed audit must remain a failure.
+          final.step.error = audit.outcome;
+        }
       } catch (error) {
         audit.logError = String(error.message || error);
+        if (late) audit.lateExportRecovery.status = 'unverified';
       }
     }
     try {
@@ -2221,8 +2381,8 @@ export function renderMarkdown(report, baseline) {
   return lines.filter((l, i, all) => !(l === '' && all[i - 1] === '')).join('\n') + '\n';
 }
 
-function appVersion() {
-  const out = sh(`dumpsys package ${PKG} | grep -E "versionName|versionCode"`, { allowFail: true }) || '';
+function appVersion(timeout = 60000) {
+  const out = sh(`dumpsys package ${PKG} | grep -E "versionName|versionCode"`, { allowFail: true, timeout }) || '';
   return {
     versionName: (/versionName=(\S+)/.exec(out) || [])[1],
     versionCode: Number((/versionCode=(\d+)/.exec(out) || [])[1] || 0),
