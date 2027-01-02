@@ -1,0 +1,175 @@
+[
+ {
+  "label": "Navigate up",
+  "flags": "tap",
+  "at": [
+   56,
+   141
+  ]
+ },
+ {
+  "label": "Settings",
+  "at": [
+   224,
+   141
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   640,
+   141
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   795
+  ]
+ },
+ {
+  "label": "Alerts",
+  "at": [
+   364,
+   271
+  ]
+ },
+ {
+  "label": "Rate-change alerts",
+  "flags": "tap",
+  "at": [
+   360,
+   387
+  ]
+ },
+ {
+  "label": "Data",
+  "at": [
+   364,
+   579
+  ]
+ },
+ {
+  "label": "Refresh now",
+  "flags": "tap",
+  "at": [
+   360,
+   697
+  ]
+ },
+ {
+  "label": "Refresh now",
+  "at": [
+   387,
+   697
+  ]
+ },
+ {
+  "label": "Clear cache",
+  "flags": "tap",
+  "at": [
+   360,
+   818
+  ]
+ },
+ {
+  "label": "Clear cache",
+  "at": [
+   386,
+   819
+  ]
+ },
+ {
+  "label": "Show Data details",
+  "flags": "tap",
+  "at": [
+   360,
+   938
+  ]
+ },
+ {
+  "label": "Data details",
+  "at": [
+   330,
+   938
+  ]
+ },
+ {
+  "label": "Account & privacy",
+  "at": [
+   364,
+   1130
+  ]
+ },
+ {
+  "label": "Local only",
+  "at": [
+   360,
+   1218
+  ]
+ },
+ {
+  "label": "App lock",
+  "flags": "tap",
+  "at": [
+   360,
+   1314
+  ]
+ },
+ {
+  "label": "Hide Optional reporting",
+  "flags": "tap",
+  "at": [
+   360,
+   1389
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap,sel",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]

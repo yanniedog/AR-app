@@ -1,0 +1,188 @@
+[
+ {
+  "label": "Navigate up",
+  "flags": "tap",
+  "at": [
+   56,
+   141
+  ]
+ },
+ {
+  "label": "Owner Occupier P&I No Offset Mortgage",
+  "at": [
+   318,
+   142
+  ]
+ },
+ {
+  "label": "Share",
+  "flags": "tap",
+  "at": [
+   540,
+   141
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   640,
+   141
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   795
+  ]
+ },
+ {
+  "label": "Eligibility",
+  "at": [
+   164,
+   226
+  ]
+ },
+ {
+  "label": "Unverified",
+  "at": [
+   504,
+   226
+  ]
+ },
+ {
+  "label": "Eligibility unverified",
+  "at": [
+   360,
+   378
+  ]
+ },
+ {
+  "label": "Conditions",
+  "at": [
+   360,
+   466
+  ]
+ },
+ {
+  "label": "Conditions",
+  "at": [
+   164,
+   518
+  ]
+ },
+ {
+  "label": "Unverified",
+  "at": [
+   504,
+   518
+  ]
+ },
+ {
+  "label": "Eligibility",
+  "at": [
+   164,
+   570
+  ]
+ },
+ {
+  "label": "Unassessed",
+  "at": [
+   504,
+   570
+  ]
+ },
+ {
+  "label": "Show Fees",
+  "flags": "tap",
+  "at": [
+   360,
+   735
+  ]
+ },
+ {
+  "label": "Fees",
+  "at": [
+   328,
+   735
+  ]
+ },
+ {
+  "label": "Show Features",
+  "flags": "tap",
+  "at": [
+   360,
+   976
+  ]
+ },
+ {
+  "label": "Features",
+  "at": [
+   328,
+   976
+  ]
+ },
+ {
+  "label": "Show Eligibility",
+  "flags": "tap",
+  "at": [
+   360,
+   1217
+  ]
+ },
+ {
+  "label": "Eligibility",
+  "at": [
+   328,
+   1217
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap,sel",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "sel",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]

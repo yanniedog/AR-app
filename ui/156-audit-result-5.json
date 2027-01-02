@@ -1,0 +1,166 @@
+[
+ {
+  "label": "Navigate up",
+  "flags": "tap",
+  "at": [
+   56,
+   141
+  ]
+ },
+ {
+  "label": "App health audit",
+  "at": [
+   304,
+   141
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   640,
+   141
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   795
+  ]
+ },
+ {
+  "label": "10,173 ms",
+  "at": [
+   360,
+   212
+  ]
+ },
+ {
+  "label": "0 ms",
+  "at": [
+   360,
+   542
+  ]
+ },
+ {
+  "label": "2 Jan 2027",
+  "at": [
+   102,
+   582
+  ]
+ },
+ {
+  "label": "Show Metric evidence",
+  "flags": "tap",
+  "at": [
+   360,
+   723
+  ]
+ },
+ {
+  "label": "Metric evidence",
+  "at": [
+   328,
+   723
+  ]
+ },
+ {
+  "label": "Show Recorded results",
+  "flags": "tap",
+  "at": [
+   360,
+   940
+  ]
+ },
+ {
+  "label": "Recorded results",
+  "at": [
+   328,
+   940
+  ]
+ },
+ {
+  "label": "Routes verified",
+  "at": [
+   360,
+   1124
+  ]
+ },
+ {
+  "label": "6 / 36",
+  "at": [
+   360,
+   1172
+  ]
+ },
+ {
+  "label": "Semantic actions verified",
+  "at": [
+   360,
+   1248
+  ]
+ },
+ {
+  "label": "192 / 318",
+  "at": [
+   360,
+   1296
+  ]
+ },
+ {
+  "label": "Show Route coverage",
+  "flags": "tap",
+  "at": [
+   360,
+   1383
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap,sel",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "sel",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]
