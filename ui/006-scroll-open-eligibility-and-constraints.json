@@ -1,0 +1,270 @@
+[
+ {
+  "label": "Navigate up",
+  "flags": "tap",
+  "at": [
+   56,
+   141
+  ]
+ },
+ {
+  "label": "Owner Occupier P&I No Offset Mortgage",
+  "at": [
+   318,
+   142
+  ]
+ },
+ {
+  "label": "Share",
+  "flags": "tap",
+  "at": [
+   540,
+   141
+  ]
+ },
+ {
+  "label": "Account",
+  "flags": "tap",
+  "at": [
+   640,
+   141
+  ]
+ },
+ {
+  "label": "",
+  "flags": "scroll",
+  "at": [
+   360,
+   795
+  ]
+ },
+ {
+  "label": "Show Product facts · 9",
+  "flags": "tap",
+  "at": [
+   360,
+   269
+  ]
+ },
+ {
+  "label": "Product facts · 9",
+  "at": [
+   328,
+   269
+  ]
+ },
+ {
+  "label": "Hide Documents · 5",
+  "flags": "tap",
+  "at": [
+   360,
+   510
+  ]
+ },
+ {
+  "label": "Documents · 5",
+  "at": [
+   328,
+   510
+  ]
+ },
+ {
+  "label": "Terms and conditions",
+  "at": [
+   360,
+   614
+  ]
+ },
+ {
+  "label": "conditions-of-use",
+  "at": [
+   360,
+   666
+  ]
+ },
+ {
+  "label": "Specificity unknown · Unverified",
+  "at": [
+   360,
+   714
+  ]
+ },
+ {
+  "label": "Open document",
+  "flags": "tap",
+  "at": [
+   210,
+   792
+  ]
+ },
+ {
+  "label": "Open document",
+  "at": [
+   236,
+   792
+  ]
+ },
+ {
+  "label": "Show checks",
+  "flags": "tap",
+  "at": [
+   530,
+   792
+  ]
+ },
+ {
+  "label": "Show checks",
+  "at": [
+   530,
+   793
+  ]
+ },
+ {
+  "label": "Overview",
+  "at": [
+   360,
+   889
+  ]
+ },
+ {
+  "label": "home-loans",
+  "at": [
+   360,
+   941
+  ]
+ },
+ {
+  "label": "Specificity unknown · Unverified",
+  "at": [
+   360,
+   989
+  ]
+ },
+ {
+  "label": "Open document",
+  "flags": "tap",
+  "at": [
+   210,
+   1067
+  ]
+ },
+ {
+  "label": "Open document",
+  "at": [
+   236,
+   1067
+  ]
+ },
+ {
+  "label": "Show checks",
+  "flags": "tap",
+  "at": [
+   530,
+   1067
+  ]
+ },
+ {
+  "label": "Show checks",
+  "at": [
+   530,
+   1068
+  ]
+ },
+ {
+  "label": "Terms and conditions",
+  "at": [
+   360,
+   1164
+  ]
+ },
+ {
+  "label": "home-loan-key-fact-sheet",
+  "at": [
+   360,
+   1216
+  ]
+ },
+ {
+  "label": "Specificity unknown · Unverified",
+  "at": [
+   360,
+   1264
+  ]
+ },
+ {
+  "label": "Open document",
+  "flags": "tap",
+  "at": [
+   210,
+   1342
+  ]
+ },
+ {
+  "label": "Open document",
+  "at": [
+   236,
+   1342
+  ]
+ },
+ {
+  "label": "Show checks",
+  "flags": "tap",
+  "at": [
+   530,
+   1342
+  ]
+ },
+ {
+  "label": "Show checks",
+  "at": [
+   530,
+   1343
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "tap,sel",
+  "at": [
+   120,
+   1473
+  ]
+ },
+ {
+  "label": "Rates",
+  "flags": "sel",
+  "at": [
+   120,
+   1505
+  ]
+ },
+ {
+  "label": "Saved",
+  "flags": "tap",
+  "at": [
+   360,
+   1473
+  ]
+ },
+ {
+  "label": "Saved",
+  "at": [
+   360,
+   1505
+  ]
+ },
+ {
+  "label": "Market",
+  "flags": "tap",
+  "at": [
+   600,
+   1473
+  ]
+ },
+ {
+  "label": "Market",
+  "at": [
+   600,
+   1505
+  ]
+ }
+]
