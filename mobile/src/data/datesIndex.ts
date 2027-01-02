@@ -1,5 +1,6 @@
 import { isValidCalendarDate } from '../lib/calendarDate';
 import { validateRevisionHead, type PayloadRevisionHead } from './payloadRevision';
+import { assertCapacityCount, assertHistoryDateCapacity, HISTORY_CAPACITY, HistoryCapacityError } from './historyCapacity';
 
 export interface DatesIndex {
   revision_protocol?: 1;
@@ -15,22 +16,27 @@ export function parseDatesIndex(raw: unknown, repo = 'yanniedog/AR-local'): Date
   if (!raw || typeof raw !== 'object') return null;
   const obj = raw as Record<string, unknown>;
   if (!Array.isArray(obj.dates)) return null;
+  assertCapacityCount(obj.dates.length, HISTORY_CAPACITY.days, 'dates index');
   const dates = obj.dates.map((date) => (typeof date === 'string' ? date.slice(0, 10) : ''));
   // Reject the document rather than silently deleting corrupt publication days.
   if (dates.some((date) => !isValidCalendarDate(date))) return null;
   if (!dates.length) return null;
-  const sorted = [...new Set(dates)].sort();
+  const selected = new Set(dates);
+  const sorted = [...selected].sort();
+  assertHistoryDateCapacity(sorted);
   const revisionFields: Pick<DatesIndex, 'revision_protocol' | 'revision_heads'> = {};
   if (obj.revision_protocol != null || obj.revision_heads != null) {
     if (obj.revision_protocol !== 1 || !obj.revision_heads || typeof obj.revision_heads !== 'object' || Array.isArray(obj.revision_heads)) return null;
     try {
+      const heads = Object.entries(obj.revision_heads);
+      assertCapacityCount(heads.length, HISTORY_CAPACITY.days, 'dates index revision heads');
       revisionFields.revision_protocol = 1;
-      revisionFields.revision_heads = Object.fromEntries(Object.entries(obj.revision_heads).map(([date, head]) => {
-        if (!sorted.includes(date)) throw new Error('Revision date is not finalized');
+      revisionFields.revision_heads = Object.fromEntries(heads.map(([date, head]) => {
+        if (!selected.has(date)) throw new Error('Revision date is not finalized');
         return [date, validateRevisionHead(head, date, repo)];
       }));
       if (!revisionFields.revision_heads[sorted.at(-1)!]) return null;
-    } catch { return null; }
+    } catch (error) { if (error instanceof HistoryCapacityError) throw error; return null; }
   }
   return {
     ...revisionFields,

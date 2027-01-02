@@ -6,7 +6,9 @@ import { bytesToHex, utf8ToBytes } from '@noble/hashes/utils';
 import { isExplicitTermDepositProduct } from './sectionIntegrity';
 import { payableMortgageSpans, payableReadyHistory } from './historicalLoadingCorrections';
 import { historicalSourceIdentity } from './historyIdentity';
+import { assertHistoryDateCapacity, assertHistoryReceiptCapacity, ProductHistoryBudget } from './historyCapacity';
 
+const checkedIndexes = new WeakSet<DatesIndex>();
 const indexOwners = new WeakMap<DatesIndex, PreparedHistoricalBankRateCatalogue>();
 const indexConflicts = new WeakMap<DatesIndex, ReadonlySet<string>>();
 const mergedIndexes = new WeakMap<PreparedHistoricalBankRateCatalogue, WeakMap<DatesIndex, DatesIndex>>();
@@ -18,9 +20,18 @@ export function productCatalogueIndex(prepared: PreparedHistoricalBankRateCatalo
   const selection = prepared && historicalCatalogueSelection(prepared);
   const selected = selection?.index;
   if (selected && selection) indexConflicts.set(selected, selection.conflicts);
-  if (!prepared || !selected || caller === selected || !caller || indexOwners.get(caller) === prepared) return caller ?? selected ?? undefined;
+  if (!prepared || !selected || caller === selected || !caller || indexOwners.get(caller) === prepared) {
+    const result = caller ?? selected ?? undefined;
+    if (result && !checkedIndexes.has(result)) { assertHistoryDateCapacity(result.dates); assertHistoryReceiptCapacity(Object.keys(result.revision_heads ?? {})); checkedIndexes.add(result); }
+    return result;
+  }
   const cache = mergedIndexes.get(prepared) ?? new WeakMap<DatesIndex, DatesIndex>();
   if (cache.has(caller)) return cache.get(caller);
+  assertHistoryDateCapacity(caller.dates);
+  assertHistoryDateCapacity(selected.dates);
+  const dates = [...new Set([...selected.dates, ...caller.dates])].sort();
+  assertHistoryDateCapacity(dates);
+  assertHistoryReceiptCapacity(Object.keys(selected.revision_heads ?? {}), Object.keys(caller.revision_heads ?? {}));
   const heads = { ...selected.revision_heads }, conflicts = new Set(indexConflicts.get(selected));
   for (const [day, head] of Object.entries(caller.revision_heads ?? {})) {
     const previous = heads[day];
@@ -30,9 +41,8 @@ export function productCatalogueIndex(prepared: PreparedHistoricalBankRateCatalo
       delete heads[day]; conflicts.add(day);
     }
   }
-  const dates = [...new Set([...selected.dates, ...caller.dates])].sort();
   const result: DatesIndex = { ...selected, dates, count: dates.length, min_date: dates[0], latest_date: dates.at(-1)!, revision_heads: heads };
-  indexOwners.set(result, prepared); indexConflicts.set(result, conflicts);
+  checkedIndexes.add(result); indexOwners.set(result, prepared); indexConflicts.set(result, conflicts);
   cache.set(caller, result); mergedIndexes.set(prepared, cache);
   return result;
 }
@@ -61,7 +71,9 @@ export function readyProductHistoryIdentity(prepared: PreparedHistoricalBankRate
 
 export function productCatalogueDates(prepared: PreparedHistoricalBankRateCatalogue): string[] {
   const fallback = historicalCatalogueSelection(prepared)?.fallback;
-  return [...new Set([...prepared.catalogue.run_dates, ...(fallback ? productCatalogueDates(fallback) : [])])].sort();
+  const dates = [...new Set([...prepared.catalogue.run_dates, ...(fallback ? productCatalogueDates(fallback) : [])])].sort();
+  assertHistoryDateCapacity(dates);
+  return dates;
 }
 
 /** Project the existing product-best ledger from a validated full-tier catalogue.
@@ -78,39 +90,47 @@ export async function productRatesFromHistoricalCatalogue(
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     return (require('../lib/yieldToUi') as typeof import('../lib/yieldToUi')).yieldToUi(0);
   },
+  budget = new ProductHistoryBudget(requestedDates.length),
 ): Promise<Map<string, Map<string, number>>> {
+  assertHistoryDateCapacity(requestedDates);
+  return project(prepared, index, requestedDates, isCurrent, yieldWork, budget);
+}
+
+async function project(prepared: PreparedHistoricalBankRateCatalogue, index: DatesIndex | null,
+  requestedDates: readonly string[], isCurrent: () => boolean, yieldWork: () => Promise<void>,
+  budget: ProductHistoryBudget): Promise<Map<string, Map<string, number>>> {
   const catalogue = prepared.catalogue;
   const selection = historicalCatalogueSelection(prepared);
   index = productCatalogueIndex(prepared, index) ?? null;
   const requested = new Set(requestedDates), selected = new Set(index?.dates ?? []);
   const readySources = preparedReadySources(prepared);
-  const fallbackRates = selection?.fallback ? await productRatesFromHistoricalCatalogue(selection.fallback, index,
-    requestedDates.filter(day => !selection.dates.has(day)), isCurrent, yieldWork) : new Map<string, Map<string, number>>();
+  const fallbackRates = selection?.fallback ? await project(selection.fallback, index,
+    requestedDates.filter(day => !selection.dates.has(day)), isCurrent, yieldWork, budget) : new Map<string, Map<string, number>>();
   const trustedLegacy = !readySources && isPreparedHistoricalBankRateCatalogue(prepared);
-  const result = new Map<string, Map<string, number>>();
+  const result = fallbackRates;
   const byPosition = catalogue.run_dates.map(day => {
     const source = catalogue.sources[day], head = index?.revision_heads?.[day];
     if (!requested.has(day) || !source || catalogue.unavailable_dates[day] || (selection && !selection.dates.has(day))) return null;
     if (source.kind === 'published_core' ? productCatalogueIndexConflicts(index, day) || !selected.has(day) || !head || source.manifest_sha256 !== head.manifest_sha256 : !readySources && !trustedLegacy) return null;
-    const rates = new Map<string, number>();
+    const rates = result.get(day) ?? new Map<string, number>();
     result.set(day, rates);
     return rates;
   });
-  if (!result.size) return fallbackRates;
+  if (!byPosition.some(rates => rates !== null)) return result;
   await yieldWork();
   if (!isCurrent()) throw new Error('Product history catalogue projection superseded');
   let count = 0, started = Date.now();
   if (readySources) {
     for (const { ready, acceptedDates } of readySources) {
       const accepted = new Set(acceptedDates);
-      const positions = ready.run_dates.map(day => accepted.has(day) ? result.get(day) : undefined);
+      const positions = ready.run_dates.map(day => accepted.has(day) && requested.has(day) && (!selection || selection.dates.has(day)) ? result.get(day) : undefined);
       const { products } = payableReadyHistory(ready);
       for (const section of SECTION_KEYS) for (const [key, spans] of products[section]) {
         for (const [start, length, best] of spans) for (let position = start; position < start + length; position++) {
           const rates = positions[position];
           if (rates) {
             const previous = rates.get(key), value = best / 100;
-            rates.set(key, previous === undefined ? value : section === 'Mortgage' ? Math.min(previous, value) : Math.max(previous, value));
+            budget.setRate(rates, key, previous === undefined ? value : section === 'Mortgage' ? Math.min(previous, value) : Math.max(previous, value));
           }
           if (++count % 64 === 0 && Date.now() - started >= 8) {
             await yieldWork();
@@ -140,7 +160,7 @@ export async function productRatesFromHistoricalCatalogue(
         const rates = byPosition[position];
         if (rates) {
           const previous = rates.get(tier.row.product_key);
-          rates.set(tier.row.product_key, previous === undefined ? value :
+          budget.setRate(rates, tier.row.product_key, previous === undefined ? value :
             section === 'Mortgage' ? Math.min(previous, value) : Math.max(previous, value));
         }
         if (++count % 64 === 0 && Date.now() - started >= 8) {
@@ -152,5 +172,5 @@ export async function productRatesFromHistoricalCatalogue(
     }
   }
   if (!isCurrent()) throw new Error('Product history catalogue projection superseded');
-  return new Map([...fallbackRates, ...result]);
+  return result;
 }

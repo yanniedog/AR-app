@@ -237,7 +237,7 @@ test('downloads missing dates newest-first with only one heavy core in flight', 
   expect(maxInFlight).toBe(1);
 });
 
-test('publishes a checkpoint every five successful dates and a final checkpoint', async () => {
+test('publishes one durable checkpoint after the complete acquisition is accepted', async () => {
   mockedHistoryDates.mockReturnValue([
     '2026-06-01',
     '2026-06-02',
@@ -268,8 +268,8 @@ test('publishes a checkpoint every five successful dates and a final checkpoint'
     },
   });
 
-  expect(checkpoints).toHaveLength(2);
-  expect(checkpoints[0]).toMatchObject({ successfulDates: 5, done: false });
+  expect(checkpoints).toHaveLength(1);
+  expect(checkpoints[0]).toMatchObject({ successfulDates: 6, done: true });
   expect(checkpoints[0].dates).toEqual([
     '2026-06-01',
     '2026-06-02',
@@ -279,7 +279,6 @@ test('publishes a checkpoint every five successful dates and a final checkpoint'
     '2026-06-06',
     '2026-06-07',
   ]);
-  expect(checkpoints[1]).toMatchObject({ successfulDates: 6, done: true });
   expect(result.run_dates).toEqual([
     '2026-06-01',
     '2026-06-02',

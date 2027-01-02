@@ -6,6 +6,7 @@ import { SECTION_KEYS } from '../types';
 import { normalizeTimelineDates } from './bankHistoryTransform';
 import { toFraction } from './rateNumbers';
 import { historicalRevisionHighWater, normalizeHistoryIdentities } from './historyIdentity';
+import { assertCapacityCount, assertHistoryDateCapacity, assertProductHistoryCapacity, assertProductMatrixCapacity, HISTORY_CAPACITY, ProductHistoryBudget } from './historyCapacity';
 
 /**
  * Compact per-product rate history, derived on-device from the immutable dated `core`
@@ -147,18 +148,18 @@ export function summarizeProductBestRate(
   );
 }
 
-export function productKeysForCore(core: CorePayload): Set<string> {
+export function productKeysForCore(core: CorePayload, budget?: ProductHistoryBudget): Set<string> {
   const keys = new Set<string>();
   for (const section of SECTION_KEYS) {
     for (const row of core.sections?.[section]?.rates ?? []) {
-      if (row.product_key) keys.add(row.product_key);
+      if (row.product_key) { budget?.reserveKey(row.product_key); keys.add(row.product_key); }
     }
   }
   return keys;
 }
 
 /** Best (section-aware) rate per product_key for one core; current-catalog keys only. */
-export function bestRatesForCore(core: CorePayload, keys: Set<string>): Map<string, number> {
+export function bestRatesForCore(core: CorePayload, keys: Set<string>, budget?: ProductHistoryBudget): Map<string, number> {
   const best = new Map<string, number>();
   for (const section of SECTION_KEYS) {
     const lowerIsBetter = SECTIONS[section].lowerIsBetter;
@@ -168,8 +169,8 @@ export function bestRatesForCore(core: CorePayload, keys: Set<string>): Map<stri
       const rate = toFraction(row.rate);
       if (rate == null || rate < 0) continue;
       const prev = best.get(key);
-      if (prev == null) best.set(key, rate);
-      else best.set(key, lowerIsBetter ? Math.min(prev, rate) : Math.max(prev, rate));
+      const value = prev == null ? rate : lowerIsBetter ? Math.min(prev, rate) : Math.max(prev, rate);
+      if (budget) budget.setRate(best, key, value); else best.set(key, value);
     }
   }
   return best;
@@ -225,18 +226,25 @@ export function buildProductHistoryFromCores(
   existing?: ProductHistoryPayload | null,
   coreSha = '',
 ): ProductHistoryPayload {
+  assertCapacityCount(orderedDates.length, HISTORY_CAPACITY.days, 'date candidates');
+  assertCapacityCount(coresByDate.size, HISTORY_CAPACITY.days, 'dated cores');
   const run_dates = normalizeTimelineDates(orderedDates);
+  assertHistoryDateCapacity(run_dates);
+  assertProductHistoryCapacity(existing);
   const target = String(latestRunDate || '').slice(0, 10);
   const latestCore = coresByDate.get(target) ?? coresByDate.get(run_dates.at(-1) ?? '');
 
-  const keys = latestCore ? productKeysForCore(latestCore) : new Set<string>();
+  const budget = new ProductHistoryBudget(run_dates.length);
+  for (const key of Object.keys(existing?.products ?? {})) budget.reserveKey(key);
+  const keys = latestCore ? productKeysForCore(latestCore, budget) : new Set<string>();
   for (const core of coresByDate.values()) {
-    for (const key of productKeysForCore(core)) keys.add(key);
+    for (const key of productKeysForCore(core, budget)) keys.add(key);
   }
+  assertProductMatrixCapacity(run_dates.length, keys.size);
   const bestByDate = new Map<string, Map<string, number>>();
   for (const date of run_dates) {
     const core = coresByDate.get(date);
-    if (core) bestByDate.set(date, bestRatesForCore(core, keys));
+    if (core) bestByDate.set(date, bestRatesForCore(core, keys, budget));
   }
   return buildProductHistoryFromRates(bestByDate, keys, run_dates, target, existing, coreSha);
 }
@@ -246,15 +254,24 @@ type ProductHistoryBuildArgs = [bestByDate: Map<string, Map<string, number>>, ke
 
 /** Shared bounded work units for tooling and the cooperative mobile path. */
 function* buildProductHistorySteps(...[bestByDate, keys, orderedDates, target, existing, coreSha = '']: ProductHistoryBuildArgs): Generator<void, ProductHistoryPayload> {
+  assertCapacityCount(orderedDates.length, HISTORY_CAPACITY.days, 'date candidates');
+  assertCapacityCount(bestByDate.size, HISTORY_CAPACITY.days, 'dated rate maps');
   const run_dates = normalizeTimelineDates(orderedDates);
+  assertHistoryDateCapacity(run_dates);
+  assertProductHistoryCapacity(existing);
   // Reuse existing arrays directly; constructing a per-product/date Map used
   // another full matrix of allocations on every refresh.
   const priorPositions = new Map(existing?.run_dates.map((day, index) => [day, index]) ?? []);
   const dates = run_dates.map(day => ({ rates: bestByDate.get(day), authoritative: bestByDate.has(day), prior: priorPositions.get(day) }));
   const products: Record<string, (number | null)[]> = {};
-  const allKeys = new Set([...keys, ...Object.keys(existing?.products ?? {})]);
+  const allKeys = new Set<string>();
+  const addKey = (key: string) => {
+    if (!allKeys.has(key)) { assertProductMatrixCapacity(run_dates.length, allKeys.size + 1); allKeys.add(key); }
+  };
+  for (const key of keys) addKey(key);
+  for (const key of Object.keys(existing?.products ?? {})) addKey(key);
   for (const rates of bestByDate.values()) {
-    for (const key of rates.keys()) allKeys.add(key);
+    for (const key of rates.keys()) addKey(key);
     yield;
   }
   for (const key of allKeys) {
@@ -516,6 +533,7 @@ export function productMovesForCatalog(
 /** Validate a cached/parsed payload before it reaches chart code. */
 export function normalizeProductHistoryPayload(raw: unknown): ProductHistoryPayload | null {
   if (!raw || typeof raw !== 'object') return null;
+  assertProductHistoryCapacity(raw);
   const obj = raw as Record<string, unknown>;
   const run_date = typeof obj.run_date === 'string' ? obj.run_date.slice(0, 10) : '';
   if (!run_date) return null;

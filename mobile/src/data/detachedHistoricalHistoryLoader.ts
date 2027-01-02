@@ -1,3 +1,4 @@
+import { HistoryCapacityError } from './historyCapacity';
 import * as Crypto from 'expo-crypto';
 import { strFromU8 } from 'fflate';
 import { isLocalAppHealthAudit } from '../lib/appHealthTransportGuard';
@@ -22,6 +23,7 @@ interface PendingAsset<TResult> {
   consumers: Set<Consumer>;
   superseded: boolean;
   promise: Promise<TResult | null>;
+  checkCapacity?: () => void;
 }
 
 export interface DetachedHistoryLoaderConfig<TFile extends ManifestFile, TResult> {
@@ -32,6 +34,7 @@ export interface DetachedHistoryLoaderConfig<TFile extends ManifestFile, TResult
   hasDescriptor: (manifest: Manifest) => boolean;
   resolveDescriptor: (manifest: Manifest) => TFile | null;
   tryFastCacheDecode?: (encoded: string, file: TFile) => Promise<string | null>;
+  captureInnerCapacity?: (inner: DetachedEnvelope) => () => void;
   decodeInner: (params: {
     inner: DetachedEnvelope;
     manifest: Manifest;
@@ -47,7 +50,7 @@ export interface DetachedHistoryLoaderConfig<TFile extends ManifestFile, TResult
 export function createDetachedHistoryLoader<TFile extends ManifestFile, TResult>(
   config: DetachedHistoryLoaderConfig<TFile, TResult>,
 ) {
-  let preparedAsset: { receipt: string; catalogue: TResult } | null = null;
+  let preparedAsset: { receipt: string; catalogue: TResult; checkCapacity?: () => void } | null = null;
   let pendingAsset: PendingAsset<TResult> | null = null;
 
   function retireUnusedPendingAsset(): void {
@@ -61,7 +64,9 @@ export function createDetachedHistoryLoader<TFile extends ManifestFile, TResult>
   async function consume(load: PendingAsset<TResult>, consumer: Consumer): Promise<TResult | null> {
     try {
       const catalogue = await load.promise;
-      return !load.superseded && consumer.isCurrent() && consumer.isAssetCurrent() ? catalogue : null;
+      if (load.superseded || !consumer.isCurrent() || !consumer.isAssetCurrent()) return null;
+      if (catalogue !== null) load.checkCapacity?.();
+      return catalogue;
     } finally {
       load.consumers.delete(consumer);
     }
@@ -129,6 +134,7 @@ export function createDetachedHistoryLoader<TFile extends ManifestFile, TResult>
       pendingAsset = null;
     }
     if (preparedAsset?.receipt === receipt) {
+      preparedAsset.checkCapacity?.();
       stage('prepared cache hit');
       return preparedAsset.catalogue;
     }
@@ -168,12 +174,16 @@ export function createDetachedHistoryLoader<TFile extends ManifestFile, TResult>
           }
           await checkpoint();
           work.stage('Parsing and validating history envelope');
-          const inner = validateDetachedHistoricalCatalogueEnvelope(await parseJsonHeavy<unknown>(text), boundManifest);
+          let checkCapacity: (() => void) | undefined;
+          const inner = validateDetachedHistoricalCatalogueEnvelope(await parseJsonHeavy<unknown>(text), boundManifest,
+            archive => { checkCapacity = config.captureInnerCapacity?.(archive); });
           if (!inner) {
             debugLog.warn(config.logScope, 'Optional history envelope binding is invalid; using fallback.');
             return null;
           }
-          return config.decodeInner({ inner, manifest: boundManifest, runDate, file, checkpoint, isCurrent, stage, work });
+          const catalogue = await config.decodeInner({ inner, manifest: boundManifest, runDate, file, checkpoint, isCurrent, stage, work });
+          if (catalogue !== null) { checkCapacity?.(); load.checkCapacity = checkCapacity; }
+          return catalogue;
         };
 
         try {
@@ -200,7 +210,8 @@ export function createDetachedHistoryLoader<TFile extends ManifestFile, TResult>
           if (!isCurrent()) return null;
           if (cached) {
             stage('verified asset cache hit');
-            preparedAsset = { receipt, catalogue: cached };
+            load.checkCapacity?.();
+            preparedAsset = { receipt, catalogue: cached, checkCapacity: load.checkCapacity };
             return cached;
           }
           if (!isCurrent() || isLocalAppHealthAudit() || ![...load.consumers].some(caller => caller.allowNetwork && caller.isAssetCurrent())) {
@@ -234,15 +245,18 @@ export function createDetachedHistoryLoader<TFile extends ManifestFile, TResult>
           const encoded = await encodeDetachedHistoryBytes(verified, checkpoint);
           if (!isCurrent()) return null;
           work.stage('Saving verified asset cache');
+          load.checkCapacity?.();
           try {
             await cache.writeDetachedBankRateHistoryAsset(encoded, isCurrent);
           } catch {
             debugLog.warn(config.logScope, 'History is verified; its original asset bytes could not be cached.');
           }
           if (!isCurrent()) return null;
-          preparedAsset = { receipt, catalogue };
+          load.checkCapacity?.();
+          preparedAsset = { receipt, catalogue, checkCapacity: load.checkCapacity };
           return catalogue;
-        } catch {
+        } catch (error) {
+          if (error instanceof HistoryCapacityError) throw error;
           debugLog.warn(config.logScope, `Optional history unavailable during ${phase}; using fallback. elapsed_ms=${Date.now() - started}`);
           return null;
         }

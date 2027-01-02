@@ -28,6 +28,7 @@ import { createBankSpreadContentCache } from './bankSpreadContentCache';
 import { assertNoRevisionRollback, samePayloadIdentity } from './payloadRevision';
 import type { DatesIndex } from './datesIndex';
 import { assertHistoryDatesIndexAdvances, parseHistoryDatesIndex } from './historyDatesIndex';
+import { HistoryCapacityError, assertProductHistoryCapacity } from './historyCapacity';
 import { historicalSourceIdentity } from './historyIdentity';
 import { DETACHED_HISTORY_MAX_ENCODED } from './detachedHistoricalBankRateCatalogueWire';
 import { validSelectedRateEdition, type SelectedRateEdition } from './selectedRateChange';
@@ -366,10 +367,16 @@ async function writeCoreMeta(meta: CacheMeta, path = CORE_META): Promise<void> {
   await movePath(`${path}.tmp`, path);
 }
 
-async function readCoreMetaSidecar(path = CORE_META): Promise<CacheMeta | null> {
+async function readCoreMetaSidecar(path = CORE_META, strictCapacity = false): Promise<CacheMeta | null> {
   const primary = await readJson<CacheMeta>(path);
   const tmp = await readJson<CacheMeta>(`${path}.tmp`);
-  if (!isCacheMeta(primary)) return isCacheMeta(tmp) ? tmp : null;
+  if (strictCapacity && isCacheMeta(primary)) parseHistoryDatesIndex(primary.historyDatesIndex, primary.manifest, true);
+  if (!isCacheMeta(primary)) {
+    if (!isCacheMeta(tmp)) return null;
+    // Without a committed primary, the temporary receipt is the recovery candidate.
+    if (strictCapacity) parseHistoryDatesIndex(tmp.historyDatesIndex, tmp.manifest, true);
+    return tmp;
+  }
   // The completed temporary write can contain an index-only correction even
   // before the old primary is deleted. Recover only strictly advancing heads
   // bound to this same edition; stale leftovers cannot replace current metadata.
@@ -377,15 +384,18 @@ async function readCoreMetaSidecar(path = CORE_META): Promise<CacheMeta | null> 
     if (isCacheMeta(tmp) && tmp.coreSha === primary.coreSha &&
       samePayloadIdentity(tmp.manifest, primary.manifest) &&
       tmp.manifest.files.details.sha256 === primary.manifest.files.details.sha256) {
-      const next = parseHistoryDatesIndex(tmp.historyDatesIndex, tmp.manifest);
-      const prior = parseHistoryDatesIndex(primary.historyDatesIndex, primary.manifest);
+      const next = parseHistoryDatesIndex(tmp.historyDatesIndex, tmp.manifest, strictCapacity);
+      const prior = parseHistoryDatesIndex(primary.historyDatesIndex, primary.manifest, strictCapacity);
       if (next) {
         if (prior) assertHistoryDatesIndexAdvances(next, prior);
         if (!prior || next.dates.length !== prior.dates.length || next.dates.some(day =>
           !prior.dates.includes(day) || historicalSourceIdentity(next, day) !== historicalSourceIdentity(prior, day))) return tmp;
       }
     }
-  } catch { /* Preserve the committed receipt on malformed data, rollback or equivocation. */ }
+  } catch (error) {
+    if (strictCapacity && error instanceof HistoryCapacityError) throw error;
+    /* Preserve the committed receipt on malformed data, rollback or equivocation. */
+  }
   return primary;
 }
 
@@ -403,20 +413,29 @@ function isCacheMeta(value: unknown): value is CacheMeta {
 }
 
 function assertHistoryReceiptWrite(next: CacheMeta, previous: CacheMeta | null): void {
-  const index = parseHistoryDatesIndex(next.historyDatesIndex, next.manifest);
-  const prior = previous && parseHistoryDatesIndex(previous.historyDatesIndex, previous.manifest);
+  const index = parseHistoryDatesIndex(next.historyDatesIndex, next.manifest, true);
+  const prior = previous && parseHistoryDatesIndex(previous.historyDatesIndex, previous.manifest, true);
   if ((Object.hasOwn(next.manifest, 'optional_product_evidence_status') || next.historyDatesIndex !== undefined || prior) && !index) {
     throw new Error('Historical publication recovery index is unavailable or invalid');
   }
   if (index && prior) assertHistoryDatesIndexAdvances(index, prior);
 }
 
-async function recoverHistoryReceipt(meta: CacheMeta): Promise<CacheMeta> {
+async function recoverHistoryReceipt(meta: CacheMeta, strictCapacity = false): Promise<CacheMeta> {
+  if (strictCapacity) parseHistoryDatesIndex(meta.historyDatesIndex, meta.manifest, true);
+  // Check both raw recovery candidates bound to this core, even when lenient
+  // selection would hide an oversized temporary receipt behind the primary.
+  if (strictCapacity) for (const path of [CORE_HISTORY_RECOVERY, CORE_HISTORY_RECOVERY + '.tmp']) {
+    const candidate = await readJson<CacheMeta>(path);
+    if (isCacheMeta(candidate) && candidate.coreSha === meta.coreSha && samePayloadIdentity(candidate.manifest, meta.manifest)) {
+      parseHistoryDatesIndex(candidate.historyDatesIndex, candidate.manifest, true);
+    }
+  }
   const recovery = await readCoreMetaSidecar(CORE_HISTORY_RECOVERY);
   if (!recovery || recovery.coreSha !== meta.coreSha || !samePayloadIdentity(recovery.manifest, meta.manifest)) return meta;
-  const recovered = parseHistoryDatesIndex(recovery.historyDatesIndex, meta.manifest);
+  const recovered = parseHistoryDatesIndex(recovery.historyDatesIndex, meta.manifest, strictCapacity);
   if (!recovered) return meta;
-  const embedded = parseHistoryDatesIndex(meta.historyDatesIndex, meta.manifest);
+  const embedded = parseHistoryDatesIndex(meta.historyDatesIndex, meta.manifest, strictCapacity);
   try {
     // A same-core repair may already have committed newer heads. A recovery
     // receipt must never replace them or alter details/optional-asset metadata.
@@ -425,13 +444,13 @@ async function recoverHistoryReceipt(meta: CacheMeta): Promise<CacheMeta> {
   } catch { return meta; }
 }
 
-async function admittedEvidenceMeta(meta: CacheMeta): Promise<CacheMeta | null> {
-  const recovered = await recoverHistoryReceipt(meta);
+async function admittedEvidenceMeta(meta: CacheMeta, strictCapacity = false): Promise<CacheMeta | null> {
+  const recovered = await recoverHistoryReceipt(meta, strictCapacity);
   // Legacy editions keep their prior behavior. New public availability is only
   // adopted with the actual recovered selected head; invalid bytes remain on
   // disk for recovery and never overwrite an independently valid embedded copy.
   if (Object.hasOwn(recovered.manifest, 'optional_product_evidence_status')
-    && !parseHistoryDatesIndex(recovered.historyDatesIndex, recovered.manifest)) return null;
+    && !parseHistoryDatesIndex(recovered.historyDatesIndex, recovered.manifest, strictCapacity)) return null;
   return recovered;
 }
 
@@ -513,6 +532,35 @@ const bankSpreadContentCache = createBankSpreadContentCache(
   BANK_SPREAD_CONTENT_CACHE,
 );
 
+async function readRetainedReadyHistoryFiles<T>(decode: (text: string) => Promise<T | null>, strictCapacity: boolean): Promise<T | null> {
+  let preferred: T | null = null;
+  for (const path of [`${RETAINED_READY_HISTORY}.tmp`, RETAINED_READY_HISTORY]) {
+    try {
+      if (!IS_WEB) {
+        const info = await FileSystem.getInfoAsync(path);
+        if (!info.exists || info.isDirectory) continue;
+        if (typeof info.size === 'number' && info.size > RETAINED_READY_HISTORY_MAX_TEXT) {
+          if (strictCapacity) throw new HistoryCapacityError('retained ready history cache');
+          continue;
+        }
+      }
+      const text = await readText(path);
+      if (!text) continue;
+      if (text.length > RETAINED_READY_HISTORY_MAX_TEXT) {
+        if (strictCapacity) throw new HistoryCapacityError('retained ready history cache');
+        continue;
+      }
+      const result = await decode(text);
+      if (result && !preferred) preferred = result;
+      if (preferred && !strictCapacity) return preferred;
+    } catch (error) {
+      if (strictCapacity && error instanceof HistoryCapacityError) throw error;
+      /* A torn temporary checkpoint cannot hide the primary. */
+    }
+  }
+  return preferred;
+}
+
 export const cache = {
   async readBundle(): Promise<CoreBundle | null> {
     let b = await readJson<CoreBundle>(BUNDLE);
@@ -535,23 +583,35 @@ export const cache = {
     return meta ? { ...b, meta, core: normalized.core, integrity: normalized.integrity } : null;
   },
 
-  async readMeta(): Promise<CacheMeta | null> {
-    const sidecar = await readCoreMetaSidecar();
+  async readMeta(strictHistoryCapacity = false): Promise<CacheMeta | null> {
+    const sidecar = await readCoreMetaSidecar(CORE_META, strictHistoryCapacity);
+    // Strict history owners cannot select a weaker sidecar over an oversized
+    // same-edition embedded receipt. Generic readers keep the small fast path.
+    const embeddedCandidates = strictHistoryCapacity ? [
+      (await readJson<CoreBundle>(BUNDLE))?.meta,
+      (await readJson<CoreBundle>(BUNDLE_TMP))?.meta,
+    ] : [];
+    for (const embedded of embeddedCandidates) if (isCacheMeta(embedded) &&
+      (!sidecar || (embedded.coreSha === sidecar.coreSha && samePayloadIdentity(embedded.manifest, sidecar.manifest)))) {
+      parseHistoryDatesIndex(embedded.historyDatesIndex, embedded.manifest, true);
+    }
     if (sidecar) {
-      const admitted = await admittedEvidenceMeta(sidecar);
+      const admitted = await admittedEvidenceMeta(sidecar, strictHistoryCapacity);
       if (admitted) return admitted;
     }
     // Older installs only embed meta in the multi-MB bundle. Also covers the
     // crash window after writeBundle deleted the sidecar / committed a new
-    // bundle but before writeCoreMeta finished — fall back to embedded meta
+    // bundle but before writeCoreMeta finished â€” fall back to embedded meta
     // (avoid a write here so readMeta stays side-effect free under serialize()).
     // Mirror readBundle: prefer the main bundle, then the tmp file if a crash
     // happened between writing BUNDLE_TMP and moving it into place.
-    const fromBundle =
-      (await readJson<CoreBundle>(BUNDLE))?.meta ??
-      (await readJson<CoreBundle>(BUNDLE_TMP))?.meta ??
-      null;
-    return isCacheMeta(fromBundle) ? admittedEvidenceMeta(fromBundle) : null;
+    const fromBundle = strictHistoryCapacity ? embeddedCandidates[0] ?? embeddedCandidates[1] ?? null :
+      (await readJson<CoreBundle>(BUNDLE))?.meta ?? (await readJson<CoreBundle>(BUNDLE_TMP))?.meta ?? null;
+    if (strictHistoryCapacity && isCacheMeta(fromBundle)) for (const other of embeddedCandidates) {
+      if (isCacheMeta(other) && other.coreSha === fromBundle.coreSha && samePayloadIdentity(other.manifest, fromBundle.manifest))
+        parseHistoryDatesIndex(other.historyDatesIndex, other.manifest, true);
+    }
+    return isCacheMeta(fromBundle) ? admittedEvidenceMeta(fromBundle, strictHistoryCapacity) : null;
   },
 
   async readCore(): Promise<CorePayload | null> {
@@ -569,7 +629,7 @@ export const cache = {
 
   async writeBundle(meta: CacheMeta, coreText: string): Promise<void> {
     return serialize(async () => {
-      const previousMeta = await cache.readMeta();
+      const previousMeta = await cache.readMeta(true);
       const previous = previousMeta?.manifest;
       assertNoRevisionRollback(previous, meta.manifest);
       assertHistoryReceiptWrite(meta, previousMeta);
@@ -590,7 +650,7 @@ export const cache = {
         await deletePath(CORE_HISTORY_RECOVERY);
         await deletePath(`${CORE_HISTORY_RECOVERY}.tmp`);
       } catch {
-        // leave CORE_META_TMP if present — readCoreMetaSidecar recovers it
+        // leave CORE_META_TMP if present â€” readCoreMetaSidecar recovers it
       }
       try { await pruneRevisionAssets(meta.manifest, previous); } catch { /* Best effort after commit. */ }
     });
@@ -598,11 +658,11 @@ export const cache = {
 
   /**
    * Patch cache metadata (e.g. detailsSha after warming details). Writes only the
-   * tiny core-meta sidecar — never re-parses or re-serializes the multi-MB core.
+   * tiny core-meta sidecar â€” never re-parses or re-serializes the multi-MB core.
    */
   async updateMeta(meta: Partial<CacheMeta> & { coreSha: string; manifest: Manifest }): Promise<void> {
     return serialize(async () => {
-      const existing = await cache.readMeta();
+      const existing = await cache.readMeta(true);
       if (!existing) return;
       if (existing.coreSha !== meta.coreSha) return;
       if (existing.manifest.payload_revision && !samePayloadIdentity(existing.manifest, meta.manifest)) return;
@@ -610,7 +670,7 @@ export const cache = {
       const merged: CacheMeta = { ...existing, ...meta };
       // A corrupt optional receipt must not stop details/suitability recovery.
       // Only drop invalid inherited data; explicit replacements are validated below.
-      if (meta.historyDatesIndex === undefined && !parseHistoryDatesIndex(existing.historyDatesIndex, existing.manifest)) {
+      if (meta.historyDatesIndex === undefined && !parseHistoryDatesIndex(existing.historyDatesIndex, existing.manifest, true)) {
         delete merged.historyDatesIndex;
       }
       assertHistoryReceiptWrite(merged, existing);
@@ -741,18 +801,25 @@ export const cache = {
     const primary = normalizeProductHistoryPayload(
       await readJson<ProductHistoryPayload>(PRODUCT_HISTORY),
     );
+    // A complete primary cannot hide an oversized temporary checkpoint that
+    // might contain stronger rollback barriers. Validate both before choosing.
+    const temporary = await readJson<ProductHistoryPayload>(PRODUCT_HISTORY_TMP);
+    assertProductHistoryCapacity(temporary);
     if (primary) return primary;
     // Recover the last complete checkpoint if the app stopped between writing
     // the temp file and moving it over the primary path.
-    const recovered = normalizeProductHistoryPayload(
-      await readJson<ProductHistoryPayload>(PRODUCT_HISTORY_TMP),
-    );
+    const recovered = normalizeProductHistoryPayload(temporary);
     if (!recovered) await deletePath(PRODUCT_HISTORY_TMP);
     return recovered;
   },
 
   async writeProductHistory(json: string): Promise<void> {
     return serialize(async () => {
+      assertProductHistoryCapacity(JSON.parse(json));
+      // Recheck prior and temporary checkpoints under the lock before any
+      // destructive rename, even when the store already has in-memory history.
+      assertProductHistoryCapacity(await readJson<ProductHistoryPayload>(PRODUCT_HISTORY));
+      assertProductHistoryCapacity(await readJson<ProductHistoryPayload>(PRODUCT_HISTORY_TMP));
       await ensureDir();
       await writeText(PRODUCT_HISTORY_TMP, json);
       await deletePath(PRODUCT_HISTORY);
@@ -879,27 +946,18 @@ export const cache = {
 
   /** A bounded prepared-only public checkpoint, independent of the currently
    * installed producer's transport slot. Reads wait for in-flight writes. */
-  async readRetainedReadyHistory<T>(decode: (text: string) => Promise<T | null>): Promise<T | null> {
-    return serialize(async () => {
-      for (const path of [`${RETAINED_READY_HISTORY}.tmp`, RETAINED_READY_HISTORY]) {
-        try {
-          if (!IS_WEB) {
-            const info = await FileSystem.getInfoAsync(path);
-            if (!info.exists || info.isDirectory || (typeof info.size === 'number' && info.size > RETAINED_READY_HISTORY_MAX_TEXT)) continue;
-          }
-          const text = await readText(path);
-          if (!text || text.length > RETAINED_READY_HISTORY_MAX_TEXT) continue;
-          const result = await decode(text);
-          if (result) return result;
-        } catch { /* A torn temporary checkpoint cannot hide the primary. */ }
-      }
-      return null;
-    });
+  async readRetainedReadyHistory<T>(decode: (text: string) => Promise<T | null>, strictCapacity = false): Promise<T | null> {
+    return serialize(() => readRetainedReadyHistoryFiles(decode, strictCapacity));
   },
 
-  async writeRetainedReadyHistory(text: string, isCurrent: () => boolean = () => true): Promise<void> {
-    if (!text || text.length > RETAINED_READY_HISTORY_MAX_TEXT) throw new Error('Prepared history cache exceeds capacity');
+  async writeRetainedReadyHistory(text: string, isCurrent: () => boolean = () => true,
+    strictDecode?: (text: string) => Promise<unknown | null>): Promise<void> {
+    if (!text || text.length > RETAINED_READY_HISTORY_MAX_TEXT) throw new HistoryCapacityError('prepared history cache');
     return serialize(async () => {
+      if (!isCurrent()) return;
+      // Recheck both existing paths under the write lock; do not overwrite a
+      // newly discovered oversized receipt between the initial read and rename.
+      if (strictDecode) await readRetainedReadyHistoryFiles(strictDecode, true);
       if (!isCurrent()) return;
       await ensureDir();
       const temporary = `${RETAINED_READY_HISTORY}.tmp`;
@@ -923,7 +981,10 @@ export const cache = {
         if (!text.length || text.length > DETACHED_HISTORY_MAX_ENCODED) continue;
         const value = await decode(text);
         if (value !== null) return value;
-      } catch { /* A torn or mismatched temporary asset cannot hide a valid primary. */ }
+      } catch (error) {
+        if (error instanceof HistoryCapacityError) throw error;
+        /* A torn or mismatched temporary asset cannot hide a valid primary. */
+      }
     }
     return null;
   },

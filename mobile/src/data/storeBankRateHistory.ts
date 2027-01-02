@@ -10,14 +10,19 @@ import { historicalCatalogueOwner, markPreparedHistoricalBankRateHistory, warmHi
 import { samePayloadIdentity } from './payloadRevision';
 import { validateDetachedHistoricalCatalogueDescriptor } from './detachedHistoricalBankRateCatalogueWire';
 import type { StoreGet, StoreSet } from './storeTypes';
+import { HistoryCapacityError } from './historyCapacity';
 
 const requests = new WeakMap<StoreGet, { completion: Promise<void>; finish: () => void; work: ReturnType<typeof backgroundPayloadWork.begin> }>();
+const capacityFailures = new WeakMap<StoreGet, { core: CorePayload; manifest: Manifest; error: HistoryCapacityError }>();
 
 /** Product history shares the prepared catalogue instead of racing it with a
  * second download of every historical core. Follow a superseding request too. */
 export async function waitForBankRateHistoryPreparation(get: StoreGet): Promise<void> {
   let request;
   while ((request = requests.get(get))) await request.completion;
+  const failed = capacityFailures.get(get), current = get();
+  if (failed && current.core && historicalCatalogueOwner(current.core) === historicalCatalogueOwner(failed.core) &&
+      samePayloadIdentity(current.manifest, failed.manifest)) throw failed.error;
 }
 
 /** Optional history must never hold the cached core, splash or download UI.
@@ -112,7 +117,10 @@ export async function prepareBankRateHistoryAfterPaint(
     let ready = false;
     if (detached) {
       try { ready = await prepareReadyBankRateHistory(core, manifest, index, detached, isCurrent); }
-      catch (error) { debugLog.warn('store', `prepared history unavailable; trying compatible archive: ${String(error)}`); }
+      catch (error) {
+        if (error instanceof HistoryCapacityError) throw error;
+        debugLog.warn('store', `prepared history unavailable; trying compatible archive: ${String(error)}`);
+      }
     }
     let publishedHistory = ready;
     if (!isCurrent()) return;
@@ -143,10 +151,14 @@ export async function prepareBankRateHistoryAfterPaint(
         interests: SECTION_KEYS,
       });
     }
-    if (isCurrent()) outcome = !ready ? 'unavailable' : publishedHistory ? 'completed' : 'fallback';
+    if (isCurrent()) {
+      capacityFailures.delete(get);
+      outcome = !ready ? 'unavailable' : publishedHistory ? 'completed' : 'fallback';
+    }
     if (isCurrent()) debugLog.info('store', `bank history prepared after first paint elapsed_ms=${Date.now() - started}`);
   } catch (error) {
     outcome = 'failed';
+    if (isCurrent() && error instanceof HistoryCapacityError) capacityFailures.set(get, { core, manifest, error });
     debugLog.warn('store', `optional bank history preparation failed: ${String((error as Error)?.message ?? error)}`);
   } finally {
     work.finish(outcome);
