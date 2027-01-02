@@ -29,7 +29,6 @@ function nextMacrotask(): Promise<void> {
 interface NativeRuntimeScheduler {
   unstable_NormalPriority: number;
   unstable_scheduleCallback(priority: number, callback: () => null): unknown;
-  unstable_cancelCallback?(task: object): unknown;
 }
 
 /** RN timers wait for a frame. Its native task queue can instead let queued
@@ -42,17 +41,10 @@ function nextProcessingTask(observe?: (outcome: ProcessingYieldOutcome) => void)
   return new Promise(resolve => {
     let settled = false;
     let fallback: ReturnType<typeof setTimeout> | null = null;
-    let cancelNative: (() => void) | undefined;
     const finish = (outcome: ProcessingYieldOutcome) => {
       if (settled) return;
       settled = true;
       if (fallback) clearTimeout(fallback);
-      const cancel = cancelNative; cancelNative = undefined;
-      // Only the losing native task belongs to this fallback. Release its
-      // exact scheduler handle before resolving; no change to the winner.
-      if (outcome === 'native-fallback') {
-        try { cancel?.(); } catch { /* Unsupported cancellation cannot delay required work. */ }
-      }
       try { observe?.(outcome); } catch { /* diagnostic only */ }
       resolve();
     };
@@ -69,17 +61,11 @@ function nextProcessingTask(observe?: (outcome: ProcessingYieldOutcome) => void)
           if (!settled) processingYieldCounters.nativeFallbacks++;
           finish('native-fallback');
         });
-        const task = scheduler.unstable_scheduleCallback(scheduler.unstable_NormalPriority, () => {
+        scheduler.unstable_scheduleCallback(scheduler.unstable_NormalPriority, () => {
           if (!settled) processingYieldCounters.nativeCompleted++;
           finish('native');
           return null;
         });
-        if (!settled && task !== null && typeof task === 'object') {
-          try {
-            const cancel = scheduler.unstable_cancelCallback;
-            if (typeof cancel === 'function') cancelNative = () => { cancel.call(scheduler, task); };
-          } catch { /* Optional capability lookup must not change the original scheduling path. */ }
-        }
         return;
       }
     } catch {
@@ -202,13 +188,9 @@ export function scheduleAfterNavigation(
  *    zero-delay timer preempt an in-flight gesture/transition.
  */
 export async function yieldToUi(timeoutMs: number = YIELD_TIMEOUT_MS,
-  observeProcessing?: (outcome: ProcessingYieldOutcome) => void,
-  preferOrdinaryProcessingTimer = false): Promise<void> {
+  observeProcessing?: (outcome: ProcessingYieldOutcome) => void): Promise<void> {
   if (timeoutMs <= 0) {
-    if (preferOrdinaryProcessingTimer) {
-      await nextMacrotask();
-      try { observeProcessing?.('timer'); } catch { /* diagnostic only */ }
-    } else await nextProcessingTask(observeProcessing);
+    await nextProcessingTask(observeProcessing);
     return;
   }
   await nextMacrotask();
