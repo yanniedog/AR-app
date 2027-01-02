@@ -6,7 +6,6 @@ import { debugLog } from '../lib/debugLog';
 import { yieldToUi } from '../lib/yieldToUi';
 import { cache } from './cache';
 import { parseDatesIndex, type DatesIndex } from './datesIndex';
-import { HistoryCapacityError } from './historyCapacity';
 import { downloadDatedCore } from './historyDaily';
 import { assertHistoricalIdentitiesAdvance, historicalSourceIdentity } from './historyIdentity';
 import { assertRevisionManifest } from './payloadRevision';
@@ -44,7 +43,7 @@ export function decodeSavedBankRateHistory(text: string | null): SavedHistory | 
       typeof binding.manifest_sha256 !== 'string' || !SHA.test(binding.manifest_sha256) ||
       index.revision_heads![day]?.manifest_sha256 !== binding.manifest_sha256)) return null;
     return { ...value, index };
-  } catch (error) { if (error instanceof HistoryCapacityError) throw error; return null; }
+  } catch { return null; }
 }
 
 function encodeSavedBankRateHistory(value: SavedHistory): string {
@@ -90,9 +89,7 @@ export function prepareBankRateHistory(core: CorePayload, manifest: Manifest, in
 
 async function prepare(core: CorePayload, manifest: Manifest, freshIndex: DatesIndex | null, downloadMissing: boolean): Promise<boolean> {
   try {
-    const saved = await cache.readBankRateHistory?.(decodeSavedBankRateHistory).catch(error => {
-      if (error instanceof HistoryCapacityError) throw error; return null;
-    }) ?? null;
+    const saved = await cache.readBankRateHistory?.(decodeSavedBankRateHistory).catch(() => null) ?? null;
     const baselineIndex = parseDatesIndex(bundled.source_index);
     if (!baselineIndex?.revision_heads) return false;
     const cachedBinding = saved?.core_bindings[core.run_date];

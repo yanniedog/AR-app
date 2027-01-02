@@ -6,7 +6,6 @@ import { yieldToUi } from '../lib/yieldToUi';
 import { isValidCalendarDate } from '../lib/calendarDate';
 import { cache } from './cache';
 import { parseDatesIndex, type DatesIndex } from './datesIndex';
-import { HistoryCapacityError } from './historyCapacity';
 import { verifiedDetailsSha } from './detailsIdentity';
 import { historicalSourceIdentity } from './historyIdentity';
 import { assertHistoryDatesIndexAdvances } from './historyDatesIndex';
@@ -60,7 +59,7 @@ export function decodeSavedHistoricalCatalogue(text: string | null): SavedCatalo
     if (text === decodedCheckpoint?.text) return decodedCheckpoint.value;
     const value = decompressCatalogue(JSON.parse(text)) as SavedCatalogue | null;
     return validateSavedCatalogue(value, text);
-  } catch (error) { if (error instanceof HistoryCapacityError) throw error; return null; }
+  } catch { return null; }
 }
 
 export async function decodeSavedHistoricalCatalogueAsync(text: string | null): Promise<SavedCatalogue | null> {
@@ -74,7 +73,7 @@ export async function decodeSavedHistoricalCatalogueAsync(text: string | null): 
     const result = validateSavedCatalogue(value, text);
     debugLog.debug('bank-history-catalogue', `checkpoint decoded schema=${result?.schema_version ?? 'invalid'} elapsed_ms=${Date.now() - started}`);
     return result;
-  } catch (error) { if (error instanceof HistoryCapacityError) throw error; return null; }
+  } catch { return null; }
 }
 
 function validateSavedCatalogue(value: SavedCatalogue | null, text: string): SavedCatalogue | null {
@@ -194,9 +193,7 @@ async function prepareLegacyCompactFallback(core: CorePayload, manifest: Manifes
   try {
     if (!baselineIndex?.revision_heads) return fallback();
     work.stage('Reading and decoding legacy history checkpoint');
-    const saved = await cache.readBankRateHistory?.(decodeSavedHistoricalCatalogueAsync).catch(error => {
-      if (error instanceof HistoryCapacityError) throw error; return null;
-    }) ?? null;
+    const saved = await cache.readBankRateHistory?.(decodeSavedHistoricalCatalogueAsync).catch(() => null) ?? null;
     if (saved) {
       assertHistoryDatesIndexAdvances(saved.index, baselineIndex);
       knownIndex = saved.index;
@@ -297,7 +294,6 @@ async function prepareLegacyCompactFallback(core: CorePayload, manifest: Manifes
     return true;
   } catch (error) {
     debugLog.warn('bank-history-catalogue', `Legacy compact history unavailable: ${String((error as Error)?.message ?? error)}`);
-    if (error instanceof HistoryCapacityError) return false;
     return fallback();
   }
 }
@@ -378,9 +374,7 @@ async function prepare(core: CorePayload, manifest: Manifest, freshIndex: DatesI
   };
   try {
     work.stage('Reading and decoding history checkpoint');
-    const saved = await cache.readBankRateHistory?.(decodeSavedHistoricalCatalogueAsync).catch(error => {
-      if (error instanceof HistoryCapacityError) throw error; return null;
-    }) ?? null;
+    const saved = await cache.readBankRateHistory?.(decodeSavedHistoricalCatalogueAsync).catch(() => null) ?? null;
     stage('checkpoint read');
     knownIndex = saved?.index ?? knownIndex;
     const baselineIndex = bundledHistoricalCatalogueBinding.index;
@@ -485,7 +479,6 @@ async function prepare(core: CorePayload, manifest: Manifest, freshIndex: DatesI
   } catch (error) {
     clearHistoricalBankRateCatalogue(core);
     debugLog.warn('bank-history-catalogue', `Historical catalogue unavailable: ${String((error as Error)?.message ?? error)}`);
-    if (error instanceof HistoryCapacityError) return false;
     return fallback();
   }
 }

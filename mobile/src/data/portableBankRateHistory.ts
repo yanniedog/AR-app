@@ -6,7 +6,6 @@ import { isValidCalendarDate } from '../lib/calendarDate';
 import { toFraction } from './rateNumbers';
 import { legacyRateTierSignature, rateTierSignature } from './deviceRateTierSignature';
 import { parseDatesIndex, type DatesIndex } from './datesIndex';
-import { HistoryCapacityError } from './historyCapacity';
 import type { BankRateSpan, PackedBankRateHistory } from './bankRateHistoryWire';
 import * as bundled from './portableBankRateHistory.snapshot.json';
 
@@ -150,7 +149,7 @@ export function decodePortableBankRateHistory(snapshot: PortableBankRateHistoryS
     const index = parseDatesIndex(snapshot.source_index);
     return validatePortableBankRateHistory(value) && value.run_dates.at(-1) === snapshot.run_date && index?.latest_date === snapshot.run_date &&
       Object.entries(value.source_heads).every(([day, head]) => index.revision_heads?.[day]?.manifest_sha256 === head) ? value : null;
-  } catch (error) { if (error instanceof HistoryCapacityError) throw error; return null; }
+  } catch { return null; }
 }
 
 let baseline: PortableBankRateHistory | null | undefined;

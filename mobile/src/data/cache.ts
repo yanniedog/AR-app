@@ -929,10 +929,7 @@ export const cache = {
         if (!await pathExists(path)) continue;
         const value = await decode(await readText(path));
         if (value !== null) return value;
-      } catch (error) {
-        if (error instanceof HistoryCapacityError) throw error;
-        /* Try the other checkpoint if this read or decode failed. */
-      }
+      } catch { /* Try the other checkpoint if this read or decode failed. */ }
     }
     return null;
   },

@@ -86,8 +86,11 @@ export async function planReadyBankRateHistory(core: CorePayload, manifest: Mani
     assertHistoryDateCapacity([...calendarBudget]);
     for (let date = Date.parse(calendar.at(-1)!) + 86_400_000; date < Date.parse(core.run_date); date += 86_400_000) {
       assertCapacityCount(calendar.length + 1, HISTORY_CAPACITY.days, 'retained ready calendar');
-      calendar.push(new Date(date).toISOString().slice(0, 10));
+      const day = new Date(date).toISOString().slice(0, 10);
+      reserve(calendarBudget, day);
+      calendar.push(day);
     }
+    assertHistoryDateCapacity([...calendarBudget]);
     const missing = [...new Set([...calendar, ...selectedDates])]
       .filter(day => day < core.run_date && !covered.has(day)).sort();
     // Retain only public observations the APK cannot restore. Independent
